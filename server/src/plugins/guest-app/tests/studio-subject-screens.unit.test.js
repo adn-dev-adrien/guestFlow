@@ -2,6 +2,9 @@
 // establishment every screen with its sections and fields, the values coming with the screen, every word the server's.
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const { requirePlugins } = require('../../sdk/testing');
+
+if (!requirePlugins(['hourly-resources'])) return;
 
 const { startStudio, sell, addOption } = require('./studioFixtures');
 const registry = require('../../sdk/registry');

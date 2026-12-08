@@ -2,11 +2,15 @@
 // (`/lodging`, `/me`, the booklet, « Mon bain »’s home and end screen, the demo), and the old columns, no longer read, cannot make a payload stale.
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const { requirePlugins } = require('../../sdk/testing');
+
+if (!requirePlugins(['hourly-resources'])) return;
 
 const { startStudio, STUDIO } = require('./studioFixtures');
 const { addStay, latestStayToken } = require('./guestAppFixtures');
 const { startBath, RESOURCE_ID } = require('./bathSessionFixtures');
-const { createBathSubject } = require('../../hourly-resources/studioSubject');
+const { optionalPlugin } = require('../../sdk/testing');
+const { createBathSubject } = optionalPlugin(() => require('../../hourly-resources/studioSubject'));
 const { createLodgingSubject } = require('../../../studio/lodgingSubject');
 const createLodgingsModel = require('../models/lodgingsModel');
 const createBathSpacesModel = require('../models/bathSpacesModel');

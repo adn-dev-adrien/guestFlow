@@ -25,20 +25,20 @@ const CHANNEL_BADGES = Object.freeze({
   ok: 'success', never: 'neutral', silent: 'warning', gone: 'error', off: 'error',
 });
 
-const catalogOf = (env) => {
-  const data = env.deps.homeData();
+const catalogOf = (frame) => {
+  const data = frame.deps.homeData();
   return data ? data.catalog() : [];
 };
 
 module.exports = {
   type: 'homeBlocks',
   saveable: true,
-  read: (def, env) => env.deps.models.homeBlocks().blocksOf(Number(env.id)),
-  props(def, env) {
-    const blocks = env.deps.models.homeBlocks().blocksOf(Number(env.id));
+  read: (def, frame) => frame.deps.models.homeBlocks().blocksOf(Number(frame.id)),
+  props(def, frame) {
+    const blocks = frame.deps.models.homeBlocks().blocksOf(Number(frame.id));
     return {
-      channel: channelView(env.deps.homeData(), env.deps.now()),
-      pickers: pickersOf(catalogOf(env), blocks),
+      channel: channelView(frame.deps.homeData(), frame.deps.now()),
+      pickers: pickersOf(catalogOf(frame), blocks),
       texts: BLOCK_TEXTS,
       listKinds: ['rooms', 'lights'],
       channelBadges: CHANNEL_BADGES,
@@ -58,13 +58,13 @@ module.exports = {
       itemsCount: '{n} sur {max} au plus.',
     };
   },
-  validate(def, value, env, path) {
-    const result = validateHomeBlocks(value, catalogOf(env));
+  validate(def, value, frame, path) {
+    const result = validateHomeBlocks(value, catalogOf(frame));
     if (result.ok) return { value: result.blocks };
     const errors = Object.fromEntries(Object.entries(result.errors).map(([key, message]) => [key.replace(/^blocks(?=\.|$)/, path), message]));
     return { errors };
   },
-  write(def, blocks, env) {
-    env.deps.models.homeBlocks().save(Number(env.id), blocks, env.deps.now());
+  write(def, blocks, frame) {
+    frame.deps.models.homeBlocks().save(Number(frame.id), blocks, frame.deps.now());
   },
 };

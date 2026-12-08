@@ -9,7 +9,7 @@ const { StudioError, invoke } = require('../util');
 
 const UNAVAILABLE = 'Il manque l’adresse de l’application (Paramètres › Intégrations).';
 
-async function current(env, handler) {
+async function current(frame, handler) {
   const { status, body } = await invoke(handler, {});
   if (status === 409) return null;
   if (status >= 400) throw new StudioError(status, { message: (body && body.error) || 'Requête refusée.' });
@@ -19,7 +19,7 @@ async function current(env, handler) {
 module.exports = {
   type: 'demoLink',
   saveable: false,
-  read: (def, env) => current(env, env.deps.controllers.studioSettings.demoLinkRead),
+  read: (def, frame) => current(frame, frame.deps.controllers.studioSettings.demoLinkRead),
   props: () => ({
     unavailable: UNAVAILABLE,
     copyLabel: 'Copier le lien',
@@ -35,8 +35,8 @@ module.exports = {
   }),
   validate: () => ({ skip: true }),
   ops: {
-    regenerate: async (def, env) => {
-      const value = await current(env, env.deps.controllers.studioSettings.demoLinkRegenerate);
+    regenerate: async (def, frame) => {
+      const value = await current(frame, frame.deps.controllers.studioSettings.demoLinkRegenerate);
       if (!value) throw new StudioError(409, { code: 'NO_HOST', message: UNAVAILABLE });
       return { value, message: 'Nouveau lien : l’ancien ne s’ouvre plus.' };
     },

@@ -19,7 +19,7 @@ const MEDIA_TYPES = new Set(['media', 'shopItems', 'bookletPages']);
 // §4.1 — the booklet's tables scope a place by a number: a lodging is its property id, a bath is `-resourceId`; the engine derives it from `(type, id)`.
 const SCOPE_SIGN = Object.freeze({ lodging: 1, bath: -1 });
 
-const resolve = (value, env) => (typeof value === 'function' ? value(env) : value);
+const resolve = (value, frame) => (typeof value === 'function' ? value(frame) : value);
 const flat = (tpl) => tpl.sections.flatMap((section) => section.fields);
 
 const deepMerge = (base, patch) => Object.entries(patch).reduce((out, [key, value]) => {
@@ -100,7 +100,7 @@ function createStudioEngine(deps) {
   // ---------------------------------------------------------------- environment
   function makeEnv(subject, instance, { lang = 'fr', req = null, draft = null } = {}) {
     const stored = storeOf(subject).read(instance.id) || {};
-    const env = {
+    const frame = {
       subject,
       type: subject.type,
       id: instance.id,
@@ -120,8 +120,8 @@ function createStudioEngine(deps) {
       }))),
       placeRecord: () => (subject.card.kind === 'session' ? models.bathSpaces().get(Number(instance.id)) : models.lodgings().get(Number(instance.id))),
     };
-    env.facts = () => env.factsFor(stored);
-    return env;
+    frame.facts = () => frame.factsFor(stored);
+    return frame;
   }
 
   // ---------------------------------------------------------------- descriptors
@@ -131,41 +131,41 @@ function createStudioEngine(deps) {
     return handler;
   };
 
-  async function describeField(env, def) {
+  async function describeField(frame, def) {
     const handler = handlerOf(def);
     let value;
-    if (def.read) value = await def.read(env);
-    else if (handler.read) value = await handler.read(def, env);
-    else value = getPath(env.stored, def.key);
+    if (def.read) value = await def.read(frame);
+    else if (handler.read) value = await handler.read(def, frame);
+    else value = getPath(frame.stored, def.key);
     if (value === undefined || (value === null && def.type === 'text')) value = def.type === 'text' ? '' : null;
-    const props = { ...(handler.props ? await handler.props(def, env) : {}), ...(def.props || {}) };
+    const props = { ...(handler.props ? await handler.props(def, frame) : {}), ...(def.props || {}) };
     return {
       key: def.key,
       type: def.type,
-      label: textOf(def.label, env) || null,
-      help: textOf(def.help, env) || null,
+      label: textOf(def.label, frame) || null,
+      help: textOf(def.help, frame) || null,
       value,
       constraints: def.constraints || {},
       readOnly: Boolean(def.readOnly) || def.type === 'readOnly',
       link: def.link || null,
       visibleWhen: def.visibleWhen || null,
       hidden: Boolean(def.hidden),
-      ...(def.options ? { options: resolve(def.options, env) } : {}),
-      ...(def.type === 'action' ? { icon: def.icon || null, disabled: Boolean(def.disabled && def.disabled(env)) } : {}),
+      ...(def.options ? { options: resolve(def.options, frame) } : {}),
+      ...(def.type === 'action' ? { icon: def.icon || null, disabled: Boolean(def.disabled && def.disabled(frame)) } : {}),
       props,
     };
   }
 
   async function describeScreen(subject, instance, tpl, req) {
-    const env = makeEnv(subject, instance, { req });
+    const frame = makeEnv(subject, instance, { req });
     const sections = [];
     for (const section of tpl.sections) {
       // eslint-disable-next-line no-await-in-loop
-      const fields = await Promise.all(section.fields.map((def) => describeField(env, def)));
+      const fields = await Promise.all(section.fields.map((def) => describeField(frame, def)));
       sections.push({
         key: section.key,
-        title: resolve(section.title, env) || null,
-        description: resolve(section.description, env) || null,
+        title: resolve(section.title, frame) || null,
+        description: resolve(section.description, frame) || null,
         toggle: section.toggle || null,
         offNote: section.offNote || null,
         fields,
@@ -181,7 +181,7 @@ function createStudioEngine(deps) {
       save: tpl.save,
       preview: tpl.preview || null,
       actions: (tpl.actions || []).map((a) => ({
-        key: a.key, label: a.label, icon: a.icon, color: a.color || 'default', tooltip: resolve(a.tooltip, env) || a.label, disabled: Boolean(a.disabled && a.disabled(env)), confirm: a.confirm || null,
+        key: a.key, label: a.label, icon: a.icon, color: a.color || 'default', tooltip: resolve(a.tooltip, frame) || a.label, disabled: Boolean(a.disabled && a.disabled(frame)), confirm: a.confirm || null,
       })),
       sections,
       ...(hasMedia ? { media: models.media().list().map(adminView) } : {}),
@@ -196,40 +196,40 @@ function createStudioEngine(deps) {
   }
 
   // ---------------------------------------------------------------- validation
-  const draftValue = (env, key) => (env.draft && Object.prototype.hasOwnProperty.call(env.draft, key) ? env.draft[key] : getPath(env.stored, key));
-  function isVisible(env, def) {
+  const draftValue = (frame, key) => (frame.draft && Object.prototype.hasOwnProperty.call(frame.draft, key) ? frame.draft[key] : getPath(frame.stored, key));
+  function isVisible(frame, def) {
     const rule = def.visibleWhen;
     if (!rule) return true;
-    const current = draftValue(env, rule.field);
+    const current = draftValue(frame, rule.field);
     return Array.isArray(rule.equals) ? rule.equals.includes(current) : current === rule.equals;
   }
 
   /**
-   * Judges the fields of `tpl` the draft names (all of them on a save, each present key on a preview): every refusal at once, by field path. `env.values` receives the
+   * Judges the fields of `tpl` the draft names (all of them on a save, each present key on a preview): every refusal at once, by field path. `frame.values` receives the
    * normalised value of each accepted field.
    */
-  function validate(env, tpl) {
+  function validate(frame, tpl) {
     const errors = {};
     flat(tpl).forEach((def) => {
       const handler = handlerOf(def);
-      if (!handler.saveable || def.readOnly || !Object.prototype.hasOwnProperty.call(env.draft, def.key) || !isVisible(env, def)) return;
-      const checked = handler.validate(def, env.draft[def.key], env, def.key);
+      if (!handler.saveable || def.readOnly || !Object.prototype.hasOwnProperty.call(frame.draft, def.key) || !isVisible(frame, def)) return;
+      const checked = handler.validate(def, frame.draft[def.key], frame, def.key);
       if (checked.skip) return;
       if (checked.errors) { Object.assign(errors, checked.errors); return; }
-      const message = def.check ? def.check(checked.value, env) : null;
+      const message = def.check ? def.check(checked.value, frame) : null;
       if (message) { errors[def.key] = message; return; }
-      env.values[def.key] = checked.value;
+      frame.values[def.key] = checked.value;
     });
     return errors;
   }
 
-  /** The nested patch of the simple, stored fields among `env.values`: `{ wifi: { network } }` for the key `wifi.network`. */
-  function storePatch(env, tpl) {
+  /** The nested patch of the simple, stored fields among `frame.values`: `{ wifi: { network } }` for the key `wifi.network`. */
+  function storePatch(frame, tpl) {
     return flat(tpl).reduce((patch, def) => {
       const handler = handlerOf(def);
-      const present = Object.prototype.hasOwnProperty.call(env.values, def.key);
+      const present = Object.prototype.hasOwnProperty.call(frame.values, def.key);
       if (!present || handler.write || def.transient || def.read) return patch;
-      return setPath(patch, def.key, env.values[def.key]);
+      return setPath(patch, def.key, frame.values[def.key]);
     }, {});
   }
 
@@ -267,11 +267,11 @@ function createStudioEngine(deps) {
     const instance = instanceOf(subject, rawId);
     const tpl = screenTemplate(subject, key);
     if (tpl.save !== 'bar') throw refuse(400, 'NOT_SAVABLE', 'Cet écran s’enregistre champ par champ.');
-    const env = makeEnv(subject, instance, { req, draft: requireDraft(values) });
-    const errors = validate(env, tpl);
-    const patch = storePatch(env, tpl);
+    const frame = makeEnv(subject, instance, { req, draft: requireDraft(values) });
+    const errors = validate(frame, tpl);
+    const patch = storePatch(frame, tpl);
     if (!Object.keys(errors).length && subject.validate) {
-      Object.assign(errors, subject.validate(instance.id, deepMerge(env.stored, patch), env) || {});
+      Object.assign(errors, subject.validate(instance.id, deepMerge(frame.stored, patch), frame) || {});
     }
     if (Object.keys(errors).length) throw invalid(errors);
     const store = storeOf(subject);
@@ -279,7 +279,7 @@ function createStudioEngine(deps) {
       if (Object.keys(patch).length) store.write(instance.id, patch);
       flat(tpl).forEach((def) => {
         const handler = handlerOf(def);
-        if (handler.write && Object.prototype.hasOwnProperty.call(env.values, def.key)) handler.write(def, env.values[def.key], env);
+        if (handler.write && Object.prototype.hasOwnProperty.call(frame.values, def.key)) handler.write(def, frame.values[def.key], frame);
       });
     });
     run();
@@ -291,15 +291,15 @@ function createStudioEngine(deps) {
     const instance = instanceOf(subject, rawId);
     const tpl = screenTemplate(subject, key);
     if (!tpl.preview) return { model: null };
-    const env = makeEnv(subject, instance, { req, draft: requireDraft(values || {}), lang });
-    const errors = validate(env, tpl);
+    const frame = makeEnv(subject, instance, { req, draft: requireDraft(values || {}), lang });
+    const errors = validate(frame, tpl);
     if (Object.keys(errors).length) throw invalid(errors);
-    const effective = deepMerge(env.stored, storePatch(env, tpl));
+    const effective = deepMerge(frame.stored, storePatch(frame, tpl));
     let model;
-    if (tpl.preview === 'home') model = previews.home(env, effective, lang);
-    else if (tpl.preview === 'page') model = await previews.page(env, focus, lang);
-    else if (tpl.preview === 'shop') model = await previews.shop(env, Array.isArray(env.draft.items) ? env.draft.items : null, lang);
-    else model = await previews.smartHome(env, Array.isArray(env.draft.blocks) ? env.draft.blocks : null, lang);
+    if (tpl.preview === 'home') model = previews.home(frame, effective, lang);
+    else if (tpl.preview === 'page') model = await previews.page(frame, focus, lang);
+    else if (tpl.preview === 'shop') model = await previews.shop(frame, Array.isArray(frame.draft.items) ? frame.draft.items : null, lang);
+    else model = await previews.smartHome(frame, Array.isArray(frame.draft.blocks) ? frame.draft.blocks : null, lang);
     return { model };
   }
 
@@ -321,15 +321,15 @@ function createStudioEngine(deps) {
     const tpl = screenTemplate(subject, key);
     const declared = (tpl.actions || []).some((a) => a.key === actionKey) || flat(tpl).some((d) => d.type === 'action' && d.key === actionKey);
     if (!declared) throw refuse(404, 'ACTION_NOT_FOUND', 'Action inconnue.');
-    const env = makeEnv(subject, instance, { req });
+    const frame = makeEnv(subject, instance, { req });
     if (actionKey === 'publish') {
       const def = flat(tpl).find((d) => d.type === 'bookletPages');
-      await types.get('bookletPages').ops.publish(def, env, body || {}, req || {});
+      await types.get('bookletPages').ops.publish(def, frame, body || {}, req || {});
       return { screen: await describeScreen(subject, instance, tpl, req), message: `Livret de ${instance.name} publié.` };
     }
     const custom = subject.actions && subject.actions[actionKey];
     if (!custom) throw refuse(404, 'ACTION_NOT_FOUND', 'Action inconnue.');
-    const result = await custom.run(env, body || {});
+    const result = await custom.run(frame, body || {});
     return { ...(result.screen ? { screen: await describeScreen(subject, instance, tpl, req) } : {}), ...(result.open ? { open: result.open } : {}), ...(result.message ? { message: result.message } : {}) };
   }
 

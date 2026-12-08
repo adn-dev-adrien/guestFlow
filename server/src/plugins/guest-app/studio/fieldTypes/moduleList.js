@@ -8,16 +8,16 @@
 
 const { textOf } = require('../util');
 
-const offeredOf = (def, env) => env.subject.modules.offered;
+const offeredOf = (def, frame) => frame.subject.modules.offered;
 
 module.exports = {
   type: 'moduleList',
   saveable: true,
-  read(def, env) {
+  read(def, frame) {
     const { catalogue } = def;
-    const { locked = [], tiles = [] } = env.subject.modules;
-    const facts = env.facts();
-    return catalogue.readModules(env.stored.modules).filter((m) => offeredOf(def, env).includes(m.key)).map(({ key, on }) => {
+    const { locked = [], tiles = [] } = frame.subject.modules;
+    const facts = frame.facts();
+    return catalogue.readModules(frame.stored.modules).filter((m) => offeredOf(def, frame).includes(m.key)).map(({ key, on }) => {
       const entry = catalogue.MODULES.find((m) => m.key === key);
       const prerequisite = catalogue.PREREQUISITES[key];
       return {
@@ -33,12 +33,12 @@ module.exports = {
       };
     });
   },
-  props(def, env) {
-    return { offHint: `Coupé pour ${textOf(def.offFor, env) || 'ce lieu'}.` };
+  props(def, frame) {
+    return { offHint: `Coupé pour ${textOf(def.offFor, frame) || 'ce lieu'}.` };
   },
-  validate(def, value, env, path) {
-    const offered = offeredOf(def, env);
-    const locked = env.subject.modules.locked || [];
+  validate(def, value, frame, path) {
+    const offered = offeredOf(def, frame);
+    const locked = frame.subject.modules.locked || [];
     const fail = (message) => ({ errors: { [path]: message } });
     if (!Array.isArray(value) || value.length !== offered.length) return fail('La liste des modules est incomplète.');
     const keys = value.map((m) => (m && m.key));

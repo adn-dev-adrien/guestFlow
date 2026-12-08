@@ -11,9 +11,9 @@ const lazyTypes = () => require('./index'); // eslint-disable-line global-requir
 module.exports = {
   type: 'rows',
   saveable: true,
-  validate(def, value, env, path) {
+  validate(def, value, frame, path) {
     const spec = def.rows;
-    const label = textOf(def.label, env) || def.key;
+    const label = textOf(def.label, frame) || def.key;
     if (value === null || value === undefined) return { value: [] };
     if (!Array.isArray(value)) return { errors: { [path]: `${label} : une liste est attendue.` } };
     if (value.length > spec.max) return { errors: { [path]: `${label} : ${spec.max} au plus.` } };
@@ -26,7 +26,7 @@ module.exports = {
       const clean = {};
       spec.fields.forEach((sub) => {
         const handler = lazyTypes().get(sub.type);
-        const checked = handler.validate({ ...sub, trim: sub.trim !== false }, row[sub.key], env, `${path}.${index}.${sub.key}`);
+        const checked = handler.validate({ ...sub, trim: sub.trim !== false }, row[sub.key], frame, `${path}.${index}.${sub.key}`);
         if (checked.errors) Object.assign(errors, checked.errors);
         else if (!checked.skip && checked.value !== '' && checked.value !== null && checked.value !== undefined) clean[sub.key] = checked.value;
         else if (sub.constraints && sub.constraints.required) clean[sub.key] = checked.value;
@@ -35,15 +35,15 @@ module.exports = {
     });
     return Object.keys(errors).length ? { errors } : { value: rows };
   },
-  props(def, env) {
+  props(def, frame) {
     const spec = def.rows;
     return {
       max: spec.max,
       addLabel: spec.addLabel || 'Ajouter',
       removeLabel: spec.removeLabel || 'Retirer',
-      emptyNote: textOf(spec.emptyNote, env) || null,
+      emptyNote: textOf(spec.emptyNote, frame) || null,
       fields: spec.fields.map((sub) => ({
-        key: sub.key, type: sub.type, label: textOf(sub.label, env), help: textOf(sub.help, env) || null, constraints: sub.constraints || {}, props: sub.props || {},
+        key: sub.key, type: sub.type, label: textOf(sub.label, frame), help: textOf(sub.help, frame) || null, constraints: sub.constraints || {}, props: sub.props || {},
       })),
     };
   },

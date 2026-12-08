@@ -2,6 +2,9 @@
 // `POST …/fields/:field/ops/:op` to today’s controllers (their validation, not a copy of it), the Studio never calling a subject-specific URL.
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const { requirePlugins } = require('../../sdk/testing');
+
+if (!requirePlugins(['hourly-resources'])) return;
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -12,8 +15,8 @@ const {
   startStudio, STUDIO, sell, addOption,
 } = require('./studioFixtures');
 
-const env = { subject: { modules: { offered: ['a', 'b'], locked: ['a'] } }, deps: {}, values: {} };
-const check = (type, def, value) => types.get(type).validate({ key: 'f', label: 'Champ', ...def }, value, env, 'f');
+const frame = { subject: { modules: { offered: ['a', 'b'], locked: ['a'] } }, deps: {}, values: {} };
+const check = (type, def, value) => types.get(type).validate({ key: 'f', label: 'Champ', ...def }, value, frame, 'f');
 
 test('rule 7: the catalogue is exactly the spec’s table, and an unknown type has no handler', () => {
   assert.deepEqual([...types.TYPES].sort(), [

@@ -68,7 +68,7 @@ async function invokeOk(handler, request) {
 }
 
 /** A text of a descriptor: a string, or a function of the environment. */
-const textOf = (value, env) => (typeof value === 'function' ? value(env) : value);
+const textOf = (value, frame) => (typeof value === 'function' ? value(frame) : value);
 
 module.exports = {
   StudioError, getPath, invalid, invoke, invokeOk, refuse, setPath, textOf,

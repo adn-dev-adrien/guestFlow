@@ -13,8 +13,8 @@ const adminView = (m) => ({
   id: m.id, ...mediaView(m, 'fr'), altFr: m.altFr, altEn: m.altEn, createdAt: m.createdAt,
 });
 
-const uploadOp = async (def, env, body, req) => {
-  const created = await invokeOk(env.deps.controllers.studio.uploadMedia, { body: req.body, file: req.file });
+const uploadOp = async (def, frame, body, req) => {
+  const created = await invokeOk(frame.deps.controllers.studio.uploadMedia, { body: req.body, file: req.file });
   return { media: created };
 };
 
@@ -27,14 +27,14 @@ const media = {
     emptyLabel: (def.props && def.props.emptyLabel) || 'Aucune photo',
     minWidth: MIN_WIDTH,
   }),
-  validate(def, value, env, path) {
+  validate(def, value, frame, path) {
     if (value === null || value === undefined) return { value: null };
     if (!(Number.isInteger(value) && value > 0)) return { errors: { [path]: 'La photo est invalide.' } };
-    if (!env.deps.models.media().get(value)) return { errors: { [path]: 'Une photo est introuvable.' } };
+    if (!frame.deps.models.media().get(value)) return { errors: { [path]: 'Une photo est introuvable.' } };
     return { value };
   },
   ops: {
-    list: async (def, env) => ({ media: env.deps.models.media().list().map(adminView) }),
+    list: async (def, frame) => ({ media: frame.deps.models.media().list().map(adminView) }),
     upload: uploadOp,
   },
 };
@@ -42,7 +42,7 @@ const media = {
 const mediaLibrary = {
   type: 'mediaLibrary',
   saveable: false,
-  read: (def, env) => env.deps.models.media().list().map(adminView),
+  read: (def, frame) => frame.deps.models.media().list().map(adminView),
   props: () => ({
     minWidth: MIN_WIDTH,
     minWidthWarning: 'Moins de 1 200 px',
@@ -55,8 +55,8 @@ const mediaLibrary = {
   validate: () => ({ skip: true }),
   ops: {
     upload: uploadOp,
-    saveAlt: async (def, env, body) => {
-      const updated = await invokeOk(env.deps.controllers.studio.updateMedia, { params: { id: String(body && body.id) }, body: { altFr: body && body.altFr, altEn: body && body.altEn } });
+    saveAlt: async (def, frame, body) => {
+      const updated = await invokeOk(frame.deps.controllers.studio.updateMedia, { params: { id: String(body && body.id) }, body: { altFr: body && body.altFr, altEn: body && body.altEn } });
       return { media: updated };
     },
   },

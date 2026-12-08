@@ -48,16 +48,16 @@ function createEstablishmentSubject({ settingsStore, publicUrl = () => '' }) {
   };
 
   /** Rule 58 — never GuestFlow's own address: the guest app would take the back office over on it. Rule 41bis is the `pickupPlace` field's own `required`. */
-  const validate = (id, values, env) => {
+  const validate = (id, values, frame) => {
     const host = String(values.guestHost || '').trim().toLowerCase();
-    if (host && ownHostsOf({ publicUrl: publicUrl(), req: env && env.req }).has(host)) return { guestHost: OWN_HOST_REFUSAL };
+    if (host && ownHostsOf({ publicUrl: publicUrl(), req: frame && frame.req }).has(host)) return { guestHost: OWN_HOST_REFUSAL };
     return {};
   };
 
-  const lodgingOptions = (env) => [{ value: 'shared', label: 'Tous les logements' }, ...env.placeInstances('lodging').map((l) => ({ value: String(l.id), label: l.name }))];
+  const lodgingOptions = (frame) => [{ value: 'shared', label: 'Tous les logements' }, ...frame.placeInstances('lodging').map((l) => ({ value: String(l.id), label: l.name }))];
 
-  const soliomapStatus = async (env) => {
-    const { soliomap } = await invokeOk(env.deps.controllers.studioSettings.read, {});
+  const soliomapStatus = async (frame) => {
+    const { soliomap } = await invokeOk(frame.deps.controllers.studioSettings.read, {});
     const text = get('soliomapUrl') ? soliomap.syncedLabel : 'Il manque l’adresse de Soliomap.';
     const count = soliomap.ok && soliomap.count !== null && soliomap.count !== undefined ? ` · ${soliomap.count} événement${soliomap.count > 1 ? 's' : ''}` : '';
     return { text: `${text}${count}`, ok: soliomap.ok };
@@ -215,7 +215,7 @@ function createEstablishmentSubject({ settingsStore, publicUrl = () => '' }) {
                 key: 'soliomapStatus', type: 'readOnly', label: 'Soliomap', read: soliomapStatus,
               },
               {
-                key: 'syncSoliomap', type: 'action', label: 'Synchroniser', icon: 'ext', disabled: (env) => !env.stored.soliomapUrl,
+                key: 'syncSoliomap', type: 'action', label: 'Synchroniser', icon: 'ext', disabled: (frame) => !frame.stored.soliomapUrl,
               },
             ],
           },
@@ -243,9 +243,9 @@ function createEstablishmentSubject({ settingsStore, publicUrl = () => '' }) {
     ],
     actions: {
       syncSoliomap: {
-        async run(env) {
+        async run(frame) {
           if (!get('soliomapUrl')) throw refuse(409, 'NO_SOLIOMAP', 'Il manque l’adresse de Soliomap.');
-          await invokeOk(env.deps.controllers.studioSettings.sync, {});
+          await invokeOk(frame.deps.controllers.studioSettings.sync, {});
           return { screen: true };
         },
       },

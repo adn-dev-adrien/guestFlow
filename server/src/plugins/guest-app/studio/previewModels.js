@@ -72,61 +72,61 @@ function createPreviewModels({
   const appNameOf = () => settingsStore().get('appName') || 'Domaine Solio';
 
   /** The keys of the modules a guest of this place would be shown, from the draft's modules and the facts. */
-  function shownKeys(env, modules, facts) {
-    const kind = env.subject.card.kind;
+  function shownKeys(frame, modules, facts) {
+    const kind = frame.subject.card.kind;
     if (kind === 'session') return bathModules.shownModules(modules, facts, 'session', 'fr').map((m) => m.key);
     return stayModules.shownModules(modules, facts, 'stay', 'fr').map((m) => m.key);
   }
 
   /** rules 19-22 — the home of the place on the draft's `effective` values. */
-  function home(env, effective, lang) {
-    const { card } = env.subject;
-    const facts = env.factsFor(effective);
+  function home(frame, effective, lang) {
+    const { card } = frame.subject;
+    const facts = frame.factsFor(effective);
     const modules = effective.modules ?? null;
     const lingo = langOf(lang);
     const tiles = card.kind === 'session'
       ? bathModules.tilesOf(bathModules.shownModules(modules, facts, 'session', lingo))
       : stayModules.tileEntries(modules, facts, 'stay', lingo, null);
     const catalogue = catalogueOf(card.kind);
-    const keys = shownKeys(env, modules, facts);
+    const keys = shownKeys(frame, modules, facts);
     return {
       kind: 'home',
       appName: appNameOf(),
       brand: { title: appNameOf(), sub: BRAND_SUB[card.kind] },
       hero: heroOf(effective.heroMediaId),
-      eyebrow: env.name,
+      eyebrow: frame.name,
       greeting: GREETING[lingo],
-      card: { kind: card.kind, ...card.sample(env.id, lingo) },
+      card: { kind: card.kind, ...card.sample(frame.id, lingo) },
       tiles: tiles.map(({ key, label }) => ({
         key, label, icon: catalogue.MODULES.find((m) => m.key === key).icon, external: key === 'gate' || (key === 'soliomap' && !['1', 1, true].includes(settingsStore().get('soliomapEmbed'))),
       })),
       tabs: tabsOf(keys, { session: card.kind === 'session', lang: lingo }),
       activeTab: 'home',
-      emptyLabel: pick(EMPTY.tiles(env.subject.label.one), lingo),
+      emptyLabel: pick(EMPTY.tiles(frame.subject.label.one), lingo),
       caption: CAPTIONS.home,
     };
   }
 
   /** The tabs of a screen that is not the home: the saved modules decide which ones a guest has. */
-  const savedTabs = (env, lang) => {
-    const stored = env.stored;
-    return tabsOf(shownKeys(env, stored.modules ?? null, env.factsFor(stored)), { session: env.subject.card.kind === 'session', lang: langOf(lang) });
+  const savedTabs = (frame, lang) => {
+    const stored = frame.stored;
+    return tabsOf(shownKeys(frame, stored.modules ?? null, frame.factsFor(stored)), { session: frame.subject.card.kind === 'session', lang: langOf(lang) });
   };
 
   /** rule 19 `page` — the booklet's draft as the place's guests read it, the page the Studio points at (`focus.pageId`, else the first). */
-  async function page(env, focus, lang) {
-    const lodging = env.placeRecord();
-    const booklet = models.booklet().lodgingBooklet(env.scope);
+  async function page(frame, focus, lang) {
+    const lodging = frame.placeRecord();
+    const booklet = models.booklet().lodgingBooklet(frame.scope);
     const current = focus && focus.pageId ? booklet.pages.find((p) => p.id === Number(focus.pageId)) || null : null;
     const shown = current || booklet.pages[0] || null;
     const { pages: resolved } = await resolver.resolve({ lodging, mode: 'stay', lang: langOf(lang), draft: true });
     const at = shown ? resolved.findIndex((p) => p.slug === shown.slug) : -1;
     return {
       kind: 'page',
-      eyebrow: env.name,
+      eyebrow: frame.name,
       page: at >= 0 ? resolved[at] : null,
       nextTitle: at >= 0 && resolved[at + 1] ? resolved[at + 1].title : null,
-      tabs: savedTabs(env, lang),
+      tabs: savedTabs(frame, lang),
       activeTab: 'booklet',
       emptyLabel: pick(EMPTY.page, lang),
       hiddenNote: current && at < 0 ? 'Cette page est en brouillon dans ce livret : la montrer pour la voir ici.' : null,
@@ -135,9 +135,9 @@ function createPreviewModels({
   }
 
   /** rule 19 `shop` — the articles sold here, grouped by their GuestFlow category, with the draft's presentation. */
-  async function shop(env, draftItems, lang) {
+  async function shop(frame, draftItems, lang) {
     const lingo = langOf(lang);
-    const listed = await listFor(env);
+    const listed = await listFor(frame);
     const byKey = new Map((draftItems || []).map((d) => [`${d.kind}:${Number(d.id)}`, d]));
     const groups = new Map();
     listed.map((item) => ({ ...item, ...(byKey.get(`${item.kind}:${item.id}`) || {}) })).filter((item) => item.sold).forEach((item) => {
@@ -162,7 +162,7 @@ function createPreviewModels({
       kind: 'shop',
       title: SHOP_TITLE[lingo],
       categories: [...groups.entries()].map(([name, items]) => ({ name, items })),
-      tabs: savedTabs(env, lang),
+      tabs: savedTabs(frame, lang),
       activeTab: 'shop',
       emptyLabel: pick(EMPTY.shop, lingo),
       caption: CAPTIONS.shop,
@@ -170,18 +170,18 @@ function createPreviewModels({
   }
 
   /** rule 19 `smartHome` — today's server payload on the draft's blocks; a refused draft is refused as the save would be. */
-  async function smartHome(env, blocks, lang) {
-    const request = { params: { propertyId: String(env.id) }, query: { lang: langOf(lang) }, body: blocks ? { blocks } : {} };
+  async function smartHome(frame, blocks, lang) {
+    const request = { params: { propertyId: String(frame.id) }, query: { lang: langOf(lang) }, body: blocks ? { blocks } : {} };
     const { status, body } = await invoke(controllers.home.studioPreview, request);
     if (status === 422) throw new StudioError(422, { message: body.error, errors: body.errors });
     if (status >= 400) throw new StudioError(status, { message: body.error || 'Aperçu impossible.' });
     return {
       kind: 'smartHome',
       title: pick(TAB_LABELS.smartHome, lang),
-      eyebrow: env.name,
-      hero: heroOf(env.stored.heroMediaId),
+      eyebrow: frame.name,
+      hero: heroOf(frame.stored.heroMediaId),
       data: body,
-      tabs: savedTabs(env, lang),
+      tabs: savedTabs(frame, lang),
       activeTab: 'smartHome',
       caption: CAPTIONS.smartHome,
     };

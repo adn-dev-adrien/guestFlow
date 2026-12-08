@@ -40,8 +40,8 @@ function stockLine(stock) {
   return `${parts}${stock.soldOut ? ' · En rupture.' : ''}`;
 }
 
-async function listFor(env) {
-  const items = await invokeOk(env.deps.controllers.items.list, { query: { propertyId: String(env.id) } });
+async function listFor(frame) {
+  const items = await invokeOk(frame.deps.controllers.items.list, { query: { propertyId: String(frame.id) } });
   return items.map((item) => ({
     ...item,
     subtitle: [item.category, [item.priceLabel, item.priceUnitLabel].filter(Boolean).join(' · ')].filter(Boolean).join(' · '),
@@ -55,10 +55,10 @@ module.exports = {
   listFor,
   type: 'shopItems',
   saveable: true,
-  read: (def, env) => listFor(env),
-  props: () => ({
+  read: (def, frame) => listFor(frame),
+  props: (def, frame) => ({
     intro: 'Un article touché règle sa vente dans l’app ; le prix, le titre et le stock se modifient dans GuestFlow.',
-    emptyMessage: 'Aucune option ni ressource n’est liée à ce logement dans GuestFlow.',
+    emptyMessage: `Aucune option ni ressource n’est liée à ${frame.name} dans GuestFlow.`,
     links: LINKS,
     linkLabel: 'Modifier dans GuestFlow',
     labels: {
@@ -80,14 +80,14 @@ module.exports = {
       shortDescription: { maxLength: 140 }, maxQuantity: { min: 1, max: 50 }, leadMinutes: { min: 0, max: 240 }, photoRatio: '1:1',
     },
   }),
-  validate(def, value, env, path) {
+  validate(def, value, frame, path) {
     if (value === null || value === undefined) return { value: [] };
     if (!Array.isArray(value)) return { errors: { [path]: 'La liste des articles est invalide.' } };
     const errors = {};
     const changes = [];
     value.forEach((entry, index) => {
       const at = `${path}.${index}`;
-      const found = entry && env.deps.models.items().get(entry.kind, Number(entry.id));
+      const found = entry && frame.deps.models.items().get(entry.kind, Number(entry.id));
       if (!found) { errors[at] = 'Article introuvable'; return; }
       const stored = storedOf(entry.kind, found.item);
       const patch = Object.fromEntries(FIELDS.filter((f) => entry[f] !== undefined && entry[f] !== stored[f]).map((f) => [f, entry[f]]));
@@ -96,12 +96,12 @@ module.exports = {
       const refused = itemInputError(patch);
       if (refused) { errors[at] = `${title} : ${refused}`; return; }
       if (patch.sold === true && !sellabilityOf(entry.kind, found.core).ok) { errors[at] = `${title} : ${sellabilityOf(entry.kind, found.core).reason}`; return; }
-      if (patch.mediaId && !env.deps.models.items().mediaExists(patch.mediaId)) { errors[at] = `${title} : La photo est introuvable.`; return; }
+      if (patch.mediaId && !frame.deps.models.items().mediaExists(patch.mediaId)) { errors[at] = `${title} : La photo est introuvable.`; return; }
       changes.push({ kind: entry.kind, id: Number(entry.id), patch });
     });
     return Object.keys(errors).length ? { errors } : { value: changes };
   },
-  write(def, changes, env) {
-    changes.forEach(({ kind, id, patch }) => env.deps.models.items().save(kind, id, toPatch(kind, patch)));
+  write(def, changes, frame) {
+    changes.forEach(({ kind, id, patch }) => frame.deps.models.items().save(kind, id, toPatch(kind, patch)));
   },
 };

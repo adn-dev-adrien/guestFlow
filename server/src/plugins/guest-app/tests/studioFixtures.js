@@ -6,14 +6,17 @@ const {
 const { memorySettings } = require('../index');
 const { createEstablishmentSubject } = require('../studio/establishmentSubject');
 const { createLodgingSubject } = require('../../../studio/lodgingSubject');
-const { createBathSubject } = require('../../hourly-resources/studioSubject');
+const { optionalPlugin } = require('../../sdk/testing');
+
+// The bath is hourly-resources' declaration: without that plugin the Studio has no bath.
+const { createBathSubject } = optionalPlugin(() => require('../../hourly-resources/studioSubject'));
 
 const ADMIN = '/api/guest-app';
 const STUDIO = `${ADMIN}/studio`;
 const BATH_ID = 5;
 
 /** `{ db, call, settings, subjects, close, … }` — property 1 « La Granja » and 2 « L'Estiva », the bath resource 5 « Bain nordique » sold outside a stay. */
-async function startStudio({ subjects: only = null, api = {}, bath = true } = {}) {
+async function startStudio({ subjects: only = null, api = {}, bath = Boolean(createBathSubject) } = {}) {
   const db = freshDb();
   if (bath) {
     addResource(db, { id: BATH_ID, name: 'Bain nordique', lodgings: [] });

@@ -11,7 +11,7 @@ const HOME_SECTION_DESCRIPTION = 'Glisser pour changer l’ordre des tuiles. Un 
 
 const cataloguePerKind = (kind) => (kind === 'session' ? bathModules : stayModules);
 
-const fill = (template, env) => String(template || '').replace('{name}', env.name);
+const fill = (template, frame) => String(template || '').replace('{name}', frame.name);
 
 function applicationSections(subject) {
   const one = subject.label.one;
@@ -29,7 +29,7 @@ function applicationSections(subject) {
       description,
       toggle: 'enabled',
       offNote: app.offNote || null,
-      fields: [{ key: 'enabled', type: 'switch', label: (env) => fill(app.toggleLabel || `Application clients pour {name}`, env) }],
+      fields: [{ key: 'enabled', type: 'switch', label: (frame) => fill(app.toggleLabel || `Application clients pour {name}`, frame) }],
     },
     {
       key: 'presentation',
@@ -41,7 +41,7 @@ function applicationSections(subject) {
           label: 'Nom',
           help: nameLink.help,
           link: { label: nameLink.label, to: nameLink.to },
-          read: (env) => env.name,
+          read: (frame) => frame.name,
         }] : []),
         {
           key: 'heroMediaId',
@@ -71,7 +71,7 @@ function placeScreens(subject) {
       preview: 'home',
       sections: [{
         key: 'modules',
-        title: (env) => `Ce que voient les clients de ${env.name}`,
+        title: (frame) => `Ce que voient les clients de ${frame.name}`,
         description: HOME_SECTION_DESCRIPTION,
         fields: [{
           key: 'modules', type: 'moduleList', label: 'Modules', catalogue, offFor: `ce ${one}`,
@@ -96,8 +96,8 @@ function placeScreens(subject) {
       preview: 'page',
       sections: [{
         key: 'livret',
-        title: (env) => (env.scope < 0 ? 'Infos pratiques' : null),
-        description: (env) => (env.scope < 0
+        title: (frame) => (frame.scope < 0 ? 'Infos pratiques' : null),
+        description: (frame) => (frame.scope < 0
           ? `Les pages du livret que voient les clients de ce ${one} : comment venir, stationnement, vestiaire et douche, règles du bain, contacts. Ce sont les pages de la bibliothèque du livret, partagées avec les logements.`
           : null),
         fields: [{ key: 'booklet', type: 'bookletPages', label: 'Livret' }],
@@ -107,8 +107,8 @@ function placeScreens(subject) {
         label: 'Publier',
         icon: 'check',
         color: 'success',
-        tooltip: (env) => `Publier le livret de ${env.name}`,
-        disabled: (env) => env.deps.models.booklet().lodgingBooklet(env.scope).upToDate,
+        tooltip: (frame) => `Publier le livret de ${frame.name}`,
+        disabled: (frame) => frame.deps.models.booklet().lodgingBooklet(frame.scope).upToDate,
       }],
     });
   }
@@ -122,7 +122,7 @@ function placeScreens(subject) {
       sections: [{
         key: 'boutique',
         title: null,
-        description: (env) => `Les articles liés à ${env.name} dans GuestFlow. Un article touché règle sa vente dans l’app ; le prix, le titre et le stock se modifient dans GuestFlow.`,
+        description: (frame) => `Les articles liés à ${frame.name} dans GuestFlow. Un article touché règle sa vente dans l’app ; le prix, le titre et le stock se modifient dans GuestFlow.`,
         fields: [{ key: 'items', type: 'shopItems', label: 'Boutique' }],
       }],
     });
@@ -136,7 +136,7 @@ function placeScreens(subject) {
       preview: 'smartHome',
       sections: [{
         key: 'home-blocks',
-        title: (env) => `Ce que voient les clients de ${env.name}`,
+        title: (frame) => `Ce que voient les clients de ${frame.name}`,
         description: 'Glisser pour changer l’ordre des blocs. Un bloc coupé n’apparaît pas ; la page entière n’existe que pendant le séjour, et seulement si le module Domotique est allumé.',
         fields: [{ key: 'blocks', type: 'homeBlocks', label: 'Domotique' }],
       }],

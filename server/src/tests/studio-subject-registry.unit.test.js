@@ -10,6 +10,7 @@ const { createContext } = require('../plugins/sdk/createContext');
 const { SDK_VERSION } = require('../plugins/sdk/version');
 const { satisfies } = require('../utils/semverRange');
 const { readSourceManifest } = require('../plugins/manifest');
+const { skipWithout } = require('../plugins/sdk/testing');
 const { createLodgingSubject } = require('../studio/lodgingSubject');
 
 const place = (over = {}) => ({
@@ -39,28 +40,28 @@ test.beforeEach(fresh);
 test.after(() => { registry.reset(); studioSubjects.resetCore(); });
 
 test('rule 1: a plugin declares a subject and the registry lists it with its owner', () => {
-  createContext('hourly-resources', {}).studioSubject(place());
+  createContext('sauna-plugin', {}).studioSubject(place());
   const [found] = studioSubjects.listLive();
   assert.equal(found.type, 'sauna');
-  assert.equal(found.owner, 'hourly-resources');
+  assert.equal(found.owner, 'sauna-plugin');
   assert.equal(studioSubjects.get('sauna').slug, 'sauna');
 });
 
 test('rule 1: the subject disappears with its plugin — off, uninstalled or out of licence — and comes back with it', () => {
-  createContext('hourly-resources', {}).studioSubject(place());
-  registry.configure({ isActive: (id) => id !== 'hourly-resources', allows: () => true });
+  createContext('sauna-plugin', {}).studioSubject(place());
+  registry.configure({ isActive: (id) => id !== 'sauna-plugin', allows: () => true });
   assert.deepEqual(studioSubjects.listLive(), []);
   assert.equal(studioSubjects.get('sauna'), null);
   assert.ok(studioSubjects.declared('sauna'), 'declared, but not live: the engine tells « switched off » from « never declared »');
-  registry.configure({ isActive: () => true, allows: (id) => id !== 'hourly-resources' });
+  registry.configure({ isActive: () => true, allows: (id) => id !== 'sauna-plugin' });
   assert.deepEqual(studioSubjects.listLive(), []);
   registry.configure({ isActive: () => true, allows: () => true });
   assert.equal(studioSubjects.listLive().length, 1);
 });
 
 test('rule 1: a plugin that failed to register leaves no subject', () => {
-  createContext('hourly-resources', {}).studioSubject(place());
-  registry.markFailed('hourly-resources', new Error('boom'));
+  createContext('sauna-plugin', {}).studioSubject(place());
+  registry.markFailed('sauna-plugin', new Error('boom'));
   assert.deepEqual(studioSubjects.listLive(), []);
 });
 
@@ -73,21 +74,21 @@ test('rule 1: the core registers its own subject through the same path, and it i
 });
 
 test('rule 1: two plugins declaring the same type — the second activation is refused with STUDIO_SUBJECT_TAKEN', () => {
-  createContext('hourly-resources', {}).studioSubject(place());
-  assert.throws(() => createContext('gift-vouchers', {}).studioSubject(place()), (error) => error.code === 'STUDIO_SUBJECT_TAKEN' && /hourly-resources/.test(error.message));
-  assert.throws(() => createContext('hourly-resources', {}).studioSubject(place()), (error) => error.code === 'STUDIO_SUBJECT_TAKEN', 'a plugin cannot declare a type twice either');
+  createContext('sauna-plugin', {}).studioSubject(place());
+  assert.throws(() => createContext('other-plugin', {}).studioSubject(place()), (error) => error.code === 'STUDIO_SUBJECT_TAKEN' && /sauna-plugin/.test(error.message));
+  assert.throws(() => createContext('sauna-plugin', {}).studioSubject(place()), (error) => error.code === 'STUDIO_SUBJECT_TAKEN', 'a plugin cannot declare a type twice either');
 });
 
 test('rule 1: a plugin cannot take the core’s type, nor the core a plugin’s', () => {
   studioSubjects.registerCore(createLodgingSubject({ db: () => ({ prepare: () => ({ all: () => [] }) }) }));
-  assert.throws(() => createContext('hourly-resources', {}).studioSubject(place({ type: 'lodging' })), (error) => error.code === 'STUDIO_SUBJECT_TAKEN' && /core/.test(error.message));
+  assert.throws(() => createContext('sauna-plugin', {}).studioSubject(place({ type: 'lodging' })), (error) => error.code === 'STUDIO_SUBJECT_TAKEN' && /core/.test(error.message));
   studioSubjects.resetCore();
-  createContext('hourly-resources', {}).studioSubject(place());
+  createContext('sauna-plugin', {}).studioSubject(place());
   assert.throws(() => studioSubjects.registerCore(place()), (error) => error.code === 'STUDIO_SUBJECT_TAKEN');
 });
 
 test('rule 2: a malformed declaration is refused and the offending member is named', () => {
-  const ctx = () => createContext('hourly-resources', {});
+  const ctx = () => createContext('sauna-plugin', {});
   const refused = (over, member) => assert.throws(() => ctx().studioSubject(place(over)), (error) => error.message.includes(member) && /studio subject/.test(error.message), member);
   refused({ type: 'Bad Type' }, 'type');
   refused({ slug: '1x' }, 'slug');
@@ -109,27 +110,27 @@ test('rule 2: a malformed declaration is refused and the offending member is nam
 });
 
 test('rule 2: a singleton needs no instances, a place subject cannot be one', () => {
-  createContext('guest-app', {}).studioSubject(singleton());
+  createContext('settings-plugin', {}).studioSubject(singleton());
   assert.equal(studioSubjects.get('settings-demo').singleton, true);
-  assert.throws(() => createContext('hourly-resources', {}).studioSubject(place({ singleton: true })), /singleton/);
+  assert.throws(() => createContext('sauna-plugin', {}).studioSubject(place({ singleton: true })), /singleton/);
 });
 
 test('rule 5: nothing about a subject is hard-coded — a new type needs no change in the registry', () => {
-  createContext('hourly-resources', {}).studioSubject(place({ type: 'meeting-room', slug: 'salle' }));
-  createContext('guest-app', {}).studioSubject(singleton());
+  createContext('sauna-plugin', {}).studioSubject(place({ type: 'meeting-room', slug: 'salle' }));
+  createContext('settings-plugin', {}).studioSubject(singleton());
   assert.deepEqual(studioSubjects.listLive().map((s) => s.type).sort(), ['meeting-room', 'settings-demo']);
 });
 
 test('the SDK exposes the live subjects to guest-app (ctx.core view) and is at 2.65.0 or later', () => {
-  createContext('hourly-resources', {}).studioSubject(place());
+  createContext('sauna-plugin', {}).studioSubject(place());
   const { studioSubjects: seen } = require('../plugins/sdk').core;
   assert.deepEqual(seen.list().map((s) => s.type), ['sauna']);
   assert.equal(seen.get('sauna').type, 'sauna');
   assert.ok(satisfies(SDK_VERSION, '^2.65.0'));
 });
 
-test('the plugins that declare a subject ask for the SDK that brought it', () => {
-  ['guest-app', 'hourly-resources'].forEach((id) => {
+['guest-app', 'hourly-resources'].forEach((id) => {
+  test(`the plugin that declares a subject asks for the SDK that brought it: ${id}`, { skip: skipWithout([id]) }, () => {
     const manifest = readSourceManifest(id);
     assert.ok(satisfies('2.65.0', manifest.sdk) && !satisfies('2.64.0', manifest.sdk), `${id} ${manifest.sdk}`);
   });

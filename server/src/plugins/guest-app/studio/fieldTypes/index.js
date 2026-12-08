@@ -2,7 +2,7 @@
  * The closed catalogue of field types (specs/guest-app/guest-app-studio-subject-interface.md rule 7): one server handler for each type the Studio has a renderer for.
  * Adding a type is a change of the spec, of the Studio and of this catalogue together — never a subject-local widget.
  *
- * A handler: `{ type, saveable, read?(def, env), props?(def, env), validate(def, value, env, path), write?(def, value, env), ops? }`.
+ * A handler: `{ type, saveable, read?(def, frame), props?(def, frame), validate(def, value, frame, path), write?(def, value, frame), ops? }`.
  */
 
 const simple = require('./simple');

@@ -126,7 +126,7 @@ function createLodgingsModel(db) {
         heroMediaId: has('heroMediaId') ? patch.heroMediaId : (stored.heroMediaId ?? null),
         modules: has('modules') ? patch.modules : (stored.modules ?? null),
         wifi: patch.wifi ? {
-          available: Boolean(wifi.available),
+          available: wifi.available !== undefined ? Boolean(wifi.available) : Boolean(was.available),
           network: wifi.network !== undefined ? wifi.network : (was.network ?? ''),
           passwordEncrypted: wifi.password !== undefined ? (encrypt(wifi.password) || null) : (was.passwordEncrypted ?? null),
           note: wifi.note !== undefined ? wifi.note : (was.note ?? ''),

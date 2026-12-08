@@ -2,6 +2,9 @@
 // (the same functions as `/me`), the sample card is the provider’s, a refused draft is a 422 and the Studio keeps the last good model.
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const { requirePlugins } = require('../../sdk/testing');
+
+if (!requirePlugins(['hourly-resources'])) return;
 
 const {
   startStudio, sell, addOption, addStay, STUDIO,
@@ -9,7 +12,8 @@ const {
 const { openStay } = require('./guestAppFixtures');
 const { startBath, RESOURCE_ID } = require('./bathSessionFixtures');
 const { createLodgingSubject } = require('../../../studio/lodgingSubject');
-const { createBathSubject } = require('../../hourly-resources/studioSubject');
+const { optionalPlugin } = require('../../sdk/testing');
+const { createBathSubject } = optionalPlugin(() => require('../../hourly-resources/studioSubject'));
 const { createEstablishmentSubject } = require('../studio/establishmentSubject');
 const { memorySettings } = require('../index');
 

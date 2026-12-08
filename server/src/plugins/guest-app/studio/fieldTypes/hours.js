@@ -27,36 +27,36 @@ const hoursOf = (config) => ({
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 /** The hours of a scope as the Studio edits them, with whether the scope follows the shared hours. */
-function readScope(env, scope) {
-  const model = env.deps.models.serviceHours();
+function readScope(frame, scope) {
+  const model = frame.deps.models.serviceHours();
   if (scope !== SHARED && !model.propertyExists(Number(scope))) throw refuse(404, 'SCOPE_NOT_FOUND', 'Logement introuvable');
   const config = model.read(propertyOf(scope));
   return { ...hoursOf(config), scope, followsShared: scope !== SHARED && Boolean(config.shared) };
 }
 
-const draftScope = (env) => scopeOf(env.draft && env.draft.hoursScope);
+const draftScope = (frame) => scopeOf(frame.draft && frame.draft.hoursScope);
 
 /** Writes the hours of the draft's scope, once per save: the week and its exceptions are one record. A scope that follows the shared hours is written only when it is made its own. */
-function saveHours(env) {
-  const scope = draftScope(env);
-  const current = readScope(env, scope);
-  const weekly = env.values.weekly !== undefined ? env.values.weekly : current.weekly;
-  const exceptions = env.values.exceptions !== undefined ? env.values.exceptions : current.exceptions;
+function saveHours(frame) {
+  const scope = draftScope(frame);
+  const current = readScope(frame, scope);
+  const weekly = frame.values.weekly !== undefined ? frame.values.weekly : current.weekly;
+  const exceptions = frame.values.exceptions !== undefined ? frame.values.exceptions : current.exceptions;
   const next = hoursOf({ weekly, exceptions });
-  if (same(next, { weekly: current.weekly, exceptions: current.exceptions }) && !(scope !== SHARED && env.values.hoursOwn === true)) return;
-  env.deps.models.serviceHours().save(propertyOf(scope), toConfig({ weekly, exceptions }));
+  if (same(next, { weekly: current.weekly, exceptions: current.exceptions }) && !(scope !== SHARED && frame.values.hoursOwn === true)) return;
+  frame.deps.models.serviceHours().save(propertyOf(scope), toConfig({ weekly, exceptions }));
 }
 
 const weeklyHours = {
   type: 'weeklyHours',
   saveable: true,
-  read: (def, env) => readScope(env, scopeOf(env.stored.hoursScope)).weekly,
-  props: (def, env) => ({
+  read: (def, frame) => readScope(frame, scopeOf(frame.stored.hoursScope)).weekly,
+  props: (def, frame) => ({
     days: DAYS,
     maxRanges: 3,
     scopeField: 'hoursScope',
     ownField: 'hoursOwn',
-    followsShared: readScope(env, SHARED).followsShared,
+    followsShared: readScope(frame, SHARED).followsShared,
     closedLabel: 'Fermé.',
     texts: {
       followsShared: '{name} suit les horaires communs à tous les logements.',
@@ -66,23 +66,23 @@ const weeklyHours = {
       backToSharedDone: 'Ce logement suit de nouveau les horaires communs.',
     },
   }),
-  validate(def, value, env, path) {
+  validate(def, value, frame, path) {
     const weekly = { ...EMPTY_WEEK(), ...(value && typeof value === 'object' && !Array.isArray(value) ? value : {}) };
     const error = serviceHoursInputError({ weekly, exceptions: [] });
     return error ? { errors: { [path]: error } } : { value: weekly };
   },
-  write: (def, value, env) => saveHours(env),
+  write: (def, value, frame) => saveHours(frame),
   ops: {
-    read: async (def, env, body) => {
+    read: async (def, frame, body) => {
       const scope = scopeOf(body && body.scope);
-      return readScope(env, scope);
+      return readScope(frame, scope);
     },
-    backToShared: async (def, env, body) => {
+    backToShared: async (def, frame, body) => {
       const scope = scopeOf(body && body.scope);
       if (scope === SHARED) throw refuse(400, 'NOT_A_LODGING_SCOPE', 'Les horaires communs n’ont rien à quitter.');
-      readScope(env, scope);
-      env.deps.models.serviceHours().save(propertyOf(scope), toConfig({ weekly: EMPTY_WEEK(), exceptions: [] }));
-      return { ...readScope(env, scope), message: 'Ce logement suit de nouveau les horaires communs.' };
+      readScope(frame, scope);
+      frame.deps.models.serviceHours().save(propertyOf(scope), toConfig({ weekly: EMPTY_WEEK(), exceptions: [] }));
+      return { ...readScope(frame, scope), message: 'Ce logement suit de nouveau les horaires communs.' };
     },
   },
 };
@@ -90,7 +90,7 @@ const weeklyHours = {
 const dateExceptions = {
   type: 'dateExceptions',
   saveable: true,
-  read: (def, env) => readScope(env, scopeOf(env.stored.hoursScope)).exceptions,
+  read: (def, frame) => readScope(frame, scopeOf(frame.stored.hoursScope)).exceptions,
   props: () => ({
     emptyNote: 'Aucune exception.',
     closeLabel: 'Fermer ce jour',
@@ -100,15 +100,15 @@ const dateExceptions = {
     removeLabel: 'Retirer l’exception',
     defaultRanges: [{ from: '09:00', to: '12:00' }],
   }),
-  validate(def, value, env, path) {
+  validate(def, value, frame, path) {
     const exceptions = Array.isArray(value) ? value : [];
-    const scope = draftScope(env);
-    const stored = scope !== SHARED && !env.deps.models.serviceHours().propertyExists(Number(scope)) ? new Set() : env.deps.models.serviceHours().storedExceptionDates(propertyOf(scope));
+    const scope = draftScope(frame);
+    const stored = scope !== SHARED && !frame.deps.models.serviceHours().propertyExists(Number(scope)) ? new Set() : frame.deps.models.serviceHours().storedExceptionDates(propertyOf(scope));
     const error = serviceHoursInputError({ weekly: EMPTY_WEEK(), exceptions }, stored);
     return error ? { errors: { [path]: error } } : { value: exceptions };
   },
   // Written with the week, in one go: the hours of a scope are one record, saved once.
-  write: (def, value, env) => { if (env.values.weekly === undefined) saveHours(env); },
+  write: (def, value, frame) => { if (frame.values.weekly === undefined) saveHours(frame); },
 };
 
 module.exports = { dateExceptions, weeklyHours };

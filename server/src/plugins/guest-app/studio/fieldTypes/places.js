@@ -12,13 +12,13 @@ const reviewMessageOf = (count) => (count
   ? `${count > 1 ? `${count} lieux n’ont pas été vérifiés depuis 12 mois` : '1 lieu n’a pas été vérifié depuis 12 mois'} : ils sont en tête de leur catégorie. Enregistrer un lieu le marque vérifié aujourd’hui.`
   : null);
 
-const viewOf = async (env) => {
-  const view = await invokeOk(env.deps.controllers.places.studioList, {});
+const viewOf = async (frame) => {
+  const view = await invokeOk(frame.deps.controllers.places.studioList, {});
   return { ...view, reviewMessage: reviewMessageOf(view.reviewCount) };
 };
 
 /** One place operation: the controller's answer, its refusals as the Studio draws them, then the fresh list. */
-async function run(env, handler, request) {
+async function run(frame, handler, request) {
   const { status, body } = await invoke(handler, request);
   if (status === 404 && body && body.error === 'PLACE_NOT_FOUND') throw new StudioError(404, { code: 'PLACE_NOT_FOUND', message: 'Ce lieu n’existe plus.' });
   if (status === 400 && body && body.error === 'INVALID_PLACE') {
@@ -26,7 +26,7 @@ async function run(env, handler, request) {
     throw new StudioError(422, { code: 'INVALID_PLACE', message: 'Corrigez les champs signalés.', errors });
   }
   if (status >= 400) throw new StudioError(status, { message: (body && body.error) || 'Requête refusée.' });
-  return { place: body, value: await viewOf(env) };
+  return { place: body, value: await viewOf(frame) };
 }
 
 const idOf = (body) => String(body && body.id);
@@ -34,7 +34,7 @@ const idOf = (body) => String(body && body.id);
 module.exports = {
   type: 'places',
   saveable: false,
-  read: (def, env) => viewOf(env),
+  read: (def, frame) => viewOf(frame),
   props: () => ({
     addLabel: 'Ajouter un lieu',
     publishedTooltip: 'Publié',
@@ -74,9 +74,9 @@ module.exports = {
   }),
   validate: () => ({ skip: true }),
   ops: {
-    create: (def, env, body) => run(env, env.deps.controllers.places.create, { body: body && body.place }),
-    update: (def, env, body) => run(env, env.deps.controllers.places.update, { params: { id: idOf(body) }, body: body && body.place }),
-    publish: (def, env, body) => run(env, env.deps.controllers.places.update, { params: { id: idOf(body) }, body: { published: body && body.published } }),
-    remove: (def, env, body) => run(env, env.deps.controllers.places.remove, { params: { id: idOf(body) } }),
+    create: (def, frame, body) => run(frame, frame.deps.controllers.places.create, { body: body && body.place }),
+    update: (def, frame, body) => run(frame, frame.deps.controllers.places.update, { params: { id: idOf(body) }, body: body && body.place }),
+    publish: (def, frame, body) => run(frame, frame.deps.controllers.places.update, { params: { id: idOf(body) }, body: { published: body && body.published } }),
+    remove: (def, frame, body) => run(frame, frame.deps.controllers.places.remove, { params: { id: idOf(body) } }),
   },
 };

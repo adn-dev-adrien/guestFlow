@@ -7,9 +7,9 @@
 
 const { invokeOk, refuse } = require('../util');
 
-const itemsOf = (env) => {
-  const hostMissing = !env.deps.guestHost();
-  return env.placeInstances('lodging').map((l) => ({
+const itemsOf = (frame) => {
+  const hostMissing = !frame.deps.guestHost();
+  return frame.placeInstances('lodging').map((l) => ({
     id: l.id,
     name: l.name,
     enabled: l.enabled,
@@ -22,12 +22,12 @@ const itemsOf = (env) => {
 module.exports = {
   type: 'posters',
   saveable: false,
-  read: (def, env) => itemsOf(env),
-  props: (def, env) => ({
+  read: (def, frame) => itemsOf(frame),
+  props: (def, frame) => ({
     printLabel: 'Imprimer l’affiche (PDF)',
     regenerateLabel: 'Régénérer',
     outLabel: 'Hors application',
-    hostMissing: env.deps.guestHost() ? null : 'Adresse de l’app à renseigner pour imprimer l’affiche',
+    hostMissing: frame.deps.guestHost() ? null : 'Adresse de l’app à renseigner pour imprimer l’affiche',
     confirm: {
       title: 'Régénérer le QR de {name} ?',
       message: 'L’affiche imprimée ne mènera plus à l’app : il faudra imprimer et poser la nouvelle. Les clients déjà dans l’app ne sont pas déconnectés.',
@@ -36,11 +36,11 @@ module.exports = {
   }),
   validate: () => ({ skip: true }),
   ops: {
-    regenerate: async (def, env, body) => {
-      const item = itemsOf(env).find((l) => String(l.id) === String(body && body.id));
+    regenerate: async (def, frame, body) => {
+      const item = itemsOf(frame).find((l) => String(l.id) === String(body && body.id));
       if (!item) throw refuse(404, 'INSTANCE_NOT_FOUND', 'Logement introuvable');
-      await invokeOk(env.deps.controllers.lodgings.regenerateQr, { params: { propertyId: String(item.id) } });
-      return { value: itemsOf(env), message: `Nouveau QR pour ${item.name} : nouvelle affiche à imprimer, l’ancienne ne mène plus à l’app.` };
+      await invokeOk(frame.deps.controllers.lodgings.regenerateQr, { params: { propertyId: String(item.id) } });
+      return { value: itemsOf(frame), message: `Nouveau QR pour ${item.name} : nouvelle affiche à imprimer, l’ancienne ne mène plus à l’app.` };
     },
   },
 };

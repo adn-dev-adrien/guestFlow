@@ -2,6 +2,9 @@
 // all or nothing is written, and the lodging’s side effects (the code, the neutral pages) still happen. A `bar` screen saves; an `immediate` one refuses a bar save.
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const { requirePlugins } = require('../../sdk/testing');
+
+if (!requirePlugins(['hourly-resources'])) return;
 
 const { startStudio, sell, addOption } = require('./studioFixtures');
 const createLodgingsModel = require('../models/lodgingsModel');
@@ -173,7 +176,8 @@ test('rule 27: the former routes and the new store agree — a write through one
   const infos = (await screen('lodging', 1, 'infos')).body;
   assert.deepEqual([fieldOf(infos, 'enabled').value, fieldOf(infos, 'wifi.network').value, fieldOf(infos, 'contacts').value], [true, 'Ancien', [{ name: 'Via l’ancienne route' }]]);
   await put('lodging', 1, 'infos', { 'wifi.network': 'Nouveau' });
-  assert.equal((await call('GET', '/api/guest-app/lodgings/1')).body.wifi.network, 'Nouveau');
+  const kept = (await call('GET', '/api/guest-app/lodgings/1')).body.wifi;
+  assert.deepEqual([kept.network, kept.available], ['Nouveau', true], 'a draft that names one wifi field leaves the switch as it was');
   await call('PUT', '/api/guest-app/bath-spaces/5', { enabled: true, contacts: [{ name: 'Bain' }], giftUrl: 'https://c.example.test' });
   const bath = (await screen('bath', 5, 'infos')).body;
   assert.deepEqual([fieldOf(bath, 'giftUrl').value, fieldOf(bath, 'contacts').value], ['https://c.example.test', [{ name: 'Bain' }]]);
