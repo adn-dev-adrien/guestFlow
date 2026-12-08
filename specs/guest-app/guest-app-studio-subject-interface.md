@@ -394,3 +394,39 @@ Resolved from the interactive summary (Adrien, 2026-12-08):
   as the plugins.
 - Q2 — a module whose prerequisite is missing? → **absent from the preview, explained on Modules** (rule 20).
 - Q3 — when are the old columns dropped? → **in the next release** (rule 25, §5).
+
+---
+
+## 10. Implementation notes — server phase (2026-12-08)
+
+The server side of §3 (rules 1-27), §4.1, §4.3 and §5 is built; the Studio client is rewritten in the next phase, so the former routes stay and write to the same store (rule 27). Where
+the build had to choose, it kept today's behaviour and recorded the choice here.
+
+- **SDK 2.65.0.** `ctx.studioSubject(declaration)`, `STUDIO_SUBJECT_TAKEN`, `sdk.core.studioSubjects.{list, get, declared}`; the core registers the lodging with `studioSubjects.registerCore`
+  (`server/src/index.js`, before the plugins boot). The closed icon set (rule 14) is the guest app's `Icon` names plus `modules`, `photos`, `application`, `service`, which the Studio's screens need.
+- **Facts (rule 2).** guest-app computes the inputs of the prerequisites it owns — sold items, wifi, contacts, published places, Soliomap, Domotique readiness, published booklet pages — from the
+  draft's values and its own tables, with the very functions `/me` and « Mon bain » use (`sessionController.factsOf`, `bathSessionController.factsOf`). The provider's `facts(id)` is merged over them
+  (today: `gateAccess`, which only the gate plugin's liveness tells).
+- **Two optional declaration members** for a place: `application` (the words of guest-app's « Application » section — title, `description` as a string or `{ on, off }`, `offNote`, `toggleLabel`
+  with `{name}`, `nameLink`, `hero { label, ratio, help }`) and `label.infosTitle`. The lodging's and the bath's words differ today (« Application clients pour ce logement » /
+  « Application « Mon bain » »), so they are the providers'; guest-app still draws the section (rule 4).
+- **The module catalogue follows the card kind**: `stay` → `modules.js`, `session` → `bathModules.js`; each entry carries `hint`, `icon` and `unmet` (the prerequisite's warning, « Sans tuile tant
+  qu'aucun article n'est en vente »). The Modules screen's `moduleList` value is `[{ key, on, label, labelEn, hint, icon, locked, tile, warning }]`.
+- **Screens.** A subject's `screens` merge by key: `infos` sections are appended after guest-app's; any other key is a screen of its own. Field keys are unique within a subject (the operations route
+  addresses a field by key); a dotted key (`wifi.network`) addresses a nested value. A field definition may carry `visibleWhen { field, equals }`, `transient` (judged, never stored: `hoursScope`,
+  `hoursOwn`), `hidden`, `check(value, env)` and `read(env)`; a screen action is `{ key, label, icon, color, tooltip, disabled, confirm }`.
+- **Booklet scope** (§4.1 « derived by the engine from `(type, id)` ») is a table in the engine: `lodging` +id, `bath` −id. A new place type has no booklet scope until it is added there.
+- **Operations reuse the controllers.** A composite type's operation calls today's Express handler through an in-process request (`studio/util.js` `invoke`), so the validation is the controllers' own and
+  is not copied; their refusals are re-shaped as `{ message, errors }`. Upload goes through `ops/upload` (multer parses the multipart body on the operations route).
+- **Descriptor additions** the Studio needs and rule 6 did not list: screen `previewTitle`, `subject { type, id, slug }` and `media` (the photo library, on a screen holding a `media`, `shopItems` or
+  `bookletPages` field); field `props` (type-specific words and limits), `hidden`, `options`; a `shopItems` value also carries each article's `subtitle`, `link`, `stockBadge` and `stockLine`.
+- **Preview models** carry a `kind`, a `caption`, an `emptyLabel` and the `activeTab` beside rule 19's members; `smartHome` wraps today's payload as `data`; `page` adds `hiddenNote`. The tabs are the guest
+  app's tabs for the modules a guest of the place is shown (the saved values, not the Studio's former fixed list). A page preview is `focus: { pageId }`; a shop preview reads `items` of the draft.
+- **Where a screen differs from today's, on purpose** (all within §6): « Pratique » saves its two settings sections with the page bar, not with a button each; « Application » lists the QR codes as one
+  section of items; « Publier » is the booklet's bar action for the bath too; the app name's limit is the server's 60, the Domotique label's the server's 24; the sell-switch refusal of an
+  article is `items.<n>` with the article's title in the message.
+- **Storage.** `lodgingsModel` and `bathSpacesModel` read and write `guest_app_subject_values`; the lodging's `lodgingCode` and `bookletSeededAt` stay in `guest_app_lodgings`. The wifi password is stored
+  encrypted under `wifi.passwordEncrypted`. The plugin's data summary counts the lodgings from the new table. Two existing suites that asserted the old columns (`guest-app-lodging-config`,
+  `guest-app-local-amenities`) now assert the new store; no behaviour they pin changed.
+- **Tests (server).** `studio-subject-registry` (7 rules, 11), `studio-subject-screens` (10), `studio-field-types` (19), `studio-subject-save` (12), `studio-preview-models` (14),
+  `studio-subject-values-migration` (7), `studio-subject-readers` (5), `hourly-resources` `studio-bath-subject` (8); the SDK floor suites updated.
