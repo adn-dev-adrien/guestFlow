@@ -87,6 +87,12 @@ test('rule 1: a plugin cannot take the core’s type, nor the core a plugin’s'
   assert.throws(() => studioSubjects.registerCore(place()), (error) => error.code === 'STUDIO_SUBJECT_TAKEN');
 });
 
+test('rule 14: a subject names an icon of the closed set shared with the guest app, never one of its own', () => {
+  const ctx = () => createContext('sauna-plugin', {});
+  assert.throws(() => ctx().studioSubject(place({ icon: 'my-sauna-glyph' })), (error) => /icon set/.test(error.message));
+  assert.doesNotThrow(() => ctx().studioSubject(place({ type: 'sauna-icons', slug: 'sauna-icones', icon: 'bath' })));
+});
+
 test('rule 2: a malformed declaration is refused and the offending member is named', () => {
   const ctx = () => createContext('sauna-plugin', {});
   const refused = (over, member) => assert.throws(() => ctx().studioSubject(place(over)), (error) => error.message.includes(member) && /studio subject/.test(error.message), member);
@@ -121,17 +127,17 @@ test('rule 5: nothing about a subject is hard-coded — a new type needs no chan
   assert.deepEqual(studioSubjects.listLive().map((s) => s.type).sort(), ['meeting-room', 'settings-demo']);
 });
 
-test('the SDK exposes the live subjects to guest-app (ctx.core view) and is at 2.65.0 or later', () => {
+test('the SDK exposes the live subjects to guest-app (ctx.core view) and is at 2.66.0 or later', () => {
   createContext('sauna-plugin', {}).studioSubject(place());
   const { studioSubjects: seen } = require('../plugins/sdk').core;
   assert.deepEqual(seen.list().map((s) => s.type), ['sauna']);
   assert.equal(seen.get('sauna').type, 'sauna');
-  assert.ok(satisfies(SDK_VERSION, '^2.65.0'));
+  assert.ok(satisfies(SDK_VERSION, '^2.66.0'));
 });
 
 ['guest-app', 'hourly-resources'].forEach((id) => {
   test(`the plugin that declares a subject asks for the SDK that brought it: ${id}`, { skip: skipWithout([id]) }, () => {
     const manifest = readSourceManifest(id);
-    assert.ok(satisfies('2.65.0', manifest.sdk) && !satisfies('2.64.0', manifest.sdk), `${id} ${manifest.sdk}`);
+    assert.ok(satisfies('2.66.0', manifest.sdk) && !satisfies('2.65.0', manifest.sdk), `${id} ${manifest.sdk}`);
   });
 });
