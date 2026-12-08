@@ -53,7 +53,7 @@ function createLodgingSubject({ db }) {
           offNote: 'Pas de wifi : pas de tuile Wifi, et le livret affiche le message « Pas de wifi ».',
           fields: [
             { key: 'wifi.available', type: 'switch', label: 'Wifi disponible' },
-            stringField('wifi.network', 'Nom du réseau', { constraints: { required: true, maxLength: 64 }, props: { autoCapitalize: 'off', spellCheck: false }, visibleWhen: { field: 'wifi.available', equals: true } }),
+            stringField('wifi.network', 'Nom du réseau', { constraints: { required: true, maxLength: 64, requiredMessage: 'Le nom du réseau est obligatoire quand le wifi est disponible.' }, props: { autoCapitalize: 'off', spellCheck: false }, visibleWhen: { field: 'wifi.available', equals: true } }),
             stringField('wifi.password', 'Mot de passe', { constraints: { maxLength: 128 }, props: { autoCapitalize: 'off', autoComplete: 'off', spellCheck: false }, visibleWhen: { field: 'wifi.available', equals: true } }),
             stringField('wifi.note', 'Précision (facultatif)', { constraints: { maxLength: 200 }, props: { placeholder: 'Wifi seulement dans la pièce principale' }, visibleWhen: { field: 'wifi.available', equals: true } }),
           ],
@@ -71,7 +71,7 @@ function createLodgingSubject({ db }) {
               removeLabel: 'Retirer ce contact',
               emptyNote: 'Aucun contact : la tuile Urgences ne s’affiche pas.',
               fields: [
-                stringField('name', 'Nom', { constraints: { required: true, maxLength: 80 } }),
+                stringField('name', 'Nom', { constraints: { required: true, maxLength: 80, requiredMessage: 'Un contact est invalide.' } }),
                 stringField('role', 'Rôle', { constraints: { maxLength: 80 } }),
                 stringField('phone', 'Téléphone', { constraints: { maxLength: 30 }, props: { inputMode: 'tel' } }),
               ],

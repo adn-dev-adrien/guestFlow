@@ -13,7 +13,7 @@ const STUDIO = `http://localhost:${SERVER_PORT}/studio`;
 
 const studioUrl = (path = '') => `${STUDIO}${path}`;
 
-const lodging = (propertyId, screen) => studioUrl(`/${propertyId}/${screen}`);
+const lodging = (propertyId, screen) => studioUrl(`/logement/${propertyId}/${screen}`);
 const bath = (resourceId, screen) => studioUrl(`/bain/${resourceId}/${screen}`);
 
 module.exports = {
@@ -27,10 +27,10 @@ module.exports = {
   bathModules: (resourceId) => bath(resourceId, 'modules'),
   bathInfos: (resourceId) => bath(resourceId, 'infos'),
   bathBooklet: (resourceId) => bath(resourceId, 'livret'),
-  settingsService: () => studioUrl('/reglages/service'),
-  settingsPlaces: () => studioUrl('/reglages/pratique'),
-  settingsApplication: () => studioUrl('/reglages/application'),
-  settingsPhotos: () => studioUrl('/reglages/photos'),
+  settingsService: () => studioUrl('/etablissement/service'),
+  settingsPlaces: () => studioUrl('/etablissement/pratique'),
+  settingsApplication: () => studioUrl('/etablissement/application'),
+  settingsPhotos: () => studioUrl('/etablissement/photos'),
   // The former address of the bath's screens (« Réglages › Mon bain »): it redirects to the first bath's Modules.
   legacyBathSettings: () => studioUrl('/reglages/mon-bain'),
   // A page of the Studio's own origin, to run API reads from the Studio's session (the cookie is the same).

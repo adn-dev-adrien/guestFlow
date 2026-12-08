@@ -63,7 +63,7 @@ function createBathSubject({ db }) {
               removeLabel: 'Retirer ce contact',
               emptyNote: 'Aucun contact : la tuile Urgences & contacts ne s’affiche pas.',
               fields: [
-                { key: 'name', type: 'text', label: 'Nom', constraints: { required: true, maxLength: 80 } },
+                { key: 'name', type: 'text', label: 'Nom', constraints: { required: true, maxLength: 80, requiredMessage: 'Un contact est invalide.' } },
                 { key: 'role', type: 'text', label: 'Rôle', constraints: { maxLength: 80 } },
                 {
                   key: 'phone', type: 'text', label: 'Téléphone', constraints: { maxLength: 30 }, props: { inputMode: 'tel' },

@@ -100,13 +100,13 @@ test.describe('Studio — Service', () => {
 });
 
 test.describe('Studio — Pratique', () => {
-  test('the estate position is saved from its own button and read back; a place is added, edited and deleted through the dialog', async ({ page }) => {
+  test('the estate position is saved with the page bar and read back; a place is added, edited and deleted through the dialog', async ({ page }) => {
     await page.goto(settingsPlaces());
     await waitForScreen(page, 'Pratique');
     const position = page.getByRole('textbox', { name: 'Position du domaine' });
     await position.fill('45.1600, 4.6300');
-    await page.getByRole('button', { name: 'Enregistrer la position' }).click();
-    await expect(page.getByText('Position enregistrée.')).toBeVisible();
+    await save(page);
+    await expect(page.getByText('Enregistré.')).toBeVisible();
     await page.reload();
     await waitForScreen(page, 'Pratique');
     await expect(page.getByRole('textbox', { name: 'Position du domaine' })).toHaveValue('45.16, 4.63');

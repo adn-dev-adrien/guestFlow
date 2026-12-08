@@ -18,10 +18,12 @@ const text = {
   saveable: true,
   validate(def, value, frame, path) {
     const c = def.constraints || {};
-    if (value === null || value === undefined) return c.required ? fail(path, `${label(def, frame)} : à renseigner.`) : { value: '' };
+    // `requiredMessage`: the sentence a subject keeps for a missing value (the wifi's, the contact's), as `patternMessage` is for a pattern.
+    const missing = c.requiredMessage || `${label(def, frame)} : à renseigner.`;
+    if (value === null || value === undefined) return c.required ? fail(path, missing) : { value: '' };
     if (!isText(value)) return fail(path, `${label(def, frame)} : un texte est attendu.`);
     const next = def.trim ? value.trim() : value;
-    if (c.required && !next.trim()) return fail(path, `${label(def, frame)} : à renseigner.`);
+    if (c.required && !next.trim()) return fail(path, missing);
     if (c.maxLength && next.length > c.maxLength) return fail(path, `${label(def, frame)} : ${c.maxLength} caractères au plus.`);
     if (c.pattern && next && !new RegExp(c.pattern).test(next)) return fail(path, c.patternMessage || `${label(def, frame)} : format invalide.`);
     return { value: next };

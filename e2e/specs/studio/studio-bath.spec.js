@@ -126,7 +126,7 @@ test.describe('Studio — the bath: Livret', () => {
     await expect(shown).toBeChecked();
 
     await expect(page.getByText('Jamais publié', { exact: false })).toBeVisible();
-    await page.getByRole('button', { name: 'Publier', exact: true }).click();
+    await page.getByRole('button', { name: `Publier le livret de ${bath.name}`, exact: true }).click();
     await expect(page.getByText('Publié : les clients voient ces pages.')).toBeVisible();
 
     await page.reload();
