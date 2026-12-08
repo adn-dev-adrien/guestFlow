@@ -161,6 +161,26 @@ function resourceHolds({ resourceId, from, to }) {
     });
 }
 
+// SDK 2.65.0 (specs/planning/dashboard-upcoming-events.md rule 6) — the events every live plugin brings to the home between two dates, each
+// tagged with its `pluginId`. A source that fails, or an entry that is not an event, contributes nothing: the home keeps loading.
+const DAY_EVENT_KINDS = new Set(['departure', 'arrival', 'session']);
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
+function dayEvents({ from, to, reception = false }) {
+  return registry().all()
+    .filter((r) => r.dayEvents && registry().isLive(r.id))
+    .flatMap((r) => {
+      try {
+        const list = r.dayEvents({ from, to, reception });
+        return (Array.isArray(list) ? list : [])
+          .filter((event) => event && event.key && DAY_EVENT_KINDS.has(event.kind) && ISO_DAY.test(String(event.date)))
+          .map((event) => ({ ...event, pluginId: r.id }));
+      } catch (err) {
+        console.error(`[plugin:${r.id}] day events failed:`, err && err.message); // eslint-disable-line no-console
+        return [];
+      }
+    });
+}
+
 // SDK 2.28.0 (specs/guest-app/guest-app-home-automation.md §4.1) — the live connector's home data, or null: without it the guest
 // app shows no « Domotique » page.
 function homeData() {
@@ -181,7 +201,7 @@ function homeSelection() {
   }
 }
 
-// SDK 2.65.0 (specs/guest-app/guest-app-studio-subject-interface.md rule 1) — the Studio's subjects whose owner is live: the core's and every live plugin's.
+// SDK 2.66.0 (specs/guest-app/guest-app-studio-subject-interface.md rule 1) — the Studio's subjects whose owner is live: the core's and every live plugin's.
 const studioSubjects = Object.freeze({
   list: () => require('./studioSubjects').listLive(),
   get: (type) => require('./studioSubjects').get(type),
@@ -231,6 +251,7 @@ module.exports = Object.freeze({
   resourceBookingOffer,
   outsideSessionApp,
   resourceHolds,
+  dayEvents,
   homeData,
   homeSelection,
   studioSubjects,

@@ -408,7 +408,7 @@ Resolved from the interactive summary (Adrien, 2026-12-08):
 The server side of §3 (rules 1-27), §4.1, §4.3 and §5 is built; the Studio client is rewritten in the next phase, so the former routes stay and write to the same store (rule 27). Where
 the build had to choose, it kept today's behaviour and recorded the choice here.
 
-- **SDK 2.65.0.** `ctx.studioSubject(declaration)`, `STUDIO_SUBJECT_TAKEN`, `sdk.core.studioSubjects.{list, get, declared}`; the core registers the lodging with `studioSubjects.registerCore`
+- **SDK 2.66.0.** `ctx.studioSubject(declaration)`, `STUDIO_SUBJECT_TAKEN`, `sdk.core.studioSubjects.{list, get, declared}`; the core registers the lodging with `studioSubjects.registerCore`
   (`server/src/index.js`, before the plugins boot). The closed icon set (rule 14) is the guest app's `Icon` names plus `modules`, `photos`, `application`, `service`, which the Studio's screens need.
 - **Facts (rule 2).** guest-app computes the inputs of the prerequisites it owns — sold items, wifi, contacts, published places, Soliomap, Domotique readiness, published booklet pages — from the
   draft's values and its own tables, with the very functions `/me` and « Mon bain » use (`sessionController.factsOf`, `bathSessionController.factsOf`). The provider's `facts(id)` is merged over them

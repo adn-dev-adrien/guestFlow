@@ -19,12 +19,10 @@ export default {
       { path: '/passages/nouveau', Component: lazy(() => import('./OutsideBookingPage')), roles: ['admin'] },
       { path: '/passages/:bookingId', Component: lazy(() => import('./OutsideBookingPage')), roles: ['admin'] },
     ],
-    // The day's outside visits among « Arrivées du jour » (specs/resources/outside-booking-fiche-page.md rule 21): the server's items of `kind: 'visit'`.
-    'dashboard.arrivals': [{
-      key: 'visit',
-      kind: 'visit',
-      Row: lazy(() => import('./DashboardVisitRow').then((m) => ({ default: m.VisitRow }))),
-      Card: lazy(() => import('./DashboardVisitRow').then((m) => ({ default: m.VisitCard }))),
+    // The bath on the home's « Événements à venir » (specs/planning/dashboard-upcoming-events.md rules 9-10): the server's events of `slotKey: 'bath'`.
+    'dashboard.events': [{
+      key: 'bath',
+      Tile: lazy(() => import('./DashboardBookingTile')),
     }],
     'calendar.menu': [{ path: '/resource-planning', label: 'Ressources' }],
     // What the settings search finds Options & ressources by while hours are sold

@@ -42,7 +42,7 @@ const { buildPublicSessionRouter } = require('./publicSessionRoutes');
 const { CHANNEL: ONLINE_SALES_CHANNEL, CHANNEL_LABEL: ONLINE_SALES_LABEL } = require('./sessionNotices');
 const { createLineMarksModel } = require('./lineMarksModel');
 const { createFicheModel } = require('./ficheModel');
-const { createDayArrivals } = require('./dayArrivals');
+const { createDayEvents } = require('./dayEvents');
 const { createEquipmentHandouts } = require('./equipmentHandouts');
 const { createFinanceActivity } = require('./financeActivity');
 const occupancyModel = require('./occupancyModel');
@@ -101,9 +101,9 @@ function register(ctx) {
   const fiche = lazy(() => createFicheModel({ db: ctx.db, visits, marks: lineMarks, bookings }));
   const visitController = lazy(() => createVisitController({ bookings, visits, invoicing, fiche, bookingPayload: (booking, req) => controller().bookingPayload(booking, req) }));
 
-  // specs/resources/outside-booking-fiche-page.md rules 19-21 — the day's outside visits, among the home's « Arrivées du jour ».
-  const dayArrivals = lazy(() => createDayArrivals({ bookings }));
-  ctx.dayArrivals((args) => (hasTable(ctx.db, 'resource_bookings') ? dayArrivals().list(args) : []));
+  // specs/planning/dashboard-upcoming-events.md rules 3, 6 — the bath on the home's « Événements à venir »: two events per outside booking, one per stay session.
+  const dayEvents = lazy(() => createDayEvents({ bookings, planningCards }));
+  ctx.dayEvents((args) => (hasTable(ctx.db, 'resource_bookings') ? dayEvents().list(args) : []));
 
   // Rules 20-21 — the sales made outside any stay, for the journal and the card batch.
   ctx.standaloneSales((window) => (hasTable(ctx.db, 'resource_bookings') ? bookings().standaloneSales(window) : []));
@@ -354,7 +354,7 @@ function register(ctx) {
       planningCards.reset();
       scheduler.reset();
       controller.reset();
-      dayArrivals.reset();
+      dayEvents.reset();
     },
   });
 }

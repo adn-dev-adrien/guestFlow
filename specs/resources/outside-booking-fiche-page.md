@@ -103,7 +103,7 @@ like a stay's SAS: the same icon on the planning card, the same day lock for rec
 18. **Reception.** The outside-booking card stays unopenable for reception (no fiche, rule 14); its icon is its only
     action. The mini SAS no longer depends on an admin-only route.
 
-**Arrival — « Arrivées du jour » on the Accueil** _(decided 2026-12-01)_
+**Arrival — « Arrivées du jour » on the Accueil** _(decided 2026-12-01; **superseded 2026-12-08** by `specs/planning/dashboard-upcoming-events.md`: the day's visits are now an « Arrivée » tile and a « Départ » tile of the single « Événements à venir » list, drawn through `dashboard.events`, fed by `ctx.dayEvents`. Rules 19-21 below describe the replaced « Arrivées du jour » row; the click rules of rule 20 (administrator → fiche, reception → SAS unless locked) carry over to the tiles.)_
 
 19. The day's outside visits (no stay, not absent, `date` = today, Europe/Paris) appear in « Arrivées du jour »
     (`pages/Dashboard.jsx`) among the stays' arrivals, ordered by time by the server. A visit row reads: time = session
@@ -320,10 +320,10 @@ One new route pair (§4.3) and three nullable columns (§5); no destructive migr
 | plugin component | `plugins/hourly-resources/ResourceBookingDialog.jsx` | removed | Replaced by the page |
 | plugin page | `plugins/hourly-resources/ResourcePlanningPage.jsx` | T | Blocks and empty slots navigate to the fiche with `from`; resource and week in the URL; the `?booking=` hand-off and the dialog removed |
 | plugin component | `plugins/hourly-resources/PlanningResourceCard.jsx` | T | The whole card opens the fiche with `from` (admin); « Ouvrir la fiche » link and « Arrivée » button removed; the stay card's SAS icon (Accueil / Revoir l'accueil / locked with reason) opens `ResourceArrivalDialog` in place and reloads the day |
-| plugin component | `plugins/hourly-resources/DashboardVisitRow.jsx` | C | Row and phone card of a visit in « Arrivées du jour »; click per role (rule 20) |
-| pages | `pages/Dashboard.jsx` | T | Renders `kind: 'visit'` items through the `dashboard.arrivals` slot |
+| plugin component | `plugins/hourly-resources/DashboardVisitRow.jsx` | removed 2026-12-08 | Replaced by `DashboardBookingTile.jsx` (`specs/planning/dashboard-upcoming-events.md`) |
+| pages | `pages/Dashboard.jsx` | T | Renders the plugin's events through the `dashboard.events` slot (was `dashboard.arrivals`) |
 | constants | `constants/receptionSasLock.js` | T | Tooltip words for a session (rule 17) |
-| plugin SDK | `plugins/sdk` + core slot registry | T | Slot `dashboard.arrivals` |
+| plugin SDK | `plugins/sdk` + core slot registry | T | Slot `dashboard.events` (was `dashboard.arrivals`) |
 | plugin module | `plugins/hourly-resources/index.js` | T | Route `/passages/nouveau` (declared before `/passages/:bookingId`) |
 | pages | `pages/CalendarPage.jsx` | — | Already passes `from` on item click |
 | utils | `utils/navigation.js`, `utils/backGuard.js` | — | Reused as is |

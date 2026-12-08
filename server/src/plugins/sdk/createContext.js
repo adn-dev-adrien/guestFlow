@@ -423,7 +423,7 @@ function createContext(id, {
       if (other) throw new Error(`${prefix} the suggestion context "${kind}" is already declared by ${other.id}`);
       record.suggestionContexts.push({ kind, label, list, shownOnSite });
     },
-    // SDK 2.65.0 (specs/guest-app/guest-app-studio-subject-interface.md rules 1-2, 5) — declares a subject of the Studio: a kind of place (a lodging, a nordic bath, a sauna) or the shared settings, with the
+    // SDK 2.66.0 (specs/guest-app/guest-app-studio-subject-interface.md rules 1-2, 5) — declares a subject of the Studio: a kind of place (a lodging, a nordic bath, a sauna) or the shared settings, with the
     // modules it offers, its card sample, its facts, its sections and its store. The `type` is unique across plugins and the core (`STUDIO_SUBJECT_TAKEN`); the subject leaves the Studio with its plugin.
     studioSubject(declaration) {
       studioSubjects.declare(record, prefix, declaration);
@@ -442,12 +442,20 @@ function createContext(id, {
       if (record.newBookings) throw new Error(`${prefix} newBookings is already declared`);
       record.newBookings = list;
     },
-    // SDK 2.53.0 — ({ date, reception }) → [{ kind, cardKey, time, ... }] — the arrivals of a day that are not a stay, for the home's « Arrivées du jour »
+    // SDK 2.53.0 — ({ date, reception }) → [{ kind, cardKey, time, ... }] — the arrivals of a day that are not a stay, for the home's « Arrivées du jour » — not read by the home since SDK 2.65.0, `dayEvents` replaced it
     // (specs/resources/outside-booking-fiche-page.md rules 19-21). Synchronous; `reception` asks for the finance-free projection; `kind` names the client slot row that draws it.
     dayArrivals(list) {
       if (typeof list !== 'function') throw new Error(`${prefix} dayArrivals needs a function`);
       if (record.dayArrivals) throw new Error(`${prefix} dayArrivals is already declared`);
       record.dayArrivals = list;
+    },
+    // SDK 2.65.0 (specs/planning/dashboard-upcoming-events.md rule 6) — ({ from, to, reception }) → [{ key, date, time, kind, done, place, slotKey?, item }]: the events of `[from, to]` (inclusive)
+    // that happen to a guest and are not a stay's own departure or arrival, for the home's « Événements à venir ». `kind` is `departure` | `arrival` | `session` (it orders and labels the tile),
+    // `done` greys it and sinks it to the end of its day, `place` names where, `item` is what the plugin's `dashboard.events` client slot (`slotKey`) draws. Synchronous; `reception` asks for the finance-free projection.
+    dayEvents(source) {
+      if (typeof source !== 'function') throw new Error(`${prefix} dayEvents needs a function`);
+      if (record.dayEvents) throw new Error(`${prefix} dayEvents is already declared`);
+      record.dayEvents = source;
     },
     // SDK 2.56.0 (specs/linen/bathrobe-stay-option.md rule 18) — ({ from, to }) → [{ date, units, optionId, reservationId }] — `reservationId` names the stay of a hosted session (null for an outside customer's) — the pieces of a per-person equipment article (the bathrobe) that the plugin's
     // live sessions hand out on each day of `[from, to]` (inclusive), whoever the customer is. Synchronous, reads the plugin's own tables; the laundry reads it and names no resource.

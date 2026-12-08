@@ -1,7 +1,7 @@
 {
   "id": "hourly-resources",
   "name": "Ressources à l’heure",
-  "version": "1.30.0",
+  "version": "1.31.0",
   "description": "Louer un équipement par créneau : bain nordique, sauna.",
   "icon": "hot-tub",
   "surfaces": [
@@ -17,10 +17,14 @@
   ],
   "requires": [],
   "guestflow": ">=3.18.0",
-  "sdk": "^2.65.0",
+  "sdk": "^2.66.0",
   "changelog": {
-    "1.30.0": [
+    "1.31.0": [
       "Le bain nordique se déclare lui-même au Studio : ses modules, sa carte de séance et ses contacts se règlent depuis le Studio.",
+      "Demande le SDK 2.66.0 de GuestFlow."
+    ],
+    "1.30.0": [
+      "L’accueil liste les bains de la semaine : une tuile « Arrivée » et une tuile « Départ » par séance hors séjour, et une tuile « Séance » pour chaque séance placée sur un séjour, dans l’ordre de la journée.",
       "Demande le SDK 2.65.0 de GuestFlow."
     ],
     "1.29.1": [

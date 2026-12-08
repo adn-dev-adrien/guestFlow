@@ -75,7 +75,7 @@ function emptyRecord(id) {
     outsideSessionApp: null,
     // the outside-visit spec rule 37 (SDK 2.32.0) — [{ kind, label, list }]: the sale contexts a plugin offers to the « Proposés à l'arrivée » lists.
     suggestionContexts: [],
-    // specs/guest-app/guest-app-studio-subject-interface.md rules 1-2 (SDK 2.65.0) — the subjects the plugin declares to the Studio (`ctx.studioSubject`).
+    // specs/guest-app/guest-app-studio-subject-interface.md rules 1-2 (SDK 2.66.0) — the subjects the plugin declares to the Studio (`ctx.studioSubject`).
     studioSubjects: [],
     // specs/guest-app/guest-app.md rules 35-36 (SDK 2.26.0) — [{ source, paid }]: what a paid basket link does.
     paymentBaskets: [],
@@ -90,8 +90,10 @@ function emptyRecord(id) {
     standaloneSales: null,
     // specs/planning/dashboard-ical-new-reservations.md rule 11 (SDK 2.52.0) — ({ since }) → [NewBookingRow]: the bookings made outside any stay since `since`.
     newBookings: null,
-    // specs/resources/outside-booking-fiche-page.md rule 21 (SDK 2.53.0) — `({ date, reception }) => [item]`: what arrives on a day besides the stays, merged into the home's « Arrivées du jour ».
+    // specs/resources/outside-booking-fiche-page.md rule 21 (SDK 2.53.0) — `({ date, reception }) => [item]`: what arrives on a day besides the stays. Not read by the home since SDK 2.65.0 (`dayEvents` replaced it).
     dayArrivals: null,
+    // specs/planning/dashboard-upcoming-events.md rule 6 (SDK 2.65.0) — `({ from, to, reception }) => [{ key, date, time, kind, done, place, slotKey?, item }]`: what happens to a guest that is not a stay, for the home's « Événements à venir ».
+    dayEvents: null,
     // specs/linen/bathrobe-stay-option.md rule 18 (SDK 2.56.0) — `({ from, to }) => [{ date, units, optionId }]`: the pieces of per-person equipment the plugin's sessions hand out each day.
     equipmentHandouts: null,
     // specs/guest-app/guest-app-home-automation.md §4.1 (SDK 2.28.0) — what the house sends (declared by the Sowel connector)

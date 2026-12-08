@@ -21,7 +21,7 @@
   ],
   "requires": [],
   "guestflow": ">=3.10.0",
-  "sdk": "^2.65.0",
+  "sdk": "^2.66.0",
   "changelog": {
     "1.22.0": [
       "Le Studio se règle depuis GuestFlow : les écrans, les champs, les libellés et l’aperçu du téléphone viennent tous de GuestFlow, pour un logement comme pour un bain.",
@@ -30,7 +30,7 @@
       "Un champ refusé est signalé sous lui-même sur tous les écrans, avec la phrase de GuestFlow ; l’aperçu se fige tant que la saisie est refusée, et dit « Aperçu hors ligne » quand le serveur ne répond pas.",
       "Pratique : la position du domaine et la destination « Venir au domaine » s’enregistrent avec la barre du haut, comme les autres réglages. Le groupe « Réglages » du menu ne dit plus « tous les logements ».",
       "Les adresses du Studio changent (« /logement/… », « /bain/… », « /etablissement/… ») ; les anciennes redirigent.",
-      "Demande le SDK 2.65.0 de GuestFlow."
+      "Demande le SDK 2.66.0 de GuestFlow."
     ],
     "1.21.1": [
       "L’aperçu du Studio s’affiche de nouveau pour le bain nordique juste après une mise à jour.",
