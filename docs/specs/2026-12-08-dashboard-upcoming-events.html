@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tableau de bord — Événements à venir (maquette)</title>
+<meta name="claude:search" content="Interactive mockup of a rental-management home screen where departures, arrivals and outside-stay bath bookings merge into one chronological list of tiles. Each tile has a header band; checkboxes, taps and scenario toggles respond live. A side panel asks five multiple-choice design questions and produces a copyable summary of the choices.">
+
+<style>
+:root{
+  --primary:#2F5D46; --primary-soft:#e6eee9; --accent:#C99038; --paper:#F8F5EF; --ink:#27251F; --muted:#6f6a5f;
+  --line:#e4ded2; --card:#fff; --ok:#2e7d4f; --ok-soft:#e5f2ea; --err:#b3361f; --err-soft:#f8e6e1;
+  --info:#2d6a8f; --info-soft:#e3eef5; --grey-soft:#ecebe8; --radius:14px;
+  --serif:"Source Serif 4","Iowan Old Style",Georgia,serif; --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;font-family:var(--sans);color:var(--ink);background:#eeeae2;line-height:1.4;overflow-x:clip;-webkit-text-size-adjust:100%}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:24px;max-width:1500px;margin:0 auto;padding:24px}
+@media (max-width:1100px){.wrap{grid-template-columns:1fr}}
+h1{font-family:var(--serif);font-weight:600;font-size:26px;margin:0 0 4px}
+.lede{color:var(--muted);margin:0 0 16px;max-width:70ch}
+.controls{display:flex;flex-wrap:wrap;gap:16px;margin-bottom:16px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;background:#fff;overflow:hidden}
+.seg button{border:0;background:none;padding:8px 12px;font:inherit;font-size:14px;cursor:pointer;color:var(--ink);min-height:44px}
+.seg button[aria-pressed="true"]{background:var(--primary);color:#fff}
+.ctl-label{font-size:12px;color:var(--muted);display:block;margin-bottom:4px;text-transform:uppercase;letter-spacing:.04em}
+
+/* device frame */
+.stage{display:flex;justify-content:center}
+.device{background:var(--paper);border:1px solid var(--line);border-radius:18px;overflow:hidden;transition:width .3s cubic-bezier(.2,.8,.2,1);box-shadow:0 10px 30px rgba(60,45,20,.12)}
+.device.mobile{width:100%;max-width:390px}.device.desk{width:100%;max-width:1040px}
+@media (prefers-reduced-motion:reduce){.device{transition:none}}
+.appbar{background:var(--primary);color:#fff;padding:14px 18px;font-weight:600}
+.actionbar{background:#fff;border-bottom:1px solid var(--line);padding:12px 18px;font-family:var(--serif);font-size:18px;font-weight:600}
+.page{padding:18px}
+.device.mobile .page{padding:12px}
+.section-title{font-family:var(--serif);font-size:19px;font-weight:600;margin:0 0 10px}
+.muted{color:var(--muted)}
+
+.folded{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;min-height:48px;padding:8px 16px;background:#fff;border:1px solid var(--line);border-radius:var(--radius)}
+
+.list{display:flex;flex-direction:column;gap:10px}
+.list.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.dayhead{font-size:13px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin:14px 2px 2px;grid-column:1/-1}
+
+.tile{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;cursor:pointer;transition:background .2s, opacity .2s, transform .15s}
+.tile:active{transform:scale(.995)}
+.tile .hd{display:flex;align-items:center;gap:10px;padding:8px 14px;font-size:13px;font-weight:700;letter-spacing:.02em;border-bottom:1px solid var(--line)}
+.tile .hd .kind{text-transform:uppercase}
+.tile .hd .time{margin-left:auto;font-variant-numeric:tabular-nums}
+.tile.departure .hd{background:#f3ece0;color:#7a5a1c}
+.tile.arrival .hd{background:var(--primary-soft);color:var(--primary)}
+.tile.bath .hd{background:var(--info-soft);color:var(--info)}
+.tile .bd{padding:10px 14px;display:flex;flex-direction:column;gap:3px}
+.tile.ready .bd{background:var(--ok-soft)}
+.tile.done{opacity:.62}.tile.done .bd{background:var(--grey-soft)}
+.row1{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.strong{font-weight:700}
+.cap{font-size:13px;color:var(--muted)}
+.ticks{display:flex;gap:2px;white-space:nowrap}
+.tick{display:inline-flex;align-items:center;gap:4px;min-width:44px;min-height:44px;justify-content:center;font-size:12px;color:var(--muted);cursor:pointer;border-radius:10px;padding:0 6px;user-select:none}
+.tick:hover{background:#f2efe8}
+.box{width:20px;height:20px;border:2px solid #9b9486;border-radius:5px;display:inline-grid;place-items:center;color:#fff;font-size:14px;line-height:1}
+.tick.on .box{background:var(--primary);border-color:var(--primary)}
+.tick.ready.on .box{background:var(--ok);border-color:var(--ok)}
+.tick.locked{cursor:not-allowed;opacity:.55}
+.pay{font-size:13px;font-weight:700}
+.pay.ok{color:var(--ok)}.pay.no{color:var(--err)}
+.chip{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:700}
+.chip.ok{background:var(--ok-soft);color:var(--ok)}.chip.no{background:var(--err-soft);color:var(--err)}.chip.grey{background:var(--grey-soft);color:var(--muted)}
+.btn{border:1px solid var(--info);color:var(--info);background:#fff;border-radius:10px;padding:0 12px;min-height:44px;font:inherit;font-size:14px;cursor:pointer}
+
+/* desktop wide tile: body laid out in columns */
+.device.desk .list:not(.grid) .tile .bd{display:grid;grid-template-columns:minmax(170px,1.2fr) minmax(150px,1.3fr) minmax(130px,1fr) auto;align-items:center;gap:4px 18px}
+.device.desk .list:not(.grid) .tile .bd .col{display:flex;flex-direction:column;gap:2px;min-width:0}
+
+.next{margin-top:10px;background:#fff;border:1px dashed var(--line);border-radius:var(--radius);padding:12px 16px}
+.next .lbl{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:700}
+
+.below{margin-top:22px;padding:14px 16px;border:1px dashed var(--line);border-radius:var(--radius);color:var(--muted);font-size:14px}
+
+/* toast */
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s, transform .2s;max-width:90vw}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.toast.err{background:var(--err)}
+
+/* panel */
+.panel{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:18px;align-self:start;position:sticky;top:16px}
+.panel h2{font-family:var(--serif);font-size:19px;margin:0 0 4px}
+.q{border-top:1px solid var(--line);padding:12px 0}
+.q:first-of-type{border-top:0}
+.q .qt{font-weight:700;font-size:14px;margin-bottom:6px}
+.q label{display:flex;gap:8px;align-items:flex-start;font-size:14px;padding:5px 0;cursor:pointer}
+.q input{margin-top:3px;accent-color:var(--primary)}
+.rec{color:var(--primary);font-weight:700;font-size:12px}
+textarea{width:100%;min-height:150px;font:12px/1.4 ui-monospace,Menlo,monospace;border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--paper)}
+.copy{margin-top:8px;width:100%;min-height:44px;border:0;border-radius:10px;background:var(--primary);color:#fff;font:inherit;font-weight:700;cursor:pointer}
+.recap{font-size:14px;margin:0 0 12px;padding-left:18px}
+.recap li{margin:3px 0}
+.jump{display:none}
+@media (max-width:700px){
+  .wrap{padding:12px;gap:16px}
+  h1{font-size:22px;line-height:1.15}
+  .lede{font-size:15px}
+  #widthCtl{display:none}
+  .stage{display:block}
+  .device{border-radius:14px}
+  .device.mobile .page{padding:10px}
+  .panel{position:static;padding:14px}
+  .jump{display:flex;align-items:center;justify-content:center;min-height:44px;margin:0 0 14px;border-radius:10px;background:var(--primary);color:#fff;font-weight:700;text-decoration:none}
+  .q label{padding:8px 0;font-size:15px}
+  .q input{width:18px;height:18px}
+  textarea{font-size:13px}
+  .toast{bottom:calc(16px + env(safe-area-inset-bottom))}
+  .q4note{display:inline}
+}
+.q4note{display:none;color:var(--muted);font-size:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <main>
+    <h1>Tableau de bord — « Événements à venir »</h1>
+    <p class="lede">Les listes « Départs » et « Arrivées » deviennent une seule liste, dans l'ordre de la journée, avec les bains nordiques réservés hors séjour. Chaque tuile porte une entête. Les arrivées et départs restent affichés le même jour qu'aujourd'hui. Cochez les cases, touchez une tuile : la maquette répond. La maquette applique les choix retenus (à droite).</p>
+    <a class="jump" href="#choix">Aller aux 5 choix ↓</a>
+    <div class="controls">
+      <div><span class="ctl-label">Journée</span><div class="seg" id="scenario">
+        <button data-v="busy" aria-pressed="true">Chargée</button><button data-v="noarr" aria-pressed="false">Sans arrivée</button><button data-v="empty" aria-pressed="false">Vide</button></div></div>
+      <div><span class="ctl-label">Compte</span><div class="seg" id="role">
+        <button data-v="admin" aria-pressed="true">Admin</button><button data-v="reception" aria-pressed="false">Réception</button></div></div>
+      <div id="widthCtl"><span class="ctl-label">Largeur</span><div class="seg" id="width">
+        <button data-v="mobile" aria-pressed="false">Téléphone 390</button><button data-v="desk" aria-pressed="true">Bureau</button></div></div>
+    </div>
+    <div class="stage">
+      <div class="device desk" id="device">
+        <div class="appbar">GuestFlow</div>
+        <div class="actionbar">Tableau de bord</div>
+        <div class="page" id="page"></div>
+      </div>
+    </div>
+  </main>
+
+  <aside class="panel" id="choix">
+    <h2>Résumé</h2>
+    <p class="cap" style="margin:0 0 10px">Choix retenus le 8 décembre — la maquette les applique. En compte Réception, toucher une tuile bain ouvre son sas ; en Admin, sa fiche.</p>
+    <ul class="recap">
+      <li><b>Constat</b> : deux listes séparées, et le bain hors séjour absent de l'accueil.</li>
+      <li><b>Proposé</b> : une liste chronologique, une entête par tuile (Départ / Arrivée / Bain nordique), les bains des 7 prochains jours inclus (arrivée et départ, comme un logement).</li>
+      <li><b>Inchangé</b> : quels séjours s'affichent et quel jour ; le contenu des tuiles séjour ; les cases et leurs verrous ; « Prochaine arrivée ».</li>
+      <li><b>Pas fait</b> : le Planning, les autres modules (linge, petit-déjeuner).</li>
+      <li><b>Risque</b> : les tableaux du bureau disparaissent au profit des tuiles ; le bain passe par un nouveau point d'extension du module bain.</li>
+    </ul>
+    <div id="questions"></div>
+    <span class="ctl-label" style="margin-top:8px">Vos choix, à coller dans le dialogue</span>
+    <textarea id="summary" readonly></textarea>
+    <button class="copy" id="copy">Copier</button>
+  </aside>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+const QUESTIONS = [
+  { id:'q1', t:'Q1 · Jusqu\'où montrer les bains hors séjour ?', opts:[
+    ['today','Aujourd\'hui seulement, comme les séjours',true],['tomorrow','Aujourd\'hui et demain'],['week','Les 7 prochains jours'] ]},
+  { id:'q2', t:'Q2 · Les séances de bain des locataires (bain pris pendant un séjour) ?', opts:[
+    ['no','Non : elles restent dans les options de la tuile Arrivée',true],['yes','Oui : une tuile par séance'] ]},
+  { id:'q3', t:'Q3 · Un événement terminé (parti, arrivé) ?', opts:[
+    ['stay','Reste à sa place, grisé (comme aujourd\'hui)',true],['sink','Descend en fin de liste, grisé'],['hide','Disparaît de la liste'] ]},
+  { id:'q4', t:'Q4 · Sur ordinateur ?', opts:[
+    ['column','Une colonne de tuiles larges (infos en ligne)',true],['grid','Une grille de tuiles'] ]},
+  { id:'q5', t:'Q5 · Toucher une tuile bain ?', opts:[
+    ['stay','Comme un logement : une tuile Arrivée et une tuile Départ',true] ]},
+];
+const state = { scenario:'busy', role:'admin', width:'desk', q1:'week', q2:'yes', q3:'sink', q4:'column', q5:'stay' };
+
+const DATA = {
+  departures: [
+    { id:'d1', time:'10:00', property:'L\'Estiva', client:'Martin Dupont', options:'Ménage fin de séjour x1', note:'Clés dans la boîte', pay:{ok:true,text:'Soldé'}, done:true },
+    { id:'d2', time:'11:00', property:'La Granja', client:'Sophie Leroy', options:'Petit-déjeuner x2', note:'', pay:{ok:false,text:'Taxe de séjour à encaisser : 6,60 €'}, done:false },
+  ],
+  arrivals: [
+    { id:'a1', time:'15:00', property:'Le Lodge', client:'Famille Bernard', beds:'D:1 / S:2 / B:0', options:'Linge de lit x4, Bain nordique x2', note:'Arrivée tardive possible', pay:{ok:false,text:'Solde à encaisser : 420,00 €'}, caution:{ok:false,amount:'300,00 €'}, ready:false, done:false, locked:false },
+    { id:'a2', time:'16:00', property:'L\'Estiva', client:'Julie Petit', beds:'D:1 / S:0 / B:1', options:'Lit bébé ×1', note:'', pay:{ok:true,text:'Soldé'}, caution:{ok:true,amount:'200,00 €'}, ready:true, done:false, locked:true },
+  ],
+  baths: [
+    { id:'b1', day:0, start:'09:00', end:'10:30', resource:'Bain nordique', client:'Claire Moreau', paid:false, price:'90,00 €', arrived:true, left:false },
+    { id:'b2', day:0, start:'18:00', end:'19:30', resource:'Bain nordique', client:'Paul Girard', paid:true, price:'75,00 €', arrived:false, left:false },
+    { id:'b3', day:1, start:'10:00', end:'11:30', resource:'Bain nordique', client:'Luc Martin', paid:false, price:'90,00 €', arrived:false, left:false },
+    { id:'b4', day:3, start:'17:00', end:'18:30', resource:'Bain nordique', client:'Emma Roux', paid:true, price:'75,00 €', arrived:false, left:false },
+  ],
+  sessions: [
+    { id:'s1', day:0, start:'20:00', end:'21:30', resource:'Bain nordique', client:'Famille Bernard', property:'Le Lodge', done:false },
+    { id:'s2', day:2, start:'19:00', end:'20:30', resource:'Bain nordique', client:'Famille Bernard', property:'Le Lodge', done:false },
+  ],
+};
+const DAY_LABELS = ['Aujourd\'hui — mardi 8 décembre','Demain — mercredi 9 décembre','jeudi 10 décembre','vendredi 11 décembre'];
+const ORDER = { departure:0, bathOut:0, arrival:1, bathIn:1, session:2 };
+
+function events(){
+  const s = state.scenario;
+  let ev = [];
+  if (s !== 'empty') ev.push(...DATA.departures.map(d => ({ kind:'departure', day:0, time:d.time, d })));
+  if (s === 'busy') ev.push(...DATA.arrivals.map(d => ({ kind:'arrival', day:0, time:d.time, d })));
+  if (s !== 'empty') {
+    const maxDay = state.q1 === 'today' ? 0 : state.q1 === 'tomorrow' ? 1 : 7;
+    DATA.baths.filter(b => b.day <= maxDay).forEach(d => {
+      ev.push({ kind:'bathIn', day:d.day, time:d.start, d });
+      ev.push({ kind:'bathOut', day:d.day, time:d.end, d });
+    });
+    if (s === 'busy') ev.push(...DATA.sessions.filter(x => x.day <= maxDay).map(d => ({ kind:'session', day:d.day, time:d.start, d })));
+  }
+  const isDone = e => ((e.kind==='departure'||e.kind==='arrival'||e.kind==='session')&&e.d.done)||(e.kind==='bathIn'&&e.d.arrived)||(e.kind==='bathOut'&&e.d.left);
+  if (state.q3 === 'hide') ev = ev.filter(e => !isDone(e));
+  ev.sort((a,b) => (a.day-b.day) || (state.q3==='sink' ? isDone(a)-isDone(b) : 0) || a.time.localeCompare(b.time) || ORDER[a.kind]-ORDER[b.kind]);
+  return ev.map(e => ({...e, isDone:isDone(e)}));
+}
+
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const tick = (id, field, label, on, cls='', locked=false) =>
+  `<span class="tick ${cls} ${on?'on':''} ${locked?'locked':''}" role="checkbox" aria-checked="${on}" tabindex="0" title="${locked?'Verrouillé : à faire depuis le sas':label}" data-tick="${id}:${field}"><span class="box">${on?'✓':''}</span>${label}</span>`;
+
+function tile(e){
+  const admin = state.role === 'admin';
+  const d = e.d;
+  if (e.kind === 'departure') return `
+    <article class="tile departure ${e.isDone?'done':''}" data-open="departure:${d.id}">
+      <div class="hd"><span class="kind">Départ</span><span>${esc(d.property)}</span><span class="time">${d.time}</span></div>
+      <div class="bd">
+        <div class="col"><div class="row1"><span class="strong">${esc(d.client)}</span></div></div>
+        <div class="col"><span class="cap">${esc(d.options)}</span>${d.note?`<span class="cap">Note : ${esc(d.note)}</span>`:''}</div>
+        <div class="col">${admin?`<span class="pay ${d.pay.ok?'ok':'no'}">${esc(d.pay.text)}</span>`:''}</div>
+        <div class="ticks">${tick(d.id,'done','Parti',d.done)}</div>
+      </div></article>`;
+  if (e.kind === 'arrival') return `
+    <article class="tile arrival ${e.isDone?'done':d.ready?'ready':''}" data-open="arrival:${d.id}">
+      <div class="hd"><span class="kind">Arrivée</span><span>${esc(d.property)}</span><span class="time">${d.time}</span></div>
+      <div class="bd">
+        <div class="col"><span class="strong">${esc(d.client)}</span><span class="cap">Lits : ${d.beds}</span></div>
+        <div class="col"><span class="cap">${esc(d.options)}</span>${d.note?`<span class="cap">Note : ${esc(d.note)}</span>`:''}</div>
+        <div class="col">${admin?`<span class="pay ${d.pay.ok?'ok':'no'}">${esc(d.pay.text)}</span>`:''}<span class="pay ${d.caution.ok?'ok':'no'}">Caution ${d.caution.ok?'OK':'NON'} (${d.caution.amount})</span></div>
+        <div class="ticks">${tick(d.id,'ready','Prêt',d.ready,'ready',d.locked)}${tick(d.id,'done','Arrivé',d.done,'',d.locked)}</div>
+      </div></article>`;
+  if (e.kind === 'session') return `
+    <article class="tile bath ${e.isDone?'done':''}" data-open="session:${d.id}">
+      <div class="hd"><span class="kind">Séance</span><span>${esc(d.resource)} · ${esc(d.property)}</span><span class="time">${d.start}–${d.end}</span></div>
+      <div class="bd"><div class="col"><span class="strong">${esc(d.client)}</span></div><div class="col"><span class="cap">Comprise dans le séjour</span></div><div class="col"></div>
+        <div class="ticks">${tick(d.id,'done','Préparé',d.done)}</div></div></article>`;
+  const out = e.kind === 'bathOut';
+  const state_ = out ? (d.left ? '<span class="chip grey">Parti</span>' : '') : (d.arrived ? '<span class="chip grey">Arrivé</span>' : '');
+  return `
+    <article class="tile bath ${e.isDone?'done':''}" data-open="${e.kind}:${d.id}">
+      <div class="hd"><span class="kind">${out?'Départ':'Arrivée'}</span><span>${esc(d.resource)} · hors séjour</span><span class="time">${out?d.end:d.start}</span></div>
+      <div class="bd">
+        <div class="col"><span class="strong">${esc(d.client)}</span><span class="cap">Séance ${d.start}–${d.end}</span></div>
+        <div class="col">${state_}</div>
+        <div class="col">${admin?`<span class="chip ${d.paid?'ok':'no'}">${d.paid?'Payé':'À encaisser'} : ${d.price}</span>`:''}</div>
+        <div></div>
+      </div></article>`;
+}
+
+function render(){
+  const ev = events();
+  let html = '';
+  if (!ev.length) {
+    html += `<div class="folded"><span class="section-title" style="margin:0">Événements à venir</span><span class="muted">Aucun événement aujourd'hui</span></div>`;
+  } else {
+    html += `<h2 class="section-title">Événements à venir</h2>`;
+    const grid = state.q4==='grid' && state.width==='desk';
+    html += `<div class="list ${grid?'grid':''}">`;
+    let lastDay = -1;
+    const multiDay = ev.some(e => e.day>0);
+    ev.forEach(e => {
+      if (multiDay && e.day !== lastDay) { html += `<div class="dayhead">${DAY_LABELS[e.day]}</div>`; lastDay = e.day; }
+      html += tile(e);
+    });
+    html += `</div>`;
+  }
+  if (state.scenario !== 'busy') {
+    html += `<div class="next"><div class="lbl">Prochaine arrivée · vendredi 11 décembre · dans 3 jours</div><div><b>16:00 · Le Lodge</b> — Famille Garnier · Lits : D:2 / S:1 / B:0</div></div>`;
+  }
+  html += `<div class="below">${state.role==='admin'?'À traiter · Calendrier du mois — inchangés':'Le compte réception ne voit que cette liste (sans montants).'}</div>`;
+  document.getElementById('page').innerHTML = html;
+}
+
+function toast(msg, err){
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.className = 'toast show' + (err?' err':'');
+  clearTimeout(toast.h); toast.h = setTimeout(()=> t.className='toast', 2400);
+}
+const find = id => [...DATA.departures, ...DATA.arrivals, ...DATA.baths, ...DATA.sessions].find(x => x.id===id);
+
+document.getElementById('page').addEventListener('click', ev => {
+  const tk = ev.target.closest('[data-tick]');
+  if (tk) {
+    ev.stopPropagation();
+    const [id, field] = tk.dataset.tick.split(':');
+    const r = find(id);
+    if (r.locked) { toast('Refusé : cette arrivée est verrouillée, elle se fait depuis le sas.', true); return; }
+    r[field] = !r[field];
+    if (field==='done' && r[field] && 'ready' in r) r.ready = true;
+    render(); return;
+  }
+  const op = ev.target.closest('[data-open]');
+  if (!op) return;
+  const [kind, id] = op.dataset.open.split(':');
+  const r = find(id);
+  if (kind==='departure') toast(state.role==='admin' ? 'Ouvre le sas de départ' : 'Ouvre le sas de départ (Planning)');
+  else if (kind==='arrival') toast('Ouvre le sas d\'arrivée');
+  else if (kind==='session') toast(state.role==='admin' ? 'Ouvre la fiche du séjour' : 'Rien à ouvrir (comme au Planning)');
+  else if (state.role==='admin') toast('Ouvre la fiche du passage');
+  else { const o = kind==='bathOut'; if (r.day>0) { toast('Refusé : le sas s\'ouvre le jour de la séance.', true); return; }
+    if (o && !r.arrived) { toast('Refusé : faites d\'abord l\'arrivée.', true); return; }
+    toast(o ? 'Sas de départ du bain — départ enregistré' : 'Sas d\'arrivée du bain — arrivée enregistrée'); r[o?'left':'arrived'] = true; setTimeout(render, 500); }
+});
+document.getElementById('page').addEventListener('keydown', ev => {
+  if ((ev.key===' '||ev.key==='Enter') && ev.target.matches('[data-tick]')) { ev.preventDefault(); ev.target.click(); }
+});
+
+function seg(id, key, after){
+  document.getElementById(id).addEventListener('click', ev => {
+    const b = ev.target.closest('button'); if (!b) return;
+    state[key] = b.dataset.v;
+    [...ev.currentTarget.children].forEach(x => x.setAttribute('aria-pressed', x===b));
+    if (after) after(); render();
+  });
+}
+seg('scenario','scenario'); seg('role','role');
+seg('width','width', () => document.getElementById('device').className = 'device ' + state.width);
+
+const qBox = document.getElementById('questions');
+qBox.innerHTML = QUESTIONS.map(q => `<div class="q"><div class="qt">${q.t}${q.id==='q4'?' <span class="q4note">— visible seulement sur grand écran</span>':''}</div>${q.opts.map(([v,l,rec]) =>
+  `<label><input type="radio" name="${q.id}" value="${v}" ${state[q.id]===v?'checked':''}><span>${l}</span></label>`).join('')}</div>`).join('');
+qBox.querySelectorAll('input').forEach(i => { i.disabled = true; });
+
+function summary(){
+  const lines = ['Tableau de bord — Événements à venir : mes choix'];
+  QUESTIONS.forEach(q => { const o = q.opts.find(x => x[0]===state[q.id]); lines.push(`${q.t.split(' · ')[0]} : ${o[1]}`); });
+  document.getElementById('summary').value = lines.join('\n');
+}
+document.getElementById('copy').addEventListener('click', async () => {
+  const ta = document.getElementById('summary');
+  try { await navigator.clipboard.writeText(ta.value); } catch { ta.select(); document.execCommand('copy'); }
+  toast('Choix copiés — collez-les dans le dialogue');
+});
+if (window.matchMedia('(max-width:700px)').matches) { state.width = 'mobile'; document.getElementById('device').className = 'device mobile'; }
+summary(); render();
+</script>
+</body>
+</html>

@@ -77,8 +77,10 @@ any more.
 
 ### 3.A Home — the day lists (server)
 
-1. **One call for the day lists.** `GET /api/planning/today` returns `{ today, departures, arrivals,
-   nextArrival }` built on the server's day (`getTodayIsoDate`, specs/hosting/server-timezone.md):
+1. **One call for the day lists.** `GET /api/planning/today` returns `{ today, events,
+   nextArrival }` — _amended 2026-12-08, `specs/planning/dashboard-upcoming-events.md` rules 1–4: `departures` and `arrivals` became
+   the single chronological `events` list (the stays below plus the bath of the week); the stays' selection and payload are
+   unchanged, but they are now ordered by hour with the default hour in place of « unset last »_ — built on the server's day (`getTodayIsoDate`, specs/hosting/server-timezone.md):
    `departures` = the stays (`kind = 'reservation'`, devis and cancelled stays excluded) whose
    `endDate` is today, ordered by check-out time (unset last), then id; `arrivals` = those whose
    `startDate` is today, ordered by check-in time (unset last), then id. Each stay is in the detailed
@@ -97,12 +99,16 @@ any more.
 
 ### 3.B Home — the day lists (client)
 
-4. **An empty list folds to one line.** With no departure today, « Départs » is a single line —
+4. **An empty list folds to one line.** _Amended 2026-12-08 (`dashboard-upcoming-events.md` rules 8, 12): « Départs » and « Arrivées » are one
+   « Événements à venir » section; empty, it folds to « Aucun événement aujourd'hui », and a non-empty one is a list of tiles (no table).
+   The paragraph below is the original rule._ With no departure today, « Départs » is a single line —
    the section title and « Aucun départ aujourd'hui » in muted text — with no table, no card and nothing
    to unfold. Same for « Arrivées » (« Aucune arrivée aujourd'hui »). The order stays departures, then
    arrivals (specs/sas/reception-role-checkin-only.md §6). A non-empty list renders exactly as today
    (table from 940 px of container, cards below — shell-and-home-day-first rule 25).
-5. **« Prochaine arrivée » under the folded arrivals line.** When `nextArrival` is set, the folded
+5. **« Prochaine arrivée » under the folded arrivals line.** _Amended 2026-12-08 (`dashboard-upcoming-events.md` rule 12): the block sits under the
+   « Événements à venir » list — folded or not — whenever `nextArrival` is set; the folded line reads « Aucun événement aujourd'hui » whether
+   or not an arrival is planned._ When `nextArrival` is set, the folded
    « Arrivées » line is followed by a block headed by the date, set large and in figures-friendly sans
    (dates never serif, specs/design-system/design-system.md): `label` in bold and `relativeLabel` beside it in a soft
    chip. Under it, one compact row per stay: check-in hour (default « 15:00 »), logement, client,
@@ -113,7 +119,7 @@ any more.
    arrivée aujourd'hui · aucune arrivée prévue ».
 6. **No date in the page bar.** The home's bar is « Tableau de bord » alone: no arrows, no date input,
    no « Aujourd'hui », no phone strip under the bar. The section titles lose their « — <date> »
-   suffix and read « Départs du jour » / « Arrivées du jour ». On a phone the bar, left with no action,
+   suffix and read « Départs du jour » / « Arrivées du jour » (_now « Événements à venir »_). On a phone the bar, left with no action,
    is not drawn (shell-and-home-day-first rule 15).
 7. **Today follows midnight.** The lists reload when `useServerToday` reports a new day (focus or tab
    visible again, ds-sweep-planning rule 29) and on « Réessayer »; only the latest load paints
@@ -351,10 +357,12 @@ specs have landed, `useInfiniteMonthScroll` can become a thin month wrapper over
 
 | Method | Endpoint | Request | Response | Notes |
 |---|---|---|---|---|
-| GET | `/api/planning/today` | — | `{ today, departures: Stay[], arrivals: Stay[], nextArrival: null \| { date, label, relativeLabel, reservations: Stay[] } }` | Admin + reception (reception view). Rules 1–3. |
+| GET | `/api/planning/today` | — | `{ today, events: Event[], nextArrival: null \| { date, label, relativeLabel, reservations: Stay[] } }` | Admin + reception (reception view). Rules 1–3. |
 | GET | `/api/planning/days` | `?from&to` (≤ 31 days) | `{ from, to, today, days: Day[], alerts: { arrivals: {[id]: Alert}, departures: {[id]: Alert} } }`, `Day = { date, label, shortLabel, isToday, isPast, arrivals: Stay[], departures: Stay[], breakfast: null \| { items, totalPersons }, optionCards: null \| { items } }` | 400 `INVALID_DATE_RANGE`. Rules 8–9. |
 | GET | `/api/planning/alerts` | — | — | **Removed** (rule 10). |
 | GET | `/api/planning/option-cards` | — | — | **Removed** (rule 10). |
+
+`Event` = see `specs/planning/dashboard-upcoming-events.md` §4.3.
 
 `Stay` = the `getByIdWithDetails` shape (admin) or its `toReceptionReservationView` (reception) — the
 shape `ReservationCard`, `DepartureMiniRow` and the home rows already read.
@@ -362,7 +370,7 @@ shape `ReservationCard`, `DepartureMiniRow` and the home rows already read.
 Example (`GET /api/planning/today`, server day 2026-10-28, shadow data, names invented):
 
 ```json
-{ "today": "2026-10-28", "departures": [], "arrivals": [],
+{ "today": "2026-10-28", "events": [],
   "nextArrival": { "date": "2026-11-06", "label": "vendredi 6 novembre", "relativeLabel": "dans 9 jours",
     "reservations": [{ "id": 412, "startDate": "2026-11-06", "checkInTime": "16:00",
       "propertyName": "La Granja", "firstName": "Camille", "lastName": "Rivière", "doubleBeds": 1, "…": "…" }] } }

@@ -43,6 +43,7 @@ vi.mock('../../components/CumulativeMonthCalendar', () => ({ __esModule: true, d
 import api from '../../api';
 import Dashboard from '../Dashboard';
 import { localIsoToday } from '../../utils/isoDay';
+import { dayLists as serverDay } from './dashboardFixtures';
 
 function renderPage() {
   return render(
@@ -55,9 +56,7 @@ function renderPage() {
 }
 
 // What GET /api/planning/today answers (specs/planning/dashboard-planning-scroll.md rule 1).
-const dayLists = ({ arrivals = [], departures = [], nextArrival = null } = {}) => ({
-  today: localIsoToday(), arrivals, departures, nextArrival,
-});
+const dayLists = (lists = {}) => serverDay({ today: localIsoToday(), ...lists });
 
 beforeEach(() => {
   mockAuth.user = { roles: ['admin'] };
@@ -72,7 +71,7 @@ test('a rejected loader shows the retryable ErrorAlert instead of a stuck page',
   expect(await screen.findByText('Impossible de charger le tableau de bord.')).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Réessayer' })).toBeInTheDocument();
   // The day lists are not rendered in the error state.
-  expect(screen.queryByText('Départs du jour')).not.toBeInTheDocument();
+  expect(screen.queryByText('Événements à venir')).not.toBeInTheDocument();
 });
 
 test('the initial load shows the shared LoadingState (aria-busy)', async () => {
@@ -81,7 +80,7 @@ test('the initial load shows the shared LoadingState (aria-busy)', async () => {
   renderPage();
   expect(document.querySelector('[aria-busy="true"]')).toBeInTheDocument();
   resolveList(dayLists());
-  await screen.findByText('Départs du jour');
+  await screen.findByText('Événements à venir');
 });
 
 // specs/planning/dashboard-collection-alert.md §3 — the « Paiements » cell must only go red on money to
@@ -162,41 +161,41 @@ describe('reception-only home (specs/sas/reception-role-checkin-only.md §3.3)',
     api.getPlanningToday.mockReset().mockResolvedValue(dayLists({ arrivals: [arrival] }));
   });
 
-  test('shows the arrivals list but drops the attention subjects, the Paiements column and the month calendar', async () => {
+  test('shows the day\'s events but drops the attention subjects, the payments and the month calendar', async () => {
     renderPage();
     await screen.findByText('Marie Durand');
-    // Caution column stays (door money the reception collects).
-    expect(screen.getByText('Caution')).toBeInTheDocument();
+    // The caution stays (door money the reception collects).
+    expect(screen.getByText(/Caution NON/)).toBeInTheDocument();
     // Finance + admin chrome are gone — no « À traiter », not even a call for it.
     expect(screen.queryByText('À traiter')).not.toBeInTheDocument();
     expect(api.getAttention).not.toHaveBeenCalled();
-    expect(screen.queryByText('Paiements')).not.toBeInTheDocument();
+    expect(screen.queryByText(/Complément à encaisser|Solde dû/)).not.toBeInTheDocument();
     expect(screen.queryByText('CUMULATIVE_CALENDAR')).not.toBeInTheDocument();
   });
 
-  test('tapping an arrival row opens the arrival SAS on the Planning via the deep-link', async () => {
+  test('tapping an arrival tile opens the arrival SAS on the Planning via the deep-link', async () => {
     renderPage();
     const nameCell = await screen.findByText('Marie Durand');
-    nameCell.closest('tr').click();
+    nameCell.closest('[data-testid="day-event-tile"]').click();
     expect(navigateSpy).toHaveBeenCalledWith('/planning?sas=arrival&reservationId=42');
   });
 
-  test('without the SAS (outside the plan, failed) a row leads nowhere, and the notice says so', async () => {
+  test('without the SAS (outside the plan, failed) a tile leads nowhere, and the notice says so', async () => {
     mockAuth.user = { roles: ['reception'], enabledPlugins: [] };
     renderPage();
     const nameCell = await screen.findByText('Marie Durand');
-    nameCell.closest('tr').click();
+    nameCell.closest('[data-testid="day-event-tile"]').click();
     expect(navigateSpy).not.toHaveBeenCalledWith('/planning?sas=arrival&reservationId=42');
     expect(screen.getByText('Arrivées et départs guidés indisponibles pour le moment.')).toBeInTheDocument();
   });
 });
 
-test('the day lists run departures FIRST, arrivals second (issue #427)', async () => {
-  // specs/sas/reception-role-checkin-only.md §3.3 / §6.1 — the day is handled in that order (departures
-  // in the morning, arrivals in the afternoon), so the first list is the one needed first.
+test('rule 4 — the one list shows departures before arrivals at the same moment, in the order the server sent (issue #427)', async () => {
+  // specs/planning/dashboard-upcoming-events.md rule 4 — the client renders the server's order; the departures come first on a day with no bath.
+  const stay = { id: 1, startDate: localIsoToday(), endDate: localIsoToday(), firstName: 'Anne', lastName: 'Départ', propertyName: 'Gîte', options: [], resources: [], cautionAmount: 0 };
+  api.getPlanningToday.mockResolvedValue(dayLists({ departures: [stay], arrivals: [{ ...stay, id: 2, firstName: 'Bob', lastName: 'Arrivée' }] }));
   renderPage();
-  const departures = await screen.findByText('Départs du jour');
-  const arrivals = await screen.findByText('Arrivées du jour');
-  // Node.compareDocumentPosition: 4 = arrivals FOLLOWS departures in the document.
-  expect(departures.compareDocumentPosition(arrivals) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  const departure = await screen.findByText('Anne Départ');
+  const arrival = await screen.findByText('Bob Arrivée');
+  expect(departure.compareDocumentPosition(arrival) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 });

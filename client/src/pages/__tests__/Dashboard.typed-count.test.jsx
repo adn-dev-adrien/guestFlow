@@ -1,4 +1,4 @@
-// specs/options/non-card-option-served-persons.md rule 29 — the arrivals table prints the figure the server sends,
+// specs/options/non-card-option-served-persons.md rule 29 — the arrival tile prints the figure the server sends,
 // not `quantity`, which stays 1 on a typed line.
 import React from 'react';
 import { render, screen } from '@testing-library/react';
@@ -18,15 +18,14 @@ vi.mock('../../components/CumulativeMonthCalendar', () => ({ __esModule: true, d
 import api from '../../api';
 import Dashboard from '../Dashboard';
 import { localIsoToday } from '../../utils/isoDay';
+import { dayLists } from './dashboardFixtures';
 
 test('rule 29 — a typed line reads the people served, a line without a figure keeps its quantity', async () => {
   const today = localIsoToday();
   api.getAttention.mockResolvedValue({ pinned: [], total: 0, items: [] });
   api.getToday.mockResolvedValue({ today });
-  api.getPlanningToday.mockResolvedValue({
+  api.getPlanningToday.mockResolvedValue(dayLists({
     today,
-    departures: [],
-    nextArrival: null,
     arrivals: [{
       id: 1, startDate: today, endDate: today, propertyName: 'Gite', firstName: 'Camille', lastName: 'Martin', resources: [],
       options: [
@@ -34,7 +33,7 @@ test('rule 29 — a typed line reads the people served, a line without a figure 
         { title: 'Ménage', quantity: 2 },
       ],
     }],
-  });
+  }));
   render(<MemoryRouter><ThemeProvider theme={theme}><DialogProvider><Dashboard /></DialogProvider></ThemeProvider></MemoryRouter>);
   expect((await screen.findAllByText(/Linge x3, Ménage x2/)).length).toBeGreaterThan(0);
   expect(screen.queryByText(/Linge x1/)).not.toBeInTheDocument();

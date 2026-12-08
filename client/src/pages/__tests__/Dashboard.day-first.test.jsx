@@ -1,5 +1,5 @@
 // specs/planning/shell-and-home-day-first.md rules 1–3, 11, 19 — the home shows the day first: pinned subjects,
-// departures, arrivals, then « À traiter »; no KPI tile; counts re-read after a write. (Rule 19, the
+// the day's events (the one « Événements à venir » list that replaced the two day lists), then « À traiter »; no KPI tile; counts re-read after a write. (Rule 19, the
 // date cluster, is superseded by specs/planning/dashboard-planning-scroll.md rule 6.)
 import React from 'react';
 import { render, screen, waitFor } from '@testing-library/react';
@@ -29,6 +29,7 @@ vi.mock('../../components/attentionSubjects', () => ({
 
 import api from '../../api';
 import Dashboard from '../Dashboard';
+import { dayLists } from './dashboardFixtures';
 
 const ATTENTION = {
   pinned: [{ key: 'payment-deadlines', severity: 'urgent', count: 2, title: 'Échéances de paiement', detail: '2 en retard' }],
@@ -45,27 +46,26 @@ beforeEach(() => {
   vi.clearAllMocks();
   mockAuth.user = { roles: ['admin'], enabledPlugins: [] };
   api.getToday.mockResolvedValue({ today: '2026-10-19' });
-  api.getPlanningToday.mockResolvedValue({ today: '2026-10-19', departures: [], arrivals: [], nextArrival: null });
+  // date-literal-ok: the day is the mocked server `today`, not the clock
+  api.getPlanningToday.mockResolvedValue(dayLists({ today: '2026-10-19' }));
   api.getAttention.mockResolvedValue(ATTENTION);
 });
 
-test('rule 1: pinned → Départs → Arrivées → « À traiter » → calendar', async () => {
+test('rule 1: pinned → Événements à venir → « À traiter » → calendar', async () => {
   renderPage();
   const pinned = await screen.findByText('PINNED_PAYMENTS');
-  const departures = await screen.findByText('Départs du jour');
-  const arrivals = screen.getByText('Arrivées du jour');
+  const events = await screen.findByText('Événements à venir');
   const inbox = await screen.findByRole('heading', { name: 'À traiter' });
   const calendar = screen.getByText('CUMULATIVE_CALENDAR');
-  expect(follows(pinned, departures)).toBe(true);
-  expect(follows(departures, arrivals)).toBe(true);
-  expect(follows(arrivals, inbox)).toBe(true);
+  expect(follows(pinned, events)).toBe(true);
+  expect(follows(events, inbox)).toBe(true);
   expect(follows(inbox, calendar)).toBe(true);
   expect(screen.getByTestId('attention-total')).toHaveTextContent('3');
 });
 
 test('rule 2: no KPI tile, and the home no longer loads the properties nor the 30-day list for them', async () => {
   renderPage();
-  await screen.findByText('Départs du jour');
+  await screen.findByText('Événements à venir');
   expect(screen.queryByText('Logements')).not.toBeInTheDocument();
   expect(screen.queryByText('Réservations (30j)')).not.toBeInTheDocument();
   expect(screen.queryByText('Arrivées (date sélectionnée)')).not.toBeInTheDocument();

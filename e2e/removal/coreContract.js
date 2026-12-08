@@ -18,7 +18,7 @@ function coreContract({ stays }) {
     { path: `/api/reservations/${stays.direct.id}`, keys: ['id', 'finalPrice', 'resources', 'options'] },
     { path: `/api/reservations/${stays.platform.id}`, keys: ['id', 'finalPrice', 'resources', 'options'] },
     { path: `/api/calendar?from=${from}&to=${to}`, keys: ['stays', 'closures'] },
-    { path: '/api/planning/today', keys: ['arrivals', 'departures'] },
+    { path: '/api/planning/today', keys: ['events', 'nextArrival', 'today'] },
     { path: `/api/planning/days?from=${isoDay(now)}&to=${weekEnd}`, keys: ['days', 'alerts'] },
     { path: '/api/clients', array: true },
     { path: '/api/devis', array: true },
