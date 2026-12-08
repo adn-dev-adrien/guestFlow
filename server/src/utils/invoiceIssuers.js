@@ -14,7 +14,7 @@
  *   attach({ invoiceId, transactionId, idempotencyKey }) → { attachmentId }
  *   invoiceStatus(invoiceId)           → 'paid' | 'unpaid' | 'canceled' | …
  *   invoicePdf(invoiceId)              → { bytes, fileName } | null — the issuer's own PDF, read live (never stored); null while not rendered
- *   invoiceAppUrl(invoiceId)           → string — where the operator opens the invoice in the issuer's web app (optional, like `markPaid`)
+ *   invoiceAppUrl(invoiceId)           → Promise<string> — where the operator opens the invoice in the issuer's web app (optional, like `markPaid`)
  *   markPaid({ invoiceId, paidAt })    → { done } — optional (rule 38): « marquer payée » tried again after `issue`
  *                                        answered `markPending: true`; `done: false` when the issuer does not offer it
  *

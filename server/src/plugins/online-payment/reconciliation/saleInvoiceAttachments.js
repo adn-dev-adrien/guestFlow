@@ -67,6 +67,11 @@ function createSaleInvoiceAttachments({ db, issuer, invoiceOf, now = () => new D
   };
 
   const linkOf = (paymentLinkId) => (paymentLinkId != null && hasTable(db, 'payment_links') ? db.prepare("SELECT * FROM payment_links WHERE id = ? AND status = 'paid'").get(paymentLinkId) || null : null);
+  // Rule 3 — a split Mollie really carried (its payment id stored) keeps the link Mollie's, whatever its day.
+  const mollieCarried = (linkId) => hasTable(db, 'mollie_payment_splits') && Boolean(db.prepare(
+    "SELECT 1 FROM mollie_payment_splits WHERE sourceType = 'link' AND sourceKey = ? AND molliePaymentId IS NOT NULL",
+  ).get(String(linkId)));
+  const qontoCarried = (link) => Boolean(link) && isQontoAcquired(link) && !mollieCarried(link.id);
 
   // Rule 11 — the credit a reconciliation line ties to the receipt of a link Qonto acquired: one part, `immediate`.
   function qontoCreditsOf(link) {
@@ -79,7 +84,7 @@ function createSaleInvoiceAttachments({ db, issuer, invoiceOf, now = () => new D
 
   function creditsOf(paymentLinkId) {
     const link = linkOf(paymentLinkId);
-    if (link && isQontoAcquired(link)) return qontoCreditsOf(link);
+    if (qontoCarried(link)) return qontoCreditsOf(link);
     if (!hasTable(db, 'mollie_settlement_payments') || !hasTable(db, 'bank_transactions')) return [];
     const rows = db.prepare(`SELECT p.kind, s.* FROM mollie_settlement_payments p JOIN mollie_settlements s ON s.id = p.settlementId
       WHERE p.splitId = ? AND p.kind IN ('immediate', 'release') ORDER BY CASE p.kind WHEN 'immediate' THEN 0 ELSE 1 END, s.settledAt`).all(`link:${paymentLinkId}`);
@@ -148,7 +153,7 @@ function createSaleInvoiceAttachments({ db, issuer, invoiceOf, now = () => new D
       error = (rows.find((row) => row.lastError) || {}).lastError || null;
     }
     return {
-      state, creditLabel: route === 'link' ? (isQontoAcquired(linkOf(paymentLinkId)) ? QONTO_CREDIT_LABEL : CREDIT_LABEL) : null, paidLabel: labelOf(paidOn), parts, error, attempts: rows.reduce((sum, row) => sum + row.attempts, 0), paymentLinkId: paymentLinkId == null ? null : String(paymentLinkId),
+      state, creditLabel: route === 'link' ? (qontoCarried(linkOf(paymentLinkId)) ? QONTO_CREDIT_LABEL : CREDIT_LABEL) : null, paidLabel: labelOf(paidOn), parts, error, attempts: rows.reduce((sum, row) => sum + row.attempts, 0), paymentLinkId: paymentLinkId == null ? null : String(paymentLinkId),
     };
   }
 
@@ -163,7 +168,7 @@ function createSaleInvoiceAttachments({ db, issuer, invoiceOf, now = () => new D
         WHERE p.splitId LIKE 'link:%' AND p.kind IN ('immediate', 'release') GROUP BY p.splitId ORDER BY MAX(s.settledAt) DESC, p.splitId DESC`).all() : [];
     const qontoLinks = hasTable(db, 'payment_links')
       ? db.prepare("SELECT id, paidAt FROM payment_links WHERE status = 'paid' AND paidAt IS NOT NULL ORDER BY paidAt DESC, id DESC").all()
-        .filter(isQontoAcquired).map((row) => ({ splitId: `link:${row.id}` })) : [];
+        .filter(qontoCarried).map((row) => ({ splitId: `link:${row.id}` })) : [];
     const qontoIds = new Set(qontoLinks.map((row) => row.splitId));
     const links = [...qontoLinks, ...mollieLinks.filter((row) => !qontoIds.has(row.splitId))];
     let attached = 0;

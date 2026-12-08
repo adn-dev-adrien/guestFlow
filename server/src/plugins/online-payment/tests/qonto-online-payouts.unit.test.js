@@ -201,3 +201,23 @@ test('qonto-online-payouts rule 12 — a Mollie link keeps « Mollie » as the c
   const attachments = createSaleInvoiceAttachments({ db, issuer: () => null, invoiceOf: () => null });
   assert.equal(attachments.attachmentView({ invoiceId: 'inv-2', paymentLinkId: old.link.id, paidOn: BEFORE }).creditLabel, 'Mollie');
 });
+
+test('qonto-online-payouts rule 5 — paid on the last day of a month, credited on the 1st: reconciled, never « date à corriger »', () => {
+  const paidDay = `${addDaysToIsoDate(`${dayAt(40).slice(0, 7)}-01`, -1)}`;
+  const nextMonth = addDaysToIsoDate(paidDay, 1);
+  const lines = [{ amountCents: 5000, settledAt: `${nextMonth}T06:05:00.000Z` }];
+  const qonto = { channel: 'link', acquirer: 'qonto', paid: true, expectedCents: 5000, expectedDate: nextMonth, paidDate: paidDay, reservationId: 0 };
+  assert.equal(stateOfReceipt({ receipt: qonto, lines, hasProposal: false, today: nextMonth }).state, 'reconciled');
+  const { acquirer, ...direct } = qonto;
+  assert.equal(stateOfReceipt({ receipt: direct, lines, hasProposal: false, today: nextMonth }).state, 'date_gap', 'a guest\'s own payment keeps its month check');
+});
+
+test('qonto-online-payouts rules 3, 11 — a link paid after the constant whose split Mollie really carried stays on the Mollie path and label', () => {
+  const kept = linkStay({ cents: 5000, paidDay: dayAt(-4) });
+  db.prepare(`INSERT INTO mollie_payment_splits (sourceType, sourceKey, reservationId, ledgerKey, grossCents, immediateCents, reserveCents, ratePercent, holdDays, paidAt, molliePaymentId, createdAt)
+    VALUES ('link', ?, ?, 'balance', 5000, 4000, 1000, 20, 90, ?, 'tr_kept', datetime('now'))`).run(String(kept.link.id), kept.reservationId, kept.link.paidAt);
+  db.prepare("INSERT INTO bank_reconciliation_lines (transactionId, reservationId, ledgerKey, amountCents, createdAt) VALUES ('c-kept', ?, 'balance', 5000, datetime('now'))").run(kept.reservationId);
+  const attachments = createSaleInvoiceAttachments({ db, issuer: () => null, invoiceOf: () => null });
+  assert.deepEqual(attachments.creditsOf(kept.link.id), [], 'no Qonto line is read for a Mollie-carried link');
+  assert.equal(attachments.attachmentView({ invoiceId: 'inv-3', paymentLinkId: kept.link.id, paidOn: dayAt(-4) }).creditLabel, 'Mollie');
+});

@@ -1,5 +1,5 @@
 /**
- * The Qonto settings of the instance, in plugin_settings (specs/plugins-phase-3a-online-payment.md
+ * The Qonto settings of the instance, in plugin_settings (specs/plugins/plugins-phase-3a-online-payment.md
  * rule 13).
  *
  * The Qonto module (server/src/utils/qonto/*) and the control plane speak to their settings through one set of method
@@ -54,7 +54,7 @@ const DECLARED = KEYS.map((key) => ({
   validate: () => 'Réglé depuis Paramètres › Paiements en ligne.',
 }));
 
-// The bank reconciliation's own settings (specs/qonto-bank-reconciliation.md rules 23, 5–7). The last
+// The bank reconciliation's own settings (specs/accounting/qonto-bank-reconciliation.md rules 23, 5–7). The last
 // three are written by the reader only; the rest are typed on the settings card. `settings` is ctx.settings:
 // the start date is an entered date, held to the window unless it is the one stored (rule 48).
 const reconciliationDeclared = (settings) => [
@@ -101,12 +101,12 @@ const reconciliationDeclared = (settings) => [
   { key: 'reconciliationLastError', validate: () => 'Réglé par la lecture du compte.' },
 ];
 
-// The Mollie reserve and the optional Mollie account (specs/mollie-rolling-reserve-and-incoming-payments.md rules 2-3,
+// The Mollie reserve and the optional Mollie account (specs/payments/mollie-rolling-reserve-and-incoming-payments.md rules 2-3,
 // 14-15). The refusals are the server's word: a refused value keeps the stored one. The token is a secret (encrypted at
 // rest, read back only as `mollieAccessTokenSet`); the last two are written by the reader only.
 const STATEMENTS_FUTURE_MESSAGE = 'La date ne peut pas être dans le futur.';
 const STATEMENTS_TOO_OLD_MESSAGE = 'La date ne peut pas remonter à plus de 2 ans.';
-// specs/mollie-settlement-receipts.md rules 3 and 13 — empty = off; else a real day, never in the future, never over 2 years back.
+// specs/accounting/mollie-settlement-receipts.md rules 3 and 13 — empty = off; else a real day, never in the future, never over 2 years back.
 function statementsSinceMessage(value) {
   const text = String(value ?? '').trim();
   if (text === '') return null;
@@ -183,7 +183,7 @@ function createSettingsStore({ settings, core }) {
       };
     },
 
-    // `undefined` keeps, '' erases, values are trimmed (specs/qonto-settings-in-app.md rule 8). The
+    // `undefined` keeps, '' erases, values are trimmed (specs/settings/qonto-settings-in-app.md rule 8). The
     // public site origin is not written here any more: it is a core setting (rule 15).
     storeQontoCredentials({ environment, clientId, clientSecret, stagingToken, webhookSecret } = {}) {
       putIfDefined('qontoEnvironment', environment, (v) => (String(v).trim().toLowerCase() === 'production' ? 'production' : 'sandbox'));
@@ -212,7 +212,7 @@ function createSettingsStore({ settings, core }) {
       putIfDefined('qontoLastErrorOrigin', lastErrorOrigin, keep);
     },
 
-    // `lastError` is null once a success came after it (specs/qonto-settings-in-app.md rule 13).
+    // `lastError` is null once a success came after it (specs/settings/qonto-settings-in-app.md rule 13).
     qontoHealth() {
       const errorAt = str('qontoLastErrorAt');
       const successAt = str('qontoLastSuccessAt');

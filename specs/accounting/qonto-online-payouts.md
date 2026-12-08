@@ -55,6 +55,8 @@ the links it carries (and confirmed by itself when there is no doubt), and the i
    no tranche words. A sale outside a stay (rule 32 of mollie-rolling-reserve) gets the same single receipt, keyed
    `sale:<sale key>:link-<id>` (no `#immediat` / `#retenue` suffix), named « <sale label> (lien <id>) · paiement en ligne ».
 5. **Late after 5 days.** A Qonto-acquired receipt with no bank line 5 days after its expected date is « en retard », like any receipt.
+   Once received, its credit landing in the month after the payment (paid on the 30th, credited on the 1st) is no « date à
+   corriger »: the payment day is the true one, as for a Mollie tranche.
 6. **The « Paiements en ligne » credit.** A credit whose `operationType` is `card_acquirer_online_payout`, or whose reference
    matches `Paiements-En-Ligne-JJ-MM-AAAA`, is Qonto's online batch of that day (the day in the reference, else the Paris day
    of `settledAt`). It is never a platform, never Mollie, never the on-site terminal batch.
@@ -63,7 +65,8 @@ the links it carries (and confirmed by itself when there is no doubt), and the i
 8. **Proposal.** Among those receipts, to the cent (no fee tolerance: both measured credits are the gross):
    - exactly one receipt equal to the credit → **sûr**;
    - several of that amount → the oldest paid, **probable**;
-   - else the smallest combination (at most 6) that makes the credit, those paid the day before first → **probable**;
+   - else the smallest combination (at most 6) that makes the credit → **probable** (the smallest wins; among combinations of the
+     same size, the most recently paid receipts are tried first);
    - nothing makes it → no proposal (the credit stays to attach by hand, as today).
    The reason reads « Paiements en ligne du JJ/MM : <label> » (one) or « Paiements en ligne du JJ/MM : N paiements » (several).
 9. **Automatic confirmation** applies unchanged (reconciliation-assisted-matching rules 20-21): a **sûr** proposal of one credit onto
@@ -72,7 +75,8 @@ the links it carries (and confirmed by itself when there is no doubt), and the i
     (qonto-bank-reconciliation rules 34-39); for a sale outside a stay, only the reconciliation line.
 11. **The invoice of a sale paid online is joined to its « Paiements en ligne » credit.** For a Qonto-acquired link,
     `creditsOf(paymentLinkId)` is the credit a reconciliation line ties to the link's receipt key (rule 4) — one part, `immediate`.
-    The hourly pass (`joinPending`) then joins the PDF exactly as it does for a Mollie credit. Until the line exists the attachment
+    The hourly pass (`joinPending`) then joins the PDF exactly as it does for a Mollie credit. A link whose split rule 3 kept
+    because Mollie really carried it (`molliePaymentId`) stays on the Mollie path and label. Until the line exists the attachment
     stays `pending`, and it turns `failed` 10 days after payment (online-sale-invoices rule 16, unchanged).
 12. **Credit label.** The invoice's attachment view names the credit « Paiements en ligne » for a Qonto-acquired link, « Mollie » otherwise.
 13. **Waiting is not a warning.** While an online invoice waits for its credit (`pending`, within the 10 days), the line is an
@@ -121,8 +125,7 @@ the links it carries (and confirmed by itself when there is no doubt), and the i
 - `utils/securityConfig.js` — `frameSrc: ["'self'", 'blob:']` (rule 14).
 - `plugins/online-payment/manifest.json`, `plugins/hourly-resources/manifest.json`, `plugins/gift-vouchers/manifest.json` — version bumps.
 
-**Not touched:** `invoiceIssuer.js`, the hourly-resources and gift-vouchers plugins (they ask `creditsOf` / `attachmentView`
-and never name the provider), the Mollie settlement sync.
+**Not touched:** the Mollie settlement sync; the sales plugins still never name the provider (they ask `creditsOf` / `attachmentView`).
 
 ### 4.2 Client side (`client/src/`)
 
