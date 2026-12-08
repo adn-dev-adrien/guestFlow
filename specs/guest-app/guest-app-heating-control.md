@@ -8,6 +8,7 @@
 | **Author** | Adrien |
 | **Related PR** | (link once opened) |
 | **Interactive summary** | [`docs/specs/2026-12-05-guest-app-heating-control.html`](../../docs/specs/2026-12-05-guest-app-heating-control.html) — the Domotique page and the room page in every state, the Studio names, the decisions of 2026-12-05 |
+| **Amendment 2026-12-08** | **Approved** (2026-12-08) — the curve gets a vertical axis and a finger reading, the state line stops repeating the setpoint (rules 16, 19, 21, 22; `CurveChart` replaces `TemperatureCurve`). Interactive summary: [`docs/specs/2026-12-08-guest-app-heating-curve-inspect.html`](../../docs/specs/2026-12-08-guest-app-heating-curve-inspect.html). |
 | **Amends** | [`guest-app-home-automation.md`](guest-app-home-automation.md) rules 3 (the catalogue gains heating), 8-9 (a second command kind), 12 and 14 (a room may carry a heating), 18 (the room payload) |
 | **Sowel half** | `sowel-recipe-heater-cap` (guest order, pre-heat seen), `sowel-recipe-guest-home` (slot « Chauffages confiés aux voyageurs », heating orders, 10-hour series), `sowel-plugin-guestflow` (one « Thermostat voyageur » device per heated room). Each repository carries its own spec; §4.4 is the contract they share. |
 
@@ -114,8 +115,11 @@ _Demo mode (`guest-app-demo-mode.md` rules 21-23, 2026-12-08)_: a demo stay in t
 16. **Room page** (`/domotique/:roomId`) — app bar with the room's label and the back button; a dark header with
     « EN DIRECT · 18:42 », the current temperature large, « min · max · humidité » of the last 10 hours, and **the
     room's temperature over the last 10 hours drawn behind it**, the setpoint as a dashed line, « il y a 10 h » /
-    « consigne 20,0° » / « maintenant » under it; then the « Chauffage » row with its switch and state line (« Chauffe
-    jusqu'à 20,0 °C », « 20,0 °C atteints », « Hors gel »); then, if on, the « Consigne » card (rules 8-9).
+    « maintenant » under it (amended 2026-12-08: « consigne 20,0° » no longer sits between them — the « Consigne »
+    card below shows it, and one screen never shows the same information twice); then the « Chauffage » row with its
+    switch and state line — amended 2026-12-08 for the same reason: the state line says the state only, the chip's
+    words (« Chauffe », « À température », « Hors gel », « Fenêtre ouverte », « Réglé par l'hôte »), never the
+    setpoint; then, if on, the « Consigne » card (rules 8-9).
 17. « Réglé par l'hôte » and « Fenêtre ouverte » rooms open their page with the switch and the setpoint disabled and
     the reason as the state line; the server refuses their orders too (`403 NOT_EDITABLE`). Offline: values of the last read, controls disabled, banner « Hors connexion : le
     chauffage se commande de nouveau dès le retour du réseau. »
@@ -126,7 +130,23 @@ _Demo mode (`guest-app-demo-mode.md` rules 21-23, 2026-12-08)_: a demo stay in t
 19. The curve: the **10 last hourly means** of the room's temperature from Sowel's own history
     (`ctx.helpers.history`, sowel-core spec 211, which aggregates by hour or day only), plus the current reading as
     the last point, drawn smoothed (decided 2026-12-05: no 15-minute points, no core change). Sent every hour for
-    entrusted rooms only. Fewer than 2 points → no curve, the header stays.
+    entrusted rooms only. Fewer than 2 points → no curve, the header stays. Each point travels with its **reading**,
+    written by the server (amended 2026-12-08): the value « 18,6° », its hour « 9 h » (EN « 9 am ») in the house's
+    time (Europe/Paris), and how long ago, « il y a 5 h »; the last point is the current reading, « Maintenant · 14:42 ».
+21. **The vertical axis** (2026-12-08) — at most 4 round degree marks, picked by the server as the smallest step of
+    0,5 / 1 / 2 / 5 °C that gives at most 4 marks inside the drawn range, 0,15 °C clear of its edges; labelled « 18° »,
+    « 17,5° », right-aligned in a 40 px gutter on the right that the curve and its fill never enter. **No grid lines**
+    (decided 2026-12-08). While the heating is on, the dashed setpoint is **named**: « Consigne 20° » (EN « Setpoint
+    20° ») in ocre just above it, right-aligned on the gutter's edge, haloed in the header's colour so it stays legible
+    where the curve crosses it (decided 2026-12-08: a bare dashed line does not say what it is). A mark whose position
+    is within 0,08 of the setpoint's (on the 0-1 scale) is dropped, so a mark and that name never collide.
+22. **The finger reading** (2026-12-08) — touching the header shows the reading of the **nearest hourly point**, never
+    a value between two points: a vertical guide line and a dot on the curve; the large figure becomes that point's
+    value, the eyebrow its hour, the facts line how long ago. Sliding horizontally moves the reading hour by hour;
+    sliding vertically still scrolls the page. A touch anywhere outside the header, Escape, or the header losing
+    focus closes it, and the header returns to the live values. Keyboard: the header is focusable, ← / → move the
+    reading, Escape closes; the reading is announced (`aria-live`). **The setpoint is not part of the reading**
+    (decided 2026-12-08): the house keeps no setpoint for past hours, and the « Consigne » card shows the current one.
 
 **Edge cases:**
 - Pre-heat started then the stay was cancelled → `preheated` resets with the stay; nothing opens.
@@ -145,7 +165,8 @@ _Demo mode (`guest-app-demo-mode.md` rules 21-23, 2026-12-08)_: a demo stay in t
 ## 4. Architecture
 
 > **Fat backend, thin frontend.** Pilotability, states, labels, the setpoint's formatting and the curve's scaling are
-> computed in `homeView.js`. The room page renders `points` (0-1) and `setpointY` (0-1) as given; the 1 s debounce
+> computed in `homeView.js`. The room page renders `points` (0-1), `setpointY` (0-1), the `ticks` and the `readings`
+> as given — which marks, which step, every label and every hour are the server's (rules 19, 21); the 1 s debounce
 > and the field's refusal text are UX only — the server refuses the same values (rule 8).
 
 ### 4.1 Server side
@@ -157,7 +178,7 @@ _Demo mode (`guest-app-demo-mode.md` rules 21-23, 2026-12-08)_: a demo stay in t
 | controllers | `plugins/gate-access/homeController.js` | T | `homeData.queueCommand({ kind, … })`. |
 | database | `plugins/gate-access/index.js` | T | Migration `home_commands_kind_v1`: `kind TEXT NOT NULL DEFAULT 'light'`, `payloadJson TEXT` (existing rows stay lights). |
 | plugin | `plugins/gate-access/manifest.json` | T | Version bump, changelog line, `sdk` requirement if the extension point's shape changes. |
-| utils | `plugins/guest-app/homeHeating.js` | C | Pure: per room, from catalogue + readings + series + stay → `{ pilotable, on, setpoint, state, stateLabel, curve }` (rules 1-3, 15-17, 19); lodging-wide opening. |
+| utils | `plugins/guest-app/homeHeating.js` | C | Pure: per room, from catalogue + readings + series + stay → `{ pilotable, on, setpoint, state, stateLabel, curve }` (rules 1-3, 15-17, 19); lodging-wide opening. 2026-12-08: the curve gains `readings`, `ticks` and `setpointLabel` (rules 19, 21). |
 | utils | `plugins/guest-app/homeView.js` | T | Rooms gain `heating` (from `homeHeating`); pilotable rooms first. |
 | utils | `plugins/guest-app/homeRoles.js` | T | Roles of a « Thermostat voyageur » (`guestHeatable`) (`mode`, `setpoint`, `heating`, `preheated`, `cut`, `ownerMode`); the selection adds them and the room sensor's 10-hour `temperature` series. |
 | utils | `plugins/guest-app/homeBlocksValidation.js` | T | Rule 13. |
@@ -173,8 +194,8 @@ No schema change in guest-app: `heatingId` lives in the rooms block's `itemsJson
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
 | guest `pages/` | `HomeAutomationPage.jsx` (`SmartHomeBody`) | T | Enriched room tile (a button) when `room.heating?.pilotable`. |
-| guest `pages/` | `HeatingRoomPage.jsx` | C | Route `/domotique/:roomId`, `Guard module="home"`: header with curve, switch row, setpoint card. |
-| guest `components/` | `TemperatureCurve.jsx` | C | Generic: a 0-1 series and an optional dashed level drawn behind content (sized by `ResizeObserver`). |
+| guest `pages/` | `HeatingRoomPage.jsx` | C | Route `/domotique/:roomId`, `Guard module="home"`: header with curve, switch row, setpoint card. 2026-12-08: shows the reading the curve reports (rule 22), the axis row loses the setpoint (rule 16). |
+| guest `components/` | `CurveChart.jsx` (replaces `TemperatureCurve.jsx`, 2026-12-08) | C | Generic, drawing and touch only: `series: [{ id, points }]` (0-1, sharing x positions), `levels: [{ y, label }]` (dashed, labelled in the gutter), `ticks: [{ y, label }]`, `label`, `top` / `bottom`, `onInspect(index \| null)` (absent → not touchable). Owns the reading's state: nearest point, slide, outside touch / Escape / blur closes, ← / →. Colours from CSS variables (`--cc-line`, `--cc-fill`, `--cc-level`, `--cc-text`, `--cc-guide`), gradient id from `useId`; sized by `ResizeObserver`. |
 | guest `components/` | `SetpointStepper.jsx` | C | Generic: − / value / + with min, max, step, tap-to-type and the three refusals; `onChange` after 1 s idle. |
 | guest `components/` | `LightSwitch.jsx` → switch part reused | T | The switch extracted as `Switch` if the heating row needs it unchanged. |
 | guest `hooks/` | `useHeatingCommand.js` | C | Sends, then follows the command every second until the house answers (as `useLightSwitch`). |
@@ -186,7 +207,7 @@ No schema change in guest-app: `heatingId` lives in the rooms block's `itemsJson
 | Category | Components | Notes |
 |---|---|---|
 | Consumed | `Guard`, `AppBar`, `Banner`, `ErrorAlert`, `Skeleton`, `LightSwitch`'s switch; Studio `HelpedTextField`, `StatusBadge` | Existing. |
-| Created (generic) | `TemperatureCurve`, `SetpointStepper` | A curve behind a figure fits the bath water temperature; a bounded stepper fits any quantity with a step. |
+| Created (generic) | `CurveChart` (was `TemperatureCurve`), `SetpointStepper` | A curve behind a figure fits the bath water temperature or any other sensor of the Domotique page; several series, themable, touchable. `EnergyCurve` and `Sparkbars` stay as they are (decided 2026-12-08). A bounded stepper fits any quantity with a step. |
 | Specific | `HeatingRoomPage` | Tied to this payload. |
 
 ### 4.3 API contract
@@ -195,7 +216,7 @@ No schema change in guest-app: `heatingId` lives in the rooms block's `itemsJson
 
 | Method | Endpoint | Body | Response |
 |---|---|---|---|
-| GET | `/home` | — | rooms items gain `heating: null \| { pilotable, on, setpoint: '20,0', setpointValue: 20, min: 17, max: 22, step: 0.5, state: 'heat'\|'reached'\|'frost'\|'window'\|'host', stateLabel, statusLine, curve: { points: [0-1…], setpointY: 0-1 \| null, min: '12,7', max: '20,1' } \| null }` |
+| GET | `/home` | — | rooms items gain `heating: null \| { pilotable, on, setpoint: '20,0', setpointValue: 20, min: 17, max: 22, step: 0.5, state: 'heat'\|'reached'\|'frost'\|'window'\|'host', stateLabel, statusLine, curve: { points: [0-1…], readings: [{ value: '18,6°', at: '9 h', ago: 'il y a 5 h' }…], ticks: [{ y: 0-1, label: '18°' }…], setpointY: 0-1 \| null, setpointLabel: 'Consigne 20°' \| null, min: '12,7', max: '20,1' } \| null }` — `readings` has one entry per point, the last `{ at: 'Maintenant · 14:42', ago: '' }` (2026-12-08) |
 | POST | `/home/heating/:roomId` | `{ on: boolean }` or `{ setpoint: number }` | `202 { data: { id, state } }` · `422 { error, field }` (rule 8) · `403 NOT_PILOTABLE` · `429 TOO_MANY_REQUESTS` |
 | GET | `/home/commands/:id` | — | unchanged |
 
@@ -250,7 +271,10 @@ room page, refusals, offline, summer, Studio names. Domaine Solio identity (`app
 
 - **Domotique**: enriched tile = label (chevron), temperature 28 px, `radiator` icon + « Consigne 20,0° », chip.
 - **Room page**: dark header 300 px, temperature 84 px Marcellus over the curve (ocre line, 34 % area fill, dashed
-  setpoint), axis labels in their own row. One motion: the page pushes in from the right (340 ms, `--ease-sheet`),
+  setpoint), axis labels in their own row. 2026-12-08: degree marks right-aligned in a 40 px gutter, 11,5 px Karla
+  tabular at 55 % cream, no grid line; the setpoint's value in ocre at the end of its dashed line; the reading is a
+  1 px cream guide (55 %) and a 6 px ocre dot ringed in sapin, fading in over 120 ms (none under
+  `prefers-reduced-motion`); the header takes `touch-action: pan-y`. One motion: the page pushes in from the right (340 ms, `--ease-sheet`),
   none under `prefers-reduced-motion`. Radiator icon glows while the relay is on, like a lit bulb.
 - **Responsive**: under 900 px the page is full width; from 900 px (rail layout) the tiles stay in the « Pièces »
   grid and the room page is centred, max 640 px. Targets ≥ 44 px; the stepper's buttons are 56 px.
@@ -263,13 +287,20 @@ One file per subject.
 **Server** (`server/src/plugins/*/tests/`):
 - `guest-app-heating-view.unit.test.js` — rules 1-3 (lodging-wide opening, none without pre-heat, closes at
   departure), 15 and 17 states, setpoint formatting, curve scaling and the < 2 points case.
+- `guest-app-heating-curve-reading.unit.test.js` (2026-12-08) — rule 19 readings (values, hours in the house's time
+  across a DST change, « Maintenant · », FR and EN), rule 21 marks (each step chosen, at most 4, edges, the setpoint's
+  0,08 exclusion around the setpoint, none of it while off, `setpointLabel` FR and EN), rule 16 state lines
+  without the setpoint.
 - `guest-app-heating-command.unit.test.js` — rule 8 refusals, `NOT_PILOTABLE`, rule 10 limit and 2 s dedupe.
 - `guest-app-heating-studio.unit.test.js` — rule 13.
 - `gate-access-home-heating-commands.unit.test.js` — migration on a database with light commands, `kind`/`payload`
   on `GET /commands`, no heating command for a heating that is not `guestHeatable`, negative temperature buckets accepted.
 
 **Guest app** (`apps/guest/src/__tests__/`): `HomeAutomationPage.heating-tiles.test.jsx`,
-`HeatingRoomPage.render.test.jsx`, `SetpointStepper.refusals.test.jsx`, `HeatingRoomPage.debounce.test.jsx`.
+`HeatingRoomPage.render.test.jsx`, `SetpointStepper.refusals.test.jsx`, `HeatingRoomPage.debounce.test.jsx`;
+2026-12-08: `CurveChart.inspect.test.jsx` (touch → nearest point, slide, outside touch / Escape / blur close, ← / →,
+no `onInspect` → inert) and `HeatingRoomPage.curve-reading.test.jsx` (the large figure, eyebrow and facts follow the
+reading and come back; no setpoint in the axis row nor in the reading).
 **Studio**: `HomeAutomationPage.heating.test.jsx`.
 
 **Sowel half** (their repositories): `heater-cap` — honours guest orders only occupied + `auto`, clamps, resets at
@@ -278,11 +309,15 @@ plugin — device creation and heating commands relayed with their `kind`.
 
 **Manual**: on the phone (390 px) and at 1280 px — winter stay in the dev data with a reading `preheated: true`: tiles,
 room page, setpoint 20,5 sent, 25 refused, switch off → « Hors gel »; summer (no pre-heat): today's page.
+2026-12-08, on a real phone: touch, slide across the 11 points, vertical scroll still works from the header, touch
+the switch row closes the reading; at 1280 px, click and keyboard.
 
 ## 8. Out of scope
 
 Time programs; rooms other than the entrusted ones; heat pumps and setpoint thermostats (`presence-thermostat`);
-any value outside 17-22 °C; a guest raising a room above the owner's `maxTemp`; push notifications.
+any value outside 17-22 °C; a guest raising a room above the owner's `maxTemp`; push notifications. From the
+2026-12-08 amendment: another period than 10 hours or a zoom; a setpoint history; values between two hours; haptics
+(Safari on iPhone has none); moving `EnergyCurve` / `Sparkbars` onto `CurveChart`.
 
 ## 9. Open questions
 
