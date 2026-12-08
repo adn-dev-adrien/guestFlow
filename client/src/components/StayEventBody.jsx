@@ -1,7 +1,7 @@
 /**
  * StayEventBody — the body of a stay's departure or arrival tile on the home (specs/planning/dashboard-upcoming-events.md rule 9): the client,
  * the beds to prepare, the options and resources, the note, what is left to collect (administrator only) and the caution, with the
- * ticks « Prêt » / « Arrivé » (arrival) or « Parti » (departure). From `md` it lays out in a row of columns, below it stacks with the ticks first.
+ * ticks « Prêt » / « Arrivé » (arrival) or « Parti » (departure). From `md` it lays out in a row of columns, below it the client and the ticks share the first line and the rest stacks under them.
  * Every figure and flag is the server's; the locks come as `checkInStatusEditable` / `checkOutStatusEditable` (reception payload) and read as « always editable » when absent.
  *
  * Props:
@@ -63,20 +63,20 @@ export default function StayEventBody({
       sx={{
         display: 'grid',
         gap: { xs: 1, md: 2 },
-        gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: `minmax(0, 1fr) minmax(0, 1.4fr)${receptionMode ? '' : ' minmax(0, 1fr)'} auto` },
-        alignItems: 'start',
+        gridTemplateColumns: { xs: 'minmax(0, 1fr) auto', md: `minmax(0, 1fr) minmax(0, 1.4fr)${receptionMode ? '' : ' minmax(0, 1fr)'} auto` },
+        alignItems: { xs: 'center', md: 'start' },
       }}
     >
-      <Box sx={{ order: { xs: 4, md: 0 }, minWidth: 0 }}>
+      <Box sx={{ order: { xs: 0, md: 0 }, minWidth: 0 }}>
         <Typography variant="body1" sx={{ fontWeight: 700, overflowWrap: 'anywhere' }}>{r.firstName} {r.lastName}</Typography>
         {beds && <Typography variant="caption" color="text.secondary" component="div">{`Lits : ${beds}`}</Typography>}
       </Box>
-      <Stack spacing={0.25} sx={{ order: { xs: 5, md: 1 }, minWidth: 0 }}>
+      <Stack spacing={0.25} sx={{ order: { xs: 2, md: 1 }, gridColumn: { xs: '1 / -1', md: 'auto' }, minWidth: 0 }}>
         {extras && <Typography variant="body2" color="text.secondary" sx={{ overflowWrap: 'anywhere' }}>{extras}</Typography>}
         {r.notes && <Typography variant="body2" color="text.secondary" sx={{ overflowWrap: 'anywhere' }}>Note : {r.notes}</Typography>}
       </Stack>
       {!receptionMode && (
-        <Stack spacing={0.5} sx={{ order: { xs: 6, md: 2 }, minWidth: 0 }}>
+        <Stack spacing={0.5} sx={{ order: { xs: 3, md: 2 }, gridColumn: { xs: '1 / -1', md: 'auto' }, minWidth: 0 }}>
           <CollectionStatusCell collection={r.operationalCollection} side={kind} variant="card" />
           {arrival && Number(r.cautionAmount || 0) > 0 && (
             <Typography variant="caption" sx={{ color: cautionOk ? 'success.main' : 'error.main', fontWeight: 700 }}>
@@ -86,11 +86,11 @@ export default function StayEventBody({
         </Stack>
       )}
       {receptionMode && arrival && Number(r.cautionAmount || 0) > 0 && (
-        <Typography variant="caption" sx={{ color: cautionOk ? 'success.main' : 'error.main', fontWeight: 700, order: { xs: 6, md: 2 } }}>
+        <Typography variant="caption" sx={{ color: cautionOk ? 'success.main' : 'error.main', fontWeight: 700, order: { xs: 3, md: 2 }, gridColumn: { xs: '1 / -1', md: 'auto' } }}>
           Caution {cautionOk ? 'OK' : 'NON'} ({formatCurrency(r.cautionAmount)})
         </Typography>
       )}
-      <Box sx={{ order: { xs: 0, md: 3 }, display: 'flex', flexWrap: 'wrap', justifyContent: { xs: 'flex-start', md: 'flex-end' }, ml: { xs: -1.25, md: 0 } }}>
+      <Box sx={{ order: { xs: 1, md: 3 }, display: 'flex', flexWrap: 'nowrap', justifyContent: 'flex-end', mr: { xs: -1, md: 0 } }}>
         {arrival ? (
           <>
             <Tick label="Prêt" title={titleOf('Logement prêt')} checked={!!r.checkInReady} onChange={() => onToggle(r, 'checkInReady')} disabled={locked} sx={READY_SX} />

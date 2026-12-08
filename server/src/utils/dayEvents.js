@@ -38,12 +38,12 @@ function dayLabelOf(date, today) {
 }
 
 /**
- * The events in display order, each carrying its `dayLabel` when the list spans more than one day (a list of a
- * single day has no heading to draw).
+ * The events in display order, each carrying its `dayLabel` as soon as one event is not today (a list of today
+ * alone has no heading to draw; a list of Thursday alone must say Thursday).
  */
 function arrangeDayEvents(events, today) {
   const sorted = [...events].sort(compareEvents);
-  if (new Set(sorted.map((event) => event.date)).size <= 1) return sorted;
+  if (sorted.every((event) => event.date === today)) return sorted;
   return sorted.map((event) => ({ ...event, dayLabel: dayLabelOf(event.date, today) }));
 }
 

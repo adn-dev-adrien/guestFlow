@@ -40,7 +40,8 @@ A bath outside a stay works like a stay: an arrival and a departure.
    with the same reservation payload (reception projection included). No stay event from another day.
 3. **Baths: 7 days, two kinds.** The horizon for baths is today and the 6 following days (Q1).
    - An **outside-stay booking** (`resource_bookings`) gives **two** events, like a stay (Q5): « Arrivée »
-     at `startTime` and « Départ » at `endTime`, both on the booking's date.
+     at `startTime` on the booking's date and « Départ » at `endTime` — on the next day when the session runs past
+     midnight (`endTime <= startTime`).
    - A **session placed on a stay** (`reservation_resources.sessions`) gives **one** event « Séance » at its
      start (Q2), labelled with the stay's property; it is part of the stay, not a separate guest arrival.
 4. **Chronological order.** Events are sorted by date, then hour: a stay departure at `checkOutTime`
@@ -72,7 +73,7 @@ A bath outside a stay works like a stay: an arrival and a departure.
     tile), with the SAS locks of the Planning card (`arrivalSasLock`, `departureSasLock`). A stay session
     tile opens the stay like the stay's tiles (admin → fiche, reception → nothing, as on the Planning).
 11. **Tiles on every width** (Q4). The day tables go away: a mixed list cannot share columns. From `md` the
-    tile is one wide row (identity · details · payments · ticks in columns); below, the body stacks.
+    tile is one wide row (identity · details · payments · ticks in columns); below, the client and the ticks share the first line and the rest stacks under them.
 12. **Empty day.** No event → one folded line « Événements à venir · Aucun événement aujourd'hui »
     (`FoldedDayList`). The « Prochaine arrivée » block keeps its rule (shown when no arrival today) and
     sits under the list.
@@ -105,7 +106,7 @@ A bath outside a stay works like a stay: an arrival and a departure.
 `GET /api/planning/today` →
 `{ today, events: [{ key, kind: 'departure'|'arrival'|'session', date, time, done, place, dayLabel?, reservation?, pluginId?, slotKey?, item? }], nextArrival }`.
 A stay's event carries its `reservation` (the stay card); a plugin's carries `pluginId`, `slotKey` and its `item`. `kind` is the same for both (it labels the header band and orders the tile),
-so the client tells a plugin event by `pluginId`. `dayLabel` (« Aujourd'hui — mardi 8 décembre », « Demain — mercredi 9 décembre », then « jeudi 10 décembre ») is sent on every event only when the list spans more than one day.
+so the client tells a plugin event by `pluginId`. `dayLabel` (« Aujourd'hui — mardi 8 décembre », « Demain — mercredi 9 décembre », then « jeudi 10 décembre ») is sent on every event as soon as one event is not today (a list of Thursday alone still says Thursday).
 `arrivals` / `departures` are removed (single consumer: the home, updated in the same PR).
 
 SDK 2.65.0 — `ctx.dayEvents(({ from, to, reception }) => [{ key, date, time, kind, done, place, slotKey?, item }])`; the plugin's source also receives `reception` (rule 7), and the core collector drops an entry with no `key`, a `kind` outside departure / arrival / session or a `date` that is not `YYYY-MM-DD`.
@@ -121,9 +122,9 @@ See the mockup. Mobile: one column of tiles, header band on top, ticks ≥44 px.
 ## 7. Test plan
 
 ### Server unit tests
-- [x] `server/src/tests/dashboard-upcoming-events.unit.test.js` (14): ordering by date / hour (rule 4), ties (kind, place, key), done sinks within its day (rule 5), day labels only on a multi-day list,
+- [x] `server/src/tests/dashboard-upcoming-events.unit.test.js` (14): ordering by date / hour (rule 4), ties (kind, place, key), done sinks within its day (rule 5), day labels as soon as one event is not today,
   the collector (live plugins, invalid entries, failing source, plugin off, one source per plugin — rule 6), the controller (one list, stays of today only, done stays, window = today + 6 days — rules 1-3).
-- [x] `server/src/plugins/hourly-resources/tests/dashboard-upcoming-events.day-events.unit.test.js` (8): two events per booking (rule 3), the window bound, arrival / departure done (rule 5), absent excluded,
+- [x] `server/src/plugins/hourly-resources/tests/dashboard-upcoming-events.day-events.unit.test.js` (9): two events per booking (rule 3), a past-midnight departure on the next day, the window bound, arrival / departure done (rule 5), absent excluded,
   one « Séance » per stay session, reception projection and lock clock (rule 7), plugin off.
 - [x] `tests/planning-today.unit.test.js` (8, updated) — the `events` payload; `tests/plugin-core-hardening-floor` and `plugin-client-sdk-floor` list `ctx.dayEvents` / `DayEventTile` at SDK 2.65.0.
 

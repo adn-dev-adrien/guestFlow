@@ -54,6 +54,23 @@ test('rule 5 — the arrival is done once its SAS is, the departure once its SAS
   assert.equal(left.done, true);
 });
 
+test('rule 3 — a session running past midnight departs on the next day, and one started the day before the window departs inside it', () => {
+  f.setNow(`${DAY}T09:00:00Z`);
+  // The writer refuses an end before the start; such a row only comes from older data, read as departureSas.endPassed reads it.
+  const pastMidnight = (date, start, end, clientName) => {
+    const id = f.book({ date, startTime: '10:00', endTime: '11:00', clientName });
+    f.db.prepare('UPDATE resource_bookings SET startTime = ?, endTime = ? WHERE id = ?').run(start, end, id);
+    return id;
+  };
+  const late = pastMidnight(ahead(2), '22:00', '00:30', 'Minuit');
+  const [arrival, departure] = bookingEvents(collect(), late);
+  assert.deepEqual([arrival.date, arrival.time], [ahead(2), '22:00']);
+  assert.deepEqual([departure.date, departure.time], [ahead(3), '00:30']);
+  const eve = pastMidnight(ahead(-1), '23:00', '01:00', 'Veille');
+  const events = bookingEvents(collect(), eve);
+  assert.deepEqual(events.map((e) => [e.kind, e.date]), [['departure', DAY]], 'only the departure falls in the window');
+});
+
 test('rule 3 — a booking marked absent gives no event', async () => {
   f.setNow(`${DAY}T10:00:00Z`);
   const id = f.book({ clientName: 'Absent' });

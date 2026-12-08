@@ -55,9 +55,11 @@ test('rule 5 — done events sink after the pending ones of their own day, still
   assert.deepEqual(keys(ordered), ['pending-early', 'pending-late', 'done-early', 'done-late', 'tomorrow-pending', 'tomorrow-done']);
 });
 
-test('rule 4 — a heading label rides every event once the list spans several days, none for a single day', () => {
+test('rule 4 — a heading label rides every event once one is not today, none for a list of today alone', () => {
   const single = arrangeDayEvents([event('a', 'arrival', '15:00'), event('b', 'departure', '10:00')], TODAY);
   assert.ok(single.every((e) => !('dayLabel' in e)));
+  const laterOnly = arrangeDayEvents([event('a', 'arrival', '17:00', { date: IN_THREE_DAYS }), event('b', 'departure', '18:30', { date: IN_THREE_DAYS })], TODAY);
+  assert.ok(laterOnly.every((e) => e.dayLabel && !/Aujourd'hui/.test(e.dayLabel)), 'a list of one later day still says which day');
   const several = arrangeDayEvents([event('a', 'arrival', '15:00'), event('b', 'arrival', '15:00', { date: TOMORROW }), event('c', 'arrival', '15:00', { date: IN_THREE_DAYS })], TODAY);
   assert.match(several[0].dayLabel, /^Aujourd'hui — \p{L}+ \d+ \p{L}+/u);
   assert.match(several[1].dayLabel, /^Demain — \p{L}+ \d+ \p{L}+/u);
