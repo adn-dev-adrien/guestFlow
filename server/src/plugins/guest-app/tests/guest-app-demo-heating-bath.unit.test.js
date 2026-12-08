@@ -178,12 +178,12 @@ const SPACE = { resourceId: RESOURCE_ID, name: 'Bain nordique' };
 const minutes = (clock) => Number(clock.slice(0, 2)) * 60 + Number(clock.slice(3, 5));
 
 const INSTANTS = [
-  ['10:00 on an ordinary day', new Date('2026-12-08T09:00:00Z')],
-  ['21:45', new Date('2026-12-08T20:45:00Z')],
-  ['23:30', new Date('2026-12-08T22:30:00Z')],
-  ['00:50 on the spring-forward night', new Date('2026-03-28T23:50:00Z')],
-  ['03:30 after the fall-back night', new Date('2026-10-25T02:30:00Z')],
-  ['01:10 the day the clocks go back', new Date('2026-10-24T23:10:00Z')],
+  ['10:00 on an ordinary day', new Date('2026-12-08T09:00:00Z')], // date-literal-ok: a fixed instant handed to a pure function, never compared with today
+  ['21:45', new Date('2026-12-08T20:45:00Z')], // date-literal-ok: a fixed instant handed to a pure function, never compared with today
+  ['23:30', new Date('2026-12-08T22:30:00Z')], // date-literal-ok: a fixed instant handed to a pure function, never compared with today
+  ['00:50 on the spring-forward night', new Date('2026-03-28T23:50:00Z')], // date-literal-ok: a fixed instant handed to a pure function, never compared with today
+  ['03:30 after the fall-back night', new Date('2026-10-25T02:30:00Z')], // date-literal-ok: a fixed instant handed to a pure function, never compared with today
+  ['01:10 the day the clocks go back', new Date('2026-10-24T23:10:00Z')], // date-literal-ok: a fixed instant handed to a pure function, never compared with today
 ];
 
 for (const [label, now] of INSTANTS) {
@@ -210,13 +210,13 @@ for (const [label, now] of INSTANTS) {
 }
 
 test('rule 25: the session lasts two hours and « Prolonger » hours lengthen it; one that would cross midnight ends at 24:00 instead', () => {
-  const noon = new Date('2026-12-08T11:10:00Z');
+  const noon = new Date('2026-12-08T11:10:00Z'); // date-literal-ok: a fixed instant handed to a pure function, never compared with today
   const two = demoVisit(SPACE, 'stay', noon);
-  assert.deepEqual([two.date, two.start, two.end], ['2026-12-08', '12:00', '14:00']);
+  assert.deepEqual([two.date, two.start, two.end], ['2026-12-08', '12:00', '14:00']); // date-literal-ok: a fixed instant handed to a pure function, never compared with today
   assert.equal(demoVisit(SPACE, 'stay', noon, 1).end, '15:00');
-  const late = demoVisit(SPACE, 'stay', new Date('2026-12-08T22:40:00Z'));
-  assert.deepEqual([late.date, late.start, late.end], ['2026-12-08', '22:00', '24:00'], 'started earlier, ending at midnight');
-  const soon = demoVisit(SPACE, 'preArrival', new Date('2026-12-08T17:10:00Z'));
+  const late = demoVisit(SPACE, 'stay', new Date('2026-12-08T22:40:00Z')); // date-literal-ok: a fixed instant handed to a pure function, never compared with today
+  assert.deepEqual([late.date, late.start, late.end], ['2026-12-08', '22:00', '24:00'], 'started earlier, ending at midnight'); // date-literal-ok: a fixed instant handed to a pure function, never compared with today
+  const soon = demoVisit(SPACE, 'preArrival', new Date('2026-12-08T17:10:00Z')); // date-literal-ok: a fixed instant handed to a pure function, never compared with today
   assert.deepEqual([soon.start, soon.end], ['22:30', '24:00'], 'shorter, never across midnight');
 });
 
