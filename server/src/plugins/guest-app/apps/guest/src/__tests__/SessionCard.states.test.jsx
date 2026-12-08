@@ -1,5 +1,5 @@
 // specs/guest-app/guest-app-bath-session-access.md rules 9, 10, 11, 19 — « Ma séance » in the server's words: the resource, the hours, the state and its tone, the countdown, « Prolonger
-// d'une heure » only while the server offers it, the itinerary; the home of « Mon bain » shows the card and the tiles, then the thank-you with its two actions once the window has closed.
+// d'une heure » only while the server offers it ; the home of « Mon bain » shows the card and the tiles, then the thank-you with its two actions once the window has closed.
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import SessionCard from '../components/SessionCard';
@@ -14,9 +14,6 @@ const CARD = {
   stateLabel: 'À venir',
   countdown: { seconds: 8100, label: 'Dans 2 h 15' },
   extend: { offered: true, label: 'Prolonger d’une heure', until: 'jusqu’à 22 h', priceLabel: '45 €' },
-  itinerary: {
-    eyebrow: 'Itinéraire', title: 'Venir au domaine', detail: 'Domaine Solio', action: 'Ouvrir l’itinéraire', links: { google: 'https://www.google.com/maps/dir/?api=1&destination=1,2', googleApp: 'x', appleApp: 'y' },
-  },
 };
 
 describe('SessionCard', () => {
@@ -26,7 +23,7 @@ describe('SessionCard', () => {
     expect(screen.getByText('mar. 7 juil. · 19 h–21 h · 2 pers.')).toBeInTheDocument();
     expect(screen.getByText('À venir')).toBeInTheDocument();
     expect(screen.getByRole('timer')).toHaveTextContent('Dans 2 h 15');
-    expect(screen.getByRole('link', { name: 'Ouvrir l’itinéraire' })).toHaveAttribute('href', CARD.itinerary.links.google);
+    expect(screen.queryByRole('link')).toBeNull();
   });
 
   it('rule 19: « Prolonger d’une heure » carries its end and its price and opens the sheet; it is absent when the server does not offer it', () => {
@@ -37,7 +34,7 @@ describe('SessionCard', () => {
     expect(button).toHaveTextContent('45 €');
     fireEvent.click(button);
     expect(onExtend).toHaveBeenCalledTimes(1);
-    rerender(<SessionCard card={{ ...CARD, extend: { offered: false, reason: 'NEXT_HOUR_TAKEN' }, itinerary: undefined, countdown: undefined, state: 'running', stateLabel: 'En cours' }} onExtend={onExtend} />);
+    rerender(<SessionCard card={{ ...CARD, extend: { offered: false, reason: 'NEXT_HOUR_TAKEN' }, countdown: undefined, state: 'running', stateLabel: 'En cours' }} onExtend={onExtend} />);
     expect(screen.queryByRole('button', { name: /Prolonger/ })).toBeNull();
     expect(screen.queryByRole('timer')).toBeNull();
     expect(screen.queryByRole('link')).toBeNull();

@@ -1,13 +1,12 @@
 /**
  * SessionCard — « Ma séance », the home's card of « Mon bain » (specs/guest-app/guest-app-bath-session-access.md rule 10): the resource, the day, the hours and the party, the bath's state, the
- * countdown before the start, « Prolonger d'une heure » and the itinerary to the estate. Every word, state and number is the server's (`/me` → `session`): the app only draws it and
+ * countdown before the start, « Prolonger d'une heure ». Every word, state and number is the server's (`/me` → `session`): the app only draws it and
  * lets the countdown run between two reads (`card.countdown.seconds` was true at `card.serverNow`).
  *
  * Props: `card` (`/me.session`), `onExtend` (opens the extension's sheet).
  */
 import { useEffect, useState } from 'react';
 import StatusChip from './StatusChip';
-import DirectionsLink from './DirectionsLink';
 import { useT } from '../i18n';
 
 const TONE = Object.freeze({
@@ -42,9 +41,6 @@ export default function SessionCard({ card, onExtend }) {
           {extend.label}
           <small>{` · ${extend.until} · ${extend.priceLabel}`}</small>
         </button>
-      ) : null}
-      {card.itinerary && card.itinerary.links ? (
-        <DirectionsLink links={card.itinerary.links} className="btn ghost block">{card.itinerary.action}</DirectionsLink>
       ) : null}
     </section>
   );

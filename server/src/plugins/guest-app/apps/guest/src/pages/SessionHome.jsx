@@ -1,5 +1,5 @@
 /**
- * SessionHome — the home of « Mon bain » (specs/guest-app/guest-app-bath-session-access.md rules 9-11): the hero, « Ma séance », the tiles the bath space shows (the gate, the shop, the
+ * SessionHome — the home of « Mon bain » (specs/guest-app/guest-app-bath-session-access.md rules 9-11): the hero, « Ma séance », « Venir au domaine » (rule 10bis), the tiles the bath space shows (the gate, the shop, the
  * practical information, the contacts) and, once the window has closed, the thank-you with its two actions. Everything is what `/me` and `/lodging` answer; the card is read again every
  * minute so its state and its countdown follow the booking.
  */
@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import HeroHeader from '../components/HeroHeader';
 import SessionCard from '../components/SessionCard';
+import ComeToEstateCard from '../components/ComeToEstateCard';
 import ExtendSheet from '../components/ExtendSheet';
 import HomeTiles from '../components/HomeTiles';
 import QuickTile from '../components/QuickTile';
@@ -90,6 +91,7 @@ export default function SessionHome() {
           ))}
         </div>
       ) : current ? <SessionCard card={current} onExtend={() => setSheet('extend')} /> : null}
+      {ended ? null : <ComeToEstateCard card={me.comeToEstate} />}
       <HomeTiles tiles={me.tiles || []} renderTile={renderTile} wide={layout.wide} />
       {ended ? null : <InstallPrompt />}
       <BottomSheet open={sheet === 'contacts'} onClose={() => setSheet(null)} label={t('contacts.title')}>

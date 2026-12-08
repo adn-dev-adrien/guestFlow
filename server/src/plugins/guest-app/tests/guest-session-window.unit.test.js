@@ -91,18 +91,6 @@ test('rule 10: « Ma séance » — the state is read from the booking, the coun
   assert.equal(countdownLabel(8100, 'en'), 'In 2 h 15');
 }));
 
-test('rule 10: the itinerary shows on the session day until the start, when the estate has a destination', () => withBath(async (ctx) => {
-  await ctx.open();
-  assert.equal((await ctx.call('GET', '/public/v1/guest/me/session')).body.data.itinerary, undefined, 'no destination set: no itinerary');
-  ctx.settings.set('arrivalName', 'Domaine Solio');
-  ctx.settings.set('arrivalPosition', '42.0,9.0');
-  const before = (await ctx.call('GET', '/public/v1/guest/me/session')).body.data;
-  assert.equal(before.itinerary.detail, 'Domaine Solio');
-  move(ctx, DAY, '19:10');
-  await ctx.open();
-  assert.equal((await ctx.call('GET', '/public/v1/guest/me/session')).body.data.itinerary, undefined, 'never once the session has started');
-}));
-
 test('rule 11: ended — the thank-you screen with « Offrir un bon cadeau » and « Réserver une autre séance »; an action with no address is left out', () => withBath(async (ctx) => {
   ctx.spaces.save(RESOURCE_ID, { giftUrl: 'https://site.example.test/bons-cadeaux', bookUrl: '' }, new Date());
   move(ctx, DAY, '23:30');
