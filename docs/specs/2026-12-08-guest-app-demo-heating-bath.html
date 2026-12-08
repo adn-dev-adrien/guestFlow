@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>La démo de l’appli séjour montre aussi le chauffage et « Mon bain »</title>
+<meta name="claude:search" content="Résumé de spécification interactif : le lien de démo de l’appli séjour simule désormais le chauffage des chambres et l’appli « Mon bain » d’une séance de bain fictive. Téléphone de démo manipulable, compteurs d’effets réels à zéro, questions à choix multiple et résumé des choix à copier.">
+<style>
+/* Domaine Solio guest-app tokens (theme.js, styles.css). Local fonts only: the page opens offline. */
+:root{color-scheme:light;--paper:#F5F0E6;--card:#FDFAF3;--ink:#22271F;--soft:#5C6153;--sapin:#2E3B2A;--lichen:#5A6B48;--action:#9A6318;--ocre:#8A5816;--line:#DCD4C2;--ctl:#857D6B;--chip:#EDE5D4;--ok:#2F6A43;--okSoft:#E6EFE7;--warn:#6F5112;--warnSoft:#F6EDD7;--bad:#A8433A;--badSoft:#F7E8E5;--d:Marcellus,Georgia,serif;--b:Karla,"Helvetica Neue",Helvetica,Arial,sans-serif}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 var(--b)}
+main{max-width:1160px;margin:auto;padding:36px 20px 80px}h1,h2,h3{font-family:var(--d);font-weight:400;color:var(--sapin);line-height:1.15;text-wrap:balance}h1{font-size:clamp(30px,5vw,44px);margin:0 0 12px}h2{font-size:28px;margin:48px 0 14px}h3{font-size:21px;margin:0}
+.lead{font-size:18px;color:var(--soft);max-width:760px;margin:0}button,input,textarea{font:inherit}button{cursor:pointer}:focus-visible{outline:3px solid #b87b2a;outline-offset:2px}
+.demo{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:32px;margin-top:26px;align-items:start}
+.box{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:16px 18px;margin-bottom:14px}.box b.t{display:block;margin-bottom:6px}
+.opt{display:flex;gap:10px;align-items:flex-start;padding:8px 0;min-height:44px;cursor:pointer}.opt input{margin-top:5px;width:17px;height:17px;flex:none;accent-color:var(--action)}
+small{font-size:13px;color:var(--soft)}
+.phone{width:100%;max-width:400px;height:780px;margin:auto;border:9px solid #1d211b;border-radius:42px;overflow:hidden;position:relative;background:var(--paper);box-shadow:0 24px 50px #161c1640;display:flex;flex-direction:column}
+.scr{flex:1;overflow:auto;scrollbar-width:none;position:relative}
+.hero{height:170px;padding:20px;color:#fff;display:flex;flex-direction:column;justify-content:flex-end;background:linear-gradient(#161c1622,#161c16b8),linear-gradient(160deg,#4f6a6f,#2b3a33 55%,#1b231b)}
+.hero em,.sc em,.eb{font:700 11px var(--b);letter-spacing:.28em;text-transform:uppercase;color:#E8C286;font-style:normal}.hero b{font:400 27px var(--d)}
+.sc{margin:-18px 16px 0;position:relative;padding:18px 16px 16px;border-radius:4px;color:#F5F0E6;display:grid;gap:8px;background:linear-gradient(165deg,#161c1633,#161c16c8),linear-gradient(170deg,#6f8a8c,#3b4d44 50%,#1f2a1f)}
+.sc b.h{font:400 24px/1.15 var(--d)}.sc p{margin:0;color:#e4e0d2}
+.st{display:inline-flex;align-items:center;gap:7px;align-self:start;justify-self:start;padding:4px 11px;border-radius:99px;background:#ffffff26;font-size:13px;font-weight:700}
+.st i{width:8px;height:8px;border-radius:50%;background:#E8C286}.st.heat i{background:#f0a35e;animation:pulse 1.6s ease-in-out infinite}.st.ready i,.st.run i{background:#8FCB9F}
+@keyframes pulse{50%{opacity:.35}}
+.btn{width:100%;min-height:50px;padding:0 14px;border-radius:2px;border:1px solid transparent;background:var(--action);color:#fff;font:700 13px/1.15 var(--b);letter-spacing:.14em;text-transform:uppercase}.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.ghost{background:transparent;border-color:#F5F0E680;color:#F5F0E6}.btn.line{background:var(--card);border-color:var(--ctl);color:var(--ink)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:9px;padding:14px 16px 24px}.tile{padding:16px 12px;background:var(--card);border:1px solid var(--line);border-radius:4px;font-weight:600;font-size:14px;text-align:left;color:var(--ink);min-height:70px}.tile small{display:block;font-weight:400}
+.pg{padding:18px 16px 24px;display:grid;gap:12px}.pg h3{font-size:24px}
+.item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px;background:var(--card);border:1px solid var(--line);border-radius:4px}.item b{display:block}.item .btn{width:auto;min-height:44px;padding:0 14px}
+.tabs{display:flex;border-top:1px solid var(--line);background:rgba(253,250,243,.97)}.tabs button{flex:1;min-height:56px;border:0;background:none;font-size:12px;font-weight:600;color:var(--soft)}.tabs button[aria-current=page]{color:var(--action)}
+.veil{position:absolute;inset:0;background:#161c1680;display:flex;align-items:flex-end;z-index:5}.sheet{width:100%;max-height:92%;overflow:auto;background:var(--card);border-radius:16px 16px 0 0;padding:20px 20px 24px;display:grid;gap:13px;animation:up .3s cubic-bezier(.2,.8,.2,1)}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+.hd{display:flex;justify-content:space-between;align-items:center;gap:8px}.x{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--paper);font-size:20px;flex:none}
+.slots{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.slot{border:1px solid var(--ctl);border-radius:4px;background:var(--card);color:var(--ink);min-height:48px;font-weight:700}.slot[aria-pressed=true]{background:var(--action);color:#fff;border-color:var(--action)}
+.msg{margin:0;padding:11px 13px;border-radius:4px;background:var(--warnSoft);color:var(--warn)}.msg.bad{background:var(--badSoft);color:var(--bad)}.msg.ok{background:var(--okSoft);color:var(--ok)}
+.sum{border:1px solid var(--line);border-radius:4px;padding:4px 14px}.sum div{display:flex;justify-content:space-between;gap:12px;padding:9px 0}.sum div+div{border-top:1px solid var(--line)}.sum b{white-space:nowrap}
+.pc{display:flex;gap:12px;align-items:center;width:100%;text-align:left;border:1px solid var(--line);border-radius:4px;padding:13px;background:var(--card);color:var(--ink);min-height:56px}.pc i{width:20px;height:20px;border-radius:50%;border:2px solid var(--ctl);flex:none}.pc[aria-pressed=true]{border-color:var(--action)}.pc[aria-pressed=true] i{border:6px solid var(--action)}
+.tin{display:flex;gap:8px;align-items:center}.tin input{width:110px;min-height:44px;border:1px solid var(--ctl);border-radius:4px;padding:0 10px;background:#fff;font-size:16px}
+.gate{text-align:center;padding:22px 16px;background:var(--card);border:1px solid var(--line);border-radius:4px;display:grid;gap:8px}.gate .code{font:400 46px var(--d);letter-spacing:.12em;color:var(--sapin)}
+.end{position:absolute;inset:0;z-index:4;display:flex;align-items:center;padding:22px;background:linear-gradient(#161c16a0,#161c16e0),linear-gradient(160deg,#4f6a6f,#1b231b)}.end .box{display:grid;gap:12px}
+.staff{font-size:14px}.staff .ln{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid var(--line)}.staff .ln:first-of-type{border-top:0}
+.ps{background:#22271F;color:#F5F0E6;border-radius:14px;padding:10px 14px;font-size:14px;margin-top:8px}.ps b{display:block}
+.mail{background:#fff;border:1px solid var(--line);border-radius:4px;padding:16px;font-size:15px;white-space:pre-line}.mail mark{background:#f3e2c2;color:inherit}
+.cols{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}ul{margin:6px 0;padding-left:20px}li{margin:5px 0}
+fieldset{border:1px solid var(--line);background:var(--card);border-radius:4px;margin:0 0 14px;padding:8px 18px 10px}legend{font-weight:700;padding:0 6px}
+textarea{width:100%;min-height:80px;border:1px solid var(--ctl);border-radius:4px;padding:10px;background:#fff}
+pre{white-space:pre-wrap;background:var(--card);border:1px solid var(--line);padding:14px;font:14px/1.5 ui-monospace,monospace}
+@media(max-width:900px){.demo,.cols{grid-template-columns:minmax(0,1fr)}.demo .pw{order:-1}.phone{height:720px;border-width:6px;border-radius:32px}main{padding:24px 14px 60px}}
+@media(prefers-reduced-motion:reduce){.sheet{animation:none}.st.heat i{animation:none}}
+.dbar{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;padding:0 14px;border:0;border-bottom:1px solid var(--line);background:var(--chip);color:var(--soft);font-size:13px;text-align:left;flex:none}.dbar i{width:7px;height:7px;border-radius:50%;background:var(--ocre);flex:none}.dbar span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.grp{display:flex;flex-wrap:wrap;gap:8px}.tb{min-height:44px;padding:0 14px;border:1px solid var(--ctl);border-radius:4px;background:var(--card);color:var(--ink);font-weight:600}.tb[aria-pressed=true]{background:var(--sapin);border-color:var(--sapin);color:#fff}
+.lbl{font:700 11px var(--b);letter-spacing:.2em;text-transform:uppercase;color:var(--soft)}
+.room{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;text-align:left;width:100%;padding:14px;background:var(--card);border:1px solid var(--line);border-radius:4px;color:var(--ink)}.room b.tp{font:400 28px var(--d);grid-row:span 2}.room small{grid-column:1}
+.chipx{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:700;background:var(--chip);color:var(--soft)}.chipx.heat{background:#f7e1c8;color:#8a4d12}.chipx.ok{background:var(--okSoft);color:var(--ok)}
+.rh{background:linear-gradient(170deg,#2E3B2A,#1b231b);color:#F5F0E6;padding:18px 16px;display:grid;gap:4px}.rh .big{font:400 52px var(--d);line-height:1}.rh svg{width:100%;height:60px}
+.sw{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px;background:var(--card);border:1px solid var(--line);border-radius:4px}
+.tg{width:52px;height:32px;border-radius:99px;border:0;background:var(--ctl);position:relative;flex:none}.tg::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:transform .2s}.tg[aria-checked=true]{background:var(--ok)}.tg[aria-checked=true]::after{transform:translateX(20px)}
+.step{display:grid;grid-template-columns:48px 1fr 48px;gap:8px;align-items:center}.step button{min-height:48px;border:1px solid var(--ctl);border-radius:4px;background:var(--card);font-size:22px}.step button:disabled{opacity:.4}.step input{min-height:48px;text-align:center;font:400 24px var(--d);border:1px solid var(--ctl);border-radius:4px;background:#fff;width:100%}
+.house{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid var(--line);font-size:14px}.house:first-of-type{border-top:0}.zero{color:var(--ok);font-weight:700}
+@media(prefers-reduced-motion:reduce){.tg::after{transition:none}}
+</style></head><body><main>
+<h1>La démo montre aussi le chauffage et « Mon bain »</h1>
+<p class="lead">Ce n'est pas ton navigateur. Le lien de démo fait bien tourner la vraie appli, et ce qui aurait un effet réel est simulé côté serveur. Mais quand le chauffage a été livré, on l'a coupé en démo : les chambres s'affichaient comme des tuiles simples. Quant à « Mon bain », la démo ne savait construire qu'un séjour en logement. Les deux rejoignent la démo, avec la même règle que les lumières : <b>ce qu'on lit est vrai, ce qu'on commande reste sur l'écran</b>.</p>
+
+<div class="demo"><div>
+<div class="box"><b class="t">Essayez</b><small>Touchez le bandeau « Démo » en haut du téléphone pour changer de logement, passer au bain nordique ou changer de moment. Dans le Gîte, ouvrez Domotique puis une chambre. Au bain, commandez un article, prolongez d'une heure, ouvrez le portail.</small></div>
+<div class="box"><b class="t">La vraie maison, en ce moment</b>
+<label class="opt"><input type="checkbox" id="pre"><span>Le Gîte a été préchauffé pour un vrai séjour</span></label>
+<label class="opt"><input type="checkbox" id="host" checked><span>L'hôte a mis la Chambre Marron sur « Absent » dans Sowel</span></label>
+<label class="opt"><input type="checkbox" id="free" checked><span>Au planning réel, l'heure après la séance fictive est libre</span></label>
+<small>Les deux premières cases ne changent rien en démo : le chauffage y est toujours pilotable pendant le séjour, et rien de ce que fait la vraie maison ne le bloque. La troisième, si : « Prolonger » est jugé sur le vrai planning.</small></div>
+<div class="box staff"><b class="t">Ce qui est parti de la démo</b><div id="eff"></div></div>
+</div><div class="pw"><div class="phone"><button class="dbar" id="dbar" aria-haspopup="dialog"><i></i><span id="dlabel"></span><span aria-hidden="true" style="flex:none">⌄</span></button><div class="scr" id="scr"></div><nav class="tabs" id="tabs"></nav><div id="ov"></div></div></div></div>
+
+<h2>Ce qui change, ce qu'on ne fait pas</h2>
+<div class="cols">
+<div class="box"><b class="t">On fait</b><ul>
+<li><b>Chauffage</b> : en « Pendant le séjour », chaque chambre qui a un chauffage dans le Studio est pilotable. Températures, humidité et courbe sont les vraies. L'interrupteur et la consigne partent de 20 °C, comme à une vraie arrivée, et ne suivent que ce qu'on fait dans la démo.</li>
+<li>Mêmes refus que pour un vrai voyageur : « Entre 17 et 22 °C », « Par pas de 0,5 °C », « Saisir un nombre », 12 ordres max en 10 min.</li>
+<li><b>Mon bain</b> : la feuille Démo a une deuxième rubrique, « Bain hors séjour ». Les moments deviennent « Avant / Pendant / Après la séance ».</li>
+<li>Séance fictive « Camille », 2 personnes, 2 h, placée autour de l'heure actuelle : elle commence dans 4 h, elle a commencé il y a moins de 30 min, ou elle est finie.</li>
+<li>Boutique, paiement carte ou sur place, « Prolonger », portail (code 1234), écran de remerciement : tout le parcours, rien d'enregistré.</li>
+</ul></div>
+<div class="box"><b class="t">On ne fait pas</b><ul>
+<li>Aucun ordre envoyé à Sowel, aucune fiche « Passage », aucun planning, aucun lien de paiement, aucune notification à l'équipe.</li>
+<li>Pas de second lien de démo : c'est le même QR dans le Studio.</li>
+<li>Pas de chauffage avant l'arrivée ni après le départ : la démo suit la vraie règle.</li>
+</ul><b class="t" style="margin-top:12px">Limites</b><ul><li>Une démo « Pendant la séance » ouverte à 10 h n'offre aucune heure de livraison si la boutique n'est servie que le soir. C'est la vraie règle, montrée telle quelle.</li><li>« Prolonger » peut être refusé en démo si le vrai bain est réservé juste après, ou si l'heure de fermeture est atteinte.</li></ul></div>
+</div>
+
+<h2>Vos arbitrages</h2>
+<form id="q"></form>
+<fieldset><legend>Remarque (facultatif)</legend><textarea id="rem" placeholder="Une précision, une correction…"></textarea></fieldset>
+<button class="btn" id="copy" style="max-width:360px">Copier mes choix</button> <span id="copied" aria-live="polite"></span>
+<pre id="out"></pre>
+</main><script>{
+const $=s=>document.querySelector(s);
+const LODG=[['gite','Le Gîte'],['granja','La Granja'],['estiva','L’Estiva']];
+const MOM={lodging:[['pre','Avant l’arrivée'],['stay','Pendant le séjour'],['ended','Après le départ']],bath:[['pre','Avant la séance'],['stay','Pendant la séance'],['ended','Après la séance']]};
+const ROOMS=[{id:'m',n:'Chambre Marron',t:19.4,h:52},{id:'v',n:'Chambre Verte',t:20.6,h:49},{id:'s',n:'Séjour',t:21.1,h:47,plain:true}];
+let s={target:'gite',kind:'lodging',mom:'stay',tab:'home',room:null,sheet:null,heat:{m:{on:true,sp:20},v:{on:true,sp:20}},pend:null,line:'',typed:null,err:'',taps:0,orders:[],ext:0,pay:'card',item:null,t:null,done:''};
+let eff={sowel:0,orders:0,docs:0,links:0,push:0};
+const fmtT=d=>String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+const fr=n=>n.toFixed(1).replace('.',',');
+function session(){const now=new Date(),h=new Date(now);h.setSeconds(0,0);const m=h.getMinutes();
+ let st;if(s.mom==='pre'){st=new Date(h);st.setMinutes(m<30?30:60);st=new Date(st.getTime()+4*3600e3)}
+ else if(s.mom==='stay'){st=new Date(h);st.setMinutes(m<30?0:30)}else{st=new Date(h.getTime()-5*3600e3);st.setMinutes(0)}
+ const en=new Date(st.getTime()+(2+s.ext)*3600e3);return{now,st,en,wo:new Date(st.getTime()-3*3600e3),wc:new Date(en.getTime()+2*3600e3)}}
+function label(){const n=s.kind==='bath'?'Bain nordique':LODG.find(l=>l[0]===s.target)[1];return `Démo · ${n} · ${MOM[s.kind].find(m=>m[0]===s.mom)[1]}`}
+function pilotable(r){return s.kind==='lodging'&&s.target==='gite'&&s.mom==='stay'&&!r.plain}
+function chip(r){const h=s.heat[r.id];if(!h.on)return['','Hors gel'];return r.t>=h.sp?['ok','À température']:['heat','Chauffe']}
+function lodgingHome(){if(s.mom==='ended')return `<div class="hero"><em>Domaine Solio</em><b>Merci Camille</b></div><div class="pg"><p class="msg">Votre séjour est terminé. Le livret reste lisible.</p></div>`;
+ return `<div class="hero"><em>Domaine Solio</em><b>Bonjour Camille</b></div><div class="tiles">
+ <button class="tile" data-tab="dom">Domotique<small>${s.target==='gite'?'Lumières · chauffage':'Lumières'}</small></button><button class="tile">Boutique<small>Commander</small></button><button class="tile">Portail<small>${s.mom==='stay'?'Code 1234':'Le jour de l’arrivée'}</small></button><button class="tile">Livret<small>Le logement</small></button></div>`}
+function dom(){const rooms=s.target==='gite'?ROOMS:[{id:'x',n:'Chambre',t:19.8,h:50,plain:true}];
+ const pil=rooms.filter(pilotable),pl=rooms.filter(r=>!pilotable(r));
+ return `<div class="pg"><h3>Domotique</h3><span class="lbl">Pièces</span>${pil.map(r=>{const h=s.heat[r.id],[k,l]=chip(r);return `<button class="room" data-room="${r.id}"><span><b>${r.n}</b></span><b class="tp">${fr(r.t)}°</b><small>${h.on?'Consigne '+fr(h.sp)+'°':'Consigne hors gel'} · <span class="chipx ${k}">${l}</span></small></button>`}).join('')}
+ ${pl.map(r=>`<div class="room"><span><b>${r.n}</b></span><b class="tp">${fr(r.t)}°</b><small>Humidité ${r.h} %</small></div>`).join('')}
+ ${s.mom!=='stay'&&s.target==='gite'?'<small>Avant l’arrivée, pas de chauffage : c’est la vraie règle.</small>':''}</div>`}
+function roomPage(){const r=ROOMS.find(x=>x.id===s.room),h=s.heat[r.id],[k,l]=chip(r);
+ const pts=[18.2,18.4,18.9,19.3,19.6,19.2,18.8,18.9,19.1,19.4].map((v,i)=>`${i*11.1},${60-(v-17)*12}`).join(' ');
+ return `<div class="rh"><button class="x" data-a="back" aria-label="Retour" style="background:transparent;color:#fff;border-color:#ffffff55">‹</button><span class="eb">En direct · ${fmtT(new Date())}</span><span class="big">${fr(r.t)}°</span><small style="color:#d8d3c4">min 18,2 · max 19,6 · humidité ${r.h} %</small>
+ <svg viewBox="0 0 100 60" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="#E8C286" stroke-width="1.5" vector-effect="non-scaling-stroke"/>${h.on?`<line x1="0" x2="100" y1="${60-(h.sp-17)*12}" y2="${60-(h.sp-17)*12}" stroke="#fff" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/>`:''}</svg></div>
+ <div class="pg"><div class="sw"><div><b>Chauffage</b><br><small>${s.pend==='sw'?(h.on?'Allumage…':'Extinction…'):h.on?(k==='ok'?fr(h.sp)+' °C atteints':'Chauffe jusqu’à '+fr(h.sp)+' °C'):'Hors gel'}</small></div><button class="tg" role="switch" aria-checked="${h.on}" aria-label="Chauffage" data-a="sw"></button></div>
+ ${h.on?`<div class="box" style="margin:0;display:grid;gap:10px"><b>Consigne</b><div class="step"><button data-a="dn" ${s.typed===null&&h.sp<=17?'disabled':''} aria-label="Baisser">−</button><input id="sp" inputmode="decimal" value="${s.typed!==null?s.typed:fr(h.sp)}" aria-label="Consigne en degrés"><button data-a="up" ${s.typed===null&&h.sp>=22?'disabled':''} aria-label="Monter">+</button></div>
+ ${s.err?`<p class="msg bad" role="alert">${s.err}</p>`:s.line?`<p class="msg ${s.pend?'':'ok'}" aria-live="polite">${s.line}</p>`:''}<small>Tapez une valeur (essayez 23 ou 20,3) puis Entrée.</small></div>`:''}</div>`}
+function bathHome(){const x=session();if(s.mom==='ended')return `<div class="end"><div class="box"><span class="eb" style="color:var(--ocre)">Merci</span><h3>Merci pour votre passage au Domaine Solio.</h3><p style="margin:0">Revenez quand vous voulez, nous serons ravis de vous retrouver.</p><button class="btn">Offrir un bon cadeau</button><button class="btn line">Réserver une autre séance</button></div></div>`;
+ const mins=Math.round((x.st-x.now)/6e4),cd=s.mom==='pre'?`Dans ${Math.floor(mins/60)} h ${String(mins%60).padStart(2,'0')}`:`Encore ${Math.round((x.en-x.now)/6e4)} min`;
+ const late=s.mom==='stay'&&(x.en-x.now)<15*6e4;
+ return `<div class="hero"><em>Domaine Solio</em><b>Bonjour Camille</b></div><section class="sc"><em>Ma séance</em><b class="h">Bain nordique</b><p>Aujourd’hui · ${fmtT(x.st)} – ${fmtT(x.en)} · 2 personnes</p><span class="st ${s.mom==='stay'?'run':''}"><i></i>${s.mom==='stay'?'En cours':'À venir'}</span><p>${cd}</p>
+ <div class="row2">${late?'':'<button class="btn" data-a="ext">Prolonger d’une heure</button>'}${s.mom==='pre'?'<button class="btn ghost">Itinéraire</button>':''}</div></section>
+ <div class="tiles"><button class="tile" data-tab="gate">Portail<small>${s.mom==='stay'?'Ouvert jusqu’à '+fmtT(x.wc):'Dès '+fmtT(x.wo)}</small></button><button class="tile" data-tab="shop">Boutique<small>Livré pendant la séance</small></button><button class="tile">Infos pratiques<small>Venir, vestiaire, règles</small></button><button class="tile" data-tab="orders">Mes commandes<small>${s.orders.length||'Aucune'}</small></button></div>`}
+const ITEMS=[{id:'pl',n:'Planche apéro',p:24},{id:'vc',n:'Vin chaud ×2',p:9}];
+function shop(){return `<div class="pg"><h3>Pour votre séance</h3>${ITEMS.map(it=>`<div class="item"><div><b>${it.n} · ${it.p} €</b><small>Livré au bain</small></div><button class="btn" data-add="${it.id}">Ajouter</button></div>`).join('')}</div>`}
+function orders(){return `<div class="pg"><h3>Mes commandes</h3>${s.orders.length?s.orders.map(o=>`<div class="item"><div><b>${o.n} <span class="chipx">Démo</span></b><small>Livraison ${o.t} · ${o.pay==='card'?'Payé par carte':'À régler sur place'}</small></div><b>${o.p} €</b></div>`).join(''):'<small>Aucune commande pour le moment.</small>'}</div>`}
+function gate(){const x=session();if(s.mom==='pre')return `<div class="pg"><h3>Portail</h3><div class="gate"><b>Votre accès se prépare</b><small>Le portail s’ouvrira pour vous de ${fmtT(x.wo)} à ${fmtT(x.wc)}.</small></div></div>`;
+ return `<div class="pg"><h3>Portail</h3><div class="gate"><span>Ici, le voyageur ouvre le portail.</span><span>Code du clavier</span><div class="code">1234</div><p class="msg">Démo : aucun portail n’est ouvert.</p></div></div>`}
+function times(){const x=session(),r=[];let t=new Date(Math.max(x.st,x.now));t.setSeconds(0,0);t.setMinutes(t.getMinutes()<30?30:60);for(;t<x.en;t=new Date(t.getTime()+18e5))r.push(fmtT(t));return r}
+function sheet(){if(!s.sheet)return'';let b='';
+ if(s.sheet==='demo'){const bathKind=s.kind==='bath';b=`<div class="hd"><h3>Démo</h3><button class="x" data-a="close" aria-label="Fermer">×</button></div>
+ <span class="lbl">Logement</span><div class="grp" role="group" aria-label="Logement">${LODG.map(([k,l])=>`<button class="tb" data-tg="${k}" aria-pressed="${!bathKind&&s.target===k}">${l}</button>`).join('')}</div>
+ <span class="lbl">Bain hors séjour</span><div class="grp" role="group" aria-label="Bain hors séjour"><button class="tb" data-tg="bath" aria-pressed="${bathKind}">Bain nordique</button></div>
+ <span class="lbl">Moment</span><div class="grp" role="group" aria-label="Moment">${MOM[s.kind].map(([k,l])=>`<button class="tb" data-mo="${k}" aria-pressed="${s.mom===k}">${l}</button>`).join('')}</div>`}
+ if(s.sheet==='del'){const ts=times();b=`<div class="hd"><h3>${s.item.n}</h3><button class="x" data-a="close" aria-label="Fermer">×</button></div><b>À quelle heure au bain ?</b>${ts.length?`<div class="slots">${ts.map(t=>`<button class="slot" data-t="${t}" aria-pressed="${s.t===t}">${t}</button>`).join('')}</div>`:'<p class="msg">Plus aucune heure possible pour cet article.</p>'}
+ <b>Paiement</b><button class="pc" data-pay="card" aria-pressed="${s.pay==='card'}"><i></i><span>Payer par carte</span></button><button class="pc" data-pay="onsite" aria-pressed="${s.pay==='onsite'}"><i></i><span>Régler sur place</span></button>
+ <button class="btn" data-a="order" ${s.t?'':'disabled'}>${s.t?(s.pay==='card'?'Payer '+s.item.p+' €':'Commander · '+s.item.p+' €'):'Choisissez une heure'}</button>`}
+ if(s.sheet==='ext'){const x=session(),ok=$('#free').checked;b=`<div class="hd"><h3>Prolonger d’une heure</h3><button class="x" data-a="close" aria-label="Fermer">×</button></div><div class="sum"><div><span>Nouvelle fin</span><b>${fmtT(new Date(x.en.getTime()+36e5))}</b></div><div><span>Heure en plus</span><b>25 €</b></div></div><small>Le vrai prix, calculé par le serveur.</small>
+ ${ok?'':'<p class="msg bad" role="alert">L’heure suivante est déjà réservée.</p>'}<button class="pc" data-pay="card" aria-pressed="${s.pay==='card'}"><i></i><span>Payer par carte</span></button><button class="pc" data-pay="onsite" aria-pressed="${s.pay==='onsite'}"><i></i><span>Régler sur place</span></button><button class="btn" data-a="doext" ${ok?'':'disabled'}>${s.pay==='card'?'Payer 25 €':'Confirmer · 25 €'}</button>`}
+ if(s.sheet==='done')b=`<div class="hd"><h3>C’est noté</h3><button class="x" data-a="close" aria-label="Fermer">×</button></div><p class="msg ok">${s.done}</p><p class="msg">Démo : rien n’a été commandé ni payé.</p><button class="btn" data-a="close">Fermer</button>`;
+ return `<div class="veil" data-a="veil"><div class="sheet" role="dialog" aria-modal="true" aria-label="${s.sheet==='demo'?'Démo':''}">${b}</div></div>`}
+function effects(){const L=[['Ordres reçus par Sowel',eff.sowel],['Commandes clients (équipe)',eff.orders],['Lignes sur une fiche « Passage »',eff.docs],['Liens de paiement Qonto',eff.links],['Notifications à l’équipe',eff.push]];
+ return L.map(([l,v])=>`<div class="house"><span>${l}</span><b class="zero">${v}</b></div>`).join('')+'<small>Restent à 0 quoi que vous fassiez : le serveur répond sans rien enregistrer.</small>'}
+function draw(){let body,tabs;
+ if(s.kind==='bath'){body={home:bathHome,shop,gate,orders}[s.tab]||bathHome;tabs=s.mom==='ended'?[]:[['home','Accueil'],['shop','Boutique'],['gate','Portail'],['orders','Commandes']]}
+ else{body=s.room?roomPage:s.tab==='dom'?dom:lodgingHome;tabs=[['home','Accueil'],['dom','Domotique']]}
+ $('#scr').innerHTML=body();$('#dlabel').textContent=label();
+ $('#tabs').innerHTML=tabs.map(([k,l])=>`<button data-tab="${k}" ${(s.tab===k&&!s.room)?'aria-current="page"':''}>${l}</button>`).join('');
+ const keep=$('#ov .sheet');$('#ov').innerHTML=sheet();if(keep&&$('#ov .sheet'))$('#ov .sheet').style.animation='none';$('#eff').innerHTML=effects()}
+let tm=null;
+function send(kind){s.pend=kind;s.line=kind==='sp'?'Envoi…':'';draw();clearTimeout(tm);tm=setTimeout(()=>{const h=s.heat[s.room];s.pend=null;s.line=kind==='sp'?`Consigne réglée à ${fr(h.sp)} °C`:'';draw()},1000)}
+function validate(str){const v=Number(String(str).replace(',','.').trim());if(String(str).trim()===''||!Number.isFinite(v))return'Saisir un nombre';if(v<17||v>22)return'Entre 17 et 22 °C';if(Math.round(v*2)/2!==v)return'Par pas de 0,5 °C';return null}
+$('.phone').addEventListener('click',e=>{const k=e.target.closest('button,[data-a=veil]');if(!k)return;const a=k.dataset.a;
+ if(a==='veil'&&e.target!==k)return;if(a==='veil'||a==='close')s.sheet=null;
+ if(k.id==='dbar')s.sheet='demo';
+ if(k.dataset.tg){if(k.dataset.tg==='bath'){s.kind='bath'}else{s.kind='lodging';s.target=k.dataset.tg}s.tab='home';s.room=null;s.orders=[];s.ext=0;s.sheet=null}
+ if(k.dataset.mo){s.mom=k.dataset.mo;s.tab='home';s.room=null;s.ext=0;s.sheet=null}
+ if(k.dataset.tab){s.tab=k.dataset.tab;s.room=null;s.sheet=null}
+ if(k.dataset.room){s.room=k.dataset.room;s.line='';s.err='';s.typed=null}
+ if(a==='back')s.room=null;
+ const h=s.room&&s.heat[s.room];
+ if(a==='sw'){h.on=!h.on;if(h.on)h.sp=20;s.err='';s.typed=null;send('sw');return}
+ if(a==='up'||a==='dn'){h.sp=Math.min(22,Math.max(17,h.sp+(a==='up'?.5:-.5)));s.err='';s.typed=null;send('sp');return}
+ if(k.dataset.add){s.item=ITEMS.find(i=>i.id===k.dataset.add);s.sheet='del';s.t=null}
+ if(k.dataset.t)s.t=k.dataset.t;if(k.dataset.pay)s.pay=k.dataset.pay;
+ if(a==='order'){s.orders.push({n:s.item.n,p:s.item.p,t:s.t,pay:s.pay});s.done=`${s.item.n} livrée au bain à ${s.t}. ${s.pay==='card'?'Paiement reçu.':'À régler sur place à votre départ.'}`;s.sheet='done'}
+ if(a==='ext'){s.sheet='ext';s.pay='card'}
+ if(a==='doext'){s.ext++;s.done=`Votre séance se termine maintenant à ${fmtT(session().en)}.`;s.sheet='done'}
+ draw()});
+$('.phone').addEventListener('keydown',e=>{if(e.target.id==='sp'&&e.key==='Enter'){e.preventDefault();const v=e.target.value,err=validate(v);if(err){s.err=err;s.typed=v;s.line='';draw();$('#sp').focus()}else{s.heat[s.room].sp=Number(v.replace(',','.'));s.err='';s.typed=null;send('sp')}}
+ if(e.key==='Escape'&&s.sheet){s.sheet=null;draw()}});
+['pre','host','free'].forEach(id=>$('#'+id).onchange=draw);
+const Q=[['La proposition',['D’accord, on peut la coder','À corriger (voir la remarque)']],
+['Chauffage en démo : quand une chambre est-elle pilotable ?',['Toujours pendant le séjour de démo, état propre à la démo qui part de 20 °C — recommandé','Seulement si la vraie maison a préchauffé, avec son état réel (hôte, fenêtre)']],
+['Heures de la séance de bain fictive',['Calées sur l’heure actuelle (dans 4 h / commencée il y a moins de 30 min / finie) — recommandé','Toujours 19:00 – 21:00 ; « Pendant » montre la séance à 19:40, quelle que soit l’heure réelle']],
+['« Prolonger » en démo',['Jugé sur le vrai planning et la vraie heure de fermeture — recommandé','Toujours accepté en démo']]];
+$('#q').innerHTML=Q.map(([t,o],i)=>`<fieldset><legend>${i?'Q'+i+'. ':''}${t}</legend>${o.map((l,j)=>`<label class="opt"><input type="radio" name="q${i}" value="${l}" ${j?'':'checked'}><span>${l}</span></label>`).join('')}</fieldset>`).join('');
+const out=()=>{const r=$('#rem').value.trim();$('#out').textContent='Démo : chauffage et « Mon bain »\n'+Q.map(([t],i)=>`${i?'Q'+i:'Proposition'} → ${$(`[name=q${i}]:checked`).value}`).join('\n')+(r?'\nRemarque : '+r:'')};
+$('#q').oninput=out;$('#rem').oninput=out;$('#q').onsubmit=e=>e.preventDefault();
+$('#copy').onclick=async()=>{try{await navigator.clipboard.writeText($('#out').textContent);$('#copied').textContent='Copié'}catch{getSelection().selectAllChildren($('#out'));$('#copied').textContent='Sélectionné : ⌘C'}};
+s.tab='dom';out();draw();
+}</script></body></html>
