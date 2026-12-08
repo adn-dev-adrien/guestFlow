@@ -134,9 +134,10 @@ Typographic apostrophes (’) in the stored strings. Titles ≤ 60 characters.
       promenade autour du domaine est très agréable, et nous avons apprécié la piscine et le bain
       nordique. » — Lucie G., en famille à 10, août 2026
 > **Sans test** — contenu de page WordPress (base, non versionnée) ; mesuré en ligne, §10.
-13. While the session booking block has not rendered (`[data-gf-session-booking]` without
-    `data-gf-ready`), it reserves its rendered height: `min-height: 1800px` under 600 px wide,
-    `1500px` above. Once ready, no minimum applies.
+13. While the session booking block shows its loading marker (`.gf-loading` as a direct child of
+    `[data-gf-session-booking]`), it reserves its rendered height: `min-height: 1800px` under 600 px
+    wide, `1500px` above. Once the marker is replaced, no minimum applies. (`data-gf-ready` cannot be
+    the signal: the connector sets it before calling the API — found in review, 2026-12-08.)
 > **Sans test** — le code vit dans le dépôt privé `adn-dev-adrien/solio-site` ; la règle y est tenue par `tests/seo-trial-2026-12.test.js`, et mesurée en ligne, §10.
 
 ### 3.F Images and cache (P6)
@@ -248,7 +249,7 @@ No GuestFlow server or client change: the WordPress site (`solio-site`) and page
 | Accueil | 51 | Valentine's Day link (rule 8). |
 | Saint-Valentin | 722 | Paragraph, three sections (rule 10). |
 | Bain nordique | 683 | Reviews block (rule 12). |
-| Contact FR / EN | 87 / 648 | « vallée du Rhône à vingt-cinq minutes, Annonay à 10 minutes » / « the Rhône valley twenty-five minutes, Annonay 10 minutes ». |
+| Contact FR / EN | 87 / 648 | « vallée du Rhône à vingt-cinq minutes, Annonay à 10 minutes » / « the Rhône valley twenty-five minutes, Annonay 10 minutes »; Saint-Vallier station « à 25 minutes de route » / « 25 minutes away by road » (was « une trentaine », contradicting rule 4). |
 | Granja, Estiva, Autour, Contact… | see rule 6 | `_gf_seo_*` meta where the title lives in meta. |
 | Qui sommes-nous / About us | new | Created, published, linked (rule 16). |
 | Footer | 86 | Rule 18. |
@@ -279,7 +280,7 @@ Interactive render validated page by page: `docs/rapports/2026-12-08-seo-rendu-p
 - `tests/seo-trial-2026-12.test.js` (node --test, shape): distances and contact FAQ (rule 4); no
   « créneau d'1 h » in the equipment line (rule 5); every title of rule 6 present and ≤ 60 characters;
   seasonal windows (rule 7); new occasions in FR and EN (rule 9); place line (rule 11); reserved height
-  only on `:not([data-gf-ready])` (rule 13); upload hook registered and guarded (rule 14); cache file
+  only while `.gf-loading` is a direct child (rule 13); upload hook registered and guarded (rule 14); cache file
   uses `mod_expires` only, no `text/html` (rule 15); `AboutPage` without `Review`/`AggregateRating`
   (rules 3, 17); footer link (rule 18); llms.txt sentence verbatim (rule 19). Existing suite stays green.
 - `php -l` on every touched mu-plugin, in `wp_app`, before deployment.
