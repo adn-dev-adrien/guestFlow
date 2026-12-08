@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Draft |
+| **Status** | Approved |
 | **Branch** | `feature/studio-subject-interface` |
 | **Created** | 2026-12-08 |
 | **Author** | Adrien |
@@ -388,3 +388,9 @@ the PR:
 _(none — resolved with Adrien on 2026-12-08: SDK declaration per plugin; typed sections and fields; preview
 built by the Studio from information GuestFlow returns for the posted draft; generic storage in guest-app;
 the shared settings as the singleton « Établissement »; one PR.)_
+
+Resolved from the interactive summary (Adrien, 2026-12-08):
+- Q1 — who declares the lodging subject? → **the GuestFlow core** (rule 3), through the same registration path
+  as the plugins.
+- Q2 — a module whose prerequisite is missing? → **absent from the preview, explained on Modules** (rule 20).
+- Q3 — when are the old columns dropped? → **in the next release** (rule 25, §5).
