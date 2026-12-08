@@ -194,11 +194,14 @@ function buildGuestApi({
   const collectionOf = (reservationId, at) => sale().collectionOf(reservationId, at);
 
   const demoPricing = buildDemoPricing({ db, sale });
-  const demoBlock = buildDemoBlock({ lodgings, bathSpaces });
+  // Demo mode rule 26 — without the bookings plugin no « Mon bain » session can exist, real or fictitious: the demo lists no bath space and a demo on one falls back to a lodging.
+  const NO_BATH_SPACE = Object.freeze({ findEnabled: () => null, listEnabled: () => [] });
+  const shownBathSpaces = () => (bookingAccess() ? bathSpaces() : NO_BATH_SPACE);
+  const demoBlock = buildDemoBlock({ lodgings, bathSpaces: shownBathSpaces });
   const guestSession = buildGuestSession({
     sessions, stays, stayLinks, lodgings, now, demoLinks, onDemoGone: (id) => forgetDemoSessions([id]), ...(httpsEnabled ? { httpsEnabled } : {}),
     demoExtraHours: (sessionId, key) => demoCommands().extraHours(sessionId, key),
-    sessionLinks, bathSpaces, bookingOf: (bookingId) => { const offer = bookingAccess(); return offer ? offer.sessionOf(bookingId) : null; },
+    sessionLinks, bathSpaces: shownBathSpaces, bookingOf: (bookingId) => { const offer = bookingAccess(); return offer ? offer.sessionOf(bookingId) : null; },
   });
   const bath = buildBathSessionController({
     sessions, sessionLinks, bathSpaces, orders, items, serviceHours, guestSession, access: bookingAccess, payments, push, guestHost, maxOrderTotal, settingsStore, now, appName,
@@ -253,7 +256,7 @@ function buildGuestApi({
     visitKeys: (req) => bath.shownKeysOf(req),
     visitMe: (req, res) => bath.me(req, res),
     demoBlock,
-    bathSpaces,
+    bathSpaces: shownBathSpaces,
     pending,
     shareUrl: (stayId) => { const host = guestHost(); return host ? stayLinkUrl(host, stayLinks().ensure(stayId, now()).token) : null; },
     publishedPlaces: places.publishedCount,

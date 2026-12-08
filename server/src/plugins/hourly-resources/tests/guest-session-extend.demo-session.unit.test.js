@@ -44,6 +44,15 @@ test('rule 30: a real booking on the next hour refuses it, and a fictitious sess
   assert.equal(access.extendQuote({ session: fictitious(room, '13:00', '14:00'), now: at('13:10') }).code, 'NEXT_HOUR_TAKEN', 'the hour after is that real booking');
 });
 
+test('rule 30: with a turnover, a real session at the same hours does not block the hour after, a real one starting within the turnover does', () => {
+  const room = fx.newResource({ hourlyEveningStart: '20:00', turnoverMinutes: 30 });
+  book(room, '14:00', 120, 'DEMO-T1');
+  assert.equal(access.extendQuote({ session: fictitious(room, '14:00', '16:00'), now: at('14:10') }).ok, true, 'a real session ending at the fictitious end leaves the hour after free');
+  const other = fx.newResource({ hourlyEveningStart: '20:00', turnoverMinutes: 45 });
+  book(other, '17:00', 60, 'DEMO-T2');
+  assert.equal(access.extendQuote({ session: fictitious(other, '13:30', '15:30'), now: at('13:40') }).code, 'NEXT_HOUR_TAKEN', 'a real session starting within the turnover after the new end takes it');
+});
+
 test('rule 30: the closing hour, the 15-minute rule and the end of the session are the real ones', () => {
   const room = fx.newResource({ hourlyEveningStart: '20:00' });
   const late = fictitious(room, '23:00', '24:00');

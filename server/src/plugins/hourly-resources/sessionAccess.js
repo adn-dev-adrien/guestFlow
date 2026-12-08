@@ -106,7 +106,9 @@ function createSessionAccess({
     const newEnd = toMinutes(found.end) + EXTENSION_MINUTES;
     if (newEnd > toMinutes(resource.closeTime || '24:00') || newEnd > 24 * 60) return fail('CLOSED');
     // A fictitious session holds no place on the planning: only the hour after it is judged, against the real bookings (its own hours may coincide with a real one).
-    const hourAfter = () => (bookings().countConflicts(resource.id, found.date, found.end, timeOf(newEnd), Number(resource.turnoverMinutes || 0), null) >= resource.quantity ? { status: 409 } : null);
+    // The turnover counts on the right side only — a real booking ending at the fictitious end, or a few minutes before it, does not take the hour after it.
+    const turnover = Math.max(0, Number(resource.turnoverMinutes) || 0);
+    const hourAfter = () => (bookings().countConflicts(resource.id, found.date, found.end, timeOf(newEnd + turnover), 0, null) >= resource.quantity ? { status: 409 } : null);
     const taken = session ? hourAfter() : bookings().checkBookable({
       resource, date: found.date, startTime: found.start, endTime: timeOf(newEnd), excludeId: found.bookingId, storedDate: found.date, storedTimes: { startTime: found.start, endTime: found.end },
     });

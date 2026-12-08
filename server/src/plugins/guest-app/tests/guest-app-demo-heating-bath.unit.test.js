@@ -295,6 +295,16 @@ withBathDemo('rule 26: a space switched off while shown falls back to the first 
   assert.deepEqual([me.kind, me.demo.target], [undefined, { kind: 'lodging', id: 1 }]);
 });
 
+withBathDemo('rule 26: without the bookings plugin the demo lists no bath space and one shown falls back to the first lodging — never a 500', async ({ call, state, toSpace }) => {
+  await toSpace('stay');
+  state.offerOff = true;
+  const me = await call('GET', `${API}/me`);
+  assert.equal(me.status, 200, JSON.stringify(me.body));
+  assert.equal(me.body.data.lodging.name, 'La Granja');
+  assert.deepEqual([me.body.data.demo.target, me.body.data.demo.bathSpaces], [{ kind: 'lodging', id: 1 }, []]);
+  assert.equal((await toSpace('stay')).status, 400, 'a bath space the demo does not list cannot be switched to');
+});
+
 withBathDemo('rule 28: « Ma séance » reads what a real session reads at that moment — upcoming with its countdown, under way, then the thank-you', async ({ call, toSpace, spaces }) => {
   spaces.save(RESOURCE_ID, { giftUrl: 'https://solio.example.test/bons', bookUrl: 'https://solio.example.test/bain' }, new Date());
   const before = (await toSpace('preArrival')).body.data;

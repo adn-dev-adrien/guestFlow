@@ -81,7 +81,8 @@ async function startBath({
     guestHost: HOST,
     ...api,
     settingsStore: () => settings,
-    bookingAccess: () => fakeOffer(state),
+    // `state.offerOff` — the bookings plugin switched off: the SDK hands out no offer.
+    bookingAccess: () => (state.offerOff ? null : fakeOffer(state)),
     payments: fakePayments(minted),
     push: () => ({ sendToPref: async (...args) => { pushes.push(args); } }),
     suggestions: () => [
