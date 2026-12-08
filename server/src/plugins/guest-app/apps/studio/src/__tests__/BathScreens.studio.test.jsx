@@ -111,6 +111,16 @@ describe('the bath’s three screens (rule 3)', () => {
   });
 });
 
+describe('the page bar (rule 6)', () => {
+  it('titles the bar with the screen and names the bath in a chip, like a lodging', async () => {
+    setup('/bain/5/infos');
+    const chip = (await screen.findAllByText('Bain nordique')).find((el) => el.classList.contains('MuiChip-label'));
+    expect(chip).toBeTruthy();
+    const bar = chip.closest('[data-testid]') || chip.parentElement.parentElement;
+    expect(within(bar).getByText('Infos du bain')).toBeInTheDocument();
+  });
+});
+
 describe('Infos du bain (rule 3)', () => {
   it('shows the server’s refusal of an address under that field, and keeps the unsaved change', async () => {
     const user = userEvent.setup();

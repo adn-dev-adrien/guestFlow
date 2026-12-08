@@ -139,6 +139,8 @@ items are delivered only during their session — plus one more hour when the ne
 
 20. **Studio › « Mon bain »**: one entry per hourly resource sold outside a stay: enabled switch, modules (rule 9),
     home photo, booklet placements (Q3). Disabled → no link, no variable, no gate key added by this spec.
+    _(2026-12-08)_ « Mon bain » is no longer under Réglages: the bath is a place of the Studio's list « Lieux », beside the lodgings, with three
+    screens — Modules, Infos du bain, Livret — and the phone preview (`guest-app-studio-bath-as-lodging.md`).
 21. **Orders** from « Mon bain » appear on the staff orders page with the session (« Bain · 19:00–21:00 ·
     Marie ») in place of the lodging, and on the fiche « Passage » history as « Commande client #N ». _(Review fixes)_ The standing orders of a session whose booking was deleted or marked no-show are cancelled
     (a minute job and every read of the staff list; `cancelReason = 'session'`), so they are never « À préparer » for a session that is gone; the staff can withdraw such an order, but never an order of a booking that

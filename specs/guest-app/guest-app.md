@@ -577,6 +577,8 @@ is pushed every order.
     Soliomap URL + « Intégrer dans l'app », order limits, regenerate a lodging's QR code, print the QR poster
     PDF per lodging). « Publier » publishes one lodging's booklet; publishing a shared page republishes it in
     every lodging it is placed in.
+    _(2026-12-08, `guest-app-studio-bath-as-lodging.md`)_ The switcher's list is titled **« Lieux »** and, after the lodgings, also holds
+    the bath spaces (one per hourly resource sold outside a stay), which open their own screens — Modules, Infos du bain, Livret — with the phone preview.
 49. **Live preview.** The editing screen shows a phone-frame preview of the page rendered by the real guest
     components, for the chosen lodging and language. « Publier » makes the draft the guest version; until
     then guests see the previous version.

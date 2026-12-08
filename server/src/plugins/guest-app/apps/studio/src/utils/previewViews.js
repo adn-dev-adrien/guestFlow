@@ -26,7 +26,7 @@ export function homeView({ lodgingName, modules, heroMediaId, media = [], settin
   };
 }
 
-/** « Domotique » (specs/guest-app-home-automation.md rule 16): the server's preview payload under the lodging's photo. */
+/** « Domotique » (specs/guest-app/guest-app-home-automation.md rule 16): the server's preview payload under the lodging's photo. */
 export function smartHomeView({ lodgingName, heroMediaId, media = [], data }) {
   return {
     view: 'smartHome', lodgingName, heroUrl: heroOf(media, heroMediaId), data,

@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved |
+| **Status** | Implemented |
 | **Branch** | `feature/studio-bath-as-lodging` |
 | **Created** | 2026-12-08 |
 | **Author** | Adrien |
@@ -64,8 +64,8 @@ Nothing changes for the guests: same data, same endpoints for saving, same app.
 
 | Layer | File | Change | Responsibility |
 |---|---|---|---|
-| plugin controller | `plugins/guest-app/controllers/studioController.js` | M | `GET /studio/lodgings` answers `{ lodgings, baths }`: `baths` = `{ resourceId, name, enabled, stateLabel }`, in resource order — the list is shaped on the server |
-| plugin controller | `plugins/guest-app/controllers/bathAdminController.js` | M | `GET /studio/bath-spaces/:resourceId/preview?lang=` — a placed page drawn as the bath's guests read the draft (same resolver as the lodging preview) ; `GET /studio/bath-spaces/:resourceId` — one space |
+| plugin controller | `plugins/guest-app/controllers/studioSettingsController.js` | M | (where the list already lives) `GET /studio/lodgings` answers `{ lodgings, baths }`: `baths` = `{ resourceId, name, enabled, stateLabel }`, in resource order — the list is shaped on the server |
+| plugin controller | `plugins/guest-app/controllers/bathAdminController.js` | M | `GET /studio/bath-spaces/:resourceId` — one space. The preview `GET /studio/bath-spaces/:resourceId/preview?lang=` already existed (same resolver as the lodging preview, `studioController.preview`) and is now covered by a test |
 | model | `plugins/guest-app/models/bathSpacesModel.js` | M (if needed) | the state label of a space, the same words as a lodging's |
 | tests | `plugins/guest-app/tests/guest-app-studio-bath-as-lodging.unit.test.js` | C | list order and fields, state label, preview of a placed page, 404 for an unknown resource |
 
@@ -110,13 +110,13 @@ See the summary page (`docs/specs/2026-12-08-studio-bath-as-lodging.html`), inte
 ## 7. Test plan
 
 ### Server unit tests
-`guest-app-studio-bath-as-lodging.unit.test.js` — 4 cases (rule 1 list shape and order, state label, preview of a
-placed draft page, unknown resource 404).
+`guest-app-studio-bath-as-lodging.unit.test.js` — 5 cases (rule 1 list shape and order, state label, one space and its 404, preview of a
+placed draft page, rule 8 no bath row).
 
 ### Client tests
-`BathScreens.studio.test.jsx` (list title + bath row greyed when off, navigation to the three screens, old address
-redirect, « Ma séance » switch disabled, server refusal of an address shown) — `PreviewApp.session-home.test.jsx`
-(tiles in order, photo, card drawn).
+`BathScreens.studio.test.jsx` — 10 cases (list title + bath row greyed when off, navigation to the three screens, old address
+redirect, « Ma séance » switch disabled, server refusal of an address shown under its field, row updated after save, dirty guard, page bar) —
+`PreviewApp.session-home.test.jsx` — 6 cases (tiles in order, photo, card drawn, FR/EN).
 
 ### Manual UI verification
 1280 px: click the bath, edit each screen, watch the preview follow before saving; 900 px; 390 px (drawer, preview under).
@@ -133,3 +133,6 @@ None. Resolved 2026-12-08 (Adrien):
 - **Q1** list title → « Lieux » (rule 2).
 - **Q2** the bath's screens → three, like a lodging: Modules, Infos du bain, Livret (rule 3).
 - **Q3** place in the list → after the lodgings (rule 1).
+
+Implementation notes: the server's refusal of an address names no field, so the Studio shows it under the address(es) not starting with `https://`;
+the old `BathSpacesPage` rendered a page title object (`{ fr, en }`) as text — the new Livret screen reads `title.fr`.
