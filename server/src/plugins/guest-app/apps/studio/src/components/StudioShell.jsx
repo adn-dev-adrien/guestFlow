@@ -24,9 +24,9 @@ const NAV_WIDTH = 248;
 const itemSx = { borderRadius: 2, minHeight: 44 };
 const subheaderSx = { bgcolor: 'transparent', lineHeight: '32px' };
 
-function ScreenList({ name, subject, id, current, onGo }) {
+function ScreenList({ name, title = name, subject, id, current, onGo }) {
   return (
-    <List dense aria-label={name} subheader={<ListSubheader disableSticky sx={subheaderSx}>{name}</ListSubheader>}>
+    <List dense aria-label={name} subheader={<ListSubheader disableSticky sx={subheaderSx}>{title}</ListSubheader>}>
       {subject.screens.map((s) => {
         const active = current === s.key;
         return (
@@ -67,7 +67,7 @@ function Navigation({ groups, onGo }) {
       ) : null}
       <Divider sx={{ my: 1 }} />
       {place ? (
-        <ScreenList name={`Écrans de ${place.name}`} subject={place.subject} id={place.id} current={open ? currentScreen : null} onGo={go} />
+        <ScreenList name={`Écrans de ${place.name}`} title={place.name} subject={place.subject} id={place.id} current={open ? currentScreen : null} onGo={go} />
       ) : null}
       {groups.filter((g) => g.key !== 'places').map((g) => (
         <Box key={g.key}>

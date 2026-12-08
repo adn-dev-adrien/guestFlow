@@ -471,3 +471,12 @@ one renderer per type in `components/fields/` (rule 7), `PhonePreview` and `Prev
   « Pratique » saves the position with the page bar and says « Enregistré. » instead of « Position enregistrée. » (the per-section button is gone, §10 server phase).
 - **Tests.** Studio Vitest: 96 tests in 12 files (§7). Server: `studio-field-types` +1 (`requiredMessage`), two assertions follow the kept sentences.
 - **Still to do by the reviewer:** the after-capture (`studio-baseline/apres/`) and its comparison, and the manual checks of §7.
+
+### 11.x Before / after comparison (2026-12-09)
+The reference captures (21 screens × 3 widths, frozen fixture) were compared with the refactored Studio. Fixed after
+the comparison: the sidebar heading of the selected place shows its name again (« Aventura lodge », not « Écrans de
+Aventura lodge », which stays the list's accessible name); two short fields share a row from 900 px only when they are
+consecutive (wifi network and password) — a lone short field and every `url` field take the whole row, as before.
+Remaining layout differences, accepted: Application lays « Adresse de Soliomap » on its own row and « Intégrer dans
+l'app » beside the order limit; the QR posters are one card; the demo link without a guest host shows its notice
+without « Réessayer ».

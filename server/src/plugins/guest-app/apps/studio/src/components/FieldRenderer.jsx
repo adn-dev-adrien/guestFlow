@@ -37,7 +37,7 @@ import DemoLinkField from './fields/DemoLinkField';
 import PostersField from './fields/PostersField';
 
 /** Compact fields share a row on a wide screen; the others take the whole width. */
-const COMPACT = new Set(['switch', 'number', 'readOnly', 'media', 'url']);
+const COMPACT = new Set(['switch', 'number', 'readOnly', 'media']);
 
 export const RENDERERS = Object.freeze({
   switch: { Component: SwitchField },

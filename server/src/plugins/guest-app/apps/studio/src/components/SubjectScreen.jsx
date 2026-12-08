@@ -268,8 +268,8 @@ function ScreenBody({
         ) : null}
         {rest.length ? (
           <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: 'minmax(0,1fr)', md: twoColumns ? 'minmax(0,1fr) minmax(0,1fr)' : 'minmax(0,1fr)' }, alignItems: 'start' }}>
-            {rest.map((f) => (
-              <Box key={f.key} sx={{ gridColumn: { md: twoColumns && !isCompact(f) ? '1 / -1' : 'auto' }, minWidth: 0 }}>{render(f)}</Box>
+            {rest.map((f, i) => (
+              <Box key={f.key} sx={{ gridColumn: { md: twoColumns && pairedAt(rest, i) ? 'auto' : '1 / -1' }, minWidth: 0 }}>{render(f)}</Box>
             ))}
           </Box>
         ) : null}
@@ -300,6 +300,15 @@ function ScreenBody({
       </StudioPage>
     </MediaContext.Provider>
   );
+}
+
+/** A short field shares its row only with a short neighbour (wifi network and password); alone, it takes the whole row. */
+function pairedAt(fields, index) {
+  let run = 0;
+  for (let i = 0; i <= index; i += 1) run = isCompact(fields[i]) ? run + 1 : 0;
+  if (!isCompact(fields[index])) return false;
+  if (run % 2 === 0) return true;
+  return index + 1 < fields.length && isCompact(fields[index + 1]);
 }
 
 export default function SubjectScreen({
