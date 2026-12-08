@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Draft |
+| **Status** | Approved |
 | **Branch** | `feature/studio-bath-as-lodging` |
 | **Created** | 2026-12-08 |
 | **Author** | Adrien |
@@ -32,11 +32,12 @@ Nothing changes for the guests: same data, same endpoints for saving, same app.
 ## 3. Functional rules
 
 1. **One list for the places that have an app.** The Studio's first list holds the lodgings (GuestFlow's order),
-   then every bath space (one per hourly resource sold outside a stay, GuestFlow's resource order). A bath row has
+   then every bath space (one per hourly resource sold outside a stay, GuestFlow's resource order) — after the
+   lodgings, never mixed with them _(Q3, Adrien 2026-12-08)_. A bath row has
    the bath icon, its resource name, and the same state line as a lodging; switched off it is greyed
    « Hors application », as a lodging is.
-2. **The list's title** is « Lieux » _(Q1 — pending)_. The shared settings keep « Réglages · tous les logements ».
-3. **A bath opens its own screens**, under the list like a lodging's _(Q2 — pending)_:
+2. **The list's title** is « Lieux » _(Q1, Adrien 2026-12-08)_. The shared settings keep « Réglages · tous les logements ».
+3. **A bath opens its own screens**, under the list like a lodging's _(Q2, Adrien 2026-12-08: three screens)_:
    - **Modules** — the modules of rule 9 of the bath spec, reordered by drag like a lodging's (`SortableList`),
      « Ma séance » always on (its switch disabled, labelled « toujours affichée »). Saved with the page bar.
    - **Infos du bain** — « Dans l'application » switch (the space's `enabled`), the home photo, « Adresse des bons
@@ -128,6 +129,7 @@ redirect, « Ma séance » switch disabled, server refusal of an address shown) 
 
 ## 9. Open questions
 
-- **Q1** — list title: « Lieux » / « Logements et bain » / « Dans l'application ».
-- **Q2** — the bath's screens: three like a lodging / a single screen with the preview.
-- **Q3** — place of the bath in the list: after the lodgings / in alphabetical order with them.
+None. Resolved 2026-12-08 (Adrien):
+- **Q1** list title → « Lieux » (rule 2).
+- **Q2** the bath's screens → three, like a lodging: Modules, Infos du bain, Livret (rule 3).
+- **Q3** place in the list → after the lodgings (rule 1).
