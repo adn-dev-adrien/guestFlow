@@ -4,6 +4,14 @@ All notable changes to GuestFlow are documented in this file. Format: [Keep a Ch
 
 ## [Unreleased]
 
+## [4.21.1] - 2026-12-08
+
+### Summary
+- Historique des mails : « Voir l'email » affiche de nouveau le logo dès la première ouverture après une mise à jour ou un redémarrage.
+
+### Fixed
+- Email history: « Voir l'email » shows the company logo again on the first view after a restart (it appeared without it until another e-mail or preview had read the logo).
+
 ## [4.21.0] - 2026-12-08
 
 ### Summary

@@ -1,1 +1,0 @@
-- Email history: « Voir l'email » shows the company logo again on the first view after a restart (it appeared without it until another e-mail or preview had read the logo).
