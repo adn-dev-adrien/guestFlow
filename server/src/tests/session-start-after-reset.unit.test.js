@@ -11,6 +11,8 @@ const fx = require('../plugins/hourly-resources/tests/outsideBookingFixture');
 const { buildDays } = require('../plugins/hourly-resources/availability');
 const { priceBookingLines } = require('../plugins/hourly-resources/bookingPricing');
 const { quoteSession } = require('../plugins/hourly-resources/sessionQuote');
+const { createSessionOrdersModel } = require('../plugins/hourly-resources/sessionOrdersModel');
+const { createPublicSessionService } = require('../plugins/hourly-resources/publicSessionService');
 
 const DAY = fx.DAY;
 const NEXT = '2026-11-17'; // date-literal-ok: the suite runs on its own clock, never the real today
@@ -158,35 +160,59 @@ test('rule 7 — 16:10 is refused at quote and hold, a 90-min block on a 60-min 
   fx.offer.release('r7-d');
 });
 
-const bookWithHold = (start, end, holdRef) => {
-  const quote = fx.offer.quote({
-    resourceId: bath, date: DAY, start, coveredBand: 'day', coveredMinutes: 60, coveredPeriod: null, excludeHoldRef: 'r8', now: fx.NOW,
+// Rule 8 is judged on the site's real path, confirm → payment, never on the offer alone: the payment re-prices the order and must
+// recognise the visitor's hold there too (a refusal after payment is a refund).
+const siteOrders = createSessionOrdersModel(fx.db, { now: () => fx.NOW });
+const site = createPublicSessionService({
+  db: fx.db,
+  offer: fx.offer,
+  orders: siteOrders,
+  terms: fx.ctx.terms,
+  payments: { saleLink: async () => ({ linkId: 1, url: 'https://pay.example.test/1' }), refreshLink: async () => 'open', withdrawLink: async () => 'cancelled' },
+  engine: { quote: (request) => fx.standaloneSale.quote(request) },
+  suggest: () => [],
+  notify: () => {},
+  sendTemplate: async () => {},
+  address: () => '',
+  companyName: () => 'Solio',
+  basketSource: 'outsideSession',
+  now: () => fx.NOW,
+});
+const terms = fx.publishTerms();
+const siteOrder = async (start) => {
+  const held = await site.confirm({
+    resourceId: bath, start: `${DAY}T${start}`, minutes: 60, firstName: 'Léa', lastName: 'Martin', email: 'lea@example.test', phone: '0612345678', people: 2, termsVersionId: terms.id, visitor: { ip: '203.0.113.9', userAgent: 't' },
   });
-  return fx.offer.bookOutside({
-    resourceId: bath,
-    date: DAY,
-    start,
-    end,
-    customer: { name: 'Léa Martin', email: 'lea@example.test', phone: '0612345678' },
-    fulfilments: [{ role: 'session', ...quote.session.line }],
-    tenders: [{ method: 'card', amountCents: quote.session.totalCents, source: 'payment-link:1' }],
-    holdRef,
-    channel: 'mon-bain',
-    atPayment: true,
-    now: fx.NOW,
-  });
+  assert.equal(held.ok, true, JSON.stringify(held));
+  return fx.db.prepare("SELECT * FROM resource_session_orders WHERE state = 'held' ORDER BY id DESC").get();
 };
+const orderState = (ref) => fx.db.prepare('SELECT state, note FROM resource_session_orders WHERE ref = ?').get(ref);
 
-test('rule 8 — the visitor keeps the held 16:15 when the booking it followed is cancelled; without the hold the block is refused', () => {
+test('rule 8 — on the site, the visitor who holds 16:15 is booked at payment although the session it followed was cancelled', async () => {
   clear();
   const first = book(DAY, '14:00', '16:00');
-  assert.equal(hold('16:15', '17:15', 'r8').ok, true);
+  const placed = await siteOrder('16:15');
   cancel(first);
-  const refused = bookWithHold('16:15', '17:15', null);
-  assert.equal(refused.ok, false);
-  assert.equal(refused.code, 'SLOT_UNAVAILABLE');
-  const kept = bookWithHold('16:15', '17:15', 'r8');
-  assert.equal(kept.ok, true, JSON.stringify(kept));
+  site.paid({ ref: placed.ref, linkId: 1, amountCents: placed.dueCents });
+  const after = orderState(placed.ref);
+  assert.equal(after.state, 'booked', JSON.stringify(after));
+});
+
+test('rule 8 — the hold is the visitor\'s own only for its resource and its exact block', () => {
+  clear();
+  const first = book(DAY, '14:00', '16:00');
+  const other = fx.newResource({ openTime: '11:00', closeTime: '22:00', turnoverMinutes: 15 });
+  assert.equal(hold('16:15', '17:15', 'own').ok, true);
+  cancel(first);
+  const elsewhere = fx.offer.hold({
+    resourceId: other, date: DAY, start: '16:15', end: '17:15', ref: 'own', now: fx.NOW,
+  });
+  assert.equal(elsewhere.ok, false, 'the same ref on another resource does not open an odd time there');
+  const quoted = fx.offer.quote({
+    resourceId: bath, date: DAY, start: '16:15', coveredBand: 'day', coveredMinutes: 120, coveredPeriod: null, excludeHoldRef: 'own', now: fx.NOW,
+  });
+  assert.equal(quoted.ok, false, 'a longer block than the one held is judged on its own');
+  assert.equal(quoted.code, 'SESSION_OFF_GRID');
 });
 
 test('rule 9 — a stored booking is never re-judged when the reset changes', () => {
@@ -215,4 +241,21 @@ test('edge — two uses on the same day each open their own chained starts and t
   assert.deepEqual(listed, [...listed].sort());
   clear();
   assert.deepEqual(starts(60, { date: NEXT }).filter((s) => !s.endsWith(':00')), [], 'no use, no off-grid start');
+});
+
+test('rule 7 — a before block chained to a later block of the same request is accepted, whatever their order', () => {
+  const { seed } = require('../plugins/hourly-resources/tests/hourlySchedulingFixture');
+  const { createScheduler } = require('../plugins/hourly-resources/scheduler');
+  const stayDay = '2026-09-12'; // date-literal-ok: a day of the fixture's stay (hourlySchedulingFixture)
+  const ctx = seed({ hoursSold: 2, sessions: [] });
+  const scheduler = createScheduler(ctx.db);
+  const stay = { id: 500, startDate: ctx.reservation.startDate, endDate: ctx.reservation.endDate, checkInTime: '09:00', checkOutTime: '10:00' };
+  const before = { date: stayDay, start: '12:45', end: '13:45' };
+  const anchor = { date: stayDay, start: '14:00', end: '15:00' };
+  const ask = (sessions) => scheduler.validateSessions({
+    resourceId: ctx.resourceId, propertyId: ctx.reservation.propertyId, stay, now: new Date('2026-09-11T08:00:00+02:00'), sessions, // date-literal-ok: pinned clock
+  });
+  assert.equal(ask([before, anchor]).ok, true, JSON.stringify(ask([before, anchor])));
+  assert.equal(ask([anchor, before]).ok, true);
+  assert.equal(ask([before]).ok, false, 'alone, 12:45 is chained to nothing');
 });

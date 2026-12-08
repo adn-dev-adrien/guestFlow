@@ -294,12 +294,14 @@ function isAllowedStart({ resource, block, occupancy = [] }) {
  * this and refuses rather than double-booking (§3.4 rule 27).
  *
  * @param {boolean} [heldStart] skip the grid-or-chained test (the block is the buyer's own hold)
+ * @param {object[]} [neighbours] `[{ date, start, end }]` the other blocks of the same request: the start may chain to
+ *   them (a before start placed ahead of a block judged later), but they never count against capacity here
  * @returns {{ ok: true } | { ok: false, reason: string }} reason ∈
  *   `duration | closed | past | taken | heating | staff | budget`
  */
 function validateBlock({
   resource, block, occupancy = [], notBefore = -Infinity, notAfter = Infinity, remainingMinutes = Infinity, canIgnite = null,
-  heatFrom = notBefore, heldStart = false,
+  heatFrom = notBefore, heldStart = false, neighbours = [],
 }) {
   const norm = normalizeResource(resource);
   const ranges = toRanges(occupancy);
@@ -314,7 +316,7 @@ function validateBlock({
   // use's reset ends, or its own reset ends as that use starts. `heldStart`: the caller vouches the
   // block is the buyer's own hold, which stays valid when the use it chained to went away
   // (specs/resources/session-start-after-reset.md rules 7-8).
-  if (!heldStart && !isLegitStart(norm, ranges, start, end)) return { ok: false, reason: 'duration' };
+  if (!heldStart && !isLegitStart(norm, [...ranges, ...toRanges(neighbours)], start, end)) return { ok: false, reason: 'duration' };
   if (duration > remainingMinutes) return { ok: false, reason: 'budget' };
 
   const dayClosed = !norm.openDays.includes(weekdayOf(block.date)) || norm.closedDays.includes(String(block.date));

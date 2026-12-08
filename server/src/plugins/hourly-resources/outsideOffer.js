@@ -233,11 +233,16 @@ function createOutsideOffer({
     return periodUp ? SUPPLEMENT_CAUSES.weekend : SUPPLEMENT_CAUSES.slot;
   }
 
+  // The buyer's own live hold is exactly this block of this resource: its start stands even when the use it was chained to went away (session-start-after-reset rule 8).
+  function isOwnHold(resource, { date, start, end }, holdRef) {
+    const own = holdRef ? holds.find(holdRef) : null;
+    return Boolean(own) && Number(own.resourceId) === Number(resource.id) && own.date === date && own.startTime === start && own.endTime === end;
+  }
+
   // Rule 7 — a start off the grid is priced and held only when it is chained to a use (or is the buyer's own hold).
   function refuseOffGrid(resource, { date, start, end }, holdRef) {
     const block = { date, start, end };
-    const own = holdRef ? holds.find(holdRef) : null;
-    if (own && own.date === date && own.startTime === start) return null;
+    if (isOwnHold(resource, block, holdRef)) return null;
     const used = occupancy.listForStay({
       resourceId: resource.id, startDate: date, endDate: date, excludeHoldRef: holdRef,
     });
@@ -342,9 +347,7 @@ function createOutsideOffer({
     const taken = occupancy.listForStay({
       resourceId: resource.id, startDate: date, endDate: date, excludeHoldRef: holdRef,
     });
-    const own = holdRef ? holds.find(holdRef) : null;
-    // The buyer's own hold keeps its start even when the use it was chained to went away (session-start-after-reset rule 8).
-    const heldStart = Boolean(own) && own.date === date && own.startTime === start && own.endTime === end;
+    const heldStart = isOwnHold(resource, { date, start, end }, holdRef);
     const verdict = validateBlock({
       resource, block: { date, start, end }, occupancy: taken, ...boundsOf(resource, at), heldStart, ...(judgeHeat ? {} : { heatFrom: -Infinity }),
     });
