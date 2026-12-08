@@ -1522,7 +1522,9 @@ function createModel(database) {
       );
       if (unavailable) return { error: unavailable.error, status: 409, code: 'DATES_UNAVAILABLE' };
       // Rule 2 of edit-reservation-blocked-by-overlap — the beds the property does not have are refused on a conversion as on a creation.
-      for (const [column, label] of [['singleBeds', 'simples'], ['doubleBeds', 'doubles']]) {
+      // Composed-stay-solo-parity rules 6-7 — never against the lead property of a composed devis (its beds are judged property by property), and « Forcer l'enregistrement » lifts it.
+      const bedsJudged = !options.forceCapacity && !composes(database, devisRow.id);
+      for (const [column, label] of bedsJudged ? [['singleBeds', 'simples'], ['doubleBeds', 'doubles']] : []) {
         const wanted = devisRow[column];
         if (wanted != null && wanted !== '' && Number(wanted) > Number(property[column] || 0)) {
           return {

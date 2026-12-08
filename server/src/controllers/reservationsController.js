@@ -427,8 +427,11 @@ const availabilityRefusalBody = ({ error, code, details }) => ({ error, code, de
 // Shared capacity/bed validation for create & update. Returns an error string or null.
 // The guest rule itself lives in utils/capacity.js — ONE total (adults + children + teens ≤
 // maxGuests) plus a separate baby allowance (specs/reservations/property-capacity-single-total.md §3).
-// `forceCapacity` is the operator's escape hatch: it lifts the guest guard only, never the beds one.
-function checkCapacity({ propertyId, adults, children, teens, babies, singleBeds, doubleBeds, forceCapacity }) {
+// `forceCapacity` lifts the guest guard (a platform stay's `capacityJudged: false` lifts it too); `forceBeds` is the operator's « Forcer l'enregistrement »,
+// which lifts the beds guard as well (specs/reservations/composed-stay-solo-parity.md rule 7).
+function checkCapacity({
+  propertyId, adults, children, teens, babies, singleBeds, doubleBeds, forceCapacity, forceBeds = false,
+}) {
   const property = model.getPropertyCapacity(propertyId);
   if (!property) return null;
 
@@ -436,6 +439,7 @@ function checkCapacity({ propertyId, adults, children, teens, babies, singleBeds
     const breach = checkGuestCapacity(property, { adults, children, teens, babies });
     if (breach) return breach.message;
   }
+  if (forceBeds) return null;
   if (singleBeds !== null && singleBeds !== undefined && singleBeds !== '' && Number(singleBeds) > Number(property.singleBeds || 0)) {
     return `Le nombre de lits simples (${singleBeds}) dépasse la capacité du logement (${property.singleBeds || 0}).`;
   }
@@ -2021,6 +2025,7 @@ function createStay(req, res) {
     propertyId, adults, children, teens, babies,
     singleBeds: effectiveSingleBeds, doubleBeds: effectiveDoubleBeds,
     forceCapacity: forceCapacity || !judgement.capacityJudged,
+    forceBeds: Boolean(forceCapacity),
   });
   if (capacityError) return res.status(400).json({ error: capacityError });
 
@@ -3075,13 +3080,14 @@ function applyUpdate(req, res, pastUnlocked, {
     }
 
     // The guest capacity follows the judgement (a platform stay switched to direct is judged again with the same party); the beds part
-    // of `checkCapacity` runs on every move of the occupancy or the channel, and is never lifted.
+    // of `checkCapacity` runs on every move of the occupancy or the channel, and only the operator's « Forcer l'enregistrement » (`forceCapacity`) lifts it (composed-stay-solo-parity rule 7).
     // A stay a plugin composes was placed property by property when the plugin judged the body: the lead property's capacity and cots are not its own.
     if (!composedStay && (!occupancyUnchanged || judgement.capacityJudged)) {
       const capacityError = checkCapacity({
         propertyId, adults, children, teens, babies,
         singleBeds: effectiveSingleBeds, doubleBeds: effectiveDoubleBeds,
         forceCapacity: forceCapacity || !judgement.capacityJudged,
+        forceBeds: Boolean(forceCapacity),
       });
       if (capacityError) return res.status(400).json({ error: capacityError });
     } else if (!composedStay && (!sameNum(prev.singleBeds, effectiveSingleBeds) || !sameNum(prev.doubleBeds, effectiveDoubleBeds))) {
@@ -3089,7 +3095,7 @@ function applyUpdate(req, res, pastUnlocked, {
       // guard: NULL reads as 0 here, only the beds part runs, and a stored excess sent back unchanged is not a move.
       const bedsError = checkCapacity({
         propertyId, adults, children, teens, babies,
-        singleBeds: effectiveSingleBeds, doubleBeds: effectiveDoubleBeds, forceCapacity: true,
+        singleBeds: effectiveSingleBeds, doubleBeds: effectiveDoubleBeds, forceCapacity: true, forceBeds: Boolean(forceCapacity),
       });
       if (bedsError) return res.status(400).json({ error: bedsError });
     }

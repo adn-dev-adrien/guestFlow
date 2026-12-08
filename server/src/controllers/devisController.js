@@ -151,7 +151,7 @@ function createController(model, {
   }
 
   function convertToReservation(req, res) {
-    const result = model.convertToReservation(req.params.id);
+    const result = model.convertToReservation(req.params.id, { forceCapacity: Boolean(req.body && req.body.forceCapacity) });
     const response = respond(res, result);
     // The quote became a stay: plugins react after the response (specs/plugins/plugins-phase-1-sdk.md rule 9).
     if (result && result.ok && result.data && result.data.reservationId) {
