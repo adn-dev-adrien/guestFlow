@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Studio : le bain comme un logement</title>
+<meta name="claude:search" content="Résumé de spec interactif : dans le Studio de l'application séjour, le bain nordique rejoint la liste des logements et s'édite avec ses écrans et son aperçu de téléphone à droite. On clique dans la maquette, on change les modules, la photo, les adresses, et l'aperçu suit. Trois questions à choix et un bouton pour copier les réponses.">
+<style>
+/* VOICE: outil de bureau calme, papier chaud, encre sapin (DESIGN.md « Maison »).
+   IDEA: le Studio lui-même, manipulable, à côté du téléphone qu'il pilote.
+   PICTURE: la maquette du Studio avec l'aperçu « Mon bain » à droite.
+   COLOUR and TYPE: papier #F8F5EF, sapin #2F5D46, miel rare ; serif système pour les titres, sans-serif système.
+   LAYOUT: constat court, maquette pleine largeur, puis questions et résumé à copier. */
+:root{color-scheme:light dark;--bg:light-dark(#F8F5EF,#171a17);--paper:light-dark(#fff,#20241f);--ink:light-dark(#27251F,#ece8de);--mute:light-dark(#6E6A5E,#a7a294);--line:light-dark(rgba(60,54,36,.12),rgba(236,232,222,.14));--fir:light-dark(#2F5D46,#7fb79a);--firT:light-dark(rgba(47,93,70,.09),rgba(127,183,154,.14));--err:light-dark(#A8433A,#e38b80);--honey:#C99038}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Inter","Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Source Serif 4",Georgia,"Times New Roman",serif;font-weight:600;line-height:1.15;text-wrap:balance;margin:0}
+h1{font-size:34px}h2{font-size:22px;margin-bottom:10px}
+.band{padding:28px max(4vw,16px);max-width:1320px;margin:0 auto}
+.lead{max-width:72ch;color:var(--mute)}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-top:16px}
+.fact{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.fact b{display:block;margin-bottom:4px}
+.fact p{margin:0;font-size:15px;color:var(--mute)}
+/* studio */
+.studio{background:var(--paper);border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:0 3px 16px rgba(60,54,36,.09)}
+.top{display:flex;align-items:center;gap:8px;height:56px;padding:0 16px;border-bottom:1px solid var(--line)}
+.top h3{font-size:19px;flex:1}
+.menu{display:none}
+.body{display:grid;grid-template-columns:248px minmax(0,1fr)}
+nav{background:var(--bg);border-right:1px solid var(--line);padding:8px 12px}
+.sub{font-size:13px;color:var(--mute);padding:10px 12px 4px}
+.row{display:flex;align-items:center;gap:12px;width:100%;min-height:44px;border:0;background:none;color:inherit;font:inherit;text-align:left;padding:6px 12px;border-radius:28px;cursor:pointer}
+.row:hover{background:var(--firT)}.row[aria-current=page]{background:var(--firT);font-weight:600}
+.row:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid var(--fir);outline-offset:2px}
+.row small{display:block;font-size:12px;color:var(--mute);font-weight:400}
+.row.off{opacity:.6}
+.ic{width:20px;height:20px;flex:none;color:var(--mute)}
+hr{border:0;border-top:1px solid var(--line);margin:8px 0}
+main{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:24px;padding:0 0 24px}
+.bar{grid-column:1/-1;display:flex;align-items:center;gap:10px;padding:10px 20px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--paper);z-index:2}
+.bar h4{font-family:Georgia,serif;font-size:20px;margin:0}
+.chip{font-size:13px;background:var(--firT);color:var(--fir);border-radius:99px;padding:2px 10px}
+.bar .sp{flex:1}
+.ib{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--paper);color:var(--ink);cursor:pointer;display:grid;place-items:center}
+.ib.save{background:var(--fir);border-color:var(--fir);color:#fff}
+.ib:disabled{opacity:.4;cursor:default}
+.screen{padding:0 0 0 20px;display:grid;gap:14px;align-content:start}
+.card{border:1px solid var(--line);border-radius:14px;padding:16px;background:var(--paper)}
+.card h5{font-family:Georgia,serif;font-size:19px;margin:0 0 4px}
+.card .d{font-size:14px;color:var(--mute);margin:0 0 10px}
+.mod{display:flex;align-items:center;gap:6px;border-bottom:1px solid var(--line);padding:4px 0}
+.mod span{flex:1;font-weight:600}
+.mini{width:36px;height:36px;border:0;background:none;color:var(--mute);border-radius:50%;cursor:pointer;font-size:16px}
+.mini:disabled{opacity:.3}
+.sw{position:relative;width:44px;height:26px;border-radius:13px;border:0;background:#c9c4b8;cursor:pointer;flex:none}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .18s}
+.sw[aria-checked=true]{background:var(--fir)}.sw[aria-checked=true]::after{transform:translateX(18px)}
+.sw.lock{opacity:.55}
+.msg{font-size:13px;color:var(--err);min-height:18px;margin:4px 0 0}
+label.f{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+label.f input{font:16px/1.4 inherit;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink)}
+label.f input.bad{border-color:var(--err)}
+.help{font-size:13px;color:var(--mute)}
+.photos{display:flex;gap:8px;flex-wrap:wrap}
+.ph{width:88px;height:58px;border-radius:10px;border:2px solid transparent;cursor:pointer}
+.ph[aria-pressed=true]{border-color:var(--fir)}
+.page{display:flex;align-items:center;gap:6px;border-bottom:1px solid var(--line);padding:4px 0}
+.page button.t{flex:1;text-align:left;border:0;background:none;font:inherit;color:inherit;cursor:pointer;min-height:40px}
+.page.sel button.t{font-weight:600;color:var(--fir)}
+/* phone */
+.pv{display:grid;justify-items:center;gap:8px;align-content:start;padding-top:16px;padding-right:20px;position:sticky;top:70px}
+.pv p{margin:0;font-size:13px;color:var(--mute);text-align:center}
+.pv b{font-size:14px;color:var(--mute)}
+.phone{width:270px;height:560px;border-radius:40px;background:#1b1f1a;padding:9px;box-shadow:0 18px 40px rgba(22,28,22,.22)}
+.scr{width:100%;height:100%;border-radius:32px;overflow:hidden;background:#f6f3ec;color:#27251F;overflow-y:auto;font-size:13px}
+.hero{height:170px;position:relative;display:flex;flex-direction:column;justify-content:flex-end;padding:14px;color:#fff}
+.hero::before{content:"";position:absolute;inset:0;background:linear-gradient(transparent 30%,rgba(0,0,0,.55))}
+.hero *{position:relative;margin:0}
+.hero small{opacity:.85}.hero strong{font-family:Georgia,serif;font-size:21px}
+.sess{margin:-14px 12px 10px;background:#fff;border-radius:16px;padding:12px;box-shadow:0 4px 14px rgba(0,0,0,.12);position:relative}
+.sess .st{display:inline-block;font-size:11px;background:#e7efe9;color:#2F5D46;border-radius:99px;padding:1px 8px;margin-bottom:4px}
+.sess b{display:block;font-size:14px}
+.sess .cd{color:#6E6A5E}
+.sess .ac{display:flex;gap:6px;margin-top:8px}
+.sess .ac span{flex:1;text-align:center;border:1px solid #d9d3c6;border-radius:10px;padding:6px 4px;font-size:11px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 12px 14px}
+.tile{background:#fff;border-radius:14px;padding:12px;min-height:64px;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.tile i{font-style:normal;font-size:16px;color:#2F5D46}
+.pg-cover{height:150px;padding:14px;display:flex;align-items:flex-end;color:#fff;position:relative}
+.pg-cover::before{content:"";position:absolute;inset:0;background:linear-gradient(transparent 20%,rgba(0,0,0,.55))}
+.pg-cover h6{position:relative;font-family:Georgia,serif;font-size:20px;margin:0}
+.pg-body{padding:14px;line-height:1.5}
+.empty{padding:30px 16px;text-align:center;color:#6E6A5E}
+/* questions */
+.qs{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+fieldset{border:1px solid var(--line);border-radius:14px;background:var(--paper);padding:14px 16px;margin:0}
+legend{font-weight:600;padding:0 4px}
+.opt{display:flex;gap:10px;align-items:flex-start;padding:8px 0;cursor:pointer}
+.opt input{width:20px;height:20px;margin-top:2px;accent-color:var(--fir);flex:none}
+.opt small{display:block;color:var(--mute)}
+.rec{font-size:12px;color:var(--fir);font-weight:600}
+.out{display:grid;gap:8px;margin-top:14px}
+textarea{width:100%;min-height:120px;font:14px/1.5 ui-monospace,Menlo,monospace;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--paper);color:var(--ink)}
+.btn{justify-self:start;min-height:44px;padding:0 20px;border-radius:22px;border:0;background:var(--fir);color:#fff;font:600 15px inherit;cursor:pointer}
+.ok{font-size:14px;color:var(--fir);min-height:20px}
+ul.n{margin:6px 0 0;padding-left:20px;color:var(--mute)}
+@media(max-width:1100px){main{grid-template-columns:minmax(0,1fr)}.screen{padding:0 16px}.pv{position:static;padding:0 16px}}
+@media(max-width:760px){.body{grid-template-columns:minmax(0,1fr)}nav{display:none;border-right:0;border-bottom:1px solid var(--line)}nav.open{display:block}.menu{display:grid}h1{font-size:28px}}
+@media(prefers-reduced-motion:reduce){.sw::after{transition:none}}
+</style>
+</head>
+<body>
+<section class="band">
+  <h1>Studio : le bain s'édite comme un logement</h1>
+  <p class="lead">Aujourd'hui le bain vit dans « Réglages › Mon bain », une seule page sans aperçu. Proposé : il rejoint la liste de La Granja et L'Estiva, ouvre ses propres écrans, et chaque écran montre le téléphone à droite. Rien ne change pour les clients.</p>
+  <div class="facts">
+    <div class="fact"><b>Ce qu'on fait</b><p>Bain dans la première liste, écrans Modules · Infos du bain · Livret, aperçu « Mon bain » à droite, « Réglages › Mon bain » retiré.</p></div>
+    <div class="fact"><b>Ce qu'on ne fait pas</b><p>Pas d'écran Boutique pour le bain (ses articles restent dans GuestFlow), rien de changé dans l'appli des clients.</p></div>
+    <div class="fact"><b>Risque</b><p>Faible : aucune donnée ni enregistrement ne change. L'aperçu dessine la carte « Ma séance » sur une séance d'exemple.</p></div>
+  </div>
+</section>
+
+<section class="band" aria-label="Maquette">
+  <h2>Maquette — cliquez, changez, l'aperçu suit</h2>
+  <div class="studio">
+    <div class="top">
+      <button class="ib menu" id="menu" aria-label="Ouvrir le menu du studio">☰</button>
+      <h3>Studio du livret</h3>
+      <button class="ib" aria-label="Retour à GuestFlow" tabindex="-1">←</button>
+    </div>
+    <div class="body">
+      <nav id="nav" aria-label="Studio"></nav>
+      <main id="main"></main>
+    </div>
+  </div>
+  <p class="help">Exemples : la séance, les pages et les photos sont fictives.</p>
+</section>
+
+<section class="band" aria-label="Arbitrages">
+  <h2>Arbitrages</h2>
+  <div class="qs" id="qs"></div>
+  <div class="out">
+    <textarea id="sum" readonly aria-label="Résumé des choix"></textarea>
+    <button class="btn" id="copy">Copier</button>
+    <span class="ok" id="ok" role="status"></span>
+  </div>
+</section>
+
+<script>
+{
+const PHOTOS=[{id:1,n:'Bain de nuit',g:'linear-gradient(160deg,#1f3a4d,#0e1a22 60%,#c98a3a)'},{id:2,n:'Vapeur',g:'linear-gradient(160deg,#7d8f86,#3c4a43)'},{id:3,n:'Forêt',g:'linear-gradient(160deg,#4f6b3a,#22311b)'}];
+const LABEL={session:'Ma séance',gate:'Portail',shop:'Boutique',booklet:'Infos pratiques',orders:'Mes commandes',contacts:'Contacts'};
+const ICON={gate:'⌂',shop:'◫',booklet:'❑',contacts:'☏'};
+const QS=[
+ {k:'q1',t:'Titre de la liste',o:[['Lieux','Court, couvre les logements et le bain.',1],['Logements et bain','Explicite, mais à changer si un 2e bain arrive.'],['Dans l’application','Dit à quoi sert la liste.'],['Logements · GuestFlow','On garde le titre actuel.']]},
+ {k:'q2',t:'Écrans du bain',o:[['Trois écrans comme un logement','Modules · Infos du bain · Livret, chacun avec son aperçu.',1],['Un seul écran','Tout sur une page, avec l’aperçu à droite.']]},
+ {k:'q3',t:'Place du bain dans la liste',o:[['Après les logements','Les logements d’abord, puis le bain.',1],['Par ordre alphabétique','Bain, La Granja, L’Estiva mêlés.']]}
+];
+const st={q1:0,q2:0,q3:0,place:'bath',screen:'modules',page:0,
+  bath:{enabled:true,photo:1,gift:'https://domainesolio.com/bons-cadeaux',book:'https://domainesolio.com/bain-nordique',
+    mods:[['session',true],['gate',true],['shop',true],['booklet',true],['contacts',false],['orders',true]],
+    pages:[{t:'Comment venir',on:true,b:'Garez-vous sur le parking du haut, puis suivez le chemin éclairé jusqu’au bain.'},{t:'Vestiaire et douche',on:true,b:'Le vestiaire est chauffé. Une douche avant le bain, s’il vous plaît.'},{t:'Règles du bain',on:false,b:'Pas de verre au bord du bain. Enfants accompagnés.'}]},
+  saved:null,err:{},lock:''};
+st.saved=JSON.stringify(st.bath);
+const $=s=>document.querySelector(s);
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const dirty=()=>JSON.stringify(st.bath)!==st.saved;
+const title=()=>QS[0].o[st.q1][0];
+const places=()=>{
+  const l=[{id:'granja',n:'La Granja',s:'Dans l’application',on:true,k:'home'},{id:'estiva',n:'L’Estiva',s:'Dans l’application',on:true,k:'home'}];
+  const b={id:'bath',n:'Bain nordique',s:st.bath.enabled?'Dans l’application':'Hors application',on:st.bath.enabled,k:'bath'};
+  return st.q3===0?[...l,b]:[b,...l].sort((a,c)=>a.n.replace(/^L[a’]\s?/,'').localeCompare(c.n.replace(/^L[a’]\s?/,''),'fr'));
+};
+const svg={home:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 11l8-6 8 6v8H4z"/></svg>',bath:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 13h18v2a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4z"/><path d="M8 9c0-2 2-2 2-4M13 9c0-2 2-2 2-4"/></svg>'};
+const screens=()=>st.place!=='bath'?[['modules','Modules'],['infos','Infos du logement'],['livret','Livret'],['boutique','Boutique'],['domotique','Domotique']]
+  :st.q2===0?[['modules','Modules'],['infos','Infos du bain'],['livret','Livret']]:[['all','Mon bain']];
+function nav(){
+  const p=places(),cur=p.find(x=>x.id===st.place);
+  $('#nav').innerHTML=`<div class="sub">${esc(title())}</div>${p.map(x=>`<button class="row${x.on?'':' off'}" data-place="${x.id}" ${x.id===st.place?'aria-current="page"':''}>${svg[x.k]}<span>${esc(x.n)}<small>${esc(x.s)}</small></span></button>`).join('')}
+  <hr><div class="sub">${esc(cur.n)}</div>${screens().map(([k,n])=>`<button class="row" data-screen="${k}" ${k===st.screen?'aria-current="page"':''}><span>${n}</span></button>`).join('')}
+  <hr><div class="sub">Réglages · tous les logements</div>${['Service','Pratique','Application','Photos'].map(n=>`<button class="row" tabindex="-1"><span>${n}</span></button>`).join('')}`;
+}
+const photo=id=>PHOTOS.find(p=>p.id===id)||PHOTOS[0];
+function phoneHome(){
+  const b=st.bath,tiles=b.mods.filter(([k,on])=>on&&ICON[k]);
+  return `<div class="hero" style="background:${photo(b.photo).g}"><small>Domaine Solio · Mon bain</small><strong>Bonjour Marie</strong></div>
+  <div class="sess"><span class="st">À venir</span><b>Bain nordique</b>sam. 13 déc. · 19:00–21:00 · 4 pers.<div class="cd">Dans 2 h 15</div><div class="ac"><span>Prolonger d’une heure</span><span>Itinéraire</span></div></div>
+  ${tiles.length?`<div class="tiles">${tiles.map(([k])=>`<div class="tile"><i>${ICON[k]}</i>${LABEL[k]}</div>`).join('')}</div>`:'<p class="empty">Aucune tuile sur l’accueil.</p>'}`;
+}
+function phonePage(){
+  const pg=st.bath.pages[st.page];
+  if(!pg)return '<p class="empty">Aucune page choisie.</p>';
+  return `<div class="pg-cover" style="background:${photo(st.bath.photo).g}"><h6>${esc(pg.t)}</h6></div><div class="pg-body">${esc(pg.b)}</div>`;
+}
+function lodgingMain(){
+  const n=places().find(x=>x.id===st.place).n;
+  return `<div class="bar"><h4>Modules</h4><span class="chip">${esc(n)}</span><span class="sp"></span></div>
+  <div class="screen"><div class="card"><h5>Ce que voient les clients de ${esc(n)}</h5><p class="d">L’écran actuel d’un logement, pour comparer : même cadre, même aperçu à droite.</p></div></div>
+  <div class="pv"><b>Aperçu · ${esc(n)}</b><div class="phone"><div class="scr"><div class="hero" style="background:linear-gradient(160deg,#a57a4a,#4a3a28)"><small>Domaine Solio · Mon séjour</small><strong>Bonjour Marie</strong></div><div class="sess"><b>6 → 9 nov.</b>4 pers. · Jour 2 sur 3</div><div class="tiles"><div class="tile"><i>⌂</i>Portail</div><div class="tile"><i>◫</i>Boutique</div><div class="tile"><i>❑</i>Livret</div><div class="tile"><i>≋</i>Wifi</div></div></div></div></div>`;
+}
+const modsCard=()=>`<div class="card"><h5>Ce que voient les clients du bain</h5><p class="d">Monter ou descendre pour changer l’ordre des tuiles. Un module coupé disparaît de l’app.</p>
+  ${st.bath.mods.map(([k,on],i,a)=>`<div class="mod"><span>${LABEL[k]}</span><button class="mini" data-mv="${i}:-1" aria-label="Monter ${LABEL[k]}" ${i===0?'disabled':''}>↑</button><button class="mini" data-mv="${i}:1" aria-label="Descendre ${LABEL[k]}" ${i===a.length-1?'disabled':''}>↓</button><button class="sw${k==='session'?' lock':''}" role="switch" aria-checked="${on}" data-tog="${i}" aria-label="${LABEL[k]}"></button></div>`).join('')}
+  <p class="msg" role="status">${esc(st.lock)}</p></div>`;
+const infoCard=()=>`<div class="card"><h5>Bain nordique</h5><p class="d">Les clients qui réservent ce bain sans séjour reçoivent le lien de « Mon bain » dans leur confirmation.</p>
+  <div class="mod"><span>Dans l’application</span><button class="sw" role="switch" aria-checked="${st.bath.enabled}" data-en aria-label="Bain nordique dans l’application"></button></div>
+  ${st.bath.enabled?'':'<p class="help">Coupé : pas de lien, pas de clé de portail, rien dans les e-mails.</p>'}</div>
+  <div class="card"><h5>Photo de l’accueil</h5><div class="photos">${PHOTOS.map(p=>`<button class="ph" style="background:${p.g}" aria-label="${p.n}" aria-pressed="${p.id===st.bath.photo}" data-ph="${p.id}"></button>`).join('')}</div></div>
+  <div class="card"><h5>Écran de fin</h5>
+  ${[['gift','Adresse des bons cadeaux','« Offrir un bon cadeau »'],['book','Adresse de la réservation du bain','« Réserver une autre séance »']].map(([k,l,h])=>`<label class="f" style="margin-bottom:10px">${l}<input data-url="${k}" value="${esc(st.bath[k])}" class="${st.err[k]?'bad':''}" inputmode="url"><span class="${st.err[k]?'msg':'help'}">${st.err[k]||h+', sur l’écran de fin. Vide : l’action n’est pas proposée.'}</span></label>`).join('')}</div>`;
+const bookCard=()=>`<div class="card"><h5>Infos pratiques</h5><p class="d">Les pages du livret que voient les clients de ce bain, prises dans la bibliothèque partagée avec les logements.</p>
+  ${st.bath.pages.map((p,i)=>`<div class="page${i===st.page?' sel':''}"><button class="t" data-pg="${i}">${esc(p.t)}</button><button class="sw" role="switch" aria-checked="${p.on}" data-pon="${i}" aria-label="Afficher ${esc(p.t)}"></button></div>`).join('')}
+  <p class="help">Cliquer une page l’ouvre dans l’aperçu.</p></div>`;
+function bathMain(){
+  const s=st.screen,name={modules:'Modules',infos:'Infos du bain',livret:'Livret',all:'Mon bain'}[s];
+  const body=s==='modules'?modsCard():s==='infos'?infoCard():s==='livret'?bookCard():modsCard()+infoCard()+bookCard();
+  const ph=s==='livret'?phonePage():phoneHome();
+  return `<div class="bar"><h4>${name}</h4><span class="chip">Bain nordique</span><span class="sp"></span>
+  <button class="ib save" id="save" aria-label="Enregistrer" ${dirty()&&!Object.values(st.err).some(Boolean)?'':'disabled'}>✓</button><button class="ib" id="cancel" aria-label="Annuler" ${dirty()?'':'disabled'}>✕</button></div>
+  <div class="screen">${body}</div>
+  <div class="pv"><b>Aperçu · Bain nordique</b><div class="phone"><div class="scr">${ph}</div></div><p>${s==='livret'?'La page telle que la liront les clients du bain.':'Ce que verront les clients après « Enregistrer ».'}</p></div>`;
+}
+function render(){
+  const ok=screens().some(([k])=>k===st.screen);if(!ok)st.screen=screens()[0][0];
+  nav();$('#main').innerHTML=st.place==='bath'?bathMain():lodgingMain();summary();
+}
+function summary(){
+  $('#sum').value='Choix — Studio : le bain comme un logement\n'+QS.map((q,i)=>`Q${i+1} ${q.t} : ${q.o[st[q.k]][0]}`).join('\n');
+}
+$('#qs').innerHTML=QS.map(q=>`<fieldset><legend>${q.t}</legend>${q.o.map(([l,d,r],i)=>`<label class="opt"><input type="radio" name="${q.k}" value="${i}" ${i===0?'checked':''}><span>${l} ${r?'<span class="rec">Recommandé</span>':''}<small>${d}</small></span></label>`).join('')}</fieldset>`).join('');
+$('#qs').addEventListener('change',e=>{st[e.target.name]=Number(e.target.value);render()});
+$('#menu').addEventListener('click',()=>$('#nav').classList.toggle('open'));
+document.addEventListener('click',e=>{
+  const t=e.target.closest('button');if(!t)return;
+  const d=t.dataset;st.lock='';
+  if(d.place){st.place=d.place;st.screen='modules';}
+  else if(d.screen){if(st.place==='bath'||d.screen==='modules')st.screen=d.screen;}
+  else if(d.mv){const[i,s]=d.mv.split(':').map(Number),m=st.bath.mods,[x]=m.splice(i,1);m.splice(i+s,0,x);}
+  else if(d.tog){const m=st.bath.mods[d.tog];if(m[0]==='session'){st.lock='« Ma séance » est toujours affichée : on ne peut pas la couper.';}else m[1]=!m[1];}
+  else if('en' in d){st.bath.enabled=!st.bath.enabled;}
+  else if(d.ph){st.bath.photo=Number(d.ph);}
+  else if(d.pg){st.page=Number(d.pg);}
+  else if(d.pon){const p=st.bath.pages[d.pon];p.on=!p.on;}
+  else if(t.id==='save'){st.saved=JSON.stringify(st.bath);}
+  else if(t.id==='cancel'){st.bath=JSON.parse(st.saved);st.err={};}
+  else if(t.id==='copy'){navigator.clipboard.writeText($('#sum').value).then(()=>$('#ok').textContent='Copié.',()=>{$('#sum').select();$('#ok').textContent='Sélectionné : ⌘C pour copier.';});return;}
+  else return;
+  render();
+});
+document.addEventListener('input',e=>{
+  const k=e.target.dataset.url;if(!k)return;
+  const v=e.target.value.trim();st.bath[k]=v;
+  st.err[k]=v&&!/^https:\/\/[^\s.]+\.[^\s]+$/.test(v)?'Adresse refusée : elle doit commencer par https://':'';
+  const pos=e.target.selectionStart;render();const n=document.querySelector(`[data-url="${k}"]`);n.focus();n.setSelectionRange(pos,pos);
+});
+render();
+}
+</script>
+</body>
+</html>
