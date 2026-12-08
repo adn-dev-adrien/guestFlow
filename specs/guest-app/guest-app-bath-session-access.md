@@ -81,11 +81,29 @@ items are delivered only during their session — plus one more hour when the ne
 9. **Home** = the « Ma séance » card + the enabled tiles. Modules allowed in a bath space: `session` (new, always
    on), `gate`, `shop`, `booklet`, `orders`, `contacts`. Never `wifi`, `soliomap`, `bath`, heating, home automation,
    the arrival hour or « Venir au domaine »'s lodging card.
+9bis. **One home for lodgings and baths** _(Adrien 2026-12-08: « je veux vraiment la même présentation que les logements […]
+    le code doit être commun. On change juste le contenu »)_. « Mon bain » is drawn by the lodgings' home, not by a page
+    of its own: the same hero, the same top-card slot (« Ma séance » in place of the stay card), the same two-column grid
+    on a tablet and centred grid on a wide screen, the same blocks — tiles, « Venir au domaine » (rule 10bis), « En cours »
+    (the latest order), the booklet strip — and the same ended screen (`EndedHome`: the still, blurred home behind the
+    thank-you card), with the bath's words and its two actions (rule 11). The booklet strip shows only when the space's
+    « Infos pratiques » module is on in the Studio _(Adrien 2026-12-08)_, as a lodging's strip follows its booklet module.
+    No activity suggestion, wifi or bath-planning card: those modules do not exist for a bath (rule 9). Summary:
+    `docs/specs/2026-12-08-bath-home-shared-layout.html`.
 10. **« Ma séance » card** _(Adrien 2026-12-07)_. The resource name, the day, the hours, the party size; a
     countdown before the start (« Dans 2 h 15 »); the bath's state read from the booking, never computed on the
     client: « À venir » → « En chauffe » (ignition done, `ignitionDoneAt`) → « Prêt » (start reached) → « En cours »
-    → « Terminée ». Its actions: « Prolonger d'une heure » (rule 19) and the itinerary to the estate (the Studio's
-    place id, `guest-app-come-to-estate.md`), shown on the session day until the start.
+    → « Terminée ». Its action: « Prolonger d'une heure » (rule 19). _(Superseded 2026-12-08: the itinerary that
+    used to sit in this card, on the session day until the start, moved to its own card — rule 10bis.)_
+10bis. **« Venir au domaine »** _(Adrien 2026-12-08: « reprends cette feature pour l'appliquer sur le bain
+    nordique »)_. The lodgings' home card of `guest-app-come-to-estate.md` (rules 1-10), the same component
+    (`ComeToEstateCard`), the same words and the same route (the Studio's « Venir au domaine » destination; no
+    destination → no card). Placed right under « Ma séance ». Its window is the lodgings' rule, read on the
+    session: from **J-2 00:00** Europe/Paris before the session's day, until **2 h after the bath's arrival SAS**
+    was validated (`resource_bookings.arrivedAt`, first validation, SQLite UTC); arrival never validated → it goes
+    at the session's end, and it is never shown once the session is over (state « Terminée ») nor in the ended phase (rule 11). The server decides: `/me/session` carries
+    `comeToEstate` or not. A demo bath session shows it in its before-arrival moment, as `guest-app-come-to-estate.md`
+    rule 11. The J-2 e-mail reveal (that spec's rule 18) does not apply: « Mon bain » is opened from the confirmation.
 11. **Ended.** The thank-you screen of `guest-app-feedback-4-14.md` rule 9c in its bath wording (« Merci pour votre
     passage au Domaine Solio. Revenez quand vous voulez, nous serons ravis de vous retrouver. ») with two actions
     _(Q4, Adrien 2026-12-07)_: « Offrir un bon cadeau » and « Réserver une autre séance », opening the website's
@@ -178,7 +196,7 @@ items are delivered only during their session — plus one more hour when the ne
 | Layer | File | Status | Responsibility |
 |---|---|---|---|
 | guest app | `apps/guest/src/pages/HomePage.jsx` | M | Session home: « Ma séance » card + tiles |
-| guest app | `apps/guest/src/components/SessionCard.jsx` | C | The « Ma séance » card (state, countdown, extend, itinerary) |
+| guest app | `apps/guest/src/components/SessionCard.jsx` | C | The « Ma séance » card (state, countdown, extend) |
 | guest app | `apps/guest/src/pages/SlotPickerPage.jsx` | M | Delivery times bounded by the session (read from the server) |
 | guest app | `apps/guest/src/components/PaymentChoice.jsx` | M | « Régler sur place » wording for a session |
 | studio | `apps/studio/src/…` | M | « Mon bain » entries |
@@ -235,10 +253,10 @@ rail layout. Wording: « Mon bain », « Ma séance », « Régler sur place »,
 
 ### As built (2026-12-07)
 
-Server — 73 tests in 12 files: `guest-session-link` (6), `guest-session-window` (6), `guest-session-shop-bounds` (13), `guest-session-extend.api` (6, guest side of rule 19), `guest-session-orders-staff` (6, rule 21),
+Server — 77 tests in 13 files: `guest-session-link` (6), `guest-session-window` (5), `guest-session-come-to-estate` (5, rule 10bis), `guest-session-shop-bounds` (13), `guest-session-extend.api` (6, guest side of rule 19), `guest-session-orders-staff` (6, rule 21),
 `guest-session-booklet` (4, rules 12, 20), `guest-orders-rebuild` (5, with the empty-table counter) — all in `plugins/guest-app/tests/`; `guest-session-extend` (9, the booking side of rules 18-19: double billing, stale hour, refusals as answers, no-show) and
 `guest-session-operator-confirmation` (4, rule 4) in `plugins/hourly-resources/tests/`; `gate-keys-sessions` (7) in `plugins/gate-access/tests/`; `guest-session-email-link` (4, rule 3) and `session-paid-line-migration` (3, rule 4) in `src/tests/`.
-Guest app (Vitest) — `SessionCard.states` (4), `CartPage.session-delivery` (2), `App.session-title` (2). Admin client — `BathLinkDialog.bath-session` (4).
+Guest app (Vitest) — `SessionCard.states` (4), `SessionHome.shared-layout` (6: rule 9bis — shared grid, « Commandes en cours », booklet strip follows the module, ended screen); server `guest-session-home-shared.unit` (2), `CartPage.session-delivery` (2), `App.session-title` (2). Admin client — `BathLinkDialog.bath-session` (4).
 
 ## 8. Out of scope
 
@@ -268,7 +286,7 @@ What was built differs from §4-§5 in these places, each a choice made while bu
 - **Where the code sits.** `plugins/guest-app/`: `models/sessionLinksModel.js`, `models/bathSpacesModel.js`, `bathModules.js`, `visitResolver.js` (rules 6-8, pure), `controllers/bathSessionController.js` (the guest side:
   `/me`, `/lodging`, `/gate`, shop, orders, extension, paid callback) and `controllers/bathAdminController.js` (the Studio spaces and the fiche's link routes); `routes/public.js` answers a session guest first and hands every
   other guest to the stay's route of the same path (`next('route')`). `plugins/hourly-resources/sessionAccess.js` (+ `visitModel.sellGuest`) holds what the guest app asks of the booking. `plugins/gate-access/keys.js`
-  lists the session keys. Guest PWA: `pages/SessionHome.jsx`, `components/SessionCard.jsx`, `components/ExtendSheet.jsx`, `pages/SessionOrdersPage.jsx`. Studio: `pages/BathSpacesPage.jsx`.
+  lists the session keys. Guest PWA: `pages/HomePage.jsx` (the lodgings' home, which also draws « Mon bain », rule 9bis; `pages/SessionHome.jsx` is gone), `hooks/useSessionCard.js` (the card re-read every minute), `components/EndedHome.jsx` (words and actions as props), `components/SessionCard.jsx`, `components/ExtendSheet.jsx`, `pages/SessionOrdersPage.jsx`. Studio: `pages/BathSpacesPage.jsx`.
 - **SDK 2.63.0.** `ctx.outsideSessionApp({ urlOf, gateSessions })` (handed out as `ctx.core.outsideSessionApp()`) is how `hourly-resources`, `gift-vouchers` (the `{{sessionAppUrl}}` of templates A and B) and `gate-access`
   (the session keys) reach the app without naming it. The booking-side calls are optional members of `ctx.resourceBookingOffer`: `sessionOf`, `sessionsAround`, `priceLines`, `addLines`, `extendQuote`, `extend`, `sendConfirmation`.
   The core module `stayWindow` gains `windowOfSession`.

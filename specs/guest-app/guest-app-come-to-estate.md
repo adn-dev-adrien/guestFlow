@@ -40,6 +40,7 @@ leaves two hours after the arrival SAS. The site's contact page names the estate
 6. The server decides; `/me` carries the card or not. `useSession.jsx` reads it again when the app comes back to the foreground,
    at most once a minute (the app did not re-read `/me` before).
 7. Place on the home: under the arrival-time card, above the bath card.
+7bis. _(2026-12-08)_ « Mon bain » shows the same card for a bath session, with the window read on the session — `guest-app-bath-session-access.md` rule 10bis.
 
 ### 3.B The route
 

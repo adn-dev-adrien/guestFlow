@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mon bain : Venir au domaine</title>
+<meta name="claude:search" content="Résumé de spec interactif : l'application « Mon bain » reprend la carte « Venir au domaine » des logements, qui ouvre l'itinéraire GPS vers le domaine. On fait avancer le temps de J-3 à la fin de la séance et on voit quand la carte apparaît et disparaît sur l'écran du téléphone.">
+<style>
+/* VOICE: outil calme, papier chaud, encre sapin (DESIGN.md « Maison »).
+   IDEA: une frise du temps qu'on fait glisser, et le téléphone qui répond.
+   PICTURE: l'accueil « Mon bain » avec la carte forêt « Venir au domaine ».
+   COLOUR and TYPE: papier #F8F5EF, sapin #2F5D46 ; serif système pour les titres.
+   LAYOUT: constat, frise + téléphone côte à côte, puis ce qu'on ne fait pas. */
+:root{color-scheme:light dark;--bg:light-dark(#F8F5EF,#171a17);--paper:light-dark(#fff,#20241f);--ink:light-dark(#27251F,#ece8de);--mute:light-dark(#6E6A5E,#a7a294);--line:light-dark(rgba(60,54,36,.12),rgba(236,232,222,.14));--fir:light-dark(#2F5D46,#7fb79a);--firT:light-dark(rgba(47,93,70,.09),rgba(127,183,154,.14))}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2{font-family:Georgia,"Times New Roman",serif;font-weight:600;line-height:1.15;text-wrap:balance;margin:0 0 10px}
+h1{font-size:32px}h2{font-size:22px}
+.band{padding:28px max(4vw,16px);max-width:1100px;margin:0 auto}
+.lead{max-width:70ch;color:var(--mute)}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:28px;align-items:start}
+.steps{display:grid;gap:6px}
+.step{display:flex;gap:12px;align-items:center;min-height:48px;padding:8px 14px;border:1px solid var(--line);border-radius:14px;background:var(--paper);color:inherit;font:inherit;text-align:left;cursor:pointer}
+.step[aria-pressed=true]{border-color:var(--fir);background:var(--firT)}
+.step:focus-visible,.sw:focus-visible{outline:2px solid var(--fir);outline-offset:2px}
+.step b{flex:1;font-weight:500}
+.tag{font-size:13px;border-radius:99px;padding:3px 10px;white-space:nowrap}
+.tag.on{background:var(--fir);color:#fff}.tag.off{background:var(--line);color:var(--mute)}
+.opt{display:flex;align-items:center;gap:10px;margin:14px 0 4px;padding:10px 14px;border:1px solid var(--line);border-radius:14px;background:var(--paper)}
+.opt span{flex:1}
+.sw{position:relative;width:44px;height:26px;border-radius:13px;border:0;background:#c9c4b8;cursor:pointer;flex:none}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .18s}
+.sw[aria-checked=true]{background:var(--fir)}.sw[aria-checked=true]::after{transform:translateX(18px)}
+.why{min-height:48px;color:var(--mute);font-size:15px;margin:10px 0 0}
+.phone{width:270px;height:560px;border-radius:40px;background:#1b1f1a;padding:9px;box-shadow:0 18px 40px rgba(22,28,22,.22);position:sticky;top:16px}
+.scr{width:100%;height:100%;border-radius:32px;overflow:auto;background:#f6f3ec;color:#27251F;font-size:13px}
+.hero{height:150px;position:relative;display:flex;flex-direction:column;justify-content:flex-end;padding:14px;color:#fff;background:linear-gradient(160deg,#1f3a4d,#0e1a22 60%,#c98a3a)}
+.hero *{margin:0}.hero strong{font-family:Georgia,serif;font-size:21px}
+.card{margin:10px 12px;background:#fff;border-radius:16px;padding:12px;box-shadow:0 2px 10px rgba(0,0,0,.08)}
+.card .st{display:inline-block;font-size:11px;background:#e7efe9;color:#2F5D46;border-radius:99px;padding:3px 10px;margin-bottom:6px}
+.card b{display:block;font-size:14px}.card .m{color:#6E6A5E}
+.card .bt{margin-top:8px;text-align:center;border:1px solid #d9d3c6;border-radius:10px;padding:8px}
+.est{background:linear-gradient(160deg,#2F5D46,#1d3a2c);color:#fff;animation:in .3s ease-out}
+.est small{opacity:.8}.est .bt{background:#fff;color:#2F5D46;border:0;font-weight:600}
+@keyframes in{from{opacity:0;transform:translateY(6px)}}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 12px 14px}
+.tile{background:#fff;border-radius:14px;padding:12px;min-height:56px;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.end{padding:40px 18px;text-align:center}.end strong{font-family:Georgia,serif;font-size:19px;display:block;margin-bottom:8px}
+ul{color:var(--mute);padding-left:20px}
+@media(max-width:720px){.grid{grid-template-columns:minmax(0,1fr)}.phone{position:static;margin:0 auto}h1{font-size:27px}}
+@media(prefers-reduced-motion:reduce){.est{animation:none}.sw::after{transition:none}}
+</style>
+</head>
+<body>
+<section class="band">
+  <h1>« Mon bain » reprend la carte « Venir au domaine »</h1>
+  <p class="lead">Le bain avait un bouton d'itinéraire dans « Ma séance », visible seulement le jour même jusqu'au début. Proposé : la carte des logements, telle quelle, sous « Ma séance », de J-2 jusqu'à 2 h après le sas d'arrivée du bain. Le bouton de « Ma séance » disparaît, pour ne pas montrer deux fois la même chose.</p>
+</section>
+<section class="band">
+  <h2>Faites avancer le temps</h2>
+  <div class="grid">
+    <div>
+      <p class="lead">Séance d'exemple : samedi 13 décembre, 19:00–21:00.</p>
+      <div class="steps" id="steps"></div>
+      <div class="opt"><span>Destination « Venir au domaine » renseignée dans le Studio</span><button class="sw" id="dest" role="switch" aria-checked="true" aria-label="Destination renseignée"></button></div>
+      <p class="why" id="why" role="status"></p>
+    </div>
+    <div class="phone" aria-label="Aperçu Mon bain"><div class="scr" id="scr"></div></div>
+  </div>
+</section>
+<section class="band">
+  <h2>Ce qu'on ne fait pas</h2>
+  <ul>
+    <li>Pas de lien vers la carte dans un e-mail : le lien « Mon bain » n'est envoyé qu'avec la confirmation.</li>
+    <li>Pas de notification push : comme pour les logements, c'est une carte sur l'accueil.</li>
+    <li>Rien ne change pour les logements, ni pour la destination, qui reste réglée dans le Studio.</li>
+  </ul>
+  <p class="lead">Risque faible : même composant, même itinéraire ; seule la période est calculée sur la séance.</p>
+</section>
+<script>
+{
+const S=[
+ ['Mercredi 10 déc., 18:00','J-3',0,'Trop tôt : la carte apparaît à J-2, à 00:00.'],
+ ['Jeudi 11 déc., 00:00','J-2',1,'J-2 : la carte apparaît.'],
+ ['Samedi 13 déc., 18:30','30 min avant',1,'Le jour même, avant l’arrivée.'],
+ ['19:05 — sas d’arrivée validé','Arrivés',1,'Sas validé : la carte reste encore 2 h, au cas où une partie du groupe arrive plus tard.'],
+ ['21:04','Sas + 1 h 59',1,'Encore là, pour une minute.'],
+ ['21:05','Sas + 2 h',0,'2 h après le sas : la carte disparaît.'],
+ ['23:00 — séance finie','Fin',0,'Après la séance : l’écran de remerciement, sans carte.',1]
+];
+let at=1,dest=true;
+const $=s=>document.querySelector(s);
+function draw(){
+  $('#steps').innerHTML=S.map(([l,t,on],i)=>`<button class="step" data-i="${i}" aria-pressed="${i===at}"><b>${l}</b><span class="tag ${on&&dest?'on':'off'}">${on&&dest?'Carte visible':'Pas de carte'}</span></button>`).join('');
+  const [,,on,why,ended]=S[at],show=on&&dest;
+  $('#why').textContent=dest?why:'Pas de destination réglée : jamais de carte, comme pour les logements.';
+  $('#scr').innerHTML=ended?`<div class="hero"><small>Domaine Solio · Mon bain</small><strong>Bonjour Marie</strong></div><div class="end"><strong>Merci pour votre passage</strong>Revenez quand vous voulez, nous serons ravis de vous retrouver.<div class="card bt">Offrir un bon cadeau</div><div class="card bt">Réserver une autre séance</div></div>`
+  :`<div class="hero"><small>Domaine Solio · Mon bain</small><strong>Bonjour Marie</strong></div>
+  <div class="card"><span class="st">${at>=3?'En cours':'À venir'}</span><b>Bain nordique</b>sam. 13 déc. · 19:00–21:00 · 4 pers.<div class="bt">Prolonger d’une heure</div></div>
+  ${show?'<div class="card est"><small>Itinéraire</small><b>Venir au domaine</b>Domaine Solio<div class="bt">Ouvrir l’itinéraire</div></div>':''}
+  <div class="tiles"><div class="tile">Portail</div><div class="tile">Boutique</div><div class="tile">Infos pratiques</div><div class="tile">Mes commandes</div></div>`;
+}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.i){at=Number(b.dataset.i);}else if(b.id==='dest'){dest=!dest;b.setAttribute('aria-checked',dest);}else return;draw();});
+draw();
+}
+</script>
+</body>
+</html>

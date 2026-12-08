@@ -152,8 +152,6 @@ function buildBathSessionController({
     const state = stateOf(booking, window, at);
     const toStart = Math.round((window.sessionStart.getTime() - at.getTime()) / 1000);
     const space = guest.lodging;
-    const destination = comeToEstate.destinationOf((key) => settingsStore().get(key));
-    const sessionDay = toParisIso(window.sessionStart).slice(0, 10) === toParisIso(at).slice(0, 10);
     const W = STATE_LABELS[lang] || STATE_LABELS.fr;
     return {
       resourceName: booking.resourceName,
@@ -168,8 +166,21 @@ function buildBathSessionController({
       serverNow: at.toISOString(),
       ...(state === 'upcoming' || state === 'heating' ? { countdown: { seconds: toStart, label: countdownLabel(toStart, lang) } } : {}),
       extend: guest.mode === 'ended' || state === 'over' ? { offered: false, reason: 'ENDED' } : extendOffer(guest, lang),
-      ...(destination && sessionDay && state !== 'over' && at < window.sessionStart ? { itinerary: comeToEstate.cardView(destination, lang) } : {}),
     };
+  }
+
+  /** specs/guest-app/guest-app-bath-session-access.md rule 10bis — « Venir au domaine », or null; a demo session shows it in its before-arrival moment only. */
+  function estateCardOf(guest, state, at, lang) {
+    if (guest.mode === 'ended' || state === 'over') return null;
+    const destination = comeToEstate.destinationOf((key) => settingsStore().get(key));
+    if (!destination) return null;
+    const { booking, window } = guest;
+    const shows = guest.demo
+      ? guest.session.demoMoment === 'preArrival'
+      : comeToEstate.sessionCardShows({
+        date: booking.date, sessionEnd: window.sessionEnd, at, arrivedAt: booking.arrivedAt,
+      });
+    return shows ? comeToEstate.cardView(destination, lang) : null;
   }
 
   function gateStateOf(guest, lang) {
@@ -197,6 +208,7 @@ function buildBathSessionController({
       };
     });
     const card = cardOf(guest, lang);
+    const toEstate = estateCardOf(guest, card.state, at, lang);
     const words = ENDED_WORDS[lang] || ENDED_WORDS.fr;
     return publicHttp.ok(res, {
       kind: 'session',
@@ -209,6 +221,7 @@ function buildBathSessionController({
       ...(guest.demo ? demoBlock(guest) : {}),
       guest: { firstName: guest.booking.firstName },
       session: card,
+      ...(toEstate ? { comeToEstate: toEstate } : {}),
       ...(guest.mode === 'before' ? { opensAt: guest.window.start.toISOString() } : {}),
       ...(guest.mode === 'ended' ? {
         ended: {

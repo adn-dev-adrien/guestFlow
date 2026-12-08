@@ -250,7 +250,7 @@ No core file is touched. No new dependency. _(2026-12-08)_ The `resourceBookingO
 
 | guest `components/DemoBar.jsx` | — | T | _(2026-12-08)_ « Bain hors séjour » heading, moment labels per kind, the bar's label (rule 24) |
 | guest `hooks/useSession.jsx`, `services/api.js` | — | T | _(2026-12-08)_ `switchDemo({ resourceId, moment })` |
-| guest `pages/SessionHome.jsx`, `components/ExtendSheet.jsx`, `pages/SessionOrdersPage.jsx` | — | T | _(2026-12-08)_ Gate sheet `state: 'demo'`, « Démo » chip and confirmation line on orders and extension (rules 29-31) |
+| guest `pages/HomePage.jsx` (serves « Mon bain »), `components/ExtendSheet.jsx`, `pages/SessionOrdersPage.jsx` | — | T | _(2026-12-08)_ Gate sheet `state: 'demo'`, « Démo » chip and confirmation line on orders and extension (rules 29-31) |
 | studio `components/DemoLinkSection.jsx` | — | T | _(2026-12-08)_ Line: « Un séjour ou une séance de bain fictifs, sans paiement ni effet réel. À montrer, pas à envoyer à un voyageur. » |
 
 The heating pages (`HomeAutomationPage`, `HeatingRoomPage`, `SetpointStepper`) are unchanged: the server shapes the demo.
