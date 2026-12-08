@@ -36,6 +36,7 @@ const stay = (id, extra = {}) => ({
   firstName: 'Camille', lastName: `Client${id}`, doubleBeds: 1, singleBeds: 0, babyBeds: 0, options: [], resources: [], ...extra,
 });
 const NEXT = (reservations) => ({ date: '2026-11-06', label: 'vendredi 6 novembre', relativeLabel: 'dans 9 jours', reservations });
+// date-literal-ok: the day is the mocked server `today`, not the clock
 const lists = (extra = {}) => dayLists({ today: '2026-10-28', ...extra });
 
 const renderPage = () => render(

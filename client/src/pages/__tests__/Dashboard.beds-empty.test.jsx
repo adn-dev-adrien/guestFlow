@@ -40,6 +40,7 @@ const renderPage = () => render(
 
 const STAY = { id: 1, startDate: '2026-10-25', endDate: '2026-10-27', propertyName: 'Gite', firstName: 'Camille', lastName: 'Martin', options: [], resources: [] };
 
+// date-literal-ok: the day is the mocked server `today`, not the clock
 const day = (arrival) => dayLists({ today: '2026-10-25', arrivals: [arrival] });
 
 beforeEach(() => {

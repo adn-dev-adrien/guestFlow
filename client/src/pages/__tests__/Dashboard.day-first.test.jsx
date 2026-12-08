@@ -46,6 +46,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   mockAuth.user = { roles: ['admin'], enabledPlugins: [] };
   api.getToday.mockResolvedValue({ today: '2026-10-19' });
+  // date-literal-ok: the day is the mocked server `today`, not the clock
   api.getPlanningToday.mockResolvedValue(dayLists({ today: '2026-10-19' }));
   api.getAttention.mockResolvedValue(ATTENTION);
 });
