@@ -81,6 +81,15 @@ items are delivered only during their session — plus one more hour when the ne
 9. **Home** = the « Ma séance » card + the enabled tiles. Modules allowed in a bath space: `session` (new, always
    on), `gate`, `shop`, `booklet`, `orders`, `contacts`. Never `wifi`, `soliomap`, `bath`, heating, home automation,
    the arrival hour or « Venir au domaine »'s lodging card.
+9bis. **One home for lodgings and baths** _(Adrien 2026-12-08: « je veux vraiment la même présentation que les logements […]
+    le code doit être commun. On change juste le contenu »)_. « Mon bain » is drawn by the lodgings' home, not by a page
+    of its own: the same hero, the same top-card slot (« Ma séance » in place of the stay card), the same two-column grid
+    on a tablet and centred grid on a wide screen, the same blocks — tiles, « Venir au domaine » (rule 10bis), « En cours »
+    (the latest order), the booklet strip — and the same ended screen (`EndedHome`: the still, blurred home behind the
+    thank-you card), with the bath's words and its two actions (rule 11). The booklet strip shows only when the space's
+    « Infos pratiques » module is on in the Studio _(Adrien 2026-12-08)_, as a lodging's strip follows its booklet module.
+    No activity suggestion, wifi or bath-planning card: those modules do not exist for a bath (rule 9). Summary:
+    `docs/specs/2026-12-08-bath-home-shared-layout.html`.
 10. **« Ma séance » card** _(Adrien 2026-12-07)_. The resource name, the day, the hours, the party size; a
     countdown before the start (« Dans 2 h 15 »); the bath's state read from the booking, never computed on the
     client: « À venir » → « En chauffe » (ignition done, `ignitionDoneAt`) → « Prêt » (start reached) → « En cours »
@@ -92,7 +101,7 @@ items are delivered only during their session — plus one more hour when the ne
     destination → no card). Placed right under « Ma séance ». Its window is the lodgings' rule, read on the
     session: from **J-2 00:00** Europe/Paris before the session's day, until **2 h after the bath's arrival SAS**
     was validated (`resource_bookings.arrivedAt`, first validation, SQLite UTC); arrival never validated → it goes
-    at the session's end. Never in the ended phase (rule 11). The server decides: `/me/session` carries
+    at the session's end, and it is never shown once the session is over (state « Terminée ») nor in the ended phase (rule 11). The server decides: `/me/session` carries
     `comeToEstate` or not. A demo bath session shows it in its before-arrival moment, as `guest-app-come-to-estate.md`
     rule 11. The J-2 e-mail reveal (that spec's rule 18) does not apply: « Mon bain » is opened from the confirmation.
 11. **Ended.** The thank-you screen of `guest-app-feedback-4-14.md` rule 9c in its bath wording (« Merci pour votre

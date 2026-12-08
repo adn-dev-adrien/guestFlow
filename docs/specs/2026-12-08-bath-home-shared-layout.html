@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mon bain : l'accueil des logements</title>
+<meta name="claude:search" content="Résumé de spec interactif : l'accueil de l'application « Mon bain » reprend la mise en page et le code de l'accueil des logements. On bascule entre avant et après, entre téléphone, tablette et grand écran, et entre séance à venir et séance terminée. Une question finale et un bouton pour copier la réponse.">
+<style>
+/* VOICE: outil calme, papier chaud, encre sapin (DESIGN.md « Maison »).
+   IDEA: un écran d'ordinateur qu'on regarde avant et après, comme dans Safari sur le Mac.
+   PICTURE: l'accueil « Mon bain » dans un cadre de navigateur, à trois largeurs.
+   COLOUR and TYPE: papier #F8F5EF, sapin #2F5D46 ; serif système pour les titres.
+   LAYOUT: constat, commandes, cadre, puis ce qui devient commun et la question. */
+:root{color-scheme:light dark;--bg:light-dark(#F8F5EF,#171a17);--paper:light-dark(#fff,#20241f);--ink:light-dark(#27251F,#ece8de);--mute:light-dark(#6E6A5E,#a7a294);--line:light-dark(rgba(60,54,36,.12),rgba(236,232,222,.14));--fir:light-dark(#2F5D46,#7fb79a);--firT:light-dark(rgba(47,93,70,.09),rgba(127,183,154,.14))}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2{font-family:Georgia,"Times New Roman",serif;font-weight:600;line-height:1.15;text-wrap:balance;margin:0 0 10px}
+h1{font-size:32px}h2{font-size:22px}
+.band{padding:24px max(4vw,16px);max-width:1280px;margin:0 auto}
+.lead{max-width:72ch;color:var(--mute)}
+.ctl{display:flex;flex-wrap:wrap;gap:10px 18px;margin:12px 0}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:22px;overflow:hidden;background:var(--paper)}
+.seg button{min-height:44px;padding:0 16px;border:0;background:none;color:inherit;font:inherit;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--fir);color:#fff}
+.seg button:focus-visible{outline:2px solid var(--fir);outline-offset:-2px}
+.win{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#ece7dc;margin:0 auto;transition:max-width .25s ease}
+.chrome{height:30px;background:#e2ddd2;display:flex;align-items:center;gap:6px;padding:0 12px}
+.chrome i{width:10px;height:10px;border-radius:50%;background:#c9c2b4}
+.chrome span{flex:1;text-align:center;font-size:12px;color:#6E6A5E}
+.app{display:grid;grid-template-columns:70px minmax(0,1fr);background:#f6f3ec;color:#27251F;font-size:13px;min-height:520px}
+.app.ph{grid-template-columns:minmax(0,1fr)}
+.rail{background:#fff;border-right:1px solid rgba(60,54,36,.1);display:flex;flex-direction:column;align-items:center;gap:10px;padding:16px 0;font-size:10px;color:#6E6A5E}
+.rail b{font-family:Georgia,serif;color:#2F5D46;font-size:15px;margin-bottom:10px}
+.rail span{padding:8px 4px;text-align:center}.rail span.on{color:#2F5D46;font-weight:600}
+.app.ph .rail{display:none}
+.hero{height:230px;background:linear-gradient(160deg,#1f3a4d,#0e1a22 60%,#c98a3a);color:#fff;display:flex;flex-direction:column;justify-content:flex-end;padding:0 28px 56px}
+.app.ph .hero{height:190px;padding:0 16px 46px}
+.hero small{opacity:.85}.hero strong{font-family:Georgia,serif;font-size:30px;line-height:1.1}
+.app.ph .hero strong{font-size:23px}
+.c{background:#fff;border:1px solid rgba(60,54,36,.1);border-radius:6px;padding:12px 14px;box-shadow:0 4px 14px rgba(0,0,0,.08)}
+.sess{position:relative;margin:-40px 28px 0;max-width:520px}
+.app.ph .sess{margin:-34px 12px 0}
+.sess .st{display:inline-block;font-size:11px;background:#e7efe9;color:#2F5D46;border-radius:99px;padding:3px 10px;margin-bottom:6px}
+.sess b{display:block;font-size:15px}
+.bt{margin-top:8px;text-align:center;border:1px solid #d9d3c6;border-radius:8px;padding:8px}
+.grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:20px;padding:16px 20px 26px;max-width:1200px}
+.grid.desk{grid-template-columns:minmax(0,1fr);margin:0 auto}
+.grid.one{grid-template-columns:minmax(0,1fr);padding:12px}
+.col{display:grid;gap:12px;align-content:start}
+.est{background:linear-gradient(160deg,#2F5D46,#1d3a2c);color:#fff;border:0}
+.est .bt{background:#fff;color:#2F5D46;border:0;font-weight:600}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.tiles.six{grid-template-columns:repeat(6,minmax(0,1fr))}.tiles.two{grid-template-columns:1fr 1fr}
+.tile{background:#fff;border-radius:6px;padding:12px;min-height:62px;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.rowh{font-family:Georgia,serif;font-size:16px;margin:4px 0 -4px}
+.ong{display:flex;justify-content:space-between;align-items:center}
+.strip{display:flex;gap:10px;overflow:hidden}
+.strip div{flex:0 0 140px;height:96px;border-radius:6px;background:linear-gradient(160deg,#7d8f86,#3c4a43);color:#fff;padding:8px;display:flex;align-items:flex-end;font-weight:600}
+/* avant: ce qu'on voit aujourd'hui */
+.old .grid{display:block;padding:16px 0 26px}
+.old .col{display:contents}
+.old .rowh,.old .ong,.old .strip{display:none}
+.old .tiles{padding:0 16px;margin-top:12px}
+.old .est{margin:12px 28px 0;max-width:520px}
+/* fin */
+.ended .still{filter:blur(3px) saturate(.6);opacity:.55;pointer-events:none}
+.endwrap{position:relative}
+.bye{position:absolute;left:50%;top:150px;transform:translateX(-50%);width:min(380px,90%);text-align:center;background:#fff;border-radius:8px;padding:22px;box-shadow:0 12px 30px rgba(0,0,0,.16)}
+.bye h3{font-family:Georgia,serif;font-size:20px;margin:0 0 6px}
+.bye .bt.p{background:#2F5D46;color:#fff;border:0}
+.oldend{position:relative;margin:-40px 28px 0;max-width:520px}
+.list{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));margin-top:10px}
+.list div{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:12px 16px}
+.list b{display:block}.list p{margin:0;color:var(--mute);font-size:15px}
+fieldset{border:1px solid var(--line);border-radius:14px;background:var(--paper);padding:14px 16px;margin:0}
+legend{font-weight:600;padding:0 4px}
+.opt{display:flex;gap:10px;align-items:flex-start;padding:8px 0;cursor:pointer}
+.opt input{width:20px;height:20px;margin-top:2px;accent-color:var(--fir);flex:none}
+.opt small{display:block;color:var(--mute)}
+textarea{width:100%;min-height:70px;margin-top:12px;font:14px/1.5 ui-monospace,Menlo,monospace;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--paper);color:var(--ink)}
+.btn{min-height:44px;padding:0 20px;border-radius:22px;border:0;background:var(--fir);color:#fff;font:600 15px inherit;cursor:pointer;margin-top:8px}
+.ok{margin-left:10px;color:var(--fir);font-size:14px}
+@media(prefers-reduced-motion:reduce){.win{transition:none}}
+</style>
+</head>
+<body>
+<section class="band">
+  <h1>« Mon bain » prend l'accueil des logements, avec le même code</h1>
+  <p class="lead">Aujourd'hui « Mon bain » a sa propre page d'accueil : sur un grand écran, la carte reste étroite à gauche et le reste s'empile dessous. Proposé : l'accueil des logements devient le seul accueil. Le cadre, la grille, les tuiles, la commande en cours, la bande du livret et l'écran de fin sont communs ; seul le contenu change (« Ma séance » à la place de la carte du séjour).</p>
+  <div class="ctl">
+    <div class="seg" role="group" aria-label="Version"><button data-v="old" aria-pressed="false">Avant</button><button data-v="new" aria-pressed="true">Après</button></div>
+    <div class="seg" role="group" aria-label="Largeur"><button data-w="ph" aria-pressed="false">Téléphone</button><button data-w="tab" aria-pressed="false">Tablette</button><button data-w="desk" aria-pressed="true">Mac, Safari</button></div>
+    <div class="seg" role="group" aria-label="Moment"><button data-m="live" aria-pressed="true">Séance à venir</button><button data-m="end" aria-pressed="false">Séance terminée</button></div>
+  </div>
+  <div class="win" id="win"><div class="chrome"><i></i><i></i><i></i><span>bain.domainesolio.com</span></div><div id="app"></div></div>
+  <p class="lead" style="font-size:14px;margin-top:8px">Exemples : la séance, la commande et les pages sont fictives.</p>
+</section>
+<section class="band">
+  <h2>Ce qui devient commun</h2>
+  <div class="list">
+    <div><b>Le cadre de l'accueil</b><p>Photo, carte du haut, grille à deux colonnes sur tablette, centrée sur grand écran : un seul composant pour les logements et le bain.</p></div>
+    <div><b>Les blocs</b><p>Tuiles, « Venir au domaine », « En cours » (la dernière commande), la bande du livret : les mêmes composants.</p></div>
+    <div><b>L'écran de fin</b><p>Celui des logements (accueil flouté, carte de remerciement au centre), avec les mots et les deux boutons du bain.</p></div>
+    <div><b>Ce qui reste propre au bain</b><p>La carte « Ma séance » et ses actions. Pas de suggestion d'activité ni de wifi : ces modules n'existent pas pour le bain.</p></div>
+  </div>
+  <p class="lead">Risque : on touche l'accueil des logements en le rendant commun. Les tests existants de l'accueil des logements doivent passer sans changement, c'est le garde-fou.</p>
+</section>
+<section class="band">
+  <h2>Question</h2>
+  <fieldset><legend>La colonne de droite du bain</legend>
+    <label class="opt"><input type="radio" name="q" value="0" checked><span>Commande en cours + bande « Infos pratiques » (recommandé)<small>Comme les logements, avec les blocs qui existent pour le bain.</small></span></label>
+    <label class="opt"><input type="radio" name="q" value="1"><span>Commande en cours seulement<small>Les pages restent derrière la tuile « Infos pratiques ».</small></span></label>
+  </fieldset>
+  <textarea id="sum" readonly aria-label="Résumé du choix"></textarea>
+  <button class="btn" id="copy">Copier</button><span class="ok" id="ok" role="status"></span>
+</section>
+<script>
+{
+let v='new',w='desk',m='live',q=0;
+const $=s=>document.querySelector(s);
+const W={ph:'390px',tab:'900px',desk:'1280px'};
+function app(){
+  const ph=w==='ph',tiles=`<div class="tiles ${ph?'two':w==='desk'&&v==='new'?'six':''}">${['Portail','Boutique','Infos pratiques','Contacts'].map(t=>`<div class="tile">${t}</div>`).join('')}</div>`;
+  const sess=`<div class="c sess"><span class="st">À venir</span><b>Bain nordique</b>sam. 13 déc. · 19:00–21:00 · 4 pers.<div style="color:#6E6A5E">Dans 2 h 15</div><div class="bt">Prolonger d’une heure</div></div>`;
+  const est=`<div class="c est"><small>Itinéraire</small><b style="display:block">Venir au domaine</b>Domaine Solio<div class="bt">Ouvrir l’itinéraire</div></div>`;
+  const right=`<div class="rowh">En cours</div><div class="c ong"><span><b>Commande n° 214</b><br>Livrée pendant votre séance, vers 19:30</span>›</div>${q===0?'<div class="rowh">Infos pratiques</div><div class="strip"><div>Comment venir</div><div>Vestiaire</div><div>Règles du bain</div></div>':''}`;
+  const hero=`<div class="hero"><small>Domaine Solio · Mon bain</small><strong>Bonjour Marie</strong></div>`;
+  const gridCls=ph?'grid one':w==='desk'?'grid desk':'grid';
+  const home=`${hero}${sess}<div class="${gridCls}"><div class="col">${est}${tiles}</div><div class="col">${right}</div></div>`;
+  let main;
+  if(m==='end'){
+    main=v==='new'?`<div class="endwrap ended"><div class="still">${hero}<div class="c sess"><b>Bain nordique</b></div><div class="${gridCls}"><div class="col">${tiles}</div></div></div><div class="bye"><h3>Merci pour votre passage</h3>Revenez quand vous voulez, nous serons ravis de vous retrouver.<div class="bt p">Offrir un bon cadeau</div><div class="bt">Réserver une autre séance</div></div></div>`
+      :`${hero}<div class="c oldend">Merci pour votre passage au Domaine Solio. Revenez quand vous voulez, nous serons ravis de vous retrouver.<div class="bt">Offrir un bon cadeau</div><div class="bt">Réserver une autre séance</div></div><div style="padding:12px 16px">${tiles}</div>`;
+  } else main=home;
+  return `<div class="app ${ph?'ph':''} ${v==='old'?'old':''}"><nav class="rail"><b>DS</b><span class="on">Accueil</span><span>Boutique</span><span>Livret</span><span>Commandes</span></nav><div>${main}</div></div>`;
+}
+function draw(){
+  $('#win').style.maxWidth=W[w];$('#app').innerHTML=app();
+  document.querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));
+  document.querySelectorAll('[data-w]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.w===w));
+  document.querySelectorAll('[data-m]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));
+  $('#sum').value='Choix — Mon bain, accueil commun\nColonne de droite : '+(q===0?'Commande en cours + bande « Infos pratiques »':'Commande en cours seulement');
+}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.v)v=d.v;else if(d.w)w=d.w;else if(d.m)m=d.m;
+  else if(b.id==='copy'){navigator.clipboard.writeText($('#sum').value).then(()=>$('#ok').textContent='Copié.',()=>{$('#sum').select();$('#ok').textContent='Sélectionné : ⌘C pour copier.';});return;}
+  else return;draw();});
+document.addEventListener('change',e=>{if(e.target.name==='q'){q=Number(e.target.value);draw();}});
+draw();
+}
+</script>
+</body>
+</html>
