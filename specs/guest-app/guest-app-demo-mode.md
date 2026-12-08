@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Implemented — amendment 3.E-3.F (heating, « Mon bain ») **Approved** 2026-12-08 |
+| **Status** | Implemented — amendment 3.E-3.F (heating, « Mon bain ») **Implemented** 2026-12-08 |
 | **Branch** | `feature/guest-app-demo-mode` |
 | **Created** | 2026-11-27 |
 | **Author** | Adrien |
@@ -292,7 +292,7 @@ before the chevron. The sheet is the app's standard bottom sheet (full width on 
 
 ## 7. Test plan
 
-Implemented: **46 server tests**, **16 guest app tests**, **4 studio tests** (below).
+Implemented: **46 server tests**, **16 guest app tests**, **4 studio tests** (below). Amendment 2026-12-08: **34 server tests** (`guest-app-demo-heating-bath.unit.test.js`) and **3** in `hourly-resources`, **12 guest app tests** (7 + 5); the studio card's copy test follows the new line.
 
 ### Server unit tests — `server/src/plugins/guest-app/tests/guest-app-demo-mode.unit.test.js`
 
@@ -362,6 +362,18 @@ Client: `apps/guest/src/__tests__/DemoBar.demo-bath.test.jsx` (the second headin
 - **The Studio card** also shows the QR (`qrDataUri` in the answer); the Studio's `SettingsPage` is unchanged but for the one component it renders.
 - **The demo bar sends the app home** after a switch and empties the cart; the screens remount so every read starts again for the new lodging.
 - **A demo light** shows its simulated state on the Domotique page for the session (the readings of the other sensors stay the house's).
+
+### As built (2026-12-08) — the amendment
+
+- **A session never crosses midnight** (rule 25). `windowOfSession` answers null for an end that does not follow its start on the same date, and a bath closes at 24:00, so the « placed around now, may cross midnight » of the edge case cannot be built as written. `demoVisit` ends the session at 24:00 instead: a `stay` or `ended` session starts earlier (22:00–24:00 at 23:30), a `preArrival` one is shorter. « Prolonger » is then refused `CLOSED` by the real closing hour, as the edge case wanted. The fall-back night (a wall clock the zone has twice reads back as its second occurrence) moves the session an hour away from « now » until its hours are unambiguous.
+- **« Avant la séance » has no gate tile**, exactly as a real session before its window (`bathModules.js`: the gate belongs to the `session` phase, `/gate` answers `{ state: 'outside' }`). Rule 31's « Votre accès se prépare » is the interactive mock's wording; the real app has nothing to show there, and the demo shows what a real session shows.
+- **The extension is remembered as a number of hours** (`demoCommands.extend` / `extraHours`, keyed on `resourceId:moment`), not as an absolute end: the fictitious session is re-anchored on the half-hour grid at every request, so a stored end would drift. Another choice (another space or moment) reads none; switching back to the same choice finds it again. It lives in `demoCommands` (dropped with the session), not in `demoOrders`.
+- **`extendQuote({ session })` judges only the hour after the fictitious end** on the real planning (`countConflicts`), not the whole range from the session's start: the fictitious hours hold no place and may coincide with a real booking (a real group in the bath at that very moment must not make the demo say « L'heure suivante est déjà réservée »). The closing hour, the 15-minute rule and `ENDED` are the real ones. SDK 2.64.0 (minor: an optional member widened); `guest-app` 1.19.0 and `hourly-resources` 1.28.0 ask for it.
+- **`bathSpaces.listEnabled()` reads the spaces table, not `listAll`**: `listAll` filters on `resources.sellableExternally`, a column of `hourly-resources`, so the demo sheet would fail on a database where that plugin never ran.
+- **A refused switch target** (`propertyId` and `resourceId` together, neither, an unknown or disabled one, a moment outside the three) is a `400 INVALID_INPUT` whose copy is the lodging switch's (« Choose a lodging and a moment of the stay. »).
+- **A heating order in « Avant l'arrivée » / « Après le départ »** is refused `NOT_PILOTABLE` (the rooms stay plain there, rule 21); the `/home` page itself is gated by the modules of the mode, as for a real stay.
+- **The fictitious gate sheet** is one shared component (`DemoGateSheet`), used by the stay's home and the home of « Mon bain ».
+- **A demo extension lands on the order's confirmation** (`?confirmation=1`) so the line « Démo : rien n'a été commandé ni payé. » is read; a real extension still goes to the plain order page.
 
 ## 9. Open questions
 

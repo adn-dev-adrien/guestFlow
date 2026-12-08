@@ -67,6 +67,8 @@ const HARDENINGS = [
   { feature: 'resource booking offer', sdk: '2.33.0', pattern: /\bctx\.resourceBookingOffer\(|\bctx\.core\.resourceBookingOffer\(/ },
   // specs/guest-app/guest-app-bath-session-access.md rules 3, 13 — the « Mon bain » app of an outside bath session.
   { feature: 'outside session app', sdk: '2.63.0', pattern: /\bctx\.outsideSessionApp\(|\bctx\.core\.outsideSessionApp\(/ },
+  // specs/guest-app/guest-app-demo-mode.md rule 30 — the extension quote of a fictitious session (the demo of « Mon bain »): `extendQuote({ session, now })`.
+  { feature: 'extension quote of a fictitious session', sdk: '2.64.0', pattern: /\bextendQuote\(\s*guest\.demo\b/ },
   // specs/plugins/plugins-phase-1-sdk.md rule 53 (specs/pricing/pricing-components.md rule 38) — the shared money helpers.
   { feature: 'shared money helpers', sdk: '2.31.0', pattern: /coreModule\(\s*['"`]money['"`]/ },
   // specs/sas/outside-booking-sas.md rules 36-37 (SDK 2.32.0) — the generic suggested-articles lists and their sale contexts.

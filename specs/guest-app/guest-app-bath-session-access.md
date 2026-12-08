@@ -8,6 +8,7 @@
 | **Author** | Adrien |
 | **Related PR** | (link once opened) |
 | **Summary for decision** | [`docs/specs/2026-12-07-guest-app-bath-session-access.html`](../../docs/specs/2026-12-07-guest-app-bath-session-access.html) |
+| **Demo** | The demo link also shows « Mon bain » (fictitious session, simulated orders, extension and gate): `guest-app-demo-mode.md` rules 24-32 (2026-12-08). |
 
 ---
 

@@ -632,7 +632,8 @@ test('rule 15: every write route of the guest API is accounted for — a new one
       'POST /shop/delivery-slots', // read-only
       'POST /shop/resources/:id/shifts', // simulated (guest-arrival-time-demo.unit.test.js)
       // « Mon bain » (specs/guest-app/guest-app-bath-session-access.md): the routes of a session opened from an outside booking's link sit before the stay's of the same path and hand every other
-      // guest over to it (`next('route')`). A demo session on a bath space reaches them: orders and extension are simulated (rules 29-30, guest-app-demo-heating-bath.unit.test.js).
+      // guest over to it (`next('route')`).
+      // A demo session on a bath space reaches them: orders and extension are simulated (specs/guest-app/guest-app-demo-mode.md rules 29-30, guest-app-demo-heating-bath.unit.test.js).
       'POST /orders', 'POST /orders/quote', 'POST /orders/:id/abandon', 'POST /shop/delivery-slots', 'POST /session/extend', 'POST /session/extend/quote',
     ].sort());
   } finally {
