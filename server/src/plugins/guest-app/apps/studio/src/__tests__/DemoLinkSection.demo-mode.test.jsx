@@ -18,7 +18,7 @@ describe('DemoLinkSection (rules 1, 2)', () => {
     api.demoLink.mockResolvedValue(LINK);
     renderStudio(<DemoLinkSection />);
     expect(await screen.findByText('https://sejour.example.test/d/abc')).toBeInTheDocument();
-    expect(screen.getByText('Un séjour fictif, sans paiement ni effet réel. À montrer, pas à envoyer à un voyageur.')).toBeInTheDocument();
+    expect(screen.getByText('Un séjour ou une séance de bain fictifs, sans paiement ni effet réel. À montrer, pas à envoyer à un voyageur.')).toBeInTheDocument();
     expect(screen.getByRole('img', { name: 'QR code du lien de démo' })).toHaveAttribute('src', LINK.qrDataUri);
     expect(screen.getByRole('link', { name: 'Ouvrir' })).toHaveAttribute('href', LINK.url);
   });

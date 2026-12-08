@@ -96,7 +96,8 @@ export const api = {
   openLodging: (lodgingCode) => once('POST', '/sessions', { body: { lodgingCode } }),
   // specs/guest-app/guest-app-demo-mode.md rules 1, 7 — the demo link opens a demo session; the demo bar switches its lodging and moment.
   openDemo: (demoToken) => once('POST', '/sessions/demo', { body: { demoToken } }),
-  switchDemo: (propertyId, moment) => request('POST', '/sessions/demo/switch', { body: { propertyId, moment } }),
+  // `{ propertyId, moment }` for a lodging, `{ resourceId, moment }` for a « Mon bain » space (rule 27): exactly one target.
+  switchDemo: (choice) => request('POST', '/sessions/demo/switch', { body: choice }),
   lookup: (lastName, reservationNumber) => once('POST', '/sessions/lookup', { body: { lastName, reservationNumber } }),
   me: (options) => request('GET', '/me', options),
   lodging: (options) => request('GET', '/lodging', options),

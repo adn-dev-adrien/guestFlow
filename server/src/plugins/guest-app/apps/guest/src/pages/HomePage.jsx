@@ -24,6 +24,7 @@ import PhotoCard from '../components/PhotoCard';
 import Icon from '../components/Icon';
 import InstallPrompt from '../components/InstallPrompt';
 import BottomSheet from '../components/BottomSheet';
+import DemoGateSheet from '../components/DemoGateSheet';
 import ErrorAlert from '../components/ErrorAlert';
 import WifiBlock from '../components/blocks/WifiBlock';
 import EndedHome, { DEFAULT_HERO } from '../components/EndedHome';
@@ -281,13 +282,7 @@ export default function HomePage() {
         <h3>{t('wifi.title')}</h3>
         {lodging.wifi ? <WifiBlock block={{ available: true, ...lodging.wifi }} onCopy={async (text) => { if (await copyText(text)) toast(t('common.copied')); }} /> : null}
       </BottomSheet>
-      <BottomSheet open={sheet === 'gate'} onClose={() => setSheet(null)} label={gateTile ? gateTile.label : ''}>
-        <h3>{gateTile ? gateTile.label : ''}</h3>
-        <p>{t('demo.gateIntro')}</p>
-        <p>{t('demo.gateCode')}</p>
-        <div className="keypad" aria-label={t('demo.gateCode')}>{gateInfo && gateInfo.code}</div>
-        <p className="demoline">{t('demo.gateNote')}</p>
-      </BottomSheet>
+      <DemoGateSheet open={sheet === 'gate'} onClose={() => setSheet(null)} label={gateTile ? gateTile.label : ''} code={gateInfo && gateInfo.code} />
       <BottomSheet open={sheet === 'contacts'} onClose={() => setSheet(null)} label={t('contacts.title')}>
         <h3>{t('contacts.title')}</h3>
         <LodgingContacts />

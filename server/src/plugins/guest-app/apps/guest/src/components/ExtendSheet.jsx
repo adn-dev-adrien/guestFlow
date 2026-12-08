@@ -44,7 +44,8 @@ export default function ExtendSheet({ open, onClose, onDone }) {
       if (out.paymentUrl) { window.location.assign(out.paymentUrl); return; }
       await onDone();
       onClose();
-      if (out.orderId) navigate(`/commandes/${out.orderId}`);
+      // A demo extension lands on the confirmation, which says nothing was ordered or paid (specs/guest-app/guest-app-demo-mode.md rule 30).
+      if (out.orderId) navigate(`/commandes/${out.orderId}${out.demo ? '?confirmation=1' : ''}`);
     } catch (err) {
       setError(err);
     } finally {
