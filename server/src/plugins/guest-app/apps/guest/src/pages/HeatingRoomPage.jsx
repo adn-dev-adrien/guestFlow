@@ -8,12 +8,12 @@ import { useCallback, useState } from 'react';
 import { Navigate, useParams } from 'react-router';
 import AppBar from '../components/AppBar';
 import Banner from '../components/Banner';
+import CurveChart from '../components/CurveChart';
 import ErrorAlert from '../components/ErrorAlert';
 import Icon from '../components/Icon';
 import SetpointStepper from '../components/SetpointStepper';
 import Skeleton from '../components/Skeleton';
 import Switch from '../components/Switch';
-import TemperatureCurve from '../components/TemperatureCurve';
 import { useHeatingCommand } from '../hooks/useHeatingCommand';
 import { useHome } from '../hooks/useHome';
 import { useOnline } from '../hooks/useOnline';
@@ -22,28 +22,43 @@ import { useT } from '../i18n';
 
 export function RoomHeader({ room, data, online, t }) {
   const { heating } = room;
+  const { curve } = heating;
+  const [inspected, setInspected] = useState(null);
+  const reading = curve && inspected !== null ? curve.readings[inspected] : null;
   const live = online && data.live;
   let eyebrow = t('smartHome.offlineShort');
   if (online) eyebrow = live && heating.at ? `${t('smartHome.live')} · ${heating.at}` : `${t('smartHome.lastReading')}${data.updated ? ` · ${data.updated}` : ''}`;
-  const { curve } = heating;
   const facts = [
     curve ? t('smartHome.minMax', { min: curve.min, max: curve.max }) : null,
     room.humidity ? t('smartHome.humidity', { v: room.humidity }) : null,
   ].filter(Boolean);
+  const read = reading && reading.ago ? [reading.ago] : facts;
   return (
     <div className="hr-head">
-      {curve ? <TemperatureCurve points={curve.points} level={curve.setpointY} label={t('heating.curve')} /> : null}
+      {curve ? (
+        <CurveChart
+          series={[{ id: 'temperature', points: curve.points }]}
+          levels={curve.setpointY !== null ? [{ y: curve.setpointY, label: curve.setpointLabel }] : []}
+          ticks={curve.ticks}
+          label={t('heating.curve')}
+          onInspect={setInspected}
+        />
+      ) : null}
       <div className="hr-in">
-        <p className="eb"><span className={`live-dot${live ? '' : ' muted'}`} aria-hidden="true" />{eyebrow}</p>
-        <p className="sh-big">
-          {room.temperature !== null ? <>{room.temperature}<span>°</span></> : <span className="na">{t('smartHome.unavailable')}</span>}
+        <p className="eb">
+          {reading ? reading.at : <><span className={`live-dot${live ? '' : ' muted'}`} aria-hidden="true" />{eyebrow}</>}
         </p>
-        {facts.length ? <p className="hr-facts">{facts.join(' · ')}</p> : null}
+        <p className="sh-big">
+          {reading ? <>{reading.value.replace(/°$/, '')}<span>°</span></> : null}
+          {!reading && room.temperature !== null ? <>{room.temperature}<span>°</span></> : null}
+          {!reading && room.temperature === null ? <span className="na">{t('smartHome.unavailable')}</span> : null}
+        </p>
+        {read.length ? <p className="hr-facts">{read.join(' · ')}</p> : null}
       </div>
+      <p className="sr-only" aria-live="polite">{reading ? `${reading.at}, ${reading.value}` : ''}</p>
       {curve ? (
         <div className="hr-axis">
           <span>{t('heating.ago10')}</span>
-          <span>{heating.on ? t('heating.axisSetpoint', { v: heating.setpoint }) : ''}</span>
           <span>{t('smartHome.now')}</span>
         </div>
       ) : null}

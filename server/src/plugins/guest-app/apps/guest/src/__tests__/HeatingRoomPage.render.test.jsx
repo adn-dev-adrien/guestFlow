@@ -17,16 +17,16 @@ describe('Chauffage — the room page (rules 16-19)', () => {
     expect(screen.getByText('min 12,7° · max 19,4° · Humidité 54 %')).toBeInTheDocument();
     expect(screen.getByRole('img', { name: 'Température de la pièce sur les 10 dernières heures' })).toBeInTheDocument();
     expect(screen.getByText('il y a 10 h')).toBeInTheDocument();
-    expect(screen.getByText('consigne 20,0°')).toBeInTheDocument();
+    expect(screen.queryByText('consigne 20,0°')).toBeNull();
     expect(screen.getByText('maintenant')).toBeInTheDocument();
     expect(screen.getByRole('switch', { name: 'Chauffage' })).toHaveAttribute('aria-checked', 'true');
-    expect(screen.getByText('Chauffe jusqu’à 20,0 °C')).toBeInTheDocument();
+    expect(screen.getByText('Chauffe')).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 2, name: 'Consigne' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Consigne, toucher pour saisir : 20,0/ })).toBeInTheDocument();
   });
 
   it('frost: the switch is off, « Hors gel », and no setpoint card', async () => {
-    open(heatingOf({ on: false, state: 'frost', stateLabel: 'Hors gel', statusLine: 'Hors gel', curve: { ...heatingOf().curve, setpointY: null } }));
+    open(heatingOf({ on: false, state: 'frost', stateLabel: 'Hors gel', statusLine: 'Hors gel', curve: { ...heatingOf().curve, setpointY: null, setpointLabel: null } }));
     expect(await screen.findByRole('switch', { name: 'Chauffage' })).toHaveAttribute('aria-checked', 'false');
     expect(screen.getByText('Hors gel')).toBeInTheDocument();
     expect(screen.queryByRole('heading', { level: 2, name: 'Consigne' })).toBeNull();

@@ -239,7 +239,6 @@
  "heating.outOfRange": "Entre {min} et {max} °C",
  "heating.offStep": "Par pas de 0,5 °C",
  "heating.ago10": "il y a 10 h",
- "heating.axisSetpoint": "consigne {v}°",
  "heating.offline": "Hors connexion : le chauffage se commande de nouveau dès le retour du réseau.",
  "heating.curve": "Température de la pièce sur les 10 dernières heures",
  "heating.openRoom": "{room} : {t} degrés, {state}",
