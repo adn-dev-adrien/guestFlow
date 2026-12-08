@@ -1,6 +1,6 @@
 /**
  * Slot algebra for an hourly-scheduled resource
- * (specs/hourly-resource-quantity-and-sas-scheduling.md §3.3 / §3.4).
+ * (specs/resources/hourly-resource-quantity-and-sas-scheduling.md §3.3 / §3.4).
  *
  * Answers one question: for each day of a stay, which start times can the guest actually take, and
  * when they can't — why. A slot is bookable only when it is inside the opening window, not in the
@@ -137,28 +137,30 @@ function isOnGrid(start, dayStart, norm) {
 }
 
 /**
- * The start times worth offering on a day: the regular grid, **plus** the exact moment a previous
- * use's remise en état finishes.
+ * The start times worth offering on a day: the regular grid, **plus** the two starts chained to each
+ * use of the resource.
  *
  * A bath used until 14:00 with a 15-minute reset is free from 14:15 — but a whole-hour grid would
  * only offer 16:00, because 15:00 still collides with the buffer. That is an hour and three quarters
- * of a hot bath thrown away. So the reset-end is offered as its own start; the whole hour is shifted
- * only in that case, never arbitrarily
- * (specs/hourly-resource-quantity-and-sas-scheduling.md §3.4 rule 20.bis).
+ * of a hot bath thrown away. So the reset-end is offered as its own start (the « after » start), and
+ * so is the start whose session ends exactly one reset before the next use (the « before » start,
+ * which depends on the session length). The whole hour is shifted only in those cases, never
+ * arbitrarily (specs/resources/session-start-after-reset.md rules 1-3).
  */
-function candidateStarts({ norm, ranges, dayStart }) {
+function candidateStarts({ norm, ranges, dayStart, sessionMinutes = norm.minDuration }) {
   const fits = (start) => {
     const offset = start - dayStart;
-    return offset >= norm.openMinutes && offset + norm.minDuration <= norm.closeMinutes;
+    return offset >= norm.openMinutes && offset + sessionMinutes <= norm.closeMinutes;
   };
   const starts = new Map(); // absolute start → offGrid
-  for (let offset = norm.openMinutes; offset + norm.minDuration <= norm.closeMinutes; offset += norm.slotMinutes) {
+  for (let offset = norm.openMinutes; offset + sessionMinutes <= norm.closeMinutes; offset += norm.slotMinutes) {
     starts.set(dayStart + offset, false);
   }
   for (const range of ranges) {
-    const start = range.end + norm.turnover;
-    if (!fits(start) || starts.has(start)) continue;
-    starts.set(start, !isOnGrid(start, dayStart, norm));
+    for (const start of [range.end + norm.turnover, range.start - norm.turnover - sessionMinutes]) {
+      if (!fits(start) || starts.has(start)) continue;
+      starts.set(start, !isOnGrid(start, dayStart, norm));
+    }
   }
   return [...starts.entries()]
     .sort((a, b) => a[0] - b[0])
@@ -172,7 +174,7 @@ function candidateStarts({ norm, ranges, dayStart }) {
  *
  * `canIgnite(absoluteMinutes)` is the caller's say on who lights the resource: a block that starts cold
  * needs someone at `start − heatUpMinutes`, and when the caller answers no it is `staff`
- * (specs/guest-app.md rule 31). Without one, every ignition is possible — the operator lights it.
+ * (specs/guest-app/guest-app.md rule 31). Without one, every ignition is possible — the operator lights it.
  */
 function classifyBlock({
   norm, ranges, dayClosed, start, end, notBefore, notAfter = Infinity, canIgnite = null, heatFrom = notBefore,
@@ -191,7 +193,7 @@ function classifyBlock({
   // Thermal readiness: warm → the turnover (already enforced above) is the only wait;
   // cold → the resource has to be brought up to temperature first.
   // `heatFrom` is when the heating can begin: `notBefore` unless the caller knows better (the guest app counts it
-  // from now, a week before the arrival — specs/guest-app.md rule 79).
+  // from now, a week before the arrival — specs/guest-app/guest-app.md rule 79).
   if (!warm && start < heatFrom + norm.heatUp) return { state: 'heating', warm };
   if (!warm && norm.heatUp > 0 && canIgnite && !canIgnite(start - norm.heatUp)) return { state: 'staff', warm };
   return { state: 'free', warm };
@@ -210,13 +212,15 @@ function classifyBlock({
  * @param {number}   args.notAfter      absolute minutes: the check-out
  * @param {number}   [args.heatFrom]    absolute minutes the heating can start from (default `notBefore`)
  * @param {Function} [args.canIgnite]   absolute minutes → whether someone can light the resource then
+ * @param {number}   [args.sessionMinutes] session length the slots are built for (default the resource's minimum)
  * @returns {object[]} `[{ date, weekdayLabel, closed, occupancy, slots }]`
  */
 function buildDays({
   resource, dayRate = 0, stayDates = [], occupancy = [], pending = [], notBefore = -Infinity, notAfter = Infinity, canIgnite = null,
-  heatFrom = notBefore,
+  heatFrom = notBefore, sessionMinutes = null,
 }) {
   const norm = normalizeResource(resource);
+  const length = Math.max(norm.minDuration, Number(sessionMinutes) || 0);
   // Pending blocks gate the slots exactly like a saved booking — they hold their slot and keep the
   // resource warm for the next one — but they are kept OUT of the displayed strip: that strip exists
   // to show the operator somebody ELSE's bookings, to place next to them. The operator's own
@@ -234,13 +238,13 @@ function buildDays({
     const dayClosed = !norm.openDays.includes(weekdayOf(date)) || norm.closedDays.includes(date);
     const slots = [];
 
-    for (const { start, offGrid } of candidateStarts({ norm, ranges, dayStart })) {
-      const end = start + norm.minDuration;
+    for (const { start, offGrid } of candidateStarts({ norm, ranges, dayStart, sessionMinutes: length })) {
+      const end = start + length;
       const { state, warm } = classifyBlock({
         norm, ranges, dayClosed, start, end, notBefore, notAfter, canIgnite, heatFrom,
       });
       // The grid is shown whole — a blocked slot has to say WHY. An off-grid start exists only to
-      // offer the moment a reset ends, so it earns its place only when it is actually bookable;
+      // chain a session to another use, so it earns its place only when it is actually bookable;
       // otherwise it would be a stray odd time explaining nothing.
       if (offGrid && state !== 'free') continue;
       const startLabel = minutesToTime(start);
@@ -250,8 +254,8 @@ function buildDays({
         end: endLabel,
         state,
         warm,
-        // « Enchaîne un passage » — this start exists because a reset finishes exactly here.
-        afterReset: offGrid,
+        // « Enchaîne un passage » — this start exists because it sits right against another use's reset.
+        chained: offGrid,
         supplement: eveningSupplement([{ start: startLabel, end: endLabel }], supplementCfg),
       });
     }
@@ -261,7 +265,7 @@ function buildDays({
       weekdayLabel: weekdayLabel(date),
       closed: dayClosed,
       // Times only — the SAS is run with the guest standing there, so no other client is named
-      // (specs/hourly-resource-quantity-and-sas-scheduling.md §3.4 rule 19).
+      // (specs/resources/hourly-resource-quantity-and-sas-scheduling.md §3.4 rule 19).
       occupancy: visibleRanges
         .filter((r) => r.start >= dayStart && r.start < dayStart + MINUTES_PER_DAY)
         .map((r) => ({ start: minutesToTime(r.start), end: minutesToTime(r.end) })),
@@ -270,17 +274,34 @@ function buildDays({
   });
 }
 
+/** On the grid, or chained to a use: starting as its reset ends, or ending one reset before it starts. */
+function isLegitStart(norm, ranges, start, end) {
+  const dayStart = Math.floor(start / MINUTES_PER_DAY) * MINUTES_PER_DAY;
+  return isOnGrid(start, dayStart, norm)
+    || ranges.some((range) => range.end + norm.turnover === start || end + norm.turnover === range.start);
+}
+
+/** Is the start of `block` one a session may take — on the grid or chained to a use of `occupancy`? */
+function isAllowedStart({ resource, block, occupancy = [] }) {
+  return isLegitStart(
+    normalizeResource(resource), toRanges(occupancy), toAbsMinutes(block.date, block.start), toAbsMinutes(block.date, block.end),
+  );
+}
+
 /**
  * Authoritative check for one block the client wants to place. The picker only ever offers bookable
  * slots, but the payload it works from can be stale by the time it commits — so the commit re-runs
  * this and refuses rather than double-booking (§3.4 rule 27).
  *
+ * @param {boolean} [heldStart] skip the grid-or-chained test (the block is the buyer's own hold)
+ * @param {object[]} [neighbours] `[{ date, start, end }]` the other blocks of the same request: the start may chain to
+ *   them (a before start placed ahead of a block judged later), but they never count against capacity here
  * @returns {{ ok: true } | { ok: false, reason: string }} reason ∈
  *   `duration | closed | past | taken | heating | staff | budget`
  */
 function validateBlock({
   resource, block, occupancy = [], notBefore = -Infinity, notAfter = Infinity, remainingMinutes = Infinity, canIgnite = null,
-  heatFrom = notBefore,
+  heatFrom = notBefore, heldStart = false, neighbours = [],
 }) {
   const norm = normalizeResource(resource);
   const ranges = toRanges(occupancy);
@@ -291,11 +312,11 @@ function validateBlock({
   const duration = end - start;
   if (duration < norm.minDuration) return { ok: false, reason: 'duration' };
   if (duration % norm.slotMinutes !== 0) return { ok: false, reason: 'duration' };
-  // A start is legitimate when it sits on the grid, or when it is exactly the moment a previous
-  // use's reset finishes — the only case where the whole hour is shifted (§3.4 rule 20.bis).
-  const dayStart = Math.floor(start / MINUTES_PER_DAY) * MINUTES_PER_DAY;
-  const afterAReset = ranges.some((range) => range.end + norm.turnover === start);
-  if (!isOnGrid(start, dayStart, norm) && !afterAReset) return { ok: false, reason: 'duration' };
+  // A start is legitimate when it sits on the grid, or when it is chained to a use: it starts as that
+  // use's reset ends, or its own reset ends as that use starts. `heldStart`: the caller vouches the
+  // block is the buyer's own hold, which stays valid when the use it chained to went away
+  // (specs/resources/session-start-after-reset.md rules 7-8).
+  if (!heldStart && !isLegitStart(norm, [...ranges, ...toRanges(neighbours)], start, end)) return { ok: false, reason: 'duration' };
   if (duration > remainingMinutes) return { ok: false, reason: 'budget' };
 
   const dayClosed = !norm.openDays.includes(weekdayOf(block.date)) || norm.closedDays.includes(String(block.date));
@@ -308,6 +329,7 @@ function validateBlock({
 module.exports = {
   buildDays,
   validateBlock,
+  isAllowedStart,
   toAbsMinutes,
   minutesToTime,
   weekdayLabel,

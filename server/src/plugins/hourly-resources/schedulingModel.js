@@ -356,6 +356,7 @@ function createModel(database) {
         notBefore,
         notAfter,
         remainingMinutes: budgetMinutes,
+        neighbours: blocks.filter((other) => other !== block && Number(other?.resourceId) === Number(block.resourceId)),
       });
       if (!verdict.ok) return { ok: false, block, reason: verdict.reason };
 

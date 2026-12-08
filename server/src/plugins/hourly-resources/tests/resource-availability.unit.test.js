@@ -223,6 +223,7 @@ test('NON-REGRESSION: heatUp = 0 + retention = 0 reproduces the pre-thermal clas
   assert.deepEqual(states, [
     '11:00:past',
     '12:00:free',
+    '12:45:free',   // …the start whose session ends one reset before the use (session-start-after-reset rule 1)
     '13:00:taken',  // turnover before the use
     '14:00:taken',  // the use itself
     '15:00:taken',  // turnover after the use
@@ -392,7 +393,7 @@ test('after a use, the moment the reset ends is offered even off the whole hour'
   assert.ok(slot, 'the reset-end must be offered as its own start');
   assert.equal(slot.state, 'free');
   assert.equal(slot.end, '16:15');
-  assert.equal(slot.afterReset, true, 'flagged so the picker can say « enchaîne »');
+  assert.equal(slot.chained, true, 'flagged so the picker can say « enchaîne »');
   assert.equal(slot.warm, true, 'and the bath is of course still hot');
 });
 
@@ -431,7 +432,7 @@ test('a reset-end that lands on the grid stays a normal grid slot', () => {
   });
   const slot = slotAt(days, '2026-09-11', '15:00');
   assert.equal(slot.state, 'free');
-  assert.equal(slot.afterReset, false);
+  assert.equal(slot.chained, false);
 });
 
 test('chaining: a block placed at 15:15 opens the next reset-end at 16:30', () => {
@@ -445,7 +446,7 @@ test('chaining: a block placed at 15:15 opens the next reset-end at 16:30', () =
   assert.equal(slotAt(days, '2026-09-11', '15:15'), undefined);
   const next = slotAt(days, '2026-09-11', '16:30');
   assert.equal(next.state, 'free');
-  assert.equal(next.afterReset, true);
+  assert.equal(next.chained, true);
 });
 
 test('validateBlock accepts a start that is exactly a reset-end, and refuses other odd times', () => {

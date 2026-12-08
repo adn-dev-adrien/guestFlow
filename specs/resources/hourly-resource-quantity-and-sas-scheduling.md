@@ -206,7 +206,7 @@ offers **only slots that are genuinely bookable** — open, free, not in the pas
     14:00 with a 15-minute reset is available at **14:15**. On a whole-hour grid the first offer would
     be 16:00 — an hour and three quarters of an already-hot bath thrown away. So `previous end +
     turnoverMinutes` becomes a candidate start of its own.
-    - **The whole hour is shifted ONLY in that case.** No other off-grid time is ever invented.
+    - **The whole hour is shifted ONLY in that case.** No other off-grid time is ever invented (amended 2026-12-08: no other than the two chained starts).
     - It is offered **only when it is genuinely bookable**; an off-grid start that is taken, heating
       or past is not rendered at all — unlike a grid slot, it explains nothing, it is purely an extra
       opportunity.
@@ -214,6 +214,11 @@ offers **only slots that are genuinely bookable** — open, free, not in the pas
     - The picker labels it **« enchaîne »**, so an odd time reads as an opportunity rather than a bug.
     - The commit re-validates it: a start is legitimate when it sits on the grid **or** is exactly a
       reset-end. Any other odd time is refused with `reason: 'duration'`.
+    - **Amended 2026-12-08** (`specs/resources/session-start-after-reset.md`): the same rule now holds on every channel (the
+      site, a gift voucher's use, « Mon bain », the guest app shop, not the picker alone), and a second chained start exists —
+      the one whose session ends exactly one reset before the next use (`next start − turnover − session length`). The
+      slot flag `afterReset` is renamed `chained`; outside payloads do not carry it. A start is legitimate on the grid, as a
+      reset-end, or as a before start; the buyer's own hold keeps its start even when the use it chained to is gone.
 21. **Only bookable slots are tappable; the rest are greyed with a reason.** The server returns every
     slot of every stay day with an explicit state, and the picker renders — never hides — them:
 
@@ -221,7 +226,7 @@ offers **only slots that are genuinely bookable** — open, free, not in the pas
     |---|---|---|
     | `free` | bookable now | outlined chip, tappable |
     | `free` + `warm: true` | bookable **and still hot** (rule 12 hot path) | outlined chip + 🔥 « encore chaude » |
-    | `free` + `afterReset: true` | an off-grid start opened by a reset ending (rule 20.bis) | outlined chip + « enchaîne » |
+    | `free` + `chained: true` | an off-grid start opened by a reset ending (rule 20.bis) | outlined chip + « enchaîne » |
     | `taken` | capacity reached (rule 15) | greyed, « réservé », not tappable |
     | `heating` | blocked only by the montée en chauffe (rule 12 cold path) | greyed, « montée en chauffe » |
     | `past` | before `notBefore` (rule 13) | greyed, « passé » |
@@ -658,7 +663,7 @@ new file, next to the assertions they replace (three of which pinned the old, bu
       exactly** (**non-regression guard for every existing resource**, rule 16)
 - [x] `pending` in-run blocks count as occupancy (rule 25): placing 15:00–16:00 makes 15:00 `taken` and
       16:15 `free` + `warm`
-- [x] **rule 20.bis** — a use ending 15:00 with a 15-min reset offers `15:15`, flagged `afterReset`,
+- [x] **rule 20.bis** — a use ending 15:00 with a 15-min reset offers `15:15`, flagged `chained`,
       inserted in chronological order between 15:00 and 16:00; nothing off-grid appears without an
       occupancy; a reset-end that cannot fit the minimum is not offered; a reset-end landing on the
       grid stays an ordinary grid slot; placing at 15:15 chains the next offer to 16:30

@@ -186,7 +186,7 @@ function createPublicSessionService({
    * The composition of a choice, priced by the engine. `checkSlot: false` is the confirmation of a payment, where the slot is judged by the booking itself.
    * → `{ ok: true, resource, date, time, endTime, fulfilments, lines, dueCents, view }` | a refusal.
    */
-  function compose(request, { checkSlot = true, weekendWindow = null } = {}) {
+  function compose(request, { checkSlot = true, weekendWindow = null, holdRef = null } = {}) {
     const parts = START.exec(String(request.start || ''));
     if (!parts) return refuse('SLOT_INVALID', 'Créneau invalide.');
     const [, date, time] = parts;
@@ -200,7 +200,7 @@ function createPublicSessionService({
     // Rule 8 of specs/resources/hourly-weekend-window.md — an order is priced with the weekend window in force when it was made, and carries it until it is paid.
     const windowOfOrder = weekendWindow || offer.weekendWindow({ resourceId: resource.id });
     const priced = offer.quote({
-      resourceId: resource.id, date, start: time, coveredBand: bandAt(resource, time), coveredMinutes: minutes, coveredPeriod: null, extraMinutes: 0, weekendWindow: windowOfOrder,
+      resourceId: resource.id, date, start: time, coveredBand: bandAt(resource, time), coveredMinutes: minutes, coveredPeriod: null, extraMinutes: 0, weekendWindow: windowOfOrder, excludeHoldRef: holdRef,
     });
     if (!priced.ok) return refuse(priced.code, priced.message, 409);
     if (checkSlot) {
@@ -547,12 +547,12 @@ function createPublicSessionService({
     if (!order) return sdk.coreModule('basketRefundOutcome').notHonoured('séance introuvable');
     if (order.state === 'booked') return { effect: 'session-already-booked' };
     if (Number(amountCents) !== order.dueCents) return unhonoured(order, 'montant payé différent du prix de la séance');
+    const stillHeld = order.state === 'held';
     const composed = compose({
       resourceId: order.resourceId, start: `${order.date}T${order.startTime}`, minutes: order.minutes, people: order.people, addOns: JSON.parse(order.addOns || '[]'),
-    }, { checkSlot: false, weekendWindow: windowOfOrderRow(order) });
+    }, { checkSlot: false, weekendWindow: windowOfOrderRow(order), holdRef: stillHeld ? holdRefOf(order) : null });
     if (!composed.ok) return unhonoured(order, composed.message);
     if (composed.dueCents !== order.dueCents) return unhonoured(order, 'prix modifié depuis la commande');
-    const stillHeld = order.state === 'held';
     let done;
     try {
       done = transaction(() => {

@@ -152,7 +152,9 @@ function createScheduler(database) {
     const accepted = [];
     const results = [];
     order.forEach(({ session, index }) => {
-      const verdict = validateBlock({ resource, block: session, occupancy: [...stored, ...accepted], ...bounds, canIgnite: ignite });
+      const verdict = validateBlock({
+        resource, block: session, occupancy: [...stored, ...accepted], ...bounds, canIgnite: ignite, neighbours: asked.filter((other) => other !== session),
+      });
       results[index] = { ...session, ok: verdict.ok, ...(verdict.ok ? {} : { reason: verdict.reason }) };
       if (verdict.ok) accepted.push(session);
     });

@@ -281,7 +281,7 @@ function createContext(id, {
     },
     // SDK 2.33.0 (rules 25, 29, 53 of the campaigns spec) — what another plugin may ask of the plugin that owns the outside bookings of an hourly resource,
     // handed out as `ctx.core.resourceBookingOffer()`; one per instance:
-    //   freeSlots({ resourceId, from, to, minutes, band? })  → `{ horizonUntil, days: [{ date, slots: [{ start, end }] }] }`, bounded by the resource's horizon;
+    //   freeSlots({ resourceId, from, to, minutes, band? })  → `{ horizonUntil, days: [{ date, slots: [{ start, end }] }] }`, bounded by the resource's horizon; the starts are the slot grid plus those chained to another use (its reset end, or one reset before it — specs/resources/session-start-after-reset.md);
     //   quote({ resourceId, date, start, coveredBand, coveredMinutes, extraMinutes, coveredPeriod?, judgeHeat? }) → the engine's priced breakdown of a session partly covered in advance;
     //     `coveredPeriod: null` is a session with no reference period (no supplement, judged by its own placed price); `judgeHeat: false` (a payment's reading) does not judge the hour by the heating delay;
     //   hold({ resourceId, date, start, end, ref, minutes? }) / release(ref)  a slot held for a few minutes, blocking every availability read;
