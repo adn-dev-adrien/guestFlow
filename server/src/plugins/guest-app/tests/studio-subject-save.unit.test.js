@@ -51,7 +51,7 @@ test('rule 11: a refusal is 422 { message, errors } and the errors are keyed by 
   });
   assert.equal(res.status, 422);
   assert.deepEqual(Object.keys(res.body.errors).sort(), ['contacts.1.name', 'contacts.2.name', 'wifi.network', 'wifi.password']);
-  assert.equal(res.body.errors['wifi.network'], 'Nom du réseau : à renseigner.');
+  assert.equal(res.body.errors['wifi.network'], 'Le nom du réseau est obligatoire quand le wifi est disponible.');
   assert.equal(res.body.errors['wifi.password'], 'Mot de passe : 128 caractères au plus.');
   assert.equal(res.body.errors['contacts.2.name'], 'Nom : 80 caractères au plus.');
   assert.equal(res.body.message, Object.values(res.body.errors)[0]);

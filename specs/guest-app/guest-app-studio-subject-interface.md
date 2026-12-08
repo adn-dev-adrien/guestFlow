@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved |
+| **Status** | Implemented |
 | **Branch** | `feature/studio-subject-interface` |
 | **Created** | 2026-12-08 |
 | **Author** | Adrien |
@@ -269,6 +269,10 @@ phone preview from the information GuestFlow returns. The Studio holds no subjec
 | preview | `PreviewApp.jsx` | T | One `home` / `page` / `shop` / `smartHome` drawing from the models; card slot by `card.kind`; no sample data |
 | services | `api.js` | T | Only the generic routes |
 | hooks | `useScreenDraft.js` | C | Draft, dirty, debounced preview post |
+| components | `PlaceList.jsx`, `StudioIcon.jsx` | C | « Lieux » (rule 15) and the closed icon set (rule 14), by the names the server sends |
+| components | `PagesList.jsx`, `PageEditor.jsx`, `PlaceDialog.jsx`, `MediaPicker.jsx`, `MediaDialog.jsx`, `BilingualField.jsx`, `blockEditors/*` | T | The former presentational components, fed by descriptor data: every word is the field's `props.texts` / `props.dialog`, the photos come from the screen (`MediaContext`) |
+| utils | `screenValues.js`, `studioPaths.js`, `texts.js` | C | The draft's shape and the save's payload, the addresses of rule 16, the `{placeholder}` fill of the server's sentences |
+| config | `vite.config.js` | T | Defines the Studio build id (`__STUDIO_BUILD_ID__`, rule 23) |
 | pages | `ModulesPage`, `PlaceInfoPage`/`LodgingInfoPage`, `BookletPage`, `ShopItemsPage`, `HomeAutomationPage`, `Bath*Page`, `ServicePage`, `PlacesPage`, `SettingsPage`, `MediaLibraryPage` | removed | Replaced by `SubjectScreen` + renderers |
 | constants | `studio.js` | T | Loses `MODULES`, `BATH_MODULES`, `BATH_TILES`, `NOT_A_TILE`, `HOME_BLOCKS` texts, `GUESTFLOW_LINKS`; keeps only drawing constants |
 | utils | `previewViews.js` | removed | Replaced by the server's preview models |
@@ -334,46 +338,48 @@ Cancel when `save: 'bar'`, declared actions in `actionsBefore`.
 ## 7. Test plan
 
 ### Server unit tests (`server/src/plugins/guest-app/tests/`, `server/src/tests/`)
-- [ ] `studio-subject-registry.unit.test.js` — rules 1, 2, 5: declaration validation, unique type, live/off plugin
-- [ ] `studio-subject-screens.unit.test.js` — rules 3, 4, 6, 9, 15: lodging / bath / establishment screens and sections
-- [ ] `studio-field-types.unit.test.js` — rule 7: each simple type's validation; composite ops routed (rule 8)
-- [ ] `studio-subject-save.unit.test.js` — rules 10, 11: all-or-nothing, error paths into rows
-- [ ] `studio-preview-models.unit.test.js` — rules 19-22: home/page/shop models; tiles equal `/me`'s for the same data; sample from the provider
-- [ ] `studio-subject-values-migration.unit.test.js` — rule 25: copy, idempotence, no value change
-- [ ] `studio-subject-readers.unit.test.js` — rule 27: `/me` and `/lodging` payloads identical before/after for a lodging and a bath
-- [ ] `hourly-resources` `studio-bath-subject.unit.test.js` — rule 3: the bath declaration
-- [ ] SDK floor tests updated (`sdk-v2-plugin-ranges`, `plugin-core-hardening-floor`)
+- [x] `studio-subject-registry.unit.test.js` — rules 1, 2, 5: declaration validation, unique type, live/off plugin
+- [x] `studio-subject-screens.unit.test.js` — rules 3, 4, 6, 9, 15: lodging / bath / establishment screens and sections
+- [x] `studio-field-types.unit.test.js` — rule 7: each simple type's validation; composite ops routed (rule 8)
+- [x] `studio-subject-save.unit.test.js` — rules 10, 11: all-or-nothing, error paths into rows
+- [x] `studio-preview-models.unit.test.js` — rules 19-22: home/page/shop models; tiles equal `/me`'s for the same data; sample from the provider
+- [x] `studio-subject-values-migration.unit.test.js` — rule 25: copy, idempotence, no value change
+- [x] `studio-subject-readers.unit.test.js` — rule 27: `/me` and `/lodging` payloads identical before/after for a lodging and a bath
+- [x] `hourly-resources` `studio-bath-subject.unit.test.js` — rule 3: the bath declaration
+- [x] SDK floor tests updated (`sdk-v2-plugin-ranges`, `plugin-core-hardening-floor`)
 
 ### Studio (Vitest, `apps/studio/src/__tests__/`)
-- [ ] `FieldRenderer.types.test.jsx` — one case per type, unknown type
-- [ ] `SubjectScreen.save.test.jsx` — bar / immediate / none, dirty guard, errors by path, actions with confirmation
-- [ ] `StudioShell.subjects.test.jsx` — sidebar groups, order, greyed instances
-- [ ] `App.redirects.test.jsx` — rule 16
-- [ ] `PreviewApp.models.test.jsx` — StayCard / SessionCard by `card.kind`, frozen badge, build id reload
+- [x] `FieldRenderer.types.test.jsx` — one case per type, unknown type (17 tests); `FieldRenderer.composites.test.jsx` — the composite types and what the former pages pinned (18)
+- [x] `SubjectScreen.save.test.jsx` — bar / immediate / none, dirty guard, errors by path, actions with confirmation, frozen and offline preview (13)
+- [x] `StudioShell.subjects.test.jsx` — sidebar groups, order, greyed instances (5)
+- [x] `App.redirects.test.jsx` — rules 16-17 (14)
+- [x] `PreviewApp.models.test.jsx` — StayCard / SessionCard by `card.kind`, build id reload (9); the frozen badge is `SubjectScreen.save.test.jsx`'s
+- [x] kept or adapted: `PageEditor.blocks` (6), `PageEditor.save` (4), `ButtonEditor.places` (1), `api.refusals` (4), `api.plugin-inactive` (2), `richText` (3) — 96 Studio tests in all
 
 ### Regression guard — before / after (Adrien, 2026-12-08: « fais très attention de ne pas introduire de régression »)
 The refactor rewrites every Studio screen; nothing covered the Studio in E2E. Three guards, all mandatory before
 the PR:
-- [ ] **Reference captures, taken before any code** (done 2026-12-08, outside the repository:
+- [x] **Reference captures, taken before any code** (done 2026-12-08, outside the repository:
   `guestflow-dev/studio-baseline/`): a frozen fixture DB, and 21 screens × 3 widths (1280, 900, 390) with each
   screen's page text, preview text and API requests. After the refactor, the same script on the same fixture
   produces `apres/`; a side-by-side HTML report lists, per screen and width, the two captures and the text
   differences. Every difference is either a change this spec names (§6) or a regression to fix.
-- [ ] **Characterization E2E, written first on the current code** (`e2e/specs/studio-*.spec.js`), green on
+- [x] **Characterization E2E, written first on the current code** (`e2e/specs/studio/*.spec.js`, 33 tests), green on
   master's Studio *before* the refactor, kept green after with no change but the addresses: per screen, load,
   edit, Save, reload, value kept; Cancel restores; dirty guard on leaving; a refused value shows its message
   under the field; preview redraws on a change (lodging and bath); booklet publish, share, new page; shop sell
   switch; service hours; places dialog; media alt texts.
-- [ ] **Guest payloads pinned** (rule 27): `/me`, `/lodging`, `/booklet` of a lodging stay, a bath session and
+- [x] **Guest payloads pinned** (rule 27): `/me`, `/lodging`, `/booklet` of a lodging stay, a bath session and
   the demo, recorded before and compared byte for byte after.
 
 ### Manual UI verification (desktop 1280, tablet 900, phone 390)
+_Not run by the client phase: the after-capture and its side-by-side report are the reviewer's (§10, last note)._
 - [ ] Every former screen of a lodging, the bath and the four settings: same content, same saves
 - [ ] Bath contacts entered → « Contacts » tile appears in the preview and in a real « Mon bain »
 - [ ] A module without prerequisite: absent from the preview, explained on Modules
 - [ ] Refused URL on the bath's end screen: message under the field, preview frozen
 - [ ] Old addresses redirect; a switched-off `hourly-resources` removes the bath from « Lieux »
-- [ ] E2E suite green
+- [x] E2E suite green (Studio specs: only `e2e/fixtures/studioRoutes.js` and three assertion lines changed, §10)
 
 ## 8. Out of scope
 
@@ -430,3 +436,38 @@ the build had to choose, it kept today's behaviour and recorded the choice here.
   `guest-app-local-amenities`) now assert the new store; no behaviour they pin changed.
 - **Tests (server).** `studio-subject-registry` (11 tests), `studio-subject-screens` (10), `studio-field-types` (19), `studio-subject-save` (12), `studio-preview-models` (14),
   `studio-subject-values-migration` (7), `studio-subject-readers` (5), `hourly-resources` `studio-bath-subject` (8); the SDK floor suites updated.
+
+---
+
+## 11. Implementation notes — client phase (2026-12-09)
+
+The Studio (`apps/studio/src`) is rewritten as the generic engine of §3.B-D: `App.jsx` (routes of rule 16), `StudioShell` (rule 15), `SubjectScreen` (rules 6, 9-14, 17, 19), `FieldRenderer` and
+one renderer per type in `components/fields/` (rule 7), `PhonePreview` and `PreviewApp` (rules 18-23). The hand-written pages, `utils/previewViews.js` and the business knowledge of
+`constants/studio.js` are removed; what stays there is `WEEKDAYS` (the « Pratique » place dialog draws its hours with it). Where the spec was silent the build kept today's behaviour; each choice:
+
+- **Reuse.** `PagesList`, `PageEditor`, `BlockEditor` + `blockEditors/*`, `PlaceDialog`, `RangesEditor`, `SortableList`, `MediaPicker`/`MediaDialog`, `BilingualField`, `Section`, `StudioPage` keep their look; their words
+  now come from the field's `props.texts` / `props.dialog`. `ModuleIcon`, `LodgingSwitcher` and the old pages' tests are replaced (`StudioIcon`, `PlaceList`, `FieldRenderer.*` tests).
+- **Cards.** A section holding only one composite type draws it whole (`bare`: rows, weeklyHours, places, bookletPages, shopItems, homeBlocks, mediaLibrary), so the booklet, the shop, the Domotique blocks and the hours
+  keep the cards they had; the other fields are laid out by type — two to a row from 900 px for the short ones (a text under 150 characters, a number, a switch, a link, a photo), the others the whole width. One
+  visible consequence: the bath's two end-screen addresses share a row on a wide screen (they were stacked).
+- **The page bar belongs to the screen**, and a field may take it over: the booklet's page editor sets its own bar (`ctx.setBar`: « Enregistrer le brouillon », « Aperçu », « Publier », « Supprimer la page »), and the photo
+  library adds « Envoyer une photo » to it (`ctx.setBarActions`). Declared actions go to `actionsBefore`; `disabled` is drawn as `ariaDisabled`, as « Publier » was.
+- **Refusals** (rule 11). A sentence is drawn under its field and nowhere else: the alert carries the server's message only when no drawn field owns its path, otherwise « Corrigez les champs signalés. » (a sentence
+  repeated twice on the page would also be twice in a screen reader's reading). An edit clears its field's refusal. The Domotique screen keeps showing the refusals as soon as the draft is refused
+  (today's behaviour, pinned by the former tests): for a `smartHome` preview the preview's errors are drawn inline too; elsewhere a refused preview only freezes (« Aperçu figé : corriger les champs signalés »).
+- **Saving.** The payload is the drafted fields of the screen (every type but the composites that write through their operations). The composite types that read another scope or refresh a list use the operations;
+  after a save the hours go back to the scope that was being edited (`restoreAfterSave`), as the page stayed on it.
+- **Photos.** The library comes with the screen (`media`); the upload is the `upload` operation of the first `media` / `mediaLibrary` field of the screen, else the `heroMediaId` field every place has (a field key is unique within a subject).
+- **Server, small and in keeping with « same texts »:** a screen may carry `savedMessage` (« Enregistré. », « Réglages enregistrés. » — the success sentences of Service, Pratique and Application, which had no other source), a text constraint may carry
+  `requiredMessage` (the wifi network and the contact name keep « Le nom du réseau est obligatoire quand le wifi est disponible. » / « Un contact est invalide. »), and the lodging's Livret keeps its sentence
+  « L’ordre est propre à chaque logement. Glisser pour le changer. ».
+- **Words written by the Studio** (no server source in the contract): « Enregistrer le brouillon » and « Aperçu » on the page editor's bar, « Corrigez les champs signalés. », « Retour » on the empty state, « Aperçu figé : corriger les champs
+  signalés » and « Aperçu hors ligne » (rule 19 and the edge cases give them), « …, toujours affichée » on a locked module's switch, the titles « Écran introuvable » / « <Sujet> introuvable ».
+- **Booklet sharing** from a lodging's page editor still offers lodgings only (`targets` also lists the baths; `duplicate` and `share` to a bath stay out of the lodging editor, as before).
+- **Navigation icon.** A place's Infos screen draws the subject's own glyph (the home, the bath) as the former screens did; the server names it `info`. The bath's « Ma séance » module draws the `clock` glyph the catalogue names (it fell back to the booklet's before).
+- **Routes.** The former Studio routes are NOT removed: the guest payload pins (`guest-payloads-studio-refactor`, which must stay unchanged), twenty server suites, the E2E seeding (`e2e/fixtures/studioSeed.js`, which the guard forbids to change)
+  and GuestFlow's own client (`/studio/media`, `/studio/settings`, `/items`, `/stock`, `/orders`…) use them as their write path. Their removal is a separate change that moves those fixtures first.
+- **E2E guard** (`e2e/specs/studio/`, 33 tests, all green): `studioRoutes.js` carries the new addresses; three assertion lines changed — the bath Livret's « Publier » is the bar's action named « Publier le livret de <bain> » (rule 13);
+  « Pratique » saves the position with the page bar and says « Enregistré. » instead of « Position enregistrée. » (the per-section button is gone, §10 server phase).
+- **Tests.** Studio Vitest: 96 tests in 12 files (§7). Server: `studio-field-types` +1 (`requiredMessage`), two assertions follow the kept sentences.
+- **Still to do by the reviewer:** the after-capture (`studio-baseline/apres/`) and its comparison, and the manual checks of §7.

@@ -1,6 +1,6 @@
 // specs/guest-app/guest-app-studio-subject-interface.md rules 7-8 — the composite types, drawn from their descriptors and writing through their operations: the service
 // hours (inert while a lodging only follows the shared ones), the shop's articles, the Domotique blocks, the « Pratique » places and their dialog, the demo link, the QR
-// codes, and the booklet of a place that only places library pages. Behaviours kept from the hand-written pages (guest-app rules 22-24, 40, 48; local-amenities rules 14-16).
+// codes, and the booklet of a place that only places library pages. Each block below keeps what the hand-written page it replaces pinned, and names that spec.
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { screen, within } from '@testing-library/react';
@@ -21,7 +21,8 @@ function Host({ descriptor, ctx = fakeCtx(), section, errors = {} }) {
   );
 }
 
-describe('weeklyHours — hours a lodging follows (rule 40)', () => {
+// specs/guest-app/guest-app.md rule 40 — hours a lodging only follows are `inert`, not just greyed out.
+describe('weeklyHours — hours a lodging follows', () => {
   const days = ['Lundi', 'Mardi'].map((label, i) => ({ key: String(i + 1), label }));
   const weekly = field({
     key: 'weekly',
@@ -72,7 +73,8 @@ describe('weeklyHours — hours a lodging follows (rule 40)', () => {
   });
 });
 
-describe('dateExceptions (rule 40)', () => {
+// specs/guest-app/guest-app.md rule 40 — the exception dates of the service hours.
+describe('dateExceptions', () => {
   const exceptions = field({
     key: 'exceptions',
     type: 'dateExceptions',
@@ -90,7 +92,8 @@ describe('dateExceptions (rule 40)', () => {
   });
 });
 
-describe('shopItems (rules 22-24, 37bis, 48, 50)', () => {
+// specs/guest-app/guest-app.md rules 22-24, 37bis, 48, 50 — the shop's articles, GuestFlow's price and stock, the sell switch.
+describe('shopItems', () => {
   const props = {
     intro: '', emptyMessage: 'Aucune option n’est liée à La Granja.', links: { option: '/parametres/options-ressources', resource: '/parametres/options-ressources?tab=resources' }, linkLabel: 'Modifier dans GuestFlow',
     labels: { sold: 'Vendu dans l’app', photo: 'Photo', shortDescriptionFr: 'Description courte', shortDescriptionEn: 'Short description (English)', maxQuantity: 'Quantité max. par commande', needsStaff: 'Préparé par l’équipe', leadMinutes: 'Délai de préparation (min)', noLead: 'Une ressource suit son planning.', stock: 'Stock', stockHelp: 'Le stock se règle dans GuestFlow seulement.', notSellable: 'Ne se vend pas dans l’app', isSold: 'Vendu dans l’app', notSold: 'Non vendu' },
@@ -134,7 +137,8 @@ describe('shopItems (rules 22-24, 37bis, 48, 50)', () => {
   });
 });
 
-describe('homeBlocks (home-automation rules 12-16)', () => {
+// specs/guest-app/guest-app-home-automation.md rules 12-16 — the Domotique blocks, the channel, the server's refusals.
+describe('homeBlocks', () => {
   const texts = Object.fromEntries(['outdoor', 'rooms', 'lights', 'rain', 'energy', 'grid'].map((k) => [k, { title: k === 'rain' ? 'Pluie' : k, description: `d-${k}`, picker: 'Pluviomètre', add: 'Ajouter', max: 8 }]));
   const props = {
     channel: { state: 'never', message: 'Sowel n’a encore rien envoyé.' },
@@ -164,7 +168,8 @@ describe('homeBlocks (home-automation rules 12-16)', () => {
   });
 });
 
-describe('places (local-amenities rules 14-16)', () => {
+// specs/guest-app/guest-app-local-amenities.md rules 14-16 — the places around the estate and the dialog's server refusals.
+describe('places', () => {
   const category = (key, label) => ({ key, label });
   const place = { id: 5, nameFr: 'Boulangerie', commune: 'Lamastre', driveLabel: '9 min', verifiedLabel: 'Vérifié', published: true, needsReview: false };
   const value = {
@@ -228,7 +233,8 @@ describe('places (local-amenities rules 14-16)', () => {
   });
 });
 
-describe('demoLink and posters (demo-mode rules 1, 2; guest-app rule 48)', () => {
+// specs/guest-app/guest-app-demo-mode.md rules 1, 2 — the demo link and its QR; the posters are guest-app.md rule 48's QR codes.
+describe('demoLink and posters', () => {
   const demoProps = {
     unavailable: 'Il manque l’adresse de l’application.', copyLabel: 'Copier le lien', openLabel: 'Ouvrir', regenerateLabel: 'Régénérer le lien', qrAlt: 'QR code du lien de démo',
     notices: { copied: 'Lien copié.', regenerated: 'Nouveau lien : l’ancien ne s’ouvre plus.', copyFailed: 'Copie impossible.' },
@@ -276,7 +282,8 @@ describe('demoLink and posters (demo-mode rules 1, 2; guest-app rule 48)', () =>
   });
 });
 
-describe('bookletPages — a place that only places library pages (bath rule 12)', () => {
+// specs/guest-app/guest-app-bath-session-access.md rule 12 — a bath's booklet places pages of the shared library.
+describe('bookletPages — a place that only places library pages', () => {
   const targets = [{ key: 'bath:5', type: 'bath', id: '5', name: 'Bain nordique', scope: -5, self: true }];
   const booklet = (over = {}) => ({ pages: [], version: null, upToDate: false, untranslated: 0, versionLine: '', ...over });
   const props = { ...serverProps.booklet, mode: 'place', targets, library: [{ id: 3, slug: 'venir', title: { fr: 'Comment venir' } }], soldItems: [] };

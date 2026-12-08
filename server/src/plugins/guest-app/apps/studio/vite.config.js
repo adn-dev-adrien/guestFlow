@@ -1,4 +1,4 @@
-// The booklet studio (specs/guest-app.md rules 47-50, §4.2). Built to `dist/`, served by the guest-app plugin at
+// The booklet studio (specs/guest-app/guest-app.md rules 47-50, §4.2). Built to `dist/`, served by the guest-app plugin at
 // `/studio/` on the admin host; in development the API is GuestFlow's own server on :4000.
 //
 // Two pages: `index.html` (the studio, GuestFlow « Maison ») and `preview.html` (the phone preview, the guest app's

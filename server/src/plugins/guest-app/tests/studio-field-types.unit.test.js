@@ -34,6 +34,7 @@ test('rule 7 switch: a boolean only', () => {
 test('rule 7 text: required, maxLength and pattern, trimmed when asked, the label naming the field', () => {
   assert.deepEqual(check('text', { constraints: { required: true } }, 'a'), { value: 'a' });
   assert.equal(check('text', { constraints: { required: true } }, '  ').errors.f, 'Champ : à renseigner.');
+  assert.equal(check('text', { constraints: { required: true, requiredMessage: 'Un contact est invalide.' } }, '  ').errors.f, 'Un contact est invalide.');
   assert.equal(check('text', { constraints: { maxLength: 3 } }, 'abcd').errors.f, 'Champ : 3 caractères au plus.');
   assert.equal(check('text', { constraints: { pattern: '^[0-9]+$', patternMessage: 'Des chiffres.' } }, 'a1').errors.f, 'Des chiffres.');
   assert.deepEqual(check('text', { trim: true }, '  a '), { value: 'a' });

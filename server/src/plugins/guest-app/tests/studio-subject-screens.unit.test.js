@@ -49,7 +49,7 @@ test('rules 3, 4, 6: a lodging’s Infos open on guest-app’s « Application »
   assert.equal(wifi.toggle, 'wifi.available');
   assert.equal(wifi.offNote, 'Pas de wifi : pas de tuile Wifi, et le livret affiche le message « Pas de wifi ».');
   const network = fieldOf(body, 'wifi.network');
-  assert.deepEqual([network.constraints, network.visibleWhen], [{ required: true, maxLength: 64 }, { field: 'wifi.available', equals: true }]);
+  assert.deepEqual([network.constraints, network.visibleWhen], [{ required: true, maxLength: 64, requiredMessage: 'Le nom du réseau est obligatoire quand le wifi est disponible.' }, { field: 'wifi.available', equals: true }]);
   assert.equal(fieldOf(body, 'wifi.password').constraints.maxLength, 128);
   assert.equal(fieldOf(body, 'wifi.note').constraints.maxLength, 200);
   const contacts = fieldOf(body, 'contacts');
