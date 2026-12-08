@@ -252,4 +252,12 @@ function upV7(db, log = (message) => console.warn(message)) {
   return dropped;
 }
 
-module.exports = { TABLES, up, upV2, upV3, upV3b, upV4, upV5, upV6, upV7 };
+/**
+ * `reconciliation_v8` (specs/accounting/qonto-online-payouts.md rules 17-19) — Qonto's own transaction UUID, kept beside the readable id the table is keyed on: an attachment
+ * is uploaded to the UUID. Additive and idempotent: no row is touched, a credit read before gets its UUID the first time a file must be joined to it.
+ */
+function upV8(db) {
+  if (columnsOf(db, 'bank_transactions').size > 0 && !columnsOf(db, 'bank_transactions').has('qontoId')) db.exec('ALTER TABLE bank_transactions ADD COLUMN qontoId TEXT');
+}
+
+module.exports = { TABLES, up, upV2, upV3, upV3b, upV4, upV5, upV6, upV7, upV8 };

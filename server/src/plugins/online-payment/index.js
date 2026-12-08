@@ -12,6 +12,7 @@ const { DECLARED, reconciliationDeclared, mollieDeclared, KEYS, createSettingsSt
 const { mountReconciliation } = require('./reconciliation');
 const { createQontoProvider } = require('./provider');
 const { createQontoInvoiceIssuer } = require('./invoiceIssuer');
+const { createBankTransactionsModel } = require('./reconciliation/bankTransactionsModel');
 const { createWebhookController } = require('./webhookController');
 const { resolvePaymentPollTickMs } = require('./paymentPollSchedule');
 const { createPaymentJobs } = require('./paymentJobs');
@@ -72,7 +73,17 @@ function register(ctx) {
   const provider = createQontoProvider({ settings: store });
   ctx.paymentProvider(provider);
   // specs/resources/resource-booking-pricing-and-invoicing.md rule 14 — Qonto numbers and keeps the invoices a plugin asks for.
-  const invoiceIssuer = createQontoInvoiceIssuer({ store: () => store, iban: () => String(coreSettings().read().companyIban || '') });
+  // qonto-online-payouts rules 17-18 — the stored credits, built on first use (their table comes with the reconciliation migrations).
+  let bankTransactions = null;
+  const invoiceIssuer = createQontoInvoiceIssuer({
+    store: () => store,
+    iban: () => String(coreSettings().read().companyIban || ''),
+    bankTransactions: () => {
+      if (!ctx.db) return null;
+      if (!bankTransactions) bankTransactions = createBankTransactionsModel(ctx.db);
+      return bankTransactions;
+    },
+  });
   ctx.invoiceIssuer(invoiceIssuer);
   // specs/plugins/plugins-phase-0-foundation.md rule 25 — the Plugins card says the connection is missing.
   ctx.setupStatus(() => (store.qontoConnected() ? null : 'à connecter'));

@@ -297,6 +297,8 @@ function buildQontoClient(config = {}) {
       return {
         transactions: (json.transactions || []).map((t) => ({
           id: t.transaction_id || t.id,
+          // specs/accounting/qonto-online-payouts.md rule 17 — Qonto's UUID, the one an attachment is uploaded to.
+          qontoId: t.id || null,
           // specs/payments/mollie-rolling-reserve-and-incoming-payments.md rule 12 — the id Qonto's own search and exports show.
           transactionId: t.transaction_id || '',
           amountCents: t.amount_cents != null ? Number(t.amount_cents) : Math.round(Number(t.amount) * 100),

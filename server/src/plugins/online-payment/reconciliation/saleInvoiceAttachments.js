@@ -108,6 +108,8 @@ function createSaleInvoiceAttachments({ db, issuer, invoiceOf, now = () => new D
       });
     } catch (err) {
       if (err && err.code === 'ISSUER_REAUTH') return save(invoiceId, transactionId, { part, settledOn, state: STATES.reauth, attempts, lastError: REAUTH_MESSAGE });
+      // qonto-online-payouts rule 18 — a credit Qonto does not show yet is a wait: the attempt is not counted, the message says so.
+      if (err && err.code === 'ISSUER_TRANSACTION_UNKNOWN') return save(invoiceId, transactionId, { part, settledOn, state: STATES.pending, attempts: (known && known.attempts) || 0, lastError: err.message });
       const waiting = err && err.code === 'ISSUER_PDF_PENDING';
       return save(invoiceId, transactionId, {
         part, settledOn, attempts, state: attempts >= MAX_ATTEMPTS ? STATES.failed : STATES.pending, lastError: waiting ? null : String((err && err.message) || err).slice(0, 200),

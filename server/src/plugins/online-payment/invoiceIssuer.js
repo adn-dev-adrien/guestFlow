@@ -8,6 +8,7 @@
  *   ISSUER_REAUTH         — the connection predates the invoicing scopes (Q6): reconnect Qonto
  *   ISSUER_AMOUNT_MISMATCH — Qonto computed another total; the invoice it made is cancelled (rule 14)
  *   ISSUER_AMOUNT_UNREACHABLE — no set of lines excluding VAT adds up to the total charged: refused before any call (rule 40)
+ *   ISSUER_TRANSACTION_UNKNOWN — the bank credit cannot be found at Qonto to get its UUID (qonto-online-payouts rule 18): a wait, never a verdict
  *   ISSUER_REFUSED        — Qonto answered a 4xx validation refusal (not a scope, address, timeout or rate-limit one): it will refuse again, the message is Qonto's own
  */
 
@@ -21,6 +22,8 @@ const BATCH_REFERENCE = (date) => {
   return new RegExp(`paiements?-en-personne-${d}-${m}-${y}`, 'i');
 };
 const MAX_BATCH_PAGES = 3;
+const UUID_SHAPE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const TRANSACTION_UNKNOWN_MESSAGE = 'Transaction introuvable chez Qonto : nouvel essai dans l’heure.';
 // specs/accounting/qonto-online-payouts.md rule 15 — measured on a real invoice: the web app's address of a client invoice.
 const QONTO_APP_ORIGIN = 'https://app.qonto.com';
 
@@ -240,9 +243,39 @@ function foldedItems(items, discount, expectedTotalCents = null) {
  * @param {() => string} deps.iban     the company IBAN printed on the invoice (core settings)
  * @param {object} [deps.env]
  * @param {Function} [deps.withQontoImpl] injected in tests
+ * @param {() => ({ qontoRowOf(id): object|null, setQontoId(id, qontoId): any }|null)} [deps.bankTransactions] the stored bank credits (qonto-online-payouts rules 17-18)
  */
-function createQontoInvoiceIssuer({ store, iban, env = process.env, withQontoImpl = withQonto }) {
+function createQontoInvoiceIssuer({
+  store, iban, env = process.env, withQontoImpl = withQonto, bankTransactions = () => null,
+}) {
   const call = (origin, fn) => withQontoImpl({ settings: store(), env, origin }, fn);
+
+  // specs/accounting/qonto-online-payouts.md rules 17-19 — an attachment is sent to Qonto's transaction UUID. A UUID is used as is; a readable id is resolved
+  // through the stored credit's `qontoId`, else read from the credits of its settlement day and kept.
+  async function resolveTransactionUuid(client, accessToken, transactionId) {
+    const given = String(transactionId || '');
+    if (UUID_SHAPE.test(given)) return given;
+    const bank = bankTransactions();
+    const row = bank ? bank.qontoRowOf(given) : null;
+    if (row && row.qontoId) return row.qontoId;
+    if (!row || !row.settledAt) throw refusal('ISSUER_TRANSACTION_UNKNOWN', TRANSACTION_UNKNOWN_MESSAGE);
+    const readable = new Set([String(row.id), row.qontoReference ? String(row.qontoReference) : null].filter(Boolean));
+    const accounts = await client.listBankAccounts({ accessToken });
+    const main = accounts.find((a) => a.main) || accounts[0];
+    if (!main) throw refusal('ISSUER_TRANSACTION_UNKNOWN', TRANSACTION_UNKNOWN_MESSAGE);
+    let page = 1;
+    while (page && page <= MAX_BATCH_PAGES) {
+      // eslint-disable-next-line no-await-in-loop
+      const batch = await client.listTransactions({ accessToken, bankAccountId: main.id, settledFrom: `${String(row.settledAt).slice(0, 10)}T00:00:00.000Z`, page });
+      const found = batch.transactions.find((t) => t.qontoId && (readable.has(String(t.id)) || readable.has(String(t.transactionId))));
+      if (found) {
+        bank.setQontoId(row.id, found.qontoId);
+        return found.qontoId;
+      }
+      page = batch.nextPage;
+    }
+    throw refusal('ISSUER_TRANSACTION_UNKNOWN', TRANSACTION_UNKNOWN_MESSAGE);
+  }
 
   async function issue(request) {
     const { idempotencyKey, client: who, issueDate, performanceDate, items, discount, expectedTotalCents, paid } = request;
@@ -319,7 +352,7 @@ function createQontoInvoiceIssuer({ store, iban, env = process.env, withQontoImp
         // eslint-disable-next-line no-await-in-loop
         const batch = await client.listTransactions({ accessToken, bankAccountId: main.id, settledFrom: `${date}T00:00:00.000Z`, page });
         const found = batch.transactions.find((t) => pattern.test(String(t.reference || '')));
-        if (found) return { transactionId: found.id, settledAt: found.settledAt };
+        if (found) return { transactionId: found.qontoId || found.id, settledAt: found.settledAt };
         page = batch.nextPage;
       }
       return null;
@@ -331,7 +364,8 @@ function createQontoInvoiceIssuer({ store, iban, env = process.env, withQontoImp
       return await call('invoicing', async (client, accessToken) => {
         const pdf = await client.getClientInvoicePdf({ accessToken, id: invoiceId });
         if (!pdf) throw refusal('ISSUER_PDF_PENDING', 'PDF de la facture pas encore prêt chez Qonto.');
-        const att = await client.uploadTransactionAttachment({ accessToken, transactionId, bytes: pdf.bytes, fileName: pdf.fileName, idempotencyKey: uuidKey(idempotencyKey) });
+        const target = await resolveTransactionUuid(client, accessToken, transactionId);
+        const att = await client.uploadTransactionAttachment({ accessToken, transactionId: target, bytes: pdf.bytes, fileName: pdf.fileName, idempotencyKey: uuidKey(idempotencyKey) });
         return { attachmentId: att.id };
       });
     } catch (err) {
@@ -344,7 +378,8 @@ function createQontoInvoiceIssuer({ store, iban, env = process.env, withQontoImp
   // errors are thrown as they come (`isScopeRefusal` tells a connection that predates `attachment.write`).
   async function attachPdf({ transactionId, bytes, fileName, idempotencyKey }) {
     return call('mollie-statement', async (client, accessToken) => {
-      const att = await client.uploadTransactionAttachment({ accessToken, transactionId, bytes, fileName, idempotencyKey });
+      const target = await resolveTransactionUuid(client, accessToken, transactionId);
+      const att = await client.uploadTransactionAttachment({ accessToken, transactionId: target, bytes, fileName, idempotencyKey });
       return { attachmentId: att.id };
     });
   }
