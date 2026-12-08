@@ -4,7 +4,8 @@
 // then the bath, a place left out of the app stays listed but greyed « Hors application » (rule 15), the screens of the
 // place chosen follow, then the shared settings; « Réglages › Mon bain » of an earlier release lands on the bath's Modules
 // (rule 16: the old addresses keep leading to their screen). Green today, green after the refactor with only the addresses
-// changed (e2e/fixtures/studioRoutes.js).
+// changed (e2e/fixtures/studioRoutes.js). It reaches the Studio built afresh by e2e/global-setup.js and names no address
+// itself (specs/tech/e2e-playwright-smoke-suite.md rule 24).
 import { test, expect } from '../../fixtures/test.js';
 import { createStudioBath, createStudioLodging } from '../../fixtures/studioSeed';
 import { lodgingModules, bathModules, legacyBathSettings } from '../../fixtures/studioRoutes';
