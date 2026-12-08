@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved |
+| **Status** | Implemented |
 | **Branch** | `feature/session-slot-after-reset` |
 | **Created** | 2026-12-08 |
 | **Author** | Adrien |
@@ -150,21 +150,26 @@ any screen. Mobile and desktop: the existing auto-fill grid places it like any c
 ## 7. Test plan
 
 ### Server unit tests — `server/src/tests/session-start-after-reset.unit.test.js`
-- [ ] rule 1 — `freeSlots` after a 14:00–16:00 booking, reset 15: `16:15` listed between `12:00` and `17:00`, for 60 and 120 min.
-- [ ] rule 2 — same day with reset 20 → `16:20`; reset 0 after a 15:30 end → `15:30`; reset 0 after a 16:00 end → no duplicate.
-- [ ] rule 3 — before a 14:00 use, reset 15: `12:45` for 60 min, `11:45` for 120 min; `buildDays` of a stay offers `12:45` flagged `chained`.
-- [ ] rule 4 — a reset-end that cannot hold 120 min is absent with `includeTaken: true`, never `taken`.
-- [ ] rule 5 — chaining: booking 16:15–17:15 makes `17:30` appear; booking 12:45–13:45 makes `11:30` appear; a gap holding exactly one session offers both ends, a shorter gap neither.
-- [ ] rule 6 — quote of 16:15–17:15 = day rate; 19:15–20:15 = 45 min day + 15 min evening; quote total = stored booking total (`bookingPricing`) for the same block; a voucher slot at 19:15 carries the evening supplement.
-- [ ] rule 7 — `16:10` (neither grid nor chained) refused at quote and at hold; `12:45–13:45` before a 14:00 use accepted at commit; a 90-min session on a 60-min step refused.
-- [ ] rule 8 — visitor holds 16:15, the 14:00–16:00 booking is cancelled, `bookOutside` at payment with the hold succeeds; without the hold the same block is refused `SLOT_UNAVAILABLE`.
-- [ ] rule 10 — no `chained` / `afterReset` key in `freeSlots` / public slots payload; `buildDays` slots carry `chained`, never `afterReset`. Existing `resource-availability` assertions on `afterReset` are renamed, not dropped.
-- [ ] Regression: the existing suites of `availability`, `outsideOffer`, `publicSessionService`, gift voucher use, week-weekend invariants pass unchanged.
+- [x] rule 1 — `freeSlots` after a 14:00–16:00 booking, reset 15: `16:15` listed between `12:00` and `17:00`, for 60 and 120 min.
+- [x] rule 2 — same day with reset 20 → `16:20`; reset 0 after a 15:30 end → `15:30`; reset 0 after a 16:00 end → no duplicate.
+- [x] rule 3 — before a 14:00 use, reset 15: `12:45` for 60 min, `11:45` for 120 min; `buildDays` of a stay offers `12:45` flagged `chained`.
+- [x] rule 4 — a reset-end that cannot hold 120 min is absent with `includeTaken: true`, never `taken`.
+- [x] rule 5 — chaining: booking 16:15–17:15 makes `17:30` appear; booking 12:45–13:45 makes `11:30` appear; a gap holding exactly one session offers both ends, a shorter gap neither.
+- [x] rule 6 — quote of 16:15–17:15 = day rate; 19:15–20:15 = 45 min day + 15 min evening; quote total = stored booking total (`bookingPricing`) for the same block; a voucher slot at 19:15 carries the evening supplement.
+- [x] rule 7 — `16:10` (neither grid nor chained) refused at quote and at hold; `12:45–13:45` before a 14:00 use accepted at commit; a 90-min session on a 60-min step refused.
+- [x] rule 8 — visitor holds 16:15, the 14:00–16:00 booking is cancelled, `bookOutside` at payment with the hold succeeds; without the hold the same block is refused `SLOT_UNAVAILABLE`.
+- [x] rule 10 — no `chained` / `afterReset` key in `freeSlots` / public slots payload; `buildDays` slots carry `chained`, never `afterReset`. Existing `resource-availability` assertions on `afterReset` are renamed, not dropped.
+- [x] Regression: the existing suites of `availability`, `outsideOffer`, `publicSessionService`, gift voucher use, week-weekend invariants pass unchanged.
 
 ### Manual verification
 - [ ] Local site block (`/public/v1/sessions/slots` through the WP proxy or a direct call): a booking 14:00–16:00 in the planning → 16:15 offered, priced, held and paid (test mode).
 - [ ] Change the bath's reset to 20 in the resource form → 16:20 offered at the next read.
 - [ ] Mobile width: the chip list wraps with the extra chip, no horizontal scroll.
+
+**Implementation notes (2026-12-08):** `outsideOffer.quote` refuses an off-grid start that is neither chained to a use
+nor the buyer's own hold (`excludeHoldRef`) with `SESSION_OFF_GRID` — `quoteSession` alone has no occupancy, so it prices any
+placed start; the judgement lives where the occupancy is. Tests: `server/src/tests/session-start-after-reset.unit.test.js` (12).
+The `resource-availability` non-regression expectation gains `12:45:free` (the before start of a 14:00 use).
 
 ## 8. Out of scope
 

@@ -73,6 +73,8 @@ online in full or with a gift voucher code — with the operator told, by push a
    no free start of the chosen duration is shown unavailable.
 6. **Slots.** Each free start is a chip `HH:MM – HH:MM` with the amount the session would cost from it (rule 9). Taken starts are shown
    disabled with « Pris ».
+   *Amended 2026-12-08:* the list also holds the starts chained to another use — the end of its reset, or one reset before it —
+   as ordinary chips in time order, with no badge (`specs/resources/session-start-after-reset.md`).
 7. **Contact.** First name, last name, e-mail, phone — all required — and the activity's terms checkbox (the `resource` terms,
    campaigns rule 37). Refusals are shown at their field and the first wrong field takes the focus; the server is the judge.
 8. **Abuse.** The confirm call carries the proof of work and the rate limits of the lodging tunnel. The proof is judged by the one guard the SDK

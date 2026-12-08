@@ -299,7 +299,7 @@ Rules are identities: a rule is never renumbered, new rules are appended
 24. The server answers with the voucher's frozen contents, the giver and recipient names, the
     validity date, and the add-ons and extra time the recipient may buy (rule 27). The page lists
     the contents first, under « Votre bon comprend », before any choice.
-25. The slots come from the server (`POST /public/v1/gift-vouchers/use/slots`, the code in the body
+25. *(Amended 2026-12-08: the slot step is the grid **plus** the starts chained to another use — its reset end, or one reset before it — `specs/resources/session-start-after-reset.md`.)* The slots come from the server (`POST /public/v1/gift-vouchers/use/slots`, the code in the body
     so it never sits in a log).
     - They are built from the resource's opening days, opening hours, slot step, capacity, turnover,
       existing bookings and holds, and bounded by the resource's booking horizon (rule 51).
