@@ -471,13 +471,14 @@ const step = {
     const perPropertyTimedLine = (option) => {
       const entries = stayWide && stayWide.timedProperties ? stayWide.timedProperties.get(option.autoOptionType) : null;
       if (!entries || entries.length === 0 || Number(option.autoEnabled || 0) !== 1) return null;
+      const ownLockOf = (optionId) => (entries.length === 1 ? lockedAutoOf(optionId) : lockedOptionsById.get(optionId));
       const billed = entries.map((entry) => ({
         entry,
         line: computeAutoTimedOptionContext({
-          // Rule 74 — a fixed price is the one the property's own article was sold at. The stored row is the stay's single line (the SUM), so it speaks for a
-          // property only when that property is the sole one billed; otherwise each property reads its own article's price.
-          option: String(entry.option.autoPricingMode || 'fixed') === 'fixed' && entries.length === 1 && lockedAutoOf(Number(entry.option.id))
-            ? { ...entry.option, price: lockedUnitPriceOr(lockedAutoOf(Number(entry.option.id)), Number(entry.option.price || 0)) }
+          // Rule 74 — a fixed price is the one the property's own article was sold at. The stay's stored row (`stayWide`) is the single line, the SUM of the properties:
+          // it speaks for a property only when that property is the sole one billed. A row stored per article (before the flag) is that article's own price.
+          option: String(entry.option.autoPricingMode || 'fixed') === 'fixed' && ownLockOf(Number(entry.option.id))
+            ? { ...entry.option, price: lockedUnitPriceOr(ownLockOf(Number(entry.option.id)), Number(entry.option.price || 0)) }
             : entry.option,
           checkInTime: earlierTime(checkInTime, earlyArrivalDueTime),
           checkOutTime,
