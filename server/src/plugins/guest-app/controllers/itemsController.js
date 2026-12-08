@@ -1,6 +1,6 @@
 /**
  * `GET /api/guest-app/items`, `GET/PUT /api/guest-app/items/:kind/:id` — the sell switch and its fields,
- * as the option and resource editors and the studio show them (specs/guest-app.md rules 22, 23, 39), and the
+ * as the option and resource editors and the studio show them (specs/guest-app/guest-app.md rules 22, 23, 39), and the
  * stock of the article (rules 37bis-37quater), edited in GuestFlow's editors only.
  * `GET /api/guest-app/stock` — every tracked article's stock, for the reservation editor's warning (rule 37quater).
  * Admin only: the guard refuses every role but admin on a path no role has listed. The boundary validates

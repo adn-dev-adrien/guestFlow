@@ -1,5 +1,5 @@
 /**
- * `GET/PUT /api/guest-app/service-hours[?propertyId=]` — the service hours (specs/guest-app.md rule 40): the
+ * `GET/PUT /api/guest-app/service-hours[?propertyId=]` — the service hours (specs/guest-app/guest-app.md rule 40): the
  * shared ones, or one lodging's own. Admin only: the guard refuses every role but admin on a path no role has
  * listed. The boundary validates everything; French messages reach the operator as they are.
  */

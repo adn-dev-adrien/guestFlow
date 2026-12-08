@@ -428,5 +428,5 @@ the build had to choose, it kept today's behaviour and recorded the choice here.
 - **Storage.** `lodgingsModel` and `bathSpacesModel` read and write `guest_app_subject_values`; the lodging's `lodgingCode` and `bookletSeededAt` stay in `guest_app_lodgings`. The wifi password is stored
   encrypted under `wifi.passwordEncrypted`. The plugin's data summary counts the lodgings from the new table. Two existing suites that asserted the old columns (`guest-app-lodging-config`,
   `guest-app-local-amenities`) now assert the new store; no behaviour they pin changed.
-- **Tests (server).** `studio-subject-registry` (7 rules, 11), `studio-subject-screens` (10), `studio-field-types` (19), `studio-subject-save` (12), `studio-preview-models` (14),
+- **Tests (server).** `studio-subject-registry` (11 tests), `studio-subject-screens` (10), `studio-field-types` (19), `studio-subject-save` (12), `studio-preview-models` (14),
   `studio-subject-values-migration` (7), `studio-subject-readers` (5), `hourly-resources` `studio-bath-subject` (8); the SDK floor suites updated.
