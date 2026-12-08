@@ -1,7 +1,7 @@
 {
   "id": "guest-app",
   "name": "Application clients",
-  "version": "1.21.1",
+  "version": "1.22.0",
   "description": "L’application « Mon séjour » des clients : livret d’accueil, portail, Soliomap et boutique du séjour.",
   "icon": "door",
   "surfaces": [
@@ -21,8 +21,14 @@
   ],
   "requires": [],
   "guestflow": ">=3.10.0",
-  "sdk": "^2.64.0",
+  "sdk": "^2.65.0",
   "changelog": {
+    "1.22.0": [
+      "Le Studio se règle depuis GuestFlow : les écrans, les champs, les libellés et l’aperçu du téléphone viennent tous de GuestFlow, pour un logement comme pour un bain.",
+      "Les contacts d’un bain se saisissent dans le Studio.",
+      "L’aperçu du téléphone ne montre plus que les tuiles que verrait un client : un module sans son prérequis n’y apparaît pas, et l’écran Modules dit pourquoi.",
+      "Demande le SDK 2.65.0 de GuestFlow."
+    ],
     "1.21.1": [
       "L’aperçu du Studio s’affiche de nouveau pour le bain nordique juste après une mise à jour.",
       "Demande le SDK 2.64.0 de GuestFlow."
