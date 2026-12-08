@@ -31,7 +31,7 @@ import DevisPage from '../DevisPage';
 
 const ROW = {
   id: 7, devisNumber: '2026-08-002', status: 'draft', firstName: 'Client', lastName: 'Exemple',
-  propertyName: 'Gite', startDate: '2026-09-04', endDate: '2026-09-06',
+  propertyName: 'Gite', startDate: '2026-09-04', endDate: '2026-09-06', // date-literal-ok: display only, nothing compares it with today
   finalPrice: 1, touristTaxTotal: 1, totalTtc: 1117.4, originLabel: null,
 };
 const REFUSAL = Object.assign(new Error('Le nombre de lits simples (5) dépasse la capacité du logement (2).'), { code: 'BEDS_OVER_CAPACITY' });
