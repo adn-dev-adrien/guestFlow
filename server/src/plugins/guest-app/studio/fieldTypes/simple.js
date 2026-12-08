@@ -9,6 +9,7 @@ const { textOf } = require('../util');
 
 const HTTPS = /^https:\/\/[^\s]{1,300}$/;
 const label = (def, env) => textOf(def.label, env) || def.key;
+const optionValues = (def, env) => (textOf(def.options, env) || []).map((o) => o.value);
 const fail = (path, message) => ({ errors: { [path]: message } });
 const isText = (value) => typeof value === 'string';
 
@@ -76,7 +77,7 @@ const choice = {
   type: 'choice',
   saveable: true,
   validate(def, value, env, path) {
-    const options = (def.options || []).map((o) => o.value);
+    const options = optionValues(def, env);
     if (!options.includes(value)) return fail(path, `${label(def, env)} : choisir parmi les propositions.`);
     return { value };
   },
@@ -86,7 +87,7 @@ const checkboxes = {
   type: 'checkboxes',
   saveable: true,
   validate(def, value, env, path) {
-    const options = (def.options || []).map((o) => o.value);
+    const options = optionValues(def, env);
     if (!Array.isArray(value) || value.some((v) => !options.includes(v)) || new Set(value).size !== value.length) return fail(path, `${label(def, env)} : choisir parmi les propositions.`);
     return { value };
   },
