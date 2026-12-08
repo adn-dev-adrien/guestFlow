@@ -1,6 +1,6 @@
 # Qonto online payouts — payment links settled by Qonto, not Mollie
 
-**Status:** Approved (2026-12-08)
+**Status:** Implemented (2026-12-08)
 **Date:** 2026-12-08
 **Amends:** `specs/payments/mollie-rolling-reserve-and-incoming-payments.md` (rules 1, 7-8 for links),
 `specs/accounting/qonto-bank-reconciliation.md` (credit families), `specs/accounting/online-sale-invoices.md` (rules 12-17, the credit an invoice is joined to;
@@ -114,7 +114,7 @@ the links it carries (and confirmed by itself when there is no doubt), and the i
   Qonto-acquired link (rule 11); `CREDIT_LABEL` per link (rule 12).
 - `plugins/online-payment/invoiceIssuer.js` — `invoiceAppUrl(invoiceId)` builds the rule-15 address, async, the slug read once
   and cached (rule 16 on failure); `QONTO_APP_INVOICES_URL` removed.
-- `plugins/online-payment/settingsStore.js` — the cached organization slug, cleared on (re)connection.
+- `plugins/online-payment/settingsStore.js` — the cached organization slug (`qontoOrganizationSlug`), cleared when the Qonto connection changes or ends.
 - `utils/qonto/qontoClient.js` — `getOrganization(accessToken)` (`GET /v2/organization`).
 - `plugins/hourly-resources/controller.js`, `plugins/hourly-resources/invoicing.js`, `plugins/gift-vouchers/invoicing.js`,
   `plugins/gift-vouchers/controllers/adminController.js` — await the now async `invoiceAppUrl` (same route, same payload).
@@ -189,3 +189,13 @@ draws the PDF, « Ouvrir dans Qonto » opens the invoice itself.
 - **Resolved 2026-12-08** — the Qonto web address of an invoice: measured on F-2026-019 (rule 15).
 - **Resolved 2026-12-08** — how GuestFlow knows Qonto acquires a link: always from 2026-10-27, no setting (operator's choice).
 - **Resolved 2026-12-08** — the two invoices already owed: issued by the operator, no catch-up in code.
+
+## 10. Implementation progress
+
+Implemented 2026-12-08, plugins online-payment 1.14.1, hourly-resources 1.29.1, gift-vouchers 1.21.1.
+
+- Rule 3 is the plugin migration `reconciliation_v7` (`upV7`), run once by the migration ledger; the cleanup is idempotent and logs the splits it keeps.
+- The receipt of a Qonto-acquired link carries `acquirer: 'qonto'`: the matcher, the state of a receipt and the fiche writer read it to expect the gross amount (the acquirer's fee net never applies) and to apply rules 5 and 7.
+- Rule 13 : the waiting line is an info line with no « Réessayer »; a problem reported while waiting (a Qonto connection to renew) stays a warning.
+- Test seam: `setAcquiringSinceForTests` (in `qontoAcquiring.js`) lets the Mollie-era suites, which pay their links on the real day, keep `QONTO_ACQUIRING_SINCE` out of reach; `reconciliationFixture.js` calls it, the qonto-online-payouts suite puts the constant back.
+- Tests: server `qonto-online-payouts.unit.test.js` (11), `qonto-invoice-address.unit.test.js` (4), +1 in `session-invoice-at-payment.unit.test.js` (rule 16, the 502); client `InvoiceAttachmentBlock.qonto-online.test.jsx` (3). Existing tests adjusted: the migration list of `mollie-settings-validation`, the async `invoiceAppUrl` of `session-invoice-at-payment`, the rule-18 waiting line of `InvoiceAttachmentBlock.states`.

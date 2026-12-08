@@ -1,7 +1,7 @@
 {
   "id": "online-payment",
   "name": "Paiement en ligne (Qonto)",
-  "version": "1.14.0",
+  "version": "1.14.1",
   "description": "Liens de paiement envoyés aux voyageurs, et rapprochement des virements du compte Qonto avec les fiches, retenue Mollie comprise.",
   "icon": "payments",
   "surfaces": [
@@ -19,6 +19,12 @@
   "guestflow": ">=3.18.0",
   "sdk": "^2.61.0",
   "changelog": {
+    "1.14.1": [
+      "Un lien de paiement réglé à partir du 27/10/2026 est encaissé par Qonto, pas par Mollie : plus de retenue de 20 %, un seul encaissement attendu le lendemain, du montant entier.",
+      "Le virement « Paiements en ligne » est reconnu : il est proposé sur les liens qu’il porte et confirmé tout seul quand un seul correspond au centime. La facture d’une vente payée en ligne lui est jointe ; en attendant, la ligne est une simple information.",
+      "« Ouvrir dans Qonto » ouvre la facture elle-même ; si Qonto ne répond pas, un message le dit au lieu d’ouvrir une mauvaise page.",
+      "Demande le SDK 2.61.0 de GuestFlow."
+    ],
     "1.14.0": [
       "La facture d’une vente payée en ligne (séance ou bon cadeau) est jointe, dans Qonto, à chaque virement Mollie qui la porte : celui des 80 % dès qu’il est lu, puis celui des 20 % libérés 90 jours plus tard. Une pièce abandonnée après 24 essais n’est plus retentée chaque heure et ne retarde plus les ventes récentes : « Réessayer » la relance.",
       "Une facture sans virement trouvé après 10 jours passe en « pièce non rattachée » : « Réessayer » ou « Choisir la transaction ».",
