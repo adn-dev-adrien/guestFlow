@@ -1,1 +1,0 @@
-- The Studio now edits the « Mon bain » spaces like lodgings: they join the first list (titled « Lieux ») after the lodgings, with Modules, Infos du bain and Livret screens and a phone preview; « Réglages › Mon bain » is removed.

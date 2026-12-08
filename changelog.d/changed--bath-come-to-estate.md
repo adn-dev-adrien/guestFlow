@@ -1,1 +1,0 @@
-- The « Mon bain » home gets the « Venir au domaine » card under « Ma séance » (J-2 until 2 h after the arrival SAS, or the session end), replacing the itinerary button inside « Ma séance ».
