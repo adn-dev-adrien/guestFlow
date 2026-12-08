@@ -5,8 +5,10 @@
  *   - the booklet studio (`apps/studio`) at `/studio` on the admin host, for an admin session only (rule 47).
  *
  * Caching: the hashed bundles under `/assets/` are immutable; `index.html`, the service worker and the manifest are
- * revalidated on every load, so a new version reaches a guest at the next visit. Every other path that is not a file is
- * the app's own route: its `index.html`. A build that is not there answers a plain 503 page.
+ * revalidated on every load, so a new version reaches a guest at the next visit. So is every other `.html` page of a
+ * build (the studio's `preview.html`): a page cached for a day would keep an old release's preview after an update.
+ * Every other path that is not a file is the app's own route: its `index.html`. A build that is not there answers a
+ * plain 503 page.
  *
  * Where the builds are: inside the plugin package (`server/assets/<name>`, copied there by
  * scripts/build-plugin-packages.mjs), else this folder's own build (`apps/<name>/dist`) when the plugin runs from its sources.
@@ -19,7 +21,8 @@ const sdk = require('../sdk');
 const NO_CACHE = 'no-cache';
 const IMMUTABLE = 'public, max-age=31536000, immutable';
 const ONE_DAY = 'public, max-age=86400';
-const REVALIDATED = new Set(['/index.html', '/sw.js', '/manifest.webmanifest']);
+const REVALIDATED = new Set(['/sw.js', '/manifest.webmanifest']);
+const isRevalidated = (decoded) => REVALIDATED.has(decoded) || decoded.endsWith('.html');
 
 /** The build of `name`: the first candidate holding an `index.html`, or null. */
 function distDirOf(name, candidates = [
@@ -116,7 +119,7 @@ function staticApp({ dir, base = '', csp, geolocation = false }) {
     const file = path.resolve(root, `.${decoded}`);
     const inside = file === root || file.startsWith(`${root}${path.sep}`);
     if (inside && decoded !== '/' && fs.existsSync(file) && fs.statSync(file).isFile()) {
-      const cache = decoded.startsWith('/assets/') ? IMMUTABLE : (REVALIDATED.has(decoded) ? NO_CACHE : ONE_DAY);
+      const cache = decoded.startsWith('/assets/') ? IMMUTABLE : (isRevalidated(decoded) ? NO_CACHE : ONE_DAY);
       // `root`: the dot-file check reads the path below the build only, so an install under a hidden folder (a
       // worktree, `~/.local/…`) still serves its files.
       return res.sendFile(path.relative(root, file), { root, headers: { 'Cache-Control': cache }, dotfiles: 'deny' });

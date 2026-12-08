@@ -18,6 +18,7 @@ function fixtureDist() {
   fs.mkdirSync(path.join(dir, 'assets'));
   fs.mkdirSync(path.join(dir, 'icons'));
   fs.writeFileSync(path.join(dir, 'index.html'), '<!doctype html><title>Mon séjour</title>');
+  fs.writeFileSync(path.join(dir, 'preview.html'), '<!doctype html><title>Aperçu</title>');
   fs.writeFileSync(path.join(dir, 'sw.js'), 'self.addEventListener("fetch", () => {});');
   fs.writeFileSync(path.join(dir, 'assets', 'index-3f9a.js'), 'console.log(1)');
   fs.writeFileSync(path.join(dir, 'icons', 'icon-192.png'), 'png');
@@ -44,6 +45,9 @@ test('rule 52: the guest build — immutable bundles, revalidated shell, the app
     assert.equal(bundle.headers.get('cache-control'), 'public, max-age=31536000, immutable');
     assert.equal((await site.get('/sw.js')).headers.get('cache-control'), 'no-cache');
     assert.equal((await site.get('/icons/icon-192.png')).headers.get('cache-control'), 'public, max-age=86400');
+    const preview = await site.get('/preview.html');
+    assert.equal(preview.status, 200);
+    assert.equal(preview.headers.get('cache-control'), 'no-cache', 'every html page is revalidated, not only index.html');
     for (const route of ['/', '/s/abcDEF123', '/l/xyz', '/retrouver', '/commande/12', '/livret/depart']) {
       // eslint-disable-next-line no-await-in-loop
       const page = await site.get(route);
@@ -147,6 +151,8 @@ test('rule 47: the studio at /studio — no session → the GuestFlow login, ano
   try {
     assert.equal((await admin.get('/studio/assets/index-3f9a.js')).headers.get('cache-control'), 'public, max-age=31536000, immutable');
     assert.equal((await admin.get('/studio/livret/12')).status, 200);
+    assert.equal((await admin.get('/studio/preview.html')).headers.get('cache-control'), 'no-cache');
+    assert.equal((await admin.get('/studio/icons/icon-192.png')).headers.get('cache-control'), 'public, max-age=86400');
   } finally {
     await admin.close();
   }
