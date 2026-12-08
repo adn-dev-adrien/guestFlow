@@ -750,6 +750,11 @@ function renderDevisPdf(storedFull, storedSettings, quote, logoBytes) {
     if (composition && opt.propertyId != null && propertyRank.has(Number(opt.propertyId))) optionLabelText = `${optionLabelText} — ${propertyRank.get(Number(opt.propertyId)).name}`;
     if (opt.autoOptionType === 'early_check_in' || opt.autoOptionType === 'late_check_out') {
       const isEarly = opt.autoOptionType === 'early_check_in';
+      // Composed-stay-solo-parity rule 11 — each property bills its own hours: the row names each one's amount, not hours read from the lead property's default times.
+      const quoted = ((quote && quote.optionLines) || []).find((line) => Number(line.optionId) === Number(opt.optionId) && Array.isArray(line.perProperty) && line.perProperty.length > 0);
+      if (quoted) {
+        optionLabelText = `${optionLabelText} — ${quoted.perProperty.map((p) => `${p.propertyName} ${formatCurrency(p.amount)}`).join(' · ')}`;
+      }
       const defaultHour = isEarly
         ? timeToDecimalHour(full.property?.checkInTime || '15:00', 15)
         : timeToDecimalHour(full.property?.checkOutTime || '10:00', 10);
@@ -760,7 +765,7 @@ function renderDevisPdf(storedFull, storedSettings, quote, logoBytes) {
         ? Math.max(0, defaultHour - requestedHour)
         : Math.max(0, requestedHour - defaultHour);
       const hoursLabel = formatHoursLabel(extraHours);
-      if (hoursLabel) {
+      if (hoursLabel && !quoted) {
         optionLabelText = `${optionLabelText} (${L.extraHoursSuffix(hoursLabel)})`;
       }
     }

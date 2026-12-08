@@ -19,6 +19,9 @@
       "Chaque logement d’une privatisation est facturé pour les personnes qui y sont placées, comme sur sa propre fiche : le surcoût voyageurs ne se calcule plus sur la capacité maximale.",
       "Le surcoût voyageurs s’affiche logement par logement, avec son détail, sur la fiche et dans le PDF du devis ; il peut être offert logement par logement.",
       "L’arrivée anticipée et le départ tardif sont calculés sur chaque logement occupé et additionnés, avec le montant de chaque logement sous la ligne.",
+      "L’arrivée anticipée et le départ tardif ne se multiplient plus à chaque enregistrement, et une seule ligne est facturée par type même si plusieurs articles existent.",
+      "La taxe de séjour au pourcentage d’un logement est celle de sa propre fiche : le surcoût voyageurs n’entre plus dans sa base.",
+      "Le PDF du devis détaille l’arrivée anticipée et le départ tardif logement par logement, sans heures supplémentaires déduites du logement principal.",
       "Heures par défaut d’une fiche composée : l’arrivée la plus tardive et le départ le plus tôt des logements concernés, de sorte que les heures par défaut ne facturent rien.",
       "Demande le SDK 2.55.0 de GuestFlow."
     ],
