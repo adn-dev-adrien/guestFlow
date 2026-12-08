@@ -1,6 +1,6 @@
 /**
  * Slot algebra for an hourly-scheduled resource
- * (specs/hourly-resource-quantity-and-sas-scheduling.md §3.3 / §3.4).
+ * (specs/resources/hourly-resource-quantity-and-sas-scheduling.md §3.3 / §3.4).
  *
  * Answers one question: for each day of a stay, which start times can the guest actually take, and
  * when they can't — why. A slot is bookable only when it is inside the opening window, not in the
@@ -174,7 +174,7 @@ function candidateStarts({ norm, ranges, dayStart, sessionMinutes = norm.minDura
  *
  * `canIgnite(absoluteMinutes)` is the caller's say on who lights the resource: a block that starts cold
  * needs someone at `start − heatUpMinutes`, and when the caller answers no it is `staff`
- * (specs/guest-app.md rule 31). Without one, every ignition is possible — the operator lights it.
+ * (specs/guest-app/guest-app.md rule 31). Without one, every ignition is possible — the operator lights it.
  */
 function classifyBlock({
   norm, ranges, dayClosed, start, end, notBefore, notAfter = Infinity, canIgnite = null, heatFrom = notBefore,
@@ -193,7 +193,7 @@ function classifyBlock({
   // Thermal readiness: warm → the turnover (already enforced above) is the only wait;
   // cold → the resource has to be brought up to temperature first.
   // `heatFrom` is when the heating can begin: `notBefore` unless the caller knows better (the guest app counts it
-  // from now, a week before the arrival — specs/guest-app.md rule 79).
+  // from now, a week before the arrival — specs/guest-app/guest-app.md rule 79).
   if (!warm && start < heatFrom + norm.heatUp) return { state: 'heating', warm };
   if (!warm && norm.heatUp > 0 && canIgnite && !canIgnite(start - norm.heatUp)) return { state: 'staff', warm };
   return { state: 'free', warm };
@@ -265,7 +265,7 @@ function buildDays({
       weekdayLabel: weekdayLabel(date),
       closed: dayClosed,
       // Times only — the SAS is run with the guest standing there, so no other client is named
-      // (specs/hourly-resource-quantity-and-sas-scheduling.md §3.4 rule 19).
+      // (specs/resources/hourly-resource-quantity-and-sas-scheduling.md §3.4 rule 19).
       occupancy: visibleRanges
         .filter((r) => r.start >= dayStart && r.start < dayStart + MINUTES_PER_DAY)
         .map((r) => ({ start: minutesToTime(r.start), end: minutesToTime(r.end) })),
