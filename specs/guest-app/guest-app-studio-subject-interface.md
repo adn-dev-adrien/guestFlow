@@ -351,6 +351,22 @@ Cancel when `save: 'bar'`, declared actions in `actionsBefore`.
 - [ ] `App.redirects.test.jsx` — rule 16
 - [ ] `PreviewApp.models.test.jsx` — StayCard / SessionCard by `card.kind`, frozen badge, build id reload
 
+### Regression guard — before / after (Adrien, 2026-12-08: « fais très attention de ne pas introduire de régression »)
+The refactor rewrites every Studio screen; nothing covered the Studio in E2E. Three guards, all mandatory before
+the PR:
+- [ ] **Reference captures, taken before any code** (done 2026-12-08, outside the repository:
+  `guestflow-dev/studio-baseline/`): a frozen fixture DB, and 21 screens × 3 widths (1280, 900, 390) with each
+  screen's page text, preview text and API requests. After the refactor, the same script on the same fixture
+  produces `apres/`; a side-by-side HTML report lists, per screen and width, the two captures and the text
+  differences. Every difference is either a change this spec names (§6) or a regression to fix.
+- [ ] **Characterization E2E, written first on the current code** (`e2e/specs/studio-*.spec.js`), green on
+  master's Studio *before* the refactor, kept green after with no change but the addresses: per screen, load,
+  edit, Save, reload, value kept; Cancel restores; dirty guard on leaving; a refused value shows its message
+  under the field; preview redraws on a change (lodging and bath); booklet publish, share, new page; shop sell
+  switch; service hours; places dialog; media alt texts.
+- [ ] **Guest payloads pinned** (rule 27): `/me`, `/lodging`, `/booklet` of a lodging stay, a bath session and
+  the demo, recorded before and compared byte for byte after.
+
 ### Manual UI verification (desktop 1280, tablet 900, phone 390)
 - [ ] Every former screen of a lodging, the bath and the four settings: same content, same saves
 - [ ] Bath contacts entered → « Contacts » tile appears in the preview and in a real « Mon bain »
