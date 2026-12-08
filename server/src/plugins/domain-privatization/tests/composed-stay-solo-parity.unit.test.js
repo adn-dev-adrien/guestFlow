@@ -82,14 +82,16 @@ if (requirePlugins(['domain-privatization'])) {
     assert.equal(quote.composition.lines.find((l) => l.kind === 'extraBed').amount, 2 * 3 * 10);
   });
 
-  test('rule 4 — the percentage tourist-tax base of a property is its price for the people placed, surcharge included', () => {
+  test('rule 4 — the percentage tourist tax of a property is the one its own one-property fiche computes for the people placed (nights only, no surcharge in the base)', () => {
     const db = seed();
     db.prepare("UPDATE properties SET touristTaxMode = 'percentage_accommodation', touristTaxPercentage = 5 WHERE id = ?").run(fx.GRANJA);
     fx.register(db);
     const quote = fx.quoteOf(db, estate(5, 0), { adults: 5 });
-    const own = alone(db, fx.GRANJA, 5, { customPrice: priceOf(alone(db, fx.GRANJA, 5)) });
-    assert.equal(quote.composition.touristTax.perProperty[0].share, own.touristTaxTotal);
-    assert.ok(own.touristTaxTotal > 0);
+    const own = alone(db, fx.GRANJA, 5);
+    assert.ok(own.extraGuestSurcharge > 0, 'the fiche has a surcharge that must stay out of the base');
+    assert.equal(own.touristTaxTotal, 13.65);
+    assert.equal(quote.composition.touristTax.perProperty[0].share, 13.65);
+    assert.equal(quote.composition.touristTax.total, 13.65);
   });
 
   {

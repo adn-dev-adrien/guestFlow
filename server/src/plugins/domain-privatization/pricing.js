@@ -420,14 +420,16 @@ function createComposer({ db, model, schedule }) {
     const perProperty = [];
     priced.forEach((p, index) => {
       if (!p.row.occupied) return;
-      // The base is what the property is billed (maxGuests, surcharge included, discount applied), never the price of the party placed in it.
-      const base = shares ? shares[index] : toCents(p.quote.finalPrice);
-      const quote = calculateReservationQuote(partInput(
-        input,
-        p.row,
-        { adults: p.row.adults, children: p.row.children, babies: p.row.babies },
-        { ...lockOf(input, composition, p.row.propertyId), customPrice: fromCentsStrict(base) },
-      ));
+      // Composed-stay-solo-parity rule 4 — without a negotiated price the part is already quoted for the people placed there: its tax is the one its own fiche computes.
+      // Under a negotiated price the base is the property's share of it, the tax re-quoted on that base.
+      const quote = shares
+        ? calculateReservationQuote(partInput(
+          input,
+          p.row,
+          { adults: p.row.adults, children: p.row.children, babies: p.row.babies },
+          { ...lockOf(input, composition, p.row.propertyId), customPrice: fromCentsStrict(shares[index]) },
+        ))
+        : p.quote;
       const share = quote && !quote.error ? roundMoney(quote.touristTaxTotal || 0) : 0;
       perProperty.push({
         propertyId: p.row.propertyId,
