@@ -1,10 +1,15 @@
 /**
- * `guest_app_bath_spaces` — the « Mon bain » space of an hourly resource sold outside a stay (specs/guest-app/guest-app-bath-session-access.md rules 1, 9, 11, 12, 20): the switch,
- * the modules, the home photo, the pages of its own booklet and the two website addresses of the ended screen.
+ * The « Mon bain » space of an hourly resource sold outside a stay (specs/guest-app/guest-app-bath-session-access.md rules 1, 9, 11, 12, 20): the switch, the modules, the home
+ * photo, the contacts, the pages of its own booklet and the two website addresses of the ended screen. The values live in `guest_app_subject_values` (type `bath`,
+ * specs/guest-app/guest-app-studio-subject-interface.md rules 24, 27), read through `subjectValuesModel`; the table `guest_app_bath_spaces` is no longer read.
  *
  * A space reads as a *lodging* wherever the guest app shares its code (the booklet, the shop's catalogue judge, the session's module gate): `propertyId` is `-resourceId`, a scope no
  * property ever has, which keeps the booklet's placements and published versions (`propertyId` columns) one mechanism for both.
  */
+
+const createSubjectValuesModel = require('./subjectValuesModel');
+
+const TYPE = 'bath';
 
 const parseJson = (text) => {
   try { return text ? JSON.parse(text) : null; } catch { return null; }
@@ -17,40 +22,45 @@ const scopeOf = (resourceId) => -Number(resourceId);
 const resourceOfScope = (scope) => (Number(scope) < 0 ? -Number(scope) : null);
 
 function createBathSpacesModel(db) {
+  const subjectValues = createSubjectValuesModel(db);
   const resourceOf = (resourceId) => db.prepare("SELECT id, name FROM resources WHERE id = ? AND priceType = 'per_hour'").get(Number(resourceId)) || null;
-  const rowOf = (resourceId) => db.prepare('SELECT * FROM guest_app_bath_spaces WHERE resourceId = ?').get(Number(resourceId)) || null;
+  const valuesOf = (resourceId) => subjectValues.read(TYPE, resourceId);
 
-  function toSpace(resource, row) {
+  function toSpace(resource, values) {
     return {
       resourceId: Number(resource.id),
       propertyId: scopeOf(resource.id),
       kind: 'bath',
-      enabled: Boolean(row && row.enabled),
+      enabled: Boolean(values.enabled),
       name: resource.name,
       slug: '',
-      heroMediaId: (row && row.heroMediaId) || null,
-      modules: row ? parseJson(row.modulesJson) : null,
+      heroMediaId: values.heroMediaId || null,
+      modules: Array.isArray(values.modules) ? values.modules : null,
       wifi: { available: false, network: '', password: '', note: '' },
-      contacts: (row && parseJson(row.contactsJson)) || [],
-      giftUrl: (row && row.giftUrl) || '',
-      bookUrl: (row && row.bookUrl) || '',
+      contacts: Array.isArray(values.contacts) ? values.contacts : [],
+      giftUrl: values.giftUrl || '',
+      bookUrl: values.bookUrl || '',
     };
   }
 
   /** Every hourly resource sold outside a stay, with its space (off when it has none). */
   function listAll() {
-    const rows = new Map(db.prepare('SELECT * FROM guest_app_bath_spaces').all().map((row) => [Number(row.resourceId), row]));
+    const values = subjectValues.all(TYPE);
     return db.prepare("SELECT id, name FROM resources WHERE priceType = 'per_hour' AND sellableExternally = 1 ORDER BY name").all()
-      .map((resource) => toSpace(resource, rows.get(Number(resource.id)) || null));
+      .map((resource) => toSpace(resource, values.get(String(resource.id)) || {}));
   }
 
   /** The switched-on spaces, in the Studio's order (by name): what a demo session can show (specs/guest-app/guest-app-demo-mode.md rule 24). */
-  const listEnabled = () => db.prepare(`SELECT r.id AS id, r.name AS name, s.* FROM guest_app_bath_spaces s JOIN resources r ON r.id = s.resourceId AND r.priceType = 'per_hour'
-    WHERE s.enabled = 1 ORDER BY r.name, r.id`).all().map((row) => toSpace({ id: row.id, name: row.name }, row));
+  function listEnabled() {
+    const values = subjectValues.all(TYPE);
+    return db.prepare("SELECT id, name FROM resources WHERE priceType = 'per_hour' ORDER BY name, id").all()
+      .filter((resource) => (values.get(String(resource.id)) || {}).enabled)
+      .map((resource) => toSpace(resource, values.get(String(resource.id))));
+  }
 
   function get(resourceId) {
     const resource = resourceOf(resourceId);
-    return resource ? toSpace(resource, rowOf(resourceId)) : null;
+    return resource ? toSpace(resource, valuesOf(resourceId)) : null;
   }
 
   /** The space of a resource when it is switched on, else null. */
@@ -64,17 +74,17 @@ function createBathSpacesModel(db) {
   /** Writes what the patch names and keeps the rest. */
   function save(resourceId, patch, at) {
     return db.transaction(() => {
-      const current = rowOf(resourceId) || {};
-      const next = {
-        enabled: patch.enabled === undefined ? current.enabled || 0 : (patch.enabled ? 1 : 0),
-        modulesJson: patch.modules === undefined ? current.modulesJson || null : JSON.stringify(patch.modules),
-        heroMediaId: patch.heroMediaId === undefined ? current.heroMediaId || null : patch.heroMediaId,
-        giftUrl: patch.giftUrl === undefined ? current.giftUrl || null : (patch.giftUrl || null),
-        bookUrl: patch.bookUrl === undefined ? current.bookUrl || null : (patch.bookUrl || null),
-        contactsJson: patch.contacts === undefined ? current.contactsJson || null : JSON.stringify(patch.contacts),
-      };
-      db.prepare(`INSERT OR REPLACE INTO guest_app_bath_spaces (resourceId, enabled, modulesJson, heroMediaId, giftUrl, bookUrl, contactsJson, updatedAt)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?)`).run(Number(resourceId), next.enabled, next.modulesJson, next.heroMediaId, next.giftUrl, next.bookUrl, next.contactsJson, at.toISOString());
+      const current = valuesOf(resourceId);
+      const urlOf = (key) => (patch[key] === undefined ? (current[key] || null) : (patch[key] || null));
+      subjectValues.replace(TYPE, resourceId, {
+        ...current,
+        enabled: patch.enabled === undefined ? Boolean(current.enabled) : Boolean(patch.enabled),
+        modules: patch.modules === undefined ? (current.modules ?? null) : patch.modules,
+        heroMediaId: patch.heroMediaId === undefined ? (current.heroMediaId || null) : patch.heroMediaId,
+        giftUrl: urlOf('giftUrl'),
+        bookUrl: urlOf('bookUrl'),
+        contacts: patch.contacts === undefined ? (current.contacts ?? []) : patch.contacts,
+      }, at);
       return get(resourceId);
     })();
   }

@@ -507,7 +507,7 @@ function register(ctx) {
     describe: (db) => {
       const count = (table) => db.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get().n;
       const lines = [];
-      const lodgings = count('guest_app_lodgings');
+      const lodgings = db.prepare("SELECT COUNT(*) AS n FROM guest_app_subject_values WHERE type = 'lodging'").get().n;
       if (lodgings) lines.push({ label: lodgings > 1 ? `${lodgings} logements configurés` : '1 logement configuré', count: lodgings });
       // Rule 59 — the booklet work the erase drops, and the photos it deletes from the disk.
       const pages = count('guest_booklet_pages');

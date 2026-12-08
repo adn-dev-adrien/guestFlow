@@ -157,7 +157,8 @@ withApi('rule 11ter: wifi facts reach /lodging with a join QR; wifi off → no t
 withApi('rule 11ter: the wifi password is encrypted at rest and kept when a save omits it', async ({ db, call }) => {
   const saved = await call('PUT', '/api/guest-app/lodgings/1', { enabled: true, wifi: { available: true, network: 'Granja', password: 'sapin42' } });
   assert.equal(saved.status, 200);
-  const stored = () => db.prepare('SELECT wifiPasswordEncrypted AS p FROM guest_app_lodgings WHERE propertyId = 1').get().p;
+  // The Studio's values live in `guest_app_subject_values` (specs/guest-app/guest-app-studio-subject-interface.md rules 24, 27).
+  const stored = () => JSON.parse(db.prepare("SELECT valuesJson FROM guest_app_subject_values WHERE type = 'lodging' AND instanceId = '1'").get().valuesJson).wifi.passwordEncrypted;
   assert.match(stored(), /^enc:v1:/);
   assert.equal(stored().includes('sapin42'), false);
   const kept = await call('PUT', '/api/guest-app/lodgings/1', { wifi: { available: true, network: 'Granja 2' } });
@@ -171,7 +172,9 @@ withApi('rule 11ter: the wifi password is encrypted at rest and kept when a save
 withApi('rule 11ter: a password that no longer decrypts does not take the home down', async ({ db, api, call }) => {
   addStay(db);
   enable(api, db, 1, { wifi: { available: true, network: 'Granja', password: 'x' } });
-  db.prepare("UPDATE guest_app_lodgings SET wifiPasswordEncrypted = 'enc:v1:AAAA:BBBB:CCCC'").run();
+  const values = JSON.parse(db.prepare("SELECT valuesJson FROM guest_app_subject_values WHERE type = 'lodging'").get().valuesJson);
+  values.wifi.passwordEncrypted = 'enc:v1:AAAA:BBBB:CCCC';
+  db.prepare("UPDATE guest_app_subject_values SET valuesJson = ? WHERE type = 'lodging'").run(JSON.stringify(values));
   await call('POST', '/public/v1/guest/sessions', { stayToken: latestStayToken(db) });
   assert.equal((await call('GET', '/public/v1/guest/me')).status, 200);
 });
@@ -267,7 +270,7 @@ withApi('rule 11bis: the boundary refuses a bad body and stores nothing', async 
     assert.equal(res.status, 400, label);
     assert.equal(typeof res.body.error, 'string', label);
   }
-  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM guest_app_lodgings').get().n, 0);
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM guest_app_subject_values').get().n, 0);
 });
 
 withApi('rule 11bis: an unknown property answers 404, a bad id 400', async ({ call }) => {

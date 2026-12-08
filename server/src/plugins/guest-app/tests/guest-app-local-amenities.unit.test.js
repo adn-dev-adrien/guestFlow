@@ -388,7 +388,7 @@ withPlaces(`${SPEC} rule 1: a module switched off for the lodging answers MODULE
   await studio.add(bakery());
   const { defaultModules } = require('../modules');
   const stored = defaultModules().map((m) => (m.key === 'places' ? { ...m, on: false } : m));
-  db.prepare('UPDATE guest_app_lodgings SET modulesJson = ? WHERE propertyId = 1').run(JSON.stringify(stored));
+  require('../models/lodgingsModel')(db).save(1, { modules: stored });
   const off = await visitor(1);
   assert.equal(off.status, 404);
   assert.equal(off.body.error.code, 'MODULE_OFF');
