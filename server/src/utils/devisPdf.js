@@ -265,6 +265,13 @@ function compositionOf(quote) {
 
 function compositionRows(composition, language = 'fr') {
   return composition.lines.map((line) => {
+    // Composed-stay-solo-parity rule 5ter — the extra-guest surcharge of a property is its own row, named like a one-property devis's; an offered one goes to the « Offert » block.
+    if (line.kind === 'extraGuests') {
+      const named = `${labels(language).extraGuestSupplement(Number(line.count) || 0)} — ${line.propertyName || ''}`;
+      return {
+        desc: named, qty: Number(line.count || 1), amount: roundMoney(Number(line.amount || 0)), badgeText: '', offered: Boolean(line.offered),
+      };
+    }
     const detail = line.detail || (line.kind === 'extraBed' ? '' : line.status) || '';
     const label = String((language === 'en' && line.labelEn) || line.label || '');
     const head = line.kind === 'extraBed' && line.propertyName ? `${label} (${line.propertyName})` : label;
@@ -634,14 +641,18 @@ function renderDevisPdf(storedFull, storedSettings, quote, logoBytes) {
   if (composition && hasManualPrice) {
     // A negotiated price: one row at the manual amount, the engine's sum struck through, the per-property detail kept in its designation.
     const manualAccommodationTtc = roundMoney(Number(full.finalPrice || 0) - optionsTotalTtc - resourcesTotalTtc);
-    drawRow([L.accommodation(nights), ...compositionRows(composition, language).map((r) => r.desc)].join('\n'), nights, manualAccommodationTtc, vatAccommodation, false, {
+    const allRows = compositionRows(composition, language);
+    allRows.filter((row) => row.offered).forEach((row) => offeredLines.push({ name: row.desc, real: row.amount }));
+    drawRow([L.accommodation(nights), ...allRows.filter((row) => !row.offered).map((r) => r.desc)].join('\n'), nights, manualAccommodationTtc, vatAccommodation, false, {
       originalTtc: roundMoney(Number(composition.subtotal || 0)),
     });
     accommodationTtcDrawn += manualAccommodationTtc;
   } else if (composition) {
     // specs/reservations/domain-privatization.md rule 16ter — the fiche's « Remise % » is taken off the composed price, so every row is drawn after it.
     const discountPercent = Number(full.discountPercent || 0);
-    const rows = compositionRows(composition, language);
+    const allRows = compositionRows(composition, language);
+    allRows.filter((row) => row.offered).forEach((row) => offeredLines.push({ name: row.desc, real: row.amount }));
+    const rows = allRows.filter((row) => !row.offered);
     const drawnAmounts = discountPercent > 0
       ? discountedGroupTotals(rows.map((row) => row.amount), Math.max(0, 1 - discountPercent / 100))
       : rows.map((row) => row.amount);
