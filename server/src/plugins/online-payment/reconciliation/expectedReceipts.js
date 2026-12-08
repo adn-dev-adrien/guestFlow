@@ -11,9 +11,10 @@ const sdk = require('../../sdk');
 const { toCentsOrZero: cents } = sdk.coreModule('money');
 const { day } = require('./dates');
 const {
-  afterRefund, expectedDates, trancheKey, splitIdOf, reservePercentOf, immediatePercentOf, LATE_AFTER_DAYS, saleLinkLedgerKey,
+  afterRefund, expectedDates, addDays, trancheKey, splitIdOf, reservePercentOf, immediatePercentOf, LATE_AFTER_DAYS, saleLinkLedgerKey,
 } = require('./molliePaymentSplits');
 const { settlementLedgerRow } = require('./mollieCardSources');
+const { isQontoAcquired } = require('./qontoAcquiring');
 
 // Rule 46 — what a platform that took an acompte already paid out for it (PLATFORM PAYMENT's `acompteNet`).
 const { acompteNet: platformAcompteNet, grossOf, taxPaidWithPayout } = sdk.coreModule('platformPayment');
@@ -39,6 +40,12 @@ const reservationBrief = (row) => ({
   reservationNumber: row.reservationNumber ? String(row.reservationNumber) : '',
   createdAt: day(row.createdAt),
 });
+
+/**
+ * specs/accounting/qonto-online-payouts.md rule 4 — a link Qonto acquired is credited whole the next day: what its single receipt carries on top
+ * of the shape of a link without a split.
+ */
+const qontoLinkFields = (link) => (isQontoAcquired(link) ? { acquirer: 'qonto', expectedDate: addDays(day(link.paidAt), 1) } : {});
 
 const TRANCHE_WORDS = { immediat: 'versement immédiat', retenue: 'retenue Mollie' };
 
@@ -85,6 +92,7 @@ function basketReceipts(row, links, brief, platform, splitFor) {
       expectedCents: Number(l.amountCents), grossCents: Number(l.amountCents), payoutRecorded: true,
       expectedDate: day(l.paidAt), dueDate: day(l.paidAt), paid: true, paidDate: day(l.paidAt),
       linkPaidAt: day(l.paidAt),
+      ...qontoLinkFields(l),
       reservation: brief,
     }];
   });
@@ -182,6 +190,7 @@ function receiptsOfReservation(row, { buildLedger, parseGroup, links, installmen
       expectedDate: paid ? day(i.paidDate) : day(i.dueDate),
       dueDate: day(i.dueDate), paid, paidDate: paid ? day(i.paidDate) : null,
       linkPaidAt: paidLink ? day(paidLink.paidAt) : null,
+      ...(paidLink ? qontoLinkFields(paidLink) : {}),
       reservation: brief,
     });
   });
@@ -212,6 +221,7 @@ function receiptsOfReservation(row, { buildLedger, parseGroup, links, installmen
       expectedDate: paid ? day(row[meta.paidDate]) : due,
       dueDate: due, paid, paidDate: paid ? day(row[meta.paidDate]) : null,
       linkPaidAt: paidLink ? day(paidLink.paidAt) : null,
+      ...(paidLink ? qontoLinkFields(paidLink) : {}),
       reservation: brief,
     });
   });
@@ -427,9 +437,17 @@ function saleReceipts(sales, sourceSplit = () => null, { saleLinks = [], splitFo
   const byKey = new Map(sales.filter(({ sale }) => !sale.role).map(({ sale }) => [String(sale.key), sale]));
   const links = saleLinks.filter((l) => l.status === 'paid' && l.saleRef && l.paidAt && Number(l.amountCents) > 0).flatMap((l) => {
     const split = splitFor(l);
-    if (!split) return [];
     const saleKey = `${l.saleRef}:${day(l.paidAt)}`;
     const sale = byKey.get(saleKey) || { key: saleKey, label: SALE_LABEL, client: null };
+    if (!split) {
+      if (!isQontoAcquired(l)) return [];
+      const paidDay = day(l.paidAt);
+      return [{
+        reservationId: 0, ledgerKey: saleLinkLedgerKey(saleKey, l.id), label: `${sale.label} (lien ${l.id}) · paiement en ligne`,
+        channel: 'link', platform: 'direct', expectedCents: Number(l.amountCents), grossCents: Number(l.amountCents), payoutRecorded: true,
+        dueDate: paidDay, paid: true, paidDate: paidDay, linkPaidAt: paidDay, ...qontoLinkFields(l), reservation: saleBrief(sale),
+      }];
+    }
     return trancheReceipts({
       split, ledgerKey: saleLinkLedgerKey(saleKey, l.id), label: `${sale.label} (lien ${l.id})`, brief: saleBrief(sale), platform: 'direct', reservationId: 0, ledgerRow: null,
     });

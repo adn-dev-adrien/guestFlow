@@ -224,4 +224,32 @@ function upV6(db) {
     );`);
 }
 
-module.exports = { TABLES, up, upV2, upV3, upV3b, upV4, upV5, upV6 };
+/**
+ * `reconciliation_v7` (specs/accounting/qonto-online-payouts.md rule 3) — drops the Mollie split a link acquired by Qonto never had: no Mollie payment, no bank line on
+ * either tranche. A split Mollie really carried, or a bank line rests on, is kept and logged once. Idempotent: a rerun finds nothing to drop.
+ */
+function upV7(db, log = (message) => console.warn(message)) {
+  if (!hasTable(db, 'payment_links') || !hasTable(db, 'mollie_payment_splits')) return 0;
+  const { isQontoAcquired } = require('./qontoAcquiring');
+  const hasLine = db.prepare('SELECT 1 FROM bank_reconciliation_lines WHERE reservationId = ? AND ledgerKey IN (?, ?, ?, ?)');
+  const drop = db.prepare("DELETE FROM mollie_payment_splits WHERE sourceType = 'link' AND sourceKey = ?");
+  let dropped = 0;
+  db.transaction(() => {
+    db.prepare(`SELECT s.sourceKey, s.reservationId, s.ledgerKey, s.molliePaymentId, l.paidAt FROM mollie_payment_splits s
+      JOIN payment_links l ON CAST(l.id AS TEXT) = s.sourceKey WHERE s.sourceType = 'link'`).all()
+      .filter((row) => isQontoAcquired(row))
+      .forEach((row) => {
+        const key = String(row.ledgerKey);
+        const twin = key === 'complement' ? 'checkoutComplement' : key;
+        const line = hasLine.get(Number(row.reservationId || 0), `${key}#immediat`, `${key}#retenue`, `${twin}#immediat`, `${twin}#retenue`);
+        if (row.molliePaymentId || line) {
+          log(`[online-payment] split of link ${row.sourceKey} kept: ${row.molliePaymentId ? 'a Mollie payment carries it' : 'a bank line rests on it'}`);
+          return;
+        }
+        dropped += drop.run(String(row.sourceKey)).changes;
+      });
+  })();
+  return dropped;
+}
+
+module.exports = { TABLES, up, upV2, upV3, upV3b, upV4, upV5, upV6, upV7 };

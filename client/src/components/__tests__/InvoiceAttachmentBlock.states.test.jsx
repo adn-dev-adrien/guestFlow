@@ -8,10 +8,10 @@ import InvoiceAttachmentBlock from '../InvoiceAttachmentBlock';
 const show = (props) => render(<DialogProvider><InvoiceAttachmentBlock number="F-2026-0231" cardDay="12/12" {...props} /></DialogProvider>);
 const online = (state, parts = [], over = {}) => ({ state, creditLabel: 'Mollie', parts, error: null, ...over });
 
-test('rule 18 — waiting for the virement is normal: a warning that says so, with « Réessayer »', () => {
+test('rule 18 — waiting for the virement is normal: an info line that says so, with no « Réessayer »', () => {
   show({ attachment: online('pending') });
-  expect(screen.getByText('Facture F-2026-0231 créée dans Qonto. En attente du virement pour y joindre la pièce.')).toBeInTheDocument();
-  expect(screen.getByRole('button', { name: 'Réessayer' })).toBeInTheDocument();
+  expect(screen.getByText('Facture F-2026-0231 créée dans Qonto. Elle sera jointe au virement « Mollie » dès son arrivée.')).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Réessayer' })).toBeNull();
   expect(screen.queryByRole('button', { name: 'Choisir la transaction' })).toBeNull();
 });
 

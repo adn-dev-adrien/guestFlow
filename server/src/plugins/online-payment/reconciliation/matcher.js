@@ -41,6 +41,7 @@ const DEFAULT_BATCH_PLATFORMS = Object.freeze(['Lodgify']);
 const normalize = (s) => String(s == null ? '' : s)
   .normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9.=+]+/g, ' ').trim();
 const { day } = require('./dates');
+const { onlineBatchDayOf } = require('./qontoAcquiring');
 const { allocateFifo } = require('./allocation');
 
 // A platform is the same whatever its stored spelling (`Airbnb` / `AirBnb`, `GitesDeFrance` /
@@ -92,6 +93,9 @@ function patternMatches(pattern, tx) {
 }
 
 function classify(tx, settings) {
+  // specs/accounting/qonto-online-payouts.md rule 6 — Qonto's own online batch: never a platform, never Mollie, never the terminal's batch.
+  const onlineDay = onlineBatchDayOf(tx);
+  if (onlineDay) return { kind: 'onlineBatch', date: onlineDay };
   // A platform pays by transfer: a card operation named like it is a refund or a purchase, never a payout.
   const cardOperation = /^(card|carte)$/i.test(String(tx.operationType || ''));
   const patterns = settings.patterns || DEFAULT_PATTERNS;
@@ -407,6 +411,27 @@ function cardBatchProposals(tx, date, receipts, standalone = []) {
   return found ? [proposal(tx, found.map((f) => ({ receipt: f.receipt, allocCents: f.cents })), 'probable', 'card-batch', reason, extra)] : [];
 }
 
+const ONLINE_BATCH_LOOKBACK_DAYS = 4;
+
+/**
+ * Rules 7-8 of specs/accounting/qonto-online-payouts.md — the « Paiements en ligne » credit of a day carries the open links Qonto acquired,
+ * paid from 4 days before it to the day before it, to the cent: one of that amount is « sûr », the oldest of several is « probable », else the smallest combination.
+ */
+function onlineBatchProposals(tx, date, receipts) {
+  const from = addDays(date, -ONLINE_BATCH_LOOKBACK_DAYS);
+  const until = addDays(date, -1);
+  const open = receipts.filter((r) => r.acquirer === 'qonto' && r.openCents > 0 && !r.alreadyCovered && r.linkPaidAt >= from && r.linkPaidAt <= until)
+    .sort((a, b) => String(b.linkPaidAt).localeCompare(String(a.linkPaidAt)) || a.order - b.order);
+  const label = `${date.slice(8, 10)}/${date.slice(5, 7)}`;
+  const one = (receipt, confidence) => [proposal(tx, [{ receipt, allocCents: receipt.openCents }], confidence, 'online-batch', `Paiements en ligne du ${label} : ${receipt.label}`)];
+  const same = open.filter((r) => r.openCents === tx.remainingCents);
+  if (same.length === 1) return one(same[0], 'sur');
+  if (same.length > 1) return one([...same].sort((a, b) => String(a.linkPaidAt).localeCompare(String(b.linkPaidAt)) || a.order - b.order)[0], 'probable');
+  const found = smallestSubset(open.map((r) => ({ receipt: r, cents: r.openCents })), tx.remainingCents, () => 0);
+  if (!found) return [];
+  return [proposal(tx, found.map((f) => ({ receipt: f.receipt, allocCents: f.cents })), 'probable', 'online-batch', `Paiements en ligne du ${label} : ${found.length} paiements`)];
+}
+
 const dueKey = (r) => String(r.dueDate || r.expectedDate || '9999');
 
 /** Rules 9, 16 — among receipts of the same amount, only the earliest due one is a candidate (an installment plan follows its order). */
@@ -547,6 +572,7 @@ function buildProposals({ transactions, receipts, discarded = new Set(), setting
     if (cls.kind === 'platform') found = platformProposals(tx, cls.platform, receipts, settings);
     else if (cls.kind === 'mollie') found = mollieProposals(tx, receipts, settings);
     else if (cls.kind === 'cardBatch') found = cardBatchProposals(tx, cls.date, receipts, standalone);
+    else if (cls.kind === 'onlineBatch') found = onlineBatchProposals(tx, cls.date, receipts);
     else found = directProposals(tx, receipts);
     found.forEach((p) => {
       if (p.allocations.some((a) => discarded.has(`${tx.id}|${a.reservationId}|${a.ledgerKey}`))) return;

@@ -227,7 +227,7 @@ function createReconciliationController({ db, settings, transactions, model, wri
     const open = isLink || isMollie ? (lines.length > 0 ? 0 : r.expectedCents) : Math.max(0, r.expectedCents - covered);
     // A platform payout the fiche does not carry yet has no expected amount: the credit is the payout (v1 rule 36).
     const unbounded = r.channel.startsWith('platform:') && !r.payoutRecorded;
-    const expectedBank = isLink ? netOf(r.expectedCents) : r.expectedCents;
+    const expectedBank = isLink && r.acquirer !== 'qonto' ? netOf(r.expectedCents) : r.expectedCents;
     // The credit of a payout the fiche does not carry yet is its payout, but never more than the stay can pay
     // out: its gross (the platform's commission is not known to the cent), plus 1 % (review 2026-10-28).
     const unboundedCap = Math.round(Math.max(0, r.grossCents) * 1.01);
@@ -381,7 +381,7 @@ function createReconciliationController({ db, settings, transactions, model, wri
         if (outside.has(t.id)) status = 'outside';
         else if (remaining <= 0) status = 'reconciled';
         else if (slot && slot.proposal) status = 'proposed';
-        else if (cls.kind === 'platform' || cls.kind === 'mollie' || cls.kind === 'cardBatch') status = 'unmatched';
+        else if (cls.kind === 'platform' || cls.kind === 'mollie' || cls.kind === 'cardBatch' || cls.kind === 'onlineBatch') status = 'unmatched';
         else status = 'other';
         return {
           ...bankSide(t), remainingCents: Math.max(0, remaining), currency: t.currency, status, kind: cls.kind,
@@ -389,6 +389,7 @@ function createReconciliationController({ db, settings, transactions, model, wri
           note: status === 'unmatched'
             ? (cls.kind === 'mollie' ? 'Versement Mollie qu\'aucun paiement par carte ne couvre : lien payé manquant ou montant différent.'
               : cls.kind === 'cardBatch' ? 'Paiements par carte sur place qu\'aucune fiche ne réclame : paiement non saisi ou montant différent.'
+              : cls.kind === 'onlineBatch' ? 'Paiements en ligne qu\'aucun lien payé ne couvre : lien payé manquant ou montant différent.'
               : 'Versement attendu d\'une plateforme qu\'aucune fiche ne réclame : fiche manquante ou montant mal saisi.') : null,
         };
       });
@@ -735,7 +736,7 @@ function createReconciliationController({ db, settings, transactions, model, wri
     // A platform payout the fiche does not carry yet has no expected amount: the credit is the payout (rule 36).
     const covered = lines.reduce((sum, l) => sum + l.amountCents, 0);
     return writer.writeIfComplete({
-      receipt, lines, expectedBankCents: receipt.unbounded ? covered : (isLink ? netOf(receipt.expectedCents) : receipt.expectedCents),
+      receipt, lines, expectedBankCents: receipt.unbounded ? covered : (isLink && receipt.acquirer !== 'qonto' ? netOf(receipt.expectedCents) : receipt.expectedCents),
       tolerance: isLink ? lines.length : 0, user, auto,
     });
   }

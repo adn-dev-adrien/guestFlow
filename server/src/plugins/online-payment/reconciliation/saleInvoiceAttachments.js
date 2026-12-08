@@ -3,7 +3,7 @@
  *
  * The sales plugins issue the invoice; this module joins its PDF to each credit the payment provider (Mollie today) says carries the payment — the 80 % credit as soon as its
  * settlement is read, the 20 % one 90 days later — and keeps what became of each upload. The plugins never name the provider: they ask the core's `creditsOf` /
- * `attachmentView`, and a Qonto answer will one day be added beside Mollie's here.
+ * `attachmentView`. A link Qonto acquired (specs/accounting/qonto-online-payouts.md rule 11) is joined to the « Paiements en ligne » credit its reconciliation line ties to.
  *
  *   creditsOf(paymentLinkId)                       → [{ part: 'immediate' | 'release', transactionId, settledOn }]
  *   attachToCredits({ invoiceId, paymentLinkId })  → { attached }       joins the PDF to the credits known now (idempotent per invoice and credit)
@@ -14,8 +14,11 @@
 
 const { isMollieCredit, settlementReferenceOf, normalizeReference } = require('./mollieSettlements');
 const { day } = require('./dates');
+const { isQontoAcquired } = require('./qontoAcquiring');
+const { linkLedgerKey } = require('./molliePaymentSplits');
 
 const CREDIT_LABEL = 'Mollie';
+const QONTO_CREDIT_LABEL = 'Paiements en ligne';
 const FAILED_AFTER_DAYS = 10;
 // The day's on-site card batch is looked for 7 days (resource-booking rule 18), a provider's credit 10 (online-sale-invoices rule 16).
 const BATCH_FAILED_AFTER_DAYS = 7;
@@ -63,7 +66,20 @@ function createSaleInvoiceAttachments({ db, issuer, invoiceOf, now = () => new D
       .find((tx) => isMollieCredit(tx) && normalizeReference(settlementReferenceOf(tx) || '') === wanted) || null;
   };
 
+  const linkOf = (paymentLinkId) => (paymentLinkId != null && hasTable(db, 'payment_links') ? db.prepare("SELECT * FROM payment_links WHERE id = ? AND status = 'paid'").get(paymentLinkId) || null : null);
+
+  // Rule 11 — the credit a reconciliation line ties to the receipt of a link Qonto acquired: one part, `immediate`.
+  function qontoCreditsOf(link) {
+    const ledgerKey = linkLedgerKey(link);
+    if (!ledgerKey || !hasTable(db, 'bank_reconciliation_lines') || !hasTable(db, 'bank_transactions')) return [];
+    return db.prepare(`SELECT t.id, t.settledAt FROM bank_reconciliation_lines l JOIN bank_transactions t ON t.id = l.transactionId
+      WHERE l.reservationId = ? AND l.ledgerKey = ? ORDER BY t.settledAt, t.id`).all(Number(link.reservationId || 0), ledgerKey)
+      .map((tx) => ({ part: 'immediate', transactionId: String(tx.id), settledOn: day(tx.settledAt) }));
+  }
+
   function creditsOf(paymentLinkId) {
+    const link = linkOf(paymentLinkId);
+    if (link && isQontoAcquired(link)) return qontoCreditsOf(link);
     if (!hasTable(db, 'mollie_settlement_payments') || !hasTable(db, 'bank_transactions')) return [];
     const rows = db.prepare(`SELECT p.kind, s.* FROM mollie_settlement_payments p JOIN mollie_settlements s ON s.id = p.settlementId
       WHERE p.splitId = ? AND p.kind IN ('immediate', 'release') ORDER BY CASE p.kind WHEN 'immediate' THEN 0 ELSE 1 END, s.settledAt`).all(`link:${paymentLinkId}`);
@@ -132,7 +148,7 @@ function createSaleInvoiceAttachments({ db, issuer, invoiceOf, now = () => new D
       error = (rows.find((row) => row.lastError) || {}).lastError || null;
     }
     return {
-      state, creditLabel: route === 'link' ? CREDIT_LABEL : null, paidLabel: labelOf(paidOn), parts, error, attempts: rows.reduce((sum, row) => sum + row.attempts, 0), paymentLinkId: paymentLinkId == null ? null : String(paymentLinkId),
+      state, creditLabel: route === 'link' ? (isQontoAcquired(linkOf(paymentLinkId)) ? QONTO_CREDIT_LABEL : CREDIT_LABEL) : null, paidLabel: labelOf(paidOn), parts, error, attempts: rows.reduce((sum, row) => sum + row.attempts, 0), paymentLinkId: paymentLinkId == null ? null : String(paymentLinkId),
     };
   }
 
@@ -142,17 +158,24 @@ function createSaleInvoiceAttachments({ db, issuer, invoiceOf, now = () => new D
    * reconnected ends the pass: every other attempt would fail the same way.
    */
   async function joinPending() {
-    if (!hasTable(db, 'mollie_settlement_payments')) return { attached: 0 };
-    const links = db.prepare(`SELECT p.splitId FROM mollie_settlement_payments p JOIN mollie_settlements s ON s.id = p.settlementId
-      WHERE p.splitId LIKE 'link:%' AND p.kind IN ('immediate', 'release') GROUP BY p.splitId ORDER BY MAX(s.settledAt) DESC, p.splitId DESC`).all();
+    const mollieLinks = hasTable(db, 'mollie_settlement_payments')
+      ? db.prepare(`SELECT p.splitId FROM mollie_settlement_payments p JOIN mollie_settlements s ON s.id = p.settlementId
+        WHERE p.splitId LIKE 'link:%' AND p.kind IN ('immediate', 'release') GROUP BY p.splitId ORDER BY MAX(s.settledAt) DESC, p.splitId DESC`).all() : [];
+    const qontoLinks = hasTable(db, 'payment_links')
+      ? db.prepare("SELECT id, paidAt FROM payment_links WHERE status = 'paid' AND paidAt IS NOT NULL ORDER BY paidAt DESC, id DESC").all()
+        .filter(isQontoAcquired).map((row) => ({ splitId: `link:${row.id}` })) : [];
+    const qontoIds = new Set(qontoLinks.map((row) => row.splitId));
+    const links = [...qontoLinks, ...mollieLinks.filter((row) => !qontoIds.has(row.splitId))];
     let attached = 0;
     let tried = 0;
     for (const { splitId } of links) {
       if (tried >= MAX_PER_PASS) break;
       const paymentLinkId = splitId.slice('link:'.length);
+      const credits = creditsOf(paymentLinkId);
+      if (credits.length === 0) continue;
       const invoice = invoiceOf(paymentLinkId);
       if (!invoice) continue;
-      const open = creditsOf(paymentLinkId).filter((credit) => {
+      const open = credits.filter((credit) => {
         const known = get(invoice.invoiceId, credit.transactionId);
         return !known || (known.state !== STATES.attached && known.state !== STATES.failed && known.attempts < MAX_ATTEMPTS);
       });
@@ -174,5 +197,5 @@ function createSaleInvoiceAttachments({ db, issuer, invoiceOf, now = () => new D
 }
 
 module.exports = {
-  createSaleInvoiceAttachments, CREDIT_LABEL, FAILED_AFTER_DAYS, BATCH_FAILED_AFTER_DAYS, MAX_ATTEMPTS,
+  createSaleInvoiceAttachments, CREDIT_LABEL, QONTO_CREDIT_LABEL, FAILED_AFTER_DAYS, BATCH_FAILED_AFTER_DAYS, MAX_ATTEMPTS,
 };

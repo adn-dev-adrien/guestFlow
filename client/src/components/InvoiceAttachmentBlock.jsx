@@ -3,8 +3,8 @@
  * show the same states: a bath booking and a gift voucher. Every state is the server's (`attachment`, `creditLabel`, `parts`); this renders and forwards clicks.
  *
  * Three kinds of attachment, told by what the server sent:
- *   online  — `attachment.creditLabel` set: the PDF follows the payment provider's credits. « jointe au virement Mollie du 12/11 » then « … et à celui du 10/02 (retenue de 20 %) ».
- *             Waiting is normal (« En attente du virement »); after 10 days with no credit the block offers « Réessayer » and « Choisir la transaction ».
+ *   online  — `attachment.creditLabel` set: the PDF follows the payment provider's credits. « jointe au virement Mollie du 12/11 » (« Paiements en ligne » for a link Qonto acquired) then « … et à celui du 10/02 (retenue de 20 %) ».
+ *             Waiting is normal and is an info line (« Elle sera jointe au virement … dès son arrivée », qonto-online-payouts rule 13); after 10 days with no credit the block offers « Réessayer » and « Choisir la transaction ».
  *   batch   — `batch` true: a card taken at the desk, joined to the day's card batch (`cardDay` « JJ/MM »), failing after 7 days.
  *   none    — cash, cheque, transfer: « Facture F-… créée dans Qonto. »
  *
@@ -159,6 +159,8 @@ export default function InvoiceAttachmentBlock({
         </Box>
       </Alert>
     );
+  } else if (online && !attachment.error) {
+    line = <Alert severity="info">{`Facture ${number} créée dans Qonto. Elle sera jointe au virement « ${attachment.creditLabel} » dès son arrivée.`}</Alert>;
   } else if (online) {
     line = (
       <Alert severity="warning" action={retry}>
