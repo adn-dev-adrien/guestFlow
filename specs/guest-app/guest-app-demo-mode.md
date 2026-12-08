@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Implemented — amendment 3.E-3.F (heating, « Mon bain ») **Draft** 2026-12-08 |
+| **Status** | Implemented — amendment 3.E-3.F (heating, « Mon bain ») **Approved** 2026-12-08 |
 | **Branch** | `feature/guest-app-demo-mode` |
 | **Created** | 2026-11-27 |
 | **Author** | Adrien |
@@ -365,12 +365,13 @@ Client: `apps/guest/src/__tests__/DemoBar.demo-bath.test.jsx` (the second headin
 
 ## 9. Open questions
 
-_(2026-12-08 amendment, put to Adrien in the summary page)_ see `docs/specs/2026-12-08-guest-app-demo-heating-bath.html`.
+None open.
 
 ### Resolved (2026-12-08, Adrien, in the dialog)
 
 - Heating in the demo: simulated like the lights (rules 21-23).
 - « Mon bain » in the demo: in the demo sheet, same link (rules 24-32).
+- Summary page (2026-12-08): proposal approved; heating always pilotable in a demo stay, its own state from 20 °C (rule 21-22); the fictitious session placed around the current time (rule 25); « Prolonger » judged on the real planning and closing hour (rule 30).
 
 ### Resolved (2026-11-27, Adrien)
 
