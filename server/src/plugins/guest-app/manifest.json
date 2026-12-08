@@ -1,7 +1,7 @@
 {
   "id": "guest-app",
   "name": "Application clients",
-  "version": "1.19.0",
+  "version": "1.20.0",
   "description": "L’application « Mon séjour » des clients : livret d’accueil, portail, Soliomap et boutique du séjour.",
   "icon": "door",
   "surfaces": [
@@ -23,6 +23,12 @@
   "guestflow": ">=3.10.0",
   "sdk": "^2.64.0",
   "changelog": {
+    "1.20.0": [
+      "Chambre chauffée : la courbe de température gagne ses repères en degrés sur le côté, et la consigne y est nommée (« Consigne 20° ») sur sa ligne pointillée.",
+      "Un doigt posé sur la courbe lit l’heure la plus proche : le grand chiffre, l’heure et « il y a 5 h » suivent le doigt, qui peut glisser d’heure en heure ; un toucher ailleurs, Échap ou la perte de focus referment la lecture.",
+      "Sous le chauffage, la ligne d’état dit l’état seul (« Chauffe », « À température ») sans répéter la consigne, déjà affichée dans la carte « Consigne ».",
+      "Demande le SDK 2.64.0 de GuestFlow."
+    ],
     "1.19.0": [
       "Lien de démo : le chauffage des chambres se pilote aussi en démo (état simulé, jamais envoyé à la maison) et la feuille Démo propose, sous « Bain hors séjour », les espaces « Mon bain » avec leur séance fictive (commande, prolongation et portail simulés).",
       "Demande le SDK 2.64.0 de GuestFlow."

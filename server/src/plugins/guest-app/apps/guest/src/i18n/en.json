@@ -239,7 +239,6 @@
  "heating.outOfRange": "Between {min} and {max} °C",
  "heating.offStep": "In steps of 0.5 °C",
  "heating.ago10": "10 h ago",
- "heating.axisSetpoint": "set {v}°",
  "heating.offline": "Offline: heating can be controlled again once the network is back.",
  "heating.curve": "Room temperature over the last 10 hours",
  "heating.openRoom": "{room}: {t} degrees, {state}",

@@ -55,9 +55,9 @@ test('rule 1 — a demo session (heating: false) sees plain rooms', () => {
 test('rule 7 — an untouched room is on at the recipe’s target; rule 15 — states and their words', () => {
   const v = view({ over: { 'th-sud': { heating: false, guestMode: '' } } });
   const sud = room(v, 'Chambre Rose').heating;
-  assert.deepEqual([sud.on, sud.setpoint, sud.setpointValue, sud.state, sud.stateLabel, sud.statusLine], [true, '20,0', 20, 'reached', 'À température', '20,0 °C atteints']);
+  assert.deepEqual([sud.on, sud.setpoint, sud.setpointValue, sud.state, sud.stateLabel, sud.statusLine], [true, '20,0', 20, 'reached', 'À température', 'À température']);
   const nord = room(v, 'Chambre Marron').heating;
-  assert.deepEqual([nord.state, nord.stateLabel, nord.statusLine, nord.editable], ['heat', 'Chauffe', 'Chauffe jusqu’à 20,0 °C', true]);
+  assert.deepEqual([nord.state, nord.stateLabel, nord.statusLine, nord.editable], ['heat', 'Chauffe', 'Chauffe', true]);
   assert.deepEqual([nord.min, nord.max, nord.step], [17, 22, 0.5]);
 });
 
@@ -112,7 +112,7 @@ test('rule 4 of home automation — the selection reads the paired heatings only
 
 test('English words', () => {
   const h = room(view({ lang: 'en' }), 'Chambre Marron').heating;
-  assert.deepEqual([h.stateLabel, h.statusLine], ['Heating', 'Heating to 20.0 °C']);
+  assert.deepEqual([h.stateLabel, h.statusLine], ['Heating', 'Heating']);
 });
 
 test('rules 7 and 11 — without a wish for this stay, the setpoint is the device’s live target; with one, the wish', () => {

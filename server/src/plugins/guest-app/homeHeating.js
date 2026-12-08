@@ -1,6 +1,6 @@
 /**
  * The bedroom heating of the guest's « Domotique » page (specs/guest-app/guest-app-heating-control.md rules 1-3, 6-7,
- * 15-17, 19). Pure: per room item, the heating it is paired with, the readings and the room sensor's hourly series in;
+ * 15-17, 19, 21). Pure: per room item, the heating it is paired with, the readings and the room sensor's hourly series in;
  * `null` (a plain room) or `{ pilotable, on, setpoint, state, stateLabel, statusLine, editable, curve }` out. Pilotable,
  * state, labels, the setpoint's formatting and the curve's scaling are decided here — the client renders them.
  */
@@ -15,27 +15,27 @@ const SETPOINT = Object.freeze({ min: 17, max: 22, step: 0.5, fallback: 20 });
 const CURVE_HOURS = 10;
 /** An hourly bucket still counts while it is at most this old: the house sends the series once an hour. */
 const CURVE_SLACK_HOURS = 12;
+const TICK_STEPS = [0.5, 1, 2, 5, 10, 20];
+const MAX_TICKS = 4;
+const TICK_EDGE = 0.15;
+const TICK_SETPOINT_GAP = 0.08;
 
 const WORDS = Object.freeze({
   fr: {
     states: { heat: 'Chauffe', reached: 'À température', frost: 'Hors gel', window: 'Fenêtre ouverte', host: 'Réglé par l’hôte' },
-    lines: {
-      heat: (v) => `Chauffe jusqu’à ${v} °C`,
-      reached: (v) => `${v} °C atteints`,
-      frost: 'Hors gel',
-      window: 'Fenêtre ouverte',
-      host: 'Réglé par l’hôte',
-    },
+    now: 'Maintenant',
+    thisHour: 'cette heure-ci',
+    ago: (n) => `il y a ${n} h`,
+    hour: (h) => `${h} h`,
+    setpoint: (v) => `Consigne ${v}°`,
   },
   en: {
     states: { heat: 'Heating', reached: 'At temperature', frost: 'Frost protection', window: 'Window open', host: 'Set by the host' },
-    lines: {
-      heat: (v) => `Heating to ${v} °C`,
-      reached: (v) => `${v} °C reached`,
-      frost: 'Frost protection',
-      window: 'Window open',
-      host: 'Set by the host',
-    },
+    now: 'Now',
+    thisHour: 'this hour',
+    ago: (n) => `${n} h ago`,
+    hour: (h) => `${h % 12 === 0 ? 12 : h % 12} ${h < 12 ? 'am' : 'pm'}`,
+    setpoint: (v) => `Setpoint ${v}°`,
   },
 });
 
@@ -66,15 +66,37 @@ function recentBuckets(series, now) {
     .filter((b) => isNumber(b.value) && Date.parse(b.time) >= end - CURVE_SLACK_HOURS * HOUR && Date.parse(b.time) < end + HOUR)
     .sort((a, b) => Date.parse(a.time) - Date.parse(b.time))
     .slice(-CURVE_HOURS)
-    .map((b) => b.value);
+    .map((b) => ({ time: b.time, value: b.value }));
+}
+
+/** The hour of an instant on the house's wall clock (Europe/Paris), 0-23. */
+function parisHour(iso) {
+  const parts = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(iso));
+  return Number(parts.find((p) => p.type === 'hour').value);
+}
+
+/** Rule 21 — at most 4 round marks inside the drawn range, 0,15 °C clear of its edges, none within 0,08 of the setpoint. */
+function ticksOf({ bottom, top, y, setpoint, on, number, lang }) {
+  let marks = [];
+  for (const step of TICK_STEPS) {
+    const found = [];
+    for (let k = Math.ceil((bottom + TICK_EDGE) / step - 1e-9); k * step <= top - TICK_EDGE + 1e-9; k += 1) found.push(Math.round(k * step * 10) / 10);
+    if (found.length <= MAX_TICKS) { marks = found; break; }
+  }
+  if (on) marks = marks.filter((v) => Math.abs(y(v) - y(setpoint)) >= TICK_SETPOINT_GAP);
+  return marks.map((v) => ({ y: y(v), label: `${number(v, 0.5, lang)}°` }));
 }
 
 /**
- * Rule 19 — the smoothed curve: `points` are the hourly means then the current reading, `setpointY` the dashed line;
- * both scaled 0 (bottom) to 1 (top) on one shared range, padded so the line never touches the edges. Under 2 points: null.
+ * Rules 19, 21 — the smoothed curve: `points` are the hourly means then the current reading, `setpointY` the dashed line;
+ * both scaled 0 (bottom) to 1 (top) on one shared range, padded so the line never touches the edges. `readings` says each
+ * point in words, `ticks` the degree marks. Under 2 points: null.
  */
-function curveOf({ hourly, current, setpoint, on, number, lang }) {
-  const values = current === null ? hourly : [...hourly, current];
+function curveOf({
+  hourly, current, setpoint, on, number, lang, now, clockAt,
+}) {
+  const words = WORDS[lang] || WORDS.fr;
+  const values = [...hourly.map((b) => b.value), ...(current === null ? [] : [current])];
   if (values.length < 2) return null;
   const drawn = on ? [...values, setpoint] : values;
   const lo = Math.min(...drawn);
@@ -82,9 +104,24 @@ function curveOf({ hourly, current, setpoint, on, number, lang }) {
   const half = Math.max((hi - lo) / 2, 1) * 1.1;
   const mid = (lo + hi) / 2;
   const y = (v) => Number(((v - (mid - half)) / (2 * half)).toFixed(3));
+  const end = Math.floor(now.getTime() / HOUR) * HOUR;
+  const readings = hourly.map((b) => {
+    const hoursAgo = Math.round((end - Date.parse(b.time)) / HOUR);
+    return {
+      value: number(b.value, 0.1, lang),
+      at: words.hour(parisHour(b.time)),
+      ago: hoursAgo > 0 ? words.ago(hoursAgo) : words.thisHour,
+    };
+  });
+  if (current !== null) {
+    readings.push({ value: number(current, 0.1, lang), at: clockAt ? `${words.now} · ${clockAt}` : words.now, ago: '' });
+  }
   return {
     points: values.map(y),
+    readings,
+    ticks: ticksOf({ bottom: mid - half, top: mid + half, y, setpoint, on, number, lang }),
     setpointY: on ? y(setpoint) : null,
+    setpointLabel: on ? words.setpoint(number(setpoint, 0.5, lang)) : null,
     min: number(Math.min(...values), 0.1, lang),
     max: number(Math.max(...values), 0.1, lang),
   };
@@ -165,7 +202,6 @@ function buildHeatings({
     }
 
     const formatted = number(setpointValue, 0.1, lang);
-    const line = words.lines[state];
 
     out.set(h.item.id, {
       pilotable: true,
@@ -177,7 +213,7 @@ function buildHeatings({
       step: SETPOINT.step,
       state,
       stateLabel: words.states[state],
-      statusLine: typeof line === 'function' ? line(formatted) : line,
+      statusLine: words.states[state],
       editable: state !== 'host' && state !== 'window',
       at: clockAt,
       curve: roomRoles.temperature
@@ -188,6 +224,8 @@ function buildHeatings({
           on,
           number,
           lang,
+          now,
+          clockAt,
         })
         : null,
     });
@@ -195,4 +233,4 @@ function buildHeatings({
   return out;
 }
 
-module.exports = { buildHeatings, arrivalOf, SETPOINT };
+module.exports = { buildHeatings, curveOf, arrivalOf, SETPOINT };

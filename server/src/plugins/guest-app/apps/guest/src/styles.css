@@ -666,7 +666,21 @@ summary::-webkit-details-marker{display:none}
 .smart-home .bulb.heat{background:var(--warn-soft);color:var(--ocre-ink);box-shadow:0 0 22px 2px rgba(232,140,60,.45)}
 .heating-room .hr-head{position:relative;height:300px;background:#22301F;color:#FBF7EC;overflow:hidden}
 .app.night .heating-room .hr-head{background:#1A2418}
-.heating-room .tc{position:absolute;inset:0;width:100%;height:100%}
+.heating-room .hr-head{touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;--cc-line:#E8C286;--cc-fill:#E8C286;--cc-level:rgba(251,247,236,.45);--cc-text:rgba(251,247,236,.55);--cc-guide:rgba(251,247,236,.55);--cc-halo:#22301F}
+.app.night .heating-room .hr-head{--cc-halo:#1A2418}
+.heating-room .hr-head:focus-visible{outline:2px solid #E8C286;outline-offset:-4px}
+.cc{position:absolute;inset:0;width:100%;height:100%}
+.cc-fill-top{stop-color:var(--cc-fill,#E8C286);stop-opacity:.34}
+.cc-fill-bottom{stop-color:var(--cc-fill,#E8C286);stop-opacity:0}
+.cc-tick{fill:var(--cc-text,rgba(251,247,236,.55));font:600 11.5px var(--body);font-variant-numeric:tabular-nums}
+.cc-level{stroke:var(--cc-level,rgba(251,247,236,.45));stroke-dasharray:4 5}
+.cc-level-name{fill:var(--cc-line,#E8C286);stroke:var(--cc-halo,#22301F);stroke-width:4;stroke-linejoin:round;paint-order:stroke;font:700 11.5px var(--body);letter-spacing:.02em}
+.cc-line{fill:none;stroke:var(--cc-line,#E8C286);stroke-width:2.2;stroke-linejoin:round}
+.cc-dot{fill:var(--cc-line,#E8C286);stroke:var(--cc-halo,#22301F);stroke-width:2}
+.cc-dot-read{stroke-width:2.5}
+.cc-guide{stroke:var(--cc-guide,rgba(251,247,236,.55))}
+.cc-in{animation:cc-fade .12s ease-out}
+@keyframes cc-fade{from{opacity:0}}
 .heating-room .hr-in{position:relative;z-index:2;padding:16px 20px 0}
 .heating-room .hr-in .eb{color:#E8C286;display:flex;align-items:center;gap:8px}
 .heating-room .hr-in .live-dot{width:7px;height:7px;border-radius:999px;background:#8FCB9F;flex:none}
@@ -696,6 +710,7 @@ summary::-webkit-details-marker{display:none}
 .app.wide .heating-room .hr-in,.app.wide .heating-room .hr-axis{max-width:640px;margin-inline:auto}
 .app.wide .heating-room .hr-axis{left:0;right:0;padding-inline:20px}
 @media (prefers-reduced-motion:reduce){
+  .cc-in{animation:none}
   .smart-home .live-dot{animation:none}
   .smart-home button.sh-room,.heating-room .stp>button{transition:none}
   .heating-room.enter{animation:none}
