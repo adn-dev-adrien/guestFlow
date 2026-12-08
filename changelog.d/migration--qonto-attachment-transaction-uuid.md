@@ -1,0 +1,1 @@
+- Plugin migration `reconciliation_v8` adds the nullable column `bank_transactions.qontoId` (Qonto's transaction UUID). No row is changed; credits read before get their UUID the first time a file must be joined to them.

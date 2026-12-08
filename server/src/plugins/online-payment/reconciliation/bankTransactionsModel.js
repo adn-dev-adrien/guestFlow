@@ -1,20 +1,21 @@
 /**
- * The credits read from the bank account (specs/qonto-bank-reconciliation.md rule 6): only what the
+ * The credits read from the bank account (specs/accounting/qonto-bank-reconciliation.md rule 6): only what the
  * matching needs, never the counterparty's IBAN. Upserted by the Qonto id, so a re-read is harmless.
  */
 
 function createBankTransactionsModel(db) {
   const upsertStmt = db.prepare(`
     INSERT INTO bank_transactions (id, bankAccountId, amountCents, currency, settledAt, emittedAt, updatedAt,
-      operationType, label, counterpartyName, reference, note, source, fetchedAt, qontoReference)
+      operationType, label, counterpartyName, reference, note, source, fetchedAt, qontoReference, qontoId)
     VALUES (@id, @bankAccountId, @amountCents, @currency, @settledAt, @emittedAt, @updatedAt,
-      @operationType, @label, @counterpartyName, @reference, @note, @source, @fetchedAt, @qontoReference)
+      @operationType, @label, @counterpartyName, @reference, @note, @source, @fetchedAt, @qontoReference, @qontoId)
     ON CONFLICT(id) DO UPDATE SET
       bankAccountId = excluded.bankAccountId, amountCents = excluded.amountCents, currency = excluded.currency,
       settledAt = excluded.settledAt, emittedAt = excluded.emittedAt, updatedAt = excluded.updatedAt,
       operationType = excluded.operationType, label = excluded.label, counterpartyName = excluded.counterpartyName,
       reference = excluded.reference, note = excluded.note, source = excluded.source, fetchedAt = excluded.fetchedAt,
-      qontoReference = COALESCE(excluded.qontoReference, bank_transactions.qontoReference)
+      qontoReference = COALESCE(excluded.qontoReference, bank_transactions.qontoReference),
+      qontoId = COALESCE(excluded.qontoId, bank_transactions.qontoId)
   `);
 
   const clean = (v) => (v == null ? '' : String(v));
@@ -39,6 +40,7 @@ function createBankTransactionsModel(db) {
           source: t.source || source,
           fetchedAt,
           qontoReference: t.transactionId ? String(t.transactionId) : null,
+          qontoId: t.qontoId ? String(t.qontoId) : null,
         }));
       })();
       return rows.length;
@@ -51,6 +53,20 @@ function createBankTransactionsModel(db) {
 
     get(id) {
       return db.prepare('SELECT * FROM bank_transactions WHERE id = ?').get(String(id)) || null;
+    },
+
+    /** specs/accounting/qonto-online-payouts.md rule 17 — the row a readable id or a Qonto reference names, with the UUID kept for it (null when none yet). */
+    qontoRowOf(id) {
+      return db.prepare('SELECT id, bankAccountId, qontoReference, qontoId, settledAt FROM bank_transactions WHERE id = ? OR qontoReference = ? LIMIT 1').get(String(id), String(id)) || null;
+    },
+
+    qontoIdOf(id) {
+      const found = this.qontoRowOf(id);
+      return found ? found.qontoId || null : null;
+    },
+
+    setQontoId(id, qontoId) {
+      return db.prepare('UPDATE bank_transactions SET qontoId = ? WHERE id = ? OR qontoReference = ?').run(String(qontoId), String(id), String(id)).changes;
     },
 
     latestSettledAt(bankAccountId) {

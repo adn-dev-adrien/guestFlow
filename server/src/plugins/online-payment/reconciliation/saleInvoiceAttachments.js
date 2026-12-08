@@ -108,6 +108,8 @@ function createSaleInvoiceAttachments({ db, issuer, invoiceOf, now = () => new D
       });
     } catch (err) {
       if (err && err.code === 'ISSUER_REAUTH') return save(invoiceId, transactionId, { part, settledOn, state: STATES.reauth, attempts, lastError: REAUTH_MESSAGE });
+      // qonto-online-payouts rule 18 — a credit Qonto does not show yet is a wait: the attempt is not counted, the message says so.
+      if (err && err.code === 'ISSUER_TRANSACTION_UNKNOWN') return save(invoiceId, transactionId, { part, settledOn, state: STATES.pending, attempts: (known && known.attempts) || 0, lastError: err.message });
       const waiting = err && err.code === 'ISSUER_PDF_PENDING';
       return save(invoiceId, transactionId, {
         part, settledOn, attempts, state: attempts >= MAX_ATTEMPTS ? STATES.failed : STATES.pending, lastError: waiting ? null : String((err && err.message) || err).slice(0, 200),
@@ -128,7 +130,9 @@ function createSaleInvoiceAttachments({ db, issuer, invoiceOf, now = () => new D
   }
 
   async function attachInvoice({ invoiceId, transactionId, part = 'manual' }) {
-    const tx = db.prepare('SELECT settledAt FROM bank_transactions WHERE id = ?').get(String(transactionId));
+    // Rule 19 — either identifier finds the credit (the day's card batch now comes back as Qonto's UUID).
+    const id = String(transactionId);
+    const tx = db.prepare('SELECT settledAt FROM bank_transactions WHERE id = ? OR qontoReference = ? OR qontoId = ? LIMIT 1').get(id, id, id);
     const row = await attachOne({ invoiceId, transactionId, part, settledOn: tx ? day(tx.settledAt) : null });
     return { state: row.state, error: row.lastError };
   }

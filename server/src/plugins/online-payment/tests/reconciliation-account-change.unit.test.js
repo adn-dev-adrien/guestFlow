@@ -3,7 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
-const { up, upV3 } = require('../reconciliation/schema');
+const { up, upV3, upV8 } = require('../reconciliation/schema');
 const { createBankTransactionsModel } = require('../reconciliation/bankTransactionsModel');
 const { readTransactions, firstReadFrom } = require('../reconciliation/transactionsReader');
 const { todayIso } = require('../../../utils/localDate');
@@ -17,6 +17,7 @@ function fixture() {
   const db = new Database(':memory:');
   up(db);
   upV3(db);
+  upV8(db);
   const model = createBankTransactionsModel(db);
   const store = new Map();
   const settings = { get: (k) => store.get(k) || '', set: (k, v) => store.set(k, v) };

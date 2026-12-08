@@ -143,11 +143,11 @@ test('rules 18-19 — the invoice PDF is uploaded to the transaction, multipart,
     ['/v2/client_invoices/inv_9', 200, { client_invoice: { id: 'inv_9', number: `F-${Y}-0142`, attachment_id: 'att_src' } }],
     ['/v2/attachments/att_src', 200, { attachment: { url: 'https://files.example/pdf' } }],
     ['files.example', 200, pdf],
-    ['/v2/transactions/tx-day/attachments', 200, { attachment: { id: 'att_new' } }],
+    ['/v2/transactions/00000000-0000-4000-8000-0000000000aa/attachments', 200, { attachment: { id: 'att_new' } }],
   ]);
-  const out = await issuerOn(clientOf(fetchImpl)).attach({ invoiceId: 'inv_9', transactionId: 'tx-day', idempotencyKey: 'resource-booking:5:attach:tx-day' });
+  const out = await issuerOn(clientOf(fetchImpl)).attach({ invoiceId: 'inv_9', transactionId: '00000000-0000-4000-8000-0000000000aa', idempotencyKey: 'resource-booking:5:attach:tx-day' });
   assert.deepEqual(out, { attachmentId: 'att_new' });
-  const upload = calls.find((c) => c.url.endsWith('/v2/transactions/tx-day/attachments'));
+  const upload = calls.find((c) => c.url.endsWith('/v2/transactions/00000000-0000-4000-8000-0000000000aa/attachments'));
   assert.equal(upload.method, 'POST');
   assert.equal(upload.headers['X-Qonto-Idempotency-Key'], uuidKey('resource-booking:5:attach:tx-day'));
   assert.equal('Content-Type' in upload.headers, false, 'the multipart boundary is the runtime\'s');

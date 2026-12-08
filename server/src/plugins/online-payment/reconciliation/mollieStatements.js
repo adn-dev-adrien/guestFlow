@@ -1,5 +1,5 @@
 /**
- * The statement of each Mollie credit, joined to it in Qonto (specs/mollie-settlement-receipts.md rules 2-12): who is a
+ * The statement of each Mollie credit, joined to it in Qonto (specs/accounting/mollie-settlement-receipts.md rules 2-12): who is a
  * candidate, the sum check, the single upload, the retries and what the card and the reconciliation line say. Reads
  * the balance transactions already stored; calls neither Mollie nor Qonto beyond the one attachment upload.
  */
@@ -119,6 +119,7 @@ function createMollieStatements({ db, settings, qontoConnected, settlements, spl
         throw refused;
       }
       const lastError = String((err && err.message) || err).slice(0, 300);
+      if (err && err.code === 'ISSUER_TRANSACTION_UNKNOWN') return model.save(tx.id, settlement.id, { state: STATES.pending, attempts: (before && before.attempts) || 0, lastError }, now());
       if (!isTransient(err)) return model.save(tx.id, settlement.id, { state: STATES.failed, lastError }, now());
       const attempts = ((before && before.attempts) || 0) + 1;
       return model.save(tx.id, settlement.id, { state: attempts >= MAX_ATTEMPTS ? STATES.failed : STATES.pending, attempts, lastError }, now());

@@ -10,7 +10,7 @@ console.log = () => {};
 const db = require('../../../database');
 console.log = silent;
 
-const { up, upV2, upV3, upV5 } = require('../reconciliation/schema');
+const { up, upV2, upV3, upV5, upV8 } = require('../reconciliation/schema');
 const { setAcquiringSinceForTests } = require('../reconciliation/qontoAcquiring');
 const { FAR_YEAR } = require('../../../tests/farYearFixture');
 const { createSplitsModel } = require('../reconciliation/molliePaymentSplits');
@@ -35,6 +35,7 @@ up(db);
 upV2(db);
 upV3(db);
 upV5(db);
+upV8(db);
 db.prepare("INSERT OR IGNORE INTO properties (id, name) VALUES (1, 'Gîte')").run();
 db.prepare("INSERT OR IGNORE INTO clients (id, firstName, lastName, email) VALUES (1, 'Jean', 'Dupont', 'jean@x.fr')").run();
 db.prepare("INSERT OR IGNORE INTO clients (id, firstName, lastName, email) VALUES (2, 'Lucia', 'Rossi', 'lucia@x.fr')").run();
