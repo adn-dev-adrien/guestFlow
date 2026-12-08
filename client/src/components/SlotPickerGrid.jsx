@@ -52,7 +52,7 @@ export default function SlotPickerGrid({ slots = [], onPick, selected = [], empt
             </Box>
             {/* An off-grid start: the resource frees up here, right after the previous reset. Saying
                 so turns an odd time (« 15:15 ») into an obvious opportunity. */}
-            {isFree && slot.afterReset && (
+            {isFree && slot.chained && (
               <Typography component="span" variant="caption" sx={{ fontSize: 9, color: 'success.main' }}>
                 enchaîne
               </Typography>

@@ -131,9 +131,11 @@ function quoteSession(config, session) {
     return refuse('SESSION_OUT_OF_BAND', `« ${name} » : ${duration(offset + minutes)} ne tiennent pas dans ${BANDS[session.band].word} (${mode.from}–${mode.to}).`);
   }
   const start = (placed ? toMinutes(session.start) : toMinutes(mode.from)) + offset;
+  // A start off the grid is a start chained to another use (session-start-after-reset rules 6-7, the commit judges that): it is cut where its price changes, as the stored booking is.
+  const offGrid = placed && start % mode.slotMinutes !== 0;
   // A placed session is judged slice by slice: one slice in an outside band with no price refuses the whole session (rule 28), whatever band it was asked in.
   const unsold = placed ? unsoldSliceOf(resource, {
-    date, period, fromMin: start, toMin: start + minutes, anyStart: false,
+    date, period, fromMin: start, toMin: start + minutes, anyStart: offGrid,
   }) : null;
   if (unsold) return refuse('SESSION_BAND_NOT_SOLD', notSoldSentence(resource, unsold.band, unsold.period), { period: unsold.period });
   const priced = priceSessions([{ date: date || PLACEHOLDER_DATE, start: formatTime(start), end: formatTime(start + minutes) }], {
@@ -141,6 +143,7 @@ function quoteSession(config, session) {
     eveningStart: resource.hourlyEveningStart,
     slotMinutes: mode.slotMinutes,
     rankOffsetMinutes: offset,
+    ...(offGrid ? { anyStart: true } : {}),
   });
   if (!priced.validSessions.length) return refuse('SESSION_OFF_GRID', `« ${name} » : la tranche ne tombe pas sur la grille des créneaux (${mode.slotMinutes} min).`);
   const totalCents = toCents(priced.totalPrice);

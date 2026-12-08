@@ -33,7 +33,7 @@
 const sdk = require('../sdk');
 const { eachDate } = require('./schedulingModel');
 const {
-  buildDays, validateBlock, toAbsMinutes, MINUTES_PER_DAY,
+  buildDays, validateBlock, isAllowedStart, toAbsMinutes, MINUTES_PER_DAY,
 } = require('./availability');
 const { toMinutes } = require('./hourlyPricing');
 const { periodOf, windowOf, weekendWindowText } = require('./weekendWindow');
@@ -107,11 +107,10 @@ function createOutsideOffer({
     const bounds = boundsOf(resource, clock);
     const evening = eveningStartOf(resource);
     const days = buildDays({
-      resource, dayRate: resource.price, stayDates: dates, occupancy: taken, ...bounds,
+      resource, dayRate: resource.price, stayDates: dates, occupancy: taken, sessionMinutes: minutes, ...bounds,
     });
     days.forEach((day) => {
       const slots = day.slots
-        .filter((slot) => !slot.afterReset)
         .filter((slot) => {
           if (!band || evening === null) return true;
           return band === 'evening' ? toMinutes(slot.start) >= evening : toMinutes(slot.start) < evening;
@@ -234,6 +233,19 @@ function createOutsideOffer({
     return periodUp ? SUPPLEMENT_CAUSES.weekend : SUPPLEMENT_CAUSES.slot;
   }
 
+  // Rule 7 — a start off the grid is priced and held only when it is chained to a use (or is the buyer's own hold).
+  function refuseOffGrid(resource, { date, start, end }, holdRef) {
+    const block = { date, start, end };
+    const own = holdRef ? holds.find(holdRef) : null;
+    if (own && own.date === date && own.startTime === start) return null;
+    const used = occupancy.listForStay({
+      resourceId: resource.id, startDate: date, endDate: date, excludeHoldRef: holdRef,
+    });
+    return isAllowedStart({ resource, block, occupancy: used })
+      ? null
+      : refuse('SESSION_OFF_GRID', 'Cette heure de début ne tombe pas sur la grille des créneaux.');
+  }
+
   function quote({
     resourceId, date, start, coveredBand, coveredMinutes, coveredPeriod = 'week', extraMinutes = 0, excludeHoldRef = null, offeredHour = null, memo = null, judgeHeat = true, weekendWindow = null, now: at,
   }) {
@@ -248,6 +260,8 @@ function createOutsideOffer({
     const period = coveredPeriod === null ? null : (coveredPeriod === 'weekend' ? 'weekend' : 'week');
     const placed = priceSession(resource, { band: coveredBand, start, minutes: covered, date }, memo);
     if (placed.code) return placed;
+    const offGrid = refuseOffGrid(resource, { date, start, end: timeOf(toMinutes(start) + covered + extra) }, excludeHoldRef);
+    if (offGrid) return offGrid;
     let referenceCents = placed.line.totalCents;
     if (period !== null) {
       const reference = priceSession(resource, { band: coveredBand, minutes: covered, period }, memo);
@@ -328,8 +342,11 @@ function createOutsideOffer({
     const taken = occupancy.listForStay({
       resourceId: resource.id, startDate: date, endDate: date, excludeHoldRef: holdRef,
     });
+    const own = holdRef ? holds.find(holdRef) : null;
+    // The buyer's own hold keeps its start even when the use it was chained to went away (session-start-after-reset rule 8).
+    const heldStart = Boolean(own) && own.date === date && own.startTime === start && own.endTime === end;
     const verdict = validateBlock({
-      resource, block: { date, start, end }, occupancy: taken, ...boundsOf(resource, at), ...(judgeHeat ? {} : { heatFrom: -Infinity }),
+      resource, block: { date, start, end }, occupancy: taken, ...boundsOf(resource, at), heldStart, ...(judgeHeat ? {} : { heatFrom: -Infinity }),
     });
     return verdict.ok ? null : refuse(verdict.reason === 'taken' || verdict.reason === 'staff' ? 'SLOT_TAKEN' : 'SLOT_UNAVAILABLE', REASONS[verdict.reason] || SLOT_TAKEN);
   }
