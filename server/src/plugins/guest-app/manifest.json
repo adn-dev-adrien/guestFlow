@@ -25,7 +25,9 @@
   "changelog": {
     "1.21.0": [
       "Studio : le bain nordique est rangé avec les logements, dans la liste « Lieux », avec ses écrans Modules, Infos du bain et Livret et l’aperçu du téléphone à droite.",
-      "« Réglages › Mon bain » disparaît : tout se règle depuis le bain, sans rien changer pour les clients.",
+      "« Réglages › Mon bain » disparaît : tout se règle depuis le bain.",
+      "« Mon bain » prend l’accueil des logements : même mise en page sur ordinateur et tablette, commande en cours, pages « Infos pratiques » quand le module est activé, et le même écran de fin.",
+      "« Mon bain » : la carte « Venir au domaine » ouvre l’itinéraire de J-2 jusqu’à 2 h après l’arrivée, comme pour les logements ; le bouton d’itinéraire quitte la carte « Ma séance ».",
       "Demande le SDK 2.64.0 de GuestFlow."
     ],
     "1.20.0": [
