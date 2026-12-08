@@ -10,6 +10,7 @@
  */
 
 const { day } = require('./dates');
+const { isQontoAcquired } = require('./qontoAcquiring');
 
 const DEFAULT_RATE_PERCENT = 20;
 const DEFAULT_HOLD_DAYS = 90;
@@ -212,6 +213,7 @@ function createSplitsModel(db) {
 
   /** A paid link that can have a split: the one definition shared by the sync, the provisional read and `hasUnsplitLinks`. */
   const linkSource = (link, numbers) => {
+    if (isQontoAcquired(link)) return null;
     const ledgerKey = linkLedgerKey(link, (id) => numbers.get(Number(id)) ?? null);
     return ledgerKey ? {
       sourceType: SOURCE_TYPES.link, sourceKey: String(link.id), reservationId: link.reservationId == null ? null : Number(link.reservationId), ledgerKey,

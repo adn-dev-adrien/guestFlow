@@ -1,7 +1,7 @@
 {
   "id": "hourly-resources",
   "name": "Ressources à l’heure",
-  "version": "1.29.0",
+  "version": "1.29.1",
   "description": "Louer un équipement par créneau : bain nordique, sauna.",
   "icon": "hot-tub",
   "surfaces": [
@@ -19,6 +19,10 @@
   "guestflow": ">=3.18.0",
   "sdk": "^2.64.0",
   "changelog": {
+    "1.29.1": [
+      "« Ouvrir dans Qonto » ouvre la facture de la séance elle-même ; si Qonto ne répond pas, un message le dit au lieu d’ouvrir une mauvaise page.",
+      "Demande le SDK 2.64.0 de GuestFlow."
+    ],
     "1.29.0": [
       "Une séance peut commencer dès la fin de la remise en état d’une autre, ou finir juste à temps avant la suivante : ces horaires sont proposés sur le site, avec un bon cadeau, dans « Mon bain » et dans la boutique de l’appli, au même prix que sur le planning.",
       "Demande le SDK 2.64.0 de GuestFlow."

@@ -200,22 +200,34 @@ test('rule 18 — the booking reads its attachment from the provider: the credit
   assert.deepEqual(decorated.invoice.attachment.parts, []);
 });
 
+test('qonto-online-payouts rule 16 — when Qonto\'s address cannot be read, « Ouvrir dans Qonto » answers a 502 with the sentence and no URL', async () => {
+  const { id } = bookPaid({ linkId: 19 });
+  await invoicing.issueAtPayment(id);
+  const real = issuer.invoiceAppUrl;
+  issuer.invoiceAppUrl = async () => { throw new Error('Qonto unreachable'); };
+  try {
+    assert.deepEqual(await invoicing.invoiceAppUrl(id), { error: 'Qonto n’a pas pu être ouvert. Réessayez dans un instant.', status: 502, code: 'ISSUER_APP_URL' });
+  } finally {
+    issuer.invoiceAppUrl = real;
+  }
+});
+
 test('rules 24, 25 — the invoice\'s PDF is read from Qonto under its number, a PDF not rendered is a 409, and « Ouvrir dans Qonto » is the issuer\'s URL; nothing without an invoice or a connection', async () => {
   const { id } = bookPaid({ linkId: 18 });
   assert.equal(invoicing.invoicePdf(id) instanceof Promise, true);
   assert.equal((await invoicing.invoicePdf(id)).code, 'NO_INVOICE');
-  assert.equal(invoicing.invoiceAppUrl(id).code, 'NO_INVOICE');
+  assert.equal((await invoicing.invoiceAppUrl(id)).code, 'NO_INVOICE');
   await invoicing.issueAtPayment(id);
   const number = fx.bookings.rawById(id).invoiceNumber;
   const pdf = await invoicing.invoicePdf(id);
   assert.deepEqual([pdf.fileName, pdf.bytes.toString()], [`${number}.pdf`, '%PDF']);
-  assert.equal(invoicing.invoiceAppUrl(id).url, `https://app.qonto.test/invoices#${fx.bookings.rawById(id).qontoInvoiceId}`);
+  assert.equal((await invoicing.invoiceAppUrl(id)).url, `https://app.qonto.test/invoices#${fx.bookings.rawById(id).qontoInvoiceId}`);
   qonto.pdf = null;
   assert.deepEqual([(await invoicing.invoicePdf(id)).status, (await invoicing.invoicePdf(id)).code], [409, 'ISSUER_PDF_PENDING']);
   qonto.pdf = { bytes: Buffer.from('%PDF') };
   qonto.ready = false;
   assert.equal((await invoicing.invoicePdf(id)).code, 'ISSUER_UNAVAILABLE');
-  assert.equal(invoicing.invoiceAppUrl(id).code, 'ISSUER_UNAVAILABLE');
+  assert.equal((await invoicing.invoiceAppUrl(id)).code, 'ISSUER_UNAVAILABLE');
   qonto.ready = true;
 });
 

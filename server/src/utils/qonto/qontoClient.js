@@ -270,6 +270,15 @@ function buildQontoClient(config = {}) {
       return accounts.map((a) => ({ id: a.id, name: a.name || '', iban: a.iban || '', main: Boolean(a.main) }));
     },
 
+    // specs/accounting/qonto-online-payouts.md rule 15 — the organization's web slug (`organization.read`). A response without `slug` falls back on the
+    // prefix of a bank account slug (`<org>-bank-account-<n>`); null when it names neither.
+    async getOrganization({ accessToken }) {
+      const json = await send(`${apiBase}/v2/organization`, { method: 'GET', headers: apiHeaders(accessToken) }, 'get organization');
+      const org = json.organization || json;
+      const fromAccount = (org.bank_accounts || []).map((a) => /^(.+)-bank-account-\d+$/.exec(String(a.slug || ''))).find(Boolean);
+      return { slug: String(org.slug || '').trim() || (fromAccount ? fromAccount[1] : null) };
+    },
+
     // One page of the account's completed credits (specs/accounting/qonto-bank-reconciliation.md rules 3, 5), newest
     // first. `settledFrom` / `updatedFrom` are ISO instants; the answer carries `nextPage` (null on the
     // last page). Read-only: `organization.read` is enough.

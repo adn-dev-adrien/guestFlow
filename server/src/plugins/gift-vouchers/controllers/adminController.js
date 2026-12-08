@@ -357,8 +357,8 @@ function buildAdminController({
     return res.send(Buffer.from(result.bytes));
   });
 
-  const invoiceAppUrl = guarded((req, res) => {
-    const result = invoicing.invoiceAppUrl(find(req).id);
+  const invoiceAppUrl = guarded(async (req, res) => {
+    const result = await invoicing.invoiceAppUrl(find(req).id);
     if (result.error) return failInvoice(res, result);
     return res.json({ url: result.url });
   });

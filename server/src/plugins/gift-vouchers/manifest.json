@@ -1,7 +1,7 @@
 {
   "id": "gift-vouchers",
   "name": "Bons cadeaux",
-  "version": "1.21.0",
+  "version": "1.21.1",
   "description": "Des bons cadeaux vendus en ligne, au téléphone ou par carte commerçant : un montant pour un séjour, ou un contenu composé (bain nordique et options) réservé en ligne par le bénéficiaire.",
   "icon": "gift",
   "surfaces": [
@@ -19,6 +19,10 @@
   "guestflow": ">=3.10.0",
   "sdk": "^2.63.0",
   "changelog": {
+    "1.21.1": [
+      "« Ouvrir dans Qonto » ouvre la facture du bon cadeau elle-même ; si Qonto ne répond pas, un message le dit au lieu d’ouvrir une mauvaise page.",
+      "Demande le SDK 2.63.0 de GuestFlow."
+    ],
     "1.21.0": [
       "La confirmation d’utilisation d’un bon cadeau donne le lien « Mon bain » quand l’application est en marche pour la ressource réservée.",
       "Demande le SDK 2.63.0 de GuestFlow."

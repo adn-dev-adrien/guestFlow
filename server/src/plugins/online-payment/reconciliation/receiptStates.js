@@ -4,6 +4,8 @@
  * gap, except that it turns a waiting / late receipt into « À confirmer ».
  */
 
+// specs/accounting/qonto-online-payouts.md rule 5 — a Qonto « Paiements en ligne » credit arrives the next morning: late 5 days after the expected date.
+const QONTO_LATE_AFTER_DAYS = 5;
 const GAP_STATES = Object.freeze(['amount_gap', 'received_not_recorded', 'recorded_not_received', 'late', 'date_gap']);
 const MS_DAY = 24 * 60 * 60 * 1000;
 
@@ -50,7 +52,7 @@ function stateOfReceipt({ receipt, lines, hasProposal, today, netOf = (c) => c }
   // specs/payments/mollie-rolling-reserve-and-incoming-payments.md rule 5 — a Mollie tranche arrives whole, or short of at most
   // the estimated fees of its payment (`feeCents`); never above.
   const isMollie = receipt.channel === 'mollie';
-  const expected = isLink ? netOf(receipt.expectedCents) : receipt.expectedCents;
+  const expected = isLink && receipt.acquirer !== 'qonto' ? netOf(receipt.expectedCents) : receipt.expectedCents;
   const tolerance = isLink ? Math.max(1, lines.length) : 0;
   const got = lines.reduce((s, l) => s + l.amountCents, 0);
   const lastSettled = lines.map((l) => day(l.settledAt)).filter(Boolean).sort().pop() || null;
@@ -60,12 +62,14 @@ function stateOfReceipt({ receipt, lines, hasProposal, today, netOf = (c) => c }
     if (!receipt.paid && got < expected - tolerance) key = 'partial';
     else if (isMollie ? (got > expected || got < expected - (receipt.feeCents || 0)) : Math.abs(got - expected) > tolerance) key = 'amount_gap';
     else if (!receipt.paid) key = 'received_not_recorded';
-    else if (!isMollie && !receipt.viaRow && lastSettled && day(receipt.paidDate) && lastSettled.slice(0, 7) !== day(receipt.paidDate).slice(0, 7)) key = 'date_gap';
+    else if (!isMollie && receipt.acquirer !== 'qonto' && !receipt.viaRow && lastSettled && day(receipt.paidDate) && lastSettled.slice(0, 7) !== day(receipt.paidDate).slice(0, 7)) key = 'date_gap';
     else key = 'reconciled';
   } else if (hasProposal) key = 'proposed';
   else if (isMollie) {
     // Rule 4 — a tranche is late once its expected date and its window have passed.
     key = trancheDaysLate(receipt, today) > 0 ? 'late' : 'waiting';
+  } else if (receipt.acquirer === 'qonto') {
+    key = daysUntil(receipt.expectedDate, today) > QONTO_LATE_AFTER_DAYS ? 'late' : 'waiting';
   } else if (receipt.paid) {
     const at = day(receipt.paidDate) || day(receipt.expectedDate);
     key = at && daysUntil(at, today) > 7 ? 'recorded_not_received' : 'waiting';

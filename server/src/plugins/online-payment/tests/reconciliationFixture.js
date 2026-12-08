@@ -11,6 +11,8 @@ const db = require('../../../database');
 console.log = silent;
 
 const { up, upV2, upV3, upV5 } = require('../reconciliation/schema');
+const { setAcquiringSinceForTests } = require('../reconciliation/qontoAcquiring');
+const { FAR_YEAR } = require('../../../tests/farYearFixture');
 const { createSplitsModel } = require('../reconciliation/molliePaymentSplits');
 const { createSettlementsModel } = require('../reconciliation/mollieSettlements');
 const { createBankTransactionsModel } = require('../reconciliation/bankTransactionsModel');
@@ -25,6 +27,9 @@ const reservations = require('../../../models/reservationsModel');
 const paymentLinks = require('../../../models/paymentLinksModel');
 const { todayIso } = require('../../../utils/localDate');
 const { addDaysToIsoDate } = require('../../../utils/devisHelpers');
+
+// The Mollie suites pay their links on the real day: until the qonto-online-payouts suite moves it back, Qonto acquires nothing here.
+setAcquiringSinceForTests(`${FAR_YEAR}-01-01`);
 
 up(db);
 upV2(db);

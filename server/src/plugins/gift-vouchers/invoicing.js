@@ -215,12 +215,16 @@ function createVoucherInvoicing({
   }
 
   /** Rule 25 — where the operator opens the invoice in the Qonto web app. */
-  function invoiceAppUrl(id) {
+  async function invoiceAppUrl(id) {
     const v = vouchers.find(id);
     if (!v || !v.qontoInvoiceId) return refusal(404, 'NO_INVOICE', 'Pas de facture.');
     const issuer = issuers();
     if (!issuer || !issuer.isReady()) return refusal(409, 'ISSUER_UNAVAILABLE', NOT_CONNECTED);
-    return { url: issuer.invoiceAppUrl(v.qontoInvoiceId) };
+    try {
+      return { url: await issuer.invoiceAppUrl(v.qontoInvoiceId) };
+    } catch (err) {
+      return refusal(502, 'ISSUER_APP_URL', 'Qonto n’a pas pu être ouvert. Réessayez dans un instant.');
+    }
   }
 
   /** What the voucher's detail says of its invoice (rule 19), from the server: `null` for a voucher sold before the invoices. */
