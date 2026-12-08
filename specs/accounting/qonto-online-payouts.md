@@ -106,9 +106,12 @@ the links it carries (and confirmed by itself when there is no doubt), and the i
     Mollie statements — is sent to that UUID. `bank_transactions.id` stays the readable id: reconciliation lines rest on it.
 18. **A credit read before the UUID was kept** gets it the first time a file must be joined to it: the issuer reads the account's
     credits of that credit's settlement day, finds the one whose `transaction_id` is the stored id, keeps its UUID, then uploads.
-    Not found → the attachment stays `pending` with « Transaction introuvable chez Qonto : nouvel essai dans l’heure. ».
+    The listing is bounded to that day (`settled_at_from` / `settled_at_to`) and made on the credit's own bank account (the main
+    account when none is stored). Not found → the attachment stays `pending` with « Transaction pas encore trouvée chez Qonto :
+    réessayez un peu plus tard. » (a credit of a link is tried again by the hourly pass; a chosen transaction by « Réessayer »).
 19. **What « Choisir la transaction » accepts.** The operator pastes either identifier: a UUID is sent as is; a readable id is
-    resolved by rules 17-18.
+    resolved by rules 17-18; one GuestFlow has not read yet is looked for among the main account's credits of the last 14 days.
+    The invoice block finds the credit (its date) by either identifier, the day's card batch included, which comes back as the UUID.
 
 ## 4. Architecture
 
@@ -143,7 +146,7 @@ the links it carries (and confirmed by itself when there is no doubt), and the i
 - `plugins/online-payment/invoiceIssuer.js` — `resolveTransactionUuid` (rules 17-19) in `attach` and `attachPdf`; `findCardBatch` returns the UUID; error code `ISSUER_TRANSACTION_UNKNOWN`. The stored credits are injected from `plugins/online-payment/index.js` (`bankTransactions`), so the issuer stays testable with a fake.
 - `plugins/online-payment/reconciliation/saleInvoiceAttachments.js`, `reconciliation/mollieStatements.js` — `ISSUER_TRANSACTION_UNKNOWN` leaves the row `pending`, the attempt not counted (rule 18). Hourly-resources and gift-vouchers already record any other error as `pending`.
 - `utils/invoiceIssuers.js` — JSDoc: `attach` accepts either identifier.
-- `plugins/online-payment/manifest.json` (1.14.2), `plugins/hourly-resources/manifest.json`, `plugins/gift-vouchers/manifest.json` — version bumps.
+- `plugins/online-payment/manifest.json`, `plugins/hourly-resources/manifest.json`, `plugins/gift-vouchers/manifest.json` — version bumps (rules 1-16, 4.22.0); rules 17-19 change `online-payment` only (1.14.2).
 
 **Not touched:** the Mollie settlement sync; the sales plugins still never name the provider (they ask `creditsOf` / `attachmentView`).
 

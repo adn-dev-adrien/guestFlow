@@ -102,7 +102,7 @@ test('rule 18 — a credit Qonto does not list leaves a wait, never a verdict: I
   ]);
   await assert.rejects(
     issuerOn(clientOf(fetchImpl)).attach({ invoiceId: 'inv_1', transactionId: READABLE, idempotencyKey: 'k' }),
-    { code: 'ISSUER_TRANSACTION_UNKNOWN', message: 'Transaction introuvable chez Qonto : nouvel essai dans l’heure.' },
+    { code: 'ISSUER_TRANSACTION_UNKNOWN', message: 'Transaction pas encore trouvée chez Qonto : réessayez un peu plus tard.' },
   );
   assert.deepEqual(uploads(calls), []);
   await assert.rejects(
@@ -116,7 +116,7 @@ test('rule 18 — the sale attachment of an unknown credit stays pending and is 
   const { upV6 } = require('../reconciliation/schema');
   upV6(db);
   db.prepare('DELETE FROM sale_invoice_attachments').run();
-  const unknown = Object.assign(new Error('Transaction introuvable chez Qonto : nouvel essai dans l’heure.'), { code: 'ISSUER_TRANSACTION_UNKNOWN' });
+  const unknown = Object.assign(new Error('Transaction pas encore trouvée chez Qonto : réessayez un peu plus tard.'), { code: 'ISSUER_TRANSACTION_UNKNOWN' });
   const attachments = createSaleInvoiceAttachments({
     db, issuer: () => ({ isReady: () => true, attach: async () => { throw unknown; } }), invoiceOf: () => null, now: () => new Date(`${day}T12:00:00Z`),
   });
@@ -154,6 +154,45 @@ test('rule 17 — findCardBatch hands back the UUID, so the desk-sale batch is u
   assert.deepEqual(found, { transactionId: UUID, settledAt });
 });
 
+test('rule 18 — the backfill lists the credit\'s own account, bounded to its settlement day', async () => {
+  bank.upsertMany([credit(READABLE, 5000, { settledAt })], { bankAccountId: 'ba-chosen' });
+  const { fetchImpl, calls } = stubFetch([
+    ['/v2/bank_accounts', 200, { bank_accounts: [{ id: 'ba-main', main: true }] }],
+    ['/v2/transactions?', 200, { transactions: [qontoTx()], meta: {} }],
+    ...invoiceRoutes,
+  ]);
+  await issuerOn(clientOf(fetchImpl)).attach({ invoiceId: 'inv_1', transactionId: READABLE, idempotencyKey: 'k' });
+  const listing = calls.find((c) => c.url.includes('/v2/transactions?'));
+  assert.ok(listing.url.includes('bank_account_id=ba-chosen'), 'the account the credit was read on');
+  assert.ok(listing.url.includes(encodeURIComponent(`${day}T23:59:59.999Z`)), 'the list ends with the settlement day');
+  assert.equal(calls.some((c) => c.url.includes('/v2/bank_accounts')), false);
+});
+
+test('rule 19 — a readable id GuestFlow never read is looked for among the main account\'s recent credits', async () => {
+  const { fetchImpl, calls } = stubFetch([
+    ['/v2/bank_accounts', 200, { bank_accounts: [{ id: 'ba-main', main: true }] }],
+    ['/v2/transactions?', 200, { transactions: [qontoTx({ transaction_id: 'solio-pasted' })], meta: {} }],
+    ...invoiceRoutes,
+  ]);
+  await issuerOn(clientOf(fetchImpl)).attach({ invoiceId: 'inv_1', transactionId: 'solio-pasted', idempotencyKey: 'k' });
+  assert.deepEqual(uploads(calls), [`https://thirdparty.qonto.com/v2/transactions/${UUID}/attachments`]);
+  assert.ok(calls.find((c) => c.url.includes('/v2/transactions?')).url.includes('bank_account_id=ba-main'));
+});
+
+test('rule 19 — the invoice block dates a credit chosen by its UUID (the day\'s card batch comes back as the UUID)', async () => {
+  const { createSaleInvoiceAttachments } = require('../reconciliation/saleInvoiceAttachments');
+  const { upV6 } = require('../reconciliation/schema');
+  upV6(db);
+  db.prepare('DELETE FROM sale_invoice_attachments').run();
+  bank.upsertMany([{ ...credit(READABLE, 5000, { settledAt }), qontoId: UUID, transactionId: READABLE }], { bankAccountId: 'ba' });
+  const attachments = createSaleInvoiceAttachments({
+    db, issuer: () => ({ isReady: () => true, attach: async () => ({ attachmentId: 'att' }) }), invoiceOf: () => null, now: () => new Date(`${day}T12:00:00Z`),
+  });
+  await attachments.attachInvoice({ invoiceId: 'inv_2', transactionId: UUID, part: 'batch' });
+  assert.equal(db.prepare("SELECT settledOn FROM sale_invoice_attachments WHERE qontoInvoiceId = 'inv_2'").get().settledOn, day);
+});
+
+// Last: it rebuilds bank_transactions from the first schema only.
 test('rule 17 — reconciliation_v8 adds qontoId once, keeps every row, and reruns harmlessly', () => {
   db.exec('DROP TABLE IF EXISTS bank_transactions');
   up(db);

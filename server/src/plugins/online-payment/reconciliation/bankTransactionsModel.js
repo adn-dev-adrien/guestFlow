@@ -57,7 +57,7 @@ function createBankTransactionsModel(db) {
 
     /** specs/accounting/qonto-online-payouts.md rule 17 — the row a readable id or a Qonto reference names, with the UUID kept for it (null when none yet). */
     qontoRowOf(id) {
-      return db.prepare('SELECT id, qontoReference, qontoId, settledAt FROM bank_transactions WHERE id = ? OR qontoReference = ? LIMIT 1').get(String(id), String(id)) || null;
+      return db.prepare('SELECT id, bankAccountId, qontoReference, qontoId, settledAt FROM bank_transactions WHERE id = ? OR qontoReference = ? LIMIT 1').get(String(id), String(id)) || null;
     },
 
     qontoIdOf(id) {

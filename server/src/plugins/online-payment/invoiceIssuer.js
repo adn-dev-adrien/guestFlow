@@ -23,7 +23,10 @@ const BATCH_REFERENCE = (date) => {
 };
 const MAX_BATCH_PAGES = 3;
 const UUID_SHAPE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const TRANSACTION_UNKNOWN_MESSAGE = 'Transaction introuvable chez Qonto : nouvel essai dans l’heure.';
+const TRANSACTION_UNKNOWN_MESSAGE = 'Transaction pas encore trouvée chez Qonto : réessayez un peu plus tard.';
+// Rule 19 — a readable id GuestFlow has not read yet is looked for over the last days of credits.
+const UNKNOWN_LOOKBACK_DAYS = 14;
+const DAY_MS_ISSUER = 24 * 60 * 60 * 1000;
 // specs/accounting/qonto-online-payouts.md rule 15 — measured on a real invoice: the web app's address of a client invoice.
 const QONTO_APP_ORIGIN = 'https://app.qonto.com';
 
@@ -258,18 +261,25 @@ function createQontoInvoiceIssuer({
     const bank = bankTransactions();
     const row = bank ? bank.qontoRowOf(given) : null;
     if (row && row.qontoId) return row.qontoId;
-    if (!row || !row.settledAt) throw refusal('ISSUER_TRANSACTION_UNKNOWN', TRANSACTION_UNKNOWN_MESSAGE);
-    const readable = new Set([String(row.id), row.qontoReference ? String(row.qontoReference) : null].filter(Boolean));
-    const accounts = await client.listBankAccounts({ accessToken });
-    const main = accounts.find((a) => a.main) || accounts[0];
-    if (!main) throw refusal('ISSUER_TRANSACTION_UNKNOWN', TRANSACTION_UNKNOWN_MESSAGE);
+    const readable = new Set([given, row && String(row.id), row && row.qontoReference ? String(row.qontoReference) : null].filter(Boolean));
+    // Rule 18 — the credit's own settlement day, on its own account; rule 19 — a readable id not read yet: the last days, on the main account.
+    const settledDay = row && row.settledAt ? String(row.settledAt).slice(0, 10) : null;
+    const settledFrom = settledDay ? `${settledDay}T00:00:00.000Z` : new Date(Date.now() - UNKNOWN_LOOKBACK_DAYS * DAY_MS_ISSUER).toISOString();
+    const settledTo = settledDay ? `${settledDay}T23:59:59.999Z` : undefined;
+    let bankAccountId = row && row.bankAccountId ? String(row.bankAccountId) : null;
+    if (!bankAccountId) {
+      const accounts = await client.listBankAccounts({ accessToken });
+      const main = accounts.find((a) => a.main) || accounts[0];
+      if (!main) throw refusal('ISSUER_TRANSACTION_UNKNOWN', TRANSACTION_UNKNOWN_MESSAGE);
+      bankAccountId = main.id;
+    }
     let page = 1;
     while (page && page <= MAX_BATCH_PAGES) {
       // eslint-disable-next-line no-await-in-loop
-      const batch = await client.listTransactions({ accessToken, bankAccountId: main.id, settledFrom: `${String(row.settledAt).slice(0, 10)}T00:00:00.000Z`, page });
+      const batch = await client.listTransactions({ accessToken, bankAccountId, settledFrom, settledTo, page });
       const found = batch.transactions.find((t) => t.qontoId && (readable.has(String(t.id)) || readable.has(String(t.transactionId))));
       if (found) {
-        bank.setQontoId(row.id, found.qontoId);
+        if (row && bank) bank.setQontoId(row.id, found.qontoId);
         return found.qontoId;
       }
       page = batch.nextPage;

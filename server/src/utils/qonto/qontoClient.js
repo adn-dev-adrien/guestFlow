@@ -282,7 +282,7 @@ function buildQontoClient(config = {}) {
     // One page of the account's completed credits (specs/accounting/qonto-bank-reconciliation.md rules 3, 5), newest
     // first. `settledFrom` / `updatedFrom` are ISO instants; the answer carries `nextPage` (null on the
     // last page). Read-only: `organization.read` is enough.
-    async listTransactions({ accessToken, bankAccountId, settledFrom, updatedFrom, page = 1, perPage = 100 }) {
+    async listTransactions({ accessToken, bankAccountId, settledFrom, settledTo, updatedFrom, page = 1, perPage = 100 }) {
       const query = new URLSearchParams();
       query.set('bank_account_id', bankAccountId);
       query.append('status[]', 'completed');
@@ -291,6 +291,7 @@ function buildQontoClient(config = {}) {
       query.set('per_page', String(perPage));
       query.set('current_page', String(page));
       if (settledFrom) query.set('settled_at_from', settledFrom);
+      if (settledTo) query.set('settled_at_to', settledTo);
       if (updatedFrom) query.set('updated_at_from', updatedFrom);
       const json = await send(`${apiBase}/v2/transactions?${query.toString()}`, { method: 'GET', headers: apiHeaders(accessToken) }, 'list transactions');
       const meta = json.meta || {};

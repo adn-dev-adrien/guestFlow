@@ -130,7 +130,9 @@ function createSaleInvoiceAttachments({ db, issuer, invoiceOf, now = () => new D
   }
 
   async function attachInvoice({ invoiceId, transactionId, part = 'manual' }) {
-    const tx = db.prepare('SELECT settledAt FROM bank_transactions WHERE id = ?').get(String(transactionId));
+    // Rule 19 — either identifier finds the credit (the day's card batch now comes back as Qonto's UUID).
+    const id = String(transactionId);
+    const tx = db.prepare('SELECT settledAt FROM bank_transactions WHERE id = ? OR qontoReference = ? OR qontoId = ? LIMIT 1').get(id, id, id);
     const row = await attachOne({ invoiceId, transactionId, part, settledOn: tx ? day(tx.settledAt) : null });
     return { state: row.state, error: row.lastError };
   }

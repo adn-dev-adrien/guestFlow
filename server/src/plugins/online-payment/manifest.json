@@ -21,7 +21,7 @@
   "changelog": {
     "1.14.2": [
       "La facture d’une vente payée en ligne et le relevé Mollie sont maintenant bien joints à la transaction Qonto (ils étaient refusés : « Qonto upload transaction attachment failed (HTTP 404) »).",
-      "Si Qonto ne montre pas encore la transaction, la pièce reste en attente avec « Transaction introuvable chez Qonto : nouvel essai dans l’heure. ».",
+      "Si Qonto ne montre pas encore la transaction, la pièce reste en attente avec « Transaction pas encore trouvée chez Qonto : réessayez un peu plus tard. ».",
       "Demande le SDK 2.61.0 de GuestFlow."
     ],
     "1.14.1": [
