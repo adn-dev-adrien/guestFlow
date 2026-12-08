@@ -758,10 +758,13 @@ function buildController({ database, templatesModel, logModel, settingsModel, em
 
   // GET /history/:id/html — the e-mail of a history row as the guest read it: the HTML part is derived from the text that was sent
   // (utils/guestEmailHtml.js), so it is rebuilt from the stored text, with today's logo and colours.
-  function historyHtml(req, res) {
+  async function historyHtml(req, res) {
     const row = logModel.findById(req.params.id);
     if (!row) return res.status(404).json({ error: 'Email introuvable.' });
-    const html = guestEmailPreviewHtml({ subject: row.renderedSubject, text: row.renderedBody, settings: readSettings() });
+    const settings = readSettings();
+    const warming = warmEmailLogos(settings);
+    if (warming) await warming;
+    const html = guestEmailPreviewHtml({ subject: row.renderedSubject, text: row.renderedBody, settings });
     return res.json({ html });
   }
 

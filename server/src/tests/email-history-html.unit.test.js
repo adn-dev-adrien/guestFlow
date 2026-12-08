@@ -4,7 +4,12 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
+const fs = require('fs');
+const path = require('path');
+const sharp = require('sharp');
+
 const { buildController } = require('../controllers/emailsController');
+const { uploadsDir } = require('../utils/instancePaths');
 
 function res() {
   return { statusCode: 200, body: null, status(c) { this.statusCode = c; return this; }, json(p) { this.body = p; return this; } };
@@ -29,9 +34,9 @@ function controller(settings = { companyName: 'Domaine Test' }) {
   });
 }
 
-test('the HTML of a history row is derived from its stored text: paragraphs, recap and sender', () => {
+test('the HTML of a history row is derived from its stored text: paragraphs, recap and sender', async () => {
   const r = res();
-  controller().historyHtml({ params: { id: '7' } }, r);
+  await controller().historyHtml({ params: { id: '7' } }, r);
   assert.equal(r.statusCode, 200);
   const { html } = r.body;
   assert.match(html, /<html lang="fr">/);
@@ -41,16 +46,33 @@ test('the HTML of a history row is derived from its stored text: paragraphs, rec
   assert.doesNotMatch(html, /\n- Date :/, 'the recap is laid out, not left as raw dash lines');
 });
 
-test('the text is escaped, never injected as markup', () => {
+test('the text is escaped, never injected as markup', async () => {
   ROWS[8] = { id: 8, status: 'sent', renderedSubject: 's', renderedBody: 'Bonjour <script>alert(1)</script>' };
   const r = res();
-  controller().historyHtml({ params: { id: 8 } }, r);
+  await controller().historyHtml({ params: { id: 8 } }, r);
   assert.doesNotMatch(r.body.html, /<script>alert/);
   assert.match(r.body.html, /&lt;script&gt;/);
 });
 
-test('an unknown row answers 404', () => {
+test('an unknown row answers 404', async () => {
   const r = res();
-  controller().historyHtml({ params: { id: 999 } }, r);
+  await controller().historyHtml({ params: { id: 999 } }, r);
   assert.equal(r.statusCode, 404);
+});
+
+// specs/emails/email-automation.md « Voir l'email »: the logo is decoded on first use, so the first view after a
+// restart — before any send or other preview has read it — still shows it (seen without it in production, v4.21.0).
+test('the first view after a restart carries the company logo, read on the spot', async () => {
+  fs.mkdirSync(uploadsDir(), { recursive: true });
+  const name = `history-logo-${process.pid}-${Date.now()}.png`;
+  const bytes = await sharp({ create: { width: 400, height: 100, channels: 3, background: '#123456' } }).png().toBuffer();
+  fs.writeFileSync(path.join(uploadsDir(), name), bytes);
+  try {
+    const r = res();
+    await controller({ companyName: 'Domaine Test', companyLogoPath: `/uploads/${name}` }).historyHtml({ params: { id: '7' } }, r);
+    assert.equal(r.statusCode, 200);
+    assert.match(r.body.html, /<img class="gf-logo[^"]*" src="data:image\/png;base64,/);
+  } finally {
+    fs.rmSync(path.join(uploadsDir(), name), { force: true });
+  }
 });
