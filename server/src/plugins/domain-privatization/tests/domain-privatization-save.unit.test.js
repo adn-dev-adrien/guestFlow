@@ -31,7 +31,7 @@ if (requirePlugins(['domain-privatization'])) {
     assert.equal(row.propertyId, 1, 'the largest occupied property');
     assert.deepEqual([row.adults, row.children, row.teens, row.babies], [8, 2, 0, 1]);
     assert.equal(row.babyBeds, 1, 'the baby beds are the babies placed');
-    assert.deepEqual([row.checkInTime, row.checkOutTime], ['15:00', '11:00'], 'the earliest default check-in, the latest default check-out');
+    assert.deepEqual([row.checkInTime, row.checkOutTime], ['16:00', '10:00'], 'the latest default check-in, the earliest default check-out (solo-parity rule 12)');
   });
 
   test('rule 3 — the lead property is the largest occupied one, not the first by name', () => {

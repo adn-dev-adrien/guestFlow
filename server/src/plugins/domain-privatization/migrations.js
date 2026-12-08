@@ -74,6 +74,13 @@ const MIGRATIONS = [{
     const columns = db.prepare('PRAGMA table_info(privatizations)').all().map((c) => c.name);
     if (!columns.includes('placementByHand')) db.exec('ALTER TABLE privatizations ADD COLUMN placementByHand INTEGER NOT NULL DEFAULT 0');
   },
+}, {
+  // specs/reservations/composed-stay-solo-parity.md rule 5quater — 1 when the extra-guest surcharge of this property is offered; 0 = billed (every stored row).
+  name: 'extra_guest_surcharge_offered_v1',
+  up: (db) => {
+    const columns = db.prepare('PRAGMA table_info(privatization_properties)').all().map((c) => c.name);
+    if (!columns.includes('extraGuestSurchargeOffered')) db.exec('ALTER TABLE privatization_properties ADD COLUMN extraGuestSurchargeOffered INTEGER NOT NULL DEFAULT 0');
+  },
 }];
 
 const TABLES = Object.freeze([

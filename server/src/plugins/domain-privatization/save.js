@@ -47,8 +47,8 @@ function createStaySave({
     // `rows` come the largest first, ties by name (rule 28): the first occupied one leads.
     const occupied = rows.filter((row) => row.occupied);
     const lead = occupied[0] || rows[0] || properties[0] || null;
-    // Multi rule 21 — the clock of a multi fiche is its chosen properties' (the composer's own), not the whole domain's.
-    const chosen = mode === 'multi' ? properties.filter((property) => occupied.some((row) => Number(row.propertyId) === Number(property.id))) : properties;
+    // Multi rule 21, composed-stay-solo-parity rule 12 — the clock of a composed fiche is its occupied or chosen properties' (the composer's own), not the whole domain's.
+    const chosen = properties.filter((property) => occupied.some((row) => Number(row.propertyId) === Number(property.id)));
     const times = defaultTimesOf(chosen.length ? chosen : properties);
     const party = placementRules.partyOf(body);
     // Multi rule 19 — the caution the fiche asks is the sum of the cautions of the chosen or occupied properties, unless the body carries one.
@@ -163,7 +163,7 @@ function createStaySave({
         mode: stored.mode || 'privatization',
         byHand: stored.byHand,
         properties: stored.properties.map((row) => ({
-          propertyId: row.propertyId, occupied: row.occupied, adults: row.adults, children: row.children, babies: row.babies, ...(row.babyBeds === null ? {} : { babyBeds: row.babyBeds }), doubleBeds: row.doubleBeds, singleBeds: row.singleBeds,
+          propertyId: row.propertyId, occupied: row.occupied, adults: row.adults, children: row.children, babies: row.babies, ...(row.babyBeds === null ? {} : { babyBeds: row.babyBeds }), doubleBeds: row.doubleBeds, singleBeds: row.singleBeds, ...(row.extraGuestSurchargeOffered ? { extraGuestSurchargeOffered: true } : {}),
         })),
         extraBeds: stored.extraBeds.map((bed) => ({
           id: bed.id, propertyId: bed.propertyId, label: bed.label, beds: bed.beds, adults: bed.adults, children: bed.children, pricePerPersonNight: bed.pricePerPersonNight,

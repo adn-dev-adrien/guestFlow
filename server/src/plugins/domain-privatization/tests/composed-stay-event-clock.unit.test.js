@@ -26,24 +26,24 @@ if (requirePlugins(['domain-privatization', 'guest-app', 'gate-access'])) {
     return id;
   }
 
-  test('a privatization reads the earliest default check-in of the whole domain, a multi stay the one of its chosen properties', () => {
+  test('a composed stay reads the latest default check-in of its included properties (composed-stay-solo-parity rule 12)', () => {
     const db = fx.seed();
     fx.register(db);
     try {
       const estate = stayOf(db, 'privatization', [GRANJA, AVENTURA]);
       const multi = stayOf(db, 'multi', [GRANJA]);
-      assert.equal(stayComposers.defaultCheckInOfStay(db, estate), '13:00', 'the whole domain, the third property included');
+      assert.equal(stayComposers.defaultCheckInOfStay(db, estate), '16:00', 'the latest default check-in of the included properties (rule 12): the third property is not stored');
       assert.equal(stayComposers.defaultCheckInOfStay(db, multi), '16:00', 'only the chosen property');
       const stays = createStaysModel(db);
-      assert.equal(stays.byId(estate).defaultCheckIn, '13:00');
+      assert.equal(stays.byId(estate).defaultCheckIn, '16:00');
       assert.equal(stays.byId(multi).defaultCheckIn, '16:00');
       const plain = Number(db.prepare(`INSERT INTO reservations (propertyId, clientId, startDate, endDate, checkInTime, checkOutTime, kind, adults, finalPrice)
         VALUES (?, 1, ?, ?, '16:00', '10:00', 'reservation', 2, 100)`).run(AVENTURA, fx.D0, fx.D3).lastInsertRowid);
       assert.equal(stays.byId(plain).defaultCheckIn, '14:00', 'a plain stay keeps its lodging\'s');
       applyPluginSchema(db, 'gate-access');
       const gate = createGateKeysModel(db);
-      assert.equal(gate.stayFor(estate).defaultCheckIn, '13:00');
-      assert.equal(gate.activeStaysAround(fx.D0, fx.D3).find((row) => row.id === estate).defaultCheckIn, '13:00');
+      assert.equal(gate.stayFor(estate).defaultCheckIn, '16:00');
+      assert.equal(gate.activeStaysAround(fx.D0, fx.D3).find((row) => row.id === estate).defaultCheckIn, '16:00');
     } finally {
       fx.unregister();
     }

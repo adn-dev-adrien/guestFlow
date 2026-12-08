@@ -96,7 +96,7 @@ if (requirePlugins(['domain-privatization'])) {
     assert.deepEqual([line.freeUnits || 0, line.totalPrice, line.offered], [12, 144, false], 'Granja\'s 5 free units are not granted; Aventura\'s 4 people × 3 nights are');
   });
 
-  test('rule 3 — arrival and departure articles are matched by type: the lead\'s option at the highest price', () => {
+  test('rules 3, 10, 11 (amended 2026-12-08) — arrival and departure articles are matched by type: one line, the sum of each property\'s own article', () => {
     const db = fx.seed();
     fx.addOption(db, { id: EARLY_G, title: 'Arrivée anticipée', extra: { autoOptionType: 'early_check_in', autoEnabled: 1, autoPricingMode: 'fixed' }, prices: { [fx.GRANJA]: [20] } });
     fx.addOption(db, { id: EARLY_A, title: 'Arrivée anticipée', extra: { autoOptionType: 'early_check_in', autoEnabled: 1, autoPricingMode: 'fixed' }, prices: { [fx.AVENTURA]: [30] } });
@@ -104,10 +104,11 @@ if (requirePlugins(['domain-privatization'])) {
     const quote = fx.quoteOf(db, fx.MULTI, { checkInTime: '12:00' });
     const early = quote.optionLines.filter((l) => [EARLY_G, EARLY_A].includes(l.optionId));
     assert.equal(early.length, 1, 'one arrival line for the stay');
-    assert.deepEqual([early[0].optionId, early[0].stayWide, early[0].unitPrice], [EARLY_G, true, 30]);
+    assert.deepEqual([early[0].optionId, early[0].stayWide, early[0].unitPrice], [EARLY_G, true, 50]);
+    assert.deepEqual(early[0].perProperty.map((p) => [p.propertyName, p.amount]), [['La Granja', 20], ['Aventura', 30]]);
   });
 
-  test('rule 4 — a timed line stored before the flag (stayWide 0, no property) keeps its sold price on a re-quote', () => {
+  test('rule 4 — a timed line stored before the flag (stayWide 0, no property) keeps each property\'s sold price on a re-quote', () => {
     const db = fx.seed();
     fx.addOption(db, { id: EARLY_G, title: 'Arrivée anticipée', extra: { autoOptionType: 'early_check_in', autoEnabled: 1, autoPricingMode: 'fixed' }, prices: { [fx.GRANJA]: [20] } });
     fx.addOption(db, { id: EARLY_A, title: 'Arrivée anticipée', extra: { autoOptionType: 'early_check_in', autoEnabled: 1, autoPricingMode: 'fixed' }, prices: { [fx.AVENTURA]: [30] } });
@@ -115,11 +116,14 @@ if (requirePlugins(['domain-privatization'])) {
     const first = fx.quoteOf(db, fx.MULTI, { checkInTime: '12:00' });
     const replay = fx.quoteOf(db, fx.MULTI, {
       checkInTime: '12:00',
-      lockedOptionLines: [{ optionId: EARLY_G, stayWide: 0, quantity: 1, unitPrice: 20, billedUnits: 1, priceType: 'per_stay', totalPrice: 20 }],
+      lockedOptionLines: [
+        { optionId: EARLY_G, stayWide: 0, quantity: 1, unitPrice: 20, billedUnits: 1, priceType: 'per_stay', totalPrice: 20 },
+        { optionId: EARLY_A, stayWide: 0, quantity: 1, unitPrice: 25, billedUnits: 1, priceType: 'per_stay', totalPrice: 25 },
+      ],
       lockedTariff: first.tariffSnapshot,
     });
     const early = replay.optionLines.find((l) => l.optionId === EARLY_G);
-    assert.equal(early.unitPrice, 20, 'the sold 20 €, not the highest 30 €');
+    assert.equal(early.unitPrice, 45, 'the sold 20 € and 25 €, not today\'s 20 € and 30 €');
   });
 
   test('rule 4 — a sold line keeps its sold unit price when a property price changes (price lock)', () => {

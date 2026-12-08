@@ -55,6 +55,7 @@ function createModel(db) {
       touristTax: Number(row.touristTax),
       doubleBeds: row.doubleBeds == null ? null : Number(row.doubleBeds),
       singleBeds: row.singleBeds == null ? null : Number(row.singleBeds),
+      extraGuestSurchargeOffered: Number(row.extraGuestSurchargeOffered) === 1,
       tariffSnapshot: row.tariffSnapshot ? JSON.parse(row.tariffSnapshot) : null,
       nights: nights.filter((n) => Number(n.propertyId) === Number(row.propertyId)).map((n) => ({
         date: n.date, seasonLabel: n.seasonLabel, pricingMode: n.pricingMode, price: Number(n.price),
@@ -111,13 +112,13 @@ function createModel(db) {
     ['privatization_properties', 'privatization_property_nights', 'privatization_extra_beds']
       .forEach((table) => handle.prepare(`DELETE FROM ${table} WHERE reservationId = ?`).run(id));
     const insertProperty = handle.prepare(`INSERT INTO privatization_properties
-      (reservationId, propertyId, occupied, adults, children, babies, babyBeds, price, touristTax, tariffSnapshot, touristTaxDeclaredAt, doubleBeds, singleBeds) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
+      (reservationId, propertyId, occupied, adults, children, babies, babyBeds, price, touristTax, tariffSnapshot, touristTaxDeclaredAt, doubleBeds, singleBeds, extraGuestSurchargeOffered) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
     const insertNight = handle.prepare(`INSERT INTO privatization_property_nights
       (reservationId, propertyId, date, seasonLabel, pricingMode, price) VALUES (?, ?, ?, ?, ?, ?)`);
     parts.forEach((part) => {
       insertProperty.run(id, part.propertyId, part.occupied ? 1 : 0, part.adults, part.children, part.babies, part.babyBeds ?? null, part.price, part.touristTax,
         part.tariffSnapshot ? JSON.stringify(part.tariffSnapshot) : null, declared.get(Number(part.propertyId)) || null,
-        part.doubleBeds == null ? null : part.doubleBeds, part.singleBeds == null ? null : part.singleBeds);
+        part.doubleBeds == null ? null : part.doubleBeds, part.singleBeds == null ? null : part.singleBeds, part.extraGuestSurchargeOffered ? 1 : 0);
       part.nights.forEach((n) => insertNight.run(id, part.propertyId, n.date, n.seasonLabel || null, n.pricingMode || null, n.price));
     });
     const taken = handle.prepare('SELECT 1 FROM privatization_extra_beds WHERE id = ?');
@@ -137,8 +138,8 @@ function createModel(db) {
     db.prepare('INSERT OR IGNORE INTO privatizations (reservationId, mode, placementByHand) VALUES (?, ?, ?)')
       .run(to, modeOf(from), stmt('SELECT placementByHand FROM privatizations WHERE reservationId = ?').get(from).placementByHand);
     db.prepare(`INSERT INTO privatization_properties
-      (reservationId, propertyId, occupied, adults, children, babies, babyBeds, price, touristTax, tariffSnapshot, doubleBeds, singleBeds)
-      SELECT ?, propertyId, occupied, adults, children, babies, babyBeds, price, touristTax, tariffSnapshot, doubleBeds, singleBeds FROM privatization_properties WHERE reservationId = ?`).run(to, from);
+      (reservationId, propertyId, occupied, adults, children, babies, babyBeds, price, touristTax, tariffSnapshot, doubleBeds, singleBeds, extraGuestSurchargeOffered)
+      SELECT ?, propertyId, occupied, adults, children, babies, babyBeds, price, touristTax, tariffSnapshot, doubleBeds, singleBeds, extraGuestSurchargeOffered FROM privatization_properties WHERE reservationId = ?`).run(to, from);
     db.prepare(`INSERT INTO privatization_property_nights (reservationId, propertyId, date, seasonLabel, pricingMode, price)
       SELECT ?, propertyId, date, seasonLabel, pricingMode, price FROM privatization_property_nights WHERE reservationId = ?`).run(to, from);
     db.prepare(`INSERT INTO privatization_extra_beds (reservationId, propertyId, label, beds, adults, children, pricePerPersonNight)

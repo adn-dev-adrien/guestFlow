@@ -98,13 +98,21 @@ const detailOf = (composition) => savedDetail.get(composition) || null;
 
 const peopleWord = (n, one, many) => `${n} ${n > 1 ? many : one}`;
 
-// « 2 nuits · saison moyenne · dont 90,00 € pers. sup. » — the line of a property, ready to print.
-function propertyDetail(nights, count, surcharge) {
+// « 2 nuits · saison moyenne » — the line of a property, ready to print. Its extra-guest surcharge is a row of its own (composed-stay-solo-parity rule 5bis).
+function propertyDetail(nights, count) {
   const seasons = [...new Set(nights.map((n) => n.seasonLabel).filter(Boolean))];
   const parts = [nightsWord(count)];
   if (seasons.length) parts.push(`saison ${seasons.join(', ')}`);
-  if (surcharge > 0) parts.push(`dont ${formatEuros(surcharge)} pers. sup.`);
   return parts.join(' · ');
+}
+
+// Composed-stay-solo-parity rule 5bis — « 1 pers. au-delà de 10 incluses × 25,00 €/nuit × 2 nuits », or the tier phrase, the words of a one-property fiche.
+function surchargeCaption(quote, nights) {
+  const count = Number(quote.extraGuestInBrutCount ?? quote.extraGuestCount) || 0;
+  const head = `${count} pers. au-delà de ${Number(quote.includedGuests) || 0} incluses`;
+  if (quote.extraGuestTiersLabel) return `${head} — ${quote.extraGuestTiersLabel}`;
+  const perNight = quote.extraGuestPriceUnit === 'per_night';
+  return `${head} × ${formatEuros(Number(quote.extraGuestUnitPrice) || 0)}${perNight ? `/nuit × ${nightsWord(nights)}` : ''}`;
 }
 
 // « 10 adultes × 2 nuits × 1,20 € » when the tax is per person and night — the engine's own counts, read back, never recomputed; otherwise the
@@ -132,11 +140,12 @@ function discountedSubtotal(subtotal, input) {
   }).accommodation;
 }
 
-// Rule 8 — one arrival and one departure for the event: the earliest default check-in and the latest default check-out of the domain.
+// Composed-stay-solo-parity rule 12 (amends rule 8) — one arrival and one departure for the event: the LATEST default check-in and the EARLIEST default check-out of the
+// included properties, so the default times bill an early arrival or a late departure on none of them.
 function defaultTimesOf(properties) {
-  const ins = properties.map((p) => p.defaultCheckIn).sort();
-  const outs = properties.map((p) => p.defaultCheckOut).sort();
-  return { checkInTime: ins[0] || '15:00', checkOutTime: outs[outs.length - 1] || '10:00' };
+  const ins = properties.map((p) => p.defaultCheckIn).filter(Boolean).sort();
+  const outs = properties.map((p) => p.defaultCheckOut).filter(Boolean).sort();
+  return { checkInTime: ins[ins.length - 1] || '15:00', checkOutTime: outs[0] || '10:00' };
 }
 
 // Whether a stored fiche already holds a « Forfait privatisation » line.
@@ -231,6 +240,8 @@ function createComposer({ db, model, schedule }) {
         occupied,
         typedDoubleBeds: typedBeds(row.doubleBeds),
         typedSingleBeds: typedBeds(row.singleBeds),
+        // Composed-stay-solo-parity rule 5quater — the surcharge of this property offered (the body's, else the stored row's).
+        surchargeOffered: Boolean(row.extraGuestSurchargeOffered),
         adults: occupied ? wholeNumber(row.adults) : 0,
         children: occupied ? wholeNumber(row.children) : 0,
         babies: occupied ? wholeNumber(row.babies) : 0,
@@ -319,17 +330,21 @@ function createComposer({ db, model, schedule }) {
     const party = { adults: wholeNumber(input.adults), children: wholeNumber(input.children), babies: wholeNumber(input.babies) };
     const negotiated = hasNegotiatedPrice(input.customPrice) ? Number(input.customPrice) : null;
 
-    // Rule 13 — a privatization prices each property for its maxGuests, whatever the number placed there; occupied or blocked only.
-    // Multi rule 10 — a multi stay prices each chosen property for the people placed there: the price its own one-property fiche would show.
+    // Composed-stay-solo-parity rule 1 (amends domain-privatization rule 13) — every property, in a privatization as in multi mode (multi rule 10), is priced for the
+    // people placed there: the price its own one-property fiche would show, its extra-guest surcharge included. A property « Bloqué seulement » has nobody placed: its base price.
     const priced = [];
     for (const row of rows) {
-      const partParty = multi ? { adults: row.adults, children: row.children, babies: row.babies } : { adults: row.maxGuests, children: 0, babies: 0 };
-      const quote = calculateReservationQuote(partInput(input, row, partParty, lockOf(input, composition, row.propertyId)));
+      const partParty = { adults: row.adults, children: row.children, babies: row.babies };
+      const quote = calculateReservationQuote(partInput(input, row, partParty, {
+        ...lockOf(input, composition, row.propertyId),
+        extraGuestSurchargeOffered: row.surchargeOffered,
+      }));
       if (quote && !quote.error) {
         if (!(quote.nights > 0)) return EMPTY;
         const nights = nightsWithSurcharge(quote.nightlyBreakdown, quote.extraGuestSurcharge || 0);
+        const baseCents = quote.nightlyBreakdown.reduce((sum, n) => sum + toCents(n.price), 0);
         priced.push({
-          row, quote, nights, amount: nights.reduce((sum, n) => sum + n.cents, 0),
+          row, quote, nights, amount: nights.reduce((sum, n) => sum + n.cents, 0), baseCents,
         });
         info.push(...infoOf(row.name, quote, multi));
       }
@@ -366,19 +381,37 @@ function createComposer({ db, model, schedule }) {
       };
     });
 
-    const propertyLines = priced.map((p) => ({
-      kind: 'property',
-      key: `property-${p.row.propertyId}`,
-      propertyId: p.row.propertyId,
-      label: p.row.name,
-      detail: propertyDetail(p.nights, nightCount, roundMoney(p.quote.extraGuestSurcharge || 0)),
-      tag: multi ? 'Choisi' : (p.row.occupied ? 'Occupé' : 'Bloqué seulement'),
-      nights: nightCount,
-      amount: fromCentsStrict(p.amount),
-      occupied: p.row.occupied,
-      status: multi ? 'Choisi' : (p.row.occupied ? 'Occupé' : 'Bloqué seulement'),
-    }));
-    const subtotal = fromCentsStrict([...propertyLines, ...bedLines].reduce((sum, line) => sum + toCents(line.amount), 0));
+    // Rules 5bis, 5quater — the property's line carries its nights; its extra-guest surcharge is the row under it, offered or not (an offered one bills nothing).
+    const propertyLines = priced.flatMap((p) => {
+      const original = roundMoney(p.quote.extraGuestSurchargeOriginal || 0);
+      const line = {
+        kind: 'property',
+        key: `property-${p.row.propertyId}`,
+        propertyId: p.row.propertyId,
+        label: p.row.name,
+        detail: propertyDetail(p.nights, nightCount),
+        tag: multi ? 'Choisi' : (p.row.occupied ? 'Occupé' : 'Bloqué seulement'),
+        nights: nightCount,
+        amount: fromCentsStrict(p.baseCents),
+        occupied: p.row.occupied,
+        status: multi ? 'Choisi' : (p.row.occupied ? 'Occupé' : 'Bloqué seulement'),
+      };
+      if (!(original > 0)) return [line];
+      return [line, {
+        kind: 'extraGuests',
+        key: `extra-guests-${p.row.propertyId}`,
+        propertyId: p.row.propertyId,
+        propertyName: p.row.name,
+        label: `Surcoût voyageurs — ${p.row.name}`,
+        detail: surchargeCaption(p.quote, nightCount),
+        count: Number(p.quote.extraGuestInBrutCount ?? p.quote.extraGuestCount) || 0,
+        included: Number(p.quote.includedGuests) || 0,
+        nights: nightCount,
+        amount: original,
+        offered: Boolean(p.row.surchargeOffered),
+      }];
+    });
+    const subtotal = fromCentsStrict([...propertyLines, ...bedLines].reduce((sum, line) => sum + (line.offered ? 0 : toCents(line.amount)), 0));
 
     // Rules 16bis, 18 — the tax of each occupied property, on the people placed there, with its own mode and rate.
     // The extra beds weigh in the proration on their own price and owe no tax: their part of the negotiated price is not a property's base.
@@ -475,6 +508,7 @@ function createComposer({ db, model, schedule }) {
       // Rule 14 — what the operator typed (null = the suggestion), kept lowered to the inventory.
       doubleBeds: p.row.occupied && Number.isFinite(p.row.typedDoubleBeds) ? bedsOf(p.row).doubleBeds : null,
       singleBeds: p.row.occupied && Number.isFinite(p.row.typedSingleBeds) ? bedsOf(p.row).singleBeds : null,
+      extraGuestSurchargeOffered: Boolean(p.row.surchargeOffered),
       tariffSnapshot: p.quote.tariffSnapshot,
       nights: p.quote.nightlyBreakdown.map((n) => ({
         date: n.date, seasonLabel: n.seasonLabel, pricingMode: n.pricingMode, price: n.price,
@@ -483,10 +517,11 @@ function createComposer({ db, model, schedule }) {
     savedDetail.set(detail, {
       parts, extraBeds, mode, byHand: Boolean(composition.body ? composition.body.byHand : composition.stored && composition.stored.byHand),
     });
-    // Rules 8, 8bis — the event's clock is the domain's: its default times are the earliest check-in and the latest check-out, so the defaults bill nothing; an
-    // early arrival or a late departure is read against the lead property's own night (the first night, the night after the stay), like a one-property stay.
-    // Multi rule 21 — the same, billed once, on the lead property (the largest chosen one).
-    const times = defaultTimesOf(multi ? rows.map((row) => model.establishmentProperties().find((p) => p.id === row.propertyId)).filter(Boolean) : model.establishmentProperties());
+    // Rules 8, 8bis (amended by composed-stay-solo-parity rules 10-12) — the event's clock: its default times are the latest default check-in and the earliest default
+    // check-out of the included properties, so the defaults bill nothing; the early arrival and the late departure are read property by property by the core (`parts`).
+    const known = model.establishmentProperties();
+    const included = held.map((p) => known.find((property) => property.id === p.row.propertyId)).filter(Boolean);
+    const times = defaultTimesOf(included.length ? included : known);
     const lead = priced.find((p) => p.row.occupied) || priced[0];
     return {
       stayClock: { defaultCheckIn: times.checkInTime, defaultCheckOut: times.checkOutTime },

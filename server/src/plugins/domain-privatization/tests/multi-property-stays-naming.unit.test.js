@@ -66,6 +66,6 @@ if (requirePlugins(['domain-privatization'])) {
     assert.deepEqual([row(only(1, 4)).checkInTime, row(only(1, 4)).checkOutTime], ['16:00', '10:00'], 'Estiva alone: its own 16:00 / 10:00');
     assert.deepEqual([row(only(2, 3)).checkInTime, row(only(2, 3)).checkOutTime], ['15:00', '11:00'], 'Granja alone: its own 15:00 / 11:00');
     const both = devisModel.create(fx.body({ ...MULTI, startDate: fx.inDays(40), endDate: fx.inDays(43) })).data.id;
-    assert.deepEqual([row(both).checkInTime, row(both).checkOutTime], ['15:00', '11:00'], 'both chosen: the earliest check-in, the latest check-out');
+    assert.deepEqual([row(both).checkInTime, row(both).checkOutTime], ['16:00', '10:00'], 'both chosen: the latest check-in, the earliest check-out (composed-stay-solo-parity rule 12)');
   });
 }

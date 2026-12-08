@@ -27,7 +27,7 @@ const { isNamedChannel } = require('../utils/saleChannel');
 const { resolveGlobalPlatformTaxRow } = require('../utils/platformTaxMode');
 const { composeStay, composes: composesStay } = require('../utils/stayComposers');
 const { findBabyBedOption, resolveBillableBabyBeds } = require('../utils/babyBedSupplement');
-const { buildStayWide } = require('../utils/composedStayWide');
+const { buildStayWide, isStayWideEligible, TIMED_TYPES } = require('../utils/composedStayWide');
 const { isCleaningOption } = require('../utils/cleaningOption');
 const sessionEquipment = require('../utils/sessionEquipment');
 
@@ -180,6 +180,7 @@ function stayWideOf(db, composedStay, optionProperties, optionsByProperty, { boo
     optionsById: built.options,
     timedOptions: built.timedOptions,
     timedIds: new Set(built.timedOptions.keys()),
+    timedProperties: timedPropertiesOf(db, composedStay, optionProperties, optionsByProperty),
     group: {
       options: visible,
       optionGroups: groupOptionsByCategory(visible),
@@ -188,6 +189,42 @@ function stayWideOf(db, composedStay, optionProperties, optionsByProperty, { boo
       persons: optionProperties.reduce((sum, entry) => sum + Math.max(0, Number(entry.persons) || 0), 0),
     },
   };
+}
+
+// Composed-stay-solo-parity rule 10 — what each included property needs to bill its own early arrival and late departure as on its own fiche: its own article of each
+// timed type, its own nights, its own tariff rules (the night after the stay) and its own default times. → `Map<type, [{ propertyId, propertyName, option, nightlyBreakdown, rules, defaultCheckIn, defaultCheckOut }]>`.
+function timedPropertiesOf(db, composedStay, optionProperties, optionsByProperty) {
+  const partOf = new Map((composedStay.parts || []).map((part) => [Number(part.propertyId), part]));
+  const provider = settingsProvider.create(db);
+  const byType = new Map(TIMED_TYPES.map((type) => [type, []]));
+  optionProperties.forEach((entry) => {
+    const propertyId = Number(entry.propertyId);
+    const part = partOf.get(propertyId);
+    if (!part || !Array.isArray(part.nights)) return;
+    const catalogue = Array.from((optionsByProperty.get(propertyId) || new Map()).values());
+    const row = db.prepare('SELECT name FROM properties WHERE id = ?').get(propertyId);
+    let scope = null;
+    TIMED_TYPES.forEach((type) => {
+      const option = catalogue.find((o) => o.autoOptionType === type && Number(o.autoEnabled || 0) === 1 && !o.archivedAt && isStayWideEligible(o));
+      if (!option) return;
+      if (!scope) {
+        const clock = provider.for('stayClock', { propertyId, platform: 'direct' });
+        scope = {
+          rules: provider.for('nights', { propertyId, platform: 'direct' }).tariff.rules,
+          defaultCheckIn: clock.defaultCheckIn || '15:00',
+          defaultCheckOut: clock.defaultCheckOut || '10:00',
+        };
+      }
+      byType.get(type).push({
+        propertyId,
+        propertyName: row ? row.name : '',
+        option,
+        nightlyBreakdown: part.nights.map((n) => ({ date: n.date, price: Number(n.price || 0) })),
+        ...scope,
+      });
+    });
+  });
+  return byType;
 }
 
 // The articles a stored stay sold on one property (a line naming none belongs to the fiche's own property: the lead).
