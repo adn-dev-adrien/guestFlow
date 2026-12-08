@@ -47,7 +47,20 @@ async function waitFor(url, label, timeoutMs = 90_000) {
   throw new Error(`[global-setup] ${label} at ${url} never became ready`);
 }
 
+// The Studio (specs/guest-app/guest-app.md rules 47-50) is its own Vite app, built to `dist/` and served by the backend at `/studio`
+// for an admin — as in production, where the release archive carries it. The Studio specs (e2e/specs/studio/) need that build, and
+// a build left over from an older checkout would test an older Studio: it is made afresh, every run (a second or two).
+const STUDIO_DIR = path.join(__dirname, '..', 'server', 'src', 'plugins', 'guest-app', 'apps', 'studio');
+
+function buildStudio() {
+  const build = spawnSync('npx', ['vite', 'build'], { cwd: STUDIO_DIR, encoding: 'utf8' });
+  if (build.status !== 0) {
+    throw new Error(`[global-setup] the Studio build failed (exit ${build.status}) — run \`npm ci\` in ${STUDIO_DIR} first\nstdout: ${build.stdout}\nstderr: ${build.stderr}`);
+  }
+}
+
 module.exports = async () => {
+  buildStudio();
   // (1) DB wipe runs in `playwright.config.js` BEFORE the webServer block boots — see the
   // comment there for the race-condition rationale. Here we only prepare the auth dir.
   fs.mkdirSync(AUTH_DIR, { recursive: true });
