@@ -254,7 +254,7 @@ rail layout. Wording: « Mon bain », « Ma séance », « Régler sur place »,
 Server — 77 tests in 13 files: `guest-session-link` (6), `guest-session-window` (5), `guest-session-come-to-estate` (5, rule 10bis), `guest-session-shop-bounds` (13), `guest-session-extend.api` (6, guest side of rule 19), `guest-session-orders-staff` (6, rule 21),
 `guest-session-booklet` (4, rules 12, 20), `guest-orders-rebuild` (5, with the empty-table counter) — all in `plugins/guest-app/tests/`; `guest-session-extend` (9, the booking side of rules 18-19: double billing, stale hour, refusals as answers, no-show) and
 `guest-session-operator-confirmation` (4, rule 4) in `plugins/hourly-resources/tests/`; `gate-keys-sessions` (7) in `plugins/gate-access/tests/`; `guest-session-email-link` (4, rule 3) and `session-paid-line-migration` (3, rule 4) in `src/tests/`.
-Guest app (Vitest) — `SessionCard.states` (4), `CartPage.session-delivery` (2), `App.session-title` (2). Admin client — `BathLinkDialog.bath-session` (4).
+Guest app (Vitest) — `SessionCard.states` (4), `SessionHome.shared-layout` (6: rule 9bis — shared grid, « Commandes en cours », booklet strip follows the module, ended screen); server `guest-session-home-shared.unit` (2), `CartPage.session-delivery` (2), `App.session-title` (2). Admin client — `BathLinkDialog.bath-session` (4).
 
 ## 8. Out of scope
 
@@ -284,7 +284,7 @@ What was built differs from §4-§5 in these places, each a choice made while bu
 - **Where the code sits.** `plugins/guest-app/`: `models/sessionLinksModel.js`, `models/bathSpacesModel.js`, `bathModules.js`, `visitResolver.js` (rules 6-8, pure), `controllers/bathSessionController.js` (the guest side:
   `/me`, `/lodging`, `/gate`, shop, orders, extension, paid callback) and `controllers/bathAdminController.js` (the Studio spaces and the fiche's link routes); `routes/public.js` answers a session guest first and hands every
   other guest to the stay's route of the same path (`next('route')`). `plugins/hourly-resources/sessionAccess.js` (+ `visitModel.sellGuest`) holds what the guest app asks of the booking. `plugins/gate-access/keys.js`
-  lists the session keys. Guest PWA: `pages/SessionHome.jsx`, `components/SessionCard.jsx`, `components/ExtendSheet.jsx`, `pages/SessionOrdersPage.jsx`. Studio: `pages/BathSpacesPage.jsx`.
+  lists the session keys. Guest PWA: `pages/HomePage.jsx` (the lodgings' home, which also draws « Mon bain », rule 9bis; `pages/SessionHome.jsx` is gone), `hooks/useSessionCard.js` (the card re-read every minute), `components/EndedHome.jsx` (words and actions as props), `components/SessionCard.jsx`, `components/ExtendSheet.jsx`, `pages/SessionOrdersPage.jsx`. Studio: `pages/BathSpacesPage.jsx`.
 - **SDK 2.63.0.** `ctx.outsideSessionApp({ urlOf, gateSessions })` (handed out as `ctx.core.outsideSessionApp()`) is how `hourly-resources`, `gift-vouchers` (the `{{sessionAppUrl}}` of templates A and B) and `gate-access`
   (the session keys) reach the app without naming it. The booking-side calls are optional members of `ctx.resourceBookingOffer`: `sessionOf`, `sessionsAround`, `priceLines`, `addLines`, `extendQuote`, `extend`, `sendConfirmation`.
   The core module `stayWindow` gains `windowOfSession`.
