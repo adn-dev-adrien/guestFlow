@@ -638,8 +638,10 @@ Each row exposes two icon actions (Actions column, right-aligned):
   body + the error message if status=`failed`). The body opens **as the guest read it**
   (« Mis en forme », 2026-12-07): `GET /api/emails/history/:id/html` rebuilds the HTML part from
   the stored text with the send's own derivation (`utils/guestEmailHtml.js`), with today's logo
-  and colours, shown in `SandboxedHtmlFrame`. « Texte brut » shows the stored text; it is also
-  what shows when the HTML cannot be had.
+  and colours, shown in `SandboxedHtmlFrame`. The logo is decoded on the spot when no send or
+  other preview has read it yet, so the first view after a restart carries it too (fixed
+  2026-12-08, it showed without it in production on v4.21.0). « Texte brut » shows the stored
+  text; it is also what shows when the HTML cannot be had.
 - **↻ Renvoyer cet email** (all statuses — `sent`, `failed`, `acknowledged-skip`) → opens
   the existing `EmailManualSendDialog` pre-filled with the row's `reservationId`,
   `reservationStartDate` and `defaultTemplateId` (the row's `templateId`). The content is
