@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 const { MIGRATIONS } = require('../migrations');
 
-const BEFORE = MIGRATIONS.filter((m) => m.name !== 'guest_bath_session_v10').filter((m) => m.name !== 'guest_orders_counter_floor_v5');
+const BEFORE = MIGRATIONS.filter((m) => !['guest_bath_session_v10', 'guest_demo_bath_v11'].includes(m.name)).filter((m) => m.name !== 'guest_orders_counter_floor_v5');
 const REBUILD = MIGRATIONS.find((m) => m.name === 'guest_bath_session_v10');
 
 function productionLike() {

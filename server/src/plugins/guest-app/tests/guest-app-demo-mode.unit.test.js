@@ -221,7 +221,7 @@ withDemo('rule 6: a demo session row has origin demo, no reservation, its link a
 withDemo('rules 7, 8: switching the lodging and the moment answers /me; the demo block lists the enabled lodgings in the Studio’s order', async ({ call, switchTo }) => {
   const first = await me(call);
   assert.deepEqual(first.demo, {
-    moment: 'stay', lodgings: [{ propertyId: 2, name: "L'Estiva" }, { propertyId: 1, name: 'La Granja' }],
+    moment: 'stay', lodgings: [{ propertyId: 2, name: "L'Estiva" }, { propertyId: 1, name: 'La Granja' }], bathSpaces: [], target: { kind: 'lodging', id: 1 },
   });
   const arrival = await switchTo(2, 'preArrival');
   assert.equal(arrival.status, 200, JSON.stringify(arrival.body));
@@ -619,7 +619,7 @@ test('rule 15: every write route of the guest API is accounted for — a new one
     assert.deepEqual(writes, [
       'POST /arrival-time', // simulated (guest-arrival-time-demo.unit.test.js)
       'POST /arrival-time/quote', // read-only: priced inside a rolled-back transaction
-      'POST /home/heating/:roomId', // refused NOT_PILOTABLE for a demo session: its rooms carry no heating (guest-app-heating-control rule 1)
+      'POST /home/heating/:roomId', // simulated for a demo stay session (rule 23)
       'POST /home/lights/:lightId', // simulated for a demo session (rule 13)
       'POST /orders', // simulated (rule 10)
       'POST /orders/:id/abandon', // served from the store (rule 11)
@@ -632,7 +632,7 @@ test('rule 15: every write route of the guest API is accounted for — a new one
       'POST /shop/delivery-slots', // read-only
       'POST /shop/resources/:id/shifts', // simulated (guest-arrival-time-demo.unit.test.js)
       // « Mon bain » (specs/guest-app/guest-app-bath-session-access.md): the routes of a session opened from an outside booking's link sit before the stay's of the same path and hand every other
-      // guest — a demo session included — over to it (`next('route')`): a demo session never reaches them.
+      // guest over to it (`next('route')`). A demo session on a bath space reaches them: orders and extension are simulated (rules 29-30, guest-app-demo-heating-bath.unit.test.js).
       'POST /orders', 'POST /orders/quote', 'POST /orders/:id/abandon', 'POST /shop/delivery-slots', 'POST /session/extend', 'POST /session/extend/quote',
     ].sort());
   } finally {
@@ -653,7 +653,7 @@ withDemo('rule 18: the refusals of the demo follow the guest’s language', asyn
 test('rule 6: the migration rebuilds guest_sessions keeping its rows, accepts origin demo and adds the two columns; it runs twice without harm', () => {
   const Database = require('better-sqlite3');
   const old = new Database(':memory:');
-  MIGRATIONS.filter((m) => !['guest_app_demo_mode_v7', 'guest_orders_counter_floor_v5', 'guest_bath_session_v10'].includes(m.name)).forEach((m) => m.up(old));
+  MIGRATIONS.filter((m) => !['guest_app_demo_mode_v7', 'guest_orders_counter_floor_v5', 'guest_bath_session_v10', 'guest_demo_bath_v11'].includes(m.name)).forEach((m) => m.up(old));
   old.prepare(`INSERT INTO guest_sessions (tokenHash, propertyId, reservationId, mode, origin, stayLinkId, createdAt, lastSeenAt, expiresAt)
     VALUES ('h1', 1, 7, 'stay', 'link', 3, 'c', 'l', 'e')`).run();
   assert.throws(() => old.prepare(`INSERT INTO guest_sessions (tokenHash, propertyId, mode, origin, createdAt, lastSeenAt, expiresAt)

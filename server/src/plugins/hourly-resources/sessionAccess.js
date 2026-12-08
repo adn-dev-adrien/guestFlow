@@ -7,6 +7,7 @@
  *   priceLines({ lines: [{ articleRef, quantity }] }) → { ok, totalCents, lines: [{ articleRef, label, quantity, totalCents }] } | { ok: false, code, message }   the engine's price, nothing written
  *   addLines({ bookingId, lines, paid?, history?, now? }) → { ok, saleId } | refusal   the lines join the booking's document under « En fin de séance » (rule 18)
  *   extendQuote({ bookingId, now? }) → { ok: true, minutes: 60, endTime, totalCents, label } | { ok: false, code: 'NEXT_HOUR_TAKEN' | 'CLOSED' | 'ENDED' | 'TOO_LATE' | 'NOT_FOUND' | 'PRICE_UNAVAILABLE', message }   rule 19
+ *   extendQuote({ session: { resourceId, date, start, end }, now? }) → the same for a fictitious session (the demo of « Mon bain », specs/guest-app/guest-app-demo-mode.md rule 30): no booking id, only the hour after it is judged on the real planning
  *   extend({ bookingId, paid?, now? }) → { ok: true, endTime, totalCents, saleId } | refusal   the booking ends an hour later and the priced hour joins « En fin de séance »
  *
  * `paid` is `{ amountCents, paidAt, source, paymentLinkId? }`: a card payment of those lines the guest already made.
@@ -93,8 +94,8 @@ function createSessionAccess({
     return sold.error ? refuse(sold.code || 'SALE_REFUSED', sold.error) : sold;
   }
 
-  function extendQuote({ bookingId, now: at } = {}) {
-    const found = sessionOf(bookingId);
+  function extendQuote({ bookingId, session = null, now: at } = {}) {
+    const found = session ? { bookingId: null, ...session } : sessionOf(bookingId);
     if (!found) return fail('NOT_FOUND');
     const clock = clockOf(at);
     const endsAt = wallClockToDate(found.date, found.end);
@@ -104,7 +105,9 @@ function createSessionAccess({
     if (!resource) return fail('NOT_FOUND');
     const newEnd = toMinutes(found.end) + EXTENSION_MINUTES;
     if (newEnd > toMinutes(resource.closeTime || '24:00') || newEnd > 24 * 60) return fail('CLOSED');
-    const taken = bookings().checkBookable({
+    // A fictitious session holds no place on the planning: only the hour after it is judged, against the real bookings (its own hours may coincide with a real one).
+    const hourAfter = () => (bookings().countConflicts(resource.id, found.date, found.end, timeOf(newEnd), Number(resource.turnoverMinutes || 0), null) >= resource.quantity ? { status: 409 } : null);
+    const taken = session ? hourAfter() : bookings().checkBookable({
       resource, date: found.date, startTime: found.start, endTime: timeOf(newEnd), excludeId: found.bookingId, storedDate: found.date, storedTimes: { startTime: found.start, endTime: found.end },
     });
     if (taken) return refuse(taken.status === 409 ? 'NEXT_HOUR_TAKEN' : 'CLOSED', taken.status === 409 ? MESSAGES.NEXT_HOUR_TAKEN : taken.error);

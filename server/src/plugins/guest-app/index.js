@@ -58,6 +58,7 @@ const gate = require('./gate');
 const { createDemoOrders } = require('./demoOrders');
 const { createDemoCommands } = require('./demoCommands');
 const { buildDemoPricing } = require('./demoPricing');
+const { buildDemoBlock } = require('./demoBlock');
 const stayAppEmail = require('./emailContext');
 const { stayLinkUrl } = require('./qrPoster');
 
@@ -193,13 +194,16 @@ function buildGuestApi({
   const collectionOf = (reservationId, at) => sale().collectionOf(reservationId, at);
 
   const demoPricing = buildDemoPricing({ db, sale });
+  const demoBlock = buildDemoBlock({ lodgings, bathSpaces });
   const guestSession = buildGuestSession({
     sessions, stays, stayLinks, lodgings, now, demoLinks, onDemoGone: (id) => forgetDemoSessions([id]), ...(httpsEnabled ? { httpsEnabled } : {}),
+    demoExtraHours: (sessionId, key) => demoCommands().extraHours(sessionId, key),
     sessionLinks, bathSpaces, bookingOf: (bookingId) => { const offer = bookingAccess(); return offer ? offer.sessionOf(bookingId) : null; },
   });
   const bath = buildBathSessionController({
     sessions, sessionLinks, bathSpaces, orders, items, serviceHours, guestSession, access: bookingAccess, payments, push, guestHost, maxOrderTotal, settingsStore, now, appName,
     mediaPath: (mediaId) => lodgings().mediaPath(mediaId), translator, db, ...(suggestions ? { suggestions } : {}),
+    demoOrders, demoCommands, demoBlock,
   });
   const shop = buildShopController({
     items, stayLines, orders, serviceHours, stock, scheduler, translator, now, fulfilment, orderCollection: collectionOf, demoPricing,
@@ -247,6 +251,9 @@ function buildGuestApi({
     estateCard: (guest, at, lang) => estateCardOf(guest, at, lang),
     homeReady: home.ready,
     visitKeys: (req) => bath.shownKeysOf(req),
+    visitMe: (req, res) => bath.me(req, res),
+    demoBlock,
+    bathSpaces,
     pending,
     shareUrl: (stayId) => { const host = guestHost(); return host ? stayLinkUrl(host, stayLinks().ensure(stayId, now()).token) : null; },
     publishedPlaces: places.publishedCount,

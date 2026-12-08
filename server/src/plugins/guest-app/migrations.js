@@ -482,6 +482,12 @@ const addBathSession = (db) => {
   `);
 };
 
+// specs/guest-app/guest-app-demo-mode.md §5 — a demo session on a « Mon bain » space: the resource it shows (`propertyId` is then NULL). A plain ADD COLUMN, idempotent.
+const addDemoResource = (db) => {
+  if (db.prepare('PRAGMA table_info(guest_sessions)').all().some((c) => c.name === 'demoResourceId')) return;
+  db.exec('ALTER TABLE guest_sessions ADD COLUMN demoResourceId INTEGER');
+};
+
 const MIGRATIONS = Object.freeze([
   { name: 'guest_app_tables_v1', up: (db) => db.exec(TABLES_SQL) },
   { name: 'guest_home_blocks_v1', up: (db) => db.exec(HOME_BLOCKS_SQL) },
@@ -496,6 +502,7 @@ const MIGRATIONS = Object.freeze([
   { name: 'guest_arrival_times_v8', up: (db) => db.exec(ARRIVAL_TIME_SQL) },
   { name: 'guest_arrival_saves_v9', up: (db) => db.exec(ARRIVAL_SAVES_SQL) },
   { name: 'guest_bath_session_v10', up: addBathSession },
+  { name: 'guest_demo_bath_v11', up: addDemoResource },
 ]);
 
 module.exports = { MIGRATIONS, TABLES };

@@ -36,7 +36,13 @@ function fakeOffer(state) {
       state.added.push(args);
       return { ok: true, saleId: 1 };
     },
-    extendQuote: () => state.extend,
+    // A fictitious session (the demo) is extended an hour from its own end; a booking answers what the suite set.
+    extendQuote: (args) => {
+      (state.extendQuotes = state.extendQuotes || []).push(args);
+      if (!args.session || !state.extend.ok) return state.extend;
+      const hour = String(Number(args.session.end.slice(0, 2)) + 1).padStart(2, '0');
+      return { ...state.extend, endTime: `${hour}:${args.session.end.slice(3)}` };
+    },
     extend: (args) => {
       if (!state.extend.ok) return state.extend;
       if (args.fromEnd && args.fromEnd !== state.booking.end) return { ok: false, code: 'EXTENSION_STALE', message: 'stale' };
@@ -55,7 +61,9 @@ const fakePayments = (minted) => () => ({
 });
 
 /** `{ db, call, clock, state, minted, pushes, api, spaces, links, close }` — the clock stands at `at` (default: 15:00 on the day, four hours before the session). */
-async function startBath({ at = [DAY, '15:00'], modules = null, withService = true } = {}) {
+async function startBath({
+  at = [DAY, '15:00'], modules = null, withService = true, api = {},
+} = {}) {
   const db = freshDb();
   addOption(db, { id: 10, title: 'Bière locale', price: 6 });
   addOption(db, { id: 11, title: 'Planche apéro', price: 14 });
@@ -71,6 +79,7 @@ async function startBath({ at = [DAY, '15:00'], modules = null, withService = tr
   const settings = memorySettings();
   const ctx = await startApi(db, {
     guestHost: HOST,
+    ...api,
     settingsStore: () => settings,
     bookingAccess: () => fakeOffer(state),
     payments: fakePayments(minted),
