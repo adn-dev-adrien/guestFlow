@@ -22,6 +22,8 @@ const { buildEnv, writeEnv, readEnv, parseEnv, serializeEnv } = require('../util
 
 const DEPLOY = path.resolve(__dirname, '..', '..', '..', '..', 'deploy', 'hosting');
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'cp-drivers-'));
+// A secret no temporary path can spell by chance (a random `mkdtemp` suffix once held « SK »).
+const SECRET = 'litestream-secret-never-written';
 
 function recordingExec(answers = {}) {
   const calls = [];
@@ -177,7 +179,7 @@ test('rule 12 — Litestream: the console hands target and databases to the root
   const d = createLitestreamBackupDriver({
     exec, listReplicas: () => replicas.slice(0, 1), tmpDir,
     url: 's3://bucket/fleet/', endpoint: 'https://s3.fr-par.scw.cloud', region: 'fr-par', rcloneRemote: 'guestflow-backup:bucket/fleet',
-    credentials: { LITESTREAM_ACCESS_KEY_ID: 'AK', LITESTREAM_SECRET_ACCESS_KEY: 'SK' },
+    credentials: { LITESTREAM_ACCESS_KEY_ID: 'AK', LITESTREAM_SECRET_ACCESS_KEY: SECRET },
   });
   await d.addReplica(replicas[1]);
   await d.removeReplica(replicas[0]);
@@ -195,7 +197,7 @@ test('rule 12 — Litestream: the console hands target and databases to the root
   assert.equal(configs[0].text, 'dbs:\n  - path: /srv/guestflow/instances/aulnes/data/guestflow.db\n    replicas:\n      - type: s3\n        url: s3://bucket/fleet/c12/db\n        endpoint: https://s3.fr-par.scw.cloud\n        force-path-style: true\n        region: fr-par\n');
   assert.equal(configs[0].mode, 0o600);
   assert.equal(configs[0].env.LITESTREAM_ACCESS_KEY_ID, 'AK', 'the keys travel in the environment');
-  assert.ok(!configs[0].text.includes('SK') && !calls.join(' ').includes('SK'), 'never in a file nor on a command line');
+  assert.ok(!configs[0].text.includes(SECRET) && !calls.join(' ').includes(SECRET), 'never in a file nor on a command line');
   assert.deepEqual(fs.readdirSync(tmpDir), [], 'the config is removed after the call');
 });
 
@@ -350,7 +352,7 @@ test('property documents are synced beside the uploads; a customer who never add
   };
   const d = createLitestreamBackupDriver({
     exec, listReplicas: () => [], tmpDir: tmp(), url: 's3://bucket/fleet/', endpoint: 'https://e', region: 'fr-par', rcloneRemote: 'gf:bucket/fleet',
-    credentials: { LITESTREAM_ACCESS_KEY_ID: 'AK', LITESTREAM_SECRET_ACCESS_KEY: 'SK' },
+    credentials: { LITESTREAM_ACCESS_KEY_ID: 'AK', LITESTREAM_SECRET_ACCESS_KEY: SECRET },
   });
   await d.syncUploads(inst());
   await d.syncUploads(inst());
