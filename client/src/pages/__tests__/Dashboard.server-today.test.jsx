@@ -45,6 +45,7 @@ const renderPage = () => render(
 
 beforeEach(() => {
   mockAuth.user = { roles: ['admin'] };
+  // date-literal-ok: the day is the mocked server `today`, not the clock
   api.getPlanningToday.mockReset().mockResolvedValue(dayLists({ today: '2026-10-25' }));
   api.getAttention.mockReset().mockResolvedValue({
     pinned: [], total: 2, items: [{ key: 'email-readiness', severity: 'todo', count: 2, title: 'Emails incomplets', detail: '' }],

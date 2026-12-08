@@ -77,7 +77,7 @@ function plugin(id, dayEvents) {
 }
 const live = (ids) => registry.configure({ isActive: (id) => ids.includes(id), allows: () => true });
 
-test('rule 6 — every live plugin\'s events are collected, tagged with its id, entries that are not events dropped', () => {
+test('specs/plugins/plugins-phase-1-sdk.md rule 70 (dashboard-upcoming-events rule 6) — every live plugin\'s events are collected, tagged with its id, entries that are not events dropped', () => {
   registry.reset();
   live(['a']);
   plugin('a', ({ from, to }) => [

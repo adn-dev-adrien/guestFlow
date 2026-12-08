@@ -71,6 +71,7 @@ test('rule 12 — an empty day folds to the title and one muted line, with no ti
 
 test('rule 12 — a day with an event shows its tile, not the folded line, and the next arrival under it when nobody arrives', async () => {
   api.getPlanningToday.mockResolvedValue(lists({
+    // date-literal-ok: the day is the mocked server `today`, not the clock
     departures: [stay(1, { endDate: '2026-10-28', checkOutTime: '10:00' })],
     nextArrival: NEXT([stay(5)]),
   }));
