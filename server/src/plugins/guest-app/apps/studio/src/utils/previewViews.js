@@ -2,7 +2,9 @@
  * The phone preview's views, built from what the studio already holds (rule 49). Pure: the editor's state in, the
  * preview's props out; every label and price is the server's.
  */
-import { MODULES, NOT_A_TILE } from '../constants/studio';
+import {
+  BATH_MODULES, BATH_TILES, MODULES, NOT_A_TILE,
+} from '../constants/studio';
 import { thumbOf } from '../components/MediaDialog';
 
 const heroOf = (media, heroMediaId) => {
@@ -61,5 +63,33 @@ export function shopView({ lodgingName, items, media = [], modules, lang }) {
   });
   return {
     view: 'shop', lodgingName, modules, categories: [...groups.entries()].map(([name, list]) => ({ name, items: list })),
+  };
+}
+
+/**
+ * « Mon bain » home (specs/guest-app/guest-app-studio-bath-as-lodging.md rule 4): the hero, « Ma séance » on a sample session, and the tiles
+ * switched on in their order — only the gate, the shop, the booklet and the contacts make a tile, as the guest's own home.
+ */
+export function sessionHomeView({
+  name, modules, heroMediaId, media = [], settings, lang,
+}) {
+  const on = modules.filter((m) => m.on);
+  const en = lang === 'en';
+  return {
+    view: 'sessionHome',
+    lodgingName: name,
+    appName: settings && settings.appName,
+    heroUrl: heroOf(media, heroMediaId),
+    modules: on.map((m) => m.key),
+    tiles: on.filter((m) => BATH_TILES.includes(m.key)).map((m) => ({ key: m.key, label: BATH_MODULES[m.key].label[lang] || BATH_MODULES[m.key].label.fr })),
+    session: {
+      resourceName: name,
+      dayLabel: en ? 'Sat 13 Dec' : 'sam. 13 déc.',
+      timeLabel: '19:00–21:00',
+      people: 4,
+      state: 'upcoming',
+      stateLabel: en ? 'Upcoming' : 'À venir',
+      countdown: { label: en ? 'In 2 h 15' : 'Dans 2 h 15', seconds: 8100 },
+    },
   };
 }

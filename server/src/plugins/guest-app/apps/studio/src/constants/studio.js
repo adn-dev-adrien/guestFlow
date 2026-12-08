@@ -17,6 +17,22 @@ export const MODULES = Object.freeze({
   home: { label: { fr: 'Domotique', en: 'Smart home' }, icon: 'home', hint: 'Les mesures et lumières de l’écran Domotique, pendant le séjour, tant que Sowel envoie ses mesures.' },
 });
 
+/**
+ * specs/guest-app/guest-app-studio-bath-as-lodging.md rule 3 — the modules of a bath space (bath spec rule 9), in the default order,
+ * with what each one shows. `session` is the home's own card and `orders` the tab bar's: neither is a tile.
+ */
+export const BATH_MODULES = Object.freeze({
+  session: { label: { fr: 'Ma séance', en: 'My session' }, hint: 'La carte de la séance, en haut de l’accueil. Toujours affichée.' },
+  gate: { label: { fr: 'Portail', en: 'Gate' }, hint: 'Visible pendant la séance, dès que l’accès au portail est prêt.' },
+  shop: { label: { fr: 'Boutique', en: 'Shop' }, hint: 'Les options proposées de la ressource, vendues pendant la séance.' },
+  booklet: { label: { fr: 'Infos pratiques', en: 'Good to know' }, hint: 'Les pages publiées du livret de ce bain (écran Livret).' },
+  orders: { label: { fr: 'Mes commandes', en: 'My orders' }, hint: 'Un onglet « Commandes ». Pas de tuile.' },
+  contacts: { label: { fr: 'Urgences & contacts', en: 'Emergency & contacts' }, hint: 'Les contacts du bain.' },
+});
+
+/** The bath modules that make a home tile — the others are the card and the tab bar. */
+export const BATH_TILES = Object.freeze(['gate', 'shop', 'booklet', 'contacts']);
+
 /** The modules that never make a home tile (rule 11bis: `orders` is a tab). */
 export const NOT_A_TILE = Object.freeze(['orders']);
 
