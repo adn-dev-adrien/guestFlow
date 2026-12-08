@@ -4,6 +4,29 @@ All notable changes to GuestFlow are documented in this file. Format: [Keep a Ch
 
 ## [Unreleased]
 
+## [4.22.0] - 2026-12-08
+
+### Summary
+- Les paiements par lien encaissés par Qonto (crédit « Paiements en ligne ») sont rapprochés tout seuls, attendus en une fois le lendemain.
+- La facture d'une séance ou d'un bon payé en ligne est jointe à ce crédit « Paiements en ligne » dans Qonto.
+- « Voir la facture » affiche enfin le PDF, et « Ouvrir dans Qonto » ouvre directement la facture.
+- L'accueil « Mon bain » reprend celui des logements, avec la carte « Venir au domaine » sous « Ma séance ».
+- Le Studio règle les espaces « Mon bain » comme les logements (Modules, Infos du bain, Livret) ; « Réglages › Mon bain » disparaît.
+
+### Changed
+- The « Mon bain » home gets the « Venir au domaine » card under « Ma séance » (J-2 until 2 h after the arrival SAS, or the session end), replacing the itinerary button inside « Ma séance ».
+- The « Mon bain » home is now the lodgings' home itself (same hero, card slot, two-column grid on wide screens, « Commandes en cours », booklet strip when « Infos pratiques » is on, same farewell screen), so it no longer sits squeezed to the left on a desktop browser.
+- The Studio now edits the « Mon bain » spaces like lodgings: they join the first list (titled « Lieux ») after the lodgings, with Modules, Infos du bain and Livret screens and a phone preview; « Réglages › Mon bain » is removed.
+
+### Fixed
+- **Plugin `online-payment`** — **Payment links paid on or after 2026-10-27 are acquired by Qonto, not Mollie** (spec `qonto-online-payouts.md`). They get no Mollie split and one receipt, the whole amount, expected the next day; the « Paiements en ligne » credit is recognised, proposed against the links it carries (« sûr » when one matches to the cent, then confirmed automatically) and the invoice of a sale paid online is joined to it. While it waits for its credit, the invoice line is an info line, no longer a warning.
+- **Plugin `hourly-resources`** — **« Ouvrir dans Qonto » opens the invoice itself** (`/organizations/<slug>/receivable-invoices/<id>`), the organization slug being read once from Qonto; an unreachable Qonto answers 502 « Qonto n’a pas pu être ouvert. Réessayez dans un instant. » instead of a guessed address.
+- **Plugin `gift-vouchers`** — **« Ouvrir dans Qonto » opens the invoice itself**, like the bath sessions' one.
+- **« Voir la facture » shows the PDF in production**: the production CSP now declares `frame-src 'self' blob:` (it had none, so the browser drew an empty frame); no remote origin may be framed.
+
+### Migration
+- **Migration `reconciliation_v7` (plugin online-payment)**: deletes the `mollie_payment_splits` rows of payment links acquired by Qonto (paid on or after 2026-10-27) that carry no Mollie payment and that no bank line rests on (two on production: links 28 and 30). A split with a Mollie payment or a bank line is kept and logged. Idempotent; the split is derived data, nothing else is lost.
+
 ## [4.21.1] - 2026-12-08
 
 ### Summary
