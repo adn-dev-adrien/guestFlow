@@ -2,11 +2,11 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved |
+| **Status** | Implemented |
 | **Branch** | `docs/site-seo-trial-2026-12` (spec, guestFlow) · `feature/seo-trial-2026-12` (code, solio-site) |
 | **Created** | 2026-12-08 |
 | **Author** | Adrien |
-| **Related PR** | — |
+| **Related PR** | guestFlow #1253 (spec) · solio-site #20 (code) |
 | **Decision pages** | `docs/rapports/2026-12-08-essai-seo-domainesolio.html` (audit, P1-P10) · `docs/rapports/2026-12-08-seo-rendu-pages.html` (page-by-page render, three passes) |
 
 ---
@@ -306,7 +306,9 @@ Interactive render validated page by page: `docs/rapports/2026-12-08-seo-rendu-p
 
 ## 10. Implementation progress
 
-- [ ] mu-plugins, cache file, tests (solio-site PR)
-- [ ] deployment: backup, mu-plugins, `.htaccess`, WebP twins, page content, new pages
-- [ ] online measurement (§7)
-- [ ] IndexNow, Search Console (rule 20)
+- [x] mu-plugins, cache file, tests: solio-site #20 (123 tests), reviewed by a fresh agent (reserved height signal, apply.php exit code, header checks).
+- [x] deployment 2026-12-08 by `rapports/2026-12-08-seo-trial-deploy/deploy.sh`: full backup `~/wp-backups/avant-seo-trial-20261208-122533/` on .23; mu-plugins backup `/tmp/bak-mu-plugins-20261208-122533.tgz` and page backups `/tmp/bak-page-*-20261208-112603.txt` in `wp_app`; 294 WebP twins created, 0 failure; pages 745 (`/qui-sommes-nous/`) and 746 (`/en/about-us/`) created and linked.
+- [x] the bath hero gets a 640 px mobile variant (`domaine-solio-bain-nordique-hero-mobile-640.jpg` + WebP, 127 KB instead of 288 KB) in the `<source>` srcset of pages 683 and 689 (backups `/tmp/bak-page-68{3,9}-*.txt`).
+- [x] online measurement: 14 URLs 200, `/en/` 200 without redirect; titles of rule 6 served; no raw shortcode in the visible text; image/font/CSS served with `Cache-Control: max-age=31536000`, hero served as `image/webp`; hreflang fr/en on the about pages; 390 px without horizontal scroll on the changed pages. Lighthouse mobile: home LCP 1.7 s, CLS 0.006 (perf 100); bath **LCP 3.9 → 2.9 s, CLS 0.126 → 0.001** (perf 95; the remaining time is server response, the connector's render-blocking stylesheet and the font stylesheet, not the image); about page LCP 1.4 s.
+- [x] IndexNow ping (17 URLs), sitemap resubmitted 2026-12-08; `/saint-valentin-en-ardeche/` inspected: indexed, rich results pass.
+- [ ] follow-up around 2027-01-05: Search Console clicks outside the brand, Valentine's Day page impressions, bath LCP under 2.5 s (connector stylesheet).
