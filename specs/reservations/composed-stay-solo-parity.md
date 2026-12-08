@@ -56,7 +56,7 @@ fiche in production that day):
 2. A property « Bloqué seulement » (nobody placed) is priced for nobody: its base price, no surcharge.
 3. People on an extra bed (« Appoint ») stay priced by the extra bed (domain-privatization rule 14) and never count
    in a property's surcharge.
-4. The tourist-tax base of a property (domain-privatization rule 16bis) is the price of rule 1.
+4. The tourist tax of a property is the one its own fiche computes for the people placed there; under a negotiated price its base is its share (domain-privatization rule 16bis). The extra-guest surcharge is never part of a percentage tax base, as on a one-property fiche.
 5. A saved composed fiche whose prices are locked (domain-privatization rule 17) replays its stored nights and
    tariff snapshot; the surcharge follows the people placed at the time of the quote, as on a one-property fiche.
 
@@ -100,6 +100,11 @@ fiche in production that day):
 11. « Options du séjour » keeps **one** line per article (composed-stay-shared-options rule 3) whose amount is the
     **sum** of the properties' amounts, with the detail per property (« Granja 111,33 € · Estiva 59,67 € … »).
     Replaces rule 4's « highest price » for these two articles only; other stay-wide articles keep it.
+    **One merged line per type** on a composed stay (the stay-wide article if one reaches the engine, else the lead's): two
+    articles of the same type never bill twice. The stored line holds the SUM, so a replay never reads it as one
+    property's fixed price: each property reads its own article's price (a row stored per article before the flag keeps its sold price).
+    **The devis PDF** prints « Arrivée anticipée — Granja 111,33 € · Estiva 59,67 € » (English « Early arrival — … ») instead of a single « (N h suppl.) » suffix, which
+    would read the lead property's default times.
 12. The composed fiche's default times (A1, 2026-12-08): arrival = the **latest** default check-in of the
     included properties, departure = the **earliest** default check-out, so the default times bill nothing on any
     property. Replaces domain-privatization rule 8's « earliest check-in / latest check-out ».
@@ -113,26 +118,32 @@ fiche in production that day):
 | plugin | `plugins/domain-privatization/pricing.js` | T | Rule 1-2: a part is quoted for its placed party in both modes; rule 10: each part is quoted with the fiche's times and its timed lines are handed to the core; rule 12: default times |
 | plugin | `plugins/domain-privatization/placement.js` | — | Unchanged (already judges beds per property) |
 | `models/` | `devisModel.js` | T | Rule 6: no lead-property bed check on a composed devis; rule 7: a stored forced bed count converts |
+| `models/` | `pricingInputModel.js` | T | Rule 10: `timedPropertiesOf` hands each included property's own timed article, nights, tariff rules and default times to the extras step |
 | `controllers/` | `reservationsController.js` | T | Rule 7: `forceCapacity` lifts the beds guard too |
-| `utils/` | `composedStayWide.js` | T | Rule 11: the timed articles' line = sum of the per-property amounts, with its per-property detail |
-| `utils/pricing/steps/` | `extras.js` | T | Rule 10: on a composed stay the timed lines come from the composer (no more `leadNightlyBreakdown`) |
+| `utils/pricing/steps/` | `extras.js` | T | Rules 10-11: `perPropertyTimedLine` bills each property's own early / late article and builds the single merged line (sum + `perProperty`), one per type; replay never reads the sum as a property's price |
+| plugin | `plugins/domain-privatization/pricing.js` (tax) | T | Rule 4: the tax of a property is its part quote's own `touristTaxTotal`; re-quoted on its share only under a negotiated price |
 | `tests/` | `plugins/domain-privatization/tests/composed-stay-solo-parity.unit.test.js` | C | Rules 1-6, 10-12 |
 | plugin | `plugins/domain-privatization/pricing.js` (lines) | T | Rules 5bis-5quater: a `kind: 'extraGuests'` line per property (count, included, unit, unit kind, nights, tiers label, caption, amount, offered) |
-| `utils/` | `devisPdf.js`, `devisPdfLabels.js` | T | Rule 5ter: the per-property surcharge rows, French and English |
+| `utils/` | `devisPdf.js`, `devisPdfLabels.js` | T | Rule 5ter: the per-property surcharge rows, French and English; rule 11: the early / late row lists each property's amount when the quote line carries `perProperty` (no « N h suppl. » suffix) |
 | plugin | `plugins/domain-privatization/migrations.js`, `privatizationModel.js` | T | Rule 5quater: `privatization_properties.extraGuestSurchargeOffered INTEGER NOT NULL DEFAULT 0` (idempotent migration), read and written with the parts |
 | `tests/` | `tests/save-refusal-force-beds.unit.test.js` | C | Rule 7 server side |
 | `tests/` | `plugins/domain-privatization/tests/composed-stay-surcharge-detail.unit.test.js` | C | Rules 5bis-5quater, PDF rows FR/EN |
+| `tests/` | `plugins/domain-privatization/tests/composed-stay-timed-replay.unit.test.js` | C | Rules 10-11: fixed price replayed without doubling, one line per type |
+| `tests/` | `plugins/domain-privatization/tests/composed-stay-timed-pdf.unit.test.js` | C | Rule 11: PDF row of the timed line, FR / EN, one-property suffix kept |
 
 ### 4.2 Client side (`client/src/`)
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `pages/` | `ReservationPage.jsx` | T | Rule 6: bed limits skipped on a composed fiche; rules 7-9: bed refusal becomes a confirm, refusals reached from the leave dialog |
-| `hooks/` | `useUnsavedGuard.js` | T | Rule 9: a failed « Enregistrer et quitter » keeps the operator on the fiche without re-asking |
-| `components/` | `PricingSummary.jsx` / `CompositionLines.jsx` | T | Rule 11: per-property detail of the timed line; rules 5bis/5quater: the per-property « Surcoût voyageurs » row (reuses `ExtraGuestRow`, its « Offrir » toggle) |
+| `pages/` | `ReservationPage.jsx` | T | Rule 6: bed limits skipped on a composed fiche; rules 7-9: bed refusal becomes a confirm; rule 9 via `leaveActionRef` / `refuseSave` / `handleSaveAndLeave` (a failed « Enregistrer et quitter » keeps the operator on the fiche without re-asking); rule 7: « Accepté » refused BEDS_OVER_CAPACITY offers « Forcer » and converts again with `forceCapacity` |
+| `pages/` | `DevisPage.jsx` | T | Rule 7: the same confirm and retry on « Confirmer en réservation » |
+| root | `api.js` | T | Rule 7: `convertDevisToReservation(id, { forceCapacity })` posts `{ forceCapacity: true }` |
+| `components/` | `PricingSummary.jsx` / `CompositionLines.jsx` | T | Rule 11: per-property detail of the timed line; rules 5bis/5quater: the per-property « Surcoût voyageurs » row (uses `ExtraGuestRow`, its « Offrir » toggle) |
+| `components/` | `ExtraGuestRow.jsx` | C | Rules 5bis/5quater: one extra-guest supplement row (label, caption, chip, « Offrir » toggle, struck amount) |
 
 Components: consumes `useAppDialogs().confirm` (existing « Forcer l'enregistrement » pattern) and
-`UnsavedChangesDialog`; creates nothing.
+`UnsavedChangesDialog`. **Created (new generic): `components/ExtraGuestRow.jsx`** — generic because the same row serves the one-property fiche's « Surcoût voyageurs »
+and each property's row of a composed stay (and any future per-guest supplement), driven by props only, with no composition knowledge.
 
 ### 4.3 API contract
 
@@ -154,19 +165,22 @@ Mobile: the refusal is a `confirm` (full-screen on xs, buttons stacked, primary 
 
 ## 7. Test plan
 
-Implemented (2026-12-08) — 25 server tests in five new files, 13 client tests in four new files, and the existing suites amended where this spec changes the behaviour
+Implemented (2026-12-08) — 31 server tests in seven new files, 17 client tests in six new files, and the existing suites amended where this spec changes the behaviour
 (maxGuests pricing, « dont X € pers. sup. », lead-only early/late, highest price of the timed articles, earliest check-in clock).
 
 - Server unit, `plugins/domain-privatization/tests/composed-stay-solo-parity.unit.test.js` (10): rules 1-4 (multi and privatization priced for the people placed, 4 placed in a
-  6-place property owe nothing, « Bloqué seulement » at its base price, extra-bed people never counted, percentage tax base) and 10-12 (each property's own early arrival and
+  6-place property owe nothing, « Bloqué seulement » at its base price, extra-bed people never counted, percentage tax equal to the one-property fiche's: 13,65 € on 5 adults, 4 included, 5 %, 25 €/night, 3 nights, surcharge out of the base) and 10-12 (each property's own early arrival and
   late departure summed with `perProperty`, a blocked-only property bills neither, default times = latest check-in / earliest check-out).
+- `composed-stay-timed-replay.unit.test.js` (3: fixed 30 € early arrival of two properties is 60 € at the first quote and still 60 € replayed twice, with one article or two; two timed articles
+  of the same type bill one line), `composed-stay-timed-pdf.unit.test.js` (3: rule 11 PDF row FR, EN, and the one-property suffix kept).
 - `composed-stay-surcharge-detail.unit.test.js` (8): rules 5bis (caption, tier phrase, nights-only line), 5ter (PDF rows French and English, quantity N, discount, offered
   → « Offert » group), 5quater (offered per property, idempotent migration, flag stored and carried by a conversion).
 - `composed-stay-surcharge-offered-save.unit.test.js` (2: offered flag stored and read back; rule 5, a locked fiche replays its stored nights), `composed-stay-beds-conversion.unit.test.js` (1, rule 6), `tests/save-refusal-force-beds.unit.test.js` (4, rule 7:
   create, update, a moving stored excess, conversion).
-- Client unit (13): `ReservationPage.bed-refusal-confirm` (4: confirm and its two answers, no refusal on a composed fiche), `ReservationPage.save-refusal-leave` (4: alert from the
+- Client unit (17): `ReservationPage.bed-refusal-confirm` (4: confirm and its two answers, no refusal on a composed fiche), `ReservationPage.save-refusal-leave` (4: alert from the
   bar, « Annuler » / « Quitter sans enregistrer » from the leave dialog, no second « Modifications non enregistrées »), `ReservationPage.composed-surcharge-offered` (1),
-  `PricingSummary.composed-surcharge` (4: rows, toggle per property, struck detail under a negotiated price, per-property timed detail).
+  `PricingSummary.composed-surcharge` (4: rows, toggle per property, struck detail under a negotiated price, per-property timed detail), `ReservationPage.convert-beds-force` (2) and
+  `DevisPage.convert-beds-force` (2): rule 7, « Forcer » retries the conversion with `forceCapacity`, declining converts nothing.
 - Manual (≤ 600, ~900, ≥ 1200): Charlotte's devis on a copy saves twice in a row; early arrival per property; the per-property surcharge rows on the fiche.
 - **PDF and e-mail, end to end on a local server** (Adrien, 2026-12-08), to run before the release: a privatization devis and a multi devis (French and English) →
   « Télécharger PDF » opens a PDF whose rows (properties, surcharges, extra beds, early / late, options per property, tourist tax per property) add up to the fiche's total,
@@ -178,8 +192,8 @@ Implemented (2026-12-08) — 25 server tests in five new files, 13 client tests 
 
 - Rule 10: the per-property reading applies to a composed stay's early / late article whether or not it is flagged « Commune à tout le séjour » (flagged: the stay's line;
   not flagged: the lead's line carrying the same sum). A fixed-price article keeps the price each property's own article was sold at (rule 74).
-- Rule 7: the devis save never judged beds; the conversion refuses beds above the lead property's inventory unless `forceCapacity` is sent (`POST /api/devis/:id/convert`
-  body) or the devis is composed (rule 6).
+- Rule 7: the devis save never judged beds; the conversion refuses beds above the lead property's inventory unless `forceCapacity` is sent (`POST /api/devis/:id/convert-to-reservation`
+  body, sent by « Accepté » and « Confirmer en réservation » after the « Forcer l'enregistrement » confirm) or the devis is composed (rule 6).
 - Rule 9: the refusal reached from « Enregistrer et quitter » is a confirm whose confirm button is « Quitter sans enregistrer » and cancel button « Annuler »; the guard's
   own dialog is closed before the save, so « Annuler » never re-opens it.
 
