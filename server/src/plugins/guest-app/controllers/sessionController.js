@@ -373,7 +373,7 @@ function buildSessionController({
   const shownKeysOf = (req) => (req.guest.kind === 'session' ? visitKeys(req) : shownKeys(req.guest.lodging, req.guest.mode, req.guest));
 
   return {
-    createDemoSession, createSession, gateRead, lodging, lookup, me, shownKeys, shownKeysOf, switchDemo,
+    createDemoSession, createSession, factsOf, gateRead, lodging, lookup, me, shownKeys, shownKeysOf, switchDemo,
   };
 }
 

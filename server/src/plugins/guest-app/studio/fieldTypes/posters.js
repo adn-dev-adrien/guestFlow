@@ -1,0 +1,46 @@
+/**
+ * `posters` — each lodging's QR code: « Imprimer l'affiche » (the A4 PDF of its current code) and « Régénérer » (the old code dies at once, the printed posters with it)
+ * — specs/guest-app/guest-app.md rules 1, 48, studio-subject-interface rule 7. A lodging out of the app has no QR.
+ *
+ * value: `[{ id, name, enabled, title, description, posterUrl }]` (`posterUrl` is null while the app has no address or the lodging is out); operation: `regenerate { id }`.
+ */
+
+const { invokeOk, refuse } = require('../util');
+
+const itemsOf = (env) => {
+  const hostMissing = !env.deps.guestHost();
+  return env.placeInstances('lodging').map((l) => ({
+    id: l.id,
+    name: l.name,
+    enabled: l.enabled,
+    title: `QR code · ${l.name}`,
+    description: l.enabled ? 'Il ouvre l’app sur ce logement, en mode visiteur. Le régénérer rend l’ancien inutilisable immédiatement.' : 'Ce logement est hors de l’application : il n’a pas de QR.',
+    posterUrl: l.enabled && !hostMissing ? `/api/guest-app/lodgings/${encodeURIComponent(l.id)}/qr-poster.pdf` : null,
+  }));
+};
+
+module.exports = {
+  type: 'posters',
+  saveable: false,
+  read: (def, env) => itemsOf(env),
+  props: (def, env) => ({
+    printLabel: 'Imprimer l’affiche (PDF)',
+    regenerateLabel: 'Régénérer',
+    outLabel: 'Hors application',
+    hostMissing: env.deps.guestHost() ? null : 'Adresse de l’app à renseigner pour imprimer l’affiche',
+    confirm: {
+      title: 'Régénérer le QR de {name} ?',
+      message: 'L’affiche imprimée ne mènera plus à l’app : il faudra imprimer et poser la nouvelle. Les clients déjà dans l’app ne sont pas déconnectés.',
+      confirmLabel: 'Régénérer',
+    },
+  }),
+  validate: () => ({ skip: true }),
+  ops: {
+    regenerate: async (def, env, body) => {
+      const item = itemsOf(env).find((l) => String(l.id) === String(body && body.id));
+      if (!item) throw refuse(404, 'INSTANCE_NOT_FOUND', 'Logement introuvable');
+      await invokeOk(env.deps.controllers.lodgings.regenerateQr, { params: { propertyId: String(item.id) } });
+      return { value: itemsOf(env), message: `Nouveau QR pour ${item.name} : nouvelle affiche à imprimer, l’ancienne ne mène plus à l’app.` };
+    },
+  },
+};

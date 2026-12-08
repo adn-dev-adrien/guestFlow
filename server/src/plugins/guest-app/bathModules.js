@@ -4,12 +4,24 @@
  */
 
 const MODULES = Object.freeze([
-  { key: 'session', on: true, label: { fr: 'Ma séance', en: 'My session' } },
-  { key: 'gate', on: true, label: { fr: 'Portail', en: 'Gate' } },
-  { key: 'shop', on: true, label: { fr: 'Boutique', en: 'Shop' } },
-  { key: 'booklet', on: true, label: { fr: 'Infos pratiques', en: 'Good to know' } },
-  { key: 'orders', on: true, label: { fr: 'Mes commandes', en: 'My orders' } },
-  { key: 'contacts', on: false, label: { fr: 'Urgences & contacts', en: 'Emergency & contacts' } },
+  {
+    key: 'session', on: true, label: { fr: 'Ma séance', en: 'My session' }, icon: 'clock', hint: 'La carte de la séance, en haut de l’accueil. Toujours affichée.', unmet: null,
+  },
+  {
+    key: 'gate', on: true, label: { fr: 'Portail', en: 'Gate' }, icon: 'gate', hint: 'Visible pendant la séance, dès que l’accès au portail est prêt.', unmet: 'Sans tuile tant que l’accès au portail n’est pas prêt.',
+  },
+  {
+    key: 'shop', on: true, label: { fr: 'Boutique', en: 'Shop' }, icon: 'shop', hint: 'Les options proposées de la ressource, vendues pendant la séance.', unmet: 'Sans tuile tant qu’aucune option proposée n’est en vente.',
+  },
+  {
+    key: 'booklet', on: true, label: { fr: 'Infos pratiques', en: 'Good to know' }, icon: 'booklet', hint: 'Les pages publiées du livret de ce bain (écran Livret).', unmet: 'Sans tuile tant qu’aucune page du livret n’est publiée (écran Livret).',
+  },
+  {
+    key: 'orders', on: true, label: { fr: 'Mes commandes', en: 'My orders' }, icon: 'orders', hint: 'Un onglet « Commandes ». Pas de tuile.', unmet: null,
+  },
+  {
+    key: 'contacts', on: false, label: { fr: 'Urgences & contacts', en: 'Emergency & contacts' }, icon: 'contacts', hint: 'Les contacts du bain.', unmet: 'Sans tuile tant qu’aucun contact n’est saisi dans les Infos du bain.',
+  },
 ]);
 
 const MODULE_KEYS = Object.freeze(MODULES.map((m) => m.key));
@@ -67,5 +79,5 @@ function modulesInputError(input) {
 }
 
 module.exports = {
-  MODULES, MODULE_KEYS, defaultModules, modulesInputError, readModules, shownModules, tilesOf,
+  MODULES, MODULE_KEYS, PREREQUISITES, defaultModules, modulesInputError, readModules, shownModules, tilesOf,
 };

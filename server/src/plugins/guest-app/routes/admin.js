@@ -3,7 +3,7 @@
 const express = require('express');
 
 function buildAdminRouter({
-  lodgings, items, serviceHours, studio, studioSettings, stayLinks, orders, home, places, arrivalTime, bathAdmin,
+  lodgings, items, serviceHours, studio, studioSettings, stayLinks, orders, home, places, arrivalTime, bathAdmin, subjects,
 }) {
   const router = express.Router();
   router.get('/lodgings/:propertyId', lodgings.read);
@@ -48,6 +48,13 @@ function buildAdminRouter({
   router.post('/studio/bath-spaces/:resourceId/publish', studio.publish);
   router.post('/studio/bath-spaces/:resourceId/pages', studio.createPage);
   router.delete('/studio/pages/:id/bath-placements/:resourceId', studio.unshare);
+  // specs/guest-app/guest-app-studio-subject-interface.md §4.3 — the generic Studio: what GuestFlow declares, its screens, saves, previews, actions and field operations.
+  router.get('/studio/subjects', subjects.list);
+  router.get('/studio/subjects/:type/:id/screens/:screen', subjects.screen);
+  router.put('/studio/subjects/:type/:id/screens/:screen', subjects.save);
+  router.post('/studio/subjects/:type/:id/screens/:screen/preview', subjects.preview);
+  router.post('/studio/subjects/:type/:id/screens/:screen/actions/:action', subjects.action);
+  router.post('/studio/subjects/:type/:id/fields/:field/ops/:op', studio.receiveFile, subjects.op);
   router.get('/studio/lodgings', studioSettings.lodgingsList);
   router.get('/studio/settings', studioSettings.read);
   router.put('/studio/settings', studioSettings.write);

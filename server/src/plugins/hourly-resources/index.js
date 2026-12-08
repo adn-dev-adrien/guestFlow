@@ -16,6 +16,7 @@ const { createNewBookings } = require('./newBookings');
 const schedulingModel = require('./schedulingModel');
 const planningCardsModel = require('./planningCardsModel');
 const { createController } = require('./controller');
+const { createBathSubject } = require('./studioSubject');
 const { create: createCalendarItemsModel } = require('./calendarItemsModel');
 const { createVisitModel } = require('./visitModel');
 const { createVisitController } = require('./visitController');
@@ -115,6 +116,8 @@ function register(ctx) {
   ctx.equipmentHandouts((window) => createEquipmentHandouts(ctx.db).list(window));
   // The outside-visit spec rule 37 — the resources sold by the hour are the contexts of the generic « Options proposées » lists (kind `resource`); the lists
   // themselves are the core's `suggested_articles` rows, never a setting of this plugin. Site-outside-resource-booking rule 35 — a list is shown on the site while the resource is offered there.
+  // specs/guest-app/guest-app-studio-subject-interface.md rule 3 — the nordic bath is a place of the Studio, declared here: guest-app draws it, this plugin only says what it is.
+  ctx.studioSubject(createBathSubject({ db: () => ctx.db }));
   ctx.suggestionContexts({
     kind: 'resource',
     label: 'Ressources à l’heure',

@@ -211,4 +211,4 @@ function buildItemsController({
   };
 }
 
-module.exports = { buildItemsController, itemInputError };
+module.exports = { buildItemsController, itemInputError, toPatch };

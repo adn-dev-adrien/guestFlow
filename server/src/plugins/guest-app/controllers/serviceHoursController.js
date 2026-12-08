@@ -100,4 +100,4 @@ function buildServiceHoursController({ serviceHours }) {
   return { read, write };
 }
 
-module.exports = { buildServiceHoursController };
+module.exports = { buildServiceHoursController, serviceHoursInputError, toConfig };
