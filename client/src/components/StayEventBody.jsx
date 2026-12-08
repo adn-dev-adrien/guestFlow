@@ -90,7 +90,7 @@ export default function StayEventBody({
           Caution {cautionOk ? 'OK' : 'NON'} ({formatCurrency(r.cautionAmount)})
         </Typography>
       )}
-      <Box sx={{ order: { xs: 0, md: 3 }, display: 'flex', flexWrap: 'wrap', justifyContent: { xs: 'flex-start', md: 'flex-end' }, mx: -1.25, my: { xs: -1, md: 0 } }}>
+      <Box sx={{ order: { xs: 0, md: 3 }, display: 'flex', flexWrap: 'wrap', justifyContent: { xs: 'flex-start', md: 'flex-end' }, ml: { xs: -1.25, md: 0 } }}>
         {arrival ? (
           <>
             <Tick label="Prêt" title={titleOf('Logement prêt')} checked={!!r.checkInReady} onChange={() => onToggle(r, 'checkInReady')} disabled={locked} sx={READY_SX} />
