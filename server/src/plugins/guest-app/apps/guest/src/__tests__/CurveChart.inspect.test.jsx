@@ -112,10 +112,31 @@ describe('CurveChart — the finger reading (rule 22)', () => {
     expect(onInspect).toHaveBeenLastCalledWith(null);
   });
 
+  it('a vertical scroll that took the touch (pointercancel) closes the reading it opened', () => {
+    const { host, onInspect } = setup();
+    touch(host, 150);
+    expect(onInspect).toHaveBeenLastCalledWith(5);
+    fireEvent.pointerCancel(host, { pointerId: 1 });
+    expect(onInspect).toHaveBeenLastCalledWith(null);
+  });
+
+  it('a reload that changes the points closes an open reading', () => {
+    const { host, onInspect, rerender } = setup();
+    touch(host, 150);
+    rerender(
+      <div data-testid="host" style={{ position: 'relative' }}>
+        <CurveChart series={[{ id: 'a', points: POINTS.slice(0, 6) }]} label="Courbe" onInspect={onInspect} />
+        <button type="button">hors du graphique</button>
+      </div>,
+    );
+    expect(onInspect).toHaveBeenLastCalledWith(null);
+  });
+
   it('the host is focusable and ← / → move the reading, starting from the live point', () => {
     const { host, onInspect } = setup();
     expect(host).toHaveAttribute('tabindex', '0');
     expect(host).toHaveAttribute('aria-label', 'Courbe');
+    expect(host).toHaveAttribute('role', 'group');
     fireEvent.keyDown(host, { key: 'ArrowLeft' });
     expect(onInspect).toHaveBeenLastCalledWith(9);
     fireEvent.keyDown(host, { key: 'ArrowLeft' });

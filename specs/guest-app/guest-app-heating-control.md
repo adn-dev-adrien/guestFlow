@@ -131,10 +131,10 @@ _Demo mode (`guest-app-demo-mode.md` rules 21-23, 2026-12-08)_: a demo stay in t
     (`ctx.helpers.history`, sowel-core spec 211, which aggregates by hour or day only), plus the current reading as
     the last point, drawn smoothed (decided 2026-12-05: no 15-minute points, no core change). Sent every hour for
     entrusted rooms only. Fewer than 2 points → no curve, the header stays. Each point travels with its **reading**,
-    written by the server (amended 2026-12-08): the value « 18,6° », its hour « 9 h » (EN « 9 am ») in the house's
+    written by the server (amended 2026-12-08): the value « 18,6 » (the page adds « ° », as for `temperature`), its hour « 9 h » (EN « 9 am ») in the house's
     time (Europe/Paris), and how long ago, « il y a 5 h »; the last point is the current reading, « Maintenant · 14:42 ».
 21. **The vertical axis** (2026-12-08) — at most 4 round degree marks, picked by the server as the smallest step of
-    0,5 / 1 / 2 / 5 °C that gives at most 4 marks inside the drawn range, 0,15 °C clear of its edges; labelled « 18° »,
+    0,5 / 1 / 2 / 5 / 10 / 20 °C that gives at most 4 marks — so a wide range still gets marks — inside the drawn range, 0,15 °C clear of its edges; labelled « 18° »,
     « 17,5° », right-aligned in a 40 px gutter on the right that the curve and its fill never enter. **No grid lines**
     (decided 2026-12-08). While the heating is on, the dashed setpoint is **named**: « Consigne 20° » (EN « Setpoint
     20° ») in ocre just above it, right-aligned on the gutter's edge, haloed in the header's colour so it stays legible
@@ -143,7 +143,8 @@ _Demo mode (`guest-app-demo-mode.md` rules 21-23, 2026-12-08)_: a demo stay in t
 22. **The finger reading** (2026-12-08) — touching the header shows the reading of the **nearest hourly point**, never
     a value between two points: a vertical guide line and a dot on the curve; the large figure becomes that point's
     value, the eyebrow its hour, the facts line how long ago. Sliding horizontally moves the reading hour by hour;
-    sliding vertically still scrolls the page. A touch anywhere outside the header, Escape, or the header losing
+    sliding vertically still scrolls the page and closes the reading it may have opened. A reload that changes the
+    points closes the reading too. A touch anywhere outside the header, Escape, or the header losing
     focus closes it, and the header returns to the live values. Keyboard: the header is focusable, ← / → move the
     reading, Escape closes; the reading is announced (`aria-live`). **The setpoint is not part of the reading**
     (decided 2026-12-08): the house keeps no setpoint for past hours, and the « Consigne » card shows the current one.
@@ -216,7 +217,7 @@ No schema change in guest-app: `heatingId` lives in the rooms block's `itemsJson
 
 | Method | Endpoint | Body | Response |
 |---|---|---|---|
-| GET | `/home` | — | rooms items gain `heating: null \| { pilotable, on, setpoint: '20,0', setpointValue: 20, min: 17, max: 22, step: 0.5, state: 'heat'\|'reached'\|'frost'\|'window'\|'host', stateLabel, statusLine, curve: { points: [0-1…], readings: [{ value: '18,6°', at: '9 h', ago: 'il y a 5 h' }…], ticks: [{ y: 0-1, label: '18°' }…], setpointY: 0-1 \| null, setpointLabel: 'Consigne 20°' \| null, min: '12,7', max: '20,1' } \| null }` — `readings` has one entry per point, the last `{ at: 'Maintenant · 14:42', ago: '' }` (2026-12-08) |
+| GET | `/home` | — | rooms items gain `heating: null \| { pilotable, on, setpoint: '20,0', setpointValue: 20, min: 17, max: 22, step: 0.5, state: 'heat'\|'reached'\|'frost'\|'window'\|'host', stateLabel, statusLine, curve: { points: [0-1…], readings: [{ value: '18,6', at: '9 h', ago: 'il y a 5 h' }…], ticks: [{ y: 0-1, label: '18°' }…], setpointY: 0-1 \| null, setpointLabel: 'Consigne 20°' \| null, min: '12,7', max: '20,1' } \| null }` — `readings` has one entry per point, the last `{ at: 'Maintenant · 14:42', ago: '' }` (2026-12-08) |
 | POST | `/home/heating/:roomId` | `{ on: boolean }` or `{ setpoint: number }` | `202 { data: { id, state } }` · `422 { error, field }` (rule 8) · `403 NOT_PILOTABLE` · `429 TOO_MANY_REQUESTS` |
 | GET | `/home/commands/:id` | — | unchanged |
 

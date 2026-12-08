@@ -15,7 +15,7 @@ describe('Chauffage — the room page (rules 16-19)', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Chambre Marron' })).toBeInTheDocument();
     expect(screen.getByText('18,4')).toBeInTheDocument();
     expect(screen.getByText('min 12,7° · max 19,4° · Humidité 54 %')).toBeInTheDocument();
-    expect(screen.getByRole('img', { name: 'Température de la pièce sur les 10 dernières heures' })).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'Température de la pièce sur les 10 dernières heures' })).toBeInTheDocument();
     expect(screen.getByText('il y a 10 h')).toBeInTheDocument();
     expect(screen.queryByText('consigne 20,0°')).toBeNull();
     expect(screen.getByText('maintenant')).toBeInTheDocument();

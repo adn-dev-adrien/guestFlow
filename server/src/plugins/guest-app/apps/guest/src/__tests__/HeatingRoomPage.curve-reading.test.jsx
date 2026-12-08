@@ -18,7 +18,7 @@ const open = async (heating) => {
   stubApi(homeRoutes({ 'GET /home': heatedHome(heating) }));
   renderApp('/domotique/r9');
   await screen.findByText('En direct · 18:42');
-  return screen.getByRole('img', { name: 'Température de la pièce sur les 10 dernières heures' }).parentElement;
+  return screen.getByRole('group', { name: 'Température de la pièce sur les 10 dernières heures' });
 };
 const head = (host) => host.querySelector('.hr-in');
 

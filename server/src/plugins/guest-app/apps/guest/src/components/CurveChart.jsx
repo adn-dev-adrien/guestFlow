@@ -89,6 +89,7 @@ export default function CurveChart({
     };
     const slide = (e) => { if (sliding) move(nearest(e.clientX)); };
     const stop = () => { sliding = false; };
+    const cancel = () => { sliding = false; move(null); };
     const key = (e) => {
       if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
         e.preventDefault();
@@ -103,11 +104,12 @@ export default function CurveChart({
     const close = () => move(null);
     const hadTabIndex = host.hasAttribute('tabindex');
     if (!hadTabIndex) host.tabIndex = 0;
-    host.setAttribute('aria-label', svg.getAttribute('aria-label') || '');
+    host.setAttribute('role', 'group');
+    host.setAttribute('aria-label', label || '');
     host.addEventListener('pointerdown', down);
     host.addEventListener('pointermove', slide);
     host.addEventListener('pointerup', stop);
-    host.addEventListener('pointercancel', stop);
+    host.addEventListener('pointercancel', cancel);
     host.addEventListener('keydown', key);
     host.addEventListener('blur', close);
     document.addEventListener('pointerdown', outside);
@@ -116,15 +118,24 @@ export default function CurveChart({
       host.removeEventListener('pointerdown', down);
       host.removeEventListener('pointermove', slide);
       host.removeEventListener('pointerup', stop);
-      host.removeEventListener('pointercancel', stop);
+      host.removeEventListener('pointercancel', cancel);
       host.removeEventListener('keydown', key);
       host.removeEventListener('blur', close);
       document.removeEventListener('pointerdown', outside);
       document.removeEventListener('keydown', escape);
       if (!hadTabIndex) host.removeAttribute('tabindex');
+      host.removeAttribute('role');
       host.removeAttribute('aria-label');
     };
-  }, [touchable, count, move]);
+  }, [touchable, count, move, label]);
+
+  // A reload that changes the points (or removes the curve) closes the reading, so the page never shows a stale one.
+  useEffect(() => () => {
+    if (current.current === null) return;
+    current.current = null;
+    setIndex(null);
+    if (inspect.current) inspect.current(null);
+  }, [count]);
 
   const { w, h } = size;
   const plot = w - GUTTER;
@@ -161,5 +172,7 @@ export default function CurveChart({
       </>
     );
   }
-  return <svg ref={ref} className="cc" role="img" aria-label={label}>{drawing}</svg>;
+  return touchable
+    ? <svg ref={ref} className="cc" aria-hidden="true">{drawing}</svg>
+    : <svg ref={ref} className="cc" role="img" aria-label={label}>{drawing}</svg>;
 }

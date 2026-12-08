@@ -3,7 +3,7 @@
 import { HOME, homeRoutes } from './smartHomeFixtures';
 
 const points = [0.1, 0.12, 0.2, 0.35, 0.5, 0.62, 0.7, 0.74, 0.76, 0.78, 0.8];
-const values = ['12,7°', '12,9°', '13,6°', '14,8°', '15,9°', '16,7°', '17,3°', '17,7°', '18,0°', '18,2°', '18,4°'];
+const values = ['12,7', '12,9', '13,6', '14,8', '15,9', '16,7', '17,3', '17,7', '18,0', '18,2', '18,4'];
 const readings = values.map((value, i) => (i === values.length - 1
   ? { value, at: 'Maintenant · 18:42', ago: '' }
   : { value, at: `${8 + i} h`, ago: `il y a ${10 - i} h` }));

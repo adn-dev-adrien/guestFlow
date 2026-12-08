@@ -45,16 +45,16 @@ const labels = (c) => c.ticks.map((t) => t.label);
 test('rule 19 — one reading per point: value, the hour in Paris, how long ago; the last is « Maintenant · » the house clock', () => {
   const { readings, points } = heatingOf(view()).curve;
   assert.equal(readings.length, points.length);
-  assert.deepEqual(readings[0], { value: '12,0°', at: '8 h', ago: 'il y a 10 h' });
-  assert.deepEqual(readings[9], { value: '16,5°', at: '17 h', ago: 'il y a 1 h' });
-  assert.deepEqual(readings[10], { value: '18,4°', at: 'Maintenant · 18:42', ago: '' });
+  assert.deepEqual(readings[0], { value: '12,0', at: '8 h', ago: 'il y a 10 h' });
+  assert.deepEqual(readings[9], { value: '16,5', at: '17 h', ago: 'il y a 1 h' });
+  assert.deepEqual(readings[10], { value: '18,4', at: 'Maintenant · 18:42', ago: '' });
 });
 
 test('rule 19 — English readings: 12-hour clock, « h ago », « Now · »', () => {
   const { readings } = heatingOf(view({ lang: 'en' })).curve;
-  assert.deepEqual(readings[0], { value: '12.0°', at: '8 am', ago: '10 h ago' });
-  assert.deepEqual(readings[9], { value: '16.5°', at: '5 pm', ago: '1 h ago' });
-  assert.deepEqual(readings[10], { value: '18.4°', at: 'Now · 18:42', ago: '' });
+  assert.deepEqual(readings[0], { value: '12.0', at: '8 am', ago: '10 h ago' });
+  assert.deepEqual(readings[9], { value: '16.5', at: '5 pm', ago: '1 h ago' });
+  assert.deepEqual(readings[10], { value: '18.4', at: 'Now · 18:42', ago: '' });
 });
 
 test('rule 19 — hours are the house’s wall clock across the autumn DST change; « ago » stays absolute', () => {
@@ -79,8 +79,9 @@ test('rule 21 — the step is the smallest of 0,5 / 1 / 2 / 5 that gives at most
   assert.deepEqual(labels(draw({ values: [16.5, 18, 19.5] })), ['17°', '18°', '19°']);
   assert.deepEqual(labels(draw({ values: [15, 18, 21] })), ['16°', '18°', '20°']);
   assert.deepEqual(labels(draw({ values: [14, 18, 22] })), ['15°', '20°']);
-  [[17.2, 18, 18.8], [16.5, 18, 19.5], [15, 18, 21], [14, 18, 22], [-3, 4, 12], [18, 18.1, 18.2]].forEach((values) => {
-    assert.ok(draw({ values }).ticks.length <= 4, values.join(','));
+  [[17.2, 18, 18.8], [16.5, 18, 19.5], [15, 18, 21], [14, 18, 22], [-3, 4, 12], [18, 18.1, 18.2], [0, 5, 10, 40]].forEach((values) => {
+    const { length } = draw({ values }).ticks;
+    assert.ok(length >= 1 && length <= 4, values.join(','));
   });
 });
 

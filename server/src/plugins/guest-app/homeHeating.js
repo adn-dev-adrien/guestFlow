@@ -15,7 +15,7 @@ const SETPOINT = Object.freeze({ min: 17, max: 22, step: 0.5, fallback: 20 });
 const CURVE_HOURS = 10;
 /** An hourly bucket still counts while it is at most this old: the house sends the series once an hour. */
 const CURVE_SLACK_HOURS = 12;
-const TICK_STEPS = [0.5, 1, 2, 5];
+const TICK_STEPS = [0.5, 1, 2, 5, 10, 20];
 const MAX_TICKS = 4;
 const TICK_EDGE = 0.15;
 const TICK_SETPOINT_GAP = 0.08;
@@ -108,13 +108,13 @@ function curveOf({
   const readings = hourly.map((b) => {
     const hoursAgo = Math.round((end - Date.parse(b.time)) / HOUR);
     return {
-      value: `${number(b.value, 0.1, lang)}°`,
+      value: number(b.value, 0.1, lang),
       at: words.hour(parisHour(b.time)),
       ago: hoursAgo > 0 ? words.ago(hoursAgo) : words.thisHour,
     };
   });
   if (current !== null) {
-    readings.push({ value: `${number(current, 0.1, lang)}°`, at: clockAt ? `${words.now} · ${clockAt}` : words.now, ago: '' });
+    readings.push({ value: number(current, 0.1, lang), at: clockAt ? `${words.now} · ${clockAt}` : words.now, ago: '' });
   }
   return {
     points: values.map(y),

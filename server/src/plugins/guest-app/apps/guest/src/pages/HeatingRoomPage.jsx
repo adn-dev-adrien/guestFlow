@@ -24,7 +24,7 @@ export function RoomHeader({ room, data, online, t }) {
   const { heating } = room;
   const { curve } = heating;
   const [inspected, setInspected] = useState(null);
-  const reading = curve && inspected !== null ? curve.readings[inspected] : null;
+  const reading = curve && inspected !== null ? curve.readings[inspected] || null : null;
   const live = online && data.live;
   let eyebrow = t('smartHome.offlineShort');
   if (online) eyebrow = live && heating.at ? `${t('smartHome.live')} · ${heating.at}` : `${t('smartHome.lastReading')}${data.updated ? ` · ${data.updated}` : ''}`;
@@ -49,13 +49,13 @@ export function RoomHeader({ room, data, online, t }) {
           {reading ? reading.at : <><span className={`live-dot${live ? '' : ' muted'}`} aria-hidden="true" />{eyebrow}</>}
         </p>
         <p className="sh-big">
-          {reading ? <>{reading.value.replace(/°$/, '')}<span>°</span></> : null}
+          {reading ? <>{reading.value}<span>°</span></> : null}
           {!reading && room.temperature !== null ? <>{room.temperature}<span>°</span></> : null}
           {!reading && room.temperature === null ? <span className="na">{t('smartHome.unavailable')}</span> : null}
         </p>
         {read.length ? <p className="hr-facts">{read.join(' · ')}</p> : null}
       </div>
-      <p className="sr-only" aria-live="polite">{reading ? `${reading.at}, ${reading.value}` : ''}</p>
+      <p className="sr-only" aria-live="polite">{reading ? `${reading.at}, ${reading.value}°` : ''}</p>
       {curve ? (
         <div className="hr-axis">
           <span>{t('heating.ago10')}</span>
