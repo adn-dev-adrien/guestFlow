@@ -457,14 +457,26 @@ const step = {
     const lockedAutoOf = (optionId) => (stayWide && stayWide.timedIds.has(optionId) ? (lockedStayById.get(optionId) ?? lockedOptionsById.get(optionId)) : lockedOptionsById.get(optionId));
     // Composed-stay-solo-parity rules 10-11 — « Arrivée anticipée » / « Départ tardif » of a composed stay: every included property bills its own, as on its own fiche (its own
     // article, default times, first night and night after the stay); the stay's single line is the sum, the detail per property riding along. null → the stay's own reading.
+    // One merged line per timed type: the stay-wide article when one reaches the loop, else the first (the lead's); the others bill nothing of their own.
+    const mergedTimedOption = new Map();
+    if (stayWide && stayWide.timedProperties) {
+      Array.from(optionsById.values())
+        .filter((option) => Number(option.autoEnabled || 0) === 1 && option.autoOptionType && (stayWide.timedProperties.get(option.autoOptionType) || []).length > 0)
+        .forEach((option) => {
+          const kept = mergedTimedOption.get(option.autoOptionType);
+          if (!kept || (!stayWide.timedIds.has(Number(kept.id)) && stayWide.timedIds.has(Number(option.id)))) mergedTimedOption.set(option.autoOptionType, option);
+        });
+    }
+    const isMergedAway = (option) => mergedTimedOption.has(option.autoOptionType) && mergedTimedOption.get(option.autoOptionType) !== option;
     const perPropertyTimedLine = (option) => {
       const entries = stayWide && stayWide.timedProperties ? stayWide.timedProperties.get(option.autoOptionType) : null;
       if (!entries || entries.length === 0 || Number(option.autoEnabled || 0) !== 1) return null;
       const billed = entries.map((entry) => ({
         entry,
         line: computeAutoTimedOptionContext({
-          // Rule 74 — a fixed price is the one the property's own article was sold at.
-          option: String(entry.option.autoPricingMode || 'fixed') === 'fixed' && lockedAutoOf(Number(entry.option.id))
+          // Rule 74 — a fixed price is the one the property's own article was sold at. The stored row is the stay's single line (the SUM), so it speaks for a
+          // property only when that property is the sole one billed; otherwise each property reads its own article's price.
+          option: String(entry.option.autoPricingMode || 'fixed') === 'fixed' && entries.length === 1 && lockedAutoOf(Number(entry.option.id))
             ? { ...entry.option, price: lockedUnitPriceOr(lockedAutoOf(Number(entry.option.id)), Number(entry.option.price || 0)) }
             : entry.option,
           checkInTime: earlierTime(checkInTime, earlyArrivalDueTime),
@@ -499,7 +511,7 @@ const step = {
         propertyId,
       })).filter((line) => line.optionId != null),
       ...Array.from(optionsById.values())
-      .filter((option) => Number(option.autoEnabled || 0) === 1 && !(composedBabyBeds && isBabyBedOption(option)))
+      .filter((option) => Number(option.autoEnabled || 0) === 1 && !(composedBabyBeds && isBabyBedOption(option)) && !isMergedAway(option))
       .map((option) => (
         // Two families of engine-derived options: the timed ones, priced against a reference night from
         // the actual check-in/out hour, and the baby-bed supplement, priced per cot for the stay.
