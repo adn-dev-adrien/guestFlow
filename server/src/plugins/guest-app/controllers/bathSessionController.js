@@ -166,8 +166,12 @@ function buildBathSessionController({
       serverNow: at.toISOString(),
       ...(state === 'upcoming' || state === 'heating' ? { countdown: { seconds: toStart, label: countdownLabel(toStart, lang) } } : {}),
       extend: guest.mode === 'ended' || state === 'over' ? { offered: false, reason: 'ENDED' } : extendOffer(guest, lang),
+      ...withEstate(estateCardOf(guest, state, at, lang)),
     };
   }
+
+  // Rule 10bis — the card rides « Ma séance », read again every minute, so it leaves when the session ends or 2 h after the arrival with the app left open.
+  const withEstate = (card) => (card ? { comeToEstate: card } : {});
 
   /** specs/guest-app/guest-app-bath-session-access.md rule 10bis — « Venir au domaine », or null; a demo session shows it in its before-arrival moment only. */
   function estateCardOf(guest, state, at, lang) {

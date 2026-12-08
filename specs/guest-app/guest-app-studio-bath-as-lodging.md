@@ -32,7 +32,7 @@ Nothing changes for the guests: same data, same endpoints for saving, same app.
 ## 3. Functional rules
 
 1. **One list for the places that have an app.** The Studio's first list holds the lodgings (GuestFlow's order),
-   then every bath space (one per hourly resource sold outside a stay, GuestFlow's resource order) — after the
+   then every bath space (one per hourly resource sold outside a stay, by name) — after the
    lodgings, never mixed with them _(Q3, Adrien 2026-12-08)_. A bath row has
    the bath icon, its resource name, and the same state line as a lodging; switched off it is greyed
    « Hors application », as a lodging is.
@@ -64,7 +64,7 @@ Nothing changes for the guests: same data, same endpoints for saving, same app.
 
 | Layer | File | Change | Responsibility |
 |---|---|---|---|
-| plugin controller | `plugins/guest-app/controllers/studioSettingsController.js` | M | (where the list already lives) `GET /studio/lodgings` answers `{ lodgings, baths }`: `baths` = `{ resourceId, name, enabled, stateLabel }`, in resource order — the list is shaped on the server |
+| plugin controller | `plugins/guest-app/controllers/studioSettingsController.js` | M | (where the list already lives) `GET /studio/lodgings` answers `{ lodgings, baths }`: `baths` = `{ resourceId, name, enabled, stateLabel }`, by name — the list is shaped on the server |
 | plugin controller | `plugins/guest-app/controllers/bathAdminController.js` | M | `GET /studio/bath-spaces/:resourceId` — one space. The preview `GET /studio/bath-spaces/:resourceId/preview?lang=` already existed (same resolver as the lodging preview, `studioController.preview`) and is now covered by a test |
 | model | `plugins/guest-app/models/bathSpacesModel.js` | M (if needed) | the state label of a space, the same words as a lodging's |
 | tests | `plugins/guest-app/tests/guest-app-studio-bath-as-lodging.unit.test.js` | C | list order and fields, state label, preview of a placed page, 404 for an unknown resource |

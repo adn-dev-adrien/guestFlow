@@ -160,7 +160,7 @@ heating joins that pattern.
     `{ resourceId, moment }`, exactly one target (`400 INVALID_INPUT` otherwise). The app reloads like a lodging switch:
     home, cart emptied, every screen remounted. `/me`'s `demo` block gains `bathSpaces: [{ resourceId, name }]` and
     `target: { kind: 'lodging' | 'session', id }`.
-28. **Reads are real** (rule 9): « Ma séance » (resource name, hours, state, countdown, itinerary), « Infos
+28. **Reads are real** (rule 9): « Ma séance » (resource name, hours, state, countdown; the itinerary is the « Venir au domaine » card, `guest-app-bath-session-access.md` rule 10bis), « Infos
     pratiques » (the space's published booklet), contacts, the shop's items and prices (the real `priceLines`), the
     delivery times (the real session-bound picker on the fictitious hours and the real service hours — a demo opened
     outside the service hours honestly offers no time), the thank-you screen and its two website links.

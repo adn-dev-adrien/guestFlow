@@ -88,7 +88,7 @@ items are delivered only during their session — plus one more hour when the ne
     (the latest order), the booklet strip — and the same ended screen (`EndedHome`: the still, blurred home behind the
     thank-you card), with the bath's words and its two actions (rule 11). The booklet strip shows only when the space's
     « Infos pratiques » module is on in the Studio _(Adrien 2026-12-08)_, as a lodging's strip follows its booklet module.
-    No activity suggestion, wifi or bath-planning card: those modules do not exist for a bath (rule 9). Summary:
+    On a wide screen the tiles fill the row whatever their count — one or two tiles as three to five do (found on the bath, true of a lodging with few tiles). No activity suggestion, wifi or bath-planning card: those modules do not exist for a bath (rule 9). Summary:
     `docs/specs/2026-12-08-bath-home-shared-layout.html`.
 10. **« Ma séance » card** _(Adrien 2026-12-07)_. The resource name, the day, the hours, the party size; a
     countdown before the start (« Dans 2 h 15 »); the bath's state read from the booking, never computed on the
@@ -286,7 +286,7 @@ What was built differs from §4-§5 in these places, each a choice made while bu
 - **Where the code sits.** `plugins/guest-app/`: `models/sessionLinksModel.js`, `models/bathSpacesModel.js`, `bathModules.js`, `visitResolver.js` (rules 6-8, pure), `controllers/bathSessionController.js` (the guest side:
   `/me`, `/lodging`, `/gate`, shop, orders, extension, paid callback) and `controllers/bathAdminController.js` (the Studio spaces and the fiche's link routes); `routes/public.js` answers a session guest first and hands every
   other guest to the stay's route of the same path (`next('route')`). `plugins/hourly-resources/sessionAccess.js` (+ `visitModel.sellGuest`) holds what the guest app asks of the booking. `plugins/gate-access/keys.js`
-  lists the session keys. Guest PWA: `pages/HomePage.jsx` (the lodgings' home, which also draws « Mon bain », rule 9bis; `pages/SessionHome.jsx` is gone), `hooks/useSessionCard.js` (the card re-read every minute), `components/EndedHome.jsx` (words and actions as props), `components/SessionCard.jsx`, `components/ExtendSheet.jsx`, `pages/SessionOrdersPage.jsx`. Studio: `pages/BathSpacesPage.jsx`.
+  lists the session keys. Guest PWA: `pages/HomePage.jsx` (the lodgings' home, which also draws « Mon bain », rule 9bis; `pages/SessionHome.jsx` is gone), `hooks/useSessionCard.js` (the card re-read every minute), `components/EndedHome.jsx` (words and actions as props), `components/SessionCard.jsx`, `components/ExtendSheet.jsx`, `pages/SessionOrdersPage.jsx`. Studio: `pages/BathModulesPage.jsx`, `pages/BathInfoPage.jsx`, `pages/BathBookletPage.jsx` (`guest-app-studio-bath-as-lodging.md`).
 - **SDK 2.63.0.** `ctx.outsideSessionApp({ urlOf, gateSessions })` (handed out as `ctx.core.outsideSessionApp()`) is how `hourly-resources`, `gift-vouchers` (the `{{sessionAppUrl}}` of templates A and B) and `gate-access`
   (the session keys) reach the app without naming it. The booking-side calls are optional members of `ctx.resourceBookingOffer`: `sessionOf`, `sessionsAround`, `priceLines`, `addLines`, `extendQuote`, `extend`, `sendConfirmation`.
   The core module `stayWindow` gains `windowOfSession`.

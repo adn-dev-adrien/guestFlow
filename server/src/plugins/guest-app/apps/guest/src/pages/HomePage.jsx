@@ -267,7 +267,9 @@ export default function HomePage() {
   const bathFirst = bathCards.filter(({ c }) => c.state === 'toSchedule').map(({ node }) => node);
   const bathAfter = bathCards.filter(({ c }) => c.state !== 'toSchedule').map(({ node }) => node);
 
-  const estateCard = me.comeToEstate && (stay || (isSession && !ended)) ? <ComeToEstateCard card={me.comeToEstate} reveal={revealEstate} onRevealed={doneRevealing} /> : null;
+  // Bath rule 10bis — a session reads the card off « Ma séance », re-read every minute, so it leaves on time with the app left open.
+  const estate = isSession ? (sessionCard.current && sessionCard.current.comeToEstate) || null : me.comeToEstate;
+  const estateCard = estate && (stay || (isSession && !ended)) ? <ComeToEstateCard card={estate} reveal={revealEstate} onRevealed={doneRevealing} /> : null;
   const noticeList = stay ? <NoticeList notices={me.notices} onOpen={(n) => setSheet(`notice:${n.kind}`)} /> : null;
   const complementNotice = (me.notices || []).find((n) => n.kind === 'complement') || null;
   const left = <>{noticeList}{arrivalCard}{estateCard}{bathFirst}{tilesBlock}{bathAfter}{highlight}<InstallPrompt /></>;

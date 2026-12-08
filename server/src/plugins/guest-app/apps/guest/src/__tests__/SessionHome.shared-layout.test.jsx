@@ -12,12 +12,12 @@ const ESTATE = { eyebrow: 'Itinéraire', title: 'Venir au domaine', detail: 'Dom
 const bathMe = (over = {}) => demoBathMe({
   demo: undefined,
   tiles: [{ key: 'shop', label: 'Boutique', order: 0 }, { key: 'booklet', label: 'Infos pratiques', order: 1 }],
-  comeToEstate: ESTATE,
+  session: { ...CARD, comeToEstate: ESTATE },
   ...over,
 });
 const lodgingWith = (keys) => ({ ...BATH_LODGING, modules: keys.map((key, order) => ({ key, label: key, order })) });
 const routes = (over = {}) => baseRoutes({
-  'GET /me': bathMe(), 'GET /lodging': lodgingWith(['session', 'shop', 'booklet', 'orders']), 'GET /me/session': CARD, 'GET /orders': ORDERS, 'GET /booklet': BOOKLET, ...over,
+  'GET /me': bathMe(), 'GET /lodging': lodgingWith(['session', 'shop', 'booklet', 'orders']), 'GET /me/session': { ...CARD, comeToEstate: ESTATE }, 'GET /orders': ORDERS, 'GET /booklet': BOOKLET, ...over,
 });
 const wide = (desk) => {
   window.matchMedia = vi.fn((query) => ({
@@ -81,7 +81,7 @@ describe('« Mon bain » inside the lodgings’ home (rule 9bis)', () => {
       thanks: 'Merci pour votre passage au Domaine Solio.',
       actions: [{ key: 'gift', label: 'Offrir un bon cadeau', url: 'https://site.example.test/bons' }, { key: 'book', label: 'Réserver une autre séance', url: 'https://site.example.test/bain' }],
     };
-    stubApi(routes({ 'GET /me': bathMe({ mode: 'ended', ended, session: undefined, comeToEstate: undefined }) }));
+    stubApi(routes({ 'GET /me': bathMe({ mode: 'ended', ended, session: undefined }) }));
     renderApp('/');
     expect(await screen.findByText('Merci pour votre passage au Domaine Solio.')).toBeInTheDocument();
     expect(document.querySelector('.endedhome .still[aria-hidden="true"]')).not.toBeNull();

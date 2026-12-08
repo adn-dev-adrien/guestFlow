@@ -61,8 +61,11 @@ test('rule 10bis: /me carries the card from the server — none without a destin
   assert.ok((await me()).comeToEstate, 'arrived early and waiting: still shown');
   move(ctx, DAY, '19:04');
   assert.ok((await me()).comeToEstate, 'arrival + 1 h 59');
+  const card = async () => (await ctx.call('GET', '/public/v1/guest/me/session')).body.data;
+  assert.equal((await card()).comeToEstate.title, 'Venir au domaine', 'the minute read of « Ma séance » carries it too');
   move(ctx, DAY, '19:05');
   assert.equal((await me()).comeToEstate, undefined, 'arrival + 2 h');
+  assert.equal((await card()).comeToEstate, undefined, 'and leaves the minute read, the app left open');
 }));
 
 test('rule 10bis: never validated, the card goes at the session’s end; never in the ended phase', () => withBath(async (ctx) => {

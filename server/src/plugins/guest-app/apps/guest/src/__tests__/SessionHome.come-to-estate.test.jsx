@@ -12,11 +12,12 @@ const ESTATE = {
   links: { google: 'https://www.google.com/maps/dir/?api=1&destination=1,2', googleApp: 'comgooglemaps://?daddr=1,2', appleApp: 'maps://?daddr=1,2' },
 };
 
-const routes = (me) => baseRoutes({ 'GET /me': me, 'GET /lodging': BATH_LODGING, 'GET /me/session': CARD });
+const routes = (me, card = CARD) => baseRoutes({ 'GET /me': me, 'GET /lodging': BATH_LODGING, 'GET /me/session': card });
+const withEstate = { ...CARD, comeToEstate: ESTATE };
 
 describe('SessionHome « Venir au domaine » (rule 10bis)', () => {
   it('shows the server’s card right under « Ma séance », its link the server’s Google link', async () => {
-    stubApi(routes(demoBathMe({ demo: undefined, comeToEstate: ESTATE })));
+    stubApi(routes(demoBathMe({ demo: undefined, session: withEstate }), withEstate));
     renderApp('/');
     expect(await screen.findByText('Venir au domaine')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Ouvrir l’itinéraire' })).toHaveAttribute('href', ESTATE.links.google);
@@ -31,10 +32,19 @@ describe('SessionHome « Venir au domaine » (rule 10bis)', () => {
     expect(screen.queryByText('Venir au domaine')).toBeNull();
   });
 
+  it('leaves once the minute’s read of « Ma séance » no longer carries it, the app left open', async () => {
+    stubApi(routes(demoBathMe({ demo: undefined, session: withEstate }), CARD));
+    renderApp('/');
+    expect(await screen.findByText(/15 h–17 h/)).toBeInTheDocument();
+    await screen.findByText(/15 h–17 h/);
+    await new Promise((r) => { setTimeout(r, 50); });
+    expect(screen.queryByText('Venir au domaine')).toBeNull();
+  });
+
   it('is not drawn in the ended mode', async () => {
     const ended = { thanks: 'Merci pour votre passage au Domaine Solio.', actions: [] };
     stubApi(routes(demoBathMe({
-      demo: undefined, mode: 'ended', ended, session: undefined, comeToEstate: ESTATE,
+      demo: undefined, mode: 'ended', ended, session: undefined,
     })));
     renderApp('/');
     expect(await screen.findByText('Merci pour votre passage au Domaine Solio.')).toBeInTheDocument();
