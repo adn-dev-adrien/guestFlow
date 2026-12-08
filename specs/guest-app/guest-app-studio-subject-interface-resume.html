@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Studio — une interface pour tout ce qui s'y affiche</title>
+<meta name="claude:search" content="Résumé interactif d'une spécification : le Studio d'une application de séjour devient un moteur générique alimenté par des déclarations. Un mini-Studio manipulable montre la barre des lieux, les écrans dessinés par type de champ, les refus de validation et l'aperçu téléphone, avec les messages échangés. Questions à choix et résumé à copier.">
 <style>
 :root{
   --fir:#2F5D46;--fir-d:#214131;--honey:#C99038;--paper:#F8F5EF;--white:#fff;--ink:#27251F;--muted:#6E6A5E;
@@ -335,7 +336,7 @@ function esc(t){return String(t==null?'':t).replace(/[&<>"]/g,function(c){return
 function clone(o){return JSON.parse(JSON.stringify(o));}
 function key(){var s=subj(st.type);return st.type+':'+(s.singleton?'main':st.id);}
 function open(type,id,screen){
-  st.type=type;st.id=id;st.screen=screen;st.errors={};st.notice=null;st.frozen=false;st.prevTiles=[];
+  st.type=type;st.id=id;st.screen=screen;st.pending=null;st.errors={};st.notice=null;st.frozen=false;st.prevTiles=[];
   st.saved=clone(VALUES[key()]);st.draft=clone(st.saved);render();
 }
 function dirty(){return JSON.stringify(st.draft)!==JSON.stringify(st.saved);}
@@ -392,6 +393,7 @@ function renderScreen(){
   h+='</div><div class="body">';
   var errKeys=Object.keys(st.errors);
   if(errKeys.length)h+='<div class="alert" role="alert">'+esc(st.errors[errKeys[0]])+(errKeys.length>1?' ('+errKeys.length+' champs à corriger)':'')+'</div>';
+  if(st.pending)h+='<div class="alert" role="alertdialog" aria-label="Modifications non enregistrées" style="background:var(--warn-s);color:var(--warn)"><b>Modifications non enregistrées.</b> Quitter cet écran les perd.<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn" data-leave="stay">Rester</button><button type="button" class="btn primary" data-leave="go">Quitter sans enregistrer</button></div></div>';
   if(st.notice)h+='<div class="toast" role="status">'+esc(st.notice)+'</div>';
   sc.sections.forEach(function(se){
     h+='<section class="sec"><div class="hd"><h5>'+esc(se.title)+'</h5>';
@@ -437,7 +439,8 @@ var demo=$('demo');
 demo.addEventListener('click',function(e){
   var t=e.target.closest('button');if(!t)return;
   if(t.getAttribute('aria-disabled')==='true')return;
-  if(t.dataset.open){if(dirty()&&!confirm('Quitter sans enregistrer ?'))return;var a=t.dataset.open.split('|');open(a[0],a[1],a[2]);return;}
+  if(t.dataset.leave){var a0=st.pending;st.pending=null;if(t.dataset.leave==='go')open(a0[0],a0[1],a0[2]);else renderScreen();return;}
+  if(t.dataset.open){var a=t.dataset.open.split('|');if(dirty()){st.pending=a;renderScreen();var g=document.querySelector('[data-leave="stay"]');if(g)g.focus();return;}open(a[0],a[1],a[2]);return;}
   if(t.dataset.lang){st.lang=t.dataset.lang;demo.querySelectorAll('[data-lang]').forEach(function(b){b.setAttribute('aria-pressed',String(b===t));});renderPhone();return;}
   if(t.id==='save'){var errs=validate(st.type,st.id,st.screen,st.draft);st.errors=errs;if(!Object.keys(errs).length){VALUES[key()]=clone(st.draft);st.saved=clone(st.draft);st.notice='Enregistré.';}render();return;}
   if(t.id==='cancel'){st.draft=clone(st.saved);st.errors={};render();return;}
