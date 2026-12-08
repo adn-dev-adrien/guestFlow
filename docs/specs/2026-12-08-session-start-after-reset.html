@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bain nordique : réserver dès la fin de la remise en service</title>
+<meta name="claude:search" content="Résumé de décision interactif pour une ressource à l'heure : on règle le temps de remise en service, la durée et les séances du jour, et on compare les horaires proposés avant et après la modification. Barre de la journée, créneaux cliquables, arbitrages à choix multiple et bouton pour copier ses choix. Maquette de prise de rendez-vous.">
+
+<style>
+/* VOICE: calme, factuel.
+   IDEA: la liste d'horaires du site telle que le visiteur la voit, qu'on fait varier à la main (remise en service, durée, séances du jour).
+   PICTURE: la journée du bain (barre 11:00–22:00) puis les créneaux du site, avant et après.
+   COLOUR and TYPE: tokens Maison pour la page ; tokens du bloc WordPress (--gfb-*) pour la carte du site.
+   LAYOUT: réglages à gauche, site à droite ; sous 900px le site d'abord. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#F8F5EF,#1B1D19);--paper:light-dark(#FFFFFF,#24271F);--ink:light-dark(#27251F,#ECE8DD);
+  --muted:light-dark(#6E6A5E,#A9A493);--line:light-dark(#E4DFD3,#3A3D33);--fir:light-dark(#2F5D46,#8CC4A6);
+  --firbg:#2F5D46;--honey:#C99038;--soft:light-dark(#EEF3EF,#22302A);
+  --err:light-dark(#A8433A,#E59A90);--errsoft:light-dark(#F7E7E4,#3A2522);
+  --gfb-accent:#2F5D46;--gfb-muted:light-dark(#6E6A5E,#A9A493);--gfb-border:light-dark(#E4E0D6,#3A3D33);
+  --gfb-blocked:light-dark(#F1EFEA,#2C2F27);--gfb-tint:light-dark(#F1F4F2,#22302A);--gfb-ok:light-dark(#356B48,#8CC4A6);
+  --gfb-warn:light-dark(#73551A,#E0B86A);--gfb-hatch:light-dark(#E6E3DC,#3A3D33)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,52px) max(5vw,16px);max-width:1240px;margin:0 auto}
+.band+.band{padding-top:0}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.08;margin:0 0 10px;text-wrap:balance;font-weight:650;letter-spacing:-.01em}
+h2{font-size:21px;line-height:1.2;margin:0 0 12px;font-weight:650}
+.lead{max-width:72ch;color:var(--muted);margin:0}
+.lead b{color:var(--ink);font-weight:600}
+.grid{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:28px;align-items:start}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}.main{order:-1}}
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:18px}
+.ctl{margin:0 0 18px}.ctl:last-child{margin:0}
+.lab{display:block;font-size:13px;color:var(--muted);margin:0 0 6px}
+.seg{display:flex;gap:4px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:3px}
+.seg button{flex:1;min-height:40px;border:0;border-radius:8px;background:none;color:var(--ink);font:inherit;font-size:14px;cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out}
+.seg button[aria-pressed=true]{background:var(--firbg);color:#fff}
+button:focus-visible,input:focus-visible,label.opt:focus-within{outline:2px solid var(--fir);outline-offset:2px}
+.num{display:flex;gap:8px;align-items:center}
+.num input{width:96px;min-height:44px;font:inherit;font-size:16px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);font-variant-numeric:tabular-nums}
+.num span{color:var(--muted);font-size:14px}
+input.bad{border-color:var(--err);background:var(--errsoft)}
+.err{color:var(--err);font-size:13px;margin:6px 0 0;min-height:0}
+.hint{font-size:13px;color:var(--muted);margin:6px 0 0}
+.uses{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.uses li{display:flex;align-items:center;justify-content:space-between;gap:8px;border:1px solid var(--line);border-radius:8px;padding:6px 6px 6px 12px;font-variant-numeric:tabular-nums;font-size:15px}
+.uses li small{color:var(--muted);font-size:12px;display:block}
+.x{min-width:44px;min-height:44px;border:0;border-radius:8px;background:none;color:var(--muted);font:inherit;font-size:20px;cursor:pointer}
+.x:hover{background:var(--bg)}
+.btn{min-height:44px;padding:0 18px;border:0;border-radius:10px;background:var(--firbg);color:#fff;font:inherit;font-weight:600;cursor:pointer}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.ghost{background:none;color:var(--fir);border:1px solid var(--line)}
+.acts{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:14px}
+/* the site card */
+.site{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:clamp(16px,3vw,24px);box-shadow:0 12px 32px -18px rgba(39,37,31,.3)}
+.site h2{margin:0;font-size:18px;font-weight:650}
+.site .day{color:var(--gfb-muted);font-size:14px;margin:2px 0 14px}
+.bar{position:relative;height:34px;border-radius:8px;background:var(--gfb-blocked);overflow:hidden}
+.bar i{position:absolute;top:0;bottom:0}
+.bar .use{background:var(--gfb-accent)}
+.bar .reset{background:repeating-linear-gradient(135deg,var(--honey) 0 3px,transparent 3px 7px);opacity:.75}
+.bar .pick{border:2px solid var(--gfb-accent);border-radius:6px;background:color-mix(in srgb,var(--gfb-accent) 14%,transparent);transition:left .2s cubic-bezier(.2,0,0,1),width .2s cubic-bezier(.2,0,0,1)}
+.ticks{position:relative;height:18px;font-size:11px;color:var(--gfb-muted);font-variant-numeric:tabular-nums;margin-top:3px}
+.ticks span{position:absolute;transform:translateX(-50%)}
+.ticks span:first-child{transform:none}.ticks span:last-child{transform:translateX(-100%)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--gfb-muted);margin:6px 0 0}
+.legend i{display:inline-block;width:14px;height:10px;border-radius:2px;vertical-align:-1px;margin-right:5px}
+.cmp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:18px}
+@media(max-width:640px){.cmp{grid-template-columns:minmax(0,1fr)}}
+.cmp h3{margin:0 0 2px;font-size:14px;font-weight:650}
+.cmp .sub{font-size:12px;color:var(--gfb-muted);margin:0}
+.gf-sb-slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(7.6rem,1fr));gap:.45rem;margin-top:.6rem}
+.gf-sb-slot{display:grid;gap:.05rem;min-height:52px;padding:.6rem .75rem;text-align:left;border:1px solid var(--gfb-border);border-radius:8px;background:var(--paper);color:inherit;font:inherit;font-variant-numeric:tabular-nums;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation;transition:transform .1s ease-out,background-color .15s ease,border-color .15s ease}
+.gf-sb-slot:active:not(:disabled){transform:scale(.97)}
+.gf-sb-slot:focus-visible{outline:2px solid var(--gfb-accent);outline-offset:2px}
+.gf-sb-slot b{font-size:.95rem}
+.gf-sb-slot span{font-size:.78rem;color:var(--gfb-muted)}
+.gf-sb-slot.is-evening span{color:var(--gfb-warn)}
+.gf-sb-slot em{font-style:normal;font-size:.72rem;color:var(--gfb-ok)}
+.gf-sb-slot[aria-pressed=true]{border-color:var(--gfb-accent);background:var(--gfb-tint);box-shadow:inset 0 0 0 1px var(--gfb-accent)}
+.gf-sb-slot:disabled{background:var(--gfb-blocked);color:var(--gfb-muted);cursor:not-allowed}
+.gf-sb-slot.new{border-color:var(--honey)}
+.none{font-size:14px;color:var(--gfb-muted);margin:.6rem 0 0}
+.gain{margin:16px 0 0;padding:12px 14px;border-radius:10px;background:var(--soft);font-size:14px}
+.gain:empty{display:none}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+@media(max-width:800px){.cols{grid-template-columns:minmax(0,1fr)}}
+.cols ul{margin:0;padding-left:18px}.cols li{margin:0 0 6px}
+.q{border-top:1px solid var(--line);padding:18px 0}.q:first-child{border-top:0}
+.q h3{font-size:16px;margin:0 0 4px;font-weight:650}.q .why{font-size:14px;color:var(--muted);margin:0 0 10px;max-width:72ch}
+label.opt{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:10px;margin:0 0 8px;cursor:pointer;background:var(--paper)}
+label.opt input{margin-top:4px;width:18px;height:18px;accent-color:var(--fir);flex:none}
+label.opt:has(input:checked){border-color:var(--fir);background:var(--soft)}
+.opt small{display:block;color:var(--muted);font-size:13px}
+.rec{font-size:12px;color:var(--fir);font-weight:600;margin-left:6px;white-space:nowrap}
+pre{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:14px;font-size:12.5px;white-space:pre-wrap;overflow-wrap:anywhere;margin:10px 0 0}
+@media(prefers-reduced-motion:reduce){.bar .pick{transition:none}.gf-sb-slot:active:not(:disabled){transform:none}}
+</style>
+</head>
+<body>
+<div class="band">
+  <h1>Bain nordique : réserver dès la fin de la remise en service</h1>
+  <p class="lead">Une séance finit à 16:00 et la remise en service dure 15 min : le bain est libre à <b>16:15</b>. Le planning propose déjà 16:15. <b>Le site, les bons cadeaux, « Mon bain » et la boutique de l'appli proposent 17:00 au plus tôt</b> : 45 min de bain chaud sont perdues après chaque séance. Ces quatre canaux ont le même calcul de prix, qui refuse une heure décalée. La proposition : aligner ce calcul sur celui du planning, puis proposer partout l'heure de fin de la remise en service, <b>quelle que soit sa durée</b>. Modifie les réglages ci-dessous pour voir le résultat.</p>
+</div>
+
+<div class="band">
+  <div class="grid">
+    <div class="panel" aria-label="Réglages">
+      <div class="ctl">
+        <label class="lab" for="turn">Remise en service</label>
+        <div class="num"><input id="turn" type="number" inputmode="numeric" min="0" max="120" step="5" value="15" aria-describedby="turnErr"><span>min</span></div>
+        <p class="err" id="turnErr" role="alert"></p>
+        <p class="hint">Réglage de la fiche du bain. Le site suit sa valeur à chaque affichage.</p>
+      </div>
+      <div class="ctl">
+        <span class="lab" id="durLab">Durée demandée</span>
+        <div class="seg" role="group" aria-labelledby="durLab" id="dur">
+          <button type="button" data-v="60" aria-pressed="true">1 h</button>
+          <button type="button" data-v="120" aria-pressed="false">2 h</button>
+          <button type="button" data-v="180" aria-pressed="false">3 h</button>
+        </div>
+      </div>
+      <div class="ctl">
+        <span class="lab">Séances déjà réservées ce jour</span>
+        <ul class="uses" id="uses"></ul>
+        <p class="hint" id="usesHint"></p>
+        <div class="acts" style="margin-top:10px"><button class="btn ghost" type="button" id="resetDay">Revenir à l'exemple</button></div>
+      </div>
+    </div>
+
+    <div class="main">
+      <div class="site">
+        <h2>Choisissez un horaire</h2>
+        <p class="day">Samedi 16 janvier · bain ouvert de 11:00 à 22:00 · tarifs d'exemple (40 €/h, 55 €/h dès 20:00)</p>
+        <div class="bar" id="bar" aria-hidden="true"></div>
+        <div class="ticks" id="ticks" aria-hidden="true"></div>
+        <div class="legend"><span><i style="background:var(--gfb-accent)"></i>Séance réservée</span><span><i style="background:repeating-linear-gradient(135deg,var(--honey) 0 3px,transparent 3px 7px)"></i>Remise en service</span><span><i style="border:2px solid var(--gfb-accent)"></i>Votre choix</span></div>
+        <div class="cmp">
+          <div><h3>Aujourd'hui sur le site</h3><p class="sub">Heures pleines uniquement</p><div class="gf-sb-slots" id="before"></div></div>
+          <div><h3>Après la modification</h3><p class="sub">Cadre doré : créneau ajouté</p><div class="gf-sb-slots" id="after"></div></div>
+        </div>
+        <div class="acts"><button class="btn" type="button" id="book" disabled>Réserver ce créneau</button><span class="hint" id="bookHint" style="margin:0" aria-live="polite">Choisis un horaire dans « Après la modification ».</span></div>
+        <p class="gain" id="gain" aria-live="polite"></p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="band">
+  <div class="cols">
+    <div><h2>Ce qu'on propose</h2><ul>
+      <li>Sur le site, avec un bon cadeau, dans « Mon bain » et dans la boutique de l'appli : l'heure de fin de la remise en service est proposée en plus des heures pleines.</li>
+      <li>Calculée à partir du réglage « remise en état » du bain : 15 → 20 min décale l'heure proposée tout de suite, sans intervention.</li>
+      <li>Le prix d'une heure décalée est celui que la réservation aura une fois enregistrée : coupé à 20:00 pour la soirée, comme sur le planning.</li>
+      <li>Les créneaux s'enchaînent : 16:15 réservé, 17:30 apparaît.</li></ul></div>
+    <div><h2>Ce qu'on ne fait pas</h2><ul>
+      <li>Rien ne change sur le planning ni dans l'appli du séjour : ils proposent déjà ces heures.</li>
+      <li>Aucune autre heure décalée : la durée reste par pas d'une heure, et une heure comme 16:10 reste refusée.</li>
+      <li>Les réservations déjà enregistrées restent telles quelles si tu changes la remise en service.</li>
+      <li>Pas de nouvelle version du plugin WordPress : il affiche ce que le serveur envoie.</li></ul></div>
+    <div><h2>Le risque</h2><ul>
+      <li>Le calcul de prix en ligne change, et il sert aussi aux bons cadeaux : il est couvert par la suite de tests des prix existante, et un test vérifie que le prix affiché est égal au prix enregistré.</li>
+      <li>Une journée peut finir décalée (17:30, 18:45…) : c'est voulu, chaque heure suit une séance réelle.</li>
+      <li>Si la séance précédente est annulée pendant qu'un visiteur paie, l'heure décalée qu'il a bloquée reste seule dans la journée (voir arbitrage 4).</li></ul></div>
+  </div>
+</div>
+
+<div class="band">
+  <h2>Arbitrages</h2>
+  <p class="lead" style="margin-bottom:8px">Les choix 1 à 3 changent l'aperçu ci-dessus.</p>
+  <div id="qs"></div>
+  <div class="acts"><button class="btn" id="copyBtn" type="button">Copier mes choix</button><span id="copied" class="hint" style="margin:0" aria-live="polite"></span></div>
+  <pre id="summary"></pre>
+</div>
+
+<script>
+const OPEN = 660, CLOSE = 1320, STEP = 60, EVENING = 1200, DAY_RATE = 40, EVE_RATE = 55;
+const EXAMPLE = [{ s: 840, e: 960 }];
+const Q = [
+  { id: 'badge', title: '1. Marquer le créneau décalé sur le site ?', why: 'Le planning affiche « enchaîne » sous ces heures. Un visiteur, lui, ne voit pas les autres séances.',
+    opts: [{ v: 'none', l: 'Non, un horaire comme les autres', s: '« 16:15 – 17:15 · 40 € », rangé dans l\'ordre des heures.', rec: true },
+      { v: 'label', l: 'Oui, « bain déjà chaud »', s: 'Une ligne verte sous le prix, comme dans l\'aperçu.' }] },
+  { id: 'price', title: '2. Prix d\'un créneau décalé qui passe 20:00', why: '19:15 – 20:15 commence en journée et finit en soirée.',
+    opts: [{ v: 'cut', l: 'Coupé à 20:00 : 45 min au tarif journée + 15 min au tarif soirée', s: 'Le planning calcule déjà ainsi : le prix affiché est égal au prix enregistré.', rec: true },
+      { v: 'start', l: 'Toute l\'heure au tarif de son heure de début', s: 'Plus simple à lire, mais le prix enregistré au planning diffère : il faudrait aussi changer le planning.' }] },
+  { id: 'before', title: '3. Proposer aussi l\'heure qui finit juste avant une séance ?', why: 'Avant une séance à 14:00, 13:00 est refusé (il faut la remise en service avant). 12:45 conviendrait.',
+    opts: [{ v: 'no', l: 'Non, seulement après une séance', s: 'C\'est ce que tu as demandé ; le bain n\'est pas forcément chaud à 12:45.', rec: true },
+      { v: 'yes', l: 'Oui, avant et après', s: 'Ajoute un cas de plus dans le moteur, le planning et les tests.' }] },
+  { id: 'hold', title: '4. La séance précédente est annulée pendant que le visiteur paie', why: '16:15 n\'est plus « juste après » une séance. Le visiteur a déjà bloqué cette heure pour payer.',
+    opts: [{ v: 'keep', l: 'Il garde 16:15', s: 'Le bain est libre, sa réservation passe.', rec: true },
+      { v: 'refuse', l: 'Refuser et lui faire choisir un autre horaire', s: 'Après le paiement, cela veut dire un remboursement.' }] },
+];
+const S = { badge: 'none', price: 'cut', before: 'no', hold: 'keep' };
+let turn = 15, dur = 60, uses = EXAMPLE.map((u) => ({ ...u })), pick = null;
+
+const $ = (id) => document.getElementById(id);
+const hm = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const pct = (m) => ((m - OPEN) / (CLOSE - OPEN)) * 100;
+const collides = (s, e) => uses.some((u) => u.s < e + turn && u.e + turn > s);
+const onGrid = (s) => (s - OPEN) % STEP === 0;
+
+function price(s, e) {
+  if (S.price === 'start') return ((e - s) / 60) * (s >= EVENING ? EVE_RATE : DAY_RATE);
+  const day = Math.max(0, Math.min(e, EVENING) - s), eve = Math.max(0, e - Math.max(s, EVENING));
+  return (day / 60) * DAY_RATE + (eve / 60) * EVE_RATE;
+}
+const money = (v) => `${Number.isInteger(v) ? v : v.toFixed(2).replace('.', ',')} €`;
+
+function slots(withShifted) {
+  const starts = new Map();
+  for (let s = OPEN; s + dur <= CLOSE; s += STEP) starts.set(s, false);
+  if (withShifted) {
+    uses.forEach((u) => { const s = u.e + turn; if (!starts.has(s)) starts.set(s, true); });
+    if (S.before === 'yes') uses.forEach((u) => { const s = u.s - turn - dur; if (!starts.has(s)) starts.set(s, true); });
+  }
+  return [...starts.entries()].sort((a, b) => a[0] - b[0]).flatMap(([s, shifted]) => {
+    const e = s + dur;
+    if (s < OPEN || e > CLOSE) return [];
+    const taken = collides(s, e);
+    if (shifted && taken) return [];
+    return [{ s, e, shifted, taken }];
+  });
+}
+
+function chip(slot, live) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  const p = price(slot.s, slot.e), eve = slot.e > EVENING;
+  b.className = 'gf-sb-slot' + (eve && !slot.taken ? ' is-evening' : '') + (live && slot.shifted ? ' new' : '');
+  b.innerHTML = `<b>${hm(slot.s)} – ${hm(slot.e)}</b><span>${slot.taken ? 'Complet' : money(p) + (eve ? ' · dont soirée' : '')}</span>`
+    + (live && slot.shifted && S.badge === 'label' && !slot.taken ? '<em>Bain déjà chaud</em>' : '');
+  b.disabled = slot.taken || !live;
+  if (!live && !slot.taken) { b.disabled = false; b.tabIndex = -1; b.style.cursor = 'default'; b.setAttribute('aria-disabled', 'true'); }
+  b.setAttribute('aria-pressed', live && pick && pick.s === slot.s ? 'true' : 'false');
+  if (live && !slot.taken) b.addEventListener('click', () => { pick = { s: slot.s, e: slot.e }; draw(); });
+  return b;
+}
+
+function drawList(id, list, live) {
+  const box = $(id); box.innerHTML = '';
+  if (!list.some((x) => !x.taken)) { box.innerHTML = `<p class="none">Aucun horaire libre pour ${dur / 60} h ce jour-là.</p>`; return; }
+  list.forEach((x) => box.appendChild(chip(x, live)));
+}
+
+function drawBar() {
+  const bar = $('bar'); bar.innerHTML = '';
+  uses.forEach((u) => {
+    bar.insertAdjacentHTML('beforeend', `<i class="use" style="left:${pct(u.s)}%;width:${pct(u.e) - pct(u.s)}%"></i>`);
+    if (turn > 0) {
+      const rs = Math.max(OPEN, u.s - turn), re = Math.min(CLOSE, u.e + turn);
+      bar.insertAdjacentHTML('beforeend', `<i class="reset" style="left:${pct(rs)}%;width:${pct(u.s) - pct(rs)}%"></i><i class="reset" style="left:${pct(u.e)}%;width:${pct(re) - pct(u.e)}%"></i>`);
+    }
+  });
+  if (pick) bar.insertAdjacentHTML('beforeend', `<i class="pick" style="left:${pct(pick.s)}%;width:${pct(pick.e) - pct(pick.s)}%"></i>`);
+  const ticks = $('ticks'); ticks.innerHTML = '';
+  for (let m = OPEN; m <= CLOSE; m += 120) ticks.insertAdjacentHTML('beforeend', `<span style="left:${pct(m)}%">${hm(m)}</span>`);
+  if ((CLOSE - OPEN) % 120) ticks.insertAdjacentHTML('beforeend', `<span style="left:100%">${hm(CLOSE)}</span>`);
+}
+
+function drawUses() {
+  const ul = $('uses'); ul.innerHTML = '';
+  uses.sort((a, b) => a.s - b.s).forEach((u, i) => {
+    const li = document.createElement('li');
+    li.innerHTML = `<span>${hm(u.s)} – ${hm(u.e)}<small>Bain libre à ${hm(Math.min(u.e + turn, 1440))}</small></span>`;
+    const x = document.createElement('button');
+    x.type = 'button'; x.className = 'x'; x.textContent = '×'; x.setAttribute('aria-label', `Annuler la séance de ${hm(u.s)}`);
+    x.addEventListener('click', () => { uses.splice(i, 1); pick = null; draw(); });
+    li.appendChild(x); ul.appendChild(li);
+  });
+  $('usesHint').textContent = uses.length ? '' : 'Aucune séance : seules les heures pleines existent.';
+}
+
+function drawGain(after) {
+  const lines = uses.map((u) => {
+    const free = u.e + turn;
+    const shifted = after.find((x) => x.shifted && x.s === free && !x.taken);
+    if (!shifted) return null;
+    const next = slots(false).find((x) => x.s >= free && !x.taken);
+    const lost = (next ? next.s : CLOSE) - free;
+    return `Après la séance de ${hm(u.s)} – ${hm(u.e)} : <b>${hm(free)}</b> au lieu de ${next ? hm(next.s) : 'rien ce jour-là'}${lost > 0 ? ` · ${lost} min de bain gagnées` : ''}.`;
+  }).filter(Boolean);
+  $('gain').innerHTML = lines.join('<br>');
+}
+
+function draw() {
+  const before = slots(false), after = slots(true);
+  if (pick && !after.some((x) => x.s === pick.s && !x.taken)) pick = null;
+  drawUses(); drawBar();
+  drawList('before', before, false);
+  drawList('after', after, true);
+  drawGain(after);
+  $('book').disabled = !pick;
+  $('bookHint').textContent = pick ? `${hm(pick.s)} – ${hm(pick.e)} : un autre visiteur le réserve, et l'heure suivante apparaît.` : 'Choisis un horaire dans « Après la modification ».';
+  const sum = ['Bain — réserver dès la fin de la remise en service (spec session-start-after-reset)'];
+  Q.forEach((q) => { const o = q.opts.find((x) => x.v === S[q.id]); sum.push(`${q.title} → ${o.l}${o.rec ? ' (recommandé)' : ''}`); });
+  $('summary').textContent = sum.join('\n');
+}
+
+$('turn').addEventListener('input', (ev) => {
+  const raw = ev.target.value.trim(), n = Number(raw);
+  let msg = '';
+  if (raw === '' || !Number.isInteger(n)) msg = 'Un nombre entier de minutes.';
+  else if (n < 0 || n > 120) msg = 'Entre 0 et 120 minutes.';
+  ev.target.classList.toggle('bad', Boolean(msg));
+  ev.target.setAttribute('aria-invalid', msg ? 'true' : 'false');
+  $('turnErr').textContent = msg ? `${msg} L'aperçu garde ${turn} min.` : '';
+  if (!msg) { turn = n; pick = null; draw(); }
+});
+$('dur').addEventListener('click', (ev) => {
+  const b = ev.target.closest('button'); if (!b) return;
+  dur = Number(b.dataset.v); pick = null;
+  $('dur').querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+  draw();
+});
+$('book').addEventListener('click', () => { if (!pick) return; uses.push({ ...pick }); pick = null; draw(); });
+$('resetDay').addEventListener('click', () => { uses = EXAMPLE.map((u) => ({ ...u })); pick = null; draw(); });
+
+$('qs').innerHTML = Q.map((q) => `<div class="q"><h3>${esc(q.title)}</h3><p class="why">${esc(q.why)}</p>${q.opts.map((o) =>
+  `<label class="opt"><input type="radio" name="${q.id}" value="${o.v}"${S[q.id] === o.v ? ' checked' : ''}><span>${esc(o.l)}${o.rec ? '<span class="rec">Recommandé</span>' : ''}${o.s ? `<small>${esc(o.s)}</small>` : ''}</span></label>`).join('')}</div>`).join('');
+$('qs').addEventListener('change', (ev) => { if (ev.target.name) { S[ev.target.name] = ev.target.value; draw(); } });
+$('copyBtn').addEventListener('click', async () => {
+  const c = $('copied');
+  try { await navigator.clipboard.writeText($('summary').textContent); c.textContent = 'Copié. Colle-le dans la conversation.'; } catch { c.textContent = 'Copie refusée : sélectionne le texte ci-dessous.'; }
+});
+draw();
+</script>
+</body>
+</html>
