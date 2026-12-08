@@ -21,9 +21,8 @@ const BATCH_REFERENCE = (date) => {
   return new RegExp(`paiements?-en-personne-${d}-${m}-${y}`, 'i');
 };
 const MAX_BATCH_PAGES = 3;
-// Spec online-sale-invoices Q5 — where the operator's Qonto web app lists the client invoices. The per-invoice pattern is NOT known yet: until it is measured
-// on a real invoice, « Ouvrir dans Qonto » opens this list. It is the single place to change.
-const QONTO_APP_INVOICES_URL = 'https://app.qonto.com/invoices';
+// specs/accounting/qonto-online-payouts.md rule 15 — measured on a real invoice: the web app's address of a client invoice.
+const QONTO_APP_ORIGIN = 'https://app.qonto.com';
 
 const refusal = (code, message, cause) => {
   const err = new Error(message);
@@ -366,8 +365,21 @@ function createQontoInvoiceIssuer({ store, iban, env = process.env, withQontoImp
     }
   }
 
-  // Rule 25 — the invoice in the operator's Qonto web app (see QONTO_APP_INVOICES_URL).
-  const invoiceAppUrl = () => QONTO_APP_INVOICES_URL;
+  // Rule 25, amended by qonto-online-payouts rules 15-16 — the invoice itself in the operator's Qonto web app. The organization slug is read once and kept;
+  // when it cannot be read nothing is guessed: the failure is thrown (ISSUER_APP_URL).
+  async function invoiceAppUrl(invoiceId) {
+    let slug = store().organizationSlug();
+    if (!slug) {
+      try {
+        slug = (await call('invoicing', (client, accessToken) => client.getOrganization({ accessToken }))).slug;
+      } catch (err) {
+        throw refusal('ISSUER_APP_URL', 'Qonto n’a pas pu être ouvert. Réessayez dans un instant.', err);
+      }
+      if (!slug) throw refusal('ISSUER_APP_URL', 'Qonto n’a pas pu être ouvert. Réessayez dans un instant.');
+      store().storeOrganizationSlug(slug);
+    }
+    return `${QONTO_APP_ORIGIN}/organizations/${encodeURIComponent(slug)}/receivable-invoices/${encodeURIComponent(invoiceId)}`;
+  }
 
   async function invoiceStatus(invoiceId) {
     const inv = await call('invoicing', (client, accessToken) => client.getClientInvoice({ accessToken, id: invoiceId }));
@@ -389,5 +401,5 @@ function createQontoInvoiceIssuer({ store, iban, env = process.env, withQontoImp
 }
 
 module.exports = {
-  createQontoInvoiceIssuer, QONTO_APP_INVOICES_URL, wireItems, foldedItems, toExcludingVat, ttcOf, uuidKey,
+  createQontoInvoiceIssuer, wireItems, foldedItems, toExcludingVat, ttcOf, uuidKey,
 };

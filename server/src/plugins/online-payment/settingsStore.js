@@ -35,6 +35,7 @@ const KEYS = Object.freeze([
   'qontoLastErrorOrigin',
   'qontoWebhookSubscriptionId',
   'qontoWebhookCallbackUrl',
+  'qontoOrganizationSlug',
 ]);
 
 const SECRET_KEYS = new Set([
@@ -146,6 +147,7 @@ function createSettingsStore({ settings, core }) {
 
   return {
     storeQontoTokens({ accessToken, refreshToken, expiresAt }) {
+      if (!refreshToken) put('qontoOrganizationSlug', '');
       put('qontoAccessTokenEncrypted', accessToken);
       put('qontoRefreshTokenEncrypted', refreshToken);
       put('qontoTokenExpiresAt', expiresAt);
@@ -224,7 +226,17 @@ function createSettingsStore({ settings, core }) {
       };
     },
 
+    // specs/accounting/qonto-online-payouts.md rule 15 — the web slug of the connected organization, read once from Qonto; a new connection forgets it.
+    organizationSlug() {
+      return str('qontoOrganizationSlug');
+    },
+
+    storeOrganizationSlug(slug) {
+      put('qontoOrganizationSlug', slug);
+    },
+
     storeQontoConnection({ connectionId, status }) {
+      if (connectionId !== undefined && String(connectionId ?? '') !== str('qontoConnectionId')) put('qontoOrganizationSlug', '');
       putIfDefined('qontoConnectionId', connectionId, (v) => String(v));
       putIfDefined('qontoConnectionStatus', status, (v) => String(v));
     },

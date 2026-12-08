@@ -79,6 +79,8 @@ function buildHelmetOptions({ isProduction, httpsEnabled }) {
             // the French government's commune lookup, and nothing else leaves the page.
             connectSrc: ["'self'", 'https://geo.api.gouv.fr'],
             fontSrc: ["'self'", 'data:', 'https://fonts.gstatic.com'],
+            // specs/accounting/qonto-online-payouts.md rule 14 — « Voir la facture » draws the PDF in an iframe from a blob: URL; no remote origin may be framed.
+            frameSrc: ["'self'", 'blob:'],
             objectSrc: ["'none'"],
             frameAncestors: ["'none'"],
             baseUri: ["'self'"],

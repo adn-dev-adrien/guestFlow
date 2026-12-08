@@ -249,8 +249,8 @@ function createController({
     return res.status(status).json(body);
   }
 
-  function invoiceAppUrl(req, res) {
-    const result = invoicing().invoiceAppUrl(req.params.id);
+  async function invoiceAppUrl(req, res) {
+    const result = await invoicing().invoiceAppUrl(req.params.id);
     if (result.error) return fail(res, result);
     return res.json({ url: result.url });
   }

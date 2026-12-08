@@ -186,6 +186,8 @@ function createInvoicing({ bookings, visits = null, issuers = () => sdk.coreModu
     return { ok: true, invoice: bookings().findById(id).invoice };
   }
 
+  const APP_URL_FAILED = 'Qonto n’a pas pu être ouvert. Réessayez dans un instant.';
+
   function issueFailure(id, err) {
     const known = {
       ISSUER_NEEDS_ADDRESS: 422, ISSUER_REAUTH: 409, ISSUER_AMOUNT_MISMATCH: 502, ISSUER_AMOUNT_UNREACHABLE: 422, ISSUER_REFUSED: 422,
@@ -489,12 +491,17 @@ function createInvoicing({ bookings, visits = null, issuers = () => sdk.coreModu
   }
 
   /** Rule 25 — where the operator opens the invoice in Qonto's web app. */
-  function invoiceAppUrl(id) {
+  async function invoiceAppUrl(id) {
     const raw = bookings().rawById(id);
     if (!raw || !raw.qontoInvoiceId) return { error: 'Pas de facture.', status: 404, code: 'NO_INVOICE' };
     const issuer = issuers();
     if (!issuer || !issuer.isReady()) return { error: 'Facturation Qonto non connectée.', status: 409, code: 'ISSUER_UNAVAILABLE' };
-    return { url: issuer.invoiceAppUrl(raw.qontoInvoiceId) };
+    try {
+      return { url: await issuer.invoiceAppUrl(raw.qontoInvoiceId) };
+    } catch (err) {
+      logger.error(`[hourly-resources] Qonto invoice address of booking ${id} failed:`, err && err.message);
+      return { error: APP_URL_FAILED, status: 502, code: 'ISSUER_APP_URL' };
+    }
   }
 
   /** The hourly job: the invoices owed at payment (rule 2), pending attachments (rule 18) and invoices cancelled by hand in Qonto (A2). */
