@@ -222,8 +222,8 @@ export function SessionProvider({ children }) {
    * Demo mode rule 7 — the demo bar's choice: the server switches the session's lodging and moment, then everything the screens read is read
    * again for it (the screens remount on `epoch`); `onSwitched` lets the cart empty itself.
    */
-  const switchDemo = useCallback(async (propertyId, moment) => {
-    await api.switchDemo(propertyId, moment);
+  const switchDemo = useCallback(async (choice) => {
+    await api.switchDemo(choice);
     await load();
     setEpoch((n) => n + 1);
   }, [load]);

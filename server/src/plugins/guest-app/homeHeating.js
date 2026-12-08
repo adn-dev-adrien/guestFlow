@@ -98,7 +98,7 @@ function curveOf({ hourly, current, setpoint, on, number, lang }) {
  * the house answered `done`, `{ equipmentId, mode, setpoint, answeredAt }` (rule 11).
  */
 function buildHeatings({
-  items, byId, readingOf, seriesOf, now, lang, number, fresh, clockAt, stay = null, confirmed = [],
+  items, byId, readingOf, seriesOf, now, lang, number, fresh, clockAt, stay = null, confirmed = [], demo = null,
 }) {
   const words = WORDS[lang] || WORDS.fr;
   const paired = items.map((item) => {
@@ -114,43 +114,56 @@ function buildHeatings({
   const arrival = arrivalOf(stay);
 
   // Rules 1-2 — lodging-wide, until departure: one heating pre-heated for the stay opens every entrusted room.
-  const open = paired.some((h) => h && isTrue((flag(h, 'preheated') || {}).value));
+  const open = demo ? paired.some(Boolean) : paired.some((h) => h && isTrue((flag(h, 'preheated') || {}).value));
   const out = new Map();
   if (!open) return out;
 
   paired.filter(Boolean).forEach((h) => {
-    const modeReading = flag(h, 'mode');
-    const target = flag(h, 'target');
-    const ownerMode = flag(h, 'ownerMode');
-    const cut = flag(h, 'cut');
-    const relay = flag(h, 'heating');
-
-    // Rule 11 — what the guest asked in this stay; the house's confirmed order stands until a newer reading.
-    let wish = wishOf({ stamp: flag(h, 'stay'), mode: modeReading, setpoint: flag(h, 'setpoint'), arrival });
-    const done = confirmed.find((c) => c.equipmentId === h.heatingId);
-    const measured = h.roles.mode ? readingOf(h.heatingId, h.roles.mode) : null;
-    if (done && (!measured || Date.parse(done.answeredAt) > Date.parse(measured.measuredAt))) {
-      wish = { mode: done.mode, setpoint: done.setpoint };
-    }
-
-    // Rule 7 — an untouched room is on, at the recipe's comfort temperature (the heating's own target).
-    const on = !(wish && wish.mode === 'frost');
-    const host = Boolean(ownerMode && typeof ownerMode.value === 'string' && ownerMode.value.trim() && ownerMode.value.toLowerCase() !== 'auto');
-    // Rules 6-7 — the guest's wish (comfort at a setpoint) when there is one for this stay, else what the room is aiming at.
-    const wished = wish && wish.mode === 'comfort' && inRange(wish.setpoint);
-    const targetValue = target && inRange(target.value) ? halves(target.value) : null;
-    const setpointValue = wished ? halves(wish.setpoint) : (targetValue ?? SETPOINT.fallback);
-
-    let state = 'reached';
-    if (host) state = 'host';
-    else if (cut && cut.value === 'window') state = 'window';
-    else if (!on) state = 'frost';
-    else if (relay && isTrue(relay.value)) state = 'heat';
-
     const sensor = byId.get(h.item.equipmentId);
     const roomRoles = sensor ? rolesOf('rooms', sensor) : {};
     const temperature = roomRoles.temperature ? readingOf(h.item.equipmentId, roomRoles.temperature) : null;
     const current = temperature && isNumber(temperature.value) && fresh(temperature) !== 'unavailable' ? temperature.value : null;
+
+    let on;
+    let setpointValue;
+    let state;
+    if (demo) {
+      // Rules 21-22 — the demo's own state: never the house's mode, the host's pill or the window.
+      const mine = demo.find((d) => d.equipmentId === h.heatingId);
+      on = !(mine && mine.mode === 'frost');
+      setpointValue = mine && inRange(mine.setpoint) ? halves(mine.setpoint) : SETPOINT.fallback;
+      if (!on) state = 'frost';
+      else state = current !== null && current < setpointValue ? 'heat' : 'reached';
+    } else {
+      const modeReading = flag(h, 'mode');
+      const target = flag(h, 'target');
+      const ownerMode = flag(h, 'ownerMode');
+      const cut = flag(h, 'cut');
+      const relay = flag(h, 'heating');
+
+      // Rule 11 — what the guest asked in this stay; the house's confirmed order stands until a newer reading.
+      let wish = wishOf({ stamp: flag(h, 'stay'), mode: modeReading, setpoint: flag(h, 'setpoint'), arrival });
+      const done = confirmed.find((c) => c.equipmentId === h.heatingId);
+      const measured = h.roles.mode ? readingOf(h.heatingId, h.roles.mode) : null;
+      if (done && (!measured || Date.parse(done.answeredAt) > Date.parse(measured.measuredAt))) {
+        wish = { mode: done.mode, setpoint: done.setpoint };
+      }
+
+      // Rule 7 — an untouched room is on, at the recipe's comfort temperature (the heating's own target).
+      on = !(wish && wish.mode === 'frost');
+      const host = Boolean(ownerMode && typeof ownerMode.value === 'string' && ownerMode.value.trim() && ownerMode.value.toLowerCase() !== 'auto');
+      // Rules 6-7 — the guest's wish (comfort at a setpoint) when there is one for this stay, else what the room is aiming at.
+      const wished = wish && wish.mode === 'comfort' && inRange(wish.setpoint);
+      const targetValue = target && inRange(target.value) ? halves(target.value) : null;
+      setpointValue = wished ? halves(wish.setpoint) : (targetValue ?? SETPOINT.fallback);
+
+      state = 'reached';
+      if (host) state = 'host';
+      else if (cut && cut.value === 'window') state = 'window';
+      else if (!on) state = 'frost';
+      else if (relay && isTrue(relay.value)) state = 'heat';
+    }
+
     const formatted = number(setpointValue, 0.1, lang);
     const line = words.lines[state];
 

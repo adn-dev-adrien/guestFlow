@@ -44,6 +44,10 @@ function createBathSpacesModel(db) {
       .map((resource) => toSpace(resource, rows.get(Number(resource.id)) || null));
   }
 
+  /** The switched-on spaces, in the Studio's order (by name): what a demo session can show (specs/guest-app/guest-app-demo-mode.md rule 24). */
+  const listEnabled = () => db.prepare(`SELECT r.id AS id, r.name AS name, s.* FROM guest_app_bath_spaces s JOIN resources r ON r.id = s.resourceId AND r.priceType = 'per_hour'
+    WHERE s.enabled = 1 ORDER BY r.name, r.id`).all().map((row) => toSpace({ id: row.id, name: row.name }, row));
+
   function get(resourceId) {
     const resource = resourceOf(resourceId);
     return resource ? toSpace(resource, rowOf(resourceId)) : null;
@@ -84,7 +88,7 @@ function createBathSpacesModel(db) {
 
   /** The items of the shop the resource's proposed options and the app's sell switch agree on, see `bathShop.js`. */
   return {
-    exists, findEnabled, get, listAll, publishedPages, save,
+    exists, findEnabled, get, listAll, listEnabled, publishedPages, save,
   };
 }
 

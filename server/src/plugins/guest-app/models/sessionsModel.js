@@ -50,9 +50,10 @@ function createSessionsModel(db) {
   /** Demo mode — a session that could not open is taken back. */
   const remove = (id) => db.prepare('DELETE FROM guest_sessions WHERE id = ?').run(Number(id)).changes;
 
-  /** Demo mode rule 7 — the lodging and the moment a demo session shows. */
-  function switchDemo(id, { propertyId, moment }) {
-    db.prepare("UPDATE guest_sessions SET propertyId = ?, demoMoment = ? WHERE id = ? AND origin = 'demo'").run(Number(propertyId), moment, Number(id));
+  /** Demo mode rules 7, 27 — the lodging (`propertyId`) or the « Mon bain » space (`resourceId`) and the moment a demo session shows: exactly one of the two targets. */
+  function switchDemo(id, { propertyId = null, resourceId = null, moment }) {
+    db.prepare("UPDATE guest_sessions SET propertyId = ?, demoResourceId = ?, demoMoment = ? WHERE id = ? AND origin = 'demo'")
+      .run(resourceId === null ? Number(propertyId) : null, resourceId === null ? null : Number(resourceId), moment, Number(id));
     return byId(id);
   }
 

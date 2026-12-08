@@ -65,7 +65,7 @@ export default function DemoLinkSection() {
     <Section
       id="demo"
       title="Lien de démo"
-      description="Un séjour fictif, sans paiement ni effet réel. À montrer, pas à envoyer à un voyageur."
+      description="Un séjour ou une séance de bain fictifs, sans paiement ni effet réel. À montrer, pas à envoyer à un voyageur."
     >
       {error ? <ErrorAlert message={error} /> : null}
       {notice ? <Alert severity="success" onClose={() => setNotice(null)}>{notice}</Alert> : null}

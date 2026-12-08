@@ -10,6 +10,7 @@ const sdk = require('../../sdk');
 const registry = require('../../sdk/registry');
 const comeToEstate = require('../comeToEstate');
 const gate = require('../gate');
+const { DEMO_GATE_CODE } = require('../demoStay');
 const labels = require('../orderLabels');
 const { isNight } = require('../sun');
 const { languageOf } = require('../language');
@@ -74,6 +75,7 @@ function stateOf(booking, window, at) {
 function buildBathSessionController({
   sessions, sessionLinks, bathSpaces, orders, items, serviceHours, guestSession, access, payments, push, guestHost, maxOrderTotal, settingsStore, now,
   appName = () => null, readGateUrl = gate.keyUrlOf, mediaPath = () => null, translator = null, db,
+  demoOrders = () => null, demoCommands = () => null, demoBlock = () => ({}),
   suggestions = (resourceId) => sdk.coreModule('suggestedArticles').resolve({ context: { kind: 'resource', id: resourceId }, customerContext: 'external' }),
 }) {
   const unknownCode = (res) => fail(res, refusal(404, 'CODE_NOT_FOUND', 'unknownCode'));
@@ -132,9 +134,12 @@ function buildBathSessionController({
   // ---------------------------------------------------------------- « Ma séance »
   const dayLabel = (date, lang) => labels.dayLabel(date, lang);
 
+  /** The hour after the session, judged on the real planning — for a demo session (specs/guest-app/guest-app-demo-mode.md rule 30) given the fictitious session instead of a booking id. */
+  const quoteExtension = (guest) => offer().extendQuote(guest.demo ? { session: guest.booking, now: now() } : { bookingId: guest.booking.bookingId, now: now() });
+
   function extendOffer(guest, lang) {
     const W = EXTEND_WORDS[lang] || EXTEND_WORDS.fr;
-    const quoted = offer().extendQuote({ bookingId: guest.booking.bookingId, now: now() });
+    const quoted = quoteExtension(guest);
     if (!quoted.ok) return { offered: false, reason: quoted.code };
     return {
       offered: true, label: W.action, until: W.until(clock(quoted.endTime, lang)), priceCents: quoted.totalCents, priceLabel: labels.priceLabel(quoted.totalCents / 100, lang), endTime: quoted.endTime,
@@ -168,6 +173,8 @@ function buildBathSessionController({
   }
 
   function gateStateOf(guest, lang) {
+    // Demo mode rule 31 — the fictitious gate: a keypad code in the app, the key of no session is read or listed.
+    if (guest.demo) return guest.mode === 'session' ? { state: 'demo', code: DEMO_GATE_CODE } : { state: 'outside' };
     const state = guest.mode === 'session' ? gate.gateState({ mode: 'stay', reservationId: `session-${guest.booking.bookingId}` }, readGateUrl) : { state: 'outside' };
     return { ...state, ...(gate.stateLabel(state.state, lang) ? { stateLabel: gate.stateLabel(state.state, lang) } : {}) };
   }
@@ -185,7 +192,9 @@ function buildBathSessionController({
     const tiles = tilesOf(shown).map((tile) => {
       if (tile.key !== 'gate') return tile;
       const state = gateStateOf(guest, lang);
-      return { ...tile, state: state.state, ...(state.url ? { url: state.url } : {}), ...(state.stateLabel ? { stateLabel: state.stateLabel } : {}) };
+      return {
+        ...tile, state: state.state, ...(state.url ? { url: state.url } : {}), ...(state.code ? { code: state.code } : {}), ...(state.stateLabel ? { stateLabel: state.stateLabel } : {}),
+      };
     });
     const card = cardOf(guest, lang);
     const words = ENDED_WORDS[lang] || ENDED_WORDS.fr;
@@ -197,6 +206,7 @@ function buildBathSessionController({
       language: lang,
       isNight: isNight(at),
       tiles,
+      ...(guest.demo ? demoBlock(guest) : {}),
       guest: { firstName: guest.booking.firstName },
       session: card,
       ...(guest.mode === 'before' ? { opensAt: guest.window.start.toISOString() } : {}),
@@ -234,7 +244,7 @@ function buildBathSessionController({
     if (!gate.gateLive()) return res.status(404).json({ error: 'PLUGIN_INACTIVE', plugin: gate.GATE_PLUGIN });
     if (!shownKeysOf({ guest: { ...req.guest, mode: 'session' } }).includes('gate')) return fail(res, refusal(404, 'MODULE_OFF', 'moduleOff'));
     const state = gateStateOf(req.guest, languageOf(req, null));
-    return publicHttp.ok(res, { state: state.state, ...(state.url ? { url: state.url } : {}) });
+    return publicHttp.ok(res, { state: state.state, ...(state.url ? { url: state.url } : {}), ...(state.code ? { code: state.code } : {}) });
   }
 
   // ---------------------------------------------------------------- the shop (rules 15-18)
@@ -500,6 +510,22 @@ function buildBathSessionController({
     }
   }
 
+  /**
+   * Demo mode rules 29-30 — an order judged like a real one, then answered as a confirmed one written nowhere: no `guest_orders` row, no line on a booking's document, no payment link, no resource
+   * booking, no push. A card order needs an active provider, like the real path (`CARD_UNAVAILABLE`). The guard sits before the first side effect of `settle`.
+   */
+  function simulate(res, guest, {
+    lines, total, deliverAt, payment, clientKey,
+  }, afterwards = () => {}) {
+    const free = total <= 0;
+    if (!free && payment === 'card' && !paymentProviders.active()) return fail(res, refusal(409, 'CARD_UNAVAILABLE', 'cardToOnSite'));
+    const simulated = demoOrders().add(guest.session.id, {
+      resourceBookingId: null, payment: free ? 'none' : payment, status: 'confirmed', lines, total, deliverAt, clientKey, createdAt: now().toISOString(), deliverMoved: 0, amendmentsJson: null,
+    });
+    afterwards();
+    return publicHttp.ok(res, { orderId: simulated.id, status: 'confirmed', demo: true });
+  }
+
   const create = guarded(async (req, res) => {
     const error = linesError(req.body, { withPayment: true });
     if (error) return fail(res, error);
@@ -508,7 +534,12 @@ function buildBathSessionController({
     const clientKey = rawKey || null;
     const { guest } = req;
     const lang = languageOf(req, null);
-    const earlier = clientKey ? orders().findByClientKey(guest.session.id, clientKey) : null;
+    // Demo mode rule 29 — a replayed key answers the simulated order it made.
+    if (guest.demo && clientKey) {
+      const simulated = demoOrders().findByClientKey(guest.session.id, clientKey);
+      if (simulated) return publicHttp.ok(res, { orderId: simulated.id, status: 'confirmed', demo: true });
+    }
+    const earlier = clientKey && !guest.demo ? orders().findByClientKey(guest.session.id, clientKey) : null;
     if (earlier) return replay(res, earlier);
     if (!ordersOpen(guest)) return fail(res, closedRefusal());
     const out = quoteOf(guest, req.body, lang);
@@ -522,6 +553,7 @@ function buildBathSessionController({
     const ceiling = Number(maxOrderTotal()) || 500;
     if (total > ceiling) return fail(res, refusal(400, 'ORDER_LIMIT', 'maxTotal', { amount: labels.priceLabel(ceiling, lang) }));
     if (total > 0 && req.body.payment === 'none') return fail(res, invalid('choosePayment'));
+    if (guest.demo) return simulate(res, guest, { lines: snapshot(out), total, deliverAt: out.deliverAt, payment: req.body.payment, clientKey });
     return settle(req, res, {
       guest, lines: snapshot(out), total, deliverAt: out.deliverAt, payment: req.body.payment, clientKey, lang,
     });
@@ -537,6 +569,7 @@ function buildBathSessionController({
     if (order.status === 'paid_conflict') notices.push(T.conflict);
     return {
       id: order.id,
+      ...(order.demo ? { demo: true } : {}),
       createdAt: order.createdAt,
       deliverAt: order.deliverAt,
       lines: order.lines.map(({ needsStaff, ...l }) => ({ ...l, label: labels.lineLabel(l, lang), totalLabel: labels.priceLabel(l.total, lang) })),
@@ -561,10 +594,13 @@ function buildBathSessionController({
 
   function list(req, res) {
     const lang = languageOf(req, null);
-    return publicHttp.ok(res, { orders: orders().listForBooking(req.guest.booking.bookingId).map((o) => orderView(o, lang, req.guest.booking)) });
+    // Demo mode rule 11 — the session's simulated orders, from memory.
+    const mine = req.guest.demo ? demoOrders().list(req.guest.session.id) : orders().listForBooking(req.guest.booking.bookingId);
+    return publicHttp.ok(res, { orders: mine.map((o) => orderView(o, lang, req.guest.booking)) });
   }
 
   const ownOrder = (req) => {
+    if (req.guest.demo) return demoOrders().find(req.guest.session.id, req.params.id);
     const id = /^\d+$/.test(String(req.params.id)) ? Number(req.params.id) : NaN;
     const order = Number.isInteger(id) ? orders().findById(id) : null;
     return order && Number(order.resourceBookingId) === Number(req.guest.booking.bookingId) ? order : null;
@@ -575,6 +611,7 @@ function buildBathSessionController({
   async function read(req, res) {
     let order = ownOrder(req);
     if (!order) return notFound(res);
+    if (req.guest.demo) return publicHttp.ok(res, orderView(order, languageOf(req, null), req.guest.booking));
     const at = now().getTime();
     if (order.status === 'awaiting_payment' && order.paymentLinkId && !(at - (refreshedAt.get(order.paymentLinkId) || -Infinity) < REFRESH_MS)) {
       refreshedAt.set(order.paymentLinkId, at);
@@ -587,6 +624,11 @@ function buildBathSessionController({
   async function abandon(req, res) {
     const order = ownOrder(req);
     if (!order) return notFound(res);
+    // Demo mode rule 11 — giving a simulated order up removes it, its lines back in the cart like an abandoned one.
+    if (req.guest.demo) {
+      demoOrders().remove(req.guest.session.id, order.id);
+      return publicHttp.ok(res, orderView({ ...order, status: 'abandoned' }, languageOf(req, null), req.guest.booking));
+    }
     if (order.status !== 'awaiting_payment') return fail(res, refusal(409, 'ORDER_NOT_PENDING', 'orderNotPending'));
     const moved = orders().markAbandoned(order.id, now());
     if (moved && order.paymentLinkId) {
@@ -634,7 +676,7 @@ function buildBathSessionController({
 
   function extendQuote(req, res) {
     const lang = languageOf(req, null);
-    const quoted = offer().extendQuote({ bookingId: req.guest.booking.bookingId, now: now() });
+    const quoted = quoteExtension(req.guest);
     if (!quoted.ok) return fail(res, extendRefusal(quoted.code));
     return publicHttp.ok(res, {
       lines: [{ kind: EXTENSION_KIND, title: (EXTEND_WORDS[lang] || EXTEND_WORDS.fr).action, quantity: 1, total: quoted.totalCents / 100, totalLabel: labels.priceLabel(quoted.totalCents / 100, lang) }],
@@ -651,15 +693,25 @@ function buildBathSessionController({
     if (rawKey !== undefined && !CLIENT_KEY.test(rawKey)) return fail(res, invalid('invalidRequest'));
     const { guest } = req;
     const lang = languageOf(req, null);
-    const earlier = rawKey ? orders().findByClientKey(guest.session.id, rawKey) : null;
+    if (guest.demo && rawKey) {
+      const simulated = demoOrders().findByClientKey(guest.session.id, rawKey);
+      if (simulated) return publicHttp.ok(res, { orderId: simulated.id, status: 'confirmed', demo: true });
+    }
+    const earlier = rawKey && !guest.demo ? orders().findByClientKey(guest.session.id, rawKey) : null;
     if (earlier) return replay(res, earlier);
-    const quoted = offer().extendQuote({ bookingId: guest.booking.bookingId, now: now() });
+    const quoted = quoteExtension(guest);
     if (!quoted.ok) return fail(res, extendRefusal(quoted.code));
     const total = quoted.totalCents / 100;
     const title = (EXTEND_WORDS[lang] || EXTEND_WORDS.fr).action;
     const line = {
       kind: EXTENSION_KIND, id: 0, title, quantity: 1, unitPrice: total, total, totalLabel: labels.priceLabel(total, lang), fromEnd: guest.booking.end, endTime: quoted.endTime,
     };
+    // Demo mode rule 30 — offered and refused by the real rules above; confirmed, it writes nothing and the demo session remembers its new end.
+    if (guest.demo) {
+      return simulate(res, guest, {
+        lines: [line], total, deliverAt: null, payment: total <= 0 ? 'none' : body.payment, clientKey: rawKey || null,
+      }, () => demoCommands().extend(guest.session.id, `${guest.lodging.resourceId}:${guest.session.demoMoment}`));
+    }
     return settle(req, res, {
       guest, lines: [line], total, deliverAt: null, payment: total <= 0 ? 'none' : body.payment, clientKey: rawKey || null, lang, extension: true,
     });

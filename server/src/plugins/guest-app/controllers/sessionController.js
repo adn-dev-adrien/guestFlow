@@ -57,7 +57,7 @@ function buildSessionController({
   lodgings, sessions, stays, stayLinks, orders, guestSession, soliomapUrl, soliomapFeed, now, readGateUrl = gate.keyUrlOf, readGateStart = gate.keyStartOf,
   demoLinks = () => ({ findLiveByToken: () => null }),
   appName = () => null, soliomapEmbed = () => false, bathCards = () => [], arrivalCard = () => null, estateCard = () => null, homeReady = () => false, publishedPlaces = () => 0,
-  pending = () => null, shareUrl = () => null, visitKeys = () => [],
+  pending = () => null, shareUrl = () => null, visitKeys = () => [], visitMe = () => null, demoBlock = () => ({}), bathSpaces = () => ({ findEnabled: () => null }),
 }) {
   function factsOf(lodging) {
     return {
@@ -107,6 +107,8 @@ function buildSessionController({
 
   function answer(res, { mode, lodging, opensAt, ended }) {
     return publicHttp.ok(res, {
+      // A « Mon bain » space (a demo session shown on one) answers like the link of an outside booking.
+      ...(lodging.kind === 'bath' ? { kind: 'session' } : {}),
       mode,
       lodging: lodgingView(lodging),
       ...(opensAt ? { opensAt: opensAt.toISOString() } : {}),
@@ -199,7 +201,9 @@ function buildSessionController({
     const current = guestSession.load(req);
     if (current && current.demo && Number(current.session.demoLinkId) === Number(link.id)) {
       guestSession.setCookie(res, current.token, new Date(current.session.expiresAt));
-      return answer(res, { mode: current.mode, lodging: current.lodging, ended: Boolean(current.ended) });
+      return answer(res, {
+        mode: current.mode, lodging: current.lodging, opensAt: current.mode === 'before' ? current.window.start : null, ended: Boolean(current.ended) || current.mode === 'ended',
+      });
     }
     const at = now();
     const { token, session } = sessions().create({
@@ -271,13 +275,7 @@ function buildSessionController({
       mode, appName: String(appName() || '').trim() || DEFAULT_APP_NAME, lodging: lodgingView(lodging), language: lang, isNight: isNight(at), tiles,
     };
     // Demo mode rule 8 — only a demo session says so, and which lodgings and moments it can switch to.
-    const demo = req.guest.demo ? {
-      demo: {
-        moment: req.guest.session.demoMoment,
-        lodgings: lodgings().listEnabled().map((l) => ({ propertyId: l.propertyId, name: l.name })),
-      },
-      ...(req.guest.ended ? { ended: true } : {}),
-    } : {};
+    const demo = req.guest.demo ? { ...demoBlock(req.guest), ...(req.guest.ended ? { ended: true } : {}) } : {};
     // Rule 3 — a visitor learns nothing of any stay, not even that one starts today.
     if (!stay) return publicHttp.ok(res, { ...base, ...demo, welcome: welcomeLine(lodging.name, lang) });
     const opening = mode === 'preArrival' ? openingToday(stay, window, at) : null;
@@ -352,17 +350,20 @@ function buildSessionController({
   }
 
   /**
-   * Demo mode rule 7 — `POST /sessions/demo/switch { propertyId, moment }`: the lodging and the moment a demo session shows, answered like `/me`.
-   * Any other session is refused: it has nothing to switch.
+   * Demo mode rules 7, 27 — `POST /sessions/demo/switch { propertyId, moment }` or `{ resourceId, moment }`: the lodging or the « Mon bain » space and the moment a demo session shows, answered
+   * like `/me` (the lodging's or the space's). Exactly one target; any other session is refused: it has nothing to switch.
    */
   async function switchDemo(req, res) {
     if (!req.guest.demo) return fail(res, refusal(403, 'NOT_A_DEMO', 'notADemo'));
-    const { propertyId, moment } = req.body && typeof req.body === 'object' ? req.body : {};
-    const lodging = Number.isInteger(propertyId) ? lodgings().findEnabled(propertyId) : null;
-    if (!lodging || !isMoment(moment)) return fail(res, refusal(400, 'INVALID_INPUT', 'invalidDemoChoice'));
-    sessions().switchDemo(req.guest.session.id, { propertyId: lodging.propertyId, moment });
+    const { propertyId, resourceId, moment } = req.body && typeof req.body === 'object' ? req.body : {};
+    const lodgingAsked = propertyId !== undefined && propertyId !== null;
+    const spaceAsked = resourceId !== undefined && resourceId !== null;
+    const lodging = lodgingAsked && !spaceAsked && Number.isInteger(propertyId) ? lodgings().findEnabled(propertyId) : null;
+    const space = spaceAsked && !lodgingAsked && Number.isInteger(resourceId) ? bathSpaces().findEnabled(resourceId) : null;
+    if ((!lodging && !space) || !isMoment(moment)) return fail(res, refusal(400, 'INVALID_INPUT', 'invalidDemoChoice'));
+    sessions().switchDemo(req.guest.session.id, space ? { resourceId: space.resourceId, moment } : { propertyId: lodging.propertyId, moment });
     req.guest = guestSession.load(req);
-    return me(req, res);
+    return req.guest.kind === 'session' ? visitMe(req, res) : me(req, res);
   }
 
   /** The keys a lodging shows a session of this mode. */

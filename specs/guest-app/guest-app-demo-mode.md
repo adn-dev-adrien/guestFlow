@@ -2,13 +2,14 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Implemented |
+| **Status** | Implemented — amendment 3.E-3.F (heating, « Mon bain ») **Implemented** 2026-12-08 |
 | **Branch** | `feature/guest-app-demo-mode` |
 | **Created** | 2026-11-27 |
 | **Author** | Adrien |
 | **Related PR** | (link once opened) |
 
 Summary for review: `docs/specs/2026-11-27-guest-app-demo-mode.html` (interactive).
+Amendment 2026-12-08 (heating and « Mon bain » in the demo): `docs/specs/2026-12-08-guest-app-demo-heating-bath.html` (interactive).
 
 ---
 
@@ -111,6 +112,75 @@ lights — and nothing leaves the screen: no fiche, no payment, no planning, no 
 20. **The sheet's choices are toggle buttons** _(added 2026-11-28, loop R26)_: each lodging and moment is a plain button with
     `aria-pressed` inside a labelled `group`, one tab stop each (the sheet is not an ARIA radiogroup, which would owe arrow keys).
 
+### 3.E Heating in the demo _(amendment 2026-12-08, Adrien: « simulé comme les lumières »)_
+
+Found 2026-12-08: the demo showed the gîte's rooms as plain tiles. `guest-app-heating-control.md` shipped with the
+demo switched off on purpose (`homeController.read` passes `heating: !req.guest.demo`, `switchHeating` refuses a demo
+session) and its spec never said so. The demo is the real app with its effects stubbed on the server (rules 9-15); the
+heating joins that pattern.
+
+21. **The rooms with a heating are pilotable in a demo `stay` moment.** In « Pendant le séjour », every room the Studio
+    gave a heating (heating rule 12) is shown pilotable — first in « Pièces », enriched tile, room page — whatever the
+    house's `preheated` fact (heating rules 1-2): that fact belongs to the real stays, and the demo shows what a guest
+    would get during a winter stay. « Avant l'arrivée » and « Après le départ » follow the real rule (no `stay` mode →
+    plain tiles, heating rule 3).
+22. **Readings are real, the heating state is the demo's own.** Temperature, humidity, min · max and the 10-hour
+    curve are the house's (rule 9). The switch and the setpoint start where a guest finds them at arrival (heating
+    rule 7: on, at the recipe's comfort temperature, 20 °C) and then follow only this session's simulated orders —
+    never the house's current mode, the owner's pill or another stay's wish, so the demo is never locked by
+    « Réglé par l'hôte » or « Fenêtre ouverte ». The state chip reads from the real temperature against the demo
+    setpoint: « Hors gel » when off, « À température » when the reading is at or above the setpoint, else « Chauffe ».
+23. **Orders are simulated like a light (rule 13).** `POST /home/heating/:roomId` on a demo session judges the body
+    exactly like a real order — same `400` / `422` refusals (« Saisir un nombre », « Entre 17 et 22 °C », « Par pas de
+    0,5 °C ») and the same 12-per-10-min budget, keyed on the demo session — then answers an accepted command that
+    `GET /home/commands/:id` reports done after ~1 s; the page then shows the new mode and setpoint for this session.
+    `homeData().queueCommand` is never called: nothing reaches Sowel. The app's debounce, « Envoi… » and
+    « Consigne réglée à 20,5 °C » are unchanged.
+
+### 3.F « Mon bain » in the demo _(amendment 2026-12-08, Adrien: « dans la feuille Démo »)_
+
+24. **One link, one more choice.** The demo sheet (rule 16) lists, under « Logement », the enabled lodgings and,
+    under a second heading « Bain hors séjour », every enabled « Mon bain » space (`guest-app-bath-session-access.md`
+    rule 20) by its resource name. The « Moment » row reads « Avant la séance » / « Pendant la séance » / « Après la
+    séance » when a bath space is chosen (stored as the same three values, `preArrival` / `stay` / `ended`). The bar
+    reads « Démo · Bain nordique · Pendant la séance ». No bath space enabled → the heading is not shown.
+25. **The session is built by the server, never stored** (as rule 5). `demoVisit(space, moment, now)` returns the
+    shape of `resourceBookingOffer.sessionOf` with `bookingId: null`, `demo: true`: first name « Camille »,
+    2 people, the space's resource, a 2-hour session placed around the current instant (Europe/Paris, half-hour grid):
+    - `preArrival` — starts 4 h after the next half hour (the session window, −3 h, opens in about 1 h);
+    - `stay` — started at the last half hour, under way (`arrivedAt` set → « En cours »);
+    - `ended` — ended more than 2 h ago, so its window is closed (→ the thank-you screen).
+    The window and the mode come from the real `windowOfSession` / `resolveVisit`, so « Mon bain » shows what a real
+    session shows at that moment. No `resource_bookings` row, no client, no session link, no hold.
+26. **Demo session row.** The demo `guest_sessions` row carries `demoResourceId` (the bath space shown) and
+    `propertyId` NULL, or `propertyId` and `demoResourceId` NULL for a lodging — exactly one. The middleware attaches
+    `req.guest = { kind: 'session', demo: true, booking: demoVisit(…), lodging: <the space>, window, mode }`. A bath
+    space switched off while shown falls back to the first enabled lodging (rule 4 when none is left).
+27. **Switching.** `POST /public/v1/guest/sessions/demo/switch` takes `{ propertyId, moment }` **or**
+    `{ resourceId, moment }`, exactly one target (`400 INVALID_INPUT` otherwise). The app reloads like a lodging switch:
+    home, cart emptied, every screen remounted. `/me`'s `demo` block gains `bathSpaces: [{ resourceId, name }]` and
+    `target: { kind: 'lodging' | 'session', id }`.
+28. **Reads are real** (rule 9): « Ma séance » (resource name, hours, state, countdown, itinerary), « Infos
+    pratiques » (the space's published booklet), contacts, the shop's items and prices (the real `priceLines`), the
+    delivery times (the real session-bound picker on the fictitious hours and the real service hours — a demo opened
+    outside the service hours honestly offers no time), the thank-you screen and its two website links.
+29. **Orders are simulated** (rules 10-11, 17, 19): a demo « Mon bain » order is judged like a real one
+    (`DELIVERY_OUTSIDE_SESSION`, closed orders, sold-out, `maxOrderTotal`, `CARD_UNAVAILABLE`) then answered from
+    `demoOrders` with « Démo : rien n'a été commandé ni payé. ». « À régler sur place » and « Payer par carte » both end
+    on the confirmation; no `guest_orders` row, no line on any document, no payment link, no staff push.
+30. **« Prolonger d'une heure » is simulated on the real planning.** Offered and refused by the real rules — the
+    hour after the fictitious end must be free on the resource's real planning and before its closing hour, and the
+    request must come 15 min before the end (`NEXT_HOUR_TAKEN`, `CLOSED`, `TOO_LATE`). The price is the real quote
+    (`extendQuote` given the fictitious session instead of a booking id). Confirmed, it writes nothing: the demo
+    session remembers its new end in memory (with its simulated orders, rule 11), so the card reads « jusqu'à 22:00 »,
+    the delivery times widen and the next hour can be asked again on the same terms.
+31. **The gate is fictitious** (rule 12): in « Pendant la séance » the « Portail » tile opens the same in-app sheet
+    (code 1234, « Démo : aucun portail n'est ouvert. »); « Avant la séance » shows the real « Votre accès se prépare »
+    with the fictitious window's hours. `gate.keyUrlOf` is never called, no `session-<id>` key is listed for Sowel.
+32. **The guard stays on the server** (rule 15): every write path of « Mon bain » (`bathSessionController`: orders,
+    abandon, extension, card callback) checks `req.guest.demo` before any side effect; the census test of rule 15
+    covers them.
+
 **Edge cases:**
 - A lodging disabled while shown → the next request falls back to the first enabled lodging; none left → rule 4.
 - The demo link regenerated while a phone is on it → `SESSION_EXPIRED`, the stored old link answers
@@ -119,6 +189,9 @@ lights — and nothing leaves the screen: no fiche, no payment, no planning, no 
 - A bath slot taken for real while it sits in a demo cart → the demo order is refused like a real one would be.
 - `preArrival` / `ended` moment → the shop, orders and gate behave as the real rules say for that moment (no gate,
   shop and orders open before arrival and collected at the arrival, visitor mode after).
+- _(2026-12-08)_ A demo « Pendant la séance » opened at 23:30 → the fictitious session crosses midnight; its date is the
+  start's, the window helpers handle it as a real late session. « Prolonger » is then refused `CLOSED` by the real closing hour.
+- _(2026-12-08)_ A demo heating room whose device is gone from the catalogue → plain tile, as a real stay.
 
 ---
 
@@ -148,7 +221,18 @@ lights — and nothing leaves the screen: no fiche, no payment, no planning, no 
 | — | `qrPoster.js` | T | `demoLinkUrl(host, token)` |
 | — | `migrations.js` | T | Table `guest_demo_links`; columns `guest_sessions.demoLinkId`, `guest_sessions.demoMoment` |
 
-No core file is touched. No new dependency.
+| — | `demoStay.js` | T | _(2026-12-08)_ `demoVisit(space, moment, now)` → the fictitious outside session (rule 25) |
+| — | `demoCommands.js` | T | _(2026-12-08)_ Heating commands `{ kind: 'heating', payload }` beside the lights; `settledHeating(sessionId)` → the demo mode / setpoint of each room (rules 22-23); a demo session's extended end (rule 30) |
+| — | `homeView.js` | T | _(2026-12-08)_ `demoHeating` input: in a demo `stay`, the rooms with a heating are pilotable with the demo's state, the chip read from the real temperature (rules 21-22) |
+| `controllers/` | `homeController.js` | T | _(2026-12-08)_ `read` builds the heating for a demo session; `switchHeating` judges then simulates (rule 23) |
+| `middleware/` | `guestSession.js` | T | _(2026-12-08)_ `loadDemo` builds a session guest when `demoResourceId` is set (rule 26) |
+| `controllers/` | `sessionController.js` | T | _(2026-12-08)_ switch with `resourceId`; `/me` `demo.bathSpaces`, `demo.target` (rule 27) |
+| `controllers/` | `bathSessionController.js` | T | _(2026-12-08)_ Demo branches: orders and abandon from `demoOrders`, extension simulated on the real quote, gate sheet (rules 28-32) |
+| `models/` | `sessionsModel.js`, `bathSpacesModel.js` | T | _(2026-12-08)_ `switchDemo` with a resource; `listEnabled` of the bath spaces in the Studio's order |
+| — | `migrations.js` | T | _(2026-12-08)_ `guest_sessions.demoResourceId INTEGER NULL` (ADD COLUMN, idempotent) |
+| `plugins/hourly-resources/` | `sessionAccess.js` | T | _(2026-12-08)_ `extendQuote({ session, now })` accepts a fictitious session (no booking id, nothing excluded) — SDK optional member widened |
+
+No core file is touched. No new dependency. _(2026-12-08)_ The `resourceBookingOffer.extendQuote` optional member is widened (SDK minor bump; `guest-app` and `hourly-resources` bump and ask for it).
 
 ### 4.2 Client side
 
@@ -164,6 +248,13 @@ No core file is touched. No new dependency.
 | guest `hooks/useSession.jsx`, `services/api.js`, `pages/GateScreens.jsx` | — | T | `openDemo` / `switchDemo`, the demo link kept on the device and exchanged again, the « Aucun logement… » screen |
 | studio `components/DemoLinkSection.jsx` | — | C | « Lien de démo » card: QR, copy, open, regenerate (rule 2); used once by `pages/SettingsPage` |
 
+| guest `components/DemoBar.jsx` | — | T | _(2026-12-08)_ « Bain hors séjour » heading, moment labels per kind, the bar's label (rule 24) |
+| guest `hooks/useSession.jsx`, `services/api.js` | — | T | _(2026-12-08)_ `switchDemo({ resourceId, moment })` |
+| guest `pages/SessionHome.jsx`, `components/ExtendSheet.jsx`, `pages/SessionOrdersPage.jsx` | — | T | _(2026-12-08)_ Gate sheet `state: 'demo'`, « Démo » chip and confirmation line on orders and extension (rules 29-31) |
+| studio `components/DemoLinkSection.jsx` | — | T | _(2026-12-08)_ Line: « Un séjour ou une séance de bain fictifs, sans paiement ni effet réel. À montrer, pas à envoyer à un voyageur. » |
+
+The heating pages (`HomeAutomationPage`, `HeatingRoomPage`, `SetpointStepper`) are unchanged: the server shapes the demo.
+
 **Component reuse:** `DemoBar` is specific to the demo (one use). It reuses the guest app's `BottomSheet`,
 `StatusChip` and the Studio's existing link/QR card pattern (the lodging poster card).
 
@@ -178,12 +269,18 @@ No core file is touched. No new dependency.
 | GET | `/api/guest-app/studio/demo-link` | admin | — | `{ url, qrDataUri, createdAt }` (created on first call; 409 while the app has no address) |
 | POST | `/api/guest-app/studio/demo-link/regenerate` | admin | — | `{ url, qrDataUri, createdAt }` |
 
+| POST | `/public/v1/guest/sessions/demo/switch` _(2026-12-08)_ | demo session | `{ propertyId, moment }` or `{ resourceId, moment }` | the `/me` payload; 400 `INVALID_INPUT` with both or neither |
+| POST | `/public/v1/guest/home/heating/:roomId` _(2026-12-08)_ | demo session | unchanged | `202` `{ id: 'demo-<n>' }`; the real `400` / `422` / `429` refusals |
+| POST | `/public/v1/guest/session/extend` _(2026-12-08)_ | demo session | unchanged | the confirmation marked `demo: true`, nothing written |
+
 Orders, quote, slots, home: unchanged contracts; demo answers carry `demo: true` (an order's `orderId` / `status: 'confirmed'`, the simulated orders of « Mes commandes »). `/me` of a demo session in the « ended » moment also carries `ended: true` (a real visitor session learns it from the exchange of its link). A demo light command answers `202` with an `id` of the form `demo-<n>`.
 
 ## 5. Data model
 
 - `guest_demo_links(id, tokenEncrypted, tokenHash UNIQUE, createdAt, revokedAt)` — one live row at a time.
 - `guest_sessions.demoLinkId INTEGER NULL`, `guest_sessions.demoMoment TEXT NULL` — set only when `origin = 'demo'`.
+- _(2026-12-08)_ `guest_sessions.demoResourceId INTEGER NULL` — a demo session on a bath space (rule 26). A plain
+  `ADD COLUMN`: `propertyId` is already nullable since the « Mon bain » rebuild; existing rows read NULL (a lodging demo).
 
 Plugin tables only; existing rows untouched (NULL). Changelog `Migration` note. The origin CHECK of `guest_sessions` has to allow `demo` and SQLite cannot alter a CHECK in place: migration `guest_app_demo_mode_v7` rebuilds the table inside its transaction with every row copied (the pattern of `guest_orders_v3`), and is idempotent.
 
@@ -195,7 +292,7 @@ before the chevron. The sheet is the app's standard bottom sheet (full width on 
 
 ## 7. Test plan
 
-Implemented: **46 server tests**, **16 guest app tests**, **4 studio tests** (below).
+Implemented: **46 server tests**, **16 guest app tests**, **4 studio tests** (below). Amendment 2026-12-08: **35 server tests** (`guest-app-demo-heating-bath.unit.test.js`) and **4** in `hourly-resources`, **12 guest app tests** (7 + 5); the studio card's copy test follows the new line.
 
 ### Server unit tests — `server/src/plugins/guest-app/tests/guest-app-demo-mode.unit.test.js`
 
@@ -220,11 +317,30 @@ Implemented: **46 server tests**, **16 guest app tests**, **4 studio tests** (be
 
 - the card, « Copier le lien », « Ouvrir », « Régénérer le lien » after a confirmation, the missing address.
 
+### Amendment 2026-12-08 — `server/src/plugins/guest-app/tests/guest-app-demo-heating-bath.unit.test.js`
+
+- rule 21: demo `stay` → the rooms with a heating are pilotable with `preheated` false; `preArrival` / `ended` → plain tiles.
+- rule 22: the readings are the house's; the switch starts on at 20 °C; a host pill or an open window of the house does not lock the demo; chip from the real temperature.
+- rule 23: the three `422`, the `400`, the 12-per-10-min budget on a demo session; a valid order never calls `queueCommand`; `commands/:id` done after the settle delay; the next `/home` shows the new setpoint.
+- rule 25: `demoVisit` for each moment at 10:00, 21:45 and 23:30, and across a DST change; mode derived = expected.
+- rules 26-27: switch lodging → bath space → lodging; both targets or neither → 400; a space switched off → falls back.
+- rule 29: a demo « Mon bain » order leaves `guest_orders`, the booking document, payment links and push untouched (counted before / after); `DELIVERY_OUTSIDE_SESSION` refused like a real one.
+- rule 30: extension offered and refused by the real planning (a real booking on the next hour → `NEXT_HOUR_TAKEN`); confirmed → no write, the card's end and the delivery times move for this session only.
+- rule 31: `keyUrlOf` never called; no `session-` key listed for a demo.
+- rule 32: the census of rule 15 includes the « Mon bain » write routes.
+- `hourly-resources`: `extendQuote({ session })` prices a fictitious session like a booking with the same hours.
+- §5: the `demoResourceId` migration keeps every session row and runs twice without harm.
+
+Client: `apps/guest/src/__tests__/DemoBar.demo-bath.test.jsx` (the second heading, moment labels per kind, switch with `resourceId`); `SessionHome.demo.test.jsx` (gate sheet, « Démo » line after an order and an extension).
+
 ### Manual UI verification
 
 - Studio: card, copy, open, regenerate (old link → « Ce code n'est pas reconnu »).
 - Phone (390 px) and desktop: switch both lodgings × three moments; order an option with each payment choice and a
   bath slot; check in GuestFlow that no fiche, planning, payment link or staff order moved; gate sheet; a light.
+- _(2026-12-08)_ La Granja « Pendant le séjour »: open a heated room, switch off / on, set 21,5 °C, type 23 (refused);
+  check in Sowel that nothing was received. « Bain nordique » × three moments at 390 px: order with each payment, extend
+  an hour, gate sheet, thank-you screen; check that no fiche « Passage », planning or staff order moved.
 
 ## 8. Out of scope
 
@@ -247,9 +363,29 @@ Implemented: **46 server tests**, **16 guest app tests**, **4 studio tests** (be
 - **The demo bar sends the app home** after a switch and empties the cart; the screens remount so every read starts again for the new lodging.
 - **A demo light** shows its simulated state on the Domotique page for the session (the readings of the other sensors stay the house's).
 
+### As built (2026-12-08) — the amendment
+
+- **Without the bookings plugin** (`hourly-resources` off, so no `resourceBookingOffer`), no « Mon bain » session can exist: the demo lists no bath space and a demo session on one falls back to the first lodging, as a space switched off (rule 26; review fix 2026-12-08 — `/me` answered 500 and the phone lost its demo bar).
+
+- **A session never crosses midnight** (rule 25). `windowOfSession` answers null for an end that does not follow its start on the same date, and a bath closes at 24:00, so the « placed around now, may cross midnight » of the edge case cannot be built as written. `demoVisit` ends the session at 24:00 instead: a `stay` or `ended` session starts earlier (22:00–24:00 at 23:30), a `preArrival` one is shorter. « Prolonger » is then refused `CLOSED` by the real closing hour, as the edge case wanted. The fall-back night (a wall clock the zone has twice reads back as its second occurrence) moves the session an hour away from « now » until its hours are unambiguous.
+- **« Avant la séance » has no gate tile**, exactly as a real session before its window (`bathModules.js`: the gate belongs to the `session` phase, `/gate` answers `{ state: 'outside' }`). Rule 31's « Votre accès se prépare » is the interactive mock's wording; the real app has nothing to show there, and the demo shows what a real session shows.
+- **The extension is remembered as a number of hours** (`demoCommands.extend` / `extraHours`, keyed on `resourceId:moment`), not as an absolute end: the fictitious session is re-anchored on the half-hour grid at every request, so a stored end would drift. Another choice (another space or moment) reads none; switching back to the same choice finds it again. It lives in `demoCommands` (dropped with the session), not in `demoOrders`.
+- **`extendQuote({ session })` judges only the hour after the fictitious end** on the real planning (`countConflicts`), not the whole range from the session's start: the fictitious hours hold no place and may coincide with a real booking (a real group in the bath at that very moment must not make the demo say « L'heure suivante est déjà réservée »). Only real bookings ending after the fictitious end count, and the resource's turnover is applied after the new end only (review fix 2026-12-08: a real session ending at the fictitious end, on a resource with a turnover, made the demo refuse « Prolonger »). The closing hour, the 15-minute rule and `ENDED` are the real ones. SDK 2.64.0 (minor: an optional member widened); `guest-app` 1.19.0 and `hourly-resources` 1.28.0 ask for it.
+- **`bathSpaces.listEnabled()` reads the spaces table, not `listAll`**: `listAll` filters on `resources.sellableExternally`, a column of `hourly-resources`, so the demo sheet would fail on a database where that plugin never ran.
+- **A refused switch target** (`propertyId` and `resourceId` together, neither, an unknown or disabled one, a moment outside the three) is a `400 INVALID_INPUT` whose copy is the lodging switch's (« Choose a lodging and a moment of the stay. »).
+- **A heating order in « Avant l'arrivée » / « Après le départ »** is refused `NOT_PILOTABLE` (the rooms stay plain there, rule 21); the `/home` page itself is gated by the modules of the mode, as for a real stay.
+- **The fictitious gate sheet** is one shared component (`DemoGateSheet`), used by the stay's home and the home of « Mon bain ».
+- **A demo extension lands on the order's confirmation** (`?confirmation=1`) so the line « Démo : rien n'a été commandé ni payé. » is read; a real extension still goes to the plain order page.
+
 ## 9. Open questions
 
 None open.
+
+### Resolved (2026-12-08, Adrien, in the dialog)
+
+- Heating in the demo: simulated like the lights (rules 21-23).
+- « Mon bain » in the demo: in the demo sheet, same link (rules 24-32).
+- Summary page (2026-12-08): proposal approved; heating always pilotable in a demo stay, its own state from 20 °C (rule 21-22); the fictitious session placed around the current time (rule 25); « Prolonger » judged on the real planning and closing hour (rule 30).
 
 ### Resolved (2026-11-27, Adrien)
 

@@ -7,7 +7,7 @@
 
 const sdk = require('../../sdk');
 const { deriveSession } = require('../currentStay');
-const { demoSession } = require('../demoStay');
+const { demoSession, demoVisitSession } = require('../demoStay');
 
 const { fail, refusal } = require('../refusals');
 const { deriveVisit } = require('../visitResolver');
@@ -32,7 +32,7 @@ const coreHttps = () => sdk.coreModule('securityConfig').shouldEnforceHttps();
 
 function buildGuestSession({
   sessions, stays, stayLinks, lodgings, now, httpsEnabled = coreHttps, demoLinks = () => ({ isLive: () => false }), onDemoGone = () => {},
-  sessionLinks = () => ({ isLive: () => false }), bathSpaces = () => ({ findEnabled: () => null }), bookingOf = () => null,
+  sessionLinks = () => ({ isLive: () => false }), bathSpaces = () => ({ findEnabled: () => null }), bookingOf = () => null, demoExtraHours = () => 0,
 }) {
   const setCookie = (res, token, expires) => setSessionCookie(res, token, expires, { secure: httpsEnabled() });
   const clearCookie = (res) => clearSessionCookie(res, { secure: httpsEnabled() });
@@ -47,8 +47,27 @@ function buildGuestSession({
       onDemoGone(session.id);
       return null;
     }
+    // Demo mode rules 25-26 — a session on a « Mon bain » space reads a fictitious outside session; a space switched off meanwhile falls back to the first lodging below.
+    const space = session.demoResourceId ? bathSpaces().findEnabled(session.demoResourceId) : null;
+    if (space) {
+      const built = demoVisitSession({
+        space, moment: session.demoMoment, now: at, extraHours: demoExtraHours(session.id, `${space.resourceId}:${session.demoMoment}`),
+      });
+      if (!built) return null;
+      return {
+        kind: 'session',
+        session: sessions().touch(session.id, { mode: built.mode, expiresAt: session.expiresAt, now: at }),
+        token,
+        stay: null,
+        window: built.window,
+        lodging: space,
+        mode: built.mode,
+        booking: built.booking,
+        demo: true,
+      };
+    }
     let current = session;
-    let lodging = lodgings().findEnabled(session.propertyId);
+    let lodging = session.propertyId ? lodgings().findEnabled(session.propertyId) : null;
     if (!lodging) {
       const [first] = lodgings().listEnabled();
       lodging = first ? lodgings().findEnabled(first.propertyId) : null;

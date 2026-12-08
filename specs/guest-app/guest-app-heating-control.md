@@ -37,6 +37,8 @@ device per room; 20 °C day and night by default; presence detection does not lo
 
 ### 3.A When guests may drive the heating
 
+_Demo mode (`guest-app-demo-mode.md` rules 21-23, 2026-12-08)_: a demo stay in the « stay » moment shows every room with a heating pilotable, whatever the pre-heat, with a state of its own (on at 20 °C) and simulated orders — judged by rules 8-10 below, never queued for the house.
+
 1. A room is **pilotable** when all hold: Studio gave it a heating (rule 12); the lodging is in `stay` mode
    (`guest-app.md` rule 2); and **at least one heating of the lodging was pre-heated for the current stay** (rule 2).
    The opening is lodging-wide and lasts **until departure**: a warm spell mid-stay does not close it (Q1 a).

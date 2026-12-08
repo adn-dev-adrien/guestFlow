@@ -100,11 +100,13 @@ function hourly(series, now) {
 }
 
 /**
- * `heating: false` (a demo session) shows plain rooms. `stay` (the guest's) and `confirmedHeating` feed the heating (rule 11
+ * `heating: false` shows plain rooms. `stay` (the guest's) and `confirmedHeating` feed the heating (rule 11
  * of specs/guest-app/guest-app-heating-control.md): a wish of another stay is ignored, a confirmed order shown.
+ * `demoHeating` (specs/guest-app/guest-app-demo-mode.md rules 21-22) is a demo session's simulated state, `[{ equipmentId, mode, setpoint }]`: the rooms with a heating are pilotable with it,
+ * whatever the house says; the readings stay the house's.
  */
 function buildHomeView({
-  blocks, catalog, readings, series, confirmed = [], confirmedHeating = [], stay = null, lastPollAt = null, now, lang = 'fr', heating = true,
+  blocks, catalog, readings, series, confirmed = [], confirmedHeating = [], stay = null, lastPollAt = null, now, lang = 'fr', heating = true, demoHeating = null,
 }) {
   const w = wordsOf(lang);
   const byId = new Map(catalog.map((e) => [e.id, e]));
@@ -141,6 +143,7 @@ function buildHomeView({
           clockAt: live ? parisClock(lastPollAt) : null,
           stay,
           confirmed: confirmedHeating,
+          demo: demoHeating,
         }) : new Map();
         const rooms = items.map(({ equipmentId, item }) => {
           const r = roles('rooms', equipmentId);

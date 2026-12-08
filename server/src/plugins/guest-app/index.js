@@ -58,6 +58,7 @@ const gate = require('./gate');
 const { createDemoOrders } = require('./demoOrders');
 const { createDemoCommands } = require('./demoCommands');
 const { buildDemoPricing } = require('./demoPricing');
+const { buildDemoBlock } = require('./demoBlock');
 const stayAppEmail = require('./emailContext');
 const { stayLinkUrl } = require('./qrPoster');
 
@@ -193,13 +194,19 @@ function buildGuestApi({
   const collectionOf = (reservationId, at) => sale().collectionOf(reservationId, at);
 
   const demoPricing = buildDemoPricing({ db, sale });
+  // Demo mode rule 26 — without the bookings plugin no « Mon bain » session can exist, real or fictitious: the demo lists no bath space and a demo on one falls back to a lodging.
+  const NO_BATH_SPACE = Object.freeze({ findEnabled: () => null, listEnabled: () => [] });
+  const shownBathSpaces = () => (bookingAccess() ? bathSpaces() : NO_BATH_SPACE);
+  const demoBlock = buildDemoBlock({ lodgings, bathSpaces: shownBathSpaces });
   const guestSession = buildGuestSession({
     sessions, stays, stayLinks, lodgings, now, demoLinks, onDemoGone: (id) => forgetDemoSessions([id]), ...(httpsEnabled ? { httpsEnabled } : {}),
-    sessionLinks, bathSpaces, bookingOf: (bookingId) => { const offer = bookingAccess(); return offer ? offer.sessionOf(bookingId) : null; },
+    demoExtraHours: (sessionId, key) => demoCommands().extraHours(sessionId, key),
+    sessionLinks, bathSpaces: shownBathSpaces, bookingOf: (bookingId) => { const offer = bookingAccess(); return offer ? offer.sessionOf(bookingId) : null; },
   });
   const bath = buildBathSessionController({
     sessions, sessionLinks, bathSpaces, orders, items, serviceHours, guestSession, access: bookingAccess, payments, push, guestHost, maxOrderTotal, settingsStore, now, appName,
     mediaPath: (mediaId) => lodgings().mediaPath(mediaId), translator, db, ...(suggestions ? { suggestions } : {}),
+    demoOrders, demoCommands, demoBlock,
   });
   const shop = buildShopController({
     items, stayLines, orders, serviceHours, stock, scheduler, translator, now, fulfilment, orderCollection: collectionOf, demoPricing,
@@ -247,6 +254,9 @@ function buildGuestApi({
     estateCard: (guest, at, lang) => estateCardOf(guest, at, lang),
     homeReady: home.ready,
     visitKeys: (req) => bath.shownKeysOf(req),
+    visitMe: (req, res) => bath.me(req, res),
+    demoBlock,
+    bathSpaces: shownBathSpaces,
     pending,
     shareUrl: (stayId) => { const host = guestHost(); return host ? stayLinkUrl(host, stayLinks().ensure(stayId, now()).token) : null; },
     publishedPlaces: places.publishedCount,

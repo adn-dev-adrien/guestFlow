@@ -79,7 +79,7 @@ function buildHomeController({
   };
 
   /** Everything the view needs for one lodging, or null without a connector. */
-  function viewOf(propertyId, lang, simulated = [], heating = true, stay = null) {
+  function viewOf(propertyId, lang, simulated = [], heating = true, stay = null, demoHeating = null) {
     const data = homeData();
     if (!data) return null;
     const blocks = homeBlocks().blocksOf(propertyId);
@@ -92,18 +92,29 @@ function buildHomeController({
     ];
     return buildHomeView({
       blocks, catalog, readings: data.readings(pairs), series: data.series(pairs), confirmed,
-      confirmedHeating: heating ? confirmedHeatingOf(data, pairs, stay) : [],
+      confirmedHeating: heating && !demoHeating ? confirmedHeatingOf(data, pairs, stay) : [],
       stay,
-      lastPollAt: data.channel().lastPollAt, now: now(), lang, heating,
+      lastPollAt: data.channel().lastPollAt, now: now(), lang, heating, demoHeating,
     });
+  }
+
+  /**
+   * Demo mode rules 21-22 — what a demo session reads of the heating: in the « stay » moment the rooms with a heating are pilotable, with the state its own orders left;
+   * before the arrival and after the departure the rooms stay plain, as for a real stay.
+   */
+  function heatingOf(req) {
+    const demo = Boolean(req.guest.demo);
+    const live = !demo || req.guest.mode === 'stay';
+    return { heating: live, demoHeating: demo && live ? demoCommands().settledHeating(req.guest.session.id) : null };
   }
 
   /**
    * Rules 1-2 of specs/guest-app/guest-app-heating-control.md — the room the guest names, with its heating, if the page
    * would show it pilotable now (the same view the guest reads, so the two never disagree).
    */
-  function pilotableRoom(propertyId, roomId, lang, stay) {
-    const view = viewOf(propertyId, lang, [], true, stay);
+  function pilotableRoom(propertyId, roomId, lang, req) {
+    const { heating, demoHeating } = heatingOf(req);
+    const view = viewOf(propertyId, lang, [], heating, req.guest.stay, demoHeating);
     if (!view) return null;
     const rooms = view.blocks.find((b) => b.kind === 'rooms');
     const room = rooms && rooms.items.find((r) => r.id === roomId && r.heating);
@@ -173,7 +184,8 @@ function buildHomeController({
     /** GET /public/v1/guest/home — rule 18. */
     read(req, res) {
       const lang = languageOf(req, req.guest.stay);
-      const view = viewOf(req.guest.lodging.propertyId, lang, req.guest.demo ? demoCommands().settled(req.guest.session.id) : [], !req.guest.demo, req.guest.stay);
+      const { heating, demoHeating } = heatingOf(req);
+      const view = viewOf(req.guest.lodging.propertyId, lang, req.guest.demo ? demoCommands().settled(req.guest.session.id) : [], heating, req.guest.stay, demoHeating);
       if (!view) return fail(res, refusal(404, 'MODULE_OFF', 'moduleOff'));
       return publicHttp.ok(res, view);
     },
@@ -212,7 +224,7 @@ function buildHomeController({
       const hasSetpoint = body.setpoint !== undefined;
       if (hasOn === hasSetpoint || (hasOn && typeof body.on !== 'boolean')) return fail(res, refusal(400, 'INVALID_REQUEST', 'invalidRequest'));
       const lang = languageOf(req, req.guest.stay);
-      const found = req.guest.demo ? null : pilotableRoom(req.guest.lodging.propertyId, String(req.params.roomId), lang, req.guest.stay);
+      const found = pilotableRoom(req.guest.lodging.propertyId, String(req.params.roomId), lang, req);
       if (!found) return fail(res, refusal(403, 'NOT_PILOTABLE', 'roomNotPilotable'));
       // Rule 17 — a room the host drives or whose window is open takes no order.
       if (!found.room.heating.editable) return fail(res, refusal(403, 'NOT_EDITABLE', 'roomNotEditable'));
@@ -227,6 +239,13 @@ function buildHomeController({
         else if (Math.round(v / SETPOINT.step) * SETPOINT.step !== v) key = 'setpointStep';
         if (key) return fail(res, refusal(422, 'INVALID_SETPOINT', key), { field: 'setpoint' });
         payload = { mode: 'comfort', setpoint: v };
+      }
+      // Demo mode rule 23 — judged above like a real order, then accepted and done after a moment; the house is never called.
+      if (req.guest.demo) {
+        const simulated = demoCommands().queue(req.guest.session.id, {
+          equipmentId: found.heatingId, value: payload.mode === 'comfort' ? 'on' : 'off', kind: 'heating', payload,
+        });
+        return res.status(202).json({ data: commandView(simulated, lang) });
       }
       const queued = homeData().queueCommand({
         stayId: req.guest.stay.id,

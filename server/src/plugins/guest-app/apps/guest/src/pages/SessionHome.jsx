@@ -4,13 +4,14 @@
  * minute so its state and its countdown follow the booking.
  */
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router';
+import { useLocation, useNavigate } from 'react-router';
 import HeroHeader from '../components/HeroHeader';
 import SessionCard from '../components/SessionCard';
 import ExtendSheet from '../components/ExtendSheet';
 import HomeTiles from '../components/HomeTiles';
 import QuickTile from '../components/QuickTile';
 import BottomSheet from '../components/BottomSheet';
+import DemoGateSheet from '../components/DemoGateSheet';
 import LodgingContacts from '../components/LodgingContacts';
 import InstallPrompt from '../components/InstallPrompt';
 import { DEFAULT_HERO } from '../components/EndedHome';
@@ -26,6 +27,7 @@ const READ_MS = 60 * 1000;
 export default function SessionHome() {
   const t = useT();
   const navigate = useNavigate();
+  const location = useLocation();
   const layout = useLayout();
   const { me, lodging, lang, reload } = useSession();
   const [sheet, setSheet] = useState(null);
@@ -38,8 +40,20 @@ export default function SessionHome() {
   const current = card.data || me.session;
 
   const gateTile = (me.tiles || []).find((tile) => tile.key === 'gate');
+  const gateUsable = Boolean(gateTile) && (gateTile.state === 'active' || gateTile.state === 'demo');
+  // The Portail tab of a demo session lands here and opens the same keypad sheet as the tile (specs/guest-app/guest-app-demo-mode.md rule 31).
+  const askedGate = Boolean(location.state && location.state.open === 'gate');
+  useEffect(() => {
+    if (!askedGate) return;
+    if (gateTile && gateTile.state === 'demo') setSheet('gate');
+    navigate('/', { replace: true, state: null });
+  }, [askedGate, gateTile, navigate]);
   const open = {
-    gate: () => { if (gateTile && gateTile.state === 'active' && gateTile.url) window.open(gateTile.url, '_blank', 'noopener'); },
+    gate: () => {
+      if (gateTile && gateTile.state === 'active' && gateTile.url) window.open(gateTile.url, '_blank', 'noopener');
+      // Demo mode rule 31 — the fictitious gate opens an in-app sheet, never the gate app.
+      if (gateTile && gateTile.state === 'demo') setSheet('gate');
+    },
     shop: () => navigate('/boutique'),
     booklet: () => navigate('/livret'),
     contacts: () => setSheet('contacts'),
@@ -49,9 +63,9 @@ export default function SessionHome() {
       key={tile.key}
       icon={TILE_ICON[tile.key] || 'info'}
       label={tile.label}
-      external={tile.key === 'gate'}
-      disabled={tile.key === 'gate' && gateTile && gateTile.state !== 'active'}
-      disabledReason={tile.key === 'gate' && gateTile && gateTile.state !== 'active' ? (gateTile.stateLabel || t('tile.preparing')) : null}
+      external={tile.key === 'gate' && gateTile.state !== 'demo'}
+      disabled={tile.key === 'gate' && gateTile && !gateUsable}
+      disabledReason={tile.key === 'gate' && gateTile && !gateUsable ? (gateTile.stateLabel || t('tile.preparing')) : null}
       onClick={open[tile.key]}
       {...copyProps}
     />
@@ -82,6 +96,7 @@ export default function SessionHome() {
         <h3>{t('contacts.title')}</h3>
         <LodgingContacts />
       </BottomSheet>
+      <DemoGateSheet open={sheet === 'gate'} onClose={() => setSheet(null)} label={gateTile ? gateTile.label : ''} code={gateTile && gateTile.code} />
       <ExtendSheet open={sheet === 'extend'} onClose={() => setSheet(null)} onDone={afterSession} />
     </div>
   );
