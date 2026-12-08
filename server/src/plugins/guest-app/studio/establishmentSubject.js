@@ -79,6 +79,7 @@ function createEstablishmentSubject({ settingsStore, publicUrl = () => '' }) {
         title: 'Service',
         icon: 'service',
         save: 'bar',
+        savedMessage: 'Enregistré.',
         sections: [
           {
             key: 'fulfilment',
@@ -132,6 +133,7 @@ function createEstablishmentSubject({ settingsStore, publicUrl = () => '' }) {
         title: 'Pratique',
         icon: 'places',
         save: 'bar',
+        savedMessage: 'Enregistré.',
         sections: [
           {
             key: 'estate',
@@ -175,6 +177,7 @@ function createEstablishmentSubject({ settingsStore, publicUrl = () => '' }) {
         title: 'Application',
         icon: 'application',
         save: 'bar',
+        savedMessage: 'Réglages enregistrés.',
         sections: [
           {
             key: 'app',

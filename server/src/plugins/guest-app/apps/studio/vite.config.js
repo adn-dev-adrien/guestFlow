@@ -18,9 +18,14 @@ const API = process.env.STUDIO_API || 'http://localhost:4000';
 // GuestFlow's shared components and the guest app's renderers import these: one copy, the studio's own.
 const SHARED = ['react', 'react-dom', 'react-router', '@mui/material', '@mui/system', '@mui/icons-material', '@emotion/react', '@emotion/styled', 'lucide-react'];
 
+// Rule 23 — the id of this build: `index.html` and `preview.html` are built together, so they carry the same one; a preview frame whose id differs from the
+// message's reloads itself (the Studio and its frame must be one build, even when a cache served one of them stale).
+const BUILD_ID = process.env.STUDIO_BUILD_ID || Date.now().toString(36);
+
 export default defineConfig({
   base: '/studio/',
   plugins: [react()],
+  define: { __STUDIO_BUILD_ID__: JSON.stringify(BUILD_ID) },
   resolve: {
     alias: {
       '@guestflow': GUESTFLOW_CLIENT,

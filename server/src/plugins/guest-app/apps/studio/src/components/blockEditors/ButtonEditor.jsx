@@ -5,13 +5,9 @@
  */
 import { Box, MenuItem, TextField } from '@mui/material';
 import BilingualField from '../BilingualField';
-import { useLoad } from '../../hooks/useLoad';
-import { api } from '../../services/api';
 
-/** The category choice of the « Pratique » target: the closed set is the server's (`GET /places`), read when this target is picked. */
-function PlaceCategoryField({ target, setTarget }) {
-  const { data } = useLoad(() => api.places(), []);
-  const categories = (data && data.categories) || [];
+/** The category choice of the « Pratique » target: the closed set is the server's (the booklet field's `placeCategories`). */
+function PlaceCategoryField({ target, setTarget, categories }) {
   const known = categories.some((c) => c.key === target.category);
   return (
     <TextField
@@ -34,7 +30,7 @@ const NEW_TARGET = {
   url: { kind: 'url', href: 'https://' },
 };
 
-export default function ButtonEditor({ data, onChange, pages = [], items = [] }) {
+export default function ButtonEditor({ data, onChange, pages = [], items = [], placeCategories = [] }) {
   const target = data.target || { kind: 'page', slug: '' };
   const setTarget = (next) => onChange({ ...data, target: next });
   const itemValue = target.kind === 'item' ? `${target.itemKind}:${target.itemId}` : '';
@@ -72,7 +68,7 @@ export default function ButtonEditor({ data, onChange, pages = [], items = [] })
             {items.map((i) => <MenuItem key={`${i.kind}:${i.id}`} value={`${i.kind}:${i.id}`}>{i.title}</MenuItem>)}
           </TextField>
         ) : null}
-        {target.kind === 'places' ? <PlaceCategoryField target={target} setTarget={setTarget} /> : null}
+        {target.kind === 'places' ? <PlaceCategoryField target={target} setTarget={setTarget} categories={placeCategories} /> : null}
         {target.kind === 'url' ? (
           <TextField label="Adresse" type="url" value={target.href || ''} onChange={(e) => setTarget({ kind: 'url', href: e.target.value })} helperText="Commence par https://" slotProps={{ htmlInput: { maxLength: 2000, inputMode: 'url' } }} />
         ) : null}

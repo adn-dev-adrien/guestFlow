@@ -180,6 +180,7 @@ function createStudioEngine(deps) {
       previewTitle: tpl.preview ? `Aperçu · ${instance.name}` : null,
       save: tpl.save,
       preview: tpl.preview || null,
+      savedMessage: tpl.savedMessage || null,
       actions: (tpl.actions || []).map((a) => ({
         key: a.key, label: a.label, icon: a.icon, color: a.color || 'default', tooltip: resolve(a.tooltip, frame) || a.label, disabled: Boolean(a.disabled && a.disabled(frame)), confirm: a.confirm || null,
       })),

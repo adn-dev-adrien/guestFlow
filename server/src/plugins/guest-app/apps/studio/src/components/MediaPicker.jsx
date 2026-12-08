@@ -2,17 +2,19 @@
  * MediaPicker — the photo of one field (a hero, a page cover, an article, an image block): its thumbnail,
  * « Choisir », « Retirer », and a warning when the chosen photo is narrower than 1 200 px (§6.3).
  *
- * Props: `label`, `mediaId`, `media` (the library rows, to draw the thumbnail), `onChange(mediaId|null)`,
+ * Props: `label`, `mediaId`, `media` (the library rows, to draw the thumbnail — by default the screen's own, `MediaContext`), `onChange(mediaId|null)`,
  *        `ratio` (« 3:2 »), `helperText`, `removable` (default true), `emptyLabel` (what shows without a photo).
  */
-import { useState } from 'react';
+import { useContext, useState } from 'react';
 import { Box, Button, Typography } from '@mui/material';
 import ImageOutlinedIcon from '@mui/icons-material/ImageOutlined';
-import MediaDialog, { MIN_WIDTH, thumbOf } from './MediaDialog';
+import MediaDialog, { MIN_WIDTH, MediaContext, thumbOf } from './MediaDialog';
 
 export default function MediaPicker({
-  label, mediaId, media = [], onChange, ratio, helperText, removable = true, emptyLabel = 'Aucune photo',
+  label, mediaId, media: given, onChange, ratio, helperText, removable = true, emptyLabel = 'Aucune photo',
 }) {
+  const { library } = useContext(MediaContext);
+  const media = given || library;
   const [open, setOpen] = useState(false);
   const [picked, setPicked] = useState(null);
   const current = (picked && picked.id === mediaId ? picked : null) || media.find((m) => m.id === mediaId) || null;

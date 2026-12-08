@@ -2,8 +2,8 @@
  * BlockEditor — the editor of one booklet block, by type (rule 18). Each type edits its own `data` in the server's
  * stored shape; the server validates and sanitises it again on save.
  *
- * Props: `type`, `data`, `onChange(data)`, and the lookups some types need — `media` (photos), `pages` (the
- * booklet's pages, for a button), `items` (the articles sold here, for a button).
+ * Props: `type`, `data`, `onChange(data)`, and the lookups some types need — `pages` (the booklet's pages, for a button),
+ * `items` (the articles sold here, for a button), `placeCategories` (the « Pratique » categories, for a button); the photos come from the screen (`MediaContext`).
  */
 import TextEditor from './blockEditors/TextEditor';
 import ImageEditor from './blockEditors/ImageEditor';
@@ -48,7 +48,7 @@ export function emptyData(type) {
   }
 }
 
-export default function BlockEditor({ type, data, onChange, media, pages, items }) {
+export default function BlockEditor({ type, data, onChange, pages, items, placeCategories }) {
   const Editor = EDITORS[type];
-  return Editor ? <Editor data={data} onChange={onChange} media={media} pages={pages} items={items} /> : null;
+  return Editor ? <Editor data={data} onChange={onChange} pages={pages} items={items} placeCategories={placeCategories} /> : null;
 }

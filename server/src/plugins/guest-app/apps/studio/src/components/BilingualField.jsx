@@ -3,12 +3,12 @@
  * empty, the guest then reads the French, and the field says so (« Non traduit »). Stacks under 600 px.
  *
  * Props: `label`, `value` ({ fr, en }), `onChange(next)`, `multiline`, `minRows`, `maxLength`, `required` (French),
- *        `helperText` (under both), `placeholder` ({ fr, en }).
+ *        `helperText` (under both), `placeholder` ({ fr, en }), `error` (the server's refusal, drawn under both).
  */
 import { Box, TextField, Typography } from '@mui/material';
 
 export default function BilingualField({
-  label, value, onChange, multiline = false, minRows = 2, maxLength, required = false, helperText, placeholder = {},
+  label, value, onChange, multiline = false, minRows = 2, maxLength, required = false, helperText, placeholder = {}, error,
 }) {
   const v = value || {};
   const missingEn = Boolean(String(v.fr || '').trim()) && !String(v.en || '').trim();
@@ -33,6 +33,7 @@ export default function BilingualField({
         {field('fr', 'Français')}
         {field('en', 'English')}
       </Box>
+      {error ? <Typography variant="caption" color="error" sx={{ display: 'block' }}>{error}</Typography> : null}
       {helperText ? <Typography variant="caption" sx={{ color: 'text.secondary' }}>{helperText}</Typography> : null}
     </Box>
   );

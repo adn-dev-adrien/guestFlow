@@ -1,48 +1,84 @@
 /**
- * The studio's screens (specs/guest-app/guest-app.md rules 47-50, §4.2): place first — every screen of a lodging under
- * `/:propertyId/…`, of a bath space under `/bain/:resourceId/…` (specs/guest-app/guest-app-studio-bath-as-lodging.md) — then the settings
- * shared by every lodging under `/reglages/…`.
+ * The studio's screens, generic (specs/guest-app/guest-app-studio-subject-interface.md rules 15-17): `/:slug/:id/:screen/*` for a subject with instances
+ * (`/logement/2/livret/14`), `/:slug/:screen` for a singleton (`/etablissement/service`). The subjects, their instances and screens are what GuestFlow lists
+ * (`GET /studio/subjects`); the former addresses redirect (`/:propertyId/:screen…` → `/logement/…`, `/reglages/…` → `/etablissement/…`, `/reglages/mon-bain` → the first bath);
+ * an unknown subject, instance or screen is the empty state with a way back, never a blank page.
  */
-import { Navigate, Route, Routes, useParams } from 'react-router';
+import { Navigate, Route, Routes, useLocation, useParams } from 'react-router';
 import { Box } from '@mui/material';
 import LoadingState from '@guestflow/components/LoadingState';
 import ErrorAlert from '@guestflow/components/ErrorAlert';
 import EmptyState from '@guestflow/components/EmptyState';
 import StudioShell from './components/StudioShell';
-import { DirtyGuardProvider } from './hooks/useDirtyGuard';
+import SubjectScreen from './components/SubjectScreen';
+import { DirtyGuardProvider, useGuardedNavigate } from './hooks/useDirtyGuard';
 import { useLoad } from './hooks/useLoad';
 import { api } from './services/api';
-import ModulesPage from './pages/ModulesPage';
-import HomeAutomationPage from './pages/HomeAutomationPage';
-import LodgingInfoPage from './pages/LodgingInfoPage';
-import BookletPage from './pages/BookletPage';
-import ShopItemsPage from './pages/ShopItemsPage';
-import ServicePage from './pages/ServicePage';
-import SettingsPage from './pages/SettingsPage';
-import PlacesPage from './pages/PlacesPage';
-import MediaLibraryPage from './pages/MediaLibraryPage';
-import BathModulesPage from './pages/BathModulesPage';
-import BathInfoPage from './pages/BathInfoPage';
-import BathBookletPage from './pages/BathBookletPage';
+import { firstPlace, screenPath, subjectsOf } from './utils/studioPaths';
 
-/** The lodging the URL names, from the live list (rule 48). */
-function LodgingRoute({ lodgings, children }) {
-  const { propertyId } = useParams();
-  const lodging = lodgings.find((l) => String(l.propertyId) === propertyId);
-  if (!lodging) return <EmptyState title="Logement introuvable" message="Ce logement n’existe plus dans GuestFlow, ou il a été archivé." />;
-  return children(lodging);
+const NUMERIC = /^\d+$/;
+const SETTINGS_SCREENS = ['service', 'pratique', 'application', 'photos'];
+const capital = (text) => `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
+
+function Missing({ title, message }) {
+  const go = useGuardedNavigate();
+  return <EmptyState title={title} message={message} actionLabel="Retour" onAction={() => go('/')} />;
 }
 
-/** The bath space the URL names, from the live list. */
-function BathRoute({ baths, children }) {
-  const { resourceId } = useParams();
-  const bath = baths.find((b) => String(b.resourceId) === resourceId);
-  if (!bath) return <EmptyState title="Bain introuvable" message="Cette ressource n’est plus vendue hors séjour dans GuestFlow." />;
-  return children(bath);
+/** The screen the address names — a subject with instances: `/:slug/:id/:screen/*`; a singleton: `/:slug/:screen`. */
+function ScreenRoute({ groups, onInstanceChange }) {
+  const {
+    slug, id, screen, '*': rest,
+  } = useParams();
+  const { search } = useLocation();
+  const subject = subjectsOf(groups).find((s) => s.slug === slug);
+
+  // Rule 16 — `/12/modules` and `/12/livret/3`, the addresses of a lodging before the subjects, are the lodging's.
+  if (NUMERIC.test(slug)) {
+    const tail = [id, screen, rest].filter((part) => part !== undefined && part !== '').join('/');
+    return <Navigate to={`/logement/${slug}/${tail}${search}`} replace />;
+  }
+  if (!subject) return <Missing title="Écran introuvable" message="Cette adresse ne mène à aucun écran du Studio." />;
+
+  if (subject.singleton) {
+    const key = id === undefined ? screen : id;
+    if (!subject.screens.some((s) => s.key === key)) return <Missing title="Écran introuvable" message="Cet écran n’existe pas dans le Studio." />;
+    return <SubjectScreen key={`${subject.type}/${key}`} subject={subject} instance={null} screenKey={key} sub={null} onInstanceChange={onInstanceChange} />;
+  }
+  // `/bain/5` — an instance with no screen opens on its first.
+  const instanceId = id === undefined ? screen : id;
+  const instance = subject.instances.find((i) => i.id === instanceId);
+  if (!instance) return <Missing title={`${capital(subject.label.one)} introuvable`} message="Ce lieu n’existe plus dans GuestFlow, ou il a été archivé." />;
+  if (id === undefined) return <Navigate to={screenPath(subject, instance.id, subject.screens[0].key)} replace />;
+  if (!subject.screens.some((s) => s.key === screen)) return <Missing title="Écran introuvable" message="Cet écran n’existe pas dans le Studio." />;
+  return <SubjectScreen key={`${subject.type}/${instance.id}/${screen}`} subject={subject} instance={instance} screenKey={screen} sub={rest || null} onInstanceChange={onInstanceChange} />;
+}
+
+function Routing({ groups, onInstanceChange }) {
+  const first = firstPlace(groups);
+  const bath = subjectsOf(groups).find((s) => s.slug === 'bain');
+  const firstBath = bath && bath.instances[0];
+  return (
+    <StudioShell groups={groups}>
+      <Routes>
+        <Route
+          path="/"
+          element={first
+            ? <Navigate to={screenPath(first.subject, first.instance.id, first.subject.screens[0].key)} replace />
+            : <EmptyState title="Aucun lieu" message="Créer d’abord un logement dans GuestFlow." />}
+        />
+        {SETTINGS_SCREENS.map((key) => <Route key={key} path={`/reglages/${key}`} element={<Navigate to={`/etablissement/${key}`} replace />} />)}
+        <Route path="/reglages/mon-bain" element={<Navigate to={bath && firstBath ? screenPath(bath, firstBath.id, bath.screens[0].key) : '/'} replace />} />
+        <Route path="/:slug/:screen" element={<ScreenRoute groups={groups} onInstanceChange={onInstanceChange} />} />
+        <Route path="/:slug/:id/:screen/*" element={<ScreenRoute groups={groups} onInstanceChange={onInstanceChange} />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </StudioShell>
+  );
 }
 
 export default function App() {
-  const list = useLoad(() => api.lodgings(), []);
+  const list = useLoad(() => api.subjects(), []);
   if (!list.data) {
     return (
       <Box sx={{ p: 3 }}>
@@ -50,47 +86,16 @@ export default function App() {
       </Box>
     );
   }
-  const { lodgings, baths = [] } = list.data;
-  const first = lodgings.find((l) => l.enabled) || lodgings[0];
-  const updateLodging = (propertyId, patch) => list.setData((d) => ({
-    ...d, lodgings: d.lodgings.map((l) => (l.propertyId === propertyId ? { ...l, ...patch } : l)),
+  const onInstanceChange = (subject, id, patch) => list.setData((d) => ({
+    ...d,
+    groups: d.groups.map((g) => ({
+      ...g,
+      subjects: g.subjects.map((s) => (s.type !== subject.type ? s : { ...s, instances: s.instances.map((i) => (i.id === String(id) ? { ...i, ...patch } : i)) })),
+    })),
   }));
-  const updateBath = (resourceId, patch) => list.setData((d) => ({
-    ...d, baths: d.baths.map((b) => (b.resourceId === resourceId ? { ...b, ...patch } : b)),
-  }));
-  const bathScreen = (Screen) => (
-    <BathRoute baths={baths}>
-      {(bath) => <Screen key={bath.resourceId} bath={bath} lodgings={lodgings} onBathChange={(patch) => updateBath(bath.resourceId, patch)} />}
-    </BathRoute>
-  );
-  const lodgingScreen = (Screen) => (
-    <LodgingRoute lodgings={lodgings}>
-      {(lodging) => <Screen key={lodging.propertyId} lodging={lodging} lodgings={lodgings} onLodgingChange={(patch) => updateLodging(lodging.propertyId, patch)} />}
-    </LodgingRoute>
-  );
   return (
     <DirtyGuardProvider>
-      <StudioShell lodgings={lodgings} baths={baths}>
-        <Routes>
-          <Route path="/" element={first ? <Navigate to={`/${first.propertyId}/modules`} replace /> : <EmptyState title="Aucun logement" message="Créer d’abord un logement dans GuestFlow." />} />
-          <Route path="/reglages/service" element={<ServicePage lodgings={lodgings} />} />
-          <Route path="/reglages/pratique" element={<PlacesPage />} />
-          <Route path="/reglages/application" element={<SettingsPage lodgings={lodgings} onLodgingChange={updateLodging} />} />
-          <Route path="/reglages/photos" element={<MediaLibraryPage />} />
-          <Route path="/reglages/mon-bain" element={<Navigate to={baths.length ? `/bain/${baths[0].resourceId}/modules` : '/'} replace />} />
-          <Route path="/bain/:resourceId/modules" element={bathScreen(BathModulesPage)} />
-          <Route path="/bain/:resourceId/infos" element={bathScreen(BathInfoPage)} />
-          <Route path="/bain/:resourceId/livret" element={bathScreen(BathBookletPage)} />
-          <Route path="/bain/:resourceId/livret/:pageId" element={bathScreen(BathBookletPage)} />
-          <Route path="/:propertyId/modules" element={lodgingScreen(ModulesPage)} />
-          <Route path="/:propertyId/infos" element={lodgingScreen(LodgingInfoPage)} />
-          <Route path="/:propertyId/livret" element={lodgingScreen(BookletPage)} />
-          <Route path="/:propertyId/livret/:pageId" element={lodgingScreen(BookletPage)} />
-          <Route path="/:propertyId/boutique" element={lodgingScreen(ShopItemsPage)} />
-          <Route path="/:propertyId/domotique" element={lodgingScreen(HomeAutomationPage)} />
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
-      </StudioShell>
+      <Routing groups={list.data.groups} onInstanceChange={onInstanceChange} />
     </DirtyGuardProvider>
   );
 }

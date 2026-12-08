@@ -99,7 +99,7 @@ function placeScreens(subject) {
         title: (frame) => (frame.scope < 0 ? 'Infos pratiques' : null),
         description: (frame) => (frame.scope < 0
           ? `Les pages du livret que voient les clients de ce ${one} : comment venir, stationnement, vestiaire et douche, règles du bain, contacts. Ce sont les pages de la bibliothèque du livret, partagées avec les logements.`
-          : null),
+          : `L’ordre est propre à chaque ${one}. Glisser pour le changer.`),
         fields: [{ key: 'booklet', type: 'bookletPages', label: 'Livret' }],
       }],
       actions: [{
@@ -143,14 +143,14 @@ function placeScreens(subject) {
     });
   }
   provided.filter((s) => s.key !== 'infos').forEach((s) => screens.push({
-    key: s.key, title: s.title || s.key, icon: s.icon || 'info', save: s.save || 'bar', preview: s.preview || null, sections: s.sections, actions: s.actions || [],
+    key: s.key, title: s.title || s.key, icon: s.icon || 'info', save: s.save || 'bar', preview: s.preview || null, savedMessage: s.savedMessage, sections: s.sections, actions: s.actions || [],
   }));
   return screens;
 }
 
 /** The screens of a non-place subject (the establishment): its own, with the defaults of rule 6. */
 const ownScreens = (subject) => (subject.screens || []).map((s) => ({
-  key: s.key, title: s.title || s.key, icon: s.icon || 'info', save: s.save || 'bar', preview: s.preview || null, sections: s.sections, actions: s.actions || [],
+  key: s.key, title: s.title || s.key, icon: s.icon || 'info', save: s.save || 'bar', preview: s.preview || null, savedMessage: s.savedMessage, sections: s.sections, actions: s.actions || [],
 }));
 
 const screensOf = (subject) => (subject.group === 'places' ? placeScreens(subject) : ownScreens(subject));

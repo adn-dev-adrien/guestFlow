@@ -1,0 +1,295 @@
+{
+  "booklet": {
+    "mode": "author",
+    "blockTypes": [
+      {
+        "type": "text",
+        "label": "Texte"
+      },
+      {
+        "type": "image",
+        "label": "Image"
+      },
+      {
+        "type": "gallery",
+        "label": "Galerie"
+      },
+      {
+        "type": "callout",
+        "label": "Encadré"
+      },
+      {
+        "type": "steps",
+        "label": "Étapes"
+      },
+      {
+        "type": "wifi",
+        "label": "Wifi"
+      },
+      {
+        "type": "contact",
+        "label": "Contact"
+      },
+      {
+        "type": "place",
+        "label": "Lieu"
+      },
+      {
+        "type": "faq",
+        "label": "Questions"
+      },
+      {
+        "type": "button",
+        "label": "Bouton"
+      },
+      {
+        "type": "hours",
+        "label": "Horaires"
+      }
+    ],
+    "pageIcons": [
+      {
+        "value": "home",
+        "label": "Maison"
+      },
+      {
+        "value": "gate",
+        "label": "Portail"
+      },
+      {
+        "value": "booklet",
+        "label": "Livret"
+      },
+      {
+        "value": "bath",
+        "label": "Bain"
+      },
+      {
+        "value": "wifi",
+        "label": "Wifi"
+      },
+      {
+        "value": "soliomap",
+        "label": "Lieu"
+      },
+      {
+        "value": "shop",
+        "label": "Boutique"
+      },
+      {
+        "value": "info",
+        "label": "Information"
+      },
+      {
+        "value": "alert",
+        "label": "Attention"
+      },
+      {
+        "value": "contacts",
+        "label": "Contacts"
+      },
+      {
+        "value": "clock",
+        "label": "Horaires"
+      }
+    ],
+    "placeCategories": [
+      {
+        "key": "dechets",
+        "label": "Déchets"
+      },
+      {
+        "key": "boulangerie",
+        "label": "Boulangeries"
+      },
+      {
+        "key": "pharmacie",
+        "label": "Pharmacie"
+      },
+      {
+        "key": "boucherie",
+        "label": "Boucheries"
+      },
+      {
+        "key": "epicerie",
+        "label": "Épiceries"
+      },
+      {
+        "key": "tabac",
+        "label": "Tabac-presse"
+      },
+      {
+        "key": "poste",
+        "label": "La Poste"
+      },
+      {
+        "key": "distributeur",
+        "label": "Distributeur de billets"
+      },
+      {
+        "key": "carburant",
+        "label": "Carburant et recharge"
+      }
+    ],
+    "texts": {
+      "listTitle": "Livret de {name}",
+      "newPage": "Nouvelle page",
+      "emptyList": "Aucune page pour l’instant.",
+      "emptyPlace": "Aucune page pour l’instant : le module « Infos pratiques » n’apparaît pas.",
+      "addExisting": "Ajouter une page existante",
+      "pickExisting": "Choisir une page…",
+      "remove": "Retirer",
+      "publish": "Publier",
+      "pick": "Choisir une page pour la modifier.",
+      "published": "Publiée",
+      "draft": "Brouillon",
+      "sharedWith": "Partagée avec {names}",
+      "placeholder": "Page provisoire",
+      "hide": "Retirer « {title} » du livret de {name}",
+      "show": "Montrer « {title} » dans le livret de {name}",
+      "visibleIn": "« {title} » visible dans le livret de {name}",
+      "moveUp": "Monter {title}",
+      "moveDown": "Descendre {title}",
+      "displayLabel": "Afficher {title}",
+      "notPublishedYet": "Jamais publié : rien n’est visible des clients.",
+      "publishedUpToDate": "Publié : les clients voient ces pages.",
+      "publishedStale": "Des changements ne sont pas encore publiés.",
+      "publishedDone": "Livret de {name} publié.",
+      "newPageDialog": {
+        "title": "Nouvelle page",
+        "submit": "Créer la page",
+        "titleLabel": "Titre",
+        "slugLabel": "Adresse de la page",
+        "slugHelp": "Lettres minuscules, chiffres et tirets.",
+        "titleMax": 120,
+        "slugMax": 60
+      },
+      "editor": {
+        "untitled": "Page sans titre",
+        "placeholderAlert": "Page provisoire : son contenu est à remplacer par celui du livret.",
+        "sharedAlert": "Page partagée : un enregistrement ici modifie aussi le livret de {names}.",
+        "titleFr": "Titre",
+        "titleEn": "Title (English)",
+        "untranslated": "Non traduit : les clients anglophones liront le français.",
+        "slug": "Adresse de la page",
+        "slugHelp": "…/livret/{slug}",
+        "icon": "Icône",
+        "noIcon": "Aucune",
+        "cover": "Couverture",
+        "coverRatio": "3:2",
+        "saved": "Brouillon enregistré.",
+        "savedShared": "Brouillon enregistré, aussi pour {names}.",
+        "publishShared": "Publier ({n} logements)",
+        "publishedShared": "Publié : {names}.",
+        "saveFirst": "Enregistrer d’abord le brouillon pour partager ou dupliquer.",
+        "saveFirstPublish": "Enregistrer d’abord le brouillon",
+        "sharedLabel": "Partagée avec {name}",
+        "draftBadge": "Brouillon",
+        "publishedBadge": "Publiée",
+        "unshare": "Ne plus partager avec {name}",
+        "share": "Partager avec {name}",
+        "duplicate": "Dupliquer vers…",
+        "thisBooklet": " (ce livret)",
+        "shared": "Page partagée avec {name}.",
+        "unshared": "La page n’est plus dans le livret de {name}.",
+        "duplicated": "Copie indépendante créée dans le livret de {name}.",
+        "deletePage": "Supprimer la page",
+        "noBlocks": "Cette page n’a pas encore de bloc.",
+        "removeBlock": "Retirer ce bloc",
+        "blockLabel": "Bloc {n} : {type}",
+        "paletteTitle": "Ajouter un bloc",
+        "restrictionLabel": "Pour",
+        "restrictionAll": "Tous les logements de la page",
+        "restrictionBoth": "Les deux logements",
+        "restrictionOnly": "Seulement {name}",
+        "restrictedTo": " · seulement pour {names}",
+        "confirmDelete": {
+          "title": "Supprimer cette page ?",
+          "messageShared": "« {title} » disparaît du livret de {names}. Ses blocs sont supprimés.",
+          "message": "« {title} » et ses blocs sont supprimés. Le livret déjà publié la garde jusqu’à la prochaine publication.",
+          "confirmLabel": "Supprimer"
+        }
+      }
+    }
+  },
+  "places": {
+    "addLabel": "Ajouter un lieu",
+    "publishedTooltip": "Publié",
+    "hiddenTooltip": "Masqué aux clients",
+    "reviewChip": "À revérifier",
+    "hiddenChip": "Masqué",
+    "hiddenCategoryChip": "masquée aux clients",
+    "editLabel": "Modifier",
+    "removeLabel": "Supprimer",
+    "confirmRemove": {
+      "title": "Supprimer ce lieu ?",
+      "message": "« {name} » disparaît de la carte des clients.",
+      "confirmLabel": "Supprimer"
+    },
+    "notices": {
+      "saved": "Enregistré.",
+      "removed": "Lieu supprimé."
+    },
+    "dialog": {
+      "addTitle": "Ajouter un lieu",
+      "editTitle": "Modifier le lieu",
+      "other": "Autre",
+      "category": {
+        "label": "Catégorie"
+      },
+      "nameFr": {
+        "label": "Nom",
+        "maxLength": 80
+      },
+      "nameEn": {
+        "label": "Nom en anglais",
+        "maxLength": 80,
+        "help": "Sans nom anglais, le nom français est affiché."
+      },
+      "commune": {
+        "label": "Commune",
+        "otherLabel": "Nom de la commune",
+        "otherMaxLength": 60
+      },
+      "position": {
+        "label": "Position",
+        "placeholder": "45.1502, 4.6151",
+        "help": "Collez « 45.1502, 4.6151 » ou un lien Google Maps qui contient les coordonnées."
+      },
+      "driveMinutes": {
+        "label": "Temps en voiture depuis le domaine (minutes)",
+        "min": 1,
+        "max": 60
+      },
+      "wasteKind": {
+        "label": "Type de lieu de dépôt"
+      },
+      "accepts": {
+        "label": "Ce qu’on peut y déposer"
+      },
+      "energies": {
+        "label": "Énergies proposées"
+      },
+      "phone": {
+        "label": "Téléphone",
+        "placeholder": "04 75 12 34 56"
+      },
+      "noteFr": {
+        "label": "Note",
+        "maxLength": 280
+      },
+      "noteEn": {
+        "label": "Note en anglais",
+        "maxLength": 280
+      },
+      "hours": {
+        "label": "Horaires",
+        "help": "Deux plages au plus par jour. Sans horaires, la fiche dit « Horaires non renseignés » et n’affirme jamais que le lieu est ouvert.",
+        "maxRanges": 2,
+        "endOfDay": "24:00",
+        "copyMondayLabel": "Copier le lundi du mardi au samedi",
+        "closedLabel": "Fermé."
+      }
+    }
+  }
+}

@@ -1,11 +1,10 @@
 /**
- * StudioShell — the studio's frame (rules 47-48): a top bar (« Studio du livret », back to GuestFlow), a side
- * navigation — the places (lodgings, then baths), then the chosen place's screens, then the settings every lodging shares — and the
- * screen. From 900 px the navigation is a column; below, a drawer behind the menu button. Every move between
- * screens goes through the dirty-form guard.
+ * StudioShell — the studio's frame (rules 47-48, specs/guest-app/guest-app-studio-subject-interface.md rule 15): a top bar (« Studio du livret », back to GuestFlow), a
+ * side navigation read from `GET /studio/subjects` — « Lieux » (every instance of every `places` subject, by subject order then name, greyed when out of the app), the
+ * screens of the place chosen, then each other group (« Réglages »: the singleton subjects' screens) — and the screen. From 900 px the navigation is a column;
+ * below, a drawer behind the menu button. Every move goes through the dirty-form guard.
  *
- * Props: `lodgings`, `baths`, `children` (the routed screen).
- * A bath's screens are under `/bain/:resourceId/…` (specs/guest-app/guest-app-studio-bath-as-lodging.md rule 3).
+ * Props: `groups` (`GET /studio/subjects`), `children` (the routed screen).
  */
 import { useState } from 'react';
 import { useLocation } from 'react-router';
@@ -15,60 +14,25 @@ import {
 } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
 import MenuIcon from '@mui/icons-material/Menu';
-import TuneIcon from '@mui/icons-material/Tune';
-import HomeWorkOutlinedIcon from '@mui/icons-material/HomeWorkOutlined';
-import MenuBookOutlinedIcon from '@mui/icons-material/MenuBookOutlined';
-import ShoppingBagOutlinedIcon from '@mui/icons-material/ShoppingBagOutlined';
-import ScheduleIcon from '@mui/icons-material/Schedule';
-import ThermostatOutlinedIcon from '@mui/icons-material/ThermostatOutlined';
-import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined';
-import StorefrontOutlinedIcon from '@mui/icons-material/StorefrontOutlined';
-import PhotoLibraryOutlinedIcon from '@mui/icons-material/PhotoLibraryOutlined';
-import HotTubOutlinedIcon from '@mui/icons-material/HotTubOutlined';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
-import LodgingSwitcher from './LodgingSwitcher';
+import PlaceList from './PlaceList';
+import { ScreenIcon } from './StudioIcon';
 import { useGuardedNavigate } from '../hooks/useDirtyGuard';
+import { firstPlace, parsePath, screenPath } from '../utils/studioPaths';
 
 const NAV_WIDTH = 248;
-
-const LODGING_SCREENS = [
-  { key: 'modules', label: 'Modules', icon: <TuneIcon fontSize="small" /> },
-  { key: 'infos', label: 'Infos du logement', icon: <HomeWorkOutlinedIcon fontSize="small" /> },
-  { key: 'livret', label: 'Livret', icon: <MenuBookOutlinedIcon fontSize="small" /> },
-  { key: 'boutique', label: 'Boutique', icon: <ShoppingBagOutlinedIcon fontSize="small" /> },
-  { key: 'domotique', label: 'Domotique', icon: <ThermostatOutlinedIcon fontSize="small" /> },
-];
-const BATH_SCREENS = [
-  { key: 'modules', label: 'Modules', icon: <TuneIcon fontSize="small" /> },
-  { key: 'infos', label: 'Infos du bain', icon: <HotTubOutlinedIcon fontSize="small" /> },
-  { key: 'livret', label: 'Livret', icon: <MenuBookOutlinedIcon fontSize="small" /> },
-];
-const SHARED_SCREENS = [
-  { path: '/reglages/service', label: 'Service', icon: <ScheduleIcon fontSize="small" /> },
-  { path: '/reglages/pratique', label: 'Pratique', icon: <StorefrontOutlinedIcon fontSize="small" /> },
-  { path: '/reglages/application', label: 'Application', icon: <SettingsOutlinedIcon fontSize="small" /> },
-  { path: '/reglages/photos', label: 'Photos', icon: <PhotoLibraryOutlinedIcon fontSize="small" /> },
-];
-
 const itemSx = { borderRadius: 2, minHeight: 44 };
+const subheaderSx = { bgcolor: 'transparent', lineHeight: '32px' };
 
-/** `/12/livret/3` → `{ kind: 'lodging', id: 12, screen: 'livret' }`; `/bain/5/infos` → `{ kind: 'bath', id: 5, screen: 'infos' }`. */
-function whereAmI(pathname) {
-  const bath = /^\/bain\/(\d+)\/([a-z]+)/.exec(pathname);
-  if (bath) return { kind: 'bath', id: Number(bath[1]), screen: bath[2] };
-  const lodging = /^\/(\d+)\/([a-z]+)/.exec(pathname);
-  return lodging ? { kind: 'lodging', id: Number(lodging[1]), screen: lodging[2] } : { kind: null, id: null, screen: null };
-}
-
-function ScreenList({ name, screens, isActive, onGo }) {
+function ScreenList({ name, subject, id, current, onGo }) {
   return (
-    <List dense aria-label={`Écrans de ${name}`} subheader={<ListSubheader disableSticky sx={{ bgcolor: 'transparent', lineHeight: '32px' }}>{name}</ListSubheader>}>
-      {screens.map((s) => {
-        const active = isActive(s.key);
+    <List dense aria-label={name} subheader={<ListSubheader disableSticky sx={subheaderSx}>{name}</ListSubheader>}>
+      {subject.screens.map((s) => {
+        const active = current === s.key;
         return (
-          <ListItemButton key={s.key} selected={active} aria-current={active ? 'page' : undefined} sx={itemSx} onClick={() => onGo(s.key)}>
-            <ListItemIcon sx={{ minWidth: 36 }}>{s.icon}</ListItemIcon>
-            <ListItemText primary={s.label} />
+          <ListItemButton key={s.key} selected={active} aria-current={active ? 'page' : undefined} sx={itemSx} onClick={() => onGo(screenPath(subject, id, s.key), { subject, id })}>
+            <ListItemIcon sx={{ minWidth: 36 }}><ScreenIcon screen={s} subject={subject} /></ListItemIcon>
+            <ListItemText primary={s.title} />
           </ListItemButton>
         );
       })}
@@ -76,58 +40,56 @@ function ScreenList({ name, screens, isActive, onGo }) {
   );
 }
 
-function Navigation({ lodgings, baths, onGo }) {
+function Navigation({ groups, onGo }) {
   const { pathname } = useLocation();
-  const here = whereAmI(pathname);
+  const here = parsePath(pathname, groups);
   const [last, setLast] = useState(null);
-  const first = lodgings.find((l) => l.enabled) || lodgings[0];
-  const place = here.kind ? { kind: here.kind, id: here.id } : (last || (first ? { kind: 'lodging', id: first.propertyId } : null));
-  const lodging = place && place.kind === 'lodging' ? lodgings.find((l) => l.propertyId === place.id) : null;
-  const bath = place && place.kind === 'bath' ? baths.find((b) => b.resourceId === place.id) : null;
+  const placesGroup = groups.find((g) => g.key === 'places');
+  const places = placesGroup ? placesGroup.subjects.flatMap((s) => s.instances.map((i) => ({
+    key: `${s.type}:${i.id}`, subject: s, id: i.id, name: i.name, enabled: i.enabled, stateLabel: i.stateLabel, icon: s.icon,
+  }))) : [];
+  const first = firstPlace(groups);
+  const open = here && !here.subject.singleton && places.some((p) => p.key === `${here.subject.type}:${here.id}`) ? { subject: here.subject, id: here.id } : null;
+  const picked = open || last || (first ? { subject: first.subject, id: first.instance.id } : null);
+  const place = picked ? places.find((p) => p.key === `${picked.subject.type}:${picked.id}`) : null;
   const go = (to, next) => { if (next) setLast(next); onGo(to); };
-  const lodgingScreen = here.kind === 'lodging' ? here.screen : 'modules';
-  const bathScreen = here.kind === 'bath' && BATH_SCREENS.some((s) => s.key === here.screen) ? here.screen : 'modules';
+  const currentScreen = (open && here.screen) || null;
+  const screenOf = (subject) => (subject.screens.some((s) => s.key === currentScreen) ? currentScreen : subject.screens[0].key);
   return (
     <Box component="nav" aria-label="Studio" sx={{ px: 1.5, py: 1 }}>
-      <LodgingSwitcher
-        lodgings={lodgings}
-        baths={baths}
-        currentId={here.kind === 'lodging' ? here.id : null}
-        currentBathId={here.kind === 'bath' ? here.id : null}
-        onSelect={(id) => go(`/${id}/${lodgingScreen}`, { kind: 'lodging', id })}
-        onSelectBath={(id) => go(`/bain/${id}/${bathScreen}`, { kind: 'bath', id })}
-      />
-      <Divider sx={{ my: 1 }} />
-      {lodging ? (
-        <ScreenList
-          name={lodging.name}
-          screens={LODGING_SCREENS}
-          isActive={(key) => here.kind === 'lodging' && here.id === lodging.propertyId && here.screen === key}
-          onGo={(key) => go(`/${lodging.propertyId}/${key}`, { kind: 'lodging', id: lodging.propertyId })}
-        />
-      ) : null}
-      {bath ? (
-        <ScreenList
-          name={bath.name}
-          screens={BATH_SCREENS}
-          isActive={(key) => here.kind === 'bath' && here.id === bath.resourceId && here.screen === key}
-          onGo={(key) => go(`/bain/${bath.resourceId}/${key}`, { kind: 'bath', id: bath.resourceId })}
+      {placesGroup ? (
+        <PlaceList
+          title={placesGroup.title}
+          places={places}
+          currentKey={open ? `${open.subject.type}:${open.id}` : null}
+          onSelect={(p) => go(screenPath(p.subject, p.id, screenOf(p.subject)), { subject: p.subject, id: p.id })}
         />
       ) : null}
       <Divider sx={{ my: 1 }} />
-      <List dense aria-label="Réglages" subheader={<ListSubheader disableSticky sx={{ bgcolor: 'transparent', lineHeight: '32px' }}>Réglages · tous les logements</ListSubheader>}>
-        {SHARED_SCREENS.map((s) => (
-          <ListItemButton key={s.path} selected={pathname === s.path} aria-current={pathname === s.path ? 'page' : undefined} sx={itemSx} onClick={() => go(s.path)}>
-            <ListItemIcon sx={{ minWidth: 36 }}>{s.icon}</ListItemIcon>
-            <ListItemText primary={s.label} />
-          </ListItemButton>
-        ))}
-      </List>
+      {place ? (
+        <ScreenList name={`Écrans de ${place.name}`} subject={place.subject} id={place.id} current={open ? currentScreen : null} onGo={go} />
+      ) : null}
+      {groups.filter((g) => g.key !== 'places').map((g) => (
+        <Box key={g.key}>
+          <Divider sx={{ my: 1 }} />
+          <List dense aria-label={g.title} subheader={<ListSubheader disableSticky sx={subheaderSx}>{g.title}</ListSubheader>}>
+            {g.subjects.flatMap((s) => s.screens.map((sc) => {
+              const active = here && here.subject.type === s.type && here.screen === sc.key;
+              return (
+                <ListItemButton key={`${s.type}:${sc.key}`} selected={Boolean(active)} aria-current={active ? 'page' : undefined} sx={itemSx} onClick={() => go(screenPath(s, 'main', sc.key))}>
+                  <ListItemIcon sx={{ minWidth: 36 }}><ScreenIcon screen={sc} subject={s} /></ListItemIcon>
+                  <ListItemText primary={sc.title} />
+                </ListItemButton>
+              );
+            }))}
+          </List>
+        </Box>
+      ))}
     </Box>
   );
 }
 
-export default function StudioShell({ lodgings, baths = [], children }) {
+export default function StudioShell({ groups, children }) {
   const theme = useTheme();
   const wide = useMediaQuery('(min-width:900px)');
   const [open, setOpen] = useState(false);
@@ -149,12 +111,12 @@ export default function StudioShell({ lodgings, baths = [], children }) {
       <Box sx={{ display: 'flex', alignItems: 'flex-start' }}>
         {wide ? (
           <Box sx={{ width: NAV_WIDTH, flexShrink: 0, position: 'sticky', top: { xs: 56, sm: 64 }, height: { xs: 'calc(100vh - 56px)', sm: 'calc(100vh - 64px)' }, overflowY: 'auto', borderRight: 1, borderColor: 'divider', bgcolor: 'background.paper' }}>
-            <Navigation lodgings={lodgings} baths={baths} onGo={onGo} />
+            <Navigation groups={groups} onGo={onGo} />
           </Box>
         ) : (
           <Drawer open={open} onClose={() => setOpen(false)} slotProps={{ paper: { sx: { width: NAV_WIDTH + 16 } } }}>
             <Toolbar />
-            <Navigation lodgings={lodgings} baths={baths} onGo={onGo} />
+            <Navigation groups={groups} onGo={onGo} />
           </Drawer>
         )}
         <Box component="main" sx={{ flex: 1, minWidth: 0 }}>{children}</Box>

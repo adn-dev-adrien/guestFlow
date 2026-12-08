@@ -4,7 +4,7 @@ import MediaPicker from '../MediaPicker';
 import BilingualField from '../BilingualField';
 import RepeatedRows from './RepeatedRows';
 
-export default function GalleryEditor({ data, onChange, media }) {
+export default function GalleryEditor({ data, onChange }) {
   return (
     <RepeatedRows
       rows={data.items || []}
@@ -14,7 +14,7 @@ export default function GalleryEditor({ data, onChange, media }) {
       rowLabel={(i) => `la photo ${i + 1}`}
       renderRow={(row, index, update) => (
         <Box sx={{ display: 'grid', gap: 1.5 }}>
-          <MediaPicker label={`Photo ${index + 1}`} mediaId={row.mediaId || null} media={media} removable={false} onChange={(mediaId) => update({ mediaId })} />
+          <MediaPicker label={`Photo ${index + 1}`} mediaId={row.mediaId || null} removable={false} onChange={(mediaId) => update({ mediaId })} />
           <BilingualField label="Légende (facultatif)" value={row.caption} maxLength={240} onChange={(caption) => update({ caption })} />
         </Box>
       )}
