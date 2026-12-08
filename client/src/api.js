@@ -722,7 +722,10 @@ const api = {
   getDevisExtension: (id) => request(`/devis/${id}/extension`),
   extendDevis: (id) => request(`/devis/${id}/extend`, { method: 'POST' }),
   deleteDevis: (id) => request(`/devis/${id}`, { method: 'DELETE' }),
-  convertDevisToReservation: (id) => request(`/devis/${id}/convert-to-reservation`, { method: 'POST' }),
+  convertDevisToReservation: (id, options = {}) => request(`/devis/${id}/convert-to-reservation`, {
+    method: 'POST',
+    ...(options.forceCapacity ? { body: { forceCapacity: true } } : {}),
+  }),
   createDevisFromReservation: (reservationId) => request(`/devis/from-reservation/${reservationId}`, { method: 'POST' }),
   // Fetch the devis PDF as a blob. Uses credentials so the session cookie is sent — required because
   // VITE_API_URL can be absolute (cross-origin in dev), where a default fetch would omit the cookie.

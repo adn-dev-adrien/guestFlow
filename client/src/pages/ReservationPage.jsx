@@ -3757,7 +3757,21 @@ export default function ReservationPage() {
         // Persist current devis edits first so the reservation reflects them, then convert.
         const saved = await handleSaveReservation(() => {});
         if (!saved) return;
-        const result = await api.convertDevisToReservation(editingDevisId);
+        let result;
+        try {
+          result = await api.convertDevisToReservation(editingDevisId);
+        } catch (e) {
+          if (e?.code !== 'BEDS_OVER_CAPACITY') throw e;
+          const force = await confirm({
+            title: 'Lits au-delà de la capacité',
+            message: e.message,
+            confirmLabel: 'Forcer l\'enregistrement',
+            cancelLabel: 'Annuler',
+            confirmColor: 'warning',
+          });
+          if (!force) return;
+          result = await api.convertDevisToReservation(editingDevisId, { forceCapacity: true });
+        }
         if (result?.reservationId) {
           // Land on the saved reservation; "Annuler"/retour goes back to the calendar centered on it.
           navigate(`/reservations/${result.reservationId}?from=${encodeURIComponent('/calendar')}`);

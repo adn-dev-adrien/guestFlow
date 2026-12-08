@@ -170,7 +170,7 @@ event's dates; the resources stay bookable from the event's guest app.
 16bis. With a negotiated price, each property's share of it (for a percentage tourist tax, rule 18) is the
     negotiated amount prorated on the per-property prices AND the extra beds' prices, the rounding remainder
     on the last line; the extra beds' share owes no tax. Without a negotiated price, the percentage base of a
-    property is the price it is billed at (_amended 2026-12-08, solo-parity rules 1, 4: for the people placed there, surcharge included, instead of maxGuests_; discount applied), never the price
+    property is the price it is billed at (_amended 2026-12-08, solo-parity rule 4: the tax its own fiche computes for the people placed there, surcharge out of the base, instead of maxGuests_), never the price
     of the party placed in it.
 16ter. (2026-11-29, R5-1) **A « Remise % » is taken off every row.** The core engine discounts the composed nights, so the devis PDF prints each
     row of the per-property table (extra beds included) after the discount, struck-through original and « Remise » badge as on a one-property
