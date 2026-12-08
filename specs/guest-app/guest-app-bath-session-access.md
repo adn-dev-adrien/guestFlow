@@ -84,8 +84,17 @@ items are delivered only during their session — plus one more hour when the ne
 10. **« Ma séance » card** _(Adrien 2026-12-07)_. The resource name, the day, the hours, the party size; a
     countdown before the start (« Dans 2 h 15 »); the bath's state read from the booking, never computed on the
     client: « À venir » → « En chauffe » (ignition done, `ignitionDoneAt`) → « Prêt » (start reached) → « En cours »
-    → « Terminée ». Its actions: « Prolonger d'une heure » (rule 19) and the itinerary to the estate (the Studio's
-    place id, `guest-app-come-to-estate.md`), shown on the session day until the start.
+    → « Terminée ». Its action: « Prolonger d'une heure » (rule 19). _(Superseded 2026-12-08: the itinerary that
+    used to sit in this card, on the session day until the start, moved to its own card — rule 10bis.)_
+10bis. **« Venir au domaine »** _(Adrien 2026-12-08: « reprends cette feature pour l'appliquer sur le bain
+    nordique »)_. The lodgings' home card of `guest-app-come-to-estate.md` (rules 1-10), the same component
+    (`ComeToEstateCard`), the same words and the same route (the Studio's « Venir au domaine » destination; no
+    destination → no card). Placed right under « Ma séance ». Its window is the lodgings' rule, read on the
+    session: from **J-2 00:00** Europe/Paris before the session's day, until **2 h after the bath's arrival SAS**
+    was validated (`resource_bookings.arrivedAt`, first validation, SQLite UTC); arrival never validated → it goes
+    at the session's end. Never in the ended phase (rule 11). The server decides: `/me/session` carries
+    `comeToEstate` or not. A demo bath session shows it in its before-arrival moment, as `guest-app-come-to-estate.md`
+    rule 11. The J-2 e-mail reveal (that spec's rule 18) does not apply: « Mon bain » is opened from the confirmation.
 11. **Ended.** The thank-you screen of `guest-app-feedback-4-14.md` rule 9c in its bath wording (« Merci pour votre
     passage au Domaine Solio. Revenez quand vous voulez, nous serons ravis de vous retrouver. ») with two actions
     _(Q4, Adrien 2026-12-07)_: « Offrir un bon cadeau » and « Réserver une autre séance », opening the website's
