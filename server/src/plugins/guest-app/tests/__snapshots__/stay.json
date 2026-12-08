@@ -1,0 +1,278 @@
+{
+  "/me": {
+    "status": 200,
+    "body": {
+      "data": {
+        "mode": "stay",
+        "appName": "Domaine Solio",
+        "lodging": {
+          "id": 1,
+          "name": "La Granja",
+          "slug": "la-granja"
+        },
+        "language": "fr",
+        "isNight": false,
+        "tiles": [
+          {
+            "key": "wifi",
+            "label": "Wifi",
+            "order": 0
+          },
+          {
+            "key": "shop",
+            "label": "Boutique",
+            "order": 1
+          },
+          {
+            "key": "soliomap",
+            "label": "Activités",
+            "order": 2
+          },
+          {
+            "key": "places",
+            "label": "Pratique",
+            "order": 3
+          },
+          {
+            "key": "booklet",
+            "label": "Livret",
+            "order": 4
+          },
+          {
+            "key": "contacts",
+            "label": "Urgences & contacts",
+            "order": 5
+          }
+        ],
+        "guest": {
+          "firstName": "Marie"
+        },
+        "stay": {
+          "arrival": "2099-07-06T16:00:00+02:00",
+          "departure": "2099-07-09T10:00:00+02:00",
+          "partySize": 3,
+          "statusLine": "Jour 2 sur 4",
+          "shareUrl": "https://sejour.example.test/s/<TOKEN>"
+        }
+      }
+    }
+  },
+  "/lodging": {
+    "status": 200,
+    "body": {
+      "data": {
+        "name": "La Granja",
+        "heroUrl": "/uploads/guest-app/hero.webp",
+        "modules": [
+          {
+            "key": "wifi",
+            "label": "Wifi",
+            "order": 0
+          },
+          {
+            "key": "shop",
+            "label": "Boutique",
+            "order": 1
+          },
+          {
+            "key": "soliomap",
+            "label": "Activités",
+            "order": 2
+          },
+          {
+            "key": "places",
+            "label": "Pratique",
+            "order": 3
+          },
+          {
+            "key": "booklet",
+            "label": "Livret",
+            "order": 4
+          },
+          {
+            "key": "orders",
+            "label": "Mes commandes",
+            "order": 5
+          },
+          {
+            "key": "contacts",
+            "label": "Urgences & contacts",
+            "order": 6
+          }
+        ],
+        "wifi": {
+          "network": "Reseau Solio",
+          "password": "chevre-blanche",
+          "note": "Dans la pièce principale",
+          "joinQr": "data:image/png;base64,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"
+        },
+        "contacts": [
+          {
+            "name": "Dr Martin",
+            "role": "Médecin",
+            "phone": "06 12 34 56 78"
+          },
+          {
+            "name": "Voisin",
+            "phone": "0475000000"
+          }
+        ],
+        "soliomap": {
+          "url": "https://soliomap.example.test",
+          "embed": false
+        }
+      }
+    }
+  },
+  "/booklet": {
+    "status": 200,
+    "body": {
+      "data": {
+        "version": 1,
+        "pages": [
+          {
+            "slug": "bienvenue-studio",
+            "icon": null,
+            "title": "Bienvenue au domaine",
+            "cover": {
+              "url": "/uploads/guest-app/cover.webp",
+              "sizes": {
+                "400": "/uploads/guest-app/cover-400.webp",
+                "800": "/uploads/guest-app/cover-800.webp",
+                "1600": "/uploads/guest-app/cover.webp"
+              },
+              "width": 1600,
+              "height": 1067,
+              "alt": "Photo cover"
+            }
+          },
+          {
+            "slug": "wifi-et-urgences",
+            "icon": null,
+            "title": "Wifi et urgences",
+            "cover": null
+          }
+        ]
+      }
+    }
+  },
+  "/booklet/pages/bienvenue-studio": {
+    "status": 200,
+    "body": {
+      "data": {
+        "slug": "bienvenue-studio",
+        "icon": null,
+        "title": "Bienvenue au domaine",
+        "cover": {
+          "url": "/uploads/guest-app/cover.webp",
+          "sizes": {
+            "400": "/uploads/guest-app/cover-400.webp",
+            "800": "/uploads/guest-app/cover-800.webp",
+            "1600": "/uploads/guest-app/cover.webp"
+          },
+          "width": 1600,
+          "height": 1067,
+          "alt": "Photo cover"
+        },
+        "blocks": [
+          {
+            "type": "text",
+            "html": "<p>Le calme après 22 h.</p>"
+          },
+          {
+            "type": "callout",
+            "tone": "info",
+            "title": "Parking",
+            "text": "Garez-vous devant la grange."
+          }
+        ]
+      }
+    }
+  },
+  "/booklet/pages/wifi-et-urgences": {
+    "status": 200,
+    "body": {
+      "data": {
+        "slug": "wifi-et-urgences",
+        "icon": null,
+        "title": "Wifi et urgences",
+        "cover": null,
+        "blocks": [
+          {
+            "type": "wifi",
+            "available": true,
+            "network": "Reseau Solio",
+            "password": "chevre-blanche",
+            "note": "Dans la pièce principale",
+            "joinQr": "data:image/png;base64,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"
+          },
+          {
+            "type": "contact",
+            "contacts": [
+              {
+                "name": "Dr Martin",
+                "role": "Médecin",
+                "phone": "06 12 34 56 78",
+                "telUrl": "tel:0612345678"
+              },
+              {
+                "name": "Voisin",
+                "phone": "0475000000",
+                "telUrl": "tel:0475000000"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "/places": {
+    "status": 200,
+    "body": {
+      "data": {
+        "estate": {
+          "lat": 45.16369,
+          "lng": 4.63184
+        },
+        "categories": [
+          {
+            "key": "boulangerie",
+            "label": "Boulangeries",
+            "count": 1
+          }
+        ],
+        "places": [
+          {
+            "id": 1,
+            "category": "boulangerie",
+            "categoryLabel": "Boulangerie",
+            "name": "Boulangerie du village",
+            "commune": "Satillieu",
+            "lat": 45.1502,
+            "lng": 4.6151,
+            "driveMinutes": 8,
+            "driveLabel": "8 min en voiture",
+            "open": {
+              "state": "unknown",
+              "label": "Horaires non renseignés",
+              "until": null
+            },
+            "hours": null,
+            "wasteKind": null,
+            "accepts": null,
+            "energies": null,
+            "note": null,
+            "phone": null,
+            "telUrl": null,
+            "verifiedOn": "2099-07-07",
+            "links": {
+              "google": "https://www.google.com/maps/dir/?api=1&destination=45.1502,4.6151&travelmode=driving",
+              "googleApp": "comgooglemaps://?daddr=45.1502,4.6151&directionsmode=driving",
+              "appleApp": "maps://?daddr=45.1502,4.6151&dirflg=d"
+            }
+          }
+        ]
+      }
+    }
+  }
+}

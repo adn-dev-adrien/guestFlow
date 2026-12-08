@@ -1,0 +1,201 @@
+{
+  "/me": {
+    "status": 200,
+    "body": {
+      "data": {
+        "kind": "session",
+        "mode": "before",
+        "appName": "Domaine Solio",
+        "lodging": {
+          "id": -5,
+          "name": "Bain nordique",
+          "slug": ""
+        },
+        "language": "fr",
+        "isNight": false,
+        "tiles": [
+          {
+            "key": "contacts",
+            "label": "Urgences & contacts",
+            "order": 1
+          },
+          {
+            "key": "shop",
+            "label": "Boutique",
+            "order": 2
+          },
+          {
+            "key": "booklet",
+            "label": "Infos pratiques",
+            "order": 3
+          }
+        ],
+        "guest": {
+          "firstName": "Marie"
+        },
+        "session": {
+          "resourceName": "Bain nordique",
+          "date": "2099-07-07",
+          "dayLabel": "mar. 7 juil.",
+          "startsAt": "2099-07-07T19:00:00+02:00",
+          "endsAt": "2099-07-07T21:00:00+02:00",
+          "timeLabel": "19 h–21 h",
+          "people": 2,
+          "state": "upcoming",
+          "stateLabel": "À venir",
+          "serverNow": "2099-07-07T13:00:00.000Z",
+          "countdown": {
+            "seconds": 14400,
+            "label": "Dans 4 h"
+          },
+          "extend": {
+            "offered": true,
+            "label": "Prolonger d’une heure",
+            "until": "jusqu’à 22 h",
+            "priceCents": 4500,
+            "priceLabel": "45 €",
+            "endTime": "22:00"
+          }
+        },
+        "opensAt": "2099-07-07T14:00:00.000Z"
+      }
+    }
+  },
+  "/lodging": {
+    "status": 200,
+    "body": {
+      "data": {
+        "name": "Bain nordique",
+        "heroUrl": "/uploads/guest-app/bath-hero.webp",
+        "modules": [
+          {
+            "key": "session",
+            "label": "Ma séance",
+            "order": 0
+          },
+          {
+            "key": "contacts",
+            "label": "Urgences & contacts",
+            "order": 1
+          },
+          {
+            "key": "shop",
+            "label": "Boutique",
+            "order": 2
+          },
+          {
+            "key": "booklet",
+            "label": "Infos pratiques",
+            "order": 3
+          },
+          {
+            "key": "orders",
+            "label": "Mes commandes",
+            "order": 4
+          }
+        ],
+        "contacts": [
+          {
+            "name": "Accueil du bain",
+            "role": "Équipe",
+            "phone": "04 75 00 00 00"
+          }
+        ]
+      }
+    }
+  },
+  "/me/session": {
+    "status": 200,
+    "body": {
+      "data": {
+        "resourceName": "Bain nordique",
+        "date": "2099-07-07",
+        "dayLabel": "mar. 7 juil.",
+        "startsAt": "2099-07-07T19:00:00+02:00",
+        "endsAt": "2099-07-07T21:00:00+02:00",
+        "timeLabel": "19 h–21 h",
+        "people": 2,
+        "state": "upcoming",
+        "stateLabel": "À venir",
+        "serverNow": "2099-07-07T13:00:00.000Z",
+        "countdown": {
+          "seconds": 14400,
+          "label": "Dans 4 h"
+        },
+        "extend": {
+          "offered": true,
+          "label": "Prolonger d’une heure",
+          "until": "jusqu’à 22 h",
+          "priceCents": 4500,
+          "priceLabel": "45 €",
+          "endTime": "22:00"
+        }
+      }
+    }
+  },
+  "/booklet": {
+    "status": 200,
+    "body": {
+      "data": {
+        "version": 1,
+        "pages": [
+          {
+            "slug": "bienvenue-studio",
+            "icon": null,
+            "title": "Bienvenue au domaine",
+            "cover": {
+              "url": "/uploads/guest-app/cover.webp",
+              "sizes": {
+                "400": "/uploads/guest-app/cover-400.webp",
+                "800": "/uploads/guest-app/cover-800.webp",
+                "1600": "/uploads/guest-app/cover.webp"
+              },
+              "width": 1600,
+              "height": 1067,
+              "alt": "Photo cover"
+            }
+          },
+          {
+            "slug": "wifi-et-urgences",
+            "icon": null,
+            "title": "Wifi et urgences",
+            "cover": null
+          }
+        ]
+      }
+    }
+  },
+  "/booklet/pages/bienvenue-studio": {
+    "status": 200,
+    "body": {
+      "data": {
+        "slug": "bienvenue-studio",
+        "icon": null,
+        "title": "Bienvenue au domaine",
+        "cover": {
+          "url": "/uploads/guest-app/cover.webp",
+          "sizes": {
+            "400": "/uploads/guest-app/cover-400.webp",
+            "800": "/uploads/guest-app/cover-800.webp",
+            "1600": "/uploads/guest-app/cover.webp"
+          },
+          "width": 1600,
+          "height": 1067,
+          "alt": "Photo cover"
+        },
+        "blocks": [
+          {
+            "type": "text",
+            "html": "<p>Le calme après 22 h.</p>"
+          },
+          {
+            "type": "callout",
+            "tone": "info",
+            "title": "Parking",
+            "text": "Garez-vous devant la grange."
+          }
+        ]
+      }
+    }
+  }
+}
