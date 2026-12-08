@@ -50,7 +50,7 @@ test('rule 20: a module without its prerequisite is not a tile in the preview, a
   addOption(db, { id: 10, title: 'Bière', price: 5 });
   const modules = await modulesOf({ screen, fieldOf }, 'lodging', 1);
   const withEverything = (await preview('lodging', 1, 'modules', { modules })).body.model;
-  assert.deepEqual(tileKeys(withEverything), ['booklet', 'soliomap'], 'the booklet needs nothing, Soliomap has its address');
+  assert.deepEqual(tileKeys(withEverything), ['soliomap', 'booklet'], 'the booklet needs nothing, Soliomap has its address');
   assert.ok(!tileKeys(withEverything).includes('shop'), 'nothing sold: no shop tile');
   assert.ok(!tileKeys(withEverything).includes('wifi'), 'no wifi configured: no wifi tile');
   assert.ok(!tileKeys(withEverything).includes('contacts'), 'off, and nobody to call');
