@@ -4,12 +4,14 @@
  * composed the stay — it renders the lines, tax rows and information lines it is given, no arithmetic.
  *
  * Props:
- *   composition   { lines: [{ key, label, detail, amount, tag }], touristTax: { perProperty: [{ propertyId, label, detail, amount }] }, info: [string] }
+ *   composition   { lines: [{ key, label, detail, amount, tag, kind?, propertyId?, offered? }], touristTax: { perProperty: [{ propertyId, label, detail, amount }] }, info: [string] }
  *   struck        true under a negotiated accommodation price: the detail stays visible, struck through (rule 16)
+ *   onToggleExtraGuestsOffered?  (propertyId, next) => void — offers / bills the extra-guest surcharge row of a property (composed-stay-solo-parity rule 5quater)
  */
 import React from 'react';
 import { Box, Typography } from '@mui/material';
 import StatusBadge from '../StatusBadge';
+import ExtraGuestRow from '../ExtraGuestRow';
 import { formatCurrency } from '../../utils/formatters';
 
 const TAG_STATUS = { 'Occupé': 'success', 'Bloqué seulement': 'neutral', Appoint: 'info' };
@@ -31,14 +33,24 @@ function Row({ label, detail, amount, tag, struck }) {
   );
 }
 
-export default function CompositionLines({ composition, struck = false }) {
+export default function CompositionLines({ composition, struck = false, onToggleExtraGuestsOffered = null }) {
   const lines = (composition && composition.lines) || [];
   const taxRows = (composition && composition.touristTax && composition.touristTax.perProperty) || [];
   const info = (composition && composition.info) || [];
   if (!lines.length && !taxRows.length && !info.length) return null;
   return (
     <Box data-testid="composition-lines" sx={{ display: 'grid', gap: 1 }}>
-      {lines.map((line) => <Row key={line.key} label={line.label} detail={line.detail} amount={line.amount} tag={line.tag} struck={struck} />)}
+      {lines.map((line) => (line.kind === 'extraGuests' && !struck ? (
+        <ExtraGuestRow
+          key={line.key}
+          divider={false}
+          label={line.label}
+          caption={line.detail}
+          amount={line.amount}
+          offered={Boolean(line.offered)}
+          onToggleOffered={onToggleExtraGuestsOffered ? () => onToggleExtraGuestsOffered(line.propertyId, !line.offered) : null}
+        />
+      ) : <Row key={line.key} label={line.label} detail={line.detail} amount={line.amount} tag={line.tag} struck={struck} />))}
       {taxRows.map((row) => (
         <Row key={`tax-${row.propertyId}`} label={row.label} detail={row.detail} amount={row.amount} />
       ))}

@@ -1997,6 +1997,8 @@ export default function ReservationPage() {
       properties: (draft.properties || []).map((row) => (Number(row.propertyId) === Number(propertyId) ? { ...row, ...patch, ...('babyBeds' in patch ? { babyBedsNote: null } : {}) } : row)),
     } : draft));
   };
+  // composed-stay-solo-parity rule 5quater — « Offert » on the extra-guest surcharge of ONE property rides its row of the composition draft.
+  const setPropertySurchargeOffered = (propertyId, offered) => setPropertyBeds(propertyId, { extraGuestSurchargeOffered: Boolean(offered) });
   const setOptionQuantity = (optionId, quantity, propertyId) => {
     // Snapshot the transition outcome so we can react to it OUTSIDE of the setForm updater
     // (e.g. mirror the property's `offered` default into offeredOptionIds). React forbids
@@ -4321,6 +4323,7 @@ export default function ReservationPage() {
       parsedTotalPrice={showStoredSummary ? null : parsedTotalPrice}
       accommodationDiscountedPriceDisplay={showStoredSummary ? storedSummary.accommodation : accommodationDiscountedPriceDisplay}
       onToggleExtraGuestOffered={(next) => updateForm({ extraGuestSurchargeOffered: next })}
+      onToggleCompositionSurchargeOffered={setPropertySurchargeOffered}
       onToggleOptionOffered={(optionId, next, propertyId) => {
         // Rule 17 — on a composed stay « offered » is the line's (property, article): only that line moves.
         if (propertyId != null) {
