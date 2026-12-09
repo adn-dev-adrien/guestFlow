@@ -59,8 +59,6 @@ jobs:
       - name: 📦 Setup Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          cache: npm
-          cache-dependency-path: '**/package-lock.json'
           node-version: '24'
           check-latest: true
 
@@ -114,7 +112,8 @@ jobs:
           # ^11's native teardown. The driver bump is the actual fix (the former
           # better-sqlite3-upgrade spec, in git history). Keep the major in sync with the Pi's Node (deploy.yml).
           cache: npm
-          cache-dependency-path: '**/package-lock.json'
+          cache-dependency-path: |
+            server/package-lock.json
           node-version: '24'
           # `check-latest` because the runner image ships a CACHED 24.x and setup-node prefers it:
           # without this, '24' quietly resolved back to 24.18.0 — the very version that was already
@@ -164,7 +163,8 @@ jobs:
           # ^11's native teardown. The driver bump is the actual fix (the former
           # better-sqlite3-upgrade spec, in git history). Keep the major in sync with the Pi's Node (deploy.yml).
           cache: npm
-          cache-dependency-path: '**/package-lock.json'
+          cache-dependency-path: |
+            client/package-lock.json
           node-version: '24'
           # `check-latest` because the runner image ships a CACHED 24.x and setup-node prefers it:
           # without this, '24' quietly resolved back to 24.18.0 — the very version that was already
@@ -203,7 +203,8 @@ jobs:
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           cache: npm
-          cache-dependency-path: '**/package-lock.json'
+          cache-dependency-path: |
+            server/src/plugins/guest-app/apps/guest/package-lock.json
           node-version: '24'
           check-latest: true
 
@@ -235,7 +236,8 @@ jobs:
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           cache: npm
-          cache-dependency-path: '**/package-lock.json'
+          cache-dependency-path: |
+            server/src/plugins/guest-app/apps/studio/package-lock.json
           node-version: '24'
           check-latest: true
 
@@ -267,7 +269,9 @@ jobs:
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           cache: npm
-          cache-dependency-path: '**/package-lock.json'
+          cache-dependency-path: |
+            server/package-lock.json
+            control-plane/server/package-lock.json
           node-version: '24'
           check-latest: true
 
@@ -302,7 +306,8 @@ jobs:
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           cache: npm
-          cache-dependency-path: '**/package-lock.json'
+          cache-dependency-path: |
+            control-plane/client/package-lock.json
           node-version: '24'
           check-latest: true
 

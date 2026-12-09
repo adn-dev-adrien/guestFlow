@@ -623,7 +623,12 @@ being on the preload's lists fails the run once the suite executes the read (rul
     jsdom teardown, failing a shard whose 1 873 tests passed);
     (d) **the guest app's vitest config carries the client suite's harness**: `testTimeout: 30000`, `mockReset: true`, Testing Library's
     `asyncUtilTimeout: 5000` and an `npm run test:shuffle` script (rules 17 and 21 for the guest app: it produced 15 of the 21 UI-race reds);
-    (e) **every `actions/setup-node` step caches npm** (`cache: npm`, `cache-dependency-path: '**/package-lock.json'`), and **`npm ci` and
+    (e) **every `actions/setup-node` step of a job that installs caches npm from exactly the lockfiles that job installs** (`cache: npm` and a
+    `cache-dependency-path` list of those lockfiles, amended 2026-12-09 after the verifier: the glob `'**/package-lock.json'` gave all 17 steps ONE
+    key, so the first job to finish saved `~/.npm` and every later one got an exact hit, never saved, and still downloaded from the registry — the
+    EIDLETIMEOUT exposure the cache was meant to remove). A job that installs nothing (`spec-rules`, the nightly `list`) has **no** `cache`: its
+    post step would save an almost empty `~/.npm` or fail with « Path Validation Error », and a failed `list` would skip the whole matrix. Also
+    **`npm ci` and
     `npx playwright install --with-deps` go through `scripts/ci-retry.sh`**, which runs the command once more after 15 s when it failed — these two
     steps only talk to the registry and the apt mirrors, so a retry never replays a real test failure into a green. Nothing else is retried;
     (f) the removal matrix's issue follows the nightly's result (specs/plugins/plugin-removal-resilience.md rule 30).

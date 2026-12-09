@@ -141,7 +141,8 @@ jobs:
           # No `check-latest` here, unlike unit-tests.yml: a release build wants a reproducible
           # toolchain, not the freshest patch (same reasoning the deploy workflow used).
           cache: npm
-          cache-dependency-path: '**/package-lock.json'
+          cache-dependency-path: |
+            server/package-lock.json
           node-version: '24'
 
       - name: 📚 Install deps
@@ -167,7 +168,8 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           cache: npm
-          cache-dependency-path: '**/package-lock.json'
+          cache-dependency-path: |
+            client/package-lock.json
           node-version: '24'
 
       - name: 📚 Install deps
@@ -192,7 +194,11 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           cache: npm
-          cache-dependency-path: '**/package-lock.json'
+          cache-dependency-path: |
+            package-lock.json
+            client/package-lock.json
+            server/package-lock.json
+            server/src/plugins/guest-app/apps/studio/package-lock.json
           node-version: '24'
 
       - name: 📚 Install root + client + server + Studio deps
@@ -237,7 +243,11 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           cache: npm
-          cache-dependency-path: '**/package-lock.json'
+          cache-dependency-path: |
+            client/package-lock.json
+            server/package-lock.json
+            server/src/plugins/guest-app/apps/guest/package-lock.json
+            server/src/plugins/guest-app/apps/studio/package-lock.json
           node-version: '24'
 
       - name: ⚛️ Build the React client
