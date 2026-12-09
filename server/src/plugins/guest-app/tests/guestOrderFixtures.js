@@ -126,7 +126,7 @@ function livePlugins(api, { card = null } = {}) {
   const own = registry.ensure('guest-app');
   own.paymentBaskets.push({ source: ORDER_SOURCE, paid: api.orderPaid, labels: ORDER_REFUND_LABELS });
   own.paymentBaskets.push({ source: NOTE_SOURCE, paid: api.notePaid, labels: NOTE_REFUND_LABELS });
-  own.handlers.set('extraSale.sold', [api.orderSold]);
+  own.handlers.set('extraSale.sold', [api.orderSold, api.noteSold]);
   return () => registry.reset();
 }
 

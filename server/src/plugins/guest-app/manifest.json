@@ -1,7 +1,7 @@
 {
   "id": "guest-app",
   "name": "Application clients",
-  "version": "1.22.1",
+  "version": "1.22.2",
   "description": "L’application « Mon séjour » des clients : livret d’accueil, portail, Soliomap et boutique du séjour.",
   "icon": "door",
   "surfaces": [
@@ -23,6 +23,11 @@
   "guestflow": ">=3.10.0",
   "sdk": "^2.67.0",
   "changelog": {
+    "1.22.2": [
+      "Une vente sur le séjour retire le lien « Régler ma note » déjà ouvert : le montant périmé ne peut plus être payé, le client en demande un nouveau.",
+      "Un lien de note expiré chez le prestataire est clos comme un lien annulé.",
+      "Demande le SDK 2.67.0 de GuestFlow."
+    ],
     "1.22.1": [
       "Un séjour de privatisation ou de plusieurs logements se vit dans l’appli comme un séjour de son logement principal, sous le nom du séjour (« Le domaine », « La Granja et Estiva »).",
       "Le petit-déjeuner commandé dans l’appli pour tout le groupe n’est plus refusé : il rejoint une seule ligne du séjour, et ses matins sont lus sur toutes les lignes.",

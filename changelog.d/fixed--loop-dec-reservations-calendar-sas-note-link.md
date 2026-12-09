@@ -1,0 +1,1 @@
+- A sale on a stay withdraws its open « Régler ma note » link so a stale amount can never be paid; a link whose withdrawal answers « expired » is closed like a cancelled one.

@@ -255,6 +255,19 @@ remind the guest of it; one place to share and find the Mon séjour app; the bat
     A line leaves the subject as soon as it is settled, whatever the path (home, fiche, SAS, online payment). A line opens
     the fiche on click. The « Accueil » role sees the caution lines only (no amounts of complement, `receptionView`).
 
+39. **Every « En attente » action leaves the fiche's history line** (loop r1 reservations-calendar-sas-2, 2026-12-09; payment ledger rule 76).
+    « Reçue », « Pas de caution », « CB / Chèque », « Liquide » and the guest's paid note link flipping the complement write the same
+    `paymentMarkEntries` line as the fiche (the model's `settleCaution` / `settleArrivalComplement`, one line per action); « En fin de séjour »
+    writes the fiche's « Perçu en fin de séjour » line. A waiver reads « À recevoir → Sans caution ».
+40. **A sale withdraws the open note link** (loop r1 reservations-calendar-sas-3 and -5, 2026-12-09). Whenever a sale lands on a stay
+    (`extraSale.sold`), the stay's open « Régler ma note » link is withdrawn at the provider and its record closed, so the amount it was
+    minted for — now stale — can never be paid; the guest taps « Régler » again for the new amount (rules 31, 34). A withdrawal that answers
+    `expired` closes the record like `cancelled`; a provider error leaves it open (the next tap retries); a link paid meanwhile is left to its
+    paid effect.
+41. **The « Bain nordique » page needs the guest app** (loop r1 reservations-calendar-sas-4, 2026-12-09). It plans through the guest app's routes
+    (rule 25): without the guest app live it shows the booked sessions and the « non planifié » reminder read-only, with no « Changer »,
+    « Planifier » or « Plus tard ».
+
 ## 4. Architecture
 
 ### 4.1 Server side (`server/src/`)
@@ -356,7 +369,7 @@ None. Q1–Q11 answered 2026-12-04 and folded into the rules above.
 
 ## 10. Implementation progress (2026-12-04)
 
-Implemented: rules 1-12, 13, 14-16, 18-25, 26-38. Rule 13bis is a decision not to push (2026-12-04); rule 17 lives in the Sowel repository (PR #4, merged 2026-12-04).
+Implemented: rules 1-12, 13, 14-16, 18-25, 26-41. Rule 13bis is a decision not to push (2026-12-04); rule 17 lives in the Sowel repository (PR #4, merged 2026-12-04).
 
 Decisions taken where the spec was silent:
 

@@ -1,0 +1,76 @@
+// specs/sas/arrival-sas-rework.md rules 30, 34 — a sale landing on a stay withdraws its open « Régler ma note » link (the amount it was minted for is stale);
+// a link whose withdrawal returns « expired » is closed like a cancelled one, a provider error leaves it open.
+const fx = require('./guestOrderFixtures');
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+
+const {
+  addOption, db, fakeProvider, isoPlus, openOrdering, seedStay, sell,
+} = fx;
+const reservations = require('../../../models/reservationsModel');
+const { pendingOf } = require('../../../utils/pendingStayItems');
+const { processPaidLink } = require('../../../utils/paymentPollRunner');
+const { buildPaymentEffectDeps } = require('../../../utils/paymentEffectDeps');
+const paymentLinksModel = require('../../../models/paymentLinksModel');
+
+const CIDER = addOption({ id: 991, title: 'Cidre', price: 6 });
+sell('option', CIDER);
+
+function withStay(name, fn) {
+  test(name, async () => {
+    const stayId = seedStay({ start: 5, end: 9, checkedIn: 0 });
+    const card = fakeProvider();
+    const ctx = await openOrdering(stayId, { card, guestHost: 'sejour.example.test' });
+    try {
+      await fn({ stayId, card, ...ctx });
+    } finally {
+      await ctx.close();
+    }
+  });
+}
+
+const place = (call, lines) => call('POST', '/public/v1/guest/orders', { lines, payment: 'note' });
+const sasPending = (id) => reservations.commitArrivalSas(id, { complementSettled: false, complementPending: true });
+const settleTick = () => new Promise((resolve) => { setTimeout(resolve, 50); });
+const noteStatuses = (stayId) => db.prepare('SELECT status FROM guest_note_payments WHERE reservationId = ? ORDER BY id').all(stayId).map((r) => r.status);
+
+withStay('rule 34 — a sale after the link was minted withdraws it: the stale amount can never be paid', async ({ stayId, call }) => {
+  await place(call, [{ kind: 'option', id: CIDER, quantity: 1 }]);
+  sasPending(stayId);
+  assert.equal((await call('POST', '/public/v1/guest/note/pay')).status, 200);
+  assert.deepEqual(noteStatuses(stayId), ['open']);
+  await place(call, [{ kind: 'option', id: CIDER, quantity: 1 }]);
+  await settleTick();
+  assert.deepEqual(noteStatuses(stayId), ['failed']);
+  assert.equal(db.prepare("SELECT status FROM payment_links WHERE type = 'complement' AND reservationId = ?").get(stayId).status, 'cancelled');
+  assert.equal((await call('POST', '/public/v1/guest/note/pay')).status, 200);
+  assert.deepEqual(noteStatuses(stayId), ['failed', 'open']);
+});
+
+const { buildNoteController } = require('../controllers/noteController');
+
+function controllerWith(status) {
+  const failed = [];
+  const controller = buildNoteController({
+    db,
+    payments: () => ({ withdrawBasketLink: async () => { if (status instanceof Error) throw status; return status; } }),
+    notePayments: () => ({ openFor: () => [{ id: 7, paymentLinkId: 3 }], markFailed: (id) => failed.push(id) }),
+  });
+  return { controller, failed };
+}
+
+test('rule 34 — a withdrawal answering « expired » closes the record like a cancelled one', async () => {
+  const { controller, failed } = controllerWith('expired');
+  await controller.sold({ reservationId: 1 });
+  assert.deepEqual(failed, [7]);
+});
+
+test('rule 34 — a provider error keeps the record open; a paid link is left to its paid effect', async () => {
+  const error = controllerWith(new Error('provider down'));
+  await error.controller.sold({ reservationId: 1 });
+  assert.deepEqual(error.failed, []);
+  const paid = controllerWith('paid');
+  await paid.controller.sold({ reservationId: 1 });
+  assert.deepEqual(paid.failed, []);
+});
