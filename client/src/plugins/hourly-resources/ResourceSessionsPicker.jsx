@@ -49,8 +49,8 @@ export default function ResourceSessionsPicker({ resource, sessions: given, stay
   const times = timeOptions(resource.openTime, resource.closeTime, resource.slotDuration);
   const minMinutes = Math.max(0, Number(resource.minimumUsageMinutes || 0));
   const slot = Math.max(1, Number(resource.slotDuration || 30));
-  // The mandatory first whole hour: the minimum gap between start and end (≥ 1 h).
-  const firstDur = minMinutes > 0 ? minMinutes : 60;
+  // The length of a first session is the server's (the larger of the step and the minimum): any other length is refused there.
+  const firstDur = Number(resource.firstSessionMinutes) || 60;
   const closeMin = toMinutes(resource.closeTime || '22:00');
   // End of a session given its start: start + the first whole hour, clamped to the closing time.
   const endForStart = (start) => minutesToTime(Math.min(closeMin, toMinutes(start) + firstDur));

@@ -626,7 +626,7 @@ being on the preload's lists fails the run once the suite executes the read (rul
     (e) **every `actions/setup-node` step of a job that installs caches npm from exactly the lockfiles that job installs** (`cache: npm` and a
     `cache-dependency-path` list of those lockfiles, amended 2026-12-09 after the verifier: the glob `'**/package-lock.json'` gave all 17 steps ONE
     key, so the first job to finish saved `~/.npm` and every later one got an exact hit, never saved, and still downloaded from the registry — the
-    EIDLETIMEOUT exposure the cache was meant to remove). A job that installs nothing (`spec-rules`, the nightly `list`) has **no** `cache`: its
+    EIDLETIMEOUT exposure the cache was meant to remove; loop r3, 2026-12-09: a lockfile under `server/src/plugins/<id>/` is not checked for existence while that plugin is the removal cell's missing one — the workflow names it, the tree no longer holds it). A job that installs nothing (`spec-rules`, the nightly `list`) has **no** `cache`: its
     post step would save an almost empty `~/.npm` or fail with « Path Validation Error », and a failed `list` would skip the whole matrix. Also
     **`npm ci` and
     `npx playwright install --with-deps` go through `scripts/ci-retry.sh`**, which runs the command once more after 15 s when it failed — these two

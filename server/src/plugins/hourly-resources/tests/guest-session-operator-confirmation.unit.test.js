@@ -1,5 +1,5 @@
 // specs/guest-app/guest-app-bath-session-access.md rule 4 — « Envoyer la confirmation » of the operator: « Réglé en ligne » is printed only for what the booking really received online, a booking
-// covered by a gift voucher gets the voucher's confirmation (« Réglé par : bon cadeau »), and the mail leaves in the client's language.
+// covered by a gift voucher with no live voucher owner gets the session's own confirmation (rule 24: a plugin sends only its own templates), and the mail leaves in the client's language.
 process.env.DB_PATH = ':memory:';
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -62,15 +62,14 @@ test('rule 4: what was really paid online by card is the amount printed', async 
   assert.match(sent[0].text, new RegExp(`- Réglé en ligne : ${String(total / 100).replace('.', '[.,]')}`));
 });
 
-test('rule 4: a booking covered by a gift voucher gets the voucher’s confirmation, « Réglé par : bon cadeau »', async () => {
+test('rule 24: a booking covered by a gift voucher, with no live voucher owner, gets the session’s own confirmation — nothing printed as paid online', async () => {
   sent.length = 0;
   const { id } = bookWith((quote) => [{
     method: 'prepaid', source: 'giftVoucher', ref: 'BC-2026-0042', label: 'Bon cadeau', covers: [{ role: 'session', amountCents: quote.session.coveredCents }],
   }], 'voucher@example.test');
   await service.sendBookingConfirmation({ bookingId: id, to: 'voucher@example.test' });
-  assert.equal(sent[0].stableKey, 'voucher_use_confirmation');
-  assert.match(sent[0].text, /- Réglé par : bon cadeau n° BC-2026-0042/);
-  assert.doesNotMatch(sent[0].text, /Réglé en ligne/);
+  assert.equal(sent[0].stableKey, 'session_booking_confirmation');
+  assert.doesNotMatch(sent[0].text, /Réglé en ligne|bon cadeau/);
 });
 
 test('rule 4: the mail leaves in the client’s language when it is known', async () => {

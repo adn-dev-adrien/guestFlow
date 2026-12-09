@@ -114,6 +114,7 @@ either a percentage or an amount, that the guest reads as a separate negative li
     stay paid before, are net of the family shares (the share of a family is spread over its lines collected
     before the arrival, in proportion): the export credits each family with its gross less its share, VAT on the
     net, and the accommodation is what the final price leaves. A stay without a discount books what it booked.
+19. **The percentage tourist tax follows the stay discount on every path** (Adrien, 2026-12-09; loop Dec r2 finance-devis-11 and -12; completes rule 2). (a) **A composed stay** lowers each property's percentage base by the nights' part of the discount, like its own fiche (composed-stay-solo-parity rule 13). (b) **A line gesture** (« Offert », a removal, a line discount) on a stay whose amount discount re-spreads over the lines moves the stored `touristTaxTotal` by the **same delta as the buckets** (`pinSaleDelta`: `stored + quote − base`, so Σ buckets = `finalPrice` + tax stays true; a tax the engine holds still — frozen, a platform's — has delta 0 and keeps its stored figure): 5 %, 600 nights, « Prestation » 400, 300 € off, « Offert » on the Prestation → tax 13,64 (not 19,08), solde 313,64, nothing declared that was not collected. Every sale pipeline (fiche gesture, SAS, shop) shares `pinSaleDelta`; a line collected at arrival stays outside the base, so it moves nothing (tests: `stay-discount-tourist-tax-gesture`).
 
 ## 4. Architecture
 

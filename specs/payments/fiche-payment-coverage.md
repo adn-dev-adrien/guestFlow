@@ -116,7 +116,9 @@ shouts « facturée » or « encaissé ».
     cover no line: the payment keeps its own name (« Solde », « Acompte », « Échéance 2 », the methods of a settlement) and
     the server adds `scope` — « Séjour entier », or « Taxe de séjour » when only the tourist-tax line carries it; the chip
     reads « Solde · 04/03 · 50,00 € · Séjour entier » (scope last, lighter) and selects nothing. The per-bucket badges (« Acompte payé »)
-    stay.
+    stay. A line's total is its revenue **net of its share of the stored stay discount** (the amount the allocations file for it: the accommodation
+    less its share, each option / resource line less its proportional part of its family's share), on the stored summary and on the live quote
+    alike, so a settled stay with a stay discount never reads « 300,00 € sur 600,00 € » (loop r2 reservations-calendar-sas-r2-3).
 
 **Edge cases**
 - Session paid by a voucher for the session and card at the door for two towels → session line green « Bon BN-2412 ·

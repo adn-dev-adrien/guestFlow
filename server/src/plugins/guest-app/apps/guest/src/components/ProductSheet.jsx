@@ -25,7 +25,7 @@ export function maxFor(item) {
   return Math.max(0, Math.min(bound || 1, left, included));
 }
 
-export default function ProductSheet({ item, category, readOnly, inCart = 0, open, onClose, onAdd }) {
+export default function ProductSheet({ item, category, readOnly, closedReason = '', inCart = 0, open, onClose, onAdd }) {
   const t = useT();
   const count = item ? item.count : null;
   const [quantity, setQuantity] = useState(1);
@@ -50,7 +50,7 @@ export default function ProductSheet({ item, category, readOnly, inCart = 0, ope
       {can && item.stock && item.stock.leftLabel ? <div className="stock"><StatusChip tone="warn">{item.stock.leftLabel}</StatusChip></div> : null}
       {can && !count && quantity >= max && maxFor(item) === item.maxQuantity ? <p className="hint">{t('shop.maxReached', { n: item.maxQuantity })}</p> : null}
       {item.needsStaff ? <p className="hint">{item.leadMinutes ? t('shop.staffLead', { n: item.leadMinutes }) : t('shop.staff')}</p> : null}
-      {readOnly ? <Banner tone="mut">{t('cart.preArrival')}</Banner> : null}
+      {readOnly ? <Banner tone="mut">{closedReason || t('cart.preArrival')}</Banner> : null}
       {can ? (
         <button type="button" className="btn block" disabled={max < 1} onClick={() => onAdd(quantity)} aria-busy={loading}>
           {quote ? t('shop.addTotal', { total: quote.totalLabel }) : t('shop.add')}

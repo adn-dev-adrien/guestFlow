@@ -60,7 +60,7 @@ items are delivered only during their session — plus one more hour when the ne
    « Lien Mon séjour » (`guest-app.md` rule 9bis c), with the same refusal reasons in place of the link. _(Q1, Adrien 2026-12-07)_ The card also carries
    « Envoyer la confirmation »: an operator click sends the confirmation to the booking's client e-mail, in the client's language when known (disabled, with the
    reason as tooltip, without an e-mail address or when the template is disabled), recorded in « Historique des emails ». It is template A, whose « Réglé en ligne » line is printed only
-   for what the booking's document really received online (`{{#if hasSessionPaid}}`); a booking covered by a gift voucher gets B (« Réglé par : bon cadeau n° … »), as the voucher flow sends it. It is the only way a booking made by the team sends its link: nothing is sent automatically
+   for what the booking's document really received online (`{{#if hasSessionPaid}}`); a booking made with a gift voucher use is confirmed by the voucher's own confirmation B (« Réglé par : bon cadeau n° … ») when that plugin is live (rule 24). A refusal of the owner (template off, cancelled session, voucher gone) answers 409 with its message, the template switched off in the generic words « Le modèle de l’e-mail est désactivé. » (never naming A or B, as either may be the one that is off). It is the only way a booking made by the team sends its link: nothing is sent automatically
    (`emails/no-automatic-email-without-approval.md`).
 5. **The link proves the booking.** No name is asked; whoever holds it acts for that booking (shared with the
    party by design). Never shown: e-mail, phone, address, the booking's amounts, any other booking.
@@ -141,7 +141,7 @@ items are delivered only during their session — plus one more hour when the ne
     order) or « Régler sur place »: the lines join the booking's options on the fiche « Passage » in the
     « En fin de séance » bucket (`outside-booking-fiche-page.md` rules 36-38), settled at the departure SAS. The
     wording never says « note ». A 0 € order is confirmed directly. _(Loop December R1, 2026-12-09)_ The cart's other stay words are replaced too: « Plus aucune heure de livraison pendant votre séance. »
-    (`session.noDelivery`) and « Tout est offert : rien à payer. » (`session.free`), chosen wherever the cart already knows it is paying on the spot.
+    (`session.noDelivery`) and « Tout est offert : rien à payer. » (`session.free`), chosen wherever the cart already knows it is paying on the spot. _(Loop December R2, 2026-12-09)_ Three more stay words go: the timeline step of a 0 € order reads the server's `freeLabel` (« Offerte » / « Complimentary », the status chip's word, sent for `payment: 'none'`) instead of « Offerte avec le séjour »; an article opened while the shop is closed prints the shop's `closedReason` (« Les commandes sont closes. ») instead of « Disponible pendant votre séjour. »; the empty cart reads `session.emptyText` (« Boissons, produits du domaine… », no bath).
 
 ### 3.F One more hour
 
@@ -174,7 +174,7 @@ items are delivered only during their session — plus one more hour when the ne
     moves to the next delivery time of the session (the stay's own `deliveryAfterPayment`, shared in `serviceHours`), the guest reads « Livraison décalée au … » (or « Livraison à convenir avec l'équipe » when
     none is left before the end), and the staff push carries the new time.
 
-24. **« Envoyer la confirmation » goes through the booking's own owner** (added 2026-12-09, December loop). A booking made from the website is confirmed again as its order is (same calendar event `session-<ref>`, same history key and label « Confirmation de séance »); a booking made with a voucher use, through the voucher's own confirmation (`gift-voucher-use:<id>`, « Confirmation Mon bain »), so the guest's calendar never gets a second event and a move or an extension updates the one it has. Only a booking with neither (made by the team) is sent as `booking-<id>`, from the live slot; when it was paid with a voucher without a use, it leaves with the voucher's template and is labelled with that template's name « Confirmation Mon bain ». Test: `session-team-confirmation-resend.unit.test.js`.
+24. **« Envoyer la confirmation » goes through the booking's own owner** (added 2026-12-09, December loop). A booking made from the website is confirmed again as its order is (same calendar event `session-<ref>`, same history key and label « Confirmation de séance »); a booking made with a voucher use, through the voucher's own confirmation (`gift-voucher-use:<id>`, « Confirmation Mon bain »), so the guest's calendar never gets a second event and a move or an extension updates the one it has. Only a booking with neither (made by the team) is sent as `booking-<id>`, from the live slot; without a live voucher owner (gift-vouchers off) it leaves with the session's own confirmation « Confirmation de séance » — a plugin only sends its own templates, so the voucher's is never sent from here (amended 2026-12-09, loop Dec r2 emails-3, emails-4). Test: `session-team-confirmation-resend.unit.test.js` (the last case runs the real `ctx.mail.sendTemplate`), `bath-send-confirmation-refusals.unit.test.js`.
 
 **Edge cases:**
 - Two bookings for the same e-mail → two links, two apps; nothing merges them.

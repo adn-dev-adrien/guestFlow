@@ -566,6 +566,8 @@ function createContext(id, {
     // `{ normalize(body, existing) → body, validate(body, existing) → [{ field, code, message }], persist(reservationId, body, quote, tx) }` run inside the
     // core fiche save when `body.stayComposition` names this plugin. Optional `availability(body, existing) → null | { status, code, error, details }`: the plugin's
     // judgement of the dates of a composed reservation, asked on its creation and whenever its dates or times move.
+    // Optional `propertyIds(body, existing) → [propertyId]`: every property the composed stay holds, which the core's devis guard (devisModel) judges
+    // instead of the fiche's lead property alone (SDK 2.70.0).
     staySave(hooks) {
       STAY_SAVE_MEMBERS.forEach((m) => {
         if (hooks == null || typeof hooks[m] !== 'function') throw new Error(`${prefix} stay save lacks "${m}"`);

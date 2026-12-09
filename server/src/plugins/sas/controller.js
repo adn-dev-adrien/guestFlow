@@ -8,7 +8,7 @@
  */
 
 const sdk = require('../sdk');
-const { sasData: pluginSasData } = require('../sdk/eventBus');
+const { sasData: pluginSasData, emit: emitPluginEvent } = require('../sdk/eventBus');
 const registry = require('../sdk/registry');
 const { buildSasSnapshot, computeSasChanges, money: historyMoney, dayFr } = require('./sasAudit');
 const { extinguisherCheckOn } = require('./settings');
@@ -822,6 +822,8 @@ function commitArrival(req, res) {
     holdOwedLines: isReceptionOnly(req.user),
   }));
   if (complementAmount === REFUSED) return res;
+  // specs/sas/arrival-sas-rework.md rule 40 — the commit is a write like « Enregistrer »: the subscribers (note link, guest-app stock, Google Calendar) see it.
+  emitPluginEvent('reservation.updated', { reservationId: Number(req.params.id) });
   const afterRefusal = sasCommitHooks.after(reservation);
   recordSasHistory(Number(req.params.id), 'sas_arrival', beforeSas);
   // A plugin's refusal once the commit is written is answered, never swallowed: the SAS is written, the plugin's own re-derivation is what failed.
@@ -958,6 +960,7 @@ function commitDeparture(req, res) {
     holdOwedLines: isReceptionOnly(req.user),
   }));
   if (departed === REFUSED) return res;
+  emitPluginEvent('reservation.updated', { reservationId: id });
   // Rules 22-23 — the total the recap showed is compared, never used: the commit went through on its
   // own plan, and a difference is said and kept, as one more change of the `sas_departure` entry.
   // `stored` is what was written.

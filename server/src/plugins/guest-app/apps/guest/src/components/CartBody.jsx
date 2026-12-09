@@ -82,7 +82,7 @@ export default function CartBody({ shop, inPanel = false }) {
 
   if (!cart.lines.length) {
     return (
-      <EmptyState icon="shop" title={t('cart.empty')} text={t('cart.emptyText')}>
+      <EmptyState icon="shop" title={t('cart.empty')} text={t(shop && shop.orderCollection === 'session' ? 'session.emptyText' : 'cart.emptyText')}>
         {!inPanel ? <button type="button" className="btn ghost" onClick={() => navigate('/boutique')}>{t('cart.seeShop')}</button> : null}
       </EmptyState>
     );

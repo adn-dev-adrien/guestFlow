@@ -75,6 +75,12 @@ const HARDENINGS = [
   { feature: 'studio subject', sdk: '2.66.0', pattern: /\bctx\.studioSubject\(/ },
   // specs/reservations/composed-stay-guest-lifecycle.md rule 4 — the price a stay-wide article is billed at on a composed stay (`arrivalTimeChange.stayWidePrices`).
   { feature: 'stay-wide prices of a composed stay', sdk: '2.67.0', pattern: /\bstayWidePrices\(/ },
+  // Audit plugins-misc-4 — the core writes the history line of the home actions (« Reçue », « Pas de caution », « CB / Chèque », « Liquide ») inside
+  // `settleCaution` / `settleArrivalComplement` (`traceSettledMarks`, 2.70.0); a plugin that advertises them on an older core leaves no line.
+  { feature: 'history line of the settled arrival marks', sdk: '2.70.0', pattern: /\bsettle(?:Caution|ArrivalComplement)\(/ },
+  // Audit plugins-misc-4 — the core reads `staySave.propertyIds` (every property of a composed stay judged by the devis guard) and
+  // `composedStay.undiscountedNights` (the part a « Remise % » never touches); on an older core the plugin's card and the stored total disagree.
+  { feature: 'composed-stay hooks read by the core', sdk: '2.70.0', pattern: /\bundiscountedNights\b|\bpropertyIds:\s*staySave\.propertyIds\b/ },
   // specs/planning/dashboard-events-fiche-and-sas.md rule 5 — a home event carries the `sas` state of its tile's button.
   { feature: 'sas state of a home event', sdk: '2.68.0', pattern: /\bsas:\s*\{\s*side:/ },
   // specs/plugins/plugins-phase-1-sdk.md rule 53 (specs/pricing/pricing-components.md rule 38) — the shared money helpers.

@@ -962,11 +962,14 @@ export default function ReservationPage() {
     // specs/reservations/multi-property-stays.md rule 35 — an arrival picked on or after the departure carries the stay along: same number of nights.
     // The nights come from the range the fiche had when the arrival started being edited: a native date input fires a change per typed segment.
     if (changes.startDate && !arrivalEditRangeRef.current && form.startDate && form.endDate) {
-      arrivalEditRangeRef.current = { nights: Math.max(1, diffDays(form.startDate, form.endDate)) };
+      arrivalEditRangeRef.current = { nights: Math.max(1, diffDays(form.startDate, form.endDate)), endDate: form.endDate };
     }
-    const carriedDeparture = changes.startDate && form.endDate && changes.startDate >= form.endDate && arrivalEditRangeRef.current
-      ? { endDate: addDays(changes.startDate, arrivalEditRangeRef.current.nights) }
-      : {};
+    // The carry is judged against the departure the fiche had when the edit began, so an intermediate value later than it is undone by an earlier final one.
+    const range = arrivalEditRangeRef.current;
+    let carriedDeparture = {};
+    if (changes.startDate && range) {
+      carriedDeparture = { endDate: changes.startDate >= range.endDate ? addDays(changes.startDate, range.nights) : range.endDate };
+    }
     if (changes.endDate) arrivalEditRangeRef.current = null;
     updateForm({
       ...changes,

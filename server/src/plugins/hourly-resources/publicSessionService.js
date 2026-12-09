@@ -391,12 +391,6 @@ function createPublicSessionService({
 
   const MAIL_LABEL = 'Confirmation de séance';
   const MAIL_KIND = 'session-booking';
-  // A booking paid with a voucher but without a use row is confirmed with the gift-vouchers plugin's template: its history
-  // label is that template's own name, read from the store — this plugin never names an activity (operator-notifications rule 23).
-  const voucherMailLabel = () => {
-    try { return db.prepare('SELECT name FROM email_templates WHERE stableKey = ?').get('voucher_use_confirmation')?.name || MAIL_LABEL; } catch { return MAIL_LABEL; }
-  };
-
   /** The booked use of a gift voucher that made this booking, when the voucher plugin has its table here. */
   function voucherUseOf(bookingId) {
     try {
@@ -426,7 +420,7 @@ function createPublicSessionService({
   }
 
   /** What the confirmation says, in the order's language: the resource and the recap lines of the page's language where the catalogue has one (rule 19), else the French. */
-  function mailFacts(order, view, lang = order.language === 'en' ? 'en' : 'fr', extra = null) {
+  function mailFacts(order, view, lang = order.language === 'en' ? 'en' : 'fr') {
     const resource = resourceOf(order.resourceId);
     const english = lang === 'en' ? names('en') : null;
     const said = english ? texts.localize({ ...view, resourceId: order.resourceId }, 'en', english) : view;
@@ -453,7 +447,7 @@ function createPublicSessionService({
         termsVersion: termsVersionOf(order),
       }),
     };
-    return { ...facts, vars: { ...facts.vars, ...app.vars, ...(extra ? extra.vars : {}) }, flags: { ...facts.flags, ...app.flags, ...(extra ? extra.flags : {}) } };
+    return { ...facts, vars: { ...facts.vars, ...app.vars }, flags: { ...facts.flags, ...app.flags } };
   }
 
   /** The slot as the booking stands now (« Prolonger », a move on the fiche, a changed party) over the order's, frozen when it was booked: the mail and its invitation say the live one (rule 9 of outside-stay-email-log). */
@@ -466,13 +460,13 @@ function createPublicSessionService({
    * Sends the confirmation of a booked order through the stored template and records it (the core writes the history row, the fiche line); the calendar invitation travels with it, on the first send
    * and on « Renvoyer », with the same `uid` so the calendar updates the event instead of duplicating it (rules 8-9 of specs/emails/session-confirmation-warm-and-calendar.md). → what `sendTemplate` answers.
    */
-  function deliverConfirmation(stored, view, { to = stored.email, stableKey = 'session_booking_confirmation', extra = null, label = MAIL_LABEL } = {}) {
+  function deliverConfirmation(stored, view, { to = stored.email } = {}) {
     const order = live(stored);
     return sendTemplate({
-      stableKey,
+      stableKey: 'session_booking_confirmation',
       to,
       lang: order.language === 'en' ? 'en' : 'fr',
-      vars: (usedLang) => mailFacts(order, view, usedLang, extra),
+      vars: (usedLang) => mailFacts(order, view, usedLang),
       invitation: (usedLang) => ({
         uid: `session-${order.ref}`,
         date: order.date,
@@ -484,7 +478,7 @@ function createPublicSessionService({
       key: `${MAIL_KIND}:${order.ref}`,
       record: {
         kind: MAIL_KIND,
-        label,
+        label: MAIL_LABEL,
         mailKey: `${MAIL_KIND}:${order.ref}`,
         saleId: order.saleId,
         ficheUrl: order.bookingId ? `/passages/${Number(order.bookingId)}` : null,
@@ -494,20 +488,16 @@ function createPublicSessionService({
     });
   }
 
-  /** What the booking's document received, by way: the online payments (`payment-link:`) and the gift voucher that covered it (`prepaid:giftVoucher:<number>`). */
-  function receivedOn(saleId) {
+  /** What the booking's document received online (`payment-link:` payments): the only amount « Réglé en ligne » may print. */
+  function receivedOnline(saleId) {
     const rows = saleId ? db.prepare('SELECT source, receivedCents FROM standalone_sale_payments WHERE saleId = ?').all(saleId) : [];
-    const voucher = rows.map((row) => /^prepaid:giftVoucher:(.+)$/.exec(String(row.source || ''))).find(Boolean);
-    return {
-      onlineCents: rows.filter((row) => String(row.source || '').startsWith('payment-link:')).reduce((sum, row) => sum + Number(row.receivedCents || 0), 0),
-      voucherNumber: voucher ? voucher[1] : null,
-    };
+    return rows.filter((row) => String(row.source || '').startsWith('payment-link:')).reduce((sum, row) => sum + Number(row.receivedCents || 0), 0);
   }
 
   /**
    * specs/guest-app/guest-app-bath-session-access.md rule 4 — « Envoyer la confirmation »: the confirmation of an outside booking that has no website order (made by the team, or paid by a voucher),
    * sent on the operator's click and recorded in the e-mail history, in the client's language. « Réglé en ligne » is printed only for what the document really received online; a booking made with
-   * a gift voucher gets the voucher's confirmation (`voucher_use_confirmation`, « Réglé par : bon cadeau »), as the voucher flow sends it. → what `sendTemplate` answers.
+   * a voucher use goes through the voucher plugin's own owner when it is live (above); without one it gets this plugin's own confirmation (the voucher's template belongs to its plugin). → what `sendTemplate` answers.
    */
   async function sendBookingConfirmation({ bookingId, to }) {
     const booking = offer.sessionOf(bookingId);
@@ -531,7 +521,6 @@ function createPublicSessionService({
     }
     const row = db.prepare('SELECT saleRef FROM resource_bookings WHERE id = ?').get(Number(bookingId));
     const saleId = row && /^standalone:(\d+)$/.test(String(row.saleRef || '')) ? Number(String(row.saleRef).split(':')[1]) : null;
-    const received = receivedOn(saleId);
     const order = {
       ref: `booking-${Number(bookingId)}`,
       language: booking.language || 'fr',
@@ -543,17 +532,12 @@ function createPublicSessionService({
       firstName: booking.firstName,
       lastName: '',
       email: to,
-      dueCents: received.onlineCents,
+      dueCents: receivedOnline(saleId),
       saleId,
       bookingId: Number(bookingId),
       termsVersionId: null,
     };
     const view = { parts: [], extras: [] };
-    if (received.voucherNumber) {
-      return deliverConfirmation(order, view, {
-        to, stableKey: 'voucher_use_confirmation', label: voucherMailLabel(), extra: { vars: { voucherNumber: received.voucherNumber }, flags: {} },
-      });
-    }
     return deliverConfirmation(order, view, { to });
   }
 

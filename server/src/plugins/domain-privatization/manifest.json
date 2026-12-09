@@ -1,7 +1,7 @@
 {
   "id": "domain-privatization",
   "name": "Privatisation du domaine",
-  "version": "1.6.3",
+  "version": "1.6.6",
   "description": "Un devis et une réservation pour tout le domaine : chaque logement et chaque ressource sont fermés aux autres pendant l’événement.",
   "icon": "domain",
   "surfaces": [
@@ -13,8 +13,24 @@
   ],
   "requires": [],
   "guestflow": ">=3.18.0",
-  "sdk": "^2.55.0",
+  "sdk": "^2.70.0",
   "changelog": {
+    "1.6.6": [
+      "Dans une privatisation où un logement reste libre, la remise sur le séjour ne retire plus la part de ce logement de la taxe de séjour des autres, et l’assurance annulation d’un logement se calcule sur sa seule part d’un prix négocié.",
+      "Une fois le solde payé, les lignes de taxe de séjour par logement s’alignent sur le total figé ; avec un prix négocié, la remise se répartit selon la part négociée de chaque logement.",
+      "Demande le SDK 2.70.0 de GuestFlow."
+    ],
+    "1.6.5": [
+      "La remise sur le séjour et le contrôle des logements d’un devis reposent sur le cœur de GuestFlow 4.24 : sur un cœur plus ancien, le plugin n’est plus proposé, au lieu d’afficher un total différent de celui enregistré.",
+      "Demande le SDK 2.70.0 de GuestFlow."
+    ],
+    "1.6.4": [
+      "Sur un séjour de plusieurs logements, la réduction sur le séjour baisse aussi la taxe de séjour au pourcentage, comme sur la fiche de chaque logement (écran, devis PDF, déclaration).",
+      "Une assurance annulation « % du séjour » posée sur un logement se calcule sur ce logement seul, plus sur tout le séjour.",
+      "Une commande de petit-déjeuner pour moins de personnes que la ligne existante ne facture plus les nouveaux matins au nombre de la ligne.",
+      "Le calcul d’une privatisation ou de plusieurs logements tient compte de la réduction sur le séjour.",
+      "Demande le SDK 2.55.0 de GuestFlow."
+    ],
     "1.6.3": [
       "Un devis de privatisation ou de plusieurs logements ne s’enregistre plus sur des nuits où un logement du séjour est fermé ou déjà pris, pas seulement le premier.",
       "Quand un logement est fermé, « Accepté » le dit : « logement fermé » au lieu de « pris par une autre réservation ».",

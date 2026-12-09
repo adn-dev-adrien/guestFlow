@@ -37,7 +37,7 @@ import {
 import { isBlank } from './optionForm';
 import { EXTERNAL_FIELDS } from './externalSaleForm';
 
-const HOURLY_FIELDS = ['closeTime', 'bookingHorizonMonths'];
+const HOURLY_FIELDS = ['closeTime', 'bookingHorizonMonths', 'minimumUsageMinutes'];
 const SECTION_OF = {
   name: 'general', quantity: 'general', price: 'prices', equipmentArticleRef: 'prices', equipmentIncludedExternal: 'prices',
 };
