@@ -29,7 +29,7 @@
  * Money is integer cents; nothing here names a platform.
  */
 const {
-  storedBody, mergeOrderLines, optionRows, remainderByKey, deltaOf,
+  storedBody, mergeOrderLines, optionRows, composedScope, remainderByKey, deltaOf,
 } = require('./stayOrderLines');
 const { toCents } = require('./pricing/money');
 const { settledByKey } = require('./pricing/storedLines');
@@ -351,16 +351,17 @@ function eveningAdjust(id, stored, moved, moves, evening) {
 }
 
 // The evening difference of a moved bath, or any extra line: `extraSale`'s request format, appended as a sale appends it (the arrival complement, or the departure's once the stay's extras are carved out).
-function withRequests(body, requests, where = 'arrival') {
+function withRequests(body, requests, where = 'arrival', reservationId = null) {
   if (!requests.length) return { body, lines: [] };
   const parsed = extraSale.parseRequests(requests);
   if (parsed.error) return { error: parsed.error };
   const { withArrivalRouting, withCustomLine } = extraSale.__sale;
   const db = database();
   const rows = optionRows(db, parsed.lines);
+  const scope = composedScope(db, reservationId);
   let next = body;
   for (const line of parsed.lines) {
-    next = line.kind === 'custom' ? withCustomLine(next, line) : mergeOrderLines(next, [line], rows, (table) => nextLineId(db, table));
+    next = line.kind === 'custom' ? withCustomLine(next, line) : mergeOrderLines(next, [line], rows, (table) => nextLineId(db, table), scope);
   }
   return { body: where === 'arrival' ? withArrivalRouting(next) : next, lines: parsed.lines };
 }
@@ -396,7 +397,7 @@ function priced(id, {
   if (moved.error) return { error: moved.error };
   const where = extraSale.collectionOf(id, now);
   const evening = eveningAdjust(id, stored, moved.body, [...sessionMoves, ...sessionAdds], port);
-  const asked = withRequests(evening.body, [...requests, ...evening.requests], where);
+  const asked = withRequests(evening.body, [...requests, ...evening.requests], where, id);
   if (asked.error) return { error: asked.error };
 
   const { today } = localNow(now);

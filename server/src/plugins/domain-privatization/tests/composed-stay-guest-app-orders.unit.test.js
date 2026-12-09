@@ -223,6 +223,15 @@ if (requirePlugins(['domain-privatization', 'guest-app'])) {
     });
   });
 
+  test('rule 4 — a line the arrival-time change adds (a request) is scoped like the shop\'s: the lead\'s on a composed stay', () => {
+    const id = privatization();
+    const time = db.prepare('SELECT checkInTime FROM reservations WHERE id = ?').get(id).checkInTime;
+    const done = require('../../../utils/arrivalTimeChange').apply(id, { time, requests: [{ articleRef: `option:${FAGOT}`, quantity: 1 }], payment: 'note' });
+    assert.equal(done.status, 200, JSON.stringify(done));
+    const [line] = lines(id, FAGOT);
+    assert.deepEqual([Number(line.propertyId), line.stayWide, line.unitPrice], [LEAD, 0, 30]);
+  });
+
   test('rule 6 — a one-property stay: a per-person article and a breakfast are billed as before', async () => {
     const id = seedStay({ propertyId: LEAD, adults: 4 });
     await withOrdering(id, async ({ call }) => {
