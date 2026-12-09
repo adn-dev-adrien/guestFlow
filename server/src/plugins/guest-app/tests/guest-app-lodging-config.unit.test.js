@@ -260,7 +260,7 @@ const BAD_BODIES = [
   ['wifi without its switch', { wifi: { network: 'x' } }],
   ['contacts, the estate’s (specs/guest-app/guest-app-establishment-contacts-and-directions.md rule 6)', { contacts: [{ name: 'x' }] }],
   ['hero not an id', { heroMediaId: 'x' }],
-  ['a display name (rule 48: the name is GuestFlow’s)', { displayName: 'Granja' }],
+  ['a display name (specs/guest-app/guest-app.md rule 48: the name is GuestFlow’s)', { displayName: 'Granja' }],
 ];
 
 withApi('rule 11bis: the boundary refuses a bad body and stores nothing', async ({ db, call }) => {

@@ -7,7 +7,7 @@
 | **Created** | 2026-12-09 |
 | **Author** | Adrien |
 | **Related PR** | — |
-| **Summary for decision** | [`guest-app-establishment-contacts-and-directions-maquette.html`](guest-app-establishment-contacts-and-directions-maquette.html) |
+| **Summary for decision** | [`docs/specs/2026-12-09-guest-app-establishment-contacts-and-directions.html`](../../docs/specs/2026-12-09-guest-app-establishment-contacts-and-directions.html) |
 | **Amends** | `guest-app-studio-subject-interface.md` rule 3 (the lodging's « Contacts d'urgence » and the bath's « Contacts » sections), `guest-app-come-to-estate.md` rule 8 (where the destination is entered), `guest-app-local-amenities.md` (the estate position, pending Q3), `guest-app.md` rule 10 (module catalogue) |
 
 ---
@@ -62,7 +62,7 @@ change; each lodging and each bath switches the « Venir au domaine » card on o
    ≤ 80, role ≤ 80, phone and WhatsApp ≤ 30, e-mail ≤ 120 and a valid address. A refusal names its row and field
    (`guestContacts.2.name`) and is drawn under that field. Card « Contacts des clients » of Réglages › Établissement.
 3. **Every place shows that list**: `/public/v1/guest/lodging`.contacts, the « Mon bain » contacts, the booklet's
-   `contact` block with source `lodging`, the `contactCount` fact. Payload shapes are unchanged; only the source
+   `contact` block with source `lodging`, the `contactCount` fact. Payload shapes are unchanged but for rule 19's links; the source
    moves (`lodgingsModel` and `bathSpacesModel` return the shared list as `contacts`).
 4. **The tile stays a choice of each place.** The `contacts` module (« Urgences & contacts ») keeps its switch in each
    lodging's and each bath's Modules; its prerequisite is « the shared list is not empty ». Hint: « Les contacts de
@@ -118,7 +118,7 @@ change; each lodging and each bath switches the « Venir au domaine » card on o
     never overwritten):
     - contacts: every `lodging` instance's `contacts` (properties in their display order), then every `bath`
       instance's, read from `guest_app_subject_values`; duplicates (same trimmed lower-case name and same phone
-      digits) collapse into the first, whose empty fields take the later ones' values; more than 20 distinct → the
+      digits, a French number compared by its national form, rule 20) collapse into the first, whose empty fields take the later ones' values; more than 20 distinct → the
       first 20, the rest named in the update log;
     - `arrivalName`, `arrivalGooglePlaceId` copied as they are;
     - position: `arrivalPosition`, normalised to « lat, lng », goes to `companyPosition` when that is empty; when both
@@ -132,6 +132,19 @@ change; each lodging and each bath switches the « Venir au domaine » card on o
     `guest_app_lodgings.contactsJson` or `guest_app_bath_spaces`; the release that drops those can ship before, with
     or after this one. Rule 25's save mirror no longer carries contacts the Studio no longer writes: the mirror keeps
     the stored `contactsJson` as it is.
+
+19. **The sheet offers every way to reach a contact** (operator, 2026-12-09). The « Urgences & contacts » sheet of « Mon séjour »
+    and « Mon bain » shows « Appeler », « WhatsApp » and « E-mail » for each contact that has the field, not only the call
+    button. The links are built **on the server**, once, in `establishmentFacts.guestContactsOf` through the booklet's
+    `contactView` (same shapes as the booklet's `contact` block): `telUrl` (`tel:` + digits), `whatsappUrl`
+    (`https://wa.me/<digits>`), `mailto` (`mailto:<address>`), each absent when its field is empty. The guest app builds
+    no URL: `LodgingContacts` hands the list to `ContactBlock` as it is. The pinned guest payloads
+    (`guest-payloads-studio-refactor`) were recorded again for exactly this (a contact gains its links), and nothing else.
+20. **The migration copies only what Réglages would accept.** Each copied row goes through `validateGuestContacts`: a
+    refused field (e-mail that is not an address, a value over its limit) is emptied; a row whose name is refused is not
+    copied; both are counted in the migration's log line. A phone stored as a number is kept, as its string. When the
+    core columns are missing the migration **throws** instead of returning: the runner then does not record it and the copy
+    runs again at the next start (the plugin stays off until then, as for any failed migration).
 
 **Edge cases:**
 - Shared list empty → no « Urgences & contacts » tile anywhere, no booklet contact block, Studio shows « — » + link.
@@ -166,13 +179,14 @@ change; each lodging and each bath switches the « Venir au domaine » card on o
 | guest-app | `index.js`, `controllers/sessionController.js`, `controllers/bathSessionController.js` | T | Card gated by the place's `comeToEstate` module (rule 12); `estateHasDestination` → per lodging for the J-2 flag (rule 13) |
 | guest-app | `emailContext.js` | T | `hasStayAppRoute` reads the lodging's module (rule 13) |
 | guest-app | `modules.js`, `bathModules.js` | T | `comeToEstate` entry, `NOT_A_TILE`, prerequisite `destination`; `contacts` hint and unmet (rule 4) |
+| guest-app | `establishmentFacts.js`, `booklet.js` | T | `guestContactsOf` returns each contact through `contactView` (rule 19); `booklet.js` exports `contactView` |
 | guest-app | `models/lodgingsModel.js`, `models/bathSpacesModel.js` | T | `contacts` = the shared list (rule 3); saves no longer touch it (rule 18) |
 | guest-app | `controllers/lodgingsController.js`, `controllers/bathAdminController.js` | T | `contacts` refused (rule 6) |
 | guest-app | `studio/establishmentSubject.js`, `controllers/studioSettingsController.js` | T | Pratique: no « Venir au domaine » section; `estatePosition` / `arrival*` out of `KEYS` (rules 9-10) |
 | guest-app | `controllers/placesController.js`, `places.js` | T | Centre = `companyPosition`, else `DEFAULT_ESTATE` (rule 10) |
-| guest-app | `migrations.js` | T | `establishment_shared_facts_v1` (rules 16-17) |
+| guest-app | `migrations.js` | T | `establishment_shared_facts_v1` (rules 16-17, 20): validation, French phone key, throws without the core columns |
 | guest-app | `manifest.json` | T | MINOR bump (1.23.0), French changelog, « Demande le SDK 2.67.0 de GuestFlow. » |
-| sdk | — | — | No change: guest-app already reads the core through `sdk.coreModule('settingsModel')`; no SDK bump |
+| sdk | `plugins/sdk/coreModules.json`, `coreModuleHistory.json` | T | `settingsValidation#validateGuestContacts` joins the contract (rule 20, the migration calls it): an added name is an SDK MINOR, recorded under 2.67.0 here — to renumber with the release |
 
 ### 4.2 Client side
 
@@ -190,7 +204,7 @@ GuestFlow (`client/src`):
 Studio (`server/src/plugins/guest-app/apps/studio/src`): `components/fields/ReadOnlyField.jsx` (T) — a value given
 as an array of lines is drawn one line each (contacts). Nothing else: the screens follow the server's descriptors.
 
-Guest app: no change (payloads unchanged, rule 3).
+Guest app: `components/LodgingContacts.jsx` (T) renders the contacts as the server sends them, `telUrl`, `whatsappUrl` and `mailto` included (rule 19); its own `withTel` is removed.
 
 **Component reuse:**
 
@@ -226,7 +240,7 @@ map's centre moves to it (Q3, about 270 m on Solio's values).
 
 ## 6. UI / UX
 
-The interactive summary is the reference: [`guest-app-establishment-contacts-and-directions-maquette.html`](guest-app-establishment-contacts-and-directions-maquette.html).
+The interactive summary is the reference: [`docs/specs/2026-12-09-guest-app-establishment-contacts-and-directions.html`](../../docs/specs/2026-12-09-guest-app-establishment-contacts-and-directions.html).
 
 **Réglages › Établissement** (bar unchanged: Save / Cancel of `SettingsFormPage`):
 - « Informations sur l'activité » loses « Position GPS ».
@@ -252,15 +266,17 @@ The interactive summary is the reference: [`guest-app-establishment-contacts-and
 - [x] `server/src/plugins/guest-app/tests/guest-app-shared-contacts.unit.test.js` (9) — rules 3-6: models, lodging and bath payloads, the tile and its prerequisite, the booklet block, saves that write no contact, routes that refuse `contacts`
 - [x] `server/src/plugins/guest-app/tests/guest-app-directions-from-settings.unit.test.js` (7) — rules 8-10: destination from the core, Pratique without the section, refused keys, the former settings route, map centre and the 15 km check
 - [x] `server/src/plugins/guest-app/tests/guest-app-come-to-estate-module.unit.test.js` (7) — rules 11-14: the four Pratique × card combinations for a stay and for a bath session, the catalogues, an old stored list, the J-2 flag, the demo
-- [x] `server/src/plugins/guest-app/tests/establishment-shared-facts.migration.unit.test.js` (13) — rules 16-18: union + dedupe + order, cap 20, fill-empty-only, position conflict, second run no-op, old keys kept, former columns never read
-- [x] `guest-payloads-studio-refactor.unit.test.js` — pins kept unchanged: same payloads for the same (now shared) data
+- [x] `server/src/plugins/guest-app/tests/establishment-shared-facts.migration.unit.test.js` (13) — rules 16-18, 20: union + dedupe (French numbers) + order, validation of every row, cap 20, fill-empty-only, position conflict, second run no-op, old keys kept, former columns never read, throws without the core columns
+- [x] `guest-payloads-studio-refactor.unit.test.js` — pins recorded again on purpose for rule 19 (a contact gains `telUrl` / `whatsappUrl` / `mailto`), nothing else moved
+- [x] `server/src/plugins/guest-app/tests/guest-app-contact-links.unit.test.js` (2) — rule 19: links built on the server, none for an empty field, same list for a lodging and a bath
 - Suites that followed the new source (data arranged through `setEstate`, assertions on the removed Studio fields replaced): `guest-app-booklet`, `guest-app-lodging-config`, `guest-app-come-to-estate`, `guest-session-come-to-estate`, `guest-app-local-amenities` (rule 12), `studio-subject-save`, `studio-subject-screens`, `studio-subject-readers`, `studio-subject-values-migration`, `studio-preview-models`, `guest-session-booklet`, hourly-resources `studio-bath-subject`. `guest-app-come-to-estate.settings.unit.test.js` is removed: its subject, the Studio's three destination settings, no longer exists (its validators are covered by `settings-guest-contacts` and `guest-app-directions-from-settings`).
 - Full server suite: 18 091 tests, all green.
 
-### Client (Vitest) — 15 new, plus 3 in the Studio app
+### Client (Vitest) — 16 new, plus 3 in the Studio app
 - [x] `client/src/components/__tests__/RepeatedRowsField.rows.test.jsx` (7) — add, remove (focus), move, error under its row, limit, empty message
 - [x] `client/src/components/__tests__/SettingsArrivalSection.fields.test.jsx` (4) — three fields and their words, typing, server refusal shown
 - [x] `client/src/components/__tests__/SettingsGuestContactsSection.contacts.test.jsx` (4) — card, five fields, add, refusal under the e-mail, the limit
+- [x] Guest app `__tests__/LodgingContacts.links.test.jsx` (1) — rule 19: the sheet draws Appeler / WhatsApp / E-mail from the server's links, none for a missing one
 - [x] Studio `__tests__/ReadOnlyField.lines.test.jsx` (3) — array value, « — », link, the status line kept
 - `SettingsCompanySection.gps-position.test.jsx` is removed (the field moved to `SettingsArrivalSection`, covered above).
 
@@ -281,7 +297,7 @@ Written here because they were not in the spec above (2026-12-09):
 - **The `comeToEstate` module is never an entry of the payloads' `modules` list.** Rule 11 says « not a tile »; to keep `/lodging`.`modules` and « Mon bain »'s lists byte-identical (the pinned payloads), the catalogue entry exists for the Studio (switch, hint, unmet, `destination` prerequisite) and for `cardOn(stored)`, but `shownModules` / `tileEntries` skip it (`CARD_ONLY`). The card's gate is `cardOn(lodging.modules)` (default on) plus the destination.
 - **The shared list reaches the guests with its empty optional fields left out** (`establishmentFacts.guestContactsOf`): a contact typed with only a name, a role and a phone gives `{ name, role, phone }` as it did from the Studio, so a payload keeps its shape. `GET /api/settings` keeps the five fields as text.
 - **The Studio engine refuses an unknown key on save** (rule 9's « refused as an unknown field », generic): a draft naming a key that is not a saveable field of the screen — `contacts`, `arrival*`, `estatePosition` from a Studio built before — answers `422 { errors: { <key>: 'Champ inconnu.' } }` and writes nothing. The former `PUT /studio/settings` answers `400 « Réglage inconnu. »` for the same keys.
-- **The migration reads the plugin settings and the subject values straight from the database it is given** and writes through `settingsModel.create(db).upsert`; it is a no-op on a database that lacks the core columns. The copy of `estatePosition` is not made (the spec copies the arrival point only): a custom `estatePosition` stays in the plugin settings, unread.
+- **The migration reads the plugin settings and the subject values straight from the database it is given** and writes through `settingsModel.create(db).upsert`; it throws on a database that lacks the core columns (rule 20), so it is not recorded and runs again. The copy of `estatePosition` is not made (the spec copies the arrival point only): a custom `estatePosition` stays in the plugin settings, unread.
 - **The bath's « Venir au domaine » entry sits after « Boutique »** in `bathModules.js` (a stored list written before it gets it, on, at the end).
 - **hourly-resources** declares `sdk: ^2.67.0` with « Demande le SDK 2.67.0 de GuestFlow. » as the spec asks (it was `^2.66.0`).
 - **A row's remove button uses the `Close` glyph** (like `SocialLinksField`), its tooltip « Retirer ce contact »; its accessible name adds the row (`Retirer ce contact · Contact 2 : Sophie`).

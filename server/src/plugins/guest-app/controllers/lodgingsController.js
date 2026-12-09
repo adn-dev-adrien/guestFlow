@@ -1,5 +1,5 @@
 /**
- * `GET/PUT /api/guest-app/lodgings/:propertyId` — the per-lodging configuration (specs/guest-app.md rules
+ * `GET/PUT /api/guest-app/lodgings/:propertyId` — the per-lodging configuration (specs/guest-app/guest-app.md rules
  * 11bis-11quater). Admin only: the guard refuses every role but admin on a path no role has listed. The
  * boundary validates everything; French messages reach the operator as they are.
  */
