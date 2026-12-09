@@ -1,0 +1,1 @@
+- Réglages → Système et mises à jour: the « Version publiée » line is gone; the badge and the install button already name the available version.
