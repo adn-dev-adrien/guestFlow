@@ -567,6 +567,20 @@ function composedStayName(reservationId, lang = 'fr') {
   return { name: raw.charAt(0).toUpperCase() + raw.slice(1), to: en ? raw : require('./propertyArticle').format(raw, composed.nameArticle || 'au', 'fr') };
 }
 
+/**
+ * Composed-stay-guest-lifecycle rule 4 — the price a stay-wide article is billed at on a composed stay (the highest of its properties': the engine's own stay-wide catalogue),
+ * as `{ [optionId]: price }`. Empty for any other stay: the lodging's catalogue price is the one.
+ */
+function stayWidePrices(reservationId) {
+  const db = database();
+  const row = reservations().getRow(Number(reservationId));
+  if (!row || row.kind !== 'reservation' || !require('./stayComposers').composes(db, Number(reservationId))) return {};
+  const { storedEngineInput } = require('./storedReservationQuote');
+  const loaded = require('../models/pricingInputModel').load(storedEngineInput(db, row));
+  const wide = loaded && !loaded.error && loaded.stayWide ? loaded.stayWide.optionsById : null;
+  return wide ? Object.fromEntries([...wide.entries()].map(([id, option]) => [Number(id), Number(option.price) || 0])) : {};
+}
+
 /** The stay as a message names it: its lodging, or its composer's name (« Le domaine », « La Granja et Aventura Lodge »), in the language asked. */
 function stayName(reservationId, lang = 'fr', { composedOnly = false, after = false } = {}) {
   const composed = composedStayName(reservationId, lang);
@@ -585,5 +599,5 @@ const quote = (reservationId, options = {}) => stayClock().withNow(nowOf(options
 const apply = (reservationId, options = {}) => stayClock().withNow(nowOf(options), () => applyAt(reservationId, { ...options, now: nowOf(options) }));
 
 module.exports = {
-  times, quote, apply, stayName, composedStayName, defaultCheckInOf, eveningState, eveningStep,
+  times, quote, apply, stayName, composedStayName, stayWidePrices, defaultCheckInOf, eveningState, eveningStep,
 };

@@ -124,6 +124,117 @@ if (requirePlugins(['domain-privatization', 'guest-app'])) {
     });
   });
 
+  const PERSON = addOption({ id: 911, title: 'Drap', priceType: 'per_person', price: 5 });
+  sell('option', PERSON, { maxQuantity: 20 });
+  const figures = (reservationId, optionId) => lines(reservationId, optionId).map((l) => ({
+    propertyId: l.propertyId == null ? null : Number(l.propertyId), cardPersons: l.cardPersons, billedUnits: l.billedUnits, totalPrice: l.totalPrice, mornings: l.cardOccurrences ? JSON.parse(l.cardOccurrences).map((o) => o.date) : [],
+  }));
+
+  test('rule 3 — a whole-party breakfast with no line yet is billed for the party (10), not for the lead\'s capacity (8)', async () => {
+    const id = privatization();
+    await withOrdering(id, async ({ call }) => {
+      const ordered = await call('POST', ORDERS, { ...breakfast([isoPlus(1)], 10), payment: 'note' });
+      assert.equal(ordered.status, 200, JSON.stringify(ordered.body));
+      const [line, ...rest] = figures(id, BREAKFAST);
+      assert.equal(rest.length, 0);
+      assert.deepEqual([line.cardPersons, line.billedUnits, line.totalPrice], [10, 10, 90]);
+    });
+  });
+
+  test('rule 3 — a lead line that follows the party (no stored persons, the usual converted devis) is raised to the party by the order', async () => {
+    const id = privatization({ mode: 'multi', options: [{ optionId: BREAKFAST, propertyId: LEAD, quantity: 1 }] });
+    db.prepare('UPDATE reservation_options SET cardPersons = NULL, cardOccurrences = ? WHERE reservationId = ? AND optionId = ?').run(dates([isoPlus(0)]), id, BREAKFAST);
+    await withOrdering(id, async ({ call }) => {
+      const ordered = await call('POST', ORDERS, { ...breakfast([isoPlus(1)], 10), payment: 'note' });
+      assert.equal(ordered.status, 200, JSON.stringify(ordered.body));
+      const [line] = figures(id, BREAKFAST);
+      assert.deepEqual([line.cardPersons, line.billedUnits, line.totalPrice], [10, 20, 180], 'two mornings for the party');
+    });
+  });
+
+  test('rule 3 — a morning the party takes is held by ONE line: the other property\'s line no longer holds it, the party is billed once', async () => {
+    const id = privatization({
+      mode: 'multi',
+      options: [
+        { optionId: BREAKFAST, propertyId: OTHER, quantity: 1 },
+        { optionId: BREAKFAST, propertyId: LEAD, quantity: 1 },
+      ],
+    });
+    held(id, { propertyId: OTHER }, 4, [isoPlus(1), isoPlus(3)]);
+    held(id, { propertyId: LEAD }, 6, [isoPlus(1)]);
+    await withOrdering(id, async ({ call }) => {
+      const ordered = await call('POST', ORDERS, { ...breakfast([isoPlus(1)], 10), payment: 'note' });
+      assert.equal(ordered.status, 200, JSON.stringify(ordered.body));
+      const after = figures(id, BREAKFAST);
+      const lead = after.find((l) => l.propertyId === LEAD);
+      const other = after.find((l) => l.propertyId === OTHER);
+      assert.deepEqual(lead.mornings, [isoPlus(1)]);
+      assert.deepEqual(other.mornings, [isoPlus(3)], 'the other line keeps its other morning only');
+      assert.deepEqual([lead.cardPersons, lead.billedUnits, lead.totalPrice], [10, 10, 90]);
+      assert.deepEqual([other.billedUnits, other.totalPrice], [4, 36]);
+    });
+  });
+
+  test('rule 3 — a line the release would empty (it cannot be removed from a stay in progress) keeps the morning for the party: still billed once', async () => {
+    const id = privatization({
+      mode: 'multi',
+      options: [
+        { optionId: BREAKFAST, propertyId: OTHER, quantity: 1 },
+        { optionId: BREAKFAST, propertyId: LEAD, quantity: 1 },
+      ],
+    });
+    held(id, { propertyId: OTHER }, 4, [isoPlus(1)]);
+    held(id, { propertyId: LEAD }, 6, [isoPlus(0)]);
+    await withOrdering(id, async ({ call }) => {
+      const ordered = await call('POST', ORDERS, { ...breakfast([isoPlus(1)], 10), payment: 'note' });
+      assert.equal(ordered.status, 200, JSON.stringify(ordered.body));
+      const after = figures(id, BREAKFAST);
+      assert.equal(after.length, 2);
+      const other = after.find((l) => l.propertyId === OTHER);
+      assert.deepEqual(after.find((l) => l.propertyId === LEAD).mornings, [isoPlus(0)], 'the lead\'s line keeps its own morning and does not take this one');
+      assert.deepEqual([other.mornings, other.cardPersons, other.billedUnits, other.totalPrice], [[isoPlus(1)], 10, 10, 90], 'the party is billed once, on the line that kept the morning');
+    });
+  });
+
+  test('rule 4 — a per-person article sold by the app on a composed stay is bounded by the whole party, not by the lead\'s capacity (10 sheets = 50, as before the scope)', async () => {
+    const id = privatization();
+    await withOrdering(id, async ({ call }) => {
+      const ordered = await call('POST', ORDERS, { lines: [{ kind: 'option', id: PERSON, quantity: 10 }], payment: 'note' });
+      assert.equal(ordered.status, 200, JSON.stringify(ordered.body));
+      const [line] = figures(id, PERSON);
+      assert.deepEqual([line.propertyId, line.cardPersons, line.billedUnits, line.totalPrice], [LEAD, 10, 10, 50]);
+    });
+  });
+
+  test('rule 4 — a stay-wide article is shown, quoted and billed at the same price on a composed stay (the stay-wide one: 80), not the lead\'s 30', async () => {
+    const id = privatization({ mode: 'multi' });
+    await withOrdering(id, async ({ call }) => {
+      const shop = await call('GET', SHOP);
+      const item = shop.body.data.categories.flatMap((c) => c.items).find((i) => i.id === CIDRE);
+      assert.equal(item.price, 80, 'the shop');
+      const quote = await call('POST', `${ORDERS}/quote`, { lines: [{ kind: 'option', id: CIDRE, quantity: 1 }] });
+      assert.equal(quote.status, 200, JSON.stringify(quote.body));
+      const quoted = quote.body.data.lines[0];
+      assert.deepEqual([quoted.unitPrice, quote.body.data.total], [80, 80], 'the quote');
+      const ordered = await call('POST', ORDERS, { lines: [{ kind: 'option', id: CIDRE, quantity: 1 }], payment: 'note' });
+      assert.equal(ordered.status, 200, JSON.stringify(ordered.body));
+      assert.equal(lines(id, CIDRE)[0].unitPrice, 80, 'the line');
+      assert.equal(JSON.parse(db.prepare('SELECT linesJson FROM guest_orders WHERE reservationId = ?').get(id).linesJson)[0].unitPrice, 80, 'the order');
+    });
+  });
+
+  test('rule 6 — a one-property stay: a per-person article and a breakfast are billed as before', async () => {
+    const id = seedStay({ propertyId: LEAD, adults: 4 });
+    await withOrdering(id, async ({ call }) => {
+      const sheets = await call('POST', ORDERS, { lines: [{ kind: 'option', id: PERSON, quantity: 4 }], payment: 'note' });
+      assert.equal(sheets.status, 200, JSON.stringify(sheets.body));
+      assert.deepEqual(figures(id, PERSON).map((l) => [l.billedUnits, l.totalPrice]), [[4, 20]]);
+      const first = await call('POST', ORDERS, { ...breakfast([isoPlus(1)], 3), payment: 'note' });
+      assert.equal(first.status, 200, JSON.stringify(first.body));
+      assert.deepEqual(figures(id, BREAKFAST).map((l) => [l.cardPersons, l.billedUnits, l.totalPrice]), [[3, 3, 27]]);
+    });
+  });
+
   test('rule 5 — the free units shown read the composed snapshot keys, and only the lead\'s and the stay-wide lines are spent', () => {
     const row = (over = {}) => ({
       id: 1, title: 'Pot de miel', priceType: 'per_stay', price: 10, freeUnits: 1, stayWide: 0, vatClass: 'food', ...over,

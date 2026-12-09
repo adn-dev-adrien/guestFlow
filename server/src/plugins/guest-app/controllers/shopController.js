@@ -299,10 +299,17 @@ function buildShopController({
   // The guest app never schedules hours itself: without the scheduler of `hourly-resources`, no bath.
   const hourlyOffered = (row) => isOffered(row) && Boolean(scheduler());
 
+  // Composed-stay-guest-lifecycle rule 4 — a stay-wide article is shown, quoted and billed at the stay-wide price, never at the lead's own.
+  function stayWidePriced(catalogue, stay) {
+    if (stay.demo || !Number(stay.id) || !composedNameOf(stay)) return catalogue;
+    const prices = sdk.coreModule('arrivalTimeChange').stayWidePrices(stay.id);
+    return { ...catalogue, options: catalogue.options.map((o) => (prices[Number(o.id)] != null ? { ...o, price: prices[Number(o.id)] } : o)) };
+  }
+
   /** Rules 23, 25 — the items the stay's lodging sells, with what the stay already received. */
   function soldFor({ stay, lodging }) {
     const extras = stay.demo ? demoExtras(stay) : stayLines().ofStay(stay.id);
-    const catalogue = items().catalogueFor(lodging.propertyId);
+    const catalogue = stayWidePriced(items().catalogueFor(lodging.propertyId), stay);
     const consumed = stayConsumption({
       optionLines: extras.optionLines,
       resourceLines: extras.resourceLines,
