@@ -175,6 +175,13 @@ function buildAdminController({
   /** Delete spec rules 1-2, judged here so the client only renders. */
   const deleteRefusalOf = (v) => rules.deleteRefusal({ state: stateOf(v), refunds: refunds.listByVoucher(v.id) });
 
+  /** Delete spec rule 17 — why « Annuler le bon » is off, in the server's own words; null while the voucher can be cancelled or already is. */
+  const cancelHintOf = (v) => {
+    if (v.cancelledAt) return null;
+    if (movements.hasKind(v.id, 'redeem')) return REFUSALS.VOUCHER_ALREADY_REDEEMED[1];
+    return stateOf(v) === 'expired' ? REFUSALS.VOUCHER_EXPIRED[1] : null;
+  };
+
   const detail = (v) => {
     const plain = readCode(v);
     return {
@@ -190,6 +197,7 @@ function buildAdminController({
       canDelete: deleteRefusalOf(v) === null,
       deleteHint: v.cancelledAt && deleteRefusalOf(v) === 'REFUND_STILL_OWED' ? REFUSALS.REFUND_STILL_OWED[1] : null,
       canCancel: !v.cancelledAt && !movements.hasKind(v.id, 'redeem') && stateOf(v) !== 'expired',
+      cancelHint: cancelHintOf(v),
       withdrawal: summary(v).offered ? null : rules.withdrawalOf({ paidOn: rules.parisDate(new Date(v.issuedAt)), today: today() }),
       cancelReason: v.cancelReason,
       cancelForced: Boolean(v.cancelForced),

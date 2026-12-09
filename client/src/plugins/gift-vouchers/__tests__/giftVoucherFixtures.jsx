@@ -40,6 +40,7 @@ export const detail = (over = {}) => ({
   message: 'Joyeux anniversaire',
   codeMasked: '···· ···· ···· 3NPC',
   canCancel: true,
+  cancelHint: null,
   oneShot: false,
   contentLines: ['Un séjour dans nos logements, d’une valeur de 150 €'],
   refundCents: 15000,

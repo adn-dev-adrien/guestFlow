@@ -1,7 +1,7 @@
 {
   "id": "gift-vouchers",
   "name": "Bons cadeaux",
-  "version": "1.21.1",
+  "version": "1.21.2",
   "description": "Des bons cadeaux vendus en ligne, au téléphone ou par carte commerçant : un montant pour un séjour, ou un contenu composé (bain nordique et options) réservé en ligne par le bénéficiaire.",
   "icon": "gift",
   "surfaces": [
@@ -19,6 +19,11 @@
   "guestflow": ">=3.10.0",
   "sdk": "^2.63.0",
   "changelog": {
+    "1.21.2": [
+      "Un bon expiré qui n’a jamais servi dit « expiré » (et non « déjà servi ») sous « Annuler le bon ».",
+      "Le téléphone de l’entreprise s’écrit « 06 15 73 93 37 » au dos des cartes, dans le PDF et sur le site.",
+      "Demande le SDK 2.63.0 de GuestFlow."
+    ],
     "1.21.1": [
       "« Ouvrir dans Qonto » ouvre la facture du bon cadeau elle-même ; si Qonto ne répond pas, un message le dit au lieu d’ouvrir une mauvaise page.",
       "Demande le SDK 2.63.0 de GuestFlow."
