@@ -201,9 +201,12 @@ test.describe('Studio — Photos', () => {
   test('a photo is uploaded, its alternative text is kept after Save and a reload', async ({ page }) => {
     await page.goto(settingsPhotos());
     await waitForScreen(page, 'Photos');
-    const before = await page.getByRole('img').count();
+    // One card per photo, each with its French alternative text: the count of those fields says a photo was added. (An image
+    // with no alternative text yet is not an « img » to the accessibility tree, and other specs may have left photos.)
+    const altFields = page.getByRole('textbox', { name: 'Français', exact: true });
+    const before = await altFields.count();
     await page.locator('input[type="file"]').setInputFiles(PHOTO);
-    await expect.poll(() => page.getByRole('img').count(), { timeout: 15_000 }).toBeGreaterThan(before);
+    await expect.poll(() => altFields.count(), { timeout: 15_000 }).toBeGreaterThan(before);
 
     const alt = `Vue du jardin ${TAG}`;
     // The photo just sent comes first; its alternative text has a French and an English field.
