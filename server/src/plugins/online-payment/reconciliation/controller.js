@@ -778,7 +778,9 @@ function createReconciliationController({ db, settings, transactions, model, wri
           // Complete only when the payment covers what the row still expects, the reserve Mollie holds apart (link-any-fiche rule 8).
           const linkedByBank = model.linesOfReceipt(plan.reservationId, plan.ledgerKey).reduce((sum, l) => sum + l.amountCents, 0);
           const expectedBankCents = Math.max(0, plan.baseReceipt.expectedCents - plan.split.reserveCents - linkedByBank);
-          const result = writer.writeIfComplete({ receipt: plan.baseReceipt, lines, expectedBankCents, user, auto });
+          // The bank line is the immediate share less Mollie's fee: the fee is no room left on the row, so the test is in gross terms.
+          const feeCents = Math.max(0, plan.split.immediateCents - lines.reduce((sum, l) => sum + l.amountCents, 0));
+          const result = writer.writeIfComplete({ receipt: plan.baseReceipt, lines, expectedBankCents, tolerance: feeCents, user, auto });
           if (result.error) { const err = new Error('FICHE_REFUSED'); err.refusal = result.error; throw err; }
           if (result.written) marked.push({ reservationId: plan.reservationId, ledgerKey: plan.ledgerKey, date: result.date, warning: result.warning || null });
         });

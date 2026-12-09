@@ -109,9 +109,10 @@ expected on that fiche and is linked by itself when Mollie pays it.
    to an open receipt does today (`ficheWriter`: perçue, dated by the credit). A link to a row already
    perçue writes nothing on the fiche: it adds the bank proof only. The fiche's accounting entries never
    move. A Mollie credit that records its payment (rule 10) completes a due row at once **when the payment's
-   gross covers what the row still expects** — Mollie owes the reserve, so the row expects the bank amount
-   `expected − reserve of the payment − what bank lines already cover` (a 14 € payment on a 14 € row: 11,20 € now,
-   2,80 € held, the row is perçue) — dated by the credit, in the same transaction; « Défaire » takes it back
+   gross covers what the row still expects** — Mollie owes the reserve, so the test is in gross terms:
+   `payment's gross + bank lines already on the row ≥ row expected` (a 14 € payment on a 14 € row: 11,20 € now,
+   2,80 € held, the row is perçue; the fee Mollie kept from the credit is no room left on the row, so a fee never
+   turns a covering payment into a partial one, 2026-12-09) — dated by the credit, in the same transaction; « Défaire » takes it back
    with the credit's other writes. A **smaller** payment leaves the row due (2026-12-09, loop 2 b1: a 14 € payment
    on a 1 000 € row used to mark it perçue and the missing 986 € vanished from the reconciliation): the row
    keeps its remainder (`expected − payment's gross`) as an expected receipt, « Reçu en partie », and the preview

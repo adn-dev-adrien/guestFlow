@@ -12,10 +12,11 @@ test.beforeEach(() => { reset(); db.prepare('DELETE FROM reservation_installment
 const START = dayAt(-140);
 const REF = 'REF T19274230.2611.01';
 // One Mollie payment of 14 EUR gross: 11,20 EUR now, 2,80 EUR held.
-const settle = () => createSettlementsModel(db).store(
-  { id: 'stl_1', reference: '19274230.2611.01', settledAt: null, amountCents: 1120, costsCents: 0, reserveHeldCents: 280, reserveReleasedCents: 0, source: 'balance' },
-  [{ id: 'tr_abc', kind: 'immediate', amountCents: 1120, grossCents: 1400, reserveCents: 280, feeCents: 0, paidAt: `${dayAt(-104)}T10:00:00Z`, description: 'x', splitId: null }]);
-const setup = () => { const ctx = build({ startDate: START }); ctx.transactions.upsertMany([mollieCredit('m1', 1120, 100, { reference: REF })], { bankAccountId: 'acc-1' }); return ctx; };
+// `fee` is what Mollie kept from the credit: the bank line is 11,20 EUR less the fee.
+const settle = (fee = 0) => createSettlementsModel(db).store(
+  { id: 'stl_1', reference: '19274230.2611.01', settledAt: null, amountCents: 1120 - fee, costsCents: fee, reserveHeldCents: 280, reserveReleasedCents: 0, source: 'balance' },
+  [{ id: 'tr_abc', kind: 'immediate', amountCents: 1120 - fee, grossCents: 1400, reserveCents: 280, feeCents: fee, paidAt: `${dayAt(-104)}T10:00:00Z`, description: 'x', splitId: null }]);
+const setup = (fee = 0) => { const ctx = build({ startDate: START }); ctx.transactions.upsertMany([mollieCredit('m1', 1120 - fee, 100, { reference: REF })], { bankAccountId: 'acc-1' }); return ctx; };
 const pair = (reservationId, ledgerKey, amountCents) => ({ transactionId: 'm1', reservationId, ledgerKey, amountCents });
 const everyItem = (controller) => ['todo', 'done', 'waiting'].flatMap((view) => controller.list({ view }).body.items);
 
@@ -44,17 +45,18 @@ const PATHS = {
   'credit side, ticked row': (ctl, id, key) => ctl.previewAllocation({ transactionIds: ['m1'], receiptKeys: [`${id}|${key}`] }),
   // Out of the period the fiche side ticks the row itself (no open receipt lists it).
   'fiche side, first in first out': (ctl, id, key, inPeriod) => ctl.previewAllocation({ reservationId: id, transactionIds: ['m1'], ...(inPeriod ? {} : { receiptKeys: [`${id}|${key}`] }) }),
-  'a pair posted at the row': (ctl, id, key) => ({ status: 200, body: { valid: true, pairs: [pair(id, key, 1120)], receipts: [] } }),
+  'a pair posted at the row': (ctl, id, key, inPeriod, fee) => ({ status: 200, body: { valid: true, pairs: [pair(id, key, 1120 - (fee || 0))], receipts: [] } }),
 };
 
-Object.keys(BUCKETS).forEach((bucket) => {
+const FEES = [0, 35];
+Object.keys(BUCKETS).forEach((bucket) => FEES.forEach((fee) => {
   [['in the period', IN_PERIOD, true], ['out of the period', OVER, false]].forEach(([where, dates, inPeriod]) => {
     Object.entries(PATHS).forEach(([pathName, reach]) => {
-      test(`rule 8 — a 14 EUR Mollie payment on a 1000 EUR ${bucket} ${where} (${pathName}) leaves it due, its remainder expected`, () => {
-        settle();
+      test(`rule 8 — a 14 EUR Mollie payment (fee ${fee}) on a 1000 EUR ${bucket} ${where} (${pathName}) leaves it due, its remainder expected`, () => {
+        settle(fee);
         const { id, ledgerKey } = BUCKETS[bucket](1000, dates);
-        const { controller } = setup();
-        const preview = reach(controller, id, ledgerKey, inPeriod);
+        const { controller } = setup(fee);
+        const preview = reach(controller, id, ledgerKey, inPeriod, fee);
         assert.equal(preview.body.valid, true, JSON.stringify(preview.body.errors));
         preview.body.receipts.forEach((r) => {
           assert.equal(r.after, 'partial', `${r.key} is never « couvert » by a short payment`);
@@ -75,14 +77,14 @@ Object.keys(BUCKETS).forEach((bucket) => {
     });
   });
 
-  test(`rule 8 — a 14 EUR Mollie payment on a 14 EUR ${bucket} still completes it`, () => {
-    settle();
+  test(`rule 8 — a 14 EUR Mollie payment (fee ${fee}) on a 14 EUR ${bucket} still completes it`, () => {
+    settle(fee);
     const { id, ledgerKey } = BUCKETS[bucket](14, IN_PERIOD);
-    const { controller } = setup();
+    const { controller } = setup(fee);
     const preview = controller.previewAllocation({ transactionIds: ['m1'], receiptKeys: [`${id}|${ledgerKey}`] });
     assert.equal(preview.body.valid, true);
     assert.deepEqual(preview.body.receipts.map((r) => r.after), ['covered']);
     assert.equal(controller.linkBatch({ pairs: preview.body.pairs, user: USER }).status, 201);
     assert.equal(isPaid(bucket, id, ledgerKey), true);
   });
-});
+}));
