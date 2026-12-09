@@ -48,3 +48,9 @@ test('38bis — a breakfast is in progress while one of its mornings is today or
 test('38bis — an expired, abandoned or refunded order is not in progress', () => {
   ['expired', 'abandoned', 'paid_conflict'].forEach((status) => assert.equal(isInProgress({ status, lines: [prepared] }, NOW), false));
 });
+
+test('38bis — an arrival hour awaiting its card is on the arrival card, not in the row; a bath moved alone stays', () => {
+  const arrival = { kind: 'arrivalTime', time: '14:00' };
+  assert.equal(isInProgress({ status: 'awaiting_payment', lines: [arrival] }, NOW), false);
+  assert.equal(isInProgress({ status: 'awaiting_payment', lines: [{ ...arrival, bathOnly: true }] }, NOW), true);
+});
