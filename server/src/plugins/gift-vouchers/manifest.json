@@ -1,7 +1,7 @@
 {
   "id": "gift-vouchers",
   "name": "Bons cadeaux",
-  "version": "1.21.2",
+  "version": "1.21.3",
   "description": "Des bons cadeaux vendus en ligne, au téléphone ou par carte commerçant : un montant pour un séjour, ou un contenu composé (bain nordique et options) réservé en ligne par le bénéficiaire.",
   "icon": "gift",
   "surfaces": [
@@ -19,6 +19,10 @@
   "guestflow": ">=3.10.0",
   "sdk": "^2.63.0",
   "changelog": {
+    "1.21.3": [
+      "Le champ « Montant » de la carte « Bon cadeau » de la fiche ouvre le clavier numérique sur téléphone.",
+      "Demande le SDK 2.63.0 de GuestFlow."
+    ],
     "1.21.2": [
       "« Renvoyer » la confirmation d’une séance par bon dit les heures et le groupe actuels de la réservation, au même événement d’agenda.",
       "Un bon expiré qui n’a jamais servi dit « expiré » (et non « déjà servi ») sous « Annuler le bon ».",

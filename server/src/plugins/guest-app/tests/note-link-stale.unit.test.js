@@ -1,6 +1,7 @@
 // specs/sas/arrival-sas-rework.md rule 40 — a sale landing on a stay withdraws its open « Régler ma note » link (the amount it was minted for is stale);
 // a link whose withdrawal returns « expired » is closed like a cancelled one, a provider error leaves it open.
 const fx = require('./guestOrderFixtures');
+const { optionalPlugin, skipWithout } = require('../../sdk/testing');
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -18,8 +19,8 @@ const paymentLinksModel = require('../../../models/paymentLinksModel');
 const CIDER = addOption({ id: 991, title: 'Cidre', price: 6 });
 sell('option', CIDER);
 
-function withStay(name, fn, seed = { start: 5, end: 9, checkedIn: 0 }) {
-  test(name, async () => {
+function withStay(name, fn, seed = { start: 5, end: 9, checkedIn: 0 }, options = {}) {
+  test(name, options, async () => {
     const stayId = seedStay(seed);
     const card = fakeProvider();
     const ctx = await openOrdering(stayId, { card, guestHost: 'sejour.example.test' });
@@ -118,3 +119,22 @@ test('rule 40 — a save on a stay with no open link computes nothing payable', 
   await controller.changed({ reservationId: 1 });
   assert.equal(computed, 0);
 });
+
+const sasController = optionalPlugin(() => require('../../sas/controller'));
+const BEER = addOption({ id: 992, title: 'Panier', price: 8, category: 'Restauration' });
+
+withStay('rule 40 — a re-opened arrival SAS that grows the complement withdraws the open link', async ({ stayId, call }) => {
+  await place(call, [{ kind: 'option', id: CIDER, quantity: 1 }]);
+  sasPending(stayId);
+  assert.equal((await call('POST', '/public/v1/guest/note/pay')).status, 200);
+  assert.deepEqual(noteStatuses(stayId), ['open']);
+  const res = { statusCode: 200, body: null, status(code) { this.statusCode = code; return this; }, json(b) { this.body = b; return this; } };
+  sasController.commitArrival({
+    params: { id: String(stayId) },
+    body: { complementSettled: false, complementPending: true, soldOptions: [{ optionId: BEER, units: 1 }] },
+    user: { id: 1, roles: ['admin'] },
+  }, res);
+  assert.equal(res.statusCode, 200, JSON.stringify(res.body));
+  await settleTick();
+  assert.deepEqual(noteStatuses(stayId), ['failed']);
+}, undefined, { skip: skipWithout(['sas']) });

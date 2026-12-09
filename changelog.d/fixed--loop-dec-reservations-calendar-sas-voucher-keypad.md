@@ -1,0 +1,1 @@
+- The gift-voucher card's amount field on the fiche opens the decimal keypad again and no longer raises React's inputProps warning (MUI 9 slotProps).

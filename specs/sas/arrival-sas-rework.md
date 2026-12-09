@@ -265,7 +265,7 @@ remind the guest of it; one place to share and find the Mon séjour app; the bat
     paid (a line moving between the complement and the sales keeps the total but changes what the link settles). On a move or a save only a
     link whose snapshot (complement + sales lines) differs from what is due now is withdrawn; a sale withdraws it unconditionally; the guest taps « Régler » again for the new amount (rules 31, 34). A withdrawal that answers
     `expired` closes the record like `cancelled`; a provider error leaves it open (the next tap retries); a link paid meanwhile is left to its
-    paid effect.
+    paid effect. The arrival and the departure SAS commits are saves like « Enregistrer »: each publishes `reservation.updated` once the write succeeded (loop r2 reservations-calendar-sas-r2-2), so a re-opened SAS that grows the complement withdraws the stale link, and the guest-app stock and the Google Calendar push see the write.
 41. **The « Bain nordique » page needs the guest app** (loop r1 reservations-calendar-sas-4, 2026-12-09). It plans through the guest app's routes
     (rule 25): without the guest app live it shows the booked sessions and the « non planifié » reminder read-only, with no « Changer »,
     « Planifier » or « Plus tard ».
