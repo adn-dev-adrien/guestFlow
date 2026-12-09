@@ -68,28 +68,60 @@ test('rule 3 — minors and babies of a remitted stay are on the platform row on
   assert.ok(ourNights <= theirNights, 'the nights register counts the minors once');
 });
 
-test('rule 3 — a stay declared for its added guests alone adds its tax to the bar but is no stay of ours and adds no night; its row carries the real added tax', (t) => {
+function seedAddedOnly(t) {
   const stay = fiche(NO_ACOMPTE, PLATFORM.remitted, {});
+  db.prepare('DELETE FROM reservations WHERE id != ?').run(stay.id);
   const before = db.prepare('SELECT * FROM reservations WHERE id = ?').get(stay.id);
   const soldAdults = Number(before.adults);
   const added = Math.round((quoteStoredReservation(db, before).touristTaxOriginalTotal / soldAdults) * 100) / 100;
-  db.prepare('UPDATE reservations SET adults = ?, platformPaidAdults = ?, platformPaidGuests = ?, platformGrossAmount = ?, touristTaxAddedGuestsAmount = ?, touristTaxAddedGuestsAdults = 1, children = 2, teens = 1, babies = 1, complementPaid = 1, complementPaidDate = startDate, touristTaxTotal = ? WHERE id = ?')
+  db.prepare('UPDATE reservations SET adults = ?, platformPaidAdults = ?, platformPaidGuests = ?, platformGrossAmount = ?, touristTaxAddedGuestsAmount = ?, touristTaxAddedGuestsAdults = 1, children = 2, teens = 1, babies = 1, complementPaid = 1, complementPaidDate = startDate, balancePaid = 1, balancePaidDate = startDate, touristTaxTotal = ? WHERE id = ?')
     .run(soldAdults + 1, soldAdults, soldAdults, Number(before.finalPrice) + 50, added, added, stay.id);
   const month = monthOf(stay.id);
   t.mock.timers.reset();
   t.mock.timers.enable({ apis: ['Date'], now: new Date(`${Number(month.slice(0, 4)) + 1}-${month.slice(5)}-15T12:00:00`).getTime() });
+  return { stay, added, month };
+}
+
+test('rule 3 — a stay declared for its added guests alone IS one stay of ours: counted in the bar, the register, the logement card and the declarations due, the platform row counting it too', (t) => {
+  const { stay, added, month } = seedAddedOnly(t);
 
   const res = respond();
   reportController.getReport({ query: { period: 'month', month } }, res);
   assert.equal(res.statusCode, 200, JSON.stringify(res.body));
   const ours = res.body.stays.find((r) => r.reservationId === stay.id && r.remittedBy === 'us');
   assert.ok(ours, 'our row');
-  assert.equal(ours.addedOnly, true);
   assert.equal(ours.taxAmount, added, 'the added tax, not 0');
-  const platformRow = res.body.stays.find((r) => r.reservationId === stay.id && r.remittedBy === 'platform');
-  const totals = reportTotals([ours], [platformRow]);
-  assert.equal(totals.amount, added);
-  assert.equal(totals.staysCount, 0, 'not a stay of ours');
-  assert.equal(totals.nights, 0, 'no night of ours');
-  assert.equal(totals.platformRemittedStaysCount, 1);
+  assert.equal(ours.exemptPersons, 0, 'no minor on our row');
+  const { totals } = res.body;
+  assert.equal(totals.staysCount, 1, 'one stay of ours');
+  assert.equal(totals.nights, ours.nightsCount, 'its nights count');
+  assert.equal(totals.platformRemittedStaysCount, 1, 'and the platform row counts it too');
+  const registerStays = res.body.nights.reduce((sum, night) => sum + night.staysCount, 0);
+  assert.equal(registerStays, totals.nights, 'rule 10: the register adds up to the bar');
+  const card = res.body.byProperty.find((p) => p.propertyId === NO_ACOMPTE);
+  assert.equal(card.staysCount, 1, 'the logement card says one stay to declare');
+  assert.equal(card.remainingAmount, added);
+});
+
+test('rule 3 — the CSV total line counts the added-only stay once, like its night lines', (t) => {
+  const { month } = seedAddedOnly(t);
+  const { touristTaxReportCsv } = require('../utils/touristTaxReportCsv');
+  const read = require('../models/touristTaxReportModel').getReport({ period: 'month', month });
+  const totalLine = touristTaxReportCsv(read.data, 'list').split('\n').find((l) => l.includes('Total à reverser'));
+  assert.ok(totalLine, 'the total line');
+  assert.ok(!/(^|;|,|")0 séjour/.test(totalLine), 'no « 0 séjour » total against night lines');
+  assert.equal(read.data.totals.staysCount, 1);
+});
+
+test('rule 3 — the declarations due line of the added-only stay holds one stay and the added tax', (t) => {
+  const { added, month } = seedAddedOnly(t);
+  const model = require('../models/touristTaxReportModel');
+  const [y, m] = month.split('-').map(Number);
+  const d = new Date(y, m, 5);
+  const today = `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-05`;
+  const { lines } = model.getDeclarationsDue({ today });
+  const line = lines.find((l) => l.month === month && l.propertyId === NO_ACOMPTE);
+  assert.ok(line, 'the line');
+  assert.equal(line.staysCount, 1);
+  assert.equal(line.amount, added);
 });

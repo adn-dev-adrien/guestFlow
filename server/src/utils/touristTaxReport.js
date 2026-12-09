@@ -208,8 +208,7 @@ function reportTotals(ours, platform) {
   const sum = (rows, pick) => rows.reduce((total, row) => total + pick(row), 0);
   // A row of added guests is the same stay and the same nights: a stay and its nights count once.
   const nightsByStay = new Map();
-  // A stay declared for its added guests alone is not a stay of ours either: the platform's row is its stay.
-  for (const row of ours) if (!row.addedOnly && (!nightsByStay.has(row.reservationId) || !row.addedGuestsRow)) nightsByStay.set(row.reservationId, row.nightsCount);
+  for (const row of ours) if (!nightsByStay.has(row.reservationId) || !row.addedGuestsRow) nightsByStay.set(row.reservationId, row.nightsCount);
   const amountCents = sum(ours, (r) => cents(r.taxAmount));
   const declaredCents = sum(ours.filter((r) => r.declared), (r) => cents(r.taxAmount));
   const toDeclare = ours.filter((r) => !r.declared).length;

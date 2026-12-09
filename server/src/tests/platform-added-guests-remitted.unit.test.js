@@ -145,16 +145,16 @@ test('rule 3 — remitting platform: the declaration row carries no minor, the p
   assert.equal(row.accommodationAmount, 0);
 });
 
-test('rule 3 — a remitted stay declared for its added guests alone is not a stay of ours: its tax adds up, no stay and no rented night (same reading as the synthesis)', () => {
+test('rule 3 — a remitted stay declared for its added guests alone IS one stay of ours: its tax, its adult-nights, its stay and its nights add up (root reading)', () => {
   const { model } = seedDeclaration({ children: 2, teens: 1, babies: 1 });
   const { data } = model.getTouristTaxExtraction({ month });
   assert.equal(data.reservations.length, 1);
   assert.equal(data.totals.taxAmount, 2.4);
   assert.equal(data.totals.adultNights, 2);
-  assert.equal(data.totals.reservationsCount, 0);
-  assert.equal(data.totals.rentedNights, 0);
-  assert.equal(data.byProperty[0].reservationsCount, 0);
-  assert.equal(data.byProperty[0].nightsCount, 0);
+  assert.equal(data.totals.reservationsCount, 1);
+  assert.equal(data.totals.rentedNights, data.reservations[0].nightsCount);
+  assert.equal(data.byProperty[0].reservationsCount, 1);
+  assert.equal(data.byProperty[0].nightsCount, data.reservations[0].nightsCount);
   assert.equal(data.byProperty[0].taxAmount, 2.4);
 });
 
