@@ -184,8 +184,8 @@ heating joins that pattern.
     `guestHost` is typed in **Paramètres › Intégrations › « Application clients »** only (the Studio › Application screen shows it read-only with a link to `/settings/integrations?tab=guest-app`,
     with a link there; studio-subject-interface rule 33). Every refusal that cannot build a link or a QR for lack of it says
     « Il manque l'adresse de l'application (Paramètres › Intégrations). » (one shared constant: the demo link, the lodging QR poster,
-    a stay link, a bath session link); the QR-poster badge of Studio › Application says « Adresse de l'app clients à renseigner dans Paramètres › Intégrations. » (the same constant as the demo link field, loop r3); on the Application screen itself the « Lien de démo » field says
-    « Adresse de l'app clients à renseigner dans Paramètres › Intégrations. ». Test: `studio-app-address.unit.test.js`.
+    a stay link, a bath session link); on the Application screen itself the « Lien de démo » field says
+    « Adresse de l'app clients à renseigner dans Paramètres › Intégrations. » **once**: the QR posters carry no warning badge of their own (the same information never twice on a screen; their print buttons are simply disabled), loop r3. Test: `studio-app-address.unit.test.js`.
 
 **Edge cases:**
 - A lodging disabled while shown → the next request falls back to the first enabled lodging; none left → rule 4.

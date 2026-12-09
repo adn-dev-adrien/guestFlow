@@ -19,3 +19,16 @@ test('rule 40 — booking a retired complement link announces reservation.update
   assert.equal(booked.effect, 'complement-booked');
   assert.deepEqual(emit.mock.calls.map((c) => c.arguments), [['reservation.updated', { reservationId: id }]]);
 });
+
+for (const [type, extra] of [['deposit', ', balancePaid = 1'], ['balance', '']]) {
+  test(`rule 40 — a retired ${type} link paid short onto an open complement announces reservation.updated`, (t) => {
+    const emit = t.mock.method(eventBus, 'emit', () => {});
+    const id = createStay();
+    db.prepare(`UPDATE reservations SET depositAmount = 100, balanceAmount = 100, depositPaid = 0, balancePaid = 0, complementPaid = 0, complementPaidCash = 0, complementAmount = 10${extra} WHERE id = ?`).run(id);
+    const recordReal = (p) => recordStayPayment(depsFor(db), { ...p, keepPaymentOnCaptureFailure: true });
+    const booked = bookPaidAfterAmountChange({ database: db, recordPayment: recordReal }, { reservationId: id, type, amountCents: 6000 }, { paidDay: todayIso() });
+    assert.equal(booked.effect, `${type}-booked`);
+    assert.ok(booked.shortfall > 0, 'the shortfall is owed as complement');
+    assert.equal(emit.mock.calls.filter((c) => c.arguments[0] === 'reservation.updated' && c.arguments[1].reservationId === id).length, 1);
+  });
+}

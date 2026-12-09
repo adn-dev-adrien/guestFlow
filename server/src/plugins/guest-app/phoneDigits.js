@@ -5,8 +5,8 @@
  * migration's duplicate key, so « 06 12 », « +33 6 12 » and « 0033 6 12 » are one number everywhere.
  */
 function internationalDigits(phone) {
-  // « +33 (0)6 … »: the bracketed trunk 0 is not part of the number.
-  const text = String(phone).replace(/\(0\)/g, '').trim();
+  // « +33 (0)6 … »: the bracketed trunk 0 is dropped only behind a country prefix; a bare « (0)6 … » is a French number.
+  const text = String(phone).trim().replace(/^((?:\+|00)\s*\d{1,3})\s*\(0\)/, '$1').replace(/\(0\)/g, '0');
   const digits = text.replace(/\D/g, '');
   if (text.startsWith('+')) return digits;
   if (digits.startsWith('00')) return digits.slice(2);

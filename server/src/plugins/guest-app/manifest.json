@@ -25,7 +25,7 @@
   "changelog": {
     "1.23.5": [
       "Un numéro WhatsApp saisi « +33 (0)6 12 34 56 78 » ouvre bien WhatsApp : le 0 entre parenthèses est ignoré.",
-      "Studio : l’avertissement de l’affiche QR nomme Paramètres › Intégrations quand l’adresse de l’app manque.",
+      "Studio : sans adresse de l’app, le manque n’est plus signalé qu’une fois (au lien de démo), plus sous chaque logement de l’affiche QR.",
       "Demande le SDK 2.70.0 de GuestFlow."
     ],
     "1.23.4": [

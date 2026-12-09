@@ -269,7 +269,7 @@ describe('demoLink and posters', () => {
         { id: '1', name: 'La Granja', enabled: true, title: 'QR code · La Granja', description: 'Il ouvre l’app.', posterUrl: '/api/guest-app/lodgings/1/qr-poster.pdf' },
         { id: '2', name: 'L’Estiva', enabled: false, title: 'QR code · L’Estiva', description: 'Hors de l’application.', posterUrl: null },
       ],
-      props: { printLabel: 'Imprimer l’affiche (PDF)', regenerateLabel: 'Régénérer', outLabel: 'Hors application', hostMissing: null, confirm: { title: 'Régénérer le QR de {name} ?', message: 'L’affiche imprimée ne mènera plus à l’app.', confirmLabel: 'Régénérer' } },
+      props: { printLabel: 'Imprimer l’affiche (PDF)', regenerateLabel: 'Régénérer', outLabel: 'Hors application', confirm: { title: 'Régénérer le QR de {name} ?', message: 'L’affiche imprimée ne mènera plus à l’app.', confirmLabel: 'Régénérer' } },
     });
     renderStudio(<Host descriptor={posters} ctx={fakeCtx({ op })} />);
     expect(screen.getByRole('link', { name: 'Imprimer l’affiche (PDF)' })).toHaveAttribute('href', '/api/guest-app/lodgings/1/qr-poster.pdf');

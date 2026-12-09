@@ -56,10 +56,11 @@ test('rule 33: the admin endpoints that build a link or a QR elsewhere answer wi
   } finally { await studio.close(); }
 });
 
-test('rule 33: the QR-poster badge names the missing address with the shared wording, like every other missing-address message', async () => {
+test('rule 33: with no address the QR posters carry no warning badge (the « Lien de démo » field names it once) and the print button has no URL', async () => {
   const studio = await startStudio();
   try {
     const posters = studio.fieldOf((await studio.screen('establishment', 'main', 'application')).body, 'posters');
-    assert.equal(posters.props.hostMissing, TO_FILL);
+    assert.equal('hostMissing' in posters.props, false);
+    assert.ok(posters.value.every((p) => p.posterUrl === null));
   } finally { await studio.close(); }
 });

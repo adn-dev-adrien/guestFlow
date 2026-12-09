@@ -103,6 +103,12 @@ function acompteHeldByLink(database, reservationId) {
     AND type IN ('deposit', 'full') AND status = 'paid' LIMIT 1`).get(...owners));
 }
 
+// Any booking here can change what an open « Régler ma note » link was minted for (the complement grew or was
+// collected): publish the event so the link is withdrawn (specs/sas/arrival-sas-rework.md rule 40).
+function announceUpdated(reservationId) {
+  require('../plugins/sdk/eventBus').emit('reservation.updated', { reservationId });
+}
+
 /**
  * Rule 31 — a link retired because its amount changed was paid anyway. Returns the effect.
  *
@@ -165,6 +171,7 @@ function bookPaidAfterAmountChange({ database, recordPayment, reservationsModel 
         .run(row.id, JSON.stringify(changes));
       recordPayment({ reservationId: row.id, bucket: 'full', paidDate: paidDay });
     })();
+    announceUpdated(row.id);
     return { effect: 'full-booked', amount: paidAmount, shortfall: shortfall > 0 ? shortfall : 0, excess: shortfall < 0 ? -shortfall : 0 };
   }
 
@@ -198,6 +205,7 @@ function bookPaidAfterAmountChange({ database, recordPayment, reservationsModel 
         .run(row.id, JSON.stringify(changes));
       recordPayment({ reservationId: row.id, bucket: 'deposit', paidDate: paidDay });
     })();
+    announceUpdated(row.id);
     return {
       effect: 'deposit-booked', amount: paidAmount,
       ...(reenable ? { depositReenabled: true } : {}),
@@ -226,6 +234,7 @@ function bookPaidAfterAmountChange({ database, recordPayment, reservationsModel 
         .run(row.id, JSON.stringify(changes));
       recordPayment({ reservationId: row.id, bucket: 'balance', paidDate: paidDay });
     })();
+    announceUpdated(row.id);
     return { effect: 'balance-booked', amount: paidAmount, shortfall: shortfall > 0 ? shortfall : 0, excess: shortfall < 0 ? -shortfall : 0 };
   }
   // The complement keeps its amount: the ledger row warns « Payé X par un lien retiré, Y attendus ».
@@ -252,8 +261,7 @@ function bookPaidAfterAmountChange({ database, recordPayment, reservationsModel 
       to: `${fmt(paidAmount)} perçus (payé par un lien retiré)`,
     }]);
   })();
-  // The complement was collected: an open « Régler ma note » link no longer matches what is due (arrival-sas-rework rule 40).
-  require('../plugins/sdk/eventBus').emit('reservation.updated', { reservationId: row.id });
+  announceUpdated(row.id);
   return { effect: 'complement-booked', amount: paidAmount };
 }
 

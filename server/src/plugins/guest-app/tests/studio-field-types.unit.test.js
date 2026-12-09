@@ -223,7 +223,7 @@ test('rule 8 demoLink and posters: « Régénérer » through an operation; with
     assert.deepEqual([link.value, link.props.unavailable], [null, 'Adresse de l’app clients à renseigner dans Paramètres › Intégrations.']);
     assert.equal((await none.op('establishment', 'main', 'demoLink', 'regenerate')).status, 409);
     const posters = none.fieldOf((await none.screen('establishment', 'main', 'application')).body, 'posters');
-    assert.equal(posters.props.hostMissing, 'Adresse de l’app clients à renseigner dans Paramètres › Intégrations.');
+    assert.equal('hostMissing' in posters.props, false);
   } finally { await none.close(); }
 
   const studio = await startStudio({ api: { guestHost: 'sejour.example.test' } });
