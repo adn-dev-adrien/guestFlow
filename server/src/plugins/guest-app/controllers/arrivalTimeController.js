@@ -1066,6 +1066,8 @@ function buildArrivalTimeController({
     const time = bathOnly ? marks.checkInTime : line.time;
     const firstAnswer = windowed && !arrivals().answerOf(order.reservationId, marks.startDate);
     const before = marks.checkInTime;
+    // Nothing to write (the fiche already holds the hour, no bath moves): judged before `within` runs, so the order is never marked paid for a payment that is owed back.
+    if (!bathShifts.length && time === before) return { conflict: 'heure déjà enregistrée sur la fiche, paiement non utilisé' };
     const result = change().apply(order.reservationId, {
       time,
       sessionMoves: bathShifts,
@@ -1090,7 +1092,6 @@ function buildArrivalTimeController({
     if (result.status !== 200) {
       return { conflict: result.body && result.body.code === 'PRICE_ROSE' ? 'prix augmenté avant le paiement, heure non enregistrée' : 'heure ou séance plus disponible, heure non enregistrée' };
     }
-    if (!result.changed) return { conflict: 'heure déjà enregistrée sur la fiche, paiement non utilisé' };
     return {
       overpaidCents: result.overpaidCents || 0,
       notify: () => notify(stay, {

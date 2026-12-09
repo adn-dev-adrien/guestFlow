@@ -477,7 +477,9 @@ is pushed every order.
     team prepares (`needsStaff`, rule 39) not yet `delivered`, a breakfast with a morning today or later (Paris
     calendar). A **booked bath is not**: its card already sits above the row on the home
     (`specs/guest-app/guest-app-bath-home-scheduling.md`) and nobody ever marks a session delivered; nor is a
-    self-service article, which nobody delivers. An expired, abandoned or to-refund order is not either. « Mes
+    self-service article, which nobody delivers; nor an **arrival hour awaiting its card** (not `bathOnly`): the arrival card
+    (`arrivalTime.state = pending`, « Reprendre le paiement ») already shows it (loop-dec round 1; a bath moved alone has no
+    such card, so its row stays). An expired, abandoned or to-refund order is not either. « Mes
     commandes » still lists every order (rule 38).
 
 ### 3.G Service hours — orders that need someone on site
