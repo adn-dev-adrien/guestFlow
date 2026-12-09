@@ -1,0 +1,240 @@
+# Fiche payment coverage — the summary says what each payment paid; the banners go
+
+| Field | Value |
+|---|---|
+| **Status** | Draft |
+| **Branch** | `feature/fiche-payment-coverage` |
+| **Created** | 2026-12-09 |
+| **Author** | Adrien |
+| **Related PR** | (link once opened) |
+| **Maquette** | `specs/payments/fiche-payment-coverage-maquette.html` |
+
+---
+
+## 1. Context
+
+The top of a fiche stacks `Alert` banners above the cards. On a **session fiche** (bain nordique outside a stay,
+`client/src/plugins/hourly-resources/OutsideBookingPage.jsx`) that is invoiced and paid, two of them always show
+together and say the money state loudly — the one the operator calls « celle qui dit annulé » is
+« Facturée, donc à annuler dans Qonto avant de la modifier. Seule la note reste modifiable. »:
+
+- it repeats, word for word, the line the Finance card's invoice block already draws
+  (`BookingInvoiceBlock` → `InvoiceToMake`) — the same information twice on one screen;
+- next to it, « Encaissé : CB, 45,00 €, le 12/12. » (green `Alert`) gives the payment of a legacy booking,
+  while a payment taken through the sale document is said nowhere near the lines it paid.
+
+Meanwhile the « Résumé tarifaire » lists the lines (session, equipment, options, moments « À l'arrivée » / « En fin de
+séance », VAT, total) with only « Déjà payé / Reste à payer » at the bottom. A session can be paid in several goes —
+a voucher for the session, card at the door for the towels, cash at the end for a drink — and nothing says which
+payment settled which line, although the server already stores it, line by line.
+
+### 1.1 Inventory of the banners at the top of a fiche (2026-12-09, `origin/master` 3b151b3e4)
+
+**Session fiche** — `OutsideBookingPage.jsx` L370-381, above `SeanceCard`:
+
+| # | Component / condition | Text | Introduced by | Proposal |
+|---|---|---|---|---|
+| S1 | `SavedWarning` — `location.state.savedWarning` after a save whose stored price differs from the preview | « Enregistré à 48,00 € — l'aperçu affichait 45,00 €. » | `resource-supplements-total-server-side` | **Keep** (one-off, money; Q7) |
+| S2 | `booking.noShow` | « Client absent : la visite est close. » | `outside-booking-fiche-page` §6 | **Remove** — the bar already shows the « Absent » badge (`cardState`) |
+| S3 | `error` (an action failed) | the server's message | `outside-booking-fiche-page` | **Keep** (not a status) |
+| S4 | `legacyPayment` = `booking.paid && booking.payment.onTheBooks` (a payment recorded on the booking before the sale document existed) | « Encaissé : CB, 45,00 €, le 12/12. » + « Retirer le paiement » | `resource-booking-pricing-and-invoicing` rule 29, kept by `outside-booking-fiche-page` §10 | **Move into the summary** (green lines + its payment chip); the action moves to the Finance card (Q5) |
+| S5 | `booking.frozen` = a Qonto invoice not cancelled | « Facturée, donc à annuler dans Qonto avant de la modifier. Seule la note reste modifiable. » | `resource-booking-pricing-and-invoicing` rules 14-19 | **Remove** (duplicate of the Finance card); a discreet « Facturée » badge in the bar subtitle (Q4) |
+
+Inside the Finance card (not at the top, unchanged): « Facture F-… annulée dans Qonto. Une nouvelle peut être créée. »
+(`BookingInvoiceBlock`, cancelled invoice), the invoice outcome error, « Facture en attente », the refunds owed.
+They carry an action or a legal fact and stay where the invoice is handled.
+
+**Stay fiche** — `client/src/pages/ReservationPage.jsx` L4449-4529 (no invoice, no « encaissé » banner):
+
+| # | Component / condition | Text | Introduced by | Proposal |
+|---|---|---|---|---|
+| R1 | `Slot reservation.banners` — the intake plugins (`booking-intake`, `gites-de-france-intake`, `airbnb-intake`) | « Rempli depuis le mail… », sender not verified, rent to choose, error | `platforms/*-intake` §4.1 | Keep — one-off, closable, carries choices |
+| R2 | `isSupersededReservation` | « Doublon de la réservation n° … » + « Rétablir » | `planning/calendar-property-parity` | Keep — action |
+| R3 | admin, `form.bookingConflictAt`, open fiche | « Ces dates chevauchent une autre réservation. » + « Écarter comme doublon » | `reservations/edit-reservation-blocked-by-overlap` | Keep — action (the bar also shows `ReservationConflictBadge`) |
+| R4 | `isReservationLocked` | `LOCKED_FICHE_BANNER` / `MID_STAY_EXTRAS_BANNER` + « Déverrouiller cette fiche » | `reservations/admin-unlock-past-reservations` | Phase 2 candidate (Q1): a « Verrouillée » badge + the action in the bar |
+| R5 | `rereadFailed` | « Fiche non relue après la vente. » + retry | `payments/reservation-payment-ledger` | Keep — error with retry |
+| R6 | `pastUnlocked` | `UNLOCKED_FICHE_BANNER` / `UNLOCKED_NEW_FICHE_BANNER` | `reservations/admin-unlock-past-reservations` | Keep |
+| R7 | `pastNewReservation && isAdmin` | « L'arrivée est dans le passé… » + « Déverrouiller cette fiche » | `reservations/admin-unlock-past-reservations` | Keep |
+
+The stay's cancelled state is already a chip in the bar (« Annulée le 03/12 », red) — not a banner.
+
+## 2. Goal
+
+On an invoiced, paid fiche, the operator reads the money state in the summary itself: each line a payment settled is
+tinted green, and each payment can be picked to see exactly which lines it paid. The top of the fiche no longer
+shouts « facturée » or « encaissé ».
+
+## 3. Functional rules
+
+**Top of the session fiche**
+
+1. Banners S2 (« Client absent… »), S4 (« Encaissé : … ») and S5 (« Facturée, donc à annuler… ») are removed from
+   the top of the session fiche. S1 and S3 stay.
+2. An invoiced booking (`booking.frozen`) shows a neutral `StatusBadge` « Facturée » in the `PageActionBar`
+   subtitle, after the card-state badge. Its tooltip (and `aria-label`) is « Facture F-2026-0042 · à annuler dans
+   Qonto pour modifier la séance » — the number is the server's `booking.invoice.number`; without one, « Facturée ·
+   à annuler dans Qonto pour modifier la séance ». A cancelled invoice shows no badge (the Finance card says it).
+3. The legacy payment's « Retirer le paiement » (S4) moves to the Finance card, on the row of that payment, with its
+   existing confirmation. Its availability is the server's (`editable`, not invoiced) — unchanged.
+
+**Coverage in the summary**
+
+4. Every priced line of the summary (session, equipment, each option, each line of a moment group) carries the
+   server's `coverage`: `{ state, settledCents, totalCents, payments: [{ paymentKey, label, paidAt, amountCents }] }`
+   with `state` ∈ `paid` (settled to the cent), `partial` (settled > 0 and < total), `none`, `offered` (offered
+   line, nothing to pay). The client never adds, compares or derives a state.
+5. `state` is read off the sale document (`line.status` / `line.settledCents`, SETTLEMENT); `payments` off
+   `standaloneSale.paidByOf(saleId)` (the `payment_allocations` rows of the document, `lineRef` per line) — one entry
+   per payment that filed money on that line, oldest first. A voucher (prepaid) entry carries the instrument's label
+   (« Bon BN-2412 »), a money entry the methods of its payment (« CB », « Espèces + CB »).
+6. A legacy booking payment (S4: `booking.payment.onTheBooks`, no sale payment) is one entry
+   `{ paymentKey: 'booking', label: booking.payment.label, paidAt: booking.payment.paidAt, amountCents }` on the lines
+   it paid (the `paidElsewhere` lines of the document, rule 34 of the outside-visit spec).
+7. A `paid` line is drawn on a soft success background (`success.soft`), its amount in `success.text`; a `partial`
+   line keeps the paper background and says « 20,00 € sur 35,00 € » in a caption under it (Q2); `none` and
+   `offered` lines are unchanged.
+8. Under a covered line, a muted caption names its payment(s): « CB · 12/12 », « Bon BN-2412 · 08/12 »; two payments
+   on one line: « CB · 12/12 + Espèces · 14/12 » (Q3).
+9. The summary lists the payments under « Déjà payé / Reste à payer » as chips, from the server's
+   `summary.payments`: `[{ paymentKey, label, paidAt, amountCents, lineIds }]`, oldest first. Picking a chip marks
+   the lines whose id is in its `lineIds` (green kept, outline in `success.main`) and mutes the others; picking it
+   again, or another, changes the selection; nothing is written. `lineIds` is the server's.
+10. Totals rows (« Total HT », « TVA … », « Total de la séance ») and the bucket total rows are never tinted. A moment
+    group whose bucket is fully paid keeps its existing muted total; one still owed keeps its red total (rule 36 of the
+    outside-booking spec).
+11. While the fiche is dirty, or on a booking still to create, the summary shows no coverage and no payment chips —
+    the same condition as today's « Déjà payé » (`!isNew && !dirty && stored`). The draft preview
+    (`draftSummary.js`) answers `coverage: null`.
+12. A line taken off after it was paid is not in the summary (as today); its money is in the refunds owed of the
+    Finance card. A refund never tints a line.
+
+**Stay fiche (phase 2, Q1)**
+
+13. The stay's summary (`PricingSummary`) takes the same `coverage` on each line it draws from the stored ledger, built
+    by the same core helper from `payment_allocations` (`documentRef reservation:<id>`, `lineRef` from
+    `pricing/lineKeys`). Allocations with no `lineRef` (a settlement or an installment filed on the whole stay)
+    cover no line: their chip says « Séjour entier » and selects nothing. The per-bucket badges (« Acompte payé »)
+    stay.
+
+**Edge cases**
+- Session paid by a voucher for the session and card at the door for two towels → session line green « Bon BN-2412 ·
+  08/12 », towels green « CB · 12/12 »; chip « CB » selects the towels only.
+- One card payment covering the whole document → every line green, one chip; selecting it selects every line.
+- Partial payment of a line (shortfall kept due) → `partial`, caption « 20,00 € sur 35,00 € » + « Espèces · 12/12 ».
+- Offered line → `offered`, never green (nothing was paid), no caption.
+- Invoice cancelled in Qonto, payment kept → no « Facturée » badge, lines stay green, the Finance card says
+  « Facture … annulée dans Qonto ».
+- Absent client (no-show) with a voucher already taken → « Absent » badge, session line green.
+
+---
+
+## 4. Architecture
+
+> Fat backend: the coverage (state, payments per line, lines per payment) is shaped by the server; the client renders
+> a background, a caption and a selection held in local state.
+
+### 4.1 Server side (`server/src/`)
+
+| Layer | File | T/C | Responsibility in this change |
+|---|---|---|---|
+| `utils/` | `utils/paymentCoverage.js` | C | Pure: `coverageOf({ lines, allocations, extra })` → `{ byLine: Map<lineId, coverage>, payments }` from document lines (`id`, `ref`, `status`, `settledCents`, `totalCents`, `offered`) and `paidBy`-shaped rows; shared by the session (now) and the stay (phase 2) |
+| `utils/` | `utils/standaloneSale.js` | — | Unchanged: `paidByOf(saleId)` is the source (already per line, per payment) |
+| core module registry | `plugins/sdk` server side | T | Expose `paymentCoverage` as a core module (SDK minor bump) |
+| plugin model | `plugins/hourly-resources/summaryFigures.js` | T | Accepts `coverage` (from `paymentCoverage`) and attaches it to `session`, `equipment`, `options[]`, `buckets[].lines[]`; adds `payments` |
+| plugin model | `plugins/hourly-resources/ficheModel.js` | T | `summaryOf` passes `paidByOf(saleId)` and the legacy booking payment (rule 6) |
+| plugin model | `plugins/hourly-resources/draftSummary.js` | T | `coverage: null`, `payments: []` on a draft (rule 11) |
+| plugin model | `plugins/hourly-resources/visitBuckets.js` | T | Bucket lines carry `ref` next to `lineId`, so coverage maps a bucket line without a second lookup |
+| phase 2 `utils/` | stay ledger reader (`utils/reservationLedger.js` or the stored-summary builder) | T | Phase 2 only: per-line `coverage` on the stored summary from `paymentLedger.allocations(id)` |
+
+No route, no controller, no migration: `GET /api/resource-bookings/:id/fiche` (`fiche.summary`, the payload of `pageOf`) carries the new
+fields.
+
+### 4.2 Client side (`client/src/`)
+
+| Layer | File | T/C | Responsibility in this change |
+|---|---|---|---|
+| `components/fiche/` | `SummaryRows.jsx` | T | `SummaryRow` / `SummaryLine` accept an optional `coverage` and render rule 7-8 (background, caption); read the selected payment from a `CoverageContext` (rule 9) |
+| `components/fiche/` | `PaymentCoverageChips.jsx` | C | Generic: the payment chips of a summary, single selection, provides `CoverageContext`; used by the session summary now, the stay summary in phase 2 |
+| `plugins/sdk` (client) | `sdk` index | T | Exports `PaymentCoverageChips` |
+| plugin page | `plugins/hourly-resources/OutsideBookingPage.jsx` | T | Removes S2, S4, S5; adds the « Facturée » badge (rule 2) |
+| plugin component | `plugins/hourly-resources/ResourceBookingMoney.jsx` | T | `SessionSummary` / `BucketGroup` pass each line's `coverage`; chips under « Reste à payer »; `FinanceCard` gets the legacy payment row with « Retirer le paiement » (rule 3) |
+| phase 2 | `components/PricingSummary.jsx` | T | Phase 2 only: same props on its rows |
+
+**Component reuse declaration**
+
+| Category | Components | Notes |
+|---|---|---|
+| Consumed | `PageActionBar`, `StatusBadge`, `SummaryCard`, `SummaryRow`, `SummaryGroupLabel`, `OfferedAmount`, `FicheLayout`, `ConfirmDialog` | |
+| Created (generic) | `PaymentCoverageChips` | Every fiche summary that shows paid lines (session now, stay phase 2, gift voucher detail later) |
+| Specific | — | |
+
+### 4.3 API contract
+
+`GET /api/resource-bookings/:id/fiche` → `fiche.summary` gains:
+
+```json
+{
+  "session": { "lineId": 81, "…": "…", "coverage": { "state": "paid", "settledCents": 4500, "totalCents": 4500,
+               "payments": [{ "paymentKey": "standalone-payment:12", "label": "Bon BN-2412", "paidAt": "2026-12-08", "amountCents": 4500 }] } },
+  "options": [{ "lineId": 82, "…": "…", "coverage": { "state": "partial", "settledCents": 2000, "totalCents": 3500, "payments": ["…"] } }],
+  "buckets": [{ "key": "arrival", "lines": [{ "lineId": 83, "ref": "line:83", "…": "…", "coverage": { "…": "…" } }] }],
+  "payments": [{ "paymentKey": "standalone-payment:12", "label": "Bon BN-2412", "paidAt": "2026-12-08", "amountCents": 4500, "lineIds": [81] }]
+}
+```
+
+`coverage` is `null` and `payments` `[]` on a draft. Backward-compatible addition; no consumer outside this repository.
+
+---
+
+## 5. Data model
+
+None. `payment_allocations` (`lineRef` per line) and the sale payments already hold everything; nothing is written.
+
+## 6. UI / UX
+
+- **Bar:** « Modifier la séance » · [Payé] [Facturée] (neutral soft badge, tooltip rule 2) · client centred.
+- **Summary:** paid lines on `success.soft`, radius 1 (14 px) inset `px: 1`, amount `success.text` 600; caption
+  `caption` muted « CB · 12/12 ». Under « Reste à payer »: the chips (`StatusBadge`-sized, outlined, selected =
+  `success.soft` + 1 px `success.main`), « Paiements » as `SummaryGroupLabel`. Tint change 150 ms ease-out, none under
+  `prefers-reduced-motion`.
+- **xs:** the summary lives in the sticky total bar's sheet: same rows; chips wrap; each chip ≥ 44 px tall on touch.
+  **md:** same as xs (one column). **lg:** right column.
+- Copy: « Facturée », « Paiements », « 20,00 € sur 35,00 € », « Séjour entier » (phase 2). No text on the mechanics.
+
+## 7. Test plan
+
+### Server unit tests (one file per subject)
+- [ ] `server/src/tests/payment-coverage.unit.test.js` — rules 4-5, 12: paid / partial / none / offered; two payments
+      on one line; one payment on three lines; refund rows ignored; lines in document order, payments oldest first.
+- [ ] `server/src/plugins/hourly-resources/tests/fiche-payment-coverage.summary.unit.test.js` — rules 4-6, 9-11 on
+      `pageOf`: voucher + card at the door; legacy booking payment (`paymentKey: 'booking'`); draft → `null`; bucket lines carry `ref` and `coverage`.
+- [ ] Phase 2: `server/src/tests/fiche-payment-coverage.stay.unit.test.js` — rule 13, a settlement with no `lineRef` → « Séjour entier ».
+
+### Client tests (one file per subject)
+- [ ] `client/src/components/fiche/__tests__/SummaryRows.payment-coverage.test.jsx` — rules 7-9: background and caption
+      from `coverage`, chip selection marks the `lineIds` and mutes the others, second click clears.
+- [ ] `client/src/plugins/hourly-resources/__tests__/OutsideBookingPage.top-banners.test.jsx` — rules 1-3: no S2/S4/S5,
+      « Facturée » badge + tooltip, « Retirer le paiement » in the Finance card.
+- [ ] `client/src/plugins/hourly-resources/__tests__/OutsideBookingPage.payment-coverage.test.jsx` — rule 11: dirty fiche hides coverage and chips.
+
+### Manual UI verification
+- [ ] Invoiced + paid session (voucher + card): ≤600 (sheet), ~900, ≥1200 — no banner at the top, green lines, chips select.
+- [ ] Legacy paid booking: « Retirer le paiement » from the Finance card, confirmation, lines lose their green.
+- [ ] Regression: arrival / departure SAS of a session, Finance ledger « Modifier ».
+
+## 8. Out of scope
+
+- Any change to how payments are allocated (SETTLEMENT, `payment_allocations`) — read only.
+- The Finance card's invoice block and its alerts (cancelled invoice, pending, address) — they stay.
+- Stay fiche banners R1-R3, R5-R7 — they carry actions or one-off events.
+- The planning cards, the guest app, the PDF/e-mails.
+
+## 9. Open questions
+
+- Q1 — Scope: session fiche now and the stay fiche in a second PR of this spec (recommended) · both in one PR · session only.
+- Q2 — A partly paid line: caption « 20,00 € sur 35,00 € », no tint (recommended) · tint proportional · green as soon as touched.
+- Q3 — The payment of a line: caption always visible (recommended) · tooltip only · only when a chip is picked.
+- Q4 — The invoice status: « Facturée » badge in the bar (recommended) · a muted line at the bottom of the summary · nothing at the top.
+- Q5 — « Retirer le paiement » of a legacy payment: in the Finance card (recommended) · in the bar's overflow · keep a banner for this rare case.
+- Q6 — « Client absent » banner: remove, the bar badge says it (recommended) · keep.
+- Q7 — « Enregistré à … — l'aperçu affichait … »: keep as a banner (recommended) · a toast.
