@@ -4,8 +4,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const crypto = require('crypto');
 
-const pow = require('../utils/proofOfWork');
-const fx = require('../plugins/gift-vouchers/tests/giftVoucherFixtures');
+const pow = require('../../../utils/proofOfWork');
+const fx = require('./giftVoucherFixtures');
 
 const SECRET = 'wrong-nonce-secret';
 const IP = '10.0.0.1';

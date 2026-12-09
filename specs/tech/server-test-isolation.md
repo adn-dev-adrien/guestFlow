@@ -627,7 +627,7 @@ being on the preload's lists fails the run once the suite executes the read (rul
     `npx playwright install --with-deps` go through `scripts/ci-retry.sh`**, which runs the command once more after 15 s when it failed — these two
     steps only talk to the registry and the apt mirrors, so a retry never replays a real test failure into a green. Nothing else is retried;
     (f) the removal matrix's issue follows the nightly's result (specs/plugins/plugin-removal-resilience.md rule 30).
-    Tests: `proof-wrong-nonce.unit.test.js`, `ci-workflow-hardening.unit.test.js`, `ReservationPage.quote-unmount.test.jsx` (red before the
+    Tests: `gift-vouchers/tests/proof-wrong-nonce.unit.test.js`, `ci-workflow-hardening.unit.test.js`, `ReservationPage.quote-unmount.test.jsx` (red before the
     fix), `App.session-title.test.jsx`, `FinanceSection.single-arrival-payment.test.jsx`.
 
 **Edge cases:**
