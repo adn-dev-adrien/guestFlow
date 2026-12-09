@@ -1,5 +1,5 @@
 /**
- * What the shop needs to know of a stay to sell to it (specs/guest-app.md rules 25, 27): its channel and
+ * What the shop needs to know of a stay to sell to it (specs/guest-app/guest-app.md rules 25, 27): its channel and
  * the free units it was granted, the extras it already carries, and the end-of-stay complement state that
  * closes the mid-stay window, and the lines the app's orders sold. Read on the server only: none of it reaches a guest payload (rule 8).
  */

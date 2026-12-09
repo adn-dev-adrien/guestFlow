@@ -120,7 +120,7 @@ if (requirePlugins(['domain-privatization', 'guest-app'])) {
       const first = await call('POST', ORDERS, { ...breakfast([isoPlus(1)], 2), payment: 'note' });
       assert.equal(first.status, 200, JSON.stringify(first.body));
       const more = await call('POST', ORDERS, { ...breakfast([isoPlus(2)], 3), payment: 'note' });
-      assert.equal(more.status, 409, 'a plain stay\'s breakfast line keeps its persons (rule 27bis)');
+      assert.equal(more.status, 409, 'a plain stay\'s breakfast line keeps its persons (unchanged)');
     });
   });
 
