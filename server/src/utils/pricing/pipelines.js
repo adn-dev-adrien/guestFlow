@@ -82,7 +82,7 @@ const externalPayment = require('./steps/externalPayment');
  *     resolvedPlatformPaidOccupants, reversedTouristTaxInBrut, taxAccommodationPaid, taxBaseAccommodation,
  *     taxBaseBeforeDeduction, touristTaxAddedGuestsAdults, touristTaxAddedGuestsAmount, touristTaxBreakdown,
  *     touristTaxBrutInconsistent, touristTaxGap, touristTaxIncludedInRateDeduction, touristTaxReversedByPlatform,
- *     touristTaxTotal, withheldTouristTaxEntered, withheldTouristTaxInBrut, composedTax (the composed stay's tax and composition re-quoted under a stay discount, or null)
+ *     touristTaxTotal, withheldTouristTaxEntered, withheldTouristTaxInBrut
  * platformPrice: accommodationAdjustedPrice, pinnedAccommodation
  * discounts: accommodationDeltaAmount, accommodationDeltaType, accommodationDiscountAmount,
  *     baseAccommodationAdjustedPrice, engineFinalPrice, priceOverridden

@@ -34,7 +34,7 @@ const step = {
     'resolvedPlatformPaidOccupants', 'reversedTouristTaxInBrut', 'taxAccommodationPaid', 'taxBaseAccommodation',
     'taxBaseBeforeDeduction', 'touristTaxAddedGuestsAdults', 'touristTaxAddedGuestsAmount', 'touristTaxBreakdown',
     'touristTaxBrutInconsistent', 'touristTaxGap', 'touristTaxIncludedInRateDeduction', 'touristTaxReversedByPlatform',
-    'touristTaxTotal', 'withheldTouristTaxEntered', 'withheldTouristTaxInBrut', 'composedTax',
+    'touristTaxTotal', 'withheldTouristTaxEntered', 'withheldTouristTaxInBrut',
   ],
   apply(ctx) {
     const {
@@ -177,7 +177,8 @@ const step = {
     }
     // specs/reservations/domain-privatization.md rule 18 — the tax of a composed stay is the sum of its occupied properties', each with its own mode and
     // rate, computed by the composer: the one-property arithmetic above has no meaning across mixed rates. A frozen stay keeps its frozen total.
-    // Composed-stay-solo-parity rule 4 — the stay discount's nights part lowers each property's percentage base as it does on its own fiche: the composer re-quotes its parts.
+    // `composedTax` rides the context beyond `provides`: a computed composition for the quote's `composition`, never a stored sale figure (storedSaleFigures keeps what `provides` names).
+    // Composed-stay-solo-parity rule 13 — the stay discount's nights part lowers each property's percentage base as it does on its own fiche: the composer re-quotes its parts.
     const composedTax = composedStay && !freezeTouristTax && typeof composedStay.taxAfterStayDiscount === 'function'
       ? composedStay.taxAfterStayDiscount(stayDiscountLodgingShareCents) : null;
     if (composedStay && !freezeTouristTax) {
