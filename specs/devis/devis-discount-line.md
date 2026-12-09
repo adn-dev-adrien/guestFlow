@@ -206,6 +206,9 @@ None. Resolved 2026-12-09 by Adrien:
 - **Refusal from a line gesture.** A gesture (remove, « Offert », line discount) that would leave an amount discount above the base answers 400 without
   `field: stayDiscountValue` and with « Réduction sur le séjour supérieure au séjour restant : à baisser d’abord. » — the sale dialog has no such field
   (loop-dec finance-devis-10). Nothing is written.
+- **Live refund register (rule 17 reading).** `refundsController.buildRegister` hands the refundable lines and the per-line collected figures the option and resource
+  lines net of the stay's stored shares (`netStayDiscountLines`, as `storedMoneySplit` does): a discounted live stay offers by line exactly what it collected,
+  « Hébergement » being `finalPrice − the net extras` (loop-dec finance-devis-3).
 - **Rule 17 — stored lines.** « Hébergement » = `finalPrice + options' and resources' shares − options − resources`; the sale detail adds the negative
   `stayDiscount` entry (plan moment, no VAT class of its own: its VAT is the VAT of its amount at the stay's rate, negative). The payment allocations
   follow the contribs, not the line totals, so they are untouched.
