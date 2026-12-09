@@ -1,3 +1,4 @@
+// removal-matrix: fixture-core-only — uses the accounting-export fixture for core behaviour; green in the accounting-export removal cell.
 // specs/payments/payment-schedule-and-cancellation.md rule 55 and specs/payments/reservation-refunds.md rule 48, readings of 2026-11-02
 // (review of PR #926, residual A). A direct stay collected through a payment provider (Lodgify / Stripe) is booked
 // gross, the provider's commission on 622600; what reached the bank is net of it (`comptaCollected`). Cancelled, it

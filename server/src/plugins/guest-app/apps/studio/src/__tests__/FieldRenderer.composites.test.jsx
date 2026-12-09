@@ -146,7 +146,7 @@ describe('homeBlocks', () => {
     texts,
     listKinds: ['rooms', 'lights'],
     channelBadges: { never: 'neutral' },
-    integrationsLink: { label: 'Réglages › Intégrations', to: '/settings/integrations' },
+    integrationsLink: { label: 'Paramètres › Intégrations', to: '/settings/integrations?tab=gate-access' },
     offHint: 'Coupé pour ce logement.',
     itemLabel: 'Nom affiché',
     heatingLabel: 'Chauffage',
@@ -162,7 +162,7 @@ describe('homeBlocks', () => {
   it('shows the channel\'s state, the blocks in order, and a refusal under the picker it names', async () => {
     renderStudio(<Host descriptor={field({ key: 'blocks', type: 'homeBlocks', value: blocks.map((b) => (b.kind === 'rain' ? { ...b, on: true } : b)), props })} ctx={fakeCtx({ name: 'La Granja' })} errors={{ 'blocks.3.equipmentId': 'Choisir un équipement.' }} />);
     expect(screen.getByText('Sowel n’a encore rien envoyé.')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Réglages › Intégrations' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Paramètres › Intégrations' })).toBeInTheDocument();
     expect(screen.getByRole('switch', { name: 'Pluie pour La Granja' })).toBeChecked();
     expect(screen.getByText('Choisir un équipement.')).toBeInTheDocument();
   });

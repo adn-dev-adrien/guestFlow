@@ -135,6 +135,11 @@ guest + external rates, evening switch, opening hours, slot, min duration — is
     closed day) is refused `409 SESSION_OUT_OF_HOURS` « Séance hors des créneaux de la ressource. » — in the quote's `refusals` too; a slot a use holds (`taken`, `heating`, `staff`, `past`) stays `SLOT_TAKEN`
     « Ce créneau n’est plus disponible. ». The guest app orders never reach it: its slot picker's own judgement (guest-app rule 80) refuses first. The 422 shows under the « Horaires » section and flags that tab (`ResourceEditorPanel.hourly-errors.test.jsx`). Tests: `hourly-resource-minimum-multiple-of-step.unit.test.js`,
     `stay-session-sale-placement.unit.test.js` (the adapter is registered over a real scheduler by `registerHourlySlotFulfilment`), client `ResourceSessionsPicker.first-session-length.test.jsx`.
+21. **The fiche shows a stored session as stored** _(loop Dec2 hourly-resources-b2, 2026-12-09)_. The « Début » and « Fin » lists of a session on the fiche are the grid plus the session's own stored start and end: a
+    chained start (session-start-after-reset), a session left off the grid by a later change of hours or step, an end past a lowered closing time reads its real hours, never blank, and an untouched save posts the
+    stored pair to the minute. The server flags it: each resource line of the fiche payload carries `sessionPlacements` = `{ 'date|start|end': 'chained' | 'offGrid' }` for the stored sessions the planning would not
+    put on its grid (`utils/sessionPlacement.js` `placementOf`, the same judgement as rule 19); the picker adds « enchaîne » / « hors grille » to the start. No rule is computed in React.
+    Tests: `stay-session-placement-flags.unit.test.js`, client `ResourceSessionsPicker.stored-off-grid.test.jsx`.
 
 ## 4. Architecture
 

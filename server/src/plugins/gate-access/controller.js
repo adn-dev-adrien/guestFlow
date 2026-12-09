@@ -21,6 +21,7 @@ function buildController({
   homeChannel = () => null,
   sessions = () => [],
 } = {}) {
+  const liveSessionKeys = (at) => new Map(sessions(at).map((s) => [sessionKeyOf(s), describeSession(s)]).filter(([, d]) => d));
   return {
     /** GET /public/v1/gate/keys — rules 2-8. A successful read is stamped. */
     keys(_req, res) {
@@ -34,7 +35,7 @@ function buildController({
     async results(req, res) {
       const { status, body } = await gateResults.receiveResults(
         {
-          model: model(), pushService, now: clock(), sessionKeys: (at) => new Map(sessions(at).map((s) => [sessionKeyOf(s), describeSession(s)]).filter(([, d]) => d)),
+          model: model(), pushService, now: clock(), sessionKeys: liveSessionKeys,
         },
         req.body,
       );
@@ -48,7 +49,7 @@ function buildController({
 
     /** GET /api/dashboard/gate-keys — the dashboard alert (admin-only by the role guard). */
     dashboard(_req, res) {
-      return res.json(gateResults.dashboardAlerts({ model: model(), now: clock() }));
+      return res.json(gateResults.dashboardAlerts({ model: model(), now: clock(), sessionKeys: liveSessionKeys }));
     },
 
     /** GET /api/settings/gate-connector — the settings card, without any secret value (rule 29). */

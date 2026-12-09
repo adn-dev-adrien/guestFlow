@@ -131,6 +131,7 @@
     "touristTaxOriginalTotal",
     "touristTaxPerOccupantNightPriceHt",
     "touristTaxPercentage",
+    "touristTaxPlatformAmount",
     "touristTaxPricePerNight",
     "touristTaxPricePerNightHt",
     "touristTaxRate",
@@ -144,7 +145,7 @@
     "vatPercentageResources",
     "vatRegime"
    ],
-   "hash": "697d5e97185db550abb9e4dc060832edb8fe671596d76430fca39627ad5e8154"
+   "hash": "349643edb228932640877497f3259371ef164d5d4684f978cba7c49c8cfcdd38"
   },
   "2": {
    "keys": [
@@ -273,6 +274,7 @@
     "touristTaxOriginalTotal",
     "touristTaxPerOccupantNightPriceHt",
     "touristTaxPercentage",
+    "touristTaxPlatformAmount",
     "touristTaxPricePerNight",
     "touristTaxPricePerNightHt",
     "touristTaxRate",
@@ -286,7 +288,7 @@
     "vatPercentageResources",
     "vatRegime"
    ],
-   "hash": "77ddeb5fea9ed5b70dab4efdc51ec57cc1b1749fb835c796fd8c13afb1d12272"
+   "hash": "a50486e60e8147b7d52cc6f796a92575a6267bd388dcc0fad6c99cd0dc30d466"
   },
   "3": {
    "keys": [
@@ -415,6 +417,7 @@
     "touristTaxOriginalTotal",
     "touristTaxPerOccupantNightPriceHt",
     "touristTaxPercentage",
+    "touristTaxPlatformAmount",
     "touristTaxPricePerNight",
     "touristTaxPricePerNightHt",
     "touristTaxRate",
@@ -428,7 +431,7 @@
     "vatPercentageResources",
     "vatRegime"
    ],
-   "hash": "6f587535f0f89c657a77f0ed2375589732840ee486ed323954ba84612094d64a"
+   "hash": "c9b99651d9fce8eb30e73ac658d677f5268fd6ad9d0380f961bcc51bc1a28481"
   },
   "4": {
    "keys": [
@@ -557,6 +560,7 @@
     "touristTaxOriginalTotal",
     "touristTaxPerOccupantNightPriceHt",
     "touristTaxPercentage",
+    "touristTaxPlatformAmount",
     "touristTaxPricePerNight",
     "touristTaxPricePerNightHt",
     "touristTaxRate",
@@ -570,7 +574,7 @@
     "vatPercentageResources",
     "vatRegime"
    ],
-   "hash": "4601502798473bf544afbd4785a1fc19990dbbf63308284b939ee06dbf630e55"
+   "hash": "76f45e378c9c4bd4752badc7a2503bcfd213f9c5f238f293d1033b9bb4e47e8e"
   },
   "5": {
    "keys": [
@@ -699,6 +703,7 @@
     "touristTaxOriginalTotal",
     "touristTaxPerOccupantNightPriceHt",
     "touristTaxPercentage",
+    "touristTaxPlatformAmount",
     "touristTaxPricePerNight",
     "touristTaxPricePerNightHt",
     "touristTaxRate",
@@ -712,7 +717,7 @@
     "vatPercentageResources",
     "vatRegime"
    ],
-   "hash": "ba40524300575dbaaa8890a60a3b1e383620ab7464e5967eea2185edfe3d2297"
+   "hash": "bd080e811cf2300a0a4098315fa728c919c36b9797cc0fd0cc10122bdd85b3b4"
   },
   "6": {
    "keys": [
@@ -841,6 +846,7 @@
     "touristTaxOriginalTotal",
     "touristTaxPerOccupantNightPriceHt",
     "touristTaxPercentage",
+    "touristTaxPlatformAmount",
     "touristTaxPricePerNight",
     "touristTaxPricePerNightHt",
     "touristTaxRate",
@@ -854,7 +860,7 @@
     "vatPercentageResources",
     "vatRegime"
    ],
-   "hash": "ec128f044b7f91a62e4e0093c81e8c91663901e06b2c5527da9c8cc0ca5d921c"
+   "hash": "593f1da58c3a5bb86b098d8e9392aae5d10b64b43993c3024d334999700db91b"
   },
   "7": {
    "keys": [
@@ -983,6 +989,7 @@
     "touristTaxOriginalTotal",
     "touristTaxPerOccupantNightPriceHt",
     "touristTaxPercentage",
+    "touristTaxPlatformAmount",
     "touristTaxPricePerNight",
     "touristTaxPricePerNightHt",
     "touristTaxRate",
@@ -996,7 +1003,7 @@
     "vatPercentageResources",
     "vatRegime"
    ],
-   "hash": "860ece3e10959f382f891e9d0d5b8ac4258f48a01a4545341ae90883f4145f50"
+   "hash": "57ffda95b54954f2bdce05c29f69edc6fee34a091cf65a75fb88d71e26621a67"
   },
   "8": {
    "keys": [
@@ -1125,6 +1132,7 @@
     "touristTaxOriginalTotal",
     "touristTaxPerOccupantNightPriceHt",
     "touristTaxPercentage",
+    "touristTaxPlatformAmount",
     "touristTaxPricePerNight",
     "touristTaxPricePerNightHt",
     "touristTaxRate",
@@ -1138,7 +1146,7 @@
     "vatPercentageResources",
     "vatRegime"
    ],
-   "hash": "9dcc661bd9d7ef5b7a444e6a69f3c4bdcbf3b20ba6931fc6ab0be6af49451a58"
+   "hash": "f7accec5ca368d465fd261d9a98a3bbc791ef3f68b3a4dc2eb17e8e809ee201b"
   },
   "9": {
    "keys": [
@@ -1267,6 +1275,7 @@
     "touristTaxOriginalTotal",
     "touristTaxPerOccupantNightPriceHt",
     "touristTaxPercentage",
+    "touristTaxPlatformAmount",
     "touristTaxPricePerNight",
     "touristTaxPricePerNightHt",
     "touristTaxRate",
@@ -1280,7 +1289,7 @@
     "vatPercentageResources",
     "vatRegime"
    ],
-   "hash": "a34d5addcd8a43dcbe55e4d23b247b4594c28d2b53ab01347552982215ac13af"
+   "hash": "473e8c8999502c529154c8b6a9942c9d489f30bd6b30582a1be75147dba55980"
   },
   "10": {
    "keys": [
@@ -1409,6 +1418,7 @@
     "touristTaxOriginalTotal",
     "touristTaxPerOccupantNightPriceHt",
     "touristTaxPercentage",
+    "touristTaxPlatformAmount",
     "touristTaxPricePerNight",
     "touristTaxPricePerNightHt",
     "touristTaxRate",
@@ -1422,7 +1432,7 @@
     "vatPercentageResources",
     "vatRegime"
    ],
-   "hash": "37bb18c8cf7a965b0e87009730f4cd170a3d283e42485688c37745450e57f19f"
+   "hash": "78878cf0b8e8f7deed3b24363c3b15af3558a509b2c5e6c578c76da4f474eb5d"
   },
   "11": {
    "keys": [
@@ -1551,6 +1561,7 @@
     "touristTaxOriginalTotal",
     "touristTaxPerOccupantNightPriceHt",
     "touristTaxPercentage",
+    "touristTaxPlatformAmount",
     "touristTaxPricePerNight",
     "touristTaxPricePerNightHt",
     "touristTaxRate",
@@ -1564,7 +1575,7 @@
     "vatPercentageResources",
     "vatRegime"
    ],
-   "hash": "8f7c51a014eafc5808a6b7fffe8e7b1b1d43dac04c1cf267bf244eb215438130"
+   "hash": "397cbcdfce81760aea3b13a4cad24b829748962ecfa5288a0a8390feb945e0e1"
   },
   "12": {
    "keys": [
@@ -1693,6 +1704,7 @@
     "touristTaxOriginalTotal",
     "touristTaxPerOccupantNightPriceHt",
     "touristTaxPercentage",
+    "touristTaxPlatformAmount",
     "touristTaxPricePerNight",
     "touristTaxPricePerNightHt",
     "touristTaxRate",
@@ -1706,7 +1718,7 @@
     "vatPercentageResources",
     "vatRegime"
    ],
-   "hash": "f907cdda0995dcb1cfdde5997dc971911abbb9bb137e05a57225727b45a12936"
+   "hash": "4c10f797eb9e5e3e2a71346cd2fe11a566526eed7b18068b75a8157f054840f2"
   },
   "13": {
    "keys": [
@@ -1835,6 +1847,7 @@
     "touristTaxOriginalTotal",
     "touristTaxPerOccupantNightPriceHt",
     "touristTaxPercentage",
+    "touristTaxPlatformAmount",
     "touristTaxPricePerNight",
     "touristTaxPricePerNightHt",
     "touristTaxRate",
@@ -1848,7 +1861,7 @@
     "vatPercentageResources",
     "vatRegime"
    ],
-   "hash": "9a5144fb6ae804ded928461f6951ae4d4bea2060a118dd1128cf5ee15594fc27"
+   "hash": "8d27c9b182343f1102ed7a0bd597eb262629ed56580e58931f02c5305ca3478d"
   },
   "14": {
    "keys": [
@@ -1977,6 +1990,7 @@
     "touristTaxOriginalTotal",
     "touristTaxPerOccupantNightPriceHt",
     "touristTaxPercentage",
+    "touristTaxPlatformAmount",
     "touristTaxPricePerNight",
     "touristTaxPricePerNightHt",
     "touristTaxRate",
@@ -1990,7 +2004,7 @@
     "vatPercentageResources",
     "vatRegime"
    ],
-   "hash": "b30479dab4fd085dc033e56a818d6045ae9a62be56e4d8c4612b8ca792b56aac"
+   "hash": "7a960ddc8c0f82fa91bddece744d4045a91986cad09501002540fc2757f6da5b"
   },
   "22194": {
    "keys": [
@@ -2119,6 +2133,7 @@
     "touristTaxOriginalTotal",
     "touristTaxPerOccupantNightPriceHt",
     "touristTaxPercentage",
+    "touristTaxPlatformAmount",
     "touristTaxPricePerNight",
     "touristTaxPricePerNightHt",
     "touristTaxRate",
@@ -2132,7 +2147,7 @@
     "vatPercentageResources",
     "vatRegime"
    ],
-   "hash": "a58450b14ae16f61801e74a0bb542c1cf44c7cfc14b571606845e68585584b5d"
+   "hash": "8d0926bbe62f46cb9b224cc3743295bcf7bf2fa40957593a99e50854e2638bcd"
   },
   "22196": {
    "keys": [
@@ -2261,6 +2276,7 @@
     "touristTaxOriginalTotal",
     "touristTaxPerOccupantNightPriceHt",
     "touristTaxPercentage",
+    "touristTaxPlatformAmount",
     "touristTaxPricePerNight",
     "touristTaxPricePerNightHt",
     "touristTaxRate",
@@ -2274,7 +2290,7 @@
     "vatPercentageResources",
     "vatRegime"
    ],
-   "hash": "6a1883de81c103b30e085beeabd4d9f0a1de8323e34e1048e60d199ab5fff3b2"
+   "hash": "1b6216808f9762d852099b4b6c5ec8f650fdf7db1afb84bb5e07788c924eb1ab"
   },
   "22198": {
    "keys": [
@@ -2403,6 +2419,7 @@
     "touristTaxOriginalTotal",
     "touristTaxPerOccupantNightPriceHt",
     "touristTaxPercentage",
+    "touristTaxPlatformAmount",
     "touristTaxPricePerNight",
     "touristTaxPricePerNightHt",
     "touristTaxRate",
@@ -2416,7 +2433,7 @@
     "vatPercentageResources",
     "vatRegime"
    ],
-   "hash": "4b89cde532122e7368cbb66e1b22bb2241bcdb57447645a7758dbd6c23ac244f"
+   "hash": "674cf3d6e9f82ebf248d0e3840c1783170d927514efbf8edd7b445f83c53351c"
   },
   "22199": {
    "keys": [
@@ -2545,6 +2562,7 @@
     "touristTaxOriginalTotal",
     "touristTaxPerOccupantNightPriceHt",
     "touristTaxPercentage",
+    "touristTaxPlatformAmount",
     "touristTaxPricePerNight",
     "touristTaxPricePerNightHt",
     "touristTaxRate",
@@ -2558,7 +2576,7 @@
     "vatPercentageResources",
     "vatRegime"
    ],
-   "hash": "e2190f742fed86bafb9e8c6bde9a6d1ea714267273bb8f9f3bcf5d302a076a69"
+   "hash": "5cd0be0c39a15a1f24e087ffb458478ee71007e49207f38c9baccd3ee888daa9"
   },
   "22200": {
    "keys": [
@@ -2687,6 +2705,7 @@
     "touristTaxOriginalTotal",
     "touristTaxPerOccupantNightPriceHt",
     "touristTaxPercentage",
+    "touristTaxPlatformAmount",
     "touristTaxPricePerNight",
     "touristTaxPricePerNightHt",
     "touristTaxRate",
@@ -2700,7 +2719,7 @@
     "vatPercentageResources",
     "vatRegime"
    ],
-   "hash": "0eb7a2cb543e0748ea90ec98ffe38bb420783b2ed962f60f78ae91ef4b69fbf0"
+   "hash": "f6f8b8d5e48eb41b8418358e74792a6fdc433998d8ab81b4d897b618ec0e1159"
   },
   "22201": {
    "keys": [
@@ -2829,6 +2848,7 @@
     "touristTaxOriginalTotal",
     "touristTaxPerOccupantNightPriceHt",
     "touristTaxPercentage",
+    "touristTaxPlatformAmount",
     "touristTaxPricePerNight",
     "touristTaxPricePerNightHt",
     "touristTaxRate",
@@ -2842,7 +2862,7 @@
     "vatPercentageResources",
     "vatRegime"
    ],
-   "hash": "e920cc67f52bdddbf11959dd43370b31cf4399c6fab91fbe921ac4114d085b06"
+   "hash": "7b2639c4609265612469cc91b833012642385ee5a19649c5feb361f067834fd9"
   },
   "22202": {
    "keys": [
@@ -2971,6 +2991,7 @@
     "touristTaxOriginalTotal",
     "touristTaxPerOccupantNightPriceHt",
     "touristTaxPercentage",
+    "touristTaxPlatformAmount",
     "touristTaxPricePerNight",
     "touristTaxPricePerNightHt",
     "touristTaxRate",
@@ -2984,7 +3005,7 @@
     "vatPercentageResources",
     "vatRegime"
    ],
-   "hash": "6c4b61e3346b8fbafa221a6d6e346d847499b6478aedbc8c4884c29b2001c3ab"
+   "hash": "08c9dbbfa3b340a29be256db7f8011c3e45cac45952b3b04f58f8c80e8559aad"
   },
   "22203": {
    "keys": [
@@ -3113,6 +3134,7 @@
     "touristTaxOriginalTotal",
     "touristTaxPerOccupantNightPriceHt",
     "touristTaxPercentage",
+    "touristTaxPlatformAmount",
     "touristTaxPricePerNight",
     "touristTaxPricePerNightHt",
     "touristTaxRate",
@@ -3126,7 +3148,7 @@
     "vatPercentageResources",
     "vatRegime"
    ],
-   "hash": "22cff64e5cc4242262d61763bb216afe15091ec8b303693320e0722a44592f6c"
+   "hash": "be505b49e05d83794a7a6286123777460f33a39b76fb59d39216d157d673577b"
   },
   "22205": {
    "keys": [
@@ -3255,6 +3277,7 @@
     "touristTaxOriginalTotal",
     "touristTaxPerOccupantNightPriceHt",
     "touristTaxPercentage",
+    "touristTaxPlatformAmount",
     "touristTaxPricePerNight",
     "touristTaxPricePerNightHt",
     "touristTaxRate",
@@ -3268,7 +3291,7 @@
     "vatPercentageResources",
     "vatRegime"
    ],
-   "hash": "39d30124fbabd6c39d2438f6fc3de9108aeb9ecf5776760809d016ff7f313376"
+   "hash": "65fd56324a31180d56c889b4d70422804010b679608ab3eb38151b9815b841eb"
   },
   "22207": {
    "keys": [
@@ -3397,6 +3420,7 @@
     "touristTaxOriginalTotal",
     "touristTaxPerOccupantNightPriceHt",
     "touristTaxPercentage",
+    "touristTaxPlatformAmount",
     "touristTaxPricePerNight",
     "touristTaxPricePerNightHt",
     "touristTaxRate",
@@ -3410,7 +3434,7 @@
     "vatPercentageResources",
     "vatRegime"
    ],
-   "hash": "9e2c9d4b801f6b520f1cc976a73b17d84f1bddc4767bac1f6c3b2cfb0477bf0b"
+   "hash": "2b75f696480ef0bd3f6d3e52b92bbc02d1629c1b3a9ec5d51ebfaa8c8e08598d"
   },
   "22208": {
    "keys": [
@@ -3539,6 +3563,7 @@
     "touristTaxOriginalTotal",
     "touristTaxPerOccupantNightPriceHt",
     "touristTaxPercentage",
+    "touristTaxPlatformAmount",
     "touristTaxPricePerNight",
     "touristTaxPricePerNightHt",
     "touristTaxRate",
@@ -3552,7 +3577,7 @@
     "vatPercentageResources",
     "vatRegime"
    ],
-   "hash": "9c909ea702f9ececec1fb3488d532b2bc813c23923280f912049e840b16e73b6"
+   "hash": "48107f49fea85789f78660a38766ee5907ab0d7126f7e9947c76ed901aa9de30"
   },
   "22209": {
    "keys": [
@@ -3681,6 +3706,7 @@
     "touristTaxOriginalTotal",
     "touristTaxPerOccupantNightPriceHt",
     "touristTaxPercentage",
+    "touristTaxPlatformAmount",
     "touristTaxPricePerNight",
     "touristTaxPricePerNightHt",
     "touristTaxRate",
@@ -3694,7 +3720,7 @@
     "vatPercentageResources",
     "vatRegime"
    ],
-   "hash": "be8ce928f9537fa20891a83063331b499e9882a3fe03dd09b80e2e5d1dcac1fd"
+   "hash": "4bad845679123efbeaae2d13a73a45b61a30c4953d30b00429c648fe2f9872cc"
   },
   "22211": {
    "keys": [
@@ -3823,6 +3849,7 @@
     "touristTaxOriginalTotal",
     "touristTaxPerOccupantNightPriceHt",
     "touristTaxPercentage",
+    "touristTaxPlatformAmount",
     "touristTaxPricePerNight",
     "touristTaxPricePerNightHt",
     "touristTaxRate",
@@ -3836,7 +3863,7 @@
     "vatPercentageResources",
     "vatRegime"
    ],
-   "hash": "3025874fe85b0d52b5ff54dff669b675f9ec3889870725f48b4e1c9f3f905395"
+   "hash": "6b5f89f62a6c8c08eb4ae8c2ca05c37aa8b4a56b70c1c5bbe665c9c25c0679d3"
   },
   "22212": {
    "keys": [
@@ -3965,6 +3992,7 @@
     "touristTaxOriginalTotal",
     "touristTaxPerOccupantNightPriceHt",
     "touristTaxPercentage",
+    "touristTaxPlatformAmount",
     "touristTaxPricePerNight",
     "touristTaxPricePerNightHt",
     "touristTaxRate",
@@ -3978,7 +4006,7 @@
     "vatPercentageResources",
     "vatRegime"
    ],
-   "hash": "d1e192262b988effa03cf232923bc4f29b6c36aa8d24ea101ac1765e3d0126e8"
+   "hash": "25a986fc68988e3f97fa9b4f32b02e195f6d8ea1e739368384fca24e9c740ba1"
   },
   "22214": {
    "keys": [
@@ -4107,6 +4135,7 @@
     "touristTaxOriginalTotal",
     "touristTaxPerOccupantNightPriceHt",
     "touristTaxPercentage",
+    "touristTaxPlatformAmount",
     "touristTaxPricePerNight",
     "touristTaxPricePerNightHt",
     "touristTaxRate",
@@ -4120,7 +4149,7 @@
     "vatPercentageResources",
     "vatRegime"
    ],
-   "hash": "75a59aa39923174ed76d11e80007cfb8e5f45153ec38a5110a40ef81089039f7"
+   "hash": "8e26f1546190f04ee68c038b5afec3dd428af27792ce6221eeacdfd81e74852f"
   },
   "22218": {
    "keys": [
@@ -4249,6 +4278,7 @@
     "touristTaxOriginalTotal",
     "touristTaxPerOccupantNightPriceHt",
     "touristTaxPercentage",
+    "touristTaxPlatformAmount",
     "touristTaxPricePerNight",
     "touristTaxPricePerNightHt",
     "touristTaxRate",
@@ -4262,7 +4292,7 @@
     "vatPercentageResources",
     "vatRegime"
    ],
-   "hash": "b3b056249dfcf182fdecf4112eceae4d2a97db4467f8fbc1f5a629e20b102ac6"
+   "hash": "c661ebbbe4b2975803d2aa3e42cc710a448252bac8310732378633029bf4a913"
   },
   "22219": {
    "keys": [
@@ -4391,6 +4421,7 @@
     "touristTaxOriginalTotal",
     "touristTaxPerOccupantNightPriceHt",
     "touristTaxPercentage",
+    "touristTaxPlatformAmount",
     "touristTaxPricePerNight",
     "touristTaxPricePerNightHt",
     "touristTaxRate",
@@ -4404,7 +4435,7 @@
     "vatPercentageResources",
     "vatRegime"
    ],
-   "hash": "440e9e42c6214bebb239fa987bf5bd9aaf18188e5ce1c6cf67a4e34ca5026cb6"
+   "hash": "e75ac89a002b8850c0b59ec42e511f3966791609848010d27685645ca467926d"
   },
   "22224": {
    "keys": [
@@ -4533,6 +4564,7 @@
     "touristTaxOriginalTotal",
     "touristTaxPerOccupantNightPriceHt",
     "touristTaxPercentage",
+    "touristTaxPlatformAmount",
     "touristTaxPricePerNight",
     "touristTaxPricePerNightHt",
     "touristTaxRate",
@@ -4546,7 +4578,7 @@
     "vatPercentageResources",
     "vatRegime"
    ],
-   "hash": "80c70e172523c51b5341daefcce153beb86d6e311736036d5f8324304f81424f"
+   "hash": "4d957929af7643eddb765c646238aa0ecd6fb96bf86665d02212288f50a77c77"
   },
   "22225": {
    "keys": [
@@ -4675,6 +4707,7 @@
     "touristTaxOriginalTotal",
     "touristTaxPerOccupantNightPriceHt",
     "touristTaxPercentage",
+    "touristTaxPlatformAmount",
     "touristTaxPricePerNight",
     "touristTaxPricePerNightHt",
     "touristTaxRate",
@@ -4688,7 +4721,7 @@
     "vatPercentageResources",
     "vatRegime"
    ],
-   "hash": "6c981b20b3344ff1250e04014668389f589385a769f7b4be8abc29ff127a9847"
+   "hash": "8075bf31e76aeba9e0b511c46ea2ed87ff1ad7fb8138b4bf27717ca1a21200c2"
   },
   "22226": {
    "keys": [
@@ -4817,6 +4850,7 @@
     "touristTaxOriginalTotal",
     "touristTaxPerOccupantNightPriceHt",
     "touristTaxPercentage",
+    "touristTaxPlatformAmount",
     "touristTaxPricePerNight",
     "touristTaxPricePerNightHt",
     "touristTaxRate",
@@ -4830,7 +4864,7 @@
     "vatPercentageResources",
     "vatRegime"
    ],
-   "hash": "acbb95ba8e3014c614f3636f2611023d4e5bb385b3eb58cd8d49aa5718f0fdf0"
+   "hash": "c64a2a03505c2822cc04e89ba33f08bf565cc7645c2c61e6b19e8353c21470ab"
   },
   "22227": {
    "keys": [
@@ -4959,6 +4993,7 @@
     "touristTaxOriginalTotal",
     "touristTaxPerOccupantNightPriceHt",
     "touristTaxPercentage",
+    "touristTaxPlatformAmount",
     "touristTaxPricePerNight",
     "touristTaxPricePerNightHt",
     "touristTaxRate",
@@ -4972,7 +5007,7 @@
     "vatPercentageResources",
     "vatRegime"
    ],
-   "hash": "5a6b89730949bd6ca394020e070d1ab81baddadc98299958b336e71f414de526"
+   "hash": "164c12717ec543f476341c86c7cee2dc1b84221ff13b11780f228dd4e93c55da"
   },
   "22229": {
    "keys": [
@@ -5101,6 +5136,7 @@
     "touristTaxOriginalTotal",
     "touristTaxPerOccupantNightPriceHt",
     "touristTaxPercentage",
+    "touristTaxPlatformAmount",
     "touristTaxPricePerNight",
     "touristTaxPricePerNightHt",
     "touristTaxRate",
@@ -5114,7 +5150,7 @@
     "vatPercentageResources",
     "vatRegime"
    ],
-   "hash": "d1465207d68add4e8d9f639b883e80f76b28e2ed70c077aa86b71be929ddbc1d"
+   "hash": "33baef31085b35c012f9315a82ee6c25af7d2258f21ca02b1f4a316ec216934d"
   },
   "22242": {
    "keys": [
@@ -5243,6 +5279,7 @@
     "touristTaxOriginalTotal",
     "touristTaxPerOccupantNightPriceHt",
     "touristTaxPercentage",
+    "touristTaxPlatformAmount",
     "touristTaxPricePerNight",
     "touristTaxPricePerNightHt",
     "touristTaxRate",
@@ -5256,7 +5293,7 @@
     "vatPercentageResources",
     "vatRegime"
    ],
-   "hash": "39dfcb642dcfd08c1a57be569c37d550f0f5518578d427851e4b5f12fa44d4b0"
+   "hash": "2211e84dd51755c98c3c535a9a69d1878e5fa734e0f18ef1cbfda945eca506bf"
   },
   "22245": {
    "keys": [
@@ -5385,6 +5422,7 @@
     "touristTaxOriginalTotal",
     "touristTaxPerOccupantNightPriceHt",
     "touristTaxPercentage",
+    "touristTaxPlatformAmount",
     "touristTaxPricePerNight",
     "touristTaxPricePerNightHt",
     "touristTaxRate",
@@ -5398,7 +5436,7 @@
     "vatPercentageResources",
     "vatRegime"
    ],
-   "hash": "49aaf4ef08f4db966d44057f825258d1ae818e350aeb1fc6203b2c6b86206893"
+   "hash": "6b0e5c12e5cc14479ffcffad2473b6e6e992a385830ee40d41632ea2cd2b8e8f"
   },
   "22269": {
    "keys": [
@@ -5527,6 +5565,7 @@
     "touristTaxOriginalTotal",
     "touristTaxPerOccupantNightPriceHt",
     "touristTaxPercentage",
+    "touristTaxPlatformAmount",
     "touristTaxPricePerNight",
     "touristTaxPricePerNightHt",
     "touristTaxRate",
@@ -5540,7 +5579,7 @@
     "vatPercentageResources",
     "vatRegime"
    ],
-   "hash": "58478779f226cb8d2969ae566163dcabf6ac9948793de67604b1d004106af7f8"
+   "hash": "8bab37e208722a2a6718f952b4cee8ba79331e52e20dd415e1f330e3819b0e33"
   },
   "22270": {
    "keys": [
@@ -5669,6 +5708,7 @@
     "touristTaxOriginalTotal",
     "touristTaxPerOccupantNightPriceHt",
     "touristTaxPercentage",
+    "touristTaxPlatformAmount",
     "touristTaxPricePerNight",
     "touristTaxPricePerNightHt",
     "touristTaxRate",
@@ -5682,7 +5722,7 @@
     "vatPercentageResources",
     "vatRegime"
    ],
-   "hash": "779f439b01e3ed5b25302971c574d5058071a9be8e5dc35f89c54ace31a663bf"
+   "hash": "b10b7aedf8cc07e4d2c0da51d71b6bb32f6b96f90163fb184d7721f2ddc540ef"
   },
   "22271": {
    "keys": [
@@ -5811,6 +5851,7 @@
     "touristTaxOriginalTotal",
     "touristTaxPerOccupantNightPriceHt",
     "touristTaxPercentage",
+    "touristTaxPlatformAmount",
     "touristTaxPricePerNight",
     "touristTaxPricePerNightHt",
     "touristTaxRate",
@@ -5824,7 +5865,7 @@
     "vatPercentageResources",
     "vatRegime"
    ],
-   "hash": "dd9c9d5008a47111f944681ddf86a3ce1a8c78740beec6804bb7df52769a23ae"
+   "hash": "5cd87cacc963a52ca851a156cf2c7438d87aed6f93888081b4e516b2555c7f19"
   },
   "22272": {
    "keys": [
@@ -5953,6 +5994,7 @@
     "touristTaxOriginalTotal",
     "touristTaxPerOccupantNightPriceHt",
     "touristTaxPercentage",
+    "touristTaxPlatformAmount",
     "touristTaxPricePerNight",
     "touristTaxPricePerNightHt",
     "touristTaxRate",
@@ -5966,7 +6008,7 @@
     "vatPercentageResources",
     "vatRegime"
    ],
-   "hash": "e04ebdda8460d0f2f5e9994d2c6b7184047a83b52d6c6a979d8a8c6799355a17"
+   "hash": "58c517f5924ce2caea46784c736b5e60ba897d6a3547a3c8c3cf73a888d3ea8d"
   },
   "22274": {
    "keys": [
@@ -6095,6 +6137,7 @@
     "touristTaxOriginalTotal",
     "touristTaxPerOccupantNightPriceHt",
     "touristTaxPercentage",
+    "touristTaxPlatformAmount",
     "touristTaxPricePerNight",
     "touristTaxPricePerNightHt",
     "touristTaxRate",
@@ -6108,7 +6151,7 @@
     "vatPercentageResources",
     "vatRegime"
    ],
-   "hash": "1b277b86ebf54b6ebe684bef88c95113d89e71028bd1095ddd429e27619b6b14"
+   "hash": "3b3415c7eb6c6de9a721326e30e07dd54270ca07d816f892d20ab6de4a8d4df5"
   },
   "22275": {
    "keys": [
@@ -6237,6 +6280,7 @@
     "touristTaxOriginalTotal",
     "touristTaxPerOccupantNightPriceHt",
     "touristTaxPercentage",
+    "touristTaxPlatformAmount",
     "touristTaxPricePerNight",
     "touristTaxPricePerNightHt",
     "touristTaxRate",
@@ -6250,7 +6294,7 @@
     "vatPercentageResources",
     "vatRegime"
    ],
-   "hash": "bd3a44689ce40c44bf71647cad31c3844a73ef45d9a1fcfdbf74bc224c6fe684"
+   "hash": "060dcb3b4668946f2d872172f80707951936c932ee24772fa174ee7101c3d189"
   },
   "22278": {
    "keys": [
@@ -6379,6 +6423,7 @@
     "touristTaxOriginalTotal",
     "touristTaxPerOccupantNightPriceHt",
     "touristTaxPercentage",
+    "touristTaxPlatformAmount",
     "touristTaxPricePerNight",
     "touristTaxPricePerNightHt",
     "touristTaxRate",
@@ -6392,7 +6437,7 @@
     "vatPercentageResources",
     "vatRegime"
    ],
-   "hash": "a36db3eca4cb169fcfc2b18e06b22f445d4a51a5e4384dbe663475a539c2f7c5"
+   "hash": "f4116da9056196b555d7904b30f1b1bfdaff2cb5efcc472eeff9dfdccca069e9"
   },
   "22279": {
    "keys": [
@@ -6521,6 +6566,7 @@
     "touristTaxOriginalTotal",
     "touristTaxPerOccupantNightPriceHt",
     "touristTaxPercentage",
+    "touristTaxPlatformAmount",
     "touristTaxPricePerNight",
     "touristTaxPricePerNightHt",
     "touristTaxRate",
@@ -6534,7 +6580,7 @@
     "vatPercentageResources",
     "vatRegime"
    ],
-   "hash": "77ebf03c74a51cd86c7853db56fdefa3aefdff58177143c12e7c7a962d1f27cb"
+   "hash": "91ff0779a62a8219a85f36694b76fe636e8ebfcfabc9ddd9713c3cf8755651f7"
   },
   "22280": {
    "keys": [
@@ -6663,6 +6709,7 @@
     "touristTaxOriginalTotal",
     "touristTaxPerOccupantNightPriceHt",
     "touristTaxPercentage",
+    "touristTaxPlatformAmount",
     "touristTaxPricePerNight",
     "touristTaxPricePerNightHt",
     "touristTaxRate",
@@ -6676,7 +6723,7 @@
     "vatPercentageResources",
     "vatRegime"
    ],
-   "hash": "1db366dea8b4578f6e03acbb37540022c3e2951653e406cf681d7a2cdb60a9b8"
+   "hash": "13178649d6bcbecfa02e781e655f10290fab2e49c36829533c153d12211fba8b"
   },
   "22281": {
    "keys": [
@@ -6805,6 +6852,7 @@
     "touristTaxOriginalTotal",
     "touristTaxPerOccupantNightPriceHt",
     "touristTaxPercentage",
+    "touristTaxPlatformAmount",
     "touristTaxPricePerNight",
     "touristTaxPricePerNightHt",
     "touristTaxRate",
@@ -6818,7 +6866,7 @@
     "vatPercentageResources",
     "vatRegime"
    ],
-   "hash": "781f7f3be57c0c8ef910cc2e94da5a32e7ad7adbc829c74a337e23ec5e6589fc"
+   "hash": "89d6d8c06505fc766a1b7a8fe8c7c96c316164659e75b021e8028f437a6b6229"
   },
   "22282": {
    "keys": [
@@ -6947,6 +6995,7 @@
     "touristTaxOriginalTotal",
     "touristTaxPerOccupantNightPriceHt",
     "touristTaxPercentage",
+    "touristTaxPlatformAmount",
     "touristTaxPricePerNight",
     "touristTaxPricePerNightHt",
     "touristTaxRate",
@@ -6960,7 +7009,7 @@
     "vatPercentageResources",
     "vatRegime"
    ],
-   "hash": "fa0f95f5750b12a188d1b5c4a96b0cc6797e24846d34bacff0be3965160589c5"
+   "hash": "73b5fe9e625aefa1fbf99cf98a5e4a69787f6620e13121ab04a8aa6923b4d176"
   },
   "22285": {
    "keys": [
@@ -7089,6 +7138,7 @@
     "touristTaxOriginalTotal",
     "touristTaxPerOccupantNightPriceHt",
     "touristTaxPercentage",
+    "touristTaxPlatformAmount",
     "touristTaxPricePerNight",
     "touristTaxPricePerNightHt",
     "touristTaxRate",
@@ -7102,7 +7152,7 @@
     "vatPercentageResources",
     "vatRegime"
    ],
-   "hash": "1483df24ceda4920aa14c9b9c447167eaa6f9a5aa2918bf731e73028a6330f3f"
+   "hash": "d847b9df4984205843601c0063139a748c058fc593599518c1bc9ce2179e16e2"
   },
   "22291": {
    "keys": [
@@ -7231,6 +7281,7 @@
     "touristTaxOriginalTotal",
     "touristTaxPerOccupantNightPriceHt",
     "touristTaxPercentage",
+    "touristTaxPlatformAmount",
     "touristTaxPricePerNight",
     "touristTaxPricePerNightHt",
     "touristTaxRate",
@@ -7244,7 +7295,7 @@
     "vatPercentageResources",
     "vatRegime"
    ],
-   "hash": "013e65041e88e2c338cb706e186de5d3c0a69e20262ae20f9dd23ac0de7d697c"
+   "hash": "39b828075e369c81f2ece3eac4430bf0775f7a96064e533225337b19432cfe0c"
   },
   "22293": {
    "keys": [
@@ -7373,6 +7424,7 @@
     "touristTaxOriginalTotal",
     "touristTaxPerOccupantNightPriceHt",
     "touristTaxPercentage",
+    "touristTaxPlatformAmount",
     "touristTaxPricePerNight",
     "touristTaxPricePerNightHt",
     "touristTaxRate",
@@ -7386,7 +7438,7 @@
     "vatPercentageResources",
     "vatRegime"
    ],
-   "hash": "de89c80278619a887479502fe8910f1400a2ae59112bf275fd1685313cc75a04"
+   "hash": "bc33568e27c71faf1f878fdfe2752c43c1684ec28fe16bde519c17e5c3b0eae1"
   },
   "22298": {
    "keys": [
@@ -7515,6 +7567,7 @@
     "touristTaxOriginalTotal",
     "touristTaxPerOccupantNightPriceHt",
     "touristTaxPercentage",
+    "touristTaxPlatformAmount",
     "touristTaxPricePerNight",
     "touristTaxPricePerNightHt",
     "touristTaxRate",
@@ -7528,7 +7581,7 @@
     "vatPercentageResources",
     "vatRegime"
    ],
-   "hash": "1cddb33364046eb1936fb0a01877161a399128e54be310004263f45bb860844a"
+   "hash": "8ddcb1953b29df1c5fd45600f4dd6bda1fc433f89946430d65d091e2bab9c14e"
   },
   "22301": {
    "keys": [
@@ -7657,6 +7710,7 @@
     "touristTaxOriginalTotal",
     "touristTaxPerOccupantNightPriceHt",
     "touristTaxPercentage",
+    "touristTaxPlatformAmount",
     "touristTaxPricePerNight",
     "touristTaxPricePerNightHt",
     "touristTaxRate",
@@ -7670,7 +7724,7 @@
     "vatPercentageResources",
     "vatRegime"
    ],
-   "hash": "a6b83d88bdb49f4dc9e41033d4855dc4d8e0e92e82e8cd922861d56e86be4fb4"
+   "hash": "1d42890d806a104ce7d6bc539af224510d28b683b7dc326f5ae1e226dce335dc"
   },
   "22303": {
    "keys": [
@@ -7799,6 +7853,7 @@
     "touristTaxOriginalTotal",
     "touristTaxPerOccupantNightPriceHt",
     "touristTaxPercentage",
+    "touristTaxPlatformAmount",
     "touristTaxPricePerNight",
     "touristTaxPricePerNightHt",
     "touristTaxRate",
@@ -7812,7 +7867,7 @@
     "vatPercentageResources",
     "vatRegime"
    ],
-   "hash": "080d47a92eaa923fe5cb893aa9d829315b8482c90ad1dd653cc2b1f941055280"
+   "hash": "0266ffb03993c9f3f8f599e2c1de90a1999c4a48cedc8eea9e5827fae5df0488"
   },
   "22304": {
    "keys": [
@@ -7941,6 +7996,7 @@
     "touristTaxOriginalTotal",
     "touristTaxPerOccupantNightPriceHt",
     "touristTaxPercentage",
+    "touristTaxPlatformAmount",
     "touristTaxPricePerNight",
     "touristTaxPricePerNightHt",
     "touristTaxRate",
@@ -7954,7 +8010,7 @@
     "vatPercentageResources",
     "vatRegime"
    ],
-   "hash": "0873308789d10591243b80760a84de56d91b3265e138674fc8fec2f35e01de8e"
+   "hash": "7faa16ed7a89a74d41521bd9250e08f55afe82d578e62a9728f86d610fd3b250"
   },
   "22305": {
    "keys": [
@@ -8083,6 +8139,7 @@
     "touristTaxOriginalTotal",
     "touristTaxPerOccupantNightPriceHt",
     "touristTaxPercentage",
+    "touristTaxPlatformAmount",
     "touristTaxPricePerNight",
     "touristTaxPricePerNightHt",
     "touristTaxRate",
@@ -8096,7 +8153,7 @@
     "vatPercentageResources",
     "vatRegime"
    ],
-   "hash": "d69e4215534f0ca13ad54fa7e91ba551c5d21f0f6e7902df993237510b2a081e"
+   "hash": "9cd62594b7f3152be2173246ae767316fd360faf879109d0027b4e9bf4c1e6f3"
   },
   "22306": {
    "keys": [
@@ -8225,6 +8282,7 @@
     "touristTaxOriginalTotal",
     "touristTaxPerOccupantNightPriceHt",
     "touristTaxPercentage",
+    "touristTaxPlatformAmount",
     "touristTaxPricePerNight",
     "touristTaxPricePerNightHt",
     "touristTaxRate",
@@ -8238,7 +8296,7 @@
     "vatPercentageResources",
     "vatRegime"
    ],
-   "hash": "d69e4215534f0ca13ad54fa7e91ba551c5d21f0f6e7902df993237510b2a081e"
+   "hash": "9cd62594b7f3152be2173246ae767316fd360faf879109d0027b4e9bf4c1e6f3"
   },
   "22308": {
    "keys": [
@@ -8367,6 +8425,7 @@
     "touristTaxOriginalTotal",
     "touristTaxPerOccupantNightPriceHt",
     "touristTaxPercentage",
+    "touristTaxPlatformAmount",
     "touristTaxPricePerNight",
     "touristTaxPricePerNightHt",
     "touristTaxRate",
@@ -8380,7 +8439,7 @@
     "vatPercentageResources",
     "vatRegime"
    ],
-   "hash": "9e02c9e5e9622e69431eb9bfbfff63ec54904561ee12843ffd099fdb08604325"
+   "hash": "c69ff3917b61a33b459d61274a796db87d11296c4e5d25add7b34b4c43dffeae"
   },
   "22324": {
    "keys": [
@@ -8509,6 +8568,7 @@
     "touristTaxOriginalTotal",
     "touristTaxPerOccupantNightPriceHt",
     "touristTaxPercentage",
+    "touristTaxPlatformAmount",
     "touristTaxPricePerNight",
     "touristTaxPricePerNightHt",
     "touristTaxRate",
@@ -8522,7 +8582,7 @@
     "vatPercentageResources",
     "vatRegime"
    ],
-   "hash": "ea621e0b590a9d5e9b4dec1cb45b4ca496172f3ead0871761561e4bfd482157d"
+   "hash": "27093c34ec60ae1c8100006d8796433438b1503a75c4372f80e8e13508687ce7"
   },
   "22325": {
    "keys": [
@@ -8651,6 +8711,7 @@
     "touristTaxOriginalTotal",
     "touristTaxPerOccupantNightPriceHt",
     "touristTaxPercentage",
+    "touristTaxPlatformAmount",
     "touristTaxPricePerNight",
     "touristTaxPricePerNightHt",
     "touristTaxRate",
@@ -8664,7 +8725,7 @@
     "vatPercentageResources",
     "vatRegime"
    ],
-   "hash": "01822dda6bed6be95500e3abc7553f0d1eb0ef115db1c4e5e74547c67284a8a1"
+   "hash": "518e6fb8ba8b1d864e60001d381c3b2462d27e05630d8ffacb941f45a8a887d4"
   },
   "22326": {
    "keys": [
@@ -8793,6 +8854,7 @@
     "touristTaxOriginalTotal",
     "touristTaxPerOccupantNightPriceHt",
     "touristTaxPercentage",
+    "touristTaxPlatformAmount",
     "touristTaxPricePerNight",
     "touristTaxPricePerNightHt",
     "touristTaxRate",
@@ -8806,7 +8868,7 @@
     "vatPercentageResources",
     "vatRegime"
    ],
-   "hash": "098280600f90b2b6367bc10a02803da2e554644faefbbf7dc49f2c9c94db7551"
+   "hash": "db7f6bea7df94420f0e30b3f91794e39c360bac2dfc129e7c94a56eb27b48b25"
   },
   "22328": {
    "keys": [
@@ -8935,6 +8997,7 @@
     "touristTaxOriginalTotal",
     "touristTaxPerOccupantNightPriceHt",
     "touristTaxPercentage",
+    "touristTaxPlatformAmount",
     "touristTaxPricePerNight",
     "touristTaxPricePerNightHt",
     "touristTaxRate",
@@ -8948,7 +9011,7 @@
     "vatPercentageResources",
     "vatRegime"
    ],
-   "hash": "c68f4153317f138e89fc745d0f220ed8919b63efc46b4789725f8307bcc1842b"
+   "hash": "d86263831f6282952d2f76f6083e6f981fc9a641c0dc8b4e7aa76e6de0898937"
   },
   "22329": {
    "keys": [
@@ -9077,6 +9140,7 @@
     "touristTaxOriginalTotal",
     "touristTaxPerOccupantNightPriceHt",
     "touristTaxPercentage",
+    "touristTaxPlatformAmount",
     "touristTaxPricePerNight",
     "touristTaxPricePerNightHt",
     "touristTaxRate",
@@ -9090,7 +9154,7 @@
     "vatPercentageResources",
     "vatRegime"
    ],
-   "hash": "ed892d486af5ee1282957a4ecf44fc6823b29e9c5e79f94b5915fbfb42c7b18d"
+   "hash": "1818c0d56a9eb759310ba3a492b7bf57ed12e6fe27f6fe16e57693e1d59262fe"
   },
   "22330": {
    "keys": [
@@ -9219,6 +9283,7 @@
     "touristTaxOriginalTotal",
     "touristTaxPerOccupantNightPriceHt",
     "touristTaxPercentage",
+    "touristTaxPlatformAmount",
     "touristTaxPricePerNight",
     "touristTaxPricePerNightHt",
     "touristTaxRate",
@@ -9232,7 +9297,7 @@
     "vatPercentageResources",
     "vatRegime"
    ],
-   "hash": "c2d7eb2a8af903cbacf687c9e39584a870fa789a42bbfb026277daf6d948ab54"
+   "hash": "435e65f72ff5925021a002a68a588a268a0fa01ab62743fe1ff97a1161017bcb"
   },
   "22331": {
    "keys": [
@@ -9361,6 +9426,7 @@
     "touristTaxOriginalTotal",
     "touristTaxPerOccupantNightPriceHt",
     "touristTaxPercentage",
+    "touristTaxPlatformAmount",
     "touristTaxPricePerNight",
     "touristTaxPricePerNightHt",
     "touristTaxRate",
@@ -9374,7 +9440,7 @@
     "vatPercentageResources",
     "vatRegime"
    ],
-   "hash": "07536365ddcfaabd4b7d12a690e3cbe155ebd379f0f002acf84fb611cd5f5044"
+   "hash": "f417400df9da5cac737fc8d20da727ddc75ad0c425b0efd603299e1adc5ff946"
   },
   "22334": {
    "keys": [
@@ -9503,6 +9569,7 @@
     "touristTaxOriginalTotal",
     "touristTaxPerOccupantNightPriceHt",
     "touristTaxPercentage",
+    "touristTaxPlatformAmount",
     "touristTaxPricePerNight",
     "touristTaxPricePerNightHt",
     "touristTaxRate",
@@ -9516,7 +9583,7 @@
     "vatPercentageResources",
     "vatRegime"
    ],
-   "hash": "ab4552aa5c7aeb90c3008e58dbddd2c0434422fda899b417a4d6266adfeedfa1"
+   "hash": "a7a65033738e3b8be23acc33de5c7e36521578653f20d80a9c0987167bfcd1a7"
   },
   "22335": {
    "keys": [
@@ -9645,6 +9712,7 @@
     "touristTaxOriginalTotal",
     "touristTaxPerOccupantNightPriceHt",
     "touristTaxPercentage",
+    "touristTaxPlatformAmount",
     "touristTaxPricePerNight",
     "touristTaxPricePerNightHt",
     "touristTaxRate",
@@ -9658,7 +9726,7 @@
     "vatPercentageResources",
     "vatRegime"
    ],
-   "hash": "f5ea3bd6bb7f0eea0797a2058f16bd98af7c3a191969d63f8d1b062de2eaa9a4"
+   "hash": "0648c073ef2406048c50d90f8a30ea64276bb86535b9b30c22a60930975d040c"
   },
   "22336": {
    "keys": [
@@ -9787,6 +9855,7 @@
     "touristTaxOriginalTotal",
     "touristTaxPerOccupantNightPriceHt",
     "touristTaxPercentage",
+    "touristTaxPlatformAmount",
     "touristTaxPricePerNight",
     "touristTaxPricePerNightHt",
     "touristTaxRate",
@@ -9800,7 +9869,7 @@
     "vatPercentageResources",
     "vatRegime"
    ],
-   "hash": "9b0820827c9bda080fea0d56a075177bf817fa2c0671b9f5e3cb45bc74013be0"
+   "hash": "bf99d7d32927f1d88b14f6899c74aebcca108162485f1fd18c6d64c3e35aa123"
   },
   "22337": {
    "keys": [
@@ -9929,6 +9998,7 @@
     "touristTaxOriginalTotal",
     "touristTaxPerOccupantNightPriceHt",
     "touristTaxPercentage",
+    "touristTaxPlatformAmount",
     "touristTaxPricePerNight",
     "touristTaxPricePerNightHt",
     "touristTaxRate",
@@ -9942,7 +10012,7 @@
     "vatPercentageResources",
     "vatRegime"
    ],
-   "hash": "216c5fcebdc0774b4891a4b44b07b4c747ef655c7706b3b551c6e8142c26a9f1"
+   "hash": "320db7454c394fc5137117831277e96b71c62e71d38c0281f86ff4de864192fe"
   },
   "22338": {
    "keys": [
@@ -10071,6 +10141,7 @@
     "touristTaxOriginalTotal",
     "touristTaxPerOccupantNightPriceHt",
     "touristTaxPercentage",
+    "touristTaxPlatformAmount",
     "touristTaxPricePerNight",
     "touristTaxPricePerNightHt",
     "touristTaxRate",
@@ -10084,7 +10155,7 @@
     "vatPercentageResources",
     "vatRegime"
    ],
-   "hash": "32054f9c7a4dc0e2072877b3e7fffce72d74fa4ec5001a55f75b1cfea6dba0e0"
+   "hash": "4d2ae696a87a2c4bb0014a4d79bcee41f0b74fae66780f79c600344fbf13c143"
   }
  },
  "synthetic": {
@@ -10215,6 +10286,7 @@
     "touristTaxOriginalTotal",
     "touristTaxPerOccupantNightPriceHt",
     "touristTaxPercentage",
+    "touristTaxPlatformAmount",
     "touristTaxPricePerNight",
     "touristTaxPricePerNightHt",
     "touristTaxRate",
@@ -10228,7 +10300,7 @@
     "vatPercentageResources",
     "vatRegime"
    ],
-   "hash": "5320b1a53a5db2de11bff4208ebfc9e2fd5f6886178b1948b50d8e61cf7f82a2"
+   "hash": "0c9614e97974d9c5e314b51ac074541d5fc6ad25f4c4dc1cda85520b0316279b"
   },
   "2": {
    "keys": [
@@ -10357,6 +10429,7 @@
     "touristTaxOriginalTotal",
     "touristTaxPerOccupantNightPriceHt",
     "touristTaxPercentage",
+    "touristTaxPlatformAmount",
     "touristTaxPricePerNight",
     "touristTaxPricePerNightHt",
     "touristTaxRate",
@@ -10370,7 +10443,7 @@
     "vatPercentageResources",
     "vatRegime"
    ],
-   "hash": "58185b04215c34b30b9c5a911f609d968731aba1c6e43eac1e8136868d25212c"
+   "hash": "0123ac89d45a6fc5bd12b42b0277340cd24977e57cfae029b4ca7e3c2053bc65"
   },
   "3": {
    "keys": [
@@ -10499,6 +10572,7 @@
     "touristTaxOriginalTotal",
     "touristTaxPerOccupantNightPriceHt",
     "touristTaxPercentage",
+    "touristTaxPlatformAmount",
     "touristTaxPricePerNight",
     "touristTaxPricePerNightHt",
     "touristTaxRate",
@@ -10512,7 +10586,7 @@
     "vatPercentageResources",
     "vatRegime"
    ],
-   "hash": "d2e19f7804a81e694cae0c9bfa28fd2af7a11de7871c9a5ae565384fb7b57077"
+   "hash": "c2a4e74f97548de9564e9160b261be63c65c2165b90218cbe4c2f6164daafefd"
   },
   "4": {
    "keys": [
@@ -10641,6 +10715,7 @@
     "touristTaxOriginalTotal",
     "touristTaxPerOccupantNightPriceHt",
     "touristTaxPercentage",
+    "touristTaxPlatformAmount",
     "touristTaxPricePerNight",
     "touristTaxPricePerNightHt",
     "touristTaxRate",
@@ -10654,7 +10729,7 @@
     "vatPercentageResources",
     "vatRegime"
    ],
-   "hash": "71e5d64c0b139bf431da4e1f3f14d4a3a92bdfdeac470e4e186a08226ef070fb"
+   "hash": "8429bd5ebcbef8b06cb551d486ce18321de2f1d75cecd7f64401b9d21cf9d8d5"
   },
   "5": {
    "keys": [
@@ -10783,6 +10858,7 @@
     "touristTaxOriginalTotal",
     "touristTaxPerOccupantNightPriceHt",
     "touristTaxPercentage",
+    "touristTaxPlatformAmount",
     "touristTaxPricePerNight",
     "touristTaxPricePerNightHt",
     "touristTaxRate",
@@ -10796,7 +10872,7 @@
     "vatPercentageResources",
     "vatRegime"
    ],
-   "hash": "428adc9ecedf506170e883f503ed20d7c45006588b622613c36faab525fe5e6f"
+   "hash": "26a3e85c4dfafa4586ea9db474d92fec5857fe12e5c41388ba0f373840f8c540"
   },
   "6": {
    "keys": [
@@ -10925,6 +11001,7 @@
     "touristTaxOriginalTotal",
     "touristTaxPerOccupantNightPriceHt",
     "touristTaxPercentage",
+    "touristTaxPlatformAmount",
     "touristTaxPricePerNight",
     "touristTaxPricePerNightHt",
     "touristTaxRate",
@@ -10938,7 +11015,7 @@
     "vatPercentageResources",
     "vatRegime"
    ],
-   "hash": "e5ea16bd49a58bb5a0bec42ad0405b0c7d84843c64ad100e401ab810896f2fa9"
+   "hash": "71145b3a543a3c7919b85122ac1146725cac6229ca4c5375503182db47c11458"
   },
   "7": {
    "keys": [
@@ -11067,6 +11144,7 @@
     "touristTaxOriginalTotal",
     "touristTaxPerOccupantNightPriceHt",
     "touristTaxPercentage",
+    "touristTaxPlatformAmount",
     "touristTaxPricePerNight",
     "touristTaxPricePerNightHt",
     "touristTaxRate",
@@ -11080,7 +11158,7 @@
     "vatPercentageResources",
     "vatRegime"
    ],
-   "hash": "c36fe62bd751a7650dd3b71d72f3b9b88028aa1047a8f511c5f31a44ecf55778"
+   "hash": "05d91a6abb127f816a70747ba27854e0df69d989f7f44244014a275b6467a7fc"
   },
   "8": {
    "keys": [
@@ -11209,6 +11287,7 @@
     "touristTaxOriginalTotal",
     "touristTaxPerOccupantNightPriceHt",
     "touristTaxPercentage",
+    "touristTaxPlatformAmount",
     "touristTaxPricePerNight",
     "touristTaxPricePerNightHt",
     "touristTaxRate",
@@ -11222,7 +11301,7 @@
     "vatPercentageResources",
     "vatRegime"
    ],
-   "hash": "e9818e0f8f280e6f57330a5278c06082a2013626034a7cfb6fb044e0f094b17b"
+   "hash": "e2f3bf91970a69e665e2faf4da923160370e3ff688ef5dbc3018b203fb98f2cc"
   },
   "9": {
    "keys": [
@@ -11351,6 +11430,7 @@
     "touristTaxOriginalTotal",
     "touristTaxPerOccupantNightPriceHt",
     "touristTaxPercentage",
+    "touristTaxPlatformAmount",
     "touristTaxPricePerNight",
     "touristTaxPricePerNightHt",
     "touristTaxRate",
@@ -11364,7 +11444,7 @@
     "vatPercentageResources",
     "vatRegime"
    ],
-   "hash": "a3b9f7687eb509a7cdf8d08ac3c5d8ad04f325d0e1dafb8765b4d9b7c837a0db"
+   "hash": "6c16fabc1cb67f9697c8b4d28369c88bac7866ec4cf8eca7f1ff13af96de4bde"
   },
   "10": {
    "keys": [
@@ -11493,6 +11573,7 @@
     "touristTaxOriginalTotal",
     "touristTaxPerOccupantNightPriceHt",
     "touristTaxPercentage",
+    "touristTaxPlatformAmount",
     "touristTaxPricePerNight",
     "touristTaxPricePerNightHt",
     "touristTaxRate",
@@ -11506,7 +11587,7 @@
     "vatPercentageResources",
     "vatRegime"
    ],
-   "hash": "c97b5df48921f1f8c27ac6c2ae10265fa259efdda2d52de05266cc2127b6d2f3"
+   "hash": "394eb8bd56ba6324c1f09cc5f89bac70050bcdbbabe388459159acaae8f11b18"
   },
   "11": {
    "keys": [
@@ -11635,6 +11716,7 @@
     "touristTaxOriginalTotal",
     "touristTaxPerOccupantNightPriceHt",
     "touristTaxPercentage",
+    "touristTaxPlatformAmount",
     "touristTaxPricePerNight",
     "touristTaxPricePerNightHt",
     "touristTaxRate",
@@ -11648,7 +11730,7 @@
     "vatPercentageResources",
     "vatRegime"
    ],
-   "hash": "30219352da25f61e04771c8c35c08b5a5094320832f4f979465b65ce0eca4d45"
+   "hash": "8b816ccb6d2733b0a4b70e704d95a6b6962dd382d03522fad910c2b6031d81d7"
   },
   "12": {
    "keys": [
@@ -11777,6 +11859,7 @@
     "touristTaxOriginalTotal",
     "touristTaxPerOccupantNightPriceHt",
     "touristTaxPercentage",
+    "touristTaxPlatformAmount",
     "touristTaxPricePerNight",
     "touristTaxPricePerNightHt",
     "touristTaxRate",
@@ -11790,7 +11873,7 @@
     "vatPercentageResources",
     "vatRegime"
    ],
-   "hash": "16fad318255309058c24484fea90925d984331c18eea2b5dfa6a48651ab18210"
+   "hash": "93d16ca4c4759331f21607f0c8b98a59779b1e29d8a148bd4d6c861fd5ddd285"
   },
   "13": {
    "keys": [
@@ -11919,6 +12002,7 @@
     "touristTaxOriginalTotal",
     "touristTaxPerOccupantNightPriceHt",
     "touristTaxPercentage",
+    "touristTaxPlatformAmount",
     "touristTaxPricePerNight",
     "touristTaxPricePerNightHt",
     "touristTaxRate",
@@ -11932,7 +12016,7 @@
     "vatPercentageResources",
     "vatRegime"
    ],
-   "hash": "cefaa7761961710107233927160cffd22b598c942f1bf7d62f63483911142029"
+   "hash": "20cb89468a56d5f76535a726a3527891bfcd6d5bce05d8ccf9499684ba4e932c"
   },
   "14": {
    "keys": [
@@ -12061,6 +12145,7 @@
     "touristTaxOriginalTotal",
     "touristTaxPerOccupantNightPriceHt",
     "touristTaxPercentage",
+    "touristTaxPlatformAmount",
     "touristTaxPricePerNight",
     "touristTaxPricePerNightHt",
     "touristTaxRate",
@@ -12074,7 +12159,7 @@
     "vatPercentageResources",
     "vatRegime"
    ],
-   "hash": "def3dc60563ea857273ae4544e3f177327b6cbabe22b752ea9a4435fdb90513d"
+   "hash": "7644356316683d43f9980d08e03c15e56ca0a8fe906b4cab043bf79bedaf93b5"
   },
   "15": {
    "keys": [
@@ -12203,6 +12288,7 @@
     "touristTaxOriginalTotal",
     "touristTaxPerOccupantNightPriceHt",
     "touristTaxPercentage",
+    "touristTaxPlatformAmount",
     "touristTaxPricePerNight",
     "touristTaxPricePerNightHt",
     "touristTaxRate",
@@ -12216,7 +12302,7 @@
     "vatPercentageResources",
     "vatRegime"
    ],
-   "hash": "129284c9a88601100fc228e483eead4ff3128d370dd1eadf558ac3b6e80f74e1"
+   "hash": "b2424d6101890de9a414dc09e59476b4534fd0f671337d5ee39fe0ad95632187"
   },
   "16": {
    "keys": [
@@ -12345,6 +12431,7 @@
     "touristTaxOriginalTotal",
     "touristTaxPerOccupantNightPriceHt",
     "touristTaxPercentage",
+    "touristTaxPlatformAmount",
     "touristTaxPricePerNight",
     "touristTaxPricePerNightHt",
     "touristTaxRate",
@@ -12358,7 +12445,7 @@
     "vatPercentageResources",
     "vatRegime"
    ],
-   "hash": "964333fa1cd82f7c4688c4db6b279f729970bc9c5b1910b700ed8f35dcc3ee3d"
+   "hash": "60ea4e3bf372226ea49c727fc2b06033d24eabf21dface826d189b6806c55bd8"
   },
   "17": {
    "keys": [
@@ -12487,6 +12574,7 @@
     "touristTaxOriginalTotal",
     "touristTaxPerOccupantNightPriceHt",
     "touristTaxPercentage",
+    "touristTaxPlatformAmount",
     "touristTaxPricePerNight",
     "touristTaxPricePerNightHt",
     "touristTaxRate",
@@ -12500,7 +12588,7 @@
     "vatPercentageResources",
     "vatRegime"
    ],
-   "hash": "3064a7c257d141e41a49f2be8ab39a76c921b50c30ffc04db293c93f36426ecf"
+   "hash": "c9e0063ad3147ac0d6e33120df0749cad78f6f01b5fe2cee8f1d631d31a1b80e"
   },
   "18": {
    "keys": [
@@ -12629,6 +12717,7 @@
     "touristTaxOriginalTotal",
     "touristTaxPerOccupantNightPriceHt",
     "touristTaxPercentage",
+    "touristTaxPlatformAmount",
     "touristTaxPricePerNight",
     "touristTaxPricePerNightHt",
     "touristTaxRate",
@@ -12642,7 +12731,7 @@
     "vatPercentageResources",
     "vatRegime"
    ],
-   "hash": "3a15657b12e4ecf844afe6fbb8185c57befc699d853f929934d2359302e26e5c"
+   "hash": "f0ba92d7cf53f4a790640f7ac6df9e42cc88832bfb03d58d12ce3739a9c35550"
   },
   "19": {
    "keys": [
@@ -12771,6 +12860,7 @@
     "touristTaxOriginalTotal",
     "touristTaxPerOccupantNightPriceHt",
     "touristTaxPercentage",
+    "touristTaxPlatformAmount",
     "touristTaxPricePerNight",
     "touristTaxPricePerNightHt",
     "touristTaxRate",
@@ -12784,7 +12874,7 @@
     "vatPercentageResources",
     "vatRegime"
    ],
-   "hash": "c310a9fcbd1211e8a86b6bf693d31da2a9375ad7888d384293c844a913f416eb"
+   "hash": "aab905abf75dedba27c65bf48b7eb72e88f7d16a5db80ec23e2d6c17d109a795"
   },
   "20": {
    "keys": [
@@ -12913,6 +13003,7 @@
     "touristTaxOriginalTotal",
     "touristTaxPerOccupantNightPriceHt",
     "touristTaxPercentage",
+    "touristTaxPlatformAmount",
     "touristTaxPricePerNight",
     "touristTaxPricePerNightHt",
     "touristTaxRate",
@@ -12926,7 +13017,7 @@
     "vatPercentageResources",
     "vatRegime"
    ],
-   "hash": "d13a5c739471fecca4437177477253038d25698c48939d8ba56a39e2fce997ad"
+   "hash": "826820320c403264ff5b39e102481c93f6a8dba65a820deeacecbb7f88ec16bb"
   },
   "21": {
    "keys": [
@@ -13055,6 +13146,7 @@
     "touristTaxOriginalTotal",
     "touristTaxPerOccupantNightPriceHt",
     "touristTaxPercentage",
+    "touristTaxPlatformAmount",
     "touristTaxPricePerNight",
     "touristTaxPricePerNightHt",
     "touristTaxRate",
@@ -13068,7 +13160,7 @@
     "vatPercentageResources",
     "vatRegime"
    ],
-   "hash": "52b2af357d9585cdfb593b328a2e18d5c0e16d6c63ac88193afc15bcbe79896d"
+   "hash": "278b1d9f02ca667668171522d66ddae8978d0c4bd874b05887f8e4468147818c"
   },
   "22": {
    "keys": [
@@ -13197,6 +13289,7 @@
     "touristTaxOriginalTotal",
     "touristTaxPerOccupantNightPriceHt",
     "touristTaxPercentage",
+    "touristTaxPlatformAmount",
     "touristTaxPricePerNight",
     "touristTaxPricePerNightHt",
     "touristTaxRate",
@@ -13210,7 +13303,7 @@
     "vatPercentageResources",
     "vatRegime"
    ],
-   "hash": "f8fe63558a64fceac91b71d5b97812c3d5b3292311c91680e9ce0d042528fd6f"
+   "hash": "23ea1e36c2abc0d4956dd658c0d08902baee974526465dba03867c9857c2f008"
   },
   "23": {
    "keys": [
@@ -13339,6 +13432,7 @@
     "touristTaxOriginalTotal",
     "touristTaxPerOccupantNightPriceHt",
     "touristTaxPercentage",
+    "touristTaxPlatformAmount",
     "touristTaxPricePerNight",
     "touristTaxPricePerNightHt",
     "touristTaxRate",
@@ -13352,7 +13446,7 @@
     "vatPercentageResources",
     "vatRegime"
    ],
-   "hash": "f792d22814c6f4aebe2e219d131f6d23ee6fabef1bef608c5509e763c824758b"
+   "hash": "585d89880c8f3851d1e2945a3cb41d3a97149925b1e340731107d4350153e951"
   },
   "24": {
    "keys": [
@@ -13481,6 +13575,7 @@
     "touristTaxOriginalTotal",
     "touristTaxPerOccupantNightPriceHt",
     "touristTaxPercentage",
+    "touristTaxPlatformAmount",
     "touristTaxPricePerNight",
     "touristTaxPricePerNightHt",
     "touristTaxRate",
@@ -13494,7 +13589,7 @@
     "vatPercentageResources",
     "vatRegime"
    ],
-   "hash": "38b3a9270c332feca3e257f54c4f5d67d8bf0ebae83d0efadb5e88a834dbd186"
+   "hash": "7a641f6553ed3e5c01c5888b1d2e2361ea81c1b49f92bbe7c357f1a357377d3b"
   },
   "25": {
    "keys": [
@@ -13623,6 +13718,7 @@
     "touristTaxOriginalTotal",
     "touristTaxPerOccupantNightPriceHt",
     "touristTaxPercentage",
+    "touristTaxPlatformAmount",
     "touristTaxPricePerNight",
     "touristTaxPricePerNightHt",
     "touristTaxRate",
@@ -13636,7 +13732,7 @@
     "vatPercentageResources",
     "vatRegime"
    ],
-   "hash": "c35e4ce7c79fe5ebcb92a33d66b2ef475722337ff325bf77dc0f969cffff43b3"
+   "hash": "f2dbf7882c8d5768c41578c657453c11d200d37bd0e83828ca610e7c232a780a"
   },
   "26": {
    "keys": [
@@ -13765,6 +13861,7 @@
     "touristTaxOriginalTotal",
     "touristTaxPerOccupantNightPriceHt",
     "touristTaxPercentage",
+    "touristTaxPlatformAmount",
     "touristTaxPricePerNight",
     "touristTaxPricePerNightHt",
     "touristTaxRate",
@@ -13778,7 +13875,7 @@
     "vatPercentageResources",
     "vatRegime"
    ],
-   "hash": "22923731016d3702e5bdc0fa079137427514e63b002c0e3cc5c0dfae1b954447"
+   "hash": "87c52616a25ec102ef594c5ed1015d20f9846f9cbe6746ee7d67cfd71800de51"
   },
   "27": {
    "keys": [
@@ -13907,6 +14004,7 @@
     "touristTaxOriginalTotal",
     "touristTaxPerOccupantNightPriceHt",
     "touristTaxPercentage",
+    "touristTaxPlatformAmount",
     "touristTaxPricePerNight",
     "touristTaxPricePerNightHt",
     "touristTaxRate",
@@ -13920,7 +14018,7 @@
     "vatPercentageResources",
     "vatRegime"
    ],
-   "hash": "12b6d88586bb942134f56be908e1c44cd75148a908c6f858f75c4c9a9400577a"
+   "hash": "1a6aab89c525a43dea223d0a3fd7835e94cd5f2a7da4ee76d0fafac9d8f120b3"
   },
   "28": {
    "keys": [
@@ -14049,6 +14147,7 @@
     "touristTaxOriginalTotal",
     "touristTaxPerOccupantNightPriceHt",
     "touristTaxPercentage",
+    "touristTaxPlatformAmount",
     "touristTaxPricePerNight",
     "touristTaxPricePerNightHt",
     "touristTaxRate",
@@ -14062,7 +14161,7 @@
     "vatPercentageResources",
     "vatRegime"
    ],
-   "hash": "0b0cd24e38bc7ab40c0ed612e4e45c8b24c91ab66ee368eea246f8079085e0af"
+   "hash": "78685185695c344c36224fe8e07aa0cae368a4cc6ed557ea97263650c102b53e"
   },
   "29": {
    "keys": [
@@ -14191,6 +14290,7 @@
     "touristTaxOriginalTotal",
     "touristTaxPerOccupantNightPriceHt",
     "touristTaxPercentage",
+    "touristTaxPlatformAmount",
     "touristTaxPricePerNight",
     "touristTaxPricePerNightHt",
     "touristTaxRate",
@@ -14204,7 +14304,7 @@
     "vatPercentageResources",
     "vatRegime"
    ],
-   "hash": "db862e827f57611f67cf1d6c13c886c2507317458bbe703520114f07aca13772"
+   "hash": "5e4a1c02a4e5029ab2960443d2711822fa4d4b914139aa734dca98a9d357f769"
   }
  }
 }

@@ -118,7 +118,7 @@ export default function ShopPage() {
       <span className="in">
         <span className="eb">{bath.category}{bath.item.freeLeftLabel ? ` · ${bath.item.freeLeftLabel}` : ''}</span>
         <b>{bath.item.title}</b>
-        <span className="go">{readOnly ? t('shop.fromArrival') : t('shop.pickSlot')}</span>
+        {readOnly && data.closedReason ? null : <span className="go">{readOnly ? t('shop.fromArrival') : t('shop.pickSlot')}</span>}
       </span>
     </Photo>
   ) : null;
@@ -171,6 +171,7 @@ export default function ShopPage() {
         item={sheet && sheet.item.kind === 'breakfast' ? sheet.item : null}
         partySize={me.stay ? me.stay.partySize : 1}
         readOnly={readOnly}
+        closedReason={shop.data ? shop.data.closedReason : ''}
         open={Boolean(sheet) && sheet.item.kind === 'breakfast'}
         initial={sheet && sheet.item.kind === 'breakfast' ? cart.lines.find((l) => lineKey(l) === keyOf(sheet.item)) : null}
         onClose={() => setSheet(null)}

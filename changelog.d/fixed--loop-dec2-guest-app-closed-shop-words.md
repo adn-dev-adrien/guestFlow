@@ -1,0 +1,1 @@
+- Guest app: a closed shop prints the server's reason in the breakfast sheet and the bath card (no « Dès votre arrivée »); the moved-delivery notice says « aujourd'hui » / « demain » like the chip.

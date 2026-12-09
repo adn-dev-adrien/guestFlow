@@ -294,6 +294,13 @@ function createFinanceModel(database) {
       return '(EXISTS (SELECT 1 FROM reservation_installments i WHERE i.reservationId = r.id))';
     } catch { return '(0)'; }
   })();
+  // Platform-added-guests-tourist-tax rule 3 (amended 2026-12-09) — a stay a platform remits itself still owes the tax of the guests added since, collected in the complement:
+  // once collected, the stay joins the declaration for that addition alone (the platform's own part is not ours).
+  const REMITTED_ADDED_SQL = hasAddedGuestsTax
+    ? `(NOT ${WE_REMIT_SQL} AND COALESCE(r.touristTaxAddedGuestsAmount, 0) > 0 AND r.complementPaid = 1)`
+    : '(0)';
+  const remittedAddedOnly = (stored) => hasAddedGuestsTax && Number(stored.touristTaxAddedGuestsAmount || 0) > 0
+    && Number(stored.complementPaid || 0) === 1 && remittedByPlatform(stored.id);
   // Rule 9 of tourist-tax-declared-checkbox — the negation of WE_REMIT_SQL for one stay. A minimal test schema
   // without the platform tables has no platform to remit anything: the stay is ours.
   const remittedByPlatform = (id) => {
@@ -1008,7 +1015,7 @@ function createFinanceModel(database) {
           });
         }
         const aggregate = byPropertyMap.get(row.propertyId);
-        // A row of added guests is the same stay and the same nights: only its tax and adults add up.
+        // A row of added guests is the same stay and the same nights: only its tax and adults add up. A remitted stay declared for its added guests alone IS a stay of ours (loop 2 root reading).
         if (!row.addedGuestsRow) {
           aggregate.reservationsCount += 1;
           aggregate.nightsCount += row.nightsCount;
@@ -1112,6 +1119,7 @@ function createFinanceModel(database) {
           -- finance-data-checks.single-pass: every row's day lies in the window it was read for).
           CASE
             WHEN ${HAS_PLAN_SQL} THEN DATE(r.endDate, '-1 day')
+            WHEN ${REMITTED_ADDED_SQL} THEN MAX(DATE(r.endDate, '-1 day'), COALESCE(DATE(r.complementPaidDate), DATE(r.endDate, '-1 day')))
             WHEN NOT ${TAX_ON_ARRIVAL_SQL} THEN MAX(DATE(r.endDate, '-1 day'), COALESCE(DATE(r.balancePaidDate), DATE(r.endDate, '-1 day')))
             ELSE MAX(DATE(r.endDate, '-1 day'), COALESCE(DATE(r.complementPaidDate), DATE(r.endDate, '-1 day')))
           END as declarationDay,
@@ -1138,15 +1146,15 @@ function createFinanceModel(database) {
               AND DATE(r.endDate, '-1 day') >= ?
               AND DATE(r.endDate, '-1 day') < ? )
             OR
-            ( NOT ${HAS_PLAN_SQL} AND NOT ${TAX_ON_ARRIVAL_SQL} AND r.balancePaid = 1
+            ( NOT ${HAS_PLAN_SQL} AND NOT ${TAX_ON_ARRIVAL_SQL} AND NOT ${REMITTED_ADDED_SQL} AND r.balancePaid = 1
               AND MAX(DATE(r.endDate, '-1 day'), COALESCE(DATE(r.balancePaidDate), DATE(r.endDate, '-1 day'))) >= ?
               AND MAX(DATE(r.endDate, '-1 day'), COALESCE(DATE(r.balancePaidDate), DATE(r.endDate, '-1 day'))) < ? )
             OR
-            ( NOT ${HAS_PLAN_SQL} AND ${TAX_ON_ARRIVAL_SQL} AND r.complementPaid = 1
+            ( NOT ${HAS_PLAN_SQL} AND (${TAX_ON_ARRIVAL_SQL} OR ${REMITTED_ADDED_SQL}) AND r.complementPaid = 1
               AND MAX(DATE(r.endDate, '-1 day'), COALESCE(DATE(r.complementPaidDate), DATE(r.endDate, '-1 day'))) >= ?
               AND MAX(DATE(r.endDate, '-1 day'), COALESCE(DATE(r.complementPaidDate), DATE(r.endDate, '-1 day'))) < ? )
           )
-          AND ${WE_REMIT_SQL}
+          AND (${WE_REMIT_SQL} OR ${REMITTED_ADDED_SQL})
         ORDER BY p.name, r.startDate, c.lastName, c.firstName
       `).all(start, endExclusive, start, endExclusive, start, endExclusive);
 
@@ -1214,9 +1222,12 @@ function createFinanceModel(database) {
             && (!Number(stored.complementPaid || 0) || hasOwnAddedGuestsRow(stored));
           // Rule 29 — what this row already told of the addition stays on it; only the rest has left.
           const { told, toldAdults } = toldOfAddition(stored, addedAdultsOf(stored, row.adults), addedTax);
-          const taxedAdults = addedTaxKeptOut
-            ? Number(quote.platformPaidAdults ?? quote.touristTaxAdultsCount ?? 0) + toldAdults
-            : Number(quote.touristTaxAdultsCount || 0);
+          // A stay the platform remits itself is declared for its added guests alone: their adults, no base of the stay.
+          const addedOnly = remittedAddedOnly(stored);
+          const taxedAdults = addedOnly ? (addedTaxKeptOut ? toldAdults : addedAdultsOf(stored, row.adults))
+            : addedTaxKeptOut
+              ? Number(quote.platformPaidAdults ?? quote.touristTaxAdultsCount ?? 0) + toldAdults
+              : Number(quote.touristTaxAdultsCount || 0);
 
           // specs/payments/reservation-refunds.md §3.5 rules 29–31 — a refunded tourist tax is a night the guest
           // did not spend: that night leaves the declaration, and with it its taxable person-nights and
@@ -1261,8 +1272,10 @@ function createFinanceModel(database) {
             declarationDay: row.declarationDay,
             touristTaxDeclaredAt: row.touristTaxDeclaredAt || null,
             declarable: isTouristTaxDeclarable(database, stored),
-            adults: addedTaxKeptOut ? taxedAdults : adults,
-            children: children + teens,
+            adults: addedTaxKeptOut || addedOnly ? taxedAdults : adults,
+            children: addedOnly ? 0 : children + teens,
+            // The platform's row carries the minors it sold; this row is for the added guests alone (their adults only).
+            ...(addedOnly ? { addedOnly: true } : {}),
             // Net of the refunded nights — these are the figures to declare.
             nightsCount: declaredNights,
             adultNights: declaredAdultNights,
@@ -1281,17 +1294,17 @@ function createFinanceModel(database) {
             // called it that): the accommodation the fiche divides by the nights, net of the services
             // included in the rate, HT. Elsewhere no price enters the tax, so it stays the plain
             // accommodation the guest was charged, HT.
-            accommodationAmount: isPercentageMode
+            accommodationAmount: addedOnly ? 0 : isPercentageMode
               ? round2(Number(quote.touristTaxBaseHt || 0))
               : netFirst(Number(quote.totalPrice || 0), Number(quote.vatPercentageAccommodation || 0)).net,
             // What the rate covered and therefore left the BASE. Zero outside percentage mode, where
             // there is no base for it to leave: the engine still computes it, it just plays no part.
-            includedServicesDeduction: isPercentageMode
+            includedServicesDeduction: isPercentageMode && !addedOnly
               ? round2(Number(quote.touristTaxIncludedInRateDeduction || 0))
               : 0,
             // What the commune's percentage form asks for: the cost of one night, per occupant, HT.
             // Null outside percentage mode, where no price enters the tax at all.
-            nightPricePerOccupantHt: isPercentageMode
+            nightPricePerOccupantHt: isPercentageMode && !addedOnly
               ? round2(Number(quote.touristTaxPerOccupantNightPriceHt || 0))
               : null,
           };
@@ -1374,7 +1387,7 @@ function createFinanceModel(database) {
         ? (touristTaxSplitOf(id) || []).find((part) => Number(part.propertyId) === Number(propertyId)) : null;
       if (propertyId != null && !addedGuests && !splitPart) return { ok: false, status: 404, error: 'Ligne de déclaration introuvable.' };
       const alreadyTicked = Boolean(splitPart ? splitPart.declaredAt : addedGuests ? stored.touristTaxAddedGuestsDeclaredAt : stored.touristTaxDeclaredAt);
-      if (declared && !alreadyTicked && remittedByPlatform(id)) {
+      if (declared && !alreadyTicked && remittedByPlatform(id) && !(!addedGuests && remittedAddedOnly(stored))) {
         return { ok: false, status: 400, code: 'TOURIST_TAX_REMITTED_BY_PLATFORM', error: 'La plateforme reverse elle-même cette taxe.' };
       }
       if (declared && !alreadyTicked && !addedGuests && frozenAtZeroStay(stored)) {

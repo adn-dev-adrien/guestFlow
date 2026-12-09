@@ -7,7 +7,7 @@
  * a second identical failure says nothing, a different error speaks again, and a success forgets it.
  */
 
-const { describeStay, errorReason, stayShortName, failureTitle, isStale } = require('./keys');
+const { describeStay, errorReason, stayShortName, failureTitle, isStale, sessionIdOf } = require('./keys');
 
 const MAX_RESULTS = 500;
 const ACTIONS = new Set(['create', 'revoke']);
@@ -156,9 +156,28 @@ async function runStaleReadCheck({ model, pushService, logger = console, now = n
   return { alerted: true };
 }
 
-/** GET /api/dashboard/gate-keys — what the dashboard alert lists (rules 13, 16, 17). */
-function dashboardAlerts({ model, now = new Date() }) {
+/**
+ * GET /api/dashboard/gate-keys — what the dashboard alert lists (rules 13, 16, 17). An outside bath session's key
+ * (`session-<id>`, bath-session-access rule 13) is named from its label and start, links to its fiche `/passages/<id>`,
+ * and `exists` follows the live session (`sessionKeys`, the same provider the key list reads).
+ */
+function dashboardAlerts({ model, now = new Date(), sessionKeys = () => new Map() }) {
+  const live = sessionKeys(now);
   const failures = model.failures(now.toISOString()).map((row) => {
+    const sessionId = sessionIdOf(row.reservationId);
+    if (sessionId !== null) {
+      return {
+        reservationId: String(row.reservationId),
+        reservationNumber: null,
+        guestFirstName: null,
+        name: stayShortName(null, row),
+        action: String(row.action),
+        title: failureTitle(row),
+        reason: errorReason(row),
+        exists: live.has(String(row.reservationId)),
+        to: `/passages/${sessionId}`,
+      };
+    }
     const stay = model.stayFor(row.reservationId);
     return {
       reservationId: /^\d+$/.test(String(row.reservationId)) ? Number(row.reservationId) : String(row.reservationId),

@@ -6,7 +6,7 @@
 
 const sdk = require('../../sdk');
 const express = require('express');
-const { up, upV2, upV3, upV3b, upV4, upV5, upV6, upV7, upV8, upV9, TABLES } = require('./schema');
+const { up, upV2, upV3, upV3b, upV4, upV5, upV6, upV7, upV8, upV9, upV10, TABLES } = require('./schema');
 const { createBankTransactionsModel } = require('./bankTransactionsModel');
 const { createReconciliationModel } = require('./reconciliationModel');
 const { readTransactions } = require('./transactionsReader');
@@ -26,7 +26,7 @@ const STATEMENTS_INTERVAL_MS = 60 * 60 * 1000;
 function mountReconciliation(ctx, {
   store, attachPdf, companyName, issuer = () => null,
 }) {
-  ctx.migrations([{ name: 'reconciliation_v1', up }, { name: 'reconciliation_v2', up: upV2 }, { name: 'reconciliation_v3', up: upV3 }, { name: 'reconciliation_v3b', up: upV3b }, { name: 'reconciliation_v4', up: upV4 }, { name: 'reconciliation_v5', up: upV5 }, { name: 'reconciliation_v6', up: upV6 }, { name: 'reconciliation_v7', up: (db) => { upV7(db); } }, { name: 'reconciliation_v8', up: upV8 }, { name: 'reconciliation_v9', up: (db) => { upV9(db); } }]);
+  ctx.migrations([{ name: 'reconciliation_v1', up }, { name: 'reconciliation_v2', up: upV2 }, { name: 'reconciliation_v3', up: upV3 }, { name: 'reconciliation_v3b', up: upV3b }, { name: 'reconciliation_v4', up: upV4 }, { name: 'reconciliation_v5', up: upV5 }, { name: 'reconciliation_v6', up: upV6 }, { name: 'reconciliation_v7', up: (db) => { upV7(db); } }, { name: 'reconciliation_v8', up: upV8 }, { name: 'reconciliation_v9', up: (db) => { upV9(db); } }, { name: 'reconciliation_v10', up: (db) => { upV10(db); } }]);
 
   let controller = null;
   let mollieConnection = null;

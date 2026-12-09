@@ -35,13 +35,14 @@ function distribute(total, parts) {
 /**
  * Rule 7 — one row of ours: the extraction's row as it stands (amount, nights, adults, refunded nights, tick),
  * plus the persons it exempts. Taxed = the adults the row declares; exempt = the minors on the stay (children
- * and teens, as the row already counts them, and babies), never on a row of added guests (only adults are added).
+ * and teens, as the row already counts them, and babies), never on a row of added guests (only adults are added) nor on a stay row declared for its added guests alone (`addedOnly`:
+ * the platform's row carries the minors and babies it sold).
  */
 function ourStayRow(row, { babies = 0, platformLabel = '' } = {}) {
   const added = Boolean(row.addedGuestsRow);
   const nightsCount = count(row.nightsCount);
   const taxedPersons = count(row.adults);
-  const exemptPersons = added ? 0 : count(row.children) + count(babies);
+  const exemptPersons = added || row.addedOnly ? 0 : count(row.children) + count(babies);
   return {
     key: added ? `${row.reservationId}-added` : String(row.reservationId),
     reservationId: row.reservationId,
@@ -53,6 +54,7 @@ function ourStayRow(row, { babies = 0, platformLabel = '' } = {}) {
     endDate: row.endDate,
     remittedBy: 'us',
     addedGuestsRow: added,
+    ...(row.addedOnly ? { addedOnly: true } : {}),
     noGuestAdded: Boolean(row.noGuestAdded),
     nightsCount,
     persons: taxedPersons + exemptPersons,

@@ -1,0 +1,1 @@
+- Tourist tax: a remitted-platform stay declared for its added guests alone counts as one stay of ours (and its nights) everywhere — extraction, report bar, night register, CSV, logement card, declarations due and accounting synthesis; only the persons are split between our row (added adults) and the platform's row (the party it sold and the minors).

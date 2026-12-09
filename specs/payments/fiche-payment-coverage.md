@@ -106,7 +106,8 @@ shouts « facturée » or « encaissé ».
     the same condition as today's « Déjà payé » (`!isNew && !dirty && stored`). The draft preview
     (`draftSummary.js`) answers `coverage: null`.
 12. A line taken off after it was paid is not in the summary (as today); its money is in the refunds owed of the
-    Finance card. A refund never tints a line.
+    Finance card. A refund never tints a line (loop 2 reservations-calendar-sas-b3, 2026-12-09: `coverageOf` sums the rows filed on a line without its negative
+    ones, so a paid line stays « paid » after a partial refund; the Finance card says the refund).
 
 **Stay fiche (same PR, Q1 decided 2026-12-09)**
 
@@ -119,6 +120,14 @@ shouts « facturée » or « encaissé ».
     stay. A line's total is its revenue **net of its share of the stored stay discount** (the amount the allocations file for it: the accommodation
     less its share, each option / resource line less its proportional part of its family's share), on the stored summary and on the live quote
     alike, so a settled stay with a stay discount never reads « 300,00 € sur 600,00 € » (loop r2 reservations-calendar-sas-r2-3).
+    **Money filed on no line pays the lines for the display** (loop 2 reservations-calendar-sas-b2, 2026-12-09): `coverageOf` allocates it virtually, in
+    line order (the order `allocateDocumentPayment` files a payment: each line whole before the next), to the lines their own rows leave open, so a stay
+    paid partly by bucket (an acompte, filed per line) and partly by a settlement (several methods, filed on no line) reads every line « paid » and never
+    « 90,00 € sur 300,00 € » while « Reste à payer » is 0. Display only: `payment_allocations` is never written (the books read it), the chips and their
+    `lineIds` are unchanged (a settlement still names no line and selects nothing), an offered line and a line that brings its own settlement are never paid by it.
+    Only STAY money pays a line: the money of a mid-stay note (a `settlement:<id>` of target `midStayNote`, a stay-level `note:<id>` row) is flagged `outsideStay` by the stored summary, stays a listed payment and never pays a line. A settlement or a paid installment files whole on no line, its tourist-tax share included: the tax it carries (a settlement's: `computeTaxTtcForKind` of its parts, the solde or the complement when the tax is routed there; an installment's: the `taxCents` of its frozen `paidSplit`, else computed, at most what it filed on no line) is taken off the pool first (`unfiledFirstCents`), so the tax share never pays an option or a resource of the arrival complement nobody settled. (`payment-coverage.stay-money-only.unit.test.js`) A settlement short of the whole stay therefore tints the first lines « paid » and the next one « partial », and a line unpaid while « Reste à payer » is above 0 never reads « paid ».
+
+14. **A composed stay's live coverage is keyed by property + article** (loop December 2026 r1, privatization-b4, 2026-12-09). The same option sold on two properties is two stored lines; each live option line that names its property takes the line ref of THAT property's stored line (in stored order when a property holds several), never the article's first line, so a payment filed on one property's line is read on that line only. Lines naming no property keep the `opt:<id>` / `res:<id>` key of rule 13. When the stay holds property-scoped stored rows for the article, a live line of a property with no stored row left (added on the fiche and not saved yet, or its rows already used up) gets no `lineRef` and no coverage — it never falls back to `opt:<id>`, which would read another property's payment; the fallback stays only for an article stored without any `propertyId` (older privatizations). (`composed-stay-coverage-property-line.unit.test.js`)
 
 **Edge cases**
 - Session paid by a voucher for the session and card at the door for two towels → session line green « Bon BN-2412 ·

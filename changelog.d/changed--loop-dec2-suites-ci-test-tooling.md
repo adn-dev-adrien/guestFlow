@@ -1,0 +1,2 @@
+- Test tooling: the nightly removal guards follow names handed on by an optional plugin binding, `npm run prepush` always runs six deterministic meta tests, the spec gate flags a link broken by a deleted file, two flaky E2E locators are scoped, and the studio app takes the client's test harness.
+- The removal matrix meta test judges the importers of the six `optionalPlugin`-loading fixture modules: each names the plugin in a guard or carries `removal-matrix: fixture-core-only`.

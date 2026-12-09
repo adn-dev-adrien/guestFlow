@@ -31,15 +31,25 @@ self.addEventListener('activate', (event) => {
     .then(() => self.clients.claim()));
 });
 
+// Every response of the server carries `Vary: Origin` and the page's own CORS-mode requests (bundle, CSS, fonts) send an Origin the worker's
+// precache requests do not: shell lookups ignore Vary — a hashed name or a same-name public file does not change with the Origin.
+const SHELL_MATCH = { ignoreVary: true };
+
 // The first load ran before this worker controlled the page: the page hands over what it fetched.
 self.addEventListener('message', (event) => {
   const data = event.data || {};
   if (data.type === 'purge') { event.waitUntil(caches.delete(DATA)); return; }
   if (data.type !== 'warm' || !Array.isArray(data.urls)) return;
-  event.waitUntil(caches.open(SHELL).then((cache) => Promise.all(data.urls
-    .filter((u) => { try { const p = new URL(u).pathname; return !p.startsWith('/public/') && !p.startsWith('/uploads/'); } catch { return false; } })
-    .map((u) => cache.add(u).catch(() => null)))));
+  event.waitUntil(Promise.all([
+    caches.open(SHELL).then((cache) => Promise.all(urlsOf(data.urls, (p) => !p.startsWith('/public/') && !p.startsWith('/uploads/')).map((u) => cache.add(u).catch(() => null)))),
+    // What a session reads to show the app (`/me`, `/lodging`, `/booklet…`, `/places`) was fetched before the worker controlled the page: it joins the data cache,
+    // so the first visit already opens offline. Photos and the other `/public/` paths stay out.
+    caches.open(DATA).then((cache) => Promise.all(urlsOf(data.urls, (p) => BOOKLET.test(p))
+      .map((u) => cache.add(new Request(u, { headers: { Accept: 'application/json' }, credentials: 'same-origin' })).catch(() => null)))),
+  ]));
 });
+
+const urlsOf = (urls, keep) => urls.filter((u) => { try { return keep(new URL(u).pathname); } catch { return false; } });
 
 /** Keeps the newest MAX_UPLOADS photos of the data cache (Cache Storage lists keys in insertion order). */
 async function capUploads(cache) {
@@ -49,7 +59,7 @@ async function capUploads(cache) {
 
 async function staleWhileRevalidate(request, cacheName) {
   const cache = await caches.open(cacheName);
-  const cached = await cache.match(request);
+  const cached = await cache.match(request, cacheName === SHELL ? SHELL_MATCH : undefined);
   const network = fetch(request).then(async (response) => {
     // A full or refused cache never costs the guest the photo itself.
     if (response && response.ok) await cache.put(request, response.clone()).then(() => capUploads(cache)).catch(() => null);
@@ -89,12 +99,12 @@ self.addEventListener('fetch', (event) => {
         caches.open(SHELL).then((cache) => cache.put('/', copy)).catch(() => null);
       }
       return response;
-    }).catch(() => caches.match('/')));
+    }).catch(() => caches.match('/', SHELL_MATCH)));
     return;
   }
   if (path.startsWith('/fonts/') || path.startsWith('/img/') || path.startsWith('/icons/')) { event.respondWith(staleWhileRevalidate(request, SHELL)); return; }
   if (path.startsWith('/assets/')) {
-    event.respondWith(caches.match(request).then((hit) => hit || fetch(request).then((response) => {
+    event.respondWith(caches.match(request, SHELL_MATCH).then((hit) => hit || fetch(request).then((response) => {
       if (response.ok) {
         const copy = response.clone();
         caches.open(SHELL).then((cache) => cache.put(request, copy));

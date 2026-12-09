@@ -11,7 +11,7 @@
  * In order, fast first, and every step runs even after a red one so the summary is complete:
  *   1. the three gates CI runs first: check-spec-coverage --changed, check-plugin-versions, check-test-dates --strict
  *   2. the release's lockfile/version consistency (self-update-and-releases rule 58)
- *   3. the meta tests of the areas the branch touches (server tests that name a touched script / workflow / spec tool)
+ *   3. the meta tests: a fixed deterministic set on every push, plus the server tests that name a touched script / workflow / spec tool
  *   4. the burn-in of the test files the branch ADDS (server, client, guest, studio; rule 18), skipped when none is added
  *   5. the E2E specs whose files the branch adds or modifies, and only those
  * The gates read commits: commit first. Exit 0 only when every step ran green (a SKIPPED E2E is named and exits 0).
@@ -28,8 +28,19 @@ const LOCKFILE_TEST = 'server/src/tests/release-lockfile-root-versions.unit.test
 
 /** Files whose change makes a server meta test relevant: the tooling the repo's guards and workflows are made of. */
 const META_AREA = /^(?:scripts\/(?:[^/]+\.(?:mjs|js|sh)|test-runner\/.+)|\.github\/(?:workflows\/.+\.ya?ml|dependabot\.yml)|\.nvmrc|playwright(?:\.\w+)?\.config\.js)$/;
-/** Touched files that always call for one named meta test, whatever the other tests mention. */
-const ALWAYS = [{ when: /^(?:\.github\/|\.nvmrc$|playwright(?:\.\w+)?\.config\.js$)/, test: 'server/src/tests/ci-workflow-hardening.unit.test.js' }];
+/**
+ * The deterministic meta tests every push runs, whatever the branch touches: the forgotten-step reds of the CI history
+ * (a plugin bump without its SDK line, a core test reading a plugin folder, a workflow without its pin) come from branches
+ * that touch no tooling, so the tooling-driven selection alone never sees them (test-suite-overhaul rule 28).
+ */
+export const FIXED_META_TESTS = [
+  'server/src/tests/sdk-v2-plugin-ranges.unit.test.js',
+  'server/src/tests/plugin-core-hardening-floor.unit.test.js',
+  'server/src/tests/plugin-removal-matrix.unit.test.js',
+  'server/src/tests/plugin-removal-top-level-optional.unit.test.js',
+  'server/src/tests/operator-notifications-online-sales.unit.test.js',
+  'server/src/tests/ci-workflow-hardening.unit.test.js',
+];
 /** The E2E specs the main Playwright config runs (the same set burn-in.mjs reads). */
 const E2E_SPEC = /^e2e\/specs\/.+\.spec\.js$/;
 
@@ -40,8 +51,8 @@ export const e2eSpecsOf = (changed) => changed.filter((f) => E2E_SPEC.test(f));
 export const metaAreaFiles = (changed) => changed.filter((f) => META_AREA.test(f));
 
 /**
- * The server test files that exercise the touched tooling: the ones that mention a touched file by its base name, plus
- * the tests named after the touched script itself (`scripts/foo.mjs` → `…foo….test.js`).
+ * The server meta tests to run: the fixed set, plus the ones that exercise the touched tooling (they mention a touched
+ * file by its base name, or are named after the touched script itself: `scripts/foo.mjs` → `…foo….test.js`).
  * @param {string[]} changed  repo-relative paths the branch touches
  * @param {Record<string,string>} testSources  server test path → its source
  */
@@ -51,8 +62,8 @@ export function metaTestsFor(changed, testSources) {
   const hits = Object.entries(testSources)
     .filter(([file, source]) => names.some((n) => source.includes(n) || file.includes(n.replace(/\.(mjs|js|sh|ya?ml)$/, ''))))
     .map(([file]) => file);
-  const always = ALWAYS.filter((a) => areas.some((f) => a.when.test(f)) && a.test in testSources).map((a) => a.test);
-  return [...new Set([...hits, ...always])].sort();
+  const fixed = FIXED_META_TESTS.filter((file) => file in testSources);
+  return [...new Set([...hits, ...fixed])].sort();
 }
 
 /** The ordered plan: `{ name, cmd, cwd }` steps from the base and the touched files. */
@@ -66,7 +77,7 @@ export function buildPlan({ base, changed, metaTests, e2e = true }) {
     plan.push({ name: 'release lockfile/version consistency (rule 58)', cmd: `node --test --test-reporter=dot ${LOCKFILE_TEST}` });
   }
   if (metaTests.length) {
-    plan.push({ name: `meta tests of the touched tooling (${metaTests.length})`, cmd: `node --test --test-reporter=dot --test-concurrency=1 ${metaTests.map((f) => path.posix.relative('server', f)).join(' ')}`, cwd: 'server' });
+    plan.push({ name: `meta tests: the fixed set and those of the touched tooling (${metaTests.length})`, cmd: `node --test --test-reporter=dot --test-concurrency=1 ${metaTests.map((f) => path.posix.relative('server', f)).join(' ')}`, cwd: 'server' });
   }
   plan.push({ name: 'burn-in of the added test files (rule 18)', cmd: `node scripts/test-runner/burn-in.mjs --base ${base}` });
   const specs = e2eSpecsOf(changed);

@@ -1,5 +1,5 @@
 /**
- * Accounting synthesis model (specs/accounting-synthesis.md §4.1) — the reads the synthesis is built from.
+ * Accounting synthesis model (specs/accounting/accounting-synthesis.md §4.1) — the reads the synthesis is built from.
  * It writes nothing. The journal's entries come from the export's own month stream (`monthEntries`, the
  * CSV's), the stays' figures and the tourist tax from the core's finance model, the comparison with last
  * year from the Suivi financier's one reading. Nothing here re-derives a figure another screen shows.

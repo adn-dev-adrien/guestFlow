@@ -168,7 +168,7 @@ function lineFacts(db, id) {
     const columns = new Set(db.prepare(`PRAGMA table_info(${table})`).all().map((c) => c.name));
     if (!columns.has('lineId')) continue;
     const total = table === 'reservation_custom_options' ? 'amount' : 'totalPrice';
-    const pick = ['lineId', extra, ...['discountCents', 'source', 'soldAt', 'collectAt', 'collectAtDefault', 'addedOnReopen', total, 'offered'].filter((c) => columns.has(c))];
+    const pick = ['lineId', extra, ...['discountCents', 'stayDiscountShareCents', 'source', 'soldAt', 'collectAt', 'collectAtDefault', 'addedOnReopen', total, 'offered'].filter((c) => columns.has(c))];
     const rows = db.prepare(`SELECT ${pick.join(', ')} FROM ${table} WHERE reservationId = ?${table === 'reservation_custom_options' ? notDepartureCharge(db) : ''}`).all(Number(id));
     // Rule 85: an article's first line keeps the legacy key, every later one is named by its `lineRef`.
     const keyed = key ? null : new Map(keyLines(table, rows).map((entry) => [entry.row, entry.key]));
@@ -176,7 +176,7 @@ function lineFacts(db, id) {
       const k = key ? key(r) : keyed.get(r);
       if (k in facts) continue;
       facts[k] = {
-        lineId: r.lineId, table: short, discountCents: Number(r.discountCents || 0), source: r.source || 'fiche', soldAt: r.soldAt || '',
+        lineId: r.lineId, table: short, discountCents: Number(r.discountCents || 0), stayDiscountShareCents: Number(r.stayDiscountShareCents || 0), source: r.source || 'fiche', soldAt: r.soldAt || '',
         collectAt: r.collectAt || null, collectAtDefault: r.collectAtDefault || null, addedOnReopen: Number(r.addedOnReopen || 0) === 1,
         settledCents: Math.max(0, Number(settled.get(`line:${table}:${r.lineId}`) || 0)), paidAt: paidAt.get(`line:${table}:${r.lineId}`) || null,
         ...(r[total] !== undefined ? { storedCents: Number(r.offered || 0) === 1 ? 0 : toCents(r[total]) } : {}),

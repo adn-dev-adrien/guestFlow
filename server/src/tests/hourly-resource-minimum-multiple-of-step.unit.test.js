@@ -5,6 +5,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const resourcesController = require('../controllers/resourcesController');
 const resourcesModel = require('../models/resourcesModel');
+const { skipWithout } = require('../plugins/sdk/testing');
 const { liveHourlyResources } = require('./hourlyResourcesFixture');
 
 liveHourlyResources();
@@ -30,7 +31,7 @@ test('a minimum that is not a multiple of the step is refused 422 on the minimum
   assert.deepEqual(res.body.details.map((d) => d.field), ['minimumUsageMinutes']);
 });
 
-test('a minimum that is a multiple of the step, or no minimum, is accepted (rule 20)', () => {
+test('a minimum that is a multiple of the step, or no minimum, is accepted (rule 20)', { skip: skipWithout(['hourly-resources']) }, () => {
   assert.equal(create(hourly({ slotDuration: 30, minimumUsageMinutes: 90 })).statusCode, 200);
   assert.equal(create(hourly({ slotDuration: 120, minimumUsageMinutes: 0 })).statusCode, 200);
   assert.equal(create(hourly({ slotDuration: 60, minimumUsageMinutes: 60 })).statusCode, 200);
@@ -40,7 +41,7 @@ test('the rule only judges a resource sold by the hour (rule 20)', () => {
   assert.equal(create(hourly({ priceType: 'per_stay', slotDuration: 60, minimumUsageMinutes: 90 })).statusCode, 200);
 });
 
-test('an inconsistent pair a resource already stores, sent back unchanged, is not re-judged (rule 20; stored values: specs/options/options-resources-ux.md rule 31)', () => {
+test('an inconsistent pair a resource already stores, sent back unchanged, is not re-judged (rule 20; stored values: specs/options/options-resources-ux.md rule 31)', { skip: skipWithout(['hourly-resources']) }, () => {
   const stored = { id: 5, slotDuration: 60, minimumUsageMinutes: 90 };
   const res = fakeRes();
   resourcesController.buildController(fakeModel(stored)).update({ params: { id: 5 }, body: hourly({ slotDuration: 60, minimumUsageMinutes: 90 }) }, res);

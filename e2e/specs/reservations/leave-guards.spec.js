@@ -75,7 +75,7 @@ for (const size of SIZES) {
       const tag = `L${Date.now()}`;
       const { property } = await seedStay(tag);
       await page.goto('/properties');
-      await page.getByText(property.name).first().click();
+      await page.getByRole('main').getByText(property.name).click();
       await expect(page).toHaveURL(new RegExp(`/properties/${property.id}`));
       const name = page.getByLabel(/^Nom du logement|^Nom/).first();
       await expect(name).toHaveValue(property.name, { timeout: 15_000 });
@@ -91,7 +91,7 @@ for (const size of SIZES) {
       await page.getByRole('button', { name: 'Quitter sans enregistrer' }).click();
       await expect(page).toHaveURL(/\/properties$/);
 
-      await page.getByText(property.name).first().click();
+      await page.getByRole('main').getByText(property.name).click();
       await expect(name).toHaveValue(property.name, { timeout: 15_000 });
       await page.goBack();
       await expect(page).toHaveURL(/\/properties$/);

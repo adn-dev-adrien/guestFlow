@@ -307,6 +307,7 @@ function optionalLoads(source) {
 // A name inside a string (a test title, a message) is not a use of the binding.
 const withoutText = (code) => code.replace(/'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"/g, "''")
   .replace(/`(?:\\.|[^`\\])*`/g, (t) => (t.match(/\$\{[^}]*\}/g) || []).join(' '));
+const HANDS_ON = /(?:const|let)\s+(?:\w+|\{[^}]*\})\s*=\s*(?:optionalPlugin\(\(\) => require\(['"][^'"]+['"]\)\)|\w+)\s*;/g;
 /** → the `<id>` of every optionalPlugin load whose binding is used by a top-level block that does not guard `<id>`. */
 function unguardedOptionalUses(source, ids) {
   const code = source.split('\n').filter((line) => !/^\s*(\/\/|\*|\/\*)/.test(line)).join('\n');
@@ -314,8 +315,9 @@ function unguardedOptionalUses(source, ids) {
   optionalLoads(code).forEach((load) => {
     const id = ids.find((p) => load.path.includes(`/${p}/`) || load.path.endsWith(`/${p}`));
     if (!id) return;
-    scopesOf(code).slice(1).forEach((scope) => {
-      const bare = withoutText(scope.text);
+    scopesOf(code).forEach((scope, index) => {
+      // The preamble also declares the binding and hands its names on: only what it does with them counts.
+      const bare = withoutText(index === 0 ? scope.text.replace(HANDS_ON, '') : scope.text);
       const uses = [...load.names].some((name) => new RegExp(`(?<![\\w.])${name}\\b`).test(bare));
       if (uses && !scope.guards.includes(id)) found.push(`${id} (${scope.text.split('\n')[0].trim().slice(0, 70)})`);
     });
@@ -358,6 +360,69 @@ test('rule 31: a test that uses an optionalPlugin binding (or a name destructure
   assert.deepEqual(unguardedOptionalUses([...head, "for (const k of [1]) {", "  test(`k ${k}`, () => { free(k); });", '}'].join('\n'), ids), ["fx-linen (for (const k of [1]) {)"]);
   assert.deepEqual(unguardedOptionalUses([...head, "test('d', () => { assert.ok(1); });"].join('\n'), ids), []);
   assert.deepEqual(unguardedOptionalUses([...head, "test('e', { skip: skipWithout(['fx-sas']) }, () => { J.x(); });"].join('\n'), ids), ["fx-linen (test('e', { skip: skipWithout(['fx-sas']) }, () => { J.x(); });)"]);
+});
+
+test('rule 31 (preamble): a top-level use of the binding with no guard anywhere in the file is flagged', () => {
+  const ids = ['fx-linen', 'fx-sas'];
+  const head = [
+    "const { optionalPlugin, skipWithout } = require('x');",
+    "const J = optionalPlugin(() => require('../plugins/fx-linen/tests/fixture'));",
+    'const { free, db } = J;',
+  ];
+  assert.deepEqual(unguardedOptionalUses([...head, "db.prepare('x').run();", "test('a', () => { assert.ok(1); });"].join('\n'), ids), ["fx-linen (const { optionalPlugin, skipWithout } = require('x');)"]);
+  assert.deepEqual(unguardedOptionalUses([...head, "db.prepare('x').run();", "test('a', { skip: skipWithout(['fx-linen']) }, () => { free(1); });"].join('\n'), ids), []);
+  assert.deepEqual(unguardedOptionalUses([...head, "test('a', () => { assert.ok(1); });"].join('\n'), ids), []);
+});
+
+// Rule 31 (fixture importers, loop Dec r2 suites-ci-b1): a test file that imports a non-test module which loads a plugin with
+// optionalPlugin runs that plugin's code through the fixture, so it names the plugin in a guard — or carries the one documented
+// exemption token because it only uses the fixture for core behaviour and is green in the plugin's removal cell.
+const FIXTURE_EXEMPT = 'removal-matrix: fixture-core-only';
+const requiresModule = (source, name) => new RegExp(`require\\(['"][^'"]*/${name}(?:\\.js)?['"]\\)`).test(source);
+/** → { <fixture module name>: [plugin ids it loads directly] } for the non-test modules of `files` (path → source). */
+function fixtureModules(files, ids) {
+  const fixtures = {};
+  Object.entries(files).filter(([file]) => !file.endsWith('.test.js')).forEach(([file, source]) => {
+    const own = [...source.matchAll(/optionalPlugin\(\(\) => require\(['"]([^'"]+)['"]\)\)/g)]
+      .map((m) => ids.find((p) => m[1].includes(`/${p}/`) || m[1].endsWith(`/${p}`))).filter(Boolean);
+    if (own.length) fixtures[path.basename(file, '.js')] = [...new Set(own)];
+  });
+  return fixtures;
+}
+/** → `<id> via <fixture>` for every plugin a test file loads through a fixture without naming it in a guard (and without the exemption token). */
+function unguardedFixtureImports(source, fixtures) {
+  if (source.includes(FIXTURE_EXEMPT)) return [];
+  const guarded = guardedIn(source);
+  return Object.keys(fixtures).filter((name) => requiresModule(source, name))
+    .flatMap((name) => fixtures[name].filter((id) => !guarded.includes(id)).map((id) => `${id} via ${name}`));
+}
+
+test('rule 31 (fixture importers): a core test importing a fixture that loads a plugin names it in a guard or carries the exemption token', () => {
+  const ids = ['fx-linen', 'fx-sas'];
+  const fixtures = fixtureModules({
+    '/t/linenFixture.js': "const J = optionalPlugin(() => require('../plugins/fx-linen/tests/fixture'));",
+    '/t/plain.js': "module.exports = {};",
+  }, ids);
+  assert.deepEqual(fixtures, { linenFixture: ['fx-linen'] });
+  const importer = "const { build } = require('./linenFixture');\n";
+  assert.deepEqual(unguardedFixtureImports(`${importer}test('a', () => { build(); });`, fixtures), ['fx-linen via linenFixture']);
+  assert.deepEqual(unguardedFixtureImports(`// ${FIXTURE_EXEMPT}\n${importer}test('a', () => { build(); });`, fixtures), []);
+  assert.deepEqual(unguardedFixtureImports(`${importer}test('a', { skip: skipWithout(['fx-linen']) }, () => { build(); });`, fixtures), []);
+  assert.deepEqual(unguardedFixtureImports(`${importer}if (!requirePlugins(['fx-linen'])) return;`, fixtures), []);
+  assert.deepEqual(unguardedFixtureImports("const x = require('./plain');", fixtures), []);
+});
+
+test('rule 31 (fixture importers): every core test file that imports a plugin-loading fixture names the plugin or is exempted', () => {
+  const ids = listPlugins().concat(CATALOG_ORDER);
+  const files = {};
+  testFiles(path.join(SERVER_PLUGINS, '..', 'tests')).forEach((file) => { files[file] = fs.readFileSync(file, 'utf8'); });
+  const fixtures = fixtureModules(files, ids);
+  const unmarked = [];
+  Object.entries(files).filter(([file]) => file.endsWith('.test.js')).forEach(([file, source]) => {
+    unguardedFixtureImports(source, fixtures)
+      .forEach((entry) => unmarked.push(`${path.relative(ROOT, file)} → ${entry}`));
+  });
+  assert.deepEqual(unmarked, []);
 });
 
 test('rule 4: a missing plugin is named, a shipped one is not', () => {

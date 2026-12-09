@@ -98,14 +98,18 @@ if (requirePlugins(['domain-privatization'])) {
   for (const [label, compOf, occupied] of negotiatedCases) {
     for (const price of [700, 1000, 1200]) {
       for (const sd of [{ mode: 'percent', value: 50 }, { mode: 'amount', value: 150 }]) {
-        test(`rule 13 — negotiated ${price} + ${sd.mode} ${sd.value}, ${label}: each occupied row equals its single fiche at its negotiated share`, () => {
+        test(`rule 13 — negotiated ${price} + ${sd.mode} ${sd.value}, ${label}: each occupied row equals its single fiche sold at its share of the negotiated nights`, () => {
           const db = seedPercentage('percentage_accommodation');
           const stay = compOf();
           const adults = occupied.reduce((sum, [, n]) => sum + n, 0);
           const plain = fx.quoteOf(db, stay, { adults, kind: 'reservation' });
-          const prices = detailOf(plain.composition).parts.map((part) => cents(part.price));
-          const shares = negotiatedShares(prices, price);
-          const discountShares = sd.mode === 'amount' ? negotiatedShares(shares, sd.value) : null;
+          // Rule 4 (amended 2026-12-09): the negotiated price replaces the NIGHTS, the extra-guest surcharge stays what it is — the single fiche is the property sold at a manual price
+          // on its nights (its share of what the negotiated price holds beyond the surcharges), the stay discount taken on its whole price.
+          const parts = detailOf(plain.composition).parts;
+          const nightsOf = parts.map((part) => part.nights.reduce((sum, n) => sum + cents(n.price), 0));
+          const surcharges = parts.map((part, index) => cents(part.price) - nightsOf[index]);
+          const shares = negotiatedShares(nightsOf, Math.max(0, cents(price) - surcharges.reduce((a, b) => a + b, 0)) / 100);
+          const discountShares = sd.mode === 'amount' ? negotiatedShares(shares.map((share, index) => share + surcharges[index]), sd.value) : null;
           const quote = fx.quoteOf(db, stay, { adults, kind: 'reservation', customPrice: price, stayDiscount: sd });
           const rows = quote.composition.touristTax.perProperty;
           let singles = 0;
@@ -113,8 +117,7 @@ if (requirePlugins(['domain-privatization'])) {
             if (!row.occupied) return;
             const single = calculateReservationQuote({
               ...fx.FICHE, db, propertyId: row.propertyId, adults: row.adults, children: 0, teens: 0, babies: 0, platform: 'direct', kind: 'reservation',
-              // An amount comes off the manual price whole (rule 13: nothing is set aside under a manual price): the single is the property sold at its share less its part of the amount.
-              customPrice: (shares[index] - (discountShares ? discountShares[index] : 0)) / 100, ...(discountShares ? {} : { stayDiscount: sd }),
+              customPrice: shares[index] / 100, stayDiscount: discountShares ? { mode: 'amount', value: discountShares[index] / 100 } : sd,
             });
             const own = rows.find((r) => r.propertyId === row.propertyId);
             assert.equal(own.share, single.touristTaxTotal, `row of property ${row.propertyId}`);

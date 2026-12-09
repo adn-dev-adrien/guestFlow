@@ -330,7 +330,7 @@ function createModel(database, { standaloneVatRate = () => 20, now = () => new D
     }
     const duration = Math.max(0, toMinutes(endTime) - toMinutes(startTime));
     const minUsage = minimumUsageMinutes(resource);
-    if (minUsage > 0 && duration < minUsage) {
+    if (!storedPair && minUsage > 0 && duration < minUsage) {
       return { error: `Durée minimale ${minUsage} min requise`, status: 400 };
     }
     const turnover = Number(resource.turnoverMinutes || 0);

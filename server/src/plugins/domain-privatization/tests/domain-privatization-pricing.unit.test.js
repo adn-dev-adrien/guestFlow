@@ -214,11 +214,14 @@ if (requirePlugins(['domain-privatization'])) {
       [{ propertyId: 1, occupied: false }, { propertyId: 2, occupied: false }, { propertyId: 3, occupied: true, adults: 2 }],
       [{ label: 'Salon', propertyId: 3, beds: 2, adults: 2, children: 0, pricePerPersonNight: 10 }],
     );
-    const billed = priceOf(engine(db, 3, 2));
+    // Composed-stay-solo-parity rule 4 (amended 2026-12-09) — the negotiated price replaces the nights: what it holds beyond the surcharge is shared on the properties' nights and the beds.
+    const nightsOf = (q) => q.nightlyBreakdown.reduce((sum, n) => sum + n.price, 0);
+    const own = engine(db, 3, 2);
     const beds = 2 * 2 * 10;
     const quote = quoteOf(db, { adults: 4, stayComposition: placed, customPrice: 110 });
     const alone = calculateReservationQuote({
-      ...FICHE, db, propertyId: 3, adults: 2, children: 0, teens: 0, babies: 0, platform: 'direct', customPrice: (110 * billed) / (billed + beds + priceOf(engine(db, 1, 0)) + priceOf(engine(db, 2, 0))),
+      ...FICHE, db, propertyId: 3, adults: 2, children: 0, teens: 0, babies: 0, platform: 'direct',
+      customPrice: ((110 - own.extraGuestSurcharge) * nightsOf(own)) / (nightsOf(own) + beds + nightsOf(engine(db, 1, 0)) + nightsOf(engine(db, 2, 0))),
     });
     assert.equal(quote.composition.touristTax.perProperty[0].share, alone.touristTaxTotal);
   });

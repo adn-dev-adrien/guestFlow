@@ -1,7 +1,7 @@
 {
   "id": "domain-privatization",
   "name": "Privatisation du domaine",
-  "version": "1.6.6",
+  "version": "1.6.8",
   "description": "Un devis et une réservation pour tout le domaine : chaque logement et chaque ressource sont fermés aux autres pendant l’événement.",
   "icon": "domain",
   "surfaces": [
@@ -15,6 +15,16 @@
   "guestflow": ">=3.18.0",
   "sdk": "^2.70.0",
   "changelog": {
+    "1.6.8": [
+      "Avec un prix négocié sur un séjour de plusieurs logements, la taxe de séjour au pourcentage ne compte plus le supplément voyageurs : elle est la somme des fiches de chaque logement, avec ou sans remise.",
+      "Demande le SDK 2.70.0 de GuestFlow."
+    ],
+    "1.6.7": [
+      "Sur une fiche ou un devis enregistré, chaque logement du séjour ne s’affiche plus comme « pris » par le séjour lui-même : on peut le décocher puis le recocher.",
+      "Dès qu’un logement occupé du séjour n’a pas encore de caution renseignée, les e-mails n’annoncent plus de caution, au lieu de la somme des autres.",
+      "Le plugin lit lui-même la caution en attente d’un logement, sans passer par un fichier du cœur.",
+      "Demande le SDK 2.70.0 de GuestFlow."
+    ],
     "1.6.6": [
       "Dans une privatisation où un logement reste libre, la remise sur le séjour ne retire plus la part de ce logement de la taxe de séjour des autres, et l’assurance annulation d’un logement se calcule sur sa seule part d’un prix négocié.",
       "Une fois le solde payé, les lignes de taxe de séjour par logement s’alignent sur le total figé ; avec un prix négocié, la remise se répartit selon la part négociée de chaque logement.",

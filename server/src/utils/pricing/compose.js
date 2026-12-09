@@ -258,6 +258,12 @@ function shape(ctx) {
     // `touristTaxOriginalTotal`, which stays the engine's OWN estimate: the fiche displays the
     // withheld one and falls back to the estimate, « Reprendre le calcul » offers the estimate.
     platformTouristTaxWithheld: withheldTouristTax({ withheldTouristTaxEntered, withheldTouristTaxInBrut }),
+    // The platform's own part of the tax, as the fiche prints it struck: what it withheld, else our estimate of the party it sold
+    // (the guests added since are ours, in the complement — platform-added-guests-tourist-tax rule 3). Null when the platform is not the one remitting.
+    touristTaxPlatformAmount: isTouristTaxOfferedByPlatform
+      ? Math.round(100 * (withheldTouristTax({ withheldTouristTaxEntered, withheldTouristTaxInBrut })
+        ?? Math.max(0, originalTouristTax(touristTaxBreakdown) - Number(touristTaxAddedGuestsAmount || 0)))) / 100
+      : null,
     defaultCheckIn: settings.stayClock.defaultCheckIn || '15:00',
     defaultCheckOut: settings.stayClock.defaultCheckOut || '10:00',
     optionLines: finalOptionLines,
