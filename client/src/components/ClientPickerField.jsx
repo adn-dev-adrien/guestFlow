@@ -30,6 +30,7 @@ export default function ClientPickerField({ options, value, onChange, disabled =
       disabled={disabled}
       groupBy={(option) => option.groupLabel || ''}
       getOptionLabel={fullName}
+      getOptionKey={(option) => option.id}
       isOptionEqualToValue={(option, selected) => option.id === selected?.id}
       filterOptions={(list, { inputValue }) => list.filter((option) => matchesSearch(option.searchText, inputValue))}
       noOptionsText="Aucun client trouvé"

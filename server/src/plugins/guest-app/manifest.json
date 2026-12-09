@@ -1,7 +1,7 @@
 {
   "id": "guest-app",
   "name": "Application clients",
-  "version": "1.23.3",
+  "version": "1.23.4",
   "description": "L’application « Mon séjour » des clients : livret d’accueil, portail, Soliomap et boutique du séjour.",
   "icon": "door",
   "surfaces": [
@@ -23,6 +23,11 @@
   "guestflow": ">=3.10.0",
   "sdk": "^2.70.0",
   "changelog": {
+    "1.23.4": [
+      "Studio : l’adresse de l’app clients s’affiche en lecture seule, avec un lien vers Paramètres › Intégrations, où elle se saisit.",
+      "Les écrans Infos du logement et du bain n’impriment plus « Contacts » deux fois.",
+      "Demande le SDK 2.70.0 de GuestFlow."
+    ],
     "1.23.3": [
       "« Envoyer la confirmation » d’une séance « Mon bain » dit pourquoi l’envoi est refusé (séance annulée, bon introuvable) et nomme le modèle désactivé sans le confondre avec un autre.",
       "Demande le SDK 2.70.0 de GuestFlow."
@@ -36,7 +41,6 @@
     ],
     "1.23.1": [
       "L’écran de fin de « Mon bain » se comporte comme celui des logements : plus de barre d’onglets, et un bouton « Infos pratiques » ouvre le livret quand il est actif.",
-      "Les vérifications automatiques de l’application clients laissent plus de temps aux machines lentes, pour ne plus échouer sans raison.",
       "Une heure d’arrivée payée par carte alors que la fiche porte déjà cette heure est signalée « à rembourser » et l’équipe est prévenue, au lieu de rester « Payée ».",
       "Une heure d’arrivée en attente de paiement n’apparaît plus une seconde fois dans « Commandes en cours » : la carte d’arrivée la montre déjà.",
       "L’appli garde à jour sur l’appareil la photo du domaine, les icônes et les polices quand une version les change.",
@@ -45,7 +49,6 @@
       "Les commandes de « Mon bain » se listent de la plus récente à la plus ancienne, et le panier parle de la séance (« pendant votre séance ») au lieu du séjour.",
       "Une commande réglée par carte après son heure de livraison passe à l’heure suivante de la séance, avec l’avis habituel.",
       "Studio : la liste du Livret ne déborde plus sur un téléphone.",
-      "L’adresse de l’app manquante est indiquée là où elle se saisit (Studio › Application).",
       "L’aperçu de la carte du bain reprend les mots de l’appli (« 19 h–21 h », « Coming up »).",
       "Un espace « Mon bain » dont la ressource n’est plus vendue aux extérieurs cesse de fonctionner, comme il disparaissait déjà du Studio.",
       "Un Studio resté ouvert pendant une mise à jour se recharge une fois si un fichier a disparu.",

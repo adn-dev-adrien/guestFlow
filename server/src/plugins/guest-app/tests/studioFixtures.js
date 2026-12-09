@@ -25,7 +25,7 @@ async function startStudio({ subjects: only = null, api = {}, bath = Boolean(cre
     db.prepare('UPDATE resources SET sellableExternally = 1 WHERE id = ?').run(BATH_ID);
   }
   const settings = memorySettings({ appName: 'Domaine Solio' });
-  const declared = [createEstablishmentSubject({ settingsStore: () => settings, publicUrl: () => 'https://gestion.example.test' }), createLodgingSubject({ db: () => db }), ...(bath ? [createBathSubject({ db: () => db })] : [])];
+  const declared = [createEstablishmentSubject({ settingsStore: () => settings }), createLodgingSubject({ db: () => db }), ...(bath ? [createBathSubject({ db: () => db })] : [])];
   const list = only || declared;
   const ctx = await startApi(db, {
     settingsStore: () => settings,

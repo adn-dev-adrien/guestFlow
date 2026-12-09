@@ -110,6 +110,24 @@ export function coreRemovals(before, after, { sdkBefore = null, sdkAfter = null 
   return hostRemovals(before, after);
 }
 
+/**
+ * Rule 35 (reading of 2026-12-09) — what `coreModules.json` gained since the previous tag without a line in
+ * `coreModuleHistory.json` above that tag's SDK: the floor test only trusts what the history records.
+ * → ['module', 'module#name']
+ */
+export function coreUnrecorded(before, after, history, { sdkBefore = null } = {}) {
+  const above = (history.added || []).filter(({ version }) => !sdkBefore || cmp(triple(version), triple(sdkBefore)) > 0);
+  const recordedModules = new Set(above.flatMap(({ modules }) => modules || []));
+  const recordedNames = new Set(above.flatMap(({ names }) => Object.entries(names || {}).flatMap(([m, list]) => list.map((n) => `${m}#${n}`))));
+  const out = [];
+  for (const [module, names] of Object.entries(after || {})) {
+    if (!Array.isArray(names)) continue;
+    if (!(module in (before || {}))) { if (!recordedModules.has(module)) out.push(module); continue; }
+    names.filter((n) => !before[module].includes(n) && !recordedNames.has(`${module}#${n}`)).forEach((n) => out.push(`${module}#${n}`));
+  }
+  return out;
+}
+
 const triple = (v) => String(v).split('-')[0].split('.').map(Number);
 const cmp = (a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2];
 
@@ -352,6 +370,13 @@ function main() {
   if (coreLost.length) {
     process.stderr.write(`✗ ${CORE_JSON} lost since ${base}: ${coreLost.join(', ')}.\n`
       + '  A published plugin may call them: keep them, or raise the SDK major version (server/src/plugins/sdk/version.js).\n');
+    return 1;
+  }
+  const coreUnlisted = coreBefore ? coreUnrecorded(coreBefore, JSON.parse(fs.readFileSync(path.join(ROOT, CORE_JSON), 'utf8')),
+    JSON.parse(readOr('server/src/plugins/sdk/coreModuleHistory.json') || '{}'), { sdkBefore }) : [];
+  if (coreUnlisted.length) {
+    process.stderr.write(`✗ ${CORE_JSON} gained since ${base} without a line in coreModuleHistory.json: ${coreUnlisted.join(', ')}.\n`
+      + '  Record each under the SDK minor that ships it (the plugins\' floor test reads that file).\n');
     return 1;
   }
   if (violations.length || undocumented.length) {

@@ -1,0 +1,1 @@
+- Two clients with the same name are two rows in the client pickers (no duplicate-key error), and a client with no e-mail is listed without a trailing dash.

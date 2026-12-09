@@ -283,6 +283,11 @@ fonctionnement que pour les logements pour les ajouts d'option ou service durant
     `reservationSettlement.js`, the SAS departure commit); where it is keyed by `reservationId`, it is generalised to a
     sale context rather than copied. Reconciliation (rules 28, 30) and the books follow the money of each bucket.
 
+42. **The client search of the fiche tells two clients apart** _(added 2026-12-09, audit plugins-misc-5)_. The `ClientSectionCard`
+    search keys its options by client `id`, never by the label, so two clients with the same name are two rows (no duplicate-key
+    error, no omitted row). A client with no e-mail is listed by its name alone: no bare « — ». Test:
+    `ClientSectionCard.homonyms.test.jsx`.
+
 **Edge cases**
 - Unknown or deleted booking id → the page's `ErrorAlert` « Réservation introuvable. » with the back arrow; no blank page.
 - `/passages/nouveau` without a valid `resource` → `ErrorAlert` with the back arrow.

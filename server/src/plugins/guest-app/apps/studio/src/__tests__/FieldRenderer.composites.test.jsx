@@ -236,7 +236,7 @@ describe('places', () => {
 // specs/guest-app/guest-app-demo-mode.md rules 1, 2 — the demo link and its QR; the posters are guest-app.md rule 48's QR codes.
 describe('demoLink and posters', () => {
   const demoProps = {
-    unavailable: 'Adresse de l’app clients à renseigner.', copyLabel: 'Copier le lien', openLabel: 'Ouvrir', regenerateLabel: 'Régénérer le lien', qrAlt: 'QR code du lien de démo',
+    unavailable: 'Adresse de l’app clients à renseigner dans Paramètres › Intégrations.', copyLabel: 'Copier le lien', openLabel: 'Ouvrir', regenerateLabel: 'Régénérer le lien', qrAlt: 'QR code du lien de démo',
     notices: { copied: 'Lien copié.', regenerated: 'Nouveau lien : l’ancien ne s’ouvre plus.', copyFailed: 'Copie impossible.' },
     confirm: { title: 'Régénérer le lien de démo ?', message: 'L’ancien lien ne s’ouvrira plus.', confirmLabel: 'Régénérer' },
   };
@@ -257,7 +257,7 @@ describe('demoLink and posters', () => {
 
   it('says why when the app has no address yet', () => {
     renderStudio(<Host descriptor={field({ key: 'demoLink', type: 'demoLink', value: null, props: demoProps })} />);
-    expect(screen.getByText('Adresse de l’app clients à renseigner.')).toBeInTheDocument();
+    expect(screen.getByText('Adresse de l’app clients à renseigner dans Paramètres › Intégrations.')).toBeInTheDocument();
   });
 
   it('each lodging\'s poster links to the PDF, « Régénérer » asks first, a lodging out of the app has no QR', async () => {

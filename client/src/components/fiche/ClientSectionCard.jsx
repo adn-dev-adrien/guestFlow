@@ -105,7 +105,8 @@ export default function ClientSectionCard({
             {renderSearch ? renderSearch({ autoFocus: searchOpen }) : (
             <Autocomplete
               options={clients}
-              getOptionLabel={(c) => c.id ? `${c.lastName} ${c.firstName} — ${c.email}` : ''}
+              getOptionLabel={(c) => (c.id ? [`${c.lastName} ${c.firstName}`, c.email].filter(Boolean).join(' — ') : '')}
+              getOptionKey={(c) => c.id}
               value={clients.find((c) => c.id === clientId) || null}
               onInputChange={(_, val, reason) => { if (reason === 'input') onSearchInput(val); }}
               onChange={(_, val) => { if (val) { onPick(val); onSearchOpenChange(false); } }}

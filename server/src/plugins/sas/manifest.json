@@ -1,7 +1,7 @@
 {
   "id": "sas",
   "name": "Arrivée et départ guidés",
-  "version": "1.16.2",
+  "version": "1.16.3",
   "description": "Le sas pas à pas de l’accueil et du départ.",
   "icon": "door",
   "surfaces": [
@@ -11,8 +11,12 @@
   ],
   "requires": [],
   "guestflow": ">=3.9.0",
-  "sdk": "^2.59.0",
+  "sdk": "^2.70.0",
   "changelog": {
+    "1.16.3": [
+      "Les actions « Reçue », « Pas de caution », « CB / Chèque » et « Liquide » de l’accueil laissent leur ligne dans l’historique : le cœur qui les écrit est celui de GuestFlow 4.24 ; sur un cœur plus ancien, le plugin n’est plus proposé.",
+      "Demande le SDK 2.70.0 de GuestFlow."
+    ],
     "1.16.2": [
       "Valider le sas d’arrivée ou de départ vaut une sauvegarde de la fiche : le lien « Régler ma note » devenu périmé est retiré et l’agenda est mis à jour.",
       "Demande le SDK 2.59.0 de GuestFlow."
