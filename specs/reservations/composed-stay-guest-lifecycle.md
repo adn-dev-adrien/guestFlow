@@ -114,7 +114,7 @@ for the guest, it simply accepts the whole party. Mobile only (the guest app).
 
 ## 7. Test plan
 
-Server (`plugins/domain-privatization/tests/`, 4 new files, 29 tests, plus the shared non-test fixture `composedStayGuestFixture.js`):
+Server (`plugins/domain-privatization/tests/`, 5 new files, 32 tests, plus the shared non-test fixture `composedStayGuestFixture.js`):
 
 - [x] `composed-stay-guest-app-orders.unit.test.js` (14) — rules 1, 3, 4, 5: a breakfast for the party merges into the lead's line (not the first one) and is not refused, and is billed for the party (10 persons, 90 EUR, not the lead's 8 places / 72 EUR) as a new line or on a line following the party (the earlier morning stays at the lead's 6, the order's own line serves the party); a morning another line held is held by one line only (billed once); a per-person article sold for 10 bills 50 EUR; the shop, the quote and the order show 80 for a stay-wide article (lead 30); the arrival-time change's lines are scoped; the stay-wide line takes it when the stay has one and the shop reads the mornings of both; a stay with no breakfast gets one on the lead; lines the app sells are scoped (lead price / stay-wide highest price); free units read the composed keys and none on a privatization; a one-property stay unchanged (unscoped lines, line persons kept).
 - [x] `composed-stay-guest-app-name.unit.test.js` (5) — rule 2: `composedStayName` FR/EN, `/me` and `/lodging` « Le domaine » with the lead's house, multi « La Granja and L'Estiva » in English, the staff push opens with the stay's name, the promise « Livrée au domaine » / « Delivered to the estate »; one-property stay unchanged.
