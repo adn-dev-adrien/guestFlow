@@ -59,9 +59,9 @@ the stock projection + shortage alert follow.
    linen accumulated since the previous trip (« on apporte le linge sale qu'on a »). No partial
    drop-off.
 4. **Pick-up = all, or a declared part.** The record holds `pickUpAll` (default **true**) and, when
-   false, seven non-negative integers — the quantities actually taken back per linen type
+   false, eight non-negative integers — the quantities actually taken back per linen type
    (`singleBeds`, `doubleBeds`, `babyBeds`, `largeTowels`, `mediumTowels`, `smallTowels`,
-   `bathMats`). What is not taken **stays at the laundry** and comes back on the next trip (rule 8).
+   `bathMats`, `bathrobes`). What is not taken **stays at the laundry** and comes back on the next trip (rule 8).
 5. **Declared quantities are capped at what is at the laundry.** The summary and the engine take
    `min(atLaundry[type], declared[type])` per type at compute time — one can never fetch more than
    what is there, even if reservations changed after the trip was recorded.
@@ -91,7 +91,7 @@ the stock projection + shortage alert follow.
    trip's window widens across it. An extra trip cannot be skipped — delete it.
 10. **Summary payload.** `GET /api/planning/laundry` now lists the extra trips of the range next to
     the regular days, chronologically. Every entry gains `kind: 'regular' | 'extra'`; extra entries
-    add `pickUpAll: boolean` and `leftAtLaundry: { seven types }`. `dropOff.incomplete` (stays that
+    add `pickUpAll: boolean` and `leftAtLaundry: { eight types }`. `dropOff.incomplete` (stays that
     declare linen without a quantity) is computed for extra trips with the same window.
 
 ### 3.3 Stock engine (`simulateInventory`)
@@ -224,7 +224,7 @@ the stock projection + shortage alert follow.
 |---|---|---|
 | **Consumed (existing generic)** | `PageActionBar` (`actionsBefore`), `DateField`, `QuantityField` (`max`), `ConfirmDialog`, MUI `Dialog` / `Radio` / `Chip` / `IconButton` / `Tooltip` | All pre-existing. |
 | **Created (new generic)** | `utils/formatLinen.js` | Presentational formatters (pluralisation, zero omission) for the per-type linen block every laundry endpoint emits — a second consumer (the dialog) justified extracting them from the card. |
-| **Specific (kept feature-local)** | `LaundryExtraTripDialog`, `LaundryDayCard` extension | Both carry the laundry domain (French copy, seven-type payload, pool semantics). |
+| **Specific (kept feature-local)** | `LaundryExtraTripDialog`, `LaundryDayCard` extension | Both carry the laundry domain (French copy, eight-type payload, pool semantics). |
 
 ### 4.3 API contract
 
