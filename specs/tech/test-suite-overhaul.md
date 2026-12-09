@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved |
+| **Status** | Implemented — phase 1 delivered 2026-12-09 (PR of the December loop); phases 2–9 planned in §10, each ships in its own PR |
 | **Branch** | `feature/test-suite-overhaul-p1` (one branch per phase, §10) |
 | **Created** | 2026-12-09 |
 | **Author** | Adrien |
