@@ -13,6 +13,10 @@ const MODULES = Object.freeze([
   {
     key: 'shop', on: true, label: { fr: 'Boutique', en: 'Shop' }, icon: 'shop', hint: 'Les options proposées de la ressource, vendues pendant la séance.', unmet: 'Sans tuile tant qu’aucune option proposée n’est en vente.',
   },
+  // specs/guest-app/guest-app-establishment-contacts-and-directions.md rule 11 — the « Venir au domaine » card of « Ma séance » has its own switch; no tile.
+  {
+    key: 'comeToEstate', on: true, label: { fr: 'Venir au domaine', en: 'Getting to the estate' }, icon: 'directions', hint: 'Une carte sur l’accueil, de deux jours avant la séance jusqu’à l’arrivée. Pas de tuile.', unmet: 'Sans carte tant que le nom et la position manquent (Réglages › Établissement).',
+  },
   {
     key: 'booklet', on: true, label: { fr: 'Infos pratiques', en: 'Good to know' }, icon: 'booklet', hint: 'Les pages publiées du livret de ce bain (écran Livret).', unmet: 'Sans tuile tant qu’aucune page du livret n’est publiée (écran Livret).',
   },
@@ -21,10 +25,6 @@ const MODULES = Object.freeze([
   },
   {
     key: 'contacts', on: false, label: { fr: 'Urgences & contacts', en: 'Emergency & contacts' }, icon: 'contacts', hint: 'Les contacts de Réglages › Établissement.', unmet: 'Sans tuile tant qu’aucun contact n’est saisi dans Réglages › Établissement.',
-  },
-  // specs/guest-app/guest-app-establishment-contacts-and-directions.md rule 11 — the « Venir au domaine » card of « Ma séance » has its own switch; no tile.
-  {
-    key: 'comeToEstate', on: true, label: { fr: 'Venir au domaine', en: 'Getting to the estate' }, icon: 'directions', hint: 'Une carte sur l’accueil, de deux jours avant la séance jusqu’à l’arrivée. Pas de tuile.', unmet: 'Sans carte tant que le nom et la position manquent (Réglages › Établissement).',
   },
 ]);
 

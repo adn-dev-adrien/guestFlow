@@ -4,7 +4,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { sessionCardShows } = require('../comeToEstate');
-const { paris } = require('./guestAppFixtures');
+const { paris, setEstate } = require('./guestAppFixtures');
 const { DAY, move, startBath } = require('./bathSessionFixtures');
 
 async function withBath(fn) {
@@ -47,8 +47,7 @@ test('rule 10bis: /me carries the card from the server — none without a destin
   await ctx.open();
   const me = async () => (await ctx.call('GET', '/public/v1/guest/me')).body.data;
   assert.equal((await me()).comeToEstate, undefined, 'no destination: no card');
-  ctx.settings.set('arrivalName', 'Domaine Solio');
-  ctx.settings.set('arrivalPosition', '42.0,9.0');
+  setEstate(ctx.db, { name: 'Domaine Solio', position: '42.0, 9.0' });
   const before = await me();
   assert.equal(before.comeToEstate.title, 'Venir au domaine');
   assert.equal(before.comeToEstate.detail, 'Domaine Solio');
@@ -69,8 +68,7 @@ test('rule 10bis: /me carries the card from the server — none without a destin
 }));
 
 test('rule 10bis: never validated, the card goes at the session’s end; never in the ended phase', () => withBath(async (ctx) => {
-  ctx.settings.set('arrivalName', 'Domaine Solio');
-  ctx.settings.set('arrivalPosition', '42.0,9.0');
+  setEstate(ctx.db, { name: 'Domaine Solio', position: '42.0, 9.0' });
   move(ctx, DAY, '20:30');
   await ctx.open();
   const me = async () => (await ctx.call('GET', '/public/v1/guest/me')).body.data;

@@ -21,10 +21,14 @@ function settingsOn(db) {
   return model;
 }
 
-/** Rule 3 — the list every lodging and every bath shows as its `contacts`: `[{ name, role, phone, whatsapp, email }]`, in the operator's order. */
+/**
+ * Rule 3 — the list every lodging and every bath shows as its `contacts`, in the operator's order: `{ name }` plus the role, phone, WhatsApp and e-mail the row
+ * holds (an empty one is left out, so a payload keeps the shape it had when a contact was typed in the Studio).
+ */
 function guestContactsOf(db) {
   const settings = settingsOn(db);
-  return settings ? settings.guestContacts() : [];
+  const rows = settings ? settings.guestContacts() : [];
+  return rows.map((row) => Object.fromEntries(['name', 'role', 'phone', 'whatsapp', 'email'].filter((key) => key === 'name' || row[key]).map((key) => [key, row[key]])));
 }
 
 /** Rule 8 — `{ name, position, placeId }` as typed in Réglages (each '' when not set); `comeToEstate.destinationOf` judges it. */

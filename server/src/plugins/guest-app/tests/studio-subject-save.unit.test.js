@@ -22,14 +22,14 @@ const stored = (db, type, id) => JSON.parse(db.prepare('SELECT valuesJson FROM g
 
 test('rule 10: a saved screen answers the fresh screen and the instance’s state; the values land in the generic store, the password encrypted', run(async ({ put, db }) => {
   const res = await put('lodging', 1, 'infos', {
-    enabled: true, heroMediaId: null, 'wifi.available': true, 'wifi.network': 'Granja', 'wifi.password': 'sapin42', 'wifi.note': '', contacts: [{ name: 'Adrien', phone: '0600000000' }],
+    enabled: true, heroMediaId: null, 'wifi.available': true, 'wifi.network': 'Granja', 'wifi.password': 'sapin42', 'wifi.note': '',
   });
   assert.equal(res.status, 200);
   assert.deepEqual(res.body.instance, { enabled: true, stateLabel: null });
   assert.equal(res.body.screen.key, 'infos');
   const values = stored(db, 'lodging', 1);
   assert.equal(values.enabled, true);
-  assert.deepEqual(values.contacts, [{ name: 'Adrien', phone: '0600000000' }], 'an empty optional field is not stored');
+  assert.equal(Object.prototype.hasOwnProperty.call(values, 'contacts'), false, 'the contacts are the core settings’, never a lodging’s value');
   assert.match(values.wifi.passwordEncrypted, /^enc:v1:/);
   assert.equal(JSON.stringify(values).includes('sapin42'), false);
   assert.equal(createLodgingsModel(db).get(1).wifi.password, 'sapin42', 'the model decrypts it for the guests');
@@ -47,18 +47,16 @@ test('rule 10: the first time a lodging enters the app it gets its code and the 
 test('rule 11: a refusal is 422 { message, errors } and the errors are keyed by the path of the field, down into the rows', run(async ({ put, db, screen, fieldOf }) => {
   await put('lodging', 1, 'infos', { 'wifi.available': true, 'wifi.network': 'Granja', 'wifi.password': '', 'wifi.note': '' });
   const res = await put('lodging', 1, 'infos', {
-    'wifi.available': true, 'wifi.network': '', 'wifi.password': 'x'.repeat(129), contacts: [{ name: 'Ok' }, { name: '  ', phone: '1' }, { name: 'N'.repeat(81) }],
+    'wifi.available': true, 'wifi.network': '', 'wifi.password': 'x'.repeat(129),
   });
   assert.equal(res.status, 422);
-  assert.deepEqual(Object.keys(res.body.errors).sort(), ['contacts.1.name', 'contacts.2.name', 'wifi.network', 'wifi.password']);
+  assert.deepEqual(Object.keys(res.body.errors).sort(), ['wifi.network', 'wifi.password']);
   assert.equal(res.body.errors['wifi.network'], 'Le nom du réseau est obligatoire quand le wifi est disponible.');
   assert.equal(res.body.errors['wifi.password'], 'Mot de passe : 128 caractères au plus.');
-  assert.equal(res.body.errors['contacts.2.name'], 'Nom : 80 caractères au plus.');
   assert.equal(res.body.message, Object.values(res.body.errors)[0]);
   // all or nothing: the valid network sent beside the refused ones was not written, and the first save stands
   const { body } = await screen('lodging', 1, 'infos');
   assert.equal(fieldOf(body, 'wifi.network').value, 'Granja');
-  assert.equal(stored(db, 'lodging', 1).contacts.length, 0);
 }));
 
 test('rule 11: a field hidden by `visibleWhen` is neither judged nor written — no wifi, no network required', run(async ({ put, db }) => {
@@ -68,16 +66,16 @@ test('rule 11: a field hidden by `visibleWhen` is neither judged nor written —
   assert.deepEqual([stored(db, 'lodging', 1).wifi.available, stored(db, 'lodging', 1).wifi.network], [false, 'Granja']);
 }));
 
-test('rule 11: a bath’s refused address is marked on its own field with the server’s sentence; the contacts a bath could not enter are saved', run(async ({ put, db }) => {
+test('rule 11: a bath’s refused address is marked on its own field with the server’s sentence; the contacts are not the bath’s to save', run(async ({ put, db }) => {
   const refused = await put('bath', 5, 'infos', { giftUrl: 'http://cadeaux.example.test', bookUrl: 'https://reserver.example.test' });
   assert.deepEqual([refused.status, refused.body.errors], [422, { giftUrl: 'L’adresse doit commencer par https://.' }]);
   assert.equal(refused.body.message, 'L’adresse doit commencer par https://.');
   const saved = await put('bath', 5, 'infos', {
-    enabled: true, giftUrl: 'https://cadeaux.example.test', bookUrl: '', contacts: [{ name: 'Accueil', phone: '0475000000' }],
+    enabled: true, giftUrl: 'https://cadeaux.example.test', bookUrl: '',
   });
   assert.equal(saved.status, 200);
   const space = createBathSpacesModel(db).get(5);
-  assert.deepEqual([space.enabled, space.giftUrl, space.bookUrl, space.contacts], [true, 'https://cadeaux.example.test', '', [{ name: 'Accueil', phone: '0475000000' }]]);
+  assert.deepEqual([space.enabled, space.giftUrl, space.bookUrl, space.contacts], [true, 'https://cadeaux.example.test', '', []]);
   assert.equal(db.prepare('SELECT COUNT(*) AS n FROM guest_booklet_placements WHERE propertyId = -5').get().n, 0, 'a bath is seeded no pages, as before');
 }));
 
@@ -172,15 +170,15 @@ test('rule 7: the Domotique save is judged by the blocks’ own validator, every
 }));
 
 test('rule 27: the former routes and the new store agree — a write through one is read by the other', run(async ({ call, put, screen, fieldOf }) => {
-  await call('PUT', '/api/guest-app/lodgings/1', { enabled: true, wifi: { available: true, network: 'Ancien', password: 'p' }, contacts: [{ name: 'Via l’ancienne route' }] });
+  await call('PUT', '/api/guest-app/lodgings/1', { enabled: true, wifi: { available: true, network: 'Ancien', password: 'p' } });
   const infos = (await screen('lodging', 1, 'infos')).body;
-  assert.deepEqual([fieldOf(infos, 'enabled').value, fieldOf(infos, 'wifi.network').value, fieldOf(infos, 'contacts').value], [true, 'Ancien', [{ name: 'Via l’ancienne route' }]]);
+  assert.deepEqual([fieldOf(infos, 'enabled').value, fieldOf(infos, 'wifi.network').value], [true, 'Ancien']);
   await put('lodging', 1, 'infos', { 'wifi.network': 'Nouveau' });
   const kept = (await call('GET', '/api/guest-app/lodgings/1')).body.wifi;
   assert.deepEqual([kept.network, kept.available], ['Nouveau', true], 'a draft that names one wifi field leaves the switch as it was');
-  await call('PUT', '/api/guest-app/bath-spaces/5', { enabled: true, contacts: [{ name: 'Bain' }], giftUrl: 'https://c.example.test' });
+  await call('PUT', '/api/guest-app/bath-spaces/5', { enabled: true, giftUrl: 'https://c.example.test' });
   const bath = (await screen('bath', 5, 'infos')).body;
-  assert.deepEqual([fieldOf(bath, 'giftUrl').value, fieldOf(bath, 'contacts').value], ['https://c.example.test', [{ name: 'Bain' }]]);
+  assert.equal(fieldOf(bath, 'giftUrl').value, 'https://c.example.test');
 }));
 
 test('rule 11: a save that does not name a required field still needs it once the draft shows it — the pickup place, the wifi network (as the former routes refused)', run(async ({ put, settings, db }) => {
@@ -195,9 +193,9 @@ test('rule 11: a save that does not name a required field still needs it once th
 }));
 
 test('rule 25: until the former columns are dropped, a save mirrors them — the previous release would read the same lodging and the same bath', run(async ({ put, db }) => {
-  await put('lodging', 1, 'infos', { enabled: true, 'wifi.available': true, 'wifi.network': 'Granja', 'wifi.password': 'sapin42', contacts: [{ name: 'Adrien' }] });
-  const lodging = db.prepare('SELECT enabled, wifiAvailable, wifiNetwork, wifiPasswordEncrypted, contactsJson FROM guest_app_lodgings WHERE propertyId = 1').get();
-  assert.deepEqual([lodging.enabled, lodging.wifiAvailable, lodging.wifiNetwork, JSON.parse(lodging.contactsJson)], [1, 1, 'Granja', [{ name: 'Adrien' }]]);
+  await put('lodging', 1, 'infos', { enabled: true, 'wifi.available': true, 'wifi.network': 'Granja', 'wifi.password': 'sapin42' });
+  const lodging = db.prepare('SELECT enabled, wifiAvailable, wifiNetwork, wifiPasswordEncrypted FROM guest_app_lodgings WHERE propertyId = 1').get();
+  assert.deepEqual([lodging.enabled, lodging.wifiAvailable, lodging.wifiNetwork], [1, 1, 'Granja']);
   assert.match(lodging.wifiPasswordEncrypted, /^enc:v1:/, 'never in clear');
   assert.equal((await put('bath', 5, 'infos', { enabled: true, bookUrl: 'https://example.test/bain' })).status, 200);
   const bath = db.prepare('SELECT enabled, bookUrl FROM guest_app_bath_spaces WHERE resourceId = 5').get();

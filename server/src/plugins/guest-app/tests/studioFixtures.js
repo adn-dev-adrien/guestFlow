@@ -1,7 +1,7 @@
 // Shared fixture of the Studio-subject suites (specs/guest-app/guest-app-studio-subject-interface.md §7). Not a test file: the plugin's real routers on an in-memory database,
 // with the three subjects the spec ships — the lodging (the core's declaration), the bath (hourly-resources') and the establishment (guest-app's own) — declared by hand.
 const {
-  addOption, addResource, addStay, freshDb, openService, sell, startApi,
+  addOption, addResource, addStay, freshDb, openService, sell, setEstate, startApi,
 } = require('./guestAppFixtures');
 const { memorySettings } = require('../index');
 const { createEstablishmentSubject } = require('../studio/establishmentSubject');
@@ -44,5 +44,5 @@ async function startStudio({ subjects: only = null, api = {}, bath = Boolean(cre
 }
 
 module.exports = {
-  ADMIN, BATH_ID, STUDIO, addOption, addStay, openService, sell, startStudio,
+  ADMIN, BATH_ID, STUDIO, addOption, addStay, openService, sell, setEstate, startStudio,
 };
