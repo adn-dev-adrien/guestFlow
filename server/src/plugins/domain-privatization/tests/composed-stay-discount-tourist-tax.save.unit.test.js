@@ -1,4 +1,4 @@
-// specs/reservations/composed-stay-solo-parity.md rule 4 + specs/devis/devis-discount-line.md rule 2 (loop Dec r2 privatization-6 = finance-devis-12) — a saved composed devis with a
+// specs/reservations/composed-stay-solo-parity.md rule 13 + specs/devis/devis-discount-line.md rule 19 (loop Dec r2 privatization-6 = finance-devis-12) — a saved composed devis with a
 // stay discount stores the lowered percentage tourist tax, its saved per-property parts follow, and the quote route answers what the save stores (accommodation honours the stay discount).
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -30,7 +30,7 @@ if (requirePlugins(['domain-privatization'])) {
     { stayDiscountMode: 'amount', stayDiscountValue: 77 },
     { stayDiscountMode: 'amount', stayDiscountValue: 50 },
   ]) {
-    test(`rule 4 — a saved devis with ${form.stayDiscountMode} ${form.stayDiscountValue} stores a lower percentage tax, parts and total agree`, () => {
+    test(`rule 13 — a saved devis with ${form.stayDiscountMode} ${form.stayDiscountValue} stores a lower percentage tax, parts and total agree`, () => {
       const full = create(form);
       const plain = none();
       assert.ok(Number(full.touristTaxTotal) > 0);
@@ -43,7 +43,7 @@ if (requirePlugins(['domain-privatization'])) {
     { stayDiscountMode: 'percent', stayDiscountValue: 10 },
     { stayDiscountMode: 'amount', stayDiscountValue: 77 },
   ]) {
-    test(`rule 4 — the quote route with ${form.stayDiscountMode} ${form.stayDiscountValue} totals what the save stores (accommodation and tax)`, () => {
+    test(`rule 13 — the quote route with ${form.stayDiscountMode} ${form.stayDiscountValue} totals what the save stores (accommodation and tax)`, () => {
       const router = fx.registry.get(fx.ID).mounts.find((m) => m.path === '/api/privatizations').router;
       const layer = router.stack.find((l) => l.route && l.route.path === '/quote');
       offset += 4;

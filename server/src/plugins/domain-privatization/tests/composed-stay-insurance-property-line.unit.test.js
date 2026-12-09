@@ -22,7 +22,7 @@ if (requirePlugins(['domain-privatization'])) {
 
   for (const mode of ['multi', 'privatization']) {
     for (const extra of [{}, { discountPercent: 10 }, { customPrice: 700 }]) {
-      test(`rule 1 — ${mode} ${JSON.stringify(extra)}: a line on each property bills what the two single fiches bill, and what the stay-wide line bills`, () => {
+      test(`rule 4 — ${mode} ${JSON.stringify(extra)}: a line on each property bills what the two single fiches bill, and what the stay-wide line bills`, () => {
         const db = setup(1);
         const comp = { plugin: fx.ID, mode, properties: [{ propertyId: fx.GRANJA, occupied: true, adults: 5 }, { propertyId: fx.AVENTURA, occupied: true, adults: 4 }], extraBeds: [] };
         const onProperties = fx.quoteOf(db, comp, {

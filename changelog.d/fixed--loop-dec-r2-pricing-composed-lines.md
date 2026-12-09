@@ -1,0 +1,1 @@
+- On a composed stay, a « % du séjour » line (cancellation insurance) sold on a property is a percentage of that property's own accommodation, and an app breakfast order for fewer persons than the line it would join bills its new mornings for the persons asked.

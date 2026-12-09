@@ -59,6 +59,7 @@ reminder becomes urgent and is pinned above the day until it is declared.
 9. **Admin only**, like every attention subject (the call is never made for a reception-only account).
 10. **A failed read is named, not hidden**: the source follows rule 20 of `shell-and-home-day-first.md` (listed in
     `unavailable`), no failure summary.
+11. **The reminder reads our rows still to declare, nothing else** (loop Dec r2 finance-devis-14). `getDeclarationsDue` asks the report for `dueOnly` (an internal option, never a query parameter): no platform-remitted stay and no stay frozen at 0 € of a platform is read or priced, a stay already ticked as declared is neither listed nor replayed through the engine, and the platform label of a key is looked up once per report. `declarableRowsCount`, `remainingAmount` and the line's `staysCount` — now **the stays still to declare** of that (month, logement) — are the same figures the page shows for `declaration=todo`. The cost of the source is what remains to declare, never the history (`tourist-tax-declaration-due.cost`).
 
 ## 4. Architecture
 

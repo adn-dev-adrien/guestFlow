@@ -1,4 +1,4 @@
-// specs/devis/devis-discount-line.md rule 2 + specs/pricing/pricing-components.md rule 30 (loop Dec r2 finance-devis-11) — a line gesture on a stay with an AMOUNT discount and a
+// specs/devis/devis-discount-line.md rule 19 (loop Dec r2 finance-devis-11) — a line gesture on a stay with an AMOUNT discount and a
 // PERCENTAGE tourist tax moves the tax by the same delta as the money it moves: the stored `touristTaxTotal` follows the solde, nothing is declared that was not collected.
 process.env.DB_PATH = ':memory:';
 process.env.TZ = 'Europe/Paris';
@@ -21,7 +21,7 @@ const cents = (euros) => Math.round(Number(euros) * 100);
 
 for (const gesture of ['offer', 'remove']) {
   {
-    test(`rule 30 — ${gesture} on Prestation of a 300 € off percentage-tax stay: the stored tax follows the solde, paid after the gesture`, { skip: skipWithout(['accounting-export']) }, () => {
+    test(`rule 19 — ${gesture} on Prestation of a 300 € off percentage-tax stay: the stored tax follows the solde, paid after the gesture`, { skip: skipWithout(['accounting-export']) }, () => {
       const stay = fiche(PCT, 'direct', { customOptions: [free(400, 'Prestation')], stayDiscountMode: 'amount', stayDiscountValue: 300 });
       assert.equal(Number(row(stay.id).touristTaxTotal), 19.08);
       const ref = extraSale.saleDetailOf(stay.id).lines.find((line) => line.label === 'Prestation').ref;
@@ -38,7 +38,7 @@ for (const gesture of ['offer', 'remove']) {
   }
 }
 
-test('rule 30 — a line sold by the SAS / shop pipeline is collected at arrival, outside the discount base: the tax and the solde stay as they were', { skip: skipWithout(['accounting-export']) }, () => {
+test('rule 19 — a line sold by the SAS / shop pipeline is collected at arrival, outside the discount base: the tax and the solde stay as they were', { skip: skipWithout(['accounting-export']) }, () => {
   const stay = fiche(PCT, 'direct', { customOptions: [free(400, 'Prestation')], stayDiscountMode: 'amount', stayDiscountValue: 300 });
   const before = row(stay.id);
   const sold = extraSale.sell(stay.id, [{ articleRef: 'custom', label: 'Panier', amount: 100 }], { source: 'sas' });
@@ -48,7 +48,7 @@ test('rule 30 — a line sold by the SAS / shop pipeline is collected at arrival
   assert.equal(cents(after.balanceAmount), cents(before.balanceAmount));
 });
 
-test('rule 30 — pinSaleDelta moves the tax by the delta of the quote, and never when the engine holds it still (frozen)', () => {
+test('rule 19 — pinSaleDelta moves the tax by the delta of the quote, and never when the engine holds it still (frozen)', () => {
   const stored = { totalPrice: 500, finalPrice: 500, depositAmount: 0, balanceAmount: 519.08, complementAmount: 0, touristTaxTotal: 19.08, touristTaxRate: 5 };
   const base = { ...stored, touristTaxTotal: 19.08, balanceAmount: 519.08 };
   const quote = { ...stored, finalPrice: 100, totalPrice: 100, balanceAmount: 113.64, touristTaxTotal: 13.64 };

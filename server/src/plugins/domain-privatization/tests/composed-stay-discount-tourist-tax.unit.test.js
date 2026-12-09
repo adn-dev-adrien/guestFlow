@@ -1,4 +1,4 @@
-// specs/reservations/composed-stay-solo-parity.md rule 4 + specs/devis/devis-discount-line.md rule 2 (loop Dec r2 privatization-6 = finance-devis-12, Adrien 2026-12-09):
+// specs/reservations/composed-stay-solo-parity.md rule 13 + specs/devis/devis-discount-line.md rule 19 (loop Dec r2 privatization-6 = finance-devis-12, Adrien 2026-12-09):
 // the stay discount lowers a composed stay's PERCENTAGE tourist tax exactly like it lowers each property's own fiche — by the nights' part only, the extra-guest
 // surcharge never discounted. The stored tax, the per-property rows and the saved parts follow.
 const test = require('node:test');
@@ -29,7 +29,7 @@ if (requirePlugins(['domain-privatization'])) {
   ];
   for (const mode of ['multi', 'privatization']) {
     for (const { sd, tax } of EXPECTED) {
-      test(`rule 4 — ${mode}, stay discount ${JSON.stringify(sd)}: the percentage tax is ${tax} (the nights' part only)`, () => {
+      test(`rule 13 — ${mode}, stay discount ${JSON.stringify(sd)}: the percentage tax is ${tax} (the nights' part only)`, () => {
         const db = seedPercentage('percentage_accommodation');
         const extra = sd ? { stayDiscount: sd } : {};
         const quote = fx.quoteOf(db, comp(mode), { adults: 9, kind: 'reservation', ...extra });
@@ -42,7 +42,7 @@ if (requirePlugins(['domain-privatization'])) {
       });
     }
 
-    test(`rule 4 — ${mode}: the composed stay equals the sum of the single fiches with the same stay discount (percent)`, () => {
+    test(`rule 13 — ${mode}: the composed stay equals the sum of the single fiches with the same stay discount (percent)`, () => {
       const db = seedPercentage('percentage_accommodation');
       const sd = { mode: 'percent', value: 50 };
       const quote = fx.quoteOf(db, comp(mode), { adults: 9, kind: 'reservation', stayDiscount: sd });
@@ -53,7 +53,7 @@ if (requirePlugins(['domain-privatization'])) {
       assert.deepEqual(quote.composition.touristTax.perProperty.map((r) => r.share), [g.touristTaxTotal, a.touristTaxTotal]);
     });
 
-    test(`rule 4 — ${mode}: the composed stay equals the sum of the single fiches sharing the amount by their price (amount)`, () => {
+    test(`rule 13 — ${mode}: the composed stay equals the sum of the single fiches sharing the amount by their price (amount)`, () => {
       const db = seedPercentage('percentage_accommodation');
       const quote = fx.quoteOf(db, comp(mode), { adults: 9, kind: 'reservation', stayDiscount: { mode: 'amount', value: 150 } });
       const alone = (propertyId, adults, stayDiscount) => calculateReservationQuote({ ...fx.FICHE, db, propertyId, adults, children: 0, teens: 0, babies: 0, platform: 'direct', kind: 'reservation', stayDiscount });
@@ -66,7 +66,7 @@ if (requirePlugins(['domain-privatization'])) {
       assert.deepEqual(quote.composition.touristTax.perProperty.map((r) => r.share), [g.touristTaxTotal, a.touristTaxTotal]);
     });
 
-    test(`rule 4 — ${mode}: a per-person tax ignores the stay discount`, () => {
+    test(`rule 13 — ${mode}: a per-person tax ignores the stay discount`, () => {
       const db = seedPercentage('per_day_per_person');
       const none = fx.quoteOf(db, comp(mode), { adults: 9, kind: 'reservation' });
       const off = fx.quoteOf(db, comp(mode), { adults: 9, kind: 'reservation', stayDiscount: { mode: 'percent', value: 50 } });
