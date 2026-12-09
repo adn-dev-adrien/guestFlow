@@ -1,0 +1,1 @@
+- Bank reconciliation: a Mollie payment smaller than the row it is linked to no longer marks the whole row received; the row stays due with its remainder expected, and the preview no longer says « couvert ».

@@ -374,6 +374,9 @@ function linkedRowReceipts({ db, today, buildLedger, parseGroup, listLinks, list
       if (split && !fr.tranched) {
         drop.add(`${reservationId}|${fr.ledgerKey}`);
         add.push(...trancheReceipts({ split, ledgerKey: fr.ledgerKey, label: fr.label, brief, platform, ledgerRow: fr.ledgerKey }));
+        // A payment smaller than the row leaves it due: what the payment does not cover stays expected (link-any-fiche rule 8).
+        const remainder = fr.receipt && !fr.receipt.paid && !need.bare.has(fr.ledgerKey) ? fr.receipt.expectedCents - split.grossCents : 0;
+        if (remainder > 0) add.push({ ...fr.receipt, viaRow: true, expectedCents: remainder });
       }
       if (need.bare.has(fr.ledgerKey) && fr.receipt && (split || !known.has(`${reservationId}|${fr.ledgerKey}`))) {
         // A row the fiche already shows perçue expects what was linked to it, no more: a link short of its amount is no gap and its

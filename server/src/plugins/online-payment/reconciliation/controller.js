@@ -519,7 +519,7 @@ function createReconciliationController({ db, settings, transactions, model, wri
    * Rules 6, 9–11 — the pairs aimed at a row of any fiche (a row that is no receipt of the period) and, for a Mollie credit, at an
    * open receipt of the period too: the receipt each one rests on, the Mollie payment a Mollie credit pays (its pair moves onto
    * `<row>#immediat`), the reserve it leaves, and what is refused. Any other pair on a receipt of the period is left as it is.
-   * `plans` carry the split to store and the row it leaves due (rule 8: Mollie owes the reserve, so the row is perçue).
+   * `plans` carry the split to store and the row it leaves due (rule 8: Mollie owes the reserve, so the row is perçue once the payment covers it).
    */
   function resolveOtherRows(data, list) {
     const receiptsByKey = new Map(data.receiptsByKey);
@@ -566,8 +566,10 @@ function createReconciliationController({ db, settings, transactions, model, wri
         }), () => day(tx.settledAt), acquiringFeeOf());
         tranches.forEach((r, n) => {
           const open = toOpenReceipt(r, 1000 + i + n, [], netOf);
+          // The immediate share completes the row only when it covers what the row still expects less the reserve: else it is « partial ».
+          const rowNeed = Math.max(0, fr.receipt.expectedCents - match.split.reserveCents - (data.linesByReceipt.get(rowKey) || []).reduce((sum, l) => sum + l.amountCents, 0));
           receiptsByKey.set(open.key, r.mollie.tranche === 'immediat' ? {
-            ...open, rowCap: { amountCents: fr.amountCents, linkedCents: usage.linkedCents + slot.baseCents, reserveCents: usage.reserveCents + match.split.reserveCents },
+            ...open, needCents: Math.max(open.needCents, rowNeed), rowCap: { amountCents: fr.amountCents, linkedCents: usage.linkedCents + slot.baseCents, reserveCents: usage.reserveCents + match.split.reserveCents },
           } : open);
         });
         const reserve = tranches.find((r) => r.mollie.tranche === 'retenue');
@@ -769,7 +771,10 @@ function createReconciliationController({ db, settings, transactions, model, wri
           handledRows.add(rowKey);
           const lines = model.linesOfReceipt(plan.reservationId, `${plan.ledgerKey}#immediat`)
             .map((l) => ({ ...l, settledAt: (data.txById.get(l.transactionId) || {}).settledAt }));
-          const result = writer.writeIfComplete({ receipt: plan.baseReceipt, lines, expectedBankCents: 0, user, auto });
+          // Complete only when the payment covers what the row still expects, the reserve Mollie holds apart (link-any-fiche rule 8).
+          const linkedByBank = model.linesOfReceipt(plan.reservationId, plan.ledgerKey).reduce((sum, l) => sum + l.amountCents, 0);
+          const expectedBankCents = Math.max(0, plan.baseReceipt.expectedCents - plan.split.reserveCents - linkedByBank);
+          const result = writer.writeIfComplete({ receipt: plan.baseReceipt, lines, expectedBankCents, user, auto });
           if (result.error) { const err = new Error('FICHE_REFUSED'); err.refusal = result.error; throw err; }
           if (result.written) marked.push({ reservationId: plan.reservationId, ledgerKey: plan.ledgerKey, date: result.date, warning: result.warning || null });
         });

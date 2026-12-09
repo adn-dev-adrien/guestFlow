@@ -108,9 +108,16 @@ expected on that fiche and is linked by itself when Mollie pays it.
 8. **The fiche follows only when it was due.** A link to a row still due writes the fiche exactly as a link
    to an open receipt does today (`ficheWriter`: perçue, dated by the credit). A link to a row already
    perçue writes nothing on the fiche: it adds the bank proof only. The fiche's accounting entries never
-   move. A Mollie credit that records its payment (rule 10) completes a due row at once — Mollie owes the
-   reserve — so the row becomes perçue, dated by the credit, in the same transaction; « Défaire » takes it
-   back with the credit's other writes.
+   move. A Mollie credit that records its payment (rule 10) completes a due row at once **when the payment's
+   gross covers what the row still expects** — Mollie owes the reserve, so the row expects the bank amount
+   `expected − reserve of the payment − what bank lines already cover` (a 14 € payment on a 14 € row: 11,20 € now,
+   2,80 € held, the row is perçue) — dated by the credit, in the same transaction; « Défaire » takes it back
+   with the credit's other writes. A **smaller** payment leaves the row due (2026-12-09, loop 2 b1: a 14 € payment
+   on a 1 000 € row used to mark it perçue and the missing 986 € vanished from the reconciliation): the row
+   keeps its remainder (`expected − payment's gross`) as an expected receipt, « Reçu en partie », and the preview
+   says « 11,20 € sur 997,20 € », never « couvert ». Same on every path (credit side, « Autres fiches », fiche side
+   first in first out, a pair posted at the row) and every bucket (deposit, balance, complement, end of stay,
+   installment).
 9. **A linked row joins the reconciliation.** A fiche row that carries at least one bank line is a receipt
    of the reconciliation from then on, even when its stay is out of the period or the row is not one the
    reconciliation expects (rule 2 of §1). It shows on the page (« Rapprochés », or « En attente » while a
