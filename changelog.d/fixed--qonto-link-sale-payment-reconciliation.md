@@ -1,0 +1,1 @@
+- A session or gift voucher paid on the site through a Qonto payment link now reads « Rapproché » on its fiche once the Qonto « Paiements en ligne » credit is reconciled (it stayed « À rapprocher » forever); « Défaire » puts it back to « À rapprocher ».

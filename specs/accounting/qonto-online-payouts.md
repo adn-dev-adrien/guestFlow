@@ -72,7 +72,9 @@ the links it carries (and confirmed by itself when there is no doubt), and the i
 9. **Automatic confirmation** applies unchanged (reconciliation-assisted-matching rules 20-21): a **sûr** proposal of one credit onto
    one receipt of the same amount is confirmed by the server, marked « auto », undoable.
 10. **Confirming writes what it writes today**: on a fiche, the échéance is ticked with the credit's date
-    (qonto-bank-reconciliation rules 34-39); for a sale outside a stay, only the reconciliation line.
+    (qonto-bank-reconciliation rules 34-39); for a sale outside a stay, the reconciliation line and — for a Qonto link payment (`sale:…:link-<id>` / `giftVoucher:…:link-<id>`) —
+    its second trace in `bank_reconciliation_sale_payments`, written in the same transaction (amended 2026-12-09), so the fiche reads « Rapproché »;
+    « Défaire » removes both. Migration `reconciliation_v9` backfills the lines written before.
 11. **The invoice of a sale paid online is joined to its « Paiements en ligne » credit.** For a Qonto-acquired link,
     `creditsOf(paymentLinkId)` is the credit a reconciliation line ties to the link's receipt key (rule 4) — one part, `immediate`.
     The hourly pass (`joinPending`) then joins the PDF exactly as it does for a Mollie credit. A link whose split rule 3 kept
@@ -141,12 +143,13 @@ the links it carries (and confirmed by itself when there is no doubt), and the i
   `plugins/gift-vouchers/controllers/adminController.js` — await the now async `invoiceAppUrl` (same route, same payload).
 - `utils/securityConfig.js` — `frameSrc: ["'self'", 'blob:']` (rule 14).
 - `utils/qonto/qontoClient.js` — `listTransactions` also returns `qontoId` (Qonto's `id`, rule 17); `id` stays the readable `transaction_id`.
+- `plugins/online-payment/reconciliation/reconciliationModel.js` — `addLine` writes the link trace, `removeLinesOfTransaction` removes it (rule 10); `schema.js`, `index.js` — migration `reconciliation_v9` (`upV9`) backfills it. `utils/salePaymentReconciliation.js` is unchanged: it already reads that table (`badgesOf`, `isCovered`).
 - `plugins/online-payment/reconciliation/schema.js`, `reconciliation/index.js` — migration `reconciliation_v8` (`upV8`): `bank_transactions.qontoId`.
 - `plugins/online-payment/reconciliation/bankTransactionsModel.js` — `upsertMany` writes `qontoId` (never erased by a read without it); `qontoRowOf(id)`, `qontoIdOf(id)`, `setQontoId(id, uuid)`.
 - `plugins/online-payment/invoiceIssuer.js` — `resolveTransactionUuid` (rules 17-19) in `attach` and `attachPdf`; `findCardBatch` returns the UUID; error code `ISSUER_TRANSACTION_UNKNOWN`. The stored credits are injected from `plugins/online-payment/index.js` (`bankTransactions`), so the issuer stays testable with a fake.
 - `plugins/online-payment/reconciliation/saleInvoiceAttachments.js`, `reconciliation/mollieStatements.js` — `ISSUER_TRANSACTION_UNKNOWN` leaves the row `pending`, the attempt not counted (rule 18). Hourly-resources and gift-vouchers already record any other error as `pending`.
 - `utils/invoiceIssuers.js` — JSDoc: `attach` accepts either identifier.
-- `plugins/online-payment/manifest.json`, `plugins/hourly-resources/manifest.json`, `plugins/gift-vouchers/manifest.json` — version bumps (rules 1-16, 4.22.0); rules 17-19 change `online-payment` only (1.14.2).
+- `plugins/online-payment/manifest.json`, `plugins/hourly-resources/manifest.json`, `plugins/gift-vouchers/manifest.json` — version bumps (rules 1-16, 4.22.0); rules 17-19 change `online-payment` only (1.14.2); the rule-10 amendment bumps it to 1.14.3.
 
 **Not touched:** the Mollie settlement sync; the sales plugins still never name the provider (they ask `creditsOf` / `attachmentView`).
 

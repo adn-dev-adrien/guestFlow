@@ -3,8 +3,26 @@
  * lines, discarded pairs, credits marked « Hors réservation », and what a confirmation wrote on a fiche.
  */
 
+/** The link of a sale paid by a Qonto link, read from the ledger key of its line (a Mollie split ends in `#immediat` / `#retenue` and never matches). */
+const SALE_LINK_KEY = /^(?:sale|giftVoucher):.+:link-(\d+)$/;
+
+/** The `standalone_sale_payments` row a payment link recorded, or null. */
+function salePaymentOfLink(db, linkId) {
+  const hasTable = db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'standalone_sale_payments'").get();
+  if (!hasTable) return null;
+  return db.prepare('SELECT id FROM standalone_sale_payments WHERE source = ? ORDER BY id LIMIT 1').get(`payment-link:${linkId}`) || null;
+}
+
 function createReconciliationModel(db) {
   const nowIso = () => new Date().toISOString();
+
+  /** Rule 30 (outside-booking-fiche-page), 2026-12-09 — the second trace of a Qonto link payment: its line in `bank_reconciliation_sale_payments`. */
+  function linkTraceOf(line) {
+    if (Number(line.reservationId) !== 0) return null;
+    const found = SALE_LINK_KEY.exec(String(line.ledgerKey));
+    const payment = found ? salePaymentOfLink(db, found[1]) : null;
+    return payment ? { salePaymentId: payment.id } : null;
+  }
 
   return {
     listLines() {
@@ -17,15 +35,32 @@ function createReconciliationModel(db) {
       return db.prepare('SELECT * FROM bank_reconciliation_lines WHERE reservationId = ? AND ledgerKey = ? ORDER BY id')
         .all(Number(reservationId), String(ledgerKey));
     },
+    /** The line of a Qonto link payment of a sale writes its trace in the same transaction. */
     addLine({ transactionId, reservationId, ledgerKey, amountCents, createdBy = null, auto = false, groupId = null }) {
-      return db.prepare(`INSERT INTO bank_reconciliation_lines (transactionId, reservationId, ledgerKey, amountCents, createdAt, createdBy, auto, groupId)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?)`).run(String(transactionId), Number(reservationId), String(ledgerKey), Math.round(amountCents), nowIso(), createdBy, auto ? 1 : 0, groupId).lastInsertRowid;
+      return db.transaction(() => {
+        const cents = Math.round(amountCents);
+        const id = db.prepare(`INSERT INTO bank_reconciliation_lines (transactionId, reservationId, ledgerKey, amountCents, createdAt, createdBy, auto, groupId)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?)`).run(String(transactionId), Number(reservationId), String(ledgerKey), cents, nowIso(), createdBy, auto ? 1 : 0, groupId).lastInsertRowid;
+        const trace = linkTraceOf({ reservationId, ledgerKey });
+        if (trace) {
+          db.prepare(`INSERT OR IGNORE INTO bank_reconciliation_sale_payments (transactionId, salePaymentId, amountCents, groupId, createdAt, createdBy)
+            VALUES (?, ?, ?, ?, ?, ?)`).run(String(transactionId), trace.salePaymentId, cents, groupId, nowIso(), createdBy);
+        }
+        return id;
+      })();
     },
-    /** Deletes the credit's lines and returns them, so « Défaire » can discard what was confirmed automatically. */
+    /** Deletes the credit's lines and the link traces they wrote, and returns the lines, so « Défaire » can discard what was confirmed automatically. */
     removeLinesOfTransaction(transactionId) {
-      const removed = db.prepare('SELECT * FROM bank_reconciliation_lines WHERE transactionId = ?').all(String(transactionId));
-      db.prepare('DELETE FROM bank_reconciliation_lines WHERE transactionId = ?').run(String(transactionId));
-      return removed;
+      return db.transaction(() => {
+        const removed = db.prepare('SELECT * FROM bank_reconciliation_lines WHERE transactionId = ?').all(String(transactionId));
+        const dropTrace = db.prepare('DELETE FROM bank_reconciliation_sale_payments WHERE transactionId = ? AND salePaymentId = ?');
+        removed.forEach((line) => {
+          const trace = linkTraceOf(line);
+          if (trace) dropTrace.run(String(transactionId), trace.salePaymentId);
+        });
+        db.prepare('DELETE FROM bank_reconciliation_lines WHERE transactionId = ?').run(String(transactionId));
+        return removed;
+      })();
     },
 
     /** Rule 30 (outside-booking-fiche-page) — the payments of sales outside a stay that the credit's confirmed card batch covered. */
@@ -79,4 +114,4 @@ function createReconciliationModel(db) {
   };
 }
 
-module.exports = { createReconciliationModel };
+module.exports = { createReconciliationModel, SALE_LINK_KEY, salePaymentOfLink };
