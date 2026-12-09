@@ -43,7 +43,8 @@ function EquipmentCount({
   );
 }
 
-export default function ResourceSessionsPicker({ resource, sessions: given, stay, onSessionsChange, disabled }) {
+// `sessionPlacements` is the server's flag of the stored sessions off the grid (`{ 'date|start|end': 'chained' | 'offGrid' }`).
+export default function ResourceSessionsPicker({ resource, sessions: given, sessionPlacements, stay, onSessionsChange, disabled }) {
   const sessions = Array.isArray(given) ? given : [];
   const days = enumerateStayDates(stay.startDate, stay.endDate);
   const times = timeOptions(resource.openTime, resource.closeTime, resource.slotDuration);
@@ -76,6 +77,9 @@ export default function ResourceSessionsPicker({ resource, sessions: given, stay
   const addSession = () => {
     if (proposed) onSessionsChange([...sessions, proposed]);
   };
+  // A stored session always reads its own hours: the grid plus its start and end, flagged by the server when it is not on the grid.
+  const withStored = (value) => (value && !times.includes(value) ? [...times, value].sort() : times);
+  const flagOf = (s) => ({ chained: 'enchaîne', offGrid: 'hors grille' }[(sessionPlacements || {})[`${String(s.date).slice(0, 10)}|${s.start}|${s.end}`]] || null);
   const isInvalid = (s) => {
     const dur = toMinutes(s.end) - toMinutes(s.start);
     return dur <= 0 || (minMinutes > 0 && dur < minMinutes);
@@ -91,7 +95,9 @@ export default function ResourceSessionsPicker({ resource, sessions: given, stay
         {sessions.length === 0 && (
           <Typography variant="caption" color="text.secondary">Aucune séance.</Typography>
         )}
-        {sessions.map((s, idx) => (
+        {sessions.map((s, idx) => {
+          const flag = flagOf(s);
+          return (
           <Stack key={idx} direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ alignItems: { sm: 'center' } }}>
             <TextField
               select size="small" label="Jour" value={days.includes(s.date) ? s.date : ''}
@@ -101,23 +107,23 @@ export default function ResourceSessionsPicker({ resource, sessions: given, stay
               {days.map((d) => <MenuItem key={d} value={d} sx={{ textTransform: 'capitalize' }}>{dateLabel(d)}</MenuItem>)}
             </TextField>
             <TextField
-              select size="small" label="Début" value={times.includes(s.start) ? s.start : ''}
+              select size="small" label="Début" value={s.start || ''}
               onChange={(e) => setStart(idx, e.target.value)}
               disabled={disabled} sx={{ width: 110 }}
             >
               {/* A start that can't fit the first whole hour in its day's window is disabled. */}
-              {times.map((t) => (
+              {withStored(s.start).map((t) => (
                 <MenuItem
                   key={t}
                   value={t}
-                  disabled={toMinutes(t) + firstDur > Math.min(closeMin, windowOf(s.date).hi) || toMinutes(t) < windowOf(s.date).lo}
+                  disabled={t !== s.start && (toMinutes(t) + firstDur > Math.min(closeMin, windowOf(s.date).hi) || toMinutes(t) < windowOf(s.date).lo)}
                 >
-                  {t}
+                  {t}{t === s.start && flag ? ` · ${flag}` : ''}
                 </MenuItem>
               ))}
             </TextField>
             <TextField
-              select size="small" label="Fin" value={times.includes(s.end) ? s.end : ''}
+              select size="small" label="Fin" value={s.end || ''}
               onChange={(e) => updateSession(idx, { end: e.target.value })}
               error={isInvalid(s)}
               helperText={isInvalid(s) ? `min. ${Math.round(minMinutes / 60 * 10) / 10} h` : ''}
@@ -125,8 +131,8 @@ export default function ResourceSessionsPicker({ resource, sessions: given, stay
             >
               {/* End options before « début + 1 h » are greyed out; the Select opens centred on the
                   current value (MUI scrolls the selected item into view). */}
-              {times.map((t) => (
-                <MenuItem key={t} value={t} disabled={toMinutes(t) < toMinutes(s.start) + firstDur || toMinutes(t) > windowOf(s.date).hi}>
+              {withStored(s.end).map((t) => (
+                <MenuItem key={t} value={t} disabled={t !== s.end && (toMinutes(t) < toMinutes(s.start) + firstDur || toMinutes(t) > windowOf(s.date).hi)}>
                   {t}
                 </MenuItem>
               ))}
@@ -141,7 +147,8 @@ export default function ResourceSessionsPicker({ resource, sessions: given, stay
               <DeleteIcon fontSize="small" />
             </IconButton>
           </Stack>
-        ))}
+          );
+        })}
         <Button size="small" startIcon={<AddIcon />} onClick={addSession} disabled={disabled || !proposed} sx={{ alignSelf: 'flex-start' }}>
           Ajouter une séance
         </Button>

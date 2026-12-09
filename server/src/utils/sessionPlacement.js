@@ -40,28 +40,53 @@ function firstMisplacedSession(lines, settingsOf, { occupiedOn = () => [], store
     const settings = settingsOf(resourceId);
     if (!settings) continue;
     const stored = storedOf(resourceId) || new Set();
-    const step = Math.max(1, Number(settings.slotDuration) || 60);
-    const shortest = Math.max(step, Number(settings.minimumUsageMinutes) || 0);
-    const reset = Math.max(0, Number(settings.turnoverMinutes) || 0);
-    const open = settings.openTime ? toMinutes(settings.openTime) : 0;
-    const close = settings.closeTime ? toMinutes(settings.closeTime) : Infinity;
     for (const session of sessions) {
       if (stored.has(keyOf(session))) continue;
-      const start = toMinutes(session.start);
-      const end = toMinutes(session.end);
-      const refused = { resourceId, date: dayOf(session), start: formatTimeShort(session.start), end: formatTimeShort(session.end) };
-      if (!(end > start)) return refused;
-      if (start < open || end > close) return refused;
-      if ((end - start) % step !== 0 || end - start < shortest) return refused;
-      if ((start - open) % step === 0) continue;
       const uses = [
         ...(occupiedOn(resourceId, dayOf(session)) || []),
         ...postedOn(resourceId, dayOf(session)).filter((other) => other !== session),
-      ].map((use) => ({ start: toMinutes(use.start), end: toMinutes(use.end) })).filter((use) => use.end > use.start);
-      if (!uses.some((use) => use.end + reset === start || end + reset === use.start)) return refused;
+      ];
+      if (placementOf(session, settings, uses) !== 'misplaced') continue;
+      return { resourceId, date: dayOf(session), start: formatTimeShort(session.start), end: formatTimeShort(session.end) };
     }
   }
   return null;
+}
+
+/**
+ * How a session sits on the resource's planning: `grid` (inside the hours, whole steps, starting on the grid counted from the opening time), `chained` (the same but
+ * starting as another use's reset ends or ending as one starts), `misplaced` (anything else). `uses` = `[{ start, end }]` of the other uses of the day.
+ */
+function placementOf(session, settings, uses = []) {
+  const step = Math.max(1, Number(settings.slotDuration) || 60);
+  const shortest = Math.max(step, Number(settings.minimumUsageMinutes) || 0);
+  const reset = Math.max(0, Number(settings.turnoverMinutes) || 0);
+  const open = settings.openTime ? toMinutes(settings.openTime) : 0;
+  const close = settings.closeTime ? toMinutes(settings.closeTime) : Infinity;
+  const start = toMinutes(session.start);
+  const end = toMinutes(session.end);
+  if (!(end > start)) return 'misplaced';
+  if (start < open || end > close) return 'misplaced';
+  if ((end - start) % step !== 0 || end - start < shortest) return 'misplaced';
+  if ((start - open) % step === 0) return 'grid';
+  const chained = uses.map((use) => ({ start: toMinutes(use.start), end: toMinutes(use.end) })).filter((use) => use.end > use.start)
+    .some((use) => use.end + reset === start || end + reset === use.start);
+  return chained ? 'chained' : 'misplaced';
+}
+
+/**
+ * The stored sessions the planning would not put on its grid, for the fiche picker: `{ 'date|start|end': 'chained' | 'offGrid' }` — a stored session is always shown as stored.
+ */
+function offGridPlacements(sessions, settings, occupiedOn = () => []) {
+  const out = {};
+  const list = (Array.isArray(sessions) ? sessions : []).filter((s) => s && /^\d{4}-\d{2}-\d{2}$/.test(dayOf(s)));
+  if (!settings) return out;
+  for (const session of list) {
+    const uses = [...(occupiedOn(dayOf(session)) || []), ...list.filter((o) => o !== session && dayOf(o) === dayOf(session))];
+    const kind = placementOf(session, settings, uses);
+    if (kind !== 'grid') out[keyOf(session)] = kind === 'chained' ? 'chained' : 'offGrid';
+  }
+  return out;
 }
 
 function refusalBody(misplaced) {
@@ -72,4 +97,4 @@ function refusalBody(misplaced) {
   };
 }
 
-module.exports = { firstMisplacedSession, refusalBody, keyOf, SESSION_OUT_OF_HOURS: CODE };
+module.exports = { firstMisplacedSession, placementOf, offGridPlacements, refusalBody, keyOf, SESSION_OUT_OF_HOURS: CODE };

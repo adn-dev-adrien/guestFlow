@@ -1,7 +1,7 @@
 {
   "id": "hourly-resources",
   "name": "Ressources à l’heure",
-  "version": "1.34.2",
+  "version": "1.34.3",
   "description": "Louer un équipement par créneau : bain nordique, sauna.",
   "icon": "hot-tub",
   "surfaces": [
@@ -19,6 +19,11 @@
   "guestflow": ">=3.18.0",
   "sdk": "^2.70.0",
   "changelog": {
+    "1.34.3": [
+      "Une séance en bain hors séjour vendue en dessous d’un temps minimum relevé depuis peut de nouveau être modifiée (note, minutes offertes, actualisation des tarifs) : son horaire enregistré n’est plus refusé.",
+      "Sur la fiche d’un séjour, une séance enregistrée hors de la grille (début enchaîné, horaires ou pas modifiés depuis) affiche ses vraies heures au lieu de champs vides, avec la mention « enchaîne » ou « hors grille ».",
+      "Demande le SDK 2.70.0 de GuestFlow."
+    ],
     "1.34.2": [
       "Les réglages d’une ressource à l’heure refusent un temps minimum qui n’est pas un multiple de la durée d’un créneau, et « Ajouter une séance » propose la durée d’un premier créneau (jamais une heure refusée par une ressource à créneaux de 2 h).",
       "Une séance vendue sur un séjour hors des créneaux de la ressource (heure qui ne tombe ni sur la grille ni après une remise en état, ou au-delà de la fermeture) est refusée en le disant : « Séance hors des créneaux de la ressource. », et non plus « Ce créneau n’est plus disponible. ».",
