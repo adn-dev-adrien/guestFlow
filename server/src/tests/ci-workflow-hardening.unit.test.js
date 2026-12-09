@@ -105,7 +105,8 @@ test('rule 26: ci-retry.sh runs a failing command twice and a passing one once, 
   assert.equal(spawnSync(script, ['sh', '-c', 'exit 5']).status, 5);
 });
 
-test('rule 26: every Playwright config keeps the trace of a failure, and retries stay at 0', () => {
+// specs/tech/test-suite-overhaul.md rule 17 — zero tolerance: no automatic re-run (`retries: 0`) and the trace kept on a failure, in every config.
+test('rule 26; test-suite-overhaul rule 17: every Playwright config keeps the trace of a failure, and retries stay at 0', () => {
   const configs = fs.readdirSync(ROOT).filter((name) => /^playwright(\.\w+)?\.config\.js$/.test(name));
   assert.equal(configs.length, 4);
   for (const name of configs) {
@@ -127,6 +128,19 @@ test('rule 26: the guest app suite has the client\'s harness', { skip: skipWitho
   assert.match(config, /^\s*mockReset: true,$/m);
   assert.match(read(dir, 'src', '__tests__', 'setup.js'), /asyncUtilTimeout: 5000/);
   assert.equal(JSON.parse(read(dir, 'package.json')).scripts['test:shuffle'], 'vitest run --sequence.shuffle.tests');
+});
+
+// specs/tech/test-suite-overhaul.md rule 14 (loop Dec r2 suites-ci-b4) — the studio app takes the client's harness, as the guest app does.
+test('test-suite-overhaul rule 14: the studio app suite has the client\'s harness, and no suite ignores an unhandled error', { skip: skipWithout(['guest-app']) }, () => {
+  const apps = path.join('server', 'src', 'plugins', 'guest-app', 'apps');
+  const dir = path.join(apps, 'studio');
+  const config = read(dir, 'vite.config.js');
+  assert.match(config, /^\s*testTimeout: 30000,$/m);
+  assert.match(config, /^\s*mockReset: true,$/m);
+  assert.match(read(dir, 'src', '__tests__', 'setup.js'), /asyncUtilTimeout: 5000/);
+  assert.equal(JSON.parse(read(dir, 'package.json')).scripts['test:shuffle'], 'vitest run --sequence.shuffle.tests');
+  [path.join('client', 'vitest.config.js'), path.join(apps, 'guest', 'vite.config.js'), path.join(dir, 'vite.config.js')]
+    .forEach((file) => assert.doesNotMatch(read(file), /dangerouslyIgnoreUnhandledErrors/, file));
 });
 
 // specs/tech/test-suite-overhaul.md rules 18 and 28 — the burn-in of added tests, the Node pin and its canary, the Dependabot batches.

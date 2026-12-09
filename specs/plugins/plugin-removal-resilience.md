@@ -411,6 +411,15 @@ including the ones added later.
     `refund-register-stay-discount` and `stay-discount-forced-line` each had one guarded test and several that failed « free is not a function »
     in the `accounting-export` cell, and the file-level check let them through. A name inside a string (a test title) is not a use.
     Test: `plugin-removal-matrix.unit.test.js`.
+    *Amended 2026-12-09 (loop Dec r2 suites-ci-b1, the nightly red of `stay-discount-tourist-tax-gesture` in the `accounting-export` cell and
+    `hourly-resource-minimum-multiple-of-step` in `hourly-resources`):* rule 27's guard also follows the names an `optionalPlugin` binding hands on
+    (`const { db } = J;`, `const db = J.db;`) — `db.prepare(...)` at the top level is as undefined as `J` — reads a statement without its string and
+    template text (a SQL `?` placeholder is not a guard), and judges only the header of a loop that declares tests; rule 31's per-test judgement also
+    reads the file preamble (a top-level use of the binding with no guard anywhere in the file is flagged). A file whose top level needs the plugin
+    returns early with `if (!requirePlugins([id])) return;`; a file that only loads the plugin through a shared fixture is still judged by running
+    the cell, not statically: a rule « every importer of a fixture that loads a plugin names it in a guard » was tried and reported ≈ 40 files that are
+    green in their cell (they use the fixture for core behaviour), so it is not kept. Tests: `plugin-removal-top-level-optional.unit.test.js`,
+    `plugin-removal-matrix.unit.test.js`.
 
 **Edge cases:**
 - A plugin folder exists on one side only (server without client, or the reverse) → rule 13's guard
