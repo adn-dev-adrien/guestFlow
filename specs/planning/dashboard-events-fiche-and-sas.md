@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Draft |
+| **Status** | Approved (2026-12-09) |
 | **Branch** | `feature/home-events-open-fiche` |
 | **Created** | 2026-12-09 |
 | **Author** | Adrien |
@@ -175,13 +175,10 @@ row, SAS button at the far right after the ticks. Tile hover / focus only when i
 
 ## 9. Open questions
 
-Pending Adrien (mockup):
-- **Q1** What « arrival done » means for a stay → recommended: « Arrivé » ticked (by the SAS or by hand).
-  Alternative: the arrival SAS validated only (`arrivalSasDoneAt`).
-- **Q2** A stay departing today whose arrival was never recorded → recommended: hidden (as asked). Alternatives:
-  shown greyed with « Arrivée non enregistrée »; or the rule applies to the bath only.
-- **Q3** SAS button on stay tiles too → recommended: yes, every arrival / departure tile. Alternative: bath only.
-- **Q4** Reception touches a tile → recommended: nothing, only the button opens the SAS. Alternative: the tile opens
-  the SAS too (today's behaviour), button in addition.
-- **Q5** Where a stay's SAS opens → recommended: over the home (`sas.dialog` slot). Alternative: the Planning, as the
-  reception deep link does today.
+None. Resolved on 2026-12-09 by the operator, every one on the recommended option:
+- **Q1** « Arrival done » for a stay = « Arrivé » ticked, by the SAS or by hand.
+- **Q2** A stay departing today whose arrival was never recorded: hidden.
+- **Q3** SAS button on stay tiles too: yes, every arrival and departure tile.
+- **Q4** Reception touches a tile: nothing; only the button opens the SAS.
+- **Q5** A stay's SAS opens over the home (`sas.dialog` slot).
+
