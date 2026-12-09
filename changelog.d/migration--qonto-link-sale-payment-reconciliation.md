@@ -1,1 +1,0 @@
-- `reconciliation_v9` (online-payment): for each existing reconciliation line of a Qonto link sale payment, adds the missing `bank_reconciliation_sale_payments` row. Additive and idempotent; no existing row is changed.
