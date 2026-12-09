@@ -7,7 +7,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { coverageOf } = require('../utils/paymentCoverage');
 const {
-  db, mark, fiche, pay, refund, keyOf, ficheView, rowOf, WITH_ACOMPTE, D, S, free,
+  db, mark, fiche, pay, refund, keyOf, ficheView, rowOf, WITH_ACOMPTE, NO_ACOMPTE, D, S, C, free, forced,
 } = require('./moneyLedgerFixture');
 
 const line = (n, totalCents, extra = {}) => ({
@@ -84,4 +84,33 @@ test('rule 12 — a book refund on a paid line leaves it paid; the Finance card 
   const prestation = ficheView(id).storedSummary.optionLines.find((l) => l.title === 'Prestation');
   assert.equal(prestation.coverage.state, 'paid');
   assert.ok(db, 'fixture db');
+});
+
+test('rule 13 — the tax a settlement carries is taken off the pool first: it never pays a later line', () => {
+  const result = coverageOf({ lines: [line(1, 600), line(2, 300)], allocations: [row(null, 900)], unfiledFirstCents: 400 });
+  assert.deepEqual(states(result, 2), ['partial', 'none']);
+  assert.equal(result.byLine.get('line:1').settledCents, 500);
+});
+
+test('rule 13 — solde split while a complement line is unpaid: the complement line reads none and Reste à payer > 0', () => {
+  const { id } = fiche(NO_ACOMPTE, 'direct', { customOptions: [forced(3, 'Petit')] });
+  const bal = cents(rowOf(id).balanceAmount);
+  assert.equal(mark(id, { ...S, expectedAmountCents: bal, tenders: [cashIn(5000), card(bal - 5000)] }).statusCode, 200);
+  const view = ficheView(id);
+  assert.ok(view.ledger.remaining > 0);
+  assert.equal(view.storedSummary.accommodationCoverage.state, 'paid');
+  assert.equal(view.storedSummary.optionLines.find((l) => l.title === 'Petit').coverage.state, 'none');
+});
+
+test('rule 13 — the solde split, then the complement split (one mark carries one bucket): every line reads paid', () => {
+  const { id } = fiche(NO_ACOMPTE, 'direct', { customOptions: [forced(3, 'Petit')] });
+  const bal = cents(rowOf(id).balanceAmount);
+  assert.equal(mark(id, { ...S, expectedAmountCents: bal, tenders: [cashIn(5000), card(bal - 5000)] }).statusCode, 200);
+  const comp = cents(rowOf(id).complementAmount);
+  const marked = mark(id, { ...C, expectedAmountCents: comp, tenders: [cashIn(100), card(comp - 100)] });
+  assert.equal(marked.statusCode, 200, JSON.stringify(marked.body));
+  const view = ficheView(id);
+  assert.equal(view.ledger.remaining, 0);
+  assert.equal(view.storedSummary.accommodationCoverage.state, 'paid');
+  assert.equal(view.storedSummary.optionLines.find((l) => l.title === 'Petit').coverage.state, 'paid');
 });

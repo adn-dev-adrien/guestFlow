@@ -1,1 +1,1 @@
-- A stay paid partly by an acompte and partly by a multi-method payment no longer reads its lines « 90,00 € sur 300,00 € » while nothing is left to pay: money filed on no line pays the lines in order, for the display only.
+- A stay paid partly by an acompte and partly by a multi-method payment no longer reads its lines « 90,00 € sur 300,00 € » while nothing is left to pay: money filed on no line pays the lines in order, for the display only. The tourist tax a settlement carries is paid first, so an unsettled complement line never reads « paid » while a balance remains.

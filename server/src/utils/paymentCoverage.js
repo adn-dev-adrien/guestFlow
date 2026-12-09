@@ -10,6 +10,7 @@
  *                    `payment_allocations`). A negative row (a refund) is never a payment and never tints a line (rule 12). A row with no `lineRef`, or one
  *                    no line carries, is money on the document as a whole: its payment is listed with no line; a row with no `lineRef` also pays, for the
  *                    display only, the lines not covered by their own rows, in line order (rule 13)
+ *     `unfiledFirstCents` the part of the money on no line that is not a line's (the tourist tax a settlement carries): it never pays a line
  *     `extra`        rows of the same shape for money the document does not hold (a payment taken on the booking before the sale document existed)
  *     `wholeScope`   opt-in: the qualifier (`scope`) of a payment that paid no line, « Séjour entier » on a stay; without it no payment carries a `scope`
  *     `scopes`       Map<ref, text> — a ref that is no line but has its own name (the tourist tax): a payment filed only on such refs says that text instead of `wholeScope`
@@ -54,7 +55,7 @@ function stateOf({ status, settledCents, totalCents, offered }) {
 }
 
 function coverageOf({
-  lines = [], allocations = [], extra = [], wholeScope = null, scopes = new Map(),
+  lines = [], allocations = [], extra = [], unfiledFirstCents = 0, wholeScope = null, scopes = new Map(),
 } = {}) {
   const rows = [...allocations, ...extra];
   const payments = rows.filter((row) => row && row.paymentKey && isCents(row.amountCents) && row.amountCents > 0);
@@ -72,7 +73,8 @@ function coverageOf({
   // Money filed on no line (a settlement, an installment) pays the lines its rows do not cover, in line order, each whole before
   // the next, as `allocateDocumentPayment` files a payment (rule 13): display only, nothing is written. A line that brings its
   // own settlement (`status` / `settledCents`) is the document's reading and is not touched.
-  let unfiled = payments.filter((row) => row.lineRef == null).reduce((sum, row) => sum + row.amountCents, 0);
+  // `unfiledFirstCents` is the share of that money that is no line's (the tourist tax a settlement carries): taken off the pool first.
+  let unfiled = Math.max(0, payments.filter((row) => row.lineRef == null).reduce((sum, row) => sum + row.amountCents, 0) - (Number(unfiledFirstCents) || 0));
   for (const line of live) {
     if (unfiled <= 0) break;
     if (line.offered || line.status || isCents(line.settledCents)) continue;

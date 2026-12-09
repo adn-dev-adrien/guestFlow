@@ -125,7 +125,7 @@ shouts « facturée » or « encaissé ».
     paid partly by bucket (an acompte, filed per line) and partly by a settlement (several methods, filed on no line) reads every line « paid » and never
     « 90,00 € sur 300,00 € » while « Reste à payer » is 0. Display only: `payment_allocations` is never written (the books read it), the chips and their
     `lineIds` are unchanged (a settlement still names no line and selects nothing), an offered line and a line that brings its own settlement are never paid by it.
-    A settlement short of the whole stay therefore tints the first lines « paid » and the next one « partial ».
+    A settlement files whole on no line, its tourist-tax share included: the tax it carries (`computeTaxTtcForKind` of its parts: the solde, or the complement when the tax is routed there) is taken off the pool first (`unfiledFirstCents`), so the tax share never pays an option or a resource of the arrival complement nobody settled. A settlement short of the whole stay therefore tints the first lines « paid » and the next one « partial », and a line unpaid while « Reste à payer » is above 0 never reads « paid ».
 
 **Edge cases**
 - Session paid by a voucher for the session and card at the door for two towels → session line green « Bon BN-2412 ·

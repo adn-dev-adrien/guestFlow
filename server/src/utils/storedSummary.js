@@ -25,7 +25,8 @@ const { roundMoneyOrZero: round2 } = require('./pricing/money');
 const { extraLineKey } = require('./pricing/storedLines');
 const { notDepartureCharge } = require('./departureChargeLines');
 const { lineRef } = require('./pricing/lineKeys');
-const { lineRefsByKey } = require('./paymentAllocationsSync');
+const { lineRefsByKey, taxRoutedToComplement } = require('./paymentAllocationsSync');
+const { computeTaxTtcForKind } = require('./accounting/legacyBucketSplit');
 const { coverageOf } = require('./paymentCoverage');
 const { methodLabel } = require('./paymentTenders');
 const flag = (v) => Number(v || 0) === 1;
@@ -175,6 +176,28 @@ function paymentWords(db, row) {
 }
 
 /**
+ * The tourist tax a live settlement carries inside its money filed on no line (a settlement files whole, tax included): `coverageOf` pays it before
+ * the options and resources, so the tax share never reads as a line paid (fiche-payment-coverage rule 13). Only the parts the settlement holds count.
+ */
+function settledTaxCents(db, row, allocations) {
+  const ids = [...new Set(allocations.filter((a) => a.lineRef == null && a.amountCents > 0 && /^settlement:/.test(a.paymentKey || ''))
+    .map((a) => String(a.paymentKey).split(':')[1]))];
+  if (!ids.length) return 0;
+  let settlements;
+  try {
+    settlements = db.prepare(`SELECT targetKind, parts FROM payment_settlements WHERE reservationId = ? AND id IN (${ids.map(() => '?').join(',')})`).all(row.id, ...ids);
+  } catch { return 0; }
+  const kinds = new Set();
+  for (const settlement of settlements) {
+    if (settlement.targetKind === 'midStayNote' || settlement.targetKind === 'installment') continue;
+    try { (JSON.parse(settlement.parts) || []).forEach((part) => kinds.add(part.kind)); } catch { /* unreadable parts carry no tax share */ }
+  }
+  const routed = taxRoutedToComplement(db, row);
+  const tax = [...kinds].reduce((sum, kind) => sum + computeTaxTtcForKind(row, kind, routed, 0), 0);
+  return Math.max(0, Math.min(Math.round(tax * 100), Math.round(Number(row.touristTaxTotal || 0) * 100)));
+}
+
+/**
  * Rule 13 — what each payment paid, line by line, from the stay's `payment_allocations`: `lines` is `[{ ref, totalCents, offered }]` (the lines the summary draws, named by their
  * `lineRef`), the answer `{ byRef: Map<ref, coverage>, payments }` — the payments oldest first, each named by its own words (« Solde », « Échéance », the methods of a settlement); money filed on the stay as a whole (no `lineRef`) is a payment of its own with `scope` « Séjour entier », and money filed only on the tourist-tax line has `scope` « Taxe de séjour ».
  * Nothing is written.
@@ -189,7 +212,7 @@ function coverageForLines({ db, row, lines }) {
   });
   const touristTax = lineRefsByKey(db, row.id).get('touristTax');
   const result = coverageOf({
-    lines, allocations, wholeScope: WHOLE_STAY, scopes: new Map(touristTax ? [[touristTax, TOURIST_TAX]] : []),
+    lines, allocations, unfiledFirstCents: settledTaxCents(db, row, allocations), wholeScope: WHOLE_STAY, scopes: new Map(touristTax ? [[touristTax, TOURIST_TAX]] : []),
   });
   return { byRef: result.byLine, payments: result.payments };
 }
