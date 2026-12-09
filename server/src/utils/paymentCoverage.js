@@ -4,14 +4,15 @@
  * the allocation rows it already read, and nothing is written.
  *
  *   coverageOf({ lines, allocations, extra, wholeScope, scopes }) → { byLine: Map<ref, coverage>, payments }
- *     `lines`        [{ id, ref, totalCents, offered, status?, settledCents? }] — the document's lines. `status` (`offered` | `cancelled` | `paid` | `due`) and
+ *     `lines`        [{ id, ref, totalCents, offered, inComplement?, status?, settledCents? }] — the document's lines. `status` (`offered` | `cancelled` | `paid` | `due`) and
  *                    `settledCents` are the settlement's when the document carries them; otherwise the state is read off the allocations of the line
  *     `allocations`  [{ lineRef, amountCents, paymentKey, label, paidAt }] — one row per payment that filed money on a line (`standaloneSale.paidByOf`, a stay's
  *                    `payment_allocations`). A negative row (a refund) is never a payment and never tints a line (rule 12). A row with no `lineRef`, or one
  *                    no line carries, is money on the document as a whole: its payment is listed with no line; a row with no `lineRef` also pays, for the
  *                    display only, the lines not covered by their own rows, in line order (rule 13)
  *                    `outsideStay: true` marks money that is not stay money (a mid-stay note's): it is listed as a payment but never pays a line
- *     `unfiledFirstCents` the part of the money on no line that is not a line's (the tourist tax a settlement carries): it never pays a line
+ *                    `pool` (`pre` | `complement`) names the moment a row with no line settled: it pays only the lines collected then (`inComplement` 0 / 1, the accommodation being 0)
+ *     `unfiledFirstCents` the part of the money on no line that is not a line's (the tourist tax a settlement carries): it never pays a line; a number, or `{ pre, complement }` per pool
  *     `extra`        rows of the same shape for money the document does not hold (a payment taken on the booking before the sale document existed)
  *     `wholeScope`   opt-in: the qualifier (`scope`) of a payment that paid no line, « Séjour entier » on a stay; without it no payment carries a `scope`
  *     `scopes`       Map<ref, text> — a ref that is no line but has its own name (the tourist tax): a payment filed only on such refs says that text instead of `wholeScope`
@@ -71,18 +72,37 @@ function coverageOf({
     const filed = payments.filter((row) => row.lineRef === line.ref).reduce((sum, row) => sum + row.amountCents, 0);
     own.set(line.ref, Math.max(0, isCents(line.settledCents) ? line.settledCents : filed));
   }
+  // What the allocations filed on a line beyond what is due on it (a stay discount's share does not follow the contributions an acompte was filed by) is no more
+  // that line's than money on no line: it pays the lines of its moment that still have room, so « Reste à payer » 0 never leaves a line partly paid.
+  const surplus = { pre: 0, complement: 0 };
+  for (const line of live) {
+    if (line.offered || line.status || isCents(line.settledCents)) continue;
+    const over = own.get(line.ref) - Math.max(0, Number(line.totalCents) || 0);
+    if (over > 0) {
+      own.set(line.ref, own.get(line.ref) - over);
+      surplus[Number(line.inComplement || 0) === 1 ? 'complement' : 'pre'] += over;
+    }
+  }
   // Money filed on no line (a settlement, an installment) pays the lines its rows do not cover, in line order, each whole before
   // the next, as `allocateDocumentPayment` files a payment (rule 13): display only, nothing is written. A line that brings its
-  // own settlement (`status` / `settledCents`) is the document's reading and is not touched.
-  // `unfiledFirstCents` is the share of that money that is no line's (the tourist tax a settlement carries): taken off the pool first.
-  let unfiled = Math.max(0, payments.filter((row) => row.lineRef == null && !row.outsideStay).reduce((sum, row) => sum + row.amountCents, 0) - (Number(unfiledFirstCents) || 0));
-  for (const line of live) {
-    if (unfiled <= 0) break;
-    if (line.offered || line.status || isCents(line.settledCents)) continue;
-    const room = Math.max(0, (Number(line.totalCents) || 0) - own.get(line.ref));
-    const take = Math.min(room, unfiled);
-    own.set(line.ref, own.get(line.ref) + take);
-    unfiled -= take;
+  // own settlement (`status` / `settledCents`) is the document's reading and is not touched. Each row carries the moment it settled (`pool`):
+  // `pre` (acompte, solde, instalment) pays the lines collected before the arrival, `complement` (arrival, end of stay) the lines forced to the
+  // complement; a row with no `pool` pays any line. `unfiledFirstCents` is the share of that money that is no line's (the tourist tax a
+  // settlement carries), a number (taken off the untagged pool) or `{ pre, complement }`: taken off its pool first.
+  const taxOf = (pool) => (typeof unfiledFirstCents === 'object' && unfiledFirstCents ? Number(unfiledFirstCents[pool]) || 0 : (pool === 'any' ? Number(unfiledFirstCents) || 0 : 0));
+  const eligible = (pool, line) => pool === 'any' || (pool === 'complement') === (Number(line.inComplement || 0) === 1);
+  for (const pool of ['pre', 'complement', 'any']) {
+    let unfiled = Math.max(0, payments
+      .filter((row) => row.lineRef == null && !row.outsideStay && (row.pool || 'any') === pool)
+      .reduce((sum, row) => sum + row.amountCents, 0) - taxOf(pool) + (surplus[pool] || 0));
+    for (const line of live) {
+      if (unfiled <= 0) break;
+      if (line.offered || line.status || isCents(line.settledCents) || !eligible(pool, line)) continue;
+      const room = Math.max(0, (Number(line.totalCents) || 0) - own.get(line.ref));
+      const take = Math.min(room, unfiled);
+      own.set(line.ref, own.get(line.ref) + take);
+      unfiled -= take;
+    }
   }
   for (const line of live) {
     const mine = payments.filter((row) => row.lineRef === line.ref);
