@@ -539,6 +539,8 @@ function createReconciliationController({ db, settings, transactions, model, wri
     // What the pairs earlier in the batch take of a row: its base pairs, and the payment a Mollie credit attached to it.
     const batch = new Map();
     const settleLater = new Map();
+    // Bank lines aimed at the row's own receipt of the period: left as they are, but writePairs reads them as the row's bank lines.
+    const periodBase = new Map();
     const netOf = netOfFor(matcherSettings());
     list.forEach((p, i) => {
       const id = Number(p.reservationId);
@@ -550,7 +552,11 @@ function createReconciliationController({ db, settings, transactions, model, wri
       const known = data.receiptsByKey.get(`${id}|${p.ledgerKey}`);
       const period = Boolean(known) && !known.viaRow;
       // Rule 10 — a receipt of the period is resolved only to attach the payment a Mollie credit pays; else it is left as it is.
-      if (period && !(mollieTx && !known.mollie && p.ledgerKey === base)) { pairs.push(p); return; }
+      if (period && !(mollieTx && !known.mollie && p.ledgerKey === base)) {
+        if (period && p.ledgerKey === base && !mollieTx) periodBase.set(rowKey, (periodBase.get(rowKey) || 0) + p.amountCents);
+        pairs.push(p);
+        return;
+      }
       const found = Number.isInteger(id) && id > 0 ? fiche(id) : null;
       if (!found) { pairs.push(p); return; }
       const fr = found.rows.find((r) => r.ledgerKey === base);
@@ -600,11 +606,12 @@ function createReconciliationController({ db, settings, transactions, model, wri
     settleLater.forEach((row, rowKey) => {
       const slot = batch.get(rowKey);
       const stored = (data.linesByReceipt.get(rowKey) || []).reduce((sum, l) => sum + l.amountCents, 0);
-      const rowNeed = Math.max(0, row.fr.receipt.expectedCents - row.reserveCents - stored - slot.baseCents);
+      const baseCents = slot.baseCents + (periodBase.get(rowKey) || 0);
+      const rowNeed = Math.max(0, row.fr.receipt.expectedCents - row.reserveCents - stored - baseCents);
       const immediate = receiptsByKey.get(row.key);
       receiptsByKey.set(row.key, {
         ...immediate, needCents: Math.max(immediate.needCents, rowNeed),
-        rowCap: { amountCents: row.fr.amountCents, linkedCents: row.usage.linkedCents + slot.baseCents, reserveCents: row.usage.reserveCents + row.reserveCents },
+        rowCap: { amountCents: row.fr.amountCents, linkedCents: row.usage.linkedCents + baseCents, reserveCents: row.usage.reserveCents + row.reserveCents },
       });
       if (receiptsByKey.has(rowKey)) {
         receiptsByKey.set(rowKey, rowReceipt(data, row.found, row.fr, row.order, netOf, { linkedCents: row.immediateCents, reserveCents: row.reserveCents }));
