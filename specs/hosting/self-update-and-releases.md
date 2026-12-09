@@ -999,7 +999,11 @@ acknowledged or until a later install succeeds (rule 30c).
 ### 6.4 Settings — `SettingsSystemUpdateSection`
 
 A `StatusCard` titled **Système et mises à jour** with `SummaryItem` lines: version installée,
-dernière vérification, version disponible, statut de la dernière mise à jour.
+dernière vérification. A newer release is named by the badge (« Version X.Y.Z disponible ») and the
+`Installer la X.Y.Z` button only.
+
+> 2026-12-09: the « Version publiée » line was removed — it repeated the badge, the install button
+> and the header pill (§6.5), which already name the available version.
 Actions: `Vérifier maintenant` (with a spinner and the 10 s throttle surfaced as a disabled
 state), `Installer la mise à jour` (hidden when nothing to install or unsupported).
 Below, a collapsible **Historique des mises à jour** (last 5).
