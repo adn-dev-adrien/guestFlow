@@ -14,6 +14,7 @@ const BOOKED = {
   personsLabel: '4 personnes',
   resources: [{
     resourceId: 3, name: 'Bain nordique', hoursRemaining: 0, sessions: [{
+      // date-literal-ok: a label only, nothing compares it with today
       date: '2026-12-07', dayLabel: 'lun. 7 déc.', start: '18:00', startLabel: '18 h', durationLabel: '1 h', end: '19:00',
     }],
   }],

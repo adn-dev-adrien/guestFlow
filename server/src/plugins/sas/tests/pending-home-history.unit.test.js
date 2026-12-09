@@ -1,4 +1,4 @@
-// specs/sas/arrival-sas-rework.md rule 38 — every « En attente » action writes the fiche's history line (payment ledger rule 76): one line per action.
+// specs/sas/arrival-sas-rework.md rule 38 — every « En attente » action writes the fiche's history line (the payment ledger's history trace): one line per action.
 process.env.DB_PATH = ':memory:';
 
 const test = require('node:test');
