@@ -1,4 +1,4 @@
-// specs/sas/arrival-sas-rework.md rules 30, 34 — a sale landing on a stay withdraws its open « Régler ma note » link (the amount it was minted for is stale);
+// specs/sas/arrival-sas-rework.md rule 40 — a sale landing on a stay withdraws its open « Régler ma note » link (the amount it was minted for is stale);
 // a link whose withdrawal returns « expired » is closed like a cancelled one, a provider error leaves it open.
 const fx = require('./guestOrderFixtures');
 
@@ -35,7 +35,7 @@ const sasPending = (id) => reservations.commitArrivalSas(id, { complementSettled
 const settleTick = () => new Promise((resolve) => { setTimeout(resolve, 50); });
 const noteStatuses = (stayId) => db.prepare('SELECT status FROM guest_note_payments WHERE reservationId = ? ORDER BY id').all(stayId).map((r) => r.status);
 
-withStay('rule 34 — a sale after the link was minted withdraws it: the stale amount can never be paid', async ({ stayId, call }) => {
+withStay('rule 40 — a sale after the link was minted withdraws it: the stale amount can never be paid', async ({ stayId, call }) => {
   await place(call, [{ kind: 'option', id: CIDER, quantity: 1 }]);
   sasPending(stayId);
   assert.equal((await call('POST', '/public/v1/guest/note/pay')).status, 200);
@@ -60,13 +60,13 @@ function controllerWith(status) {
   return { controller, failed };
 }
 
-test('rule 34 — a withdrawal answering « expired » closes the record like a cancelled one', async () => {
+test('rule 40 — a withdrawal answering « expired » closes the record like a cancelled one', async () => {
   const { controller, failed } = controllerWith('expired');
   await controller.sold({ reservationId: 1 });
   assert.deepEqual(failed, [7]);
 });
 
-test('rule 34 — a provider error keeps the record open; a paid link is left to its paid effect', async () => {
+test('rule 40 — a provider error keeps the record open; a paid link is left to its paid effect', async () => {
   const error = controllerWith(new Error('provider down'));
   await error.controller.sold({ reservationId: 1 });
   assert.deepEqual(error.failed, []);

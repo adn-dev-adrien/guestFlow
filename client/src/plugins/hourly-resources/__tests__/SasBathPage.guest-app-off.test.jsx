@@ -1,4 +1,4 @@
-// specs/sas/arrival-sas-rework.md rule 25 — the « Bain nordique » page plans through the guest app: without it the page is read-only (booked view, reminder), no « Changer » / « Planifier ».
+// specs/sas/arrival-sas-rework.md rule 41 — the « Bain nordique » page plans through the guest app: without it the page is read-only (booked view, reminder), no « Changer » / « Planifier ».
 import React from 'react';
 import { render, screen } from '@testing-library/react';
 import { vi, test, expect } from 'vitest';
@@ -21,13 +21,13 @@ const BOOKED = {
 };
 const NOT_BOOKED = { persons: 2, resources: [{ resourceId: 3, name: 'Bain nordique', hoursRemaining: 1, sessions: [] }] };
 
-test('rule 25 — guest app off: the booked session is shown without « Changer »', () => {
+test('rule 41 — guest app off: the booked session is shown without « Changer »', () => {
   render(<SasBathPage reservationId={9} data={BOOKED} onRefresh={vi.fn()} />);
   expect(screen.getByText('lun. 7 déc. · 18 h')).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Changer' })).not.toBeInTheDocument();
 });
 
-test('rule 25 — guest app off: the unplanned reminder stays, without « Planifier » nor « Plus tard »', () => {
+test('rule 41 — guest app off: the unplanned reminder stays, without « Planifier » nor « Plus tard »', () => {
   render(<SasBathPage reservationId={9} data={NOT_BOOKED} onRefresh={vi.fn()} />);
   expect(screen.getByText('Bain nordique non planifié.')).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Planifier' })).not.toBeInTheDocument();

@@ -1,4 +1,4 @@
-// specs/sas/arrival-sas-rework.md rule 38 — every « En attente » action writes the fiche's history line (the payment ledger's history trace): one line per action.
+// specs/sas/arrival-sas-rework.md rule 39 — every « En attente » action writes the fiche's history line (the payment ledger's history trace): one line per action.
 process.env.DB_PATH = ':memory:';
 
 const test = require('node:test');
@@ -32,7 +32,7 @@ for (const [item, mode, field] of [
   ['complement', 'cash', 'complementPaid'],
   ['complement', 'end', 'complementDeferredToCheckout'],
 ]) {
-  test(`rule 38 — ${item} « ${mode} » leaves exactly one history line`, () => {
+  test(`rule 39 — ${item} « ${mode} » leaves exactly one history line`, () => {
     const id = pendingStay();
     const before = historyOf(id).length;
     assert.equal(settle(id, { item, mode }).statusCode, 200);
@@ -41,7 +41,7 @@ for (const [item, mode, field] of [
   });
 }
 
-test('rule 38 — the guest\'s paid note link flipping the complement leaves the same line', () => {
+test('rule 39 — the guest\'s paid note link flipping the complement leaves the same line', () => {
   const id = pendingStay();
   const before = historyOf(id).length;
   model.settleArrivalComplement(id, { mode: 'card', date: '2099-01-01' });
