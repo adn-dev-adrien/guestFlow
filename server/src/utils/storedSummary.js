@@ -21,7 +21,11 @@ const { isComplementDeferred } = require('./checkoutComplement');
 const { roundMoneyOrZero: round2 } = require('./pricing/money');
 const { extraLineKey } = require('./pricing/storedLines');
 const { notDepartureCharge } = require('./departureChargeLines');
+const { lineRef } = require('./pricing/lineKeys');
+const { coverageOf } = require('./paymentCoverage');
+const { methodLabel } = require('./paymentTenders');
 const flag = (v) => Number(v || 0) === 1;
+const lineRefOf = (table, lineId) => (lineId == null ? null : lineRef(table, lineId));
 
 function safeAll(db, sql, ...params) {
   try { return db.prepare(sql).all(...params); } catch { return []; }
@@ -42,7 +46,7 @@ function storedOptionLines(db, row) {
   const options = safeAll(db, `
     SELECT ro.optionId, o.title, ro.quantity, ro.unitPrice, ro.billedUnits, ro.priceType, ro.totalPrice,
            COALESCE(o.showsPlanningCard, 0) AS isCard, COALESCE(o.isCancellationInsurance, 0) AS isInsurance,
-           ro.offered, ro.inComplement, ro.acompteContribTtc, ro.soldeContribTtc
+           ro.offered, ro.inComplement, ro.acompteContribTtc, ro.soldeContribTtc, ro.lineId
       FROM reservation_options ro LEFT JOIN options o ON o.id = ro.optionId
      WHERE ro.reservationId = ? ORDER BY o.title COLLATE NOCASE`, row.id).map((r) => {
     const offered = flag(r.offered);
@@ -62,10 +66,11 @@ function storedOptionLines(db, row) {
       inComplement: flag(r.inComplement) ? 1 : 0,
       acompteContribTtc: r.acompteContribTtc,
       soldeContribTtc: r.soldeContribTtc,
+      lineRef: lineRefOf('reservation_options', r.lineId),
     };
   });
   const customs = safeAll(db, `
-    SELECT id, description, amount, offered, inComplement, acompteContribTtc, soldeContribTtc
+    SELECT id, lineId, description, amount, offered, inComplement, acompteContribTtc, soldeContribTtc
       FROM reservation_custom_options WHERE reservationId = ?${notDepartureCharge(db)} ORDER BY sortOrder, id`, row.id).map((r) => {
     const offered = flag(r.offered);
     return {
@@ -84,6 +89,7 @@ function storedOptionLines(db, row) {
       inComplement: flag(r.inComplement) ? 1 : 0,
       acompteContribTtc: r.acompteContribTtc,
       soldeContribTtc: r.soldeContribTtc,
+      lineRef: lineRefOf('reservation_custom_options', r.lineId),
     };
   });
   return [...options, ...customs];
@@ -92,7 +98,7 @@ function storedOptionLines(db, row) {
 function storedResourceLines(db, row) {
   return safeAll(db, `
     SELECT rr.resourceId, r.name, rr.quantity, rr.unitPrice, rr.billedUnits, rr.priceType, rr.totalPrice,
-           rr.offered, rr.inComplement, rr.acompteContribTtc, rr.soldeContribTtc
+           rr.offered, rr.inComplement, rr.acompteContribTtc, rr.soldeContribTtc, rr.lineId
       FROM reservation_resources rr LEFT JOIN resources r ON r.id = rr.resourceId
      WHERE rr.reservationId = ? ORDER BY r.name COLLATE NOCASE`, row.id).map((r) => {
     const offered = flag(r.offered);
@@ -110,6 +116,7 @@ function storedResourceLines(db, row) {
       inComplement: flag(r.inComplement) ? 1 : 0,
       acompteContribTtc: r.acompteContribTtc,
       soldeContribTtc: r.soldeContribTtc,
+      lineRef: lineRefOf('reservation_resources', r.lineId),
     };
   });
 }
@@ -126,6 +133,59 @@ function storedNightlyBreakdown(db, row, nightsTotal) {
     }));
   const sum = round2(nights.reduce((total, n) => total + n.price, 0));
   return nights.length > 0 && Math.abs(sum - nightsTotal) <= 0.01 ? nights : [];
+}
+
+// specs/payments/fiche-payment-coverage.md rule 13 — how a stay's payment is named: the bucket it settled, or the methods of the settlement that took it.
+const PAYMENT_WORDS = Object.freeze({
+  'bucket:deposit': 'Acompte', 'bucket:balance': 'Solde', 'bucket:complement': 'Complément d’arrivée', 'bucket:endOfStay': 'Complément de fin de séjour',
+});
+const WHOLE_STAY = 'Séjour entier';
+
+function paymentWords(db, row) {
+  const settlements = new Map();
+  for (const r of safeAll(db, 'SELECT s.id, t.method FROM payment_settlements s JOIN payment_tenders t ON t.settlementId = s.id WHERE s.reservationId = ? ORDER BY t.id', row.id)) {
+    settlements.set(String(r.id), [...(settlements.get(String(r.id)) || []), methodLabel(r.method)]);
+  }
+  return (key) => {
+    if (PAYMENT_WORDS[key]) return PAYMENT_WORDS[key];
+    const [kind, id] = key.split(':');
+    if (kind === 'settlement') return [...new Set(settlements.get(id) || [])].join(' + ') || 'Règlement';
+    if (kind === 'note') return 'Note du séjour';
+    if (kind === 'installment') return 'Échéance';
+    return 'Paiement';
+  };
+}
+
+/**
+ * Rule 13 — what each payment paid, line by line, from the stay's `payment_allocations`: the coverage of every line the summary draws from the stored ledger (accommodation, options, custom
+ * options, resources) and the payments, oldest first. Money filed on the stay as a whole (no `lineRef`) is a payment of its own, « Séjour entier ». Nothing is written.
+ */
+function stayCoverage({ db, row, optionLines, resourceLines, accommodationCents }) {
+  const words = paymentWords(db, row);
+  const accommodationRef = (safeAll(db, "SELECT id FROM reservation_stay_lines WHERE reservationId = ? AND kind = 'accommodation'", row.id)[0] || {}).id;
+  const accommodation = accommodationRef == null ? null : lineRef('reservation_stay_lines', accommodationRef);
+  const lines = [
+    ...(accommodation ? [{ ref: accommodation, totalCents: accommodationCents, offered: false }] : []),
+    ...[...optionLines, ...resourceLines].filter((line) => line.lineRef).map((line) => ({
+      ref: line.lineRef, totalCents: Math.round(Number(line.originalTotalPrice || 0) * 100), offered: Boolean(line.offered),
+    })),
+  ];
+  const allocations = safeAllocations(db, row.id).map((alloc) => {
+    const key = alloc.paymentRef ? String(alloc.paymentRef).replace(/:caisse$/, '') : null;
+    return {
+      lineRef: alloc.lineRef, amountCents: Number(alloc.amountCents), paymentKey: alloc.kind === 'payment' ? key : null, label: key ? words(key) : null, paidAt: alloc.at ? String(alloc.at).slice(0, 10) : null,
+    };
+  });
+  const result = coverageOf({ lines, allocations });
+  return {
+    byRef: result.byLine,
+    accommodation: accommodation ? result.byLine.get(accommodation) || null : null,
+    payments: result.payments.map((payment) => (payment.lineIds.length ? payment : { ...payment, label: WHOLE_STAY })),
+  };
+}
+
+function safeAllocations(db, id) {
+  try { return require('../models/ports/paymentLedger').create(db).allocations(id); } catch { return []; }
 }
 
 function nightsBetween(start, end) {
@@ -182,12 +242,18 @@ function buildStoredSummary({ row, db, vatRegime, headline, refundsTotal = 0, mi
     endOfStay: round2(endOfStay + (deferred ? complement : 0)),
   };
 
+  const covered = stayCoverage({
+    db, row, optionLines, resourceLines, accommodationCents: Math.round(accommodation * 100),
+  });
+  const withCoverage = (line) => ({ ...line, coverage: line.lineRef ? covered.byRef.get(line.lineRef) || null : null });
   const summary = {
     nights: nightsBetween(row.startDate, row.endDate),
     nightlyBreakdown: storedNightlyBreakdown(db, row, row.totalPrice == null ? accommodation : round2(row.totalPrice)),
-    optionLines,
-    resourceLines,
+    optionLines: optionLines.map(withCoverage),
+    resourceLines: resourceLines.map(withCoverage),
     accommodation,
+    accommodationCoverage: covered.accommodation,
+    payments: covered.payments,
     accommodationBase: row.totalPrice == null ? null : round2(row.totalPrice),
     optionsTotal,
     resourcesTotal,
