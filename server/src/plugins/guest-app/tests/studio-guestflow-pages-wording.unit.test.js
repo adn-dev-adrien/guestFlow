@@ -1,5 +1,4 @@
-// specs/guest-app/guest-app-establishment-contacts-and-directions.md rules 4, 5, 11 and specs/guest-app/guest-app-home-automation.md rule 15
-// (amended 2026-12-09) — inside the Studio « Réglages » is the Studio's own sidebar group: every operator hint that points at a GuestFlow
+// specs/guest-app/guest-app-establishment-contacts-and-directions.md rules 4, 5, 11 and specs/guest-app/guest-app-home-automation.md rule 15 (amended) — inside the Studio « Réglages » is the Studio's own sidebar group: every operator hint that points at a GuestFlow
 // page names it « Paramètres › … », like the app address does, and the Sowel link opens its own tab.
 const test = require('node:test');
 const assert = require('node:assert/strict');
