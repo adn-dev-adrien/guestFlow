@@ -91,8 +91,13 @@ function cautionDefaultOf(db, reservationId) {
   return Number.isFinite(amount) ? amount : null;
 }
 
+// `cautionDefaultOf` for the readers that hold no database (the e-mail context): null when the stay is a plain one or no composer is live.
+function cautionOfStay(reservationId) {
+  return Number(reservationId) ? cautionDefaultOf(require('../database'), reservationId) : null;
+}
+
 /**
- * Rules 8, 21 of the privatization — the arrival the event's clock starts from: the earliest default check-in of the properties a composed stay spans. → `HH:MM`, or null
+ * Rules 8, 21 of the privatization — the arrival the event's clock starts from: the latest default check-in of the properties a composed stay spans. → `HH:MM`, or null
  * when the stay is a plain one or no composer is live (the lead property's own default check-in applies).
  */
 function defaultCheckInOfStay(db, reservationId) {
@@ -111,4 +116,4 @@ function stayScheduleSettings(db, row, property) {
   return schedule ? { ...property, ...schedule } : property;
 }
 
-module.exports = { composeStay, displayOf, displayOfStay, withComposedPropertyLabel, scheduleOf, composes, unavailableMessageOf, stayScheduleSettings, cautionDefaultOf, defaultCheckInOfStay };
+module.exports = { composeStay, displayOf, displayOfStay, withComposedPropertyLabel, scheduleOf, composes, unavailableMessageOf, stayScheduleSettings, cautionDefaultOf, cautionOfStay, defaultCheckInOfStay };

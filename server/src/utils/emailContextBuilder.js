@@ -16,12 +16,12 @@ const { pendingFactsOf } = require('./propertyFacts');
 const { formatDateLong, formatTimeShort } = require('./dateFr');
 const { renderText } = require('./stayTextCatalogue');
 const { emailAmount } = require('./emailMoney');
-const { isClientVisibleOption } = require('./optionVisibility');
+const { isClientVisibleOption, isListedInEmail } = require('./optionVisibility');
 const { isCleaningOption } = require('./cleaningOption');
 const { isChoreFreeChannel } = require('./platformNameFormat');
 const { resolveCancelOn } = require('./paymentSchedule');
 const { buildStayContent } = require('./stayContentContext');
-const { displayOfStay } = require('./stayComposers');
+const { displayOfStay, cautionOfStay } = require('./stayComposers');
 const { resolveEmailIdentity } = require('./emailIdentity');
 const { isPlaceholderClient } = require('./placeholderClient');
 const { roundMoneyOrZero, roundMoneyOrZero: round2c } = require('./pricing/money');
@@ -137,7 +137,7 @@ function buildContext({ reservation, client, property, options = [], resources =
   // language of the mail, through the same article contraction as any property (« au domaine » / « the estate »), everywhere the mail names it.
   const composedDisplay = displayOfStay((reservation || {}).id);
   const named = composedDisplay
-    ? { ...(property || {}), name: normaliseLang(lang) === 'en' && composedDisplay.stayNameEn ? composedDisplay.stayNameEn : composedDisplay.stayName, nameArticle: 'au' }
+    ? { ...(property || {}), name: normaliseLang(lang) === 'en' && composedDisplay.stayNameEn ? composedDisplay.stayNameEn : composedDisplay.stayName, nameArticle: composedDisplay.nameArticle || 'au' }
     : property;
   const stayContent = buildStayContent({
     reservation, client, property: named, options, facts: { ...(stayFacts || {}), customCleaningBooked }, settings, lang, sequence: sequence || {},
@@ -186,6 +186,7 @@ function buildContext({ reservation, client, property, options = [], resources =
 
   // Options list — sorted alphabetically for stable rendering across boots.
   const optionsTitles = (options || [])
+    .filter(isListedInEmail)
     .map(optionName)
     .filter(Boolean)
     .sort((a, b) => a.localeCompare(b, 'fr'));
@@ -213,6 +214,7 @@ function buildContext({ reservation, client, property, options = [], resources =
     && (Number(p.bedLinenProvided) === 1 || (p.bedLinenProvided == null && linenByDefault));
   const reservedOptionsTitles = (options || [])
     .filter((o) => !(bedLinenProvided && safeStr(o.autoOptionType) === 'bed_linen'))
+    .filter(isListedInEmail)
     .map(optionName)
     .filter(Boolean)
     .sort((a, b) => a.localeCompare(b, 'fr'));
@@ -401,9 +403,11 @@ function buildContext({ reservation, client, property, options = [], resources =
   // defaultCautionAmount until received, then frozen to the collected amount on the reservation.
   // A caution the owner never stated (specs/emails/guest-email-texts-made-simple.md rule 28) is no caution, and neither is one the
   // check-in answered « Non » (specs/sas/arrival-departure-sas.md rule 31).
+  // Composed-stay-guest-lifecycle rule 6 — a composed stay asks its composer's sum, not the lead property's default.
+  const composedCaution = cautionReceivedFlag ? null : cautionOfStay(r.id);
   const cautionAmountNum = cautionReceivedFlag
     ? Number(r.cautionAmount || 0)
-    : ((pendingFactsOf(p).has('caution') || Number(r.cautionWaived || 0) === 1) ? 0 : Number(p.defaultCautionAmount || 0));
+    : ((pendingFactsOf(p).has('caution') || Number(r.cautionWaived || 0) === 1) ? 0 : Number(composedCaution != null ? composedCaution : (p.defaultCautionAmount || 0)));
   const cautionNotBanked = cautionAmountNum > 0 && Number(r.depositPaid || 0) !== 1 && !cautionReceivedFlag;
   // Precise caution signal for the J-1 reminder (specs/emails/j1-arrival-reminder-email.md §3 rule 5):
   // the caution cheque is still owed when an amount is due AND it has not been received yet.

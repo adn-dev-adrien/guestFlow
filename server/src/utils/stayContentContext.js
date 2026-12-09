@@ -25,7 +25,7 @@
 const { emailAmount } = require('./emailMoney');
 const { formatDateLong } = require('./dateFr');
 const { isCleaningOption, normalizeOptionName } = require('./cleaningOption');
-const { isClientVisibleOption } = require('./optionVisibility');
+const { isClientVisibleOption, isListedInEmail } = require('./optionVisibility');
 const { isDirectChannel, isChoreFreeChannel, platformReviewWhere } = require('./platformNameFormat');
 const { platformDisplay } = require('./platformDisplay');
 const { renderStayText, renderText } = require('./stayTextCatalogue');
@@ -126,7 +126,7 @@ function classifyOptions(lines, facts, lang = 'fr') {
 
   const bookedLines = (lines || [])
     .map(withMeta)
-    .filter(isClientVisibleOption)
+    .filter(isListedInEmail)
     .filter((o) => !offeredDefaultIds.has(Number(o.optionId)));
   const booked = new Set(bookedLines.map(roleOf).filter(Boolean));
   // Rule 11bis — a bathrobe row that only holds the units of the bath sessions is not booked for the stay: no confirmation line.
@@ -166,9 +166,10 @@ function classifyOptions(lines, facts, lang = 'fr') {
     booked,
     // In the guest's language: the English title when the catalogue has one, else the French one
     // (specs/emails/email-client-language-and-fiche-polish.md rule 4).
-    bookedTitles: bookedLines
+    // Composed-stay-guest-lifecycle rule 8 — each article once, whatever the number of properties holding it.
+    bookedTitles: [...new Set(bookedLines
       .map((o) => (lang === 'en' && safe(o.titleEn).trim()) || safe(o.title).trim())
-      .filter(Boolean),
+      .filter(Boolean))],
     proposable,
     priceOf,
     mentionBooked,
