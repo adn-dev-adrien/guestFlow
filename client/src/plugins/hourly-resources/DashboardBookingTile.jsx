@@ -62,8 +62,10 @@ function BookingTile({ event, receptionMode, onChanged }) {
       <DayEventTile kind={event.kind} place={event.place} time={event.time} done={event.done} onClick={open} action={button}>
         <Box sx={{ display: 'grid', gap: { xs: 0.5, md: 2 }, gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: `minmax(0, 1fr) minmax(0, 1.4fr)${receptionMode ? '' : ' auto'}` }, alignItems: 'center' }}>
           <Typography variant="body1" sx={{ fontWeight: 700, overflowWrap: 'anywhere' }}>{item.displayName}</Typography>
-          <Typography variant="body2" color="text.secondary">{detail}</Typography>
-          {!receptionMode && item.cardState && <Box><PaymentBadge cardState={item.cardState} /></Box>}
+          <Box sx={{ display: { xs: 'flex', md: 'contents' }, alignItems: 'center', justifyContent: 'space-between', gap: 1, flexWrap: 'wrap' }}>
+            <Typography variant="body2" color="text.secondary">{detail}</Typography>
+            {!receptionMode && item.cardState && <Box><PaymentBadge cardState={item.cardState} /></Box>}
+          </Box>
         </Box>
       </DayEventTile>
       {dialog}
