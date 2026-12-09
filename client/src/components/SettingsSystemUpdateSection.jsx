@@ -2,8 +2,8 @@
  * SettingsSystemUpdateSection — « Système et mises à jour » in Réglages
  * (specs/hosting/self-update-and-releases.md §6.4).
  *
- * The permanent home of the feature: the installed version, when GitHub was last polled, what is
- * published, and the outcome of the last few updates. The dashboard alert is the notification; this
+ * The permanent home of the feature: the installed version, when GitHub was last polled, and the
+ * outcome of the last few updates. A newer release shows only in the badge and the install button. The dashboard alert is the notification; this
  * is the place you come back to.
  *
  * Composed from the shared StatusCard / SummaryItem / StatusBadge trio — no Settings-specific card.
@@ -62,11 +62,6 @@ export default function SettingsSystemUpdateSection() {
   const items = [
     { label: 'Version installée', value: info.current },
     { label: 'Dernière vérification', value: formatDateTime(info.lastCheckAt), valuePlaceholder: 'jamais' },
-    {
-      label: 'Version publiée',
-      value: info.latest ? `${info.latest}${info.updateAvailable ? '' : ' (déjà installée)'}` : null,
-      valuePlaceholder: 'aucune release publiée',
-    },
   ];
 
   const history = Array.isArray(info?.history) ? info.history : [];
