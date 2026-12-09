@@ -46,3 +46,30 @@ test('sendRooted downloads an absolute file under a dot-folder, with its downloa
     });
   } finally { fs.rmSync(base, { recursive: true, force: true }); }
 });
+
+test('propertiesController.downloadDocument serves a private document stored under a dot-folder', async () => {
+  const model = require('../models/propertiesModel');
+  const files = require('../utils/propertyDocumentFiles');
+  const controller = require('../controllers/propertiesController');
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), 'gf-propdoc-'));
+  const dir = path.join(base, '.hidden', 'private-documents');
+  fs.mkdirSync(dir, { recursive: true });
+  const file = path.join(dir, 'b.pdf');
+  fs.writeFileSync(file, 'DOCDATA');
+  const originals = { getDocument: model.getDocument, resolveDocumentFile: files.resolveDocumentFile };
+  model.getDocument = () => ({ name: 'Règlement', filePath: 'private/b.pdf' });
+  files.resolveDocumentFile = () => file;
+  const app = express();
+  app.get('/doc', controller.downloadDocument);
+  try {
+    await withServer(app, async (url) => {
+      const res = await fetch(`${url}/doc`);
+      assert.equal(res.status, 200);
+      assert.equal(await res.text(), 'DOCDATA');
+    });
+  } finally {
+    Object.assign(model, { getDocument: originals.getDocument });
+    Object.assign(files, { resolveDocumentFile: originals.resolveDocumentFile });
+    fs.rmSync(base, { recursive: true, force: true });
+  }
+});
