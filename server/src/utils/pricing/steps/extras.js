@@ -213,19 +213,23 @@ const step = {
     const propertyOf = (selected) => (optionsByProperty && selected.propertyId != null && selected.propertyId !== '' ? Number(selected.propertyId) : null);
     // A per-person line counts the people placed there, but can be raised up to the whole party (composed-stay-guest-lifecycle rule 3): the ceiling is never below it.
     // A « % du séjour » line sold on a property is a percentage of THAT property's accommodation, what its own one-property fiche would bill (composed-stay-solo-parity rule 1),
-    // never of the whole stay: the composed base is spread over the occupied properties — the nights after the discount plus the surcharge each carries, exactly, unless a manual
-    // price or a fixed amount spreads the base pro rata of what each property bills. Null when the property is not an occupied part.
+    // never of the whole stay: the composed base is spread over the occupied properties — the nights after the discount plus the surcharge each carries, exactly. Under a manual price
+    // or a fixed amount the surcharges stay whole and the rest of the base is spread on the properties' nights and beds, the surcharge of each added back (composed-stay-shared-options
+    // rule 7, amended 2026-12-09). Null when the property is not an occupied part.
+    const nightsOfPart = (part) => roundMoney((part.nights || []).reduce((sum, night) => sum + Number(night.price || 0), 0));
     const insuranceBaseOf = (propertyId) => {
       const parts = (composedStay && composedStay.parts) || [];
       const part = parts.find((entry) => Number(entry.propertyId) === propertyId);
       if (!part || !part.occupied) return null;
+      const nightsOnly = nightsOfPart(part);
+      const surcharge = roundMoney(Math.max(0, Number(part.price || 0) - nightsOnly));
       if (Number.isFinite(customFinalPrice) || nightsFixedAmount != null) {
         const beds = ((composedStay && composedStay.extraBeds) || []).map((bed) => toCents(bed.pricePerPersonNight * (bed.adults + bed.children) * (Array.isArray(composedStay.nightly) ? composedStay.nightly.length : 0)));
-        const shares = allocateCents(toCents(cancellationInsuranceBase), [...parts.map((entry) => toCents(entry.price)), ...beds]);
-        return roundMoney(shares[parts.indexOf(part)] / 100);
+        const surcharges = parts.reduce((sum, entry) => sum + toCents(Math.max(0, Number(entry.price || 0) - nightsOfPart(entry))), 0);
+        const spread = Math.max(0, toCents(cancellationInsuranceBase) - surcharges);
+        const shares = allocateCents(spread, [...parts.map((entry) => toCents(nightsOfPart(entry))), ...beds]);
+        return roundMoney(shares[parts.indexOf(part)] / 100 + surcharge);
       }
-      const nightsOnly = roundMoney((part.nights || []).reduce((sum, night) => sum + Number(night.price || 0), 0));
-      const surcharge = roundMoney(Math.max(0, Number(part.price || 0) - nightsOnly));
       return nightsAfterDiscount({
         discount: { percent: normalizedDiscountPercent }, accommodation: roundMoney(nightsOnly + surcharge), composedStay: { undiscountedNights: surcharge },
       });
