@@ -239,6 +239,10 @@ remind the guest of it; one place to share and find the Mon séjour app; the bat
     payment), grouping its parts like a « paiement unique » (`specs/accounting/qonto-bank-reconciliation.md` rule 8,
     amended: a mid-stay note settled **through a link** is a receipt; one settled on the spot still is not). The Qonto
     credit is matched by the link reference as any other link payment.
+    **Known and accepted (2026-12-09):** a « Ma note » link whose basket *carried* the complement hides the paid complement
+    receipt of the day (`noteLinkDays`) even if staff collected that complement another way the same day before the guest
+    completed the link (the complement then flips only while pending): that day's « Paiements-En-Personne » batch cannot be
+    matched to the cent and the operator links it by hand. Rare, no money lost; not worth a stored `complementSettled` field.
 
 ### O. Pending items on the GuestFlow home
 

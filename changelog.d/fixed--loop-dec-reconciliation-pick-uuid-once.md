@@ -1,0 +1,1 @@
+- Pick a bank transaction for an invoice with Qonto's UUID (or the bank reference): the attachment is kept under the credit's own id, so reconciling it later no longer joins the same invoice twice.
