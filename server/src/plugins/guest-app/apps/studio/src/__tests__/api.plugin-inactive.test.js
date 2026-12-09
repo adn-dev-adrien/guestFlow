@@ -14,13 +14,13 @@ afterEach(() => { vi.unstubAllGlobals(); });
 describe('studio api — the plugin switched off (rule 63)', () => {
   it('PLUGIN_INACTIVE reads « Module inactif. »', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(answer(404, { error: 'PLUGIN_INACTIVE', plugin: 'guest-app' })));
-    const e = await refusal(() => api.lodgings());
+    const e = await refusal(() => api.subjects());
     expect(e.message).toBe('Module inactif.');
     expect(e.code).toBe('PLUGIN_INACTIVE');
   });
 
   it('a French refusal is shown as it is', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(answer(400, { error: 'Page introuvable' })));
-    expect((await refusal(() => api.lodgings())).message).toBe('Page introuvable');
+    expect((await refusal(() => api.subjects())).message).toBe('Page introuvable');
   });
 });

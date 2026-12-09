@@ -6,19 +6,39 @@
 // Rule 10's default tiles, in order. `orders` is on for the tab of rule 51 and `contacts` stays off until
 // the operator turns the shortcut on.
 const MODULES = Object.freeze([
-  { key: 'gate', on: true, label: { fr: 'Portail', en: 'Gate' } },
-  { key: 'wifi', on: true, label: { fr: 'Wifi', en: 'Wifi' } },
-  { key: 'shop', on: true, label: { fr: 'Boutique', en: 'Shop' } },
-  { key: 'bath', on: true, label: { fr: 'Bain nordique', en: 'Nordic bath' } },
+  {
+    key: 'gate', on: true, label: { fr: 'Portail', en: 'Gate' }, icon: 'gate', hint: 'Visible pendant le séjour, dès que l’accès au portail est prêt.', unmet: 'Sans tuile tant que l’accès au portail n’est pas prêt.',
+  },
+  {
+    key: 'wifi', on: true, label: { fr: 'Wifi', en: 'Wifi' }, icon: 'wifi', hint: 'Le réseau et le mot de passe des Infos du logement.', unmet: 'Sans tuile tant qu’aucun wifi n’est renseigné dans les Infos du logement.',
+  },
+  {
+    key: 'shop', on: true, label: { fr: 'Boutique', en: 'Shop' }, icon: 'shop', hint: 'Les articles vendus dans ce logement (écran Boutique).', unmet: 'Sans tuile tant qu’aucun article n’est en vente.',
+  },
+  {
+    key: 'bath', on: true, label: { fr: 'Bain nordique', en: 'Nordic bath' }, icon: 'bath', hint: 'Un raccourci vers les créneaux, qui suivent le planning des ressources.', unmet: 'Sans tuile tant qu’aucune ressource à l’heure n’est en vente.',
+  },
   // Rule 15 — the tile reads « Activités » (Adrien, 2026-11-06); the key stays `soliomap`.
-  { key: 'soliomap', on: true, label: { fr: 'Activités', en: 'Activities' } },
+  {
+    key: 'soliomap', on: true, label: { fr: 'Activités', en: 'Activities' }, icon: 'soliomap', hint: 'Soliomap, dans l’app ou dans un nouvel onglet (Réglages › Application).', unmet: 'Sans tuile tant que l’adresse de Soliomap manque (Réglages › Application).',
+  },
   // specs/guest-app/guest-app-local-amenities.md rule 1 — the shops, services and waste points around the estate, on a map.
-  { key: 'places', on: true, label: { fr: 'Pratique', en: 'Essentials' } },
-  { key: 'booklet', on: true, label: { fr: 'Livret', en: 'Booklet' } },
-  { key: 'orders', on: true, label: { fr: 'Mes commandes', en: 'My orders' } },
-  { key: 'contacts', on: false, label: { fr: 'Urgences & contacts', en: 'Emergency & contacts' } },
+  {
+    key: 'places', on: true, label: { fr: 'Pratique', en: 'Essentials' }, icon: 'places', hint: 'La carte des commerces, services et points de déchets autour du domaine, saisie dans Réglages › Pratique. Visible dès qu’un lieu est publié.', unmet: 'Sans tuile tant qu’aucun lieu n’est publié (Réglages › Pratique).',
+  },
+  {
+    key: 'booklet', on: true, label: { fr: 'Livret', en: 'Booklet' }, icon: 'booklet', hint: 'Les pages publiées du livret de ce logement.', unmet: null,
+  },
+  {
+    key: 'orders', on: true, label: { fr: 'Mes commandes', en: 'My orders' }, icon: 'orders', hint: 'Un onglet « Commandes » et, sur l’accueil, les commandes en cours. Pas de tuile.', unmet: null,
+  },
+  {
+    key: 'contacts', on: false, label: { fr: 'Urgences & contacts', en: 'Emergency & contacts' }, icon: 'contacts', hint: 'Les contacts d’urgence des Infos du logement.', unmet: 'Sans tuile tant qu’aucun contact d’urgence n’est saisi dans les Infos du logement.',
+  },
   // specs/guest-app/guest-app-home-automation.md rule 17 — off until the operator configures it in Studio.
-  { key: 'home', on: false, label: { fr: 'Domotique', en: 'Smart home' } },
+  {
+    key: 'home', on: false, label: { fr: 'Domotique', en: 'Smart home' }, icon: 'smartHome', hint: 'Les mesures et lumières de l’écran Domotique, pendant le séjour, tant que Sowel envoie ses mesures.', unmet: 'Sans tuile tant que Sowel n’envoie rien ou qu’aucun bloc n’est réglé (écran Domotique).',
+  },
 ]);
 
 const MODULE_KEYS = Object.freeze(MODULES.map((m) => m.key));
@@ -151,5 +171,5 @@ function modulesInputError(input) {
 }
 
 module.exports = {
-  MODULE_KEYS, defaultModules, modulesInputError, readModules, shownModules, tileEntries, tilesOf,
+  MODULES, MODULE_KEYS, PREREQUISITES, defaultModules, modulesInputError, readModules, shownModules, tileEntries, tilesOf,
 };

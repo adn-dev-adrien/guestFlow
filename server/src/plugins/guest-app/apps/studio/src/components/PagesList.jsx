@@ -1,10 +1,10 @@
 /**
- * PagesList — one lodging's booklet (rules 16-17): its pages in its own order (drag, or « Monter » / « Descendre »),
- * each published or kept as a draft in this lodging only, with « Partagée avec L'Estiva » when the page is placed
- * in another lodging's booklet too. Order and visibility are saved at once.
+ * PagesList — one place's booklet (rules 16-17): its pages in its own order (drag, or « Monter » / « Descendre »),
+ * each published or kept as a draft in this place only, with « Partagée avec L'Estiva » when the page is placed
+ * in another booklet too. Order and visibility are saved at once. Every word is the booklet field's `texts`.
  *
- * Props: `lodging`, `pages` (the booklet's `pages`), `currentId`, `onOpen(pageId)`, `onReorder(pages)`,
- *        `onTogglePublished(page, published)`, `onCreate()`, `busy`, `footer` (the booklet's state line).
+ * Props: `name` (the place), `texts`, `title` / `description` (the section's), `pages` (the booklet's `pages`), `currentId`, `onOpen(pageId)`,
+ *        `onReorder(pages)`, `onTogglePublished(page, published)`, `onCreate()`, `busy`, `footer` (the booklet's state line).
  */
 import {
   Box, Button, ButtonBase, Switch, Tooltip, Typography,
@@ -13,18 +13,19 @@ import AddIcon from '@mui/icons-material/Add';
 import StatusBadge from '@guestflow/components/StatusBadge';
 import Section from './Section';
 import SortableList, { moveItem } from './SortableList';
+import { fill } from '../utils/texts';
 
 export default function PagesList({
-  lodging, pages, currentId, onOpen, onReorder, onTogglePublished, onCreate, busy, footer,
+  name, texts, title, description, pages, currentId, onOpen, onReorder, onTogglePublished, onCreate, busy, footer,
 }) {
   return (
     <Section
       id="pages"
-      title={`Livret de ${lodging.name}`}
-      description="L’ordre est propre à chaque logement. Glisser pour le changer."
-      action={<Button variant="outlined" startIcon={<AddIcon />} onClick={onCreate} sx={{ minHeight: 44 }}>Nouvelle page</Button>}
+      title={title || fill(texts.listTitle, { name })}
+      description={description}
+      action={<Button variant="outlined" startIcon={<AddIcon />} onClick={onCreate} sx={{ minHeight: 44 }}>{texts.newPage}</Button>}
     >
-      {!pages.length ? <Typography variant="body2" sx={{ color: 'text.secondary' }}>Aucune page pour l’instant.</Typography> : null}
+      {!pages.length ? <Typography variant="body2" sx={{ color: 'text.secondary' }}>{texts.emptyList}</Typography> : null}
       <SortableList
         items={pages}
         getKey={(p) => p.id}
@@ -41,18 +42,18 @@ export default function PagesList({
                 <Box sx={{ minWidth: 0 }}>
                   <Typography sx={{ fontWeight: 600 }} noWrap>{p.title.fr}</Typography>
                   <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.75, mt: 0.25 }}>
-                    <StatusBadge status={p.published ? 'success' : 'neutral'} label={p.published ? 'Publiée' : 'Brouillon'} />
-                    {shared ? <StatusBadge status="info" label={`Partagée avec ${shared}`} /> : null}
-                    {p.placeholder ? <StatusBadge status="warning" label="Page provisoire" /> : null}
+                    <StatusBadge status={p.published ? 'success' : 'neutral'} label={p.published ? texts.published : texts.draft} />
+                    {shared ? <StatusBadge status="info" label={fill(texts.sharedWith, { names: shared })} /> : null}
+                    {p.placeholder ? <StatusBadge status="warning" label={texts.placeholder} /> : null}
                   </Box>
                 </Box>
               </ButtonBase>
-              <Tooltip title={p.published ? `Retirer « ${p.title.fr} » du livret de ${lodging.name}` : `Montrer « ${p.title.fr} » dans le livret de ${lodging.name}`}>
+              <Tooltip title={fill(p.published ? texts.hide : texts.show, { title: p.title.fr, name })}>
                 <Switch
                   checked={p.published}
                   disabled={busy}
                   onChange={(e) => onTogglePublished(p, e.target.checked)}
-                  slotProps={{ input: { 'aria-label': `« ${p.title.fr} » visible dans le livret de ${lodging.name}` } }}
+                  slotProps={{ input: { 'aria-label': fill(texts.visibleIn, { title: p.title.fr, name }) } }}
                 />
               </Tooltip>
               <Box sx={{ display: 'flex', gap: { xs: 0.5, sm: 1 } }}>{up}{down}</Box>

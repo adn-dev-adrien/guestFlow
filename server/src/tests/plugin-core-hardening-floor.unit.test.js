@@ -71,6 +71,8 @@ const HARDENINGS = [
   { feature: 'extension quote of a fictitious session', sdk: '2.64.0', pattern: /\bextendQuote\(\s*guest\.demo\b/ },
   // specs/planning/dashboard-upcoming-events.md rule 6 — the events a plugin brings to the home's « Événements à venir ».
   { feature: 'day events on the home', sdk: '2.65.0', pattern: /\bctx\.dayEvents\(/ },
+  // specs/guest-app/guest-app-studio-subject-interface.md rules 1-2 — a subject of the Studio, declared with `ctx.studioSubject(declaration)`.
+  { feature: 'studio subject', sdk: '2.66.0', pattern: /\bctx\.studioSubject\(/ },
   // specs/plugins/plugins-phase-1-sdk.md rule 53 (specs/pricing/pricing-components.md rule 38) — the shared money helpers.
   { feature: 'shared money helpers', sdk: '2.31.0', pattern: /coreModule\(\s*['"`]money['"`]/ },
   // specs/sas/outside-booking-sas.md rules 36-37 (SDK 2.32.0) — the generic suggested-articles lists and their sale contexts.

@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Studio — une interface pour tout ce qui s'y affiche</title>
+<meta name="claude:search" content="Résumé interactif d'une spécification : le Studio d'une application de séjour devient un moteur générique alimenté par des déclarations. Un mini-Studio manipulable montre la barre des lieux, les écrans dessinés par type de champ, les refus de validation et l'aperçu téléphone, avec les messages échangés. Questions à choix et résumé à copier.">
+<style>
+:root{
+  --fir:#2F5D46;--fir-d:#214131;--honey:#C99038;--paper:#F8F5EF;--white:#fff;--ink:#27251F;--muted:#6E6A5E;
+  --line:rgba(60,54,36,.1);--ok:#3E7D54;--ok-s:#E3EFE6;--warn:#8F6A1D;--warn-s:#F5ECD7;--err:#A8433A;--err-s:#F6E2DF;
+  --info:#31556E;--info-s:#E2EBF1;--r:14px;--shadow:0 3px 16px rgba(60,54,36,.09);
+  --serif:"Source Serif 4","Iowan Old Style","Palatino Linotype",Georgia,serif;
+  --sans:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
+  --g-paper:#F5F0E6;--g-card:#FDFAF3;--g-ink:#22271F;--g-soft:#5C6153;--g-ocre:#B87B2A;--g-line:#DCD4C2;--g-chip:#EDE5D4;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 var(--sans)}
+main{max-width:1240px;margin:0 auto;padding:24px 16px 64px}
+h1,h2{font-family:var(--serif);font-weight:600;letter-spacing:0}
+h1{font-size:1.6rem;margin:.2em 0 .3em}
+h2{font-size:1.3rem;margin:0 0 .6em;line-height:1.25}
+h3{font-size:1rem;margin:1.2em 0 .4em}
+p{max-width:75ch}
+.lede{color:var(--muted);margin-top:0}
+.card{background:var(--white);border-radius:var(--r);box-shadow:var(--shadow);padding:20px;margin:16px 0}
+.grid2{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+.chip{display:inline-block;border-radius:999px;padding:2px 10px;font-size:.8rem;font-weight:600;background:var(--paper);color:var(--muted)}
+.chip.ok{background:var(--ok-s);color:var(--ok)}.chip.warn{background:var(--warn-s);color:var(--warn)}.chip.err{background:var(--err-s);color:var(--err)}.chip.info{background:var(--info-s);color:var(--info)}
+ul.tight{margin:.2em 0;padding-left:1.2em}ul.tight li{margin:.2em 0}
+.label{font-size:.74rem;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+code,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.82rem}
+/* flow diagram */
+.flow{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;gap:10px;align-items:stretch}
+.flow .box{border:1px solid var(--line);border-radius:var(--r);padding:12px;background:var(--paper)}
+.flow .arrow{align-self:center;color:var(--muted);font-size:1.4rem}
+@media(max-width:800px){.flow{grid-template-columns:1fr}.flow .arrow{transform:rotate(90deg);justify-self:center}}
+/* studio demo */
+.demo{display:grid;grid-template-columns:220px minmax(0,1fr) 300px;gap:0;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:var(--paper)}
+@media(max-width:1100px){.demo{grid-template-columns:200px minmax(0,1fr)}.phonecol{grid-column:1/-1;border-top:1px solid var(--line)}}
+@media(max-width:700px){.demo{grid-template-columns:1fr}.side{border-right:0!important;border-bottom:1px solid var(--line)}}
+.side{padding:12px 8px;border-right:1px solid var(--line)}
+.side .grp{padding:8px 12px 4px}
+.nav{display:flex;flex-direction:column;gap:2px}
+.nav button{all:unset;cursor:pointer;display:block;padding:8px 12px;border-radius:28px;min-height:28px}
+.nav button:hover{background:rgba(47,93,70,.05)}
+.nav button[aria-current="true"]{background:rgba(47,93,70,.08);color:var(--fir-d);font-weight:600}
+.nav button small{display:block;color:var(--muted);font-size:.75rem;font-weight:400}
+.nav button.off{color:var(--muted)}
+.nav .sub button{padding-left:28px;font-size:.9rem}
+.nav button:focus-visible{outline:2px solid var(--fir);outline-offset:1px}
+.screen{background:var(--paper);min-width:0}
+.bar{display:flex;align-items:center;gap:8px;padding:10px 16px;background:var(--white);border-bottom:1px solid var(--line);position:sticky;top:0}
+.bar h4{font-family:var(--serif);font-size:1.2rem;margin:0;font-weight:600}
+.bar .sp{flex:1}
+.ib{all:unset;cursor:pointer;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;border:1px solid var(--line);background:var(--white)}
+.ib.save{background:var(--fir);color:#fff;border-color:var(--fir)}
+.ib[aria-disabled="true"]{opacity:.4;cursor:not-allowed}
+.ib:focus-visible{outline:2px solid var(--fir);outline-offset:2px}
+.body{padding:16px;display:grid;gap:12px}
+.sec{background:var(--white);border-radius:var(--r);box-shadow:var(--shadow);padding:16px}
+.sec .hd{display:flex;align-items:flex-start;gap:8px}.sec .hd h5{font-family:var(--serif);font-size:1.1rem;margin:0;font-weight:600;flex:1}
+.sec .desc{color:var(--muted);font-size:.875rem;margin:.2em 0 .6em}
+.field{margin:10px 0}
+.field label.t{display:block;font-size:.8rem;color:var(--muted);margin-bottom:3px}
+.field input[type=text]{width:100%;padding:9px 11px;border:1px solid rgba(60,54,36,.25);border-radius:10px;font:inherit;background:#fff}
+.field input[type=text]:focus{outline:2px solid var(--fir);border-color:transparent}
+.field.bad input{border-color:var(--err)}
+.field .help{font-size:.78rem;color:var(--muted);margin-top:3px}
+.field.bad .help{color:var(--err)}
+.sw{position:relative;width:40px;height:24px;flex:none;cursor:pointer}
+.sw input{opacity:0;position:absolute;inset:0;margin:0;cursor:pointer}
+.sw span{position:absolute;inset:0;border-radius:12px;background:#cfc9bb;transition:background .15s}
+.sw span:after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2);transition:transform .18s cubic-bezier(.2,.8,.2,1)}
+.sw input:checked+span{background:var(--fir)}.sw input:checked+span:after{transform:translateX(16px)}
+.sw input:disabled+span{opacity:.5}
+.sw input:focus-visible+span{outline:2px solid var(--fir);outline-offset:2px}
+.mod{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.mod:last-child{border-bottom:0}
+.mod .ic{width:34px;height:34px;border-radius:10px;background:rgba(47,93,70,.07);display:grid;place-items:center;color:var(--fir);font-size:.95rem;flex:none}
+.mod .tx{flex:1;min-width:0}.mod .tx b{display:block;font-weight:600}.mod .tx small{color:var(--muted)}
+.mod .tx small.why{color:var(--warn)}
+.mv{all:unset;cursor:pointer;width:30px;height:30px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;font-size:.8rem;background:#fff}
+.mv[aria-disabled="true"]{opacity:.35;cursor:default}
+.rows .row{display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:8px;align-items:start;margin-bottom:6px}
+@media(max-width:600px){.rows .row{grid-template-columns:1fr}}
+.btn{all:unset;cursor:pointer;padding:8px 14px;border-radius:12px;border:1px solid var(--line);background:#fff;font-weight:500;font-size:.9rem}
+.btn.primary{background:var(--fir);color:#fff;border-color:var(--fir)}
+.btn:focus-visible{outline:2px solid var(--fir);outline-offset:2px}
+.alert{background:var(--err-s);color:var(--err);border-radius:12px;padding:10px 12px;font-size:.9rem}
+.toast{background:var(--ok-s);color:var(--ok);border-radius:12px;padding:10px 12px;font-size:.9rem}
+.ro{display:flex;justify-content:space-between;gap:8px;font-size:.92rem}.ro a{color:var(--fir)}
+/* phone */
+.phonecol{padding:16px;display:grid;justify-items:center;align-content:start;gap:8px}
+.phonecol .top{width:100%;max-width:280px;display:flex;justify-content:space-between;align-items:center;font-size:.85rem;color:var(--muted);font-weight:600}
+.phone{width:270px;height:560px;border-radius:40px;background:#1b1f1a;padding:9px;box-shadow:0 18px 40px rgba(22,28,22,.22)}
+.scr{width:100%;height:100%;border-radius:31px;overflow:hidden;background:var(--g-paper);color:var(--g-ink);display:flex;flex-direction:column;position:relative}
+.scr .scroll{flex:1;overflow:auto}
+.hero{height:210px;background:linear-gradient(180deg,rgba(20,26,18,.15),rgba(20,26,18,.65)),linear-gradient(135deg,#6f8a5a,#3a5233 55%,#2a3b25);color:#fff;padding:14px;display:flex;flex-direction:column;justify-content:space-between}
+.hero.bath{background:linear-gradient(180deg,rgba(20,26,18,.15),rgba(20,26,18,.65)),linear-gradient(135deg,#5b7c86,#2f4f57 55%,#22383e)}
+.hero .brand{font-family:var(--serif);font-size:.8rem;letter-spacing:.14em;text-transform:uppercase;line-height:1.2}
+.hero .brand small{display:block;color:#E3B76A;font-size:.62rem}
+.hero .eb{font-size:.62rem;letter-spacing:.18em;text-transform:uppercase;color:#E3B76A}
+.hero .hi{font-family:var(--serif);font-size:1.55rem;line-height:1.1}
+.gcard{margin:-26px 12px 0;position:relative;background:var(--g-card);border-radius:14px;padding:12px;box-shadow:0 6px 18px rgba(30,30,20,.15);font-size:.8rem}
+.gcard .r1{display:flex;justify-content:space-between;align-items:center;gap:6px}
+.gcard .r1 b{font-size:.92rem}
+.gcard .st{background:var(--g-chip);border-radius:999px;padding:1px 8px;font-size:.68rem;color:var(--g-ocre);font-weight:600}
+.gcard .big{font-size:1.15rem;font-weight:700;margin-top:6px}
+.gcard .bar2{height:5px;border-radius:3px;background:var(--g-chip);margin-top:8px;overflow:hidden}.gcard .bar2 i{display:block;height:100%;background:#5A6B48}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;padding:12px}
+.tile{background:var(--g-card);border:1px solid var(--g-line);border-radius:12px;padding:10px 4px;text-align:center;font-size:.68rem;font-weight:600;display:grid;gap:3px;justify-items:center}
+.tile .g{font-size:1.05rem}
+.tile.new{animation:pop .28s cubic-bezier(.2,.8,.2,1)}
+@keyframes pop{from{transform:scale(.9);opacity:0}to{transform:none;opacity:1}}
+.tabs{display:flex;justify-content:space-around;border-top:1px solid var(--g-line);background:var(--g-card);padding:6px 0 10px;font-size:.6rem;color:var(--g-soft)}
+.tabs span{display:grid;justify-items:center;gap:1px}.tabs span.on{color:var(--g-ink);font-weight:700}
+.frozen{position:absolute;left:10px;right:10px;top:10px;background:var(--warn-s);color:var(--warn);border-radius:10px;padding:6px 8px;font-size:.68rem;font-weight:600;z-index:2}
+.cap{font-size:.75rem;color:var(--muted);text-align:center;max-width:270px}
+.empty{color:var(--g-soft);font-size:.75rem;text-align:center;padding:16px}
+/* wire panel */
+.wire{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));margin-top:12px}
+.wire pre{margin:0;background:#22271F;color:#E9E4D6;border-radius:12px;padding:12px;font-size:.72rem;line-height:1.45;max-height:300px;overflow:auto;white-space:pre-wrap;word-break:break-word}
+.wire .label{margin-bottom:4px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff}
+.seg button{all:unset;cursor:pointer;padding:6px 12px;font-size:.85rem}
+.seg button[aria-pressed="true"]{background:var(--fir);color:#fff}
+.seg button:focus-visible{outline:2px solid var(--fir);outline-offset:-2px}
+/* questions */
+.q{border-top:1px solid var(--line);padding:14px 0}
+.q:first-of-type{border-top:0}
+.q h3{margin:0 0 .4em}
+.opt{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:12px;margin:6px 0;cursor:pointer;background:#fff}
+.opt:has(input:checked){border-color:var(--fir);background:rgba(47,93,70,.05)}
+.opt input{margin-top:4px;accent-color:var(--fir)}
+.opt small{display:block;color:var(--muted)}
+textarea{width:100%;min-height:110px;font:.85rem/1.45 ui-monospace,Menlo,monospace;padding:10px;border-radius:12px;border:1px solid var(--line);background:#fff;color:var(--ink)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<p class="label">Spec · guest-app-studio-subject-interface · Draft · 08/12/2026</p>
+<h1>Studio : une interface pour tout ce qui s'y affiche</h1>
+<p class="lede">Tout ce qui doit apparaître dans le Studio (logement, bain nordique, réglages de l'établissement, demain un sauna) se déclare auprès de GuestFlow. GuestFlow dit quoi afficher et quoi accepter ; le Studio dessine, enregistre et construit l'aperçu.</p>
+
+<div class="grid2">
+  <section class="card">
+    <h2>Constat</h2>
+    <ul class="tight">
+      <li>Chaque écran est écrit à la main, deux fois : <b>3 écrans « bain »</b> copiés de ceux des logements, 4 écrans de réglages, deux familles d'adresses et d'API.</li>
+      <li>Le Studio porte du métier : libellés des modules (<b>déjà différents</b> de ceux du serveur), tuiles de l'aperçu qui <b>ignorent les prérequis</b>, séjour et séance d'exemple écrits en dur.</li>
+      <li>Les contacts d'un bain sont acceptés par le serveur mais <b>aucun écran</b> ne permet de les saisir.</li>
+      <li>08/12 : la vue d'aperçu propre au bain + une page d'aperçu en cache (corrigé, #1262) → <b>téléphone vide</b> pour le bain.</li>
+    </ul>
+  </section>
+  <section class="card">
+    <h2>Ce qu'on propose</h2>
+    <ul class="tight">
+      <li><b>Chaque plugin déclare son sujet</b> par le SDK : le cœur → logement, hourly-resources → bain, guest-app → Établissement.</li>
+      <li><b>GuestFlow décrit les écrans</b> : sections, champs typés (catalogue fermé), libellés, valeurs, validation, refus nommés par champ.</li>
+      <li><b>Le Studio est un moteur</b> : un dessin par type de champ, enregistrer/annuler, garde des brouillons, et l'aperçu, qu'il construit à partir des informations que GuestFlow renvoie pour le brouillon.</li>
+      <li><b>Paramétrage stocké génériquement</b> dans guest-app, par (type, id) ; copie des tables actuelles sans perte.</li>
+    </ul>
+  </section>
+  <section class="card">
+    <h2>Ce qu'on ne fait pas</h2>
+    <ul class="tight">
+      <li>Rien ne change pour les clients : <code>/me</code>, <code>/lodging</code> identiques à l'octet près.</li>
+      <li>Pas de nouveau sujet (sauna, salle) : l'interface le permet, aucun n'est déclaré.</li>
+      <li>Pas de refonte visuelle du Studio ; pas de composant ni de mise en page d'aperçu fournis par un plugin.</li>
+      <li>Les tables du livret gardent leur portée actuelle.</li>
+    </ul>
+  </section>
+  <section class="card">
+    <h2>Risque</h2>
+    <ul class="tight">
+      <li><b>Une seule grosse PR</b> (ton choix) : tous les écrans du Studio réécrits d'un coup → relecture longue, vérification écran par écran aux 3 largeurs.</li>
+      <li><b>Lecteurs oubliés</b> sur les anciennes colonnes → valeurs périmées après une modif : un test fige chaque lecteur sur le nouveau modèle, et les colonnes ne sont supprimées qu'à la release suivante.</li>
+      <li>Version du SDK relevée : guest-app et hourly-resources montent ensemble.</li>
+    </ul>
+  </section>
+</div>
+
+<section class="card">
+  <h2>Qui fait quoi</h2>
+  <div class="flow">
+    <div class="box"><p class="label">Plugins · déclarent</p><b>Sujet Studio</b><ul class="tight"><li>type, libellé, icône, groupe</li><li>instances (lues en direct)</li><li>carte : séjour ou séance + exemple</li><li>modules proposés / verrouillés / en tuile</li><li>écrans et champs propres</li><li>faits (portail, articles vendus)</li></ul></div>
+    <div class="arrow" aria-hidden="true">→</div>
+    <div class="box"><p class="label">GuestFlow (guest-app) · décide</p><b>Moteur</b><ul class="tight"><li>ajoute Application, Modules, Livret, Boutique, Domotique</li><li>valide tout, refus par champ</li><li>stocke les valeurs</li><li>calcule le modèle d'aperçu du brouillon (tuiles = celles des clients)</li></ul></div>
+    <div class="arrow" aria-hidden="true">→</div>
+    <div class="box"><p class="label">Studio · dessine</p><b>Rendu générique</b><ul class="tight"><li>barre latérale des sujets</li><li>un dessin par type de champ</li><li>brouillon, Enregistrer/Annuler, garde</li><li>aperçu construit avec les composants de l'appli</li><li>aucun code par sujet</li></ul></div>
+  </div>
+</section>
+
+<section class="card" aria-labelledby="demo-h">
+  <h2 id="demo-h">Le Studio générique, à manipuler</h2>
+  <p class="lede">Tout ce qui suit est dessiné par un seul moteur à partir des déclarations. Coupe un module, saisis une adresse sans https://, ajoute un contact au bain : le « serveur » valide et l'aperçu se recalcule. Le panneau du bas montre ce qui passe entre GuestFlow et le Studio.</p>
+  <div class="demo" id="demo">
+    <nav class="side" aria-label="Studio"><div id="nav"></div></nav>
+    <div class="screen" id="screen"></div>
+    <div class="phonecol">
+      <div class="top"><span id="ptitle">Aperçu</span><span class="seg" role="group" aria-label="Langue de l'aperçu"><button type="button" data-lang="fr" aria-pressed="true">FR</button><button type="button" data-lang="en" aria-pressed="false">EN</button></span></div>
+      <div class="phone"><div class="scr" id="phone"></div></div>
+      <p class="cap" id="pcap">Ce que verront les clients après « Enregistrer ».</p>
+    </div>
+  </div>
+  <div class="wire">
+    <div><p class="label">Déclaration du sujet (plugin → GuestFlow)</p><pre id="w-decl"></pre></div>
+    <div><p class="label">Écran (GET … /screens/:écran)</p><pre id="w-screen"></pre></div>
+    <div><p class="label">Modèle d'aperçu (POST … /preview, brouillon envoyé)</p><pre id="w-model"></pre></div>
+  </div>
+</section>
+
+<section class="card" aria-labelledby="q-h">
+  <h2 id="q-h">Arbitrages restants</h2>
+  <form id="qs">
+    <div class="q">
+      <h3>1. Qui déclare le sujet « logement » ?</h3>
+      <label class="opt"><input type="radio" name="q1" value="Le cœur de GuestFlow (Recommandé)" checked><span><b>Le cœur de GuestFlow (Recommandé)</b><small>Les logements sont des objets du cœur : il les déclare par le même chemin que les plugins. guest-app ne garde que le moteur.</small></span></label>
+      <label class="opt"><input type="radio" name="q1" value="Le plugin guest-app"><span><b>Le plugin guest-app</b><small>guest-app déclare les logements pour le compte du cœur. Plus simple, mais un sujet vit hors de son propriétaire.</small></span></label>
+    </div>
+    <div class="q">
+      <h3>2. Un module dont le prérequis manque (rien en vente, aucun contact)…</h3>
+      <label class="opt"><input type="radio" name="q2" value="Absent de l'aperçu, expliqué sur Modules (Recommandé)" checked><span><b>Absent de l'aperçu, expliqué sur Modules (Recommandé)</b><small>L'aperçu montre exactement les tuiles des clients ; l'écran Modules dit pourquoi le module n'a pas de tuile.</small></span></label>
+      <label class="opt"><input type="radio" name="q2" value="Grisé dans l'aperçu"><span><b>Grisé dans l'aperçu</b><small>La tuile apparaît estompée dans le téléphone, avec sa raison. Plus visible, mais l'aperçu n'est plus ce que voit le client.</small></span></label>
+    </div>
+    <div class="q">
+      <h3>3. Les anciennes colonnes (logements, espaces bain) sont supprimées…</h3>
+      <label class="opt"><input type="radio" name="q3" value="À la release suivante (Recommandé)" checked><span><b>À la release suivante (Recommandé)</b><small>Copie d'abord, lecture sur le nouveau modèle ; suppression une fois la prod passée par la copie. Retour arrière possible.</small></span></label>
+      <label class="opt"><input type="radio" name="q3" value="Dans cette PR"><span><b>Dans cette PR</b><small>Plus propre tout de suite, mais aucun retour arrière si la copie a un défaut.</small></span></label>
+    </div>
+    <p class="label" style="margin-top:12px">Résumé des choix, à coller dans le dialogue</p>
+    <textarea id="summary" readonly aria-label="Résumé des choix"></textarea>
+    <p><button type="button" class="btn primary" id="copy">Copier</button> <span id="copied" class="chip ok" hidden>Copié</span></p>
+  </form>
+</section>
+</main>
+
+<script>
+(function(){
+'use strict';
+var ICON={gate:'▥',wifi:'≋',shop:'◫',booklet:'❒',contacts:'☏',places:'⌖',soliomap:'◎',home:'⌂',orders:'☰',session:'◷',bath:'♨',info:'i'};
+/* ---------- the "plugins": declarations ---------- */
+var CATALOGUE={ /* guest-app's module catalogue — the single source of words */
+  session:{fr:'Ma séance',en:'My session',hint:'La carte de la séance, en haut de l’accueil.'},
+  gate:{fr:'Portail',en:'Gate',hint:'Le code ou l’ouverture du portail.'},
+  wifi:{fr:'Wifi',en:'Wifi',hint:'Le réseau et le mot de passe du logement.',needs:'wifi',why:'Sans tuile tant que le wifi n’est pas renseigné.'},
+  shop:{fr:'Boutique',en:'Shop',hint:'Les articles vendus pendant le séjour.',needs:'sold',why:'Sans tuile tant qu’aucun article n’est en vente.'},
+  booklet:{fr:'Infos pratiques',en:'Booklet',hint:'Les pages publiées du livret.'},
+  contacts:{fr:'Urgences & contacts',en:'Emergency & contacts',hint:'Les contacts saisis dans Infos.',needs:'contacts',why:'Sans tuile tant qu’aucun contact n’est saisi.'},
+  places:{fr:'Pratique',en:'Nearby',hint:'Commerces et services autour du domaine.'},
+  orders:{fr:'Mes commandes',en:'My orders',hint:'Un onglet « Commandes ». Pas de tuile.'}
+};
+var SUBJECTS=[
+ {type:'lodging',slug:'logement',label:{one:'logement',many:'Logements'},icon:'home',group:'places',order:10,declaredBy:'cœur GuestFlow',
+  card:{kind:'stay'},modules:{offered:['gate','wifi','shop','booklet','contacts','places','orders'],locked:[],tiles:['gate','wifi','shop','booklet','contacts','places']},
+  capabilities:['booklet','shop','smartHome'],
+  instances:[{id:'2',name:'Aventura lodge',facts:{sold:true}},{id:'1',name:'Gîte',facts:{sold:true}}],
+  infoSections:[
+   {key:'wifi',title:'Wifi',fields:[{key:'wifiNetwork',type:'text',label:'Réseau',constraints:{maxLength:64}},{key:'wifiPassword',type:'text',label:'Mot de passe',constraints:{maxLength:128}}]},
+   {key:'contacts',title:'Contacts d’urgence',fields:[{key:'contacts',type:'rows',label:'Contacts',constraints:{max:10},of:[{key:'name',label:'Nom',required:true},{key:'role',label:'Rôle'},{key:'phone',label:'Téléphone'}]}]}
+  ]},
+ {type:'bath',slug:'bain',label:{one:'bain',many:'Bains'},icon:'bath',group:'places',order:20,declaredBy:'plugin hourly-resources',
+  card:{kind:'session'},modules:{offered:['session','gate','shop','booklet','contacts','orders'],locked:['session'],tiles:['gate','shop','booklet','contacts']},
+  capabilities:['booklet'],
+  instances:[{id:'2',name:'Bain nordique',facts:{sold:true}}],
+  infoSections:[
+   {key:'contacts',title:'Contacts',description:'Nouveau pour un bain : la tuile « Urgences & contacts » apparaît dès un contact saisi.',fields:[{key:'contacts',type:'rows',label:'Contacts',constraints:{max:10},of:[{key:'name',label:'Nom',required:true},{key:'role',label:'Rôle'},{key:'phone',label:'Téléphone'}]}]},
+   {key:'end',title:'Écran de fin de séance',fields:[{key:'giftUrl',type:'url',label:'Adresse des bons cadeaux'},{key:'bookUrl',type:'url',label:'Adresse de la réservation du bain'}]}
+  ]},
+ {type:'establishment',slug:'etablissement',label:{one:'établissement',many:'Établissement'},icon:'info',group:'settings',order:10,singleton:true,declaredBy:'plugin guest-app',
+  screens:[{key:'application',title:'Application',sections:[{key:'app',title:'Application',fields:[{key:'appName',type:'text',label:'Nom de l’application',constraints:{maxLength:40,required:true}},{key:'guestHost',type:'readOnly',label:'Adresse des clients',link:'Modifier dans GuestFlow'}]}]},
+           {key:'service',title:'Service',sections:[{key:'svc',title:'Livraison ou retrait',fields:[{key:'pickupPlace',type:'text',label:'Lieu de retrait',constraints:{maxLength:200}}]}]}]}
+];
+var VALUES={ /* guest-app's generic store, by type:id */
+ 'lodging:2':{enabled:false,modules:[{key:'gate',on:true},{key:'wifi',on:true},{key:'shop',on:true},{key:'booklet',on:true},{key:'contacts',on:true},{key:'places',on:true},{key:'orders',on:true}],wifiNetwork:'',wifiPassword:'',contacts:[{name:'Accueil Solio',role:'Accueil',phone:'06 00 00 00 00'}]},
+ 'lodging:1':{enabled:false,modules:[{key:'gate',on:true},{key:'wifi',on:true},{key:'shop',on:true},{key:'booklet',on:true},{key:'contacts',on:true},{key:'places',on:false},{key:'orders',on:true}],wifiNetwork:'Solio-Gite',wifiPassword:'',contacts:[]},
+ 'bath:2':{enabled:false,modules:[{key:'session',on:true},{key:'gate',on:true},{key:'shop',on:true},{key:'booklet',on:true},{key:'contacts',on:true},{key:'orders',on:true}],contacts:[],giftUrl:'https://domainesolio.com/bons-cadeaux',bookUrl:''},
+ 'establishment:main':{appName:'Domaine Solio',guestHost:'sejour.domainesolio.com',pickupPlace:'Accueil du domaine'}
+};
+/* ---------- "GuestFlow": the engine ---------- */
+function subj(type){return SUBJECTS.find(function(s){return s.type===type});}
+function inst(s,id){return s.singleton?{id:'main',name:'Établissement'}:s.instances.find(function(i){return i.id===id});}
+function screensOf(s){
+  if(s.singleton)return s.screens.map(function(x){return{key:x.key,title:x.title}});
+  var l=[{key:'modules',title:'Modules'},{key:'infos',title:'Infos'}];
+  if(s.capabilities.indexOf('booklet')>=0)l.push({key:'livret',title:'Livret'});
+  if(s.capabilities.indexOf('shop')>=0)l.push({key:'boutique',title:'Boutique'});
+  if(s.capabilities.indexOf('smartHome')>=0)l.push({key:'domotique',title:'Domotique'});
+  return l;
+}
+function factsOf(s,i,v){return{sold:(i.facts||{}).sold,wifi:!!(v.wifiNetwork||'').trim(),contacts:(v.contacts||[]).some(function(c){return (c.name||'').trim();})};}
+function screenOf(type,id,key){
+  var s=subj(type),i=inst(s,id),v=VALUES[type+':'+(s.singleton?'main':id)];
+  if(s.singleton){var sc=s.screens.find(function(x){return x.key===key});return{title:sc.title,chip:null,save:'bar',preview:null,sections:sc.sections.map(function(se){return{key:se.key,title:se.title,fields:se.fields.map(function(f){return Object.assign({},f,{value:v[f.key]})})}})};}
+  if(key==='modules'){
+    var fx=factsOf(s,i,v);
+    return{title:'Modules',chip:i.name,save:'bar',preview:'home',sections:[{key:'modules',title:'Ce que voient les clients de '+i.name,description:'Glisser pour changer l’ordre des tuiles. Un module coupé disparaît de l’app.',
+      fields:[{key:'modules',type:'moduleList',value:v.modules,items:s.modules.offered.map(function(k){var c=CATALOGUE[k];var locked=s.modules.locked.indexOf(k)>=0;
+        var why=c.needs&&!fx[c.needs]&&s.modules.tiles.indexOf(k)>=0?c.why:null;
+        return{key:k,label:c.fr,hint:locked?c.hint+' Toujours affichée.':c.hint,why:why,icon:k,locked:locked};})}]}]};
+  }
+  if(key==='infos'){
+    var app={key:'app',title:s.type==='bath'?'Application « Mon bain »':'Application clients',toggle:{key:'enabled',type:'switch',value:v.enabled},fields:[{key:'name',type:'readOnly',label:'Nom',value:i.name,link:'Modifier dans GuestFlow'}]};
+    return{title:'Infos',chip:i.name,save:'bar',preview:'home',sections:[app].concat(s.infoSections.map(function(se){return{key:se.key,title:se.title,description:se.description,fields:se.fields.map(function(f){return Object.assign({},f,{value:v[f.key]})})}}))};
+  }
+  return{title:key.charAt(0).toUpperCase()+key.slice(1),chip:i.name,save:'none',preview:null,sections:[{key:'x',title:'Écran inchangé',description:'Ce moteur dessine aussi Livret, Boutique et Domotique à partir de leurs types de champ composites (bookletPages, shopItems, homeBlocks) : contenu identique à aujourd’hui.',fields:[]}]};
+}
+function validate(type,id,key,draft){
+  var errs={};var s=subj(type);
+  (s.infoSections||[]).forEach(function(se){se.fields.forEach(function(f){
+    if(f.type==='url'&&draft[f.key]&&!/^https:\/\/\S{1,300}$/.test(draft[f.key]))errs[f.key]='Une adresse commence par https://.';
+    if(f.type==='rows')(draft[f.key]||[]).forEach(function(r,ix){if(!(r.name||'').trim())errs[f.key+'.'+ix+'.name']='Le nom est obligatoire.';});
+    if(f.type==='text'&&f.constraints&&draft[f.key]&&draft[f.key].length>f.constraints.maxLength)errs[f.key]=f.constraints.maxLength+' caractères au plus.';
+  });});
+  if(s.singleton&&key==='application'&&!(draft.appName||'').trim())errs.appName='Le nom est obligatoire.';
+  return errs;
+}
+function previewModel(type,id,draft,lang){
+  var s=subj(type),i=inst(s,id);var en=lang==='en';
+  var fx=factsOf(s,i,draft);
+  var mods=(draft.modules||[]).filter(function(m){return m.on;});
+  var tiles=mods.filter(function(m){var c=CATALOGUE[m.key];return s.modules.tiles.indexOf(m.key)>=0&&(!c.needs||fx[c.needs]);})
+    .map(function(m){return{key:m.key,label:CATALOGUE[m.key][lang],icon:m.key};});
+  var card=s.card.kind==='stay'
+    ?{kind:'stay',title:en?'Your stay':'Votre séjour',datesLabel:en?'6 → 9 Nov.':'6 → 9 nov.',partyLabel:en?'4 guests':'4 pers.',statusLine:en?'Day 2 of 3':'Jour 2 sur 3',nights:{done:2,total:3}}
+    :{kind:'session',resourceName:i.name,dayLabel:en?'Sat 13 Dec':'sam. 13 déc.',timeLabel:'19:00–21:00',people:4,stateLabel:en?'Upcoming':'À venir',countdown:en?'In 2 h 15':'Dans 2 h 15'};
+  return{kind:'home',appName:'Domaine Solio',brand:{title:'Domaine Solio',sub:s.card.kind==='stay'?(en?'My stay':'Mon séjour'):(en?'My bath':'Mon bain')},hero:{url:'/media/'+type+'-'+id+'-800.webp'},eyebrow:i.name,greeting:en?'Hello Marie':'Bonjour Marie',card:card,tiles:tiles,
+    tabs:[{key:'home',label:en?'Home':'Accueil'}].concat(mods.some(function(m){return m.key==='booklet'})?[{key:'booklet',label:en?'Booklet':'Livret'}]:[]).concat(mods.some(function(m){return m.key==='shop'})?[{key:'shop',label:en?'Shop':'Boutique'}]:[]).concat(mods.some(function(m){return m.key==='orders'})?[{key:'orders',label:en?'Orders':'Commandes'}]:[])};
+}
+/* ---------- the Studio: generic engine ---------- */
+var st={type:'bath',id:'2',screen:'modules',lang:'fr',draft:null,saved:null,errors:{},model:null,frozen:false,notice:null,prevTiles:[]};
+var $=function(id){return document.getElementById(id);};
+function esc(t){return String(t==null?'':t).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+function clone(o){return JSON.parse(JSON.stringify(o));}
+function key(){var s=subj(st.type);return st.type+':'+(s.singleton?'main':st.id);}
+function open(type,id,screen){
+  st.type=type;st.id=id;st.screen=screen;st.pending=null;st.errors={};st.notice=null;st.frozen=false;st.prevTiles=[];
+  st.saved=clone(VALUES[key()]);st.draft=clone(st.saved);render();
+}
+function dirty(){return JSON.stringify(st.draft)!==JSON.stringify(st.saved);}
+function navHtml(){
+  var h='';
+  ['places','settings'].forEach(function(g){
+    h+='<div class="grp label">'+(g==='places'?'Lieux':'Réglages')+'</div><div class="nav">';
+    SUBJECTS.filter(function(s){return s.group===g}).sort(function(a,b){return a.order-b.order}).forEach(function(s){
+      if(s.singleton){screensOf(s).forEach(function(sc){var cur=st.type===s.type&&st.screen===sc.key;h+='<button type="button" data-open="'+s.type+'|main|'+sc.key+'" aria-current="'+cur+'">'+esc(sc.title)+'</button>';});return;}
+      s.instances.forEach(function(i){
+        var v=VALUES[s.type+':'+i.id];var cur=st.type===s.type&&st.id===i.id;
+        h+='<button type="button" class="'+(v.enabled?'':'off')+'" data-open="'+s.type+'|'+i.id+'|modules" aria-current="'+(cur&&false)+'">'+esc(i.name)+'<small>'+(v.enabled?esc(s.label.one):'Hors application')+'</small></button>';
+        if(cur){h+='<div class="sub nav">';screensOf(s).forEach(function(sc){h+='<button type="button" data-open="'+s.type+'|'+i.id+'|'+sc.key+'" aria-current="'+(st.screen===sc.key)+'">'+esc(sc.title)+'</button>';});h+='</div>';}
+      });
+    });
+    h+='</div>';
+  });
+  return h;
+}
+function fieldHtml(f,val,path){
+  var err=st.errors[path];var cls='field'+(err?' bad':'');
+  if(f.type==='text'||f.type==='url'){
+    return '<div class="'+cls+'"><label class="t" for="f-'+path+'">'+esc(f.label)+'</label><input type="text" id="f-'+path+'" data-path="'+path+'" value="'+esc(val)+'"'+(f.type==='url'?' inputmode="url" placeholder="https://"':'')+'><div class="help">'+(err?esc(err):(f.constraints&&f.constraints.maxLength?(String(val||'').length+' / '+f.constraints.maxLength):(f.type==='url'?'Adresse en https://.':'')))+'</div></div>';
+  }
+  if(f.type==='readOnly')return '<div class="field ro"><span><span class="t" style="color:var(--muted);font-size:.8rem">'+esc(f.label)+'</span><br>'+esc(val)+'</span>'+(f.link?'<a href="#" onclick="return false">'+esc(f.link)+'</a>':'')+'</div>';
+  if(f.type==='rows'){
+    var rows=val||[];var h='<div class="rows">';
+    rows.forEach(function(r,ix){
+      h+='<div class="row">';
+      f.of.forEach(function(sf){var p=path+'.'+ix+'.'+sf.key;var e=st.errors[p];h+='<div class="field'+(e?' bad':'')+'" style="margin:0"><label class="t" for="f-'+p+'">'+esc(sf.label)+(sf.required?' *':'')+'</label><input type="text" id="f-'+p+'" data-path="'+p+'" value="'+esc(r[sf.key])+'">'+(e?'<div class="help">'+esc(e)+'</div>':'')+'</div>';});
+      h+='<button type="button" class="mv" style="margin-top:22px" data-rm="'+path+'|'+ix+'" aria-label="Retirer le contact '+(ix+1)+'">✕</button></div>';
+    });
+    if(rows.length<f.constraints.max)h+='<button type="button" class="btn" data-add="'+path+'">+ Ajouter un contact</button>';
+    return h+'</div>';
+  }
+  if(f.type==='moduleList'){
+    var list=val;var h2='';
+    list.forEach(function(m,ix){
+      var it=f.items.find(function(x){return x.key===m.key;});if(!it)return;
+      h2+='<div class="mod"><span class="ic" aria-hidden="true">'+ICON[it.icon]+'</span><span class="tx"><b>'+esc(it.label)+'</b><small>'+(m.on?esc(it.hint):'Coupé ici.')+'</small>'+(m.on&&it.why?'<small class="why"> · '+esc(it.why)+'</small>':'')+'</span>'+
+      '<button type="button" class="mv" data-up="'+ix+'" aria-label="Monter '+esc(it.label)+'" aria-disabled="'+(ix===0)+'">↑</button><button type="button" class="mv" data-down="'+ix+'" aria-label="Descendre '+esc(it.label)+'" aria-disabled="'+(ix===list.length-1)+'">↓</button>'+
+      '<label class="sw"><input type="checkbox" data-mod="'+ix+'" '+(m.on?'checked':'')+(it.locked?' disabled':'')+' aria-label="'+esc(it.label)+(it.locked?', toujours affichée':'')+'"><span></span></label></div>';
+    });
+    return h2;
+  }
+  return '';
+}
+var lastScreen=null;
+function renderScreen(){
+  var sc=screenOf(st.type,st.id,st.screen);lastScreen=sc;
+  var d=dirty();
+  var h='<div class="bar"><h4>'+esc(sc.title)+'</h4>'+(sc.chip?'<span class="chip">'+esc(sc.chip)+'</span>':'')+'<span class="sp"></span>';
+  if(sc.save==='bar')h+='<button type="button" class="ib save" id="save" aria-label="Enregistrer" aria-disabled="'+!d+'">✓</button><button type="button" class="ib" id="cancel" aria-label="Annuler" aria-disabled="'+!d+'">✕</button>';
+  h+='</div><div class="body">';
+  var errKeys=Object.keys(st.errors);
+  if(errKeys.length)h+='<div class="alert" role="alert">'+esc(st.errors[errKeys[0]])+(errKeys.length>1?' ('+errKeys.length+' champs à corriger)':'')+'</div>';
+  if(st.pending)h+='<div class="alert" role="alertdialog" aria-label="Modifications non enregistrées" style="background:var(--warn-s);color:var(--warn)"><b>Modifications non enregistrées.</b> Quitter cet écran les perd.<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn" data-leave="stay">Rester</button><button type="button" class="btn primary" data-leave="go">Quitter sans enregistrer</button></div></div>';
+  if(st.notice)h+='<div class="toast" role="status">'+esc(st.notice)+'</div>';
+  sc.sections.forEach(function(se){
+    h+='<section class="sec"><div class="hd"><h5>'+esc(se.title)+'</h5>';
+    if(se.toggle)h+='<label class="sw"><input type="checkbox" data-toggle="'+se.toggle.key+'" '+(st.draft[se.toggle.key]?'checked':'')+' aria-label="'+esc(se.title)+'"><span></span></label>';
+    h+='</div>'+(se.description?'<p class="desc">'+esc(se.description)+'</p>':'');
+    se.fields.forEach(function(f){h+=fieldHtml(f,f.key==='name'?f.value:st.draft[f.key],f.key);});
+    h+='</section>';
+  });
+  $('screen').innerHTML=h+'</div>';
+}
+function renderPhone(){
+  var sc=lastScreen;var p=$('phone');
+  if(!sc.preview){p.innerHTML='<div class="empty" style="margin:auto">Pas d’aperçu pour cet écran.</div>';$('pcap').textContent='';$('w-model').textContent='— (écran sans aperçu)';return;}
+  var errs=validate(st.type,st.id,st.screen,st.draft);
+  if(Object.keys(errs).length&&st.model){st.frozen=true;}else{st.frozen=false;st.model=previewModel(st.type,st.id,st.draft,st.lang);}
+  var m=st.model;var c=m.card;
+  var h=(st.frozen?'<div class="frozen" role="status">Aperçu figé : corriger les champs signalés</div>':'')+'<div class="scroll"><div class="hero'+(c.kind==='session'?' bath':'')+'"><div class="brand">'+esc(m.brand.title)+'<small>'+esc(m.brand.sub)+'</small></div><div><div class="eb">'+esc(m.eyebrow)+'</div><div class="hi">'+esc(m.greeting)+'</div></div></div>';
+  if(c.kind==='stay')h+='<div class="gcard"><div class="r1"><b>'+esc(c.title)+'</b><span class="st">'+esc(c.statusLine)+'</span></div><div>'+esc(c.datesLabel)+' · '+esc(c.partyLabel)+'</div><div class="bar2"><i style="width:'+(100*c.nights.done/c.nights.total)+'%"></i></div></div>';
+  else h+='<div class="gcard"><div class="r1"><b>'+esc(c.resourceName)+'</b><span class="st">'+esc(c.stateLabel)+'</span></div><div>'+esc(c.dayLabel)+' · '+esc(c.timeLabel)+' · '+c.people+' pers.</div><div class="big">'+esc(c.countdown)+'</div></div>';
+  if(m.tiles.length){h+='<div class="tiles">';m.tiles.forEach(function(t){var isNew=st.prevTiles.indexOf(t.key)<0&&st.prevTiles.length;h+='<div class="tile'+(isNew?' new':'')+'"><span class="g" aria-hidden="true">'+ICON[t.icon]+'</span>'+esc(t.label)+'</div>';});h+='</div>';}
+  else h+='<p class="empty">Aucune tuile sur cet accueil.</p>';
+  h+='</div><div class="tabs">'+m.tabs.map(function(t,ix){return '<span class="'+(ix===0?'on':'')+'"><b aria-hidden="true">'+(ICON[t.key]||'•')+'</b>'+esc(t.label)+'</span>';}).join('')+'</div>';
+  p.innerHTML=h;st.prevTiles=m.tiles.map(function(t){return t.key;});
+  $('pcap').textContent=st.frozen?'Le dernier aperçu valable reste affiché.':'Ce que verront les clients après « Enregistrer ».';
+  $('w-model').textContent=JSON.stringify(m,null,2);
+}
+function renderWire(){
+  var s=subj(st.type);
+  var decl={type:s.type,slug:s.slug,label:s.label,icon:s.icon,group:s.group,order:s.order,singleton:!!s.singleton,declaredBy:s.declaredBy};
+  if(!s.singleton){decl.instances='() => '+JSON.stringify(s.instances.map(function(i){return{id:i.id,name:i.name}}));decl.card={kind:s.card.kind,sample:'(id, lang) => …'};decl.modules=s.modules;decl.capabilities=s.capabilities;decl.screens=s.infoSections.map(function(x){return'Infos › '+x.title;});decl.facts='(id) => ({ gateAccess, soldItems })';}
+  else{decl.screens=s.screens.map(function(x){return x.title});decl.store='{ read, write } — réglages du plugin';}
+  $('w-decl').textContent=JSON.stringify(decl,null,2);
+  var sc=clone(lastScreen);
+  $('w-screen').textContent=JSON.stringify(sc,null,2);
+}
+function render(){
+  $('nav').innerHTML=navHtml();renderScreen();renderPhone();renderWire();
+  var s=subj(st.type);$('ptitle').textContent='Aperçu · '+(s.singleton?'Établissement':inst(s,st.id).name);
+}
+function afterEdit(){st.notice=null;var keep=document.activeElement&&document.activeElement.id;renderScreen();renderPhone();renderWire();$('nav').innerHTML=navHtml();if(keep&&$(keep)){var el=$(keep);el.focus();if(el.setSelectionRange){var n=el.value.length;el.setSelectionRange(n,n);}}}
+function setPath(path,v){var parts=path.split('.');if(parts.length===1){st.draft[path]=v;return;}st.draft[parts[0]][+parts[1]][parts[2]]=v;}
+var demo=$('demo');
+demo.addEventListener('click',function(e){
+  var t=e.target.closest('button');if(!t)return;
+  if(t.getAttribute('aria-disabled')==='true')return;
+  if(t.dataset.leave){var a0=st.pending;st.pending=null;if(t.dataset.leave==='go')open(a0[0],a0[1],a0[2]);else renderScreen();return;}
+  if(t.dataset.open){var a=t.dataset.open.split('|');if(dirty()){st.pending=a;renderScreen();var g=document.querySelector('[data-leave="stay"]');if(g)g.focus();return;}open(a[0],a[1],a[2]);return;}
+  if(t.dataset.lang){st.lang=t.dataset.lang;demo.querySelectorAll('[data-lang]').forEach(function(b){b.setAttribute('aria-pressed',String(b===t));});renderPhone();return;}
+  if(t.id==='save'){var errs=validate(st.type,st.id,st.screen,st.draft);st.errors=errs;if(!Object.keys(errs).length){VALUES[key()]=clone(st.draft);st.saved=clone(st.draft);st.notice='Enregistré.';}render();return;}
+  if(t.id==='cancel'){st.draft=clone(st.saved);st.errors={};render();return;}
+  if(t.dataset.up!=null||t.dataset.down!=null){var ix=+(t.dataset.up!=null?t.dataset.up:t.dataset.down);var to=t.dataset.up!=null?ix-1:ix+1;var l=st.draft.modules;var it=l.splice(ix,1)[0];l.splice(to,0,it);afterEdit();var b=demo.querySelector('[data-'+(t.dataset.up!=null?'up':'down')+'="'+to+'"]');if(b&&b.getAttribute('aria-disabled')!=='true')b.focus();return;}
+  if(t.dataset.add){st.draft[t.dataset.add]=(st.draft[t.dataset.add]||[]).concat([{name:'',role:'',phone:''}]);afterEdit();var inputs=demo.querySelectorAll('[data-path^="'+t.dataset.add+'."]');if(inputs.length)inputs[inputs.length-3].focus();return;}
+  if(t.dataset.rm){var a2=t.dataset.rm.split('|');st.draft[a2[0]].splice(+a2[1],1);Object.keys(st.errors).forEach(function(k){if(k.indexOf(a2[0]+'.')===0)delete st.errors[k];});afterEdit();return;}
+});
+demo.addEventListener('change',function(e){
+  var t=e.target;
+  if(t.dataset.mod!=null){st.draft.modules[+t.dataset.mod].on=t.checked;afterEdit();return;}
+  if(t.dataset.toggle){st.draft[t.dataset.toggle]=t.checked;afterEdit();}
+});
+demo.addEventListener('input',function(e){
+  var t=e.target;if(!t.dataset.path)return;setPath(t.dataset.path,t.value);
+  if(st.errors[t.dataset.path]){var ne=validate(st.type,st.id,st.screen,st.draft);if(!ne[t.dataset.path])delete st.errors[t.dataset.path];}
+  clearTimeout(afterEdit.t);afterEdit.t=setTimeout(afterEdit,300);
+  var d=dirty();var sv=$('save'),cn=$('cancel');if(sv){sv.setAttribute('aria-disabled',String(!d));cn.setAttribute('aria-disabled',String(!d));}
+});
+open('bath','2','modules');
+/* questions */
+function summary(){
+  var f=new FormData($('qs'));
+  $('summary').value='Spec guest-app-studio-subject-interface — mes choix :\n'+
+  '1. Sujet « logement » déclaré par : '+f.get('q1')+'\n'+
+  '2. Module sans prérequis : '+f.get('q2')+'\n'+
+  '3. Suppression des anciennes colonnes : '+f.get('q3');
+}
+$('qs').addEventListener('change',summary);summary();
+$('copy').addEventListener('click',function(){
+  var ta=$('summary');var done=function(){var c=$('copied');c.hidden=false;setTimeout(function(){c.hidden=true;},1800);};
+  if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(ta.value).then(done,function(){ta.select();document.execCommand('copy');done();});
+  else{ta.select();document.execCommand('copy');done();}
+});
+})();
+</script>
+</body>
+</html>

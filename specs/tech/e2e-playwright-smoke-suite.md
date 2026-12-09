@@ -199,6 +199,16 @@ or mutable state.
     _(Reading of 2026-11-05, audit R23: they also pin `QONTO_API_BASE` and `QONTO_OAUTH_BASE` to a dead local port,
     which since `qonto-settings-in-app.md` rule 5's reading of that day holds with a stored environment. Same test.)_
 
+24. **The Studio is built before the suite and its specs name no address** (added 2026-12-08, `guest-app-studio-subject-interface.md`
+    §7 « Regression guard »). The Studio is its own Vite app, served by the backend at `/studio` for an admin, so the
+    suite cannot reach it through the client dev server: `e2e/global-setup.js` builds it afresh at every run
+    (`vite build` in `server/src/plugins/guest-app/apps/studio`, whose dependencies the CI job installs), because a build left
+    from another checkout would test another Studio. The specs under `e2e/specs/studio/` (one file per subject: lodging, bath,
+    settings, navigation) seed their own lodging and bath through the API and assert on what the operator sees; every
+    Studio address lives in `e2e/fixtures/studioRoutes.js`, the only file a change of address touches. The bare-install
+    suite (`E2E_SEED_PLUGINS=none`) has no plugin and so no Studio: it skips the build, and its job installs none of the
+    Studio's dependencies.
+
 ### 3.4 Test coverage — one or more specs per implemented `/specs/` feature
 
 > The table below is the Wave-1 plan of June 2026. The suite has since grown to ~100 spec files under

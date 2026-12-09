@@ -45,6 +45,7 @@ jobs:
           npm ci
           cd client && npm ci
           cd ../server && npm ci
+          cd src/plugins/guest-app/apps/studio && npm ci
 
       - name: ⚛️ Build native modules against the runtime Node
         # better-sqlite3 ships prebuilt binaries that may not match the Ubuntu runner's

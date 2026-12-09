@@ -3,9 +3,12 @@
  * JPG / PNG / WEBP, 10 Mo at most, stored at 1600 / 800 / 400 px). A photo narrower than 1 200 px is flagged, and
  * the expected ratio is recalled (§6.3: hero 4:5 / 16:9, product 1:1, page cover 3:2).
  *
+ * The library and the upload come from the screen (`MediaContext`: the photos GuestFlow sent with it, and `upload(file)` — the `upload` operation of the
+ * subject's media field, rule 8); the dialog calls no address of its own.
+ *
  * Props: `open`, `onClose`, `onPick(media)`, `ratio` (« 3:2 »), `selectedId`.
  */
-import { useRef, useState } from 'react';
+import { createContext, useContext, useRef, useState } from 'react';
 import {
   Alert, Box, Button, ButtonBase, CircularProgress, Typography,
 } from '@mui/material';
@@ -13,18 +16,18 @@ import UploadIcon from '@mui/icons-material/Upload';
 import FormDialog from '@guestflow/components/FormDialog';
 import ErrorAlert from '@guestflow/components/ErrorAlert';
 import EmptyState from '@guestflow/components/EmptyState';
-import LoadingState from '@guestflow/components/LoadingState';
-import { useLoad } from '../hooks/useLoad';
-import { api } from '../services/api';
 
 export const MIN_WIDTH = 1200;
+
+/** `{ library: [media], upload(file) → media }` — provided by the screen that holds the photos. */
+export const MediaContext = createContext({ library: [], upload: null });
 
 export function thumbOf(media) {
   return media ? (media.sizes && (media.sizes[400] || media.sizes['400'])) || media.url : null;
 }
 
 export default function MediaDialog({ open, onClose, onPick, ratio, selectedId }) {
-  const library = useLoad(() => (open ? api.media() : Promise.resolve(null)), [open]);
+  const { library, upload: send } = useContext(MediaContext);
   const input = useRef(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
@@ -34,8 +37,7 @@ export default function MediaDialog({ open, onClose, onPick, ratio, selectedId }
     setBusy(true);
     setError(null);
     try {
-      const media = await api.uploadMedia(file);
-      library.setData((list) => [media, ...(list || [])]);
+      const media = await send(file);
       onPick(media);
     } catch (err) {
       setError(err.message);
@@ -58,12 +60,10 @@ export default function MediaDialog({ open, onClose, onPick, ratio, selectedId }
           <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={(e) => upload(e.target.files && e.target.files[0])} />
         </Box>
         {error ? <ErrorAlert message={error} /> : null}
-        {library.error ? <ErrorAlert message={library.error.message} onRetry={library.reload} /> : null}
-        {!library.data && !library.error ? <LoadingState variant="skeleton" rows={2} /> : null}
-        {library.data && !library.data.length ? <EmptyState message="Aucune photo pour l’instant." /> : null}
-        {library.data && library.data.length ? (
+        {!library.length ? <EmptyState message="Aucune photo pour l’instant." /> : null}
+        {library.length ? (
           <Box sx={{ display: 'grid', gap: 1.5, gridTemplateColumns: 'repeat(auto-fill, minmax(120px, 1fr))' }}>
-            {library.data.map((m) => (
+            {library.map((m) => (
               <ButtonBase
                 key={m.id}
                 onClick={() => onPick(m)}
@@ -79,7 +79,7 @@ export default function MediaDialog({ open, onClose, onPick, ratio, selectedId }
             ))}
           </Box>
         ) : null}
-        {library.data && library.data.some((m) => m.width < MIN_WIDTH) ? (
+        {library.some((m) => m.width < MIN_WIDTH) ? (
           <Alert severity="info">Les photos de moins de 1 200 px de large paraîtront floues sur une tablette.</Alert>
         ) : null}
       </Box>

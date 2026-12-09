@@ -64,6 +64,9 @@ const PLUGIN_ROUTES = {
     'POST /api/guest-app/studio/pages/:id/duplicate',
     'POST /api/guest-app/studio/pages/:id/placements',
     'POST /api/guest-app/studio/soliomap/sync',
+    'POST /api/guest-app/studio/subjects/:type/:id/fields/:field/ops/:op',
+    'POST /api/guest-app/studio/subjects/:type/:id/screens/:screen/actions/:action',
+    'POST /api/guest-app/studio/subjects/:type/:id/screens/:screen/preview',
     'POST /api/resource-bookings/:id/guest-link',
     'POST /api/resource-bookings/:id/guest-link/send-confirmation',
     'POST /public/v1/guest/arrival-time',
@@ -95,6 +98,7 @@ const PLUGIN_ROUTES = {
     'PUT /api/guest-app/studio/pages/:id',
     'PUT /api/guest-app/studio/pages/:id/blocks/order',
     'PUT /api/guest-app/studio/settings',
+    'PUT /api/guest-app/studio/subjects/:type/:id/screens/:screen',
   ],
   'google-calendar': [
     'POST /api/google-calendar/oauth/disconnect',

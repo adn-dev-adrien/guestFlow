@@ -7,6 +7,7 @@
 | **Created** | 2026-12-08 |
 | **Author** | Adrien |
 | **Related PR** | (link once opened) |
+| **Superseded by** | `guest-app-studio-subject-interface.md` (2026-12-09): the screens below are now declarations GuestFlow sends to a generic Studio; this text stays as history |
 
 Summary for review: `docs/specs/2026-12-08-studio-bath-as-lodging.html`.
 

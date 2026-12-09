@@ -160,6 +160,7 @@ async function createCounterArticle({ title, price = 6.5, vatClass = 'drinks', e
 }
 
 module.exports = {
+  withRequest,
   createCounterArticle,
   createClient,
   createProperty,

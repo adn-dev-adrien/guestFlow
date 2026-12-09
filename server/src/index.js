@@ -34,6 +34,8 @@ const pluginLoader = require('./plugins/loader');
 // specs/plugins/plugins-phase-4-registry.md rules 14, 17, 19 — a release loads each installed plugin from its
 // package; a development tree registers the source folders.
 const pluginHost = require('./plugins/host');
+// specs/guest-app/guest-app-studio-subject-interface.md rule 1 — the lodging is a subject of the core, registered like a plugin's.
+require('./plugins/sdk/studioSubjects').registerCore(require('./studio/lodgingSubject').createLodgingSubject({ db: () => db }));
 pluginHost.boot({
   db,
   loader: pluginLoader,

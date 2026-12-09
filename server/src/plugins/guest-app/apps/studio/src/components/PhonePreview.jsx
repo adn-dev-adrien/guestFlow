@@ -1,13 +1,14 @@
 /**
- * PhonePreview — the phone frame of the studio (specs/guest-app.md rule 49): the guest app's real components, drawn
- * in an iframe (`preview.html`) so the guest app's styles never reach the studio. The parent screen hands the
- * `view` to draw; the frame redraws on every change, without a network round trip.
+ * PhonePreview — the phone frame of the studio (specs/guest-app/guest-app-studio-subject-interface.md rules 18-19, 23): the guest app's real components, drawn in an
+ * iframe (`preview.html`) so the guest app's styles never reach the studio. GuestFlow answers the preview *model* of the draft; this frame posts it, with the Studio
+ * build's id — a frame from another build reloads itself before drawing (rule 23). Nothing is computed here.
  *
  * Props:
- *   view     { view: 'home'|'page'|'shop', lodgingName, … } — see preview/PreviewApp.jsx for each view's fields
+ *   model    the preview model of the screen (`{ kind: 'home'|'page'|'shop'|'smartHome', … }`), or null while none has come
  *   title    string — « Aperçu · La Granja »
- *   caption  string — the line under the phone (« Ce que verront les clients après « Enregistrer ». »)
  *   lang / onLang  the preview's language, FR / EN
+ *   frozen   a refused draft keeps the last good model: « Aperçu figé : corriger les champs signalés » (rule 19)
+ *   offline  the last request failed (network): « Aperçu hors ligne »
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
@@ -15,24 +16,34 @@ import {
 } from '@mui/material';
 import DarkModeOutlinedIcon from '@mui/icons-material/DarkModeOutlined';
 import LightModeOutlinedIcon from '@mui/icons-material/LightModeOutlined';
+import StatusBadge from '@guestflow/components/StatusBadge';
 
 export const MESSAGE_SOURCE = 'guestflow-studio';
+export const FROZEN_LABEL = 'Aperçu figé : corriger les champs signalés';
+export const OFFLINE_LABEL = 'Aperçu hors ligne';
 const FRAME_URL = `${import.meta.env.BASE_URL}preview.html`;
+/* global __STUDIO_BUILD_ID__ */
+export const BUILD_ID = typeof __STUDIO_BUILD_ID__ === 'string' ? __STUDIO_BUILD_ID__ : 'dev';
 
-export default function PhonePreview({ view, title, caption, lang, onLang }) {
+export default function PhonePreview({
+  model, title, lang, onLang, frozen = false, offline = false,
+}) {
   const frame = useRef(null);
-  const [ready, setReady] = useState(false);
+  // A counter, not a flag: a frame that reloads itself (another build, rule 23) says « ready » again and must be sent the model again.
+  const [ready, setReady] = useState(0);
   const [night, setNight] = useState(false);
 
   const post = useCallback(() => {
     const target = frame.current && frame.current.contentWindow;
-    if (!target || !view) return;
-    target.postMessage({ ...view, lang, night, source: MESSAGE_SOURCE }, window.location.origin);
-  }, [view, lang, night]);
+    if (!target || !model) return;
+    target.postMessage({
+      source: MESSAGE_SOURCE, build: BUILD_ID, model, lang, night,
+    }, window.location.origin);
+  }, [model, lang, night]);
 
   useEffect(() => {
     const receive = (event) => {
-      if (event.origin === window.location.origin && event.data && event.data.source === MESSAGE_SOURCE && event.data.ready) setReady(true);
+      if (event.origin === window.location.origin && event.data && event.data.source === MESSAGE_SOURCE && event.data.ready) setReady((n) => n + 1);
     };
     window.addEventListener('message', receive);
     return () => window.removeEventListener('message', receive);
@@ -41,6 +52,7 @@ export default function PhonePreview({ view, title, caption, lang, onLang }) {
 
   return (
     <Box component="aside" aria-label={title} sx={{ display: 'grid', gap: 1.5, justifyItems: 'center', alignContent: 'start' }}>
+      {frozen ? <StatusBadge status="error" label={FROZEN_LABEL} wrap /> : null}
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, width: '100%', maxWidth: 320 }}>
         <Typography variant="body2" sx={{ fontWeight: 600, color: 'text.secondary' }}>{title}</Typography>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
@@ -68,7 +80,8 @@ export default function PhonePreview({ view, title, caption, lang, onLang }) {
           sx={{ width: '100%', height: '100%', border: 0, borderRadius: '34px', display: 'block', bgcolor: '#F5F0E6' }}
         />
       </Box>
-      {caption ? <Typography variant="caption" sx={{ color: 'text.secondary', textAlign: 'center', maxWidth: 300 }}>{caption}</Typography> : null}
+      {model && model.caption ? <Typography variant="caption" sx={{ color: 'text.secondary', textAlign: 'center', maxWidth: 300 }}>{model.caption}</Typography> : null}
+      {offline ? <Typography variant="caption" role="status" sx={{ color: 'text.secondary', textAlign: 'center', maxWidth: 300 }}>{OFFLINE_LABEL}</Typography> : null}
     </Box>
   );
 }

@@ -1,12 +1,12 @@
 /**
- * PreviewApp — what the studio's phone frame shows (rule 49). The studio posts the screen to draw
- * (`{ source: 'guestflow-studio', view, lang, night, … }`); this page renders it with the guest app's own
- * components, so the preview cannot drift from what guests see. Nothing here fetches: the studio sends the data.
+ * PreviewApp — what the studio's phone frame shows (specs/guest-app/guest-app-studio-subject-interface.md rules 18-23). The studio posts the preview MODEL GuestFlow
+ * answered for the draft (`{ source: 'guestflow-studio', build, model, lang, night }`); this page draws it with the guest app's own components, so the preview cannot
+ * drift from what guests see. Nothing here fetches and nothing here is a sample: the stay or session on the card, the tiles, the tabs, the words are the model's.
  *
- * Views: `home` (hero, stay card, tiles — Modules and Infos du logement), `sessionHome` (a bath space's home: hero, « Ma séance » on a
- * sample session, tiles — specs/guest-app/guest-app-studio-bath-as-lodging.md rule 4), `page` (a booklet page — Livret),
- * `shop` (the catalogue — Boutique, Service), `smartHome` (the « Domotique » page — specs/guest-app/guest-app-home-automation.md
- * rule 16: `data` is the server's preview payload, drawn by the guest page's own body).
+ * Models (`model.kind`): `home` (hero, the card — `StayCard` or `SessionCard` by `card.kind` — and the tiles), `page` (a booklet page), `shop` (the catalogue),
+ * `smartHome` (the « Domotique » page: `data` is the server's payload, drawn by the guest page's own body).
+ *
+ * Rule 23: the message carries the Studio build's id; a frame of another build reloads itself (once per id) before drawing.
  */
 import { useEffect, useMemo, useState } from 'react';
 import { MemoryRouter } from 'react-router';
@@ -26,63 +26,59 @@ import AppBar from '@guest/components/AppBar';
 import ProductCard from '@guest/components/ProductCard';
 import { BlockList } from '@guest/components/BlockRenderer';
 import { SmartHomeBody } from '@guest/pages/HomeAutomationPage';
-import { tabsOf } from '@guest/components/AppShell';
 import defaultHero from '@guest-public/img/hero-domaine.jpg';
 
 export const MESSAGE_SOURCE = 'guestflow-studio';
+/* global __STUDIO_BUILD_ID__ */
+export const BUILD_ID = typeof __STUDIO_BUILD_ID__ === 'string' ? __STUDIO_BUILD_ID__ : 'dev';
+const RELOADED_KEY = 'guestflow-studio-preview-reloaded';
 
-const TILE_ICON = {
-  gate: 'gate', wifi: 'wifi', shop: 'shop', bath: 'bath', soliomap: 'soliomap', places: 'places', booklet: 'booklet', contacts: 'contacts', home: 'smartHome',
-};
 const noop = () => {};
 
-function Tiles({ view }) {
-  return (
-    <HomeTiles
-      tiles={view.tiles}
-      wide={false}
-      renderTile={(tile, copyProps) => (
-        <QuickTile key={tile.key} icon={TILE_ICON[tile.key] || 'info'} label={tile.label} external={tile.key === 'gate' || (tile.key === 'soliomap' && !view.soliomapEmbed)} onClick={noop} {...copyProps} />
-      )}
-    />
-  );
+/** The frame's own page; `reload` is what rule 23 does with a message of another build. */
+export const frame = { reload: () => window.location.reload() };
+
+/** A frame whose build differs from the Studio's reloads itself, once per build id so a stale Studio cannot make it loop. */
+function reloadIfStale(build) {
+  if (!build || build === BUILD_ID) return false;
+  try {
+    if (window.sessionStorage.getItem(RELOADED_KEY) === build) return false;
+    window.sessionStorage.setItem(RELOADED_KEY, build);
+  } catch { /* no storage: reload anyway, once per page life */ }
+  frame.reload();
+  return true;
 }
 
-function Home({ view, t }) {
+function Home({ model }) {
+  const { card } = model;
   return (
     <div className="scroll">
-      <HeroHeader photo={view.heroUrl || defaultHero} brand={view.appName || 'Domaine Solio'} brandSub="Mon séjour" eyebrow={view.lodgingName} title={t('home.hello', { name: 'Marie' })} />
-      <StayCard datesLabel={view.lang === 'en' ? '6 → 9 Nov.' : '6 → 9 nov.'} partyLabel={t('home.party', { n: 4 })} statusLine={view.lang === 'en' ? 'Day 2 of 3' : 'Jour 2 sur 3'} nights={{ done: 2, total: 3 }} progressLabel={t('home.nights', { done: 2, total: 3 })} />
-      {view.tiles.length ? (
-        <Tiles view={view} />
-      ) : <p className="pv-empty">{view.lang === 'en' ? 'No tile on this lodging’s home.' : 'Aucune tuile sur l’accueil de ce logement.'}</p>}
+      <HeroHeader photo={model.hero.url || defaultHero} brand={model.brand.title} brandSub={model.brand.sub} eyebrow={model.eyebrow} title={model.greeting} />
+      {card.kind === 'session' ? <SessionCard card={card} onExtend={noop} /> : <StayCard {...card} />}
+      {model.tiles.length ? (
+        <HomeTiles
+          tiles={model.tiles}
+          wide={false}
+          renderTile={(tile, copyProps) => <QuickTile key={tile.key} icon={tile.icon} label={tile.label} external={tile.external} onClick={noop} {...copyProps} />}
+        />
+      ) : <p className="pv-empty">{model.emptyLabel}</p>}
     </div>
   );
 }
 
-function SessionHome({ view, t }) {
+function Page({ model, t }) {
+  const { page } = model;
+  if (!page) return <div className="scroll"><p className="pv-empty">{model.emptyLabel}</p></div>;
   return (
     <div className="scroll">
-      <HeroHeader photo={view.heroUrl || defaultHero} brand={view.appName || 'Domaine Solio'} brandSub={t('session.brand')} eyebrow={view.lodgingName} title={t('home.hello', { name: 'Marie' })} />
-      <SessionCard card={view.session} onExtend={noop} />
-      {view.tiles.length ? <Tiles view={view} /> : null}
-    </div>
-  );
-}
-
-function Page({ view, t }) {
-  const { page } = view;
-  if (!page) return <div className="scroll"><p className="pv-empty">{view.lang === 'en' ? 'No page chosen.' : 'Aucune page choisie.'}</p></div>;
-  return (
-    <div className="scroll" lang={view.lang}>
       <Photo src={page.cover ? page.cover.url : null} sizes={page.cover ? page.cover.sizes : null} scrim className="cover">
         <button type="button" className="back bk" aria-label={t('common.back')} tabIndex={-1}><Icon name="back" /></button>
-        <div className="in"><p className="eb">{view.lodgingName}</p><h1>{page.title}</h1></div>
+        <div className="in"><p className="eb">{model.eyebrow}</p><h1>{page.title}</h1></div>
       </Photo>
       <BlockList blocks={page.blocks} onNavigate={noop} onCopy={noop} />
-      {view.nextTitle ? (
+      {model.nextTitle ? (
         <button type="button" className="next" tabIndex={-1}>
-          <span><small>{t('booklet.next')}</small><b>{view.nextTitle}</b></span>
+          <span><small>{t('booklet.next')}</small><b>{model.nextTitle}</b></span>
           <Icon name="chev" />
         </button>
       ) : null}
@@ -91,13 +87,13 @@ function Page({ view, t }) {
   );
 }
 
-function Shop({ view, t }) {
+function Shop({ model }) {
   return (
     <div className="scroll">
-      <AppBar title={t('shop.title')} />
+      <AppBar title={model.title} />
       <div className="pad">
-        {!view.categories.length ? <p className="pv-empty">{view.lang === 'en' ? 'Nothing sold here yet.' : 'Rien n’est encore vendu ici.'}</p> : null}
-        {view.categories.map((c) => (
+        {!model.categories.length ? <p className="pv-empty">{model.emptyLabel}</p> : null}
+        {model.categories.map((c) => (
           <section className="cat" key={c.name} aria-label={c.name}>
             <h2>{c.name}</h2>
             <div className="grid">
@@ -110,45 +106,45 @@ function Shop({ view, t }) {
   );
 }
 
-function SmartHome({ view, t }) {
+function SmartHome({ model }) {
   return (
     <div className="scroll smart-home">
-      <AppBar title={t('smartHome.title')} back={noop} />
-      {view.data ? <SmartHomeBody data={view.data} lodging={{ name: view.lodgingName, heroUrl: view.heroUrl || defaultHero }} /> : null}
+      <AppBar title={model.title} back={noop} />
+      {model.data ? <SmartHomeBody data={model.data} lodging={{ name: model.eyebrow, heroUrl: model.hero.url || defaultHero }} /> : null}
     </div>
   );
 }
 
 const SCREENS = {
-  home: Home, sessionHome: SessionHome, page: Page, shop: Shop, smartHome: SmartHome,
+  home: Home, page: Page, shop: Shop, smartHome: SmartHome,
 };
-const TAB_OF = { home: 'home', sessionHome: 'home', page: 'booklet', shop: 'shop', smartHome: 'home' };
 
 export default function PreviewApp() {
-  const [view, setView] = useState(null);
+  const [message, setMessage] = useState(null);
   useEffect(() => {
     const receive = (event) => {
-      if (event.origin !== window.location.origin || !event.data || event.data.source !== MESSAGE_SOURCE) return;
-      setView(event.data);
+      const data = event.data;
+      if (event.origin !== window.location.origin || !data || data.source !== MESSAGE_SOURCE || !data.model) return;
+      if (reloadIfStale(data.build)) return;
+      setMessage(data);
     };
     window.addEventListener('message', receive);
     if (window.parent !== window) window.parent.postMessage({ source: MESSAGE_SOURCE, ready: true }, window.location.origin);
     return () => window.removeEventListener('message', receive);
   }, []);
 
-  const lang = (view && view.lang) || 'fr';
-  const register = view && view.night ? 'night' : 'day';
+  const model = message ? message.model : null;
+  const lang = (message && message.lang) || 'fr';
+  const register = message && message.night ? 'night' : 'day';
   const theme = useMemo(() => muiTheme(register), [register]);
   const vars = useMemo(() => cssVars(register), [register]);
   const session = useMemo(() => ({
-    lang, night: register === 'night', lodging: { name: view ? view.lodgingName : '' }, chooseLang: noop, toggleNight: noop,
-  }), [lang, register, view]);
+    lang, night: register === 'night', lodging: { name: model ? model.eyebrow : '' }, chooseLang: noop, toggleNight: noop,
+  }), [lang, register, model]);
   useEffect(() => { document.documentElement.lang = lang; }, [lang]);
 
   const t = (key, vars2) => translate(lang, key, vars2);
-  const Screen = view ? SCREENS[view.view] : null;
-  const modules = new Set((view && view.modules) || []);
-  const tabs = tabsOf((key) => modules.has(key));
+  const Screen = model ? SCREENS[model.kind] : null;
   return (
     <LangContext.Provider value={lang}>
       <SessionContext.Provider value={session}>
@@ -156,11 +152,11 @@ export default function PreviewApp() {
           <MemoryRouter>
             <ToastProvider>
               <div className={`app${register === 'night' ? ' night' : ''}`} style={vars} lang={lang}>
-                <div className="shell"><main className="main">{Screen ? <Screen view={view} t={t} /> : null}</main></div>
-                {view ? (
+                <div className="shell"><main className="main">{Screen ? <Screen model={model} t={t} /> : null}</main></div>
+                {model ? (
                   <nav className="tabbar" aria-label={t('nav.label')}>
-                    {tabs.map((tab) => (
-                      <span key={tab.key} className="tab" aria-current={TAB_OF[view.view] === tab.key ? 'page' : undefined}><Icon name={tab.icon} />{t(tab.label)}</span>
+                    {model.tabs.map((tab) => (
+                      <span key={tab.key} className="tab" aria-current={model.activeTab === tab.key ? 'page' : undefined}><Icon name={tab.icon} />{tab.label}</span>
                     ))}
                   </nav>
                 ) : null}

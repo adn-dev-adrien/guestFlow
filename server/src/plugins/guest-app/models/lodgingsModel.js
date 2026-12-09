@@ -1,15 +1,18 @@
 /**
- * `guest_app_lodgings` — what each lodging shows its guests (specs/guest-app/guest-app.md rules 1, 11bis-11quater).
- * A property without a row is off: a property created later needs no event to start off.
+ * What each lodging shows its guests (specs/guest-app/guest-app.md rules 1, 11bis-11quater). The Studio's values — the switch, the home photo, the modules, the wifi, the
+ * contacts — live in `guest_app_subject_values` (type `lodging`, specs/guest-app/guest-app-studio-subject-interface.md rules 24, 27), read through `subjectValuesModel`;
+ * `guest_app_lodgings` keeps only what is not a Studio value: the lodging code and the booklet's seed mark. A property without values is off: a property created later
+ * needs no event to start off.
  *
  * The lodging code is the capability a printed QR code carries: never logged, never returned over the admin
- * API here. The wifi password is shown to guests, but must not sit in clear in a backup.
+ * API here. The wifi password is shown to guests, but must not sit in clear in a backup: the values hold it encrypted.
  *
  * A factory: the plugin builds it on `ctx.db`, tests on an in-memory database.
  */
 
 const crypto = require('crypto');
 const sdk = require('../../sdk');
+const createSubjectValuesModel = require('./subjectValuesModel');
 
 const { encrypt, safeDecrypt } = sdk.coreModule('encryption');
 const { isOffered } = sdk.coreModule('resourceOffer');
@@ -18,14 +21,6 @@ const CODE_BYTES = 16;
 const HOURLY = 'per_hour';
 
 const generateLodgingCode = () => crypto.randomBytes(CODE_BYTES).toString('base64url');
-
-function parseJson(text) {
-  try {
-    return text ? JSON.parse(text) : null;
-  } catch {
-    return null;
-  }
-}
 
 /** « L'Estiva » → `l-estiva`: the property has no slug of its own (rule 15's `lodging=` parameter). */
 function slugify(name) {
@@ -44,26 +39,30 @@ function readPassword(blob) {
   return result.ok ? result.value : '';
 }
 
+const TYPE = 'lodging';
+
 function createLodgingsModel(db) {
+  const subjectValues = createSubjectValuesModel(db);
   const propertyOf = (propertyId) => db.prepare('SELECT id, name FROM properties WHERE id = ?').get(Number(propertyId)) || null;
   const rowOf = (propertyId) => db.prepare('SELECT * FROM guest_app_lodgings WHERE propertyId = ?').get(Number(propertyId)) || null;
 
-  function toLodging(property, row) {
+  function toLodging(property, row, values) {
+    const wifi = values.wifi || {};
     return {
       propertyId: property.id,
-      enabled: Boolean(row && row.enabled),
+      enabled: Boolean(values.enabled),
       hasLodgingCode: Boolean(row && row.lodgingCode),
       name: property.name,
       slug: slugify(property.name),
-      heroMediaId: (row && row.heroMediaId) || null,
-      modules: row ? parseJson(row.modulesJson) : null,
+      heroMediaId: values.heroMediaId || null,
+      modules: Array.isArray(values.modules) ? values.modules : null,
       wifi: {
-        available: Boolean(row && row.wifiAvailable),
-        network: (row && row.wifiNetwork) || '',
-        password: row ? readPassword(row.wifiPasswordEncrypted) : '',
-        note: (row && row.wifiNote) || '',
+        available: Boolean(wifi.available),
+        network: wifi.network || '',
+        password: readPassword(wifi.passwordEncrypted),
+        note: wifi.note || '',
       },
-      contacts: (row && parseJson(row.contactsJson)) || [],
+      contacts: Array.isArray(values.contacts) ? values.contacts : [],
     };
   }
 
@@ -73,19 +72,23 @@ function createLodgingsModel(db) {
    */
   function listAll() {
     const rows = new Map(db.prepare('SELECT * FROM guest_app_lodgings').all().map((row) => [Number(row.propertyId), row]));
-    return db.prepare('SELECT id, name FROM properties ORDER BY name').all().map((property) => toLodging(property, rows.get(Number(property.id)) || null));
+    const values = subjectValues.all(TYPE);
+    return db.prepare('SELECT id, name FROM properties ORDER BY name').all()
+      .map((property) => toLodging(property, rows.get(Number(property.id)) || null, values.get(String(property.id)) || {}));
   }
+
+  const valuesOf = (propertyId) => subjectValues.read(TYPE, propertyId);
 
   function get(propertyId) {
     const property = propertyOf(propertyId);
-    return property ? toLodging(property, rowOf(propertyId)) : null;
+    return property ? toLodging(property, rowOf(propertyId), valuesOf(propertyId)) : null;
   }
 
   /** Rule 11quater — a disabled lodging answers like an unknown code; so does a deleted property. */
   function findEnabledByCode(code) {
-    const row = db.prepare('SELECT * FROM guest_app_lodgings WHERE lodgingCode = ? AND enabled = 1').get(String(code));
+    const row = db.prepare('SELECT * FROM guest_app_lodgings WHERE lodgingCode = ?').get(String(code));
     const property = row && propertyOf(row.propertyId);
-    return property ? toLodging(property, row) : null;
+    return property && valuesOf(row.propertyId).enabled ? toLodging(property, row, valuesOf(row.propertyId)) : null;
   }
 
   function findEnabled(propertyId) {
@@ -112,28 +115,35 @@ function createLodgingsModel(db) {
     return db.transaction(() => {
       if (!propertyOf(id)) return null;
       const row = rowOf(id) || {};
-      const enabled = patch.enabled === undefined ? Boolean(row.enabled) : patch.enabled;
+      const stored = valuesOf(id);
+      const enabled = patch.enabled === undefined ? Boolean(stored.enabled) : patch.enabled;
       const has = (key) => patch[key] !== undefined;
       const wifi = patch.wifi || {};
+      const was = stored.wifi || {};
       const next = {
-        propertyId: id,
-        enabled: enabled ? 1 : 0,
-        lodgingCode: row.lodgingCode || (enabled ? generateLodgingCode() : null),
-        heroMediaId: has('heroMediaId') ? patch.heroMediaId : (row.heroMediaId ?? null),
-        modulesJson: has('modules') ? JSON.stringify(patch.modules) : (row.modulesJson ?? null),
-        wifiAvailable: patch.wifi ? (wifi.available ? 1 : 0) : (row.wifiAvailable ?? 0),
-        wifiNetwork: patch.wifi && wifi.network !== undefined ? wifi.network : (row.wifiNetwork ?? null),
-        wifiPasswordEncrypted: patch.wifi && wifi.password !== undefined ? (encrypt(wifi.password) || null) : (row.wifiPasswordEncrypted ?? null),
-        wifiNote: patch.wifi && wifi.note !== undefined ? wifi.note : (row.wifiNote ?? null),
-        contactsJson: has('contacts') ? JSON.stringify(patch.contacts) : (row.contactsJson ?? null),
-        bookletSeededAt: row.bookletSeededAt ?? null,
+        ...stored,
+        enabled,
+        heroMediaId: has('heroMediaId') ? patch.heroMediaId : (stored.heroMediaId ?? null),
+        modules: has('modules') ? patch.modules : (stored.modules ?? null),
+        wifi: patch.wifi ? {
+          available: wifi.available !== undefined ? Boolean(wifi.available) : Boolean(was.available),
+          network: wifi.network !== undefined ? wifi.network : (was.network ?? ''),
+          passwordEncrypted: wifi.password !== undefined ? (encrypt(wifi.password) || null) : (was.passwordEncrypted ?? null),
+          note: wifi.note !== undefined ? wifi.note : (was.note ?? ''),
+        } : { available: Boolean(was.available), network: was.network ?? '', passwordEncrypted: was.passwordEncrypted ?? null, note: was.note ?? '' },
+        contacts: has('contacts') ? patch.contacts : (stored.contacts ?? []),
       };
+      subjectValues.replace(TYPE, id, next);
       db.prepare(`
-        INSERT OR REPLACE INTO guest_app_lodgings
-          (propertyId, enabled, lodgingCode, heroMediaId, modulesJson, wifiAvailable, wifiNetwork, wifiPasswordEncrypted, wifiNote, contactsJson, bookletSeededAt)
-        VALUES
-          (@propertyId, @enabled, @lodgingCode, @heroMediaId, @modulesJson, @wifiAvailable, @wifiNetwork, @wifiPasswordEncrypted, @wifiNote, @contactsJson, @bookletSeededAt)
-      `).run(next);
+        INSERT INTO guest_app_lodgings (propertyId, lodgingCode, bookletSeededAt) VALUES (?, ?, ?)
+        ON CONFLICT(propertyId) DO UPDATE SET lodgingCode = excluded.lodgingCode
+      `).run(id, row.lodgingCode || (enabled ? generateLodgingCode() : null), row.bookletSeededAt ?? null);
+      // Mirror into the former columns until they are dropped (spec rule 25: one release later), so going back to the previous release reads the same lodging.
+      db.prepare(`UPDATE guest_app_lodgings SET enabled = ?, heroMediaId = ?, modulesJson = ?, wifiAvailable = ?, wifiNetwork = ?, wifiPasswordEncrypted = ?, wifiNote = ?,
+        contactsJson = ? WHERE propertyId = ?`).run(
+        next.enabled ? 1 : 0, next.heroMediaId ?? null, next.modules ? JSON.stringify(next.modules) : null, next.wifi.available ? 1 : 0, next.wifi.network || null,
+        next.wifi.passwordEncrypted || null, next.wifi.note || null, JSON.stringify(next.contacts || []), id,
+      );
       return get(id);
     })();
   }
@@ -166,13 +176,15 @@ function createLodgingsModel(db) {
    */
   function regenerateCode(propertyId) {
     const code = generateLodgingCode();
-    const changed = db.prepare('UPDATE guest_app_lodgings SET lodgingCode = ? WHERE propertyId = ? AND enabled = 1').run(code, Number(propertyId)).changes;
+    if (!valuesOf(propertyId).enabled) return null;
+    const changed = db.prepare('UPDATE guest_app_lodgings SET lodgingCode = ? WHERE propertyId = ?').run(code, Number(propertyId)).changes;
     return changed ? code : null;
   }
 
   /** The code the poster prints — only for an enabled lodging; never over the JSON API. */
   function codeOf(propertyId) {
-    const row = db.prepare('SELECT lodgingCode FROM guest_app_lodgings WHERE propertyId = ? AND enabled = 1').get(Number(propertyId));
+    if (!valuesOf(propertyId).enabled) return null;
+    const row = db.prepare('SELECT lodgingCode FROM guest_app_lodgings WHERE propertyId = ?').get(Number(propertyId));
     return (row && row.lodgingCode) || null;
   }
 

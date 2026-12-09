@@ -19,6 +19,7 @@ const createStayLinksModel = require('./models/stayLinksModel');
 const createDemoLinkModel = require('./models/demoLinkModel');
 const createSessionLinksModel = require('./models/sessionLinksModel');
 const createBathSpacesModel = require('./models/bathSpacesModel');
+const createSubjectValuesModel = require('./models/subjectValuesModel');
 const createServiceHoursModel = require('./models/serviceHoursModel');
 const createBookletModel = require('./models/bookletModel');
 const createMediaModel = require('./models/mediaModel');
@@ -51,6 +52,9 @@ const { buildStudioController } = require('./controllers/studioController');
 const { buildStudioSettingsController } = require('./controllers/studioSettingsController');
 const { buildHomeController } = require('./controllers/homeController');
 const { buildPlacesController } = require('./controllers/placesController');
+const { buildStudioSubjectsController } = require('./controllers/studioSubjectsController');
+const { createStudioEngine } = require('./studio/engine');
+const { createEstablishmentSubject } = require('./studio/establishmentSubject');
 const { buildPublicRouter } = require('./routes/public');
 const { buildAdminRouter } = require('./routes/admin');
 const { createGuestLimiters } = require('./rateLimiters');
@@ -124,6 +128,8 @@ function buildGuestApi({
   sale = () => sdk.coreModule('extraSale'), payments = corePayments, push = corePush,
   settingsStore = (() => { const store = memorySettings(); return () => store; })(), readGateUrl, readGateStart, httpsEnabled, publicUrl = () => '',
   homeData = coreHomeData, pending = corePending, bookingAccess = coreBookingAccess, suggestions = undefined,
+  // specs/guest-app/guest-app-studio-subject-interface.md rule 1 — the Studio's subjects whose owner is live; a suite hands the ones it declares.
+  subjects = () => sdk.core.studioSubjects.list(),
 }) {
   const lodgings = once(() => createLodgingsModel(db()));
   const sessions = once(() => createSessionsModel(db()));
@@ -136,6 +142,7 @@ function buildGuestApi({
   const demoLinks = once(() => createDemoLinkModel(db()));
   const sessionLinks = once(() => createSessionLinksModel(db()));
   const bathSpaces = once(() => createBathSpacesModel(db()));
+  const subjectValues = once(() => createSubjectValuesModel(db()));
   // Demo mode rules 10, 11, 13 — what a demo session « does » lives in memory only, and is dropped with its session.
   const demoOrders = once(() => createDemoOrders());
   const demoCommands = once(() => createDemoCommands({ now }));
@@ -304,29 +311,54 @@ function buildGuestApi({
     booklet, media, soldKeysOf: shop.soldKeysOf, shownKeys: (lodging, mode, guest) => (lodging.kind === 'bath' ? [] : controller.shownKeys(lodging, mode, guest)),
     publishedPlacesIn: (category) => placesModel().countPublishedIn(category),
   });
+  const lodgingsController = buildLodgingsController({
+    lodgings, booklet, appName, guestHost, now,
+  });
+  const itemsController = buildItemsController({
+    items, stock, alertStock, now, translator,
+  });
+  const studioSettingsController = buildStudioSettingsController({
+    lodgings, settingsStore, soliomapFeed, now, publicUrl, demoLinks, sessions, guestHost, forgetDemoSessions, bathSpaces: shownBathSpaces,
+  });
+  const studioController = buildStudioController({
+    booklet, media, lodgings, resolver, uploadsDir, now, bathSpaces,
+  });
+  // The Studio's engine (rules 1-27): the subjects the core and the plugins declared, drawn and saved through the models above.
+  const studioEngine = createStudioEngine({
+    subjects,
+    db,
+    now,
+    settingsStore,
+    resolver,
+    guestHost,
+    homeData,
+    models: {
+      lodgings, bathSpaces, subjectValues, booklet, media, items, homeBlocks, serviceHours,
+    },
+    controllers: {
+      studio: studioController, studioSettings: studioSettingsController, items: itemsController, home, places, lodgings: lodgingsController,
+    },
+    // The inputs of a module's prerequisite (rule 20): the very facts `/me` and « Mon bain » judge, here on the draft's values.
+    factsOf: (kind, id, values) => (kind === 'session'
+      ? bath.factsOf({ resourceId: Number(id), contacts: values.contacts || [] }, now())
+      : controller.factsOf({ propertyId: Number(id), wifi: values.wifi || {}, contacts: values.contacts || [] })),
+  });
   return {
     publicRouter: buildPublicRouter({
       controller, shop, orders: orderBook, arrivalTime, booklet: buildBookletController({ resolver, guestSession, lodgings }), guestSession, limiters, appName,
       home, places, note, bath,
     }),
     adminRouter: buildAdminRouter({
-      lodgings: buildLodgingsController({
-        lodgings, booklet, appName, guestHost, now,
-      }),
-      items: buildItemsController({
-        items, stock, alertStock, now, translator,
-      }),
-      studioSettings: buildStudioSettingsController({
-        lodgings, settingsStore, soliomapFeed, now, publicUrl, demoLinks, sessions, guestHost, forgetDemoSessions, bathSpaces: shownBathSpaces,
-      }),
+      lodgings: lodgingsController,
+      items: itemsController,
+      studioSettings: studioSettingsController,
       serviceHours: buildServiceHoursController({ serviceHours }),
-      studio: buildStudioController({
-        booklet, media, lodgings, resolver, uploadsDir, now, bathSpaces,
-      }),
+      studio: studioController,
       bathAdmin,
       stayLinks: links,
       orders: { ...buildOrdersAdminController({ orders, stays, lodgings, now, settleGoneSessions: cancelOrdersOfGoneSessions, bookingOf: (bookingId) => { const offer = bookingAccess(); return offer ? offer.sessionOf(bookingId) : null; } }), amend: arrivalOrders.amend, cancel: arrivalOrders.cancel },
       home, places, arrivalTime,
+      subjects: buildStudioSubjectsController({ engine: studioEngine }),
     }),
     // specs/guest-app/guest-app-home-automation.md rule 4 — what the house is asked to send.
     homeSelection: home.selection,
@@ -392,6 +424,8 @@ function register(ctx) {
     api.serviceHoursConfigured() ? null : 'horaires du service à configurer',
   ].filter(Boolean).join(', ') || null);
   ctx.homeSelection(api.homeSelection);
+  // specs/guest-app/guest-app-studio-subject-interface.md rule 3 — the shared settings, one singleton subject of the Studio.
+  ctx.studioSubject(createEstablishmentSubject({ settingsStore: () => ctx.settings, publicUrl: corePublicUrl }));
   // Rules 35-36 — a paid card link of an order commits it, or flags its money « à rembourser ».
   ctx.paymentBasket({
     source: ORDER_SOURCE,
@@ -507,7 +541,7 @@ function register(ctx) {
     describe: (db) => {
       const count = (table) => db.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get().n;
       const lines = [];
-      const lodgings = count('guest_app_lodgings');
+      const lodgings = db.prepare("SELECT COUNT(*) AS n FROM guest_app_subject_values WHERE type = 'lodging'").get().n;
       if (lodgings) lines.push({ label: lodgings > 1 ? `${lodgings} logements configurés` : '1 logement configuré', count: lodgings });
       // Rule 59 — the booklet work the erase drops, and the photos it deletes from the disk.
       const pages = count('guest_booklet_pages');

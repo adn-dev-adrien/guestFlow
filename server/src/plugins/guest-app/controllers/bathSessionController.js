@@ -735,7 +735,7 @@ function buildBathSessionController({
   });
 
   return {
-    abandon: guarded(abandon), create, extend, extendQuote, gateRead, lodging, me, open, paid, quote, read: guarded(read), list, sessionRead, shopRead, deliverySlots, shownKeysOf, shownFor, notifyStaff, sessionLinkUrl,
+    abandon: guarded(abandon), create, extend, extendQuote, gateRead, lodging, me, open, paid, quote, read: guarded(read), list, sessionRead, shopRead, deliverySlots, factsOf, shownKeysOf, shownFor, notifyStaff, sessionLinkUrl,
   };
 }
 

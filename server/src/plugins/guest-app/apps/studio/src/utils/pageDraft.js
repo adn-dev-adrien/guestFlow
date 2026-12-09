@@ -76,6 +76,9 @@ export function slugify(text) {
  * Writes the draft: the page's fields that changed, the blocks removed, changed and added, then their order. Stops
  * at the first refusal and throws the server's message with the block it concerns. The blocks it creates get their
  * id on `draft` (pass a copy): after a refusal the editor keeps that draft and reads the page again as `saved`.
+ *
+ * `api` is the booklet field's operations: `savePage(id, fields)`, `deleteBlock(id)`, `createBlock(pageId, block)` (→ the block),
+ * `saveBlock(id, patch)`, `orderBlocks(pageId, ids)`.
  */
 export async function saveDraft(api, pageId, draft, saved) {
   const fields = {};

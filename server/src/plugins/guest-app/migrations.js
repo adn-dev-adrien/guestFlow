@@ -267,7 +267,7 @@ const TABLES = Object.freeze([
   'guest_app_lodgings', 'guest_app_items', 'guest_app_stock_counts', 'guest_app_service_hours', 'guest_app_service_exceptions',
   'guest_sessions', 'guest_stay_links', 'guest_booklet_pages', 'guest_booklet_placements', 'guest_booklet_blocks',
   'guest_booklet_versions', 'guest_media', 'guest_orders', 'guest_home_blocks', 'guest_app_places', 'guest_demo_links',
-  'guest_arrival_times', 'guest_bath_shifts', 'guest_arrival_saves', 'guest_session_links', 'guest_app_bath_spaces',
+  'guest_arrival_times', 'guest_bath_shifts', 'guest_arrival_saves', 'guest_session_links', 'guest_app_bath_spaces', 'guest_app_subject_values',
 ]);
 
 // Rule 66 — where an order is collected: the arrival complement (taken before the arrival is marked) or the departure
@@ -488,6 +488,54 @@ const addDemoResource = (db) => {
   db.exec('ALTER TABLE guest_sessions ADD COLUMN demoResourceId INTEGER');
 };
 
+// specs/guest-app/guest-app-studio-subject-interface.md rules 24-25, §5 — one row per `(type, instanceId)` with the Studio's values as one JSON object keyed by
+// field. The lodging and bath columns are COPIED as they are (`INSERT OR IGNORE`: idempotent, a row already written by the new store is never overwritten); the old
+// columns stay, no longer read, and are dropped one release later. `lodgingCode` and `bookletSeededAt` are not Studio values and stay where they are.
+const SUBJECT_VALUES_SQL = `
+  CREATE TABLE IF NOT EXISTS guest_app_subject_values (
+    type       TEXT NOT NULL,
+    instanceId TEXT NOT NULL,
+    valuesJson TEXT NOT NULL,
+    updatedAt  TEXT,
+    PRIMARY KEY (type, instanceId)
+  );
+`;
+
+const parseJson = (text) => {
+  try { return text ? JSON.parse(text) : null; } catch { return null; }
+};
+
+/** The copy of rule 25, exported so a suite can run it again on a database it filled by hand. */
+function copyLegacyValues(db) {
+  const insert = db.prepare('INSERT OR IGNORE INTO guest_app_subject_values (type, instanceId, valuesJson, updatedAt) VALUES (?, ?, ?, ?)');
+  const tableExists = (name) => Boolean(db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(name));
+  if (tableExists('guest_app_lodgings')) {
+    db.prepare('SELECT * FROM guest_app_lodgings').all().forEach((row) => {
+      insert.run('lodging', String(row.propertyId), JSON.stringify({
+        enabled: Boolean(row.enabled),
+        heroMediaId: row.heroMediaId || null,
+        modules: parseJson(row.modulesJson),
+        wifi: {
+          available: Boolean(row.wifiAvailable), network: row.wifiNetwork || '', passwordEncrypted: row.wifiPasswordEncrypted || null, note: row.wifiNote || '',
+        },
+        contacts: parseJson(row.contactsJson) || [],
+      }), null);
+    });
+  }
+  if (tableExists('guest_app_bath_spaces')) {
+    db.prepare('SELECT * FROM guest_app_bath_spaces').all().forEach((row) => {
+      insert.run('bath', String(row.resourceId), JSON.stringify({
+        enabled: Boolean(row.enabled),
+        heroMediaId: row.heroMediaId || null,
+        modules: parseJson(row.modulesJson),
+        contacts: parseJson(row.contactsJson) || [],
+        giftUrl: row.giftUrl || null,
+        bookUrl: row.bookUrl || null,
+      }), row.updatedAt || null);
+    });
+  }
+}
+
 const MIGRATIONS = Object.freeze([
   { name: 'guest_app_tables_v1', up: (db) => db.exec(TABLES_SQL) },
   { name: 'guest_home_blocks_v1', up: (db) => db.exec(HOME_BLOCKS_SQL) },
@@ -503,6 +551,9 @@ const MIGRATIONS = Object.freeze([
   { name: 'guest_arrival_saves_v9', up: (db) => db.exec(ARRIVAL_SAVES_SQL) },
   { name: 'guest_bath_session_v10', up: addBathSession },
   { name: 'guest_demo_bath_v11', up: addDemoResource },
+  { name: 'guest_app_subject_values_v12', up: (db) => { db.exec(SUBJECT_VALUES_SQL); copyLegacyValues(db); } },
 ]);
 
-module.exports = { MIGRATIONS, TABLES };
+module.exports = {
+  MIGRATIONS, TABLES, SUBJECT_VALUES_SQL, copyLegacyValues,
+};
