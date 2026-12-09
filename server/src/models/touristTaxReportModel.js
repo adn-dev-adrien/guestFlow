@@ -65,10 +65,16 @@ function createTouristTaxReportModel(database, finance) {
       return database.prepare('SELECT platformLabel FROM ical_sources WHERE lower(platformKey) = lower(?) AND TRIM(COALESCE(platformLabel, \'\')) <> \'\' LIMIT 1');
     } catch { return null; }
   })();
+  // One read asks the label of a platform key once, whatever the number of rows (`labels` is reset by each report).
+  let labels = new Map();
   const channelLabel = (platform) => {
     if (isDirectChannel(platform)) return 'Direct';
-    const bridged = labelOfKey && platform ? labelOfKey.get(String(platform)) : null;
-    return platformDisplayName(bridged ? bridged.platformLabel : platform);
+    const key = platform == null ? '' : String(platform);
+    if (labels.has(key)) return labels.get(key);
+    const bridged = labelOfKey && platform ? labelOfKey.get(key) : null;
+    const label = platformDisplayName(bridged ? bridged.platformLabel : platform);
+    labels.set(key, label);
+    return label;
   };
 
   // Rules 19, 19bis — a stay split per property is one row per property.
@@ -176,9 +182,11 @@ function createTouristTaxReportModel(database, finance) {
 
   /**
    * @param {{ period?, month?, quarter?, year?, from?, to?, propertyId?, declaration? }} params — query strings.
+   * @param {{ dueOnly?: boolean }} options — never from a request: the home's reminder reads our rows still to declare only (no platform stay is priced, no declared stay replayed).
    * @returns {{ ok: true, data: object } | { ok: false, status: number, error: string }}
    */
-  function getReport(params = {}) {
+  function getReport(params = {}, { dueOnly = false } = {}) {
+    labels = new Map();
     const today = params.today || todayIso();
     const resolved = resolveTaxPeriod({ ...params, period: params.period || 'month', today });
     if (!resolved.ok) return { ok: false, status: 400, error: resolved.error };
@@ -194,14 +202,13 @@ function createTouristTaxReportModel(database, finance) {
     const { window } = resolved;
     const span = { start: window.from, endExclusive: window.coveredToExclusive };
     const onProperty = (row) => propertyId == null || Number(row.propertyId) === propertyId;
-    const rows = finance.getTouristTaxRows(span);
+    const rows = finance.getTouristTaxRows({ ...span, undeclaredOnly: dueOnly });
     const extra = staysById([...new Set(rows.map((r) => Number(r.reservationId)))]);
     const ourRows = rows.flatMap((row) => {
       const stay = extra.get(Number(row.reservationId)) || {};
       return ourRowsOf(ourStayRow(row, { babies: stay.babies, platformLabel: channelLabel(stay.platform) }));
     }).filter(onProperty);
-    const frozenPlatformRows = frozenAtZeroPlatformRows(span);
-    const platformRows = [...platformRemittedRows(span), ...frozenPlatformRows].filter(onProperty);
+    const platformRows = dueOnly ? [] : [...platformRemittedRows(span), ...frozenAtZeroPlatformRows(span)].filter(onProperty);
     const report = buildTouristTaxReport({ ourRows, platformRows, declaration });
     // Rule 34 — a stay is attributed by its end, so a night of the register may lie outside the window read: each
     // night says so, and the report says whether any does (the page explains it once).
@@ -262,7 +269,7 @@ function createTouristTaxReportModel(database, finance) {
     const lines = [];
     for (let back = 1; back <= DECLARATION_MONTHS_READ; back += 1) {
       const month = monthBack(today, back);
-      const read = getReport({ period: 'month', month, today });
+      const read = getReport({ period: 'month', month, today }, { dueOnly: true });
       if (!read.ok) throw new Error(read.error);
       for (const entry of read.data.byProperty) {
         if (!(entry.declarableRowsCount > 0)) continue;

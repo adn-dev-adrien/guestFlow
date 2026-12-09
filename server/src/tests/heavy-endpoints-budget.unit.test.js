@@ -57,6 +57,14 @@ function seed({ reservations, clients }) {
         propertyId: (i % 3) + 1, clientId: (i % clients) + 1, platform: PLATFORMS[i % PLATFORMS.length],
         startDate: isoDay(start), endDate: isoDay(start + 3 + (i % 5)), createdAt: `${isoDay(start - 20)} 10:00:00`, finalPrice: 400 + (i % 700),
       });
+      // Loop Dec r2 finance-devis-14 — and a paid, declared stay of the months behind, of ours and of the platforms, so the home's tourist-tax reminder (which reads the six
+      // finished months) runs its path whatever the day of the month: what is already declared, and what a platform remits, must cost it nothing.
+      const past = -(32 + (i % 150));
+      seedReservation(db, {
+        propertyId: (i % 3) + 1, clientId: (i % clients) + 1, platform: PLATFORMS[i % PLATFORMS.length],
+        startDate: isoDay(past), endDate: isoDay(past + 3), createdAt: `${isoDay(past - 20)} 10:00:00`, finalPrice: 400 + (i % 700),
+        balancePaid: 1, balancePaidDate: isoDay(past + 3), touristTaxDeclaredAt: `${isoDay(past + 4)} 10:00:00`,
+      });
     }
   })();
 }

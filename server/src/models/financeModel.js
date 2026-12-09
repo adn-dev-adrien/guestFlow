@@ -1052,7 +1052,8 @@ function createFinanceModel(database) {
     // specs/tourist-tax/tourist-tax-report-v2.md rule 1 — the declaration rows of every stay whose attribution day (the rule of
     // specs/tourist-tax/tourist-tax-declaration-month-stay-end.md) lies in [start, endExclusive): the monthly extraction reads one
     // month of it, the period report any union of months or days. One reading, so both screens show the same row.
-    getTouristTaxRows({ start, endExclusive } = {}) {
+    // `undeclaredOnly` (the home's reminder, which reads only what is left to declare): a stay ticked as declared is neither listed nor replayed through the engine.
+    getTouristTaxRows({ start, endExclusive, undeclaredOnly = false } = {}) {
       const selectRows = `
         SELECT
           r.id as reservationId,
@@ -1122,6 +1123,7 @@ function createFinanceModel(database) {
       const rows = database.prepare(`
         ${selectRows}
         WHERE r.kind = 'reservation'
+          ${undeclaredOnly ? 'AND r.touristTaxDeclaredAt IS NULL' : ''}
           -- specs/tourist-tax/tourist-tax-declaration-month-stay-end.md — the declaration follows the STAY: a stay
           -- is declared in the month of its LAST NIGHT (DATE(endDate,'-1 day')), unless its tax-carrying
           -- échéance is paid LATER → then the payment month (never retroactively into an already-declared

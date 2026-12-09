@@ -55,7 +55,7 @@ stay everywhere, with its own caution and a clean option list in every e-mail.
    line and never adds the people of one line a second time. A re-order of a morning (same count, fewer, a new hour) therefore
    bills nothing more and only changes the hour on every line holding it. Two shapes: **(a)** the line the order joins holds
    no morning outside the order, none prepared, and no ordered morning sits on another line → it is the party's line: it is
-   raised to the persons asked when it serves fewer, and takes the new mornings; **(b)** otherwise the line is left exactly
+   raised to the persons asked when it serves fewer, and takes the new mornings — **only when the order asks at least the persons the line serves** (amended 2026-12-09, loop Dec r2 privatization-7: an order for 4 on a line serving 6 never bills its new mornings for 6, they take shape (b)); **(b)** otherwise the line is left exactly
    as it is (a lower one would be refused at arrival, and a raised one would re-bill its other mornings), and the missing people go to scoped lines
    (stay-wide or lead) of their own — a morning already served for 6 and asked for 10 on a new line of 4, a morning held
    nowhere on a line of 10 — joining the scoped line that serves exactly that count and holds none of those mornings
