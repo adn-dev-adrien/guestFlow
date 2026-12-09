@@ -3,7 +3,7 @@ Contributors: adrien
 Tags: booking, availability, quote, gutenberg
 Requires at least: 6.4
 Requires PHP: 8.0
-Stable tag: 1.34.0
+Stable tag: 1.34.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -37,6 +37,9 @@ Non. Elle est lue uniquement côté serveur (constante `wp-config` ou option mas
 Non. Elle crée un devis « brouillon » côté GuestFlow, que l'administrateur revoit puis convertit éventuellement en réservation.
 
 == Changelog ==
+
+= 1.34.1 =
+* Bons cadeaux : le formulaire « Montant au choix » n'affiche plus d'erreur avant la saisie ; formulaire de contact : « Entre 1 et 99 personnes. » au lieu de « au moins une personne » pour un nombre trop grand.
 
 = 1.34.0 =
 * Lits bébé : le choix apparaît dès qu'il y a un bébé ou un enfant, et le nombre n'est plus limité au nombre de bébés, seulement aux lits bébé libres aux dates choisies (donnés par GuestFlow).

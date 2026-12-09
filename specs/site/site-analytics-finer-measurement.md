@@ -155,7 +155,7 @@ there: no cookie, no identifier, no personal data, no price).
     (rule 2). It uses the same reducer as rule 6. Switching to another campaign leaves the previous one:
     its abandon is reported at the switch.
 
-> Covered by `site-analytics-finer-measurement.unit.test.js` (rule 10): the reducer with the voucher steps (open → ready → details → leave fires once; pay cancels it; switching campaign starts a new count).
+> Covered by `site-analytics-finer-measurement.unit.test.js` (rule 10): the reducer with the voucher steps (open → ready → details → leave fires once; pay cancels it; switching campaign starts a new count). `wordpress-gift-voucher-funnel-handler.unit.test.js` (rule 10): the amount `touched` is declared once and the funnel handler `onFunnelTouch` is wired on `focusin` and on click.
 
 11. The Christmas gift popup (`gf-gift-popup.php`) reports `voucher-popup` with `action`
     (`shown` | `shop` | `close`), once per action and page view. It is the entry that precedes a
@@ -323,6 +323,7 @@ next to « Tunnel de réservation ».
 ### Unit tests
 
 - guestFlow `server/src/tests/site-analytics-finer-measurement.unit.test.js` — rules 2, 4, 6, 10 (20 cases).
+- guestFlow `server/src/tests/wordpress-gift-voucher-funnel-handler.unit.test.js` — rule 10 (2 cases).
 - solio-site `tests/analytics-finer.test.js` — rules 2, 5, 6, 11-15, 20 (18 cases).
 - solio-site `tests/test_audience_report.py` — rules 17, 18 (11 cases, `python3 -m unittest`, Python 3.9 and later).
 
