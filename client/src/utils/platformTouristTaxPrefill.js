@@ -35,13 +35,13 @@ export function resolvePlatformTouristTaxPrefill({ grossEntered, currentValue, q
 
 /**
  * The platform's own part of the tax of a quote: the party it sold, never the guests added since (those are taxed by us,
- * platform-added-guests-tourist-tax rule 3). Older answers without the split read the whole estimate.
+ * platform-added-guests-tourist-tax rule 3). Reads the estimate, never the stated withheld amount. Older answers without the split read the whole estimate.
  *
  * @param {object} quote the engine quote.
  * @returns {number}
  */
 export function platformPartOfTouristTax(quote) {
-  const part = quote?.touristTaxPlatformAmount ?? quote?.touristTaxOriginalTotal;
+  const part = quote?.touristTaxPlatformEstimate ?? quote?.touristTaxOriginalTotal;
   return Number(part || 0);
 }
 

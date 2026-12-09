@@ -14,7 +14,7 @@ const props = (pricingQuote) => ({
 });
 
 test('added guests: the button reads the platform part (4,80), not the whole party (9,60)', async () => {
-  render(<PlatformStatementEditor {...props({ touristTaxOriginalTotal: 9.6, touristTaxPlatformAmount: 4.8 })} />);
+  render(<PlatformStatementEditor {...props({ touristTaxOriginalTotal: 9.6, touristTaxPlatformEstimate: 4.8, touristTaxPlatformAmount: 4.8 })} />);
   fireEvent.click(screen.getByRole('button', { name: 'Reprendre le calcul' }));
   expect(await screen.findByDisplayValue(/4[,.]8/)).toBeInTheDocument();
   expect(screen.queryByDisplayValue(/9[,.]6/)).toBeNull();
@@ -24,4 +24,13 @@ test('no split in the answer: the whole estimate is the platform part', async ()
   render(<PlatformStatementEditor {...props({ touristTaxOriginalTotal: 4.8 })} />);
   fireEvent.click(screen.getByRole('button', { name: 'Reprendre le calcul' }));
   expect(await screen.findByDisplayValue(/4[,.]8/)).toBeInTheDocument();
+});
+
+test('a withheld amount already stated (12): the button offers the estimate (4,80), not the stated amount back', async () => {
+  const p = props({ touristTaxOriginalTotal: 9.6, touristTaxPlatformEstimate: 4.8, touristTaxPlatformAmount: 12 });
+  p.form.platformTouristTaxAmount = 12;
+  render(<PlatformStatementEditor {...p} />);
+  fireEvent.click(screen.getByRole('button', { name: 'Reprendre le calcul' }));
+  expect(await screen.findByDisplayValue(/4[,.]8/)).toBeInTheDocument();
+  expect(screen.queryByDisplayValue(/^12/)).toBeNull();
 });

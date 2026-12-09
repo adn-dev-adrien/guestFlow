@@ -859,7 +859,7 @@ export default function FinanceSection() {
       acompteCommission: form.acompteCommissionAmount,
       expectedNet: row.action.payout.expected,
       forMark: true,
-      taxEstimate: pricingQuote?.touristTaxPlatformAmount ?? pricingQuote?.touristTaxOriginalTotal ?? form.touristTaxTotal,
+      taxEstimate: pricingQuote?.touristTaxPlatformEstimate ?? pricingQuote?.touristTaxOriginalTotal ?? form.touristTaxTotal,
     }),
   });
 
