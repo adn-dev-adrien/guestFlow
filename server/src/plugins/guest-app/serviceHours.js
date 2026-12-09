@@ -1,5 +1,5 @@
 /**
- * Service hours — when someone is on site to prepare an order or light the bath (specs/guest-app.md rules 31,
+ * Service hours — when someone is on site to prepare an order or light the bath (specs/guest-app/guest-app.md rules 31,
  * 39-42). Pure: the schedule and the instant come in, nothing reads a database or a clock.
  *
  * A schedule is `{ weekly, exceptions, closures }`:
