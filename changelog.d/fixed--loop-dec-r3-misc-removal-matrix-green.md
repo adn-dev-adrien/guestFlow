@@ -1,0 +1,1 @@
+- Nightly plugin-removal matrix green again: the CI lockfile check ignores lockfiles of the removed plugin, the accounting-export fixture tests skip without it, and the removal guard now judges `optionalPlugin` use per test.

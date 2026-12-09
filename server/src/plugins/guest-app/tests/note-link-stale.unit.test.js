@@ -139,3 +139,20 @@ withStay('rule 40 — a re-opened arrival SAS that grows the complement withdraw
   await settleTick();
   assert.deepEqual(noteStatuses(stayId), ['failed']);
 }, undefined, { skip: skipWithout(['sas']) });
+
+const sasPending_ = optionalPlugin(() => require('../../sas/pendingController'));
+
+for (const mode of ['card', 'cash', 'end']) {
+  withStay(`rule 40 — the home « En attente » action « ${mode} » on the arrival complement withdraws the open link`, async ({ stayId, call }) => {
+    if (!sasPending_) return; // skipped above without the sas plugin; the guard keeps the binding's use conditional (removal rule 27)
+    await place(call, [{ kind: 'option', id: CIDER, quantity: 1 }]);
+    sasPending(stayId);
+    assert.equal((await call('POST', '/public/v1/guest/note/pay')).status, 200);
+    assert.deepEqual(noteStatuses(stayId), ['open']);
+    const res = { statusCode: 200, body: null, status(code) { this.statusCode = code; return this; }, json(b) { this.body = b; return this; } };
+    sasPending_.settle({ params: { id: String(stayId) }, body: { item: 'complement', mode }, user: { id: 1, roles: ['admin'] } }, res);
+    assert.equal(res.statusCode, 200, JSON.stringify(res.body));
+    await settleTick();
+    assert.deepEqual(noteStatuses(stayId), ['failed']);
+  }, undefined, { skip: skipWithout(['sas']) });
+}

@@ -9,6 +9,7 @@
  */
 
 const sdk = require('../sdk');
+const { emit: emitPluginEvent } = require('../sdk/eventBus');
 
 const database = sdk.coreModule('database');
 const reservationsModel = sdk.coreModule('reservationsModel');
@@ -72,6 +73,8 @@ function settle(req, res) {
     }
   }
   else reservationsModel.settleArrivalComplement(id, { mode, date: todayIso() });
+  // The amount due moved: an open « Régler ma note » link is withdrawn, like after a SAS commit (arrival-sas-rework rule 40).
+  emitPluginEvent('reservation.updated', { reservationId: id });
   return res.json({ ok: true, items: listPending({ receptionOnly: isReceptionOnly(req.user) }) });
 }
 

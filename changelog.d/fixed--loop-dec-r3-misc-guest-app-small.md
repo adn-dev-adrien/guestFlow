@@ -1,0 +1,1 @@
+- A WhatsApp number typed « +33 (0)6 … » gives a working wa.me link and the same migration key as « 06 … »; the Studio QR-poster badge names Paramètres › Intégrations; the platform colour picker no longer logs a React prop warning.

@@ -252,6 +252,8 @@ function bookPaidAfterAmountChange({ database, recordPayment, reservationsModel 
       to: `${fmt(paidAmount)} perçus (payé par un lien retiré)`,
     }]);
   })();
+  // The complement was collected: an open « Régler ma note » link no longer matches what is due (arrival-sas-rework rule 40).
+  require('../plugins/sdk/eventBus').emit('reservation.updated', { reservationId: row.id });
   return { effect: 'complement-booked', amount: paidAmount };
 }
 
