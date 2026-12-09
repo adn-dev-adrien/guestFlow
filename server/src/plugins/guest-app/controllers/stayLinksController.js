@@ -1,5 +1,5 @@
 /**
- * The stay link on the operator's side (specs/guest-app.md rules 1, 9bis): the SAS « Mon séjour » step and the
+ * The stay link on the operator's side (specs/guest-app/guest-app.md rules 1, 9bis): the SAS « Mon séjour » step and the
  * fiche read it (created the first time it is needed) and regenerate it; the SAS payload and the J-7 / J-1
  * e-mails ask for it through `available` and `emailUrl`.
  *

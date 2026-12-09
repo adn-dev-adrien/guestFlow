@@ -8,13 +8,16 @@ if (!requirePlugins(['hourly-resources'])) return;
 const createBathSpacesModel = require('../models/bathSpacesModel');
 const { freshDb, addResource } = require('./guestAppFixtures');
 
+// date-literal-ok: a stored timestamp compared with nothing
+const AT = new Date('2026-12-09T10:00:00.000Z');
+
 const setup = () => {
   const db = freshDb();
   addResource(db, { id: 5, name: 'Bain nordique', lodgings: [] });
   addResource(db, { id: 6, name: 'Sauna', lodgings: [] });
   const model = createBathSpacesModel(db);
-  model.save(5, { enabled: true }, new Date('2026-12-09T10:00:00.000Z'));
-  model.save(6, { enabled: true }, new Date('2026-12-09T10:00:00.000Z'));
+  model.save(5, { enabled: true }, AT);
+  model.save(6, { enabled: true }, AT);
   return { db, model };
 };
 

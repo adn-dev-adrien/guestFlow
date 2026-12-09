@@ -1,4 +1,4 @@
-// « Studio du livret » (specs/guest-app.md rules 47-50): GuestFlow « Maison », its theme and shared components.
+// « Studio du livret » (specs/guest-app/guest-app.md rules 47-50): GuestFlow « Maison », its theme and shared components.
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router';

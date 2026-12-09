@@ -43,7 +43,7 @@ test('rule 21: the card is a session whose sample states the facts — the words
   const { card } = subjectOn(db);
   assert.equal(card.kind, 'session');
   assert.deepEqual(card.sample('2'), {
-    resourceName: 'Bain nordique', date: '2026-12-12', start: '19:00', end: '21:00', people: 4, state: 'upcoming', countdownSeconds: 8100,
+    resourceName: 'Bain nordique', date: '2026-12-12', start: '19:00', end: '21:00', people: 4, state: 'upcoming', countdownSeconds: 8100, // date-literal-ok: a fictitious sample day, compared with nothing
   });
   assert.equal(card.sample('99').resourceName, '', 'a resource that is gone has no name to say');
 });

@@ -216,7 +216,7 @@ test('the engine is subject-agnostic: a sauna declared with nothing but a declar
     group: 'places',
     order: 30,
     instances: () => [{ id: '7', name: 'Sauna du jardin' }],
-    card: { kind: 'session', sample: () => ({ resourceName: 'Sauna du jardin', date: '2026-12-12', start: '10:00', end: '11:30', people: 1, state: 'upcoming', countdownSeconds: 60 }) },
+    card: { kind: 'session', sample: () => ({ resourceName: 'Sauna du jardin', date: '2026-12-12', start: '10:00', end: '11:30', people: 1, state: 'upcoming', countdownSeconds: 60 }) }, // date-literal-ok: a fictitious sample day, compared with nothing
     modules: { offered: ['session', 'booklet'], locked: ['session'], tiles: ['booklet'] },
   };
   const db = null;
