@@ -4313,6 +4313,7 @@ export default function ReservationPage() {
   const pricingSummary = (
     <PricingSummary
       mode={showStoredSummary ? 'stored' : 'live'}
+      showCoverage={!showLiveMoney}
       ledgerRows={storedLedger ? storedLedger.rows : null}
       topNotice={(
         <>

@@ -62,3 +62,13 @@ test('the live quote of a fiche being edited shows neither coverage nor chips', 
   expect(document.querySelector('[data-coverage]')).toBeNull();
   expect(screen.queryByRole('button', { name: /^Acompte/ })).toBeNull();
 });
+
+test('rule 13 — the live quote shows the coverage while the fiche shows its stored money (`showCoverage`), and not once it is edited', () => {
+  const { rerender } = render(
+    <ThemeProvider theme={theme}><PricingSummary quote={QUOTE} form={{}} showCoverage offeredOptionIds={new Set()} /></ThemeProvider>,
+  );
+  expect(screen.getByText('Bouquet').closest('[data-coverage]')).toHaveAttribute('data-coverage', 'paid');
+  expect(screen.getByRole('button', { name: /^Acompte/ })).toBeInTheDocument();
+  rerender(<ThemeProvider theme={theme}><PricingSummary quote={QUOTE} form={{}} offeredOptionIds={new Set()} /></ThemeProvider>);
+  expect(document.querySelector('[data-coverage]')).toBeNull();
+});

@@ -103,6 +103,8 @@ function getLineSplit(line, totalPrice) {
  *   heldReason                     string|null — set while the fiche is not the server's (re-read, save, logement switch):
  *                                  every « Offrir » and « compl. » toggle and « Recalculer la taxe de séjour » is disabled, and
  *                                  the reason reads under the title (specs/pricing/pricing-components.md rule 101)
+ *   showCoverage                   the fiche shows its stored money (nothing edited): the live quote's lines then carry the server's `coverage` and `payments`
+ *                                  (specs/payments/fiche-payment-coverage.md rule 13); `mode: 'stored'` shows them always
  *   ledgerRows                     the stored ledger's rows: a paid acompte, solde or complement whose split payment left a reste
  *                                  reads the server's state (« Perçu en partie »), not « payé »
  *                                  (specs/payments/mixed-method-payments.md rule 16, audit R34-C-L3)
@@ -141,11 +143,13 @@ export default function PricingSummary({
   topNotice = null,
   ledgerRows = null,
   heldReason = null,
+  showCoverage = false,
 }) {
   const held = Boolean(heldReason);
   const stored = mode === 'stored';
   // specs/payments/fiche-payment-coverage.md rule 13 — the stored fiche says what paid each line; the live quote of a fiche being edited says nothing of it.
-  const covered = (line) => (stored && line ? line.coverage || null : null);
+  const coverageOn = stored || showCoverage;
+  const covered = (line) => (coverageOn && line ? line.coverage || null : null);
   const withCoverage = (line, key, render) => <CoverageFrame key={`covered-${key}`} coverage={covered(line)}>{render()}</CoverageFrame>;
   // Rule 16 — a target paid with a reste still due is not settled: its badge says what the ledger says.
   const partialLabel = (keys) => {
@@ -961,7 +965,7 @@ export default function PricingSummary({
             );
           })()}
 
-          {stored && <PaymentCoverageChips payments={quote?.payments || []} />}
+          {coverageOn && <PaymentCoverageChips payments={quote?.payments || []} />}
 
           {/* Acompte — when `depositDisabled` is on (per-reservation opt-out, see
               specs/payments/disable-deposit-per-reservation.md), the row stays so the operator can

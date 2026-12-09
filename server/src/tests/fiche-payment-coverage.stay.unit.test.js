@@ -62,3 +62,30 @@ test('rule 4 — an offered option is « offered » and never paid', () => {
   const gift = summaryOf(id).optionLines.find((line) => line.title === 'Cadeau');
   assert.equal(gift.coverage.state, 'offered');
 });
+
+test('rule 13 — the live quote of a stored stay carries the same coverage, so the fiche shows it while nothing is edited', async () => {
+  const { liveQuote } = require('./ledgerFixture');
+  const { id } = fiche(WITH_ACOMPTE, 'direct');
+  pay(id, D);
+  const live = await liveQuote(id);
+  assert.equal(live.accommodationCoverage.state, 'partial');
+  assert.deepEqual(live.payments.map((p) => [p.paymentKey, p.label]), [['bucket:deposit', 'Acompte']]);
+  assert.deepEqual(live.accommodationCoverage, summaryOf(id).accommodationCoverage);
+});
+
+test('rule 13 — a quote with no stored stay behind it carries no coverage', async () => {
+  const { liveQuote } = require('./ledgerFixture');
+  const live = await liveQuote(null);
+  assert.ok(!('payments' in live) && !('accommodationCoverage' in live));
+});
+
+test('rule 13 — a live option line is matched to its stored line: a paid custom option reads « Solde » on the quote', async () => {
+  const { liveQuote } = require('./ledgerFixture');
+  const custom = { customKey: 'Bouquet', description: 'Bouquet', amount: 25, offered: false, inComplement: 0 };
+  const { id } = fiche(NO_ACOMPTE, 'direct', { customOptions: [custom] });
+  pay(id, S);
+  const live = await liveQuote(id, { customOptions: [custom] });
+  const bouquet = live.optionLines.find((line) => line.title === 'Bouquet' || line.description === 'Bouquet');
+  assert.match(bouquet.lineRef, /^line:reservation_custom_options:\d+$/);
+  assert.deepEqual([bouquet.coverage.state, bouquet.coverage.payments.map((p) => p.label)], ['paid', ['Solde']]);
+});

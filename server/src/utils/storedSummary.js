@@ -22,6 +22,7 @@ const { roundMoneyOrZero: round2 } = require('./pricing/money');
 const { extraLineKey } = require('./pricing/storedLines');
 const { notDepartureCharge } = require('./departureChargeLines');
 const { lineRef } = require('./pricing/lineKeys');
+const { lineRefsByKey } = require('./paymentAllocationsSync');
 const { coverageOf } = require('./paymentCoverage');
 const { methodLabel } = require('./paymentTenders');
 const flag = (v) => Number(v || 0) === 1;
@@ -157,19 +158,12 @@ function paymentWords(db, row) {
 }
 
 /**
- * Rule 13 — what each payment paid, line by line, from the stay's `payment_allocations`: the coverage of every line the summary draws from the stored ledger (accommodation, options, custom
- * options, resources) and the payments, oldest first. Money filed on the stay as a whole (no `lineRef`) is a payment of its own, « Séjour entier ». Nothing is written.
+ * Rule 13 — what each payment paid, line by line, from the stay's `payment_allocations`: `lines` is `[{ ref, totalCents, offered }]` (the lines the summary draws, named by their
+ * `lineRef`), the answer `{ byRef: Map<ref, coverage>, payments }` — the payments oldest first, money filed on the stay as a whole (no `lineRef`) being a payment of its own, « Séjour entier ».
+ * Nothing is written.
  */
-function stayCoverage({ db, row, optionLines, resourceLines, accommodationCents }) {
+function coverageForLines({ db, row, lines }) {
   const words = paymentWords(db, row);
-  const accommodationRef = (safeAll(db, "SELECT id FROM reservation_stay_lines WHERE reservationId = ? AND kind = 'accommodation'", row.id)[0] || {}).id;
-  const accommodation = accommodationRef == null ? null : lineRef('reservation_stay_lines', accommodationRef);
-  const lines = [
-    ...(accommodation ? [{ ref: accommodation, totalCents: accommodationCents, offered: false }] : []),
-    ...[...optionLines, ...resourceLines].filter((line) => line.lineRef).map((line) => ({
-      ref: line.lineRef, totalCents: Math.round(Number(line.originalTotalPrice || 0) * 100), offered: Boolean(line.offered),
-    })),
-  ];
   const allocations = safeAllocations(db, row.id).map((alloc) => {
     const key = alloc.paymentRef ? String(alloc.paymentRef).replace(/:caisse$/, '') : null;
     return {
@@ -179,9 +173,44 @@ function stayCoverage({ db, row, optionLines, resourceLines, accommodationCents 
   const result = coverageOf({ lines, allocations });
   return {
     byRef: result.byLine,
-    accommodation: accommodation ? result.byLine.get(accommodation) || null : null,
     payments: result.payments.map((payment) => (payment.lineIds.length ? payment : { ...payment, label: WHOLE_STAY })),
   };
+}
+
+const centsOf = (line) => Math.round(Number(line.originalTotalPrice ?? line.totalPrice ?? 0) * 100);
+
+/** The stored summary's coverage: the accommodation (its stay line), the options, custom options and resources, each by its own `lineRef`. */
+function stayCoverage({ db, row, optionLines, resourceLines, accommodationCents }) {
+  const accommodation = lineRefsByKey(db, row.id).get('accommodation') || null;
+  const lines = [
+    ...(accommodation ? [{ ref: accommodation, totalCents: accommodationCents, offered: false }] : []),
+    ...[...optionLines, ...resourceLines].filter((line) => line.lineRef).map((line) => ({ ref: line.lineRef, totalCents: centsOf(line), offered: Boolean(line.offered) })),
+  ];
+  const covered = coverageForLines({ db, row, lines });
+  return { ...covered, accommodation: accommodation ? covered.byRef.get(accommodation) || null : null };
+}
+
+/**
+ * The same coverage on the LIVE quote of a stored stay (the fiche shows it while nothing is edited, `Prix hébergement` and every line it draws): each quote line is matched to its stored
+ * `lineRef` by its key (`lineRefsByKey`: an article's first line `opt:<id>` / `res:<id>`, a later one its own ref, a custom option `custom:<label>`); a line the stay does not hold gets none.
+ * Mutates `quote`: `optionLines[]` / `resourceLines[]` carry `lineRef` and `coverage`, `accommodationCoverage` and `payments` are added.
+ */
+function attachLiveCoverage({ db, row, quote }) {
+  const refs = lineRefsByKey(db, row.id);
+  const refOf = (line) => refs.get(extraLineKey(line)) || null;
+  const named = (list) => (list || []).map((line) => ({ ...line, lineRef: refOf(line) }));
+  const optionLines = named(quote.optionLines);
+  const resourceLines = named(quote.resourceLines);
+  const optionsTotal = round2(optionLines.reduce((total, line) => total + Number(line.totalPrice || 0), 0));
+  const resourcesTotal = round2(resourceLines.reduce((total, line) => total + Number(line.totalPrice || 0), 0));
+  const covered = stayCoverage({
+    db, row, optionLines, resourceLines, accommodationCents: Math.round(round2(Math.max(0, Number(quote.finalPrice || 0) - optionsTotal - resourcesTotal)) * 100),
+  });
+  const withCoverage = (line) => ({ ...line, coverage: line.lineRef ? covered.byRef.get(line.lineRef) || null : null });
+  quote.optionLines = optionLines.map(withCoverage);
+  quote.resourceLines = resourceLines.map(withCoverage);
+  quote.accommodationCoverage = covered.accommodation;
+  quote.payments = covered.payments;
 }
 
 function safeAllocations(db, id) {
@@ -300,4 +329,4 @@ function buildStoredSummary({ row, db, vatRegime, headline, refundsTotal = 0, mi
   return summary;
 }
 
-module.exports = { buildStoredSummary };
+module.exports = { buildStoredSummary, attachLiveCoverage };
