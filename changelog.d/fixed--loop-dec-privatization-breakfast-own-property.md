@@ -1,1 +1,0 @@
-- A guest-app breakfast order on a composed stay no longer double-bills a morning held by a count-less line on another property: such a line serves the people placed on its own property.

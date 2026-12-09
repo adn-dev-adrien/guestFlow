@@ -1,1 +1,0 @@
-- Site: the free-amount gift voucher form no longer shows « Indiquer un montant. » before the visitor types, and its Safari tap tracking works again (the funnel handler no longer shadows the `touched` flag); the contact form says « Entre 1 et 99 personnes. » for a group above 99 and the name refusal names the dots (connector 1.34.1).

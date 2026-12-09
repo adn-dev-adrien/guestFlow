@@ -1,1 +1,0 @@
-- A WhatsApp number typed « +33 (0)6 … » gives a working wa.me link and the same migration key as « 06 … »; a missing app address is named once in Studio › Application (no warning badge under each QR poster); the platform colour picker no longer logs a React prop warning.

@@ -1,1 +1,0 @@
-- « Mon bain »: a space whose resource is no longer sold outside a stay stops working (links, sessions, demo) like it already disappeared from the Studio.

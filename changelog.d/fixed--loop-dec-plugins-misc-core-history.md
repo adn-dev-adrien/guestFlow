@@ -1,1 +1,0 @@
-- The SDK history records three core names it missed (`stayWindow#windowOfSession`, `arrivalTimeChange#composedStayName` and `#stayWidePrices`), and `check-plugin-versions` now fails when a core module or name gained since the last tag has no history line.

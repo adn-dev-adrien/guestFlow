@@ -1,1 +1,0 @@
-- The home's « Taxe de séjour à déclarer » reminder reads only our rows still to declare: no platform stay is priced and no declared stay replayed, so it no longer slows down with the history.

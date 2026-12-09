@@ -1,1 +1,0 @@
-- « Offert », removing a line or a line discount on a stay with an amount discount and a percentage tourist tax now moves the stored tax with the money it moves, so nothing is declared that was not collected.

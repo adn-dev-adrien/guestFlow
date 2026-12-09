@@ -1,1 +1,0 @@
-- The Studio's Application screen shows the app address read-only with a link to Paramètres › Intégrations, where it is typed; the missing-address messages name Paramètres › Intégrations.

@@ -1,1 +1,0 @@
-- The arrival field puts back the departure the fiche had when the edit began when an earlier final value follows a later intermediate one (Safari segment picks, arrow keys).
