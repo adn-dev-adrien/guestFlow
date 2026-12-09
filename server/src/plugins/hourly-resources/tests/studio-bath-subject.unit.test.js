@@ -61,7 +61,7 @@ test('rule 3: the Infos sections are Contacts (new for a bath) then « Écran de
   assert.deepEqual(infos.sections.map((s) => [s.key, s.title]), [['contacts', 'Contacts'], ['adresses', 'Écran de fin de séance']]);
   // specs/guest-app/guest-app-establishment-contacts-and-directions.md rule 5 — the bath's contacts are the estate's: one read-only field, with its link to Réglages.
   const contacts = infos.sections[0].fields[0];
-  assert.deepEqual([contacts.type, contacts.key, contacts.lines, contacts.link], ['readOnly', 'contacts', 'contacts', { label: 'Modifier dans Réglages', to: '/settings/etablissement' }]);
+  assert.deepEqual([contacts.type, contacts.key, contacts.lines, contacts.link], ['readOnly', 'contacts', 'contacts', { label: 'Modifier dans Paramètres', to: '/settings/etablissement' }]);
   assert.deepEqual(infos.sections[1].fields.map((f) => [f.key, f.type, f.label]), [['giftUrl', 'url', 'Adresse des bons cadeaux'], ['bookUrl', 'url', 'Adresse de la réservation du bain']]);
   assert.equal(subject.application.title, 'Application « Mon bain »');
   assert.equal(subject.application.hero.ratio, '3:2');

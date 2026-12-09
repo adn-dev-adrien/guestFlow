@@ -58,7 +58,7 @@ function createBathSubject({ db }) {
             label: 'Contacts',
             lines: 'contacts',
             help: 'Les mêmes pour tous les logements et le bain.',
-            link: { label: 'Modifier dans Réglages', to: '/settings/etablissement' },
+            link: { label: 'Modifier dans Paramètres', to: '/settings/etablissement' },
           }],
         },
         {

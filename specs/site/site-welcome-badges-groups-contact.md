@@ -262,6 +262,10 @@ copy of it.
     alone (`HMAC-SHA-256` with the plugin secret), deleted after 24 hours. The place is taken **before** the
     send and given back when the e-mail does not leave, so messages sent at once cannot pass the count
     together.
+    *(Added 2026-12-09, loop dec2 site-b1 — by design.)* Only the per-e-mail place is given back on that `503`: the
+    per-visitor limiter of rule 29 refunds a `422` alone, like the booking request's (D18). A visitor who retries five
+    times in an hour during an outage reads the `429` wording on the sixth attempt; nothing was kept and the failure
+    line with the contact address was shown before. Accepted, not coded.
 32. Nothing is shown in GuestFlow's interface: the operator reads and answers the messages in their
     mailbox.
 

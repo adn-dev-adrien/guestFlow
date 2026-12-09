@@ -75,7 +75,7 @@ export default function GateKeysAlert({ attention }) {
           </Box>
         ) : null}
         {failures.map((failure) => (
-          <ReservationLinkLine key={failure.reservationId} reservationId={failure.reservationId} clientName={failure.name} disabled={!failure.exists}>
+          <ReservationLinkLine key={failure.reservationId} reservationId={failure.reservationId} to={failure.to} clientName={failure.name} disabled={!failure.exists}>
             <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
               {failure.name} — {failure.title}
             </Typography>

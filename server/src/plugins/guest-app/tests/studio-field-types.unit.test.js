@@ -287,6 +287,6 @@ test('rule 7 shopItems and homeBlocks carry their words, limits and links in the
     const blocks = studio.fieldOf((await studio.screen('lodging', 1, 'domotique')).body, 'blocks');
     assert.deepEqual(blocks.value.map((b) => b.kind), ['outdoor', 'rooms', 'lights', 'rain', 'energy', 'grid']);
     assert.equal(blocks.props.channel.state, 'off');
-    assert.deepEqual([blocks.props.texts.rooms.max, blocks.props.texts.outdoor.title, blocks.props.integrationsLink.to], [8, 'Extérieur', '/settings/integrations']);
+    assert.deepEqual([blocks.props.texts.rooms.max, blocks.props.texts.outdoor.title, blocks.props.integrationsLink.to], [8, 'Extérieur', '/settings/integrations?tab=gate-access']);
   } finally { await studio.close(); }
 });

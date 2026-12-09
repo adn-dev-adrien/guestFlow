@@ -24,7 +24,7 @@ const parisDateTime = (iso) => new Intl.DateTimeFormat('fr-FR', {
 
 /** Rule 15 (amended by rule 27) — the channel as Studio says it, judged on the house's last poll. */
 function channelView(data, now) {
-  if (!data) return { state: 'off', message: 'Le connecteur Sowel n’est pas actif dans Réglages › Intégrations.' };
+  if (!data) return { state: 'off', message: 'Le connecteur Sowel n’est pas actif (Paramètres › Plugins).' };
   const c = data.channel();
   if (!c.lastPollAt) {
     return { state: 'never', message: 'Sowel n’a encore rien envoyé.', equipments: c.equipments };

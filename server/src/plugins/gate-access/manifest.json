@@ -1,7 +1,7 @@
 {
   "id": "gate-access",
   "name": "Accès au portail (Sowel)",
-  "version": "1.8.0",
+  "version": "1.8.1",
   "description": "Codes et clés du portail envoyés à Sowel ; mesures et lumières de la maison pour la page Domotique de l’appli séjour.",
   "icon": "key",
   "surfaces": [
@@ -16,6 +16,10 @@
   "guestflow": ">=3.10.0",
   "sdk": "^2.63.0",
   "changelog": {
+    "1.8.1": [
+      "Une clé de portail en échec pour une séance de bain hors séjour est nommée comme la séance (« Bain nordique · Marie · 07/10 19 h »), dans l’alerte de l’accueil comme dans la notification, et ouvre la fiche de la séance.",
+      "Demande le SDK 2.63.0 de GuestFlow."
+    ],
     "1.8.0": [
       "Les séances de bain hors séjour de « Mon bain » ont leur clé de portail (« séance · prénom »), sur la même fenêtre qu’un séjour : créée à l’approche de la séance, révoquée si la séance est annulée.",
       "Demande le SDK 2.63.0 de GuestFlow."
