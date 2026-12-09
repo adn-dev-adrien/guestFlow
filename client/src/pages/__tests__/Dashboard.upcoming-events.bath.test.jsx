@@ -2,7 +2,7 @@
 // an arrival and a departure per outside booking, a « Séance » per stay session; a tap is the role's (administrator → the fiche, reception → the SAS
 // unless the server locks it); with the plugin off nothing is drawn.
 import React from 'react';
-import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, act, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { ThemeProvider } from '@mui/material/styles';
 import { vi } from 'vitest';
@@ -37,12 +37,14 @@ import { dayLists } from './dashboardFixtures';
 // date-literal-ok: the day is the mocked server `today`, not the clock
 const TODAY = '2026-10-28';
 const BOOKING = {
-  id: 12, resourceName: 'Bain nordique', displayName: 'Claire Martin', startTime: '18:00', endTime: '19:00', party: '2 pers. · Hors séjour',
+  id: 12, resourceName: 'Bain nordique', displayName: 'Claire Martin', startTime: '18:00', endTime: '19:00', party: '2 pers.',
   arrivalSasDone: false, departureSasDone: false, departureDue: false, cardState: { state: 'toCollect', label: 'À encaisser', remainingCents: 6000 },
 };
 const bathEvent = (kind, item = BOOKING, extra = {}) => ({
   key: `booking-${item.id}-${kind}`, kind, date: TODAY, time: kind === 'arrival' ? item.startTime : item.endTime, done: false,
-  place: item.resourceName, pluginId: 'hourly-resources', slotKey: 'bath', item, ...extra,
+  place: item.resourceName, pluginId: 'hourly-resources', slotKey: 'bath', item,
+  sas: { side: kind, done: Boolean(kind === 'arrival' ? item.arrivalSasDone : item.departureSasDone), lock: (kind === 'arrival' ? item.arrivalSasLock : item.departureSasLock) || null },
+  ...extra,
 });
 const SESSION = {
   key: 'session-5-0-x', kind: 'session', date: TODAY, time: '17:00', done: false, place: 'La Granja', pluginId: 'hourly-resources', slotKey: 'bath',
@@ -75,18 +77,19 @@ test('rule 10 — a booking gives an « Arrivée » and a « Départ » tile: re
   expect(arrival).toHaveTextContent('Arrivée');
   expect(arrival).toHaveTextContent('Bain nordique');
   expect(arrival).toHaveTextContent('18:00');
-  expect(arrival).toHaveTextContent('18:00–19:00 · 2 pers. · Hors séjour');
+  expect(arrival).toHaveTextContent('18:00–19:00 · 2 pers.');
   expect(arrival).toHaveTextContent('À encaisser');
+  expect(arrival).not.toHaveTextContent('Hors séjour');
   expect(departure).toHaveTextContent('Départ');
   expect(departure).toHaveTextContent('19:00');
 });
 
-test('rule 10 — a done arrival tile is greyed and reads « Arrivé »', async () => {
+test('rule 10 — a done arrival tile is greyed and carries no « Arrivé » badge (the green check says it)', async () => {
   serve([bathEvent('arrival', { ...BOOKING, arrivalSasDone: true }, { done: true })]);
   renderPage();
   const tile = await tileOf('Claire Martin');
   expect(tile).toHaveAttribute('data-done', 'true');
-  expect(tile).toHaveTextContent('Arrivé');
+  expect(within(tile).queryByText('Arrivé')).toBeNull();
 });
 
 test('rule 10 — a « Séance » tile names the stay\'s property, the resource and the hours', async () => {
@@ -109,11 +112,11 @@ test('rule 10 — the administrator\'s tap opens the booking\'s fiche, back to t
   expect(navigateSpy).toHaveBeenLastCalledWith('/reservations/5?from=%2F');
 });
 
-test('rule 10 — reception: the arrival tile opens the arrival SAS, finance-free, and a completed arrival reads the day again', async () => {
+test('rule 10 — reception: the arrival button opens the arrival SAS, finance-free, and a completed arrival reads the day again', async () => {
   mockAuth.user = { roles: ['reception'], enabledPlugins: ['hourly-resources'] };
   serve([bathEvent('arrival', { ...BOOKING, cardState: undefined, arrivalSasLock: null, departureSasLock: null })]);
   renderPage();
-  fireEvent.click(await tileOf('Claire Martin'));
+  fireEvent.click(within(await tileOf('Claire Martin')).getByRole('button', { name: 'Accueil' }));
   expect(screen.getByTestId('arrival-dialog')).toHaveTextContent('12');
   expect(navigateSpy).not.toHaveBeenCalled();
   expect(screen.queryByText('À encaisser')).toBeNull();
@@ -122,15 +125,15 @@ test('rule 10 — reception: the arrival tile opens the arrival SAS, finance-fre
   expect(screen.queryByTestId('arrival-dialog')).toBeNull();
 });
 
-test('rule 10 — reception: the departure tile opens the departure SAS once the visit has arrived', async () => {
+test('rule 10 — reception: the departure button opens the departure SAS', async () => {
   mockAuth.user = { roles: ['reception'], enabledPlugins: ['hourly-resources'] };
   serve([bathEvent('departure', { ...BOOKING, cardState: undefined, arrivalSasDone: true, arrivalSasLock: 'done', departureSasLock: null })]);
   renderPage();
-  fireEvent.click(await tileOf('Claire Martin'));
+  fireEvent.click(within(await tileOf('Claire Martin')).getByRole('button', { name: 'Départ' }));
   expect(screen.getByTestId('departure-dialog')).toHaveTextContent('12');
 });
 
-test('rule 10 — reception: a SAS the server locks opens nothing, and a session is inert', async () => {
+test('rule 10 — reception: a SAS the server locks opens nothing, and the tile and a session are inert', async () => {
   mockAuth.user = { roles: ['reception'], enabledPlugins: ['hourly-resources'] };
   serve([bathEvent('arrival', { ...BOOKING, arrivalSasDone: true, arrivalSasLock: 'done' }, { done: true }), SESSION]);
   renderPage();

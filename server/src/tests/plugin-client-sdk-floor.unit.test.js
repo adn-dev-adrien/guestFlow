@@ -36,6 +36,8 @@ const CLIENT_EXPORTS = [
   { names: ['ReservationLinkLine'], sdk: '2.34.0' },
   // specs/planning/dashboard-upcoming-events.md rules 9-10 — the tile of the home's « Événements à venir ».
   { names: ['DayEventTile'], sdk: '2.65.0' },
+  // specs/planning/dashboard-events-fiche-and-sas.md rule 4 — the SAS button of a card or tile.
+  { names: ['SasLaunchButton'], sdk: '2.68.0' },
   // specs/devis/devis-created-date-and-home-rows.md rules 5-7 — the home's one row per website request.
   { names: ['displayDateShort', 'relativeFromNow', 'devisPath'], sdk: '2.39.0' },
   // specs/design-system/field-labels-and-notes.md rules 2, 6 — the shared time field and the note under a group of fields.

@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Accueil — tuile, sas et départs</title>
+<meta name="claude:search" content="Interactive mockup of a rental-management home screen listing the day's arrivals, departures and nordic-bath bookings as tiles. Clicking a tile says which record it opens, a separate button opens the check-in wizard, and validating the arrival makes the departure tile appear. A side panel asks five multiple-choice design questions and builds a copyable summary of the choices.">
+<style>
+/* VOICE: operating tool, calm, French, short and impersonal (GuestFlow DESIGN.md « Maison »).
+   IDEA: the real home list, before and after, that answers a click.
+   PICTURE: the working mock of « Événements à venir » at phone and desk width.
+   COLOUR and TYPE: theme.js tokens — paper, fir, honey kept rare; serif for titles only, numbers tabular.
+   LAYOUT: finding + mock first, questions beside on desk, under it on phone. */
+:root{color-scheme:light;
+  --fir:#2F5D46;--fir-d:#214131;--paper:#F8F5EF;--white:#fff;--ink:#27251F;--muted:#6E6A5E;--line:rgba(60,54,36,.1);
+  --ok:#3E7D54;--warn:#8F6A1D;--err:#A8433A;--info:#31556E;
+  --ok-s:rgba(62,125,84,.12);--warn-s:rgba(143,106,29,.14);--fir-s:rgba(47,93,70,.14);--info-s:rgba(49,85,110,.14);--grey-s:rgba(110,106,94,.16);
+  --r:14px;--sh:0 3px 16px rgba(60,54,36,.09);
+  --serif:"Source Serif 4","Iowan Old Style",Georgia,serif;--sans:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 var(--sans);overflow-x:clip;-webkit-text-size-adjust:100%}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:24px;max-width:1440px;margin:0 auto;padding:24px}
+@media(max-width:1100px){.wrap{grid-template-columns:minmax(0,1fr)}}
+h1{font:600 1.6rem/1.2 var(--serif);margin:0 0 6px;text-wrap:balance}
+h2{font:600 1.3rem/1.25 var(--serif);margin:0 0 8px}
+p{margin:0 0 10px;max-width:72ch}
+.muted{color:var(--muted)}
+.card{background:var(--white);border-radius:var(--r);box-shadow:var(--sh);padding:16px 18px;margin-bottom:16px}
+.card ul{margin:0;padding-left:18px}.card li{margin:4px 0;max-width:72ch}
+.controls{display:flex;flex-wrap:wrap;gap:12px 18px;margin:0 0 12px}
+.ctl{font-size:.8rem;color:var(--muted);font-weight:600;display:block;margin-bottom:4px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:12px;background:var(--white);overflow:hidden}
+.seg button{border:0;background:none;padding:0 12px;min-height:44px;font:inherit;font-size:.9rem;cursor:pointer;color:var(--ink)}
+.seg button[aria-pressed=true]{background:var(--fir);color:#fff;font-weight:600}
+.seg button:focus-visible,.sasbtn:focus-visible,.tile[role=button]:focus-visible,.tick:focus-visible,.copy:focus-visible{outline:2px solid var(--fir);outline-offset:2px}
+.stage{display:flex;justify-content:center}
+.device{background:var(--paper);border:1px solid var(--line);border-radius:18px;overflow:hidden;width:100%;box-shadow:var(--sh);transition:max-width .25s cubic-bezier(.2,0,0,1)}
+.device.phone{max-width:390px}.device.desk{max-width:1040px}
+@media(prefers-reduced-motion:reduce){.device{transition:none}}
+.topbar{background:var(--white);border-bottom:1px solid var(--line);padding:14px 16px;font:700 1.05rem var(--serif);color:var(--fir)}
+.page{padding:16px}.device.phone .page{padding:12px}
+.sect{font:600 1.2rem/1.25 var(--serif);margin:0 0 10px}
+.list{display:flex;flex-direction:column;gap:10px}
+.dayhead{font-size:.85rem;font-weight:600;color:var(--muted);margin:12px 2px 0}
+.tile{background:var(--white);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;transition:border-color .15s ease-out,background-color .15s ease-out}
+.tile[role=button]{cursor:pointer}.tile[role=button]:hover{border-color:var(--fir)}
+.hd{display:flex;align-items:baseline;gap:8px;padding:6px 12px;min-height:36px;font-size:.875rem}
+.hd .k{font-weight:800;font-size:.75rem;letter-spacing:.06em;text-transform:uppercase}
+.hd .pl{font-weight:700;flex:1}.hd .t{font-weight:800;font-variant-numeric:tabular-nums}
+.departure .hd{background:var(--warn-s);color:var(--warn)}.arrival .hd{background:var(--fir-s);color:var(--fir-d)}.session .hd{background:var(--info-s);color:var(--info)}
+.tile.done{background:var(--grey-s)}.tile.done .hd{color:var(--muted);background:rgba(110,106,94,.08)}
+.tile.ready .bd{background:var(--ok-s)}
+.bd{padding:10px 12px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center}
+.bd .who{font-weight:700;overflow-wrap:anywhere}.bd .det{grid-column:1/-1;font-size:.875rem;color:var(--muted)}
+.bd .end{display:flex;align-items:center;gap:2px;justify-content:flex-end}
+.device.desk .bd{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) minmax(0,1fr) auto;padding:12px 16px}
+.device.desk .bd .det{grid-column:auto;grid-row:1}.device.desk .bd .who{grid-row:1}.device.desk .bd .pay{grid-row:1}.device.desk .bd .end{grid-row:1;grid-column:4}
+.device.phone .bd .pay{grid-column:1/-1}
+.tall .bd{display:flex;flex-direction:column;align-items:stretch;gap:4px}
+.tall .row{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.badge{display:inline-block;padding:2px 9px;border-radius:999px;font-size:.8rem;font-weight:600;white-space:nowrap}
+.b-ok{background:var(--ok-s);color:var(--ok)}.b-err{background:rgba(168,67,58,.12);color:var(--err)}.b-grey{background:var(--grey-s);color:var(--muted)}
+.tick{display:inline-flex;align-items:center;gap:4px;min-height:44px;min-width:44px;padding:0 6px;border-radius:10px;font-size:.875rem;cursor:pointer;user-select:none;border:0;background:none;color:var(--ink);font-family:inherit}
+.box{width:20px;height:20px;border:2px solid #9b9486;border-radius:5px;display:inline-grid;place-items:center;color:#fff;font-size:13px;line-height:1}
+.tick[aria-checked=true] .box{background:var(--fir);border-color:var(--fir)}.tick.rd[aria-checked=true] .box{background:var(--ok);border-color:var(--ok)}
+.sasbtn{width:44px;height:44px;border-radius:12px;border:1px solid var(--fir);background:var(--white);color:var(--fir);display:inline-grid;place-items:center;cursor:pointer;flex:none}
+.sasbtn.ok{border-color:var(--ok);color:var(--ok);background:var(--ok-s)}
+.sasbtn svg{width:24px;height:24px}
+.warnline{color:var(--warn);font-weight:600}
+.empty{padding:12px 16px;background:var(--white);border:1px solid var(--line);border-radius:var(--r);color:var(--muted)}
+.said{min-height:48px;margin-top:12px;padding:12px 14px;border-radius:12px;background:var(--white);border:1px dashed var(--line);font-size:.95rem}
+.said b{color:var(--fir)}
+.sheet{position:fixed;inset:0;background:rgba(39,37,31,.35);display:none;align-items:flex-end;justify-content:center;z-index:5}
+.sheet.on{display:flex}
+.sheet .in{background:var(--white);width:100%;max-width:440px;border-radius:18px 18px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));box-shadow:var(--sh)}
+@media(min-width:600px){.sheet{align-items:center}.sheet .in{border-radius:18px}}
+.acts{display:flex;gap:10px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}
+.acts button{min-height:44px;border-radius:12px;padding:0 16px;font:inherit;font-weight:500;cursor:pointer;border:1px solid var(--line);background:var(--white);color:var(--ink)}
+.acts .pri{background:var(--fir);border-color:var(--fir);color:#fff}
+@media(max-width:600px){.acts{flex-direction:column-reverse}.acts button{width:100%}}
+.panel{background:var(--white);border-radius:var(--r);box-shadow:var(--sh);padding:18px;align-self:start;position:sticky;top:16px}
+.q{border-top:1px solid var(--line);padding:12px 0}.q:first-of-type{border-top:0;padding-top:4px}
+.qt{font-weight:600;font-size:.95rem;margin-bottom:4px}
+.q label{display:flex;gap:8px;align-items:flex-start;font-size:.9rem;padding:6px 0;cursor:pointer}
+.q input{margin-top:3px;accent-color:var(--fir);width:18px;height:18px;flex:none}
+.rec{color:var(--fir);font-weight:700;font-size:.78rem}
+textarea{width:100%;min-height:150px;font:.8rem/1.45 ui-monospace,Menlo,monospace;border:1px solid var(--line);border-radius:12px;padding:8px;background:var(--paper);color:var(--ink)}
+.copy{margin-top:8px;width:100%;min-height:44px;border:0;border-radius:12px;background:var(--fir);color:#fff;font:inherit;font-weight:600;cursor:pointer}
+@media(max-width:1100px){.panel{position:static}}
+@media(max-width:600px){.wrap{padding:12px;gap:12px}h1{font-size:1.35rem}#wCtl{display:none}.card{padding:14px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<main>
+  <h1>Accueil : la tuile ouvre la fiche, un bouton ouvre le sas, le départ attend l'arrivée</h1>
+  <p class="muted">Maquette de la spec <code>specs/planning/dashboard-events-fiche-and-sas.md</code> — à manipuler, puis répondre aux questions et copier le résumé.</p>
+
+  <div class="controls">
+    <div><span class="ctl">Version</span><div class="seg" id="vCtl"><button data-v="new" aria-pressed="true">Proposée</button><button data-v="old" aria-pressed="false">Actuelle (4.23.0)</button></div></div>
+    <div id="wCtl"><span class="ctl">Largeur</span><div class="seg"><button data-w="desk" aria-pressed="true">Bureau</button><button data-w="phone" aria-pressed="false">Téléphone</button></div></div>
+    <div><span class="ctl">Compte</span><div class="seg" id="rCtl"><button data-r="admin" aria-pressed="true">Administrateur</button><button data-r="rec" aria-pressed="false">Réception</button></div></div>
+  </div>
+  <div class="controls">
+    <div><span class="ctl">Bain de Durand (14:00)</span><div class="seg" id="bCtl"><button data-b="0" aria-pressed="true">Sas d'arrivée à faire</button><button data-b="1" aria-pressed="false">Sas d'arrivée validé</button></div></div>
+    <div><span class="ctl">Arrivée du séjour Martin (il part aujourd'hui)</span><div class="seg" id="sCtl"><button data-s="none" aria-pressed="false">Non enregistrée</button><button data-s="tick" aria-pressed="false">« Arrivé » coché</button><button data-s="sas" aria-pressed="true">Sas validé</button></div></div>
+  </div>
+
+  <div class="stage"><div class="device desk" id="dev">
+    <div class="topbar">Tableau de bord</div>
+    <div class="page"><h3 class="sect">Événements à venir</h3><div class="list" id="list"></div>
+      <div class="said" id="said" aria-live="polite">Toucher une tuile ou un bouton.</div></div>
+  </div></div>
+
+  <section class="card" style="margin-top:20px"><h2>Constat</h2><ul>
+    <li>Les tuiles du bain empilent trois lignes (client + paiement, horaire + « Hors séjour », badge « Arrivé ») : plus hautes qu'un séjour entier.</li>
+    <li>Une seule porte par tuile : l'administrateur ouvre la fiche, la réception ouvre le sas en touchant la tuile — y compris en faisant défiler. Aucun bouton sas sur l'accueil, alors que la carte du Planning a déjà « carte = fiche, bouton = sas ».</li>
+    <li>Le départ d'un bain s'affiche dès la réservation : chaque bain compte deux fois sur 7 jours. Le départ d'un séjour s'affiche même si l'arrivée n'a jamais été enregistrée.</li>
+  </ul></section>
+  <section class="card"><h2>Proposition</h2><ul>
+    <li>Toute tuile d'arrivée ou de départ suit la carte du Planning : la tuile ouvre la fiche (séjour <code>/reservations/:id</code>, bain <code>/passages/:id</code>), un bouton à part lance le sas, ✓ vert une fois fait.</li>
+    <li>Le sas s'ouvre par-dessus l'accueil ; le terminer recharge la journée.</li>
+    <li>Le serveur n'envoie un départ qu'une fois l'arrivée faite (séjour : « Arrivé » ; bain : sas d'arrivée). Il dit aussi s'il y a un bouton sas et s'il est verrouillé (<code>sas: { side, done, lock }</code>).</li>
+    <li>Tuile bain compacte : une ligne au bureau, deux au téléphone ; plus de badge « Arrivé/Parti », plus de « Hors séjour ».</li>
+  </ul></section>
+  <section class="card"><h2>Ce qu'on ne fait pas</h2><ul>
+    <li>Pas de fiche pour la réception ; pas de changement du Planning (seul le bouton sas devient un composant partagé).</li>
+    <li>Les « Séances » sur un séjour restent sans bouton sas.</li>
+  </ul></section>
+  <section class="card"><h2>Risque</h2><ul>
+    <li>Un séjour dont personne n'a coché « Arrivé » (plateforme, sas sauté) perd sa tuile de départ le jour J : ménage et linge à préparer invisibles sur l'accueil (toujours visibles au Planning). Voir question 2.</li>
+    <li>La réception perd le geste « toucher = sas » : il faut viser le bouton (44 px).</li>
+  </ul></section>
+</main>
+
+<aside class="panel" id="qs">
+  <h2>Arbitrages</h2>
+  <p class="muted" style="font-size:.9rem">Option recommandée en premier. La maquette suit les réponses.</p>
+  <div id="qbox"></div>
+  <span class="ctl" style="margin-top:8px">Résumé à coller dans le dialogue</span>
+  <textarea id="out" readonly aria-label="Résumé des choix"></textarea>
+  <button class="copy" id="copy">Copier</button>
+</aside>
+</div>
+
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="shT"><div class="in">
+  <h2 id="shT">Sas</h2><p class="muted" id="shD"></p>
+  <div class="acts"><button id="shQ">Quitter</button><button class="pri" id="shV">Valider et terminer</button></div>
+</div></div>
+
+<script>
+{
+const Q=[
+ {id:'q1',t:"1. « Arrivée faite » pour un séjour",o:[["tick","« Arrivé » coché, par le sas ou à la main"],["sas","Sas d'arrivée validé uniquement"]]},
+ {id:'q2',t:"2. Départ du jour, arrivée jamais enregistrée",o:[["hide","Masqué (comme demandé)"],["warn","Affiché avec « Arrivée non enregistrée »"],["bath","Règle réservée au bain : départ du séjour toujours affiché"]]},
+ {id:'q3',t:"3. Bouton sas sur les tuiles séjour aussi",o:[["all","Oui, sur toute arrivée et tout départ"],["bath","Non, bain seulement"]]},
+ {id:'q4',t:"4. Réception : toucher la tuile",o:[["none","Rien ; seul le bouton ouvre le sas"],["sas","Ouvre le sas aussi (comme aujourd'hui)"]]},
+ {id:'q5',t:"5. Où s'ouvre le sas d'un séjour",o:[["home","Par-dessus l'accueil"],["plan","Au Planning (lien actuel)"]]}];
+const S={v:'new',w:'desk',r:'admin',b:0,s:'sas',a:{q1:'tick',q2:'hide',q3:'all',q4:'none',q5:'home'}};
+const $=id=>document.getElementById(id);
+const esc=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const IC={todo:'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M22 7h-9v2h9V7zm0 8h-9v2h9v-2zM5.54 11 2 7.46l1.41-1.41 2.12 2.12 4.24-4.24 1.41 1.41L5.54 11zm0 8L2 15.46l1.41-1.41 2.12 2.12 4.24-4.24 1.41 1.41L5.54 19z"/></svg>',
+ done:'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-2 15-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>'};
+let stayArr={ready:false,done:false};
+
+function stayArrivedOk(){if(S.s==='none')return false;return S.a.q1==='tick'?true:S.s==='sas'}
+function events(){
+  const nw=S.v==='new',ev=[];
+  // stay departure
+  let depState='show';
+  if(nw&&S.a.q2!=='bath'&&!stayArrivedOk())depState=S.a.q2==='warn'?'warn':'hide';
+  if(depState!=='hide')ev.push({id:'sd',kind:'departure',place:'Gîte',time:'10:00',who:'Martin Claire',det:'Linge : 2 draps · Note : clés dans la boîte',pay:'<span class="badge b-ok">Soldé</span>',stay:true,warn:depState==='warn',done:!!S.parti,sas:{side:'departure',done:false},ticks:[['Parti',!!S.parti]]});
+  ev.push({id:'ba',kind:'arrival',place:'Bain nordique',time:'14:00',who:'Durand Paul',range:'14:00–16:00',ppl:'2 pers.',pay:'<span class="badge b-ok">Payé</span>',bath:true,done:!!S.b,sas:{side:'arrival',done:!!S.b}});
+  if(!nw||S.b)ev.push({id:'bd',kind:'departure',place:'Bain nordique',time:'16:00',who:'Durand Paul',range:'14:00–16:00',ppl:'2 pers.',pay:'<span class="badge b-ok">Payé</span>',bath:true,sas:{side:'departure',done:false}});
+  ev.push({id:'sa',kind:'arrival',place:'Studio',time:'16:00',who:'Leroy Anne',det:'Lits : D:1 / S:0 / B:0 · Petit-déjeuner x2',pay:'<span class="badge b-err">À encaisser 120,00 €</span>',stay:true,ready:stayArr.ready,done:stayArr.done,sas:{side:'arrival',done:stayArr.done&&S.lastStaySas},ticks:[['Prêt',stayArr.ready,'rd'],['Arrivé',stayArr.done]]});
+  ev.push({id:'se',kind:'session',place:'Gîte',time:'18:00',who:'Martin Claire',det:'Bain nordique · 18:00–20:00',session:true});
+  ev.push({head:'Demain — jeudi 10 décembre'});
+  ev.push({id:'tb',kind:'arrival',place:'Bain nordique',time:'17:00',who:'Bernard Luc',range:'17:00–19:00',ppl:'4 pers.',pay:'<span class="badge b-err">À encaisser 80,00 €</span>',bath:true,sas:{side:'arrival',done:false},future:true});
+  if(!nw)ev.push({id:'tbd',kind:'departure',place:'Bain nordique',time:'19:00',who:'Bernard Luc',range:'17:00–19:00',ppl:'4 pers.',pay:'<span class="badge b-err">À encaisser 80,00 €</span>',bath:true,future:true});
+  return ev;
+}
+const LBL={arrival:'Arrivée',departure:'Départ',session:'Séance'};
+function hasSas(e){if(S.v!=='new'||e.session||!e.sas)return false;return e.bath||S.a.q3==='all'}
+function sasLabel(e){const a=e.sas.side==='arrival';return e.sas.done?(a?'Revoir l’accueil':'Revoir le départ'):(a?'Accueil':'Départ')}
+function tileOpens(e){
+  const adm=S.r==='admin';
+  if(S.v==='old'){if(adm)return true;return !e.session}
+  if(adm)return true;
+  return S.a.q4==='sas'&&!e.session;
+}
+function render(){
+  const adm=S.r==='admin',nw=S.v==='new';
+  $('list').innerHTML=events().map(e=>{
+    if(e.head)return `<div class="dayhead">${esc(e.head)}</div>`;
+    const opens=tileOpens(e),tall=!nw&&e.bath;
+    const sas=hasSas(e)?`<button class="sasbtn${e.sas.done?' ok':''}" data-sas="${e.id}" title="${sasLabel(e)}" aria-label="${sasLabel(e)}">${e.sas.done?IC.done:IC.todo}</button>`:'';
+    const ticks=(e.ticks||[]).map(([l,on,c],i)=>`<button class="tick ${c||''}" role="checkbox" aria-checked="${on}" data-tick="${e.id}:${i}"><span class="box">${on?'✓':''}</span>${l}</button>`).join('');
+    let body;
+    if(tall){
+      body=`<div class="row"><span class="who">${esc(e.who)}</span>${adm?e.pay:''}</div><div class="muted" style="font-size:.875rem">${e.range} · ${e.ppl} · Hors séjour</div>${e.done?'<div><span class="badge b-ok">Arrivé</span></div>':''}`;
+    }else{
+      const det=e.bath?`${e.range} · ${e.ppl}`:e.det;
+      body=`<span class="who">${esc(e.who)}${e.warn?'<div class="warnline" style="font-size:.85rem">Arrivée non enregistrée</div>':''}</span><span class="det">${esc(det)}</span>${adm&&e.pay?`<span class="pay">${e.pay}</span>`:'<span class="pay"></span>'}<span class="end">${ticks}${sas}</span>`;
+    }
+    return `<div class="tile ${e.kind}${e.done?' done':''}${e.ready&&!e.done?' ready':''}${tall?' tall':''}" data-id="${e.id}" ${opens?'role="button" tabindex="0"':''}>
+      <div class="hd"><span class="k">${LBL[e.kind]}</span><span class="pl">${esc(e.place)}</span><span class="t">${e.time}</span></div>
+      <div class="bd">${body}</div></div>`;
+  }).join('');
+  document.querySelectorAll('.seg button').forEach(b=>{const k=Object.keys(b.dataset)[0];const map={v:'v',w:'w',r:'r',b:'b',s:'s'};b.setAttribute('aria-pressed',String(S[map[k]])===b.dataset[k])});
+  $('dev').className='device '+S.w;
+  out();
+}
+let EV={};
+function find(id){return events().find(e=>e.id===id)}
+function say(html){$('said').innerHTML=html}
+function openTile(e){
+  const adm=S.r==='admin';
+  if(adm){
+    if(e.session)return say(`Ouvre la <b>fiche du séjour</b> de ${esc(e.who)} (Gîte).`);
+    if(e.bath)return say(`Ouvre la <b>fiche du passage</b> de ${esc(e.who)} (Bain nordique, ${e.range}).`);
+    return say(`Ouvre la <b>fiche du séjour</b> de ${esc(e.who)} (${esc(e.place)}).`);
+  }
+  openSas(e,true);
+}
+let cur=null;
+function openSas(e,fromTile){
+  const side=(e.sas&&e.sas.side)||(e.kind==='departure'?'departure':'arrival');
+  if(e.future&&S.r==='rec'){say('Sas verrouillé : ouvert le jour même.');return}
+  const where=e.stay&&(S.v==='old'||S.a.q5==='plan')?'au <b>Planning</b>':'par-dessus l’accueil';
+  if(e.stay&&(S.v==='old'||S.a.q5==='plan')){say(`Ouvre le <b>sas ${side==='arrival'?'d’arrivée':'de départ'}</b> de ${esc(e.who)} ${where}${fromTile?' (toucher la tuile)':''}.`);return}
+  say(`Ouvre le <b>sas ${side==='arrival'?'d’arrivée':'de départ'}</b> de ${esc(e.who)} ${where}${fromTile?' (toucher la tuile)':''}.`);
+  cur={e,side};$('shT').textContent=side==='arrival'?'Accueil':'Départ';
+  $('shD').textContent=`${e.place} · ${e.who}`;$('sheet').classList.add('on');$('shV').focus();
+}
+$('shQ').onclick=()=>{$('sheet').classList.remove('on');say('Sas quitté, rien n’est écrit.')};
+$('shV').onclick=()=>{
+  $('sheet').classList.remove('on');
+  const {e,side}=cur;
+  if(e.id==='ba'&&side==='arrival'){S.b=1;render();say('Arrivée enregistrée. La journée se recharge : la tuile <b>Départ · Bain nordique 16:00</b> apparaît.');return}
+  if(e.id==='sa'&&side==='arrival'){stayArr={ready:true,done:true};S.lastStaySas=true;render();say('Arrivée enregistrée : « Prêt » et « Arrivé » cochés, ✓ vert sur le bouton.');return}
+  say('Enregistré.');
+};
+$('sheet').onclick=ev=>{if(ev.target.id==='sheet')$('shQ').onclick()};
+document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&$('sheet').classList.contains('on'))$('shQ').onclick()});
+$('list').addEventListener('click',ev=>{
+  const sb=ev.target.closest('[data-sas]');if(sb){ev.stopPropagation();return openSas(find(sb.dataset.sas),false)}
+  const tk=ev.target.closest('[data-tick]');
+  if(tk){const [id,i]=tk.dataset.tick.split(':');
+    if(id==='sa'){if(i==='0')stayArr.ready=!stayArr.ready;else{stayArr.done=!stayArr.done;if(stayArr.done)stayArr.ready=true;S.lastStaySas=false}}
+    else S.parti=!S.parti;
+    render();return}
+  const t=ev.target.closest('.tile');if(!t)return;
+  if(t.getAttribute('role')!=='button'){say('Tuile sans action pour ce compte : le bouton sas est la seule porte.');return}
+  openTile(find(t.dataset.id));
+});
+$('list').addEventListener('keydown',ev=>{const t=ev.target.closest('.tile[role=button]');if(t&&ev.target===t&&(ev.key==='Enter'||ev.key===' ')){ev.preventDefault();openTile(find(t.dataset.id))}});
+document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{const k=Object.keys(b.dataset)[0];S[k]=k==='b'?Number(b.dataset[k]):b.dataset[k];say(k==='b'&&S.b&&S.v==='new'?'Sas d’arrivée validé : la tuile <b>Départ</b> du bain apparaît.':'Toucher une tuile ou un bouton.');render()});
+$('qbox').innerHTML=Q.map(q=>`<div class="q" role="radiogroup" aria-label="${esc(q.t)}"><div class="qt">${esc(q.t)}</div>${q.o.map(([v,l],i)=>`<label><input type="radio" name="${q.id}" value="${v}" ${S.a[q.id]===v?'checked':''}><span>${esc(l)}${i===0?' <span class="rec">Recommandé</span>':''}</span></label>`).join('')}</div>`).join('');
+$('qbox').addEventListener('change',ev=>{S.a[ev.target.name]=ev.target.value;if(S.v!=='new')S.v='new';render()});
+function out(){
+  $('out').value='Accueil — tuile = fiche, bouton = sas, départ après l’arrivée (maquette 2026-12-09)\n'+Q.map(q=>{const o=q.o.find(x=>x[0]===S.a[q.id]);const rec=q.o[0][0]===S.a[q.id];return `${q.t} → ${o[1]}${rec?' (recommandé)':''}`}).join('\n');
+}
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('out').value);$('copy').textContent='Copié'}catch(e){$('out').select();$('copy').textContent='Sélectionné : ⌘C pour copier'}setTimeout(()=>$('copy').textContent='Copier',2000)};
+render();
+}
+</script>
+</body>
+</html>
