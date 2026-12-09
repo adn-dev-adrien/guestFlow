@@ -106,3 +106,15 @@ test('rule 40 — a provider error keeps the record open; a paid link is left to
   await paid.controller.sold({ reservationId: 1 });
   assert.deepEqual(paid.failed, []);
 });
+
+test('rule 40 — a save on a stay with no open link computes nothing payable', async () => {
+  let computed = 0;
+  const controller = buildNoteController({
+    db,
+    payments: () => ({ withdrawBasketLink: async () => null }),
+    notePayments: () => ({ openFor: () => [], markFailed: () => {} }),
+    settlement: () => ({ payableOf: () => { computed += 1; return {}; } }),
+  });
+  await controller.changed({ reservationId: 1 });
+  assert.equal(computed, 0);
+});

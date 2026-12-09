@@ -50,12 +50,13 @@ test('rule 35 — two successive typed segments carry the original 2 nights', as
 });
 
 test('rule 35 — leaving the arrival field ends the edit', async () => {
+  api.getMinNights.mockResolvedValue({ minNights: 1, propertyId: 1, propertyName: 'Granja', seasonLabel: 'Basse' });
   const arrival = await openDevisOn(dayIn(40), dayIn(42));
-  moveArrival(arrival, dayIn(100));
-  await waitFor(async () => expect(await departureField()).toHaveValue(dayIn(102)));
+  moveArrival(arrival, dayIn(41));
+  await waitFor(async () => expect(arrival).toHaveValue(dayIn(41)));
   fireEvent.blur(arrival);
-  moveArrival(arrival, dayIn(200));
-  await waitFor(async () => expect(await departureField()).toHaveValue(dayIn(202)));
+  moveArrival(arrival, dayIn(100));
+  await waitFor(async () => expect(await departureField()).toHaveValue(dayIn(101)));
 });
 
 test('rule 35 — a stay length changed through the departure field between two arrival edits is the one carried', async () => {

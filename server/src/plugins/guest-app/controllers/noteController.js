@@ -126,8 +126,10 @@ function buildNoteController({
    * A provider error leaves the record open. → 'paid' when a link was paid meanwhile.
    */
   async function withdrawOpenLinks(stayId, { staleOnly = false } = {}) {
+    const opens = notePayments().openFor(stayId);
+    if (!opens.length) return null;
     const current = staleOnly ? JSON.stringify(snapshotOf(settlement().payableOf(reservations(), stayId))) : null;
-    for (const open of notePayments().openFor(stayId)) {
+    for (const open of opens) {
       if (staleOnly && JSON.stringify(open.snapshot) === current) continue;
       let status = null;
       try { status = await payments().withdrawBasketLink(open.paymentLinkId); } catch { status = null; }
