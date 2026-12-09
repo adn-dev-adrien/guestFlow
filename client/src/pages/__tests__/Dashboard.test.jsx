@@ -173,11 +173,13 @@ describe('reception-only home (specs/sas/reception-role-checkin-only.md §3.3)',
     expect(screen.queryByText('CUMULATIVE_CALENDAR')).not.toBeInTheDocument();
   });
 
-  test('tapping an arrival tile opens the arrival SAS on the Planning via the deep-link', async () => {
+  test('touching an arrival tile does nothing: the reception\'s only door is the SAS button (specs/planning/dashboard-events-fiche-and-sas.md rule 7)', async () => {
     renderPage();
     const nameCell = await screen.findByText('Marie Durand');
-    nameCell.closest('[data-testid="day-event-tile"]').click();
-    expect(navigateSpy).toHaveBeenCalledWith('/planning?sas=arrival&reservationId=42');
+    const tile = nameCell.closest('[data-testid="day-event-tile"]');
+    tile.click();
+    expect(navigateSpy).not.toHaveBeenCalled();
+    expect(tile).not.toHaveAttribute('role', 'button');
   });
 
   test('without the SAS (outside the plan, failed) a tile leads nowhere, and the notice says so', async () => {

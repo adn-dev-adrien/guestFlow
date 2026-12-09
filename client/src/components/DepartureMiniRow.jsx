@@ -24,7 +24,7 @@
 
 import React from 'react';
 import {
-  Box, Typography, Card, CardContent, Checkbox, Chip, Tooltip, IconButton, Link, useMediaQuery,
+  Box, Typography, Card, CardContent, Checkbox, Chip, Tooltip, Link, useMediaQuery,
 } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
 import { grey } from '@mui/material/colors';
@@ -35,10 +35,10 @@ import RadioButtonUncheckedIcon from '@mui/icons-material/RadioButtonUnchecked';
 import FlightTakeoffIcon from '@mui/icons-material/FlightTakeoff';
 import AccessTimeIcon from '@mui/icons-material/AccessTime';
 import CleaningServicesIcon from '@mui/icons-material/CleaningServices';
-import ChecklistIcon from '@mui/icons-material/Checklist';
 import { softChipSx } from './StatusBadge';
 import { getPlatformColor, formatPlatformLabel } from '../constants/platforms';
-import { sasLockTooltip, statusLockTooltip } from '../constants/receptionSasLock';
+import { statusLockTooltip } from '../constants/receptionSasLock';
+import SasLaunchButton from './SasLaunchButton';
 
 const DEPARTURE_BG = grey[100]; // #F5F5F5 — quieter than the arrival peach on purpose.
 
@@ -61,29 +61,11 @@ export default function DepartureMiniRow({ reservation, onToggleDone, alertInfo,
   // specs/sas/reception-sas-today-only.md §3.3 rule 11 — server-resolved lock ('done' | 'past' | 'future')
   // shipped in the reception payload; absent for an admin, which reads as "no lock".
   const sasLock = reservation.departureSasLock || null;
-  const sasLabel = (() => {
-    if (sasLock) return sasLockTooltip('departure', sasLock);
-    return sasDone ? 'Revoir le départ' : 'Départ';
-  })();
   const statusLocked = reservation.checkOutStatusEditable === false;
   const statusLabel = statusLocked
     ? statusLockTooltip('departure')
     : (done ? 'Départ validé' : 'Valider le départ');
-  const actionButtons = onOpenSas ? (
-    <Tooltip title={sasLabel}>
-      <span>
-        <IconButton
-          color={sasDone ? 'success' : 'primary'}
-          disabled={Boolean(sasLock)}
-          onClick={(e) => { stop(e); onOpenSas(reservation.id); }}
-          aria-label={sasLabel}
-          sx={{ p: 1 }}
-        >
-          {sasDone ? <CheckCircleIcon sx={{ fontSize: 40 }} /> : <ChecklistIcon sx={{ fontSize: 40 }} />}
-        </IconButton>
-      </span>
-    </Tooltip>
-  ) : null;
+  const actionButtons = onOpenSas ? <SasLaunchButton side="departure" done={sasDone} lock={sasLock} onOpen={() => onOpenSas(reservation.id)} /> : null;
   return (
     <Card
       variant="outlined"

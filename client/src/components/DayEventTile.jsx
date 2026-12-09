@@ -12,6 +12,7 @@
  *   ready?      boolean                               tints the body green (a stay ready to welcome)
  *   onClick?    () => void                            makes the whole tile one button; a click on a check box inside never reaches it
  *   title?      string                                tooltip of the tile (the reason it is locked, for instance)
+ *   action?     ReactNode                             one action (the SAS button) drawn at the end of the body, outside the tile's click: touching it never opens the tile
  *   children    ReactNode                             the body
  */
 import React from 'react';
@@ -23,7 +24,7 @@ const BAND_PALETTE = { departure: 'warning', arrival: 'primary', session: 'info'
 const STOPS_CLICK = 'input[type="checkbox"], .MuiCheckbox-root, [data-no-open]';
 
 export default function DayEventTile({
-  kind, place, time, done = false, ready = false, onClick, title, children,
+  kind, place, time, done = false, ready = false, onClick, title, action, children,
 }) {
   const palette = BAND_PALETTE[kind] || 'primary';
   const open = (e) => {
@@ -63,7 +64,10 @@ export default function DayEventTile({
         <Typography component="span" variant="body2" sx={{ fontWeight: 700, minWidth: 0, overflowWrap: 'anywhere', flexGrow: 1 }}>{place}</Typography>
         <Typography component="span" variant="body2" sx={{ fontWeight: 800, fontVariantNumeric: 'tabular-nums' }}>{time}</Typography>
       </Box>
-      <Box sx={{ p: { xs: 1.5, sm: 2 } }}>{children}</Box>
+      <Box sx={{ p: { xs: 1.5, sm: 2 }, display: 'flex', gap: 1, alignItems: { xs: 'flex-start', md: 'center' } }}>
+        <Box sx={{ flexGrow: 1, minWidth: 0 }}>{children}</Box>
+        {action && <Box data-no-open sx={{ flexShrink: 0, my: -0.75, mr: { xs: -0.75, md: -0.5 } }}>{action}</Box>}
+      </Box>
     </Box>
   );
 }
