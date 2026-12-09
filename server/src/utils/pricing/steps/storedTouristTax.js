@@ -18,7 +18,8 @@ const step = {
   apply(ctx) {
     const figures = matchingRecord(ctx.storedSaleFigures, 'touristTax', touristTaxBasis(ctx));
     // A record written before the tax gap existed (4.5.x) holds none: no gap, as when it was priced.
-    return figures ? { ...ctx, touristTaxGap: 0, ...figures } : touristTax.apply(ctx);
+    // `composedTax` (a composed stay's tax re-quoted under a stay discount) is a computed composition, not a stored figure: a sale reads the stored total and keeps the composer's own detail.
+    return figures ? { ...ctx, touristTaxGap: 0, composedTax: null, ...figures } : touristTax.apply(ctx);
   },
 };
 
