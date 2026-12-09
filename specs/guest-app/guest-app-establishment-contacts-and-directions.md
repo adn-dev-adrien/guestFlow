@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Draft |
+| **Status** | Approved (2026-12-09) |
 | **Branch** | `feature/studio-shared-contacts-directions` |
 | **Created** | 2026-12-09 |
 | **Author** | Adrien |
@@ -85,11 +85,12 @@ change; each lodging and each bath switches the « Venir au domaine » card on o
    as today. The card's window (come-to-estate rules 2-5, bath-session-access rule 10bis), its words and its links
    (`namedDirectionsLinks`) do not change. Calendar invitations and outside e-mails keep reading `companyPosition`,
    now the same point as the app's.
-9. **Studio › Établissement › Pratique loses its inputs.** The section « Venir au domaine » becomes one `readOnly`
-   field « Destination » (« Domaine Solio · 45.16159, 4.62996 », « — » when incomplete) with « Modifier dans
-   Réglages ». `arrivalName`, `arrivalPosition`, `arrivalGooglePlaceId` leave the establishment subject's writable
-   keys; a save naming them is refused as an unknown field.
-10. **The estate position is the GPS position** (pending Q3). The Pratique map and its 15 km radius centre on
+9. **The arrival point is gone from the Studio** (operator, 2026-12-09: « il faut vraiment retirer le point d'arrivée
+   de Studio et ne l'avoir que dans GuestFlow »). Studio › Établissement › Pratique has no « Venir au domaine »
+   section at all — no input and no read-only line: the destination exists only in Réglages › Établissement.
+   `arrivalName`, `arrivalPosition`, `arrivalGooglePlaceId` leave the establishment subject's keys; a save naming
+   them is refused as an unknown field. The phone preview still shows the card, computed from the core settings.
+10. **The estate position is the GPS position** (Q3, decided 2026-12-09). The Pratique map and its 15 km radius centre on
     `companyPosition`, else on `DEFAULT_ESTATE`; the section « Position du domaine » leaves the Studio. A place
     already saved stays saved even if the new centre puts it beyond 15 km; the check applies at its next edit.
 
@@ -167,7 +168,7 @@ change; each lodging and each bath switches the « Venir au domaine » card on o
 | guest-app | `modules.js`, `bathModules.js` | T | `comeToEstate` entry, `NOT_A_TILE`, prerequisite `destination`; `contacts` hint and unmet (rule 4) |
 | guest-app | `models/lodgingsModel.js`, `models/bathSpacesModel.js` | T | `contacts` = the shared list (rule 3); saves no longer touch it (rule 18) |
 | guest-app | `controllers/lodgingsController.js`, `controllers/bathAdminController.js` | T | `contacts` refused (rule 6) |
-| guest-app | `studio/establishmentSubject.js`, `controllers/studioSettingsController.js` | T | Pratique: `readOnly` « Destination »; `estatePosition` / `arrival*` out of `KEYS` (rules 9-10) |
+| guest-app | `studio/establishmentSubject.js`, `controllers/studioSettingsController.js` | T | Pratique: no « Venir au domaine » section; `estatePosition` / `arrival*` out of `KEYS` (rules 9-10) |
 | guest-app | `controllers/placesController.js`, `places.js` | T | Centre = `companyPosition`, else `DEFAULT_ESTATE` (rule 10) |
 | guest-app | `migrations.js` | T | `establishment_shared_facts_v1` (rules 16-17) |
 | guest-app | `manifest.json` | T | MINOR bump (1.23.0), French changelog, « Demande le SDK 2.67.0 de GuestFlow. » |
@@ -239,8 +240,8 @@ The interactive summary is the reference: [`guest-app-establishment-contacts-and
   one line, Téléphone + WhatsApp + E-mail on the next; lg — same within the 900 px form width.
 
 **Studio:**
-- Établissement › Pratique: « Venir au domaine » = read-only line + « Modifier dans Réglages »; « Position du
-  domaine » gone (Q3); « Lieux autour du domaine » unchanged.
+- Établissement › Pratique: no « Venir au domaine » section (rule 9) and no « Position du domaine » (rule 10);
+  « Lieux autour du domaine » unchanged.
 - Logement / Bain › Infos: « Contacts » = read-only lines + « Modifier dans Réglages ».
 - Logement / Bain › Modules: new row « Venir au domaine » with its switch and hint, independent of « Pratique ».
 
@@ -279,13 +280,12 @@ The interactive summary is the reference: [`guest-app-establishment-contacts-and
 
 ## 9. Open questions
 
-- **Q1 — where are the contacts entered?** Recommended: **Réglages › Établissement** (GuestFlow, beside the GPS
-  position). Alternative: Studio › Établissement (one list too, but a Studio input, against rule 1).
-- **Q2 — may a lodging or a bath add contacts of its own?** Recommended: **no, one list for every place**.
-  Alternative: the shared list plus optional extra contacts per place, shown after it.
-- **Q3 — the Pratique map's centre?** Recommended: **the same GPS position** (one position for the house).
-  Alternative: keep « Position du domaine » in the Studio as a separate map setting.
-- **Q4 — the copy finds two different positions?** Recommended: **the arrival point wins** (chosen on 2026-12-03 for
-  navigation; the invitations' pin moves with it). Alternative: keep Réglages' position and drop the Studio's.
-- **Q5 — the card's switch?** Recommended: **a « Venir au domaine » module per lodging and per bath**. Alternative:
-  one switch for the whole establishment, in Réglages beside the destination.
+None. Resolved on 2026-12-09 by the operator, every one on the recommended option:
+
+- **Q1 — where are the contacts entered?** **Réglages › Établissement**, beside the GPS position.
+- **Q2 — may a lodging or a bath add contacts of its own?** **No, one list for every place.**
+- **Q3 — the Pratique map's centre?** **The same GPS position** (one position for the house).
+- **Q4 — the copy finds two different positions?** **The Studio's arrival point wins** (chosen on 2026-12-03 for
+  navigation; the invitations' pin moves with it).
+- **Q5 — the card's switch?** **A « Venir au domaine » module per lodging and per bath**, in Modules.
+- **Remark** — the arrival point leaves the Studio entirely, not even read-only (rule 9).
