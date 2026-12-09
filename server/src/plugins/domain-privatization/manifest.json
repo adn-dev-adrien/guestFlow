@@ -18,6 +18,7 @@
     "1.6.7": [
       "Sur une fiche ou un devis enregistré, chaque logement du séjour ne s’affiche plus comme « pris » par le séjour lui-même : on peut le décocher puis le recocher.",
       "Dès qu’un logement occupé du séjour n’a pas encore de caution renseignée, les e-mails n’annoncent plus de caution, au lieu de la somme des autres.",
+      "Le plugin lit lui-même la caution en attente d’un logement, sans passer par un fichier du cœur.",
       "Demande le SDK 2.70.0 de GuestFlow."
     ],
     "1.6.6": [

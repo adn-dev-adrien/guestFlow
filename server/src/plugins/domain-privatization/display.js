@@ -4,7 +4,6 @@
  */
 
 const { displayFor, defaultTimesOf } = require('./pricing');
-const { pendingFactsOf } = require('../../utils/propertyFacts');
 
 function createDisplay({ db, model }) {
   const propertyName = (id) => {
@@ -56,7 +55,7 @@ function createDisplay({ db, model }) {
   // A fresh instance's property carries `pendingFacts` (guest-email-texts-made-simple rule 28); a database without the column has none pending.
   function pendingCautionAmong(ids) {
     try {
-      return db.prepare(`SELECT pendingFacts FROM properties WHERE id IN (${ids.map(() => '?').join(',')})`).all(...ids).some((p) => pendingFactsOf(p).has('caution'));
+      return db.prepare(`SELECT pendingFacts FROM properties WHERE id IN (${ids.map(() => '?').join(',')})`).all(...ids).some((p) => String(p.pendingFacts == null ? '' : p.pendingFacts).split(',').some((f) => f.trim() === 'caution'));
     } catch {
       return false;
     }
