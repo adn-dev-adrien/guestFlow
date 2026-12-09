@@ -96,7 +96,7 @@ function placeScreens(subject) {
       preview: 'page',
       sections: [{
         key: 'livret',
-        title: (frame) => (frame.scope < 0 ? 'Infos pratiques' : null),
+        title: null,
         description: (frame) => (frame.scope < 0
           ? `Les pages du livret que voient les clients de ce ${one} : comment venir, stationnement, vestiaire et douche, règles du bain, contacts. Ce sont les pages de la bibliothèque du livret, partagées avec les logements.`
           : `L’ordre est propre à chaque ${one}. Glisser pour le changer.`),
