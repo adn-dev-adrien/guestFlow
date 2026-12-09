@@ -2382,10 +2382,12 @@ function createReservationsModel(database, { arrivalComplementEngine = null } = 
     // specs/devis/devis-accept-to-reservation.md rule 10, specs/planning/calendar-property-parity.md rule 31 — the stock a stored row
     // would take by becoming a stay: its cots and its lines that hold stock (hourly ones do not, rule 4 of
     // specs/plugins/plugins-phase-3c-hourly-resources.md). Returns the refusal, or null.
-    heldStockRefusal({ id, propertyId, startDate, endDate, babyBeds }) {
+    // `excludeSelf`: the stay `id` already holds its stock on dates it may overlap (a platform moving it), so it never counts against itself.
+    heldStockRefusal({ id, propertyId, startDate, endDate, babyBeds, excludeSelf = false }) {
+      const excludeId = excludeSelf ? id : null;
       // Domain-privatization rule 30 — a composed stay draws on the stock of every property it occupies, not the lead's alone.
       const composed = id ? require('../utils/staySeams').stockPropertyIdsOf({ id }) : null;
-      const cotsLeft = model.getBabyBedAvailability(composed || propertyId, startDate, endDate, null);
+      const cotsLeft = model.getBabyBedAvailability(composed || propertyId, startDate, endDate, excludeId);
       if (Number(babyBeds || 0) > cotsLeft) return cotsRefusal(cotsLeft);
       const lines = database.prepare(`
         SELECT rr.resourceId, rr.quantity, res.name, res.quantity AS stock
@@ -2393,7 +2395,7 @@ function createReservationsModel(database, { arrivalComplementEngine = null } = 
         WHERE rr.reservationId = ? AND res.priceType != 'per_hour'
       `).all(id);
       for (const line of lines) {
-        const left = Number(line.stock) - model.getResourceReservedQuantity(line.resourceId, startDate, endDate, null);
+        const left = Number(line.stock) - model.getResourceReservedQuantity(line.resourceId, startDate, endDate, excludeId);
         if (Number(line.quantity || 0) > left) return resourceRefusal(line.name, left);
       }
       return null;
