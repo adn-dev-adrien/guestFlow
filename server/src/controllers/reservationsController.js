@@ -1187,6 +1187,7 @@ function storedHeadlineOf(row) {
   return quoteHeadline({
     finalPrice: row.finalPrice,
     touristTaxTotal: row.touristTaxTotal,
+    touristTaxAddedGuestsAmount: row.touristTaxAddedGuestsAmount,
     platformTouristTaxWithheld: storedWithheldTax(row),
     endOfStayComplementTotal: row.endOfStayComplementAmount,
     midStayRemainingTotal: midStay,

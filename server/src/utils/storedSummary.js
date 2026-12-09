@@ -358,6 +358,8 @@ function buildStoredSummary({ row, db, vatRegime, headline, refundsTotal = 0, mi
     touristTaxCollectedOnArrival: !collects && isPlatform && tax > 0,
     touristTaxReversedByPlatform: !touristTaxOfferedByPlatform && collects && remittedByOwner && tax > 0,
     platformTouristTaxWithheld: withheld,
+    // The row keeps no estimate of the platform's part: only what it withheld, when stated.
+    touristTaxPlatformAmount: touristTaxOfferedByPlatform ? (withheld ?? 0) : null,
     platformSale: channel.platformSale,
     depositAmount: round2(row.depositAmount),
     balanceAmount: round2(row.balanceAmount),

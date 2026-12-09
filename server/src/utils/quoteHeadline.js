@@ -20,8 +20,10 @@
 const { roundMoneyOrZero: round2 } = require('./pricing/money');
 
 function stayGross(q = {}) {
+  // The guests added after a remitting platform's booking owe us a tax of their own (platform-added-guests-tourist-tax rule 3,
+  // amended 2026-12-09): it rides the complement, on top of the platform's stated part.
   const tax = q.platformTouristTaxWithheld != null
-    ? Number(q.platformTouristTaxWithheld)
+    ? Number(q.platformTouristTaxWithheld) + Number(q.touristTaxAddedGuestsAmount || 0)
     : Number(q.touristTaxTotal ?? 0);
   const midStay = Number(q.midStayRemainingTotal ?? q.midStayExtrasTotal ?? 0);
   const endOfStaySas = Math.max(0, Number(q.endOfStayComplementTotal || 0) - midStay);
@@ -113,10 +115,13 @@ function summaryCascade(q = {}) {
  * tax of its own (`touristTaxTotal` 0). A row that carries its own tax — a platform switched to « nous
  * reverse », the stated amount left over from before — says nothing about a withheld one: counting both would
  * show a total the live card does not. One reading for the bar's headline and the stored summary.
+ * The tax of guests added after the booking (`touristTaxAddedGuestsAmount`, ours, in the complement) is no tax of the platform's
+ * part: a row that keeps nothing beyond it still has its withheld amount (platform-added-guests-tourist-tax rule 3).
  */
 function storedWithheldTax(row = {}) {
   if (row.platformTouristTaxAmount == null || row.platformTouristTaxAmount === '') return null;
-  return Number(row.touristTaxTotal || 0) > 0 ? null : round2(row.platformTouristTaxAmount);
+  const own = round2(Number(row.touristTaxTotal || 0) - Number(row.touristTaxAddedGuestsAmount || 0));
+  return own > 0 ? null : round2(row.platformTouristTaxAmount);
 }
 
 module.exports = { quoteHeadline, stayGross, storedNetTotal, summaryCascade, storedWithheldTax };

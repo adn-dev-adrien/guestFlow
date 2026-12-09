@@ -156,3 +156,34 @@ test('rule 3 — remitting platform: the added row can be ticked, and a guest ad
   assert.equal(added.taxAmount, 2.4);
   assert.equal(added.adults, 1);
 });
+
+// A stated « taxe retenue par la plateforme » plus guests added since: the fiche's cascade must add up, live and stored.
+const { summaryCascade, stayGross, storedWithheldTax } = require('../utils/quoteHeadline');
+
+test('rule 3 — remitting platform, withheld amount stated AND +1 adult: « Total du séjour » carries the added tax, the rows add up to the commission base', () => {
+  const q = quote('remits', { adults: 3, platformTouristTaxAmount: 4.8 });
+  const c = summaryCascade(q);
+  assert.equal(q.platformTouristTaxWithheld, 4.8);
+  assert.equal(c.grossTotal, 697.2, '650 + 4,80 withheld + 42,40 complement');
+  assert.equal(Math.round((c.grossTotal - c.offeredTaxDeduction - c.onSiteTotal) * 100) / 100, c.commissionBase);
+  const nobody = summaryCascade(quote('remits', { platformTouristTaxAmount: 4.8 }));
+  assert.equal(nobody.grossTotal, 654.8, 'nobody added: unchanged');
+});
+
+test('rule 3 — remitting platform: the stored row reads the same cascade as the live quote (withheld kept next to the added tax)', () => {
+  const q = quote('remits', { adults: 3, platformTouristTaxAmount: 4.8 });
+  const row = {
+    platformTouristTaxAmount: 4.8, touristTaxTotal: q.touristTaxTotal, touristTaxAddedGuestsAmount: q.touristTaxAddedGuestsAmount,
+    finalPrice: q.finalPrice, endOfStayComplementAmount: 0,
+  };
+  assert.equal(storedWithheldTax(row), 4.8, 'the added tax is not a tax of the platform part');
+  assert.equal(stayGross({ ...row, platformTouristTaxWithheld: storedWithheldTax(row) }), stayGross(q));
+  assert.equal(storedWithheldTax({ ...row, touristTaxTotal: 7.2 }), null, 'a row with a tax of its own beyond the added one still says nothing of a withheld one');
+});
+
+test('rule 3 — remitting platform: the platform\'s struck part never holds the added guests', () => {
+  assert.equal(quote('remits', { adults: 3 }).touristTaxPlatformAmount, 4.8, 'estimate 7,20 minus the added 2,40');
+  assert.equal(quote('remits', { adults: 3, platformTouristTaxAmount: 4.5 }).touristTaxPlatformAmount, 4.5, 'the stated amount wins');
+  assert.equal(quote('remits').touristTaxPlatformAmount, 4.8, 'nobody added: the whole estimate');
+  assert.equal(quote('reversed', { adults: 3 }).touristTaxPlatformAmount, null, 'a platform that reverses the tax to us has no struck part');
+});
