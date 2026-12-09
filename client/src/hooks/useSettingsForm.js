@@ -45,6 +45,7 @@ const ERROR_KEYS = {
   company: {
     name: 'companyName', address: 'companyAddress', position: 'companyPosition', email: 'companyEmail', phone: 'companyPhone',
     siret: 'companySiret', tva: 'companyTva', iban: 'companyIban', bic: 'companyBic', bankName: 'companyBankName',
+    arrivalName: 'arrivalName', googlePlaceId: 'arrivalGooglePlaceId', guestContacts: 'guestContacts',
   },
   quote: { footerText: 'quoteFooterText', footerTextEn: 'quoteFooterTextEn', validityDays: 'quoteValidityDays' },
   booking: { horizonMonths: 'bookingHorizonMonths' },
