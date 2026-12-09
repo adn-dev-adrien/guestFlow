@@ -50,4 +50,29 @@ if (requirePlugins(['domain-privatization', 'guest-app'])) {
       assert.deepEqual(figures(id).map((l) => [l.mornings, l.cardPersons, l.totalPrice]), [[[isoPlus(0)], 10, 90]]);
     });
   });
+
+  test('rule 3 — a line held at arrival with yesterday and tomorrow for 6, an order for tomorrow for 10: 200, the 4 extra people only, no morning billed twice', async () => {
+    const id = privatization({ options: [{ optionId: BREAKFAST, propertyId: undefined, quantity: 2 }] });
+    db.prepare('UPDATE reservation_options SET cardPersons = 6, cardOccurrences = ? WHERE reservationId = ? AND optionId = ?')
+      .run(JSON.stringify([isoPlus(-1), isoPlus(1)].map((date) => ({ date, time: '08:00' }))), id, BREAKFAST);
+    const before = db.prepare('SELECT finalPrice FROM reservations WHERE id = ?').get(id).finalPrice;
+    await withOrdering(id, async ({ call }) => {
+      const ordered = await call('POST', ORDERS, order([isoPlus(1)], 10));
+      assert.equal(ordered.status, 200, JSON.stringify(ordered.body));
+      const lines = figures(id);
+      assert.deepEqual(lines.map((l) => [l.mornings, l.cardPersons, l.totalPrice]), [[[isoPlus(-1), isoPlus(1)], 6, 108], [[isoPlus(1)], 4, 36]]);
+      assert.equal(sum(id), 6 * 9 * 2 + 4 * 9);
+      assert.equal(db.prepare('SELECT finalPrice FROM reservations WHERE id = ?').get(id).finalPrice - before, 36);
+    });
+  });
+
+  test('rule 3 — whole-party orders join the line that already serves that many people, one line per persons count', async () => {
+    const id = privatization();
+    await withOrdering(id, async ({ call }) => {
+      assert.equal((await call('POST', ORDERS, order([isoPlus(0)], 6))).status, 200);
+      assert.equal((await call('POST', ORDERS, order([isoPlus(1)], 10))).status, 200);
+      assert.equal((await call('POST', ORDERS, order([isoPlus(2)], 10))).status, 200);
+      assert.deepEqual(figures(id).map((l) => [l.mornings, l.totalPrice]), [[[isoPlus(0)], 54], [[isoPlus(1), isoPlus(2)], 180]]);
+    });
+  });
 }

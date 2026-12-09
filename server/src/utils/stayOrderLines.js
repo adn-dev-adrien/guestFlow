@@ -109,6 +109,25 @@ function releaseMornings(options, keep, line) {
   return { options: released, kept };
 }
 
+// A line the order adds mornings to for `persons` people: the stay's own scoped line serving exactly that count when there is one (one line per persons count,
+// never one per order), else a new scoped line.
+function addToPersonsLine(options, skip, { line, dates, persons }, { body, row, scope, nextLineId }) {
+  const wide = Boolean(row && Number(row.stayWide) === 1);
+  const serves = (o) => (o.cardPersons != null ? Number(o.cardPersons) : Number(scope && scope.leadPersons) || 0);
+  const at = options.findIndex((o, i) => i !== skip && Number(o.optionId) === Number(line.id) && o.cardOccurrences
+    && (wide ? o.stayWide : !o.stayWide && isLeadLine(o, body)) && serves(o) === persons);
+  const stored = at >= 0 ? normalizeOccurrences(options[at].cardOccurrences) : [];
+  const added = normalizeOccurrences(dates.filter((date) => !stored.some((o) => o.date === date)).map((date) => ({ date, time: line.time })));
+  if (at < 0) {
+    options.push(appendedLine(nextLineId, {
+      optionId: Number(line.id), quantity: added.length, cardOccurrences: added, cardPersons: persons, ...scopeFields(body, row, scope),
+    }));
+    return;
+  }
+  const merged = normalizeOccurrences([...stored, ...added]);
+  options[at] = { ...options[at], cardOccurrences: merged, cardPersons: persons, quantity: Math.max(Number(options[at].quantity) || 0, merged.length) };
+}
+
 function withBreakfast(body, line, row, nextLineId = () => null, scope = null) {
   const composed = Boolean(scope && scope.composed);
   const index = breakfastIndexOf(body.options, line, body, scope);
@@ -124,18 +143,20 @@ function withBreakfast(body, line, row, nextLineId = () => null, scope = null) {
     ...mornings.filter((date) => !stored.some((o) => o.date === date && o.done)).map((date) => ({ date, time: line.time })),
   ]);
   const served = index >= 0 ? (options[index].cardPersons != null ? Number(options[index].cardPersons) : (scope && Number(scope.leadPersons)) || 0) : 0;
-  // Composed-stay-guest-lifecycle rule 3 — `cardPersons` is line-wide, so a morning already on a line keeps the persons it was sold for: a line holding a morning outside the order is not raised, the order's mornings go to a line of their own.
+  // Composed-stay-guest-lifecycle rule 3 — `cardPersons` is line-wide, so a morning already on a line keeps the persons it was sold for, and the line is never lowered
+  // (a held or arrival-frozen line would refuse it): a line holding a morning outside the order is not raised. The people the order adds to a morning the line holds
+  // (asked - served) and the mornings the line does not hold (all the people asked) go to scoped lines of their own, joining a line that already serves that count.
   const outside = index >= 0 && composed && Number(line.persons) > served && stored.some((o) => !chosen.has(o.date) || o.done);
   if (outside) {
-    const given = new Set(mornings.filter((date) => !stored.some((o) => o.date === date && o.done)));
-    const left = stored.filter((o) => !given.has(o.date));
-    options[index] = { ...options[index], cardOccurrences: left, quantity: Math.max(0, (Number(options[index].quantity) || 0) - (stored.length - left.length)) };
-    const added = normalizeOccurrences([...given].map((date) => ({ date, time: line.time })));
-    if (added.length) {
-      options.push(appendedLine(nextLineId, {
-        optionId: Number(line.id), quantity: added.length, cardOccurrences: added, cardPersons: Number(line.persons), ...scopeFields(body, row, scope),
-      }));
-    }
+    const onLine = new Set(stored.map((o) => o.date));
+    const prepared = new Set(stored.filter((o) => o.done).map((o) => o.date));
+    const extra = mornings.filter((date) => onLine.has(date) && !prepared.has(date));
+    const fresh = mornings.filter((date) => !onLine.has(date));
+    const put = (dates, persons) => {
+      if (dates.length) addToPersonsLine(options, index, { line, dates, persons }, { body, row, scope, nextLineId });
+    };
+    put(extra, Number(line.persons) - served);
+    put(fresh, Number(line.persons));
   } else if (index >= 0) {
     // A line with no mornings placed yet keeps its quantity: the order places mornings, it never lowers what the stay
     // already holds (an arrival-frozen or included line would refuse, or re-bill, a lower one).
