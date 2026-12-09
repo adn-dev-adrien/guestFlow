@@ -16,7 +16,7 @@ const sdk = require('../../sdk');
 const { roundMoney } = sdk.coreModule('money');
 
 function createStaysModel(db) {
-  // Rule 9 of the arrival hour — a composed stay opens its windows at the event's earliest default check-in, not at its lead property's.
+  // Rule 9 of the arrival hour — a composed stay opens its windows at the event's latest default check-in, not at its lead property's.
   const withEventClock = (row) => {
     if (!row) return row;
     const composed = sdk.coreModule('arrivalTimeChange').defaultCheckInOf(row.id, db);

@@ -10,6 +10,7 @@
 
 const sdk = require('../../sdk');
 const labels = require('../orderLabels');
+const { stayLodgingName } = require('../stayNaming');
 const { parisDate } = require('../currentStay');
 const { outsideStay } = require('../serviceHours');
 
@@ -59,6 +60,8 @@ function buildOrdersAdminController({
     }
     return lodgingNames.get(propertyId);
   };
+  // Composed-stay-guest-lifecycle rule 2 — a composed stay is listed under the stay's name (« Le domaine »), not its lead property's.
+  const stayNameOf = (stay) => stayLodgingName(stay, lodgingName(stay.propertyId));
 
   const isGone = (stay) => !stay || stay.kind !== 'reservation';
 
@@ -104,7 +107,7 @@ function buildOrdersAdminController({
       id: order.id,
       reservationId: order.reservationId,
       ...(order.resourceBookingId ? { resourceBookingId: order.resourceBookingId } : {}),
-      lodging: session ? session.lodging : lodgingName(stay.propertyId),
+      lodging: session ? session.lodging : stayNameOf(stay),
       guest,
       lines: order.lines.map((l) => ({ label: labels.lineLabel(l), total: l.total, totalLabel: labels.priceLabel(l.total) })),
       deliverAt: order.deliverAt,
@@ -178,7 +181,7 @@ function buildOrdersAdminController({
         reservationId: order.reservationId,
         time,
         timeLabel: `${isPickup(order) ? 'À retirer ' : ''}${labels.timeLabel(time)}`,
-        lodging: session ? session.lodging : lodgingName(stay.propertyId),
+        lodging: session ? session.lodging : stayNameOf(stay),
         guest: session ? session.guest : [stay.clientFirstName, stay.clientLastName].filter(Boolean).join(' '),
         lines: prepared.map((l) => labels.lineLabel(l)),
         paymentLabel: paymentLabelOf(order, { gone: session ? session.gone : isGone(stays().byId(order.reservationId)) }),

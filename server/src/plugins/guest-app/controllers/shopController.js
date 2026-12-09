@@ -13,6 +13,7 @@ const sdk = require('../../sdk');
 const { parisDate } = require('../currentStay');
 const { BREAKFAST, DEFAULT_BREAKFAST_TIME, remainingMornings, shopItems, stayConsumption } = require('../sellable');
 const { languageOf } = require('../language');
+const { composedNameOf } = require('../stayNaming');
 const { fail, refusal } = require('../refusals');
 const { shopStockView } = require('../stock');
 const { deliveryQuestion, sessionLabel } = require('../orderLabels');
@@ -137,15 +138,17 @@ function freeLeftLabel(sold, L, lang) {
  */
 function breakfastFields(sold, { lang, stay, extras, today, time }) {
   const serviceTime = sold.row.breakfastTime || DEFAULT_BREAKFAST_TIME;
-  const line = extras.optionLines.find((l) => Number(l.optionId) === Number(sold.row.id));
+  // Composed-stay-guest-lifecycle rule 3 — a composed stay can hold the breakfast on several lines (one per property, or stay-wide): the mornings are read from all of them.
+  const lines = extras.optionLines.filter((l) => Number(l.optionId) === Number(sold.row.id));
   return {
     state: sold.included ? 'included' : 'sold',
     defaultTime: serviceTime,
     mornings: remainingMornings({ startDate: stay.startDate, endDate: stay.endDate, today, time, serviceTime })
       .map((date) => ({ date, label: morningLabel(date, lang) })),
-    occurrences: (line ? line.cardOccurrences : [])
+    occurrences: lines.flatMap((line) => line.cardOccurrences)
       .filter((o) => o && o.date)
-      .map((o) => ({ date: String(o.date).slice(0, 10), time: String(o.time || serviceTime) })),
+      .map((o) => ({ date: String(o.date).slice(0, 10), time: String(o.time || serviceTime) }))
+      .filter((o, i, all) => all.findIndex((other) => other.date === o.date) === i),
   };
 }
 
@@ -296,10 +299,17 @@ function buildShopController({
   // The guest app never schedules hours itself: without the scheduler of `hourly-resources`, no bath.
   const hourlyOffered = (row) => isOffered(row) && Boolean(scheduler());
 
+  // Composed-stay-guest-lifecycle rule 4 — a stay-wide article is shown, quoted and billed at the stay-wide price, never at the lead's own.
+  function stayWidePriced(catalogue, stay) {
+    if (stay.demo || !Number(stay.id) || !composedNameOf(stay)) return catalogue;
+    const prices = sdk.coreModule('arrivalTimeChange').stayWidePrices(stay.id);
+    return { ...catalogue, options: catalogue.options.map((o) => (prices[Number(o.id)] != null ? { ...o, price: prices[Number(o.id)] } : o)) };
+  }
+
   /** Rules 23, 25 — the items the stay's lodging sells, with what the stay already received. */
   function soldFor({ stay, lodging }) {
     const extras = stay.demo ? demoExtras(stay) : stayLines().ofStay(stay.id);
-    const catalogue = items().catalogueFor(lodging.propertyId);
+    const catalogue = stayWidePriced(items().catalogueFor(lodging.propertyId), stay);
     const consumed = stayConsumption({
       optionLines: extras.optionLines,
       resourceLines: extras.resourceLines,
@@ -311,6 +321,8 @@ function buildShopController({
         isDirectBooking: isDirectChannel(extras.platform),
         grantedFreeUnitsByOption: extras.grantedFreeUnitsByOption,
         optionLines: extras.optionLines,
+        // Composed-stay-guest-lifecycle rule 5 — the lead's free units and the stay-wide ones, under the keys the composed snapshot writes.
+        composedLead: composedNameOf(stay) ? Number(stay.propertyId) : null,
         ...consumed,
       },
       hourlyOffered,

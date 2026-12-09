@@ -2633,8 +2633,9 @@ function createReservationsModel(database, { arrivalComplementEngine = null } = 
     settleCaution(reservationId, { received = false, waived = false } = {}) {
       const today = localTodayIso();
       if (received) {
-        return database.prepare("UPDATE reservations SET cautionReceived = 1, cautionReceivedDate = COALESCE(cautionReceivedDate, ?), cautionAmount = (SELECT defaultCautionAmount FROM properties WHERE id = reservations.propertyId), cautionWaived = 0, updatedAt = datetime('now') WHERE id = ? AND COALESCE(cautionReceived, 0) = 0")
-          .run(today, reservationId).changes > 0;
+        // Composed-stay-guest-lifecycle rule 7 — a composed stay freezes the sum of its properties' cautions, not the lead's.
+        return database.prepare("UPDATE reservations SET cautionReceived = 1, cautionReceivedDate = COALESCE(cautionReceivedDate, ?), cautionAmount = COALESCE(?, (SELECT defaultCautionAmount FROM properties WHERE id = reservations.propertyId)), cautionWaived = 0, updatedAt = datetime('now') WHERE id = ? AND COALESCE(cautionReceived, 0) = 0")
+          .run(today, cautionDefaultOf(database, reservationId), reservationId).changes > 0;
       }
       if (waived) {
         return database.prepare("UPDATE reservations SET cautionWaived = 1, updatedAt = datetime('now') WHERE id = ? AND COALESCE(cautionReceived, 0) = 0 AND COALESCE(cautionWaived, 0) = 0")
@@ -4453,8 +4454,9 @@ function createReservationsModel(database, { arrivalComplementEngine = null } = 
             // reservation at the moment of receipt, so the collected amount never moves afterwards.
             // specs/payments/reservation-payment-ledger.md rule 71 (audit R39-DB-L1) — only on that flip: a caution already
             // received is never received again (rule 38), so a stale SAS tab leaves its amount and dates alone.
-            database.prepare("UPDATE reservations SET cautionReceived = 1, cautionReceivedDate = COALESCE(cautionReceivedDate, ?), cautionAmount = (SELECT defaultCautionAmount FROM properties WHERE id = reservations.propertyId), cautionWaived = 0, updatedAt = datetime('now') WHERE id = ? AND COALESCE(cautionReceived, 0) = 0")
-              .run(today, reservationId);
+            // Composed-stay-guest-lifecycle rule 7 — a composed stay freezes the sum of its properties' cautions, not the lead's.
+            database.prepare("UPDATE reservations SET cautionReceived = 1, cautionReceivedDate = COALESCE(cautionReceivedDate, ?), cautionAmount = COALESCE(?, (SELECT defaultCautionAmount FROM properties WHERE id = reservations.propertyId)), cautionWaived = 0, updatedAt = datetime('now') WHERE id = ? AND COALESCE(cautionReceived, 0) = 0")
+              .run(today, cautionDefaultOf(database, reservationId), reservationId);
           } else {
             // specs/payments/reservation-payment-ledger.md rule 14 (audit R38-DB-L1) — as on the PATCH, undoing the receipt
             // undoes the return too: a caution is never « restituée » while « non reçue ».

@@ -211,7 +211,10 @@ const step = {
     // Multi-property-stays rules 15, 16 — on a composed stay a line sold on a property is priced from that property's catalogue and counts the people placed there.
     const placedOf = new Map(((composedStay && composedStay.optionProperties) || []).map((entry) => [Number(entry.propertyId), entry]));
     const propertyOf = (selected) => (optionsByProperty && selected.propertyId != null && selected.propertyId !== '' ? Number(selected.propertyId) : null);
-    const stayOf = (propertyId) => (propertyId != null && placedOf.has(propertyId) ? { ...articleStay, persons: Math.max(0, Number(placedOf.get(propertyId).persons) || 0) } : articleStay);
+    // A per-person line counts the people placed there, but can be raised up to the whole party (composed-stay-guest-lifecycle rule 3): the ceiling is never below it.
+    const stayOf = (propertyId) => (propertyId != null && placedOf.has(propertyId)
+      ? { ...articleStay, persons: Math.max(0, Number(placedOf.get(propertyId).persons) || 0), maxGuests: Math.max(Number(articleStay.maxGuests) || 0, articleStay.persons) }
+      : articleStay);
     // A line sold for the whole stay: it names no property, counts the whole party and is priced from the stay-wide catalogue.
     const isStayLine = (selected) => Boolean(stayWide) && Number(selected.stayWide || 0) === 1 && (selected.propertyId == null || selected.propertyId === '');
     const optionOf = (selected) => {

@@ -1218,11 +1218,13 @@
   ],
   "arrivalTimeChange": [
     "apply",
+    "composedStayName",
     "defaultCheckInOf",
     "eveningState",
     "eveningStep",
     "quote",
     "stayName",
+    "stayWidePrices",
     "times"
   ],
   "equipmentHandouts": [

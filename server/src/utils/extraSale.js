@@ -36,7 +36,7 @@
  * Server-side money and labels only; the client renders what it gets.
  */
 const {
-  storedBody, optionRows, mergeOrderLines, personsRefusal, remainderByKey, deltaOf,
+  storedBody, optionRows, composedScope, mergeOrderLines, personsRefusal, remainderByKey, deltaOf,
 } = require('./stayOrderLines');
 const { toCents, roundMoneyOrZero } = require('./pricing/money');
 const { extraLineKey, numberedLabel, settledByKey, isPricedCustomLine } = require('./pricing/storedLines');
@@ -231,7 +231,8 @@ function pricedRequests(reservationId, lines, { now, source, atArrival = false }
   const stored = storedBody(id);
   if (!stored) return { error: refuse(404, 'RESERVATION_NOT_FOUND', 'Réservation introuvable') };
   const rows = optionRows(database(), lines);
-  const persons = personsRefusal(stored, lines, rows);
+  const scope = composedScope(database(), id);
+  const persons = personsRefusal(stored, lines, rows, scope);
   if (persons) return { error: persons };
   // guest-app rule 110 a — an order taken before the arrival, changed at the arrival SAS before the arrival is validated, is re-sold into the
   // arrival complement whatever the hour: the guest settles it at the door, never at the departure. Only while that complement is open
@@ -257,7 +258,7 @@ function pricedRequests(reservationId, lines, { now, source, atArrival = false }
   const held = (b) => b.options.length + b.resources.length + (b.customOptions || []).length;
   for (const line of lines) {
     const before = held(body);
-    body = line.kind === 'custom' ? withCustomLine(body, line) : mergeOrderLines(body, [line], rows, (table) => nextLineId(database(), table));
+    body = line.kind === 'custom' ? withCustomLine(body, line) : mergeOrderLines(body, [line], rows, (table) => nextLineId(database(), table), scope);
     const routed = started ? body : withArrivalRouting(body);
     const next = dryRunFor(id, routed, source, base.row, { atArrival });
     if (next.refused) return { error: next.refused };

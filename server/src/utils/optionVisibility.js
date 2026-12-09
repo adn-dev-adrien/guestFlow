@@ -14,4 +14,12 @@ function isClientVisibleOption(option) {
   return Number(option.displayToClient == null ? 1 : option.displayToClient) !== 0;
 }
 
-module.exports = { isClientVisibleOption };
+/**
+ * Composed-stay-guest-lifecycle rule 9 — the privatization fee is the price of the stay, never an article an e-mail lists
+ * (« Option(s) réservée(s) »): it stays in the amounts and the devis PDF.
+ */
+function isListedInEmail(option) {
+  return isClientVisibleOption(option) && String(option.autoOptionType || '') !== 'privatization_fee';
+}
+
+module.exports = { isClientVisibleOption, isListedInEmail };

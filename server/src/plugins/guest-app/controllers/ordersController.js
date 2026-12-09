@@ -27,6 +27,7 @@ const { languageOf } = require('../language');
 const { fail: failGuest, refusal } = require('../refusals');
 const { isStaffItem, shopState } = require('./shopController');
 const labels = require('../orderLabels');
+const { composedNameOf, stayLodgingName } = require('../stayNaming');
 const { isInProgress } = require('../orderProgress');
 const { outOfStockOf } = require('../stock');
 const { isArrivalOrder } = require('../models/ordersModel');
@@ -611,11 +612,13 @@ function buildOrdersController({
     const lodging = lodgings().get(propertyId);
     return lodging ? lodging.name : '';
   };
+  // Composed-stay-guest-lifecycle rule 2 — a composed stay is named as the stay in the staff's notification and in the guest's promise.
+  const stayNameOf = (stay, lang = 'fr') => stayLodgingName(stay, lodgingName(stay.propertyId), lang);
 
   /** Rule 44 — « Commandes clients »: the staff who subscribed are told of an order sold (the `extraSale.sold` observer) or of a paid one that could not be honoured. Best effort. */
   function notifyStaff(order, { conflict = false, refundCents = 0 } = {}) {
     const stay = stays().byId(order.reservationId) || {};
-    const text = labels.pushText(order, { lodging: lodgingName(stay.propertyId), firstName: stay.clientFirstName, now: now() });
+    const text = labels.pushText(order, { lodging: stayNameOf(stay), firstName: stay.clientFirstName, now: now() });
     const refund = refundCents > 0 ? `${text} — trop-perçu de ${labels.priceLabel(refundCents / 100)} à rembourser` : text;
     const reason = isArrivalOrder(order) ? 'heure ou séance plus disponible' : 'créneau, article ou prix plus disponible';
     const body = conflict ? `${text} — payée, mais ${reason} : à rembourser` : refund;
@@ -798,7 +801,10 @@ function buildOrdersController({
     const T = labels.textOf(lang);
     const chip = labels.deliveryChip(order, lang);
     const stay = demoStay || stays().byId(order.reservationId) || {};
-    const promised = labels.promiseOf(order, { lodging: lodgingName(stay.propertyId), now: now(), lang });
+    const composed = composedNameOf(demoStay ? null : stay, lang);
+    const promised = labels.promiseOf(order, {
+      lodging: composed ? composed.name : lodgingName(stay.propertyId), lodgingTo: composed ? composed.to : null, now: now(), lang,
+    });
     const arrival = order.collectAt === 'arrival' && !demoStay ? stays().arrivalComplementState(order.reservationId) : null;
     const notices = [];
     if (order.status === 'awaiting_payment') notices.push(T.awaitingCard);

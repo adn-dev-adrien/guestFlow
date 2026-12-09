@@ -11,7 +11,7 @@ const placementView = require('./placementView');
 const { liveFeeOption, FEE_TAG } = require('./feeOption');
 
 const PLUGIN_ID = 'domain-privatization';
-const DISPLAY = Object.freeze({ propertyLabel: 'Domaine entier', stayName: 'le domaine', stayNameEn: 'the estate', documentTitle: 'Privatisation du domaine', documentTitleEn: 'Estate privatization', propertyLabelEn: 'Entire estate' });
+const DISPLAY = Object.freeze({ propertyLabel: 'Domaine entier', stayName: 'le domaine', stayNameEn: 'the estate', documentTitle: 'Privatisation du domaine', documentTitleEn: 'Estate privatization', propertyLabelEn: 'Entire estate', nameArticle: 'au' });
 
 // Multi-property-stays rule 23 — a multi stay is named by its properties: « La Granja et Aventura Lodge », « La Granja, Estiva et Aventura Lodge ».
 const joinNames = (names, and) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} ${and} ${names[names.length - 1]}`);
@@ -21,6 +21,8 @@ function displayFor(mode, names) {
   const en = joinNames(names, 'and');
   return {
     propertyLabel: fr, stayName: fr, stayNameEn: en, documentTitle: 'Plusieurs logements', documentTitleEn: 'Several properties', propertyLabelEn: en,
+    // Composed-stay-guest-lifecycle rule 10 — the names are kept as they are: « à La Granja et Estiva », never « au La Granja et Estiva ».
+    nameArticle: 'à',
   };
 }
 

@@ -6,7 +6,8 @@
  *        `surchargeCents`: what that hour costs in full (0 when included or offered), `owedCents` what the hour adds to what is billed now (the difference); `availableFrom`: the first hour the lodging is free when availability removed some,
  *        else null; `closed`: `ARRIVAL_DONE` (the arrival is validated) or `ARRIVAL_PASSED` (the arrival day is over), with an empty list.
  *   stayName(reservationId, lang) → the lodging's name, or a composed stay's own (rule 9).
- *   defaultCheckInOf(reservationId, db?) → a composed stay's event clock (earliest default check-in), or null: the readers of the guest app and of the gate use it.
+ *   stayName(…, { composedOnly, after }) — `composedOnly`: null for a plain stay; `after`: the composed name as it follows a preposition (« au domaine »).
+ *   defaultCheckInOf(reservationId, db?) → a composed stay's event clock (latest default check-in), or null: the readers of the guest app and of the gate use it.
  *   quote(reservationId, { time, sessionMoves?, requests?, now })  → { status: 200, totalCents, collectAt, dueTime } | { status, body }     writes nothing
  *   apply(reservationId, { time, sessionMoves?, requests?, payment, paid?, acceptedTotalCents?, orderRef?, now, history?, within? })
  *        → { status: 200, changed, time, totalCents, collectAt, settledCents, overpaidCents, dueTime } | { status, body }
@@ -28,7 +29,7 @@
  * Money is integer cents; nothing here names a platform.
  */
 const {
-  storedBody, mergeOrderLines, optionRows, remainderByKey, deltaOf,
+  storedBody, mergeOrderLines, optionRows, composedScope, remainderByKey, deltaOf,
 } = require('./stayOrderLines');
 const { toCents } = require('./pricing/money');
 const { settledByKey } = require('./pricing/storedLines');
@@ -350,16 +351,17 @@ function eveningAdjust(id, stored, moved, moves, evening) {
 }
 
 // The evening difference of a moved bath, or any extra line: `extraSale`'s request format, appended as a sale appends it (the arrival complement, or the departure's once the stay's extras are carved out).
-function withRequests(body, requests, where = 'arrival') {
+function withRequests(body, requests, where = 'arrival', reservationId = null) {
   if (!requests.length) return { body, lines: [] };
   const parsed = extraSale.parseRequests(requests);
   if (parsed.error) return { error: parsed.error };
   const { withArrivalRouting, withCustomLine } = extraSale.__sale;
   const db = database();
   const rows = optionRows(db, parsed.lines);
+  const scope = composedScope(db, reservationId);
   let next = body;
   for (const line of parsed.lines) {
-    next = line.kind === 'custom' ? withCustomLine(next, line) : mergeOrderLines(next, [line], rows, (table) => nextLineId(db, table));
+    next = line.kind === 'custom' ? withCustomLine(next, line) : mergeOrderLines(next, [line], rows, (table) => nextLineId(db, table), scope);
   }
   return { body: where === 'arrival' ? withArrivalRouting(next) : next, lines: parsed.lines };
 }
@@ -395,7 +397,7 @@ function priced(id, {
   if (moved.error) return { error: moved.error };
   const where = extraSale.collectionOf(id, now);
   const evening = eveningAdjust(id, stored, moved.body, [...sessionMoves, ...sessionAdds], port);
-  const asked = withRequests(evening.body, [...requests, ...evening.requests], where);
+  const asked = withRequests(evening.body, [...requests, ...evening.requests], where, id);
   if (asked.error) return { error: asked.error };
 
   const { today } = localNow(now);
@@ -552,16 +554,44 @@ function applyAt(reservationId, {
   return outcome;
 }
 
-/** The stay as a message names it: its lodging, or its composer's name (« Domaine entier », « La Granja et Aventura Lodge »), in the language asked. */
-function stayName(reservationId, lang = 'fr') {
-  const id = Number(reservationId);
-  const composed = require('./stayComposers').displayOfStay(id);
-  if (composed) return (lang === 'en' && composed.stayNameEn) || composed.stayName || composed.propertyLabel || '';
-  const row = database().prepare('SELECT p.name FROM reservations r LEFT JOIN properties p ON p.id = r.propertyId WHERE r.id = ?').get(id);
+/**
+ * Composed-stay-guest-lifecycle rule 2 — the name a composed stay goes by in the guest app and its staff notifications, in the language asked:
+ * `{ name, to }` — `name` opens a line or a title (« Le domaine », « La Granja et Estiva »), `to` follows a preposition (« au domaine », « à La Granja et Estiva »; « the estate »).
+ * Null when the stay is a plain one or no composer is live.
+ */
+function composedStayName(reservationId, lang = 'fr') {
+  const composed = require('./stayComposers').displayOfStay(Number(reservationId));
+  if (!composed) return null;
+  const en = lang === 'en';
+  const raw = (en && composed.stayNameEn) || composed.stayName || composed.propertyLabel || '';
+  if (!raw) return null;
+  return { name: raw.charAt(0).toUpperCase() + raw.slice(1), to: en ? raw : require('./propertyArticle').format(raw, composed.nameArticle || 'au', 'fr') };
+}
+
+/**
+ * Composed-stay-guest-lifecycle rule 4 — the price a stay-wide article is billed at on a composed stay (the highest of its properties': the engine's own stay-wide catalogue),
+ * as `{ [optionId]: price }`. Empty for any other stay: the lodging's catalogue price is the one.
+ */
+function stayWidePrices(reservationId) {
+  const db = database();
+  const row = reservations().getRow(Number(reservationId));
+  if (!row || row.kind !== 'reservation' || !require('./stayComposers').composes(db, Number(reservationId))) return {};
+  const { storedEngineInput } = require('./storedReservationQuote');
+  const loaded = require('../models/pricingInputModel').load(storedEngineInput(db, row));
+  const wide = loaded && !loaded.error && loaded.stayWide ? loaded.stayWide.optionsById : null;
+  return wide ? Object.fromEntries([...wide.entries()].map(([id, option]) => [Number(id), Number(option.price) || 0])) : {};
+}
+
+/** The stay as a message names it: its lodging, or its composer's name (« Le domaine », « La Granja et Aventura Lodge »), in the language asked. */
+function stayName(reservationId, lang = 'fr', { composedOnly = false, after = false } = {}) {
+  const composed = composedStayName(reservationId, lang);
+  if (composed) return after ? composed.to : composed.name;
+  if (composedOnly) return null;
+  const row = database().prepare('SELECT p.name FROM reservations r LEFT JOIN properties p ON p.id = r.propertyId WHERE r.id = ?').get(Number(reservationId));
   return row && row.name ? row.name : '';
 }
 
-/** The arrival the stay's clock starts from when it is a composed one (the event's earliest default check-in), else null: the readers of the guest app and of the gate use it in place of the lead's. */
+/** The arrival the stay's clock starts from when it is a composed one (the event's latest default check-in), else null: the readers of the guest app and of the gate use it in place of the lead's. */
 const defaultCheckInOf = (reservationId, db = database()) => require('./stayComposers').defaultCheckInOfStay(db, reservationId);
 
 const nowOf = (options) => (options && options.now) || new Date();
@@ -570,5 +600,5 @@ const quote = (reservationId, options = {}) => stayClock().withNow(nowOf(options
 const apply = (reservationId, options = {}) => stayClock().withNow(nowOf(options), () => applyAt(reservationId, { ...options, now: nowOf(options) }));
 
 module.exports = {
-  times, quote, apply, stayName, defaultCheckInOf, eveningState, eveningStep,
+  times, quote, apply, stayName, composedStayName, stayWidePrices, defaultCheckInOf, eveningState, eveningStep,
 };

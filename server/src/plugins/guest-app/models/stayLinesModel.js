@@ -1,5 +1,5 @@
 /**
- * What the shop needs to know of a stay to sell to it (specs/guest-app.md rules 25, 27): its channel and
+ * What the shop needs to know of a stay to sell to it (specs/guest-app/guest-app.md rules 25, 27): its channel and
  * the free units it was granted, the extras it already carries, and the end-of-stay complement state that
  * closes the mid-stay window, and the lines the app's orders sold. Read on the server only: none of it reaches a guest payload (rule 8).
  */
@@ -13,6 +13,8 @@ function parseJson(text, fallback) {
 }
 
 function createStayLinesModel(db) {
+  // The scope columns a composed stay's lines carry; a minimal schema without them reads every line as the stay's own.
+  const hasScope = () => db.prepare('PRAGMA table_info(reservation_options)').all().some((c) => c.name === 'stayWide');
   return {
     ofStay(reservationId) {
       const id = Number(reservationId);
@@ -32,7 +34,7 @@ function createStayLinesModel(db) {
         },
         platform: row.platform,
         grantedFreeUnitsByOption: granted && typeof granted === 'object' && !Array.isArray(granted) ? granted : null,
-        optionLines: db.prepare('SELECT optionId, quantity, billedUnits, offered, cardOccurrences FROM reservation_options WHERE reservationId = ?').all(id)
+        optionLines: db.prepare(`SELECT optionId, quantity, billedUnits, offered, cardOccurrences${hasScope() ? ', propertyId, stayWide' : ''} FROM reservation_options WHERE reservationId = ?`).all(id)
           .map((line) => ({ ...line, cardOccurrences: parseJson(line.cardOccurrences, []) })),
         resourceLines: db.prepare('SELECT resourceId, quantity, sessions FROM reservation_resources WHERE reservationId = ?').all(id)
           .map((line) => ({ ...line, sessions: parseJson(line.sessions, []) })),
