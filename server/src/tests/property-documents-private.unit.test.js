@@ -119,7 +119,7 @@ test('rule 32 - private documents: model and controller', () => {
 
     const sent = {};
     controller.downloadDocument({ params: { id: String(pid), docId: String(docId) } }, {
-      download(file, name) { sent.file = file; sent.name = name; },
+      download(file, name, opts) { sent.file = require('path').join(opts.root, file); sent.name = name; },
       status(c) { sent.status = c; return this; }, json() { return this; },
     });
     assert.equal(sent.file, stored);

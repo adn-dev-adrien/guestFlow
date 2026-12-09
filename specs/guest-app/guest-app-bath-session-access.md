@@ -124,7 +124,7 @@ items are delivered only during their session — plus one more hour when the ne
     string — no Sowel change), label `<resource name> · séance · <first name>`, no `stay` block (optional in
     contract v3). Results are stored against that same string. A cancelled booking holding a key → `revoke`.
     *(Added 2026-12-09, loop dec2 plugins-misc-b1.)* A failed key of a session is shown on the home and in the admin push like a stay's
-    failure, named « <resource> · <first name> · <dd/mm> <hh h> » (the stored label without « séance », and the session's own start), with
+    failure, named « <resource> · <first name> · <dd/mm> <h h[ mm]> » (the hour unpadded as everywhere in French copy: « 9 h », « 19 h 30 » — plugins-misc-c2; the stored label without « séance », and the session's own start), with
     a link to its fiche `/passages/<bookingId>`; `exists` follows the live session (the provider of the key list), so a cancelled
     session's revoke failure is drawn without a link. Test: `gate-keys-session-alert.unit.test.js`.
 14. The « Portail » screen is the stay's (`GateScreens`): `preparing` / `active` / `outside`, with the window's hours.

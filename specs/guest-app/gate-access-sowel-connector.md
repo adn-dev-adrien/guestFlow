@@ -289,7 +289,7 @@ stand, so a hand-made fix, an iCal import or a restore is seen like everything e
 | GET | `/public/v1/gate/keys` | — | `{ now, keys[] }` | `keys[]` = `{ reservationId (string), action: "create"\|"revoke", label, startsAt, endsAt, stay? }`; stamps `lastReadAt` |
 | POST | `/public/v1/gate/results` | `{ results[] }` | `{ stored }` | `results[]` = `{ reservationId, action, ok, state?, code?, url?, error?, message? }`; 400 without the list, 413 past 500 |
 | GET | `/public/v1/gate/ping` | — | `{ ok, now }` | Checks key, signature and clock in one call |
-| GET | `/api/dashboard/gate-keys` | — | `{ failures[], stale, lastReadAt }` | Admin; `failures[]` = `{ reservationId, reservationNumber, guestFirstName, name, action, title, reason, exists }` |
+| GET | `/api/dashboard/gate-keys` | — | `{ failures[], stale, lastReadAt }` | Admin; `failures[]` = `{ reservationId, reservationNumber, guestFirstName, name, action, title, reason, exists, to? }` (`to` = `/passages/<id>` for an outside bath session key) |
 | GET | `/api/reservations/:id/gate-access` | — | `{ card, sas }` | Session; a read for reception |
 | GET | `/api/settings/gate-connector` | — | `{ configured, lastReadAt, stale, keysCreated, secretsFile, secretNames }` | Admin; no secret value |
 | GET | `/api/settings/gate-connector/secrets` | — | `{ address: { value, source: setting\|request\|none }, apiKey, signingSecret }` | Admin; `Cache-Control: no-store` |

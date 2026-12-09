@@ -90,6 +90,10 @@ routes, mêmes codes de statut, mêmes charges utiles, mêmes sessions.
     answers `index.html` through `middleware/clientIndex.js` (`res.sendFile(name, { root })`), as the guest app's host
     already does: an absolute path made `send` refuse a build installed under a hidden folder (a dot in any path component) with
     a 404 « Erreur interne du serveur » on every admin deep link. Test: `tests/client-index-hidden-folder.unit.test.js`.
+12. **Added 2026-12-09 (loop dec2, plugins-misc-c1) — every file sent by path goes through `{ root }`.** Rule 11 holds for all
+    senders, not only the client page: `utils/sendRooted.js` (`res.sendFile` / `res.download` with `{ root: dirname }`) serves the client
+    index, the dynamic favicon and the property documents, so an install or data folder under a hidden directory answers 200, not 404.
+    A new sender of an absolute path uses it. Test: `tests/hidden-folder-senders.unit.test.js`.
 
 ---
 
