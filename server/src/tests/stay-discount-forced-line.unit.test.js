@@ -15,7 +15,7 @@ const rowOf = (id) => db.prepare('SELECT * FROM reservations WHERE id = ?').get(
 const cents = (value) => Math.round(Number(value) * 100);
 
 for (const [prop, label] of [[NO_ACOMPTE, 'without acompte'], [WITH_ACOMPTE, 'with acompte']]) {
-  test(`rule 2 — ${label}: an amount discount near the base never over-asks; the forced line stays at its sold price in the complement`, () => {
+  test(`rule 2 — ${label}: an amount discount near the base never over-asks; the forced line stays at its sold price in the complement`, { skip: skipWithout(['accounting-export']) }, () => {
     const stay = fiche(prop, 'direct', { customOptions: [free(400, 'Prestation'), forced(50, 'Forcée')], stayDiscountMode: 'amount', stayDiscountValue: 1000 });
     const row = rowOf(stay.id);
     assert.equal(cents(row.finalPrice), 50 * 100, 'base = lodging 600 + free 400 (the forced 50 is out): 1000 off leaves the forced line');
@@ -24,7 +24,7 @@ for (const [prop, label] of [[NO_ACOMPTE, 'without acompte'], [WITH_ACOMPTE, 'wi
     assert.equal(cents(row.complementAmount) >= 50 * 100, true);
   });
 
-  test(`rule 2 — ${label}: 100 % takes the base, not the forced line; paying the schedule books the tax and leaves nothing to collect`, () => {
+  test(`rule 2 — ${label}: 100 % takes the base, not the forced line; paying the schedule books the tax and leaves nothing to collect`, { skip: skipWithout(['accounting-export']) }, () => {
     const stay = fiche(prop, 'direct', { customOptions: [free(400, 'Prestation'), forced(50, 'Forcée')], stayDiscountMode: 'percent', stayDiscountValue: 100 });
     const row = rowOf(stay.id);
     assert.equal(cents(row.finalPrice), 5000);

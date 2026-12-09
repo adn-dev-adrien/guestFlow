@@ -14,6 +14,8 @@ const express = require('express');
 
 const db = require('../database');
 const sasController = optionalPlugin(() => require('../plugins/sas/controller'));
+// Read at request time, so a tree without the sas plugin only fails the tests that call it (they skip).
+const sasHandler = (name) => (req, res) => sasController[name](req, res);
 
 db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Granja')").run();
 db.prepare("INSERT INTO clients (id, firstName, lastName, email) VALUES (1, 'Camille', 'Martin', 'camille@example.com')").run();
@@ -33,7 +35,7 @@ app.use('/api/emails', require('../routes/emails'));
 app.use('/api/dashboard', require('../routes/dashboard'));
 // The SAS routes belong to a plugin: its controller is mounted here the way the plugin registers it.
 for (const [suffix, handler] of [['arrival', 'commitArrival'], ['arrival/preview', 'previewArrival'], ['departure', 'commitDeparture'], ['departure/preview', 'previewDeparture']]) {
-  app.post(`/api/reservations/:id/sas/${suffix}`, (req, res) => sasController[handler](req, res));
+  app.post(`/api/reservations/:id/sas/${suffix}`, sasHandler(handler));
 }
 let server;
 let base;

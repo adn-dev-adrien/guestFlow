@@ -17,7 +17,7 @@ name: Unit tests
 # --ref <branch>` now does it.
 #
 # Runs on ubuntu-latest (GitHub-hosted) — free for public repos, no Pi runner queue. Mirrors the
-# conventions of e2e.yml (checkout@v6, setup-node@v6, Node from .nvmrc, better-sqlite3 rebuilt from source).
+# conventions of e2e.yml (checkout@v6, setup-node@v7.1.0, Node from .nvmrc, better-sqlite3 rebuilt from source).
 
 on:
   # `inte/**` — integration branches that collect a chain of PRs before master (e.g. inte/plugins).
