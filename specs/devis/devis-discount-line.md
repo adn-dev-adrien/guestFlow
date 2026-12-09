@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved |
+| **Status** | Implemented |
 | **Branch** | `feature/devis-discount-line` _(Claude-managed)_ |
 | **Created** | 2026-12-09 |
 | **Author** | Adrien |
@@ -20,11 +20,13 @@ The engine folds it into the accommodation price
 devis PDF prints it as a struck price plus a « RÉDUCTION LOGEMENT 10 % » badge on the accommodation rows
 ([devisPdf.js](../../server/src/utils/devisPdf.js)).
 
-There is no way to give a discount **in euros**, nor one that covers the **options and resources**, nor
-one that the guest reads as **its own line**. The pricing engine planned exactly this
+There is no way to give a discount **in euros** from the fiche, nor one that covers the **options and resources** and
+that the guest reads as **its own line**. The pricing engine planned the arithmetic
 ([pricing-components.md](../pricing/pricing-components.md) rule 16 — `{ percent | amount, target }` with
-target `all` — and rule 40 — allocation in cents) but deferred it to its PR B: `allocateDiscount` throws
-`NOT_IN_PR_A` for any target other than `nights` or for a fixed amount.
+target `all` — and rule 40 — allocation in cents); `allocateDiscount` and the legacy « Réduction sur » target
+(`discountTarget`, `discountAmountCents`) already exist, but they fold the discount **into** the lines (struck
+prices, shares on each line) and the fiche only types a percentage. This spec adds the operator's discount as a
+separate line, on top of them (see § 10).
 
 ## 2. Goal
 
@@ -88,14 +90,15 @@ either a percentage or an amount, that the guest reads as a separate negative li
 | Layer | File | Responsibility |
 |---|---|---|
 | database | `server/src/database.js`, `schema.sql` | Add `stayDiscountMode TEXT NULL` (`'percent'|'amount'`), `stayDiscountValue REAL NULL`, `stayDiscountLabel TEXT NULL` on `reservations` (devis included, `kind='devis'`). Existing rows: NULL = no discount. |
-| utils/pricing | `discounts.js` | `allocateDiscount` gains target `all` and a fixed `amount` (removes `NOT_IN_PR_A` for them); returns the discount amount and per-item shares (rule 40). `validateStayDiscount({ mode, value, base })` → refusal code + French message. |
-| utils/pricing | `steps/*` (discount step), `totals.js`, `compose.js` | Run the stay discount after options/resources are priced; `finalPrice` net; quote exposes `stayDiscount: { mode, value, label, displayLabel, amount, base }`. |
-| utils/pricing/vat | VAT step | Cut VAT on the net shares. |
-| models | `reservationsModel.js`, `devisModel.js`, `bookingLinesModel.js` (if the save path routes there) | Persist the three columns on create/update/convert; history labels. |
-| controllers | `reservationsController.js` | Read/validate the three fields on the boundary (`financeValidation.js`); refuse on a platform sale. |
-| utils | `devisPdf.js`, `devisPdfLabels.js` | Last table row, net subtotals, EN/FR label. |
-| plugins/accounting-export | `accountingModel.js` | Per-family revenue from the net shares. |
-| tests | `server/src/tests/devis-discount-line.unit.test.js` | Rules 2–9, 11, 13, 14, 16. |
+| utils/pricing | `discounts.js` | `validateStayDiscount({ mode, value, baseCents })` → `{ request, amountCents, error: { code, message } }` (rules 3-5), `stayDiscountDisplayLabel` (rule 9). The existing `allocateDiscount` (target `all`, fixed amount) shares the cents (rule 40). |
+| utils/pricing | `steps/stayDiscount.js` (new, after DISCOUNTS), `steps/loadStay.js`, `steps/totals.js`, `totals.js`, `compose.js` | The STAY DISCOUNT step judges the request against its base and shares it per family; TOTALS takes it off `finalPrice` (`discountAmount` stays what the other discounts took off); the quote exposes `stayDiscount: { mode, value, label, displayLabel, amount, base }` and `stayDiscountError`, only when the stay has one. |
+| utils/pricing | `steps/vat.js` | Cuts each family's VAT on its net share. |
+| utils | `stayDiscountInput.js` (new) | The three columns ⇄ the engine request, the 400 body of a refused save, the history text (rule 15). |
+| models | `reservationsModel.js` (`persistStayDiscount`), `devisModel.js` (create / update / `carryOverColumns` on conversion), `reservationEngineInput.js`, `reservationUpdateBody.js`, `reservationAudit.js` | Persist the three columns on create/update/convert, replay them, journal the change (a `stayDiscount` history field). |
+| controllers | `reservationsController.js`, `financeValidation.js` | Quote, create and update read the three fields (a body silent about them leaves the stored discount in force); a refused value (`quote.stayDiscountError`) is a 400 on the save; the label is bounded at the boundary. |
+| utils | `devisPdf.js`, `devisPdfLabels.js` | The line of the totals block (FR + EN), the rows read back gross. |
+| plugins/accounting-export | _(unchanged — see § 10)_ | |
+| tests | `server/src/tests/devis-discount-line.unit.test.js` | Rules 1–16. |
 
 ### Client
 
@@ -104,7 +107,8 @@ either a percentage or an amount, that the guest reads as a separate negative li
 | components | `reservation/FinanceSection.jsx` | « Réduction sur le séjour » block: %/€ `ToggleButtonGroup`, value field (refusal on the field), optional label. Legacy field per rule 14. |
 | components | `PricingSummary.jsx` | Print `quote.stayDiscount` before « Total du séjour ». |
 | pages | `ReservationPage.jsx` | Carry the three fields in the form, the quote payload and the save payload. |
-| tests | `client/src/components/__tests__/PricingSummary.stay-discount.test.jsx` | Line shown / hidden. |
+| components | `fiche/SummaryRows.jsx` | The label of a row wraps (`overflowWrap: anywhere`): a 60-character discount label never pushes the amount out. |
+| tests | `client/src/components/__tests__/PricingSummary.stay-discount.test.jsx` | Line shown / hidden, position, colour. |
 
 No new generic component: the toggle + field pair uses MUI's `ToggleButtonGroup` and the existing
 `ArithmeticTextField`-style amount field.
@@ -128,11 +132,11 @@ other rows. Platform sale: block hidden.
 
 ## 7. Test plan
 
-- Server unit (`devis-discount-line.unit.test.js`): percent and amount on base `all`; rounding half up;
+- Server unit (`devis-discount-line.unit.test.js`, 22 tests): percent and amount on base `all`; rounding half up;
   allocation sums to the cent; offered lines and tourist tax excluded; refusal > 100 % and > base; platform
   refusal; legacy `discountPercent` + stay discount; expired devis re-price (percent re-applies, amount
   refused when above base); PDF rows sum to TOTAL TTC with the discount row (FR + EN).
-- Client: summary line rendering.
+- Client (`PricingSummary.stay-discount.test.jsx`, 4 tests): summary line rendering.
 - Manual: devis with options at 390 / 900 / 1280 px, PDF FR and EN opened, accept → reservation keeps
   the line, platform reservation shows no block.
 
@@ -151,3 +155,19 @@ None. Resolved 2026-12-09 by Adrien:
 4. **PDF position** — in the totals block, just before TOTAL TTC (rule 11) — not the table row the
    summary recommended.
 5. **Reservation** — editable on a direct reservation too (rule 12).
+
+## 10. Implementation notes (2026-12-09)
+
+- **Existing engine pieces.** `allocateDiscount` already knew target `all` and a fixed amount (the « Réduction sur » select of the fiche, `discountTarget`,
+  `discountAmountCents`). The stay discount of this spec is a separate layer *after* them: the lines keep the amounts as sold, one
+  negative line comes off `finalPrice`. The legacy select stays with the legacy « Réduction (%) » field (rule 14), under the same condition.
+- **Rule 14 — when the legacy field shows.** It shows when the stay's `discountPercent > 0` and stays on screen until the fiche is left
+  (typing 0 does not make it vanish under the cursor); it is gone on the next load once saved at 0.
+- **Rule 7 — accounting.** The quote's per-family net and VAT (`accommodationNetPrice`, `optionsNetPrice`, …) are cut on the net shares. The accounting export
+  reads the *stored* `finalPrice` and the stored line totals, exactly as it already does for the legacy `all` target: with a single VAT rate its totals
+  and VAT are right, but the discount lands wholly on the accommodation account instead of dropping each family in proportion. Not delivered: persisting
+  the shares per line.
+- **Stored stay lines.** « Hébergement » is `finalPrice − options − resources` (unchanged), so it carries the whole discount.
+- **Replays.** A stored stay whose amount now exceeds the base (a line removed since) replays with no discount; the next save refuses it (rule 16).
+- **PDF.** « Sous-total HT » is the rows' own sum when a discount line is printed; the VAT recap is the quote's (net) one. A quote that does not reconcile with the
+  stored devis prints the stored rows without a discount line.

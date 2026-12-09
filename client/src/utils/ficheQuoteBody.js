@@ -101,6 +101,10 @@ export function ficheQuoteBody(input, overrides = {}) {
     extraGuestSurchargeOffered: form.extraGuestSurchargeOffered,
     discountPercent: form.discountPercent,
     discountTarget: form.discountTarget,
+    // specs/devis/devis-discount-line.md rule 1 — the stay discount rides every quote; the server judges it and answers `stayDiscount` / `stayDiscountError`.
+    stayDiscountMode: form.stayDiscountMode,
+    stayDiscountValue: form.stayDiscountValue,
+    stayDiscountLabel: form.stayDiscountLabel,
     customPrice: form.customPrice,
     platformCommissionAmount: form.platformCommissionAmount, // specs/platforms/platform-commission-line.md (solde commission)
     acompteCommissionAmount: form.acompteCommissionAmount, // specs/platforms/platform-per-echeance-commission.md (acompte commission)

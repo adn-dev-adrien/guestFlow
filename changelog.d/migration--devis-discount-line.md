@@ -1,0 +1,1 @@
+- **Stay discount columns**: `reservations.stayDiscountMode`, `stayDiscountValue` and `stayDiscountLabel` (nullable, added on startup; NULL = no discount). No backfill: every stored stay keeps its price.
