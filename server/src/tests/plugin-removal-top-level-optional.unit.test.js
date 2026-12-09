@@ -24,9 +24,27 @@ function topLevelStatements(source) {
     else if (statements.length && line !== '') statements[statements.length - 1] += `\n${line}`;
   });
   const deferred = /^(async\s+)?function\b|^(test|describe|it|before|after|beforeEach|afterEach)\b|^module\.exports|^(const|let)\s+[\w$]+\s*=\s*(async\s*)?(\(.*?\)|[\w$]+)\s*=>/;
-  // A loop that declares tests runs only its header at load time; its tests are deferred.
+  // A loop that declares tests runs its body at load time except the test callbacks, which are deferred: judge what is left.
   const declaresTests = (statement) => /^(for\b|.*\.forEach\()/.test(statement) && /^\s+(test|it|describe)\(/m.test(statement);
-  return statements.filter((statement) => !deferred.test(statement)).map((statement) => (declaresTests(statement) ? statement.split('\n')[0] : statement));
+  const withoutTestBlocks = (statement) => {
+    const kept = [];
+    let skipIndent = null;
+    statement.split('\n').forEach((line) => {
+      const indent = line.match(/^\s*/)[0].length;
+      if (skipIndent !== null) {
+        if (indent === skipIndent && /^\s*[)}\]]/.test(line)) skipIndent = null;
+        return;
+      }
+      if (/^\s+(test|it|describe)\(/.test(line)) {
+        const depth = [...line].reduce((n, c) => n + ('({['.includes(c) ? 1 : ')}]'.includes(c) ? -1 : 0), 0);
+        if (depth > 0) skipIndent = indent;
+        return;
+      }
+      kept.push(line);
+    });
+    return kept.join('\n');
+  };
+  return statements.filter((statement) => !deferred.test(statement)).map((statement) => (declaresTests(statement) ? withoutTestBlocks(statement) : statement));
 }
 
 const namesIn = (pattern) => (pattern.startsWith('{') ? pattern.slice(1, -1).split(',').map((part) => part.split(':').pop().trim()).filter(Boolean) : [pattern]);
@@ -77,6 +95,7 @@ test('rule 27 (names handed on): a name destructured or read from an optionalPlu
   assert.deepEqual(unguardedTopLevelUses(`${head}const v = S.value;\n`), ['const v = S.value;']);
   assert.deepEqual(unguardedTopLevelUses(`${head}for (const k of [S]) {\n  test('a', () => { free(k); });\n}\n`), []);
   assert.deepEqual(unguardedTopLevelUses(`${head}for (const k of free(1)) {\n  test('a', () => { free(k); });\n}\n`), ['for (const k of free(1)) {']);
+  assert.deepEqual(unguardedTopLevelUses(`${head}for (const g of ['a', 'b']) {\n  db.prepare('SELECT 1').get();\n  test(\`probe \${g}\`, { skip: skipWithout(['x']) }, () => {\n    free(g);\n  });\n}\n`), ["db.prepare('SELECT 1').get();"]);
   assert.deepEqual(unguardedTopLevelUses(`${head}const v = db ? db.prepare('x') : null;\n`), []);
   assert.deepEqual(unguardedTopLevelUses(`${head}db.prepare(\`INSERT INTO t VALUES (?)\`).run(1);\n`), ['db.prepare(`INSERT INTO t VALUES (?)`).run(1);']);
   assert.deepEqual(unguardedTopLevelUses(`${head}if (!requirePlugins(['x'])) return;\ndb.prepare('x').run();\n`), []);

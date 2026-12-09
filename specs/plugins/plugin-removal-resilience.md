@@ -414,8 +414,9 @@ including the ones added later.
     *Amended 2026-12-09 (loop Dec r2 suites-ci-b1, the nightly red of `stay-discount-tourist-tax-gesture` in the `accounting-export` cell and
     `hourly-resource-minimum-multiple-of-step` in `hourly-resources`):* rule 27's guard also follows the names an `optionalPlugin` binding hands on
     (`const { db } = J;`, `const db = J.db;`) — `db.prepare(...)` at the top level is as undefined as `J` — reads a statement without its string and
-    template text (a SQL `?` placeholder is not a guard), and judges only the header of a loop that declares tests; rule 31's per-test judgement also
-    reads the file preamble (a top-level use of the binding with no guard anywhere in the file is flagged). A file whose top level needs the plugin
+    template text (a SQL `?` placeholder is not a guard), and judges a loop that declares tests without its test callbacks (what the body runs at load time is still judged); rule 31's per-test judgement also
+    reads the file preamble (a top-level use of the binding with no guard anywhere in the file is flagged; a `skipWithout` on any test of the file covers
+    the preamble for rule 31, so the preamble of a partly guarded file is caught by rule 27 alone, not by rule 31). A file whose top level needs the plugin
     returns early with `if (!requirePlugins([id])) return;`; a file that only loads the plugin through a shared fixture is still judged by running
     the cell, not statically: a rule « every importer of a fixture that loads a plugin names it in a guard » was tried and reported ≈ 40 files that are
     green in their cell (they use the fixture for core behaviour), so it is not kept. Tests: `plugin-removal-top-level-optional.unit.test.js`,

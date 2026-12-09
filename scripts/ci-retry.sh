@@ -6,6 +6,6 @@
 set -u
 "$@" && exit 0
 status=$?
-echo "::warning::'$*' failed (exit ${status}); one retry in 15 s"
-sleep 15
+echo "::warning::'$*' failed (exit ${status}); one retry in ${CI_RETRY_DELAY:-15} s"
+sleep "${CI_RETRY_DELAY:-15}"
 exec "$@"

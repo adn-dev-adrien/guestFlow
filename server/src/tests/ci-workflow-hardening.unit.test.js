@@ -94,15 +94,16 @@ test('rule 26: every npm ci and every playwright browser install goes through th
 test('rule 26: ci-retry.sh runs a failing command twice and a passing one once, and keeps the exit status', () => {
   const script = path.join(ROOT, 'scripts', 'ci-retry.sh');
   assert.ok(fs.statSync(script).mode & 0o111, 'executable');
-  assert.equal(spawnSync(script, ['true']).status, 0);
+  const env = { ...process.env, CI_RETRY_DELAY: '0' };
+  assert.equal(spawnSync(script, ['true'], { env }).status, 0);
   const marker = path.join(require('node:os').tmpdir(), `ci-retry-${process.pid}-${Date.now()}`);
   try {
     // Fails the first time, passes the second: the retry makes it green.
-    const flaky = spawnSync(script, ['sh', '-c', `if [ -e "${marker}" ]; then exit 0; else touch "${marker}"; exit 3; fi`], { encoding: 'utf8' });
+    const flaky = spawnSync(script, ['sh', '-c', `if [ -e "${marker}" ]; then exit 0; else touch "${marker}"; exit 3; fi`], { encoding: 'utf8', env });
     assert.equal(flaky.status, 0);
     assert.match(flaky.stdout, /failed \(exit 3\); one retry/);
   } finally { fs.rmSync(marker, { force: true }); }
-  assert.equal(spawnSync(script, ['sh', '-c', 'exit 5']).status, 5);
+  assert.equal(spawnSync(script, ['sh', '-c', 'exit 5'], { env }).status, 5);
 });
 
 // specs/tech/test-suite-overhaul.md rule 17 — zero tolerance: no automatic re-run (`retries: 0`) and the trace kept on a failure, in every config.

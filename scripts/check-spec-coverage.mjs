@@ -95,7 +95,6 @@ export function brokenRelativeLinks(text, fileRel, has) {
  * @returns {string[]} les cibles, telles qu'écrites
  */
 export function linksToGoneFiles(text, fileRel, gone, has) {
-  const dir = path.posix.dirname(fileRel);
   return brokenRelativeLinks(text, fileRel, (rel) => !(gone.has(rel) && !has(rel)));
 }
 
