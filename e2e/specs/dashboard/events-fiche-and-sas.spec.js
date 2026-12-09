@@ -12,7 +12,14 @@ function isoDay(offset) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
-// One property per stay, tagged with the run: the suite shares one database.
+// The suite shares one database: a stay left on today would show in other specs' « Emails à envoyer » queue and Planning.
+// Each test moves its stays to a far past once done (a move works even on a locked fiche, a delete would not).
+const seeded = [];
+test.afterEach(() => {
+  while (seeded.length) setReservationDates(seeded.pop(), '2001-01-01', '2001-01-03'); // date-literal-ok: parking far in the past, nothing compares it with today
+});
+
+// One property per stay, tagged with the run.
 async function seedStay({ label, kind, arrived }, testInfo) {
   const tag = `${testInfo.repeatEachIndex}-${Date.now().toString(36)}`;
   const propertyName = `E2E home ${label} ${tag}`;
@@ -21,6 +28,7 @@ async function seedStay({ label, kind, arrived }, testInfo) {
   const reservation = await createReservation({
     propertyId: property.id, clientId: client.id, startDate: isoDay(kind === 'arrival' ? 0 : 30), endDate: isoDay(kind === 'arrival' ? 2 : 32), adults: 2,
   });
+  seeded.push(reservation.id);
   if (kind === 'departure') setReservationDates(reservation.id, isoDay(-2), isoDay(0));
   if (arrived) setReservationAmounts(reservation.id, { checkInDone: 1 });
   return { propertyName, reservation };
