@@ -66,10 +66,12 @@ change; each lodging and each bath switches the « Venir au domaine » card on o
    moves (`lodgingsModel` and `bathSpacesModel` return the shared list as `contacts`).
 4. **The tile stays a choice of each place.** The `contacts` module (« Urgences & contacts ») keeps its switch in each
    lodging's and each bath's Modules; its prerequisite is « the shared list is not empty ». Hint: « Les contacts de
-   Réglages › Établissement. »; unmet: « Sans tuile tant qu'aucun contact n'est saisi dans Réglages › Établissement. »
+   Paramètres › Établissement. »; unmet: « Sans tuile tant qu'aucun contact n'est saisi dans Paramètres › Établissement. »
+   *(Amended 2026-12-09, loop dec2 studio-b1: « Réglages » is the Studio's own sidebar group — Service / Pratique / Application / Photos —
+   and the app address already says « Paramètres › Intégrations »; every hint that points at a GuestFlow page names GuestFlow's « Paramètres ».)*
 5. **No contact of its own** (pending Q2). The lodging's « Contacts d'urgence » and the bath's « Contacts » sections
    leave the Infos screens and become one `readOnly` field « Contacts »: one line per contact (« Nom · Rôle ·
-   Téléphone »), « — » when empty, link « Modifier dans Réglages » → `/settings/etablissement`. The field's label « Contacts » is not printed a second time under the section of the same title (studio-subject-interface rule 32).
+   Téléphone »), « — » when empty, link « Modifier dans Paramètres » → `/settings/etablissement` *(wording amended 2026-12-09, see rule 4)*. The field's label « Contacts » is not printed a second time under the section of the same title (studio-subject-interface rule 32).
 6. **No route writes contacts any more** except the core settings: `contacts` leaves the keys accepted by
    `lodgingsController` and `bathAdminController` (« Champ inconnu. »), and the `contacts` field leaves the lodging and
    bath declarations' writable values.
@@ -101,7 +103,7 @@ change; each lodging and each bath switches the « Venir au domaine » card on o
     catalogue (`bathModules.js`): not a tile (`NOT_A_TILE`), **on by default** (today's behaviour), offered by both
     declarations (`lodgingSubject.js`, `hourly-resources/studioSubject.js`). Hint: « Une carte sur l'accueil, de deux
     jours avant l'arrivée jusqu'à l'arrivée. Pas de tuile. »; unmet: « Sans carte tant que le nom et la position
-    manquent (Réglages › Établissement). »; prerequisite fact `destination`.
+    manquent (Paramètres › Établissement). » *(wording amended 2026-12-09, see rule 4)*; prerequisite fact `destination`.
 12. **The card shows when, and only when,** the place's `comeToEstate` module is on, the destination is complete, and
     the window rules of rule 8 say so. It never reads `places`, published places or the Pratique screen: the four
     combinations (Pratique on/off × Venir au domaine on/off) are pinned by a test.
@@ -267,7 +269,7 @@ The interactive summary is the reference: [`docs/specs/2026-12-09-guest-app-esta
 **Studio:**
 - Établissement › Pratique: no « Venir au domaine » section (rule 9) and no « Position du domaine » (rule 10);
   « Lieux autour du domaine » unchanged.
-- Logement / Bain › Infos: « Contacts » = read-only lines + « Modifier dans Réglages ».
+- Logement / Bain › Infos: « Contacts » = read-only lines + « Modifier dans Paramètres ».
 - Logement / Bain › Modules: new row « Venir au domaine » with its switch and hint, independent of « Pratique ».
 
 ## 7. Test plan

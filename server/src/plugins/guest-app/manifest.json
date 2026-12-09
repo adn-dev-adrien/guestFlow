@@ -29,6 +29,7 @@
       "Boutique fermée : la phrase du serveur remplace « Dès votre arrivée » et « Disponible pendant votre séjour. » ; la livraison décalée du jour dit « aujourd’hui » ou « demain ».",
       "« Prolonger d’une heure » par carte : le lien de paiement expire 15 minutes avant la fin de la séance ; trop près de cette limite, seul « Régler sur place » reste proposé ; un paiement arrivé après l’heure limite est remboursé pour ce motif.",
       "Hors connexion dès la première visite : l’application s’ouvre et la carte « Venir au domaine » reste affichée.",
+      "Studio : les textes qui renvoient à une page de GuestFlow disent « Paramètres › Établissement » ou « Paramètres › Intégrations » (et non « Réglages », nom d’un groupe du Studio) ; le lien Domotique ouvre l’onglet de l’accès au portail, et un connecteur coupé renvoie vers « Paramètres › Plugins ».",
       "Demande le SDK 2.70.0 de GuestFlow."
     ],
     "1.23.5": [

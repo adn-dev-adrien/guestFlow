@@ -185,8 +185,31 @@ function errorReason(result) {
   return message || code || 'erreur inconnue';
 }
 
+/** The booking id of an outside bath session's key (`session-<bookingId>`), else null. */
+function sessionIdOf(reservationId) {
+  const match = /^session-([1-9]\d{0,15})$/.exec(String(reservationId));
+  return match ? Number(match[1]) : null;
+}
+
+/**
+ * specs/guest-app/guest-app-bath-session-access.md rule 13 — « Bain nordique · Marie · 07/10 19 h »: a session key named from its stored label
+ * (resource · séance · first name) and the session's own start (the key's window opens OPENS_BEFORE_CHECK_IN_MS earlier).
+ */
+function sessionShortName(result) {
+  const parts = String((result && result.label) || '').split(' · ').filter((part) => part && part !== 'séance');
+  const startMs = Date.parse(result && result.startsAt) + OPENS_BEFORE_CHECK_IN_MS;
+  if (Number.isFinite(startMs)) {
+    const at = Object.fromEntries(new Intl.DateTimeFormat('fr-FR', {
+      timeZone: 'Europe/Paris', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit',
+    }).formatToParts(new Date(startMs)).map((part) => [part.type, part.value]));
+    parts.push(`${at.day}/${at.month} ${at.hour} h${at.minute === '00' ? '' : ` ${at.minute}`}`);
+  }
+  return parts.length ? parts.join(' · ') : `Séance #${sessionIdOf(result && result.reservationId)}`;
+}
+
 /** « R-2026-041 · Marie » — the reservation as the push and the dashboard name it. */
 function stayShortName(stay, result) {
+  if (!stay && result && sessionIdOf(result.reservationId) !== null) return sessionShortName(result);
   if (stay) {
     const number = stay.reservationNumber ? String(stay.reservationNumber).trim() : `#${stay.id}`;
     return [number, String(stay.clientFirstName || '').trim()].filter(Boolean).join(' · ');
@@ -221,6 +244,7 @@ module.exports = {
   sessionKeyOf,
   errorReason,
   stayShortName,
+  sessionIdOf,
   failureTitle,
   isStale,
 };
