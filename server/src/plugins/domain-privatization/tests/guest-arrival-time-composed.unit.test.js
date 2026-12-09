@@ -30,15 +30,15 @@ if (requirePlugins(['domain-privatization'])) {
   }
   const hours = (listing) => listing.times.map((entry) => entry.time);
 
-  test('rule 9 — the included hour is the event\'s clock (the earliest default arrival), the latest is the earliest of the properties\' latest arrivals, the threshold is the stay\'s', () => {
+  test('rule 9 — the included hour is the event\'s clock (the latest default arrival of the included properties, composed-stay-solo-parity rule 12), the latest is the earliest of the properties\' latest arrivals, the threshold is the stay\'s', () => {
     const id = privatization();
     const listing = atc.times(id, now);
     assert.equal(listing.status, 200, JSON.stringify(listing));
-    assert.deepEqual([listing.defaultCheckIn, listing.latestCheckIn, listing.earlyThreshold], ['15:00', '19:00', '09:00']);
+    assert.deepEqual([listing.defaultCheckIn, listing.latestCheckIn, listing.earlyThreshold], ['16:00', '19:00', '09:00']);
     assert.equal(hours(listing)[0], '09:00');
     assert.equal(hours(listing).at(-1), '19:00');
     assert.equal(listing.times.find((entry) => entry.time === '14:30').state, 'early');
-    assert.equal(listing.times.find((entry) => entry.time === '15:00').state, 'included');
+    assert.equal(listing.times.find((entry) => entry.time === '16:00').state, 'included');
   });
 
   test('rule 9 — an early hour must be free on every property: the neighbour of another property takes the hours its departure and cleaning forbid', () => {

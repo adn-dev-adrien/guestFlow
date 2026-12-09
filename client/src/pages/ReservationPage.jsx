@@ -1872,8 +1872,8 @@ export default function ReservationPage() {
   const exceedsGuestsCapacity = !stayComposed && Boolean(maxGuestsAllowed) && guestsCount > maxGuestsAllowed;
   const exceedsBabiesCapacity = !stayComposed && maxBabiesAllowed !== null && babiesCount > maxBabiesAllowed;
   const reservationBedCapacity = (Number(form.singleBeds) || 0) + (Number(form.doubleBeds) || 0) * 2;
-  const exceedsSingleBedsLimit = maxSingleBeds !== null && form.singleBeds !== '' && Number(form.singleBeds) > maxSingleBeds;
-  const exceedsDoubleBedsLimit = maxDoubleBeds !== null && form.doubleBeds !== '' && Number(form.doubleBeds) > maxDoubleBeds;
+  const exceedsSingleBedsLimit = !stayComposed && maxSingleBeds !== null && form.singleBeds !== '' && Number(form.singleBeds) > maxSingleBeds;
+  const exceedsDoubleBedsLimit = !stayComposed && maxDoubleBeds !== null && form.doubleBeds !== '' && Number(form.doubleBeds) > maxDoubleBeds;
 
   const babyAvailableNumber = babyBedAvailability.available === null ? null : Number(babyBedAvailability.available || 0);
   // specs/options/baby-bed-count-independent.md rule 1 — the counter needs a property that accepts babies and reaches cots at all.
@@ -1997,6 +1997,8 @@ export default function ReservationPage() {
       properties: (draft.properties || []).map((row) => (Number(row.propertyId) === Number(propertyId) ? { ...row, ...patch, ...('babyBeds' in patch ? { babyBedsNote: null } : {}) } : row)),
     } : draft));
   };
+  // composed-stay-solo-parity rule 5quater — « Offert » on the extra-guest surcharge of ONE property rides its row of the composition draft.
+  const setPropertySurchargeOffered = (propertyId, offered) => setPropertyBeds(propertyId, { extraGuestSurchargeOffered: Boolean(offered) });
   const setOptionQuantity = (optionId, quantity, propertyId) => {
     // Snapshot the transition outcome so we can react to it OUTSIDE of the setForm updater
     // (e.g. mirror the property's `offered` default into offeredOptionIds). React forbids
@@ -2716,12 +2718,27 @@ export default function ReservationPage() {
     setPricingQuote((prev) => (prev ? { ...prev, typedCountAlerts: [] } : prev));
   };
 
+  // specs/reservations/composed-stay-solo-parity.md rules 8-9 — a refusal that cannot be lifted ends on « Annuler » alone; reached from « Enregistrer et quitter » (the guard
+  // hands over the leave it is carrying) it also offers « Quitter sans enregistrer ». « Annuler » leaves the fiche as it is: the guard's dialog is not asked again.
+  const leaveActionRef = useRef(null);
+  const refuseSave = async ({ title, message, details }) => {
+    const leave = leaveActionRef.current;
+    if (!leave) {
+      await alert({ title, message, details });
+      return;
+    }
+    const quit = await confirm({
+      title, message, details, confirmLabel: 'Quitter sans enregistrer', cancelLabel: 'Annuler', confirmColor: 'warning',
+    });
+    if (quit === true) leave();
+  };
+
   // specs/payments/payment-link-lifecycle.md rules 46, 55 — a devis saved, moved or made from this stay onto held or closed
   // nights: the stays that hold them, or the closure, each to open. True when the error was that refusal.
   const alertDevisDatesRefusal = async (err, title = 'Devis non enregistré') => {
     if (err?.code !== 'DATES_HELD' && err?.code !== 'CLOSED_DATES') return false;
     const records = err.code === 'DATES_HELD' ? err.stays : err.closures;
-    await alert({
+    await refuseSave({
       title,
       message: err.message,
       details: <ConflictList severity="error" items={(records || []).map((row) => ({ key: row.id, label: row.label, url: row.url }))} newTab={!downSm} />,
@@ -2733,12 +2750,12 @@ export default function ReservationPage() {
     const safeAfterSaveAction = typeof afterSaveAction === 'function' ? afterSaveAction : null;
 
     if (!selectedProp) {
-      await alert({ title: 'Erreur', message: 'Logement à sélectionner.' });
+      await refuseSave({ title: 'Erreur', message: 'Logement à sélectionner.' });
       return false;
     }
 
     if (!form.startDate || !form.endDate) {
-      await alert({ title: 'Erreur', message: 'Dates à sélectionner.' });
+      await refuseSave({ title: 'Erreur', message: 'Dates à sélectionner.' });
       return false;
     }
 
@@ -2746,17 +2763,17 @@ export default function ReservationPage() {
     // past the horizon is refused here too.
     const datesMessage = stayDatesMessage(form.startDate, form.endDate, { stored: initialPricingContextRef.current, today: windowToday });
     if (datesMessage) {
-      await alert({ title: 'Erreur', message: datesMessage });
+      await refuseSave({ title: 'Erreur', message: datesMessage });
       return false;
     }
 
     if (!form.clientId && !pendingClient) {
-      await alert({ title: 'Erreur', message: 'Client à sélectionner.' });
+      await refuseSave({ title: 'Erreur', message: 'Client à sélectionner.' });
       return false;
     }
 
     if (form.startDate < todayStr && !reservationId) {
-      await alert({ title: 'Conflit de réservation', message: 'Impossible de réserver dans le passé.' });
+      await refuseSave({ title: 'Conflit de réservation', message: 'Impossible de réserver dans le passé.' });
       return false;
     }
 
@@ -2774,20 +2791,15 @@ export default function ReservationPage() {
     if (!placementUnchanged && !isDevisMode) {
       const dateRangeConflictInfo = getDateRangeConflictInfo(form.startDate, form.endDate);
       if (dateRangeConflictInfo) {
-        await alert({ title: 'Conflit de réservation', message: dateRangeConflictInfo.message });
+        await refuseSave({ title: 'Conflit de réservation', message: dateRangeConflictInfo.message });
         return false;
       }
 
       const timeConflictState = getTimeConflictState(form);
       if (timeConflictState.message) {
-        await alert({ title: 'Conflit de réservation', message: timeConflictState.message });
+        await refuseSave({ title: 'Conflit de réservation', message: timeConflictState.message });
         return false;
       }
-    }
-
-    if (exceedsSingleBedsLimit || exceedsDoubleBedsLimit) {
-      await alert({ title: 'Conflit de réservation', message: 'Le nombre de lits saisi dépasse la capacité configurée du logement.' });
-      return false;
     }
 
     for (const sr of (form.selectedResources || [])) {
@@ -2795,7 +2807,7 @@ export default function ReservationPage() {
       if (!resource) continue;
       if (resource.isComplex || resource.priceType === 'per_hour') continue;
       if ((Number(sr.quantity) || 0) > Number(resource.available || 0)) {
-        await alert({ title: 'Conflit de réservation', message: `La ressource '${resource.name}' n'est plus disponible en quantité suffisante.` });
+        await refuseSave({ title: 'Conflit de réservation', message: `La ressource '${resource.name}' n'est plus disponible en quantité suffisante.` });
         return false;
       }
     }
@@ -2808,13 +2820,18 @@ export default function ReservationPage() {
 
       // specs/reservations/platform-stays-always-saveable.md rule 3 — the SERVER says whether this save judges the
       // capacity (never for a platform stay, nor when neither the party nor the property moved).
-      if (exceedsGuestCapacity && !forceCapacity && quote.capacityJudged !== false) {
+      // specs/reservations/composed-stay-solo-parity.md rule 7 — the beds above the inventory are lifted by the same « Forcer l'enregistrement » (the server lifts the beds guard with it).
+      const guestsRefused = exceedsGuestCapacity && quote.capacityJudged !== false;
+      const bedsRefused = exceedsSingleBedsLimit || exceedsDoubleBedsLimit;
+      if ((guestsRefused || bedsRefused) && !forceCapacity) {
         const capacityParts = [];
         if (exceedsGuestsCapacity) capacityParts.push(`voyageurs: ${guestsCount}/${maxGuestsAllowed}`);
         if (exceedsBabiesCapacity) capacityParts.push(`bébés: ${babiesCount}/${maxBabiesAllowed}`);
+        const guestsMessage = `Le nombre de personnes dépasse la capacité configurée (${capacityParts.join(' • ')}).`;
+        const bedsMessage = 'Le nombre de lits saisi dépasse la capacité configurée du logement.';
         const proceed = await confirm({
-          title: 'Capacité du logement dépassée',
-          message: `Le nombre de personnes dépasse la capacité configurée (${capacityParts.join(' • ')}). Forcer l'enregistrement ?`,
+          title: guestsRefused ? 'Capacité du logement dépassée' : 'Lits au-delà de la capacité',
+          message: `${[guestsRefused ? guestsMessage : null, bedsRefused ? bedsMessage : null].filter(Boolean).join(' ')} Forcer l'enregistrement ?`,
           confirmLabel: 'Forcer l\'enregistrement',
           cancelLabel: 'Annuler',
           confirmColor: 'warning',
@@ -3239,7 +3256,7 @@ export default function ReservationPage() {
         setStayRefusal({ code: err.code, field: err.field || null, message: err.message });
         return false;
       }
-      await alert({ title: 'Erreur', message: err.message });
+      await refuseSave({ title: 'Erreur', message: err.message });
       // The end-of-stay complement was collected elsewhere while this fiche was open: reload it so the
       // extras card shows its locked state (specs/sas/mid-stay-extras-on-locked-fiche.md).
       if (err?.code === 'MID_STAY_EXTRAS_CLOSED') setReloadToken((token) => token + 1);
@@ -3322,9 +3339,19 @@ export default function ReservationPage() {
     }
   };
 
+  // « Enregistrer et quitter »: the leave rides along while the save runs, so a refusal that cannot be lifted can offer « Quitter sans enregistrer » (rule 9).
+  const handleSaveAndLeave = async (leave) => {
+    leaveActionRef.current = typeof leave === 'function' ? leave : null;
+    try {
+      return await handleSaveReservation(leave);
+    } finally {
+      leaveActionRef.current = null;
+    }
+  };
+
   const { requestLeave, dialog: unsavedDialog } = useUnsavedGuard({
     isDirty,
-    save: handleSaveReservation,
+    save: handleSaveAndLeave,
     saveDisabledReason: saveBlocked ? SAVE_BLOCKED_REASON : null,
   });
 
@@ -3730,7 +3757,21 @@ export default function ReservationPage() {
         // Persist current devis edits first so the reservation reflects them, then convert.
         const saved = await handleSaveReservation(() => {});
         if (!saved) return;
-        const result = await api.convertDevisToReservation(editingDevisId);
+        let result;
+        try {
+          result = await api.convertDevisToReservation(editingDevisId);
+        } catch (e) {
+          if (e?.code !== 'BEDS_OVER_CAPACITY') throw e;
+          const force = await confirm({
+            title: 'Lits au-delà de la capacité',
+            message: e.message,
+            confirmLabel: 'Forcer l\'enregistrement',
+            cancelLabel: 'Annuler',
+            confirmColor: 'warning',
+          });
+          if (!force) return;
+          result = await api.convertDevisToReservation(editingDevisId, { forceCapacity: true });
+        }
         if (result?.reservationId) {
           // Land on the saved reservation; "Annuler"/retour goes back to the calendar centered on it.
           navigate(`/reservations/${result.reservationId}?from=${encodeURIComponent('/calendar')}`);
@@ -4296,6 +4337,7 @@ export default function ReservationPage() {
       parsedTotalPrice={showStoredSummary ? null : parsedTotalPrice}
       accommodationDiscountedPriceDisplay={showStoredSummary ? storedSummary.accommodation : accommodationDiscountedPriceDisplay}
       onToggleExtraGuestOffered={(next) => updateForm({ extraGuestSurchargeOffered: next })}
+      onToggleCompositionSurchargeOffered={setPropertySurchargeOffered}
       onToggleOptionOffered={(optionId, next, propertyId) => {
         // Rule 17 — on a composed stay « offered » is the line's (property, article): only that line moves.
         if (propertyId != null) {

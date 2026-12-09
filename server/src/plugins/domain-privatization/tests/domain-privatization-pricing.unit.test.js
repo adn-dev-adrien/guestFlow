@@ -1,5 +1,5 @@
-// specs/reservations/domain-privatization.md rules 2, 13, 14, 15, 16, 16bis, 17, 18, 20 — the price of the whole domain: each property's normal engine price at its
-// maxGuests, the extra beds, the stay rules as information, the negotiated price, the lock, and a tourist tax per occupied property.
+// specs/reservations/domain-privatization.md rules 2, 13, 14, 15, 16, 16bis, 17, 18, 20 — the price of the whole domain: each property's normal engine price for the
+// people placed there (rule 13, amended 2026-12-08 by composed-stay-solo-parity rule 1; it was the maxGuests), the extra beds, the stay rules as information, the negotiated price, the lock, and a tourist tax per occupied property.
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -62,16 +62,16 @@ if (requirePlugins(['domain-privatization'])) {
 
   test.afterEach(() => { registry.discard(ID); registry.reset(); });
 
-  test('rule 13 — the price is the sum of each property\'s normal engine price at its maxGuests, whatever the number placed there', () => {
+  test('rule 13 (amended 2026-12-08, solo-parity rule 1) — the price is the sum of each property\'s normal engine price for the people placed there', () => {
     const db = seed();
     register(db);
-    const expected = priceOf(engine(db, 1, 6)) + priceOf(engine(db, 2, 4)) + priceOf(engine(db, 3, 2));
+    const expected = priceOf(engine(db, 1, 3)) + priceOf(engine(db, 2, 2)) + priceOf(engine(db, 3, 0));
     assert.equal(priceOf(engine(db, 1, 6)), 2 * 200 + 40, 'two guests above the four included: 20 € each, once');
     const quote = quoteOf(db);
     assert.equal(quote.composition.subtotal, expected);
     assert.equal(quote.totalPrice, expected);
-    const fewer = quoteOf(db, { stayComposition: composition([{ propertyId: 1, occupied: true, adults: 1 }, { propertyId: 2, occupied: false }, { propertyId: 3, occupied: false }]) });
-    assert.equal(fewer.totalPrice, expected, 'one person placed: the domain is rented full');
+    const six = quoteOf(db, { adults: 6, stayComposition: composition([{ propertyId: 1, occupied: true, adults: 6 }, { propertyId: 2, occupied: false }, { propertyId: 3, occupied: false }]) });
+    assert.equal(six.composition.subtotal, priceOf(engine(db, 1, 6)) + priceOf(engine(db, 2, 0)) + priceOf(engine(db, 3, 0)), 'six placed at Estiva: its surcharge, the others at base');
   });
 
   test('rule 13 — a blocked-only property is priced like an occupied one; the nights follow the seasons of every property', () => {
@@ -148,7 +148,7 @@ if (requirePlugins(['domain-privatization'])) {
     assert.equal(quote.composition.accommodationTotal, 700);
     assert.equal(quote.finalPrice, 700);
     assert.ok(quote.composition.lines.length >= 3);
-    assert.equal(quote.composition.subtotal, 900);
+    assert.equal(quote.composition.subtotal, 860);
   });
 
   test('rule 16bis — a negotiated price is shared over the properties on their own prices, the remainder on the last', () => {
@@ -192,14 +192,14 @@ if (requirePlugins(['domain-privatization'])) {
     assert.ok(share(half) > 0 && share(half) < share(full), `${share(half)} < ${share(full)}`);
   });
 
-  test('rule 18 — without a negotiated price the percentage base is the price the property is billed at (maxGuests, surcharge included), not the party placed', () => {
+  test('rule 18 — without a negotiated price the percentage base is the price the property is billed at for the party placed, surcharge included', () => {
     const db = seed();
     db.prepare('UPDATE properties SET basePriceIncludedGuests = 1, extraGuestPrice = 20 WHERE id = 3').run();
     register(db);
     const placed = composition([{ propertyId: 1, occupied: false }, { propertyId: 2, occupied: false }, { propertyId: 3, occupied: true, adults: 1 }]);
     const quote = quoteOf(db, { adults: 1, stayComposition: placed });
-    const billed = priceOf(engine(db, 3, 2));
-    assert.equal(billed, 2 * 80 + 20);
+    const billed = priceOf(engine(db, 3, 1));
+    assert.equal(billed, 2 * 80);
     const alone = calculateReservationQuote({
       ...FICHE, db, propertyId: 3, adults: 1, children: 0, teens: 0, babies: 0, platform: 'direct', customPrice: billed,
     });
@@ -218,7 +218,7 @@ if (requirePlugins(['domain-privatization'])) {
     const beds = 2 * 2 * 10;
     const quote = quoteOf(db, { adults: 4, stayComposition: placed, customPrice: 110 });
     const alone = calculateReservationQuote({
-      ...FICHE, db, propertyId: 3, adults: 2, children: 0, teens: 0, babies: 0, platform: 'direct', customPrice: (110 * billed) / (billed + beds + priceOf(engine(db, 1, 6)) + priceOf(engine(db, 2, 4))),
+      ...FICHE, db, propertyId: 3, adults: 2, children: 0, teens: 0, babies: 0, platform: 'direct', customPrice: (110 * billed) / (billed + beds + priceOf(engine(db, 1, 0)) + priceOf(engine(db, 2, 0))),
     });
     assert.equal(quote.composition.touristTax.perProperty[0].share, alone.touristTaxTotal);
   });

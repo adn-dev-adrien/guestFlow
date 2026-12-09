@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privatisation et multi chiffrés comme une location simple — résumé</title>
+<meta name="claude:search" content="Résumé de spec interactif pour une application de gestion d'hébergements : prix par logement d'une privatisation ou d'une location multiple, refus d'enregistrement avec forçage, arrivée anticipée et départ tardif par logement. On modifie les personnes placées, les horaires et les lits, et des fenêtres de dialogue simulées répondent. Arbitrages à choix multiple et résumé à copier.">
+
+<style>
+  :root {
+    --fir: #2F5D46; --fir-dark: #214131; --fir-tint: rgba(47,93,70,.08); --honey: #C99038;
+    --paper: #F8F5EF; --white: #FFF; --ink: #27251F; --muted: #6E6A5E; --divider: rgba(60,54,36,.1);
+    --success-soft: rgba(62,125,84,.12); --success-text: #2C5E3D;
+    --error: #A8433A; --error-soft: rgba(168,67,58,.1); --error-text: #8A3029;
+    --warning: #8F6A1D; --warning-soft: rgba(143,106,29,.12); --warning-text: #6E5216;
+    --info-soft: rgba(49,85,110,.1); --info-text: #31556E;
+    --r: 14px; --shadow: 0 3px 16px rgba(60,54,36,.09);
+    --sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    --serif: "Source Serif 4", "Source Serif Pro", Georgia, "Times New Roman", serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 400 16px/1.5 var(--sans); -webkit-text-size-adjust: 100%; }
+  main { max-width: 900px; margin: 0 auto; padding: 24px 12px 64px; }
+  @media (min-width: 600px) { main { padding: 32px 24px 80px; } }
+  h1 { font: 600 1.45rem/1.25 var(--serif); margin: 0 0 4px; }
+  h2 { font: 600 1.3rem/1.25 var(--serif); margin: 0 0 12px; }
+  h3 { font: 600 1rem/1.35 var(--sans); margin: 16px 0 8px; }
+  p { margin: 0 0 12px; max-width: 75ch; }
+  .muted { color: var(--muted); } .small { font-size: .875rem; }
+  .num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .card { background: var(--white); border-radius: var(--r); box-shadow: var(--shadow); padding: 16px; margin-bottom: 24px; }
+  @media (min-width: 600px) { .card { padding: 24px; } }
+  dl { margin: 0; display: grid; gap: 12px; } dt { font-weight: 600; } dd { margin: 2px 0 0; }
+  ul { margin: 4px 0 0; padding-left: 20px; } li { margin-bottom: 4px; }
+  .badge { display: inline-flex; align-items: center; border-radius: 999px; padding: 2px 10px; font: 600 .8rem/1.6 var(--sans); white-space: nowrap; }
+  .badge.success { background: var(--success-soft); color: var(--success-text); }
+  .badge.error { background: var(--error-soft); color: var(--error-text); }
+  .badge.warning { background: var(--warning-soft); color: var(--warning-text); }
+  .badge.info { background: var(--info-soft); color: var(--info-text); }
+  button { font: inherit; }
+  :focus-visible { outline: 2px solid var(--fir); outline-offset: 2px; }
+  .btn { min-height: 44px; padding: 0 16px; border-radius: 12px; border: 1px solid var(--divider); background: var(--white); color: var(--ink); font: 500 .95rem var(--sans); cursor: pointer; transition: background-color .15s ease-out; }
+  .btn:hover { background: var(--fir-tint); }
+  .btn.primary { background: var(--fir); border-color: var(--fir); color: #fff; }
+  .btn.primary:hover { background: var(--fir-dark); }
+  .btn.warning { background: var(--warning); border-color: var(--warning); color: #fff; }
+  .btn.danger { color: var(--error-text); border-color: transparent; }
+  .btn.text { border-color: transparent; color: var(--fir); }
+  .seg { display: inline-flex; border: 1px solid var(--divider); border-radius: 999px; padding: 3px; background: var(--white); margin: 0 0 12px; flex-wrap: wrap; }
+  .seg button { border: 0; background: none; font: 500 .875rem var(--sans); color: var(--muted); padding: 8px 14px; border-radius: 999px; min-height: 40px; cursor: pointer; }
+  .seg button[aria-pressed="true"] { background: var(--fir-tint); color: var(--fir); font-weight: 600; }
+
+  /* Tables → stacked rows on xs */
+  table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+  th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--divider); vertical-align: middle; }
+  th { font: 600 .74rem/1.3 var(--sans); letter-spacing: .09em; text-transform: uppercase; color: var(--muted); }
+  td.r, th.r { text-align: right; }
+  tfoot td { font-weight: 600; border-bottom: 0; }
+  @media (max-width: 599px) {
+    table.stack thead { display: none; }
+    table.stack tr { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 10px 0; border-bottom: 1px solid var(--divider); }
+    table.stack td { border: 0; padding: 0; }
+    table.stack td[data-l]::before { content: attr(data-l) " "; color: var(--muted); font-size: .8rem; }
+    table.stack td.name { grid-column: 1 / -1; font-weight: 600; }
+    table.stack tfoot tr { border-bottom: 0; }
+  }
+
+  /* Steppers */
+  .qty { display: inline-flex; align-items: center; border: 1px solid rgba(39,37,31,.23); border-radius: 12px; min-height: 44px; background: var(--white); }
+  .qty.error { border-color: var(--error); }
+  .qty button { width: 40px; height: 42px; border: 0; background: none; color: var(--fir); font: 500 1.2rem/1 var(--sans); cursor: pointer; border-radius: 10px; }
+  .qty button:hover { background: var(--fir-tint); }
+  .qty output { min-width: 2.2ch; text-align: center; font-variant-numeric: tabular-nums; font-weight: 500; }
+  .helper { font-size: .75rem; color: var(--muted); margin: 4px 0 0; }
+  .helper.error { color: var(--error-text); }
+  .srow { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--divider); }
+  .srow.sub { padding-left: 16px; }
+  .srow .cap { display: block; font-size: .78rem; color: var(--muted); overflow-wrap: anywhere; }
+  .srow .amt { font-variant-numeric: tabular-nums; white-space: nowrap; text-align: right; }
+  .srow .amt s { color: var(--muted); display: block; font-size: .8rem; }
+  .toggle { display: inline-flex; align-items: center; gap: 6px; font-size: .85rem; cursor: pointer; min-height: 44px; }
+  .toggle input { width: 18px; height: 18px; accent-color: var(--fir); }
+
+  /* Fake fiche */
+  .pagebar { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: var(--white); border: 1px solid var(--divider); border-radius: var(--r); padding: 8px 12px; margin-bottom: 12px; flex-wrap: wrap; }
+  .pagebar .title { font: 600 1.1rem/1.2 var(--serif); }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .field { display: inline-flex; flex-direction: column; gap: 2px; }
+  .field label { font-size: .75rem; color: var(--muted); }
+  .field input { min-height: 44px; border: 1px solid rgba(39,37,31,.23); border-radius: 12px; padding: 0 12px; font: 500 1rem var(--sans); font-variant-numeric: tabular-nums; background: var(--white); color: var(--ink); width: 120px; }
+  .log { margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: var(--paper); font-size: .875rem; min-height: 44px; }
+
+  /* Dialog */
+  .scrim { position: fixed; inset: 0; background: rgba(39,37,31,.32); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 20; }
+  .scrim.open { display: flex; }
+  .dialog { background: var(--white); border-radius: var(--r); box-shadow: 0 8px 32px rgba(60,54,36,.18); max-width: 460px; width: 100%; padding: 20px; }
+  .dialog h4 { font: 600 1.15rem/1.3 var(--serif); margin: 0 0 8px; }
+  .dialog .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; flex-wrap: wrap; }
+  @media (max-width: 599px) {
+    .scrim { padding: 0; align-items: stretch; }
+    .dialog { max-width: none; border-radius: 0; display: flex; flex-direction: column; }
+    .dialog .actions { margin-top: auto; flex-direction: column; padding-bottom: env(safe-area-inset-bottom); }
+    .dialog .actions .btn { width: 100%; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+  /* Arbitrages */
+  fieldset { border: 1px solid var(--divider); border-radius: 12px; padding: 12px 16px; margin: 0 0 16px; }
+  legend { font-weight: 600; padding: 0 6px; }
+  .choice { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; cursor: pointer; }
+  .choice input { margin-top: 4px; width: 18px; height: 18px; accent-color: var(--fir); flex: none; }
+  textarea { width: 100%; min-height: 90px; border: 1px solid var(--divider); border-radius: 12px; padding: 10px; font: .875rem/1.45 ui-monospace, Menlo, monospace; background: var(--paper); color: var(--ink); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Privatisation et multi chiffrés comme une location simple</h1>
+  <p class="muted small">Spec <code>specs/reservations/composed-stay-solo-parity.md</code> · 08/12/2026 · chiffres réels du devis de Charlotte (17 → 19/09/2027)</p>
+
+  <section class="card" aria-labelledby="s-resume">
+    <h2 id="s-resume">En bref</h2>
+    <dl>
+      <dt>Constat</dt>
+      <dd><ul>
+        <li><strong>Surcoût voyageur</strong> : en privatisation, chaque logement est facturé pour sa <em>capacité max</em> et non pour les personnes qu'on y place. La Granja de Charlotte accueille 11 personnes mais elle est facturée pour 13 (150 € au lieu de 50 €). Avec les tarifs réels, le moteur donne le même surcoût seul ou en privatisation <em>pour un même nombre de personnes</em> ; l'écart vient du nombre retenu.</li>
+        <li><strong>Lits</strong> : à l'enregistrement, la fiche garde le <em>total</em> des lits des 4 logements (7 doubles). Au rechargement, l'écran compare ce total aux 5 lits doubles de la seule Granja, et chaque nouvel enregistrement est refusé.</li>
+        <li><strong>Boucle</strong> : ce refus ne propose que « Compris ». Depuis « Enregistrer et quitter », on tourne en rond.</li>
+        <li><strong>Arrivée anticipée / départ tardif</strong> : calculés une seule fois, sur la nuit de la Granja.</li>
+      </ul></dd>
+      <dt>Ce qu'on propose</dt>
+      <dd><ul>
+        <li>Le surcoût s'affiche <strong>comme sur un devis simple</strong>, logement par logement : « Surcoût voyageurs — Granja · 1 pers. au-delà de 10 incluses × 25,00 €/nuit × 2 nuits », à l'écran et dans le PDF.</li>
+        <li>PDF et envoi par mail vérifiés <strong>de bout en bout</strong> en local (privatisation et multi, français et anglais) : lignes, total, nom du séjour dans le mail, PDF joint.</li>
+        <li>Chaque logement est chiffré <strong>exactement comme sa fiche seule</strong> avec les personnes placées dedans, en privatisation comme en multi. Un logement « Bloqué seulement » paie son prix de base.</li>
+        <li>Une fiche composée n'est plus jamais comparée aux lits du logement principal (sur la fiche comme au passage en « Accepté ») ; ses lits restent contrôlés logement par logement.</li>
+        <li>Un refus qu'on peut lever devient « <strong>Forcer l'enregistrement</strong> / <strong>Annuler</strong> » (les lits rejoignent la capacité). Un refus qu'on ne peut pas lever garde « Annuler ».</li>
+        <li>Arrivée anticipée et départ tardif sont calculés <strong>par logement occupé</strong>, chacun avec sa nuit, ses horaires et son réglage ; une seule ligne dans « Options du séjour », qui fait la somme et montre le détail.</li>
+      </ul></dd>
+      <dt>Ce qu'on ne fait pas</dt>
+      <dd>On ne déplace pas les personnes automatiquement pour baisser le prix. On ne permet pas de forcer des nuits déjà prises : la double réservation reste impossible.</dd>
+      <dt>Risque</dt>
+      <dd>Le devis de Charlotte (seule fiche composée en prod) baissera au prochain enregistrement : Granja 818 € → 718 €. Une arrivée à 15:00 facturera désormais 1 h à la Granja et à l'Estiva, qui ouvrent à 16:00, sauf si l'horaire par défaut devient 16:00 (arbitrage A1).</dd>
+      <dt>Arbitrages en attente</dt>
+      <dd>A1 heure par défaut d'une fiche composée · A2 « Quitter sans enregistrer » dans un refus · A3 offrir le surcoût par logement. Voir en bas de page.</dd>
+    </dl>
+  </section>
+
+  <!-- POINT 1 -->
+  <section class="card" aria-labelledby="s-p1">
+    <h2 id="s-p1">1 · Prix de chaque logement</h2>
+    <p class="small muted">Changez les personnes placées. « Aujourd'hui » facture chaque logement à sa capacité max ; « Proposé » le facture comme sa fiche seule.</p>
+    <table class="stack" id="p1">
+      <thead><tr><th>Logement</th><th>Placées</th><th class="r">Aujourd'hui</th><th class="r">Proposé</th></tr></thead>
+      <tbody></tbody>
+      <tfoot><tr><td class="name">Hébergement</td><td></td><td class="r num" id="p1-before" data-l="Aujourd'hui"></td><td class="r num" id="p1-after" data-l="Proposé"></td></tr></tfoot>
+    </table>
+    <h3>Sur la fiche — détaillé comme un devis simple</h3>
+    <p class="small muted">Aujourd'hui : « Granja — 2 nuits · saison Moyenne · dont 150,00 € pers. sup. ». Proposé :</p>
+    <div id="p1-fiche"></div>
+    <h3>Dans le PDF du devis</h3>
+    <table id="p1-pdf"><thead><tr><th>Désignation</th><th class="r">Qté</th><th class="r">Montant TTC</th></tr></thead><tbody></tbody></table>
+    <p class="helper">Tarifs de prod : Granja 334 €/nuit, 10 inclus, 25 €/nuit/pers. au-delà ; Estiva 179 € puis 93,08 € (dégressivité), 2 inclus, 15 € la 1re nuit puis 8 € ; Billard 140 € ; Annexe 220 € (sans surcoût).</p>
+  </section>
+
+  <!-- POINT 2-3 -->
+  <section class="card" aria-labelledby="s-p23">
+    <h2 id="s-p23">2-3 · Enregistrer sans tourner en rond</h2>
+    <div class="seg" role="group" aria-label="Fiche">
+      <button type="button" aria-pressed="true" data-fiche="composed">Devis de Charlotte (privatisation)</button>
+      <button type="button" aria-pressed="false" data-fiche="solo">Granja seule, lits tapés</button>
+    </div>
+    <div class="seg" role="group" aria-label="Version">
+      <button type="button" aria-pressed="false" data-ver="before">Aujourd'hui</button>
+      <button type="button" aria-pressed="true" data-ver="after">Proposé</button>
+    </div>
+    <div class="pagebar">
+      <span class="title" id="fiche-title">Privatisation du domaine</span>
+      <span class="row">
+        <button class="btn" type="button" id="leave">Quitter la fiche</button>
+        <button class="btn primary" type="button" id="save">Enregistrer</button>
+      </span>
+    </div>
+    <div class="row" id="solo-fields" hidden>
+      <div class="field"><label for="doubles">Lits doubles (Granja : 5)</label><input id="doubles" type="number" min="0" inputmode="numeric" value="7"></div>
+      <label class="toggle"><input type="checkbox" id="past"> Arrivée dans le passé (refus non forçable)</label>
+    </div>
+    <p class="small muted" id="composed-note">Lits enregistrés sur la fiche : 7 doubles, 9 simples (total des 4 logements). La Granja en a 5 doubles.</p>
+    <div class="log" id="log" aria-live="polite">Modifiez quelque chose puis enregistrez ou quittez.</div>
+  </section>
+
+  <!-- POINT 4 -->
+  <section class="card" aria-labelledby="s-p4">
+    <h2 id="s-p4">4 · Arrivée anticipée et départ tardif</h2>
+    <div class="row">
+      <div class="field"><label for="in">Arrivée</label><input id="in" type="time" value="14:00"></div>
+      <div class="field"><label for="out">Départ</label><input id="out" type="time" value="12:00"></div>
+      <label class="toggle"><input type="checkbox" id="billard-blocked"> Billard « Bloqué seulement »</label>
+    </div>
+    <table class="stack" id="p4">
+      <thead><tr><th>Logement</th><th>Horaires du logement</th><th class="r">Arrivée anticipée</th><th class="r">Départ tardif</th></tr></thead>
+      <tbody></tbody>
+      <tfoot>
+        <tr><td class="name">Proposé (somme)</td><td></td><td class="r num" id="p4-in" data-l="Arrivée"></td><td class="r num" id="p4-out" data-l="Départ"></td></tr>
+        <tr><td class="name muted">Aujourd'hui (Granja seule, horloge 15:00 / 10:00)</td><td></td><td class="r num muted" id="p4-in-b" data-l="Arrivée"></td><td class="r num muted" id="p4-out-b" data-l="Départ"></td></tr>
+      </tfoot>
+    </table>
+    <p class="helper">Mode proportionnel (réglage de prod) : heures d'avance ÷ fenêtre jusqu'au seuil « nuit entière » (arrivée 10:00 ; départ 17:00, Estiva 15:00) × prix de la nuit de référence du logement.</p>
+    <h3>Dans « Options du séjour »</h3>
+    <p id="p4-line" class="small"></p>
+  </section>
+
+  <!-- ARBITRAGES -->
+  <section class="card" aria-labelledby="s-arb">
+    <h2 id="s-arb">Arbitrages</h2>
+    <fieldset>
+      <legend>A1 · Heure par défaut d'une fiche composée</legend>
+      <label class="choice"><input type="radio" name="a1" value="Arrivée = la plus tardive des logements (16:00), départ = le plus tôt (10:00) : l'horaire par défaut ne facture rien" checked><span><strong>La plus tardive / le plus tôt (recommandé)</strong><br><span class="small muted">Arrivée 16:00 par défaut : rien n'est facturé tant qu'on ne choisit pas plus tôt. Choisir 15:00 facture 1 h à la Granja et à l'Estiva.</span></span></label>
+      <label class="choice"><input type="radio" name="a1" value="Arrivée = la plus tôt des logements (15:00), comme aujourd'hui"><span><strong>La plus tôt, comme aujourd'hui</strong><br><span class="small muted">La fiche s'ouvre à 15:00 et facture donc d'office 1 h à la Granja et à l'Estiva.</span></span></label>
+    </fieldset>
+    <fieldset>
+      <legend>A2 · Refus non forçable atteint depuis « Enregistrer et quitter »</legend>
+      <label class="choice"><input type="radio" name="a2" value="Le refus propose Annuler (rester) et Quitter sans enregistrer" checked><span><strong>« Annuler » + « Quitter sans enregistrer » (recommandé)</strong><br><span class="small muted">On sort en un clic sans repasser par « Modifications non enregistrées ».</span></span></label>
+      <label class="choice"><input type="radio" name="a2" value="Le refus propose seulement Annuler (rester sur la fiche)"><span><strong>« Annuler » seulement</strong><br><span class="small muted">On revient sur la fiche ; pour sortir, on choisit « Quitter sans enregistrer » dans la fenêtre suivante.</span></span></label>
+    </fieldset>
+    <fieldset>
+      <legend>A3 · Offrir le surcoût d'un logement</legend>
+      <label class="choice"><input type="radio" name="a3" value="Oui, une case « Offert » par logement, comme sur un devis simple" checked><span><strong>Oui, par logement (recommandé)</strong><br><span class="small muted">Même case « Offert » que sur un devis simple, sur la ligne de surcoût de chaque logement. Le PDF la range dans « Offert ».</span></span></label>
+      <label class="choice"><input type="radio" name="a3" value="Non, le surcoût d'une fiche composée ne s'offre pas"><span><strong>Non</strong><br><span class="small muted">Le détail s'affiche, sans case « Offert ».</span></span></label>
+    </fieldset>
+    <h3>Résumé à copier</h3>
+    <textarea id="copy-text" readonly aria-label="Résumé des choix"></textarea>
+    <div class="row" style="margin-top:8px"><button class="btn primary" type="button" id="copy">Copier</button><span class="small muted" id="copied" aria-live="polite"></span></div>
+  </section>
+</main>
+
+<div class="scrim" id="scrim" role="dialog" aria-modal="true" aria-labelledby="dlg-title">
+  <div class="dialog">
+    <h4 id="dlg-title"></h4>
+    <p id="dlg-msg"></p>
+    <div class="actions" id="dlg-actions"></div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const eur = (n) => n.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' });
+  const $ = (id) => document.getElementById(id);
+
+  /* ---------- Point 1 ---------- */
+  const props = [
+    { id: 'granja', name: 'Granja', max: 13, base: 668, inc: 10, sur: (n) => n * 25 * 2, placed: 11, season: 'saison Moyenne', cap: (n) => `${n} pers. au-delà de 10 incluses × 25,00 €/nuit × 2 nuits` },
+    { id: 'estiva', name: 'Estiva', max: 5, base: 272.08, inc: 2, sur: (n) => n * (15 + 8), placed: 5, season: 'Basse saison', cap: (n) => `${n} pers. au-delà de 2 incluses — 15,00 € la 1ʳᵉ nuit, puis 8,00 €/nuit` },
+    { id: 'billard', name: 'Billard', max: 4, base: 140, inc: 0, sur: () => 0, placed: 4, season: 'saison Moyenne' },
+    { id: 'annexe', name: 'Annexe Granja', max: 2, base: 220, inc: 0, sur: () => 0, placed: 2, season: 'saison Moyenne' },
+  ];
+  const priceFor = (p, people) => p.base + p.sur(Math.max(0, people - p.inc));
+  function renderP1() {
+    const body = $('p1').querySelector('tbody');
+    body.innerHTML = '';
+    let before = 0; let after = 0;
+    props.forEach((p) => {
+      const b = priceFor(p, p.max); const a = priceFor(p, p.placed);
+      before += b; after += a;
+      const tr = document.createElement('tr');
+      const err = p.placed > p.max;
+      tr.innerHTML = `<td class="name">${p.name}<div class="helper">${p.placed === 0 ? 'Bloqué seulement' : 'Occupé'} · capacité ${p.max}</div></td>
+        <td data-l="Placées"><span class="qty${err ? ' error' : ''}"><button type="button" aria-label="Retirer une personne">−</button><output>${p.placed}</output><button type="button" aria-label="Ajouter une personne">+</button></span>
+        ${err ? `<div class="helper error">${p.name} : ${p.max} personnes au plus.</div>` : ''}</td>
+        <td class="r num" data-l="Aujourd'hui">${eur(b)}</td>
+        <td class="r num" data-l="Proposé"><strong>${eur(a)}</strong>${a !== b ? `<div class="helper">${a < b ? '−' : '+'} ${eur(Math.abs(a - b))}</div>` : ''}</td>`;
+      const [minus, plus] = tr.querySelectorAll('button');
+      minus.onclick = () => { p.placed = Math.max(0, p.placed - 1); renderP1(); };
+      plus.onclick = () => { p.placed = Math.min(p.max + 1, p.placed + 1); renderP1(); };
+      body.appendChild(tr);
+    });
+    const offerOn = a3();
+    const fiche = []; const pdf = [];
+    props.forEach((p) => {
+      const n = Math.max(0, p.placed - p.inc); const sur = p.sur(n);
+      fiche.push(`<div class="srow"><span><strong>${p.name}</strong> <span class="badge ${p.placed ? 'success' : 'info'}">${p.placed ? 'Occupé' : 'Bloqué seulement'}</span><span class="cap">2 nuits · ${p.season}</span></span><span class="amt">${eur(p.base)}</span></div>`);
+      pdf.push(`<tr><td>${p.name} — 2 nuits · ${p.season}</td><td class="r num">2</td><td class="r num">${eur(p.base)}</td></tr>`);
+      if (sur > 0) {
+        const off = offerOn && p.offered;
+        fiche.push(`<div class="srow sub"><span>Surcoût voyageurs — ${p.name}<span class="cap">${p.cap(n)}</span>${offerOn ? `<label class="toggle"><input type="checkbox" data-offer="${p.id}" ${off ? 'checked' : ''}> Offert</label>` : ''}</span><span class="amt">${off ? `<s>${eur(sur)}</s>Offert` : eur(sur)}</span></div>`);
+        pdf.push(off
+          ? `<tr><td class="muted">Offert : Surcoût voyageurs (${n} pers. au-delà du tarif de base) — ${p.name}</td><td class="r num">${n}</td><td class="r num muted"><s>${eur(sur)}</s> 0,00&nbsp;€</td></tr>`
+          : `<tr><td>Surcoût voyageurs (${n} pers. au-delà du tarif de base) — ${p.name}</td><td class="r num">${n}</td><td class="r num">${eur(sur)}</td></tr>`);
+      }
+    });
+    $('p1-fiche').innerHTML = fiche.join('');
+    $('p1-pdf').querySelector('tbody').innerHTML = pdf.join('');
+    $('p1-fiche').querySelectorAll('[data-offer]').forEach((c) => c.onchange = () => { props.find((p) => p.id === c.dataset.offer).offered = c.checked; renderP1(); });
+    const offeredTotal = offerOn ? props.reduce((t, p) => t + (p.offered ? p.sur(Math.max(0, p.placed - p.inc)) : 0), 0) : 0;
+    after -= offeredTotal;
+    $('p1-before').textContent = eur(before);
+    $('p1-after').textContent = eur(after);
+  }
+  const a3 = () => (document.querySelector('input[name="a3"]:checked') || {}).value?.startsWith('Oui');
+
+  /* ---------- Dialog ---------- */
+  function dialog(title, msg, actions) {
+    return new Promise((resolve) => {
+      $('dlg-title').textContent = title; $('dlg-msg').textContent = msg;
+      const box = $('dlg-actions'); box.innerHTML = '';
+      actions.forEach((a) => {
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'btn ' + (a.cls || ''); b.textContent = a.label;
+        b.onclick = () => { $('scrim').classList.remove('open'); resolve(a.value); };
+        box.appendChild(b);
+      });
+      $('scrim').classList.add('open');
+      box.lastChild.focus();
+    });
+  }
+
+  /* ---------- Points 2-3 ---------- */
+  let fiche = 'composed'; let ver = 'after'; let dirty = true; let left = false;
+  const log = (t) => { $('log').textContent = t; };
+  document.querySelectorAll('[data-fiche]').forEach((b) => b.onclick = () => {
+    fiche = b.dataset.fiche; dirty = true; left = false;
+    document.querySelectorAll('[data-fiche]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    $('solo-fields').hidden = fiche !== 'solo'; $('composed-note').hidden = fiche !== 'composed';
+    $('fiche-title').textContent = fiche === 'solo' ? 'Granja' : 'Privatisation du domaine';
+    log('Modifiez quelque chose puis enregistrez ou quittez.');
+  });
+  document.querySelectorAll('[data-ver]').forEach((b) => b.onclick = () => {
+    ver = b.dataset.ver; dirty = true; left = false;
+    document.querySelectorAll('[data-ver]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    log('Modifiez quelque chose puis enregistrez ou quittez.');
+  });
+  ['doubles', 'past'].forEach((id) => $(id).addEventListener('input', () => { dirty = true; }));
+  const BED_MSG = 'Le nombre de lits saisi dépasse la capacité configurée du logement.';
+
+  // Returns 'saved' | 'stay' | 'quit'
+  async function save(fromLeave) {
+    const past = fiche === 'solo' && $('past').checked;
+    const bedsOver = fiche === 'composed' ? ver === 'before' : Number($('doubles').value) > 5;
+    if (past) {
+      if (ver === 'before') { await dialog('Conflit de réservation', 'Impossible de réserver dans le passé.', [{ label: 'Compris', value: 'stay', cls: 'primary' }]); return 'stay'; }
+      const acts = [{ label: 'Annuler', value: 'stay', cls: fromLeave && a2() ? 'text' : 'primary' }];
+      if (fromLeave && a2()) acts.push({ label: 'Quitter sans enregistrer', value: 'quit', cls: 'danger' });
+      return dialog('Conflit de réservation', 'Impossible de réserver dans le passé.', acts);
+    }
+    if (bedsOver) {
+      if (ver === 'before') { await dialog('Conflit de réservation', BED_MSG, [{ label: 'Compris', value: 'stay', cls: 'primary' }]); return 'stay'; }
+      const r = await dialog('Lits au-delà de la capacité', `${$('doubles').value} lits doubles pour 5 à la Granja. Forcer l'enregistrement ?`,
+        [{ label: 'Annuler', value: 'stay', cls: 'text' }, { label: "Forcer l'enregistrement", value: 'saved', cls: 'warning' }]);
+      if (r === 'saved') dirty = false;
+      return r;
+    }
+    dirty = false; return 'saved';
+  }
+  const a2 = () => document.querySelector('input[name="a2"]:checked').value.includes('Quitter');
+
+  $('save').onclick = async () => {
+    if (left) { log('Vous avez quitté la fiche. Rechargez la page de démonstration.'); return; }
+    const r = await save(false);
+    log(r === 'saved' ? 'Enregistré. Réenregistrer fonctionne aussi.' : (ver === 'before' ? 'Refusé. Toujours refusé à chaque nouvel essai.' : 'Annulé : rien n\'est enregistré, vos modifications restent sur la fiche.'));
+  };
+  $('leave').onclick = async () => {
+    if (left) return;
+    if (!dirty) { left = true; log('Fiche quittée.'); return; }
+    let loops = 0;
+    for (;;) {
+      const choice = await dialog('Modifications non enregistrées', 'Enregistrer avant de quitter ?', [
+        { label: 'Rester sur la page', value: 'stay', cls: 'text' },
+        { label: 'Quitter sans enregistrer', value: 'quit', cls: 'danger' },
+        { label: 'Enregistrer et quitter', value: 'save', cls: 'primary' },
+      ]);
+      if (choice === 'stay') { log('Vous restez sur la fiche.'); return; }
+      if (choice === 'quit') { left = true; log('Fiche quittée sans enregistrer.'); return; }
+      const r = await save(true);
+      if (r === 'saved') { left = true; log('Enregistré puis fiche quittée.'); return; }
+      if (r === 'quit') { left = true; log('Fiche quittée sans enregistrer.'); return; }
+      if (ver === 'after') { log('Annulé : vous restez sur la fiche, modifications gardées, sans redemande.'); return; }
+      loops += 1;
+      log(`Aujourd'hui : « Compris » vous ramène… et quitter redemande d'enregistrer (tour n° ${loops}).`);
+      if (loops >= 3) return;
+    }
+  };
+
+  /* ---------- Point 4 ---------- */
+  const timed = [
+    { id: 'granja', name: 'Granja', inDef: 16, outDef: 10, inThr: 10, outThr: 17, night: 334 },
+    { id: 'estiva', name: 'Estiva', inDef: 16, outDef: 10, inThr: 10, outThr: 15, night: 179 },
+    { id: 'billard', name: 'Billard', inDef: 15, outDef: 10, inThr: 10, outThr: 17, night: 70 },
+    { id: 'annexe', name: 'Annexe Granja', inDef: 15, outDef: 10, inThr: 10, outThr: 17, night: 110 },
+  ];
+  const hours = (v) => { const [h, m] = String(v || '').split(':').map(Number); return Number.isFinite(h) ? h + (m || 0) / 60 : null; };
+  const hh = (h) => `${String(Math.floor(h)).padStart(2, '0')}:${String(Math.round((h % 1) * 60)).padStart(2, '0')}`;
+  function early(req, def, thr, night) { if (req == null || req >= def) return 0; if (req <= thr) return night; return night * Math.min(1, (def - req) / (def - thr)); }
+  function late(req, def, thr, night) { if (req == null || req <= def) return 0; if (req >= thr) return night; return night * Math.min(1, (req - def) / (thr - def)); }
+  const round = (n) => Math.round(n * 100) / 100;
+  function renderP4() {
+    const inH = hours($('in').value); const outH = hours($('out').value);
+    const body = $('p4').querySelector('tbody'); body.innerHTML = '';
+    let sIn = 0; let sOut = 0; const parts = [];
+    timed.forEach((p) => {
+      const blocked = p.id === 'billard' && $('billard-blocked').checked;
+      const e = blocked ? 0 : round(early(inH, p.inDef, p.inThr, p.night));
+      const l = blocked ? 0 : round(late(outH, p.outDef, p.outThr, p.night));
+      sIn += e; sOut += l;
+      if (e || l) parts.push(`${p.name} ${eur(e + l)}`);
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td class="name">${p.name}${blocked ? ' <span class="badge info">Bloqué seulement</span>' : ''}</td>
+        <td class="small muted" data-l="">${hh(p.inDef)} → ${hh(p.outDef)} · nuit ${eur(p.night)}</td>
+        <td class="r num" data-l="Arrivée">${e ? eur(e) : '—'}</td><td class="r num" data-l="Départ">${l ? eur(l) : '—'}</td>`;
+      body.appendChild(tr);
+    });
+    $('p4-in').textContent = eur(round(sIn)); $('p4-out').textContent = eur(round(sOut));
+    const g = timed[0];
+    $('p4-in-b').textContent = eur(round(early(inH, 15, g.inThr, g.night)));
+    $('p4-out-b').textContent = eur(round(late(outH, 10, g.outThr, g.night)));
+    const lines = [];
+    if (sIn) lines.push(`<strong>Arrivée anticipée</strong> <span class="num">${eur(round(sIn))}</span>`);
+    if (sOut) lines.push(`<strong>Départ tardif</strong> <span class="num">${eur(round(sOut))}</span>`);
+    $('p4-line').innerHTML = lines.length ? `${lines.join(' · ')}<br><span class="muted">${parts.join(' · ')}</span>` : '<span class="muted">Aucune ligne : horaires par défaut.</span>';
+  }
+  ['in', 'out', 'billard-blocked'].forEach((id) => $(id).addEventListener('input', renderP4));
+  renderP4();
+
+  /* ---------- Arbitrages ---------- */
+  function renderCopy() {
+    const v = (n) => document.querySelector(`input[name="${n}"]:checked`).value;
+    $('copy-text').value = `Arbitrages composed-stay-solo-parity (08/12/2026)\nA1 — ${v('a1')}\nA2 — ${v('a2')}\nA3 — ${v('a3')}`;
+    if (v('a1').startsWith('Arrivée = la plus tôt')) { $('in').value = '15:00'; } else if ($('in').value === '15:00') { $('in').value = '16:00'; }
+    renderP4();
+  }
+  document.querySelectorAll('input[name="a1"], input[name="a2"]').forEach((r) => r.addEventListener('change', renderCopy));
+  document.querySelectorAll('input[name="a3"]').forEach((r) => r.addEventListener('change', () => { renderP1(); renderCopy(); }));
+  renderP1(); renderCopy(); $('in').value = '14:00'; renderP4();
+  $('copy').onclick = async () => {
+    try { await navigator.clipboard.writeText($('copy-text').value); } catch { $('copy-text').select(); document.execCommand('copy'); }
+    $('copied').textContent = 'Copié';
+    setTimeout(() => { $('copied').textContent = ''; }, 2000);
+  };
+})();
+</script>
+</body>
+</html>

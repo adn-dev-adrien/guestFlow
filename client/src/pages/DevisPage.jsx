@@ -128,7 +128,21 @@ export default function DevisPage() {
     });
     if (!ok) return;
     try {
-      const result = await api.convertDevisToReservation(devis.id);
+      let result;
+      try {
+        result = await api.convertDevisToReservation(devis.id);
+      } catch (e) {
+        if (e?.code !== 'BEDS_OVER_CAPACITY') throw e;
+        const force = await confirm({
+          title: 'Lits au-delà de la capacité',
+          message: e.message,
+          confirmLabel: 'Forcer l\'enregistrement',
+          cancelLabel: 'Annuler',
+          confirmColor: 'warning',
+        });
+        if (!force) return;
+        result = await api.convertDevisToReservation(devis.id, { forceCapacity: true });
+      }
       navigate(`/reservations/${result.reservationId}`);
     } catch (e) {
       showError(e.message || 'Erreur lors de la conversion du devis.');

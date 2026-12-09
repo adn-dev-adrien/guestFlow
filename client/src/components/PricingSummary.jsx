@@ -4,6 +4,7 @@ import RefreshIcon from '@mui/icons-material/Refresh';
 import StatusBadge from './StatusBadge';
 import { HeldContext, SummaryCard, SummaryRow, SummaryGroupLabel, OfferButton, OfferedAmount } from './fiche/SummaryRows';
 import CompositionLines from './reservation/CompositionLines';
+import ExtraGuestRow from './ExtraGuestRow';
 import { formatCurrency, displayDate } from '../utils/formatters';
 import { touchHitArea } from '../utils/touchHitArea';
 import { COMPLEMENT_LABELS, COMPLEMENT_BREAKDOWN_LABELS } from '../constants/complements';
@@ -13,33 +14,6 @@ import { COMPLEMENT_LABELS, COMPLEMENT_BREAKDOWN_LABELS } from '../constants/com
 // toggle the user can click to flip the line in/out of Complément directly from the summary.
 // `active=false` renders a faded "+ compl." hint instead of the bold "compl." chip so the
 // user discovers the affordance without it being visually loud.
-/**
- * One extra-guest supplement row: label + caption on the left, optional chip, « Offrir » toggle and the
- * amount (struck through when offered) on the right. `onToggleOffered = null` → no toggle (a part the
- * platform already billed can't be offered).
- */
-function ExtraGuestRow({ label, caption, amount, offered, onToggleOffered, chip = null }) {
-  const held = useContext(HeldContext);
-  return (
-    <>
-      <Divider />
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 1 }}>
-        <Box sx={{ flex: 1, minWidth: 0 }}>
-          <Typography variant="body2" component="div" color="text.secondary">
-            {label}
-            {chip && <Box component="span" sx={{ ml: 1 }}>{chip}</Box>}
-          </Typography>
-          <Typography variant="caption" color="text.secondary">{caption}</Typography>
-        </Box>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexShrink: 0 }}>
-          {onToggleOffered && <OfferButton offered={offered} onClick={onToggleOffered} disabled={held} />}
-          <OfferedAmount amount={amount} offered={offered} />
-        </Box>
-      </Box>
-    </>
-  );
-}
-
 // specs/pricing/pricing-components.md rule 108 — an offered paid line whose money was refunded stays offered: sold again, it is a new line.
 const REFUNDED_SUFFIX = ' · remboursée';
 
@@ -108,6 +82,7 @@ function getLineSplit(line, totalPrice) {
  *   parsedTotalPrice               number|null — engine accommodation price (struck when discounted)
  *   accommodationDiscountedPriceDisplay   string — effective accommodation price shown in green
  *   onToggleExtraGuestOffered(next)
+ *   onToggleCompositionSurchargeOffered(propertyId, next)  — offer / bill the extra-guest surcharge of one property of a composed stay
  *   onToggleOptionOffered(optionId, next)
  *   onToggleCustomOptionOffered(customKey, next)
  *   onToggleResourceOffered(resourceId, next)
@@ -143,6 +118,7 @@ export default function PricingSummary({
   parsedTotalPrice,
   accommodationDiscountedPriceDisplay,
   onToggleExtraGuestOffered,
+  onToggleCompositionSurchargeOffered,
   onToggleOptionOffered,
   onToggleCustomOptionOffered,
   onToggleResourceOffered,
@@ -361,7 +337,7 @@ export default function PricingSummary({
 
           {/* specs/reservations/domain-privatization.md rule 16 — a composed stay: one line per part, struck under a negotiated price. */}
           {quote?.composition && (
-            <CompositionLines composition={quote.composition} struck={form.customPrice !== '' && form.customPrice != null} />
+            <CompositionLines composition={quote.composition} struck={form.customPrice !== '' && form.customPrice != null} onToggleExtraGuestsOffered={onToggleCompositionSurchargeOffered} />
           )}
 
           {hasExtraGuestSurcharge && extraGuestInBrutCount > 0 && extraGuestInBrutAmount > 0 && (
@@ -439,7 +415,8 @@ export default function PricingSummary({
                 // and must NOT display the "nuit complète" / "Xh suppl." hint.
                 const isAuto = Number(opt?.autoEnabled || 0) === 1;
                 let autoHint = '';
-                if (isAuto) {
+                // A composed stay's line sums properties with their own hours: their amounts below say it, one hour count would not.
+                if (isAuto && !(Array.isArray(so.perProperty) && so.perProperty.length > 0)) {
                   if (so.autoFullNightApplied) autoHint = 'nuit complète';
                   else if (so.autoExtraHours > 0) autoHint = `${Number(so.autoExtraHours).toFixed(1).replace('.0', '')}h suppl.`;
                 }
@@ -520,6 +497,12 @@ export default function PricingSummary({
                       {autoHint && (
                         <Typography variant="caption" color="text.secondary" sx={{ fontStyle: 'italic', width: '100%' }}>
                           {autoHint}
+                        </Typography>
+                      )}
+                      {/* specs/reservations/composed-stay-solo-parity.md rule 11 — the stay's early arrival / late departure is the sum of each property's own: « Granja 111,33 € · Estiva 59,67 € ». */}
+                      {Array.isArray(so.perProperty) && so.perProperty.length > 0 && (
+                        <Typography variant="caption" color="text.secondary" data-testid="timed-per-property" sx={{ width: '100%', overflowWrap: 'anywhere' }}>
+                          {so.perProperty.map((part) => `${part.propertyName} ${formatCurrency(Number(part.amount || 0))}`).join(' · ')}
                         </Typography>
                       )}
                       {isIncludedInRate && (

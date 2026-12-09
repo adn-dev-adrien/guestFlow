@@ -173,7 +173,7 @@ if (requirePlugins(['domain-privatization', 'hourly-resources'])) {
     const range = nextRange();
     const id = createDevis(range);
     const devis = db.prepare('SELECT * FROM reservations WHERE id = ?').get(id);
-    assert.deepEqual([devis.checkInTime, devis.checkOutTime], ['15:00', '11:00']);
+    assert.deepEqual([devis.checkInTime, devis.checkOutTime], ['16:00', '10:00'], 'the latest default check-in, the earliest default check-out (solo-parity rule 12)');
     db.prepare("INSERT OR IGNORE INTO resources (id, name, quantity, price, priceType) VALUES (3, 'Bain nordique', 1, 0, 'hourly')").run();
     const add = (date, start, end) => db.prepare("INSERT INTO resource_bookings (resourceId, reservationId, clientName, date, startTime, endTime) VALUES (3, NULL, 'Marie', ?, ?, ?)").run(date, start, end);
     const real = createOutsideOffer({ db, bookings: {}, occupancy: {}, holds: {}, terms: {}, notify() {} });
@@ -181,7 +181,7 @@ if (requirePlugins(['domain-privatization', 'hourly-resources'])) {
     add(range.startDate, '10:00', '11:00');
     add(range.endDate, '18:00', '19:00');
     assert.equal(conversion.refuse(devis), null, 'the morning of the arrival and the evening of the departure are outside the event');
-    add(range.endDate, '10:00', '12:00');
+    add(range.endDate, '09:00', '12:00');
     assert.equal(conversion.refuse(devis).details.resourceBookings.length, 1, 'a session still running at check-out is a conflict');
   });
 

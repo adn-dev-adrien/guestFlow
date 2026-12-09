@@ -1,0 +1,1 @@
+- `privatization_properties.extraGuestSurchargeOffered INTEGER NOT NULL DEFAULT 0` — added idempotently by the `domain-privatization` plugin; existing rows read 0 (the surcharge stays billed). A saved composed fiche is re-priced for the people placed at its next save (a privatization property used to be billed for its maximum capacity).

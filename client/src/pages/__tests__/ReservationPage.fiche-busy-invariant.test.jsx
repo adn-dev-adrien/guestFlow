@@ -134,7 +134,7 @@ const OUTSIDE_POLICY = [
   [/Select value=\{form.status/, 'held (FormControl disabled={saveBlocked})'],
   [/ToggleButtonGroup|onChange=\{\(e, next\) => \{ if \(next\) updateForm\(\{ pdfLanguage/, 'free (devis PDF language)'],
   [/PricingNotices .*actionDisabled=\{saveBlocked\}.*onAction/, 'held (actionDisabled={saveBlocked})'],
-  [/onToggle(ExtraGuest|Option|CustomOption|Resource)Offered|onToggle\w*InComplement|onRefreshTouristTax/, 'held (PricingSummary heldReason while saveBlocked; §3 and §9)'],
+  [/onToggle(ExtraGuest|Option|CustomOption|Resource|CompositionSurcharge)Offered|onToggle\w*InComplement|onRefreshTouristTax/, 'held (PricingSummary heldReason while saveBlocked; §3 and §9)'],
   [/onBack=\{goBackToOrigin\}|onCancel=\{goBackToOrigin\}/, 'navigation (guarded when dirty)'],
   [/onSave=\{isClosedFiche/, 'held (saveDisabled includes saveBlocked)'],
   [/onReservationChanged/, 'server write + full reload (spinner)'],

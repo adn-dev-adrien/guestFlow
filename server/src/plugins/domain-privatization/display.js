@@ -60,14 +60,15 @@ function createDisplay({ db, model }) {
     return stored.properties.filter((p) => p.occupied).reduce((sum, p) => sum + (known.get(p.propertyId) || 0), 0);
   }
 
-  // Rules 8, 21 — the event's arrival is the earliest default check-in of its properties: the whole domain for a privatization, the chosen ones for a multi stay.
+  // Rules 8, 21 (amended 2026-12-08 by composed-stay-solo-parity rule 12) — the event's arrival is the latest default check-in of its occupied or chosen properties.
   // The windows of the guest app and of the gate read it, not the lead property's own.
   function defaultCheckInOf(_db, reservationId) {
     const stored = model.stored(reservationId);
     if (!stored) return null;
     const known = model.establishmentProperties();
-    const chosen = new Set(stored.properties.map((p) => p.propertyId));
-    return defaultTimesOf(stored.mode === 'multi' ? known.filter((p) => chosen.has(p.id)) : known).checkInTime;
+    const chosen = new Set(stored.properties.filter((p) => stored.mode === 'multi' || p.occupied).map((p) => p.propertyId));
+    const included = known.filter((p) => chosen.has(p.id));
+    return defaultTimesOf(included.length ? included : known).checkInTime;
   }
 
   const markDeclared = (reservationId, propertyId, declared) => model.setDeclared(reservationId, propertyId, declared);
