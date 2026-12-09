@@ -26,7 +26,7 @@ function displayFor(mode, names) {
   };
 }
 
-const { roundMoney, toCents, fromCentsStrict } = sdk.coreModule('money');
+const { roundMoney, toCents, fromCentsStrict, allocateCents } = sdk.coreModule('money');
 const { allocateDiscount } = sdk.coreModule('pricing');
 const { formatEuros } = sdk.coreModule('reservationLedger');
 
@@ -539,14 +539,21 @@ function createComposer({ db, model, schedule }) {
     });
     savedDetail.set(detail, savedOf(perProperty));
     // Composed-stay-solo-parity rule 4 — what the core's TOURIST TAX step asks once it knows the nights' part of the stay discount (`nightsShareCents`, of the composed nights
-    // without the surcharge of the properties): spread over EVERY priced property pro rata of its nights (a blocked property's and an extra bed's share owes no tax and is dropped), each percentage-mode one re-quoted on its lowered base. A fresh composition
+    // without the surcharge of the properties): spread over EVERY priced property pro rata of its nights (a blocked property's and an extra bed's share owes no tax and is dropped; under a negotiated price each weighs its share of it), each percentage-mode one re-quoted on its lowered base. A fresh composition
     // answers, registered like the first, so the saved parts and the card carry the lowered figures; null when the discount takes nothing off a property's base.
-    const taxAfterStayDiscount = (nightsShareCents) => {
+    // Pricing-r3-2 — a frozen tax keeps its total (`frozenTotal`, euros): the rows and the saved parts are scaled to it, largest remainder to the cent, so rows = parts = total.
+    const taxAfterStayDiscount = (nightsShareCents, frozenTotal = null) => {
       const share = Math.round(Number(nightsShareCents) || 0);
-      if (!(share > 0) || !(priced.length > 0)) return null;
-      const weights = [...priced.map((p) => p.baseCents), ...bedCents];
-      const allocated = negotiatedShares(weights, fromCentsStrict(share));
-      const rows = taxRowsOf(allocated.slice(0, priced.length));
+      const frozen = frozenTotal !== null && frozenTotal !== undefined && Number.isFinite(Number(frozenTotal));
+      if (!(priced.length > 0) || (!(share > 0) && !frozen)) return null;
+      // Pricing-r3-1 — every priced part weighs in; under a negotiated price each one weighs its share of it (what its own fiche takes the discount on).
+      const weights = shares || [...priced.map((p) => p.baseCents), ...bedCents];
+      const allocated = share > 0 ? negotiatedShares(weights, fromCentsStrict(share)) : null;
+      let rows = taxRowsOf(allocated ? allocated.slice(0, priced.length) : null);
+      if (frozen) {
+        const scaled = allocateCents(toCents(frozenTotal), rows.map((row) => toCents(row.share)));
+        if (scaled.some((cents) => cents > 0)) rows = rows.map((row, i) => ({ ...row, share: fromCentsStrict(scaled[i]), amount: fromCentsStrict(scaled[i]) }));
+      }
       const lowered = { total: totalOf(rows), perProperty: rows };
       const next = { ...detail, touristTax: lowered };
       savedDetail.set(next, savedOf(rows));

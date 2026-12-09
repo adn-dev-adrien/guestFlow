@@ -180,7 +180,7 @@ const step = {
     // `composedTax` rides the context beyond `provides`: a computed composition for the quote's `composition`, never a stored sale figure (storedSaleFigures keeps what `provides` names).
     // Composed-stay-solo-parity rule 13 — the stay discount's nights part lowers each property's percentage base as it does on its own fiche: the composer re-quotes its parts.
     const composedTax = composedStay && typeof composedStay.taxAfterStayDiscount === 'function'
-      ? composedStay.taxAfterStayDiscount(stayDiscountLodgingShareCents) : null;
+      ? composedStay.taxAfterStayDiscount(stayDiscountLodgingShareCents, freezeTouristTax ? roundMoney(Number(frozenTouristTaxTotal || 0)) : null) : null;
     if (composedStay && !freezeTouristTax) {
       touristTaxBreakdown.touristTaxTotal = roundMoney(Number((composedTax || composedStay.touristTax).total || 0));
       touristTaxBreakdown.touristTaxRate = 0;
