@@ -572,6 +572,13 @@
         "sessionMailFacts"
       ],
       "names": {}
+    },
+    {
+      "version": "2.69.0",
+      "modules": [
+        "paymentCoverage"
+      ],
+      "names": {}
     }
   ]
 }

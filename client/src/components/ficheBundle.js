@@ -18,7 +18,10 @@ export { default as SasAnswerButtons } from './sas/SasAnswerButtons';
 export { default as SasIntroDateRow } from './sas/SasIntroDateRow';
 export { default as SasQtyRow } from './sas/SasQtyRow';
 export { default as SasRecapFrame } from './sas/SasRecapFrame';
-export { SummaryCard, SummaryRow, SummaryGroupLabel, OfferButton, OfferedAmount } from './fiche/SummaryRows';
+export {
+  SummaryCard, SummaryRow, SummaryGroupLabel, OfferButton, OfferedAmount, CoverageFrame,
+} from './fiche/SummaryRows';
+export { default as PaymentCoverageChips } from './fiche/PaymentCoverageChips';
 export { SasToggleList, SasToggleRow } from './sas/SasToggleList';
 export { default as resolveDuplicateClient } from '../utils/resolveDuplicateClient';
 export { default as PageTabs } from './PageTabs';

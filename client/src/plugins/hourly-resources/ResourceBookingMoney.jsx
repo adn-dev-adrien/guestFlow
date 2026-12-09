@@ -10,8 +10,8 @@ import {
   Alert, Box, Button, Divider, Stack, TextField, Typography,
 } from '@mui/material';
 import {
-  AdjustedPriceBlock, FicheSectionCard, OfferButton, OfferedAmount, OptionRow, PaymentLedger, ReservationFormProvider, StatusBadge, SummaryCard, SummaryGroupLabel,
-  SummaryRow, formatCurrency, usePaymentLedgerPanels,
+  AdjustedPriceBlock, CoverageFrame, FicheSectionCard, OfferButton, OfferedAmount, OptionRow, PaymentCoverageChips, PaymentLedger, ReservationFormProvider, StatusBadge, SummaryCard,
+  SummaryGroupLabel, SummaryRow, formatCurrency, usePaymentLedgerPanels,
 } from '../sdk';
 import BookingInvoiceBlock from './BookingInvoiceBlock';
 import OfferedTimeField from './OfferedTimeField';
@@ -117,7 +117,7 @@ const parseTyped = (raw) => {
 };
 
 export function FinanceCard({
-  form, fiche, summary, editable, onRefresh, onSubmitMark, onModifySettlement, invoice,
+  form, fiche, summary, editable, onRefresh, onSubmitMark, onModifySettlement, invoice, legacyPayment = null, onTakeBackPayment,
 }) {
   const { values, patch, dirty } = form;
   const panels = usePaymentLedgerPanels();
@@ -228,6 +228,16 @@ export function FinanceCard({
               </Stack>
             ) : null}
           />
+          {legacyPayment && (
+            <Box data-testid="legacy-payment" sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', columnGap: 1.5, mt: 1 }}>
+              <Typography variant="body2" color="text.secondary">
+                {legacyPayment.label || 'Moyen non saisi'} · {dayMonth(legacyPayment.paidAt)} · {formatCurrency(legacyPayment.amount)}
+              </Typography>
+              {editable && (
+                <Button size="small" color="inherit" onClick={onTakeBackPayment} disabled={invoice.busy || dirty} sx={{ minHeight: 44 }}>Retirer le paiement</Button>
+              )}
+            </Box>
+          )}
         </Box>
 
         {showInvoice && (
@@ -284,16 +294,18 @@ function AdjustedSessionRow({ session }) {
 }
 
 // Rule 36 — the groups of the summary by moment, as the stay's summary draws its complement buckets: what was sold at that moment, then the bucket's total (loud while owed).
-function BucketGroup({ bucket }) {
+function BucketGroup({ bucket, covered }) {
   const owed = bucket.remainingCents > 0;
   return (
     <Box data-testid={`summary-group-${bucket.key}`} sx={{ display: 'grid', gap: 0.75, pt: 0.5 }}>
       <SummaryGroupLabel>{bucket.group}</SummaryGroupLabel>
       {bucket.lines.map((line) => (
-        <Box key={line.lineId} sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1 }}>
-          <Typography variant="body2" color="text.secondary" sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>{line.label}{line.quantity > 1 ? ` ×${line.quantity}` : ''}</Typography>
-          <OfferedAmount amount={euros(line.totalCents)} offered={line.offered} />
-        </Box>
+        <CoverageFrame key={line.lineId} coverage={covered(line.coverage)}>
+          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1 }}>
+            <Typography variant="body2" color="text.secondary" sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>{line.label}{line.quantity > 1 ? ` ×${line.quantity}` : ''}</Typography>
+            <OfferedAmount amount={euros(line.totalCents)} offered={line.offered} />
+          </Box>
+        </CoverageFrame>
       ))}
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1 }}>
         <Typography variant="body2" sx={{ color: owed ? 'error.main' : 'text.secondary', fontWeight: owed ? 600 : 400 }}>{bucket.label}</Typography>
@@ -327,19 +339,21 @@ export function SessionSummary({
   const inMoments = new Set(moments.flatMap((bucket) => bucket.lines.map((line) => line.lineId)));
   const bookedOptions = summary.options.filter((option) => option.lineId == null || !inMoments.has(option.lineId));
   const showPaid = !isNew && !dirty && stored;
+  // Rule 11 — what paid a line is the stored fiche's: a draft on screen or a booking to create shows none.
+  const covered = (coverage) => (showPaid ? coverage : null);
   return (
     <SummaryCard subtitle={subtitle}>
       <Box aria-busy={pricePending || undefined} sx={{ display: 'grid', gap: 1, opacity: pricePending ? 0.55 : 1, transition: 'opacity 150ms ease-out', '@media (prefers-reduced-motion: reduce)': { transition: 'none' } }}>
         {moments.length > 0 && <SummaryGroupLabel>Séance</SummaryGroupLabel>}
         {session && (
-          <Box>
+          <CoverageFrame coverage={covered(session.coverage)}>
             <AdjustedSessionRow session={session} />
             {session.detail && (
               <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
                 <Typography variant="caption" color="text.secondary">({session.detail})</Typography>
               </Box>
             )}
-          </Box>
+          </CoverageFrame>
         )}
         {priceError && (
           <Box sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', columnGap: 1 }}>
@@ -359,23 +373,25 @@ export function SessionSummary({
           />
         </Box>
         {summary.equipment && summary.equipment.totalCents > 0 && (
-          <SummaryRow label={`${summary.equipment.label} × ${summary.equipment.quantity}`} amount={euros(summary.equipment.totalCents)} />
+          <SummaryRow label={`${summary.equipment.label} × ${summary.equipment.quantity}`} amount={euros(summary.equipment.totalCents)} coverage={covered(summary.equipment.coverage)} />
         )}
         {bookedOptions.length > 0 && (
           <Box sx={{ display: 'grid', gap: 0.75, pt: 0.5 }}>
             <SummaryGroupLabel>Options</SummaryGroupLabel>
             {bookedOptions.map((option) => (
-              <Box key={option.articleRef} sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1 }}>
-                <Typography variant="body2" color="text.secondary" sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>{option.label}{option.quantity > 1 ? ` ×${option.quantity}` : ''}</Typography>
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                  <OfferButton offered={option.offered} onClick={() => setOption(option.articleRef, { offered: !option.offered })} disabled={!editable} />
-                  <OfferedAmount amount={euros(option.offered ? option.catalogueCents : option.totalCents)} offered={option.offered} />
+              <CoverageFrame key={option.articleRef} coverage={covered(option.coverage)}>
+                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1 }}>
+                  <Typography variant="body2" color="text.secondary" sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>{option.label}{option.quantity > 1 ? ` ×${option.quantity}` : ''}</Typography>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                    <OfferButton offered={option.offered} onClick={() => setOption(option.articleRef, { offered: !option.offered })} disabled={!editable} />
+                    <OfferedAmount amount={euros(option.offered ? option.catalogueCents : option.totalCents)} offered={option.offered} />
+                  </Box>
                 </Box>
-              </Box>
+              </CoverageFrame>
             ))}
           </Box>
         )}
-        {moments.map((bucket) => <BucketGroup key={bucket.key} bucket={bucket} />)}
+        {moments.map((bucket) => <BucketGroup key={bucket.key} bucket={bucket} covered={covered} />)}
         <Box sx={{ display: 'grid', gap: 0.5, pt: 0.5 }}>
           <SummaryRow label="Total HT" amount={euros(summary.htCents)} />
           {summary.vat.map((rate) => <SummaryRow key={rate.rate} label={`TVA ${String(rate.rate).replace('.', ',')} %`} amount={euros(rate.vatCents)} />)}
@@ -387,6 +403,7 @@ export function SessionSummary({
           <Box sx={{ display: 'grid', gap: 0.5, pt: 0.5 }}>
             <SummaryRow label="Déjà payé" amount={euros(stored.paidCents)} />
             <SummaryRow label="Reste à payer" amount={euros(stored.remainingCents)} strong />
+            <PaymentCoverageChips payments={stored.payments} />
           </Box>
         )}
       </Box>

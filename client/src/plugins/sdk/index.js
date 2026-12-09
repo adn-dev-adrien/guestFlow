@@ -118,6 +118,8 @@ export { default as usePaymentLedgerPanels } from '../../hooks/usePaymentLedgerP
 export { ReservationFormProvider } from '../../components/reservation/ReservationFormContext';
 export { default as useUnsavedGuard } from '../../hooks/useUnsavedGuard';
 export { getFromParam, navigateBack, navigateBackWithFrom } from '../../utils/navigation';
+// hourly-resources — `CoverageFrame` and `PaymentCoverageChips` say which payment settled which line of a summary (specs/payments/fiche-payment-coverage.md) — SDK 2.69.0.
+export { LazyCoverageFrame as CoverageFrame, LazyPaymentCoverageChips as PaymentCoverageChips } from '../../components/LazyFicheComponents';
 // The fiche and SAS components load on demand like the sale blocks (components/LazyFicheComponents.jsx, specs/plugins/plugins-phase-1-sdk.md rule 54, reading 2026-12-01); the helpers, hooks and the two light list parts stay eager.
 // sas, hourly-resources — the arrival SAS wizard's shared parts: shell, step body, settlement buttons, payment step, toggle list, recap frame (specs/resources/outside-booking-fiche-page.md rules 31, 35) — SDK 2.53.0.
 export { LazySasWizardShell as SasWizardShell, LazySasStepBody as SasStepBody, LazySasSettlementButtons as SasSettlementButtons, LazySasAnswerButtons as SasAnswerButtons, LazySasIntroDateRow as SasIntroDateRow, LazySasQtyRow as SasQtyRow, LazySasRecapFrame as SasRecapFrame } from '../../components/LazyFicheComponents';

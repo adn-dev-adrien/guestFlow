@@ -155,7 +155,7 @@ const { decorateLedger } = require('../utils/pluginLedgerTranches');
 const { platformPriceCheck } = require('../utils/platformPriceCheck');
 const { touristTaxStale, platformCommissionOdd } = require('../utils/fichePricingNotices');
 const { isDirectChannel } = require('../utils/platformNameFormat');
-const { buildStoredSummary } = require('../utils/storedSummary');
+const { buildStoredSummary, attachLiveCoverage } = require('../utils/storedSummary');
 const { vatByRateOf } = require('../utils/vatRecap');
 const propertiesModel = require('../models/propertiesModel');
 const { getDefaultModel: getTariffJournal } = require('../models/tariffChangeJournalModel');
@@ -1638,6 +1638,8 @@ async function calculatePrice(req, res) {
     }
     // specs/payments/reservation-refunds.md rule 34 — the trop-perçu the fiche shows, live.
     if (row) Object.assign(quote, liveOverpayment(reservationId, engineInput));
+    // specs/payments/fiche-payment-coverage.md rule 13 — what paid each line the fiche draws, for the screen to show while nothing is edited.
+    if (row && !isReceptionOnly(req.user)) attachLiveCoverage({ db, row, quote });
   }
 
   // specs/payments/reservation-payment-ledger.md rules 1, 7 — the ledger follows the live quote; the paid
