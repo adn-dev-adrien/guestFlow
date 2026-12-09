@@ -106,7 +106,8 @@ shouts « facturée » or « encaissé ».
     the same condition as today's « Déjà payé » (`!isNew && !dirty && stored`). The draft preview
     (`draftSummary.js`) answers `coverage: null`.
 12. A line taken off after it was paid is not in the summary (as today); its money is in the refunds owed of the
-    Finance card. A refund never tints a line.
+    Finance card. A refund never tints a line (loop 2 reservations-calendar-sas-b3, 2026-12-09: `coverageOf` sums the rows filed on a line without its negative
+    ones, so a paid line stays « paid » after a partial refund; the Finance card says the refund).
 
 **Stay fiche (same PR, Q1 decided 2026-12-09)**
 
@@ -119,6 +120,12 @@ shouts « facturée » or « encaissé ».
     stay. A line's total is its revenue **net of its share of the stored stay discount** (the amount the allocations file for it: the accommodation
     less its share, each option / resource line less its proportional part of its family's share), on the stored summary and on the live quote
     alike, so a settled stay with a stay discount never reads « 300,00 € sur 600,00 € » (loop r2 reservations-calendar-sas-r2-3).
+    **Money filed on no line pays the lines for the display** (loop 2 reservations-calendar-sas-b2, 2026-12-09): `coverageOf` allocates it virtually, in
+    line order (the order `allocateDocumentPayment` files a payment: each line whole before the next), to the lines their own rows leave open, so a stay
+    paid partly by bucket (an acompte, filed per line) and partly by a settlement (several methods, filed on no line) reads every line « paid » and never
+    « 90,00 € sur 300,00 € » while « Reste à payer » is 0. Display only: `payment_allocations` is never written (the books read it), the chips and their
+    `lineIds` are unchanged (a settlement still names no line and selects nothing), an offered line and a line that brings its own settlement are never paid by it.
+    A settlement short of the whole stay therefore tints the first lines « paid » and the next one « partial ».
 
 **Edge cases**
 - Session paid by a voucher for the session and card at the door for two towels → session line green « Bon BN-2412 ·

@@ -1,0 +1,1 @@
+- A partial refund no longer turns a paid summary line into « X sur Y »: the line stays « paid » and the Finance card says the refund.
