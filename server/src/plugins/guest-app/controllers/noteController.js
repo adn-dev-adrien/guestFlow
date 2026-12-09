@@ -113,26 +113,56 @@ function buildNoteController({
     return publicHttp.ok(res, noteOf(stay.id, languageOf(req, stay)));
   }
 
+  /** What a link is minted for: the pending complement and the sales lines, by key. A line moving between them changes it though the total stays. */
+  function snapshotOf(due) {
+    return {
+      complement: due.complement ? { amount: due.complement.amount, lines: due.complement.lines } : null,
+      sales: due.sales.map((l) => ({ key: l.key, label: l.label, amount: l.amount })),
+    };
+  }
+
+  /**
+   * Withdraws the stay's open link at the provider: a cancelled or expired one can never be paid, so its record is closed (rule 34, 2026-12-09).
+   * A provider error leaves the record open. → 'paid' when a link was paid meanwhile.
+   */
+  async function withdrawOpenLinks(stayId, { staleOnly = false } = {}) {
+    const opens = notePayments().openFor(stayId);
+    if (!opens.length) return null;
+    const current = staleOnly ? JSON.stringify(snapshotOf(settlement().payableOf(reservations(), stayId))) : null;
+    for (const open of opens) {
+      if (staleOnly && JSON.stringify(open.snapshot) === current) continue;
+      let status = null;
+      try { status = await payments().withdrawBasketLink(open.paymentLinkId); } catch { status = null; }
+      if (status === 'paid') return 'paid';
+      if (status === 'cancelled' || status === 'expired') notePayments().markFailed(open.id);
+    }
+    return null;
+  }
+
+  /** A sale landed on the stay (rule 34): the amount an open link was minted for is stale, so it is withdrawn and the guest asks again. */
+  async function sold({ reservationId } = {}) {
+    if (!reservationId) return;
+    try { await withdrawOpenLinks(Number(reservationId)); } catch { /* the next tap on « Régler » withdraws it */ }
+  }
+
+  /** The amount due moved without a sale (a line moved, a fiche saved — rule 34): an open link minted for another amount is withdrawn, one still right is kept. */
+  async function changed({ reservationId } = {}) {
+    if (!reservationId) return;
+    try { await withdrawOpenLinks(Number(reservationId), { staleOnly: true }); } catch { /* the next tap on « Régler » withdraws it */ }
+  }
+
   /** `POST /note/pay` — rules 31, 33. */
   async function pay(req, res) {
     const { stay } = req.guest;
     if (stay.demo || stay.kind !== 'reservation') return fail(res, refusal(409, 'NOTHING_DUE', 'nothingDue'));
     // One open link per stay (review 2026-12-04): a new tap withdraws the previous link, so two payments of the same note cannot both go through.
     // A link paid meanwhile is left to its paid effect: nothing new is minted.
-    for (const open of notePayments().openFor(stay.id)) {
-      let status = null;
-      try { status = await payments().withdrawBasketLink(open.paymentLinkId); } catch { status = null; }
-      if (status === 'paid') return fail(res, refusal(409, 'NOTHING_DUE', 'nothingDue'));
-      if (status === 'cancelled') notePayments().markFailed(open.id);
-    }
+    if (await withdrawOpenLinks(stay.id) === 'paid') return fail(res, refusal(409, 'NOTHING_DUE', 'nothingDue'));
     const due = settlement().payableOf(reservations(), stay.id);
     if (!(due.total > 0)) return fail(res, refusal(409, 'NOTHING_DUE', 'nothingDue'));
     if (!paymentProviders.active()) return fail(res, refusal(409, 'CARD_UNAVAILABLE', 'cardUnavailable'));
     const amountCents = settlement().toCents(due.total);
-    const snapshot = {
-      complement: due.complement ? { amount: due.complement.amount, lines: due.complement.lines } : null,
-      sales: due.sales.map((l) => ({ key: l.key, label: l.label, amount: l.amount })),
-    };
+    const snapshot = snapshotOf(due);
     const record = notePayments().create({ reservationId: stay.id, amountCents, snapshot, now: now() });
     const host = guestHost();
     try {
@@ -170,7 +200,7 @@ function buildNoteController({
     return owed > 0 ? partlyOwed('guest-note-paid', owed, 'la note a baissé avant le paiement') : { effect: 'guest-note-paid' };
   }
 
-  return { read, pay, paid, noteOf };
+  return { read, pay, paid, noteOf, sold, changed };
 }
 
 module.exports = { buildNoteController, NOTE_SOURCE, NOTE_REFUND_LABELS };

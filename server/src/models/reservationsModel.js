@@ -17,6 +17,7 @@ const { formatPlatformName, registerDirectChannelSql, isChoreFreeChannel, isDire
 const { createFreeUnitsLedger } = require('../utils/pricing/allowances');
 const { originDisplay, platformDisplayName } = require('../utils/attributionChannel');
 const { formatTimeShort, formatDateNumeric } = require('../utils/dateFr');
+const { paymentMarkEntries } = require('../utils/paymentMarkHistory');
 const { timeToHour, addIsoDays, getNightBlocksFromTimes, EARLY_CHECKIN_BLOCK_HOUR, LATE_CHECKOUT_BLOCK_HOUR } = require('../utils/occupancy');
 const { heldStays } = require('../utils/stayHolds');
 const { peakCotsHeld, peakResourceHeld, cotsRefusal, resourceRefusal } = require('../utils/stockPeak');
@@ -2654,6 +2655,13 @@ function createReservationsModel(database, { arrivalComplementEngine = null } = 
      * caution is frozen into the stay at receipt, a waiver only while no caution is held. → true when the marker moved.
      */
     settleCaution(reservationId, { received = false, waived = false } = {}) {
+      const before = model.getRow(reservationId);
+      const moved = model.settleCautionMark(reservationId, { received, waived });
+      if (moved) model.traceSettledMarks(reservationId, before);
+      return moved;
+    },
+
+    settleCautionMark(reservationId, { received = false, waived = false } = {}) {
       const today = localTodayIso();
       if (received) {
         // Composed-stay-guest-lifecycle rule 7 — a composed stay freezes the sum of its properties' cautions, not the lead's.
@@ -2675,6 +2683,7 @@ function createReservationsModel(database, { arrivalComplementEngine = null } = 
     // `door`: the arrival SAS collected it at the desk (a re-open may take it back). An online payment or the home's « En attente » action is no
     // SAS gesture: the marker is cleared, like a complement flipped from the fiche (review 2026-12-04, defer-arrival-complement-to-checkout rule 21).
     settleArrivalComplement(reservationId, { mode, date, door = false } = {}) {
+      const before = model.getRow(reservationId);
       const run = database.transaction(() => {
         const row = model.getRow(reservationId);
         if (!row || Number(row.complementPaid || 0) === 1 || Number(row.complementPaidCash || 0) === 1) return false;
@@ -2691,8 +2700,21 @@ function createReservationsModel(database, { arrivalComplementEngine = null } = 
         return true;
       });
       const flipped = run();
-      if (flipped) retireSettledLinksOf(database);
+      if (flipped) {
+        retireSettledLinksOf(database);
+        model.traceSettledMarks(reservationId, before);
+      }
       return flipped;
+    },
+
+    // specs/sas/arrival-sas-rework.md rule 38 — the home's and the note link's marks leave the fiche's history line (ledger rule 76).
+    traceSettledMarks(reservationId, before) {
+      const after = model.getRow(reservationId);
+      const entries = paymentMarkEntries(before, after);
+      if (before && after && Number(before.cautionWaived || 0) !== 1 && Number(after.cautionWaived || 0) === 1) {
+        entries.push({ field: 'cautionWaived', label: 'Caution', from: 'À recevoir', to: 'Sans caution' });
+      }
+      if (entries.length > 0) model.addHistoryEntry(reservationId, 'update', entries);
     },
 
     /**

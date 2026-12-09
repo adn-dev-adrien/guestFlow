@@ -12,6 +12,7 @@ import { isShown, recapNotes } from '../sasBath';
 import api from '../../../api';
 
 vi.mock('../../../api', () => ({ default: { pluginRequest: vi.fn() } }));
+vi.mock('../../../hooks/usePlugins', () => ({ usePlugin: () => true }));
 
 const inDays = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
 const DAY_1 = inDays(3);

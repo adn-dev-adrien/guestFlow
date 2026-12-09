@@ -23,6 +23,7 @@
       "« Renvoyer » une confirmation de séance dit les heures et le groupe actuels de la réservation, et « Envoyer la confirmation » passe par la commande ou le bon d’origine : un seul événement dans l’agenda du client.",
       "Une séance d’un séjour qui ne tombe pas sur l’heure pleine (départ juste après une remise en état, ouverture à la demi-heure, horaires modifiés depuis) n’est plus supprimée en silence à l’enregistrement : elle est tarifée et conservée telle quelle.",
       "La carte d’exemple du bain dans le Studio donne les faits de la séance ; l’appli Application clients les met en mots.",
+      "La page « Bain nordique » du sas d’arrivée s’affiche en lecture seule (sans « Changer » ni « Planifier ») quand l’appli séjour n’est pas active.",
       "Demande le SDK 2.66.0 de GuestFlow."
     ],
     "1.31.0": [
