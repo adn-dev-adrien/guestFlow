@@ -509,7 +509,9 @@ Arbitrated by the owner on 2026-10-19 (`docs/rapports/2026-10-18-ui-ux-review.ht
 44. **One name per email, in stay order** (decision 12). The server names every shipped email by its
     purpose (`utils/emailTimeline.js`): Confirmation, Demande d'acompte, Rappel d'acompte, Demande de
     paiement, Demande de solde, Rappel de solde, Préparation du séjour, Accès et arrivée, Merci et avis,
-    Bons cadeaux, Vœux et dates, Avis d'annulation; a template of the operator's own keeps its name.
+    Bons cadeaux, Vœux et dates, Avis d'annulation; a template of the operator's own keeps its name,
+    **which no other email prints** (loop 2 r2, emails-c3, 2026-12-09): create and update refuse, with 409 `NAME_TAKEN` « Un email porte déjà ce nom. », a name (trimmed, case-insensitive) that another email prints; a shipped email keeps
+    its own name whatever `name` holds. The row's button on Emails › Modèles is named by its content (a hidden « Modifier les textes : » prefix + the row), so the « personnalisé » chip, the mode badge and the « Quand » are read out.
     The same name is used by Emails › Modèles, the sections of this page (« Accès et arrivée » with
     « Envoyé 2 jours avant l'arrivée » under it, no number, no « J-2 »), the email column of the file
     (rule 16), the manual send and compose dialogs, the history filter and the assistant's preview.
@@ -656,6 +658,7 @@ operator came from. Interactive summary:
     (the property's own, else the company's) is folded once in `buildStayContent`: each line break and its
     surrounding spaces become « , », so the bullet stays whole and the map link's query carries no `%0A`. Same fold
     as the outside-stay mails' `routeUrlOf`. Test: `j2-address-one-line.unit.test.js`.
+    *Review 2026-12-09 (loop 2 r2, emails-c1):* the fold is one core helper, `utils/oneLineAddress.js` — each line trimmed, its trailing « , » / « ; » dropped (a comma already typed is not doubled), empty lines dropped, joined with « , » — used by the J-2, the outside mails' route link, the calendar invitation's `LOCATION` and, through `sessionMailFacts.oneLineAddress` (SDK 2.71.0), the `{{companyAddress}}` of « Confirmation de séance » and « Confirmation Mon bain ». Test: `address-one-line.unit.test.js`.
 
 ---
 
@@ -968,6 +971,8 @@ requested at 0 ms on open, on a section change and after a save; typing still wa
 once for a burst; a folded section's fields are absent and appear on opening; the payment section's
 selector holds one of its own emails while another section is open). The `click-preview` suite keeps
 rule 45 green with folded sections unmounted.
+
+**2026-12-09 (rule 58, loop 2):** `j2-address-one-line.unit.test.js` (4: company and own address, CRLF, FR/EN); loop 2 r2 — `address-one-line.unit.test.js` (6: the helper, J-2, route link, ICS, both plugins' facts) and, for rule 44, `email-template-name-unique.unit.test.js` (3) + client `EmailTemplatesPage.row-names.test.jsx` (1).
 
 **2026-12-02 (rules 53–57):** server `email-texts-every-email.unit.test.js` — the `dates-taken`
 section and its preview; an operator's template gets its section, its subject read, written and refused
