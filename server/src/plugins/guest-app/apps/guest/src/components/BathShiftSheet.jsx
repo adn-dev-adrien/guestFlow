@@ -18,6 +18,7 @@ import Banner from './Banner';
 import PaymentChoice from './PaymentChoice';
 import TermsAcceptance from './TermsAcceptance';
 import LodgingContacts from './LodgingContacts';
+import CallUsButton from './CallUsButton';
 import { newKey } from './CartBody';
 import { useToast } from './Toast';
 import { useLoad } from '../hooks/useLoad';
@@ -178,7 +179,7 @@ function ShiftFlow({ card, onClose, onDone }) {
           {found.error && !found.data ? <Banner tone="bad" role="alert">{messageOf(t, found.error)}</Banner> : null}
           {!found.data && !found.error ? <p className="hint">{t('common.loading')}</p> : null}
           <BathShiftPicker sessions={view} picks={picks} onPick={(key, chosenSlot) => { setPick(chosenSlot); setOwed(null); setError(null); }} />
-          {found.data && !found.data.movable ? <button type="button" className="btn text" onClick={() => setContacts(true)}>{t('arrival.callUs')}</button> : null}
+          {found.data && !found.data.movable ? <CallUsButton onClick={() => setContacts(true)} /> : null}
           {why ? <p className="hint bad">{why}</p> : null}
           <button type="button" className="btn block" disabled={!target || busy || Boolean(why)} aria-busy={busy} onClick={() => (supplement > 0 || terms.length ? setStep('pay') : submit())}>
             {target && supplement > 0 ? t('shift.continue') : t('shift.confirm')}

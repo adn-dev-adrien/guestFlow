@@ -7,7 +7,7 @@
 
 const { plainText } = require('./bookletBlocks');
 const { directionsLinks } = require('./directions');
-const { internationalDigits } = require('./phoneDigits');
+const { internationalDigits, telDigits } = require('./phoneDigits');
 
 const MIN_QUERY = 2;
 const MAX_QUERY = 100;
@@ -22,14 +22,12 @@ const pick = (text, lang) => {
 
 const compact = (object) => Object.fromEntries(Object.entries(object).filter(([, v]) => v !== undefined && v !== null && v !== ''));
 
-const digits = (phone) => String(phone).replace(/[^0-9+]/g, '');
-
 function contactView(contact, lang) {
   return compact({
     name: contact.name,
     role: typeof contact.role === 'string' ? contact.role : pick(contact.role, lang),
     phone: contact.phone,
-    telUrl: contact.phone ? `tel:${digits(contact.phone)}` : null,
+    telUrl: contact.phone ? `tel:${telDigits(contact.phone)}` : null,
     whatsapp: contact.whatsapp,
     whatsappUrl: contact.whatsapp ? `https://wa.me/${internationalDigits(contact.whatsapp)}` : null,
     email: contact.email,

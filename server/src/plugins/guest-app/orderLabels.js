@@ -91,6 +91,7 @@ const TEXT = Object.freeze({
     question: { delivery: 'Quand souhaitez-vous la recevoir ?', pickup: 'Quand souhaitez-vous la récupérer ?' },
     awaitingCard: 'Paiement par carte en attente',
     moved: (when) => `Livraison décalée au ${when}`,
+    movedSoon: (day, time) => `Livraison décalée à ${time} ${day}`,
     movedNone: 'Livraison à convenir avec l’équipe',
     arrivalLater: 'Votre arrivée est plus tardive : la livraison de votre commande reste à convenir avec l’équipe',
     modified: 'Modifiée par l’équipe',
@@ -142,6 +143,7 @@ const TEXT = Object.freeze({
     question: { delivery: 'When would you like it delivered?', pickup: 'When would you like to pick it up?' },
     awaitingCard: 'Card payment pending',
     moved: (when) => `Delivery moved to ${when}`,
+    movedSoon: (day, time) => `Delivery moved to ${time} ${day}`,
     movedNone: 'Delivery to be arranged with the team',
     arrivalLater: 'You arrive later: the delivery of your order is to be arranged with the team',
     modified: 'Changed by the team',
@@ -211,6 +213,17 @@ function relativeDay(date, now, lang = 'fr') {
   if (date === today) return T.today;
   if (date === tomorrow) return T.tomorrow;
   return T.on(dayLabel(date, lang));
+}
+
+/**
+ * « Livraison décalée à 20 h aujourd'hui » — the notice of a delivery that moved, said with the same relative day as the chip when it falls today or tomorrow
+ * (guest-app rule 27, loop December 2); any other day keeps « au mar. 7 juil., 20 h ».
+ */
+function movedNotice(iso, now, lang = 'fr') {
+  const T = textOf(lang);
+  const { date, time } = parisMoment(iso);
+  const day = relativeDay(date, now, lang);
+  return [T.today, T.tomorrow].includes(day) ? T.movedSoon(day, timeLabel(time, lang)) : T.moved(momentLabel(iso, lang));
 }
 
 /** Rule 41bis — the delivery picker's question. */
@@ -308,5 +321,5 @@ function unitLabel(line, lang = 'fr') {
 }
 
 module.exports = {
-  unitLabel, TEXT, dayLabel, deliveryChip, deliveryQuestion, hoursLabel, promiseOf, relativeDay, lineLabel, momentLabel, parisMoment, priceLabel, pushText, sessionLabel, statusKey, statusLabel, textOf, timeLabel,
+  unitLabel, TEXT, dayLabel, deliveryChip, deliveryQuestion, hoursLabel, promiseOf, relativeDay, lineLabel, momentLabel, movedNotice, parisMoment, priceLabel, pushText, sessionLabel, statusKey, statusLabel, textOf, timeLabel,
 };
