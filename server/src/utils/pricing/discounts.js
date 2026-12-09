@@ -197,6 +197,16 @@ function discountLines({ discount = {}, accommodation = 0, lines = [], facts = {
   return { lines: out, accommodationShareCents, extrasDiscountCents };
 }
 
+// Composed-stay-solo-parity rule 1 — a composing plugin's nights can carry a part a nights discount never touches (`composedStay.undiscountedNights`: the
+// extra-guest surcharge of its properties, which a one-property fiche keeps outside the discount). The nights' discount sees the rest; a manual price replaces all.
+const undiscountedNightsOf = (composedStay, accommodation) => (composedStay && Number(composedStay.undiscountedNights) > 0
+  ? Math.min(Math.max(0, accommodation), roundMoney(Number(composedStay.undiscountedNights))) : 0);
+
+function nightsAfterDiscount({ discount = {}, accommodation = 0, composedStay = null }) {
+  const aside = Number.isFinite(normalizeCustomPrice(discount.customPrice)) ? 0 : undiscountedNightsOf(composedStay, accommodation);
+  return roundMoney(allocateDiscount({ discount: { ...discount, target: 'nights' }, accommodation: accommodation - aside }).accommodation + aside);
+}
+
 // What the discounts took off a stay: the subtotal before them less the price after them, never negative.
 function discountAmountOf({ subtotal, finalPrice }) {
   const discountAmount = roundMoney(Math.max(0, subtotal - finalPrice));
@@ -205,6 +215,8 @@ function discountAmountOf({ subtotal, finalPrice }) {
 
 module.exports = {
   allocateDiscount,
+  nightsAfterDiscount,
+  undiscountedNightsOf,
   coveredLines,
   discountLines,
   discountAmountOf,

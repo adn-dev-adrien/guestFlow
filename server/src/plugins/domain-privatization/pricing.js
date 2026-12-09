@@ -132,14 +132,14 @@ function taxDetail(quote, share) {
 // Rule 16ter — the composed accommodation after the fiche's discount, through the engine's own allocation (« Remise % » or « Remise € », on the nights or on
 // everything; aimed at the extras it leaves the accommodation whole): the figure the card and the quote route total is what the save stores. The composed
 // quote knows no sold line, so a discount on everything is shown on the accommodation alone.
-function discountedSubtotal(subtotal, input) {
+function discountedSubtotal(subtotal, input, undiscounted = 0) {
   const target = ['extras', 'all'].includes(input.discountTarget) ? input.discountTarget : 'nights';
   const amount = input.discountFixedAmount === undefined || input.discountFixedAmount === null || input.discountFixedAmount === '' ? null : Number(input.discountFixedAmount);
-  return allocateDiscount({
+  return roundMoney(allocateDiscount({
     discount: { percent: input.discountPercent, amount: Number.isFinite(amount) ? amount : null, target },
-    accommodation: subtotal,
+    accommodation: subtotal - undiscounted,
     lines: [],
-  }).accommodation;
+  }).accommodation + undiscounted);
 }
 
 // Composed-stay-solo-parity rule 12 (amends rule 8) — one arrival and one departure for the event: the LATEST default check-in and the EARLIEST default check-out of the
@@ -416,6 +416,8 @@ function createComposer({ db, model, schedule }) {
         offered: Boolean(p.row.surchargeOffered),
       }];
     });
+    // Composed-stay-solo-parity rule 1 — what a property bills for its extra guests is no night of its price: « Remise % » leaves it whole, like on a one-property fiche.
+    const undiscounted = fromCentsStrict(priced.reduce((sum, p) => sum + toCents(p.quote.extraGuestSurcharge || 0), 0));
     const subtotal = fromCentsStrict([...propertyLines, ...bedLines].reduce((sum, line) => sum + (line.offered ? 0 : toCents(line.amount)), 0));
 
     // Rules 16bis, 18 — the tax of each occupied property, on the people placed there, with its own mode and rate.
@@ -492,7 +494,7 @@ function createComposer({ db, model, schedule }) {
       lines: [...propertyLines, ...bedLines],
       subtotal,
       customPrice: negotiated,
-      accommodationTotal: negotiated === null ? discountedSubtotal(subtotal, input) : roundMoney(negotiated),
+      accommodationTotal: negotiated === null ? discountedSubtotal(subtotal, input, undiscounted) : roundMoney(negotiated),
       touristTax: { total: taxTotal, perProperty },
       info,
       display: displayFor(mode, rows.map((row) => row.name)),
@@ -532,6 +534,7 @@ function createComposer({ db, model, schedule }) {
     const lead = priced.find((p) => p.row.occupied) || priced[0];
     return {
       stayClock: { defaultCheckIn: times.checkInTime, defaultCheckOut: times.checkOutTime },
+      undiscountedNights: undiscounted,
       leadNightlyBreakdown: lead.quote.nightlyBreakdown.map((n) => ({ date: n.date, price: Number(n.price || 0) })),
       nightly: nightly.map((night) => ({
         date: night.date, price: fromCentsStrict(night.cents), seasonLabel: night.seasonLabel, pricingMode: night.pricingMode,

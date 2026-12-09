@@ -1,0 +1,1 @@
+- A whole-party breakfast ordered in the guest app on a composed stay no longer re-bills the mornings the line already holds: they keep the persons they were sold for, the order's mornings are a line of their own.

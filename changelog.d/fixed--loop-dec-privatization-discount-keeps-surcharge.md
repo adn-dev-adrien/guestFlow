@@ -1,0 +1,1 @@
+- A « Remise % » on a multi-property or privatization stay no longer takes anything off the extra-guest surcharge (on screen, in the stored price and on the devis PDF): the stay costs what its properties' own fiches cost.

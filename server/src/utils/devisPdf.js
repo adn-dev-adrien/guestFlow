@@ -270,7 +270,7 @@ function compositionRows(composition, language = 'fr') {
     if (line.kind === 'extraGuests') {
       const named = `${labels(language).extraGuestSupplement(Number(line.count) || 0)} — ${line.propertyName || ''}`;
       return {
-        desc: named, qty: Number(line.count || 1), amount: roundMoney(Number(line.amount || 0)), badgeText: '', offered: Boolean(line.offered),
+        desc: named, qty: Number(line.count || 1), amount: roundMoney(Number(line.amount || 0)), badgeText: '', offered: Boolean(line.offered), surcharge: true,
       };
     }
     const detail = line.detail || (line.kind === 'extraBed' ? '' : line.status) || '';
@@ -678,16 +678,20 @@ function renderDevisPdf(storedFull, storedSettings, storedQuote, logoBytes) {
     const allRows = compositionRows(composition, language);
     allRows.filter((row) => row.offered).forEach((row) => offeredLines.push({ name: row.desc, real: row.amount }));
     const rows = allRows.filter((row) => !row.offered);
-    const drawnAmounts = discountPercent > 0
-      ? discountedGroupTotals(rows.map((row) => row.amount), Math.max(0, 1 - discountPercent / 100))
-      : rows.map((row) => row.amount);
+    // Composed-stay-solo-parity rule 5ter (2026-12-09) — a property's extra-guest surcharge is drawn whole: « Remise % » takes nothing off it, like on a one-property devis.
+    const discountable = rows.filter((row) => !row.surcharge);
+    const discounted = discountPercent > 0
+      ? discountedGroupTotals(discountable.map((row) => row.amount), Math.max(0, 1 - discountPercent / 100))
+      : discountable.map((row) => row.amount);
+    const drawnAmounts = rows.map((row) => (row.surcharge ? row.amount : discounted[discountable.indexOf(row)]));
     rows.forEach((row, index) => {
       const drawn = drawnAmounts[index];
+      const reduced = discountPercent > 0 && !row.surcharge;
       if (folds(row)) {
         foldedInto.set(row.foldIntoOptionId, roundMoney((foldedInto.get(row.foldIntoOptionId) || 0) + drawn));
         return;
       }
-      drawRow(row.desc, row.qty, drawn, vatAccommodation, false, discountPercent > 0
+      drawRow(row.desc, row.qty, drawn, vatAccommodation, false, reduced
         ? { originalTtc: row.amount, badgeText: [row.badgeText, L.accommodationDiscount(discountPercent)].filter(Boolean).join(' · ') }
         : { badgeText: row.badgeText });
       accommodationTtcDrawn += drawn;

@@ -98,6 +98,13 @@ function availabilityRefusal(body, existing) {
   return hooks && typeof hooks.availability === 'function' ? hooks.availability(body, existing) || null : null;
 }
 
+// Rule 10 of domain-privatization — every property the composed stay of the body (or the stored fiche) stands on, for the devis guards run per property: → [propertyId] | null (a plain stay).
+function propertyIdsOf(body, existing) {
+  const hooks = saveHooksFor(body) || composedHooksOf(existing);
+  const ids = hooks && typeof hooks.propertyIds === 'function' ? hooks.propertyIds(body || {}, existing) : null;
+  return Array.isArray(ids) && ids.length ? ids : null;
+}
+
 // Rules 3, 17 — the composition a quote was built from is stored with the fiche, also when the save carries no `stayComposition` (a stored privatization
 // re-priced against its stored composition): its per-property rows then follow the new dates instead of staying stale.
 function persist(reservationId, body, quote, tx) {
@@ -154,5 +161,5 @@ function carryOnConversion(fromId, toId) {
 }
 
 module.exports = {
-  availabilityRefusal, saveHooksFor, refusesComposition, normalizeAndValidate, normalized, judge, writeRefusal, persist, touristTaxSplitOf, markSplitDeclared, conversionRefusal, storedConflictOf, stockPropertyIdsOf, conversionConflictOf, carryOnConversion, hasConversionRefusal: () => Boolean(liveRecord('devisConversion')),
+  availabilityRefusal, propertyIdsOf, saveHooksFor, refusesComposition, normalizeAndValidate, normalized, judge, writeRefusal, persist, touristTaxSplitOf, markSplitDeclared, conversionRefusal, storedConflictOf, stockPropertyIdsOf, conversionConflictOf, carryOnConversion, hasConversionRefusal: () => Boolean(liveRecord('devisConversion')),
 };

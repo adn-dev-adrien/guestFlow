@@ -12,7 +12,7 @@ const articles = require('../articles');
 const { createFreeUnitsLedger } = require('../allowances');
 const { portionCap, clampPortions } = require('../../mealPortions');
 const { buildBabyBedSupplementLine, isBabyBedOption } = require('../../babyBedSupplement');
-const { discountLines } = require('../discounts');
+const { discountLines, undiscountedNightsOf } = require('../discounts');
 const { extraLineKey, isPricedCustomLine } = require('../storedLines');
 const { keyLines, lineRef, parseLineRef } = require('../lineKeys');
 const { lockedUnitPriceOr } = articles;
@@ -645,7 +645,7 @@ const step = {
     const stayTarget = isDirectBooking ? discountTarget : 'nights';
     const discounted = discountLines({
       discount: { target: stayTarget, percent: typedDiscountPercent, amount: discountFixedAmount },
-      accommodation: totalPrice,
+      accommodation: totalPrice - undiscountedNightsOf(composedStay, totalPrice),
       lines: [...finalOptionLines, ...resourceLines],
       facts: lineFacts,
       keyOf: extraLineKey,

@@ -1,0 +1,1 @@
+- On a composed fiche a date change writes, and the label states, the stay's default times from the quote (latest check-in / earliest check-out), not the lead property's.
