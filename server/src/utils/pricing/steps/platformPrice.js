@@ -7,7 +7,7 @@
 
 const { roundMoney } = require('../money');
 const { resolvePlatformPrice } = require('../platformPrice');
-const { allocateDiscount } = require('../discounts');
+const { directAccommodationPrice } = require('../discounts');
 
 const step = {
   id: 'platformPrice',
@@ -34,10 +34,7 @@ const step = {
     const accommodationAdjustedPrice = roundMoney(
       pinnedAccommodation != null
         ? pinnedAccommodation
-        : allocateDiscount({
-          discount: { percent: normalizedDiscountPercent, amount: nightsFixedAmount, customPrice: customFinalPrice, target: 'nights' },
-          accommodation: accommodationBaseTotal,
-        }).accommodation - accommodationDiscountShareCents / 100
+        : directAccommodationPrice({ accommodationBaseTotal, normalizedDiscountPercent, nightsFixedAmount, customFinalPrice, accommodationDiscountShareCents })
     );
 
     return { ...ctx, accommodationAdjustedPrice, pinnedAccommodation };

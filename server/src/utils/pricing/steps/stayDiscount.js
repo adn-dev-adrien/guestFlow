@@ -11,11 +11,8 @@
  * `apply(ctx)` returns a new context and never mutates the one it receives.
  */
 
-const { toCents, fromCents } = require('../money');
-const { extraLineKey } = require('../storedLines');
-const {
-  allocateDiscount, coveredLines, validateStayDiscount, stayDiscountDisplayLabel, stayDiscountLabelOf,
-} = require('../discounts');
+const { fromCents } = require('../money');
+const { computeStayDiscount, stayDiscountDisplayLabel, stayDiscountLabelOf } = require('../discounts');
 
 const NO_SHARES = Object.freeze({ totalCents: 0, accommodationCents: 0, optionsCents: 0, resourcesCents: 0 });
 
@@ -27,48 +24,12 @@ const step = {
   ],
   provides: ['stayDiscount', 'stayDiscountError', 'stayDiscountShares'],
   apply(ctx) {
-    const {
-      accommodationAdjustedPrice, channel, extraGuestSurcharge, finalOptionLines, lineFacts, resourceLines, stayDiscountRequest,
-    } = ctx;
     const none = { ...ctx, stayDiscount: null, stayDiscountError: null, stayDiscountShares: NO_SHARES };
-    if (!stayDiscountRequest) return none;
-
-    const typed = validateStayDiscount({ mode: stayDiscountRequest.mode, value: stayDiscountRequest.value, baseCents: 0 });
-    if (!typed.request) return none;
-    if (channel && channel.platformSale) {
-      return { ...none, stayDiscountError: { code: 'STAY_DISCOUNT_PLATFORM', message: 'Pas de réduction sur le séjour pour une vente plateforme.' } };
-    }
-
-    const accommodationCents = Math.max(0, toCents(accommodationAdjustedPrice) + toCents(extraGuestSurcharge));
-    const lines = [
-      ...finalOptionLines.map((line, index) => ({ line, ref: `o${index}` })),
-      ...resourceLines.map((line, index) => ({ line, ref: `r${index}` })),
-    ].filter(({ line }) => Number(line.inComplement || 0) !== 1).map(({ line, ref }) => {
-      const fact = lineFacts[extraLineKey(line)] || {};
-      return {
-        ref, totalCents: toCents(line.totalPrice), offered: Boolean(line.offered),
-        source: fact.source, settledCents: 0, soldAt: fact.soldAt, id: fact.lineId,
-      };
-    });
-    const baseCents = accommodationCents + coveredLines(lines).reduce((sum, line) => sum + Math.round(Number(line.totalCents)), 0);
-
-    const judged = validateStayDiscount({ mode: stayDiscountRequest.mode, value: stayDiscountRequest.value, baseCents });
-    if (judged.error) return { ...none, stayDiscountError: judged.error };
-    if (judged.amountCents <= 0) return none;
-
-    const split = allocateDiscount({
-      discount: { target: 'all', amount: fromCents(judged.amountCents) },
-      accommodation: fromCents(accommodationCents),
-      lines,
-    });
-    const accommodationShare = accommodationCents - toCents(split.accommodation);
-    const shareOf = (prefix) => split.lines.filter((entry) => entry.ref.startsWith(prefix)).reduce((sum, entry) => sum + entry.shareCents, 0);
-    const shares = {
-      totalCents: judged.amountCents,
-      accommodationCents: accommodationShare,
-      optionsCents: shareOf('o'),
-      resourcesCents: shareOf('r'),
-    };
+    const result = computeStayDiscount(ctx);
+    if (result.none) return none;
+    if (result.error) return { ...none, stayDiscountError: result.error };
+    const { judged, baseCents, shares } = result;
+    const { stayDiscountRequest } = ctx;
     const label = stayDiscountLabelOf(stayDiscountRequest.label);
     const request = { mode: judged.request.mode, value: judged.request.value };
     return {

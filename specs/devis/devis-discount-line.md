@@ -44,7 +44,12 @@ either a percentage or an amount, that the guest reads as a separate negative li
    so a stored percentage keeps its amount and a stored amount keeps being accepted after a deposit is paid.
    A line **forced to the arrival complement** is not in the base: the complement collects it at its sold price, so
    a discount that shared into it would be asked twice (loop-dec finance-devis-1; rule 18 already assumed it).
-   Never to the tourist tax. Shop and SAS sales made after the booking stay outside the base
+   Never to the tourist tax — but the **accommodation's share** of the discount lowers the **percentage-mode** tourist-tax
+   base, as the legacy « Réduction (%) » did (decision of Adrien, 2026-12-09: the tax is on what the guest really pays per
+   night; 5 % × 2 nights × 100 € × 2 adults is 9,08 €, 4,56 € with a 50 % discount). A per-person tax has no base and is
+   unchanged. The cancellation-insurance base (the accommodation actually charged) follows the share too — in percent mode
+   exactly; an amount discount is shared over the lines, which include the insurance priced on that very base, so the
+   insurance base is not lowered for an amount (the circle is not resolved; recorded, not coded). Shop and SAS sales made after the booking stay outside the base
    (pricing-components rule 16).
 3. **Percent.** `0 < value ≤ 100`, at most two decimals. Amount = `round(base × value / 100)`, half up to
    the cent (rule 40).
@@ -190,6 +195,7 @@ None. Resolved 2026-12-09 by Adrien:
 4. **PDF position** — in the totals block, just before TOTAL TTC (rule 11) — not the table row the
    summary recommended.
 5. **Reservation** — editable on a direct reservation too (rule 12).
+6. **Percentage tourist-tax base** (2026-12-09, loop-dec finance-devis-6) — the accommodation's share of the discount lowers it, and the cancellation-insurance base likewise (rule 2).
 
 ## 10. Implementation notes (2026-12-09, revised after the review)
 

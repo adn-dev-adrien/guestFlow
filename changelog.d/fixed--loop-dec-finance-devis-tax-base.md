@@ -1,0 +1,1 @@
+- A stay discount now lowers the percentage-mode tourist-tax base by its accommodation share, as the old « Réduction (%) » did, and the cancellation-insurance base likewise when the discount is a percentage.

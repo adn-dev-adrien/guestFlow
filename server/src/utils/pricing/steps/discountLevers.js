@@ -7,14 +7,15 @@
  */
 
 const { roundMoney } = require('../money');
-const { allocateDiscount, normalizeDiscountPercent, normalizeCustomPrice } = require('../discounts');
+const { allocateDiscount, normalizeDiscountPercent, normalizeCustomPrice, validateStayDiscount } = require('../discounts');
+const { toCents, fromCents } = require('../money');
 
 const step = {
   id: 'discountLevers',
-  requires: ['customPrice', 'discountFixedAmount', 'discountPercent', 'discountTarget', 'extraGuestSurcharge', 'totalPrice'],
+  requires: ['channel', 'customPrice', 'discountFixedAmount', 'discountPercent', 'discountTarget', 'extraGuestSurcharge', 'stayDiscountRequest', 'totalPrice'],
   provides: ['cancellationInsuranceBase', 'customFinalPrice', 'nightsFixedAmount', 'normalizedDiscountPercent', 'typedDiscountPercent'],
   apply(ctx) {
-    const { customPrice, discountFixedAmount, discountPercent, discountTarget, extraGuestSurcharge, totalPrice } = ctx;
+    const { channel, customPrice, discountFixedAmount, discountPercent, discountTarget, extraGuestSurcharge, stayDiscountRequest, totalPrice } = ctx;
 
     // Price levers, normalised HERE rather than beside the totals below: a `percent_of_stay` option
     // (specs/payments/cancellation-insurance.md §3.1) is priced inside the option loop and needs them.
@@ -32,12 +33,17 @@ const step = {
     // Deliberately computed BEFORE the platform back-solve below (`platformGrossAmount` pins the
     // accommodation FROM the extras): reading the pinned accommodation here would be circular —
     // the option would depend on a total that depends on the option.
-    const cancellationInsuranceBase = roundMoney(
-      (Number.isFinite(customFinalPrice)
-        ? customFinalPrice
-        : allocateDiscount({ discount: { percent: normalizedDiscountPercent, amount: nightsFixedAmount, target: 'nights' }, accommodation: totalPrice }).accommodation)
-      + extraGuestSurcharge,
-    );
+    const charged = (Number.isFinite(customFinalPrice)
+      ? customFinalPrice
+      : allocateDiscount({ discount: { percent: normalizedDiscountPercent, amount: nightsFixedAmount, target: 'nights' }, accommodation: totalPrice }).accommodation)
+      + extraGuestSurcharge;
+    // devis-discount-line rule 2 (2026-12-09) — a stay discount in percent lowers the base by the accommodation's own share (the percentage, exactly).
+    // An amount discount is shared over the lines too, and those are priced with this very base: it is not read here (see the spec's resolved answers).
+    const typed = stayDiscountRequest && !(channel && channel.platformSale)
+      ? validateStayDiscount({ mode: stayDiscountRequest.mode, value: stayDiscountRequest.value, baseCents: 0 }) : null;
+    const percentShareCents = typed && typed.request && typed.request.mode === 'percent'
+      ? Math.round((toCents(charged) * Number(typed.request.value)) / 100) : 0;
+    const cancellationInsuranceBase = roundMoney(charged - fromCents(percentShareCents));
 
     return { ...ctx, cancellationInsuranceBase, customFinalPrice, nightsFixedAmount, normalizedDiscountPercent, typedDiscountPercent };
   },
