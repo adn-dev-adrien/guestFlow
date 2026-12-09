@@ -1,0 +1,1 @@
+- CI: the test files a pull request adds are replayed twice more (burn-in, blocking); every workflow takes Node from `.nvmrc` (now 24.22.2) with a daily canary on the latest 24.x; Dependabot batches the guest app, studio and control-plane apps monthly; `npm run prepush` runs the CI gates, the release lockfile check, the meta tests and the touched E2E specs before a push.

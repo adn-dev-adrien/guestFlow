@@ -35,8 +35,7 @@ jobs:
       - name: 📦 Setup Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: '24'
-          check-latest: true
+          node-version-file: .nvmrc
 
       - name: 📋 The plugins are the folders of server/src/plugins
         id: list
@@ -63,8 +62,7 @@ jobs:
             package-lock.json
             client/package-lock.json
             server/package-lock.json
-          node-version: '24'
-          check-latest: true
+          node-version-file: .nvmrc
 
       - name: 📚 Install root + client + server deps
         run: |
@@ -117,8 +115,7 @@ jobs:
             package-lock.json
             client/package-lock.json
             server/package-lock.json
-          node-version: '24'
-          check-latest: true
+          node-version-file: .nvmrc
 
       - name: 📚 Install root + client + server deps
         run: |

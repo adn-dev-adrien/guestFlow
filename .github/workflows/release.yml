@@ -138,12 +138,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          # No `check-latest` here, unlike unit-tests.yml: a release build wants a reproducible
-          # toolchain, not the freshest patch (same reasoning the deploy workflow used).
           cache: npm
           cache-dependency-path: |
             server/package-lock.json
-          node-version: '24'
+          node-version-file: .nvmrc
 
       - name: 📚 Install deps
         run: cd server && "$GITHUB_WORKSPACE/scripts/ci-retry.sh" npm ci
@@ -170,7 +168,7 @@ jobs:
           cache: npm
           cache-dependency-path: |
             client/package-lock.json
-          node-version: '24'
+          node-version-file: .nvmrc
 
       - name: 📚 Install deps
         run: cd client && "$GITHUB_WORKSPACE/scripts/ci-retry.sh" npm ci
@@ -199,7 +197,7 @@ jobs:
             client/package-lock.json
             server/package-lock.json
             server/src/plugins/guest-app/apps/studio/package-lock.json
-          node-version: '24'
+          node-version-file: .nvmrc
 
       - name: 📚 Install root + client + server + Studio deps
         # e2e/global-setup.js builds the Studio app (#1264): same install as e2e.yml.
@@ -248,7 +246,7 @@ jobs:
             server/package-lock.json
             server/src/plugins/guest-app/apps/guest/package-lock.json
             server/src/plugins/guest-app/apps/studio/package-lock.json
-          node-version: '24'
+          node-version-file: .nvmrc
 
       - name: ⚛️ Build the React client
         run: cd client && "$GITHUB_WORKSPACE/scripts/ci-retry.sh" npm ci && npm run build

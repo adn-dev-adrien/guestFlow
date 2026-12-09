@@ -6,6 +6,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { skipWithout } = require('../plugins/sdk/testing');
 const { spawnSync } = require('node:child_process');
+const { pathToFileURL } = require('node:url');
 
 const ROOT = path.resolve(__dirname, '..', '..', '..');
 const read = (...parts) => fs.readFileSync(path.join(ROOT, ...parts), 'utf8');
@@ -123,4 +124,84 @@ test('rule 26: the guest app suite has the client\'s harness', { skip: skipWitho
   assert.match(config, /^\s*mockReset: true,$/m);
   assert.match(read(dir, 'src', '__tests__', 'setup.js'), /asyncUtilTimeout: 5000/);
   assert.equal(JSON.parse(read(dir, 'package.json')).scripts['test:shuffle'], 'vitest run --sequence.shuffle.tests');
+});
+
+// specs/tech/test-suite-overhaul.md rules 18 and 28 — the burn-in of added tests, the Node pin and its canary, the Dependabot batches.
+const stepsOf = (lines) => lines.join('\n').split(/\n      - name: /).slice(1);
+
+test('test-suite-overhaul rule 18: a pull request job replays the ADDED test files twice, blocking, and skips cleanly when none is added', () => {
+  const burnIn = jobsOf('unit-tests.yml')['burn-in'];
+  assert.ok(burnIn, 'unit-tests.yml has a burn-in job');
+  const code = burnIn.join('\n');
+  assert.match(code, /if: github\.event_name == 'pull_request'/, 'a pull request job, never a push');
+  assert.match(code, /fetch-depth: 0/, 'the merge base needs the history');
+  assert.doesNotMatch(code, /continue-on-error/, 'blocking: a red replay fails the job');
+  const suites = [...code.matchAll(/burn-in\.mjs --base "[^"]+" --suite (\w+)/g)].map((m) => m[1]);
+  assert.deepEqual(suites, ['server', 'client', 'guest', 'studio']);
+  for (const step of stepsOf(burnIn).filter((s) => /--suite|npm ci|rebuild better-sqlite3/.test(s))) {
+    assert.match(step, /if: steps\.added\.outputs\.\w+ == 'true'/, `no added file, no step: ${step.split('\n')[0]}`);
+  }
+  assert.match(code, /burn-in\.mjs --base "origin\/\$\{\{ github\.base_ref \}\}" --list --github-output/);
+  const e2e = stepsOf(jobsOf('e2e.yml').smoke).find((s) => /burn-in\.mjs/.test(s));
+  assert.ok(e2e, 'e2e.yml replays the added specs');
+  assert.match(e2e, /if: github\.event_name == 'pull_request'/);
+  assert.match(e2e, /--suite e2e/);
+});
+
+test('test-suite-overhaul rule 18: burn-in.mjs reads the files the diff ADDS, never a modified one', async () => {
+  const { addedFiles } = await import(pathToFileURL(path.join(ROOT, 'scripts', 'test-runner', 'burn-in.mjs')).href);
+  let seen;
+  addedFiles('origin/master', { run: (cmd, args) => { seen = [cmd, ...args]; return { status: 0, stdout: 'a.test.js\n' }; } });
+  assert.deepEqual(seen, ['git', 'diff', '--name-only', '--diff-filter=A', 'origin/master...HEAD']);
+});
+
+test('test-suite-overhaul rule 28: every workflow but the canary takes Node from .nvmrc, with no check-latest; .nvmrc is a 24.x', () => {
+  assert.match(read('.nvmrc').trim(), /^24\.\d+\.\d+$/, 'CI and production run Node 24');
+  let steps = 0;
+  for (const name of workflowNames.filter((n) => n !== 'node-canary.yml')) {
+    const code = codeOf(name).join('\n');
+    assert.doesNotMatch(code, /check-latest/, `${name}: check-latest puts a fresh Node on every pull request`);
+    assert.doesNotMatch(code, /node-version: /, `${name}: a literal node-version bypasses .nvmrc`);
+    const setups = (code.match(/uses: actions\/setup-node@/g) || []).length;
+    const pinned = (code.match(/node-version-file: \.nvmrc/g) || []).length;
+    assert.equal(pinned, setups, `${name}: every setup-node reads .nvmrc`);
+    steps += setups;
+  }
+  assert.ok(steps >= 15, `only ${steps} setup-node steps checked`);
+});
+
+test('test-suite-overhaul rule 28: node-canary.yml runs daily the server and client suites on the latest 24.x, and keeps one issue', () => {
+  const code = codeOf('node-canary.yml').join('\n');
+  assert.match(code, /schedule:\n\s+- cron: '[^']+ \* \* \*'/, 'daily');
+  assert.match(code, /workflow_dispatch:/);
+  assert.equal((code.match(/node-version: '24'/g) || []).length, 2);
+  assert.equal((code.match(/check-latest: true/g) || []).length, 2, 'the canary is the one place that wants the freshest 24.x');
+  assert.match(code, /run-test-shard\.mjs/);
+  assert.match(code, /npm test -- --shard=/);
+  assert.match(code, /gh issue create --title "\$title"/);
+  assert.match(code, /gh issue comment "\$number"/);
+  assert.match(code, /gh issue reopen "\$number"/);
+  assert.match(code, /issues: write/);
+  assert.doesNotMatch(code, /self-hosted/);
+});
+
+test('test-suite-overhaul rule 28: Dependabot groups the guest app, studio and control-plane apps monthly, one group per folder; the rest keeps its rhythm', () => {
+  const text = read('.github', 'dependabot.yml').split('\n').filter((line) => !/^\s*#/.test(line)).join('\n');
+  const blocks = text.split(/\n  - package-ecosystem: /).slice(1).map((block) => ({
+    directory: (block.match(/directory: (\S+)/) || [])[1],
+    interval: (block.match(/interval: (\w+)/) || [])[1],
+    groups: [...block.matchAll(/^      ([\w-]+):\n        patterns/gm)].map((m) => m[1]),
+    ecosystem: block.split('\n')[0],
+  }));
+  const monthly = ['/server/src/plugins/guest-app/apps/guest', '/server/src/plugins/guest-app/apps/studio', '/control-plane/server', '/control-plane/client'];
+  for (const dir of monthly) {
+    const block = blocks.find((b) => b.directory === dir && b.ecosystem === 'npm');
+    assert.ok(block, dir);
+    assert.equal(block.interval, 'monthly', dir);
+    assert.equal(block.groups.length, 1, `${dir}: one group per app folder`);
+  }
+  for (const dir of ['/', '/server', '/client']) {
+    assert.equal(blocks.find((b) => b.directory === dir && b.ecosystem === 'npm').interval, 'weekly', dir);
+  }
+  assert.equal(blocks.find((b) => b.ecosystem === 'github-actions').interval, 'monthly');
 });
