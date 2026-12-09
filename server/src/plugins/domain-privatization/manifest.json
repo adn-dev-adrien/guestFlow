@@ -1,7 +1,7 @@
 {
   "id": "domain-privatization",
   "name": "Privatisation du domaine",
-  "version": "1.6.0",
+  "version": "1.6.1",
   "description": "Un devis et une réservation pour tout le domaine : chaque logement et chaque ressource sont fermés aux autres pendant l’événement.",
   "icon": "domain",
   "surfaces": [
@@ -15,6 +15,10 @@
   "guestflow": ">=3.18.0",
   "sdk": "^2.55.0",
   "changelog": {
+    "1.6.1": [
+      "Un séjour de plusieurs logements se lit « à La Granja et Estiva » dans les e-mails, jamais « au La Granja et Estiva ».",
+      "Demande le SDK 2.55.0 de GuestFlow."
+    ],
     "1.6.0": [
       "Chaque logement d’une privatisation est facturé pour les personnes qui y sont placées, comme sur sa propre fiche : le surcoût voyageurs ne se calcule plus sur la capacité maximale.",
       "Le surcoût voyageurs s’affiche logement par logement, avec son détail, sur la fiche et dans le PDF du devis ; il peut être offert logement par logement.",

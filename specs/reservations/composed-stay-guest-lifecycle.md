@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved (2026-12-09) |
+| **Status** | Implemented (2026-12-09) |
 | **Branch** | `fix/privatization-stay-lifecycle` |
 | **Created** | 2026-12-09 |
 | **Author** | Adrien |
@@ -79,24 +79,18 @@ stay everywhere, with its own caution and a clean option list in every e-mail.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `utils/` | `emailContextBuilder.js` | T | Rule 6: caution sum on a composed stay; rules 8-9: option lists de-duplicated by title, privatization fee left out |
-| `utils/` | `propertyArticle.js` or the multi display in `plugins/domain-privatization/display.js` / `pricing.js` | T | Rule 10: the article of a multi stay |
-| `models/` | `reservationsModel.js` | T | Rule 7: caution received stores the composed sum (home « Reçue », SAS commit) |
-| plugin guest-app | `controllers/sessionController.js`, `ordersController.js`, `ordersAdminController.js`, `arrivalTimeController.js` | T | Rule 2: the stay's name |
-| plugin guest-app | `utils/stayOrderLines.js`, `sellable.js`, `models/stayLinesModel.js`, `shopController.js` | T | Rules 3-5: breakfast line, scoped lines, free-unit keys |
-| `utils/` | `stayComposers.js`, `models/staysModel.js` | T | Comment fix: the event clock is the LATEST default check-in |
-
-### 4.2 Client side
-
-| Layer | File | T/C | Responsibility in this change |
-|---|---|---|---|
-| guest app | `apps/guest/src/…` | T/— | Only if the name or the breakfast sheet needs a client change; the server shapes the name and the party cap |
-
-Components: none created.
-
-### 4.3 API contract
-
-No new endpoint. `/me` and `/lodging` of a composed stay carry the stay's name (rule 2).
+| `utils/` | `emailContextBuilder.js` | T | Rule 6: the caution not yet received is `cautionOfStay` on a composed stay; rules 8-9: the option lists skip the fee (`isListedInEmail`); rule 10: the article comes from the composer's `nameArticle` |
+| `utils/` | `stayContentContext.js` | T | Rules 8-9: `bookedTitles` (« Option(s) réservée(s) » of the sequence templates, the path the captured mail took) de-duplicated by title, the fee left out |
+| `utils/` | `optionVisibility.js` | T | `isListedInEmail`: client-visible and not the privatization fee |
+| `utils/` | `stayComposers.js` | T | `cautionOfStay(reservationId)` (the e-mail context holds no database); comment fix: the event clock is the LATEST default check-in |
+| `utils/` | `arrivalTimeChange.js` | T | `composedStayName(id, lang)` → `{ name, to }` (rule 2); `stayName` now capitalised (« Le domaine ») |
+| `utils/` | `stayOrderLines.js`, `extraSale.js` | T | Rules 3-4: `composedScope`, scoped lines (`stayWide` / lead `propertyId`), the breakfast line of a composed stay (stay-wide, else lead, else new) and its persons cap at the party |
+| `models/` | `reservationsModel.js` | T | Rule 7: `settleCaution` and `commitArrivalSas` freeze `cautionDefaultOf` (the composed sum) before the lead's default |
+| plugin domain-privatization | `pricing.js` (`displayFor`) | T | Rule 10: the display carries `nameArticle` (« au » for the estate, « à » for a multi stay) |
+| plugin guest-app | `stayNaming.js` | C | `composedNameOf`, `stayLodgingName`: the stay's name where the lodging's would be printed |
+| plugin guest-app | `controllers/sessionController.js`, `ordersController.js`, `ordersAdminController.js`, `orderLabels.js` | T | Rule 2: header, `/me`, `/lodging`, staff notification and list, delivery promise (« Livrée au domaine ») |
+| plugin guest-app | `sellable.js`, `controllers/shopController.js`, `models/stayLinesModel.js` | T | Rules 3, 5: mornings from every breakfast line; free units read `<leadId>:<optionId>` / `stay:<optionId>`, only the lead's and the stay-wide lines are spent |
+| plugin guest-app, domain-privatization | `manifest.json` | T | Versions 1.22.1 and 1.6.1 (French operator changelog) |
 
 ## 5. Data model
 
@@ -109,14 +103,14 @@ for the guest, it simply accepts the whole party. Mobile only (the guest app).
 
 ## 7. Test plan
 
-- Server: a converted privatization (lead Granja + Estiva, stay-wide and per-property breakfast lines): a breakfast order for
-  the whole party lands on one line (stay-wide, else lead) and is not refused; an article sold by the app is scoped
-  (stay-wide / lead); free-unit labels read the composed keys, none on a privatization; `/me` and order notifications carry
-  « Le domaine »; one-property stay unchanged.
-- E-mails: J-7 / J-2 caution = sum; « Option(s) réservée(s) » without duplicate and without the fee (FR/EN); multi naming
-  « à La Granja et Estiva »; caution received stores the sum (home and SAS).
-- Manual: on a copy, the guest app of a converted privatization (header, shop, breakfast for 16), every sequence e-mail to
-  the outbox.
+Server (`plugins/domain-privatization/tests/`, 4 new files, 21 tests, plus the shared non-test fixture `composedStayGuestFixture.js`):
+
+- [x] `composed-stay-guest-app-orders.unit.test.js` (6) — rules 1, 3, 4, 5: a breakfast for the party merges into the lead's line (not the first one) and is not refused; the stay-wide line takes it when the stay has one and the shop reads the mornings of both; a stay with no breakfast gets one on the lead; lines the app sells are scoped (lead price / stay-wide highest price); free units read the composed keys and none on a privatization; a one-property stay unchanged (unscoped lines, line persons kept).
+- [x] `composed-stay-guest-app-name.unit.test.js` (5) — rule 2: `composedStayName` FR/EN, `/me` and `/lodging` « Le domaine » with the lead's house, multi « La Granja and L'Estiva » in English, the staff push opens with the stay's name, the promise « Livrée au domaine » / « Delivered to the estate »; one-property stay unchanged.
+- [x] `composed-stay-email-caution-options.unit.test.js` (7) — rules 6, 8, 9, 10: caution sum (and frozen amount once received), each article once and no fee in FR and EN (the sequence templates' label and the list variables), a fee-only stay lists nothing, multi « à … », privatization « au domaine » / « the estate ».
+- [x] `composed-stay-caution-receipt.unit.test.js` (3) — rule 7: home « Reçue » and SAS commit store the sum; one-property stay the property's own.
+
+Manual (to run on a copy before release): the guest app of a converted privatization (header, shop, breakfast for 16), every sequence e-mail to the outbox.
 
 ## 8. Out of scope
 
