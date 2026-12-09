@@ -1,5 +1,5 @@
 /**
- * AddOnsPicker — the options a voucher offers on top of its contents (specs/gift-voucher-campaigns.md rule 4): picked in the server's catalogue, those that cannot be
+ * AddOnsPicker — the options a voucher offers on top of its contents (specs/gift-vouchers/gift-voucher-campaigns.md rule 4): picked in the server's catalogue, those that cannot be
  * sold outside a stay listed greyed with the server's reason (rule 65: one already picked, saved before, is drawn in the warning colour with that reason as its tooltip). Each option carries a checkbox and the list stays open after a pick,
  * so several options are ticked in one pass. Used by the campaign editor and by « Sur mesure ».
  *
