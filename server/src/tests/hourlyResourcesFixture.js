@@ -26,7 +26,7 @@ function withdrawHourlyResources() {
 }
 
 /**
- * Registers the `hourly-slot` fulfilment adapter as the plugin's `index.js` does (specs/pricing-components.md §3 rule 49), over a real scheduler
+ * Registers the `hourly-slot` fulfilment adapter as the plugin's `index.js` does (specs/pricing/pricing-components.md §3 rule 49), over a real scheduler
  * and the plugin's own tables: without it `extraSale.sell` finds no adapter and every session sells, so the placement judgement of a sale
  * (`validateSessions`) is never exercised. Call after `liveHourlyResources()` (which resets the registry) with the suite's `db`.
  */
