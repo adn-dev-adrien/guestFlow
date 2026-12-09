@@ -89,7 +89,7 @@ test('rules 4, 20: Modules is the module catalogue filtered by what the subject 
 
   const bath = fieldOf((await screen('bath', 5, 'modules')).body, 'modules');
   assert.deepEqual(bath.value.map((m) => [m.key, m.on, m.locked]), [['session', true, true], ['gate', true, false], ['shop', true, false], ['comeToEstate', true, false], ['booklet', true, false], ['orders', true, false], ['contacts', false, false]]);
-  assert.equal(bath.value.find((m) => m.key === 'booklet').label, 'Infos pratiques');
+  assert.equal(bath.value.find((m) => m.key === 'booklet').label, 'Livret');
   assert.equal(bath.value.find((m) => m.key === 'contacts').warning, null, 'a module that is off warns of nothing');
   assert.equal(bath.props.offHint, 'Coupé pour ce bain.');
 }));
@@ -109,7 +109,7 @@ test('rule 4: Livret, Boutique and Domotique are guest-app’s, named by `capabi
   assert.equal(fieldOf(livret, 'booklet').props.mode, 'author');
   const bathLivret = (await screen('bath', 5, 'livret')).body;
   assert.equal(fieldOf(bathLivret, 'booklet').props.mode, 'place');
-  assert.equal(bathLivret.sections[0].title, 'Infos pratiques');
+  assert.equal(bathLivret.sections[0].title, null);
   assert.equal((await screen('bath', 5, 'boutique')).status, 404);
   assert.equal((await screen('bath', 5, 'domotique')).status, 404);
   const boutique = (await screen('lodging', 1, 'boutique')).body;

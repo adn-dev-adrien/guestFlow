@@ -87,7 +87,7 @@ items are delivered only during their session — plus one more hour when the ne
     on a tablet and centred grid on a wide screen, the same blocks — tiles, « Venir au domaine » (rule 10bis), « En cours »
     (the latest order), the booklet strip — and the same ended screen (`EndedHome`: the still, blurred home behind the
     thank-you card), with the bath's words and its two actions (rule 11). _(Amended 2026-12-09, Adrien, loop December R1, guest-app-bath-demo-4: the ended screen is the lodgings' farewell — no tab bar or rail — and shows the two actions plus « Infos pratiques » when the booklet module is on; see rule 11.)_ The booklet strip shows only when the space's
-    « Infos pratiques » module is on in the Studio _(Adrien 2026-12-08)_, as a lodging's strip follows its booklet module.
+    « Livret » module (named « Infos pratiques » until 2026-12-09, rule 12) is on in the Studio _(Adrien 2026-12-08)_, as a lodging's strip follows its booklet module.
     On a wide screen the tiles fill the row whatever their count — one or two tiles as three to five do (found on the bath, true of a lodging with few tiles). No activity suggestion, wifi or bath-planning card: those modules do not exist for a bath (rule 9). Summary:
     `docs/specs/2026-12-08-bath-home-shared-layout.html`.
 10. **« Ma séance » card** _(Adrien 2026-12-07)_. The resource name, the day, the hours, the party size; a
@@ -112,10 +112,16 @@ items are delivered only during their session — plus one more hour when the ne
     the ended screen is the lodgings' farewell in full: **no tab bar and no rail** (`hasEnded` also covers a session in mode
     `ended`), and, when the space's booklet module is on (it is one of the two modules the `ended` phase keeps), a third
     button « Infos pratiques » / « Practical info » opens the booklet, after the gift-voucher and booking actions.
-12. **Infos pratiques** _(Adrien 2026-12-07)_ = the booklet of the bath space: the Studio places existing booklet
+12. **Livret** _(Adrien 2026-12-07; renamed 2026-12-09, see below)_ = the booklet of the bath space: the Studio places existing booklet
     pages (the same page library as the lodgings) for the resource — how to come, parking, changing room and
     shower, the bath's rules, contacts. _(Q3, Adrien 2026-12-07)_ The bath space has **its own placements**
     (`guest_booklet_placements.resourceId`), chosen in the Studio; a lodging's placements are never reused.
+    _(Amended 2026-12-09, Adrien: « je n'arrive pas à activer le livret d'accueil pour le bain » — he looked for
+    « Livret » in the bath's Modules list and did not recognise « Infos pratiques ».)_ The module is named like a
+    lodging's: **« Livret » / « Booklet »**, in the Studio's Modules list, on the guest's tile, and in the Livret
+    screen of the bath in the Studio (no separate « Infos pratiques » section title; its empty-state line names
+    « Livret »). The ended screen's third action (rule 11, `home.endedAction`) keeps « Infos pratiques » /
+    « Practical info »: it is the same key as the lodgings' farewell (`guest-app-feedback-4-14.md`), not the module's name.
 
 ### 3.D Gate
 

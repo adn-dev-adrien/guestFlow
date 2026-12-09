@@ -48,11 +48,11 @@ const ME_SESSION = {
   appName: 'Domaine Solio',
   lodging: { id: -5, name: 'Bain nordique', slug: '' },
   language: 'fr',
-  tiles: [{ key: 'shop', label: 'Boutique', order: 0 }, { key: 'booklet', label: 'Infos pratiques', order: 1 }],
+  tiles: [{ key: 'shop', label: 'Boutique', order: 0 }, { key: 'booklet', label: 'Livret', order: 1 }],
   guest: { firstName: 'Marie' },
   session: { ...CARD, state: 'running', stateLabel: 'En cours', countdown: undefined },
 };
-const SESSION_LODGING = { ...LODGING, name: 'Bain nordique', modules: [{ key: 'session', label: 'Ma séance', order: 0 }, { key: 'shop', label: 'Boutique', order: 1 }, { key: 'booklet', label: 'Infos pratiques', order: 2 }, { key: 'orders', label: 'Commandes', order: 3 }], wifi: undefined };
+const SESSION_LODGING = { ...LODGING, name: 'Bain nordique', modules: [{ key: 'session', label: 'Ma séance', order: 0 }, { key: 'shop', label: 'Boutique', order: 1 }, { key: 'booklet', label: 'Livret', order: 2 }, { key: 'orders', label: 'Commandes', order: 3 }], wifi: undefined };
 
 describe('the home of « Mon bain »', () => {
   it('rule 9: « Ma séance » and the tiles of the space — no wifi, no stay card, and « Commandes » rather than « Ma note »', async () => {

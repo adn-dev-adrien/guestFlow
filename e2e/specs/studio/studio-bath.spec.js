@@ -140,7 +140,7 @@ test.describe('Studio — the bath: Livret', () => {
     await apiSend('POST', `/api/guest-app/studio/lodgings/${lodging.id}/pages`, { title: { fr: title }, slug: `venir-${TAG}${counter}` });
 
     await page.goto(bathBooklet(bath.id));
-    await waitForScreen(page, 'Infos pratiques');
+    await waitForScreen(page, 'Livret');
     await expect(page.getByText('Aucune page pour l’instant', { exact: false })).toBeVisible();
 
     await page.getByLabel('Ajouter une page existante').selectOption({ label: title });
@@ -153,7 +153,7 @@ test.describe('Studio — the bath: Livret', () => {
     await expect(page.getByText('Publié : les clients voient ces pages.')).toBeVisible();
 
     await page.reload();
-    await waitForScreen(page, 'Infos pratiques');
+    await waitForScreen(page, 'Livret');
     await expect(page.getByRole('button', { name: title, exact: true })).toBeVisible();
     await expect(page.getByText('Publié : les clients voient ces pages.')).toBeVisible();
   });
