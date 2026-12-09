@@ -20,7 +20,7 @@ test('rule 33: the Application screen shows the address read-only, with a link t
     studio.settings.set('guestHost', 'sejour.example.test');
     const body = (await studio.screen('establishment', 'main', 'application')).body;
     const host = studio.fieldOf(body, 'guestHost');
-    assert.deepEqual([host.type, host.readOnly, host.value, host.link], ['readOnly', true, 'sejour.example.test', { label: 'Modifier dans Paramètres › Intégrations', to: '/settings/integrations' }]);
+    assert.deepEqual([host.type, host.readOnly, host.value, host.link], ['readOnly', true, 'sejour.example.test', { label: 'Modifier dans Paramètres › Intégrations', to: '/settings/integrations?tab=guest-app' }]);
     const refused = await studio.put('establishment', 'main', 'application', { guestHost: 'autre.example.test' });
     assert.deepEqual([refused.status, refused.body.errors.guestHost], [422, 'Champ inconnu.']);
     assert.equal(studio.settings.get('guestHost'), 'sejour.example.test');

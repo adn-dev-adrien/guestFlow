@@ -148,7 +148,7 @@ function createEstablishmentSubject({ settingsStore }) {
                 type: 'readOnly',
                 label: 'Adresse de l’app clients',
                 help: 'Les liens de séjour et les QR la reprennent.',
-                link: { label: 'Modifier dans Paramètres › Intégrations', to: '/settings/integrations' },
+                link: { label: 'Modifier dans Paramètres › Intégrations', to: '/settings/integrations?tab=guest-app' },
                 read: (frame) => frame.stored.guestHost || '—',
               },
               {
