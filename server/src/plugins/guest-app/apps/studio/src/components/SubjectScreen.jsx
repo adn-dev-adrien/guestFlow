@@ -230,7 +230,7 @@ function ScreenBody({
   const unplaced = Object.entries(errors).filter(([path]) => !drawn(path));
   const refusal = error && (Object.keys(errors).length && !unplaced.length ? REFUSED_SUMMARY : error);
 
-  const render = (field, section) => (
+  const render = (field, section, sectionTitle) => (
     <FieldRenderer
       key={field.key}
       field={field}
@@ -240,6 +240,7 @@ function ScreenBody({
       errors={shown}
       ctx={ctx}
       section={section}
+      sectionTitle={sectionTitle}
     />
   );
 
@@ -263,13 +264,13 @@ function ScreenBody({
         {toggle && !draft[toggle.key] && section.offNote ? <Typography variant="body2" sx={{ color: 'text.secondary' }}>{section.offNote}</Typography> : null}
         {row.length ? (
           <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'center', flexWrap: 'wrap' }}>
-            {[...row.filter((f) => f.type === 'action'), ...row.filter((f) => f.type !== 'action')].map((f) => render(f))}
+            {[...row.filter((f) => f.type === 'action'), ...row.filter((f) => f.type !== 'action')].map((f) => render(f, undefined, section.title))}
           </Box>
         ) : null}
         {rest.length ? (
           <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: 'minmax(0,1fr)', md: twoColumns ? 'minmax(0,1fr) minmax(0,1fr)' : 'minmax(0,1fr)' }, alignItems: 'start' }}>
             {rest.map((f, i) => (
-              <Box key={f.key} sx={{ gridColumn: { md: twoColumns && pairedAt(rest, i) ? 'auto' : '1 / -1' }, minWidth: 0 }}>{render(f)}</Box>
+              <Box key={f.key} sx={{ gridColumn: { md: twoColumns && pairedAt(rest, i) ? 'auto' : '1 / -1' }, minWidth: 0 }}>{render(f, undefined, section.title)}</Box>
             ))}
           </Box>
         ) : null}

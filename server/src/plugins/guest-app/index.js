@@ -438,7 +438,7 @@ function register(ctx) {
   ].filter(Boolean).join(', ') || null);
   ctx.homeSelection(api.homeSelection);
   // specs/guest-app/guest-app-studio-subject-interface.md rule 3 — the shared settings, one singleton subject of the Studio.
-  ctx.studioSubject(createEstablishmentSubject({ settingsStore: () => ctx.settings, publicUrl: corePublicUrl }));
+  ctx.studioSubject(createEstablishmentSubject({ settingsStore: () => ctx.settings }));
   // Rules 35-36 — a paid card link of an order commits it, or flags its money « à rembourser ».
   ctx.paymentBasket({
     source: ORDER_SOURCE,

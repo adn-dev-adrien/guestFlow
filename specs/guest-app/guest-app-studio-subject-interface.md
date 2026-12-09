@@ -229,6 +229,13 @@ phone preview from the information GuestFlow returns. The Studio holds no subjec
 31. _(2026-12-09)_ **A Studio tab left open across an update reloads once when a lazy chunk is gone** (`vite:preloadError`, the
     guest app's own second-miss reload); a second failure within 10 s is left to surface, never a loop. The current build has no
     dynamic import, so this is a guard for the day it has one. Test: `chunkReload.test.js`.
+32. _(2026-12-09)_ **A read-only field never repeats its section's title** (audit studio-r2-3; « Contacts » was printed twice on the lodging
+    and bath Infos screens). When a `readOnly` field's label equals the title of the section it sits in, the Studio does not print the
+    label (it stays the accessible name of the list). Test: `ReadOnlyField.section-title.test.jsx`.
+33. _(2026-12-09)_ **The establishment shows the app address, it does not take it** (decided by Adrien, studio-r2-2). The Application
+    screen's « Adresse de l'app clients » is a `readOnly` field with the link « Modifier dans Paramètres › Intégrations »; `guestHost` is no
+    key of the establishment's save (a PUT carrying it answers « Champ inconnu. »), and the own-host refusal (plugins rule 58) lives only on
+    `PUT /api/guest-app/studio/settings`, the route of the Intégrations card. Test: `studio-app-address.unit.test.js`.
 
 **Edge cases:**
 - A plugin declaring a subject is switched off → its instances leave « Lieux » at the next read; an open screen

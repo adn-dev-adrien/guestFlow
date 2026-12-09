@@ -180,11 +180,12 @@ heating joins that pattern.
 32. **The guard stays on the server** (rule 15): every write path of « Mon bain » (`bathSessionController`: orders,
     abandon, extension, card callback) checks `req.guest.demo` before any side effect; the census test of rule 15
     covers them.
-33. _(2026-12-09)_ **A missing app address is named where it is entered.** `guestHost` is an internal setting edited only in
-    Studio › Réglages › Application (« Adresse de l'app clients »), never in Paramètres › Intégrations. Every refusal that cannot
-    build a link or a QR for lack of it says « Il manque l'adresse de l'app clients (Studio › Application). » (one shared constant:
-    the demo link, the lodging QR poster, a stay link, a bath session link); on the Application screen itself the « Lien de démo »
-    field says only « Adresse de l'app clients à renseigner. ». Test: `studio-app-address.unit.test.js`.
+33. _(2026-12-09, amended the same day: the first wording named the wrong place)_ **A missing app address is named where it is entered.**
+    `guestHost` is typed in **Paramètres › Intégrations › « Application clients »** only (the Studio › Application screen shows it read-only,
+    with a link there; studio-subject-interface rule 33). Every refusal that cannot build a link or a QR for lack of it says
+    « Il manque l'adresse de l'application (Paramètres › Intégrations). » (one shared constant: the demo link, the lodging QR poster,
+    a stay link, a bath session link); on the Application screen itself the « Lien de démo » field says
+    « Adresse de l'app clients à renseigner dans Paramètres › Intégrations. ». Test: `studio-app-address.unit.test.js`.
 
 **Edge cases:**
 - A lodging disabled while shown → the next request falls back to the first enabled lodging; none left → rule 4.

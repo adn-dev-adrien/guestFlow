@@ -4,10 +4,11 @@
  * pickupPlace). The estate's position and the destination of « Venir au domaine » are GuestFlow's (Réglages › Établissement), not this subject's (specs/guest-app/guest-app-establishment-contacts-and-directions.md rules 9-10). No data moves: the tables of the service hours, the places, the photos and the demo link are read by their field types.
  */
 
-const { DECLARED, OWN_HOST_REFUSAL, ownHostsOf } = require('../settings');
+const { DECLARED } = require('../settings');
 const { invokeOk, refuse } = require('./util');
 
-const KEYS = Object.freeze(['appName', 'guestHost', 'soliomapUrl', 'soliomapEmbed', 'maxOrderTotal', 'fulfilment', 'pickupPlace']);
+// `guestHost` is read, never written here: it is typed in Paramètres › Intégrations (specs/guest-app/guest-app-demo-mode.md rule 33).
+const KEYS = Object.freeze(['appName', 'soliomapUrl', 'soliomapEmbed', 'maxOrderTotal', 'fulfilment', 'pickupPlace']);
 const truthy = (v) => v === true || v === 1 || v === '1' || v === 'true';
 
 /** The stored shape of a key, after its own check (the plugin settings keep strings). */
@@ -23,7 +24,7 @@ const checkOf = (key) => (value) => {
   return declaration && declaration.validate ? declaration.validate(stored(key, value)) : null;
 };
 
-function createEstablishmentSubject({ settingsStore, publicUrl = () => '' }) {
+function createEstablishmentSubject({ settingsStore }) {
   const get = (key) => settingsStore().get(key);
 
   const read = () => ({
@@ -38,13 +39,6 @@ function createEstablishmentSubject({ settingsStore, publicUrl = () => '' }) {
 
   const write = (id, patch) => {
     Object.entries(patch).filter(([key]) => KEYS.includes(key)).forEach(([key, value]) => settingsStore().set(key, stored(key, value)));
-  };
-
-  /** Rule 58 — never GuestFlow's own address: the guest app would take the back office over on it. Rule 41bis is the `pickupPlace` field's own `required`. */
-  const validate = (id, values, frame) => {
-    const host = String(values.guestHost || '').trim().toLowerCase();
-    if (host && ownHostsOf({ publicUrl: publicUrl(), req: frame && frame.req }).has(host)) return { guestHost: OWN_HOST_REFUSAL };
-    return {};
   };
 
   const lodgingOptions = (frame) => [{ value: 'shared', label: 'Tous les logements' }, ...frame.placeInstances('lodging').map((l) => ({ value: String(l.id), label: l.name }))];
@@ -65,7 +59,6 @@ function createEstablishmentSubject({ settingsStore, publicUrl = () => '' }) {
     order: 10,
     singleton: true,
     store: { read, write },
-    validate,
     screens: [
       {
         key: 'service',
@@ -152,12 +145,11 @@ function createEstablishmentSubject({ settingsStore, publicUrl = () => '' }) {
               },
               {
                 key: 'guestHost',
-                type: 'text',
+                type: 'readOnly',
                 label: 'Adresse de l’app clients',
-                help: 'Le nom d’hôte seul, sans https://. Les liens de séjour et les QR la reprennent.',
-                props: { placeholder: 'sejour.domainesolio.com', inputMode: 'url' },
-                trim: true,
-                check: checkOf('guestHost'),
+                help: 'Les liens de séjour et les QR la reprennent.',
+                link: { label: 'Modifier dans Paramètres › Intégrations', to: '/settings/integrations' },
+                read: (frame) => frame.stored.guestHost || '—',
               },
               {
                 key: 'soliomapUrl', type: 'url', label: 'Adresse de Soliomap', props: { placeholder: 'https://map.domainesolio.com', inputMode: 'url' },

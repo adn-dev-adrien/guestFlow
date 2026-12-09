@@ -69,7 +69,7 @@ change; each lodging and each bath switches the « Venir au domaine » card on o
    Réglages › Établissement. »; unmet: « Sans tuile tant qu'aucun contact n'est saisi dans Réglages › Établissement. »
 5. **No contact of its own** (pending Q2). The lodging's « Contacts d'urgence » and the bath's « Contacts » sections
    leave the Infos screens and become one `readOnly` field « Contacts »: one line per contact (« Nom · Rôle ·
-   Téléphone »), « — » when empty, link « Modifier dans Réglages » → `/settings/etablissement`.
+   Téléphone »), « — » when empty, link « Modifier dans Réglages » → `/settings/etablissement`. The field's label « Contacts » is not printed a second time under the section of the same title (studio-subject-interface rule 32).
 6. **No route writes contacts any more** except the core settings: `contacts` leaves the keys accepted by
    `lodgingsController` and `bathAdminController` (« Champ inconnu. »), and the `contacts` field leaves the lodging and
    bath declarations' writable values.
@@ -80,7 +80,8 @@ change; each lodging and each bath switches the « Venir au domaine » card on o
    `companyPosition` (existing, « Position GPS »), `arrivalGooglePlaceId` (new, optional,
    `/^[A-Za-z0-9_-]{10,200}$/`, « Identifiant Google (facultatif) »). Edited in a card « Venir au domaine » of
    Réglages › Établissement; « Position GPS » moves there from « Informations sur l'activité » (shown once).
-   `companyAddress` stays where it is (devis).
+   `companyAddress` stays where it is (devis). *(Reading of 2026-12-09: the settings boundary keys its refusals by column — a refused Google place id comes
+   back as `arrivalGooglePlaceId` — and the form maps that key to its `googlePlaceId` field; test `settings-arrival-place-id-error-key.unit.test.js`.)*
 8. **`comeToEstate.destinationOf` reads the core settings.** No name or no position → no card and no J-2 route line,
    as today. The card's window (come-to-estate rules 2-5, bath-session-access rule 10bis), its words and its links
    (`namedDirectionsLinks`) do not change. Calendar invitations and outside e-mails keep reading `companyPosition`,
