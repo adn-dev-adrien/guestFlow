@@ -77,7 +77,7 @@ phone preview from the information GuestFlow returns. The Studio holds no subjec
 3. **Three subjects ship with this spec:**
    - **lodging** — declared by the core (`server/src/studio/lodgingSubject.js`): instances = properties; card
      `stay`; modules offered = guest-app's lodging set, none locked, tiles = all but `orders`; capabilities
-     `booklet, shop, smartHome`; Infos sections « Wifi » and « Contacts d'urgence »;
+     `booklet, shop, smartHome`; Infos sections « Wifi » and « Contacts d'urgence » (**amended 2026-12-09, `guest-app-establishment-contacts-and-directions.md` rule 5:** « Contacts », read-only lines of the estate's list with « Modifier dans Réglages »; the module list gains « Venir au domaine », not a tile);
    - **bath** — declared by `hourly-resources`: instances = per-hour resources sold outside a stay; card
      `session`; modules offered = the bath set, `session` locked, tiles = gate, shop, booklet, contacts;
      capabilities `booklet`; Infos sections « Contacts » (new for a bath, rule 25) and « Écran de fin de séance »

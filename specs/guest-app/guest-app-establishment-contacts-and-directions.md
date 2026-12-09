@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved (2026-12-09) |
+| **Status** | Implemented (2026-12-09) |
 | **Branch** | `feature/studio-shared-contacts-directions` |
 | **Created** | 2026-12-09 |
 | **Author** | Adrien |
@@ -247,27 +247,46 @@ The interactive summary is the reference: [`guest-app-establishment-contacts-and
 
 ## 7. Test plan
 
-### Server unit tests (one file per subject)
-- [ ] `server/src/tests/settings-guest-contacts.unit.test.js` — rule 2 (limits, required name, e-mail, path-keyed refusals), rule 7 (name, place id)
-- [ ] `server/src/plugins/guest-app/tests/guest-app-shared-contacts.unit.test.js` — rules 3-6: lodging and bath payloads, booklet block, `contactCount`, legacy routes refuse `contacts`
-- [ ] `server/src/plugins/guest-app/tests/guest-app-directions-from-settings.unit.test.js` — rules 8-10: destination from the core, Studio descriptors read-only, refused keys, map centre
-- [ ] `server/src/plugins/guest-app/tests/guest-app-come-to-estate-module.unit.test.js` — rules 11-14: the four Pratique × card combinations for a stay and a bath session, J-2 flag, demo
-- [ ] `server/src/plugins/guest-app/tests/establishment-shared-facts.migration.unit.test.js` — rules 16-18: union + dedupe + order, cap 20, fill-empty-only, position conflict, second run no-op, old keys kept
-- [ ] `guest-payloads-studio-refactor.unit.test.js` — pins kept: same payloads for the same (now shared) data
+### Server unit tests (one file per subject) — 45 new, all green
+- [x] `server/src/tests/settings-guest-contacts.unit.test.js` (9) — rule 2 (limits, required name, e-mail, path-keyed refusals, 20 at most), rule 7 (name, place id), the PUT stores the list and refuses by path, the response
+- [x] `server/src/plugins/guest-app/tests/guest-app-shared-contacts.unit.test.js` (9) — rules 3-6: models, lodging and bath payloads, the tile and its prerequisite, the booklet block, saves that write no contact, routes that refuse `contacts`
+- [x] `server/src/plugins/guest-app/tests/guest-app-directions-from-settings.unit.test.js` (7) — rules 8-10: destination from the core, Pratique without the section, refused keys, the former settings route, map centre and the 15 km check
+- [x] `server/src/plugins/guest-app/tests/guest-app-come-to-estate-module.unit.test.js` (7) — rules 11-14: the four Pratique × card combinations for a stay and for a bath session, the catalogues, an old stored list, the J-2 flag, the demo
+- [x] `server/src/plugins/guest-app/tests/establishment-shared-facts.migration.unit.test.js` (13) — rules 16-18: union + dedupe + order, cap 20, fill-empty-only, position conflict, second run no-op, old keys kept, former columns never read
+- [x] `guest-payloads-studio-refactor.unit.test.js` — pins kept unchanged: same payloads for the same (now shared) data
+- Suites that followed the new source (data arranged through `setEstate`, assertions on the removed Studio fields replaced): `guest-app-booklet`, `guest-app-lodging-config`, `guest-app-come-to-estate`, `guest-session-come-to-estate`, `guest-app-local-amenities` (rule 12), `studio-subject-save`, `studio-subject-screens`, `studio-subject-readers`, `studio-subject-values-migration`, `studio-preview-models`, `guest-session-booklet`, hourly-resources `studio-bath-subject`. `guest-app-come-to-estate.settings.unit.test.js` is removed: its subject, the Studio's three destination settings, no longer exists (its validators are covered by `settings-guest-contacts` and `guest-app-directions-from-settings`).
+- Full server suite: 18 091 tests, all green.
 
-### Client (Vitest)
-- [ ] `client/src/components/__tests__/RepeatedRowsField.rows.test.jsx` — add, remove, move, error under its row
-- [ ] `client/src/components/__tests__/SettingsArrivalSection.fields.test.jsx` — three fields, server refusal shown
-- [ ] Studio `__tests__/ReadOnlyField.lines.test.jsx` — array value, « — », link
+### Client (Vitest) — 15 new, plus 3 in the Studio app
+- [x] `client/src/components/__tests__/RepeatedRowsField.rows.test.jsx` (7) — add, remove (focus), move, error under its row, limit, empty message
+- [x] `client/src/components/__tests__/SettingsArrivalSection.fields.test.jsx` (4) — three fields and their words, typing, server refusal shown
+- [x] `client/src/components/__tests__/SettingsGuestContactsSection.contacts.test.jsx` (4) — card, five fields, add, refusal under the e-mail, the limit
+- [x] Studio `__tests__/ReadOnlyField.lines.test.jsx` (3) — array value, « — », link, the status line kept
+- `SettingsCompanySection.gps-position.test.jsx` is removed (the field moved to `SettingsArrivalSection`, covered above).
 
 ### E2E
-- [ ] `e2e/specs/studio/studio-settings.spec.js` — Pratique without inputs, link to Réglages
-- [ ] `e2e/specs/studio/studio-lodging.spec.js`, `studio-bath.spec.js` — read-only contacts, « Venir au domaine » module
+- [x] `e2e/specs/studio/studio-settings.spec.js` — Pratique has no destination, no position, no input of it
+- [x] `e2e/specs/studio/studio-lodging.spec.js`, `studio-bath.spec.js` — read-only contacts and their link, the Emergency tile from the estate's list, the « Venir au domaine » module (kept off after a reload, « Pratique » untouched)
 
 ### Manual (390, 900, 1280)
-- [ ] Type two contacts in Réglages → same list in a real « Mon séjour » and « Mon bain »
-- [ ] Pratique off, Venir au domaine on, at J-2 → card shown, no Pratique tile; the reverse → no card
+- [x] Réglages › Établissement: add, remove, reorder a contact, an invalid e-mail refused under its field, the destination; Studio Pratique without the section, Logement Infos with read-only contacts and the link, Modules with the independent switch, the phone preview
+- [ ] Type two contacts in Réglages → same list in a real « Mon séjour » and « Mon bain » (production data: after installation)
+- [ ] Pratique off, Venir au domaine on, at J-2 → card shown, no Pratique tile; the reverse → no card (pinned by the unit suite; to see on a real stay)
 - [ ] Production copy: after installation, Réglages shows the contacts and the destination that were in the Studio
+
+## 7bis. Deviations and decisions of the implementation
+
+Written here because they were not in the spec above (2026-12-09):
+
+- **The `comeToEstate` module is never an entry of the payloads' `modules` list.** Rule 11 says « not a tile »; to keep `/lodging`.`modules` and « Mon bain »'s lists byte-identical (the pinned payloads), the catalogue entry exists for the Studio (switch, hint, unmet, `destination` prerequisite) and for `cardOn(stored)`, but `shownModules` / `tileEntries` skip it (`CARD_ONLY`). The card's gate is `cardOn(lodging.modules)` (default on) plus the destination.
+- **The shared list reaches the guests with its empty optional fields left out** (`establishmentFacts.guestContactsOf`): a contact typed with only a name, a role and a phone gives `{ name, role, phone }` as it did from the Studio, so a payload keeps its shape. `GET /api/settings` keeps the five fields as text.
+- **The Studio engine refuses an unknown key on save** (rule 9's « refused as an unknown field », generic): a draft naming a key that is not a saveable field of the screen — `contacts`, `arrival*`, `estatePosition` from a Studio built before — answers `422 { errors: { <key>: 'Champ inconnu.' } }` and writes nothing. The former `PUT /studio/settings` answers `400 « Réglage inconnu. »` for the same keys.
+- **The migration reads the plugin settings and the subject values straight from the database it is given** and writes through `settingsModel.create(db).upsert`; it is a no-op on a database that lacks the core columns. The copy of `estatePosition` is not made (the spec copies the arrival point only): a custom `estatePosition` stays in the plugin settings, unread.
+- **The bath's « Venir au domaine » entry sits after « Boutique »** in `bathModules.js` (a stored list written before it gets it, on, at the end).
+- **hourly-resources** declares `sdk: ^2.67.0` with « Demande le SDK 2.67.0 de GuestFlow. » as the spec asks (it was `^2.66.0`).
+- **A row's remove button uses the `Close` glyph** (like `SocialLinksField`), its tooltip « Retirer ce contact »; its accessible name adds the row (`Retirer ce contact · Contact 2 : Sophie`).
+- **No E2E spec was added for the two Réglages cards**: they are covered by the Vitest suites and the browser check; the Studio specs above cover what the Studio shows.
+- The Studio's `rows` field type stays in the catalogue (no subject uses it any more); removing it is left to the release that drops the old keys.
 
 ## 8. Out of scope
 
