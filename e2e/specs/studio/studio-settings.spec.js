@@ -199,13 +199,18 @@ test.describe('Studio — Application', () => {
 
 test.describe('Studio — Photos', () => {
   test('a photo is uploaded, its alternative text is kept after Save and a reload', async ({ page }) => {
+    // The count below is taken once the screen's own answer is in, and the upload is awaited on its answer: neither depends on how long the runner takes.
+    const screenLoaded = page.waitForResponse((res) => res.request().method() === 'GET' && /\/screens\/[^/?]+(\?|$)/.test(res.url()));
     await page.goto(settingsPhotos());
+    await screenLoaded;
     await waitForScreen(page, 'Photos');
     // One card per photo, each with its French alternative text: the count of those fields says a photo was added. (An image
     // with no alternative text yet is not an « img » to the accessibility tree, and other specs may have left photos.)
     const altFields = page.getByRole('textbox', { name: 'Français', exact: true });
     const before = await altFields.count();
+    const uploaded = page.waitForResponse((res) => res.request().method() === 'POST' && /\/ops\//.test(res.url()));
     await page.locator('input[type="file"]').setInputFiles(PHOTO);
+    expect((await uploaded).ok()).toBe(true);
     await expect.poll(() => altFields.count(), { timeout: 15_000 }).toBeGreaterThan(before);
 
     const alt = `Vue du jardin ${TAG}`;

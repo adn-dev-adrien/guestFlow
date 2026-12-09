@@ -43,7 +43,7 @@ test('the planning opens on today, scrolls into the past, crosses an empty fortn
   await expect(page.locator(`[data-scroll-anchor="day-${today}"]`)).toBeVisible();
   await expect.poll(() => offBar(page, today)).toBeLessThanOrEqual(8);
   const todayButton = page.getByRole('button', { name: "Aujourd'hui" });
-  await expect(todayButton).toBeDisabled();
+  await expect(todayButton).toBeDisabled({ timeout: 10_000 });
 
   // Scroll up: the past is there, and today moved down without a jump (rule 13).
   await page.mouse.move(400, 400);
@@ -68,8 +68,21 @@ test('the planning opens on today, scrolls into the past, crosses an empty fortn
   // « Aujourd'hui » brings today back under the bar (rule 18).
   await todayButton.click();
   await expect.poll(() => offBar(page, today), { timeout: 10_000 }).toBeLessThanOrEqual(8);
-  await expect(todayButton).toBeDisabled();
+  await expect(todayButton).toBeDisabled({ timeout: 10_000 });
 });
+
+// The count a request counter holds once it has stopped moving for `quietMs`: how long the first windows take to arrive depends on the runner, so no fixed sleep decides
+// when « settled » is (specs/tech/e2e-playwright-smoke-suite.md rule 25).
+async function untilQuiet(read, quietMs = 1500) {
+  let last = read();
+  let since = Date.now();
+  while (Date.now() - since < quietMs) {
+    await new Promise((resolve) => { setTimeout(resolve, 100); });
+    const now = read();
+    if (now !== last) { last = now; since = Date.now(); }
+  }
+  return last;
+}
 
 // A planning with nothing on it is short: it never fills the screen, so both edges are always « near ».
 // The timeline must not keep asking for windows on its own (specs/planning/dashboard-planning-scroll.md rules 26-27).
@@ -95,8 +108,7 @@ test('an empty planning asks for no more windows while nobody touches it', async
   await page.route('**/api/guest-app/planning/order-cards?*', (route) => route.fulfill({ json: { days: [] } }));
   await page.goto('/planning');
   await expect(page.getByTestId('planning-timeline')).toBeVisible({ timeout: 15_000 });
-  await page.waitForTimeout(1500);
-  const settled = asked;
+  const settled = await untilQuiet(() => asked);
   expect(settled).toBeLessThanOrEqual(10);
   await page.waitForTimeout(5000);
   expect(asked).toBe(settled);
@@ -104,9 +116,8 @@ test('an empty planning asks for no more windows while nobody touches it', async
   // One pull of the operator asks for more, once per gesture, not without end.
   await page.mouse.move(400, 400);
   await page.mouse.wheel(0, 600);
-  await page.waitForTimeout(1500);
-  const pulled = asked;
-  expect(pulled).toBeGreaterThan(settled);
+  await expect.poll(() => asked).toBeGreaterThan(settled);
+  const pulled = await untilQuiet(() => asked);
   expect(pulled).toBeLessThanOrEqual(settled + 6);
   await page.waitForTimeout(3000);
   expect(asked).toBe(pulled);

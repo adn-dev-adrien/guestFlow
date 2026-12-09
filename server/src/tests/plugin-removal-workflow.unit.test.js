@@ -27,10 +27,20 @@ test('rule 7: one cell per plugin, the matrix being the list the folders give', 
 
 test('rule 7: a failing night opens or comments on one issue, and only a scheduled run does', () => {
   assert.match(code, /needs: \[list, removal, sweep\]/);
-  assert.match(code, /needs\.list\.result == 'failure'/);
+  assert.match(code, /RESULTS: \$\{\{ needs\.list\.result \}\} \$\{\{ needs\.removal\.result \}\} \$\{\{ needs\.sweep\.result \}\}/);
   assert.match(code, /github\.event_name == 'schedule'/);
   assert.match(code, /Plugin removal matrix failing/);
   assert.match(code, /issues: write/);
+});
+
+// specs/plugins/plugin-removal-resilience.md rule 30 — the issue follows the night's result: reopened and commented when red, closed when green.
+test('rule 30: a green night closes the open issue, a red one reopens a closed issue before commenting, by title and not by number', () => {
+  assert.match(code, /if: \$\{\{ always\(\) && github\.event_name == 'schedule' \}\}/);
+  assert.match(code, /gh issue list --state all --search/);
+  assert.match(code, /\[ "\$RESULTS" = "success success success" \] && \[ "\$state" = "OPEN" \]/);
+  assert.match(code, /gh issue close "\$number" --comment/);
+  assert.match(code, /\[ "\$state" = "CLOSED" \] && gh issue reopen "\$number"/);
+  assert.doesNotMatch(code, /1033/);
 });
 
 // The server suite used to stay serial here because the cell sets one `DB_PATH` for it; since
