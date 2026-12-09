@@ -1,4 +1,4 @@
-// specs/resources/outside-booking-fiche-page.md rule added 2026-12-09 (audit plugins-misc-5) — the fiche's client search keys
+// specs/resources/outside-booking-fiche-page.md rule 42, 2026-12-09 (audit plugins-misc-5) — the fiche's client search keys
 // its options by id (homonyms with no e-mail collide otherwise) and prints no bare « — » for a client without e-mail.
 import React from 'react';
 import { render, screen } from '@testing-library/react';

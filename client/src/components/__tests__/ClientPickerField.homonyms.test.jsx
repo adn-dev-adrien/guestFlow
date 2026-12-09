@@ -1,4 +1,4 @@
-// specs/resources/resource-booking-client-picker.md rule added 2026-12-09 (audit plugins-misc-5) — two clients with the same
+// specs/resources/resource-booking-client-picker.md rule 11, 2026-12-09 (audit plugins-misc-5) — two clients with the same
 // name are two rows: the options are keyed by id, never by their label.
 import React from 'react';
 import { render, screen } from '@testing-library/react';
