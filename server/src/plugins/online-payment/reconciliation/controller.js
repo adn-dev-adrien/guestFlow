@@ -538,6 +538,7 @@ function createReconciliationController({ db, settings, transactions, model, wri
     const taken = new Set();
     // What the pairs earlier in the batch take of a row: its base pairs, and the payment a Mollie credit attached to it.
     const batch = new Map();
+    const settleLater = new Map();
     const netOf = netOfFor(matcherSettings());
     list.forEach((p, i) => {
       const id = Number(p.reservationId);
@@ -571,10 +572,8 @@ function createReconciliationController({ db, settings, transactions, model, wri
         tranches.forEach((r, n) => {
           const open = toOpenReceipt(r, 1000 + i + n, [], netOf);
           // The immediate share completes the row only when it covers what the row still expects less the reserve: else it is « partial ».
-          const rowNeed = Math.max(0, fr.receipt.expectedCents - match.split.reserveCents - (data.linesByReceipt.get(rowKey) || []).reduce((sum, l) => sum + l.amountCents, 0));
-          receiptsByKey.set(open.key, r.mollie.tranche === 'immediat' ? {
-            ...open, needCents: Math.max(open.needCents, rowNeed), rowCap: { amountCents: fr.amountCents, linkedCents: usage.linkedCents + slot.baseCents, reserveCents: usage.reserveCents + match.split.reserveCents },
-          } : open);
+          receiptsByKey.set(open.key, open);
+          if (r.mollie.tranche === 'immediat') settleLater.set(rowKey, { key: open.key, found, fr, order: 1000 + i, usage, reserveCents: match.split.reserveCents, immediateCents: match.split.immediateCents });
         });
         const reserve = tranches.find((r) => r.mollie.tranche === 'retenue');
         reserves.push({
@@ -594,6 +593,21 @@ function createReconciliationController({ db, settings, transactions, model, wri
         const message = attached ? 'Aucune retenue attendue : ce paiement Mollie est déjà connu sur cette ligne.'
           : (match && match.status === 'unknown' ? 'Détail Mollie inconnu : aucune retenue attendue.' : 'Aucune retenue attendue : ce montant ne correspond à aucun paiement Mollie du versement.');
         reserves.push({ reservationId: id, ledgerKey: base, reserveCents: 0, expectedDate: null, message });
+      }
+    });
+    // The preview reads what writePairs reads: the row's bank lines of the WHOLE batch, whatever the order of the pairs
+    // (link-any-fiche rule 8), so a bank credit and a Mollie credit on one row are judged together.
+    settleLater.forEach((row, rowKey) => {
+      const slot = batch.get(rowKey);
+      const stored = (data.linesByReceipt.get(rowKey) || []).reduce((sum, l) => sum + l.amountCents, 0);
+      const rowNeed = Math.max(0, row.fr.receipt.expectedCents - row.reserveCents - stored - slot.baseCents);
+      const immediate = receiptsByKey.get(row.key);
+      receiptsByKey.set(row.key, {
+        ...immediate, needCents: Math.max(immediate.needCents, rowNeed),
+        rowCap: { amountCents: row.fr.amountCents, linkedCents: row.usage.linkedCents + slot.baseCents, reserveCents: row.usage.reserveCents + row.reserveCents },
+      });
+      if (receiptsByKey.has(rowKey)) {
+        receiptsByKey.set(rowKey, rowReceipt(data, row.found, row.fr, row.order, netOf, { linkedCents: row.immediateCents, reserveCents: row.reserveCents }));
       }
     });
     return { pairs, receiptsByKey, plans, reserves, errors };

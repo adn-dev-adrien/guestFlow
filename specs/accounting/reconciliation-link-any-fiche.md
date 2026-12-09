@@ -118,7 +118,9 @@ expected on that fiche and is linked by itself when Mollie pays it.
    keeps its remainder (`expected − payment's gross`) as an expected receipt, « Reçu en partie », and the preview
    says « 11,20 € sur 997,20 € », never « couvert ». Same on every path (credit side, « Autres fiches », fiche side
    first in first out, a pair posted at the row) and every bucket (deposit, balance, complement, end of stay,
-   installment).
+   installment). **A bank credit and a Mollie credit paying one row in the same batch are judged together, in
+   whatever order the pairs come** (2026-12-09, loop 2 b1): the preview counts the same bank lines of the row as
+   the write does, so both receipts read « couvert » exactly when the row is written perçue, and neither does when it stays due.
 9. **A linked row joins the reconciliation.** A fiche row that carries at least one bank line is a receipt
    of the reconciliation from then on, even when its stay is out of the period or the row is not one the
    reconciliation expects (rule 2 of §1). It shows on the page (« Rapprochés », or « En attente » while a

@@ -20,7 +20,7 @@
   "sdk": "^2.61.0",
   "changelog": {
     "1.14.5": [
-      "Un paiement Mollie plus petit que la ligne à laquelle il est rattaché ne la marque plus entièrement perçue : la ligne reste à percevoir pour le reste, et l’aperçu ne dit plus « couvert ».",
+      "Un paiement Mollie plus petit que la ligne à laquelle il est rattaché ne la marque plus entièrement perçue : la ligne reste à percevoir pour le reste, et l’aperçu ne dit plus « couvert ». Un virement et un paiement Mollie sur la même ligne sont jugés ensemble, dans n’importe quel ordre.",
       "Un virement de paiements par carte sur place que les ventes hors séjour du jour expliquent entièrement est « À confirmer » puis « Rapproché », au lieu de rester « Non rattaché ».",
       "Les factures jointes avec un identifiant Qonto collé avant la 1.14.4 sont rattachées une fois pour toutes au virement : plus de seconde pièce jointe.",
       "La facture jointe au virement de la retenue indique la part réellement retenue par Mollie, pas toujours 20 %.",
