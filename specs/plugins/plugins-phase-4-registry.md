@@ -308,6 +308,12 @@ below are the recommended ones; each is reversible in a later spec.
     `require('../sdk').coreModule('m')`, a getter `x = () => [y ||] sdk.coreModule('m')` read as `x().n` or destructured
     from `x()`, and a default parameter or injected property `x = / x: sdk.coreModule('m')` read as `x.n`; comments are
     not reads. A module name built at run time is still not seen.
+    *Reading of 2026-12-09 (audit plugins-misc-3):* adding is free for the gate, but not unrecorded:
+    `check-plugin-versions` also refuses a PR whose `coreModules.json` gained a module or a name since the previous tag with
+    no line in `coreModuleHistory.json` above that tag's SDK (`coreUnrecorded`), because the floor test takes what the
+    history does not say for the module's own SDK. Three names were missing and are recorded now:
+    `stayWindow#windowOfSession` (2.63.0), `arrivalTimeChange#composedStayName` and `#stayWidePrices` (2.67.0).
+    Test: `check-plugin-versions-core-history.unit.test.js`.
 36. **A plugin an active plugin requires stays active** (operator decision 2026-10-27, spec review).
     Deactivating a plugin that an **active** plugin requires is refused like uninstalling it (rule
     12): `POST /api/plugins/:id/deactivate` answers 409 `REQUIRED_BY` with `requiredBy` (the

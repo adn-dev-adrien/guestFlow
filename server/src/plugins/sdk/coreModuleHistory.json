@@ -574,6 +574,25 @@
       "names": {}
     },
     {
+      "version": "2.63.0",
+      "modules": [],
+      "names": {
+        "stayWindow": [
+          "windowOfSession"
+        ]
+      }
+    },
+    {
+      "version": "2.67.0",
+      "modules": [],
+      "names": {
+        "arrivalTimeChange": [
+          "composedStayName",
+          "stayWidePrices"
+        ]
+      }
+    },
+    {
       "version": "2.69.0",
       "modules": [
         "paymentCoverage"
