@@ -20,8 +20,8 @@ test('rule 28: a manifest-only branch, a plugin-source branch and a branch of co
   const { metaTestsFor, FIXED_META_TESTS } = await load();
   const sources = allTests();
   const expected = [...FIXED_META_TESTS].sort();
-  assert.deepEqual(metaTestsFor(['server/src/plugins/linen/manifest.json'], sources), expected);
-  assert.deepEqual(metaTestsFor(['server/src/plugins/linen/routes.js'], sources), expected);
+  assert.deepEqual(metaTestsFor(['server/src/plugins/some-plugin/manifest.json'], sources), expected);
+  assert.deepEqual(metaTestsFor(['server/src/plugins/some-plugin/routes.js'], sources), expected);
   assert.deepEqual(metaTestsFor(['server/src/tests/new-subject.unit.test.js'], sources), expected);
   assert.deepEqual(metaTestsFor([], sources), expected);
 });
@@ -37,7 +37,7 @@ test('rule 28: touched tooling adds its own tests to the fixed set, without dupl
 
 test('rule 28: the plan carries the meta step on a branch that touches no tooling', async () => {
   const { buildPlan, metaTestsFor } = await load();
-  const changed = ['server/src/plugins/linen/manifest.json'];
+  const changed = ['server/src/plugins/some-plugin/manifest.json'];
   const plan = buildPlan({ base: 'origin/master', changed, metaTests: metaTestsFor(changed, allTests()) });
   const meta = plan.find((step) => step.cwd === 'server');
   assert.ok(meta, 'a meta step');
