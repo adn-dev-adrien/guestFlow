@@ -1,6 +1,7 @@
 // specs/sas/arrival-sas-rework.md rule 40 — a sale landing on a stay withdraws its open « Régler ma note » link (the amount it was minted for is stale);
 // a link whose withdrawal returns « expired » is closed like a cancelled one, a provider error leaves it open.
 const fx = require('./guestOrderFixtures');
+const { optionalPlugin, skipWithout } = require('../../sdk/testing');
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -18,8 +19,8 @@ const paymentLinksModel = require('../../../models/paymentLinksModel');
 const CIDER = addOption({ id: 991, title: 'Cidre', price: 6 });
 sell('option', CIDER);
 
-function withStay(name, fn, seed = { start: 5, end: 9, checkedIn: 0 }) {
-  test(name, async () => {
+function withStay(name, fn, seed = { start: 5, end: 9, checkedIn: 0 }, options = {}) {
+  test(name, options, async () => {
     const stayId = seedStay(seed);
     const card = fakeProvider();
     const ctx = await openOrdering(stayId, { card, guestHost: 'sejour.example.test' });
@@ -69,7 +70,7 @@ withStay('rule 40 — a fiche save that grows the arrival complement withdraws t
   require('../../../models/ports/eventPublisher').publish('reservation.updated', { reservationId: stayId });
   await settleTick();
   assert.deepEqual(noteStatuses(stayId), ['failed']);
-});
+}, undefined, { skip: skipWithout(['sas']) });
 
 withStay('rule 40 — a save that leaves the amount due as it is keeps the open link', async ({ stayId, call }) => {
   await place(call, [{ kind: 'option', id: CIDER, quantity: 1 }]);
@@ -119,10 +120,10 @@ test('rule 40 — a save on a stay with no open link computes nothing payable', 
   assert.equal(computed, 0);
 });
 
+const sasController = optionalPlugin(() => require('../../sas/controller'));
 const BEER = addOption({ id: 992, title: 'Panier', price: 8, category: 'Restauration' });
 
 withStay('rule 40 — a re-opened arrival SAS that grows the complement withdraws the open link', async ({ stayId, call }) => {
-  const sasController = require('../../sas/controller');
   await place(call, [{ kind: 'option', id: CIDER, quantity: 1 }]);
   sasPending(stayId);
   assert.equal((await call('POST', '/public/v1/guest/note/pay')).status, 200);
@@ -136,4 +137,4 @@ withStay('rule 40 — a re-opened arrival SAS that grows the complement withdraw
   assert.equal(res.statusCode, 200, JSON.stringify(res.body));
   await settleTick();
   assert.deepEqual(noteStatuses(stayId), ['failed']);
-});
+}, undefined, { skip: skipWithout(['sas']) });
