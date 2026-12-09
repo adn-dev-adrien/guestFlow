@@ -382,6 +382,8 @@
  "session.noOrders": "Aucune commande",
  "session.noOrdersText": "Ce que vous commandez pour votre séance apparaît ici.",
  "session.onSite": "Régler sur place",
+ "session.noDelivery": "Plus aucune heure de livraison pendant votre séance.",
+ "session.free": "Tout est offert : rien à payer.",
  "session.extend.title": "Prolonger d’une heure",
  "session.extend.text": "Votre séance se prolongerait jusqu’à {end}.",
  "cart.onSiteText": "À régler sur place, pendant votre séance.",

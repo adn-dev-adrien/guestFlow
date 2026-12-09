@@ -22,7 +22,7 @@
 const sdk = require('../../sdk');
 const { parisDate } = require('../currentStay');
 const { remainingMornings } = require('../sellable');
-const { deliveryTimes, ignitionInHours, outsideStay } = require('../serviceHours');
+const { deliveryAfterPayment: deliveryMoment, deliveryTimes, ignitionInHours, outsideStay } = require('../serviceHours');
 const { languageOf } = require('../language');
 const { fail: failGuest, refusal } = require('../refusals');
 const { isStaffItem, shopState } = require('./shopController');
@@ -925,12 +925,9 @@ function buildOrdersController({
       .map((l) => sold.find((s) => s.kind === 'option' && Number(s.row.id) === Number(l.id)))
       .filter((s) => s && isStaffItem(s));
     const lead = staff.length ? Math.max(...staff.map((s) => Number(s.item.leadMinutes) || 0)) : 0;
-    const wanted = Date.parse(order.deliverAt);
-    const ready = at.getTime() + lead * 60000;
-    if (wanted >= ready) return { deliverAt: order.deliverAt, moved: false };
-    // The wall clock drops the seconds: the next time is judged against the payment's exact instant.
-    const next = deliveryInstants({ stay, lodging, leadMinutes: lead, at }).find((ms) => ms >= Math.max(wanted, ready));
-    return { deliverAt: next ? new Date(next).toISOString() : null, moved: true };
+    return deliveryMoment({
+      deliverAt: order.deliverAt, leadMinutes: lead, at, stay, schedule: shop.scheduleOf(lodging, at),
+    });
   }
 
   /**

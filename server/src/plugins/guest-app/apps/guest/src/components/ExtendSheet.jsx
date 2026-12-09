@@ -1,5 +1,5 @@
 /**
- * ExtendSheet — « Prolonger d'une heure » (specs/guest-app/guest-app-bath-session-access.md rule 19): the server's quote (the hour's price, the new end), the payment — card or « Régler sur place » —
+ * ExtendSheet — « Prolonger d'une heure » (specs/guest-app/guest-app-bath-session-access.md rule 19): the server's quote (the hour's price, the new end, the ways to pay — whatever the shop module), the payment — card or « Régler sur place » —
  * and one button. The price is never computed here; a refusal (the next hour taken, too late) is the server's sentence. A card payment leaves for the payment page and returns to the order.
  *
  * Props: `open`, `onClose`, `onDone` (called once the extension is written, to read the session again).
@@ -18,7 +18,6 @@ export default function ExtendSheet({ open, onClose, onDone }) {
   const t = useT();
   const navigate = useNavigate();
   const [quote, setQuote] = useState(null);
-  const [shop, setShop] = useState(null);
   const [error, setError] = useState(null);
   const [payment, setPayment] = useState('note');
   const [busy, setBusy] = useState(false);
@@ -30,8 +29,8 @@ export default function ExtendSheet({ open, onClose, onDone }) {
     setQuote(null);
     setError(null);
     key.current = newKey();
-    Promise.all([api.extendQuote(), api.shop()])
-      .then(([q, s]) => { if (alive) { setQuote(q); setShop(s); setPayment(s.canPayCard ? 'card' : 'note'); } })
+    api.extendQuote()
+      .then((q) => { if (alive) { setQuote(q); setPayment(q.canPayCard ? 'card' : 'note'); } })
       .catch((err) => { if (alive) setError(err); });
     return () => { alive = false; };
   }, [open]);
@@ -60,18 +59,18 @@ export default function ExtendSheet({ open, onClose, onDone }) {
       {!quote && !error ? <Skeleton lines={3} label={t('common.loading')} /> : null}
       {quote ? (
         <div style={{ display: 'grid', gap: 14 }}>
-          <p>{t('session.extend.text', { end: quote.endTime.replace(':', ' h ').replace(/ h 00$/, ' h') })}</p>
+          <p>{t('session.extend.text', { end: quote.untilLabel })}</p>
           <p className="total"><span>{t('cart.total')}</span><b className="fig">{quote.totalLabel}</b></p>
           <PaymentChoice
             canNote
-            canCard={Boolean(shop && shop.canPayCard)}
-            noteLabel={shop && shop.noteLabel}
+            canCard={Boolean(quote.canPayCard)}
+            noteLabel={quote.noteLabel}
             value={payment}
             onChange={setPayment}
             onSite
           />
           <button type="button" className="btn block" disabled={busy} onClick={confirm}>
-            {payment === 'card' ? t('cart.ctaCard', { total: quote.totalLabel }) : t('cart.ctaNote', { total: quote.totalLabel, label: (shop && shop.noteLabel) || t('session.onSite') })}
+            {payment === 'card' ? t('cart.ctaCard', { total: quote.totalLabel }) : t('cart.ctaNote', { total: quote.totalLabel, label: quote.noteLabel || t('session.onSite') })}
           </button>
         </div>
       ) : null}
