@@ -1,6 +1,6 @@
 /**
- * specs/site/site-analytics-finer-measurement.md rule 10 + specs/site/site-gift-voucher.md (the amount is
- * judged once typed): the funnel's focus handler must not share the name of the `touched` flag of `buildForm`.
+ * specs/site/site-analytics-finer-measurement.md rule 10 (the amount is judged once typed, rule 10 of the voucher
+ * funnel): the funnel's focus handler must not share the name of the `touched` flag of `buildForm`.
  * Both were `var touched` in one function scope, so for a campaign the flag became a (truthy) function: the
  * empty-amount error showed on arrival and the Safari click listener threw once the visitor had typed.
  */
