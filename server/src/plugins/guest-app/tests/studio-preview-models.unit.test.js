@@ -207,6 +207,22 @@ test('rule 22: one home vocabulary — the same keys for every subject, the card
   assert.deepEqual([stay.card.kind, session.card.kind], ['stay', 'session']);
 }));
 
+test('rule 29 (December loop): an older provider whose sample already carries its words (no `date`) still previews, unchanged', async () => {
+  const old = {
+    type: 'sauna', slug: 'sauna', label: { one: 'sauna', many: 'Saunas' }, icon: 'bath', group: 'places', order: 30,
+    instances: () => [{ id: '7', name: 'Sauna du jardin' }],
+    card: { kind: 'session', sample: () => ({ resourceName: 'Sauna du jardin', dayLabel: 'sam. 12 déc.', timeLabel: '10 h–11 h 30', people: 1, state: 'upcoming', stateLabel: 'À venir', countdown: { label: 'Dans 1 min', seconds: 60 } }) },
+    modules: { offered: ['session', 'booklet'], locked: ['session'], tiles: ['booklet'] },
+  };
+  const studio = await startStudio({ subjects: () => [createEstablishmentSubject({ settingsStore: () => memorySettings({ appName: 'Domaine Solio' }) }), old], bath: false });
+  try {
+    const res = await studio.preview('sauna', 7, 'modules', {});
+    assert.equal(res.status, 200);
+    assert.equal(res.body.model.card.timeLabel, '10 h–11 h 30');
+    assert.equal(res.body.model.card.stateLabel, 'À venir');
+  } finally { await studio.close(); }
+});
+
 test('the engine is subject-agnostic: a sauna declared with nothing but a declaration gets its screens, its generic storage and its preview', async () => {
   const sauna = {
     type: 'sauna',

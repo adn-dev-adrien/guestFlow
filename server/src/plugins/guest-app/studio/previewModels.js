@@ -80,10 +80,12 @@ function createPreviewModels({
     return stayModules.shownModules(modules, facts, 'stay', 'fr').map((m) => m.key);
   }
 
-  /** rule 29 — a session card is worded here, with the very functions the app's `/session` uses; the provider only says the facts (`{ date, start, end, state, countdownSeconds, … }`). */
-  function sessionCardOf({
-    date, start, end, state, countdownSeconds, ...rest
-  }, lang) {
+  /** rule 29 — a session card is worded here, with the very functions the app's `/session` uses; the provider only says the facts (`{ date, start, end, state, countdownSeconds, … }`). An older provider that already sends its words (no `date`) is passed through unchanged, so the two plugins can be updated one at a time. */
+  function sessionCardOf(sample, lang) {
+    if (sample.date === undefined) return sample;
+    const {
+      date, start, end, state, countdownSeconds, ...rest
+    } = sample;
     const words = STATE_LABELS[lang] || STATE_LABELS.fr;
     return {
       ...rest,
