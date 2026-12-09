@@ -32,7 +32,7 @@ function createStayLinesModel(db) {
         },
         platform: row.platform,
         grantedFreeUnitsByOption: granted && typeof granted === 'object' && !Array.isArray(granted) ? granted : null,
-        optionLines: db.prepare('SELECT optionId, quantity, billedUnits, offered, cardOccurrences FROM reservation_options WHERE reservationId = ?').all(id)
+        optionLines: db.prepare('SELECT optionId, quantity, billedUnits, offered, cardOccurrences, propertyId, stayWide FROM reservation_options WHERE reservationId = ?').all(id)
           .map((line) => ({ ...line, cardOccurrences: parseJson(line.cardOccurrences, []) })),
         resourceLines: db.prepare('SELECT resourceId, quantity, sessions FROM reservation_resources WHERE reservationId = ?').all(id)
           .map((line) => ({ ...line, sessions: parseJson(line.sessions, []) })),

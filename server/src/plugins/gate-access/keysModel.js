@@ -16,7 +16,7 @@ const { roles } = sdk;
 const { ADMIN } = roles;
 
 function createGateKeysModel(db) {
-  // Rule 9 of the arrival hour — a composed stay opens its gate window at the event's earliest default check-in, not at its lead property's.
+  // Rule 9 of the arrival hour — a composed stay opens its gate window at the event's latest default check-in, not at its lead property's.
   const withEventClock = (row) => {
     if (!row || row.id == null) return row;
     const composed = sdk.coreModule('arrivalTimeChange').defaultCheckInOf(row.id, db);

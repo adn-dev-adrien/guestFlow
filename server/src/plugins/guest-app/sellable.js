@@ -128,16 +128,33 @@ const offeredInPlaceOf = (row, item) => (item.offeredInPlace === null || item.of
  * Rule 25 — an option's free units, granted once per stay to an own-channel booking: what the stay was
  * granted (its tariff snapshot, else today's catalogue) and what is left once the stay's units took theirs.
  */
-function optionFreeUnits(row, { isDirectBooking, grantedFreeUnitsByOption, consumed }) {
-  const key = String(row.id);
+function optionFreeUnits(row, {
+  isDirectBooking, grantedFreeUnitsByOption, consumed, composedLead = null,
+}) {
+  // Composed-stay-guest-lifecycle rule 5 — a composed stay records its grants under « <propertyId>:<optionId> » (the lead's) and « stay:<optionId> » (stay-wide);
+  // what it never recorded is not granted (a privatization grants no catalogue free unit).
+  const key = composedLead == null ? String(row.id) : (Number(row.stayWide) === 1 ? `stay:${Number(row.id)}` : `${Number(composedLead)}:${Number(row.id)}`);
   const recorded = grantedFreeUnitsByOption && Object.prototype.hasOwnProperty.call(grantedFreeUnitsByOption, key);
-  const candidate = Math.max(0, Number(recorded ? grantedFreeUnitsByOption[key] : row.freeUnits) || 0);
+  const candidate = Math.max(0, Number(recorded ? grantedFreeUnitsByOption[key] : (composedLead == null ? row.freeUnits : 0)) || 0);
   const free = (billedUnits) => applyFreeUnitsToLine({
     option: row, isDirectBooking, billedUnits, unitPrice: Number(row.price || 0), lockedFreeUnits: candidate,
   }).freeUnits;
   const granted = free(candidate);
   if (granted <= 0) return null;
   return { granted, left: roundMoney(granted - free(consumed)) };
+}
+
+/**
+ * Composed-stay-guest-lifecycle rule 5 — the units of an article the stay's free units were spent on: all its lines on a plain stay; on a composed one only the lines
+ * of its own ledger (the stay-wide lines of a stay-wide article, the lead's lines of any other — a line of another property is spent from that property's).
+ */
+function consumedUnitsOf(row, stay) {
+  if (stay.composedLead == null) return stay.optionUnits.get(Number(row.id)) || 0;
+  const wide = Number(row.stayWide) === 1;
+  return (stay.optionLines || [])
+    .filter((l) => Number(l.optionId) === Number(row.id)
+      && (wide ? Number(l.stayWide) === 1 : Number(l.stayWide) !== 1 && (l.propertyId == null || Number(l.propertyId) === Number(stay.composedLead))))
+    .reduce((sum, l) => sum + (Number(l.billedUnits) || Number(l.quantity) || 0), 0);
 }
 
 /** Rule 25 — a resource's free minutes, granted once per stay, minus the minutes it already received. */
@@ -153,7 +170,8 @@ function resourceFreeMinutes(row, consumed) {
  *    minutes); a resource also needs its link (`linkedResourceIds`: its lodgings, or « Tous les logements »)
  *  items: Map `kind:id` → `guest_app_items` row
  *  offeredDefaultIds: the options the lodging offers by default
- *  stay: { isDirectBooking, grantedFreeUnitsByOption, optionLines, optionUnits, resourceMinutes, orderedUnits }
+ *  stay: { isDirectBooking, grantedFreeUnitsByOption, optionLines, optionUnits, resourceMinutes, orderedUnits, composedLead? }
+ *    `composedLead`: the lead property of a composed stay (its grants are keyed `<lead>:<option>` / `stay:<option>`), null for a plain one
  *  hourlyOffered(resource): whether something prices the hours (the `hourly-resources` plugin)
  * → [{ kind ('option' | 'breakfast' | 'resource'), row, item, included, includedLeft,
  *      freeUnits, freeMinutes, hourly, noFreeUnits, alreadyTaken? }]
@@ -176,7 +194,7 @@ function shopItems({ options = [], resources = [], items, linkedResourceIds, off
     const breakfastOffered = breakfast && carried && (offeredDefaultIds.has(Number(row.id))
       || (stay.optionLines || []).some((line) => Number(line.optionId) === Number(row.id) && Number(line.offered) === 1));
     const included = Number(row.price || 0) === 0 || breakfastOffered;
-    const consumed = stay.optionUnits.get(Number(row.id)) || 0;
+    const consumed = consumedUnitsOf(row, stay);
     const inPlace = !breakfast && offeredInPlaceOf(row, item);
     const alreadyTaken = row.autoOptionType === CLEANING
       && (carried || (stay.orderedUnits.get(keyOf('option', row.id)) || 0) > 0);
@@ -186,7 +204,7 @@ function shopItems({ options = [], resources = [], items, linkedResourceIds, off
       item,
       included,
       includedLeft: included ? includedLeft('option', row.id, item) : null,
-      freeUnits: included || inPlace ? null : optionFreeUnits(row, { ...stay, consumed }),
+      freeUnits: included || inPlace ? null : optionFreeUnits(row, { ...stay, consumed, composedLead: stay.composedLead ?? null }),
       noFreeUnits: inPlace,
       freeMinutes: null,
       hourly: false,

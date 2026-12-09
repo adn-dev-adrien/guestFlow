@@ -19,6 +19,7 @@ const gate = require('../gate');
 const { noticesOf } = require('../notices');
 const { DEFAULT_MOMENT, isMoment } = require('../demoStay');
 const { isNight } = require('../sun');
+const { stayLodgingName } = require('../stayNaming');
 
 const { languageOf } = require('../language');
 const { COOKIE } = require('../middleware/guestSession');
@@ -32,7 +33,8 @@ const MAX_FIELD = 120;
 
 const isText = (v) => typeof v === 'string' && v.trim() !== '' && v.length <= MAX_FIELD;
 
-const lodgingView = (lodging) => ({ id: lodging.propertyId, name: lodging.name, slug: lodging.slug });
+// Composed-stay-guest-lifecycle rule 2 — a composed stay is named as the stay (« Le domaine »); its house is still the lodging's.
+const lodgingView = (lodging, stay = null, lang = 'fr') => ({ id: lodging.propertyId, name: stayLodgingName(stay, lodging.name, lang), slug: lodging.slug });
 
 /**
  * Rule 18 `wifi` — the join text a phone reads from the QR. The WIFI: scheme escapes the backslash, `;`, `,`, `:` and
@@ -105,12 +107,14 @@ function buildSessionController({
 
   const unknownCode = (res) => fail(res, refusal(404, 'CODE_NOT_FOUND', 'unknownCode'));
 
-  function answer(res, { mode, lodging, opensAt, ended }) {
+  function answer(res, {
+    mode, lodging, opensAt, ended, stay = null, lang = 'fr',
+  }) {
     return publicHttp.ok(res, {
       // A « Mon bain » space (a demo session shown on one) answers like the link of an outside booking.
       ...(lodging.kind === 'bath' ? { kind: 'session' } : {}),
       mode,
-      lodging: lodgingView(lodging),
+      lodging: lodgingView(lodging, stay, lang),
       ...(opensAt ? { opensAt: opensAt.toISOString() } : {}),
       ...(ended ? { ended: true } : {}),
     });
@@ -124,19 +128,24 @@ function buildSessionController({
   }
 
   function open(req, res, {
-    lodging, reservationId = null, mode, origin, stayLinkId = null, expiresAt, opensAt = null, ended = false,
+    lodging, reservationId = null, mode, origin, stayLinkId = null, expiresAt, opensAt = null, ended = false, stay = null,
   }) {
     const at = now();
+    const named = { stay, lang: languageOf(req, stay) };
     const again = reusable(req, { propertyId: lodging.propertyId, reservationId, mode });
     if (again) {
       guestSession.setCookie(res, again.token, new Date(again.session.expiresAt));
-      return answer(res, { mode, lodging, opensAt, ended });
+      return answer(res, {
+        mode, lodging, opensAt, ended, ...named,
+      });
     }
     const { token, session } = sessions().create({
       propertyId: lodging.propertyId, reservationId, mode, origin, stayLinkId, expiresAt, now: at,
     });
     guestSession.setCookie(res, token, new Date(session.expiresAt));
-    return answer(res, { mode, lodging, opensAt, ended });
+    return answer(res, {
+      mode, lodging, opensAt, ended, ...named,
+    });
   }
 
   const visitorExpiry = (at) => new Date(at.getTime() + VISITOR_SESSION_MS);
@@ -153,12 +162,12 @@ function buildSessionController({
     const common = { lodging, origin: 'link', stayLinkId: link.id };
     if (resolved.mode === 'stay') {
       return open(req, res, {
-        ...common, reservationId: stay.id, mode: 'stay', expiresAt: resolved.window.end,
+        ...common, reservationId: stay.id, stay, mode: 'stay', expiresAt: resolved.window.end,
       });
     }
     if (resolved.mode === 'preArrival') {
       return open(req, res, {
-        ...common, reservationId: stay.id, mode: 'preArrival', expiresAt: resolved.window.start, opensAt: resolved.window.start,
+        ...common, reservationId: stay.id, stay, mode: 'preArrival', expiresAt: resolved.window.start, opensAt: resolved.window.start,
       });
     }
     // Before J-7 the visitor session ends at J-7 at the latest, so the app's next exchange opens the pre-arrival.
@@ -236,7 +245,7 @@ function buildSessionController({
     }).find(Boolean);
     if (!found) return fail(res, refusal(404, 'STAY_NOT_FOUND', 'stayNotFound'));
     return open(req, res, {
-      lodging: found.lodging, reservationId: found.stay.id, mode: found.resolved.mode, origin: 'lookup', expiresAt: found.resolved.window.end,
+      lodging: found.lodging, reservationId: found.stay.id, stay: found.stay, mode: found.resolved.mode, origin: 'lookup', expiresAt: found.resolved.window.end,
     });
   }
 
@@ -272,7 +281,7 @@ function buildSessionController({
     const { tiles, gateState } = withGate(tilesFor(req.guest, lang, at), req.guest, lang);
     // §6.1 — the night register from sunset to sunrise at the estate, the same moment on every device.
     const base = {
-      mode, appName: String(appName() || '').trim() || DEFAULT_APP_NAME, lodging: lodgingView(lodging), language: lang, isNight: isNight(at), tiles,
+      mode, appName: String(appName() || '').trim() || DEFAULT_APP_NAME, lodging: lodgingView(lodging, req.guest.demo ? null : stay, lang), language: lang, isNight: isNight(at), tiles,
     };
     // Demo mode rule 8 — only a demo session says so, and which lodgings and moments it can switch to.
     const demo = req.guest.demo ? { ...demoBlock(req.guest), ...(req.guest.ended ? { ended: true } : {}) } : {};
@@ -328,7 +337,7 @@ function buildSessionController({
     const has = (key) => shown.some((m) => m.key === key);
     const heroPath = lodgings().mediaPath(shownLodging.heroMediaId);
     return publicHttp.ok(res, {
-      name: shownLodging.name,
+      name: stayLodgingName(guest && !guest.demo ? guest.stay : null, shownLodging.name, lang),
       heroUrl: heroPath ? `/uploads/${heroPath}` : null,
       modules: shown,
       ...(has('wifi') ? { wifi: await wifiView(shownLodging.wifi) } : {}),

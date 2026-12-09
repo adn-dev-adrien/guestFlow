@@ -3,9 +3,10 @@
  * of `midStayOrderCommit`, C30). `extraSale` prices and writes through them; nothing here writes.
  *
  *   storedBody(reservationId)            → the fiche's PUT body for the stored stay, or null when it is not a live reservation
- *   optionRows(db, lines)                → the catalogue rows (`id`, `priceType`) of the option lines
- *   mergeOrderLines(body, lines, rows, nextLineId?) → the body with the lines appended
- *   personsRefusal(body, lines, rows)    → 409 `ORDER_PERSONS_EXCEEDED` `{ status, body }`, or null
+ *   optionRows(db, lines)                → the catalogue rows (`id`, `priceType`, `stayWide`) of the option lines
+ *   composedScope(db, reservationId)     → `{ composed }`: whether the stay is one a plugin composes over several properties
+ *   mergeOrderLines(body, lines, rows, nextLineId?, scope?) → the body with the lines appended
+ *   personsRefusal(body, lines, rows, scope?) → 409 `ORDER_PERSONS_EXCEEDED` `{ status, body }`, or null
  *   remainderByKey(row) / deltaOf(before, after) → what a save added to the end-of-stay complement per line key
  *
  * `lines` — already judged by the seller (what is sold, the slots, the mornings):
@@ -18,6 +19,10 @@
  * billed. Such an order is refused before anything is priced: 409 `ORDER_PERSONS_EXCEEDED` with `{ key, left }` —
  * a per-person option whose persons (the stay's line and this one) exceed the ceiling, and a
  * breakfast asking more persons than its line already serves (that line keeps its persons, guest-app rule 27bis).
+ *
+ * A composed stay (specs/reservations/composed-stay-guest-lifecycle.md rules 3, 4): every line a sale adds is scoped — `stayWide` for a stay-wide article, else
+ * the lead property's (`body.propertyId`) — so the engine prices it like the fiche does; a breakfast is ONE line for the whole party (the stay-wide line, else the
+ * lead's, else a new one on the lead) and its persons are capped at the party, never at one property's line.
  */
 
 const { toUpdateBody } = require('./reservationUpdateBody');
@@ -26,6 +31,7 @@ const { normalizeOccurrences } = require('./cardOccurrences');
 const { roundMoneyOrZero: round2 } = require('./pricing/money');
 
 const database = () => require('../database');
+const stayComposers = () => require('./stayComposers');
 const reservations = () => require('../models/reservationsModel');
 
 const minutesOf = (time) => {
@@ -51,13 +57,32 @@ function storedBody(reservationId) {
 function optionRows(db, lines) {
   const ids = [...new Set(lines.filter((l) => l.kind !== 'resource').map((l) => Number(l.id)))];
   if (!ids.length) return new Map();
-  return new Map(db.prepare(`SELECT id, priceType FROM options WHERE id IN (${ids.map(() => '?').join(', ')})`).all(...ids)
+  return new Map(db.prepare(`SELECT id, priceType, stayWide FROM options WHERE id IN (${ids.map(() => '?').join(', ')})`).all(...ids)
     .map((row) => [Number(row.id), row]));
 }
 
-function withBreakfast(body, line, nextLineId = () => null) {
+/** Composed-stay-guest-lifecycle rule 5 — whether the stay is composed, read once per sale and handed to the functions below. */
+const composedScope = (db, reservationId) => ({ composed: stayComposers().composes(db, Number(reservationId)) });
+
+const isLeadLine = (o, body) => o.propertyId == null || Number(o.propertyId) === Number(body.propertyId);
+
+// Rule 4 — the scope a sold line carries on a composed stay: the whole stay for a stay-wide article, else the lead property.
+const scopeFields = (body, row, scope) => {
+  if (!scope || !scope.composed) return {};
+  return row && Number(row.stayWide) === 1 ? { stayWide: true } : { propertyId: Number(body.propertyId) };
+};
+
+// Rule 3 — the line a breakfast joins: the stay's first on a plain stay; on a composed one the stay-wide line, else the lead's, else none.
+function breakfastIndexOf(options, line, body, scope) {
+  const held = (o) => Number(o.optionId) === Number(line.id);
+  if (!scope || !scope.composed) return options.findIndex(held);
+  const wide = options.findIndex((o) => held(o) && o.stayWide);
+  return wide >= 0 ? wide : options.findIndex((o) => held(o) && !o.stayWide && isLeadLine(o, body));
+}
+
+function withBreakfast(body, line, row, nextLineId = () => null, scope = null) {
   const options = body.options.slice();
-  const index = options.findIndex((o) => Number(o.optionId) === Number(line.id));
+  const index = breakfastIndexOf(options, line, body, scope);
   const stored = index >= 0 ? normalizeOccurrences(options[index].cardOccurrences || []) : [];
   const chosen = new Set(line.mornings);
   // A morning the order names takes its hour; the others keep theirs (guest-app rule 27bis), a prepared one its flag.
@@ -70,10 +95,16 @@ function withBreakfast(body, line, nextLineId = () => null) {
     // A line with no mornings placed yet keeps its quantity: the order places mornings, it never lowers what the stay
     // already holds (an arrival-frozen or included line would refuse, or re-bill, a lower one).
     const quantity = Math.max(Number(options[index].quantity) || 0, merged.length);
-    options[index] = { ...options[index], quantity, cardOccurrences: merged };
+    // On a composed stay the one line serves the whole party: a line still holding the lead's own persons is raised to what the order asks.
+    const raised = scope && scope.composed && options[index].cardPersons != null && Number(line.persons) > Number(options[index].cardPersons) ? { cardPersons: Number(line.persons) } : {};
+    options[index] = {
+      ...options[index], quantity, cardOccurrences: merged, ...raised,
+    };
   } else {
     // The stay's first breakfast line is a new line like any sale's (rule 96): numbered, routed by the seller (the arrival complement before the arrival).
-    options.push(appendedLine(nextLineId, { optionId: Number(line.id), quantity: merged.length, cardOccurrences: merged, cardPersons: Number(line.persons) }));
+    options.push(appendedLine(nextLineId, {
+      optionId: Number(line.id), quantity: merged.length, cardOccurrences: merged, cardPersons: Number(line.persons), ...scopeFields(body, row, scope),
+    }));
   }
   return { ...body, options };
 }
@@ -85,12 +116,12 @@ const appendedLine = (nextLineId, fields) => {
   return { ...fields, newLine: true, ...(lineId != null ? { lineId } : {}) };
 };
 
-function withOption(body, line, row, nextLineId) {
+function withOption(body, line, row, nextLineId, scope = null) {
   const options = body.options.slice();
   const quantity = Number(line.quantity);
   // A per-person option counts the people it serves (specs/options/non-card-option-served-persons.md rule 12).
   // A new sale is billed whatever the article's other lines are: « offert » is the line's own (it never follows the article's set).
-  const own = line.noFreeUnits ? { noFreeUnits: true } : {};
+  const own = { ...(line.noFreeUnits ? { noFreeUnits: true } : {}), ...scopeFields(body, row, scope) };
   if (row && String(row.priceType) === 'per_person') options.push(appendedLine(nextLineId, { optionId: Number(line.id), quantity: 1, cardPersons: quantity, offered: false, ...own }));
   else options.push(appendedLine(nextLineId, { optionId: Number(line.id), quantity, offered: false, ...own }));
   return { ...body, options };
@@ -130,30 +161,31 @@ const servedBy = (line, body) => (line && line.cardPersons != null ? Number(line
  * Pure — the first order line asking more persons than the stay can still be served, `{ key, left }`, or null.
  * Read on the body BEFORE the line is merged.
  */
-function personsShortfall(body, lines, rows, maxGuests) {
+function personsShortfall(body, lines, rows, maxGuests, scope = null) {
   const ceiling = personsCeiling(body, maxGuests);
   let next = { ...body, options: (body.options || []).slice(), resources: (body.resources || []).slice() };
   for (const line of lines || []) {
     const key = `opt:${Number(line.id)}`;
     const held = next.options.filter((o) => Number(o.optionId) === Number(line.id));
-    const stored = held[0];
+    const stored = line.kind === 'breakfast' ? next.options[breakfastIndexOf(next.options, line, next, scope)] : held[0];
     const row = rows.get(Number(line.id));
     if (line.kind === 'breakfast') {
       const asked = Number(line.persons) || 0;
-      const left = stored ? servedBy(stored, next) : ceiling;
+      // Rule 3 — on a composed stay the breakfast is the party's, whatever the line it joins serves.
+      const left = scope && scope.composed ? Math.max(1, partyOf(next)) : (stored ? servedBy(stored, next) : ceiling);
       if (asked > left) return { key, left };
     } else if (line.kind === 'option' && row && String(row.priceType) === 'per_person') {
       const served = held.reduce((sum, o) => sum + servedBy(o, next), 0);
       if (served + Number(line.quantity) > ceiling) return { key, left: Math.max(0, ceiling - served) };
     }
-    next = mergeOrderLines(next, [line], rows);
+    next = mergeOrderLines(next, [line], rows, () => null, scope);
   }
   return null;
 }
 
-function personsRefusal(body, lines, rows) {
+function personsRefusal(body, lines, rows, scope = null) {
   const capacity = reservations().getPropertyCapacity(Number(body.propertyId)) || {};
-  const short = personsShortfall(body, lines, rows, capacity.maxGuests);
+  const short = personsShortfall(body, lines, rows, capacity.maxGuests, scope);
   if (!short) return null;
   return {
     status: 409,
@@ -168,11 +200,11 @@ function personsRefusal(body, lines, rows) {
  * (default: unnumbered, for a simulation that is never written). A breakfast keeps merging into the stay's breakfast line: its mornings are
  * the stay's slots, a morning named again is the same morning with a new hour, not a second sale.
  */
-function mergeOrderLines(body, lines, rows = new Map(), nextLineId = () => null) {
+function mergeOrderLines(body, lines, rows = new Map(), nextLineId = () => null, scope = null) {
   return (lines || []).reduce((next, line) => {
     if (line.kind === 'resource') return withResource(next, line, () => nextLineId('reservation_resources'));
-    if (line.kind === 'breakfast') return withBreakfast(next, line, () => nextLineId('reservation_options'));
-    return withOption(next, line, rows.get(Number(line.id)), () => nextLineId('reservation_options'));
+    if (line.kind === 'breakfast') return withBreakfast(next, line, rows.get(Number(line.id)), () => nextLineId('reservation_options'), scope);
+    return withOption(next, line, rows.get(Number(line.id)), () => nextLineId('reservation_options'), scope);
   }, { ...body, options: (body.options || []).slice(), resources: (body.resources || []).slice() });
 }
 
@@ -197,5 +229,5 @@ function deltaOf(before, after) {
 }
 
 module.exports = {
-  mergeOrderLines, storedBody, optionRows, personsRefusal, remainderByKey, deltaOf,
+  mergeOrderLines, storedBody, optionRows, composedScope, personsRefusal, remainderByKey, deltaOf,
 };
