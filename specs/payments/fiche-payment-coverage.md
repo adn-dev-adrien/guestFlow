@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Draft |
+| **Status** | Approved (2026-12-09) |
 | **Branch** | `feature/fiche-payment-coverage` |
 | **Created** | 2026-12-09 |
 | **Author** | Adrien |
@@ -51,7 +51,7 @@ They carry an action or a legal fact and stay where the invoice is handled.
 | R1 | `Slot reservation.banners` — the intake plugins (`booking-intake`, `gites-de-france-intake`, `airbnb-intake`) | « Rempli depuis le mail… », sender not verified, rent to choose, error | `platforms/*-intake` §4.1 | Keep — one-off, closable, carries choices |
 | R2 | `isSupersededReservation` | « Doublon de la réservation n° … » + « Rétablir » | `planning/calendar-property-parity` | Keep — action |
 | R3 | admin, `form.bookingConflictAt`, open fiche | « Ces dates chevauchent une autre réservation. » + « Écarter comme doublon » | `reservations/edit-reservation-blocked-by-overlap` | Keep — action (the bar also shows `ReservationConflictBadge`) |
-| R4 | `isReservationLocked` | `LOCKED_FICHE_BANNER` / `MID_STAY_EXTRAS_BANNER` + « Déverrouiller cette fiche » | `reservations/admin-unlock-past-reservations` | Phase 2 candidate (Q1): a « Verrouillée » badge + the action in the bar |
+| R4 | `isReservationLocked` | `LOCKED_FICHE_BANNER` / `MID_STAY_EXTRAS_BANNER` + « Déverrouiller cette fiche » | `reservations/admin-unlock-past-reservations` | Kept — a later candidate: a « Verrouillée » badge + the action in the bar |
 | R5 | `rereadFailed` | « Fiche non relue après la vente. » + retry | `payments/reservation-payment-ledger` | Keep — error with retry |
 | R6 | `pastUnlocked` | `UNLOCKED_FICHE_BANNER` / `UNLOCKED_NEW_FICHE_BANNER` | `reservations/admin-unlock-past-reservations` | Keep |
 | R7 | `pastNewReservation && isAdmin` | « L'arrivée est dans le passé… » + « Déverrouiller cette fiche » | `reservations/admin-unlock-past-reservations` | Keep |
@@ -108,7 +108,7 @@ shouts « facturée » or « encaissé ».
 12. A line taken off after it was paid is not in the summary (as today); its money is in the refunds owed of the
     Finance card. A refund never tints a line.
 
-**Stay fiche (phase 2, Q1)**
+**Stay fiche (same PR, Q1 decided 2026-12-09)**
 
 13. The stay's summary (`PricingSummary`) takes the same `coverage` on each line it draws from the stored ledger, built
     by the same core helper from `payment_allocations` (`documentRef reservation:<id>`, `lineRef` from
@@ -137,14 +137,14 @@ shouts « facturée » or « encaissé ».
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `utils/` | `utils/paymentCoverage.js` | C | Pure: `coverageOf({ lines, allocations, extra })` → `{ byLine: Map<lineId, coverage>, payments }` from document lines (`id`, `ref`, `status`, `settledCents`, `totalCents`, `offered`) and `paidBy`-shaped rows; shared by the session (now) and the stay (phase 2) |
+| `utils/` | `utils/paymentCoverage.js` | C | Pure: `coverageOf({ lines, allocations, extra })` → `{ byLine: Map<lineId, coverage>, payments }` from document lines (`id`, `ref`, `status`, `settledCents`, `totalCents`, `offered`) and `paidBy`-shaped rows; shared by the session (now) and the stay (same PR) |
 | `utils/` | `utils/standaloneSale.js` | — | Unchanged: `paidByOf(saleId)` is the source (already per line, per payment) |
 | core module registry | `plugins/sdk` server side | T | Expose `paymentCoverage` as a core module (SDK minor bump) |
 | plugin model | `plugins/hourly-resources/summaryFigures.js` | T | Accepts `coverage` (from `paymentCoverage`) and attaches it to `session`, `equipment`, `options[]`, `buckets[].lines[]`; adds `payments` |
 | plugin model | `plugins/hourly-resources/ficheModel.js` | T | `summaryOf` passes `paidByOf(saleId)` and the legacy booking payment (rule 6) |
 | plugin model | `plugins/hourly-resources/draftSummary.js` | T | `coverage: null`, `payments: []` on a draft (rule 11) |
 | plugin model | `plugins/hourly-resources/visitBuckets.js` | T | Bucket lines carry `ref` next to `lineId`, so coverage maps a bucket line without a second lookup |
-| phase 2 `utils/` | stay ledger reader (`utils/reservationLedger.js` or the stored-summary builder) | T | Phase 2 only: per-line `coverage` on the stored summary from `paymentLedger.allocations(id)` |
+| same PR `utils/` | stay ledger reader (`utils/reservationLedger.js` or the stored-summary builder) | T | Stay fiche: per-line `coverage` on the stored summary from `paymentLedger.allocations(id)` |
 
 No route, no controller, no migration: `GET /api/resource-bookings/:id/fiche` (`fiche.summary`, the payload of `pageOf`) carries the new
 fields.
@@ -154,18 +154,18 @@ fields.
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
 | `components/fiche/` | `SummaryRows.jsx` | T | `SummaryRow` / `SummaryLine` accept an optional `coverage` and render rule 7-8 (background, caption); read the selected payment from a `CoverageContext` (rule 9) |
-| `components/fiche/` | `PaymentCoverageChips.jsx` | C | Generic: the payment chips of a summary, single selection, provides `CoverageContext`; used by the session summary now, the stay summary in phase 2 |
+| `components/fiche/` | `PaymentCoverageChips.jsx` | C | Generic: the payment chips of a summary, single selection, provides `CoverageContext`; used by the session summary now, the stay summary in the same PR |
 | `plugins/sdk` (client) | `sdk` index | T | Exports `PaymentCoverageChips` |
 | plugin page | `plugins/hourly-resources/OutsideBookingPage.jsx` | T | Removes S2, S4, S5; adds the « Facturée » badge (rule 2) |
 | plugin component | `plugins/hourly-resources/ResourceBookingMoney.jsx` | T | `SessionSummary` / `BucketGroup` pass each line's `coverage`; chips under « Reste à payer »; `FinanceCard` gets the legacy payment row with « Retirer le paiement » (rule 3) |
-| phase 2 | `components/PricingSummary.jsx` | T | Phase 2 only: same props on its rows |
+| same PR | `components/PricingSummary.jsx` | T | Stay fiche: same props on its rows |
 
 **Component reuse declaration**
 
 | Category | Components | Notes |
 |---|---|---|
 | Consumed | `PageActionBar`, `StatusBadge`, `SummaryCard`, `SummaryRow`, `SummaryGroupLabel`, `OfferedAmount`, `FicheLayout`, `ConfirmDialog` | |
-| Created (generic) | `PaymentCoverageChips` | Every fiche summary that shows paid lines (session now, stay phase 2, gift voucher detail later) |
+| Created (generic) | `PaymentCoverageChips` | Every fiche summary that shows paid lines (session and stay, gift voucher detail later) |
 | Specific | — | |
 
 ### 4.3 API contract
@@ -199,7 +199,7 @@ None. `payment_allocations` (`lineRef` per line) and the sale payments already h
   `prefers-reduced-motion`.
 - **xs:** the summary lives in the sticky total bar's sheet: same rows; chips wrap; each chip ≥ 44 px tall on touch.
   **md:** same as xs (one column). **lg:** right column.
-- Copy: « Facturée », « Paiements », « 20,00 € sur 35,00 € », « Séjour entier » (phase 2). No text on the mechanics.
+- Copy: « Facturée », « Paiements », « 20,00 € sur 35,00 € », « Séjour entier » (stay fiche). No text on the mechanics.
 
 ## 7. Test plan
 
@@ -208,7 +208,7 @@ None. `payment_allocations` (`lineRef` per line) and the sale payments already h
       on one line; one payment on three lines; refund rows ignored; lines in document order, payments oldest first.
 - [ ] `server/src/plugins/hourly-resources/tests/fiche-payment-coverage.summary.unit.test.js` — rules 4-6, 9-11 on
       `pageOf`: voucher + card at the door; legacy booking payment (`paymentKey: 'booking'`); draft → `null`; bucket lines carry `ref` and `coverage`.
-- [ ] Phase 2: `server/src/tests/fiche-payment-coverage.stay.unit.test.js` — rule 13, a settlement with no `lineRef` → « Séjour entier ».
+- [ ] Stay fiche: `server/src/tests/fiche-payment-coverage.stay.unit.test.js` — rule 13, a settlement with no `lineRef` → « Séjour entier ».
 
 ### Client tests (one file per subject)
 - [ ] `client/src/components/fiche/__tests__/SummaryRows.payment-coverage.test.jsx` — rules 7-9: background and caption
@@ -231,10 +231,12 @@ None. `payment_allocations` (`lineRef` per line) and the sale payments already h
 
 ## 9. Open questions
 
-- Q1 — Scope: session fiche now and the stay fiche in a second PR of this spec (recommended) · both in one PR · session only.
-- Q2 — A partly paid line: caption « 20,00 € sur 35,00 € », no tint (recommended) · tint proportional · green as soon as touched.
-- Q3 — The payment of a line: caption always visible (recommended) · tooltip only · only when a chip is picked.
-- Q4 — The invoice status: « Facturée » badge in the bar (recommended) · a muted line at the bottom of the summary · nothing at the top.
-- Q5 — « Retirer le paiement » of a legacy payment: in the Finance card (recommended) · in the bar's overflow · keep a banner for this rare case.
-- Q6 — « Client absent » banner: remove, the bar badge says it (recommended) · keep.
-- Q7 — « Enregistré à … — l'aperçu affichait … »: keep as a banner (recommended) · a toast.
+None. Resolved on 2026-12-09 by the operator:
+- Q1 — Scope: **the session fiche and the stay fiche in the same PR** (not the recommended split).
+- Q2 — A partly paid line: no tint, caption « 20,00 € sur 35,00 € ».
+- Q3 — The payment of a line: caption always visible (« CB · 12/12 »).
+- Q4 — The invoice status: « Facturée » badge in the bar.
+- Q5 — « Retirer le paiement » of a legacy payment: in the Finance card, on the payment's line.
+- Q6 — « Client absent » banner: removed (the bar's « Absent » badge says it).
+- Q7 — « Enregistré à … — l'aperçu affichait … »: kept as a banner.
+
