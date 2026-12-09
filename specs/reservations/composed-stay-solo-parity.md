@@ -108,6 +108,7 @@ fiche in production that day):
 12. The composed fiche's default times (A1, 2026-12-08): arrival = the **latest** default check-in of the
     included properties, departure = the **earliest** default check-out, so the default times bill nothing on any
     property. Replaces domain-privatization rule 8's « earliest check-in / latest check-out ».
+    **On the fiche** (amended 2026-12-09, loop Dec r1): a date change and the « Heure d'arrivée / de départ (défaut …) » labels read these defaults from the quote (`defaultCheckIn` / `defaultCheckOut`) on a composed fiche, the lead property's only on a plain one (`ReservationPage.composed-default-times`).
 
 ## 4. Architecture
 
@@ -187,7 +188,7 @@ Implemented (2026-12-08) — 31 server tests in seven new files, 17 client tests
 - `composed-stay-surcharge-offered-save.unit.test.js` (2: offered flag stored and read back; rule 5, a locked fiche replays its stored nights), `composed-stay-beds-conversion.unit.test.js` (1, rule 6), `tests/save-refusal-force-beds.unit.test.js` (4, rule 7:
   create, update, a moving stored excess, conversion).
 - Client unit (17): `ReservationPage.bed-refusal-confirm` (4: confirm and its two answers, no refusal on a composed fiche), `ReservationPage.save-refusal-leave` (4: alert from the
-  bar, « Annuler » / « Quitter sans enregistrer » from the leave dialog, no second « Modifications non enregistrées »), `ReservationPage.composed-surcharge-offered` (1),
+  bar, « Annuler » / « Quitter sans enregistrer » from the leave dialog, no second « Modifications non enregistrées »), `ReservationPage.composed-surcharge-offered` (1), `ReservationPage.composed-default-times` (2),
   `PricingSummary.composed-surcharge` (4: rows, toggle per property, struck detail under a negotiated price, per-property timed detail), `ReservationPage.convert-beds-force` (2) and
   `DevisPage.convert-beds-force` (2): rule 7, « Forcer » retries the conversion with `forceCapacity`, declining converts nothing.
 - Manual (≤ 600, ~900, ≥ 1200): Charlotte's devis on a copy saves twice in a row; early arrival per property; the per-property surcharge rows on the fiche.

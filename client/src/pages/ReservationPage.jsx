@@ -905,12 +905,17 @@ export default function ReservationPage() {
     propertyIds: minNightsPropertyIds(),
   });
 
+  // Composed-stay-solo-parity rule 12 — a composed stay's default times are the server's (the latest check-in, the earliest check-out of its properties), else the property's.
+  const quotedDefaults = stayComposed ? (pricingQuote || heldQuote) : null;
+  const stayDefaultCheckIn = (quotedDefaults && quotedDefaults.defaultCheckIn) || selectedProperty?.defaultCheckIn || '15:00';
+  const stayDefaultCheckOut = (quotedDefaults && quotedDefaults.defaultCheckOut) || selectedProperty?.defaultCheckOut || '10:00';
+
   const handleMiniDateClick = (dateStr) => {
     if (isReservationLocked || formReadOnly) return;
     miniStripDateChangeRef.current = true;
 
-    const defaultCheckIn = selectedProperty?.defaultCheckIn || '15:00';
-    const defaultCheckOut = selectedProperty?.defaultCheckOut || '10:00';
+    const defaultCheckIn = stayDefaultCheckIn;
+    const defaultCheckOut = stayDefaultCheckOut;
 
     if (!miniSelectionAnchor || miniSelectionAnchor === dateStr) {
       setMiniSelectionAnchor(dateStr);
@@ -956,8 +961,8 @@ export default function ReservationPage() {
     updateForm({
       ...changes,
       ...carriedDeparture,
-      checkInTime: selectedProperty?.defaultCheckIn || '15:00',
-      checkOutTime: selectedProperty?.defaultCheckOut || '10:00',
+      checkInTime: stayDefaultCheckIn,
+      checkOutTime: stayDefaultCheckOut,
     });
     clearDepartureNote();
     if (changes.startDate) proposeDeparture(changes.startDate);
@@ -3939,8 +3944,8 @@ export default function ReservationPage() {
     : '';
   const liveTimeConflictState = getTimeConflictState(form);
   const liveTimeConflictMessage = liveTimeConflictState.message;
-  const defaultCheckInTime = selectedProperty?.defaultCheckIn || '15:00';
-  const defaultCheckOutTime = selectedProperty?.defaultCheckOut || '10:00';
+  const defaultCheckInTime = stayDefaultCheckIn;
+  const defaultCheckOutTime = stayDefaultCheckOut;
   const quantityPersons = (Number(form.adults) || 1) + (Number(form.children) || 0) + (Number(form.teens) || 0);
   // Nights of the stay, used for the « ×N j. » hint on per-night options. A fiche can now show its
   // options BEFORE the dates are entered (« Nouveau devis » lands on a dateless form), so an invalid
