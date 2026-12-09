@@ -1,1 +1,0 @@
-- Typing the arrival date no longer carries the stay by a length measured from a half-typed date: the nights are read once when the arrival field starts being edited.

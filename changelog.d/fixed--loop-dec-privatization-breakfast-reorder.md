@@ -1,1 +1,0 @@
-- A whole-party breakfast order on a composed stay bills only the people a morning is missing (asked minus the sum served over every line holding it): re-ordering a morning bills nothing more and lowers nothing, and a line that follows the party on a privatization serves the whole party.

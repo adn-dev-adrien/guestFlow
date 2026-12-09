@@ -1,1 +1,0 @@
-- Gift vouchers: an expired, never-used voucher now says « expiré » (not « déjà servi ») under the disabled « Annuler le bon », and the company phone on card backs (PDF and site) is printed as « 06 15 73 93 37 ».

@@ -1,1 +1,0 @@
-- « Tout le domaine » no longer counts a gift voucher spent on a stay twice in « Déjà payé »: the share is taken back from the amounts received as well as from the revenue.

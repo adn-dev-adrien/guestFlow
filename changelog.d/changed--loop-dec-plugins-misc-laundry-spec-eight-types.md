@@ -1,1 +1,0 @@
-- Laundry inline-quantities spec now states eight types (bathrobes included), bath mats and bathrobes shown only when tracked.
