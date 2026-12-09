@@ -21,9 +21,10 @@ import StatusBadge from '@guestflow/components/StatusBadge';
 export const MESSAGE_SOURCE = 'guestflow-studio';
 export const FROZEN_LABEL = 'Aperçu figé : corriger les champs signalés';
 export const OFFLINE_LABEL = 'Aperçu hors ligne';
-const FRAME_URL = `${import.meta.env.BASE_URL}preview.html`;
 /* global __STUDIO_BUILD_ID__ */
 export const BUILD_ID = typeof __STUDIO_BUILD_ID__ === 'string' ? __STUDIO_BUILD_ID__ : 'dev';
+// The build in the address: a preview.html cached under another build is never reused for this one.
+const FRAME_URL = `${import.meta.env.BASE_URL}preview.html?build=${BUILD_ID}`;
 
 export default function PhonePreview({
   model, title, lang, onLang, frozen = false, offline = false,

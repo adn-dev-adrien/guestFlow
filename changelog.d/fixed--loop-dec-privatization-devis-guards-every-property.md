@@ -1,0 +1,1 @@
+- A devis on several properties (privatization or multi) is refused on nights any property of the stay has closed or holds, on creation and update; the conversion names a closure as a closure.

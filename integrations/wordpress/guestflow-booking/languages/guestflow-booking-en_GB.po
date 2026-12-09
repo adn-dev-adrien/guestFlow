@@ -1532,8 +1532,8 @@ msgid "Le départ doit suivre l’arrivée."
 msgstr "The departure must come after the arrival."
 
 #: contact form (specs/site/site-welcome-badges-groups-contact.md rules 20-27)
-msgid "Indiquez au moins une personne."
-msgstr "Please give at least one person."
+msgid "Entre 1 et 99 personnes."
+msgstr "Between 1 and 99 people."
 
 #: contact form (specs/site/site-welcome-badges-groups-contact.md rules 20-27)
 msgid "Un petit mot, même court, et c’est parti."

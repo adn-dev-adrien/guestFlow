@@ -101,7 +101,7 @@ export default function GiftVoucherDetail({
     cancelled ? {
       key: 'delete', label: T.delete, onClick: () => setDialog('delete'), disabled: !voucher.canDelete, hint: voucher.deleteHint, color: 'error',
     } : {
-      key: 'cancel', label: T.cancel, onClick: () => setDialog(withinWithdrawal ? 'cancel' : 'forced'), disabled: !voucher.canCancel, hint: !voucher.canCancel ? T.cancelNotAllowed : null, color: 'error',
+      key: 'cancel', label: T.cancel, onClick: () => setDialog(withinWithdrawal ? 'cancel' : 'forced'), disabled: !voucher.canCancel, hint: voucher.cancelHint, color: 'error',
     },
   ];
 

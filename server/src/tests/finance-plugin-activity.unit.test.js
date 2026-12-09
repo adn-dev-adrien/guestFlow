@@ -232,6 +232,7 @@ test('rule 11b — a voucher spent on a stay is counted once under « Tout le do
   const d = dashboard.getDashboard({ fiscalYear: Y }).data;
   assert.equal(Math.round((d.hero.revenue - before.hero.revenue) * 100) / 100, 0, 'the 300 € voucher sold and the 300 € it paid on the stay are one sum');
   assert.equal(Math.round((d.totalRevenue - before.totalRevenue) * 100) / 100, 0);
+  assert.equal(Math.round((d.tiles.collected.amount - before.tiles.collected.amount) * 100) / 100, 0, '« Déjà payé »: the voucher counts once, as its sale, not again as the stay\'s prepaid tender');
   const august = d.revenueMonths.find((m) => m.month === '2024-08');
   const augustBefore = before.revenueMonths.find((m) => m.month === '2024-08');
   assert.equal(Math.round((august.revenue - augustBefore.revenue) * 100) / 100, -300, 'taken back in the stay\'s month');

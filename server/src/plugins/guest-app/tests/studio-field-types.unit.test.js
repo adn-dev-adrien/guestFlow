@@ -220,7 +220,7 @@ test('rule 8 demoLink and posters: « Régénérer » through an operation; with
   const none = await startStudio();
   try {
     const link = none.fieldOf((await none.screen('establishment', 'main', 'application')).body, 'demoLink');
-    assert.deepEqual([link.value, link.props.unavailable], [null, 'Il manque l’adresse de l’application (Paramètres › Intégrations).']);
+    assert.deepEqual([link.value, link.props.unavailable], [null, 'Adresse de l’app clients à renseigner.']);
     assert.equal((await none.op('establishment', 'main', 'demoLink', 'regenerate')).status, 409);
     const posters = none.fieldOf((await none.screen('establishment', 'main', 'application')).body, 'posters');
     assert.equal(posters.props.hostMissing, 'Adresse de l’app à renseigner pour imprimer l’affiche');

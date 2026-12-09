@@ -67,7 +67,7 @@ guest + external rates, evening switch, opening hours, slot, min duration — is
 6. When an hourly-scheduled resource is enabled on a reservation, the fiche shows a **session list**
    (instead of a plain quantity field): each row = **date** (a day within the stay), **heure de début**,
    **heure de fin**, plus **« + Ajouter une séance »** / remove. Several sessions are allowed.
-7. **Validation per session** (UX hint client-side, authoritative server-side):
+7. **Validation per session** (UX hint client-side, authoritative server-side) — *superseded 2026-12-09 by rule 19: a session is never dropped; a NEW one the planning would not offer is refused 400 `SESSION_OUT_OF_HOURS`, a STORED one is kept exactly as stored; the alignment and drop wording below describes the original design only*:
    - `openTime ≤ début < fin ≤ closeTime`.
    - `fin − début ≥ minimumUsageMinutes` (≥ 1 h).
    - both times aligned to `slotDuration` (30 min).
@@ -116,6 +116,16 @@ guest + external rates, evening switch, opening hours, slot, min duration — is
     legend entry) alongside the standalone bookings — reusing the `GET /planning/resource-cards` endpoint
     (filtered to the resource). Clicking a session opens the reservation fiche. The main Planning already
     shows one card per session (teal `OptionDayCard`, hot-tub icon, §3.4).
+
+### 3.7 Follow-up 2026-12-09 — a stay's session is never dropped by the quote (loop Dec r1 hourly-resources-1, bath-slots-9)
+19. **Pricing never judges placement.** The stay's price-line contributor (`pricing.js`), the evening supplement of an order (`scheduler.orderSupplement`) and the evening a sold line already bills
+    (`schedulingModel`) price a session with `anyStart: true` and no opening hours, step grid from midnight or minimum: a posted or stored session is priced where it is — cut where its price changes
+    when it is off the grid (session-start-after-reset rule 6), exactly the walk of an on-grid session otherwise — and is never dropped from the line. A session is unusable only with no valid date or an
+    end that does not follow its start. A session the stay already stores is kept as stored by every save, whatever today's hours, step or minimum are (never lengthened, shortened or dropped; only the
+    operator removes it). A NEW session posted from the fiche (create, or an update the guest and the SAS do not drive) is judged by the planning's legitimacy — inside the opening hours, a multiple of
+    the step and at least the minimum, starting on the grid counted from `openTime` or chained to another use (it starts as that use's reset ends, or its reset ends as that use starts) — and refused
+    `400 SESSION_OUT_OF_HOURS` (`utils/sessionPlacement.js`, `conflict: { resourceId, date, start, end }`), nothing written, never answered 200 with the session lost. The guest app, the SAS and the site
+    judge their sessions with the scheduler (`validateSessions`) before writing. Test: `stay-session-off-grid-kept.unit.test.js`.
 
 ## 4. Architecture
 

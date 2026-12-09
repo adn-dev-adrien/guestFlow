@@ -62,7 +62,7 @@ test('rule 4: the preview of a bath draws its placed page, draft, in the languag
 test('rule 8: with no bath sold outside a stay the list has no bath row and the lodgings are untouched', async () => {
   const ctx = await startBath();
   try {
-    if (!ctx.db.prepare('PRAGMA table_info(resources)').all().some((c) => c.name === 'sellableExternally')) ctx.db.exec('ALTER TABLE resources ADD COLUMN sellableExternally INTEGER DEFAULT 0');
+    ctx.db.prepare('UPDATE resources SET sellableExternally = 0').run();
     const body = (await ctx.call('GET', `${ADMIN}/studio/lodgings`, null, NO_COOKIE)).body;
     assert.deepEqual(body.baths, []);
     assert.ok(body.lodgings.length > 0);

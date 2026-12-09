@@ -181,9 +181,8 @@ phone preview from the information GuestFlow returns. The Studio holds no subjec
     published page) is not a tile in the preview either. The Modules screen says why next to the module
     (`hint` from the server: « Sans tuile tant qu'aucun article n'est en vente »).
 21. **The sample card is the provider's.** `card.sample(id, lang)` writes the sample stay (« 6 → 9 nov. ·
-    4 pers. · Jour 2 sur 3 ») or the sample session (« sam. 13 déc. · 19:00–21:00 · 4 pers. · À venir · Dans
-    2 h 15 ») in the preview's language; the greeting name (« Marie ») is guest-app's. Nothing in the Studio
-    writes a sample.
+    4 pers. · Jour 2 sur 3 ») in the preview's language, or states the facts of the sample session (rule 29); the greeting
+    name (« Marie ») is guest-app's. Nothing in the Studio writes a sample.
 22. **One preview vocabulary.** The `home` model is the same for every subject; the card `kind` selects
     `StayCard` or `SessionCard`. There is no view per subject: a new subject with a new card kind is a change of
     this spec (rule 7's discipline).
@@ -211,6 +210,25 @@ phone preview from the information GuestFlow returns. The Studio holds no subjec
     `bathSpacesModel`, the session and bath-session controllers, the booklet resolver and the demo keep their
     behaviour and their payloads to the guest app; only their source changes. `/me`, `/lodging` and every
     guest-facing payload are unchanged byte for byte for the same data (rule 9bis of the bath spec holds).
+28. _(2026-12-09)_ **The Livret list fits a 390 px phone.** A page row's badges wrap (« Partagée avec Mon bain · Bain nordique »),
+    « Monter » / « Descendre » drop under the title on `xs`, and a section that holds a single bare field clamps its grid to one
+    `minmax(0,1fr)` track, so no Livret screen scrolls sideways. Test: `PagesList.phone-width.test.jsx`.
+29. _(2026-12-09)_ **A session sample states facts, the app words them.** A `session` card's `sample(id)` returns
+    `{ resourceName, date, start, end, people, state, countdownSeconds }`; guest-app words it with the functions « Ma séance »
+    uses (`dayLabel`, `timeLabel`, the state words, `countdownLabel`): « sam. 12 déc. · 19 h–21 h · À venir · Dans 2 h 15 » /
+    « Sat 12 Dec · 19:00–21:00 · Coming up · In 2 h 15 ». The preview never prints a label the real app does not. Test:
+    `studio-preview-models.unit.test.js` (rule 21).
+    _Amended 2026-12-09 (December loop):_ a sample with no `date` comes from an older provider that already carries its own
+    words; guest-app passes it through unchanged, so the two plugins can be updated one at a time. The reverse pairing
+    (hourly-resources ≥ 1.31.1 with guest-app ≤ 1.22.1) is not handled: the preview card then shows no day, time or state
+    words, and crashes nothing. Test: `studio-preview-models.unit.test.js` (« older provider … unchanged »).
+30. _(2026-12-09)_ **A bath space works only while its resource is sold outside a stay** — the rule the Studio's instance list
+    already applies (`sellableExternally = 1`). `bathSpaces.findEnabled` / `listEnabled` apply it too: untick « vendu aux
+    extérieurs » and the space's links, sessions and place in the demo stop at once; tick it again and the saved values are back
+    (they are kept). Test: `bath-space-sold-outside.unit.test.js`.
+31. _(2026-12-09)_ **A Studio tab left open across an update reloads once when a lazy chunk is gone** (`vite:preloadError`, the
+    guest app's own second-miss reload); a second failure within 10 s is left to surface, never a loop. The current build has no
+    dynamic import, so this is a guard for the day it has one. Test: `chunkReload.test.js`.
 
 **Edge cases:**
 - A plugin declaring a subject is switched off → its instances leave « Lieux » at the next read; an open screen

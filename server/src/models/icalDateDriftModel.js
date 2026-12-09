@@ -30,7 +30,7 @@ const { effectiveRange, timeColumnsOf } = require('../utils/occupancy');
 const { heldStays, EVER } = require('../utils/stayHolds');
 const { addDaysToIsoDate } = require('../utils/devisHelpers');
 const { isDirectChannel } = require('../utils/platformNameFormat');
-const { stayDatesRefusal } = require('../utils/stayDates');
+const { stayDatesRefusal, stayItemDatesRefusal } = require('../utils/stayDates');
 const { platformDisplay } = require('../utils/platformDisplay');
 const { getTodayIsoDate } = require('../utils/reservationHelpers');
 const { dayReached } = require('../utils/pricing/stayClock');
@@ -158,7 +158,7 @@ function buildModel(database) {
      WHERE id = ?
   `);
   const getReservationCore = database.prepare(`
-    SELECT ${['id', 'startDate', 'endDate', 'kind', 'propertyId', 'platform', 'bookingConflictAt', 'cancelledAt']
+    SELECT ${['id', 'startDate', 'endDate', 'kind', 'propertyId', 'platform', 'bookingConflictAt', 'cancelledAt', 'babyBeds']
     .filter((c) => c === 'id' || c === 'startDate' || c === 'endDate' || c === 'propertyId' || has(c)).join(', ')}
       FROM reservations
      WHERE id = ?
@@ -179,6 +179,28 @@ function buildModel(database) {
       closures = database.prepare('SELECT startDate, endDate FROM establishment_closures WHERE propertyId IS NULL OR propertyId = ?').all(reservation.propertyId);
     } catch { closures = []; }
     return classifyBookingEvent(stay, others) !== 'free' || classifyBookingEvent(stay, closures) !== 'free';
+  }
+
+  // Rule 1 (stock): the stay's own cots and stock lines, judged on the new nights with the stay itself left out of the peak.
+  let stockModel = null;
+  function stockRefusal(reservation, startDate, endDate) {
+    let holdsStock = Number(reservation.babyBeds || 0) > 0;
+    if (!holdsStock) {
+      try { holdsStock = Boolean(database.prepare('SELECT 1 FROM reservation_resources WHERE reservationId = ? LIMIT 1').get(reservation.id)); } catch { holdsStock = false; }
+    }
+    if (!holdsStock) return null;
+    stockModel = stockModel || require('./reservationsModel').create(database);
+    return stockModel.heldStockRefusal({
+      id: reservation.id, propertyId: reservation.propertyId, startDate, endDate, babyBeds: reservation.babyBeds, excludeSelf: true,
+    });
+  }
+
+  // Rule 1 (dated lines): a bath session or an option occurrence on a day the new dates drop (departure morning included) would be left behind.
+  function holdsDatedLineOutside(reservationId, startDate, endDate) {
+    const read = (sql) => { try { return database.prepare(sql).all(reservationId); } catch { return []; } };
+    const options = read("SELECT optionId, cardOccurrences FROM reservation_options WHERE reservationId = ? AND cardOccurrences IS NOT NULL AND TRIM(cardOccurrences) != ''");
+    const resources = read("SELECT resourceId, sessions FROM reservation_resources WHERE reservationId = ? AND sessions IS NOT NULL AND TRIM(sessions) != ''");
+    return Boolean(stayItemDatesRefusal({ options, resources, startDate, endDate }));
   }
 
   // A platform stay's balance date is the platform's payout deadline: it follows the departure.
@@ -299,6 +321,7 @@ function buildModel(database) {
     if (dayReached(reservation.startDate, today) || dayReached(newStart, today)) return { applied: false };
     if (stayDatesRefusal(newStart, newEnd, { stored: reservation, today })) return { applied: false };
     if (overlapsTakenNights(reservation, newStart, newEnd)) return { applied: false };
+    if (stockRefusal(reservation, newStart, newEnd) || holdsDatedLineOutside(reservationId, newStart, newEnd)) return { applied: false };
     const pending = selectPending.get(reservationId);
     let driftId;
     if (pending) {

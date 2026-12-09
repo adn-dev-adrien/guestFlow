@@ -1,0 +1,1 @@
+- A discounted live stay's refund register offers, line by line, what each line collected (the lodging and extras are read net of the stay discount's shares).

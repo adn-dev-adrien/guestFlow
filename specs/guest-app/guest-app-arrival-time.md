@@ -173,6 +173,9 @@ surcharge of an early arrival before accepting it, and pay it as they pay a shop
 45. **Demo**: a free change or a note leaves no simulated order (only a card payment does); the answered hour is kept beside the orders; a bath moved
     alone never answers the hour.
 46. **Properties**: « Arrivée au plus tard » absent or blank in a save keeps the stored value, and a default arrival moved past it lifts it (it is not refused as an unsent field).
+47. **A card paid for the hour the fiche already holds** _(loop-dec round 1, 2026-12-09)_: when, at payment, no bath moves and the paid hour equals the fiche's, the
+    payment is judged a conflict **before** anything is written (rule 15): `paid_conflict`, « Payée · à rembourser », refund obligation, push to the staff, the
+    answer not recorded. The order is never left `paid` with the money owed back.
 
 **Edge cases**
 - The operator changes the hour while the sheet is open → the save answers 409 `CURRENT_CHANGED` with the fresh times (rule 42).

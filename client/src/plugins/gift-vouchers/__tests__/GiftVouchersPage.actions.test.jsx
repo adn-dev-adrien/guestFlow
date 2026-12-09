@@ -67,7 +67,7 @@ test('« Annuler le bon » asks for confirmation, then calls the server', async 
 });
 
 test('cancelling is disabled when the server says the voucher has been redeemed', () => {
-  renderWithShell(<GiftVoucherDetail voucher={detail({ canCancel: false })} onChange={vi.fn()} />);
+  renderWithShell(<GiftVoucherDetail voucher={detail({ canCancel: false, cancelHint: 'Ce bon a déjà servi : il ne peut plus être annulé.' })} onChange={vi.fn()} />);
   expect(screen.getByRole('button', { name: 'Annuler le bon' })).toBeDisabled();
   expect(screen.getByText('Ce bon a déjà servi : il ne peut plus être annulé.')).toBeInTheDocument();
 });

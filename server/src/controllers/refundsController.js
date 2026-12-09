@@ -28,6 +28,7 @@ const { taxRidesTheComplement } = require('../utils/touristTaxFreeze');
 const { bucketSharesOf, prepaidCentsOf } = require('../utils/paymentTenders');
 const paymentSettlementsModel = require('../models/paymentSettlementsModel');
 const { frenchEuros } = require('../utils/pricing/money');
+const { storedStayDiscount, netStayDiscountLines } = require('../utils/stayDiscountStored');
 
 function todayIso() {
   return localTodayIso();
@@ -91,7 +92,11 @@ function createRefundsController(deps = {}) {
     // specs/payments/mixed-method-payments.md rule 46 — the buckets paid with several methods, read for their share on each side.
     const splitShares = stayDatabase ? bucketSharesOf(paymentSettlementsModel.buildModel(stayDatabase).listFor(reservationId), reservation) : null;
     const lineAllocations = stayDatabase ? lineAllocationsContext(stayDatabase, reservationId) : null;
-    const lineReading = (cash) => collectedByLine({ reservation, options: reservation.options || [], resources: reservation.resources || [], booked, cash, taxOnArrival, splitShares, lineAllocations });
+    // specs/devis/devis-discount-line.md rule 17 — a discounted stay's lines are read net of their family's stored share, as the books read them.
+    const discount = storedStayDiscount(reservation);
+    const options = discount ? netStayDiscountLines(reservation.options || [], discount.optionsCents) : (reservation.options || []);
+    const resources = discount ? netStayDiscountLines(reservation.resources || [], discount.resourcesCents) : (reservation.resources || []);
+    const lineReading = (cash) => collectedByLine({ reservation, options, resources, booked, cash, taxOnArrival, splitShares, lineAllocations });
     // Rule 51 (D15) — a live stay reads it too: its lines answer for what they collected, when its money can be read.
     const liveReadable = booked && (!(Number(reservation.installmentsPaidAmount) > 0) || booked.installments);
     const collected = cancelled || liveReadable ? lineReading(false) : null;
@@ -100,8 +105,8 @@ function createRefundsController(deps = {}) {
       finalPrice: reservation.finalPrice,
       touristTaxTotal: reservation.touristTaxTotal,
       vatRate,
-      options: reservation.options || [],
-      resources: reservation.resources || [],
+      options,
+      resources,
       refunds,
       // Drives the per-night tourist-tax line (spec §3.5 rule 27).
       nights: nightsBetween(reservation.startDate, reservation.endDate),
@@ -113,7 +118,7 @@ function createRefundsController(deps = {}) {
       cashCollected: cashReading,
       complementCollected: Number(reservation.complementPaid) === 1,
       notePaidKeys: cancelled ? new Set(collectedAfterArrival(reservation).keys()) : null,
-      goneLines: cancelled ? collectedLinesGone({ reservation, options: reservation.options || [], resources: reservation.resources || [], collected, cashCollected: cashReading }) : [],
+      goneLines: cancelled ? collectedLinesGone({ reservation, options, resources, collected, cashCollected: cashReading }) : [],
     });
     // Rule 48 reading of 2026-11-02 (review of PR #929, F4) — the caisse interne gives back only what its lines carry.
     if (cancelled) capCashToLines(cancelled, refundableLines);

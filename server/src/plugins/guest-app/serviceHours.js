@@ -1,5 +1,5 @@
 /**
- * Service hours — when someone is on site to prepare an order or light the bath (specs/guest-app.md rules 31,
+ * Service hours — when someone is on site to prepare an order or light the bath (specs/guest-app/guest-app.md rules 31,
  * 39-42). Pure: the schedule and the instant come in, nothing reads a database or a clock.
  *
  * A schedule is `{ weekly, exceptions, closures }`:
@@ -238,6 +238,19 @@ function outsideStay(order, stay) {
   return at < instantMs(checkIn) || at >= instantMs(checkOut);
 }
 
+/**
+ * Rule 35 — an order paid after its delivery time (or too close to it for the lead) moves to the next delivery time of the stay; none left → `deliverAt: null`. The seconds of the wall clock
+ * are dropped, so the next time is judged against the payment's exact instant. Shared by a stay's order and a bath session's. → `{ deliverAt, moved }`.
+ */
+function deliveryAfterPayment({ deliverAt, leadMinutes, at, stay, schedule }) {
+  if (!deliverAt) return { deliverAt: null, moved: false };
+  const wanted = Date.parse(deliverAt);
+  const ready = at.getTime() + Math.max(0, Number(leadMinutes) || 0) * MINUTE_MS;
+  if (wanted >= ready) return { deliverAt, moved: false };
+  const next = deliveryTimes({ now: at, stay, leadMinutes, schedule }).find((moment) => moment.at >= Math.max(wanted, ready));
+  return { deliverAt: next ? new Date(next.at).toISOString() : null, moved: true };
+}
+
 module.exports = {
-  deliveryPicker, deliveryTimes, ignitionInHours, nextOpening, outsideStay, rangesOn, serviceState, wallClock,
+  deliveryAfterPayment, deliveryPicker, deliveryTimes, ignitionInHours, nextOpening, outsideStay, rangesOn, serviceState, wallClock,
 };

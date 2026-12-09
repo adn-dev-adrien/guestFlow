@@ -193,9 +193,7 @@ function createModel(database) {
       ...rateGridOf(resource, { external: false }),
       eveningStart: resource.hourlyEveningStart || null,
       slotMinutes: Number(resource.slotDuration || 60),
-      openTime: resource.openTime,
-      closeTime: resource.closeTime,
-      minMinutes: resource.minimumUsageMinutes,
+      anyStart: true,
     };
   }
 

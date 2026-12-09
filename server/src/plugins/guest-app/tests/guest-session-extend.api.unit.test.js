@@ -51,7 +51,7 @@ test('rule 19: on the spot — the booking ends an hour later, the staff are tol
   assert.equal((await ctx.call('POST', `${GUEST}/session/extend`, { payment: 'note' })).status, 200);
   assert.equal(ctx.state.booking.end, '23:00', 'an extended session can be extended again');
   const orders = (await ctx.call('GET', `${GUEST}/orders`)).body.data.orders;
-  assert.deepEqual(orders.map((o) => [o.total, o.lines[0].title]), [[45, 'Prolonger d’une heure'], [50, 'Prolonger d’une heure']]);
+  assert.deepEqual(orders.map((o) => [o.total, o.lines[0].title]), [[50, 'Prolonger d’une heure'], [45, 'Prolonger d’une heure']]);
 }));
 
 test('rule 19: by card — a link for the quoted price; the payment extends the booking, already paid; refused when the hour was taken meanwhile', () => withBath(async (ctx) => {

@@ -6,7 +6,7 @@
 | **Branch** | `feature/composed-stay-party-per-property` |
 | **Created** | 2026-12-07 |
 | **Author** | Adrien |
-| **Related PR** | (link once opened) |
+| **Related PR** | [#1233](https://github.com/adn-dev-adrien/guestFlow/pull/1233) |
 | **Mock-up** | [`docs/specs/2026-12-07-composed-stay-party-per-property.html`](../../docs/specs/2026-12-07-composed-stay-party-per-property.html) |
 | **Amends** | [`composed-stay-shared-options.md`](composed-stay-shared-options.md) rules 21, 22 · [`domain-privatization.md`](domain-privatization.md) rule 5 · [`multi-property-stays.md`](multi-property-stays.md) rules 3, 31 (rule numbers stay) |
 

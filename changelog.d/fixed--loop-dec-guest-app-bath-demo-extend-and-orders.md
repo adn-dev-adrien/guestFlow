@@ -1,0 +1,1 @@
+- « Mon bain »: « Prolonger d'une heure » no longer fails when the bath's shop module is off (the quote carries the ways to pay and the end hour), the session's orders list newest first, the cart says « pendant votre séance » instead of the stay's words, and a card order paid after its delivery time moves to the next time with the usual notice.

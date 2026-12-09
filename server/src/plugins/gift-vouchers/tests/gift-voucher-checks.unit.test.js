@@ -30,7 +30,7 @@ const failedRows = (db) => db.prepare("SELECT COUNT(*) AS n FROM gift_voucher_ch
 test('rule 33: a check without a solved proof-of-work is refused 403, a replayed proof too, and a proof of no work', () => withChecks(async ({ check, unknownCode }) => {
   const real = fx.solvedProof({ ip: '10.0.0.1' });
   assert.equal((await check(unknownCode(), { proof: {} })).status, 403);
-  assert.equal((await check(unknownCode(), { proof: { challenge: real.challenge, nonce: 'wrong-nonce' } })).status, 403);
+  assert.equal((await check(unknownCode(), { proof: { challenge: real.challenge, nonce: fx.wrongNonce(real.challenge) } })).status, 403);
   assert.equal((await check(unknownCode(), { proof: real })).status, 404, 'the first spend passes');
   assert.equal((await check(unknownCode(), { proof: real })).status, 403, 'a solved challenge is spent once');
   assert.equal((await check(unknownCode(), { proof: fx.solvedProof({ difficulty: 4, ip: '10.0.0.1' }) })).status, 403, 'below the base difficulty');

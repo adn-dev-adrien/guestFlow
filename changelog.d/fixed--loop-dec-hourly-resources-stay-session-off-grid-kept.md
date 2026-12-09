@@ -1,0 +1,1 @@
+- A bath session of a stay that does not sit on the whole-hour grid (a start chained after or before a reset, a half-hour opening, a session stored under other hours or step) is no longer silently dropped by a save while its hours stay billed: the stay is priced and stored with it. A new session the planning would not offer is refused (`SESSION_OUT_OF_HOURS`) instead of lost.

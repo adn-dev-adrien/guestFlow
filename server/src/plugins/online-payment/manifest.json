@@ -1,7 +1,7 @@
 {
   "id": "online-payment",
   "name": "Paiement en ligne (Qonto)",
-  "version": "1.14.3",
+  "version": "1.14.4",
   "description": "Liens de paiement envoyés aux voyageurs, et rapprochement des virements du compte Qonto avec les fiches, retenue Mollie comprise.",
   "icon": "payments",
   "surfaces": [
@@ -19,6 +19,10 @@
   "guestflow": ">=3.18.0",
   "sdk": "^2.61.0",
   "changelog": {
+    "1.14.4": [
+      "« Choisir la transaction » avec l’identifiant Qonto : la facture n’est plus jointe une seconde fois à la même transaction une fois le crédit rapproché.",
+      "Demande le SDK 2.61.0 de GuestFlow."
+    ],
     "1.14.3": [
       "Une séance payée par un lien Qonto est maintenant « Rapproché » sur sa fiche dès que le crédit Qonto est rapproché ; « Défaire » le remet à « À rapprocher ».",
       "Au démarrage, les rapprochements déjà faits de ces liens sont rattrapés une seule fois, sans rien modifier d’autre.",

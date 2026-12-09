@@ -24,7 +24,7 @@ export default function StaySection() {
     properties, selectedProp, handleReservationPropertyChange,
     miniCalendarStart, setMiniCalendarStart, miniVisibleDays, reservations,
     editingReservationId, handleMiniDateClick, centerMiniCalendarOnRange, isReservationLocked, formReadOnly,
-    arrivalMin, departureMin, departureMax, handleManualDateInputChange,
+    arrivalMin, departureMin, departureMax, handleManualDateInputChange, endArrivalEdit,
     datesUnavailableForProperty, datesUnavailableMessage, stayDatesHint, minNightsState, minNightsWarning,
     stayComposed = false, stayPropertyLabel = null, stayCompositionValue = null, chooseStayComposition, departureNote = null, propertyChoices: compositionChoices = [],
     stayRuleNotes = [], liveTimeConflictState, liveTimeConflictMessage, defaultCheckInTime, defaultCheckOutTime,
@@ -107,6 +107,7 @@ export default function StaySection() {
                 label="Date d'arrivée"
                 value={form.startDate || ''}
                 onChange={(e) => handleManualDateInputChange({ startDate: e.target.value })}
+                onBlur={endArrivalEdit}
                 error={datesUnavailableForProperty || minNightsState.breached}
                 fullWidth
                 slotProps={{

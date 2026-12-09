@@ -17,6 +17,7 @@ const { formatPlatformName, registerDirectChannelSql, isChoreFreeChannel, isDire
 const { createFreeUnitsLedger } = require('../utils/pricing/allowances');
 const { originDisplay, platformDisplayName } = require('../utils/attributionChannel');
 const { formatTimeShort, formatDateNumeric } = require('../utils/dateFr');
+const { paymentMarkEntries } = require('../utils/paymentMarkHistory');
 const { timeToHour, addIsoDays, getNightBlocksFromTimes, EARLY_CHECKIN_BLOCK_HOUR, LATE_CHECKOUT_BLOCK_HOUR } = require('../utils/occupancy');
 const { heldStays } = require('../utils/stayHolds');
 const { peakCotsHeld, peakResourceHeld, cotsRefusal, resourceRefusal } = require('../utils/stockPeak');
@@ -509,6 +510,11 @@ function createReservationsModel(database, { arrivalComplementEngine = null } = 
       const money = stayDiscountColumnsOf(quote);
       database.prepare('UPDATE reservations SET stayDiscountAmount = ?, stayDiscountShares = ? WHERE id = ?').run(money.stayDiscountAmount, money.stayDiscountShares, reservationId);
     }
+  }
+  function hadStayDiscount(reservationId) {
+    if (!HAS_STAY_DISCOUNT) return false;
+    const stored = database.prepare('SELECT stayDiscountAmount FROM reservations WHERE id = ?').get(reservationId);
+    return Boolean(stored && Number(stored.stayDiscountAmount || 0) > 0);
   }
   // Rule 74: « Hébergement » and « Taxe de séjour » follow the quote a save writes; an amendment of an existing line is journaled.
   function persistStayLines(reservationId, quote, { journal = false } = {}) {
@@ -2377,10 +2383,12 @@ function createReservationsModel(database, { arrivalComplementEngine = null } = 
     // specs/devis/devis-accept-to-reservation.md rule 10, specs/planning/calendar-property-parity.md rule 31 — the stock a stored row
     // would take by becoming a stay: its cots and its lines that hold stock (hourly ones do not, rule 4 of
     // specs/plugins/plugins-phase-3c-hourly-resources.md). Returns the refusal, or null.
-    heldStockRefusal({ id, propertyId, startDate, endDate, babyBeds }) {
+    // `excludeSelf`: the stay `id` already holds its stock on dates it may overlap (a platform moving it), so it never counts against itself.
+    heldStockRefusal({ id, propertyId, startDate, endDate, babyBeds, excludeSelf = false }) {
+      const excludeId = excludeSelf ? id : null;
       // Domain-privatization rule 30 — a composed stay draws on the stock of every property it occupies, not the lead's alone.
       const composed = id ? require('../utils/staySeams').stockPropertyIdsOf({ id }) : null;
-      const cotsLeft = model.getBabyBedAvailability(composed || propertyId, startDate, endDate, null);
+      const cotsLeft = model.getBabyBedAvailability(composed || propertyId, startDate, endDate, excludeId);
       if (Number(babyBeds || 0) > cotsLeft) return cotsRefusal(cotsLeft);
       const lines = database.prepare(`
         SELECT rr.resourceId, rr.quantity, res.name, res.quantity AS stock
@@ -2388,7 +2396,7 @@ function createReservationsModel(database, { arrivalComplementEngine = null } = 
         WHERE rr.reservationId = ? AND res.priceType != 'per_hour'
       `).all(id);
       for (const line of lines) {
-        const left = Number(line.stock) - model.getResourceReservedQuantity(line.resourceId, startDate, endDate, null);
+        const left = Number(line.stock) - model.getResourceReservedQuantity(line.resourceId, startDate, endDate, excludeId);
         if (Number(line.quantity || 0) > left) return resourceRefusal(line.name, left);
       }
       return null;
@@ -2654,6 +2662,13 @@ function createReservationsModel(database, { arrivalComplementEngine = null } = 
      * caution is frozen into the stay at receipt, a waiver only while no caution is held. → true when the marker moved.
      */
     settleCaution(reservationId, { received = false, waived = false } = {}) {
+      const before = model.getRow(reservationId);
+      const moved = model.settleCautionMark(reservationId, { received, waived });
+      if (moved) model.traceSettledMarks(reservationId, before);
+      return moved;
+    },
+
+    settleCautionMark(reservationId, { received = false, waived = false } = {}) {
       const today = localTodayIso();
       if (received) {
         // Composed-stay-guest-lifecycle rule 7 — a composed stay freezes the sum of its properties' cautions, not the lead's.
@@ -2675,6 +2690,7 @@ function createReservationsModel(database, { arrivalComplementEngine = null } = 
     // `door`: the arrival SAS collected it at the desk (a re-open may take it back). An online payment or the home's « En attente » action is no
     // SAS gesture: the marker is cleared, like a complement flipped from the fiche (review 2026-12-04, defer-arrival-complement-to-checkout rule 21).
     settleArrivalComplement(reservationId, { mode, date, door = false } = {}) {
+      const before = model.getRow(reservationId);
       const run = database.transaction(() => {
         const row = model.getRow(reservationId);
         if (!row || Number(row.complementPaid || 0) === 1 || Number(row.complementPaidCash || 0) === 1) return false;
@@ -2691,8 +2707,21 @@ function createReservationsModel(database, { arrivalComplementEngine = null } = 
         return true;
       });
       const flipped = run();
-      if (flipped) retireSettledLinksOf(database);
+      if (flipped) {
+        retireSettledLinksOf(database);
+        model.traceSettledMarks(reservationId, before);
+      }
       return flipped;
+    },
+
+    // specs/sas/arrival-sas-rework.md rule 38 — the home's and the note link's marks leave the fiche's history line (ledger rule 76).
+    traceSettledMarks(reservationId, before) {
+      const after = model.getRow(reservationId);
+      const entries = paymentMarkEntries(before, after);
+      if (before && after && Number(before.cautionWaived || 0) !== 1 && Number(after.cautionWaived || 0) === 1) {
+        entries.push({ field: 'cautionWaived', label: 'Caution', from: 'À recevoir', to: 'Sans caution' });
+      }
+      if (entries.length > 0) model.addHistoryEntry(reservationId, 'update', entries);
     },
 
     /**
@@ -2899,12 +2928,15 @@ function createReservationsModel(database, { arrivalComplementEngine = null } = 
       persistBreakfastTime(reservationId, payload);
       persistDiscountTarget(reservationId, payload);
       // `stayPinned` (specs/pricing/pricing-components.md rule 30): a sale writes its lines and the money they move; the stay's own records stay as stored.
+      // The stay discount is a stay figure the gesture moves (devis-discount-line §10 rule 7): its amount, its shares and « Hébergement » follow the quote
+      // whenever the stay has (or had) one, even under `stayPinned`.
       const writesStay = !keepPricing && !stayPinned;
-      persistStayDiscount(reservationId, payload, writesStay ? quote : null);
+      const writesDiscount = writesStay || (!keepPricing && Boolean(quote && quote.stayDiscount || hadStayDiscount(reservationId)));
+      persistStayDiscount(reservationId, payload, writesDiscount ? quote : null);
       if (writesStay) persistExtraGuestComplement(reservationId, quote, { complementPaid: Boolean(complementPaid) });
       if (writesStay) persistSaleFigures(reservationId, quote);
       persistReservationNumber(reservationId, payload);
-      if (writesStay) persistStayLines(reservationId, quote, { journal: true });
+      if (writesDiscount) persistStayLines(reservationId, quote, { journal: true });
       persistEmailLanguage(reservationId, payload);
       persistComplementOverrides(reservationId, { complementAmountOverride, endOfStayComplementAmountOverride });
       // Rule 12 — written AFTER the payment flags above, so a save that collects the instalment

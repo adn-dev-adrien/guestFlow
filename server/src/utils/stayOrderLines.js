@@ -62,15 +62,14 @@ function optionRows(db, lines) {
 }
 
 /** Composed-stay-guest-lifecycle rule 5 — whether the stay is composed, read once per sale and handed to the functions below. */
-// `leadPersons`: the people placed at the lead property — what a breakfast line holding no count of its own serves there (rule 3).
+// `placedPersons`: propertyId → the people placed there — what a breakfast line holding no count of its own serves on its own property (rule 3).
 function composedScope(db, reservationId) {
   if (!stayComposers().composes(db, Number(reservationId))) return { composed: false };
   const row = reservations().getRow(Number(reservationId));
   const { storedEngineInput } = require('./storedReservationQuote');
   const loaded = row ? require('../models/pricingInputModel').load(storedEngineInput(db, row)) : null;
-  const placed = loaded && !loaded.error && loaded.composedStay && Array.isArray(loaded.composedStay.optionProperties)
-    ? loaded.composedStay.optionProperties.find((entry) => Number(entry.propertyId) === Number(row.propertyId)) : null;
-  return { composed: true, leadPersons: placed ? Number(placed.persons) || 0 : 0 };
+  const entries = loaded && !loaded.error && loaded.composedStay && Array.isArray(loaded.composedStay.optionProperties) ? loaded.composedStay.optionProperties : [];
+  return { composed: true, placedPersons: new Map(entries.map((entry) => [Number(entry.propertyId), Number(entry.persons) || 0])) };
 }
 
 const isLeadLine = (o, body) => o.propertyId == null || Number(o.propertyId) === Number(body.propertyId);
@@ -89,55 +88,98 @@ function breakfastIndexOf(options, line, body, scope) {
   return wide >= 0 ? wide : options.findIndex((o) => held(o) && !o.stayWide && isLeadLine(o, body));
 }
 
-// Composed-stay-guest-lifecycle rule 3 — a morning the order takes for the party is held by ONE line, or its people are billed twice. Another breakfast line of the stay
-// gives it up; a line it would leave empty cannot be removed from a stay in progress, so it keeps the morning (raised to the party, at the order's hour) and the
-// order's own line does not add it. → `{ options, kept }`, `kept` being the mornings left on such a line.
-function releaseMornings(options, keep, line) {
-  const taken = new Set(line.mornings);
-  const kept = new Set();
-  const released = options.map((o, i) => {
-    if (i === keep || Number(o.optionId) !== Number(line.id) || !o.cardOccurrences) return o;
-    const occurrences = normalizeOccurrences(o.cardOccurrences);
-    const left = occurrences.filter((occ) => !taken.has(occ.date));
-    if (left.length === occurrences.length) return o;
-    if (!left.length) {
-      occurrences.forEach((occ) => kept.add(occ.date));
-      return { ...o, cardOccurrences: occurrences.map((occ) => ({ ...occ, time: line.time })), cardPersons: Math.max(Number(o.cardPersons) || 0, Number(line.persons)) };
-    }
-    return { ...o, cardOccurrences: left, quantity: Math.max(0, (Number(o.quantity) || 0) - (occurrences.length - left.length)) };
+// The persons the ENGINE bills a breakfast line for (pricing/steps/extras.js `stayOf`): its own count, else — on a line scoped to a property — the people placed on THAT
+// property, else the whole party (an unscoped or stay-wide line, whatever the composition's mode).
+const scopedToProperty = (o) => o.propertyId != null && o.propertyId !== '' && !o.stayWide;
+const servedBy = (o, body, scope) => {
+  if (o.cardPersons != null) return Number(o.cardPersons);
+  const placed = scopedToProperty(o) && scope && scope.placedPersons ? scope.placedPersons.get(Number(o.propertyId)) : undefined;
+  return placed !== undefined ? placed : partyOf(body);
+};
+
+// A line the order adds mornings to for `persons` people: the stay's own scoped line serving exactly that count and holding none of those mornings (one line per
+// persons count, never one per order), else a new scoped line.
+function addToPersonsLine(options, { line, dates, persons }, { body, row, scope, nextLineId }) {
+  const wide = Boolean(row && Number(row.stayWide) === 1);
+  const at = options.findIndex((o) => Number(o.optionId) === Number(line.id) && o.cardOccurrences
+    && (wide ? o.stayWide : !o.stayWide && isLeadLine(o, body)) && servedBy(o, body, scope) === persons
+    && !normalizeOccurrences(o.cardOccurrences).some((occ) => dates.includes(occ.date)));
+  const added = normalizeOccurrences(dates.map((date) => ({ date, time: line.time })));
+  if (at < 0) {
+    options.push(appendedLine(nextLineId, {
+      optionId: Number(line.id), quantity: added.length, cardOccurrences: added, cardPersons: persons, ...scopeFields(body, row, scope),
+    }));
+    return;
+  }
+  const merged = normalizeOccurrences([...normalizeOccurrences(options[at].cardOccurrences), ...added]);
+  options[at] = { ...options[at], cardOccurrences: merged, cardPersons: persons, quantity: Math.max(Number(options[at].quantity) || 0, merged.length) };
+}
+
+// Composed-stay-guest-lifecycle rule 3 — the breakfast of a composed stay is the PARTY's, and a morning is billed for the people the stay serves it to, whatever the lines
+// it sits on: the people already served on a morning are the sum over every breakfast line holding it, the order bills only what is missing (asked - served), and
+// nothing already held is ever lowered (a held or arrival-frozen line would refuse it). A morning named again takes its new hour on every line holding it.
+function withComposedBreakfast(body, line, row, nextLineId, scope) {
+  const context = { body, row, scope, nextLineId };
+  const asked = Number(line.persons);
+  const chosen = new Set(line.mornings);
+  const index = breakfastIndexOf(body.options, line, body, scope);
+  const isHeld = (o) => Number(o.optionId) === Number(line.id) && o.cardOccurrences;
+  const retimed = body.options.map((o) => (isHeld(o)
+    ? { ...o, cardOccurrences: normalizeOccurrences(o.cardOccurrences).map((occ) => (chosen.has(occ.date) ? { ...occ, time: line.time } : occ)) }
+    : o));
+  const options = retimed;
+  const servedOn = new Map();
+  const prepared = new Set();
+  options.forEach((o) => {
+    if (!isHeld(o)) return;
+    const served = servedBy(o, body, scope);
+    normalizeOccurrences(o.cardOccurrences).forEach((occ) => {
+      servedOn.set(occ.date, (servedOn.get(occ.date) || 0) + served);
+      if (occ.done) prepared.add(occ.date);
+    });
   });
-  return { options: released, kept };
+  const holds = (o, date) => normalizeOccurrences(o.cardOccurrences || []).some((occ) => occ.date === date);
+  const mornings = line.mornings.filter((date) => !prepared.has(date));
+  const stored = index >= 0 ? normalizeOccurrences(options[index].cardOccurrences || []) : [];
+  const served = index >= 0 ? servedBy(options[index], body, scope) : 0;
+  const alone = index >= 0 && !stored.some((o) => !chosen.has(o.date) || o.done)
+    && !mornings.some((date) => options.some((o, i) => i !== index && isHeld(o) && holds(o, date)));
+  if (alone) {
+    // The line holds nothing outside the order: it is the party's line, raised to the persons asked and given the new mornings (a line with no mornings placed keeps its quantity).
+    const merged = normalizeOccurrences([...stored, ...mornings.filter((date) => !stored.some((o) => o.date === date)).map((date) => ({ date, time: line.time }))]);
+    options[index] = {
+      ...options[index], quantity: Math.max(Number(options[index].quantity) || 0, merged.length), cardOccurrences: merged, ...(asked > served ? { cardPersons: asked } : {}),
+    };
+    return { ...body, options };
+  }
+  const byMissing = new Map();
+  mornings.forEach((date) => {
+    const missing = asked - (servedOn.get(date) || 0);
+    if (missing > 0) byMissing.set(missing, [...(byMissing.get(missing) || []), date]);
+  });
+  byMissing.forEach((dates, missing) => addToPersonsLine(options, { line, dates, persons: missing }, context));
+  return { ...body, options };
 }
 
 function withBreakfast(body, line, row, nextLineId = () => null, scope = null) {
-  const composed = Boolean(scope && scope.composed);
-  const index = breakfastIndexOf(body.options, line, body, scope);
-  const { options, kept } = composed ? releaseMornings(body.options, index, line) : { options: body.options.slice(), kept: new Set() };
-  const mornings = line.mornings.filter((date) => !kept.has(date));
-  if (!mornings.length) return { ...body, options };
+  if (scope && scope.composed) return withComposedBreakfast(body, line, row, nextLineId, scope);
+  const options = body.options.slice();
+  const index = breakfastIndexOf(options, line, body, scope);
   const stored = index >= 0 ? normalizeOccurrences(options[index].cardOccurrences || []) : [];
-  const chosen = new Set(mornings);
+  const chosen = new Set(line.mornings);
   // A morning the order names takes its hour; the others keep theirs (guest-app rule 27bis), a prepared one its flag.
   const merged = normalizeOccurrences([
     ...stored.filter((o) => !chosen.has(o.date)),
     ...stored.filter((o) => chosen.has(o.date) && o.done).map((o) => ({ ...o, time: line.time })),
-    ...mornings.filter((date) => !stored.some((o) => o.date === date && o.done)).map((date) => ({ date, time: line.time })),
+    ...line.mornings.filter((date) => !stored.some((o) => o.date === date && o.done)).map((date) => ({ date, time: line.time })),
   ]);
   if (index >= 0) {
     // A line with no mornings placed yet keeps its quantity: the order places mornings, it never lowers what the stay
     // already holds (an arrival-frozen or included line would refuse, or re-bill, a lower one).
-    const quantity = Math.max(Number(options[index].quantity) || 0, merged.length);
-    // On a composed stay the one line serves the whole party: a line serving fewer people (its own count, or the lead's placed people when it follows the party) is raised to what the order asks.
-    const served = options[index].cardPersons != null ? Number(options[index].cardPersons) : (scope && Number(scope.leadPersons)) || 0;
-    const raised = composed && Number(line.persons) > served ? { cardPersons: Number(line.persons) } : {};
-    options[index] = {
-      ...options[index], quantity, cardOccurrences: merged, ...raised,
-    };
+    options[index] = { ...options[index], quantity: Math.max(Number(options[index].quantity) || 0, merged.length), cardOccurrences: merged };
   } else {
     // The stay's first breakfast line is a new line like any sale's (rule 96): numbered, routed by the seller (the arrival complement before the arrival).
-    options.push(appendedLine(nextLineId, {
-      optionId: Number(line.id), quantity: merged.length, cardOccurrences: merged, cardPersons: Number(line.persons), ...scopeFields(body, row, scope),
-    }));
+    options.push(appendedLine(nextLineId, { optionId: Number(line.id), quantity: merged.length, cardOccurrences: merged, cardPersons: Number(line.persons) }));
   }
   return { ...body, options };
 }
@@ -187,8 +229,8 @@ function personsCeiling(body, maxGuests) {
   return Math.max(1, partyOf(body), Number(maxGuests) > 0 ? Math.floor(Number(maxGuests)) : 0);
 }
 
-/** The persons a stored line serves: its own count, else the party it follows. */
-const servedBy = (line, body) => (line && line.cardPersons != null ? Number(line.cardPersons) : partyOf(body));
+/** The persons a stored line serves on a plain stay: its own count, else the party it follows. */
+const plainServed = (line, body) => (line && line.cardPersons != null ? Number(line.cardPersons) : partyOf(body));
 
 /**
  * Pure — the first order line asking more persons than the stay can still be served, `{ key, left }`, or null.
@@ -205,10 +247,10 @@ function personsShortfall(body, lines, rows, maxGuests, scope = null) {
     if (line.kind === 'breakfast') {
       const asked = Number(line.persons) || 0;
       // Rule 3 — on a composed stay the breakfast is the party's, whatever the line it joins serves.
-      const left = scope && scope.composed ? Math.max(1, partyOf(next)) : (stored ? servedBy(stored, next) : ceiling);
+      const left = scope && scope.composed ? Math.max(1, partyOf(next)) : (stored ? plainServed(stored, next) : ceiling);
       if (asked > left) return { key, left };
     } else if (line.kind === 'option' && row && String(row.priceType) === 'per_person') {
-      const served = held.reduce((sum, o) => sum + servedBy(o, next), 0);
+      const served = held.reduce((sum, o) => sum + plainServed(o, next), 0);
       if (served + Number(line.quantity) > ceiling) return { key, left: Math.max(0, ceiling - served) };
     }
     next = mergeOrderLines(next, [line], rows, () => null, scope);

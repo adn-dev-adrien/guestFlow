@@ -450,6 +450,11 @@ a placed block can be removed or moved. The dialog also clears its blocks when i
 
 ---
 
+### 3.9 Follow-up 2026-12-09 (loop Dec r1 hourly-resources-1)
+44. **Stay sessions are priced off the grid, never filtered by today's settings.** Rule 20.bis starts (chained after and before a reset), a grid counted from an `openTime` that is not a multiple of the step and
+    a session stored under other hours, step or minimum are kept and priced where they are (resource-hourly-scheduling rule 19, session-start-after-reset rule 11); the evening an order or a sold line owes reads them the
+    same way. Rule 2 of §3.1 (a session the quote cannot read falls back to the plain quantity) now applies to a session with no valid date or an end that does not follow its start.
+
 ## 4. Architecture
 
 > **Since phase 3c of the plugins** (`specs/plugins/plugins-phase-3c-hourly-resources.md`), the hourly code below

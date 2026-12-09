@@ -7,14 +7,14 @@
  */
 
 const { roundMoney } = require('../money');
-const { allocateDiscount, normalizeDiscountPercent, normalizeCustomPrice } = require('../discounts');
+const { nightsAfterDiscount, normalizeDiscountPercent, normalizeCustomPrice } = require('../discounts');
 
 const step = {
   id: 'discountLevers',
-  requires: ['customPrice', 'discountFixedAmount', 'discountPercent', 'discountTarget', 'extraGuestSurcharge', 'totalPrice'],
+  requires: ['channel', 'composedStay', 'customPrice', 'discountFixedAmount', 'discountPercent', 'discountTarget', 'extraGuestSurcharge', 'totalPrice'],
   provides: ['cancellationInsuranceBase', 'customFinalPrice', 'nightsFixedAmount', 'normalizedDiscountPercent', 'typedDiscountPercent'],
   apply(ctx) {
-    const { customPrice, discountFixedAmount, discountPercent, discountTarget, extraGuestSurcharge, totalPrice } = ctx;
+    const { composedStay, customPrice, discountFixedAmount, discountPercent, discountTarget, extraGuestSurcharge, totalPrice } = ctx;
 
     // Price levers, normalised HERE rather than beside the totals below: a `percent_of_stay` option
     // (specs/payments/cancellation-insurance.md §3.1) is priced inside the option loop and needs them.
@@ -32,12 +32,13 @@ const step = {
     // Deliberately computed BEFORE the platform back-solve below (`platformGrossAmount` pins the
     // accommodation FROM the extras): reading the pinned accommodation here would be circular —
     // the option would depend on a total that depends on the option.
-    const cancellationInsuranceBase = roundMoney(
-      (Number.isFinite(customFinalPrice)
-        ? customFinalPrice
-        : allocateDiscount({ discount: { percent: normalizedDiscountPercent, amount: nightsFixedAmount, target: 'nights' }, accommodation: totalPrice }).accommodation)
-      + extraGuestSurcharge,
-    );
+    const charged = (Number.isFinite(customFinalPrice)
+      ? customFinalPrice
+      : nightsAfterDiscount({ discount: { percent: normalizedDiscountPercent, amount: nightsFixedAmount }, accommodation: totalPrice, composedStay }))
+      + extraGuestSurcharge;
+    // devis-discount-line rule 2 (2026-12-09): the base is NOT lowered by a stay discount. The insurance line is itself a covered line of the
+    // discount and takes its own share, so it already nets to the rate × the discounted accommodation; lowering the base too would discount it twice.
+    const cancellationInsuranceBase = roundMoney(charged);
 
     return { ...ctx, cancellationInsuranceBase, customFinalPrice, nightsFixedAmount, normalizedDiscountPercent, typedDiscountPercent };
   },

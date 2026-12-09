@@ -7,18 +7,18 @@
 
 const { roundMoney } = require('../money');
 const { resolvePlatformPrice } = require('../platformPrice');
-const { allocateDiscount } = require('../discounts');
+const { directAccommodationPrice } = require('../discounts');
 
 const step = {
   id: 'platformPrice',
   requires: [
-    'accommodationBaseTotal', 'customFinalPrice', 'extraGuestInBrutSurcharge', 'nightsFixedAmount', 'normalizedDiscountPercent',
+    'accommodationBaseTotal', 'composedStay', 'customFinalPrice', 'extraGuestInBrutSurcharge', 'nightsFixedAmount', 'normalizedDiscountPercent',
     'platformGrossPin', 'preArrivalOptionsResources', 'touristTaxGap', 'accommodationDiscountShareCents',
   ],
   provides: ['accommodationAdjustedPrice', 'pinnedAccommodation'],
   apply(ctx) {
     const {
-      accommodationBaseTotal, customFinalPrice, extraGuestInBrutSurcharge, nightsFixedAmount, normalizedDiscountPercent,
+      accommodationBaseTotal, composedStay, customFinalPrice, extraGuestInBrutSurcharge, nightsFixedAmount, normalizedDiscountPercent,
       platformGrossPin, preArrivalOptionsResources, touristTaxGap, accommodationDiscountShareCents,
     } = ctx;
 
@@ -34,10 +34,7 @@ const step = {
     const accommodationAdjustedPrice = roundMoney(
       pinnedAccommodation != null
         ? pinnedAccommodation
-        : allocateDiscount({
-          discount: { percent: normalizedDiscountPercent, amount: nightsFixedAmount, customPrice: customFinalPrice, target: 'nights' },
-          accommodation: accommodationBaseTotal,
-        }).accommodation - accommodationDiscountShareCents / 100
+        : directAccommodationPrice({ accommodationBaseTotal, normalizedDiscountPercent, nightsFixedAmount, customFinalPrice, accommodationDiscountShareCents, composedStay })
     );
 
     return { ...ctx, accommodationAdjustedPrice, pinnedAccommodation };

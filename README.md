@@ -65,7 +65,7 @@ A web application for managing tourist accommodations: property booking and fina
 
 ## Prerequisites
 
-- **Node.js LTS** ≥ 20.x or 22.x (recommended: v22.22.2)
+- **Node.js 24** — the version `.nvmrc` pins (v24.23.0), the one CI runs; a newer 24.x is tried daily by the Node canary workflow before `.nvmrc` moves
   - ⚠️ Not compatible with Node.js v25+ (incompatibility with better-sqlite3 C++ compilation)
 - **npm** ≥ 10.x
 
@@ -76,12 +76,12 @@ No external database required: SQLite is embedded and the `.db` file is created 
 On macOS with Homebrew:
 
 ```bash
-# Install Node.js 22 LTS
-brew install node@22
-brew link node@22
+# Install the Node.js major `.nvmrc` pins (24)
+brew install node@24
+brew link node@24
 
 # Verify installation
-node --version  # Should output v22.x.x
+node --version  # Should output v24.x.x
 npm --version   # Should output 10.x.x
 ```
 

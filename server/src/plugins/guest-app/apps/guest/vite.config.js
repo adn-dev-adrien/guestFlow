@@ -1,4 +1,4 @@
-// The guest app « Mon séjour » (specs/guest-app.md §4.2). Built to `dist/`, served by the guest-app plugin on
+// The guest app « Mon séjour » (specs/guest-app/guest-app.md §4.2). Built to `dist/`, served by the guest-app plugin on
 // the guest host; in development the API is GuestFlow's own server on :4000.
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
@@ -21,5 +21,9 @@ export default defineConfig({
     setupFiles: ['./src/__tests__/setup.js'],
     css: false,
     restoreMocks: true,
+    // specs/tech/server-test-isolation.md rule 26 — the client suite's harness (rules 17 and 21): one budget for every test on a loaded runner, and every
+    // `vi.fn(impl)` back to its own implementation before each test.
+    testTimeout: 30000,
+    mockReset: true,
   },
 });

@@ -5,6 +5,7 @@
  */
 
 const { readModules, modulesInputError } = require('../modules');
+const { MISSING: MISSING_APP_ADDRESS } = require('../appAddress');
 const { lodgingUrl, renderQrPoster } = require('../qrPoster');
 
 const MAX = Object.freeze({ network: 64, password: 128, note: 200 });
@@ -105,7 +106,7 @@ function buildLodgingsController({
     const lodging = enabledLodging(req, res);
     if (!lodging) return null;
     const host = guestHost();
-    if (!host) return res.status(409).json({ error: 'Il manque l’adresse de l’application (Paramètres › Intégrations).' });
+    if (!host) return res.status(409).json({ error: MISSING_APP_ADDRESS });
     try {
       const pdf = await renderQrPoster({
         appName: appName() || 'Mon séjour',

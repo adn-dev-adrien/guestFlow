@@ -1,0 +1,1 @@
+- On a stay that still uses the old accommodation percentage, the two discount fields no longer carry the same label: the old one reads « Réduction hébergement (%) ».

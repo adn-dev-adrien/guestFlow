@@ -213,6 +213,15 @@ or mutable state.
     suite (`E2E_SEED_PLUGINS=none`) has no plugin and so no Studio: it skips the build, and its job installs none of the
     Studio's dependencies.
 
+25. **A failed E2E test leaves its trace, and a spec waits for the answer that feeds what it asserts** (loop-dec `ci-stability`, 2026-12-09, owner
+    decision: zero tolerance with the trace retained on failure, no automatic re-run, no quarantine). `retries` is 0, so `trace: 'on-first-retry'`
+    recorded nothing in CI: the four configs (`playwright.config.js`, `.bare`, `.prod`, `.removal`) all say `trace: 'retain-on-failure'`, and the
+    HTML report the failed run uploads carries it (rule 14). A spec never sleeps for a duration that depends on the runner: it waits for the
+    response that feeds the element (`page.waitForResponse` registered before the action: `hourly-resources-client-picker` waits for the
+    picker's list, `studio-settings` Photos for the screen's answer and the upload's), polls a counter until it has stopped moving
+    (`timeline-scroll` `untilQuiet`), and gives a check that follows a smooth scroll the same 10 s as the poll above it. Test:
+    `ci-workflow-hardening.unit.test.js` (the four traces); the specs themselves are the rule's proof.
+
 ### 3.4 Test coverage — one or more specs per implemented `/specs/` feature
 
 > The table below is the Wave-1 plan of June 2026. The suite has since grown to ~100 spec files under

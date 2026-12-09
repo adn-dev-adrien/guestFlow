@@ -1,0 +1,1 @@
+- Guest app: a card-pending arrival hour no longer appears a second time in « Commandes en cours » (the arrival card already shows it).

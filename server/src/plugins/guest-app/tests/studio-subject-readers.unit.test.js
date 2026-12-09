@@ -77,8 +77,6 @@ test('rule 27: the lodging model answers from the values — list, enabled, by c
 test('rule 27: a bath’s home and end-screen addresses are the values the Studio saved, its contacts the estate’s; the old table is not read', async () => {
   const ctx = await startBath({ api: { subjects: () => [createBathSubject({ db: () => ctx.db })] } });
   try {
-    ctx.db.exec('ALTER TABLE resources ADD COLUMN sellableExternally INTEGER DEFAULT 0');
-    ctx.db.prepare('UPDATE resources SET sellableExternally = 1').run();
     setEstate(ctx.db, { contacts: [{ name: 'Accueil', phone: '0475000000' }] });
     const saved = await ctx.call('PUT', `${STUDIO}/subjects/bath/${RESOURCE_ID}/screens/infos`, {
       values: { enabled: true, giftUrl: 'https://cadeaux.example.test', bookUrl: 'https://reserver.example.test' },
@@ -101,8 +99,6 @@ test('rule 27: a bath’s home and end-screen addresses are the values the Studi
 test('rule 27: the estate’s contacts make the « Mon bain » contacts tile, and none make it vanish', async () => {
   const ctx = await startBath({ api: { subjects: () => [createBathSubject({ db: () => ctx.db })] } });
   try {
-    ctx.db.exec('ALTER TABLE resources ADD COLUMN sellableExternally INTEGER DEFAULT 0');
-    ctx.db.prepare('UPDATE resources SET sellableExternally = 1').run();
     const modules = (await ctx.call('GET', `${STUDIO}/subjects/bath/${RESOURCE_ID}/screens/modules`)).body.sections[0].fields[0].value.map(({ key, on }) => ({ key, on: key === 'contacts' ? true : on }));
     await ctx.call('PUT', `${STUDIO}/subjects/bath/${RESOURCE_ID}/screens/modules`, { values: { modules } });
     await ctx.open();

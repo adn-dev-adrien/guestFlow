@@ -53,9 +53,9 @@ function createHourlyContributor() {
           ...rateGridOf(resource, { external: false }),
           eveningStart: resource.hourlyEveningStart,
           slotMinutes: resource.slotDuration,
-          openTime: resource.openTime,
-          closeTime: resource.closeTime,
-          minMinutes: resource.minimumUsageMinutes,
+          // specs/resources/resource-hourly-scheduling.md rule 19 — pricing never judges placement: a posted or stored session is priced where it is (cut where the price changes when it is
+          // off the grid), never dropped for its hours, its step or its length; placement is judged where the occupancy is.
+          anyStart: true,
         }, resource.freeMinutes, { firstRankAfterMinutes: rankAfterMinutesOf(selected, sessions) })
         : null;
 

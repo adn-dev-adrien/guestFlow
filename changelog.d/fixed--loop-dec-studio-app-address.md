@@ -1,0 +1,1 @@
+- The missing guest-app address is now named where it is entered (Studio › Application) instead of Paramètres › Intégrations, and the Application screen's demo link just says the address is to be filled in.

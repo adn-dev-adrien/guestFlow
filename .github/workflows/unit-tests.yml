@@ -17,7 +17,7 @@ name: Unit tests
 # --ref <branch>` now does it.
 #
 # Runs on ubuntu-latest (GitHub-hosted) — free for public repos, no Pi runner queue. Mirrors the
-# conventions of e2e.yml (checkout@v6, setup-node@v6, Node 24, better-sqlite3 rebuilt from source).
+# conventions of e2e.yml (checkout@v6, setup-node@v6, Node from .nvmrc, better-sqlite3 rebuilt from source).
 
 on:
   # `inte/**` — integration branches that collect a chain of PRs before master (e.g. inte/plugins).
@@ -59,8 +59,7 @@ jobs:
       - name: 📦 Setup Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: '24'
-          check-latest: true
+          node-version-file: .nvmrc
 
       - name: 📏 Une règle ajoutée est-elle citée par un test ?
         run: |
@@ -83,6 +82,78 @@ jobs:
             git fetch --no-tags origin "$branch" || echo "::warning::origin/$branch introuvable : ses lignes ne sont pas écartées."
           done
           node scripts/check-test-dates.mjs --base "origin/${{ github.base_ref }}" --known origin/master,origin/inte/plugins --strict
+
+  # specs/tech/test-suite-overhaul.md rule 18 — burn-in. The test files THIS pull request adds are replayed twice more,
+  # each pass with its own seed (server: its own process per file; client, guest app, studio: Vitest shuffled on one
+  # worker). A red replay fails the job and prints its seed. Modified files are never replayed; no added file = every
+  # step below is skipped and the job ends green in seconds. The normal run is the `server` / `client` jobs below.
+  burn-in:
+    name: burn-in (added tests, 2 replays)
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: 📥 Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # `git diff base...HEAD` needs the merge base: the whole history, not a shallow checkout.
+          fetch-depth: 0
+
+      - name: 📦 Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          cache: npm
+          cache-dependency-path: |
+            client/package-lock.json
+            server/package-lock.json
+            server/src/plugins/guest-app/apps/guest/package-lock.json
+            server/src/plugins/guest-app/apps/studio/package-lock.json
+          node-version-file: .nvmrc
+
+      - name: 🔎 Which test files does the pull request add?
+        id: added
+        run: |
+          git fetch --no-tags origin "${{ github.base_ref }}"
+          node scripts/test-runner/burn-in.mjs --base "origin/${{ github.base_ref }}" --list --github-output
+
+      - name: 📚 Install server deps
+        if: steps.added.outputs.server == 'true'
+        run: cd server && "$GITHUB_WORKSPACE/scripts/ci-retry.sh" npm ci
+
+      - name: ⚛️ Build native modules against the runtime Node
+        if: steps.added.outputs.server == 'true'
+        run: |
+          cd server
+          env npm_config_build_from_source=true npm rebuild better-sqlite3
+
+      - name: 🔥 Replay the added server tests twice
+        if: steps.added.outputs.server == 'true'
+        run: node scripts/test-runner/burn-in.mjs --base "origin/${{ github.base_ref }}" --suite server
+
+      - name: 📚 Install client deps
+        if: steps.added.outputs.client == 'true'
+        run: cd client && "$GITHUB_WORKSPACE/scripts/ci-retry.sh" npm ci
+
+      - name: 🔥 Replay the added client tests twice
+        if: steps.added.outputs.client == 'true'
+        run: node scripts/test-runner/burn-in.mjs --base "origin/${{ github.base_ref }}" --suite client
+
+      - name: 📚 Install guest app deps
+        if: steps.added.outputs.guest == 'true'
+        run: cd server/src/plugins/guest-app/apps/guest && "$GITHUB_WORKSPACE/scripts/ci-retry.sh" npm ci
+
+      - name: 🔥 Replay the added guest app tests twice
+        if: steps.added.outputs.guest == 'true'
+        run: node scripts/test-runner/burn-in.mjs --base "origin/${{ github.base_ref }}" --suite guest
+
+      - name: 📚 Install studio deps
+        if: steps.added.outputs.studio == 'true'
+        run: cd server/src/plugins/guest-app/apps/studio && "$GITHUB_WORKSPACE/scripts/ci-retry.sh" npm ci
+
+      - name: 🔥 Replay the added studio tests twice
+        if: steps.added.outputs.studio == 'true'
+        run: node scripts/test-runner/burn-in.mjs --base "origin/${{ github.base_ref }}" --suite studio
 
   # specs/tech/server-test-isolation.md rule 19 — two shards. One process per test file, run one after another: the suite
   # reached 13.8 min of its 15-minute cap, and 802b17ac was cancelled at it (audit R37-S1). `--test-shard` splits the
@@ -107,20 +178,15 @@ jobs:
       - name: 📦 Setup Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          # Back to the floating major since better-sqlite3 13 (2026-08-07). It had been pinned to
-          # 24.18.0 for a day: on 24.19.0 every test process crashed at EXIT inside better-sqlite3
-          # ^11's native teardown. The driver bump is the actual fix (the former
-          # better-sqlite3-upgrade spec, in git history). Keep the major in sync with the Pi's Node (deploy.yml).
-          node-version: '24'
-          # `check-latest` because the runner image ships a CACHED 24.x and setup-node prefers it:
-          # without this, '24' quietly resolved back to 24.18.0 — the very version that was already
-          # green — so CI would NOT have retested the patch that broke us. Always resolving the true
-          # latest is what turns this job into the early warning we lacked on 2026-08-06.
-          # NOT enabled on deploy.yml on purpose: a release build wants stability, not freshness.
-          check-latest: true
+          # Node comes from .nvmrc, like every other job (test-suite-overhaul rule 28): freshness is
+          # tested by node-canary.yml, not by every pull request.
+          cache: npm
+          cache-dependency-path: |
+            server/package-lock.json
+          node-version-file: .nvmrc
 
       - name: 📚 Install server deps
-        run: cd server && npm ci
+        run: cd server && "$GITHUB_WORKSPACE/scripts/ci-retry.sh" npm ci
 
       - name: ⚛️ Build native modules against the runtime Node
         # better-sqlite3 ships prebuilt binaries that may not match the Ubuntu runner's Node ABI.
@@ -155,20 +221,15 @@ jobs:
       - name: 📦 Setup Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          # Back to the floating major since better-sqlite3 13 (2026-08-07). It had been pinned to
-          # 24.18.0 for a day: on 24.19.0 every test process crashed at EXIT inside better-sqlite3
-          # ^11's native teardown. The driver bump is the actual fix (the former
-          # better-sqlite3-upgrade spec, in git history). Keep the major in sync with the Pi's Node (deploy.yml).
-          node-version: '24'
-          # `check-latest` because the runner image ships a CACHED 24.x and setup-node prefers it:
-          # without this, '24' quietly resolved back to 24.18.0 — the very version that was already
-          # green — so CI would NOT have retested the patch that broke us. Always resolving the true
-          # latest is what turns this job into the early warning we lacked on 2026-08-06.
-          # NOT enabled on deploy.yml on purpose: a release build wants stability, not freshness.
-          check-latest: true
+          # Node comes from .nvmrc, like every other job (test-suite-overhaul rule 28): freshness is
+          # tested by node-canary.yml, not by every pull request.
+          cache: npm
+          cache-dependency-path: |
+            client/package-lock.json
+          node-version-file: .nvmrc
 
       - name: 📚 Install client deps
-        run: cd client && npm ci
+        run: cd client && "$GITHUB_WORKSPACE/scripts/ci-retry.sh" npm ci
 
       - name: 🧪 Run the client unit suite (shard ${{ matrix.shard }}/3)
         run: cd client && npm test -- --shard=${{ matrix.shard }}/3
@@ -196,11 +257,13 @@ jobs:
       - name: 📦 Setup Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: '24'
-          check-latest: true
+          cache: npm
+          cache-dependency-path: |
+            server/src/plugins/guest-app/apps/guest/package-lock.json
+          node-version-file: .nvmrc
 
       - name: 📚 Install guest app deps
-        run: cd server/src/plugins/guest-app/apps/guest && npm ci
+        run: cd server/src/plugins/guest-app/apps/guest && "$GITHUB_WORKSPACE/scripts/ci-retry.sh" npm ci
 
       - name: 🧪 Run the guest app suites
         run: cd server/src/plugins/guest-app/apps/guest && npm test
@@ -226,11 +289,13 @@ jobs:
       - name: 📦 Setup Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: '24'
-          check-latest: true
+          cache: npm
+          cache-dependency-path: |
+            server/src/plugins/guest-app/apps/studio/package-lock.json
+          node-version-file: .nvmrc
 
       - name: 📚 Install studio deps
-        run: cd server/src/plugins/guest-app/apps/studio && npm ci
+        run: cd server/src/plugins/guest-app/apps/studio && "$GITHUB_WORKSPACE/scripts/ci-retry.sh" npm ci
 
       - name: 🧪 Run the studio suites
         run: cd server/src/plugins/guest-app/apps/studio && npm test
@@ -256,13 +321,16 @@ jobs:
       - name: 📦 Setup Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: '24'
-          check-latest: true
+          cache: npm
+          cache-dependency-path: |
+            server/package-lock.json
+            control-plane/server/package-lock.json
+          node-version-file: .nvmrc
 
       - name: 📚 Install deps (console server + GuestFlow server)
         run: |
-          cd server && npm ci && cd ..
-          cd control-plane/server && npm ci
+          cd server && "$GITHUB_WORKSPACE/scripts/ci-retry.sh" npm ci && cd ..
+          cd control-plane/server && "$GITHUB_WORKSPACE/scripts/ci-retry.sh" npm ci
 
       - name: ⚛️ Build native modules against the runtime Node
         run: |
@@ -289,11 +357,13 @@ jobs:
       - name: 📦 Setup Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: '24'
-          check-latest: true
+          cache: npm
+          cache-dependency-path: |
+            control-plane/client/package-lock.json
+          node-version-file: .nvmrc
 
       - name: 📚 Install console client deps
-        run: cd control-plane/client && npm ci
+        run: cd control-plane/client && "$GITHUB_WORKSPACE/scripts/ci-retry.sh" npm ci
 
       - name: 🧪 Run the control-plane client suite
         run: cd control-plane/client && npm test

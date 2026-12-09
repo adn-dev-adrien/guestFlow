@@ -18,6 +18,7 @@ const {
   DECLARED, MAX_PICKUP_PLACE, OWN_HOST_REFUSAL, ownHostsOf,
 } = require('../settings');
 const { demoLinkUrl } = require('../qrPoster');
+const { MISSING: MISSING_APP_ADDRESS } = require('../appAddress');
 
 // specs/guest-app/guest-app-establishment-contacts-and-directions.md rules 9-10 — the destination and the estate's position are GuestFlow's (Réglages › Établissement): not keys of the Studio.
 const KEYS = Object.freeze(['appName', 'guestHost', 'soliomapUrl', 'soliomapEmbed', 'maxOrderTotal', 'fulfilment', 'pickupPlace']);
@@ -134,7 +135,7 @@ function buildStudioSettingsController({
     return res.json({ url, qrDataUri: await QRCode.toDataURL(url, { margin: 1, width: 440, errorCorrectionLevel: 'M' }), createdAt: link.createdAt });
   }
 
-  const noHost = (res) => res.status(409).json({ error: 'Il manque l’adresse de l’application (Paramètres › Intégrations).' });
+  const noHost = (res) => res.status(409).json({ error: MISSING_APP_ADDRESS });
 
   async function demoLinkRead(req, res, next) {
     try {
