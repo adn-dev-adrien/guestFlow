@@ -20,8 +20,8 @@ function clean() {
 
 /** A sale with one payment recorded by link `linkId` (id of the payment returned). */
 function linkPayment(linkId) {
-  const saleId = db.prepare("INSERT INTO standalone_sales (soldAt, totalCents, status) VALUES ('2026-12-07T10:00:00Z', 4000, 'paid')").run().lastInsertRowid;
-  return db.prepare("INSERT INTO standalone_sale_payments (saleId, paidAt, receivedCents, source) VALUES (?, '2026-12-07', 4000, ?)")
+  const saleId = db.prepare("INSERT INTO standalone_sales (soldAt, totalCents, status) VALUES ('2026-12-07T10:00:00Z', 4000, 'paid')").run().lastInsertRowid; // date-literal-ok: stored label only, nothing compares it with today
+  return db.prepare("INSERT INTO standalone_sale_payments (saleId, paidAt, receivedCents, source) VALUES (?, '2026-12-07', 4000, ?)") // date-literal-ok: stored label only, nothing compares it with today
     .run(saleId, `payment-link:${linkId}`).lastInsertRowid;
 }
 const badge = (id) => badgesOf([{ id, source: db.prepare('SELECT source FROM standalone_sale_payments WHERE id = ?').get(id).source, tenders: [] }]).get(id);
@@ -57,7 +57,7 @@ test('rule 30 — « Défaire » removes the trace: the payment is « À rapproc
 test('rule 30 — undoing a card day batch leaves a link trace of another credit alone', () => {
   clean();
   const pay = linkPayment(30);
-  const card = db.prepare("INSERT INTO standalone_sale_payments (saleId, paidAt, receivedCents, source) VALUES ((SELECT saleId FROM standalone_sale_payments LIMIT 1), '2026-12-07', 100, NULL)").run().lastInsertRowid;
+  const card = db.prepare("INSERT INTO standalone_sale_payments (saleId, paidAt, receivedCents, source) VALUES ((SELECT saleId FROM standalone_sale_payments LIMIT 1), '2026-12-07', 100, NULL)").run().lastInsertRowid; // date-literal-ok: stored label only, nothing compares it with today
   model.addLine(line('tx-link', 'sale:outsideSession:tok:2026-12-07:link-30'));
   model.addSalePayments({ transactionId: 'tx-batch', payments: [{ id: card, cents: 100 }] });
   model.removeSalePayments('tx-batch');
@@ -86,15 +86,15 @@ test('rule 30 — reconciliation_v9 backfills the existing lines exactly once an
   clean();
   const pay = linkPayment(30);
   const insert = db.prepare('INSERT INTO bank_reconciliation_lines (transactionId, reservationId, ledgerKey, amountCents, createdAt, createdBy, auto) VALUES (?, 0, ?, 4000, ?, NULL, 1)');
-  insert.run('tx-1', 'sale:outsideSession:tok:2026-12-07:link-30', '2026-12-08T09:00:00.000Z');
-  insert.run('tx-2', 'sale:outsideSession:tok:2026-12-07:link-77', '2026-12-08T09:00:00.000Z');
-  insert.run('tx-3', 'sale:outsideSession:tok:2026-12-07:link-30#immediat', '2026-12-08T09:00:00.000Z');
+  insert.run('tx-1', 'sale:outsideSession:tok:2026-12-07:link-30', '2026-12-08T09:00:00.000Z'); // date-literal-ok: stored label only, nothing compares it with today
+  insert.run('tx-2', 'sale:outsideSession:tok:2026-12-07:link-77', '2026-12-08T09:00:00.000Z'); // date-literal-ok: stored label only, nothing compares it with today
+  insert.run('tx-3', 'sale:outsideSession:tok:2026-12-07:link-30#immediat', '2026-12-08T09:00:00.000Z'); // date-literal-ok: stored label only, nothing compares it with today
   const logs = [];
   assert.equal(upV9(db, (m) => logs.push(m)), 1);
   assert.equal(upV9(db, (m) => logs.push(m)), 0);
   assert.deepEqual(traces(), [{ transactionId: 'tx-1', salePaymentId: pay, amountCents: 4000 }]);
   assert.equal(logs.length, 1);
-  assert.equal(db.prepare('SELECT createdAt FROM bank_reconciliation_sale_payments').get().createdAt, '2026-12-08T09:00:00.000Z');
+  assert.equal(db.prepare('SELECT createdAt FROM bank_reconciliation_sale_payments').get().createdAt, '2026-12-08T09:00:00.000Z'); // date-literal-ok: stored label only, nothing compares it with today
   assert.equal(badge(pay).label, 'Rapproché');
 });
 
