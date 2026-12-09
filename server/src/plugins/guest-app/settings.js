@@ -59,6 +59,8 @@ const DECLARED = Object.freeze([
   { key: 'maxOrderTotal', default: '500', validate: (v) => (v === null || (Number(v) > 0 && Number(v) <= 10000) ? null : 'Montant invalide (entre 1 et 10 000 €).') },
   // Rule 41bis — one setting for every lodging: delivered to the lodging, or picked up at the place typed here.
   { key: 'fulfilment', default: 'delivery', validate: (v) => (v === null || FULFILMENTS.includes(v) ? null : 'Choisir « Livrées au logement » ou « À retirer ».') },
+  // specs/guest-app/guest-app-establishment-contacts-and-directions.md rule 17 — `estatePosition` and `arrival*` are no longer read nor written (the estate's position and the destination are
+  // GuestFlow's, in Réglages › Établissement): declared still, so the values a release back would read stay valid, until a later release removes them.
   // specs/guest-app/guest-app-local-amenities.md rule 12 — where the estate is: its marker on the « Pratique » map and the 15 km check of a place.
   { key: 'estatePosition', default: positionText(DEFAULT_ESTATE), validate: estateError },
   // specs/guest-app/guest-app-come-to-estate.md rule 8 — the route's destination; none set, no card.
