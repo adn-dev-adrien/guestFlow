@@ -74,7 +74,7 @@ test.describe('Studio — Service', () => {
     const monday = page.getByRole('group', { name: 'Lundi', exact: true });
     await monday.getByRole('button', { name: /Retirer la plage 1/ }).click();
     await expect(monday.getByText('Fermé.')).toBeVisible();
-    await page.getByLabel('Date', { exact: true }).fill('2031-07-14');
+    await page.getByLabel('Date', { exact: true }).fill(`${new Date().getFullYear() + 1}-07-14`);
     await page.getByRole('button', { name: 'Fermer ce jour' }).click();
     await expect(page.getByText('Fermé', { exact: true })).toBeVisible();
     await save(page);

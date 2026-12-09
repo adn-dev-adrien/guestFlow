@@ -85,7 +85,7 @@ describe('dateExceptions', () => {
     renderStudio(<Host descriptor={exceptions} />);
     expect(screen.getByText('Aucune exception.')).toBeInTheDocument();
     const user = userEvent.setup();
-    await user.type(screen.getByLabelText('Date'), '2031-07-14');
+    await user.type(screen.getByLabelText('Date'), `${new Date().getFullYear() + 1}-07-14`);
     await user.click(screen.getByRole('button', { name: 'Fermer ce jour' }));
     await user.click(screen.getByRole('button', { name: /Retirer l’exception du/ }));
     expect(screen.getByText('Aucune exception.')).toBeInTheDocument();
@@ -303,6 +303,7 @@ describe('bookletPages — a place that only places library pages', () => {
   it('a switch writes the order and visibility of the whole list; « Retirer » unshares', async () => {
     const pages = [{ id: 3, slug: 'venir', title: { fr: 'Comment venir' }, published: true, sharedWith: [] }];
     const op = vi.fn(async () => ({ value: booklet({ pages }) }));
+    // date-literal-ok: a publication stamp drawn as given, never compared with today
     draw(booklet({ pages, version: { publishedAt: '2026-12-01T10:00:00Z' }, upToDate: true }), fakeCtx({ op }));
     expect(screen.getByText('Publié : les clients voient ces pages.')).toBeInTheDocument();
     const user = userEvent.setup();

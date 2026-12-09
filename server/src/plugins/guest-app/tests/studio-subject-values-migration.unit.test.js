@@ -27,11 +27,11 @@ function legacyDb() {
   db.prepare("INSERT INTO resources (id, name, priceType, price, quantity) VALUES (5, 'Bain nordique', 'per_hour', 30, 1)").run();
   runPluginMigrations(db, 'guest-app', MIGRATIONS.filter((m) => m.name !== NEW));
   db.prepare(`INSERT INTO guest_app_lodgings (propertyId, enabled, lodgingCode, heroMediaId, modulesJson, wifiAvailable, wifiNetwork, wifiPasswordEncrypted, wifiNote, contactsJson, bookletSeededAt)
-    VALUES (1, 1, 'CODE-ONE', 7, ?, 1, 'Granja', 'enc:v1:AAAA:BBBB:CCCC', 'Salon', ?, '2026-01-01T00:00:00.000Z')`)
+    VALUES (1, 1, 'CODE-ONE', 7, ?, 1, 'Granja', 'enc:v1:AAAA:BBBB:CCCC', 'Salon', ?, '2026-01-01T00:00:00.000Z')`) // date-literal-ok: a stamp copied as it is, never compared with today
     .run(JSON.stringify([{ key: 'wifi', on: true, order: 0 }, { key: 'gate', on: false, order: 1 }]), JSON.stringify([{ name: 'Adrien', role: 'Accueil', phone: '0600000000' }]));
   db.prepare("INSERT INTO guest_app_lodgings (propertyId, enabled, lodgingCode) VALUES (2, 0, NULL)").run();
   db.prepare(`INSERT INTO guest_app_bath_spaces (resourceId, enabled, modulesJson, heroMediaId, giftUrl, bookUrl, contactsJson, updatedAt)
-    VALUES (5, 1, ?, 9, 'https://cadeaux.example.test', NULL, ?, '2026-12-01T10:00:00.000Z')`)
+    VALUES (5, 1, ?, 9, 'https://cadeaux.example.test', NULL, ?, '2026-12-01T10:00:00.000Z')`) // date-literal-ok: a stamp copied as it is, never compared with today
     .run(JSON.stringify([{ key: 'session', on: true, order: 0 }, { key: 'contacts', on: true, order: 1 }]), JSON.stringify([{ name: 'Accueil bain' }]));
   return db;
 }
@@ -76,7 +76,7 @@ test('rule 25: lodgingCode and bookletSeededAt are not Studio values — they st
   const db = legacyDb();
   migrate(db);
   assert.equal(JSON.stringify(stored(db, 'lodging', 1)).includes('CODE-ONE'), false);
-  assert.deepEqual(db.prepare('SELECT lodgingCode, bookletSeededAt, wifiNetwork FROM guest_app_lodgings WHERE propertyId = 1').get(), { lodgingCode: 'CODE-ONE', bookletSeededAt: '2026-01-01T00:00:00.000Z', wifiNetwork: 'Granja' });
+  assert.deepEqual(db.prepare('SELECT lodgingCode, bookletSeededAt, wifiNetwork FROM guest_app_lodgings WHERE propertyId = 1').get(), { lodgingCode: 'CODE-ONE', bookletSeededAt: '2026-01-01T00:00:00.000Z', wifiNetwork: 'Granja' }); // date-literal-ok: the stamp inserted above, kept as it is
   assert.equal(db.prepare('SELECT giftUrl FROM guest_app_bath_spaces WHERE resourceId = 5').get().giftUrl, 'https://cadeaux.example.test');
 });
 
