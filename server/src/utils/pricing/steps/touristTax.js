@@ -197,8 +197,9 @@ const step = {
     const resolvedPlatformPaidOccupants = platformPaidOccupants != null && Number.isFinite(Number(platformPaidOccupants))
       ? Number(platformPaidOccupants)
       : resolvedPlatformPaidGuests;
+    // A tax the platform remits has no « in the complement » switch (rule 3, loop 2 finance-devis-c1): our only tax there is the added guests', already in the complement.
     if (platformGrossPin != null && collectsFromGuest
-      && !touristTaxInComplement && resolvedPlatformPaidGuests != null
+      && (!touristTaxInComplement || isTouristTaxOfferedByPlatform) && resolvedPlatformPaidGuests != null
       && platformPaidAdults != null && Number.isFinite(Number(platformPaidAdults))) {
       const storedAdded = roundMoney(Math.max(0, Number(storedTouristTaxAddedGuests || 0)));
       const { paidTotal, added } = resolveAddedGuestsTouristTax({
