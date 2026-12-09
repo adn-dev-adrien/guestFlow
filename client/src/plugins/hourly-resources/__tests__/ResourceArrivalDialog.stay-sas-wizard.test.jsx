@@ -1,4 +1,4 @@
-// specs/resources/outside-booking-fiche-page.md rules 31, 35 (with specs/sas/outside-booking-sas.md rules 13, 21) — the outside client's arrival in the stay SAS wizard:
+// specs/resources/outside-booking-fiche-page.md rules 31, 35, specs/sas/outside-booking-sas.md rules 1, 10, 13, 21 and specs/resources/resource-booking-pricing-and-invoicing.md rules 30-31 — the outside client's arrival in the stay SAS wizard:
 // the session and its price lines, the offered time on « Prestations », the payment and the invoice on the recap, « Pas maintenant » and « Payé en liquide ».
 // specs/tech/server-test-isolation.md rules 16, 17 — these walks run under the client suite's one 30 s budget.
 import React from 'react';
@@ -92,4 +92,3 @@ test('rule 31 — « Payé en liquide » settles the whole remainder on the inte
   expect(body.payment.tenders).toEqual([{ method: 'cash', amountCents: 12000, internal: true }]);
   expect(body.invoice).toBe(false);
 });
-

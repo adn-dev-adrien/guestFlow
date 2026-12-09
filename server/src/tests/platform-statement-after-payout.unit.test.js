@@ -223,8 +223,9 @@ test('rule 9 — the encaissement keeps its date: turnover on the brut, the comm
 test('rule 13 — the « À vérifier » line clears once the brut is stored', () => {
   const checks = require('../models/financeDataChecksModel');
   // The checks read one exercise: the stay's own, never « the current one » (a stay 40 days back is last year's in January).
+  // Rule 5 files a stay under its LAST NIGHT (endDate − 1 day), which is the previous exercise when endDate is an exercise's first day.
   const exerciseOf = (id) => require('../utils/fiscalYear')
-    .containing(require('../models/financeModel').helpers.getFiscalYearEndMonth(db), rowOf(id).endDate).key;
+    .containing(require('../models/financeModel').helpers.getFiscalYearEndMonth(db), db.prepare("SELECT DATE(?, '-1 day') AS d").get(rowOf(id).endDate).d).key;
   const listed = (id) => {
     const result = checks.getDataChecks({ fiscalYear: exerciseOf(id) });
     const check = (result.data.checks || []).find((c) => c.key === 'platform-payment-missing');

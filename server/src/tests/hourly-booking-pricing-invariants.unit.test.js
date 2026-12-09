@@ -26,6 +26,7 @@ const masterHourly = require('../plugins/hourly-resources/tests/masterHourlyPric
 const { createHourlyContributor } = require('../plugins/hourly-resources/pricing');
 const { CALENDAR, cents, clock, engineSession, generator, periodGrid, planningPrice, randomResource, randomSession, touchesUnsoldSlice } = require('./hourlyPricingInvariantsFixtures');
 
+/** I-a: on a session on the grid, planning and engine agree on the figure and on the refusal. */
 function checkEngineParity(pricer, rnd, rounds) {
   const violations = [];
   let compared = 0;

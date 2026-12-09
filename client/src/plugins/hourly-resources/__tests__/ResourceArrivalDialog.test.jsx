@@ -1,5 +1,5 @@
 // specs/sas/outside-booking-sas.md rule 9 and specs/resources/resource-booking-pricing-and-invoicing.md rule 25 — the mini SAS of an outside client asks nothing of the client,
-// and a refused invoice keeps the rest. The wizard walk (rules 31, 35) lives in ResourceArrivalDialog.stay-sas-wizard.test.jsx.
+// and a refused invoice keeps the rest. The stay SAS wizard walk lives in ResourceArrivalDialog.stay-sas-wizard.test.jsx.
 // specs/tech/server-test-isolation.md rules 16, 17 — these walks run under the client suite's one 30 s budget.
 import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
