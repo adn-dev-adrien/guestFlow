@@ -73,10 +73,12 @@ test('the planning opens on today, scrolls into the past, crosses an empty fortn
 
 // The count a request counter holds once it has stopped moving for `quietMs`: how long the first windows take to arrive depends on the runner, so no fixed sleep decides
 // when « settled » is (specs/tech/e2e-playwright-smoke-suite.md rule 25).
-async function untilQuiet(read, quietMs = 1500) {
+// It also gives up after `maxMs`, so a counter that never stops (the regression the callers guard) ends on their `toBeLessThanOrEqual`, not on the test's own timeout.
+async function untilQuiet(read, quietMs = 1500, maxMs = 15_000) {
   let last = read();
   let since = Date.now();
-  while (Date.now() - since < quietMs) {
+  const started = since;
+  while (Date.now() - since < quietMs && Date.now() - started < maxMs) {
     await new Promise((resolve) => { setTimeout(resolve, 100); });
     const now = read();
     if (now !== last) { last = now; since = Date.now(); }
