@@ -28,6 +28,9 @@
       "Une heure d’arrivée en attente de paiement n’apparaît plus une seconde fois dans « Commandes en cours » : la carte d’arrivée la montre déjà.",
       "L’appli garde à jour sur l’appareil la photo du domaine, les icônes et les polices quand une version les change.",
       "L’aperçu du téléphone du Studio ne réutilise plus jamais l’aperçu en cache d’une autre version.",
+      "« Prolonger d’une heure » dans « Mon bain » ne tombe plus en erreur quand la boutique du bain est désactivée : le devis donne lui-même les moyens de paiement et l’heure de fin.",
+      "Les commandes de « Mon bain » se listent de la plus récente à la plus ancienne, et le panier parle de la séance (« pendant votre séance ») au lieu du séjour.",
+      "Une commande réglée par carte après son heure de livraison passe à l’heure suivante de la séance, avec l’avis habituel.",
       "Demande le SDK 2.67.0 de GuestFlow."
     ],
     "1.22.1": [
