@@ -156,25 +156,27 @@ const PAYMENT_WORDS = Object.freeze({
   'bucket:deposit': 'Acompte', 'bucket:balance': 'Solde', 'bucket:complement': 'Complément d’arrivée', 'bucket:endOfStay': 'Complément de fin de séjour',
 });
 const WHOLE_STAY = 'Séjour entier';
+const TOURIST_TAX = 'Taxe de séjour';
 
 function paymentWords(db, row) {
   const settlements = new Map();
   for (const r of safeAll(db, 'SELECT s.id, t.method FROM payment_settlements s JOIN payment_tenders t ON t.settlementId = s.id WHERE s.reservationId = ? ORDER BY t.id', row.id)) {
     settlements.set(String(r.id), [...(settlements.get(String(r.id)) || []), methodLabel(r.method)]);
   }
+  const plan = new Map(safeAll(db, 'SELECT id, number FROM reservation_installments WHERE reservationId = ?', row.id).map((r) => [String(r.id), r.number]));
   return (key) => {
     if (PAYMENT_WORDS[key]) return PAYMENT_WORDS[key];
     const [kind, id] = key.split(':');
     if (kind === 'settlement') return [...new Set(settlements.get(id) || [])].join(' + ') || 'Règlement';
     if (kind === 'note') return 'Note du séjour';
-    if (kind === 'installment') return 'Échéance';
+    if (kind === 'installment') return plan.size > 1 && plan.has(id) ? `Échéance ${plan.get(id)}` : 'Échéance';
     return 'Paiement';
   };
 }
 
 /**
  * Rule 13 — what each payment paid, line by line, from the stay's `payment_allocations`: `lines` is `[{ ref, totalCents, offered }]` (the lines the summary draws, named by their
- * `lineRef`), the answer `{ byRef: Map<ref, coverage>, payments }` — the payments oldest first, money filed on the stay as a whole (no `lineRef`) being a payment of its own, « Séjour entier ».
+ * `lineRef`), the answer `{ byRef: Map<ref, coverage>, payments }` — the payments oldest first, each named by its own words (« Solde », « Échéance », the methods of a settlement); money filed on the stay as a whole (no `lineRef`) is a payment of its own with `scope` « Séjour entier », and money filed only on the tourist-tax line has `scope` « Taxe de séjour ».
  * Nothing is written.
  */
 function coverageForLines({ db, row, lines }) {
@@ -185,11 +187,11 @@ function coverageForLines({ db, row, lines }) {
       lineRef: alloc.lineRef, amountCents: Number(alloc.amountCents), paymentKey: alloc.kind === 'payment' ? key : null, label: key ? words(key) : null, paidAt: alloc.at ? String(alloc.at).slice(0, 10) : null,
     };
   });
-  const result = coverageOf({ lines, allocations });
-  return {
-    byRef: result.byLine,
-    payments: result.payments.map((payment) => (payment.lineIds.length ? payment : { ...payment, label: WHOLE_STAY })),
-  };
+  const touristTax = lineRefsByKey(db, row.id).get('touristTax');
+  const result = coverageOf({
+    lines, allocations, wholeScope: WHOLE_STAY, scopes: new Map(touristTax ? [[touristTax, TOURIST_TAX]] : []),
+  });
+  return { byRef: result.byLine, payments: result.payments };
 }
 
 const centsOf = (line) => Math.round(Number(line.originalTotalPrice ?? line.totalPrice ?? 0) * 100);

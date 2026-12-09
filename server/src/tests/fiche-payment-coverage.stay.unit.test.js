@@ -1,5 +1,5 @@
 // specs/payments/fiche-payment-coverage.md rule 13 — the stay fiche's stored summary says what each payment paid: per-line coverage built by the same core helper from the stay's
-// `payment_allocations`, one payment entry per bucket or settlement, and money filed on the whole stay (no `lineRef`) is the entry « Séjour entier ».
+// `payment_allocations`, one payment entry per bucket or settlement, and money filed on the whole stay (no `lineRef`) keeps its own name with the scope « Séjour entier » (« Taxe de séjour » when only the tourist-tax line carries it).
 process.env.DB_PATH = ':memory:';
 process.env.TZ = 'Europe/Paris';
 
@@ -45,15 +45,35 @@ test('rule 13 — an option line carries its coverage, named by its line ref; an
   assert.equal(bouquet.coverage.lineId, bouquet.lineRef);
 });
 
-test('rule 13 — a settlement filed on the whole stay (no lineRef) is the entry « Séjour entier » and covers no line', () => {
+const file = (id, paymentRef, lineRef, amountCents) => db.prepare(`INSERT INTO payment_allocations (paymentRef, documentRef, lineRef, amountCents, kind, at, books, origin) VALUES (?, ?, ?, ?, 'payment', ?, 1, 'live')`)
+  .run(paymentRef, `reservation:${id}`, lineRef, amountCents, TODAY);
+
+test('rule 13 — a payment filed on the whole stay (no lineRef) keeps its own name and says « Séjour entier » as its scope, covering no line', () => {
   const { id } = fiche(NO_ACOMPTE, 'direct');
-  db.prepare(`INSERT INTO payment_allocations (paymentRef, documentRef, lineRef, amountCents, kind, at, books, origin) VALUES ('settlement:9', ?, NULL, 5000, 'payment', ?, 1, 'live')`)
-    .run(`reservation:${id}`, TODAY);
+  file(id, 'bucket:balance', null, 5000);
   const summary = summaryOf(id);
   assert.deepEqual(summary.payments, [{
-    paymentKey: 'settlement:9', label: 'Séjour entier', paidAt: TODAY, amountCents: 5000, lineIds: [],
+    paymentKey: 'bucket:balance', label: 'Solde', paidAt: TODAY, amountCents: 5000, lineIds: [], scope: 'Séjour entier',
   }]);
   assert.equal(summary.accommodationCoverage.state, 'none');
+});
+
+test('rule 13 — two installments filed on the whole stay read « Échéance 1 » and « Échéance 2 », not the same chip twice', () => {
+  const { id } = fiche(NO_ACOMPTE, 'direct');
+  const insert = db.prepare('INSERT INTO reservation_installments (reservationId, number, dueDate, amountCents, paid) VALUES (?, ?, ?, 2500, 1)');
+  const first = insert.run(id, 1, TODAY).lastInsertRowid;
+  const second = insert.run(id, 2, TODAY).lastInsertRowid;
+  file(id, `installment:${first}`, null, 2500);
+  file(id, `installment:${second}`, null, 2500);
+  assert.deepEqual(summaryOf(id).payments.map((p) => [p.label, p.scope]), [['Échéance 1', 'Séjour entier'], ['Échéance 2', 'Séjour entier']]);
+});
+
+test('rule 13 — a payment carried only by the tourist-tax line keeps its own name and says « Taxe de séjour » as its scope', () => {
+  const { id } = fiche(NO_ACOMPTE, 'direct');
+  const taxRef = require('../utils/paymentAllocationsSync').lineRefsByKey(db, id).get('touristTax');
+  assert.ok(taxRef, 'the fixture stay holds a tourist-tax line');
+  file(id, 'bucket:complement', taxRef, 1200);
+  assert.deepEqual(summaryOf(id).payments.map((p) => [p.label, p.scope, p.lineIds]), [['Complément d’arrivée', 'Taxe de séjour', []]]);
 });
 
 test('rule 4 — an offered option is « offered » and never paid', () => {

@@ -113,7 +113,9 @@ shouts « facturée » or « encaissé ».
 13. The stay's summary (`PricingSummary`) takes the same `coverage` on each line it draws from the stored ledger, built
     by the same core helper from `payment_allocations` (`documentRef reservation:<id>`, `lineRef` from
     `pricing/lineKeys`). Allocations with no `lineRef` (a settlement or an installment filed on the whole stay)
-    cover no line: their chip says « Séjour entier » and selects nothing. The per-bucket badges (« Acompte payé »)
+    cover no line: the payment keeps its own name (« Solde », « Acompte », « Échéance 2 », the methods of a settlement) and
+    the server adds `scope` — « Séjour entier », or « Taxe de séjour » when only the tourist-tax line carries it; the chip
+    reads « Solde · 04/03 · 50,00 € · Séjour entier » (scope last, lighter) and selects nothing. The per-bucket badges (« Acompte payé »)
     stay.
 
 **Edge cases**
@@ -199,7 +201,7 @@ None. `payment_allocations` (`lineRef` per line) and the sale payments already h
   `prefers-reduced-motion`.
 - **xs:** the summary lives in the sticky total bar's sheet: same rows; chips wrap; each chip ≥ 44 px tall on touch.
   **md:** same as xs (one column). **lg:** right column.
-- Copy: « Facturée », « Paiements », « 20,00 € sur 35,00 € », « Séjour entier » (stay fiche). No text on the mechanics.
+- Copy: « Facturée », « Paiements », « 20,00 € sur 35,00 € », « Séjour entier » / « Taxe de séjour » (scope of a stay payment, after the amount). No text on the mechanics.
 
 ## 7. Test plan
 
@@ -208,7 +210,9 @@ None. `payment_allocations` (`lineRef` per line) and the sale payments already h
       on one line; one payment on three lines; refund rows ignored; lines in document order, payments oldest first.
 - [x] (6 + 4) `server/src/plugins/hourly-resources/tests/fiche-payment-coverage.summary.unit.test.js` and `…voucher.unit.test.js` — rules 4-6, 9-11 on
       `pageOf`: voucher + card at the door; legacy booking payment (`paymentKey: 'booking'`); draft → `null`; bucket lines carry `ref` and `coverage`.
-- [x] (8) Stay fiche: `server/src/tests/fiche-payment-coverage.stay.unit.test.js` — rule 13, a settlement with no `lineRef` → « Séjour entier ».
+- [x] (8) Stay fiche: `server/src/tests/fiche-payment-coverage.stay.unit.test.js` — rule 13, a payment with no `lineRef` keeps its name + `scope` « Séjour entier »; « Échéance 1 / 2 »; tourist-tax-only → « Taxe de séjour ».
+
+- [x] (3) `server/src/tests/payment-coverage.scope.unit.test.js` — rule 13: `scope` is opt-in (`wholeScope`, `scopes`).
 
 ### Client tests (one file per subject)
 - [x] (9) `client/src/components/fiche/__tests__/SummaryRows.payment-coverage.test.jsx` — rules 7-9: background and caption
@@ -216,6 +220,9 @@ None. `payment_allocations` (`lineRef` per line) and the sale payments already h
 - [x] (8) `client/src/plugins/hourly-resources/__tests__/OutsideBookingPage.top-banners.test.jsx` — rules 1-3: no S2/S4/S5,
       « Facturée » badge + tooltip, « Retirer le paiement » in the Finance card.
 - [x] (4) `client/src/plugins/hourly-resources/__tests__/OutsideBookingPage.payment-coverage.test.jsx` — rule 11: dirty fiche hides coverage and chips.
+- [x] (1) `client/src/pages/__tests__/ReservationPage.payment-coverage-dirty.test.jsx` — rule 11: a locked (started) stay shows coverage while pristine, none once dirty.
+- [x] (2) `client/src/plugins/hourly-resources/__tests__/OutsideBookingPage.sale-paid-invoice.test.jsx` — rule 3: a session paid by its sale still offers « Créer la facture » (also after a cancelled invoice).
+- [x] (1) `client/src/components/fiche/__tests__/PaymentCoverageChips.scope.test.jsx` — rule 13: the chip's scope.
 - [x] (5) `client/src/components/__tests__/PricingSummary.payment-coverage.test.jsx` — rule 13 on the stay's summary.
 
 ### Manual UI verification
@@ -229,10 +236,10 @@ Deviations forced by the code, none touching the decisions of §9:
 
 - **The selection lives in `SummaryCard`**, not in `PaymentCoverageChips`: the lines are drawn before the chips, so the chips cannot be the context's provider. A payment that disappears from the list (taken back, fiche re-read) clears the selection.
 - **Line keys.** `coverage.lineId` / `summary.payments[].lineIds` use the line's id; a line with no id (the session paid on the booking, all stay lines — three tables share ids) is named by its ref (`line:reservation_options:5`).
-- **Stay labels.** `payment_allocations` of a stay carry no method: a bucket payment reads « Acompte », « Solde », « Complément d’arrivée », « Complément de fin de séjour », a note « Note du séjour », an installment « Échéance », a settlement the methods of its tenders (« CB », « Espèces + CB »); a payment filed on no line only reads « Séjour entier ». The tourist-tax line carries no coverage (its row has several shapes); its money stays in the chips.
+- **Stay labels.** `payment_allocations` of a stay carry no method: a bucket payment reads « Acompte », « Solde », « Complément d’arrivée », « Complément de fin de séjour », a note « Note du séjour », an installment « Échéance », a settlement the methods of its tenders (« CB », « Espèces + CB »); a payment filed on no line keeps that name and carries `scope` « Séjour entier » (« Taxe de séjour » when only the tourist-tax line holds it); installments read « Échéance N » (their `number`) when the plan has several. The tourist-tax line carries no coverage (its row has several shapes); its money stays in the chips.
 - **Legacy booking payment** (rule 6): the entry `booking` is added for any payment recorded on the booking, a caisse-interne one included (its label says « (caisse interne) »); only « Retirer le paiement » stays limited to `onTheBooks`.
-- **The stay fiche shows the LIVE quote unless the stored money drifted** (`storedDrift`), so the coverage is attached to both: `buildStoredSummary` (stored mode) and `attachLiveCoverage` on the `calculate-price` answer of a stored stay (lines matched to their `lineRef` by `lineRefsByKey`), and `PricingSummary` draws it when `mode === 'stored'` or `showCoverage` (the page passes `!showLiveMoney`: nothing edited). A line the quote cannot match to a stored line has none.
-- **« Retirer le paiement » row** (rule 3) shows only when the server lists the entry `booking` in `summary.payments`: a payment of the sale document is the sale's, never taken back from there.
+- **The stay fiche shows the LIVE quote unless the stored money drifted** (`storedDrift`), so the coverage is attached to both: `buildStoredSummary` (stored mode) and `attachLiveCoverage` on the `calculate-price` answer of a stored stay (lines matched to their `lineRef` by `lineRefsByKey`), and `PricingSummary` draws it when `mode === 'stored'` or `showCoverage` (the page passes `!showLiveMoney && !isDirty`: nothing edited, locked fiche included). A line the quote cannot match to a stored line has none.
+- **« Créer la facture »** (rule 3) depends on the sale's payment (`paid` and `onTheBooks`), never on the `booking` entry; only the **« Retirer le paiement » row** shows only when the server lists the entry `booking` in `summary.payments`: a payment of the sale document is the sale's, never taken back from there.
 - **Chip text** is « label · dd/mm · amount » (the maquette's), not « label » alone.
 - **Server tests** are split in two plugin files because the voucher fixture (`outsideBookingFixture`) and the fiche fixture (`ficheFixture`) cannot share a process: `fiche-payment-coverage.voucher.unit.test.js` (voucher + card) and `fiche-payment-coverage.summary.unit.test.js` (legacy booking payment, partial, offered, draft).
 - « Facturée, donc à annuler… » still reads inside the Finance card (the invoice block's own line, kept): only the copy at the top is gone.

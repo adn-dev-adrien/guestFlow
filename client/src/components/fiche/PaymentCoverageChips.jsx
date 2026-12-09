@@ -4,7 +4,7 @@
  * lines they paid are the server's — nothing is added up here.
  *
  * Props:
- *   payments  `[{ paymentKey, label, paidAt, amountCents, lineIds }]` — the server's `summary.payments`, oldest first; empty → nothing is drawn
+ *   payments  `[{ paymentKey, label, paidAt, amountCents, lineIds, scope? }]` — `scope` (« Séjour entier », « Taxe de séjour ») qualifies a payment that paid no line: it follows the chip's text in a lighter weight — the server's `summary.payments`, oldest first; empty → nothing is drawn
  *   title?    the group label above the chips (default « Paiements »)
  */
 import React, { useContext, useEffect } from 'react';
@@ -31,7 +31,12 @@ export default function PaymentCoverageChips({ payments = [], title = 'Paiements
               clickable
               variant="outlined"
               aria-pressed={on}
-              label={`${paymentWords(payment)} · ${formatCurrency(payment.amountCents / 100)}`}
+              label={(
+                <>
+                  {`${paymentWords(payment)} · ${formatCurrency(payment.amountCents / 100)}`}
+                  {payment.scope && <Box component="span" sx={{ color: 'text.secondary', fontWeight: 400 }}>{` · ${payment.scope}`}</Box>}
+                </>
+              )}
               onClick={() => select(payment)}
               sx={(t) => ({
                 fontWeight: on ? 600 : 500,
