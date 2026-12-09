@@ -6,13 +6,13 @@
  * `apply(ctx)` returns a new context and never mutates the one it receives.
  */
 
-const { roundMoney } = require('../money');
+const { roundMoney, toCents, allocateCents } = require('../money');
 const { computeAutoTimedOptionContext, getLateCheckoutNextNightReferencePrice, earlierTime } = require('../timedOptions');
 const articles = require('../articles');
 const { createFreeUnitsLedger } = require('../allowances');
 const { portionCap, clampPortions } = require('../../mealPortions');
 const { buildBabyBedSupplementLine, isBabyBedOption } = require('../../babyBedSupplement');
-const { discountLines, undiscountedNightsOf } = require('../discounts');
+const { discountLines, undiscountedNightsOf, nightsAfterDiscount } = require('../discounts');
 const { extraLineKey, isPricedCustomLine } = require('../storedLines');
 const { keyLines, lineRef, parseLineRef } = require('../lineKeys');
 const { lockedUnitPriceOr } = articles;
@@ -69,7 +69,7 @@ const step = {
     'lockedResourceLines', 'lockedResourceUnits', 'lockedTariff', 'nightlyBreakdown', 'nights', 'offeredOptionIds',
     'optionsById', 'persons', 'planningCardAsQuantity', 'resourcesById', 'rules', 'selectedOptions',
     'selectedResources', 'settings', 'startDate', 'typedDiscountPercent', 'discountTarget', 'discountFixedAmount', 'lineFacts', 'totalPrice', 'platform',
-    'optionsByProperty', 'defaultOfferedByProperty', 'stayWide', 'earlyArrivalDueTime',
+    'optionsByProperty', 'defaultOfferedByProperty', 'stayWide', 'earlyArrivalDueTime', 'customFinalPrice', 'nightsFixedAmount', 'normalizedDiscountPercent',
   ],
   provides: [
     'accommodationDiscountShareCents', 'consumedMap', 'extrasDiscountCents', 'finalOptionLines', 'grantedFreeUnitsFor', 'optionsTotal',
@@ -84,7 +84,7 @@ const step = {
       lockedResourceLines, lockedResourceUnits, lockedTariff, nightlyBreakdown, nights, offeredOptionIds,
       optionsById, persons, planningCardAsQuantity, resourcesById, rules, selectedOptions,
       selectedResources, settings, startDate, typedDiscountPercent, discountTarget, discountFixedAmount, lineFacts, totalPrice, platform,
-      optionsByProperty, defaultOfferedByProperty, stayWide, earlyArrivalDueTime,
+      optionsByProperty, defaultOfferedByProperty, stayWide, earlyArrivalDueTime, customFinalPrice, nightsFixedAmount, normalizedDiscountPercent,
     } = ctx;
 
     // A unit override names an article (`<optionId>`) or one stored line (`line:<table>:<lineId>`); any other key — the « undefined » a
@@ -212,9 +212,34 @@ const step = {
     const placedOf = new Map(((composedStay && composedStay.optionProperties) || []).map((entry) => [Number(entry.propertyId), entry]));
     const propertyOf = (selected) => (optionsByProperty && selected.propertyId != null && selected.propertyId !== '' ? Number(selected.propertyId) : null);
     // A per-person line counts the people placed there, but can be raised up to the whole party (composed-stay-guest-lifecycle rule 3): the ceiling is never below it.
-    const stayOf = (propertyId) => (propertyId != null && placedOf.has(propertyId)
-      ? { ...articleStay, persons: Math.max(0, Number(placedOf.get(propertyId).persons) || 0), maxGuests: Math.max(Number(articleStay.maxGuests) || 0, articleStay.persons) }
-      : articleStay);
+    // A « % du séjour » line sold on a property is a percentage of THAT property's accommodation, what its own one-property fiche would bill (composed-stay-solo-parity rule 1),
+    // never of the whole stay: the composed base is spread over the occupied properties — the nights after the discount plus the surcharge each carries, exactly, unless a manual
+    // price or a fixed amount spreads the base pro rata of what each property bills. Null when the property is not an occupied part.
+    const insuranceBaseOf = (propertyId) => {
+      const parts = ((composedStay && composedStay.parts) || []).filter((part) => part.occupied);
+      const part = parts.find((entry) => Number(entry.propertyId) === propertyId);
+      if (!part) return null;
+      if (Number.isFinite(customFinalPrice) || nightsFixedAmount != null) {
+        const beds = ((composedStay && composedStay.extraBeds) || []).map((bed) => toCents(bed.pricePerPersonNight * (bed.adults + bed.children) * (Array.isArray(composedStay.nightly) ? composedStay.nightly.length : 0)));
+        const shares = allocateCents(toCents(cancellationInsuranceBase), [...parts.map((entry) => toCents(entry.price)), ...beds]);
+        return roundMoney(shares[parts.indexOf(part)] / 100);
+      }
+      const nightsOnly = roundMoney((part.nights || []).reduce((sum, night) => sum + Number(night.price || 0), 0));
+      const surcharge = roundMoney(Math.max(0, Number(part.price || 0) - nightsOnly));
+      return nightsAfterDiscount({
+        discount: { percent: normalizedDiscountPercent }, accommodation: roundMoney(nightsOnly + surcharge), composedStay: { undiscountedNights: surcharge },
+      });
+    };
+    const stayOf = (propertyId) => {
+      if (propertyId == null || !placedOf.has(propertyId)) return articleStay;
+      const base = insuranceBaseOf(propertyId);
+      return {
+        ...articleStay,
+        persons: Math.max(0, Number(placedOf.get(propertyId).persons) || 0),
+        maxGuests: Math.max(Number(articleStay.maxGuests) || 0, articleStay.persons),
+        ...(base != null ? { cancellationInsuranceBase: base } : {}),
+      };
+    };
     // A line sold for the whole stay: it names no property, counts the whole party and is priced from the stay-wide catalogue.
     const isStayLine = (selected) => Boolean(stayWide) && Number(selected.stayWide || 0) === 1 && (selected.propertyId == null || selected.propertyId === '');
     const optionOf = (selected) => {
