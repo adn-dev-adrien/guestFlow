@@ -65,7 +65,7 @@ A web application for managing tourist accommodations: property booking and fina
 
 ## Prerequisites
 
-- **Node.js LTS** ≥ 20.x or 22.x (recommended: the version `.nvmrc` pins, v24.22.2: it is the one CI and production run)
+- **Node.js 24** — the version `.nvmrc` pins (v24.23.0), the one CI runs; a newer 24.x is tried daily by the Node canary workflow before `.nvmrc` moves
   - ⚠️ Not compatible with Node.js v25+ (incompatibility with better-sqlite3 C++ compilation)
 - **npm** ≥ 10.x
 
