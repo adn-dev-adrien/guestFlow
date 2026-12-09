@@ -1,4 +1,4 @@
-// specs/planning/dashboard-events-fiche-and-sas.md rules 3-4, 7-9 — the bath's tile: a compact body (no « Arrivé / Parti / Fait » badge, no « Hors séjour »),
+// specs/planning/dashboard-events-fiche-and-sas.md rules 2-4, 7-9 — the bath's tile: a compact body (no « Arrivé / Parti / Fait » badge, no « Hors séjour »),
 // the administrator's tap goes to `/passages/:id`, the SAS button opens the arrival / departure dialog, the reception's tile is inert.
 import React from 'react';
 import { render, screen, fireEvent, within } from '@testing-library/react';
@@ -10,7 +10,7 @@ import DashboardBookingTile from '../DashboardBookingTile';
 const navigateSpy = vi.hoisted(() => vi.fn());
 vi.mock('react-router', async (importOriginal) => ({ ...(await importOriginal()), useNavigate: () => navigateSpy }));
 vi.mock('../../../components/DialogProvider', () => ({ useToast: () => ({ showError: vi.fn(), showSuccess: vi.fn() }) }));
-vi.mock('../ResourceArrivalDialog', () => ({ default: ({ bookingId }) => <div data-testid="arrival-dialog">{bookingId}</div> }));
+vi.mock('../ResourceArrivalDialog', () => ({ default: ({ bookingId, onDone }) => <div data-testid="arrival-dialog">{bookingId}<button type="button" onClick={onDone}>finish</button></div> }));
 vi.mock('../ResourceDepartureDialog', () => ({ default: ({ bookingId }) => <div data-testid="departure-dialog">{bookingId}</div> }));
 
 const ITEM = {
@@ -74,4 +74,13 @@ test('rule 7 — reception: the tile is inert, the finance-free body keeps its b
 test('rule 5 — no `sas` on the event, no button', () => {
   renderTile({ event: { ...event('arrival'), sas: undefined } });
   expect(screen.queryByRole('button', { name: /Accueil/ })).toBeNull();
+});
+
+test('specs/planning/dashboard-events-fiche-and-sas.md rule 2 — finishing the arrival SAS from the home reads the day again, so the departure tile appears', () => {
+  const onChanged = vi.fn();
+  renderTile({ event: event('arrival'), onChanged });
+  fireEvent.click(screen.getByRole('button', { name: 'Accueil' }));
+  fireEvent.click(screen.getByRole('button', { name: 'finish' }));
+  expect(onChanged).toHaveBeenCalledTimes(1);
+  expect(screen.queryByTestId('arrival-dialog')).not.toBeInTheDocument();
 });

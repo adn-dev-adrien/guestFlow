@@ -160,7 +160,7 @@ row, SAS button at the far right after the ticks. Tile hover / focus only when i
 - [x] `client/src/pages/__tests__/Dashboard.fiche-and-sas.test.jsx` (8) — tile → fiche (admin), SAS button → dialog
   over the home (no navigation), button click does not open the fiche, reception tile inert, locked button disabled
   with its reason, no button without `sas`.
-- [x] `client/src/plugins/hourly-resources/__tests__/DashboardBookingTile.fiche-and-sas.test.jsx` (6) — compact body
+- [x] `client/src/plugins/hourly-resources/__tests__/DashboardBookingTile.fiche-and-sas.test.jsx` (7) — rule 2 (finishing the SAS reads the day again), compact body
   (no done badge, no « Hors séjour »), tap → `/passages/:id`, button → arrival / departure dialog.
 - [x] `client/src/components/__tests__/SasLaunchButton.test.jsx` (9) — icon / tooltip per side and done, lock.
 - [x] Existing `Dashboard.test.jsx`, `Dashboard.upcoming-events*.test.jsx`, `DashboardBookingTile.close-sas.test.jsx`, `planning-today`, `dashboard-upcoming-events` and the bath day-events suites updated where they asserted « tap = SAS » for reception.
