@@ -39,6 +39,7 @@ function createDb(mode) {
 }
 
 const BASE = {
+  // date-literal-ok: a fixed future stay, nothing here compares it with today
   propertyId: 1, startDate: '2027-05-01', endDate: '2027-05-03', checkInTime: '15:00', checkOutTime: '10:00',
   adults: 2, children: 0, teens: 0, babies: 0, selectedOptions: [], customOptions: [], selectedResources: [],
   discountPercent: 0, customPrice: '', platform: 'Canal', platformGrossAmount: 650, platformPaidGuests: 2, platformPaidAdults: 2,
