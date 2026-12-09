@@ -1,0 +1,1 @@
+- A line sold during the stay and collected at departure now reads paid once the end of stay is collected (split or not), and no longer reads paid, nor tints another line partly, from pre-arrival money.

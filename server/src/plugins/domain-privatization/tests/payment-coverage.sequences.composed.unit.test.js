@@ -1,5 +1,5 @@
 // specs/payments/fiche-payment-coverage.md rules 14-15 (loop 2 round 2) — the generative harness of `payment-coverage.sequences.unit.test.js`, on a COMPOSED stay: one article sold on one or both properties is
-// one stored line each; seeded random bucket payments (acompte, solde, complement) are judged after every step — a line forced to the arrival never reads paid while the complement is not collected,
+// one stored line each; seeded random payments — bucket marks or split over methods (acompte, solde, complement), an instalment plan and its instalments paid with or without a frozen split — are judged after every step — a line forced to the arrival never reads paid while the complement is not collected,
 // « Reste à payer » 0 → every non-offered line reads paid, Σ coverage ≤ Σ payments, and the LIVE quote reads the same coverage as the STORED summary, line by line.
 // Reproduce a failure with `COVERAGE_SEED=<seed>`; the failing seed is in every message.
 const test = require('node:test');
@@ -11,6 +11,9 @@ if (requirePlugins(['domain-privatization'])) {
   const rc = require('../../../controllers/reservationsController');
   const { db } = fx;
   fx.install();
+  const { buildModel: buildInstallmentsModel } = require('../../../models/installmentsModel');
+  const { recordInstallmentPayment } = require('../../../utils/installmentPayment');
+  const { syncStay } = require('../../../utils/paymentAllocationsSync');
 
   const RUNS = Number(process.env.COVERAGE_RUNS) || 60;
   const BASE_SEED = process.env.COVERAGE_SEED ? Number(process.env.COVERAGE_SEED) : 20261210;
@@ -64,6 +67,7 @@ if (requirePlugins(['domain-privatization'])) {
 
   test(`rules 14-15 — ${RUNS} seeded random payment sequences on composed stays keep the coverage display sound after every step`, async () => {
     let judged = 0;
+    const seen = {};
     for (let run = 0; run < ONLY; run += 1) {
       const seed = BASE_SEED + run;
       const rand = rngOf(seed);
@@ -83,20 +87,50 @@ if (requirePlugins(['domain-privatization'])) {
       const stayId = created.body.id || created.body.data.id;
       const history = [];
       await judge(stayId, `seed ${seed} created`, dates, options);
-      for (let n = 0; n < 1 + Math.floor(rand() * 4); n += 1) {
+      for (let n = 0; n < 2 + Math.floor(rand() * 5); n += 1) {
         const row = db.prepare('SELECT * FROM reservations WHERE id = ?').get(stayId);
-        const kind = ['deposit', 'balance', 'complement'][Math.floor(rand() * 3)];
-        const done = { deposit: [Number(row.depositPaid) !== 1 && cents(row.depositAmount) > 0, { depositPaid: true, depositPaidDate: today }],
-          balance: [Number(row.balancePaid) !== 1, { balancePaid: true, balancePaidDate: today }],
-          complement: [Number(row.complementPaid) !== 1 && cents(row.complementAmount) > 0, { complementPaid: true, complementPaidDate: today }] }[kind];
-        if (!done[0]) continue;
-        const res = await call(rc.updatePayment, { params: { id: stayId }, body: done[1] });
+        const kind = ['deposit', 'balance', 'complement', 'plan', 'installment'][Math.floor(rand() * 5)];
+        const model = buildInstallmentsModel(db);
+        const planned = model.listFor(stayId);
+        if (kind === 'plan' || kind === 'installment') {
+          if (kind === 'plan') {
+            const pre = cents(row.depositAmount) + cents(row.balanceAmount);
+            if (planned.length || pre < 400 || Number(row.depositPaid) === 1 || Number(row.balancePaid) === 1) continue;
+            const first = Math.floor(pre / 2 / 100) * 100;
+            model.replacePlan(stayId, [{ number: 1, dueDate: today, amountCents: first }, { number: 2, dueDate: today, amountCents: pre - first }], pre);
+          } else {
+            const open = planned.filter((r) => Number(r.paid) !== 1);
+            if (!open.length) continue;
+            const target = open[Math.floor(rand() * open.length)];
+            recordInstallmentPayment({ db }, { installmentId: target.id, paidDate: today, method: 'transfer' });
+            if (rand() < 0.4) db.prepare('UPDATE reservation_installments SET paidSplit = NULL WHERE id = ?').run(target.id);
+            syncStay(db, stayId);
+          }
+          history.push(kind);
+          seen[kind] = (seen[kind] || 0) + 1;
+          judged += 1;
+          await judge(stayId, `seed ${seed} after ${history.join(' > ')}`, dates, options);
+          continue;
+        }
+        if (planned.length && kind !== 'complement') continue;
+        const flags = { deposit: { depositPaid: true, depositPaidDate: today }, balance: { balancePaid: true, balancePaidDate: today }, complement: { complementPaid: true, complementPaidDate: today } }[kind];
+        const amount = cents(row[{ deposit: 'depositAmount', balance: 'balanceAmount', complement: 'complementAmount' }[kind]]);
+        const open = { deposit: Number(row.depositPaid) !== 1 && amount > 0, balance: Number(row.balancePaid) !== 1, complement: Number(row.complementPaid) !== 1 && amount > 0 }[kind];
+        if (!open) continue;
+        // A bucket mark, or the same payment split over two methods.
+        const body = rand() < 0.5 || amount < 200 ? flags
+          : { ...flags, expectedAmountCents: amount, tenders: [{ method: 'cash', amountCents: Math.floor(amount / 3), internal: false }, { method: 'card', amountCents: amount - Math.floor(amount / 3), internal: false }] };
+        const res = await call(rc.updatePayment, { params: { id: stayId }, body });
         if (res.statusCode !== 200) continue;
+        if (body.tenders) seen.split = (seen.split || 0) + 1;
         history.push(kind);
         judged += 1;
         await judge(stayId, `seed ${seed} after ${history.join(' > ')}`, dates, options);
       }
     }
-    if (ONLY > 1) assert.ok(judged >= 40, `only ${judged} steps judged`);
+    if (ONLY > 1) {
+      assert.ok(judged >= 40, `only ${judged} steps judged`);
+      for (const family of ['split', 'plan', 'installment']) assert.ok((seen[family] || 0) >= 3, `the generator barely exercises « ${family} » (${seen[family] || 0})`);
+    }
   });
 }
