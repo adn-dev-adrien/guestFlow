@@ -135,6 +135,16 @@ test('rule 3 — remitting platform: once the complement is collected, a declara
   assert.equal(data.reservations[0].accommodationAmount, 0);
 });
 
+test('rule 3 — remitting platform: the declaration row carries no minor, the platform row has them (children, teens)', () => {
+  const { model } = seedDeclaration({ children: 2, teens: 1, babies: 1 });
+  const row = model.getTouristTaxExtraction({ month }).data.reservations[0];
+  assert.equal(row.children, 0);
+  assert.equal(row.adults, 1);
+  assert.equal(row.adultNights, 2);
+  assert.equal(row.taxAmount, 2.4);
+  assert.equal(row.accommodationAmount, 0);
+});
+
 test('rule 3 — remitting platform: the complement not collected yet, nothing is declared', () => {
   const { model } = seedDeclaration({ complementPaid: 0, complementPaidDate: null });
   assert.equal(model.getTouristTaxExtraction({ month }).data.reservations.length, 0);

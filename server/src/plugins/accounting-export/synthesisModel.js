@@ -111,7 +111,7 @@ function createSynthesisModel(database, deps = {}) {
       const rows = finance.getTouristTaxRows({ start: from, endExclusive: firstOfNextMonth(lastMonth) });
       return {
         amount: rows.reduce((a, r) => a + Math.round(Number(r.taxAmount || 0) * 100), 0) / 100,
-        stays: rows.filter((r) => !r.addedGuestsRow).length,
+        stays: rows.filter((r) => !r.addedGuestsRow && !r.addedOnly).length,
       };
     },
 

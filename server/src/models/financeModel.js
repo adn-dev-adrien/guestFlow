@@ -1273,7 +1273,9 @@ function createFinanceModel(database) {
             touristTaxDeclaredAt: row.touristTaxDeclaredAt || null,
             declarable: isTouristTaxDeclarable(database, stored),
             adults: addedTaxKeptOut || addedOnly ? taxedAdults : adults,
-            children: children + teens,
+            children: addedOnly ? 0 : children + teens,
+            // The platform's row carries the minors it sold; this row is for the added guests alone (their adults only).
+            ...(addedOnly ? { addedOnly: true } : {}),
             // Net of the refunded nights — these are the figures to declare.
             nightsCount: declaredNights,
             adultNights: declaredAdultNights,
