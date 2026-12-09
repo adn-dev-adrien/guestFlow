@@ -189,11 +189,13 @@ jobs:
         with:
           node-version: '24'
 
-      - name: 📚 Install root + client + server deps
+      - name: 📚 Install root + client + server + Studio deps
+        # e2e/global-setup.js builds the Studio app (#1264): same install as e2e.yml.
         run: |
           npm ci
           cd client && npm ci
           cd ../server && npm ci
+          cd src/plugins/guest-app/apps/studio && npm ci
 
       - name: ⚛️ Build native modules against the runtime Node
         run: cd server && env npm_config_build_from_source=true npm rebuild better-sqlite3
