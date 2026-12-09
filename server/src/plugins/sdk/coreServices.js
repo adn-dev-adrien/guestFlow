@@ -5,6 +5,7 @@
  */
 
 const lazy = (path) => () => require(path);
+const { validSas } = require('../../utils/dayEvents');
 const reservations = lazy('../../models/reservationsModel');
 const settings = lazy('../../models/settingsModel');
 const textFormatters = lazy('../../utils/textFormatters');
@@ -163,6 +164,7 @@ function resourceHolds({ resourceId, from, to }) {
 
 // SDK 2.65.0 (specs/planning/dashboard-upcoming-events.md rule 6) — the events every live plugin brings to the home between two dates, each
 // tagged with its `pluginId`. A source that fails, or an entry that is not an event, contributes nothing: the home keeps loading.
+// SDK 2.68.0 (specs/planning/dashboard-events-fiche-and-sas.md rule 5) — an event may carry `sas: { side, done, lock }`, the state of its tile's SAS button; a malformed one is dropped, the event stays.
 const DAY_EVENT_KINDS = new Set(['departure', 'arrival', 'session']);
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 function dayEvents({ from, to, reception = false }) {
@@ -173,7 +175,7 @@ function dayEvents({ from, to, reception = false }) {
         const list = r.dayEvents({ from, to, reception });
         return (Array.isArray(list) ? list : [])
           .filter((event) => event && event.key && DAY_EVENT_KINDS.has(event.kind) && ISO_DAY.test(String(event.date)))
-          .map((event) => ({ ...event, pluginId: r.id }));
+          .map(({ sas, ...event }) => ({ ...event, pluginId: r.id, ...(validSas(sas) && { sas: validSas(sas) }) }));
       } catch (err) {
         console.error(`[plugin:${r.id}] day events failed:`, err && err.message); // eslint-disable-line no-console
         return [];

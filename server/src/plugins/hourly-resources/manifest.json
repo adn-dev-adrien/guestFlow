@@ -1,7 +1,7 @@
 {
   "id": "hourly-resources",
   "name": "Ressources à l’heure",
-  "version": "1.32.0",
+  "version": "1.33.0",
   "description": "Louer un équipement par créneau : bain nordique, sauna.",
   "icon": "hot-tub",
   "surfaces": [
@@ -17,11 +17,16 @@
   ],
   "requires": [],
   "guestflow": ">=3.18.0",
-  "sdk": "^2.68.0",
+  "sdk": "^2.69.0",
   "changelog": {
-    "1.32.0": [
+    "1.33.0": [
       "La fiche d’une séance montre dans son résumé quel paiement a réglé quelle ligne : les lignes payées sont en vert avec leur paiement dessous, et chaque paiement se choisit pour voir les lignes qu’il a réglées.",
       "Le haut de la fiche ne répète plus « Facturée, donc à annuler… », « Encaissé : … » ni « Client absent » : la barre porte un badge « Facturée » et « Retirer le paiement » se trouve dans la carte Finance.",
+      "Demande le SDK 2.69.0 de GuestFlow."
+    ],
+    "1.32.0": [
+      "L’accueil : la tuile d’une séance hors séjour est plus compacte (une ligne sur ordinateur, deux sur téléphone), sans pastille « Arrivé / Parti » ni « Hors séjour ».",
+      "L’accueil : toucher la tuile ouvre la fiche (administrateur), un bouton ouvre l’accueil ou le départ ; la tuile « Départ » n’apparaît qu’une fois la séance arrivée.",
       "Demande le SDK 2.68.0 de GuestFlow."
     ],
     "1.31.0": [

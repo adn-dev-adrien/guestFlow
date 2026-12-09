@@ -141,7 +141,7 @@ shouts « facturée » or « encaissé ».
 |---|---|---|---|
 | `utils/` | `utils/paymentCoverage.js` | C | Pure: `coverageOf({ lines, allocations, extra })` → `{ byLine: Map<ref, coverage>, payments }` from document lines (`id`, `ref`, `status`, `settledCents`, `totalCents`, `offered`) and `paidBy`-shaped rows (`lineRef`, `amountCents`, `paymentKey`, `label`, `paidAt`); shared by the session and the stay. `coverage.lineId` is the line's id, or its ref while it has none (a line paid on the booking, every stay line) |
 | `utils/` | `utils/standaloneSale.js` | — | Unchanged: `paidByOf(saleId)` is the source (already per line, per payment) |
-| core module registry | `plugins/sdk` server side | T | Exposes `paymentCoverage` as a core module — SDK 2.68.0 (`index.js`, `coreModules.json`, `coreModuleHistory.json`, `version.js`); `hourly-resources` 1.32.0 requires `^2.68.0` |
+| core module registry | `plugins/sdk` server side | T | Exposes `paymentCoverage` as a core module — SDK 2.69.0 (`index.js`, `coreModules.json`, `coreModuleHistory.json`, `version.js`); `hourly-resources` 1.33.0 requires `^2.69.0` |
 | plugin model | `plugins/hourly-resources/summaryFigures.js` | T | Accepts `coverage` (from `paymentCoverage`) and attaches it to `session`, `equipment`, `options[]`, `buckets[].lines[]`; adds `payments` |
 | plugin model | `plugins/hourly-resources/ficheModel.js` | T | `summaryOf` passes `paidByOf(saleId)` and the legacy booking payment (rule 6) |
 | plugin model | `plugins/hourly-resources/draftSummary.js` | T | `coverage: null`, `payments: []` on a draft (rule 11) |

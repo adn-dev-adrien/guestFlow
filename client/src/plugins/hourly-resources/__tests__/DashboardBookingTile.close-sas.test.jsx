@@ -19,18 +19,20 @@ vi.mock('../ResourceDepartureDialog', () => ({
 const ITEM = {
   id: 9, resourceName: 'Bain nordique', displayName: 'Dupont', startTime: '18:00', endTime: '19:00', party: '2 pers.', arrivalSasDone: true, arrivalSasLock: null, departureSasLock: null,
 };
-const event = (kind) => ({ key: `booking-9-${kind}`, kind, date: 'x', time: '18:00', done: false, place: 'Bain nordique', item: ITEM });
+const event = (kind) => ({
+  key: `booking-9-${kind}`, kind, date: 'x', time: '18:00', done: false, place: 'Bain nordique', item: ITEM, sas: { side: kind, done: false, lock: null },
+});
 
 test('the arrival tile: opening the SAS then closing it leaves it closed', () => {
   render(<MemoryRouter><DashboardBookingTile event={event('arrival')} receptionMode onChanged={vi.fn()} /></MemoryRouter>);
-  fireEvent.click(screen.getByText('Dupont'));
+  fireEvent.click(screen.getByRole('button', { name: 'Accueil' }));
   fireEvent.click(screen.getByRole('button', { name: 'Fermer le SAS' }));
   expect(screen.queryByRole('button', { name: 'Fermer le SAS' })).toBeNull();
 });
 
 test('the departure tile: opening the SAS then closing it leaves it closed', () => {
   render(<MemoryRouter><DashboardBookingTile event={event('departure')} receptionMode onChanged={vi.fn()} /></MemoryRouter>);
-  fireEvent.click(screen.getByText('Dupont'));
+  fireEvent.click(screen.getByRole('button', { name: 'Départ' }));
   fireEvent.click(screen.getByRole('button', { name: 'Fermer le départ' }));
   expect(screen.queryByRole('button', { name: 'Fermer le départ' })).toBeNull();
 });

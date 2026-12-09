@@ -156,7 +156,7 @@ test('rule 13 — ticking « Parti » marks the departure tile done where it sta
   expect(api.markPayment).toHaveBeenCalledWith(1, { checkOutDone: true });
 });
 
-test('rule 9 — the admin\'s tap on a stay tile opens the fiche, the reception\'s the SAS; a tick never opens anything', async () => {
+test('rule 9 — the admin\'s tap on a stay tile opens the fiche; a tick never opens anything', async () => {
   api.getPlanningToday.mockResolvedValue(dayLists({ today: TODAY, arrivals: [stay(2)] }));
   renderPage();
   await screen.findByText('Événements à venir');
@@ -166,13 +166,13 @@ test('rule 9 — the admin\'s tap on a stay tile opens the fiche, the reception\
   expect(navigateSpy).toHaveBeenCalledWith('/reservations/2?from=%2F');
 });
 
-test('rule 9 — reception: the departure tile opens the departure SAS through the deep-link', async () => {
+test('rule 9 — reception: the departure tile itself is inert (specs/planning/dashboard-events-fiche-and-sas.md rule 7)', async () => {
   mockAuth.user = { roles: ['reception'], enabledPlugins: ['sas'] };
   api.getPlanningToday.mockResolvedValue(dayLists({ today: TODAY, departures: [stay(1)] }));
   renderPage();
   await screen.findByText('Événements à venir');
   fireEvent.click(tiles()[0]);
-  expect(navigateSpy).toHaveBeenCalledWith('/planning?sas=departure&reservationId=1');
+  expect(navigateSpy).not.toHaveBeenCalled();
 });
 
 test('rule 9 — a locked tick (reception window) is disabled and says why', async () => {

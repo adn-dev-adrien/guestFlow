@@ -13,12 +13,14 @@ import { useAuth } from '../hooks/useAuth';
 import { ADMIN, isReceptionOnly, userHasRole } from '../constants/roles';
 import { usePlugin } from '../hooks/usePlugins';
 import { useSlot } from '../plugins/sdk/useSlot';
+import Slot from '../plugins/sdk/Slot';
 import { SAS } from '../constants/plugins';
 import api from '../api';
 import useServerToday from '../hooks/useServerToday';
 import NextArrivalBlock from '../components/NextArrivalBlock';
 import UpcomingEventsList from '../components/UpcomingEventsList';
 import DayEventTile from '../components/DayEventTile';
+import SasLaunchButton from '../components/SasLaunchButton';
 import StayEventBody, { bedsLabel } from '../components/StayEventBody';
 
 export default function Dashboard() {
@@ -27,14 +29,13 @@ export default function Dashboard() {
   const { user } = useAuth();
   // specs/sas/reception-role-checkin-only.md §3.3 — a reception-only user gets a reduced, finance-free
   // home: arrivals/departures lists only (no Paiements column, no attention subjects, no month
-  // calendar). A row tap opens the SAS on the Planning via the deep-link.
+  // calendar). Its only door is the SAS button of a tile (specs/planning/dashboard-events-fiche-and-sas.md rule 7).
   const receptionMode = isReceptionOnly(user);
   // What asks for the operator, counted and ordered by the server (specs/planning/shell-and-home-day-first.md §3.B).
   // An admin read: any other role makes no call (it would collect a 403).
   const showAttention = userHasRole(user, ADMIN) && !receptionMode;
   const attention = useAttention({ enabled: showAttention });
-  // A reception account only acts through the SAS: without it (outside the plan, failed) a row leads
-  // nowhere, so it is not offered as a link.
+  // A reception account only acts through the SAS: without it (outside the plan, failed) the home says so.
   const sasOn = usePlugin(SAS);
   // The server's date (specs/design-system/ds-sweep-planning.md rule 28); nothing loads before it is known, and the
   // lists load again when it moves on (specs/planning/dashboard-planning-scroll.md rule 7).
@@ -46,6 +47,8 @@ export default function Dashboard() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
   const [reloadNonce, setReloadNonce] = useState(0);
+  // Rule 6 — a stay's SAS opens over the home, in the same slot the Planning uses.
+  const [sas, setSas] = useState(null);
 
   // Rule 13 — a tick updates its tile in place (the list is not reordered until the next load).
   const updateStay = (r, kind, updates) => {
@@ -104,11 +107,6 @@ export default function Dashboard() {
   }, [todayStr, reloadNonce]); // eslint-disable-line
 
   const openReservation = (r) => navigate(withFrom(`/reservations/${r.id}`, '/'));
-  // Reception has no reservation sheet — a tile tap jumps to the Planning with the matching SAS open.
-  const openStay = (kind) => (r) => {
-    if (!receptionMode) openReservation(r);
-    else if (sasOn) navigate(`/planning?sas=${kind}&reservationId=${r.id}`);
-  };
 
   // A plugin's tile (rule 6): drawn by the slot contribution the server names, which owns its click.
   const pluginTile = (event) => {
@@ -133,7 +131,16 @@ export default function Dashboard() {
         time={event.time}
         done={event.done}
         ready={event.kind === 'arrival' && Boolean(r.checkInReady)}
-        onClick={() => openStay(event.kind)(r)}
+        onClick={receptionMode ? undefined : () => openReservation(r)}
+        action={event.sas && (
+          <SasLaunchButton
+            compact
+            side={event.sas.side}
+            done={event.sas.done}
+            lock={event.sas.lock}
+            onOpen={() => setSas({ reservationId: r.id, mode: event.sas.side })}
+          />
+        )}
       >
         <StayEventBody kind={event.kind} reservation={r} receptionMode={receptionMode} onToggle={(stay, field) => handleToggleStatus(stay, event.kind, field)} onCheckInDone={handleCheckInDone} />
       </DayEventTile>
@@ -175,6 +182,16 @@ export default function Dashboard() {
               )}
             />
           </Stack>
+
+          <Slot
+            name="sas.dialog"
+            open={!!sas}
+            reservationId={sas?.reservationId}
+            mode={sas?.mode || 'arrival'}
+            onClose={() => setSas(null)}
+            onDone={() => { setSas(null); setReloadNonce((n) => n + 1); }}
+            canOpenReservation={!receptionMode}
+          />
 
           {showAttention && <AttentionInbox items={attention.items} total={attention.total} unavailableLabel={attention.unavailableLabel} />}
 

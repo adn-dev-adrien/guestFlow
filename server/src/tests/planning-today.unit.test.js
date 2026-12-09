@@ -36,7 +36,7 @@ const DAY = '2026-10-28';
 const stays = (body, kind) => body.events.filter((event) => event.kind === kind).map((event) => event.reservation);
 
 function controllerOn(db, { today = DAY, detail } = {}) {
-  const detailOf = detail || ((id) => ({ id, kind: 'detailed', startDate: 'x', options: [], totalPrice: 100 }));
+  const detailOf = detail || ((id) => ({ id, kind: 'detailed', startDate: 'x', options: [], totalPrice: 100, checkInDone: 1 }));
   return buildController({
     planningDaysModel: planningDaysModel.create(db), detailOf, today: () => today, dayEventsOfPlugins: () => [],
   });
@@ -61,7 +61,7 @@ test('rule 1 — the stays ending and starting today, by hour (unset = the defau
   add(db, 9, DAY, '2026-11-02', { checkInTime: '15:00' });
   const timed = (id) => {
     const { checkInTime, checkOutTime } = db.prepare('SELECT checkInTime, checkOutTime FROM reservations WHERE id = ?').get(id);
-    return { id, checkInTime, checkOutTime };
+    return { id, checkInTime, checkOutTime, checkInDone: 1 };
   };
   const body = call(controllerOn(db, { detail: timed }));
   assert.equal(body.today, DAY);

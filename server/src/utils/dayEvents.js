@@ -47,4 +47,32 @@ function arrangeDayEvents(events, today) {
   return sorted.map((event) => ({ ...event, dayLabel: dayLabelOf(event.date, today) }));
 }
 
-module.exports = { KIND_ORDER, compareEvents, dayLabelOf, arrangeDayEvents };
+const SAS_SIDES = new Set(['arrival', 'departure']);
+
+/** A stay's departure is announced once its arrival is recorded (« Arrivé » ticked, by the SAS or by hand). */
+const departureWaitsForArrival = (reservation) => !reservation.checkInDone;
+
+/**
+ * The SAS button of a stay tile (specs/planning/dashboard-events-fiche-and-sas.md rule 5): `{ side, done, lock }`, or null when the
+ * SAS plugin is off. `lock` is the reception lock the reception projection already carries; null for an administrator.
+ */
+function staySasOf(reservation, side, { sasLive }) {
+  if (!sasLive || !SAS_SIDES.has(side)) return null;
+  const arrival = side === 'arrival';
+  return {
+    side,
+    done: Boolean(arrival ? reservation.arrivalSasDoneAt : reservation.departureSasDoneAt),
+    lock: (arrival ? reservation.arrivalSasLock : reservation.departureSasLock) || null,
+  };
+}
+
+/** A plugin's `sas` as the collector lets it through: the exact shape, or undefined (the event itself stays). */
+function validSas(sas) {
+  if (!sas || typeof sas !== 'object' || !SAS_SIDES.has(sas.side) || typeof sas.done !== 'boolean') return undefined;
+  if (sas.lock != null && typeof sas.lock !== 'string') return undefined;
+  return { side: sas.side, done: sas.done, lock: sas.lock || null };
+}
+
+module.exports = {
+  KIND_ORDER, compareEvents, dayLabelOf, arrangeDayEvents, departureWaitsForArrival, staySasOf, validSas,
+};

@@ -1,0 +1,1 @@
+- **A departure shows on the home once its arrival is recorded**: a stay's departure appears when « Arrivé » is ticked (by the SAS or by hand) — a stay never ticked no longer shows a departure tile (it still shows on the Planning) — and a nordic bath booked outside a stay gives its « Départ » tile once its arrival SAS is done, instead of two tiles all afternoon.

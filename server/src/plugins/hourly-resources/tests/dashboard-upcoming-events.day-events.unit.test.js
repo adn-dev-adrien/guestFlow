@@ -1,5 +1,5 @@
 // specs/planning/dashboard-upcoming-events.md rules 3, 5-7 — the bath on the home's « Événements à venir », declared through `ctx.dayEvents`:
-// two events per outside booking (arrival at its start, departure at its end), one « Séance » per session placed on a stay, the reception's finance-free
+// an arrival per outside booking and, once arrived, its departure (specs/planning/dashboard-events-fiche-and-sas.md rule 1), one « Séance » per session placed on a stay, the reception's finance-free
 // projection, and nothing when the plugin is off.
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -18,17 +18,19 @@ const stay = Number(f.db.prepare(`INSERT INTO reservations (propertyId, clientId
 
 const window = (extra = {}) => ({ from: DAY, to: ahead(6), reception: false, ...extra });
 const collect = (extra) => coreServices.dayEvents(window(extra)).filter((event) => event.pluginId === 'hourly-resources');
+const arrive = (id) => f.db.prepare('UPDATE resource_bookings SET arrivedAt = ? WHERE id = ?').run(`${DAY}T08:00:00Z`, id);
 const bookingEvents = (events, id) => events.filter((event) => event.key.startsWith(`booking-${id}-`));
 
-test('rule 3 — an outside booking gives two events on its date: an arrival at its start and a departure at its end', () => {
+test('rule 3 — an arrived outside booking gives two events on its date: an arrival at its start and a departure at its end', () => {
   f.setNow(`${DAY}T09:00:00Z`);
   const id = f.book({ startTime: '10:00', endTime: '11:30', clientName: 'Adam', people: 2 });
+  arrive(id);
   const [arrival, departure] = bookingEvents(collect(), id);
-  assert.deepEqual([arrival.kind, arrival.time, arrival.date, arrival.done, arrival.place], ['arrival', '10:00', DAY, false, 'Bain fictif']);
+  assert.deepEqual([arrival.kind, arrival.time, arrival.date, arrival.done, arrival.place], ['arrival', '10:00', DAY, true, 'Bain fictif']);
   assert.deepEqual([departure.kind, departure.time, departure.date, departure.done, departure.place], ['departure', '11:30', DAY, false, 'Bain fictif']);
   assert.equal(arrival.item.id, id);
   assert.equal(arrival.item.displayName, 'Adam');
-  assert.equal(arrival.item.party, '2 pers. · Hors séjour');
+  assert.equal(arrival.item.party, '2 pers.');
   assert.ok(arrival.item.cardState, 'the administrator reads the payment state');
   assert.equal(arrival.slotKey, 'bath');
 });
@@ -37,6 +39,8 @@ test('rule 3 — the window is the one asked for: the 7 days are in, the day aft
   f.setNow(`${DAY}T09:00:00Z`);
   const inside = f.book({ date: ahead(6), clientName: 'Dans 6 jours' });
   const outside = f.book({ date: ahead(7), clientName: 'Dans 7 jours' });
+  arrive(inside);
+  arrive(outside);
   const events = collect();
   assert.equal(bookingEvents(events, inside).length, 2);
   assert.equal(bookingEvents(events, outside).length, 0);
@@ -60,6 +64,7 @@ test('rule 3 — a session running past midnight departs on the next day, and on
   const pastMidnight = (date, start, end, clientName) => {
     const id = f.book({ date, startTime: '10:00', endTime: '11:00', clientName });
     f.db.prepare('UPDATE resource_bookings SET startTime = ?, endTime = ? WHERE id = ?').run(start, end, id);
+    arrive(id);
     return id;
   };
   const late = pastMidnight(ahead(2), '22:00', '00:30', 'Minuit');
@@ -95,6 +100,7 @@ test('rule 3 — a session placed on a stay gives one « Séance » event at its
 test('rule 7 — the reception\'s events carry no payment state and the lock of the SAS; the administrator\'s carry none of the lock', () => {
   f.setNow(`${DAY}T09:00:00Z`);
   const id = f.book({ startTime: '12:00', endTime: '13:00', clientName: 'Porte', clientPhone: '0600000000' });
+  arrive(id);
   const reception = bookingEvents(collect({ reception: true }), id);
   assert.equal(reception.length, 2);
   reception.forEach((event) => {

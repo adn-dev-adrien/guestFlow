@@ -1,18 +1,18 @@
 /**
- * DashboardBookingTile — the bath's tile on the home's « Événements à venir » (specs/planning/dashboard-upcoming-events.md rules 9-10),
- * drawn through the `dashboard.events` slot for the events the server marks `slotKey: 'bath'`:
- * - an outside booking gives an « Arrivée » tile and a « Départ » tile — hour range, client, the SAS state and, for the administrator, the payment state;
- * - a session placed on a stay is a « Séance » tile of that stay.
- * A tap is the role's, like a stay tile's: the administrator opens the booking's fiche (`/passages/:id`, back to the home) or the stay's fiche for a session;
- * the reception opens the booking's arrival or departure SAS on top of the home — unless the server locks it (`arrivalSasLock` / `departureSasLock`) —
- * and a session stays inert for it (it has no door to the stay's fiche).
+ * DashboardBookingTile — the bath's tile on the home's « Événements à venir » (specs/planning/dashboard-upcoming-events.md rules 9-10, amended by
+ * specs/planning/dashboard-events-fiche-and-sas.md rules 3-9), drawn through the `dashboard.events` slot for the events the server marks `slotKey: 'bath'`:
+ * - an outside booking gives an « Arrivée » tile and, once it has arrived, a « Départ » tile — one compact body like a stay tile's (client · hour range and party ·
+ *   payment state for the administrator, then the SAS button, which is the server's `event.sas`: done, reception lock);
+ * - a session placed on a stay is a « Séance » tile of that stay, with no button.
+ * Touching the tile opens the booking's fiche (`/passages/:id`, back to the home) for the administrator, or the stay's fiche for a session; for the reception the tile is
+ * inert — its only door is the SAS button, which opens the arrival or departure SAS on top of the home.
  *
  * Props (slot `dashboard.events`): event (as the server sends it), receptionMode (boolean), onChanged () => void (the day is read again after a SAS).
  */
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router';
-import { Box, Stack, Typography } from '@mui/material';
-import { DayEventTile, StatusBadge, sasLockTooltip, useToast, withFrom } from '../sdk';
+import { Box, Typography } from '@mui/material';
+import { DayEventTile, SasLaunchButton, StatusBadge, useToast, withFrom } from '../sdk';
 import ResourceArrivalDialog from './ResourceArrivalDialog';
 import ResourceDepartureDialog from './ResourceDepartureDialog';
 
@@ -23,20 +23,14 @@ function PaymentBadge({ cardState }) {
   return <StatusBadge status={CARD_TONES[cardState.state] || 'neutral'} label={cardState.label} />;
 }
 
-// What the tile does on a tap: `open` (or null when it is inert), why it is locked, and the SAS dialog it may show.
+// The SAS dialog a tile's button opens, and the tap of the tile itself.
 function useBookingOpening({ event, receptionMode, onChanged }) {
   const navigate = useNavigate();
   const { showSuccess } = useToast();
   const [sasOpen, setSasOpen] = useState(false);
   const { item, kind } = event;
   const departure = kind === 'departure';
-  const lock = receptionMode ? (departure ? item.departureSasLock : item.arrivalSasLock) : null;
-  // A departure SAS opens once the visit has arrived, as on the Planning card.
-  const notYet = receptionMode && departure && !item.arrivalSasDone;
-  const locked = lock ? sasLockTooltip(departure ? 'sessionDeparture' : 'session', lock) : '';
-  let open = null;
-  if (!receptionMode) open = () => navigate(withFrom(`/passages/${item.id}`, '/'));
-  else if (!locked && !notYet) open = () => setSasOpen(true);
+  const open = receptionMode ? undefined : () => navigate(withFrom(`/passages/${item.id}`, '/'));
   const Dialog = departure ? ResourceDepartureDialog : ResourceArrivalDialog;
   const dialog = sasOpen ? (
     <Dialog
@@ -46,23 +40,33 @@ function useBookingOpening({ event, receptionMode, onChanged }) {
       onDone={() => { setSasOpen(false); onChanged(); showSuccess(departure ? 'Départ enregistré.' : 'Arrivée enregistrée.'); }}
     />
   ) : null;
-  return { open, locked, dialog };
+  const button = event.sas ? (
+    <SasLaunchButton
+      compact
+      side={event.sas.side}
+      done={event.sas.done}
+      lock={event.sas.lock}
+      lockMode={departure ? 'sessionDeparture' : 'session'}
+      onOpen={() => setSasOpen(true)}
+    />
+  ) : null;
+  return { open, button, dialog };
 }
 
 function BookingTile({ event, receptionMode, onChanged }) {
-  const { open, locked, dialog } = useBookingOpening({ event, receptionMode, onChanged });
+  const { open, button, dialog } = useBookingOpening({ event, receptionMode, onChanged });
   const { item } = event;
+  const detail = [`${item.startTime}–${item.endTime}`, item.party].filter(Boolean).join(' · ');
   return (
     <>
-      <DayEventTile kind={event.kind} place={event.place} time={event.time} done={event.done} onClick={open || undefined} title={locked}>
-        <Stack spacing={0.5}>
-          <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
-            <Typography variant="body1" sx={{ fontWeight: 700, overflowWrap: 'anywhere' }}>{item.displayName}</Typography>
-            {!receptionMode && <PaymentBadge cardState={item.cardState} />}
-          </Stack>
-          <Typography variant="body2" color="text.secondary">{`${item.startTime}–${item.endTime} · ${item.party}`}</Typography>
-          {event.done && <Box><StatusBadge status="success" label={event.kind === 'departure' ? 'Parti' : 'Arrivé'} /></Box>}
-        </Stack>
+      <DayEventTile kind={event.kind} place={event.place} time={event.time} done={event.done} onClick={open} action={button}>
+        <Box sx={{ display: 'grid', gap: { xs: 0.5, md: 2 }, gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: `minmax(0, 1fr) minmax(0, 1.4fr)${receptionMode ? '' : ' auto'}` }, alignItems: 'center' }}>
+          <Typography variant="body1" sx={{ fontWeight: 700, overflowWrap: 'anywhere' }}>{item.displayName}</Typography>
+          <Box sx={{ display: { xs: 'flex', md: 'contents' }, alignItems: 'center', justifyContent: 'space-between', gap: 1, flexWrap: 'wrap' }}>
+            <Typography variant="body2" color="text.secondary">{detail}</Typography>
+            {!receptionMode && item.cardState && <Box><PaymentBadge cardState={item.cardState} /></Box>}
+          </Box>
+        </Box>
       </DayEventTile>
       {dialog}
     </>
@@ -75,11 +79,10 @@ function SessionTile({ event, receptionMode }) {
   const open = receptionMode ? undefined : () => navigate(withFrom(`/reservations/${item.reservationId}`, '/'));
   return (
     <DayEventTile kind="session" place={event.place} time={event.time} done={event.done} onClick={open}>
-      <Stack spacing={0.5}>
+      <Box sx={{ display: 'grid', gap: { xs: 0.5, md: 2 }, gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'minmax(0, 1fr) minmax(0, 1.4fr)' }, alignItems: 'center' }}>
         <Typography variant="body1" sx={{ fontWeight: 700, overflowWrap: 'anywhere' }}>{item.displayName}</Typography>
         <Typography variant="body2" color="text.secondary">{`${item.resourceName} · ${item.start}–${item.end}`}</Typography>
-        {event.done && <Box><StatusBadge status="success" label="Fait" /></Box>}
-      </Stack>
+      </Box>
     </DayEventTile>
   );
 }
