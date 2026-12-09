@@ -417,10 +417,13 @@ including the ones added later.
     template text (a SQL `?` placeholder is not a guard), and judges a loop that declares tests without its test callbacks (what the body runs at load time is still judged); rule 31's per-test judgement also
     reads the file preamble (a top-level use of the binding with no guard anywhere in the file is flagged; a `skipWithout` on any test of the file covers
     the preamble for rule 31, so the preamble of a partly guarded file is caught by rule 27 alone, not by rule 31). A file whose top level needs the plugin
-    returns early with `if (!requirePlugins([id])) return;`; a file that only loads the plugin through a shared fixture is still judged by running
-    the cell, not statically: a rule « every importer of a fixture that loads a plugin names it in a guard » was tried and reported ≈ 40 files that are
-    green in their cell (they use the fixture for core behaviour), so it is not kept. Tests: `plugin-removal-top-level-optional.unit.test.js`,
-    `plugin-removal-matrix.unit.test.js`.
+    returns early with `if (!requirePlugins([id])) return;`; a file that only loads the plugin through a shared fixture is judged by the
+    fixture-importer rule: a core test file under `server/src/tests` that `require`s a non-test module calling `optionalPlugin` (6 today: `accountingOutputFixture`,
+    `cancelledStayCommissionFixtures`, `disabledAcompteLinkFixture`, `hourlyResourcesFixture`, `hourlyPricingInvariantsFixtures`, `vatRegimeGoldenCapture`; 28 importing test files)
+    must name each plugin that module loads in a `skipWithout` / `requirePlugins` guard, or carry the one exemption comment token `removal-matrix: fixture-core-only` (the file
+    uses the fixture for core behaviour and is green in the plugin's cell: 4 files carry it — `cancelled-stay-refunded-solde-commission`, `cancelled-stay-withheld-commission`,
+    `cancelled-stay-absorbed-refund-deletion`, `deposit-link-paid-on-paid-solde`). The rule is direct (a fixture requiring another fixture is not followed) and covers core tests only.
+    Tests: `plugin-removal-top-level-optional.unit.test.js` (names handed on), `plugin-removal-matrix.unit.test.js` (per-test judgement, fixture importers).
 
 **Edge cases:**
 - A plugin folder exists on one side only (server without client, or the reverse) → rule 13's guard

@@ -374,6 +374,57 @@ test('rule 31 (preamble): a top-level use of the binding with no guard anywhere 
   assert.deepEqual(unguardedOptionalUses([...head, "test('a', () => { assert.ok(1); });"].join('\n'), ids), []);
 });
 
+// Rule 31 (fixture importers, loop Dec r2 suites-ci-b1): a test file that imports a non-test module which loads a plugin with
+// optionalPlugin runs that plugin's code through the fixture, so it names the plugin in a guard — or carries the one documented
+// exemption token because it only uses the fixture for core behaviour and is green in the plugin's removal cell.
+const FIXTURE_EXEMPT = 'removal-matrix: fixture-core-only';
+const requiresModule = (source, name) => new RegExp(`require\\(['"][^'"]*/${name}(?:\\.js)?['"]\\)`).test(source);
+/** → { <fixture module name>: [plugin ids it loads directly] } for the non-test modules of `files` (path → source). */
+function fixtureModules(files, ids) {
+  const fixtures = {};
+  Object.entries(files).filter(([file]) => !file.endsWith('.test.js')).forEach(([file, source]) => {
+    const own = [...source.matchAll(/optionalPlugin\(\(\) => require\(['"]([^'"]+)['"]\)\)/g)]
+      .map((m) => ids.find((p) => m[1].includes(`/${p}/`) || m[1].endsWith(`/${p}`))).filter(Boolean);
+    if (own.length) fixtures[path.basename(file, '.js')] = [...new Set(own)];
+  });
+  return fixtures;
+}
+/** → `<id> via <fixture>` for every plugin a test file loads through a fixture without naming it in a guard (and without the exemption token). */
+function unguardedFixtureImports(source, fixtures) {
+  if (source.includes(FIXTURE_EXEMPT)) return [];
+  const guarded = guardedIn(source);
+  return Object.keys(fixtures).filter((name) => requiresModule(source, name))
+    .flatMap((name) => fixtures[name].filter((id) => !guarded.includes(id)).map((id) => `${id} via ${name}`));
+}
+
+test('rule 31 (fixture importers): a core test importing a fixture that loads a plugin names it in a guard or carries the exemption token', () => {
+  const ids = ['fx-linen', 'fx-sas'];
+  const fixtures = fixtureModules({
+    '/t/linenFixture.js': "const J = optionalPlugin(() => require('../plugins/fx-linen/tests/fixture'));",
+    '/t/plain.js': "module.exports = {};",
+  }, ids);
+  assert.deepEqual(fixtures, { linenFixture: ['fx-linen'] });
+  const importer = "const { build } = require('./linenFixture');\n";
+  assert.deepEqual(unguardedFixtureImports(`${importer}test('a', () => { build(); });`, fixtures), ['fx-linen via linenFixture']);
+  assert.deepEqual(unguardedFixtureImports(`// ${FIXTURE_EXEMPT}\n${importer}test('a', () => { build(); });`, fixtures), []);
+  assert.deepEqual(unguardedFixtureImports(`${importer}test('a', { skip: skipWithout(['fx-linen']) }, () => { build(); });`, fixtures), []);
+  assert.deepEqual(unguardedFixtureImports(`${importer}if (!requirePlugins(['fx-linen'])) return;`, fixtures), []);
+  assert.deepEqual(unguardedFixtureImports("const x = require('./plain');", fixtures), []);
+});
+
+test('rule 31 (fixture importers): every core test file that imports a plugin-loading fixture names the plugin or is exempted', () => {
+  const ids = listPlugins().concat(CATALOG_ORDER);
+  const files = {};
+  testFiles(path.join(SERVER_PLUGINS, '..', 'tests')).forEach((file) => { files[file] = fs.readFileSync(file, 'utf8'); });
+  const fixtures = fixtureModules(files, ids);
+  const unmarked = [];
+  Object.entries(files).filter(([file]) => file.endsWith('.test.js')).forEach(([file, source]) => {
+    unguardedFixtureImports(source, fixtures)
+      .forEach((entry) => unmarked.push(`${path.relative(ROOT, file)} → ${entry}`));
+  });
+  assert.deepEqual(unmarked, []);
+});
+
 test('rule 4: a missing plugin is named, a shipped one is not', () => {
   const present = listPlugins()[0];
   assert.deepEqual(missingPlugins([present, 'not-a-plugin']), ['not-a-plugin']);
