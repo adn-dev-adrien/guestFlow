@@ -165,6 +165,8 @@ items are delivered only during their session — plus one more hour when the ne
     still stands, nor a card-paid one, whose lines and refund are on the fiche (`POST /api/guest-app/orders/:id/cancel` answers `ORDER_ON_FICHE` / `ORDER_PAID_BY_CARD`).
     The guest app says « À régler sur place » (timeline step, status), « Livrée pendant votre séance, … » (promise), « Mon bain » (tab title), and names a refused article.
 
+22. **« Envoyer la confirmation » goes through the booking's own owner** (added 2026-12-09, December loop). A booking made from the website is confirmed again as its order is (same calendar event `session-<ref>`, same history key and label « Confirmation de séance »); a booking made with a voucher use, through the voucher's own confirmation (`gift-voucher-use:<id>`, « Confirmation Mon bain »), so the guest's calendar never gets a second event and a move or an extension updates the one it has. Only a booking with neither (made by the team) is sent as `booking-<id>`, from the live slot; when it was paid with a voucher without a use, it leaves with the voucher's template and is labelled with that template's name « Confirmation Mon bain ». Test: `session-team-confirmation-resend.unit.test.js`.
+
 **Edge cases:**
 - Two bookings for the same e-mail → two links, two apps; nothing merges them.
 - Booking moved by the team → window, gate key and delivery bounds follow; an order already placed whose delivery

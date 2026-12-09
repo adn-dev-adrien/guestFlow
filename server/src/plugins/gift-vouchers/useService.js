@@ -552,11 +552,18 @@ function createUseService({
 
   const resourceNameIn = (contents, lang) => (lang === 'en' ? names('en').resourceName(contents.resource.id, contents.resource.name) : contents.resource.name);
 
+  /** The slot as the booking stands now (« Prolonger », a move on the fiche, a changed party) over the use's, frozen when it was booked: the mail and its invitation say the live one (rule 9 of outside-stay-email-log). */
+  function live(use) {
+    const session = use.bookingId && hook() && typeof hook().sessionOf === 'function' ? hook().sessionOf(use.bookingId) : null;
+    return session ? { ...use, date: session.date, startTime: session.start, endTime: session.end, people: session.people } : use;
+  }
+
   /**
    * The confirmation of a booked use, through the stored template `voucher_use_confirmation`, in the use's language (rule 19); the core records it. The calendar invitation travels with it, on the
    * first send and on « Renvoyer », under the same `uid` (rules 8-9 of specs/emails/session-confirmation-warm-and-calendar.md).
    */
-  function deliverConfirmation(use, voucher, contents, view, { to = use.email } = {}) {
+  function deliverConfirmation(stored, voucher, contents, view, { to = stored.email } = {}) {
+    const use = live(stored);
     // Rule 19 — built for the side the core really uses (a template without English leaves in French, facts included).
     const factsIn = (lang) => {
       const english = lang === 'en' ? names('en') : null;

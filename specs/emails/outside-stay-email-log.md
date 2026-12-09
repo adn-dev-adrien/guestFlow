@@ -173,6 +173,8 @@ text of each of these e-mails on « Modèles », like every other e-mail.
     (the history's « Modèle » filter, `?view=picker`, and the « Modèles » page keep them), and `preview`, `send` and `queue` of a reservation refuse them with 409 `TEMPLATE_NOT_FOR_STAY`,
     « Ce modèle ne s'envoie pas pour un séjour. ». « Renvoyer » of « Mon bain » is refused « La séance est annulée. » once its passage is cancelled, as A is.
 
+25. **A session confirmation is re-sent with the live slot** (added 2026-12-09, December loop). « Renvoyer » of A (« Confirmation de séance ») and B (« Confirmation Mon bain ») says the date, the hours and the party **as the booking stands now** — « Prolonger » in « Mon bain », a move or a party change on the fiche — in the mail and in its calendar invitation, under the same event `uid` (the calendar updates the event instead of moving it back to the slot first booked). The order's or the use's recap lines stay those of the sale. The confirmation the team sends from the fiche (`session-booking:booking-<id>`) is re-sendable from the history too: the owner accepts that key and sends it again through the same path (refused « La séance est annulée. » once the sale is cancelled). Test: `session-resend-live-slot.unit.test.js`, `voucher-use-resend-live-slot.unit.test.js`.
+
 **Edge cases:**
 - Operator edits a template and removes `{{sessionRecap}}` → allowed (prose is free); the mail leaves without it.
 - SMTP not configured → the row is recorded « Échec » with « Envoi d'email non configuré », the
