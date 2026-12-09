@@ -5,7 +5,7 @@
  * `stayDiscountOf(source)` → the engine's `{ mode, value, label }` (null when the source carries no value: empty or 0 is no discount).
  * `stayDiscountFields(source)` → the three columns as they are stored (`null` each when none).
  * `hasStayDiscountFields(body)` — whether a write body speaks of the discount at all (absent → what is stored stays).
- * `stayDiscountRefusal(quote)` → the 400 body of a save the quote refused (`stayDiscountError`), or null.
+ * `stayDiscountRefusal(quote, { fromSale })` → the 400 body of a save the quote refused (`stayDiscountError`), or null.
  * `stayDiscountHistoryText(request)` → « 10 % » / « 150,00 € » (the label after it when there is one): the one value the history journals (rule 15), null when none.
  *
  * Pure: no DB, no clock.
@@ -37,9 +37,13 @@ function stayDiscountFields(source) {
   return { stayDiscountMode: request.mode, stayDiscountValue: value, stayDiscountLabel: request.label || null };
 }
 
-function stayDiscountRefusal(quote) {
+// `fromSale`: the request comes from a line gesture or a sale — a dialog with no discount field — so the refusal names no field and says what to do.
+function stayDiscountRefusal(quote, { fromSale = false } = {}) {
   const error = quote && quote.stayDiscountError;
-  return error ? { error: error.message, code: error.code, field: 'stayDiscountValue', status: 400 } : null;
+  if (!error) return null;
+  if (!fromSale) return { error: error.message, code: error.code, field: 'stayDiscountValue', status: 400 };
+  const message = error.code === 'STAY_DISCOUNT_ABOVE_BASE' ? 'Réduction sur le séjour supérieure au séjour restant : à baisser d’abord.' : error.message;
+  return { error: message, code: error.code, status: 400 };
 }
 
 function stayDiscountHistoryText(request) {

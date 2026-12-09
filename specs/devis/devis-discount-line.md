@@ -201,7 +201,11 @@ None. Resolved 2026-12-09 by Adrien:
 - **Rule 2 — the base keeps settled lines.** The STAY DISCOUNT step hands the shares' allocation the lines with `settledCents` at 0: paying a deposit spreads
   contribs onto option lines, and a base that dropped them made a percentage shrink or a stored amount be refused on every later save.
 - **Rule 7 — what is persisted.** `stayDiscountAmount` and `stayDiscountShares` are rewritten from the quote at every save that writes the stay's money
-  (not on a line gesture that pins the stay). `quote.stayDiscount.shares` carries them in euros.
+  **and on a line gesture that pins the stay when the stay has (or had) a discount**: the gesture moves `finalPrice`, so the
+  amount, the shares and « Hébergement » follow the quote (the other stay records stay as stored). `quote.stayDiscount.shares` carries them in euros.
+- **Refusal from a line gesture.** A gesture (remove, « Offert », line discount) that would leave an amount discount above the base answers 400 without
+  `field: stayDiscountValue` and with « Réduction sur le séjour supérieure au séjour restant : à baisser d’abord. » — the sale dialog has no such field
+  (loop-dec finance-devis-10). Nothing is written.
 - **Rule 17 — stored lines.** « Hébergement » = `finalPrice + options' and resources' shares − options − resources`; the sale detail adds the negative
   `stayDiscount` entry (plan moment, no VAT class of its own: its VAT is the VAT of its amount at the stay's rate, negative). The payment allocations
   follow the contribs, not the line totals, so they are untouched.
