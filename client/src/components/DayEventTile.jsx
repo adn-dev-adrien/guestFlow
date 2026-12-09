@@ -66,7 +66,7 @@ export default function DayEventTile({
       </Box>
       <Box sx={{ p: { xs: 1.5, sm: 2 }, display: 'flex', gap: 1, alignItems: { xs: 'flex-start', md: 'center' } }}>
         <Box sx={{ flexGrow: 1, minWidth: 0 }}>{children}</Box>
-        {action && <Box data-no-open sx={{ flexShrink: 0, my: -0.75, mr: { xs: -0.75, md: -0.5 } }}>{action}</Box>}
+        {action && <Box data-no-open sx={{ flexShrink: 0 }}>{action}</Box>}
       </Box>
     </Box>
   );
