@@ -216,8 +216,8 @@ copy of it.
     « Votre prénom, pour qu’on sache à qui l’on écrit. » · « Votre nom aussi, s’il vous plaît. » · « Cette
     adresse ne semble pas complète : vérifiez-la, c’est là que part notre réponse. » · « Ce numéro ne
     ressemble pas à un téléphone : laissez-le vide si vous préférez. » · « Cette date est déjà passée. » ·
-    « Le départ doit suivre l’arrivée. » · « Indiquez au moins une personne. » · « Des lettres, des espaces, des traits
-    d’union ou des apostrophes uniquement. » (a name holding other characters) · « Cette date n’est pas valide. » · « Un petit mot, même court, et
+    « Le départ doit suivre l’arrivée. » · « Entre 1 et 99 personnes. » · « Des lettres, des espaces, des traits
+    d’union, des apostrophes ou des points uniquement. » (a name holding other characters) · « Cette date n’est pas valide. » · « Un petit mot, même court, et
     c’est parti. » The browser checks are a convenience; GuestFlow re-checks everything (rule 28) and its
     refusals are shown at the same place, in the page's language.
 25. **Sending.** The button reads « Vérification… » while the anti-bot proof finishes (rule 29), then
