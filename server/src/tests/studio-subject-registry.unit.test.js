@@ -138,6 +138,6 @@ test('the SDK exposes the live subjects to guest-app (ctx.core view) and is at 2
 ['guest-app', 'hourly-resources'].forEach((id) => {
   test(`the plugin that declares a subject asks for the SDK that brought it: ${id}`, { skip: skipWithout([id]) }, () => {
     const manifest = readSourceManifest(id);
-    assert.ok(satisfies('2.66.0', manifest.sdk) && !satisfies('2.65.0', manifest.sdk), `${id} ${manifest.sdk}`);
+    assert.ok(satisfies(SDK_VERSION, manifest.sdk) && !satisfies('2.65.0', manifest.sdk), `${id} ${manifest.sdk}`);
   });
 });

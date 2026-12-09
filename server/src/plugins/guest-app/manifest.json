@@ -21,13 +21,13 @@
   ],
   "requires": [],
   "guestflow": ">=3.10.0",
-  "sdk": "^2.66.0",
+  "sdk": "^2.67.0",
   "changelog": {
     "1.22.1": [
       "Un séjour de privatisation ou de plusieurs logements se vit dans l’appli comme un séjour de son logement principal, sous le nom du séjour (« Le domaine », « La Granja et Estiva »).",
       "Le petit-déjeuner commandé dans l’appli pour tout le groupe n’est plus refusé : il rejoint une seule ligne du séjour, et ses matins sont lus sur toutes les lignes.",
       "Les articles vendus dans l’appli à un séjour de plusieurs logements sont facturés comme sur la fiche (prix du logement principal ou commun à tout le séjour), et les unités offertes affichées suivent le séjour.",
-      "Demande le SDK 2.66.0 de GuestFlow."
+      "Demande le SDK 2.67.0 de GuestFlow."
     ],
     "1.22.0": [
       "Le Studio se règle depuis GuestFlow : les écrans, les champs, les libellés et l’aperçu du téléphone viennent tous de GuestFlow, pour un logement comme pour un bain.",
