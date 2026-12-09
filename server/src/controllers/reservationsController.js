@@ -27,7 +27,7 @@ const {
 } = require('../utils/reservationQuoteContext');
 const { resolvePlatformPaidGuests, resolvePlatformPaidAdults, resolvePlatformPaidOccupants } = require('../utils/platformPaidGuests');
 const { validateFinanceInputs, validateStayFinance, financeErrorBody } = require('../utils/financeValidation');
-const { stayDiscountOf, hasStayDiscountFields, stayDiscountRefusal } = require('../utils/stayDiscountInput');
+const { stayDiscountOf, hasStayDiscountFields, stayDiscountRefusal, stayDiscountHistoryText } = require('../utils/stayDiscountInput');
 const { cotsRefusal, resourceRefusal } = require('../utils/stockPeak');
 const { stayDatesRefusal, stayDatesRefusalBody, stayItemDatesRefusal } = require('../utils/stayDates');
 const { checkPlanningRange } = require('../utils/planningDateRange');
@@ -43,7 +43,7 @@ const { buildAuditSnapshotFromPayload, computeAuditChanges } = require('../utils
 const { arrivalPaymentText, coveredText, historyMoney } = require('../utils/arrivalPaymentHistoryText');
 const { suggestBedDistribution } = require('../utils/bedDistribution');
 const { statementCommission, taxPaidOf } = require('../utils/platformCommission');
-const { isNamedChannel } = require('../utils/saleChannel');
+const { isNamedChannel, saleChannel } = require('../utils/saleChannel');
 const { platformDisplayName } = require('../utils/attributionChannel');
 const platformsModel = require('../models/platformsModel');
 const { settleStatementOptions, hasStatementOptions } = require('../utils/platformStatementOptions');
@@ -2725,6 +2725,10 @@ function applyUpdate(req, res, pastUnlocked, {
     ? storedPaymentForQuote.complementAmount
     : req.body.complementAmount;
 
+  // Devis-discount-line rule 8 — a stay that becomes a platform sale loses the discount it stored (the gross pin is the price), whatever the
+  // fiche sent back: a stored discount is cleared at the save, never a refusal. A value typed for a platform sale is still refused by the engine.
+  const stayDiscountClearedForPlatform = saleChannel(req.body.platform).platformSale && !hasStayDiscountFields(req.body)
+    && Boolean(stayDiscountOf(storedPaymentForQuote));
   const engineInput = {
     db,
     propertyId: Number(propertyId),
@@ -2738,7 +2742,7 @@ function applyUpdate(req, res, pastUnlocked, {
     discountTarget: req.body.discountTarget === undefined ? (model.getRow(id) || {}).discountTarget : req.body.discountTarget,
     discountFixedAmount: fixedDiscountEuros(req.body.discountAmountCents === undefined ? (model.getRow(id) || {}).discountAmountCents : req.body.discountAmountCents),
     // Devis-discount-line rule 12: a body that does not speak of the discount leaves the stored one in force.
-    stayDiscount: stayDiscountOf(hasStayDiscountFields(req.body) ? req.body : (model.getRow(id) || {})),
+    stayDiscount: stayDiscountClearedForPlatform ? null : stayDiscountOf(hasStayDiscountFields(req.body) ? req.body : (model.getRow(id) || {})),
     // `lineDiscounts` ({ [lineKey]: cents }): a line discount posted by a server caller (the line API) reaches the engine as a line fact.
     lineFacts: withLineDiscounts(lineFactsForSave(id, reservationCustomOptions), req.body.lineDiscounts),
     customPrice: req.body.customPrice,
@@ -3145,6 +3149,7 @@ function applyUpdate(req, res, pastUnlocked, {
     balancePaidDate: storedPayment.balancePaidDate || null,
     complementPaid: Number(storedPayment.complementPaid || 0) === 1,
     complementPaidDate: storedPayment.complementPaidDate || null,
+    ...(stayDiscountClearedForPlatform ? { stayDiscountMode: null, stayDiscountValue: null, stayDiscountLabel: null } : {}),
     // …except the one flag this save legitimately owns: disabling the deposit force-zeroes it, so the
     // accounting stops emitting a phantom entry for an échéance that no longer exists.
     ...(depositDisabledFlag ? { depositPaid: false, depositPaidDate: null } : {}),
@@ -3170,6 +3175,11 @@ function applyUpdate(req, res, pastUnlocked, {
     if (!keepPricing && midStayWindow && midStayWindow.rebaseKeys.length) model.rebaseArrivalExtrasKeys(id, midStayWindow.rebaseKeys);
     else if (customTextChanges.length > 0) model.renameCustomOptions(id, customTextChanges);
     const changes = computeAuditChanges(beforeAuditSnapshot, afterAuditSnapshot);
+    if (stayDiscountClearedForPlatform) {
+      const at = changes.findIndex((change) => change.field === 'stayDiscount');
+      const removed = { field: 'stayDiscount', label: 'Réduction sur le séjour retirée', from: at >= 0 ? changes[at].from : stayDiscountHistoryText(stayDiscountOf(storedPaymentForQuote)), to: 'séjour plateforme' };
+      if (at >= 0) changes[at] = removed; else changes.push(removed);
+    }
     customTextChanges.forEach(({ from, to }) => changes.push({ field: 'customOptionText', label: 'Prestation libre', from, to }));
     // specs/payments/reservation-payment-ledger.md rule 23 — an amount set from the ledger reads as such.
     const ledgerChange = ledgerHistoryChange({ body: req.body, stored: storedPaymentForQuote, quote });

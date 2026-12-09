@@ -21,6 +21,7 @@ const { unitFromTotal } = require("./pricing/touristTax");
 const { readableLogo } = require("./logoImage");
 const { DEFAULT_RATE: DEFAULT_VAT_RATE } = require("../models/vatRegimeModel");
 const { roundMoneyStrict } = require('./pricing/money');
+const { stayDiscountOf } = require('./stayDiscountInput');
 
 // specs/design-system/ui-review-2026-10-19-operations.md rule 17 — the « Maison » tokens of client/src/theme.js:
 // fir green, ink, warm paper, honey and the success soft fill. No navy left.
@@ -289,13 +290,17 @@ async function generateDevisPdf(storedFull, storedSettings, quote) {
   return renderDevisPdf(storedFull, storedSettings, quote, await readableLogo(storedSettings));
 }
 
-// specs/devis/devis-discount-line.md rule 11 — the stay discount line the document prints, from the quote the devis replays (null when none, or
-// when that quote is not the stored one: the rows then print what is stored and nothing is subtracted twice).
+// specs/devis/devis-discount-line.md rule 11 — the stay discount line the document prints. It comes from the quote the devis replays when that quote is the
+// stored one; otherwise (an expired devis re-priced, a stored amount above the new base, no quote at all) from what the row stored — the document never prints
+// the gross total without the line, so TOTAL TTC = the printed rows + the tax − the line always is the stored total.
 function stayDiscountLineOf(full, quote) {
   const discount = quote && quote.stayDiscount;
-  if (!discount || !(Number(discount.amount) > 0)) return null;
-  const reconciles = quote.finalPrice != null && Math.abs(Number(quote.finalPrice) - Number(full.finalPrice || 0)) <= 0.01;
-  return reconciles ? { mode: discount.mode, value: discount.value, label: printableText(discount.label || ''), amount: roundMoney(Number(discount.amount)) } : null;
+  const reconciles = Boolean(discount) && Number(discount.amount) > 0 && quote.finalPrice != null && Math.abs(Number(quote.finalPrice) - Number(full.finalPrice || 0)) <= 0.01;
+  if (reconciles) return { mode: discount.mode, value: discount.value, label: printableText(discount.label || ''), amount: roundMoney(Number(discount.amount)), fromQuote: true };
+  const stored = roundMoney(Number(full.stayDiscountAmount || 0));
+  if (!(stored > 0)) return null;
+  const request = stayDiscountOf(full) || {};
+  return { mode: request.mode, value: request.value, label: printableText(request.label || ''), amount: stored, fromQuote: false };
 }
 
 function renderDevisPdf(storedFull, storedSettings, storedQuote, logoBytes) {
@@ -303,7 +308,7 @@ function renderDevisPdf(storedFull, storedSettings, storedQuote, logoBytes) {
   const full = printable(storedFull);
   // The table prints the lines as sold, before the discount: the stored `finalPrice` is net of it, so the rows read it back gross (rule 11).
   const stayDiscountLine = stayDiscountLineOf(full, storedQuote);
-  const quote = stayDiscountLine ? { ...storedQuote, finalPrice: roundMoney(Number(storedQuote.finalPrice) + stayDiscountLine.amount) } : storedQuote;
+  const quote = stayDiscountLine && stayDiscountLine.fromQuote ? { ...storedQuote, finalPrice: roundMoney(Number(storedQuote.finalPrice) + stayDiscountLine.amount) } : storedQuote;
   if (stayDiscountLine) full.finalPrice = roundMoney(Number(full.finalPrice || 0) + stayDiscountLine.amount);
   const settings = printable(storedSettings);
   // 2026-06-06 — bilingual rendering (specs/devis/devis-english-language.md). The devis row

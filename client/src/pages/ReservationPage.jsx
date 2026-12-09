@@ -85,7 +85,7 @@ import {
   hydrateOfferedOptionIds, frozenUnitPrices, storedCustomIdsByKey, adoptStoredCustomLines,
 } from '../utils/bookingFormHydration';
 import {
-  ficheQuoteBody, selectedOptionsPayload, customOptionsPayload, selectedResourcesPayload,
+  ficheQuoteBody, stayDiscountFieldsOf, selectedOptionsPayload, customOptionsPayload, selectedResourcesPayload,
 } from '../utils/ficheQuoteBody';
 import { isBathrobeOption } from '../utils/optionTypedCount';
 import { stayCompositionOf, draftsFromBlocks } from '../utils/stayComposition';
@@ -2937,9 +2937,7 @@ export default function ReservationPage() {
           touristTaxTotal: quote.touristTaxTotal || 0,
           discountPercent: form.discountPercent,
           discountTarget: form.discountTarget,
-          stayDiscountMode: form.stayDiscountMode,
-          stayDiscountValue: form.stayDiscountValue,
-          stayDiscountLabel: form.stayDiscountLabel,
+          ...stayDiscountFieldsOf(form, quote.platformSale),
           finalPrice: quote.finalPrice,
           customPrice: form.customPrice,
           extraGuestSurchargeOffered: form.extraGuestSurchargeOffered,
@@ -3037,9 +3035,7 @@ export default function ReservationPage() {
           totalPrice: quote.totalPrice,
           discountPercent: form.discountPercent,
           discountTarget: form.discountTarget,
-          stayDiscountMode: form.stayDiscountMode,
-          stayDiscountValue: form.stayDiscountValue,
-          stayDiscountLabel: form.stayDiscountLabel,
+          ...stayDiscountFieldsOf(form, quote.platformSale),
           finalPrice: quote.finalPrice,
           customPrice: form.customPrice,
           extraGuestSurchargeOffered: form.extraGuestSurchargeOffered,
@@ -3135,9 +3131,7 @@ export default function ReservationPage() {
           totalPrice: quote.totalPrice,
           discountPercent: form.discountPercent,
           discountTarget: form.discountTarget,
-          stayDiscountMode: form.stayDiscountMode,
-          stayDiscountValue: form.stayDiscountValue,
-          stayDiscountLabel: form.stayDiscountLabel,
+          ...stayDiscountFieldsOf(form, quote.platformSale),
           finalPrice: quote.finalPrice,
           customPrice: form.customPrice,
           extraGuestSurchargeOffered: form.extraGuestSurchargeOffered,
