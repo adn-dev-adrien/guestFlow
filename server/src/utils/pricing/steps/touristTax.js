@@ -11,7 +11,7 @@ const {
   computeTouristTaxBreakdown, resolveAddedGuestsTouristTax, sumIncludedServicesDeduction, resolveTaxBase,
 } = require('../touristTax');
 const { allocateDiscount, directAccommodationPrice, computeStayDiscount } = require('../discounts');
-const { fromCents } = require('../money');
+const { fromCents, toCents } = require('../money');
 const articles = require('../articles');
 const { getTypeMultiplier } = articles;
 
@@ -56,13 +56,20 @@ const step = {
     // devis-discount-line rule 2 (2026-12-09) — the accommodation's share of the stay discount lowers a percentage-mode base like the legacy
     // « Réduction (%) » did: the tax is on what the guest really pays per night. The share is judged here on the accommodation the stay will charge
     // (the stay discount step runs after this one); a per-person tax ignores the base. A platform pin has no stay discount (rule 8).
+    const accommodationAdjustedForBase = directAccommodationPrice({
+      accommodationBaseTotal, normalizedDiscountPercent, nightsFixedAmount, customFinalPrice, accommodationDiscountShareCents,
+    });
     const stayDiscountOnBase = platformGrossPin == null ? computeStayDiscount({
-      accommodationAdjustedPrice: directAccommodationPrice({
-        accommodationBaseTotal, normalizedDiscountPercent, nightsFixedAmount, customFinalPrice, accommodationDiscountShareCents,
-      }),
+      accommodationAdjustedPrice: accommodationAdjustedForBase,
       channel, extraGuestSurcharge, finalOptionLines, lineFacts, resourceLines, stayDiscountRequest,
     }) : { none: true };
-    const stayDiscountLodgingShare = stayDiscountOnBase.shares ? fromCents(stayDiscountOnBase.shares.accommodationCents) : 0;
+    // The accommodation share also carries the extra-guest surcharge, which never enters this base (resolveTaxBase rule 4):
+    // only the nights' part of the share comes off, proportionally, in cents.
+    const nightsCents = toCents(accommodationAdjustedForBase);
+    const surchargeCents = toCents(Number(extraGuestSurcharge) || 0);
+    const stayDiscountLodgingShare = stayDiscountOnBase.shares && nightsCents + surchargeCents > 0
+      ? fromCents(Math.round(stayDiscountOnBase.shares.accommodationCents * nightsCents / (nightsCents + surchargeCents)))
+      : 0;
     const taxBaseBeforeDeduction = roundMoney(Math.max(0, allocateDiscount({
       discount: { percent: normalizedDiscountPercent, customPrice: customFinalPrice, target: 'nights' },
       accommodation: baseAccommodationPrice,

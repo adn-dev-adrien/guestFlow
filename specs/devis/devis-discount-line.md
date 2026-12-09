@@ -46,7 +46,9 @@ either a percentage or an amount, that the guest reads as a separate negative li
    a discount that shared into it would be asked twice (loop-dec finance-devis-1; rule 18 already assumed it).
    Never to the tourist tax — but the **accommodation's share** of the discount lowers the **percentage-mode** tourist-tax
    base, as the legacy « Réduction (%) » did (decision of Adrien, 2026-12-09: the tax is on what the guest really pays per
-   night; 5 % × 2 nights × 100 € × 2 adults is 9,08 €, 4,56 € with a 50 % discount). A per-person tax has no base and is
+   night; 5 % × 2 nights × 100 € × 2 adults is 9,08 €, 4,56 € with a 50 % discount). Only the nights' part of that share counts: the
+   extra-guest surcharge is never in the tax base, so its part of the share does not touch it (4 adults, 2 included, surcharge 100 €: 4,56 € with 50 %,
+   like the legacy field, loop-dec finance-devis-6 round 1). A per-person tax has no base and is
    unchanged. The cancellation-insurance base is **not** lowered: the insurance line is itself a covered line of the discount and takes its own
    share, so it already nets to the rate × the discounted accommodation, once, in percent and amount mode alike (lowering the base too
    would discount it twice: 3 × 100 € at 4 % under 50 % was 153, not 156). Shop and SAS sales made after the booking stay outside the base
