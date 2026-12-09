@@ -1,0 +1,1 @@
+- A sale or complement written by the arrival or departure SAS commit withdraws the stale open note link and publishes reservation.updated.

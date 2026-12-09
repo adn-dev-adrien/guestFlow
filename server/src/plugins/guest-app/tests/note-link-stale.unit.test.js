@@ -118,3 +118,22 @@ test('rule 40 — a save on a stay with no open link computes nothing payable', 
   await controller.changed({ reservationId: 1 });
   assert.equal(computed, 0);
 });
+
+const BEER = addOption({ id: 992, title: 'Panier', price: 8, category: 'Restauration' });
+
+withStay('rule 40 — a re-opened arrival SAS that grows the complement withdraws the open link', async ({ stayId, call }) => {
+  const sasController = require('../../sas/controller');
+  await place(call, [{ kind: 'option', id: CIDER, quantity: 1 }]);
+  sasPending(stayId);
+  assert.equal((await call('POST', '/public/v1/guest/note/pay')).status, 200);
+  assert.deepEqual(noteStatuses(stayId), ['open']);
+  const res = { statusCode: 200, body: null, status(code) { this.statusCode = code; return this; }, json(b) { this.body = b; return this; } };
+  sasController.commitArrival({
+    params: { id: String(stayId) },
+    body: { complementSettled: false, complementPending: true, soldOptions: [{ optionId: BEER, units: 1 }] },
+    user: { id: 1, roles: ['admin'] },
+  }, res);
+  assert.equal(res.statusCode, 200, JSON.stringify(res.body));
+  await settleTick();
+  assert.deepEqual(noteStatuses(stayId), ['failed']);
+});
