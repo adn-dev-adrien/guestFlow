@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router';
 import App from './App';
 import { device } from './services/device';
+import { warmReads } from './services/api';
 // Leaflet's CSS rides the entry, not the map chunk: a chunk that carries a stylesheet fails as « Unable to preload CSS » offline.
 // It comes before styles.css so the app's `.leaflet-container` / `.pl-map` rules win the cascade.
 import 'leaflet/dist/leaflet.css';
@@ -25,7 +26,7 @@ if ('serviceWorker' in navigator && import.meta.env.PROD) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('/sw.js').then(() => navigator.serviceWorker.ready).then((reg) => {
       const urls = performance.getEntriesByType('resource').map((e) => e.name).filter((u) => u.startsWith(window.location.origin));
-      if (reg.active) reg.active.postMessage({ type: 'warm', urls: [window.location.origin + '/', ...urls] });
+      if (reg.active) reg.active.postMessage({ type: 'warm', urls: [...new Set([window.location.origin + '/', ...warmReads(), ...urls])] });
     }).catch(() => {});
   });
 }

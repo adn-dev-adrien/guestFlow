@@ -2,6 +2,9 @@
  * ExtendSheet — « Prolonger d'une heure » (specs/guest-app/guest-app-bath-session-access.md rule 19): the server's quote (the hour's price, the new end, the ways to pay — whatever the shop module), the payment — card or « Régler sur place » —
  * and one button. The price is never computed here; a refusal (the next hour taken, too late) is the server's sentence. A card payment leaves for the payment page and returns to the order.
  *
+ * The ask carries the end the quote showed: a session that changed since is refused (EXTENSION_STALE) and the sheet shows the new proposal. The idempotency key follows the cart's pattern (new on a
+ * changed payment, dropped after any refusal but a lost answer); a refused card leaves « Régler sur place » only.
+ *
  * Props: `open`, `onClose`, `onDone` (called once the extension is written, to read the session again).
  */
 import { useEffect, useRef, useState } from 'react';
@@ -21,14 +24,14 @@ export default function ExtendSheet({ open, onClose, onDone }) {
   const [error, setError] = useState(null);
   const [payment, setPayment] = useState('note');
   const [busy, setBusy] = useState(false);
-  const key = useRef(null);
+  const attempt = useRef(null);
 
   useEffect(() => {
     if (!open) return undefined;
     let alive = true;
     setQuote(null);
     setError(null);
-    key.current = newKey();
+    attempt.current = null;
     api.extendQuote()
       .then((q) => { if (alive) { setQuote(q); setPayment(q.canPayCard ? 'card' : 'note'); } })
       .catch((err) => { if (alive) setError(err); });
@@ -38,14 +41,23 @@ export default function ExtendSheet({ open, onClose, onDone }) {
   const confirm = async () => {
     setBusy(true);
     setError(null);
+    // The same ask sent again (a lost answer, a second tap) keeps its key; another payment is a new order with a new key (like the cart).
+    const signature = `${payment}|${quote.endTime}`;
+    if (!attempt.current || attempt.current.signature !== signature) attempt.current = { signature, key: newKey() };
     try {
-      const out = await api.extend(payment, { key: key.current });
+      const out = await api.extend(payment, { key: attempt.current.key, endTime: quote.endTime });
+      attempt.current = null;
       if (out.paymentUrl) { window.location.assign(out.paymentUrl); return; }
       await onDone();
       onClose();
       // A demo extension lands on the confirmation, which says nothing was ordered or paid (specs/guest-app/guest-app-demo-mode.md rule 30).
       if (out.orderId) navigate(`/commandes/${out.orderId}${out.demo ? '?confirmation=1' : ''}`);
     } catch (err) {
+      // Only a lost answer (or a first send still being written) keeps the key; any refusal is a new attempt.
+      if (err.code !== 'NETWORK' && err.code !== 'ORDER_IN_PROGRESS') attempt.current = null;
+      if (err.code === 'CARD_UNAVAILABLE') { setQuote((q) => ({ ...q, canPayCard: false })); setPayment('note'); }
+      // The session changed since the quote: the guest is told, and shown the server's new proposal.
+      if (err.code === 'EXTENSION_STALE') api.extendQuote().then((q) => { setQuote(q); setPayment(q.canPayCard ? 'card' : 'note'); }).catch(() => {});
       setError(err);
     } finally {
       setBusy(false);

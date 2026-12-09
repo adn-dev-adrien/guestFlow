@@ -1,0 +1,1 @@
+- Guest app, « Prolonger d’une heure »: the ask carries the end shown; a session that changed since is refused (409 `EXTENSION_STALE`) and the sheet shows the new proposal; a refused card falls back to « Régler sur place »; the idempotency key follows the cart’s pattern and a withdrawn on-site order is never replayed as confirmed.
