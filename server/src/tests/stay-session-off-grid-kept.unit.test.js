@@ -8,6 +8,7 @@ const assert = require('node:assert/strict');
 const { db, seed, stay, row } = require('./guestArrivalTimeFixture');
 const { addDaysToIsoDate } = require('../utils/devisHelpers');
 const extraSale = require('../utils/extraSale');
+const { storedBody } = require('../utils/stayOrderLines');
 const atc = require('../utils/arrivalTimeChange');
 const controller = require('../controllers/reservationsController');
 const { liveHourlyResources } = require('./hourlyResourcesFixture');
@@ -59,14 +60,16 @@ test('a fiche keeps a chained after start and a chained before start, priced whe
   assert.equal(line.totalPrice, 165);
 });
 
-test('a session 19:15-20:15 is cut at the evening switch, the outside booking figure (session-start-after-reset rule 6)', () => {
+test('a session 19:15-20:15 is cut at the evening switch 20:00, the outside booking figure (session-start-after-reset rule 6)', () => {
   const bathId = bath('Bain soir');
+  db.prepare("UPDATE resources SET hourlyEveningStart = '20:00' WHERE id = ?").run(bathId);
   const a = stay({ propertyId: 9701 });
   const day = dayOf(a);
-  const up = controller.performUpdate(a, bodyOf(a, bathId, [{ date: day, start: '17:00', end: '18:00' }, { date: day, start: '18:15', end: '19:15' }]));
-  assert.equal(up.status, 200);
-  assert.deepEqual(times(stored(a, bathId)[0].sessions), ['17:00-18:00', '18:15-19:15']);
-  assert.equal(stored(a, bathId)[0].totalPrice, 30 + 50);
+  const up = controller.performUpdate(a, bodyOf(a, bathId, [{ date: day, start: '18:00', end: '19:00' }, { date: day, start: '19:15', end: '20:15' }]));
+  assert.equal(up.status, 200, JSON.stringify(up.body));
+  assert.deepEqual(times(stored(a, bathId)[0].sessions), ['18:00-19:00', '19:15-20:15']);
+  // 30 + (45 min day 22.5 + 15 min evening 12.5)
+  assert.equal(stored(a, bathId)[0].totalPrice, 30 + 35);
 });
 
 test('an opening not on a multiple of the step: the grid counts from openTime, 12:30 is kept (rule 19)', () => {
@@ -125,7 +128,7 @@ test('a stored session today\'s settings would refuse is kept unchanged by a sav
   const up = controller.performUpdate(a, longer);
   assert.equal(up.status, 200, JSON.stringify(up.body));
   assert.deepEqual(stored(a, bathId)[0].sessions, keep);
-  console.log(JSON.stringify(stored(a, bathId)));assert.equal(stored(a, bathId)[0].totalPrice, 30);
+  assert.equal(stored(a, bathId)[0].totalPrice, 30);
   db.prepare("UPDATE resources SET openTime = '08:00', closeTime = '23:00', slotDuration = 60, minimumUsageMinutes = 60 WHERE id = ?").run(bathId);
 });
 
@@ -171,4 +174,16 @@ test('the evening an order owes prices an off-grid session as the line did, not 
   });
   // banded 35 + 50 = 85, day only 30 + 30 = 60: evening 25; the line bills 70, so 10 above its own sessions in the day band: 25 - 10.
   assert.equal(supplement, 15);
+});
+
+test('a NEW session chained to a session of the same stay on ANOTHER line of the same resource is accepted (rule 19)', () => {
+  const bathId = bath('Bain deux lignes');
+  const a = stay({ propertyId: 9701 });
+  const day = dayOf(a);
+  assert.equal(extraSale.sell(a, [{ articleRef: `resource:${bathId}`, quantity: 1, sessions: [{ date: day, start: '16:00', end: '17:00' }] }], { source: 'shop', now }).status, 200);
+  const body = storedBody(a);
+  const up = controller.performUpdate(a, { ...body, resources: [...body.resources, { resourceId: bathId, quantity: 1, sessions: [{ date: day, start: '17:15', end: '18:15' }] }] });
+  assert.equal(up.status, 200, JSON.stringify(up.body));
+  const all = stored(a, bathId).flatMap((r) => r.sessions || []);
+  assert.deepEqual(times(all).sort(), ['16:00-17:00', '17:15-18:15']);
 });

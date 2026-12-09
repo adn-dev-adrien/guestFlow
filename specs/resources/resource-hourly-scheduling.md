@@ -67,7 +67,7 @@ guest + external rates, evening switch, opening hours, slot, min duration — is
 6. When an hourly-scheduled resource is enabled on a reservation, the fiche shows a **session list**
    (instead of a plain quantity field): each row = **date** (a day within the stay), **heure de début**,
    **heure de fin**, plus **« + Ajouter une séance »** / remove. Several sessions are allowed.
-7. **Validation per session** (UX hint client-side, authoritative server-side):
+7. **Validation per session** (UX hint client-side, authoritative server-side) — *superseded 2026-12-09 by rule 19: a session is never dropped; a NEW one the planning would not offer is refused 400 `SESSION_OUT_OF_HOURS`, a STORED one is kept exactly as stored; the alignment and drop wording below describes the original design only*:
    - `openTime ≤ début < fin ≤ closeTime`.
    - `fin − début ≥ minimumUsageMinutes` (≥ 1 h).
    - both times aligned to `slotDuration` (30 min).

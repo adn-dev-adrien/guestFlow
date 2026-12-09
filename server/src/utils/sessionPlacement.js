@@ -28,7 +28,12 @@ const keyOf = (s) => `${dayOf(s)}|${formatTimeShort(s && s.start)}|${formatTimeS
  * @returns {{ resourceId, date, start, end } | null} the first new session no planning slot offers
  */
 function firstMisplacedSession(lines, settingsOf, { occupiedOn = () => [], storedOf = () => new Set() } = {}) {
-  for (const line of Array.isArray(lines) ? lines : []) {
+  const all = Array.isArray(lines) ? lines : [];
+  const postedOn = (resourceId, day) => all
+    .filter((l) => Number(l && l.resourceId) === resourceId)
+    .flatMap((l) => (Array.isArray(l.sessions) ? l.sessions : []))
+    .filter((s) => s && dayOf(s) === day);
+  for (const line of all) {
     const resourceId = Number(line && line.resourceId);
     const sessions = (Array.isArray(line && line.sessions) ? line.sessions : []).filter((s) => s && /^\d{4}-\d{2}-\d{2}$/.test(dayOf(s)));
     if (sessions.length === 0) continue;
@@ -51,7 +56,7 @@ function firstMisplacedSession(lines, settingsOf, { occupiedOn = () => [], store
       if ((start - open) % step === 0) continue;
       const uses = [
         ...(occupiedOn(resourceId, dayOf(session)) || []),
-        ...sessions.filter((other) => other !== session && dayOf(other) === dayOf(session)),
+        ...postedOn(resourceId, dayOf(session)).filter((other) => other !== session),
       ].map((use) => ({ start: toMinutes(use.start), end: toMinutes(use.end) })).filter((use) => use.end > use.start);
       if (!uses.some((use) => use.end + reset === start || end + reset === use.start)) return refused;
     }
