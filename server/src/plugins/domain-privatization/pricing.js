@@ -8,7 +8,7 @@ const sdk = require('../sdk');
 const placementRules = require('./placement');
 const placementView = require('./placementView');
 
-const { liveFeeOption, FEE_TAG } = require('./feeOption');
+const { liveFeeOption, feeOptionId, FEE_TAG } = require('./feeOption');
 
 const PLUGIN_ID = 'domain-privatization';
 const DISPLAY = Object.freeze({ propertyLabel: 'Domaine entier', stayName: 'le domaine', stayNameEn: 'the estate', documentTitle: 'Privatisation du domaine', documentTitleEn: 'Estate privatization', propertyLabelEn: 'Entire estate', nameArticle: 'au' });
@@ -383,6 +383,8 @@ function createComposer({ db, model, schedule }) {
       };
     });
 
+    // Rule 21ter — on the devis PDF a blocked-only property is part of the « Forfait privatisation »: its line names the option it folds into.
+    const foldInto = multi ? null : feeOptionId(db);
     // Rules 5bis, 5quater — the property's line carries its nights; its extra-guest surcharge is the row under it, offered or not (an offered one bills nothing).
     const propertyLines = priced.flatMap((p) => {
       const original = roundMoney(p.quote.extraGuestSurchargeOriginal || 0);
@@ -397,6 +399,7 @@ function createComposer({ db, model, schedule }) {
         amount: fromCentsStrict(p.baseCents),
         occupied: p.row.occupied,
         status: multi ? 'Choisi' : (p.row.occupied ? 'Occupé' : 'Bloqué seulement'),
+        ...(foldInto !== null && !p.row.occupied ? { foldIntoOptionId: foldInto } : {}),
       };
       if (!(original > 0)) return [line];
       return [line, {
