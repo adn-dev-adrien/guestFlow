@@ -124,6 +124,10 @@ the links it carries (and confirmed by itself when there is no doubt), and the i
     reconciliation does not join the PDF a second time. Nothing is deleted: a row already under a credit's id, an unknown or ambiguous
     value, or a (invoice, credit) pair that already has its row is left as it was; the counts are logged (test
     `sale-invoice-attachments.legacy-uuid`).
+    **Read side (loop 2 round 2, reconciliation-c3, 2026-12-09):** a credit picked by its UUID or reference BEFORE GuestFlow had read it
+    is stored under that text and the one-shot migration cannot reach it; every pass (`attachToCredits`, `joinPending`, `attachOne`)
+    now looks a credit's row up under its id OR its `qontoId` / `qontoReference` and re-keys it to the id, so the invoice is joined once
+    (test `sale-invoice-attachments.legacy-uuid`). The reconnection hints say « Paramètres › Intégrations » (test `qonto-reauth-wording`).
 
 ## 4. Architecture
 

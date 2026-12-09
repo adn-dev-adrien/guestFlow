@@ -1,0 +1,1 @@
+- **Reconciliation:** an invoice joined to a credit picked by its Qonto UUID or reference before GuestFlow read it is not joined a second time once the credit is read; the Qonto reconnection hints say « Paramètres › Intégrations ».

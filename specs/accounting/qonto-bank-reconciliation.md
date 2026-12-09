@@ -389,6 +389,10 @@ a short list of the gaps to fix on the fiches.
     with the reason and a « Confirmer » button; confirming it (`POST /confirm-all`) writes the sale-payment rows only; « Défaire »
     on the credit takes them back. A credit the outside sales do not account for to the cent stays « Non rattaché ». Tests:
     `reconciliation-card-batch-outside-sales.unit.test.js`, client `ReconciliationPage.outside-sales-batch.test.jsx`.
+    **Amended 2026-12-09 (loop 2 round 2, reconciliation-c4):** once confirmed, a credit the outside sales alone reconciled (sale
+    payments recorded, no line on any fiche) is listed under « Rapprochés » as « Rapproché » with its « Défaire » (`canUndo`; the
+    `reconciled` counter and filter count it, and nothing else is offered on it), and « Tout confirmer » counts the sales-only proposal
+    (the counter « À confirmer » and the bar agree: `bulk.count`, `bulk.totalCents`).
 
 **Edge cases:**
 - Reservation cancelled after a payment was reconciled → leaves the scope; its reconciliations stay

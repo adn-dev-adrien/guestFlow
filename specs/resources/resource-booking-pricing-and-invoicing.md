@@ -78,7 +78,7 @@ Rules are numbered once and never renumbered (new rules go at the end).
    `online-payment`:
    - Qonto live (plugin `online-payment` live **and** connected with the new scopes): the invoice block is
      offered.
-   - Otherwise the block shows « Facturation Qonto non connectée » with a link to Réglages → Intégrations,
+   - Otherwise the block shows « Facturation Qonto non connectée » with a link to Paramètres › Intégrations,
      and payment is still recorded (method, date, amount). An invoice can be issued later from the
      booking, once Qonto is connected.
    - `accounting-export` off: no journal rows, nothing else changes.
@@ -565,7 +565,7 @@ See the interactive summary. In short, the dialog keeps its two zones (planner l
   invoice (rule 38, 2026-11-09).
 - **Q5** — Invoice cancelled in Qonto. **Resolved 2026-11-09 (A2):** the booking is unfrozen and shows
   « Facture annulée dans Qonto ».
-- **Q6** — New OAuth scopes force a Qonto reconnection in Réglages → Intégrations once, in prod.
+- **Q6** — New OAuth scopes force a Qonto reconnection in Paramètres › Intégrations once, in prod.
   **Measured 2026-11-12 on production (v4.0.0):** the consent asks `client.write`,
   `client_invoices.read`, `client_invoice.write` and `attachment.write`. Qonto spells the read scope in
   the plural and the write scope in the singular; v4.0.0 asked `client_invoice.read`, which Qonto does

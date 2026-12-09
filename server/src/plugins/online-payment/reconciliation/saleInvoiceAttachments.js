@@ -27,7 +27,7 @@ const MAX_ATTEMPTS = 24;
 const MAX_PER_PASS = 20;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const STATES = Object.freeze({ pending: 'pending', attached: 'attached', reauth: 'reauth', failed: 'failed' });
-const REAUTH_MESSAGE = 'Reconnecter Qonto dans Réglages → Intégrations pour joindre les factures.';
+const REAUTH_MESSAGE = 'Reconnecter Qonto dans Paramètres › Intégrations pour joindre les factures.';
 
 const labelOf = (iso) => { const text = day(iso); return text ? `${text.slice(8, 10)}/${text.slice(5, 7)}` : null; };
 const hasTable = (db, name) => Boolean(db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(name));
@@ -41,6 +41,21 @@ const hasTable = (db, name) => Boolean(db.prepare("SELECT 1 FROM sqlite_master W
  */
 function createSaleInvoiceAttachments({ db, issuer, invoiceOf, now = () => new Date() }) {
   const get = (invoiceId, transactionId) => db.prepare('SELECT * FROM sale_invoice_attachments WHERE qontoInvoiceId = ? AND transactionId = ?').get(String(invoiceId), String(transactionId)) || null;
+  /**
+   * Qonto-online-payouts rule 19 — the row of a credit, whichever id it was stored under: a credit picked by the UUID or the reference
+   * Qonto prints BEFORE GuestFlow had read it is stored under that text, and `reconciliation_v10` ran once. Once the credit is read its
+   * row is found by its `qontoId` / `qontoReference` and re-keyed to GuestFlow's id, so the invoice is never joined twice to one transaction.
+   */
+  function adopt(invoiceId, transactionId) {
+    const own = get(invoiceId, transactionId);
+    if (own || !hasTable(db, 'bank_transactions')) return own;
+    const tx = db.prepare('SELECT qontoId, qontoReference FROM bank_transactions WHERE id = ?').get(String(transactionId));
+    if (!tx) return null;
+    const held = [tx.qontoId, tx.qontoReference].filter(Boolean).map(String).filter((alias) => alias !== String(transactionId)).find((alias) => get(invoiceId, alias));
+    if (!held) return null;
+    db.prepare('UPDATE sale_invoice_attachments SET transactionId = ? WHERE qontoInvoiceId = ? AND transactionId = ?').run(String(transactionId), String(invoiceId), held);
+    return get(invoiceId, transactionId);
+  }
   const rowsOf = (invoiceId) => db.prepare('SELECT * FROM sale_invoice_attachments WHERE qontoInvoiceId = ? ORDER BY settledOn, transactionId').all(String(invoiceId));
 
   const save = (invoiceId, transactionId, fields) => {
@@ -97,7 +112,7 @@ function createSaleInvoiceAttachments({ db, issuer, invoiceOf, now = () => new D
 
   // Rule 14 — the idempotency key is the pair, so a re-sync never joins the PDF twice.
   async function attachOne({ invoiceId, transactionId, part, settledOn = null }) {
-    const known = get(invoiceId, transactionId);
+    const known = adopt(invoiceId, transactionId);
     if (known && known.state === STATES.attached) return known;
     const live = issuer();
     if (!live || !live.isReady()) return save(invoiceId, transactionId, { part, settledOn, state: STATES.pending, lastError: 'Facturation Qonto non connectée.' });
@@ -121,7 +136,7 @@ function createSaleInvoiceAttachments({ db, issuer, invoiceOf, now = () => new D
   async function attachToCredits({ invoiceId, paymentLinkId }) {
     let attached = 0;
     for (const credit of creditsOf(paymentLinkId)) {
-      const before = get(invoiceId, credit.transactionId);
+      const before = adopt(invoiceId, credit.transactionId);
       if (before && before.state === STATES.attached) continue;
       // eslint-disable-next-line no-await-in-loop
       const row = await attachOne({ invoiceId, ...credit });
@@ -192,7 +207,7 @@ function createSaleInvoiceAttachments({ db, issuer, invoiceOf, now = () => new D
       const invoice = invoiceOf(paymentLinkId);
       if (!invoice) continue;
       const open = credits.filter((credit) => {
-        const known = get(invoice.invoiceId, credit.transactionId);
+        const known = adopt(invoice.invoiceId, credit.transactionId);
         return !known || (known.state !== STATES.attached && known.state !== STATES.failed && known.attempts < MAX_ATTEMPTS);
       });
       for (const credit of open) {

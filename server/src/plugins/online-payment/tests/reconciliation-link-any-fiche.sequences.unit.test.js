@@ -1,5 +1,5 @@
 // specs/accounting/reconciliation-link-any-fiche.md rule 8 (judged together across batches, « Défaire » of any credit that took part)
-// and rule 8bis — a bounded generative harness over every bucket: seeded random sequences of links (one to three credits per batch,
+// and rule 18 — a bounded generative harness over every bucket: seeded random sequences of links (one to three credits per batch,
 // bank or Mollie, fee 0 or 35, covering or short, in or out of the period, three ways to reach the link), « Défaire » of any credit and
 // the redo of what was undone. After EVERY step: the preview says « couvert » exactly when the write marks the row perçue, what is linked
 // is what is stored, « Défaire » of the last batch gives the previous state back, no row stays perçue with money missing, and a credit the
@@ -150,7 +150,7 @@ function run(seed) {
 }
 
 for (const seed of SEEDS) {
-  test(`rule 8bis — sequence seed ${seed}`, () => {
+  test(`rule 18 — sequence seed ${seed}`, () => {
     const problems = run(seed);
     assert.deepEqual(problems, [], `failing seed ${seed} — replay with SEQ_SEED=${seed}\n${problems.join('\n')}`);
   });

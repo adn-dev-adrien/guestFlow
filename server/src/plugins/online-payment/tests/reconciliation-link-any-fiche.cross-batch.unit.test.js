@@ -1,4 +1,4 @@
-// specs/accounting/reconciliation-link-any-fiche.md rule 8 (judged together across batches) and rule 8bis — a row paid by a Mollie
+// specs/accounting/reconciliation-link-any-fiche.md rule 8 (judged together across batches) and rule 18 — a row paid by a Mollie
 // payment AND a bank credit linked in two batches: the second link completes it, whichever came first, and « Défaire » of ANY credit
 // that took part takes the mark back. Fictional data, dates relative to today.
 const test = require('node:test');
@@ -77,7 +77,7 @@ for (const bucket of Object.keys(BUCKETS)) for (const where of ['in', 'out']) fo
 
 // « Défaire » of either credit after a combined completion, in both orders.
 for (const bucket of ['balance', 'deposit', 'installment']) for (const where of ['in', 'out']) for (const first of ['m1', 'b1']) for (const undone of ['m1', 'b1']) {
-  test(`rule 8bis — ${bucket}, ${where} of the period, ${first} linked first, « Défaire » of ${undone}: the row is due again with its remainder expected`, () => {
+  test(`rule 18 — ${bucket}, ${where} of the period, ${first} linked first, « Défaire » of ${undone}: the row is due again with its remainder expected`, () => {
     const { ctx, id, ledgerKey, link, mollieCents } = setup({ bucket, where, fee: 0, gross: 50000, bank: 50000 });
     const second = first === 'm1' ? 'b1' : 'm1';
     const cents = { m1: mollieCents, b1: 50000 };

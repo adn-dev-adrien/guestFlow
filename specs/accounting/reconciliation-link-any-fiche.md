@@ -120,7 +120,7 @@ expected on that fiche and is linked by itself when Mollie pays it.
    first in first out, a pair posted at the row) and every bucket (deposit, balance, complement, end of stay,
    installment). **A bank credit and a Mollie credit paying one row in the same batch are judged together, in
    whatever order the pairs come** (2026-12-09, loop 2 b1): the preview counts the same bank lines of the row as
-   the write does, so both receipts read « couvert » exactly when the row is written perçue, and neither does when it stays due, including when the row is itself an open receipt of the period: the bank lines posted at it count in the remainder the Mollie receipt shows (97,20 € on a 1 000 € row short by a 900 € credit), 2026-12-09 pass 4.
+   the write does, so both receipts read « couvert » exactly when the row is written perçue, and neither does when it stays due, including when the row is itself an open receipt of the period: the bank lines posted at it count in the remainder the Mollie receipt shows (97,20 € on a 1 000 € row short by a 900 € credit), 2026-12-09 pass 4. **The same judgement holds across batches** (2026-12-09, loop 2 round 2): a Mollie payment linked first and the bank remainder linked in a later batch (or the reverse) complete the row exactly as one batch would, and « Défaire » of **any** credit that took part in completing the row takes the mark back (rule 18).
 9. **A linked row joins the reconciliation.** A fiche row that carries at least one bank line is a receipt
    of the reconciliation from then on, even when its stay is out of the period or the row is not one the
    reconciliation expects (rule 2 of §1). It shows on the page (« Rapprochés », or « En attente » while a
@@ -181,6 +181,16 @@ expected on that fiche and is linked by itself when Mollie pays it.
     those of rule 2 (with rule 3's wording), not only its open receipts. Every row is offered — a row whose
     remainder a receipt lists too included (its key is that receipt's key) — so the preview never blocks on
     « Choisir la ligne de la fiche » for want of a row.
+
+18. **One judgement of a row, for every write** (2026-12-09, loop 2 round 2: reconciliation-c1, c2). A fiche row that carries a Mollie
+    payment attached by hand (rule 10) is complete when `its bank lines + the payment's gross ≥ the row's expected amount` — the
+    `rowCompletion` of the controller counts the row's base lines, its `#immediat` lines, Mollie's fee and the reserve against the
+    expected amount, across batches. Every path uses it: the plan branch of a batch, a bank pair on the row, the fiche side's first in first
+    out, « Confirmer » and « Tout confirmer ». The fiche write names **every** credit whose line took part, so « Défaire » of any of them
+    (Mollie or bank, whichever came first) puts the row back to due with its remainder expected, and the preview — which counts every pair
+    left on the row's own receipt of the period, Mollie ones included, and counts a released reserve whole — reads « couvert » exactly
+    when the write marks the row perçue. A bounded generative suite (`…sequences.unit.test.js`, seeded sequences of links, « Défaire » and
+    redo over every bucket) holds these invariants after every step and prints the failing seed.
 
 **Edge cases**
 - A search token that is a booking number (`202609004`) finds that fiche alone.
@@ -273,6 +283,18 @@ Interactive mock: [`docs/specs/2026-11-30-reconciliation-link-any-fiche.html`](.
 - Scope: an out-of-period fiche contributes only its linked rows, no gap.
 - Undo: removes the split; refused with `RESERVE_LINKED` when the reserve is linked.
 - `ficheCredits` of an out-of-period fiche answers 200.
+
+### Server unit tests — `…/tests/reconciliation-link-any-fiche.short-mollie-payment.unit.test.js` (rule 8, loop 2 b1)
+- A Mollie payment smaller than the row leaves it due with its remainder expected, on every path, bucket and fee; a covering payment still completes it.
+
+### Server unit tests — `…/tests/reconciliation-link-any-fiche.mixed-bank-mollie.unit.test.js` (rule 8, loop 2 b1 and c2)
+- A bank credit and a Mollie credit on one row in one batch, in either order, in or out of the period, fiche-side FIFO included: preview == write; two Mollie credits with the unmatched one posted first.
+
+### Server unit tests — `…/tests/reconciliation-link-any-fiche.cross-batch.unit.test.js` (144 tests, rules 8 and 18)
+- Mollie partial then bank remainder in a second batch (and 1 cent short), every bucket × in/out × fee × path; « Défaire » of either credit after a combined completion, in both orders.
+
+### Server unit tests — `…/tests/reconciliation-link-any-fiche.sequences.unit.test.js` (320 seeded sequences, rule 18)
+- Random sequences of links (1–3 credits, bank or Mollie, fee 0/35, covering or short, three paths), « Défaire » of any credit and redo; after every step: preview == write, Σ linked == stored lines, « Défaire » of the last batch restores the previous state, no row perçue with money missing, no gap for a fully explained credit. `SEQ_SEED=<n>` replays one seed, `SEQ_RUNS=<n>` runs more.
 
 ### Server unit tests — `server/src/plugins/online-payment/tests/reconciliation-exact-amount-and-mollie-tranche.unit.test.js` (14 tests)
 - Rule 15: exact row proposed without text (perçue payout row, arrival complement), that row only; window edges (90 days before in, 91 out; 365 days after in, 366 out); at most 5, closest stay first; cancelled and devis excluded; null when no row matches; rule 4 dedupe; a text token restores rule 1 (`exactAmount: false`).
