@@ -7,7 +7,7 @@
 | **Created** | 2026-12-09 |
 | **Author** | Adrien |
 | **Related PR** | (link once opened) |
-| **Maquette** | `specs/payments/fiche-payment-coverage-maquette.html` |
+| **Maquette** | `docs/specs/2026-12-09-fiche-payment-coverage.html` |
 
 ---
 
