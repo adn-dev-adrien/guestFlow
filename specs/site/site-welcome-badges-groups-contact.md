@@ -424,6 +424,7 @@ No screen changes (rule 32).
       `question` case dropping dates (21, 28); honeypot; per-e-mail limit on the keyed hash, rows gone after 24 h
       and no address in the table (29, 31); e-mailed with Reply-To and the subject format (30); `503
       CONTACT_UNAVAILABLE` when notifications are off, SMTP missing or the send throws (31); read-only refusal (33).
+- [ ] `tests/public-contact-guests-wording.unit.test.js` — the guests refusal reads « Entre 1 et 99 personnes. » / « Between 1 and 99 people. » (24, 3 cases).
 - [ ] `tests/email-service-reply-to.unit.test.js` — `replyTo` on own SMTP and on the platform sender.
 - [ ] Plugin version checks: `node scripts/check-plugin-versions.mjs --base origin/master`, the SDK-line tests,
       `check-spec-coverage`.
