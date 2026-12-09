@@ -38,15 +38,14 @@ test('rule 3: the instances are the per-hour resources sold outside a stay, by n
   assert.deepEqual(subjectOn(db).instances(), [{ id: '2', name: 'Bain nordique' }, { id: '1', name: 'Sauna' }]);
 });
 
-test('rule 21: the card is a session, its sample written in the preview’s language with the resource’s name', () => {
+test('rule 21: the card is a session whose sample states the facts — the words are the app’s (guest-app rule 29)', () => {
   const db = dbWith([[2, 'Bain nordique', 'per_hour', 1]]);
   const { card } = subjectOn(db);
   assert.equal(card.kind, 'session');
-  assert.deepEqual(card.sample('2', 'fr'), {
-    resourceName: 'Bain nordique', dayLabel: 'sam. 13 déc.', timeLabel: '19:00–21:00', people: 4, state: 'upcoming', stateLabel: 'À venir', countdown: { label: 'Dans 2 h 15', seconds: 8100 },
+  assert.deepEqual(card.sample('2'), {
+    resourceName: 'Bain nordique', date: '2026-12-12', start: '19:00', end: '21:00', people: 4, state: 'upcoming', countdownSeconds: 8100,
   });
-  assert.deepEqual([card.sample('2', 'en').dayLabel, card.sample('2', 'en').stateLabel, card.sample('2', 'en').countdown.label], ['Sat 13 Dec', 'Upcoming', 'In 2 h 15']);
-  assert.equal(card.sample('99', 'fr').resourceName, '', 'a resource that is gone has no name to say');
+  assert.equal(card.sample('99').resourceName, '', 'a resource that is gone has no name to say');
 });
 
 test('rule 3: the modules offered are the bath set, « Ma séance » locked, four of them making a tile; the capability is the booklet alone', () => {

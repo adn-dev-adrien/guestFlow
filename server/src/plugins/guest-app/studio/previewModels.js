@@ -12,6 +12,8 @@
 
 const stayModules = require('../modules');
 const bathModules = require('../bathModules');
+const labels = require('../orderLabels');
+const { countdownLabel, STATE_LABELS } = require('../controllers/bathSessionController');
 const { mediaView } = require('../models/mediaModel');
 const { StudioError, invoke } = require('./util');
 const { listFor } = require('./fieldTypes/shopItems');
@@ -78,6 +80,21 @@ function createPreviewModels({
     return stayModules.shownModules(modules, facts, 'stay', 'fr').map((m) => m.key);
   }
 
+  /** rule 29 — a session card is worded here, with the very functions the app's `/session` uses; the provider only says the facts (`{ date, start, end, state, countdownSeconds, … }`). */
+  function sessionCardOf({
+    date, start, end, state, countdownSeconds, ...rest
+  }, lang) {
+    const words = STATE_LABELS[lang] || STATE_LABELS.fr;
+    return {
+      ...rest,
+      dayLabel: labels.dayLabel(date, lang),
+      timeLabel: `${labels.timeLabel(start, lang)}–${labels.timeLabel(end, lang)}`,
+      state,
+      stateLabel: words[state],
+      countdown: { label: countdownLabel(countdownSeconds, lang), seconds: countdownSeconds },
+    };
+  }
+
   /** rules 19-22 — the home of the place on the draft's `effective` values. */
   function home(frame, effective, lang) {
     const { card } = frame.subject;
@@ -96,7 +113,7 @@ function createPreviewModels({
       hero: heroOf(effective.heroMediaId),
       eyebrow: frame.name,
       greeting: GREETING[lingo],
-      card: { kind: card.kind, ...card.sample(frame.id, lingo) },
+      card: { kind: card.kind, ...(card.kind === 'session' ? sessionCardOf(card.sample(frame.id, lingo), lingo) : card.sample(frame.id, lingo)) },
       tiles: tiles.map(({ key, label }) => ({
         key, label, icon: catalogue.MODULES.find((m) => m.key === key).icon, external: key === 'gate' || (key === 'soliomap' && !['1', 1, true].includes(settingsStore().get('soliomapEmbed'))),
       })),

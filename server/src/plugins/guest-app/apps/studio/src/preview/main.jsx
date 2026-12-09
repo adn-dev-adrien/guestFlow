@@ -5,5 +5,8 @@ import { createRoot } from 'react-dom/client';
 import PreviewApp from './PreviewApp';
 import '@guest/styles.css';
 import './preview.css';
+import { installChunkReload } from '../utils/chunkReload';
+
+installChunkReload();
 
 createRoot(document.getElementById('root')).render(<StrictMode><PreviewApp /></StrictMode>);

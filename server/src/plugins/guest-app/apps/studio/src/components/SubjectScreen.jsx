@@ -248,7 +248,7 @@ function ScreenBody({
     const toggle = section.fields.find((f) => f.key === section.toggle);
     const description = section.description && typeof section.description === 'object' ? (draft[section.toggle] ? section.description.on : section.description.off) : section.description;
     const view = { ...section, description };
-    if (!toggle && visible.length === 1 && isBare(visible[0])) return <Box key={section.key} sx={{ display: 'grid', gap: 2, minWidth: 0 }}>{render(visible[0], view)}</Box>;
+    if (!toggle && visible.length === 1 && isBare(visible[0])) return <Box key={section.key} sx={{ display: 'grid', gap: 2, gridTemplateColumns: 'minmax(0,1fr)', minWidth: 0 }}>{render(visible[0], view)}</Box>;
     const row = visible.some((f) => f.type === 'action') ? visible.filter((f) => f.type === 'action' || (f.type === 'readOnly' && f.value && typeof f.value === 'object')) : [];
     const rest = visible.filter((f) => !row.includes(f));
     const twoColumns = rest.filter(isCompact).length >= 2;

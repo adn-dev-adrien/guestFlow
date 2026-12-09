@@ -13,6 +13,7 @@ const sdk = require('../../sdk');
 const { isLiveStay } = require('../currentStay');
 const { timeLabel } = require('../homeHighlight');
 const { stayLinkUrl } = require('../qrPoster');
+const { MISSING: MISSING_APP_ADDRESS } = require('../appAddress');
 
 const { computeWindow } = sdk.coreModule('stayWindow');
 
@@ -38,7 +39,7 @@ function buildStayLinksController({
     }
     if (!lodgings().findEnabled(stay.propertyId)) return { status: 409, error: 'Ce logement n’est pas dans l’application clients.' };
     const host = guestHost();
-    if (!host) return { status: 409, error: 'Il manque l’adresse de l’application (Paramètres › Intégrations).' };
+    if (!host) return { status: 409, error: MISSING_APP_ADDRESS };
     return { stay, host };
   }
 

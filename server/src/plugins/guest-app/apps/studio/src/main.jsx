@@ -12,6 +12,9 @@ import '@fontsource/source-serif-4/600.css';
 import '@fontsource/source-serif-4/700.css';
 import theme from '@guestflow/theme';
 import App from './App';
+import { installChunkReload } from './utils/chunkReload';
+
+installChunkReload();
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

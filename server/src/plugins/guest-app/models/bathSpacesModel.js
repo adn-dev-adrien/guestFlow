@@ -15,6 +15,9 @@ const parseJson = (text) => {
   try { return text ? JSON.parse(text) : null; } catch { return null; }
 };
 
+/** A space exists for the Studio and works for a guest only while its resource is sold outside a stay (guest-app-studio-subject-interface rule 30). */
+const SOLD_OUTSIDE = "priceType = 'per_hour' AND sellableExternally = 1";
+
 const isUrl = (value) => typeof value === 'string' && /^https:\/\/[^\s]{1,300}$/.test(value);
 
 /** The scope id the booklet and the shop use for a resource's space. */
@@ -46,14 +49,14 @@ function createBathSpacesModel(db) {
   /** Every hourly resource sold outside a stay, with its space (off when it has none). */
   function listAll() {
     const values = subjectValues.all(TYPE);
-    return db.prepare("SELECT id, name FROM resources WHERE priceType = 'per_hour' AND sellableExternally = 1 ORDER BY name").all()
+    return db.prepare(`SELECT id, name FROM resources WHERE ${SOLD_OUTSIDE} ORDER BY name`).all()
       .map((resource) => toSpace(resource, values.get(String(resource.id)) || {}));
   }
 
   /** The switched-on spaces, in the Studio's order (by name): what a demo session can show (specs/guest-app/guest-app-demo-mode.md rule 24). */
   function listEnabled() {
     const values = subjectValues.all(TYPE);
-    return db.prepare("SELECT id, name FROM resources WHERE priceType = 'per_hour' ORDER BY name, id").all()
+    return db.prepare(`SELECT id, name FROM resources WHERE ${SOLD_OUTSIDE} ORDER BY name, id`).all()
       .filter((resource) => (values.get(String(resource.id)) || {}).enabled)
       .map((resource) => toSpace(resource, values.get(String(resource.id))));
   }
@@ -65,7 +68,8 @@ function createBathSpacesModel(db) {
 
   /** The space of a resource when it is switched on, else null. */
   function findEnabled(resourceId) {
-    const space = get(resourceId);
+    const resource = db.prepare(`SELECT id, name FROM resources WHERE id = ? AND ${SOLD_OUTSIDE}`).get(Number(resourceId));
+    const space = resource ? toSpace(resource, valuesOf(resourceId)) : null;
     return space && space.enabled ? space : null;
   }
 

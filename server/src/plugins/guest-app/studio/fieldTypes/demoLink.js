@@ -7,7 +7,7 @@
 
 const { StudioError, invoke } = require('../util');
 
-const UNAVAILABLE = 'Il manque l’adresse de l’application (Paramètres › Intégrations).';
+const { TO_FILL: UNAVAILABLE } = require('../../appAddress');
 
 async function current(frame, handler) {
   const { status, body } = await invoke(handler, {});

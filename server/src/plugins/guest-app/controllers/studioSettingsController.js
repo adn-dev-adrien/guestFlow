@@ -19,6 +19,7 @@ const {
 } = require('../settings');
 const { estateOf, positionText } = require('../places');
 const { demoLinkUrl } = require('../qrPoster');
+const { MISSING: MISSING_APP_ADDRESS } = require('../appAddress');
 
 const KEYS = Object.freeze(['appName', 'guestHost', 'soliomapUrl', 'soliomapEmbed', 'maxOrderTotal', 'fulfilment', 'pickupPlace', 'estatePosition', 'arrivalName', 'arrivalPosition', 'arrivalGooglePlaceId']);
 const ARRIVAL_KEYS = Object.freeze(['arrivalName', 'arrivalPosition', 'arrivalGooglePlaceId']);
@@ -139,7 +140,7 @@ function buildStudioSettingsController({
     return res.json({ url, qrDataUri: await QRCode.toDataURL(url, { margin: 1, width: 440, errorCorrectionLevel: 'M' }), createdAt: link.createdAt });
   }
 
-  const noHost = (res) => res.status(409).json({ error: 'Il manque l’adresse de l’application (Paramètres › Intégrations).' });
+  const noHost = (res) => res.status(409).json({ error: MISSING_APP_ADDRESS });
 
   async function demoLinkRead(req, res, next) {
     try {

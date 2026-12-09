@@ -40,14 +40,14 @@ test('rules 19, 21: the home model of a lodging — brand, hero, greeting, tabs,
   assert.equal((await preview('lodging', 1, 'infos', {})).body.model.hero.url, null, 'no photo: the Studio draws the estate’s aerial view');
 }));
 
-test('rule 21: a bath’s card is a session sample, the provider’s words, « Mon bain » as the brand', run(async ({ preview }) => {
+test('rule 21 + rule 29 (December loop, studio-3): a bath’s card is a session sample worded by the app’s own functions (« 19 h–21 h », « Coming up »), « Mon bain » as the brand', run(async ({ preview }) => {
   const { model } = (await preview('bath', 5, 'infos', {})).body;
   assert.deepEqual(model.card, {
-    kind: 'session', resourceName: 'Bain nordique', dayLabel: 'sam. 13 déc.', timeLabel: '19:00–21:00', people: 4, state: 'upcoming', stateLabel: 'À venir', countdown: { label: 'Dans 2 h 15', seconds: 8100 },
+    kind: 'session', resourceName: 'Bain nordique', dayLabel: 'sam. 12 déc.', timeLabel: '19 h–21 h', people: 4, state: 'upcoming', stateLabel: 'À venir', countdown: { label: 'Dans 2 h 15', seconds: 8100 },
   });
   assert.deepEqual([model.brand.sub, model.eyebrow, model.greeting], ['Mon bain', 'Bain nordique', 'Bonjour Marie']);
   const en = (await preview('bath', 5, 'infos', {}, { lang: 'en' })).body.model;
-  assert.deepEqual([en.card.dayLabel, en.card.stateLabel, en.card.countdown.label], ['Sat 13 Dec', 'Upcoming', 'In 2 h 15']);
+  assert.deepEqual([en.card.dayLabel, en.card.stateLabel, en.card.countdown.label], ['Sat 12 Dec', 'Coming up', 'In 2 h 15']);
 }));
 
 test('rule 20: a module without its prerequisite is not a tile in the preview, and the draft’s modules decide the order', run(async ({ preview, db, put, screen, fieldOf }) => {
@@ -108,8 +108,6 @@ test('rule 20: the bath’s tiles equal « Mon bain »’s `/me/session` — the
     },
   });
   try {
-    ctx.db.exec('ALTER TABLE resources ADD COLUMN sellableExternally INTEGER DEFAULT 0');
-    ctx.db.prepare('UPDATE resources SET sellableExternally = 1').run();
     const stored = (await ctx.call('GET', `/api/guest-app/studio/subjects/bath/${RESOURCE_ID}/screens/modules`)).body.sections[0].fields[0].value;
     assert.deepEqual(stored.map((m) => [m.key, m.on]), [['session', true], ['gate', true], ['shop', true], ['booklet', true], ['orders', true], ['contacts', false]]);
     ctx.spaces.save(RESOURCE_ID, { contacts: [{ name: 'Accueil', phone: '0475000000' }] }, new Date('2099-01-01T00:00:00Z'));
@@ -218,7 +216,7 @@ test('the engine is subject-agnostic: a sauna declared with nothing but a declar
     group: 'places',
     order: 30,
     instances: () => [{ id: '7', name: 'Sauna du jardin' }],
-    card: { kind: 'session', sample: () => ({ resourceName: 'Sauna du jardin', dayLabel: 'x', timeLabel: 'y', people: 1, state: 'upcoming', stateLabel: 'À venir', countdown: { label: 'z', seconds: 1 } }) },
+    card: { kind: 'session', sample: () => ({ resourceName: 'Sauna du jardin', date: '2026-12-12', start: '10:00', end: '11:30', people: 1, state: 'upcoming', countdownSeconds: 60 }) },
     modules: { offered: ['session', 'booklet'], locked: ['session'], tiles: ['booklet'] },
   };
   const db = null;
