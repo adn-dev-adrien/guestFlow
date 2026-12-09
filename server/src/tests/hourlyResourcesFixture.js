@@ -31,10 +31,10 @@ function withdrawHourlyResources() {
  * (`validateSessions`) is never exercised. Call after `liveHourlyResources()` (which resets the registry) with the suite's `db`.
  */
 function registerHourlySlotFulfilment(db) {
-  const migrations = require('../plugins/hourly-resources/migrations');
-  const { createScheduler } = require('../plugins/hourly-resources/scheduler');
-  const { createSlotAvailability } = require('../plugins/hourly-resources/slotAvailability');
-  const { createBathFulfilment } = require('../plugins/hourly-resources/bathFulfilment');
+  const migrations = optionalPlugin(() => require('../plugins/hourly-resources/migrations'));
+  const { createScheduler } = optionalPlugin(() => require('../plugins/hourly-resources/scheduler'));
+  const { createSlotAvailability } = optionalPlugin(() => require('../plugins/hourly-resources/slotAvailability'));
+  const { createBathFulfilment } = optionalPlugin(() => require('../plugins/hourly-resources/bathFulfilment'));
   migrations.createTables(db);
   ['bookingsV2', 'bookingsV3', 'bookingsV4', 'bookingsV5', 'bookingsV6', 'bookingsV7', 'bookingsFichePricing', 'bookingsBuckets'].forEach((step) => migrations[step](db, () => 0));
   const scheduler = createScheduler(db);

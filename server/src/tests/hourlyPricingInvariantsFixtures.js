@@ -2,9 +2,10 @@
 // the seeded generator, the far-year calendar, the random hourly resources and sessions, and the pricer the planning calls. No test lives here.
 process.env.TZ = 'Europe/Paris';
 const sdk = require('../plugins/sdk');
-const head = require('../plugins/hourly-resources/bookingPricing');
-const { periodOf, windowOf } = require('../plugins/hourly-resources/weekendWindow');
-const { quoteSession } = require('../plugins/hourly-resources/sessionQuote');
+const { optionalPlugin } = require('../plugins/sdk/testing');
+const head = optionalPlugin(() => require('../plugins/hourly-resources/bookingPricing'));
+const { periodOf, windowOf } = optionalPlugin(() => require('../plugins/hourly-resources/weekendWindow'));
+const { quoteSession } = optionalPlugin(() => require('../plugins/hourly-resources/sessionQuote'));
 const { FAR_YEAR } = require('./farYearFixture');
 
 // ---------------------------------------------------------------------------------------------------------------- seeded randomness
