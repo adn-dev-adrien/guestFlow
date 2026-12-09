@@ -51,7 +51,6 @@ export const TEXTS = Object.freeze({
     resend: 'Renvoyer le mail', pdf: 'Télécharger le bon', print: 'Imprimer…', printTitle: 'Imprimer le bon', extend: 'Prolonger', cancel: 'Annuler le bon', delete: 'Supprimer le bon', adjust: 'Corriger le solde',
     campaign: 'Campagne', contents: 'Contenu', equipment: 'Équipement', oneShot: 'Bon sur mesure', unused: 'Part non utilisée', usedOn: 'Utilisé le', booking: 'Fiche du passage',
     notDownloadable: 'Ce bon est utilisé, expiré ou annulé : il ne peut plus être téléchargé ni renvoyé.',
-    cancelNotAllowed: 'Ce bon a déjà servi : il ne peut plus être annulé.',
     refundDue: (amount) => `À rembourser ${amount}`, refundSettle: 'Marquer remboursé', refundSettled: 'Remboursement marqué comme effectué.',
     refundDone: (amount, day) => `${amount} remboursés le ${day}`, noRefund: 'Aucun remboursement : bon offert.',
     cancelReason: 'Motif de l’annulation',

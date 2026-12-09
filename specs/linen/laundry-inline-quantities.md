@@ -13,7 +13,7 @@
 
 ## 1. Context
 
-The « + » of a laundry card opens a dialog of seven signed differences. The operator counts bags, not
+The « + » of a laundry card opens a dialog of signed differences. The operator counts bags, not
 differences: to bring 5 sheets when the card says 3 he types +2, in a window that shows neither figure.
 
 ## 2. Goal
@@ -27,8 +27,8 @@ figure itself, in place, with « − » and « + ».
    « À récupérer », « Encore à la blanchisserie » and « Disponible après ce dépôt » stay computed and read-only.
 2. **The « + » becomes a pencil** (« Modifier les quantités »). It switches the card to editing, where each
    line reads `− n +`; it then shows a check (« Terminer »). No dialog.
-3. **Reading shows the non-zero types; editing shows all seven**, so a missing type can be added. Bath mats
-   at stock 0 are left out, as they are untracked.
+3. **Reading shows the non-zero types; editing shows all eight**, so a missing type can be added. Bath mats
+   and bathrobes at stock 0 are left out, as they are untracked.
 4. **The figure edited is the total**, an integer from 0 to 999, typed or stepped. The server derives and
    stores the difference in the existing signed manual line.
 5. **Saved on its own** after a short pause; the figure moves at once. A failed save restores the server's
@@ -77,14 +77,14 @@ no difference; a target above 0 compensates, so the card shows exactly the figur
 - `PUT /api/laundry/drop-off/:date` — `{ counts: { doubleBeds: 5, largeTowels: null } }`: the totals to
   bring; `null` = back to the computed quantity; absent = untouched. 400 on an invalid date, type or count;
   409 when the date is not a trip or is skipped. Returns `{ dropOff, dropOffComputed, manualAddition }`.
-  Counts are plain integers 0..999 or `null`, types are the seven block keys, `counts` is a non-empty plain object
+  Counts are plain integers 0..999 or `null`, types are the eight block keys (bathrobes included), `counts` is a non-empty plain object
   (400 `INVALID_COUNTS`); the date window is the manual-additions one (400 `INVALID_DATE` / `DATE_OUTSIDE_WINDOW`; a date
   with a stored line is edited whatever its day); 409 `NOT_A_LAUNDRY_TRIP` / `LAUNDRY_TRIP_SKIPPED`. Per type the stored
   line is `target − raw`, `raw` being the UNFLOORED window sum of the reservations and of the manual lines of the OTHER
   dates in `(prevTrip, date]`; target 0 stores `−max(0, raw)`, `null` stores 0, a target equal to the figure shown leaves
   the type untouched. The touched types are merged in one transaction; an all-zero line deletes the row.
 - `GET /api/planning/laundry/days` — each card gains `dropOffComputed` (`max(0, raw)`, `null` on a skipped trip) and
-  `editableTypes` (the seven types, `bathMats` only when tracked: stock above 0), ready to render.
+  `editableTypes` (the eight types, `bathMats` and `bathrobes` only when tracked: stock above 0), ready to render.
 
 ## 5. Data model
 
