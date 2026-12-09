@@ -545,7 +545,7 @@ const MAX_SHARED_CONTACTS = 20;
 const textOf = (value) => (typeof value === 'string' ? value.trim() : '');
 // A phone typed as a number in the Studio is the same phone as text; any other non-text value is not a value.
 const fieldText = (value) => (typeof value === 'number' && Number.isFinite(value) ? String(value) : value);
-// Rule 20 — « 06 12 », « +33 6 12 » and « 0033 6 12 » are one number: a French number is compared by its national form.
+// Rule 20 — « 06 12 », « +33 6 12 » and « 0033 6 12 » are one number: a French number is compared by its international digits (phoneDigits.internationalDigits).
 const phoneKey = internationalDigits;
 const contactKey = (c) => `${c.name.toLowerCase()}|${phoneKey(c.phone)}`;
 

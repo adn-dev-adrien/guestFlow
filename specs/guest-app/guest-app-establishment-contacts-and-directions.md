@@ -118,7 +118,7 @@ change; each lodging and each bath switches the « Venir au domaine » card on o
     never overwritten):
     - contacts: every `lodging` instance's `contacts` (properties in their display order), then every `bath`
       instance's, read from `guest_app_subject_values`; duplicates (same trimmed lower-case name and same phone
-      digits, a French number compared by its national form, rule 20) collapse into the first, whose empty fields take the later ones' values; more than 20 distinct → the
+      digits, a French number compared by its international digits (phoneDigits.internationalDigits), rule 20) collapse into the first, whose empty fields take the later ones' values; more than 20 distinct → the
       first 20, the rest named in the update log;
     - `arrivalName`, `arrivalGooglePlaceId` copied as they are;
     - position: `arrivalPosition`, normalised to « lat, lng », goes to `companyPosition` when that is empty; when both

@@ -52,7 +52,7 @@ function countdownLabel(seconds, lang) {
 // Rule 18 — the guest app never says « note » or « séjour »: an order paid on the spot reads « À régler sur place ».
 const PAY_WORDS = Object.freeze({
   fr: { onSite: 'Régler sur place', dueOnSite: 'À régler sur place', free: 'Offerte', closed: 'Les commandes sont closes.' },
-  en: { onSite: 'Pay on site', dueOnSite: 'To pay on site', free: 'Included', closed: 'Orders are closed.' },
+  en: { onSite: 'Pay on site', dueOnSite: 'To pay on site', free: 'Complimentary', closed: 'Orders are closed.' },
 });
 
 const STATE_LABELS = Object.freeze({
