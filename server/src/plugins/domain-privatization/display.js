@@ -53,6 +53,15 @@ function createDisplay({ db, model }) {
     return rows.length ? rows : null;
   }
 
+  // A fresh instance's property carries `pendingFacts` (guest-email-texts-made-simple rule 28); a database without the column has none pending.
+  function pendingCautionAmong(ids) {
+    try {
+      return db.prepare(`SELECT pendingFacts FROM properties WHERE id IN (${ids.map(() => '?').join(',')})`).all(...ids).some((p) => pendingFactsOf(p).has('caution'));
+    } catch {
+      return false;
+    }
+  }
+
   // Multi-property-stays rule 19 — the caution of a composed stay: the sum of the cautions of its occupied or chosen properties; 0 (unsaid) as soon as
   // ONE of them has its caution still « à compléter » — the same rule for the lead and every other property.
   function cautionOf(_db, reservationId) {
@@ -60,7 +69,7 @@ function createDisplay({ db, model }) {
     if (!stored) return null;
     const known = new Map(model.establishmentProperties().map((p) => [p.id, p]));
     const occupied = stored.properties.filter((p) => p.occupied).map((p) => known.get(p.propertyId)).filter(Boolean);
-    if (occupied.some((p) => pendingFactsOf(p).has('caution'))) return 0;
+    if (occupied.length && pendingCautionAmong(occupied.map((p) => p.id))) return 0;
     return occupied.reduce((sum, p) => sum + p.defaultCautionAmount, 0);
   }
 

@@ -15,13 +15,13 @@ function createModel(db) {
 
   // Every property of the establishment, the largest first, ties by name (rules 2, 5, 28).
   function establishmentProperties() {
-    return stmt('SELECT id, name, maxGuests, maxBabies, singleBeds, doubleBeds, defaultCautionAmount, pendingFacts, defaultCheckIn, defaultCheckOut FROM properties')
+    return stmt('SELECT id, name, maxGuests, maxBabies, singleBeds, doubleBeds, defaultCautionAmount, defaultCheckIn, defaultCheckOut FROM properties')
       .all()
       .map((p) => ({ ...p, maxGuests: Number(p.maxGuests) || 2 }))
       .sort(byCapacity)
       .map((p) => ({
         id: Number(p.id), name: p.name, maxGuests: p.maxGuests, maxBabies: Number(p.maxBabies) || 0,
-        singleBeds: Number(p.singleBeds) || 0, doubleBeds: Number(p.doubleBeds) || 0, defaultCautionAmount: Number(p.defaultCautionAmount) || 0, pendingFacts: p.pendingFacts || '',
+        singleBeds: Number(p.singleBeds) || 0, doubleBeds: Number(p.doubleBeds) || 0, defaultCautionAmount: Number(p.defaultCautionAmount) || 0,
         defaultCheckIn: p.defaultCheckIn || '15:00', defaultCheckOut: p.defaultCheckOut || '10:00',
       }));
   }
