@@ -6,9 +6,9 @@ import { ThemeProvider } from '@mui/material/styles';
 import theme from '../../theme';
 import PricingSummary from '../PricingSummary';
 
-const acompte = { paymentKey: 'bucket:deposit', label: 'Acompte', paidAt: '2026-12-01', amountCents: 9000 };
-const solde = { paymentKey: 'bucket:balance', label: 'Solde', paidAt: '2026-12-08', amountCents: 2100 };
-const stay = { paymentKey: 'settlement:9', label: 'Séjour entier', paidAt: '2026-12-09', amountCents: 500 };
+const acompte = { paymentKey: 'bucket:deposit', label: 'Acompte', paidAt: '2026-12-01', amountCents: 9000 };  // date-literal-ok: pure function over stored dates, nothing compares them with today
+const solde = { paymentKey: 'bucket:balance', label: 'Solde', paidAt: '2026-12-08', amountCents: 2100 };  // date-literal-ok: pure function over stored dates, nothing compares them with today
+const stay = { paymentKey: 'settlement:9', label: 'Séjour entier', paidAt: '2026-12-09', amountCents: 500 };  // date-literal-ok: pure function over stored dates, nothing compares them with today
 const cov = (lineId, state, settledCents, totalCents, payments) => ({
   lineId, state, settledCents, totalCents, payments,
 });

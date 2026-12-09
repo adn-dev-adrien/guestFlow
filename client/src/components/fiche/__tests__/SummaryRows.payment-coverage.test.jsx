@@ -8,9 +8,9 @@ import theme from '../../../theme';
 import { SummaryCard, SummaryRow, CoverageFrame } from '../SummaryRows';
 import PaymentCoverageChips from '../PaymentCoverageChips';
 
-const card = { paymentKey: 'standalone-payment:2', label: 'CB', paidAt: '2026-12-12', amountCents: 800 };
-const voucher = { paymentKey: 'standalone-payment:1', label: 'Bon BN-2412', paidAt: '2026-12-08', amountCents: 4500 };
-const cash = { paymentKey: 'standalone-payment:3', label: 'Espèces', paidAt: '2026-12-12', amountCents: 2000 };
+const card = { paymentKey: 'standalone-payment:2', label: 'CB', paidAt: '2026-12-12', amountCents: 800 };  // date-literal-ok: pure function over stored dates, nothing compares them with today
+const voucher = { paymentKey: 'standalone-payment:1', label: 'Bon BN-2412', paidAt: '2026-12-08', amountCents: 4500 };  // date-literal-ok: pure function over stored dates, nothing compares them with today
+const cash = { paymentKey: 'standalone-payment:3', label: 'Espèces', paidAt: '2026-12-12', amountCents: 2000 };  // date-literal-ok: pure function over stored dates, nothing compares them with today
 
 const session = {
   lineId: 1, state: 'paid', settledCents: 4500, totalCents: 4500, payments: [voucher],

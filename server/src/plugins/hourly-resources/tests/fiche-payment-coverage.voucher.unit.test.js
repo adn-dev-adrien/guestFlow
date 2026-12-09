@@ -31,7 +31,7 @@ const summary = () => fx.fiche.pageOf(fx.bookings.rawById(answer.bookingId)).sum
 test('rules 4-5 — the session and the option the voucher covered are paid by « Bon cadeau »', () => {
   const { session, options } = summary();
   assert.equal(session.coverage.state, 'paid');
-  assert.deepEqual(session.coverage.payments.map((p) => [p.label, p.amountCents, p.paidAt]), [['Bon cadeau', 9500, '2026-11-15']]);
+  assert.deepEqual(session.coverage.payments.map((p) => [p.label, p.amountCents, p.paidAt]), [['Bon cadeau', 9500, '2026-11-15']]);  // date-literal-ok: pure function over stored dates, nothing compares them with today
   assert.equal(options[0].coverage.state, 'paid');
   assert.deepEqual(options[0].coverage.payments.map((p) => [p.label, p.amountCents]), [['Bon cadeau', fx.optionCents(board)]]);
 });
