@@ -57,7 +57,7 @@ jobs:
           fetch-depth: 0
 
       - name: 📦 Setup Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
 
@@ -101,7 +101,7 @@ jobs:
           fetch-depth: 0
 
       - name: 📦 Setup Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           cache: npm
           cache-dependency-path: |
@@ -176,7 +176,7 @@ jobs:
           ref: ${{ inputs.ref || github.ref }}
 
       - name: 📦 Setup Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           # Node comes from .nvmrc, like every other job (test-suite-overhaul rule 28): freshness is
           # tested by node-canary.yml, not by every pull request.
@@ -219,7 +219,7 @@ jobs:
           ref: ${{ inputs.ref || github.ref }}
 
       - name: 📦 Setup Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           # Node comes from .nvmrc, like every other job (test-suite-overhaul rule 28): freshness is
           # tested by node-canary.yml, not by every pull request.
@@ -255,7 +255,7 @@ jobs:
           ref: ${{ inputs.ref || github.ref }}
 
       - name: 📦 Setup Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           cache: npm
           cache-dependency-path: |
@@ -287,7 +287,7 @@ jobs:
           ref: ${{ inputs.ref || github.ref }}
 
       - name: 📦 Setup Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           cache: npm
           cache-dependency-path: |
@@ -319,7 +319,7 @@ jobs:
           ref: ${{ inputs.ref || github.ref }}
 
       - name: 📦 Setup Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           cache: npm
           cache-dependency-path: |
@@ -355,7 +355,7 @@ jobs:
           ref: ${{ inputs.ref || github.ref }}
 
       - name: 📦 Setup Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           cache: npm
           cache-dependency-path: |
