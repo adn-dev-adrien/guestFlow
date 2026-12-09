@@ -15,9 +15,12 @@
  * `discountAmountOf({ subtotal, finalPrice })` is what the discounts took off a stay. `normalizeDiscountPercent` clamps a typed percentage to 0..100; `normalizeCustomPrice` reads a typed manual price
  * (`null` when empty).
  *
+ * `validateStayDiscount({ mode, value, baseCents })` judges the operator's stay discount line (specs/devis/devis-discount-line.md rules 3-5): `{ request, amountCents, error }`;
+ * `stayDiscountDisplayLabel` words it (rule 9). The step that applies it is `steps/stayDiscount.js`; it shares the amount over its base with `allocateDiscount`.
+ *
  * Pure: no DB, no clock, no settings.
  */
-const { roundMoney, toCents, fromCents, allocateCents } = require('./money');
+const { roundMoney, toCents, fromCents, allocateCents, frenchEuros, NBSP } = require('./money');
 
 // Rule 16: the fixed amount of a stay discount is stored in whole cents; anything that is not a positive amount is no amount (NULL).
 function discountAmountCentsOf(value) {
@@ -51,6 +54,62 @@ function coveredLines(lines = []) {
     && Number(line.settledCents || 0) <= 0
     && Number(line.totalCents || 0) > 0
     && STAY_SOURCES.includes(line.source || 'fiche'));
+}
+
+// ---- The stay discount line (specs/devis/devis-discount-line.md rules 1-5, 9) ----
+
+const STAY_DISCOUNT_MODES = ['percent', 'amount'];
+const STAY_DISCOUNT_LABEL_MAX = 60;
+const STAY_DISCOUNT_INVALID = 'Saisissez un nombre positif, deux décimales au plus';
+
+// A typed rate or amount, as a number: a blank is no value (null), anything that is not a plain number is NaN.
+function stayDiscountNumber(value) {
+  if (value === undefined || value === null) return null;
+  if (typeof value === 'string') {
+    const text = value.trim().replace(',', '.');
+    return text === '' ? null : (/^-?\d+(\.\d+)?$/.test(text) ? Number(text) : Number.NaN);
+  }
+  return typeof value === 'number' ? value : Number.NaN;
+}
+
+const hasAtMostTwoDecimals = (value) => Math.abs(value * 100 - Math.round(value * 100)) < 1e-6;
+
+function stayDiscountLabelOf(label) {
+  return String(label == null ? '' : label).trim().slice(0, STAY_DISCOUNT_LABEL_MAX);
+}
+
+// « 10 », « 7,5 », « 12,25 »: the rate as a person writes it.
+function stayDiscountRateText(value) {
+  return String(roundMoney(value)).replace('.', ',');
+}
+
+/**
+ * Rules 1-5: judges the discount typed on a stay against its base (in cents) and says what it takes off.
+ * `{ mode, value, baseCents }` → `{ request, amountCents, error }`: `request` is `{ mode, value }` normalised (null when there is no
+ * discount: empty or 0), `amountCents` what comes off (0 when none or refused), `error` is `{ code, message }` or null.
+ * A percentage is `0 < v ≤ 100`, two decimals at most, rounded half up to the cent; an amount is `0 < v ≤ base`, never clamped.
+ */
+function validateStayDiscount({ mode, value, baseCents = 0 } = {}) {
+  const number = stayDiscountNumber(value);
+  if (number === null || number === 0) return { request: null, amountCents: 0, error: null };
+  const refuse = (code, message) => ({ request: { mode, value: number }, amountCents: 0, error: { code, message } });
+  if (!Number.isFinite(number) || number < 0 || !STAY_DISCOUNT_MODES.includes(mode) || !hasAtMostTwoDecimals(number)) {
+    return refuse('STAY_DISCOUNT_INVALID', STAY_DISCOUNT_INVALID);
+  }
+  const base = Math.max(0, Math.round(Number(baseCents) || 0));
+  if (mode === 'percent') {
+    if (number > 100) return refuse('STAY_DISCOUNT_PERCENT_ABOVE_100', `Au plus 100${NBSP}%`);
+    return { request: { mode, value: number }, amountCents: Math.floor((base * Math.round(number * 100) + 5000) / 10000), error: null };
+  }
+  const cents = Math.round(number * 100);
+  if (cents > base) return refuse('STAY_DISCOUNT_ABOVE_BASE', `Au plus ${frenchEuros(fromCents(base))}, le montant du séjour hors taxe de séjour`);
+  return { request: { mode, value: number }, amountCents: cents, error: null };
+}
+
+// What the guest reads on the line: the operator's label (« Réduction » when none), the rate appended in percent mode (rule 9).
+function stayDiscountDisplayLabel({ mode, value, label }, fallback = 'Réduction') {
+  const text = stayDiscountLabelOf(label) || fallback;
+  return mode === 'percent' ? `${text} (${stayDiscountRateText(value)}${NBSP}%)` : text;
 }
 
 function allocateDiscount({ discount = {}, accommodation = 0, lines = [] } = {}) {
@@ -151,6 +210,12 @@ module.exports = {
   discountAmountOf,
   discountAmountCentsOf,
   fixedDiscountEuros,
+  validateStayDiscount,
+  stayDiscountDisplayLabel,
+  stayDiscountLabelOf,
+  stayDiscountRateText,
+  STAY_DISCOUNT_MODES,
+  STAY_DISCOUNT_LABEL_MAX,
   normalizeDiscountPercent,
   normalizeCustomPrice,
 };

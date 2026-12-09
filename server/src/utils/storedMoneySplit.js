@@ -11,6 +11,7 @@
 const { resolveMidStaySplit, storedMidStayLines, extraLineKey } = require('./midStayExtras');
 const { parseRemovedLineContribs } = require('./removedLineContribs');
 const { splitTtc } = require('./pricing/vat');
+const { storedStayDiscount, netStayDiscountLines } = require('./stayDiscountStored');
 
 function nz(value) { return value == null ? 0 : Number(value); }
 const { roundMoney: round2 } = require('./pricing/money');
@@ -55,18 +56,27 @@ function buildPerLineData(database, row) {
     ...removed.flatMap((l) => [l.acompteContribTtc, l.soldeContribTtc]),
   ].some((v) => v != null);
 
+  // specs/devis/devis-discount-line.md rule 7 — the stay discount's shares come off their family's revenue: a stay that has one books
+  // each family net of its own share, the accommodation being what the final price leaves.
+  const discount = storedStayDiscount(row);
+  const netOptions = discount ? netStayDiscountLines([...optionLines, ...customOptionLines], discount.optionsCents) : null;
+  const netResources = discount ? netStayDiscountLines(resourceLines, discount.resourcesCents) : null;
+  const optionRowsNet = netOptions ? netOptions.slice(0, optionLines.length) : optionLines;
+  const customRowsNet = netOptions ? netOptions.slice(optionLines.length) : customOptionLines;
+  const resourceRowsNet = netResources || resourceLines;
+
   // Current accommodation TTC = finalPrice − options − resources. Same shape as
   // `forceItemContribsCapture.js → computeAccommodationTtc`.
-  const optionsCurrentTotal = (optionLines.reduce((s, l) => s + nz(l.totalPrice), 0))
-    + (customOptionLines.reduce((s, l) => s + nz(l.totalPrice), 0));
-  const resourcesCurrentTotal = resourceLines.reduce((s, l) => s + nz(l.totalPrice), 0);
+  const optionsCurrentTotal = (optionRowsNet.reduce((s, l) => s + nz(l.totalPrice), 0))
+    + (customRowsNet.reduce((s, l) => s + nz(l.totalPrice), 0));
+  const resourcesCurrentTotal = resourceRowsNet.reduce((s, l) => s + nz(l.totalPrice), 0);
   const accommodationTtcCurrent = Math.max(0, round2(Number(row.finalPrice || 0) - optionsCurrentTotal - resourcesCurrentTotal));
 
   // specs/sas/mid-stay-extras-to-end-of-stay-complement.md §3.4 rule 16 — the part of a line sold DURING
   // the stay is billed by the flat `endOfStayComplement` entry, so it must leave the `complement`
   // entry: otherwise that entry credits option revenue its (frozen) debit doesn't carry.
   const midStay = resolveMidStaySplit(
-    [...optionLines, ...customOptionLines.map((l) => ({ ...l, isCustom: true })), ...resourceLines],
+    [...optionRowsNet, ...customRowsNet.map((l) => ({ ...l, isCustom: true })), ...resourceRowsNet],
     {
       baseline: row.arrivalExtrasBaseline,
       settled: Number(row.endOfStayComplementPaid || 0) === 1 || Number(row.endOfStayComplementPaidCash || 0) === 1,
@@ -83,7 +93,7 @@ function buildPerLineData(database, row) {
     midStayByKey: midStay.byKey,
     optionsTtc: round2(optionsCurrentTotal),
     resourcesTtc: round2(resourcesCurrentTotal),
-    destinations: splitByDestination({ optionLines, customOptionLines, resourceLines }, midStay.byKey),
+    destinations: splitByDestination({ optionLines: optionRowsNet, customOptionLines: customRowsNet, resourceLines: resourceRowsNet }, midStay.byKey),
   };
 }
 

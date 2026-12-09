@@ -10,7 +10,7 @@ const { vatOf } = require('../vat');
 
 const step = {
   id: 'vat',
-  requires: ['accommodationAdjustedPrice', 'extraGuestSurcharge', 'optionsTotal', 'resourcesTotal', 'settings', 'vatRegime'],
+  requires: ['accommodationAdjustedPrice', 'extraGuestSurcharge', 'optionsTotal', 'resourcesTotal', 'settings', 'stayDiscountShares', 'vatRegime'],
   provides: [
     'accommodationNetPrice', 'accommodationVatAmount', 'familyVat', 'optionsNetPrice', 'optionsVatAmount',
     'resourcesNetPrice', 'resourcesVatAmount', 'totalNetPrice', 'totalVatAmount', 'vatPercentageAccommodation',
@@ -18,7 +18,7 @@ const step = {
   ],
   apply(ctx) {
     const {
-      accommodationAdjustedPrice, extraGuestSurcharge, optionsTotal, resourcesTotal, settings, vatRegime,
+      accommodationAdjustedPrice, extraGuestSurcharge, optionsTotal, resourcesTotal, settings, stayDiscountShares, vatRegime,
     } = ctx;
 
     // VAT calculations (all prices are TTC - VAT already included). Two global rates: accommodation
@@ -26,11 +26,12 @@ const step = {
     // For TTC prices: VAT amount = TTC × (vatRate / (100 + vatRate))
     // specs/accounting/single-vat-rate.md rule 13 — the extra-guest supplement is a supplement on the nights: it is
     // part of the accommodation's VAT base, as in the stored summary and the accounting export.
-    const accommodationVatBase = roundMoney(accommodationAdjustedPrice + extraGuestSurcharge);
+    // Devis-discount-line rule 7: the stay discount's share of each family comes off before the VAT is cut, so each family's net and VAT are those of what is paid.
+    const accommodationVatBase = roundMoney(accommodationAdjustedPrice + extraGuestSurcharge - stayDiscountShares.accommodationCents / 100);
     const familyVat = vatOf([
       { amountCents: toCents(accommodationVatBase), vatClass: 'accommodation', customerContext: 'hosted', source: { kind: 'accommodation' } },
-      { amountCents: toCents(optionsTotal), vatClass: 'options', customerContext: 'hosted', source: { kind: 'line' } },
-      { amountCents: toCents(resourcesTotal), vatClass: 'resources', customerContext: 'hosted', source: { kind: 'line' } },
+      { amountCents: toCents(optionsTotal) - stayDiscountShares.optionsCents, vatClass: 'options', customerContext: 'hosted', source: { kind: 'line' } },
+      { amountCents: toCents(resourcesTotal) - stayDiscountShares.resourcesCents, vatClass: 'resources', customerContext: 'hosted', source: { kind: 'line' } },
     ], { regime: vatRegime, settings: settings.vat });
     const [accommodationVat, optionsVat, resourcesVat] = ['accommodation', 'options', 'resources']
       .map((vatClass) => familyVat.groups.find((group) => group.vatClass === vatClass));

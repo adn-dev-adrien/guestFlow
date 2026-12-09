@@ -85,7 +85,7 @@ import {
   hydrateOfferedOptionIds, frozenUnitPrices, storedCustomIdsByKey, adoptStoredCustomLines,
 } from '../utils/bookingFormHydration';
 import {
-  ficheQuoteBody, selectedOptionsPayload, customOptionsPayload, selectedResourcesPayload,
+  ficheQuoteBody, stayDiscountFieldsOf, selectedOptionsPayload, customOptionsPayload, selectedResourcesPayload,
 } from '../utils/ficheQuoteBody';
 import { isBathrobeOption } from '../utils/optionTypedCount';
 import { stayCompositionOf, draftsFromBlocks } from '../utils/stayComposition';
@@ -575,7 +575,7 @@ export default function ReservationPage() {
     kind: 'reservation', supersededByReservationId: null, supersededByReservationNumber: null,
     singleBeds: '', doubleBeds: '', babyBeds: '',
     extraGuestSurchargeOffered: false,
-    totalPrice: 0, touristTaxRate: 0, touristTaxTotal: 0, discountPercent: 0, discountTarget: 'nights', finalPrice: 0, customPrice: '',
+    totalPrice: 0, touristTaxRate: 0, touristTaxTotal: 0, discountPercent: 0, discountTarget: 'nights', stayDiscountMode: 'percent', stayDiscountValue: '', stayDiscountLabel: '', finalPrice: 0, customPrice: '',
     depositAmount: 0, depositDueDate: '', balanceAmount: 0, balanceDueDate: '',
     // Manual deposit override (specs/payments/editable-deposit-amount.md). '' = automatic (percentage);
     // a number freezes the deposit and lets the solde absorb tariff changes.
@@ -724,6 +724,9 @@ export default function ReservationPage() {
     extraGuestSurchargeOffered: Boolean(form.extraGuestSurchargeOffered),
     discountPercent: Number(form.discountPercent || 0),
     discountTarget: form.discountTarget,
+    stayDiscountMode: form.stayDiscountMode,
+    stayDiscountValue: form.stayDiscountValue,
+    stayDiscountLabel: form.stayDiscountLabel,
     customPrice: form.customPrice === '' ? '' : Number(form.customPrice),
     // specs/platforms/platform-commission-line.md — recompute when the platform commission changes (it drives the
     // « net perçu » line + the solde).
@@ -806,7 +809,7 @@ export default function ReservationPage() {
     // specs/tourist-tax/tourist-tax-matches-the-office-calculation.md — `refreshTouristTax` MUST be a dependency:
     // « Recalculer » flips it (via `touristTaxRefreshRequested`), and without it here the memo
     // stays stale, the live-preview effect never re-fires, and the tax only recomputes after a save.
-  }), [selectedProp, form.startDate, form.endDate, form.checkInTime, form.checkOutTime, form.adults, form.children, form.teens, form.babies, form.babyBeds, form.extraGuestSurchargeOffered, form.discountPercent, form.discountTarget, form.customPrice, form.depositPaid, form.balancePaid, form.depositAmount, form.balanceAmount, form.depositAmountOverride, form.complementAmountOverride, form.selectedOptions, form.laterOptions, form.laterResources, form.customOptions, form.selectedResources, propertyOptions, offeredOptionIds, form.platform, form.depositDisabled, form.touristTaxInComplement, form.autoOptionsInComplement, form.platformCommissionAmount, form.acompteCommissionAmount, form.platformGrossAmount, form.platformOptionsAmount, form.platformTouristTaxAmount, refreshTouristTax, pluginDrafts]);
+  }), [selectedProp, form.startDate, form.endDate, form.checkInTime, form.checkOutTime, form.adults, form.children, form.teens, form.babies, form.babyBeds, form.extraGuestSurchargeOffered, form.discountPercent, form.discountTarget, form.stayDiscountMode, form.stayDiscountValue, form.stayDiscountLabel, form.customPrice, form.depositPaid, form.balancePaid, form.depositAmount, form.balanceAmount, form.depositAmountOverride, form.complementAmountOverride, form.selectedOptions, form.laterOptions, form.laterResources, form.customOptions, form.selectedResources, propertyOptions, offeredOptionIds, form.platform, form.depositDisabled, form.touristTaxInComplement, form.autoOptionsInComplement, form.platformCommissionAmount, form.acompteCommissionAmount, form.platformGrossAmount, form.platformOptionsAmount, form.platformTouristTaxAmount, refreshTouristTax, pluginDrafts]);
   // The clean baseline of the unsaved-changes guard, derived in the render that needs it — never in an effect,
   // which would leave a render comparing the quoted form with no baseline (a flash of « modified »).
   // For an existing record it is the form AS LOADED, with what the quote writes into it once the quote is
@@ -1131,6 +1134,9 @@ export default function ReservationPage() {
             touristTaxTotal: res.touristTaxTotal || 0,
             discountPercent: res.discountPercent || 0,
             discountTarget: res.discountTarget || 'nights',
+            stayDiscountMode: res.stayDiscountMode || 'percent',
+            stayDiscountValue: res.stayDiscountValue ?? '',
+            stayDiscountLabel: res.stayDiscountLabel || '',
             finalPrice: importedBlankPrice ? '' : res.finalPrice || 0,
             customPrice: importedBlankPrice ? '' : parseCustomPrice(res.customPrice),
             depositAmount: res.depositAmount || 0,
@@ -1292,6 +1298,9 @@ export default function ReservationPage() {
             touristTaxRate: devis.touristTaxRate || 0,
             touristTaxTotal: devis.touristTaxTotal || 0,
             discountPercent: devis.discountPercent || 0,
+            stayDiscountMode: devis.stayDiscountMode || 'percent',
+            stayDiscountValue: devis.stayDiscountValue ?? '',
+            stayDiscountLabel: devis.stayDiscountLabel || '',
             finalPrice: devis.finalPrice || 0,
             customPrice: parseCustomPrice(devis.customPrice),
             depositAmount: devis.depositAmount || 0,
@@ -1434,6 +1443,9 @@ export default function ReservationPage() {
             touristTaxRate: calc?.touristTaxRate || 0,
             touristTaxTotal: calc?.touristTaxTotal || 0,
             discountPercent: 0,
+            stayDiscountMode: 'percent',
+            stayDiscountValue: '',
+            stayDiscountLabel: '',
             finalPrice: calc ? calc.totalPrice : 0,
             customPrice: '',
             depositAmount: calc ? calc.depositAmount : 0,
@@ -2925,6 +2937,7 @@ export default function ReservationPage() {
           touristTaxTotal: quote.touristTaxTotal || 0,
           discountPercent: form.discountPercent,
           discountTarget: form.discountTarget,
+          ...stayDiscountFieldsOf(form, quote.platformSale),
           finalPrice: quote.finalPrice,
           customPrice: form.customPrice,
           extraGuestSurchargeOffered: form.extraGuestSurchargeOffered,
@@ -3022,6 +3035,7 @@ export default function ReservationPage() {
           totalPrice: quote.totalPrice,
           discountPercent: form.discountPercent,
           discountTarget: form.discountTarget,
+          ...stayDiscountFieldsOf(form, quote.platformSale),
           finalPrice: quote.finalPrice,
           customPrice: form.customPrice,
           extraGuestSurchargeOffered: form.extraGuestSurchargeOffered,
@@ -3117,6 +3131,7 @@ export default function ReservationPage() {
           totalPrice: quote.totalPrice,
           discountPercent: form.discountPercent,
           discountTarget: form.discountTarget,
+          ...stayDiscountFieldsOf(form, quote.platformSale),
           finalPrice: quote.finalPrice,
           customPrice: form.customPrice,
           extraGuestSurchargeOffered: form.extraGuestSurchargeOffered,

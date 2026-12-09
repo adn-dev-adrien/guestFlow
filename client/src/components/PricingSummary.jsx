@@ -893,6 +893,8 @@ export default function PricingSummary({
             const row = (label, value, opts = {}) => <SummaryRow label={label} amount={value} {...opts} />;
             return (
               <>
+                {/* specs/devis/devis-discount-line.md rule 10 — the stay discount line, words and figure from the quote, immediately before the total. */}
+                {quote?.stayDiscount && row(quote.stayDiscount.displayLabel, quote.stayDiscount.amount, { sign: '− ', color: 'success.main' })}
                 {row('Total du séjour', grossTotal, { strong: true, color: 'primary.main', pt: true })}
                 {isPlatformReservation ? (
                   <>
