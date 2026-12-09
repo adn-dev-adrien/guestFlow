@@ -36,15 +36,15 @@ export default function PagesList({
           const current = p.id === currentId;
           const shared = p.sharedWith.map((s) => s.name).join(', ');
           return (
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, p: 0.5, borderRadius: 2, bgcolor: current ? 'action.selected' : 'transparent' }}>
+            <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1, p: 0.5, borderRadius: 2, bgcolor: current ? 'action.selected' : 'transparent' }}>
               {handle}
               <ButtonBase onClick={() => onOpen(p.id)} aria-current={current ? 'true' : undefined} sx={{ flex: 1, minWidth: 0, justifyContent: 'flex-start', textAlign: 'left', minHeight: 44, borderRadius: 1, px: 0.5 }}>
                 <Box sx={{ minWidth: 0 }}>
                   <Typography sx={{ fontWeight: 600 }} noWrap>{p.title.fr}</Typography>
                   <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.75, mt: 0.25 }}>
-                    <StatusBadge status={p.published ? 'success' : 'neutral'} label={p.published ? texts.published : texts.draft} />
-                    {shared ? <StatusBadge status="info" label={fill(texts.sharedWith, { names: shared })} /> : null}
-                    {p.placeholder ? <StatusBadge status="warning" label={texts.placeholder} /> : null}
+                    <StatusBadge status={p.published ? 'success' : 'neutral'} label={p.published ? texts.published : texts.draft} wrap />
+                    {shared ? <StatusBadge status="info" label={fill(texts.sharedWith, { names: shared })} wrap /> : null}
+                    {p.placeholder ? <StatusBadge status="warning" label={texts.placeholder} wrap /> : null}
                   </Box>
                 </Box>
               </ButtonBase>
@@ -56,7 +56,7 @@ export default function PagesList({
                   slotProps={{ input: { 'aria-label': fill(texts.visibleIn, { title: p.title.fr, name }) } }}
                 />
               </Tooltip>
-              <Box sx={{ display: 'flex', gap: { xs: 0.5, sm: 1 } }}>{up}{down}</Box>
+              <Box data-testid="page-moves" sx={{ display: 'flex', gap: { xs: 0.5, sm: 1 }, flexBasis: { xs: '100%', sm: 'auto' }, pl: { xs: 5, sm: 0 } }}>{up}{down}</Box>
             </Box>
           );
         }}

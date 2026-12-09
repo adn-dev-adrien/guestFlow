@@ -1,10 +1,11 @@
 /**
- * `GET/PUT /api/guest-app/lodgings/:propertyId` — the per-lodging configuration (specs/guest-app.md rules
+ * `GET/PUT /api/guest-app/lodgings/:propertyId` — the per-lodging configuration (specs/guest-app/guest-app.md rules
  * 11bis-11quater). Admin only: the guard refuses every role but admin on a path no role has listed. The
  * boundary validates everything; French messages reach the operator as they are.
  */
 
 const { readModules, modulesInputError } = require('../modules');
+const { MISSING: MISSING_APP_ADDRESS } = require('../appAddress');
 const { lodgingUrl, renderQrPoster } = require('../qrPoster');
 
 const MAX = Object.freeze({
@@ -122,7 +123,7 @@ function buildLodgingsController({
     const lodging = enabledLodging(req, res);
     if (!lodging) return null;
     const host = guestHost();
-    if (!host) return res.status(409).json({ error: 'Il manque l’adresse de l’application (Paramètres › Intégrations).' });
+    if (!host) return res.status(409).json({ error: MISSING_APP_ADDRESS });
     try {
       const pdf = await renderQrPoster({
         appName: appName() || 'Mon séjour',

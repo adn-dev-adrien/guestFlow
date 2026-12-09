@@ -31,6 +31,11 @@
       "« Prolonger d’une heure » dans « Mon bain » ne tombe plus en erreur quand la boutique du bain est désactivée : le devis donne lui-même les moyens de paiement et l’heure de fin.",
       "Les commandes de « Mon bain » se listent de la plus récente à la plus ancienne, et le panier parle de la séance (« pendant votre séance ») au lieu du séjour.",
       "Une commande réglée par carte après son heure de livraison passe à l’heure suivante de la séance, avec l’avis habituel.",
+      "Studio : la liste du Livret ne déborde plus sur un téléphone.",
+      "L’adresse de l’app manquante est indiquée là où elle se saisit (Studio › Application).",
+      "L’aperçu de la carte du bain reprend les mots de l’appli (« 19 h–21 h », « Coming up »).",
+      "Un espace « Mon bain » dont la ressource n’est plus vendue aux extérieurs cesse de fonctionner, comme il disparaissait déjà du Studio.",
+      "Un Studio resté ouvert pendant une mise à jour se recharge une fois si un fichier a disparu.",
       "Demande le SDK 2.67.0 de GuestFlow."
     ],
     "1.22.1": [

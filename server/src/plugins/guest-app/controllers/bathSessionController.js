@@ -755,4 +755,6 @@ function buildBathSessionController({
   };
 }
 
-module.exports = { buildBathSessionController, stateOf, countdownLabel };
+module.exports = {
+  buildBathSessionController, stateOf, countdownLabel, STATE_LABELS,
+};

@@ -24,17 +24,16 @@ function createBathSubject({ db }) {
     facts: () => ({ gateAccess: registry.isLive('gate-access') }),
     card: {
       kind: 'session',
-      sample: (id, lang) => {
+      sample: (id) => {
         const row = db().prepare('SELECT name FROM resources WHERE id = ?').get(Number(id));
-        const en = lang === 'en';
         return {
           resourceName: row ? row.name : '',
-          dayLabel: en ? 'Sat 13 Dec' : 'sam. 13 déc.',
-          timeLabel: '19:00–21:00',
+          date: '2026-12-12',
+          start: '19:00',
+          end: '21:00',
           people: 4,
           state: 'upcoming',
-          stateLabel: en ? 'Upcoming' : 'À venir',
-          countdown: { label: en ? 'In 2 h 15' : 'Dans 2 h 15', seconds: 8100 },
+          countdownSeconds: 8100,
         };
       },
     },
