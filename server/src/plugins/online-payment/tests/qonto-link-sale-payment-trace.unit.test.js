@@ -37,13 +37,11 @@ test('rule 30 — a line of a Qonto link payment writes its trace: the payment r
   assert.equal(badge(pay).label, 'Rapproché');
 });
 
-test('rule 30 — a manual line (operator) writes the trace too, and a gift voucher link as well', () => {
+test('rule 30 — a manual line (operator) writes the trace too', () => {
   clean();
   const pay = linkPayment(31);
-  const voucher = linkPayment(32);
   model.addLine(line('tx-2', 'sale:visit:abc:2026-12-07:link-31', { createdBy: 1 }));
-  model.addLine(line('tx-3', 'giftVoucher:7:link-32'));
-  assert.deepEqual(traces().map((t) => t.salePaymentId), [pay, voucher]);
+  assert.deepEqual(traces().map((t) => t.salePaymentId), [pay]);
 });
 
 test('rule 30 — « Défaire » removes the trace: the payment is « À rapprocher » again', () => {

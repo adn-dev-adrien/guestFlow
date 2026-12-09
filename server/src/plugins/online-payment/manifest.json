@@ -20,7 +20,7 @@
   "sdk": "^2.61.0",
   "changelog": {
     "1.14.3": [
-      "Une séance ou un bon payé par un lien Qonto est maintenant « Rapproché » sur sa fiche dès que le crédit Qonto est rapproché ; « Défaire » le remet à « À rapprocher ».",
+      "Une séance payée par un lien Qonto est maintenant « Rapproché » sur sa fiche dès que le crédit Qonto est rapproché ; « Défaire » le remet à « À rapprocher ».",
       "Au démarrage, les rapprochements déjà faits de ces liens sont rattrapés une seule fois, sans rien modifier d’autre.",
       "Demande le SDK 2.61.0 de GuestFlow."
     ],

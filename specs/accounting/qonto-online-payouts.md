@@ -72,9 +72,11 @@ the links it carries (and confirmed by itself when there is no doubt), and the i
 9. **Automatic confirmation** applies unchanged (reconciliation-assisted-matching rules 20-21): a **sûr** proposal of one credit onto
    one receipt of the same amount is confirmed by the server, marked « auto », undoable.
 10. **Confirming writes what it writes today**: on a fiche, the échéance is ticked with the credit's date
-    (qonto-bank-reconciliation rules 34-39); for a sale outside a stay, the reconciliation line and — for a Qonto link payment (`sale:…:link-<id>` / `giftVoucher:…:link-<id>`) —
+    (qonto-bank-reconciliation rules 34-39); for a sale outside a stay, the reconciliation line and — for a Qonto link payment (`sale:…:link-<id>`) —
     its second trace in `bank_reconciliation_sale_payments`, written in the same transaction (amended 2026-12-09), so the fiche reads « Rapproché »;
-    « Défaire » removes both. Migration `reconciliation_v9` backfills the lines written before.
+    « Défaire » removes both. One line is enough, whatever its amount — as for a Mollie split link's `#immediat` line.
+    A gift voucher order writes no sale payment, so it has no trace and no badge. Migration `reconciliation_v9`
+    backfills the lines written before.
 11. **The invoice of a sale paid online is joined to its « Paiements en ligne » credit.** For a Qonto-acquired link,
     `creditsOf(paymentLinkId)` is the credit a reconciliation line ties to the link's receipt key (rule 4) — one part, `immediate`.
     The hourly pass (`joinPending`) then joins the PDF exactly as it does for a Mollie credit. A link whose split rule 3 kept

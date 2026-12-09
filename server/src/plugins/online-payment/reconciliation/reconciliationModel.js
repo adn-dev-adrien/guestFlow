@@ -4,7 +4,7 @@
  */
 
 /** The link of a sale paid by a Qonto link, read from the ledger key of its line (a Mollie split ends in `#immediat` / `#retenue` and never matches). */
-const SALE_LINK_KEY = /^(?:sale|giftVoucher):.+:link-(\d+)$/;
+const SALE_LINK_KEY = /^sale:.+:link-(\d+)$/;
 
 /** The `standalone_sale_payments` row a payment link recorded, or null. */
 function salePaymentOfLink(db, linkId) {

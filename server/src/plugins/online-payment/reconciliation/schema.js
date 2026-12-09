@@ -262,7 +262,7 @@ function upV8(db) {
 
 /**
  * `reconciliation_v9` (specs/resources/outside-booking-fiche-page.md rule 30, 2026-12-09) — the second trace of a sale paid by a Qonto link: every line of a
- * `sale:…:link-<id>` / `giftVoucher:…:link-<id>` receipt (no `#` suffix) gets its `bank_reconciliation_sale_payments` row, so the fiche reads « Rapproché ».
+ * `sale:…:link-<id>` receipt (no `#` suffix) gets its `bank_reconciliation_sale_payments` row, so the fiche reads « Rapproché ».
  * Additive and idempotent: only the missing rows are inserted, only when the sale payment exists. Returns the count.
  */
 function upV9(db, log = (message) => console.warn(message)) {
