@@ -11,13 +11,15 @@ const extraSale = require('../utils/extraSale');
 const { storedBody } = require('../utils/stayOrderLines');
 const atc = require('../utils/arrivalTimeChange');
 const controller = require('../controllers/reservationsController');
-const { liveHourlyResources } = require('./hourlyResourcesFixture');
+const { liveHourlyResources, registerHourlySlotFulfilment } = require('./hourlyResourcesFixture');
 const { optionalPlugin, skipWithout } = require('../plugins/sdk/testing');
 const { createScheduler } = optionalPlugin(() => require('../plugins/hourly-resources/scheduler'));
 const schedulingModel = optionalPlugin(() => require('../plugins/hourly-resources/schedulingModel'));
 
 seed();
 liveHourlyResources();
+// Loop Dec r2 hourly-resources-4 — the sale path is judged by the real `hourly-slot` adapter, so a regression that refuses a chained start there turns these cases red.
+if (!skipWithout(['hourly-resources'])) registerHourlySlotFulfilment(db);
 const now = new Date();
 const bathSql = "INSERT INTO resources (name, price, priceType, quantity, heatUpMinutes, hourlyEveningStart, hourlyEveningRate, hourlyNextDayRate, openTime, closeTime, slotDuration, turnoverMinutes, showsPlanningCard, minimumUsageMinutes) VALUES (?, 30, 'per_hour', 1, 0, '18:00', 50, ?, ?, '23:00', ?, 15, 1, 60)";
 function bath(name, { open = '08:00', step = 60, next = null } = {}) {

@@ -838,7 +838,6 @@ function buildOrdersController({
       fulfilment: order.fulfilment === 'pickup' ? 'pickup' : 'delivery',
       promise: promised.promise,
       ...(promised.extraPromises.length ? { extraPromises: promised.extraPromises } : {}),
-      movedNotice: promised.movedNotice,
       ...(notices.length ? { notices } : {}),
       // Rule 35 — « Reprendre le paiement »: an unpaid card order's link, while it still lives (its 30 minutes).
       ...(order.status === 'awaiting_payment' && order.paymentUrl && order.heldUntil && Date.parse(order.heldUntil) > now().getTime()

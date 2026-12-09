@@ -51,8 +51,8 @@ function countdownLabel(seconds, lang) {
 
 // Rule 18 — the guest app never says « note » or « séjour »: an order paid on the spot reads « À régler sur place ».
 const PAY_WORDS = Object.freeze({
-  fr: { onSite: 'Régler sur place', dueOnSite: 'À régler sur place', closed: 'Les commandes sont closes.' },
-  en: { onSite: 'Pay on site', dueOnSite: 'To pay on site', closed: 'Orders are closed.' },
+  fr: { onSite: 'Régler sur place', dueOnSite: 'À régler sur place', free: 'Offerte', closed: 'Les commandes sont closes.' },
+  en: { onSite: 'Pay on site', dueOnSite: 'To pay on site', free: 'Complimentary', closed: 'Orders are closed.' },
 });
 
 const STATE_LABELS = Object.freeze({
@@ -601,11 +601,11 @@ function buildBathSessionController({
       statusLabel: order.payment === 'note' && ['confirmed', 'paid', 'delivered'].includes(order.status) ? PAY_WORDS[lang === 'en' ? 'en' : 'fr'].dueOnSite : labels.statusLabel(order, lang, { arrival: null }),
       collectAt: 'departure',
       ...(order.payment === 'note' ? { onSiteLabel: PAY_WORDS[lang === 'en' ? 'en' : 'fr'].dueOnSite } : {}),
+      ...(order.payment === 'none' ? { freeLabel: PAY_WORDS[lang === 'en' ? 'en' : 'fr'].free } : {}),
       ...(chip ? { deliveryLabel: chip } : {}),
       fulfilment: 'delivery',
       promise: promised.promise,
       ...(promised.extraPromises.length ? { extraPromises: promised.extraPromises } : {}),
-      movedNotice: promised.movedNotice,
       ...(notices.length ? { notices } : {}),
       ...(order.status === 'awaiting_payment' && order.paymentUrl && order.heldUntil && Date.parse(order.heldUntil) > now().getTime() ? { paymentUrl: order.paymentUrl } : {}),
       ...(order.status === 'abandoned' ? { cartLines: order.lines.filter((l) => l.kind === 'option').map((l) => ({ kind: 'option', id: l.id, quantity: l.quantity })) } : {}),

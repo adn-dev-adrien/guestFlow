@@ -98,15 +98,12 @@ test('rule 10: an `immediate` screen refuses a bar save, a `none` one too', run(
   assert.equal((await put('lodging', 1, 'infos', null)).status, 422);
 }));
 
-test('rule 11: the establishment’s save writes the plugin settings; GuestFlow’s own address and a missing pickup place are refused', run(async ({ put, settings }) => {
+test('rule 11: the establishment’s save writes the plugin settings; the app address is not one of them, and a missing pickup place is refused', run(async ({ put, settings }) => {
   const ok = await put('establishment', 'main', 'application', { appName: ' Mon domaine ', soliomapEmbed: true, maxOrderTotal: 800, soliomapUrl: 'https://map.example.test' });
   assert.equal(ok.status, 200);
   assert.deepEqual([settings.get('appName'), settings.get('soliomapEmbed'), settings.get('maxOrderTotal'), settings.get('soliomapUrl')], ['Mon domaine', '1', '800', 'https://map.example.test']);
   const own = await put('establishment', 'main', 'application', { guestHost: 'Gestion.example.test' });
-  assert.deepEqual([own.status, Object.keys(own.body.errors)], [422, ['guestHost']]);
-  assert.match(own.body.errors.guestHost, /adresse de GuestFlow/);
-  const hostname = await put('establishment', 'main', 'application', { guestHost: 'not a host' });
-  assert.equal(hostname.status, 422);
+  assert.deepEqual([own.status, Object.keys(own.body.errors)], [422, ['guestHost']], 'the address is typed in Paramètres › Intégrations, not here (demo-mode rule 33)');
   assert.equal((await put('establishment', 'main', 'application', { maxOrderTotal: 0 })).body.errors.maxOrderTotal, 'Montant maximal d’une commande : entre 1 et 10000 €.');
   assert.equal((await put('establishment', 'main', 'application', { soliomapUrl: 'http://x.example.test' })).body.errors.soliomapUrl, 'L’adresse doit commencer par https://.');
   const pickup = await put('establishment', 'main', 'service', { fulfilment: 'pickup', pickupPlace: '  ' });

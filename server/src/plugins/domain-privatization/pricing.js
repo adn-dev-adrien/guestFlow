@@ -424,34 +424,45 @@ function createComposer({ db, model, schedule }) {
     // The extra beds weigh in the proration on their own price and owe no tax: their part of the negotiated price is not a property's base.
     const bedCents = bedLines.map((line) => toCents(line.amount));
     const shares = negotiated === null ? null : negotiatedShares([...priced.map((p) => p.amount), ...bedCents], negotiated);
-    const perProperty = [];
-    priced.forEach((p, index) => {
-      if (!p.row.occupied) return;
-      // Composed-stay-solo-parity rule 4 — without a negotiated price the part is already quoted for the people placed there: its tax is the one its own fiche computes.
-      // Under a negotiated price the base is the property's share of it, the tax re-quoted on that base.
-      const quote = shares
-        ? calculateReservationQuote(partInput(
-          input,
-          p.row,
-          { adults: p.row.adults, children: p.row.children, babies: p.row.babies },
-          { ...lockOf(input, composition, p.row.propertyId), customPrice: fromCentsStrict(shares[index]) },
-        ))
-        : p.quote;
-      const share = quote && !quote.error ? roundMoney(quote.touristTaxTotal || 0) : 0;
-      perProperty.push({
-        propertyId: p.row.propertyId,
-        propertyName: p.row.name,
-        adults: p.row.adults,
-        children: p.row.children,
-        teens: 0,
-        babies: p.row.babies,
-        share,
-        label: `Taxe de séjour — ${p.row.name}`,
-        detail: quote && !quote.error ? taxDetail(quote, share) : '',
-        amount: share,
+    // `stayShares` (cents per priced property, or null) is the nights' part of a stay discount each property carries: a percentage-mode part is re-quoted on its lowered
+    // base, the way its own one-property fiche would be (composed-stay-solo-parity rule 4); a per-person part is the same figure.
+    const taxRowsOf = (stayShares = null) => {
+      const rows = [];
+      priced.forEach((p, index) => {
+        if (!p.row.occupied) return;
+        // Composed-stay-solo-parity rule 4 — without a negotiated price the part is already quoted for the people placed there: its tax is the one its own fiche computes.
+        // Under a negotiated price the base is the property's share of it, the tax re-quoted on that base.
+        const lowered = stayShares && stayShares[index] > 0 && String(p.quote.touristTaxMode || '').startsWith('percentage');
+        let quote = p.quote;
+        if (shares || lowered) {
+          const base = shares ? shares[index] : toCents(p.quote.touristTaxBaseBeforeDeduction || 0);
+          const customPrice = fromCentsStrict(Math.max(0, base - (lowered ? stayShares[index] : 0)));
+          quote = calculateReservationQuote(partInput(
+            input,
+            p.row,
+            { adults: p.row.adults, children: p.row.children, babies: p.row.babies },
+            { ...lockOf(input, composition, p.row.propertyId), customPrice },
+          ));
+        }
+        const share = quote && !quote.error ? roundMoney(quote.touristTaxTotal || 0) : 0;
+        rows.push({
+          propertyId: p.row.propertyId,
+          propertyName: p.row.name,
+          adults: p.row.adults,
+          children: p.row.children,
+          teens: 0,
+          babies: p.row.babies,
+          share,
+          label: `Taxe de séjour — ${p.row.name}`,
+          detail: quote && !quote.error ? taxDetail(quote, share) : '',
+          amount: share,
+        });
       });
-    });
-    const taxTotal = fromCentsStrict(perProperty.reduce((sum, row) => sum + toCents(row.share), 0));
+      return rows;
+    };
+    const totalOf = (rows) => fromCentsStrict(rows.reduce((sum, row) => sum + toCents(row.share), 0));
+    const perProperty = taxRowsOf();
+    const taxTotal = totalOf(perProperty);
 
     // Rules 13, 15-17, 19 — the options sold property by property, the mandatory forfait of a privatization, the sum of the cautions.
     const held = priced.filter((p) => p.row.occupied);
@@ -505,7 +516,7 @@ function createComposer({ db, model, schedule }) {
       cautionAmount,
       minNights,
     };
-    const parts = priced.map((p) => ({
+    const partsOf = (rows) => priced.map((p) => ({
       propertyId: p.row.propertyId,
       occupied: p.row.occupied,
       adults: p.row.adults,
@@ -513,7 +524,7 @@ function createComposer({ db, model, schedule }) {
       babies: p.row.babies,
       babyBeds: p.row.babyBeds,
       price: fromCentsStrict(p.amount),
-      touristTax: (perProperty.find((r) => r.propertyId === p.row.propertyId) || { share: 0 }).share,
+      touristTax: (rows.find((r) => r.propertyId === p.row.propertyId) || { share: 0 }).share,
       // Rule 14 — what the operator typed (null = the suggestion), kept lowered to the inventory.
       doubleBeds: p.row.occupied && Number.isFinite(p.row.typedDoubleBeds) ? bedsOf(p.row).doubleBeds : null,
       singleBeds: p.row.occupied && Number.isFinite(p.row.typedSingleBeds) ? bedsOf(p.row).singleBeds : null,
@@ -523,9 +534,24 @@ function createComposer({ db, model, schedule }) {
         date: n.date, seasonLabel: n.seasonLabel, pricingMode: n.pricingMode, price: n.price,
       })),
     }));
-    savedDetail.set(detail, {
-      parts, extraBeds, mode, byHand: Boolean(composition.body ? composition.body.byHand : composition.stored && composition.stored.byHand),
+    const savedOf = (rows) => ({
+      parts: partsOf(rows), extraBeds, mode, byHand: Boolean(composition.body ? composition.body.byHand : composition.stored && composition.stored.byHand),
     });
+    savedDetail.set(detail, savedOf(perProperty));
+    // Composed-stay-solo-parity rule 4 — what the core's TOURIST TAX step asks once it knows the nights' part of the stay discount (`nightsShareCents`, of the composed nights
+    // without the surcharge of the properties): spread over the properties pro rata of their nights, each percentage-mode one re-quoted on its lowered base. A fresh composition
+    // answers, registered like the first, so the saved parts and the card carry the lowered figures; null when the discount takes nothing off a property's base.
+    const taxAfterStayDiscount = (nightsShareCents) => {
+      const share = Math.round(Number(nightsShareCents) || 0);
+      if (!(share > 0) || !(priced.length > 0)) return null;
+      const weights = [...priced.map((p) => (p.row.occupied ? p.baseCents : 0)), ...bedCents];
+      const allocated = negotiatedShares(weights, fromCentsStrict(share));
+      const rows = taxRowsOf(allocated.slice(0, priced.length));
+      const lowered = { total: totalOf(rows), perProperty: rows };
+      const next = { ...detail, touristTax: lowered };
+      savedDetail.set(next, savedOf(rows));
+      return { ...lowered, composition: next };
+    };
     // Rules 8, 8bis (amended by composed-stay-solo-parity rules 10-12) — the event's clock: its default times are the latest default check-in and the earliest default
     // check-out of the included properties, so the defaults bill nothing; the early arrival and the late departure are read property by property by the core (`parts`).
     const known = model.establishmentProperties();
@@ -535,13 +561,14 @@ function createComposer({ db, model, schedule }) {
     return {
       stayClock: { defaultCheckIn: times.checkInTime, defaultCheckOut: times.checkOutTime },
       undiscountedNights: undiscounted,
+      taxAfterStayDiscount,
       leadNightlyBreakdown: lead.quote.nightlyBreakdown.map((n) => ({ date: n.date, price: Number(n.price || 0) })),
       nightly: nightly.map((night) => ({
         date: night.date, price: fromCentsStrict(night.cents), seasonLabel: night.seasonLabel, pricingMode: night.pricingMode,
       })),
       touristTax: { total: taxTotal, perProperty },
       schedule: schedule(),
-      parts,
+      parts: partsOf(perProperty),
       extraBeds,
       optionProperties,
       mandatoryOptionIds: fee ? [fee.id] : [],

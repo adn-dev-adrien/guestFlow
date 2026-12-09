@@ -11,6 +11,7 @@
  *   errors   every refusal of the screen by path (`contacts.2.name`), for the composite types that draw their own sub-fields
  *   ctx      what the screen offers a field: `name` (the place), `media`, `op(fieldKey, op, body)`, `runAction`, `refresh`, `navigate`, `setBar`, … — see SubjectScreen
  *   section  the section the field sits alone in, for a renderer that draws its own card (`bare`); otherwise undefined
+ *   sectionTitle  the title of the section the field is drawn in (a `readOnly` field does not repeat it)
  *
  * A `bare` renderer is the whole content of its section: it draws the card itself (title, description, header action) from `section`.
  */
@@ -74,7 +75,7 @@ export function isCompact(field) {
 }
 
 export default function FieldRenderer({
-  field, value, onChange, error, errors, ctx, section,
+  field, value, onChange, error, errors, ctx, section, sectionTitle,
 }) {
   const entry = RENDERERS[field.type];
   if (!entry || !Object.prototype.hasOwnProperty.call(RENDERERS, field.type)) {
@@ -86,5 +87,5 @@ export default function FieldRenderer({
     );
   }
   const { Component } = entry;
-  return <Component field={field} value={value} onChange={onChange} error={error} errors={errors} ctx={ctx} section={section} />;
+  return <Component field={field} value={value} onChange={onChange} error={error} errors={errors} ctx={ctx} section={section} sectionTitle={sectionTitle} />;
 }

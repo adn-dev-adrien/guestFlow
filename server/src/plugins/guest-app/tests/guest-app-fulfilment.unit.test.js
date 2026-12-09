@@ -80,7 +80,7 @@ withShop('rule 41ter: delivered — « Livrée à La Granja … vers … », the
   const day = labels.relativeDay(date, new Date(), 'fr');
   assert.equal(order.fulfilment, 'delivery');
   assert.equal(order.promise, `Livrée à La Granja ${day} vers ${labels.timeLabel(time)}`);
-  assert.equal(order.movedNotice, null);
+  assert.equal('movedNotice' in order, false);
   assert.match(order.deliveryLabel, /^Prévue /);
 });
 
@@ -127,7 +127,7 @@ withShop('rule 41ter: a self-service order carries no time; the bath keeps its o
   assert.deepEqual(order.extraPromises, [`Bain nordique — ${labels.dayLabel(tomorrow)}, 20 h, il sera chaud`]);
 }, { skip: !hasHourly });
 
-withShop('rule 41ter: a time moved at payment is the one shown, with « Votre commande sera prête un peu plus tard que prévu »', async ({ call, card, clock }) => {
+withShop('rule 41ter: a time moved at payment is stated once, by the « Livraison décalée au … » notice', async ({ call, card, clock }) => {
   const { at } = await firstSlot(call, [{ kind: 'option', id: WOOD }]);
   const { orderId } = (await call('POST', '/public/v1/guest/orders', { lines: [{ kind: 'option', id: WOOD, quantity: 1 }], deliverAt: at, payment: 'card' })).body.data;
   const waiting = (await call('GET', `/public/v1/guest/orders/${orderId}`)).body.data;
@@ -138,8 +138,9 @@ withShop('rule 41ter: a time moved at payment is the one shown, with « Votre co
   card.pay(db.prepare('SELECT providerLinkId FROM payment_links WHERE id = ?').get(linkId).providerLinkId);
   const paid = (await call('GET', `/public/v1/guest/orders/${orderId}`)).body.data;
   assert.equal(paid.status, 'paid');
-  assert.equal(paid.movedNotice, 'Votre commande sera prête un peu plus tard que prévu');
+  assert.equal('movedNotice' in paid, false);
+  assert.equal(paid.promise, null, 'the move is stated once, by the notice');
   const { time } = labels.parisMoment(paid.deliverAt);
-  assert.ok(paid.promise.endsWith(`vers ${labels.timeLabel(time)}`), paid.promise);
+  assert.ok(paid.notices.some((n) => n.endsWith(`${labels.timeLabel(time)}`)), JSON.stringify(paid.notices));
   assert.notEqual(paid.deliverAt, at);
 }, { card: true });

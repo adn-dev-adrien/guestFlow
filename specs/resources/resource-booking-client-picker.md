@@ -88,6 +88,9 @@ about accents.
 9. Selecting, saving and editing a booking are unchanged: the dialog still sends `clientId`. A booking
    being edited opens with its client selected even when that client is in « Passés ».
 10. `GET /api/clients` (other pickers, ReservationPage) is unchanged.
+11. **Homonyms are two rows** _(added 2026-12-09, audit plugins-misc-5)_. `ClientPickerField` keys its options by client `id`
+    (`getOptionKey`), not by the « Prénom Nom » label, so two clients with the same name are both listed and pickable without a
+    duplicate-key error. Test: `ClientPickerField.homonyms.test.jsx`.
 
 **Edge cases:**
 - A client with two upcoming stays → placed by the nearest one; `detail` shows that one.

@@ -1,0 +1,1 @@
+- A stored summary's line coverage totals are net of the stay discount shares: a fully paid discounted stay reads every line paid, on the stored summary and the live quote.

@@ -42,3 +42,12 @@ test('rules 1, 19: « Mon séjour » and « Mon bain » read the same links, fro
   assert.deepEqual(createLodgingsModel(db).get(1).contacts, expected);
   assert.deepEqual(createBathSpacesModel(db).get(5).contacts, expected);
 }));
+
+test('rule 19 (international form): a WhatsApp number typed in national, 00 or + form opens the same wa.me/33… link; a foreign + number stays as typed', run(async ({ db }) => {
+  setEstate(db, {
+    contacts: ['06 12 34 56 78', '0033 6 12 34 56 78', '+33 6 12 34 56 78', '+44 7700 900123'].map((whatsapp, i) => ({ name: `C${i}`, whatsapp })),
+  });
+  assert.deepEqual(guestContactsOf(db).map((c) => c.whatsappUrl), [
+    'https://wa.me/33612345678', 'https://wa.me/33612345678', 'https://wa.me/33612345678', 'https://wa.me/447700900123',
+  ]);
+}));

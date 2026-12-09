@@ -21,7 +21,9 @@ test('rule 23: a card order paid after its delivery time moves to the next time,
     assert.equal(paid.effect, 'guest-order-paid');
     const order = (await ctx.call('GET', `${GUEST}/orders/${made.body.data.orderId}`)).body.data;
     assert.equal(order.deliverAt, paris(DAY, '20:00').toISOString(), 'the time already past is not kept');
-    assert.ok(order.movedNotice, 'the guest is told it moved');
+    assert.ok((order.notices || []).some((n) => /décalée/.test(n)), 'the guest is told it moved, once');
+    assert.equal(order.promise, null, 'the moved notice states the new time: no second sentence');
+    assert.equal('movedNotice' in order, false);
     assert.ok((order.notices || []).some((n) => /20 h/.test(n.replace(/\s/g, ' '))), JSON.stringify(order.notices));
   } finally {
     restore();
@@ -41,7 +43,8 @@ test('rule 23: a card order paid before its delivery time keeps it, with no noti
     ctx.api.orderPaid({ reservationId: null, ref: String(made.body.data.orderId), linkId: 1, amountCents: 600, paidDate: DAY, paidAt: `${DAY}T17:10:00Z`, providerPaymentId: 'p1' });
     const order = (await ctx.call('GET', `${GUEST}/orders/${made.body.data.orderId}`)).body.data;
     assert.equal(order.deliverAt, asked);
-    assert.equal(order.movedNotice, null);
+    assert.equal('movedNotice' in order, false);
+    assert.ok(order.promise, 'an order not moved keeps its promise');
   } finally {
     restore();
     await ctx.close();

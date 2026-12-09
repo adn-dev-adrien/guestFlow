@@ -287,7 +287,7 @@ export default function HomePage() {
         text={thanks.thanks}
         actions={[
           ...(thanks.actions || []).map((action) => ({ key: action.key, label: action.label, href: action.url })),
-          ...(has('booklet') ? [{ key: 'booklet', label: t('session.endedBooklet'), icon: 'booklet', onClick: () => navigate('/livret') }] : []),
+          ...(has('booklet') ? [{ key: 'booklet', label: t('home.endedAction'), icon: 'booklet', onClick: () => navigate('/livret') }] : []),
         ]}
       />
     );

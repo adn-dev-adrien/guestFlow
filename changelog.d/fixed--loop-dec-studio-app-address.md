@@ -1,1 +1,1 @@
-- The missing guest-app address is now named where it is entered (Studio › Application) instead of Paramètres › Intégrations, and the Application screen's demo link just says the address is to be filled in.
+- The Studio's Application screen shows the app address read-only with a link to Paramètres › Intégrations, where it is typed; the missing-address messages name Paramètres › Intégrations.
