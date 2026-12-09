@@ -15,6 +15,7 @@ const rows = [
 const model = createSynthesisModel(db, { accountingModel: {}, finance: { getTouristTaxRows: () => rows }, dashboard: {}, paymentLinks: {} });
 
 test('rule 8 — the tax of every row counts, a stay declared for its added guests alone is not counted as a stay', () => {
+  // date-literal-ok: the model reads fixed rows, no calendar comparison
   const tax = model.touristTax({ from: '2026-01-01', to: '2026-01-31', today: '2026-06-15' });
   assert.equal(tax.amount, 8.4);
   assert.equal(tax.stays, 1);
