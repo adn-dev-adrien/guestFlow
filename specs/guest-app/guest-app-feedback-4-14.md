@@ -85,7 +85,7 @@ screen, and the stay's two daily tools in the tab bar.
    again. » + « The booklet is still available. »). It replaces « Votre séjour est terminé. … Bon retour chez vous ! ».
 9d. Behind that message, the screen keeps a still picture of the stay's home: the hero photo, the stay card and
    the tiles as they last were, dimmed and blurred, inert (nothing in it can be tapped). The message sits on a card
-   above it, with one action, « Ouvrir le livret ». The tab bar is gone. *(Asked 2026-12-04.)*
+   above it, with one action, « Infos pratiques » (_loop December R2, 2026-12-09_: the same words as « Mon bain »'s farewell, one key `home.endedAction`; was « Ouvrir le livret »). The tab bar is gone. *(Asked 2026-12-04.)*
 
 ### 3.D Navigation
 

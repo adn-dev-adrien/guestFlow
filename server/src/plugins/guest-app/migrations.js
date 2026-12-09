@@ -4,6 +4,8 @@
  * keeps its rows (rule 22).
  */
 
+const { internationalDigits } = require('./phoneDigits');
+
 const TABLES_SQL = `
   CREATE TABLE IF NOT EXISTS guest_app_lodgings (
     propertyId            INTEGER PRIMARY KEY,
@@ -543,13 +545,8 @@ const MAX_SHARED_CONTACTS = 20;
 const textOf = (value) => (typeof value === 'string' ? value.trim() : '');
 // A phone typed as a number in the Studio is the same phone as text; any other non-text value is not a value.
 const fieldText = (value) => (typeof value === 'number' && Number.isFinite(value) ? String(value) : value);
-// Rule 20 — « 06 12 », « +33 6 12 » and « 0033 6 12 » are one number: a French number is compared by its national form.
-const phoneKey = (phone) => {
-  const digits = phone.replace(/\D/g, '');
-  if (digits.startsWith('0033')) return `0${digits.slice(4)}`;
-  if (phone.trim().startsWith('+33')) return `0${digits.slice(2)}`;
-  return digits;
-};
+// Rule 20 — « 06 12 », « +33 6 12 » and « 0033 6 12 » are one number: a French number is compared by its international digits (phoneDigits.internationalDigits).
+const phoneKey = internationalDigits;
 const contactKey = (c) => `${c.name.toLowerCase()}|${phoneKey(c.phone)}`;
 
 /**
