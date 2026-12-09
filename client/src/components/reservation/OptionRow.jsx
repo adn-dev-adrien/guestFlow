@@ -540,7 +540,7 @@ export default function OptionRow({ opt }) {
 
         {enabled && isAutoTimedOption && (
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ mt: 1, alignItems: { xs: 'stretch', sm: 'center' }, justifyContent: 'space-between', flexWrap: 'wrap' }}>
-            {selected?.autoFullNightApplied
+            {Array.isArray(selected?.perProperty) && selected.perProperty.length > 0 ? null : selected?.autoFullNightApplied
               ? <Chip size="small" variant="outlined" label="Nuit complète appliquée" />
               : selected?.autoExtraHours > 0
                 ? <Chip size="small" variant="outlined" label={`${Number(selected.autoExtraHours).toFixed(1).replace('.0', '')}h supplémentaire${selected.autoExtraHours >= 2 ? 's' : ''}`} />

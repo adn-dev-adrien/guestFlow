@@ -415,7 +415,8 @@ export default function PricingSummary({
                 // and must NOT display the "nuit complète" / "Xh suppl." hint.
                 const isAuto = Number(opt?.autoEnabled || 0) === 1;
                 let autoHint = '';
-                if (isAuto) {
+                // A composed stay's line sums properties with their own hours: their amounts below say it, one hour count would not.
+                if (isAuto && !(Array.isArray(so.perProperty) && so.perProperty.length > 0)) {
                   if (so.autoFullNightApplied) autoHint = 'nuit complète';
                   else if (so.autoExtraHours > 0) autoHint = `${Number(so.autoExtraHours).toFixed(1).replace('.0', '')}h suppl.`;
                 }

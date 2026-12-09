@@ -28,7 +28,7 @@ export default function ExtraGuestRow({
             {label}
             {chip && <Box component="span" sx={{ ml: 1 }}>{chip}</Box>}
           </Typography>
-          <Typography variant="caption" color="text.secondary" sx={{ overflowWrap: 'anywhere' }}>{caption}</Typography>
+          <Typography variant="caption" color="text.secondary" sx={{ display: 'block', overflowWrap: 'anywhere' }}>{caption}</Typography>
         </Box>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexShrink: 0 }}>
           {onToggleOffered && <OfferButton offered={offered} onClick={onToggleOffered} disabled={held} />}

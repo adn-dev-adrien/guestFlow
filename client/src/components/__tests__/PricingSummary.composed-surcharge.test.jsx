@@ -72,11 +72,13 @@ test('rule 11 — the stay\'s early arrival shows each property\'s amount under 
   const quote = {
     ...QUOTE,
     optionLines: [{
-      optionId: 40, stayWide: true, title: 'Arrivée anticipée', quantity: 1, totalPrice: 171, autoOptionType: 'early_check_in', autoEnabled: 1,
+      optionId: 40, stayWide: true, title: 'Arrivée anticipée', quantity: 1, totalPrice: 171, autoOptionType: 'early_check_in', autoEnabled: 1, autoExtraHours: 2,
       perProperty: [{ propertyId: 1, propertyName: 'Granja', amount: 111.33 }, { propertyId: 2, propertyName: 'Estiva', amount: 59.67 }],
     }],
   };
   show({ propertyOptions: [{ id: 40, title: 'Arrivée anticipée', price: 0, priceType: 'per_stay', autoOptionType: 'early_check_in', autoEnabled: 1, stayWide: 1 }] }, quote);
   const detail = screen.getByTestId('timed-per-property');
   expect(within(detail).getByText(/Granja 111,33\s€ · Estiva 59,67\s€/)).toBeInTheDocument();
+  // Each property has its own hours: one « 2h suppl. » for all of them would be wrong for the property arriving 1 h early.
+  expect(screen.queryByText(/h suppl\./)).toBeNull();
 });
