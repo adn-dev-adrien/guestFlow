@@ -25,4 +25,20 @@ function withdrawHourlyResources() {
   registry.reset();
 }
 
-module.exports = { liveHourlyResources, withdrawHourlyResources };
+/**
+ * Registers the `hourly-slot` fulfilment adapter as the plugin's `index.js` does (specs/pricing/pricing-components.md §3 rule 49), over a real scheduler
+ * and the plugin's own tables: without it `extraSale.sell` finds no adapter and every session sells, so the placement judgement of a sale
+ * (`validateSessions`) is never exercised. Call after `liveHourlyResources()` (which resets the registry) with the suite's `db`.
+ */
+function registerHourlySlotFulfilment(db) {
+  const migrations = require('../plugins/hourly-resources/migrations');
+  const { createScheduler } = require('../plugins/hourly-resources/scheduler');
+  const { createSlotAvailability } = require('../plugins/hourly-resources/slotAvailability');
+  const { createBathFulfilment } = require('../plugins/hourly-resources/bathFulfilment');
+  migrations.createTables(db);
+  ['bookingsV2', 'bookingsV3', 'bookingsV4', 'bookingsV5', 'bookingsV6', 'bookingsV7', 'bookingsFichePricing', 'bookingsBuckets'].forEach((step) => migrations[step](db, () => 0));
+  const scheduler = createScheduler(db);
+  createContext('hourly-resources', {}).articleFulfilment('hourly-slot', createBathFulfilment({ slotAvailability: createSlotAvailability(() => scheduler) }));
+}
+
+module.exports = { liveHourlyResources, withdrawHourlyResources, registerHourlySlotFulfilment };

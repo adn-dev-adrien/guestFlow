@@ -11,6 +11,8 @@ const { renderLikeCore } = require('../../../tests/outsideMailFixtures');
 const { createSessionOrdersModel } = require('../sessionOrdersModel');
 const { createPublicSessionService } = require('../publicSessionService');
 const { buildPublicSessionController } = require('../publicSessionController');
+const { createContext } = require('../../sdk/createContext');
+const { pluginsOfTemplate } = require('../../../utils/defaultEmailTemplatesRegistry');
 
 const bath = fx.newResource({ name: 'Bain nordique', hourlyEveningStart: '20:00', sessionMaxPeople: 8 });
 const version = fx.publishTerms();
@@ -130,10 +132,23 @@ test('rule 24 — a booking made with a voucher use is confirmed by the voucher\
   delete owners['voucher-use'];
 });
 
-test('rule 24 — the team send on a booking paid with a voucher but without voucher use is labelled by its template « Confirmation Mon bain »', async () => {
+test('rule 24 — a booking paid with a voucher but with no live voucher owner leaves with the session\'s own confirmation, through the real ctx.mail.sendTemplate', async () => {
   reset();
+  const attempted = [];
+  const realMail = createContext('hourly-resources', { db: fx.db, mailService: () => ({ send: async () => ({ messageId: 'test' }) }) }).mail;
+  const real = createPublicSessionService({
+    db: fx.db, offer: fx.offer, orders, terms: fx.ctx.terms, payments: {}, engine: { quote: (request) => fx.standaloneSale.quote(request) }, suggest: () => [], notify: () => {},
+    // The production wiring: the plugin's own ctx.mail.sendTemplate refuses a template another plugin owns.
+    sendTemplate: (mail) => { attempted.push(mail.stableKey); return realMail.sendTemplate(mail); },
+    address: () => '1 chemin du Lac', companyName: () => 'Solio', basketSource: 'outsideSession', now: () => fx.NOW, resendOwnerOf: () => null,
+  });
   const { answer } = fx.bookCovered({ resourceId: bath, start: '17:00', minutes: 60, ref: 'BC-2026-0099' });
   assert.equal(answer.ok, true, JSON.stringify(answer));
-  await service.sendBookingConfirmation({ bookingId: answer.bookingId, to: 'lea@example.test' });
-  assert.deepEqual([sent[0].stableKey, sent[0].record.label, sent[0].record.mailKey], ['voucher_use_confirmation', 'Confirmation Mon bain', `session-booking:booking-${answer.bookingId}`]);
+  const done = await real.sendBookingConfirmation({ bookingId: answer.bookingId, to: 'lea@example.test' });
+  assert.equal(done.sent, true, JSON.stringify(done));
+  assert.equal(attempted.length, 1);
+  assert.ok(pluginsOfTemplate(attempted[0]).includes('hourly-resources'), `${attempted[0]} is not a template of this plugin`);
+  attempted.length = 0;
+  await real.resendConfirmation({ mailKey: `session-booking:booking-${answer.bookingId}`, to: 'lea@example.test' });
+  assert.ok(attempted.length === 1 && pluginsOfTemplate(attempted[0]).includes('hourly-resources'), attempted.join(','));
 });

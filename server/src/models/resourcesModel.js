@@ -170,6 +170,8 @@ function createModel(database) {
       isComplex: Boolean(resource.isComplex),
       slotDuration: Number(resource.slotDuration || 60),
       minimumUsageMinutes: Number(resource.minimumUsageMinutes || 0),
+      // The length of a first session the fiche proposes: a whole number of steps, never under the minimum (utils/sessionPlacement.js).
+      firstSessionMinutes: Math.max(Number(resource.slotDuration || 60), Number(resource.minimumUsageMinutes || 0)),
       openTime: resource.openTime || '08:00',
       closeTime: resource.closeTime || '22:00',
       openDays,
