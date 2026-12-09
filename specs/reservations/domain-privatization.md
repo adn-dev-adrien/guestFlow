@@ -227,6 +227,22 @@ event's dates; the resources stay bookable from the event's guest app.
     `display.propertyLabel` as the property pill); with a negotiated price one row at that amount carries the per-property detail.
     The tax prints as its total only (no single unit rate across properties), and TOTAL = the printed rows + the tax.
 
+21bis. **The devis PDF prints no status above a property** (Adrien, 2026-12-09). The fiche's « Occupé » / « Bloqué seulement »
+    (privatization) and « Choisi » (multi) are operator words: the guest reads the property's name and its detail, nothing above it.
+    The « Appoint » badge of an extra bed stays, since it tells a bed from a property (Adrien, 2026-12-09). The fiche keeps its tags
+    (rule 16): the PDF draws a line's `tag` only on a line that is not `kind: 'property'`.
+21ter. **A blocked-only property is part of the « Forfait privatisation » on the PDF** (Adrien, 2026-12-09). A property
+    « Bloqué seulement » is not a place the guest sleeps in; its price is what the estate costs to close. On the devis PDF its row
+    is not drawn and its amount (after the fiche's « Remise % », as rule 16ter draws it) is added to the row of the forfait,
+    which keeps its own name and prints no detail of what it holds. The total, the VAT and the schedule do not move (the rows still
+    sum to the same amount, at one rate). The composer marks such a line `foldIntoOptionId` = the forfait's option id; the core
+    folds a marked line into the billed row of that option when the fiche carries it, and draws it as an ordinary row otherwise
+    (a privatization stored before the forfait existed: rule 13 keeps it without one, and the forfait cannot be archived, its
+    `autoOptionType` making it an « Option système »). Under a negotiated price the one accommodation row no longer names the
+    blocked-only properties in its designation (its amount already holds them). The fiche keeps its per-property lines (rule 16).
+
+    > Tests: `domain-privatization-pdf-fold.unit.test.js`.
+
 ### Planning and lists
 
 22. The planning shows, for each occupied property, the arrival, departure and cleaning rows of the event; each
@@ -459,6 +475,7 @@ See the interactive mock-up. Summary:
 - [x] `domain-privatization-planning-lists.unit.test.js` — rules 21–23
 - [x] `domain-privatization-mail-naming.unit.test.js` — rule 21 (mail naming FR/EN)
 - [x] `domain-privatization-pdf-english.unit.test.js` — rule 21 (English devis PDF words supplied by the plugin)
+- [x] `domain-privatization-pdf-fold.unit.test.js` — rules 21bis, 21ter (no status badge, blocked-only properties folded into the forfait, negotiated designation, no forfait on the fiche)
 - [x] `domain-privatization-upcoming-sends.unit.test.js` — rule 23 (« Emails à envoyer », history, guest-sequence simulation, manual-compose picker, « Quand ? » example)
 - [ ] core `stay-composer-pipeline.unit.test.js`, `stay-holds-consumers.unit.test.js` — the SDK seams with a fake plugin
 - [ ] Vitest `PrivatizationCard.placement.test.jsx`, `PrivatizationSleepingCounter.sentence.test.jsx`

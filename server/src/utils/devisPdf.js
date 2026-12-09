@@ -279,7 +279,9 @@ function compositionRows(composition, language = 'fr') {
       desc: detail ? `${head} — ${detail}` : head,
       qty: Number(line.nights || 1),
       amount: roundMoney(Number(line.amount || 0)),
-      badgeText: line.tag ? String(line.tag) : '',
+      // Domain-privatization rule 21bis — « Occupé », « Choisi », « Bloqué seulement » are the fiche's words: no status above a property on the PDF.
+      badgeText: line.tag && line.kind !== 'property' ? String(line.tag) : '',
+      foldIntoOptionId: line.foldIntoOptionId != null ? Number(line.foldIntoOptionId) : null,
     };
   });
 }
@@ -638,12 +640,17 @@ function renderDevisPdf(storedFull, storedSettings, quote, logoBytes) {
   // unexplained remainder from it.
   let accommodationTtcDrawn = 0;
 
+  // Domain-privatization rule 21ter — a composed line that names a billed option of the fiche is not drawn: its amount joins that option's row.
+  const billedOptionIds = new Set((full.options || []).filter((opt) => !lineAmounts(opt).offered).map((opt) => Number(opt.optionId)));
+  const folds = (row) => row.foldIntoOptionId !== null && billedOptionIds.has(row.foldIntoOptionId);
+  const foldedInto = new Map();
+
   if (composition && hasManualPrice) {
     // A negotiated price: one row at the manual amount, the engine's sum struck through, the per-property detail kept in its designation.
     const manualAccommodationTtc = roundMoney(Number(full.finalPrice || 0) - optionsTotalTtc - resourcesTotalTtc);
     const allRows = compositionRows(composition, language);
     allRows.filter((row) => row.offered).forEach((row) => offeredLines.push({ name: row.desc, real: row.amount }));
-    drawRow([L.accommodation(nights), ...allRows.filter((row) => !row.offered).map((r) => r.desc)].join('\n'), nights, manualAccommodationTtc, vatAccommodation, false, {
+    drawRow([L.accommodation(nights), ...allRows.filter((row) => !row.offered && !folds(row)).map((r) => r.desc)].join('\n'), nights, manualAccommodationTtc, vatAccommodation, false, {
       originalTtc: roundMoney(Number(composition.subtotal || 0)),
     });
     accommodationTtcDrawn += manualAccommodationTtc;
@@ -658,6 +665,10 @@ function renderDevisPdf(storedFull, storedSettings, quote, logoBytes) {
       : rows.map((row) => row.amount);
     rows.forEach((row, index) => {
       const drawn = drawnAmounts[index];
+      if (folds(row)) {
+        foldedInto.set(row.foldIntoOptionId, roundMoney((foldedInto.get(row.foldIntoOptionId) || 0) + drawn));
+        return;
+      }
       drawRow(row.desc, row.qty, drawn, vatAccommodation, false, discountPercent > 0
         ? { originalTtc: row.amount, badgeText: [row.badgeText, L.accommodationDiscount(discountPercent)].filter(Boolean).join(' · ') }
         : { badgeText: row.badgeText });
@@ -769,7 +780,10 @@ function renderDevisPdf(storedFull, storedSettings, quote, logoBytes) {
         optionLabelText = `${optionLabelText} (${L.extraHoursSuffix(hoursLabel)})`;
       }
     }
-    const { offered, billed, real } = lineAmounts(opt);
+    const { offered, billed: stored, real } = lineAmounts(opt);
+    const folded = offered ? 0 : (foldedInto.get(Number(opt.optionId)) || 0);
+    if (!offered) foldedInto.delete(Number(opt.optionId));
+    const billed = roundMoney(stored + folded);
     if (offered) {
       offeredLines.push({ name: optionLabelText, real });
       continue;
@@ -833,7 +847,7 @@ function renderDevisPdf(storedFull, storedSettings, quote, logoBytes) {
       event: 'summary',
       page: doc.bufferedPageRange().count,
       total: grandTotalTtc,
-      rows: pendingRows.map(([desc, qty, amount]) => ({ desc, qty, amount })),
+      rows: pendingRows.map(([desc, qty, amount, , , meta]) => ({ desc, qty, amount, badgeText: (meta && meta.badgeText) || '' })),
       tableTitle: display.documentTitle || L.pricingHeading,
       propertyLabel: metaItems[2].value,
     });
