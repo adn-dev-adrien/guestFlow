@@ -221,6 +221,9 @@ or mutable state.
     picker's list, `studio-settings` Photos for the screen's answer and the upload's), polls a counter until it has stopped moving
     (`timeline-scroll` `untilQuiet`), and gives a check that follows a smooth scroll the same 10 s as the poll above it. Test:
     `ci-workflow-hardening.unit.test.js` (the four traces); the specs themselves are the rule's proof.
+    *Amended 2026-12-09 (loop Dec r2 suites-ci-b2):* a locator names its surface, not just its text — `leave-guards` clicks the logement card with
+    `getByRole('main').getByText(name)` (the same text is also the sidebar entry, which re-renders on every data event), and `clients-directory`
+    waits for the sheet's content before clicking the dialog-scoped « Annuler » of the restored client sheet.
 
 ### 3.4 Test coverage — one or more specs per implemented `/specs/` feature
 

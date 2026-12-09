@@ -185,6 +185,10 @@ no test?** » — and prevent a **new** rule from being delivered without its te
     Accepted, not fixed: the gate runs on the PR against its own base, so a rename merged after a parallel PR leaves that PR's
     citations stale on master; a rename PR therefore rebases on master right before it merges, and the first PR that touches the
     stale files rewrites them. Test: `tests/spec-rule-coverage-folders.unit.test.js`.
+    *Amended 2026-12-09 (loop Dec r2 suites-ci-b5):* `--changed` also fails on a spec the PR does NOT touch when it links a file the PR
+    deletes or renames (one reverse lookup over `git diff --name-status -M`: a `D` or `R` old path that no longer exists), because
+    deleting the code is what breaks the link and #1182 did so unseen. The older broken links of the tree stay out of the gate
+    (the report lists them). Test: `tests/spec-rule-coverage-gone-links.unit.test.js`.
 
 **Edge cases:**
 

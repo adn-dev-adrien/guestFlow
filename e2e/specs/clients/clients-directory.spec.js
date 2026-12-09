@@ -67,8 +67,9 @@ test('the view survives a trip to a fiche and « Retour »; « Sans séjour » o
 
   await page.goBack();
   await expect(page).toHaveURL(/vue=passes/);
-  await expect(page.getByText('Modifier le client')).toBeVisible();
-  await page.getByRole('button', { name: 'Annuler' }).click();
+  const sheet = page.getByRole('dialog');
+  await expect(sheet.getByText(/E2E annuaire/).first()).toBeVisible();
+  await sheet.getByRole('button', { name: 'Annuler' }).click();
   await expect(page.getByRole('tab', { name: /^Passés/ })).toHaveAttribute('aria-selected', 'true');
 
   await page.goto('/clients?vue=sans-sejour');

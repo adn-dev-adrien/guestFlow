@@ -84,6 +84,20 @@ export function brokenRelativeLinks(text, fileRel, has) {
   return out;
 }
 
+/**
+ * Règle 22 — les liens relatifs d'un Markdown qui désignent un fichier supprimé ou renommé par la PR (`gone`) et qui ne
+ * désignent plus rien : le lien d'une spec que la PR ne touche pas est cassé par le code qu'elle retire.
+ *
+ * @param {string} text
+ * @param {string} fileRel  chemin du fichier depuis la racine du dépôt
+ * @param {Set<string>} gone  chemins supprimés ou renommés (l'ancien nom)
+ * @param {(rel: string) => boolean} has  vrai si ce chemin existe maintenant
+ * @returns {string[]} les cibles, telles qu'écrites
+ */
+export function linksToGoneFiles(text, fileRel, gone, has) {
+  return brokenRelativeLinks(text, fileRel, (rel) => !(gone.has(rel) && !has(rel)));
+}
+
 /** Règle 22 — une spec ajoutée ou modifiée porte sa ligne « - `<nom>` » dans l'INDEX.md de son dossier. */
 export function missingIndexLine(specRel, indexText) {
   const name = path.posix.basename(specRel, '.md');
@@ -460,6 +474,17 @@ function specConventionFailures(mb) {
     if (!NOT_A_SPEC.test(path.basename(file))) {
       const indexFile = path.posix.join(path.posix.dirname(file), 'INDEX.md');
       if (hasNow(indexFile) && missingIndexLine(file, fs.readFileSync(path.join(ROOT, indexFile), 'utf8'))) failures.push(`${file} : aucune ligne « - \`${path.posix.basename(file, '.md')}\` » dans ${indexFile}.`);
+    }
+  }
+  // A spec the PR does not touch still links the file the PR deletes or renames.
+  const gone = new Set(git(['diff', '--name-status', '-M', `${mb}..HEAD`]).split('\n').filter(Boolean).map((l) => l.split('\t'))
+    .filter(([code]) => code.startsWith('D') || code.startsWith('R')).map((cols) => cols[1]));
+  if (gone.size) {
+    const touchedNow = new Set(touched.map((t) => t.file));
+    for (const abs of listFiles(path.join(ROOT, 'specs'), (f) => /\.md$/.test(f))) {
+      const file = path.relative(ROOT, abs).split(path.sep).join('/');
+      if (touchedNow.has(file)) continue;
+      for (const target of linksToGoneFiles(fs.readFileSync(abs, 'utf8'), file, gone, hasNow)) failures.push(`${file} : le lien relatif « ${target} » désigne un fichier que la PR supprime ou renomme.`);
     }
   }
   return failures;

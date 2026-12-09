@@ -21,7 +21,7 @@ test('rule 28: only the E2E specs the branch touches are selected', async () => 
   assert.deepEqual(e2eSpecsOf(['client/src/App.jsx']), []);
 });
 
-test('rule 28: a touched workflow, script or pin selects the meta tests that name it, and the workflow hardening test always', async () => {
+test('rule 28: a touched workflow, script or pin selects the meta tests that name it, besides the fixed set (here the workflow hardening test)', async () => {
   const { metaTestsFor } = await load();
   const sources = {
     'server/src/tests/ci-workflow-hardening.unit.test.js': 'reads every workflow',
@@ -29,9 +29,9 @@ test('rule 28: a touched workflow, script or pin selects the meta tests that nam
     'server/src/tests/unrelated.unit.test.js': 'pricing only',
   };
   assert.deepEqual(metaTestsFor(['.github/workflows/unit-tests.yml'], sources), ['server/src/tests/ci-workflow-hardening.unit.test.js']);
-  assert.deepEqual(metaTestsFor(['scripts/check-spec-coverage.mjs'], sources), ['server/src/tests/spec-rule-coverage-draft.unit.test.js']);
+  assert.deepEqual(metaTestsFor(['scripts/check-spec-coverage.mjs'], sources), ['server/src/tests/ci-workflow-hardening.unit.test.js', 'server/src/tests/spec-rule-coverage-draft.unit.test.js']);
   assert.deepEqual(metaTestsFor(['.nvmrc'], sources), ['server/src/tests/ci-workflow-hardening.unit.test.js']);
-  assert.deepEqual(metaTestsFor(['server/src/utils/pricing.js', 'client/src/App.jsx', 'package.json'], sources), []);
+  assert.deepEqual(metaTestsFor(['server/src/utils/pricing.js', 'client/src/App.jsx', 'package.json'], sources), ['server/src/tests/ci-workflow-hardening.unit.test.js']);
 });
 
 test('rule 28: the plan runs the three gates against the base, then the lockfile test, in order', async () => {
