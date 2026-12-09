@@ -25,6 +25,9 @@ const {
   resolveDepositDueDate, resolveBalanceDueDate, owesSinglePaymentByValidity, devisPromisesOnePayment, devisPromiseHeld, devisPromiseDueDate,
 } = require('../utils/paymentSchedule');
 const { buildHistoryRows } = require('../utils/reservationAudit');
+const {
+  stayDiscountOf, stayDiscountFields, stayDiscountHistoryText, hasStayDiscountFields, stayDiscountRefusal,
+} = require('../utils/stayDiscountInput');
 const { buildHistoryNameContext } = require('./historyNamesModel');
 const { assignReservationNumberIfMissing } = require('../utils/reservationNumber');
 const propertyOptionDefaultsModel = require('./propertyOptionDefaultsModel');
@@ -92,7 +95,7 @@ const DEVIS_HISTORY_FIELD_LABELS = {
   singleBeds: 'Lits simples', doubleBeds: 'Lits doubles', babyBeds: 'Lits bébé',
   checkInTime: 'Heure arrivée', checkOutTime: 'Heure départ', platform: 'Plateforme',
   totalPrice: 'Prix hébergement', customPrice: 'Prix personnalisé', touristTaxRate: 'Taux taxe de séjour',
-  touristTaxTotal: 'Taxe de séjour', discountPercent: 'Réduction (%)', finalPrice: 'Prix final',
+  touristTaxTotal: 'Taxe de séjour', discountPercent: 'Réduction (%)', stayDiscount: 'Réduction sur le séjour', finalPrice: 'Prix final',
   depositAmount: 'Acompte', depositDueDate: 'Date acompte', balanceAmount: 'Solde',
   balanceDueDate: 'Date solde', status: 'Statut', notes: 'Notes',
 };
@@ -350,7 +353,8 @@ function createModel(database) {
       checkInTime: row.checkInTime || null, checkOutTime: row.checkOutTime || null, platform: row.platform || null,
       totalPrice: Number(row.totalPrice || 0), customPrice: row.customPrice == null ? null : Number(row.customPrice),
       touristTaxRate: Number(row.touristTaxRate || 0), touristTaxTotal: Number(row.touristTaxTotal || 0),
-      discountPercent: Number(row.discountPercent || 0), finalPrice: Number(row.finalPrice || 0),
+      discountPercent: Number(row.discountPercent || 0), stayDiscount: stayDiscountHistoryText(stayDiscountOf(row)),
+      finalPrice: Number(row.finalPrice || 0),
       depositAmount: Number(row.depositAmount || 0), depositDueDate: row.depositDueDate || null,
       balanceAmount: Number(row.balanceAmount || 0), balanceDueDate: row.balanceDueDate || null,
       status: row.devisStatus || null, notes: row.notes || null,
@@ -370,6 +374,7 @@ function createModel(database) {
       customPrice: payload.customPrice === undefined || payload.customPrice === null || payload.customPrice === '' ? null : Number(payload.customPrice),
       touristTaxRate: Number(quote.touristTaxRate || 0), touristTaxTotal: Number(quote.touristTaxTotal || 0),
       discountPercent: Number(payload.discountPercent || 0),
+      stayDiscount: stayDiscountHistoryText(quote.stayDiscount),
       finalPrice: quote.finalPrice == null ? null : Number(quote.finalPrice),
       depositAmount: Number(quote.depositAmount || 0), depositDueDate: quote.depositDueDate || payload.depositDueDate || null,
       balanceAmount: Number(quote.balanceAmount || 0), balanceDueDate: quote.balanceDueDate || payload.balanceDueDate || null,
@@ -496,6 +501,8 @@ function createModel(database) {
       babyBeds: Number(body.babyBeds ?? existing?.babyBeds ?? 0),
       bookingId: existing?.id != null ? Number(existing.id) : undefined,
       discountPercent: Number(body.discountPercent ?? existing?.discountPercent ?? 0),
+      // Devis-discount-line rules 1, 12 — the body's own stay discount, or the stored one when the body does not speak of it.
+      stayDiscount: stayDiscountOf(hasStayDiscountFields(body) ? body : existing),
       selectedOptions, customOptions, selectedResources,
       extraGuestSurchargeOffered: Boolean(body.extraGuestSurchargeOffered),
       customPrice: body.customPrice != null && body.customPrice !== '' ? Number(body.customPrice) : undefined,
@@ -564,6 +571,7 @@ function createModel(database) {
       checkInTime: full.checkInTime, checkOutTime: full.checkOutTime,
       adults: full.adults, children: full.children, teens: full.teens, babies: full.babies,
       discountPercent: full.discountPercent,
+      stayDiscountMode: full.stayDiscountMode, stayDiscountValue: full.stayDiscountValue, stayDiscountLabel: full.stayDiscountLabel,
       customPrice: full.customPrice != null && full.customPrice !== '' ? Number(full.customPrice) : undefined,
       selectedOptions: catalogLines.map((line) => ({
         optionId: Number(line.optionId), quantity: Number(line.quantity || 1),
@@ -921,6 +929,8 @@ function createModel(database) {
 
     const quote = computeQuote(payloadWithDefaults, null, property);
     if (quote.code === insuranceOffer.NOT_OFFERED.code || quote.code === resourceOffer.NOT_OFFERED.code) return { error: quote.error, status: quote.status, code: quote.code };
+    const createDiscountRefusal = stayDiscountRefusal(quote);
+    if (createDiscountRefusal) return createDiscountRefusal;
     const createAlert = staleTypedCounts(payloadWithDefaults, quote, null);
     if (createAlert) return createAlert;
     const devisNumber = database.generateDevisNumber();
@@ -965,6 +975,7 @@ function createModel(database) {
         touristTaxRate: roundMoney(quote.touristTaxRate || 0),
         touristTaxTotal: roundMoney(quote.touristTaxTotal || 0),
         discountPercent: Number(payloadWithDefaults.discountPercent || 0),
+        ...stayDiscountFields(payloadWithDefaults),
         customPrice: payloadWithDefaults.customPrice !== undefined && payloadWithDefaults.customPrice !== null && payloadWithDefaults.customPrice !== '' ? Number(payloadWithDefaults.customPrice) : null,
         finalPrice: roundMoney(quote.finalPrice),
         depositAmount: roundMoney(quote.depositAmount),
@@ -1115,6 +1126,8 @@ function createModel(database) {
     // date the save is about to write, never the expired one it replaces: a re-issued devis owes its
     // single payment on its new validity date, on the fiche and on the PDF alike.
     const quote = computeQuote({ ...payloadWithIncluded, validUntil: resolvedValidUntil }, existing, property);
+    const updateDiscountRefusal = stayDiscountRefusal(quote);
+    if (updateDiscountRefusal) return updateDiscountRefusal;
     const updateAlert = staleTypedCounts(payloadWithIncluded, quote, existing);
     if (updateAlert) return updateAlert;
     if (quote.code === insuranceOffer.NOT_OFFERED.code || quote.code === resourceOffer.NOT_OFFERED.code) return { error: quote.error, status: quote.status, code: quote.code };
@@ -1155,6 +1168,7 @@ function createModel(database) {
         touristTaxRate: roundMoney(quote.touristTaxRate || 0),
         touristTaxTotal: roundMoney(quote.touristTaxTotal || 0),
         discountPercent: Number(payload.discountPercent ?? existing.discountPercent ?? 0),
+        ...(hasStayDiscountFields(payload) ? stayDiscountFields(payload) : {}),
         customPrice: payload.customPrice !== undefined && payload.customPrice !== null && payload.customPrice !== ''
           ? Number(payload.customPrice)
           : (existing.customPrice == null ? null : Number(existing.customPrice)),
@@ -1445,6 +1459,10 @@ function createModel(database) {
       touristTaxInComplement: sourceRow.touristTaxInComplement ? 1 : 0,
       tariffSnapshot: sourceRow.tariffSnapshot || null,
       readsSaleLines: Number(sourceRow.readsSaleLines || 0) === 1 ? 1 : 0,
+      // Devis-discount-line rule 12 — the stay discount survives acceptance (and the copy back to a devis).
+      stayDiscountMode: sourceRow.stayDiscountMode || null,
+      stayDiscountValue: sourceRow.stayDiscountValue == null ? null : sourceRow.stayDiscountValue,
+      stayDiscountLabel: sourceRow.stayDiscountLabel || null,
       ...extra,
     };
     const names = Object.keys(values).filter(hasReservationColumn);

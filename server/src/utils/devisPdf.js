@@ -289,9 +289,22 @@ async function generateDevisPdf(storedFull, storedSettings, quote) {
   return renderDevisPdf(storedFull, storedSettings, quote, await readableLogo(storedSettings));
 }
 
-function renderDevisPdf(storedFull, storedSettings, quote, logoBytes) {
+// specs/devis/devis-discount-line.md rule 11 — the stay discount line the document prints, from the quote the devis replays (null when none, or
+// when that quote is not the stored one: the rows then print what is stored and nothing is subtracted twice).
+function stayDiscountLineOf(full, quote) {
+  const discount = quote && quote.stayDiscount;
+  if (!discount || !(Number(discount.amount) > 0)) return null;
+  const reconciles = quote.finalPrice != null && Math.abs(Number(quote.finalPrice) - Number(full.finalPrice || 0)) <= 0.01;
+  return reconciles ? { mode: discount.mode, value: discount.value, label: printableText(discount.label || ''), amount: roundMoney(Number(discount.amount)) } : null;
+}
+
+function renderDevisPdf(storedFull, storedSettings, storedQuote, logoBytes) {
   return new Promise((resolve, reject) => {
   const full = printable(storedFull);
+  // The table prints the lines as sold, before the discount: the stored `finalPrice` is net of it, so the rows read it back gross (rule 11).
+  const stayDiscountLine = stayDiscountLineOf(full, storedQuote);
+  const quote = stayDiscountLine ? { ...storedQuote, finalPrice: roundMoney(Number(storedQuote.finalPrice) + stayDiscountLine.amount) } : storedQuote;
+  if (stayDiscountLine) full.finalPrice = roundMoney(Number(full.finalPrice || 0) + stayDiscountLine.amount);
   const settings = printable(storedSettings);
   // 2026-06-06 — bilingual rendering (specs/devis/devis-english-language.md). The devis row
   // carries `pdfLanguage` ('fr' default, 'en' opt-in). Every literal goes through `L.<key>`
@@ -803,7 +816,9 @@ function renderDevisPdf(storedFull, storedSettings, quote, logoBytes) {
   // the table prints, so the totals can never contradict the lines. Resolved BEFORE drawing, so the
   // page-1 summary and the totals block print the same figure.
   const subtotalTtc = roundMoney(subtotalTtcFromRows);
-  const { liveTaxTotal, grandTotalTtc, quoteReconciles } = resolveLiveTaxTotals(full, quote, subtotalTtc);
+  const { liveTaxTotal, grandTotalTtc: grossTotalTtc, quoteReconciles } = resolveLiveTaxTotals(full, quote, subtotalTtc);
+  // Rule 11 — TOTAL TTC = the printed rows + the tax − the discount line; the page-1 summary prints this same figure.
+  const grandTotalTtc = stayDiscountLine ? roundMoney(grossTotalTtc - stayDiscountLine.amount) : grossTotalTtc;
 
   // ── Page-1 summary: the total and when it is paid (rule 19) ───────────────
   const SUMMARY_TOP = sy + ROW_H + 6;
@@ -833,6 +848,7 @@ function renderDevisPdf(storedFull, storedSettings, quote, logoBytes) {
       event: 'summary',
       page: doc.bufferedPageRange().count,
       total: grandTotalTtc,
+      stayDiscount: stayDiscountLine ? stayDiscountLine.amount : 0,
       rows: pendingRows.map(([desc, qty, amount]) => ({ desc, qty, amount })),
       tableTitle: display.documentTitle || L.pricingHeading,
       propertyLabel: metaItems[2].value,
@@ -862,7 +878,7 @@ function renderDevisPdf(storedFull, storedSettings, quote, logoBytes) {
   doc.moveTo(LEFT, rowY).lineTo(LEFT + PAGE_W, rowY).strokeColor(MID_GRAY).lineWidth(0.5).stroke();
 
   // ── Totals ────────────────────────────────────────────────────────────────
-  let totY = checkBreak(rowY + 10, 170);
+  let totY = checkBreak(rowY + 10, 170 + (stayDiscountLine ? 16 : 0));
   const TOTAL_LW = 200;
   const TOTAL_RX = LEFT + PAGE_W - TOTAL_LW;
   const LEFT_COL_W = Math.max(220, TOTAL_RX - LEFT - 20);
@@ -891,11 +907,14 @@ function renderDevisPdf(storedFull, storedSettings, quote, logoBytes) {
     bankBottomY = bankY + 2;
   }
 
-  function drawTotalLine(label, amount, bold) {
-    doc.fontSize(9).fillColor(TEXT_LIGHT).font(F.regular).text(label, TOTAL_RX, totY, { width: 120 });
+  const totalsTrace = [];
+  function drawTotalLine(label, amount, bold, { minus = false } = {}) {
+    totalsTrace.push({ label, amount: minus ? -amount : amount });
+    // A discount label is free text (60 characters): it ends in an ellipsis rather than running into the amount.
+    doc.fontSize(9).fillColor(TEXT_LIGHT).font(F.regular).text(label, TOTAL_RX, totY, minus ? { width: 120, height: 11, ellipsis: true, lineBreak: false } : { width: 120 });
     if (bold) doc.font(F.bold).fillColor(TEXT_DARK);
     else doc.font(F.regular).fillColor(TEXT_DARK);
-    doc.text(formatCurrency(amount), TOTAL_RX + 120, totY, { width: 80 - RIGHT_PAD, align: 'right' });
+    doc.text(`${minus ? '−\u00a0' : ''}${formatCurrency(amount)}`, TOTAL_RX + 120, totY, { width: 80 - RIGHT_PAD, align: 'right' });
     totY += 16;
   }
 
@@ -905,7 +924,8 @@ function renderDevisPdf(storedFull, storedSettings, quote, logoBytes) {
     ? vatByRateOf(quote)
     : vatByRateOfSingleRate({ regime: full.vatRegime, rate: vatRate, net: subtotalHt, vat: roundMoney(subtotalTtc - subtotalHt) }));
   const recapBaseTotal = roundMoney(recapRows.reduce((total, row) => total + row.base, 0));
-  if (!notSubject) drawTotalLine(L.subtotalHt, recapRows.length > 0 ? recapBaseTotal : subtotalHt, false);
+  // Rule 11 — the recap is cut on the net amounts, so with a discount line « Sous-total HT » is the rows' own, before the discount.
+  if (!notSubject) drawTotalLine(L.subtotalHt, recapRows.length > 0 && !stayDiscountLine ? recapBaseTotal : subtotalHt, false);
   drawTotalLine(notSubject ? L.subtotal : L.subtotalTtc, subtotalTtc, false);
   if (liveTaxTotal > 0) {
     drawTotalLine(L.touristTax, liveTaxTotal, false);
@@ -931,12 +951,16 @@ function renderDevisPdf(storedFull, storedSettings, quote, logoBytes) {
     }
     totY += 10;
   }
+  // Rule 11 — the stay discount, the last line before TOTAL TTC (after the tourist tax and its detail), TTC and prefixed « − ».
+  if (stayDiscountLine) drawTotalLine(L.stayDiscount(stayDiscountLine), stayDiscountLine.amount, false, { minus: true });
 
   // Total line
   doc.rect(TOTAL_RX - 10, totY - 2, TOTAL_LW + 10, 24).fill(BRAND);
   doc.fontSize(11).fillColor('#ffffff').font(F.bold)
     .text(notSubject ? L.grandTotalNoVat : L.grandTotal, TOTAL_RX - 4, totY + 4, { width: 120 });
   doc.text(formatCurrency(grandTotalTtc), TOTAL_RX + 120, totY + 4, { width: 80 - RIGHT_PAD, align: 'right' });
+  totalsTrace.push({ label: notSubject ? L.grandTotalNoVat : L.grandTotal, amount: grandTotalTtc });
+  if (typeof full.__traceTotals === 'function') full.__traceTotals(totalsTrace);
   totY += 30;
   if (legalMention) {
     doc.fontSize(8).fillColor(TEXT_LIGHT).font(F.italic);

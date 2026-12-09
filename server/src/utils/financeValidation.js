@@ -9,11 +9,13 @@
  */
 
 const { readNumber, usableNumber } = require('./lineInputBounds');
+const { STAY_DISCOUNT_LABEL_MAX } = require('./pricing/discounts');
 
 const ERROR_NOT_A_NUMBER = 'NOT_A_NUMBER';
 const ERROR_NEGATIVE_AMOUNT = 'NEGATIVE_AMOUNT';
 const ERROR_INVALID_PERCENTAGE = 'INVALID_PERCENTAGE';
 const ERROR_GROSS_BELOW_NET = 'GROSS_BELOW_NET';
+const ERROR_STAY_DISCOUNT_LABEL = 'STAY_DISCOUNT_LABEL_TOO_LONG';
 
 // An optional money field: text of spaces is as empty as ''. A count or a line refuses it (`readNumber`).
 const readOptionalNumber = (value) => (typeof value === 'string' && value.trim() === '' ? undefined : readNumber(value));
@@ -87,7 +89,12 @@ const STAY_MONEY_FIELDS = [
 function validateStayFinance(body, stored = null) {
   const fields = { discountPercent: { value: body?.discountPercent, kind: 'percentage' } };
   for (const field of STAY_MONEY_FIELDS) fields[field] = { value: body?.[field], kind: 'money' };
-  return validateFinanceInputs(fields, stored);
+  const moneyError = validateFinanceInputs(fields, stored);
+  if (moneyError) return moneyError;
+  // Devis-discount-line rule 9 — the label of the stay discount is 60 characters at most. Its value is the engine's to judge (rule 5):
+  // the preview answers a refusal on the quote, the save refuses it with a 400.
+  const label = body?.stayDiscountLabel;
+  return typeof label === 'string' && label.trim().length > STAY_DISCOUNT_LABEL_MAX ? ERROR_STAY_DISCOUNT_LABEL : null;
 }
 
 // The refusal the operator reads (specs/payments/editable-deposit-amount.md rule 9): French text in `error`, the
@@ -97,6 +104,7 @@ const FINANCE_ERROR_MESSAGES = {
   [ERROR_NEGATIVE_AMOUNT]: 'Un montant ne peut pas être négatif.',
   [ERROR_INVALID_PERCENTAGE]: 'Pourcentage invalide : entre 0 et 100.',
   [ERROR_GROSS_BELOW_NET]: 'Le brut ne peut pas être inférieur au solde.',
+  [ERROR_STAY_DISCOUNT_LABEL]: `Le libellé de la réduction fait ${STAY_DISCOUNT_LABEL_MAX} caractères au plus.`,
 };
 
 function financeErrorBody(code) {

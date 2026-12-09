@@ -55,6 +55,7 @@ const { splitComplementByPoste, allocateComplementAdjustment, parseComplementAll
 const { buildOperationalCollection } = require('../utils/operationalCollection');
 const stayClockModel = require('./stayClockModel');
 const { discountAmountCentsOf } = require('../utils/pricing/discounts');
+const { hasStayDiscountFields, stayDiscountFields, stayDiscountOf, stayDiscountHistoryText } = require('../utils/stayDiscountInput');
 const { syncStayLines } = require('../utils/pricingLinesMigration');
 const { toCents } = require('../utils/pricing/money');
 const { dayPassed } = require('../utils/pricing/stayClock');
@@ -490,6 +491,16 @@ function createReservationsModel(database, { arrivalComplementEngine = null } = 
     if (payload.discountAmountCents !== undefined) {
       database.prepare('UPDATE reservations SET discountAmountCents = ? WHERE id = ?').run(discountAmountCentsOf(payload.discountAmountCents), reservationId);
     }
+  }
+  // specs/devis/devis-discount-line.md rules 1, 12: the stay discount line, three columns. Absent from the payload → what is stored stays.
+  const HAS_STAY_DISCOUNT = (() => {
+    try { return database.prepare('PRAGMA table_info(reservations)').all().some((c) => c.name === 'stayDiscountMode'); } catch { return false; }
+  })();
+  function persistStayDiscount(reservationId, payload) {
+    if (!HAS_STAY_DISCOUNT || !hasStayDiscountFields(payload)) return;
+    const fields = stayDiscountFields(payload);
+    database.prepare('UPDATE reservations SET stayDiscountMode = ?, stayDiscountValue = ?, stayDiscountLabel = ? WHERE id = ?')
+      .run(fields.stayDiscountMode, fields.stayDiscountValue, fields.stayDiscountLabel, reservationId);
   }
   // Rule 74: « Hébergement » and « Taxe de séjour » follow the quote a save writes; an amendment of an existing line is journaled.
   function persistStayLines(reservationId, quote, { journal = false } = {}) {
@@ -1895,6 +1906,7 @@ function createReservationsModel(database, { arrivalComplementEngine = null } = 
         discountPercent: Number(row.discountPercent || 0),
         discountTarget: ['extras', 'all'].includes(row.discountTarget) ? row.discountTarget : 'nights',
         discountAmountCents: discountAmountCentsOf(row.discountAmountCents),
+        stayDiscount: stayDiscountHistoryText(stayDiscountOf(row)),
         customPrice: row.customPrice == null ? null : Number(row.customPrice),
         finalPrice: Number(row.finalPrice || 0),
         depositAmount: Number(row.depositAmount || 0),
@@ -2464,6 +2476,7 @@ function createReservationsModel(database, { arrivalComplementEngine = null } = 
       markReadsSaleLines(database, result.lastInsertRowid);
       persistBreakfastTime(result.lastInsertRowid, payload);
       persistDiscountTarget(result.lastInsertRowid, payload);
+      persistStayDiscount(result.lastInsertRowid, payload);
       persistExtraGuestComplement(result.lastInsertRowid, quote);
       persistSaleFigures(result.lastInsertRowid, quote);
       persistReservationNumber(result.lastInsertRowid, payload);
@@ -2875,6 +2888,7 @@ function createReservationsModel(database, { arrivalComplementEngine = null } = 
       }
       persistBreakfastTime(reservationId, payload);
       persistDiscountTarget(reservationId, payload);
+      persistStayDiscount(reservationId, payload);
       // `stayPinned` (specs/pricing/pricing-components.md rule 30): a sale writes its lines and the money they move; the stay's own records stay as stored.
       const writesStay = !keepPricing && !stayPinned;
       if (writesStay) persistExtraGuestComplement(reservationId, quote, { complementPaid: Boolean(complementPaid) });
