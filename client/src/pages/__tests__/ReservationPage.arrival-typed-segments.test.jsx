@@ -57,3 +57,12 @@ test('rule 35 — leaving the arrival field ends the edit', async () => {
   moveArrival(arrival, dayIn(200));
   await waitFor(async () => expect(await departureField()).toHaveValue(dayIn(202)));
 });
+
+test('rule 35 — a stay length changed through the departure field between two arrival edits is the one carried', async () => {
+  const arrival = await openDevisOn(dayIn(40), dayIn(42));
+  moveArrival(arrival, dayIn(100));
+  await waitFor(async () => expect(await departureField()).toHaveValue(dayIn(102)));
+  fireEvent.change(await departureField(), { target: { value: dayIn(105) } });
+  moveArrival(arrival, dayIn(200));
+  await waitFor(async () => expect(await departureField()).toHaveValue(dayIn(205)));
+});

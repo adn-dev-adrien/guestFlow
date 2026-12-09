@@ -25,6 +25,7 @@
   "changelog": {
     "1.22.2": [
       "Une vente sur le séjour retire le lien « Régler ma note » déjà ouvert : le montant périmé ne peut plus être payé, le client en demande un nouveau.",
+      "Un déplacement de ligne ou un enregistrement de la fiche qui change le montant dû retire aussi le lien « Régler ma note » déjà ouvert ; un lien encore juste est conservé.",
       "Un lien de note expiré chez le prestataire est clos comme un lien annulé.",
       "Demande le SDK 2.67.0 de GuestFlow."
     ],

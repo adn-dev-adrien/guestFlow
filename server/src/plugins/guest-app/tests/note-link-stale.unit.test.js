@@ -8,6 +8,7 @@ const assert = require('node:assert/strict');
 const {
   addOption, db, fakeProvider, isoPlus, openOrdering, seedStay, sell,
 } = fx;
+const extraSale = require('../../../utils/extraSale');
 const reservations = require('../../../models/reservationsModel');
 const { pendingOf } = require('../../../utils/pendingStayItems');
 const { processPaidLink } = require('../../../utils/paymentPollRunner');
@@ -17,9 +18,9 @@ const paymentLinksModel = require('../../../models/paymentLinksModel');
 const CIDER = addOption({ id: 991, title: 'Cidre', price: 6 });
 sell('option', CIDER);
 
-function withStay(name, fn) {
+function withStay(name, fn, seed = { start: 5, end: 9, checkedIn: 0 }) {
   test(name, async () => {
-    const stayId = seedStay({ start: 5, end: 9, checkedIn: 0 });
+    const stayId = seedStay(seed);
     const card = fakeProvider();
     const ctx = await openOrdering(stayId, { card, guestHost: 'sejour.example.test' });
     try {
@@ -46,6 +47,37 @@ withStay('rule 40 — a sale after the link was minted withdraws it: the stale a
   assert.equal(db.prepare("SELECT status FROM payment_links WHERE type = 'complement' AND reservationId = ?").get(stayId).status, 'cancelled');
   assert.equal((await call('POST', '/public/v1/guest/note/pay')).status, 200);
   assert.deepEqual(noteStatuses(stayId), ['failed', 'open']);
+});
+
+withStay('rule 40 — a line the staff moves to the arrival grows the amount due: the open link is withdrawn, not left to be paid short', async ({ stayId, call }) => {
+  await place(call, [{ kind: 'option', id: CIDER, quantity: 1 }]);
+  sasPending(stayId);
+  assert.equal((await call('POST', '/public/v1/guest/note/pay')).status, 200);
+  assert.deepEqual(noteStatuses(stayId), ['open']);
+  const lineId = db.prepare('SELECT lineId FROM reservation_options WHERE reservationId = ? AND optionId = ?').get(stayId, CIDER).lineId;
+  const moved = extraSale.changeLine(stayId, `option:${lineId}`, { collectAt: 'arrival' });
+  assert.equal(moved.status, 200);
+  await settleTick();
+  assert.deepEqual(noteStatuses(stayId), ['failed']);
+}, { start: -1, end: 3, checkedIn: 0 });
+
+withStay('rule 40 — a fiche save that grows the arrival complement withdraws the open link', async ({ stayId, call }) => {
+  await place(call, [{ kind: 'option', id: CIDER, quantity: 1 }]);
+  sasPending(stayId);
+  assert.equal((await call('POST', '/public/v1/guest/note/pay')).status, 200);
+  db.prepare('UPDATE reservations SET complementAmount = complementAmount + 10 WHERE id = ?').run(stayId);
+  require('../../../models/ports/eventPublisher').publish('reservation.updated', { reservationId: stayId });
+  await settleTick();
+  assert.deepEqual(noteStatuses(stayId), ['failed']);
+});
+
+withStay('rule 40 — a save that leaves the amount due as it is keeps the open link', async ({ stayId, call }) => {
+  await place(call, [{ kind: 'option', id: CIDER, quantity: 1 }]);
+  sasPending(stayId);
+  assert.equal((await call('POST', '/public/v1/guest/note/pay')).status, 200);
+  require('../../../models/ports/eventPublisher').publish('reservation.updated', { reservationId: stayId });
+  await settleTick();
+  assert.deepEqual(noteStatuses(stayId), ['open']);
 });
 
 const { buildNoteController } = require('../controllers/noteController');

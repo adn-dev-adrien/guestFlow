@@ -127,6 +127,8 @@ function livePlugins(api, { card = null } = {}) {
   own.paymentBaskets.push({ source: ORDER_SOURCE, paid: api.orderPaid, labels: ORDER_REFUND_LABELS });
   own.paymentBaskets.push({ source: NOTE_SOURCE, paid: api.notePaid, labels: NOTE_REFUND_LABELS });
   own.handlers.set('extraSale.sold', [api.orderSold, api.noteSold]);
+  own.handlers.set('extraSale.lineMoved', [api.noteChanged]);
+  own.handlers.set('reservation.updated', [(event) => api.noteChanged(event)]);
   return () => registry.reset();
 }
 

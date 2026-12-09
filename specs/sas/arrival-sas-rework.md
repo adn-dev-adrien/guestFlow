@@ -260,8 +260,10 @@ remind the guest of it; one place to share and find the Mon séjour app; the bat
     `paymentMarkEntries` line as the fiche (the model's `settleCaution` / `settleArrivalComplement`, one line per action); « En fin de séjour »
     writes the fiche's « Perçu en fin de séjour » line. A waiver reads « À recevoir → Sans caution ».
 40. **A sale withdraws the open note link** (loop r1 reservations-calendar-sas-3 and -5, 2026-12-09). Whenever a sale lands on a stay
-    (`extraSale.sold`), the stay's open « Régler ma note » link is withdrawn at the provider and its record closed, so the amount it was
-    minted for — now stale — can never be paid; the guest taps « Régler » again for the new amount (rules 31, 34). A withdrawal that answers
+    (`extraSale.sold`), or a line moves (`extraSale.lineMoved`) or a save changes the amount due (`reservation.updated`), the stay's open
+    « Régler ma note » link is withdrawn at the provider and its record closed, so the amount it was minted for — now stale — can never be
+    paid (a line moving between the complement and the sales keeps the total but changes what the link settles). On a move or a save only a
+    link whose snapshot (complement + sales lines) differs from what is due now is withdrawn; a sale withdraws it unconditionally; the guest taps « Régler » again for the new amount (rules 31, 34). A withdrawal that answers
     `expired` closes the record like `cancelled`; a provider error leaves it open (the next tap retries); a link paid meanwhile is left to its
     paid effect.
 41. **The « Bain nordique » page needs the guest app** (loop r1 reservations-calendar-sas-4, 2026-12-09). It plans through the guest app's routes

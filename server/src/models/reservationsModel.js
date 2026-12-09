@@ -2711,7 +2711,7 @@ function createReservationsModel(database, { arrivalComplementEngine = null } = 
     traceSettledMarks(reservationId, before) {
       const after = model.getRow(reservationId);
       const entries = paymentMarkEntries(before, after);
-      if (before && after && Number(before.cautionWaived || 0) !== Number(after.cautionWaived || 0)) {
+      if (before && after && Number(before.cautionWaived || 0) !== 1 && Number(after.cautionWaived || 0) === 1) {
         entries.push({ field: 'cautionWaived', label: 'Caution', from: 'À recevoir', to: 'Sans caution' });
       }
       if (entries.length > 0) model.addHistoryEntry(reservationId, 'update', entries);

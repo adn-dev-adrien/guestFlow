@@ -67,7 +67,7 @@ function settle(req, res) {
     reservationsModel.setComplementDeferredToCheckout(id, true);
     if (Number(row.complementDeferredToCheckout || 0) !== 1) {
       reservationsModel.addHistoryEntry(id, 'update', [
-        { field: 'complementDeferredToCheckout', label: 'Complément d’arrivée', from: 'Perçu à l’arrivée', to: 'Perçu en fin de séjour' },
+        { field: 'complementDeferredToCheckout', label: 'Complément d\'arrivée', from: 'Perçu à l\'arrivée', to: 'Perçu en fin de séjour' },
       ]);
     }
   }
