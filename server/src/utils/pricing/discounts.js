@@ -15,6 +15,9 @@
  * `discountAmountOf({ subtotal, finalPrice })` is what the discounts took off a stay. `normalizeDiscountPercent` clamps a typed percentage to 0..100; `normalizeCustomPrice` reads a typed manual price
  * (`null` when empty).
  *
+ * `validateStayDiscount({ mode, value, baseCents })` judges the operator's stay discount line (specs/devis/devis-discount-line.md rules 3-5): `{ request, amountCents, error }`;
+ * `stayDiscountDisplayLabel` words it (rule 9). The step that applies it is `steps/stayDiscount.js`; it shares the amount over its base with `allocateDiscount`.
+ *
  * Pure: no DB, no clock, no settings.
  */
 const { roundMoney, toCents, fromCents, allocateCents, frenchEuros, NBSP } = require('./money');
