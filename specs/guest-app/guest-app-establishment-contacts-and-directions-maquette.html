@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Contacts et itinéraire saisis une fois</title>
+<meta name="claude:search" content="Résumé de décision interactif pour une spécification GuestFlow : les contacts et l'itinéraire du domaine saisis une seule fois dans Réglages, repris par les applications Mon séjour et Mon bain. Formulaire de réglages manipulable, aperçus de téléphone mis à jour en direct, écran Studio sans champs, interrupteurs indépendants et questions à choix avec bouton Copier.">
+<style>
+/* VOICE  calm operating tool, short impersonal French — GuestFlow « Maison »
+   IDEA   the settings desk on the left, the guests' phones answering on the right
+   PICTURE live Réglages form + two phones; Studio screen; module switches
+   COLOUR paper, white cards, fir as the only action colour, honey rare
+   TYPE   Inter-like system sans, serif section titles, tabular numbers */
+:root{color-scheme:light dark;
+--bg:light-dark(#F8F5EF,#171a16);--paper:light-dark(#fff,#20241f);--ink:light-dark(#27251F,#ECE8DE);--mut:light-dark(#6E6A5E,#A8A394);
+--line:light-dark(rgba(60,54,36,.12),rgba(236,232,222,.14));--fir:light-dark(#2F5D46,#7FB496);--firD:light-dark(#214131,#9CCBB0);--firT:light-dark(rgba(47,93,70,.08),rgba(127,180,150,.14));
+--honey:#C99038;--err:light-dark(#A8433A,#E08C82);--errS:light-dark(#F6E3E0,#3a2522);--ok:light-dark(#3E7D54,#86C79B);--okS:light-dark(#E2EFE5,#203328);
+--warnS:light-dark(#F3EAD6,#33301f);--warn:light-dark(#8F6A1D,#D8B36A);
+--g:#F7F2E6;--gi:#2b2a1f;--oc:#B87B2A;--sh:0 3px 16px rgba(60,54,36,.09)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Source Serif 4",Georgia,"Times New Roman",serif;font-weight:600;line-height:1.2;text-wrap:balance;margin:0}
+h1{font-size:clamp(1.5rem,4vw,2.1rem)}h2{font-size:1.3rem;margin-bottom:6px}h3{font-size:1rem;margin:0 0 6px}
+p{margin:0 0 10px;max-width:70ch}.mut{color:var(--mut)}.small{font-size:.875rem}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,14px)}
+header.top{padding:28px 0 18px;border-bottom:1px solid var(--line);background:var(--paper)}
+.badge{display:inline-block;font-size:.78rem;font-weight:600;padding:2px 10px;border-radius:99px;background:var(--warnS);color:var(--warn)}
+nav.toc{display:flex;gap:6px;overflow-x:auto;padding:10px 0 2px}nav.toc a{flex:none;color:var(--fir);text-decoration:none;font-size:.875rem;padding:6px 10px;border-radius:28px;background:var(--firT)}
+section{padding:26px 0;border-bottom:1px solid var(--line)}
+.card{background:var(--paper);border-radius:14px;box-shadow:var(--sh);padding:16px;margin-bottom:16px}
+.grid2{display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.grid2{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}}
+.facts{display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}@media(min-width:760px){.facts{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.fact{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:12px 14px}.fact b{display:block;margin-bottom:4px}
+.fact .now{font-size:.875rem;color:var(--mut)}.fact .to{font-size:.875rem;margin-top:6px}
+label.f{display:block;margin:12px 0 0}label.f span{display:block;font-size:.8rem;font-weight:600;color:var(--mut);margin-bottom:4px}
+input[type=text]{width:100%;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink);min-height:44px}
+input[type=text]:focus-visible{outline:2px solid var(--fir);outline-offset:1px}
+input.bad{border-color:var(--err)}.help{font-size:.8rem;color:var(--mut);margin-top:3px}.help.bad{color:var(--err)}
+button{font:inherit;cursor:pointer;min-height:44px;border-radius:10px}
+.btn{border:1px solid var(--line);background:var(--paper);color:var(--ink);padding:8px 14px}.btn.text{border:0;background:none;color:var(--fir);font-weight:500;padding:8px 6px}
+.btn.fill{background:var(--fir);color:#fff;border:0}.btn:focus-visible,button:focus-visible{outline:2px solid var(--fir);outline-offset:2px}
+.icon:disabled{opacity:.4;cursor:default}.icon{width:44px;height:44px;padding:0;display:inline-grid;place-items:center;border:1px solid var(--line);background:var(--paper);color:var(--mut)}
+.row{border:1px solid var(--line);border-radius:12px;padding:10px 12px 12px;margin-top:12px}
+.rowg{display:grid;gap:0 10px;grid-template-columns:minmax(0,1fr)}@media(min-width:600px){.rowg{grid-template-columns:repeat(2,minmax(0,1fr))}.rowg .w3{grid-column:auto}}
+@media(min-width:1000px){.rowg.c5{grid-template-columns:repeat(6,minmax(0,1fr))}.c5 .a{grid-column:span 3}.c5 .b{grid-column:span 2}}
+.rowact{display:flex;gap:6px;justify-content:flex-end;margin-top:10px}
+.bar{display:flex;align-items:center;gap:8px;justify-content:space-between;background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:8px 12px;margin-bottom:12px}
+.bar b{font-family:"Source Serif 4",Georgia,serif;font-size:1.15rem}
+.phones{display:grid;gap:14px;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+@media(max-width:420px){.phones{grid-template-columns:minmax(0,1fr)}}
+.phone{background:var(--gi);border-radius:30px;padding:8px;box-shadow:var(--sh);max-width:300px;margin:0 auto;width:100%}
+.scr{background:var(--g);color:#2b2a1f;border-radius:23px;overflow:hidden;min-height:460px;font-size:13px}
+.ph-h{height:92px;background:linear-gradient(170deg,#A9B98E,#5F7A4E 45%,#2C3D25);color:#fff;padding:12px;display:flex;flex-direction:column;justify-content:flex-end}
+.ph-h small{font-size:10px;letter-spacing:.2em;text-transform:uppercase;opacity:.85}.ph-h strong{font-family:Georgia,serif;font-size:17px;font-weight:400}
+.est{margin:10px;border-radius:16px;padding:12px;color:#fff;background:linear-gradient(165deg,#161c1680,#161c16b8),linear-gradient(170deg,#7f9468,#4a6140 45%,#1d2a19)}
+.est small{font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:#E8C286}.est h4{margin:2px 0;font-family:Georgia,serif;font-weight:400;font-size:17px}
+.est .go{display:block;margin-top:8px;background:#E8C286;color:#22271F;border-radius:10px;padding:9px;text-align:center;font-weight:600}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:0 10px 8px}
+.tile{background:#fff;border-radius:12px;padding:10px 4px;text-align:center;font-size:11px;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.tile i{display:block;width:22px;height:22px;margin:0 auto 4px;border-radius:7px;background:#e7dcc3}
+.ct{margin:0 10px 12px;background:#fff;border-radius:12px;padding:8px 10px}.ct h5{margin:0 0 4px;font-size:11px;letter-spacing:.15em;text-transform:uppercase;color:var(--oc)}
+.ct div{padding:5px 0;border-top:1px solid #eee4cf}.ct div:first-of-type{border-top:0}.ct em{font-style:normal;color:#6b6553}
+.none{padding:10px;font-size:12px;color:#6b6553;text-align:center}
+.cap{font-size:.8rem;text-align:center;color:var(--mut);margin-top:6px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--paper)}
+.seg button{border:0;border-radius:0;background:none;padding:8px 16px;color:var(--mut)}.seg button[aria-pressed=true]{background:var(--firT);color:var(--fir);font-weight:600}
+.studio{display:grid;grid-template-columns:minmax(0,1fr);gap:0;background:var(--paper);border-radius:14px;box-shadow:var(--sh);overflow:hidden}
+@media(min-width:760px){.studio{grid-template-columns:200px minmax(0,1fr)}}
+.side{background:var(--bg);padding:12px;border-right:1px solid var(--line)}.side div{padding:9px 12px;border-radius:28px;font-size:.875rem}.side .on{background:var(--firT);color:var(--fir);font-weight:600}
+@media(max-width:759px){.side{display:flex;gap:4px;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line)}.side div{flex:none}}
+.pane{padding:14px}.sec{border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:12px}
+.ro b{display:block;font-size:.8rem;color:var(--mut)}.ro .v{font-weight:600;font-variant-numeric:tabular-nums}.ro a{color:var(--fir)}
+.gone{opacity:.55;text-decoration:line-through}.tag{font-size:.75rem;font-weight:600;padding:1px 8px;border-radius:99px;background:var(--errS);color:var(--err);margin-left:6px}
+.mod{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}.mod:first-child{border-top:0}
+.mod .t{flex:1}.mod .t small{display:block;color:var(--mut);font-size:.8rem}
+.sw{appearance:none;width:46px;height:28px;border-radius:99px;background:var(--line);position:relative;cursor:pointer;flex:none;transition:background-color .2s ease-out}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .2s cubic-bezier(.2,0,0,1)}
+.sw:checked{background:var(--fir)}.sw:checked::after{transform:translateX(18px)}.sw:focus-visible{outline:2px solid var(--fir);outline-offset:2px}
+.out{display:grid;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:10px}
+.pill{border-radius:12px;padding:10px;font-size:.875rem;border:1px solid var(--line)}.pill.y{background:var(--okS);color:var(--ok)}.pill.n{background:var(--bg);color:var(--mut)}
+ul.l{margin:0;padding-left:20px}ul.l li{margin:4px 0;max-width:72ch}
+fieldset{border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:0 0 12px;background:var(--paper)}legend{font-weight:600;padding:0 6px}
+.opt{display:flex;gap:10px;align-items:flex-start;padding:8px 0;cursor:pointer}.opt input{width:20px;height:20px;margin-top:3px;accent-color:var(--fir);flex:none}
+.rec{font-size:.75rem;font-weight:600;color:var(--ok);background:var(--okS);border-radius:99px;padding:1px 8px;margin-left:4px;white-space:nowrap}
+textarea{width:100%;min-height:150px;font:14px/1.5 ui-monospace,Menlo,monospace;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--paper);color:var(--ink)}
+.copyrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px}
+@media(prefers-reduced-motion:reduce){.sw,.sw::after{transition:none}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <span class="badge">Spec en brouillon · 09/12/2026</span>
+  <h1 style="margin-top:8px">Contacts et itinéraire : saisis une fois dans GuestFlow</h1>
+  <p class="mut" style="margin-top:8px">Les logements et le bain affichent les mêmes contacts et la même route, saisis dans Réglages › Établissement. Le Studio les montre sans les modifier. La carte « Venir au domaine » a son propre interrupteur.</p>
+  <nav class="toc"><a href="#constat">Constat</a><a href="#reglages">Réglages + aperçus</a><a href="#studio">Studio Pratique</a><a href="#interrupteurs">Interrupteurs</a><a href="#hors">Hors périmètre</a><a href="#arbitrages">Arbitrages</a></nav>
+</div></header>
+
+<main class="wrap">
+<section id="constat">
+  <h2>Constat</h2>
+  <div class="facts">
+    <div class="fact"><b>Contacts</b><div class="now">Aujourd'hui : une liste par logement (Studio › Infos), une autre par bain, vide.</div><div class="to">Proposé : une liste dans Réglages › Établissement, lue par tous les lieux.</div></div>
+    <div class="fact"><b>Adresse et GPS</b><div class="now">Aujourd'hui : « Position GPS » dans Réglages (invitations, e-mails) et une deuxième position dans Studio › Pratique (appli).</div><div class="to">Proposé : une seule position, dans Réglages, avec le nom et l'identifiant Google.</div></div>
+    <div class="fact"><b>Carte « Venir au domaine »</b><div class="now">Aujourd'hui : aucun interrupteur ; réglée dans l'écran Pratique, coupée seulement en vidant la destination.</div><div class="to">Proposé : un module par logement et par bain, indépendant de Pratique.</div></div>
+  </div>
+</section>
+
+<section id="reglages">
+  <h2>Réglages › Établissement, et ce que voient les clients</h2>
+  <p class="mut small">Modifier un champ met à jour les deux téléphones. Une saisie invalide est refusée sous le champ, et le téléphone garde la dernière valeur valide.</p>
+  <div class="grid2">
+    <div>
+      <div class="bar"><b>Établissement</b><span><button class="icon" title="Annuler" aria-label="Annuler" id="cancel"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button> <button class="btn fill" id="save" aria-label="Enregistrer">Enregistrer</button></span></div>
+      <div class="card">
+        <h2>Venir au domaine</h2>
+        <p class="mut small">L'itinéraire proposé aux clients dans l'application.</p>
+        <label class="f"><span>Nom dans la navigation</span><input type="text" id="aName" value="Domaine Solio, Satillieu"></label>
+        <div class="help" id="aNameH">Tel qu'il apparaît dans Google Maps.</div>
+        <label class="f"><span>Position GPS</span><input type="text" id="aPos" value="45.1615892, 4.6299588" inputmode="decimal"></label>
+        <div class="help" id="aPosH">Latitude et longitude, ou un lien Google Maps.</div>
+        <label class="f"><span>Identifiant Google (facultatif)</span><input type="text" id="aPid" value="ChIJQ54WMBRt9UcR9apn9d21DnM" autocapitalize="off" spellcheck="false"></label>
+        <div class="help" id="aPidH">Commence par ChIJ.</div>
+      </div>
+      <div class="card">
+        <h2>Contacts des clients</h2>
+        <p class="mut small">Affichés dans Mon séjour et Mon bain.</p>
+        <div id="rows"></div>
+        <button class="btn text" id="add">+ Ajouter un contact</button>
+      </div>
+    </div>
+    <div>
+      <div class="phones">
+        <div><div class="phone"><div class="scr" id="p1"></div></div><div class="cap">Mon séjour · J-1</div></div>
+        <div><div class="phone"><div class="scr" id="p2"></div></div><div class="cap">Mon bain · la veille</div></div>
+      </div>
+      <p class="cap" id="saved" aria-live="polite"></p>
+    </div>
+  </div>
+</section>
+
+<section id="studio">
+  <h2>Studio › Établissement › Pratique</h2>
+  <p class="mut small">Les champs de l'itinéraire quittent le Studio. Le lien ramène aux réglages ci-dessus.</p>
+  <div class="seg" role="group" aria-label="Version"><button id="vA" aria-pressed="false">Avant</button><button id="vB" aria-pressed="true">Après</button></div>
+  <div class="studio" style="margin-top:12px">
+    <div class="side"><div>Gîte</div><div>Studio</div><div>Bain nordique</div><div>Service</div><div class="on">Pratique</div><div>Application</div></div>
+    <div class="pane" id="pane"></div>
+  </div>
+</section>
+
+<section id="interrupteurs">
+  <h2>Deux interrupteurs indépendants</h2>
+  <p class="mut small">Studio › Gîte › Modules et Studio › Bain nordique › Modules. Les téléphones plus haut suivent aussi ces choix.</p>
+  <div class="grid2">
+    <div class="card">
+      <h3>Gîte</h3>
+      <div class="mod"><div class="t">Pratique<small>La carte des commerces et services autour du domaine.</small></div><input type="checkbox" class="sw" id="mPr" checked aria-label="Pratique, Gîte"></div>
+      <div class="mod"><div class="t">Venir au domaine<small>Une carte sur l'accueil, de deux jours avant l'arrivée jusqu'à l'arrivée. Pas de tuile.</small></div><input type="checkbox" class="sw" id="mVe" checked aria-label="Venir au domaine, Gîte"></div>
+      <div class="mod"><div class="t">Urgences &amp; contacts<small>Les contacts de Réglages › Établissement.</small></div><input type="checkbox" class="sw" id="mCo" checked aria-label="Urgences et contacts, Gîte"></div>
+      <h3 style="margin-top:14px">Bain nordique</h3>
+      <div class="mod"><div class="t">Venir au domaine<small>Une carte sur l'accueil, de deux jours avant la séance jusqu'à l'arrivée.</small></div><input type="checkbox" class="sw" id="bVe" checked aria-label="Venir au domaine, Bain nordique"></div>
+      <div class="mod"><div class="t">Urgences &amp; contacts<small>Les contacts de Réglages › Établissement.</small></div><input type="checkbox" class="sw" id="bCo" checked aria-label="Urgences et contacts, Bain nordique"></div>
+    </div>
+    <div class="card">
+      <h3>Ce que voit le client du gîte</h3>
+      <div class="out" id="out"></div>
+      <p class="small mut" style="margin-top:10px" id="why"></p>
+    </div>
+  </div>
+</section>
+
+<section id="hors">
+  <h2>Ce qu'on ne fait pas</h2>
+  <ul class="l">
+    <li>Les infos d'arrivée propres à chaque logement (adresse, lien de carte, consignes du J-2) restent par logement.</li>
+    <li>Le téléphone et l'e-mail de l'activité ne deviennent pas des contacts automatiques.</li>
+    <li>Aucune donnée supprimée : les anciennes valeurs du Studio restent, non lues ; un retour à 4.23 les retrouve.</li>
+    <li>La suppression des anciennes colonnes prévue à la prochaine release n'est ni avancée ni bloquée.</li>
+  </ul>
+  <h2 style="margin-top:18px">Risques</h2>
+  <ul class="l">
+    <li>Si deux logements avaient des contacts différents, tous les clients voient l'ensemble après la copie (doublons fusionnés).</li>
+    <li>Si les deux positions diffèrent, l'épingle des invitations d'agenda et le centre de la carte Pratique bougent (environ 270 m chez Solio).</li>
+    <li>Données de production non lues pour cette spec : la copie est écrite pour tous les cas, contrôle à faire après installation.</li>
+  </ul>
+</section>
+
+<section id="arbitrages">
+  <h2>Arbitrages</h2>
+  <p class="mut small">Une réponse par question, la recommandée est cochée. « Copier » produit le résumé à coller dans la conversation.</p>
+  <form id="qs"></form>
+  <textarea id="sum" readonly aria-label="Résumé des choix"></textarea>
+  <div class="copyrow"><button class="btn fill" id="copy">Copier</button><span class="small mut" id="copied" aria-live="polite"></span></div>
+</section>
+</main>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const START=[{name:'Adrien',role:'Accueil',phone:'06 12 34 56 78',whatsapp:'',email:''},{name:'Urgences',role:'Samu',phone:'15',whatsapp:'',email:''}];
+let rows=START.map(r=>({...r}));let saved=null;
+const parsePos=v=>{v=v.trim();let m=/^(-?\d{1,2}(?:\.\d+)?)\s*,\s*(-?\d{1,3}(?:\.\d+)?)$/.exec(v)||/@(-?\d+\.\d+),(-?\d+\.\d+)/.exec(v)||/[?&](?:q|destination)=(-?\d+\.\d+),(-?\d+\.\d+)/.exec(v);
+  if(!m)return null;const lat=+m[1],lng=+m[2];return Math.abs(lat)<=90&&Math.abs(lng)<=180?{lat,lng}:null};
+const pidOk=v=>!v.trim()||/^[A-Za-z0-9_-]{10,200}$/.test(v.trim());
+const mailOk=v=>!v.trim()||/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim());
+const valid={name:'Domaine Solio, Satillieu',pos:{lat:45.1615892,lng:4.6299588},pid:'ChIJQ54WMBRt9UcR9apn9d21DnM',contacts:rows.map(r=>({...r}))};
+function field(id,msg,ok,help){$(id).classList.toggle('bad',!ok);const h=$(id+'H');h.textContent=ok?help:msg;h.classList.toggle('bad',!ok)}
+function check(){
+  const n=$('aName').value.trim(),p=$('aPos').value,pid=$('aPid').value;
+  const nOk=n.length<=120;field('aName','120 caractères au plus.',nOk,'Tel qu\'il apparaît dans Google Maps.');
+  const pos=p.trim()?parsePos(p):null;const pOk=!p.trim()||!!pos;field('aPos','Position illisible : « 45.16, 4.63 » ou un lien Google Maps.',pOk,'Latitude et longitude, ou un lien Google Maps.');
+  const iOk=pidOk(pid);field('aPid','Identifiant invalide : lettres, chiffres, - et _, 10 caractères au moins.',iOk,'Commence par ChIJ.');
+  if(nOk)valid.name=n;if(pOk)valid.pos=pos;if(iOk)valid.pid=pid.trim();
+  let all=true;const good=[];
+  rows.forEach((r,i)=>{const nm=document.querySelector(`[data-i="${i}"][data-k="name"]`),em=document.querySelector(`[data-i="${i}"][data-k="email"]`);
+    const okN=r.name.trim().length>0,okE=mailOk(r.email);
+    nm.classList.toggle('bad',!okN);$('h-name-'+i).textContent=okN?'':'Le nom est obligatoire.';
+    em.classList.toggle('bad',!okE);$('h-email-'+i).textContent=okE?'':'Adresse e-mail invalide.';
+    if(okN&&okE)good.push(r);else all=false});
+  if(all)valid.contacts=good.map(r=>({...r}));
+  draw();return nOk&&pOk&&iOk&&all;
+}
+function drawRows(){
+  $('rows').innerHTML=rows.length?rows.map((r,i)=>`<div class="row"><div class="rowg c5">
+   ${[['name','Nom','a'],['role','Rôle','a'],['phone','Téléphone','b'],['whatsapp','WhatsApp','b'],['email','E-mail','b']].map(([k,l,c])=>`<label class="f ${c}"><span>${l}</span><input type="text" data-i="${i}" data-k="${k}" value="${esc(r[k])}" ${k==='phone'||k==='whatsapp'?'inputmode="tel"':''}><div class="help bad" id="h-${k}-${i}"></div></label>`).join('')}
+   </div><div class="rowact"><button class="icon" data-up="${i}" title="Monter" aria-label="Monter ce contact" ${i?'':'disabled'}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button><button class="icon" data-down="${i}" title="Descendre" aria-label="Descendre ce contact" ${i<rows.length-1?'':'disabled'}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12l7 7 7-7"/></svg></button><button class="icon" data-rm="${i}" title="Retirer ce contact" aria-label="Retirer ce contact"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button></div></div>`).join(''):'<p class="mut small" style="margin-top:10px">Aucun contact.</p>';
+}
+const M={pr:true,ve:true,co:true,bve:true,bco:true};
+function phone(kind){
+  const dest=valid.name&&valid.pos;const showVe=dest&&(kind==='s'?M.ve:M.bve);const showCo=valid.contacts.length>0&&(kind==='s'?M.co:M.bco);
+  const tiles=kind==='s'?['Portail','Wifi','Boutique',...(M.pr?['Pratique']:[]),'Livret',...(showCo?['Urgences']:[])]:['Ma séance','Boutique','Infos',...(showCo?['Urgences']:[])];
+  return `<div class="ph-h"><small>${kind==='s'?'Mon séjour':'Mon bain'}</small><strong>${kind==='s'?'Bonjour Claire':'Séance de demain, 19:00'}</strong></div>
+  ${showVe?`<div class="est"><small>Itinéraire</small><h4>Venir au domaine</h4><div>${esc(valid.name)}</div><span class="go">Ouvrir l’itinéraire</span></div>`:''}
+  <div class="tiles">${tiles.map(t=>`<div class="tile"><i></i>${t}</div>`).join('')}</div>
+  ${showCo?`<div class="ct"><h5>Urgences &amp; contacts</h5>${valid.contacts.map(c=>`<div><b>${esc(c.name)}</b>${c.role?` <em>· ${esc(c.role)}</em>`:''}<br>${esc(c.phone||c.whatsapp||c.email||'—')}</div>`).join('')}</div>`:'<div class="none">Pas de tuile Urgences.</div>'}`;
+}
+let ver='B';
+function pane(){
+  const d=valid.name&&valid.pos?`${esc(valid.name)} · <span class="v">${valid.pos.lat.toFixed(5)}, ${valid.pos.lng.toFixed(5)}</span>`:'—';
+  const lieux=`<div class="sec"><h3>Lieux autour du domaine</h3><p class="small mut">Une seule liste pour tous les logements.</p><div class="small">Boulangerie · Satillieu · 6 min<br>Pharmacie · Satillieu · 6 min<br>Déchetterie · Lalouvesc · 14 min</div></div>`;
+  $('pane').innerHTML=ver==='B'
+   ?`<div class="sec ro"><h3>Venir au domaine</h3><b>Destination</b><div class="v">${d}</div><a href="#reglages" id="toR">Modifier dans Réglages</a></div>${lieux}`
+   :`<div class="sec"><h3>Position du domaine <span class="tag">retiré</span></h3><div class="gone">45.16369, 4.63184</div></div>
+     <div class="sec"><h3>Venir au domaine <span class="tag">retiré</span></h3><div class="gone">Nom : Domaine Solio, Satillieu</div><div class="gone">Position : 45.1615892, 4.6299588</div><div class="gone">Identifiant Google : ChIJQ54W…</div></div>${lieux}`;
+  const t=$('toR');if(t)t.addEventListener('click',e=>{e.preventDefault();$('reglages').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});$('aName').focus({preventScroll:true})});
+}
+function out(){
+  const dest=valid.name&&valid.pos;
+  $('out').innerHTML=`<div class="pill ${M.pr?'y':'n'}">Tuile Pratique<br><b>${M.pr?'affichée':'masquée'}</b></div><div class="pill ${M.ve&&dest?'y':'n'}">Carte Venir au domaine<br><b>${M.ve&&dest?'affichée':'masquée'}</b></div>`;
+  $('why').textContent=!dest?'Destination incomplète dans Réglages : pas de carte, quel que soit l\'interrupteur.':(M.ve&&!M.pr?'Pratique coupé, carte affichée : les deux réglages ne dépendent plus l\'un de l\'autre.':'Chaque interrupteur ne change que son propre élément.');
+}
+function draw(){$('p1').innerHTML=phone('s');$('p2').innerHTML=phone('b');pane();out()}
+$('rows').addEventListener('input',e=>{const t=e.target;if(t.dataset.k){rows[+t.dataset.i][t.dataset.k]=t.value;check()}});
+$('rows').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;e.preventDefault();
+  if(b.dataset.rm!==undefined)rows.splice(+b.dataset.rm,1);
+  else if(b.dataset.up!==undefined){const i=+b.dataset.up;[rows[i-1],rows[i]]=[rows[i],rows[i-1]]}
+  else if(b.dataset.down!==undefined){const i=+b.dataset.down;[rows[i+1],rows[i]]=[rows[i],rows[i+1]]}
+  drawRows();check()});
+$('add').addEventListener('click',()=>{if(rows.length>=20)return;rows.push({name:'',role:'',phone:'',whatsapp:'',email:''});drawRows();check();const l=document.querySelectorAll('[data-k="name"]');l[l.length-1].focus()});
+['aName','aPos','aPid'].forEach(id=>$(id).addEventListener('input',check));
+$('save').addEventListener('click',()=>{const ok=check();$('saved').textContent=ok?'Enregistré.':'Enregistrement refusé : voir les champs signalés.';if(ok)saved={a:[$('aName').value,$('aPos').value,$('aPid').value],r:rows.map(r=>({...r}))}});
+$('cancel').addEventListener('click',()=>{const s=saved||{a:['Domaine Solio, Satillieu','45.1615892, 4.6299588','ChIJQ54WMBRt9UcR9apn9d21DnM'],r:START};
+  [$('aName').value,$('aPos').value,$('aPid').value]=s.a;rows=s.r.map(r=>({...r}));drawRows();check();$('saved').textContent='Modifications annulées.'});
+[['mPr','pr'],['mVe','ve'],['mCo','co'],['bVe','bve'],['bCo','bco']].forEach(([id,k])=>$(id).addEventListener('change',e=>{M[k]=e.target.checked;draw()}));
+$('vA').addEventListener('click',()=>{ver='A';$('vA').setAttribute('aria-pressed','true');$('vB').setAttribute('aria-pressed','false');pane()});
+$('vB').addEventListener('click',()=>{ver='B';$('vB').setAttribute('aria-pressed','true');$('vA').setAttribute('aria-pressed','false');pane()});
+
+const Q=[
+ {k:'Q1',t:'Où saisir les contacts ?',o:['Réglages › Établissement, à côté de la position GPS','Studio › Établissement (une liste aussi, mais saisie dans le Studio)']},
+ {k:'Q2',t:'Un logement ou le bain peut-il ajouter ses propres contacts ?',o:['Non : une seule liste pour tous les lieux','Oui : la liste commune, plus des contacts propres à un lieu, affichés après']},
+ {k:'Q3',t:'Centre de la carte Pratique ?',o:['La même position GPS que Réglages (une seule position pour le domaine)','Garder « Position du domaine » dans le Studio, distincte']},
+ {k:'Q4',t:'À la copie, si les deux positions diffèrent ?',o:['Le point d’arrivée du Studio l’emporte (choisi le 03/12 pour la navigation ; l’épingle des invitations le suit)','La position de Réglages l’emporte ; celle du Studio est abandonnée']},
+ {k:'Q5',t:'Interrupteur de la carte « Venir au domaine » ?',o:['Un module par logement et par bain, dans Modules','Un seul interrupteur pour tout l’établissement, dans Réglages']}];
+$('qs').innerHTML=Q.map(q=>`<fieldset><legend>${q.k} — ${q.t}</legend>${q.o.map((o,i)=>`<label class="opt"><input type="radio" name="${q.k}" value="${i}" ${i?'':'checked'}><span>${o}${i?'':' <span class="rec">recommandé</span>'}</span></label>`).join('')}</fieldset>`).join('')+
+ '<fieldset><legend>Remarque libre (facultatif)</legend><label class="f"><span>Texte</span><input type="text" id="note"></label></fieldset>';
+function sum(){const f=new FormData($('qs'));const n=$('note').value.trim();
+  $('sum').value='Spec guest-app-establishment-contacts-and-directions — choix :\n'+Q.map(q=>{const i=+f.get(q.k);return `${q.k} : ${q.o[i]}${i?'':' (recommandé)'}`}).join('\n')+(n?`\nRemarque : ${n}`:'')}
+$('qs').addEventListener('change',sum);$('qs').addEventListener('input',sum);$('qs').addEventListener('submit',e=>e.preventDefault());
+$('copy').addEventListener('click',async()=>{sum();try{await navigator.clipboard.writeText($('sum').value);$('copied').textContent='Copié.'}catch(e){$('sum').select();$('copied').textContent='Sélectionné : Cmd+C pour copier.'}});
+drawRows();check();sum();
+}
+</script>
+</body>
+</html>
