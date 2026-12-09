@@ -480,3 +480,11 @@ consecutive (wifi network and password) — a lone short field and every `url` f
 Remaining layout differences, accepted: Application lays « Adresse de Soliomap » on its own row and « Intégrer dans
 l'app » beside the order limit; the QR posters are one card; the demo link without a guest host shows its notice
 without « Réessayer ».
+
+### 11.y Review fixes (2026-12-09)
+- Rule 23: the Studio posts the model on every « ready » of the frame (a counter, not a flag) — a frame of another build
+  that reloads itself was left empty until the next edit.
+- Rule 11: a save that does not name a required field still needs it once the draft shows it (« À retirer » with no
+  pickup place stored, the wifi switched on with no network stored): the stored value is judged, as the former routes did.
+- Rule 25: until the former columns are dropped, every save mirrors the values into `guest_app_lodgings` and
+  `guest_app_bath_spaces` (password still encrypted), so going back to the previous release reads the same places.

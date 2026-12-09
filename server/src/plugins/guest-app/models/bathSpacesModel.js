@@ -85,6 +85,11 @@ function createBathSpacesModel(db) {
         bookUrl: urlOf('bookUrl'),
         contacts: patch.contacts === undefined ? (current.contacts ?? []) : patch.contacts,
       }, at);
+      // Mirror into the former table until it is dropped (spec rule 25: one release later), so going back to the previous release reads the same space.
+      const next = valuesOf(resourceId);
+      db.prepare(`INSERT OR REPLACE INTO guest_app_bath_spaces (resourceId, enabled, modulesJson, heroMediaId, giftUrl, bookUrl, contactsJson, updatedAt)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)`).run(Number(resourceId), next.enabled ? 1 : 0, next.modules ? JSON.stringify(next.modules) : null, next.heroMediaId || null,
+        next.giftUrl || null, next.bookUrl || null, JSON.stringify(next.contacts || []), (at || new Date()).toISOString());
       return get(resourceId);
     })();
   }

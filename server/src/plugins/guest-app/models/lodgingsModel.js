@@ -138,6 +138,12 @@ function createLodgingsModel(db) {
         INSERT INTO guest_app_lodgings (propertyId, lodgingCode, bookletSeededAt) VALUES (?, ?, ?)
         ON CONFLICT(propertyId) DO UPDATE SET lodgingCode = excluded.lodgingCode
       `).run(id, row.lodgingCode || (enabled ? generateLodgingCode() : null), row.bookletSeededAt ?? null);
+      // Mirror into the former columns until they are dropped (spec rule 25: one release later), so going back to the previous release reads the same lodging.
+      db.prepare(`UPDATE guest_app_lodgings SET enabled = ?, heroMediaId = ?, modulesJson = ?, wifiAvailable = ?, wifiNetwork = ?, wifiPasswordEncrypted = ?, wifiNote = ?,
+        contactsJson = ? WHERE propertyId = ?`).run(
+        next.enabled ? 1 : 0, next.heroMediaId ?? null, next.modules ? JSON.stringify(next.modules) : null, next.wifi.available ? 1 : 0, next.wifi.network || null,
+        next.wifi.passwordEncrypted || null, next.wifi.note || null, JSON.stringify(next.contacts || []), id,
+      );
       return get(id);
     })();
   }

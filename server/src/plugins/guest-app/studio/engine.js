@@ -209,11 +209,21 @@ function createStudioEngine(deps) {
    * Judges the fields of `tpl` the draft names (all of them on a save, each present key on a preview): every refusal at once, by field path. `frame.values` receives the
    * normalised value of each accepted field.
    */
-  function validate(frame, tpl) {
+  function validate(frame, tpl, { saving = false } = {}) {
     const errors = {};
     flat(tpl).forEach((def) => {
       const handler = handlerOf(def);
-      if (!handler.saveable || def.readOnly || !Object.prototype.hasOwnProperty.call(frame.draft, def.key) || !isVisible(frame, def)) return;
+      if (!handler.saveable || def.readOnly || !isVisible(frame, def)) return;
+      if (!Object.prototype.hasOwnProperty.call(frame.draft, def.key)) {
+        // A save that does not name a required field still needs it, once the draft makes it visible (« À retirer » with no pickup place stored, the wifi
+        // switched on with no network stored): the stored value is judged, as the former routes did.
+        if (saving && def.constraints && def.constraints.required && def.type === 'text') {
+          const stored = getPath(frame.stored, def.key);
+          const checked = handler.validate(def, stored === undefined ? null : stored, frame, def.key);
+          if (checked.errors) Object.assign(errors, checked.errors);
+        }
+        return;
+      }
       const checked = handler.validate(def, frame.draft[def.key], frame, def.key);
       if (checked.skip) return;
       if (checked.errors) { Object.assign(errors, checked.errors); return; }
@@ -269,7 +279,7 @@ function createStudioEngine(deps) {
     const tpl = screenTemplate(subject, key);
     if (tpl.save !== 'bar') throw refuse(400, 'NOT_SAVABLE', 'Cet écran s’enregistre champ par champ.');
     const frame = makeEnv(subject, instance, { req, draft: requireDraft(values) });
-    const errors = validate(frame, tpl);
+    const errors = validate(frame, tpl, { saving: true });
     const patch = storePatch(frame, tpl);
     if (!Object.keys(errors).length && subject.validate) {
       Object.assign(errors, subject.validate(instance.id, deepMerge(frame.stored, patch), frame) || {});

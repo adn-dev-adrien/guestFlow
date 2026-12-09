@@ -182,3 +182,24 @@ test('rule 27: the former routes and the new store agree — a write through one
   const bath = (await screen('bath', 5, 'infos')).body;
   assert.deepEqual([fieldOf(bath, 'giftUrl').value, fieldOf(bath, 'contacts').value], ['https://c.example.test', [{ name: 'Bain' }]]);
 }));
+
+test('rule 11: a save that does not name a required field still needs it once the draft shows it — the pickup place, the wifi network (as the former routes refused)', run(async ({ put, settings, db }) => {
+  const pickup = await put('establishment', 'main', 'service', { fulfilment: 'pickup' });
+  assert.deepEqual([pickup.status, Object.keys(pickup.body.errors)], [422, ['pickupPlace']]);
+  assert.equal(settings.get('fulfilment'), 'delivery', 'nothing was written');
+  const wifi = await put('lodging', 1, 'infos', { 'wifi.available': true });
+  assert.deepEqual([wifi.status, wifi.body.errors['wifi.network']], [422, 'Le nom du réseau est obligatoire quand le wifi est disponible.']);
+  await put('lodging', 1, 'infos', { 'wifi.available': true, 'wifi.network': 'Granja' });
+  assert.equal((await put('lodging', 1, 'infos', { 'wifi.note': 'Box dans l’entrée' })).status, 200, 'a stored network satisfies the rule');
+  assert.equal(createLodgingsModel(db).get(1).wifi.network, 'Granja');
+}));
+
+test('rule 25: until the former columns are dropped, a save mirrors them — the previous release would read the same lodging and the same bath', run(async ({ put, db }) => {
+  await put('lodging', 1, 'infos', { enabled: true, 'wifi.available': true, 'wifi.network': 'Granja', 'wifi.password': 'sapin42', contacts: [{ name: 'Adrien' }] });
+  const lodging = db.prepare('SELECT enabled, wifiAvailable, wifiNetwork, wifiPasswordEncrypted, contactsJson FROM guest_app_lodgings WHERE propertyId = 1').get();
+  assert.deepEqual([lodging.enabled, lodging.wifiAvailable, lodging.wifiNetwork, JSON.parse(lodging.contactsJson)], [1, 1, 'Granja', [{ name: 'Adrien' }]]);
+  assert.match(lodging.wifiPasswordEncrypted, /^enc:v1:/, 'never in clear');
+  assert.equal((await put('bath', 5, 'infos', { enabled: true, bookUrl: 'https://example.test/bain' })).status, 200);
+  const bath = db.prepare('SELECT enabled, bookUrl FROM guest_app_bath_spaces WHERE resourceId = 5').get();
+  assert.deepEqual([bath.enabled, bath.bookUrl], [1, 'https://example.test/bain']);
+}));

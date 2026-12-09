@@ -29,7 +29,8 @@ export default function PhonePreview({
   model, title, lang, onLang, frozen = false, offline = false,
 }) {
   const frame = useRef(null);
-  const [ready, setReady] = useState(false);
+  // A counter, not a flag: a frame that reloads itself (another build, rule 23) says « ready » again and must be sent the model again.
+  const [ready, setReady] = useState(0);
   const [night, setNight] = useState(false);
 
   const post = useCallback(() => {
@@ -42,7 +43,7 @@ export default function PhonePreview({
 
   useEffect(() => {
     const receive = (event) => {
-      if (event.origin === window.location.origin && event.data && event.data.source === MESSAGE_SOURCE && event.data.ready) setReady(true);
+      if (event.origin === window.location.origin && event.data && event.data.source === MESSAGE_SOURCE && event.data.ready) setReady((n) => n + 1);
     };
     window.addEventListener('message', receive);
     return () => window.removeEventListener('message', receive);
