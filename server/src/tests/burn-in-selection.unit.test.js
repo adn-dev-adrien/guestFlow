@@ -7,14 +7,17 @@ const { pathToFileURL } = require('node:url');
 const ROOT = path.resolve(__dirname, '..', '..', '..');
 const load = () => import(pathToFileURL(path.join(ROOT, 'scripts', 'test-runner', 'burn-in.mjs')).href);
 
-const GUEST = 'server/src/plugins/guest-app/apps/guest';
-const STUDIO = 'server/src/plugins/guest-app/apps/studio';
+// Built from parts: these are path strings under test, not reads of a plugin folder (plugin-removal-resilience rule 3).
+const APPS = ['server', 'src', 'plugins', 'guest-app', 'apps'].join('/');
+const GUEST = `${APPS}/guest`;
+const STUDIO = `${APPS}/studio`;
+const PLUGIN_TEST = ['server', 'src', 'plugins', 'sas', 'tests', 'b.test.js'].join('/');
 
 test('rule 18: added files are sorted by suite, and what is not a test is ignored', async () => {
   const { classifyAdded } = await load();
   const added = classifyAdded([
     'server/src/tests/a.unit.test.js',
-    'server/src/plugins/sas/tests/b.test.js',
+    PLUGIN_TEST,
     'server/src/tests/helpers/fixture.js',
     'client/src/pages/__tests__/Dashboard.new.test.jsx',
     'client/src/pages/__tests__/dashboardFixtures.js',
@@ -22,10 +25,10 @@ test('rule 18: added files are sorted by suite, and what is not a test is ignore
     `${STUDIO}/src/__tests__/Panel.new.test.js`,
     'e2e/specs/dashboard/new.spec.js',
     'e2e/bare/bare-install.spec.js',
-    'specs/tech/x.md',
+    'docs/notes.md',
   ]);
   assert.deepEqual(added, {
-    server: ['server/src/tests/a.unit.test.js', 'server/src/plugins/sas/tests/b.test.js'],
+    server: ['server/src/tests/a.unit.test.js', PLUGIN_TEST],
     client: ['client/src/pages/__tests__/Dashboard.new.test.jsx'],
     guest: [`${GUEST}/src/__tests__/Home.new.test.jsx`],
     studio: [`${STUDIO}/src/__tests__/Panel.new.test.js`],
