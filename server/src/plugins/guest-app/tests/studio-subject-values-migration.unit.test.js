@@ -19,11 +19,17 @@ const NEW = 'guest_app_subject_values_v12';
 // specs/guest-app/guest-app-establishment-contacts-and-directions.md rule 18 — the migration after the copy, which reads this table: left for the suites of its own.
 const LATER = 'establishment_shared_facts_v1';
 
+/** What database.js adds to app_settings before any plugin migration runs. */
+function addCoreColumns(db) {
+  ['guestContactsJson TEXT NOT NULL DEFAULT \'[]\'', "arrivalName TEXT NOT NULL DEFAULT ''", "arrivalGooglePlaceId TEXT NOT NULL DEFAULT ''", "companyPosition TEXT NOT NULL DEFAULT ''"].forEach((column) => db.exec(`ALTER TABLE app_settings ADD COLUMN ${column}`));
+}
+
 /** A database as production holds it before this release: every migration but the copy has run, and the old tables hold rows. */
 function legacyDb() {
   const db = new Database(':memory:');
   db.exec(SCHEMA);
   db.exec("CREATE TABLE IF NOT EXISTS migrations (name TEXT PRIMARY KEY, ran_at TEXT NOT NULL DEFAULT (datetime('now')))");
+  addCoreColumns(db);
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'La Granja'), (2, 'L''Estiva'), (3, 'Vide')").run();
   db.exec("CREATE TABLE IF NOT EXISTS resources (id INTEGER PRIMARY KEY, name TEXT, priceType TEXT, price REAL, quantity INTEGER)");
   db.prepare("INSERT INTO resources (id, name, priceType, price, quantity) VALUES (5, 'Bain nordique', 'per_hour', 30, 1)").run();
@@ -100,6 +106,7 @@ test('rule 25: a database with nothing to copy — a fresh install — migrates 
   const db = new Database(':memory:');
   db.exec(SCHEMA);
   db.exec("CREATE TABLE IF NOT EXISTS migrations (name TEXT PRIMARY KEY, ran_at TEXT NOT NULL DEFAULT (datetime('now')))");
+  addCoreColumns(db);
   migrate(db);
   assert.equal(db.prepare('SELECT COUNT(*) AS n FROM guest_app_subject_values').get().n, 0);
 });

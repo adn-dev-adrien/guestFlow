@@ -538,7 +538,7 @@ withBathDemo('rule 3, rule 1: reopening the demo link on a phone showing a bath 
 test('§5: guest_demo_bath_v11 adds demoResourceId, keeps every session row and runs twice without harm', () => {
   const Database = require('better-sqlite3');
   const old = new Database(':memory:');
-  MIGRATIONS.filter((m) => m.name !== 'guest_demo_bath_v11').forEach((m) => m.up(old));
+  MIGRATIONS.filter((m) => m.name !== 'guest_demo_bath_v11' && m.name !== 'establishment_shared_facts_v1').forEach((m) => m.up(old));
   assert.equal(old.prepare('PRAGMA table_info(guest_sessions)').all().some((c) => c.name === 'demoResourceId'), false);
   old.prepare(`INSERT INTO guest_sessions (tokenHash, propertyId, reservationId, mode, origin, stayLinkId, createdAt, lastSeenAt, expiresAt)
     VALUES ('h1', 1, 7, 'stay', 'link', 3, 'c', 'l', 'e')`).run();

@@ -190,7 +190,7 @@ withApi('rules 11ter, 48: the name is GuestFlow’s, read live; contacts are the
   assert.deepEqual(hidden.contacts, []);
   const modules = defaultModules().map((m) => (m.key === 'contacts' ? { ...m, on: true } : m));
   await call('PUT', '/api/guest-app/lodgings/1', { modules });
-  assert.deepEqual((await call('GET', '/public/v1/guest/lodging')).body.data.contacts, contacts);
+  assert.deepEqual((await call('GET', '/public/v1/guest/lodging')).body.data.contacts, [{ ...contacts[0], telUrl: 'tel:0600000000' }]);
 });
 
 withApi('rule 5: /lodging answers the printed code in visitor mode, and refuses anything else', async ({ db, api, call }) => {

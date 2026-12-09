@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 const { MIGRATIONS } = require('../migrations');
 
-const run = (db) => MIGRATIONS.forEach((m) => m.up(db));
+const run = (db) => MIGRATIONS.filter((m) => m.name !== 'establishment_shared_facts_v1').forEach((m) => m.up(db));
 
 test('after a reinstall the first order id is above the highest `order:<id>:<n>` a line still cites', () => {
   const db = new Database(':memory:');
