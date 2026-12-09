@@ -46,7 +46,7 @@ const parseJson = (raw) => { try { return raw ? JSON.parse(raw) : null; } catch 
 const LINE_TABLES = ['reservation_options', 'reservation_resources', 'reservation_custom_options'];
 const LINE_COLUMNS = [
   ['source', "TEXT NOT NULL DEFAULT 'fiche'"], ['collectAt', 'TEXT'], ['collectAtDefault', 'TEXT'], ['soldAt', 'TEXT'], ['settlementRef', 'TEXT'],
-  ['discountCents', 'INTEGER NOT NULL DEFAULT 0'], ['allowanceUsed', 'TEXT'], ['orderRef', 'TEXT'], ['vatRate', 'REAL'], ['vatClass', 'TEXT'],
+  ['discountCents', 'INTEGER NOT NULL DEFAULT 0'], ['stayDiscountShareCents', 'INTEGER NOT NULL DEFAULT 0'], ['allowanceUsed', 'TEXT'], ['orderRef', 'TEXT'], ['vatRate', 'REAL'], ['vatClass', 'TEXT'],
   ['fulfilmentRef', 'TEXT'], ['articleRef', 'TEXT'], ['family', 'TEXT'], ['label', 'TEXT'], ['components', 'TEXT'], ['addedOnReopen', 'INTEGER NOT NULL DEFAULT 0'],
 ];
 const COLUMNS = [

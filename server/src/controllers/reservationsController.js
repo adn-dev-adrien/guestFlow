@@ -1187,6 +1187,7 @@ function storedHeadlineOf(row) {
   return quoteHeadline({
     finalPrice: row.finalPrice,
     touristTaxTotal: row.touristTaxTotal,
+    touristTaxAddedGuestsAmount: row.touristTaxAddedGuestsAmount,
     platformTouristTaxWithheld: storedWithheldTax(row),
     endOfStayComplementTotal: row.endOfStayComplementAmount,
     midStayRemainingTotal: midStay,
@@ -3536,8 +3537,6 @@ function paymentMarkRefusal(row, body, today) {
   return null;
 }
 
-// NOTE: updatePayment deliberately has no Google hook — payment/caution/SAS fields don't
-// appear in the calendar event (spec rule 21).
 // A response object that keeps what a handler answered, so a wrapper can act on it before replying.
 function captureRes() {
   return {
@@ -3550,7 +3549,16 @@ function captureRes() {
 
 // specs/payments/mixed-method-payments.md — every mark and undo of the PATCH goes through `updatePaymentCore`; a
 // settlement never outlives the payment it described (`sync` drops it once its target is no longer paid).
+// A mark can settle, defer or adjust what an open « Régler ma note » link was minted for: every successful write
+// publishes `reservation.updated`, as `pendingController.settle` does (specs/sas/arrival-sas-rework.md rule 40).
 function updatePayment(req, res) {
+  const capture = captureRes();
+  updatePaymentWrite(req, capture);
+  if (capture.statusCode < 400) emitPluginEvent('reservation.updated', { reservationId: Number(req.params.id) });
+  return res.status(capture.statusCode).json(capture.body);
+}
+
+function updatePaymentWrite(req, res) {
   if (req.body && req.body.tenders !== undefined) return updatePaymentSplit(req, res);
   // A note paid with several methods is corrected through its settlement: an edit in place (total, means, date)
   // would leave its lines describing another payment.

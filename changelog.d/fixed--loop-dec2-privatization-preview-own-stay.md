@@ -1,0 +1,1 @@
+- A saved multi-property or privatization fiche or devis no longer reads « pris par <its own client> » on its own properties: the composition preview sends the stay's id, so a property can be unticked then ticked again.

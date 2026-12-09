@@ -55,7 +55,7 @@ test('rules 3, 4, 6: a lodging’s Infos open on guest-app’s « Application »
   assert.equal(fieldOf(body, 'wifi.password').constraints.maxLength, 128);
   assert.equal(fieldOf(body, 'wifi.note').constraints.maxLength, 200);
   const contacts = fieldOf(body, 'contacts');
-  assert.deepEqual([contacts.type, contacts.readOnly, contacts.value, contacts.link], ['readOnly', true, '—', { label: 'Modifier dans Réglages', to: '/settings/etablissement' }]);
+  assert.deepEqual([contacts.type, contacts.readOnly, contacts.value, contacts.link], ['readOnly', true, '—', { label: 'Modifier dans Paramètres', to: '/settings/etablissement' }]);
 }));
 
 test('rules 3, 4: a bath’s Infos gain a Contacts section, and the end screen’s two addresses; no wifi, no name link', run(async ({ screen, fieldOf }) => {
@@ -80,7 +80,7 @@ test('rules 4, 20: Modules is the module catalogue filtered by what the subject 
   assert.equal(lodging.value.find((m) => m.key === 'orders').tile, false, 'orders is the tab bar’s, never a tile');
   const toEstate = lodging.value.find((m) => m.key === 'comeToEstate');
   assert.deepEqual([toEstate.label, toEstate.on, toEstate.tile, toEstate.icon, toEstate.hint], ['Venir au domaine', true, false, 'directions', 'Une carte sur l’accueil, de deux jours avant l’arrivée jusqu’à l’arrivée. Pas de tuile.']);
-  assert.equal(toEstate.warning, 'Sans carte tant que le nom et la position manquent (Réglages › Établissement).', 'on, but no destination in Réglages');
+  assert.equal(toEstate.warning, 'Sans carte tant que le nom et la position manquent (Paramètres › Établissement).', 'on, but no destination in Réglages');
   assert.equal(lodging.value.find((m) => m.key === 'contacts').label, 'Urgences & contacts', 'the server’s word, not the Studio’s « Urgences »');
   const shop = lodging.value.find((m) => m.key === 'shop');
   assert.equal(shop.warning, 'Sans tuile tant qu’aucun article n’est en vente.');

@@ -83,11 +83,7 @@ test('rule 2: an unchanged party has no added tax, and the accommodation matches
   assert.equal(q.totalStayPrice, 600);
 });
 
-test('rule 3: the other modes, and direct, are unchanged', () => {
-  const remits = quote({ adults: 3 }, { mode: 'remits' });
-  assert.equal(remits.touristTaxAddedGuestsAmount, 0);
-  assert.equal(remits.touristTaxTotal, 0);
-  assert.equal(remits.complementAmount, 40);
+test('rule 3: the owner mode and direct are unchanged (the remitting platform: platform-added-guests-remitted.unit.test.js, amended 2026-12-09)', () => {
   const owner = quote({ adults: 3 }, { mode: 'owner' });
   assert.equal(owner.touristTaxAddedGuestsAmount, 0);
   assert.equal(owner.touristTaxTotal, 7.2);

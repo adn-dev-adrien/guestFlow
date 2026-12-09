@@ -55,6 +55,8 @@ is declared to the commune. The accommodation no longer pays for it.
 3. **It applies only when** the brut is pinned, the paid base is known and the platform's GLOBAL tax
    mode is `platform_reversed`. The condition reads the mode, **never a platform name** (decision
    2026-11-03). `platform`, `owner` and direct reservations are byte-identical to today.
+   _Amended 2026-12-09 (loop 2 finance-devis-b4, Adrien D-L2-3): the mode `platform` (the platform collects AND remits the tax itself) applies too. The party it sold is its own business and stays out of our figures (`touristTaxTotal` 0, nothing frozen to keep); the guests added since are taxed by nobody else, so their tax goes into the complement AND into the declaration (a row for the added guests alone, rule 12 shape: their adults, NO minor, no baby, no exempt person, accommodation 0 — the children, teens and babies of the stay are on the platform's row, so nobody is counted twice in the person-nights register, the nights register or the CSV), before and after the solde is paid, exactly as rule 7bis does for `platform_reversed`. `owner` and direct stay byte-identical. Test: `platform-added-guests-remitted.unit.test.js`._
+   _Same amendment, one reading everywhere: « Total du séjour » is the platform's stated withheld tax PLUS the added guests' tax (`quoteHeadline.stayGross`), so the cascade rows add up to the commission base; a stored row keeps its stated withheld amount next to the added tax (`storedWithheldTax` compares the row's tax with `touristTaxAddedGuestsAmount`), live and stored say the same; the « Suivi taxe de séjour » report's platform row carries the party the platform sold only (`platformPaidAdults`, estimate less the added tax) — the added guests are on our row, and only they (their adults: `children` 0 on the extraction row, flagged `addedOnly`, whose `exemptPersons` is 0 — the sold party's minors and babies are the platform row's). Counting, the ROOT READING (loop 2, decided by the loop owner): a remitted-platform stay declared for its added guests alone IS a stay of ours to declare. It counts as ONE stay (and its nights) everywhere on our side — extraction (`totals` and `byProperty` `reservationsCount`/`rentedNights`/`nightsCount`), report bar (`staysCount`/`nights`), the « Par nuit » register (so tourist-tax-report-v2 rule 10, Σ register `staysCount` = `totals.nights`, holds by construction), the CSV, the logement card, the dock, the declarations-due line and the accounting synthesis (`stays`) — and the platform row keeps counting it as a platform-remitted stay (`platformRemittedStaysCount`): the stay appears on both sides because both really declare part of it. Only the PERSONS are split: our row carries the added adults only (children 0, no baby, no exempt person, accommodation 0), the platform row what the platform sold (its adults and all the stay's minors); the fiche strikes `touristTaxPlatformAmount` (the platform's part alone) and prints the added line as « Voyageurs ajoutés, à régler sur place ». Tests: `platform-added-guests-remitted.unit.test.js`, `tourist-tax-report-remitted-added-guests.unit.test.js`, `accounting-synthesis-remitted-added-only.unit.test.js`, `PricingSummary.remitted-added-guests.test.jsx`._
 4. **Rounding is not a sale.** On a percentage property the unit amount is rounded to the cent, so
    adding an adult moves the total by a few cents with no real change (27,28 → 27,30). A difference no
    larger than `0,01 € × nights × current adults` counts as 0.
@@ -293,6 +295,7 @@ Interactive summary: `docs/specs/2026-11-03-platform-added-guests-tourist-tax.ht
 - [x] Rules 2–5: amount per mode and per tax mode, a platform rate that differs, rounding noise, minors, a child removed on a percentage property (D12).
 - [x] Rules 6–7bis: rises and falls; stored amount kept once the complement is collected; frozen tax + guest added → line in the complement, frozen part unchanged, no double count on the next save. Through the real save and the real preview too.
 - [x] Rules 8–9: the example of §1 to the cent; accommodation independent of the party. Modes `platform`, `owner` and direct unchanged to the cent.
+- [x] Rule 3 (amended 2026-12-09): the remitting platform — added tax in the total, the complement and a declaration row, before and after the solde, frozen part untouched (`platform-added-guests-remitted.unit.test.js`, 15; report row `tourist-tax-report-remitted-added-guests.unit.test.js`, 5, live engine seeded with a pinned gross and paid base so our row carries the real added tax; synthesis `plugins/accounting-export/tests/accounting-synthesis-remitted-added-only.unit.test.js`, 1; fiche `PricingSummary.remitted-added-guests.test.jsx`, 1).
 - [x] Rule 10: offering the supplement keeps the tax.
 - [x] Rules 11–12: declaration before and after the complement is paid, no row of its own while uncollected or undeclared; own row after a declared one: its rate, no base, a refunded night, the property's aggregate counting the stay once.
 - [x] Rule 13: balance and complement entries sum to the tax.
@@ -329,7 +332,6 @@ Interactive summary: `docs/specs/2026-11-03-platform-added-guests-tourist-tax.ht
 ## 8. Out of scope
 
 - Billing guests added before this release (§5).
-- Added tax on a platform in mode `platform`, which remits to the commune itself (decision 2026-11-03).
 - Guests added once the arrival complement is collected (rule 7).
 - Reconciling a platform's own tax rate with ours.
 - Editing the composition from the SAS.
@@ -339,6 +341,7 @@ Interactive summary: `docs/specs/2026-11-03-platform-added-guests-tourist-tax.ht
 
 - Q: In mode `platform`, do we collect and declare the added tax ourselves? → **A (2026-11-03):** no,
   only platforms that reverse the tax to us; the condition reads the mode, never a platform name.
+  **Reversed 2026-12-09 (Adrien, D-L2-3):** yes — the added guests' tax goes into the complement and the declaration, the platform's own part is left alone (rule 3).
 - Q: Guests added once the tax is frozen? → **A (2026-11-03):** a line all the same, in the complement
   (rule 7bis).
 - Q: A child removed on a percentage property, no guest added: billed? → **A (2026-11-05, D12):** yes, on the

@@ -72,8 +72,8 @@ test('rules 3, 4: an empty list means no tile and no contacts, whatever the swit
 test('rule 4: the tile stays a choice of each place — its words point at Réglages, its prerequisite is « the list is not empty »', () => {
   [MODULES, bathModules.MODULES].forEach((catalogue) => {
     const entry = catalogue.find((m) => m.key === 'contacts');
-    assert.equal(entry.hint, 'Les contacts de Réglages › Établissement.');
-    assert.equal(entry.unmet, 'Sans tuile tant qu’aucun contact n’est saisi dans Réglages › Établissement.');
+    assert.equal(entry.hint, 'Les contacts de Paramètres › Établissement.');
+    assert.equal(entry.unmet, 'Sans tuile tant qu’aucun contact n’est saisi dans Paramètres › Établissement.');
     assert.equal(entry.on, false, 'still off until a place turns it on');
   });
   assert.equal(PREREQUISITES.contacts({ contactCount: 0 }), false);

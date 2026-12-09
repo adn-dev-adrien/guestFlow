@@ -66,10 +66,12 @@ change; each lodging and each bath switches the « Venir au domaine » card on o
    moves (`lodgingsModel` and `bathSpacesModel` return the shared list as `contacts`).
 4. **The tile stays a choice of each place.** The `contacts` module (« Urgences & contacts ») keeps its switch in each
    lodging's and each bath's Modules; its prerequisite is « the shared list is not empty ». Hint: « Les contacts de
-   Réglages › Établissement. »; unmet: « Sans tuile tant qu'aucun contact n'est saisi dans Réglages › Établissement. »
+   Paramètres › Établissement. »; unmet: « Sans tuile tant qu'aucun contact n'est saisi dans Paramètres › Établissement. »
+   *(Amended 2026-12-09, loop dec2 studio-b1: « Réglages » is the Studio's own sidebar group — Service / Pratique / Application / Photos —
+   and the app address already says « Paramètres › Intégrations »; every hint that points at a GuestFlow page names GuestFlow's « Paramètres ».)*
 5. **No contact of its own** (pending Q2). The lodging's « Contacts d'urgence » and the bath's « Contacts » sections
    leave the Infos screens and become one `readOnly` field « Contacts »: one line per contact (« Nom · Rôle ·
-   Téléphone »), « — » when empty, link « Modifier dans Réglages » → `/settings/etablissement`. The field's label « Contacts » is not printed a second time under the section of the same title (studio-subject-interface rule 32).
+   Téléphone »), « — » when empty, link « Modifier dans Paramètres » → `/settings/etablissement` *(wording amended 2026-12-09, see rule 4)*. The field's label « Contacts » is not printed a second time under the section of the same title (studio-subject-interface rule 32).
 6. **No route writes contacts any more** except the core settings: `contacts` leaves the keys accepted by
    `lodgingsController` and `bathAdminController` (« Champ inconnu. »), and the `contacts` field leaves the lodging and
    bath declarations' writable values.
@@ -101,7 +103,7 @@ change; each lodging and each bath switches the « Venir au domaine » card on o
     catalogue (`bathModules.js`): not a tile (`NOT_A_TILE`), **on by default** (today's behaviour), offered by both
     declarations (`lodgingSubject.js`, `hourly-resources/studioSubject.js`). Hint: « Une carte sur l'accueil, de deux
     jours avant l'arrivée jusqu'à l'arrivée. Pas de tuile. »; unmet: « Sans carte tant que le nom et la position
-    manquent (Réglages › Établissement). »; prerequisite fact `destination`.
+    manquent (Paramètres › Établissement). » *(wording amended 2026-12-09, see rule 4)*; prerequisite fact `destination`.
 12. **The card shows when, and only when,** the place's `comeToEstate` module is on, the destination is complete, and
     the window rules of rule 8 say so. It never reads `places`, published places or the Pratique screen: the four
     combinations (Pratique on/off × Venir au domaine on/off) are pinned by a test.
@@ -146,6 +148,16 @@ change; each lodging and each bath switches the « Venir au domaine » card on o
     copied; both are counted in the migration's log line. A phone stored as a number is kept, as its string. When the
     core columns are missing the migration **throws** instead of returning: the runner then does not record it and the copy
     runs again at the next start (the plugin stays off until then, as for any failed migration).
+21. **One helper for every `tel:` and `wa.me` link of the guest app** _(2026-12-09, loop December 2, guest-app-stay-b1 / -b4, maps-sw-b0; extends rule 19)_.
+    `phoneDigits.telDigits` builds the `tel:` link of a contact (`booklet.contactView`) and of a Pratique place (`places`): `+` and digits as typed, the trunk 0
+    dropped behind a country code, bracketed (« +33 (0)6 … », « 0033 (0)6 … ») or not (« +33 06 … », « 0033 06 … » — a French number: `33` then 0 then 9 digits),
+    a bare « (0)6 … » read as national, a short number (« 15 », « 112 ») left as it is (never turned into `tel:+15`). `internationalDigits` (the `wa.me` link and rule 20's
+    duplicate key) applies the same unbracketed rule, so « +33 06 12 34 56 78 » opens `wa.me/33612345678`. Tests: `guest-app-phone-links.unit.test.js` (5).
+22. **The « appelez-nous » sheets are not the tile** _(owner decision, 2026-12-09, loop December 2, guest-app-stay-b3; refines rule 4)_. The arrival-hour and bath-move sheets
+    say « appelez-nous » and open « Nous contacter »: `GET /lodging` carries the shared contacts list for a **stay or pre-arrival session** whatever the lodging's
+    « Urgences & contacts » switch says (the tile itself stays gated by the switch and the list's prerequisite, rule 4; a visitor or a bath session keeps the
+    gated list). The client's `CallUsButton` draws nothing when the list is empty (no dead tap). Tests: `guest-app-sheet-contacts.unit.test.js` (2),
+    `ArrivalTimeSheet.no-contacts.test.jsx` (2).
 
 **Edge cases:**
 - Shared list empty → no « Urgences & contacts » tile anywhere, no booklet contact block, Studio shows « — » + link.
@@ -257,7 +269,7 @@ The interactive summary is the reference: [`docs/specs/2026-12-09-guest-app-esta
 **Studio:**
 - Établissement › Pratique: no « Venir au domaine » section (rule 9) and no « Position du domaine » (rule 10);
   « Lieux autour du domaine » unchanged.
-- Logement / Bain › Infos: « Contacts » = read-only lines + « Modifier dans Réglages ».
+- Logement / Bain › Infos: « Contacts » = read-only lines + « Modifier dans Paramètres ».
 - Logement / Bain › Modules: new row « Venir au domaine » with its switch and hint, independent of « Pratique ».
 
 ## 7. Test plan
@@ -270,6 +282,8 @@ The interactive summary is the reference: [`docs/specs/2026-12-09-guest-app-esta
 - [x] `server/src/plugins/guest-app/tests/establishment-shared-facts.migration.unit.test.js` (13) — rules 16-18, 20: union + dedupe (French numbers) + order, validation of every row, cap 20, fill-empty-only, position conflict, second run no-op, old keys kept, former columns never read, throws without the core columns
 - [x] `guest-payloads-studio-refactor.unit.test.js` — pins recorded again on purpose for rule 19 (a contact gains `telUrl` / `whatsappUrl` / `mailto`), nothing else moved
 - [x] `server/src/plugins/guest-app/tests/guest-app-contact-links.unit.test.js` (2) — rule 19: links built on the server, none for an empty field, same list for a lodging and a bath
+- [x] `server/src/plugins/guest-app/tests/guest-app-phone-links.unit.test.js` (5) — rule 21: one `tel:` / `wa.me` helper, trunk 0 dropped, short numbers kept, places too
+- [x] `server/src/plugins/guest-app/tests/guest-app-sheet-contacts.unit.test.js` (2) and guest `ArrivalTimeSheet.no-contacts.test.jsx` (2) — rule 22: contacts reach the call-us sheets whatever the tile switch; no button without a contact
 - Suites that followed the new source (data arranged through `setEstate`, assertions on the removed Studio fields replaced): `guest-app-booklet`, `guest-app-lodging-config`, `guest-app-come-to-estate`, `guest-session-come-to-estate`, `guest-app-local-amenities` (rule 12), `studio-subject-save`, `studio-subject-screens`, `studio-subject-readers`, `studio-subject-values-migration`, `studio-preview-models`, `guest-session-booklet`, hourly-resources `studio-bath-subject`. `guest-app-come-to-estate.settings.unit.test.js` is removed: its subject, the Studio's three destination settings, no longer exists (its validators are covered by `settings-guest-contacts` and `guest-app-directions-from-settings`).
 - Full server suite: 18 091 tests, all green.
 

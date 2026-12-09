@@ -58,12 +58,12 @@ test.describe('Studio — the bath: Modules', () => {
   });
 
   // Rules 5, 6 — the bath's contacts are the estate's: read-only, with the link.
-  test('the contacts of the bath are read-only with a link to Réglages', async ({ page }) => {
+  test('the contacts of the bath are read-only with a link to Paramètres', async ({ page }) => {
     const bath = await createStudioBath(uniqueName('contacts'));
     await page.goto(bathInfos(bath.id));
     await waitForScreen(page, 'Infos du bain');
     await expect(page.getByRole('textbox', { name: 'Rôle' })).toHaveCount(0);
-    await expect(page.getByRole('link', { name: 'Modifier dans Réglages' })).toHaveAttribute('href', '/settings/etablissement');
+    await expect(page.getByRole('link', { name: 'Modifier dans Paramètres' })).toHaveAttribute('href', '/settings/etablissement');
   });
 
   test('the phone preview shows the session card, « Ma séance »: « À venir » with its sample session', async ({ page }) => {

@@ -1,0 +1,1 @@
+- Offering the early check-in or late check-out of a composed stay (domain privatization or several properties) now works: « Offrir » flagged a copy of the engine-derived line that the next quote overwrote, so the line stayed billed; it now rides the page-wide offered ids like on a one-property fiche.

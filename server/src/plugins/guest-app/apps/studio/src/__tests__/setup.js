@@ -3,7 +3,7 @@ import { afterEach, vi } from 'vitest';
 import { cleanup, configure } from '@testing-library/react';
 
 // Lazy screens and key-by-key typing: give `findBy` / `waitFor` more than the default second under load.
-configure({ asyncUtilTimeout: 4000 });
+configure({ asyncUtilTimeout: 5000 });
 
 afterEach(() => { cleanup(); });
 

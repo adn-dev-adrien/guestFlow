@@ -76,7 +76,7 @@ add up — before the CSV goes to the accountant.
 8. **Tourist tax to remit.** The tile is the sum, over the months of the window up to the server's month, of the
    « Taxe de séjour » extraction's `totals.taxAmount` (and `reservationsCount`): only the tax WE remit — a platform
    that remits it to the commune itself is out, one that reverses it to us is in, read from the platform's mode
-   (never its name). The extraction is monthly, so a window that is not made of whole months has no figure: `amount`
+   (never its name); a remitted stay declared only for its added guests adds its tax and counts as one stay (`stays` counts it; only the added-guests rows of a stay do not count again — the very reading of the « Taxe de séjour » extraction, the report bar and the register: one stay of ours, the persons alone being split with the platform's row). The extraction is monthly, so a window that is not made of whole months has no figure: `amount`
    null and the reason « La taxe de séjour se déclare par mois entiers. ».
    *Superseded in part by rule 39 (2026-11-06): a window ahead has no figure, a straddling one says up to when, one read
    per span.*
@@ -452,7 +452,7 @@ The design reference `#synthese` (approved 2026-11-05), in MUI and the « Maison
 
 ## 7. Test plan
 
-### Server unit tests (64 tests in 9 new files, all in `server/src/plugins/accounting-export/tests/`)
+### Server unit tests (65 tests in 10 new files, all in `server/src/plugins/accounting-export/tests/`)
 - [x] `accounting-synthesis-period.unit.test.js` (9) — rules 1, 2, 8, 15: periods, refusals, granularity, buckets.
 - [x] `accounting-synthesis-engine.unit.test.js` (10) — rules 4, 5, 6, 10–15, 21: VAT return, checks, payments, shares, series.
 - [x] `accounting-synthesis-csv-one-source.unit.test.js` (4) — rules 3, 5, 6: CSV byte-identical (golden file, two plans), rows = ventilation lines, VAT = the CSV's VAT accounts.
@@ -462,6 +462,7 @@ The design reference `#synthese` (approved 2026-11-05), in MUI and the « Maison
 - [x] `accounting-synthesis-ui-payload.unit.test.js` (6) — rules 14, 16, 22, 25: periods offered (only accepted ones, an exercise far ahead bounded), main VAT rate, export month in words, share ratio.
 - [x] `accounting-synthesis-review-fixes-2.unit.test.js` (5) — rules 47, 48, 50, 54 and D-HC16 (verification of 2026-11-06).
 - [x] `accounting-synthesis-review-fixes.unit.test.js` (10) — rules 3, 10, 22, 35–40: requalified money is no collection (direct, real schema; platform pair), CSV unchanged by the compensation's origin, same-origin stamp, fy 9999 at once, tax ahead / straddling = monthly extractions, regimes during the window, shared-account label, « Autres », rounding vs gap.
+- [x] `accounting-synthesis-remitted-added-only.unit.test.js` (1) — rule 8 (2026-12-09, loop 2): a remitted stay declared for its added guests alone adds its tax and counts as one stay.
 - The books suite also proves the dashboard and the synthesis say the same comparison sentence for the same window (rule 9).
 
 ### Client unit tests (Vitest — 46 tests in 14 new files)

@@ -245,7 +245,8 @@ export default function CompositionCard({
     babies: Number(form.babies || 0),
     properties: draft.properties,
     extraBeds: draft.extraBeds,
-  } : null), [draft, form.startDate, form.endDate, form.adults, form.children, form.babies]);
+    bookingId: bookingId || null,
+  } : null), [draft, bookingId, form.startDate, form.endDate, form.adults, form.children, form.babies]);
 
   // Rule 33 — the preview waits for the placement: a draft whose beds moved but whose people have not been re-placed yet is never asked,
   // so a refusal that only belongs to that instant (« 4 personnes au plus ») never appears above the counters and moves the page.

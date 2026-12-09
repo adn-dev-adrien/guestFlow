@@ -44,6 +44,9 @@
 // On 2026-12-09 the same rows gain `stayDiscountMode`, `stayDiscountValue` and `stayDiscountLabel` (three new nullable reservations columns, devis-discount-line rule 1), additive,
 // no amount moved: checked key by key (every differing path is one of the three, `undefined` → `null`). The same day the rows gain `stayDiscountAmount` and `stayDiscountShares`
 // (rule 7), `undefined` → `null` as well.
+// On 2026-12-09 (loop 2) for the 10 `quote/*` and 8 `fiche/*` captures: the quote and the stored summary gain `touristTaxPlatformAmount`
+// (specs/tourist-tax/platform-added-guests-tourist-tax.md rule 3 amendment, D-L2-3), additive, nothing else moved: checked key by key
+// (every differing path is that key alone, in 18 of 188 artefacts).
 // `GOLDEN_UPDATE=1` rewrites the capture, which is only ever legitimate on that code (Lot 0).
 
 const test = require('node:test');

@@ -2828,6 +2828,18 @@ detail in the fiche and in both SAS — without ever re-pricing the nights.
     every `.js` under `server/src`, including the minified guest-app bundles in `plugins/guest-app/apps/*/dist` that a checkout keeps after a release
     build; their sRGB `/1.055` matched the VAT guard and the server suite went red locally. `helpers/formulaSources.js` (shared by the suite and
     `regenerateFormulaAllowLists.js`) skips `dist` as it skips `tests` and `node_modules`. Test: `no-duplicate-formulas.unit.test.js`.
+129. **A paid line keeps the share of the stay discount it carried** _(loop 2 finance-devis-b6, 2026-12-09; completes rules 16 and 40)_. With the
+    « Remise % » aimed at `extras` or `all`, a line is paid while the discount covers it; rule 40's « a paid line is never discounted after the
+    fact » meant a line paid at its full price. Every save now stores, on each line, the share it carried (`stayDiscountShareCents`, written by
+    `bookingLinesModel` from the quote line, 0 for an offered line) and `lineFacts` reads it back. A line with `settledCents > 0` and a stored share
+    stays IN the discount's base but OUT of its allocation and keeps exactly that share (clamped to its net), the other covered lines sharing
+    the rest of the requested amount. Result: an untouched re-save after the acompte / solde returns the price it had (single and composed fiches;
+    670 → 680 and 1250 → 1260 no longer happen). A line paid before the discount was typed has no share and stays undiscounted. Stays saved before
+    this rule hold no share: their first save keeps today's behaviour (paid lines undiscounted), after which they carry theirs. Tests:
+    `legacy-discount-paid-line-resave.unit.test.js`, `composed-stay-paid-line-discount-share.unit.test.js`.
+    The frozen share survives a lowered or zero discount (the discount taken can exceed the one typed: the line keeps what it carried), and a change of the
+    discount's target to `nights` drops it (nothing is left for a line to carry). The column is `stayDiscountShareCents INTEGER NOT NULL DEFAULT 0` on the
+    three line tables, added idempotently with no backfill (loop 2 decisions-b1).
 
 ## 4. Architecture
 
@@ -2979,6 +2991,7 @@ Columns added to `reservation_options`, `reservation_resources`, `reservation_cu
 | `soldAt` | TEXT | NULL | when the line was sold (allocation and allowance order) |
 | `settlementRef` | TEXT | NULL | `link:<id>` \| `settlement:<id>` \| `note:<key>`; what a line settled is Σ of its `payment_allocations` (rule 74), not a column |
 | `discountCents` | INTEGER | 0 | the line's share of a stay discount (rule 40) or its own line discount (rule 39) |
+| `stayDiscountShareCents` | INTEGER | 0 | the part of the stay discount (« Remise % » on `extras` / `all`) the line carried when last priced; a paid line keeps it (rule 129) |
 | `allowanceUsed` | TEXT (JSON) | NULL | free units / minutes this line consumed |
 | `orderRef` | TEXT | NULL | guest-app `order:<id>:<line>` (replaces `orderChargeKey` and description matching); not backfilled in PR B (J-7 code, PR C) |
 | `articleRef`, `family`, `label` | TEXT | NULL | the snapshot of what was sold (rule 74): `option:<id>` / `resource:<id>` / `custom:<id>`, the family of the line's own stored price type (NULL for a custom line), the title at sale time |

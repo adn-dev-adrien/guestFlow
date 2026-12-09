@@ -11,6 +11,7 @@ const { todayIso: localTodayIso, stayHasEnded } = require('../utils/localDate');
 const { syncStay: syncAllocations } = require('../utils/paymentAllocationsSync');
 const { usableNumber } = require('../utils/lineInputBounds');
 const db = require('../database');
+const sessionPlacement = require('../utils/sessionPlacement');
 const { capitalizeFirst } = require('../utils/textFormatters');
 const { cautionDefaultOf } = require('../utils/stayComposers');
 const { formatPlatformName, registerDirectChannelSql, isChoreFreeChannel, isDirectChannel } = require('../utils/platformNameFormat');
@@ -660,6 +661,13 @@ function createReservationsModel(database, { arrivalComplementEngine = null } = 
   // Every write to reservation_options / _custom_options / _resources / _nights goes through this
   // shared store, which `devisModel` uses too (specs/devis/devis-extras-parity-and-price-lock.md §4.1).
   const bookingLines = bookingLinesModel.buildModel(database);
+  // specs/resources/resource-hourly-scheduling.md rule 19 — the line's stored sessions the planning would not put on its grid, flagged for the fiche picker (`{ 'date|start|end': 'chained' | 'offGrid' }`).
+  const sessionPlacementsOf = (line, reservationId) => {
+    if (!Array.isArray(line.sessions) || line.sessions.length === 0) return {};
+    const otherUses = require('./resourceOtherUsesModel').buildModel(database);
+    const settings = otherUses.placementSettings(line.resourceId);
+    return settings ? sessionPlacement.offGridPlacements(line.sessions, settings, (date) => otherUses.occupiedOn({ resourceId: line.resourceId, date, excludeReservationId: reservationId })) : {};
+  };
   // « This option row was added by the arrival SAS » (specs/sas/sas-upsells-activate-catalogue-option.md
   // §3.2 rule 5). Guarded so minimal test schemas without the column simply behave as legacy.
   const HAS_RESERVATION_PLATFORM = (() => {
@@ -1734,7 +1742,7 @@ function createReservationsModel(database, { arrivalComplementEngine = null } = 
         ...rr,
         // Hourly-scheduled sessions (specs/resources/resource-hourly-scheduling.md) parsed for the fiche editor.
         sessions: (() => { try { return rr.sessions ? JSON.parse(rr.sessions) : []; } catch { return []; } })(),
-      }));
+      })).map((rr) => ({ ...rr, sessionPlacements: sessionPlacementsOf(rr, id) }));
 
       // Rule 85 — a later sale of an article is a line of its own: the fiche edits the article's first line and carries the later ones as they are.
       for (const [table, list] of [['reservation_options', reservation.options.filter((x) => !x.isCustom)], ['reservation_resources', reservation.resources]]) {

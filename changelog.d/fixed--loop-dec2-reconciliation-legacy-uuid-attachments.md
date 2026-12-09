@@ -1,0 +1,1 @@
+- Invoice attachments created with a pasted Qonto UUID before online-payment 1.14.4 are re-keyed once (`reconciliation_v10`) to the credit's own id, so the PDF is not joined a second time; nothing is deleted.

@@ -53,6 +53,8 @@ function createBookingLinesModel(database) {
     };
   };
 
+  // The part of the stay discount a line carried when it was last priced (Remise % aimed at the extras / everything): what a settled line keeps at the next save.
+  const shareOf = (line) => (line.offered ? 0 : Math.max(0, Math.round(Number(line.stayDiscountShareCents) || 0)));
   const insertOption = insertInto('reservation_options', OPTION_COLUMNS);
   const insertCustomOption = insertInto('reservation_custom_options', CUSTOM_OPTION_COLUMNS);
   const insertResource = insertInto('reservation_resources', RESOURCE_COLUMNS);
@@ -60,12 +62,12 @@ function createBookingLinesModel(database) {
   // `lineId`, and the sale columns of rule 74. Read before the DELETE, by article.
   const WRITTEN = {
     reservation_options: ['reservationId', 'optionId', 'quantity', 'unitPrice', 'billedUnits', 'priceType', 'totalPrice', 'offered', 'inComplement',
-      'acompteContribTtc', 'soldeContribTtc', 'cardOccurrences', 'cardPersons', 'cardNights', 'countFollowsParty', 'sasArrivalOrigin', 'allowanceUsed', 'propertyId', 'stayWide'],
+      'acompteContribTtc', 'soldeContribTtc', 'cardOccurrences', 'cardPersons', 'cardNights', 'countFollowsParty', 'sasArrivalOrigin', 'allowanceUsed', 'propertyId', 'stayWide', 'stayDiscountShareCents'],
     reservation_resources: ['reservationId', 'resourceId', 'quantity', 'unitPrice', 'billedUnits', 'priceType', 'totalPrice', 'offered', 'inComplement',
-      'acompteContribTtc', 'soldeContribTtc', 'sessions'],
+      'acompteContribTtc', 'soldeContribTtc', 'sessions', 'stayDiscountShareCents'],
   };
   WRITTEN.reservation_custom_options = ['id', 'reservationId', 'description', 'amount', 'offered', 'sortOrder', 'createdAt', 'updatedAt', 'inComplement',
-    'acompteContribTtc', 'soldeContribTtc', 'sasArrivalOrigin', 'sasLineKey', 'quantity'];
+    'acompteContribTtc', 'soldeContribTtc', 'sasArrivalOrigin', 'sasLineKey', 'quantity', 'stayDiscountShareCents'];
   const carriedColumns = (table, present) => [...present].filter((name) => !WRITTEN[table].includes(name));
   // Rule 85: an article may be stored on several lines. `get(article)` hands out the carried columns of ONE stored line per call, in the
   // order the lines were numbered, so each line of a save takes the identity of a different stored line (never two the same `lineId`);
@@ -171,6 +173,7 @@ function createBookingLinesModel(database) {
           // A line keeps its catalogue amount: a discount (rules 39, 40) is a fact beside it, never a lower stored total.
           totalPrice: opt.grossTotalPrice ?? opt.totalPrice ?? 0,
           offered: opt.offered ? 1 : 0,
+          stayDiscountShareCents: shareOf(opt),
           inComplement: forced,
           acompteContribTtc: forced ? null : (opt.acompteContribTtc != null ? Number(opt.acompteContribTtc) : null),
           soldeContribTtc: forced ? null : (opt.soldeContribTtc != null ? Number(opt.soldeContribTtc) : null),
@@ -267,6 +270,7 @@ function createBookingLinesModel(database) {
           description,
           amount: amountOf(line),
           offered: line.offered ? 1 : 0,
+          stayDiscountShareCents: shareOf(line),
           sortOrder,
           inComplement: forced,
           acompteContribTtc: forced ? null : (line.acompteContribTtc != null ? Number(line.acompteContribTtc) : null),
@@ -314,6 +318,7 @@ function createBookingLinesModel(database) {
         priceType: priceType || rr.priceType || 'per_stay',
         totalPrice: rr.offered ? 0 : billedTotal,
         offered: rr.offered ? 1 : 0,
+        stayDiscountShareCents: shareOf(rr),
         inComplement: forced,
         acompteContribTtc: forced ? null : (rr.acompteContribTtc != null ? Number(rr.acompteContribTtc) : null),
         soldeContribTtc: forced ? null : (rr.soldeContribTtc != null ? Number(rr.soldeContribTtc) : null),

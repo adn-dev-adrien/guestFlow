@@ -74,6 +74,7 @@ either a percentage or an amount, that the guest reads as a separate negative li
    discount sheds it at the save: the columns go back to NULL and the history says « Réduction sur le séjour
    retirée : séjour plateforme » — never a 400. The fiche sends the discount cleared as soon as the quote says
    the stay is a platform sale.
+   _Amended 2026-12-09 (loop 2 finance-devis-b2, Adrien D-L2-2): the rule judges the SALE CHANNEL, not the gross field. A « Compté comme vente directe » channel with a gross amount entered is a direct sale: it may carry a stay discount, which applies after the gross (the final price falls below it). No code change._
 9. **Label.** Free text, optional, ≤ 60 characters. Empty → « Réduction » (FR) / « Discount » (EN,
    per the devis `pdfLanguage`). In percent mode the rate is appended: « Remise fidélité (10 %) ».
 10. **Pricing summary.** The line « <label> − X € » (success colour) sits after the tourist tax and VAT
@@ -199,6 +200,7 @@ None. Resolved 2026-12-09 by Adrien:
 4. **PDF position** — in the totals block, just before TOTAL TTC (rule 11) — not the table row the
    summary recommended.
 5. **Reservation** — editable on a direct reservation too (rule 12).
+7. **Counts-as-direct channel with a gross entered** (2026-12-09, loop 2 finance-devis-b2, D-L2-2) — yes, it may carry a stay discount, applied after the gross (rule 8, amended).
 6. **Percentage tourist-tax base** (2026-12-09, loop-dec finance-devis-6) — the accommodation's share of the discount lowers it, while the cancellation insurance, a covered line, nets to the rate × the discounted accommodation through its own share and its base stays unlowered (rule 2).
 
 ## 10. Implementation notes (2026-12-09, revised after the review)

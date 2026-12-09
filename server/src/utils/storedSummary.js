@@ -25,7 +25,8 @@ const { roundMoneyOrZero: round2 } = require('./pricing/money');
 const { extraLineKey } = require('./pricing/storedLines');
 const { notDepartureCharge } = require('./departureChargeLines');
 const { lineRef } = require('./pricing/lineKeys');
-const { lineRefsByKey } = require('./paymentAllocationsSync');
+const { lineRefsByKey, taxRoutedToComplement } = require('./paymentAllocationsSync');
+const { computeTaxTtcForKind } = require('./accounting/legacyBucketSplit');
 const { coverageOf } = require('./paymentCoverage');
 const { methodLabel } = require('./paymentTenders');
 const flag = (v) => Number(v || 0) === 1;
@@ -175,6 +176,59 @@ function paymentWords(db, row) {
 }
 
 /**
+ * What the money filed on no line is made of besides the stay's lines (fiche-payment-coverage rule 13):
+ *  - `outsideKeys`: the payments that are not stay money (a mid-stay note, settled by methods or by a stay-level `note:` row): they never pay a stay line;
+ *  - `taxCents`: the tourist tax a live settlement or a paid installment carries inside its money filed on no line (it files whole, tax included):
+ *    `coverageOf` takes it off the pool first, so the tax share never reads as an option or a resource paid.
+ * A settlement's tax share is its parts' (`computeTaxTtcForKind`), an installment's is the one frozen on it (`paidSplit`, else computed).
+ */
+function unfiledMoneyOf(db, row, allocations) {
+  const nullRows = allocations.filter((a) => a.lineRef == null && a.amountCents > 0 && a.paymentKey);
+  const outsideKeys = new Set(nullRows.filter((a) => /^note:/.test(a.paymentKey)).map((a) => a.paymentKey));
+  const ids = [...new Set(nullRows.filter((a) => /^settlement:/.test(a.paymentKey)).map((a) => String(a.paymentKey).split(':')[1]))];
+  const none = { outsideKeys, taxCents: 0 };
+  let settlements = [];
+  if (ids.length) {
+    try {
+      settlements = db.prepare(`SELECT id, targetKind, targetKey, parts FROM payment_settlements WHERE reservationId = ? AND id IN (${ids.map(() => '?').join(',')})`).all(row.id, ...ids);
+    } catch { return none; }
+  }
+  const kinds = new Set();
+  const installmentTax = new Map();
+  const unfiledOf = (keys) => nullRows.filter((a) => keys.includes(a.paymentKey)).reduce((sum, a) => sum + a.amountCents, 0);
+  const installmentKeys = new Map();
+  for (const settlement of settlements) {
+    if (settlement.targetKind === 'midStayNote') { outsideKeys.add(`settlement:${settlement.id}`); continue; }
+    if (settlement.targetKind === 'installment') {
+      installmentKeys.set(String(settlement.targetKey), [...(installmentKeys.get(String(settlement.targetKey)) || []), `settlement:${settlement.id}`]);
+      continue;
+    }
+    try { (JSON.parse(settlement.parts) || []).forEach((part) => kinds.add(part.kind)); } catch { /* unreadable parts carry no tax share */ }
+  }
+  for (const a of nullRows) {
+    const m = /^installment:(.+)$/.exec(a.paymentKey);
+    if (m) installmentKeys.set(m[1], [...(installmentKeys.get(m[1]) || []), a.paymentKey]);
+  }
+  if (installmentKeys.size) {
+    // Required here: installmentPaidSplit reads from touristTaxFreeze, which this module's callers already load.
+    const { computeInstallmentPaidSplit, parsePaidSplit } = require('./installmentPaidSplit');
+    for (const [id, keys] of installmentKeys) {
+      let split = null;
+      try {
+        const stored = db.prepare('SELECT paidSplit FROM reservation_installments WHERE id = ? AND reservationId = ?').get(Number(id), row.id);
+        if (stored) split = parsePaidSplit(stored.paidSplit) || computeInstallmentPaidSplit(db, Number(id));
+      } catch { /* an installment that cannot be read carries no tax share */ }
+      installmentTax.set(id, Math.min(Math.max(0, Number(split && split.taxCents) || 0), unfiledOf(keys)));
+    }
+  }
+  const routed = taxRoutedToComplement(db, row);
+  const settledTax = [...kinds].reduce((sum, kind) => sum + computeTaxTtcForKind(row, kind, routed, 0), 0);
+  const taxCents = Math.max(0, Math.min(Math.round(settledTax * 100), Math.round(Number(row.touristTaxTotal || 0) * 100)))
+    + [...installmentTax.values()].reduce((sum, c) => sum + c, 0);
+  return { outsideKeys, taxCents };
+}
+
+/**
  * Rule 13 — what each payment paid, line by line, from the stay's `payment_allocations`: `lines` is `[{ ref, totalCents, offered }]` (the lines the summary draws, named by their
  * `lineRef`), the answer `{ byRef: Map<ref, coverage>, payments }` — the payments oldest first, each named by its own words (« Solde », « Échéance », the methods of a settlement); money filed on the stay as a whole (no `lineRef`) is a payment of its own with `scope` « Séjour entier », and money filed only on the tourist-tax line has `scope` « Taxe de séjour ».
  * Nothing is written.
@@ -188,8 +242,9 @@ function coverageForLines({ db, row, lines }) {
     };
   });
   const touristTax = lineRefsByKey(db, row.id).get('touristTax');
+  const unfiled = unfiledMoneyOf(db, row, allocations);
   const result = coverageOf({
-    lines, allocations, wholeScope: WHOLE_STAY, scopes: new Map(touristTax ? [[touristTax, TOURIST_TAX]] : []),
+    lines, allocations: allocations.map((a) => (unfiled.outsideKeys.has(a.paymentKey) ? { ...a, outsideStay: true } : a)), unfiledFirstCents: unfiled.taxCents, wholeScope: WHOLE_STAY, scopes: new Map(touristTax ? [[touristTax, TOURIST_TAX]] : []),
   });
   return { byRef: result.byLine, payments: result.payments };
 }
@@ -223,7 +278,24 @@ function stayCoverage({ db, row, optionLines, resourceLines, accommodationCents 
  */
 function attachLiveCoverage({ db, row, quote }) {
   const refs = lineRefsByKey(db, row.id);
-  const refOf = (line) => refs.get(extraLineKey(line)) || null;
+  // Fiche-payment-coverage rule 14 (2026-12-09) — on a composed stay one article is sold once per property: a live option line that names its property is matched
+  // to the stored line of THAT property and article (in stored order when it holds several), never to the article's first line whichever property it is on.
+  const propertyLines = new Map();
+  const propertyScopedArticles = new Set();
+  for (const stored of safeAll(db, 'SELECT lineId, optionId, propertyId FROM reservation_options WHERE reservationId = ? AND propertyId IS NOT NULL ORDER BY lineId', row.id)) {
+    const key = `${Number(stored.propertyId)}|${Number(stored.optionId)}`;
+    propertyScopedArticles.add(Number(stored.optionId));
+    propertyLines.set(key, [...(propertyLines.get(key) || []), lineRef('reservation_options', stored.lineId)]);
+  }
+  const refOf = (line) => {
+    if (!line.lineKey && !line.isCustom && line.optionId != null && line.propertyId != null && line.propertyId !== '') {
+      const waiting = propertyLines.get(`${Number(line.propertyId)}|${Number(line.optionId)}`);
+      if (waiting && waiting.length) return waiting.shift();
+      // The stay holds this article per property but none is left for this property (added on the fiche, not saved yet): never borrow another property's line through `opt:<id>`.
+      if (propertyScopedArticles.has(Number(line.optionId))) return null;
+    }
+    return refs.get(extraLineKey(line)) || null;
+  };
   const named = (list) => (list || []).map((line) => ({ ...line, lineRef: refOf(line) }));
   const optionLines = named(quote.optionLines);
   const resourceLines = named(quote.resourceLines);
@@ -341,6 +413,8 @@ function buildStoredSummary({ row, db, vatRegime, headline, refundsTotal = 0, mi
     touristTaxCollectedOnArrival: !collects && isPlatform && tax > 0,
     touristTaxReversedByPlatform: !touristTaxOfferedByPlatform && collects && remittedByOwner && tax > 0,
     platformTouristTaxWithheld: withheld,
+    // The row keeps no estimate of the platform's part: only what it withheld, when stated.
+    touristTaxPlatformAmount: touristTaxOfferedByPlatform ? (withheld ?? 0) : null,
     platformSale: channel.platformSale,
     depositAmount: round2(row.depositAmount),
     balanceAmount: round2(row.balanceAmount),

@@ -67,9 +67,11 @@ const step = {
     }) : { none: true };
     // The accommodation share also carries the extra-guest surcharge, which never enters this base (resolveTaxBase rule 4):
     // only the nights' part of the share comes off, proportionally, in cents. On a composed stay the surcharge of its properties is inside the nights
-    // (`composedStay.undiscountedNights`, nothing when a manual price replaces all), on a one-property fiche it is `extraGuestSurcharge`.
-    const composedAside = composedStay && !Number.isFinite(normalizeCustomPrice(customFinalPrice))
-      ? toCents(undiscountedNightsOf(composedStay, accommodationBaseTotal)) : 0;
+    // (`composedStay.undiscountedNights`), on a one-property fiche it is `extraGuestSurcharge`.
+    // Under a negotiated price (composed-stay-solo-parity rule 4, amended 2026-12-09) the surcharge is still no part of the base: the price replaces the nights, and the
+    // discount's nights part is taken on what the price holds beyond the surcharge.
+    const composedAside = composedStay
+      ? toCents(undiscountedNightsOf(composedStay, Number.isFinite(normalizeCustomPrice(customFinalPrice)) ? accommodationAdjustedForBase : accommodationBaseTotal)) : 0;
     const nightsCents = toCents(accommodationAdjustedForBase) - composedAside;
     const surchargeCents = toCents(Number(extraGuestSurcharge) || 0) + composedAside;
     const stayDiscountLodgingShareCents = stayDiscountOnBase.shares && nightsCents + surchargeCents > 0
@@ -187,7 +189,7 @@ const step = {
       touristTaxBreakdown.touristTaxUnitAmount = 0;
       touristTaxBreakdown.touristTaxLabel = 'Taxe de séjour par logement occupé';
     }
-    // specs/tourist-tax/platform-added-guests-tourist-tax.md — on a platform that reverses the tax to us, it reversed
+    // specs/tourist-tax/platform-added-guests-tourist-tax.md — on a platform that collects the tax (it reverses it to us or remits it itself), it took
     // the tax of the party it sold: what the added guests owe is collected in the complement. Reads the
     // platform's mode, never its name (rule 3). A tax already forced to the complement is whole there.
     let touristTaxAddedGuestsAmount = 0;
@@ -195,7 +197,7 @@ const step = {
     const resolvedPlatformPaidOccupants = platformPaidOccupants != null && Number.isFinite(Number(platformPaidOccupants))
       ? Number(platformPaidOccupants)
       : resolvedPlatformPaidGuests;
-    if (platformGrossPin != null && collectsFromGuest && isTouristTaxRemittedByOwnerFlag
+    if (platformGrossPin != null && collectsFromGuest
       && !touristTaxInComplement && resolvedPlatformPaidGuests != null
       && platformPaidAdults != null && Number.isFinite(Number(platformPaidAdults))) {
       const storedAdded = roundMoney(Math.max(0, Number(storedTouristTaxAddedGuests || 0)));
@@ -239,7 +241,9 @@ const step = {
     }
     let touristTaxTotal = touristTaxBreakdown.touristTaxTotal;
     if (isTouristTaxOfferedByPlatform) {
-      touristTaxTotal = 0;
+      // Platform-added-guests-tourist-tax rule 3 (amended 2026-12-09) — the platform remits the tax of the party it sold, which is none of ours: only the guests added since are
+      // taxed, in the complement, like the ones of a platform that reverses it to us.
+      touristTaxTotal = touristTaxAddedGuestsAmount;
     }
     // Case 1 (platform_reversed): the platform charged the guest the tax then reverses it to us, so the
     // brut ALREADY includes it. Count it as a brut line (like a pre-arrival option) and subtract it from

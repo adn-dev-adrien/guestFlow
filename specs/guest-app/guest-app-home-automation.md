@@ -133,7 +133,10 @@ and off the lights the owner gave them. The owner chooses all of it per lodging 
     checkbox is disabled with « Non confiée aux voyageurs dans Sowel »); a block switched
     on with no equipment, or a list block switched on with an empty list.
 15. *(Amended by rule 27.)* The page shows the channel's state at the top: « Reçu de Sowel il y a 2 min », « Sowel n'a encore rien
-    envoyé » (with the link to Réglages › Intégrations), or « Plus de nouvelles de Sowel depuis le … ».
+    envoyé » (with the link to Paramètres › Intégrations), or « Plus de nouvelles de Sowel depuis le … ».
+    *(Amended 2026-12-09, loop dec2 studio-b1: « Réglages » is the Studio's own group, GuestFlow's page is « Paramètres »; the link opens the
+    Sowel tab, `/settings/integrations?tab=gate-access`, not the bare page; while the connector is off the message reads « Le connecteur Sowel
+    n'est pas actif (Paramètres › Plugins). », an off plugin having no Intégrations tab.)*
 16. An **aperçu** beside the form (below it on the phone) renders the guest page with the latest real readings,
     so the owner sees exactly what the guest will see.
 

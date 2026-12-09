@@ -1,9 +1,9 @@
 /**
- * ReconciliationPage — « Rapprochement bancaire » of Suivi financier (specs/qonto-bank-reconciliation.md
+ * ReconciliationPage — « Rapprochement bancaire » of Suivi financier (specs/accounting/qonto-bank-reconciliation.md
  * rule 28, §6): the overview of every gap and proposal across reservations, and the only place for the
  * credits no fiche claims. Table on md+, cards on xs. Counters, states, wording and actions are the
  * server's (`GET /api/payments/reconciliation?view=&filter=`); this page draws them. A counter is a filter
- * kept in the URL (specs/reconciliation-assisted-matching.md rule 11); « Tout confirmer » confirms the
+ * kept in the URL (specs/accounting/reconciliation-assisted-matching.md rule 11); « Tout confirmer » confirms the
  * view's proposals in one batch (rules 12–13).
  */
 import React, {
@@ -46,7 +46,7 @@ const FILTER_EMPTY = {
   reconciled: 'Aucun rapprochement.', auto: 'Aucun rapprochement automatique.',
 };
 const FILTER_KEYS = Object.keys(FILTER_VIEWS);
-const CREDIT_BADGE = { unmatched: ['warning', 'Non rattaché'], other: ['neutral', 'Autre crédit'], outside: ['neutral', 'Hors réservation'] };
+const CREDIT_BADGE = { proposed: ['info', 'À confirmer'], unmatched: ['warning', 'Non rattaché'], other: ['neutral', 'Autre crédit'], outside: ['neutral', 'Hors réservation'] };
 
 export default function ReconciliationPage() {
   const theme = useTheme();
@@ -279,10 +279,12 @@ export default function ReconciliationPage() {
                         <BankRefs refs={credit.refs} />
                         <MollieStatementState side={credit} />
                         {credit.note && <Typography variant="caption" color="text.secondary" component="div">{credit.note}</Typography>}
+                        {credit.proposal && <Typography variant="caption" color="text.secondary" component="div">{credit.proposal.reason}</Typography>}
                       </Box>
                       <StatusBadge status={tone} label={label} />
                     </Stack>
                     <Stack direction={{ xs: 'column', sm: 'row' }} gap={1} sx={{ mt: 1 }}>
+                      {credit.proposal && <Button variant="contained" disabled={busy} onClick={() => actions.confirmAll({ proposalIds: [credit.proposal.id], amounts: { [credit.proposal.id]: credit.proposal.amountCents } })} sx={{ minHeight: 44, textTransform: 'none' }}>Confirmer</Button>}
                       {credit.status !== 'outside' && <Button variant="outlined" disabled={busy} onClick={() => setLinkCredit(credit)} sx={{ minHeight: 44, textTransform: 'none' }}>Rattacher à des fiches</Button>}
                       {credit.status !== 'outside' && <Button variant="text" color="inherit" disabled={busy} onClick={() => actions.setOutside(credit, true)} sx={{ minHeight: 44, textTransform: 'none' }}>Hors réservation</Button>}
                       {credit.status === 'outside' && <Button variant="text" color="inherit" disabled={busy} onClick={() => actions.setOutside(credit, false)} sx={{ minHeight: 44, textTransform: 'none' }}>Remettre</Button>}

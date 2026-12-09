@@ -109,7 +109,15 @@ function createTouristTaxReportModel(database, finance) {
     return rows.flatMap((r) => {
       const figure = touristTaxFigureOfStoredReservation(database, r) || {};
       // The figure the fiche shows struck through: what the platform says it withheld, else the engine's estimate.
-      const amount = figure.platformTouristTaxWithheld != null ? figure.platformTouristTaxWithheld : figure.touristTaxOriginalTotal;
+      // Platform-added-guests-tourist-tax rule 3 (amended 2026-12-09): the guests added since are ours, declared on their own row
+      // (`getTouristTaxRows`) — this row carries the party the platform sold, never the whole live party twice.
+      const added = Math.max(0, Number(r.touristTaxAddedGuestsAmount || 0));
+      const soldAdults = added > 0
+        ? (r.platformPaidAdults != null ? Number(r.platformPaidAdults) : Math.max(0, Number(r.adults || 0) - Number(r.touristTaxAddedGuestsAdults || 0)))
+        : r.adults;
+      const amount = figure.platformTouristTaxWithheld != null
+        ? figure.platformTouristTaxWithheld
+        : Math.max(0, Number(figure.touristTaxOriginalTotal || 0) - added);
       return platformRowsOf(platformStayRow({
         reservationId: r.id,
         propertyId: r.propertyId,
@@ -119,7 +127,7 @@ function createTouristTaxReportModel(database, finance) {
         startDate: r.startDate,
         endDate: r.endDate,
         nightsCount: nightsBetween(r.startDate, r.endDate),
-        adults: r.adults,
+        adults: soldAdults,
         children: r.children,
         teens: r.teens,
         babies: r.babies,

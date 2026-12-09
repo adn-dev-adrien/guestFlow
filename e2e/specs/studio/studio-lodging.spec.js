@@ -167,7 +167,7 @@ test.describe('Studio — a lodging: Infos', () => {
   });
 
   // specs/guest-app/guest-app-establishment-contacts-and-directions.md rule 5 — the contacts are the estate's: read-only lines and a link to where they change.
-  test('the contacts are the estate\'s, read-only, one line each, with a link to Réglages; the phone preview shows the Emergency tile once the module is on', async ({ page }) => {
+  test('the contacts are the estate\'s, read-only, one line each, with a link to Paramètres; the phone preview shows the Emergency tile once the module is on', async ({ page }) => {
     const before = (await apiGet('/api/settings')).company.guestContacts;
     try {
       await apiSend('PUT', '/api/settings', { company: { guestContacts: [{ name: 'Dr Martin', role: 'Médecin', phone: '0612345678' }, { name: 'Voisin' }] } });
@@ -181,7 +181,7 @@ test.describe('Studio — a lodging: Infos', () => {
       await expect(page.getByText('Dr Martin · Médecin · 0612345678')).toBeVisible();
       await expect(page.getByText('Voisin', { exact: true })).toBeVisible();
       await expect(page.getByRole('textbox', { name: 'Rôle' })).toHaveCount(0);
-      await expect(page.getByRole('link', { name: 'Modifier dans Réglages' })).toHaveAttribute('href', '/settings/etablissement');
+      await expect(page.getByRole('link', { name: 'Modifier dans Paramètres' })).toHaveAttribute('href', '/settings/etablissement');
       await expect(phone(page).getByText('Urgences', { exact: false }).first()).toBeVisible({ timeout: 15_000 });
     } finally {
       await apiSend('PUT', '/api/settings', { company: { guestContacts: before } });

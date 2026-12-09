@@ -433,9 +433,7 @@ const clientIndexPath = path.join(clientBuildDir, 'index.html');
 if (fs.existsSync(clientIndexPath)) {
   app.use('/assets', require('./middleware/hashedAssets')(clientBuildDir));
   app.use(express.static(clientBuildDir));
-  app.get(/^\/(?!api|uploads|plugin-assets).*/, (req, res) => {
-    res.sendFile(clientIndexPath);
-  });
+  app.get(/^\/(?!api|uploads|plugin-assets).*/, require('./middleware/clientIndex').buildClientIndexHandler(clientIndexPath));
 }
 
 app.use('/api', (req, res) => {

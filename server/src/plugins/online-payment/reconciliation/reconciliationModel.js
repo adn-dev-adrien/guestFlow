@@ -69,6 +69,19 @@ function createReconciliationModel(db) {
         VALUES (?, ?, ?, ?, ?, ?)`);
       payments.forEach((p) => insert.run(String(transactionId), Number(p.id), Math.round(p.cents), groupId, nowIso(), createdBy));
     },
+    /**
+     * What each credit's confirmed card batch counted of the sales outside a stay (cents by transaction id). The traces a Qonto link
+     * payment writes with its line are left out: the line already counts them.
+     */
+    cardBatchSalesCents() {
+      const has = (t) => db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(t);
+      if (!has('bank_reconciliation_sale_payments')) return new Map();
+      const joined = has('standalone_sale_payments');
+      const rows = db.prepare(`SELECT s.transactionId AS id, SUM(s.amountCents) AS cents FROM bank_reconciliation_sale_payments s
+        ${joined ? 'LEFT JOIN standalone_sale_payments p ON p.id = s.salePaymentId WHERE COALESCE(p.source, \'\') NOT LIKE \'payment-link:%\'' : ''}
+        GROUP BY s.transactionId`).all();
+      return new Map(rows.map((r) => [r.id, Number(r.cents)]));
+    },
     removeSalePayments(transactionId) {
       db.prepare('DELETE FROM bank_reconciliation_sale_payments WHERE transactionId = ?').run(String(transactionId));
     },

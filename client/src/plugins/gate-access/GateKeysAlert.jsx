@@ -1,6 +1,6 @@
 /**
  * GateKeysAlert — Dashboard alert of the Sowel gate-keys connector
- * (specs/gate-access-sowel-connector.md §3.3 rules 13, 16, 17).
+ * (specs/guest-app/gate-access-sowel-connector.md §3.3 rules 13, 16, 17).
  *
  * One row per key Sowel could not create or revoke — « R-2026-041 · Marie », the reason under it —
  * and one row when Sowel has not read the list for more than 3 hours. A click on a failure opens the
@@ -9,7 +9,7 @@
  *
  * Renders nothing when there is nothing to say, or on fetch error (a dashboard card must never
  * break the page). Pinned above the day on the home, title and count from the server
- * (specs/shell-and-home-day-first.md rules 3, 6), drawn by `AttentionCard`.
+ * (specs/planning/shell-and-home-day-first.md rules 3, 6), drawn by `AttentionCard`.
  */
 import React, { useCallback, useEffect, useState } from 'react';
 import {
@@ -37,7 +37,7 @@ export default function GateKeysAlert({ attention }) {
   const [failures, setFailures] = useState([]);
   const [stale, setStale] = useState(null);
   // The list could not be read: the server says so in the pinned card (« Lecture des clés
-  // impossible », specs/shell-and-home-day-first.md rule 20) — draw that card rather than nothing.
+  // impossible », specs/planning/shell-and-home-day-first.md rule 20) — draw that card rather than nothing.
   const [unreadable, setUnreadable] = useState(false);
 
   const refresh = useCallback(async () => {
@@ -75,7 +75,7 @@ export default function GateKeysAlert({ attention }) {
           </Box>
         ) : null}
         {failures.map((failure) => (
-          <ReservationLinkLine key={failure.reservationId} reservationId={failure.reservationId} clientName={failure.name} disabled={!failure.exists}>
+          <ReservationLinkLine key={failure.reservationId} reservationId={failure.reservationId} to={failure.to} clientName={failure.name} disabled={!failure.exists}>
             <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
               {failure.name} — {failure.title}
             </Typography>

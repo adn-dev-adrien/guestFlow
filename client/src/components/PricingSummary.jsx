@@ -247,7 +247,9 @@ export default function PricingSummary({
   // where `touristTaxOriginalTotal` is only our estimate of it. Empty → the estimate, as before.
   const platformTouristTaxWithheld = quote?.platformTouristTaxWithheld == null
     ? null : Number(quote.platformTouristTaxWithheld);
-  const touristTaxPlatformAmount = platformTouristTaxWithheld ?? touristTaxOriginalTotal;
+  const touristTaxPlatformAmount = quote?.touristTaxPlatformAmount != null
+    ? Number(quote.touristTaxPlatformAmount)
+    : (platformTouristTaxWithheld ?? touristTaxOriginalTotal);
   const touristTaxDisplayedAmount = isTouristTaxOffered ? touristTaxPlatformAmount : touristTaxTotal;
 
   // specs/sas/force-extras-complement-on-platform.md §3 rule 4: on non-direct platforms, every
@@ -826,7 +828,7 @@ export default function PricingSummary({
               {touristTaxAddedGuestsAmount > 0 && (
                 <ExtraGuestRow
                   label="Complément de taxe de séjour"
-                  caption="Comprise dans la taxe ci-dessus"
+                  caption={isTouristTaxOffered ? 'Voyageurs ajoutés, à régler sur place' : 'Comprise dans la taxe ci-dessus'}
                   amount={touristTaxAddedGuestsAmount}
                   chip={<ComplementChip active readOnly />}
                 />
