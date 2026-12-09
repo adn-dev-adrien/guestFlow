@@ -32,7 +32,7 @@ test.beforeAll(async () => {
 });
 test.afterAll(async () => {
   await apiSend('PUT', '/api/guest-app/studio/settings', {
-    fulfilment: initial.fulfilment, pickupPlace: initial.pickupPlace || null, appName: initial.appName, estatePosition: initial.estatePosition,
+    fulfilment: initial.fulfilment, pickupPlace: initial.pickupPlace || null, appName: initial.appName,
   });
   await apiSend('PUT', '/api/guest-app/service-hours', { weekly: EMPTY_WEEK, exceptions: [] });
 });
@@ -100,16 +100,14 @@ test.describe('Studio — Service', () => {
 });
 
 test.describe('Studio — Pratique', () => {
-  test('the estate position is saved with the page bar and read back; a place is added, edited and deleted through the dialog', async ({ page }) => {
+  // specs/guest-app/guest-app-establishment-contacts-and-directions.md rules 9-10 — the destination and the estate's position are Réglages › Établissement's, not the Studio's.
+  test('Pratique holds no destination and no estate position, not even read-only; a place is added, edited and deleted through the dialog', async ({ page }) => {
     await page.goto(settingsPlaces());
     await waitForScreen(page, 'Pratique');
-    const position = page.getByRole('textbox', { name: 'Position du domaine' });
-    await position.fill('45.1600, 4.6300');
-    await save(page);
-    await expect(page.getByText('Enregistré.')).toBeVisible();
-    await page.reload();
-    await waitForScreen(page, 'Pratique');
-    await expect(page.getByRole('textbox', { name: 'Position du domaine' })).toHaveValue('45.16, 4.63');
+    await expect(page.getByText('Lieux autour du domaine', { exact: true }).first()).toBeVisible();
+    await expect(page.getByText('Position du domaine')).toHaveCount(0);
+    await expect(page.getByText('Venir au domaine')).toHaveCount(0);
+    await expect(page.getByRole('textbox', { name: /Identifiant Google|Nom dans la navigation/ })).toHaveCount(0);
 
     const name = `Boulangerie ${TAG}`;
     await page.getByRole('button', { name: 'Ajouter un lieu' }).click();

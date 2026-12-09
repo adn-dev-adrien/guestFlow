@@ -8,7 +8,7 @@
 // only when the draft differs), rule 18 (the phone preview draws what the draft says); the original screens' rules of
 // specs/guest-app/guest-app.md (11bis modules, 16-20 booklet, 22-24 shop, home automation).
 import { test, expect } from '../../fixtures/test.js';
-import { createStudioLodging, apiSend } from '../../fixtures/studioSeed';
+import { createStudioLodging, apiGet, apiSend } from '../../fixtures/studioSeed';
 import { withRequest } from '../../fixtures/apiSeed';
 import {
   lodgingModules, lodgingInfos, lodgingBooklet, lodgingShop, lodgingHome,
@@ -47,6 +47,23 @@ test.describe('Studio — a lodging: Modules', () => {
     await page.reload();
     await waitForScreen(page, 'Modules');
     await expect(toggle(page, `Wifi pour ${lodging.name}`)).not.toBeChecked();
+  });
+
+  // specs/guest-app/guest-app-establishment-contacts-and-directions.md rule 11 — its own switch, on by default, independent of « Pratique ».
+  test('« Venir au domaine » is a module of its own, on by default, switched off and kept after a reload without touching « Pratique »', async ({ page }) => {
+    const lodging = await createStudioLodging(uniqueName('domaine'));
+    await page.goto(lodgingModules(lodging.id));
+    await waitForScreen(page, 'Modules');
+    const card = toggle(page, `Venir au domaine pour ${lodging.name}`);
+    const pratique = toggle(page, `Pratique pour ${lodging.name}`);
+    await expect(card).toBeChecked();
+    const pratiqueWas = await pratique.isChecked();
+    await card.click();
+    await save(page);
+    await page.reload();
+    await waitForScreen(page, 'Modules');
+    await expect(toggle(page, `Venir au domaine pour ${lodging.name}`)).not.toBeChecked();
+    expect(await toggle(page, `Pratique pour ${lodging.name}`).isChecked()).toBe(pratiqueWas);
   });
 
   test('« Monter » reorders the modules; the order is kept after a reload', async ({ page }) => {
@@ -107,7 +124,7 @@ test.describe('Studio — a lodging: Modules', () => {
 });
 
 test.describe('Studio — a lodging: Infos', () => {
-  test('the app switch, the wifi and the emergency contacts are kept after Save and a reload; a contact can be removed', async ({ page }) => {
+  test('the app switch and the wifi are kept after Save and a reload', async ({ page }) => {
     const lodging = await createStudioLodging(uniqueName('infos'));
     await page.goto(lodgingInfos(lodging.id));
     await waitForScreen(page, 'Infos du logement');
@@ -115,12 +132,6 @@ test.describe('Studio — a lodging: Infos', () => {
     await toggle(page, 'Wifi disponible').click();
     await page.getByRole('textbox', { name: 'Nom du réseau' }).fill('Reseau Studio');
     await page.getByRole('textbox', { name: 'Mot de passe' }).fill('mot-de-passe-studio');
-    await page.getByRole('button', { name: 'Ajouter' }).click();
-    await page.getByRole('textbox', { name: 'Nom', exact: true }).fill('Dr Martin');
-    await page.getByRole('textbox', { name: 'Rôle' }).fill('Médecin');
-    await page.getByRole('textbox', { name: 'Téléphone' }).fill('0612345678');
-    await page.getByRole('button', { name: 'Ajouter' }).click();
-    await page.getByRole('textbox', { name: 'Nom', exact: true }).nth(1).fill('Voisin');
     await save(page);
 
     await page.reload();
@@ -128,15 +139,6 @@ test.describe('Studio — a lodging: Infos', () => {
     await expect(toggle(page, 'Wifi disponible')).toBeChecked();
     await expect(page.getByRole('textbox', { name: 'Nom du réseau' })).toHaveValue('Reseau Studio');
     await expect(page.getByRole('textbox', { name: 'Mot de passe' })).toHaveValue('mot-de-passe-studio');
-    await expect(page.getByRole('textbox', { name: 'Nom', exact: true })).toHaveCount(2);
-    await expect(page.getByRole('textbox', { name: 'Nom', exact: true }).first()).toHaveValue('Dr Martin');
-    await expect(page.getByRole('textbox', { name: 'Téléphone' }).first()).toHaveValue('0612345678');
-
-    await page.getByRole('button', { name: 'Retirer Voisin' }).click();
-    await save(page);
-    await page.reload();
-    await waitForScreen(page, 'Infos du logement');
-    await expect(page.getByRole('textbox', { name: 'Nom', exact: true })).toHaveCount(1);
   });
 
   test('the app switch off is kept: the lodging is then listed « Hors application »', async ({ page }) => {
@@ -164,27 +166,26 @@ test.describe('Studio — a lodging: Infos', () => {
     await expect(toggle(page, 'Wifi disponible')).toBeChecked();
   });
 
-  test('a contact without a name is refused with the server\'s message', async ({ page }) => {
-    const lodging = await createStudioLodging(uniqueName('contact'));
-    await page.goto(lodgingInfos(lodging.id));
-    await waitForScreen(page, 'Infos du logement');
-    await page.getByRole('button', { name: 'Ajouter' }).click();
-    await page.getByRole('textbox', { name: 'Téléphone' }).fill('0612345678');
-    await saveButton(page).click();
-    await expect(page.getByText('Un contact est invalide.')).toBeVisible();
-    await expect(page.getByRole('textbox', { name: 'Téléphone' })).toHaveValue('0612345678');
-  });
-
-  test('the phone preview shows the Emergency tile once a contact is entered and its module is on', async ({ page }) => {
-    const lodging = await createStudioLodging(uniqueName('urgence'));
-    await apiSend('PUT', `/api/guest-app/lodgings/${lodging.id}`, {
-      contacts: [{ name: 'Dr Martin', phone: '0612345678' }],
-      modules: (await apiSend('GET', `/api/guest-app/lodgings/${lodging.id}`)).modules
-        .map(({ key, on }, order) => ({ key, on: key === 'contacts' ? true : on, order })),
-    });
-    await page.goto(lodgingInfos(lodging.id));
-    await waitForScreen(page, 'Infos du logement');
-    await expect(phone(page).getByText('Urgences', { exact: false }).first()).toBeVisible({ timeout: 15_000 });
+  // specs/guest-app/guest-app-establishment-contacts-and-directions.md rule 5 — the contacts are the estate's: read-only lines and a link to where they change.
+  test('the contacts are the estate\'s, read-only, one line each, with a link to Réglages; the phone preview shows the Emergency tile once the module is on', async ({ page }) => {
+    const before = (await apiGet('/api/settings')).company.guestContacts;
+    try {
+      await apiSend('PUT', '/api/settings', { company: { guestContacts: [{ name: 'Dr Martin', role: 'Médecin', phone: '0612345678' }, { name: 'Voisin' }] } });
+      const lodging = await createStudioLodging(uniqueName('urgence'));
+      await apiSend('PUT', `/api/guest-app/lodgings/${lodging.id}`, {
+        modules: (await apiSend('GET', `/api/guest-app/lodgings/${lodging.id}`)).modules
+          .map(({ key, on }, order) => ({ key, on: key === 'contacts' ? true : on, order })),
+      });
+      await page.goto(lodgingInfos(lodging.id));
+      await waitForScreen(page, 'Infos du logement');
+      await expect(page.getByText('Dr Martin · Médecin · 0612345678')).toBeVisible();
+      await expect(page.getByText('Voisin', { exact: true })).toBeVisible();
+      await expect(page.getByRole('textbox', { name: 'Rôle' })).toHaveCount(0);
+      await expect(page.getByRole('link', { name: 'Modifier dans Réglages' })).toHaveAttribute('href', '/settings/etablissement');
+      await expect(phone(page).getByText('Urgences', { exact: false }).first()).toBeVisible({ timeout: 15_000 });
+    } finally {
+      await apiSend('PUT', '/api/settings', { company: { guestContacts: before } });
+    }
   });
 });
 
