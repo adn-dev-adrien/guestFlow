@@ -572,6 +572,15 @@
         "sessionMailFacts"
       ],
       "names": {}
+    },
+    {
+      "version": "2.67.0",
+      "modules": [],
+      "names": {
+        "settingsValidation": [
+          "validateGuestContacts"
+        ]
+      }
     }
   ]
 }

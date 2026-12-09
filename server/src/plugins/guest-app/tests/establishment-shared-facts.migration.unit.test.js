@@ -1,5 +1,5 @@
 // specs/guest-app/guest-app-establishment-contacts-and-directions.md rules 16-18 — the one-shot copy of the Studio's contacts and arrival point into the core settings: union, order,
-// de-duplication, the cap of 20, fill-empty-only, the position conflict, a second run that does nothing, the old keys kept.
+// de-duplication (rule 20: French numbers compared by their national form), the validation of every copied row (rule 20), the cap of 20, fill-empty-only, the position conflict, a second run that does nothing, the old keys kept.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
@@ -78,10 +78,10 @@ test('rule 16: more than 20 distinct contacts — the first 20 are copied, the r
   assert.ok(lines.some((l) => l.includes('3 contact(s)') && l.includes('Contact 20') && l.includes('Contact 22')), lines.join('\n'));
 });
 
-test('rule 16: a row without a name is not a contact; non-text fields are left out', () => {
-  const db = legacyDb({ lodgings: [[1, [{ phone: '06' }, { name: 'Ok', phone: 6 }, null, 'x']]] });
+test('rule 16: a row without a name is not a contact; a phone stored as a number is kept as its string, any other non-text field is left out', () => {
+  const db = legacyDb({ lodgings: [[1, [{ phone: '06' }, { name: 'Ok', phone: 612345678, role: ['x'] }, null, 'x']]] });
   migrate(db);
-  assert.deepEqual(contactsOf(db), [{ name: 'Ok', role: '', phone: '', whatsapp: '', email: '' }]);
+  assert.deepEqual(contactsOf(db), [{ name: 'Ok', role: '', phone: '612345678', whatsapp: '', email: '' }]);
 });
 
 test('rule 16: fill-empty-only — what the operator already typed in Réglages is never overwritten', () => {
@@ -152,7 +152,7 @@ test('rule 16: the copy itself is idempotent — run twice by hand it writes onc
   assert.notEqual(first, core(db).guestContactsJson);
 });
 
-test('rule 18: only the subject values are read — never the former columns of rule 25', () => {
+test('rule 18: only the subject values are read — never the former columns (specs/guest-app/guest-app-studio-subject-interface.md rule 25)', () => {
   const db = legacyDb();
   db.prepare("INSERT INTO guest_app_lodgings (propertyId, contactsJson) VALUES (1, '[{\"name\":\"Colonne ancienne\"}]')").run();
   db.prepare("INSERT INTO guest_app_bath_spaces (resourceId, contactsJson) VALUES (5, '[{\"name\":\"Table ancienne\"}]')").run();
@@ -161,12 +161,53 @@ test('rule 18: only the subject values are read — never the former columns of 
   assert.deepEqual(contactsOf(db), []);
 });
 
-test('a database without the core columns or without the plugin settings is a no-op, not a failure', () => {
+test('rule 20: a database without the core columns throws, so the runner does not record the migration and it runs again at the next start', () => {
   const bare = new Database(':memory:');
   bare.exec(SCHEMA);
-  assert.doesNotThrow(() => shareEstateFacts(bare, () => {}));
+  bare.exec("CREATE TABLE IF NOT EXISTS migrations (name TEXT PRIMARY KEY, ran_at TEXT NOT NULL DEFAULT (datetime('now')))");
+  assert.throws(() => shareEstateFacts(bare, () => {}), /core settings columns are missing/);
+  const migration = MIGRATIONS.filter((m) => m.name === ID);
+  assert.throws(() => runPluginMigrations(bare, 'guest-app', migration));
+  assert.equal(bare.prepare('SELECT COUNT(*) AS n FROM migrations WHERE name LIKE ?').get(`%${ID}`).n, 0, 'not recorded');
+  bare.exec("ALTER TABLE app_settings ADD COLUMN guestContactsJson TEXT NOT NULL DEFAULT '[]'");
+  bare.exec("ALTER TABLE app_settings ADD COLUMN arrivalName TEXT NOT NULL DEFAULT ''");
+  bare.exec("ALTER TABLE app_settings ADD COLUMN arrivalGooglePlaceId TEXT NOT NULL DEFAULT ''");
+  bare.exec("ALTER TABLE app_settings ADD COLUMN companyPosition TEXT NOT NULL DEFAULT ''");
+  bare.exec('INSERT INTO app_settings (id) VALUES (1)');
+  assert.equal(runPluginMigrations(bare, 'guest-app', migration), 1, 'the next start copies');
+});
+
+test('a database without the plugin settings still copies the contacts', () => {
   const noSettings = legacyDb({ lodgings: [[1, [{ name: 'Sophie' }]]] });
   noSettings.exec('DROP TABLE plugin_settings');
   migrate(noSettings);
   assert.deepEqual(contactsOf(noSettings).map((c) => c.name), ['Sophie']);
+});
+
+test('rule 20: every copied contact goes through the Réglages rules — a refused field is emptied, a refused name drops the row, both counted in the log', () => {
+  const db = legacyDb({
+    lodgings: [[1, [
+      { name: 'Sophie', email: 'pas-un-mail', phone: '06 00 00 00 01' },
+      { name: 'x'.repeat(81), phone: '06' },
+      { name: 'Long', phone: '0'.repeat(31), role: 'Accueil' },
+    ]]],
+  });
+  const lines = [];
+  migrate(db, (line) => lines.push(line));
+  assert.deepEqual(contactsOf(db), [
+    { name: 'Sophie', role: '', phone: '06 00 00 00 01', whatsapp: '', email: '' },
+    { name: 'Long', role: 'Accueil', phone: '', whatsapp: '', email: '' },
+  ]);
+  assert.ok(lines.some((l) => l.includes('2 contact field(s)') && l.includes('1 contact(s) without a usable name')), lines.join('\n'));
+});
+
+test('rule 20: « +33 6 12… », « 06 12… » and « 0033 6 12… » are one number — the duplicates collapse, whatever their spelling', () => {
+  const db = legacyDb({
+    lodgings: [[3, [{ name: 'Sophie', phone: '06 12 34 56 78' }, { name: 'sophie', phone: '+33 6 12 34 56 78', email: 's@x.test' }]], [2, [{ name: 'SOPHIE', phone: '0033 6 12 34 56 78', role: 'Accueil' }, { name: 'Sophie', phone: '06 12 34 56 79' }]]],
+  });
+  migrate(db);
+  assert.deepEqual(contactsOf(db), [
+    { name: 'Sophie', role: 'Accueil', phone: '06 12 34 56 78', whatsapp: '', email: 's@x.test' },
+    { name: 'Sophie', role: '', phone: '06 12 34 56 79', whatsapp: '', email: '' },
+  ]);
 });

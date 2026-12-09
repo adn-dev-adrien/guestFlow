@@ -541,10 +541,38 @@ function copyLegacyValues(db) {
 const CONTACT_FIELDS = Object.freeze(['name', 'role', 'phone', 'whatsapp', 'email']);
 const MAX_SHARED_CONTACTS = 20;
 const textOf = (value) => (typeof value === 'string' ? value.trim() : '');
-const contactKey = (c) => `${c.name.toLowerCase()}|${c.phone.replace(/\D/g, '')}`;
+// A phone typed as a number in the Studio is the same phone as text; any other non-text value is not a value.
+const fieldText = (value) => (typeof value === 'number' && Number.isFinite(value) ? String(value) : value);
+// Rule 20 — « 06 12 », « +33 6 12 » and « 0033 6 12 » are one number: a French number is compared by its national form.
+const phoneKey = (phone) => {
+  const digits = phone.replace(/\D/g, '');
+  if (digits.startsWith('0033')) return `0${digits.slice(4)}`;
+  if (phone.trim().startsWith('+33')) return `0${digits.slice(2)}`;
+  return digits;
+};
+const contactKey = (c) => `${c.name.toLowerCase()}|${phoneKey(c.phone)}`;
 
-/** The union of the lodgings' then the baths' contacts, in display order, a duplicate (same name, same phone digits) collapsed into the first. */
-function unionOfContacts(db) {
+/**
+ * Rule 20 — one stored row through the core's own rule for the Réglages list (`validateGuestContacts`): a refused field is emptied, a row whose name is
+ * refused is dropped. → the cleaned row (or null) and how many fields were emptied.
+ */
+function cleanedContact(row, validate) {
+  const source = row && typeof row === 'object' && !Array.isArray(row) ? row : {};
+  const typed = Object.fromEntries(CONTACT_FIELDS.map((field) => [field, fieldText(source[field])]));
+  const { contacts: [clean], errors } = validate([typed]);
+  const refused = CONTACT_FIELDS.filter((field) => errors[`guestContacts.0.${field}`]);
+  if (!clean.name || refused.includes('name')) return { contact: null, refused: 0, dropped: Boolean(clean.name) };
+  refused.forEach((field) => { clean[field] = ''; });
+  return { contact: clean, refused: refused.length, dropped: false };
+}
+
+/**
+ * The union of the lodgings' then the baths' contacts, in display order, a duplicate (same name, same French-normalised phone) collapsed into the first.
+ * `stats` (optional) receives `emptied` (fields refused by the core rule and emptied) and `dropped` (rows refused for their name).
+ */
+function unionOfContacts(db, stats = {}) {
+  const validate = require('../sdk').coreModule('settingsValidation').validateGuestContacts;
+  Object.assign(stats, { emptied: 0, dropped: 0 });
   const tableExists = db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?");
   if (!tableExists.get('guest_app_subject_values')) return [];
   const values = (type) => new Map(db.prepare('SELECT instanceId, valuesJson FROM guest_app_subject_values WHERE type = ?').all(type).map((r) => [String(r.instanceId), parseJson(r.valuesJson) || {}]));
@@ -559,8 +587,10 @@ function unionOfContacts(db) {
   }
   const merged = new Map();
   places.filter(Boolean).forEach((place) => (Array.isArray(place.contacts) ? place.contacts : []).forEach((row) => {
-    const contact = Object.fromEntries(CONTACT_FIELDS.map((field) => [field, textOf(row && row[field])]));
-    if (!contact.name) return;
+    const { contact, refused, dropped } = cleanedContact(row, validate);
+    stats.emptied += refused;
+    if (dropped) stats.dropped += 1;
+    if (!contact) return;
     const key = contactKey(contact);
     const first = merged.get(key);
     if (!first) { merged.set(key, contact); return; }
@@ -573,14 +603,18 @@ function shareEstateFacts(db, log = (line) => console.log(line)) {
   const sdk = require('../sdk');
   const { parsePosition, positionText } = require('./places');
   const columns = db.prepare('PRAGMA table_info(app_settings)').all().map((c) => c.name);
-  if (!['guestContactsJson', 'arrivalName', 'arrivalGooglePlaceId', 'companyPosition'].every((c) => columns.includes(c))) return;
+  if (!['guestContactsJson', 'arrivalName', 'arrivalGooglePlaceId', 'companyPosition'].every((c) => columns.includes(c))) {
+    throw new Error('establishment_shared_facts_v1: the core settings columns are missing, the copy runs again at the next start');
+  }
   const core = sdk.coreModule('settingsModel').create(db);
   const current = core.read();
   const patch = {};
   const note = (line) => log(`[migration:establishment_shared_facts_v1] ${line}`);
 
   if (core.guestContacts().length === 0) {
-    const all = unionOfContacts(db);
+    const stats = {};
+    const all = unionOfContacts(db, stats);
+    if (stats.emptied || stats.dropped) note(`${stats.emptied} contact field(s) refused by the Réglages rules were left empty, ${stats.dropped} contact(s) without a usable name were not copied`);
     if (all.length) {
       patch.guestContactsJson = JSON.stringify(all.slice(0, MAX_SHARED_CONTACTS));
       if (all.length > MAX_SHARED_CONTACTS) note(`${all.length - MAX_SHARED_CONTACTS} contact(s) beyond ${MAX_SHARED_CONTACTS} not copied: ${all.slice(MAX_SHARED_CONTACTS).map((c) => c.name).join(', ')}`);
