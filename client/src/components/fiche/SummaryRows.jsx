@@ -122,7 +122,7 @@ export function SummaryRow({ label, amount, sign = '', strong = false, color, pt
   return (
     <CoverageFrame coverage={coverage}>
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1, ...(pt ? { pt: 0.5 } : {}) }}>
-        <Typography variant={strong ? 'subtitle2' : 'body2'} color={strong ? 'text.primary' : 'text.secondary'} sx={strong ? { fontWeight: 700 } : undefined}>{label}</Typography>
+        <Typography variant={strong ? 'subtitle2' : 'body2'} color={strong ? 'text.primary' : 'text.secondary'} sx={{ minWidth: 0, overflowWrap: 'anywhere', ...(strong ? { fontWeight: 700 } : {}) }}>{label}</Typography>
         {/* sign + amount kept on a single line for readability (no wrap in the narrow column). */}
         <Typography className="coverage-amount" variant={strong ? 'subtitle2' : 'body2'} sx={{ fontWeight: strong ? 700 : 600, color: color || 'inherit', whiteSpace: 'nowrap' }}>{sign}{formatCurrency(Math.abs(amount))}</Typography>
       </Box>

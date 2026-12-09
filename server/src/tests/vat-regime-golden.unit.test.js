@@ -41,6 +41,9 @@
 // (a new nullable reservations column, finance-data-checks rule 24, loop r3), additive, no amount moved: checked key by key.
 // On 2026-12-09 for the 8 `fiche/*` captures: the stored summary gains `accommodationCoverage`, `payments` and, on each line, `lineRef` and `coverage`
 // (specs/payments/fiche-payment-coverage.md rule 13, additive, nothing else moved: the payload minus those keys is the previous capture).
+// On 2026-12-09 the same rows gain `stayDiscountMode`, `stayDiscountValue` and `stayDiscountLabel` (three new nullable reservations columns, devis-discount-line rule 1), additive,
+// no amount moved: checked key by key (every differing path is one of the three, `undefined` → `null`). The same day the rows gain `stayDiscountAmount` and `stayDiscountShares`
+// (rule 7), `undefined` → `null` as well.
 // `GOLDEN_UPDATE=1` rewrites the capture, which is only ever legitimate on that code (Lot 0).
 
 const test = require('node:test');

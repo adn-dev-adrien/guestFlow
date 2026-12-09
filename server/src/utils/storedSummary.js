@@ -17,6 +17,9 @@ const { vatByRateOfSingleRate } = require('./vatRecap');
 const { totalCommission: platformTotalCommission } = require('./pricing/platformPayment');
 const { displayCountOf } = require('./typedCounts');
 const { isComplementDeferred } = require('./checkoutComplement');
+const { storedStayDiscount } = require('./stayDiscountStored');
+const { stayDiscountOf } = require('./stayDiscountInput');
+const { stayDiscountDisplayLabel } = require('./pricing/discounts');
 
 const { roundMoneyOrZero: round2 } = require('./pricing/money');
 const { extraLineKey } = require('./pricing/storedLines');
@@ -27,6 +30,18 @@ const { coverageOf } = require('./paymentCoverage');
 const { methodLabel } = require('./paymentTenders');
 const flag = (v) => Number(v || 0) === 1;
 const lineRefOf = (table, lineId) => (lineId == null ? null : lineRef(table, lineId));
+
+// The stay discount as the quote words it (`quote.stayDiscount`), from the columns the save wrote.
+function storedStayDiscountLine(row, amount) {
+  const request = stayDiscountOf(row) || {};
+  return {
+    mode: request.mode || null,
+    value: request.value == null ? null : request.value,
+    label: request.label || null,
+    displayLabel: stayDiscountDisplayLabel({ mode: request.mode, value: request.value, label: request.label }),
+    amount,
+  };
+}
 
 function safeAll(db, sql, ...params) {
   try { return db.prepare(sql).all(...params); } catch { return []; }
@@ -246,10 +261,14 @@ function buildStoredSummary({ row, db, vatRegime, headline, refundsTotal = 0, mi
   const resourceLines = storedResourceLines(db, row);
   const optionsTotal = round2(optionLines.reduce((total, l) => total + l.totalPrice, 0));
   const resourcesTotal = round2(resourceLines.reduce((total, l) => total + l.totalPrice, 0));
-  const accommodation = round2(Math.max(0, Number(row.finalPrice || 0) - optionsTotal - resourcesTotal));
+  // Rule 11 of the stay discount: the rows read as sold, before the discount, and the stored line follows them — what the row stored, never today's engine.
+  const discount = storedStayDiscount(row);
+  const discountAmount = discount ? discount.amountCents / 100 : 0;
+  const accommodation = round2(Math.max(0, Number(row.finalPrice || 0) + discountAmount - optionsTotal - resourcesTotal));
   const vatRate = vatRegime.rate;
   const vatOf = (ttc) => splitTtc(ttc, vatRate).vat;
-  const totalVatAmount = round2(vatOf(accommodation) + vatOf(optionsTotal) + vatOf(resourcesTotal));
+  const totalVatAmount = round2(vatOf(Math.max(0, accommodation - (discount ? discount.accommodationCents / 100 : 0)))
+    + vatOf(Math.max(0, optionsTotal - (discount ? discount.optionsCents / 100 : 0))) + vatOf(Math.max(0, resourcesTotal - (discount ? discount.resourcesCents / 100 : 0))));
 
   // Who collects the tourist tax — the platform's own settings, the same three cases as the engine.
   const platformKey = String(row.platform || 'direct').trim().toLowerCase();
@@ -287,6 +306,7 @@ function buildStoredSummary({ row, db, vatRegime, headline, refundsTotal = 0, mi
     optionsTotal,
     resourcesTotal,
     discountAmount: 0,
+    ...(discount ? { stayDiscount: storedStayDiscountLine(row, discountAmount) } : {}),
     vatRate,
     vatRegime,
     vatPercentageAccommodation: vatRate,

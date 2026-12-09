@@ -11,6 +11,8 @@
  * See specs/devis/devis-english-language.md §3 rules 2, 4, 5, 8, 9, 10, 11.
  */
 
+const { stayDiscountRateText, stayDiscountLabelOf } = require('./pricing/discounts');
+
 const FR = Object.freeze({
   // ── Header ────────────────────────────────────────────────────────────────
   documentTitle:   'DEVIS',
@@ -56,6 +58,8 @@ const FR = Object.freeze({
       : `Hébergement — ${nights} nuits (${season})`
   ),
   accommodationDiscount:   (pct) => `RÉDUCTION LOGEMENT ${pct}%`,
+  // specs/devis/devis-discount-line.md rules 9, 11 — the stay discount line of the totals block: the operator's label (« Réduction » when none), the rate in percent mode.
+  stayDiscount: ({ mode, value, label }) => `${stayDiscountLabelOf(label) || 'Réduction'}${mode === 'percent' ? ` (${stayDiscountRateText(value)} %)` : ''}`,
   // Extra-guest supplement row (specs/tariff-events-and-extra-guest-tiers §6): the count only, no
   // tier phrase (dropped 2026-11-05).
   extraGuestSupplement: (count) => (
@@ -165,6 +169,7 @@ const EN = Object.freeze({
       : `Accommodation — ${nights} nights (${season})`
   ),
   accommodationDiscount:   (pct) => `ACCOMMODATION DISCOUNT ${pct}%`,
+  stayDiscount: ({ mode, value, label }) => `${stayDiscountLabelOf(label) || 'Discount'}${mode === 'percent' ? ` (${stayDiscountRateText(value).replace(',', '.')}%)` : ''}`,
   extraGuestSupplement: (count) => (
     count > 0
       ? `Extra-guest supplement (${count} ${count > 1 ? 'guests' : 'guest'} above the base rate)`

@@ -12,6 +12,7 @@
  */
 
 const { isDirectChannel } = require('../../platformNameFormat');
+const { netOfStayDiscount } = require('../../stayDiscountStored');
 
 const { roundMoney, roundMoneyOrZero: round2 } = require('../money');
 
@@ -54,7 +55,9 @@ const POSTES = [
 
 // What the stay now costs on each poste, from the engine's quote. The accommodation is what is left
 // of the sale once the options and the activities are taken out, so a discount lands on it.
-function currentByPoste(quote = {}) {
+// A stay discount's shares come off their family (devis-discount-line rule 7), as the contribs captured them.
+function currentByPoste(priced = {}) {
+  const quote = netOfStayDiscount(priced);
   const options = round2(quote.optionsTotal);
   const resources = round2(quote.resourcesTotal);
   return {

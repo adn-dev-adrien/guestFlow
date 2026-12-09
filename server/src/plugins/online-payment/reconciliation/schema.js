@@ -260,4 +260,27 @@ function upV8(db) {
   if (columnsOf(db, 'bank_transactions').size > 0 && !columnsOf(db, 'bank_transactions').has('qontoId')) db.exec('ALTER TABLE bank_transactions ADD COLUMN qontoId TEXT');
 }
 
-module.exports = { TABLES, up, upV2, upV3, upV3b, upV4, upV5, upV6, upV7, upV8 };
+/**
+ * `reconciliation_v9` (specs/resources/outside-booking-fiche-page.md rule 30, 2026-12-09) — the second trace of a sale paid by a Qonto link: every line of a
+ * `sale:…:link-<id>` receipt (no `#` suffix) gets its `bank_reconciliation_sale_payments` row, so the fiche reads « Rapproché ».
+ * Additive and idempotent: only the missing rows are inserted, only when the sale payment exists. Returns the count.
+ */
+function upV9(db, log = (message) => console.warn(message)) {
+  if (!hasTable(db, 'bank_reconciliation_lines') || !hasTable(db, 'bank_reconciliation_sale_payments') || !hasTable(db, 'standalone_sale_payments')) return 0;
+  const { SALE_LINK_KEY } = require('./reconciliationModel');
+  const find = db.prepare('SELECT id FROM standalone_sale_payments WHERE source = ? ORDER BY id LIMIT 1');
+  const insert = db.prepare(`INSERT OR IGNORE INTO bank_reconciliation_sale_payments (transactionId, salePaymentId, amountCents, groupId, createdAt, createdBy)
+    VALUES (?, ?, ?, ?, ?, ?)`);
+  let added = 0;
+  db.transaction(() => {
+    db.prepare('SELECT * FROM bank_reconciliation_lines WHERE reservationId = 0 ORDER BY id').all().forEach((line) => {
+      const found = SALE_LINK_KEY.exec(String(line.ledgerKey));
+      const payment = found ? find.get(`payment-link:${found[1]}`) : null;
+      if (payment) added += insert.run(String(line.transactionId), payment.id, line.amountCents, line.groupId, line.createdAt, line.createdBy).changes;
+    });
+  })();
+  if (added > 0) log(`[online-payment] reconciliation_v9: ${added} Qonto link sale payment(s) marked reconciled`);
+  return added;
+}
+
+module.exports = { TABLES, up, upV2, upV3, upV3b, upV4, upV5, upV6, upV7, upV8, upV9 };

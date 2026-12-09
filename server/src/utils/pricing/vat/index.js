@@ -80,11 +80,14 @@ function htOfPortion({
 function htOfLines({ portion: ttcPortion, lines }) {
   const portion = Number(ttcPortion || 0);
   if (portion <= 0) return 0;
-  const ttcOf = (line) => Math.max(0, Number(line.totalCents || 0));
+  // The stay discount's entry (negative) lowers both the TTC and the net it weighs in; every other line counts for what it is, never below 0.
+  const signed = (line) => line.kind === 'stayDiscount';
+  const ttcOf = (line) => (signed(line) ? Number(line.totalCents || 0) : Math.max(0, Number(line.totalCents || 0)));
+  const vatOfLine = (line) => (signed(line) ? Number((line.vat && line.vat.vatCents) || 0) : Math.max(0, Number((line.vat && line.vat.vatCents) || 0)));
   const ttcCents = (lines || []).reduce((sum, line) => sum + ttcOf(line), 0);
   if (ttcCents <= 0) return 0;
   const netCents = (lines || []).filter((line) => line.kind !== 'touristTax')
-    .reduce((sum, line) => sum + ttcOf(line) - Math.max(0, Number((line.vat && line.vat.vatCents) || 0)), 0);
+    .reduce((sum, line) => sum + ttcOf(line) - vatOfLine(line), 0);
   return roundMoney(portion * (netCents / ttcCents));
 }
 
