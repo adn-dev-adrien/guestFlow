@@ -70,7 +70,7 @@ withStay('rule 40 — a fiche save that grows the arrival complement withdraws t
   require('../../../models/ports/eventPublisher').publish('reservation.updated', { reservationId: stayId });
   await settleTick();
   assert.deepEqual(noteStatuses(stayId), ['failed']);
-}, undefined, { skip: skipWithout(['sas']) });
+});
 
 withStay('rule 40 — a save that leaves the amount due as it is keeps the open link', async ({ stayId, call }) => {
   await place(call, [{ kind: 'option', id: CIDER, quantity: 1 }]);
