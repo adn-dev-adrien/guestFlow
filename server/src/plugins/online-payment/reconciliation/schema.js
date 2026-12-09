@@ -283,4 +283,34 @@ function upV9(db, log = (message) => console.warn(message)) {
   return added;
 }
 
-module.exports = { TABLES, up, upV2, upV3, upV3b, upV4, upV5, upV6, upV7, upV8, upV9 };
+/**
+ * `reconciliation_v10` (specs/accounting/qonto-online-payouts.md rule 19) — an invoice attachment an operator created by pasting Qonto's UUID before 1.14.4 is stored
+ * under that UUID; the credit's rows are read under GuestFlow's own id, so such a row would be joined a second time. Remaps its `transactionId` to the credit's id.
+ * Idempotent and never destructive: a row already under a credit's id, an unknown UUID, an ambiguous one, or one whose (invoice, credit) row already exists is left as it is.
+ * Returns `{ remapped, kept }`.
+ */
+function upV10(db, log = (message) => console.warn(message)) {
+  const none = { remapped: 0, kept: 0 };
+  if (!hasTable(db, 'sale_invoice_attachments') || !hasTable(db, 'bank_transactions')) return none;
+  const columns = columnsOf(db, 'bank_transactions');
+  if (!columns.has('qontoId') || !columns.has('qontoReference')) return none;
+  const isCredit = db.prepare('SELECT 1 FROM bank_transactions WHERE id = ?');
+  const holders = db.prepare('SELECT id FROM bank_transactions WHERE qontoId = ? OR qontoReference = ?');
+  const taken = db.prepare('SELECT 1 FROM sale_invoice_attachments WHERE qontoInvoiceId = ? AND transactionId = ?');
+  const move = db.prepare('UPDATE sale_invoice_attachments SET transactionId = ? WHERE qontoInvoiceId = ? AND transactionId = ?');
+  let remapped = 0;
+  let kept = 0;
+  db.transaction(() => {
+    db.prepare('SELECT qontoInvoiceId, transactionId FROM sale_invoice_attachments').all().forEach((row) => {
+      if (isCredit.get(row.transactionId)) return;
+      const found = holders.all(row.transactionId, row.transactionId);
+      if (found.length !== 1) { if (found.length > 1) kept += 1; return; }
+      if (taken.get(row.qontoInvoiceId, found[0].id)) { kept += 1; return; }
+      remapped += move.run(found[0].id, row.qontoInvoiceId, row.transactionId).changes;
+    });
+  })();
+  if (remapped > 0 || kept > 0) log(`[online-payment] reconciliation_v10: ${remapped} invoice attachment(s) re-keyed to the credit's id, ${kept} left as they were`);
+  return { remapped, kept };
+}
+
+module.exports = { TABLES, up, upV2, upV3, upV3b, upV4, upV5, upV6, upV7, upV8, upV9, upV10 };

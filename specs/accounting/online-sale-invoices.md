@@ -194,6 +194,11 @@ at the desk has its invoice too, unless its money stayed in the caisse interne.
 28. **Traced and resendable.** The mail is written to the outside-stay mail history (`outsideStayMailLog.record`,
     kind `invoice`), shown in the fiche's mail list, and sendable again from there (`ctx.mail.onResend`), with the
     PDF fetched again at that moment.
+29. **The reserve share is the server's (loop 2 b4, 2026-12-09; reads rule 16/18).** « … et à celui du 10/02 (retenue de 20 %) » no longer
+    carries a rate typed in the client: `attachmentView` gives the `release` part a `reservePercentLabel` (« 15 % », « 12,5 % ») read from the
+    payment's stored split (`reserveCents / grossCents`, the share Mollie really held, whatever the setting was then) and the block prints it;
+    no split, or one that held nothing, sends `null` and the block prints no share. « 20 % » stays an example in rule 16's wording only.
+    Tests: `sale-invoice-attachments.reserve-percent.unit.test.js`, client `InvoiceAttachmentBlock.states.test.jsx`.
 
 **Edge cases:**
 - Qonto disconnected at payment → no attempt; the job issues once it is reconnected (rule 2). The booking or

@@ -25,8 +25,8 @@
     "prepush": "node scripts/prepush.mjs"
   },
   "devDependencies": {
-    "@playwright/test": "^1.65.1",
+    "@playwright/test": "^1.65.2",
     "better-sqlite3": "^13.2.0",
-    "concurrently": "^10.0.7"
+    "concurrently": "^10.1.0"
   }
 }

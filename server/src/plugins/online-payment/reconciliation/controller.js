@@ -270,7 +270,8 @@ function createReconciliationController({ db, settings, transactions, model, wri
     });
     const baseReceipts = [...periodReceipts.filter((r) => !linked.drop.has(keyOf(r))), ...linked.add];
 
-    const allocatedOf = new Map();
+    // Rule 31 — what a confirmed card batch counted of the sales outside a stay is allocated too: no fiche claims it, the credit is not a gap.
+    const allocatedOf = new Map(model.cardBatchSalesCents());
     const linesByReceipt = new Map();
     lineRows.forEach((l) => {
       allocatedOf.set(l.transactionId, (allocatedOf.get(l.transactionId) || 0) + l.amountCents);
@@ -383,9 +384,12 @@ function createReconciliationController({ db, settings, transactions, model, wri
         else if (slot && slot.proposal) status = 'proposed';
         else if (cls.kind === 'platform' || cls.kind === 'mollie' || cls.kind === 'cardBatch' || cls.kind === 'onlineBatch') status = 'unmatched';
         else status = 'other';
+        // Rule 31 — a card batch the day's outside sales account for whole: confirming it records those payments, no fiche involved.
+        const salesOnly = slot && slot.proposal && slot.proposal.allocations.length === 0 && status === 'proposed' ? slot.proposal : null;
         return {
           ...bankSide(t), remainingCents: Math.max(0, remaining), currency: t.currency, status, kind: cls.kind,
           platform: cls.platform || null,
+          proposal: salesOnly ? { id: salesOnly.id, confidence: salesOnly.confidence, confidenceLabel: CONFIDENCE_LABELS[salesOnly.confidence], reason: salesOnly.reason, amountCents: salesOnly.standalone.cents } : null,
           note: status === 'unmatched'
             ? (cls.kind === 'mollie' ? 'Versement Mollie qu\'aucun paiement par carte ne couvre : lien payé manquant ou montant différent.'
               : cls.kind === 'cardBatch' ? 'Paiements par carte sur place qu\'aucune fiche ne réclame : paiement non saisi ou montant différent.'
@@ -396,7 +400,7 @@ function createReconciliationController({ db, settings, transactions, model, wri
 
     const counts = {
       gaps: items.filter((i) => i.isGap).length,
-      proposed: items.filter((i) => i.state === 'proposed').length,
+      proposed: items.filter((i) => i.state === 'proposed').length + credits.filter((c) => c.proposal).length,
       unmatched: credits.filter((c) => c.status === 'unmatched').length,
       reconciled: items.filter((i) => i.state === 'reconciled').length,
       waiting: items.filter((i) => i.state === 'waiting').length,
@@ -419,7 +423,7 @@ function createReconciliationController({ db, settings, transactions, model, wri
   /** A credit as the dialogs read it: bank fields for the search, `proposedElsewhere` for the badge. */
   const creditEntity = (data, t, forReservationId) => {
     const slot = data.byTransaction[t.id];
-    const elsewhere = Boolean(slot && slot.proposal && slot.proposal.allocations.every((a) => a.reservationId !== forReservationId));
+    const elsewhere = Boolean(slot && slot.proposal && slot.proposal.allocations.length > 0 && slot.proposal.allocations.every((a) => a.reservationId !== forReservationId));
     // A credit the matcher proposes to THIS fiche always counts as plausible (review 2026-10-28): its key is the receipt it fits.
     const mine = slot && slot.proposal ? slot.proposal.allocations.find((a) => a.reservationId === forReservationId) : null;
     return {
@@ -519,7 +523,7 @@ function createReconciliationController({ db, settings, transactions, model, wri
    * Rules 6, 9–11 — the pairs aimed at a row of any fiche (a row that is no receipt of the period) and, for a Mollie credit, at an
    * open receipt of the period too: the receipt each one rests on, the Mollie payment a Mollie credit pays (its pair moves onto
    * `<row>#immediat`), the reserve it leaves, and what is refused. Any other pair on a receipt of the period is left as it is.
-   * `plans` carry the split to store and the row it leaves due (rule 8: Mollie owes the reserve, so the row is perçue).
+   * `plans` carry the split to store and the row it leaves due (rule 8: Mollie owes the reserve, so the row is perçue once the payment covers it).
    */
   function resolveOtherRows(data, list) {
     const receiptsByKey = new Map(data.receiptsByKey);
@@ -534,6 +538,9 @@ function createReconciliationController({ db, settings, transactions, model, wri
     const taken = new Set();
     // What the pairs earlier in the batch take of a row: its base pairs, and the payment a Mollie credit attached to it.
     const batch = new Map();
+    const settleLater = new Map();
+    // Bank lines aimed at the row's own receipt of the period: left as they are, but writePairs reads them as the row's bank lines.
+    const periodBase = new Map();
     const netOf = netOfFor(matcherSettings());
     list.forEach((p, i) => {
       const id = Number(p.reservationId);
@@ -545,7 +552,11 @@ function createReconciliationController({ db, settings, transactions, model, wri
       const known = data.receiptsByKey.get(`${id}|${p.ledgerKey}`);
       const period = Boolean(known) && !known.viaRow;
       // Rule 10 — a receipt of the period is resolved only to attach the payment a Mollie credit pays; else it is left as it is.
-      if (period && !(mollieTx && !known.mollie && p.ledgerKey === base)) { pairs.push(p); return; }
+      if (period && !(mollieTx && !known.mollie && p.ledgerKey === base)) {
+        if (period && p.ledgerKey === base && !mollieTx) periodBase.set(rowKey, (periodBase.get(rowKey) || 0) + p.amountCents);
+        pairs.push(p);
+        return;
+      }
       const found = Number.isInteger(id) && id > 0 ? fiche(id) : null;
       if (!found) { pairs.push(p); return; }
       const fr = found.rows.find((r) => r.ledgerKey === base);
@@ -566,9 +577,9 @@ function createReconciliationController({ db, settings, transactions, model, wri
         }), () => day(tx.settledAt), acquiringFeeOf());
         tranches.forEach((r, n) => {
           const open = toOpenReceipt(r, 1000 + i + n, [], netOf);
-          receiptsByKey.set(open.key, r.mollie.tranche === 'immediat' ? {
-            ...open, rowCap: { amountCents: fr.amountCents, linkedCents: usage.linkedCents + slot.baseCents, reserveCents: usage.reserveCents + match.split.reserveCents },
-          } : open);
+          // The immediate share completes the row only when it covers what the row still expects less the reserve: else it is « partial ».
+          receiptsByKey.set(open.key, open);
+          if (r.mollie.tranche === 'immediat') settleLater.set(rowKey, { key: open.key, found, fr, order: 1000 + i, usage, reserveCents: match.split.reserveCents, immediateCents: match.split.immediateCents });
         });
         const reserve = tranches.find((r) => r.mollie.tranche === 'retenue');
         reserves.push({
@@ -588,6 +599,22 @@ function createReconciliationController({ db, settings, transactions, model, wri
         const message = attached ? 'Aucune retenue attendue : ce paiement Mollie est déjà connu sur cette ligne.'
           : (match && match.status === 'unknown' ? 'Détail Mollie inconnu : aucune retenue attendue.' : 'Aucune retenue attendue : ce montant ne correspond à aucun paiement Mollie du versement.');
         reserves.push({ reservationId: id, ledgerKey: base, reserveCents: 0, expectedDate: null, message });
+      }
+    });
+    // The preview reads what writePairs reads: the row's bank lines of the WHOLE batch, whatever the order of the pairs
+    // (link-any-fiche rule 8), so a bank credit and a Mollie credit on one row are judged together.
+    settleLater.forEach((row, rowKey) => {
+      const slot = batch.get(rowKey);
+      const stored = (data.linesByReceipt.get(rowKey) || []).reduce((sum, l) => sum + l.amountCents, 0);
+      const baseCents = slot.baseCents + (periodBase.get(rowKey) || 0);
+      const rowNeed = Math.max(0, row.fr.receipt.expectedCents - row.reserveCents - stored - baseCents);
+      const immediate = receiptsByKey.get(row.key);
+      receiptsByKey.set(row.key, {
+        ...immediate, needCents: Math.max(immediate.needCents, rowNeed),
+        rowCap: { amountCents: row.fr.amountCents, linkedCents: row.usage.linkedCents + baseCents, reserveCents: row.usage.reserveCents + row.reserveCents },
+      });
+      if (receiptsByKey.has(rowKey)) {
+        receiptsByKey.set(rowKey, rowReceipt(data, row.found, row.fr, row.order, netOf, { linkedCents: row.immediateCents, reserveCents: row.reserveCents }));
       }
     });
     return { pairs, receiptsByKey, plans, reserves, errors };
@@ -759,7 +786,7 @@ function createReconciliationController({ db, settings, transactions, model, wri
         }));
         // Rule 30 (outside-booking-fiche-page) — a confirmed card batch records the outside-stay payments its credit counted.
         const counted = batch && batch.source === 'card-batch' && batch.standalone && batch.standalone.payments;
-        if (counted && list.some((a) => String(a.transactionId) === String(batch.transactionId))) {
+        if (counted && (list.length === 0 || list.some((a) => String(a.transactionId) === String(batch.transactionId)))) {
           model.addSalePayments({ transactionId: batch.transactionId, payments: counted, groupId, createdBy: auto ? null : (user && user.id ? user.id : null) });
         }
         // Rule 8 — Mollie owes the reserve, so the row the payment is attached to is complete with its immediate share: a row still
@@ -769,7 +796,12 @@ function createReconciliationController({ db, settings, transactions, model, wri
           handledRows.add(rowKey);
           const lines = model.linesOfReceipt(plan.reservationId, `${plan.ledgerKey}#immediat`)
             .map((l) => ({ ...l, settledAt: (data.txById.get(l.transactionId) || {}).settledAt }));
-          const result = writer.writeIfComplete({ receipt: plan.baseReceipt, lines, expectedBankCents: 0, user, auto });
+          // Complete only when the payment covers what the row still expects, the reserve Mollie holds apart (link-any-fiche rule 8).
+          const linkedByBank = model.linesOfReceipt(plan.reservationId, plan.ledgerKey).reduce((sum, l) => sum + l.amountCents, 0);
+          const expectedBankCents = Math.max(0, plan.baseReceipt.expectedCents - plan.split.reserveCents - linkedByBank);
+          // The bank line is the immediate share less Mollie's fee: the fee is no room left on the row, so the test is in gross terms.
+          const feeCents = Math.max(0, plan.split.immediateCents - lines.reduce((sum, l) => sum + l.amountCents, 0));
+          const result = writer.writeIfComplete({ receipt: plan.baseReceipt, lines, expectedBankCents, tolerance: feeCents, user, auto });
           if (result.error) { const err = new Error('FICHE_REFUSED'); err.refusal = result.error; throw err; }
           if (result.written) marked.push({ reservationId: plan.reservationId, ledgerKey: plan.ledgerKey, date: result.date, warning: result.warning || null });
         });
@@ -830,7 +862,7 @@ function createReconciliationController({ db, settings, transactions, model, wri
   const VIEWS = {
     todo: (d) => ({
       items: [...d.items.filter((i) => i.isGap), ...d.items.filter((i) => i.state === 'proposed')],
-      credits: d.credits.filter((c) => c.status === 'unmatched'),
+      credits: d.credits.filter((c) => c.status === 'unmatched' || c.proposal),
     }),
     done: (d) => ({ items: d.items.filter((i) => i.state === 'reconciled'), credits: [] }),
     waiting: (d) => ({ items: d.items.filter((i) => i.state === 'waiting' || i.state === 'partial'), credits: [] }),
@@ -925,7 +957,7 @@ function createReconciliationController({ db, settings, transactions, model, wri
       const autoKeys = known === 'auto' ? new Set((lastAuto(data) || { keys: [] }).keys) : null;
       const rows = known ? {
         items: picked.items.filter(known === 'auto' ? (i) => autoKeys.has(i.key) : FILTER_ITEMS[known]),
-        credits: picked.credits.filter((c) => known === 'unmatched' && c.status === 'unmatched'),
+        credits: picked.credits.filter((c) => (known === 'unmatched' && c.status === 'unmatched') || (known === 'proposed' && c.proposal)),
       } : picked;
       return { status: 200, body: { ...envelope(data), view: VIEWS[view] ? view : 'todo', filter: known, ...rows, bulk: bulkSummary(rows.items) } };
     },
@@ -1048,7 +1080,7 @@ function createReconciliationController({ db, settings, transactions, model, wri
       let totalCents = 0;
       ids.forEach((id) => {
         const found = proposalsOf(compute()).get(id);
-        const sum = found ? found.allocations.reduce((s, a) => s + a.amountCents, 0) : null;
+        const sum = found ? (found.allocations.length === 0 ? found.standalone.cents : found.allocations.reduce((s, a) => s + a.amountCents, 0)) : null;
         if (found && found.needsShares) {
           skipped.push({ proposalId: id, reason: 'refused', message: 'Les parts de ce versement groupé sont à saisir.' });
           return;
@@ -1057,7 +1089,10 @@ function createReconciliationController({ db, settings, transactions, model, wri
           skipped.push({ proposalId: id, reason: 'changed', message: 'Cette proposition a changé : elle reste dans la liste.' });
           return;
         }
-        const answer = linkPairs({ pairs: pairsOfProposal(found), user, batchOf: found });
+        // Rule 31 — a card batch the day's outside sales account for whole: only their payments are recorded.
+        const answer = found.allocations.length === 0
+          ? writePairs({ data: compute(), list: [], user, batch: found })
+          : linkPairs({ pairs: pairsOfProposal(found), user, batchOf: found });
         if (answer.status >= 400) {
           skipped.push({ proposalId: id, reason: 'refused', message: (answer.body && answer.body.error) || 'Refusé.' });
           return;

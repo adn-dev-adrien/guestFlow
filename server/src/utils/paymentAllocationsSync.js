@@ -194,4 +194,4 @@ function flushDirty(db, reservationId = null) {
   return ids.length;
 }
 
-module.exports = { lineRefsByKey, ensureTriggers, paymentRowsOfStay, refundRowsOfStay, syncStay, flushDirty, WATCHED };
+module.exports = { taxRoutedToComplement, lineRefsByKey, ensureTriggers, paymentRowsOfStay, refundRowsOfStay, syncStay, flushDirty, WATCHED };
