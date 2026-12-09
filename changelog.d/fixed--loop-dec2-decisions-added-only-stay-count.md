@@ -1,0 +1,1 @@
+- Tourist tax: a remitted-platform stay declared for its added guests alone is no longer counted as a stay of ours (nor its nights) in the monthly extraction totals and the report bar, matching the accounting synthesis; only its tax and adult-nights add up.

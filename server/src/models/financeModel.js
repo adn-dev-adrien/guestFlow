@@ -1015,8 +1015,8 @@ function createFinanceModel(database) {
           });
         }
         const aggregate = byPropertyMap.get(row.propertyId);
-        // A row of added guests is the same stay and the same nights: only its tax and adults add up.
-        if (!row.addedGuestsRow) {
+        // A row of added guests, or of a remitted stay declared for its added guests alone, is not a stay of ours and adds no nights: only its tax and adults add up.
+        if (!row.addedGuestsRow && !row.addedOnly) {
           aggregate.reservationsCount += 1;
           aggregate.nightsCount += row.nightsCount;
         }
@@ -1028,7 +1028,7 @@ function createFinanceModel(database) {
       const byProperty = Array.from(byPropertyMap.values()).sort((a, b) => a.propertyName.localeCompare(b.propertyName, 'fr'));
 
       const totalAccommodationAmount = round2(reservations.reduce((sum, row) => sum + row.accommodationAmount, 0));
-      const totalRentedNights = reservations.reduce((sum, row) => sum + (row.addedGuestsRow ? 0 : row.nightsCount), 0);
+      const totalRentedNights = reservations.reduce((sum, row) => sum + (row.addedGuestsRow || row.addedOnly ? 0 : row.nightsCount), 0);
       const totalAdultNights = reservations.reduce((sum, row) => sum + row.adultNights, 0);
       const totalTaxAmount = round2(reservations.reduce((sum, row) => sum + row.taxAmount, 0));
 
@@ -1041,7 +1041,7 @@ function createFinanceModel(database) {
           reservations,
           byProperty,
           totals: {
-            reservationsCount: reservations.filter((row) => !row.addedGuestsRow).length,
+            reservationsCount: reservations.filter((row) => !row.addedGuestsRow && !row.addedOnly).length,
             rentedNights: totalRentedNights,
             adultNights: totalAdultNights,
             taxAmount: totalTaxAmount,

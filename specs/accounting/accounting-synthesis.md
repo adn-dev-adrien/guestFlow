@@ -76,7 +76,7 @@ add up — before the CSV goes to the accountant.
 8. **Tourist tax to remit.** The tile is the sum, over the months of the window up to the server's month, of the
    « Taxe de séjour » extraction's `totals.taxAmount` (and `reservationsCount`): only the tax WE remit — a platform
    that remits it to the commune itself is out, one that reverses it to us is in, read from the platform's mode
-   (never its name); a remitted stay declared only for its added guests adds its tax but is not counted as a stay (`stays` skips the `addedOnly` and added-guests rows). The extraction is monthly, so a window that is not made of whole months has no figure: `amount`
+   (never its name); a remitted stay declared only for its added guests adds its tax but is not counted as a stay (`stays` skips the `addedOnly` and added-guests rows — the very reading of the « Taxe de séjour » extraction, whose `reservationsCount` and `rentedNights` skip them too, and of the report bar's `staysCount`/`nights`). The extraction is monthly, so a window that is not made of whole months has no figure: `amount`
    null and the reason « La taxe de séjour se déclare par mois entiers. ».
    *Superseded in part by rule 39 (2026-11-06): a window ahead has no figure, a straddling one says up to when, one read
    per span.*
