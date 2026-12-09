@@ -8,6 +8,7 @@
 | **Author** | Adrien |
 | **Related PR** | (link once opened) |
 | **Summary for decision** | [`docs/specs/2026-12-03-guest-app-come-to-estate.html`](../../docs/specs/2026-12-03-guest-app-come-to-estate.html) |
+| **Amended by** | `guest-app-establishment-contacts-and-directions.md` (Draft) — the destination moves to Réglages › Établissement; the card gets its own module |
 
 ---
 

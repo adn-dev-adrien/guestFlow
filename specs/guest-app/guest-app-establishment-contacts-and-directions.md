@@ -1,0 +1,291 @@
+# Establishment contacts and directions — entered once in GuestFlow, shown by every place
+
+| Field | Value |
+|---|---|
+| **Status** | Draft |
+| **Branch** | `feature/studio-shared-contacts-directions` |
+| **Created** | 2026-12-09 |
+| **Author** | Adrien |
+| **Related PR** | — |
+| **Summary for decision** | [`guest-app-establishment-contacts-and-directions-maquette.html`](guest-app-establishment-contacts-and-directions-maquette.html) |
+| **Amends** | `guest-app-studio-subject-interface.md` rule 3 (the lodging's « Contacts d'urgence » and the bath's « Contacts » sections), `guest-app-come-to-estate.md` rule 8 (where the destination is entered), `guest-app-local-amenities.md` (the estate position, pending Q3), `guest-app.md` rule 10 (module catalogue) |
+
+---
+
+## 1. Context
+
+Since 4.23.0 (#1264) the Studio is one generic engine fed by subjects: `lodging` (core), `bath` (`hourly-resources`),
+`establishment` (`guest-app`). Three facts about the estate are still entered in the wrong place, or twice:
+
+- **Contacts.** Each lodging has its own « Contacts d'urgence » list (Studio › lodging › Infos, `rows` field `contacts`,
+  stored per lodging in `guest_app_subject_values` type `lodging`), and each bath has its own, separate « Contacts »
+  list (type `bath`, empty until someone types it again). The guest app reads them through `lodgingsModel` /
+  `bathSpacesModel` (`/lodging`.contacts, « Mon bain » contacts, the booklet's `contact` block with source `lodging`,
+  the `contactCount` fact of the « Urgences & contacts » tile). GuestFlow itself has no contact list: only
+  `companyPhone` and `companyEmail` (Réglages › Établissement, devis and e-mails).
+- **Directions.** GuestFlow already holds the house's address and GPS position: `app_settings.companyAddress` and
+  `companyPosition` (Réglages › Établissement › « Informations sur l'activité », « Position GPS », accepting « lat, lng »
+  or a Google Maps link, stored as « lat, lng »). They feed the calendar invitations' pin and the route link of the
+  outside-stay e-mails (`outsideMailTemplates.routeUrlOf`). The guest app ignores them and keeps its own copies in
+  the guest-app plugin settings, edited in Studio › Établissement › Pratique: `arrivalName`, `arrivalPosition`,
+  `arrivalGooglePlaceId` (section « Venir au domaine ») and `estatePosition` (section « Position du domaine », the
+  centre of the Pratique map and of its 15 km radius, default `45.16369, 4.63184`). Two positions for one house,
+  edited in two applications.
+- **The « Venir au domaine » card** (`comeToEstate.js`; `/me`.comeToEstate for a stay, « Ma séance » for a bath,
+  the J-2 e-mail's `hasStayAppRoute` line) has no switch of its own: it shows whenever a name and a position are set.
+  The server does not read the `places` (« Pratique ») module, but the only place that governs the card is a section
+  of the Pratique screen, and the only way to stop it is to blank the destination — which also kills the J-2 line.
+  The operator cannot say « the card, yes; the Pratique map, no » for a lodging or a bath.
+
+Adrien, 2026-12-09: the bath's contacts are the lodgings' contacts, one source of truth in GuestFlow; the directions
+come from GuestFlow, which already has the GPS position, and leave the Studio; the « Venir au domaine » card can be
+switched on even when « Pratique » is off.
+
+## 2. Goal
+
+The operator types the estate's contacts and its destination once, in Réglages › Établissement. « Mon séjour » and
+« Mon bain » show the same contacts and the same route; the Studio shows them read-only with a link to where they
+change; each lodging and each bath switches the « Venir au domaine » card on or off on its own, whatever its
+« Pratique » tile does.
+
+## 3. Functional rules
+
+### A. One source
+
+1. **The estate's guest-facing facts are GuestFlow's.** Contacts, destination name, GPS position and Google place id
+   live in the core settings (`app_settings`) and are edited only in Réglages › Établissement. Every Studio subject
+   and every guest payload reads them there; the Studio never writes them.
+
+### B. Contacts
+
+2. **One list, `guestContacts`**, ordered, 0 to 20 rows `{ name, role?, phone?, whatsapp?, email? }`: name required
+   ≤ 80, role ≤ 80, phone and WhatsApp ≤ 30, e-mail ≤ 120 and a valid address. A refusal names its row and field
+   (`guestContacts.2.name`) and is drawn under that field. Card « Contacts des clients » of Réglages › Établissement.
+3. **Every place shows that list**: `/public/v1/guest/lodging`.contacts, the « Mon bain » contacts, the booklet's
+   `contact` block with source `lodging`, the `contactCount` fact. Payload shapes are unchanged; only the source
+   moves (`lodgingsModel` and `bathSpacesModel` return the shared list as `contacts`).
+4. **The tile stays a choice of each place.** The `contacts` module (« Urgences & contacts ») keeps its switch in each
+   lodging's and each bath's Modules; its prerequisite is « the shared list is not empty ». Hint: « Les contacts de
+   Réglages › Établissement. »; unmet: « Sans tuile tant qu'aucun contact n'est saisi dans Réglages › Établissement. »
+5. **No contact of its own** (pending Q2). The lodging's « Contacts d'urgence » and the bath's « Contacts » sections
+   leave the Infos screens and become one `readOnly` field « Contacts »: one line per contact (« Nom · Rôle ·
+   Téléphone »), « — » when empty, link « Modifier dans Réglages » → `/settings/etablissement`.
+6. **No route writes contacts any more** except the core settings: `contacts` leaves the keys accepted by
+   `lodgingsController` and `bathAdminController` (« Champ inconnu. »), and the `contacts` field leaves the lodging and
+   bath declarations' writable values.
+
+### C. Directions
+
+7. **The destination is three core settings**: `arrivalName` (new, ≤ 120, « Nom dans la navigation »),
+   `companyPosition` (existing, « Position GPS »), `arrivalGooglePlaceId` (new, optional,
+   `/^[A-Za-z0-9_-]{10,200}$/`, « Identifiant Google (facultatif) »). Edited in a card « Venir au domaine » of
+   Réglages › Établissement; « Position GPS » moves there from « Informations sur l'activité » (shown once).
+   `companyAddress` stays where it is (devis).
+8. **`comeToEstate.destinationOf` reads the core settings.** No name or no position → no card and no J-2 route line,
+   as today. The card's window (come-to-estate rules 2-5, bath-session-access rule 10bis), its words and its links
+   (`namedDirectionsLinks`) do not change. Calendar invitations and outside e-mails keep reading `companyPosition`,
+   now the same point as the app's.
+9. **Studio › Établissement › Pratique loses its inputs.** The section « Venir au domaine » becomes one `readOnly`
+   field « Destination » (« Domaine Solio · 45.16159, 4.62996 », « — » when incomplete) with « Modifier dans
+   Réglages ». `arrivalName`, `arrivalPosition`, `arrivalGooglePlaceId` leave the establishment subject's writable
+   keys; a save naming them is refused as an unknown field.
+10. **The estate position is the GPS position** (pending Q3). The Pratique map and its 15 km radius centre on
+    `companyPosition`, else on `DEFAULT_ESTATE`; the section « Position du domaine » leaves the Studio. A place
+    already saved stays saved even if the new centre puts it beyond 15 km; the check applies at its next edit.
+
+### D. The « Venir au domaine » card has its own switch
+
+11. **A module `comeToEstate` « Venir au domaine »** joins the lodging catalogue (`modules.js`) and the bath
+    catalogue (`bathModules.js`): not a tile (`NOT_A_TILE`), **on by default** (today's behaviour), offered by both
+    declarations (`lodgingSubject.js`, `hourly-resources/studioSubject.js`). Hint: « Une carte sur l'accueil, de deux
+    jours avant l'arrivée jusqu'à l'arrivée. Pas de tuile. »; unmet: « Sans carte tant que le nom et la position
+    manquent (Réglages › Établissement). »; prerequisite fact `destination`.
+12. **The card shows when, and only when,** the place's `comeToEstate` module is on, the destination is complete, and
+    the window rules of rule 8 say so. It never reads `places`, published places or the Pratique screen: the four
+    combinations (Pratique on/off × Venir au domaine on/off) are pinned by a test.
+13. **The J-2 e-mail follows the lodging's switch**: `hasStayAppRoute` also requires the stay's lodging to have
+    `comeToEstate` on — the mail never links to a card the app would not show.
+14. A demo session follows the module of the place it shows.
+
+### E. Storage and migration
+
+15. **Core columns** (`database.js`, `tryAddAppSettingsCol`): `guestContactsJson TEXT NOT NULL DEFAULT '[]'`,
+    `arrivalName TEXT NOT NULL DEFAULT ''`, `arrivalGooglePlaceId TEXT NOT NULL DEFAULT ''`. Nothing secret, no
+    encryption.
+16. **Copy, one-shot** — guest-app migration `establishment_shared_facts_v1`, recorded by id, through
+    `sdk.coreModule('settingsModel')`, **filling only an empty target** (an operator who typed in Réglages first is
+    never overwritten):
+    - contacts: every `lodging` instance's `contacts` (properties in their display order), then every `bath`
+      instance's, read from `guest_app_subject_values`; duplicates (same trimmed lower-case name and same phone
+      digits) collapse into the first, whose empty fields take the later ones' values; more than 20 distinct → the
+      first 20, the rest named in the update log;
+    - `arrivalName`, `arrivalGooglePlaceId` copied as they are;
+    - position: `arrivalPosition`, normalised to « lat, lng », goes to `companyPosition` when that is empty; when both
+      are set and differ, **the arrival point wins** (pending Q4) and the former `companyPosition` is written to the
+      update log;
+    - modules: nothing to write — `readModules` inserts `comeToEstate`, on, after its nearest neighbour.
+17. **Nothing is deleted.** The `contacts` key of the subject values and the plugin settings `arrival*` and
+    `estatePosition` stay, unread: going back to 4.23.x reads exactly what it read. They are removed by a later
+    release, on their own line of the changelog.
+18. **Independent of the drop of subject-interface rule 25.** This spec reads only `guest_app_subject_values`, never
+    `guest_app_lodgings.contactsJson` or `guest_app_bath_spaces`; the release that drops those can ship before, with
+    or after this one. Rule 25's save mirror no longer carries contacts the Studio no longer writes: the mirror keeps
+    the stored `contactsJson` as it is.
+
+**Edge cases:**
+- Shared list empty → no « Urgences & contacts » tile anywhere, no booklet contact block, Studio shows « — » + link.
+- Destination incomplete (name without position, or the reverse) → no card, no J-2 line; Studio shows « — »; the
+  `comeToEstate` module shows its unmet hint.
+- Position typed as a Google Maps link → stored « lat, lng » (existing `geoPosition.normalise`).
+- `guest-app` switched off → the two Réglages cards stay (GuestFlow data; the position still serves the
+  invitations); nothing else reads the contacts.
+- A Studio built before this change (cached tab) sends `contacts` or `arrival*` → refused field by field, the rest
+  of the draft is not written (rule 10 of the subject interface: all or nothing), the reload shows the new screen.
+
+---
+
+## 4. Architecture
+
+> Fat backend: the list, the destination, the module's prerequisite and every Studio line are the server's. The
+> Studio draws `readOnly` fields it already knows; Réglages renders the core settings it already loads.
+
+### 4.1 Server side
+
+| Layer | File | T/C | Responsibility |
+|---|---|---|---|
+| database | `server/src/database.js` | T | Rule 15's three columns |
+| models | `server/src/models/settingsModel.js` | T | `guestContactsJson`, `arrivalName`, `arrivalGooglePlaceId` in `COLUMNS`; `guestContacts()` parsed list; `destination()` `{ name, position, placeId }` |
+| utils | `server/src/utils/settingsValidation.js` | T | `validateGuestContacts` (rule 2, per-row paths), `validateArrivalName`, `validateGooglePlaceId` |
+| controllers | `server/src/controllers/settingsController.js` | T | `COMPANY_FIELDS` gains `arrivalName`, `googlePlaceId`, `guestContacts`; 400 with `errors` keyed by path |
+| utils | `server/src/utils/settingsResponse.js` | T | `company.arrivalName`, `company.googlePlaceId`, `company.guestContacts` |
+| core studio | `server/src/studio/lodgingSubject.js` | T | « Contacts d'urgence » section → `readOnly` « Contacts » with link (rule 5); offers `comeToEstate` (rule 11) |
+| hourly-resources | `studioSubject.js` | T | Same for the bath's « Contacts »; offers `comeToEstate` |
+| hourly-resources | `manifest.json` | T | MINOR bump (1.32.0), French changelog, « Demande le SDK 2.67.0 de GuestFlow. » |
+| guest-app | `comeToEstate.js` | T | `destinationOf` fed by the core settings (rule 8) |
+| guest-app | `index.js`, `controllers/sessionController.js`, `controllers/bathSessionController.js` | T | Card gated by the place's `comeToEstate` module (rule 12); `estateHasDestination` → per lodging for the J-2 flag (rule 13) |
+| guest-app | `emailContext.js` | T | `hasStayAppRoute` reads the lodging's module (rule 13) |
+| guest-app | `modules.js`, `bathModules.js` | T | `comeToEstate` entry, `NOT_A_TILE`, prerequisite `destination`; `contacts` hint and unmet (rule 4) |
+| guest-app | `models/lodgingsModel.js`, `models/bathSpacesModel.js` | T | `contacts` = the shared list (rule 3); saves no longer touch it (rule 18) |
+| guest-app | `controllers/lodgingsController.js`, `controllers/bathAdminController.js` | T | `contacts` refused (rule 6) |
+| guest-app | `studio/establishmentSubject.js`, `controllers/studioSettingsController.js` | T | Pratique: `readOnly` « Destination »; `estatePosition` / `arrival*` out of `KEYS` (rules 9-10) |
+| guest-app | `controllers/placesController.js`, `places.js` | T | Centre = `companyPosition`, else `DEFAULT_ESTATE` (rule 10) |
+| guest-app | `migrations.js` | T | `establishment_shared_facts_v1` (rules 16-17) |
+| guest-app | `manifest.json` | T | MINOR bump (1.23.0), French changelog, « Demande le SDK 2.67.0 de GuestFlow. » |
+| sdk | — | — | No change: guest-app already reads the core through `sdk.coreModule('settingsModel')`; no SDK bump |
+
+### 4.2 Client side
+
+GuestFlow (`client/src`):
+
+| Layer | File | T/C | Responsibility |
+|---|---|---|---|
+| pages | `pages/settings/EstablishmentSettingsPage.jsx` | T | Two new cards under « Informations sur l'activité » |
+| components | `SettingsCompanySection.jsx` | T | « Position GPS » leaves it (rule 7) |
+| components | `SettingsArrivalSection.jsx` | C | Card « Venir au domaine »: Nom dans la navigation, Position GPS, Identifiant Google |
+| components | `RepeatedRowsField.jsx` | C | Generic ordered rows editor (add, remove, move, per-row errors by path), extracted from the pattern of `SocialLinksField`; first users: contacts, later any list setting |
+| components | `SettingsGuestContactsSection.jsx` | C | Card « Contacts des clients » over `RepeatedRowsField` |
+| hooks | `useSettingsForm.js` | T | Carries the three keys and the path-keyed errors |
+
+Studio (`server/src/plugins/guest-app/apps/studio/src`): `components/fields/ReadOnlyField.jsx` (T) — a value given
+as an array of lines is drawn one line each (contacts). Nothing else: the screens follow the server's descriptors.
+
+Guest app: no change (payloads unchanged, rule 3).
+
+**Component reuse:**
+
+| Category | Components | Notes |
+|---|---|---|
+| Consumed | `SettingsFormPage`, `HelpedTextField`, `FieldNote`, `PageActionBar` (through the page), Studio `ReadOnlyField` | |
+| Created (generic) | `RepeatedRowsField` | Any ordered list of small records in a settings form; `SocialLinksField` can move onto it later |
+| Specific | `SettingsArrivalSection`, `SettingsGuestContactsSection` | Thin cards binding three keys / one list to generic fields, like the other `Settings*Section` |
+
+### 4.3 API contract
+
+| Method | Endpoint | Change |
+|---|---|---|
+| GET | `/api/settings` | `company` gains `arrivalName`, `googlePlaceId`, `guestContacts: [{ name, role, phone, whatsapp, email }]` |
+| PUT | `/api/settings` | Accepts them; `400 { code: 'SETTINGS_INVALID', errors: { 'guestContacts.2.name': '…', arrivalName: '…' } }` |
+| GET/PUT | `/api/guest-app/studio/subjects/...` | Same routes; descriptors change (rules 5, 9, 10, 11); `contacts`, `arrival*`, `estatePosition` refused on save |
+| PUT | `/api/guest-app/lodgings/:id`, `/bath-spaces/:rid` | `contacts` refused (« Champ inconnu. ») |
+| GET | `/public/v1/guest/*` | Unchanged shape; `comeToEstate` absent when the place's module is off |
+
+---
+
+## 5. Data model
+
+- New core columns: rule 15. Copy: rule 16, one-shot, fill-empty-only, idempotent (a second run finds its id and
+  does nothing; a first run on an already-filled target writes nothing there).
+- Kept, unread: subject values' `contacts`, plugin settings `arrival*` and `estatePosition` (rule 17).
+- `Migration` changelog fragment: « Contacts et itinéraire de l'appli lus dans Réglages › Établissement ; copiés
+  une fois depuis le Studio. »
+
+**Data impact:** nothing lost. Visible changes: a lodging whose contacts differed from another's now shows the union
+(rule 16); if the two positions differed, the calendar invitations' pin moves to the arrival point (Q4) and the Pratique
+map's centre moves to it (Q3, about 270 m on Solio's values).
+
+## 6. UI / UX
+
+The interactive summary is the reference: [`guest-app-establishment-contacts-and-directions-maquette.html`](guest-app-establishment-contacts-and-directions-maquette.html).
+
+**Réglages › Établissement** (bar unchanged: Save / Cancel of `SettingsFormPage`):
+- « Informations sur l'activité » loses « Position GPS ».
+- Card « Venir au domaine », description « L'itinéraire proposé aux clients dans l'application. »: « Nom dans la
+  navigation » (helper « Tel qu'il apparaît dans Google Maps. »), « Position GPS » (helper « Latitude et longitude,
+  ou un lien Google Maps. »), « Identifiant Google (facultatif) » (helper « Commence par ChIJ. »).
+- Card « Contacts des clients », description « Affichés dans Mon séjour et Mon bain. »: rows Nom, Rôle, Téléphone,
+  WhatsApp, E-mail; « Ajouter un contact » (text button), per row « Retirer ce contact » (icon button, tooltip) and
+  « Monter » / « Descendre »; empty: `EmptyState`-like line « Aucun contact. ». Refusal under its field.
+- Responsive: xs — fields stacked full width, row actions in a row at the row's foot (44 px); md — Nom + Rôle on
+  one line, Téléphone + WhatsApp + E-mail on the next; lg — same within the 900 px form width.
+
+**Studio:**
+- Établissement › Pratique: « Venir au domaine » = read-only line + « Modifier dans Réglages »; « Position du
+  domaine » gone (Q3); « Lieux autour du domaine » unchanged.
+- Logement / Bain › Infos: « Contacts » = read-only lines + « Modifier dans Réglages ».
+- Logement / Bain › Modules: new row « Venir au domaine » with its switch and hint, independent of « Pratique ».
+
+## 7. Test plan
+
+### Server unit tests (one file per subject)
+- [ ] `server/src/tests/settings-guest-contacts.unit.test.js` — rule 2 (limits, required name, e-mail, path-keyed refusals), rule 7 (name, place id)
+- [ ] `server/src/plugins/guest-app/tests/guest-app-shared-contacts.unit.test.js` — rules 3-6: lodging and bath payloads, booklet block, `contactCount`, legacy routes refuse `contacts`
+- [ ] `server/src/plugins/guest-app/tests/guest-app-directions-from-settings.unit.test.js` — rules 8-10: destination from the core, Studio descriptors read-only, refused keys, map centre
+- [ ] `server/src/plugins/guest-app/tests/guest-app-come-to-estate-module.unit.test.js` — rules 11-14: the four Pratique × card combinations for a stay and a bath session, J-2 flag, demo
+- [ ] `server/src/plugins/guest-app/tests/establishment-shared-facts.migration.unit.test.js` — rules 16-18: union + dedupe + order, cap 20, fill-empty-only, position conflict, second run no-op, old keys kept
+- [ ] `guest-payloads-studio-refactor.unit.test.js` — pins kept: same payloads for the same (now shared) data
+
+### Client (Vitest)
+- [ ] `client/src/components/__tests__/RepeatedRowsField.rows.test.jsx` — add, remove, move, error under its row
+- [ ] `client/src/components/__tests__/SettingsArrivalSection.fields.test.jsx` — three fields, server refusal shown
+- [ ] Studio `__tests__/ReadOnlyField.lines.test.jsx` — array value, « — », link
+
+### E2E
+- [ ] `e2e/specs/studio/studio-settings.spec.js` — Pratique without inputs, link to Réglages
+- [ ] `e2e/specs/studio/studio-lodging.spec.js`, `studio-bath.spec.js` — read-only contacts, « Venir au domaine » module
+
+### Manual (390, 900, 1280)
+- [ ] Type two contacts in Réglages → same list in a real « Mon séjour » and « Mon bain »
+- [ ] Pratique off, Venir au domaine on, at J-2 → card shown, no Pratique tile; the reverse → no card
+- [ ] Production copy: after installation, Réglages shows the contacts and the destination that were in the Studio
+
+## 8. Out of scope
+
+- Per-lodging arrival facts (`property_arrival_facts`: address, map link, access text of the J-2) — per lodging by
+  design, untouched.
+- `companyAddress`, `companyPhone`, `companyEmail` as automatic contacts.
+- Using the Google place id in the outside e-mails' route link (`routeUrlOf`).
+- Showing the card in the Studio preview (its sample is mid-stay, past the card's window).
+- Removing the now-unread keys (rule 17) and the old columns of subject-interface rule 25.
+
+## 9. Open questions
+
+- **Q1 — where are the contacts entered?** Recommended: **Réglages › Établissement** (GuestFlow, beside the GPS
+  position). Alternative: Studio › Établissement (one list too, but a Studio input, against rule 1).
+- **Q2 — may a lodging or a bath add contacts of its own?** Recommended: **no, one list for every place**.
+  Alternative: the shared list plus optional extra contacts per place, shown after it.
+- **Q3 — the Pratique map's centre?** Recommended: **the same GPS position** (one position for the house).
+  Alternative: keep « Position du domaine » in the Studio as a separate map setting.
+- **Q4 — the copy finds two different positions?** Recommended: **the arrival point wins** (chosen on 2026-12-03 for
+  navigation; the invitations' pin moves with it). Alternative: keep Réglages' position and drop the Studio's.
+- **Q5 — the card's switch?** Recommended: **a « Venir au domaine » module per lodging and per bath**. Alternative:
+  one switch for the whole establishment, in Réglages beside the destination.

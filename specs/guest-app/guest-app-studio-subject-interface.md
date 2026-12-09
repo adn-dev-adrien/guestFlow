@@ -8,6 +8,7 @@
 | **Author** | Adrien |
 | **Related PR** | — |
 | **Supersedes** | `guest-app-studio-bath-as-lodging.md` rules 1-8 (kept as history), `guest-app.md` rules 48-49 (amended) |
+| **Amended by** | `guest-app-establishment-contacts-and-directions.md` (Draft) — the lodging and bath contacts become the establishment's, read-only in Infos |
 
 ---
 
