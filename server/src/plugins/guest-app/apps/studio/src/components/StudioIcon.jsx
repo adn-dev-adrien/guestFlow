@@ -13,6 +13,7 @@ import PlaceOutlinedIcon from '@mui/icons-material/PlaceOutlined';
 import MenuBookOutlinedIcon from '@mui/icons-material/MenuBookOutlined';
 import ReceiptLongOutlinedIcon from '@mui/icons-material/ReceiptLongOutlined';
 import StorefrontOutlinedIcon from '@mui/icons-material/StorefrontOutlined';
+import DirectionsOutlinedIcon from '@mui/icons-material/DirectionsOutlined';
 import PhoneOutlinedIcon from '@mui/icons-material/PhoneOutlined';
 import ThermostatOutlinedIcon from '@mui/icons-material/ThermostatOutlined';
 import ScheduleIcon from '@mui/icons-material/Schedule';
@@ -35,6 +36,7 @@ const GLYPHS = {
   booklet: MenuBookOutlinedIcon,
   orders: ReceiptLongOutlinedIcon,
   contacts: PhoneOutlinedIcon,
+  directions: DirectionsOutlinedIcon,
   smartHome: ThermostatOutlinedIcon,
   clock: ScheduleIcon,
   service: ScheduleIcon,

@@ -1,13 +1,13 @@
 /**
  * The nordic bath, a Studio subject declared by `hourly-resources` (specs/guest-app/guest-app-studio-subject-interface.md rule 3): one instance per hourly resource sold outside a
- * stay, a `session` card, the modules of « Mon bain » (« Ma séance » always on), the Infos sections « Contacts » and « Écran de fin de séance », and the booklet.
+ * stay, a `session` card, the modules of « Mon bain » (« Ma séance » always on), the Infos sections « Contacts » (the estate's, read-only) and « Écran de fin de séance », and the booklet.
  *
  * The values are stored by guest-app's engine; this plugin only declares what a bath is. Nothing here names a screen, a route or a table of guest-app.
  */
 
 const registry = require('../sdk/registry');
 
-const MODULES = Object.freeze(['session', 'gate', 'shop', 'booklet', 'orders', 'contacts']);
+const MODULES = Object.freeze(['session', 'gate', 'shop', 'comeToEstate', 'booklet', 'orders', 'contacts']);
 const URL_HELP = 'Une adresse commençant par https://. Vide : l’action n’est pas proposée.';
 
 /** @param {{ db: () => import('better-sqlite3').Database }} deps */
@@ -55,21 +55,11 @@ function createBathSubject({ db }) {
           title: 'Contacts',
           fields: [{
             key: 'contacts',
-            type: 'rows',
+            type: 'readOnly',
             label: 'Contacts',
-            rows: {
-              max: 10,
-              addLabel: 'Ajouter',
-              removeLabel: 'Retirer ce contact',
-              emptyNote: 'Aucun contact : la tuile Urgences & contacts ne s’affiche pas.',
-              fields: [
-                { key: 'name', type: 'text', label: 'Nom', constraints: { required: true, maxLength: 80, requiredMessage: 'Un contact est invalide.' } },
-                { key: 'role', type: 'text', label: 'Rôle', constraints: { maxLength: 80 } },
-                {
-                  key: 'phone', type: 'text', label: 'Téléphone', constraints: { maxLength: 30 }, props: { inputMode: 'tel' },
-                },
-              ],
-            },
+            lines: 'contacts',
+            help: 'Les mêmes pour tous les logements et le bain.',
+            link: { label: 'Modifier dans Réglages', to: '/settings/etablissement' },
           }],
         },
         {

@@ -85,12 +85,15 @@ function sessionCardShows({
   return at.getTime() < until;
 }
 
-/** Rule 8 — the destination from the three settings (`get(key)`), or null while the name or the position is missing. */
-function destinationOf(get) {
-  const name = String(get('arrivalName') || '').trim();
-  const position = parsePosition(String(get('arrivalPosition') || ''));
+/**
+ * Rule 8 — the destination from the core settings (`{ name, position, placeId }`, `establishmentFacts.destinationOf`), or null while the name or the
+ * position is missing.
+ */
+function destinationOf(raw) {
+  const name = String((raw && raw.name) || '').trim();
+  const position = parsePosition(String((raw && raw.position) || ''));
   if (!name || !position) return null;
-  const placeId = String(get('arrivalGooglePlaceId') || '').trim();
+  const placeId = String(raw.placeId || '').trim();
   return { name, ...position, placeId: PLACE_ID.test(placeId) ? placeId : '' };
 }
 

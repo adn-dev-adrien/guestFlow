@@ -15,8 +15,9 @@ const places = require('../places');
 
 const publicHttp = sdk.coreModule('publicHttp');
 
-function buildPlacesController({ placesModel, settingsStore, now }) {
-  const estate = () => places.estateOf(settingsStore().get('estatePosition'));
+function buildPlacesController({ placesModel, estatePosition = () => '', now }) {
+  // specs/guest-app/guest-app-establishment-contacts-and-directions.md rule 10 — the estate is the house's GPS position of Réglages › Établissement, else the default.
+  const estate = () => places.estateOf(estatePosition());
   const today = () => parisDate(now());
 
   /** Rule 1 — what the module's prerequisite reads. */

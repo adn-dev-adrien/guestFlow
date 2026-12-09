@@ -244,6 +244,15 @@ function createStudioEngine(deps) {
     }, {});
   }
 
+  /**
+   * specs/guest-app/guest-app-establishment-contacts-and-directions.md rule 9 — a draft naming a key the screen no longer saves (the destination, the estate's position,
+   * the contacts, from a Studio built before they left) is refused field by field, so the rest of it is not written.
+   */
+  function unknownKeys(tpl, values) {
+    const known = new Set(flat(tpl).filter((def) => handlerOf(def).saveable && !def.readOnly).map((def) => def.key));
+    return Object.keys(values).filter((key) => !known.has(key));
+  }
+
   function requireDraft(values) {
     if (!values || typeof values !== 'object' || Array.isArray(values)) throw invalid({ values: 'Requête invalide.' });
     return values;
@@ -280,6 +289,7 @@ function createStudioEngine(deps) {
     if (tpl.save !== 'bar') throw refuse(400, 'NOT_SAVABLE', 'Cet écran s’enregistre champ par champ.');
     const frame = makeEnv(subject, instance, { req, draft: requireDraft(values) });
     const errors = validate(frame, tpl, { saving: true });
+    unknownKeys(tpl, frame.draft).forEach((key) => { errors[key] = 'Champ inconnu.'; });
     const patch = storePatch(frame, tpl);
     if (!Object.keys(errors).length && subject.validate) {
       Object.assign(errors, subject.validate(instance.id, deepMerge(frame.stored, patch), frame) || {});

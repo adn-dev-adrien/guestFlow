@@ -8,6 +8,7 @@
  */
 
 const createSubjectValuesModel = require('./subjectValuesModel');
+const { guestContactsOf } = require('../establishmentFacts');
 
 const TYPE = 'bath';
 
@@ -26,7 +27,7 @@ function createBathSpacesModel(db) {
   const resourceOf = (resourceId) => db.prepare("SELECT id, name FROM resources WHERE id = ? AND priceType = 'per_hour'").get(Number(resourceId)) || null;
   const valuesOf = (resourceId) => subjectValues.read(TYPE, resourceId);
 
-  function toSpace(resource, values) {
+  function toSpace(resource, values, contacts) {
     return {
       resourceId: Number(resource.id),
       propertyId: scopeOf(resource.id),
@@ -37,7 +38,7 @@ function createBathSpacesModel(db) {
       heroMediaId: values.heroMediaId || null,
       modules: Array.isArray(values.modules) ? values.modules : null,
       wifi: { available: false, network: '', password: '', note: '' },
-      contacts: Array.isArray(values.contacts) ? values.contacts : [],
+      contacts,
       giftUrl: values.giftUrl || '',
       bookUrl: values.bookUrl || '',
     };
@@ -46,21 +47,23 @@ function createBathSpacesModel(db) {
   /** Every hourly resource sold outside a stay, with its space (off when it has none). */
   function listAll() {
     const values = subjectValues.all(TYPE);
+    const contacts = guestContactsOf(db);
     return db.prepare("SELECT id, name FROM resources WHERE priceType = 'per_hour' AND sellableExternally = 1 ORDER BY name").all()
-      .map((resource) => toSpace(resource, values.get(String(resource.id)) || {}));
+      .map((resource) => toSpace(resource, values.get(String(resource.id)) || {}, contacts));
   }
 
   /** The switched-on spaces, in the Studio's order (by name): what a demo session can show (specs/guest-app/guest-app-demo-mode.md rule 24). */
   function listEnabled() {
     const values = subjectValues.all(TYPE);
+    const contacts = guestContactsOf(db);
     return db.prepare("SELECT id, name FROM resources WHERE priceType = 'per_hour' ORDER BY name, id").all()
       .filter((resource) => (values.get(String(resource.id)) || {}).enabled)
-      .map((resource) => toSpace(resource, values.get(String(resource.id))));
+      .map((resource) => toSpace(resource, values.get(String(resource.id)), contacts));
   }
 
   function get(resourceId) {
     const resource = resourceOf(resourceId);
-    return resource ? toSpace(resource, valuesOf(resourceId)) : null;
+    return resource ? toSpace(resource, valuesOf(resourceId), guestContactsOf(db)) : null;
   }
 
   /** The space of a resource when it is switched on, else null. */
@@ -83,13 +86,14 @@ function createBathSpacesModel(db) {
         heroMediaId: patch.heroMediaId === undefined ? (current.heroMediaId || null) : patch.heroMediaId,
         giftUrl: urlOf('giftUrl'),
         bookUrl: urlOf('bookUrl'),
-        contacts: patch.contacts === undefined ? (current.contacts ?? []) : patch.contacts,
       }, at);
       // Mirror into the former table until it is dropped (spec rule 25: one release later), so going back to the previous release reads the same space.
       const next = valuesOf(resourceId);
+      // `contactsJson` keeps what it holds: the contacts are the core settings' now (specs/guest-app/guest-app-establishment-contacts-and-directions.md rule 18).
+      const kept = db.prepare('SELECT contactsJson FROM guest_app_bath_spaces WHERE resourceId = ?').get(Number(resourceId));
       db.prepare(`INSERT OR REPLACE INTO guest_app_bath_spaces (resourceId, enabled, modulesJson, heroMediaId, giftUrl, bookUrl, contactsJson, updatedAt)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`).run(Number(resourceId), next.enabled ? 1 : 0, next.modules ? JSON.stringify(next.modules) : null, next.heroMediaId || null,
-        next.giftUrl || null, next.bookUrl || null, JSON.stringify(next.contacts || []), (at || new Date()).toISOString());
+        next.giftUrl || null, next.bookUrl || null, kept && kept.contactsJson ? kept.contactsJson : '[]', (at || new Date()).toISOString());
       return get(resourceId);
     })();
   }
