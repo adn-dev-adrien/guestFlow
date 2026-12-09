@@ -176,11 +176,11 @@ test('rule 10 — the summary line reads words and figure from the quote: displa
 const SETTINGS = { companyName: 'Domaine', vatRate: 10, quoteValidityDays: 30 };
 function devisOf(q, overrides = {}) {
   return {
-    kind: 'devis', devisStatus: 'sent', devisNumber: '2026-12-001', createdAt: '2026-12-01', validUntil: '2026-12-30',
-    startDate: '2027-05-10', endDate: '2027-05-12', checkInTime: '16:00', checkOutTime: '10:00',
+    kind: 'devis', devisStatus: 'sent', devisNumber: '2026-12-001', createdAt: todayIso(), validUntil: addDaysToIsoDate(todayIso(), 30),
+    startDate: START, endDate: END, checkInTime: '16:00', checkOutTime: '10:00',
     adults: 2, children: 0, teens: 0, babies: 0, platform: 'direct',
     totalPrice: 200, customPrice: null, discountPercent: 0, finalPrice: q.finalPrice,
-    touristTaxTotal: 0, depositAmount: 0, depositDueDate: null, balanceAmount: q.finalPrice, balanceDueDate: '2027-05-01',
+    touristTaxTotal: 0, depositAmount: 0, depositDueDate: null, balanceAmount: q.finalPrice, balanceDueDate: addDaysToIsoDate(START, -10),
     cautionAmount: 0, property: { id: 1, name: 'Gite' }, client: { firstName: 'Jo', lastName: 'Ng' },
     options: [
       { optionId: optionA, title: 'Option A', quantity: 1, totalPrice: 40, offered: 0 },

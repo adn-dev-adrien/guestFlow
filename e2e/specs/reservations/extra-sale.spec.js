@@ -1,6 +1,6 @@
 // @ts-check
 // specs/pricing/pricing-components.md §6 — « Ajouter un produit » on a saved stay: the sale panel, the quote, the sale, no moment menu before the arrival,
-// and the discount target selector, at 390 and 1280 px; rule 101 (loop t2 UI2-3): a typed note holds the panel, and the save keeps the sold line.
+// and the stay discount block (the legacy accommodation percentage and its target selector are gone from a stay that does not use them), at 390 and 1280 px; rule 101 (loop t2 UI2-3): a typed note holds the panel, and the save keeps the sold line.
 import { test, expect } from '@playwright/test';
 import { createClient, createProperty, createReservation } from '../../fixtures/apiSeed.js';
 import { seedCateringOptions } from '../../fixtures/dbSeed.js';
@@ -16,7 +16,8 @@ for (const [name, size] of [['mobile', { width: 390, height: 844 }], ['desktop',
     await page.goto(`/reservations/${stay.id}`);
     await expect(page.getByText('Ventes du séjour')).toBeVisible();
     await expect(page.getByRole('list', { name: 'Détail des ventes' })).toContainText('Hébergement');
-    await expect(page.getByLabel('Réduction sur')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'En pourcentage' })).toBeVisible();
+    await expect(page.getByLabel('Réduction sur', { exact: true })).toHaveCount(0);
 
     await page.getByRole('button', { name: 'Ajouter un produit' }).click();
     const dialog = page.getByRole('dialog', { name: 'Ajouter un produit' });
