@@ -135,7 +135,7 @@ change; each lodging and each bath switches the « Venir au domaine » card on o
 
 **Edge cases:**
 - Shared list empty → no « Urgences & contacts » tile anywhere, no booklet contact block, Studio shows « — » + link.
-- Destination incomplete (name without position, or the reverse) → no card, no J-2 line; Studio shows « — »; the
+- Destination incomplete (name without position, or the reverse) → no card, no J-2 line; the
   `comeToEstate` module shows its unmet hint.
 - Position typed as a Google Maps link → stored « lat, lng » (existing `geoPosition.normalise`).
 - `guest-app` switched off → the two Réglages cards stay (GuestFlow data; the position still serves the
