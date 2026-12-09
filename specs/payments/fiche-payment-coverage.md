@@ -120,6 +120,8 @@ shouts « facturée » or « encaissé ».
     less its share, each option / resource line less its proportional part of its family's share), on the stored summary and on the live quote
     alike, so a settled stay with a stay discount never reads « 300,00 € sur 600,00 € » (loop r2 reservations-calendar-sas-r2-3).
 
+14. **A composed stay's live coverage is keyed by property + article** (loop December 2026 r1, privatization-b4, 2026-12-09). The same option sold on two properties is two stored lines; each live option line that names its property takes the line ref of THAT property's stored line (in stored order when a property holds several), never the article's first line, so a payment filed on one property's line is read on that line only. Lines naming no property keep the `opt:<id>` / `res:<id>` key of rule 13. (`composed-stay-coverage-property-line.unit.test.js`)
+
 **Edge cases**
 - Session paid by a voucher for the session and card at the door for two towels → session line green « Bon BN-2412 ·
   08/12 », towels green « CB · 12/12 »; chip « CB » selects the towels only.

@@ -4,6 +4,7 @@
  */
 
 const { displayFor, defaultTimesOf } = require('./pricing');
+const { pendingFactsOf } = require('../../utils/propertyFacts');
 
 function createDisplay({ db, model }) {
   const propertyName = (id) => {
@@ -52,12 +53,15 @@ function createDisplay({ db, model }) {
     return rows.length ? rows : null;
   }
 
-  // Multi-property-stays rule 19 — the caution of a composed stay: the sum of the cautions of its occupied or chosen properties.
+  // Multi-property-stays rule 19 — the caution of a composed stay: the sum of the cautions of its occupied or chosen properties; 0 (unsaid) as soon as
+  // ONE of them has its caution still « à compléter » — the same rule for the lead and every other property.
   function cautionOf(_db, reservationId) {
     const stored = model.stored(reservationId);
     if (!stored) return null;
-    const known = new Map(model.establishmentProperties().map((p) => [p.id, p.defaultCautionAmount]));
-    return stored.properties.filter((p) => p.occupied).reduce((sum, p) => sum + (known.get(p.propertyId) || 0), 0);
+    const known = new Map(model.establishmentProperties().map((p) => [p.id, p]));
+    const occupied = stored.properties.filter((p) => p.occupied).map((p) => known.get(p.propertyId)).filter(Boolean);
+    if (occupied.some((p) => pendingFactsOf(p).has('caution'))) return 0;
+    return occupied.reduce((sum, p) => sum + p.defaultCautionAmount, 0);
   }
 
   // Rules 8, 21 (amended 2026-12-08 by composed-stay-solo-parity rule 12) — the event's arrival is the latest default check-in of its occupied or chosen properties.
