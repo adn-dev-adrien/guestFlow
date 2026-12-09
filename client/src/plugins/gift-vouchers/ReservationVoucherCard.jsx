@@ -148,7 +148,7 @@ export default function ReservationVoucherCard({
                   helperText={errors.amount || ' '}
                   size="small"
                   autoComplete="off"
-                  inputProps={{ inputMode: 'decimal' }}
+                  slotProps={{ htmlInput: { inputMode: 'decimal' } }}
                   sx={{ flex: 1 }}
                 />
                 <Button type="submit" variant="outlined" disabled={busy} sx={{ minHeight: 44, minWidth: 44 }}>{T.pay}</Button>

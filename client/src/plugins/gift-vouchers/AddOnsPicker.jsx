@@ -34,7 +34,7 @@ export default function AddOnsPicker({
         })}
         renderOption={(props, o, { selected: checked }) => (
           <li {...props} key={o.articleRef}>
-            <Checkbox size="small" checked={checked} disabled={!o.sellable} tabIndex={-1} disableRipple sx={{ mr: 1, p: 0.5 }} inputProps={{ 'aria-hidden': true }} />
+            <Checkbox size="small" checked={checked} disabled={!o.sellable} tabIndex={-1} disableRipple sx={{ mr: 1, p: 0.5 }} slotProps={{ input: { 'aria-hidden': true } }} />
             <span>
               {o.label}
               <Typography variant="caption" color="text.secondary" component="span" sx={{ display: 'block' }}>
