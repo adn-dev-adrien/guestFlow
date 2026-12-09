@@ -1,4 +1,4 @@
-// specs/payments/fiche-payment-coverage.md rule 15b (loop 2 round 2, reservations-calendar-sas-c2, second pass) — a line collected at DEPARTURE (sold during the stay) is paid by the money of the end of stay,
+// specs/payments/fiche-payment-coverage.md rule 15 (loop 2 round 2, reservations-calendar-sas-c2, second pass) — a line collected at DEPARTURE (sold during the stay) is paid by the money of the end of stay,
 // never by pre-arrival money, whatever its place in the sort order; the end of stay pays it even though it is not forced to the complement.
 process.env.DB_PATH = ':memory:';
 process.env.TZ = 'Europe/Paris';
@@ -21,7 +21,7 @@ const started = (id) => {
   return new Date(`${dates.startDate}T18:00:00`);
 };
 
-test('rule 15b — the end of stay, paid split by methods, pays the line sold during the stay', () => {
+test('rule 15 — the end of stay, paid split by methods, pays the line sold during the stay', () => {
   const { id } = fiche(NO_ACOMPTE, 'direct', { customOptions: [{ customKey: 'Mid', description: 'Mid', amount: 100, offered: false, inComplement: 0 }] });
   const now = started(id);
   const bal = cents(rowOf(id).balanceAmount);
@@ -36,7 +36,7 @@ test('rule 15b — the end of stay, paid split by methods, pays the line sold du
   assert.deepEqual([by(view, 'Zz apero').state, by(view, 'Zz apero').settledCents], ['paid', 2500]);
 });
 
-test('rule 15b — a solde split does not pour onto a departure line that sorts before the booked option', () => {
+test('rule 15 — a solde split does not pour onto a departure line that sorts before the booked option', () => {
   const zebre = Number(db.prepare("INSERT INTO options (title, priceType, price) VALUES ('Zebre', 'per_stay', 100)").run().lastInsertRowid);
   const apero = Number(db.prepare("INSERT INTO options (title, priceType, price) VALUES ('Apero', 'per_stay', 25)").run().lastInsertRowid);
   db.prepare('INSERT INTO property_options (propertyId, optionId) VALUES (?, ?), (?, ?)').run(NO_ACOMPTE, zebre, NO_ACOMPTE, apero);
@@ -51,13 +51,13 @@ test('rule 15b — a solde split does not pour onto a departure line that sorts 
   assert.deepEqual([by(view, 'Zebre').state, by(view, 'Zebre').settledCents], ['paid', 10000]);
 });
 
-test('rule 15b — coverageOf: pre money skips a departure line, the end of stay pays departure lines before complement lines', () => {
+test('rule 15 — coverageOf: pre money skips a departure line, the end of stay pays departure lines before complement lines', () => {
   const lines = [
     { ref: 'a', totalCents: 1000, offered: false, inComplement: 0 },
     { ref: 'b', totalCents: 500, offered: false, inComplement: 0, collectAt: 'departure' },
     { ref: 'c', totalCents: 500, offered: false, inComplement: 1 },
   ];
-  const row = (paymentKey, pool, amountCents) => ({ paymentKey, pool, amountCents, lineRef: null, label: paymentKey, paidAt: '2026-12-01' });
+  const row = (paymentKey, pool, amountCents) => ({ paymentKey, pool, amountCents, lineRef: null, label: paymentKey, paidAt: null });
   const pre = coverageOf({ lines, allocations: [row('p', 'pre', 1000)] }).byLine;
   assert.deepEqual([pre.get('a').settledCents, pre.get('b').settledCents, pre.get('c').settledCents], [1000, 0, 0]);
   const end = coverageOf({ lines, allocations: [row('e', 'endOfStay', 600)] }).byLine;
