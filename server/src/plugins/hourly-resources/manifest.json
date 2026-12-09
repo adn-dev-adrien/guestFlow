@@ -1,7 +1,7 @@
 {
   "id": "hourly-resources",
   "name": "Ressources à l’heure",
-  "version": "1.34.4",
+  "version": "1.34.5",
   "description": "Louer un équipement par créneau : bain nordique, sauna.",
   "icon": "hot-tub",
   "surfaces": [
@@ -17,8 +17,12 @@
   ],
   "requires": [],
   "guestflow": ">=3.18.0",
-  "sdk": "^2.70.0",
+  "sdk": "^2.71.0",
   "changelog": {
+    "1.34.5": [
+      "Dans le mail de confirmation d’une séance, l’adresse du domaine tient sur une ligne même quand une virgule est déjà saisie en fin de ligne : plus de « , » doublée ni de virgule finale.",
+      "Demande le SDK 2.71.0 de GuestFlow."
+    ],
     "1.34.4": [
       "Studio, écran Infos du bain : le lien vers les contacts dit « Modifier dans Paramètres ».",
       "Demande le SDK 2.70.0 de GuestFlow."

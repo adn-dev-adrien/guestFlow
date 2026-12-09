@@ -63,6 +63,12 @@ function record(entry, deps = {}) {
   return row;
 }
 
+/** How many times one message (its `mailKey`) already left — the SEQUENCE of its calendar invitation (session-confirmation-warm-and-calendar rule 9). */
+function sentCount(mailKey, deps = {}) {
+  const log = deps.logModel || models().log;
+  return mailKey ? Number(log.sentCountForMailKey(mailKey)) || 0 : 0;
+}
+
 function registerCoreResend(kind, handler) { core.set(kind, handler); }
 
 function ownerOf(kind) {
@@ -132,5 +138,5 @@ registerCoreResend(VISIT_KIND, async ({ mailKey, to, row }) => {
 });
 
 module.exports = {
-  record, registerCoreResend, isCoreKind: (kind) => core.has(kind), ownerOf, shape, resend, kindOfRow, isOutsideStay, NO_OWNER_REASON, VISIT_KIND,
+  record, sentCount, registerCoreResend, isCoreKind: (kind) => core.has(kind), ownerOf, shape, resend, kindOfRow, isOutsideStay, NO_OWNER_REASON, VISIT_KIND,
 };
