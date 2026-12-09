@@ -26,6 +26,8 @@
     "1.22.2": [
       "Une heure d’arrivée payée par carte alors que la fiche porte déjà cette heure est signalée « à rembourser » et l’équipe est prévenue, au lieu de rester « Payée ».",
       "Une heure d’arrivée en attente de paiement n’apparaît plus une seconde fois dans « Commandes en cours » : la carte d’arrivée la montre déjà.",
+      "L’appli garde à jour sur l’appareil la photo du domaine, les icônes et les polices quand une version les change.",
+      "L’aperçu du téléphone du Studio ne réutilise plus jamais l’aperçu en cache d’une autre version.",
       "Demande le SDK 2.67.0 de GuestFlow."
     ],
     "1.22.1": [

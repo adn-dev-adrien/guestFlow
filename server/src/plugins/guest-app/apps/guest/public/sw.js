@@ -1,8 +1,11 @@
 /*
  * « Mon séjour » service worker (specs/guest-app/guest-app.md rules 21, 52).
  *
- * - The shell (the page, its hashed assets, the fonts, the default photo) is served from the cache, refreshed
- *   in the background: the app opens without network.
+ * - The shell (the page, its hashed assets, the fonts, the icons, the default photo) is served from the cache and
+ *   opens without network. The page is refreshed on every navigation; the same-name `/fonts`, `/img` and `/icons`
+ *   files are stale-while-revalidate, so a release that changes one reaches the device; the hashed `/assets/*` are
+ *   cache-first (a name is a content). The hashed files of earlier releases stay in the shell cache until VERSION
+ *   changes — accepted (about 0.5-1 MB per release seen).
  * - The booklet and what a session reads to show it (`/me`, `/lodging`, `/booklet…`), and the « Pratique » places
  *   (`/places`, specs/guest-app/guest-app-local-amenities.md rule 9) are read from the network first and from the cache without it; the photos (`/uploads/…`) stale-while-revalidate: the
  *   booklet stays readable offline.
@@ -89,7 +92,8 @@ self.addEventListener('fetch', (event) => {
     }).catch(() => caches.match('/')));
     return;
   }
-  if (path.startsWith('/assets/') || path.startsWith('/fonts/') || path.startsWith('/img/') || path.startsWith('/icons/')) {
+  if (path.startsWith('/fonts/') || path.startsWith('/img/') || path.startsWith('/icons/')) { event.respondWith(staleWhileRevalidate(request, SHELL)); return; }
+  if (path.startsWith('/assets/')) {
     event.respondWith(caches.match(request).then((hit) => hit || fetch(request).then((response) => {
       if (response.ok) {
         const copy = response.clone();

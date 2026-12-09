@@ -2,7 +2,7 @@
 // model again, so the phone is never left empty after an update (the #1262 symptom).
 import { act, render } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import PhonePreview, { MESSAGE_SOURCE } from '../components/PhonePreview';
+import PhonePreview, { BUILD_ID, MESSAGE_SOURCE } from '../components/PhonePreview';
 
 const MODEL = { kind: 'home', tiles: [], tabs: [] };
 
@@ -20,5 +20,14 @@ describe('PhonePreview — the ready handshake', () => {
     sayReady();
     expect(posted).toHaveBeenCalledTimes(2);
     expect(posted.mock.calls[1][0]).toMatchObject({ source: MESSAGE_SOURCE, model: MODEL });
+  });
+});
+
+// specs/guest-app/guest-app.md rule 116 — the frame's address names the build: a preview.html cached by a browser under another
+// build (a pre-4.23 day-cached copy) is never reused, whatever an intermediary cache does.
+describe('PhonePreview — the frame names its build', () => {
+  it('loads preview.html with the build id in its address', () => {
+    const { container } = render(<PhonePreview model={MODEL} title="Aperçu · La Granja" lang="fr" onLang={() => {}} />);
+    expect(container.querySelector('iframe').getAttribute('src')).toBe(`${import.meta.env.BASE_URL}preview.html?build=${BUILD_ID}`);
   });
 });
