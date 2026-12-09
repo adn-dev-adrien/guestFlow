@@ -223,6 +223,7 @@ None. `payment_allocations` (`lineRef` per line) and the sale payments already h
       `pageOf`: voucher + card at the door; legacy booking payment (`paymentKey: 'booking'`); draft → `null`; bucket lines carry `ref` and `coverage`.
 - [x] (8) Stay fiche: `server/src/tests/fiche-payment-coverage.stay.unit.test.js` — rule 13, a payment with no `lineRef` keeps its name + `scope` « Séjour entier »; « Échéance 1 / 2 »; tourist-tax-only → « Taxe de séjour ».
 
+- [x] (2) `server/src/plugins/domain-privatization/tests/composed-stay-coverage-property-line.unit.test.js` — rule 14: a composed stay's live coverage is keyed by property + article (the same option on two properties, paid in order)
 - [x] (3) `server/src/tests/payment-coverage.scope.unit.test.js` — rule 13: `scope` is opt-in (`wholeScope`, `scopes`).
 
 ### Client tests (one file per subject)

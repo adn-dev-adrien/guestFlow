@@ -4,6 +4,7 @@
  */
 
 const sdk = require('../sdk');
+const { channelRefusal } = require('./save');
 
 const plural = (n, one, many) => `${n} ${n > 1 ? many : one}`;
 
@@ -96,6 +97,9 @@ function createConversion({ db, model, resourceBookings = () => sdk.core.resourc
   function refuse(devisRow, { alsoExcludeId = null } = {}) {
     const stored = model.stored(devisRow.id);
     if (!stored) return null;
+    // Multi-property-stays rule 4 (amended 2026-12-09) — a composed devis stored on a named channel (before the server refused it) is not accepted as it is.
+    const [channelProblem] = channelRefusal(devisRow.platform);
+    if (channelProblem) return { status: 400, code: channelProblem.code, error: channelProblem.message };
     return judge(
       { ...devisRow, mode: stored.mode, excludeId: devisRow.id, alsoExcludeId },
       stored.properties.map((row) => row.propertyId),

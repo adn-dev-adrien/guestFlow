@@ -54,7 +54,7 @@ Rules are numbered here and keep their numbers. When this spec is implemented, `
 4. **What a composed fiche hides:** _(amended 2026-11-30 by [composed-stay-shared-options](composed-stay-shared-options.md) rule 12: the linen card's single/double bed inputs are no longer hidden — they move into each property's « Linge de lit » line, typed per property.)_
    - « Voyageurs » (as today);
    - the single/double bed inputs of the linen card (`OptionRow`'s bed configuration), for each property group;
-   - the « Plateforme » card. A composed fiche is a direct stay, and its channel is the own-channel default.
+   - the « Plateforme » card. A composed fiche is a direct stay, and its channel is the own-channel default. _(Amended 2026-12-09, loop Dec r2 round 2, privatization-c2: the SERVER refuses what the client no longer offers — any composed save, reservation or devis, create or update, whose channel is not `direct` (a counts-as-direct platform included) answers 400 `COMPOSED_STAY_DIRECT_ONLY` « Un séjour de plusieurs logements se réserve en direct. », and so does the conversion of a composed devis stored on a platform before this rule; `composed-stay-direct-only`.)_
 5. **The banner at the top.** The sleeping strip under the page bar (privatization rule 24) serves both modes, stays visible at every width and carries two things.
    - **Its sentence.** In multi it reads « 9 personnes, toutes couchées · 2 logements choisis »; the privatization sentence is unchanged.
    - **A bed recap** (Adrien, 2026-11-29): « Lits des logements occupés : 5 doubles · 8 simples · 3 lits bébé ». It is the **full inventory** of the occupied properties (privatization) or the chosen ones (multi): the sum of each property's `doubleBeds`, `singleBeds` and `maxBabies`, whether the beds are used or not. Extra beds add a separate « 2 couchages d'appoint » (the sum of their `beds`).
@@ -250,6 +250,8 @@ See the mock-up. Desktop: the composition card sits under « Séjour », with th
 - [x] `min-nights-endpoint.unit.test.js` — rules 25–26 (strictest property, season, range override)
 - [x] `option-lines-property-migration.unit.test.js` — data model (NULL = fiche property; legacy privatization options on the lead)
 
+- [x] `composed-stay-direct-only.unit.test.js` (12) — rule 4 amended (create / update of a reservation and of a devis, and the conversion, refused on every platform mode with COMPOSED_STAY_DIRECT_ONLY; « direct » accepted)
+- [x] `composed-stay-caution-pending.unit.test.js` (2) — rule 37 (the caution of a composed stay reads 0 while an occupied property's caution is pending)
 - [x] `multi-property-stays-naming.unit.test.js` — rules 6, 14, 21, 22, 23, 27 (added; the multi clock of rule 21 at the save)
 - [x] `multi-property-stays-shared-option.unit.test.js` — rules 13, 16, 17, 18, 30 with ONE option shared by two properties (« offered » per line, free units per property, none in a privatization, cots per property and price-locked, sold line kept, the forfait forced, the merged cleaning)
 - [x] `multi-property-stays-included-services.unit.test.js` — rules 15, 17, 28, 29 (the included-service guard per property on a devis and a reservation, a privatization's « Comprise » restored too since 2026-12-07, one article on two properties accepted)
@@ -259,6 +261,7 @@ See the mock-up. Desktop: the composition card sits under « Séjour », with th
 - [x] `server/src/plugins/domain-privatization/tests/composed-stay-timed-line-offered.unit.test.js` (3 cases) and `composed-stay-timed-line-offered-save.unit.test.js` (1 case) — rule 17 (the stay-wide late check-out follows the page-wide `offeredOptionIds` in a privatization and a multi, bills again without it, replayed line stays offered; stored offered and read back)
 
 ### Client (Vitest)
+- [x] `CompositionCard.preview-booking-id.test.jsx` (2) — rule 36 (the preview request carries the stored `bookingId`, so the stay's own properties are never « pris par »)
 - [x] `StaySection.departure-from-min-nights.test.jsx` — rule 24 (empty, too short, longer kept)
 - [x] `ReservationPage.new-devis-default-arrival.test.jsx` — rule 34 (a new devis opens on today with its departure at the minimum; a new reservation stays empty; the dates of the entry point are kept)
 - [x] `CompositionCard.multi.test.jsx` — rules 7, 8 (greyed taken tile, empty-property refusal)
