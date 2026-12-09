@@ -42,6 +42,8 @@ either a percentage or an amount, that the guest reads as a separate negative li
    « Prix ajusté »), the extra-guest surcharge, and every **not offered** option and resource line sold
    with the stay (`source ∈ fiche | devis`), **settled or not**: money received on a line never shrinks the base,
    so a stored percentage keeps its amount and a stored amount keeps being accepted after a deposit is paid.
+   A line **forced to the arrival complement** is not in the base: the complement collects it at its sold price, so
+   a discount that shared into it would be asked twice (loop-dec finance-devis-1; rule 18 already assumed it).
    Never to the tourist tax. Shop and SAS sales made after the booking stay outside the base
    (pricing-components rule 16).
 3. **Percent.** `0 < value ≤ 100`, at most two decimals. Amount = `round(base × value / 100)`, half up to

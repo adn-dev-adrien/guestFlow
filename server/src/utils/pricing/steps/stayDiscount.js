@@ -6,7 +6,7 @@
  *
  * Judges the one discount typed on the stay (`stayDiscountRequest`: `{ mode, value, label }`) against its base — the accommodation
  * as priced (after « Prix ajusté » and the legacy percentage) plus the extra-guest surcharge plus the paid, not offered lines sold with
- * the stay — and shares what it takes off over those items in cents (pricing-components rule 40). A refused request takes nothing off
+ * the stay, less the lines forced to the arrival complement (that moment collects them at their sold price) — and shares what it takes off over those items in cents (pricing-components rule 40). A refused request takes nothing off
  * and is answered as `stayDiscountError`. A platform sale never has one (rule 8).
  * `apply(ctx)` returns a new context and never mutates the one it receives.
  */
@@ -43,7 +43,7 @@ const step = {
     const lines = [
       ...finalOptionLines.map((line, index) => ({ line, ref: `o${index}` })),
       ...resourceLines.map((line, index) => ({ line, ref: `r${index}` })),
-    ].map(({ line, ref }) => {
+    ].filter(({ line }) => Number(line.inComplement || 0) !== 1).map(({ line, ref }) => {
       const fact = lineFacts[extraLineKey(line)] || {};
       return {
         ref, totalCents: toCents(line.totalPrice), offered: Boolean(line.offered),
