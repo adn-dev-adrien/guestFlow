@@ -40,6 +40,12 @@ test('rule 20: the specs that switch a plugin off run in « plugin-toggles », a
   }
 });
 
+// Reading of 2026-12-09: the toggle specs rewrite global state for one another as well — online-payment.spec.js switching its plugin off
+// beside gift-voucher-invoice.spec.js left the card sale with no invoicing in every local (multi-worker) run.
+test('rule 20: « plugin-toggles » runs its specs one at a time, whatever the number of workers', () => {
+  assert.equal(project('plugin-toggles').workers, 1);
+});
+
 // Reading of 2026-11-16 (stabilisation loop t3, P3-4): the support access request is a banner of every admin page until it is answered — filed beside
 // the main project, it moved the tab strip mobile/page-tabs measures in the viewport.
 test('rule 20: the support access flow runs in « support-access », after the plugin toggles, never in the main project', () => {

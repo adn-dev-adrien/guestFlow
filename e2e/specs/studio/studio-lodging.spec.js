@@ -200,6 +200,9 @@ test.describe('Studio — a lodging: Livret', () => {
     await page.getByRole('textbox', { name: 'Titre' }).fill('Règles du jardin');
     await page.getByRole('button', { name: 'Créer la page' }).click();
     await expect(page).toHaveURL(new RegExp(`/${lodging.id}/livret/\\d+$`), { timeout: 10_000 });
+    // The closing dialog's own « Titre » field holds the same text during its exit transition: while the editor is still
+    // loading, `.first()` would find that one, and the title typed below would go into a dialog on its way out.
+    await expect(page.getByRole('dialog')).toHaveCount(0);
     await expect(page.getByRole('textbox', { name: 'Titre', exact: false }).first()).toHaveValue('Règles du jardin', { timeout: 10_000 });
 
     await page.getByRole('textbox', { name: 'Titre', exact: false }).first().fill('Règles du jardin et du bain');

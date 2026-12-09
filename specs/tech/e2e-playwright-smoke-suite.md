@@ -174,6 +174,10 @@ or mutable state.
     > fingerprint over the reservations of its period, and `reconciliation-assisted-matching` and `laundry-days` create reservations — one
     > created between the preview and the click made `vat-regime-switch` stale (409, the dialog stays open) in parallel runs only. `vat-regime`
     > now depends on all three, so the chain starts once they are done. Same test file (6).
+    > _Reading of 2026-12-09:_ the toggle specs never overlap one another either. CI runs one worker, but a local run spread
+    > `plugin-toggles` over several: `online-payment.spec.js` switched its plugin off while `gift-voucher-invoice.spec.js` sold a voucher by
+    > card, which then had no invoicing (`invoice: null`) — in every local run. The project declares `workers: 1` (a per-project limit
+    > Playwright honours whatever the global count). Same test file (7).
 21. **The server log is an artifact** (2026-10-29 audit R3). The `webServer` of the main project sends the
     server's stdout/stderr to `playwright-server.log` (`GUESTFLOW_E2E_SERVER_LOG` overrides the path) instead of
     a pipe nobody reads, and the failure upload of `e2e.yml` ships it with `playwright-report/`, so a screenshot
