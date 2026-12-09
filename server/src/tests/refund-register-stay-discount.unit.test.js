@@ -3,7 +3,8 @@ process.env.DB_PATH = ':memory:';
 process.env.TZ = 'Europe/Paris';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const J = require('../plugins/accounting-export/tests/journalFixture');
+const { optionalPlugin, skipWithout } = require('../plugins/sdk/testing');
+const J = optionalPlugin(() => require('../plugins/accounting-export/tests/journalFixture'));
 
 const { NO_ACOMPTE, S, free, fiche, pay, register, refund, cancel, ficheView } = J;
 const cents = (value) => Math.round(Number(value) * 100);
@@ -27,7 +28,7 @@ for (const [mode, value, expected] of [['amount', 300, 'Prestation 280'], ['amou
   });
 }
 
-test('rule 17 — the cancelled register is unchanged by reading the lines net (it already is)', async () => {
+test('rule 17 — the cancelled register is unchanged by reading the lines net (it already is)', { skip: skipWithout(['accounting-export']) }, async () => {
   const stay = fiche(NO_ACOMPTE, 'direct', { customOptions: [free(400, 'Prestation')], stayDiscountMode: 'amount', stayDiscountValue: 300 });
   pay(stay.id, S);
   await cancel(stay.id);

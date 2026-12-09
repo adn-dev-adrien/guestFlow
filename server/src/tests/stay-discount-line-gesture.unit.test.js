@@ -4,7 +4,8 @@ process.env.DB_PATH = ':memory:';
 process.env.TZ = 'Europe/Paris';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const J = require('../plugins/accounting-export/tests/journalFixture');
+const { optionalPlugin, skipWithout } = require('../plugins/sdk/testing');
+const J = optionalPlugin(() => require('../plugins/accounting-export/tests/journalFixture'));
 const extraSale = require('../utils/extraSale');
 const { buildStoredSummary } = require('../utils/storedSummary');
 const vatRegimeModel = require('../models/vatRegimeModel');
@@ -25,7 +26,7 @@ function assertConsistent(id, expectedDiscount) {
   assert.equal(Number(summary.stayDiscount && summary.stayDiscount.amount), expectedDiscount, 'the stored summary line is the stored amount');
 }
 
-test('rule 7 — « Offert » on a line of a percent-discounted stay moves the stored discount and its shares with finalPrice', () => {
+test('rule 7 — « Offert » on a line of a percent-discounted stay moves the stored discount and its shares with finalPrice', { skip: skipWithout(['accounting-export']) }, () => {
   const stay = percentStay();
   assert.equal(Number(rowOf(stay.id).stayDiscountAmount), 550);
   extraSale.changeLine(stay.id, refOf(stay.id, 'Prestation'), { offered: true }, {});
@@ -33,7 +34,7 @@ test('rule 7 — « Offert » on a line of a percent-discounted stay moves the s
   assertConsistent(stay.id, 350);
 });
 
-test('rule 7 — removing a line, then selling one from the fiche, keeps the stored discount equal to the quote\'s', () => {
+test('rule 7 — removing a line, then selling one from the fiche, keeps the stored discount equal to the quote\'s', { skip: skipWithout(['accounting-export']) }, () => {
   const stay = percentStay();
   extraSale.removeLine(stay.id, refOf(stay.id, 'Prestation'));
   assertConsistent(stay.id, 350);
@@ -46,13 +47,13 @@ test('rule 7 — removing a line, then selling one from the fiche, keeps the sto
   assertConsistent(stay.id, 350);
 });
 
-test('rule 7 — a stay with no discount keeps its stay lines untouched by a gesture', () => {
+test('rule 7 — a stay with no discount keeps its stay lines untouched by a gesture', { skip: skipWithout(['accounting-export']) }, () => {
   const stay = fiche(NO_ACOMPTE, 'direct', { customOptions: [free(400, 'Prestation')] });
   extraSale.changeLine(stay.id, refOf(stay.id, 'Prestation'), { offered: true }, {});
   assert.equal(rowOf(stay.id).stayDiscountAmount, null);
 });
 
-test('finance-devis-10 — an amount discount that a gesture would leave above the base is refused without the discount field', () => {
+test('finance-devis-10 — an amount discount that a gesture would leave above the base is refused without the discount field', { skip: skipWithout(['accounting-export']) }, () => {
   const stay = fiche(NO_ACOMPTE, 'direct', { customOptions: [free(400, 'Prestation'), free(100, 'Autre')], stayDiscountMode: 'amount', stayDiscountValue: 900 });
   const result = extraSale.removeLine(stay.id, refOf(stay.id, 'Prestation'));
   assert.equal(result.status, 400);

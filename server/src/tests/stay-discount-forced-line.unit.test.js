@@ -3,7 +3,8 @@ process.env.DB_PATH = ':memory:';
 process.env.TZ = 'Europe/Paris';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const J = require('../plugins/accounting-export/tests/journalFixture');
+const { optionalPlugin, skipWithout } = require('../plugins/sdk/testing');
+const J = optionalPlugin(() => require('../plugins/accounting-export/tests/journalFixture'));
 
 const { NO_ACOMPTE, WITH_ACOMPTE, S, C, free, forced, fiche, pay, db, ficheView, net } = J;
 const { todayIso } = require('../utils/localDate');
@@ -35,7 +36,7 @@ for (const [prop, label] of [[NO_ACOMPTE, 'without acompte'], [WITH_ACOMPTE, 'wi
   });
 }
 
-test('rule 2 — an amount over the base without the forced line is refused (the forced line is not discountable)', () => {
+test('rule 2 — an amount over the base without the forced line is refused (the forced line is not discountable)', { skip: skipWithout(['accounting-export']) }, () => {
   const { calculateReservationQuote } = require('../utils/pricing');
   const q = calculateReservationQuote({
     db, propertyId: NO_ACOMPTE, startDate: START, endDate: END, adults: 2,
