@@ -1,0 +1,1 @@
+- The live payment coverage of a composed stay keys an option line by property and article: a payment on one property's line of a shared article is no longer read on another property's line.

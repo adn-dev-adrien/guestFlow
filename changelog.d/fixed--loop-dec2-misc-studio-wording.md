@@ -1,0 +1,1 @@
+- Studio: hints that point at a GuestFlow page say « Paramètres › Établissement / Intégrations / Plugins » instead of « Réglages », which is the Studio's own sidebar group; the Domotique link opens the gate-access tab.

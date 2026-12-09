@@ -69,6 +69,18 @@ function coveredLines(lines = []) {
     && STAY_SOURCES.includes(line.source || 'fiche'));
 }
 
+// The lines a stay discount no longer covers because they are paid, yet keep the share they carried when priced: not offered, paid, sold with the
+// stay, a stored share to keep (clamped to what the line is worth).
+function frozenLines(lines = []) {
+  return (lines || []).filter((line) => line
+    && !line.offered
+    && Number(line.settledCents || 0) > 0
+    && Number(line.frozenShareCents || 0) > 0
+    && Number(line.totalCents || 0) > 0
+    && STAY_SOURCES.includes(line.source || 'fiche'))
+    .map((line) => ({ ref: line.ref, cents: Math.round(Number(line.totalCents)), shareCents: Math.min(Math.round(Number(line.frozenShareCents)), Math.round(Number(line.totalCents))) }));
+}
+
 // ---- The stay discount line (specs/devis/devis-discount-line.md rules 1-5, 9) ----
 
 const STAY_DISCOUNT_MODES = ['percent', 'amount'];
@@ -201,14 +213,20 @@ function allocateDiscount({ discount = {}, accommodation = 0, lines = [] } = {})
     .map((line, index) => ({ line, index }))
     .sort((a, b) => String(a.line.soldAt || '').localeCompare(String(b.line.soldAt || '')) || Number(a.line.id || 0) - Number(b.line.id || 0) || a.index - b.index);
   for (const { line } of covered) items.push({ ref: line.ref, cents: Math.round(Number(line.totalCents)) });
-  const base = items.reduce((sum, item) => sum + item.cents, 0);
+  // A line paid while the discount covered it keeps the share it carried (loop 2 finance-devis-b6): it stays in the base and out of the
+  // allocation, so an untouched save returns the same price instead of dropping its share. A line paid at its full price has none.
+  const frozen = frozenLines(lines);
+  const frozenBase = frozen.reduce((sum, item) => sum + item.cents, 0);
+  const frozenShares = frozen.reduce((sum, item) => sum + item.shareCents, 0);
+  const base = items.reduce((sum, item) => sum + item.cents, 0) + frozenBase;
   const percent = normalizeDiscountPercent(discount.percent);
   const requested = discount.amount != null ? Math.min(Math.max(0, toCents(discount.amount)), base) : Math.round((base * percent) / 100);
-  const shares = allocateCents(Math.min(requested, base), items.map((item) => item.cents));
-  const shareOf = new Map(items.map((item, i) => [item.ref, Math.min(shares[i], item.cents)]));
+  const openBase = base - frozenBase;
+  const shares = allocateCents(Math.min(Math.max(0, requested - frozenShares), openBase), items.map((item) => item.cents));
+  const shareOf = new Map([...items.map((item, i) => [item.ref, Math.min(shares[i], item.cents)]), ...frozen.map((item) => [item.ref, item.shareCents])]);
   return {
     accommodation: target === 'all' ? fromCents(Math.max(0, toCents(accommodation) - shareOf.get('accommodation'))) : roundMoney(accommodation),
-    lines: covered.map(({ line }) => ({ ref: line.ref, shareCents: shareOf.get(line.ref) })),
+    lines: [...covered.map(({ line }) => line), ...frozen].map((line) => ({ ref: line.ref, shareCents: shareOf.get(line.ref) })),
     discountCents: [...shareOf.values()].reduce((sum, cents) => sum + cents, 0),
   };
 }
@@ -236,6 +254,7 @@ function discountLines({ discount = {}, accommodation = 0, lines = [], facts = {
         return {
           ref: String(index), totalCents: toCents(line.totalPrice) - own[index], offered: Boolean(line.offered),
           source: fact.source, settledCents: fact.settledCents, soldAt: fact.soldAt, id: fact.lineId,
+          frozenShareCents: fact.stayDiscountShareCents,
         };
       }),
     })

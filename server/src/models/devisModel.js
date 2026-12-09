@@ -117,6 +117,11 @@ function createModel(database) {
   })();
   // Internal-only options (specs/linen/laundry-bath-mat.md §3 rule 11) are excluded from the devis (a
   // client document). Guarded so minimal schemas without the column keep every option.
+  // The minimal schemas of the unit tests may lack the « Compl. » column of the custom lines.
+  const HAS_CUSTOM_IN_COMPLEMENT = (() => {
+    try { return database.prepare('PRAGMA table_info(reservation_custom_options)').all().some((c) => c.name === 'inComplement'); }
+    catch { return false; }
+  })();
   const HAS_OPTION_DISPLAY_TO_CLIENT = (() => {
     try { return database.prepare("PRAGMA table_info(options)").all().some((c) => c.name === 'displayToClient'); }
     catch { return false; }
@@ -285,7 +290,7 @@ function createModel(database) {
       SELECT rco.id as customOptionId, rco.description as title, rco.description, 1 as quantity,
         rco.amount as unitPrice, 1 as billedUnits, 'per_stay' as priceType,
         CASE WHEN COALESCE(rco.offered, 0) = 1 THEN 0 ELSE rco.amount END as totalPrice,
-        rco.amount as originalTotalPrice, COALESCE(rco.offered, 0) as offered, 1 as isCustom
+        rco.amount as originalTotalPrice, COALESCE(rco.offered, 0) as offered, ${HAS_CUSTOM_IN_COMPLEMENT ? 'COALESCE(rco.inComplement, 0)' : '0'} AS inComplement, 1 as isCustom
       FROM reservation_custom_options rco WHERE rco.reservationId = ?${notDepartureCharge(database, 'rco')} ORDER BY rco.sortOrder, rco.id
     `).all(row.id);
     const resources = database.prepare(`

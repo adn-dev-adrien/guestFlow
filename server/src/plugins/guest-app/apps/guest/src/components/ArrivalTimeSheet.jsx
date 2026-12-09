@@ -16,6 +16,7 @@ import Banner from './Banner';
 import PaymentChoice from './PaymentChoice';
 import TermsAcceptance from './TermsAcceptance';
 import LodgingContacts from './LodgingContacts';
+import CallUsButton from './CallUsButton';
 import { BathShiftPicker, targetOf } from './BathShiftSheet';
 import { newKey } from './CartBody';
 import { useToast } from './Toast';
@@ -198,7 +199,7 @@ function ArrivalFlow({ onClose, onDone }) {
             ) : <p className="hint">{t('arrival.noTimes')}</p>}
             <p className="hint">
               {last ? `${t('arrival.after', { time: last.label })} ` : ''}
-              <button type="button" className="btn text" onClick={() => setContacts(true)}>{t('arrival.callUs')}</button>
+              <CallUsButton onClick={() => setContacts(true)} />
             </p>
           </>
         ) : null}
@@ -218,7 +219,7 @@ function ArrivalFlow({ onClose, onDone }) {
         {header}
         <BathShiftPicker sessions={sessions} picks={picks} onPick={(key, slot) => { setPicks((p) => ({ ...p, [key]: slot })); setError(null); }} />
         {errorBanner}
-        {movable.length < sessions.length ? <button type="button" className="btn text" onClick={() => setContacts(true)}>{t('arrival.callUs')}</button> : null}
+        {movable.length < sessions.length ? <CallUsButton onClick={() => setContacts(true)} /> : null}
         {contactBlock}
         {why ? <p className="hint bad">{why}</p> : null}
         <button type="button" className="btn block" disabled={busy || Boolean(why) || movable.some((s) => !picks[keyOf(s)])} aria-busy={busy} onClick={onBathConfirm}>

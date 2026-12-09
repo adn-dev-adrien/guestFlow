@@ -1,0 +1,1 @@
+- The built client's page is served with `{ root }`, so an install under a hidden folder no longer answers 404 on every admin deep link.

@@ -7,6 +7,7 @@ const sdk = require('../sdk');
 const { clockLabel } = require('./homeHighlight');
 const { CATEGORIES, CATEGORY_KEYS } = require('./placeCategories');
 const { directionsLinks } = require('./directions');
+const { telDigits } = require('./phoneDigits');
 
 const { toParisIso, wallClockToDate } = sdk.coreModule('stayWindow');
 
@@ -410,7 +411,7 @@ function guestPlace(place, { now, lang }) {
     ...(offersCharging(place) ? { glyph: 'charging' } : {}),
     note: noteIn(place, lang) || null,
     phone: place.phone ? phoneText(place.phone) : null,
-    telUrl: place.phone ? `tel:${place.phone}` : null,
+    telUrl: place.phone ? `tel:${telDigits(place.phone)}` : null,
     verifiedOn: place.verifiedOn,
     links: directionsLinks(place),
   };

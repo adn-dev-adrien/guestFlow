@@ -183,6 +183,11 @@ guest was quoted holds for as long as the quote is valid.
     day, never to the UTC date. *Why:* between 00:00 and 01:00 / 02:00 in Paris the model still read
     yesterday: a devis expired the day before kept its frozen prices and « prolonger » refused it as
     « encore valable », while `vatRegimeModel.isLiveDevis` already counted it expired.
+22. **A devis reads its custom lines with their « Compl. » flag (2026-12-09, loop 2 finance-devis-b1).**
+    `devisModel.findById` / `enrichDevis` selects `inComplement` on the custom lines like the reservation read
+    does; without it a line forced to the arrival complement read as not forced, so opening + saving the devis,
+    « Prolonger » and the PDF replay folded the complement into the acompte / solde, re-spread the stay discount
+    and printed a tax / TOTAL TTC different from the stored ones.
 
 **Edge cases:**
 

@@ -1,0 +1,1 @@
+- An outside bath booking sold below a minimum the operator later raised can be saved again (notes, offered minutes, tariff refresh, arrival SAS): its stored start and end are exempt from the minimum, a moved booking is still judged.

@@ -1,0 +1,1 @@
+- Saving a stay again after its acompte / solde no longer raises the price when « Remise % » is aimed at the extras or everything: a paid line keeps the share of the discount it carried (new `stayDiscountShareCents` column on the three line tables), single and composed fiches. Stays saved before this fix keep their paid lines undiscounted at their next save.
