@@ -72,6 +72,19 @@ if (requirePlugins(['domain-privatization'])) {
     assert.ok(saved.data, JSON.stringify(saved).slice(0, 300));
   });
 
+  test('rule 10 — a privatization whose non-lead property is « Bloqué seulement » is still refused on a closure of that property (creation) and a held stay', () => {
+    const blockedOnly = { ...composition('privatization'), properties: [{ propertyId: 1, occupied: true, adults: 5, children: 1, babies: 0 }, { propertyId: 2, occupied: false }] };
+    const closedRange = nextRange();
+    close(2, closedRange);
+    const closed = devisModel.create(bodyOf(closedRange, 'privatization', { stayComposition: blockedOnly, adults: 5, children: 1, babies: 0 }));
+    assert.equal(closed.status, 409, JSON.stringify(closed).slice(0, 300));
+    assert.equal(closed.code, 'CLOSED_DATES');
+    const heldRange = nextRange();
+    hold(2, heldRange);
+    const held = devisModel.create(bodyOf(heldRange, 'privatization', { stayComposition: blockedOnly, adults: 5, children: 1, babies: 0 }));
+    assert.equal(held.code, 'DATES_HELD', JSON.stringify(held).slice(0, 300));
+  });
+
   test('rule 10 — « Accepté » on a devis whose non-lead property closed since names a closure, not another reservation', () => {
     const range = nextRange();
     const id = devisModel.create(bodyOf(range, 'privatization')).data.id;

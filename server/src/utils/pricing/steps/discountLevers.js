@@ -7,14 +7,14 @@
  */
 
 const { roundMoney } = require('../money');
-const { allocateDiscount, normalizeDiscountPercent, normalizeCustomPrice } = require('../discounts');
+const { nightsAfterDiscount, normalizeDiscountPercent, normalizeCustomPrice } = require('../discounts');
 
 const step = {
   id: 'discountLevers',
-  requires: ['customPrice', 'discountFixedAmount', 'discountPercent', 'discountTarget', 'extraGuestSurcharge', 'totalPrice'],
+  requires: ['composedStay', 'customPrice', 'discountFixedAmount', 'discountPercent', 'discountTarget', 'extraGuestSurcharge', 'totalPrice'],
   provides: ['cancellationInsuranceBase', 'customFinalPrice', 'nightsFixedAmount', 'normalizedDiscountPercent', 'typedDiscountPercent'],
   apply(ctx) {
-    const { customPrice, discountFixedAmount, discountPercent, discountTarget, extraGuestSurcharge, totalPrice } = ctx;
+    const { composedStay, customPrice, discountFixedAmount, discountPercent, discountTarget, extraGuestSurcharge, totalPrice } = ctx;
 
     // Price levers, normalised HERE rather than beside the totals below: a `percent_of_stay` option
     // (specs/payments/cancellation-insurance.md §3.1) is priced inside the option loop and needs them.
@@ -35,7 +35,7 @@ const step = {
     const cancellationInsuranceBase = roundMoney(
       (Number.isFinite(customFinalPrice)
         ? customFinalPrice
-        : allocateDiscount({ discount: { percent: normalizedDiscountPercent, amount: nightsFixedAmount, target: 'nights' }, accommodation: totalPrice }).accommodation)
+        : nightsAfterDiscount({ discount: { percent: normalizedDiscountPercent, amount: nightsFixedAmount }, accommodation: totalPrice, composedStay }))
       + extraGuestSurcharge,
     );
 

@@ -18,6 +18,7 @@
     "1.6.3": [
       "Un devis de privatisation ou de plusieurs logements ne s’enregistre plus sur des nuits où un logement du séjour est fermé ou déjà pris, pas seulement le premier.",
       "Quand un logement est fermé, « Accepté » le dit : « logement fermé » au lieu de « pris par une autre réservation ».",
+      "Sur un séjour de plusieurs logements, la « Remise % » ne s’applique plus au surcoût voyageurs : le total est celui des fiches de chaque logement, sur l’écran comme sur le devis PDF.",
       "Demande le SDK 2.55.0 de GuestFlow."
     ],
     "1.6.2": [

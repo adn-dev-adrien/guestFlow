@@ -179,7 +179,7 @@ event's dates; the resources stay bookable from the event's guest app.
     on the last line; the extra beds' share owes no tax. Without a negotiated price, the percentage base of a
     property is the price it is billed at (_amended 2026-12-08, solo-parity rule 4: the tax its own fiche computes for the people placed there, surcharge out of the base, instead of maxGuests_), never the price
     of the party placed in it.
-16ter. (2026-11-29, R5-1) **A « Remise % » is taken off every row.** The core engine discounts the composed nights, so the devis PDF prints each
+16ter. (2026-11-29, R5-1; amended 2026-12-09: the extra-guest surcharge rows are the exception, composed-stay-solo-parity rule 5ter) **A « Remise % » is taken off every row.** The core engine discounts the composed nights, so the devis PDF prints each
     row of the per-property table (extra beds included) after the discount, struck-through original and « Remise » badge as on a one-property
     devis, the rounding remainder on the last row: rows + tax = TOTAL = the stored price. The composer's `accommodationTotal` (and the quote route's
     `total`) is the accommodation after the fiche's discount, whatever its form for a reservation (2026-11-29, loop r5; a devis stores only a « Remise % » on the nights — `devisModel` keeps no target nor amount — so the quote of a `kind: 'devis'` body reads that percentage on the nights alone and ignores `discountTarget` / `discountAmountCents`): « Remise % » or « Remise € » (the quote route now

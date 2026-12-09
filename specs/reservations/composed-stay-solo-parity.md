@@ -69,8 +69,14 @@ fiche in production that day):
     puis 8,00 €/nuit ». The « dont X € pers. sup. » mention disappears. The words come from the server.
 5ter. **The devis PDF prints the same rows**: after each property's row, « Surcoût voyageurs (N pers. au-delà du
     tarif de base) — Granja » (English: « Extra-guest supplement (N guests above the base rate) — Granja »), quantity
-    N, discounted like the property row (domain-privatization rule 16ter). Under a negotiated price the rows stay
-    in the struck detail, as today.
+    N. **Rewritten 2026-12-09 (Adrien, loop Dec r1 privatization-4)**: « Remise % » is **not** taken off these rows — they are drawn
+    whole, with no struck-through amount and no « Remise » badge, exactly like the surcharge of a one-property devis (rule 1,
+    DD2). The discount takes the property rows and the extra beds only. The core receives the surcharge inside the composed nights
+    with `composedStay.undiscountedNights` (the sum of the properties' own surcharges, offered ones excluded) and every nights
+    discount — « Remise % », « Remise € » on the nights, the share of a discount aimed at everything, the cancellation-insurance
+    base — leaves that part whole (`pricing/discounts.js nightsAfterDiscount`); a negotiated price replaces everything as before.
+    The composed stay then costs exactly what its properties' own fiches cost with the same discount, tourist tax unchanged.
+    Under a negotiated price the rows stay in the struck detail, as today.
 5quater. The surcharge can be offered **per property** like on a one-property fiche (A3, 2026-12-08: yes, stored per property in `privatization_properties.extraGuestSurchargeOffered`); an
     offered surcharge prints in the PDF's « Offert » block with its property name.
 
@@ -183,7 +189,8 @@ Implemented (2026-12-08) — 31 server tests in seven new files, 19 client tests
   late departure summed with `perProperty`, a blocked-only property bills neither, default times = latest check-in / earliest check-out).
 - `composed-stay-timed-replay.unit.test.js` (3: fixed 30 € early arrival of two properties is 60 € at the first quote and still 60 € replayed twice, with one article or two; two timed articles
   of the same type bill one line), `composed-stay-timed-pdf.unit.test.js` (3: rule 11 PDF row FR, EN, and the one-property suffix kept).
-- `composed-stay-surcharge-detail.unit.test.js` (8): rules 5bis (caption, tier phrase, nights-only line), 5ter (PDF rows French and English, quantity N, discount, offered
+- `composed-stay-discount-parity.unit.test.js` (5): rule 1 / 5ter amended 2026-12-09 — 10 % on a multi and on a privatization stay (surcharge per night and per stay) equals the sum of the properties' own fiches, the tax shares unchanged, a fixed « Remise € » leaves the surcharge whole.
+- `composed-stay-surcharge-detail.unit.test.js` (8): rules 5bis (caption, tier phrase, nights-only line), 5ter (PDF rows French and English, quantity N, drawn whole under a discount, offered
   → « Offert » group), 5quater (offered per property, idempotent migration, flag stored and carried by a conversion).
 - `composed-stay-surcharge-offered-save.unit.test.js` (2: offered flag stored and read back; rule 5, a locked fiche replays its stored nights), `composed-stay-beds-conversion.unit.test.js` (1, rule 6), `tests/save-refusal-force-beds.unit.test.js` (4, rule 7:
   create, update, a moving stored excess, conversion).
