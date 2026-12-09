@@ -92,6 +92,26 @@ test('rule 1 (dated lines) — a stay holding a session or an occurrence on a da
   assert.equal(drifts()[0].outcome, null);
 });
 
+test('rule 1 (dated lines) — a bath session on a day the new dates drop → not applied', async () => {
+  const { id, sync, stay, drifts } = await lockedStay({ start: inDays(30), end: inDays(33) });
+  const bath = Number(db.prepare("INSERT INTO resources (name, quantity, price, priceType) VALUES ('Bain', 0, 40, 'per_stay')").run().lastInsertRowid);
+  db.prepare('INSERT INTO reservation_resources (reservationId, resourceId, quantity, priceType, sessions) VALUES (?, ?, 1, ?, ?)')
+    .run(id, bath, 'per_stay', JSON.stringify([{ date: inDays(32), start: '18:00', end: '19:00' }]));
+  await sync([{ uid: UID, start: inDays(30), end: inDays(31) }]);
+  assert.equal(stay().endDate, inDays(33));
+  assert.equal(drifts().length, 1);
+  assert.equal(drifts()[0].outcome, null);
+});
+
+test('rule 1 (dated lines) — a malformed occurrence date holds the change back too', async () => {
+  const { id, sync, stay } = await lockedStay({ start: inDays(30), end: inDays(33) });
+  const option = Number(db.prepare("INSERT INTO options (title, price, priceType) VALUES ('Petit-déjeuner', 10, 'per_person')").run().lastInsertRowid);
+  db.prepare('INSERT INTO reservation_options (reservationId, optionId, quantity, unitPrice, totalPrice, cardOccurrences) VALUES (?, ?, 1, 10, 10, ?)')
+    .run(id, option, JSON.stringify([{ date: 'not-a-date' }]));
+  await sync([{ uid: UID, start: inDays(30), end: inDays(32) }]);
+  assert.equal(stay().endDate, inDays(33));
+});
+
 test('rule 1 (dated lines) — occurrences that still lie on the new dates (departure morning included) do not hold the change back', async () => {
   const { id, sync, stay } = await lockedStay({ start: inDays(30), end: inDays(33) });
   const option = Number(db.prepare("INSERT INTO options (title, price, priceType) VALUES ('Petit-déjeuner', 10, 'per_person')").run().lastInsertRowid);

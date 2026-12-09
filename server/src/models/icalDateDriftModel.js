@@ -30,7 +30,7 @@ const { effectiveRange, timeColumnsOf } = require('../utils/occupancy');
 const { heldStays, EVER } = require('../utils/stayHolds');
 const { addDaysToIsoDate } = require('../utils/devisHelpers');
 const { isDirectChannel } = require('../utils/platformNameFormat');
-const { stayDatesRefusal } = require('../utils/stayDates');
+const { stayDatesRefusal, stayItemDatesRefusal } = require('../utils/stayDates');
 const { platformDisplay } = require('../utils/platformDisplay');
 const { getTodayIsoDate } = require('../utils/reservationHelpers');
 const { dayReached } = require('../utils/pricing/stayClock');
@@ -197,18 +197,10 @@ function buildModel(database) {
 
   // Rule 1 (dated lines): a bath session or an option occurrence on a day the new dates drop (departure morning included) would be left behind.
   function holdsDatedLineOutside(reservationId, startDate, endDate) {
-    const outside = (list) => {
-      try {
-        const items = typeof list === 'string' ? JSON.parse(list) : list;
-        return Array.isArray(items) && items.some((item) => {
-          const date = String((item && item.date) || '').slice(0, 10);
-          return date && (date < startDate || date > endDate);
-        });
-      } catch { return false; }
-    };
     const read = (sql) => { try { return database.prepare(sql).all(reservationId); } catch { return []; } };
-    return read("SELECT cardOccurrences AS dates FROM reservation_options WHERE reservationId = ? AND cardOccurrences IS NOT NULL AND TRIM(cardOccurrences) != ''").some((row) => outside(row.dates))
-      || read("SELECT sessions AS dates FROM reservation_resources WHERE reservationId = ? AND sessions IS NOT NULL AND TRIM(sessions) != ''").some((row) => outside(row.dates));
+    const options = read("SELECT optionId, cardOccurrences FROM reservation_options WHERE reservationId = ? AND cardOccurrences IS NOT NULL AND TRIM(cardOccurrences) != ''");
+    const resources = read("SELECT resourceId, sessions FROM reservation_resources WHERE reservationId = ? AND sessions IS NOT NULL AND TRIM(sessions) != ''");
+    return Boolean(stayItemDatesRefusal({ options, resources, startDate, endDate }));
   }
 
   // A platform stay's balance date is the platform's payout deadline: it follows the departure.

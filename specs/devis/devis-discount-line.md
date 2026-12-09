@@ -47,9 +47,9 @@ either a percentage or an amount, that the guest reads as a separate negative li
    Never to the tourist tax — but the **accommodation's share** of the discount lowers the **percentage-mode** tourist-tax
    base, as the legacy « Réduction (%) » did (decision of Adrien, 2026-12-09: the tax is on what the guest really pays per
    night; 5 % × 2 nights × 100 € × 2 adults is 9,08 €, 4,56 € with a 50 % discount). A per-person tax has no base and is
-   unchanged. The cancellation-insurance base (the accommodation actually charged) follows the share too — in percent mode
-   exactly; an amount discount is shared over the lines, which include the insurance priced on that very base, so the
-   insurance base is not lowered for an amount (the circle is not resolved; recorded, not coded). Shop and SAS sales made after the booking stay outside the base
+   unchanged. The cancellation-insurance base is **not** lowered: the insurance line is itself a covered line of the discount and takes its own
+   share, so it already nets to the rate × the discounted accommodation, once, in percent and amount mode alike (lowering the base too
+   would discount it twice: 3 × 100 € at 4 % under 50 % was 153, not 156). Shop and SAS sales made after the booking stay outside the base
    (pricing-components rule 16).
 3. **Percent.** `0 < value ≤ 100`, at most two decimals. Amount = `round(base × value / 100)`, half up to
    the cent (rule 40).
@@ -196,7 +196,7 @@ None. Resolved 2026-12-09 by Adrien:
 4. **PDF position** — in the totals block, just before TOTAL TTC (rule 11) — not the table row the
    summary recommended.
 5. **Reservation** — editable on a direct reservation too (rule 12).
-6. **Percentage tourist-tax base** (2026-12-09, loop-dec finance-devis-6) — the accommodation's share of the discount lowers it, and the cancellation-insurance base likewise (rule 2).
+6. **Percentage tourist-tax base** (2026-12-09, loop-dec finance-devis-6) — the accommodation's share of the discount lowers it, while the cancellation insurance, a covered line, nets to the rate × the discounted accommodation through its own share and its base stays unlowered (rule 2).
 
 ## 10. Implementation notes (2026-12-09, revised after the review)
 

@@ -46,8 +46,24 @@ test('rule 2 — a per-person tax (no base) is untouched by the stay discount', 
   assert.equal(calculateReservationQuote({ ...base, stayDiscount: { mode: 'percent', value: 50 } }).touristTaxTotal, calculateReservationQuote(base).touristTaxTotal);
 });
 
-test('rule 2 — the cancellation-insurance base (the accommodation actually charged) follows the stay discount\'s accommodation share in percent mode', () => {
-  assert.equal(quote().cancellationInsuranceBase, 200);
-  assert.equal(quote({ discountPercent: 50 }).cancellationInsuranceBase, 100);
-  assert.equal(quote({ stayDiscount: { mode: 'percent', value: 50 } }).cancellationInsuranceBase, 100);
+test('rule 2 — the cancellation insurance nets to the rate × the discounted accommodation, once, in percent and amount mode (base not lowered)', () => {
+  db.prepare("INSERT INTO properties (id, name) VALUES (79, 'Ins')").run();
+  db.prepare("INSERT INTO pricing_rules (propertyId, label, pricePerNight) VALUES (79, 'Standard', 100)").run();
+  const optionId = Number(db.prepare("INSERT INTO options (title, priceType, price, isCancellationInsurance) VALUES ('Assurance annulation', 'percent_of_stay', 4, 1)").run().lastInsertRowid);
+  db.prepare('INSERT INTO property_options (propertyId, optionId) VALUES (79, ?)').run(optionId);
+  const start = addDaysToIsoDate(todayIso(), 150);
+  const q = (extra = {}) => calculateReservationQuote({
+    db, propertyId: 79, startDate: start, endDate: addDaysToIsoDate(start, 3), adults: 2, selectedOptions: [{ optionId, quantity: 1 }], ...extra,
+  });
+  const net = (quoted) => Math.round((quoted.optionLines.find((l) => l.optionId === optionId).totalPrice - quoted.stayDiscount.shares.options * 1) * 100) / 100;
+  assert.equal(q().finalPrice, 312);
+  assert.equal(q({ discountPercent: 50 }).finalPrice, 156);
+  const percent = q({ stayDiscount: { mode: 'percent', value: 50 } });
+  assert.equal(percent.cancellationInsuranceBase, 300);
+  assert.equal(net(percent), 6);
+  assert.equal(percent.finalPrice, 156);
+  const amount = q({ stayDiscount: { mode: 'amount', value: 150 } });
+  assert.equal(amount.cancellationInsuranceBase, 300);
+  assert.equal(amount.finalPrice, 312 - 150);
+  assert.ok(Math.abs(net(amount) - 0.04 * (300 - amount.stayDiscount.shares.accommodation)) < 0.02);
 });
