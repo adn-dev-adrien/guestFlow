@@ -89,7 +89,7 @@ change; each lodging and each bath switches the « Venir au domaine » card on o
    de Studio et ne l'avoir que dans GuestFlow »). Studio › Établissement › Pratique has no « Venir au domaine »
    section at all — no input and no read-only line: the destination exists only in Réglages › Établissement.
    `arrivalName`, `arrivalPosition`, `arrivalGooglePlaceId` leave the establishment subject's keys; a save naming
-   them is refused as an unknown field. The phone preview still shows the card, computed from the core settings.
+   them is refused as an unknown field. The phone preview does not show the card (§8: its sample is mid-stay, past the card's window).
 10. **The estate position is the GPS position** (Q3, decided 2026-12-09). The Pratique map and its 15 km radius centre on
     `companyPosition`, else on `DEFAULT_ESTATE`; the section « Position du domaine » leaves the Studio. A place
     already saved stays saved even if the new centre puts it beyond 15 km; the check applies at its next edit.
@@ -137,7 +137,7 @@ change; each lodging and each bath switches the « Venir au domaine » card on o
     and « Mon bain » shows « Appeler », « WhatsApp » and « E-mail » for each contact that has the field, not only the call
     button. The links are built **on the server**, once, in `establishmentFacts.guestContactsOf` through the booklet's
     `contactView` (same shapes as the booklet's `contact` block): `telUrl` (`tel:` + digits), `whatsappUrl`
-    (`https://wa.me/<digits>`), `mailto` (`mailto:<address>`), each absent when its field is empty. The guest app builds
+    (`https://wa.me/<international digits>`: _loop December R2, 2026-12-09_ — `+` and `00` dropped, a 10-digit number starting with 0 read as French → `33` + the 9 digits, `+44 …` kept; one helper, `phoneDigits.internationalDigits`, shared with rule 20's duplicate key), `mailto` (`mailto:<address>`), each absent when its field is empty. The guest app builds
     no URL: `LodgingContacts` hands the list to `ContactBlock` as it is. The pinned guest payloads
     (`guest-payloads-studio-refactor`) were recorded again for exactly this (a contact gains its links), and nothing else.
 20. **The migration copies only what Réglages would accept.** Each copied row goes through `validateGuestContacts`: a

@@ -80,7 +80,7 @@ withShop('rule 41ter: delivered — « Livrée à La Granja … vers … », the
   const day = labels.relativeDay(date, new Date(), 'fr');
   assert.equal(order.fulfilment, 'delivery');
   assert.equal(order.promise, `Livrée à La Granja ${day} vers ${labels.timeLabel(time)}`);
-  assert.equal(order.movedNotice, null);
+  assert.equal('movedNotice' in order, false);
   assert.match(order.deliveryLabel, /^Prévue /);
 });
 
@@ -138,8 +138,9 @@ withShop('rule 41ter: a time moved at payment is the one shown, with « Votre co
   card.pay(db.prepare('SELECT providerLinkId FROM payment_links WHERE id = ?').get(linkId).providerLinkId);
   const paid = (await call('GET', `/public/v1/guest/orders/${orderId}`)).body.data;
   assert.equal(paid.status, 'paid');
-  assert.equal(paid.movedNotice, 'Votre commande sera prête un peu plus tard que prévu');
+  assert.equal('movedNotice' in paid, false);
+  assert.equal(paid.promise, null, 'the move is stated once, by the notice');
   const { time } = labels.parisMoment(paid.deliverAt);
-  assert.ok(paid.promise.endsWith(`vers ${labels.timeLabel(time)}`), paid.promise);
+  assert.ok(paid.notices.some((n) => n.endsWith(`${labels.timeLabel(time)}`)), JSON.stringify(paid.notices));
   assert.notEqual(paid.deliverAt, at);
 }, { card: true });

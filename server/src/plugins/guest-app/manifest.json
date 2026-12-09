@@ -1,7 +1,7 @@
 {
   "id": "guest-app",
   "name": "Application clients",
-  "version": "1.23.1",
+  "version": "1.23.2",
   "description": "L’application « Mon séjour » des clients : livret d’accueil, portail, Soliomap et boutique du séjour.",
   "icon": "door",
   "surfaces": [
@@ -23,6 +23,13 @@
   "guestflow": ">=3.10.0",
   "sdk": "^2.70.0",
   "changelog": {
+    "1.23.2": [
+      "Le bouton WhatsApp des contacts s’ouvre aussi pour un numéro saisi à la française (06 …) ou avec 00 : le lien utilise la forme internationale.",
+      "« Mon bain » : une commande offerte est « Offerte », une boutique close le dit avec ses propres mots et un panier vide ne parle plus de bain nordique.",
+      "L’écran de fin des logements propose « Infos pratiques », comme celui de « Mon bain ».",
+      "Une commande réglée trop tard, dont l’heure est décalée, ne l’annonce plus qu’une fois (« Livraison décalée au … »).",
+      "Demande le SDK 2.70.0 de GuestFlow."
+    ],
     "1.23.1": [
       "L’écran de fin de « Mon bain » se comporte comme celui des logements : plus de barre d’onglets, et un bouton « Infos pratiques » ouvre le livret quand il est actif.",
       "Les vérifications automatiques de l’application clients laissent plus de temps aux machines lentes, pour ne plus échouer sans raison.",

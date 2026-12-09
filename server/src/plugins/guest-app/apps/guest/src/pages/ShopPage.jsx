@@ -161,6 +161,7 @@ export default function ShopPage() {
         item={sheet && sheet.item.kind !== 'breakfast' ? sheet.item : null}
         category={sheet ? sheet.category : null}
         readOnly={readOnly}
+        closedReason={shop.data ? shop.data.closedReason : ''}
         inCart={sheet ? ((cart.lines.find((l) => lineKey(l) === keyOf(sheet.item)) || {}).quantity || 0) : 0}
         open={Boolean(sheet) && sheet.item.kind !== 'breakfast'}
         onClose={() => setSheet(null)}

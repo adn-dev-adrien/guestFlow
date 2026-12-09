@@ -141,7 +141,7 @@ items are delivered only during their session — plus one more hour when the ne
     order) or « Régler sur place »: the lines join the booking's options on the fiche « Passage » in the
     « En fin de séance » bucket (`outside-booking-fiche-page.md` rules 36-38), settled at the departure SAS. The
     wording never says « note ». A 0 € order is confirmed directly. _(Loop December R1, 2026-12-09)_ The cart's other stay words are replaced too: « Plus aucune heure de livraison pendant votre séance. »
-    (`session.noDelivery`) and « Tout est offert : rien à payer. » (`session.free`), chosen wherever the cart already knows it is paying on the spot.
+    (`session.noDelivery`) and « Tout est offert : rien à payer. » (`session.free`), chosen wherever the cart already knows it is paying on the spot. _(Loop December R2, 2026-12-09)_ Three more stay words go: the timeline step of a 0 € order reads the server's `freeLabel` (« Offerte » / « Included », sent for `payment: 'none'`) instead of « Offerte avec le séjour »; an article opened while the shop is closed prints the shop's `closedReason` (« Les commandes sont closes. ») instead of « Disponible pendant votre séjour. »; the empty cart reads `session.emptyText` (« Boissons, produits du domaine… », no bath).
 
 ### 3.F One more hour
 
