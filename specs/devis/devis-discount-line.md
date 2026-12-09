@@ -110,8 +110,8 @@ either a percentage or an amount, that the guest reads as a separate negative li
 | components | `fiche/SummaryRows.jsx` | The label of a row wraps (`overflowWrap: anywhere`): a 60-character discount label never pushes the amount out. |
 | tests | `client/src/components/__tests__/PricingSummary.stay-discount.test.jsx` | Line shown / hidden, position, colour. |
 
-No new generic component: the toggle + field pair uses MUI's `ToggleButtonGroup` and the existing
-`ArithmeticTextField`-style amount field.
+No new generic component: the toggle + field pair uses MUI's `ToggleButtonGroup` and a plain `TextField` (not `ArithmeticTextField`,
+which commits on blur: the refusal has to show while typing, from the quote the server answers).
 
 ### API
 
@@ -137,6 +137,7 @@ other rows. Platform sale: block hidden.
   refusal; legacy `discountPercent` + stay discount; expired devis re-price (percent re-applies, amount
   refused when above base); PDF rows sum to TOTAL TTC with the discount row (FR + EN).
 - Client (`PricingSummary.stay-discount.test.jsx`, 4 tests): summary line rendering.
+- E2E (`e2e/specs/reservations/stay-discount-line.spec.js`, 390 and 1280 px): type 10 %, the line appears; 150 % and an amount above the stay are refused on the field; the value survives the save. `extra-sale.spec.js` no longer expects the legacy target selector on a stay without a legacy discount.
 - Manual: devis with options at 390 / 900 / 1280 px, PDF FR and EN opened, accept → reservation keeps
   the line, platform reservation shows no block.
 
