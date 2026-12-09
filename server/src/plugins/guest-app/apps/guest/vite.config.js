@@ -1,4 +1,4 @@
-// The guest app « Mon séjour » (specs/guest-app.md §4.2). Built to `dist/`, served by the guest-app plugin on
+// The guest app « Mon séjour » (specs/guest-app/guest-app.md §4.2). Built to `dist/`, served by the guest-app plugin on
 // the guest host; in development the API is GuestFlow's own server on :4000.
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';

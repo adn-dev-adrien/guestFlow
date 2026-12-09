@@ -12,7 +12,7 @@ const { storedBody } = require('../utils/stayOrderLines');
 const atc = require('../utils/arrivalTimeChange');
 const controller = require('../controllers/reservationsController');
 const { liveHourlyResources } = require('./hourlyResourcesFixture');
-const { optionalPlugin } = require('../plugins/sdk/testing');
+const { optionalPlugin, skipWithout } = require('../plugins/sdk/testing');
 const { createScheduler } = optionalPlugin(() => require('../plugins/hourly-resources/scheduler'));
 const schedulingModel = optionalPlugin(() => require('../plugins/hourly-resources/schedulingModel'));
 
@@ -45,7 +45,7 @@ function createStay(resourceId, sessions, propertyId = 9701) {
 }
 const dayOf = (id) => addDaysToIsoDate(row(id).startDate, 1);
 
-test('a fiche keeps a chained after start and a chained before start, priced where the price changes (rule 19)', () => {
+test('a fiche keeps a chained after start and a chained before start, priced where the price changes (rule 19)', { skip: skipWithout(['hourly-resources']) }, () => {
   const bathId = bath('Bain chaîné');
   const a = stay({ propertyId: 9701 });
   const day = dayOf(a);
@@ -60,7 +60,7 @@ test('a fiche keeps a chained after start and a chained before start, priced whe
   assert.equal(line.totalPrice, 165);
 });
 
-test('a session 19:15-20:15 is cut at the evening switch 20:00, the outside booking figure (session-start-after-reset rule 6)', () => {
+test('a session 19:15-20:15 is cut at the evening switch 20:00, the outside booking figure (session-start-after-reset rule 6)', { skip: skipWithout(['hourly-resources']) }, () => {
   const bathId = bath('Bain soir');
   db.prepare("UPDATE resources SET hourlyEveningStart = '20:00' WHERE id = ?").run(bathId);
   const a = stay({ propertyId: 9701 });
@@ -72,7 +72,7 @@ test('a session 19:15-20:15 is cut at the evening switch 20:00, the outside book
   assert.equal(stored(a, bathId)[0].totalPrice, 30 + 35);
 });
 
-test('an opening not on a multiple of the step: the grid counts from openTime, 12:30 is kept (rule 19)', () => {
+test('an opening not on a multiple of the step: the grid counts from openTime, 12:30 is kept (rule 19)', { skip: skipWithout(['hourly-resources']) }, () => {
   const bathId = bath('Bain 11h30', { open: '11:30' });
   const a = stay({ propertyId: 9701 });
   const day = dayOf(a);
@@ -82,7 +82,7 @@ test('an opening not on a multiple of the step: the grid counts from openTime, 1
   assert.equal(stored(a, bathId)[0].totalPrice, 60);
 });
 
-test('fiche create: a chained session is stored, never answered 200 with sessions null', () => {
+test('fiche create: a chained session is stored, never answered 200 with sessions null', { skip: skipWithout(['hourly-resources']) }, () => {
   const bathId = bath('Bain create');
   const first = stay({ propertyId: 9702 });
   const day = dayOf(first);
@@ -93,7 +93,7 @@ test('fiche create: a chained session is stored, never answered 200 with session
   assert.deepEqual(times(stored(res.body.id, bathId)[0].sessions), ['16:00-17:00', '17:15-18:15']);
 });
 
-test('a NEW session the planning would not offer is refused 400 SESSION_OUT_OF_HOURS, nothing written (rule 19)', () => {
+test('a NEW session the planning would not offer is refused 400 SESSION_OUT_OF_HOURS, nothing written (rule 19)', { skip: skipWithout(['hourly-resources']) }, () => {
   const bathId = bath('Bain refus');
   const a = stay({ propertyId: 9701 });
   const day = dayOf(a);
@@ -115,7 +115,7 @@ test('a NEW session the planning would not offer is refused 400 SESSION_OUT_OF_H
   assert.equal(created.body.code, 'SESSION_OUT_OF_HOURS');
 });
 
-test('a stored session today\'s settings would refuse is kept unchanged by a save that rewrites the lines (bath-slots-9)', () => {
+test('a stored session today\'s settings would refuse is kept unchanged by a save that rewrites the lines (bath-slots-9)', { skip: skipWithout(['hourly-resources']) }, () => {
   const bathId = bath('Bain réglages');
   const a = stay({ propertyId: 9701 });
   const day = dayOf(a);
@@ -132,7 +132,7 @@ test('a stored session today\'s settings would refuse is kept unchanged by a sav
   db.prepare("UPDATE resources SET openTime = '08:00', closeTime = '23:00', slotDuration = 60, minimumUsageMinutes = 60 WHERE id = ?").run(bathId);
 });
 
-test('a guest app order of a chained slot is stored on the stay, not billed and lost (extraSale, rule 19)', () => {
+test('a guest app order of a chained slot is stored on the stay, not billed and lost (extraSale, rule 19)', { skip: skipWithout(['hourly-resources']) }, () => {
   const bathId = bath('Bain app');
   const a = stay({ propertyId: 9701 });
   const day = dayOf(a);
@@ -144,7 +144,7 @@ test('a guest app order of a chained slot is stored on the stay, not billed and 
   assert.deepEqual(times(all).sort(), ['14:45-15:45', '16:00-17:00', '17:15-18:15']);
 });
 
-test('a guest move of a session to a chained start keeps the hours placed (arrivalTimeChange, rule 19)', () => {
+test('a guest move of a session to a chained start keeps the hours placed (arrivalTimeChange, rule 19)', { skip: skipWithout(['hourly-resources']) }, () => {
   const bathId = bath('Bain move');
   const a = stay({ propertyId: 9701 });
   const day = dayOf(a);
@@ -164,7 +164,7 @@ test('a guest move of a session to a chained start keeps the hours placed (arriv
   assert.deepEqual(times(all).sort(), ['10:00-11:00', '11:15-12:15']);
 });
 
-test('the evening an order owes prices an off-grid session as the line did, not as a plain quantity (orderSupplement)', () => {
+test('the evening an order owes prices an off-grid session as the line did, not as a plain quantity (orderSupplement)', { skip: skipWithout(['hourly-resources']) }, () => {
   const bathId = bath('Bain soirée', { next: 20 });
   const day = dayOf(stay({ propertyId: 9701 }));
   const scheduler = createScheduler(db);
@@ -176,7 +176,7 @@ test('the evening an order owes prices an off-grid session as the line did, not 
   assert.equal(supplement, 15);
 });
 
-test('a NEW session chained to a session of the same stay on ANOTHER line of the same resource is accepted (rule 19)', () => {
+test('a NEW session chained to a session of the same stay on ANOTHER line of the same resource is accepted (rule 19)', { skip: skipWithout(['hourly-resources']) }, () => {
   const bathId = bath('Bain deux lignes');
   const a = stay({ propertyId: 9701 });
   const day = dayOf(a);

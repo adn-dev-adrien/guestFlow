@@ -1,4 +1,4 @@
-// specs/guest-app/guest-app-bath-session-access.md rule 22 and specs/emails/outside-stay-email-log.md rule 25 (loop-dec emails-2) — the team's « Envoyer la confirmation » goes through the booking's own owner when it has one, and its history row can be re-sent.
+// specs/guest-app/guest-app-bath-session-access.md rule 24 and specs/emails/outside-stay-email-log.md rule 25 (loop-dec emails-2) — the team's « Envoyer la confirmation » goes through the booking's own owner when it has one, and its history row can be re-sent.
 process.env.DB_PATH = ':memory:';
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -84,7 +84,7 @@ const teamBooking = (hour, { voucher = false } = {}) => {
   return answer.bookingId;
 };
 
-test('rule 22 — the confirmation sent by the team on a booking without order is recorded as booking-<id> and « Renvoyer » sends it again', async () => {
+test('rule 24 — the confirmation sent by the team on a booking without order is recorded as booking-<id> and « Renvoyer » sends it again', async () => {
   reset();
   const id = teamBooking(12);
   await service.sendBookingConfirmation({ bookingId: id, to: 'lea@example.test' });
@@ -99,7 +99,7 @@ test('rule 22 — the confirmation sent by the team on a booking without order i
   await assert.rejects(service.resendConfirmation({ mailKey: `session-booking:booking-${id}`, to: 'lea@example.test' }), { message: 'La séance est annulée.', refused: true });
 });
 
-test('rule 22 — a booking made from the website keeps its own uid, key and label when the team sends the confirmation', async () => {
+test('rule 24 — a booking made from the website keeps its own uid, key and label when the team sends the confirmation', async () => {
   reset();
   const o = await order();
   pay(o);
@@ -114,7 +114,7 @@ test('rule 22 — a booking made from the website keeps its own uid, key and lab
   );
 });
 
-test('rule 22 — a booking made with a voucher use is confirmed by the voucher\'s owner (its uid and key), the template switched off answers « disabled »', async () => {
+test('rule 24 — a booking made with a voucher use is confirmed by the voucher\'s owner (its uid and key), the template switched off answers « disabled »', async () => {
   reset();
   fx.db.exec("CREATE TABLE IF NOT EXISTS gift_voucher_uses (id INTEGER PRIMARY KEY, state TEXT, bookingId INTEGER)");
   const bookingId = teamBooking(14);
@@ -130,7 +130,7 @@ test('rule 22 — a booking made with a voucher use is confirmed by the voucher\
   delete owners['voucher-use'];
 });
 
-test('rule 22 — the team send on a booking paid with a voucher but without voucher use is labelled by its template « Confirmation Mon bain »', async () => {
+test('rule 24 — the team send on a booking paid with a voucher but without voucher use is labelled by its template « Confirmation Mon bain »', async () => {
   reset();
   const { answer } = fx.bookCovered({ resourceId: bath, start: '17:00', minutes: 60, ref: 'BC-2026-0099' });
   assert.equal(answer.ok, true, JSON.stringify(answer));

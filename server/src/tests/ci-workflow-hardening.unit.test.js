@@ -4,6 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const { skipWithout } = require('../plugins/sdk/testing');
 const { spawnSync } = require('node:child_process');
 
 const ROOT = path.resolve(__dirname, '..', '..', '..');
@@ -25,18 +26,17 @@ const jobsOf = (name) => {
 };
 
 // The directories a job runs `npm ci` in, as the lockfiles that install reads. The scripts `cd` into
-// them: a literal `cd x && ... npm ci`, a `(cd "$app" && ...)` loop over the plugins' web apps, or a
+// them: a literal `cd x && ... npm ci`, a `(cd "$app" && ...)` loop over the plugins' web apps (whose
+// lockfiles the job must list itself: the matrix forbids a test from walking the plugin folders), or a
 // `cd server/src/...` after an earlier `cd client` / `cd ../server`.
+const APPS_LOCKFILE = /^server\/src\/plugins\/[^/]+\/apps\/[^/]+\/package-lock\.json$/;
 const installedLockfiles = (lines) => {
   const found = new Set();
+  let appsLoop = false;
   let cwd = '';
   for (const line of lines) {
     const text = line.trim();
-    if (/for app in server\/src\/plugins\/\*\/apps\/\*\//.test(text)) {
-      for (const app of fs.readdirSync(path.join(ROOT, 'server', 'src', 'plugins', 'guest-app', 'apps'))) {
-        found.add(`server/src/plugins/guest-app/apps/${app}/package-lock.json`);
-      }
-    }
+    if (/for app in server\/src\/plugins\/\*\/apps\/\*\//.test(text)) appsLoop = true;
     if (/^run:|^- name:|^steps:/.test(text)) cwd = '';
     for (const part of text.split(/&&|;|\(|\)/)) {
       const cd = part.trim().match(/^(?:run: \|?\s*)?cd (\S+)$/);
@@ -47,10 +47,10 @@ const installedLockfiles = (lines) => {
     }
     if (/\(cd "\$app"/.test(text)) cwd = '';
   }
-  return found;
+  return { found, appsLoop };
 };
 
-test('rule 26e: every job caches npm from exactly the lockfiles it installs, and a job that installs nothing caches nothing', () => {
+test('rule 26 (e): every job caches npm from exactly the lockfiles it installs, and a job that installs nothing caches nothing', () => {
   assert.ok(workflowNames.length >= 4);
   let cachedJobs = 0;
   for (const name of workflowNames) {
@@ -60,7 +60,8 @@ test('rule 26e: every job caches npm from exactly the lockfiles it installs, and
       if (i === -1) continue;
       const block = lines.slice(i, i + 12).join('\n');
       const paths = (block.match(/cache-dependency-path: \|\n((?:\s+\S+\n?)+)/) || [, ''])[1].split('\n').map((x) => x.trim()).filter((x) => /package-lock\.json$/.test(x));
-      const installs = installedLockfiles(lines);
+      const { found, appsLoop } = installedLockfiles(lines);
+      const installs = new Set([...found, ...paths.filter((x) => appsLoop && APPS_LOCKFILE.test(x))]);
       if (installs.size === 0) {
         assert.doesNotMatch(block, /cache:/, `${where}: caches npm but installs nothing (a post-step save of an empty ~/.npm, or "Path Validation Error")`);
         assert.equal(paths.length, 0, where);
@@ -115,7 +116,7 @@ test('rule 26: every Playwright config keeps the trace of a failure, and retries
   }
 });
 
-test('rule 26: the guest app suite has the client\'s harness', () => {
+test('rule 26: the guest app suite has the client\'s harness', { skip: skipWithout(['guest-app']) }, () => {
   const dir = path.join('server', 'src', 'plugins', 'guest-app', 'apps', 'guest');
   const config = read(dir, 'vite.config.js');
   assert.match(config, /^\s*testTimeout: 30000,$/m);
