@@ -490,7 +490,7 @@ function createDashboardModel(database, finance) {
         const ttc = Number(r.totalSejour || 0);
         const ht = ttc ? round2((amount * Number(r.revenueHt || 0)) / ttc) : amount;
         entries.push({
-          date: r.attributionDate, revenue: -amount, revenueHt: -ht, internalCash: 0, collected: 0, toCollect: 0,
+          date: r.attributionDate, revenue: -amount, revenueHt: -ht, internalCash: 0, collected: -amount, toCollect: 0,
           ref: `/reservations/${r.id}`, label: r.reservationNumber ? `Séjour ${r.reservationNumber}` : 'Séjour', nature: `${instrument} sur le séjour, compté à sa vente`,
         });
       }
