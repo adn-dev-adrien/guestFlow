@@ -456,7 +456,7 @@ See the interactive mock-up. Summary:
 ## 7. Test plan
 
 ### Server unit tests
-- [x] `domain-privatization-devis-guards-every-property.unit.test.js` — rule 10 (devis guards over every property: closure / held nights of a non-lead property on create and update, privatization and multi; the conversion names a closure; « Transformer en devis »)
+- [x] `domain-privatization-devis-guards-every-property.unit.test.js` — rule 10 (devis guards over every property incl. a « Bloqué seulement » non-lead: closure / held nights of a non-lead property on create and update, privatization and multi; the conversion names a closure; « Transformer en devis »)
 - [x] `domain-privatization-pdf-discount.unit.test.js` — rule 16ter (R5-1: PDF rows and TOTAL after « Remise % », the quote route's total)
 - [x] `domain-privatization-lead-flip-lock.unit.test.js` — rule 17bis (R5-3: lead flip keeps the lock on a devis and a reservation, preview = save)
 - [x] `domain-privatization-timed-options.unit.test.js` — rule 8bis (R5-5, R5-6: event clock, tax base; amended 2026-12-08: each property's own night, summed)
