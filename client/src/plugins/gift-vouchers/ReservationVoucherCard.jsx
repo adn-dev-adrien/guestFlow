@@ -1,5 +1,5 @@
 /**
- * ReservationVoucherCard — « Bon cadeau » on the fiche (specs/gift-vouchers.md rules 40-41). The server shapes everything
+ * ReservationVoucherCard — « Bon cadeau » on the fiche (specs/gift-vouchers/gift-vouchers.md rules 40-41). The server shapes everything
  * (what the stay still owes, the payments already made with a voucher, what a cancelled stay may give back to the voucher);
  * this card renders it and sends the operator's gestures: pay with a code and an amount, take a payment back, re-credit.
  *
