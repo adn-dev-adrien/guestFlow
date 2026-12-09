@@ -32,7 +32,9 @@ export default function OrderCard({ order, compact = false, untitled = false, on
   const statusChip = order.demo
     ? <StatusChip tone="warn">{t('demo.chip')}</StatusChip>
     : (compact || order.status === 'cancelled') && <StatusChip tone={statusTone(order.status)}>{order.statusLabel}</StatusChip>;
-  const deliveryChip = order.deliveryLabel ? <StatusChip tone={order.status === 'delivered' ? 'ok' : 'mut'}>{order.deliveryLabel}</StatusChip> : null;
+  // The detail's timeline step « En préparation » carries the delivery words: the chip stays in list rows only.
+  const timelineSaysDelivery = !compact && order.deliverAt && ['confirmed', 'paid', 'delivered'].includes(order.status);
+  const deliveryChip = order.deliveryLabel && !timelineSaysDelivery ? <StatusChip tone={order.status === 'delivered' ? 'ok' : 'mut'}>{order.deliveryLabel}</StatusChip> : null;
   return (
     <article className="ocard" aria-label={t('order.title', { id: order.id })}>
       {untitled && !statusChip && !deliveryChip ? null : (

@@ -33,6 +33,27 @@ describe('the order page', () => {
   });
 });
 
+describe('the order page, the arrival and the delivery', () => {
+  it('rule 119: an arrival-collected stay order says « À régler à l\'arrivée » in its timeline (the server\'s onSiteLabel), once', async () => {
+    useOrderStatus.mockReturnValue({ order: { ...ORDER, collectAt: 'arrival', statusLabel: 'À régler à l\'arrivée', onSiteLabel: 'À régler à l\'arrivée' }, error: null, polling: false, stalled: false, recheck: vi.fn() });
+    stubApi(baseRoutes());
+    renderApp('/commandes/3');
+    await screen.findByText('Reçue');
+    expect(screen.getAllByText('À régler à l\'arrivée')).toHaveLength(1);
+    expect(screen.queryByText('Sur votre note')).toBeNull();
+  });
+  it('rule 119: the delivery time is the timeline\'s « En préparation » step on the detail, the chip in a list row', async () => {
+    const delivered = { ...ORDER, deliverAt: '2099-07-04T20:00:00.000Z', deliveryLabel: 'Prévue sam. 4 juil., 20 h' };
+    useOrderStatus.mockReturnValue({ order: delivered, error: null, polling: false, stalled: false, recheck: vi.fn() });
+    stubApi(baseRoutes());
+    renderApp('/commandes/3');
+    await screen.findByText('Reçue');
+    expect(screen.getAllByText('Prévue sam. 4 juil., 20 h')).toHaveLength(1);
+    const { container } = render(<OrderCard order={delivered} compact />);
+    expect(within(container).getByText('Prévue sam. 4 juil., 20 h')).toBeInTheDocument();
+  });
+});
+
 describe('the orders list', () => {
   it('rule 119: a list row keeps its title and its status chip', () => {
     const { container } = render(<OrderCard order={ORDER} compact />);

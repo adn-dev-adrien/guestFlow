@@ -1212,7 +1212,10 @@ arrival.** Everything below is judged by the server; the apps render what it off
     Tests: `BreakfastSheet.closed-reason.test.jsx` (3), `guest-app-moved-notice-day.unit.test.js` (3), `guest-app-fulfilment`, `guest-app-order-card`, `guest-session-paid-late-delivery` (notice `['Livraison décalée']`).
 119. **An order page says each thing once** _(2026-12-09, loop December 2 round 2, guest-app-stay-c2, DD6)_. On the detail of an order (and its confirmation), the number lives in the bar
     (the card is `untitled`; the confirmation page, which has no bar, keeps « Commande n° … » as its card title) and the payment is the timeline's step, so the status chip
-    (« À régler sur place », « Payée »…) is drawn only in list rows and for a cancelled order; the demo chip and the delivery chip stay. Test: `OrderPage.said-once.test.jsx` (3).
+    (« À régler sur place », « Payée »…) is drawn only in list rows and for a cancelled order; the demo chip stays. For that to hold the timeline's payment step must wear the
+    chip's own words: the server gives every `note` order `onSiteLabel = statusLabel` (stay orders included — « À régler à l'arrivée » when collected at the arrival, « Sur votre note », « Réglée »),
+    so no wording is lost with the chip. The delivery time is likewise said once: on the detail the timeline's « En préparation » step carries `deliveryLabel` and the delivery chip is dropped;
+    list rows keep the chip. Tests: `OrderPage.said-once.test.jsx` (4), server `guest-app-order-view-onsite-label` (1).
 
 **Edge cases:**
 - Guest scans the La Granja poster while staying at L'Estiva → La Granja's visitor mode; their own stay opens

@@ -160,7 +160,7 @@ export function SessionProvider({ children }) {
    * `/s/:token`, `/l/:code` and the lookup: open, remember what opened it, then read the session → `{ opened, error }`.
    * What opened it is kept before the exchange, so a network failure never loses the link; only a code the server
    * does not know is forgotten. A link this device already held, reopened without network, reads the session from the worker's cache
-   * and goes home (come-to-estate rule 18); any other link keeps « Réessayer ».
+   * and goes home (come-to-estate rule 19); any other link keeps « Réessayer ».
    */
   const enter = useCallback(async (how) => {
     const held = ['demoToken', 'sessionToken', 'stayToken', 'lodgingCode'].some((name) => how[name] && device.get(name) === how[name]);
