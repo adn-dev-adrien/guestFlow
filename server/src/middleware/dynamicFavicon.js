@@ -19,6 +19,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const { sendRooted } = require('../utils/sendRooted');
 
 const SUPPORTED_EXTENSIONS = {
   '.png':  'image/png',
@@ -61,9 +62,9 @@ function buildFaviconHandler({ settingsModel, uploadsDir, fsImpl = fs } = {}) {
     res.setHeader('Content-Type', mime);
     res.setHeader('Cache-Control', `public, max-age=${CACHE_SECONDS}`);
     // sendFile re-checks existence + sets Last-Modified / ETag for free.
-    return res.sendFile(resolved, (err) => {
+    return sendRooted(res, resolved, { callback: (err) => {
       if (err && !res.headersSent) next(err);
-    });
+    } });
   };
 }
 

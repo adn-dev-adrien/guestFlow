@@ -200,7 +200,7 @@ function sessionShortName(result) {
   const startMs = Date.parse(result && result.startsAt) + OPENS_BEFORE_CHECK_IN_MS;
   if (Number.isFinite(startMs)) {
     const at = Object.fromEntries(new Intl.DateTimeFormat('fr-FR', {
-      timeZone: 'Europe/Paris', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit',
+      timeZone: 'Europe/Paris', day: '2-digit', month: '2-digit', hour: 'numeric', minute: '2-digit', hourCycle: 'h23',
     }).formatToParts(new Date(startMs)).map((part) => [part.type, part.value]));
     parts.push(`${at.day}/${at.month} ${at.hour} h${at.minute === '00' ? '' : ` ${at.minute}`}`);
   }

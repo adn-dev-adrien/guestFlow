@@ -17,7 +17,7 @@ function fakeRes() {
     headers,
     sendFileCalls: [],
     setHeader(k, v) { headers[k.toLowerCase()] = v; },
-    sendFile(p, cb) { this.sendFileCalls.push(p); if (cb) cb(); },
+    sendFile(name, opts, cb) { this.sendFileCalls.push(require('path').join(opts.root, name)); if (cb) cb(); },
   };
 }
 

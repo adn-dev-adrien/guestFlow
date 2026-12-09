@@ -1,7 +1,7 @@
 {
   "id": "accounting-export",
   "name": "Export comptable",
-  "version": "1.4.6",
+  "version": "1.4.7",
   "description": "Écritures, plan comptable et export pour le cabinet comptable.",
   "icon": "book",
   "surfaces": [
@@ -205,8 +205,8 @@
       "Paquet reconstruit avec les modules partagés de GuestFlow 4.14 ; rien ne change à l’usage.",
       "Demande le SDK 2.48.0 de GuestFlow."
     ],
-    "1.4.6": [
-      "Synthèse : un séjour que la plateforme reverse elle-même, déclaré pour ses seuls voyageurs ajoutés, n’est plus compté comme un séjour dont nous reversons la taxe.",
+    "1.4.7": [
+      "Paquet reconstruit ; rien ne change à l’usage.",
       "Demande le SDK 2.48.0 de GuestFlow."
     ]
   }
