@@ -86,7 +86,7 @@ items are delivered only during their session — plus one more hour when the ne
     of its own: the same hero, the same top-card slot (« Ma séance » in place of the stay card), the same two-column grid
     on a tablet and centred grid on a wide screen, the same blocks — tiles, « Venir au domaine » (rule 10bis), « En cours »
     (the latest order), the booklet strip — and the same ended screen (`EndedHome`: the still, blurred home behind the
-    thank-you card), with the bath's words and its two actions (rule 11). The booklet strip shows only when the space's
+    thank-you card), with the bath's words and its two actions (rule 11). _(Amended 2026-12-09, Adrien, loop December R1, guest-app-bath-demo-4: the ended screen is the lodgings' farewell — no tab bar or rail — and shows the two actions plus « Infos pratiques » when the booklet module is on; see rule 11.)_ The booklet strip shows only when the space's
     « Infos pratiques » module is on in the Studio _(Adrien 2026-12-08)_, as a lodging's strip follows its booklet module.
     On a wide screen the tiles fill the row whatever their count — one or two tiles as three to five do (found on the bath, true of a lodging with few tiles). No activity suggestion, wifi or bath-planning card: those modules do not exist for a bath (rule 9). Summary:
     `docs/specs/2026-12-08-bath-home-shared-layout.html`.
