@@ -95,7 +95,8 @@ either a percentage or an amount, that the guest reads as a separate negative li
 14. **Legacy « Réduction (%) ».** The accommodation-only field disappears from the fiche. A stay
     that already has `discountPercent > 0` keeps its price and its PDF rendering, and the field stays
     visible on that stay only until it is set back to 0. Both can coexist on such a stay (the
-    accommodation % applies first, the stay discount on the result).
+    accommodation % applies first, the stay discount on the result). On such a stay (both fields on screen) the legacy field is labelled « Réduction hébergement (%) » — the stay
+    discount keeps « Réduction (%) » — so two fields never carry the same words.
 15. **History.** Setting, changing or removing the discount is a line in the reservation history (« Réduction
     sur le séjour : 10 % → 150,00 € »).
 16. **Audit.** The sold price lock (devis-extras-parity-and-price-lock) covers the discount: an expired devis
