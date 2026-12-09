@@ -14,6 +14,9 @@
 //   - a demo session's demo link and share link do the same through their own token (`/d/<token>`, `/s/<token>`).
 // Everything else (ids, dates, labels, the wifi join QR) comes from the fixed clock and the fixed rows and is stable.
 //
+// One deliberate exception (specs/guest-app/guest-app-establishment-contacts-and-directions.md rule 19, 2026-12-09): a contact carries the `telUrl`, `whatsappUrl` and `mailto` links
+// the server now builds — the snapshots were recorded again for that, and only that.
+//
 // To record again, on purpose and after reading the diff: `UPDATE_PAYLOAD_SNAPSHOTS=1 node --test --require ./src/tests/setup/isolateDefaultDb.js <this file>`.
 const test = require('node:test');
 const assert = require('node:assert/strict');

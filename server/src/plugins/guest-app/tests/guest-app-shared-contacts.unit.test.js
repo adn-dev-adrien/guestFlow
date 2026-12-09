@@ -25,9 +25,14 @@ const run = (body) => async () => {
   try { await body(studio); } finally { await studio.close(); }
 };
 
-test('rule 3: two lodgings and a bath read the same list — the models, in the operator’s order, an empty field left out', run(async ({ db }) => {
+test('rule 3: two lodgings and a bath read the same list — the models, in the operator’s order, an empty field left out, the links built (rule 19)', run(async ({ db }) => {
   setEstate(db, { contacts: [{ name: 'Sophie', role: 'Accueil', phone: '06', whatsapp: '', email: '' }, { name: 'Adrien', role: '', phone: '', whatsapp: '+33', email: 'a@b.test' }] });
-  const expected = [{ name: 'Sophie', role: 'Accueil', phone: '06' }, { name: 'Adrien', whatsapp: '+33', email: 'a@b.test' }];
+  const expected = [
+    { name: 'Sophie', role: 'Accueil', phone: '06', telUrl: 'tel:06' },
+    {
+      name: 'Adrien', whatsapp: '+33', whatsappUrl: 'https://wa.me/33', email: 'a@b.test', mailto: 'mailto:a@b.test',
+    },
+  ];
   const lodgings = createLodgingsModel(db);
   assert.deepEqual(lodgings.get(1).contacts, expected);
   assert.deepEqual(lodgings.get(2).contacts, expected);
@@ -43,7 +48,12 @@ test('rule 3: a lodging session’s /lodging carries the list when its module is
   await put('lodging', 1, 'modules', { modules });
   assert.equal((await openStay(call, db, 1)).status, 200);
   assert.deepEqual((await call('GET', `${GUEST}/lodging`)).body.data.contacts, [
-    { name: 'Sophie', role: 'Accueil', phone: '06 00 00 00 01' }, { name: 'Adrien', whatsapp: '+33600000002', email: 'adrien@example.test' },
+    {
+      name: 'Sophie', role: 'Accueil', phone: '06 00 00 00 01', telUrl: 'tel:0600000001',
+    },
+    {
+      name: 'Adrien', whatsapp: '+33600000002', whatsappUrl: 'https://wa.me/33600000002', email: 'adrien@example.test', mailto: 'mailto:adrien@example.test',
+    },
   ]);
   assert.ok((await call('GET', `${GUEST}/me`)).body.data.tiles.some((t) => t.key === 'contacts'));
 }));

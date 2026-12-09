@@ -4,6 +4,7 @@
  */
 
 const sdk = require('../sdk');
+const { contactView } = require('./booklet');
 
 const models = new WeakMap();
 
@@ -23,12 +24,12 @@ function settingsOn(db) {
 
 /**
  * Rule 3 — the list every lodging and every bath shows as its `contacts`, in the operator's order: `{ name }` plus the role, phone, WhatsApp and e-mail the row
- * holds (an empty one is left out, so a payload keeps the shape it had when a contact was typed in the Studio).
+ * holds (an empty one is left out), and rule 19 — the `telUrl`, `whatsappUrl` and `mailto` links built here, once, by the booklet's `contactView`, so a sheet only renders them.
  */
 function guestContactsOf(db) {
   const settings = settingsOn(db);
   const rows = settings ? settings.guestContacts() : [];
-  return rows.map((row) => Object.fromEntries(['name', 'role', 'phone', 'whatsapp', 'email'].filter((key) => key === 'name' || row[key]).map((key) => [key, row[key]])));
+  return rows.map((row) => contactView(row, 'fr'));
 }
 
 /** Rule 8 — `{ name, position, placeId }` as typed in Réglages (each '' when not set); `comeToEstate.destinationOf` judges it. */

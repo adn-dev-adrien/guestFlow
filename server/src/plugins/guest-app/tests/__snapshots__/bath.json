@@ -98,7 +98,8 @@
           {
             "name": "Accueil du bain",
             "role": "Équipe",
-            "phone": "04 75 00 00 00"
+            "phone": "04 75 00 00 00",
+            "telUrl": "tel:0475000000"
           }
         ]
       }

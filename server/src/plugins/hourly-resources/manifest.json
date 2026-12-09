@@ -22,6 +22,7 @@
     "1.32.0": [
       "Les contacts de « Mon bain » sont ceux de Réglages › Établissement, communs à tous les logements : l’écran Infos du bain les montre sans les modifier.",
       "Le bain a son interrupteur « Venir au domaine » dans Modules : la carte de l’itinéraire de « Ma séance » se coupe sans toucher au reste.",
+      "La feuille « Urgences & contacts » propose aussi WhatsApp et l’e-mail de chaque contact, en plus de l’appel.",
       "Demande le SDK 2.67.0 de GuestFlow."
     ],
     "1.31.0": [

@@ -191,4 +191,4 @@ function searchPages(pages, q) {
   return { results };
 }
 
-module.exports = { resolvePages, searchPages, untranslatedCount };
+module.exports = { resolvePages, searchPages, untranslatedCount, contactView };

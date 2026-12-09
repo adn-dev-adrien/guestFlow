@@ -28,6 +28,7 @@
       "Le point d’arrivée et la position du domaine quittent le Studio : la carte « Pratique » est centrée sur la position GPS de Réglages › Établissement.",
       "Chaque logement et chaque bain a son interrupteur « Venir au domaine » dans Modules, sans rapport avec « Pratique » ; le mail de J-2 ne propose l’itinéraire que si le logement montre la carte.",
       "Les contacts et le point d’arrivée déjà saisis dans le Studio sont copiés une fois dans Réglages, sans rien écraser de ce qui y est déjà.",
+      "La feuille « Urgences & contacts » propose aussi WhatsApp et l’e-mail de chaque contact, en plus de l’appel.",
       "Demande le SDK 2.67.0 de GuestFlow."
     ],
     "1.22.1": [
