@@ -176,7 +176,9 @@ test('rule 6: the card words — one month, several months, « N en retard »', 
   const one = summary({ lines: [line('2026-11', 'Novembre 2026', 345.6, false)] });
   assert.equal(one.title, 'Taxe de séjour à déclarer');
   assert.equal(one.count, 1);
-  assert.equal(one.detail.replace(/\s/g, ' '), 'Novembre 2026 · 345,60 €');
+  assert.equal(one.detail, '', 'one line: its month and amount are in the list, never said twice (loop-dec finance-devis-9)');
+  const oneLate = summary({ lines: [line('2026-11', 'Novembre 2026', 345.6, true)] });
+  assert.deepEqual([oneLate.detail, oneLate.severity, oneLate.pinned], ['', 'urgent', true]);
   const two = summary({ lines: [line('2026-11', 'Novembre 2026', 300, false), line('2026-11', 'Novembre 2026', 45.6, false, 2)] });
   assert.equal(two.count, 2);
   assert.equal(two.detail.replace(/\s/g, ' '), 'Novembre 2026 · 345,60 €');

@@ -511,6 +511,11 @@ function createReservationsModel(database, { arrivalComplementEngine = null } = 
       database.prepare('UPDATE reservations SET stayDiscountAmount = ?, stayDiscountShares = ? WHERE id = ?').run(money.stayDiscountAmount, money.stayDiscountShares, reservationId);
     }
   }
+  function hadStayDiscount(reservationId) {
+    if (!HAS_STAY_DISCOUNT) return false;
+    const stored = database.prepare('SELECT stayDiscountAmount FROM reservations WHERE id = ?').get(reservationId);
+    return Boolean(stored && Number(stored.stayDiscountAmount || 0) > 0);
+  }
   // Rule 74: « Hébergement » and « Taxe de séjour » follow the quote a save writes; an amendment of an existing line is journaled.
   function persistStayLines(reservationId, quote, { journal = false } = {}) {
     const euros = toCents;
@@ -2378,10 +2383,12 @@ function createReservationsModel(database, { arrivalComplementEngine = null } = 
     // specs/devis/devis-accept-to-reservation.md rule 10, specs/planning/calendar-property-parity.md rule 31 — the stock a stored row
     // would take by becoming a stay: its cots and its lines that hold stock (hourly ones do not, rule 4 of
     // specs/plugins/plugins-phase-3c-hourly-resources.md). Returns the refusal, or null.
-    heldStockRefusal({ id, propertyId, startDate, endDate, babyBeds }) {
+    // `excludeSelf`: the stay `id` already holds its stock on dates it may overlap (a platform moving it), so it never counts against itself.
+    heldStockRefusal({ id, propertyId, startDate, endDate, babyBeds, excludeSelf = false }) {
+      const excludeId = excludeSelf ? id : null;
       // Domain-privatization rule 30 — a composed stay draws on the stock of every property it occupies, not the lead's alone.
       const composed = id ? require('../utils/staySeams').stockPropertyIdsOf({ id }) : null;
-      const cotsLeft = model.getBabyBedAvailability(composed || propertyId, startDate, endDate, null);
+      const cotsLeft = model.getBabyBedAvailability(composed || propertyId, startDate, endDate, excludeId);
       if (Number(babyBeds || 0) > cotsLeft) return cotsRefusal(cotsLeft);
       const lines = database.prepare(`
         SELECT rr.resourceId, rr.quantity, res.name, res.quantity AS stock
@@ -2389,7 +2396,7 @@ function createReservationsModel(database, { arrivalComplementEngine = null } = 
         WHERE rr.reservationId = ? AND res.priceType != 'per_hour'
       `).all(id);
       for (const line of lines) {
-        const left = Number(line.stock) - model.getResourceReservedQuantity(line.resourceId, startDate, endDate, null);
+        const left = Number(line.stock) - model.getResourceReservedQuantity(line.resourceId, startDate, endDate, excludeId);
         if (Number(line.quantity || 0) > left) return resourceRefusal(line.name, left);
       }
       return null;
@@ -2921,12 +2928,15 @@ function createReservationsModel(database, { arrivalComplementEngine = null } = 
       persistBreakfastTime(reservationId, payload);
       persistDiscountTarget(reservationId, payload);
       // `stayPinned` (specs/pricing/pricing-components.md rule 30): a sale writes its lines and the money they move; the stay's own records stay as stored.
+      // The stay discount is a stay figure the gesture moves (devis-discount-line §10 rule 7): its amount, its shares and « Hébergement » follow the quote
+      // whenever the stay has (or had) one, even under `stayPinned`.
       const writesStay = !keepPricing && !stayPinned;
-      persistStayDiscount(reservationId, payload, writesStay ? quote : null);
+      const writesDiscount = writesStay || (!keepPricing && Boolean(quote && quote.stayDiscount || hadStayDiscount(reservationId)));
+      persistStayDiscount(reservationId, payload, writesDiscount ? quote : null);
       if (writesStay) persistExtraGuestComplement(reservationId, quote, { complementPaid: Boolean(complementPaid) });
       if (writesStay) persistSaleFigures(reservationId, quote);
       persistReservationNumber(reservationId, payload);
-      if (writesStay) persistStayLines(reservationId, quote, { journal: true });
+      if (writesDiscount) persistStayLines(reservationId, quote, { journal: true });
       persistEmailLanguage(reservationId, payload);
       persistComplementOverrides(reservationId, { complementAmountOverride, endOfStayComplementAmountOverride });
       // Rule 12 — written AFTER the payment flags above, so a save that collects the instalment

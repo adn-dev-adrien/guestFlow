@@ -21,6 +21,7 @@
  * Pure: no DB, no clock, no settings.
  */
 const { roundMoney, toCents, fromCents, allocateCents, frenchEuros, NBSP } = require('./money');
+const { extraLineKey } = require('./storedLines');
 
 // Rule 16: the fixed amount of a stay discount is stored in whole cents; anything that is not a positive amount is no amount (NULL).
 function discountAmountCentsOf(value) {
@@ -32,6 +33,18 @@ function discountAmountCentsOf(value) {
 function fixedDiscountEuros(value) {
   const cents = discountAmountCentsOf(value);
   return cents === null ? null : fromCents(cents);
+}
+
+// The accommodation actually charged on a stay with no platform pin: the nights after the legacy percentage, a fixed amount or a manual price,
+// less the accommodation's share of a stay-level discount aimed at everything (pricing-components rule 40).
+function directAccommodationPrice({ accommodationBaseTotal, normalizedDiscountPercent, nightsFixedAmount, customFinalPrice, accommodationDiscountShareCents, composedStay = null }) {
+  return roundMoney(
+    nightsAfterDiscount({
+      discount: { percent: normalizedDiscountPercent, amount: nightsFixedAmount, customPrice: customFinalPrice },
+      accommodation: accommodationBaseTotal,
+      composedStay,
+    }) - accommodationDiscountShareCents / 100,
+  );
 }
 
 function normalizeDiscountPercent(discountPercent) {
@@ -76,6 +89,54 @@ const hasAtMostTwoDecimals = (value) => Math.abs(value * 100 - Math.round(value 
 
 function stayDiscountLabelOf(label) {
   return String(label == null ? '' : label).trim().slice(0, STAY_DISCOUNT_LABEL_MAX);
+}
+
+/**
+ * The stay discount judged against its base: `{ none }` (no request, a blank value), `{ error }` (refused, nothing taken off) or
+ * `{ judged, split, accommodationCents, baseCents, shares }`. Pure; shared by the STAY DISCOUNT step and by the TOURIST TAX step, which needs the accommodation's
+ * share to lower a percentage-mode base (rule 2, 2026-12-09) before the accommodation actually charged is known.
+ */
+function computeStayDiscount({
+  accommodationAdjustedPrice, channel, extraGuestSurcharge, finalOptionLines, lineFacts, resourceLines, stayDiscountRequest,
+}) {
+  if (!stayDiscountRequest) return { none: true };
+  const typed = validateStayDiscount({ mode: stayDiscountRequest.mode, value: stayDiscountRequest.value, baseCents: 0 });
+  if (!typed.request) return { none: true };
+  if (channel && channel.platformSale) {
+    return { error: { code: 'STAY_DISCOUNT_PLATFORM', message: 'Pas de réduction sur le séjour pour une vente plateforme.' } };
+  }
+
+  const accommodationCents = Math.max(0, toCents(accommodationAdjustedPrice) + toCents(extraGuestSurcharge));
+  // A line forced to the arrival complement is collected there at its sold price: it is neither in the base nor given a share (rule 2).
+  const lines = [
+    ...finalOptionLines.map((line, index) => ({ line, ref: `o${index}` })),
+    ...resourceLines.map((line, index) => ({ line, ref: `r${index}` })),
+  ].filter(({ line }) => Number(line.inComplement || 0) !== 1).map(({ line, ref }) => {
+    const fact = lineFacts[extraLineKey(line)] || {};
+    return {
+      ref, totalCents: toCents(line.totalPrice), offered: Boolean(line.offered),
+      source: fact.source, settledCents: 0, soldAt: fact.soldAt, id: fact.lineId,
+    };
+  });
+  const baseCents = accommodationCents + coveredLines(lines).reduce((sum, line) => sum + Math.round(Number(line.totalCents)), 0);
+
+  const judged = validateStayDiscount({ mode: stayDiscountRequest.mode, value: stayDiscountRequest.value, baseCents });
+  if (judged.error) return { error: judged.error };
+  if (judged.amountCents <= 0) return { none: true };
+
+  const split = allocateDiscount({
+    discount: { target: 'all', amount: fromCents(judged.amountCents) },
+    accommodation: fromCents(accommodationCents),
+    lines,
+  });
+  const shareOf = (prefix) => split.lines.filter((entry) => entry.ref.startsWith(prefix)).reduce((sum, entry) => sum + entry.shareCents, 0);
+  const shares = {
+    totalCents: judged.amountCents,
+    accommodationCents: accommodationCents - toCents(split.accommodation),
+    optionsCents: shareOf('o'),
+    resourcesCents: shareOf('r'),
+  };
+  return { judged, accommodationCents, baseCents, shares };
 }
 
 // « 10 », « 7,5 », « 12,25 »: the rate as a person writes it.
@@ -217,6 +278,8 @@ module.exports = {
   allocateDiscount,
   nightsAfterDiscount,
   undiscountedNightsOf,
+  computeStayDiscount,
+  directAccommodationPrice,
   coveredLines,
   discountLines,
   discountAmountOf,

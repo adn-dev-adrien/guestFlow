@@ -70,7 +70,12 @@ they are. A change that lands on taken nights still waits for the operator, exac
      today (server-local `getTodayIsoDate()`);
    - the new dates pass `stayDatesRefusal` (same window as a manual edit);
    - the new nights are free: `overlapsTakenNights(reservation, newStart, newEnd)` is `false` (other stays
-     of the property, privatization holds, closures).
+     of the property, privatization holds, closures);
+   - the stay's stock is still there on the new nights: `heldStockRefusal` (its cots and its non-hourly stock lines,
+     the stay itself left out of the peak) refuses nothing;
+   - no dated line is left behind: no option occurrence or hourly session of the stay lies on a day outside
+     `[newStart, newEnd]` (departure morning included) — such a line would stay on the old dates, a slot held or a bath
+     heated for a guest who is no longer there (loop-dec finance-devis-4).
 
    Every kind of change qualifies — lengthened, shortened, moved. Any condition that fails → the
    pending drift is recorded and the Dashboard alert raised, unchanged from today (drift spec rules 2–3).

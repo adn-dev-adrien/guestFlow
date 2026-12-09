@@ -988,7 +988,7 @@ export default function FinanceSection() {
                 {showLegacyDiscount && (
                   <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ mt: 1.5 }}>
                     <TextField
-                      label="Réduction (%)"
+                      label={isPlatform ? 'Réduction (%)' : 'Réduction hébergement (%)'}
                       type="number"
                       value={form.discountPercent}
                       onChange={(e) => updateForm({ discountPercent: Number(e.target.value), customPrice: '' })}

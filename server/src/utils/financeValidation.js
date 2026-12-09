@@ -16,6 +16,7 @@ const ERROR_NEGATIVE_AMOUNT = 'NEGATIVE_AMOUNT';
 const ERROR_INVALID_PERCENTAGE = 'INVALID_PERCENTAGE';
 const ERROR_GROSS_BELOW_NET = 'GROSS_BELOW_NET';
 const ERROR_STAY_DISCOUNT_LABEL = 'STAY_DISCOUNT_LABEL_TOO_LONG';
+const ERROR_STAY_DISCOUNT_SHAPE = 'STAY_DISCOUNT_INVALID_SHAPE';
 
 // An optional money field: text of spaces is as empty as ''. A count or a line refuses it (`readNumber`).
 const readOptionalNumber = (value) => (typeof value === 'string' && value.trim() === '' ? undefined : readNumber(value));
@@ -76,6 +77,16 @@ function validateFinanceInputs(fields, stored = null) {
   return null;
 }
 
+// The stay discount's fields are judged for shape before the engine judges the figure: a value is a finite number or a text, a mode and a label are
+// texts. `true` is not 1 %, `[5]` is not 5 %, and an array is not a label (devis-discount-line rule 5).
+function stayDiscountShapeError(body) {
+  const { stayDiscountValue: value, stayDiscountMode: mode, stayDiscountLabel: label } = body || {};
+  const notSent = (field) => field === undefined || field === null;
+  if (!notSent(value) && !(typeof value === 'string' || (typeof value === 'number' && Number.isFinite(value)))) return ERROR_NOT_A_NUMBER;
+  if ((!notSent(mode) && typeof mode !== 'string') || (!notSent(label) && typeof label !== 'string')) return ERROR_STAY_DISCOUNT_SHAPE;
+  return null;
+}
+
 const STAY_MONEY_FIELDS = [
   'customPrice', 'depositAmount', 'depositAmountOverride', 'complementAmountOverride',
   'endOfStayComplementAmountOverride', 'balanceAmount', 'cautionAmount', 'platformCommissionAmount',
@@ -93,6 +104,8 @@ function validateStayFinance(body, stored = null) {
   if (moneyError) return moneyError;
   // Devis-discount-line rule 9 — the label of the stay discount is 60 characters at most. Its value is the engine's to judge (rule 5):
   // the preview answers a refusal on the quote, the save refuses it with a 400.
+  const shape = stayDiscountShapeError(body);
+  if (shape) return shape;
   const label = body?.stayDiscountLabel;
   return typeof label === 'string' && label.trim().length > STAY_DISCOUNT_LABEL_MAX ? ERROR_STAY_DISCOUNT_LABEL : null;
 }
@@ -104,6 +117,7 @@ const FINANCE_ERROR_MESSAGES = {
   [ERROR_NEGATIVE_AMOUNT]: 'Un montant ne peut pas être négatif.',
   [ERROR_INVALID_PERCENTAGE]: 'Pourcentage invalide : entre 0 et 100.',
   [ERROR_GROSS_BELOW_NET]: 'Le brut ne peut pas être inférieur au solde.',
+  [ERROR_STAY_DISCOUNT_SHAPE]: 'Réduction sur le séjour invalide.',
   [ERROR_STAY_DISCOUNT_LABEL]: `Le libellé de la réduction fait ${STAY_DISCOUNT_LABEL_MAX} caractères au plus.`,
 };
 

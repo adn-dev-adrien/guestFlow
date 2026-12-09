@@ -2842,7 +2842,7 @@ function applyUpdate(req, res, pastUnlocked, {
   quote = quotePostProcessors.applySync({ engineInput, quote, calculate: calculateReservationQuote });
   if (quote.error) return res.status(quote.status || 400).json({ error: quote.error });
   // specs/devis/devis-discount-line.md rule 5 — a refused stay discount is never saved.
-  const stayDiscountRefused = stayDiscountRefusal(quote);
+  const stayDiscountRefused = stayDiscountRefusal(quote, { fromSale: Boolean(sale) });
   if (stayDiscountRefused) return res.status(400).json(stayDiscountRefused);
   // Rule 122 (loop t9 S9-2) — a sale on a stay whose open arrival complement the engine of today sets above the stored one (a stay priced before
   // 4.2.0): the note credit of a paid line offered or lowered never lands on that unstored part — the stay could not give it back, so the line
