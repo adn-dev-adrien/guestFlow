@@ -53,7 +53,8 @@ module.exports = defineConfig({
     storageState: path.join(__dirname, 'e2e', '.auth', 'admin.json'),
     actionTimeout: 5_000,
     navigationTimeout: 10_000,
-    trace: isCI ? 'on-first-retry' : 'retain-on-failure',
+    // `retries` is 0, so `on-first-retry` recorded nothing: the trace is kept for every failure, in CI too (specs/tech/e2e-playwright-smoke-suite.md rule 25).
+    trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
   },
   globalSetup: require.resolve('./e2e/global-setup.js'),

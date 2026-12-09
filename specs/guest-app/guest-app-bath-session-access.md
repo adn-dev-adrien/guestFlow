@@ -86,7 +86,7 @@ items are delivered only during their session — plus one more hour when the ne
     of its own: the same hero, the same top-card slot (« Ma séance » in place of the stay card), the same two-column grid
     on a tablet and centred grid on a wide screen, the same blocks — tiles, « Venir au domaine » (rule 10bis), « En cours »
     (the latest order), the booklet strip — and the same ended screen (`EndedHome`: the still, blurred home behind the
-    thank-you card), with the bath's words and its two actions (rule 11). The booklet strip shows only when the space's
+    thank-you card), with the bath's words and its two actions (rule 11). _(Amended 2026-12-09, Adrien, loop December R1, guest-app-bath-demo-4: the ended screen is the lodgings' farewell — no tab bar or rail — and shows the two actions plus « Infos pratiques » when the booklet module is on; see rule 11.)_ The booklet strip shows only when the space's
     « Infos pratiques » module is on in the Studio _(Adrien 2026-12-08)_, as a lodging's strip follows its booklet module.
     On a wide screen the tiles fill the row whatever their count — one or two tiles as three to five do (found on the bath, true of a lodging with few tiles). No activity suggestion, wifi or bath-planning card: those modules do not exist for a bath (rule 9). Summary:
     `docs/specs/2026-12-08-bath-home-shared-layout.html`.
@@ -108,7 +108,10 @@ items are delivered only during their session — plus one more hour when the ne
     passage au Domaine Solio. Revenez quand vous voulez, nous serons ravis de vous retrouver. ») with two actions
     _(Q4, Adrien 2026-12-07)_: « Offrir un bon cadeau » and « Réserver une autre séance », opening the website's
     gift-voucher page and nordic-bath page (URLs set in the Studio's bath space; an action whose URL is empty is not
-    shown). The booklet stays readable behind them.
+    shown). The booklet stays readable behind them. _(Amended 2026-12-09, Adrien — loop December R1, guest-app-bath-demo-4:)_
+    the ended screen is the lodgings' farewell in full: **no tab bar and no rail** (`hasEnded` also covers a session in mode
+    `ended`), and, when the space's booklet module is on (it is one of the two modules the `ended` phase keeps), a third
+    button « Infos pratiques » / « Practical info » opens the booklet, after the gift-voucher and booking actions.
 12. **Infos pratiques** _(Adrien 2026-12-07)_ = the booklet of the bath space: the Studio places existing booklet
     pages (the same page library as the lodgings) for the resource — how to come, parking, changing room and
     shower, the bath's rules, contacts. _(Q3, Adrien 2026-12-07)_ The bath space has **its own placements**
@@ -137,7 +140,8 @@ items are delivered only during their session — plus one more hour when the ne
 18. **Payment: card or on site** _(Adrien 2026-12-07)_. « Payer par carte » (Qonto link, 30 min, as a stay's card
     order) or « Régler sur place »: the lines join the booking's options on the fiche « Passage » in the
     « En fin de séance » bucket (`outside-booking-fiche-page.md` rules 36-38), settled at the departure SAS. The
-    wording never says « note ». A 0 € order is confirmed directly.
+    wording never says « note ». A 0 € order is confirmed directly. _(Loop December R1, 2026-12-09)_ The cart's other stay words are replaced too: « Plus aucune heure de livraison pendant votre séance. »
+    (`session.noDelivery`) and « Tout est offert : rien à payer. » (`session.free`), chosen wherever the cart already knows it is paying on the spot.
 
 ### 3.F One more hour
 
@@ -151,7 +155,8 @@ items are delivered only during their session — plus one more hour when the ne
     extended again on the same terms. _(Review fixes, 2026-12-07)_ A refusal met while writing the hour (the sale refused, the next slot taken in between) is an answer, never an exception: an on-site order is withdrawn,
     a paid card one becomes `paid_conflict` with its refund. A card extension remembers the end it was asked from (`fromEnd`): if the booking's end has moved when the payment lands (another hour taken
     on the spot), nothing is extended again and the order is `paid_conflict`. Moving an extended booking re-prices the whole new duration once: the extension lines are retired with the session lines, never kept
-    beside them (a paid extension line makes the move refuse, `BOOKING_PAID`).
+    beside them (a paid extension line makes the move refuse, `BOOKING_PAID`). _(Loop December R1, 2026-12-09)_ The hour is **offered and payable whatever the « Boutique » module**: the quote answers the
+    ways to pay (`canPayCard`, `noteLabel`) and the end hour in the guest's language (`untilLabel`), so the sheet never asks `/shop` (404 when the module is off or sells nothing in the app).
 
 ### 3.G Staff side and Studio
 
@@ -164,6 +169,12 @@ items are delivered only during their session — plus one more hour when the ne
     (a minute job and every read of the staff list; `cancelReason = 'session'`), so they are never « À préparer » for a session that is gone; the staff can withdraw such an order, but never an order of a booking that
     still stands, nor a card-paid one, whose lines and refund are on the fiche (`POST /api/guest-app/orders/:id/cancel` answers `ORDER_ON_FICHE` / `ORDER_PAID_BY_CARD`).
     The guest app says « À régler sur place » (timeline step, status), « Livrée pendant votre séance, … » (promise), « Mon bain » (tab title), and names a refused article.
+22. **Orders newest first** _(loop December R1, 2026-12-09)_. `GET /orders` lists the session's orders newest first, like a stay's and the demo's: « Commandes en cours » on the home is the latest one.
+23. **A card order paid late moves** _(loop December R1, 2026-12-09; bath = lodging, guest-app rule 35)_. When the payment lands after the order's delivery time (or too close to it for the lead), the order
+    moves to the next delivery time of the session (the stay's own `deliveryAfterPayment`, shared in `serviceHours`), the guest reads « Livraison décalée au … » (or « Livraison à convenir avec l'équipe » when
+    none is left before the end), and the staff push carries the new time.
+
+24. **« Envoyer la confirmation » goes through the booking's own owner** (added 2026-12-09, December loop). A booking made from the website is confirmed again as its order is (same calendar event `session-<ref>`, same history key and label « Confirmation de séance »); a booking made with a voucher use, through the voucher's own confirmation (`gift-voucher-use:<id>`, « Confirmation Mon bain »), so the guest's calendar never gets a second event and a move or an extension updates the one it has. Only a booking with neither (made by the team) is sent as `booking-<id>`, from the live slot; when it was paid with a voucher without a use, it leaves with the voucher's template and is labelled with that template's name « Confirmation Mon bain ». Test: `session-team-confirmation-resend.unit.test.js`.
 
 **Edge cases:**
 - Two bookings for the same e-mail → two links, two apps; nothing merges them.
@@ -212,7 +223,7 @@ stays as is).
 |---|---|---|---|
 | POST | `/public/v1/guest/sessions` | `{ sessionToken }` | as `{ stayToken }`; `kind: 'session'` |
 | GET | `/public/v1/guest/me/session` | — | `{ resourceName, date, startsAt, endsAt, people, state, extend: { offered, reason? } }` |
-| POST | `/public/v1/guest/session/extend/quote` | — | `{ lines, total }` or 409 `NEXT_HOUR_TAKEN` / `CLOSED` / `ENDED` |
+| POST | `/public/v1/guest/session/extend/quote` | — | `{ lines, total, totalLabel, endTime, untilLabel, canPayCard, noteLabel }` or 409 `NEXT_HOUR_TAKEN` / `CLOSED` / `ENDED` |
 | POST | `/public/v1/guest/session/extend` | `{ payment: 'card' \| 'onsite' }` | `{ order }` |
 | GET/POST | `/api/resource-bookings/:id/guest-link` | — / `{ regenerate }` | `{ url, qr }` or 409 with the reason |
 | POST | `/api/resource-bookings/:id/guest-link/send-confirmation` | — | `{ sent, email }` or 409 (`NO_EMAIL`, `TEMPLATE_DISABLED`, `CANCELLED`) |
@@ -256,6 +267,7 @@ rail layout. Wording: « Mon bain », « Ma séance », « Régler sur place »,
 Server — 77 tests in 13 files: `guest-session-link` (6), `guest-session-window` (5), `guest-session-come-to-estate` (5, rule 10bis), `guest-session-shop-bounds` (13), `guest-session-extend.api` (6, guest side of rule 19), `guest-session-orders-staff` (6, rule 21),
 `guest-session-booklet` (4, rules 12, 20), `guest-orders-rebuild` (5, with the empty-table counter) — all in `plugins/guest-app/tests/`; `guest-session-extend` (9, the booking side of rules 18-19: double billing, stale hour, refusals as answers, no-show) and
 `guest-session-operator-confirmation` (4, rule 4) in `plugins/hourly-resources/tests/`; `gate-keys-sessions` (7) in `plugins/gate-access/tests/`; `guest-session-email-link` (4, rule 3) and `session-paid-line-migration` (3, rule 4) in `src/tests/`.
+Loop December R1 (2026-12-09): server `guest-session-extend-shop-off` (2, rule 19), `guest-session-orders-newest-first` (1, rule 22), `guest-session-paid-late-delivery` (2, rule 23); guest `ExtendSheet.shop-off` (2), `CartPage.session-wording` (2, rule 18); guest `AppShell.session-ended` (4, rules 9bis, 11: no bar, third button).
 Guest app (Vitest) — `SessionCard.states` (4), `SessionHome.shared-layout` (6: rule 9bis — shared grid, « Commandes en cours », booklet strip follows the module, ended screen); server `guest-session-home-shared.unit` (2), `CartPage.session-delivery` (2), `App.session-title` (2). Admin client — `BathLinkDialog.bath-session` (4).
 
 ## 8. Out of scope

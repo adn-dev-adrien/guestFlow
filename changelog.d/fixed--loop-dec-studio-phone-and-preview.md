@@ -1,0 +1,1 @@
+- Studio: the Livret list no longer scrolls sideways on a phone; the bath's sample card prints the app's own labels (« 19 h–21 h », « Coming up »); a Studio tab left open across an update reloads once if a chunk is gone.

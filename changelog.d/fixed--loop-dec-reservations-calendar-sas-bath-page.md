@@ -1,0 +1,1 @@
+- The SAS « Bain nordique » page is read-only (no « Changer » / « Planifier ») when the guest app is not active.

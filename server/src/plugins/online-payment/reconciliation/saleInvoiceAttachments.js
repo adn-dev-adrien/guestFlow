@@ -130,10 +130,11 @@ function createSaleInvoiceAttachments({ db, issuer, invoiceOf, now = () => new D
   }
 
   async function attachInvoice({ invoiceId, transactionId, part = 'manual' }) {
-    // Rule 19 — either identifier finds the credit (the day's card batch now comes back as Qonto's UUID).
+    // Rule 19 — either identifier finds the credit (the day's card batch now comes back as Qonto's UUID); the row and the idempotency key
+    // then carry GuestFlow's id of it, the one `creditsOf` answers, so a later pass never joins the same PDF twice.
     const id = String(transactionId);
-    const tx = db.prepare('SELECT settledAt FROM bank_transactions WHERE id = ? OR qontoReference = ? OR qontoId = ? LIMIT 1').get(id, id, id);
-    const row = await attachOne({ invoiceId, transactionId, part, settledOn: tx ? day(tx.settledAt) : null });
+    const tx = db.prepare('SELECT id, settledAt FROM bank_transactions WHERE id = ? OR qontoReference = ? OR qontoId = ? LIMIT 1').get(id, id, id);
+    const row = await attachOne({ invoiceId, transactionId: tx ? String(tx.id) : transactionId, part, settledOn: tx ? day(tx.settledAt) : null });
     return { state: row.state, error: row.lastError };
   }
 

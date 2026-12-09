@@ -1,0 +1,1 @@
+- A whole-party breakfast order on a composed stay never lowers or re-prices a line that holds mornings (a line held at arrival no longer answers « STAY_NOT_WRITABLE »): the order bills only the extra people, and orders for the same number of people share one line.

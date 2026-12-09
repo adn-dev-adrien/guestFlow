@@ -55,7 +55,6 @@ test('rule 3: forged, expired, wrong or missing proofs are refused; rule 5: too 
   assert.equal(check({}, { ipKey: '90.12.77.31' }), 'forged', 'a challenge is spent from the address it was issued to');
   assert.equal(check({}, { now: T0 + 15 * 60 * 1000 + 1 }), 'expired');
   assert.equal(check({}, { now: T0 + 2999 }), 'tooFast');
-  assert.equal(challenge.verify({ secret: SECRET, challenge: c, nonce: 'zz-not-a-nonce', ipKey: '81.250.12.4', now: T0 + 5000 }).reason, 'wrong');
   let wrong = 0;
   while (challenge.leadingZeroBits(require('crypto').createHash('sha256').update(c.salt + wrong.toString(36)).digest()) >= 8) wrong += 1;
   assert.equal(challenge.verify({ secret: SECRET, challenge: c, nonce: wrong.toString(36), ipKey: '81.250.12.4', now: T0 + 5000 }).reason, 'wrong');

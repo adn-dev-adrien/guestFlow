@@ -33,7 +33,7 @@ if (requirePlugins(['domain-privatization', 'guest-app'])) {
   };
   const breakfast = (mornings, persons) => ({ lines: [{ kind: 'breakfast', id: BREAKFAST, mornings, time: '08:00', persons }] });
 
-  test('rule 3 — a breakfast for the whole party is not refused by the persons of one property\'s line: it joins the lead\'s line, raised to the party', async () => {
+  test('rule 3 — a breakfast for the whole party is not refused by the persons of one property\'s line: it is the lead\'s line for the party, the earlier mornings keep their persons', async () => {
     const id = privatization({
       mode: 'multi',
       options: [
@@ -48,10 +48,12 @@ if (requirePlugins(['domain-privatization', 'guest-app'])) {
       const ordered = await call('POST', ORDERS, { ...breakfast([isoPlus(1)], 10), payment: 'note' });
       assert.equal(ordered.status, 200, JSON.stringify(ordered.body));
       const after = lines(id, BREAKFAST);
-      assert.equal(after.length, 2, 'no third line: the order merged');
-      const lead = after.find((l) => Number(l.propertyId) === LEAD);
+      assert.equal(after.length, 3, 'the lead\'s line holds another morning for 6: the order\'s morning is a line of its own, for the party');
+      const lead = after.find((l) => Number(l.propertyId) === LEAD && l.cardPersons !== 10);
       const other = after.find((l) => Number(l.propertyId) === OTHER);
-      assert.equal(lead.quantity, 2, 'the lead\'s line took the new morning');
+      const party = after.find((l) => Number(l.propertyId) === LEAD && l.cardPersons === 10);
+      assert.equal(lead.quantity, 1, 'the lead\'s earlier morning stays at its 6');
+      assert.equal(party.quantity, 1, 'the order\'s morning, for 10');
       assert.equal(other.quantity, 1, 'the other property\'s line is left alone');
       const over = await call('POST', ORDERS, { ...breakfast([isoPlus(2)], 11), payment: 'note' });
       assert.equal(over.status, 400, 'more persons than the party is refused (personsOverParty)');
@@ -141,18 +143,19 @@ if (requirePlugins(['domain-privatization', 'guest-app'])) {
     });
   });
 
-  test('rule 3 — a lead line that follows the party (no stored persons, the usual converted devis) is raised to the party by the order', async () => {
+  test('rule 3 — a lead line that follows the party (no stored persons, the usual converted devis) keeps its earlier morning at the lead\'s people; the order\'s morning is a line of its own for the party', async () => {
     const id = privatization({ mode: 'multi', options: [{ optionId: BREAKFAST, propertyId: LEAD, quantity: 1 }] });
     db.prepare('UPDATE reservation_options SET cardPersons = NULL, cardOccurrences = ? WHERE reservationId = ? AND optionId = ?').run(dates([isoPlus(0)]), id, BREAKFAST);
     await withOrdering(id, async ({ call }) => {
       const ordered = await call('POST', ORDERS, { ...breakfast([isoPlus(1)], 10), payment: 'note' });
       assert.equal(ordered.status, 200, JSON.stringify(ordered.body));
-      const [line] = figures(id, BREAKFAST);
-      assert.deepEqual([line.cardPersons, line.billedUnits, line.totalPrice], [10, 20, 180], 'two mornings for the party');
+      const after = figures(id, BREAKFAST);
+      assert.equal(after.length, 2);
+      assert.deepEqual(after.map((l) => [l.mornings, l.billedUnits, l.totalPrice]), [[[isoPlus(0)], 6, 54], [[isoPlus(1)], 10, 90]], 'the earlier morning at the lead\'s 6, the new one for the party');
     });
   });
 
-  test('rule 3 — a morning the party takes is held by ONE line: the other property\'s line no longer holds it, the party is billed once', async () => {
+  test('rule 3 — a morning two lines already serve for the party between them (4 + 6) is billed once: the order adds and lowers nothing', async () => {
     const id = privatization({
       mode: 'multi',
       options: [
@@ -168,14 +171,13 @@ if (requirePlugins(['domain-privatization', 'guest-app'])) {
       const after = figures(id, BREAKFAST);
       const lead = after.find((l) => l.propertyId === LEAD);
       const other = after.find((l) => l.propertyId === OTHER);
-      assert.deepEqual(lead.mornings, [isoPlus(1)]);
-      assert.deepEqual(other.mornings, [isoPlus(3)], 'the other line keeps its other morning only');
-      assert.deepEqual([lead.cardPersons, lead.billedUnits, lead.totalPrice], [10, 10, 90]);
-      assert.deepEqual([other.billedUnits, other.totalPrice], [4, 36]);
+      assert.equal(after.length, 2);
+      assert.deepEqual([lead.mornings, lead.cardPersons], [[isoPlus(1)], 6]);
+      assert.deepEqual([other.mornings, other.cardPersons], [[isoPlus(1), isoPlus(3)], 4], 'the other line is untouched');
     });
   });
 
-  test('rule 3 — a line the release would empty (it cannot be removed from a stay in progress) keeps the morning for the party: still billed once', async () => {
+  test('rule 3 — a morning another property\'s line serves for 4 is completed for the 6 missing, on the lead\'s line: the party is billed once', async () => {
     const id = privatization({
       mode: 'multi',
       options: [
@@ -191,8 +193,9 @@ if (requirePlugins(['domain-privatization', 'guest-app'])) {
       const after = figures(id, BREAKFAST);
       assert.equal(after.length, 2);
       const other = after.find((l) => l.propertyId === OTHER);
-      assert.deepEqual(after.find((l) => l.propertyId === LEAD).mornings, [isoPlus(0)], 'the lead\'s line keeps its own morning and does not take this one');
-      assert.deepEqual([other.mornings, other.cardPersons, other.billedUnits, other.totalPrice], [[isoPlus(1)], 10, 10, 90], 'the party is billed once, on the line that kept the morning');
+      const lead = after.find((l) => l.propertyId === LEAD);
+      assert.deepEqual([other.mornings, other.billedUnits, other.totalPrice], [[isoPlus(1)], 4, 36], 'the other line is never raised nor lowered');
+      assert.deepEqual([lead.mornings, lead.billedUnits, lead.totalPrice], [[isoPlus(0), isoPlus(1)], 12, 108]);
     });
   });
 

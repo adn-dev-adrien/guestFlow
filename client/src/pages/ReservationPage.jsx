@@ -526,6 +526,7 @@ export default function ReservationPage() {
   const [excludeReservationIdForDevis, setExcludeReservationIdForDevis] = useState(null);
   const miniCenteredOnceRef = useRef(false);
   const manualDateInputChangeRef = useRef(false);
+  const arrivalEditRangeRef = useRef(null);
   const miniStripDateChangeRef = useRef(false);
   const initialPricingContextRef = useRef({ propertyId: null, startDate: '', endDate: '' });
   // The arrival a new fiche opened with but no departure (a new devis, a lone `?startDate=`): rule 24 completes it once the fiche is loaded.
@@ -536,6 +537,8 @@ export default function ReservationPage() {
   const savedCustomKeysRef = useRef(new Set());
   const frozenResourceUnitByQuantityRef = useRef({});
   const pricingQuoteRequestRef = useRef(0);
+  // Leaving the page drops the quote in flight and the one waiting its quiet moment (an answer landing after the page is gone has nothing to apply it to).
+  useEffect(() => () => { pricingQuoteRequestRef.current += 1; }, []);
   // The catalogue lines the live quote was asked with: what `applyQuoteToBaseline` reads to pair that quote's answer with the form. No
   // quote body is ever kept to be sent again (rule 94 reading, loop t17 UI17-1): every request builds its own at call time.
   const lastQuoteAskedLinesRef = useRef(null);
@@ -905,12 +908,17 @@ export default function ReservationPage() {
     propertyIds: minNightsPropertyIds(),
   });
 
+  // Composed-stay-solo-parity rule 12 — a composed stay's default times are the server's (the latest check-in, the earliest check-out of its properties), else the property's.
+  const quotedDefaults = stayComposed ? (pricingQuote || heldQuote) : null;
+  const stayDefaultCheckIn = (quotedDefaults && quotedDefaults.defaultCheckIn) || selectedProperty?.defaultCheckIn || '15:00';
+  const stayDefaultCheckOut = (quotedDefaults && quotedDefaults.defaultCheckOut) || selectedProperty?.defaultCheckOut || '10:00';
+
   const handleMiniDateClick = (dateStr) => {
     if (isReservationLocked || formReadOnly) return;
     miniStripDateChangeRef.current = true;
 
-    const defaultCheckIn = selectedProperty?.defaultCheckIn || '15:00';
-    const defaultCheckOut = selectedProperty?.defaultCheckOut || '10:00';
+    const defaultCheckIn = stayDefaultCheckIn;
+    const defaultCheckOut = stayDefaultCheckOut;
 
     if (!miniSelectionAnchor || miniSelectionAnchor === dateStr) {
       setMiniSelectionAnchor(dateStr);
@@ -947,17 +955,24 @@ export default function ReservationPage() {
     setMiniSelectionAnchor('');
   };
 
+  const endArrivalEdit = () => { arrivalEditRangeRef.current = null; };
+
   const handleManualDateInputChange = (changes) => {
     manualDateInputChangeRef.current = true;
     // specs/reservations/multi-property-stays.md rule 35 — an arrival picked on or after the departure carries the stay along: same number of nights.
-    const carriedDeparture = changes.startDate && form.startDate && form.endDate && changes.startDate >= form.endDate
-      ? { endDate: addDays(changes.startDate, Math.max(1, diffDays(form.startDate, form.endDate))) }
+    // The nights come from the range the fiche had when the arrival started being edited: a native date input fires a change per typed segment.
+    if (changes.startDate && !arrivalEditRangeRef.current && form.startDate && form.endDate) {
+      arrivalEditRangeRef.current = { nights: Math.max(1, diffDays(form.startDate, form.endDate)) };
+    }
+    const carriedDeparture = changes.startDate && form.endDate && changes.startDate >= form.endDate && arrivalEditRangeRef.current
+      ? { endDate: addDays(changes.startDate, arrivalEditRangeRef.current.nights) }
       : {};
+    if (changes.endDate) arrivalEditRangeRef.current = null;
     updateForm({
       ...changes,
       ...carriedDeparture,
-      checkInTime: selectedProperty?.defaultCheckIn || '15:00',
-      checkOutTime: selectedProperty?.defaultCheckOut || '10:00',
+      checkInTime: stayDefaultCheckIn,
+      checkOutTime: stayDefaultCheckOut,
     });
     clearDepartureNote();
     if (changes.startDate) proposeDeparture(changes.startDate);
@@ -3939,8 +3954,8 @@ export default function ReservationPage() {
     : '';
   const liveTimeConflictState = getTimeConflictState(form);
   const liveTimeConflictMessage = liveTimeConflictState.message;
-  const defaultCheckInTime = selectedProperty?.defaultCheckIn || '15:00';
-  const defaultCheckOutTime = selectedProperty?.defaultCheckOut || '10:00';
+  const defaultCheckInTime = stayDefaultCheckIn;
+  const defaultCheckOutTime = stayDefaultCheckOut;
   const quantityPersons = (Number(form.adults) || 1) + (Number(form.children) || 0) + (Number(form.teens) || 0);
   // Nights of the stay, used for the « ×N j. » hint on per-night options. A fiche can now show its
   // options BEFORE the dates are entered (« Nouveau devis » lands on a dateless form), so an invalid
@@ -4208,7 +4223,7 @@ export default function ReservationPage() {
     selectedProp, handleReservationPropertyChange,
     miniCalendarStart, setMiniCalendarStart, miniVisibleDays, reservations,
     editingReservationId, handleMiniDateClick, centerMiniCalendarOnRange,
-    arrivalMin, departureMin, departureMax, handleManualDateInputChange,
+    arrivalMin, departureMin, departureMax, handleManualDateInputChange, endArrivalEdit,
     datesUnavailableForProperty, datesUnavailableMessage, stayDatesHint, minNightsState, minNightsWarning,
     stayRuleNotes: pricingQuote?.stayRuleNotes || [],
     liveTimeConflictState, liveTimeConflictMessage, defaultCheckInTime, defaultCheckOutTime,

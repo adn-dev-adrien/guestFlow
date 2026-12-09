@@ -265,7 +265,7 @@
         // Switching to another campaign leaves this one: its abandon is reported first (rule 10).
         if (leaveHook) leaveHook();
         leaveHook = function () { feed({ type: 'leave' }); };
-        var touched = function (e) {
+        var onFunnelTouch = function (e) {
           try {
             var target = e.target && e.target.closest ? (e.target.closest('[data-gf-field]') || e.target) : e.target;
             var key = GF.funnel ? GF.funnel.fieldKey(target) : 'none';
@@ -278,10 +278,10 @@
             }
           } catch (err) { /* never in the way of a purchase */ }
         };
-        root.addEventListener('focusin', touched);
+        root.addEventListener('focusin', onFunnelTouch);
         // Safari gives no focus to a tapped checkbox or button: a click completes `focusin`.
         root.addEventListener('click', function (e) {
-          try { if (e.target && e.target.closest && e.target.closest('[data-gf-field]')) touched(e); } catch (err) { /* never in the way of a purchase */ }
+          try { if (e.target && e.target.closest && e.target.closest('[data-gf-field]')) onFunnelTouch(e); } catch (err) { /* never in the way of a purchase */ }
         });
       }
     } catch (e) { /* never in the way of a purchase */ }

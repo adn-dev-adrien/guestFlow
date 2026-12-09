@@ -94,9 +94,10 @@ export default function CartBody({ shop, inPanel = false }) {
   const zero = Boolean(quote) && quote.total === 0;
   const fresh = Boolean(quote) && !cart.quoting;
   const needsTime = Boolean(cart.delivery && cart.delivery.needed);
+  const onSite = Boolean(shop && shop.orderCollection === 'session');
   const why = blocked ? t('cart.blocked')
       : !online ? t('net.needed')
-        : needsTime && !cart.deliverAt ? t('cart.noDelivery')
+        : needsTime && !cart.deliverAt ? t(onSite ? 'session.noDelivery' : 'cart.noDelivery')
           : termsOpen ? t('cart.termsNeeded')
           : (shop && shop.open === false && shop.closedReason) || '';
   const pay = zero ? 'none' : payment;
@@ -193,9 +194,9 @@ export default function CartBody({ shop, inPanel = false }) {
         <span>{t('cart.total')}</span><b>{total}</b>
       </div>
       {cart.quoteError && cart.quoteError.code !== 'NETWORK' ? <Banner tone="bad" role="alert">{cart.quoteError.message || t('err.generic')}</Banner> : null}
-      {zero && !blocked ? <Banner tone="ok">{t('cart.free')}</Banner> : null}
-      {needsTime ? <DeliveryTimeChips delivery={cart.delivery} value={cart.deliverAt} onChange={cart.setDeliverAt} /> : null}
-      {!zero ? <PaymentChoice canNote={canNote} canCard={canCard} noteLabel={noteLabel} value={payment} onChange={setPayment} onSite={Boolean(shop && shop.orderCollection === 'session')} /> : null}
+      {zero && !blocked ? <Banner tone="ok">{t(onSite ? 'session.free' : 'cart.free')}</Banner> : null}
+      {needsTime ? <DeliveryTimeChips delivery={cart.delivery} value={cart.deliverAt} onChange={cart.setDeliverAt} onSite={onSite} /> : null}
+      {!zero ? <PaymentChoice canNote={canNote} canCard={canCard} noteLabel={noteLabel} value={payment} onChange={setPayment} onSite={onSite} /> : null}
       <TermsAcceptance required={termsRequired} accepted={(quote && quote.termsAccepted) || []} checked={ticked} onToggle={toggleTerms} />
       {why ? <p className="hint bad">{why}</p> : null}
       <button type="button" className="btn block" disabled={disabled} onClick={submit} aria-busy={busy || cart.quoting}>{cta}</button>

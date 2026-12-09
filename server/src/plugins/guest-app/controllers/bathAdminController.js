@@ -13,6 +13,7 @@ const QRCode = require('qrcode');
 const { modulesInputError, readModules, MODULES } = require('../bathModules');
 const { isUrl } = require('../models/bathSpacesModel');
 const { sessionLinkUrl } = require('../qrPoster');
+const { MISSING: MISSING_APP_ADDRESS } = require('../appAddress');
 
 const isObject = (v) => v && typeof v === 'object' && !Array.isArray(v);
 const idOf = (value) => (/^\d+$/.test(String(value)) && Number(value) > 0 ? Number(value) : null);
@@ -75,7 +76,7 @@ function buildBathAdminController({
     const space = bathSpaces().findEnabled(booking.resourceId);
     if (!space) return { status: 409, error: 'Cette ressource n’est pas dans l’application Mon bain.', code: 'SPACE_OFF' };
     const host = guestHost();
-    if (!host) return { status: 409, error: 'Il manque l’adresse de l’application (Paramètres › Intégrations).', code: 'NO_HOST' };
+    if (!host) return { status: 409, error: MISSING_APP_ADDRESS, code: 'NO_HOST' };
     return { booking, space, host };
   }
 

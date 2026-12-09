@@ -351,8 +351,8 @@ test('rule 24: a name refused for its characters and a malformed date get their 
   const r = await send(good({ firstName: 'Jean2', subject: 'group', arrival: '2026-13-45' }));
   assert.equal(r.status, 422);
   const byField = Object.fromEntries(r.body.error.details.map((d) => [d.field, d.message]));
-  assert.equal(byField.firstName, 'Des lettres, des espaces, des traits d’union ou des apostrophes uniquement.');
+  assert.equal(byField.firstName, 'Des lettres, des espaces, des traits d’union, des apostrophes ou des points uniquement.');
   assert.equal(byField.arrival, 'Cette date n’est pas valide.');
   const en = await send(good({ lastName: 'Smith (Jr)', language: 'en' }));
-  assert.equal(en.body.error.details[0].message, 'Letters, spaces, hyphens or apostrophes only.');
+  assert.equal(en.body.error.details[0].message, 'Letters, spaces, hyphens, apostrophes or dots only.');
 });

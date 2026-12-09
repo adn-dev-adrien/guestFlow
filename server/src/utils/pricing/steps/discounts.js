@@ -6,12 +6,12 @@
  */
 
 const { roundMoney, sumMoney } = require('../money');
-const { allocateDiscount } = require('../discounts');
+const { nightsAfterDiscount } = require('../discounts');
 
 const step = {
   id: 'discounts',
   requires: [
-    'accommodationAdjustedPrice', 'accommodationBaseTotal', 'baseAccommodationPrice', 'customFinalPrice',
+    'accommodationAdjustedPrice', 'accommodationBaseTotal', 'baseAccommodationPrice', 'composedStay', 'customFinalPrice',
     'extraGuestSurcharge', 'nightsFixedAmount', 'normalizedDiscountPercent', 'optionsTotal', 'pinnedAccommodation', 'resourcesTotal',
     'accommodationDiscountShareCents',
   ],
@@ -21,7 +21,7 @@ const step = {
   ],
   apply(ctx) {
     const {
-      accommodationAdjustedPrice, accommodationBaseTotal, baseAccommodationPrice, customFinalPrice,
+      accommodationAdjustedPrice, accommodationBaseTotal, baseAccommodationPrice, composedStay, customFinalPrice,
       extraGuestSurcharge, nightsFixedAmount, normalizedDiscountPercent, optionsTotal, pinnedAccommodation, resourcesTotal,
       accommodationDiscountShareCents,
     } = ctx;
@@ -31,10 +31,11 @@ const step = {
     const baseAccommodationAdjustedPrice = roundMoney(
       pinnedAccommodation != null
         ? pinnedAccommodation
-        : allocateDiscount({
-          discount: { percent: normalizedDiscountPercent, amount: nightsFixedAmount, customPrice: customFinalPrice, target: 'nights' },
+        : nightsAfterDiscount({
+          discount: { percent: normalizedDiscountPercent, amount: nightsFixedAmount, customPrice: customFinalPrice },
           accommodation: baseAccommodationPrice,
-        }).accommodation - accommodationDiscountShareCents / 100
+          composedStay,
+        }) - accommodationDiscountShareCents / 100
     );
     const accommodationDeltaType = accommodationAdjustedPrice < accommodationBaseTotal
       ? 'reduction'
@@ -45,10 +46,11 @@ const step = {
     // Engine price = what the pricing engine computes ignoring any manual override, so the client can
     // show the engine value alongside an overridden price. `finalPrice` stays the effective amount.
     const priceOverridden = pinnedAccommodation != null || Number.isFinite(customFinalPrice);
-    const engineAccommodationPrice = allocateDiscount({
-      discount: { percent: normalizedDiscountPercent, amount: nightsFixedAmount, target: 'nights' },
+    const engineAccommodationPrice = nightsAfterDiscount({
+      discount: { percent: normalizedDiscountPercent, amount: nightsFixedAmount },
       accommodation: accommodationBaseTotal,
-    }).accommodation - accommodationDiscountShareCents / 100;
+      composedStay,
+    }) - accommodationDiscountShareCents / 100;
     const engineFinalPrice = sumMoney([engineAccommodationPrice, extraGuestSurcharge, optionsTotal, resourcesTotal]);
 
     return {

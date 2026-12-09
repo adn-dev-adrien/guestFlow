@@ -18,7 +18,7 @@ const { fail, refusal } = require('../refusals');
 const { cardOn, shownModules, tilesOf } = require('../bathModules');
 const { resolveVisit } = require('../visitResolver');
 const { sessionLinkUrl } = require('../qrPoster');
-const { deliveryPicker, deliveryTimes } = require('../serviceHours');
+const { deliveryAfterPayment, deliveryPicker, deliveryTimes } = require('../serviceHours');
 
 const publicHttp = sdk.coreModule('publicHttp');
 const paymentProviders = sdk.coreModule('paymentProviders');
@@ -586,6 +586,7 @@ function buildBathSessionController({
     const notices = [];
     if (order.status === 'awaiting_payment') notices.push(T.awaitingCard);
     if (order.status === 'paid_conflict') notices.push(T.conflict);
+    if (order.deliverMoved && ['paid', 'confirmed'].includes(order.status)) notices.push(order.deliverAt ? T.moved(labels.momentLabel(order.deliverAt, lang)) : T.movedNone);
     return {
       id: order.id,
       ...(order.demo ? { demo: true } : {}),
@@ -604,7 +605,7 @@ function buildBathSessionController({
       fulfilment: 'delivery',
       promise: promised.promise,
       ...(promised.extraPromises.length ? { extraPromises: promised.extraPromises } : {}),
-      movedNotice: null,
+      movedNotice: promised.movedNotice,
       ...(notices.length ? { notices } : {}),
       ...(order.status === 'awaiting_payment' && order.paymentUrl && order.heldUntil && Date.parse(order.heldUntil) > now().getTime() ? { paymentUrl: order.paymentUrl } : {}),
       ...(order.status === 'abandoned' ? { cartLines: order.lines.filter((l) => l.kind === 'option').map((l) => ({ kind: 'option', id: l.id, quantity: l.quantity })) } : {}),
@@ -656,6 +657,15 @@ function buildBathSessionController({
     return publicHttp.ok(res, orderView(orders().findById(order.id), languageOf(req, null), req.guest.booking));
   }
 
+  /** The longest preparation lead of the staff-prepared options of an order. */
+  const leadOf = (order) => {
+    const leads = order.lines.filter((l) => l.kind === 'option' && l.needsStaff).map((l) => {
+      const found = items().get('option', l.id);
+      return found ? Number(found.item.leadMinutes) || 0 : 0;
+    });
+    return leads.length ? Math.max(...leads) : 0;
+  };
+
   /**
    * The order's side of its paid card link (`ctx.paymentBasket`): its lines join the booking under « En fin de séance », already paid, when they still can; else `paid_conflict`
    * and the money opens a refund obligation. An extension is judged again: the next hour may have been taken meanwhile.
@@ -674,7 +684,10 @@ function buildBathSessionController({
       if (order.status === 'cancelled') return conflict('commande annulée avant le paiement, commande non honorée');
       const written = commit(order, { paid: { amountCents: paidCents, paidAt: paidDate || (paidAt || '').slice(0, 10), source: `payment-link:${linkId}`, paymentLinkId: linkId } });
       if (!written.ok) return conflict('séance ou article plus disponible, commande non honorée');
-      orders().markPaid(order.id, { now: at, paidAt, deliverAt: order.deliverAt, deliverMoved: 0 });
+      const delivery = deliveryAfterPayment({
+        deliverAt: order.deliverAt, leadMinutes: leadOf(order), at, stay: pseudoStayOf(offer().sessionOf(order.resourceBookingId)), schedule: scheduleOf(at),
+      });
+      orders().markPaid(order.id, { now: at, paidAt, deliverAt: delivery.deliverAt, deliverMoved: delivery.moved ? 1 : 0 });
       outcome = { effect: 'guest-order-paid' };
       return null;
     })();
@@ -702,6 +715,9 @@ function buildBathSessionController({
       total: quoted.totalCents / 100,
       totalLabel: labels.priceLabel(quoted.totalCents / 100, lang),
       endTime: quoted.endTime,
+      untilLabel: clock(quoted.endTime, lang),
+      canPayCard: Boolean(paymentProviders.active()),
+      noteLabel: (PAY_WORDS[lang] || PAY_WORDS.fr).onSite,
     });
   }
 
@@ -741,4 +757,6 @@ function buildBathSessionController({
   };
 }
 
-module.exports = { buildBathSessionController, stateOf, countdownLabel };
+module.exports = {
+  buildBathSessionController, stateOf, countdownLabel, STATE_LABELS,
+};

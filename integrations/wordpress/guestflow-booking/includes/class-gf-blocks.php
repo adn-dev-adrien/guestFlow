@@ -177,7 +177,7 @@ final class GF_Blocks
                 'contactErrPhone' => __('Ce numéro ne ressemble pas à un téléphone : laissez-le vide si vous préférez.', 'guestflow-booking'),
                 'contactErrPast'  => __('Cette date est déjà passée.', 'guestflow-booking'),
                 'contactErrDeparture' => __('Le départ doit suivre l’arrivée.', 'guestflow-booking'),
-                'contactErrGuests' => __('Indiquez au moins une personne.', 'guestflow-booking'),
+                'contactErrGuests' => __('Entre 1 et 99 personnes.', 'guestflow-booking'),
                 'contactErrMessage' => __('Un petit mot, même court, et c’est parti.', 'guestflow-booking'),
                 'contactHintAbove' => __('Au-delà de %d, dites-nous en un peu plus dans le message : on regarde ensemble ce qui est possible.', 'guestflow-booking'),
                 'contactPlaceholderQuestion' => __('Votre question…', 'guestflow-booking'),

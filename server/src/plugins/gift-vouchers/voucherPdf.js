@@ -387,8 +387,22 @@ function drawLegalMention(sheet, F) {
 /** Rule 18 — « <company> · <town> · <department> »: the identity line of the foot. */
 const identityOf = (company) => [company.name, company.town, company.department].filter(Boolean).join(' · ');
 
+/**
+ * Rule 18c — a French number typed as digits reads in pairs (« 06 15 73 93 37 », « +33 6 15 73 93 37 »); anything else
+ * (any other or international number) is kept as typed, only its blanks collapsed.
+ */
+function phoneOf(raw) {
+  const text = String(raw || '').trim().replace(/\s+/g, ' ');
+  const digits = text.replace(/[\s.\-()]/g, '');
+  if (!/^[+\d\s.\-()]+$/.test(text)) return text;
+  if (/^0[1-9]\d{8}$/.test(digits)) return digits.replace(/(\d{2})(?=\d)/g, '$1 ');
+  const international = digits.match(/^(?:\+33|0033)([1-9]\d{8})$/);
+  if (international) return `+33 ${international[1][0]} ${international[1].slice(1).replace(/(\d{2})(?=\d)/g, '$1 ')}`;
+  return text;
+}
+
 /** Rule 18b — « <phone> · <email> », the company's contact under its identity; empty when the settings hold neither. */
-const contactOf = (company) => [company.phone, company.email].map((part) => String(part || '').trim()).filter(Boolean).join(' · ');
+const contactOf = (company) => [phoneOf(company.phone), company.email].map((part) => String(part || '').trim()).filter(Boolean).join(' · ');
 
 /** The height of the foot: the identity line, and the contact line under it when there is one. */
 const footRoomMm = (L, company) => L.footerLineMm + (contactOf(company) ? L.contactLineMm : 0);

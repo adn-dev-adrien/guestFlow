@@ -81,7 +81,7 @@ function register(ctx) {
     db: ctx.db, model: lazyModel, composer, availability: conversion, availabilityPreview,
   });
   ctx.staySave({
-    normalize: staySave.normalize, validate: staySave.validate, persist: staySave.persist, availability: staySave.availabilityRefusal,
+    normalize: staySave.normalize, validate: staySave.validate, persist: staySave.persist, availability: staySave.availabilityRefusal, propertyIds: staySave.propertyIds,
   });
   ctx.devisConversion(conversion);
   ctx.reservationBlock(id, staySave.block);

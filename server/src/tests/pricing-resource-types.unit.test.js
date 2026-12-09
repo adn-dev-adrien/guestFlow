@@ -128,14 +128,14 @@ test('hourly-scheduled resource → free first hour deducted once (property free
 });
 
 test('hourly-scheduled resource → an unusable session falls back to quantity pricing, never to nothing', { skip: skipWithout(['hourly-resources']) }, () => {
-  // A session below the minimum duration (a resource reconfigured under a saved booking, say) used to
-  // erase the line and its money. The hours it described were still sold, so they are billed as a
+  // A session the quote cannot read (no date) used to erase the line and its money. A session off the step, the hours or the minimum is no longer
+  // unusable: it is priced where it is (specs/resources/resource-hourly-scheduling.md rule 19, stay-session-off-grid-kept). The hours it described were still sold, so they are billed as a
   // bare quantity and re-placed during the arrival SAS
   // (specs/resources/hourly-resource-quantity-and-sas-scheduling.md §3.1 rule 2).
   const db = createDb();
   const quote = calculateReservationQuote({
     db, ...BASE,
-    selectedResources: [{ resourceId: 14, sessions: [{ date: '2026-07-11', start: '19:00', end: '19:30' }] }], // < 1 h
+    selectedResources: [{ resourceId: 14, sessions: [{ date: '', start: '19:00', end: '19:30' }] }], // no date
   });
   const line = quote.resourceLines.find((l) => l.resourceId === 14);
   assert.ok(line, 'the line must survive an unusable session');
@@ -148,7 +148,7 @@ test('hourly-scheduled resource → an explicit quantity wins over unusable sess
   const db = createDb();
   const quote = calculateReservationQuote({
     db, ...BASE,
-    selectedResources: [{ resourceId: 14, quantity: 3, sessions: [{ date: '2026-07-11', start: '19:00', end: '19:30' }] }],
+    selectedResources: [{ resourceId: 14, quantity: 3, sessions: [{ date: '', start: '19:00', end: '19:30' }] }],
   });
   const line = quote.resourceLines.find((l) => l.resourceId === 14);
   assert.equal(line.quantity, 3);

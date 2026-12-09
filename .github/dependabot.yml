@@ -14,6 +14,12 @@
 # facile à relire et à merger d'un bloc), tandis que chaque MAJEURE arrive SEULE — une majeure se
 # valide au cas par cas (breaking changes, module natif recompilé sur le Pi, outillage de test), elle
 # ne doit jamais être noyée dans un lot.
+#
+# Rythme (décidé le 2026-12-09, specs/tech/test-suite-overhaul.md règle 28) : les quatre apps qui se déploient
+# avec un plugin ou à part — guest-app (guest), guest-app (studio), control-plane (server et client) — arrivent en
+# lot MENSUEL, un groupe par dossier. Un lot touche le code d'un plugin : Claude le reprend, y ajoute le bump de version
+# du plugin et sa ligne de journal (check-plugin-versions), puis le pousse. La racine, `server/` et `client/`
+# gardent leur rythme hebdomadaire ; les actions GitHub restent mensuelles.
 
 # Les labels ci-dessous doivent EXISTER dans le dépôt, et Dependabot les compare à la casse près :
 # `dependencies`, `server`, `client`, `ci`. Un label absent n'est pas une erreur bloquante — la PR
@@ -45,8 +51,7 @@ updates:
   - package-ecosystem: npm
     directory: /server/src/plugins/guest-app/apps/guest
     schedule:
-      interval: weekly
-      day: monday
+      interval: monthly
       time: '06:00'
       timezone: Europe/Paris
     open-pull-requests-limit: 5
@@ -62,8 +67,7 @@ updates:
   - package-ecosystem: npm
     directory: /server/src/plugins/guest-app/apps/studio
     schedule:
-      interval: weekly
-      day: monday
+      interval: monthly
       time: '06:00'
       timezone: Europe/Paris
     open-pull-requests-limit: 5
@@ -113,8 +117,7 @@ updates:
   - package-ecosystem: npm
     directory: /control-plane/server
     schedule:
-      interval: weekly
-      day: monday
+      interval: monthly
       time: '06:00'
       timezone: Europe/Paris
     open-pull-requests-limit: 5
@@ -130,8 +133,7 @@ updates:
   - package-ecosystem: npm
     directory: /control-plane/client
     schedule:
-      interval: weekly
-      day: monday
+      interval: monthly
       time: '06:00'
       timezone: Europe/Paris
     open-pull-requests-limit: 5

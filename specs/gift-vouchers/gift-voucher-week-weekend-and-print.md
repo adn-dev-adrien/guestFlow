@@ -185,6 +185,10 @@ to eight per sheet, two-sided or folded.
     other alone; both missing → no line, and the foot keeps its single line. The line takes
     `contactLineMm` (3.5 mm) from the room of the small lines above the foot, which give way by their
     usual priority (rule 20).
+18c. **The phone is formatted by the server** (loop, 2026-12-09): a French number typed as digits (« 0615739337 »,
+    « 06.15.73.93.37 », « +33615739337 ») reads « 06 15 73 93 37 » / « +33 6 15 73 93 37 »; any other number
+    (international, with text) is kept as typed, blanks collapsed. One reading (`contactOf`) feeds the PDF and the
+    `contact` the website card prints.
 19. **Merchant card back** (owner, Q4–Q5):
     - title « Offrez un bon cadeau », subtitle « en quelques minutes, depuis votre téléphone »;
     - QR to `/<base>/offrir/<slug>`;
@@ -446,6 +450,7 @@ width; print dialog full screen with the preview under the fields.
   page count, refusals.
 - `server/src/plugins/gift-vouchers/tests/gift-voucher-card-backs.unit.test.js` — both backs and the front price drawn
   (text extraction), corner « Aucun ».
+- `server/src/plugins/gift-vouchers/tests/gift-voucher-back-contact-phone.unit.test.js` — rule 18c: the phone's formatting.
 - `server/src/plugins/gift-vouchers/tests/gift-voucher-back-contact.unit.test.js` — rule 18b: the contact line under the identity on both backs, one part alone, none without either,
   the site's back sends it.
 - `gift-voucher-merchant-link-whole.unit.test.js` (rule 19, a 97-character link prints whole) and `gift-voucher-period-hint-holidays.unit.test.js` (rule 11, the week hints name the holidays).

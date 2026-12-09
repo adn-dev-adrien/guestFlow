@@ -35,7 +35,11 @@ function createConversion({ db, model, resourceBookings = () => sdk.core.resourc
       if (!refusal) return;
       const propertyName = names.get(propertyId) || '';
       const holders = holdersOn(propertyId, event);
-      if (!holders.length) taken.push({ propertyId, propertyName, reservationId: null, label: refusal.error, startDate: event.startDate, endDate: event.endDate });
+      if (!holders.length) {
+        taken.push({
+          propertyId, propertyName, reservationId: null, label: refusal.error, startDate: event.startDate, endDate: event.endDate, ...(refusal.code === 'CLOSURE_COVERS_DATE' ? { closed: true } : {}),
+        });
+      }
       holders.forEach((stay) => {
         const found = label.get(Number(stay.id)) || {};
         const guest = [found.firstName, found.lastName].filter(Boolean).join(' ');
@@ -73,7 +77,11 @@ function createConversion({ db, model, resourceBookings = () => sdk.core.resourc
     const sessions = event.mode === 'multi' ? [] : outsideBookings(event);
     if (!properties.length && !sessions.length) return null;
     const parts = [];
-    if (properties.length) parts.push(`${plural(new Set(properties.map((p) => p.propertyId)).size, 'logement pris', 'logements pris')} par une autre réservation`);
+    // A closure is named as one, never as another reservation (rule 10).
+    const closed = new Set(properties.filter((p) => p.closed).map((p) => p.propertyId));
+    const taken = new Set(properties.filter((p) => !p.closed).map((p) => p.propertyId));
+    if (taken.size) parts.push(`${plural(taken.size, 'logement pris', 'logements pris')} par une autre réservation`);
+    if (closed.size) parts.push(`${plural(closed.size, 'logement fermé', 'logements fermés')}`);
     if (sessions.length) parts.push(`${plural(sessions.length, 'séance extérieure', 'séances extérieures')} pendant l’événement`);
     return {
       status: 409,

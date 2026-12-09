@@ -1,0 +1,1 @@
+- A crafted request can no longer store a stay discount from a boolean or an array: the value, mode and label of the stay discount must be a number or text, otherwise the save is refused.

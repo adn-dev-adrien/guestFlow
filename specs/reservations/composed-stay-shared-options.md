@@ -6,7 +6,7 @@
 | **Branch** | `feature/composed-stay-shared-options` |
 | **Created** | 2026-11-30 |
 | **Author** | Adrien |
-| **Related PR** | (link once opened) |
+| **Related PR** | [#1162](https://github.com/adn-dev-adrien/guestFlow/pull/1162) |
 | **Mock-up** | [`docs/specs/2026-11-30-composed-stay-shared-options.html`](../../docs/specs/2026-11-30-composed-stay-shared-options.html) |
 | **Amends** | [`multi-property-stays.md`](multi-property-stays.md) rules 4, 15–17, 21 and §8 (« Linen counts per property » leaves Out of scope) · [`DESIGN.md`](../../DESIGN.md) § Typography |
 | **Depends on** | `fix/composed-stay-baby-beds` (multi-property-stays rule 32, another session). Implementation starts from `master` **after** that branch is merged: both touch the plugin's migrations and the property tile. |

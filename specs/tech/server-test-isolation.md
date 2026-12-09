@@ -610,6 +610,31 @@ being on the preload's lists fails the run once the suite executes the read (rul
     11 November, so a day-of-week or public-holiday rule cannot hide in it. Tests: `gift-voucher-english-answers.unit.test.js`,
     `finance-data-checks.hidden-tax.unit.test.js`, `finance-data-checks.accepted-tax.unit.test.js` (its stays were on `today + 500` and `+520`, so 31 December fell between them on 20 days of every year, first 2027-07-29 to 2027-08-17: loop r4 suites-ci-10, 2026-11-29; now anchored on a month), `resource-occupancy-conflicts.unit.test.js` (rule 25 cases). Round 5 (suites-ci-13..15, 2026-11-29): `domain-privatization-tourist-tax-report.unit.test.js` reads the month of a stay's LAST NIGHT (`addDaysToIsoDate(endDate, -1)`, the report's own rule), not of its departure day — it was red on the six days of each month where `today + 402 + 7·slot` falls on the 1st; a fixture that books an evening on a far-year day takes it from `farDay()` (`tests/farYearFixture.js`: the first Tuesday on or after 10 February of `FAR_YEAR`, `farDay(±1)` the Monday / Wednesday) — a fixed `FAR_YEAR-02-13` fell on a weekend from 2028 and the external grid sells no weekend evening (`session-move-lock-booking`, `booking-vat-standalone`, `resource-booking-preview`, `resource-bookings-model`, the `standaloneBookingFixture` / `visitFixture` families); a suite whose database freezes the clock (`vatRegimeGoldenFixture`, 2027-10-20) derives its year from THAT clock (`booking-vat-standalone`: `new Date().getFullYear() + 1` after the build, as the 5-year horizon reads the frozen clock); and the E2E `plugins/domain-privatization.spec.js` picks its event as the first 20 June / 20 September at least 60 days ahead and 6 days before the website's booking horizon (today + 12 months), so it holds every day of the year.
 
+26. **A new test is deterministic by construction, and CI's network steps retry once** (loop-dec `ci-stability`, 2026-12-09, from the CI flake
+    diagnosis of 2026-11-20 → 12-09: 81 failing attempts, 36 of them flakes born in tests added the same week). Six durable rules:
+    (a) **a wrong proof-of-work nonce is searched, never written**: a fixed string such as `'wrong'` passes the challenge one time in
+    2^difficulty (1/256 at difficulty 8, 1/4 096 at 12); `giftVoucherFixtures.wrongNonce(challenge)` walks the nonces until one fails, and the
+    stray `'zz-not-a-nonce'` case of `public-request-challenge` is gone (the searched `wrong` beside it already covered it);
+    (b) **a Testing Library test waits for what lands in an effect**: a document title or a control's enabled state is read through
+    `waitFor` / `findBy*` / `toBeEnabled`, never synchronously after the render (`App.session-title`, `FinanceSection.single-arrival-payment`,
+    rule 23's pattern);
+    (c) **the fiche cleans up its quote on unmount**: `ReservationPage` bumps its quote request counter when it unmounts, so the quote waiting its
+    quiet moment is never asked and an answer or refusal landing after the page is gone is dropped (it surfaced as an unhandled rejection after
+    jsdom teardown, failing a shard whose 1 873 tests passed);
+    (d) **the guest app's vitest config carries the client suite's harness**: `testTimeout: 30000`, `mockReset: true`, Testing Library's
+    `asyncUtilTimeout: 5000` and an `npm run test:shuffle` script (rules 17 and 21 for the guest app: it produced 15 of the 21 UI-race reds);
+    (e) **every `actions/setup-node` step of a job that installs caches npm from exactly the lockfiles that job installs** (`cache: npm` and a
+    `cache-dependency-path` list of those lockfiles, amended 2026-12-09 after the verifier: the glob `'**/package-lock.json'` gave all 17 steps ONE
+    key, so the first job to finish saved `~/.npm` and every later one got an exact hit, never saved, and still downloaded from the registry — the
+    EIDLETIMEOUT exposure the cache was meant to remove). A job that installs nothing (`spec-rules`, the nightly `list`) has **no** `cache`: its
+    post step would save an almost empty `~/.npm` or fail with « Path Validation Error », and a failed `list` would skip the whole matrix. Also
+    **`npm ci` and
+    `npx playwright install --with-deps` go through `scripts/ci-retry.sh`**, which runs the command once more after 15 s when it failed — these two
+    steps only talk to the registry and the apt mirrors, so a retry never replays a real test failure into a green. Nothing else is retried;
+    (f) the removal matrix's issue follows the nightly's result (specs/plugins/plugin-removal-resilience.md rule 30).
+    Tests: `gift-vouchers/tests/proof-wrong-nonce.unit.test.js`, `ci-workflow-hardening.unit.test.js`, `ReservationPage.quote-unmount.test.jsx` (red before the
+    fix), `App.session-title.test.jsx`, `FinanceSection.single-arrival-payment.test.jsx`.
+
 **Edge cases:**
 - A targeted `node --test <file>` used to open and migrate `server/guestflow.db` for 389 test files (audit R2,
   2026-10-29); rule 4 closes that. Rule 3 stays as the explicit guard of the three first offenders.

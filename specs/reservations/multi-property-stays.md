@@ -6,7 +6,7 @@
 | **Branch** | `feature/multi-property-stays` |
 | **Created** | 2026-11-29 |
 | **Author** | Adrien |
-| **Related PR** | (link once opened) |
+| **Related PR** | [#1151](https://github.com/adn-dev-adrien/guestFlow/pull/1151) |
 | **Mock-up** | [`docs/specs/2026-11-29-multi-property-stays.html`](../../docs/specs/2026-11-29-multi-property-stays.html) · baby beds per property: [`docs/specs/2026-11-30-composed-stay-baby-beds.html`](../../docs/specs/2026-11-30-composed-stay-baby-beds.html) |
 | **Amends** | [`domain-privatization.md`](domain-privatization.md) (entry, page layout, price, options, cleaning, caution) |
 
@@ -128,7 +128,7 @@ Rules are numbered here and keep their numbers. When this spec is implemented, `
 26. The minimum comes from the server: a new endpoint `GET /api/properties/min-nights?arrival=YYYY-MM-DD&propertyIds=1,2` answers `{ minNights, propertyId, propertyName, seasonLabel }`. The client never reads pricing rules.
 27. Nothing else changes: the « Séjour trop court » check after the quote, and « Forcer » on save, stay as they are. A privatization still only informs (privatization rule 15).
 34. **A new devis opens on today's arrival** (Adrien, 2026-12-07). « Nouveau devis » used to open without dates, and a privatization or a multi fiche shows no sleeping plan and no price until they are set. Its arrival is now today (the server's date, `useServerToday`), and rule 24 sets the departure once the fiche is loaded, then again when the operator picks « Privatisation du domaine » or « Plusieurs logements » (rule 24's re-application). Dates the entry point carries (the planning, `?startDate=`, a duplicated devis) are kept; a lone `?startDate=` gets its departure from rule 24 too. A new reservation still opens without dates.
-35. **An arrival past the departure carries the stay along** (Adrien, 2026-12-07). Since rule 34 a new devis already has a departure, and the arrival field was bounded by it: moving a 1–3 September stay to October was refused. The arrival field has no upper bound any more. An arrival picked **on or after** the departure moves the departure to keep the number of nights the stay had (1–3 September → arrival 1 October → departure 3 October). An arrival still before the departure leaves it where it is. Rule 24 then applies as usual: a carried stay shorter than the new arrival's minimum is lengthened. The planning strip (a click resets the stay to one night) is unchanged.
+35. **An arrival past the departure carries the stay along** (Adrien, 2026-12-07). Since rule 34 a new devis already has a departure, and the arrival field was bounded by it: moving a 1–3 September stay to October was refused. The arrival field has no upper bound any more. An arrival picked **on or after** the departure moves the departure to keep the number of nights the stay had (1–3 September → arrival 1 October → departure 3 October). An arrival still before the departure leaves it where it is. The number of nights is read **once, when the arrival field starts being edited** and kept until the field is left (a native date input fires a change per typed segment, so « 10 » then « 2027 » must not measure a stay already shortened or lengthened by the first segment; loop r1 reservations-calendar-sas-1, 2026-12-09); editing the departure ends it too. Rule 24 then applies as usual: a carried stay shorter than the new arrival's minimum is lengthened. The planning strip (a click resets the stay to one night) is unchanged.
 
 ### Per-property option state (added after the review of 2026-11-29)
 

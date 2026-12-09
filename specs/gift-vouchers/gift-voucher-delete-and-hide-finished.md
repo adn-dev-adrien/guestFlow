@@ -74,6 +74,11 @@ Those may already be in an export sent to the accountant.
     stays for a page with no voucher at all.
 16. A link to a deleted voucher (`/bons-cadeaux?bon=<id>`) answers `VOUCHER_NOT_FOUND`: the detail does not
     open and no « Réessayer » is offered (review, 2026-12-01).
+17. **The reason « Annuler le bon » is off comes from the server** (loop, 2026-12-09): the detail sends
+    `cancelHint` beside `deleteHint` — `null` while the voucher can be cancelled or is already cancelled, « Ce bon est
+    expiré : il ne peut plus être annulé. » for an expired voucher never used, « Ce bon a déjà servi : il ne peut plus
+    être annulé. » once a redemption exists — and the client prints it under the disabled button. An expired voucher
+    shown again by rule 9 therefore no longer reads « déjà servi ».
 
 **Edge cases:**
 - Cancelled voucher paid by link, refund not yet made → « Supprimer » disabled with its sentence; « Marquer
@@ -148,7 +153,7 @@ Validated on `docs/specs/2026-12-01-gift-voucher-delete-and-hide-finished.html`.
 
 ## 7. Test plan
 
-### Server unit tests (9)
+### Server unit tests (9 + 2)
 
 - `server/src/plugins/gift-vouchers/tests/gift-voucher-delete-and-hide-finished.unit.test.js`:
   - rules 1–2: deleting an active / started / exhausted / expired voucher → `VOUCHER_NOT_CANCELLED`; a
@@ -161,9 +166,11 @@ Validated on `docs/specs/2026-12-01-gift-voucher-delete-and-hide-finished.html`.
   - rules 9–12, 14: default list = active + started; `finished=1` adds the three others; `state=expired`
     ignores `finished`; `finishedCount` follows the search / campaign / kind; `outstandingCents` unchanged;
   - migration idempotent, existing rows not deleted.
+- `server/src/plugins/gift-vouchers/tests/gift-voucher-cancel-hint.unit.test.js` — rule 17: `cancelHint` is null, the expired sentence or the « déjà servi » sentence (2 tests).
 
-### Client tests (7 + 6)
+### Client tests (7 + 8)
 
+- `client/src/plugins/gift-vouchers/__tests__/GiftVoucherDetail.cancel-hint.test.jsx` — rule 17: the hint under « Annuler le bon » is the server's `cancelHint`.
 - `client/src/plugins/gift-vouchers/__tests__/GiftVouchersPage.finished-switch.test.jsx` — the switch, its
   count, hidden when a state is chosen, the empty state of rule 15 (with and without a search), the link to a deleted voucher (rule 16).
 - `client/src/plugins/gift-vouchers/__tests__/GiftVoucherDetail.delete.test.jsx` — the button replaces

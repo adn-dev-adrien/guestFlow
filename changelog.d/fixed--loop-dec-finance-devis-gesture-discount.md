@@ -1,0 +1,1 @@
+- A discounted stay's stored discount, its shares and « Hébergement » now follow every line gesture (Offert, remove, line discount, sale from the fiche); before, the sale detail and the stored summary showed stale figures.
