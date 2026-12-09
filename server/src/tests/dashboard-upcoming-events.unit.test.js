@@ -152,7 +152,7 @@ function controllerWith({ departures = [], arrivals = [], plugins, reception = f
 
 test('rules 1-2 — the stays of today and the plugins\' events are one list in the response, arrivals / departures gone', () => {
   const { body } = controllerWith({
-    departures: [{ id: 1, propertyName: 'Gîte', checkOutTime: '11:00' }],
+    departures: [{ id: 1, propertyName: 'Gîte', checkOutTime: '11:00', checkInDone: true }],
     arrivals: [{ id: 2, propertyName: 'Gîte', checkInTime: '15:00' }],
     plugins: () => [
       { key: 'bath-arrival', kind: 'arrival', date: TODAY, time: '13:00', pluginId: 'hourly-resources', place: 'Bain', done: false },
@@ -168,13 +168,13 @@ test('rules 1-2 — the stays of today and the plugins\' events are one list in 
 });
 
 test('rule 2 — stays are today\'s only: the stay events all carry today\'s date', () => {
-  const { body } = controllerWith({ departures: [{ id: 1, propertyName: 'A' }], arrivals: [{ id: 2, propertyName: 'B' }] });
+  const { body } = controllerWith({ departures: [{ id: 1, propertyName: 'A', checkInDone: true }], arrivals: [{ id: 2, propertyName: 'B' }] });
   assert.deepEqual(body.events.map((e) => e.date), [TODAY, TODAY]);
 });
 
 test('rule 5 — a stay ticked « Parti » or « Arrivé » goes after its day\'s pending events', () => {
   const { body } = controllerWith({
-    departures: [{ id: 1, propertyName: 'A', checkOutTime: '08:00', checkOutDone: true }],
+    departures: [{ id: 1, propertyName: 'A', checkOutTime: '08:00', checkOutDone: true, checkInDone: true }],
     arrivals: [{ id: 2, propertyName: 'B', checkInTime: '16:00', checkInDone: true }, { id: 3, propertyName: 'C', checkInTime: '20:00' }],
   });
   assert.deepEqual(keys(body.events), ['arrival-3', 'departure-1', 'arrival-2']);

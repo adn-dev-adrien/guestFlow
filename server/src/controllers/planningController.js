@@ -18,7 +18,7 @@ const { frenchDayLabel, toArrivalCard, toDepartureRow } = require('../utils/upco
 const { checkWindow, relativeLabel, windowDays, idsByDate } = require('../utils/planningDays');
 const { expandComposedStays } = require('../utils/composedStayCards');
 const stayComposers = require('../utils/stayComposers');
-const { arrangeDayEvents } = require('../utils/dayEvents');
+const { arrangeDayEvents, departureWaitsForArrival, staySasOf } = require('../utils/dayEvents');
 const { addDays } = require('../utils/dateDays');
 
 // Rules 2-3 — a stay shows on its own day; the plugins' events cover today and the 6 days after.
@@ -40,6 +40,7 @@ function buildController({
   detailOf = (id) => reservationsModel.getByIdWithDetails(id),
   today = getTodayIsoDate,
   dayEventsOfPlugins = (window) => require('../plugins/sdk/coreServices').dayEvents(window),
+  isSasLive = () => { try { return require('../plugins/sdk/registry').isLive('sas'); } catch { return false; } },
   composed = {
     displayOf: (ids) => stayComposers.displayOf(require('../database'), ids),
     nameOf: (id) => (require('../database').prepare('SELECT name FROM properties WHERE id = ?').get(Number(id)) || { name: `#${id}` }).name,
@@ -64,7 +65,8 @@ function buildController({
     /**
      * GET /api/planning/today (specs/planning/dashboard-upcoming-events.md rules 1-5, dashboard-planning-scroll.md rules 1-3): the home in
      * one call — `events`, today's stay departures and arrivals and what the plugins bring over the next days (the bath), in
-     * chronological order — and, when nobody arrives, the next arrival day.
+     * chronological order (a stay's departure only once its arrival is ticked, each tile carrying its `sas` button state:
+     * specs/planning/dashboard-events-fiche-and-sas.md rules 1, 5) — and, when nobody arrives, the next arrival day.
      */
     today(req, res) {
       const current = today();
@@ -84,17 +86,22 @@ function buildController({
           };
         }
       }
-      const stayEvent = (kind, timeField, defaultTime, doneField) => (reservation) => ({
-        key: `${kind}-${reservation.cardKey || reservation.id}`,
-        kind,
-        date: current,
-        time: reservation[timeField] || defaultTime,
-        done: Boolean(reservation[doneField]),
-        place: reservation.propertyName,
-        reservation,
-      });
+      const sasLive = Boolean(isSasLive());
+      const stayEvent = (kind, timeField, defaultTime, doneField) => (reservation) => {
+        const sas = staySasOf(reservation, kind, { sasLive });
+        return {
+          key: `${kind}-${reservation.cardKey || reservation.id}`,
+          kind,
+          date: current,
+          time: reservation[timeField] || defaultTime,
+          done: Boolean(reservation[doneField]),
+          place: reservation.propertyName,
+          reservation,
+          ...(sas && { sas }),
+        };
+      };
       const events = [
-        ...cardsOf(stays(departures, read)).cards.map(stayEvent('departure', 'checkOutTime', DEFAULT_CHECK_OUT, 'checkOutDone')),
+        ...cardsOf(stays(departures, read)).cards.filter((card) => !departureWaitsForArrival(card)).map(stayEvent('departure', 'checkOutTime', DEFAULT_CHECK_OUT, 'checkOutDone')),
         ...cardsOf(stays(arrivals, read)).cards.map(stayEvent('arrival', 'checkInTime', DEFAULT_CHECK_IN, 'checkInDone')),
         ...dayEventsOfPlugins({ from: current, to: addDays(current, PLUGIN_EVENTS_HORIZON_DAYS), reception }),
       ];
