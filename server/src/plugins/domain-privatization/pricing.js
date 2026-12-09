@@ -26,7 +26,7 @@ function displayFor(mode, names) {
   };
 }
 
-const { roundMoney, toCents, fromCentsStrict, allocateCents } = sdk.coreModule('money');
+const { roundMoney, toCents, fromCentsStrict } = sdk.coreModule('money');
 const { allocateDiscount } = sdk.coreModule('pricing');
 const { formatEuros } = sdk.coreModule('reservationLedger');
 
@@ -551,7 +551,8 @@ function createComposer({ db, model, schedule }) {
       const allocated = share > 0 ? negotiatedShares(weights, fromCentsStrict(share)) : null;
       let rows = taxRowsOf(allocated ? allocated.slice(0, priced.length) : null);
       if (frozen) {
-        const scaled = allocateCents(toCents(frozenTotal), rows.map((row) => toCents(row.share)));
+        // The plugin's own proration (the one the negotiated price uses): the SDK contract exposes no core allocator.
+        const scaled = negotiatedShares(rows.map((row) => toCents(row.share)), frozenTotal);
         if (scaled.some((cents) => cents > 0)) rows = rows.map((row, i) => ({ ...row, share: fromCentsStrict(scaled[i]), amount: fromCentsStrict(scaled[i]) }));
       }
       const lowered = { total: totalOf(rows), perProperty: rows };
