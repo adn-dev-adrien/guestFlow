@@ -90,6 +90,8 @@ session starts — at the same price the booking will carry once stored. The ope
     others, in time order (« 16:15 – 17:15 »). The operator's picker keeps its « enchaîne » label, for
     both chained starts; the flag is renamed `afterReset` → `chained` since it no longer means « after »
     only. The outside payloads do not carry it.
+11. **The stay engine prices the chained starts** (2026-12-09, loop Dec r1 hourly-resources-1). The stay's resource line (fiche, guest app order, SAS, session move) prices a session off the grid like the outside quote
+    of the same block (rule 6) and stores it exactly; no stay write drops a chained after or before start for its step or its opening (resource-hourly-scheduling rule 19).
 
 **Edge cases:**
 - Reset ends after the last start that fits before closing (a use ending 21:00, reset 15, 60-min

@@ -122,6 +122,7 @@ const { overpaymentContext, postesLeft } = require('../models/refundInputModel')
 const { readSplitReceived } = require('../utils/splitReceived');
 const { readComplementPaidSplit } = require('../utils/complementPaidSplit');
 const { firstSessionConflict, conflictError: sessionConflictError, sessionKey } = require('../utils/resourceSessionConflicts');
+const sessionPlacement = require('../utils/sessionPlacement');
 const sessionMoveLock = require('../utils/sessionMoveLock');
 const resourceOtherUsesModel = require('../models/resourceOtherUsesModel');
 const { formatCurrency } = require('../utils/devisHelpers');
@@ -508,6 +509,19 @@ function refuseSessionConflict(res, resources, reservationId = null, { judgeStor
   });
   if (!conflict) return true;
   res.status(409).json(sessionConflictError(conflict));
+  return false;
+}
+
+// specs/resources/resource-hourly-scheduling.md rule 19 — a NEW session the fiche posts must be a placement the planning offers (opening hours, step, minimum, grid or chained),
+// refused 400 `SESSION_OUT_OF_HOURS` rather than dropped by the quote; a stored session is kept as stored. Answers and returns false.
+function refuseMisplacedSession(res, resources, reservationId = null) {
+  const misplaced = sessionPlacement.firstMisplacedSession(resources, (resourceId) => resourceOtherUsesModel.placementSettings(resourceId), {
+    occupiedOn: (resourceId, date) => resourceOtherUsesModel.occupiedOn({ resourceId, date, excludeReservationId: reservationId }),
+    storedOf: (resourceId) => new Set(resourceOtherUsesModel.storedSessions({ reservationId, resourceId })
+      .map((s) => sessionPlacement.keyOf(s))),
+  });
+  if (!misplaced) return true;
+  res.status(400).json(sessionPlacement.refusalBody(misplaced));
   return false;
 }
 
@@ -1972,6 +1986,7 @@ function createStay(req, res) {
   const statementOptions = settleStatementOptions(engineInput, req.body.platformOptionsAmount);
   if (statementOptions.refusal) return res.status(400).json({ error: statementOptions.refusal.message, field: statementOptions.refusal.field, code: 'PLATFORM_OPTIONS_UNSETTLED' });
   if (!gateInsurance(res, engineInput, 0)) return;
+  if (!refuseMisplacedSession(res, engineInput.selectedResources)) return;
   if (!refuseSessionConflict(res, engineInput.selectedResources)) return;
   let quote = calculateReservationQuote(engineInput);
   // The insurance price a plugin sets (specs/plugins/plugins-phase-3b-neat.md rule 2): cache only — the
@@ -2815,6 +2830,7 @@ function applyUpdate(req, res, pastUnlocked, {
   const statementOptions = settleStatementOptions(engineInput, req.body.platformOptionsAmount);
   if (statementOptions.refusal) return res.status(400).json({ error: statementOptions.refusal.message, field: statementOptions.refusal.field, code: 'PLATFORM_OPTIONS_UNSETTLED' });
   if (!gateInsurance(res, engineInput, Number(id))) return;
+  if (!sale && !atArrival && !arrivalTimeChange && !refuseMisplacedSession(res, engineInput.selectedResources, Number(id))) return;
   if (!refuseSessionConflict(res, engineInput.selectedResources, Number(id))) return;
   if (!refuseLockedSessionMove(res, engineInput.selectedResources, Number(id), undefined, {
     // A guest's move names its own session: the ticks are placed already, and only the judged heating shift passes the lock.

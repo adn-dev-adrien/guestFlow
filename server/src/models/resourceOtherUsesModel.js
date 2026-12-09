@@ -73,6 +73,14 @@ function buildModel(database, { holds = liveHolds, now = () => new Date() } = {}
       return Number(row && row.turnoverMinutes) || 0;
     },
 
+    // The planning settings a new session of a scheduled hourly resource is judged on (utils/sessionPlacement.js); null for any other resource.
+    placementSettings(resourceId) {
+      if (!hasColumn('resources', 'showsPlanningCard')) return null;
+      const row = database.prepare("SELECT openTime, closeTime, slotDuration, minimumUsageMinutes, turnoverMinutes, showsPlanningCard FROM resources WHERE id = ? AND priceType = 'per_hour'")
+        .get(Number(resourceId));
+      return row && Number(row.showsPlanningCard) === 1 ? row : null;
+    },
+
     // The sessions this stay already has on the resource, as stored — those of every line that sold it (rule 85).
     storedSessions({ reservationId, resourceId }) {
       if (!reservationId || !hasColumn('reservation_resources', 'sessions')) return [];
