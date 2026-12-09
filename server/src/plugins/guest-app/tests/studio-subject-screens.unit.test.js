@@ -6,7 +6,9 @@ const { requirePlugins } = require('../../sdk/testing');
 
 if (!requirePlugins(['hourly-resources'])) return;
 
-const { startStudio, sell, addOption } = require('./studioFixtures');
+const {
+  startStudio, sell, addOption, setEstate,
+} = require('./studioFixtures');
 const registry = require('../../sdk/registry');
 
 const run = (body) => async () => {
@@ -33,10 +35,10 @@ test('rule 15: the sidebar lists the places — lodgings, then baths — then th
   assert.deepEqual([again.enabled, again.stateLabel], [true, null]);
 }));
 
-test('rules 3, 4, 6: a lodging’s Infos open on guest-app’s « Application » section, then the core’s Wifi and Contacts d’urgence', run(async ({ screen, fieldOf }) => {
+test('rules 3, 4, 6: a lodging’s Infos open on guest-app’s « Application » section, then the core’s Wifi and the estate’s Contacts, read-only', run(async ({ screen, fieldOf }) => {
   const { body } = await screen('lodging', 1, 'infos');
   assert.deepEqual([body.title, body.chip, body.save, body.preview, body.previewTitle], ['Infos du logement', 'La Granja', 'bar', 'home', 'Aperçu · La Granja']);
-  assert.deepEqual(body.sections.map((s) => [s.key, s.title]), [['enabled', 'Application clients pour ce logement'], ['presentation', 'Présentation'], ['wifi', 'Wifi'], ['contacts', 'Contacts d’urgence']]);
+  assert.deepEqual(body.sections.map((s) => [s.key, s.title]), [['enabled', 'Application clients pour ce logement'], ['presentation', 'Présentation'], ['wifi', 'Wifi'], ['contacts', 'Contacts']]);
   const [enabled, presentation, wifi] = body.sections;
   assert.equal(enabled.toggle, 'enabled');
   assert.match(enabled.description.off, /Retrouver mon séjour/);
@@ -53,10 +55,7 @@ test('rules 3, 4, 6: a lodging’s Infos open on guest-app’s « Application »
   assert.equal(fieldOf(body, 'wifi.password').constraints.maxLength, 128);
   assert.equal(fieldOf(body, 'wifi.note').constraints.maxLength, 200);
   const contacts = fieldOf(body, 'contacts');
-  assert.deepEqual([contacts.type, contacts.props.max, contacts.props.addLabel, contacts.props.fields.map((f) => [f.key, f.label, f.constraints.maxLength])], [
-    'rows', 10, 'Ajouter', [['name', 'Nom', 80], ['role', 'Rôle', 80], ['phone', 'Téléphone', 30]],
-  ]);
-  assert.equal(contacts.props.emptyNote, 'Aucun contact : la tuile Urgences ne s’affiche pas.');
+  assert.deepEqual([contacts.type, contacts.readOnly, contacts.value, contacts.link], ['readOnly', true, '—', { label: 'Modifier dans Réglages', to: '/settings/etablissement' }]);
 }));
 
 test('rules 3, 4: a bath’s Infos gain a Contacts section, and the end screen’s two addresses; no wifi, no name link', run(async ({ screen, fieldOf }) => {
@@ -65,7 +64,8 @@ test('rules 3, 4: a bath’s Infos gain a Contacts section, and the end screen�
   assert.equal(body.sections[0].offNote, 'Coupé : pas de lien, pas de clé de portail ajoutée, rien dans les e-mails.');
   assert.equal(fieldOf(body, 'heroMediaId').props.ratio, '3:2');
   assert.equal(fieldOf(body, 'name'), undefined);
-  assert.equal(fieldOf(body, 'contacts').props.emptyNote, 'Aucun contact : la tuile Urgences & contacts ne s’affiche pas.');
+  const contacts = fieldOf(body, 'contacts');
+  assert.deepEqual([contacts.type, contacts.value, contacts.link.to], ['readOnly', '—', '/settings/etablissement']);
   const gift = fieldOf(body, 'giftUrl');
   assert.deepEqual([gift.type, gift.label, gift.help], ['url', 'Adresse des bons cadeaux', '« Offrir un bon cadeau », sur l’écran de fin. Une adresse commençant par https://. Vide : l’action n’est pas proposée.']);
   assert.equal(fieldOf(body, 'bookUrl').label, 'Adresse de la réservation du bain');
@@ -74,10 +74,13 @@ test('rules 3, 4: a bath’s Infos gain a Contacts section, and the end screen�
 test('rules 4, 20: Modules is the module catalogue filtered by what the subject offers — the server’s labels, hints and icons, a locked module on, a missing prerequisite explained', run(async ({ screen, fieldOf }) => {
   const lodging = fieldOf((await screen('lodging', 1, 'modules')).body, 'modules');
   assert.equal(lodging.type, 'moduleList');
-  assert.deepEqual(lodging.value.map((m) => m.key), ['gate', 'wifi', 'shop', 'bath', 'soliomap', 'places', 'booklet', 'orders', 'contacts', 'home']);
+  assert.deepEqual(lodging.value.map((m) => m.key), ['gate', 'wifi', 'shop', 'bath', 'soliomap', 'places', 'comeToEstate', 'booklet', 'orders', 'contacts', 'home']);
   const booklet = lodging.value.find((m) => m.key === 'booklet');
   assert.deepEqual([booklet.label, booklet.labelEn, booklet.icon, booklet.locked, booklet.tile], ['Livret', 'Booklet', 'booklet', false, true]);
   assert.equal(lodging.value.find((m) => m.key === 'orders').tile, false, 'orders is the tab bar’s, never a tile');
+  const toEstate = lodging.value.find((m) => m.key === 'comeToEstate');
+  assert.deepEqual([toEstate.label, toEstate.on, toEstate.tile, toEstate.icon, toEstate.hint], ['Venir au domaine', true, false, 'directions', 'Une carte sur l’accueil, de deux jours avant l’arrivée jusqu’à l’arrivée. Pas de tuile.']);
+  assert.equal(toEstate.warning, 'Sans carte tant que le nom et la position manquent (Réglages › Établissement).', 'on, but no destination in Réglages');
   assert.equal(lodging.value.find((m) => m.key === 'contacts').label, 'Urgences & contacts', 'the server’s word, not the Studio’s « Urgences »');
   const shop = lodging.value.find((m) => m.key === 'shop');
   assert.equal(shop.warning, 'Sans tuile tant qu’aucun article n’est en vente.');
@@ -85,7 +88,7 @@ test('rules 4, 20: Modules is the module catalogue filtered by what the subject 
   assert.equal(lodging.props.offHint, 'Coupé pour ce logement.');
 
   const bath = fieldOf((await screen('bath', 5, 'modules')).body, 'modules');
-  assert.deepEqual(bath.value.map((m) => [m.key, m.on, m.locked]), [['session', true, true], ['gate', true, false], ['shop', true, false], ['booklet', true, false], ['orders', true, false], ['contacts', false, false]]);
+  assert.deepEqual(bath.value.map((m) => [m.key, m.on, m.locked]), [['session', true, true], ['gate', true, false], ['shop', true, false], ['comeToEstate', true, false], ['booklet', true, false], ['orders', true, false], ['contacts', false, false]]);
   assert.equal(bath.value.find((m) => m.key === 'booklet').label, 'Infos pratiques');
   assert.equal(bath.value.find((m) => m.key === 'contacts').warning, null, 'a module that is off warns of nothing');
   assert.equal(bath.props.offHint, 'Coupé pour ce bain.');
@@ -125,8 +128,7 @@ test('rules 3, 26: the establishment is a singleton of four screens, no chip, it
   assert.deepEqual(fieldOf(service, 'hoursScope').options.map((o) => o.label), ['Tous les logements', 'L\'Estiva', 'La Granja']);
   assert.deepEqual(fieldOf(service, 'weekly').props.days.map((d) => d.label), ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche']);
   const pratique = (await screen('establishment', 'main', 'pratique')).body;
-  assert.deepEqual(keys(pratique), ['estatePosition', 'arrivalName', 'arrivalPosition', 'arrivalGooglePlaceId', 'places']);
-  assert.match(pratique.sections[0].description, /15 km/);
+  assert.deepEqual(keys(pratique), ['places'], 'no destination and no estate position: they are GuestFlow’s (specs/guest-app/guest-app-establishment-contacts-and-directions.md rules 9-10)');
   const application = (await screen('establishment', 'main', 'application')).body;
   assert.deepEqual(keys(application), ['appName', 'guestHost', 'soliomapUrl', 'soliomapEmbed', 'maxOrderTotal', 'soliomapStatus', 'syncSoliomap', 'demoLink', 'posters']);
   assert.equal(fieldOf(application, 'appName').value, 'Domaine Solio');
@@ -139,12 +141,18 @@ test('rules 3, 26: the establishment is a singleton of four screens, no chip, it
 
 test('rule 9: the values come with the screen — what was saved is what the next read returns', run(async ({ screen, fieldOf, put }) => {
   const saved = await put('lodging', 1, 'infos', {
-    enabled: true, 'wifi.available': true, 'wifi.network': 'Granja', 'wifi.password': 'sapin42', 'wifi.note': 'Salon', contacts: [{ name: 'Adrien', role: 'Accueil', phone: '0600000000' }],
+    enabled: true, 'wifi.available': true, 'wifi.network': 'Granja', 'wifi.password': 'sapin42', 'wifi.note': 'Salon',
   });
   assert.equal(saved.status, 200);
   const { body } = await screen('lodging', 1, 'infos');
   assert.deepEqual([fieldOf(body, 'enabled').value, fieldOf(body, 'wifi.network').value, fieldOf(body, 'wifi.password').value, fieldOf(body, 'wifi.note').value], [true, 'Granja', 'sapin42', 'Salon']);
-  assert.deepEqual(fieldOf(body, 'contacts').value, [{ name: 'Adrien', role: 'Accueil', phone: '0600000000' }]);
+}));
+
+test('rule 5: the contacts of a lodging and of a bath are the estate’s list, one line each — « Nom · Rôle · Téléphone »', run(async ({ screen, fieldOf, db }) => {
+  setEstate(db, { contacts: [{ name: 'Adrien', role: 'Accueil', phone: '0600000000' }, { name: 'Voisin' }] });
+  const lodging = fieldOf((await screen('lodging', 1, 'infos')).body, 'contacts');
+  assert.deepEqual(lodging.value, ['Adrien · Accueil · 0600000000', 'Voisin']);
+  assert.deepEqual(fieldOf((await screen('bath', 5, 'infos')).body, 'contacts').value, ['Adrien · Accueil · 0600000000', 'Voisin']);
 }));
 
 test('edge cases: an unknown subject, instance or screen answers 404 with its code; a subject whose plugin is off answers SUBJECT_UNAVAILABLE', run(async ({ screen, call }) => {

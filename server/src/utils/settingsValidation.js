@@ -82,6 +82,55 @@ function validateHousePosition(value) {
   return geoPosition.normalise(value) === null ? geoPosition.POSITION_MESSAGE : null;
 }
 
+const MAX_GUEST_CONTACTS = 20;
+const CONTACT_LIMITS = Object.freeze({
+  name: 80, role: 80, phone: 30, whatsapp: 30, email: 120,
+});
+const PLACE_ID_REGEX = /^[A-Za-z0-9_-]{10,200}$/;
+
+/**
+ * specs/guest-app/guest-app-establishment-contacts-and-directions.md rule 2 — the contacts the guest app shows: 0 to 20 rows
+ * `{ name, role, phone, whatsapp, email }`, name required. → `{ contacts, errors }`: the cleaned list (trimmed, empty fields as '')
+ * and one message per refused field, keyed `guestContacts.<index>.<field>` on the SUBMITTED index (`guestContacts` for the list).
+ */
+function validateGuestContacts(input) {
+  const errors = {};
+  if (!Array.isArray(input)) return { contacts: [], errors: { guestContacts: 'Liste invalide.' } };
+  if (input.length > MAX_GUEST_CONTACTS) errors.guestContacts = `${MAX_GUEST_CONTACTS} contacts au plus.`;
+  const contacts = input.map((row, index) => {
+    const source = row && typeof row === 'object' && !Array.isArray(row) ? row : {};
+    const clean = {};
+    Object.keys(CONTACT_LIMITS).forEach((field) => {
+      const raw = source[field];
+      if (raw != null && typeof raw !== 'string') { errors[`guestContacts.${index}.${field}`] = 'Texte attendu.'; clean[field] = ''; return; }
+      const value = trimOrEmpty(raw);
+      clean[field] = value;
+      if (value.length > CONTACT_LIMITS[field]) errors[`guestContacts.${index}.${field}`] = `Au plus ${CONTACT_LIMITS[field]} caractères.`;
+    });
+    if (!clean.name && !errors[`guestContacts.${index}.name`]) errors[`guestContacts.${index}.name`] = 'Le nom est obligatoire.';
+    if (clean.email && !errors[`guestContacts.${index}.email`]) {
+      const mail = validateEmail(clean.email);
+      if (mail) errors[`guestContacts.${index}.email`] = mail;
+    }
+    return clean;
+  });
+  return { contacts, errors };
+}
+
+/** Rule 7 — the destination's name, as Google Maps spells it: ≤ 120, one line. → an error message or null. */
+function validateArrivalName(value) {
+  const v = trimOrEmpty(value);
+  if (v.length > MAX_DISPLAY_NAME_LENGTH) return `Au plus ${MAX_DISPLAY_NAME_LENGTH} caractères.`;
+  return validateHeaderSafeText(v);
+}
+
+/** Rule 7 — the optional Google place id of the destination. → an error message or null. */
+function validateGooglePlaceId(value) {
+  const v = trimOrEmpty(value);
+  if (v === '') return null;
+  return PLACE_ID_REGEX.test(v) ? null : 'Identifiant Google invalide (lettres, chiffres, - et _, 10 caractères au moins).';
+}
+
 function validateIban(value) {
   const v = stripWhitespace(value).toUpperCase();
   if (v === '') return null;
@@ -191,6 +240,10 @@ module.exports = {
   validateTvaIntracom,
   validateIban,
   validateHousePosition,
+  validateGuestContacts,
+  validateArrivalName,
+  validateGooglePlaceId,
+  MAX_GUEST_CONTACTS,
   validateBic,
   validateQuoteValidityDays,
   validateBookingHorizonMonths,

@@ -58,7 +58,7 @@ const DEFAULT_APP_NAME = 'Domaine Solio';
 function buildSessionController({
   lodgings, sessions, stays, stayLinks, orders, guestSession, soliomapUrl, soliomapFeed, now, readGateUrl = gate.keyUrlOf, readGateStart = gate.keyStartOf,
   demoLinks = () => ({ findLiveByToken: () => null }),
-  appName = () => null, soliomapEmbed = () => false, bathCards = () => [], arrivalCard = () => null, estateCard = () => null, homeReady = () => false, publishedPlaces = () => 0,
+  appName = () => null, soliomapEmbed = () => false, bathCards = () => [], arrivalCard = () => null, estateCard = () => null, homeReady = () => false, destinationSet = () => false, publishedPlaces = () => 0,
   pending = () => null, shareUrl = () => null, visitKeys = () => [], visitMe = () => null, demoBlock = () => ({}), bathSpaces = () => ({ findEnabled: () => null }),
 }) {
   function factsOf(lodging) {
@@ -68,6 +68,7 @@ function buildSessionController({
       wifiConfigured: lodging.wifi.available && lodging.wifi.network !== '',
       soliomapUrl: soliomapUrl(),
       contactCount: lodging.contacts.length,
+      destination: destinationSet(),
       homeReady: homeReady(lodging.propertyId),
       publishedPlaces: publishedPlaces(),
     };

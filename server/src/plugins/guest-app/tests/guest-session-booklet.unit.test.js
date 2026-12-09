@@ -74,7 +74,7 @@ test('rule 20: the Studio lists the spaces and saves one — switch, modules, ad
   if (!ctx.db.prepare('PRAGMA table_info(resources)').all().some((c) => c.name === 'sellableExternally')) ctx.db.exec('ALTER TABLE resources ADD COLUMN sellableExternally INTEGER DEFAULT 0');
   ctx.db.prepare('UPDATE resources SET sellableExternally = 1 WHERE id = ?').run(RESOURCE_ID);
   const list = await ctx.call('GET', `${ADMIN}/bath-spaces`, null, NO_COOKIE);
-  assert.deepEqual(list.body.spaces.map((s) => [s.resourceId, s.name, s.enabled, s.modules.map((m) => m.key)]), [[RESOURCE_ID, 'Bain nordique', true, ['session', 'gate', 'shop', 'booklet', 'orders', 'contacts']]]);
+  assert.deepEqual(list.body.spaces.map((s) => [s.resourceId, s.name, s.enabled, s.modules.map((m) => m.key)]), [[RESOURCE_ID, 'Bain nordique', true, ['session', 'gate', 'shop', 'comeToEstate', 'booklet', 'orders', 'contacts']]]);
   const modules = list.body.spaces[0].modules.map(({ key, on }, order) => ({ key, on: key === 'gate' ? false : on, order }));
   const saved = await ctx.call('PUT', `${ADMIN}/bath-spaces/${RESOURCE_ID}`, { modules, giftUrl: 'https://site.example.test/bons', bookUrl: '' }, NO_COOKIE);
   assert.equal(saved.status, 200, JSON.stringify(saved.body));
@@ -84,6 +84,7 @@ test('rule 20: the Studio lists the spaces and saves one — switch, modules, ad
     [{ giftUrl: 'http://not-https.example' }, 'L’adresse doit commencer par https://.'],
     [{ enabled: 'yes' }, 'Préciser si l’espace est dans l’application.'],
     [{ price: 1 }, 'Champ inconnu.'],
+    [{ contacts: [{ name: 'Accueil' }] }, 'Champ inconnu.'],
   ];
   for (const [body, message] of refused) {
     const out = await ctx.call('PUT', `${ADMIN}/bath-spaces/${RESOURCE_ID}`, body, NO_COOKIE);

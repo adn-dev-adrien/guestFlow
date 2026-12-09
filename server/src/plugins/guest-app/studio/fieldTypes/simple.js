@@ -5,7 +5,7 @@
  * `validate(def, value, frame, path)` → `{ value }` (the normalised value to store) or `{ errors: { [path]: message } }`. A message names its field by its label.
  */
 
-const { textOf } = require('../util');
+const { getPath, textOf } = require('../util');
 
 const HTTPS = /^https:\/\/[^\s]{1,300}$/;
 const label = (def, frame) => textOf(def.label, frame) || def.key;
@@ -115,10 +115,24 @@ const switchType = {
   },
 };
 
+/** « Nom · Rôle · Téléphone » — one line of the shared contacts a place shows read-only. */
+const contactLine = (contact) => [contact.name, contact.role, contact.phone].filter(Boolean).join(' · ');
+
 const readOnly = {
   type: 'readOnly',
   saveable: false,
   validate: () => ({ skip: true }),
+  /**
+   * `lines: 'contacts'` (specs/guest-app/guest-app-establishment-contacts-and-directions.md rule 5) draws the GuestFlow contact list the place reads, one line per contact,
+   * « — » when there is none; any other readOnly field shows the stored value of its key.
+   */
+  read(def, frame) {
+    if (def.lines === 'contacts') {
+      const rows = Array.isArray(frame.stored.contacts) ? frame.stored.contacts : [];
+      return rows.length ? rows.map(contactLine) : '—';
+    }
+    return getPath(frame.stored, def.key);
+  },
 };
 
 const action = {

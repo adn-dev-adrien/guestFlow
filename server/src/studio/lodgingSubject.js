@@ -1,13 +1,14 @@
 /**
  * The lodging, a Studio subject declared by the core (specs/guest-app/guest-app-studio-subject-interface.md rule 3): one instance per property, a `stay` card, the modules guest-app
- * offers a lodging, and the Infos sections « Wifi » and « Contacts d'urgence ». Registered at boot through the same path as a plugin's subject (`studioSubjects.registerCore`).
+ * offers a lodging, and the Infos sections « Wifi » and « Contacts » (the estate's, read-only: specs/guest-app/guest-app-establishment-contacts-and-directions.md rule 5). Registered at boot through the same path as a plugin's subject (`studioSubjects.registerCore`).
  *
- * The values (the switch, the home photo, the modules, the wifi, the contacts) are stored by guest-app's engine; only this declaration is the core's.
+ * The values (the switch, the home photo, the modules, the wifi) are stored by guest-app's engine; only this declaration is the core's.
  */
 
 const registry = require('../plugins/sdk/registry');
 
-const MODULES = Object.freeze(['gate', 'wifi', 'shop', 'bath', 'soliomap', 'places', 'booklet', 'orders', 'contacts', 'home']);
+const MODULES = Object.freeze(['gate', 'wifi', 'shop', 'bath', 'soliomap', 'places', 'comeToEstate', 'booklet', 'orders', 'contacts', 'home']);
+const NOT_TILES = ['orders', 'comeToEstate'];
 
 const stringField = (key, label, extra = {}) => ({
   key, type: 'text', label, ...extra,
@@ -30,7 +31,7 @@ function createLodgingSubject({ db }) {
         ? { datesLabel: '6 → 9 Nov.', partyLabel: '4 guests', statusLine: 'Day 2 of 3', nights: { done: 2, total: 3 }, progressLabel: 'Night 2 of 3' }
         : { datesLabel: '6 → 9 nov.', partyLabel: '4 personnes', statusLine: 'Jour 2 sur 3', nights: { done: 2, total: 3 }, progressLabel: 'Nuit 2 sur 3' }),
     },
-    modules: { offered: [...MODULES], locked: [], tiles: MODULES.filter((key) => key !== 'orders') },
+    modules: { offered: [...MODULES], locked: [], tiles: MODULES.filter((key) => !NOT_TILES.includes(key)) },
     capabilities: ['booklet', 'shop', 'smartHome'],
     application: {
       title: 'Application clients pour ce logement',
@@ -60,22 +61,14 @@ function createLodgingSubject({ db }) {
         },
         {
           key: 'contacts',
-          title: 'Contacts d’urgence',
+          title: 'Contacts',
           fields: [{
             key: 'contacts',
-            type: 'rows',
-            label: 'Contacts d’urgence',
-            rows: {
-              max: 10,
-              addLabel: 'Ajouter',
-              removeLabel: 'Retirer ce contact',
-              emptyNote: 'Aucun contact : la tuile Urgences ne s’affiche pas.',
-              fields: [
-                stringField('name', 'Nom', { constraints: { required: true, maxLength: 80, requiredMessage: 'Un contact est invalide.' } }),
-                stringField('role', 'Rôle', { constraints: { maxLength: 80 } }),
-                stringField('phone', 'Téléphone', { constraints: { maxLength: 30 }, props: { inputMode: 'tel' } }),
-              ],
-            },
+            type: 'readOnly',
+            label: 'Contacts',
+            lines: 'contacts',
+            help: 'Les mêmes pour tous les logements et le bain.',
+            link: { label: 'Modifier dans Réglages', to: '/settings/etablissement' },
           }],
         },
       ],

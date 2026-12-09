@@ -26,6 +26,10 @@ const MODULES = Object.freeze([
   {
     key: 'places', on: true, label: { fr: 'Pratique', en: 'Essentials' }, icon: 'places', hint: 'La carte des commerces, services et points de déchets autour du domaine, saisie dans Réglages › Pratique. Visible dès qu’un lieu est publié.', unmet: 'Sans tuile tant qu’aucun lieu n’est publié (Réglages › Pratique).',
   },
+  // specs/guest-app/guest-app-establishment-contacts-and-directions.md rule 11 — the home's « Venir au domaine » card has its own switch, whatever « Pratique » does; no tile.
+  {
+    key: 'comeToEstate', on: true, label: { fr: 'Venir au domaine', en: 'Getting to the estate' }, icon: 'directions', hint: 'Une carte sur l’accueil, de deux jours avant l’arrivée jusqu’à l’arrivée. Pas de tuile.', unmet: 'Sans carte tant que le nom et la position manquent (Réglages › Établissement).',
+  },
   {
     key: 'booklet', on: true, label: { fr: 'Livret', en: 'Booklet' }, icon: 'booklet', hint: 'Les pages publiées du livret de ce logement.', unmet: null,
   },
@@ -33,7 +37,7 @@ const MODULES = Object.freeze([
     key: 'orders', on: true, label: { fr: 'Mes commandes', en: 'My orders' }, icon: 'orders', hint: 'Un onglet « Commandes » et, sur l’accueil, les commandes en cours. Pas de tuile.', unmet: null,
   },
   {
-    key: 'contacts', on: false, label: { fr: 'Urgences & contacts', en: 'Emergency & contacts' }, icon: 'contacts', hint: 'Les contacts d’urgence des Infos du logement.', unmet: 'Sans tuile tant qu’aucun contact d’urgence n’est saisi dans les Infos du logement.',
+    key: 'contacts', on: false, label: { fr: 'Urgences & contacts', en: 'Emergency & contacts' }, icon: 'contacts', hint: 'Les contacts de Réglages › Établissement.', unmet: 'Sans tuile tant qu’aucun contact n’est saisi dans Réglages › Établissement.',
   },
   // specs/guest-app/guest-app-home-automation.md rule 17 — off until the operator configures it in Studio.
   {
@@ -45,7 +49,10 @@ const MODULE_KEYS = Object.freeze(MODULES.map((m) => m.key));
 
 // `orders` is reached from the tab bar and the home's « Commandes en cours » row: rule 10's six tiles do
 // not hold it.
-const NOT_A_TILE = new Set(['orders']);
+const NOT_A_TILE = new Set(['orders', 'comeToEstate']);
+
+// `comeToEstate` is a switch of the card the session carries (`cardOn`), never an entry of what a session shows: the payloads' `modules` do not list it.
+const CARD_ONLY = new Set(['comeToEstate']);
 
 // Rule 5 and rule 6: a visitor has no gate, no shop and no order. Rule 65 (2026-11-10): a pre-arrival guest uses the
 // shop, the bath and « Mes commandes » like a stay, from J-7; the gate stays the stay's.
@@ -67,6 +74,7 @@ const PREREQUISITES = Object.freeze({
   soliomap: (facts) => Boolean(facts.soliomapUrl),
   places: (facts) => Number(facts.publishedPlaces) > 0,
   contacts: (facts) => Number(facts.contactCount) > 0,
+  comeToEstate: (facts) => Boolean(facts.destination),
   home: (facts) => Boolean(facts.homeReady),
 });
 
@@ -96,6 +104,9 @@ function readModules(stored) {
   return list.map((m, order) => ({ ...m, order }));
 }
 
+/** specs/guest-app/guest-app-establishment-contacts-and-directions.md rule 12 — whether the lodging has the « Venir au domaine » card switched on (on by default). */
+const cardOn = (stored) => readModules(stored).find((m) => m.key === 'comeToEstate').on;
+
 // Rule 11bis — a shortcut into another module's pages exists only while that module is shown: the bath's
 // slots, quote and orders are the shop's.
 const SHORTCUT_OF = Object.freeze({ bath: 'shop' });
@@ -112,7 +123,7 @@ const { TIMED_KEYS } = require('./tileOpenings');
  */
 function classifiedModules(stored, facts, mode, openings = null) {
   return readModules(stored).flatMap(({ key, on }) => {
-    if (!on || (PREREQUISITES[key] && !PREREQUISITES[key](facts))) return [];
+    if (CARD_ONLY.has(key) || !on || (PREREQUISITES[key] && !PREREQUISITES[key](facts))) return [];
     const at = openings && TIMED_KEYS.includes(key) ? openings.at[key] : null;
     if (at && (mode === 'preArrival' || (mode === 'stay' && key === 'home'))) {
       if (openings.now >= at) return key === 'gate' ? [] : [{ key, state: 'open', opensAt: at }];
@@ -171,5 +182,5 @@ function modulesInputError(input) {
 }
 
 module.exports = {
-  MODULES, MODULE_KEYS, PREREQUISITES, defaultModules, modulesInputError, readModules, shownModules, tileEntries, tilesOf,
+  MODULES, MODULE_KEYS, PREREQUISITES, cardOn, defaultModules, modulesInputError, readModules, shownModules, tileEntries, tilesOf,
 };

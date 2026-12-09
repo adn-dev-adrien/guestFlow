@@ -654,7 +654,7 @@ withDemo('rule 18: the refusals of the demo follow the guest’s language', asyn
 test('rule 6: the migration rebuilds guest_sessions keeping its rows, accepts origin demo and adds the two columns; it runs twice without harm', () => {
   const Database = require('better-sqlite3');
   const old = new Database(':memory:');
-  MIGRATIONS.filter((m) => !['guest_app_demo_mode_v7', 'guest_orders_counter_floor_v5', 'guest_bath_session_v10', 'guest_demo_bath_v11'].includes(m.name)).forEach((m) => m.up(old));
+  MIGRATIONS.filter((m) => !['guest_app_demo_mode_v7', 'guest_orders_counter_floor_v5', 'guest_bath_session_v10', 'guest_demo_bath_v11', 'establishment_shared_facts_v1'].includes(m.name)).forEach((m) => m.up(old));
   old.prepare(`INSERT INTO guest_sessions (tokenHash, propertyId, reservationId, mode, origin, stayLinkId, createdAt, lastSeenAt, expiresAt)
     VALUES ('h1', 1, 7, 'stay', 'link', 3, 'c', 'l', 'e')`).run();
   assert.throws(() => old.prepare(`INSERT INTO guest_sessions (tokenHash, propertyId, mode, origin, createdAt, lastSeenAt, expiresAt)

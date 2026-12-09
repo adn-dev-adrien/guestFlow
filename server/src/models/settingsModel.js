@@ -47,6 +47,10 @@ const COLUMNS = [
   'companyName',
   'companyAddress',
   'companyPosition',
+  // specs/guest-app/guest-app-establishment-contacts-and-directions.md rules 2, 7 — what the guest app shows: the contact list (JSON) and the destination's name and Google place id.
+  'guestContactsJson',
+  'arrivalName',
+  'arrivalGooglePlaceId',
   'companyEmail',
   'companyPhone',
   'companySiret',
@@ -219,6 +223,26 @@ function createSettingsModel(databaseInstance) {
       databaseInstance
         .prepare(`UPDATE app_settings SET ${setClauses}, updatedAt = datetime('now') WHERE id = 1`)
         .run(...values);
+    },
+
+    /** Rule 2 — the contacts the guest app shows, ordered: `[{ name, role, phone, whatsapp, email }]`; `[]` when none or unreadable. */
+    guestContacts() {
+      try {
+        const list = JSON.parse(readRaw().guestContactsJson || '[]');
+        return Array.isArray(list) ? list : [];
+      } catch (e) {
+        return [];
+      }
+    },
+
+    /** Rule 8 — the destination the guest app opens: its name, the house's GPS position (`companyPosition`, « lat, lng ») and the Google place id; each '' when not set. */
+    destination() {
+      const row = readRaw();
+      return {
+        name: String(row.arrivalName || '').trim(),
+        position: String(row.companyPosition || '').trim(),
+        placeId: String(row.arrivalGooglePlaceId || '').trim(),
+      };
     },
 
     // Rule 36 — NULL clears it; the day is stamped only when the amount really changes.

@@ -266,7 +266,7 @@ Studio routes (`/api/guest-app/places`, admin only):
 - `DELETE /:id`; an unknown id answers 404 `PLACE_NOT_FOUND`.
 - Refusals are `400 { error: 'INVALID_PLACE', fields: { position: '…' } }`, one French message per field (`category`, `nameFr`, `nameEn`, `commune`, `position`,
   `driveMinutes`, `wasteKind`, `accepts`, `energies`, `phone`, `noteFr`, `noteEn`, `hours`, `published`; `_` for a malformed request).
-- The estate position is read and written with the Studio's settings (`GET / PUT /api/guest-app/studio/settings`, key `estatePosition`, `45.16369, 4.63184`); an unparseable value is refused with rule 16's position message.
+- The estate position is read and written with the Studio's settings (`GET / PUT /api/guest-app/studio/settings`, key `estatePosition`, `45.16369, 4.63184`); an unparseable value is refused with rule 16's position message. **Amended 2026-12-09 (`guest-app-establishment-contacts-and-directions.md` rule 10, Q3):** the estate is the house's GPS position of Réglages › Établissement (`companyPosition`), else `45.16369, 4.63184`; the Studio's `estatePosition` is no longer read nor written, and the Pratique screen has no « Position du domaine » section.
 
 ## 5. Data model
 

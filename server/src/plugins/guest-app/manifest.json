@@ -1,7 +1,7 @@
 {
   "id": "guest-app",
   "name": "Application clients",
-  "version": "1.22.1",
+  "version": "1.23.0",
   "description": "L’application « Mon séjour » des clients : livret d’accueil, portail, Soliomap et boutique du séjour.",
   "icon": "door",
   "surfaces": [
@@ -21,8 +21,16 @@
   ],
   "requires": [],
   "guestflow": ">=3.10.0",
-  "sdk": "^2.67.0",
+  "sdk": "^2.70.0",
   "changelog": {
+    "1.23.0": [
+      "Les contacts des clients et l’itinéraire « Venir au domaine » se saisissent une seule fois, dans Réglages › Établissement : « Mon séjour » et « Mon bain » affichent les mêmes contacts, et le Studio les montre sans les modifier.",
+      "Le point d’arrivée et la position du domaine quittent le Studio : la carte « Pratique » est centrée sur la position GPS de Réglages › Établissement.",
+      "Chaque logement et chaque bain a son interrupteur « Venir au domaine » dans Modules, sans rapport avec « Pratique » ; le mail de J-2 ne propose l’itinéraire que si le logement montre la carte.",
+      "Les contacts et le point d’arrivée déjà saisis dans le Studio sont copiés une fois dans Réglages, sans rien écraser de ce qui y est déjà.",
+      "La feuille « Urgences & contacts » propose aussi WhatsApp et l’e-mail de chaque contact, en plus de l’appel.",
+      "Demande le SDK 2.70.0 de GuestFlow."
+    ],
     "1.22.1": [
       "Un séjour de privatisation ou de plusieurs logements se vit dans l’appli comme un séjour de son logement principal, sous le nom du séjour (« Le domaine », « La Granja et Estiva »).",
       "Le petit-déjeuner commandé dans l’appli pour tout le groupe n’est plus refusé : il rejoint une seule ligne du séjour, et ses matins sont lus sur toutes les lignes.",

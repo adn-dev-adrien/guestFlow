@@ -43,6 +43,29 @@ test.describe('Studio — the bath: Modules', () => {
     await expect(toggle(page, 'Ma séance, toujours affichée')).toBeChecked();
   });
 
+  // specs/guest-app/guest-app-establishment-contacts-and-directions.md rule 11 — the bath has its own « Venir au domaine » switch.
+  test('« Venir au domaine » is a module of the bath, on by default, kept off after a reload', async ({ page }) => {
+    const bath = await createStudioBath(uniqueName('domaine'));
+    await page.goto(bathModules(bath.id));
+    await waitForScreen(page, 'Modules');
+    const card = toggle(page, `Venir au domaine pour ${bath.name}`);
+    await expect(card).toBeChecked();
+    await card.click();
+    await save(page);
+    await page.reload();
+    await waitForScreen(page, 'Modules');
+    await expect(toggle(page, `Venir au domaine pour ${bath.name}`)).not.toBeChecked();
+  });
+
+  // Rules 5, 6 — the bath's contacts are the estate's: read-only, with the link.
+  test('the contacts of the bath are read-only with a link to Réglages', async ({ page }) => {
+    const bath = await createStudioBath(uniqueName('contacts'));
+    await page.goto(bathInfos(bath.id));
+    await waitForScreen(page, 'Infos du bain');
+    await expect(page.getByRole('textbox', { name: 'Rôle' })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Modifier dans Réglages' })).toHaveAttribute('href', '/settings/etablissement');
+  });
+
   test('the phone preview shows the session card, « Ma séance »: « À venir » with its sample session', async ({ page }) => {
     const bath = await createStudioBath(uniqueName('apercu'));
     await page.goto(bathModules(bath.id));

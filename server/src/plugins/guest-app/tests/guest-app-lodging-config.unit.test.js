@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const express = require('express');
 
 const {
-  addStay, enable, freshDb, latestStayToken, startApi,
+  addStay, enable, freshDb, latestStayToken, setEstate, startApi,
 } = require('./guestAppFixtures');
 const { requireModule } = require('../middleware/guestSession');
 const { MODULE_KEYS, defaultModules, readModules, shownModules, tilesOf } = require('../modules');
@@ -179,9 +179,10 @@ withApi('rule 11ter: a password that no longer decrypts does not take the home d
   assert.equal((await call('GET', '/public/v1/guest/me')).status, 200);
 });
 
-withApi('rules 11ter, 48: the name is GuestFlow’s, read live; contacts are per lodging and follow their module', async ({ db, api, call }) => {
+withApi('rules 11ter, 48: the name is GuestFlow’s, read live; contacts are the estate’s and follow their module', async ({ db, api, call }) => {
   const contacts = [{ name: 'Adrien', role: 'Accueil', phone: '0600000000' }];
-  const code = enable(api, db, 1, { contacts });
+  setEstate(db, { contacts });
+  const code = enable(api, db, 1);
   await call('POST', '/public/v1/guest/sessions', { lodgingCode: code });
   db.prepare("UPDATE properties SET name = 'Granja' WHERE id = 1").run();
   const hidden = (await call('GET', '/public/v1/guest/lodging')).body.data;
@@ -189,7 +190,7 @@ withApi('rules 11ter, 48: the name is GuestFlow’s, read live; contacts are per
   assert.deepEqual(hidden.contacts, []);
   const modules = defaultModules().map((m) => (m.key === 'contacts' ? { ...m, on: true } : m));
   await call('PUT', '/api/guest-app/lodgings/1', { modules });
-  assert.deepEqual((await call('GET', '/public/v1/guest/lodging')).body.data.contacts, contacts);
+  assert.deepEqual((await call('GET', '/public/v1/guest/lodging')).body.data.contacts, [{ ...contacts[0], telUrl: 'tel:0600000000' }]);
 });
 
 withApi('rule 5: /lodging answers the printed code in visitor mode, and refuses anything else', async ({ db, api, call }) => {
@@ -257,10 +258,9 @@ const BAD_BODIES = [
   ['note too long', { wifi: { available: true, network: 'x', note: 'x'.repeat(201) } }],
   ['wifi on without a network', { wifi: { available: true, network: ' ' } }],
   ['wifi without its switch', { wifi: { network: 'x' } }],
-  ['too many contacts', { contacts: Array.from({ length: 11 }, () => ({ name: 'x' })) }],
-  ['contact without a name', { contacts: [{ phone: '06' }] }],
+  ['contacts, the estate’s (specs/guest-app/guest-app-establishment-contacts-and-directions.md rule 6)', { contacts: [{ name: 'x' }] }],
   ['hero not an id', { heroMediaId: 'x' }],
-  ['a display name (rule 48: the name is GuestFlow’s)', { displayName: 'Granja' }],
+  ['a display name (specs/guest-app/guest-app.md rule 48: the name is GuestFlow’s)', { displayName: 'Granja' }],
 ];
 
 withApi('rule 11bis: the boundary refuses a bad body and stores nothing', async ({ db, call }) => {

@@ -110,11 +110,13 @@
           {
             "name": "Dr Martin",
             "role": "Médecin",
-            "phone": "06 12 34 56 78"
+            "phone": "06 12 34 56 78",
+            "telUrl": "tel:0612345678"
           },
           {
             "name": "Voisin",
-            "phone": "0475000000"
+            "phone": "0475000000",
+            "telUrl": "tel:0475000000"
           }
         ],
         "soliomap": {

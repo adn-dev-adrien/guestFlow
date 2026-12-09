@@ -7,7 +7,7 @@ const { requirePlugins } = require('../../sdk/testing');
 if (!requirePlugins(['hourly-resources'])) return;
 
 const { startStudio, STUDIO } = require('./studioFixtures');
-const { addStay, latestStayToken } = require('./guestAppFixtures');
+const { addStay, latestStayToken, setEstate } = require('./guestAppFixtures');
 const { startBath, RESOURCE_ID } = require('./bathSessionFixtures');
 const { optionalPlugin } = require('../../sdk/testing');
 const { createBathSubject } = optionalPlugin(() => require('../../hourly-resources/studioSubject'));
@@ -24,8 +24,9 @@ test('rule 27: what the Studio saves for a lodging is what `/lodging`, `/me` and
   try {
     const { db, call, put, op } = studio;
     addStay(db);
+    setEstate(db, { contacts: [{ name: 'Adrien', role: 'Accueil', phone: '0600000000' }] });
     await put('lodging', 1, 'infos', {
-      enabled: true, 'wifi.available': true, 'wifi.network': 'Granja', 'wifi.password': 'sapin42', 'wifi.note': 'Salon', contacts: [{ name: 'Adrien', role: 'Accueil', phone: '0600000000' }],
+      enabled: true, 'wifi.available': true, 'wifi.network': 'Granja', 'wifi.password': 'sapin42', 'wifi.note': 'Salon',
     });
     const modules = (await studio.screen('lodging', 1, 'modules')).body.sections[0].fields[0].value.map(({ key, on }) => ({ key, on: key === 'contacts' ? true : on }));
     await put('lodging', 1, 'modules', { modules });
@@ -55,7 +56,7 @@ test('rule 27: the lodging model answers from the values — list, enabled, by c
   const studio = await startStudio();
   try {
     const { db, call } = studio;
-    await call('PUT', '/api/guest-app/lodgings/2', { enabled: true, heroMediaId: null, contacts: [{ name: 'Via l’ancienne route' }] });
+    await call('PUT', '/api/guest-app/lodgings/2', { enabled: true, heroMediaId: null });
     const model = createLodgingsModel(db);
     assert.deepEqual(model.listAll().map((l) => [l.propertyId, l.enabled, l.hasLodgingCode]), [[2, true, true], [1, false, false]]);
     assert.deepEqual(model.listEnabled().map((l) => l.name), ['L\'Estiva']);
@@ -67,19 +68,20 @@ test('rule 27: the lodging model answers from the values — list, enabled, by c
     const fresh = model.regenerateCode(2);
     assert.notEqual(fresh, code);
     assert.equal(model.findEnabledByCode(code), null);
-    assert.equal(model.findEnabledByCode(fresh).contacts[0].name, 'Via l’ancienne route');
+    assert.equal(model.findEnabledByCode(fresh).name, 'L\'Estiva');
     assert.equal(model.get(99), null);
     assert.equal(db.prepare('SELECT COUNT(*) AS n FROM guest_app_subject_values').get().n, 1);
   } finally { await studio.close(); }
 });
 
-test('rule 27: a bath’s home, contacts and end-screen addresses are the values the Studio saved; the old table is not read', async () => {
+test('rule 27: a bath’s home and end-screen addresses are the values the Studio saved, its contacts the estate’s; the old table is not read', async () => {
   const ctx = await startBath({ api: { subjects: () => [createBathSubject({ db: () => ctx.db })] } });
   try {
     ctx.db.exec('ALTER TABLE resources ADD COLUMN sellableExternally INTEGER DEFAULT 0');
     ctx.db.prepare('UPDATE resources SET sellableExternally = 1').run();
+    setEstate(ctx.db, { contacts: [{ name: 'Accueil', phone: '0475000000' }] });
     const saved = await ctx.call('PUT', `${STUDIO}/subjects/bath/${RESOURCE_ID}/screens/infos`, {
-      values: { enabled: true, giftUrl: 'https://cadeaux.example.test', bookUrl: 'https://reserver.example.test', contacts: [{ name: 'Accueil', phone: '0475000000' }] },
+      values: { enabled: true, giftUrl: 'https://cadeaux.example.test', bookUrl: 'https://reserver.example.test' },
     });
     assert.equal(saved.status, 200, JSON.stringify(saved.body));
     ctx.db.prepare("UPDATE guest_app_bath_spaces SET enabled = 0, giftUrl = 'https://stale.example.test', contactsJson = '[]'").run();
@@ -96,7 +98,7 @@ test('rule 27: a bath’s home, contacts and end-screen addresses are the values
   } finally { await ctx.close(); }
 });
 
-test('rule 27: the bath’s contacts entered in the Studio make the « Mon bain » contacts tile, which no screen let anyone fill before', async () => {
+test('rule 27: the estate’s contacts make the « Mon bain » contacts tile, and none make it vanish', async () => {
   const ctx = await startBath({ api: { subjects: () => [createBathSubject({ db: () => ctx.db })] } });
   try {
     ctx.db.exec('ALTER TABLE resources ADD COLUMN sellableExternally INTEGER DEFAULT 0');
@@ -105,7 +107,7 @@ test('rule 27: the bath’s contacts entered in the Studio make the « Mon bain 
     await ctx.call('PUT', `${STUDIO}/subjects/bath/${RESOURCE_ID}/screens/modules`, { values: { modules } });
     await ctx.open();
     assert.ok(!(await ctx.call('GET', `${GUEST}/me`)).body.data.tiles.some((t) => t.key === 'contacts'), 'on, but nobody to call');
-    await ctx.call('PUT', `${STUDIO}/subjects/bath/${RESOURCE_ID}/screens/infos`, { values: { contacts: [{ name: 'Accueil', phone: '0475000000' }] } });
+    setEstate(ctx.db, { contacts: [{ name: 'Accueil', phone: '0475000000' }] });
     assert.ok((await ctx.call('GET', `${GUEST}/me`)).body.data.tiles.some((t) => t.key === 'contacts'));
   } finally { await ctx.close(); }
 });

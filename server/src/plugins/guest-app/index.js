@@ -12,6 +12,7 @@ const createSessionsModel = require('./models/sessionsModel');
 const createStaysModel = require('./models/staysModel');
 const createOrdersModel = require('./models/ordersModel');
 const comeToEstate = require('./comeToEstate');
+const establishmentFacts = require('./establishmentFacts');
 const createArrivalTimesModel = require('./models/arrivalTimesModel');
 const createItemsModel = require('./models/itemsModel');
 const createStayLinesModel = require('./models/stayLinesModel');
@@ -37,6 +38,7 @@ const { buildSessionController } = require('./controllers/sessionController');
 const { buildBathSessionController } = require('./controllers/bathSessionController');
 const { buildBathAdminController } = require('./controllers/bathAdminController');
 const { readModules: readBathModules } = require('./bathModules');
+const stayModules = require('./modules');
 const { buildLodgingsController } = require('./controllers/lodgingsController');
 const { buildStayLinksController } = require('./controllers/stayLinksController');
 const { buildItemsController } = require('./controllers/itemsController');
@@ -142,6 +144,8 @@ function buildGuestApi({
   const demoLinks = once(() => createDemoLinkModel(db()));
   const sessionLinks = once(() => createSessionLinksModel(db()));
   const bathSpaces = once(() => createBathSpacesModel(db()));
+  // specs/guest-app/guest-app-establishment-contacts-and-directions.md rule 8 — the destination typed in Réglages › Établissement, or null while its name or position is missing.
+  const destinationNow = () => comeToEstate.destinationOf(establishmentFacts.destinationOf(db()));
   const subjectValues = once(() => createSubjectValuesModel(db()));
   // Demo mode rules 10, 11, 13 — what a demo session « does » lives in memory only, and is dropped with its session.
   const demoOrders = once(() => createDemoOrders());
@@ -213,7 +217,7 @@ function buildGuestApi({
   const bath = buildBathSessionController({
     sessions, sessionLinks, bathSpaces, orders, items, serviceHours, guestSession, access: bookingAccess, payments, push, guestHost, maxOrderTotal, settingsStore, now, appName,
     mediaPath: (mediaId) => lodgings().mediaPath(mediaId), translator, db, ...(suggestions ? { suggestions } : {}),
-    demoOrders, demoCommands, demoBlock,
+    demoOrders, demoCommands, demoBlock, destination: destinationNow,
   });
   const shop = buildShopController({
     items, stayLines, orders, serviceHours, stock, scheduler, translator, now, fulfilment, orderCollection: collectionOf, demoPricing,
@@ -241,7 +245,8 @@ function buildGuestApi({
   const estateCardOf = (guest, at, lang) => {
     const { stay } = guest;
     if (!stay || !['stay', 'preArrival'].includes(guest.mode)) return null;
-    const destination = comeToEstate.destinationOf((key) => settingsStore().get(key));
+    if (!stayModules.cardOn(guest.lodging.modules)) return null;
+    const destination = destinationNow();
     if (!destination) return null;
     if (stay.demo) return guest.mode === 'preArrival' ? comeToEstate.cardView(destination, lang) : null;
     if (stay.kind !== 'reservation') return null;
@@ -253,13 +258,14 @@ function buildGuestApi({
   const home = buildHomeController({
     homeBlocks, lodgings, homeData, now, demoCommands,
   });
-  const places = buildPlacesController({ placesModel, settingsStore, now });
+  const places = buildPlacesController({ placesModel, estatePosition: () => establishmentFacts.destinationOf(db()).position, now });
   const controller = buildSessionController({
     lodgings, sessions, stays, stayLinks, orders, guestSession, soliomapUrl, soliomapFeed, now, appName, soliomapEmbed, demoLinks,
     bathCards: shop.bathCards,
     arrivalCard: (guest, at, lang) => arrivalTime.cardOf(guest, at, lang),
     estateCard: (guest, at, lang) => estateCardOf(guest, at, lang),
     homeReady: home.ready,
+    destinationSet: () => Boolean(destinationNow()),
     visitKeys: (req) => bath.shownKeysOf(req),
     visitMe: (req, res) => bath.me(req, res),
     demoBlock,
@@ -340,8 +346,8 @@ function buildGuestApi({
     },
     // The inputs of a module's prerequisite (rule 20): the very facts `/me` and « Mon bain » judge, here on the draft's values.
     factsOf: (kind, id, values) => (kind === 'session'
-      ? bath.factsOf({ resourceId: Number(id), contacts: values.contacts || [] }, now())
-      : controller.factsOf({ propertyId: Number(id), wifi: values.wifi || {}, contacts: values.contacts || [] })),
+      ? bath.factsOf({ resourceId: Number(id), contacts: establishmentFacts.guestContactsOf(db()) }, now())
+      : controller.factsOf({ propertyId: Number(id), wifi: values.wifi || {}, contacts: establishmentFacts.guestContactsOf(db()) })),
   });
   return {
     publicRouter: buildPublicRouter({
@@ -385,7 +391,12 @@ function buildGuestApi({
     cancelOrdersOfGoneSessions,
     emailFacts,
     // specs/guest-app/guest-app-come-to-estate.md rule 14 — the J-2 e-mail's route line needs a destination to open on.
-    estateHasDestination: () => Boolean(comeToEstate.destinationOf((key) => settingsStore().get(key))),
+    // Rule 13 — and the stay's lodging must show the card.
+    estateRouteFor: (reservationId) => {
+      const stay = stays().byId(reservationId);
+      const lodging = stay && lodgings().findEnabled(stay.propertyId);
+      return Boolean(lodging && stayModules.cardOn(lodging.modules) && destinationNow());
+    },
     // Rule 55 (pricing-components) — a sale of source `shop` that names an order tells the staff of it.
     orderSold: orderBook.orderSold,
     // Rules 37ter-37quater — the stock follows every reservation, whoever wrote its lines.
@@ -499,7 +510,7 @@ function register(ctx) {
       const facts = stayUrl ? api.emailFacts(reservationId) : {};
       return stayAppEmail.stayAppEmailContext({
         stayUrl, gateUrl: gate.keyUrlOf(reservationId), shop: facts.shop, bath: facts.bath,
-        destination: api.estateHasDestination(),
+        destination: api.estateRouteFor(reservationId),
       });
     },
   });
