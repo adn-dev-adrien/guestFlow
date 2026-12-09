@@ -55,7 +55,8 @@ test('rule 13 — a payment filed on the whole stay (no lineRef) keeps its own n
   assert.deepEqual(summary.payments, [{
     paymentKey: 'bucket:balance', label: 'Solde', paidAt: TODAY, amountCents: 5000, lineIds: [], scope: 'Séjour entier',
   }]);
-  assert.equal(summary.accommodationCoverage.state, 'none');
+  assert.equal(summary.accommodationCoverage.state, 'partial', 'the payment names no line, yet it pays the first line for the display (loop 2 b2)');
+  assert.deepEqual(summary.accommodationCoverage.payments, [], 'and the line carries no chip of it');
 });
 
 test('rule 13 — two installments filed on the whole stay read « Échéance 1 » and « Échéance 2 », not the same chip twice', () => {

@@ -156,3 +156,20 @@ for (const mode of ['card', 'cash', 'end']) {
     assert.deepEqual(noteStatuses(stayId), ['failed']);
   }, undefined, { skip: skipWithout(['sas']) });
 }
+
+// loop 2 reservations-calendar-sas-b1 — the fiche's own payment marks (PATCH /payment) are saves too.
+const reservationsController = require('../../../controllers/reservationsController');
+
+for (const body of [{ complementPaid: true }, { complementPaidCash: true }, { complementDeferredToCheckout: true }]) {
+  withStay(`rule 40 — the fiche mark ${JSON.stringify(body)} (PATCH /payment) withdraws the open link`, async ({ stayId, call }) => {
+    await place(call, [{ kind: 'option', id: CIDER, quantity: 1 }]);
+    sasPending(stayId);
+    assert.equal((await call('POST', '/public/v1/guest/note/pay')).status, 200);
+    assert.deepEqual(noteStatuses(stayId), ['open']);
+    const res = { statusCode: 200, body: null, status(code) { this.statusCode = code; return this; }, json(b) { this.body = b; return this; } };
+    reservationsController.updatePayment({ params: { id: String(stayId) }, body, user: { id: 1, roles: ['admin'] } }, res);
+    assert.equal(res.statusCode, 200, JSON.stringify(res.body));
+    await settleTick();
+    assert.deepEqual(noteStatuses(stayId), ['failed']);
+  });
+}

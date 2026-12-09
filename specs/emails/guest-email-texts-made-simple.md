@@ -652,6 +652,10 @@ operator came from. Interactive summary:
     leads to Emails › Modèles (`/emails`). The origin rides along the page's own navigation (property
     select, tabs, `#section`), so changing the property does not lose it. Generic: `hooks/useReturnTo`
     + `utils/withReturnTo`, reusable by any page with several entry points.
+58. **The J-2 address is said on one line** (2026-12-09, loop 2). The address of the « Adresse » paragraph
+    (the property's own, else the company's) is folded once in `buildStayContent`: each line break and its
+    surrounding spaces become « , », so the bullet stays whole and the map link's query carries no `%0A`. Same fold
+    as the outside-stay mails' `routeUrlOf`. Test: `j2-address-one-line.unit.test.js`.
 
 ---
 
