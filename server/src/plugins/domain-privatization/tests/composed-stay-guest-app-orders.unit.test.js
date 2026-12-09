@@ -155,7 +155,7 @@ if (requirePlugins(['domain-privatization', 'guest-app'])) {
     });
   });
 
-  test('rule 3 — a morning the party takes is held by ONE line: the other property\'s line no longer holds it, the party is billed once', async () => {
+  test('rule 3 — a morning two lines already serve for the party between them (4 + 6) is billed once: the order adds and lowers nothing', async () => {
     const id = privatization({
       mode: 'multi',
       options: [
@@ -171,14 +171,13 @@ if (requirePlugins(['domain-privatization', 'guest-app'])) {
       const after = figures(id, BREAKFAST);
       const lead = after.find((l) => l.propertyId === LEAD);
       const other = after.find((l) => l.propertyId === OTHER);
-      assert.deepEqual(lead.mornings, [isoPlus(1)]);
-      assert.deepEqual(other.mornings, [isoPlus(3)], 'the other line keeps its other morning only');
-      assert.deepEqual([lead.cardPersons, lead.billedUnits, lead.totalPrice], [10, 10, 90]);
-      assert.deepEqual([other.billedUnits, other.totalPrice], [4, 36]);
+      assert.equal(after.length, 2);
+      assert.deepEqual([lead.mornings, lead.cardPersons], [[isoPlus(1)], 6]);
+      assert.deepEqual([other.mornings, other.cardPersons], [[isoPlus(1), isoPlus(3)], 4], 'the other line is untouched');
     });
   });
 
-  test('rule 3 — a line the release would empty (it cannot be removed from a stay in progress) keeps the morning for the party: still billed once', async () => {
+  test('rule 3 — a morning another property\'s line serves for 4 is completed for the 6 missing, on the lead\'s line: the party is billed once', async () => {
     const id = privatization({
       mode: 'multi',
       options: [
@@ -194,8 +193,9 @@ if (requirePlugins(['domain-privatization', 'guest-app'])) {
       const after = figures(id, BREAKFAST);
       assert.equal(after.length, 2);
       const other = after.find((l) => l.propertyId === OTHER);
-      assert.deepEqual(after.find((l) => l.propertyId === LEAD).mornings, [isoPlus(0)], 'the lead\'s line keeps its own morning and does not take this one');
-      assert.deepEqual([other.mornings, other.cardPersons, other.billedUnits, other.totalPrice], [[isoPlus(1)], 10, 10, 90], 'the party is billed once, on the line that kept the morning');
+      const lead = after.find((l) => l.propertyId === LEAD);
+      assert.deepEqual([other.mornings, other.billedUnits, other.totalPrice], [[isoPlus(1)], 4, 36], 'the other line is never raised nor lowered');
+      assert.deepEqual([lead.mornings, lead.billedUnits, lead.totalPrice], [[isoPlus(0), isoPlus(1)], 12, 108]);
     });
   });
 

@@ -75,4 +75,54 @@ if (requirePlugins(['domain-privatization', 'guest-app'])) {
       assert.deepEqual(figures(id).map((l) => [l.mornings, l.totalPrice]), [[[isoPlus(0)], 54], [[isoPlus(1), isoPlus(2)], 180]]);
     });
   });
+
+  const held = (id, persons, mornings, extra = {}) => db.prepare('UPDATE reservation_options SET cardPersons = ?, cardOccurrences = ? WHERE reservationId = ? AND optionId = ?')
+    .run(persons, JSON.stringify(mornings.map((date) => ({ date, time: '08:00' }))), id, BREAKFAST);
+  const finalPrice = (id) => db.prepare('SELECT finalPrice FROM reservations WHERE id = ?').get(id).finalPrice;
+  const orderAt = (mornings, persons, time) => ({ lines: [{ kind: 'breakfast', id: BREAKFAST, mornings, time, persons }], payment: 'note' });
+  const modes = [['privatization', undefined], ['multi', 'multi']];
+
+  // A line that follows the party (no count of its own, no property) is billed by the engine for the whole party on a privatization: ordering for the party adds nothing.
+  test('rule 3 — a null line on a privatization serves the whole party: tomorrow for 10 adds nothing and keeps the price', async () => {
+    const id = privatization({ options: [{ optionId: BREAKFAST, propertyId: undefined, quantity: 2 }] });
+    held(id, null, [isoPlus(-1), isoPlus(1)]);
+    const before = finalPrice(id);
+    await withOrdering(id, async ({ call }) => {
+      const ordered = await call('POST', ORDERS, order([isoPlus(1)], 10));
+      assert.equal(ordered.status, 200, JSON.stringify(ordered.body));
+      assert.equal(figures(id).length, 1);
+      assert.equal(finalPrice(id), before);
+    });
+  });
+
+  for (const [label, mode] of modes) {
+    // A morning on several lines is served the sum of their persons: a re-order only adds what is missing, never what the first line already serves, never lowers.
+    test(`rule 3 — ${label}: re-ordering a morning that got an extra-people line (same count, new hour) bills nothing more`, async () => {
+      const id = privatization({ mode, options: [{ optionId: BREAKFAST, propertyId: mode ? 1 : undefined, quantity: 2 }] });
+      held(id, 6, [isoPlus(-1), isoPlus(1)]);
+      await withOrdering(id, async ({ call }) => {
+        assert.equal((await call('POST', ORDERS, order([isoPlus(1)], 10))).status, 200);
+        const billed = sum(id);
+        assert.equal(billed, 6 * 9 * 2 + 4 * 9);
+        const again = await call('POST', ORDERS, orderAt([isoPlus(1)], 10, '09:00'));
+        assert.equal(again.status, 200, JSON.stringify(again.body));
+        assert.equal(sum(id), billed);
+        const times = db.prepare('SELECT cardOccurrences FROM reservation_options WHERE reservationId = ? AND optionId = ?').all(id, BREAKFAST)
+          .flatMap((l) => JSON.parse(l.cardOccurrences)).filter((o) => o.date === isoPlus(1)).map((o) => o.time);
+        assert.deepEqual(times, ['09:00', '09:00']);
+      });
+    });
+
+    test(`rule 3 — ${label}: re-ordering that morning for fewer people bills nothing and lowers nothing`, async () => {
+      const id = privatization({ mode, options: [{ optionId: BREAKFAST, propertyId: mode ? 1 : undefined, quantity: 2 }] });
+      held(id, 6, [isoPlus(-1), isoPlus(1)]);
+      await withOrdering(id, async ({ call }) => {
+        assert.equal((await call('POST', ORDERS, order([isoPlus(1)], 10))).status, 200);
+        const billed = sum(id);
+        assert.equal((await call('POST', ORDERS, order([isoPlus(1)], 8))).status, 200);
+        assert.equal(sum(id), billed);
+        assert.equal(figures(id).length, 2);
+      });
+    });
+  }
 }

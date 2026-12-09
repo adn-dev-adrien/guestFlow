@@ -44,20 +44,24 @@ stay everywhere, with its own caution and a clean option list in every e-mail.
    the place (app header / lodging name, order notifications and labels, the arrival-time notification), a composed stay
    reads the composer's display name — « Le domaine » for a privatization (capitalised where it opens a line or a title),
    « La Granja et Estiva » for a multi stay. One-property stays are unchanged.
-3. **Breakfast ordered in the app** is one line for the whole party (Adrien: « une seule ligne Granja »): the order merges
+3. **Breakfast ordered in the app** is the party's (Adrien: « une seule ligne Granja »): the order merges
    into the stay-wide breakfast line when the stay has one, else into the lead property's line, else creates a line on the
    lead property; its persons are capped at the party (adults + children + teens), never at one line's persons; the mornings
-   the shop shows are read from every breakfast line of the stay. **It is billed for the party**: the order raises the line it
-   joins to the persons asked (a line that follows the party serves the lead's placed people), whatever the lead's capacity,
-   **only when that line holds no morning outside the order** — `cardPersons` is line-wide, so **a morning already on a line
-   keeps the persons it was sold for, and the line is never lowered** (amended 2026-12-09, loop Dec r1; third pass): when the
-   line holds a morning outside the order (or a prepared one), it is left exactly as it is (mornings, quantity, persons — a
-   line held at arrival would refuse a lower one), and the order bills on scoped lines (stay-wide or lead) of its own **only
-   the people it adds** — the order's mornings the line already holds for (asked − served) people, the mornings the line does
-   not hold for all the people asked. An order joins the scoped line that already serves exactly that many people instead of
-   adding a line per order. E.g. a line yesterday + tomorrow for 6, an order tomorrow for 10: 6 × 9 × 2 + 4 × 9 (the extra-people line of a held morning bills people the first line does not serve — the one case a morning shows on two lines); and **a morning is held by ONE line** — the other breakfast lines of the stay give up the mornings the order
-   takes (a line it would leave empty cannot be removed from a stay in progress: it keeps that morning, raised to the party,
-   and the order's own line does not add it), so nobody is billed twice for a morning.
+   the shop shows are read from every breakfast line of the stay. **A morning is billed for the people the stay serves it to,
+   whatever lines it sits on** (amended 2026-12-09, loop Dec r1; fourth pass): the persons a line serves are what the engine
+   bills it for — its own `cardPersons`, else (a line scoped to a property) the people placed there, else (an unscoped or
+   stay-wide line, on a privatization as on a multi stay) the whole party; the people already served on a morning are the
+   **sum over every breakfast line holding it**, and the order bills only what is missing (asked − served), never lowers a
+   line and never adds the people of one line a second time. A re-order of a morning (same count, fewer, a new hour) therefore
+   bills nothing more and only changes the hour on every line holding it. Two shapes: **(a)** the line the order joins holds
+   no morning outside the order, none prepared, and no ordered morning sits on another line → it is the party's line: it is
+   raised to the persons asked when it serves fewer, and takes the new mornings; **(b)** otherwise the line is left exactly
+   as it is (a line held at arrival would refuse a lower or a raised one), and the missing people go to scoped lines
+   (stay-wide or lead) of their own — a morning already served for 6 and asked for 10 on a new line of 4, a morning held
+   nowhere on a line of 10 — joining the scoped line that serves exactly that count and holds none of those mornings
+   instead of adding a line per order. E.g. a line yesterday + tomorrow for 6, an order tomorrow for 10: 6 × 9 × 2 + 4 × 9;
+   ordering tomorrow again (10 at another hour, or 8) bills nothing more. A line that follows the party (no count, no
+   property) on a privatization already serves all 10: an order for 10 adds nothing.
 4. **Every line the app sells on a composed stay is scoped**: `stayWide = 1` when the article is stay-wide
    (composed-stay-shared-options rule 3), else `propertyId` = the lead property — so the engine prices it like the fiche does
    (stay-wide: highest price and pooled free units; otherwise the lead's own price and free units). A property-scoped line is
@@ -120,10 +124,10 @@ for the guest, it simply accepts the whole party. Mobile only (the guest app).
 
 Server (`plugins/domain-privatization/tests/`, 5 new files, 32 tests, plus the shared non-test fixture `composedStayGuestFixture.js`):
 
-- [x] `composed-stay-guest-app-orders.unit.test.js` (14) — rules 1, 3, 4, 5: a breakfast for the party merges into the lead's line (not the first one) and is not refused, and is billed for the party (10 persons, 90 EUR, not the lead's 8 places / 72 EUR) as a new line or on a line following the party (the earlier morning stays at the lead's 6, the order's own line serves the party); a morning another line held is held by one line only (billed once); a per-person article sold for 10 bills 50 EUR; the shop, the quote and the order show 80 for a stay-wide article (lead 30); the arrival-time change's lines are scoped; the stay-wide line takes it when the stay has one and the shop reads the mornings of both; a stay with no breakfast gets one on the lead; lines the app sells are scoped (lead price / stay-wide highest price); free units read the composed keys and none on a privatization; a one-property stay unchanged (unscoped lines, line persons kept).
+- [x] `composed-stay-guest-app-orders.unit.test.js` (14) — rules 1, 3, 4, 5: a breakfast for the party merges into the lead's line (not the first one) and is not refused, and is billed for the party (10 persons, 90 EUR, not the lead's 8 places / 72 EUR) as a new line or on a line following the party (the earlier morning stays at the lead's 6, the order's own line serves the party); a morning other lines already serve between them (4 + 6) is billed once and left untouched, a morning another property's line serves for 4 is completed for the 6 missing on the lead's line; a per-person article sold for 10 bills 50 EUR; the shop, the quote and the order show 80 for a stay-wide article (lead 30); the arrival-time change's lines are scoped; the stay-wide line takes it when the stay has one and the shop reads the mornings of both; a stay with no breakfast gets one on the lead; lines the app sells are scoped (lead price / stay-wide highest price); free units read the composed keys and none on a privatization; a one-property stay unchanged (unscoped lines, line persons kept).
 - [x] `composed-stay-guest-app-name.unit.test.js` (5) — rule 2: `composedStayName` FR/EN, `/me` and `/lodging` « Le domaine » with the lead's house, multi « La Granja and L'Estiva » in English, the staff push opens with the stay's name, the promise « Livrée au domaine » / « Delivered to the estate »; one-property stay unchanged.
 - [x] `composed-stay-email-caution-options.unit.test.js` (7) — rules 6, 8, 9, 10: caution sum (and frozen amount once received), each article once and no fee in FR and EN (the sequence templates' label and the list variables), a fee-only stay lists nothing, multi « à … », privatization « au domaine » / « the estate ».
-- [x] `composed-stay-breakfast-keeps-persons.unit.test.js` (5) — rule 3: two app orders (6 then 10) bill 54 + 90 = 144, a line holding two mornings for 6 plus one ordered for 10 bills 198, an order on the line's own mornings still raises it, a line held with yesterday + tomorrow for 6 and an order tomorrow for 10 bills 6×9×2 + 4×9 (nothing lowered), whole-party orders join the line serving that count.
+- [x] `composed-stay-breakfast-keeps-persons.unit.test.js` (10) — rule 3: a null line on a privatization serves the whole party (an order for 10 adds nothing), re-ordering a morning that got an extra-people line (same count at a new hour, fewer people) bills nothing more and lowers nothing, in privatization and multi; two app orders (6 then 10) bill 54 + 90 = 144, a line holding two mornings for 6 plus one ordered for 10 bills 198, an order on the line's own mornings still raises it, a line held with yesterday + tomorrow for 6 and an order tomorrow for 10 bills 6×9×2 + 4×9 (nothing lowered), whole-party orders join the line serving that count.
 - [x] `composed-stay-caution-receipt.unit.test.js` (3) — rule 7: home « Reçue » and SAS commit store the sum; one-property stay the property's own.
 
 Manual (to run on a copy before release): the guest app of a converted privatization (header, shop, breakfast for 16), every sequence e-mail to the outbox.
