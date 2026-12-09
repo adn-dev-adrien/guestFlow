@@ -124,6 +124,7 @@ const sasController = optionalPlugin(() => require('../../sas/controller'));
 const BEER = addOption({ id: 992, title: 'Panier', price: 8, category: 'Restauration' });
 
 withStay('rule 40 — a re-opened arrival SAS that grows the complement withdraws the open link', async ({ stayId, call }) => {
+  if (!sasController) return; // skipped above without the sas plugin; the guard keeps the binding's use conditional (removal rule 27)
   await place(call, [{ kind: 'option', id: CIDER, quantity: 1 }]);
   sasPending(stayId);
   assert.equal((await call('POST', '/public/v1/guest/note/pay')).status, 200);
