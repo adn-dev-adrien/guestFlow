@@ -104,7 +104,7 @@ test('a settled refund shows the amount and the day, with no more button', () =>
 });
 
 test('a voucher already used cannot be cancelled and says why', () => {
-  renderWithShell(<GiftVoucherDetail voucher={detail({ canCancel: false })} onChange={vi.fn()} />);
+  renderWithShell(<GiftVoucherDetail voucher={detail({ canCancel: false, cancelHint: 'Ce bon a déjà servi : il ne peut plus être annulé.' })} onChange={vi.fn()} />);
   expect(screen.getByRole('button', { name: 'Annuler le bon' })).toBeDisabled();
   expect(screen.getByText('Ce bon a déjà servi : il ne peut plus être annulé.')).toBeInTheDocument();
 });

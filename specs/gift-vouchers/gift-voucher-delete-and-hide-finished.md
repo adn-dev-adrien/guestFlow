@@ -153,7 +153,7 @@ Validated on `docs/specs/2026-12-01-gift-voucher-delete-and-hide-finished.html`.
 
 ## 7. Test plan
 
-### Server unit tests (9)
+### Server unit tests (9 + 2)
 
 - `server/src/plugins/gift-vouchers/tests/gift-voucher-delete-and-hide-finished.unit.test.js`:
   - rules 1–2: deleting an active / started / exhausted / expired voucher → `VOUCHER_NOT_CANCELLED`; a
@@ -166,13 +166,11 @@ Validated on `docs/specs/2026-12-01-gift-voucher-delete-and-hide-finished.html`.
   - rules 9–12, 14: default list = active + started; `finished=1` adds the three others; `state=expired`
     ignores `finished`; `finishedCount` follows the search / campaign / kind; `outstandingCents` unchanged;
   - migration idempotent, existing rows not deleted.
+- `server/src/plugins/gift-vouchers/tests/gift-voucher-cancel-hint.unit.test.js` — rule 17: `cancelHint` is null, the expired sentence or the « déjà servi » sentence (2 tests).
 
-### Client tests (7 + 6)
+### Client tests (7 + 8)
 
 - `client/src/plugins/gift-vouchers/__tests__/GiftVoucherDetail.cancel-hint.test.jsx` — rule 17: the hint under « Annuler le bon » is the server's `cancelHint`.
-- Server: `server/src/plugins/gift-vouchers/tests/gift-voucher-cancel-hint.unit.test.js` — rule 17.
-
-
 - `client/src/plugins/gift-vouchers/__tests__/GiftVouchersPage.finished-switch.test.jsx` — the switch, its
   count, hidden when a state is chosen, the empty state of rule 15 (with and without a search), the link to a deleted voucher (rule 16).
 - `client/src/plugins/gift-vouchers/__tests__/GiftVoucherDetail.delete.test.jsx` — the button replaces
