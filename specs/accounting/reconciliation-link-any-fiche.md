@@ -166,7 +166,8 @@ expected on that fiche and is linked by itself when Mollie pays it.
     « Paiements-En-Personne-JJ-MM-AAAA » — is **not** a Mollie credit (it was classified as one before; Mollie pays by
     « Transférer », Mollie spec rule 9). It is the day's on-site card batch (qonto-bank-reconciliation rule 31) and,
     when nothing covers it, stays « Non rattaché » with « Paiements par carte sur place qu'aucune fiche ne réclame :
-    paiement non saisi ou montant différent. » Case that motivated it:
+    paiement non saisi ou montant différent. » — **nothing**, here, does not include the day's outside-stay card sales: when
+    they account for the credit's remaining amount it is « À confirmer », then « Rapproché » (qonto-bank-reconciliation rule 52). Case that motivated it:
     on 2026-11-30, 2,80 € of Gruat's 730,66 € GreenGo payout were linked to the 2,80 € reserve expected on her
     end-of-stay complement, leaving the payout short of its row (line removed by hand the same day).
 

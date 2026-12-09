@@ -390,6 +390,7 @@ function amountProposals(tx, open) {
  * Rule 31 — the day's on-site card payments, one batch. specs/resources/resource-booking-pricing-and-invoicing.md rule 20: the
  * card sales made outside any stay that day sit in the same credit; they are counted first, so the fiches are matched
  * against what they leave, and the reason says so. They carry no fiche: confirming the batch records which payments it covered (`bank_reconciliation_sale_payments`, rule 30 of outside-booking-fiche-page), nothing else.
+ * A credit those sales account for whole is a « probable » proposal with no allocation (the day had no stay card payment, or the stay part is already confirmed).
  */
 function cardBatchProposals(tx, date, receipts, standalone = []) {
   const outside = standalone.filter((s) => s.date === date && s.cardCents > 0);
@@ -403,6 +404,8 @@ function cardBatchProposals(tx, date, receipts, standalone = []) {
   const extra = outside.length === 0 ? {} : { standalone: { count: outside.length, cents: outsideCents, ...(payments.length ? { payments } : {}) } };
   const paidThatDay = receipts.filter((r) => r.channel === 'direct' && r.paid && r.paidDate === date && r.openCents > 0);
   const total = paidThatDay.reduce((s, r) => s + r.openCents, 0);
+  // The day's outside sales account for the whole credit: nothing for a fiche to claim, confirming records the payments only (rule 31).
+  if (payments.length > 0 && payments.reduce((sum, x) => sum + x.cents, 0) === tx.remainingCents) return [proposal(tx, [], 'probable', 'card-batch', reason, extra)];
   if (paidThatDay.length === 0 || available <= 0) return [];
   if (total <= available) {
     return [proposal(tx, paidThatDay.map((r) => ({ receipt: r, allocCents: r.openCents })), 'probable', 'card-batch', reason, extra)];
@@ -590,7 +593,8 @@ function buildProposals({ transactions, receipts, discarded = new Set(), setting
 
   const dist = (p) => {
     const tx = transactions.find((t) => t.id === p.transactionId);
-    const first = receipts.find((r) => keyOf(r) === `${p.allocations[0].reservationId}|${p.allocations[0].ledgerKey}`);
+    const head = p.allocations[0];
+    const first = head ? receipts.find((r) => keyOf(r) === `${head.reservationId}|${head.ledgerKey}`) : null;
     const anchor = first && (first.expectedDate || first.dueDate);
     const d = tx && anchor ? daysBetween(anchor, day(tx.settledAt)) : 0;
     return Math.abs(d == null ? 0 : d);

@@ -270,7 +270,8 @@ function createReconciliationController({ db, settings, transactions, model, wri
     });
     const baseReceipts = [...periodReceipts.filter((r) => !linked.drop.has(keyOf(r))), ...linked.add];
 
-    const allocatedOf = new Map();
+    // Rule 31 — what a confirmed card batch counted of the sales outside a stay is allocated too: no fiche claims it, the credit is not a gap.
+    const allocatedOf = new Map(model.cardBatchSalesCents());
     const linesByReceipt = new Map();
     lineRows.forEach((l) => {
       allocatedOf.set(l.transactionId, (allocatedOf.get(l.transactionId) || 0) + l.amountCents);
@@ -383,9 +384,12 @@ function createReconciliationController({ db, settings, transactions, model, wri
         else if (slot && slot.proposal) status = 'proposed';
         else if (cls.kind === 'platform' || cls.kind === 'mollie' || cls.kind === 'cardBatch' || cls.kind === 'onlineBatch') status = 'unmatched';
         else status = 'other';
+        // Rule 31 — a card batch the day's outside sales account for whole: confirming it records those payments, no fiche involved.
+        const salesOnly = slot && slot.proposal && slot.proposal.allocations.length === 0 && status === 'proposed' ? slot.proposal : null;
         return {
           ...bankSide(t), remainingCents: Math.max(0, remaining), currency: t.currency, status, kind: cls.kind,
           platform: cls.platform || null,
+          proposal: salesOnly ? { id: salesOnly.id, confidence: salesOnly.confidence, confidenceLabel: CONFIDENCE_LABELS[salesOnly.confidence], reason: salesOnly.reason, amountCents: salesOnly.standalone.cents } : null,
           note: status === 'unmatched'
             ? (cls.kind === 'mollie' ? 'Versement Mollie qu\'aucun paiement par carte ne couvre : lien payé manquant ou montant différent.'
               : cls.kind === 'cardBatch' ? 'Paiements par carte sur place qu\'aucune fiche ne réclame : paiement non saisi ou montant différent.'
@@ -396,7 +400,7 @@ function createReconciliationController({ db, settings, transactions, model, wri
 
     const counts = {
       gaps: items.filter((i) => i.isGap).length,
-      proposed: items.filter((i) => i.state === 'proposed').length,
+      proposed: items.filter((i) => i.state === 'proposed').length + credits.filter((c) => c.proposal).length,
       unmatched: credits.filter((c) => c.status === 'unmatched').length,
       reconciled: items.filter((i) => i.state === 'reconciled').length,
       waiting: items.filter((i) => i.state === 'waiting').length,
@@ -419,7 +423,7 @@ function createReconciliationController({ db, settings, transactions, model, wri
   /** A credit as the dialogs read it: bank fields for the search, `proposedElsewhere` for the badge. */
   const creditEntity = (data, t, forReservationId) => {
     const slot = data.byTransaction[t.id];
-    const elsewhere = Boolean(slot && slot.proposal && slot.proposal.allocations.every((a) => a.reservationId !== forReservationId));
+    const elsewhere = Boolean(slot && slot.proposal && slot.proposal.allocations.length > 0 && slot.proposal.allocations.every((a) => a.reservationId !== forReservationId));
     // A credit the matcher proposes to THIS fiche always counts as plausible (review 2026-10-28): its key is the receipt it fits.
     const mine = slot && slot.proposal ? slot.proposal.allocations.find((a) => a.reservationId === forReservationId) : null;
     return {
@@ -761,7 +765,7 @@ function createReconciliationController({ db, settings, transactions, model, wri
         }));
         // Rule 30 (outside-booking-fiche-page) — a confirmed card batch records the outside-stay payments its credit counted.
         const counted = batch && batch.source === 'card-batch' && batch.standalone && batch.standalone.payments;
-        if (counted && list.some((a) => String(a.transactionId) === String(batch.transactionId))) {
+        if (counted && (list.length === 0 || list.some((a) => String(a.transactionId) === String(batch.transactionId)))) {
           model.addSalePayments({ transactionId: batch.transactionId, payments: counted, groupId, createdBy: auto ? null : (user && user.id ? user.id : null) });
         }
         // Rule 8 — Mollie owes the reserve, so the row the payment is attached to is complete with its immediate share: a row still
@@ -835,7 +839,7 @@ function createReconciliationController({ db, settings, transactions, model, wri
   const VIEWS = {
     todo: (d) => ({
       items: [...d.items.filter((i) => i.isGap), ...d.items.filter((i) => i.state === 'proposed')],
-      credits: d.credits.filter((c) => c.status === 'unmatched'),
+      credits: d.credits.filter((c) => c.status === 'unmatched' || c.proposal),
     }),
     done: (d) => ({ items: d.items.filter((i) => i.state === 'reconciled'), credits: [] }),
     waiting: (d) => ({ items: d.items.filter((i) => i.state === 'waiting' || i.state === 'partial'), credits: [] }),
@@ -930,7 +934,7 @@ function createReconciliationController({ db, settings, transactions, model, wri
       const autoKeys = known === 'auto' ? new Set((lastAuto(data) || { keys: [] }).keys) : null;
       const rows = known ? {
         items: picked.items.filter(known === 'auto' ? (i) => autoKeys.has(i.key) : FILTER_ITEMS[known]),
-        credits: picked.credits.filter((c) => known === 'unmatched' && c.status === 'unmatched'),
+        credits: picked.credits.filter((c) => (known === 'unmatched' && c.status === 'unmatched') || (known === 'proposed' && c.proposal)),
       } : picked;
       return { status: 200, body: { ...envelope(data), view: VIEWS[view] ? view : 'todo', filter: known, ...rows, bulk: bulkSummary(rows.items) } };
     },
@@ -1053,7 +1057,7 @@ function createReconciliationController({ db, settings, transactions, model, wri
       let totalCents = 0;
       ids.forEach((id) => {
         const found = proposalsOf(compute()).get(id);
-        const sum = found ? found.allocations.reduce((s, a) => s + a.amountCents, 0) : null;
+        const sum = found ? (found.allocations.length === 0 ? found.standalone.cents : found.allocations.reduce((s, a) => s + a.amountCents, 0)) : null;
         if (found && found.needsShares) {
           skipped.push({ proposalId: id, reason: 'refused', message: 'Les parts de ce versement groupé sont à saisir.' });
           return;
@@ -1062,7 +1066,10 @@ function createReconciliationController({ db, settings, transactions, model, wri
           skipped.push({ proposalId: id, reason: 'changed', message: 'Cette proposition a changé : elle reste dans la liste.' });
           return;
         }
-        const answer = linkPairs({ pairs: pairsOfProposal(found), user, batchOf: found });
+        // Rule 31 — a card batch the day's outside sales account for whole: only their payments are recorded.
+        const answer = found.allocations.length === 0
+          ? writePairs({ data: compute(), list: [], user, batch: found })
+          : linkPairs({ pairs: pairsOfProposal(found), user, batchOf: found });
         if (answer.status >= 400) {
           skipped.push({ proposalId: id, reason: 'refused', message: (answer.body && answer.body.error) || 'Refusé.' });
           return;
