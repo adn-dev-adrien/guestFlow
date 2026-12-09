@@ -215,6 +215,9 @@ None. Resolved 2026-12-09 by Adrien:
 - **Live refund register (rule 17 reading).** `refundsController.buildRegister` hands the refundable lines and the per-line collected figures the option and resource
   lines net of the stay's stored shares (`netStayDiscountLines`, as `storedMoneySplit` does): a discounted live stay offers by line exactly what it collected,
   « Hébergement » being `finalPrice − the net extras` (loop-dec finance-devis-3).
+- **Rule 5 — shape before figure.** `validateStayFinance` refuses (400, nothing written) a value that is not a finite number or a text (`true`, `[5]`, an object:
+  « Montant invalide : saisir un nombre. ») and a mode or label that is not a text (« Réduction sur le séjour invalide. »); `stayDiscountOf` never stringifies
+  an array into a label nor reads `true` as 1 (loop-dec finance-devis-7).
 - **Rule 17 — stored lines.** « Hébergement » = `finalPrice + options' and resources' shares − options − resources`; the sale detail adds the negative
   `stayDiscount` entry (plan moment, no VAT class of its own: its VAT is the VAT of its amount at the stay's rate, negative). The payment allocations
   follow the contribs, not the line totals, so they are untouched.

@@ -19,18 +19,22 @@ function hasStayDiscountFields(body) {
   return Boolean(body) && FIELDS.some((field) => body[field] !== undefined);
 }
 
+// A text field is a string; anything else (an array, a number, a boolean) is no text and is never stringified into a label.
+const textOf = (value) => (typeof value === 'string' ? value : '');
+
 function stayDiscountOf(source) {
   if (!source) return null;
   const raw = source.stayDiscountValue;
   if (raw === undefined || raw === null || String(raw).trim() === '') return null;
-  const value = typeof raw === 'string' ? Number(raw.trim().replace(',', '.')) : Number(raw);
-  if (value === 0) return null;
-  return { mode: source.stayDiscountMode, value: Number.isNaN(value) ? raw : value, label: stayDiscountLabelOf(source.stayDiscountLabel) };
+  // Only a number or a numeric text is a rate or an amount: `true` is not 1 and `[5]` is not 5 (they stay raw, so the engine refuses them).
+  const typedValue = typeof raw === 'string' ? Number(raw.trim().replace(',', '.')) : (typeof raw === 'number' ? raw : Number.NaN);
+  if (typedValue === 0) return null;
+  return { mode: typeof source.stayDiscountMode === 'string' ? source.stayDiscountMode : undefined, value: Number.isNaN(typedValue) ? raw : typedValue, label: stayDiscountLabelOf(textOf(source.stayDiscountLabel)) };
 }
 
 function stayDiscountFields(source) {
   const request = stayDiscountOf(source);
-  const value = request ? roundMoney(request.value) : null;
+  const value = request && typeof request.value === 'number' ? roundMoney(request.value) : null;
   if (!request || !STAY_DISCOUNT_MODES.includes(request.mode) || !(value > 0)) {
     return { stayDiscountMode: null, stayDiscountValue: null, stayDiscountLabel: null };
   }
