@@ -19,11 +19,11 @@ test('Emails page shows the two cards and the seeded J-7 template', async ({ pag
   await expect(page.getByRole('heading', { name: "Modèles d'emails" })).toBeVisible();
 
   // The default registry template seeded on boot.
-  // Scoped to the templates table: once an e-mail of that template was sent (by an earlier spec), the history card
-  // shows the same name on its « Modifier les textes » button.
-  const templates = page.getByRole('table');
-  await expect(templates.getByText('Préparation du séjour', { exact: true })).toBeVisible();
-  await expect(templates.getByText('7 jours avant l’arrivée', { exact: true })).toBeVisible();
+  // The seeded J-7 template row: scoped to its « Modifier les textes » button — once an e-mail of that template was
+  // sent (by an earlier spec), the history card repeats the template name elsewhere on the page.
+  const row = page.getByRole('button', { name: 'Modifier les textes : Préparation du séjour' });
+  await expect(row).toBeVisible();
+  await expect(row).toContainText('7 jours avant l’arrivée');
 
   expect(errors, `console errors:\n${errors.join('\n')}`).toEqual([]);
 });
