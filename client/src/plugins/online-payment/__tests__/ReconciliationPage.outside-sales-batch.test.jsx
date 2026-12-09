@@ -24,6 +24,7 @@ const batch = credit({
   proposal: { id: 'b1:', confidence: 'probable', confidenceLabel: 'probable', reason: 'Paiements par carte sur place du jour, dont 1 vente hors séjour (40,00 €)', amountCents: 4000 },
 });
 const payload = () => ({
+  // date-literal-ok: stored labels only, nothing compares them with today
   lastReadAt: '2026-12-08T08:00:00.000Z', lastError: null, startDate: '2026-10-01', counts: { ...COUNTS, todo: 1, gaps: 0, proposed: 1, unmatched: 0 }, view: 'todo',
   items: [], credits: [batch], filter: null, bulk: BULK,
 });

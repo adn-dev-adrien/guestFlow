@@ -1,9 +1,9 @@
 /**
- * ReconciliationPage — « Rapprochement bancaire » of Suivi financier (specs/qonto-bank-reconciliation.md
+ * ReconciliationPage — « Rapprochement bancaire » of Suivi financier (specs/accounting/qonto-bank-reconciliation.md
  * rule 28, §6): the overview of every gap and proposal across reservations, and the only place for the
  * credits no fiche claims. Table on md+, cards on xs. Counters, states, wording and actions are the
  * server's (`GET /api/payments/reconciliation?view=&filter=`); this page draws them. A counter is a filter
- * kept in the URL (specs/reconciliation-assisted-matching.md rule 11); « Tout confirmer » confirms the
+ * kept in the URL (specs/accounting/reconciliation-assisted-matching.md rule 11); « Tout confirmer » confirms the
  * view's proposals in one batch (rules 12–13).
  */
 import React, {
