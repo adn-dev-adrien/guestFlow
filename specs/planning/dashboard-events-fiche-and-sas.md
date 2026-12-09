@@ -58,8 +58,9 @@ a separate button runs its SAS. A departure appears once its arrival is done. A 
      midnight keeps its departure on the next day, shown when the arrival of the day before is done.
    - A **session on a stay** (« Séance ») is a single event: untouched.
 2. **The departure appears without a reload by hand.** Finishing a bath's arrival SAS from the home reloads the day
-   (as today, `onChanged`), so its departure tile appears right away; ticking a stay's « Arrivé » on the home reloads
-   the day too (2026-12-09, after review), so a stay arriving and leaving the same day shows its departure at once.
+   (as today, `onChanged`), so its departure tile appears right away. Ticking a stay's « Arrivé » by hand on the home
+   updates its tile in place without reloading (upcoming-events rule 13): a stay arriving and leaving the same day
+   shows its departure at the next load (edge case accepted on review, 2026-12-09).
    The « Prochaine arrivée » block and the
    done-sink order (upcoming-events rules 4-5) are unchanged.
 
