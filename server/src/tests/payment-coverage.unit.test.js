@@ -27,14 +27,14 @@ test('rule 4 — paid, partial, none and offered, read off the settlement of the
   });
 });
 
-test('rule 4 — a line without a settlement reads its state off the allocations, a refund lowering it', () => {
+test('rule 4 — a line without a settlement reads its state off the allocations, a refund never lowering it (rule 12)', () => {
   const lines = [line(1, 1000), line(2, 1000)];
   const result = coverageOf({
     lines,
     allocations: [paid('line:1', 1000, 'p1', 'CB'), paid('line:2', 1000, 'p1', 'CB'), { lineRef: 'line:2', amountCents: -400, paymentKey: null, label: null, paidAt: null }],
   });
-  assert.deepEqual([stateOf(result, 1), stateOf(result, 2)], ['paid', 'partial']);
-  assert.equal(result.byLine.get('line:2').settledCents, 600);
+  assert.deepEqual([stateOf(result, 1), stateOf(result, 2)], ['paid', 'paid']);
+  assert.equal(result.byLine.get('line:2').settledCents, 1000);
 });
 
 test('rule 4 — an offered line is never paid, and a free line nobody paid is not either', () => {

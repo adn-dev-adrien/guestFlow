@@ -21,8 +21,20 @@ test('rule 18 — joined to the first credit: the provider\'s name and the day c
 });
 
 test('rule 18 — after the release, the same invoice is joined to the second credit, named as the 20 % reserve', () => {
-  show({ attachment: online('attached', [{ part: 'immediate', settledLabel: '12/11', state: 'attached' }, { part: 'release', settledLabel: '10/02', state: 'attached' }]) });
+  show({ attachment: online('attached', [{ part: 'immediate', settledLabel: '12/11', state: 'attached' }, { part: 'release', settledLabel: '10/02', state: 'attached', reservePercentLabel: '20 %' }]) });
   expect(screen.getByText('Facture F-2026-0231 jointe au virement Mollie du 12/11 et à celui du 10/02 (retenue de 20 %) dans Qonto.')).toBeInTheDocument();
+});
+
+test('rule 29 — the reserve share printed is the one the server sends (15 %, 12,5 %), and nothing is invented when it sends none', () => {
+  const parts = (label) => [{ part: 'immediate', settledLabel: '12/11', state: 'attached' }, { part: 'release', settledLabel: '10/02', state: 'attached', reservePercentLabel: label }];
+  const { unmount } = show({ attachment: online('attached', parts('15 %')) });
+  expect(screen.getByText('Facture F-2026-0231 jointe au virement Mollie du 12/11 et à celui du 10/02 (retenue de 15 %) dans Qonto.')).toBeInTheDocument();
+  unmount();
+  const second = show({ attachment: online('attached', parts('12,5 %')) });
+  expect(screen.getByText(/\(retenue de 12,5 %\)/)).toBeInTheDocument();
+  second.unmount();
+  show({ attachment: online('attached', parts(null)) });
+  expect(screen.getByText('Facture F-2026-0231 jointe au virement Mollie du 12/11 et à celui du 10/02 dans Qonto.')).toBeInTheDocument();
 });
 
 test('rule 18 — failed after 10 days: « Réessayer » and « Choisir la transaction », the transaction typed is sent', async () => {

@@ -378,6 +378,17 @@ a short list of the gaps to fix on the fiches.
     a pair stored for a stay id not yet given (ids are AUTOINCREMENT) hid that stay's proposal once it was created, and
     an « outside » row on an unknown id was permanent junk. The page and the fiche discard only what they show.
     online-payment 1.7.5. Test: `reconciliation-discard-unknown-ids.unit.test.js`.
+52. **A card batch the day's outside sales explain is never « Non rattaché » (loop 2 b2, 2026-12-09; reads rule 31 and rule 17 of
+    `accounting/reconciliation-link-any-fiche.md` as written).** Since #1172 the credit of a daily card batch with nothing for a fiche
+    to claim read `unmatched` — a permanent « virement non rattaché » on the home, « paiement non saisi ou montant différent » — although
+    rule 31 says the remainder is never a gap. Now: (a) what a confirmed batch counted (`bank_reconciliation_sale_payments`, the traces a
+    Qonto link line writes are left out, the line counts them) is allocated to the credit like a line; (b) when the day's outside card
+    payments (`cardPayments` of the sales read for the day) add up to the credit's whole remaining amount, `cardBatchProposals` returns a
+    « probable » proposal with **no allocation** (a day with no stay card payment, or the stay part already confirmed); the page lists
+    that credit under « À traiter » as « À confirmer » (counted in « À confirmer », not in « Non rattachés », not in the home's écarts)
+    with the reason and a « Confirmer » button; confirming it (`POST /confirm-all`) writes the sale-payment rows only; « Défaire »
+    on the credit takes them back. A credit the outside sales do not account for to the cent stays « Non rattaché ». Tests:
+    `reconciliation-card-batch-outside-sales.unit.test.js`, client `ReconciliationPage.outside-sales-batch.test.jsx`.
 
 **Edge cases:**
 - Reservation cancelled after a payment was reconciled → leaves the scope; its reconciliations stay

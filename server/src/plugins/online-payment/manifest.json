@@ -1,7 +1,7 @@
 {
   "id": "online-payment",
   "name": "Paiement en ligne (Qonto)",
-  "version": "1.14.4",
+  "version": "1.14.5",
   "description": "Liens de paiement envoyés aux voyageurs, et rapprochement des virements du compte Qonto avec les fiches, retenue Mollie comprise.",
   "icon": "payments",
   "surfaces": [
@@ -19,6 +19,13 @@
   "guestflow": ">=3.18.0",
   "sdk": "^2.61.0",
   "changelog": {
+    "1.14.5": [
+      "Un paiement Mollie plus petit que la ligne à laquelle il est rattaché ne la marque plus entièrement perçue : la ligne reste à percevoir pour le reste, et l’aperçu ne dit plus « couvert ». Un virement et un paiement Mollie sur la même ligne sont jugés ensemble, dans n’importe quel ordre.",
+      "Un virement de paiements par carte sur place que les ventes hors séjour du jour expliquent entièrement est « À confirmer » puis « Rapproché », au lieu de rester « Non rattaché ».",
+      "Les factures jointes avec un identifiant Qonto collé avant la 1.14.4 sont rattachées une fois pour toutes au virement : plus de seconde pièce jointe.",
+      "La facture jointe au virement de la retenue indique la part réellement retenue par Mollie, pas toujours 20 %.",
+      "Demande le SDK 2.61.0 de GuestFlow."
+    ],
     "1.14.4": [
       "« Choisir la transaction » avec l’identifiant Qonto : la facture n’est plus jointe une seconde fois à la même transaction une fois le crédit rapproché.",
       "Demande le SDK 2.61.0 de GuestFlow."
