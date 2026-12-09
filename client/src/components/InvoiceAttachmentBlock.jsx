@@ -136,7 +136,7 @@ function onlineLine(number, attachment) {
   const first = joined.find((part) => part.part === 'immediate');
   const release = joined.find((part) => part.part === 'release');
   const head = `Facture ${number} jointe au virement ${attachment.creditLabel}${first && first.settledLabel ? ` du ${first.settledLabel}` : ''}`;
-  if (release) return `${head}${release.settledLabel ? ` et à celui du ${release.settledLabel}` : ''} (retenue de 20 %) dans Qonto.`;
+  if (release) return `${head}${release.settledLabel ? ` et à celui du ${release.settledLabel}` : ''}${release.reservePercentLabel ? ` (retenue de ${release.reservePercentLabel})` : ''} dans Qonto.`;
   return `${head} dans Qonto.`;
 }
 

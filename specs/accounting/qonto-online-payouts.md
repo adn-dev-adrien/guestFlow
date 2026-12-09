@@ -119,6 +119,11 @@ the links it carries (and confirmed by itself when there is no doubt), and the i
     **Amended 2026-12-09:** when a stored credit matches, the attachment row and its idempotency key are kept under GuestFlow's
     id of the credit, whichever identifier was pasted — so a pasted UUID, once the credit is reconciled, is never joined a second time
     (test `sale-invoice-attachments.pick-uuid`).
+    **Rows written before (loop 2 b3, 2026-12-09):** the one-shot migration `reconciliation_v10` re-keys an attachment row stored under a
+    pasted UUID (or Qonto's own reference) to the credit's id (`bank_transactions.id` whose `qontoId` / `qontoReference` is that value), so the
+    reconciliation does not join the PDF a second time. Nothing is deleted: a row already under a credit's id, an unknown or ambiguous
+    value, or a (invoice, credit) pair that already has its row is left as it was; the counts are logged (test
+    `sale-invoice-attachments.legacy-uuid`).
 
 ## 4. Architecture
 
