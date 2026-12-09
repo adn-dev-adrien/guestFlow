@@ -462,6 +462,12 @@ below are the recommended ones; each is reversible in a later spec.
     refused while a refund needs the money, specs/payments/reservation-refunds.md rule 52) is a row of the table, so
     online-payment and sas, which both call it, are held to `^2.21.0`; `blockedDates#stayTimesRefused` (SDK 2.22.0)
     holds website-booking to `^2.22.0`.
+    *Reading of 2026-12-09 (audit plugins-misc-4):* two rows at SDK 2.70.0. The core writes the history line of the home
+    actions « Reçue », « Pas de caution », « CB / Chèque » and « Liquide » inside `settleCaution` / `settleArrivalComplement`
+    (`traceSettledMarks`), so sas, which calls them, floors at `^2.70.0` (1.16.3). The core reads `staySave.propertyIds`
+    (the devis guard on every property of a composed stay) and `composedStay.undiscountedNights` (the part a « Remise % »
+    leaves whole), so domain-privatization floors at `^2.70.0` (1.6.5); on an older core its card total and the stored
+    total would disagree. `propertyIds` is an optional member of the `staySave` hook (documented in `createContext.js`).
 55. **An update, an update-all, a rollback and the bundled-row sync are held to the requirement checks**
     (audit r4, N-R4-2, 2026-10-29). Before the switch: the target manifest is substituted in the graph and a
     cycle through the plugin refuses with `REQUIREMENT_CYCLE` (« Dépendance circulaire : … »); an ACTIVE
