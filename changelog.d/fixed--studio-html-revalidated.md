@@ -1,1 +1,0 @@
-- Studio: the bath's phone preview could stay empty for a day after an update — every `.html` page of the guest app and Studio builds (the preview page included) is now revalidated on every load.

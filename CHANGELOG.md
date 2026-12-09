@@ -4,6 +4,40 @@ All notable changes to GuestFlow are documented in this file. Format: [Keep a Ch
 
 ## [Unreleased]
 
+## [4.23.0] - 2026-12-09
+
+### Summary
+- L'accueil regroupe départs, arrivées et séances de bain des 7 jours dans une seule liste « Événements à venir », dans l'ordre de l'heure.
+- Privatisations et fiches multi-logements sont chiffrées comme des locations simples : chaque logement facture les personnes qui y sont placées.
+- Une fiche composée déjà enregistrée peut changer de prix au prochain enregistrement, puisque son logement n'est plus facturé à sa capacité maximale.
+- Le surcoût voyageurs d'une fiche composée s'affiche et s'offre logement par logement, sur la fiche comme dans le devis PDF.
+- Un enregistrement refusé pour les lits propose « Forcer l'enregistrement », et factures et relevés Mollie se joignent enfin à la bonne transaction Qonto.
+- Le Studio est refait sur un seul moteur : les contacts du bain se saisissent dans Infos, et l'aperçu téléphone ne reste plus vide après une mise à jour.
+
+### Added
+- The home lists the day in one « Événements à venir » section instead of « Départs » and « Arrivées »: a tile per event in chronological order, with a header band (kind, place, hour), the stays' departures and arrivals of the day and the nordic bath of the next 7 days (an « Arrivée » and a « Départ » tile per booking outside a stay, a « Séance » tile per session placed on a stay). Done events are greyed at the end of their day. `GET /api/planning/today` now returns `events` in place of `arrivals` / `departures`; SDK 2.65.0 adds `ctx.dayEvents`, and the hourly-resources plugin is 1.30.0.
+
+### Changed
+- **Per-property « Surcoût voyageurs » on composed stays** (spec `composed-stay-solo-parity.md` rules 5bis-5quater). The surcharge reads like a one-property devis, one row per property (« 1 pers. au-delà de 10 incluses × 25,00 €/nuit × 2 nuits »), on the fiche and in the devis PDF (French and English), and can be offered property by property (`privatization_properties.extraGuestSurchargeOffered`).
+- Studio, server side of the subject interface: anything that should appear in the Studio — a lodging, a nordic bath, the establishment's shared settings — declares itself through `ctx.studioSubject(declaration)` (SDK 2.66.0), and GuestFlow decides what the Studio shows. New generic routes under `/api/guest-app/studio/subjects` return every screen with its sections, typed fields, labels, helper texts, limits and values, save a draft all-or-nothing with each refusal named by the path of its field, answer the phone preview's model for a draft (home, page, shop, smart home), and route the composite fields' operations (booklet, shop, places, photos, demo link, QR posters) to the existing controllers. The lodging is declared by the core, the bath by `hourly-resources`, the establishment by `guest-app`. The former Studio routes keep working and write to the same store: the guest payload pins and GuestFlow's own client still use them as their write path.
+- Studio, client side: the Studio is now one generic engine. It lists the subjects GuestFlow offers (`GET /studio/subjects`), draws every screen from its descriptor (one renderer per field type, an unknown type shown read-only with a notice), keeps the draft and the dirty guard, shows each refusal under its field, runs the declared actions with the server's confirmation, and draws the phone preview from the model GuestFlow answers (the card is `StayCard` or `SessionCard` by `card.kind`, no sample lives in the Studio; a preview frame of another build than the Studio reloads itself). The hand-written pages, `utils/previewViews.js` and the business knowledge of `constants/studio.js` are gone. Addresses are `/logement/:id/…`, `/bain/:id/…`, `/etablissement/…`; the former ones redirect.
+- A bath's contacts, which the server accepted but no screen could enter, are now part of its Infos, and the home tiles of the preview are computed by the same functions as the guests' own, so a module without its prerequisite is no tile in the preview and is explained on the Modules screen. « Pratique » saves the estate position and the destination with the page bar; the screens of the establishment may carry a `savedMessage`, and a text constraint a `requiredMessage`.
+
+### Fixed
+- **Composed stays priced like single stays** (spec `composed-stay-solo-parity.md`, 2026-12-08). Each property of a privatization or a multi-property fiche is priced for the people placed there, extra-guest surcharge included (the privatization used to bill every property for its maximum capacity); a property « Bloqué seulement » costs its base price. The default times of a composed fiche are the latest check-in and the earliest check-out of its properties, and the early arrival / late departure is computed on every included property and summed, with the amount of each shown under the line.
+- **Composed fiche no longer refused for its beds** — the fiche and the devis conversion no longer compare the sum of the properties' beds to the lead property's inventory.
+- **A refused save always has a way out** — beds above the inventory are now a confirmation (« Forcer l'enregistrement » / « Annuler », `forceCapacity` lifts the beds guard on the server too); a refusal that cannot be lifted offers « Quitter sans enregistrer » when it comes from « Enregistrer et quitter ».
+- **Composed early arrival / late departure** no longer doubles at each save (a fixed price was read back from the stored sum) and bills a single line per type; the devis PDF lists each property's amount instead of a « N h suppl. » suffix.
+- **Tourist tax of a composed property** is the one of its own fiche (the extra-guest surcharge is no longer in its percentage base).
+- **Devis converted with forced beds** — « Accepté » and « Confirmer en réservation » now offer « Forcer l'enregistrement » when the beds exceed the lead property's inventory.
+- Invoices and Mollie statements are now joined to the right Qonto transaction: the upload goes to Qonto's transaction UUID instead of the readable `transaction_id`, which Qonto answered with HTTP 404. A credit Qonto does not list yet leaves the attachment pending (« Transaction introuvable chez Qonto : nouvel essai dans l’heure. »). The « Choisir la transaction » field accepts either identifier (online-payment 1.14.2).
+- Studio: the bath's phone preview could stay empty for a day after an update — every `.html` page of the guest app and Studio builds (the preview page included) is now revalidated on every load.
+
+### Migration
+- `privatization_properties.extraGuestSurchargeOffered INTEGER NOT NULL DEFAULT 0` — added idempotently by the `domain-privatization` plugin; existing rows read 0 (the surcharge stays billed). A saved composed fiche is re-priced for the people placed at its next save (a privatization property used to be billed for its maximum capacity).
+- Plugin migration `reconciliation_v8` adds the nullable column `bank_transactions.qontoId` (Qonto's transaction UUID). No row is changed; credits read before get their UUID the first time a file must be joined to them.
+- Plugin migration `guest_app_subject_values_v12` creates `guest_app_subject_values (type, instanceId, valuesJson, updatedAt)` and copies into it, with `INSERT OR IGNORE`, the Studio values of every `guest_app_lodgings` row (switch, home photo, modules, wifi — the password stays encrypted — contacts) and every `guest_app_bath_spaces` row (switch, home photo, modules, contacts, both end-screen addresses). Nothing is lost or changed: the old columns and table are kept, no longer read, and are dropped in the next release. `lodgingCode` and `bookletSeededAt` stay in `guest_app_lodgings`.
+
 ## [4.22.0] - 2026-12-08
 
 ### Summary
