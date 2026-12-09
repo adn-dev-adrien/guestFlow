@@ -1,7 +1,7 @@
 {
   "id": "guest-app",
   "name": "Application clients",
-  "version": "1.23.4",
+  "version": "1.23.5",
   "description": "L’application « Mon séjour » des clients : livret d’accueil, portail, Soliomap et boutique du séjour.",
   "icon": "door",
   "surfaces": [
@@ -23,6 +23,11 @@
   "guestflow": ">=3.10.0",
   "sdk": "^2.70.0",
   "changelog": {
+    "1.23.5": [
+      "Un numéro WhatsApp saisi « +33 (0)6 12 34 56 78 » ouvre bien WhatsApp : le 0 entre parenthèses est ignoré.",
+      "Studio : sans adresse de l’app, le manque n’est plus signalé qu’une fois (au lien de démo), plus sous chaque logement de l’affiche QR.",
+      "Demande le SDK 2.70.0 de GuestFlow."
+    ],
     "1.23.4": [
       "Studio : l’adresse de l’app clients s’affiche en lecture seule, avec un lien vers Paramètres › Intégrations, où elle se saisit.",
       "Les écrans Infos du logement et du bain n’impriment plus « Contacts » deux fois.",

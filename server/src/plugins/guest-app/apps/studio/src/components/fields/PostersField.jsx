@@ -46,7 +46,6 @@ export default function PostersField({ field, value, ctx }) {
             <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', alignItems: 'center' }}>
               <Button variant="outlined" startIcon={<PrintOutlinedIcon />} component="a" href={item.posterUrl || undefined} disabled={!item.posterUrl} sx={{ minHeight: 44 }}>{props.printLabel}</Button>
               <Button variant="outlined" color="error" startIcon={<AutorenewIcon />} onClick={() => setPending(item)} sx={{ minHeight: 44 }}>{props.regenerateLabel}</Button>
-              {props.hostMissing ? <StatusBadge status="warning" label={props.hostMissing} /> : null}
             </Box>
           ) : <StatusBadge status="neutral" label={props.outLabel} />}
         </Box>

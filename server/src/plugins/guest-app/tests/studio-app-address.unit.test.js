@@ -55,3 +55,12 @@ test('rule 33: the admin endpoints that build a link or a QR elsewhere answer wi
     assert.deepEqual([demo.status, demo.body.error], [409, MISSING]);
   } finally { await studio.close(); }
 });
+
+test('rule 33: with no address the QR posters carry no warning badge (the « Lien de démo » field names it once) and the print button has no URL', async () => {
+  const studio = await startStudio();
+  try {
+    const posters = studio.fieldOf((await studio.screen('establishment', 'main', 'application')).body, 'posters');
+    assert.equal('hostMissing' in posters.props, false);
+    assert.ok(posters.value.every((p) => p.posterUrl === null));
+  } finally { await studio.close(); }
+});

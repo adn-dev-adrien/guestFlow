@@ -8,7 +8,7 @@ const { requirePlugins } = require('../../sdk/testing');
 if (requirePlugins(['domain-privatization'])) {
   const fx = require('./composedStayFixture');
   const { calculateReservationQuote } = require('../../../utils/pricing');
-  const { detailOf } = require('../pricing');
+  const { detailOf, negotiatedShares } = require('../pricing');
 
   test.afterEach(fx.unregister);
 
@@ -72,5 +72,88 @@ if (requirePlugins(['domain-privatization'])) {
       const off = fx.quoteOf(db, comp(mode), { adults: 9, kind: 'reservation', stayDiscount: { mode: 'percent', value: 50 } });
       assert.equal(off.touristTaxTotal, none.touristTaxTotal);
     });
+  }
+
+  // loop Dec r3 pricing-r3-1 — a priced but unoccupied property weighs in the proration of the discount's nights part; its share is dropped, never handed to the occupied ones.
+  const blockedComp = { plugin: fx.ID, mode: 'privatization', properties: [{ propertyId: fx.GRANJA, occupied: true, adults: 5 }, { propertyId: fx.AVENTURA, occupied: false, adults: 0 }], extraBeds: [] };
+  for (const sd of [null, { mode: 'percent', value: 50 }, { mode: 'percent', value: 20 }]) {
+    test(`rule 13 — a blocked property: the occupied one's tax equals its own fiche with the same stay discount ${JSON.stringify(sd)}`, () => {
+      const db = seedPercentage('percentage_accommodation');
+      const extra = sd ? { stayDiscount: sd } : {};
+      const quote = fx.quoteOf(db, blockedComp, { adults: 5, kind: 'reservation', ...extra });
+      const g = calculateReservationQuote({ ...fx.FICHE, db, propertyId: fx.GRANJA, adults: 5, children: 0, teens: 0, babies: 0, platform: 'direct', kind: 'reservation', ...extra });
+      assert.ok(g.touristTaxTotal > 0);
+      assert.equal(quote.touristTaxTotal, g.touristTaxTotal);
+    });
+  }
+
+  // loop Dec r3 pricing-r3-1 (second pass) — under a negotiated price each property takes the discount on its own SHARE of that price, blocked or not: every occupied row equals
+  // its single fiche (customPrice = its negotiated share, same discount) to the cent.
+  const everyone = (mode) => comp(mode);
+  const negotiatedCases = [
+    ['blocked privatization', () => blockedComp, [[fx.GRANJA, 5]]],
+    ['privatization, all occupied', () => everyone('privatization'), [[fx.GRANJA, 5], [fx.AVENTURA, 4]]],
+    ['multi, all occupied', () => everyone('multi'), [[fx.GRANJA, 5], [fx.AVENTURA, 4]]],
+  ];
+  for (const [label, compOf, occupied] of negotiatedCases) {
+    for (const price of [700, 1000, 1200]) {
+      for (const sd of [{ mode: 'percent', value: 50 }, { mode: 'amount', value: 150 }]) {
+        test(`rule 13 — negotiated ${price} + ${sd.mode} ${sd.value}, ${label}: each occupied row equals its single fiche at its negotiated share`, () => {
+          const db = seedPercentage('percentage_accommodation');
+          const stay = compOf();
+          const adults = occupied.reduce((sum, [, n]) => sum + n, 0);
+          const plain = fx.quoteOf(db, stay, { adults, kind: 'reservation' });
+          const prices = detailOf(plain.composition).parts.map((part) => cents(part.price));
+          const shares = negotiatedShares(prices, price);
+          const discountShares = sd.mode === 'amount' ? negotiatedShares(shares, sd.value) : null;
+          const quote = fx.quoteOf(db, stay, { adults, kind: 'reservation', customPrice: price, stayDiscount: sd });
+          const rows = quote.composition.touristTax.perProperty;
+          let singles = 0;
+          stay.properties.forEach((row, index) => {
+            if (!row.occupied) return;
+            const single = calculateReservationQuote({
+              ...fx.FICHE, db, propertyId: row.propertyId, adults: row.adults, children: 0, teens: 0, babies: 0, platform: 'direct', kind: 'reservation',
+              // An amount comes off the manual price whole (rule 13: nothing is set aside under a manual price): the single is the property sold at its share less its part of the amount.
+              customPrice: (shares[index] - (discountShares ? discountShares[index] : 0)) / 100, ...(discountShares ? {} : { stayDiscount: sd }),
+            });
+            const own = rows.find((r) => r.propertyId === row.propertyId);
+            assert.equal(own.share, single.touristTaxTotal, `row of property ${row.propertyId}`);
+            singles += cents(single.touristTaxTotal);
+          });
+          assert.equal(cents(quote.touristTaxTotal), singles, 'the stored tax');
+          assert.equal(cents(detailOf(quote.composition).parts.reduce((sum, p) => sum + p.touristTax, 0)), singles, 'the saved parts');
+        });
+      }
+    }
+  }
+
+  // loop Dec r3 pricing-r3-2 — once the tax is frozen (solde paid) the per-property rows and the saved parts still follow the stay discount; the frozen total is kept.
+  for (const mode of ['multi', 'privatization']) {
+    test(`rule 13 — ${mode}: a frozen tax keeps its total and the per-property rows and parts add up to it`, () => {
+      const db = seedPercentage('percentage_accommodation');
+      const sd = { mode: 'percent', value: 50 };
+      const quote = fx.quoteOf(db, comp(mode), {
+        adults: 9, kind: 'reservation', stayDiscount: sd, freezeTouristTax: true, frozenTouristTaxTotal: 13.59, frozenTouristTaxRate: 5,
+      });
+      assert.equal(quote.touristTaxTotal, 13.59, 'the frozen total');
+      assert.equal(cents(quote.composition.touristTax.perProperty.reduce((sum, r) => sum + r.share, 0)), cents(13.59), 'the rows');
+      assert.equal(cents(detailOf(quote.composition).parts.reduce((sum, p) => sum + p.touristTax, 0)), cents(13.59), 'the parts');
+    });
+  }
+
+  // pricing-r3-2 (second pass) — a frozen total that differs from the live figure (a gesture after the freeze): the rows and parts are scaled to it, to the cent.
+  for (const mode of ['multi', 'privatization']) {
+    for (const [sd, frozenTotal] of [[{ mode: 'amount', value: 300 }, 44.54], [{ mode: 'amount', value: 150 }, 49.54], [null, 31.07], [{ mode: 'percent', value: 50 }, 20]]) {
+      test(`rule 13 — ${mode}: frozen ${frozenTotal} under ${JSON.stringify(sd)} (not the live figure): rows = parts = the frozen total`, () => {
+        const db = seedPercentage('percentage_accommodation');
+        const quote = fx.quoteOf(db, comp(mode), {
+          adults: 9, kind: 'reservation', ...(sd ? { stayDiscount: sd } : {}), freezeTouristTax: true, frozenTouristTaxTotal: frozenTotal, frozenTouristTaxRate: 5,
+        });
+        assert.equal(quote.touristTaxTotal, frozenTotal, 'the frozen total');
+        assert.equal(cents(quote.composition.touristTax.total), cents(frozenTotal), 'the card');
+        assert.equal(cents(quote.composition.touristTax.perProperty.reduce((sum, r) => sum + r.share, 0)), cents(frozenTotal), 'the rows');
+        assert.equal(cents(detailOf(quote.composition).parts.reduce((sum, p) => sum + p.touristTax, 0)), cents(frozenTotal), 'the parts');
+      });
+    }
   }
 }

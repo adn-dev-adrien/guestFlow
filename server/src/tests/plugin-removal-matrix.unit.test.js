@@ -286,6 +286,43 @@ test('rule 19: the identity guard sees fake packages, loops, lookups and variabl
 
 // An optionalPlugin load lets a file load without the plugin; the tests that then fail must say so, or the
 // file would be green with a plugin that is absent only because nothing exercised it.
+// specs/plugins/plugin-removal-resilience.md rule 31 (loop r3, 2026-12-09) — the guard is judged per TEST: a file with one guarded
+// test and one unguarded is flagged, the unguarded one being any top-level block that uses the loaded binding or a name
+// destructured from it.
+const OPTIONAL_LOAD = /(?:const|let)\s+(\w+|\{[^}]*\})\s*=\s*optionalPlugin\(\(\) => require\(['"]([^'"]+)['"]\)\)/g;
+const namesOf = (pattern) => (/^\{/.test(pattern) ? pattern.slice(1, -1).split(',').map((x) => x.split(':').pop().trim()).filter(Boolean) : [pattern]);
+function optionalLoads(source) {
+  const loads = [...source.matchAll(OPTIONAL_LOAD)].map((m) => ({ path: m[2], names: new Set(namesOf(m[1])) }));
+  loads.forEach((load) => {
+    for (let grown = true; grown;) {
+      grown = false;
+      [...source.matchAll(/(?:const|let)\s+(\w+|\{[^}]*\})\s*=\s*(\w+)\b[^;\n]*;/g)].forEach((m) => {
+        if (!load.names.has(m[2])) return;
+        namesOf(m[1]).forEach((name) => { if (!load.names.has(name)) { load.names.add(name); grown = true; } });
+      });
+    }
+  });
+  return loads;
+}
+// A name inside a string (a test title, a message) is not a use of the binding.
+const withoutText = (code) => code.replace(/'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"/g, "''")
+  .replace(/`(?:\\.|[^`\\])*`/g, (t) => (t.match(/\$\{[^}]*\}/g) || []).join(' '));
+/** → the `<id>` of every optionalPlugin load whose binding is used by a top-level block that does not guard `<id>`. */
+function unguardedOptionalUses(source, ids) {
+  const code = source.split('\n').filter((line) => !/^\s*(\/\/|\*|\/\*)/.test(line)).join('\n');
+  const found = [];
+  optionalLoads(code).forEach((load) => {
+    const id = ids.find((p) => load.path.includes(`/${p}/`) || load.path.endsWith(`/${p}`));
+    if (!id) return;
+    scopesOf(code).slice(1).forEach((scope) => {
+      const bare = withoutText(scope.text);
+      const uses = [...load.names].some((name) => new RegExp(`(?<![\\w.])${name}\\b`).test(bare));
+      if (uses && !scope.guards.includes(id)) found.push(`${id} (${scope.text.split('\n')[0].trim().slice(0, 70)})`);
+    });
+  });
+  return found;
+}
+
 test('rules 3, 4: a file that loads a plugin with optionalPlugin marks the tests that need it', () => {
   const ids = listPlugins();
   const unmarked = [];
@@ -296,6 +333,8 @@ test('rules 3, 4: a file that loads a plugin with optionalPlugin marks the tests
       const id = ids.concat(CATALOG_ORDER).find((p) => m[1].includes(`/${p}/`) || m[1].endsWith(`/${p}`));
       if (id && id !== ownerOf(file) && !guarded.includes(id)) unmarked.push(`${path.relative(ROOT, file)} → ${id}`);
     });
+    unguardedOptionalUses(source, ids.concat(CATALOG_ORDER)).filter((entry) => !entry.startsWith(`${ownerOf(file)} `))
+      .forEach((entry) => unmarked.push(`${path.relative(ROOT, file)} → ${entry}`));
   });
   scan(path.join(SERVER_PLUGINS, '..', 'tests'), () => null);
   ids.forEach((id) => {
@@ -303,6 +342,22 @@ test('rules 3, 4: a file that loads a plugin with optionalPlugin marks the tests
     if (fs.existsSync(dir)) scan(dir, () => id);
   });
   assert.deepEqual(unmarked, []);
+});
+
+test('rule 31: a test that uses an optionalPlugin binding (or a name destructured from it) carries its own guard', () => {
+  const ids = ['fx-linen', 'fx-sas'];
+  const head = [
+    "const { optionalPlugin, skipWithout } = require('x');",
+    "const J = optionalPlugin(() => require('../plugins/fx-linen/tests/fixture'));",
+    'const { free, fiche } = J;',
+  ];
+  const guarded = "test('a', { skip: skipWithout(['fx-linen']) }, () => { free(1); });";
+  const bare = "test('b', () => { fiche(2); });";
+  assert.deepEqual(unguardedOptionalUses([...head, guarded, bare].join('\n'), ids), ["fx-linen (test('b', () => { fiche(2); });)"]);
+  assert.deepEqual(unguardedOptionalUses([...head, guarded, guarded.replace("'a'", "'c'")].join('\n'), ids), []);
+  assert.deepEqual(unguardedOptionalUses([...head, "for (const k of [1]) {", "  test(`k ${k}`, () => { free(k); });", '}'].join('\n'), ids), ["fx-linen (for (const k of [1]) {)"]);
+  assert.deepEqual(unguardedOptionalUses([...head, "test('d', () => { assert.ok(1); });"].join('\n'), ids), []);
+  assert.deepEqual(unguardedOptionalUses([...head, "test('e', { skip: skipWithout(['fx-sas']) }, () => { J.x(); });"].join('\n'), ids), ["fx-linen (test('e', { skip: skipWithout(['fx-sas']) }, () => { J.x(); });)"]);
 });
 
 test('rule 4: a missing plugin is named, a shipped one is not', () => {

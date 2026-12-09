@@ -112,7 +112,7 @@ test('specs/plugins/plugins-phase-2-hosts.md rule 23 — once installed, the sam
 
 // Amended by specs/plugins/plugins-phase-3a-online-payment.md rule 5: the second plugin is whichever declares
 // the payment provider — online-payment, here.
-test('specs/plugins/plugins-phase-2-hosts.md rule 23 — /booking-requests/:id/pay and /status need website-booking AND online-payment', { skip: skipWithout(['online-payment']) }, () => withSecretsSpy(async () => {
+test('specs/plugins/plugins-phase-2-hosts.md rule 23 — /booking-requests/:id/pay and /status need website-booking AND online-payment', { skip: skipWithout(['gate-access', 'online-payment']) }, () => withSecretsSpy(async () => {
   const withPayments = [gateAccess, websiteBooking, require('../../online-payment')];
   let app = boot({ installed: [ID], modules: withPayments });
   for (const [method, url] of [['POST', '/public/v1/booking-requests/1/pay'], ['GET', '/public/v1/booking-requests/1/status']]) {

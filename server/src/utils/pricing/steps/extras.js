@@ -216,9 +216,9 @@ const step = {
     // never of the whole stay: the composed base is spread over the occupied properties — the nights after the discount plus the surcharge each carries, exactly, unless a manual
     // price or a fixed amount spreads the base pro rata of what each property bills. Null when the property is not an occupied part.
     const insuranceBaseOf = (propertyId) => {
-      const parts = ((composedStay && composedStay.parts) || []).filter((part) => part.occupied);
+      const parts = (composedStay && composedStay.parts) || [];
       const part = parts.find((entry) => Number(entry.propertyId) === propertyId);
-      if (!part) return null;
+      if (!part || !part.occupied) return null;
       if (Number.isFinite(customFinalPrice) || nightsFixedAmount != null) {
         const beds = ((composedStay && composedStay.extraBeds) || []).map((bed) => toCents(bed.pricePerPersonNight * (bed.adults + bed.children) * (Array.isArray(composedStay.nightly) ? composedStay.nightly.length : 0)));
         const shares = allocateCents(toCents(cancellationInsuranceBase), [...parts.map((entry) => toCents(entry.price)), ...beds]);

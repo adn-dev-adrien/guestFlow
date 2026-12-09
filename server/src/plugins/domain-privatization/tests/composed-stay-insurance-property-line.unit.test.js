@@ -39,4 +39,18 @@ if (requirePlugins(['domain-privatization'])) {
       });
     }
   }
+
+  // loop Dec r3 pricing-r3-1 — a blocked (priced, unoccupied) property keeps its share of the base: the occupied property's line is rate x ITS share, never the whole negotiated price.
+  test('rule 4 — a blocked property: the line on the occupied one bills rate x its own share of a negotiated price', () => {
+    const db = setup(1);
+    const comp = { plugin: fx.ID, mode: 'privatization', properties: [{ propertyId: fx.GRANJA, occupied: true, adults: 5 }, { propertyId: fx.AVENTURA, occupied: false, adults: 0 }], extraBeds: [] };
+    const on = (propertyId) => sum(insurance(fx.quoteOf(db, comp, {
+      adults: 5, kind: 'reservation', customPrice: 700, selectedOptions: [propertyId ? { optionId: 50, quantity: 1, propertyId } : { optionId: 50, quantity: 1, stayWide: 1 }],
+    })));
+    const wide = on(null);
+    const onGranja = on(fx.GRANJA);
+    // 4 % of Granja's own share of the 700 € (420 €) = 16,80 €; the stay-wide line bills 4 % of the whole 700 €.
+    assert.equal(onGranja, 16.8);
+    assert.equal(wide, 28);
+  });
 }
