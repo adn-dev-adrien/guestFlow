@@ -137,6 +137,13 @@ function createStaySave({
     );
   }
 
+  // Rule 10 — every property the stay stands on, for the guards a devis save runs per property (closures, held nights): all of them in a privatization,
+  // « Bloqué seulement » included (the house is closed to others), the chosen ones in a multi stay. → [propertyId] | null (no composition).
+  function propertyIds(body, existing) {
+    const composition = compositionOfBody(body, existing);
+    return composition ? composer.rowsOf(composition).rows.map((row) => Number(row.propertyId)) : null;
+  }
+
   // Rules 3, 17 — what the quote was composed of is stored; the lock replays it on the next save.
   function persist(reservationId, body, quote, tx) {
     const detail = detailOf(quote && quote.composition);
@@ -173,7 +180,7 @@ function createStaySave({
   }
 
   return {
-    normalize, validate, persist, block, availabilityRefusal, availabilityPreview,
+    normalize, validate, persist, block, availabilityRefusal, availabilityPreview, propertyIds,
   };
 }
 

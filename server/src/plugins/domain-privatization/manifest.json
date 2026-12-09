@@ -1,7 +1,7 @@
 {
   "id": "domain-privatization",
   "name": "Privatisation du domaine",
-  "version": "1.6.2",
+  "version": "1.6.3",
   "description": "Un devis et une réservation pour tout le domaine : chaque logement et chaque ressource sont fermés aux autres pendant l’événement.",
   "icon": "domain",
   "surfaces": [
@@ -15,6 +15,11 @@
   "guestflow": ">=3.18.0",
   "sdk": "^2.55.0",
   "changelog": {
+    "1.6.3": [
+      "Un devis de privatisation ou de plusieurs logements ne s’enregistre plus sur des nuits où un logement du séjour est fermé ou déjà pris, pas seulement le premier.",
+      "Quand un logement est fermé, « Accepté » le dit : « logement fermé » au lieu de « pris par une autre réservation ».",
+      "Demande le SDK 2.55.0 de GuestFlow."
+    ],
     "1.6.2": [
       "Sur le devis PDF, les logements « Bloqué seulement » d’une privatisation entrent dans la ligne « Forfait privatisation » sans être détaillés.",
       "Demande le SDK 2.55.0 de GuestFlow."

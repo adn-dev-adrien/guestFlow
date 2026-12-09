@@ -116,6 +116,13 @@ event's dates; the resources stay bookable from the event's guest app.
     check-in/check-out hours with the property's cleaning window, closures) — a departure on the arrival day whose
     check-out plus cleaning leaves no room for the arrival is a conflict. The same judgement (one function of the
     plugin) runs when a privatization **reservation** is created and when its dates or times move (rule 9).
+    **Devis save guards over every property** (amended 2026-12-09, loop Dec r1): a composed devis is never saved on nights
+    ANY property of its composition has closed (409 `CLOSED_DATES`) or holds a stay (409 `DATES_HELD`) — a privatization's
+    every property, « Bloqué seulement » included, a multi stay's chosen ones — on creation, on a move of its dates or
+    lead, and when an update ADDS a property; the plugin hands the core that list (`staySave.propertyIds`, read through
+    `staySeams.propertyIdsOf`) and the core runs its one-property guards once per property. « Transformer en devis »
+    of a composed reservation is judged the same way. A closure refusing the conversion is named « logement fermé »,
+    never « pris par une autre réservation ».
 11. During a privatization reservation, every resource (rule 9's window, opening hours unchanged) is **closed to
     everybody but the event**: the website's sessions, gift-voucher redemption, outside bookings from the back
     office and the guest app of any other stay show those slots as taken. The event's own guest app books them
@@ -449,6 +456,7 @@ See the interactive mock-up. Summary:
 ## 7. Test plan
 
 ### Server unit tests
+- [x] `domain-privatization-devis-guards-every-property.unit.test.js` — rule 10 (devis guards over every property: closure / held nights of a non-lead property on create and update, privatization and multi; the conversion names a closure; « Transformer en devis »)
 - [x] `domain-privatization-pdf-discount.unit.test.js` — rule 16ter (R5-1: PDF rows and TOTAL after « Remise % », the quote route's total)
 - [x] `domain-privatization-lead-flip-lock.unit.test.js` — rule 17bis (R5-3: lead flip keeps the lock on a devis and a reservation, preview = save)
 - [x] `domain-privatization-timed-options.unit.test.js` — rule 8bis (R5-5, R5-6: event clock, tax base; amended 2026-12-08: each property's own night, summed)

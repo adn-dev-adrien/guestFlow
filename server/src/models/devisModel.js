@@ -758,6 +758,17 @@ function createModel(database) {
     };
   }
 
+  // Domain-privatization rule 10 — a composed devis is judged on EVERY property of its composition (a privatization incl. « Bloqué seulement », the chosen ones of a multi
+  // stay), not on the lead alone: the guards above run once per property, the first refusal answers. A plain devis is its one property.
+  const propertyIdsOfStay = (body, existing, range) => staySeams.propertyIdsOf(body, existing) || [Number(range.propertyId)];
+  const everyProperty = (ids, guard, range, extra = {}) => {
+    for (const propertyId of ids) {
+      const refused = guard({ ...range, ...extra, propertyId });
+      if (refused) return refused;
+    }
+    return null;
+  };
+
   // Rule 48 — a devis whose nights another stay took since stays as it is, marked « Dates prises ».
   const withDatesTaken = (row) => (row ? { ...row, datesTaken: require('../utils/datesTaken').datesTakenMarker(database, row) } : row);
 
@@ -923,7 +934,8 @@ function createModel(database) {
     if (!property) return { error: 'Logement introuvable', status: 404 };
 
     const range = { propertyId: payload.propertyId, startDate: payload.startDate, endDate: payload.endDate };
-    const refused = closedDatesRefusal(range) || heldDatesRefusal(range);
+    const stayIds = propertyIdsOfStay(payload, null, range);
+    const refused = everyProperty(stayIds, closedDatesRefusal, range) || everyProperty(stayIds, heldDatesRefusal, range);
     if (refused) return refused;
 
     const payloadWithDefaults = withCreationDefaults(payload);
@@ -1073,9 +1085,14 @@ function createModel(database) {
     const validityRefusal = validUntilRefusal(payload.validUntil, existing.validUntil);
     if (validityRefusal) return validityRefusal;
     const moved = next.propertyId !== Number(existing.propertyId) || next.startDate !== existing.startDate || next.endDate !== existing.endDate;
-    // Rule 55 (R10-1) — a move onto closed nights, whatever the source; rule 46 — onto held nights, by the operator.
-    if (moved) {
-      const refused = closedDatesRefusal(next) || (source === 'operator' ? heldDatesRefusal({ ...next, excludeIds: [numId] }) : null);
+    // Rule 55 (R10-1) — a move onto closed nights, whatever the source; rule 46 — onto held nights, by the operator. A composed devis: on every property of its composition,
+    // and a property ADDED to it without a move is judged too (the ones it already stood on keep their other edits).
+    const stayIds = propertyIdsOfStay(payload, existing, next);
+    const storedIds = moved ? [] : (staySeams.propertyIdsOf({}, existing) || [Number(existing.propertyId)]);
+    const judgedIds = moved ? stayIds : stayIds.filter((propertyId) => !storedIds.includes(propertyId));
+    if (judgedIds.length) {
+      const refused = everyProperty(judgedIds, closedDatesRefusal, next)
+        || (source === 'operator' ? everyProperty(judgedIds, heldDatesRefusal, next, { excludeIds: [numId] }) : null);
       if (refused) return refused;
     }
 
@@ -1640,10 +1657,12 @@ function createModel(database) {
   function convertRefusalOf(reservation) {
     const sessionsRefusal = () => ({ locksStay: true, refusal: { ...NO_SESSIONS_ON_DEVIS, error: 'Des séances de bain sont placées sur la fiche : retirez-les avant de la transformer en devis.' } });
     const range = { propertyId: reservation.propertyId, startDate: reservation.startDate, endDate: reservation.endDate };
-    const closed = closedDatesRefusal(range);
+    const stayIds = propertyIdsOfStay({}, reservation, range);
+    const closed = everyProperty(stayIds, closedDatesRefusal, range);
     if (closed) return { locksStay: true, refusal: { ...closed, error: 'Logement fermé sur ces dates : devis non créé.' } };
     const { heldOverlaps, stayRefs } = require('../utils/datesTaken');
-    const holders = heldOverlaps(database, range);
+    const holders = [...new Map(stayIds.flatMap((propertyId) => heldOverlaps(database, { ...range, propertyId })).map((row) => [Number(row.id), row])).values()]
+      .sort((a, b) => String(a.startDate).localeCompare(String(b.startDate)) || a.id - b.id);
     const others = holders.filter((row) => Number(row.id) !== Number(reservation.id));
     const own = others.length < holders.length;
     // The stay's own lock (platform / already paid) is the reason that stays after the sessions are gone: it is named first (loop r3 prod-data-r3-4).
