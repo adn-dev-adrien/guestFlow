@@ -2837,6 +2837,9 @@ detail in the fiche and in both SAS — without ever re-pricing the nights.
     670 → 680 and 1250 → 1260 no longer happen). A line paid before the discount was typed has no share and stays undiscounted. Stays saved before
     this rule hold no share: their first save keeps today's behaviour (paid lines undiscounted), after which they carry theirs. Tests:
     `legacy-discount-paid-line-resave.unit.test.js`, `composed-stay-paid-line-discount-share.unit.test.js`.
+    The frozen share survives a lowered or zero discount (the discount taken can exceed the one typed: the line keeps what it carried), and a change of the
+    discount's target to `nights` drops it (nothing is left for a line to carry). The column is `stayDiscountShareCents INTEGER NOT NULL DEFAULT 0` on the
+    three line tables, added idempotently with no backfill (loop 2 decisions-b1).
 
 ## 4. Architecture
 

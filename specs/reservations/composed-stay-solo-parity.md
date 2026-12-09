@@ -57,6 +57,7 @@ fiche in production that day):
 3. People on an extra bed (« Appoint ») stay priced by the extra bed (domain-privatization rule 14) and never count
    in a property's surcharge.
 4. The tourist tax of a property is the one its own fiche computes for the people placed there; under a negotiated price its base is its share (domain-privatization rule 16bis). The extra-guest surcharge is never part of a percentage tax base, as on a one-property fiche.
+   _Amended 2026-12-09 (loop 2 finance-devis-b3 = privatization-b2, Adrien D-L2-1): that holds under a negotiated price too. A negotiated price replaces the NIGHTS, as a manual price does on a one-property fiche; the surcharges stay what they are. Each property's base is therefore its share of what the negotiated price holds beyond the surcharges (prorated on the properties' own nights, the extra beds weighing on their price), the stay discount's nights part follows the same proportion, and the composed tax equals the sum of the single fiches sold at those shares. Core: `touristTax.js` sets the surcharge aside under a manual price like it does without. Test: `composed-stay-negotiated-tax.unit.test.js`._
 5. A saved composed fiche whose prices are locked (domain-privatization rule 17) replays its stored nights and
    tariff snapshot; the surcharge follows the people placed at the time of the quote, as on a one-property fiche.
 
@@ -231,3 +232,4 @@ Resolved 2026-12-08 (Adrien):
 - A3 — the surcharge of each property can be offered, one « Offert » box per property as on a one-property fiche (rule 5quater).
 - Point 1 — each property priced for the people placed in it, in privatization as in multi (rule 1).
 - Point 4 — early arrival / late departure computed on every included property, privatization and multi (rule 10).
+- D-L2-1 (2026-12-09, loop 2) — under a negotiated price, a composed stay's percentage tourist tax keeps only the nights of each property's negotiated share, like a one-property fiche at a manual price (rule 4).

@@ -423,7 +423,11 @@ function createComposer({ db, model, schedule }) {
     // Rules 16bis, 18 — the tax of each occupied property, on the people placed there, with its own mode and rate.
     // The extra beds weigh in the proration on their own price and owe no tax: their part of the negotiated price is not a property's base.
     const bedCents = bedLines.map((line) => toCents(line.amount));
-    const shares = negotiated === null ? null : negotiatedShares([...priced.map((p) => p.amount), ...bedCents], negotiated);
+    // Composed-stay-solo-parity rule 4 (amended 2026-12-09) — a negotiated price replaces the nights, as a manual price does on a one-property fiche: the extra-guest surcharge stays
+    // what it is and is never a percentage base. The shares are therefore those of the nights, the negotiated price less the surcharges spread on the properties' own nights.
+    const surchargeCents = priced.reduce((sum, p) => sum + p.amount - p.baseCents, 0);
+    const shares = negotiated === null ? null
+      : negotiatedShares([...priced.map((p) => p.baseCents), ...bedCents], fromCentsStrict(Math.max(0, toCents(negotiated) - surchargeCents)));
     // `stayShares` (cents per priced property, or null) is the nights' part of a stay discount each property carries: a percentage-mode part is re-quoted on its lowered
     // base, the way its own one-property fiche would be (composed-stay-solo-parity rule 4); a per-person part is the same figure.
     const taxRowsOf = (stayShares = null) => {
@@ -431,7 +435,7 @@ function createComposer({ db, model, schedule }) {
       priced.forEach((p, index) => {
         if (!p.row.occupied) return;
         // Composed-stay-solo-parity rule 4 — without a negotiated price the part is already quoted for the people placed there: its tax is the one its own fiche computes.
-        // Under a negotiated price the base is the property's share of it, the tax re-quoted on that base.
+        // Under a negotiated price the base is the nights of the property's share of it, the tax re-quoted on that base.
         const lowered = stayShares && stayShares[index] > 0 && String(p.quote.touristTaxMode || '').startsWith('percentage');
         let quote = p.quote;
         if (shares || lowered) {

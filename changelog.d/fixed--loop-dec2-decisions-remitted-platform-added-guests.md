@@ -1,0 +1,1 @@
+- Guests added after the booking on a platform that remits the tourist tax itself are no longer taxed by nobody: their tax is collected in the arrival complement and declared on a row of its own (the party the platform sold stays the platform's), before and after the solde is paid, like on a platform that reverses the tax to us.
