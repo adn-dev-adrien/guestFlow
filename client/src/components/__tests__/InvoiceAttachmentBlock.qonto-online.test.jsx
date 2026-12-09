@@ -15,7 +15,7 @@ test('qonto-online-payouts rule 13 — waiting for the « Paiements en ligne » 
 });
 
 test('qonto-online-payouts rule 13 — a problem the server reports while waiting (a Qonto connection to renew) stays a warning', () => {
-  show(online('pending', { error: 'Reconnecter Qonto dans Paramètres › Intégrations pour joindre les factures.' }));
+  show(online('pending', { error: 'Reconnecter Qonto dans Paramètres › Paiements en ligne pour joindre les factures.' }));
   expect(screen.getByText(/Reconnecter Qonto/).closest('[role="alert"]')).toHaveClass('MuiAlert-colorWarning');
 });
 

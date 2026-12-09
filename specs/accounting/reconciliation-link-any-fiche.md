@@ -284,10 +284,10 @@ Interactive mock: [`docs/specs/2026-11-30-reconciliation-link-any-fiche.html`](.
 - Undo: removes the split; refused with `RESERVE_LINKED` when the reserve is linked.
 - `ficheCredits` of an out-of-period fiche answers 200.
 
-### Server unit tests — `…/tests/reconciliation-link-any-fiche.short-mollie-payment.unit.test.js` (rule 8, loop 2 b1)
+### Server unit tests — `…/tests/reconciliation-link-any-fiche.short-mollie-payment.unit.test.js` (70 tests, rule 8, loop 2 b1)
 - A Mollie payment smaller than the row leaves it due with its remainder expected, on every path, bucket and fee; a covering payment still completes it.
 
-### Server unit tests — `…/tests/reconciliation-link-any-fiche.mixed-bank-mollie.unit.test.js` (rule 8, loop 2 b1 and c2)
+### Server unit tests — `…/tests/reconciliation-link-any-fiche.mixed-bank-mollie.unit.test.js` (28 tests, rule 8, loop 2 b1 and c2)
 - A bank credit and a Mollie credit on one row in one batch, in either order, in or out of the period, fiche-side FIFO included: preview == write; two Mollie credits with the unmatched one posted first.
 
 ### Server unit tests — `…/tests/reconciliation-link-any-fiche.cross-batch.unit.test.js` (144 tests, rules 8 and 18)

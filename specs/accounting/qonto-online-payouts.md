@@ -127,7 +127,7 @@ the links it carries (and confirmed by itself when there is no doubt), and the i
     **Read side (loop 2 round 2, reconciliation-c3, 2026-12-09):** a credit picked by its UUID or reference BEFORE GuestFlow had read it
     is stored under that text and the one-shot migration cannot reach it; every pass (`attachToCredits`, `joinPending`, `attachOne`)
     now looks a credit's row up under its id OR its `qontoId` / `qontoReference` and re-keys it to the id, so the invoice is joined once
-    (test `sale-invoice-attachments.legacy-uuid`). The reconnection hints say « Paramètres › Intégrations » (test `qonto-reauth-wording`).
+    (test `sale-invoice-attachments.legacy-uuid`). The reconnection hints say « Paramètres › Paiements en ligne » (test `qonto-reauth-wording`).
 
 ## 4. Architecture
 

@@ -13,7 +13,7 @@
     "Paramètres › Paiements en ligne › Compte Mollie et retenue",
     "Paramètres › Paiements en ligne › Compte Mollie › Relevés dans Qonto",
     "Suivi financier › Rapprochement bancaire › Relevé d'un versement Mollie",
-    "Réglages › Notifications push › Paiements en ligne reçus"
+    "Paramètres › Notifications push › Paiements en ligne reçus"
   ],
   "requires": [],
   "guestflow": ">=3.18.0",
@@ -24,7 +24,7 @@
       "« Défaire » l’un des deux remet la ligne à percevoir pour le reste, au lieu de la laisser perçue avec de l’argent manquant. L’aperçu dit « couvert » exactement quand la ligne est marquée perçue.",
       "Un virement de paiements par carte sur place confirmé sur les seules ventes hors séjour reste listé dans « Rapprochés », avec son « Défaire », et « Tout confirmer » le compte.",
       "Une facture jointe avec un identifiant Qonto collé avant la lecture du virement n’est plus jointe une seconde fois une fois le virement lu.",
-      "Les messages de reconnexion de Qonto renvoient vers « Paramètres › Intégrations ».",
+      "Les messages de reconnexion de Qonto renvoient vers « Paramètres › Paiements en ligne ».",
       "Demande le SDK 2.61.0 de GuestFlow."
     ],
     "1.14.5": [

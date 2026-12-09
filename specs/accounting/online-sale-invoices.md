@@ -204,7 +204,7 @@ at the desk has its invoice too, unless its money stayed in the caisse interne.
 - Qonto disconnected at payment → no attempt; the job issues once it is reconnected (rule 2). The booking or
   voucher shows « Facturation Qonto non connectée ».
 - Qonto connection without `attachment.write` → `ISSUER_REAUTH`: the invoice is issued, and the attachment waits
-  with « Reconnecter Qonto dans Paramètres › Intégrations ».
+  with « Reconnecter Qonto dans Paramètres › Paiements en ligne ».
 - Payment confirmed after the link was withdrawn (late confirmation, gift-vouchers rule 45) → the voucher is
   issued, so it is invoiced.
 - Session refused at payment (`unhonoured`: slot taken, price changed) → no booking, so no invoice; the money owed

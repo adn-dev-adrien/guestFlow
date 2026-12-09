@@ -27,7 +27,7 @@ const MAX_ATTEMPTS = 24;
 const MAX_PER_PASS = 20;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const STATES = Object.freeze({ pending: 'pending', attached: 'attached', reauth: 'reauth', failed: 'failed' });
-const REAUTH_MESSAGE = 'Reconnecter Qonto dans Paramètres › Intégrations pour joindre les factures.';
+const REAUTH_MESSAGE = 'Reconnecter Qonto dans Paramètres › Paiements en ligne pour joindre les factures.';
 
 const labelOf = (iso) => { const text = day(iso); return text ? `${text.slice(8, 10)}/${text.slice(5, 7)}` : null; };
 const hasTable = (db, name) => Boolean(db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(name));

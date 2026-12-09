@@ -7,12 +7,12 @@ const path = require('path');
 
 const ROOT = path.join(__dirname, '..');
 for (const file of ['invoiceIssuer.js', path.join('reconciliation', 'saleInvoiceAttachments.js')]) {
-  test(`${file} — « Reconnecter Qonto » points at Paramètres › Intégrations`, () => {
+  test(`${file} — « Reconnecter Qonto » points at Paramètres › Paiements en ligne`, () => {
     const source = fs.readFileSync(path.join(ROOT, file), 'utf8');
     const hints = source.match(/'Reconnecter Qonto[^']*'/g) || [];
     assert.ok(hints.length > 0, 'the hint is still there');
     hints.forEach((hint) => {
-      assert.match(hint, /Paramètres › Intégrations/);
+      assert.match(hint, /Paramètres › Paiements en ligne/);
       assert.doesNotMatch(hint, /Réglages/);
     });
   });
