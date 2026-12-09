@@ -4,7 +4,7 @@ import React, {
 import {
   Alert, Box, Button, CircularProgress, Stack, Typography,
 } from '@mui/material';
-import { api } from '../sdk';
+import { api, usePlugin } from '../sdk';
 import DayStrip from './DayStrip';
 
 /**
@@ -17,6 +17,8 @@ import DayStrip from './DayStrip';
  * Confirming writes the session at once; the SAS data is read again (`onRefresh`) so the recap shows the supplement, and the page goes back to its booked view.
  * A session that heats or has started is moved after the server's warning (409 `SESSION_HEATING` / `SESSION_STARTED`, its words in `warning`): « Déplacer quand même » asks again
  * with `force: true`, which lifts that refusal only. Every label (day, hour, length, party) is the server's.
+ *
+ * It plans through the guest app's routes: without the guest app live the page is read-only (the booked view, the reminder), with no « Changer » / « Planifier » / « Plus tard ».
  *
  * Props: `data` (`pluginData['hourly-resources']` of the SAS: `{ resources: [{ resourceId, name, hoursRemaining, sessions: [{ date, dayLabel, start, startLabel, durationLabel, end }] }], persons, personsLabel }`),
  * `reservationId`, `onRefresh`.
@@ -213,7 +215,7 @@ function Planner({ reservationId, resource, session, onDone, onCancel }) {
   );
 }
 
-function BookedSession({ session, personsLabel, onChange }) {
+function BookedSession({ session, personsLabel, onChange = null }) {
   return (
     <Box sx={{ border: 1, borderColor: 'divider', borderRadius: 2, p: { xs: 1.5, sm: 2 } }}>
       <Typography variant="caption" color="text.secondary">{TEXT.planned}</Typography>
@@ -223,7 +225,7 @@ function BookedSession({ session, personsLabel, onChange }) {
       <Typography variant="body2" color="text.secondary" sx={figure}>
         {personsLabel ? `${personsLabel} · ` : ''}{session.durationLabel}
       </Typography>
-      <Button onClick={onChange} sx={{ mt: 1, minHeight: 44 }} variant="outlined">{TEXT.change}</Button>
+      {onChange && <Button onClick={onChange} sx={{ mt: 1, minHeight: 44 }} variant="outlined">{TEXT.change}</Button>}
     </Box>
   );
 }
@@ -231,6 +233,7 @@ function BookedSession({ session, personsLabel, onChange }) {
 export default function SasBathPage({ reservationId, data, onRefresh }) {
   const resources = (data && data.resources) || [];
   const personsLabel = (data && data.personsLabel) || '';
+  const planning = usePlugin('guest-app');
   const [editing, setEditing] = useState(null);
   const [postponed, setPostponed] = useState({});
   const [saved, setSaved] = useState(false);
@@ -261,7 +264,7 @@ export default function SasBathPage({ reservationId, data, onRefresh }) {
                 key={`${session.date}|${session.start}`}
                 session={session}
                 personsLabel={personsLabel}
-                onChange={() => { setSaved(false); setEditing({ resourceId: resource.resourceId, session }); }}
+                onChange={planning ? () => { setSaved(false); setEditing({ resourceId: resource.resourceId, session }); } : null}
               />
             )))}
             {toPlace && (open && !open.session ? (
@@ -271,14 +274,14 @@ export default function SasBathPage({ reservationId, data, onRefresh }) {
             ) : (
               <Alert
                 severity={postponed[resource.resourceId] ? 'info' : 'warning'}
-                action={postponed[resource.resourceId]
+                action={planning && postponed[resource.resourceId]
                   ? <Button color="inherit" size="small" sx={{ minHeight: 44 }} onClick={() => { setSaved(false); setEditing({ resourceId: resource.resourceId, session: null }); }}>{TEXT.plan}</Button>
                   : null}
               >
                 {postponed[resource.resourceId] ? TEXT.postponed : (<><b>{TEXT.notPlanned}</b> {TEXT.included}</>)}
               </Alert>
             ))}
-            {toPlace && !postponed[resource.resourceId] && !(open && !open.session) && (
+            {planning && toPlace && !postponed[resource.resourceId] && !(open && !open.session) && (
               <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
                 <Button variant="contained" sx={{ minHeight: 44 }} onClick={() => { setSaved(false); setEditing({ resourceId: resource.resourceId, session: null }); }}>{TEXT.plan}</Button>
                 <Button sx={{ minHeight: 44 }} onClick={() => setPostponed((p) => ({ ...p, [resource.resourceId]: true }))}>{TEXT.later}</Button>

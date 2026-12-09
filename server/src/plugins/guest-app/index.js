@@ -378,6 +378,8 @@ function buildGuestApi({
       return order && order.resourceBookingId ? bath.paid({ order, ...event }) : orderBook.paid(event);
     },
     notePaid: note.paid,
+    noteSold: note.sold,
+    noteChanged: note.changed,
     expireOrders: orderBook.expireDue,
     // Rule 71 — what the arrival SAS names of the stay's app orders. Rule 72 — a stay that is gone cancels its orders. Rules 70, 89 — what the J-7 and J-2 e-mails may promise.
     ordersAtArrival: arrivalOrders.dataFor,
@@ -513,13 +515,20 @@ function register(ctx) {
   });
 
   // Rule 55 (pricing-components) — the staff's push for an order is an observer of the sale, never part of it.
-  ctx.events.on('extraSale.sold', (event) => api.orderSold(event));
+  ctx.events.on('extraSale.sold', (event) => {
+    api.orderSold(event);
+    api.noteSold(event);
+  });
+
+  // Rule 40 (arrival-sas-rework) — a line moved changes the amount due: the open note link minted for the old amount is withdrawn (a fiche save does it below).
+  ctx.events.on('extraSale.lineMoved', (event) => api.noteChanged(event));
 
   // Rule 37ter — the website and the staff sell too: every reservation event brings the stock to date.
   STOCK_EVENTS.forEach((name) => ctx.events.on(name, ({ reservationId } = {}) => {
     if (!reservationId) return;
     // Rule 72 — a stay that is no longer a reservation (cancelled, superseded, deleted) cancels its orders first.
     if (name !== 'reservation.created') api.cancelOrdersOf(reservationId);
+    if (name === 'reservation.updated') api.noteChanged({ reservationId });
     api.reconcileStock(reservationId);
   }));
   ctx.jobs.every({

@@ -1,0 +1,1 @@
+- The home's « En attente » actions (caution received or waived, complement by card or cash, deferred to the end of the stay) and the guest's paid note link now leave their line in the reservation history.

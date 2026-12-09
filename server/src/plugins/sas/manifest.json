@@ -1,7 +1,7 @@
 {
   "id": "sas",
   "name": "Arrivée et départ guidés",
-  "version": "1.16.0",
+  "version": "1.16.1",
   "description": "Le sas pas à pas de l’accueil et du départ.",
   "icon": "door",
   "surfaces": [
@@ -13,6 +13,10 @@
   "guestflow": ">=3.9.0",
   "sdk": "^2.59.0",
   "changelog": {
+    "1.16.1": [
+      "Les actions de l’accueil de GuestFlow (« Reçue », « Pas de caution », « CB / Chèque », « Liquide », « En fin de séjour ») laissent leur ligne dans l’historique de la fiche.",
+      "Demande le SDK 2.59.0 de GuestFlow."
+    ],
     "1.16.0": [
       "Caution et complément : la réponse « En attente » (la personne règle pendant le séjour) remplace « Reporter au départ » ; le complément a « CB / Chèque », « Payé en liquide », « En attente » et « En fin de séjour ».",
       "Les pages « vente du petit déjeuner » et « restauration » quittent le sas d’arrivée : le client les commande dans Mon séjour.",

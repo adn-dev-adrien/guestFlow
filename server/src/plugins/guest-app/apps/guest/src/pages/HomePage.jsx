@@ -285,7 +285,10 @@ export default function HomePage() {
         brandSub={t('session.brand')}
         heroTitle={me.guest && me.guest.firstName ? t('home.hello', { name: me.guest.firstName }) : t('home.helloAnon')}
         text={thanks.thanks}
-        actions={(thanks.actions || []).map((action) => ({ key: action.key, label: action.label, href: action.url }))}
+        actions={[
+          ...(thanks.actions || []).map((action) => ({ key: action.key, label: action.label, href: action.url })),
+          ...(has('booklet') ? [{ key: 'booklet', label: t('session.endedBooklet'), icon: 'booklet', onClick: () => navigate('/livret') }] : []),
+        ]}
       />
     );
   }

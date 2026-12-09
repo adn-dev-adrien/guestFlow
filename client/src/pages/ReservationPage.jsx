@@ -526,6 +526,7 @@ export default function ReservationPage() {
   const [excludeReservationIdForDevis, setExcludeReservationIdForDevis] = useState(null);
   const miniCenteredOnceRef = useRef(false);
   const manualDateInputChangeRef = useRef(false);
+  const arrivalEditRangeRef = useRef(null);
   const miniStripDateChangeRef = useRef(false);
   const initialPricingContextRef = useRef({ propertyId: null, startDate: '', endDate: '' });
   // The arrival a new fiche opened with but no departure (a new devis, a lone `?startDate=`): rule 24 completes it once the fiche is loaded.
@@ -947,12 +948,19 @@ export default function ReservationPage() {
     setMiniSelectionAnchor('');
   };
 
+  const endArrivalEdit = () => { arrivalEditRangeRef.current = null; };
+
   const handleManualDateInputChange = (changes) => {
     manualDateInputChangeRef.current = true;
     // specs/reservations/multi-property-stays.md rule 35 — an arrival picked on or after the departure carries the stay along: same number of nights.
-    const carriedDeparture = changes.startDate && form.startDate && form.endDate && changes.startDate >= form.endDate
-      ? { endDate: addDays(changes.startDate, Math.max(1, diffDays(form.startDate, form.endDate))) }
+    // The nights come from the range the fiche had when the arrival started being edited: a native date input fires a change per typed segment.
+    if (changes.startDate && !arrivalEditRangeRef.current && form.startDate && form.endDate) {
+      arrivalEditRangeRef.current = { nights: Math.max(1, diffDays(form.startDate, form.endDate)) };
+    }
+    const carriedDeparture = changes.startDate && form.endDate && changes.startDate >= form.endDate && arrivalEditRangeRef.current
+      ? { endDate: addDays(changes.startDate, arrivalEditRangeRef.current.nights) }
       : {};
+    if (changes.endDate) arrivalEditRangeRef.current = null;
     updateForm({
       ...changes,
       ...carriedDeparture,
@@ -4208,7 +4216,7 @@ export default function ReservationPage() {
     selectedProp, handleReservationPropertyChange,
     miniCalendarStart, setMiniCalendarStart, miniVisibleDays, reservations,
     editingReservationId, handleMiniDateClick, centerMiniCalendarOnRange,
-    arrivalMin, departureMin, departureMax, handleManualDateInputChange,
+    arrivalMin, departureMin, departureMax, handleManualDateInputChange, endArrivalEdit,
     datesUnavailableForProperty, datesUnavailableMessage, stayDatesHint, minNightsState, minNightsWarning,
     stayRuleNotes: pricingQuote?.stayRuleNotes || [],
     liveTimeConflictState, liveTimeConflictMessage, defaultCheckInTime, defaultCheckOutTime,

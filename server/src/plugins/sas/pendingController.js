@@ -65,6 +65,11 @@ function settle(req, res) {
       return res.status(409).json({ error: 'Complément de fin de séjour déjà encaissé.', code: 'DEFERRAL_END_OF_STAY_SETTLED' });
     }
     reservationsModel.setComplementDeferredToCheckout(id, true);
+    if (Number(row.complementDeferredToCheckout || 0) !== 1) {
+      reservationsModel.addHistoryEntry(id, 'update', [
+        { field: 'complementDeferredToCheckout', label: 'Complément d\'arrivée', from: 'Perçu à l\'arrivée', to: 'Perçu en fin de séjour' },
+      ]);
+    }
   }
   else reservationsModel.settleArrivalComplement(id, { mode, date: todayIso() });
   return res.json({ ok: true, items: listPending({ receptionOnly: isReceptionOnly(req.user) }) });

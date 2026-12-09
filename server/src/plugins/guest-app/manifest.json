@@ -1,7 +1,7 @@
 {
   "id": "guest-app",
   "name": "Application clients",
-  "version": "1.22.2",
+  "version": "1.22.3",
   "description": "L’application « Mon séjour » des clients : livret d’accueil, portail, Soliomap et boutique du séjour.",
   "icon": "door",
   "surfaces": [
@@ -23,6 +23,10 @@
   "guestflow": ">=3.10.0",
   "sdk": "^2.67.0",
   "changelog": {
+    "1.22.3": [
+      "L’écran de fin de « Mon bain » se comporte comme celui des logements : plus de barre d’onglets, et un bouton « Infos pratiques » ouvre le livret quand il est actif.",
+      "Demande le SDK 2.67.0 de GuestFlow."
+    ],
     "1.22.2": [
       "Une heure d’arrivée payée par carte alors que la fiche porte déjà cette heure est signalée « à rembourser » et l’équipe est prévenue, au lieu de rester « Payée ».",
       "Une heure d’arrivée en attente de paiement n’apparaît plus une seconde fois dans « Commandes en cours » : la carte d’arrivée la montre déjà.",
@@ -36,6 +40,9 @@
       "L’aperçu de la carte du bain reprend les mots de l’appli (« 19 h–21 h », « Coming up »).",
       "Un espace « Mon bain » dont la ressource n’est plus vendue aux extérieurs cesse de fonctionner, comme il disparaissait déjà du Studio.",
       "Un Studio resté ouvert pendant une mise à jour se recharge une fois si un fichier a disparu.",
+      "Une vente sur le séjour retire le lien « Régler ma note » déjà ouvert : le montant périmé ne peut plus être payé, le client en demande un nouveau.",
+      "Un déplacement de ligne ou un enregistrement de la fiche qui change le montant dû retire aussi le lien « Régler ma note » déjà ouvert ; un lien encore juste est conservé.",
+      "Un lien de note expiré chez le prestataire est clos comme un lien annulé.",
       "Demande le SDK 2.67.0 de GuestFlow."
     ],
     "1.22.1": [
