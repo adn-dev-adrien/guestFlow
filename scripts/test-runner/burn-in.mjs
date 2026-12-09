@@ -8,12 +8,14 @@
  *   node scripts/test-runner/burn-in.mjs --base origin/master --list --github-output   # `server=true|false`… for a workflow
  *
  * The files `git diff --diff-filter=A <base>...HEAD` lists (never a modified one: its flake risk is lower and the job
- * stays short) are replayed twice after the normal run, each pass with its own seed, printed so a red can be
- * reproduced. Any red replay fails the run (exit 1). No added file in a suite = that suite is skipped, exit 0.
+ * stays short) are replayed twice after the normal run. Client, guest and studio passes are shuffled with their own seed,
+ * printed so a red can be reproduced; the two server passes differ only by being fresh processes (`node --test` has no
+ * shuffle), so no seed is printed for them. Any red replay fails the run (exit 1). No added file in a suite = that suite is skipped, exit 0.
  *
  *   server           its own process per file (`node --test`), the package's own flags, preloads and reporters
  *   client / guest / studio   Vitest, shuffled with the pass's seed, on one worker (a throttled pool)
- *   e2e              `playwright test <files> --repeat-each=2` (the replays are the repetitions)
+ *   e2e              `playwright test <files> --repeat-each=2` (the replays are the repetitions); only e2e/specs, the main
+ *                  config: a spec added under e2e/bare (the `bare` job) is not replayed
  *
  * The selection and the command lines are pure and exported; the CLI only does I/O.
  */
@@ -70,7 +72,7 @@ export function passCommand(suite, files, { seed, testScript = '' } = {}) {
   const dir = SUITES[suite].dir;
   const local = files.map((f) => (dir === '.' ? f : path.posix.relative(dir, f)));
   const quoted = local.map((f) => JSON.stringify(f)).join(' ');
-  if (suite === 'server') return { cmd: serverCommand(testScript, local), cwd: dir, env: { GF_BURN_IN_SEED: String(seed) } };
+  if (suite === 'server') return { cmd: serverCommand(testScript, local), cwd: dir, env: {} };
   if (suite === 'e2e') {
     return { cmd: `node e2e/wipe-db.js && npx playwright test ${quoted} --repeat-each=${REPLAYS}`, cwd: dir, env: {}, single: true };
   }
@@ -108,13 +110,14 @@ function main() {
     const passes = SUITES[suite].dir === '.' ? [seedBase] : seedsFor(seedBase);
     for (const [i, seed] of passes.entries()) {
       const { cmd, cwd, env, single } = passCommand(suite, files, { seed, testScript });
-      console.log(`\nburn-in ${suite}: ${single ? `${REPLAYS} replays` : `replay ${i + 1}/${REPLAYS}, seed ${seed}`}, ${files.length} added file(s)`);
+      const seeded = suite !== 'server' && !single;
+      console.log(`\nburn-in ${suite}: ${single ? `${REPLAYS} replays` : `replay ${i + 1}/${REPLAYS}${seeded ? `, seed ${seed}` : ''}`}, ${files.length} added file(s)`);
       if (argv.includes('--dry-run')) { console.log(`  (${cwd}) ${cmd}`); continue; }
       ran += 1;
       const r = spawnSync(cmd, { shell: true, cwd: path.join(ROOT, cwd), env: { ...process.env, ...env }, stdio: 'inherit' });
       if (r.status !== 0) {
         failed += 1;
-        console.error(`\n✗ burn-in ${suite} red${single ? '' : ` on replay ${i + 1}/${REPLAYS}`} (seed ${seed}). Reproduce: node scripts/test-runner/burn-in.mjs --base ${base} --suite ${suite} --seed ${seed}`);
+        console.error(`\n✗ burn-in ${suite} red${single ? '' : ` on replay ${i + 1}/${REPLAYS}`} ${seeded ? `(seed ${seed}). ` : ''}Reproduce: node scripts/test-runner/burn-in.mjs --base ${base} --suite ${suite}${seeded ? ` --seed ${seed}` : ''}`);
         break;
       }
     }

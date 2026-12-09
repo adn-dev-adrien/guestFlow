@@ -12,7 +12,8 @@
  *   1. the three gates CI runs first: check-spec-coverage --changed, check-plugin-versions, check-test-dates --strict
  *   2. the release's lockfile/version consistency (self-update-and-releases rule 58)
  *   3. the meta tests of the areas the branch touches (server tests that name a touched script / workflow / spec tool)
- *   4. the E2E specs whose files the branch adds or modifies, and only those
+ *   4. the burn-in of the test files the branch ADDS (server, client, guest, studio; rule 18), skipped when none is added
+ *   5. the E2E specs whose files the branch adds or modifies, and only those
  * The gates read commits: commit first. Exit 0 only when every step ran green (a SKIPPED E2E is named and exits 0).
  *
  * The selection is pure and exported; the CLI only does I/O.
@@ -67,6 +68,7 @@ export function buildPlan({ base, changed, metaTests, e2e = true }) {
   if (metaTests.length) {
     plan.push({ name: `meta tests of the touched tooling (${metaTests.length})`, cmd: `node --test --test-reporter=dot --test-concurrency=1 ${metaTests.map((f) => path.posix.relative('server', f)).join(' ')}`, cwd: 'server' });
   }
+  plan.push({ name: 'burn-in of the added test files (rule 18)', cmd: `node scripts/test-runner/burn-in.mjs --base ${base}` });
   const specs = e2eSpecsOf(changed);
   if (specs.length) {
     plan.push({ name: `E2E specs the branch touches (${specs.length})`, cmd: `node e2e/wipe-db.js && npx playwright test ${specs.join(' ')}`, e2e: true, skip: !e2e });

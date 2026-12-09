@@ -42,19 +42,22 @@ test('rule 28: the plan runs the three gates against the base, then the lockfile
     'node scripts/check-plugin-versions.mjs',
     'node scripts/check-test-dates.mjs',
     'node --test',
+    'node scripts/test-runner/burn-in.mjs',
   ]);
   assert.match(plan[0].cmd, /--changed --base origin\/loop\/integration$/);
   assert.match(plan[1].cmd, /--base origin\/loop\/integration$/);
   assert.match(plan[2].cmd, /--base origin\/loop\/integration --known origin\/loop\/integration,origin\/master --strict$/);
   assert.match(plan[3].cmd, /release-lockfile-root-versions\.unit\.test\.js$/);
+  assert.match(plan[4].cmd, /burn-in\.mjs --base origin\/loop\/integration$/);
 });
 
 test('rule 28: meta tests and touched E2E specs join the plan; --no-e2e marks the E2E step skipped, never silently dropped', async () => {
   const { buildPlan } = await load();
   const changed = ['.github/workflows/e2e.yml', 'e2e/specs/a/one.spec.js'];
   const plan = buildPlan({ base: 'origin/master', changed, metaTests: ['server/src/tests/ci-workflow-hardening.unit.test.js'] });
-  assert.equal(plan.at(-2).cwd, 'server');
-  assert.match(plan.at(-2).cmd, /^node --test --test-reporter=dot --test-concurrency=1 src\/tests\/ci-workflow-hardening\.unit\.test\.js$/);
+  assert.equal(plan.at(-3).cwd, 'server');
+  assert.match(plan.at(-3).cmd, /^node --test --test-reporter=dot --test-concurrency=1 src\/tests\/ci-workflow-hardening\.unit\.test\.js$/);
+  assert.equal(plan.at(-2).cmd, 'node scripts/test-runner/burn-in.mjs --base origin/master');
   assert.match(plan.at(-1).cmd, /npx playwright test e2e\/specs\/a\/one\.spec\.js$/);
   assert.equal(plan.at(-1).skip, false);
   assert.equal(buildPlan({ base: 'origin/master', changed, metaTests: [], e2e: false }).at(-1).skip, true);

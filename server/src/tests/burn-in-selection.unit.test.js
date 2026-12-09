@@ -60,7 +60,7 @@ test('rule 18: the server replay is the package\'s own npm test, its globs repla
   const script = JSON.parse(require('node:fs').readFileSync(path.join(ROOT, 'server', 'package.json'), 'utf8')).scripts.test;
   const { cmd, cwd, env } = passCommand('server', ['server/src/tests/a.unit.test.js'], { seed: 7, testScript: script });
   assert.equal(cwd, 'server');
-  assert.equal(env.GF_BURN_IN_SEED, '7');
+  assert.deepEqual(env, {});
   assert.match(cmd, /^node --test --test-concurrency=4 /);
   assert.match(cmd, /--require \.\/src\/tests\/setup\/isolateDefaultDb\.js/);
   assert.match(cmd, /test-completeness-reporter\.mjs/);
