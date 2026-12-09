@@ -67,3 +67,11 @@ test('rule 35 — a stay length changed through the departure field between two 
   moveArrival(arrival, dayIn(200));
   await waitFor(async () => expect(await departureField()).toHaveValue(dayIn(205)));
 });
+
+test('rule 35 — an intermediate later than the departure then an earlier final keeps the original departure', async () => {
+  const arrival = await openDevisOn(dayIn(40), dayIn(43));
+  moveArrival(arrival, dayIn(50));
+  await waitFor(async () => expect(await departureField()).toHaveValue(dayIn(53)));
+  moveArrival(arrival, dayIn(30));
+  await waitFor(async () => expect(await departureField()).toHaveValue(dayIn(43)));
+});
