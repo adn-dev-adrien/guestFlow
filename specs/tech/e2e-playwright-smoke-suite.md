@@ -205,7 +205,9 @@ or mutable state.
     (`vite build` in `server/src/plugins/guest-app/apps/studio`, whose dependencies the CI job installs), because a build left
     from another checkout would test another Studio. The specs under `e2e/specs/studio/` (one file per subject: lodging, bath,
     settings, navigation) seed their own lodging and bath through the API and assert on what the operator sees; every
-    Studio address lives in `e2e/fixtures/studioRoutes.js`, the only file a change of address touches.
+    Studio address lives in `e2e/fixtures/studioRoutes.js`, the only file a change of address touches. The bare-install
+    suite (`E2E_SEED_PLUGINS=none`) has no plugin and so no Studio: it skips the build, and its job installs none of the
+    Studio's dependencies.
 
 ### 3.4 Test coverage — one or more specs per implemented `/specs/` feature
 

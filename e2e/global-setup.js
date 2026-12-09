@@ -60,7 +60,8 @@ function buildStudio() {
 }
 
 module.exports = async () => {
-  buildStudio();
+  // The bare-install suite runs with no plugin, so no Studio: its CI job installs none of the Studio's dependencies.
+  if (process.env.E2E_SEED_PLUGINS !== 'none') buildStudio();
   // (1) DB wipe runs in `playwright.config.js` BEFORE the webServer block boots — see the
   // comment there for the race-condition rationale. Here we only prepare the auth dir.
   fs.mkdirSync(AUTH_DIR, { recursive: true });
