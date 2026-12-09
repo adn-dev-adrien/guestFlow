@@ -10,7 +10,8 @@ const { roundMoney } = require('../money');
 const {
   computeTouristTaxBreakdown, resolveAddedGuestsTouristTax, sumIncludedServicesDeduction, resolveTaxBase,
 } = require('../touristTax');
-const { allocateDiscount } = require('../discounts');
+const { allocateDiscount, directAccommodationPrice, computeStayDiscount } = require('../discounts');
+const { fromCents, toCents } = require('../money');
 const articles = require('../articles');
 const { getTypeMultiplier } = articles;
 
@@ -24,6 +25,7 @@ const step = {
     'platformPaidOccupants', 'platformTouristTaxAmountInput', 'preArrivalOptionsResources',
     'resolvedPlatformPaidGuests', 'settings', 'storedTouristTaxAddedGuests', 'storedTouristTaxAddedGuestsAdults',
     'teens', 'touristTaxInComplement', 'vatRate',
+    'accommodationBaseTotal', 'accommodationDiscountShareCents', 'extraGuestSurcharge', 'lineFacts', 'nightsFixedAmount', 'resourceLines', 'stayDiscountRequest',
   ],
   provides: [
     'isTouristTaxCollectedOnArrival', 'isTouristTaxOfferedByPlatform', 'isTouristTaxRemittedByOwnerFlag',
@@ -42,6 +44,7 @@ const step = {
       platformPaidOccupants, platformTouristTaxAmountInput, preArrivalOptionsResources,
       resolvedPlatformPaidGuests, settings, storedTouristTaxAddedGuests,
       storedTouristTaxAddedGuestsAdults, teens, touristTaxInComplement, vatRate,
+      accommodationBaseTotal, accommodationDiscountShareCents, extraGuestSurcharge, lineFacts, nightsFixedAmount, resourceLines, stayDiscountRequest,
     } = ctx;
     const taxSettings = settings.touristTax;
 
@@ -50,10 +53,27 @@ const step = {
     // tariff nights after the discount), minus the reference value of the services structurally
     // included in that rate. The platform brut still does not derive it — that back-solve stays
     // removed (rule 6), which is what keeps the tax out of the brut → finalPrice circle.
-    const taxBaseBeforeDeduction = allocateDiscount({
+    // devis-discount-line rule 2 (2026-12-09) — the accommodation's share of the stay discount lowers a percentage-mode base like the legacy
+    // « Réduction (%) » did: the tax is on what the guest really pays per night. The share is judged here on the accommodation the stay will charge
+    // (the stay discount step runs after this one); a per-person tax ignores the base. A platform pin has no stay discount (rule 8).
+    const accommodationAdjustedForBase = directAccommodationPrice({
+      accommodationBaseTotal, normalizedDiscountPercent, nightsFixedAmount, customFinalPrice, accommodationDiscountShareCents, composedStay,
+    });
+    const stayDiscountOnBase = platformGrossPin == null ? computeStayDiscount({
+      accommodationAdjustedPrice: accommodationAdjustedForBase,
+      channel, extraGuestSurcharge, finalOptionLines, lineFacts, resourceLines, stayDiscountRequest,
+    }) : { none: true };
+    // The accommodation share also carries the extra-guest surcharge, which never enters this base (resolveTaxBase rule 4):
+    // only the nights' part of the share comes off, proportionally, in cents.
+    const nightsCents = toCents(accommodationAdjustedForBase);
+    const surchargeCents = toCents(Number(extraGuestSurcharge) || 0);
+    const stayDiscountLodgingShare = stayDiscountOnBase.shares && nightsCents + surchargeCents > 0
+      ? fromCents(Math.round(stayDiscountOnBase.shares.accommodationCents * nightsCents / (nightsCents + surchargeCents)))
+      : 0;
+    const taxBaseBeforeDeduction = roundMoney(Math.max(0, allocateDiscount({
       discount: { percent: normalizedDiscountPercent, customPrice: customFinalPrice, target: 'nights' },
       accommodation: baseAccommodationPrice,
-    }).accommodation;
+    }).accommodation - stayDiscountLodgingShare));
     // Rule 3 — the deducted value is a PER-STAY FORFAIT: the person factor is the guests the rate
     // includes, never the real party. That is the whole difference with the former rule 48, whose
     // `per_person` linen deductions made the declared base shrink as the party grew. `includedGuests`

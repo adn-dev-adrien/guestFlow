@@ -46,7 +46,8 @@ reminder becomes urgent and is pinned above the day until it is declared.
 6. **Words** (server-side, `dashboardAttention.js`):
    - title « Taxe de séjour à déclarer »;
    - count = the number of (month, logement) lines;
-   - detail: one month → « Novembre 2026 · 345,60 € »; several → « 3 mois · 412,00 € » followed by
+   - detail: **one single line → none** (the unfolded list already says its month, its amount and « En retard »: the same
+     information never twice on a screen — loop-dec finance-devis-9); one month, several lines → « Novembre 2026 · 345,60 € »; several → « 3 mois · 412,00 € » followed by
      « · N en retard » when some are late.
 7. **The unfolded card lists the lines**, newest month first, logements in the report's order: month label,
    logement name, amount, a « En retard » badge on a late line. Each line opens

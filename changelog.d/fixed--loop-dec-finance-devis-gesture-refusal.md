@@ -1,0 +1,1 @@
+- A line gesture refused by an amount stay discount now tells the operator to lower the discount first, instead of showing the discount field's sentence.

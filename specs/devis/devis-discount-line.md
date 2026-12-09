@@ -42,7 +42,16 @@ either a percentage or an amount, that the guest reads as a separate negative li
    « Prix ajusté »), the extra-guest surcharge, and every **not offered** option and resource line sold
    with the stay (`source ∈ fiche | devis`), **settled or not**: money received on a line never shrinks the base,
    so a stored percentage keeps its amount and a stored amount keeps being accepted after a deposit is paid.
-   Never to the tourist tax. Shop and SAS sales made after the booking stay outside the base
+   A line **forced to the arrival complement** is not in the base: the complement collects it at its sold price, so
+   a discount that shared into it would be asked twice (loop-dec finance-devis-1; rule 18 already assumed it).
+   Never to the tourist tax — but the **accommodation's share** of the discount lowers the **percentage-mode** tourist-tax
+   base, as the legacy « Réduction (%) » did (decision of Adrien, 2026-12-09: the tax is on what the guest really pays per
+   night; 5 % × 2 nights × 100 € × 2 adults is 9,08 €, 4,56 € with a 50 % discount). Only the nights' part of that share counts: the
+   extra-guest surcharge is never in the tax base, so its part of the share does not touch it (4 adults, 2 included, surcharge 100 €: 4,56 € with 50 %,
+   like the legacy field, loop-dec finance-devis-6 round 1). A per-person tax has no base and is
+   unchanged. The cancellation-insurance base is **not** lowered: the insurance line is itself a covered line of the discount and takes its own
+   share, so it already nets to the rate × the discounted accommodation, once, in percent and amount mode alike (lowering the base too
+   would discount it twice: 3 × 100 € at 4 % under 50 % was 153, not 156). Shop and SAS sales made after the booking stay outside the base
    (pricing-components rule 16).
 3. **Percent.** `0 < value ≤ 100`, at most two decimals. Amount = `round(base × value / 100)`, half up to
    the cent (rule 40).
@@ -88,7 +97,8 @@ either a percentage or an amount, that the guest reads as a separate negative li
 14. **Legacy « Réduction (%) ».** The accommodation-only field disappears from the fiche. A stay
     that already has `discountPercent > 0` keeps its price and its PDF rendering, and the field stays
     visible on that stay only until it is set back to 0. Both can coexist on such a stay (the
-    accommodation % applies first, the stay discount on the result).
+    accommodation % applies first, the stay discount on the result). On such a stay (both fields on screen) the legacy field is labelled « Réduction hébergement (%) » — the stay
+    discount keeps « Réduction (%) » — so two fields never carry the same words.
 15. **History.** Setting, changing or removing the discount is a line in the reservation history (« Réduction
     sur le séjour : 10 % → 150,00 € »).
 16. **Audit.** The sold price lock (devis-extras-parity-and-price-lock) covers the discount: an expired devis
@@ -188,6 +198,7 @@ None. Resolved 2026-12-09 by Adrien:
 4. **PDF position** — in the totals block, just before TOTAL TTC (rule 11) — not the table row the
    summary recommended.
 5. **Reservation** — editable on a direct reservation too (rule 12).
+6. **Percentage tourist-tax base** (2026-12-09, loop-dec finance-devis-6) — the accommodation's share of the discount lowers it, while the cancellation insurance, a covered line, nets to the rate × the discounted accommodation through its own share and its base stays unlowered (rule 2).
 
 ## 10. Implementation notes (2026-12-09, revised after the review)
 
@@ -199,7 +210,17 @@ None. Resolved 2026-12-09 by Adrien:
 - **Rule 2 — the base keeps settled lines.** The STAY DISCOUNT step hands the shares' allocation the lines with `settledCents` at 0: paying a deposit spreads
   contribs onto option lines, and a base that dropped them made a percentage shrink or a stored amount be refused on every later save.
 - **Rule 7 — what is persisted.** `stayDiscountAmount` and `stayDiscountShares` are rewritten from the quote at every save that writes the stay's money
-  (not on a line gesture that pins the stay). `quote.stayDiscount.shares` carries them in euros.
+  **and on a line gesture that pins the stay when the stay has (or had) a discount**: the gesture moves `finalPrice`, so the
+  amount, the shares and « Hébergement » follow the quote (the other stay records stay as stored). `quote.stayDiscount.shares` carries them in euros.
+- **Refusal from a line gesture.** A gesture (remove, « Offert », line discount) that would leave an amount discount above the base answers 400 without
+  `field: stayDiscountValue` and with « Réduction sur le séjour supérieure au séjour restant : à baisser d’abord. » — the sale dialog has no such field
+  (loop-dec finance-devis-10). Nothing is written.
+- **Live refund register (rule 17 reading).** `refundsController.buildRegister` hands the refundable lines and the per-line collected figures the option and resource
+  lines net of the stay's stored shares (`netStayDiscountLines`, as `storedMoneySplit` does): a discounted live stay offers by line exactly what it collected,
+  « Hébergement » being `finalPrice − the net extras` (loop-dec finance-devis-3).
+- **Rule 5 — shape before figure.** `validateStayFinance` refuses (400, nothing written) a value that is not a finite number or a text (`true`, `[5]`, an object:
+  « Montant invalide : saisir un nombre. ») and a mode or label that is not a text (« Réduction sur le séjour invalide. »); `stayDiscountOf` never stringifies
+  an array into a label nor reads `true` as 1 (loop-dec finance-devis-7).
 - **Rule 17 — stored lines.** « Hébergement » = `finalPrice + options' and resources' shares − options − resources`; the sale detail adds the negative
   `stayDiscount` entry (plan moment, no VAT class of its own: its VAT is the VAT of its amount at the stay's rate, negative). The payment allocations
   follow the contribs, not the line totals, so they are untouched.

@@ -115,7 +115,9 @@ sees the nordic bath and the gift vouchers as cards of their own beside the loge
     plugin's prepaid instrument (a gift voucher, `payment_tenders.method = 'prepaid'`) keeps that share in its « total de séjour »,
     and the instrument's own card counted it when it was sold. « Tout le domaine » therefore takes the share back once, dated on
     the stay's attribution date (HT in the stay's own HT/TTC ratio), only for the sources of a plugin that contributes a card. The
-    logement's own figures and the voucher card alone are unchanged. Example: a 300 € voucher sold, then spent on a 1 000 € stay
+    logement's own figures and the voucher card alone are unchanged. The same entry takes the share off « Déjà payé » too (the
+    stay's collected includes the prepaid tender and the voucher card counted its sale), so revenue and collected both agree.
+    Example: a 300 € voucher sold, then spent on a 1 000 € stay
     → logement 1 000 €, « Bons cadeaux » 300 €, « Tout le domaine » 1 000 €.
 13. **Plugin switched off**: its cards, amounts and caisse leave the page and every total; nothing is stored by the core; its
     data comes back when it is reactivated (plugin-removal-resilience: no orphan figure, no error).
