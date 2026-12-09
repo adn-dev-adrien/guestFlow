@@ -1,4 +1,4 @@
-// specs/guest-app/guest-app.md rule 27 (loop December 2, guest-app-stay-b2) — a closed shop says the server's reason everywhere: the breakfast sheet, the bath card
+// specs/guest-app/guest-app.md rule 118 (loop December 2, guest-app-stay-b2) — a closed shop says the server's reason everywhere: the breakfast sheet, the bath card
 // of the shop; « Dès votre arrivée » / « Disponible pendant votre séjour. » never contradict « La boutique est fermée. Bon retour chez vous ! ».
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
@@ -14,7 +14,7 @@ const BREAKFAST = {
 const CLOSED = 'La boutique est fermée. Bon retour chez vous !';
 const show = (props) => render(<LangContext.Provider value="fr"><BreakfastSheet item={BREAKFAST} partySize={2} open onClose={vi.fn()} onAdd={vi.fn()} {...props} /></LangContext.Provider>);
 
-describe('closed shop — the server sentence (rule 27)', () => {
+describe('closed shop — the server sentence (rule 118)', () => {
   it('the breakfast sheet prints the shop’s closed reason', () => {
     show({ readOnly: true, closedReason: CLOSED });
     expect(screen.getByText(CLOSED)).toBeInTheDocument();

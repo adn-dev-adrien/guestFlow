@@ -1,0 +1,1 @@
+- Guest app « Mon bain »: a card « Prolonger d'une heure » link lapses at the cutoff (end − 15 min) and is not offered within 3 minutes of it, so a payment can no longer land after the cutoff and be refunded.

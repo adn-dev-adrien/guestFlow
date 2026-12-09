@@ -1,0 +1,1 @@
+- Guest app: « Nous contacter » in the arrival-hour and bath-move sheets shows the shared contacts whatever the « Urgences & contacts » tile switch, and is hidden when there are none.
