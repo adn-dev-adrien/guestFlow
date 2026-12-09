@@ -391,7 +391,11 @@ function createPublicSessionService({
 
   const MAIL_LABEL = 'Confirmation de séance';
   const MAIL_KIND = 'session-booking';
-  const VOUCHER_MAIL_LABEL = 'Confirmation Mon bain';
+  // A booking paid with a voucher but without a use row is confirmed with the gift-vouchers plugin's template: its history
+  // label is that template's own name, read from the store — this plugin never names an activity (operator-notifications rule 23).
+  const voucherMailLabel = () => {
+    try { return db.prepare('SELECT name FROM email_templates WHERE stableKey = ?').get('voucher_use_confirmation')?.name || MAIL_LABEL; } catch { return MAIL_LABEL; }
+  };
 
   /** The booked use of a gift voucher that made this booking, when the voucher plugin has its table here. */
   function voucherUseOf(bookingId) {
@@ -547,7 +551,7 @@ function createPublicSessionService({
     const view = { parts: [], extras: [] };
     if (received.voucherNumber) {
       return deliverConfirmation(order, view, {
-        to, stableKey: 'voucher_use_confirmation', label: VOUCHER_MAIL_LABEL, extra: { vars: { voucherNumber: received.voucherNumber }, flags: {} },
+        to, stableKey: 'voucher_use_confirmation', label: voucherMailLabel(), extra: { vars: { voucherNumber: received.voucherNumber }, flags: {} },
       });
     }
     return deliverConfirmation(order, view, { to });
