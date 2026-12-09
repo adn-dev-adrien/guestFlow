@@ -138,7 +138,7 @@ function lateDiscount(id, scenario, rand) {
   return r.status === 200;
 }
 
-const bucket = (id, body) => { const res = mark(id, body); if (process.env.COVERAGE_DEBUG === 'err' && res.statusCode !== 200) console.log('#DBG mark', JSON.stringify(body).slice(0, 80), JSON.stringify(res.body).slice(0, 200)); return res.statusCode === 200; };
+const bucket = (id, body) => mark(id, body).statusCode === 200;
 function splitBucket(id, kind, rand) {
   const row = rowOf(id);
   const base = kind === 'balance' ? S : kind === 'complement' ? C : D;
@@ -172,13 +172,6 @@ function inputOf(scenario) {
 }
 
 async function check(id, scenario, ctx, before) {
-  if (process.env.COVERAGE_DEBUG === 'full') {
-    const v = ficheView(id); const st = v.storedSummary;
-    console.log(`#DBG step ${ctx.index} ${ctx.history.join('>')} remaining ${v.ledger.remaining} scenario ${JSON.stringify(scenario)}`);
-    console.log('#DBG  acc', JSON.stringify(st.accommodationCoverage && [st.accommodationCoverage.state, st.accommodationCoverage.settledCents, st.accommodationCoverage.totalCents]));
-    for (const l of readLines(st)) console.log('#DBG ', l.title, l.inComplement, l.offered, l.totalPrice, JSON.stringify([l.coverage.state, l.coverage.settledCents, l.coverage.totalCents]));
-    console.log('#DBG  allocs', JSON.stringify(require('../models/ports/paymentLedger').create(db).allocations(id).map((a) => [a.paymentRef, a.lineRef, a.amountCents])));
-  }
   const where = `seed ${ctx.seed} after step ${ctx.index} (${ctx.history.join(' > ')})`;
   const view = ficheView(id);
   const summary = view.storedSummary;
@@ -236,7 +229,7 @@ test(`rules 12-13 — ${RUNS} seeded random payment sequences keep the coverage 
     let id;
     try {
       ({ id } = fiche(scenario.propertyId, 'direct', inputOf(scenario)));
-    } catch (error) { bump('create-refused'); if (process.env.COVERAGE_DEBUG === 'err') console.log('#DBG create', String(error.message).slice(0, 160)); continue; }
+    } catch { bump('create-refused'); continue; }
     scenario.lineDiscounts.forEach((amount, i) => {
       if (amount && !scenario.lines[i].offered && lineIdOf(id, scenario.lines[i].description)) extraSale.changeLine(id, `custom:${lineIdOf(id, scenario.lines[i].description)}`, { discount: { amount } });
     });
@@ -246,7 +239,6 @@ test(`rules 12-13 — ${RUNS} seeded random payment sequences keep the coverage 
     for (let n = 1; n <= steps; n += 1) {
       const before = snapshot(ficheView(id).storedSummary);
       const result = step(id, scenario, rand);
-      bump(`try-${result.action}`);
       if (!result.done) continue;
       ctx.index = n;
       ctx.history.push(result.action);
@@ -261,6 +253,12 @@ test(`rules 12-13 — ${RUNS} seeded random payment sequences keep the coverage 
       judged += 1;
     }
   }
-  if (process.env.COVERAGE_DEBUG) console.log('#DBG seen', JSON.stringify(seen));
-  assert.ok(judged >= (ONLY === 1 ? 0 : 400), `only ${judged} steps judged`);
+  if (ONLY > 1) {
+    // The harness must really explore: every family of the brief is exercised, a good share of the stays end fully paid, and few creations are refused.
+    assert.ok(judged >= 400, `only ${judged} steps judged`);
+    for (const family of ['deposit', 'balance', 'complement', 'plan', 'installment', 'note', 'refund', 'discount', 'fully-paid', 'legacy-discount', 'stay-discount', 'line-discount', 'offered', 'forced']) {
+      assert.ok((seen[family] || 0) >= 20, `the generator barely exercises « ${family} » (${seen[family] || 0})`);
+    }
+    assert.ok((seen['create-refused'] || 0) < ONLY / 4, `${seen['create-refused']} stays refused at creation`);
+  }
 });
