@@ -1,0 +1,1 @@
+- The home « En attente » actions on the arrival complement (card, cash, end of stay) and a retired complement link paid anyway now publish `reservation.updated`, so an open « Régler ma note » link is withdrawn instead of staying payable.

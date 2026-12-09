@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { skipWithout } = require('../plugins/sdk/testing');
+const { skipWithout, missingPlugins } = require('../plugins/sdk/testing');
 const { spawnSync } = require('node:child_process');
 const { pathToFileURL } = require('node:url');
 
@@ -72,7 +72,10 @@ test('rule 26 (e): every job caches npm from exactly the lockfiles it installs, 
       assert.match(block, /cache: npm/, `${where}: setup-node without cache: npm`);
       assert.doesNotMatch(block, /\*\*/, `${where}: a glob key is shared by every job, the first to finish saves and the others only restore`);
       assert.deepEqual([...paths].sort(), [...installs].sort(), `${where}: cache-dependency-path must list exactly the lockfiles its npm ci lines read`);
-      for (const lock of paths) assert.ok(fs.existsSync(path.join(ROOT, lock)), `${where}: ${lock} does not exist`);
+      // A lockfile inside a plugin folder is gone with that plugin (the removal matrix's cell): the YAML names it, the tree no longer holds it.
+      for (const lock of paths.filter((x) => !missingPlugins([(x.match(/^server\/src\/plugins\/([^/]+)\//) || [])[1]].filter(Boolean)).length)) {
+        assert.ok(fs.existsSync(path.join(ROOT, lock)), `${where}: ${lock} does not exist`);
+      }
     }
   }
   assert.ok(cachedJobs >= 15, `only ${cachedJobs} jobs checked`);

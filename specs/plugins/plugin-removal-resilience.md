@@ -406,6 +406,11 @@ including the ones added later.
     opens it when there is none; a night where all three succeeded **closes the open issue** with a comment naming the run (issue #1033 sat
     open through three green nights); a cancelled or skipped night changes nothing. The issue is found by its title, open before closed, never by
     number. Test: `plugin-removal-workflow.unit.test.js`.
+31. **The optionalPlugin guard is judged per test** (loop-dec r3 hourly-ci-1, 2026-12-09; refines rules 3 and 4). A file that loads a plugin with `optionalPlugin`
+    must guard (`skipWithout([id])`) every top-level test block that uses the binding or a name destructured from it, not only one of them:
+    `refund-register-stay-discount` and `stay-discount-forced-line` each had one guarded test and several that failed « free is not a function »
+    in the `accounting-export` cell, and the file-level check let them through. A name inside a string (a test title) is not a use.
+    Test: `plugin-removal-matrix.unit.test.js`.
 
 **Edge cases:**
 - A plugin folder exists on one side only (server without client, or the reverse) → rule 13's guard
