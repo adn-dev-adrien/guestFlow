@@ -69,6 +69,10 @@ const CORE_SUMMARIES = {
     const months = new Set(lines.map((line) => line.month)).size;
     const total = lines.reduce((sum, line) => sum + Math.round(Number(line.amount) * 100), 0) / 100;
     const head = months === 1 ? `${lines[0].monthLabel} · ${euroCents(total)}` : `${months} mois · ${euroCents(total)}`;
+    // One line only: the unfolded list below already says its month and its amount — the same information never twice (rule 6).
+    if (lines.length === 1) {
+      return { count: 1, title: 'Taxe de séjour à déclarer', detail: '', severity: late ? 'urgent' : 'todo', pinned: late > 0 };
+    }
     return {
       count: lines.length,
       title: 'Taxe de séjour à déclarer',
