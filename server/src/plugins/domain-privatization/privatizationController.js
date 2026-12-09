@@ -43,6 +43,43 @@ function createController({
     };
   }
 
+  // Composed-stay-solo-parity rule 4, devis-discount-line rule 2 — a stay discount the body carries is judged by the core's own engine (the composed stay priced as the save prices it):
+  // the accommodation the card totals and the percentage tourist tax follow what the save stores. Null without a discount, or when the engine refuses it (the save then refuses too).
+  function stayDiscountedDetail(body, detail, rows, kind, reservationDiscount, lockedNights) {
+    const raw = body.stayDiscountValue;
+    if (raw === undefined || raw === null || String(raw).trim() === '' || Number(raw) === 0) return null;
+    const lead = rows.find((row) => row.occupied) || rows[0];
+    if (!lead) return null;
+    const priced = sdk.coreModule('pricing').calculateReservationQuote({
+      db,
+      propertyId: lead.propertyId,
+      startDate: body.startDate,
+      endDate: body.endDate,
+      checkInTime: body.checkInTime || null,
+      checkOutTime: body.checkOutTime || null,
+      adults: body.adults,
+      children: body.children,
+      teens: 0,
+      babies: body.babies,
+      platform: 'direct',
+      kind,
+      customPrice: body.customPrice,
+      discountPercent: body.discountPercent,
+      discountTarget: reservationDiscount ? body.discountTarget : undefined,
+      discountFixedAmount: reservationDiscount ? sdk.coreModule('pricing').fixedDiscountEuros(body.discountAmountCents) : null,
+      bookingId: body.bookingId || null,
+      lockedNightlyBreakdown: lockedNights,
+      stayComposition: compositionOf(body.stayComposition || {}),
+      stayDiscount: { mode: body.stayDiscountMode, value: Number(raw) },
+    });
+    if (!priced || priced.error || priced.stayDiscountError || !priced.stayDiscount || !priced.composition) return null;
+    const { roundMoney } = sdk.coreModule('money');
+    return {
+      touristTax: priced.composition.touristTax,
+      accommodationTotal: roundMoney(Math.max(0, detail.accommodationTotal - Number(priced.stayDiscount.shares.accommodation || 0))),
+    };
+  }
+
   // The answer of a multi fiche that has no chosen property yet: tiles and refusals, no price.
   function emptyDetail(mode, all, body) {
     const checked = placementRules.check({
@@ -87,7 +124,9 @@ function createController({
     // Multi rule 7 — a multi fiche with nothing ticked yet still answers its tiles (and « Choisir au moins un logement »), with no price.
     const nothingChosen = mode === 'multi' && rows.length === 0;
     if (!nothingChosen && (!composed || !composed.composition)) return invalid(res, 'Aucune nuit à tarifer sur ces dates.', 'NO_NIGHTS');
-    const detail = nothingChosen ? emptyDetail(mode, all, body) : composed.composition;
+    const composedDetail = nothingChosen ? emptyDetail(mode, all, body) : composed.composition;
+    const discounted = nothingChosen ? null : stayDiscountedDetail(body, composedDetail, rows, kind, reservationDiscount, lockedNights);
+    const detail = discounted ? { ...composedDetail, ...discounted } : composedDetail;
     const extraBeds = composer.extraBedsOf(composition, all);
     // Multi rule 7 — what the dates leave of each property, judged as for a one-property stay; a chosen property that is taken is refused on its tile.
     const availability = mode === 'multi' ? availabilityPreview.availabilityOf({

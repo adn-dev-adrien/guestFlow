@@ -1,1 +1,0 @@
-- The « Taxe de séjour à déclarer » card no longer repeats the month and the amount when it lists a single line.

@@ -1,1 +1,0 @@
-- « Mon bain »: the ended screen has no tab bar and offers « Infos pratiques » (booklet) next to the gift and booking actions, like the lodgings' farewell.

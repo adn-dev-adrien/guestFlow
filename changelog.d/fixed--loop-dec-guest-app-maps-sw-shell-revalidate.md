@@ -1,1 +1,0 @@
-- **Guest app** — the service worker now revalidates the same-name `/fonts`, `/img` and `/icons` files in the background (a changed hero photo or icon reaches a device that cached it), and the Studio loads its phone frame as `preview.html?build=<id>` so a cached frame of another build is never reused (specs/guest-app/guest-app.md rules 21, 116).

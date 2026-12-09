@@ -69,7 +69,7 @@ change; each lodging and each bath switches the « Venir au domaine » card on o
    Réglages › Établissement. »; unmet: « Sans tuile tant qu'aucun contact n'est saisi dans Réglages › Établissement. »
 5. **No contact of its own** (pending Q2). The lodging's « Contacts d'urgence » and the bath's « Contacts » sections
    leave the Infos screens and become one `readOnly` field « Contacts »: one line per contact (« Nom · Rôle ·
-   Téléphone »), « — » when empty, link « Modifier dans Réglages » → `/settings/etablissement`.
+   Téléphone »), « — » when empty, link « Modifier dans Réglages » → `/settings/etablissement`. The field's label « Contacts » is not printed a second time under the section of the same title (studio-subject-interface rule 32).
 6. **No route writes contacts any more** except the core settings: `contacts` leaves the keys accepted by
    `lodgingsController` and `bathAdminController` (« Champ inconnu. »), and the `contacts` field leaves the lodging and
    bath declarations' writable values.
@@ -80,7 +80,8 @@ change; each lodging and each bath switches the « Venir au domaine » card on o
    `companyPosition` (existing, « Position GPS »), `arrivalGooglePlaceId` (new, optional,
    `/^[A-Za-z0-9_-]{10,200}$/`, « Identifiant Google (facultatif) »). Edited in a card « Venir au domaine » of
    Réglages › Établissement; « Position GPS » moves there from « Informations sur l'activité » (shown once).
-   `companyAddress` stays where it is (devis).
+   `companyAddress` stays where it is (devis). *(Reading of 2026-12-09: the settings boundary keys its refusals by column — a refused Google place id comes
+   back as `arrivalGooglePlaceId` — and the form maps that key to its `googlePlaceId` field; test `settings-arrival-place-id-error-key.unit.test.js`.)*
 8. **`comeToEstate.destinationOf` reads the core settings.** No name or no position → no card and no J-2 route line,
    as today. The card's window (come-to-estate rules 2-5, bath-session-access rule 10bis), its words and its links
    (`namedDirectionsLinks`) do not change. Calendar invitations and outside e-mails keep reading `companyPosition`,
@@ -89,7 +90,7 @@ change; each lodging and each bath switches the « Venir au domaine » card on o
    de Studio et ne l'avoir que dans GuestFlow »). Studio › Établissement › Pratique has no « Venir au domaine »
    section at all — no input and no read-only line: the destination exists only in Réglages › Établissement.
    `arrivalName`, `arrivalPosition`, `arrivalGooglePlaceId` leave the establishment subject's keys; a save naming
-   them is refused as an unknown field. The phone preview still shows the card, computed from the core settings.
+   them is refused as an unknown field. The phone preview does not show the card (§8: its sample is mid-stay, past the card's window).
 10. **The estate position is the GPS position** (Q3, decided 2026-12-09). The Pratique map and its 15 km radius centre on
     `companyPosition`, else on `DEFAULT_ESTATE`; the section « Position du domaine » leaves the Studio. A place
     already saved stays saved even if the new centre puts it beyond 15 km; the check applies at its next edit.
@@ -118,7 +119,7 @@ change; each lodging and each bath switches the « Venir au domaine » card on o
     never overwritten):
     - contacts: every `lodging` instance's `contacts` (properties in their display order), then every `bath`
       instance's, read from `guest_app_subject_values`; duplicates (same trimmed lower-case name and same phone
-      digits, a French number compared by its national form, rule 20) collapse into the first, whose empty fields take the later ones' values; more than 20 distinct → the
+      digits, a French number compared by its international digits (phoneDigits.internationalDigits), rule 20) collapse into the first, whose empty fields take the later ones' values; more than 20 distinct → the
       first 20, the rest named in the update log;
     - `arrivalName`, `arrivalGooglePlaceId` copied as they are;
     - position: `arrivalPosition`, normalised to « lat, lng », goes to `companyPosition` when that is empty; when both
@@ -137,7 +138,7 @@ change; each lodging and each bath switches the « Venir au domaine » card on o
     and « Mon bain » shows « Appeler », « WhatsApp » and « E-mail » for each contact that has the field, not only the call
     button. The links are built **on the server**, once, in `establishmentFacts.guestContactsOf` through the booklet's
     `contactView` (same shapes as the booklet's `contact` block): `telUrl` (`tel:` + digits), `whatsappUrl`
-    (`https://wa.me/<digits>`), `mailto` (`mailto:<address>`), each absent when its field is empty. The guest app builds
+    (`https://wa.me/<international digits>`: _loop December R2, 2026-12-09_ — `+` and `00` dropped, a 10-digit number starting with 0 read as French → `33` + the 9 digits, `+44 …` kept; _loop r3, 2026-12-09_ — a bracketed trunk 0 (« +33 (0)6 12 34 56 78 ») is dropped before the digits are read, only behind a country prefix (« (0)6 12 34 56 78 » stays French → 33612345678), so it gives the same `wa.me/33612345678` and the same duplicate key as « 06 12 34 56 78 »; one helper, `phoneDigits.internationalDigits`, shared with rule 20's duplicate key), `mailto` (`mailto:<address>`), each absent when its field is empty. The guest app builds
     no URL: `LodgingContacts` hands the list to `ContactBlock` as it is. The pinned guest payloads
     (`guest-payloads-studio-refactor`) were recorded again for exactly this (a contact gains its links), and nothing else.
 20. **The migration copies only what Réglages would accept.** Each copied row goes through `validateGuestContacts`: a

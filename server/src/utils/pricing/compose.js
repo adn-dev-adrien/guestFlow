@@ -54,7 +54,7 @@ function shape(ctx) {
     totalPrice, totalStayPrice, totalVatAmount, touristTaxAddedGuestsAdults, touristTaxAddedGuestsAmount,
     touristTaxBreakdown, touristTaxBrutInconsistent, touristTaxIncludedInRateDeduction,
     touristTaxReversedByPlatform, touristTaxTotal, vatPercentageAccommodation, vatPercentageOptions,
-    vatPercentageResources, vatRegime, withheldTouristTaxEntered, withheldTouristTaxInBrut, composedStay, optionsByProperty, stayWide,
+    vatPercentageResources, vatRegime, withheldTouristTaxEntered, withheldTouristTaxInBrut, composedStay, composedTax, optionsByProperty, stayWide,
     stayDiscount, stayDiscountError,
   } = ctx;
 
@@ -288,9 +288,10 @@ function shape(ctx) {
   // specs/reservations/domain-privatization.md rule 16 — the composition detail rides the quote only when a plugin composed the stay: every other quote
   // keeps exactly its keys.
   if (composedStay) {
-    quote.composition = composedStay.composition;
+    // Composed-stay-solo-parity rule 4 — the composition as the tax step re-quoted it under a stay discount, else the composer's own.
+    quote.composition = composedTax ? composedTax.composition : composedStay.composition;
     // Rule 18 — the merged « Ménage » line of the summary, decided here (the client renders it).
-    const cleaning = cleaningSummaryOf({ optionLines: finalOptionLines, optionsByProperty, groups: composedStay.composition && composedStay.composition.optionGroups });
+    const cleaning = cleaningSummaryOf({ optionLines: finalOptionLines, optionsByProperty, groups: quote.composition && quote.composition.optionGroups });
     if (cleaning) quote.composedCleaning = cleaning;
     // Composed-stay-shared-options rules 3-8 — the stay-wide catalogue the fiche's « Options du séjour » card renders: priced, free units summed, the client sums nothing.
     if (stayWide) quote.composedStayOptions = stayWide.group;

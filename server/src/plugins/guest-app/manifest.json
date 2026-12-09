@@ -1,7 +1,7 @@
 {
   "id": "guest-app",
   "name": "Application clients",
-  "version": "1.23.1",
+  "version": "1.23.5",
   "description": "L’application « Mon séjour » des clients : livret d’accueil, portail, Soliomap et boutique du séjour.",
   "icon": "door",
   "surfaces": [
@@ -23,9 +23,29 @@
   "guestflow": ">=3.10.0",
   "sdk": "^2.70.0",
   "changelog": {
+    "1.23.5": [
+      "Un numéro WhatsApp saisi « +33 (0)6 12 34 56 78 » ouvre bien WhatsApp : le 0 entre parenthèses est ignoré.",
+      "Studio : sans adresse de l’app, le manque n’est plus signalé qu’une fois (au lien de démo), plus sous chaque logement de l’affiche QR.",
+      "Demande le SDK 2.70.0 de GuestFlow."
+    ],
+    "1.23.4": [
+      "Studio : l’adresse de l’app clients s’affiche en lecture seule, avec un lien vers Paramètres › Intégrations, où elle se saisit.",
+      "Les écrans Infos du logement et du bain n’impriment plus « Contacts » deux fois.",
+      "Demande le SDK 2.70.0 de GuestFlow."
+    ],
+    "1.23.3": [
+      "« Envoyer la confirmation » d’une séance « Mon bain » dit pourquoi l’envoi est refusé (séance annulée, bon introuvable) et nomme le modèle désactivé sans le confondre avec un autre.",
+      "Demande le SDK 2.70.0 de GuestFlow."
+    ],
+    "1.23.2": [
+      "Le bouton WhatsApp des contacts s’ouvre aussi pour un numéro saisi à la française (06 …) ou avec 00 : le lien utilise la forme internationale.",
+      "« Mon bain » : une commande offerte est « Offerte », une boutique close le dit avec ses propres mots et un panier vide ne parle plus de bain nordique.",
+      "L’écran de fin des logements propose « Infos pratiques », comme celui de « Mon bain ».",
+      "Une commande réglée trop tard, dont l’heure est décalée, ne l’annonce plus qu’une fois (« Livraison décalée au … »).",
+      "Demande le SDK 2.70.0 de GuestFlow."
+    ],
     "1.23.1": [
       "L’écran de fin de « Mon bain » se comporte comme celui des logements : plus de barre d’onglets, et un bouton « Infos pratiques » ouvre le livret quand il est actif.",
-      "Les vérifications automatiques de l’application clients laissent plus de temps aux machines lentes, pour ne plus échouer sans raison.",
       "Une heure d’arrivée payée par carte alors que la fiche porte déjà cette heure est signalée « à rembourser » et l’équipe est prévenue, au lieu de rester « Payée ».",
       "Une heure d’arrivée en attente de paiement n’apparaît plus une seconde fois dans « Commandes en cours » : la carte d’arrivée la montre déjà.",
       "L’appli garde à jour sur l’appareil la photo du domaine, les icônes et les polices quand une version les change.",
@@ -34,7 +54,6 @@
       "Les commandes de « Mon bain » se listent de la plus récente à la plus ancienne, et le panier parle de la séance (« pendant votre séance ») au lieu du séjour.",
       "Une commande réglée par carte après son heure de livraison passe à l’heure suivante de la séance, avec l’avis habituel.",
       "Studio : la liste du Livret ne déborde plus sur un téléphone.",
-      "L’adresse de l’app manquante est indiquée là où elle se saisit (Studio › Application).",
       "L’aperçu de la carte du bain reprend les mots de l’appli (« 19 h–21 h », « Coming up »).",
       "Un espace « Mon bain » dont la ressource n’est plus vendue aux extérieurs cesse de fonctionner, comme il disparaissait déjà du Studio.",
       "Un Studio resté ouvert pendant une mise à jour se recharge une fois si un fichier a disparu.",
@@ -155,141 +174,32 @@
       "Le nom, la position et l’identifiant Google du lieu se règlent dans le Studio, page « Pratique », section « Venir au domaine » ; sans nom ni position, la carte n’apparaît pas. La démo la montre avant l’arrivée.",
       "Demande le SDK 2.56.0 de GuestFlow."
     ],
+    "1.10.0": [
+      "L’appli s’ouvre toujours 3 h avant l’heure d’arrivée du logement : une heure plus tardive annoncée par le voyageur ne retarde plus l’ouverture.",
+      "Le voyageur indique et change son heure d’arrivée dans l’appli à partir de deux jours avant : une carte sur l’accueil, les heures proposées selon les réglages du logement, le supplément d’une arrivée anticipée annoncé avant d’accepter, réglé par carte ou sur la note, jamais remboursé en cas d’arrivée plus tardive.",
+      "L’heure est celle de la fiche : planning, alertes, calendrier et historique la montrent aussitôt. Une notification « Heure d’arrivée » (canal « Arrivées et séances », actif par défaut) prévient l’équipe, avec le supplément et l’éventuel bain décalé.",
+      "Un bain placé avant l’arrivée peut être déplacé d’après le planning ; « Changer une séance » ouvre le même déplacement, supplément de soirée compris (voir 1.11.0).",
+      "Une commande de type « heure d’arrivée » paie par carte comme une commande de la boutique : écrite à l’encaissement, ou à rembourser si l’heure n’est plus possible. La démo la joue sans rien écrire.",
+      "Demande le SDK 2.55.0 de GuestFlow."
+    ],
     "1.9.4": [
       "Aucun changement visible : l’application clients et le Studio prennent les mises à jour de leurs dépendances (MUI, lucide-react, react-router, Vite, Vitest).",
+      "Demande le SDK 2.44.0 de GuestFlow."
+    ],
+    "1.9.3": [
+      "Domotique : la phrase en bas de page sur la transmission des mesures disparaît.",
       "Demande le SDK 2.44.0 de GuestFlow."
     ],
     "1.9.2": [
       "Suit la règle commune des titres et des notes de cases de l’application (aucun changement visible dans l’appli séjour). Toujours compatible avec le SDK 2.44."
     ],
-    "1.0.0": [
-      "Première version : réglages par logement, code QR de chaque logement (livret seul), lien « Mon séjour » propre à chaque séjour (sas d’arrivée, e-mails, fiche), sessions de séjour, page d’accueil, catalogue de la boutique, créneaux des ressources à l’heure lus dans le planning, horaires du service et heures de livraison, livret d’accueil par logement (pages partagées, publication, recherche, photos), suggestion Soliomap, affiche du code QR, commandes du séjour (sur la note, à 0 € ou par carte, inscrites sur la fiche), commandes clients côté équipe, stock par article (épuisé, alertes), commandes livrées ou à retirer, portail du séjour, Studio lu en direct depuis GuestFlow, manifeste d’installation et service de l’application clients et du Studio, l’application clients « Mon séjour » (téléphone, tablette, ordinateur, hors ligne pour le livret), le Studio du livret et, dans GuestFlow, la section « Application clients » des options et ressources, la page « Commandes clients », la carte du planning et le lien « Mon séjour » de la fiche.",
-      "Prévu pour le SDK 2.26 de GuestFlow."
+    "1.9.1": [
+      "« Changer une séance » : quand le bain ne peut plus être déplacé, la phrase s’affiche juste au-dessus de la séance touchée, et non en haut de la page où elle restait hors de l’écran sur un téléphone ; elle disparaît quand la séance change.",
+      "Demande le SDK 2.42.0 de GuestFlow."
     ],
-    "1.0.1": [
-      "« Retrouver mon séjour » n’ouvre plus un séjour dont le numéro vient de GuestFlow (vente directe ou numéro jamais remplacé par celui de la plateforme) : le lien du séjour reste la clé, et « Régénérer le lien » ferme aussi les sessions ouvertes par le nom et le numéro.",
-      "Une commande qui demande plus de personnes qu’il n’en reste à servir est refusée avec le nombre restant, au lieu d’être facturée en partie ou à 0 € ; un article payant qui ne serait pas facturé ne se commande pas.",
-      "L’adresse de l’application ne peut plus être celle de GuestFlow : refusée à l’enregistrement, ignorée si elle était déjà enregistrée, pour que GuestFlow reste joignable.",
-      "Les refus de l’application clients suivent la langue du client ; le changement de langue relit aussitôt les commandes et le livret.",
-      "Au plus six paiements par carte par séjour et par heure ; heures de livraison justes les nuits de changement d’heure ; QR du wifi correct avec une barre oblique inverse dans le mot de passe.",
-      "La réception ne lit plus la liste des commandes et leurs montants ; « Effacer aussi ses données » nomme les pages du livret et les photos, et supprime les fichiers des photos une fois l’effacement réussi ; textes de GuestFlow et du Studio impersonnels.",
-      "Une ressource au prix par personne ne se vend plus dans l’application : elle était facturée pour toutes les personnes du séjour à chaque unité.",
-      "Demande le SDK 2.26 de GuestFlow."
-    ],
-    "1.0.2": [
-      "Un article offert sur la fiche n’est plus confirmé à 0 € au-delà des unités ou minutes offertes qui restent : il est refusé.",
-      "En anglais, le panier, ses lignes et les refus nomment l’article par son titre anglais, comme la boutique.",
-      "Le module désactivé pendant une visite affiche « Application indisponible », jamais le code brut ; le Studio et GuestFlow lisent « Module inactif. ».",
-      "La recherche du Studio refuse une saisie trop courte ou trop longue par une phrase, jamais par son code.",
-      "Demande le SDK 2.26 de GuestFlow."
-    ],
-    "1.0.3": [
-      "Les champs à étiquette flottante gardent la place de leur étiquette sous un titre ou un trait.",
-      "Demande le SDK 2.26 de GuestFlow."
-    ],
-    "1.0.4": [
-      "Un article réglé sur « Tous les logements » dans GuestFlow (le bain nordique partagé, par exemple) se vend désormais dans chaque logement : boutique, tuile Bain nordique et liste du Studio.",
-      "Sur un écran large (ordinateur, tablette), l’accueil sans lien, « Ce code n’est pas reconnu » et « Retrouver mon séjour » occupent toute la largeur : ils étaient réduits à une bande de quelques centimètres à gauche.",
-      "Demande le SDK 2.26 de GuestFlow."
-    ],
-    "1.0.5": [
-      "Aucun changement visible : un outil servant aux vérifications de l’application est passé à sa version suivante.",
-      "Demande le SDK 2.26 de GuestFlow."
-    ],
-    "1.0.6": [
-      "Aucun changement visible : un outil servant aux vérifications du Studio est passé à sa version suivante.",
-      "Demande le SDK 2.26 de GuestFlow."
-    ],
-    "1.0.7": [
-      "Sur la fiche d’une réservation, la carte « Lien Mon séjour » indique pourquoi il n’y a pas de lien (séjour annulé, logement hors application, adresse de l’application manquante) au lieu de disparaître.",
-      "Demande le SDK 2.26 de GuestFlow."
-    ],
-    "1.0.8": [
-      "Aucun changement visible : la boutique ouvre toujours dès le jour d’arrivée, même si la fiche de la réservation ne se verrouille plus qu’à l’heure d’arrivée.",
-      "Demande le SDK 2.26 de GuestFlow."
-    ],
-    "1.0.9": [
-      "Dans « Mon séjour », le QR du wifi est plus grand et s’ouvre en plein écran d’un toucher, pour se scanner facilement depuis un autre téléphone.",
-      "Demande le SDK 2.26 de GuestFlow."
-    ],
-    "1.1.0": [
-      "Page « Domotique » (module à activer dans Studio) : températures des pièces, météo, pluie, électricité du logement et lumières confiées aux voyageurs, reçues de Sowel pendant le séjour.",
-      "Studio : écran « Domotique » par logement pour choisir les blocs, les capteurs, les noms et les lumières pilotables, avec l’aperçu des vraies mesures.",
-      "Nécessite le SDK 2.28 de GuestFlow (échange des données de la maison entre plugins)."
-    ],
-    "1.1.1": [
-      "Application « Mon séjour » : bibliothèque d’icônes et outils de construction passés à leurs versions suivantes, sans changement visible.",
-      "Prévu pour le SDK 2.28 de GuestFlow."
-    ],
-    "1.1.2": [
-      "Studio du livret : bibliothèques et outils de construction passés à leurs versions suivantes, sans changement visible.",
-      "Prévu pour le SDK 2.28 de GuestFlow."
-    ],
-    "1.2.0": [
-      "Domotique : minimum et maximum du jour sous chaque pièce quand Sowel les tient, nouveau bloc « Réseau » (échange avec EDF, en vert quand le surplus repart, en rouge quand la maison consomme), plus de flèche de tendance ; seules les valeurs tenues par Sowel sont affichées.",
-      "Prévu pour le SDK 2.28 de GuestFlow."
-    ],
-    "1.3.0": [
-      "Une case « arrivé » cochée avant le jour d’arrivée ne fige plus une commande : elle reste modifiable à l’arrivée.",
-      "Une commande peut être encaissée à l’arrivée ou au départ, et une commande d’un séjour annulé est marquée annulée ; aucune donnée existante n’est modifiée.",
-      "Une commande de la boutique forme sa propre ligne du séjour ; les lignes déjà commandées gardent leur prix.",
-      "« Mon séjour » s’ouvre dès J-7 : la boutique, le bain nordique et « Mes commandes » sont utilisables avant l’arrivée, avec le lien du séjour.",
-      "Les jours et heures proposés pour une commande sont ceux du séjour, pendant la présence des clients et hors des heures de fermeture de la boutique ; un horaire hors séjour est refusé.",
-      "Le bain nordique se réserve depuis l’application selon les horaires du bain, la chauffe comptée depuis maintenant et les autres réservations ; l’heure offerte vaut le tarif de jour et le supplément de soirée forme sa propre ligne du séjour ; un créneau non proposé est refusé. Les heures déjà sur le séjour se programment d’abord, sans être refacturées.",
-      "Une commande ajoute ses propres lignes au séjour, sans jamais en recalculer le prix. Un article offert commandé à nouveau est facturé comme une ligne à part ; une boisson offerte est déjà en place à l’arrivée : toute commande de l’application est facturée dès la première.",
-      "Le paiement par carte est possible dès J-7, en premier choix et présélectionné ; « Régler à l’arrivée » reste proposé. La ligne d’une commande payée par carte n’apparaît qu’une fois le paiement reçu, et n’est jamais réencaissée à l’arrivée. Une commande par carte non payée ne réserve rien et n’arrive pas à l’équipe ; le client peut en passer une autre.",
-      "Le sas d’arrivée liste, dans une étape repliable, les commandes de l’application prises avant l’arrivée ; une commande non payée s’y modifie (quantité, séance, commande entière), une commande payée reste en lecture.",
-      "Un séjour annulé annule ses commandes ; une commande payée par carte se rembourse depuis le remboursement de l’annulation, où elle figure parmi les lignes encaissées.",
-      "Les e-mails J-7 et J-2 savent si le séjour a une boutique et un bain à programmer, pour ne promettre que ce que le lien donne.",
-      "La liste des commandes au sas d’arrivée se replie sans animation quand l’appareil demande de réduire les animations.",
-      "Une commande payée par carte d’un séjour annulé est due une seule fois : le registre « À rembourser » ne la répète pas.",
-      "Un paiement qui arrive sur une commande annulée avec son séjour, même rétabli depuis, n’est jamais vendu sur la fiche : « Payée · à rembourser », l’équipe est prévenue.",
-      "Au sas d’arrivée, retirer un bain retire aussi son supplément de soirée, et seulement le sien : un autre bain de la même commande garde le sien ; un bain avec supplément de soirée se retire en entier, et un bain placé sur des heures que le séjour détenait déjà se modifie sur la fiche.",
-      "Au sas d’arrivée, une commande prise avant l’arrivée se modifie tant que l’arrivée n’est pas validée, quelle que soit l’heure, et au plus tard le jour du départ ; ce qui reste se règle à l’arrivée.",
-      "Après un effacement puis une réinstallation, un ancien lien de paiement d’une commande ne règle plus la nouvelle commande qui a repris son numéro : les numéros repartent au-dessus des commandes encore nommées par un lien, et un lien qui n’est pas celui de la commande ne vend rien et reste à rembourser.",
-      "Une commande payée par carte d’un séjour annulé passe à « Remboursée » dans la liste de l’équipe une fois rendue depuis le remboursement de l’annulation ; deux commandes du même article se rendent chacune sur sa propre ligne.",
-      "Passé l’heure d’arrivée, une commande modifiée à la porte tant que l’arrivée n’est pas validée reste réglée à l’arrivée : la ligne se retire et ce qui reste n’est plus compté au départ ; le supplément de soirée d’une commande porte la clé de son bain.",
-      "Une commande ne se modifie plus « à l’arrivée » une fois l’arrivée validée ou son complément encaissé : elle se règle au départ.",
-      "À l’arrivée, une commande d’un séjour dont les ventes se règlent déjà au départ (arrivée cochée puis décochée après un encaissement) est affichée non modifiable jusqu’à l’heure d’arrivée, et le refus le dit sans parler d’arrivée validée.",
-      "Demande GuestFlow 4.2 (SDK 2.32)."
-    ],
-    "1.4.0": [
-      "Un panier qui contient le bain nordique demande d’accepter les conditions générales de l’activité, une fois par version et par séjour, avant « Commander » : une case à cocher et un lien pour lire le texte ; une fois acceptées, « Conditions acceptées le … » remplace la case.",
-      "L’acceptation est inscrite sur la réservation (version, date, appli séjour) et figure dans son historique. Tant que l’équipe n’a pas publié ces conditions, rien n’est demandé.",
-      "Les créneaux du bain s’arrêtent à l’horizon de la ressource (« Réservable jusqu’à ») ; la réponse annonce la date limite et les jours au-delà s’affichent fermés.",
-      "Compatible avec GuestFlow 4 (SDK 2.33)."
-    ],
-    "1.5.0": [
-      "Bain nordique depuis l’accueil : une carte dit les heures offertes ou comprises dans le séjour encore à programmer, les séances à venir ou, sinon, le premier créneau libre ; elle remplace l’ancien encart « Un bain nordique ce soir ? ».",
-      "Nouvel écran de programmation : toutes les heures à la suite le même jour ou réparties sur le séjour (compteur, créneau de trop refusé sur place), heures en plus ajoutées dans le même écran, détail du prix calculé par le serveur (supplément soirée compris), confirmation directe à 0 €.",
-      "Une séance à la suite plus longue que les heures comprises dans le séjour place d’abord ces heures et ne vend que les heures en plus, en un seul bain continu.",
-      "Une heure déjà comprise dans le séjour se place à 0 € depuis l’application : elle était refusée comme article non facturé.",
-      "Compatible avec GuestFlow 4 (SDK 2.33)."
-    ],
-    "1.5.1": [
-      "Mêmes marges de sécurité sur iPhone (encoche, barre d’accueil) que le reste de l’application (SDK 2.34.0)."
-    ],
-    "1.5.2": [
-      "Dépendances de l’application clients et du Studio mises à jour (bibliothèques de test, icônes, navigation) ; aucun changement visible (SDK 2.34.0)."
-    ],
-    "1.6.0": [
-      "Nouvelle tuile « Pratique » (« Essentials » en anglais) : une carte des boulangeries, de la pharmacie, des boucheries, épiceries, du tabac-presse, de La Poste, du distributeur de billets, des stations et des points de déchets autour du domaine, avec filtres, liste, horaires du jour, temps en voiture et itinéraire vers Plans, Google Maps ou Waze. Elle apparaît dès qu’un lieu est publié.",
-      "Studio : page « Pratique » pour saisir les lieux (position collée en coordonnées ou en lien Google Maps, temps en voiture, horaires, ce qu’on peut déposer, énergies), les publier ou les masquer, et revérifier ceux qui ne l’ont pas été depuis un an ; position du domaine réglable.",
-      "Livret : un bouton peut ouvrir la page « Pratique », sur une catégorie choisie.",
-      "Hors connexion, la liste des lieux reste lisible ; seules les tuiles de la carte (OpenStreetMap) demandent le réseau.",
-      "Compatible avec GuestFlow 4 (SDK 2.34.0)."
-    ],
-    "1.7.0": [
-      "Lien de démo (Studio › Réglages) : un séjour fictif, « Camille », qui ouvre l’application comme un voyageur la voit, sans réservation, sans paiement et sans effet réel. Un bandeau « Démo » change de logement et de moment du séjour (avant l’arrivée, pendant, après le départ) en un toucher.",
-      "Dans la démo, le panier, le bain, la commande et le choix du paiement vont jusqu’à la confirmation sans rien écrire : ni fiche, ni planning, ni lien de paiement, ni stock, ni notification. Les commandes simulées se listent dans « Mes commandes » le temps de la démo ; le portail affiche un code de clavier fictif ; les lumières sont simulées, les mesures restent réelles.",
-      "« Régénérer le lien » remplace le lien de démo et ferme les démos en cours. Migration additive : une table pour le lien, deux colonnes sur les sessions (la table des sessions est reconstruite en gardant ses lignes).",
-      "Compatible avec GuestFlow 4 (SDK 2.34.0)."
-    ],
-    "1.8.0": [
-      "« Itinéraire » ouvre directement la navigation, sans choix d’application ni mémoire : le lien Google Maps (Android et ailleurs), ou sur iPhone et iPad l’application Google Maps, puis Plans, puis la page Google Maps. Même comportement dans « Pratique » et dans le livret ; Waze n’est plus proposé.",
-      "Dans « Pratique », une borne de recharge seule (sans essence ni gazole) a sa propre icône.",
-      "Programmer le bain à 0 € : les conditions générales dues s’affichent et se cochent sur la page, comme dans le panier ; sans cette case la programmation était refusée sans que l’on puisse lire ni accepter les conditions.",
-      "Compatible avec GuestFlow 4 (SDK 2.34.0)."
+    "1.9.0": [
+      "La séance de bain du panier peut porter un nombre d’équipements par séance (un peignoir, par exemple) quand la ressource en a : le prix vient de GuestFlow et la ligne s’ajoute au séjour, réglée à la fin du séjour une fois celui-ci commencé.",
+      "Compatible avec GuestFlow 4 (SDK 2.44)."
     ],
     "1.8.4": [
       "« Changer une séance » demande d’abord à GuestFlow si une séance peut encore être déplacée : tant que le bain est en chauffe ou allumé, l’application affiche « Le bain est déjà en chauffe : l’heure ne peut plus être changée. » au lieu d’ouvrir les contacts.",
@@ -316,25 +226,134 @@
       "Les polices Karla et Marcellus sont livrées avec leur texte de licence (SIL OFL) ; les commentaires citent les bons chemins des spécifications (aucun changement de comportement) (SDK 2.33.0).",
       "Compatible avec GuestFlow 4 (SDK 2.34.0)."
     ],
-    "1.9.0": [
-      "La séance de bain du panier peut porter un nombre d’équipements par séance (un peignoir, par exemple) quand la ressource en a : le prix vient de GuestFlow et la ligne s’ajoute au séjour, réglée à la fin du séjour une fois celui-ci commencé.",
-      "Compatible avec GuestFlow 4 (SDK 2.44)."
+    "1.8.0": [
+      "« Itinéraire » ouvre directement la navigation, sans choix d’application ni mémoire : le lien Google Maps (Android et ailleurs), ou sur iPhone et iPad l’application Google Maps, puis Plans, puis la page Google Maps. Même comportement dans « Pratique » et dans le livret ; Waze n’est plus proposé.",
+      "Dans « Pratique », une borne de recharge seule (sans essence ni gazole) a sa propre icône.",
+      "Programmer le bain à 0 € : les conditions générales dues s’affichent et se cochent sur la page, comme dans le panier ; sans cette case la programmation était refusée sans que l’on puisse lire ni accepter les conditions.",
+      "Compatible avec GuestFlow 4 (SDK 2.34.0)."
     ],
-    "1.9.1": [
-      "« Changer une séance » : quand le bain ne peut plus être déplacé, la phrase s’affiche juste au-dessus de la séance touchée, et non en haut de la page où elle restait hors de l’écran sur un téléphone ; elle disparaît quand la séance change.",
-      "Demande le SDK 2.42.0 de GuestFlow."
+    "1.7.0": [
+      "Lien de démo (Studio › Réglages) : un séjour fictif, « Camille », qui ouvre l’application comme un voyageur la voit, sans réservation, sans paiement et sans effet réel. Un bandeau « Démo » change de logement et de moment du séjour (avant l’arrivée, pendant, après le départ) en un toucher.",
+      "Dans la démo, le panier, le bain, la commande et le choix du paiement vont jusqu’à la confirmation sans rien écrire : ni fiche, ni planning, ni lien de paiement, ni stock, ni notification. Les commandes simulées se listent dans « Mes commandes » le temps de la démo ; le portail affiche un code de clavier fictif ; les lumières sont simulées, les mesures restent réelles.",
+      "« Régénérer le lien » remplace le lien de démo et ferme les démos en cours. Migration additive : une table pour le lien, deux colonnes sur les sessions (la table des sessions est reconstruite en gardant ses lignes).",
+      "Compatible avec GuestFlow 4 (SDK 2.34.0)."
     ],
-    "1.9.3": [
-      "Domotique : la phrase en bas de page sur la transmission des mesures disparaît.",
-      "Demande le SDK 2.44.0 de GuestFlow."
+    "1.6.0": [
+      "Nouvelle tuile « Pratique » (« Essentials » en anglais) : une carte des boulangeries, de la pharmacie, des boucheries, épiceries, du tabac-presse, de La Poste, du distributeur de billets, des stations et des points de déchets autour du domaine, avec filtres, liste, horaires du jour, temps en voiture et itinéraire vers Plans, Google Maps ou Waze. Elle apparaît dès qu’un lieu est publié.",
+      "Studio : page « Pratique » pour saisir les lieux (position collée en coordonnées ou en lien Google Maps, temps en voiture, horaires, ce qu’on peut déposer, énergies), les publier ou les masquer, et revérifier ceux qui ne l’ont pas été depuis un an ; position du domaine réglable.",
+      "Livret : un bouton peut ouvrir la page « Pratique », sur une catégorie choisie.",
+      "Hors connexion, la liste des lieux reste lisible ; seules les tuiles de la carte (OpenStreetMap) demandent le réseau.",
+      "Compatible avec GuestFlow 4 (SDK 2.34.0)."
     ],
-    "1.10.0": [
-      "L’appli s’ouvre toujours 3 h avant l’heure d’arrivée du logement : une heure plus tardive annoncée par le voyageur ne retarde plus l’ouverture.",
-      "Le voyageur indique et change son heure d’arrivée dans l’appli à partir de deux jours avant : une carte sur l’accueil, les heures proposées selon les réglages du logement, le supplément d’une arrivée anticipée annoncé avant d’accepter, réglé par carte ou sur la note, jamais remboursé en cas d’arrivée plus tardive.",
-      "L’heure est celle de la fiche : planning, alertes, calendrier et historique la montrent aussitôt. Une notification « Heure d’arrivée » (canal « Arrivées et séances », actif par défaut) prévient l’équipe, avec le supplément et l’éventuel bain décalé.",
-      "Un bain placé avant l’arrivée peut être déplacé d’après le planning ; « Changer une séance » ouvre le même déplacement, supplément de soirée compris (voir 1.11.0).",
-      "Une commande de type « heure d’arrivée » paie par carte comme une commande de la boutique : écrite à l’encaissement, ou à rembourser si l’heure n’est plus possible. La démo la joue sans rien écrire.",
-      "Demande le SDK 2.55.0 de GuestFlow."
+    "1.5.2": [
+      "Dépendances de l’application clients et du Studio mises à jour (bibliothèques de test, icônes, navigation) ; aucun changement visible (SDK 2.34.0)."
+    ],
+    "1.5.1": [
+      "Mêmes marges de sécurité sur iPhone (encoche, barre d’accueil) que le reste de l’application (SDK 2.34.0)."
+    ],
+    "1.5.0": [
+      "Bain nordique depuis l’accueil : une carte dit les heures offertes ou comprises dans le séjour encore à programmer, les séances à venir ou, sinon, le premier créneau libre ; elle remplace l’ancien encart « Un bain nordique ce soir ? ».",
+      "Nouvel écran de programmation : toutes les heures à la suite le même jour ou réparties sur le séjour (compteur, créneau de trop refusé sur place), heures en plus ajoutées dans le même écran, détail du prix calculé par le serveur (supplément soirée compris), confirmation directe à 0 €.",
+      "Une séance à la suite plus longue que les heures comprises dans le séjour place d’abord ces heures et ne vend que les heures en plus, en un seul bain continu.",
+      "Une heure déjà comprise dans le séjour se place à 0 € depuis l’application : elle était refusée comme article non facturé.",
+      "Compatible avec GuestFlow 4 (SDK 2.33)."
+    ],
+    "1.4.0": [
+      "Un panier qui contient le bain nordique demande d’accepter les conditions générales de l’activité, une fois par version et par séjour, avant « Commander » : une case à cocher et un lien pour lire le texte ; une fois acceptées, « Conditions acceptées le … » remplace la case.",
+      "L’acceptation est inscrite sur la réservation (version, date, appli séjour) et figure dans son historique. Tant que l’équipe n’a pas publié ces conditions, rien n’est demandé.",
+      "Les créneaux du bain s’arrêtent à l’horizon de la ressource (« Réservable jusqu’à ») ; la réponse annonce la date limite et les jours au-delà s’affichent fermés.",
+      "Compatible avec GuestFlow 4 (SDK 2.33)."
+    ],
+    "1.3.0": [
+      "Une case « arrivé » cochée avant le jour d’arrivée ne fige plus une commande : elle reste modifiable à l’arrivée.",
+      "Une commande peut être encaissée à l’arrivée ou au départ, et une commande d’un séjour annulé est marquée annulée ; aucune donnée existante n’est modifiée.",
+      "Une commande de la boutique forme sa propre ligne du séjour ; les lignes déjà commandées gardent leur prix.",
+      "« Mon séjour » s’ouvre dès J-7 : la boutique, le bain nordique et « Mes commandes » sont utilisables avant l’arrivée, avec le lien du séjour.",
+      "Les jours et heures proposés pour une commande sont ceux du séjour, pendant la présence des clients et hors des heures de fermeture de la boutique ; un horaire hors séjour est refusé.",
+      "Le bain nordique se réserve depuis l’application selon les horaires du bain, la chauffe comptée depuis maintenant et les autres réservations ; l’heure offerte vaut le tarif de jour et le supplément de soirée forme sa propre ligne du séjour ; un créneau non proposé est refusé. Les heures déjà sur le séjour se programment d’abord, sans être refacturées.",
+      "Une commande ajoute ses propres lignes au séjour, sans jamais en recalculer le prix. Un article offert commandé à nouveau est facturé comme une ligne à part ; une boisson offerte est déjà en place à l’arrivée : toute commande de l’application est facturée dès la première.",
+      "Le paiement par carte est possible dès J-7, en premier choix et présélectionné ; « Régler à l’arrivée » reste proposé. La ligne d’une commande payée par carte n’apparaît qu’une fois le paiement reçu, et n’est jamais réencaissée à l’arrivée. Une commande par carte non payée ne réserve rien et n’arrive pas à l’équipe ; le client peut en passer une autre.",
+      "Le sas d’arrivée liste, dans une étape repliable, les commandes de l’application prises avant l’arrivée ; une commande non payée s’y modifie (quantité, séance, commande entière), une commande payée reste en lecture.",
+      "Un séjour annulé annule ses commandes ; une commande payée par carte se rembourse depuis le remboursement de l’annulation, où elle figure parmi les lignes encaissées.",
+      "Les e-mails J-7 et J-2 savent si le séjour a une boutique et un bain à programmer, pour ne promettre que ce que le lien donne.",
+      "La liste des commandes au sas d’arrivée se replie sans animation quand l’appareil demande de réduire les animations.",
+      "Une commande payée par carte d’un séjour annulé est due une seule fois : le registre « À rembourser » ne la répète pas.",
+      "Un paiement qui arrive sur une commande annulée avec son séjour, même rétabli depuis, n’est jamais vendu sur la fiche : « Payée · à rembourser », l’équipe est prévenue.",
+      "Au sas d’arrivée, retirer un bain retire aussi son supplément de soirée, et seulement le sien : un autre bain de la même commande garde le sien ; un bain avec supplément de soirée se retire en entier, et un bain placé sur des heures que le séjour détenait déjà se modifie sur la fiche.",
+      "Au sas d’arrivée, une commande prise avant l’arrivée se modifie tant que l’arrivée n’est pas validée, quelle que soit l’heure, et au plus tard le jour du départ ; ce qui reste se règle à l’arrivée.",
+      "Après un effacement puis une réinstallation, un ancien lien de paiement d’une commande ne règle plus la nouvelle commande qui a repris son numéro : les numéros repartent au-dessus des commandes encore nommées par un lien, et un lien qui n’est pas celui de la commande ne vend rien et reste à rembourser.",
+      "Une commande payée par carte d’un séjour annulé passe à « Remboursée » dans la liste de l’équipe une fois rendue depuis le remboursement de l’annulation ; deux commandes du même article se rendent chacune sur sa propre ligne.",
+      "Passé l’heure d’arrivée, une commande modifiée à la porte tant que l’arrivée n’est pas validée reste réglée à l’arrivée : la ligne se retire et ce qui reste n’est plus compté au départ ; le supplément de soirée d’une commande porte la clé de son bain.",
+      "Une commande ne se modifie plus « à l’arrivée » une fois l’arrivée validée ou son complément encaissé : elle se règle au départ.",
+      "À l’arrivée, une commande d’un séjour dont les ventes se règlent déjà au départ (arrivée cochée puis décochée après un encaissement) est affichée non modifiable jusqu’à l’heure d’arrivée, et le refus le dit sans parler d’arrivée validée.",
+      "Demande GuestFlow 4.2 (SDK 2.32)."
+    ],
+    "1.2.0": [
+      "Domotique : minimum et maximum du jour sous chaque pièce quand Sowel les tient, nouveau bloc « Réseau » (échange avec EDF, en vert quand le surplus repart, en rouge quand la maison consomme), plus de flèche de tendance ; seules les valeurs tenues par Sowel sont affichées.",
+      "Prévu pour le SDK 2.28 de GuestFlow."
+    ],
+    "1.1.2": [
+      "Studio du livret : bibliothèques et outils de construction passés à leurs versions suivantes, sans changement visible.",
+      "Prévu pour le SDK 2.28 de GuestFlow."
+    ],
+    "1.1.1": [
+      "Application « Mon séjour » : bibliothèque d’icônes et outils de construction passés à leurs versions suivantes, sans changement visible.",
+      "Prévu pour le SDK 2.28 de GuestFlow."
+    ],
+    "1.1.0": [
+      "Page « Domotique » (module à activer dans Studio) : températures des pièces, météo, pluie, électricité du logement et lumières confiées aux voyageurs, reçues de Sowel pendant le séjour.",
+      "Studio : écran « Domotique » par logement pour choisir les blocs, les capteurs, les noms et les lumières pilotables, avec l’aperçu des vraies mesures.",
+      "Nécessite le SDK 2.28 de GuestFlow (échange des données de la maison entre plugins)."
+    ],
+    "1.0.9": [
+      "Dans « Mon séjour », le QR du wifi est plus grand et s’ouvre en plein écran d’un toucher, pour se scanner facilement depuis un autre téléphone.",
+      "Demande le SDK 2.26 de GuestFlow."
+    ],
+    "1.0.8": [
+      "Aucun changement visible : la boutique ouvre toujours dès le jour d’arrivée, même si la fiche de la réservation ne se verrouille plus qu’à l’heure d’arrivée.",
+      "Demande le SDK 2.26 de GuestFlow."
+    ],
+    "1.0.7": [
+      "Sur la fiche d’une réservation, la carte « Lien Mon séjour » indique pourquoi il n’y a pas de lien (séjour annulé, logement hors application, adresse de l’application manquante) au lieu de disparaître.",
+      "Demande le SDK 2.26 de GuestFlow."
+    ],
+    "1.0.6": [
+      "Aucun changement visible : un outil servant aux vérifications du Studio est passé à sa version suivante.",
+      "Demande le SDK 2.26 de GuestFlow."
+    ],
+    "1.0.5": [
+      "Aucun changement visible : un outil servant aux vérifications de l’application est passé à sa version suivante.",
+      "Demande le SDK 2.26 de GuestFlow."
+    ],
+    "1.0.4": [
+      "Un article réglé sur « Tous les logements » dans GuestFlow (le bain nordique partagé, par exemple) se vend désormais dans chaque logement : boutique, tuile Bain nordique et liste du Studio.",
+      "Sur un écran large (ordinateur, tablette), l’accueil sans lien, « Ce code n’est pas reconnu » et « Retrouver mon séjour » occupent toute la largeur : ils étaient réduits à une bande de quelques centimètres à gauche.",
+      "Demande le SDK 2.26 de GuestFlow."
+    ],
+    "1.0.3": [
+      "Les champs à étiquette flottante gardent la place de leur étiquette sous un titre ou un trait.",
+      "Demande le SDK 2.26 de GuestFlow."
+    ],
+    "1.0.2": [
+      "Un article offert sur la fiche n’est plus confirmé à 0 € au-delà des unités ou minutes offertes qui restent : il est refusé.",
+      "En anglais, le panier, ses lignes et les refus nomment l’article par son titre anglais, comme la boutique.",
+      "Le module désactivé pendant une visite affiche « Application indisponible », jamais le code brut ; le Studio et GuestFlow lisent « Module inactif. ».",
+      "La recherche du Studio refuse une saisie trop courte ou trop longue par une phrase, jamais par son code.",
+      "Demande le SDK 2.26 de GuestFlow."
+    ],
+    "1.0.1": [
+      "« Retrouver mon séjour » n’ouvre plus un séjour dont le numéro vient de GuestFlow (vente directe ou numéro jamais remplacé par celui de la plateforme) : le lien du séjour reste la clé, et « Régénérer le lien » ferme aussi les sessions ouvertes par le nom et le numéro.",
+      "Une commande qui demande plus de personnes qu’il n’en reste à servir est refusée avec le nombre restant, au lieu d’être facturée en partie ou à 0 € ; un article payant qui ne serait pas facturé ne se commande pas.",
+      "L’adresse de l’application ne peut plus être celle de GuestFlow : refusée à l’enregistrement, ignorée si elle était déjà enregistrée, pour que GuestFlow reste joignable.",
+      "Les refus de l’application clients suivent la langue du client ; le changement de langue relit aussitôt les commandes et le livret.",
+      "Au plus six paiements par carte par séjour et par heure ; heures de livraison justes les nuits de changement d’heure ; QR du wifi correct avec une barre oblique inverse dans le mot de passe.",
+      "La réception ne lit plus la liste des commandes et leurs montants ; « Effacer aussi ses données » nomme les pages du livret et les photos, et supprime les fichiers des photos une fois l’effacement réussi ; textes de GuestFlow et du Studio impersonnels.",
+      "Une ressource au prix par personne ne se vend plus dans l’application : elle était facturée pour toutes les personnes du séjour à chaque unité.",
+      "Demande le SDK 2.26 de GuestFlow."
+    ],
+    "1.0.0": [
+      "Première version : réglages par logement, code QR de chaque logement (livret seul), lien « Mon séjour » propre à chaque séjour (sas d’arrivée, e-mails, fiche), sessions de séjour, page d’accueil, catalogue de la boutique, créneaux des ressources à l’heure lus dans le planning, horaires du service et heures de livraison, livret d’accueil par logement (pages partagées, publication, recherche, photos), suggestion Soliomap, affiche du code QR, commandes du séjour (sur la note, à 0 € ou par carte, inscrites sur la fiche), commandes clients côté équipe, stock par article (épuisé, alertes), commandes livrées ou à retirer, portail du séjour, Studio lu en direct depuis GuestFlow, manifeste d’installation et service de l’application clients et du Studio, l’application clients « Mon séjour » (téléphone, tablette, ordinateur, hors ligne pour le livret), le Studio du livret et, dans GuestFlow, la section « Application clients » des options et ressources, la page « Commandes clients », la carte du planning et le lien « Mon séjour » de la fiche.",
+      "Prévu pour le SDK 2.26 de GuestFlow."
     ]
   }
 }

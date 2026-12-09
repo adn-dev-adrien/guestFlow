@@ -7,6 +7,7 @@
 
 const { plainText } = require('./bookletBlocks');
 const { directionsLinks } = require('./directions');
+const { internationalDigits } = require('./phoneDigits');
 
 const MIN_QUERY = 2;
 const MAX_QUERY = 100;
@@ -30,7 +31,7 @@ function contactView(contact, lang) {
     phone: contact.phone,
     telUrl: contact.phone ? `tel:${digits(contact.phone)}` : null,
     whatsapp: contact.whatsapp,
-    whatsappUrl: contact.whatsapp ? `https://wa.me/${digits(contact.whatsapp).replace(/^\+/, '')}` : null,
+    whatsappUrl: contact.whatsapp ? `https://wa.me/${internationalDigits(contact.whatsapp)}` : null,
     email: contact.email,
     mailto: contact.email ? `mailto:${contact.email}` : null,
   });

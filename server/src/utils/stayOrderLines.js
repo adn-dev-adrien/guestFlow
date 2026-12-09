@@ -144,7 +144,8 @@ function withComposedBreakfast(body, line, row, nextLineId, scope) {
   const served = index >= 0 ? servedBy(options[index], body, scope) : 0;
   const alone = index >= 0 && !stored.some((o) => !chosen.has(o.date) || o.done)
     && !mornings.some((date) => options.some((o, i) => i !== index && isHeld(o) && holds(o, date)));
-  if (alone) {
+  // Only when the order asks at least the persons the line serves: a smaller order never bills its new mornings for the line's persons (privatization-7), they go on a line of their own.
+  if (alone && asked >= served) {
     // The line holds nothing outside the order: it is the party's line, raised to the persons asked and given the new mornings (a line with no mornings placed keeps its quantity).
     const merged = normalizeOccurrences([...stored, ...mornings.filter((date) => !stored.some((o) => o.date === date)).map((date) => ({ date, time: line.time }))]);
     options[index] = {

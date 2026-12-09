@@ -72,7 +72,7 @@ export function OrderPage() {
           <svg className="chk" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" /><path d="M30 52l13 13 27-29" /></svg>
           <h1>{isBathOnlyOrder(order) ? t('order.shiftSent') : isArrivalOrder(order) ? t('order.arrivalSent') : t('order.sent')}</h1>
           {order.demo ? <p className="demoline">{t('demo.confirmed')}</p> : null}
-          {[order.promise, ...(order.extraPromises || []), order.movedNotice].filter(Boolean).map((text) => <p key={text}>{text}</p>)}
+          {[order.promise, ...(order.extraPromises || [])].filter(Boolean).map((text) => <p key={text}>{text}</p>)}
           <div style={{ width: '100%', maxWidth: 520, display: 'grid', gap: 12, textAlign: 'left' }}>
             <OrderCard order={order} />
             <button type="button" className="btn ghost block" onClick={() => navigate('/')}>{t('order.home')}</button>
@@ -85,7 +85,7 @@ export function OrderPage() {
     <div className="scroll enter">
       <AppBar title={t('order.title', { id: order.id })} back="/commandes" />
       <div className="pad">
-        {[order.promise, ...(order.extraPromises || []), order.movedNotice].filter(Boolean).map((text) => <p key={text} style={{ margin: 0 }}>{text}</p>)}
+        {[order.promise, ...(order.extraPromises || [])].filter(Boolean).map((text) => <p key={text} style={{ margin: 0 }}>{text}</p>)}
         {actionError ? <ErrorAlert error={actionError} /> : null}
         {stalled && order.status === 'awaiting_payment' ? <><p className="hint">{t('order.stalled')}</p>{recheckButton}</> : null}
         <OrderCard

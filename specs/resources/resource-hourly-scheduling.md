@@ -108,9 +108,10 @@ guest + external rates, evening switch, opening hours, slot, min duration — is
     `[Qté | spacer] + [« Compl. » + Total]` row first, then (for an hourly resource) the session editor
     below — so the « Compl. » toggle (force-to-complement) and the amount sit in the same place as for
     options. The toggle already routes the line to the complément (incl. the hourly line).
-17. **End-time UX.** Picking a **début** auto-sets the **fin** to début + the first whole hour (1 h). The
-    fin dropdown **greys out** every option before début + 1 h (and starts that can't fit 1 h before the
-    close are greyed too); it opens centred on the current value.
+17. **End-time UX.** Picking a **début** auto-sets the **fin** to début + the first session length (rule 20(b):
+    the larger of the step and the minimum, 1 h by default, 2 h on a 2 h step). The fin dropdown **greys out**
+    every option before début + that length (and starts that can't fit it before the close are greyed too); it
+    opens centred on the current value.
 18. **Calendrier → Ressources shows reservation sessions.** The `ResourcePlanningPage` week grid now
     renders the reservation-attached sessions of the selected resource (read-only, teal, a « Réservation »
     legend entry) alongside the standalone bookings — reusing the `GET /planning/resource-cards` endpoint
@@ -126,6 +127,14 @@ guest + external rates, evening switch, opening hours, slot, min duration — is
     the step and at least the minimum, starting on the grid counted from `openTime` or chained to another use (it starts as that use's reset ends, or its reset ends as that use starts) — and refused
     `400 SESSION_OUT_OF_HOURS` (`utils/sessionPlacement.js`, `conflict: { resourceId, date, start, end }`), nothing written, never answered 200 with the session lost. The guest app, the SAS and the site
     judge their sessions with the scheduler (`validateSessions`) before writing. Test: `stay-session-off-grid-kept.unit.test.js`.
+20. **A session length is a whole number of steps, and every refusal says what it is** _(loop Dec r2 hourly-resources-3, -4, « seen outside », 2026-12-09)_. (a) The settings of a resource sold by the hour
+    refuse (422, field `minimumUsageMinutes`, « Multiple de la durée minimale d’un créneau ») a minimum that is not a multiple of the step: it would be offered and then refused by `validateBlock` and by rule 19's
+    judgement. A pair a resource already stores, sent back unchanged, is not re-judged (options-resources-ux rule 31). (b) The resource payload carries `firstSessionMinutes` = the larger of the step and
+    the minimum: the fiche's « Ajouter une séance » proposes exactly that length (no length rule in React), so a 120-minute step never posts a one-hour session. (c) A session SOLD on a stay (guest app, SAS,
+    fiche extras — `extraSale`, through the `hourly-slot` adapter) that the planning would never offer (reason `duration` or `closed`: not on the grid nor chained, wrong length, outside the opening hours,
+    closed day) is refused `409 SESSION_OUT_OF_HOURS` « Séance hors des créneaux de la ressource. » — in the quote's `refusals` too; a slot a use holds (`taken`, `heating`, `staff`, `past`) stays `SLOT_TAKEN`
+    « Ce créneau n’est plus disponible. ». The guest app orders never reach it: its slot picker's own judgement (guest-app rule 80) refuses first. The 422 shows under the « Horaires » section and flags that tab (`ResourceEditorPanel.hourly-errors.test.jsx`). Tests: `hourly-resource-minimum-multiple-of-step.unit.test.js`,
+    `stay-session-sale-placement.unit.test.js` (the adapter is registered over a real scheduler by `registerHourlySlotFulfilment`), client `ResourceSessionsPicker.first-session-length.test.jsx`.
 
 ## 4. Architecture
 

@@ -1,1 +1,0 @@
-- A stay discount no longer shares into a line forced to the arrival complement: the base excludes it, so a large discount can no longer over-ask the guest or drop the tourist tax from the schedule.
