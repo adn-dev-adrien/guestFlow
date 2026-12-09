@@ -7,14 +7,19 @@
  *     title?, subtitle, held? (the fiche is not the server's: per-line controls take no click), heldReason?,
  *     topNotice?, children
  * - `SummaryRow`         `label … amount` line. label, amount (number, printed in absolute value), sign? (« − » / « + »),
- *                        strong? (the total's weight), color? (palette colour of the amount), pt? (top padding)
+ *                        strong? (the total's weight), color? (palette colour of the amount), pt? (top padding),
+ *                        coverage? (the server's `{ lineId, state, settledCents, totalCents, payments }` of the line: see `CoverageFrame`)
+ * - `CoverageFrame`      wraps any line of a summary with what paid it (specs/payments/fiche-payment-coverage.md rules 7-9): a paid line on `success.soft`, its amount in
+ *                        `success.text` (the amount carries `className="coverage-amount"`), a muted caption naming its payments (« CB · 12/12 »), « 20,00 € sur 35,00 € » when only
+ *                        part is paid; with a payment picked in `PaymentCoverageChips` the lines it paid are outlined, the others muted. coverage? (null → children as they are), children
+ * - `CoverageContext`    `{ selected: { paymentKey, lineIds } | null, select(payment) }` — provided by `SummaryCard`, read by `CoverageFrame` and `PaymentCoverageChips`
  * - `SummaryGroupLabel`  the small upper-case caption of a group (« Options »)
  * - `OfferButton`        the « Offrir » / « ✓ Offert » toggle of a line. offered, onClick, label? (e.g. « Comprise »),
  *                        disabled? (pass the held flag: `HeldContext` value of the summary)
  * - `OfferedAmount`      a line's amount, struck through and dimmed when `offered`. amount
  * - `HeldContext`        true while the fiche is held; per-line controls read it
  */
-import React, { createContext } from 'react';
+import React, { createContext, useContext, useMemo, useState } from 'react';
 import { Box, Button, Card, Typography } from '@mui/material';
 import { formatCurrency } from '../../utils/formatters';
 
@@ -22,52 +27,106 @@ import { formatCurrency } from '../../utils/formatters';
 // per-line control of the summary reads and takes no click: one flag, read by each control.
 export const HeldContext = createContext(false);
 
-export function SummaryCard({ title = 'Résumé tarifaire', subtitle, held = false, heldReason = null, topNotice = null, children }) {
+// specs/payments/fiche-payment-coverage.md rule 9 — the payment picked in the chips of the summary (local state, nothing is written).
+export const CoverageContext = createContext({ selected: null, select: () => {} });
+
+const dayMonth = (iso) => (iso ? String(iso).slice(0, 10).split('-').reverse().slice(0, 2).join('/') : '');
+export const paymentWords = (payment) => [payment.label, dayMonth(payment.paidAt)].filter(Boolean).join(' · ');
+
+const MOTION = { transition: 'background-color 150ms ease-out, opacity 150ms ease-out, outline-color 150ms ease-out', '@media (prefers-reduced-motion: reduce)': { transition: 'none' } };
+
+export function CoverageFrame({ coverage, children }) {
+  const { selected } = useContext(CoverageContext);
+  if (!coverage) return children;
+  const paid = coverage.state === 'paid';
+  const partial = coverage.state === 'partial';
+  const picked = Boolean(selected) && selected.lineIds.includes(coverage.lineId);
+  const muted = Boolean(selected) && !picked;
+  const words = coverage.payments.map(paymentWords).join(' + ');
   return (
-    <HeldContext.Provider value={held}>
-      <Box
-        sx={{
-          // Beside the form from lg (the fiche's two-column breakpoint), in the page flow below it.
-          position: { xs: 'static', lg: 'sticky' },
-          top: { lg: 148 },
-          // Desktop: the summary becomes its own scroll area so the wheel/trackpad scrolls inside the
-          // panel rather than the page when the cursor sits over it. We leave the mobile flow alone
-          // (`xs` keeps the natural page scroll).
-          maxHeight: { lg: 'calc(100vh - 148px - 16px)' },
-          overflowY: { lg: 'auto' },
-          // Hint browsers/scroll-snap engines to keep the inner scroll independent of the page.
-          overscrollBehavior: 'contain',
-        }}
-      >
-        <Card variant="outlined" sx={{ bgcolor: 'background.paper', p: 2 }}>
-          <Typography variant="sectionHeader" sx={{ mb: 2 }}>
-            {title}
-          </Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ mb: held ? 0.5 : 2, overflowWrap: 'anywhere' }}>
-            {subtitle}
-          </Typography>
-          {held && (
-            <Typography variant="caption" color="text.secondary" role="status" sx={{ display: 'block', mb: 2 }}>
-              {heldReason}
-            </Typography>
-          )}
-
-          {topNotice}
-
-          {children}
-        </Card>
-      </Box>
-    </HeldContext.Provider>
+    <Box
+      data-coverage={coverage.state}
+      data-picked={picked || undefined}
+      sx={(t) => ({
+        mx: -1,
+        px: 1,
+        py: paid || partial ? 0.5 : 0,
+        borderRadius: 1,
+        bgcolor: paid ? t.palette.success.soft : 'transparent',
+        outline: '1px solid',
+        outlineColor: picked ? t.palette.success.main : 'transparent',
+        opacity: muted ? 0.45 : 1,
+        '& .coverage-amount': paid ? { color: t.palette.success.text } : {},
+        ...MOTION,
+      })}
+    >
+      {children}
+      {(paid || partial) && (
+        <Typography variant="caption" color="text.secondary" sx={{ display: 'block', overflowWrap: 'anywhere' }}>
+          {partial ? `${formatCurrency(coverage.settledCents / 100)} sur ${formatCurrency(coverage.totalCents / 100)}` : null}
+          {partial && words ? ' · ' : null}
+          {words}
+        </Typography>
+      )}
+    </Box>
   );
 }
 
-export function SummaryRow({ label, amount, sign = '', strong = false, color, pt = false }) {
+export function SummaryCard({ title = 'Résumé tarifaire', subtitle, held = false, heldReason = null, topNotice = null, children }) {
+  const [selected, setSelected] = useState(null);
+  const picking = useMemo(() => ({
+    selected,
+    select: (payment) => setSelected((now) => (now && now.paymentKey === payment.paymentKey ? null : { paymentKey: payment.paymentKey, lineIds: payment.lineIds })),
+  }), [selected]);
   return (
-    <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1, ...(pt ? { pt: 0.5 } : {}) }}>
-      <Typography variant={strong ? 'subtitle2' : 'body2'} color={strong ? 'text.primary' : 'text.secondary'} sx={strong ? { fontWeight: 700 } : undefined}>{label}</Typography>
-      {/* sign + amount kept on a single line for readability (no wrap in the narrow column). */}
-      <Typography variant={strong ? 'subtitle2' : 'body2'} sx={{ fontWeight: strong ? 700 : 600, color: color || 'inherit', whiteSpace: 'nowrap' }}>{sign}{formatCurrency(Math.abs(amount))}</Typography>
-    </Box>
+    <CoverageContext.Provider value={picking}>
+      <HeldContext.Provider value={held}>
+        <Box
+          sx={{
+            // Beside the form from lg (the fiche's two-column breakpoint), in the page flow below it.
+            position: { xs: 'static', lg: 'sticky' },
+            top: { lg: 148 },
+            // Desktop: the summary becomes its own scroll area so the wheel/trackpad scrolls inside the
+            // panel rather than the page when the cursor sits over it. We leave the mobile flow alone
+            // (`xs` keeps the natural page scroll).
+            maxHeight: { lg: 'calc(100vh - 148px - 16px)' },
+            overflowY: { lg: 'auto' },
+            // Hint browsers/scroll-snap engines to keep the inner scroll independent of the page.
+            overscrollBehavior: 'contain',
+          }}
+        >
+          <Card variant="outlined" sx={{ bgcolor: 'background.paper', p: 2 }}>
+            <Typography variant="sectionHeader" sx={{ mb: 2 }}>
+              {title}
+            </Typography>
+            <Typography variant="body2" color="text.secondary" sx={{ mb: held ? 0.5 : 2, overflowWrap: 'anywhere' }}>
+              {subtitle}
+            </Typography>
+            {held && (
+              <Typography variant="caption" color="text.secondary" role="status" sx={{ display: 'block', mb: 2 }}>
+                {heldReason}
+              </Typography>
+            )}
+
+            {topNotice}
+
+            {children}
+          </Card>
+        </Box>
+      </HeldContext.Provider>
+    </CoverageContext.Provider>
+  );
+}
+
+export function SummaryRow({ label, amount, sign = '', strong = false, color, pt = false, coverage = null }) {
+  return (
+    <CoverageFrame coverage={coverage}>
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1, ...(pt ? { pt: 0.5 } : {}) }}>
+        <Typography variant={strong ? 'subtitle2' : 'body2'} color={strong ? 'text.primary' : 'text.secondary'} sx={strong ? { fontWeight: 700 } : undefined}>{label}</Typography>
+        {/* sign + amount kept on a single line for readability (no wrap in the narrow column). */}
+        <Typography className="coverage-amount" variant={strong ? 'subtitle2' : 'body2'} sx={{ fontWeight: strong ? 700 : 600, color: color || 'inherit', whiteSpace: 'nowrap' }}>{sign}{formatCurrency(Math.abs(amount))}</Typography>
+      </Box>
+    </CoverageFrame>
   );
 }
 
@@ -97,6 +156,7 @@ export function OfferButton({ offered, onClick, label = null, disabled = false }
 export function OfferedAmount({ amount, offered = false }) {
   return (
     <Typography
+      className="coverage-amount"
       variant="body2"
       sx={{
         fontWeight: 600,

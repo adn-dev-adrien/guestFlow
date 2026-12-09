@@ -12,7 +12,7 @@ import React, {
   useCallback, useEffect, useMemo, useRef, useState,
 } from 'react';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
-import { Alert, Box, Button, Typography } from '@mui/material';
+import { Alert, Box, Tooltip, Typography } from '@mui/material';
 import ChecklistIcon from '@mui/icons-material/Checklist';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import ExitToAppIcon from '@mui/icons-material/ExitToApp';
@@ -296,6 +296,9 @@ function FicheScreen({
   }];
 
   const legacyPayment = booking && booking.paid && booking.payment && booking.payment.onTheBooks;
+  const invoicedTip = booking && booking.frozen
+    ? `${booking.invoice && booking.invoice.number ? `Facture ${booking.invoice.number}` : 'Facturée'} · à annuler dans Qonto pour modifier la séance`
+    : null;
   const invoice = {
     booking: booking || {},
     qontoReady: Boolean(booking && booking.invoiceReady),
@@ -329,9 +332,14 @@ function FicheScreen({
       <PageActionBar
         title={isNew ? 'Nouvelle séance' : 'Modifier la séance'}
         onBack={() => requestLeave(goBack)}
-        subtitle={!isNew && (cardState || (booking && booking.arrivalSasDone)) ? (
+        subtitle={!isNew && (cardState || invoicedTip || (booking && booking.arrivalSasDone)) ? (
           <>
             {cardState && <StatusBadge status={CARD_TONES[cardState.state] || 'neutral'} label={cardState.label} />}
+            {invoicedTip && (
+              <Tooltip title={invoicedTip}>
+                <Box component="span" role="note" aria-label={invoicedTip} tabIndex={0} sx={{ display: 'inline-flex' }}><StatusBadge status="neutral" label="Facturée" /></Box>
+              </Tooltip>
+            )}
             {booking.arrivalSasDone && !booking.departureSasDone && <StatusBadge status="success" label="Arrivé" />}
             {booking.departureSasDone && <StatusBadge status="neutral" label="Parti" />}
           </>
@@ -368,17 +376,7 @@ function FicheScreen({
       >
         <Box sx={{ display: 'grid', gap: 2.5, alignContent: 'start', minWidth: 0 }}>
           <SavedWarning warning={savedWarning} formatAmount={formatCurrency} />
-          {booking && booking.noShow && <Alert severity="info">Client absent : la visite est close.</Alert>}
           {error && <Alert severity="error">{error}</Alert>}
-          {legacyPayment && (
-            <Alert
-              severity="success"
-              action={editable ? <Button size="small" color="inherit" onClick={() => setConfirming('payment')} disabled={acting} sx={{ minHeight: 44 }}>Retirer le paiement</Button> : null}
-            >
-              Encaissé : {booking.payment.label || 'Moyen non saisi'}, {formatCurrency(booking.totalPrice)}, le {dayMonth(booking.payment.paidAt)}.
-            </Alert>
-          )}
-          {booking && booking.frozen && <Alert severity="info">Facturée, donc à annuler dans Qonto avant de la modifier. Seule la note reste modifiable.</Alert>}
 
           <SeanceCard form={form} resource={resource} editable={editable} />
           <ClientCard form={form} fiche={fiche} editable={editable} isNew={isNew} />
@@ -394,6 +392,8 @@ function FicheScreen({
               onSubmitMark={submitMark}
               onModifySettlement={modifySettlement}
               invoice={invoice}
+              legacyPayment={legacyPayment ? { label: booking.payment.label, paidAt: booking.payment.paidAt, amount: Number(booking.totalPrice || 0) } : null}
+              onTakeBackPayment={() => setConfirming('payment')}
             />
           )}
           <NotesCard form={form} />
