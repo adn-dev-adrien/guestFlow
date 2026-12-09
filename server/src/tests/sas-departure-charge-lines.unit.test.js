@@ -95,8 +95,8 @@ test('rule 90.2 — the fiche neither lists nor deletes a departure line; its sa
   assert.equal((fiche.options || []).some((o) => String(o.sasLineKey || '').startsWith('departure:')), false);
   assert.deepEqual((fiche.customOptions || []), getFiche(legacy).customOptions || []);
   assert.deepEqual(money(rowOf(lined)), money(rowOf(legacy)));
-  // The two stays sit on different weeks: their dates are not the subject.
-  const undated = (value) => JSON.parse(JSON.stringify(value, (k, v) => (/date/i.test(k) || /^\d{4}-\d{2}-\d{2}/.test(String(v)) ? undefined : v)));
+  // The two stays sit on different weeks and hold different rows: their dates and line ids are not the subject.
+  const undated = (value) => JSON.parse(JSON.stringify(value, (k, v) => (/date/i.test(k) || k === 'lineId' || k === 'lineRef' || /^\d{4}-\d{2}-\d{2}/.test(String(v)) ? undefined : v)));
   const sold = (body) => undated({ storedSummary: body.storedSummary, options: (body.options || []).map(({ id, reservationId, ...o }) => o) });
   assert.deepEqual(sold(fiche), sold(getFiche(legacy)), 'the fiche reads the same sale');
   const engine = (id) => { const { arrivalExtrasBaseline, ...rest } = midStayQuoteInputs(db, id); return rest; };

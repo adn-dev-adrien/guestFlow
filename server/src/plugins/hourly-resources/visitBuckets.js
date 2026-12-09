@@ -15,7 +15,7 @@
  *   BUCKETS, SOURCES, OVERRIDE_COLUMNS
  *   bucketOfSource(source)                                  → 'seance' | 'arrival' | 'end'
  *   bucketsOf(lines, { deferred, overrides, sessionRef, sessionAutoCents }) → the non-empty buckets, in order:
- *       `{ key, label, group, lines: [{ lineId, label, quantity, totalCents, offered, status, settledCents }], totalCents, paidCents, remainingCents, adjusted, overrideCents, autoCents }`
+ *       `{ key, label, group, lines: [{ lineId, ref, label, quantity, totalCents, offered, status, settledCents }], totalCents, paidCents, remainingCents, adjusted, overrideCents, autoCents }`
  *   filed(lines, deferred)                                  the live lines by bucket `{ seance, arrival, end }`
  *   absorberOf(key, members, sessionRef)                    the line that takes the gap of a frozen bucket: the session for « Séance », else the last priced line (a line being quoted, flagged `draft`, counts)
  */
@@ -84,7 +84,7 @@ function bucketsOf(lines, {
       label: BUCKETS[key].label,
       group: BUCKETS[key].group,
       lines: members.map((line) => ({
-        lineId: line.id == null ? null : line.id, label: line.label, quantity: line.quantity, totalCents: line.totalCents, offered: Boolean(line.offered), status: line.status, settledCents: Number(line.settledCents) || 0,
+        lineId: line.id == null ? null : line.id, ref: line.ref, label: line.label, quantity: line.quantity, totalCents: line.totalCents, offered: Boolean(line.offered), status: line.status, settledCents: Number(line.settledCents) || 0,
       })),
       totalCents,
       paidCents,

@@ -47,6 +47,11 @@ const CLIENT_EXPORTS = [
     names: ['FicheLayout', 'FicheSectionCard', 'ClientSectionCard', 'ClientDialog', 'EMPTY_CLIENT', 'resolveDuplicateClient', 'AdjustedPriceBlock', 'PaymentLedger', 'usePaymentLedgerPanels', 'SummaryCard', 'SummaryRow', 'SummaryGroupLabel', 'OfferButton', 'OfferedAmount', 'HistoryPanel', 'MiniPlanningStrip', 'OptionRow', 'ReservationFormProvider', 'PaymentMarkForm', 'useUnsavedGuard', 'getFromParam', 'navigateBack', 'navigateBackWithFrom', 'sasLockTooltip'],
     sdk: '2.53.0',
   },
+  // specs/payments/fiche-payment-coverage.md — the frame that tints a paid line with its payment, and the chips that pick a payment.
+  {
+    names: ['CoverageFrame', 'PaymentCoverageChips'],
+    sdk: '2.69.0',
+  },
   // specs/resources/outside-booking-fiche-page.md rules 31, 35 — the arrival SAS wizard's shared parts, used by the stay SAS and the session SAS.
   { names: ['SasWizardShell', 'SasStepBody', 'SasSettlementButtons', 'SasToggleList', 'SasToggleRow', 'SasRecapFrame'], sdk: '2.53.0' },
   { names: ['SasAnswerButtons', 'SasIntroDateRow', 'SasQtyRow'], sdk: '2.53.0' },
