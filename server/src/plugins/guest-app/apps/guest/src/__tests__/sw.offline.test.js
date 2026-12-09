@@ -154,3 +154,35 @@ describe('service worker — offline « Pratique » (local amenities rule 9)', (
     expect(await sw.dispatch('/public/v1/guest/places')).toBeUndefined();
   });
 });
+
+// specs/guest-app/guest-app.md rule 21 (amended 2026-12-09) — the shell is not all refreshed the same way: the hashed
+// `/assets/*` are cache-first (a name is a content), the same-name `/fonts`, `/img` and `/icons` files are stale-while-revalidate,
+// so a release that changes `/img/hero-domaine.jpg` or an icon reaches a device that cached it, without a VERSION bump.
+describe('service worker — the same-name shell files are revalidated (rule 21)', () => {
+  const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+  it.each(['/img/hero-domaine.jpg', '/icons/icon-192.png', '/fonts/karla-variable.woff2'])('answers %s from the cache and replaces it from the network', async (p) => {
+    const sw = boot();
+    sw.stores.set('mon-sejour-v1-shell', new Map([[ORIGIN + p, new Response('old')]]));
+    const answered = await sw.dispatch(p);
+    expect(await answered.text()).toBe('old');
+    await flush();
+    expect(sw.net.calls).toContain(ORIGIN + p);
+    expect(await sw.stores.get('mon-sejour-v1-shell').get(ORIGIN + p).text()).toContain('"from":"network"');
+  });
+
+  it('keeps a same-name shell file readable offline', async () => {
+    const sw = boot();
+    sw.stores.set('mon-sejour-v1-shell', new Map([[ORIGIN + '/img/hero-domaine.jpg', new Response('old')]]));
+    sw.net.online = false;
+    expect(await (await sw.dispatch('/img/hero-domaine.jpg')).text()).toBe('old');
+  });
+
+  it('keeps the hashed bundles cache-first: a cached /assets file never goes to the network', async () => {
+    const sw = boot();
+    sw.stores.set('mon-sejour-v1-shell', new Map([[ORIGIN + '/assets/index-abc123.js', new Response('bundle')]]));
+    expect(await (await sw.dispatch('/assets/index-abc123.js')).text()).toBe('bundle');
+    await flush();
+    expect(sw.net.calls).toHaveLength(0);
+  });
+});

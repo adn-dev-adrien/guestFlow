@@ -256,7 +256,10 @@ is pushed every order.
     always require the network and say so (« Connexion nécessaire », the gate tile included — never « Accès en
     préparation » for a read that failed offline). The worker's data cache keeps at most 200 photos, oldest
     dropped first, and is emptied (the shell kept) once the device holds no stay any more — visitor mode or no
-    session: the page posts it a `purge` message (review 2026-11-09).
+    session: the page posts it a `purge` message (review 2026-11-09). _(Amended 2026-12-09: the shell is not all « refreshed
+    in the background » — the page is re-fetched on every navigation, the same-name `/fonts`, `/img` and `/icons` files are
+    stale-while-revalidate, the hashed `/assets/*` are cache-first. The hashed files of earlier releases stay in the shell
+    cache until the worker's `VERSION` changes: accepted, about 0.5-1 MB per release a device loaded.)_
 
 ### 3.F In-stay shop
 
@@ -1180,6 +1183,13 @@ arrival.** Everything below is judged by the server; the apps render what it off
     card and the sheet already render `unavailableReason`. Making the cleaning appear is the operator's « Vendu dans l'app » switch on the
     option, not code. Tests: `guest-app-cleaning-once-per-stay.unit.test.js`.
 
+116. **A frame of another build is never reused** _(2026-12-09, loop r1 guest-app-maps-sw)_. The Studio loads its phone frame as
+    `preview.html?build=<build id>`, so a `preview.html` a browser cached under another build can never be served for this one. A
+    browser that opened the Studio under 4.22.x keeps that day-cached frame (rule of §4, before #1262) for at most 24 h: it speaks the
+    old protocol, so the phone stays empty until the entry expires or the caches are emptied — accepted, nothing is lost and
+    #1262 prevents it from recurring. The service worker is not involved: the guest worker only answers on the guest host, and
+    passes navigations to the network first. Tests: `PhonePreview.handshake.test.jsx` (« the frame names its build »).
+
 **Edge cases:**
 - Guest scans the La Granja poster while staying at L'Estiva → La Granja's visitor mode; their own stay opens
   from their stay link or the fallback lookup.
@@ -1315,7 +1325,7 @@ site's own Marcellus 400 and Karla variable woff2 in `public/fonts/` (OFL), prel
 | `hooks/` | `useSession`, `useCart`, `useLineQuote`, `useOrderStatus`, `useLoad`, `useLayout`, `useOnline`, `useActions` | C | UI state: the session and its re-exchange (rules 4, 9), the cart and its quotes (rule 32), the price of one prospective line (§6.5 rule 4), the order poll, the layout of rule 51, the network, what a tile / button opens |
 | `utils/` | `format.js` | C | Presentational only: a clock time `HH:MM` or an instant as the guest reads it, the stay card's « 6 → 9 nov. », copy to the clipboard |
 | `i18n/` | `index.js`, `fr.json`, `en.json` | C | App chrome strings (booklet content, titles, prices and order words come from the server) |
-| `public/` | `sw.js`, `icons/`, `fonts/`, `img/hero-domaine.jpg` | C | Offline shell + booklet (rule 21), install icons (sapin ground, the site's Marcellus « S »), the default lodging photo (the site's home hero). The manifest is the server's `GET /public/v1/guest/manifest.webmanifest` |
+| `public/` | `sw.js`, `icons/`, `fonts/`, `img/hero-domaine.jpg` | C | Offline shell + booklet (rule 21; same-name fonts/img/icons revalidated, `/assets/*` cache-first), install icons (sapin ground, the site's Marcellus « S »), the default lodging photo (the site's home hero). The manifest is the server's `GET /public/v1/guest/manifest.webmanifest` |
 
 Built to `apps/guest/dist` (`npm run build`), checked by `node scripts/check-bundle-budget.mjs --dist
 server/src/plugins/guest-app/apps/guest/dist --budget 200000` (151 kB gzip on 2026-11-09). Development: `cd
