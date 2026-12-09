@@ -142,7 +142,7 @@ test('rule 15: a non-object body is refused 400, and the texts are stored as typ
 test('rule 15: without a solved proof-of-work the order is refused 403 CHALLENGE_INVALID, a replayed proof too; nothing is stored', () => withShop(async ({ order, db }) => {
   const real = fx.solvedProof({ ip: IP });
   assert.equal((await order({}, { proof: {} })).status, 403);
-  assert.equal((await order({}, { proof: { challenge: real.challenge, nonce: 'wrong' } })).status, 403);
+  assert.equal((await order({}, { proof: { challenge: real.challenge, nonce: fx.wrongNonce(real.challenge) } })).status, 403);
   assert.equal((await order({}, { proof: fx.solvedProof({ difficulty: 4, ip: IP }) })).status, 403, 'below the base difficulty');
   assert.equal((await order({}, { proof: fx.solvedProof({ ip: '10.0.0.2' }) })).status, 403, 'bound to the visitor’s address');
   const first = await order({}, { proof: real });

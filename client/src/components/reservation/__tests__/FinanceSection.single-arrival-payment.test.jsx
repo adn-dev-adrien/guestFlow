@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
 
@@ -9,6 +9,14 @@ import FinanceSection from '../FinanceSection';
 import { makeMockContext } from './mockReservationForm';
 import api from '../../../api';
 import { dueRow, paidRow, ledgerOf } from './ledgerFixtures';
+
+// A MUI button is `pointer-events: none` until it is enabled; clicking before that is a lost click on a loaded runner
+// (specs/tech/server-test-isolation.md rule 23).
+async function clickWhenEnabled(user, name) {
+  const button = screen.getByRole('button', { name });
+  await waitFor(() => expect(button).toBeEnabled());
+  await user.click(button);
+}
 
 // specs/payments/single-payment-from-the-fiche.md — recording the single arrival payment WITHOUT re-opening
 // the SAS. The fiche decides nothing about the money: it renders what the server says is collectible
@@ -85,7 +93,7 @@ test('« CB / Chèque » posts the mode and the date shown in the field', async 
   const date = screen.getByLabelText('Encaissé le');
   await user.clear(date);
   await user.type(date, '2026-08-30');
-  await user.click(screen.getByRole('button', { name: 'CB / Chèque' }));
+  await clickWhenEnabled(user, 'CB / Chèque');
 
   expect(api.settleArrivalPayment).toHaveBeenCalledWith(7, 'card', '2026-08-30');
 });
@@ -95,7 +103,7 @@ test('« Caisse interne » posts the cash mode, and says it is off the books', a
   renderFinance({ editingReservationId: 7, reservationId: 7, form: { arrivalPayment: COLLECTIBLE } });
 
   expect(screen.getByText(/encaissé hors comptabilité/i)).toBeInTheDocument();
-  await user.click(screen.getByRole('button', { name: 'Caisse interne' }));
+  await clickWhenEnabled(user, 'Caisse interne');
 
   expect(api.settleArrivalPayment).toHaveBeenCalledWith(7, 'cash', expect.any(String));
 });
@@ -116,7 +124,7 @@ test('« Annuler ce paiement » posts the undo', async () => {
   const user = userEvent.setup();
   renderFinance({ editingReservationId: 7, reservationId: 7, form: { arrivalPayment: GROUP }, ledger: GROUP_LEDGER });
   await openGroup(user);
-  await user.click(screen.getByRole('button', { name: 'Annuler ce paiement' }));
+  await clickWhenEnabled(user, 'Annuler ce paiement');
   expect(api.settleArrivalPayment).toHaveBeenCalledWith(7, 'undo', expect.any(String));
 });
 
@@ -127,7 +135,7 @@ test('a refused date surfaces the server reason instead of failing silently', as
   );
   renderFinance({ editingReservationId: 7, reservationId: 7, form: { arrivalPayment: COLLECTIBLE } });
 
-  await user.click(screen.getByRole('button', { name: 'CB / Chèque' }));
+  await clickWhenEnabled(user, 'CB / Chèque');
 
   expect(await screen.findByText(/daté dans le futur/)).toBeInTheDocument();
 });
