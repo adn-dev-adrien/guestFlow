@@ -24,7 +24,9 @@ const PROJECTS = [
   { name: 'chromium', testIgnore: [BANK_RECONCILIATION_SPEC, BANK_LINK_ANY_FICHE_SPEC, LAUNDRY_SCHEDULE_SPEC, SUPPORT_ACCESS_SPEC, ...VAT_STATE_SPECS, ...PLUGIN_TOGGLE_SPECS] },
   // Right after the main project and before the other global-state projects: online-payment.spec.js reads a database where no provider is
   // connected, which bank-reconciliation ends.
-  { name: 'plugin-toggles', testMatch: PLUGIN_TOGGLE_SPECS, dependencies: ['chromium'] },
+  // One worker: its specs switch plugins off under one another too — online-payment.spec.js turning the plugin off left the card sale of
+  // gift-voucher-invoice.spec.js with no invoicing in every local run (CI runs one worker anyway).
+  { name: 'plugin-toggles', testMatch: PLUGIN_TOGGLE_SPECS, dependencies: ['chromium'], workers: 1 },
   // Seeds a stored Qonto connection into the shared database.
   { name: 'bank-reconciliation', testMatch: BANK_RECONCILIATION_SPEC, dependencies: ['plugin-toggles'] },
   { name: 'bank-link-any-fiche', testMatch: BANK_LINK_ANY_FICHE_SPEC, dependencies: ['bank-reconciliation'] },
