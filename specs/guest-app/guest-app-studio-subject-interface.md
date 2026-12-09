@@ -217,6 +217,10 @@ phone preview from the information GuestFlow returns. The Studio holds no subjec
     uses (`dayLabel`, `timeLabel`, the state words, `countdownLabel`): « sam. 12 déc. · 19 h–21 h · À venir · Dans 2 h 15 » /
     « Sat 12 Dec · 19:00–21:00 · Coming up · In 2 h 15 ». The preview never prints a label the real app does not. Test:
     `studio-preview-models.unit.test.js` (rule 21).
+    _Amended 2026-12-09 (December loop):_ a sample with no `date` comes from an older provider that already carries its own
+    words; guest-app passes it through unchanged, so the two plugins can be updated one at a time. The reverse pairing
+    (hourly-resources ≥ 1.31.1 with guest-app ≤ 1.22.1) is not handled: the preview card then shows no day, time or state
+    words, and crashes nothing. Test: `studio-preview-models.unit.test.js` (« older provider … unchanged »).
 30. _(2026-12-09)_ **A bath space works only while its resource is sold outside a stay** — the rule the Studio's instance list
     already applies (`sellableExternally = 1`). `bathSpaces.findEnabled` / `listEnabled` apply it too: untick « vendu aux
     extérieurs » and the space's links, sessions and place in the demo stop at once; tick it again and the saved values are back
