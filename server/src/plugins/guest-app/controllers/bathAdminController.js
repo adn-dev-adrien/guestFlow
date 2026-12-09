@@ -6,7 +6,7 @@
  *   PUT  /api/guest-app/bath-spaces/:resourceId  `{ enabled?, modules?, heroMediaId?, giftUrl?, bookUrl? }`
  *   GET  /api/resource-bookings/:id/guest-link          `{ url, qrDataUri, createdAt }` or 409 with the reason
  *   POST /api/resource-bookings/:id/guest-link          `{ regenerate? }` — « Régénérer le lien »
- *   POST /api/resource-bookings/:id/guest-link/send-confirmation  `{ sent, email }` or 409 `NO_EMAIL` / `TEMPLATE_DISABLED`
+ *   POST /api/resource-bookings/:id/guest-link/send-confirmation  `{ sent, email }` or 409 `NO_EMAIL` / `TEMPLATE_DISABLED` / `CONFIRMATION_REFUSED`
  */
 
 const QRCode = require('qrcode');
@@ -116,9 +116,11 @@ function buildBathAdminController({
     if (!to) return res.status(409).json({ error: 'Cette séance n’a pas d’adresse e-mail.', code: 'NO_EMAIL' });
     try {
       const done = await sendConfirmation({ bookingId: id, to });
-      if (done && done.skipped === 'disabled') return res.status(409).json({ error: 'Le modèle « Confirmation de séance » est désactivé.', code: 'TEMPLATE_DISABLED' });
+      if (done && done.skipped === 'disabled') return res.status(409).json({ error: 'Le modèle de l’e-mail est désactivé.', code: 'TEMPLATE_DISABLED' });
       return res.json({ sent: true, email: to });
     } catch (error) {
+      // The booking's owner (website order, voucher) refused in its own words: the operator reads them.
+      if (error && error.refused === true) return res.status(409).json({ error: error.message, code: 'CONFIRMATION_REFUSED' });
       return next(error);
     }
   }

@@ -1,1 +1,0 @@
-- Guest app: an early-arrival hour paid by card after the fiche already holds that hour is now flagged « à rembourser » and the staff is notified, instead of staying « Payée ».

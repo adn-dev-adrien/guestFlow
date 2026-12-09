@@ -17,7 +17,7 @@ const { vatByRateOfSingleRate } = require('./vatRecap');
 const { totalCommission: platformTotalCommission } = require('./pricing/platformPayment');
 const { displayCountOf } = require('./typedCounts');
 const { isComplementDeferred } = require('./checkoutComplement');
-const { storedStayDiscount } = require('./stayDiscountStored');
+const { storedStayDiscount, netStayDiscountLines } = require('./stayDiscountStored');
 const { stayDiscountOf } = require('./stayDiscountInput');
 const { stayDiscountDisplayLabel } = require('./pricing/discounts');
 
@@ -196,12 +196,21 @@ function coverageForLines({ db, row, lines }) {
 
 const centsOf = (line) => Math.round(Number(line.originalTotalPrice ?? line.totalPrice ?? 0) * 100);
 
-/** The stored summary's coverage: the accommodation (its stay line), the options, custom options and resources, each by its own `lineRef`. */
+/**
+ * The stored summary's coverage: the accommodation (its stay line), the options, custom options and resources, each by its own `lineRef`.
+ * `accommodationCents` and the lines are the rows as SOLD; a line's total here is its revenue net of its share of the stored stay discount
+ * (the amount `payment_allocations` file for it, fiche-payment-coverage rule 13), so a settled stay never reads partly paid.
+ */
 function stayCoverage({ db, row, optionLines, resourceLines, accommodationCents }) {
   const accommodation = lineRefsByKey(db, row.id).get('accommodation') || null;
+  const discount = storedStayDiscount(row);
+  const netOptions = discount ? netStayDiscountLines(optionLines, discount.optionsCents) : optionLines;
+  const netResources = discount ? netStayDiscountLines(resourceLines, discount.resourcesCents) : resourceLines;
+  const totalOf = (line) => (discount && !line.offered ? Math.round(Number(line.totalPrice || 0) * 100) : centsOf(line));
+  const accommodationNet = Math.max(0, accommodationCents - (discount ? discount.accommodationCents : 0));
   const lines = [
-    ...(accommodation ? [{ ref: accommodation, totalCents: accommodationCents, offered: false }] : []),
-    ...[...optionLines, ...resourceLines].filter((line) => line.lineRef).map((line) => ({ ref: line.lineRef, totalCents: centsOf(line), offered: Boolean(line.offered) })),
+    ...(accommodation ? [{ ref: accommodation, totalCents: accommodationNet, offered: false }] : []),
+    ...[...netOptions, ...netResources].filter((line) => line.lineRef).map((line) => ({ ref: line.lineRef, totalCents: totalOf(line), offered: Boolean(line.offered) })),
   ];
   const covered = coverageForLines({ db, row, lines });
   return { ...covered, accommodation: accommodation ? covered.byRef.get(accommodation) || null : null };
@@ -220,8 +229,11 @@ function attachLiveCoverage({ db, row, quote }) {
   const resourceLines = named(quote.resourceLines);
   const optionsTotal = round2(optionLines.reduce((total, line) => total + Number(line.totalPrice || 0), 0));
   const resourcesTotal = round2(resourceLines.reduce((total, line) => total + Number(line.totalPrice || 0), 0));
+  // The quote's final price is net of the stay discount; the lines are as sold, and `stayCoverage` takes each family's stored share off.
+  const storedDiscount = storedStayDiscount(row);
+  const storedDiscountAmount = storedDiscount ? storedDiscount.amountCents / 100 : 0;
   const covered = stayCoverage({
-    db, row, optionLines, resourceLines, accommodationCents: Math.round(round2(Math.max(0, Number(quote.finalPrice || 0) - optionsTotal - resourcesTotal)) * 100),
+    db, row, optionLines, resourceLines, accommodationCents: Math.round(round2(Math.max(0, Number(quote.finalPrice || 0) + storedDiscountAmount - optionsTotal - resourcesTotal)) * 100),
   });
   const withCoverage = (line) => ({ ...line, coverage: line.lineRef ? covered.byRef.get(line.lineRef) || null : null });
   quote.optionLines = optionLines.map(withCoverage);

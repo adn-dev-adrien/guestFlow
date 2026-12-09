@@ -10,7 +10,9 @@ const { roundMoney } = require('../money');
 const {
   computeTouristTaxBreakdown, resolveAddedGuestsTouristTax, sumIncludedServicesDeduction, resolveTaxBase,
 } = require('../touristTax');
-const { allocateDiscount, directAccommodationPrice, computeStayDiscount } = require('../discounts');
+const {
+  allocateDiscount, directAccommodationPrice, computeStayDiscount, undiscountedNightsOf, normalizeCustomPrice,
+} = require('../discounts');
 const { fromCents, toCents } = require('../money');
 const articles = require('../articles');
 const { getTypeMultiplier } = articles;
@@ -64,12 +66,16 @@ const step = {
       channel, extraGuestSurcharge, finalOptionLines, lineFacts, resourceLines, stayDiscountRequest,
     }) : { none: true };
     // The accommodation share also carries the extra-guest surcharge, which never enters this base (resolveTaxBase rule 4):
-    // only the nights' part of the share comes off, proportionally, in cents.
-    const nightsCents = toCents(accommodationAdjustedForBase);
-    const surchargeCents = toCents(Number(extraGuestSurcharge) || 0);
-    const stayDiscountLodgingShare = stayDiscountOnBase.shares && nightsCents + surchargeCents > 0
-      ? fromCents(Math.round(stayDiscountOnBase.shares.accommodationCents * nightsCents / (nightsCents + surchargeCents)))
+    // only the nights' part of the share comes off, proportionally, in cents. On a composed stay the surcharge of its properties is inside the nights
+    // (`composedStay.undiscountedNights`, nothing when a manual price replaces all), on a one-property fiche it is `extraGuestSurcharge`.
+    const composedAside = composedStay && !Number.isFinite(normalizeCustomPrice(customFinalPrice))
+      ? toCents(undiscountedNightsOf(composedStay, accommodationBaseTotal)) : 0;
+    const nightsCents = toCents(accommodationAdjustedForBase) - composedAside;
+    const surchargeCents = toCents(Number(extraGuestSurcharge) || 0) + composedAside;
+    const stayDiscountLodgingShareCents = stayDiscountOnBase.shares && nightsCents + surchargeCents > 0
+      ? Math.round(stayDiscountOnBase.shares.accommodationCents * nightsCents / (nightsCents + surchargeCents))
       : 0;
+    const stayDiscountLodgingShare = fromCents(stayDiscountLodgingShareCents);
     const taxBaseBeforeDeduction = roundMoney(Math.max(0, allocateDiscount({
       discount: { percent: normalizedDiscountPercent, customPrice: customFinalPrice, target: 'nights' },
       accommodation: baseAccommodationPrice,
@@ -171,8 +177,12 @@ const step = {
     }
     // specs/reservations/domain-privatization.md rule 18 — the tax of a composed stay is the sum of its occupied properties', each with its own mode and
     // rate, computed by the composer: the one-property arithmetic above has no meaning across mixed rates. A frozen stay keeps its frozen total.
+    // `composedTax` rides the context beyond `provides`: a computed composition for the quote's `composition`, never a stored sale figure (storedSaleFigures keeps what `provides` names).
+    // Composed-stay-solo-parity rule 13 — the stay discount's nights part lowers each property's percentage base as it does on its own fiche: the composer re-quotes its parts.
+    const composedTax = composedStay && typeof composedStay.taxAfterStayDiscount === 'function'
+      ? composedStay.taxAfterStayDiscount(stayDiscountLodgingShareCents, freezeTouristTax ? roundMoney(Number(frozenTouristTaxTotal || 0)) : null) : null;
     if (composedStay && !freezeTouristTax) {
-      touristTaxBreakdown.touristTaxTotal = roundMoney(Number(composedStay.touristTax.total || 0));
+      touristTaxBreakdown.touristTaxTotal = roundMoney(Number((composedTax || composedStay.touristTax).total || 0));
       touristTaxBreakdown.touristTaxRate = 0;
       touristTaxBreakdown.touristTaxUnitAmount = 0;
       touristTaxBreakdown.touristTaxLabel = 'Taxe de séjour par logement occupé';
@@ -267,7 +277,7 @@ const step = {
 
     return {
       ...ctx,
-      isTouristTaxCollectedOnArrival, isTouristTaxOfferedByPlatform, isTouristTaxRemittedByOwnerFlag,
+      composedTax, isTouristTaxCollectedOnArrival, isTouristTaxOfferedByPlatform, isTouristTaxRemittedByOwnerFlag,
       resolvedPlatformPaidOccupants, reversedTouristTaxInBrut, taxAccommodationPaid,
       taxBaseAccommodation, taxBaseBeforeDeduction, touristTaxAddedGuestsAdults,
       touristTaxAddedGuestsAmount, touristTaxBreakdown, touristTaxBrutInconsistent, touristTaxGap,

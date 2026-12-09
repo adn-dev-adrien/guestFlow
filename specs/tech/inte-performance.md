@@ -138,7 +138,9 @@ the same kind fails CI instead of reaching Adrien.
    run **the same number of SQL statements as on 20 reservations** (no statement per reservation,
    counted by wrapping `db.prepare(...).run/get/all`, after one warm-up call), and each answers under
    250 ms on the CI runner. The test mounts the core routers only: a plugin's own attention handler is
-   not exercised.
+   not exercised. The fixture also holds paid, declared stays of the previous months (ours and the platforms'), so the home's
+   tourist-tax reminder — which reads the six finished months — runs its path whatever the day of the month: it costs what
+   remains to declare, never the history (tourist-tax-declaration-due-alert rule 11).
 6. **A measurement tool lives in the repository.** `e2e/perf/measure-pages.mjs <base-url>` logs in with
    the dev test account (`GUESTFLOW_PERF_EMAIL` / `GUESTFLOW_PERF_PASSWORD`; the password is never in
    the repository) and prints, per page, the time to settled content, the number of requests and

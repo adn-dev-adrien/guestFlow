@@ -109,3 +109,19 @@ test('rule 13 — a live option line is matched to its stored line: a paid custo
   assert.match(bouquet.lineRef, /^line:reservation_custom_options:\d+$/);
   assert.deepEqual([bouquet.coverage.state, bouquet.coverage.payments.map((p) => p.label)], ['paid', ['Solde']]);
 });
+
+for (const [mode, value] of [['percent', 50], ['amount', 100]]) {
+  test(`rule 13 — a fully paid stay with a ${mode} ${value} stay discount: every priced line paid, live == stored`, async () => {
+    const { liveQuote } = require('./ledgerFixture');
+    const custom = { customKey: 'Prestation', description: 'Prestation', amount: 400, offered: false, inComplement: 0 };
+    const { id } = fiche(NO_ACOMPTE, 'direct', { customOptions: [custom], stayDiscountMode: mode, stayDiscountValue: value });
+    pay(id, S);
+    const stored = summaryOf(id);
+    assert.equal(ficheView(id).ledger.remaining, 0);
+    assert.equal(stored.accommodationCoverage.state, 'paid', JSON.stringify(stored.accommodationCoverage));
+    assert.ok(stored.optionLines.every((line) => line.coverage.state === 'paid'), JSON.stringify(stored.optionLines.map((l) => l.coverage)));
+    const live = await liveQuote(id, { customOptions: [custom], stayDiscountMode: mode, stayDiscountValue: value });
+    assert.deepEqual(live.accommodationCoverage, stored.accommodationCoverage);
+    assert.deepEqual(live.optionLines.map((l) => l.coverage), stored.optionLines.map((l) => l.coverage));
+  });
+}

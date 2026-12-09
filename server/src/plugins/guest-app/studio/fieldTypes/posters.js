@@ -2,7 +2,7 @@
  * `posters` — each lodging's QR code: « Imprimer l'affiche » (the A4 PDF of its current code) and « Régénérer » (the old code dies at once, the printed posters with it)
  * — specs/guest-app/guest-app.md rules 1, 48, studio-subject-interface rule 7. A lodging out of the app has no QR.
  *
- * value: `[{ id, name, enabled, title, description, posterUrl }]` (`posterUrl` is null while the app has no address or the lodging is out); operation: `regenerate { id }`.
+ * value: `[{ id, name, enabled, title, description, posterUrl }]` (`posterUrl` is null while the app has no address or the lodging is out; the missing address is named once, by the « Lien de démo » field — never again under each lodging, DD6); operation: `regenerate { id }`.
  */
 
 const { invokeOk, refuse } = require('../util');
@@ -27,7 +27,6 @@ module.exports = {
     printLabel: 'Imprimer l’affiche (PDF)',
     regenerateLabel: 'Régénérer',
     outLabel: 'Hors application',
-    hostMissing: frame.deps.guestHost() ? null : 'Adresse de l’app à renseigner pour imprimer l’affiche',
     confirm: {
       title: 'Régénérer le QR de {name} ?',
       message: 'L’affiche imprimée ne mènera plus à l’app : il faudra imprimer et poser la nouvelle. Les clients déjà dans l’app ne sont pas déconnectés.',

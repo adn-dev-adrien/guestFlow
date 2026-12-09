@@ -19,7 +19,7 @@ const newBooking = (over = {}) => ({
 
 /** The offer the guest app asks: the held booking, the engine's price (6 € a drink, 14 € a board), what was added and extended is recorded for the assertions. */
 function fakeOffer(state) {
-  const cents = { 'option:10': 600, 'option:11': 1400 };
+  const cents = { 'option:10': 600, 'option:11': 1400, ...state.cents };
   const vat = { 'option:10': 20, 'option:11': 10 };
   return {
     sessionOf: (id) => (state.booking && Number(id) === state.booking.bookingId ? { ...state.booking } : null),

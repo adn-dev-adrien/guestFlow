@@ -124,7 +124,9 @@ function pinStoredPricing(quote, stored) {
 // row the same engine gives the stored stay before the gesture: the difference `quote − base` is what the gesture moved, and it is added to what the
 // stay stores. The figures no line moves (the tax, its rate, the discount, the deadlines, the commissions) stay the stored ones, whatever the engine of
 // today would make of them (a platform's tax mode changed since, a stay stored at a figure the engine no longer reproduces).
-const SALE_DELTA_COLUMNS = ['totalPrice', 'finalPrice', 'depositAmount', 'balanceAmount', 'complementAmount'];
+// The tax moves with them (loop Dec r2 finance-devis-11): since the stay discount's accommodation share lowers a percentage base, a gesture that re-spreads that share moves the
+// tax by the same delta as the buckets (Σ buckets = finalPrice + tax). A tax the engine holds still (frozen, or a platform's) answers the same figure twice: delta 0, the stored one stays.
+const SALE_DELTA_COLUMNS = ['totalPrice', 'finalPrice', 'touristTaxTotal', 'depositAmount', 'balanceAmount', 'complementAmount'];
 const PINNED_BUCKETS = ['depositAmount', 'balanceAmount', 'complementAmount'];
 const SALE_STORED_COLUMNS = PRICING_COLUMNS.filter((column) => !SALE_DELTA_COLUMNS.includes(column));
 

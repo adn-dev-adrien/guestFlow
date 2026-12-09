@@ -1,6 +1,6 @@
 {
   "name": "guestflow-client",
-  "version": "4.23.0",
+  "version": "4.24.0",
   "license": "UNLICENSED",
   "private": true,
   "type": "module",
@@ -15,24 +15,24 @@
   "dependencies": {
     "@emotion/react": "^11.11.0",
     "@emotion/styled": "^11.11.0",
-    "@fontsource/inter": "^5.3.0",
-    "@fontsource/source-serif-4": "^5.3.1",
+    "@fontsource/inter": "^5.3.1",
+    "@fontsource/source-serif-4": "^5.3.2",
     "@mui/icons-material": "^9.6.0",
     "@mui/material": "^9.3.1",
-    "@mui/x-date-pickers": "^9.18.0",
+    "@mui/x-date-pickers": "^9.19.0",
     "dayjs": "^1.11.23",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router": "^8.5.3",
-    "recharts": "^3.11.1"
+    "recharts": "^3.11.3"
   },
   "devDependencies": {
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
-    "@testing-library/user-event": "^14.6.13",
-    "@vitejs/plugin-react": "^6.3.0",
+    "@testing-library/user-event": "^14.6.14",
+    "@vitejs/plugin-react": "^6.3.1",
     "jsdom": "^31.0.1",
-    "vite": "^8.4.0",
+    "vite": "^8.4.1",
     "vitest": "^5.1.2"
   }
 }

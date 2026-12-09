@@ -6,7 +6,7 @@
 | **Branch** | `feature/domain-privatization` |
 | **Created** | 2026-11-28 |
 | **Author** | Adrien |
-| **Related PR** | (link once opened) |
+| **Related PR** | [#1276](https://github.com/adn-dev-adrien/guestFlow/pull/1276) |
 | **Mock-up** | [`docs/specs/2026-11-28-domain-privatization.html`](../../docs/specs/2026-11-28-domain-privatization.html) |
 
 ---

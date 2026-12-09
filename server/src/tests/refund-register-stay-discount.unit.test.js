@@ -11,7 +11,7 @@ const cents = (value) => Math.round(Number(value) * 100);
 const sum = (lines, key) => lines.reduce((total, line) => total + cents(line[key]), 0);
 
 for (const [mode, value, expected] of [['amount', 300, 'Prestation 280'], ['amount', 700, 'Prestation 120'], ['percent', 100, 'Prestation 0']]) {
-  test(`rule 17 — a live ${mode} ${value} discounted stay offers, by line, exactly what it collected (${expected})`, () => {
+  test(`rule 17 — a live ${mode} ${value} discounted stay offers, by line, exactly what it collected (${expected})`, { skip: skipWithout(['accounting-export']) }, () => {
     const stay = fiche(NO_ACOMPTE, 'direct', { customOptions: [free(400, 'Prestation')], stayDiscountMode: mode, stayDiscountValue: value });
     pay(stay.id, S);
     const reg = register(stay.id);
