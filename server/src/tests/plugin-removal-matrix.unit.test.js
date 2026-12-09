@@ -307,6 +307,7 @@ function optionalLoads(source) {
 // A name inside a string (a test title, a message) is not a use of the binding.
 const withoutText = (code) => code.replace(/'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"/g, "''")
   .replace(/`(?:\\.|[^`\\])*`/g, (t) => (t.match(/\$\{[^}]*\}/g) || []).join(' '));
+const HANDS_ON = /(?:const|let)\s+(?:\w+|\{[^}]*\})\s*=\s*(?:optionalPlugin\(\(\) => require\(['"][^'"]+['"]\)\)|\w+)\s*;/g;
 /** → the `<id>` of every optionalPlugin load whose binding is used by a top-level block that does not guard `<id>`. */
 function unguardedOptionalUses(source, ids) {
   const code = source.split('\n').filter((line) => !/^\s*(\/\/|\*|\/\*)/.test(line)).join('\n');
@@ -314,8 +315,9 @@ function unguardedOptionalUses(source, ids) {
   optionalLoads(code).forEach((load) => {
     const id = ids.find((p) => load.path.includes(`/${p}/`) || load.path.endsWith(`/${p}`));
     if (!id) return;
-    scopesOf(code).slice(1).forEach((scope) => {
-      const bare = withoutText(scope.text);
+    scopesOf(code).forEach((scope, index) => {
+      // The preamble also declares the binding and hands its names on: only what it does with them counts.
+      const bare = withoutText(index === 0 ? scope.text.replace(HANDS_ON, '') : scope.text);
       const uses = [...load.names].some((name) => new RegExp(`(?<![\\w.])${name}\\b`).test(bare));
       if (uses && !scope.guards.includes(id)) found.push(`${id} (${scope.text.split('\n')[0].trim().slice(0, 70)})`);
     });
@@ -358,6 +360,18 @@ test('rule 31: a test that uses an optionalPlugin binding (or a name destructure
   assert.deepEqual(unguardedOptionalUses([...head, "for (const k of [1]) {", "  test(`k ${k}`, () => { free(k); });", '}'].join('\n'), ids), ["fx-linen (for (const k of [1]) {)"]);
   assert.deepEqual(unguardedOptionalUses([...head, "test('d', () => { assert.ok(1); });"].join('\n'), ids), []);
   assert.deepEqual(unguardedOptionalUses([...head, "test('e', { skip: skipWithout(['fx-sas']) }, () => { J.x(); });"].join('\n'), ids), ["fx-linen (test('e', { skip: skipWithout(['fx-sas']) }, () => { J.x(); });)"]);
+});
+
+test('rule 31 (preamble): a top-level use of the binding with no guard anywhere in the file is flagged', () => {
+  const ids = ['fx-linen', 'fx-sas'];
+  const head = [
+    "const { optionalPlugin, skipWithout } = require('x');",
+    "const J = optionalPlugin(() => require('../plugins/fx-linen/tests/fixture'));",
+    'const { free, db } = J;',
+  ];
+  assert.deepEqual(unguardedOptionalUses([...head, "db.prepare('x').run();", "test('a', () => { assert.ok(1); });"].join('\n'), ids), ["fx-linen (const { optionalPlugin, skipWithout } = require('x');)"]);
+  assert.deepEqual(unguardedOptionalUses([...head, "db.prepare('x').run();", "test('a', { skip: skipWithout(['fx-linen']) }, () => { free(1); });"].join('\n'), ids), []);
+  assert.deepEqual(unguardedOptionalUses([...head, "test('a', () => { assert.ok(1); });"].join('\n'), ids), []);
 });
 
 test('rule 4: a missing plugin is named, a shipped one is not', () => {

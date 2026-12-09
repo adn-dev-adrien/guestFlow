@@ -4,7 +4,10 @@ process.env.DB_PATH = ':memory:';
 process.env.TZ = 'Europe/Paris';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { optionalPlugin, skipWithout } = require('../plugins/sdk/testing');
+const { optionalPlugin, requirePlugins } = require('../plugins/sdk/testing');
+
+if (!requirePlugins(['accounting-export'])) return;
+
 const J = optionalPlugin(() => require('../plugins/accounting-export/tests/journalFixture'));
 const extraSale = require('../utils/extraSale');
 const { pinSaleDelta } = require('../utils/storedReservationQuote');
@@ -21,7 +24,7 @@ const cents = (euros) => Math.round(Number(euros) * 100);
 
 for (const gesture of ['offer', 'remove']) {
   {
-    test(`rule 19 — ${gesture} on Prestation of a 300 € off percentage-tax stay: the stored tax follows the solde, paid after the gesture`, { skip: skipWithout(['accounting-export']) }, () => {
+    test(`rule 19 — ${gesture} on Prestation of a 300 € off percentage-tax stay: the stored tax follows the solde, paid after the gesture`, () => {
       const stay = fiche(PCT, 'direct', { customOptions: [free(400, 'Prestation')], stayDiscountMode: 'amount', stayDiscountValue: 300 });
       assert.equal(Number(row(stay.id).touristTaxTotal), 19.08);
       const ref = extraSale.saleDetailOf(stay.id).lines.find((line) => line.label === 'Prestation').ref;
@@ -38,7 +41,7 @@ for (const gesture of ['offer', 'remove']) {
   }
 }
 
-test('rule 19 — a line sold by the SAS / shop pipeline is collected at arrival, outside the discount base: the tax and the solde stay as they were', { skip: skipWithout(['accounting-export']) }, () => {
+test('rule 19 — a line sold by the SAS / shop pipeline is collected at arrival, outside the discount base: the tax and the solde stay as they were', () => {
   const stay = fiche(PCT, 'direct', { customOptions: [free(400, 'Prestation')], stayDiscountMode: 'amount', stayDiscountValue: 300 });
   const before = row(stay.id);
   const sold = extraSale.sell(stay.id, [{ articleRef: 'custom', label: 'Panier', amount: 100 }], { source: 'sas' });
