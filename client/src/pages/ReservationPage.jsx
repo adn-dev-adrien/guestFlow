@@ -4374,7 +4374,8 @@ export default function ReservationPage() {
       onToggleCompositionSurchargeOffered={setPropertySurchargeOffered}
       onToggleOptionOffered={(optionId, next, propertyId) => {
         // Rule 17 — on a composed stay « offered » is the line's (property, article): only that line moves.
-        if (propertyId != null) {
+        // The stay's early arrival / late departure (`autoExtraHours` echoed by the engine) is no line of the fiche's own: it is offered through the page-wide set, as on a one-property fiche.
+        if (propertyId != null && !(form.selectedOptions || []).some((so) => lineIs(so, optionId, propertyId) && so.autoExtraHours !== undefined)) {
           setForm((prev) => ({
             ...prev,
             selectedOptions: (prev.selectedOptions || []).map((so) => (lineIs(so, optionId, propertyId) ? { ...so, offered: Boolean(next) } : so)),
