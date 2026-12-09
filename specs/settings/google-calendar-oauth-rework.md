@@ -68,6 +68,7 @@ Connect GuestFlow to a Google account in one click ("Connecter mon compte Google
     - iCal date-drift approval → push; iCal cancellation approval → delete (dashboard controller, after `res.json`).
     - iCal sync that created/updated/removed bookings → one debounced reconcile, triggered inside `propertyIcalModel.syncSourceAndRecord` (single point shared by the manual per-source sync, sync-all and the 5-min scheduled pass).
 21. Payment / caution / SAS / notification-timestamp updates do **not** trigger a push (no event-visible field changes).
+    **Amended 2026-12-09 (loop 2 reservations-calendar-sas-b1, owner decision « consistency over a saved Google Calendar push »):** payment marks (`PATCH /payment`) and the home actions now publish `reservation.updated`, and the google-calendar plugin answers it with `sync.schedulePush`, so the event never lags the fiche. Caution and notification-timestamp updates still push nothing.
 22. **Scheduled reconcile**: every 15 min (`GOOGLE_SYNC_TICK = 15 * 60 * 1000`) + a staggered boot pass, following the `scheduledTasks.js` idiom (in-progress guard, `settingsModel`-gated no-op when sync inactive, exported for tests).
 23. **Manual trigger**: « Synchroniser maintenant » button in Settings → `POST /api/google-calendar/sync-now` → runs a reconcile, returns counts (`pushed`, `deleted`, `skipped`, `errors`).
 24. `POST /sync-reservations` (and its ability to accept ad-hoc credentials in the request body) is **removed**.

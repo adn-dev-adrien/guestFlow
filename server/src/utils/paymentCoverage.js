@@ -10,6 +10,7 @@
  *                    `payment_allocations`). A negative row (a refund) is never a payment and never tints a line (rule 12). A row with no `lineRef`, or one
  *                    no line carries, is money on the document as a whole: its payment is listed with no line; a row with no `lineRef` also pays, for the
  *                    display only, the lines not covered by their own rows, in line order (rule 13)
+ *                    `outsideStay: true` marks money that is not stay money (a mid-stay note's): it is listed as a payment but never pays a line
  *     `unfiledFirstCents` the part of the money on no line that is not a line's (the tourist tax a settlement carries): it never pays a line
  *     `extra`        rows of the same shape for money the document does not hold (a payment taken on the booking before the sale document existed)
  *     `wholeScope`   opt-in: the qualifier (`scope`) of a payment that paid no line, « Séjour entier » on a stay; without it no payment carries a `scope`
@@ -74,7 +75,7 @@ function coverageOf({
   // the next, as `allocateDocumentPayment` files a payment (rule 13): display only, nothing is written. A line that brings its
   // own settlement (`status` / `settledCents`) is the document's reading and is not touched.
   // `unfiledFirstCents` is the share of that money that is no line's (the tourist tax a settlement carries): taken off the pool first.
-  let unfiled = Math.max(0, payments.filter((row) => row.lineRef == null).reduce((sum, row) => sum + row.amountCents, 0) - (Number(unfiledFirstCents) || 0));
+  let unfiled = Math.max(0, payments.filter((row) => row.lineRef == null && !row.outsideStay).reduce((sum, row) => sum + row.amountCents, 0) - (Number(unfiledFirstCents) || 0));
   for (const line of live) {
     if (unfiled <= 0) break;
     if (line.offered || line.status || isCents(line.settledCents)) continue;
