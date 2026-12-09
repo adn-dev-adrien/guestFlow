@@ -22,6 +22,8 @@ export { default as SecretRevealField } from '../../components/SecretRevealField
 export { default as SasKeypadCode } from '../../components/sas/SasKeypadCode';
 // The tile of the home's « Événements à venir » (specs/planning/dashboard-upcoming-events.md rules 9-10) — SDK 2.65.0.
 export { default as DayEventTile } from '../../components/DayEventTile';
+// The SAS button of a card or a tile (specs/planning/dashboard-events-fiche-and-sas.md rule 4) — SDK 2.68.0.
+export { default as SasLaunchButton } from '../../components/SasLaunchButton';
 // The identity line of a row about one reservation, linking to its fiche (specs/planning/mobile-dashboard-exercise-cash.md rule 8) — SDK 2.34.0.
 export { default as ReservationLinkLine } from '../../components/ReservationLinkLine';
 // The banner every intake plugin shows on the fiche (specs/platforms/airbnb-mail-intake.md §4.1).
