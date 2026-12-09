@@ -296,7 +296,8 @@ function FicheScreen({
   }];
 
   // Rule 3 — only a payment taken on the booking before its sale document existed (the server's entry `booking`): a payment of the sale is the sale's.
-  const legacyPayment = booking && booking.paid && booking.payment && booking.payment.onTheBooks
+  const paidOnTheBooks = Boolean(booking && booking.paid && booking.payment && booking.payment.onTheBooks);
+  const legacyPayment = paidOnTheBooks
     && Boolean(fiche && fiche.summary && (fiche.summary.payments || []).some((payment) => payment.paymentKey === 'booking'));
   const invoicedTip = booking && booking.frozen
     ? `${booking.invoice && booking.invoice.number ? `Facture ${booking.invoice.number}` : 'Facturée'} · à annuler dans Qonto pour modifier la séance`
@@ -304,7 +305,7 @@ function FicheScreen({
   const invoice = {
     booking: booking || {},
     qontoReady: Boolean(booking && booking.invoiceReady),
-    later: Boolean(legacyPayment && (!booking.invoice || booking.invoice.cancelled)),
+    later: Boolean(paidOnTheBooks && (!booking.invoice || booking.invoice.cancelled)),
     outcome: invoiceOutcome,
     issue: issueInvoice,
     attach: attachInvoice,
