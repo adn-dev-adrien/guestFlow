@@ -6,7 +6,7 @@
  *        `surchargeCents`: what that hour costs in full (0 when included or offered), `owedCents` what the hour adds to what is billed now (the difference); `availableFrom`: the first hour the lodging is free when availability removed some,
  *        else null; `closed`: `ARRIVAL_DONE` (the arrival is validated) or `ARRIVAL_PASSED` (the arrival day is over), with an empty list.
  *   stayName(reservationId, lang) → the lodging's name, or a composed stay's own (rule 9).
- *   composedStayName(reservationId, lang) → `{ name, to }` of a composed stay (composed-stay-guest-lifecycle rule 2), or null.
+ *   stayName(…, { composedOnly, after }) — `composedOnly`: null for a plain stay; `after`: the composed name as it follows a preposition (« au domaine »).
  *   defaultCheckInOf(reservationId, db?) → a composed stay's event clock (latest default check-in), or null: the readers of the guest app and of the gate use it.
  *   quote(reservationId, { time, sessionMoves?, requests?, now })  → { status: 200, totalCents, collectAt, dueTime } | { status, body }     writes nothing
  *   apply(reservationId, { time, sessionMoves?, requests?, payment, paid?, acceptedTotalCents?, orderRef?, now, history?, within? })
@@ -568,9 +568,10 @@ function composedStayName(reservationId, lang = 'fr') {
 }
 
 /** The stay as a message names it: its lodging, or its composer's name (« Le domaine », « La Granja et Aventura Lodge »), in the language asked. */
-function stayName(reservationId, lang = 'fr') {
+function stayName(reservationId, lang = 'fr', { composedOnly = false, after = false } = {}) {
   const composed = composedStayName(reservationId, lang);
-  if (composed) return composed.name;
+  if (composed) return after ? composed.to : composed.name;
+  if (composedOnly) return null;
   const row = database().prepare('SELECT p.name FROM reservations r LEFT JOIN properties p ON p.id = r.propertyId WHERE r.id = ?').get(Number(reservationId));
   return row && row.name ? row.name : '';
 }

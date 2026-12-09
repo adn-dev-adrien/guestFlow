@@ -3,6 +3,10 @@
 // Not a test file.
 
 const assert = require('node:assert/strict');
+const { requirePlugins } = require('../../sdk/testing');
+
+// The suites that load this fixture guard themselves the same way; the call keeps the fixture honest when it is read on its own.
+requirePlugins(['domain-privatization', 'guest-app']);
 const {
   db, openOrdering, isoPlus, seedStay, addOption, sell,
 } = require('../../guest-app/tests/guestOrderFixtures');

@@ -12,7 +12,8 @@ const change = () => sdk.coreModule('arrivalTimeChange');
 
 function composedNameOf(stay, lang = 'fr') {
   if (!stay || stay.demo || !Number(stay.id)) return null;
-  return change().composedStayName(stay.id, lang);
+  const name = change().stayName(stay.id, lang, { composedOnly: true });
+  return name ? { name, to: change().stayName(stay.id, lang, { composedOnly: true, after: true }) } : null;
 }
 
 const stayLodgingName = (stay, lodgingName, lang = 'fr') => {
