@@ -86,7 +86,9 @@ if (!db.prepare('PRAGMA table_info(reservations)').all().some((c) => c.name === 
 }
 
 // specs/devis/devis-discount-line.md rule 1 — the one stay discount (`percent` | `amount`, its value, an optional label), NULL when the stay has none.
-for (const [column, type] of [['stayDiscountMode', 'TEXT'], ['stayDiscountValue', 'REAL'], ['stayDiscountLabel', 'TEXT']]) {
+// `stayDiscountAmount` (TTC taken off, to the cent) and `stayDiscountShares` (JSON { accommodation, options, resources }, summing to the amount) are what a save
+// persists of its money (rule 7); NULL while the stay has no discount.
+for (const [column, type] of [['stayDiscountMode', 'TEXT'], ['stayDiscountValue', 'REAL'], ['stayDiscountLabel', 'TEXT'], ['stayDiscountAmount', 'REAL'], ['stayDiscountShares', 'TEXT']]) {
   if (!db.prepare('PRAGMA table_info(reservations)').all().some((c) => c.name === column)) {
     db.exec(`ALTER TABLE reservations ADD COLUMN ${column} ${type}`);
   }

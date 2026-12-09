@@ -25,6 +25,7 @@ const {
   resolveDepositDueDate, resolveBalanceDueDate, owesSinglePaymentByValidity, devisPromisesOnePayment, devisPromiseHeld, devisPromiseDueDate,
 } = require('../utils/paymentSchedule');
 const { buildHistoryRows } = require('../utils/reservationAudit');
+const { stayDiscountColumnsOf } = require('../utils/stayDiscountStored');
 const {
   stayDiscountOf, stayDiscountFields, stayDiscountHistoryText, hasStayDiscountFields, stayDiscountRefusal,
 } = require('../utils/stayDiscountInput');
@@ -976,6 +977,7 @@ function createModel(database) {
         touristTaxTotal: roundMoney(quote.touristTaxTotal || 0),
         discountPercent: Number(payloadWithDefaults.discountPercent || 0),
         ...stayDiscountFields(payloadWithDefaults),
+        ...stayDiscountColumnsOf(quote),
         customPrice: payloadWithDefaults.customPrice !== undefined && payloadWithDefaults.customPrice !== null && payloadWithDefaults.customPrice !== '' ? Number(payloadWithDefaults.customPrice) : null,
         finalPrice: roundMoney(quote.finalPrice),
         depositAmount: roundMoney(quote.depositAmount),
@@ -1169,6 +1171,7 @@ function createModel(database) {
         touristTaxTotal: roundMoney(quote.touristTaxTotal || 0),
         discountPercent: Number(payload.discountPercent ?? existing.discountPercent ?? 0),
         ...(hasStayDiscountFields(payload) ? stayDiscountFields(payload) : {}),
+        ...stayDiscountColumnsOf(quote),
         customPrice: payload.customPrice !== undefined && payload.customPrice !== null && payload.customPrice !== ''
           ? Number(payload.customPrice)
           : (existing.customPrice == null ? null : Number(existing.customPrice)),
@@ -1463,6 +1466,8 @@ function createModel(database) {
       stayDiscountMode: sourceRow.stayDiscountMode || null,
       stayDiscountValue: sourceRow.stayDiscountValue == null ? null : sourceRow.stayDiscountValue,
       stayDiscountLabel: sourceRow.stayDiscountLabel || null,
+      stayDiscountAmount: sourceRow.stayDiscountAmount == null ? null : sourceRow.stayDiscountAmount,
+      stayDiscountShares: sourceRow.stayDiscountShares || null,
       ...extra,
     };
     const names = Object.keys(values).filter(hasReservationColumn);

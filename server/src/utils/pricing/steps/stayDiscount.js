@@ -1,6 +1,9 @@
 /**
  * STEP stayDiscount — the stay discount line (specs/devis/devis-discount-line.md rules 1-9, 16).
  *
+ * A line that has received money stays in the base (rule 2): the base never shrinks when a deposit is paid, so a stored percent keeps its
+ * amount and a stored amount keeps being accepted. The shares (rule 7) are an allocation of revenue and VAT, never a re-pricing of a line.
+ *
  * Judges the one discount typed on the stay (`stayDiscountRequest`: `{ mode, value, label }`) against its base — the accommodation
  * as priced (after « Prix ajusté » and the legacy percentage) plus the extra-guest surcharge plus the paid, not offered lines sold with
  * the stay — and shares what it takes off over those items in cents (pricing-components rule 40). A refused request takes nothing off
@@ -44,7 +47,7 @@ const step = {
       const fact = lineFacts[extraLineKey(line)] || {};
       return {
         ref, totalCents: toCents(line.totalPrice), offered: Boolean(line.offered),
-        source: fact.source, settledCents: fact.settledCents, soldAt: fact.soldAt, id: fact.lineId,
+        source: fact.source, settledCents: 0, soldAt: fact.soldAt, id: fact.lineId,
       };
     });
     const baseCents = accommodationCents + coveredLines(lines).reduce((sum, line) => sum + Math.round(Number(line.totalCents)), 0);
@@ -76,6 +79,9 @@ const step = {
         displayLabel: stayDiscountDisplayLabel({ ...request, label }),
         amount: fromCents(judged.amountCents),
         base: fromCents(baseCents),
+        shares: {
+          accommodation: fromCents(shares.accommodationCents), options: fromCents(shares.optionsCents), resources: fromCents(shares.resourcesCents),
+        },
       },
       stayDiscountError: null,
       stayDiscountShares: Object.freeze(shares),

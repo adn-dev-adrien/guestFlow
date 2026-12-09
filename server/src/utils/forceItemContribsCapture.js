@@ -30,6 +30,7 @@ const { clearRemovedLineContribs } = require('./removedLineContribs');
 const { readComplementPaidSplit } = require('./complementPaidSplit');
 const { extraLineKey } = require('./pricing/storedLines');
 const { keyLines } = require('./pricing/lineKeys');
+const { netOfStayDiscount } = require('./stayDiscountStored');
 
 const CONSERVATION_TOLERANCE_EUR = 0.01;
 
@@ -64,10 +65,12 @@ function captureContribsOnFlip({ db, reservation, bucket }) {
     throw new Error(`Unknown bucket: ${bucket}`);
   }
 
-  const quote = quoteStoredReservation(db, reservation);
-  if (quote.error) {
-    throw new Error(`Engine error during contrib capture: ${quote.error}`);
+  const pricedQuote = quoteStoredReservation(db, reservation);
+  if (pricedQuote.error) {
+    throw new Error(`Engine error during contrib capture: ${pricedQuote.error}`);
   }
+  // specs/devis/devis-discount-line.md rule 7 — a payment is split over each family's revenue net of the stay discount's share of it.
+  const quote = netOfStayDiscount(pricedQuote);
 
   const encaissementAmount = bucket === 'deposit'
     ? roundCents(reservation.depositAmount || 0)
