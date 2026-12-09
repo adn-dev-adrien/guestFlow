@@ -23,4 +23,10 @@ function liveFeeOption(db) {
   return row ? { id: Number(row.id), title: row.title, perNight: Number(row.price) || 0 } : null;
 }
 
-module.exports = { FEE_TAG, FEE_TITLE, ensureFeeOption, liveFeeOption };
+/** Rule 21ter — the fee option's id, archived or not (a stored fiche keeps its sold line), or null: where a blocked-only property folds on the devis PDF. */
+function feeOptionId(db) {
+  const row = db.prepare('SELECT id FROM options WHERE autoOptionType = ? ORDER BY id LIMIT 1').get(FEE_TAG);
+  return row ? Number(row.id) : null;
+}
+
+module.exports = { FEE_TAG, FEE_TITLE, ensureFeeOption, liveFeeOption, feeOptionId };
