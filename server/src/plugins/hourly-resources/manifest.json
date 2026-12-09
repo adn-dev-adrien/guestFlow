@@ -1,7 +1,7 @@
 {
   "id": "hourly-resources",
   "name": "Ressources à l’heure",
-  "version": "1.34.1",
+  "version": "1.34.2",
   "description": "Louer un équipement par créneau : bain nordique, sauna.",
   "icon": "hot-tub",
   "surfaces": [
@@ -19,6 +19,12 @@
   "guestflow": ">=3.18.0",
   "sdk": "^2.70.0",
   "changelog": {
+    "1.34.2": [
+      "Les réglages d’une ressource à l’heure refusent un temps minimum qui n’est pas un multiple de la durée d’un créneau, et « Ajouter une séance » propose la durée d’un premier créneau (jamais une heure refusée par une ressource à créneaux de 2 h).",
+      "Une séance vendue sur un séjour hors des créneaux de la ressource (heure qui ne tombe ni sur la grille ni après une remise en état, ou au-delà de la fermeture) est refusée en le disant : « Séance hors des créneaux de la ressource. », et non plus « Ce créneau n’est plus disponible. ».",
+      "« Envoyer la confirmation » sur une séance payée par un bon cadeau, bon cadeau désactivé, envoie la confirmation de séance au lieu d’échouer sur une erreur.",
+      "Demande le SDK 2.70.0 de GuestFlow."
+    ],
     "1.34.1": [
       "« Renvoyer » une confirmation de séance dit les heures et le groupe actuels de la réservation, et « Envoyer la confirmation » passe par la commande ou le bon d’origine : un seul événement dans l’agenda du client.",
       "Une séance d’un séjour qui ne tombe pas sur l’heure pleine (départ juste après une remise en état, ouverture à la demi-heure, horaires modifiés depuis) n’est plus supprimée en silence à l’enregistrement : elle est tarifée et conservée telle quelle.",

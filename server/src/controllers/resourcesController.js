@@ -90,6 +90,14 @@ function validateResourcePayload(body, stored = null, knownPropertyIds = null) {
     details.push({ field: 'sessionMaxPeople', message: 'Nombre entier de personnes entre 1 et 100' });
   }
 
+  // A session lasts a whole number of steps (utils/sessionPlacement, availability.validateBlock): a minimum between two steps would be offered and refused.
+  if (payload.priceType === 'per_hour' && !details.some((d) => d.field === 'minimumUsageMinutes' || d.field === 'slotDuration')) {
+    const step = Number(payload.slotDuration) || 60;
+    const minimum = Number(payload.minimumUsageMinutes) || 0;
+    const kept = stored != null && Number(stored.slotDuration || 60) === step && Number(stored.minimumUsageMinutes || 0) === minimum;
+    if (minimum > 0 && minimum % step !== 0 && !kept) details.push({ field: 'minimumUsageMinutes', message: 'Multiple de la durée d’un créneau' });
+  }
+
   const slotted = payload.priceType === 'per_hour' && (payload.isComplex === 1 || payload.isComplex === true || payload.isComplex === '1');
   if (slotted && typeof payload.openTime === 'string' && typeof payload.closeTime === 'string' && payload.openTime && payload.closeTime && payload.closeTime <= payload.openTime) {
     details.push({ field: 'closeTime', message: 'Après l’ouverture' });
