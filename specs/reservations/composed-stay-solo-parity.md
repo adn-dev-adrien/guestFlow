@@ -157,6 +157,15 @@ and each property's row of a composed stay (and any future per-guest supplement)
 One column: `privatization_properties.extraGuestSurchargeOffered INTEGER NOT NULL DEFAULT 0` (rule 5quater), existing rows read 0 (nothing offered, today's behaviour). Charlotte's devis (the only composed fiche in production) is re-priced at its next save: Granja
 818 € → 718 € (11 people placed instead of 13), the other properties unchanged.
 
+**Stored times are not migrated** (Adrien, 2026-12-09). A composed fiche saved under the old rule 8 keeps its stored
+arrival / departure; at Solio Charlotte's devis stores 15:00, which rule 10 now reads as 1 h of early arrival on Granja
+and Estiva (both 16:00). Adrien corrects that fiche's time by hand after the install.
+
+**Known limit.** A merged timed line stored under a non-stay-wide article (`stayWide = 0`) with a **fixed** price on
+two or more properties would read its stored sum as that article's own price on replay. No such article exists in
+production on 2026-12-09 (the eight early/late articles are proportional and stay-wide); a proportional price never
+reads the lock.
+
 ## 6. UI / UX
 
 See the summary `docs/specs/2026-12-08-composed-stay-solo-parity.html`: the refusal dialogs (forceable / not,
