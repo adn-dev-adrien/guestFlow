@@ -295,7 +295,9 @@ function FicheScreen({
     icon: <DeleteIcon />, tooltip: 'Supprimer', onClick: () => setConfirming('delete'), color: 'error', disabled: saving || Boolean(booking.frozen || booking.paid),
   }];
 
-  const legacyPayment = booking && booking.paid && booking.payment && booking.payment.onTheBooks;
+  // Rule 3 — only a payment taken on the booking before its sale document existed (the server's entry `booking`): a payment of the sale is the sale's.
+  const legacyPayment = booking && booking.paid && booking.payment && booking.payment.onTheBooks
+    && Boolean(fiche && fiche.summary && (fiche.summary.payments || []).some((payment) => payment.paymentKey === 'booking'));
   const invoicedTip = booking && booking.frozen
     ? `${booking.invoice && booking.invoice.number ? `Facture ${booking.invoice.number}` : 'Facturée'} · à annuler dans Qonto pour modifier la séance`
     : null;

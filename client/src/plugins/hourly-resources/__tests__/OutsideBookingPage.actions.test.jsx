@@ -53,7 +53,11 @@ test('rule 12 — a paid booking cannot be deleted', async () => {
 
 test('rule 12 — « Retirer le paiement », confirmed, takes the legacy payment back', async () => {
   apiMock.clearResourceBookingPayment.mockResolvedValue({});
-  await open({ ...FICHE, booking: { ...FICHE.booking, paid: true, totalPrice: 60, payment: { onTheBooks: true, label: 'CB', paidAt: '2099-03-03', hasCard: true } } });
+  await open({
+    ...FICHE,
+    booking: { ...FICHE.booking, paid: true, totalPrice: 60, payment: { onTheBooks: true, label: 'CB', paidAt: '2099-03-03', hasCard: true } },
+    summary: { ...FICHE.summary, payments: [{ paymentKey: 'booking', label: 'CB', paidAt: '2099-03-03', amountCents: 6000, lineIds: [1] }] },
+  });
   fireEvent.click(screen.getByRole('button', { name: 'Retirer le paiement' }));
   fireEvent.click(await screen.findByRole('button', { name: 'Retirer' }));
   await waitFor(() => expect(apiMock.clearResourceBookingPayment).toHaveBeenCalledWith(12));

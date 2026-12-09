@@ -23,7 +23,8 @@ const paid = { paid: true, payment: PAYMENT, totalPrice: 60, cardState: { state:
 const invoiced = {
   ...paid, frozen: true, invoiceReady: true, invoice: { number: 'F-2026-0042', issuedAt: '2099-03-04', cancelled: false, markedPaid: true, attachment: { state: null, attempts: 0, error: null } },
 };
-const with_ = (booking) => ({ ...FICHE, booking: { ...FICHE.booking, ...booking } });
+const ON_BOOKING = [{ paymentKey: 'booking', label: 'CB', paidAt: '2099-03-04', amountCents: 6000, lineIds: [1] }];
+const with_ = (booking, payments = ON_BOOKING) => ({ ...FICHE, booking: { ...FICHE.booking, ...booking }, summary: { ...FICHE.summary, payments } });
 
 async function open(booking) {
   apiMock.getResourceBookingFiche.mockResolvedValue({ fiche: with_(booking) });
@@ -76,6 +77,13 @@ test('rule 3 — an invoiced booking cannot take its payment back: the row stays
   await open(invoiced);
   const row = within(screen.getByTestId('card-finance')).getByTestId('legacy-payment');
   expect(within(row).queryByRole('button', { name: 'Retirer le paiement' })).toBeNull();
+});
+
+test('rule 3 — a payment of the sale is not the booking\'s: no such row', async () => {
+  apiMock.getResourceBookingFiche.mockResolvedValue({ fiche: with_(paid, [{ ...ON_BOOKING[0], paymentKey: 'standalone-payment:3' }]) });
+  renderFiche(OutsideBookingPage, `/passages/12?from=${encodeURIComponent('/planning')}`);
+  await screen.findByText('Modifier la séance', {}, { timeout: 5000 });
+  expect(screen.queryByTestId('legacy-payment')).toBeNull();
 });
 
 test('rule 3 — no payment on the booking, no such row', async () => {
