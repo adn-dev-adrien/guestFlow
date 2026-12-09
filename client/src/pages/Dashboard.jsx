@@ -78,6 +78,8 @@ export default function Dashboard() {
     try {
       await api.markPayment(r.id, updates);
       updateStay(r, 'arrival', updates);
+      // Rule 2 — a stay leaving today shows its departure only once « Arrivé » is ticked: the server decides, so ask again.
+      setReloadNonce((n) => n + 1);
     } catch (e) {
       showError(e.message || 'Impossible de mettre à jour le statut.');
     }

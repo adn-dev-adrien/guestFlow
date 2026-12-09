@@ -35,7 +35,7 @@ A bath outside a stay works like a stay: an arrival and a departure.
 
 1. **One list.** `GET /api/planning/today` returns `events`, the home's single list, in place of
    `arrivals` and `departures`. `nextArrival` and `today` are unchanged.
-2. **Stays: same moment as today.** The departures and arrivals in `events` are exactly the ones the two
+2. _(Amended by `dashboard-events-fiche-and-sas.md` rule 1: a stay's departure is sent once « Arrivé » is ticked.)_ **Stays: same moment as today.** The departures and arrivals in `events` are exactly the ones the two
    lists showed (stays ending / starting on the server's day, specs/planning/dashboard-planning-scroll.md rule 1),
    with the same reservation payload (reception projection included). No stay event from another day.
 3. **Baths: 7 days, two kinds.** _(Amended: the « Départ » of an outside booking is sent once its arrival SAS is done.)_ The horizon for baths is today and the 6 following days (Q1).
@@ -124,7 +124,7 @@ See the mockup. Mobile: one column of tiles, header band on top, ticks ≥44 px.
 ### Server unit tests
 - [x] `server/src/tests/dashboard-upcoming-events.unit.test.js` (14): ordering by date / hour (rule 4), ties (kind, place, key), done sinks within its day (rule 5), day labels as soon as one event is not today,
   the collector (live plugins, invalid entries, failing source, plugin off, one source per plugin — rule 6), the controller (one list, stays of today only, done stays, window = today + 6 days — rules 1-3).
-- [x] `server/src/plugins/hourly-resources/tests/dashboard-upcoming-events.day-events.unit.test.js` (9): two events per booking (rule 3), a past-midnight departure on the next day, the window bound, arrival / departure done (rule 5), absent excluded,
+- [x] `server/src/plugins/hourly-resources/tests/dashboard-upcoming-events.day-events.unit.test.js` (9): two events per booking (rule 3; the departure only once the arrival SAS is done since `dashboard-events-fiche-and-sas.md`), a past-midnight departure on the next day, the window bound, arrival / departure done (rule 5), absent excluded,
   one « Séance » per stay session, reception projection and lock clock (rule 7), plugin off.
 - [x] `tests/planning-today.unit.test.js` (8, updated) — the `events` payload; `tests/plugin-core-hardening-floor` and `plugin-client-sdk-floor` list `ctx.dayEvents` / `DayEventTile` at SDK 2.65.0.
 
@@ -156,4 +156,4 @@ None open. Resolved 2026-12-08 (Adrien, mockup + chat):
 - **Q2** Stay sessions → yes, one tile per session.
 - **Q3** Done events → greyed, sunk to the end of **their day** (not the end of the 7 days).
 - **Q4** Desktop → one column of wide tiles.
-- **Q5** Bath tile → same behaviour as a stay: an arrival tile and a departure tile; tap = fiche (admin) / SAS (reception).
+- **Q5** Bath tile → same behaviour as a stay: an arrival tile and a departure tile; tap = fiche (admin) / SAS (reception). _(Superseded by `dashboard-events-fiche-and-sas.md` Q4: reception's tile is inert, a button opens the SAS.)_

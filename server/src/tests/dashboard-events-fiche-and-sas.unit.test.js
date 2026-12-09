@@ -21,7 +21,7 @@ test('rule 1 — a stay departure waits for « Arrivé »: hidden without it, sh
 
 test('rule 5 — a stay\'s sas: side, done from the SAS timestamp, the reception lock, null for an administrator', () => {
   const stay = {
-    arrivalSasDoneAt: '2026-12-09T10:00:00Z', departureSasDoneAt: null, arrivalSasLock: 'done', departureSasLock: 'future',
+    arrivalSasDoneAt: '2026-12-09T10:00:00Z', departureSasDoneAt: null, arrivalSasLock: 'done', departureSasLock: 'future', // date-literal-ok: SAS timestamp, never compared with today
   };
   assert.deepEqual(staySasOf(stay, 'arrival', { sasLive: true }), { side: 'arrival', done: true, lock: 'done' });
   assert.deepEqual(staySasOf(stay, 'departure', { sasLive: true }), { side: 'departure', done: false, lock: 'future' });
@@ -54,7 +54,7 @@ test('rule 1 — the controller leaves out a departure whose arrival was never r
     departures: [
       { id: 1, propertyName: 'A', checkInDone: 1, arrivalSasDoneAt: null },
       { id: 2, propertyName: 'B', checkInDone: 0, arrivalSasDoneAt: null },
-      { id: 3, propertyName: 'C', checkInDone: 1, arrivalSasDoneAt: '2026-01-01T10:00:00Z' },
+      { id: 3, propertyName: 'C', checkInDone: 1, arrivalSasDoneAt: '2026-01-01T10:00:00Z' }, // date-literal-ok: SAS timestamp, never compared with today
     ],
     arrivals: [{ id: 4, propertyName: 'D', checkInDone: 0 }],
   });
@@ -64,7 +64,7 @@ test('rule 1 — the controller leaves out a departure whose arrival was never r
 
 test('rule 5 — each stay event carries its sas; a departure reads the departure SAS', () => {
   const body = controllerWith({
-    departures: [{ id: 1, propertyName: 'A', checkInDone: 1, departureSasDoneAt: '2026-12-09T09:00:00Z' }],
+    departures: [{ id: 1, propertyName: 'A', checkInDone: 1, departureSasDoneAt: '2026-12-09T09:00:00Z' }], // date-literal-ok: SAS timestamp, never compared with today
     arrivals: [{ id: 2, propertyName: 'B' }],
   });
   const byKind = Object.fromEntries(body.events.map((e) => [e.kind, e.sas]));

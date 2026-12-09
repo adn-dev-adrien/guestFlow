@@ -58,7 +58,9 @@ a separate button runs its SAS. A departure appears once its arrival is done. A 
      midnight keeps its departure on the next day, shown when the arrival of the day before is done.
    - A **session on a stay** (« Séance ») is a single event: untouched.
 2. **The departure appears without a reload by hand.** Finishing a bath's arrival SAS from the home reloads the day
-   (as today, `onChanged`), so its departure tile appears right away. The « Prochaine arrivée » block and the
+   (as today, `onChanged`), so its departure tile appears right away; ticking a stay's « Arrivé » on the home reloads
+   the day too (2026-12-09, after review), so a stay arriving and leaving the same day shows its departure at once.
+   The « Prochaine arrivée » block and the
    done-sink order (upcoming-events rules 4-5) are unchanged.
 
 ### 3.B The tile opens the fiche, a button opens the SAS (client, payload from the server)
@@ -108,7 +110,7 @@ a separate button runs its SAS. A departure appears once its arrival is done. A 
 | Layer | File | Responsibility |
 |---|---|---|
 | controllers | `planningController.js` (`today`) | Drop stay departures whose `checkInDone` is not set (rule 1); add `sas` to each stay event when the SAS plugin is live, from `arrivalSasDoneAt` / `departureSasDoneAt` and the reception lock already in the reception projection (rule 5). |
-| utils | `utils/dayEvents.js` | Pure helpers extended: `staySasOf(reservation, side, { sasLive, reception })` → the `sas` field, and the departure filter, unit-tested. |
+| utils | `utils/dayEvents.js` | Pure helpers extended: `staySasOf(reservation, side, { sasLive })` (the reception lock comes from the reception view already computed) → the `sas` field, and the departure filter, unit-tested. |
 | plugins | `hourly-resources/dayEvents.js` | Emit a booking's departure only when `arrivedAt` is set (rule 1); add `sas` from `arrivalSasDone` / `departureSasDone` and the locks (rule 5). Plugin minor bump + changelog. |
 | plugins/sdk | `coreServices.js` (`dayEvents` collector) | Accept and pass through an optional `sas` object on a plugin day event (validated shape: `side` ∈ arrival / departure, `done` boolean, `lock` string or null). SDK 2.68.0 (the collector lives in `coreServices.js`, not `createContext.js`; the shape check is `validSas` in `utils/dayEvents.js`). Plugin `hourly-resources` 1.32.0. |
 
