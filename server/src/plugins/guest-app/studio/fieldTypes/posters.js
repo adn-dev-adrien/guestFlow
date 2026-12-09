@@ -6,6 +6,7 @@
  */
 
 const { invokeOk, refuse } = require('../util');
+const { TO_FILL } = require('../../appAddress');
 
 const itemsOf = (frame) => {
   const hostMissing = !frame.deps.guestHost();
@@ -27,7 +28,7 @@ module.exports = {
     printLabel: 'Imprimer l’affiche (PDF)',
     regenerateLabel: 'Régénérer',
     outLabel: 'Hors application',
-    hostMissing: frame.deps.guestHost() ? null : 'Adresse de l’app à renseigner pour imprimer l’affiche',
+    hostMissing: frame.deps.guestHost() ? null : TO_FILL,
     confirm: {
       title: 'Régénérer le QR de {name} ?',
       message: 'L’affiche imprimée ne mènera plus à l’app : il faudra imprimer et poser la nouvelle. Les clients déjà dans l’app ne sont pas déconnectés.',

@@ -51,3 +51,11 @@ test('rule 19 (international form): a WhatsApp number typed in national, 00 or +
     'https://wa.me/33612345678', 'https://wa.me/33612345678', 'https://wa.me/33612345678', 'https://wa.me/447700900123',
   ]);
 }));
+
+test('rule 19 (bracketed trunk 0): « +33 (0)6 … » and « 0033 (0)6 … » open the same wa.me/33… link as « 06 … », and share its migration key', run(async ({ db }) => {
+  setEstate(db, {
+    contacts: ['+33 (0)6 12 34 56 78', '0033 (0) 6 12 34 56 78', '+44 (0)7700 900123'].map((whatsapp, i) => ({ name: `C${i}`, whatsapp })),
+  });
+  assert.deepEqual(guestContactsOf(db).map((c) => c.whatsappUrl), ['https://wa.me/33612345678', 'https://wa.me/33612345678', 'https://wa.me/447700900123']);
+  assert.equal(require('../phoneDigits').internationalDigits('+33 (0)6 12 34 56 78'), require('../phoneDigits').internationalDigits('06 12 34 56 78'));
+}));

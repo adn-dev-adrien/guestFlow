@@ -134,7 +134,7 @@ export default function PlatformColorPicker({ color, onChange, disabled = false,
               onChange={(e) => setDraft(e.target.value)}
               onBlur={commitDraft}
               // The colour input always paints its swatch: a title resting inside the box would overprint it.
-              InputLabelProps={{ shrink: true }}
+              slotProps={{ inputLabel: { shrink: true } }}
             />
           </Box>
         </Popover>

@@ -1,11 +1,12 @@
 /**
  * One reading of a typed phone number (specs/guest-app/guest-app-establishment-contacts-and-directions.md rule 19):
- * its international digits, with no `+`, no `00` prefix and no trunk 0. A 10-digit number starting with 0 is French
+ * its international digits, with no `+`, no `00` prefix and no trunk 0 (a bracketed `(0)` included). A 10-digit number starting with 0 is French
  * (the estate is in France) → `33` + the 9 digits; `+44 …` keeps `44…`. Used by the WhatsApp link and by the
  * migration's duplicate key, so « 06 12 », « +33 6 12 » and « 0033 6 12 » are one number everywhere.
  */
 function internationalDigits(phone) {
-  const text = String(phone).trim();
+  // « +33 (0)6 … »: the bracketed trunk 0 is not part of the number.
+  const text = String(phone).replace(/\(0\)/g, '').trim();
   const digits = text.replace(/\D/g, '');
   if (text.startsWith('+')) return digits;
   if (digits.startsWith('00')) return digits.slice(2);

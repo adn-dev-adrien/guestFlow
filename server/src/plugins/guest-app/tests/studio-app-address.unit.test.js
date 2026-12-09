@@ -55,3 +55,11 @@ test('rule 33: the admin endpoints that build a link or a QR elsewhere answer wi
     assert.deepEqual([demo.status, demo.body.error], [409, MISSING]);
   } finally { await studio.close(); }
 });
+
+test('rule 33: the QR-poster badge names the missing address with the shared wording, like every other missing-address message', async () => {
+  const studio = await startStudio();
+  try {
+    const posters = studio.fieldOf((await studio.screen('establishment', 'main', 'application')).body, 'posters');
+    assert.equal(posters.props.hostMissing, TO_FILL);
+  } finally { await studio.close(); }
+});
