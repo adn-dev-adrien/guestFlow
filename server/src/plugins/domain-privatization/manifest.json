@@ -1,7 +1,7 @@
 {
   "id": "domain-privatization",
   "name": "Privatisation du domaine",
-  "version": "1.6.8",
+  "version": "1.6.9",
   "description": "Un devis et une réservation pour tout le domaine : chaque logement et chaque ressource sont fermés aux autres pendant l’événement.",
   "icon": "domain",
   "surfaces": [
@@ -15,6 +15,12 @@
   "guestflow": ">=3.18.0",
   "sdk": "^2.70.0",
   "changelog": {
+    "1.6.9": [
+      "Un séjour de plusieurs logements ne s’enregistre qu’en direct : le serveur refuse un canal de plateforme, pour le devis, la réservation et la conversion.",
+      "Avec un prix négocié ou une remise en euros, l’assurance annulation « % du séjour » d’un logement est celle de sa propre fiche, au centime.",
+      "« Caution reçue » sur un séjour de plusieurs logements fige la somme des cautions, même si l’un des logements a sa caution à compléter, comme sur une fiche d’un seul logement.",
+      "Demande le SDK 2.70.0 de GuestFlow."
+    ],
     "1.6.8": [
       "Avec un prix négocié sur un séjour de plusieurs logements, la taxe de séjour au pourcentage ne compte plus le supplément voyageurs : elle est la somme des fiches de chaque logement, avec ou sans remise.",
       "Demande le SDK 2.70.0 de GuestFlow."
