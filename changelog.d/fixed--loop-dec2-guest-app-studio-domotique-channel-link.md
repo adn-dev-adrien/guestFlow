@@ -1,0 +1,1 @@
+- Studio: the Domotique channel carries its own link — a connector that is off points at Paramètres › Plugins, never at an Intégrations tab that does not exist.

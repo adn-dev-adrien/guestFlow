@@ -42,7 +42,6 @@ module.exports = {
       texts: BLOCK_TEXTS,
       listKinds: ['rooms', 'lights'],
       channelBadges: CHANNEL_BADGES,
-      integrationsLink: { label: 'Paramètres › Intégrations', to: '/settings/integrations?tab=gate-access' },
       offHint: 'Coupé pour ce logement.',
       itemLabel: 'Nom affiché',
       heatingLabel: 'Chauffage',
