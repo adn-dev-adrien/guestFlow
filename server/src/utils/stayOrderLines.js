@@ -62,15 +62,14 @@ function optionRows(db, lines) {
 }
 
 /** Composed-stay-guest-lifecycle rule 5 — whether the stay is composed, read once per sale and handed to the functions below. */
-// `leadPersons`: the people placed at the lead property — what a breakfast line holding no count of its own serves there (rule 3).
+// `placedPersons`: propertyId → the people placed there — what a breakfast line holding no count of its own serves on its own property (rule 3).
 function composedScope(db, reservationId) {
   if (!stayComposers().composes(db, Number(reservationId))) return { composed: false };
   const row = reservations().getRow(Number(reservationId));
   const { storedEngineInput } = require('./storedReservationQuote');
   const loaded = row ? require('../models/pricingInputModel').load(storedEngineInput(db, row)) : null;
-  const placed = loaded && !loaded.error && loaded.composedStay && Array.isArray(loaded.composedStay.optionProperties)
-    ? loaded.composedStay.optionProperties.find((entry) => Number(entry.propertyId) === Number(row.propertyId)) : null;
-  return { composed: true, leadPersons: placed ? Number(placed.persons) || 0 : 0 };
+  const entries = loaded && !loaded.error && loaded.composedStay && Array.isArray(loaded.composedStay.optionProperties) ? loaded.composedStay.optionProperties : [];
+  return { composed: true, placedPersons: new Map(entries.map((entry) => [Number(entry.propertyId), Number(entry.persons) || 0])) };
 }
 
 const isLeadLine = (o, body) => o.propertyId == null || Number(o.propertyId) === Number(body.propertyId);
@@ -89,12 +88,13 @@ function breakfastIndexOf(options, line, body, scope) {
   return wide >= 0 ? wide : options.findIndex((o) => held(o) && !o.stayWide && isLeadLine(o, body));
 }
 
-// The persons the ENGINE bills a breakfast line for (pricing/steps/extras.js `stayOf`): its own count, else — on a line scoped to a property — the people placed there
-// (the lead's), else the whole party (an unscoped or stay-wide line, whatever the composition's mode).
+// The persons the ENGINE bills a breakfast line for (pricing/steps/extras.js `stayOf`): its own count, else — on a line scoped to a property — the people placed on THAT
+// property, else the whole party (an unscoped or stay-wide line, whatever the composition's mode).
 const scopedToProperty = (o) => o.propertyId != null && o.propertyId !== '' && !o.stayWide;
 const servedBy = (o, body, scope) => {
   if (o.cardPersons != null) return Number(o.cardPersons);
-  return scopedToProperty(o) ? Number(scope && scope.leadPersons) || 0 : partyOf(body);
+  const placed = scopedToProperty(o) && scope && scope.placedPersons ? scope.placedPersons.get(Number(o.propertyId)) : undefined;
+  return placed !== undefined ? placed : partyOf(body);
 };
 
 // A line the order adds mornings to for `persons` people: the stay's own scoped line serving exactly that count and holding none of those mornings (one line per

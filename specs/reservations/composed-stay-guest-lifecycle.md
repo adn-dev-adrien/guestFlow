@@ -56,7 +56,7 @@ stay everywhere, with its own caution and a clean option list in every e-mail.
    bills nothing more and only changes the hour on every line holding it. Two shapes: **(a)** the line the order joins holds
    no morning outside the order, none prepared, and no ordered morning sits on another line → it is the party's line: it is
    raised to the persons asked when it serves fewer, and takes the new mornings; **(b)** otherwise the line is left exactly
-   as it is (a line held at arrival would refuse a lower or a raised one), and the missing people go to scoped lines
+   as it is (a lower one would be refused at arrival, and a raised one would re-bill its other mornings), and the missing people go to scoped lines
    (stay-wide or lead) of their own — a morning already served for 6 and asked for 10 on a new line of 4, a morning held
    nowhere on a line of 10 — joining the scoped line that serves exactly that count and holds none of those mornings
    instead of adding a line per order. E.g. a line yesterday + tomorrow for 6, an order tomorrow for 10: 6 × 9 × 2 + 4 × 9;
