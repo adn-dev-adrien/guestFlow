@@ -342,7 +342,8 @@ function buildSessionController({
       heroUrl: heroPath ? `/uploads/${heroPath}` : null,
       modules: shown,
       ...(has('wifi') ? { wifi: await wifiView(shownLodging.wifi) } : {}),
-      contacts: has('contacts') ? shownLodging.contacts : [],
+      // The « appelez-nous » sheets (arrival hour, bath move) read the list whatever the tile's switch says (establishment rule 22).
+      contacts: has('contacts') || (guest && ['stay', 'preArrival'].includes(guest.mode)) ? shownLodging.contacts : [],
       // Rule 15 — the « Activités » tile opens Soliomap in the app's frame only once the studio switch says it may.
       ...(has('soliomap') ? { soliomap: { url: soliomapUrl(), embed: soliomapEmbed() } } : {}),
     });

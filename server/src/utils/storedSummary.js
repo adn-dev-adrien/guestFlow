@@ -246,7 +246,24 @@ function stayCoverage({ db, row, optionLines, resourceLines, accommodationCents 
  */
 function attachLiveCoverage({ db, row, quote }) {
   const refs = lineRefsByKey(db, row.id);
-  const refOf = (line) => refs.get(extraLineKey(line)) || null;
+  // Fiche-payment-coverage rule 14 (2026-12-09) — on a composed stay one article is sold once per property: a live option line that names its property is matched
+  // to the stored line of THAT property and article (in stored order when it holds several), never to the article's first line whichever property it is on.
+  const propertyLines = new Map();
+  const propertyScopedArticles = new Set();
+  for (const stored of safeAll(db, 'SELECT lineId, optionId, propertyId FROM reservation_options WHERE reservationId = ? AND propertyId IS NOT NULL ORDER BY lineId', row.id)) {
+    const key = `${Number(stored.propertyId)}|${Number(stored.optionId)}`;
+    propertyScopedArticles.add(Number(stored.optionId));
+    propertyLines.set(key, [...(propertyLines.get(key) || []), lineRef('reservation_options', stored.lineId)]);
+  }
+  const refOf = (line) => {
+    if (!line.lineKey && !line.isCustom && line.optionId != null && line.propertyId != null && line.propertyId !== '') {
+      const waiting = propertyLines.get(`${Number(line.propertyId)}|${Number(line.optionId)}`);
+      if (waiting && waiting.length) return waiting.shift();
+      // The stay holds this article per property but none is left for this property (added on the fiche, not saved yet): never borrow another property's line through `opt:<id>`.
+      if (propertyScopedArticles.has(Number(line.optionId))) return null;
+    }
+    return refs.get(extraLineKey(line)) || null;
+  };
   const named = (list) => (list || []).map((line) => ({ ...line, lineRef: refOf(line) }));
   const optionLines = named(quote.optionLines);
   const resourceLines = named(quote.resourceLines);

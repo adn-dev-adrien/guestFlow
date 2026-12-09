@@ -54,7 +54,7 @@ test('rule 11: on by default — a lodging that never saved its modules shows th
     assert.ok((await ctx.call('GET', `${URL}/me`)).body.data.comeToEstate);
   } finally { await ctx.close(); }
   const entry = stayModules.MODULES.find((m) => m.key === 'comeToEstate');
-  assert.deepEqual([entry.on, entry.label.fr, entry.hint, entry.unmet], [true, 'Venir au domaine', 'Une carte sur l’accueil, de deux jours avant l’arrivée jusqu’à l’arrivée. Pas de tuile.', 'Sans carte tant que le nom et la position manquent (Réglages › Établissement).']);
+  assert.deepEqual([entry.on, entry.label.fr, entry.hint, entry.unmet], [true, 'Venir au domaine', 'Une carte sur l’accueil, de deux jours avant l’arrivée jusqu’à l’arrivée. Pas de tuile.', 'Sans carte tant que le nom et la position manquent (Paramètres › Établissement).']);
   assert.equal(stayModules.PREREQUISITES.comeToEstate({ destination: true }), true);
   assert.equal(stayModules.PREREQUISITES.comeToEstate({ destination: false }), false);
   assert.equal(stayModules.cardOn(null), true);

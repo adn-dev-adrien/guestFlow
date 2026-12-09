@@ -26,6 +26,8 @@ const { toParisIso } = sdk.coreModule('stayWindow');
 
 const ORDER_SOURCE = 'guestOrder';
 const HOLD_MS = 30 * 60 * 1000;
+const EXTEND_CUTOFF_MS = 15 * 60 * 1000;
+const MIN_EXTEND_CARD_MINUTES = 3;
 const MAX_LINES = 20;
 const CLIENT_KEY = /^[A-Za-z0-9._:-]{8,100}$/;
 const DEFAULT_APP_NAME = 'Domaine Solio';
@@ -137,6 +139,13 @@ function buildBathSessionController({
 
   /** The hour after the session, judged on the real planning — for a demo session (specs/guest-app/guest-app-demo-mode.md rule 30) given the fictitious session instead of a booking id. */
   const quoteExtension = (guest) => offer().extendQuote(guest.demo ? { session: guest.booking, now: now() } : { bookingId: guest.booking.bookingId, now: now() });
+
+  /**
+   * Rule 19 — the minutes a card link of an extension may live: it lapses at the cutoff (end − 15 min) so that a payment can never land after it
+   * (refuse rather than refund); under MIN_EXTEND_CARD_MINUTES the hour is paid on site only.
+   */
+  const extendCardMinutes = (guest) => Math.min(HOLD_MS / 60000, Math.floor((guest.window.sessionEnd.getTime() - EXTEND_CUTOFF_MS - now().getTime()) / 60000));
+  const extendCardOn = (guest) => Boolean(paymentProviders.active()) && extendCardMinutes(guest) >= MIN_EXTEND_CARD_MINUTES;
 
   function extendOffer(guest, lang) {
     const W = EXTEND_WORDS[lang] || EXTEND_WORDS.fr;
@@ -428,13 +437,13 @@ function buildBathSessionController({
   const lodgingLabel = (guest) => `${guest.booking.resourceName} · ${guest.booking.start}–${guest.booking.end}`;
 
   /** Rule 21 (and the « Commande client » push) — the staff who subscribed are told; best effort. */
-  function notifyStaff(order, booking, { conflict = false } = {}) {
+  function notifyStaff(order, booking, { conflict = false, reason = 'payée, mais plus possible : à rembourser' } = {}) {
     const text = labels.pushText(order, { lodging: `${booking.resourceName} · ${booking.start}–${booking.end}`, firstName: booking.firstName, now: now() })
       .replace('(sur la note)', '(à régler sur place)');
     Promise.resolve()
       .then(() => push().sendToPref('guest-orders', {
         title: conflict ? 'Commande client à rembourser' : `Commande client #${order.id}`,
-        body: conflict ? `${text} — payée, mais plus possible : à rembourser` : text,
+        body: conflict ? `${text} — ${reason}` : text,
         url: `/commandes-app?order=${order.id}`,
       }))
       .catch(() => {});
@@ -505,11 +514,12 @@ function buildBathSessionController({
       notifyStaff(order, guest.booking);
       return publicHttp.ok(res, { orderId: order.id, status: 'confirmed' });
     }
-    if (!paymentProviders.active()) return fail(res, refusal(409, 'CARD_UNAVAILABLE', 'cardToOnSite'));
+    if (!paymentProviders.active() || (extension && !extendCardOn(guest))) return fail(res, refusal(409, 'CARD_UNAVAILABLE', 'cardToOnSite'));
+    const holdMs = extension ? extendCardMinutes(guest) * 60000 : HOLD_MS;
     let order;
     try {
       order = orders().create({
-        resourceBookingId: bookingId, sessionId, payment: 'card', status: 'awaiting_payment', lines, total, deliverAt, heldUntil: new Date(at.getTime() + HOLD_MS).toISOString(), clientKey, now: at,
+        resourceBookingId: bookingId, sessionId, payment: 'card', status: 'awaiting_payment', lines, total, deliverAt, heldUntil: new Date(at.getTime() + holdMs).toISOString(), clientKey, now: at,
       });
     } catch (err) {
       if (clientKey && isUniqueClash(err)) return replay(res, orders().findByClientKey(sessionId, clientKey));
@@ -518,7 +528,7 @@ function buildBathSessionController({
     const host = guestHost();
     try {
       const link = await payments().saleLink({
-        source: ORDER_SOURCE, ref: String(order.id), title: `Commande #${order.id}`, amountCents: Math.round(total * 100), validityMinutes: 30,
+        source: ORDER_SOURCE, ref: String(order.id), title: `Commande #${order.id}`, amountCents: Math.round(total * 100), validityMinutes: holdMs / 60000,
         items: lines.filter((l) => l.total > 0).map((l) => ({ title: l.title, quantity: l.quantity, totalCents: Math.round(l.total * 100), vatRatePercent: vatRateOf(l, bookingId) })),
       }, { redirectUrl: host ? `https://${host}/commande/${order.id}` : null });
       orders().setPaymentLink(order.id, link.linkId, link.url);
@@ -585,8 +595,8 @@ function buildBathSessionController({
     const promised = labels.promiseOf(order, { lodging: booking ? booking.resourceName : '', now: now(), lang, session: true });
     const notices = [];
     if (order.status === 'awaiting_payment') notices.push(T.awaitingCard);
-    if (order.status === 'paid_conflict') notices.push(T.conflict);
-    if (order.deliverMoved && ['paid', 'confirmed'].includes(order.status)) notices.push(order.deliverAt ? T.moved(labels.momentLabel(order.deliverAt, lang)) : T.movedNone);
+    if (order.status === 'paid_conflict') notices.push(order.lines.some((l) => l.kind === EXTENSION_KIND) ? T.extensionConflict : T.conflict);
+    if (order.deliverMoved && ['paid', 'confirmed'].includes(order.status)) notices.push(order.deliverAt ? labels.movedNotice(order.deliverAt, now(), lang) : T.movedNone);
     return {
       id: order.id,
       ...(order.demo ? { demo: true } : {}),
@@ -677,13 +687,17 @@ function buildBathSessionController({
     const at = now();
     const paidCents = Math.round(Number(amountCents) || 0);
     let outcome = null;
+    let late = false;
     db().transaction(() => {
       db().prepare('UPDATE guest_orders SET heldUntil = NULL WHERE id = ?').run(order.id);
       const conflict = (reason) => { orders().markPaidConflict(order.id, { now: at, paidAt }); outcome = notHonoured(reason); };
       if (order.status === 'abandoned') return conflict('commande abandonnée avant le paiement, commande non honorée');
       if (order.status === 'cancelled') return conflict('commande annulée avant le paiement, commande non honorée');
       const written = commit(order, { paid: { amountCents: paidCents, paidAt: paidDate || (paidAt || '').slice(0, 10), source: `payment-link:${linkId}`, paymentLinkId: linkId } });
-      if (!written.ok) return conflict('séance ou article plus disponible, commande non honorée');
+      if (!written.ok) {
+        late = order.lines.some((l) => l.kind === EXTENSION_KIND) && ['TOO_LATE', 'ENDED'].includes(written.code);
+        return conflict(late ? 'prolongation payée après l’heure limite, commande non honorée' : 'séance ou article plus disponible, commande non honorée');
+      }
       const delivery = deliveryAfterPayment({
         deliverAt: order.deliverAt, leadMinutes: leadOf(order), at, stay: pseudoStayOf(offer().sessionOf(order.resourceBookingId)), schedule: scheduleOf(at),
       });
@@ -693,7 +707,7 @@ function buildBathSessionController({
     })();
     const booking = offer().sessionOf(order.resourceBookingId);
     const after = orders().findById(order.id);
-    if (booking) notifyStaff(after, booking, { conflict: after.status === 'paid_conflict' });
+    if (booking) notifyStaff(after, booking, { conflict: after.status === 'paid_conflict', ...(late ? { reason: 'prolongation payée après l’heure limite : à rembourser' } : {}) });
     return outcome;
   }
 
@@ -716,7 +730,7 @@ function buildBathSessionController({
       totalLabel: labels.priceLabel(quoted.totalCents / 100, lang),
       endTime: quoted.endTime,
       untilLabel: clock(quoted.endTime, lang),
-      canPayCard: Boolean(paymentProviders.active()),
+      canPayCard: extendCardOn(req.guest),
       noteLabel: (PAY_WORDS[lang] || PAY_WORDS.fr).onSite,
     });
   }
@@ -736,6 +750,7 @@ function buildBathSessionController({
     if (earlier) return replay(res, earlier);
     const quoted = quoteExtension(guest);
     if (!quoted.ok) return fail(res, extendRefusal(quoted.code));
+    if (body.payment === 'card' && quoted.totalCents > 0 && !extendCardOn(guest)) return fail(res, refusal(409, 'CARD_UNAVAILABLE', 'cardToOnSite'));
     const total = quoted.totalCents / 100;
     const title = (EXTEND_WORDS[lang] || EXTEND_WORDS.fr).action;
     const line = {

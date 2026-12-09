@@ -8,7 +8,7 @@
  *
  * The hours offered are the delivery times the server gives for this item (rule 41).
  *
- * Props: `item` (a `breakfast` shop item), `partySize`, `readOnly`, `open`, `onClose`, `onAdd(line)`, `initial` (the cart's line).
+ * Props: `item` (a `breakfast` shop item), `partySize`, `readOnly`, `closedReason` (the shop's own sentence, printed when closed), `open`, `onClose`, `onAdd(line)`, `initial` (the cart's line).
  */
 import { useEffect, useMemo, useState } from 'react';
 import BottomSheet from './BottomSheet';
@@ -36,7 +36,7 @@ function hoursByMorning(delivery) {
   return map;
 }
 
-export default function BreakfastSheet({ item, partySize, readOnly, open, onClose, onAdd, initial }) {
+export default function BreakfastSheet({ item, partySize, readOnly, closedReason = '', open, onClose, onAdd, initial }) {
   const t = useT();
   const lang = useLang();
   const [mornings, setMornings] = useState([]);
@@ -90,7 +90,7 @@ export default function BreakfastSheet({ item, partySize, readOnly, open, onClos
       <h3 id="breakfast-title">{item.title}</h3>
       {item.shortDescription ? <p>{item.shortDescription}</p> : null}
       <div><PriceLine item={item} /></div>
-      {readOnly ? <Banner tone="mut">{t('cart.preArrival')}</Banner> : null}
+      {readOnly ? <Banner tone="mut">{closedReason || t('cart.preArrival')}</Banner> : null}
       {!readOnly && !(item.mornings || []).length ? <Banner tone="mut">{t('bk.noMorning')}</Banner> : null}
       {!readOnly && (item.mornings || []).length ? (
         <>

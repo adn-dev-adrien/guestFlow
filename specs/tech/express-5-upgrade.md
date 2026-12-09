@@ -86,6 +86,10 @@ routes, mêmes codes de statut, mêmes charges utiles, mêmes sessions.
    `POST /properties/<unknown or not digits>/pricing` answers `404` « Logement introuvable. » before reading the body
    (`propertiesModel.addPricingRule`); it was a foreign key's 500 and an `[unhandled]` line. Test:
    `tests/authenticated-input-shape.unit.test.js`.
+11. **Added 2026-12-09 (loop dec2, plugins-misc-b3) — the built client's page is sent with `{ root }`.** Every non-API path
+    answers `index.html` through `middleware/clientIndex.js` (`res.sendFile(name, { root })`), as the guest app's host
+    already does: an absolute path made `send` refuse a build installed under a hidden folder (a dot in any path component) with
+    a 404 « Erreur interne du serveur » on every admin deep link. Test: `tests/client-index-hidden-folder.unit.test.js`.
 
 ---
 
