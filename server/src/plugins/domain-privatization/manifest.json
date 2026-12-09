@@ -17,7 +17,8 @@
   "changelog": {
     "1.6.6": [
       "Dans une privatisation où un logement reste libre, la remise sur le séjour ne retire plus la part de ce logement de la taxe de séjour des autres, et l’assurance annulation d’un logement se calcule sur sa seule part d’un prix négocié.",
-      "Une fois le solde payé, les lignes de taxe de séjour par logement s’alignent sur le total figé ; avec un prix négocié, la remise se répartit selon la part négociée de chaque logement."
+      "Une fois le solde payé, les lignes de taxe de séjour par logement s’alignent sur le total figé ; avec un prix négocié, la remise se répartit selon la part négociée de chaque logement.",
+      "Demande le SDK 2.70.0 de GuestFlow."
     ],
     "1.6.5": [
       "La remise sur le séjour et le contrôle des logements d’un devis reposent sur le cœur de GuestFlow 4.24 : sur un cœur plus ancien, le plugin n’est plus proposé, au lieu d’afficher un total différent de celui enregistré.",
