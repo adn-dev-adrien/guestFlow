@@ -1,0 +1,1 @@
+- The caution of a composed stay is unsaid as soon as one occupied property has its caution still to be filled in (lead or not): the e-mails announce no caution instead of the sum of the others.
