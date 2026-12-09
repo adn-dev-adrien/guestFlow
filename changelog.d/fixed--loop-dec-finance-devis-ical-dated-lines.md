@@ -1,1 +1,0 @@
-- An iCal date change stays pending when a bath session or an option occurrence (or a malformed date) lies outside the new range.
