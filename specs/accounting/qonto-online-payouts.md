@@ -116,6 +116,9 @@ the links it carries (and confirmed by itself when there is no doubt), and the i
 19. **What « Choisir la transaction » accepts.** The operator pastes either identifier: a UUID is sent as is; a readable id is
     resolved by rules 17-18; one GuestFlow has not read yet is looked for among the main account's credits of the last 14 days.
     The invoice block finds the credit (its date) by either identifier, the day's card batch included, which comes back as the UUID.
+    **Amended 2026-12-09:** when a stored credit matches, the attachment row and its idempotency key are kept under GuestFlow's
+    id of the credit, whichever identifier was pasted — so a pasted UUID, once the credit is reconciled, is never joined a second time
+    (test `sale-invoice-attachments.pick-uuid`).
 
 ## 4. Architecture
 
