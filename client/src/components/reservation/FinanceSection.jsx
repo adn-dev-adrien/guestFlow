@@ -1181,8 +1181,8 @@ export default function FinanceSection() {
                         )}
                         label={(
                           <Typography variant="body2">
-                            Taxe de séjour en complément
-                            <Typography component="span" variant="caption" color="text.secondary" sx={{ ml: 1 }}>
+                            Taxe de séjour en complément{' '}
+                            <Typography component="span" variant="caption" color="text.secondary">
                               ({formatCurrency(pricingQuote.touristTaxTotal)})
                             </Typography>
                           </Typography>

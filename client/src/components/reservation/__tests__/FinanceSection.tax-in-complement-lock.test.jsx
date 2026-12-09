@@ -42,3 +42,9 @@ test('already on: a lock never freezes it, it can go off', async () => {
   await userEvent.setup().click(taxSwitch());
   expect(ctx.updateForm).toHaveBeenCalledWith({ touristTaxInComplement: false });
 });
+
+// Loop 2 round 2, reservations-calendar-sas-c3 — the switch's accessible name has a space before the amount (JSX drops the line break between the label and the amount).
+test('the switch reads « Taxe de séjour en complément (4,80 €) » with its space', () => {
+  open({ touristTaxInComplementLockedReason: null });
+  expect(screen.getByRole('switch', { name: /^Taxe de séjour en complément \(4,80\s€\)$/ })).toBeInTheDocument();
+});
