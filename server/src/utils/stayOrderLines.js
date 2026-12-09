@@ -123,12 +123,24 @@ function withBreakfast(body, line, row, nextLineId = () => null, scope = null) {
     ...stored.filter((o) => chosen.has(o.date) && o.done).map((o) => ({ ...o, time: line.time })),
     ...mornings.filter((date) => !stored.some((o) => o.date === date && o.done)).map((date) => ({ date, time: line.time })),
   ]);
-  if (index >= 0) {
+  const served = index >= 0 ? (options[index].cardPersons != null ? Number(options[index].cardPersons) : (scope && Number(scope.leadPersons)) || 0) : 0;
+  // Composed-stay-guest-lifecycle rule 3 — `cardPersons` is line-wide, so a morning already on a line keeps the persons it was sold for: a line holding a morning outside the order is not raised, the order's mornings go to a line of their own.
+  const outside = index >= 0 && composed && Number(line.persons) > served && stored.some((o) => !chosen.has(o.date) || o.done);
+  if (outside) {
+    const given = new Set(mornings.filter((date) => !stored.some((o) => o.date === date && o.done)));
+    const left = stored.filter((o) => !given.has(o.date));
+    options[index] = { ...options[index], cardOccurrences: left, quantity: Math.max(0, (Number(options[index].quantity) || 0) - (stored.length - left.length)) };
+    const added = normalizeOccurrences([...given].map((date) => ({ date, time: line.time })));
+    if (added.length) {
+      options.push(appendedLine(nextLineId, {
+        optionId: Number(line.id), quantity: added.length, cardOccurrences: added, cardPersons: Number(line.persons), ...scopeFields(body, row, scope),
+      }));
+    }
+  } else if (index >= 0) {
     // A line with no mornings placed yet keeps its quantity: the order places mornings, it never lowers what the stay
     // already holds (an arrival-frozen or included line would refuse, or re-bill, a lower one).
     const quantity = Math.max(Number(options[index].quantity) || 0, merged.length);
     // On a composed stay the one line serves the whole party: a line serving fewer people (its own count, or the lead's placed people when it follows the party) is raised to what the order asks.
-    const served = options[index].cardPersons != null ? Number(options[index].cardPersons) : (scope && Number(scope.leadPersons)) || 0;
     const raised = composed && Number(line.persons) > served ? { cardPersons: Number(line.persons) } : {};
     options[index] = {
       ...options[index], quantity, cardOccurrences: merged, ...raised,

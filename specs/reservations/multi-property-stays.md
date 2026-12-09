@@ -6,7 +6,7 @@
 | **Branch** | `feature/multi-property-stays` |
 | **Created** | 2026-11-29 |
 | **Author** | Adrien |
-| **Related PR** | (link once opened) |
+| **Related PR** | [#1151](https://github.com/adn-dev-adrien/guestFlow/pull/1151) |
 | **Mock-up** | [`docs/specs/2026-11-29-multi-property-stays.html`](../../docs/specs/2026-11-29-multi-property-stays.html) · baby beds per property: [`docs/specs/2026-11-30-composed-stay-baby-beds.html`](../../docs/specs/2026-11-30-composed-stay-baby-beds.html) |
 | **Amends** | [`domain-privatization.md`](domain-privatization.md) (entry, page layout, price, options, cleaning, caution) |
 

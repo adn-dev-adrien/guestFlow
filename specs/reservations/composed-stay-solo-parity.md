@@ -6,7 +6,7 @@
 | **Branch** | `fix/composed-stay-parity` |
 | **Created** | 2026-12-08 |
 | **Author** | Adrien |
-| **Related PR** | (link once opened) |
+| **Related PR** | [#1265](https://github.com/adn-dev-adrien/guestFlow/pull/1265) |
 
 Amends [domain-privatization](domain-privatization.md) rules 8bis and 13, [multi-property-stays](multi-property-stays.md)
 rule 21 and [composed-stay-shared-options](composed-stay-shared-options.md) rules 3-4 (timed articles only).
