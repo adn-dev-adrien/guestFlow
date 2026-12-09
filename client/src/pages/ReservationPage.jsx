@@ -537,6 +537,8 @@ export default function ReservationPage() {
   const savedCustomKeysRef = useRef(new Set());
   const frozenResourceUnitByQuantityRef = useRef({});
   const pricingQuoteRequestRef = useRef(0);
+  // Leaving the page drops the quote in flight and the one waiting its quiet moment (an answer landing after the page is gone has nothing to apply it to).
+  useEffect(() => () => { pricingQuoteRequestRef.current += 1; }, []);
   // The catalogue lines the live quote was asked with: what `applyQuoteToBaseline` reads to pair that quote's answer with the form. No
   // quote body is ever kept to be sent again (rule 94 reading, loop t17 UI17-1): every request builds its own at call time.
   const lastQuoteAskedLinesRef = useRef(null);

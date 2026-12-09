@@ -47,7 +47,11 @@ async function openPicker(page) {
   // The page shows its empty state until the resources arrive; the first visit also builds the route.
   const create = page.getByRole('button', { name: 'Nouvelle réservation' }).first();
   await expect(create).toBeVisible({ timeout: 15_000 });
+  // The fiche is a lazily loaded route that asks the picker's list when it opens: the click is judged by that answer, not by a fixed wait for the field.
+  const pickerAnswered = page.waitForResponse((res) => /\/api\/clients\/picker/.test(res.url()));
   await create.click();
+  await expect(page).toHaveURL(/\/passages\/nouveau/);
+  expect((await pickerAnswered).ok()).toBe(true);
   // The session's fiche (specs/resources/outside-booking-fiche-page.md rule 2): with no client yet, the client card opens on the picker.
   const input = page.getByRole('combobox', { name: 'Rechercher un client' });
   await expect(input).toBeVisible({ timeout: 15_000 });

@@ -58,14 +58,19 @@ jobs:
       - name: 📦 Setup Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            client/package-lock.json
+            server/package-lock.json
           node-version: '24'
           check-latest: true
 
       - name: 📚 Install root + client + server deps
         run: |
-          npm ci
-          cd client && npm ci
-          cd ../server && npm ci
+          "$GITHUB_WORKSPACE/scripts/ci-retry.sh" npm ci
+          cd client && "$GITHUB_WORKSPACE/scripts/ci-retry.sh" npm ci
+          cd ../server && "$GITHUB_WORKSPACE/scripts/ci-retry.sh" npm ci
 
       - name: ⚛️ Build native modules against the runtime Node
         run: |
@@ -73,7 +78,8 @@ jobs:
           env npm_config_build_from_source=true npm rebuild better-sqlite3
 
       - name: 🎭 Install Playwright browsers (chromium only)
-        run: npx playwright install --with-deps chromium
+        run: |
+          "$GITHUB_WORKSPACE/scripts/ci-retry.sh" npx playwright install --with-deps chromium
 
       - name: 🧪 Remove the plugin and check the rest
         env:
@@ -106,14 +112,19 @@ jobs:
       - name: 📦 Setup Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            client/package-lock.json
+            server/package-lock.json
           node-version: '24'
           check-latest: true
 
       - name: 📚 Install root + client + server deps
         run: |
-          npm ci
-          cd client && npm ci
-          cd ../server && npm ci
+          "$GITHUB_WORKSPACE/scripts/ci-retry.sh" npm ci
+          cd client && "$GITHUB_WORKSPACE/scripts/ci-retry.sh" npm ci
+          cd ../server && "$GITHUB_WORKSPACE/scripts/ci-retry.sh" npm ci
 
       - name: ⚛️ Build native modules against the runtime Node
         run: |
@@ -121,7 +132,8 @@ jobs:
           env npm_config_build_from_source=true npm rebuild better-sqlite3
 
       - name: 🎭 Install Playwright browsers (chromium only)
-        run: npx playwright install --with-deps chromium
+        run: |
+          "$GITHUB_WORKSPACE/scripts/ci-retry.sh" npx playwright install --with-deps chromium
 
       - name: 🧪 Deactivate, reactivate, uninstall, purge and reinstall every plugin of the shard
         env:
@@ -140,25 +152,34 @@ jobs:
           retention-days: 7
 
   alert:
-    name: open or update the issue
+    name: open, update or close the issue
     needs: [list, removal, sweep]
-    if: ${{ always() && github.event_name == 'schedule' && (needs.list.result == 'failure' || needs.removal.result == 'failure' || needs.sweep.result == 'failure') }}
+    if: ${{ always() && github.event_name == 'schedule' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       issues: write
     steps:
+      # Red when any job failed; green only when every job succeeded; a cancelled or skipped night changes nothing.
       - name: 🔔 Issue « Plugin removal matrix failing »
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          RESULTS: ${{ needs.list.result }} ${{ needs.removal.result }} ${{ needs.sweep.result }}
         run: |
           title="Plugin removal matrix failing"
-          body="The nightly plugin removal matrix failed: ${RUN_URL}"
-          number=$(gh issue list --state open --search "\"${title}\" in:title" --json number --jq '.[0].number')
-          if [ -n "$number" ]; then
-            gh issue comment "$number" --body "$body"
-          else
-            gh issue create --title "$title" --body "$body"
+          # An open issue wins over a closed one; a closed one is reopened rather than duplicated.
+          found=$(gh issue list --state all --search "\"${title}\" in:title" --json number,state --jq 'sort_by(.state != "OPEN") | .[0] // empty | "\(.number) \(.state)"')
+          read -r number state <<< "$found"
+          if [[ " $RESULTS " == *" failure "* ]]; then
+            body="The nightly plugin removal matrix failed: ${RUN_URL}"
+            if [ -z "$number" ]; then
+              gh issue create --title "$title" --body "$body"
+            else
+              [ "$state" = "CLOSED" ] && gh issue reopen "$number"
+              gh issue comment "$number" --body "$body"
+            fi
+          elif [ "$RESULTS" = "success success success" ] && [ "$state" = "OPEN" ]; then
+            gh issue close "$number" --comment "The nightly plugin removal matrix is green again: ${RUN_URL}"
           fi

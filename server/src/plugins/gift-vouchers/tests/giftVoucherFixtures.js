@@ -2,6 +2,7 @@
 // plugin's tables, the plugin's real routers on an ephemeral port, and a clock the test moves.
 
 const { renderLikeCore } = require('../../../tests/outsideMailFixtures');
+const crypto = require('crypto');
 const express = require('express');
 const Database = require('better-sqlite3');
 
@@ -141,6 +142,14 @@ function solvedProof({ difficulty = 12, ip = '' } = {}) {
   return { challenge, nonce: pow.solve(challenge) };
 }
 
+/** A nonce that provably fails the challenge: searched, never guessed (a fixed string passes 1 time in 2^difficulty). */
+function wrongNonce(challenge) {
+  const pow = sdk.proofOfWork;
+  let n = 0;
+  while (pow.leadingZeroBits(crypto.createHash('sha256').update(challenge.salt + n.toString(36)).digest()) >= challenge.difficulty) n += 1;
+  return n.toString(36);
+}
+
 module.exports = {
-  COMPANY, freshDb, buildApi, setLodging, start, issueManual, revealedCode, solvedProof, PEPPER, METHODS, sdk,
+  COMPANY, freshDb, buildApi, setLodging, start, issueManual, revealedCode, solvedProof, wrongNonce, PEPPER, METHODS, sdk,
 };

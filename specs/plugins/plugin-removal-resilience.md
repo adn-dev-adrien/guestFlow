@@ -401,6 +401,12 @@ including the ones added later.
     when it is a file (a worktree); from a normal clone (`.git` a directory) the sandbox had no git, and `plugins-bundled-admit-release` (which runs
     `check-plugin-versions --base HEAD`) was always red there. The sandbox now gets a `.git` file `gitdir: <source>/.git`. Test: `plugin-removal-sandbox-git.unit.test.js`.
 
+30. **The nightly's issue follows its result** (loop-dec `ci-stability`, 2026-12-09). The `alert` job runs on every scheduled night: a red night
+    (any of `list`, `removal`, `sweep` failed) comments on the issue « Plugin removal matrix failing », **reopens it first when it was closed**, or
+    opens it when there is none; a night where all three succeeded **closes the open issue** with a comment naming the run (issue #1033 sat
+    open through three green nights); a cancelled or skipped night changes nothing. The issue is found by its title, open before closed, never by
+    number. Test: `plugin-removal-workflow.unit.test.js`.
+
 **Edge cases:**
 - A plugin folder exists on one side only (server without client, or the reverse) → rule 13's guard
   fails with the id and the missing side.

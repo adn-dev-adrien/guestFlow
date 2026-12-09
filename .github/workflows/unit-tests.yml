@@ -111,6 +111,9 @@ jobs:
           # 24.18.0 for a day: on 24.19.0 every test process crashed at EXIT inside better-sqlite3
           # ^11's native teardown. The driver bump is the actual fix (the former
           # better-sqlite3-upgrade spec, in git history). Keep the major in sync with the Pi's Node (deploy.yml).
+          cache: npm
+          cache-dependency-path: |
+            server/package-lock.json
           node-version: '24'
           # `check-latest` because the runner image ships a CACHED 24.x and setup-node prefers it:
           # without this, '24' quietly resolved back to 24.18.0 — the very version that was already
@@ -120,7 +123,7 @@ jobs:
           check-latest: true
 
       - name: 📚 Install server deps
-        run: cd server && npm ci
+        run: cd server && "$GITHUB_WORKSPACE/scripts/ci-retry.sh" npm ci
 
       - name: ⚛️ Build native modules against the runtime Node
         # better-sqlite3 ships prebuilt binaries that may not match the Ubuntu runner's Node ABI.
@@ -159,6 +162,9 @@ jobs:
           # 24.18.0 for a day: on 24.19.0 every test process crashed at EXIT inside better-sqlite3
           # ^11's native teardown. The driver bump is the actual fix (the former
           # better-sqlite3-upgrade spec, in git history). Keep the major in sync with the Pi's Node (deploy.yml).
+          cache: npm
+          cache-dependency-path: |
+            client/package-lock.json
           node-version: '24'
           # `check-latest` because the runner image ships a CACHED 24.x and setup-node prefers it:
           # without this, '24' quietly resolved back to 24.18.0 — the very version that was already
@@ -168,7 +174,7 @@ jobs:
           check-latest: true
 
       - name: 📚 Install client deps
-        run: cd client && npm ci
+        run: cd client && "$GITHUB_WORKSPACE/scripts/ci-retry.sh" npm ci
 
       - name: 🧪 Run the client unit suite (shard ${{ matrix.shard }}/3)
         run: cd client && npm test -- --shard=${{ matrix.shard }}/3
@@ -196,11 +202,14 @@ jobs:
       - name: 📦 Setup Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
+          cache: npm
+          cache-dependency-path: |
+            server/src/plugins/guest-app/apps/guest/package-lock.json
           node-version: '24'
           check-latest: true
 
       - name: 📚 Install guest app deps
-        run: cd server/src/plugins/guest-app/apps/guest && npm ci
+        run: cd server/src/plugins/guest-app/apps/guest && "$GITHUB_WORKSPACE/scripts/ci-retry.sh" npm ci
 
       - name: 🧪 Run the guest app suites
         run: cd server/src/plugins/guest-app/apps/guest && npm test
@@ -226,11 +235,14 @@ jobs:
       - name: 📦 Setup Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
+          cache: npm
+          cache-dependency-path: |
+            server/src/plugins/guest-app/apps/studio/package-lock.json
           node-version: '24'
           check-latest: true
 
       - name: 📚 Install studio deps
-        run: cd server/src/plugins/guest-app/apps/studio && npm ci
+        run: cd server/src/plugins/guest-app/apps/studio && "$GITHUB_WORKSPACE/scripts/ci-retry.sh" npm ci
 
       - name: 🧪 Run the studio suites
         run: cd server/src/plugins/guest-app/apps/studio && npm test
@@ -256,13 +268,17 @@ jobs:
       - name: 📦 Setup Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
+          cache: npm
+          cache-dependency-path: |
+            server/package-lock.json
+            control-plane/server/package-lock.json
           node-version: '24'
           check-latest: true
 
       - name: 📚 Install deps (console server + GuestFlow server)
         run: |
-          cd server && npm ci && cd ..
-          cd control-plane/server && npm ci
+          cd server && "$GITHUB_WORKSPACE/scripts/ci-retry.sh" npm ci && cd ..
+          cd control-plane/server && "$GITHUB_WORKSPACE/scripts/ci-retry.sh" npm ci
 
       - name: ⚛️ Build native modules against the runtime Node
         run: |
@@ -289,11 +305,14 @@ jobs:
       - name: 📦 Setup Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
+          cache: npm
+          cache-dependency-path: |
+            control-plane/client/package-lock.json
           node-version: '24'
           check-latest: true
 
       - name: 📚 Install console client deps
-        run: cd control-plane/client && npm ci
+        run: cd control-plane/client && "$GITHUB_WORKSPACE/scripts/ci-retry.sh" npm ci
 
       - name: 🧪 Run the control-plane client suite
         run: cd control-plane/client && npm test

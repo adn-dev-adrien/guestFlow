@@ -1,6 +1,6 @@
 // specs/guest-app/guest-app-bath-session-access.md rule 18 — a session is « Mon bain », never « Mon séjour »: the tab title says so, and the timeline's payment step of a session order reads the
 // server's « À régler sur place » instead of « Sur votre note ».
-import { screen } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { timelineSteps } from '../components/OrderTimeline';
 import fr from '../i18n/fr.json';
@@ -17,7 +17,7 @@ describe('« Mon bain » wording', () => {
     stubApi(baseRoutes({ 'GET /me': ME, 'GET /lodging': LODGING }));
     renderApp('/');
     await screen.findAllByText(/Bain nordique/);
-    expect(document.title).toBe('Mon bain');
+    await waitFor(() => expect(document.title).toBe('Mon bain'));
   });
 
   it('rule 18: the payment step of a session order on the spot reads the server’s words, a stay order keeps « Sur votre note »', () => {

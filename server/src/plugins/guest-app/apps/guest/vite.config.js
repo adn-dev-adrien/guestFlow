@@ -21,5 +21,9 @@ export default defineConfig({
     setupFiles: ['./src/__tests__/setup.js'],
     css: false,
     restoreMocks: true,
+    // specs/tech/server-test-isolation.md rule 26 — the client suite's harness (rules 17 and 21): one budget for every test on a loaded runner, and every
+    // `vi.fn(impl)` back to its own implementation before each test.
+    testTimeout: 30000,
+    mockReset: true,
   },
 });
