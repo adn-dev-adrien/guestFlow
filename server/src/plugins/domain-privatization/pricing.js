@@ -539,12 +539,12 @@ function createComposer({ db, model, schedule }) {
     });
     savedDetail.set(detail, savedOf(perProperty));
     // Composed-stay-solo-parity rule 4 — what the core's TOURIST TAX step asks once it knows the nights' part of the stay discount (`nightsShareCents`, of the composed nights
-    // without the surcharge of the properties): spread over the properties pro rata of their nights, each percentage-mode one re-quoted on its lowered base. A fresh composition
+    // without the surcharge of the properties): spread over EVERY priced property pro rata of its nights (a blocked property's and an extra bed's share owes no tax and is dropped), each percentage-mode one re-quoted on its lowered base. A fresh composition
     // answers, registered like the first, so the saved parts and the card carry the lowered figures; null when the discount takes nothing off a property's base.
     const taxAfterStayDiscount = (nightsShareCents) => {
       const share = Math.round(Number(nightsShareCents) || 0);
       if (!(share > 0) || !(priced.length > 0)) return null;
-      const weights = [...priced.map((p) => (p.row.occupied ? p.baseCents : 0)), ...bedCents];
+      const weights = [...priced.map((p) => p.baseCents), ...bedCents];
       const allocated = negotiatedShares(weights, fromCentsStrict(share));
       const rows = taxRowsOf(allocated.slice(0, priced.length));
       const lowered = { total: totalOf(rows), perProperty: rows };

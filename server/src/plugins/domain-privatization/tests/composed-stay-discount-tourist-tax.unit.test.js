@@ -73,4 +73,31 @@ if (requirePlugins(['domain-privatization'])) {
       assert.equal(off.touristTaxTotal, none.touristTaxTotal);
     });
   }
+
+  // loop Dec r3 pricing-r3-1 — a priced but unoccupied property weighs in the proration of the discount's nights part; its share is dropped, never handed to the occupied ones.
+  const blockedComp = { plugin: fx.ID, mode: 'privatization', properties: [{ propertyId: fx.GRANJA, occupied: true, adults: 5 }, { propertyId: fx.AVENTURA, occupied: false, adults: 0 }], extraBeds: [] };
+  for (const sd of [null, { mode: 'percent', value: 50 }, { mode: 'percent', value: 20 }]) {
+    test(`rule 13 — a blocked property: the occupied one's tax equals its own fiche with the same stay discount ${JSON.stringify(sd)}`, () => {
+      const db = seedPercentage('percentage_accommodation');
+      const extra = sd ? { stayDiscount: sd } : {};
+      const quote = fx.quoteOf(db, blockedComp, { adults: 5, kind: 'reservation', ...extra });
+      const g = calculateReservationQuote({ ...fx.FICHE, db, propertyId: fx.GRANJA, adults: 5, children: 0, teens: 0, babies: 0, platform: 'direct', kind: 'reservation', ...extra });
+      assert.ok(g.touristTaxTotal > 0);
+      assert.equal(quote.touristTaxTotal, g.touristTaxTotal);
+    });
+  }
+
+  // loop Dec r3 pricing-r3-2 — once the tax is frozen (solde paid) the per-property rows and the saved parts still follow the stay discount; the frozen total is kept.
+  for (const mode of ['multi', 'privatization']) {
+    test(`rule 13 — ${mode}: a frozen tax keeps its total and the per-property rows and parts add up to it`, () => {
+      const db = seedPercentage('percentage_accommodation');
+      const sd = { mode: 'percent', value: 50 };
+      const quote = fx.quoteOf(db, comp(mode), {
+        adults: 9, kind: 'reservation', stayDiscount: sd, freezeTouristTax: true, frozenTouristTaxTotal: 13.59, frozenTouristTaxRate: 5,
+      });
+      assert.equal(quote.touristTaxTotal, 13.59, 'the frozen total');
+      assert.equal(cents(quote.composition.touristTax.perProperty.reduce((sum, r) => sum + r.share, 0)), cents(13.59), 'the rows');
+      assert.equal(cents(detailOf(quote.composition).parts.reduce((sum, p) => sum + p.touristTax, 0)), cents(13.59), 'the parts');
+    });
+  }
 }
