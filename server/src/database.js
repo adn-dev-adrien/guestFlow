@@ -269,6 +269,10 @@ tryAddAppSettingsCol('companyName', "ALTER TABLE app_settings ADD COLUMN company
 tryAddAppSettingsCol('companyAddress', "ALTER TABLE app_settings ADD COLUMN companyAddress TEXT DEFAULT ''");
 // specs/emails/session-confirmation-warm-and-calendar.md rule 13 — the house's GPS position, « lat, lng », for the pin and the travel time of the calendar invitations.
 tryAddAppSettingsCol('companyPosition', "ALTER TABLE app_settings ADD COLUMN companyPosition TEXT NOT NULL DEFAULT ''");
+// specs/guest-app/guest-app-establishment-contacts-and-directions.md rule 15 — the contacts the guest app shows, and the destination it opens (name, Google place id; the position is `companyPosition`).
+tryAddAppSettingsCol('guestContactsJson', "ALTER TABLE app_settings ADD COLUMN guestContactsJson TEXT NOT NULL DEFAULT '[]'");
+tryAddAppSettingsCol('arrivalName', "ALTER TABLE app_settings ADD COLUMN arrivalName TEXT NOT NULL DEFAULT ''");
+tryAddAppSettingsCol('arrivalGooglePlaceId', "ALTER TABLE app_settings ADD COLUMN arrivalGooglePlaceId TEXT NOT NULL DEFAULT ''");
 tryAddAppSettingsCol('companyEmail', "ALTER TABLE app_settings ADD COLUMN companyEmail TEXT DEFAULT ''");
 tryAddAppSettingsCol('companyPhone', "ALTER TABLE app_settings ADD COLUMN companyPhone TEXT DEFAULT ''");
 tryAddAppSettingsCol('companySiret', "ALTER TABLE app_settings ADD COLUMN companySiret TEXT DEFAULT ''");

@@ -44,6 +44,9 @@ const COMPANY_FIELDS = [
   { input: 'address', column: 'companyAddress' },
   // specs/emails/session-confirmation-warm-and-calendar.md rule 13 — « lat, lng » or a Google Maps link, stored as « lat, lng ».
   { input: 'position', column: 'companyPosition', validator: validation.validateHousePosition },
+  // specs/guest-app/guest-app-establishment-contacts-and-directions.md rule 7 — the destination the guest app opens (its position is `companyPosition`).
+  { input: 'arrivalName', column: 'arrivalName', validator: validation.validateArrivalName },
+  { input: 'googlePlaceId', column: 'arrivalGooglePlaceId', validator: validation.validateGooglePlaceId },
   { input: 'email', column: 'companyEmail', validator: validation.validateEmail },
   { input: 'phone', column: 'companyPhone' },
   { input: 'siret', column: 'companySiret', validator: validation.validateSiret },
@@ -163,6 +166,14 @@ const TRIMMED_TEXT_COLUMNS = new Set([
   'googleReviewUrl',
 ]);
 
+/** Rule 2 — the guest contacts list, validated per row; each refusal keyed `guestContacts.<index>.<field>`. */
+function applyGuestContacts(company, payload, errors) {
+  if (!company || !Object.prototype.hasOwnProperty.call(company, 'guestContacts')) return;
+  const { contacts, errors: contactErrors } = validation.validateGuestContacts(company.guestContacts);
+  Object.assign(errors, contactErrors);
+  payload.guestContactsJson = JSON.stringify(contacts);
+}
+
 /**
  * Social links (specs/settings/settings-input-guards.md rules 35-43). The list is validated per entry and
  * `instagramUrl` is kept equal to its Instagram entry for a rollback; an older client sending only
@@ -247,7 +258,7 @@ async function updateSettings(req, res) {
           payload[column] = (value === true || value === 1 || value === '1') ? 1 : 0;
         } else if (column === 'companyPosition') {
           payload[column] = geoPosition.normalise(value) || '';
-        } else if (TRIMMED_TEXT_COLUMNS.has(column)) {
+        } else if (TRIMMED_TEXT_COLUMNS.has(column) || column === 'arrivalName' || column === 'arrivalGooglePlaceId') {
           payload[column] = String(value == null ? '' : value).trim();
         } else {
           payload[column] = value;
@@ -257,6 +268,7 @@ async function updateSettings(req, res) {
   }
 
   applyGroup(company, COMPANY_FIELDS);
+  applyGuestContacts(company, payload, errors);
   applyGroup(quote, QUOTE_FIELDS);
   const vatChange = readVatGroup(vat, errors);
   applyGroup(smtp, SMTP_FIELDS);
