@@ -1,7 +1,7 @@
 {
   "id": "domain-privatization",
   "name": "Privatisation du domaine",
-  "version": "1.6.5",
+  "version": "1.6.6",
   "description": "Un devis et une réservation pour tout le domaine : chaque logement et chaque ressource sont fermés aux autres pendant l’événement.",
   "icon": "domain",
   "surfaces": [
@@ -15,6 +15,10 @@
   "guestflow": ">=3.18.0",
   "sdk": "^2.70.0",
   "changelog": {
+    "1.6.6": [
+      "Dans une privatisation où un logement reste libre, la remise sur le séjour ne retire plus la part de ce logement de la taxe de séjour des autres, et l’assurance annulation d’un logement se calcule sur sa seule part d’un prix négocié.",
+      "Une fois le solde payé, les lignes de taxe de séjour par logement s’alignent sur le total figé ; avec un prix négocié, la remise se répartit selon la part négociée de chaque logement."
+    ],
     "1.6.5": [
       "La remise sur le séjour et le contrôle des logements d’un devis reposent sur le cœur de GuestFlow 4.24 : sur un cœur plus ancien, le plugin n’est plus proposé, au lieu d’afficher un total différent de celui enregistré.",
       "Demande le SDK 2.70.0 de GuestFlow."

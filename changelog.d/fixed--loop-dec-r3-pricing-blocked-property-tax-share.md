@@ -1,0 +1,1 @@
+- Composed stays: a blocked property keeps its share of the stay discount's tax base and of a negotiated price (tourist tax no longer drops to 0, property insurance line no longer bills the whole price), and per-property tax rows stay lowered once the tax is frozen.
