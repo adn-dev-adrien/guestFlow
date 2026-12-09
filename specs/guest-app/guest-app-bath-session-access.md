@@ -108,7 +108,10 @@ items are delivered only during their session — plus one more hour when the ne
     passage au Domaine Solio. Revenez quand vous voulez, nous serons ravis de vous retrouver. ») with two actions
     _(Q4, Adrien 2026-12-07)_: « Offrir un bon cadeau » and « Réserver une autre séance », opening the website's
     gift-voucher page and nordic-bath page (URLs set in the Studio's bath space; an action whose URL is empty is not
-    shown). The booklet stays readable behind them.
+    shown). The booklet stays readable behind them. _(Amended 2026-12-09, Adrien — loop December R1, guest-app-bath-demo-4:)_
+    the ended screen is the lodgings' farewell in full: **no tab bar and no rail** (`hasEnded` also covers a session in mode
+    `ended`), and, when the space's booklet module is on (it is one of the two modules the `ended` phase keeps), a third
+    button « Infos pratiques » / « Practical info » opens the booklet, after the gift-voucher and booking actions.
 12. **Infos pratiques** _(Adrien 2026-12-07)_ = the booklet of the bath space: the Studio places existing booklet
     pages (the same page library as the lodgings) for the resource — how to come, parking, changing room and
     shower, the bath's rules, contacts. _(Q3, Adrien 2026-12-07)_ The bath space has **its own placements**
@@ -262,7 +265,7 @@ rail layout. Wording: « Mon bain », « Ma séance », « Régler sur place »,
 Server — 77 tests in 13 files: `guest-session-link` (6), `guest-session-window` (5), `guest-session-come-to-estate` (5, rule 10bis), `guest-session-shop-bounds` (13), `guest-session-extend.api` (6, guest side of rule 19), `guest-session-orders-staff` (6, rule 21),
 `guest-session-booklet` (4, rules 12, 20), `guest-orders-rebuild` (5, with the empty-table counter) — all in `plugins/guest-app/tests/`; `guest-session-extend` (9, the booking side of rules 18-19: double billing, stale hour, refusals as answers, no-show) and
 `guest-session-operator-confirmation` (4, rule 4) in `plugins/hourly-resources/tests/`; `gate-keys-sessions` (7) in `plugins/gate-access/tests/`; `guest-session-email-link` (4, rule 3) and `session-paid-line-migration` (3, rule 4) in `src/tests/`.
-Loop December R1 (2026-12-09): server `guest-session-extend-shop-off` (2, rule 19), `guest-session-orders-newest-first` (1, rule 22), `guest-session-paid-late-delivery` (2, rule 23); guest `ExtendSheet.shop-off` (2), `CartPage.session-wording` (2, rule 18).
+Loop December R1 (2026-12-09): server `guest-session-extend-shop-off` (2, rule 19), `guest-session-orders-newest-first` (1, rule 22), `guest-session-paid-late-delivery` (2, rule 23); guest `ExtendSheet.shop-off` (2), `CartPage.session-wording` (2, rule 18); guest `AppShell.session-ended` (4, rules 9bis, 11: no bar, third button).
 Guest app (Vitest) — `SessionCard.states` (4), `SessionHome.shared-layout` (6: rule 9bis — shared grid, « Commandes en cours », booklet strip follows the module, ended screen); server `guest-session-home-shared.unit` (2), `CartPage.session-delivery` (2), `App.session-title` (2). Admin client — `BathLinkDialog.bath-session` (4).
 
 ## 8. Out of scope
