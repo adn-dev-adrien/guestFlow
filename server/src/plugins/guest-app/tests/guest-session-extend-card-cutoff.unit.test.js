@@ -44,3 +44,27 @@ test('rule 19: under 3 minutes from the cutoff the quote offers no card and a ca
   assert.equal((await ctx.call('POST', `${GUEST}/session/extend`, { payment: 'note' })).status, 200);
   restore();
 }));
+
+test('rule 25: an extension paid after its link lapsed (past the cutoff) is refunded for what happened — never as « plus disponible / plus libre »', () => withBath(async (ctx) => {
+  const restore = livePlugins({ hourly: false, payment: 'ready' });
+  move(ctx, DAY, '19:30');
+  await ctx.open();
+  const started = await ctx.call('POST', `${GUEST}/session/extend`, { payment: 'card' });
+  assert.equal(started.status, 200, JSON.stringify(started.body));
+  move(ctx, DAY, '20:50');
+  ctx.state.extend = { ok: false, code: 'TOO_LATE', message: 'x' };
+  const landed = ctx.api.orderPaid({ reservationId: null, ref: String(started.body.data.orderId), linkId: 1, amountCents: 4500, paidDate: DAY, paidAt: `${DAY}T18:50:00Z`, providerPaymentId: 'p1' });
+  assert.notEqual(landed.effect, 'guest-order-paid');
+  assert.match(JSON.stringify(landed), /après l’heure limite/);
+  assert.doesNotMatch(JSON.stringify(landed), /plus disponible/);
+  assert.equal(ctx.state.extended.length, 0);
+  assert.equal(ctx.db.prepare('SELECT status FROM guest_orders WHERE id = ?').get(started.body.data.orderId).status, 'paid_conflict');
+  const shown = (await ctx.call('GET', `${GUEST}/orders`)).body.data.orders.find((o) => o.id === started.body.data.orderId);
+  assert.ok(shown.notices.length, 'the guest is told');
+  for (const notice of shown.notices) assert.doesNotMatch(notice, /plus libre|no longer free/);
+  await new Promise((resolve) => setImmediate(resolve));
+  const push = JSON.stringify(ctx.pushes);
+  assert.match(push, /après l’heure limite/);
+  assert.doesNotMatch(push, /plus possible/);
+  restore();
+}));

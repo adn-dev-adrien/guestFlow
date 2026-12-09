@@ -437,13 +437,13 @@ function buildBathSessionController({
   const lodgingLabel = (guest) => `${guest.booking.resourceName} · ${guest.booking.start}–${guest.booking.end}`;
 
   /** Rule 21 (and the « Commande client » push) — the staff who subscribed are told; best effort. */
-  function notifyStaff(order, booking, { conflict = false } = {}) {
+  function notifyStaff(order, booking, { conflict = false, reason = 'payée, mais plus possible : à rembourser' } = {}) {
     const text = labels.pushText(order, { lodging: `${booking.resourceName} · ${booking.start}–${booking.end}`, firstName: booking.firstName, now: now() })
       .replace('(sur la note)', '(à régler sur place)');
     Promise.resolve()
       .then(() => push().sendToPref('guest-orders', {
         title: conflict ? 'Commande client à rembourser' : `Commande client #${order.id}`,
-        body: conflict ? `${text} — payée, mais plus possible : à rembourser` : text,
+        body: conflict ? `${text} — ${reason}` : text,
         url: `/commandes-app?order=${order.id}`,
       }))
       .catch(() => {});
@@ -595,7 +595,7 @@ function buildBathSessionController({
     const promised = labels.promiseOf(order, { lodging: booking ? booking.resourceName : '', now: now(), lang, session: true });
     const notices = [];
     if (order.status === 'awaiting_payment') notices.push(T.awaitingCard);
-    if (order.status === 'paid_conflict') notices.push(T.conflict);
+    if (order.status === 'paid_conflict') notices.push(order.lines.some((l) => l.kind === EXTENSION_KIND) ? T.extensionConflict : T.conflict);
     if (order.deliverMoved && ['paid', 'confirmed'].includes(order.status)) notices.push(order.deliverAt ? labels.movedNotice(order.deliverAt, now(), lang) : T.movedNone);
     return {
       id: order.id,
@@ -687,13 +687,17 @@ function buildBathSessionController({
     const at = now();
     const paidCents = Math.round(Number(amountCents) || 0);
     let outcome = null;
+    let late = false;
     db().transaction(() => {
       db().prepare('UPDATE guest_orders SET heldUntil = NULL WHERE id = ?').run(order.id);
       const conflict = (reason) => { orders().markPaidConflict(order.id, { now: at, paidAt }); outcome = notHonoured(reason); };
       if (order.status === 'abandoned') return conflict('commande abandonnée avant le paiement, commande non honorée');
       if (order.status === 'cancelled') return conflict('commande annulée avant le paiement, commande non honorée');
       const written = commit(order, { paid: { amountCents: paidCents, paidAt: paidDate || (paidAt || '').slice(0, 10), source: `payment-link:${linkId}`, paymentLinkId: linkId } });
-      if (!written.ok) return conflict('séance ou article plus disponible, commande non honorée');
+      if (!written.ok) {
+        late = order.lines.some((l) => l.kind === EXTENSION_KIND) && ['TOO_LATE', 'ENDED'].includes(written.code);
+        return conflict(late ? 'prolongation payée après l’heure limite, commande non honorée' : 'séance ou article plus disponible, commande non honorée');
+      }
       const delivery = deliveryAfterPayment({
         deliverAt: order.deliverAt, leadMinutes: leadOf(order), at, stay: pseudoStayOf(offer().sessionOf(order.resourceBookingId)), schedule: scheduleOf(at),
       });
@@ -703,7 +707,7 @@ function buildBathSessionController({
     })();
     const booking = offer().sessionOf(order.resourceBookingId);
     const after = orders().findById(order.id);
-    if (booking) notifyStaff(after, booking, { conflict: after.status === 'paid_conflict' });
+    if (booking) notifyStaff(after, booking, { conflict: after.status === 'paid_conflict', ...(late ? { reason: 'prolongation payée après l’heure limite : à rembourser' } : {}) });
     return outcome;
   }
 

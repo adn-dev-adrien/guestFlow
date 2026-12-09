@@ -178,9 +178,12 @@ items are delivered only during their session — plus one more hour when the ne
 25. **A card extension is refused rather than refunded** _(owner decision 2026-12-09, loop December 2, guest-app-bath-demo-b1; completes rule 19)_. Rule 19's cutoff (end − 15 min) judges when the
     guest may ASK, and `extend` judges it again at the PAYMENT instant, so a link payable 30 minutes could be paid after the cutoff and end in « à rembourser » for the wrong
     reason. The card link of an extension therefore lapses at the cutoff: validity = `min(30, minutes until end − 15)` (the order is held no longer than its link); under 3
-    minutes the extension quote answers `canPayCard: false` and a card `POST /session/extend` answers 409 `CARD_UNAVAILABLE` (« Régler sur place » only). A lapsed link
-    can never be paid, so the payment never meets `TOO_LATE` / `ENDED`. Orders other than the extension keep their 30 minutes. Test:
-    `guest-session-extend-card-cutoff.unit.test.js` (2).
+    minutes the extension quote answers `canPayCard: false` and a card `POST /session/extend` answers 409 `CARD_UNAVAILABLE` (« Régler sur place » only). The local link
+    lapses at the cutoff but the provider only deactivates it at the next lifecycle pass (up to 15 minutes), so a guest who opened the checkout earlier can still pay
+    after it: the validity narrows that window, it does not close it. Such a payment (`extend` answering `TOO_LATE` / `ENDED`) is a `paid_conflict` for its true reason
+    « prolongation payée après l’heure limite » — the staff push says « prolongation payée après l’heure limite : à rembourser » and the guest notice (any extension
+    conflict) reads « La prolongation n’a pas pu être ajoutée : l’équipe vous rembourse. », never « plus disponible / plus libre ». Orders other than the extension keep
+    their 30 minutes. Test: `guest-session-extend-card-cutoff.unit.test.js` (3).
 
 **Edge cases:**
 - Two bookings for the same e-mail → two links, two apps; nothing merges them.
@@ -228,8 +231,8 @@ stays as is).
 | Method | Endpoint | Body | Response |
 |---|---|---|---|
 | POST | `/public/v1/guest/sessions` | `{ sessionToken }` | as `{ stayToken }`; `kind: 'session'` |
-| GET | `/public/v1/guest/me/session` | — | `{ resourceName, date, dayLabel, startsAt, endsAt, timeLabel, people, state, stateLabel, countdown, extend: { offered, reason?, label, until, priceCents, priceLabel, endTime }, comeToEstate }` (the card as `cardOf` builds it) |
-| POST | `/public/v1/guest/session/extend/quote` | — | `{ lines, total, totalLabel, endTime, untilLabel, canPayCard, noteLabel }` or 409 `NEXT_HOUR_TAKEN` / `CLOSED` / `ENDED` |
+| GET | `/public/v1/guest/me/session` | — | `{ resourceName, date, dayLabel, startsAt, endsAt, serverNow, timeLabel, people, state, stateLabel, countdown, extend: { offered, reason?, label, until, priceCents, priceLabel, endTime }, comeToEstate }` (the card as `cardOf` builds it) |
+| POST | `/public/v1/guest/session/extend/quote` | — | `{ lines, total, totalLabel, endTime, untilLabel, canPayCard, noteLabel }` or 409 `NEXT_HOUR_TAKEN` / `CLOSED` / `TOO_LATE` / `ENDED` |
 | POST | `/public/v1/guest/session/extend` | `{ payment: 'card' \| 'note' }` (anything else: 400 « Le mode de paiement est invalide. ») | `{ orderId, status }` (on site, or free) or `{ orderId, paymentUrl }` (card); 409 `NEXT_HOUR_TAKEN` / `CLOSED` / `TOO_LATE` / `ENDED` / `CARD_UNAVAILABLE` |
 | GET/POST | `/api/resource-bookings/:id/guest-link` | — / `{ regenerate }` | `{ url, qr }` or 409 with the reason |
 | POST | `/api/resource-bookings/:id/guest-link/send-confirmation` | — | `{ sent, email }` or 409 (`NO_EMAIL`, `TEMPLATE_DISABLED`, `CONFIRMATION_REFUSED`) |
@@ -273,7 +276,7 @@ rail layout. Wording: « Mon bain », « Ma séance », « Régler sur place »,
 Server — 77 tests in 13 files: `guest-session-link` (6), `guest-session-window` (5), `guest-session-come-to-estate` (5, rule 10bis), `guest-session-shop-bounds` (13), `guest-session-extend.api` (6, guest side of rule 19), `guest-session-orders-staff` (6, rule 21),
 `guest-session-booklet` (4, rules 12, 20), `guest-orders-rebuild` (5, with the empty-table counter) — all in `plugins/guest-app/tests/`; `guest-session-extend` (9, the booking side of rules 18-19: double billing, stale hour, refusals as answers, no-show) and
 `guest-session-operator-confirmation` (4, rule 4) in `plugins/hourly-resources/tests/`; `gate-keys-sessions` (7) in `plugins/gate-access/tests/`; `guest-session-email-link` (4, rule 3) and `session-paid-line-migration` (3, rule 4) in `src/tests/`.
-Loop December 2 (2026-12-09): server `guest-session-extend-card-cutoff` (2, rule 25). Loop December R1 (2026-12-09): server `guest-session-extend-shop-off` (2, rule 19), `guest-session-orders-newest-first` (1, rule 22), `guest-session-paid-late-delivery` (2, rule 23); guest `ExtendSheet.shop-off` (2), `CartPage.session-wording` (2, rule 18); guest `AppShell.session-ended` (4, rules 9bis, 11: no bar, third button).
+Loop December 2 (2026-12-09): server `guest-session-extend-card-cutoff` (3, rule 25). Loop December R1 (2026-12-09): server `guest-session-extend-shop-off` (2, rule 19), `guest-session-orders-newest-first` (1, rule 22), `guest-session-paid-late-delivery` (2, rule 23); guest `ExtendSheet.shop-off` (2), `CartPage.session-wording` (2, rule 18); guest `AppShell.session-ended` (4, rules 9bis, 11: no bar, third button).
 Guest app (Vitest) — `SessionCard.states` (4), `SessionHome.shared-layout` (6: rule 9bis — shared grid, « Commandes en cours », booklet strip follows the module, ended screen); server `guest-session-home-shared.unit` (2), `CartPage.session-delivery` (2), `App.session-title` (2). Admin client — `BathLinkDialog.bath-session` (4).
 
 ## 8. Out of scope
