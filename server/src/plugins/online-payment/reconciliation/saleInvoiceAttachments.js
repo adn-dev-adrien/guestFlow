@@ -8,14 +8,15 @@
  *   creditsOf(paymentLinkId)                       → [{ part: 'immediate' | 'release', transactionId, settledOn }]
  *   attachToCredits({ invoiceId, paymentLinkId })  → { attached }       joins the PDF to the credits known now (idempotent per invoice and credit)
  *   attachInvoice({ invoiceId, transactionId, part }) → { state, error } joins it to one transaction (« Choisir la transaction », the day's card batch of a desk sale)
- *   attachmentView({ invoiceId, paymentLinkId, paidOn, route }) → { state, creditLabel, parts, error, attempts }
+ *   attachmentView({ invoiceId, paymentLinkId, paidOn, route }) → { state, creditLabel, parts, error, attempts } — a `release` part carries `reservePercentLabel` (« 20 % »)
  *   joinPending()                                  the hourly pass: every paid link whose invoice exists
  */
 
 const { isMollieCredit, settlementReferenceOf, normalizeReference } = require('./mollieSettlements');
 const { day } = require('./dates');
 const { isQontoAcquired } = require('./qontoAcquiring');
-const { linkLedgerKey } = require('./molliePaymentSplits');
+const { linkLedgerKey, reservePercentOf } = require('./molliePaymentSplits');
+const { percentLabel } = require('./mollieTranches');
 
 const CREDIT_LABEL = 'Mollie';
 const QONTO_CREDIT_LABEL = 'Paiements en ligne';
@@ -141,8 +142,13 @@ function createSaleInvoiceAttachments({ db, issuer, invoiceOf, now = () => new D
   // Rule 16 — what the invoice block says. Waiting is normal: only the first credit turns « failed », 10 days after the payment, and the release is never late.
   function attachmentView({ invoiceId, paymentLinkId = null, paidOn = null, route = 'link' }) {
     const rows = rowsOf(invoiceId);
+    // Online-sale-invoices rule 16 — the release part says what share of the payment it carries: what Mollie really held, not a rate typed in the client.
+    const held = paymentLinkId != null && hasTable(db, 'mollie_payment_splits')
+      ? db.prepare("SELECT grossCents, reserveCents FROM mollie_payment_splits WHERE sourceType = 'link' AND sourceKey = ?").get(String(paymentLinkId)) : null;
+    const reserveLabel = held && Number(held.reserveCents) > 0 ? percentLabel(reservePercentOf(held)) : null;
     const parts = rows.map((row) => ({
       part: row.part, settledOn: row.settledOn, settledLabel: labelOf(row.settledOn), state: row.state,
+      ...(row.part === 'release' ? { reservePercentLabel: reserveLabel } : {}),
     }));
     const first = rows.filter((row) => row.part !== 'release');
     let state = STATES.pending;
