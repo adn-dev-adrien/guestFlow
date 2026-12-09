@@ -10,7 +10,7 @@
  * It holds no formula of its own: a sum of provided amounts, the discount unit's `discountAmountOf` and the VAT unit's
  * rows. Pure: no DB, no clock, no settings.
  */
-const { sumMoney, toCents, fromCents } = require('./money');
+const { sumMoney, takeOffCents } = require('./money');
 const { discountAmountOf } = require('./discounts');
 
 function aggregateTotals({
@@ -18,7 +18,7 @@ function aggregateTotals({
 }) {
   const grossPrice = sumMoney([accommodation, extraGuestSurcharge, optionsTotal, resourcesTotal]);
   // Devis-discount-line rule 6: the stay discount line is taken off here, after the parts; `discountAmount` stays what the other discounts took off.
-  const finalPrice = stayDiscountCents > 0 ? fromCents(toCents(grossPrice) - stayDiscountCents) : grossPrice;
+  const finalPrice = stayDiscountCents > 0 ? takeOffCents(grossPrice, stayDiscountCents) : grossPrice;
   const totalStayPrice = sumMoney([finalPrice, touristTaxTotal]);
   return {
     finalPrice,

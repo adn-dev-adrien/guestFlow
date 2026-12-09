@@ -11,7 +11,7 @@
  * Pure: no DB, no clock.
  */
 const { STAY_DISCOUNT_MODES, stayDiscountLabelOf, stayDiscountRateText } = require('./pricing/discounts');
-const { frenchEuros, NBSP } = require('./pricing/money');
+const { frenchEuros, NBSP, roundMoney } = require('./pricing/money');
 
 const FIELDS = ['stayDiscountMode', 'stayDiscountValue', 'stayDiscountLabel'];
 
@@ -30,7 +30,7 @@ function stayDiscountOf(source) {
 
 function stayDiscountFields(source) {
   const request = stayDiscountOf(source);
-  const value = request ? Math.round(Number(request.value) * 100) / 100 : null;
+  const value = request ? roundMoney(request.value) : null;
   if (!request || !STAY_DISCOUNT_MODES.includes(request.mode) || !(value > 0)) {
     return { stayDiscountMode: null, stayDiscountValue: null, stayDiscountLabel: null };
   }

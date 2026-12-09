@@ -42,7 +42,7 @@ const RANK = {
   compose: 300,
 };
 const STEPS = ['loadStay', 'clock', 'nights', 'extraGuests', 'discountLevers', 'extras', 'midStay', 'platformGross', 'touristTax',
-  'platformPrice', 'discounts', 'vat', 'totals', 'inComplement', 'schedule', 'platformPayment', 'settlement', 'netTotals',
+  'platformPrice', 'discounts', 'stayDiscount', 'vat', 'totals', 'inComplement', 'schedule', 'platformPayment', 'settlement', 'netTotals',
   'externalCatalogue', 'externalExtras', 'externalVat', 'externalTotals', 'externalPayment'];
 for (const step of STEPS) RANK[`steps/${step}`] = 100;
 // The NIGHTS of `staySale` (rules 8, 9) falls back to the `nights` step on a stay whose stored nights do not cover it: just above the steps.

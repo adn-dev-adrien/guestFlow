@@ -80,7 +80,7 @@ function stayDiscountLabelOf(label) {
 
 // « 10 », « 7,5 », « 12,25 »: the rate as a person writes it.
 function stayDiscountRateText(value) {
-  return String(Math.round(Number(value) * 100) / 100).replace('.', ',');
+  return String(roundMoney(value)).replace('.', ',');
 }
 
 /**
