@@ -14,7 +14,7 @@ const controller = (sendConfirmation) => buildBathAdminController({
   mediaPath: () => null,
   mediaExists: () => true,
   sendConfirmation,
-  now: () => new Date('2026-12-09T10:00:00Z'),
+  now: () => new Date(), // the route never reads it for a send
 });
 const send = async (sendConfirmation) => {
   const res = { statusCode: 200, body: null, status(c) { this.statusCode = c; return this; }, json(b) { this.body = b; return this; } };

@@ -40,7 +40,7 @@ test('the rule only judges a resource sold by the hour (rule 20)', () => {
   assert.equal(create(hourly({ priceType: 'per_stay', slotDuration: 60, minimumUsageMinutes: 90 })).statusCode, 200);
 });
 
-test('an inconsistent pair a resource already stores, sent back unchanged, is not re-judged (rule 20, rule 31 of options-resources-ux)', () => {
+test('an inconsistent pair a resource already stores, sent back unchanged, is not re-judged (rule 20; stored values: specs/options/options-resources-ux.md rule 31)', () => {
   const stored = { id: 5, slotDuration: 60, minimumUsageMinutes: 90 };
   const res = fakeRes();
   resourcesController.buildController(fakeModel(stored)).update({ params: { id: 5 }, body: hourly({ slotDuration: 60, minimumUsageMinutes: 90 }) }, res);
