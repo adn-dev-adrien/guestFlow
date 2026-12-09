@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Implemented — phase 1 delivered 2026-12-09 (PR of the December loop); phases 2–9 planned in §10, each ships in its own PR |
+| **Status** | Implemented — phase 1 delivered 2026-12-09 for rules 14 (harness; the F-LEAK component naming waits for phase 7), 17, 18 and 28; rules 19 and 20 follow the phases named at their markers; phases 2–9 planned in §10, each ships in its own PR |
 | **Branch** | `feature/test-suite-overhaul-p1` (one branch per phase, §10) |
 | **Created** | 2026-12-09 |
 | **Author** | Adrien |
@@ -162,7 +162,7 @@ reach `master` before it has proven it is stable.
 
 14. **Every suite has the same harness.** Guest and studio apps take the client's: `testTimeout 30000`, `mockReset: true`,
     `asyncUtilTimeout 5000`, shuffle script, unhandled rejection after teardown = red with the component named (F-LEAK).
-    > **Sans test** — planned: delivered by phase 1 of §10; that phase's PR replaces this marker by the citing test.
+    > **Implementation note** (phase 1, 2026-12-09; studio half completed by the December loop 2, suites-ci-b4): the guest and studio apps carry the client's harness — `testTimeout: 30000`, `mockReset: true`, `asyncUtilTimeout: 5000` (`setup.js`) and the `test:shuffle` script (`vitest run --sequence.shuffle.tests`); `ci-workflow-hardening.unit.test.js` asserts both apps, and that no suite config sets `dangerouslyIgnoreUnhandledErrors`, so an unhandled error stays red. Not delivered: the post-teardown rejection does not yet name its component (F-LEAK) — planned with the async lint of phase 7 of §10.
 
 **C. Tiers and budgets**
 
@@ -187,7 +187,7 @@ reach `master` before it has proven it is stable.
     > **Sans test** — planned: delivered by phase 8 of §10; that phase's PR replaces this marker by the citing test.
 
 17. **E2E zero tolerance, traces kept** (decided 2026-12-09): `retries: 0`, `trace: 'retain-on-failure'` in every config.
-    > **Sans test** — planned: delivered by phase 1 of §10; that phase's PR replaces this marker by the citing test.
+    > **Implementation note** (phase 1, 2026-12-09): every Playwright config keeps `retries: 0` and `trace: 'retain-on-failure'` (the bare config inherits both); asserted by `ci-workflow-hardening.unit.test.js` (also e2e-playwright-smoke-suite rule 25).
 
 **D. Flakes**
 
@@ -207,11 +207,11 @@ reach `master` before it has proven it is stable.
     the same day. Rationale: quarantine turns a rule into an unchecked rule (« une règle sans test est une règle non
     livrée »), needs a ledger nobody reads (see #1033), and the data shows flakes are fixed in 1-4 days anyway; burn-in
     moves the grossest detection before merge, where it is cheap. No automatic re-run.
-    > **Sans test** — planned: delivered by phase 1 of §10; that phase's PR replaces this marker by the citing test.
+    > **Sans test** — planned: delivered by phase 4 of §10 (the nightly clock sweep and shuffle are what find a flaky test on `master` the same day); that phase's PR replaces this marker by the citing test.
 
 20. **Every fix of a flake adds its mechanism to a guard**, not only to the test: a sync read after an effect → lint rule;
     a literal nonce → rule 5 guard; a global count in e2e → rule 16 check.
-    > **Sans test** — planned: delivered by phase 1 of §10; that phase's PR replaces this marker by the citing test.
+    > **Sans test** — planned: delivered phase by phase, each guard with the phase that builds it: the nonce guard with phase 2 (rule 5), the async lint with phase 7, the e2e count check with phase 8 (rule 16); the last of them replaces this marker by the citing test.
 
 **E. Smarter tests**
 
@@ -271,7 +271,7 @@ reach `master` before it has proven it is stable.
     by Claude before every push (a CLAUDE.md rule), no git hook; E2E zero tolerance with traces kept on failure (rule 17);
     no quarantine, no automatic re-run (rule 19).
     > **Tests** — `ci-workflow-hardening.unit.test.js` (« rule 28: every workflow but the canary takes Node from .nvmrc… », « node-canary.yml runs daily… », « Dependabot groups… »), `prepush-selection.unit.test.js` (plan, meta-test and E2E selection, summary and exit code).
-    > **Implementation note** (phase 1, 2026-12-09): every `setup-node` reads `node-version-file: .nvmrc`, none uses `check-latest`; `.nvmrc` is now `24.23.0` (it still said 22.22.2, a leftover of April, while CI ran Node 24 through `check-latest`: 24.23.0 is the version master's CI is green on today, 2026-12-09; the 12-01 reds came from the jump itself, not from 24.23.0 staying red, see `server-test-isolation.md`), and the README follows. `.github/workflows/node-canary.yml` runs daily (03:41 UTC) the server (2 shards) and client (3 shards) suites on the latest 24.x (`node-version: '24'` + `check-latest: true`, the only place), and opens, comments, reopens or closes one issue « Node canary failing » exactly as `plugin-removal.yml` does for its matrix; moving `.nvmrc` stays a deliberate change. `dependabot.yml`: the guest app, studio and control-plane server and client apps are `monthly`, one group per folder (minor and patch; a major still arrives alone); the root, `server/` and `client/` stay weekly. `npm run prepush` (`scripts/prepush.mjs`, no git hook; CLAUDE.md §5.1 step 5) runs in order, against `--base` (default `origin/master`) and the COMMITTED diff: the three gates (`check-spec-coverage --changed`, `check-plugin-versions`, `check-test-dates --strict`), `release-lockfile-root-versions.unit.test.js` (rule 58 of `self-update-and-releases.md`), the server tests that name a touched script / workflow / `.nvmrc` / Playwright config (`ci-workflow-hardening` always for those), and the E2E specs the branch touches (`--no-e2e` reports that step SKIPPED instead of dropping it); every step runs even after a red one, the summary lists them all, exit 1 if any is red. The local burn-in of added tests (§4.3 table) is `node scripts/test-runner/burn-in.mjs --base <ref>`, and `prepush` runs it after the meta tests and before the E2E step (skipped when no test file is added).
+    > **Implementation note** (phase 1, 2026-12-09): every `setup-node` reads `node-version-file: .nvmrc`, none uses `check-latest`; `.nvmrc` is now `24.23.0` (it still said 22.22.2, a leftover of April, while CI ran Node 24 through `check-latest`: 24.23.0 is the version master's CI is green on today, 2026-12-09; the 12-01 reds came from the jump itself, not from 24.23.0 staying red, see `server-test-isolation.md`), and the README follows. `.github/workflows/node-canary.yml` runs daily (03:41 UTC) the server (2 shards) and client (3 shards) suites on the latest 24.x (`node-version: '24'` + `check-latest: true`, the only place), and opens, comments, reopens or closes one issue « Node canary failing » exactly as `plugin-removal.yml` does for its matrix; moving `.nvmrc` stays a deliberate change. `dependabot.yml`: the guest app, studio and control-plane server and client apps are `monthly`, one group per folder (minor and patch; a major still arrives alone); the root, `server/` and `client/` stay weekly. `npm run prepush` (`scripts/prepush.mjs`, no git hook; CLAUDE.md §5.1 step 5) runs in order, against `--base` (default `origin/master`) and the COMMITTED diff: the three gates (`check-spec-coverage --changed`, `check-plugin-versions`, `check-test-dates --strict`), `release-lockfile-root-versions.unit.test.js` (rule 58 of `self-update-and-releases.md`), a fixed set of deterministic meta tests on EVERY push, whatever the branch touches (`FIXED_META_TESTS` in `prepush.mjs`: `sdk-v2-plugin-ranges`, `plugin-core-hardening-floor`, `plugin-removal-matrix`, `plugin-removal-top-level-optional`, `operator-notifications-online-sales`, `ci-workflow-hardening`, whose retry test sets `CI_RETRY_DELAY=0` so the file stays under 5 s; added by the December loop 2, suites-ci-b3, because a plugin bump or a new core test touches no tooling and its forgotten step was only seen by CI), plus the server tests that name a touched script / workflow / `.nvmrc` / Playwright config, and the E2E specs the branch touches (`--no-e2e` reports that step SKIPPED instead of dropping it); every step runs even after a red one, the summary lists them all, exit 1 if any is red. The local burn-in of added tests (§4.3 table) is `node scripts/test-runner/burn-in.mjs --base <ref>`, and `prepush` runs it after the meta tests and before the E2E step (skipped when no test file is added).
 
 **Edge cases:**
 - A test that must observe real elapsed time (watchdog, rate-limit window) → `world({ now: 'real' })` + the `// real-clock: <why>` comment (rule 27) + T2 cap.

@@ -21,7 +21,7 @@ proches, puis le reste des clients à venir, et enfin les clients dont le séjou
 pouvoir taper du texte pour faire une recherche dans cette liste. »
 
 Today the « Client enregistré » switch of
-[`ResourceBookingDialog.jsx`](../../client/src/plugins/hourly-resources/ResourceBookingDialog.jsx) shows
+[`ResourceBookingForm.jsx`](../../client/src/plugins/hourly-resources/ResourceBookingForm.jsx) (the dialog became a full page in #1182) shows
 an MUI `Autocomplete` fed by `GET /api/clients`: every client, **alphabetical**, one line « Prénom
 Nom ». The operator books a bath for a guest who is on site, and has to scroll past dozens of people
 who left months ago. Typing already filters, but only on the exact « Prénom Nom » text: « dupont jean »,
