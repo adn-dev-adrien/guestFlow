@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved (2026-12-09) |
+| **Status** | Implemented (2026-12-09) |
 | **Branch** | `feature/home-events-open-fiche` |
 | **Created** | 2026-12-09 |
 | **Author** | Adrien |
@@ -110,7 +110,7 @@ a separate button runs its SAS. A departure appears once its arrival is done. A 
 | controllers | `planningController.js` (`today`) | Drop stay departures whose `checkInDone` is not set (rule 1); add `sas` to each stay event when the SAS plugin is live, from `arrivalSasDoneAt` / `departureSasDoneAt` and the reception lock already in the reception projection (rule 5). |
 | utils | `utils/dayEvents.js` | Pure helpers extended: `staySasOf(reservation, side, { sasLive, reception })` → the `sas` field, and the departure filter, unit-tested. |
 | plugins | `hourly-resources/dayEvents.js` | Emit a booking's departure only when `arrivedAt` is set (rule 1); add `sas` from `arrivalSasDone` / `departureSasDone` and the locks (rule 5). Plugin minor bump + changelog. |
-| plugins/sdk | `createContext.js` (collector) | Accept and pass through an optional `sas` object on a plugin day event (validated shape: `side` ∈ arrival / departure, `done` boolean, `lock` string or null). SDK minor bump. |
+| plugins/sdk | `coreServices.js` (`dayEvents` collector) | Accept and pass through an optional `sas` object on a plugin day event (validated shape: `side` ∈ arrival / departure, `done` boolean, `lock` string or null). SDK 2.68.0 (the collector lives in `coreServices.js`, not `createContext.js`; the shape check is `validSas` in `utils/dayEvents.js`). Plugin `hourly-resources` 1.32.0. |
 
 No new route, no model change.
 
@@ -119,10 +119,10 @@ No new route, no model change.
 | Layer | File | Responsibility |
 |---|---|---|
 | components | `DayEventTile.jsx` | New optional prop `action` (ReactNode), drawn at the end of the body row, outside the tile's click (`data-no-open`). Generic: any tile may carry one action. |
-| components | `SasLaunchButton.jsx` (new, generic) | The Planning card's SAS button extracted: icon per `done`, French tooltip per side, disabled with the lock reason. Reused by `ReservationCard`, `DepartureMiniRow`, `PlanningResourceCard`, the home tiles (exported to plugins through the SDK). |
+| components | `SasLaunchButton.jsx` (new, generic) | The Planning card's SAS button extracted: icon per `done`, French tooltip per side, disabled with the lock reason; `compact` = 44 px for a tile body. Reused by `ReservationCard`, `DepartureMiniRow`, the home tiles (exported to plugins through the SDK, 2.68.0). `PlanningResourceCard` keeps its own button (it draws an exit icon for a bath departure and keeps a guarded click), left untouched. |
 | pages | `Dashboard.jsx` | Render the SAS button from `event.sas` (rule 4); open a stay's SAS through `<Slot name="sas.dialog">` over the home (rule 6); reception: no `onClick` on the tile (rule 7). `openStay` goes. |
 | plugins | `hourly-resources/DashboardBookingTile.jsx` | Tile tap = `/passages/:id` for the administrator, inert for reception; SAS button from `event.sas` opens the arrival / departure dialog; compact body (rules 8-9). |
-| constants | `planningCopy.js` | SAS button labels if not already shared with the Planning card. |
+| constants | — | `planningCopy.js` unchanged: the labels live in `SasLaunchButton` and the lock wording stays in `receptionSasLock.js`. |
 
 ### 4.3 API contract
 
@@ -147,20 +147,23 @@ row, SAS button at the far right after the ticks. Tile hover / focus only when i
 ## 7. Test plan
 
 ### Server unit tests
-- [ ] `server/src/tests/dashboard-events-fiche-and-sas.unit.test.js` — stay departure hidden without `checkInDone`,
+- [x] `server/src/tests/dashboard-events-fiche-and-sas.unit.test.js` (8) — stay departure hidden without `checkInDone`,
   shown with it (by SAS or tick); `sas` per side, done, reception lock, absent when the SAS plugin is off; plugin
   `sas` passes the collector, an invalid one is dropped.
-- [ ] `server/src/plugins/hourly-resources/tests/dashboard-events-fiche-and-sas.day-events.unit.test.js` — booking
+- [x] `server/src/plugins/hourly-resources/tests/dashboard-events-fiche-and-sas.day-events.unit.test.js` (5) — booking
   departure only once arrived, past-midnight departure of yesterday's arrived booking, `sas` field per role.
 
 ### Client tests
-- [ ] `client/src/pages/__tests__/Dashboard.fiche-and-sas.test.jsx` — tile → fiche (admin), SAS button → dialog
+- [x] `client/src/pages/__tests__/Dashboard.fiche-and-sas.test.jsx` (8) — tile → fiche (admin), SAS button → dialog
   over the home (no navigation), button click does not open the fiche, reception tile inert, locked button disabled
   with its reason, no button without `sas`.
-- [ ] `client/src/plugins/hourly-resources/__tests__/DashboardBookingTile.fiche-and-sas.test.jsx` — compact body
+- [x] `client/src/plugins/hourly-resources/__tests__/DashboardBookingTile.fiche-and-sas.test.jsx` (6) — compact body
   (no done badge, no « Hors séjour »), tap → `/passages/:id`, button → arrival / departure dialog.
-- [ ] `client/src/components/__tests__/SasLaunchButton.test.jsx` — icon / tooltip per side and done, lock.
-- [ ] Existing `Dashboard.upcoming-events*.test.jsx` updated where they asserted « tap = SAS » for reception.
+- [x] `client/src/components/__tests__/SasLaunchButton.test.jsx` (9) — icon / tooltip per side and done, lock.
+- [x] Existing `Dashboard.test.jsx`, `Dashboard.upcoming-events*.test.jsx`, `DashboardBookingTile.close-sas.test.jsx`, `planning-today`, `dashboard-upcoming-events` and the bath day-events suites updated where they asserted « tap = SAS » for reception.
+
+### E2E
+- [x] `e2e/specs/dashboard/events-fiche-and-sas.spec.js` (2): administrator (departure hidden until « Arrivé », tile → fiche, button → dialog over the home) and reception (tile inert, button → dialog).
 
 ### Manual UI verification
 - 390 / 900 / 1280 px, administrator and reception: a day with a stay departure (arrival ticked and not ticked),

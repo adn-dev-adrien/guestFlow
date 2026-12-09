@@ -38,7 +38,7 @@ A bath outside a stay works like a stay: an arrival and a departure.
 2. **Stays: same moment as today.** The departures and arrivals in `events` are exactly the ones the two
    lists showed (stays ending / starting on the server's day, specs/planning/dashboard-planning-scroll.md rule 1),
    with the same reservation payload (reception projection included). No stay event from another day.
-3. **Baths: 7 days, two kinds.** The horizon for baths is today and the 6 following days (Q1).
+3. **Baths: 7 days, two kinds.** _(Amended: the « Départ » of an outside booking is sent once its arrival SAS is done.)_ The horizon for baths is today and the 6 following days (Q1).
    - An **outside-stay booking** (`resource_bookings`) gives **two** events, like a stay (Q5): « Arrivée »
      at `startTime` on the booking's date and « Départ » at `endTime` — on the next day when the session runs past
      midnight (`endTime <= startTime`).
@@ -67,7 +67,7 @@ A bath outside a stay works like a stay: an arrival and a departure.
    place (property, or the resource name « Bain nordique » for an outside booking), and the hour. Below it, the stay tile's body is the current card unchanged
    (ticks Prêt / Arrivé / Parti, client, beds, options, note, payments, caution, lock rules of
    specs/sas/reception-role-checkin-only.md).
-10. **The bath tiles work like the stay tiles** (Q5). Body: hour range, client, SAS state, and (admin
+10. _(Amended by `dashboard-events-fiche-and-sas.md`: the tile opens the fiche for the administrator, is inert for reception, a SAS button opens the SAS; the body is compact and carries no done badge nor « Hors séjour ».)_ **The bath tiles work like the stay tiles** (Q5). Body: hour range, client, SAS state, and (admin
     only) « Payé » / « À encaisser » with the amount. A tap opens, like a stay tile: admin → the booking's
     fiche (`/passages/:id`); reception → the bath's arrival SAS (arrival tile) or departure SAS (departure
     tile), with the SAS locks of the Planning card (`arrivalSasLock`, `departureSasLock`). A stay session
