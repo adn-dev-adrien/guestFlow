@@ -140,6 +140,11 @@ guest + external rates, evening switch, opening hours, slot, min duration — is
     stored pair to the minute. The server flags it: each resource line of the fiche payload carries `sessionPlacements` = `{ 'date|start|end': 'chained' | 'offGrid' }` for the stored sessions the planning would not
     put on its grid (`utils/sessionPlacement.js` `placementOf`, the same judgement as rule 19); the picker adds « enchaîne » / « hors grille » to the start. No rule is computed in React.
     Tests: `stay-session-placement-flags.unit.test.js`, client `ResourceSessionsPicker.stored-off-grid.test.jsx`.
+    **Reading 2026-12-09 (loop Dec2 round 2, hourly-resources-c3, c4, c1):** (c3) « chained » is judged against EVERY use of the day, the stay's own other lines of the resource and its linked outside bookings included —
+    the same uses the save counts (`firstMisplacedSession`, `postedOn`) — so the label never disagrees with the save (`reservationsModel.sessionPlacementsOf`; test `stay-session-placement-flags.unit.test.js`, two-line and
+    linked-booking cases). (c4) The « Fin » list of a session is its start + whole steps within its day's window (a chained 17:15 offers 18:15, 19:15, 20:15), plus its own stored end; the grid ends that are not a
+    whole number of steps from the start stay greyed, so a chained session can be lengthened from the fiche. (c1) A stored session (the sessions the fiche was loaded with, `storedSessions`) below a minimum raised since is not painted
+    invalid in the picker; only a moved one is. Test: client `ResourceSessionsPicker.stored-ends-minimum.test.jsx`.
 
 ## 4. Architecture
 

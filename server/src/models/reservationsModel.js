@@ -666,7 +666,11 @@ function createReservationsModel(database, { arrivalComplementEngine = null } = 
     if (!Array.isArray(line.sessions) || line.sessions.length === 0) return {};
     const otherUses = require('./resourceOtherUsesModel').buildModel(database);
     const settings = otherUses.placementSettings(line.resourceId);
-    return settings ? sessionPlacement.offGridPlacements(line.sessions, settings, (date) => otherUses.occupiedOn({ resourceId: line.resourceId, date, excludeReservationId: reservationId })) : {};
+    // Nothing is excluded: the stay's other lines of the resource and its linked outside bookings are uses too, as the save counts them (firstMisplacedSession / postedOn).
+    return settings ? sessionPlacement.offGridPlacements(line.sessions, settings, (date) => [
+      ...otherUses.occupiedOn({ resourceId: line.resourceId, date }),
+      ...otherUses.storedSessions({ reservationId, resourceId: line.resourceId }).filter((s) => String(s.date).slice(0, 10) === date),
+    ]) : {};
   };
   // « This option row was added by the arrival SAS » (specs/sas/sas-upsells-activate-catalogue-option.md
   // §3.2 rule 5). Guarded so minimal test schemas without the column simply behave as legacy.
