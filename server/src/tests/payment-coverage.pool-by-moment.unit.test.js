@@ -1,4 +1,4 @@
-// specs/payments/fiche-payment-coverage.md rule 13 (loop 2 round 2, reservations-calendar-sas-c2) — money filed on no line pays by MOMENT: the acompte, the solde and an
+// specs/payments/fiche-payment-coverage.md rule 15 (loop 2 round 2, reservations-calendar-sas-c2) — money filed on no line pays by MOMENT: the acompte, the solde and an
 // instalment pay the accommodation and the lines collected before the arrival; the complement and the end of stay pay the lines forced to the complement; note money pays nothing.
 process.env.DB_PATH = ':memory:';
 process.env.TZ = 'Europe/Paris';
@@ -26,7 +26,7 @@ function assertPools(view) {
   assert.equal(view.storedSummary.accommodationCoverage.state, 'paid');
 }
 
-test('rule 13 — a solde split over several methods does not pay the arrival line', () => {
+test('rule 15 — a solde split over several methods does not pay the arrival line', () => {
   const { id } = fiche(NO_ACOMPTE, 'direct', { customOptions: OPTS() });
   const bal = cents(rowOf(id).balanceAmount);
   assert.equal(mark(id, { ...S, expectedAmountCents: bal, tenders: split(bal) }).statusCode, 200);
@@ -35,7 +35,7 @@ test('rule 13 — a solde split over several methods does not pay the arrival li
   assertPools(view);
 });
 
-test('rule 13 — acompte by bucket + solde split: same', () => {
+test('rule 15 — acompte by bucket + solde split: same', () => {
   const { id } = fiche(WITH_ACOMPTE, 'direct', { customOptions: OPTS() });
   pay(id, D);
   const bal = cents(rowOf(id).balanceAmount);
@@ -43,7 +43,7 @@ test('rule 13 — acompte by bucket + solde split: same', () => {
   assertPools(ficheView(id));
 });
 
-test('rule 13 — one paid instalment (no frozen split) is pre-arrival money: it does not pay the arrival line', () => {
+test('rule 15 — one paid instalment (no frozen split) is pre-arrival money: it does not pay the arrival line', () => {
   const { id } = fiche(NO_ACOMPTE, 'direct', { customOptions: OPTS() });
   const bal = cents(rowOf(id).balanceAmount);
   db.prepare('INSERT INTO reservation_installments (reservationId, number, dueDate, amountCents, paid, paidDate) VALUES (?, 1, ?, ?, 1, ?)').run(id, TODAY, bal, TODAY);
@@ -51,7 +51,7 @@ test('rule 13 — one paid instalment (no frozen split) is pre-arrival money: it
   assertPools(ficheView(id));
 });
 
-test('rule 13 — control: a complement split after a solde bucket pays the arrival line only', () => {
+test('rule 15 — control: a complement split after a solde bucket pays the arrival line only', () => {
   const { id } = fiche(NO_ACOMPTE, 'direct', { customOptions: OPTS() });
   pay(id, S);
   const comp = cents(rowOf(id).complementAmount);
@@ -62,7 +62,7 @@ test('rule 13 — control: a complement split after a solde bucket pays the arri
   assert.equal(by(view.storedSummary.optionLines, 'Zèbre').state, 'paid');
 });
 
-test('rule 13 — coverageOf: a pool pays only the lines of its moment, the tax share comes off its own pool', () => {
+test('rule 15 — coverageOf: a pool pays only the lines of its moment, the tax share comes off its own pool', () => {
   const line = (n, totalCents, inComplement = 0) => ({ id: n, ref: `line:${n}`, totalCents, offered: false, inComplement });
   const row = (amountCents, pool, paymentKey) => ({ lineRef: null, amountCents, paymentKey, label: 'x', paidAt: null, pool });
   const result = coverageOf({

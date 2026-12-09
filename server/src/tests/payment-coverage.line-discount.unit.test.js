@@ -1,5 +1,5 @@
-// specs/payments/fiche-payment-coverage.md rule 13 (loop 2 round 2, reservations-calendar-sas-c1) — a line's coverage total is what is DUE on it:
-// its price net of its own discount (pricing-components rule 39) and of the legacy stay-discount share (rule 16); offered = 0. Same figure on the
+// specs/payments/fiche-payment-coverage.md rule 15 (loop 2 round 2, reservations-calendar-sas-c1) — a line's coverage total is what is DUE on it:
+// its price net of its own discount and of the legacy stay-discount share (specs/pricing/pricing-components.md rules 39 and 16); offered = 0. Same figure on the
 // stored summary and on the live quote, so a settled stay never reads « 80,00 € sur 100,00 € ».
 process.env.DB_PATH = ':memory:';
 process.env.TZ = 'Europe/Paris';
@@ -32,7 +32,7 @@ function assertSettled(side, label, dueCents) {
   assert.equal(side.accommodationCoverage.state, 'paid', `${label}: accommodation paid`);
 }
 
-test('rule 13 — a line with its own discount (rule 39) reads paid once the solde is paid, stored and live', async () => {
+test('rule 15 — a line with its own discount reads paid once the solde is paid, stored and live', async () => {
   const opts = [free(100, 'Prestation')];
   const { id } = fiche(NO_ACOMPTE, 'direct', { customOptions: opts });
   extraSale.changeLine(id, `custom:${lineIdOf(id, 'Prestation')}`, { discount: { amount: 20 } });
@@ -45,7 +45,7 @@ test('rule 13 — a line with its own discount (rule 39) reads paid once the sol
 });
 
 for (const target of ['extras', 'all']) {
-  test(`rule 13 — the legacy « Réduction % » aimed at ${target} leaves the line paid, stored and live`, async () => {
+  test(`rule 15 — the legacy « Réduction % » aimed at ${target} leaves the line paid, stored and live`, async () => {
     const opts = [free(100, 'Prestation')];
     const over = { discountPercent: 10, discountTarget: target };
     const { id } = fiche(NO_ACOMPTE, 'direct', { customOptions: opts, ...over });
