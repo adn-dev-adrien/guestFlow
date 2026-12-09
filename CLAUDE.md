@@ -107,7 +107,7 @@ For every spec retro-implementation:
 2. **Implement** the spec on that branch (§3.1 step 4), then replay locally every job the PR's CI runs (`.github/workflows/*.yml`) before the first push.
 3. **Stage explicit files only** — never `git add -A` or `git add .`. List each file by path so secrets and accidental binaries can't slip in.
 4. **Commit** with a Conventional Commit message in English (`feat:`, `fix:`, `chore:`, `docs:`, `refactor:`, `test:`), scoped (`feat(settings):`, `feat(db):`) and bodied with bullet points describing what + why. Commits carry the user's identity only: no `Co-Authored-By` trailer and no « Generated with » line, in commits or PR bodies.
-5. **Push** to `origin`: `git push -u origin feature/<short-kebab-name>`.
+5. **Run `npm run prepush`** (commit first; `-- --base <ref>` when the PR base is not `origin/master`): the CI gates, the lockfile check, the meta tests and the touched E2E specs, in one summary. Red = fix before pushing. Then **push** to `origin`: `git push -u origin feature/<short-kebab-name>`.
 6. **Create the pull request** with `gh pr create --base master` — English title (Conventional-Commit style) + a body summarizing what/why, the spec link, the review outcome and the test/verification status. One PR per repository per turn: branches of the same turn are merged into one before opening it.
 7. **Watch the CI and merge in one background command** — never "wait for the notification, then merge":
    ```bash

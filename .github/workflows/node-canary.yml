@@ -1,0 +1,126 @@
+name: Node canary
+
+# specs/tech/test-suite-overhaul.md rule 28 (decided 2026-12-09, reverses the 2026-08-07 `check-latest` on pull requests).
+#
+# Every other workflow runs the Node pinned in `.nvmrc`, so a red pull request is the pull request's own. Freshness is
+# tested HERE, once a day, off the critical path: the server and client suites on the latest 24.x. On 2026-12-01 Node
+# 24.23.0 turned four runs red at once (master and three open PRs) while nothing in them had changed; on 2026-08-06
+# 24.19.0 crashed every test process. A red canary opens — or comments on — one issue, the way plugin-removal.yml does
+# for its matrix; moving `.nvmrc` forward stays a deliberate change made once the canary is green.
+#
+# GitHub-hosted runners only: the production host's database and keys never meet a runner.
+
+on:
+  schedule:
+    - cron: '41 3 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: node-canary-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  server:
+    name: server (node --test ${{ matrix.shard }}/2) on the latest 24.x
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+
+    steps:
+      - name: 📥 Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: 📦 Setup Node.js (the latest 24.x, on purpose)
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          cache: npm
+          cache-dependency-path: |
+            server/package-lock.json
+          node-version: '24'
+          # The runner image ships a CACHED 24.x and setup-node prefers it: without `check-latest` this job would
+          # quietly test the version already green, which is the one thing a canary must not do.
+          check-latest: true
+
+      - name: 🔢 Node under test
+        run: node --version
+
+      - name: 📚 Install server deps
+        run: cd server && "$GITHUB_WORKSPACE/scripts/ci-retry.sh" npm ci
+
+      - name: ⚛️ Build native modules against the runtime Node
+        run: |
+          cd server
+          env npm_config_build_from_source=true npm rebuild better-sqlite3
+
+      - name: 🧪 Run the server unit suite (shard ${{ matrix.shard }}/2)
+        run: cd server && node ../scripts/test-runner/run-test-shard.mjs ${{ matrix.shard }}/2
+
+  client:
+    name: client (vitest ${{ matrix.shard }}/3) on the latest 24.x
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+
+    steps:
+      - name: 📥 Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: 📦 Setup Node.js (the latest 24.x, on purpose)
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          cache: npm
+          cache-dependency-path: |
+            client/package-lock.json
+          node-version: '24'
+          check-latest: true
+
+      - name: 🔢 Node under test
+        run: node --version
+
+      - name: 📚 Install client deps
+        run: cd client && "$GITHUB_WORKSPACE/scripts/ci-retry.sh" npm ci
+
+      - name: 🧪 Run the client unit suite (shard ${{ matrix.shard }}/3)
+        run: cd client && npm test -- --shard=${{ matrix.shard }}/3
+
+  alert:
+    name: open, update or close the issue
+    needs: [server, client]
+    if: ${{ always() && github.event_name == 'schedule' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      # Red when any job failed; green only when every job succeeded; a cancelled or skipped night changes nothing.
+      - name: 🔔 Issue « Node canary failing »
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          RESULTS: ${{ needs.server.result }} ${{ needs.client.result }}
+        run: |
+          title="Node canary failing"
+          # An open issue wins over a closed one; a closed one is reopened rather than duplicated.
+          found=$(gh issue list --state all --search "\"${title}\" in:title" --json number,state --jq 'sort_by(.state != "OPEN") | .[0] // empty | "\(.number) \(.state)"')
+          read -r number state <<< "$found"
+          if [[ " $RESULTS " == *" failure "* ]]; then
+            body="The daily Node canary failed on the latest 24.x (the version is printed in the run's « Node under test » step): ${RUN_URL}"
+            if [ -z "$number" ]; then
+              gh issue create --title "$title" --body "$body"
+            else
+              [ "$state" = "CLOSED" ] && gh issue reopen "$number"
+              gh issue comment "$number" --body "$body"
+            fi
+          elif [ "$RESULTS" = "success success" ] && [ "$state" = "OPEN" ]; then
+            gh issue close "$number" --comment "The Node canary is green again on the latest 24.x: ${RUN_URL}"
+          fi

@@ -191,15 +191,17 @@ reach `master` before it has proven it is stable.
 
 **D. Flakes**
 
-18. **A new test proves stability before merge (burn-in).** (Amended 2026-12-09: new files and new tests only, 2 replays,
-    blocking.) A PR job takes the test files the PR **adds**, and the tests it adds inside existing files (by test name,
-    `--test-name-pattern`), and replays them **2 times** after the normal run, each pass with a different seed: server in
-    its own process per file, client/guest `--sequence.shuffle` on a CPU-throttled pool (1 thread), e2e new specs
-    `--only-changed --repeat-each=2` (new specs only). A failure in either replay = red, with the seed printed. Modified
-    tests are not replayed (their flake risk is lower and the job stays under ≈ 2 min). Detection with the normal run
+18. **A new test proves stability before merge (burn-in).** (Amended 2026-12-09: new files only, 2 replays, blocking.)
+    A PR job takes the test files the PR **adds** (`git diff --diff-filter=A`) and replays them **2 times** after the
+    normal run: server in its own process per file (the two passes differ only by being fresh processes, `node --test`
+    has no shuffle), client/guest/studio `--sequence.shuffle.tests` with a different printed seed per pass on a
+    one-worker pool, e2e the added specs by explicit path with `--repeat-each=2`. A failure in either replay = red, with
+    the seed (when there is one) printed. Modified files and tests added inside an existing file are not replayed (their
+    flake risk is lower and the job stays under ≈ 2 min). Detection with the normal run
     included (3 passes): a 20 % flake is caught 49 % of the time, a 10 % flake 27 %, a 50 % flake 88 % — a filter against
     gross flakes, not a proof; the rest is rule 19.
-    > **Sans test** — planned: delivered by phase 1 of §10; that phase's PR replaces this marker by the citing test.
+    > **Tests** — `ci-workflow-hardening.unit.test.js` (« rule 18: a pull request job replays the ADDED test files twice… », « burn-in.mjs reads the files the diff ADDS »), `burn-in-selection.unit.test.js` (file selection per suite, seeds, commands).
+    > **Implementation note** (phase 1, 2026-12-09): `scripts/test-runner/burn-in.mjs` is the one script; `unit-tests.yml` job `burn-in` (pull requests only, `fetch-depth: 0`, blocking) lists the added files with `--list --github-output`, then installs and replays only the suites that have one; `e2e.yml` replays the added specs with `--repeat-each=2`. The server replay is the package's own `npm test` command with its globs replaced by the added files (same flags, preloads, reporters, one process per file) with no seed (the two passes are fresh processes); client, guest and studio replay `vitest run --maxWorkers=1 --sequence.shuffle.tests --sequence.seed=<seed>`. Seeds derive from `--seed`, else `GITHUB_RUN_ID`, and are printed with the reproduction command. Only added FILES are replayed (decided 2026-12-09), and only specs under `e2e/specs` (the smoke job's config): a spec added under `e2e/bare` is not replayed.
 
 19. **Zero tolerance, no quarantine.** A flaky test on `master` is fixed at its root or the PR that added it is reverted,
     the same day. Rationale: quarantine turns a rule into an unchecked rule (« une règle sans test est une règle non
@@ -268,7 +270,8 @@ reach `master` before it has proven it is stable.
     canary on the latest 24.x; Dependabot in monthly batches, Claude adding the plugin version bump; `npm run prepush` run
     by Claude before every push (a CLAUDE.md rule), no git hook; E2E zero tolerance with traces kept on failure (rule 17);
     no quarantine, no automatic re-run (rule 19).
-    > **Sans test** — planned: delivered by phase 1 of §10; that phase's PR replaces this marker by the citing test.
+    > **Tests** — `ci-workflow-hardening.unit.test.js` (« rule 28: every workflow but the canary takes Node from .nvmrc… », « node-canary.yml runs daily… », « Dependabot groups… »), `prepush-selection.unit.test.js` (plan, meta-test and E2E selection, summary and exit code).
+    > **Implementation note** (phase 1, 2026-12-09): every `setup-node` reads `node-version-file: .nvmrc`, none uses `check-latest`; `.nvmrc` is now `24.23.0` (it still said 22.22.2, a leftover of April, while CI ran Node 24 through `check-latest`: 24.23.0 is the version master's CI is green on today, 2026-12-09; the 12-01 reds came from the jump itself, not from 24.23.0 staying red, see `server-test-isolation.md`), and the README follows. `.github/workflows/node-canary.yml` runs daily (03:41 UTC) the server (2 shards) and client (3 shards) suites on the latest 24.x (`node-version: '24'` + `check-latest: true`, the only place), and opens, comments, reopens or closes one issue « Node canary failing » exactly as `plugin-removal.yml` does for its matrix; moving `.nvmrc` stays a deliberate change. `dependabot.yml`: the guest app, studio and control-plane server and client apps are `monthly`, one group per folder (minor and patch; a major still arrives alone); the root, `server/` and `client/` stay weekly. `npm run prepush` (`scripts/prepush.mjs`, no git hook; CLAUDE.md §5.1 step 5) runs in order, against `--base` (default `origin/master`) and the COMMITTED diff: the three gates (`check-spec-coverage --changed`, `check-plugin-versions`, `check-test-dates --strict`), `release-lockfile-root-versions.unit.test.js` (rule 58 of `self-update-and-releases.md`), the server tests that name a touched script / workflow / `.nvmrc` / Playwright config (`ci-workflow-hardening` always for those), and the E2E specs the branch touches (`--no-e2e` reports that step SKIPPED instead of dropping it); every step runs even after a red one, the summary lists them all, exit 1 if any is red. The local burn-in of added tests (§4.3 table) is `node scripts/test-runner/burn-in.mjs --base <ref>`, and `prepush` runs it after the meta tests and before the E2E step (skipped when no test file is added).
 
 **Edge cases:**
 - A test that must observe real elapsed time (watchdog, rate-limit window) → `world({ now: 'real' })` + the `// real-clock: <why>` comment (rule 27) + T2 cap.
@@ -322,6 +325,8 @@ No new UI component. No business logic moves to the client (§6.0 untouched).
 | `scripts/test-runner/` | `mutate-diff.mjs` | C | Rule 26 diff-scoped mutation |
 | `scripts/` | `check-test-clock.mjs` | C | Rule 27 gate |
 | `scripts/` | `prepush.mjs` (`npm run prepush`) | C | T0 guards + burn-in of added tests + affected e2e (run by Claude before every push and by the release skill; no git hook) |
+| `.github/workflows/` | `node-canary.yml` | C | Rule 28 daily Node canary (latest 24.x), one issue when red |
+| `.github/` | `dependabot.yml` | T | Rule 28 monthly batches, one group per app folder |
 | `.github/workflows/` | `unit-tests.yml` | T | Guards first job; template build step; burn-in job; npm cache + `npm ci` retry |
 | `.github/workflows/` | `nightly-clock-sweep.yml` | C | Rule 4 clock sweep + rule 12 each-test-alone sample |
 | `.github/workflows/` | `e2e.yml` | T | Browser cache, `install-deps` retry or Playwright container |
