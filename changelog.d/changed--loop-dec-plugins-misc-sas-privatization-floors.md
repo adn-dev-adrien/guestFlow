@@ -1,1 +1,0 @@
-- The sas and domain-privatization plugins ask for SDK 2.70.0, the core they rest on (history line of the home actions, composed-stay hooks): an older core no longer loads them.

@@ -1,1 +1,0 @@
-- The Infos screens of a lodging and of the bath print « Contacts » once instead of twice.

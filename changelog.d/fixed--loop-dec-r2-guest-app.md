@@ -1,1 +1,0 @@
-- Guest app: the WhatsApp link of a contact uses the international number (a French `06 …` or `00…` number no longer opens an invalid wa.me link); « Mon bain » words its free orders, closed shop and empty cart without stay wording; the farewell action reads « Infos pratiques » on both apps; a late-paid order states its delivery move once.

@@ -1,1 +1,0 @@
-- « Envoyer la confirmation » on a booking paid with a gift voucher while gift-vouchers is off no longer answers a 500: it sends the session's own confirmation. A refusal of the booking's owner answers 409 with its message, and a switched-off template is named generically (« Le modèle de l’e-mail est désactivé. »).

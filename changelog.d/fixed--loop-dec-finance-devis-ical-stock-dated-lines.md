@@ -1,1 +1,0 @@
-- A platform date change is no longer applied automatically when the stay's cots or stock lines are gone on the new nights, or when a bath session or option occurrence would fall outside them: it waits for the operator as a pending change.

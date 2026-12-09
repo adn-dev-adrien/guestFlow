@@ -1,1 +1,0 @@
-- A composed stay's percentage tourist tax now honours the stay discount, like each property's own fiche (nights' part only, surcharge never discounted): the stored tax, the devis PDF rows and the declaration split follow, and `POST /api/privatizations/quote` prices the stay discount (domain-privatization 1.6.4).
