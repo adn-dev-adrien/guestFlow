@@ -1,7 +1,11 @@
 {
   "id": "guest-app",
   "name": "Application clients",
+<<<<<<< HEAD
   "version": "1.23.6",
+=======
+  "version": "1.23.7",
+>>>>>>> origin/master
   "description": "L’application « Mon séjour » des clients : livret d’accueil, portail, Soliomap et boutique du séjour.",
   "icon": "door",
   "surfaces": [
@@ -23,6 +27,7 @@
   "guestflow": ">=3.10.0",
   "sdk": "^2.70.0",
   "changelog": {
+<<<<<<< HEAD
     "1.23.6": [
       "« Appeler » compose un numéro valide même saisi « +33 (0)6 … » ou « +33 06 … » ; un lien WhatsApp ne garde plus un 0 de trop après l’indicatif.",
       "Heure d’arrivée et déplacement du bain : « Nous contacter » affiche les contacts même quand la tuile « Urgences & contacts » est éteinte, et disparaît s’il n’y en a aucun.",
@@ -30,6 +35,14 @@
       "« Prolonger d’une heure » par carte : le lien de paiement expire 15 minutes avant la fin de la séance ; trop près de cette limite, seul « Régler sur place » reste proposé ; un paiement arrivé après l’heure limite est remboursé pour ce motif.",
       "Hors connexion dès la première visite : l’application s’ouvre et la carte « Venir au domaine » reste affichée.",
       "Studio : les textes qui renvoient à une page de GuestFlow disent « Paramètres › Établissement » ou « Paramètres › Intégrations » (et non « Réglages », nom d’un groupe du Studio) ; le lien Domotique ouvre l’onglet de l’accès au portail, et un connecteur coupé renvoie vers « Paramètres › Plugins ».",
+=======
+    "1.23.7": [
+      "Mise à jour mineure des bibliothèques du Studio, sans changement visible.",
+      "Demande le SDK 2.70.0 de GuestFlow."
+    ],
+    "1.23.6": [
+      "Mise à jour mineure des bibliothèques de l’app clients, sans changement visible.",
+>>>>>>> origin/master
       "Demande le SDK 2.70.0 de GuestFlow."
     ],
     "1.23.5": [

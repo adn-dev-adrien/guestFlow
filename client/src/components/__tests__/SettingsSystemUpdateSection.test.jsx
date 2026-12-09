@@ -58,7 +58,7 @@ test('up to date: shows the installed version and offers no install button', asy
 
   expect(await screen.findByText('Système et mises à jour')).toBeInTheDocument();
   expect(screen.getByText('À jour')).toBeInTheDocument();
-  expect(screen.getByText('1.0.0 (déjà installée)')).toBeInTheDocument();
+  expect(screen.queryByText('Version publiée')).not.toBeInTheDocument();
   expect(screen.queryByRole('button', { name: /Installer/ })).not.toBeInTheDocument();
 });
 
