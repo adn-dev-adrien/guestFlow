@@ -1190,6 +1190,19 @@ arrival.** Everything below is judged by the server; the apps render what it off
     old protocol, so the phone stays empty until the entry expires or the caches are emptied — accepted, nothing is lost and
     #1262 prevents it from recurring. The service worker is not involved: the guest worker only answers on the guest host, and
     passes navigations to the network first. Tests: `PhonePreview.handshake.test.jsx` (« the frame names its build »).
+117. **A first visit already opens offline** _(2026-12-09, loop December 2, guest-app-maps-sw-b1; completes rule 21)_. Every response of the server carries
+    `Vary: Origin` and the page's own CORS-mode requests (bundle, CSS, preloaded fonts) send an Origin the worker's precache requests (`install`, `warm`)
+    do not, so the worker looks the shell up with `ignoreVary` (same-name `/fonts`, `/img`, `/icons`, the page `/`, the hashed `/assets/*`): a hashed
+    name or a public file does not change with the Origin. The page's `warm` message also hands over the first reads of `/me`, `/lodging`, `/booklet…` and
+    `/places`, which the worker stored in the data cache (same-origin credentials, `Accept: application/json`) instead of dropping them; `/uploads` photos and the other
+    `/public/` paths stay out. So the install card, the shell and the « Venir au domaine » card (come-to-estate rule 10) hold after ONE visit. Not reproduced on WebKit
+    (whether it sends Origin on same-origin CORS-mode GETs decides the shell part there; the data part holds everywhere). Test: `apps/guest sw.first-visit.test.js` (2).
+118. **A closed shop speaks with one voice; a moved delivery says the chip's day** _(2026-12-09, loop December 2, guest-app-stay-b2 / -b5; completes rules 27, 104)_.
+    When the shop is closed for a stay (`open: false`, the departure complement collected: « La boutique est fermée. Bon retour chez vous ! »), the breakfast sheet
+    prints the server's `closedReason` like the product sheet, and the shop's bath card draws no « Dès votre arrivée » label under the closed banner (the old
+    pre-arrival words stay only when the server gives no reason). The « Livraison décalée … » notice (`orderLabels.movedNotice`, orders of a stay and of « Mon bain », the
+    arrival-hour move notes) says « à 20 h aujourd'hui » / « demain » when the new time falls today or tomorrow in Paris, like the delivery chip, and keeps
+    « au mar. 7 juil., 20 h » for any other day. Tests: `BreakfastSheet.closed-reason.test.jsx` (3), `guest-app-moved-notice-day.unit.test.js` (2).
 
 **Edge cases:**
 - Guest scans the La Granja poster while staying at L'Estiva → La Granja's visitor mode; their own stay opens

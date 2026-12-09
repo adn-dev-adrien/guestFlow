@@ -1,0 +1,1 @@
+- Guest app: the service worker looks the shell up ignoring `Vary: Origin` and keeps the first `/me` and `/lodging` reads, so the app opens offline after a single visit.

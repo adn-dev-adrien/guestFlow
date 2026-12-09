@@ -809,7 +809,7 @@ function buildOrdersController({
     const notices = [];
     if (order.status === 'awaiting_payment') notices.push(T.awaitingCard);
     if (order.status === 'paid_conflict') notices.push(T.conflict);
-    if (order.deliverMoved && ['paid', 'confirmed'].includes(order.status)) notices.push(order.deliverAt ? T.moved(labels.momentLabel(order.deliverAt, lang)) : T.movedNone);
+    if (order.deliverMoved && ['paid', 'confirmed'].includes(order.status)) notices.push(order.deliverAt ? labels.movedNotice(order.deliverAt, now(), lang) : T.movedNone);
     // Rule 73 — a stay moved under its order: the time is no longer inside the dates, the team replans it.
     if (!demoStay && ['paid', 'confirmed'].includes(order.status) && outsideStay(order, stay)) notices.push(T.reviewTime);
     // Edge case — the planning is the truth: a session of the order the operator moved or removed.
@@ -950,7 +950,7 @@ function buildOrdersController({
       const next = deliveryInstants({ stay, lodging, leadMinutes: lead, at }).find((ms) => ms >= arrival);
       if (next) {
         const moved = orders().setDelivery(order.id, new Date(next).toISOString());
-        notes.push({ orderId: order.id, text: T.moved(labels.momentLabel(moved.deliverAt, lang)) });
+        notes.push({ orderId: order.id, text: labels.movedNotice(moved.deliverAt, new Date(at), lang) });
       } else {
         notes.push({ orderId: order.id, text: T.arrivalLater });
       }

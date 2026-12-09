@@ -141,6 +141,6 @@ withShop('rule 41ter: a time moved at payment is stated once, by the « Livraiso
   assert.equal('movedNotice' in paid, false);
   assert.equal(paid.promise, null, 'the move is stated once, by the notice');
   const { time } = labels.parisMoment(paid.deliverAt);
-  assert.ok(paid.notices.some((n) => n.endsWith(`${labels.timeLabel(time)}`)), JSON.stringify(paid.notices));
+  assert.ok(paid.notices.some((n) => n.startsWith('Livraison décalée') && n.includes(labels.timeLabel(time))), JSON.stringify(paid.notices));
   assert.notEqual(paid.deliverAt, at);
 }, { card: true });
