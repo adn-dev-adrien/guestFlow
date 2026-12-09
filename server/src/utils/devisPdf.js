@@ -782,7 +782,7 @@ function renderDevisPdf(storedFull, storedSettings, quote, logoBytes) {
     }
     const { offered, billed: stored, real } = lineAmounts(opt);
     const folded = offered ? 0 : (foldedInto.get(Number(opt.optionId)) || 0);
-    foldedInto.delete(Number(opt.optionId));
+    if (!offered) foldedInto.delete(Number(opt.optionId));
     const billed = roundMoney(stored + folded);
     if (offered) {
       offeredLines.push({ name: optionLabelText, real });
