@@ -151,8 +151,21 @@ function createFicheModel({
     return [...listed, ...carried];
   }
 
+  /**
+   * Rules 4-6 of fiche-payment-coverage — what paid each line: the sale's payments (`paidByOf`, per line) and, for the session paid on the booking before its document existed
+   * (`legacy` line, rule 34), the booking's own payment as one entry `booking`.
+   */
+  function coverageOf(view, saleId, booking) {
+    const allocations = saleId ? core().paidByOf(saleId).map((paid) => ({ ...paid, paymentKey: `standalone-payment:${paid.paymentId}` })) : [];
+    const payment = booking && booking.paid ? booking.payment : null;
+    const extra = payment ? view.lines.filter((line) => line.legacy).map((line) => ({
+      lineRef: line.ref, amountCents: line.totalCents, paymentKey: 'booking', label: payment.label, paidAt: payment.paidAt,
+    })) : [];
+    return sdk.coreModule('paymentCoverage').coverageOf({ lines: view.lines, allocations, extra });
+  }
+
   // Rule 29 — the figures of the Résumé tarifaire, read off the sale document the visit shows (the stored one, or the quote of the session still to sell).
-  const summaryOf = (row, view) => summaryFigures({
+  const summaryOf = (row, view, coverage) => summaryFigures({
     lines: view.lines,
     totals: view.totals,
     vatByRate: view.vatByRate,
@@ -162,6 +175,7 @@ function createFicheModel({
       adjustCents: row.sessionAdjustCents, reductionPercent: row.sessionReductionPercent,
     },
     buckets: view.buckets,
+    coverage,
   });
 
   function resourceOf(row) {
@@ -195,7 +209,7 @@ function createFicheModel({
       resource: resourceOf(row),
       occupiedSlots: bookings ? bookings().getOccupiedSlots(row.resourceId, row.date) : [],
       options: view ? optionsOf(row, view.lines) : [],
-      summary: view ? summaryOf(row, view) : null,
+      summary: view ? summaryOf(row, view, coverageOf(view, saleId, booking || current)) : null,
       ledger: view ? buildVisitLedger({
         booking: row, document: { totals: view.totals, document: view.document }, payments, buckets: view.buckets, canAct: !row.noShowAt, reconciliationOf, paymentLink: view.paymentLink,
       }) : null,

@@ -94,6 +94,9 @@ function allocateCents(totalCents, weights) {
   return shares;
 }
 
+// A price in euros with `cents` taken off, to the cent (the stay discount line comes off `finalPrice`: devis-discount-line rule 6).
+const takeOffCents = (euros, cents) => fromCents(toCents(euros) - cents);
+
 // French money / percentage for the server-phrased captions (« 1 234,56 € », « 5,00 % »).
 const NBSP = '\u00a0';
 
@@ -118,5 +121,5 @@ const eurosWithSpaces = (cents) => {
 module.exports = {
   roundMoney, roundMoneyOrZero, roundMoneyStrict, roundMoneyEpsilon, roundMoneyFixed, roundHalfAway, sumMoney,
   toCents, toCentsOrZero, toCentsStrict, roundedToCents, fromCents, fromCentsStrict, fromCentsRounded, parseFrenchCents, parseFrenchEuros,
-  parseIntegerCents, allocateCents, NBSP, frenchNumber, frenchEuros, frenchPercent, eurosWithSpaces,
+  parseIntegerCents, allocateCents, takeOffCents, NBSP, frenchNumber, frenchEuros, frenchPercent, eurosWithSpaces,
 };

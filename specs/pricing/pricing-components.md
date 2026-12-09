@@ -360,6 +360,11 @@ detail in the fiche and in both SAS — without ever re-pricing the nights.
     > what is stored: a discount never lowers a stored total), `discountCents` (its own, rule 39) and `stayDiscountShareCents`;
     > its `totalPrice` is what is due. A quote with no such discount carries no new key on its lines. `discountAmount` counts the
     > extras' discount. The tourist-tax base and the cancellation-insurance base still follow the `nights` discount only.
+    > **Delivered by `devis-discount-line`** (the operator's stay discount as a line of its own): `{ percent | amount }` on the base `all` (accommodation after « Prix
+    > ajusté » and the legacy percentage, the extra-guest supplement, the paid not offered lines sold with the stay; never the tourist tax, never a shop or SAS sale),
+    > typed on the fiche beside the legacy « Réduction (%) » and judged by `discounts.validateStayDiscount` (percent `0 < v ≤ 100`, amount `0 < v ≤ base`, two decimals,
+    > refused never clamped). The STAY DISCOUNT step shares it in cents (`allocateDiscount`, rule 40) and VAT is cut on each family's net share; `finalPrice` is net, the
+    > quote carries `stayDiscount` / `stayDiscountError` only when the stay has one. See `specs/devis/devis-discount-line.md`.
 17. **"Inside the platform price" is a declared line fact, not a routing guess.** A line is either part of
     the platform gross (`collectAt = 'platform'`, set by the intake or the operator at booking time) or not.
     PLATFORM PRICE back-solves the accommodation as `brut − extra guests in brut − Σ platform lines −

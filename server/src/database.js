@@ -85,6 +85,15 @@ if (!db.prepare('PRAGMA table_info(reservations)').all().some((c) => c.name === 
   db.exec('ALTER TABLE reservations ADD COLUMN earlyArrivalDueTime TEXT');
 }
 
+// specs/devis/devis-discount-line.md rule 1 — the one stay discount (`percent` | `amount`, its value, an optional label), NULL when the stay has none.
+// `stayDiscountAmount` (TTC taken off, to the cent) and `stayDiscountShares` (JSON { accommodation, options, resources }, summing to the amount) are what a save
+// persists of its money (rule 7); NULL while the stay has no discount.
+for (const [column, type] of [['stayDiscountMode', 'TEXT'], ['stayDiscountValue', 'REAL'], ['stayDiscountLabel', 'TEXT'], ['stayDiscountAmount', 'REAL'], ['stayDiscountShares', 'TEXT']]) {
+  if (!db.prepare('PRAGMA table_info(reservations)').all().some((c) => c.name === column)) {
+    db.exec(`ALTER TABLE reservations ADD COLUMN ${column} ${type}`);
+  }
+}
+
 // specs/platforms/ical-date-change-auto-approval.md §5 — « Montants à mettre à jour » rides on the drift row: NULL while the
 // stay's platform amounts are still to update. Past approvals are backfilled with their own acknowledgement so they do not flood the alert.
 if (!db.prepare('PRAGMA table_info(ical_date_drift_alerts)').all().some((c) => c.name === 'amountsUpdatedAt')) {

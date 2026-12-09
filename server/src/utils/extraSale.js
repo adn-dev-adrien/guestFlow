@@ -39,6 +39,7 @@ const {
   storedBody, optionRows, composedScope, mergeOrderLines, personsRefusal, remainderByKey, deltaOf,
 } = require('./stayOrderLines');
 const { toCents, roundMoneyOrZero } = require('./pricing/money');
+const { storedStayDiscount } = require('./stayDiscountStored');
 const { extraLineKey, numberedLabel, settledByKey, isPricedCustomLine } = require('./pricing/storedLines');
 const { parseNotes } = require('./midStayExtras');
 const { syncStay: syncAllocations } = require('./paymentAllocationsSync');
@@ -541,6 +542,7 @@ function saleDetailOfAt(reservationId, now = new Date()) {
     vatClassOf: (line, kind) => extraSalesModel().vatClassOf(line, kind),
     stored: {
       finalCents: toCents(row.finalPrice),
+      stayDiscountExtrasCents: (storedStayDiscount(row) || { extrasCents: 0 }).extrasCents,
       touristTaxCents: toCents(row.touristTaxTotal),
       planCents: storedPlanBucketCents(row),
       arrivalCents: toCents(row.complementAmount),

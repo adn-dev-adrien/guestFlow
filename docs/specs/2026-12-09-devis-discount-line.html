@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Réduction sur le devis — spec à valider</title>
+<meta name="claude:search" content="Résumé interactif d'une spec : une ligne de réduction en pourcentage ou en euros sur un devis d'hébergement. On saisit la réduction, le résumé tarifaire et un aperçu de devis PDF se recalculent, la saisie invalide est refusée. Cinq questions à choix multiple génèrent un résumé à copier.">
+<style>
+  :root {
+    --fir: #2F5D46; --fir-dark: #214131; --honey: #C99038;
+    --paper: #F8F5EF; --white: #FFF; --ink: #27251F; --muted: #6E6A5E;
+    --divider: rgba(60,54,36,.1); --success: #3E7D54; --success-soft: rgba(62,125,84,.12);
+    --error: #A8433A; --error-soft: rgba(168,67,58,.1); --warning: #8F6A1D; --warning-soft: rgba(201,144,56,.14);
+    --shadow: 0 3px 16px rgba(60,54,36,.09); --r: 14px;
+    --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    --serif: "Source Serif 4", "Iowan Old Style", Georgia, serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.5 var(--sans); -webkit-text-size-adjust: 100%; }
+  main { max-width: 1240px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font: 600 1.6rem/1.2 var(--serif); margin: 0 0 4px; }
+  h2 { font: 600 1.3rem/1.25 var(--serif); margin: 0 0 12px; }
+  h3 { font: 600 1rem/1.35 var(--sans); margin: 0 0 8px; }
+  p { margin: 0 0 8px; max-width: 75ch; }
+  .muted { color: var(--muted); }
+  .small { font-size: .82rem; }
+  .num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .card { background: var(--white); border-radius: var(--r); box-shadow: var(--shadow); padding: 16px; margin-bottom: 24px; }
+  @media (min-width: 600px) { .card { padding: 20px 24px; } main { padding: 32px 24px 80px; } }
+  .lede { margin-bottom: 24px; }
+  .jump { display: inline-flex; align-items: center; min-height: 44px; color: var(--fir); font-weight: 600; text-decoration: none; }
+
+  /* Résumé */
+  .digest { display: grid; gap: 12px; grid-template-columns: 1fr; }
+  @media (min-width: 700px) { .digest { grid-template-columns: 1fr 1fr; } }
+  .digest div { border: 1px solid var(--divider); border-radius: var(--r); padding: 12px 14px; }
+  .digest h3 { font-size: .74rem; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); }
+  .digest ul { margin: 0; padding-left: 18px; }
+  .digest li { margin-bottom: 4px; }
+
+  /* Scenario switch */
+  .seg { display: inline-flex; border: 1px solid var(--divider); border-radius: 999px; padding: 3px; background: var(--paper); flex-wrap: wrap; gap: 2px; }
+  .seg button { border: 0; background: transparent; color: var(--muted); font: 500 .9rem var(--sans); padding: 0 14px; min-height: 40px; border-radius: 999px; cursor: pointer; transition: background-color .15s ease-out, color .15s ease-out; }
+  .seg button[aria-pressed="true"] { background: var(--white); color: var(--fir); font-weight: 600; box-shadow: 0 1px 2px rgba(39,37,31,.08); }
+  .seg button:focus-visible, .toggle button:focus-visible, input:focus-visible, .choice input:focus-visible + span, .btn:focus-visible { outline: 2px solid var(--fir); outline-offset: 2px; }
+
+  /* Fiche mock */
+  .fiche { display: grid; gap: 16px; grid-template-columns: 1fr; margin-top: 16px; }
+  @media (min-width: 900px) { .fiche { grid-template-columns: 1.1fr .9fr; align-items: start; } }
+  .panel { border: 1px solid var(--divider); border-radius: var(--r); padding: 16px; background: var(--white); }
+  .row { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; padding: 3px 0; }
+  .row .lbl { color: var(--muted); font-size: .875rem; }
+  .row .amt { font-size: .875rem; font-weight: 600; }
+  .row.sub .lbl, .row.sub .amt { font-size: .8rem; font-weight: 400; }
+  .row.disc .lbl, .row.disc .amt { color: var(--success); font-weight: 600; }
+  .row.total { border-top: 1px solid var(--divider); margin-top: 8px; padding-top: 10px; }
+  .row.total .lbl, .row.total .amt { color: var(--fir); font-weight: 700; font-size: .95rem; }
+  .hr { height: 1px; background: var(--divider); margin: 8px 0; }
+  .offered { font-size: .75rem; color: var(--success); font-weight: 600; margin-right: 6px; }
+
+  .field { position: relative; margin-top: 12px; }
+  .field label { position: absolute; top: -8px; left: 10px; padding: 0 4px; background: var(--white); font-size: .75rem; color: var(--muted); }
+  .field input { width: 100%; font: 400 1rem var(--sans); font-variant-numeric: tabular-nums; color: var(--ink); border: 1px solid rgba(60,54,36,.28); border-radius: 10px; padding: 12px 12px; min-height: 44px; background: var(--white); }
+  .field input:hover { border-color: var(--ink); }
+  .field.err input { border-color: var(--error); }
+  .field.err label { color: var(--error); }
+  .helper { font-size: .78rem; color: var(--muted); margin: 4px 2px 0; min-height: 1.2em; }
+  .field.err + .helper { color: var(--error); }
+  .disc-grid { display: grid; gap: 4px 12px; grid-template-columns: 1fr; }
+  @media (min-width: 600px) { .disc-grid { grid-template-columns: auto 1fr; align-items: start; } .disc-grid .lab { grid-column: 1 / -1; } }
+  .toggle { justify-self: start; display: inline-flex; border: 1px solid rgba(60,54,36,.28); border-radius: 10px; overflow: hidden; margin-top: 12px; }
+  .toggle button { border: 0; border-right: 1px solid rgba(60,54,36,.28); background: var(--white); min-width: 52px; min-height: 44px; font: 600 1rem var(--sans); color: var(--muted); cursor: pointer; transition: background-color .15s ease-out, color .15s ease-out; }
+  .toggle button:last-child { border-right: 0; }
+  .toggle button[aria-pressed="true"] { background: rgba(47,93,70,.1); color: var(--fir); }
+  .note { font-size: .82rem; color: var(--muted); border: 1px solid var(--divider); border-radius: 10px; padding: 10px 12px; margin-top: 10px; background: var(--paper); }
+  .oldfield input { color: var(--muted); background: var(--paper); }
+  .tag { display: inline-block; font-size: .72rem; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: var(--warning-soft); color: var(--warning); vertical-align: middle; margin-left: 6px; }
+
+  /* PDF mock */
+  .pdf-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; margin-top: 16px; border-radius: 6px; }
+  .pdf { min-width: 560px; max-width: 760px; margin: 0 auto; background: #fff; border: 1px solid var(--divider); box-shadow: 0 2px 10px rgba(60,54,36,.07); padding: 28px 30px 30px; font: 12.5px/1.45 var(--sans); color: #222; }
+  .pdf .head { display: flex; justify-content: space-between; border-bottom: 2px solid var(--fir); padding-bottom: 10px; margin-bottom: 14px; }
+  .pdf .head b { font: 700 15px var(--serif); color: var(--fir); }
+  .pdf table { width: 100%; border-collapse: collapse; }
+  .pdf th { background: var(--fir); color: #fff; font-weight: 600; text-align: left; padding: 6px 6px; font-size: 12px; }
+  .pdf td { padding: 6px 6px; border-bottom: 1px solid #eee; vertical-align: top; }
+  .pdf tbody tr:nth-child(even) td { background: #f7f7f5; }
+  .pdf .r { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .pdf .c { text-align: center; }
+  .pdf .badge { display: block; font-size: 12px; font-weight: 700; color: var(--success); letter-spacing: .04em; }
+  .pdf tr.pdisc td { font-weight: 600; }
+  .pdf tr.pdisc td.r:last-child { color: var(--fir); }
+  .pdf .totals { margin-left: auto; width: 300px; margin-top: 12px; }
+  .pdf .totals .t { display: flex; justify-content: space-between; padding: 3px 4px; color: #444; }
+  .pdf .totals .t.pdisc { color: var(--fir); font-weight: 600; }
+  .pdf .totals .grand { background: var(--fir); color: #fff; font-weight: 700; padding: 7px 8px; margin-top: 6px; display: flex; justify-content: space-between; }
+  .pdf .tiny { font-size: 12px; color: #595959; text-align: right; margin-top: -2px; }
+  @media (max-width: 599px) { .pdf { min-width: 0; padding: 16px; } .pdf .hx { display: none; } .pdf .totals { width: 100%; } .pdf .head { flex-direction: column; gap: 4px; } }
+  .flash { animation: flash .9s ease-out; }
+  @keyframes flash { from { background: rgba(201,144,56,.28); } to { background: transparent; } }
+  @media (prefers-reduced-motion: reduce) { .flash { animation: none; } * { transition: none !important; } }
+
+  /* Questions */
+  .q { border-top: 1px solid var(--divider); padding: 14px 0; }
+  .q:first-of-type { border-top: 0; }
+  .q p.why { font-size: .85rem; color: var(--muted); }
+  .choice { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--divider); border-radius: 10px; margin-top: 8px; cursor: pointer; min-height: 44px; transition: border-color .15s ease-out, background-color .15s ease-out; }
+  .choice:has(input:checked) { border-color: var(--fir); background: rgba(47,93,70,.06); }
+  .choice input { margin-top: 3px; accent-color: var(--fir); width: 18px; height: 18px; flex: none; }
+  .choice b { font-weight: 600; }
+  .choice small { display: block; color: var(--muted); font-size: .8rem; margin-top: 2px; }
+  .reco { font-size: .7rem; font-weight: 600; color: var(--success); background: var(--success-soft); border-radius: 999px; padding: 1px 7px; margin-left: 4px; white-space: nowrap; }
+  textarea { width: 100%; min-height: 160px; font: .85rem/1.5 ui-monospace, Menlo, monospace; border: 1px solid var(--divider); border-radius: 10px; padding: 10px; background: var(--paper); color: var(--ink); resize: vertical; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 20px; border: 0; border-radius: 10px; background: var(--fir); color: #fff; font: 600 .95rem var(--sans); cursor: pointer; margin-top: 10px; }
+  @media (max-width: 599px) { .btn { width: 100%; } }
+  .copied { font-size: .82rem; color: var(--success); margin-left: 10px; }
+</style>
+</head>
+<body>
+<main>
+  <header class="lede">
+    <h1>Réduction sur le devis</h1>
+    <p class="muted">Spec à valider · <span class="num">09/12/2026</span> · <code>specs/devis/devis-discount-line.md</code></p>
+    <a class="jump" href="#questions">↓ Aller aux 5 questions</a>
+  </header>
+
+  <section class="card">
+    <h2>En bref</h2>
+    <div class="digest">
+      <div>
+        <h3>Constat</h3>
+        <ul>
+          <li>La seule réduction possible aujourd'hui est un <b>%</b> sur l'<b>hébergement</b> (« Réduction (%) » dans Finance). Elle se lit sur le PDF comme un prix barré + « RÉDUCTION LOGEMENT 10 % » sur la ligne d'hébergement.</li>
+          <li>Pas de montant en euros, rien sur les options et ressources, pas de ligne à part.</li>
+          <li>Le moteur de prix l'avait prévu (réduction en % ou en €, sur tout le séjour) mais l'avait laissé pour plus tard.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Proposition</h3>
+        <ul>
+          <li>Une <b>réduction sur le séjour</b> : <b>%</b> ou <b>€</b>, un libellé facultatif.</li>
+          <li>Elle s'applique à l'hébergement + options + ressources payantes, <b>jamais à la taxe de séjour</b>.</li>
+          <li>Elle apparaît en <b>négatif, à part</b> : avant le total dans le résumé tarifaire, en <b>dernière ligne</b> du tableau du PDF (FR et EN).</li>
+          <li>Le total, l'acompte, le solde et la finance partent du prix réduit : calculé par le serveur.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>On ne fait pas</h3>
+        <ul>
+          <li>Séjours plateforme : le prix est celui de la plateforme, pas de réduction.</li>
+          <li>Codes promo sur le site de réservation.</li>
+          <li>Plusieurs réductions sur un même séjour (une seule ligne).</li>
+          <li>Les gestes par ligne (« Offert », prix ajusté) restent tels quels.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Risques</h3>
+        <ul>
+          <li>Ajoutée sur une réservation <b>déjà payée</b>, la réduction peut faire passer le total sous l'encaissé : la fiche affiche alors le trop-perçu à rembourser, comme aujourd'hui.</li>
+          <li>Compta : la réduction est répartie au prorata sur hébergement / options / ressources (une seule TVA, pas d'écart). Le chiffre par catégorie baisse en proportion.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Sur la fiche</h2>
+    <p class="muted small">Tapez une valeur, passez de % à €, essayez 120 % ou 5 000 € : la saisie invalide est refusée sur le champ. Les réponses aux questions plus bas modifient la maquette.</p>
+    <div class="seg" role="group" aria-label="Type de séjour">
+      <button type="button" data-scn="direct" aria-pressed="true">Devis direct</button>
+      <button type="button" data-scn="platform" aria-pressed="false">Réservation plateforme</button>
+    </div>
+
+    <div class="fiche">
+      <div class="panel">
+        <h3>Finance</h3>
+        <div id="old-field" class="field oldfield" hidden>
+          <label for="old">Réduction hébergement (%)</label>
+          <input id="old" value="0" disabled>
+        </div>
+        <p id="old-note" class="helper"></p>
+
+        <div id="disc-block">
+          <h3 style="margin-top:12px">Réduction sur le séjour</h3>
+          <div class="disc-grid">
+            <div class="toggle" role="group" aria-label="Type de réduction">
+              <button type="button" data-mode="percent" aria-pressed="true" aria-label="En pourcentage">%</button>
+              <button type="button" data-mode="amount" aria-pressed="false" aria-label="En euros">€</button>
+            </div>
+            <div>
+              <div class="field" id="val-field">
+                <label for="val" id="val-label">Réduction (%)</label>
+                <input id="val" inputmode="decimal" autocomplete="off" value="10">
+              </div>
+              <p class="helper" id="val-helper"></p>
+            </div>
+            <div class="lab" id="label-wrap">
+              <div class="field">
+                <label for="lab">Libellé (facultatif)</label>
+                <input id="lab" placeholder="Réduction" autocomplete="off">
+              </div>
+              <p class="helper">Imprimé sur le devis. Vide : « Réduction ».</p>
+            </div>
+          </div>
+        </div>
+        <div id="platform-note" class="note" hidden>Pas de réduction sur un séjour plateforme : le prix est celui de la plateforme.</div>
+      </div>
+
+      <div class="panel" aria-live="polite">
+        <h3>Résumé tarifaire</h3>
+        <p class="muted small" style="margin-top:-4px">Gîte de la Granja</p>
+        <div class="row"><span class="lbl">Prix hébergement <span class="muted small">(7 nuits)</span></span><span class="amt num" id="s-acc"></span></div>
+        <div class="hr"></div>
+        <div class="row"><span class="lbl">Linge de lit (4 pers.)</span><span class="amt num">60,00 €</span></div>
+        <div class="row"><span class="lbl">Ménage de fin de séjour</span><span class="amt num">80,00 €</span></div>
+        <div class="row"><span class="lbl">Bain nordique — 1 séance</span><span class="amt num">65,00 €</span></div>
+        <div class="row"><span class="lbl">Bois pour le poêle</span><span class="amt num"><span class="offered">✓ Offert</span>0,00 €</span></div>
+        <div class="hr"></div>
+        <div class="row"><span class="lbl">Taxe de séjour</span><span class="amt num">15,40 €</span></div>
+        <div class="row sub"><span class="lbl">TVA 10 % sur <span id="s-vatbase"></span></span><span class="amt num" id="s-vat"></span></div>
+        <div class="row disc" id="s-disc-row"><span class="lbl" id="s-disc-lbl"></span><span class="amt num" id="s-disc"></span></div>
+        <div class="row total"><span class="lbl">Total du séjour</span><span class="amt num" id="s-total"></span></div>
+        <div class="hr"></div>
+        <div class="row"><span class="lbl">Acompte (30 %)</span><span class="amt num" id="s-dep"></span></div>
+        <div class="row"><span class="lbl">Solde</span><span class="amt num" id="s-bal"></span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Dans le devis PDF</h2>
+    <p class="muted small">Même saisie que ci-dessus. Sur téléphone, les colonnes Qté, Prix HT et TVA sont masquées ici (pas dans le vrai PDF).</p>
+    <div class="pdf-wrap">
+      <div class="pdf" id="pdf">
+        <div class="head"><b>Domaine Solio</b><span>DEVIS D-2026-041 · <span class="num">09/12/2026</span></span></div>
+        <table>
+          <thead><tr><th style="width:48%">Désignation</th><th class="c hx">Qté</th><th class="r hx">Prix HT</th><th class="c hx">TVA</th><th class="r">Total TTC</th></tr></thead>
+          <tbody id="pdf-rows"></tbody>
+        </table>
+        <div class="totals" id="pdf-totals"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" id="questions">
+    <h2>Les 5 questions</h2>
+
+    <div class="q" data-q="scope">
+      <h3>1. Sur quoi porte la réduction ?</h3>
+      <label class="choice"><input type="radio" name="scope" value="all" checked><span><b>Tout le séjour hors taxe de séjour</b> <span class="reco">Recommandé</span><small>Hébergement + options + ressources payantes. Les lignes offertes et la taxe de séjour ne bougent pas. C'est ce que prévoyait le moteur de prix.</small></span></label>
+      <label class="choice"><input type="radio" name="scope" value="nights"><span><b>L'hébergement seulement</b><small>Comme le % d'aujourd'hui, mais en ligne à part et aussi en euros.</small></span></label>
+    </div>
+
+    <div class="q" data-q="old">
+      <h3>2. Que devient l'actuel « Réduction (%) » de l'hébergement ?</h3>
+      <label class="choice"><input type="radio" name="old" value="replace" checked><span><b>Remplacé par la nouvelle ligne</b> <span class="reco">Recommandé</span><small>Le champ disparaît. Un séjour qui l'utilise déjà garde son prix et son affichage, et le champ reste visible sur ce séjour seulement jusqu'à ce qu'on le remette à 0.</small></span></label>
+      <label class="choice"><input type="radio" name="old" value="keep"><span><b>Gardé à côté de la nouvelle ligne</b><small>Deux réductions possibles sur un même séjour.</small></span></label>
+      <label class="choice"><input type="radio" name="old" value="convert"><span><b>Converti en ligne de réduction</b><small>Les séjours existants passent du % hébergement à une ligne en euros du même montant : même total, affichage du PDF changé.</small></span></label>
+    </div>
+
+    <div class="q" data-q="label">
+      <h3>3. Le libellé de la ligne</h3>
+      <label class="choice"><input type="radio" name="label" value="free" checked><span><b>Libre, « Réduction » par défaut</b> <span class="reco">Recommandé</span><small>Ex. « Remise fidélité ». En % le taux s'ajoute : « Remise fidélité (10 %) ». Traduit « Discount » sur un devis en anglais quand il est vide.</small></span></label>
+      <label class="choice"><input type="radio" name="label" value="fixed"><span><b>Toujours « Réduction »</b><small>Pas de champ libellé.</small></span></label>
+    </div>
+
+    <div class="q" data-q="pdf">
+      <h3>4. Où dans le PDF ?</h3>
+      <label class="choice"><input type="radio" name="pdf" value="table"><span><b>Dernière ligne du tableau</b> <span class="reco">Recommandé</span><small>Avant les sous-totaux, qui sont donc déjà réduits ; la taxe de séjour vient après, on voit qu'elle n'est pas réduite.</small></span></label>
+      <label class="choice"><input type="radio" name="pdf" value="totals" checked><span><b>Dans le bloc des totaux, juste avant TOTAL TTC</b><small>Sous la taxe de séjour ; les sous-totaux HT/TTC restent avant réduction.</small></span></label>
+    </div>
+
+    <div class="q" data-q="resa">
+      <h3>5. Sur une réservation</h3>
+      <label class="choice"><input type="radio" name="resa" value="both" checked><span><b>Aussi sur une réservation directe</b> <span class="reco">Recommandé</span><small>Devis et réservation partagent la même fiche : le devis accepté garde sa réduction, modifiable ensuite.</small></span></label>
+      <label class="choice"><input type="radio" name="resa" value="devis"><span><b>Devis seulement</b><small>Le devis accepté garde sa réduction, mais en lecture seule sur la réservation.</small></span></label>
+    </div>
+
+    <h3 style="margin-top:16px">Mes choix, à coller dans la conversation</h3>
+    <textarea id="summary" readonly aria-label="Résumé des choix"></textarea>
+    <div><button class="btn" type="button" id="copy">Copier</button><span class="copied" id="copied" hidden>Copié</span></div>
+  </section>
+</main>
+
+<script>
+(() => {
+  const ACC = 840, LINES = [
+    { label: 'Linge de lit (4 pers.)', qty: '1', ttc: 60 },
+    { label: 'Ménage de fin de séjour', qty: '1', ttc: 80 },
+    { label: 'Bain nordique — 1 séance', qty: '1', ttc: 65 },
+  ];
+  const TAX = 15.40, VAT = 10, DEPOSIT = 30;
+  const state = { scn: 'direct', mode: 'percent', raw: '10', label: '' };
+  const $ = (id) => document.getElementById(id);
+  const fmt = (n) => new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' }).format(n);
+  const neg = (n) => '− ' + fmt(Math.abs(n));
+  const round = (n) => Math.round((n + Number.EPSILON) * 100) / 100;
+  const ans = (name) => document.querySelector(`input[name="${name}"]:checked`).value;
+  const pct = (p) => String(p).replace('.', ',') + ' %';
+
+  function base() {
+    const extras = LINES.reduce((s, l) => s + l.ttc, 0);
+    return ans('scope') === 'nights' ? ACC : ACC + extras;
+  }
+
+  function parse() {
+    const raw = state.raw.trim().replace(/\s/g, '').replace(',', '.');
+    if (raw === '') return { value: 0 };
+    if (!/^\d+(\.\d{1,2})?$/.test(raw)) return { error: 'Saisissez un nombre positif, deux décimales au plus.' };
+    const v = Number(raw);
+    if (state.mode === 'percent' && v > 100) return { error: 'Au plus 100 %.' };
+    if (state.mode === 'amount' && v > base()) return { error: `Au plus ${fmt(base())}, le montant ${ans('scope') === 'nights' ? "de l'hébergement" : 'du séjour hors taxe de séjour'}.` };
+    return { value: v };
+  }
+
+  function discount() {
+    if (state.scn === 'platform') return 0;
+    const p = parse();
+    if (p.error || !p.value) return 0;
+    return state.mode === 'percent' ? round(base() * p.value / 100) : round(p.value);
+  }
+
+  function discountLabel(v) {
+    const name = ans('label') === 'free' && state.label.trim() ? state.label.trim() : 'Réduction';
+    return state.mode === 'percent' ? `${name} (${pct(v)})` : name;
+  }
+
+  function render() {
+    const p = parse();
+    const d = discount();
+    const extras = LINES.reduce((s, l) => s + l.ttc, 0);
+    const stay = round(ACC + extras - d);
+    const total = round(stay + TAX);
+    const ht = round(stay / (1 + VAT / 100));
+
+    // Fiche
+    const platform = state.scn === 'platform';
+    $('disc-block').hidden = platform;
+    $('platform-note').hidden = !platform;
+    $('label-wrap').hidden = ans('label') !== 'free';
+    const old = ans('old');
+    $('old-field').hidden = old !== 'keep' || platform;
+    $('old-note').textContent = old === 'replace' && !platform ? 'Le champ « Réduction (%) » de l\'hébergement n\'apparaît plus.' : '';
+    $('val-label').textContent = state.mode === 'percent' ? 'Réduction (%)' : 'Réduction (€)';
+    const f = $('val-field');
+    f.classList.toggle('err', Boolean(p.error) && !platform);
+    $('val-helper').textContent = p.error ? p.error
+      : d > 0 ? `${neg(d)} sur ${fmt(base())}${ans('scope') === 'nights' ? " d'hébergement" : ''}` : 'Vide : pas de réduction.';
+
+    $('s-acc').textContent = fmt(ACC);
+    $('s-vatbase').textContent = fmt(ht);
+    $('s-vat').textContent = fmt(round(stay - ht));
+    $('s-disc-row').hidden = d === 0;
+    $('s-disc-lbl').textContent = d ? discountLabel(p.value) : '';
+    $('s-disc').textContent = d ? neg(d) : '';
+    $('s-total').textContent = fmt(total);
+    const dep = round(total * DEPOSIT / 100);
+    $('s-dep').textContent = fmt(dep);
+    $('s-bal').textContent = fmt(round(total - dep));
+
+    // PDF
+    const htOf = (ttc) => fmt(round(ttc / (1 + VAT / 100)));
+    const row = (desc, qty, ttc, cls = '', badge = '') =>
+      `<tr class="${cls}"><td>${badge ? `<span class="badge">${badge}</span>` : ''}${desc}</td><td class="c hx">${qty}</td><td class="r hx">${ttc < 0 ? neg(ttc / (1 + VAT / 100)) : htOf(ttc)}</td><td class="c hx">${VAT} %</td><td class="r">${ttc < 0 ? neg(ttc) : fmt(ttc)}</td></tr>`;
+    let rows = row('Hébergement — 7 nuits (Haute saison)', '7', ACC);
+    LINES.forEach((l) => { rows += row(l.label, l.qty, l.ttc); });
+    rows += row('Bois pour le poêle', '', 0, '', 'OFFERT AVEC LE SÉJOUR');
+    const inTable = ans('pdf') === 'table';
+    if (d && inTable) rows += row(discountLabel(p.value), '', -d, 'pdisc flash');
+    $('pdf-rows').innerHTML = rows;
+
+    const subTtc = inTable ? stay : round(ACC + extras);
+    const subHt = round(subTtc / (1 + VAT / 100));
+    let tot = `<div class="t"><span>Sous-total HT</span><span class="num">${fmt(subHt)}</span></div>`
+      + `<div class="t"><span>Sous-total TTC</span><span class="num">${fmt(subTtc)}</span></div>`
+      + `<div class="t"><span>Taxe de séjour</span><span class="num">${fmt(TAX)}</span></div>`
+      + `<div class="tiny">2 pers. × 7 nuits × 1,10 € / pers./nuit</div>`;
+    if (d && !inTable) tot += `<div class="t pdisc flash"><span>${discountLabel(p.value)}</span><span class="num">${neg(d)}</span></div>`;
+    tot += `<div class="grand"><span>TOTAL TTC</span><span class="num">${fmt(total)}</span></div>`;
+    $('pdf-totals').innerHTML = tot;
+
+    summary();
+  }
+
+  function summary() {
+    const text = (name) => {
+      const input = document.querySelector(`input[name="${name}"]:checked`);
+      return input.closest('label').querySelector('b').textContent;
+    };
+    $('summary').value = [
+      'Réduction sur le devis — mes choix',
+      `1. Base : ${text('scope')}`,
+      `2. Ancien « Réduction (%) » : ${text('old')}`,
+      `3. Libellé : ${text('label')}`,
+      `4. Place dans le PDF : ${text('pdf')}`,
+      `5. Réservation : ${text('resa')}`,
+    ].join('\n');
+  }
+
+  document.querySelectorAll('[data-scn]').forEach((b) => b.addEventListener('click', () => {
+    state.scn = b.dataset.scn;
+    document.querySelectorAll('[data-scn]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    render();
+  }));
+  document.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => {
+    if (state.mode === b.dataset.mode) return;
+    state.mode = b.dataset.mode;
+    document.querySelectorAll('[data-mode]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    state.raw = state.mode === 'percent' ? '10' : '100';
+    $('val').value = state.raw;
+    render();
+    $('val').focus();
+  }));
+  $('val').addEventListener('input', (e) => { state.raw = e.target.value; render(); });
+  $('lab').addEventListener('input', (e) => { state.label = e.target.value; render(); });
+  document.querySelectorAll('.q input').forEach((i) => i.addEventListener('change', render));
+  $('copy').addEventListener('click', async () => {
+    const t = $('summary');
+    try { await navigator.clipboard.writeText(t.value); } catch { t.select(); document.execCommand('copy'); }
+    $('copied').hidden = false;
+    setTimeout(() => { $('copied').hidden = true; }, 2000);
+  });
+  render();
+})();
+</script>
+</body>
+</html>

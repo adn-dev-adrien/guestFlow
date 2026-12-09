@@ -174,7 +174,7 @@ change; each lodging and each bath switches the « Venir au domaine » card on o
 | utils | `server/src/utils/settingsResponse.js` | T | `company.arrivalName`, `company.googlePlaceId`, `company.guestContacts` |
 | core studio | `server/src/studio/lodgingSubject.js` | T | « Contacts d'urgence » section → `readOnly` « Contacts » with link (rule 5); offers `comeToEstate` (rule 11) |
 | hourly-resources | `studioSubject.js` | T | Same for the bath's « Contacts »; offers `comeToEstate` |
-| hourly-resources | `manifest.json` | T | MINOR bump (1.32.0), French changelog, « Demande le SDK 2.67.0 de GuestFlow. » |
+| hourly-resources | `manifest.json` | T | MINOR bump (1.34.0), French changelog, « Demande le SDK 2.70.0 de GuestFlow. » |
 | guest-app | `comeToEstate.js` | T | `destinationOf` fed by the core settings (rule 8) |
 | guest-app | `index.js`, `controllers/sessionController.js`, `controllers/bathSessionController.js` | T | Card gated by the place's `comeToEstate` module (rule 12); `estateHasDestination` → per lodging for the J-2 flag (rule 13) |
 | guest-app | `emailContext.js` | T | `hasStayAppRoute` reads the lodging's module (rule 13) |
@@ -185,8 +185,8 @@ change; each lodging and each bath switches the « Venir au domaine » card on o
 | guest-app | `studio/establishmentSubject.js`, `controllers/studioSettingsController.js` | T | Pratique: no « Venir au domaine » section; `estatePosition` / `arrival*` out of `KEYS` (rules 9-10) |
 | guest-app | `controllers/placesController.js`, `places.js` | T | Centre = `companyPosition`, else `DEFAULT_ESTATE` (rule 10) |
 | guest-app | `migrations.js` | T | `establishment_shared_facts_v1` (rules 16-17, 20): validation, French phone key, throws without the core columns |
-| guest-app | `manifest.json` | T | MINOR bump (1.23.0), French changelog, « Demande le SDK 2.67.0 de GuestFlow. » |
-| sdk | `plugins/sdk/coreModules.json`, `coreModuleHistory.json` | T | `settingsValidation#validateGuestContacts` joins the contract (rule 20, the migration calls it): an added name is an SDK MINOR, recorded under 2.67.0 here — to renumber with the release |
+| guest-app | `manifest.json` | T | MINOR bump (1.23.0), French changelog, « Demande le SDK 2.70.0 de GuestFlow. » |
+| sdk | `plugins/sdk/coreModules.json`, `coreModuleHistory.json` | T | `settingsValidation#validateGuestContacts` joins the contract (rule 20, the migration calls it): an added name is an SDK MINOR, SDK 2.70.0 (`version.js`) |
 
 ### 4.2 Client side
 
@@ -299,7 +299,7 @@ Written here because they were not in the spec above (2026-12-09):
 - **The Studio engine refuses an unknown key on save** (rule 9's « refused as an unknown field », generic): a draft naming a key that is not a saveable field of the screen — `contacts`, `arrival*`, `estatePosition` from a Studio built before — answers `422 { errors: { <key>: 'Champ inconnu.' } }` and writes nothing. The former `PUT /studio/settings` answers `400 « Réglage inconnu. »` for the same keys.
 - **The migration reads the plugin settings and the subject values straight from the database it is given** and writes through `settingsModel.create(db).upsert`; it throws on a database that lacks the core columns (rule 20), so it is not recorded and runs again. The copy of `estatePosition` is not made (the spec copies the arrival point only): a custom `estatePosition` stays in the plugin settings, unread.
 - **The bath's « Venir au domaine » entry sits after « Boutique »** in `bathModules.js` (a stored list written before it gets it, on, at the end).
-- **hourly-resources** declares `sdk: ^2.67.0` with « Demande le SDK 2.67.0 de GuestFlow. » as the spec asks (it was `^2.66.0`).
+- **SDK 2.70.0** (2026-12-09, review): guest-app 1.23.0 calls the new core methods `settingsModel.guestContacts()` / `.destination()` and `settingsValidation.validateGuestContacts`, so guest-app and hourly-resources (1.34.0) both declare `sdk: ^2.70.0`; a guest-app from the registry can no longer load on a 4.23.x core that lacks them.
 - **A row's remove button uses the `Close` glyph** (like `SocialLinksField`), its tooltip « Retirer ce contact »; its accessible name adds the row (`Retirer ce contact · Contact 2 : Sophie`).
 - **No E2E spec was added for the two Réglages cards**: they are covered by the Vitest suites and the browser check; the Studio specs above cover what the Studio shows.
 - The Studio's `rows` field type stays in the catalogue (no subject uses it any more); removing it is left to the release that drops the old keys.

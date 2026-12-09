@@ -165,6 +165,7 @@ test('rule 51 — the VAT step prints the rate each group was taxed at, not the 
   const step = require('../utils/pricing/steps/vat');
   const ctx = {
     accommodationAdjustedPrice: 100, extraGuestSurcharge: 0, optionsTotal: 50, resourcesTotal: 20, vatRegime: SUBJECT,
+    stayDiscountShares: { totalCents: 0, accommodationCents: 0, optionsCents: 0, resourcesCents: 0 },
     settings: { vat: { [rateKey('options', 'hosted')]: 5.5 } },
   };
   const out = step.apply(ctx);

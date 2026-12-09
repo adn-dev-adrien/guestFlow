@@ -22,6 +22,8 @@ export { default as SecretRevealField } from '../../components/SecretRevealField
 export { default as SasKeypadCode } from '../../components/sas/SasKeypadCode';
 // The tile of the home's « Événements à venir » (specs/planning/dashboard-upcoming-events.md rules 9-10) — SDK 2.65.0.
 export { default as DayEventTile } from '../../components/DayEventTile';
+// The SAS button of a card or a tile (specs/planning/dashboard-events-fiche-and-sas.md rule 4) — SDK 2.68.0.
+export { default as SasLaunchButton } from '../../components/SasLaunchButton';
 // The identity line of a row about one reservation, linking to its fiche (specs/planning/mobile-dashboard-exercise-cash.md rule 8) — SDK 2.34.0.
 export { default as ReservationLinkLine } from '../../components/ReservationLinkLine';
 // The banner every intake plugin shows on the fiche (specs/platforms/airbnb-mail-intake.md §4.1).
@@ -116,6 +118,8 @@ export { default as usePaymentLedgerPanels } from '../../hooks/usePaymentLedgerP
 export { ReservationFormProvider } from '../../components/reservation/ReservationFormContext';
 export { default as useUnsavedGuard } from '../../hooks/useUnsavedGuard';
 export { getFromParam, navigateBack, navigateBackWithFrom } from '../../utils/navigation';
+// hourly-resources — `CoverageFrame` and `PaymentCoverageChips` say which payment settled which line of a summary (specs/payments/fiche-payment-coverage.md) — SDK 2.69.0.
+export { LazyCoverageFrame as CoverageFrame, LazyPaymentCoverageChips as PaymentCoverageChips } from '../../components/LazyFicheComponents';
 // The fiche and SAS components load on demand like the sale blocks (components/LazyFicheComponents.jsx, specs/plugins/plugins-phase-1-sdk.md rule 54, reading 2026-12-01); the helpers, hooks and the two light list parts stay eager.
 // sas, hourly-resources — the arrival SAS wizard's shared parts: shell, step body, settlement buttons, payment step, toggle list, recap frame (specs/resources/outside-booking-fiche-page.md rules 31, 35) — SDK 2.53.0.
 export { LazySasWizardShell as SasWizardShell, LazySasStepBody as SasStepBody, LazySasSettlementButtons as SasSettlementButtons, LazySasAnswerButtons as SasAnswerButtons, LazySasIntroDateRow as SasIntroDateRow, LazySasQtyRow as SasQtyRow, LazySasRecapFrame as SasRecapFrame } from '../../components/LazyFicheComponents';

@@ -1080,6 +1080,9 @@
     "badgesOf",
     "isCovered"
   ],
+  "paymentCoverage": [
+    "coverageOf"
+  ],
   "standaloneSale": [
     "amendPayment",
     "cancel",

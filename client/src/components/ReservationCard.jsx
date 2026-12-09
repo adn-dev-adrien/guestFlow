@@ -29,12 +29,11 @@
 
 import React from 'react';
 import {
-  Box, Typography, Card, CardContent, Checkbox, Chip, Tooltip, IconButton, Link, useMediaQuery,
+  Box, Typography, Card, CardContent, Checkbox, Chip, Tooltip, Link, useMediaQuery,
 } from '@mui/material';
 import { useTheme, alpha } from '@mui/material/styles';
 import HomeWorkIcon from '@mui/icons-material/HomeWork';
 import PersonIcon from '@mui/icons-material/Person';
-import ChecklistIcon from '@mui/icons-material/Checklist';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import RadioButtonUncheckedIcon from '@mui/icons-material/RadioButtonUnchecked';
 import ExtensionIcon from '@mui/icons-material/Extension';
@@ -48,7 +47,8 @@ import BedIcon from './BedIcon';
 import { getPlatformColor, formatPlatformLabel } from '../constants/platforms';
 import { softChipSx } from './StatusBadge';
 import { formatCurrency } from '../utils/formatters';
-import { sasLockTooltip, statusLockTooltip } from '../constants/receptionSasLock';
+import { statusLockTooltip } from '../constants/receptionSasLock';
+import SasLaunchButton from './SasLaunchButton';
 
 // Private helper. Draws the {🛏 double / 🛏 simple / BÉBÉ ×N} bed chips. Single/double use the
 // BedIcon (single narrower than double, per Adrien 2026-06-10) instead of a text label; baby keeps
@@ -124,29 +124,11 @@ export default function ReservationCard({ reservation, onToggleReady, alertInfo,
   // 'future') and ships it in the reception payload; an admin payload carries no such field, so the
   // ✓ stays clickable for them. Same for the « Prêt » checkbox and its own day window (rule 12).
   const sasLock = r.arrivalSasLock || null;
-  const sasLabel = (() => {
-    if (sasLock) return sasLockTooltip('arrival', sasLock);
-    return sasDone ? 'Revoir l’accueil' : 'Accueil';
-  })();
   const statusLocked = r.checkInStatusEditable === false;
   const statusLabel = statusLocked
     ? statusLockTooltip('arrival')
     : (done ? 'Logement prêt ✓' : 'Marquer comme prêt');
-  const actionButtons = onOpenSas ? (
-    <Tooltip title={sasLabel}>
-      <span>
-        <IconButton
-          color={sasDone ? 'success' : 'primary'}
-          disabled={Boolean(sasLock)}
-          onClick={(e) => { stop(e); onOpenSas(r.id); }}
-          aria-label={sasLabel}
-          sx={{ p: 1 }}
-        >
-          {sasDone ? <CheckCircleIcon sx={{ fontSize: 40 }} /> : <ChecklistIcon sx={{ fontSize: 40 }} />}
-        </IconButton>
-      </span>
-    </Tooltip>
-  ) : null;
+  const actionButtons = onOpenSas ? <SasLaunchButton side="arrival" done={sasDone} lock={sasLock} onOpen={() => onOpenSas(r.id)} /> : null;
 
   return (
     <Card

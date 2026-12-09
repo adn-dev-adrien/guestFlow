@@ -13,6 +13,7 @@
 
 const { discountAmountCentsOf } = require('./pricing/discounts');
 const { capitalizeFirst } = require('./textFormatters');
+const { stayDiscountOf, stayDiscountHistoryText } = require('./stayDiscountInput');
 const { roundMoney, roundMoneyStrict } = require('./pricing/money');
 
 const HISTORY_FIELD_LABELS = {
@@ -37,6 +38,7 @@ const HISTORY_FIELD_LABELS = {
   discountPercent: 'Réduction (%)',
   discountTarget: 'Réduction sur',
   discountAmountCents: 'Réduction (montant)',
+  stayDiscount: 'Réduction sur le séjour',
   finalPrice: 'Prix final',
   depositAmount: 'Acompte',
   // specs/reservations/reservation-history-granular-diff.md rule 13 — an acompte typed by hand is a decision, not a
@@ -124,6 +126,8 @@ function buildAuditSnapshotFromPayload(payload, quote) {
     discountPercent: Number(payload.discountPercent || 0),
     discountTarget: ['extras', 'all'].includes(payload.discountTarget) ? payload.discountTarget : 'nights',
     discountAmountCents: discountAmountCentsOf(payload.discountAmountCents),
+    // Devis-discount-line rule 15 — what the save applies (the quote's), so a body that does not speak of the discount journals nothing.
+    stayDiscount: stayDiscountHistoryText(quote.stayDiscount),
     finalPrice: quote.finalPrice == null ? null : Number(quote.finalPrice),
     depositAmount: Number(quote.depositAmount || 0),
     // Same rule as the model: a zero acompte carries no deadline (disable-deposit-per-reservation rule 2).

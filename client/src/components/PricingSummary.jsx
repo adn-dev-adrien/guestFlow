@@ -2,7 +2,8 @@ import React, { useContext, useState } from 'react';
 import { Box, Stack, Typography, Divider, Button, Chip, IconButton, Tooltip } from '@mui/material';
 import RefreshIcon from '@mui/icons-material/Refresh';
 import StatusBadge from './StatusBadge';
-import { HeldContext, SummaryCard, SummaryRow, SummaryGroupLabel, OfferButton, OfferedAmount } from './fiche/SummaryRows';
+import { HeldContext, SummaryCard, SummaryRow, SummaryGroupLabel, OfferButton, OfferedAmount, CoverageFrame } from './fiche/SummaryRows';
+import PaymentCoverageChips from './fiche/PaymentCoverageChips';
 import CompositionLines from './reservation/CompositionLines';
 import ExtraGuestRow from './ExtraGuestRow';
 import { formatCurrency, displayDate } from '../utils/formatters';
@@ -102,6 +103,8 @@ function getLineSplit(line, totalPrice) {
  *   heldReason                     string|null — set while the fiche is not the server's (re-read, save, logement switch):
  *                                  every « Offrir » and « compl. » toggle and « Recalculer la taxe de séjour » is disabled, and
  *                                  the reason reads under the title (specs/pricing/pricing-components.md rule 101)
+ *   showCoverage                   the fiche shows its stored money (nothing edited): the live quote's lines then carry the server's `coverage` and `payments`
+ *                                  (specs/payments/fiche-payment-coverage.md rule 13); `mode: 'stored'` shows them always
  *   ledgerRows                     the stored ledger's rows: a paid acompte, solde or complement whose split payment left a reste
  *                                  reads the server's state (« Perçu en partie »), not « payé »
  *                                  (specs/payments/mixed-method-payments.md rule 16, audit R34-C-L3)
@@ -140,9 +143,14 @@ export default function PricingSummary({
   topNotice = null,
   ledgerRows = null,
   heldReason = null,
+  showCoverage = false,
 }) {
   const held = Boolean(heldReason);
   const stored = mode === 'stored';
+  // specs/payments/fiche-payment-coverage.md rule 13 — the stored fiche says what paid each line; the live quote of a fiche being edited says nothing of it.
+  const coverageOn = stored || showCoverage;
+  const covered = (line) => (coverageOn && line ? line.coverage || null : null);
+  const withCoverage = (line, key, render) => <CoverageFrame key={`covered-${key}`} coverage={covered(line)}>{render()}</CoverageFrame>;
   // Rule 16 — a target paid with a reste still due is not settled: its badge says what the ledger says.
   const partialLabel = (keys) => {
     const wanted = [].concat(keys);
@@ -260,39 +268,41 @@ export default function PricingSummary({
     >
         <Stack spacing={1.5}>
           {/* Prix hébergement */}
-          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 1 }}>
-            <Typography variant="body2" color="text.secondary">Prix hébergement</Typography>
-            <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 0.25 }}>
-              {discountAmount > 0 && parsedTotalPrice !== null && (
-                <Typography
-                  variant="caption"
-                  sx={{ fontWeight: 600, textDecoration: 'line-through', color: 'text.secondary' }}
-                >
-                  {formatCurrency(parsedTotalPrice)}
-                </Typography>
-              )}
-              <Typography variant="body2" sx={{ fontWeight: 600, color: (discountAmount > 0 || form.customPrice !== '') ? 'success.main' : 'inherit' }}>
-                {accommodationDiscountedPriceDisplay != null ? formatCurrency(accommodationDiscountedPriceDisplay) : '—'}
-              </Typography>
-              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', gap: 1 }}>
-                {nightlyBreakdown.length > 0 ? (
-                  <Button
-                    size="small"
-                    variant="text"
-                    onClick={() => setShowNightlyBreakdown((prev) => !prev)}
-                    sx={{ textTransform: 'none', p: 0, minWidth: 0, fontSize: 12, ...touchHitArea }}
+          <CoverageFrame coverage={covered({ coverage: quote?.accommodationCoverage })}>
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 1 }}>
+              <Typography variant="body2" color="text.secondary">Prix hébergement</Typography>
+              <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 0.25 }}>
+                {discountAmount > 0 && parsedTotalPrice !== null && (
+                  <Typography
+                    variant="caption"
+                    sx={{ fontWeight: 600, textDecoration: 'line-through', color: 'text.secondary' }}
                   >
-                    {showNightlyBreakdown ? 'Masquer détail' : 'Détail'}
-                  </Button>
-                ) : (
-                  <Box />
+                    {formatCurrency(parsedTotalPrice)}
+                  </Typography>
                 )}
-                {nights > 0 && (
-                  <Typography variant="caption" color="text.secondary">({nights} nuit{nights > 1 ? 's' : ''})</Typography>
-                )}
+                <Typography className="coverage-amount" variant="body2" sx={{ fontWeight: 600, color: (discountAmount > 0 || form.customPrice !== '') ? 'success.main' : 'inherit' }}>
+                  {accommodationDiscountedPriceDisplay != null ? formatCurrency(accommodationDiscountedPriceDisplay) : '—'}
+                </Typography>
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', gap: 1 }}>
+                  {nightlyBreakdown.length > 0 ? (
+                    <Button
+                      size="small"
+                      variant="text"
+                      onClick={() => setShowNightlyBreakdown((prev) => !prev)}
+                      sx={{ textTransform: 'none', p: 0, minWidth: 0, fontSize: 12, ...touchHitArea }}
+                    >
+                      {showNightlyBreakdown ? 'Masquer détail' : 'Détail'}
+                    </Button>
+                  ) : (
+                    <Box />
+                  )}
+                  {nights > 0 && (
+                    <Typography variant="caption" color="text.secondary">({nights} nuit{nights > 1 ? 's' : ''})</Typography>
+                  )}
+                </Box>
               </Box>
             </Box>
-          </Box>
+          </CoverageFrame>
 
           {/* specs/pricing/tariff-recipes.md §3 rule 59 — a night no season covers is priced by default:
               the fiche says so, the operator decides. */}
@@ -388,7 +398,7 @@ export default function PricingSummary({
                   </Typography>
                 </Box>
               )}
-              {shownOptionLines.map((so, index) => {
+              {shownOptionLines.map((so, index) => withCoverage(so, so.lineRef || index, () => {
                 const opt = propertyOptions.find(o => o.id === so.optionId);
                 const isCustom = Boolean(so.isCustom);
                 // « Offrir » acts on a line the form holds: the mandatory forfait is never offered (rule 13), and a composed line the engine derives (a cot)
@@ -582,7 +592,7 @@ export default function PricingSummary({
                     {renderRow({ label: baseLabel, amount: total, chip: (isOffered || hideChipForPlatform) ? null : 'off', withOfferedToggle: !so.lineKey && offerable(so) })}
                   </Box>
                 );
-              })}
+              }))}
             </>
           )}
 
@@ -591,7 +601,7 @@ export default function PricingSummary({
             <>
               <Divider />
               <SummaryGroupLabel>Ressources</SummaryGroupLabel>
-              {resourcesSelected.map(sr => {
+              {resourcesSelected.map((sr, index) => withCoverage(sr, sr.lineRef || index, () => {
                 const res = availableResources.find(r => r.id === sr.resourceId);
                 const isOffered = Boolean(sr.offered);
                 const total = Number(sr.totalPrice || 0);
@@ -668,7 +678,7 @@ export default function PricingSummary({
                   );
                 }
                 return <Box key={sr.lineKey || sr.resourceId}>{renderRow({ amount: displayedOriginalTotal, chip: isOffered ? null : 'off', withOfferedToggle: !sr.lineKey })}</Box>;
-              })}
+              }))}
             </>
           )}
 
@@ -893,6 +903,8 @@ export default function PricingSummary({
             const row = (label, value, opts = {}) => <SummaryRow label={label} amount={value} {...opts} />;
             return (
               <>
+                {/* specs/devis/devis-discount-line.md rule 10 — the stay discount line, words and figure from the quote, immediately before the total. */}
+                {quote?.stayDiscount && row(quote.stayDiscount.displayLabel, quote.stayDiscount.amount, { sign: '− ', color: 'success.main' })}
                 {row('Total du séjour', grossTotal, { strong: true, color: 'primary.main', pt: true })}
                 {isPlatformReservation ? (
                   <>
@@ -954,6 +966,8 @@ export default function PricingSummary({
               </>
             );
           })()}
+
+          {coverageOn && <PaymentCoverageChips payments={quote?.payments || []} />}
 
           {/* Acompte — when `depositDisabled` is on (per-reservation opt-out, see
               specs/payments/disable-deposit-per-reservation.md), the row stays so the operator can

@@ -2,7 +2,7 @@
  * The use cases built from the steps (specs/pricing/pricing-components.md §3 rule 52).
  *
  * `stayQuote` (fiche, devis, intakes): loadStay → clock → nights → extraGuests → discountLevers → extras → midStay →
- * platformGross → touristTax → platformPrice → discounts → vat → totals → inComplement → schedule → platformPayment →
+ * platformGross → touristTax → platformPrice → discounts → stayDiscount → vat → totals → inComplement → schedule → platformPayment →
  * settlement → netTotals. The order follows the engine's own dependencies: the tourist tax needs the platform pin and
  * the pre-arrival extras, the platform price needs the reversed tax, the platform payment follows the schedule
  * (rule 70). `staySale` (rules 8, 9, PR C): `stayQuote` with `storedNights`, `storedExtraGuests` and `storedTouristTax` in place of
@@ -28,6 +28,7 @@ const platformGross = require('./steps/platformGross');
 const touristTax = require('./steps/touristTax');
 const platformPrice = require('./steps/platformPrice');
 const discounts = require('./steps/discounts');
+const stayDiscount = require('./steps/stayDiscount');
 const vat = require('./steps/vat');
 const totals = require('./steps/totals');
 const inComplement = require('./steps/inComplement');
@@ -61,7 +62,7 @@ const externalPayment = require('./steps/externalPayment');
  *     frozenMidStayLines, midStaySettledNotes, refundsTotal, platformPenaltyAmount, arrivalPaymentReduction,
  *     arrivalPaymentTip, complementDeferredToCheckout, complementCollected, quoteKind, validUntil,
  *     devisPromise, cancellationInsurancePriceOverride, channel, isDirectBooking, persons, discountTarget,
- *     discountFixedAmount, lineFacts, refundedNoteCredit, refundedStayCredit,
+ *     discountFixedAmount, stayDiscountRequest, lineFacts, refundedNoteCredit, refundedStayCredit,
  *     complementClaims, refundedComplementCredit, complementCreditPhantom, composedStay (a plugin's composed stay, or null: domain-privatization rule 13), optionsByProperty, defaultOfferedByProperty, stayWide, earlyArrivalDueTime (the hour an early surcharge is due for: guest-app-arrival-time rule 16)
  * clock: clock
  * nights: baseAccommodationPrice, changeover, freshUnpricedNights, maxNightsBreached, maxNightsRules,
@@ -85,6 +86,7 @@ const externalPayment = require('./steps/externalPayment');
  * platformPrice: accommodationAdjustedPrice, pinnedAccommodation
  * discounts: accommodationDeltaAmount, accommodationDeltaType, accommodationDiscountAmount,
  *     baseAccommodationAdjustedPrice, engineFinalPrice, priceOverridden
+ * stayDiscount: stayDiscount, stayDiscountError, stayDiscountShares
  * vat: accommodationNetPrice, accommodationVatAmount, familyVat, optionsNetPrice, optionsVatAmount,
  *     resourcesNetPrice, resourcesVatAmount, totalNetPrice, totalVatAmount, vatPercentageAccommodation,
  *     vatPercentageOptions, vatPercentageResources
@@ -112,7 +114,7 @@ const externalPayment = require('./steps/externalPayment');
  * externalPayment: settlement
  */
 
-const STAY_STEPS = [loadStay, clock, nights, extraGuests, discountLevers, extras, midStay, platformGross, touristTax, platformPrice, discounts, vat, totals, inComplement, schedule, platformPayment, settlement, netTotals];
+const STAY_STEPS = [loadStay, clock, nights, extraGuests, discountLevers, extras, midStay, platformGross, touristTax, platformPrice, discounts, stayDiscount, vat, totals, inComplement, schedule, platformPayment, settlement, netTotals];
 const STEPS_BY_ID = Object.fromEntries(STAY_STEPS.map((step) => [step.id, step]));
 const stayQuote = buildPipeline(STAY_STEPS, { initial: ['input'] });
 

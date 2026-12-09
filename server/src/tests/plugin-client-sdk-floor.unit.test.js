@@ -36,6 +36,8 @@ const CLIENT_EXPORTS = [
   { names: ['ReservationLinkLine'], sdk: '2.34.0' },
   // specs/planning/dashboard-upcoming-events.md rules 9-10 — the tile of the home's « Événements à venir ».
   { names: ['DayEventTile'], sdk: '2.65.0' },
+  // specs/planning/dashboard-events-fiche-and-sas.md rule 4 — the SAS button of a card or tile.
+  { names: ['SasLaunchButton'], sdk: '2.68.0' },
   // specs/devis/devis-created-date-and-home-rows.md rules 5-7 — the home's one row per website request.
   { names: ['displayDateShort', 'relativeFromNow', 'devisPath'], sdk: '2.39.0' },
   // specs/design-system/field-labels-and-notes.md rules 2, 6 — the shared time field and the note under a group of fields.
@@ -44,6 +46,11 @@ const CLIENT_EXPORTS = [
   {
     names: ['FicheLayout', 'FicheSectionCard', 'ClientSectionCard', 'ClientDialog', 'EMPTY_CLIENT', 'resolveDuplicateClient', 'AdjustedPriceBlock', 'PaymentLedger', 'usePaymentLedgerPanels', 'SummaryCard', 'SummaryRow', 'SummaryGroupLabel', 'OfferButton', 'OfferedAmount', 'HistoryPanel', 'MiniPlanningStrip', 'OptionRow', 'ReservationFormProvider', 'PaymentMarkForm', 'useUnsavedGuard', 'getFromParam', 'navigateBack', 'navigateBackWithFrom', 'sasLockTooltip'],
     sdk: '2.53.0',
+  },
+  // specs/payments/fiche-payment-coverage.md — the frame that tints a paid line with its payment, and the chips that pick a payment.
+  {
+    names: ['CoverageFrame', 'PaymentCoverageChips'],
+    sdk: '2.69.0',
   },
   // specs/resources/outside-booking-fiche-page.md rules 31, 35 — the arrival SAS wizard's shared parts, used by the stay SAS and the session SAS.
   { names: ['SasWizardShell', 'SasStepBody', 'SasSettlementButtons', 'SasToggleList', 'SasToggleRow', 'SasRecapFrame'], sdk: '2.53.0' },

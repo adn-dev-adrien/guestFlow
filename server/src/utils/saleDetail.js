@@ -30,9 +30,11 @@
 const { toCents, roundMoney } = require('./pricing/money');
 const { extraLineKey } = require('./pricing/storedLines');
 const { vatOf } = require('./pricing/vat');
+const { extrasShareCentsOf } = require('./stayDiscountStored');
 const { remainingToPay } = require('./reservationSettlement');
 
 const SOURCE_LABELS = Object.freeze({ fiche: 'Fiche', shop: 'Boutique', sas: 'SAS', intake: 'Plateforme', devis: 'Devis' });
+const STAY_DISCOUNT_LABEL = 'Réduction sur le séjour';
 const ARRIVAL_ADJUSTMENT_LABEL = 'Complément d\'arrivée';
 const MOMENT_LABELS = Object.freeze({ plan: 'Acompte et solde', platform: 'Prix plateforme', arrival: 'À l’arrivée', departure: 'Au départ' });
 
@@ -200,7 +202,12 @@ function buildSaleDetail({
   const extraGuestsCents = stored ? Math.max(0, Number(stored.extraGuestsCents || 0)) : 0;
   const extraGuestsOffered = Boolean(stored && stored.extraGuestsOffered);
   const extraGuestsDue = extraGuestsOffered ? 0 : extraGuestsCents;
-  const stayCents = Math.max(0, (stored ? Number(stored.finalCents || 0) : toCents(q.finalPrice)) - extrasCents - extraGuestsDue);
+  // Rule 7 of the stay discount — « Hébergement » is the accommodation less its own share; what the options and the resources lost sits in a separate
+  // negative entry, so the lines still add up to the final price and no line's sold price is rewritten.
+  const stayDiscountExtrasCents = stored && stored.stayDiscountExtrasCents != null
+    ? Math.max(0, Number(stored.stayDiscountExtrasCents))
+    : (stored ? 0 : extrasShareCentsOf(q));
+  const stayCents = Math.max(0, (stored ? Number(stored.finalCents || 0) : toCents(q.finalPrice)) + stayDiscountExtrasCents - extrasCents - extraGuestsDue);
   const lines = [
     {
       ref: 'accommodation', key: 'accommodation', kind: 'accommodation', label: 'Hébergement', quantity: Number(q.nights || 0), totalCents: stayCents, grossCents: stayCents,
@@ -237,6 +244,15 @@ function buildSaleDetail({
     });
   }
   lines.push(...extraLines);
+  if (stayDiscountExtrasCents > 0) {
+    const named = (q.stayDiscount && q.stayDiscount.displayLabel) || STAY_DISCOUNT_LABEL;
+    lines.push({
+      ref: 'stayDiscount', key: 'stayDiscount', kind: 'stayDiscount', label: named, quantity: null, totalCents: -stayDiscountExtrasCents, grossCents: -stayDiscountExtrasCents,
+      discountCents: 0, stayDiscountShareCents: 0, offered: false, source: 'fiche', sourceLabel: SOURCE_LABELS.fiche, collectAt: 'plan',
+      momentLabel: MOMENT_LABELS.plan, settledCents: 0, paidAt: null, status: 'inPlan', statusLabel: 'Dans l’acompte et le solde', vatClass: null,
+      moments: [], movable: false,
+    });
+  }
   // Rule 91 — what the arrival complement collects beyond its listed lines (an operator's adjustment, a figure kept from an earlier
   // routing) is a line of its own, « Complément d’arrivée », as the e-mails have always listed it. A lower complement lists nothing.
   // Rule 93 (loop t2 N-5) — a stored stay's arrival and departure buckets are what it stores, never a re-quote at another moment.
@@ -280,10 +296,19 @@ function buildSaleDetail({
     const share = vat.amounts[index];
     line.vat = { rate: share.rate, vatCents: share.vatCents, netCents: share.netCents };
   });
+  // The stay discount's entry takes its VAT off the lines it lowers: the VAT of its amount, negative, taken off the rate group it belongs to.
+  const discountEntry = lines.find((line) => line.kind === 'stayDiscount');
+  if (discountEntry) {
+    const cut = vatOf([{ amountCents: -discountEntry.totalCents, vatClass: 'options', customerContext: 'hosted', source: { kind: 'stayDiscount' }, docKey: discountEntry.ref }], { regime, settings: null });
+    const share = cut.amounts[0];
+    discountEntry.vat = { rate: share.rate, vatCents: -share.vatCents, netCents: -share.netCents };
+    for (const group of vat.byRate || []) if (Number(group.rate) === Number(share.rate)) { group.ttcCents += discountEntry.totalCents; group.vatCents -= share.vatCents; group.netCents -= share.netCents; }
+  }
   for (const line of lines) if (!line.vat) line.vat = { rate: 0, vatCents: 0, netCents: line.totalCents };
 
   const totalCents = lines.reduce((sum, line) => sum + line.totalCents, 0);
-  const settledCents = lines.reduce((sum, line) => sum + Math.min(line.settledCents, line.totalCents), 0);
+  // A negative entry (the stay discount) settles nothing: it never counts as a negative settled amount.
+  const settledCents = lines.reduce((sum, line) => sum + Math.min(line.settledCents, Math.max(0, line.totalCents)), 0);
   return {
     phase,
     lines,

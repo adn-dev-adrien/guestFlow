@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Paiements dans le résumé</title>
+<meta name="claude:search" content="Maquette interactive d'une fiche de séance de bain : chaque ligne du résumé tarifaire réglée passe sur fond vert et chaque paiement se sélectionne pour voir les lignes qu'il couvre. Bascule avant / après des bandeaux du haut de fiche, états encaissé, facturé, facture annulée. Questions à choix multiple avec résumé à copier.">
+<style>
+/* VOICE: outil d'exploitation, sobre, chiffres en colonnes.
+   IDEA: le registre de caisse — chaque ligne cochée par le paiement qui l'a réglée.
+   PICTURE: la fiche elle-même (barre + résumé), manipulable, en haut.
+   COLOUR and TYPE: tokens « Maison » de GuestFlow (sapin, papier, encre) ; Inter / Source Serif 4 en repli système.
+   LAYOUT: une colonne sur téléphone ; maquette + commandes côte à côte au-delà de 900 px. */
+:root{color-scheme:light;--bg:#F8F5EF;--paper:#fff;--ink:#27251F;--muted:#6E6A5E;--div:rgba(60,54,36,.1);
+--fir:#2F5D46;--firD:#214131;--honey:#C99038;
+--ok:#3E7D54;--okSoft:#E6F0E9;--okText:#2C5E3D;--warn:#8F6A1D;--warnSoft:#F6EEDC;--warnText:#6B4F12;
+--err:#A8433A;--errSoft:#F6E3E0;--errText:#8A342C;--info:#31556E;--infoSoft:#E2EBF1;--infoText:#284759;--neu:#6E6A5E;--neuSoft:#EEEBE4;
+--sans:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;--serif:"Source Serif 4","Iowan Old Style",Georgia,serif;
+--shadow:0 3px 16px rgba(60,54,36,.09);--r:14px}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--sans);overflow-x:clip}
+h1,h2{font-family:var(--serif);font-weight:600;line-height:1.2;margin:0 0 8px;text-wrap:balance}
+h1{font-size:clamp(26px,4vw,36px)}h2{font-size:22px;margin-top:8px}h3{font-size:16px;margin:16px 0 6px}
+p{margin:0 0 10px;max-width:70ch}.muted{color:var(--muted)}small{font-size:13px}
+.wrap{max-width:1240px;margin:0 auto;padding:20px max(4vw,14px) 48px}
+.card{background:var(--paper);border-radius:var(--r);box-shadow:var(--shadow);padding:16px}
+.grid{display:grid;gap:20px}
+@media(min-width:900px){.grid{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+/* contrôles */
+.seg{display:inline-flex;border:1px solid var(--div);border-radius:999px;background:var(--paper);padding:3px;gap:2px;flex-wrap:wrap}
+.seg button{border:0;background:none;font:500 15px var(--sans);color:var(--muted);min-height:44px;padding:0 16px;border-radius:999px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--fir);color:#fff}
+.toggles{display:grid;gap:4px;margin-top:12px}
+.tg{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer;font-size:15px}
+.tg input{width:20px;height:20px;accent-color:var(--fir)}
+button:focus-visible,input:focus-visible,label:focus-within{outline:2px solid var(--fir);outline-offset:2px}
+/* fiche */
+.bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--paper);border:1px solid var(--div);border-radius:var(--r);padding:10px 12px}
+.bar .t{font:600 19px var(--serif);margin-right:4px}
+.bar .back{width:36px;height:36px;border-radius:50%;border:1px solid var(--div);display:grid;place-items:center;color:var(--muted)}
+.bar .sp{flex:1}
+.ib{width:40px;height:40px;border-radius:50%;border:1px solid var(--div);display:grid;place-items:center}
+.ib.save{background:var(--fir);border-color:var(--fir)}
+.badge{display:inline-flex;align-items:center;gap:4px;font:600 12.5px var(--sans);padding:3px 9px;border-radius:999px;white-space:nowrap}
+.b-ok{background:var(--okSoft);color:var(--okText)}.b-neu{background:var(--neuSoft);color:var(--ink)}.b-info{background:var(--infoSoft);color:var(--infoText)}
+.alert{display:flex;gap:10px;align-items:flex-start;border-radius:10px;padding:10px 12px;font-size:14.5px;margin-top:10px}
+.alert .ic{width:18px;height:18px;border-radius:50%;flex:none;margin-top:2px}
+.a-ok{background:var(--okSoft);color:var(--okText)}.a-ok .ic{background:var(--ok)}
+.a-info{background:var(--infoSoft);color:var(--infoText)}.a-info .ic{background:var(--info)}
+.alert .act{margin-left:auto;font-weight:600;white-space:nowrap}
+.fiche{display:grid;gap:14px;margin-top:12px}
+@media(min-width:700px){.fiche{grid-template-columns:minmax(0,1fr) 300px}}
+.ghost{border-radius:var(--r);background:var(--paper);box-shadow:var(--shadow);padding:14px;display:grid;gap:8px;align-content:start}
+.ghost .h{font:600 18px var(--serif)}.ghost i{display:block;height:10px;border-radius:5px;background:var(--neuSoft)}
+.sum{background:var(--paper);border-radius:var(--r);box-shadow:var(--shadow);padding:14px}
+.sum .h{font:600 18px var(--serif);margin-bottom:2px}
+.gl{font:600 11.5px var(--sans);color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:10px 0 4px}
+.ln{border-radius:10px;padding:5px 8px;margin:0 -8px;transition:background-color .15s ease-out,box-shadow .15s ease-out,opacity .15s ease-out}
+.ln .r{display:flex;justify-content:space-between;gap:10px;font-size:14px}
+.ln .r span:first-child{color:var(--muted)}.ln .r span:last-child{font-weight:600}
+.ln .c{font-size:12.5px;color:var(--muted);text-align:right}
+.ln.paid{background:var(--okSoft)}.ln.paid .r span:last-child{color:var(--okText)}
+.ln.part .c b{color:var(--warnText);font-weight:600}
+.ln.sel{box-shadow:inset 0 0 0 1px var(--ok)}
+.ln.dim{opacity:.4}
+.tot .r{display:flex;justify-content:space-between;font-size:14px;padding:3px 0}
+.tot .r span:first-child{color:var(--muted)}
+.tot .big{font-weight:700;color:var(--fir);font-size:15px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.chip{border:1px solid var(--div);background:var(--paper);border-radius:999px;font:500 13.5px var(--sans);color:var(--ink);min-height:44px;padding:0 12px;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--okSoft);border-color:var(--ok);color:var(--okText);font-weight:600}
+.fin{font-size:13px;color:var(--muted);margin-top:10px;border-top:1px solid var(--div);padding-top:8px}
+.tip{font-size:12.5px;color:var(--muted);margin-top:6px}
+/* tableau */
+table{width:100%;border-collapse:collapse;font-size:14.5px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--div);vertical-align:top}
+th{font-size:12.5px;color:var(--muted);font-weight:600}
+.v{font-weight:600}.v.rm{color:var(--errText)}.v.mv{color:var(--okText)}.v.kp{color:var(--muted)}
+ul{margin:0 0 10px;padding-left:20px}li{margin:3px 0}
+/* questions */
+fieldset{border:0;padding:0;margin:0 0 18px}
+legend{font-weight:600;margin-bottom:6px}
+.opt{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border:1px solid var(--div);border-radius:10px;margin:6px 0;cursor:pointer;min-height:44px;background:var(--paper)}
+.opt input{margin-top:4px;width:18px;height:18px;accent-color:var(--fir);flex:none}
+.opt:has(input:checked){border-color:var(--fir);background:#EEF3EF}
+.rec{font-size:12px;font-weight:600;color:var(--fir);margin-left:6px;white-space:nowrap}
+.copy{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.btn{background:var(--fir);color:#fff;border:0;border-radius:999px;font:600 15px var(--sans);min-height:44px;padding:0 20px;cursor:pointer}
+textarea{width:100%;min-height:150px;font:13.5px/1.5 ui-monospace,Menlo,monospace;border:1px solid var(--div);border-radius:10px;padding:10px;background:var(--paper);color:var(--ink)}
+@media(prefers-reduced-motion:reduce){.ln{transition:none}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--div)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--muted);font-size:12px}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<div class="wrap">
+  <h1>Fiche séance : les paiements passent dans le résumé</h1>
+  <p class="muted">Spec <code>specs/payments/fiche-payment-coverage.md</code> · brouillon du 09/12/2026 · données d'exemple.</p>
+
+  <div class="grid">
+    <section aria-label="Maquette de la fiche">
+      <div class="seg" role="group" aria-label="Haut de fiche">
+        <button type="button" id="bBefore" aria-pressed="false">Avant</button>
+        <button type="button" id="bAfter" aria-pressed="true">Après</button>
+      </div>
+      <div id="mock" style="margin-top:12px"></div>
+    </section>
+    <aside class="card">
+      <h2 style="font-size:19px">États de la séance</h2>
+      <p class="muted" style="font-size:14px">Cocher un état : la fiche répond. Choisir ensuite un paiement sous « Reste à payer ».</p>
+      <div class="toggles">
+        <label class="tg"><input type="checkbox" id="sPaid" checked> Encaissé (bon + CB + espèces)</label>
+        <label class="tg"><input type="checkbox" id="sInv" checked> Facturé dans Qonto</label>
+        <label class="tg"><input type="checkbox" id="sCan"> Facture annulée dans Qonto</label>
+        <label class="tg"><input type="checkbox" id="sLeg"> Ancien paiement sur la réservation</label>
+        <label class="tg"><input type="checkbox" id="sAbs"> Client absent</label>
+      </div>
+      <p class="tip">Les questions Q2, Q3 et Q4 plus bas changent aussi la maquette.</p>
+    </aside>
+  </div>
+
+  <h2 style="margin-top:28px">Constat</h2>
+  <p>Sur une séance facturée et payée, deux bandeaux s'empilent en haut : « Encaissé : … » et « Facturée, donc à annuler dans Qonto… ». Le second répète mot pour mot la ligne de la carte Finance. Le résumé, lui, ne dit pas quel paiement a réglé quelle ligne — alors que le serveur le stocke déjà, ligne par ligne (<code>paidByOf</code>, table <code>payment_allocations</code>).</p>
+  <p>La fiche séjour n'a ni facture ni bandeau « encaissé » : ses bandeaux portent tous une action (doublon, chevauchement, verrou).</p>
+  <div class="card" style="padding:8px 12px">
+  <table class="stack">
+    <thead><tr><th>Fiche</th><th>Bandeau</th><th>Quand</th><th>Proposition</th></tr></thead>
+    <tbody>
+      <tr><td>Séance</td><td>« Facturée, donc à annuler dans Qonto avant de la modifier »</td><td>Facture Qonto non annulée</td><td class="v rm">Retiré (doublon) → badge « Facturée »</td></tr>
+      <tr><td>Séance</td><td>« Encaissé : CB, 90,00 €, le 08/12 » + Retirer le paiement</td><td>Paiement enregistré sur la réservation avant la vente</td><td class="v mv">Dans le résumé ; l'action va dans Finance</td></tr>
+      <tr><td>Séance</td><td>« Client absent : la visite est close »</td><td>Absence notée</td><td class="v rm">Retiré (badge « Absent » déjà dans la barre)</td></tr>
+      <tr><td>Séance</td><td>« Enregistré à 48 € — l'aperçu affichait 45 € »</td><td>Juste après un enregistrement à prix différent</td><td class="v kp">Gardé</td></tr>
+      <tr><td>Séance</td><td>Erreur d'une action</td><td>Échec serveur</td><td class="v kp">Gardé</td></tr>
+      <tr><td>Séjour</td><td>Bandeaux des mails plateforme (Booking, GdF, Airbnb)</td><td>Fiche remplie par un mail</td><td class="v kp">Gardé</td></tr>
+      <tr><td>Séjour</td><td>Doublon · Chevauchement</td><td>Réservation écartée / dates prises</td><td class="v kp">Gardé (actions)</td></tr>
+      <tr><td>Séjour</td><td>Fiche verrouillée / déverrouillée / arrivée passée</td><td>Séjour passé ou en cours</td><td class="v kp">Gardé (phase 2 possible)</td></tr>
+      <tr><td>Séjour</td><td>« Fiche non relue après la vente »</td><td>Relecture en échec</td><td class="v kp">Gardé</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h2 style="margin-top:28px">Proposition</h2>
+  <ul>
+    <li>Chaque ligne du résumé (séance, équipement, options, lignes « À l'arrivée » / « En fin de séance ») reçoit du serveur sa couverture : réglée, partielle, non réglée, offerte, et les paiements qui l'ont réglée.</li>
+    <li>Ligne réglée : fond vert doux, montant en vert, sous-ligne discrète « CB · 12/12 ».</li>
+    <li>Sous « Reste à payer », un chip par paiement ; le choisir entoure ses lignes et estompe les autres. Rien n'est écrit.</li>
+    <li>Statut de facture : un badge neutre « Facturée » dans la barre, numéro et marche à suivre en infobulle.</li>
+    <li>Fiche modifiée non enregistrée : pas de couverture, comme « Déjà payé » aujourd'hui.</li>
+  </ul>
+  <h3>Ce qu'on ne fait pas</h3>
+  <ul>
+    <li>Aucun changement de l'imputation des paiements : lecture seule.</li>
+    <li>Les alertes de la carte Finance (facture annulée, en attente, adresse, remboursements dus) restent.</li>
+    <li>Les bandeaux à action de la fiche séjour restent.</li>
+  </ul>
+  <h3>Risque</h3>
+  <ul>
+    <li>Fiche séjour : certains paiements (échéances, règlements groupés) sont imputés au séjour entier, sans ligne ; leur chip ne sélectionnerait rien (« Séjour entier »).</li>
+    <li>Le verrou d'une séance facturée ne se lit plus en haut : il reste visible par le badge et dans la carte Finance.</li>
+    <li>Bain = logement : la fiche séjour diverge tant que la phase 2 n'est pas faite.</li>
+  </ul>
+
+  <h2 style="margin-top:28px">Arbitrages</h2>
+  <form id="qs" class="card"></form>
+  <div class="card" style="margin-top:14px">
+    <div class="copy"><button type="button" class="btn" id="copy">Copier</button><span id="copied" class="muted" role="status"></span></div>
+    <textarea id="out" readonly aria-label="Résumé des choix" style="margin-top:10px"></textarea>
+  </div>
+</div>
+
+<script>
+{
+const Q=[
+ {id:'Q1',t:'Périmètre',o:['Séance maintenant, fiche séjour en 2e PR de la même spec','Séance et séjour dans la même PR','Séance seulement']},
+ {id:'Q2',t:'Ligne payée en partie',o:['Pas de fond vert ; « 10,00 € sur 18,00 € » en sous-ligne','Fond vert dès qu’un paiement touche la ligne']},
+ {id:'Q3',t:'Paiement d’une ligne',o:['Sous-ligne toujours visible (« CB · 12/12 »)','Seulement en choisissant un paiement']},
+ {id:'Q4',t:'Statut de facture',o:['Badge « Facturée » dans la barre','Ligne discrète en bas du résumé','Rien en haut, seulement la carte Finance']},
+ {id:'Q5',t:'« Retirer le paiement » (ancien paiement)',o:['Dans la carte Finance, sur la ligne du paiement','Dans le menu de la barre','Garder un bandeau pour ce cas rare']},
+ {id:'Q6',t:'Bandeau « Client absent »',o:['Retiré (badge « Absent » dans la barre)','Gardé']},
+ {id:'Q7',t:'« Enregistré à … — l’aperçu affichait … »',o:['Gardé en bandeau','Remplacé par un message bref (toast)']}
+];
+const ans={};Q.forEach(q=>ans[q.id]=0);
+const form=document.getElementById('qs');
+form.innerHTML=Q.map(q=>`<fieldset><legend>${q.id} — ${q.t}</legend>${q.o.map((o,i)=>`<label class="opt"><input type="radio" name="${q.id}" value="${i}" ${i===0?'checked':''}><span>${o}${i===0?'<span class="rec">Recommandé</span>':''}</span></label>`).join('')}</fieldset>`).join('');
+form.addEventListener('change',e=>{ans[e.target.name]=Number(e.target.value);render();summary();});
+form.addEventListener('submit',e=>e.preventDefault());
+
+const eur=c=>(c/100).toFixed(2).replace('.',',').replace(/\B(?=(\d{3})+(?!\d))/g,' ')+' €';
+const PAY={bon:{k:'bon',label:'Bon BN-2412',d:'08/12',c:9000},cb:{k:'cb',label:'CB',d:'12/12',c:2400},esp:{k:'esp',label:'Espèces',d:'12/12',c:1000},leg:{k:'leg',label:'CB (réservation)',d:'08/12',c:9000}};
+const LINES=[
+ {id:1,g:'Séance',l:'Bain nordique 2 h',c:9000,by:[['bon',9000]]},
+ {id:2,g:'Séance',l:'Peignoir ×2',c:1600,by:[['cb',1600]]},
+ {id:3,g:'À l’arrivée',l:'Serviette ×2',c:800,by:[['cb',800]]},
+ {id:4,g:'En fin de séance',l:'Planche apéro',c:1800,by:[['esp',1000]]}
+];
+let view='after',sel=null;
+const $=id=>document.getElementById(id);
+const st=()=>({paid:$('sPaid').checked,inv:$('sInv').checked&&!$('sCan').checked,can:$('sCan').checked&&$('sInv').checked,leg:$('sLeg').checked,abs:$('sAbs').checked});
+function coverage(s){
+  return LINES.map(L=>{
+    let by=[];
+    if(s.leg&&L.id===1)by=[['leg',9000]];else if(s.paid&&!(s.leg&&L.id===1))by=L.by;
+    if(!s.paid&&!(s.leg&&L.id===1))by=[];
+    const settled=by.reduce((a,b)=>a+b[1],0);
+    return {...L,by,settled,state:settled>=L.c?'paid':settled>0?'partial':'none'};
+  });
+}
+function render(){
+  const s=st(),cov=coverage(s),after=view==='after';
+  const pays=[...new Set(cov.flatMap(L=>L.by.map(b=>b[0])))];
+  if(sel&&!pays.includes(sel))sel=null;
+  const total=LINES.reduce((a,L)=>a+L.c,0),paid=cov.reduce((a,L)=>a+L.settled,0);
+  const card=s.abs?'<span class="badge b-info">Absent</span>':(paid>=total?'<span class="badge b-ok">Payé</span>':'<span class="badge b-neu">Reste '+eur(total-paid)+'</span>');
+  const invBadge=after&&s.inv&&ans.Q4===0?'<span class="badge b-neu" title="Facture F-2026-0042 · à annuler dans Qonto pour modifier la séance" aria-label="Facturée : facture F-2026-0042, à annuler dans Qonto pour modifier la séance" tabindex="0">Facturée</span>':'';
+  let banners='';
+  if(!after){
+    if(s.abs)banners+='<div class="alert a-info"><span class="ic"></span><span>Client absent : la visite est close.</span></div>';
+    if(s.leg)banners+='<div class="alert a-ok"><span class="ic"></span><span>Encaissé : CB, 90,00 €, le 08/12.</span><span class="act">Retirer le paiement</span></div>';
+    if(s.inv)banners+='<div class="alert a-info"><span class="ic"></span><span>Facturée, donc à annuler dans Qonto avant de la modifier. Seule la note reste modifiable.</span></div>';
+  }else{
+    if(s.abs&&ans.Q6===1)banners+='<div class="alert a-info"><span class="ic"></span><span>Client absent : la visite est close.</span></div>';
+    if(s.leg&&ans.Q5===2)banners+='<div class="alert a-ok"><span class="ic"></span><span>Paiement enregistré sur la réservation.</span><span class="act">Retirer le paiement</span></div>';
+  }
+  let groups='',last='';
+  cov.forEach(L=>{
+    if(L.g!==last){groups+=`<div class="gl">${L.g}</div>`;last=L.g;}
+    const showCov=after;
+    const green=showCov&&(L.state==='paid'||(L.state==='partial'&&ans.Q2===1));
+    const inSel=sel&&L.by.some(b=>b[0]===sel);
+    const cls=['ln',green?'paid':'',showCov&&L.state==='partial'&&ans.Q2===0?'part':'',showCov&&inSel?'sel':'',showCov&&sel&&!inSel?'dim':''].join(' ');
+    const names=L.by.map(b=>PAY[b[0]].label+' · '+PAY[b[0]].d).join(' + ');
+    let cap='';
+    if(showCov&&L.by.length&&(ans.Q3===0||inSel))cap=names;
+    if(showCov&&L.state==='partial'&&ans.Q2===0)cap=`<b>${eur(L.settled)} sur ${eur(L.c)}</b>`+(cap?' · '+cap:'');
+    groups+=`<div class="${cls}"><div class="r"><span>${L.l}</span><span class="num">${eur(L.c)}</span></div>${cap?`<div class="c">${cap}</div>`:''}</div>`;
+  });
+  const chips=after&&pays.length?`<div class="gl">Paiements</div><div class="chips">${pays.map(k=>{const p=PAY[k];const amt=cov.reduce((a,L)=>a+L.by.filter(b=>b[0]===k).reduce((x,b)=>x+b[1],0),0);return `<button type="button" class="chip" data-k="${k}" aria-pressed="${sel===k}">${p.label} · ${p.d} · <span class="num">${eur(amt)}</span></button>`;}).join('')}</div>`:'';
+  const invLine=after&&s.inv&&ans.Q4===1?'<div class="tip">Facturée · F-2026-0042</div>':'';
+  const fin=[];
+  if(s.inv)fin.push(after?'Facture F-2026-0042 · « Facturée, donc à annuler dans Qonto avant de la modifier. »':'Facture F-2026-0042 · « Facturée, donc à annuler dans Qonto avant de la modifier. » (répété en haut)');
+  if(s.can)fin.push('« Facture F-2026-0042 annulée dans Qonto. Une nouvelle peut être créée. »');
+  if(s.leg&&after&&ans.Q5===0)fin.push('Paiement CB du 08/12 sur la réservation · Retirer le paiement');
+  $('mock').innerHTML=`
+   <div class="bar"><span class="back" aria-hidden="true">‹</span><span class="t">Modifier la séance</span>${card}${invBadge}${s.leg&&after&&ans.Q5===1?'<span class="badge b-neu">… Retirer le paiement</span>':''}<span class="sp"></span><span class="ib save" aria-hidden="true"></span><span class="ib" aria-hidden="true"></span></div>
+   ${banners}
+   <div class="fiche">
+     <div class="ghost"><div class="h">Séance</div><i style="width:70%"></i><i style="width:45%"></i><div class="h" style="margin-top:8px">Client</div><i style="width:60%"></i><div class="h" style="margin-top:8px">Finance</div>${fin.length?fin.map(f=>`<div style="font-size:13px;color:var(--muted)">${f}</div>`).join(''):'<i style="width:50%"></i>'}</div>
+     <div class="sum"><div class="h">Résumé tarifaire</div><div class="muted" style="font-size:13px">Bain nordique · 12/12 · 10:00–12:00</div>
+       ${groups}
+       <div class="tot" style="margin-top:8px;border-top:1px solid var(--div);padding-top:6px">
+         <div class="r"><span>Total HT</span><span class="num">${eur(12000)}</span></div>
+         <div class="r"><span>TVA 10 %</span><span class="num">${eur(1200)}</span></div>
+         <div class="r big"><span>Total de la séance</span><span class="num">${eur(total)}</span></div>
+         <div class="r"><span>Déjà payé</span><span class="num">${eur(paid)}</span></div>
+         <div class="r" style="font-weight:700"><span style="color:var(--ink)">Reste à payer</span><span class="num">${eur(total-paid)}</span></div>
+       </div>${chips}${invLine}
+     </div>
+   </div>`;
+}
+$('mock').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;sel=sel===b.dataset.k?null:b.dataset.k;render();});
+['sPaid','sInv','sCan','sLeg','sAbs'].forEach(id=>$(id).addEventListener('change',()=>{sel=null;render();}));
+function setView(v){view=v;$('bBefore').setAttribute('aria-pressed',v==='before');$('bAfter').setAttribute('aria-pressed',v==='after');sel=null;render();}
+$('bBefore').addEventListener('click',()=>setView('before'));$('bAfter').addEventListener('click',()=>setView('after'));
+function summary(){
+  $('out').value='Arbitrages — fiche-payment-coverage\n'+Q.map(q=>`${q.id} ${q.t} : ${q.o[ans[q.id]]}${ans[q.id]===0?' (recommandé)':''}`).join('\n');
+}
+$('copy').addEventListener('click',async()=>{
+  try{await navigator.clipboard.writeText($('out').value);$('copied').textContent='Copié.';}
+  catch(err){$('out').select();$('copied').textContent='Texte sélectionné : copier avec ⌘C.';}
+});
+render();summary();
+}
+</script>
+</body>
+</html>

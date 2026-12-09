@@ -17,6 +17,7 @@
  * Pure read: it touches no state and decides nothing.
  */
 const { fixedDiscountEuros } = require('./pricing/discounts');
+const { stayDiscountOf } = require('./stayDiscountInput');
 const { scheduleQuoteInputs, frozenTouristTaxInputs } = require('./reservationQuoteContext');
 const { create: createStayRepository } = require('../models/ports/stayRepository');
 
@@ -57,6 +58,7 @@ function buildReservationEngineInput(db, reservation, { refreshTouristTax = fals
     discountPercent: reservation.discountPercent,
     discountTarget: reservation.discountTarget,
     discountFixedAmount: fixedDiscountEuros(reservation.discountAmountCents),
+    stayDiscount: stayDiscountOf(reservation),
     lineFacts: stays.lineFacts(reservation.id),
     customPrice: reservation.customPrice,
     selectedOptions: optionRows.map((r) => ({

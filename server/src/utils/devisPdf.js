@@ -21,6 +21,7 @@ const { unitFromTotal } = require("./pricing/touristTax");
 const { readableLogo } = require("./logoImage");
 const { DEFAULT_RATE: DEFAULT_VAT_RATE } = require("../models/vatRegimeModel");
 const { roundMoneyStrict } = require('./pricing/money');
+const { stayDiscountOf } = require('./stayDiscountInput');
 
 // specs/design-system/ui-review-2026-10-19-operations.md rule 17 — the « Maison » tokens of client/src/theme.js:
 // fir green, ink, warm paper, honey and the success soft fill. No navy left.
@@ -279,7 +280,9 @@ function compositionRows(composition, language = 'fr') {
       desc: detail ? `${head} — ${detail}` : head,
       qty: Number(line.nights || 1),
       amount: roundMoney(Number(line.amount || 0)),
-      badgeText: line.tag ? String(line.tag) : '',
+      // Domain-privatization rule 21bis — « Occupé », « Choisi », « Bloqué seulement » are the fiche's words: no status above a property on the PDF.
+      badgeText: line.tag && line.kind !== 'property' ? String(line.tag) : '',
+      foldIntoOptionId: line.foldIntoOptionId != null ? Number(line.foldIntoOptionId) : null,
     };
   });
 }
@@ -289,9 +292,26 @@ async function generateDevisPdf(storedFull, storedSettings, quote) {
   return renderDevisPdf(storedFull, storedSettings, quote, await readableLogo(storedSettings));
 }
 
-function renderDevisPdf(storedFull, storedSettings, quote, logoBytes) {
+// specs/devis/devis-discount-line.md rule 11 — the stay discount line the document prints. It comes from the quote the devis replays when that quote is the
+// stored one; otherwise (an expired devis re-priced, a stored amount above the new base, no quote at all) from what the row stored — the document never prints
+// the gross total without the line, so TOTAL TTC = the printed rows + the tax − the line always is the stored total.
+function stayDiscountLineOf(full, quote) {
+  const discount = quote && quote.stayDiscount;
+  const reconciles = Boolean(discount) && Number(discount.amount) > 0 && quote.finalPrice != null && Math.abs(Number(quote.finalPrice) - Number(full.finalPrice || 0)) <= 0.01;
+  if (reconciles) return { mode: discount.mode, value: discount.value, label: printableText(discount.label || ''), amount: roundMoney(Number(discount.amount)), fromQuote: true };
+  const stored = roundMoney(Number(full.stayDiscountAmount || 0));
+  if (!(stored > 0)) return null;
+  const request = stayDiscountOf(full) || {};
+  return { mode: request.mode, value: request.value, label: printableText(request.label || ''), amount: stored, fromQuote: false };
+}
+
+function renderDevisPdf(storedFull, storedSettings, storedQuote, logoBytes) {
   return new Promise((resolve, reject) => {
   const full = printable(storedFull);
+  // The table prints the lines as sold, before the discount: the stored `finalPrice` is net of it, so the rows read it back gross (rule 11).
+  const stayDiscountLine = stayDiscountLineOf(full, storedQuote);
+  const quote = stayDiscountLine && stayDiscountLine.fromQuote ? { ...storedQuote, finalPrice: roundMoney(Number(storedQuote.finalPrice) + stayDiscountLine.amount) } : storedQuote;
+  if (stayDiscountLine) full.finalPrice = roundMoney(Number(full.finalPrice || 0) + stayDiscountLine.amount);
   const settings = printable(storedSettings);
   // 2026-06-06 — bilingual rendering (specs/devis/devis-english-language.md). The devis row
   // carries `pdfLanguage` ('fr' default, 'en' opt-in). Every literal goes through `L.<key>`
@@ -638,12 +658,17 @@ function renderDevisPdf(storedFull, storedSettings, quote, logoBytes) {
   // unexplained remainder from it.
   let accommodationTtcDrawn = 0;
 
+  // Domain-privatization rule 21ter — a composed line that names a billed option of the fiche is not drawn: its amount joins that option's row.
+  const billedOptionIds = new Set((full.options || []).filter((opt) => !lineAmounts(opt).offered).map((opt) => Number(opt.optionId)));
+  const folds = (row) => row.foldIntoOptionId !== null && billedOptionIds.has(row.foldIntoOptionId);
+  const foldedInto = new Map();
+
   if (composition && hasManualPrice) {
     // A negotiated price: one row at the manual amount, the engine's sum struck through, the per-property detail kept in its designation.
     const manualAccommodationTtc = roundMoney(Number(full.finalPrice || 0) - optionsTotalTtc - resourcesTotalTtc);
     const allRows = compositionRows(composition, language);
     allRows.filter((row) => row.offered).forEach((row) => offeredLines.push({ name: row.desc, real: row.amount }));
-    drawRow([L.accommodation(nights), ...allRows.filter((row) => !row.offered).map((r) => r.desc)].join('\n'), nights, manualAccommodationTtc, vatAccommodation, false, {
+    drawRow([L.accommodation(nights), ...allRows.filter((row) => !row.offered && !folds(row)).map((r) => r.desc)].join('\n'), nights, manualAccommodationTtc, vatAccommodation, false, {
       originalTtc: roundMoney(Number(composition.subtotal || 0)),
     });
     accommodationTtcDrawn += manualAccommodationTtc;
@@ -658,6 +683,10 @@ function renderDevisPdf(storedFull, storedSettings, quote, logoBytes) {
       : rows.map((row) => row.amount);
     rows.forEach((row, index) => {
       const drawn = drawnAmounts[index];
+      if (folds(row)) {
+        foldedInto.set(row.foldIntoOptionId, roundMoney((foldedInto.get(row.foldIntoOptionId) || 0) + drawn));
+        return;
+      }
       drawRow(row.desc, row.qty, drawn, vatAccommodation, false, discountPercent > 0
         ? { originalTtc: row.amount, badgeText: [row.badgeText, L.accommodationDiscount(discountPercent)].filter(Boolean).join(' · ') }
         : { badgeText: row.badgeText });
@@ -769,7 +798,10 @@ function renderDevisPdf(storedFull, storedSettings, quote, logoBytes) {
         optionLabelText = `${optionLabelText} (${L.extraHoursSuffix(hoursLabel)})`;
       }
     }
-    const { offered, billed, real } = lineAmounts(opt);
+    const { offered, billed: stored, real } = lineAmounts(opt);
+    const folded = offered ? 0 : (foldedInto.get(Number(opt.optionId)) || 0);
+    if (!offered) foldedInto.delete(Number(opt.optionId));
+    const billed = roundMoney(stored + folded);
     if (offered) {
       offeredLines.push({ name: optionLabelText, real });
       continue;
@@ -803,7 +835,9 @@ function renderDevisPdf(storedFull, storedSettings, quote, logoBytes) {
   // the table prints, so the totals can never contradict the lines. Resolved BEFORE drawing, so the
   // page-1 summary and the totals block print the same figure.
   const subtotalTtc = roundMoney(subtotalTtcFromRows);
-  const { liveTaxTotal, grandTotalTtc, quoteReconciles } = resolveLiveTaxTotals(full, quote, subtotalTtc);
+  const { liveTaxTotal, grandTotalTtc: grossTotalTtc, quoteReconciles } = resolveLiveTaxTotals(full, quote, subtotalTtc);
+  // Rule 11 — TOTAL TTC = the printed rows + the tax − the discount line; the page-1 summary prints this same figure.
+  const grandTotalTtc = stayDiscountLine ? roundMoney(grossTotalTtc - stayDiscountLine.amount) : grossTotalTtc;
 
   // ── Page-1 summary: the total and when it is paid (rule 19) ───────────────
   const SUMMARY_TOP = sy + ROW_H + 6;
@@ -833,7 +867,8 @@ function renderDevisPdf(storedFull, storedSettings, quote, logoBytes) {
       event: 'summary',
       page: doc.bufferedPageRange().count,
       total: grandTotalTtc,
-      rows: pendingRows.map(([desc, qty, amount]) => ({ desc, qty, amount })),
+      stayDiscount: stayDiscountLine ? stayDiscountLine.amount : 0,
+      rows: pendingRows.map(([desc, qty, amount, , , meta]) => ({ desc, qty, amount, badgeText: (meta && meta.badgeText) || '' })),
       tableTitle: display.documentTitle || L.pricingHeading,
       propertyLabel: metaItems[2].value,
     });
@@ -862,7 +897,7 @@ function renderDevisPdf(storedFull, storedSettings, quote, logoBytes) {
   doc.moveTo(LEFT, rowY).lineTo(LEFT + PAGE_W, rowY).strokeColor(MID_GRAY).lineWidth(0.5).stroke();
 
   // ── Totals ────────────────────────────────────────────────────────────────
-  let totY = checkBreak(rowY + 10, 170);
+  let totY = checkBreak(rowY + 10, 170 + (stayDiscountLine ? 16 : 0));
   const TOTAL_LW = 200;
   const TOTAL_RX = LEFT + PAGE_W - TOTAL_LW;
   const LEFT_COL_W = Math.max(220, TOTAL_RX - LEFT - 20);
@@ -891,11 +926,14 @@ function renderDevisPdf(storedFull, storedSettings, quote, logoBytes) {
     bankBottomY = bankY + 2;
   }
 
-  function drawTotalLine(label, amount, bold) {
-    doc.fontSize(9).fillColor(TEXT_LIGHT).font(F.regular).text(label, TOTAL_RX, totY, { width: 120 });
+  const totalsTrace = [];
+  function drawTotalLine(label, amount, bold, { minus = false } = {}) {
+    totalsTrace.push({ label, amount: minus ? -amount : amount });
+    // A discount label is free text (60 characters): it ends in an ellipsis rather than running into the amount.
+    doc.fontSize(9).fillColor(TEXT_LIGHT).font(F.regular).text(label, TOTAL_RX, totY, minus ? { width: 120, height: 11, ellipsis: true, lineBreak: false } : { width: 120 });
     if (bold) doc.font(F.bold).fillColor(TEXT_DARK);
     else doc.font(F.regular).fillColor(TEXT_DARK);
-    doc.text(formatCurrency(amount), TOTAL_RX + 120, totY, { width: 80 - RIGHT_PAD, align: 'right' });
+    doc.text(`${minus ? '−\u00a0' : ''}${formatCurrency(amount)}`, TOTAL_RX + 120, totY, { width: 80 - RIGHT_PAD, align: 'right' });
     totY += 16;
   }
 
@@ -905,7 +943,8 @@ function renderDevisPdf(storedFull, storedSettings, quote, logoBytes) {
     ? vatByRateOf(quote)
     : vatByRateOfSingleRate({ regime: full.vatRegime, rate: vatRate, net: subtotalHt, vat: roundMoney(subtotalTtc - subtotalHt) }));
   const recapBaseTotal = roundMoney(recapRows.reduce((total, row) => total + row.base, 0));
-  if (!notSubject) drawTotalLine(L.subtotalHt, recapRows.length > 0 ? recapBaseTotal : subtotalHt, false);
+  // Rule 11 — the recap is cut on the net amounts, so with a discount line « Sous-total HT » is the rows' own, before the discount.
+  if (!notSubject) drawTotalLine(L.subtotalHt, recapRows.length > 0 && !stayDiscountLine ? recapBaseTotal : subtotalHt, false);
   drawTotalLine(notSubject ? L.subtotal : L.subtotalTtc, subtotalTtc, false);
   if (liveTaxTotal > 0) {
     drawTotalLine(L.touristTax, liveTaxTotal, false);
@@ -931,12 +970,16 @@ function renderDevisPdf(storedFull, storedSettings, quote, logoBytes) {
     }
     totY += 10;
   }
+  // Rule 11 — the stay discount, the last line before TOTAL TTC (after the tourist tax and its detail), TTC and prefixed « − ».
+  if (stayDiscountLine) drawTotalLine(L.stayDiscount(stayDiscountLine), stayDiscountLine.amount, false, { minus: true });
 
   // Total line
   doc.rect(TOTAL_RX - 10, totY - 2, TOTAL_LW + 10, 24).fill(BRAND);
   doc.fontSize(11).fillColor('#ffffff').font(F.bold)
     .text(notSubject ? L.grandTotalNoVat : L.grandTotal, TOTAL_RX - 4, totY + 4, { width: 120 });
   doc.text(formatCurrency(grandTotalTtc), TOTAL_RX + 120, totY + 4, { width: 80 - RIGHT_PAD, align: 'right' });
+  totalsTrace.push({ label: notSubject ? L.grandTotalNoVat : L.grandTotal, amount: grandTotalTtc });
+  if (typeof full.__traceTotals === 'function') full.__traceTotals(totalsTrace);
   totY += 30;
   if (legalMention) {
     doc.fontSize(8).fillColor(TEXT_LIGHT).font(F.italic);
