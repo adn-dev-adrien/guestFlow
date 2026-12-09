@@ -27,7 +27,7 @@
       "« Appeler » compose un numéro valide même saisi « +33 (0)6 … » ou « +33 06 … » ; un lien WhatsApp ne garde plus un 0 de trop après l’indicatif.",
       "Heure d’arrivée et déplacement du bain : « Nous contacter » affiche les contacts même quand la tuile « Urgences & contacts » est éteinte, et disparaît s’il n’y en a aucun.",
       "Boutique fermée : la phrase du serveur remplace « Dès votre arrivée » et « Disponible pendant votre séjour. » ; la livraison décalée du jour dit « aujourd’hui » ou « demain ».",
-      "« Prolonger d’une heure » par carte : le lien de paiement expire 15 minutes avant la fin de la séance ; trop près de cette limite, seul « Régler sur place » reste proposé.",
+      "« Prolonger d’une heure » par carte : le lien de paiement expire 15 minutes avant la fin de la séance ; trop près de cette limite, seul « Régler sur place » reste proposé ; un paiement arrivé après l’heure limite est remboursé pour ce motif.",
       "Hors connexion dès la première visite : l’application s’ouvre et la carte « Venir au domaine » reste affichée.",
       "Demande le SDK 2.70.0 de GuestFlow."
     ],
