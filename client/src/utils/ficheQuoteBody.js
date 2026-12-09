@@ -101,6 +101,10 @@ export function ficheQuoteBody(input, overrides = {}) {
     extraGuestSurchargeOffered: form.extraGuestSurchargeOffered,
     discountPercent: form.discountPercent,
     discountTarget: form.discountTarget,
+    // specs/devis/devis-discount-line.md rule 1 — the stay discount rides every quote; the server judges it and answers `stayDiscount` / `stayDiscountError`.
+    stayDiscountMode: form.stayDiscountMode,
+    stayDiscountValue: form.stayDiscountValue,
+    stayDiscountLabel: form.stayDiscountLabel,
     customPrice: form.customPrice,
     platformCommissionAmount: form.platformCommissionAmount, // specs/platforms/platform-commission-line.md (solde commission)
     acompteCommissionAmount: form.acompteCommissionAmount, // specs/platforms/platform-per-echeance-commission.md (acompte commission)
@@ -142,4 +146,14 @@ export function ficheQuoteBody(input, overrides = {}) {
     ...(stayComposition ? { stayComposition } : {}),
     ...overrides,
   };
+}
+
+/**
+ * The stay discount fields a save carries (specs/devis/devis-discount-line.md rule 8): the form's own, or cleared when the quote says the stay is a
+ * platform sale — the control is hidden there, and the server clears a discount the stay stored before it became one.
+ */
+export function stayDiscountFieldsOf(form, platformSale) {
+  return platformSale
+    ? { stayDiscountMode: 'percent', stayDiscountValue: '', stayDiscountLabel: '' }
+    : { stayDiscountMode: form.stayDiscountMode, stayDiscountValue: form.stayDiscountValue, stayDiscountLabel: form.stayDiscountLabel };
 }

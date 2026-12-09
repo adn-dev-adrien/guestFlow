@@ -29,7 +29,7 @@ const step = {
     'endOfStayComplementSettled', 'frozenMidStayLines', 'midStaySettledNotes', 'refundsTotal',
     'platformPenaltyAmount', 'arrivalPaymentReduction', 'arrivalPaymentTip', 'complementDeferredToCheckout',
     'complementCollected', 'quoteKind', 'validUntil', 'devisPromise', 'cancellationInsurancePriceOverride',
-    'channel', 'isDirectBooking', 'persons', 'discountTarget', 'discountFixedAmount', 'lineFacts', 'refundedNoteCredit',
+    'channel', 'isDirectBooking', 'persons', 'discountTarget', 'discountFixedAmount', 'stayDiscountRequest', 'lineFacts', 'refundedNoteCredit',
     'refundedStayCredit', 'complementClaims', 'refundedComplementCredit',
     'complementCreditPhantom', 'composedStay', 'optionsByProperty', 'defaultOfferedByProperty', 'stayWide',
     'earlyArrivalDueTime', 'equipmentSessions',
@@ -221,6 +221,8 @@ const step = {
     const discountTarget = ['extras', 'all'].includes(ctx.input.discountTarget) ? ctx.input.discountTarget : 'nights';
     const discountFixedAmount = ctx.input.discountFixedAmount == null || ctx.input.discountFixedAmount === '' ? null : Number(ctx.input.discountFixedAmount);
     const lineFacts = ctx.input.lineFacts || {};
+    // Devis-discount-line rule 1: the one stay discount `{ mode, value, label }` as typed (null: none). STAY DISCOUNT judges it.
+    const stayDiscountRequest = ctx.input.stayDiscount || null;
     // Rule 110 (loop t7 B7-1) — the note money a refund on the trop-perçu already gave back (the settled `lineLowered` rows), in euros.
     const refundedNoteCredit = Math.max(0, Number(ctx.input.refundedNoteCredit) || 0);
     // Rule 121 (loop t9 B9-2) — the stay's own over-collected money a refund on the trop-perçu already gave back, in euros.
@@ -260,7 +262,7 @@ const step = {
       platformPenaltyAmount, platformTakesDeposit, platformTouristTaxAmountInput,
       property, quoteKind, refundsTotal, resourcesById, rules, selectedOptions, selectedResources,
       families, settings, startDate, storedTouristTaxAddedGuests, storedTouristTaxAddedGuestsAdults, teens,
-      touristTaxInComplement, validUntil, vatRate, vatRegime, discountTarget, discountFixedAmount, lineFacts,
+      touristTaxInComplement, validUntil, vatRate, vatRegime, discountTarget, discountFixedAmount, stayDiscountRequest, lineFacts,
       refundedNoteCredit, refundedStayCredit, complementClaims, refundedComplementCredit, complementCreditPhantom,
       composedStay,
       // Multi-property-stays rules 15, 17 — the catalogue and the included defaults of each property of a composed stay (null elsewhere).

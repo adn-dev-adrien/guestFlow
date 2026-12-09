@@ -10,13 +10,13 @@ const { aggregateTotals } = require('../totals');
 const step = {
   id: 'totals',
   requires: [
-    'accommodationAdjustedPrice', 'extraGuestSurcharge', 'familyVat', 'optionsTotal', 'resourcesTotal', 'subtotal',
+    'accommodationAdjustedPrice', 'extraGuestSurcharge', 'familyVat', 'optionsTotal', 'resourcesTotal', 'stayDiscountShares', 'subtotal',
     'touristTaxTotal',
   ],
   provides: ['discountAmount', 'finalPrice', 'totalStayPrice'],
   apply(ctx) {
     const {
-      accommodationAdjustedPrice, extraGuestSurcharge, familyVat, optionsTotal, resourcesTotal, subtotal,
+      accommodationAdjustedPrice, extraGuestSurcharge, familyVat, optionsTotal, resourcesTotal, stayDiscountShares, subtotal,
       touristTaxTotal,
     } = ctx;
 
@@ -27,6 +27,7 @@ const step = {
       resourcesTotal,
       touristTaxTotal,
       subtotal,
+      stayDiscountCents: stayDiscountShares.totalCents,
       vat: familyVat,
     });
     const { finalPrice, discountAmount, totalStayPrice } = totals;

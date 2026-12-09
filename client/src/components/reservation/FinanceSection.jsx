@@ -1,5 +1,5 @@
-import React, { useCallback, useState } from 'react';
-import { Box, Card, CardContent, Typography, Stack, Divider, TextField, Button, Switch, FormControlLabel, Tooltip, IconButton, MenuItem } from '@mui/material';
+import React, { useCallback, useEffect, useState } from 'react';
+import { Box, Card, CardContent, Typography, Stack, Divider, TextField, Button, Switch, FormControlLabel, Tooltip, IconButton, MenuItem, ToggleButton, ToggleButtonGroup } from '@mui/material';
 import { DISCOUNT_TARGETS } from '../../constants/extraSale';
 import api from '../../api';
 import ArithmeticTextField from '../ArithmeticTextField';
@@ -277,6 +277,68 @@ const TAX_IN_COMPLEMENT_LOCK_REASONS = {
   'collected-on-installment': 'Taxe encaissée avec une échéance.',
 };
 
+// specs/devis/devis-discount-line.md rules 1, 5, 8, 9 — « Réduction sur le séjour »: one discount, a percentage or an amount, and the label the guest reads
+// on the devis. The server judges the value (`quote.stayDiscountError`) and says what it takes off (`quote.stayDiscount`); this block types and prints.
+const STAY_DISCOUNT_LABEL_MAX = 60;
+const STAY_DISCOUNT_TEXTS = {
+  title: 'Réduction sur le séjour',
+  percent: 'Réduction (%)',
+  amount: 'Réduction (€)',
+  label: 'Libellé (facultatif)',
+  labelHelper: 'Imprimé sur le devis. Vide : « Réduction ».',
+  empty: 'Vide : pas de réduction.',
+};
+
+function StayDiscountBlock({ form, updateForm, quote, disabled }) {
+  const mode = form.stayDiscountMode === 'amount' ? 'amount' : 'percent';
+  const refusal = quote?.stayDiscountError?.message || '';
+  const applied = quote?.stayDiscount || null;
+  const helper = refusal || (applied
+    ? `− ${formatCurrency(applied.amount)} sur ${formatCurrency(applied.base)}`
+    : STAY_DISCOUNT_TEXTS.empty);
+  return (
+    <Box>
+      <Typography variant="subsectionHeader" sx={{ mb: 1 }}>{STAY_DISCOUNT_TEXTS.title}</Typography>
+      <Box sx={{ display: 'grid', gap: 1.5, gridTemplateColumns: { xs: '1fr', sm: 'auto minmax(0, 1fr) minmax(0, 1.4fr)' }, alignItems: 'start' }}>
+        <ToggleButtonGroup
+          exclusive
+          value={mode}
+          onChange={(_, next) => { if (next) updateForm({ stayDiscountMode: next }); }}
+          aria-label="Type de réduction"
+          size="small"
+          disabled={disabled}
+          sx={{ justifySelf: 'start' }}
+        >
+          <ToggleButton value="percent" aria-label="En pourcentage" sx={{ minWidth: 52, minHeight: 44 }}>%</ToggleButton>
+          <ToggleButton value="amount" aria-label="En euros" sx={{ minWidth: 52, minHeight: 44 }}>€</ToggleButton>
+        </ToggleButtonGroup>
+        <TextField
+          label={STAY_DISCOUNT_TEXTS[mode]}
+          value={form.stayDiscountValue ?? ''}
+          onChange={(e) => updateForm({ stayDiscountValue: e.target.value })}
+          error={Boolean(refusal)}
+          helperText={helper}
+          disabled={disabled}
+          fullWidth
+          size="small"
+          sx={AMOUNT_FIELD_SX}
+          slotProps={{ htmlInput: { inputMode: 'decimal', autoComplete: 'off' } }}
+        />
+        <TextField
+          label={STAY_DISCOUNT_TEXTS.label}
+          value={form.stayDiscountLabel ?? ''}
+          onChange={(e) => updateForm({ stayDiscountLabel: e.target.value })}
+          helperText={STAY_DISCOUNT_TEXTS.labelHelper}
+          disabled={disabled}
+          fullWidth
+          size="small"
+          slotProps={{ htmlInput: { maxLength: STAY_DISCOUNT_LABEL_MAX, autoComplete: 'off' } }}
+        />
+      </Box>
+    </Box>
+  );
+}
+
 export default function FinanceSection() {
   const {
     formSectionCardSx, formSectionContentSx, sectionGridSx,
@@ -432,6 +494,12 @@ export default function FinanceSection() {
 
   // specs/plugins/plugins-phase-p-productisation.md rule 45 — the server's answer, never the platform's name.
   const isPlatform = Boolean(isPlatformSale);
+  // Rule 14 — the accommodation-only « Réduction (%) » is gone from a stay that does not use it; one that does keeps the field, and it stays on screen
+  // until the fiche is left (typing 0 must not make the field vanish under the cursor).
+  const [legacyDiscountSeen, setLegacyDiscountSeen] = useState(false);
+  const legacyDiscountInUse = Number(form.discountPercent || 0) > 0;
+  useEffect(() => { if (legacyDiscountInUse) setLegacyDiscountSeen(true); }, [legacyDiscountInUse]);
+  const showLegacyDiscount = legacyDiscountInUse || legacyDiscountSeen;
   const midStayNotes = parseEndOfStayDetail(form.midStaySettledNotes);
   const showMidStayNotes = Boolean(midStayNote?.visible);
   const pendingMidStayLines = parseEndOfStayDetail(form.endOfStayComplementDetail)
@@ -917,31 +985,39 @@ export default function FinanceSection() {
                 formatAmount={formatCurrency}
                 containerSx={sectionGridSx}
               >
-                <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ mt: 1.5 }}>
-                  <TextField
-                    label="Réduction (%)"
-                    type="number"
-                    value={form.discountPercent}
-                    onChange={(e) => updateForm({ discountPercent: Number(e.target.value), customPrice: '' })}
-                    fullWidth
-                    size="small"
-                    sx={AMOUNT_FIELD_SX}
-                    slotProps={{ htmlInput: { min: 0, max: 100 } }}
-                  />
-                  <TextField
-                    select
-                    label="Réduction sur"
-                    value={form.discountTarget || 'nights'}
-                    onChange={(e) => updateForm({ discountTarget: e.target.value })}
-                    disabled={formReadOnly}
-                    fullWidth
-                    size="small"
-                    helperText="Les ventes ajoutées plus tard ne sont pas couvertes."
-                  >
-                    {DISCOUNT_TARGETS.map((target) => <MenuItem key={target.value} value={target.value}>{target.label}</MenuItem>)}
-                  </TextField>
-                </Stack>
+                {showLegacyDiscount && (
+                  <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ mt: 1.5 }}>
+                    <TextField
+                      label="Réduction (%)"
+                      type="number"
+                      value={form.discountPercent}
+                      onChange={(e) => updateForm({ discountPercent: Number(e.target.value), customPrice: '' })}
+                      fullWidth
+                      size="small"
+                      sx={AMOUNT_FIELD_SX}
+                      slotProps={{ htmlInput: { min: 0, max: 100 } }}
+                    />
+                    <TextField
+                      select
+                      label="Réduction sur"
+                      value={form.discountTarget || 'nights'}
+                      onChange={(e) => updateForm({ discountTarget: e.target.value })}
+                      disabled={formReadOnly}
+                      fullWidth
+                      size="small"
+                      helperText="Les ventes ajoutées plus tard ne sont pas couvertes."
+                    >
+                      {DISCOUNT_TARGETS.map((target) => <MenuItem key={target.value} value={target.value}>{target.label}</MenuItem>)}
+                    </TextField>
+                  </Stack>
+                )}
               </AdjustedPriceBlock>
+
+              {!isPlatform && (
+                <Box sx={{ mt: 2 }}>
+                  <StayDiscountBlock form={form} updateForm={updateForm} quote={pricingQuote} disabled={formReadOnly || isReservationLocked} />
+                </Box>
+              )}
             </Box>
 
             <Divider />

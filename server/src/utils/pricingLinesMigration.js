@@ -34,6 +34,7 @@ const collectedMidStayKeys = (stay) => Object.entries(resolveMidStaySplit([], {
 const { paymentRowsOfStay, ensureTriggers, lineRefsByKey } = require('./paymentAllocationsSync');
 const { makeArticle } = require('./pricing/articles');
 const { notDepartureCharge } = require('./departureChargeLines');
+const { storedStayDiscount } = require('./stayDiscountStored');
 
 const quoted = (name) => `"${name}"`;
 
@@ -256,7 +257,8 @@ function stayLineTotals(db, stay) {
     + COALESCE((SELECT SUM(CAST(ROUND(amount * 100) AS INTEGER)) FROM reservation_custom_options WHERE reservationId = ? AND COALESCE(offered, 0) = 0${notDepartureCharge(db)}), 0) AS total`);
   // The line is what the stay stored for the lodging: the final price less the extras it also holds (rule 74).
   return {
-    accommodation: Math.max(0, cents(stay.finalPrice) - Number(extras.get(stay.id, stay.id, stay.id).total || 0)),
+    // Rule 7 of the stay discount: the options' and resources' shares of it ride a separate entry of the sale detail, not this line.
+    accommodation: Math.max(0, cents(stay.finalPrice) + (storedStayDiscount(stay) || { extrasCents: 0 }).extrasCents - Number(extras.get(stay.id, stay.id, stay.id).total || 0)),
     touristTax: cents(stay.touristTaxTotal),
   };
 }

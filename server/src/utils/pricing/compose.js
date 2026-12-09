@@ -55,6 +55,7 @@ function shape(ctx) {
     touristTaxBreakdown, touristTaxBrutInconsistent, touristTaxIncludedInRateDeduction,
     touristTaxReversedByPlatform, touristTaxTotal, vatPercentageAccommodation, vatPercentageOptions,
     vatPercentageResources, vatRegime, withheldTouristTaxEntered, withheldTouristTaxInBrut, composedStay, optionsByProperty, stayWide,
+    stayDiscount, stayDiscountError,
   } = ctx;
 
   const quote = {
@@ -279,6 +280,10 @@ function shape(ctx) {
     totalNetPrice,
     totalVatAmount,
   };
+  // specs/devis/devis-discount-line.md rules 1, 5, 10 — the stay discount line and its refusal ride the quote only when the stay carries one: every
+  // other quote keeps exactly its keys.
+  if (stayDiscount) quote.stayDiscount = stayDiscount;
+  if (stayDiscountError) quote.stayDiscountError = stayDiscountError;
   // specs/design-system/ui-review-2026-10-19-operations.md rule 10 — the figure the fiche's total bar leads with.
   // specs/reservations/domain-privatization.md rule 16 — the composition detail rides the quote only when a plugin composed the stay: every other quote
   // keeps exactly its keys.
