@@ -95,7 +95,7 @@ test('rule 27 (names handed on): a name destructured or read from an optionalPlu
   assert.deepEqual(unguardedTopLevelUses(`${head}const v = S.value;\n`), ['const v = S.value;']);
   assert.deepEqual(unguardedTopLevelUses(`${head}for (const k of [S]) {\n  test('a', () => { free(k); });\n}\n`), []);
   assert.deepEqual(unguardedTopLevelUses(`${head}for (const k of free(1)) {\n  test('a', () => { free(k); });\n}\n`), ['for (const k of free(1)) {']);
-  assert.deepEqual(unguardedTopLevelUses(`${head}for (const g of ['a', 'b']) {\n  db.prepare('SELECT 1').get();\n  test(\`probe \${g}\`, { skip: skipWithout(['x']) }, () => {\n    free(g);\n  });\n}\n`), ["db.prepare('SELECT 1').get();"]);
+  assert.deepEqual(unguardedTopLevelUses(`${head}for (const g of ['a', 'b']) {\n  db.prepare('SELECT 1').get();\n  test(\`probe \${g}\`, { skip: skipWithout(['x']) }, () => {\n    free(g);\n  });\n}\n`), ["for (const g of ['a', 'b']) {"]);
   assert.deepEqual(unguardedTopLevelUses(`${head}const v = db ? db.prepare('x') : null;\n`), []);
   assert.deepEqual(unguardedTopLevelUses(`${head}db.prepare(\`INSERT INTO t VALUES (?)\`).run(1);\n`), ['db.prepare(`INSERT INTO t VALUES (?)`).run(1);']);
   assert.deepEqual(unguardedTopLevelUses(`${head}if (!requirePlugins(['x'])) return;\ndb.prepare('x').run();\n`), []);
