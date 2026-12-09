@@ -25,6 +25,7 @@
   "changelog": {
     "1.22.3": [
       "L’écran de fin de « Mon bain » se comporte comme celui des logements : plus de barre d’onglets, et un bouton « Infos pratiques » ouvre le livret quand il est actif.",
+      "Les vérifications automatiques de l’application clients laissent plus de temps aux machines lentes, pour ne plus échouer sans raison.",
       "Demande le SDK 2.67.0 de GuestFlow."
     ],
     "1.22.2": [
