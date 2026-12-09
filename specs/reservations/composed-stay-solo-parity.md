@@ -175,7 +175,7 @@ Mobile: the refusal is a `confirm` (full-screen on xs, buttons stacked, primary 
 
 ## 7. Test plan
 
-Implemented (2026-12-08) — 31 server tests in seven new files, 17 client tests in six new files, and the existing suites amended where this spec changes the behaviour
+Implemented (2026-12-08) — 31 server tests in seven new files, 19 client tests in seven new files, and the existing suites amended where this spec changes the behaviour
 (maxGuests pricing, « dont X € pers. sup. », lead-only early/late, highest price of the timed articles, earliest check-in clock).
 
 - Server unit, `plugins/domain-privatization/tests/composed-stay-solo-parity.unit.test.js` (10): rules 1-4 (multi and privatization priced for the people placed, 4 placed in a
@@ -187,7 +187,7 @@ Implemented (2026-12-08) — 31 server tests in seven new files, 17 client tests
   → « Offert » group), 5quater (offered per property, idempotent migration, flag stored and carried by a conversion).
 - `composed-stay-surcharge-offered-save.unit.test.js` (2: offered flag stored and read back; rule 5, a locked fiche replays its stored nights), `composed-stay-beds-conversion.unit.test.js` (1, rule 6), `tests/save-refusal-force-beds.unit.test.js` (4, rule 7:
   create, update, a moving stored excess, conversion).
-- Client unit (17): `ReservationPage.bed-refusal-confirm` (4: confirm and its two answers, no refusal on a composed fiche), `ReservationPage.save-refusal-leave` (4: alert from the
+- Client unit (19): `ReservationPage.bed-refusal-confirm` (4: confirm and its two answers, no refusal on a composed fiche), `ReservationPage.save-refusal-leave` (4: alert from the
   bar, « Annuler » / « Quitter sans enregistrer » from the leave dialog, no second « Modifications non enregistrées »), `ReservationPage.composed-surcharge-offered` (1), `ReservationPage.composed-default-times` (2),
   `PricingSummary.composed-surcharge` (4: rows, toggle per property, struck detail under a negotiated price, per-property timed detail), `ReservationPage.convert-beds-force` (2) and
   `DevisPage.convert-beds-force` (2): rule 7, « Forcer » retries the conversion with `forceCapacity`, declining converts nothing.
