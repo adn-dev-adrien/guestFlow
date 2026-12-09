@@ -3,7 +3,7 @@
  *
  *   GET  /api/guest-app/bath-spaces            every hourly resource sold outside a stay with its space
  *   GET  /api/guest-app/studio/bath-spaces/:resourceId   one space
- *   PUT  /api/guest-app/bath-spaces/:resourceId  `{ enabled?, modules?, heroMediaId?, giftUrl?, bookUrl?, contacts? }`
+ *   PUT  /api/guest-app/bath-spaces/:resourceId  `{ enabled?, modules?, heroMediaId?, giftUrl?, bookUrl? }`
  *   GET  /api/resource-bookings/:id/guest-link          `{ url, qrDataUri, createdAt }` or 409 with the reason
  *   POST /api/resource-bookings/:id/guest-link          `{ regenerate? }` — « Régénérer le lien »
  *   POST /api/resource-bookings/:id/guest-link/send-confirmation  `{ sent, email }` or 409 `NO_EMAIL` / `TEMPLATE_DISABLED`
@@ -15,22 +15,13 @@ const { isUrl } = require('../models/bathSpacesModel');
 const { sessionLinkUrl } = require('../qrPoster');
 const { MISSING: MISSING_APP_ADDRESS } = require('../appAddress');
 
-const MAX_CONTACTS = 10;
 const isObject = (v) => v && typeof v === 'object' && !Array.isArray(v);
 const idOf = (value) => (/^\d+$/.test(String(value)) && Number(value) > 0 ? Number(value) : null);
-const bounded = (v, max) => typeof v === 'string' && v.length <= max;
-
-function contactsError(contacts) {
-  if (!Array.isArray(contacts) || contacts.length > MAX_CONTACTS) return 'La liste des contacts est invalide.';
-  const bad = contacts.some((c) => !isObject(c) || !bounded(c.name, 80) || !c.name.trim()
-    || (c.role !== undefined && !bounded(c.role, 80)) || (c.phone !== undefined && !bounded(c.phone, 30)) || (c.whatsapp !== undefined && !bounded(c.whatsapp, 30)) || (c.email !== undefined && !bounded(c.email, 120)));
-  return bad ? 'Un contact est invalide.' : null;
-}
 
 /** → an error message or null. Only the keys present are judged: a screen saves its own. */
 function spaceInputError(body) {
   if (!isObject(body)) return 'Requête invalide.';
-  if (Object.keys(body).some((key) => !['enabled', 'modules', 'heroMediaId', 'giftUrl', 'bookUrl', 'contacts'].includes(key))) return 'Champ inconnu.';
+  if (Object.keys(body).some((key) => !['enabled', 'modules', 'heroMediaId', 'giftUrl', 'bookUrl'].includes(key))) return 'Champ inconnu.';
   if (body.enabled !== undefined && typeof body.enabled !== 'boolean') return 'Préciser si l’espace est dans l’application.';
   if (body.modules !== undefined) {
     const error = modulesInputError(body.modules);
@@ -40,7 +31,6 @@ function spaceInputError(body) {
   for (const key of ['giftUrl', 'bookUrl']) {
     if (body[key] !== undefined && body[key] !== null && body[key] !== '' && !isUrl(body[key])) return 'L’adresse doit commencer par https://.';
   }
-  if (body.contacts !== undefined) return contactsError(body.contacts);
   return null;
 }
 

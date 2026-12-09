@@ -2,7 +2,9 @@
 // quotes it answers, and a render of the home with the card.
 import { ME_STAY, LODGING, baseRoutes } from './guestFixtures';
 
-export const CONTACT = { name: 'Claire Morel', role: 'Accueil', phone: '06 11 22 33 44' };
+export const CONTACT = {
+  name: 'Claire Morel', role: 'Accueil', phone: '06 11 22 33 44', telUrl: 'tel:0611223344',
+};
 
 const card = (over) => ({
   eyebrow: 'Votre arrivée', detail: 'samedi 5 décembre', time: '16:00', ...over,

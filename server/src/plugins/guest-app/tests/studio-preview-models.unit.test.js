@@ -9,7 +9,7 @@ if (!requirePlugins(['hourly-resources'])) return;
 const {
   startStudio, sell, addOption, addStay, STUDIO,
 } = require('./studioFixtures');
-const { openStay } = require('./guestAppFixtures');
+const { openStay, setEstate } = require('./guestAppFixtures');
 const { startBath, RESOURCE_ID } = require('./bathSessionFixtures');
 const { createLodgingSubject } = require('../../../studio/lodgingSubject');
 const { optionalPlugin } = require('../../sdk/testing');
@@ -60,7 +60,8 @@ test('rule 20: a module without its prerequisite is not a tile in the preview, a
   assert.ok(!tileKeys(withEverything).includes('contacts'), 'off, and nobody to call');
   assert.ok(!tileKeys(withEverything).includes('orders'), 'orders is the tab bar’s');
   sell(db, 'option', 10);
-  await put('lodging', 1, 'infos', { 'wifi.available': true, 'wifi.network': 'Granja', 'wifi.password': '', 'wifi.note': '', contacts: [{ name: 'Adrien' }] });
+  await put('lodging', 1, 'infos', { 'wifi.available': true, 'wifi.network': 'Granja', 'wifi.password': '', 'wifi.note': '' });
+  setEstate(db, { contacts: [{ name: 'Adrien' }] });
   const reordered = [...modules].reverse().map((m) => (m.key === 'contacts' ? { ...m, on: true } : m));
   const next = (await preview('lodging', 1, 'modules', { modules: reordered })).body.model;
   assert.deepEqual(tileKeys(next), ['contacts', 'booklet', 'soliomap', 'shop', 'wifi'], 'the draft’s order, the guests’ tiles only');
@@ -69,7 +70,7 @@ test('rule 20: a module without its prerequisite is not a tile in the preview, a
   assert.ok(off.tiles.every((t) => t.icon && t.label));
 }));
 
-test('rule 20: the draft’s wifi and contacts, not yet saved, make the Wifi and contacts tiles of the Infos preview', run(async ({ preview }) => {
+test('rule 20: the draft’s wifi, not yet saved, makes the Wifi tile of the Infos preview', run(async ({ preview }) => {
   const none = (await preview('lodging', 1, 'infos', {})).body.model;
   assert.ok(!tileKeys(none).includes('wifi'));
   const draft = (await preview('lodging', 1, 'infos', { 'wifi.available': true, 'wifi.network': 'Granja', 'wifi.password': '', 'wifi.note': '' })).body.model;
@@ -87,7 +88,8 @@ test('rule 20: the home tiles equal `/me`’s for the same stay — keys, labels
     addOption(db, { id: 10, title: 'Bière', price: 5 });
     sell(db, 'option', 10);
     addStay(db);
-    await put('lodging', 1, 'infos', { enabled: true, 'wifi.available': true, 'wifi.network': 'Granja', 'wifi.password': '', 'wifi.note': '', contacts: [{ name: 'Adrien', phone: '0600000000' }] });
+    setEstate(db, { contacts: [{ name: 'Adrien', phone: '0600000000' }] });
+    await put('lodging', 1, 'infos', { enabled: true, 'wifi.available': true, 'wifi.network': 'Granja', 'wifi.password': '', 'wifi.note': '' });
     const modules = (await modulesOf({ screen, fieldOf }, 'lodging', 1)).map((m) => ({ ...m, on: ['contacts', 'booklet', 'wifi', 'shop', 'places'].includes(m.key) }));
     await put('lodging', 1, 'modules', { modules: [modules.find((m) => m.key === 'contacts'), modules.find((m) => m.key === 'shop'), ...modules.filter((m) => !['contacts', 'shop'].includes(m.key))] });
     const opened = await openStay(call, db, 1);
@@ -109,8 +111,8 @@ test('rule 20: the bath’s tiles equal « Mon bain »’s `/me/session` — the
   });
   try {
     const stored = (await ctx.call('GET', `/api/guest-app/studio/subjects/bath/${RESOURCE_ID}/screens/modules`)).body.sections[0].fields[0].value;
-    assert.deepEqual(stored.map((m) => [m.key, m.on]), [['session', true], ['gate', true], ['shop', true], ['booklet', true], ['orders', true], ['contacts', false]]);
-    ctx.spaces.save(RESOURCE_ID, { contacts: [{ name: 'Accueil', phone: '0475000000' }] }, new Date('2099-01-01T00:00:00Z'));
+    assert.deepEqual(stored.map((m) => [m.key, m.on]), [['session', true], ['gate', true], ['shop', true], ['comeToEstate', true], ['booklet', true], ['orders', true], ['contacts', false]]);
+    setEstate(ctx.db, { contacts: [{ name: 'Accueil', phone: '0475000000' }] });
     const modules = stored.map(({ key, on }) => ({ key, on: key === 'contacts' ? true : on }));
     assert.equal((await ctx.call('PUT', `/api/guest-app/studio/subjects/bath/${RESOURCE_ID}/screens/modules`, { values: { modules } })).status, 200);
     assert.equal((await ctx.open()).status, 200);
@@ -119,7 +121,7 @@ test('rule 20: the bath’s tiles equal « Mon bain »’s `/me/session` — the
     assert.deepEqual(model.tiles.map((t) => [t.key, t.label]), session.tiles.map((t) => [t.key, t.label]));
     assert.ok(model.tiles.length >= 2);
     assert.ok(!tileKeys(model).includes('session') && !tileKeys(model).includes('orders'));
-    assert.ok(tileKeys(model).includes('contacts'), 'the contacts a bath could not enter now make its tile');
+    assert.ok(tileKeys(model).includes('contacts'), 'the estate’s contacts make its tile');
     const without = (await ctx.call('POST', `/api/guest-app/studio/subjects/bath/${RESOURCE_ID}/screens/modules/preview`, { values: { modules: modules.map((m) => (m.key === 'shop' ? { ...m, on: false } : m)) } })).body.model;
     assert.ok(!tileKeys(without).includes('shop'));
   } finally { await ctx.close(); }
@@ -129,8 +131,6 @@ test('rule 19: a refused draft is 422 { message, errors } and no model — the S
   const res = await preview('bath', 5, 'infos', { giftUrl: 'http://x.example.test' });
   assert.deepEqual([res.status, res.body.model, res.body.errors], [422, undefined, { giftUrl: 'L’adresse doit commencer par https://.' }]);
   assert.equal(res.body.message, 'L’adresse doit commencer par https://.');
-  const rows = await preview('lodging', 1, 'infos', { contacts: [{ name: '' }] });
-  assert.deepEqual(Object.keys(rows.body.errors), ['contacts.0.name']);
   assert.equal((await preview('lodging', 1, 'modules', { modules: [] })).status, 422);
   assert.equal((await preview('lodging', 1, 'infos', 'nope')).status, 422);
 }));

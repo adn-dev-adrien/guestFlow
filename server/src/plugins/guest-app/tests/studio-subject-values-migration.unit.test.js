@@ -16,16 +16,24 @@ const createSubjectValuesModel = require('../models/subjectValuesModel');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', '..', '..', 'schema.sql'), 'utf8');
 const NEW = 'guest_app_subject_values_v12';
+// specs/guest-app/guest-app-establishment-contacts-and-directions.md rule 18 — the migration after the copy, which reads this table: left for the suites of its own.
+const LATER = 'establishment_shared_facts_v1';
+
+/** What database.js adds to app_settings before any plugin migration runs. */
+function addCoreColumns(db) {
+  ['guestContactsJson TEXT NOT NULL DEFAULT \'[]\'', "arrivalName TEXT NOT NULL DEFAULT ''", "arrivalGooglePlaceId TEXT NOT NULL DEFAULT ''", "companyPosition TEXT NOT NULL DEFAULT ''"].forEach((column) => db.exec(`ALTER TABLE app_settings ADD COLUMN ${column}`));
+}
 
 /** A database as production holds it before this release: every migration but the copy has run, and the old tables hold rows. */
 function legacyDb() {
   const db = new Database(':memory:');
   db.exec(SCHEMA);
   db.exec("CREATE TABLE IF NOT EXISTS migrations (name TEXT PRIMARY KEY, ran_at TEXT NOT NULL DEFAULT (datetime('now')))");
+  addCoreColumns(db);
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'La Granja'), (2, 'L''Estiva'), (3, 'Vide')").run();
   db.exec("CREATE TABLE IF NOT EXISTS resources (id INTEGER PRIMARY KEY, name TEXT, priceType TEXT, price REAL, quantity INTEGER)");
   db.prepare("INSERT INTO resources (id, name, priceType, price, quantity) VALUES (5, 'Bain nordique', 'per_hour', 30, 1)").run();
-  runPluginMigrations(db, 'guest-app', MIGRATIONS.filter((m) => m.name !== NEW));
+  runPluginMigrations(db, 'guest-app', MIGRATIONS.filter((m) => m.name !== NEW && m.name !== LATER));
   db.prepare(`INSERT INTO guest_app_lodgings (propertyId, enabled, lodgingCode, heroMediaId, modulesJson, wifiAvailable, wifiNetwork, wifiPasswordEncrypted, wifiNote, contactsJson, bookletSeededAt)
     VALUES (1, 1, 'CODE-ONE', 7, ?, 1, 'Granja', 'enc:v1:AAAA:BBBB:CCCC', 'Salon', ?, '2026-01-01T00:00:00.000Z')`) // date-literal-ok: a stamp copied as it is, never compared with today
     .run(JSON.stringify([{ key: 'wifi', on: true, order: 0 }, { key: 'gate', on: false, order: 1 }]), JSON.stringify([{ name: 'Adrien', role: 'Accueil', phone: '0600000000' }]));
@@ -41,7 +49,7 @@ const stored = (db, type, id) => JSON.parse(db.prepare('SELECT valuesJson FROM g
 
 test('§5: the table exists, keyed by (type, instanceId), and the plugin’s erase knows it', () => {
   const db = legacyDb();
-  assert.equal(migrate(db), 1, 'only the copy was left to run');
+  assert.equal(migrate(db), 2, 'the copy and the one that reads it were left to run');
   assert.deepEqual(db.prepare('PRAGMA table_info(guest_app_subject_values)').all().map((c) => [c.name, c.pk]), [['type', 1], ['instanceId', 2], ['valuesJson', 0], ['updatedAt', 0]]);
   assert.ok(TABLES.includes('guest_app_subject_values'));
 });
@@ -98,6 +106,7 @@ test('rule 25: a database with nothing to copy — a fresh install — migrates 
   const db = new Database(':memory:');
   db.exec(SCHEMA);
   db.exec("CREATE TABLE IF NOT EXISTS migrations (name TEXT PRIMARY KEY, ran_at TEXT NOT NULL DEFAULT (datetime('now')))");
+  addCoreColumns(db);
   migrate(db);
   assert.equal(db.prepare('SELECT COUNT(*) AS n FROM guest_app_subject_values').get().n, 0);
 });
@@ -112,11 +121,12 @@ test('rule 25: no value changes — the models read after the copy exactly what 
   migrate(db);
   const lodging = createLodgingsModel(db).get(1);
   assert.deepEqual([lodging.enabled, lodging.hasLodgingCode, lodging.heroMediaId, lodging.modules, lodging.wifi.available, lodging.wifi.network, lodging.wifi.note, lodging.contacts], [
-    true, true, 7, [{ key: 'wifi', on: true, order: 0 }, { key: 'gate', on: false, order: 1 }], true, 'Granja', 'Salon', [{ name: 'Adrien', role: 'Accueil', phone: '0600000000' }],
+    true, true, 7, [{ key: 'wifi', on: true, order: 0 }, { key: 'gate', on: false, order: 1 }], true, 'Granja', 'Salon', [],
   ]);
+  assert.deepEqual(stored(db, 'lodging', 1).contacts, [{ name: 'Adrien', role: 'Accueil', phone: '0600000000' }], 'kept in the values, unread: the contacts are the core settings’ now');
   assert.equal(lodging.wifi.password, '', 'a password that does not decrypt reads as empty, as before');
   const space = createBathSpacesModel(db).get(5);
-  assert.deepEqual([space.enabled, space.heroMediaId, space.giftUrl, space.bookUrl, space.contacts.length, space.modules.length], [true, 9, 'https://cadeaux.example.test', '', 1, 2]);
+  assert.deepEqual([space.enabled, space.heroMediaId, space.giftUrl, space.bookUrl, space.contacts.length, space.modules.length], [true, 9, 'https://cadeaux.example.test', '', 0, 2]);
   assert.deepEqual(createLodgingsModel(db).get(2).modules, null);
   assert.equal(createLodgingsModel(db).get(3).enabled, false);
 });

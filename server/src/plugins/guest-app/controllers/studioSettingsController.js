@@ -17,12 +17,11 @@ const QRCode = require('qrcode');
 const {
   DECLARED, MAX_PICKUP_PLACE, OWN_HOST_REFUSAL, ownHostsOf,
 } = require('../settings');
-const { estateOf, positionText } = require('../places');
 const { demoLinkUrl } = require('../qrPoster');
 const { MISSING: MISSING_APP_ADDRESS } = require('../appAddress');
 
-const KEYS = Object.freeze(['appName', 'guestHost', 'soliomapUrl', 'soliomapEmbed', 'maxOrderTotal', 'fulfilment', 'pickupPlace', 'estatePosition', 'arrivalName', 'arrivalPosition', 'arrivalGooglePlaceId']);
-const ARRIVAL_KEYS = Object.freeze(['arrivalName', 'arrivalPosition', 'arrivalGooglePlaceId']);
+// specs/guest-app/guest-app-establishment-contacts-and-directions.md rules 9-10 — the destination and the estate's position are GuestFlow's (Réglages › Établissement): not keys of the Studio.
+const KEYS = Object.freeze(['appName', 'guestHost', 'soliomapUrl', 'soliomapEmbed', 'maxOrderTotal', 'fulfilment', 'pickupPlace']);
 const OUT_OF_APP = 'Hors application';
 
 const truthy = (v) => v === true || v === 1 || v === '1' || v === 'true';
@@ -83,10 +82,6 @@ function buildStudioSettingsController({
       maxOrderTotal: Number(get('maxOrderTotal')) || 500,
       fulfilment: get('fulfilment') === 'pickup' ? 'pickup' : 'delivery',
       pickupPlace: get('pickupPlace') || '',
-      estatePosition: positionText(estateOf(get('estatePosition'))),
-      arrivalName: get('arrivalName') || '',
-      arrivalPosition: get('arrivalPosition') || '',
-      arrivalGooglePlaceId: get('arrivalGooglePlaceId') || '',
       soliomap: syncView(lastSync(), now()),
     };
   }
@@ -114,7 +109,7 @@ function buildStudioSettingsController({
       const error = declared && declared.validate ? declared.validate(value) : null;
       return error ? { error, key } : null;
     }).find(Boolean);
-    if (failure) return res.status(400).json({ error: failure.error, ...(ARRIVAL_KEYS.includes(failure.key) ? { field: failure.key } : {}) });
+    if (failure) return res.status(400).json({ error: failure.error });
     // Rule 58 — never GuestFlow's own address: the guest app would take the back office over on it.
     if (patch.guestHost && ownHostsOf({ publicUrl: publicUrl(), req }).has(patch.guestHost.toLowerCase())) {
       return res.status(400).json({ error: OWN_HOST_REFUSAL, field: 'guestHost' });

@@ -536,6 +536,114 @@ function copyLegacyValues(db) {
   }
 }
 
+// specs/guest-app/guest-app-establishment-contacts-and-directions.md rules 16-17 — the estate's contacts and destination move to the core settings (Réglages › Établissement).
+// A one-shot copy that fills an EMPTY target only (what the operator typed in Réglages first is never overwritten); nothing is deleted, the old keys stay unread.
+const CONTACT_FIELDS = Object.freeze(['name', 'role', 'phone', 'whatsapp', 'email']);
+const MAX_SHARED_CONTACTS = 20;
+const textOf = (value) => (typeof value === 'string' ? value.trim() : '');
+// A phone typed as a number in the Studio is the same phone as text; any other non-text value is not a value.
+const fieldText = (value) => (typeof value === 'number' && Number.isFinite(value) ? String(value) : value);
+// Rule 20 — « 06 12 », « +33 6 12 » and « 0033 6 12 » are one number: a French number is compared by its national form.
+const phoneKey = (phone) => {
+  const digits = phone.replace(/\D/g, '');
+  if (digits.startsWith('0033')) return `0${digits.slice(4)}`;
+  if (phone.trim().startsWith('+33')) return `0${digits.slice(2)}`;
+  return digits;
+};
+const contactKey = (c) => `${c.name.toLowerCase()}|${phoneKey(c.phone)}`;
+
+/**
+ * Rule 20 — one stored row through the core's own rule for the Réglages list (`validateGuestContacts`): a refused field is emptied, a row whose name is
+ * refused is dropped. → the cleaned row (or null) and how many fields were emptied.
+ */
+function cleanedContact(row, validate) {
+  const source = row && typeof row === 'object' && !Array.isArray(row) ? row : {};
+  const typed = Object.fromEntries(CONTACT_FIELDS.map((field) => [field, fieldText(source[field])]));
+  const { contacts: [clean], errors } = validate([typed]);
+  const refused = CONTACT_FIELDS.filter((field) => errors[`guestContacts.0.${field}`]);
+  if (!clean.name || refused.includes('name')) return { contact: null, refused: 0, dropped: Boolean(clean.name) };
+  refused.forEach((field) => { clean[field] = ''; });
+  return { contact: clean, refused: refused.length, dropped: false };
+}
+
+/**
+ * The union of the lodgings' then the baths' contacts, in display order, a duplicate (same name, same French-normalised phone) collapsed into the first.
+ * `stats` (optional) receives `emptied` (fields refused by the core rule and emptied) and `dropped` (rows refused for their name).
+ */
+function unionOfContacts(db, stats = {}) {
+  const validate = require('../sdk').coreModule('settingsValidation').validateGuestContacts;
+  Object.assign(stats, { emptied: 0, dropped: 0 });
+  const tableExists = db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?");
+  if (!tableExists.get('guest_app_subject_values')) return [];
+  const values = (type) => new Map(db.prepare('SELECT instanceId, valuesJson FROM guest_app_subject_values WHERE type = ?').all(type).map((r) => [String(r.instanceId), parseJson(r.valuesJson) || {}]));
+  const places = [];
+  if (tableExists.get('properties')) {
+    const lodgings = values('lodging');
+    db.prepare('SELECT id FROM properties ORDER BY name').all().forEach((p) => places.push(lodgings.get(String(p.id))));
+  }
+  if (tableExists.get('resources')) {
+    const baths = values('bath');
+    db.prepare("SELECT id FROM resources WHERE priceType = 'per_hour' ORDER BY name, id").all().forEach((r) => places.push(baths.get(String(r.id))));
+  }
+  const merged = new Map();
+  places.filter(Boolean).forEach((place) => (Array.isArray(place.contacts) ? place.contacts : []).forEach((row) => {
+    const { contact, refused, dropped } = cleanedContact(row, validate);
+    stats.emptied += refused;
+    if (dropped) stats.dropped += 1;
+    if (!contact) return;
+    const key = contactKey(contact);
+    const first = merged.get(key);
+    if (!first) { merged.set(key, contact); return; }
+    CONTACT_FIELDS.forEach((field) => { if (!first[field]) first[field] = contact[field]; });
+  }));
+  return [...merged.values()];
+}
+
+function shareEstateFacts(db, log = (line) => console.log(line)) {
+  const sdk = require('../sdk');
+  const { parsePosition, positionText } = require('./places');
+  const columns = db.prepare('PRAGMA table_info(app_settings)').all().map((c) => c.name);
+  if (!['guestContactsJson', 'arrivalName', 'arrivalGooglePlaceId', 'companyPosition'].every((c) => columns.includes(c))) {
+    throw new Error('establishment_shared_facts_v1: the core settings columns are missing, the copy runs again at the next start');
+  }
+  const core = sdk.coreModule('settingsModel').create(db);
+  const current = core.read();
+  const patch = {};
+  const note = (line) => log(`[migration:establishment_shared_facts_v1] ${line}`);
+
+  if (core.guestContacts().length === 0) {
+    const stats = {};
+    const all = unionOfContacts(db, stats);
+    if (stats.emptied || stats.dropped) note(`${stats.emptied} contact field(s) refused by the Réglages rules were left empty, ${stats.dropped} contact(s) without a usable name were not copied`);
+    if (all.length) {
+      patch.guestContactsJson = JSON.stringify(all.slice(0, MAX_SHARED_CONTACTS));
+      if (all.length > MAX_SHARED_CONTACTS) note(`${all.length - MAX_SHARED_CONTACTS} contact(s) beyond ${MAX_SHARED_CONTACTS} not copied: ${all.slice(MAX_SHARED_CONTACTS).map((c) => c.name).join(', ')}`);
+    }
+  }
+
+  const hasPluginSettings = Boolean(db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'plugin_settings'").get());
+  const own = hasPluginSettings
+    ? Object.fromEntries(db.prepare("SELECT key, value FROM plugin_settings WHERE plugin_id = 'guest-app'").all().map((r) => [r.key, textOf(r.value)]))
+    : {};
+  if (!textOf(current.arrivalName) && own.arrivalName) patch.arrivalName = own.arrivalName;
+  if (!textOf(current.arrivalGooglePlaceId) && own.arrivalGooglePlaceId) patch.arrivalGooglePlaceId = own.arrivalGooglePlaceId;
+
+  const arrival = parsePosition(own.arrivalPosition || '');
+  if (arrival) {
+    const house = parsePosition(textOf(current.companyPosition));
+    const same = house && house.lat === arrival.lat && house.lng === arrival.lng;
+    if (!same) {
+      patch.companyPosition = positionText(arrival);
+      if (house) note(`the GPS position « ${textOf(current.companyPosition)} » is replaced by the arrival point « ${patch.companyPosition} »`);
+    }
+  }
+
+  if (Object.keys(patch).length) {
+    core.upsert(patch);
+    note(`copied: ${Object.keys(patch).join(', ')}`);
+  }
+}
+
 const MIGRATIONS = Object.freeze([
   { name: 'guest_app_tables_v1', up: (db) => db.exec(TABLES_SQL) },
   { name: 'guest_home_blocks_v1', up: (db) => db.exec(HOME_BLOCKS_SQL) },
@@ -552,8 +660,9 @@ const MIGRATIONS = Object.freeze([
   { name: 'guest_bath_session_v10', up: addBathSession },
   { name: 'guest_demo_bath_v11', up: addDemoResource },
   { name: 'guest_app_subject_values_v12', up: (db) => { db.exec(SUBJECT_VALUES_SQL); copyLegacyValues(db); } },
+  { name: 'establishment_shared_facts_v1', up: (db) => shareEstateFacts(db) },
 ]);
 
 module.exports = {
-  MIGRATIONS, TABLES, SUBJECT_VALUES_SQL, copyLegacyValues,
+  MIGRATIONS, TABLES, SUBJECT_VALUES_SQL, copyLegacyValues, shareEstateFacts, unionOfContacts,
 };

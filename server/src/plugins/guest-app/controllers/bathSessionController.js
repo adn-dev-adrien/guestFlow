@@ -15,7 +15,7 @@ const labels = require('../orderLabels');
 const { isNight } = require('../sun');
 const { languageOf } = require('../language');
 const { fail, refusal } = require('../refusals');
-const { shownModules, tilesOf } = require('../bathModules');
+const { cardOn, shownModules, tilesOf } = require('../bathModules');
 const { resolveVisit } = require('../visitResolver');
 const { sessionLinkUrl } = require('../qrPoster');
 const { deliveryAfterPayment, deliveryPicker, deliveryTimes } = require('../serviceHours');
@@ -75,7 +75,7 @@ function stateOf(booking, window, at) {
 function buildBathSessionController({
   sessions, sessionLinks, bathSpaces, orders, items, serviceHours, guestSession, access, payments, push, guestHost, maxOrderTotal, settingsStore, now,
   appName = () => null, readGateUrl = gate.keyUrlOf, mediaPath = () => null, translator = null, db,
-  demoOrders = () => null, demoCommands = () => null, demoBlock = () => ({}),
+  demoOrders = () => null, demoCommands = () => null, demoBlock = () => ({}), destination: destinationOf = () => null,
   suggestions = (resourceId) => sdk.coreModule('suggestedArticles').resolve({ context: { kind: 'resource', id: resourceId }, customerContext: 'external' }),
 }) {
   const unknownCode = (res) => fail(res, refusal(404, 'CODE_NOT_FOUND', 'unknownCode'));
@@ -126,6 +126,7 @@ function buildBathSessionController({
     soldItems: itemsOf(space, at, 'fr').length,
     bookletPages: bathSpaces().publishedPages(space.resourceId),
     contactCount: space.contacts.length,
+    destination: Boolean(destinationOf()),
   });
 
   const shownFor = (guest, lang = 'fr') => shownModules(guest.lodging.modules, factsOf(guest.lodging, now()), guest.mode, lang);
@@ -176,7 +177,8 @@ function buildBathSessionController({
   /** specs/guest-app/guest-app-bath-session-access.md rule 10bis — « Venir au domaine », or null; a demo session shows it in its before-arrival moment only. */
   function estateCardOf(guest, state, at, lang) {
     if (guest.mode === 'ended' || state === 'over') return null;
-    const destination = comeToEstate.destinationOf((key) => settingsStore().get(key));
+    if (!cardOn(guest.lodging.modules)) return null;
+    const destination = destinationOf();
     if (!destination) return null;
     const { booking, window } = guest;
     const shows = guest.demo

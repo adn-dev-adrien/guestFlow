@@ -5,7 +5,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { enable, freshDb, startApi } = require('./guestAppFixtures');
+const { enable, freshDb, setEstate, startApi } = require('./guestAppFixtures');
 const { defaultModules } = require('../modules');
 
 const STUDIO = '/api/guest-app/studio';
@@ -178,7 +178,8 @@ withBooklet('rule 20: search covers titles and texts, ignores accents and case, 
 
 withBooklet('rule 11ter: the wifi and contact blocks read the lodging, not the booklet — one change, both follow', async ({ db, ctx, studio, guest }) => {
   const lodgings = require('../models/lodgingsModel')(db);
-  lodgings.save(1, { wifi: { available: true, network: 'Solio', password: 'chevre-blanche' }, contacts: [{ name: 'Adrien', phone: '06 00 00 00 00' }] });
+  lodgings.save(1, { wifi: { available: true, network: 'Solio', password: 'chevre-blanche' } });
+  setEstate(db, { contacts: [{ name: 'Adrien', phone: '06 00 00 00 00' }] });
   await studio.page(1, 'infos', fr('Infos'), [{ type: 'wifi', data: {} }, { type: 'contact', data: { source: 'lodging' } }]);
   await studio.publish(1);
   let blocks = (await guest(1, '/pages/infos')).body.data.blocks;
@@ -189,7 +190,8 @@ withBooklet('rule 11ter: the wifi and contact blocks read the lodging, not the b
 
   lodgings.save(1, { wifi: { available: true, network: 'Solio', password: 'picodon' } });
   assert.equal((await guest(1, '/pages/infos')).body.data.blocks[0].password, 'picodon', 'no republication needed');
-  lodgings.save(1, { wifi: { available: false }, contacts: [] });
+  lodgings.save(1, { wifi: { available: false } });
+  setEstate(db, { contacts: [] });
   blocks = (await guest(1, '/pages/infos')).body.data.blocks;
   assert.deepEqual(blocks, [{ type: 'wifi', available: false, text: 'À La Granja, il n’y a pas de wifi.' }], 'no wifi → the message; no contact → no block');
 });

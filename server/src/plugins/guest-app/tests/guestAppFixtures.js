@@ -27,11 +27,26 @@ function freshDb() {
   };
   add('reservations', 'reservationNumber TEXT');
   add('clients', "emailLanguage TEXT NOT NULL DEFAULT 'fr'");
+  // specs/guest-app/guest-app-establishment-contacts-and-directions.md rules 7, 15 — the core settings the guest app reads (contacts, destination, the house's GPS position).
+  add('app_settings', "guestContactsJson TEXT NOT NULL DEFAULT '[]'");
+  add('app_settings', "arrivalName TEXT NOT NULL DEFAULT ''");
+  add('app_settings', "arrivalGooglePlaceId TEXT NOT NULL DEFAULT ''");
+  add('app_settings', "companyPosition TEXT NOT NULL DEFAULT ''");
+  db.prepare('INSERT OR IGNORE INTO app_settings (id) VALUES (1)').run();
   applyPluginSchema(db, 'guest-app');
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'La Granja'), (2, 'L''Estiva')").run();
   db.prepare(`INSERT INTO clients (id, firstName, lastName, email, phone, address) VALUES
     (1, 'Marie', 'Le Goff-Durand', 'marie@example.test', '0600000000', '1 rue du Secret')`).run();
   return db;
+}
+
+/** What Réglages › Établissement holds for the guest app: `{ contacts, name, position, placeId }`, each optional. */
+function setEstate(db, { contacts, name, position, placeId } = {}) {
+  const set = (column, value) => db.prepare(`UPDATE app_settings SET ${column} = ? WHERE id = 1`).run(value);
+  if (contacts !== undefined) set('guestContactsJson', JSON.stringify(contacts));
+  if (name !== undefined) set('arrivalName', name);
+  if (position !== undefined) set('companyPosition', position);
+  if (placeId !== undefined) set('arrivalGooglePlaceId', placeId);
 }
 
 function addStay(db, over = {}) {
@@ -189,5 +204,5 @@ function livePlugins({ hourly = true, payment = null, scheduler = null } = {}) {
 }
 
 module.exports = {
-  addOption, addResource, addStay, enable, fakeCommit, freshDb, livePlugins, openService, latestStayToken, openStay, paris, sell, startApi, stayToken,
+  addOption, addResource, addStay, enable, fakeCommit, freshDb, livePlugins, openService, latestStayToken, openStay, paris, sell, setEstate, startApi, stayToken,
 };

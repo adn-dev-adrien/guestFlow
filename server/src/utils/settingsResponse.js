@@ -27,6 +27,17 @@ function formatUpdatedAtLabel(updatedAt) {
   return `${dateFmt.format(date)} à ${timeFmt.format(date)}`;
 }
 
+const safeStr = (v) => String(v == null ? '' : v);
+
+/** The stored contact list, each row with its five fields as text; `[]` when unreadable. */
+function readGuestContacts(json) {
+  let list;
+  try { list = JSON.parse(json || '[]'); } catch (e) { return []; }
+  if (!Array.isArray(list)) return [];
+  return list.filter((row) => row && typeof row === 'object').map((row) => ['name', 'role', 'phone', 'whatsapp', 'email']
+    .reduce((out, key) => ({ ...out, [key]: safeStr(row[key]).trim() }), {}));
+}
+
 /**
  * @param {object} row  settingsModel.read()
  * @param {object} env
@@ -35,13 +46,16 @@ function formatUpdatedAtLabel(updatedAt) {
  */
 function shapeResponse(row, env = process.env, vat = null) {
   const identity = resolveEmailIdentity(row);
-  const safeStr = (v) => String(v == null ? '' : v);
 
   return {
     company: {
       name: safeStr(row.companyName).trim(),
       address: safeStr(row.companyAddress),
       position: safeStr(row.companyPosition).trim(),
+      // specs/guest-app/guest-app-establishment-contacts-and-directions.md rules 2, 7 — what the guest app shows.
+      arrivalName: safeStr(row.arrivalName).trim(),
+      googlePlaceId: safeStr(row.arrivalGooglePlaceId).trim(),
+      guestContacts: readGuestContacts(row.guestContactsJson),
       email: safeStr(row.companyEmail).trim(),
       phone: safeStr(row.companyPhone).trim(),
       siret: safeStr(row.companySiret).trim(),

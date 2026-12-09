@@ -1,17 +1,20 @@
 /**
  * `readOnly` (rule 7): a value GuestFlow shows and nobody edits here, with an optional link to where it is changed (`link: { label, to }`, a GuestFlow
- * address). A value `{ text, ok }` is a status line (the Soliomap synchronisation): its text only, in the error colour when `ok === false`.
+ * address). A value `{ text, ok }` is a status line (the Soliomap synchronisation): its text only, in the error colour when `ok === false`. A value given as an array of
+ * lines (the estate's contacts, specs/guest-app/guest-app-establishment-contacts-and-directions.md rule 5) is drawn one line each.
  */
 import { Box, Link, Typography } from '@mui/material';
 
 export default function ReadOnlyField({ field, value }) {
-  if (value && typeof value === 'object') {
+  if (value && typeof value === 'object' && !Array.isArray(value)) {
     return <Typography variant="body2" sx={{ color: value.ok === false ? 'error.main' : 'text.secondary' }} aria-live="polite">{value.text}</Typography>;
   }
   return (
     <Box>
       <Typography variant="body2" sx={{ fontWeight: 600, mb: 1 }}>{field.label}</Typography>
-      <Typography sx={{ fontWeight: 600, mb: 1 }}>{value}</Typography>
+      {Array.isArray(value)
+        ? <Box component="ul" sx={{ m: 0, mb: 1, p: 0, listStyle: 'none' }}>{value.map((line, index) => <Typography key={`${index}-${line}`} component="li" sx={{ fontWeight: 600 }}>{line}</Typography>)}</Box>
+        : <Typography sx={{ fontWeight: 600, mb: 1 }}>{value}</Typography>}
       {field.help || field.link ? (
         <Typography variant="body2" sx={{ color: 'text.secondary' }}>
           {field.help}{field.help && field.link ? ' ' : ''}

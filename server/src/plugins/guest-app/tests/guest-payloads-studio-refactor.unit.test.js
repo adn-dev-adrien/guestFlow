@@ -14,6 +14,9 @@
 //   - a demo session's demo link and share link do the same through their own token (`/d/<token>`, `/s/<token>`).
 // Everything else (ids, dates, labels, the wifi join QR) comes from the fixed clock and the fixed rows and is stable.
 //
+// One deliberate exception (specs/guest-app/guest-app-establishment-contacts-and-directions.md rule 19, 2026-12-09): a contact carries the `telUrl`, `whatsappUrl` and `mailto` links
+// the server now builds — the snapshots were recorded again for that, and only that.
+//
 // To record again, on purpose and after reading the diff: `UPDATE_PAYLOAD_SNAPSHOTS=1 node --test --require ./src/tests/setup/isolateDefaultDb.js <this file>`.
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -21,7 +24,7 @@ const fs = require('fs');
 const path = require('path');
 
 const {
-  addOption, addStay, enable, freshDb, openStay, paris, sell, startApi,
+  addOption, addStay, enable, freshDb, openStay, paris, sell, setEstate, startApi,
 } = require('./guestAppFixtures');
 const { RESOURCE_ID, startBath } = require('./bathSessionFixtures');
 const createDemoLinkModel = require('../models/demoLinkModel');
@@ -98,10 +101,10 @@ test('a lodging stay: /me, /lodging, /booklet, its pages and /places are what th
   const ctx = await startApi(db, { guestHost: 'sejour.example.test' });
   try {
     const hero = addMedia(db, 'hero');
+    setEstate(db, { contacts: [{ name: 'Dr Martin', role: 'Médecin', phone: '06 12 34 56 78' }, { name: 'Voisin', phone: '0475000000' }] });
     enable(ctx.api, db, 1, {
       heroMediaId: hero,
       wifi: { available: true, network: 'Reseau Solio', password: 'chevre-blanche', note: 'Dans la pièce principale' },
-      contacts: [{ name: 'Dr Martin', role: 'Médecin', phone: '06 12 34 56 78' }, { name: 'Voisin', phone: '0475000000' }],
     });
     enable(ctx.api, db, 2);
     const modules = (await ctx.call('GET', `${ADMIN}/lodgings/1`, null, NO_COOKIE)).body.modules
@@ -129,12 +132,12 @@ test('a « Mon bain » session: /me, /lodging, /me/session, /booklet and its pag
   const ctx = await startBath();
   try {
     enable(ctx.api, ctx.db, 1);
+    setEstate(ctx.db, { contacts: [{ name: 'Accueil du bain', role: 'Équipe', phone: '04 75 00 00 00' }] });
     const hero = addMedia(ctx.db, 'bath-hero');
     ctx.spaces.save(RESOURCE_ID, {
       heroMediaId: hero,
       giftUrl: 'https://example.test/bons-cadeaux',
       bookUrl: 'https://example.test/reserver',
-      contacts: [{ name: 'Accueil du bain', role: 'Équipe', phone: '04 75 00 00 00' }],
       modules: [
         { key: 'session', on: true, order: 0 }, { key: 'contacts', on: true, order: 1 }, { key: 'gate', on: true, order: 2 },
         { key: 'shop', on: true, order: 3 }, { key: 'booklet', on: true, order: 4 }, { key: 'orders', on: true, order: 5 },
@@ -159,7 +162,8 @@ test('the demo on a lodging, at its three moments: /me, /lodging and /booklet ar
   const db = freshDb();
   const ctx = await startApi(db, { guestHost: 'sejour.example.test' });
   try {
-    enable(ctx.api, db, 1, { wifi: { available: true, network: 'Reseau Solio', password: 'chevre-blanche' }, contacts: [{ name: 'Dr Martin', phone: '0612345678' }] });
+    setEstate(db, { contacts: [{ name: 'Dr Martin', phone: '0612345678' }] });
+    enable(ctx.api, db, 1, { wifi: { available: true, network: 'Reseau Solio', password: 'chevre-blanche' } });
     enable(ctx.api, db, 2);
     await bookletOf(ctx.call, 1, db);
     assert.equal((await ctx.call('POST', `${STUDIO}/lodgings/1/publish`, null, NO_COOKIE)).status, 200);
@@ -182,7 +186,8 @@ test('the demo on the bath, at its three moments: /me, /lodging, /me/session and
   const ctx = await startBath();
   try {
     createLodgingsModel(ctx.db).save(1, { enabled: true });
-    ctx.spaces.save(RESOURCE_ID, { contacts: [{ name: 'Accueil du bain', phone: '04 75 00 00 00' }], giftUrl: 'https://example.test/bons-cadeaux', bookUrl: 'https://example.test/reserver' }, new Date('2099-01-01T00:00:00Z'));
+    setEstate(ctx.db, { contacts: [{ name: 'Accueil du bain', phone: '04 75 00 00 00' }] });
+    ctx.spaces.save(RESOURCE_ID, { giftUrl: 'https://example.test/bons-cadeaux', bookUrl: 'https://example.test/reserver' }, new Date('2099-01-01T00:00:00Z'));
     const { welcome } = await bookletOf(ctx.call, 1, ctx.db);
     await created(ctx.call, `${STUDIO}/pages/${welcome}/placements`, { resourceId: RESOURCE_ID });
     assert.equal((await ctx.call('POST', `${STUDIO}/bath-spaces/${RESOURCE_ID}/publish`, null, NO_COOKIE)).status, 200);

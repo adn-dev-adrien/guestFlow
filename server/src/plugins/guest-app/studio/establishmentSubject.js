@@ -1,14 +1,13 @@
 /**
  * The establishment — the settings every lodging shares, as one singleton Studio subject (specs/guest-app/guest-app-studio-subject-interface.md rules 3, 26): its four screens
  * Service, Pratique, Application and Photos, and its own `store` over the plugin settings (appName, guestHost, soliomapUrl, soliomapEmbed, maxOrderTotal, fulfilment,
- * pickupPlace, estatePosition, arrival*). No data moves: the tables of the service hours, the places, the photos and the demo link are read by their field types.
+ * pickupPlace). The estate's position and the destination of « Venir au domaine » are GuestFlow's (Réglages › Établissement), not this subject's (specs/guest-app/guest-app-establishment-contacts-and-directions.md rules 9-10). No data moves: the tables of the service hours, the places, the photos and the demo link are read by their field types.
  */
 
 const { DECLARED, OWN_HOST_REFUSAL, ownHostsOf } = require('../settings');
-const { estateOf, positionText, MAX_KM } = require('../places');
 const { invokeOk, refuse } = require('./util');
 
-const KEYS = Object.freeze(['appName', 'guestHost', 'soliomapUrl', 'soliomapEmbed', 'maxOrderTotal', 'fulfilment', 'pickupPlace', 'estatePosition', 'arrivalName', 'arrivalPosition', 'arrivalGooglePlaceId']);
+const KEYS = Object.freeze(['appName', 'guestHost', 'soliomapUrl', 'soliomapEmbed', 'maxOrderTotal', 'fulfilment', 'pickupPlace']);
 const truthy = (v) => v === true || v === 1 || v === '1' || v === 'true';
 
 /** The stored shape of a key, after its own check (the plugin settings keep strings). */
@@ -24,8 +23,6 @@ const checkOf = (key) => (value) => {
   return declaration && declaration.validate ? declaration.validate(stored(key, value)) : null;
 };
 
-const HELP_POSITION = 'Latitude et longitude, ou un lien Google Maps qui les contient.';
-
 function createEstablishmentSubject({ settingsStore, publicUrl = () => '' }) {
   const get = (key) => settingsStore().get(key);
 
@@ -37,10 +34,6 @@ function createEstablishmentSubject({ settingsStore, publicUrl = () => '' }) {
     maxOrderTotal: Number(get('maxOrderTotal')) || 500,
     fulfilment: get('fulfilment') === 'pickup' ? 'pickup' : 'delivery',
     pickupPlace: get('pickupPlace') || '',
-    estatePosition: positionText(estateOf(get('estatePosition'))),
-    arrivalName: get('arrivalName') || '',
-    arrivalPosition: get('arrivalPosition') || '',
-    arrivalGooglePlaceId: get('arrivalGooglePlaceId') || '',
   });
 
   const write = (id, patch) => {
@@ -135,35 +128,6 @@ function createEstablishmentSubject({ settingsStore, publicUrl = () => '' }) {
         save: 'bar',
         savedMessage: 'Enregistré.',
         sections: [
-          {
-            key: 'estate',
-            title: 'Position du domaine',
-            description: `Le repère de la carte, et le centre des ${MAX_KM} km dans lesquels un lieu peut se trouver.`,
-            fields: [{
-              key: 'estatePosition', type: 'position', label: 'Position du domaine', help: HELP_POSITION, constraints: { required: true }, check: checkOf('estatePosition'),
-            }],
-          },
-          {
-            key: 'arrival',
-            title: 'Venir au domaine',
-            description: 'L’itinéraire proposé aux voyageurs dès deux jours avant l’arrivée. Sans nom ni position, rien n’est proposé.',
-            fields: [
-              {
-                key: 'arrivalName', type: 'text', label: 'Nom', help: 'Le nom du lieu, tel qu’il apparaît dans la navigation.', trim: true, check: checkOf('arrivalName'),
-              },
-              {
-                key: 'arrivalPosition', type: 'position', label: 'Position', help: HELP_POSITION, check: checkOf('arrivalPosition'),
-              },
-              {
-                key: 'arrivalGooglePlaceId',
-                type: 'text',
-                label: 'Identifiant Google (facultatif)',
-                help: 'L’identifiant de la fiche Google du lieu, commençant par ChIJ.',
-                trim: true,
-                check: checkOf('arrivalGooglePlaceId'),
-              },
-            ],
-          },
           {
             key: 'places',
             title: 'Lieux autour du domaine',

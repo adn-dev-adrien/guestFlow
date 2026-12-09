@@ -1,7 +1,7 @@
 /**
  * EstablishmentSettingsPage — Paramètres → Établissement (specs/settings/settings-rationalization.md rule 2).
  *
- * Identity, logo, contact, bank details, gate code, the devis settings (validity, FR / EN
+ * Identity, logo, contact, bank details, gate code, the destination and the contacts of the guest app, the devis settings (validity, FR / EN
  * footers) and the online booking horizon. The contact email is also the source every sending address falls back to (rule 12).
  * The logos (day, and the night one of the guest emails) are written through their own endpoints, never through the page Save.
  */
@@ -12,6 +12,8 @@ import { setFavicon } from '../../utils/setFavicon';
 import useSettingsForm from '../../hooks/useSettingsForm';
 import SettingsFormPage from '../../components/SettingsFormPage';
 import SettingsCompanySection from '../../components/SettingsCompanySection';
+import SettingsArrivalSection from '../../components/SettingsArrivalSection';
+import SettingsGuestContactsSection from '../../components/SettingsGuestContactsSection';
 import SettingsQuoteSection from '../../components/SettingsQuoteSection';
 import SettingsBookingSection from '../../components/SettingsBookingSection';
 
@@ -73,6 +75,18 @@ export default function EstablishmentSettingsPage() {
         onUploadLogoDark={handleUploadLogoDark}
         onDeleteLogoDark={handleDeleteLogoDark}
         logoDarkVersion={logoDarkVersion}
+        disabled={disabled}
+      />
+      <SettingsArrivalSection
+        values={form.draft.company}
+        errors={form.errors}
+        onChange={(key, value) => form.setField('company', key, value)}
+        disabled={disabled}
+      />
+      <SettingsGuestContactsSection
+        values={form.draft.company}
+        errors={form.errors}
+        onChange={(key, value) => form.setField('company', key, value)}
         disabled={disabled}
       />
       <SettingsQuoteSection

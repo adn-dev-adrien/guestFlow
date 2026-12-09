@@ -6,7 +6,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const {
-  addStay, enable, freshDb, openStay, paris, startApi,
+  addStay, enable, freshDb, openStay, paris, setEstate, startApi,
 } = require('./guestAppFixtures');
 const places = require('../places');
 const { directionsLinks } = require('../directions');
@@ -484,15 +484,12 @@ withPlaces(`${SPEC} rule 15: a place is added, edited and deleted from the Studi
   assert.equal((await visitor()).status, 404, 'last place gone: the module is off again');
 });
 
-withPlaces(`${SPEC} rule 12: the estate position is a Studio setting that the 15 km check follows`, async ({ ctx, studio }) => {
-  const read = await ctx.call('GET', `${ADMIN}/studio/settings`);
-  assert.equal(read.body.estatePosition, '45.16369, 4.63184');
+// Amended by specs/guest-app/guest-app-establishment-contacts-and-directions.md rule 10: the estate is the house's GPS position of Réglages › Établissement, else the default.
+withPlaces(`${SPEC} rule 12: the estate is the GPS position of Réglages, which the 15 km check follows`, async ({ db, ctx, studio }) => {
+  assert.equal((await studio.list()).estate.position, '45.16369, 4.63184', 'no GPS position typed: the default');
+  assert.equal((await ctx.call('PUT', `${ADMIN}/studio/settings`, { estatePosition: '45.4, 4.63' })).status, 400, 'the Studio no longer holds it');
 
-  const refused = await ctx.call('PUT', `${ADMIN}/studio/settings`, { estatePosition: 'Satillieu' });
-  assert.equal(refused.status, 400);
-  assert.equal(refused.body.error, places.MESSAGES.position);
-
-  assert.equal((await ctx.call('PUT', `${ADMIN}/studio/settings`, { estatePosition: '45.4, 4.63' })).status, 200);
+  setEstate(db, { position: '45.4, 4.63' });
   const far = await studio.create(bakery());
   assert.equal(far.status, 400, 'the bakery is now 28 km from the estate');
   assert.match(far.body.fields.position, /^Ce lieu est à 2\d km du domaine/);

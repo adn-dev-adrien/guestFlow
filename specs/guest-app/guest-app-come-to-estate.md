@@ -8,6 +8,7 @@
 | **Author** | Adrien |
 | **Related PR** | (link once opened) |
 | **Summary for decision** | [`docs/specs/2026-12-03-guest-app-come-to-estate.html`](../../docs/specs/2026-12-03-guest-app-come-to-estate.html) |
+| **Amended by** | `guest-app-establishment-contacts-and-directions.md` (Draft) — the destination moves to Réglages › Établissement; the card gets its own module |
 
 ---
 
@@ -47,6 +48,7 @@ leaves two hours after the arrival SAS. The site's contact page names the estate
 8. The destination is three plugin settings, never a constant of the code: `arrivalName` (at most 120 characters), `arrivalPosition` (the places
    parser: « lat, lng » or a Google Maps link), `arrivalGooglePlaceId` (optional, `/^[A-Za-z0-9_-]{10,200}$/`). They default to empty. No name or no position → no card. Edited in the Studio, « Pratique » page, section « Venir au domaine ».
    `estatePosition` keeps its meaning.
+   **Amended 2026-12-09 by `guest-app-establishment-contacts-and-directions.md` (rules 7-10, 11-13):** the destination is entered in **Réglages › Établissement** (core settings `arrivalName`, `companyPosition` — « Position GPS » —, `arrivalGooglePlaceId`), no longer in the Studio, which holds none of it; and the card has its own « Venir au domaine » module per lodging and per bath (on by default), which the J-2 e-mail's route line follows.
 9. `directions.js` gains a named destination (`namedDirectionsLinks`). With a Google place id, the Google web URL carries the encoded name and
    `destination_place_id`, and the Google Maps scheme carries the encoded name (it takes no place id). Without a place id, both carry the position,
    since a name alone may be ambiguous. Plans gets the position (`arrivalPosition`), never the name, until its listing is reliable. Links of the

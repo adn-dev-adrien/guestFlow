@@ -5,16 +5,16 @@ const assert = require('node:assert/strict');
 const fx = require('./guestArrivalFixtures');
 const createDemoLinkModel = require('../models/demoLinkModel');
 const createLodgingsModel = require('../models/lodgingsModel');
-const { startApi } = require('./guestAppFixtures');
+const { setEstate, startApi } = require('./guestAppFixtures');
 const {
   cardShows, cardView, destinationOf, storedUtcMs,
 } = require('../comeToEstate');
 
 const { db, openArrival, wallClockToDate, addDaysToIsoDate } = fx;
 const URL = '/public/v1/guest';
-const SETTINGS = { arrivalName: 'Domaine Solio, Satillieu', arrivalPosition: '45.1615892, 4.6299588', arrivalGooglePlaceId: 'ChIJQ54WMBRt9UcR9apn9d21DnM' };
-const getterOf = (values) => (key) => (key in values ? values[key] : null);
-const settingsOf = (values) => ({ get: getterOf(values), set: () => {} });
+// What Réglages › Établissement holds (specs/guest-app/guest-app-establishment-contacts-and-directions.md rule 8): the destination's name and Google place id, and the house's GPS position.
+const ESTATE = { name: 'Domaine Solio, Satillieu', position: '45.1615892, 4.6299588', placeId: 'ChIJQ54WMBRt9UcR9apn9d21DnM' };
+const NONE = { name: '', position: '', placeId: '' };
 const paris = (day, time) => wallClockToDate(day, time);
 const START = '2026-12-12'; // date-literal-ok: the instant is injected
 
@@ -67,28 +67,28 @@ test('a malformed SAS stamp or a missing date hides the card instead of showing 
 });
 
 test('rule 8: no name or no position, no destination; the place id is optional and kept only when well formed', () => {
-  assert.equal(destinationOf(getterOf({})), null);
-  assert.equal(destinationOf(getterOf({ arrivalName: 'Domaine Solio, Satillieu' })), null);
-  assert.equal(destinationOf(getterOf({ arrivalPosition: '45.1, 4.6' })), null);
-  assert.equal(destinationOf(getterOf({ arrivalName: 'X', arrivalPosition: '45.1, 4.6', arrivalGooglePlaceId: 'bad id' })).placeId, '');
-  assert.deepEqual(destinationOf(getterOf(SETTINGS)), {
+  assert.equal(destinationOf(NONE), null);
+  assert.equal(destinationOf(undefined), null);
+  assert.equal(destinationOf({ ...NONE, name: 'Domaine Solio, Satillieu' }), null);
+  assert.equal(destinationOf({ ...NONE, position: '45.1, 4.6' }), null);
+  assert.equal(destinationOf({ name: 'X', position: '45.1, 4.6', placeId: 'bad id' }).placeId, '');
+  assert.deepEqual(destinationOf(ESTATE), {
     name: 'Domaine Solio, Satillieu', lat: 45.1615892, lng: 4.6299588, placeId: 'ChIJQ54WMBRt9UcR9apn9d21DnM',
   });
 });
 
 test('rule 9: the words come in French and English, the name is the detail', () => {
-  const destination = destinationOf(getterOf(SETTINGS));
+  const destination = destinationOf(ESTATE);
   assert.deepEqual([cardView(destination, 'fr').eyebrow, cardView(destination, 'fr').title, cardView(destination, 'fr').action], ['Itinéraire', 'Venir au domaine', 'Ouvrir l’itinéraire']);
   assert.deepEqual([cardView(destination, 'en').eyebrow, cardView(destination, 'en').title, cardView(destination, 'en').action], ['Directions', 'Getting to the estate', 'Open directions']);
   assert.equal(cardView(destination, 'fr').detail, 'Domaine Solio, Satillieu');
   assert.equal(cardView(destination, 'xx').title, 'Venir au domaine');
 });
 
-async function open(daysAhead, { settings = SETTINGS, at = null } = {}) {
+async function open(daysAhead, { estate = ESTATE, at = null } = {}) {
   const probe = addDaysToIsoDate(fx.todayIso(), daysAhead);
-  return openArrival({
-    daysAhead, now: at || wallClockToDate(addDaysToIsoDate(probe, -2), '09:00'), settingsStore: () => settingsOf(settings),
-  });
+  setEstate(db, estate);
+  return openArrival({ daysAhead, now: at || wallClockToDate(addDaysToIsoDate(probe, -2), '09:00') });
 }
 
 test('rules 2, 6, 10: /me carries the card with the real links from J-2 while the arrival-time card is also there', async () => {
@@ -105,7 +105,7 @@ test('rules 2, 6, 10: /me carries the card with the real links from J-2 while th
 });
 
 test('rule 8: settings missing, no card and no field', async () => {
-  const ctx = await open(3, { settings: {} });
+  const ctx = await open(3, { estate: NONE });
   try {
     const me = await ctx.call('GET', `${URL}/me`);
     assert.equal('comeToEstate' in me.body.data, false);
@@ -160,7 +160,8 @@ test('rule 4: ticked without a SAS, the card is gone at once', async () => {
 });
 
 test('rule 11: a demo session in its before-arrival moment shows the real route and writes nothing', async () => {
-  const ctx = await startApi(db, { settingsStore: () => settingsOf(SETTINGS), guestHost: 'sejour.example.test' });
+  setEstate(db, ESTATE);
+  const ctx = await startApi(db, { guestHost: 'sejour.example.test' });
   const teardown = fx.livePlugins(ctx.api, { card: fx.fakeProvider() });
   try {
     createLodgingsModel(db).save(9701, { enabled: true });
