@@ -1,4 +1,4 @@
-// specs/guest-app/guest-app-establishment-contacts-and-directions.md rule 19 — the shared contacts reach « Mon séjour » and « Mon bain » with their `telUrl`, `whatsappUrl` and
+// specs/guest-app/guest-app-establishment-contacts-and-directions.md rules 1 and 19 — the shared contacts reach « Mon séjour » and « Mon bain » with their `telUrl`, `whatsappUrl` and
 // `mailto` already built by the server (the booklet's `contactView`), so the « Urgences & contacts » sheet only renders them.
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -35,7 +35,7 @@ test('rule 19: every link is built on the server, from the typed value, and a fi
   ]);
 }));
 
-test('rule 19: « Mon séjour » and « Mon bain » read the same links', run(async ({ db }) => {
+test('rules 1, 19: « Mon séjour » and « Mon bain » read the same links, from the core settings only', run(async ({ db }) => {
   setEstate(db, { contacts: LIST });
   const expected = guestContactsOf(db);
   assert.equal(expected[0].whatsappUrl, 'https://wa.me/33612345678');
