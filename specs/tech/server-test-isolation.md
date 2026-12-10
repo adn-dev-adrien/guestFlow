@@ -651,6 +651,9 @@ being on the preload's lists fails the run once the suite executes the read (rul
 27. **The per-file cap is enforced on every Node** (added 2026-12-10, loop 2 round 3 suites-ci-d1). Node 24 no longer cuts a file at `--test-timeout`, so rule 15 only held on Node 22: on CI `payment-coverage.sequences` (400 seeded runs in one test) took 84 s and passed. `scripts/test-runner/test-completeness-reporter.mjs` now also adds up the durations of a file's top-level tests and fails the run, naming the file, when the sum passes the suite's own `--test-timeout` (60 s server, 180 s control-plane; `GUESTFLOW_TEST_FILE_CAP_MS` overrides it for the probe). It rides on the `npm test` script, so both server shards run it. The harness itself is split in two files of at most 200 runs (`payment-coverage.sequences` and `.b`, generator in `paymentCoverageSequencesHarness.js`), with `discount`, `refund`, `deposit`, `installment` and `plan` weighted up and every exploration floor scaled to the run count (4 %), so no block of seeds makes it red (default seed and bases 9100001, 4242, 555, 5043, 8025 all hold).
    > **Tests** — `node-suite-file-cap.unit.test.js` (5), `payment-coverage.sequences(.b).unit.test.js`.
 
+28. **A test's HTTP server listens on `127.0.0.1`** (added 2026-12-10, loop 2 round 3 suites-ci-d3). `app.listen(0, cb)` binds every interface; on macOS another process's `127.0.0.1:P` then answers a `fetch('http://127.0.0.1:P')` (a 404 seen in `hidden-folder-senders` and `client-index-hidden-folder`). Every test listens on `'127.0.0.1'` or through `listenLocal.js`; `start-shadow` alone keeps a wildcard listener, to occupy a port it never fetches from.
+   > **Tests** — `test-http-listens-on-loopback.unit.test.js`.
+
 ## 4. Architecture
 
 ### 4.1 Server side (`server/src/`)
