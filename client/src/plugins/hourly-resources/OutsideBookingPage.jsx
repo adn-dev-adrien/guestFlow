@@ -429,7 +429,7 @@ function FicheScreen({
               control={<Checkbox checked={notifyClient} onChange={(event) => setNotifyClient(event.target.checked)} sx={{ p: 1.25 }} />}
               label="Prévenir le client par email"
             />
-            <Typography variant="body2" color="text.secondary" sx={{ ml: 4.5, mt: -0.5, overflowWrap: 'anywhere' }}>{booking.cancellationMail.to}</Typography>
+            <Typography variant="body2" color="text.secondary" sx={{ ml: 4.5, overflowWrap: 'anywhere' }}>{booking.cancellationMail.to}</Typography>
           </>
         ) : null}
         title={{ delete: 'Supprimer la réservation ?', noshow: 'Client absent ?', payment: 'Retirer le paiement ?' }[confirming] || ''}
