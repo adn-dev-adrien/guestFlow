@@ -58,10 +58,9 @@ items are delivered only during their session — plus one more hour when the ne
    need for your session is in an app just for you: » / « Open Mon bain ». No reminder e-mail is added.
 4. **The fiche « Passage »** carries a « Lien Mon bain » card (copy, QR, regenerate), as the stay fiche's
    « Lien Mon séjour » (`guest-app.md` rule 9bis c), with the same refusal reasons in place of the link. _(Q1, Adrien 2026-12-07)_ The card also carries
-   « Envoyer la confirmation »: an operator click sends the confirmation to the booking's client e-mail, in the client's language when known (disabled, with the
-   reason as tooltip, without an e-mail address or when the template is disabled), recorded in « Historique des emails ». It is template A, whose « Réglé en ligne » line is printed only
-   for what the booking's document really received online (`{{#if hasSessionPaid}}`); a booking made with a gift voucher use is confirmed by the voucher's own confirmation B (« Réglé par : bon cadeau n° … ») when that plugin is live (rule 24). A refusal of the owner (template off, cancelled session, voucher gone) answers 409 with its message, the template switched off in the generic words « Le modèle de l’e-mail est désactivé. » (never naming A or B, as either may be the one that is off). It is the only way a booking made by the team sends its link: nothing is sent automatically
-   (`emails/no-automatic-email-without-approval.md`).
+   « Envoyer par e-mail » (amended 2026-12-10, `guest-app-link-email.md`): the shared app-link block — the same as the stay's — sends the short
+   « Lien de l'application » mail with the link and the session's date and time, after a confirmation naming the address. It replaced « Envoyer la
+   confirmation »; nothing is sent automatically (`emails/no-automatic-email-without-approval.md`).
 5. **The link proves the booking.** No name is asked; whoever holds it acts for that booking (shared with the
    party by design). Never shown: e-mail, phone, address, the booking's amounts, any other booking.
 
@@ -184,7 +183,7 @@ items are delivered only during their session — plus one more hour when the ne
     moves to the next delivery time of the session (the stay's own `deliveryAfterPayment`, shared in `serviceHours`), the guest reads « Livraison décalée au … » (or « Livraison à convenir avec l'équipe » when
     none is left before the end), and the staff push carries the new time.
 
-24. **« Envoyer la confirmation » goes through the booking's own owner** (added 2026-12-09, December loop). A booking made from the website is confirmed again as its order is (same calendar event `session-<ref>`, same history key and label « Confirmation de séance »); a booking made with a voucher use, through the voucher's own confirmation (`gift-voucher-use:<id>`, « Confirmation Mon bain »), so the guest's calendar never gets a second event and a move or an extension updates the one it has. Only a booking with neither (made by the team) is sent as `booking-<id>`, from the live slot; without a live voucher owner (gift-vouchers off) it leaves with the session's own confirmation « Confirmation de séance » — a plugin only sends its own templates, so the voucher's is never sent from here (amended 2026-12-09, loop Dec r2 emails-3, emails-4). Test: `session-team-confirmation-resend.unit.test.js` (the last case runs the real `ctx.mail.sendTemplate`), `bath-send-confirmation-refusals.unit.test.js`.
+24. _Withdrawn 2026-12-10._ « Envoyer la confirmation » was replaced by « Envoyer par e-mail » (`guest-app-link-email.md` rules 3, 4, 2bis); the operator's confirmation send and its owner routing are gone. A website or voucher booking's confirmation is still re-sent from « Historique des emails » (« Renvoyer »).
 25. **A card extension is refused rather than refunded** _(owner decision 2026-12-09, loop December 2, guest-app-bath-demo-b1; completes rule 19)_. Rule 19's cutoff (end − 15 min) judges when the
     guest may ASK, and `extend` judges it again at the PAYMENT instant, so a link payable 30 minutes could be paid after the cutoff and end in « à rembourser » for the wrong
     reason. The card link of an extension therefore lapses at the cutoff: validity = `min(30, minutes until end − 15)` (the order is held no longer than its link); under 3
@@ -251,7 +250,7 @@ stays as is).
 | POST | `/public/v1/guest/session/extend/quote` | — | `{ lines, total, totalLabel, endTime, untilLabel, canPayCard, noteLabel }` or 409 `NEXT_HOUR_TAKEN` / `CLOSED` / `TOO_LATE` / `ENDED` |
 | POST | `/public/v1/guest/session/extend` | `{ payment: 'card' \| 'note', endTime }` (`endTime` = the quote's; anything else: 400 « Le mode de paiement est invalide. ») | `{ orderId, status }` (on site, or free) or `{ orderId, paymentUrl }` (card); 409 `NEXT_HOUR_TAKEN` / `CLOSED` / `TOO_LATE` / `ENDED` / `CARD_UNAVAILABLE` / `EXTENSION_STALE` (rule 26) |
 | GET/POST | `/api/resource-bookings/:id/guest-link` | — / `{ regenerate }` | `{ url, qr }` or 409 with the reason |
-| POST | `/api/resource-bookings/:id/guest-link/send-confirmation` | — | `{ sent, email }` or 409 (`NO_EMAIL`, `TEMPLATE_DISABLED`, `CONFIRMATION_REFUSED`) |
+| POST | `/api/resource-bookings/:id/guest-link/send` | — | `{ email }` or 409 (`NO_EMAIL`, `TEMPLATE_DISABLED`, `LINK_REFUSED`), 502 `SEND_FAILED` — see `guest-app-link-email.md` |
 | GET | `/public/v1/gate/keys` | — | unchanged shape; `session-<id>` keys added |
 
 ## 5. Data model
@@ -325,15 +324,15 @@ What was built differs from §4-§5 in these places, each a choice made while bu
   other guest to the stay's route of the same path (`next('route')`). `plugins/hourly-resources/sessionAccess.js` (+ `visitModel.sellGuest`) holds what the guest app asks of the booking. `plugins/gate-access/keys.js`
   lists the session keys. Guest PWA: `pages/HomePage.jsx` (the lodgings' home, which also draws « Mon bain », rule 9bis; `pages/SessionHome.jsx` is gone), `hooks/useSessionCard.js` (the card re-read every minute), `components/EndedHome.jsx` (words and actions as props), `components/SessionCard.jsx`, `components/ExtendSheet.jsx`, `pages/SessionOrdersPage.jsx`. Studio: `pages/BathModulesPage.jsx`, `pages/BathInfoPage.jsx`, `pages/BathBookletPage.jsx` (`guest-app-studio-bath-as-lodging.md`).
 - **SDK 2.63.0.** `ctx.outsideSessionApp({ urlOf, gateSessions })` (handed out as `ctx.core.outsideSessionApp()`) is how `hourly-resources`, `gift-vouchers` (the `{{sessionAppUrl}}` of templates A and B) and `gate-access`
-  (the session keys) reach the app without naming it. The booking-side calls are optional members of `ctx.resourceBookingOffer`: `sessionOf`, `sessionsAround`, `priceLines`, `addLines`, `extendQuote`, `extend`, `sendConfirmation`.
+  (the session keys) reach the app without naming it. The booking-side calls are optional members of `ctx.resourceBookingOffer`: `sessionOf`, `sessionsAround`, `priceLines`, `addLines`, `extendQuote`, `extend`, `sendAppLink` (`sendConfirmation` until 2026-12-10).
   The core module `stayWindow` gains `windowOfSession`.
 - **Booklet placements (Q3) keep the table as it is.** A bath space is a scope `propertyId = -resourceId` of `guest_booklet_placements` / `guest_booklet_versions` (no property has a negative id), so pages, order,
   publication and the preview are the lodging's own mechanism; no `resourceId` column and no rebuild of that table. Studio routes: `/studio/bath-spaces/:resourceId/…`, `POST /studio/pages/:id/placements { resourceId }`.
   The module shows once the space's last **published** booklet holds a page.
 - **Tables.** `guest_app_bath_spaces` also carries `contactsJson` (the `contacts` module needs them). `guest_sessions` is rebuilt (`propertyId` nullable, modes `before` / `session` / `ended`, `resourceBookingId`); a
   session opened from a booking's link keeps that link's id in `stayLinkId`. `gate_key_results.reservationId` is rebuilt as a TEXT key (the old column was an INTEGER PRIMARY KEY, which refuses `session-<id>`); every row is kept.
-- **Fiche « Passage » (rule 4).** The « Lien Mon bain » is an icon of the page bar opening a dialog (QR, « Copier le lien », « Régénérer le lien », « Envoyer la confirmation »), as the stay's QR is on the reservation
-  fiche (`arrival-sas-rework.md` rule 19) — not a card in the page body. The sent confirmation prints « Réglé en ligne » only for money really received online (B for a voucher booking), and « Renvoyer » of the e-mail history does not re-send one the operator sent from here.
+- **Fiche « Passage » (rule 4).** The « Lien Mon bain » is an icon of the page bar opening a dialog with the shared app-link block (QR, « Partager », « Ouvrir », « Régénérer le lien », « Envoyer par e-mail »; `guest-app-link-email.md`), as the stay's QR is on the reservation
+  fiche (`arrival-sas-rework.md` rule 19) — not a card in the page body.
 - **Shop.** The items are the resource's « Options proposées » (the website's list) that the app sells (`guest_app_items.sold`); an item with a tracked stock is not sold from « Mon bain » (its counts are the stay's).
   A card payment is a core `saleLink` of the basket source `guestOrder`; when it lands, the lines (or the extension) are written to the booking's document under `visit-end` and the money is received on the document, filed
   by the core in sale order — the document's total owed is right, the line a payment is marked against may not be the one ordered. **Allocation risk:** card money paid for ordered lines may be filed by the core against an unpaid session

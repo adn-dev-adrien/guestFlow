@@ -40,6 +40,12 @@ e-mail history like every other guest mail.
 2. **`{{appUrl}}`.** A token for this template only: the stay's « Mon séjour » link for a reservation, the
    session's « Mon bain » link for an outside booking. Same link as the QR shows at that moment (a regenerated link
    is the new one). `{{clientFirstName}}` is available as everywhere.
+2bis. **`{{appOccasion}}`** (added 2026-12-10). The mail says what the link is for, with its date, worded by the
+   server in the mail's language: a stay → « votre séjour du samedi 12 au mardi 15 décembre » / « your stay from
+   Saturday 12 to Tuesday 15 December »; a bath session → « votre séance du samedi 12 décembre, de 18:00 à 20:00 » /
+   « your session on Saturday 12 December, 18:00 to 20:00 » (dates and times formatted like the other guest mails).
+   It replaces the full session confirmation the bath dialog used to send: a bath booked by the team gets its date
+   and time this way (Q5).
 3. **One block, four places, the same buttons.** The app-link block — the line saying what the app is for, the
    QR, then « Partager » (native share sheet, else « Copier le lien »), « Ouvrir », « Régénérer le lien » (confirmed
    first) and « Envoyer par e-mail » — is ONE shared component, identical for a stay and a bath (asked 2026-12-10).
@@ -105,7 +111,7 @@ the gate; the owner edits the template (rule 1).
 
 | Method | Endpoint | Request | Response | Notes |
 |---|---|---|---|---|
-| POST | `/api/reservations/:id/stay-link/send` | — | `{ email }` | 409 `{ message }` no address / template off / no link; 502 SMTP |
+| POST | `/api/reservations/:id/stay-link/send` | — | `{ email }` | 409 `{ error, code }`: `NO_EMAIL`, `TEMPLATE_DISABLED`, `LINK_REFUSED`; 502 `SEND_FAILED` |
 | POST | `/api/resource-bookings/:id/guest-link/send` | — | `{ email }` | Replaces `/send-confirmation`; same refusals |
 
 The link GET answers already carry `email` (bath); the stay link answer gains `email` too, so the button can be
@@ -128,7 +134,7 @@ on xs (thumb rule). Success and refusal lines sit under it. Mobile: dialogs and 
 ```
 Bonjour {{clientFirstName}},
 
-Voici le lien de votre application, rien que pour vous :
+Pour {{appOccasion}}, voici le lien de votre application, rien que pour vous :
 {{appUrl}}
 
 Elle s'ouvre directement sur votre téléphone : rien à installer, aucun compte à créer. Vous y trouverez tout ce qu'il faut sur place : l'ouverture du portail, les infos pratiques et la boutique, pour commander sans vous déplacer.
@@ -143,7 +149,7 @@ Profitez bien !
 ```
 Hello {{clientFirstName}},
 
-Here is the link to your own app:
+For {{appOccasion}}, here is the link to your own app:
 {{appUrl}}
 
 It opens straight on your phone: nothing to install, no account to create. You'll find everything you need on site: opening the gate, practical information and the shop, to order without moving.
@@ -175,4 +181,6 @@ None open. Resolved 2026-12-10 (Adrien):
 - **Q2** Arrival SAS step → the **same button** is there too (rule 3).
 - **Q3** Click → **confirmation naming the address first** (rule 5).
 - **Q4** Default text → **version A** (§6).
+- **Q5** A bath booked by the team only got its date through the removed « Envoyer la confirmation » → the link mail
+  carries `{{appOccasion}}` (rule 2bis); the old operator confirmation send is removed.
 - Added 2026-12-10: stay and bath share **one component and the same buttons** in the fiche dialogs and both arrival SAS (rule 3).
