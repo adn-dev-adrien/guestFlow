@@ -1564,6 +1564,9 @@ function createModel(database) {
     // specs/tech/reservations-backend-mvc.md rule 13 — the stay takes the devis's dates as stored, past the horizon or not.
     const datesRefusal = stayDatesRefusal(devisRow.startDate, devisRow.endDate, { stored: devisRow });
     if (datesRefusal) return datesRefusal;
+    // Multi-property-stays rule 4 — a composed devis stored on a named channel is refused whatever the conflict flags say; the payment-link readers never see it.
+    const channelRefusal = staySeams.conversionChannelRefusal(devisRow);
+    if (channelRefusal) return channelRefusal;
     const property = database.prepare('SELECT * FROM properties WHERE id = ?').get(devisRow.propertyId);
     if (!property) return { error: 'Logement introuvable', status: 404 };
 

@@ -225,9 +225,12 @@ const step = {
       const surcharge = roundMoney(Math.max(0, Number(part.price || 0) - nightsOnly));
       if (Number.isFinite(customFinalPrice) || nightsFixedAmount != null) {
         const beds = ((composedStay && composedStay.extraBeds) || []).map((bed) => toCents(bed.pricePerPersonNight * (bed.adults + bed.children) * (Array.isArray(composedStay.nightly) ? composedStay.nightly.length : 0)));
-        const surcharges = parts.reduce((sum, entry) => sum + toCents(Math.max(0, Number(entry.price || 0) - nightsOfPart(entry))), 0);
-        const spread = Math.max(0, toCents(cancellationInsuranceBase) - surcharges);
-        const shares = allocateCents(spread, [...parts.map((entry) => toCents(nightsOfPart(entry))), ...beds]);
+        const surchargeCents = parts.map((entry) => toCents(Math.max(0, Number(entry.price || 0) - nightsOfPart(entry))));
+        const surcharges = surchargeCents.reduce((sum, cents) => sum + cents, 0);
+        const baseCents = toCents(cancellationInsuranceBase);
+        // Composed-stay-shared-options rule 4 (2026-12-10): a base under the surcharges is spread on the surcharges alone, so the lines always add up to the stay-wide base.
+        if (baseCents < surcharges) return roundMoney(allocateCents(Math.max(0, baseCents), surchargeCents)[parts.indexOf(part)] / 100);
+        const shares = allocateCents(baseCents - surcharges, [...parts.map((entry) => toCents(nightsOfPart(entry))), ...beds]);
         return roundMoney(shares[parts.indexOf(part)] / 100 + surcharge);
       }
       return nightsAfterDiscount({

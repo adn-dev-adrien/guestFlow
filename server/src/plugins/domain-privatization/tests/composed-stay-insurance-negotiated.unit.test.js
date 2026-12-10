@@ -55,10 +55,18 @@ if (requirePlugins(['domain-privatization'])) {
         assert.equal(insurance(quote), insurance(own));
       });
     }
-    test(`rule 4 — ${mode}, negotiated below the surcharges: the base floors at the property's own surcharge`, () => {
-      const db = setup();
-      const quote = fx.quoteOf(db, composition(mode), { adults: 9, kind: 'reservation', selectedOptions: [{ optionId: 50, quantity: 1, propertyId: fx.GRANJA }], customPrice: 100 });
-      assert.equal(insurance(quote), 6);
-    });
+    // Rule 4 (2026-12-10, loop Dec r2 round 3 privatization-d2) — under Σ surcharges (225) the base is spread on the surcharges alone: the lines add up to the stay-wide line.
+    for (const [price, wide] of [[200, 8], [100, 4], [0, 0]]) {
+      test(`rule 4 — ${mode}, negotiated ${price} € (below the surcharges): a line on each property adds up to the stay-wide line ${wide}`, () => {
+        const db = setup();
+        const both = [{ optionId: 50, quantity: 1, propertyId: fx.GRANJA }, { optionId: 50, quantity: 1, propertyId: fx.AVENTURA }];
+        const quote = fx.quoteOf(db, composition(mode), { adults: 9, kind: 'reservation', selectedOptions: both, customPrice: price });
+        const lines = quote.optionLines.filter((line) => line.optionId === 50).map((line) => line.totalPrice);
+        const sum = Math.round(lines.reduce((a, b) => a + b, 0) * 100) / 100;
+        assert.equal(sum, wide);
+        const stayWide = fx.quoteOf(db, composition(mode), { adults: 9, kind: 'reservation', selectedOptions: [{ optionId: 50, quantity: 1 }], customPrice: price });
+        assert.equal(insurance(stayWide), wide);
+      });
+    }
   }
 }

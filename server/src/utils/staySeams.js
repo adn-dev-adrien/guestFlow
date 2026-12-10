@@ -133,6 +133,13 @@ function conversionRefusal(devisRow) {
   return record ? record.devisConversion.refuse(devisRow) || null : null;
 }
 
+// Multi-property-stays rule 4 — the plugin's channel refusal of a devis CONVERSION (a composed devis stored on a named channel): → { status, code, error } | null.
+// Kept apart from `conversionRefusal`, which the payment-link readers take as « dates taken ».
+function conversionChannelRefusal(devisRow) {
+  const record = liveRecord('devisConversion');
+  return record ? record.devisConversion.refuse(devisRow, { channelOnly: true }) || null : null;
+}
+
 // Rule 29 of domain-privatization — a stored composed stay that a path other than the fiche save brings to `kind='reservation'` (a paid devis converted with
 // `allowConflict`, « Rétablir » of a copy set aside) is judged on EVERY property of its composition, which the core's lead-property check does not see.
 // → null | the plugin's 409 PRIVATIZATION_CONFLICTS refusal. `alsoExcludeId`: a stay the row may stand beside.
@@ -161,5 +168,5 @@ function carryOnConversion(fromId, toId) {
 }
 
 module.exports = {
-  availabilityRefusal, propertyIdsOf, saveHooksFor, refusesComposition, normalizeAndValidate, normalized, judge, writeRefusal, persist, touristTaxSplitOf, markSplitDeclared, conversionRefusal, storedConflictOf, stockPropertyIdsOf, conversionConflictOf, carryOnConversion, hasConversionRefusal: () => Boolean(liveRecord('devisConversion')),
+  availabilityRefusal, propertyIdsOf, saveHooksFor, refusesComposition, normalizeAndValidate, normalized, judge, writeRefusal, persist, touristTaxSplitOf, markSplitDeclared, conversionRefusal, conversionChannelRefusal, storedConflictOf, stockPropertyIdsOf, conversionConflictOf, carryOnConversion, hasConversionRefusal: () => Boolean(liveRecord('devisConversion')),
 };
