@@ -15,7 +15,7 @@
  * Pure arithmetic in cents, plus the readers of the refund lines and of the settled falls.
  */
 
-const { scopeSql } = require('./pricing/refunds/register');
+const { scopeSql, refundLinesTotalSql } = require('./pricing/refunds/register');
 const { toCents: cents } = require('./pricing/money');
 
 const columnMemo = new WeakMap();
@@ -83,9 +83,7 @@ function booksReading(db, reservationId) {
   const id = Number(reservationId);
   let refundedBookCents = 0;
   try {
-    refundedBookCents = cents(db.prepare(`SELECT COALESCE(SUM(rl.amountTtc), 0) AS total FROM reservation_refund_lines rl
-        JOIN reservation_refunds rf ON rf.id = rl.refundId
-       WHERE rf.reservationId = ? AND rl.bucket = 'touristTax' AND ${scopeSql('journal', 'book', 'rf.method')}`).get(id).total);
+    refundedBookCents = cents(db.prepare(`SELECT ${refundLinesTotalSql('journal', 'book', "rl.bucket = 'touristTax'", '?')} AS total`).get(id).total);
   } catch { refundedBookCents = 0; }
   let fallBookedCents = 0;
   if (hasFallTable(db)) {

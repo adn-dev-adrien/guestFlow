@@ -16,6 +16,7 @@ const { getTodayIsoDate } = require('./reservationHelpers');
 const { isTouristTaxFrozenInQuote } = require('./touristTaxFreeze');
 const { DEFAULT_PAYOUT_DUE_DAYS } = require('./platformPayout');
 const { isDirectChannel } = require('./platformNameFormat');
+const { roundMoney } = require('./pricing/money');
 
 const refundLinesReady = (db) => db.prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE type = 'table' AND name IN ('reservation_refunds', 'reservation_refund_lines')").get().n === 2;
 const { create: createStayRepository } = require('../models/ports/stayRepository');
@@ -94,7 +95,7 @@ function scheduleQuoteInputs(db, bookingId, { editedStartDate, newDevis = false 
     // Round 3 tourist-tax-d2 — what the paid pre-arrival money collected as tourist tax (acompte share + solde): a paid solde that follows the
     // platform's statement follows its figures, never this part.
     paidSoldeTaxTtc: Number(row.balancePaid || 0) === 1 && row.accommodationSoldeContribTtc != null && row.touristTaxSoldeContribTtc != null
-      ? Math.round((Number(row.touristTaxAcompteContribTtc || 0) + Number(row.touristTaxSoldeContribTtc)) * 100) / 100 : null,
+      ? roundMoney(Number(row.touristTaxAcompteContribTtc || 0) + Number(row.touristTaxSoldeContribTtc)) : null,
     // Round 3 pass 3 (D-L2-3) — the party the paid solde was for: the sold party of a platform sale entered without a brut.
     soldPartyAdults: Number(row.balancePaid || 0) === 1 && row.touristTaxSoldAdults != null ? Number(row.touristTaxSoldAdults) : null,
     soldPartyOccupants: Number(row.balancePaid || 0) === 1 && row.touristTaxSoldOccupants != null ? Number(row.touristTaxSoldOccupants) : null,
