@@ -201,7 +201,10 @@ guest was quoted holds for as long as the quote is valid.
     (`devisPrefillForm` sets `platform: 'direct'` and drops the platform statement figures), « Prolonger »
     (`extensionPayload`, and the schedule its preview shows) and a website request on a devis
     (`updateFromPublicRequest`) all go out as `direct` for a stored channel that names a platform
-    (`devisChannelOf`); a channel that counts as direct is kept. Tests `devisPrefill.direct-only.test.js`,
+    (`devisChannelOf`); a channel that counts as direct is kept. The READ path follows too:
+    `engineInputFromPersistedDevis` applies `devisChannelOf`, so `recomputeQuote` — which feeds the devis PDF, the
+    Qonto payment-link amount (`resolveAmountCents`) and the site quote-mail PDF — prices a legacy platform devis as
+    the fiche shows it (direct), never 7,20 € short on a remitting platform. Tests `devisPrefill.direct-only.test.js`,
     `devis-legacy-platform-direct.unit.test.js`.
 
 **Edge cases:**

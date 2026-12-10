@@ -62,7 +62,7 @@ is declared to the commune. The accommodation no longer pays for it.
 4. **Rounding is not a sale.** On a percentage property the unit amount is rounded to the cent, so
    adding an adult moves the total by a few cents with no real change (27,28 → 27,30). A difference no
    larger than `0,01 € × nights × current adults` counts as 0.
-   _2026-12-10 (round 3 finance-devis-d5, Adrien): on a PERCENTAGE property the added guests' tax is 0 on a remitting platform too (2 → 4 adults: no « Complément de taxe de séjour » line in the SAS, the J-2 email or the fiche, only the extra-guest supplement) — the base is the accommodation price, which the head count does not move, exactly as on a reversing platform. Test `platform-added-guests-remitted-percentage.unit.test.js`._
+   _2026-12-10 (round 3 finance-devis-d5, Adrien): in mode `percentage_accommodation`, for guests added on top of the paid party (the head count grows), the added guests' tax is 0 on a remitting platform too (2 → 4 adults: no « Complément de taxe de séjour » line in the SAS, the J-2 email or the fiche, only the extra-guest supplement) — the base is the accommodation price, which the head count does not move, exactly as on a reversing platform. Not covered: mode `percentage_and_fixed` (the fixed part follows the head count and is billed with a tax line) and adults replacing minors at the same head count (rule 5). Test `platform-added-guests-remitted-percentage.unit.test.js`._
 5. **Only what the tax counts, counts.** A child, a teen or a baby added on a per-person property adds
    nothing. Adults replacing minors with the same head count does add tax, with no supplement.
    **Removing a child on a percentage property raises the per-occupant base, and that gap is billed too**

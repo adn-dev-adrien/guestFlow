@@ -66,3 +66,13 @@ for (const adults of [3, 4]) {
 test('rule 4 — the reversing platform reads the same on a percentage property (no added tax from a head count alone)', () => {
   assert.equal(quote('reversed', { adults: 4 }).touristTaxAddedGuestsAmount, 0);
 });
+
+test('rule 4 — mode percentage_and_fixed is not covered by the 0: the fixed part follows the head count and a tax line is billed', () => {
+  const db = createDb('remits');
+  try {
+    db.prepare("UPDATE properties SET touristTaxMode = 'percentage_and_fixed', touristTaxFixedAmount = 0.5").run();
+    const q = calculateReservationQuote({ ...BASE, db, adults: 4 });
+    assert.ok(q.touristTaxAddedGuestsAmount > 0);
+    assert.ok(q.complementDetailLines.some((l) => l.kind === 'tax'), 'a tax line');
+  } finally { db.close(); }
+});

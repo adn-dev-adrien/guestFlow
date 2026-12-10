@@ -616,7 +616,7 @@ function createModel(database) {
         .map((line) => Number(line.optionId)),
       extraGuestSurchargeOffered: Boolean(full.extraGuestSurchargeOffered),
       touristTaxInComplement: full.touristTaxInComplement,
-      platform: full.platform,
+      platform: devisChannelOf(full.platform),
       // A public (site) devis bills planning-card options by quantity — replay it or the lines drift.
       planningCardAsQuantity: full.requestOrigin === 'public',
     };
@@ -646,7 +646,6 @@ function createModel(database) {
     const today = todayIso();
     return {
       ...engineInputFromPersistedDevis(full),
-      platform: devisChannelOf(full.platform),
       clientId: existing.clientId,
       status: existing.devisStatus,
       singleBeds: existing.singleBeds, doubleBeds: existing.doubleBeds, babyBeds: existing.babyBeds,

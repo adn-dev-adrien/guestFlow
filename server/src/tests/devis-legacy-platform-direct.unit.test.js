@@ -44,3 +44,15 @@ test('rule 23: a direct devis is untouched by the channel reading', () => {
   assert.ok(out.ok, JSON.stringify(out));
   assert.equal(platformOf(created.data.id), 'direct');
 });
+
+test('rule 23: recomputeQuote (PDF, payment link, quote mail) reads a legacy devis on a remitting platform as direct', () => {
+  db.prepare(`INSERT OR IGNORE INTO platforms (name, collectsTouristTax, touristTaxRemittedByPlatform, platformTakesDeposit, countsAsDirect) VALUES ('Airbnb', 1, 1, 1, 0)`).run();
+  refreshDirectChannels(db);
+  const created = devisModel.create(f.stayBody({ startDate: inDays(80), endDate: inDays(83), adults: 2 }));
+  assert.ok(created.ok, JSON.stringify(created));
+  const id = created.data.id;
+  const pick = (q) => ({ price: q.finalPrice, tax: q.touristTaxTotal, deposit: q.depositAmount, balance: q.balanceAmount });
+  const asDirect = pick(devisModel.recomputeQuote(id));
+  db.prepare("UPDATE reservations SET platform = 'Airbnb' WHERE id = ?").run(id);
+  assert.deepEqual(pick(devisModel.recomputeQuote(id)), asDirect);
+});
