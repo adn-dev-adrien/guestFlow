@@ -101,12 +101,16 @@ test('specs/accounting/accounting-receipts-connector.md rule 15 — credits stor
   const f = fixture({ pages: [[credit('a', 100, { qontoId: '01a1-uuid-a' })]] });
   f.model.upsertMany([credit('a', 100)], { bankAccountId: 'acc-1' });
   f.store.set('reconciliationBankAccountId', 'acc-1');
+  // date-literal-ok — the read window comes from the injected clock and start date; the stored credits are compared with nothing dated today
   f.store.set('reconciliationLastReadAt', '2026-10-22T10:00:00.000Z');
+  // date-literal-ok — the read window comes from the injected clock and start date; the stored credits are compared with nothing dated today
   const read = () => readTransactions({ withQonto: f.withQonto, model: f.model, settings: f.settings, startDate: '2026-10-22', now: () => new Date('2026-10-23T10:00:00Z') });
   await read();
+  // date-literal-ok — the read window comes from the injected clock and start date; the stored credits are compared with nothing dated today
   assert.equal(f.calls[0].settledFrom, '2025-09-22T00:00:00.000Z', 'a full read over the window');
   assert.equal(f.model.qontoIdOf('a'), '01a1-uuid-a');
   f.calls.length = 0;
+  // date-literal-ok — the read window comes from the injected clock and start date; the stored credits are compared with nothing dated today
   f.model.upsertMany([credit('z', 100, { settledAt: '2026-10-20T05:00:00.000Z' })], { bankAccountId: 'acc-1' });
   await read();
   assert.ok(f.calls[0].updatedFrom, 'incremental again: the full read is done once, whatever is still missing');

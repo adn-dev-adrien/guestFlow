@@ -1,5 +1,5 @@
 /**
- * Reads the account's credits from Qonto into the plugin's table (specs/qonto-bank-reconciliation.md
+ * Reads the account's credits from Qonto into the plugin's table (specs/accounting/qonto-bank-reconciliation.md
  * rules 3–7). Every Qonto call goes through `withQonto`, so the outcome is recorded like the rest of
  * the Qonto health; a failure leaves what is stored untouched and is kept for the page to word.
  */
