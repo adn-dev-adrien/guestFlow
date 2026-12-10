@@ -53,7 +53,8 @@ function fallRidesALaterEntry(row) {
  */
 function overCollectionCents(db, reservationId) {
   const row = one(db, 'SELECT * FROM reservations WHERE id = ?', reservationId);
-  const reading = row && readingOf(db, reservationId);
+  if (!row || row.kind !== 'reservation') return 0;
+  const reading = readingOf(db, reservationId);
   if (!reading) return 0;
   const held = collectedCents(db, row);
   if (held == null) return 0;

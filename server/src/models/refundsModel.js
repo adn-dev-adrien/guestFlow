@@ -161,7 +161,11 @@ function createRefundsModel(database) {
     remove(reservationId, refundId) {
       const info = prep('DELETE FROM reservation_refunds WHERE id = ? AND reservationId = ?')
         .run(refundId, reservationId);
-      if (info.changes > 0) syncAllocations(database, reservationId);
+      if (info.changes > 0) {
+        syncAllocations(database, reservationId);
+        // Rule 19 — a refund taken back changes what the stay's tax account holds.
+        settleTaxFall(database, reservationId);
+      }
       return info.changes > 0;
     },
 
