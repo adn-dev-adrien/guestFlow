@@ -123,7 +123,7 @@ test('a tax that rises back undoes the settled fall: Σ 46710000 follows the dec
   assert.equal(rowOf(stay.id).touristTaxTotal, 7.2);
   assert.equal(taxBooked(stay.id), 7.2);
   assert.equal(taxBooked(stay.id), reportOf(stay.id).us);
-  assert.deepEqual(falls(stay.id).map((f) => f.amountCents), [240, -240]);
+  assert.deepEqual(falls(stay.id).map((f) => f.amountCents), [], 'the same day: the fall and its mirror cancel into no entry (rule 29)');
 });
 
 test('a month already exported is byte-identical after the change, and the entry lands in the month of the change', async () => {

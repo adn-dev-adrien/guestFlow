@@ -158,8 +158,22 @@ function settleTaxFall(db, reservationId, { today = todayIso(), rises = true } =
     amount = -(undo + (carried || !rises ? 0 : Math.max(0, rise - endOfStayToCarryCents(db, row, rise))));
   }
   if (amount === 0) return null;
-  db.prepare('INSERT INTO tourist_tax_fall_entries (reservationId, entryDate, amountCents) VALUES (?, ?, ?)').run(Number(reservationId), today, amount);
+  writeToday(db, reservationId, today, amount);
   return amount;
+}
+
+// Round 4 third pass (accounting-export-e5) — what a stay settles in one day is ONE entry: a party that goes 3 → 2 → 3 → 2 adults the same day writes 2,40 once, not
+// +2,40 / −2,40 / +2,40. A day is never in an exported month, so the merge never rewrites one.
+function writeToday(db, reservationId, today, amount) {
+  const same = db.prepare('SELECT id, amountCents FROM tourist_tax_fall_entries WHERE reservationId = ? AND entryDate = ? ORDER BY id').all(Number(reservationId), today);
+  if (same.length === 0) {
+    db.prepare('INSERT INTO tourist_tax_fall_entries (reservationId, entryDate, amountCents) VALUES (?, ?, ?)').run(Number(reservationId), today, amount);
+    return;
+  }
+  const total = same.reduce((sum, e) => sum + Number(e.amountCents), 0) + amount;
+  same.slice(1).forEach((e) => db.prepare('DELETE FROM tourist_tax_fall_entries WHERE id = ?').run(e.id));
+  if (total === 0) db.prepare('DELETE FROM tourist_tax_fall_entries WHERE id = ?').run(same[0].id);
+  else db.prepare('UPDATE tourist_tax_fall_entries SET amountCents = ? WHERE id = ?').run(total, same[0].id);
 }
 
 /**
