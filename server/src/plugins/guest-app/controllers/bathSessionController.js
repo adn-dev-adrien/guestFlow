@@ -596,7 +596,6 @@ function buildBathSessionController({
     const chip = labels.deliveryChip(order, lang);
     const promised = labels.promiseOf(order, { lodging: booking ? booking.resourceName : '', now: now(), lang, session: true });
     const notices = [];
-    if (order.status === 'awaiting_payment') notices.push(T.awaitingCard);
     if (order.status === 'paid_conflict') notices.push(order.lines.some((l) => l.kind === EXTENSION_KIND) ? T.extensionConflict : T.conflict);
     if (order.deliverMoved && ['paid', 'confirmed'].includes(order.status)) notices.push(order.deliverAt ? T.movedOnly : T.movedNone);
     return {

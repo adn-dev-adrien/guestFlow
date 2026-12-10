@@ -58,6 +58,25 @@ function createStaysModel(db) {
       return Number(row.complementDeferredToCheckout) === 1 ? 'deferred' : 'open';
     },
 
+    /**
+     * Rule 76 (departure orders) — the stay's end-of-stay complement is collected (paid, in cash or not): what a note order collected at the
+     * departure waited for is settled.
+     */
+    departureComplementCollected(id) {
+      const row = db.prepare('SELECT * FROM reservations WHERE id = ?').get(Number(id));
+      return Boolean(row) && (Number(row.endOfStayComplementPaid) === 1 || Number(row.endOfStayComplementPaidCash) === 1);
+    },
+
+    /** Rule 76 (departure orders) — the sale lines an order wrote, as `kind:lineId` refs of the sale detail (the `orderRef` its sale stamped). */
+    orderSaleRefs(id, orderId) {
+      const like = `order:${Number(orderId)}:%`;
+      return [['option', 'reservation_options'], ['resource', 'reservation_resources'], ['custom', 'reservation_custom_options']].flatMap(([kind, table]) => {
+        try {
+          return db.prepare(`SELECT lineId FROM ${table} WHERE reservationId = ? AND orderRef LIKE ?`).all(Number(id), like).map((r) => `${kind}:${r.lineId}`);
+        } catch { return []; }
+      });
+    },
+
     /** Rule 71 — what the arrival complement now asks (net of the orders paid by card), to tell a lowered fiche from the orders' snapshots. */
     arrivalComplementAmount(id) {
       const row = db.prepare('SELECT * FROM reservations WHERE id = ?').get(Number(id));

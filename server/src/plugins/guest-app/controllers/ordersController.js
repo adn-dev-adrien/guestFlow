@@ -616,11 +616,11 @@ function buildOrdersController({
   const stayNameOf = (stay, lang = 'fr') => stayLodgingName(stay, lodgingName(stay.propertyId), lang);
 
   /** Rule 44 — « Commandes clients »: the staff who subscribed are told of an order sold (the `extraSale.sold` observer) or of a paid one that could not be honoured. Best effort. */
-  function notifyStaff(order, { conflict = false, refundCents = 0 } = {}) {
+  function notifyStaff(order, { conflict = false, refundCents = 0, reason: trueReason = null } = {}) {
     const stay = stays().byId(order.reservationId) || {};
     const text = labels.pushText(order, { lodging: stayNameOf(stay), firstName: stay.clientFirstName, now: now() });
     const refund = refundCents > 0 ? `${text} — trop-perçu de ${labels.priceLabel(refundCents / 100)} à rembourser` : text;
-    const reason = isArrivalOrder(order) ? 'heure ou séance plus disponible' : 'créneau, article ou prix plus disponible';
+    const reason = trueReason || (isArrivalOrder(order) ? 'heure ou séance plus disponible' : 'créneau, article ou prix plus disponible');
     const body = conflict ? `${text} — payée, mais ${reason} : à rembourser` : refund;
     Promise.resolve()
       .then(() => push().sendToPref('guest-orders', { title: conflict ? 'Commande client à rembourser' : `Commande client #${order.id}`, body, url: `/commandes-app?order=${order.id}` }))
@@ -796,6 +796,19 @@ function buildOrdersController({
   /** Rule 33 — the link bills exactly the quoted total: the order's own lines (a sale adds nothing beside them, pricing-components rules 8, 9). */
   const basketLines = (lines) => lines.filter((l) => l.total > 0).map((l) => ({ title: l.title, amountCents: Math.round(l.total * 100) }));
 
+  /**
+   * Rule 76 — where an order collected at the departure stands: `collected` once every sale line it wrote is settled in a mid-stay note (the
+   * guest's « Régler ma note »), or the end-of-stay complement is collected; else null (still on the note).
+   */
+  function departureStateOf(order) {
+    if (!['confirmed', 'paid', 'delivered'].includes(order.status)) return null;
+    if (stays().departureComplementCollected(order.reservationId)) return 'collected';
+    const refs = stays().orderSaleRefs(order.reservationId, order.id);
+    if (!refs.length) return null;
+    const lines = (sale().saleDetailOf(order.reservationId, now()) || {}).lines || [];
+    return refs.every((ref) => lines.some((l) => l.ref === ref && l.status === 'paid')) ? 'collected' : null;
+  }
+
   /** Rules 38, 41ter — what a guest reads of an order. */
   function orderView(order, { lang, resourceLines = null, demoStay = null }) {
     const T = labels.textOf(lang);
@@ -806,8 +819,8 @@ function buildOrdersController({
       lodging: composed ? composed.name : lodgingName(stay.propertyId), lodgingTo: composed ? composed.to : null, now: now(), lang,
     });
     const arrival = order.collectAt === 'arrival' && !demoStay ? stays().arrivalComplementState(order.reservationId) : null;
+    const departure = order.collectAt === 'departure' && order.payment === 'note' && !demoStay ? departureStateOf(order) : null;
     const notices = [];
-    if (order.status === 'awaiting_payment') notices.push(T.awaitingCard);
     if (order.status === 'paid_conflict') notices.push(T.conflict);
     if (order.deliverMoved && ['paid', 'confirmed'].includes(order.status)) notices.push(order.deliverAt ? T.movedOnly : T.movedNone);
     // Rule 73 — a stay moved under its order: the time is no longer inside the dates, the team replans it.
@@ -830,9 +843,9 @@ function buildOrdersController({
       status: order.status,
       // Rule 38bis — the home's « Commandes en cours » row shows only these.
       inProgress: isInProgress(order, now()),
-      statusLabel: labels.statusLabel(order, lang, { arrival }),
+      statusLabel: labels.statusLabel(order, lang, { arrival, departure }),
       // Rule 119 — the timeline's payment step wears the chip's wording (« À régler à l'arrivée », « Sur votre note », « Réglée »).
-      ...(order.payment === 'note' && ['confirmed', 'paid', 'delivered'].includes(order.status) ? { onSiteLabel: labels.statusLabel(order, lang, { arrival }) } : {}),
+      ...(order.payment === 'note' && ['confirmed', 'paid', 'delivered'].includes(order.status) ? { onSiteLabel: labels.statusLabel(order, lang, { arrival, departure }) } : {}),
       collectAt: order.collectAt === 'arrival' ? 'arrival' : 'departure',
       // Rules 76, 87 — an order the team changed at the arrival says so, with its new lines and total above.
       ...(order.amendmentsJson && order.amendmentsJson !== '[]' ? { amendedLabel: T.amended } : {}),
@@ -1078,7 +1091,7 @@ function buildOrdersController({
     })();
     alertStock(moved);
     const after = orders().findById(order.id);
-    if (after.status === 'paid_conflict') notifyStaff(after, { conflict: true });
+    if (after.status === 'paid_conflict') notifyStaff(after, { conflict: true, reason: outcome && outcome.reason });
     // Rule 25 — the arrival hour's push leaves once the payment is committed, never before.
     if (arrivalNotice) arrivalNotice();
     return outcome;

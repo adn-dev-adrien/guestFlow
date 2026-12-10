@@ -1,0 +1,1 @@
+- Guest app, offline: a stay link the device stored after a failed try but never opened keeps « Réessayer » instead of opening the home of the stay opened before; once online it is exchanged before the session is read (`openedLink` marker; guest-app 1.23.11).

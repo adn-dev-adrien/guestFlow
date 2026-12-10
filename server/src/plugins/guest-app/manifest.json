@@ -1,7 +1,7 @@
 {
   "id": "guest-app",
   "name": "Application clients",
-  "version": "1.23.10",
+  "version": "1.23.11",
   "description": "L’application « Mon séjour » des clients : livret d’accueil, portail, Soliomap et boutique du séjour.",
   "icon": "door",
   "surfaces": [
@@ -23,6 +23,13 @@
   "guestflow": ">=3.10.0",
   "sdk": "^2.70.0",
   "changelog": {
+    "1.23.11": [
+      "Hors connexion : un lien de séjour que l’appareil n’a jamais ouvert garde « Réessayer » au lieu d’afficher l’accueil d’un autre séjour ; de nouveau en ligne, ce lien est ouvert avant la lecture de l’accueil.",
+      "Une commande ne répète plus l’heure de livraison (la phrase au-dessus de la carte suffit) ni « Paiement par carte en attente ».",
+      "Après « Régler ma note », toutes les commandes de la note passent à « Réglée », quel que soit le moment de leur commande.",
+      "Un paiement qui ne peut pas être utilisé affiche « Ce paiement n’a pas pu être utilisé : l’équipe vous rembourse. » ; la notification de l’équipe donne le vrai motif.",
+      "Demande le SDK 2.70.0 de GuestFlow."
+    ],
     "1.23.10": [
       "« Prolonger d’une heure » : si la séance a changé entre-temps (un autre téléphone, l’accueil), la demande est refusée et la nouvelle proposition s’affiche, au lieu de vendre l’heure suivante ; un paiement par carte refusé laisse « Régler sur place » seul.",
       "La page d’une commande ne dit plus les choses deux fois : numéro et paiement apparaissent une seule fois ; une livraison décalée dit seulement « Livraison décalée », l’heure étant déjà sur la carte.",
@@ -41,7 +48,7 @@
       "Boutique fermée : la phrase du serveur remplace « Dès votre arrivée » et « Disponible pendant votre séjour. » ; la livraison décalée du jour dit « aujourd’hui » ou « demain ».",
       "« Prolonger d’une heure » par carte : le lien de paiement expire 15 minutes avant la fin de la séance ; trop près de cette limite, seul « Régler sur place » reste proposé ; un paiement arrivé après l’heure limite est remboursé pour ce motif.",
       "Hors connexion dès la première visite : l’application s’ouvre et la carte « Venir au domaine » reste affichée.",
-      "Studio : les textes qui renvoient à une page de GuestFlow disent « Paramètres › Établissement » ou « Paramètres › Intégrations » (et non « Réglages », nom d’un groupe du Studio) ; le lien Domotique ouvre l’onglet de l’accès au portail, et un connecteur coupé renvoie vers « Paramètres › Plugins ».",
+      "Studio : les textes qui renvoient à une page de GuestFlow disent « Paramètres › Établissement » ou « Paramètres › Intégrations » (et non « Réglages », nom d’un groupe du Studio) ; le lien Domotique ouvre l’onglet de l’accès au portail.",
       "Demande le SDK 2.70.0 de GuestFlow."
     ],
     "1.23.7": [

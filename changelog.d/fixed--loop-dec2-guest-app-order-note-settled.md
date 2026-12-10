@@ -1,0 +1,1 @@
+- Guest app, orders: after « Régler ma note » every note order reads « Réglée » (departure-collected ones included, or once the end-of-stay complement is collected).

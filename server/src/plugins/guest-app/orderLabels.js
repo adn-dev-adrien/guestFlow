@@ -97,7 +97,7 @@ const TEXT = Object.freeze({
     arrivalLater: 'Votre arrivée est plus tardive : la livraison de votre commande reste à convenir avec l’équipe',
     modified: 'Modifiée par l’équipe',
     reviewTime: 'Horaire à revoir avec l’équipe',
-    conflict: 'Le créneau n’était plus libre : l’équipe vous rembourse.',
+    conflict: 'Ce paiement n’a pas pu être utilisé : l’équipe vous rembourse.',
     extensionConflict: 'La prolongation n’a pas pu être ajoutée : l’équipe vous rembourse.',
     breakfast: (n, time) => `${n} matin${n > 1 ? 's' : ''} à ${time}`,
     included: 'Inclus',
@@ -151,7 +151,7 @@ const TEXT = Object.freeze({
     arrivalLater: 'You arrive later: the delivery of your order is to be arranged with the team',
     modified: 'Changed by the team',
     reviewTime: 'Time to review with the team',
-    conflict: 'The slot was no longer free: the team will refund you.',
+    conflict: 'This payment could not be used: the team will refund you.',
     extensionConflict: 'The extra hour could not be added: the team will refund you.',
     breakfast: (n, time) => `${n} morning${n > 1 ? 's' : ''} at ${time}`,
     included: 'Included',
@@ -177,14 +177,16 @@ const textOf = (lang) => TEXT[lang] || TEXT.fr;
 /**
  * Rules 38, 76 — the status chip: the payment mode once the order stands, the moment of a card order before. An order
  * collected at the arrival reads « À régler à l'arrivée » while the arrival complement is open, « Sur votre note » once it
- * is deferred to the departure, « Réglée » once collected (`arrival` is the stay's state, from its stored markers).
+ * is deferred to the departure, « Réglée » once collected (`arrival` is the stay's state, from its stored markers). An order collected at the
+ * departure reads « Réglée » once `departure` says so (its sale lines settled in a mid-stay note, or the end-of-stay complement collected), else « Sur votre note ».
  */
-function statusKey(order, { arrival = null } = {}) {
+function statusKey(order, { arrival = null, departure = null } = {}) {
   if (order.status === 'cancelled') return 'cancelled';
   if (['confirmed', 'paid', 'delivered'].includes(order.status)) {
     if (order.payment === 'card') return 'paid';
     if (order.payment === 'none') return 'offered';
     if (order.collectAt === 'arrival' && arrival) return { open: 'dueOnArrival', deferred: 'note', collected: 'settled' }[arrival];
+    if (order.collectAt === 'departure' && departure === 'collected') return 'settled';
     return 'note';
   }
   return order.status;

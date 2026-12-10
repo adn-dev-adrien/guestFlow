@@ -63,6 +63,29 @@ describe('the order page, the arrival and the delivery', () => {
   });
 });
 
+describe('the order page, promise and card payment (round 3, guest-app-stay-d1)', () => {
+  it('rule 119: a standing order with a promise says the delivery time once, in the promise, never again in the timeline', async () => {
+    const standing = {
+      ...ORDER, deliverAt: '2099-07-04T18:00:00.000Z', deliveryLabel: 'Prévue sam. 4 juil., 18 h', promise: 'Livrée à La Granja aujourd’hui vers 18 h',
+    };
+    useOrderStatus.mockReturnValue({ order: standing, error: null, polling: false, stalled: false, recheck: vi.fn() });
+    stubApi(baseRoutes());
+    renderApp('/commandes/3');
+    await screen.findByText('Reçue');
+    expect(screen.getByText('Livrée à La Granja aujourd’hui vers 18 h')).toBeInTheDocument();
+    expect(screen.queryByText('Prévue sam. 4 juil., 18 h')).toBeNull();
+    expect(screen.getByText('En préparation')).toBeInTheDocument();
+  });
+  it('rule 119: an order awaiting its card says « Paiement par carte en attente » once', async () => {
+    const waiting = { ...ORDER, status: 'awaiting_payment', payment: 'card', statusLabel: 'En attente de paiement', notices: [] };
+    useOrderStatus.mockReturnValue({ order: waiting, error: null, polling: false, stalled: false, recheck: vi.fn() });
+    stubApi(baseRoutes());
+    renderApp('/commandes/3');
+    await screen.findByText('Reçue');
+    expect(screen.getAllByText('Paiement par carte en attente')).toHaveLength(1);
+  });
+});
+
 describe('the orders list', () => {
   it('rule 119: a list row keeps its title and its status chip', () => {
     const { container } = render(<OrderCard order={ORDER} compact />);

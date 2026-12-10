@@ -1,6 +1,6 @@
-// specs/guest-app/guest-app-come-to-estate.md rule 19 (loop December 2 round 2, guest-app-maps-sw-c2) — a link the device already holds, reopened without network, opens the home from
+// specs/guest-app/guest-app-come-to-estate.md rule 19 (loop December 2 round 2, guest-app-maps-sw-c2) — a link the device already OPENED (not merely stored), reopened without network, opens the home from
 // the worker's cached /me (the J-2 e-mail's « Venir au domaine » card included); a link the device does not hold keeps « Réessayer ».
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '../App';
@@ -17,30 +17,48 @@ const hold = (entries) => window.localStorage.setItem('gf-guest', JSON.stringify
 beforeEach(() => { Element.prototype.scrollIntoView = vi.fn(); });
 afterEach(() => { delete Element.prototype.scrollIntoView; vi.unstubAllGlobals(); window.localStorage.clear(); });
 
-describe('a link the device already holds, offline', () => {
+describe('a link the device already opened, offline', () => {
   it('rule 19: the stay link opens the cached home on the card', async () => {
-    hold({ stayToken: 'tok-1' });
+    hold({ stayToken: 'tok-1', openedLink: 'stay:tok-1' });
     stubApi(baseRoutes({ 'POST /sessions': OFFLINE, 'GET /me': ME }));
     open('/s/tok-1?ouvrir=venir');
     expect(await screen.findByRole('link', { name: 'Ouvrir l’itinéraire' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Réessayer/ })).toBeNull();
   });
   it('rule 19: the « Mon bain » and demo links of the device do the same', async () => {
-    hold({ sessionToken: 'bain-1' });
+    hold({ sessionToken: 'bain-1', openedLink: 'session:bain-1' });
     stubApi(baseRoutes({ 'POST /sessions': OFFLINE, 'GET /me': ME_STAY }));
     open('/b/bain-1');
     expect(await screen.findByRole('heading', { name: 'Bonjour Marie' })).toBeInTheDocument();
   });
   it('rule 19: another stay link keeps « Réessayer »', async () => {
-    hold({ stayToken: 'tok-1' });
+    hold({ stayToken: 'tok-1', openedLink: 'stay:tok-1' });
     stubApi(baseRoutes({ 'POST /sessions': OFFLINE, 'GET /me': ME }));
     open('/s/other-token');
     expect(await screen.findByRole('button', { name: /Réessayer/ })).toBeInTheDocument();
   });
   it('rule 19: a held link with nothing cached keeps « Réessayer »', async () => {
-    hold({ stayToken: 'tok-1' });
+    hold({ stayToken: 'tok-1', openedLink: 'stay:tok-1' });
     stubApi(baseRoutes({ 'POST /sessions': OFFLINE, 'GET /me': OFFLINE }));
     open('/s/tok-1');
     expect(await screen.findByRole('button', { name: /Réessayer/ })).toBeInTheDocument();
+  });
+  it('rule 19: a link stored by a failed offline try is not opened: « Réessayer » again, never the cached home of the other stay', async () => {
+    hold({ stayToken: 'tok-2', openedLink: 'stay:tok-1' });
+    const { calls } = stubApi(baseRoutes({ 'POST /sessions': OFFLINE, 'GET /me': ME }));
+    open('/s/tok-2');
+    fireEvent.click(await screen.findByRole('button', { name: /Réessayer/ }));
+    expect(await screen.findByRole('button', { name: /Réessayer/ })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Bonjour Marie' })).toBeNull();
+    expect(window.localStorage.getItem('gf-guest')).toContain('stay:tok-1');
+    expect(calls.filter((c) => c.path === '/me')).toHaveLength(0);
+  });
+  it('rule 19: once online, the stored link the device never opened is exchanged before the session is read', async () => {
+    hold({ stayToken: 'tok-2', openedLink: 'stay:tok-1' });
+    const { calls } = stubApi(baseRoutes({ 'POST /sessions': { ended: false }, 'GET /me': ME_STAY }));
+    open('/');
+    expect(await screen.findByRole('heading', { name: 'Bonjour Marie' })).toBeInTheDocument();
+    expect(JSON.parse(window.localStorage.getItem('gf-guest')).openedLink).toBe('stay:tok-2');
+    expect(calls.findIndex((c) => c.path === '/sessions')).toBeLessThan(calls.findIndex((c) => c.path === '/me'));
   });
 });

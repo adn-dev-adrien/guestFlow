@@ -427,6 +427,7 @@ is pushed every order.
     `deliverAt` is already past moves to the next valid delivery time and the order says so. A payment that lands after the
     stay was cancelled (or deleted) still reaches its order: the core hands a basket link to its owner before its
     cancelled / missing-stay exits, and the order goes `paid_conflict`.
+    _(2026-12-10, loop December 2 round 3, guest-app-stay-d3)_ Whatever the reason of a stay order's `paid_conflict` (hour already on the fiche, price risen, order abandoned or cancelled, slot or stock gone), the guest reads ONE sentence naming none: « Ce paiement n’a pas pu être utilisé : l’équipe vous rembourse. » / « This payment could not be used: the team will refund you. » (the same for « Mon bain » orders other than an extension); the staff push carries the conflict's own reason (`outcome.reason`), the generic per-kind text only as fallback. Test: `guest-app-conflict-wording.unit.test.js` (2).
 37. **Limits.** Per order: ≤ 20 lines, each quantity 1…`maxQuantity` (plugin field, default 10), total
     ≤ 500 € (plugin setting). Per session: 10 orders / hour. Out-of-range → 400 with the documented code;
     the app's steppers already respect `maxQuantity` (UX only).
@@ -840,6 +841,9 @@ is pushed every order.
 76. **The guest's chips say when the order is paid.** An order with `collectAt = 'arrival'` reads « À régler à
     l'arrivée » while the arrival complement is open, « Sur votre note » once it is deferred to the departure, « Réglée »
     once collected (rule 38's other chips unchanged), built by the server from the stay's stored markers.
+    _(2026-12-10, loop December 2 round 3, guest-app-stay-d2)_ An order with `collectAt = 'departure'` paid on the note likewise reads « Réglée » once every sale line it wrote
+    (its `orderRef`) is `paid` in the sale detail — « Régler ma note » settled it in a mid-stay note — or the end-of-stay complement is collected (arrival-sas-rework rule 35: everything reads as
+    paid at once); else « Sur votre note ». Test: `guest-app-order-note-settled.unit.test.js` (2).
     **Amended 2026-11-10:** a card order paid before the arrival reads « Payée » (rule 85); a cancelled order « Annulée »
     (rule 72); an order the team changed at the arrival keeps its chip and adds the line « Modifiée à votre arrivée »
     with its new lines and total (rule 87).
@@ -1214,8 +1218,8 @@ arrival.** Everything below is judged by the server; the apps render what it off
     (the card is `untitled`; the confirmation page, which has no bar, keeps « Commande n° … » as its card title) and the payment is the timeline's step, so the status chip
     (« À régler sur place », « Payée »…) is drawn only in list rows and for a cancelled order; the demo chip stays. For that to hold the timeline's payment step must wear the
     chip's own words: the server gives every LIVE (`confirmed` / `paid` / `delivered`) `note` order `onSiteLabel = statusLabel` (stay orders included — « À régler à l'arrivée » when collected at the arrival, « Sur votre note », « Réglée »),
-    so no wording is lost with the chip. A cancelled note stay order has no `onSiteLabel` (the bath order view still sends it; the timeline ignores it once cancelled) (its one « Annulée » is the chip, never also a green payment step): its timeline drops the payment step. The delivery time is likewise said once: on the detail the timeline's « En préparation » step carries `deliveryLabel` and the delivery chip is dropped;
-    list rows keep the chip. Tests: `OrderPage.said-once.test.jsx` (6), server `guest-app-order-view-onsite-label` (2).
+    so no wording is lost with the chip. A cancelled note stay order has no `onSiteLabel` (the bath order view still sends it; the timeline ignores it once cancelled) (its one « Annulée » is the chip, never also a green payment step): its timeline drops the payment step. The delivery time is likewise said once: the delivery chip is dropped on the detail, and the timeline's « En préparation » step carries `deliveryLabel` only when the order has no `promise` (a moved order); a standing order's `promise`, printed above the card, already says when and where;
+    list rows keep the chip. _(Round 3, guest-app-stay-d1)_ The « Paiement par carte en attente » notice is gone from both order views (stay and « Mon bain »): the timeline step on the detail, the status chip in a row, say it. Tests: `OrderPage.said-once.test.jsx` (8), server `guest-app-order-view-onsite-label` (2), `guest-app-order-card` (notices empty while awaiting).
 
 **Edge cases:**
 - Guest scans the La Granja poster while staying at L'Estiva → La Granja's visitor mode; their own stay opens
@@ -1832,7 +1836,10 @@ le nom et le numéro. »
 - [x] `AppShell.night.test.jsx` (4) — §6.1, rules 19, 53: day / server night / device dark, the guest's choice kept, EN
 - [x] `session.reexchange.test.jsx` (5) — rules 1, 4, 9, 22: the stay link kept, a dead session reopened once, a stale
   link forgotten, the poster's visitor fallback, « Application indisponible »
-- [x] `sw.offline.test.js` (7) — rule 21: the service worker run without network: the booklet, `/me` and `/lodging`
+- [x] `sw.first-visit.test.js` (3) and `api.warm-reads.test.js` (2) — rule 117: the page hands the worker `/me`, `/lodging`, `/booklet` by name, so a first visit already opens offline at any API latency
+- [x] `EntryPage.held-link-offline.test.jsx` (6) — come-to-estate rule 19: a link the device already opened reopens the cached home offline; a stored-but-unopened one keeps « Réessayer » and is exchanged once online
+- [x] `guest-app-order-note-settled.unit.test.js` (2) — rule 76: a departure-collected order reads « Réglée » once its note is paid; `guest-app-conflict-wording.unit.test.js` (2) — rules 35, 36, arrival-time rule 47: the reason-free conflict sentence, the true reason to the staff
+- [x] `sw.offline.test.js` (11) — rule 21: the service worker run without network: the booklet, `/me` and `/lodging`
   from the cache, the photos stale-while-revalidate, the shell offline; the shop, orders, gate and sessions never cached; the data cache purged on `purge` (shell kept) and capped at 200 photos
 - [x] `session.recovery.test.jsx` (4) — rules 1, 4, 9, 21, edge case « stay cancelled mid-cart »: a link opened
   offline kept and « Réessayer », a 401 reopened as a visitor or not at all (cart cleared, `purge` posted), a

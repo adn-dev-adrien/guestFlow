@@ -1,0 +1,1 @@
+- Guest app, orders: a stay order whose payment cannot be used tells the guest one reason-free sentence; the staff push carries the true reason.
