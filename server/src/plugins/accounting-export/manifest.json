@@ -1,7 +1,7 @@
 {
   "id": "accounting-export",
   "name": "Export comptable",
-  "version": "1.4.8",
+  "version": "1.4.9",
   "description": "Écritures, plan comptable et export pour le cabinet comptable.",
   "icon": "book",
   "surfaces": [
@@ -217,6 +217,12 @@
       "Un séjour déjà encaissé garde le mode de taxe de séjour de sa plateforme tel qu’il était à l’encaissement.",
       "Une taxe de séjour encaissée qui baisse sans autre encaissement à venir est reprise le jour du changement par une écriture sans mouvement d’argent (« Taxe de séjour ajustée » : débit du compte de taxe, crédit du chiffre d’affaires du séjour) : le compte de taxe égale la déclaration, un mois déjà exporté ne bouge pas.",
       "Un remboursement de « Taxe de séjour » rend d’abord le trop-perçu et ne libère de nuits que le reste, de la même façon au journal et à la déclaration.",
+      "Demande le SDK 2.48.0 de GuestFlow."
+    ],
+    "1.4.9": [
+      "Une taxe de séjour qui monte après l’encaissement sans aucun encaissement pour la porter est reprise le jour du changement par une écriture sans mouvement d’argent (crédit du compte de taxe) : le compte de taxe égale la déclaration.",
+      "La ligne de fin de séjour « Ajouté après l’encaissement du complément d’arrivée » inscrit sa part de taxe au compte de taxe et le supplément des voyageurs ajoutés à l’hébergement.",
+      "Un solde réglé en caisse interne, en tout ou en partie, ne fait reprendre que la part de taxe réellement en comptabilité.",
       "Demande le SDK 2.48.0 de GuestFlow."
     ]
   }

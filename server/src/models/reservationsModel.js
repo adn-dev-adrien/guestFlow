@@ -2962,7 +2962,8 @@ function createReservationsModel(database, { arrivalComplementEngine = null } = 
       if (Number(beforeStay.complementPaid || 0) !== (complementPaid ? 1 : 0)) model.releaseComplementBucket(reservationId);
       if (Number(beforeStay.complementPaid || 0) !== 1 && complementPaid) stampComplementPaidSplit(database, reservationId);
       // Rule 19 (D-L2-12) — a tax that fell, or the entry that carried the fall gone, is settled the day of the save (idempotent).
-      if (writesStay) settleTaxFall(database, reservationId);
+      // A tax that rose is settled once the end-of-stay complement that may carry it is synced (the controller's save, right after).
+      if (writesStay) settleTaxFall(database, reservationId, { rises: false });
     },
 
     // `inComplement` is carried on every write, authoritative as resolved by the pricing engine

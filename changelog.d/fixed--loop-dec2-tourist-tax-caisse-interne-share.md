@@ -1,0 +1,1 @@
+- A tourist-tax fall after a solde paid in the caisse interne (wholly or in part) is booked pro rata of the share the books hold: the tax account of the stay no longer goes negative for tax the books never held, and the boot-time sync of split payments is idempotent.

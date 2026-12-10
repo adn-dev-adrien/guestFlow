@@ -109,11 +109,22 @@ function readingOf(db, reservationId) {
 }
 
 /**
- * The signed amount the next entry of the stay books on the tax account (≤ 0): what the stay holds on the books once its refunds and its settled
- * falls are counted, above the tax it declares. `collectedCents` is what the entries booked before it hold.
+ * The part of the declared tax the books are to hold, in cents, when what a paid solde captured (`nominalCents`) is only partly on the books
+ * (`heldBooksCents`: a solde paid in the caisse interne, wholly or in part): the declared tax pro rata, as the commission of such a payment is
+ * (round 4 tourist-tax-e3, accounting-books-the-money-collected rule 19). Nothing captured, nothing on the books to settle.
  */
-function fallCents(reading, collectedCents) {
-  return Math.min(0, reading.declaredCents - collectedCents + reading.refundedBookCents + reading.fallBookedCents);
+function booksOfDeclared(declaredCents, nominalCents, heldBooksCents) {
+  return nominalCents > 0 ? Math.round((declaredCents * heldBooksCents) / nominalCents) : 0;
 }
 
-module.exports = { hasColumn, hasFallTable, wholeNightsFreed, freedReading, declaredCents, booksReading, readingOf, fallCents, nightsOf };
+/**
+ * The signed amount the next entry of the stay books on the tax account (≤ 0): what the stay holds on the books once its refunds and its settled
+ * falls are counted, above the tax it declares. `collectedCents` is what the entries booked before it hold; `nominalCents`, when the paid solde is only
+ * partly on the books, is what it captured (the declared tax is then scaled to the share the books hold, `booksOfDeclared`).
+ */
+function fallCents(reading, collectedCents, nominalCents = null) {
+  const declared = nominalCents == null ? reading.declaredCents : booksOfDeclared(reading.declaredCents, nominalCents, collectedCents);
+  return Math.min(0, declared - collectedCents + reading.refundedBookCents + reading.fallBookedCents);
+}
+
+module.exports = { hasColumn, hasFallTable, wholeNightsFreed, freedReading, declaredCents, booksReading, readingOf, fallCents, booksOfDeclared, nightsOf };

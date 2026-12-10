@@ -11,45 +11,96 @@
  * The same module answers what a refund line « Taxe de séjour » absorbs of the over-collection the day it is made (utils/touristTaxFall).
  */
 
-const { readComplementPaidSplit } = require('./complementPaidSplit');
+const { readComplementPaidSplit, soldeCaptureTrusted } = require('./complementPaidSplit');
 const { todayIso } = require('./localDate');
-const { readingOf, hasFallTable } = require('./touristTaxFall');
+const { readingOf, hasFallTable, booksOfDeclared } = require('./touristTaxFall');
 const { parsePaidSplit } = require('./installmentPaidSplit');
+const { soldeBooksShare, soldeTaxCapturedCents, soldeTaxOnBooksCents } = require('./touristTaxBooksHeld');
+const { endOfStayTaxCents, excessLineCents } = require('./touristTaxEndOfStay');
 const { toCents: cents } = require('./pricing/money');
 
 const nz = (value) => (value == null ? 0 : Number(value));
 const one = (db, sql, id) => { try { return db.prepare(sql).get(Number(id)); } catch { return null; } };
 
+// What a zero-money entry settled already of a RISE of the tax, in cents.
+function settledRiseOf(db, row) {
+  const reading = readingOf(db, row.id);
+  return reading ? Math.max(0, -reading.fallBookedCents) : 0;
+}
+
 /**
- * What the stay's collected entries hold on the tax account before its refunds and settled falls, in cents; null when the stay is read another
- * way (an adjusted complement, a solde whose contribs were never captured, a paid installment with no frozen split): nothing is settled for it.
+ * What the stay's collected entries hold on the tax account before its refunds and settled falls, in cents, or null when the stay is read another way (an
+ * adjusted complement, a solde whose contribs were never captured, a paid installment with no frozen split): nothing is settled for it.
+ *   held      what the BOOKS hold: the tax a paid solde captured times the share of it on the books (round 4 tourist-tax-e3: none for a solde paid in the
+ *             caisse interne, the book share of a split), plus the tax part of the collected complement (signed: a fall netted there is negative)
+ *   nominal   the tax those collections captured, positive parts only, books or not: what the declared tax is scaled against
+ *   ratioHeld the part of `nominal` the books hold
+ *   settled   everything pre-arrival is collected (the solde paid, or every installment of the plan): only then can a tax that rose have no money to come
  * A stay on an installment plan holds what each paid installment froze (`reservation_installments.paidSplit`, the tax of the plan's own share).
  */
-function collectedCents(db, row) {
+function collectedReading(db, row) {
   let held = 0;
+  let nominal = 0;
+  let ratioHeld = 0;
+  let settled = false;
   const plan = (() => {
     try { return db.prepare('SELECT paid, paidSplit FROM reservation_installments WHERE reservationId = ?').all(Number(row.id)); } catch { return []; }
   })();
   if (plan.length > 0) {
+    settled = true;
     for (const installment of plan) {
-      if (Number(installment.paid || 0) !== 1) continue;
+      if (Number(installment.paid || 0) !== 1) { settled = false; continue; }
       const split = parsePaidSplit(installment.paidSplit);
       if (!split) return null;
       held += split.taxCents;
+      nominal += split.taxCents;
+      ratioHeld += split.taxCents;
     }
-  } else if (Number(row.balancePaid || 0) === 1 && Number(row.balancePaidCash || 0) === 0) {
-    if (row.touristTaxSoldeContribTtc == null) return null;
-    held += cents(nz(row.touristTaxAcompteContribTtc) + nz(row.touristTaxSoldeContribTtc));
+  } else if (Number(row.balancePaid || 0) === 1) {
+    settled = true;
+    const cashSolde = Number(row.balancePaidCash || 0) === 1;
+    const captured = soldeTaxCapturedCents(row);
+    if (captured == null && !cashSolde) return null;
+    const onBooks = soldeTaxOnBooksCents(captured || 0, soldeBooksShare(db, row));
+    held += onBooks;
+    nominal += captured || 0;
+    ratioHeld += onBooks;
   }
-  if (Number(row.complementPaid || 0) === 1 && Number(row.complementPaidCash || 0) === 0 && Number(row.complementAmount || 0) > 0) {
+  if (Number(row.complementPaid || 0) === 1 && Number(row.complementAmount || 0) > 0) {
+    const cashComplement = Number(row.complementPaidCash || 0) === 1;
     const split = readComplementPaidSplit(row);
-    if (!split) return null;
-    held += split.taxCents;
+    if (!split && !cashComplement) return null;
+    const tax = split ? split.taxCents : 0;
+    const onBooks = cashComplement ? 0 : tax;
+    held += onBooks;
+    if (tax > 0) { nominal += tax; ratioHeld += onBooks; }
   }
-  return held;
+  // Round 4 tourist-tax-e2 — the tax part of the end-of-stay complement: held once collected, carried (not settled now) while it is still to collect.
+  const eosTax = endOfStayTaxCents(row, settledRiseOf(db, row));
+  const eosPaid = Number(row.endOfStayComplementPaid || 0) === 1;
+  if (eosPaid && eosTax > 0) {
+    const onBooks = Number(row.endOfStayComplementPaidCash || 0) === 1 ? 0 : eosTax;
+    held += onBooks;
+    nominal += eosTax;
+    ratioHeld += onBooks;
+  }
+  return { held, nominal, ratioHeld, settled };
 }
 
-// An entry still to come carries the fall itself: the arrival complement not collected yet. An entry already collected never moves (an end-of-stay
+/** The tax the books are to hold of what the stay declares, in cents: the declared tax scaled to the share of what was collected that reached them. */
+const booksDeclaredOf = (reading, collected) => booksOfDeclared(reading.declaredCents, collected.nominal, collected.ratioHeld);
+
+// Round 4 tourist-tax-e2 — the end-of-stay complement still to collect claims the tax that rose after the arrival complement was collected (the excess line the
+// quote reads from the stay as it stands: the stored complement may not be synced yet inside a save). What it will carry of `riseCents`, in cents.
+function endOfStayToCarryCents(db, row, riseCents) {
+  if (!(riseCents > 0) || Number(row.complementPaid || 0) !== 1 || Number(row.endOfStayComplementPaid || 0) === 1) return 0;
+  try {
+    const quote = require('./storedReservationQuote').quoteStoredReservation(db, row);
+    return Math.min(riseCents, excessLineCents((quote.midStayExtrasLines || [])));
+  } catch { return 0; }
+}
+
+// An entry still to come carries the change itself: the arrival complement not collected yet. An entry already collected never moves (an end-of-stay
 // complement is not netted either: the fall is a dated entry of its own).
 function fallRidesALaterEntry(row) {
   return Number(row.complementAmount || 0) > 0 && Number(row.complementPaid || 0) !== 1;
@@ -64,27 +115,39 @@ function overCollectionCents(db, reservationId) {
   if (!row || row.kind !== 'reservation') return 0;
   const reading = readingOf(db, reservationId);
   if (!reading) return 0;
-  const held = collectedCents(db, row);
-  if (held == null) return 0;
-  return Math.max(0, held - reading.refundedAllCents - reading.declaredCents);
+  const collected = collectedReading(db, row);
+  if (collected == null) return 0;
+  return Math.max(0, collected.held - reading.refundedAllCents - booksDeclaredOf(reading, collected));
 }
 
 /**
- * Writes the zero-money entry the day of a change when the stay's entries hold more tax than it declares and no entry to come will net it
- * (or the mirror entry when a settled fall no longer holds). Idempotent: the settled falls are part of what the books hold.
- * @returns {number|null} the amount written, in cents, or null
+ * Writes the zero-money entry the day of a change when the tax account of the stay does not hold what the stay declares and no entry to come will carry
+ * the difference. Both signs (round 4 tourist-tax-e1):
+ *   - it holds MORE (a tax that fell, a refund that gave the over-collection back): debit 46710000, credit the stay's revenue (D-L2-12);
+ *   - it holds LESS (a tax that rose while the price fell, so no complement collects it): the exact mirror, credit 46710000, debit the revenue it was
+ *     wrongly counted in — only once everything pre-arrival is collected (a solde still to pay will collect the new tax itself).
+ * A settled fall is always mirrored back when it no longer holds. Idempotent: the settled entries are part of what the books hold.
+ * `rises: false` leaves a rise to a later call: the fiche save settles it once the end-of-stay complement it may be carried by is synced.
+ * @returns {number|null} the amount written, in cents (negative for a rise), or null
  */
-function settleTaxFall(db, reservationId, { today = todayIso() } = {}) {
+function settleTaxFall(db, reservationId, { today = todayIso(), rises = true } = {}) {
   if (!hasFallTable(db)) return null;
   const row = one(db, 'SELECT * FROM reservations WHERE id = ?', reservationId);
   if (!row || row.kind !== 'reservation') return null;
   const reading = readingOf(db, reservationId);
-  const held = collectedCents(db, row);
-  if (!reading || held == null) return null;
-  const excess = held - reading.refundedBookCents - reading.fallBookedCents - reading.declaredCents;
+  const collected = reading ? collectedReading(db, row) : null;
+  if (!reading || collected == null) return null;
+  const excess = collected.held - reading.refundedBookCents - reading.fallBookedCents - booksDeclaredOf(reading, collected);
   let amount = 0;
   if (excess > 0 && !fallRidesALaterEntry(row)) amount = excess;
-  else if (excess < 0 && reading.fallBookedCents > 0) amount = -Math.min(-excess, reading.fallBookedCents);
+  else if (excess < 0) {
+    const undo = Math.min(-excess, Math.max(0, reading.fallBookedCents));
+    // A rise is the tax of the stay that grew beyond what the books hold: a refund that freed a night lowers what is declared, never what the stay owes.
+    const riseOfTotal = Math.max(0, -(collected.held - reading.fallBookedCents - booksOfDeclared(reading.totalCents, collected.nominal, collected.ratioHeld)));
+    const rise = Math.min(-excess - undo, riseOfTotal);
+    const carried = fallRidesALaterEntry(row) || !collected.settled || (Number(row.balancePaid || 0) === 1 && !soldeCaptureTrusted(db, row));
+    amount = -(undo + (carried || !rises ? 0 : Math.max(0, rise - endOfStayToCarryCents(db, row, rise))));
+  }
   if (amount === 0) return null;
   db.prepare('INSERT INTO tourist_tax_fall_entries (reservationId, entryDate, amountCents) VALUES (?, ?, ?)').run(Number(reservationId), today, amount);
   return amount;
@@ -97,4 +160,4 @@ function absorbedOnRefund(db, reservationId, amountCents) {
   return Math.max(0, Math.min(Number(amountCents) || 0, overCollectionCents(db, reservationId)));
 }
 
-module.exports = { collectedCents, settleTaxFall, absorbedOnRefund, overCollectionCents };
+module.exports = { collectedReading, settleTaxFall, absorbedOnRefund, overCollectionCents };

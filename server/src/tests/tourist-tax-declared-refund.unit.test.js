@@ -1,5 +1,5 @@
-// specs/tourist-tax/tourist-tax-declared-checkbox.md rule 11 (round 4 loop 2, 2026-12-10: tourist-tax-e6) — a tax REFUND made after the stay was ticked
-// « Déclarée » is a change of the tax like a rise (D-L2-8): the row keeps the figure told to the commune, shown as declared, and the refunded part is a
+// specs/tourist-tax/tourist-tax-declared-checkbox.md rule 12 (round 4 loop 2, 2026-12-10: tourist-tax-e6; completes rule 11, D-L2-8) — a tax REFUND made after the stay
+// was ticked « Déclarée » is a change of the tax like a rise: the row keeps the figure told to the commune, shown as declared, and the refunded part is a
 // separate SIGNED row to declare (negative), with its own tick and reminder. A lower amount is never shown as declared.
 process.env.DB_PATH = ':memory:';
 process.env.TZ = 'Europe/Paris';

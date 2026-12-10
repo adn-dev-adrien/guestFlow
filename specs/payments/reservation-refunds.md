@@ -738,11 +738,11 @@ and the monthly accounting export carries a **reversed journal entry (avoir)** d
     2026-12-10; completes rules 29-31)_. Rules 29-31 read every refunded tax line as freed nights. A stay whose party fell after payment (3 → 2 adults, 7,20 collected,
     4,80 owed) holds 2,40 it never owed: refunding 2,40 on the tax line gives it back, it does not mean a night was not spent. The line therefore stores how much of
     itself gave back the over-collection the day it was made (`reservation_refund_lines.taxAbsorbedCents`: what the stay's entries hold above the tax it declares,
-    refunds already made counted; nothing for the caisse interne or a retained acompte) and only the rest frees nights, read as rule 31 does (`utils/touristTaxFall`,
+    refunds already made counted, EVERY means counted; nothing for a retained acompte — _amended 2026-12-10 (round 4 loop 2, tourist-tax-e5, owner decision): the over-collection is the stay's whatever the method, so a refund made in the caisse interne absorbs it like a transfer (one definition of the refunded tax for the declaration, the commune's scope); only its book entries follow the book scope, the caisse interne being off the books, and it writes no second zero-money fall_) and only the rest frees nights, read as rule 31 does (`utils/touristTaxFall`,
     `freedReading`, the same reading as the journal's: accounting-books-the-money-collected rule 19). Lines written before the column read 0 (as they always did). A refund
     that was made BEFORE the party fell frees its nights (3 adults, 300 € of nights and 3,60 € of tax refunded for one night, then 3 → 2: 2,40 declared). The refund also
     undoes a zero-money fall entry settled earlier (a mirror entry), so the books never keep as revenue what was given back. Tests:
-    `plugins/accounting-export/tests/tourist-tax-fall-settled` (R1, R2), `refund-tax-whole-nights`, `tourist-tax-refund-declaration`.
+    `plugins/accounting-export/tests/tourist-tax-fall-settled` (R1, R2), `refund-tax-whole-nights`, `tourist-tax-refund-declaration`, `plugins/accounting-export/tests/tourist-tax-refund-caisse-interne-absorbs` (caisse interne).
 
 
 > **Amendment 2026-11-12 — PR B of the pricing refonte** ([pricing-components.md](../pricing/pricing-components.md) §9 Q16, rules 72

@@ -6,7 +6,7 @@
 
 const { splitTtc, netFirst } = require('../pricing/vat');
 const { extraLineKey } = require('../midStayExtras');
-const { taxFallOf } = require('./taxFall');
+const { taxFallOf, riseNetOfSettled } = require('./taxFall');
 
 // specs/accounting/accountant-accounting-export.md rules 33 and 35 — the first payment day the rule 32 split applies to when the
 // install recorded none.
@@ -31,6 +31,14 @@ function soldeCaptureMatches(row, perLineData) {
   return Math.abs(round2(captured) - round2(nz(row.balanceAmount))) <= CONTRIB_RESIDUE_TOLERANCE_TTC;
 }
 
+// Round 4 tourist-tax-e3 — the tax a paid solde captured, as the BOOKS hold it: the captured amount times the book share of the solde (0 when it was paid in
+// the caisse interne, the share of its tenders on a split, `row.soldeBooksShare` read once by the accounting model). One helper, shared with the settlement
+// of a fallen tax (utils/touristTaxBooksHeld).
+function onBooks(row, captured) {
+  const share = row.soldeBooksShare != null ? Number(row.soldeBooksShare) : (Number(row.balancePaidCash || 0) === 1 ? 0 : 1);
+  return round2(Math.round(captured * 100 * share) / 100);
+}
+
 // `allowFall` (accounting-books-the-money-collected rule 19): the tax of the complement is SIGNED. What the stay's tax fell below what the paid
 // solde (or an earlier part) collected is booked there as a debit of the tax account, so that Σ of the stay equals the tax declared; the readers
 // that only SHARE a settlement over the kinds (storedSummary, legacyAllocations) keep the clamp at 0.
@@ -44,8 +52,9 @@ function computeTaxTtcForKind(row, kind, taxRoutedToComplement, encaissementTtc,
     if (kind !== 'complement') return 0;
     const inDeposit = nz(row.touristTaxAcompteContribTtc);
     const inBalance = nz(row.touristTaxSoldeContribTtc);
-    const rest = round2(total - inDeposit - inBalance);
-    return allowFall && rest < 0 ? taxFallOf(row, round2(inDeposit + inBalance)) : round2(Math.min(Math.max(0, rest), cap));
+    const nominal = round2(inDeposit + inBalance);
+    const rest = round2(total - nominal);
+    return allowFall && rest < 0 ? taxFallOf(row, onBooks(row, nominal), nominal) : round2(Math.min(riseNetOfSettled(row, Math.max(0, rest)), cap));
   }
   // specs/tourist-tax/tourist-tax-on-solde.md — when the tax rides the pre-arrival schedule it is booked
   // ENTIRELY on the SOLDE, never the acompte. We force this regardless of the stored per-bucket
@@ -70,7 +79,7 @@ function computeTaxTtcForKind(row, kind, taxRoutedToComplement, encaissementTtc,
   }
   if (kind === 'complement') {
     const rest = frozenInSolde != null ? round2(total - frozenInSolde) : added;
-    return allowFall && rest < 0 ? taxFallOf(row, frozenInSolde) : round2(Math.min(Math.max(0, rest), cap));
+    return allowFall && rest < 0 ? taxFallOf(row, onBooks(row, frozenInSolde), frozenInSolde) : round2(Math.min(riseNetOfSettled(row, Math.max(0, rest)), cap));
   }
   return 0;
 }

@@ -6,6 +6,7 @@
 const { platformDisplay } = require('../utils/platformDisplay');
 
 const { todayIso: localTodayIso, localNow } = require('../utils/localDate');
+const { settleTaxFall } = require('../utils/touristTaxFallBooking');
 const db = require('../database');
 const sessionEquipment = require('../utils/sessionEquipment');
 const { withComposedPropertyLabel, cautionDefaultOf } = require('../utils/stayComposers');
@@ -3256,6 +3257,8 @@ function applyUpdate(req, res, pastUnlocked, {
     // sold during the stay; store it as the mid-stay lines of the end-of-stay complement (the SAS-owned
     // lines are preserved, the amount is re-totalled). Frozen once that complement is collected.
     model.syncMidStayComplement(id, quote.midStayExtrasLines);
+    // Accounting rule 19 — a tax that rose with no entry to carry it (the complement collected, the end-of-stay one synced just above) is settled the day of the save.
+    settleTaxFall(db, id);
 
     // specs/sas/adjustable-complement-amounts.md §3.6 rule 36 — same ventilation, recomputed at every save
     // so a new option or a re-priced line moves the postes, never the announced total.

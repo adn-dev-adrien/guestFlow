@@ -1,6 +1,6 @@
-// specs/tourist-tax/per-platform-tourist-tax-three-way.md rule 8 (round 4 loop 2, 2026-12-10: tourist-tax-e7) — the tax-mode snapshot belongs to the collected
-// money (D-L2-9): undoing the payment mark that stamped it clears it, so an UNPAID stay follows its platform's current mode again (live quote, stored figures,
-// report row and « who remits » all agree). A stay still collected, frozen or declared keeps it.
+// specs/tourist-tax/per-platform-tourist-tax-three-way.md rule 9 (round 4 loop 2, 2026-12-10: tourist-tax-e7; completes rule 8) — the tax-mode snapshot belongs to the
+// collected money (D-L2-9): undoing the payment mark that stamped it clears it, so an UNPAID stay follows its platform's current mode again (live quote, stored
+// figures, report row and « who remits » all agree). A stay still collected, frozen or declared keeps it.
 process.env.DB_PATH = ':memory:';
 process.env.TZ = 'Europe/Paris';
 

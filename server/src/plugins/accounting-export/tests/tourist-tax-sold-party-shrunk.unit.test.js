@@ -1,6 +1,6 @@
-// specs/tourist-tax/platform-added-guests-tourist-tax.md rule 5 (amended 2026-12-10, round 4 loop 2: tourist-tax-e8) — a party that SHRANK in adults after the sale
-// owes no « Complément de taxe de séjour »: the sold party's tax is the tax sold, and the cents a percentage unit rounds to when the head count moves are not a
-// sale (3 adults → 2 on a reversing percentage stay with a brut asked 0,06 €). The child removed on a percentage property (D12, 10,88 €) is unchanged.
+// specs/tourist-tax/platform-added-guests-tourist-tax.md rule 33 (round 4 loop 2, 2026-12-10: tourist-tax-e8; completes rules 4 and 5) — a party that SHRANK in adults after
+// the sale owes no « Complément de taxe de séjour »: the sold party's tax is the tax sold, and the cents a percentage unit rounds to when the head count moves are not a
+// sale (3 adults → 2 on a reversing percentage stay with a brut asked 0,06 €). The child removed on a percentage property (rule 5, D12, 10,88 €) is unchanged.
 process.env.DB_PATH = ':memory:';
 
 const test = require('node:test');

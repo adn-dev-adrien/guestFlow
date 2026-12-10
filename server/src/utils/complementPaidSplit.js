@@ -18,7 +18,8 @@ const { buildPerLineData } = require('./storedMoneySplit');
 const { parseComplementAllocation } = require('./complementAllocation');
 const { extraLineKey } = require('./midStayExtras');
 const { taxRidesTheComplement } = require('./touristTaxFreeze');
-const { readingOf, fallCents } = require('./touristTaxFall');
+const { readingOf, fallCents, booksOfDeclared } = require('./touristTaxFall');
+const { soldeBooksShare, soldeTaxOnBooksCents } = require('./touristTaxBooksHeld');
 const { planShortfall } = require('./installmentPlan');
 const { planBaseCents, computeInstallmentPaidSplit, parsePaidSplit } = require('./installmentPaidSplit');
 
@@ -47,22 +48,33 @@ function soldeFrozenTax(row, lines) {
 
 // Rule 19 — the tax the stay's collected entries hold above what it declares falls on the complement, net of what its refunds gave back and of what a
 // zero-money entry settled (utils/touristTaxFall: ONE definition shared with the declaration).
-function fallOf(db, row, collectedCents) {
+function fallOf(db, row, collectedCents, nominalCents = null) {
   const reading = readingOf(db, row.id);
-  return reading ? fallCents(reading, collectedCents) : Math.min(0, cents(row.touristTaxTotal) - collectedCents);
+  if (reading) return fallCents(reading, collectedCents, nominalCents);
+  const declared = nominalCents == null ? cents(row.touristTaxTotal) : booksOfDeclared(cents(row.touristTaxTotal), nominalCents, collectedCents);
+  return Math.min(0, declared - collectedCents);
+}
+
+// What a zero-money entry already settled of a RISE of the tax (accounting rule 19, round 4 tourist-tax-e1): the complement does not carry it a second time.
+function settledRiseCents(db, row) {
+  const reading = readingOf(db, row.id);
+  return reading ? Math.max(0, -reading.fallBookedCents) : 0;
 }
 
 function complementTaxCents(db, row, lines, amountCents) {
   const total = cents(row.touristTaxTotal);
+  // Round 4 tourist-tax-e3 — of the tax a paid solde captured, the books hold only the share of it that reached them (the caisse interne holds none).
+  const share = soldeBooksShare(db, row);
   if (taxRidesTheComplement(db, row)) {
     const collected = cents(row.touristTaxAcompteContribTtc) + cents(row.touristTaxSoldeContribTtc);
     const rest = total - collected;
-    return rest < 0 ? fallOf(db, row, collected) : Math.min(rest, amountCents);
+    return rest < 0 ? fallOf(db, row, soldeTaxOnBooksCents(collected, share), collected) : Math.min(Math.max(0, rest - settledRiseCents(db, row)), amountCents);
   }
   const frozen = soldeFrozenTax(row, lines);
   // The tax that fell below what the paid solde collected is a negative part: the complement books the fall on 46710000.
   const rest = frozen != null ? total - frozen : cents(row.touristTaxAddedGuestsAmount);
-  return rest < 0 ? fallOf(db, row, frozen) : Math.min(rest, amountCents);
+  if (rest < 0) return fallOf(db, row, soldeTaxOnBooksCents(frozen, share), frozen);
+  return Math.min(frozen != null ? Math.max(0, rest - settledRiseCents(db, row)) : rest, amountCents);
 }
 
 // What each line is collected for here, in cents: its total less the share sold during the stay (the flat end-of-stay
@@ -271,4 +283,12 @@ function readComplementPaidSplit(row) {
   return split;
 }
 
-module.exports = { computeComplementPaidSplit, stampComplementPaidSplit, readComplementPaidSplit };
+/**
+ * Whether the solde's captured contribs describe it as stored (their sum is the encaissement): only then is the tax it froze a figure the books can be
+ * settled against (a solde reduced after payment, accounting rule 11, has none).
+ */
+function soldeCaptureTrusted(db, row) {
+  return soldeFrozenTax(row, allLines(db, buildPerLineData(db, row))) != null;
+}
+
+module.exports = { computeComplementPaidSplit, stampComplementPaidSplit, readComplementPaidSplit, soldeCaptureTrusted };

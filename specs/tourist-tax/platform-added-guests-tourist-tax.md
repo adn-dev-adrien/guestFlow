@@ -225,6 +225,12 @@ is declared to the commune. The accommodation no longer pays for it.
     reads it as the sold party (`soldPartyAdults` / `soldPartyOccupants`, `scheduleQuoteInputs`): 2 → 3 adults after the solde puts 2,40 in the arrival complement and
     on the declaration rows (rule 3), the platform's own part (struck amount, report row, CSV column) stays the SOLD party's tax, 4,80. Tests:
     `platform-added-guests-remitted-no-brut`, `plugins/accounting-export/tests/tourist-tax-fall-settled`.
+33. **A party that shrank in adults after the sale asks no added-guests tax** _(round 4 loop 2, tourist-tax-e8, Adrien, 2026-12-10; completes rules 2, 4 and 5)_. The sold party's tax is the
+    tax SOLD, never an engine figure recomputed on the live base: a percentage property rounds its unit amount to the cent, so the same base read for 3 and for 2 occupants differs by
+    cents (3 → 2 adults, reversing percentage with a brut: 32,46 vs 32,52) and asked a « Complément de taxe de séjour » of 0,06 € of a party that shrank, in the SAS, the J-2 mail and
+    the payout check. When the adults are fewer than the sold party's, the added tax is 0 (`resolveAddedGuestsTouristTax`); the rise of the tax of the stay itself is settled on the books
+    by accounting-books-the-money-collected rule 21, never asked of the guest. Unchanged: a child removed with the adults unchanged still asks its gap (rule 5, D12: 2a+1c → 2a, 10,88 €),
+    and an adult really added asks his tax. Test: `plugins/accounting-export/tests/tourist-tax-sold-party-shrunk`.
 
 **Edge cases:**
 - iCal import with 1 default adult, composition set to 4, then the brut → paid = 4, no added tax.

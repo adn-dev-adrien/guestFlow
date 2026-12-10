@@ -1,6 +1,6 @@
-// specs/accounting/accounting-books-the-money-collected.md rule 20 (preview == save after the party change, loop 2 round 4, 2026-12-10: tourist-tax-e4) —
-// a reversing platform stay with a brut, solde paid, party changed after the payout: the fiche REOPENED (its live quote is read with the frozen tax) shows
-// the very « Versement » and total the save stored and the payout paid, never the quote of before the rule.
+// specs/accounting/accounting-books-the-money-collected.md rule 24 (loop 2 round 4, 2026-12-10: tourist-tax-e4; amends rule 20) — a reversing platform stay with a brut,
+// solde paid, party changed after the payout: the fiche REOPENED (its live quote is read with the frozen tax) shows the very « Versement » and total the save stored and
+// the payout paid, never the quote of before the rule.
 process.env.DB_PATH = ':memory:';
 
 const test = require('node:test');
@@ -12,7 +12,7 @@ const {
 
 for (const [label, property, party, change, final, solde] of [
   ['per person 3a → 2a', NO_ACOMPTE, { adults: 3 }, { adults: 2 }, 652.4, 657.2],
-  ['percentage 3a → 2a', PCT, { adults: 3 }, { adults: 2 }, 648.02, 680.48],
+  ['percentage 3a → 2a', PCT, { adults: 3 }, { adults: 2 }, 647.96, 680.48],
   ['percentage 2a → 2a+1c', PCT, { adults: 2 }, { children: 1 }, 700.88, 682.52],
 ]) {
   test(`e4 — CanalRev brut 650, ${label} after the payout: the reopened fiche quotes the stored, paid figures`, async () => {

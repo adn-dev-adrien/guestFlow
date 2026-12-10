@@ -44,7 +44,7 @@ const {
 
 // The entry builders and the sale entries are the core's `AccountingOutput`; this model reads the stored data they need.
 const {
-  buildEntry, buildInstallmentEntry, buildEndOfStayEntry, bookedShareOf, scaleEntry, addSaleLegs, saleEntries, receiptCutOf, cutRefund,
+  buildEntry, buildInstallmentEntry, buildEndOfStayEntry, bookedShareOf, soldeBooksShareOf, scaleEntry, addSaleLegs, saleEntries, receiptCutOf, cutRefund,
 } = createAccountingOutput({ accountPlan });
 const extraSale = sdk.coreModule('extraSale');
 const { DEFAULT_COMMISSION_ACCOUNT, PLATFORM_PENALTY_ACCOUNT } = accountPlan;
@@ -252,7 +252,9 @@ function createAccountingModel(database, { settings = createAccountSettings(data
         `).all(...(oneStay ? [Number(reservationId)]
           : [from, nextMonth, from, nextMonth, from, nextMonth, from, nextMonth, ...(hasInstallments ? [from, nextMonth] : []), ...midStayNotesParams(from), ...(hasSettlements ? [from, nextMonth] : [])]))
           // Rule 19 — the fall the next entry books is net of what a refund already gave back and of what a zero-money entry settled: one reading.
-          .map((stay) => (hasRefundLines && refunds.touristTaxReading ? { ...stay, taxReading: refunds.touristTaxReading(stay.id) } : stay)),
+          .map((stay) => (hasRefundLines && refunds.touristTaxReading ? { ...stay, taxReading: refunds.touristTaxReading(stay.id) } : stay))
+          // Round 4 tourist-tax-e3 — and counts, of the tax a paid solde captured, only the share of it the books hold (utils/touristTaxBooksHeld).
+          .map((stay) => (Number(stay.balancePaid || 0) === 1 ? { ...stay, soldeBooksShare: soldeBooksShareOf(stay, settlementsStore.listFor(stay.id)) } : stay)),
         commissionContext: () => buildCommissionContext(settings.read(), database),
         tipAccount: () => settings.read().tipAccount,
         regimeOf: (row) => vatRegimeModel.forRow(database, row),
