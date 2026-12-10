@@ -49,7 +49,7 @@ either a percentage or an amount, that the guest reads as a separate negative li
    night; 5 % × 2 nights × 100 € × 2 adults is 9,08 €, 4,56 € with a 50 % discount). Only the nights' part of that share counts: the
    extra-guest surcharge is never in the tax base, so its part of the share does not touch it (4 adults, 2 included, surcharge 100 €: 4,56 € with 50 %,
    like the legacy field, loop-dec finance-devis-6 round 1). A per-person tax has no base and is
-   unchanged. The cancellation-insurance base is **not** lowered: the insurance line is itself a covered line of the discount and takes its own
+   unchanged. _(2026-12-10, D-L2-6: the same rule now holds for the legacy « Réduction (%) » aimed at Tout / Articles and the legacy « Remise € » on the nights — pricing-components rule 16.)_ The cancellation-insurance base is **not** lowered: the insurance line is itself a covered line of the discount and takes its own
    share, so it already nets to the rate × the discounted accommodation, once, in percent and amount mode alike (lowering the base too
    would discount it twice: 3 × 100 € at 4 % under 50 % was 153, not 156). Shop and SAS sales made after the booking stay outside the base
    (pricing-components rule 16).
@@ -195,7 +195,7 @@ Platform stays; promo codes on the booking site; several discounts on one stay; 
 None. Resolved 2026-12-09 by Adrien:
 
 1. **Base** — the whole stay except the tourist tax (rule 2).
-2. **Legacy « Réduction (%) »** — replaced by the new line; stays that use it keep it until set to 0 (rule 14).
+2. **Legacy « Réduction (%) »** — replaced by the new line; stays that use it keep it until set to 0 (rule 14). Whatever its target it lowers the percentage-mode tourist-tax base by its accommodation share, like the new line (D-L2-6, 2026-12-10).
 3. **Label** — free, « Réduction » by default (rule 9).
 4. **PDF position** — in the totals block, just before TOTAL TTC (rule 11) — not the table row the
    summary recommended.

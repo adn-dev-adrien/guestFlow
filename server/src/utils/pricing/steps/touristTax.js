@@ -78,10 +78,16 @@ const step = {
       ? Math.round(stayDiscountOnBase.shares.accommodationCents * nightsCents / (nightsCents + surchargeCents))
       : 0;
     const stayDiscountLodgingShare = fromCents(stayDiscountLodgingShareCents);
+    // D-L2-6 (pricing-components rule 16, 2026-12-10) — ONE rule for every discount: the legacy « Remise € » on the nights lowers the base like the percentage,
+    // and the accommodation share of a legacy « Réduction » aimed at Tout / Articles comes off like the stay discount's, its nights part only.
+    const nightsBeforeLegacyShare = Math.max(0, nightsCents) + accommodationDiscountShareCents;
+    const legacyLodgingShareCents = accommodationDiscountShareCents > 0 && nightsBeforeLegacyShare + surchargeCents > 0
+      ? Math.round(accommodationDiscountShareCents * nightsBeforeLegacyShare / (nightsBeforeLegacyShare + surchargeCents))
+      : 0;
     const taxBaseBeforeDeduction = roundMoney(Math.max(0, allocateDiscount({
-      discount: { percent: normalizedDiscountPercent, customPrice: customFinalPrice, target: 'nights' },
+      discount: { percent: normalizedDiscountPercent, amount: nightsFixedAmount, customPrice: customFinalPrice, target: 'nights' },
       accommodation: baseAccommodationPrice,
-    }).accommodation - stayDiscountLodgingShare));
+    }).accommodation - stayDiscountLodgingShare - fromCents(legacyLodgingShareCents)));
     // Rule 3 — the deducted value is a PER-STAY FORFAIT: the person factor is the guests the rate
     // includes, never the real party. That is the whole difference with the former rule 48, whose
     // `per_person` linen deductions made the declared base shrink as the party grew. `includedGuests`

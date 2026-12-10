@@ -195,17 +195,32 @@ guest was quoted holds for as long as the quote is valid.
     `COMPOSED_STAY_DIRECT_ONLY` (multi-property-stays rule 4). *Why:* a devis shows one total, not a platform
     payment plan; the platform tax and commission paths have no meaning on a quote.
     **Client (2026-12-10):** the devis fiche (`mode=devis`) hides the « Plateforme » card, like a composed fiche
-    (multi-property-stays rule 4), and reads a legacy devis stored on a platform as `direct`, so its next save sends
-    `direct` and the server accepts it instead of a dead-end 400. Test `ReservationPage.devis-direct-only.test.jsx`.
+    (multi-property-stays rule 4). _(Amended round 3, D-L2-7: it no longer rewrites a loaded channel to `direct` — the
+    server stores `direct` for every devis, see below.)_ Test `ReservationPage.devis-direct-only.test.jsx`.
     **Three more paths (2026-12-10, round 3 finance-devis-d1):** « Créer un devis » from a fiche on a platform
     (`devisPrefillForm` sets `platform: 'direct'` and drops the platform statement figures), « Prolonger »
     (`extensionPayload`, and the schedule its preview shows) and a website request on a devis
     (`updateFromPublicRequest`) all go out as `direct` for a stored channel that names a platform
-    (`devisChannelOf`); a channel that counts as direct is kept. The READ path follows too:
+    (`devisChannelOf`). The READ path follows too:
     `engineInputFromPersistedDevis` applies `devisChannelOf`, so `recomputeQuote` — which feeds the devis PDF, the
     Qonto payment-link amount (`resolveAmountCents`) and the site quote-mail PDF — prices a legacy platform devis as
     the fiche shows it (direct), never 7,20 € short on a remitting platform. Tests `devisPrefill.direct-only.test.js`,
     `devis-legacy-platform-direct.unit.test.js`.
+    **One channel on every path (2026-12-10, round 3, owner decision D-L2-7, finance-devis-d1 / d4; amends the lines above that kept a
+    counts-as-direct channel):** a devis is `direct` and NOTHING else. Production was counted read-only (13 devis, all `direct`): no
+    legacy platform devis exists there. (1) The server refuses a devis save whose SENT channel is not `direct` — a named platform and a
+    counts-as-direct channel alike (Lodgify) — with `400 DEVIS_DIRECT_ONLY`. (2) An idempotent boot migration
+    (`devisModel.normalizeLegacyChannels`, run before `restoreSinglePayments`, logged `[migration:devis-direct-channel]`) writes every
+    other devis as `direct` and, for an open one, refreshes its stored price columns (price, tourist tax, acompte / solde and their
+    dates, complement, stay-discount columns) from the engine read `recomputeQuote` — the figure the Qonto link charges — so the fiche,
+    the schedule, the link and the conversion read ONE amount; a converted devis only changes its label, and the open links billing a
+    moved split are withdrawn. (3) `convertToReservation` runs the same normalization (`normalizeChannelOf`) before it reads the row, so
+    a stay converted from a row stored since (a paid-link conversion included) is a DIRECT stay worth the link amount, never stamped
+    with the platform; the composed-stay refusal of a named channel (`conversionChannelRefusal`) stays judged first on a manual
+    conversion, and a paid link converts. `resolvePaymentSchedule`, `convertedSchedule` and `scheduleLines` judge `devisChannelOf`
+    (direct), never the raw column. (4) The client keeps the loaded channel as is; `finance-data-checks` rule 25 lists any devis still
+    not direct. Tests `devis-legacy-channel-migration.unit.test.js`, `finance-data-checks.devis-channel.unit.test.js`,
+    `ReservationPage.devis-direct-only.test.jsx`, `devis-ota-promise-channel.unit.test.js`, `devis-delete-promise-holder.unit.test.js`.
 
 **Edge cases:**
 

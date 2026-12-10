@@ -47,6 +47,12 @@ const CHECKS = [
     label: 'Séjours terminés sans nom de voyageur',
     hint: 'Le client est resté celui créé par l’import du calendrier.',
   },
+  {
+    key: 'devis-channel',
+    severity: 'check',
+    label: 'Devis qui ne sont pas en vente directe',
+    hint: 'Un devis se fait en vente directe : ouvrez-le pour le corriger ou supprimez-le.',
+  },
 ];
 
 const capitalize = (text) => (text ? text[0].toUpperCase() + text.slice(1) : text);

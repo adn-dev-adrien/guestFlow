@@ -107,16 +107,21 @@ const SITE_QUOTE_EXCLUDED = "AND l.templateId NOT IN (SELECT id FROM email_templ
 
 // specs/devis/devis-extras-parity-and-price-lock.md rule 23 (owner, 2026-12-10) — a devis is always a direct sale: a body that names a platform channel is refused.
 function devisChannelRefusal(payload) {
-  if (payload && payload.platform != null && payload.platform !== '' && !isDirectChannel(payload.platform)) {
+  if (payload && !isDirectLabel(payload.platform)) {
     return { error: 'Un devis se fait en vente directe.', status: 400, code: 'DEVIS_DIRECT_ONLY' };
   }
   return null;
 }
 
-// A devis is read as direct (rule 23): a channel stored before the rule that names a platform goes out as `direct`
-// on the saves the server builds itself (« Prolonger », a website request); a channel that counts as direct is kept.
+// Rule 23 (D-L2-7) — « direct » and nothing else: a counts-as-direct channel (Lodgify) is no more a devis channel than a named platform.
+function isDirectLabel(platform) {
+  return platform == null || String(platform).trim() === '' || String(platform).trim().toLowerCase() === 'direct';
+}
+
+// A devis is read as direct (rule 23): a channel stored before the rule goes out as `direct` on every path the server builds itself
+// (« Prolonger », a website request, the schedule, the conversion). The startup migration (`normalizeLegacyChannels`) makes the rows say it.
 function devisChannelOf(platform) {
-  return platform != null && platform !== '' && !isDirectChannel(platform) ? 'direct' : platform;
+  return isDirectLabel(platform) ? platform : 'direct';
 }
 
 function createModel(database) {
@@ -227,7 +232,7 @@ function createModel(database) {
       balanceDaysBefore: property?.balanceDaysBefore,
       // specs/payments/deposit-blocks-the-dates.md rule 7 — a direct devis with no acompte owes a single payment,
       // due on its validity date; the fiche and its PDF must read the same date as the engine.
-      dueOnValidUntil: depositAmount === 0 && isDirectChannel(row.platform),
+      dueOnValidUntil: depositAmount === 0 && isDirectChannel(devisChannelOf(row.platform)),
       validUntil: row.validUntil,
     });
     return { depositAmount, balanceAmount, depositDueDate, balanceDueDate, totalStayPrice };
@@ -283,6 +288,52 @@ function createModel(database) {
       restored.push(row.id);
     }
     return restored;
+  }
+
+  /**
+   * specs/devis/devis-extras-parity-and-price-lock.md rule 23 (D-L2-6/D-L2-7) — a devis is direct and nothing else. A row stored on
+   * another channel (a named platform, or a channel that counts as direct) is written as `direct`, and an open one has its price
+   * columns refreshed from the engine read (`recomputeQuote`, the amount the Qonto link charges), so the fiche, its schedule, the
+   * link and the conversion read ONE figure. A converted devis only changes label: its stay holds what was paid. Idempotent;
+   * returns what it changed, or null when the row already is direct.
+   */
+  function normalizeChannelOf(id) {
+    const row = database.prepare("SELECT * FROM reservations WHERE id = ? AND kind = 'devis'").get(Number(id));
+    if (!row || isDirectLabel(row.platform)) return null;
+    const open = !row.convertedReservationId && (row.devisStatus || 'draft') !== 'converted';
+    const before = snapshotFromDb(row.id);
+    let moved = false;
+    database.transaction(() => {
+      database.prepare("UPDATE reservations SET platform = 'direct', updatedAt = datetime('now') WHERE id = ? AND kind = 'devis'").run(row.id);
+      const quote = open ? recomputeQuote(row.id) : null;
+      if (quote) {
+        const columns = {
+          totalPrice: roundMoney(quote.totalPrice),
+          touristTaxRate: roundMoney(quote.touristTaxRate || 0),
+          touristTaxTotal: roundMoney(quote.touristTaxTotal || 0),
+          ...stayDiscountColumnsOf(quote),
+          finalPrice: roundMoney(quote.finalPrice),
+          depositAmount: roundMoney(quote.depositAmount),
+          depositDueDate: quote.depositDueDate || null,
+          balanceAmount: roundMoney(quote.balanceAmount),
+          balanceDueDate: quote.balanceDueDate || null,
+          complementAmount: roundMoney(quote.complementAmount || 0),
+        };
+        const names = Object.keys(columns).filter(hasReservationColumn);
+        moved = ['finalPrice', 'touristTaxTotal', 'depositAmount', 'balanceAmount'].some((name) => roundMoney(Number(row[name] || 0)) !== columns[name]);
+        database.prepare(`UPDATE reservations SET ${names.map((n) => `${n} = ?`).join(', ')} WHERE id = ? AND kind = 'devis'`)
+          .run(...names.map((name) => columns[name]), row.id);
+      }
+      addHistoryEntry(row.id, 'update', computeAuditChanges(before, snapshotFromDb(row.id)));
+    })();
+    if (moved) retireStaleLinks(row.id);
+    return { id: row.id, from: row.platform, repriced: moved };
+  }
+
+  /** Every devis not stored as direct, normalized (`normalizeChannelOf`). Run at every boot, before `restoreSinglePayments`. Returns the ids. */
+  function normalizeLegacyChannels() {
+    const rows = database.prepare("SELECT id FROM reservations WHERE kind = 'devis' AND LOWER(TRIM(COALESCE(platform, 'direct'))) NOT IN ('', 'direct')").all();
+    return rows.map((row) => normalizeChannelOf(row.id)).filter(Boolean).map((done) => done.id);
   }
 
   // ---- enrich (full devis with lines, client, property, schedule) ----
@@ -664,7 +715,7 @@ function createModel(database) {
     const lines = [];
     if (Number(depositAmount) > 0) lines.push({ label: 'Acompte', amount: roundMoney(depositAmount), dueDate: depositDueDate || null });
     if (Number(balanceAmount) > 0) {
-      const single = Number(depositAmount) <= 0 && isDirectChannel(platform);
+      const single = Number(depositAmount) <= 0 && isDirectChannel(devisChannelOf(platform));
       lines.push({ label: single ? 'Paiement intégral' : 'Solde', amount: roundMoney(balanceAmount), dueDate: balanceDueDate || null });
     }
     return lines;
@@ -1545,7 +1596,7 @@ function createModel(database) {
       balanceAmount: devisRow.balanceAmount, balanceDueDate: devisRow.balanceDueDate,
     };
     if (paidLinkType === 'deposit' && Number(devisRow.depositAmount) > 0) return stored;
-    const single = isDirectChannel(devisRow.platform) && devisPromisesOnePayment({
+    const single = isDirectChannel(devisChannelOf(devisRow.platform)) && devisPromisesOnePayment({
       startDate: devisRow.startDate, validUntil: devisRow.validUntil, balanceDaysBefore: property.balanceDaysBefore,
       depositAmount: devisRow.balanceAmount == null ? null : devisRow.depositAmount,
     });
@@ -1564,7 +1615,7 @@ function createModel(database) {
   // `options.paidLinkType` names the link whose payment converts (convertedSchedule).
   function convertToReservation(id, options = {}) {
     const numId = Number(id);
-    const devisRow = database.prepare("SELECT * FROM reservations WHERE id = ? AND kind = 'devis'").get(numId);
+    let devisRow = database.prepare("SELECT * FROM reservations WHERE id = ? AND kind = 'devis'").get(numId);
     if (!devisRow) return { error: 'Devis non trouvé', status: 404 };
     if (devisRow.convertedReservationId) return { error: 'Ce devis a déjà été converti en réservation', status: 400 };
     // specs/tech/reservations-backend-mvc.md rule 13 — the stay takes the devis's dates as stored, past the horizon or not.
@@ -1574,6 +1625,8 @@ function createModel(database) {
     // and the paid-link path (`allowConflict`) converts it: the money is in.
     const channelRefusal = options.allowConflict ? null : staySeams.conversionChannelRefusal(devisRow);
     if (channelRefusal) return channelRefusal;
+    // Rule 23 — a devis stored before the rule on another channel converts as the direct sale its link charged (migration at boot; here for a row stored since).
+    if (normalizeChannelOf(numId)) devisRow = database.prepare("SELECT * FROM reservations WHERE id = ? AND kind = 'devis'").get(numId);
     const property = database.prepare('SELECT * FROM properties WHERE id = ?').get(devisRow.propertyId);
     if (!property) return { error: 'Logement introuvable', status: 404 };
 
@@ -1745,7 +1798,7 @@ function createModel(database) {
       `).run(
         devisNumber, reservation.propertyId, reservation.clientId, reservation.startDate, reservation.endDate,
         reservation.adults, reservation.children, reservation.teens, reservation.babies,
-        reservation.singleBeds, reservation.doubleBeds, reservation.babyBeds, reservation.checkInTime, reservation.checkOutTime, reservation.platform,
+        reservation.singleBeds, reservation.doubleBeds, reservation.babyBeds, reservation.checkInTime, reservation.checkOutTime, devisChannelOf(reservation.platform),
         reservation.totalPrice, reservation.touristTaxRate, reservation.touristTaxTotal, reservation.discountPercent, reservation.customPrice, reservation.finalPrice,
         schedule.depositAmount, schedule.depositDueDate, schedule.balanceAmount, schedule.balanceDueDate, reservation.cautionAmount || 0, reservation.notes,
         validUntil, createdAt,
@@ -1768,6 +1821,8 @@ function createModel(database) {
     enrichDevis,
     resolvePaymentSchedule,
     restoreSinglePayments,
+    normalizeChannelOf,
+    normalizeLegacyChannels,
     list,
     updateFromPublicRequest,
     __retireStaleLinks: retireStaleLinks,
