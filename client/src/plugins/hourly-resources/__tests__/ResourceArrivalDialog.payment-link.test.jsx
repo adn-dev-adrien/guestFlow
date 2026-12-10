@@ -7,6 +7,8 @@ import ResourceArrivalDialog from '../ResourceArrivalDialog';
 import api from '../../../api';
 import { visitPayload, fakeQuote, goToStep } from './arrivalVisitFixtures';
 
+// The arrival dialog reads the plugins' arrival steps (`useSlot`); with no AuthProvider here, no plugin contributes.
+vi.mock('../../../hooks/usePlugins', () => ({ usePlugin: () => false }));
 vi.mock('../../../api', () => ({
   default: {
     getResourceVisit: vi.fn(),

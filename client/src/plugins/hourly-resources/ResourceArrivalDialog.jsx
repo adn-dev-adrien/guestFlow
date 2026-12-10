@@ -483,7 +483,7 @@ export default function ResourceArrivalDialog({ open, bookingId, onClose, onDone
     if (!open || !bookingId) return undefined;
     let cancelled = false;
     pluginSteps.forEach((step) => {
-      step.load(bookingId).then((data) => { if (!cancelled) setPluginStepData((prev) => ({ ...prev, [step.key]: data })); }).catch(() => {});
+      Promise.resolve().then(() => step.load(bookingId)).then((data) => { if (!cancelled) setPluginStepData((prev) => ({ ...prev, [step.key]: data })); }).catch(() => {});
     });
     return () => { cancelled = true; };
   }, [open, bookingId, pluginStepKeys]); // eslint-disable-line react-hooks/exhaustive-deps
