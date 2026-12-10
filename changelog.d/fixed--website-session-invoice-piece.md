@@ -1,0 +1,2 @@
+- **`Pièce` of a session sold on the website.** The journal now carries the live invoice number of the booking (`resource_bookings.invoiceNumber`) for a standalone sale that has none of its own — it was empty, so such invoices never reached the CSV; a cancelled invoice leaves it empty.
+- **A payment link's day is always the Paris day.** `settlePaidLink` no longer falls back to the UTC day of `paidAt`: a link paid at 00:30 on the 1st is booked on the 1st, not the 30th.

@@ -122,6 +122,16 @@ function keptOf(allocations) {
   return [...byRow.values()];
 }
 
+// Rule 10 of specs/accounting/journal-on-bank-credit-day.md — a session sold on the website keeps its invoice on its booking (hourly-resources),
+// not on the document: read here without requiring the plugin, empty when the table is absent or the invoice was cancelled.
+function websiteSessionInvoiceOf(sale) {
+  const booking = /^resource-booking:(\d+)$/.exec(String(sale.originRef || ''));
+  const db = database();
+  if (!booking || !db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'resource_bookings'").get()) return null;
+  const row = db.prepare('SELECT invoiceNumber FROM resource_bookings WHERE id = ? AND qontoInvoiceId IS NOT NULL AND invoiceCancelledAt IS NULL').get(Number(booking[1]));
+  return row && row.invoiceNumber ? row.invoiceNumber : null;
+}
+
 /**
  * The documents that moved money between two days (inclusive) — a payment taken, money given back (rule 49), a link surplus kept (rule 50) — each with
  * everything the journal reads: its frozen lines, ALL its payments (the VAT of a day is cut cumulatively) with their allocations, its refunds, its kept
@@ -142,6 +152,7 @@ function documentsPaidBetween(from, to) {
       .all(documentRef(saleId));
     const payments = paymentsOf(saleId).map((payment) => ({
       id: payment.id,
+      source: payment.source,
       paidAt: payment.paidAt,
       tenders: payment.tenders,
       allocations: allocations.filter((row) => row.paymentRef === paymentRef(payment.id) || row.paymentRef === `${paymentRef(payment.id)}:internal`),
@@ -149,6 +160,8 @@ function documentsPaidBetween(from, to) {
     const client = sale.clientId ? sales.clientById(sale.clientId) : null;
     return {
       sale,
+      // Rule 10 — the journal's « Pièce » only: the sale itself, which the card reconciliation reads, keeps its own number.
+      ...(sale.invoiceNumber ? {} : { websiteInvoiceNumber: websiteSessionInvoiceOf(sale) }),
       lines: sales.linesOf(saleId).map((line) => ({ ref: sales.lineRef(line.id), vatClass: line.vatClass, vatRate: Number(line.vatRate || 0) })),
       payments,
       refunds: allocations.filter((row) => row.kind === 'refund').map((row) => ({
