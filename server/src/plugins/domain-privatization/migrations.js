@@ -81,6 +81,13 @@ const MIGRATIONS = [{
     const columns = db.prepare('PRAGMA table_info(privatization_properties)').all().map((c) => c.name);
     if (!columns.includes('extraGuestSurchargeOffered')) db.exec('ALTER TABLE privatization_properties ADD COLUMN extraGuestSurchargeOffered INTEGER NOT NULL DEFAULT 0');
   },
+}, {
+  // specs/reservations/domain-privatization.md rule 19bis — what a property row's « Déclaré » tick told the commune (its share of the tax and its people, JSON); NULL = ticked before this column or never ticked.
+  name: 'declared_row_v1',
+  up: (db) => {
+    const columns = db.prepare('PRAGMA table_info(privatization_properties)').all().map((c) => c.name);
+    if (!columns.includes('touristTaxDeclaredRow')) db.exec('ALTER TABLE privatization_properties ADD COLUMN touristTaxDeclaredRow TEXT');
+  },
 }];
 
 const TABLES = Object.freeze([

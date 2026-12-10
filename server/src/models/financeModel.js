@@ -37,6 +37,7 @@ const vatRegimeModel = require('./vatRegimeModel');
 const { bookingDayOf } = require('../utils/vatRegime');
 const { touristTaxInTotal } = require('../utils/stayTouristTaxInTotal');
 const { touristTaxSplitOf, markSplitDeclared } = require('../utils/staySeams');
+const { splitChangeOf } = require('../utils/touristTaxReport');
 const { touristTaxModeOf, modeRowOfSnapshot } = require('../utils/platformTaxMode');
 const { freedReading, wholeNightsFreed } = require('../utils/touristTaxFall');
 
@@ -1418,6 +1419,10 @@ function createFinanceModel(database) {
       const splitPart = propertyId != null && !addedGuests
         ? (touristTaxSplitOf(id) || []).find((part) => Number(part.propertyId) === Number(propertyId)) : null;
       if (propertyId != null && !addedGuests && !splitPart) return { ok: false, status: 404, error: 'Ligne de déclaration introuvable.' };
+      // Rule 19bis (privatization-e1) — the « Complément de taxe de séjour » of one property row of a split stay.
+      const splitAdded = propertyId != null && addedGuests
+        ? (touristTaxSplitOf(id) || []).find((part) => Number(part.propertyId) === Number(propertyId)) : null;
+      if (propertyId != null && addedGuests && !splitAdded && (touristTaxSplitOf(id) || []).length) return { ok: false, status: 404, error: 'Ligne de déclaration introuvable.' };
       const alreadyTicked = Boolean(splitPart ? splitPart.declaredAt : addedGuests ? stored.touristTaxAddedGuestsDeclaredAt : stored.touristTaxDeclaredAt);
       if (declared && !alreadyTicked && remittedByPlatform(id) && !(!addedGuests && remittedAddedOnly(stored))) {
         return { ok: false, status: 400, code: 'TOURIST_TAX_REMITTED_BY_PLATFORM', error: 'La plateforme reverse elle-même cette taxe.' };
@@ -1425,6 +1430,15 @@ function createFinanceModel(database) {
       if (declared && !alreadyTicked && !addedGuests && frozenAtZeroStay(stored)) {
         // Rule 10 (D-HC10, review V1-6) — a stay no list shows cannot be ticked; untick stays possible.
         return { ok: false, status: 400, code: 'TOURIST_TAX_NOTHING_TO_DECLARE', error: 'Aucune taxe à déclarer pour ce séjour.' };
+      }
+      if (splitAdded) {
+        const change = splitChangeOf(splitAdded, stored);
+        if (declared && !(change.diffCents > 0 && change.collectedDay && change.shownCents > 0)) {
+          return { ok: false, status: 409, error: 'Aucun complément de taxe à déclarer.' };
+        }
+        if (declared && !change.declaredWhole && !isTouristTaxDeclarable(database, stored)) return notDeclarable;
+        const at = markSplitDeclared(id, propertyId, declared, { added: true, toldCents: declared ? change.diffCents : 0 });
+        return { ok: true, data: { declaredAt: at } };
       }
       if (splitPart) {
         if (declared && !alreadyTicked && !isTouristTaxDeclarable(database, stored)) return notDeclarable;

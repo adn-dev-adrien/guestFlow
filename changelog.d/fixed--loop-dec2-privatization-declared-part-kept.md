@@ -1,0 +1,1 @@
+- Tourist tax of a composed stay: a property row ticked « Déclaré » keeps what it declared when the stay's tax changes afterwards; a rise collected since is listed as its own « Complément de taxe de séjour » row per property (tickable, counted in the declaration reminder), a fall shows no negative row.

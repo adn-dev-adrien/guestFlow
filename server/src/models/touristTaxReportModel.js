@@ -10,7 +10,11 @@ const { platformDisplayName } = require('../utils/attributionChannel');
 const { isDirectChannel } = require('../utils/platformNameFormat');
 const { resolveTaxPeriod, periodChoices } = require('../utils/touristTaxPeriod');
 const { touristTaxSplitOf } = require('../utils/staySeams');
-const { buildTouristTaxReport, ourStayRow, platformStayRow, splitRows, DECLARATION_FILTERS } = require('../utils/touristTaxReport');
+const {
+  buildTouristTaxReport, ourStayRow, platformStayRow, splitRows, splitChangeOf, splitComplementRow, DECLARATION_FILTERS,
+} = require('../utils/touristTaxReport');
+const { isTouristTaxDeclarable } = require('../utils/touristTaxFreeze');
+const { addDays } = require('../utils/dateDays');
 
 const { taxOnArrivalSql, weRemitSql, todayIso, nightsBetween } = financeModel.helpers;
 
@@ -86,6 +90,40 @@ function createTouristTaxReportModel(database, finance) {
     const parts = row.addedGuestsRow ? null : touristTaxSplitOf(row.reservationId);
     return parts ? splitRows(row, parts) : [row];
   };
+
+  // specs/reservations/domain-privatization.md rule 19bis — a ticked property part whose tax rose and was collected since its tick: its « Complément de taxe de séjour » row, listed in the
+  // month of that collection (as the single fiche's, tourist-tax-declared-checkbox rule 11). Read from the split seam, never from the plugin's tables.
+  function splitComplementRows({ start, endExclusive }) {
+    const stays = database.prepare(`
+      SELECT r.*, p.name AS propertyName, c.firstName, c.lastName
+      FROM reservations r
+      JOIN properties p ON p.id = r.propertyId
+      JOIN clients c ON c.id = r.clientId
+      WHERE r.kind = 'reservation'
+        AND ${weRemitSql(database)}
+        AND (r.complementPaid = 1 OR r.endOfStayComplementPaid = 1)
+        AND DATE(r.endDate, '-1 day') < ?
+        AND MAX(DATE(r.endDate, '-1 day'), COALESCE(DATE(r.complementPaidDate), DATE(r.endDate, '-1 day')),
+                COALESCE(DATE(r.endOfStayComplementPaidDate), DATE(r.endDate, '-1 day'))) >= ?
+    `).all(endExclusive, start);
+    return stays.flatMap((stay) => {
+      const parts = touristTaxSplitOf(stay.id);
+      if (!parts) return [];
+      const lastNight = addDays(String(stay.endDate).slice(0, 10), -1);
+      const declarable = isTouristTaxDeclarable(database, stay);
+      return parts.flatMap((part) => {
+        const change = splitChangeOf(part, stay);
+        if (!(change.diffCents > 0) || !change.collectedDay || !(change.shownCents > 0)) return [];
+        const day = change.collectedDay > lastNight ? change.collectedDay : lastNight;
+        if (day < start || day >= endExclusive) return [];
+        return [splitComplementRow(part, stay, {
+          nightsCount: nightsBetween(stay.startDate, stay.endDate),
+          declarable,
+          reservationName: `${stay.firstName || ''} ${stay.lastName || ''}`.trim(),
+        })];
+      });
+    });
+  }
 
   const properties = () => database.prepare('SELECT id, name FROM properties ORDER BY id').all();
   // Rule 15 — the first month a stay could be declared in: its last night's.
@@ -218,6 +256,7 @@ function createTouristTaxReportModel(database, finance) {
       const stay = extra.get(Number(row.reservationId)) || {};
       return ourRowsOf(ourStayRow(row, { babies: stay.babies, platformLabel: channelLabel(stay.platform) }));
     }).filter(onProperty);
+    ourRows.push(...splitComplementRows(span).filter(onProperty));
     const platformRows = dueOnly ? [] : [...platformRemittedRows(span), ...frozenAtZeroPlatformRows(span)].filter(onProperty);
     const report = buildTouristTaxReport({ ourRows, platformRows, declaration });
     // Rule 34 — a stay is attributed by its end, so a night of the register may lie outside the window read: each

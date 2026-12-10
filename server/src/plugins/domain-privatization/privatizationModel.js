@@ -89,12 +89,40 @@ function createModel(db) {
   const ticks = (reservationId) => new Map(stmt('SELECT propertyId, touristTaxDeclaredAt FROM privatization_properties WHERE reservationId = ?')
     .all(Number(reservationId)).map((r) => [Number(r.propertyId), r.touristTaxDeclaredAt || null]));
 
-  // Rule 19bis — « Déclaré » of one property row: the stamp is kept once (a repeated tick changes nothing), cleared on untick. → the stamp now stored.
-  function setDeclared(reservationId, propertyId, declared) {
+  // Rule 19bis — what each ticked property row told the commune: its share of the tax (cents) and its people, plus what its « Complément de taxe de séjour » tick told since.
+  const declaredRows = (reservationId) => new Map(stmt('SELECT propertyId, touristTaxDeclaredRow FROM privatization_properties WHERE reservationId = ? AND touristTaxDeclaredRow IS NOT NULL')
+    .all(Number(reservationId)).map((r) => {
+      try { return [Number(r.propertyId), JSON.parse(r.touristTaxDeclaredRow)]; } catch { return [Number(r.propertyId), null]; }
+    }));
+
+  // Rule 19bis — « Déclaré » of one property row: the stamp is kept once (a repeated tick changes nothing), cleared on untick, and the row's figures are kept with it (the tax may move afterwards,
+  // the declared part never does). `added` ticks the property's complement row instead (`toldCents` = the difference it told, `declared` false takes it back). → the stamp now stored.
+  function setDeclared(reservationId, propertyId, declared, { added = false, toldCents = 0 } = {}) {
+    const id = Number(reservationId);
+    const pid = Number(propertyId);
+    if (added) {
+      const snap = declaredRows(id).get(pid);
+      if (!snap) return null;
+      const addedAt = declared ? (snap.addedAt || stmt("SELECT datetime('now') AS now").get().now) : null;
+      stmt('UPDATE privatization_properties SET touristTaxDeclaredRow = ? WHERE reservationId = ? AND propertyId = ?')
+        .run(JSON.stringify({ ...snap, told: declared ? Math.max(Number(snap.told || 0), Number(toldCents) || 0) : 0, addedAt }), id, pid);
+      return addedAt;
+    }
+    const before = ticks(id).get(pid) || null;
     stmt(`UPDATE privatization_properties
       SET touristTaxDeclaredAt = ${declared ? "COALESCE(touristTaxDeclaredAt, datetime('now'))" : 'NULL'}
-      WHERE reservationId = ? AND propertyId = ?`).run(Number(reservationId), Number(propertyId));
-    return ticks(reservationId).get(Number(propertyId)) || null;
+      WHERE reservationId = ? AND propertyId = ?`).run(id, pid);
+    if (!declared) {
+      stmt('UPDATE privatization_properties SET touristTaxDeclaredRow = NULL WHERE reservationId = ? AND propertyId = ?').run(id, pid);
+    } else if (!before) {
+      const row = stmt('SELECT touristTax, adults, children, babies FROM privatization_properties WHERE reservationId = ? AND propertyId = ?').get(id, pid);
+      if (row) {
+        stmt('UPDATE privatization_properties SET touristTaxDeclaredRow = ? WHERE reservationId = ? AND propertyId = ?').run(JSON.stringify({
+          shareCents: Math.round(Number(row.touristTax) * 100), adults: Number(row.adults), children: Number(row.children), babies: Number(row.babies), told: 0, addedAt: null,
+        }), id, pid);
+      }
+    }
+    return ticks(id).get(pid) || null;
   }
 
 
@@ -107,17 +135,18 @@ function createModel(db) {
     handle.prepare('INSERT OR IGNORE INTO privatizations (reservationId) VALUES (?)').run(id);
     handle.prepare('UPDATE privatizations SET mode = ?, placementByHand = ? WHERE reservationId = ?').run(mode === 'multi' ? 'multi' : 'privatization', byHand ? 1 : 0, id);
     // Rule 19bis — the « Déclaré » stamps outlive the rewrite: read before the rows go, put back on the rows that come back.
-    const declared = new Map(handle.prepare('SELECT propertyId, touristTaxDeclaredAt FROM privatization_properties WHERE reservationId = ?')
-      .all(id).map((r) => [Number(r.propertyId), r.touristTaxDeclaredAt || null]));
+    const declared = new Map(handle.prepare('SELECT propertyId, touristTaxDeclaredAt, touristTaxDeclaredRow FROM privatization_properties WHERE reservationId = ?')
+      .all(id).map((r) => [Number(r.propertyId), { at: r.touristTaxDeclaredAt || null, kept: r.touristTaxDeclaredRow || null }]));
     ['privatization_properties', 'privatization_property_nights', 'privatization_extra_beds']
       .forEach((table) => handle.prepare(`DELETE FROM ${table} WHERE reservationId = ?`).run(id));
     const insertProperty = handle.prepare(`INSERT INTO privatization_properties
-      (reservationId, propertyId, occupied, adults, children, babies, babyBeds, price, touristTax, tariffSnapshot, touristTaxDeclaredAt, doubleBeds, singleBeds, extraGuestSurchargeOffered) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
+      (reservationId, propertyId, occupied, adults, children, babies, babyBeds, price, touristTax, tariffSnapshot, touristTaxDeclaredAt, touristTaxDeclaredRow, doubleBeds, singleBeds, extraGuestSurchargeOffered) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
     const insertNight = handle.prepare(`INSERT INTO privatization_property_nights
       (reservationId, propertyId, date, seasonLabel, pricingMode, price) VALUES (?, ?, ?, ?, ?, ?)`);
     parts.forEach((part) => {
       insertProperty.run(id, part.propertyId, part.occupied ? 1 : 0, part.adults, part.children, part.babies, part.babyBeds ?? null, part.price, part.touristTax,
-        part.tariffSnapshot ? JSON.stringify(part.tariffSnapshot) : null, declared.get(Number(part.propertyId)) || null,
+        part.tariffSnapshot ? JSON.stringify(part.tariffSnapshot) : null,
+        (declared.get(Number(part.propertyId)) || {}).at || null, (declared.get(Number(part.propertyId)) || {}).kept || null,
         part.doubleBeds == null ? null : part.doubleBeds, part.singleBeds == null ? null : part.singleBeds, part.extraGuestSurchargeOffered ? 1 : 0);
       part.nights.forEach((n) => insertNight.run(id, part.propertyId, n.date, n.seasonLabel || null, n.pricingMode || null, n.price));
     });
@@ -147,7 +176,7 @@ function createModel(db) {
   }
 
   return {
-    establishmentProperties, isPrivatization, modeOf, stored, eventsIn, ticks, setDeclared, replace, carry,
+    establishmentProperties, isPrivatization, modeOf, stored, eventsIn, ticks, declaredRows, setDeclared, replace, carry,
   };
 }
 

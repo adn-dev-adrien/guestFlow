@@ -80,6 +80,7 @@ Two problems surface in real use:
     ticked before this column reads as it always did. The difference is listed once COLLECTED: a complement (or the end-of-stay one) paid on or after the
     tick day; a complement paid before the change proves nothing (owner mode, tax forced to the complement). The kept row reads the mode snapshot the tax
     was collected under (D-L2-9), never the platform's live mode. Test: `tourist-tax-declared-change`.
+    A composed stay (domain-privatization rule 19bis) reads the same rule per property row: each ticked part keeps its share and people, the rise collected since is its own « Complément de taxe de séjour » row per property (test `composed-stay-tax-declared-change`).
 
 **Edge cases:**
 - Re-ticking an already-declared reservation changes nothing: its first date stands. Corrected on
