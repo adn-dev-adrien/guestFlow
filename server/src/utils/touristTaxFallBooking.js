@@ -13,7 +13,8 @@
 
 const { readComplementPaidSplit } = require('./complementPaidSplit');
 const { todayIso } = require('./localDate');
-const { readingOf, hasFallTable, fallCents } = require('./touristTaxFall');
+const { readingOf, hasFallTable } = require('./touristTaxFall');
+const { parsePaidSplit } = require('./installmentPaidSplit');
 const { toCents: cents } = require('./pricing/money');
 
 const nz = (value) => (value == null ? 0 : Number(value));
@@ -21,12 +22,22 @@ const one = (db, sql, id) => { try { return db.prepare(sql).get(Number(id)); } c
 
 /**
  * What the stay's collected entries hold on the tax account before its refunds and settled falls, in cents; null when the stay is read another
- * way (a plan, an adjusted complement, a solde whose contribs were never captured): nothing is settled for it.
+ * way (an adjusted complement, a solde whose contribs were never captured, a paid installment with no frozen split): nothing is settled for it.
+ * A stay on an installment plan holds what each paid installment froze (`reservation_installments.paidSplit`, the tax of the plan's own share).
  */
 function collectedCents(db, row) {
-  if (one(db, 'SELECT 1 AS present FROM reservation_installments WHERE reservationId = ? LIMIT 1', row.id)) return null;
   let held = 0;
-  if (Number(row.balancePaid || 0) === 1 && Number(row.balancePaidCash || 0) === 0) {
+  const plan = (() => {
+    try { return db.prepare('SELECT paid, paidSplit FROM reservation_installments WHERE reservationId = ?').all(Number(row.id)); } catch { return []; }
+  })();
+  if (plan.length > 0) {
+    for (const installment of plan) {
+      if (Number(installment.paid || 0) !== 1) continue;
+      const split = parsePaidSplit(installment.paidSplit);
+      if (!split) return null;
+      held += split.taxCents;
+    }
+  } else if (Number(row.balancePaid || 0) === 1 && Number(row.balancePaidCash || 0) === 0) {
     if (row.touristTaxSoldeContribTtc == null) return null;
     held += cents(nz(row.touristTaxAcompteContribTtc) + nz(row.touristTaxSoldeContribTtc));
   }
@@ -38,13 +49,10 @@ function collectedCents(db, row) {
   return held;
 }
 
-// An entry still to come carries the fall itself: the arrival complement not collected yet, or the end-of-stay complement of a stay whose arrival
-// complement is collected (accountingOutput `taxFallAtEndOfStay`).
+// An entry still to come carries the fall itself: the arrival complement not collected yet. An entry already collected never moves (an end-of-stay
+// complement is not netted either: the fall is a dated entry of its own).
 function fallRidesALaterEntry(row) {
-  const complementDue = Number(row.complementAmount || 0) > 0 && Number(row.complementPaid || 0) !== 1;
-  const endOfStayDue = Number(row.endOfStayComplementAmount || 0) > 0 && Number(row.endOfStayComplementPaid || 0) !== 1
-    && Number(row.complementPaid || 0) === 1;
-  return complementDue || endOfStayDue;
+  return Number(row.complementAmount || 0) > 0 && Number(row.complementPaid || 0) !== 1;
 }
 
 /**
@@ -71,12 +79,8 @@ function settleTaxFall(db, reservationId, { today = todayIso() } = {}) {
   const row = one(db, 'SELECT * FROM reservations WHERE id = ?', reservationId);
   if (!row || row.kind !== 'reservation') return null;
   const reading = readingOf(db, reservationId);
-  let held = collectedCents(db, row);
+  const held = collectedCents(db, row);
   if (!reading || held == null) return null;
-  // An end-of-stay entry already collected nets the fall itself, as the journal reads it live (accountingOutput `taxFallAtEndOfStay`).
-  if (Number(row.endOfStayComplementPaid || 0) === 1 && Number(row.endOfStayComplementPaidCash || 0) === 0 && Number(row.complementPaid || 0) === 1) {
-    held += fallCents(reading, held);
-  }
   const excess = held - reading.refundedBookCents - reading.fallBookedCents - reading.declaredCents;
   let amount = 0;
   if (excess > 0 && !fallRidesALaterEntry(row)) amount = excess;

@@ -31,11 +31,13 @@ for (const mode of ['reversed', 'remitted', 'owner', 'ownReversed']) {
     pay(stay.id, S, C);
     assert.equal(entry(stay.id, 'complement')[ACCOMMODATION], 36.36);
     // Accounts and amounts: the CSV's « Prix payé client » column reads the stay's total as it stands.
-    const before = journal(stay.id);
+    // The tax that falls below what was collected is a dated entry of its own (accounting rule 19): the entries already booked never move.
+    const collected = () => journal(stay.id).filter(([kind]) => kind !== 'taxFall');
+    const before = collected();
     await put(stay, { adults: 4 });
-    assert.deepEqual(journal(stay.id), before);
+    assert.deepEqual(collected(), before);
     await put(stay, { adults: 2 });
-    assert.deepEqual(journal(stay.id), before);
+    assert.deepEqual(collected(), before);
   });
 }
 

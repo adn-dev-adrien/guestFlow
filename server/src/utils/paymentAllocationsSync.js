@@ -181,7 +181,10 @@ function syncStay(db, reservationId) {
   const payments = paymentRowsOfStay(db, stay);
   // Rule 99 (loop t1 B-4) — the lines each payment day is cut over are frozen with the money, on a stay the sale-line readers serve.
   require('./receiptLineSplits').freezeStay(db, stay, payments.filter((row) => row.amountCents > 0).map((row) => row.at));
-  return reconcile(db, documentRef, 'payment', payments) + reconcile(db, documentRef, 'refund', refundRowsOfStay(db, id));
+  const changed = reconcile(db, documentRef, 'payment', payments) + reconcile(db, documentRef, 'refund', refundRowsOfStay(db, id));
+  // Accounting rule 19 (D-L2-12) — every gesture that moves a payment may leave a fallen tourist tax with no entry to carry it: settled the day of the gesture.
+  require('./touristTaxFallBooking').settleTaxFall(db, id);
+  return changed;
 }
 
 /** Syncs every stay a write marked (or only `reservationId`). Returns the stays synced. */

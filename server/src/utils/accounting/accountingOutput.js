@@ -22,7 +22,6 @@ const { isResourceKey } = require('../pricing/lineKeys');
 const { readsSaleLines } = require('../saleLinesReaders');
 const { cutReceipt, cutRefund } = require('./receiptLineCut');
 const { localIsoDate } = require('../localDate');
-const { taxFallOf } = require('./taxFall');
 const {
   computeBucketTtcsFromContribs, computeTaxTtcForKind, soldeCaptureMatches, legacyGrossUp, parseComplementPaidSplit,
   parsePaidSplit, bucketFromTtc, netOfTtc, nz, round2, CONTRIB_RESIDUE_TOLERANCE_TTC,
@@ -719,15 +718,12 @@ function createAccountingOutput({ accountPlan }) {
   // specs/accounting/accounting-books-the-money-collected.md rule 8 — ventilated by stored detail line: a `res:*` key
   // is a resource (70601000), everything else a prestation (70600010). Marchand's bain nordique, sold
   // mid-stay, was landing on the prestations account.
-  function buildEndOfStayEntry(row, vatRate, perLineData = null) {
+  function buildEndOfStayEntry(row, vatRate) {
     const ttc = round2(Number(row.endOfStayComplementAmount || 0));
     if (ttc <= 0) return null;
     const { options, resources } = splitEndOfStayDetail(row.endOfStayComplementDetail, ttc);
-    // Rule 19 — the tax that fell below what the solde and the collected complement booked is booked here, as the NEXT entry of the stay: the
-    // money it collected (netted of the fall inside the amount) is revenue, the fall a debit of the tax account.
-    const taxFall = taxFallAtEndOfStay(row, perLineData);
     const buckets = [
-      bucketFromTtc('options',   round2(options - taxFall),   Number(vatRate || 0)),
+      bucketFromTtc('options',   options,   Number(vatRate || 0)),
       bucketFromTtc('resources', resources, Number(vatRate || 0)),
     ];
     return {
@@ -742,23 +738,10 @@ function createAccountingOutput({ accountPlan }) {
       encaissementTtc: ttc,
       encaissementNetTtc: ttc,
       commission: null,
-      taxTtc: taxFall,
+      taxTtc: 0,
       fraction: 1,
       buckets: buckets.filter((x) => x.ht > 0 || x.vat > 0),
     };
-  }
-
-  // Rule 19 — what the stay's tax fell below the tax its frozen entries hold (the paid solde's contribs and the collected complement's split): a
-  // negative amount, 0 when nothing fell or when an entry is still live (a live entry follows the stay on its own, nothing to true up).
-  function taxFallAtEndOfStay(row, perLineData) {
-    if (!perLineData || Number(row.complementPaid || 0) !== 1) return 0;
-    const split = parseComplementPaidSplit(row, round2(nz(row.complementAmount)));
-    if (!split) return 0;
-    const solde = Number(row.balancePaid || 0) === 1
-      ? (soldeCaptureMatches(row, perLineData) ? round2(nz(row.touristTaxAcompteContribTtc) + nz(row.touristTaxSoldeContribTtc)) : null)
-      : 0;
-    if (solde == null) return 0;
-    return taxFallOf(row, round2(solde + split.tax));
   }
 
   // Split an end-of-stay complement between the two revenue natures, from its stored detail lines. The
@@ -863,7 +846,7 @@ function createAccountingOutput({ accountPlan }) {
       // at the app general VAT rate (specs/sas/cash-complement-and-endofstay-finance.md §3.1). Excluded
       // when paid in cash.
       if (inMonth(row.endOfStayComplementPaid, row.endOfStayComplementPaidDate) && Number(row.endOfStayComplementPaidCash || 0) === 0 && !split.buckets.has('endOfStayComplement')) {
-        entries.push(buildEndOfStayEntry(row, rowContext.vatRate, perLineData));
+        entries.push(buildEndOfStayEntry(row, rowContext.vatRate));
       }
       // « Notes en séjour » (specs/sas/mid-stay-notes.md §3.4 rule 14): one entry per SETTLED note, at
       // its own payment date — the note IS the real-world collection. Same flat-TTC shape as the
@@ -880,7 +863,7 @@ function createAccountingOutput({ accountPlan }) {
         if (part.kind === 'deposit' || part.kind === 'balance' || part.kind === 'complement') {
           return buildEntry(row, part.kind, perLineData, { ...rowContext, commissionDate: settlement.paidDate }, taxContext);
         }
-        if (part.kind === 'endOfStayComplement') return buildEndOfStayEntry(row, rowContext.vatRate, perLineData);
+        if (part.kind === 'endOfStayComplement') return buildEndOfStayEntry(row, rowContext.vatRate);
         if (part.kind === 'note') {
           const note = parseNotes(row.midStaySettledNotes).find((n) => String(n.id) === String(part.key));
           return note ? buildMidStayNoteEntry(row, note, rowContext.vatRate) : null;

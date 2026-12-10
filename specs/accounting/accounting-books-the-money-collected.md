@@ -295,8 +295,8 @@ options and resources appear once, at their real amount, only when they were rea
     save added money due (a surcharge nets it INSIDE the complement: no trop-perçu, no dialog), so 46710000 kept the old tax while the declaration
     said the new one. The tax of the complement entry is now SIGNED (`computeTaxTtcForKind(…, allowFall)` and the split stamped at the flip,
     `complementPaidSplit`): a fall books a DEBIT of 46710000, the revenue lines taking the opposite (the money collected is unchanged, the tax is
-    smaller, the rest is revenue). A complement already collected keeps its entry (rule 16): the fall is then booked on the end-of-stay entry
-    (`taxFallAtEndOfStay`: the stay's tax less what the paid solde's contribs and the collected complement's split hold). Σ 46710000 of the stay
+    smaller, the rest is revenue). A complement already collected keeps its entry (rule 16); so does an end-of-stay complement already collected (verifier pass 4, 2026-12-10: it is never
+    netted live, `taxFallAtEndOfStay` is gone): a fall after it is a dated entry of its own, below. Σ 46710000 of the stay
     equals `touristTaxTotal`; a month already exported is never rewritten, the delta goes on the NEXT entry. A fall that surfaces as a trop-perçu keeps
     its path (refund line « Taxe de séjour » debiting 46710000), and the fall the next entry books is NET of it (verifier pass 1: a fall already refunded
     is never booked twice: `refundsModel.touristTaxGivenBack`, `taxRefundedTtc` on the row, `complementPaidSplit.taxRefundedCents`; test
@@ -305,14 +305,19 @@ options and resources appear once, at their real amount, only when they were rea
     VAT rates and split of the entry that collected the tax, solde else complement), no client line, no money. It is a new journal kind, `taxFall`
     (direction `taxFall`), written in the journal, the CSV and the sales JSON like the others, from `tourist_tax_fall_entries` (stored, dated, never
     rewritten, so a month already exported never moves and the entry never lands in one). Written by `touristTaxFallBooking.settleTaxFall`
-    after a save that moved the tax or a refund, only when no entry still to come carries the fall (arrival complement not collected, or end-of-stay
-    complement of a stay whose arrival complement is collected); idempotent (the settled falls are counted); a tax that rises back, or a refund that gave the
+    by EVERY gesture that can change what carries the fall: a stay save (whatever moved), a payment mark or unmark of any kind (`paymentAllocationsSync.syncStay`,
+    the net under every payment path: arrival complement, solde, installment, caisse interne, end of stay, mid-stay note, split payment), a refund created
+    or deleted; only when no entry still to come carries the fall (the arrival complement not collected yet: marking it collected in the caisse interne, or
+    removing the line that sized it, hands the fall back to a dated entry the same day); idempotent (the settled falls are counted); a tax that rises back, or a refund that gave the
     over-collection back, writes the mirror entry (negative amount) up to what was settled. A cancelled stay's closing refund closes it too. One shared
     definition for the journal and the declaration (`utils/touristTaxFall`, verifier pass 3): a refund line « Taxe de séjour » first gives back the
     OVER-COLLECTION (what the stay's entries hold above the tax it owes; `reservation_refund_lines.taxAbsorbedCents`, written with the line the day it is made) and only
     the rest frees nights; the tax declared is the stay's tax over the nights not freed, and the signed fall an entry books is `declared − collected +
-    refunded on the books + settled falls`, never positive (`refundsModel.touristTaxReading`, `taxReading` on the row, `taxFallOf`). Known limit: an
-    end-of-stay entry already collected nets its fall live (rule 19 as it was shipped), so a later fall rewrites it in its own month. Tests: `plugins/accounting-export/tests/tourist-tax-fall-after-collection`
+    refunded on the books + settled falls`, never positive (`refundsModel.touristTaxReading`, `taxReading` on the row, `taxFallOf`). A stay on an
+    installment plan is settled like the others: what it collected is the tax each PAID installment froze (`reservation_installments.paidSplit.taxCents`; a
+    paid installment with no frozen split reads as unknown and nothing is settled for it). Tests: `plugins/accounting-export/tests/tourist-tax-fall-triggers`
+    (pass 4: the carrying line removed, the carrying complement collected in the caisse interne / unmarked, a paid installment plan, an end-of-stay complement
+    already collected never netted and its month byte-identical). Earlier: `plugins/accounting-export/tests/tourist-tax-fall-after-collection`
     (direct percentage 30,00 → 20,04, per person 7,20 → 4,80, owner mode 32,52 → 21,64, forced to the complement 30 → 20,04, reversing platform with the
     withheld box 34,16 → 22,76). Pass 3: `plugins/accounting-export/tests/tourist-tax-fall-settled` (R1 refund 2,40 absorbed → 4,80, R2 refund 3,60 frees
     one night → 2,40, reversing platform 7,20 → 4,80, percentage child 30 → 20,04, the mirror entry, an exported month byte-identical, the CSV and the JSON,

@@ -2961,11 +2961,8 @@ function createReservationsModel(database, { arrivalComplementEngine = null } = 
       // a full fiche save that flips it dissolves the single payment that named it.
       if (Number(beforeStay.complementPaid || 0) !== (complementPaid ? 1 : 0)) model.releaseComplementBucket(reservationId);
       if (Number(beforeStay.complementPaid || 0) !== 1 && complementPaid) stampComplementPaidSplit(database, reservationId);
-      // Rule 19 (D-L2-12) — a tax that fell with no entry left to carry it is settled the day of the save.
-      if (writesStay) {
-        const afterTax = database.prepare('SELECT touristTaxTotal FROM reservations WHERE id = ?').get(reservationId) || {};
-        if (Math.round(Number(beforeStay.touristTaxTotal || 0) * 100) !== Math.round(Number(afterTax.touristTaxTotal || 0) * 100)) settleTaxFall(database, reservationId);
-      }
+      // Rule 19 (D-L2-12) — a tax that fell, or the entry that carried the fall gone, is settled the day of the save (idempotent).
+      if (writesStay) settleTaxFall(database, reservationId);
     },
 
     // `inComplement` is carried on every write, authoritative as resolved by the pricing engine

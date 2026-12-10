@@ -347,7 +347,8 @@ standard).
     platform columns) and the sales JSON (direction `taxFall`), balanced; the synthesis counts it as an entry, never as a payment. A tax that rises back writes
     the mirror entry (sides swapped). The tax account of a stay therefore always equals the tax declared on the « Suivi taxe de séjour » page
     ([accounting-books-the-money-collected.md](accounting-books-the-money-collected.md) rule 19). A month already exported never changes: the entry is
-    dated the day of the change.
+    dated the day of the change. It is written whatever the gesture (a save, a payment mark or unmark, a refund), for a stay on an installment plan as for
+    the others, and for a tax that fell after an end-of-stay complement was collected: that complement's own entry is never rewritten.
 
 ## 4. Architecture
 
