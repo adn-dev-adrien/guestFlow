@@ -196,8 +196,9 @@ test('8 — a session sold on the website: « Pièce » is the booking\'s live i
   db.prepare('INSERT INTO resource_bookings (id, invoiceNumber, qontoInvoiceId, invoiceCancelledAt) VALUES (4001, ?, ?, NULL)').run('F-2026-019', 'qonto-1');
   db.prepare("UPDATE standalone_sales SET originRef = 'resource-booking:4001' WHERE id = ?").run(saleId);
   assert.equal(mine(journalEntries(DEC, modelOf(db)), saleId)[0].piece, 'F-2026-019');
-  assert.equal(list({ from: '2026-12-03', to: '2026-12-03' }).find((sale) => sale.key.startsWith(`standalone:${saleId}:`)).invoiceNumber, null,
-    'the sale the card reconciliation reads keeps its own (empty) number: only the journal shows the booking\'s'); // date-literal-ok — fixture day of the scenario, never compared with today
+  // date-literal-ok — fixture day of the scenario, never compared with today
+  const ownSale = list({ from: '2026-12-03', to: '2026-12-03' }).find((sale) => sale.key.startsWith(`standalone:${saleId}:`));
+  assert.equal(ownSale.invoiceNumber, null, 'the sale the card reconciliation reads keeps its own (empty) number: only the journal shows the booking\'s');
   db.prepare("UPDATE resource_bookings SET invoiceCancelledAt = '2026-12-04 10:00:00' WHERE id = 4001").run(); // date-literal-ok — fixture day of the scenario, never compared with today
   assert.equal(mine(journalEntries(DEC, modelOf(db)), saleId)[0].piece, '');
   db.prepare('UPDATE standalone_sales SET invoiceNumber = ? WHERE id = ?').run('F-OWN', saleId);
