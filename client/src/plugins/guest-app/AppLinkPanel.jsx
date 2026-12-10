@@ -74,6 +74,7 @@ function SendLinkButton({ email, send, resetKey }) {
       title: APP_LINK_TEXT.sendTitle,
       message: APP_LINK_TEXT.sendMessage(email),
       confirmLabel: 'Envoyer',
+      confirmColor: 'primary',
     });
     if (!ok) return;
     setState({ busy: true, sentTo: null, error: null });

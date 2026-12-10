@@ -223,7 +223,8 @@ function register(ctx) {
   const sessionOrders = lazy(() => createSessionOrdersModel(ctx.db));
   const publicSessions = lazy(() => createPublicSessionService({
     db: ctx.db,
-    offer: outsideOffer(),
+    // The outside offer does not read a live booking: `sessionOf` is the session access's (the mail's live slot, « Envoyer par e-mail »).
+    offer: { ...outsideOffer(), sessionOf: (id) => sessionAccess().sessionOf(id) },
     orders: sessionOrders(),
     terms: ctx.terms,
     payments: {
