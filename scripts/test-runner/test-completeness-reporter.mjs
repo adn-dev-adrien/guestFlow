@@ -13,7 +13,8 @@
  * the suite's own `--test-timeout` (60 s server, 180 s control-plane); `GUESTFLOW_TEST_FILE_CAP_MS` overrides it.
  *
  * The cap is keyed by the module that calls `test()` (`data.file`), so a top-level test declared by a helper would sum the processes
- * of every file sharing it (loop 2 round 4 suites-ci-e1): it is refused, each file declares its own test.
+ * of every file sharing it (loop 2 round 4 suites-ci-e1): it is refused, each file declares its own test — except a SKIPPED test (requirePlugins()
+ * in a removal cell), which adds no time to the cap and is accepted (server-test-isolation rule 29).
  *
  * Audit R9 M-1: with `--test-force-exit`, CI reported 8 898 tests instead of 8 910 and stayed green, the
  * last 12 of `sas-commit.unit.test.js` never run.
