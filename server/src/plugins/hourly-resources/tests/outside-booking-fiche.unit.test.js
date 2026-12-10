@@ -51,7 +51,7 @@ const textsOf = (fiche) => fiche.history.map((h) => h.text);
 test('the fiche reads the client, the session, the lines with what paid each, the payments and the terms accepted', () => {
   const fiche = fx.fiche.ficheOf(row());
   assert.deepEqual(fiche.client, {
-    name: 'Léa Martin', email: 'lea@example.test', phone: '0612345678', clientId: null,
+    name: 'Léa Martin', email: 'lea@example.test', phone: '0612345678', clientId: 1, language: 'fr', originLabel: 'Mon bain',
   });
   assert.deepEqual(fiche.sessions.map((s) => [s.date, s.start, s.end, s.resourceName]), [[fx.DAY, '18:00', '20:00', 'Bain nordique']]);
   const session = fiche.lines.find((l) => l.session);
@@ -82,7 +82,7 @@ test('a paid session is not moved by a stroke of the pen, an unpaid one is and s
   const refused = fx.bookings.update(booked.bookingId, { startTime: '19:00', endTime: '21:00' });
   assert.deepEqual([refused.status, refused.code], [409, 'BOOKING_PAID']);
   const made = fx.bookings.createBooking({
-    resourceId: bath, date: '2026-11-17', startTime: '10:00', endTime: '12:00', clientName: 'Passant', // date-literal-ok: the suite runs on its own clock, never the real today
+    resourceId: bath, date: '2026-11-17', startTime: '10:00', endTime: '12:00', clientId: fx.newClient(), // date-literal-ok: the suite runs on its own clock, never the real today
   });
   const fresh = fx.bookings.rawById(made.id);
   fx.visits.inTransaction((stop) => fx.visits.ensureDocument(fresh, { actor: 'admin@example.test', stop }));
@@ -109,8 +109,8 @@ test('an option not taken, the arrival and a no-show each write a line of the jo
 
 test('a booking with no sale document still has a fiche, with its creation as the only line', () => {
   const plain = fx.bookings.createBooking({
-    resourceId: bath, date: '2026-11-18', startTime: '10:00', endTime: '11:00', clientName: 'Passant', clientPhone: '0600000000', // date-literal-ok: the suite runs on its own clock, never the real today
+    resourceId: bath, date: '2026-11-18', startTime: '10:00', endTime: '11:00', clientId: fx.newClient(), // date-literal-ok: the suite runs on its own clock, never the real today
   });
   const fiche = fx.fiche.ficheOf(fx.bookings.rawById(plain.id));
-  assert.deepEqual([fiche.client.name, fiche.lines, fiche.history.map((h) => h.text)], ['Passant', [], ['Réservation créée']]);
+  assert.deepEqual([fiche.client.name, fiche.lines, fiche.history.map((h) => h.text)], ['Camille Passant', [], ['Réservation créée']]);
 });

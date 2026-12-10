@@ -1,7 +1,7 @@
 {
   "id": "hourly-resources",
   "name": "Ressources à l’heure",
-  "version": "1.34.6",
+  "version": "1.35.1",
   "description": "Louer un équipement par créneau : bain nordique, sauna.",
   "icon": "hot-tub",
   "surfaces": [
@@ -17,8 +17,21 @@
   ],
   "requires": [],
   "guestflow": ">=3.18.0",
-  "sdk": "^2.71.0",
+  "sdk": "^2.72.0",
   "changelog": {
+    "1.35.1": [
+      "Un séjour dont les minutes offertes se terminent en dehors de la grille, dans le créneau où commence la soirée, n’est plus facturé en dessous du bon prix (19:00-21:00, 30 min offertes : 75 € et non plus 67,50 €).",
+      "La fiche d’une séance en bain hors séjour affiche et propose toujours l’heure de début et de fin enregistrées, même si les horaires d’ouverture ou le temps minimum ont changé depuis, sans jamais proposer une fin avant le début.",
+      "Demande le SDK 2.72.0 de GuestFlow."
+    ],
+    "1.35.0": [
+      "Une séance hors séjour a toujours une fiche client, comme un séjour : même carte (langue, origine, « Hors séjour »), même fenêtre « Modifier le client », et l’e-mail du client est obligatoire (une séance passée peut encore s’enregistrer sans).",
+      "Les séances prises depuis le site, « Mon bain » ou un bon cadeau retrouvent le client par son e-mail, complètent ses champs vides et prennent le nom saisi ; la vente est à son nom, plus sur « Passage ».",
+      "Les anciennes séances sans fiche reçoivent un client à l’installation (e-mail de leur vente, sinon téléphone et nom) ; aucune facture émise n’est touchée.",
+      "L’adresse de facturation et l’e-mail du lien de paiement ne se saisissent plus sur la séance : ils sont ceux de la fiche du client.",
+      "Une adresse e-mail que la fiche client refuserait (virgule, espace) est refusée avant toute écriture, sur le site, « Mon bain » et les bons cadeaux.",
+      "Demande le SDK 2.72.0 de GuestFlow."
+    ],
     "1.34.6": [
       "La fiche d’une séance en bain hors séjour vendue sous un temps minimum relevé depuis reste enregistrable (note, client, personnes) ; déplacée un autre jour aux mêmes heures, elle est de nouveau jugée par le minimum.",
       "Sur la fiche d’un séjour, une séance enchaînée à une autre séance du même séjour est bien indiquée « enchaîne », et sa fin peut être allongée (19:15, 20:15…).",

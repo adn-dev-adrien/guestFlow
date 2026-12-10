@@ -61,7 +61,7 @@ function scenarioOf(rand) {
   if (kind < 0.2) Object.assign(discount, { discountPercent: pick([5, 10, 15]), discountTarget: pick(['extras', 'all']) });
   else if (kind < 0.4) Object.assign(discount, chance(0.5) ? { stayDiscountMode: 'percent', stayDiscountValue: pick([5, 10]) } : { stayDiscountMode: 'amount', stayDiscountValue: pick([20, 50]) });
   const booked = chance(0.3) ? [{ optionId: zebre, quantity: 1 }] : [];
-  return { started: chance(0.55), booked, sold: 0, soldCustoms: [], soldApero: false, propertyId: chance(0.5) ? WITH_ACOMPTE : NO_ACOMPTE, lines, discount, lineDiscounts: lines.map(() => (chance(0.25) ? pick([5, 10, 20]) : 0)) };
+  return { platform: pick(['direct', 'direct', 'CanalRev', 'CanalPlat', 'CanalOwner', 'CanalPropre']), taxInComplement: chance(0.4), started: chance(0.55), booked, sold: 0, soldCustoms: [], soldApero: false, propertyId: chance(0.5) ? WITH_ACOMPTE : NO_ACOMPTE, lines, discount, lineDiscounts: lines.map(() => (chance(0.25) ? pick([5, 10, 20]) : 0)) };
 }
 
 const lineIdOf = (id, description) => {
@@ -155,7 +155,7 @@ function splitBucket(id, kind, rand) {
 }
 
 // Weighted: a stay is mostly paid, now and then refunded or noted.
-const ACTIONS = ['sell', 'sell', 'sell', 'sell', 'endOfStay', 'endOfStay', 'endOfStay', 'endOfStay', 'endOfStay', 'deposit', 'deposit', 'balance', 'balance', 'balance', 'complement', 'complement', 'complement', 'plan', 'plan', 'installment', 'installment', 'installment', 'installment', 'note', 'refund', 'refund', 'discount'];
+const ACTIONS = ['sell', 'sell', 'sell', 'sell', 'endOfStay', 'endOfStay', 'endOfStay', 'endOfStay', 'endOfStay', 'deposit', 'deposit', 'balance', 'balance', 'balance', 'complement', 'complement', 'complement', 'plan', 'plan', 'installment', 'installment', 'installment', 'installment', 'note', 'refund', 'refund', 'discount', 'discount', 'toDeparture', 'toDeparture'];
 
 // A sale during the stay: collected at departure, never forced to the arrival (`extraSale.sell` on a started stay). Only on a started stay.
 function sellDuringStay(id, scenario, rand) {
@@ -167,6 +167,18 @@ function sellDuringStay(id, scenario, rand) {
   if (asOption) scenario.soldApero = true;
   else scenario.soldCustoms.push({ customKey: item.label, description: item.label, amount: item.amount, offered: false, inComplement: 0 });
   scenario.sold += 1;
+  return true;
+}
+
+// specs/accounting/accounting-books-the-money-collected.md rule 16 — a line forced to the arrival, then moved to the departure on a started stay:
+// the arrival complement never files money on it (`extraSale.changeLine(…, { collectAt: 'departure' })` keeps `inComplement = 1`).
+function moveToDeparture(id, scenario) {
+  if (!scenario.started || Number(rowOf(id).checkOutDone) === 1 || Number(rowOf(id).complementPaid) === 1) return false;
+  const line = scenario.lines.find((l) => !l.offered && Number(l.inComplement) === 1 && !l.moved && lineIdOf(id, l.description));
+  if (!line) return false;
+  const result = extraSale.changeLine(id, `custom:${lineIdOf(id, line.description)}`, { collectAt: 'departure' }, { now: new Date(`${scenario.dates.startDate}T18:00:00`) });
+  if (result.status !== 200) return false;
+  line.moved = true;
   return true;
 }
 
@@ -187,6 +199,7 @@ function step(id, scenario, rand) {
   const hasPlan = buildInstallmentsModel(db).listFor(id).length > 0;
   switch (action) {
     case 'sell': return { action, done: sellDuringStay(id, scenario, rand) };
+    case 'toDeparture': return { action, done: moveToDeparture(id, scenario) };
     case 'endOfStay': return { action, done: payEndOfStay(id, scenario, rand) };
     case 'deposit': return { action, done: !hasPlan && Number(row.depositPaid) !== 1 && cents(row.depositAmount) > 0 && splitBucket(id, 'deposit', rand) };
     case 'balance': return { action, done: !hasPlan && Number(row.balancePaid) !== 1 && splitBucket(id, 'balance', rand) };
@@ -201,7 +214,7 @@ function step(id, scenario, rand) {
 
 function inputOf(scenario) {
   const options = [...scenario.booked, ...(scenario.soldApero ? [{ optionId: apero, quantity: 1 }] : [])];
-  return { customOptions: [...scenario.lines, ...scenario.soldCustoms].map((l) => ({ ...l })), ...(options.length ? { options, selectedOptions: options } : {}), ...scenario.discount, ...scenario.dates };
+  return { customOptions: [...scenario.lines, ...scenario.soldCustoms].map((l) => ({ ...l })), ...(options.length ? { options, selectedOptions: options } : {}), ...scenario.discount, ...scenario.dates, touristTaxInComplement: scenario.taxInComplement ? 1 : 0 };
 }
 
 async function check(id, scenario, ctx, before) {
@@ -264,7 +277,7 @@ test(`rules 12-13 — ${RUNS} seeded random payment sequences keep the coverage 
     scenario.dates = { startDate: inDays(60 + 4 * run), endDate: inDays(62 + 4 * run) };
     let id;
     try {
-      ({ id } = fiche(scenario.propertyId, 'direct', inputOf(scenario)));
+      ({ id } = fiche(scenario.propertyId, scenario.platform, inputOf(scenario)));
     } catch { bump('create-refused'); continue; }
     if (scenario.started) {
       // A stay under way: the dates move into the past once created (creation refuses them), the guest is checked in.

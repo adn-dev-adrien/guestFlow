@@ -10,7 +10,8 @@ const { FAR_YEAR } = require('../../../tests/farYearFixture');
 
 const DDL = `
   CREATE TABLE properties (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT);
-  CREATE TABLE clients (id INTEGER PRIMARY KEY AUTOINCREMENT, firstName TEXT, lastName TEXT);
+  CREATE TABLE clients (id INTEGER PRIMARY KEY AUTOINCREMENT, firstName TEXT, lastName TEXT, email TEXT);
+  INSERT INTO clients (id, firstName, lastName, email) VALUES (900, 'Alex', 'Passant', 'alex.passant@example.test');
   CREATE TABLE resources (
     id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, quantity INTEGER DEFAULT 1, price REAL DEFAULT 0,
     priceType TEXT DEFAULT 'per_stay', turnoverMinutes INTEGER DEFAULT 0, minimumUsageMinutes INTEGER DEFAULT 0,
@@ -40,7 +41,7 @@ function raised() {
   bookingsV5(db);
   const resourceId = Number(db.prepare("INSERT INTO resources (name, quantity, price, priceType, minimumUsageMinutes, slotDuration, hourlyExternalDayRate) VALUES ('Bain', 1, 30, 'per_hour', 60, 60, 30)").run().lastInsertRowid);
   const model = bookingsModel.create(db);
-  const created = model.createBooking({ resourceId, date: DATE, startTime: '18:00', endTime: '19:00', clientName: 'X' });
+  const created = model.createBooking({ resourceId, date: DATE, startTime: '18:00', endTime: '19:00', clientId: 900 });
   assert.ok(created.id, JSON.stringify(created));
   db.prepare('UPDATE resources SET minimumUsageMinutes = 120 WHERE id = ?').run(resourceId);
   return { model, resourceId, id: created.id };
@@ -70,7 +71,7 @@ test('rule 23 — a MOVED or lengthened-short booking is still judged by today\'
   const moved = model.update(id, { startTime: '19:00', endTime: '20:00' });
   assert.equal(moved.status, 400);
   assert.match(moved.error, /Durée minimale 120 min/);
-  const created = model.createBooking({ resourceId, date: DATE, startTime: '10:00', endTime: '11:00', clientName: 'Y' });
+  const created = model.createBooking({ resourceId, date: DATE, startTime: '10:00', endTime: '11:00', clientId: 900 });
   assert.equal(created.status, 400);
 });
 

@@ -53,7 +53,7 @@ test('rules 6, 7, 9 — a booking and a voucher sold under the legacy window kee
   const sold = sell('week');
   assert.deepEqual(frozen(sold), legacyWindow('19:00'), 'rule 9 — the voucher carries the window it was sold with');
   const booking = offer.bookings.createBooking({
-    resourceId: ids.bath, date: BOOKED_FRIDAY, startTime: '18:00', endTime: '19:00', clientName: 'Avant',
+    resourceId: ids.bath, date: BOOKED_FRIDAY, startTime: '18:00', endTime: '19:00', clientId: ids.client,
   });
   assert.equal(booking.totalPrice, 50, 'Friday 18:00 under the legacy window is week');
   assert.deepEqual(JSON.parse(db.prepare('SELECT weekendWindow FROM resource_bookings WHERE id = ?').get(booking.id).weekendWindow), legacyWindow('19:00'), 'rule 6 — written when the booking is made');
@@ -73,7 +73,7 @@ test('rules 6, 7, 9 — a booking and a voucher sold under the legacy window kee
 
   // Rule 6 — a new end re-prices the booking but keeps its window: only a new date or start replaces it.
   const SECOND_FRIDAY = '2026-11-13'; // date-literal-ok: a Friday
-  const second = offer.bookings.createBooking({ resourceId: ids.bath, date: SECOND_FRIDAY, startTime: '17:30', endTime: '18:30', clientName: 'Allongée' });
+  const second = offer.bookings.createBooking({ resourceId: ids.bath, date: SECOND_FRIDAY, startTime: '17:30', endTime: '18:30', clientId: ids.client });
   db.prepare('UPDATE resource_bookings SET weekendWindow = ? WHERE id = ?').run(JSON.stringify(legacyWindow('19:00')), second.id);
   const extendedPreview = preview({ bookingId: second.id, date: SECOND_FRIDAY, startTime: '17:30', endTime: '19:00' }).total;
   const extended = offer.bookings.update(second.id, { endTime: '19:00' });

@@ -16,5 +16,5 @@ test('the sold hours go to the devis, the placed sessions do not', () => {
 });
 
 test('a form with no resource line is carried as is', () => {
-  expect(devisPrefillForm({ notes: 'y' })).toEqual({ notes: 'y', selectedResources: [] });
+  expect(devisPrefillForm({ notes: 'y' })).toEqual({ notes: 'y', platform: 'direct', selectedResources: [] });
 });

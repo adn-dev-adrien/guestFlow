@@ -262,7 +262,8 @@ test('nothing due: the confirmation books at once — the booking, the sale at t
   assert.deepEqual([data.booked, data.date, data.start, data.end], [true, day(3), '10:00', '12:00']);
   assert.deepEqual([count('resource_bookings'), count('standalone_sales')], [before.bookings + 1, before.sales + 1]);
   const row = db.prepare('SELECT * FROM resource_bookings WHERE id = ?').get(data.bookingId);
-  assert.deepEqual([row.reservationId, row.date, row.startTime, row.endTime, row.clientName, row.clientPhone], [null, day(3), '10:00', '12:00', 'Léa Martin', '06 12 34 56 78']);
+  const who = db.prepare('SELECT firstName, lastName, email, phone FROM clients WHERE id = ?').get(row.clientId);
+  assert.deepEqual([row.reservationId, row.date, row.startTime, row.endTime, who.firstName, who.lastName, who.email, who.phone], [null, day(3), '10:00', '12:00', 'Léa', 'Martin', 'lea@example.test', '06 12 34 56 78']);
   const document = standaloneSale.documentOf(Number(row.saleRef.split(':')[1]));
   assert.deepEqual(document.lines.map((l) => [l.label, l.totalCents, l.status]), [['Bain nordique', 9500, 'paid'], ['Planche apéro', 1400, 'paid']]);
   assert.deepEqual([document.totals.totalCents, document.totals.paidCents, document.totals.remainingCents], [10900, 10900, 0]);
@@ -334,7 +335,7 @@ test('the hold blocks the slot in every availability read: « Mon bain », the p
   assert.deepEqual(offerOfBath.bookings.getOccupiedSlots(ids.bath, date).map((s) => [s.startTime, s.endTime]), [['17:00', '20:00']]);
   assert.equal(offerOfBath.occupancy.listForStay({ resourceId: ids.bath, startDate: date, endDate: date }).filter((o) => o.kind === 'hold' && o.date === date).length, 1);
   assert.equal(offerOfBath.bookings.createBooking({
-    resourceId: ids.bath, date, startTime: '18:00', endTime: '19:00', clientName: 'Un autre',
+    resourceId: ids.bath, date, startTime: '18:00', endTime: '19:00', clientId: ids.client,
   }).status, 409);
   const other = dayVoucher();
   assert.equal(ask.quote(other, { start: `${date}T18:00` }).code, 'SLOT_TAKEN');
@@ -395,7 +396,7 @@ test('paid after the lapse on a slot taken meanwhile: a refund line on the payme
   api.lapseUses();
   clock.at = new Date(clock.at.getTime() - 16 * 60 * 1000);
   const taker = offerOfBath.bookings.createBooking({
-    resourceId: ids.bath, date, startTime: '18:00', endTime: '19:00', clientName: 'Arrivé avant',
+    resourceId: ids.bath, date, startTime: '18:00', endTime: '19:00', clientId: ids.client,
   });
   assert.equal(taker.ok, true);
   const before = count('resource_bookings');

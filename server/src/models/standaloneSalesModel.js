@@ -47,9 +47,9 @@ function clientById(id) {
   return database().prepare('SELECT id, firstName, lastName, email, isPassage FROM clients WHERE id = ?').get(Number(id)) || null;
 }
 
-function createClient({ firstName = '', lastName, email = '' }) {
-  const info = database().prepare('INSERT INTO clients (lastName, firstName, email) VALUES (?, ?, ?)').run(String(lastName), String(firstName || ''), String(email || ''));
-  return Number(info.lastInsertRowid);
+// Rule 17 of specs/resources/outside-booking-client-record.md — « Enregistrer comme client » writes through the clients model: its history says where the record comes from.
+function createClient({ firstName = '', lastName, email = '' }, { source = { type: 'label', label: 'Enregistré depuis une vente' } } = {}) {
+  return require('./clientsModel').create(database()).insert({ lastName: String(lastName), firstName: String(firstName || ''), email: String(email || '') }, { source }).id;
 }
 
 function catalogueRow(articleRef) {

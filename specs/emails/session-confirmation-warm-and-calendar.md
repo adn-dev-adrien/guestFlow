@@ -122,7 +122,7 @@ A visitor also has to remember the slot and find the place. Nothing in the mail 
      votre sac » sentence as the mail, shoes included, the directions link, « Une question ou un imprévu : {{companyPhone}} ».
    - `URL` = `routeUrl`. `STATUS:CONFIRMED`.
    - `UID` stable per booking (`session-<order ref>@guestflow`, `voucher-use-<id>@guestflow` — a fixed domain, so a
-     changed house e-mail never duplicates the event): « Renvoyer » updates the event in the calendar, never duplicates it. `SEQUENCE` = the number of earlier **sent** rows of the same message (`mailKey`) — 0 on the first send, 1 after a re-send, … (RFC 5546 §2.1.4: a re-send after a move reschedules the event, so the sequence rises; a failed attempt does not count; loop 2 r2, emails-c2, 2026-12-09) — `DTSTAMP` now.
+     changed house e-mail never duplicates the event): « Renvoyer » updates the event in the calendar, never duplicates it. `SEQUENCE` = `max(number of earlier **sent** rows of the same message (`mailKey`), seconds since 2026-01-01T00:00:00Z)`, computed in `createContext.sendTemplate` (SDK 2.73.0), no stored field (RFC 5546 §2.1.4: a re-send after a move reschedules the event, so the sequence must rise on every send; a failed attempt does not count; loop 2 r2, emails-c2, 2026-12-09). *Amended 2026-12-10 (loop 2 r3, emails-d1):* the row count alone fell back to 0 once the 30-day purge of the e-mail log removed the message's earlier rows (a later move would then be LOWER than what the guest's calendar holds, and ignored); the clock survives the purge, a restore and a restart — the first send is therefore no longer `SEQUENCE:0` (the builder alone still defaults to 0). Two sends within the same second tie, which the `DTSTAMP` tie-break applies. — `DTSTAMP` now.
 10. **Reminder the day before at 18 h** (Paris): one `VALARM` `ACTION:DISPLAY`, its trigger said relative
     to the start (`TRIGGER;RELATED=START:-PT1440M`, 1380/1500 across a DST change, 1470 for an 18:30 start): the same
     instant, and Outlook honours only relative triggers. Already past at
@@ -203,7 +203,7 @@ No new component: one more field of an existing section.
 
 ### Server unit tests
 - `session-confirmation-warm-text.unit.test.js` — render both templates FR/EN on fixtures: bathrobes only, towels taken, no equipment, one person, no first name, no CGV, no phone, no address, voucher; the subject.
-- `session-invitation-sequence.unit.test.js` (3, loop 2 r2) — rule 9: `SEQUENCE` 0, 1, 2 over re-sends of one message, a failed attempt not counted, another message from 0; `address-one-line.unit.test.js` — the `LOCATION` fold.
+- `session-invitation-sequence.unit.test.js` (4, loop 2 r2 + r3) — rule 9: `SEQUENCE` rising over re-sends of one message (mocked clock), a failed attempt not counted, the builder's default 0, and rising across the 30-day purge of the log; `address-one-line.unit.test.js` — the `LOCATION` fold.
 - `session-invitation.unit.test.js` — ICS: CRLF, folding ≤ 75 octets (accents), escaping, VTIMEZONE, METHOD:REQUEST, RSVP=FALSE, LOCATION = settings address, GEO/Apple props only with a position, alarm day-before 18 h and absent when past, stable UID across resends.
 - `session-confirmation-migration.unit.test.js` — untouched default rewritten; reworded text left; run twice idempotent.
 - `house-gps-position.unit.test.js` — parse/normalise/refuse (pair, Google link `@lat,lng`, out of range, garbage).

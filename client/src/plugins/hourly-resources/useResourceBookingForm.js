@@ -21,7 +21,6 @@ import {
 } from './sessionSlots';
 
 export const DEFAULT_PEOPLE = 2;
-export const EMPTY_BILLING = { street: '', postcode: '', city: '' };
 
 /** The resource as the form reads it, from the fiche's `resource` or a raw row of `GET /resources`. */
 export function normalizeResource(raw) {
@@ -55,7 +54,6 @@ export function valuesOf({ fiche, resource, initial }) {
   if (fiche) {
     const b = fiche.booking;
     const summary = fiche.summary && fiche.summary.session;
-    const registered = Boolean(b.clientId);
     const fallbackName = (fiche.client && fiche.client.name) || '';
     return {
       date: b.date || '',
@@ -65,13 +63,10 @@ export function valuesOf({ fiche, resource, initial }) {
       offeredMinutes: Number(b.offeredMinutes || 0),
       people: Number(b.people) > 0 ? Number(b.people) : DEFAULT_PEOPLE,
       propertyId: b.propertyId ? String(b.propertyId) : '',
-      billing: b.billing || EMPTY_BILLING,
-      client: registered
+      client: b.clientId
         ? { id: b.clientId, firstName: b.firstName || fallbackName, lastName: b.lastName || '' }
         : null,
       pendingClient: null,
-      clientName: registered ? '' : (b.clientName || ''),
-      clientPhone: registered ? '' : (b.clientPhone || ''),
       options: optionStateOf(fiche),
       adjusted: summary && Number.isInteger(summary.adjustCents) ? summary.adjustCents / 100 : '',
       reduction: summary && summary.reductionPercent != null ? Number(summary.reductionPercent) : '',
@@ -86,11 +81,8 @@ export function valuesOf({ fiche, resource, initial }) {
     offeredMinutes: 0,
     people: DEFAULT_PEOPLE,
     propertyId: '',
-    billing: EMPTY_BILLING,
     client: null,
     pendingClient: null,
-    clientName: '',
-    clientPhone: '',
     options: {},
     adjusted: '',
     reduction: '',
@@ -218,7 +210,7 @@ export default function useResourceBookingForm({ resource, fiche, initial }) {
   const gate = useMoneyCommit({
     previews: [preview],
     questions: [
-      values.date, values.startTime, values.endTime, isChronological, meetsMinimumDuration, values.client || values.pendingClient || values.clientName.trim(), slotAvailable, refusals.length === 0,
+      values.date, values.startTime, values.endTime, isChronological, meetsMinimumDuration, values.client || values.pendingClient, slotAvailable, refusals.length === 0,
     ].map(Boolean),
   });
 

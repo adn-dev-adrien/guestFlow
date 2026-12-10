@@ -28,7 +28,7 @@ test.before(async () => {
 test.after(async () => { if (app) await app.stop(); });
 
 const count = () => app.readDb('SELECT COUNT(*) AS n FROM resource_bookings')[0].n;
-const booking = (over = {}) => ({ resourceId, date: dayAt(20), startTime: '10:00', endTime: '11:00', clientName: 'Marie', ...over });
+const booking = (over = {}) => ({ resourceId, date: dayAt(20), startTime: '10:00', endTime: '11:00', clientId: app.ids.client, ...over });
 
 test('rule 23 — an end at or before the start is refused on preview and create, nothing stored', async () => {
   const before = count();

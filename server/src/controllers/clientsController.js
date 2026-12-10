@@ -11,6 +11,7 @@ const { parseAddressBlock, extractEmail, extractPhone, MAX_RAW_LENGTH } = requir
 const { clientExistsRefusal } = require('../utils/clientDuplicates');
 const { deactivateOpenLinksBeforeDelete } = require('../utils/paymentLinkDeactivation');
 const { isHistoryMessage } = require('../utils/deletionGuard');
+const { sourceOfRequest } = require('../utils/clientAudit');
 
 const clientBlockerCode = (message) => (isHistoryMessage(message) ? 'CLIENT_KEEPS_HISTORY' : 'CLIENT_CARRIES_MONEY');
 
@@ -56,6 +57,12 @@ function createController(model) {
     return res.json({ client, message: error });
   }
 
+  // specs/resources/outside-booking-client-record.md rule 18 — the client's history, newest first, rows built by the server.
+  function history(req, res) {
+    if (!model.findById(req.params.id)) return res.status(404).json({ error: 'Client non trouvé' });
+    return res.json({ entries: model.historyOf(req.params.id) });
+  }
+
   function getDeleteImpact(req, res) {
     const impact = model.getDeleteImpact(req.params.id);
     if (!impact) return res.status(404).json({ error: 'Client non trouvé' });
@@ -72,7 +79,7 @@ function createController(model) {
       const existing = model.findDuplicate(body);
       if (existing) return res.status(409).json(clientExistsRefusal(existing));
     }
-    return res.json(model.insert(body));
+    return res.json(model.insert(body, { source: sourceOfRequest(req) }));
   }
 
   function update(req, res) {
@@ -81,7 +88,7 @@ function createController(model) {
     const body = cleanClientText(req.body, stored);
     const error = validateClientPayload(body);
     if (error) return res.status(400).json({ error });
-    return res.json(model.update(req.params.id, body));
+    return res.json(model.update(req.params.id, body, { source: sourceOfRequest(req) }));
   }
 
   async function remove(req, res) {
@@ -148,7 +155,7 @@ function createController(model) {
   }
 
   return {
-    list, directory, picker, duplicate, getOne, getDeleteImpact, create, update, remove, parseContact,
+    list, directory, picker, duplicate, getOne, history, getDeleteImpact, create, update, remove, parseContact,
     cleanupOrphans, cleanupOrphansPreview, cleanupOrphansDelete,
   };
 }

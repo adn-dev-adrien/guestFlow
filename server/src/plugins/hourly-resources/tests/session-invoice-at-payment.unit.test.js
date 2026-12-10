@@ -103,7 +103,7 @@ test('rule 1 — the hook of bookOutside issues the invoice after the commit onl
       resourceId: bath, date, start: '10:00', coveredBand: 'day', coveredMinutes: 60, coveredPeriod: null,
     });
     return offer.bookOutside({
-      resourceId: bath, date, start: '10:00', end: quote.endTime, customer: { name: 'Léa Martin' }, fulfilments: [{ role: 'session', ...quote.session.line }], lines: [], tenders: tenders(quote.session.totalCents), channel: 'guest-app', atPayment, now: fx.NOW,
+      resourceId: bath, date, start: '10:00', end: quote.endTime, customer: { name: 'Léa Martin', email: 'lea@example.test' }, fulfilments: [{ role: 'session', ...quote.session.line }], lines: [], tenders: tenders(quote.session.totalCents), channel: 'guest-app', atPayment, now: fx.NOW,
     });
   };
   const day = (n) => new Date(Date.parse(`${fx.DAY}T12:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
@@ -138,7 +138,7 @@ test('rule 2 — Qonto not connected at payment: no attempt, « Facturation Qont
   assert.ok(fx.bookings.rawById(id).qontoInvoiceId);
 });
 
-test('rule 2 — a Qonto that asks for an address is not retried: the booking asks for it, and the job resumes once it is typed', async () => {
+test('rule 2 — a Qonto that asks for an address is not retried: the booking asks for it, and the job resumes once the address of the client record is filled', async () => {
   const { id } = bookPaid({ linkId: 14 });
   qonto.failWith = Object.assign(new Error('adresse'), { code: 'ISSUER_NEEDS_ADDRESS' });
   await invoicing.issueAtPayment(id);
@@ -147,7 +147,7 @@ test('rule 2 — a Qonto that asks for an address is not retried: the booking as
   const before = qonto.issued.length;
   await invoicing.watch();
   assert.equal(qonto.issued.length, before, 'not retried without an address');
-  fx.bookings.recordArrivalBilling(id, { street: '1 rue du Lac', postcode: '20100', city: 'Sartène' });
+  fx.db.prepare("UPDATE clients SET street = '1 rue du Lac', postalCode = '20100', city = 'Sartène' WHERE id = ?").run(fx.bookings.rawById(id).clientId);
   await invoicing.watch();
   assert.ok(fx.bookings.rawById(id).qontoInvoiceId);
 });

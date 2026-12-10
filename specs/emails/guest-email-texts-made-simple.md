@@ -495,6 +495,10 @@ Arbitrated by the owner on 2026-10-19 (`docs/rapports/2026-10-18-ui-ux-review.ht
     - *Amended 2026-11-28 (loop R2, RR2-6):* a template whose mode is fixed is listed with `sendModeLocked`, `sendModeLabel` and a server-written `sendModeHint`, shown in place of the Select in its editor and
       without the « Envoi automatique… » row menu entry: the dates-taken notice (rule 45 of payment-link-lifecycle, « Automatique (exception) »), the seven payment emails (« Manuel (demande d’argent) ») and the
       cancellation notice (« À l’annulation »). Tests: `email-template-fixed-send-mode.unit.test.js`, `EmailTemplatesPage.fixed-mode-hint.test.jsx`.
+    - *Amended 2026-12-10 (loop 2 r3, emails-d2):* the badge says only the **mode**, never the moment — the « Quand » beside it says that, and the same information is never shown twice on a row
+      (DD6). The cancellation notice reads « Sur ma confirmation » (it leaves when the operator confirms with « prévenir le client », its « Quand » stays « À l’annulation »); the three
+      automatic e-mails of no stay (`session_booking_confirmation`, `voucher_use_confirmation`, `voucher_receipt`) read « Automatique » (the hint keeps « en réponse à l’action du client »).
+      Test: `email-template-badge-vs-quand.unit.test.js` (no locked row's badge repeats the words of its « Quand »).
     *Departure from the mock:* the anchor is not a choice (« l'arrivée ▾ / le départ ▾ »): the scheduler
     has no departure anchor for a template of the operator's own (`utils/emailAutoSendRunner.js`), so
     offering it would save a moment nothing sends at. The anchor reads as words.

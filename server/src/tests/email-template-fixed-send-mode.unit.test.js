@@ -33,7 +33,7 @@ test('rule 43 — the seven payment emails and the cancellation notice are liste
   }
   const cancel = r.body.find((t) => t.stableKey === 'cancellation_notice');
   assert.equal(cancel.sendModeLocked, true);
-  assert.equal(cancel.sendModeLabel, 'À l’annulation');
+  assert.equal(cancel.sendModeLabel, 'Sur ma confirmation');
   assert.match(cancel.sendModeHint, /prévenir le client/);
   const other = r.body.find((t) => t.stableKey === 'arrival_reminder_7d');
   assert.equal(other.sendModeLocked, undefined);

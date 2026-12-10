@@ -7,7 +7,7 @@ import BookingInvoiceBlock from '../BookingInvoiceBlock';
 
 vi.mock('../../../hooks/usePostalCodeCities', () => ({ default: () => [] }));
 
-const base = { qontoReady: true, offered: true, checked: true, onCheck: () => {}, billing: { street: '', postcode: '', city: '' }, onBilling: () => {}, cardDay: '09/11' };
+const base = { qontoReady: true, offered: true, checked: true, onCheck: () => {}, cardDay: '09/11' };
 const invoiced = (state, hasCard = true) => ({
   id: 1, payment: { hasCard, onTheBooks: true }, invoice: { number: 'F-2026-0142', cancelled: false, attachment: { state } },
 });
@@ -23,10 +23,10 @@ test('rule 13 — a caisse-interne payment offers no invoice', () => {
   expect(screen.queryByText('Créer la facture dans Qonto')).toBeNull();
 });
 
-test('rule 13 — a payment on the books offers « Créer la facture dans Qonto » with the optional address', () => {
+test('rule 13 — a payment on the books offers « Créer la facture dans Qonto » and asks for no typed address', () => {
   render(<BookingInvoiceBlock {...base} />);
   expect(screen.getByText('Créer la facture dans Qonto')).toBeInTheDocument();
-  expect(screen.getByText('Adresse de facturation · facultative')).toBeInTheDocument();
+  expect(screen.queryByText('Adresse de facturation · facultative')).toBeNull();
 });
 
 test('rules 17-19 — pending, attached and failed attachments each say what they are', () => {

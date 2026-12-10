@@ -144,6 +144,14 @@ try {
 // specs/payments/deposit-blocks-the-dates.md rules 20 and 25 — every boot, idempotent: an open devis whose columns disagree with its
 // read (an acompte left inside the D23 window, a solde date before a delay change, no validity date) is re-stored.
 if (process.env.SKIP_MIGRATIONS !== 'true') {
+  // specs/devis/devis-extras-parity-and-price-lock.md rule 23 (D-L2-7) — a devis is direct and nothing else: every row stored on another
+  // channel is written as `direct` with the price columns the engine reads, once (idempotent), before the schedule re-store below.
+  try {
+    const normalized = require('./models/devisModel').normalizeLegacyChannels();
+    if (normalized.length > 0) console.log(`[migration:devis-direct-channel] ${normalized.length} devis normalized to direct (${normalized.join(', ')})`);
+  } catch (err) {
+    logErrorMarker(`Devis channel normalization failed: ${err.message}`);
+  }
   try {
     const restored = require('./models/devisModel').restoreSinglePayments();
     if (restored.length > 0) console.log(`[migration:devis-single-payment] ${restored.length} devis re-stored to their read (${restored.join(', ')})`);

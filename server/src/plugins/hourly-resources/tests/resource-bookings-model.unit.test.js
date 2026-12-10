@@ -8,7 +8,8 @@ const { FAR_YEAR, farDay } = require('../../../tests/farYearFixture');
 
 const DDL = `
   CREATE TABLE properties (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT);
-  CREATE TABLE clients (id INTEGER PRIMARY KEY AUTOINCREMENT, firstName TEXT, lastName TEXT);
+  CREATE TABLE clients (id INTEGER PRIMARY KEY AUTOINCREMENT, firstName TEXT, lastName TEXT, email TEXT);
+  INSERT INTO clients (id, firstName, lastName, email) VALUES (900, 'Alex', 'Passant', 'alex.passant@example.test');
   CREATE TABLE resources (
     id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, quantity INTEGER DEFAULT 1, price REAL DEFAULT 0,
     priceType TEXT DEFAULT 'per_stay', turnoverMinutes INTEGER DEFAULT 0, minimumUsageMinutes INTEGER DEFAULT 0,
@@ -98,7 +99,7 @@ test('priceBooking: an unset external grid is not sold, it no longer takes the g
   assert.equal(answer.status, 409);
   assert.equal(answer.code, 'BAND_NOT_SOLD');
   assert.match(answer.error, /n’a pas de tarif extérieur pour la journée en semaine\./);
-  const created = model.createBooking({ resourceId, date: farDay(-1), startTime: '19:00', endTime: '21:00' });
+  const created = model.createBooking({ clientId: 900, resourceId, date: farDay(-1), startTime: '19:00', endTime: '21:00' });
   assert.equal(created.code, 'BAND_NOT_SOLD');
 });
 
@@ -109,24 +110,24 @@ test('priceBooking total: non-scheduled hourly resource keeps the flat price (re
 
 test('createBooking: missing fields → 400', () => {
   const { model } = freshModel();
-  const r = model.createBooking({ resourceId: null, date: '', startTime: '', endTime: '' });
+  const r = model.createBooking({ clientId: 900, resourceId: null, date: '', startTime: '', endTime: '' });
   assert.equal(r.status, 400);
 });
 
 test('createBooking: below minimum usage → 400', () => {
   const { model, resourceId } = freshModel({ priceType: 'per_hour', minimumUsageMinutes: 60 });
-  const r = model.createBooking({ resourceId, date: `${FAR_YEAR}-06-01`, startTime: '10:00', endTime: '10:30' });
+  const r = model.createBooking({ clientId: 900, resourceId, date: `${FAR_YEAR}-06-01`, startTime: '10:00', endTime: '10:30' });
   assert.equal(r.status, 400);
 });
 
 test('createBooking: success then overlapping slot → 409 (capacity 1)', () => {
   const { model, resourceId } = freshModel();
-  const ok = model.createBooking({ resourceId, date: `${FAR_YEAR}-06-01`, startTime: '10:00', endTime: '11:00' });
+  const ok = model.createBooking({ clientId: 900, resourceId, date: `${FAR_YEAR}-06-01`, startTime: '10:00', endTime: '11:00' });
   assert.equal(ok.ok, true);
-  const conflict = model.createBooking({ resourceId, date: `${FAR_YEAR}-06-01`, startTime: '10:30', endTime: '11:30' });
+  const conflict = model.createBooking({ clientId: 900, resourceId, date: `${FAR_YEAR}-06-01`, startTime: '10:30', endTime: '11:30' });
   assert.equal(conflict.status, 409);
   // Non-overlapping slot is fine.
-  const ok2 = model.createBooking({ resourceId, date: `${FAR_YEAR}-06-01`, startTime: '11:00', endTime: '12:00' });
+  const ok2 = model.createBooking({ clientId: 900, resourceId, date: `${FAR_YEAR}-06-01`, startTime: '11:00', endTime: '12:00' });
   assert.equal(ok2.ok, true);
 });
 

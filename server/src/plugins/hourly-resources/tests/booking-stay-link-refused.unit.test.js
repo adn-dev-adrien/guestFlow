@@ -4,9 +4,9 @@
 // stored link sent back unchanged passes, and a row stored with a link takes no payment.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { seed, book, DAY } = require('./standaloneBookingFixture');
+const { seed, book, clientOf, DAY } = require('./standaloneBookingFixture');
 
-const draft = (resourceId, extra = {}) => ({ resourceId, date: DAY, startTime: '18:00', endTime: '20:00', clientName: 'Ana Lune', ...extra });
+const draft = (db, resourceId, extra = {}) => ({ resourceId, date: DAY, startTime: '18:00', endTime: '20:00', clientId: clientOf(db), ...extra });
 const count = (db) => db.prepare('SELECT COUNT(*) c FROM resource_bookings').get().c;
 const card = (cents) => [{ method: 'card', amountCents: cents, internal: false }];
 
@@ -15,7 +15,7 @@ test('rule 46 — a create naming a stay is refused 400, nothing stored', () => 
   db.exec('CREATE TABLE reservations (id INTEGER PRIMARY KEY)');
   db.prepare('INSERT INTO reservations (id) VALUES (7)').run();
   for (const reservationId of [7, '7', 999]) {
-    const res = model.createBooking(draft(resourceId, { reservationId }));
+    const res = model.createBooking(draft(db, resourceId, { reservationId }));
     assert.equal(res.status, 400, JSON.stringify(reservationId));
     assert.equal(res.code, 'BOOKING_STAY_LINK');
     assert.equal(res.error, 'Séance hors séjour : aucune réservation à lier.');
@@ -23,7 +23,7 @@ test('rule 46 — a create naming a stay is refused 400, nothing stored', () => 
   assert.equal(count(db), 0);
   [undefined, null, ''].forEach((reservationId, i) => {
     const slot = { startTime: `1${i * 2}:00`, endTime: `1${i * 2 + 1}:00` };
-    assert.equal(model.createBooking(draft(resourceId, { reservationId, ...slot })).ok, true, JSON.stringify(reservationId));
+    assert.equal(model.createBooking(draft(db, resourceId, { reservationId, ...slot })).ok, true, JSON.stringify(reservationId));
   });
 });
 

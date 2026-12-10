@@ -161,8 +161,6 @@ const DIALOGS = {
       expect(screen.getByText('Facture')).toBeInTheDocument();
       expect(invoiceBox()).toBeDisabled();
       expect(invoiceBox()).toBeChecked();
-      expect(screen.getByText('Adresse de facturation · facultative')).toBeInTheDocument();
-      expect(screen.getByRole('textbox', { name: 'Adresse' })).toBeDisabled();
       expect(screen.getByTestId('invoice-block')).toHaveStyle({ minHeight: `${PENDING_HEIGHT}px` });
     },
     filled: async () => {
