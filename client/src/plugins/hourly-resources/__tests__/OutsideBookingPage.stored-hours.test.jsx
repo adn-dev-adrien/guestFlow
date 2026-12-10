@@ -35,3 +35,18 @@ test('a stored end greyed by a raised minimum is pickable again', async () => {
   expect(within(list).getByRole('option', { name: '19:00' })).not.toHaveAttribute('aria-disabled', 'true');
   expect(within(list).getByRole('option', { name: '20:00' })).not.toHaveAttribute('aria-disabled', 'true');
 });
+
+test('a stored time stays subject to end-after-start: stored 18:00-19:00, end 20:00, start 19:00 greys the end 19:00', async () => {
+  serve({ startTime: '18:00', endTime: '19:00' }, {});
+  renderFiche(OutsideBookingPage, '/passages/12');
+  await screen.findByText('Modifier la séance', {}, { timeout: 5000 });
+  const pick = async (name, option) => {
+    fireEvent.mouseDown(screen.getByRole('combobox', { name }));
+    fireEvent.click(within(await screen.findByRole('listbox')).getByRole('option', { name: option }));
+  };
+  await pick('Heure de fin', '20:00');
+  await pick('Heure de début', '19:00');
+  fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Heure de fin' }));
+  const list = await screen.findByRole('listbox');
+  expect(within(list).getByRole('option', { name: '19:00' })).toHaveAttribute('aria-disabled', 'true');
+});

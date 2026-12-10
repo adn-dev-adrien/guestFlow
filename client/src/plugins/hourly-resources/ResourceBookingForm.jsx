@@ -99,18 +99,19 @@ export function SeanceCard({ form, resource, editable }) {
   const endChoices = values.startTime ? choices.filter((time) => timeToMinutes(time) >= timeToMinutes(values.startTime)) : [];
 
   const startDisabled = (time) => {
-    if (time === storedStart) return false;
     const m = timeToMinutes(time);
     if (values.endTime && m >= timeToMinutes(values.endTime)) return true;
+    if (time === storedStart) return false;
     if (values.endTime) return !isSlotAvailable(time, values.endTime, occupiedSlots);
     if (m + minimumDurationMinutes > closeMinutes) return true;
     return !isSlotAvailable(time, minutesToTime(Math.min(closeMinutes, m + minimumDurationMinutes)), occupiedSlots);
   };
   const endDisabled = (time) => {
-    if (time === storedEnd) return false;
     const m = timeToMinutes(time);
+    if (values.startTime && m <= timeToMinutes(values.startTime)) return true;
+    if (time === storedEnd) return false;
     if (values.startTime) {
-      if (m <= timeToMinutes(values.startTime) || m - timeToMinutes(values.startTime) < minimumDurationMinutes) return true;
+      if (m - timeToMinutes(values.startTime) < minimumDurationMinutes) return true;
       return !isSlotAvailable(values.startTime, time, occupiedSlots);
     }
     return occupiedSlots.some((o) => m > timeToMinutes(o.startTime) && m < timeToMinutes(o.endTime) + (o.turnover || 0));
