@@ -1,4 +1,4 @@
-// specs/tourist-tax/platform-added-guests-tourist-tax.md rule 3 (owner decision D-L2-3, round 3 pass 3) — a platform that collects AND remits the tax,
+// specs/tourist-tax/platform-added-guests-tourist-tax.md rule 32 and rule 3 (owner decision D-L2-3, round 3 pass 3) — a platform that collects AND remits the tax,
 // sale WITHOUT a brut: the party sold is the one the solde was paid for (captured when the solde is paid, `touristTaxSoldAdults` / `touristTaxSoldOccupants`,
 // a brut-less later save never wipes it). Adults added afterwards owe their tax in the arrival complement and the declaration rows; the platform's own
 // part (struck amount, report row) stays the SOLD party's tax.

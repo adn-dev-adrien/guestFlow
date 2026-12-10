@@ -1,7 +1,8 @@
 // specs/accounting/accounting-books-the-money-collected.md rule 19 (owner decision D-L2-12, loop 2 round 3 pass 3, 2026-12-10) and
 // specs/tourist-tax/tourist-tax-matches-the-office-calculation.md rule 17 — a tax collected that FALLS with no later collection is settled by a dated
 // zero-money entry (debit 46710000, credit the stay's revenue, written in the journal, the CSV and the sales JSON like the other kinds); a « Taxe de
-// séjour » refund first gives back the over-collection and only the rest frees nights: the journal's tax account and the declaration always agree.
+// séjour » refund first gives back the over-collection and only the rest frees nights: the journal's tax account and the declaration always agree
+// (specs/payments/reservation-refunds.md rule 55, specs/accounting/accountant-accounting-export.md rule 40, specs/tourist-tax/platform-added-guests-tourist-tax.md rule 32).
 process.env.DB_PATH = ':memory:';
 
 const test = require('node:test');

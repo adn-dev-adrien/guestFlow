@@ -1,4 +1,4 @@
-// specs/accounting/accounting-books-the-money-collected.md rule 19 (D-L2-12) and specs/accounting/accounting-synthesis.md rule 4 — the zero-money entry of a
+// specs/accounting/accounting-books-the-money-collected.md rule 19 (D-L2-12), specs/accounting/accountant-accounting-export.md rule 40 and specs/accounting/accounting-synthesis.md rule 4 — the zero-money entry of a
 // tourist tax that fell is an entry of the month's journal: the synthesis counts it as an entry, never as a payment, and its checks stay balanced.
 process.env.DB_PATH = ':memory:';
 
