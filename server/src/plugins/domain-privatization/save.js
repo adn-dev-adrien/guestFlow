@@ -10,6 +10,12 @@ const { PLUGIN_ID, detailOf, defaultTimesOf } = require('./pricing');
 const { FEE_TAG } = require('./feeOption');
 
 const refusal = (field, code, message) => ({ field, code, message });
+
+// Multi-property-stays rule 4 (amended 2026-12-09) — a composed stay is a direct stay: its channel is the own-channel default, the one the fiche starts on. The tourist tax of a
+// composed stay has no platform path (collected, remitted, added guests), so a named channel — a counts-as-direct one included — is refused rather than priced wrongly.
+const DIRECT_ONLY = 'Un séjour de plusieurs logements se réserve en direct.';
+const onNamedChannel = (platform) => (String(platform ?? 'direct').trim().toLowerCase() || 'direct') !== 'direct';
+const channelRefusal = (platform) => (onNamedChannel(platform) ? [refusal('platform', 'COMPOSED_STAY_DIRECT_ONLY', DIRECT_ONLY)] : []);
 const number = (value) => Number(value);
 
 function createStaySave({
@@ -91,7 +97,8 @@ function createStaySave({
         problems.push(refusal(`extraBeds.${index}`, 'INVALID_EXTRA_BED', `${label} : prix par personne et par nuit positif ou nul`));
       }
     });
-    return [...checked.refusals, ...problems, ...optionProblems, ...bedRefusals(rows)];
+    const platform = body.platform !== undefined ? body.platform : existing && existing.platform;
+    return [...channelRefusal(platform), ...checked.refusals, ...problems, ...optionProblems, ...bedRefusals(rows)];
   }
 
   // Composed-stay-shared-options rule 12 — a typed count of doubles or singles is a whole number within the property's own inventory.
@@ -184,4 +191,4 @@ function createStaySave({
   };
 }
 
-module.exports = { createStaySave };
+module.exports = { createStaySave, channelRefusal, DIRECT_ONLY };

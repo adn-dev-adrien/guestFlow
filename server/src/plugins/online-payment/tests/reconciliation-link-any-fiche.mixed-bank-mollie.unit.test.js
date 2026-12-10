@@ -61,3 +61,24 @@ for (const fee of [0, 35]) for (const [bank, covered] of [[98600, true], [90000,
     assert.equal(Number(row(id).balancePaid), covered ? 1 : 0);
   });
 }
+
+// Two Mollie credits on one row, one with no matching payment, posted BEFORE the one that records its payment: the preview counts the
+// unmatched credit's line like the write does (rule 8, loop-dec2 reconciliation-c2).
+for (const where of ['in', 'out']) for (const [m2Cents, covered] of [[98600, true], [90000, false]]) for (const [label, order] of [['unmatched first', ['m2', 'm1']], ['matching first', ['m1', 'm2']]]) {
+  test(`rule 8 — ${where} of period, two Mollie credits (${label}, the other ${m2Cents}): the preview reads what the write does`, () => {
+    const mDays = where === 'in' ? 19 : 100;
+    createSettlementsModel(db).store(
+      { id: 'stl_1', reference: '19274230.2611.01', settledAt: null, amountCents: 1120, costsCents: 0, reserveHeldCents: 280, reserveReleasedCents: 0, source: 'balance' },
+      [{ id: 'tr_abc', kind: 'immediate', amountCents: 1120, grossCents: 1400, reserveCents: 280, feeCents: 0, paidAt: `${dayAt(where === 'in' ? -20 : -104)}T10:00:00Z`, description: 'x', splitId: null }]);
+    const id = addReservation({ clientId: 2, finalPrice: 1000, depositAmount: 0, balanceAmount: 1000, ...(where === 'in' ? IN : OUT) });
+    const ctx = build({ startDate: dayAt(where === 'in' ? -60 : -140) });
+    ctx.transactions.upsertMany([mollieCredit('m1', 1120, mDays, { reference: REF }), mollieCredit('m2', m2Cents, mDays - 1, { reference: 'REF T99999999.2611.01' })], { bankAccountId: 'acc-1' });
+    const cents = { m1: 1120, m2: m2Cents };
+    const pairs = order.map((tx) => ({ transactionId: tx, reservationId: id, ledgerKey: 'balance', amountCents: cents[tx] }));
+    const pv = ctx.controller.previewAllocation({ pairs });
+    assert.equal(pv.body.valid, true, JSON.stringify(pv.body.errors));
+    pv.body.receipts.forEach((r) => (covered ? assert.equal(r.after, 'covered', `${r.key}: ${r.statusLabel}`) : assert.notEqual(r.after, 'covered', `${r.key}: ${r.statusLabel}`)));
+    assert.equal(ctx.controller.linkBatch({ pairs: pv.body.pairs, user: USER }).status, 201);
+    assert.equal(Number(row(id).balancePaid), covered ? 1 : 0);
+  });
+}

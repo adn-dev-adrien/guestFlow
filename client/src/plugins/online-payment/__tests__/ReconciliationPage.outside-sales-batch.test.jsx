@@ -14,7 +14,7 @@ vi.mock('react-router', async (importOriginal) => ({ ...(await importOriginal())
 vi.mock('../../../api', () => ({
   __esModule: true,
   default: {
-    getReconciliation: vi.fn(), readReconciliation: vi.fn(), confirmAllReconciliation: vi.fn(), setReconciliationOutside: vi.fn(), getReconciliationCandidates: vi.fn(),
+    getReconciliation: vi.fn(), readReconciliation: vi.fn(), confirmAllReconciliation: vi.fn(), setReconciliationOutside: vi.fn(), getReconciliationCandidates: vi.fn(), undoReconciliation: vi.fn(),
   },
 }));
 import api from '../../../api';
@@ -39,4 +39,18 @@ test('rule 52 — the batch is « À confirmer », says why, and « Confirmer »
   expect(screen.queryByText('Non rattaché')).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: 'Confirmer' }));
   await waitFor(() => expect(api.confirmAllReconciliation).toHaveBeenCalledWith({ proposalIds: ['b1:'], amounts: { 'b1:': 4000 } }));
+});
+
+// Loop 2 round 2 (reconciliation-c4) — once confirmed, the batch the outside sales alone reconciled is « Rapproché » in the done view,
+// with its « Défaire » and nothing else offered on it.
+test('c4 — a reconciled sales-only batch shows « Rapproché » and « Défaire », not « Rattacher » / « Hors réservation »', async () => {
+  const reconciled = credit({ transactionId: 'b1', status: 'reconciled', kind: 'cardBatch', note: null, amountCents: 4000, remainingCents: 0, canUndo: true });
+  api.getReconciliation.mockResolvedValue({ ...payload(), view: 'reconciled', counts: { ...COUNTS, todo: 0, proposed: 0, unmatched: 0, reconciled: 1 }, credits: [reconciled], bulk: { ...BULK, count: 0, proposalIds: [] } });
+  api.undoReconciliation.mockResolvedValue({ ok: true, restored: [], untouched: [] });
+  render(<MemoryRouter initialEntries={['/?vue=reconciled']}><DialogProvider><ReconciliationPage /></DialogProvider></MemoryRouter>);
+  expect(await screen.findByText('Rapproché')).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Rattacher à des fiches' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Hors réservation' })).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Défaire' }));
+  await waitFor(() => expect(api.undoReconciliation).toHaveBeenCalledWith('b1'));
 });

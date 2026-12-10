@@ -61,14 +61,15 @@ function createDisplay({ db, model }) {
     }
   }
 
-  // Multi-property-stays rule 19 — the caution of a composed stay: the sum of the cautions of its occupied or chosen properties; 0 (unsaid) as soon as
-  // ONE of them has its caution still « à compléter » — the same rule for the lead and every other property.
-  function cautionOf(_db, reservationId) {
+  // Multi-property-stays rule 19 — the caution of a composed stay: the sum of the cautions of its occupied or chosen properties, what a one-property fiche reads and freezes at
+  // « Caution reçue » even while its caution is « à compléter ». Rule 37: only what the e-mails ANNOUNCE (`announced`) is 0 (unsaid) as soon as ONE occupied property has its
+  // caution still « à compléter » — the same rule for the lead and every other property.
+  function cautionOf(_db, reservationId, { announced = false } = {}) {
     const stored = model.stored(reservationId);
     if (!stored) return null;
     const known = new Map(model.establishmentProperties().map((p) => [p.id, p]));
     const occupied = stored.properties.filter((p) => p.occupied).map((p) => known.get(p.propertyId)).filter(Boolean);
-    if (occupied.length && pendingCautionAmong(occupied.map((p) => p.id))) return 0;
+    if (announced && occupied.length && pendingCautionAmong(occupied.map((p) => p.id))) return 0;
     return occupied.reduce((sum, p) => sum + p.defaultCautionAmount, 0);
   }
 
