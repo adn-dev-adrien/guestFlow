@@ -205,6 +205,16 @@ test('rule 14 — a visitor with the e-mail of his sale reuses the one client of
   assert.equal(bookingOf(visit.id).clientId, known);
 });
 
+test('rule 14 — the real client of the sale comes first, even when two clients share its e-mail: no third record', () => {
+  const own = client({ firstName: 'Marc', lastName: 'Duo', email: 'marc.duo@example.test' });
+  client({ firstName: 'Marc', lastName: 'Duo bis', email: 'marc.duo@example.test' });
+  const before = db.prepare('SELECT COUNT(*) AS n FROM clients').get().n;
+  const visit = legacy({ name: 'Marc D.', email: 'marc.duo@example.test', onClient: own });
+  visitorsToClients(db);
+  assert.equal(bookingOf(visit.id).clientId, own);
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM clients').get().n, before);
+});
+
 test('rule 14 — otherwise a client is created: name split, phone, e-mail; its sale leaves « Passage » and says why; the history says « migration »', () => {
   const visit = legacy({ name: 'Nicolas Vidal', phone: '0699999999', email: 'nicolas.vidal@example.test', billing: ['3 rue des Lilas', '07000', 'Privas'] });
   visitorsToClients(db);

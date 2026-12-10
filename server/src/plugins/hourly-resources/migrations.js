@@ -409,7 +409,7 @@ const bookingsBuckets = (db) => {
 };
 
 // specs/resources/outside-booking-client-record.md rules 14, 14b — an outside booking that still holds a « visitor » (a name and a phone, no client record) gets one.
-// The e-mail is the one of its sale; an existing client is reused by e-mail (exactly one), else by phone AND last name (exactly one), never by a name alone;
+// The client of its sale, when it is a real one (not « Passage »), comes first. The e-mail is the one of its sale; an existing client is reused by e-mail (exactly one), else by phone AND last name (exactly one), never by a name alone;
 // otherwise a client is created. The booking's sale moves to that client when it is still on « Passage » and not invoiced (an issued invoice is never touched).
 // Idempotent: a booking that has a client is not looked at again. The columns `clientName` / `clientPhone` stay, read by nothing.
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -444,7 +444,9 @@ function visitorsToClients(db) {
       const candidates = everyone.all();
 
       let clientId = null;
-      if (email) {
+      const saleClient = sale && sale.clientId ? db.prepare(`SELECT id FROM clients WHERE id = ? ${notPassage}`).get(sale.clientId) : null;
+      if (saleClient) clientId = saleClient.id;
+      if (!clientId && email) {
         const byEmail = candidates.filter((c) => String(c.email || '').trim().toLowerCase() === email.toLowerCase());
         if (byEmail.length === 1) clientId = byEmail[0].id;
       }

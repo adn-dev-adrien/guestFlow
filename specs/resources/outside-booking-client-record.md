@@ -112,7 +112,8 @@ data already stored.
 14. **A one-time migration gives every outside visitor a client.** Idempotent, in the plugin's
     `migrations.js`, inside one transaction. For each booking with `reservationId IS NULL AND clientId
     IS NULL`:
-    - e-mail = the `customerEmail` of its sale (`saleRef = 'standalone:<id>'`) when there is one;
+    - the client of its sale (`saleRef = 'standalone:<id>'`), when it is a real client (not « Passage »), is linked first — a sale on a client already says who the guest is, even when two clients share an e-mail;
+    - otherwise e-mail = the `customerEmail` of that sale when there is one;
     - an existing, non-« Passage » client with that e-mail (exactly one) → linked;
     - otherwise a client is created: name split as rule 11 (an empty name gives the last name
       « Client séance n° <id> »), `clientPhone`, the e-mail when known;
