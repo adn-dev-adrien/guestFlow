@@ -81,7 +81,7 @@ table{border-collapse:collapse;width:100%;font-size:.9rem}td,th{text-align:left;
     </ul>
     <h2 style="margin-top:16px">Ce qu'on propose</h2>
     <ul class="tight">
-      <li>Un bouton <b>« Envoyer par e-mail »</b> dans les deux dialogues QR, envoi en un clic à l'adresse du client.</li>
+      <li>Un seul bloc « application » partagé par le séjour et le bain, avec les mêmes boutons (Partager, Ouvrir, Régénérer, <b>Envoyer par e-mail</b>), dans le QR de la fiche et dans les deux sas d'arrivée (une étape « Mon bain » apparaît dans le sas du bain).</li>
       <li>Un nouveau modèle <b>« Lien de l'application »</b> (FR / EN), modifiable dans Modèles, valable pour un séjour comme pour un bain.</li>
       <li>L'envoi apparaît dans l'historique des mails de la fiche, comme les autres.</li>
     </ul>
@@ -99,11 +99,11 @@ table{border-collapse:collapse;width:100%;font-size:.9rem}td,th{text-align:left;
 
 <section>
   <h2>Le dialogue, à manipuler</h2>
-  <p class="mut small">Le bouton nouveau est encadré en pointillés. Changez de fiche, retirez l'adresse, provoquez un échec : l'écran répond.</p>
+  <p class="mut small">Un seul composant pour le séjour et le bain, au même endroit dans la fiche et dans les deux sas : mêmes boutons partout. Le bouton nouveau est encadré en pointillés. Changez de fiche, retirez l'adresse, provoquez un échec : l'écran répond.</p>
   <div class="ctrls">
     <div class="seg" role="group" aria-label="Fiche">
-      <button aria-pressed="true" data-k="kind" data-v="stay">Fiche séjour</button>
-      <button aria-pressed="false" data-k="kind" data-v="bath">Fiche passage (bain)</button>
+      <button aria-pressed="true" data-k="kind" data-v="stay">Séjour</button>
+      <button aria-pressed="false" data-k="kind" data-v="bath">Bain</button>
     </div>
     <div class="seg" role="group" aria-label="Cas">
       <button aria-pressed="true" data-k="case" data-v="ok">Adresse connue</button>
@@ -111,9 +111,9 @@ table{border-collapse:collapse;width:100%;font-size:.9rem}td,th{text-align:left;
       <button aria-pressed="false" data-k="case" data-v="off">Modèle désactivé</button>
       <button aria-pressed="false" data-k="case" data-v="smtp">Échec d'envoi</button>
     </div>
-    <div class="seg" role="group" aria-label="Q1 côté bain">
-      <button aria-pressed="true" data-k="q1" data-v="replace">Bain : remplacer la confirmation</button>
-      <button aria-pressed="false" data-k="q1" data-v="both">Bain : garder les deux</button>
+    <div class="seg" role="group" aria-label="Où">
+      <button aria-pressed="true" data-k="where" data-v="fiche">QR de la fiche</button>
+      <button aria-pressed="false" data-k="where" data-v="sas">Sas d’arrivée</button>
     </div>
     <div class="seg" role="group" aria-label="Q3">
       <button aria-pressed="true" data-k="q3" data-v="direct">Envoi direct</button>
@@ -162,7 +162,7 @@ table{border-collapse:collapse;width:100%;font-size:.9rem}td,th{text-align:left;
 </main>
 
 <script>
-const S={kind:'stay',case:'ok',q1:'replace',q3:'direct',lang:'fr',ver:'A',sent:null,busy:false,err:null,asking:false};
+const S={where:'fiche',kind:'stay',case:'ok',q1:'replace',q3:'direct',lang:'fr',ver:'A',sent:null,busy:false,err:null,asking:false};
 const ADDR='marie.dupont@example.com';
 const ICON={
   mail:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>',
@@ -187,11 +187,10 @@ function sendBtn(){
   return h+'</div>';}
 function render(){
   const stay=S.kind==='stay';
-  let h=`<div class="dlg" role="dialog" aria-label="Dialogue QR"><div class="hd">${stay?'QR Code de l’application « Mon Séjour »':'Lien Mon bain'}</div><div class="bd">`;
+  const sas=S.where==='sas';let h=`<div class="dlg" role="dialog" aria-label="Dialogue QR"><div class="hd">${sas?(stay?'Sas d’arrivée · QR Code de l’application « Mon Séjour »':'Sas d’arrivée · QR Code de l’application « Mon bain »'):(stay?'QR Code de l’application « Mon Séjour »':'Lien Mon bain')}</div><div class="bd">`;
   h+=`<div>${stay?'Commander le petit déjeuner, les repas et les boissons, piloter le portail et la domotique.':'La séance, le portail, les infos pratiques et la boutique du bain, dans une application rien que pour ce client.'}</div>`;
   h+=qr();
-  h+=`<div class="row">${stay?`<button class="btn fill">${ICON.share}Partager</button><button class="btn">${ICON.open}Ouvrir</button><button class="btn">${ICON.renew}Régénérer le lien</button>`:`<button class="btn fill">${ICON.copy}Copier le lien</button><button class="btn">${ICON.renew}Régénérer le lien</button>`}</div>`;
-  if(!stay&&S.q1==='both')h+=`<button class="btn">${ICON.mail}Envoyer la confirmation</button>`;
+  h+=`<div class="row"><button class="btn fill">${ICON.share}Partager</button><button class="btn">${ICON.open}Ouvrir</button><button class="btn">${ICON.renew}Régénérer le lien</button></div>`;
   h+=sendBtn();
   h+=`</div><div class="ft"><button class="btn txt">Fermer</button></div></div>`;
   if(S.asking)h+=`<div class="dlg" style="margin-top:12px;max-width:360px"><div class="hd">Envoyer le lien ?</div><div class="bd" style="align-items:flex-start;text-align:left">Le lien de l’application part à ${ADDR}.</div><div class="ft" style="gap:8px"><button class="btn txt" id="no">Annuler</button><button class="btn fill" id="yes">Envoyer</button></div></div>`;
@@ -246,8 +245,8 @@ function renderMail(){const t=T[S.ver][S.lang];const u=URL_[S.kind];
   document.getElementById('mail').innerHTML=`<div class="meta"><b>${S.lang==='fr'?'Objet':'Subject'} :</b> ${t.s}<br><span class="mut">${S.lang==='fr'?'À':'To'} : ${ADDR}</span></div><div class="body">${t.b.replace('{{url}}',`<a href="#" onclick="return false">${u}</a>`)}</div>`;}
 document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{const k=b.dataset.k;S[k]=b.dataset.v;
   b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));
-  if(['kind','case','q1','q3'].includes(k)){S.sent=null;S.err=null;S.asking=false;}
-  if(k==='q1'||k==='q3'||k==='ver'){const map={q1:{replace:0,both:1},q3:{direct:0,confirm:1},ver:{A:0,B:1}};const name=k==='ver'?'q4':k;document.querySelectorAll(`input[name=${name}]`)[map[k][b.dataset.v]].checked=true;summary();}
+  if(['kind','where','case','q3'].includes(k)){S.sent=null;S.err=null;S.asking=false;}
+  if(k==='q3'||k==='ver'){const map={q3:{direct:0,confirm:1},ver:{A:0,B:1}};const name=k==='ver'?'q4':k;document.querySelectorAll(`input[name=${name}]`)[map[k][b.dataset.v]].checked=true;summary();}
   render();});
 function summary(){const f=new FormData(document.getElementById('qs'));const n=document.getElementById('note').value.trim();
   document.getElementById('out').value=`Spec « Envoyer le lien de l'application par e-mail » — mes choix :

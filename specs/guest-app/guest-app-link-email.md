@@ -40,12 +40,17 @@ e-mail history like every other guest mail.
 2. **`{{appUrl}}`.** A token for this template only: the stay's « Mon séjour » link for a reservation, the
    session's « Mon bain » link for an outside booking. Same link as the QR shows at that moment (a regenerated link
    is the new one). `{{clientFirstName}}` is available as everywhere.
-3. **Stay fiche.** `StayAppQrDialog` gains « Envoyer par e-mail » (outlined, mail icon) under the QR's actions.
-   It sends to the reservation's client address, in the client's mail language. The same button is in the arrival
-   SAS's « Mon séjour » step (`StayAppQr` renders it in both places; Q2).
-4. **Bath fiche.** `BathLinkDialog`: « Envoyer la confirmation » is replaced by the same « Envoyer par e-mail »,
-   sending `guest_app_link` with the session link (Q1). The full confirmation stays re-sendable from the
-   e-mail history (« Renvoyer », specs/emails/outside-stay-email-log.md rule 9).
+3. **One block, four places, the same buttons.** The app-link block — the line saying what the app is for, the
+   QR, then « Partager » (native share sheet, else « Copier le lien »), « Ouvrir », « Régénérer le lien » (confirmed
+   first) and « Envoyer par e-mail » — is ONE shared component, identical for a stay and a bath (asked 2026-12-10).
+   It appears in: the stay fiche's QR dialog, the stay arrival SAS's « Mon séjour » step, the « Passage » fiche's
+   « Lien Mon bain » dialog, and a new « Mon bain » step of the bath arrival SAS (right after « Arrivée », shown only
+   when the session has a link). Only the words (lead line, share text) and the link differ. Mails go to the
+   reservation's / booking's client address, in the client's mail language.
+4. **Bath.** « Envoyer la confirmation » disappears from the bath dialog (Q1): its « Envoyer par e-mail » sends
+   `guest_app_link` with the session link. The full confirmation stays re-sendable from the e-mail history
+   (« Renvoyer », specs/emails/outside-stay-email-log.md rule 9). The bath dialog gains « Partager » and « Ouvrir »
+   like the stay.
 5. **Sending.** A click first asks « Envoyer le lien ? » — « Le lien de l'application part à <address>. »,
    Annuler / Envoyer (`useAppDialogs().confirm`, Q3). On Envoyer the button shows its spinner, then the dialog says
    « Lien envoyé à <address>. ». Sending again sends again (no « already sent » guard: re-sending the link is the
@@ -83,15 +88,18 @@ the gate; the owner edits the template (rule 1).
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `plugins/guest-app/` | `SendAppLinkButton.jsx` | C | The button + its spinner, success line and refusal line; used by both dialogs |
-| `plugins/guest-app/` | `SasStayAppStep.jsx` (`StayAppQr`) | T | Renders `SendAppLinkButton` (fiche dialog and arrival SAS step) |
-| `plugins/guest-app/` | `BathLinkDialog.jsx` | T | Replaces « Envoyer la confirmation » by `SendAppLinkButton` |
+| `plugins/guest-app/` | `AppLinkPanel.jsx` | C | The shared block (lead, QR, Partager/Copier, Ouvrir, Régénérer, Envoyer par e-mail) driven by a link `source` |
+| `plugins/guest-app/` | `appLinkSources.js` | C | `stayLinkSource(reservationId)`, `bathLinkSource(bookingId)`: load / regenerate / send + their words |
+| `plugins/guest-app/` | `StayAppQrDialog.jsx`, `SasStayAppStep.jsx` | T | Render `AppLinkPanel` with the stay source (SAS keeps « QR du portail seul ») |
+| `plugins/guest-app/` | `BathLinkDialog.jsx` | T | A `FormDialog` around `AppLinkPanel` with the bath source |
+| `plugins/guest-app/` | `index.js` | T | Fills the bath arrival SAS slot with the « Mon bain » step |
+| `plugins/hourly-resources/` | `ResourceArrivalDialog.jsx` | T | Renders the steps plugins contribute to its new slot, after « Arrivée » |
 | `plugins/guest-app/` | `guestAppApi.js` | T | `sendStayLink(id)`, `sendBathLink(bookingId)` |
 
 | Category | Components | Notes |
 |---|---|---|
 | **Consumed** | `FormDialog`, MUI `Button`, `Alert` | |
-| **Specific** | `SendAppLinkButton` | Plugin-local: shared by the two guest-app dialogs, meaningless elsewhere |
+| **Specific** | `AppLinkPanel` | Plugin-local (guest-app): one component for every app link, stay or bath; meaningless outside the guest app |
 
 ### 4.3 API contract
 
@@ -109,9 +117,9 @@ No schema change. One seeded row in `email_templates` (`stableKey = 'guest_app_l
 
 ## 6. UI / UX
 
-See the summary (`docs/specs/2026-12-10-guest-app-link-email.html`). Button order in the stay dialog: Partager,
-Ouvrir, Régénérer le lien, then « Envoyer par e-mail » on its own line, full width on xs (thumb rule). Success and
-refusal lines sit under the button. Mobile: the dialogs are already full-screen on xs.
+See the summary (`docs/specs/2026-12-10-guest-app-link-email.html`). Same block everywhere: lead line, QR, then
+one row « Partager » · « Ouvrir » · « Régénérer le lien », then « Envoyer par e-mail » on its own line, full width
+on xs (thumb rule). Success and refusal lines sit under it. Mobile: dialogs and SAS are already full-screen on xs.
 
 ### Default text
 
@@ -167,3 +175,4 @@ None open. Resolved 2026-12-10 (Adrien):
 - **Q2** Arrival SAS step → the **same button** is there too (rule 3).
 - **Q3** Click → **confirmation naming the address first** (rule 5).
 - **Q4** Default text → **version A** (§6).
+- Added 2026-12-10: stay and bath share **one component and the same buttons** in the fiche dialogs and both arrival SAS (rule 3).
