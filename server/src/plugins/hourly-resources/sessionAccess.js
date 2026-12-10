@@ -16,6 +16,7 @@
 const sdk = require('../sdk');
 const { toMinutes } = require('./hourlyPricing');
 const { sessionRefOf } = require('./visitModel');
+const { isPlaceholderName } = require('./clientNames');
 
 const { wallClockToDate } = sdk.coreModule('stayWindow');
 
@@ -40,9 +41,15 @@ function createSessionAccess({
 }) {
   const clockOf = (at) => (at instanceof Date ? at : now());
 
-  const SELECT = `SELECT b.id, b.resourceId, b.date, b.startTime, b.endTime, b.people, c.firstName AS clientFirstName, b.ignitionDoneAt, b.arrivedAt, b.saleRef, r.name AS resourceName, c.email AS clientEmail, c.emailLanguage AS clientLanguage
+  const SELECT = `SELECT b.id, b.resourceId, b.date, b.startTime, b.endTime, b.people, c.firstName AS clientFirstName, c.lastName AS clientLastName, b.ignitionDoneAt, b.arrivedAt, b.saleRef, r.name AS resourceName, c.email AS clientEmail, c.emailLanguage AS clientLanguage
     FROM resource_bookings b JOIN resources r ON r.id = b.resourceId LEFT JOIN clients c ON c.id = b.clientId`;
 
+  // A client with no first name is greeted by its last name; a stored placeholder (clientNames.isPlaceholderName) greets nobody.
+  const greetingNameOf = (row) => {
+    const first = String(row.clientFirstName || '').trim();
+    const last = String(row.clientLastName || '').trim();
+    return first || (isPlaceholderName(last) ? '' : last);
+  };
   const view = (row) => ({
     bookingId: Number(row.id),
     resourceId: Number(row.resourceId),
@@ -51,7 +58,7 @@ function createSessionAccess({
     start: row.startTime,
     end: row.endTime,
     people: row.people === null || row.people === undefined ? null : Number(row.people),
-    firstName: String(row.clientFirstName || '').trim(),
+    firstName: greetingNameOf(row),
     clientEmail: row.clientEmail ? String(row.clientEmail).trim() : '',
     language: row.clientLanguage === 'en' ? 'en' : 'fr',
     ignitionDoneAt: row.ignitionDoneAt || null,
