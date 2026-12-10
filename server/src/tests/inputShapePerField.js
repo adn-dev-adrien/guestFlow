@@ -4,7 +4,6 @@
 // Four files at a time (server-test-isolation rule 24) the stay half took 37 to 63 s on CI, most of it in one row: the
 // whole reservation (`PUT /api/reservations/:id`, ≈400 fields). That row has two files of its own, each fuzzing it with
 // a part of the values.
-const test = require('node:test');
 const assert = require('node:assert/strict');
 const { startApp } = require('./inputShapeApp');
 const { baselines, fuzzRow, junkScanner } = require('./inputShapeBaselines');
@@ -19,22 +18,24 @@ const routeOf = (row) => (typeof row[1] === 'string' ? row[1] : '');
 const isStayRow = (row) => !routeOf(row) || STAY_PREFIXES.some((p) => routeOf(row) === p || routeOf(row).startsWith(`${p}/`));
 const isWholeReservationRow = (row) => row[0] === 'PUT' && /^\/api\/reservations\/\d+$/.test(routeOf(row));
 
+// Returns the hooks and the body of the test; each file declares them itself, because the per-file cap keys a test by the
+// module that calls `test()` (server-test-isolation rule 27, 2026-12-10).
 function perFieldSuite({ part, minRequests, values = VALUES }) {
   const state = {};
-  test.before(async () => {
+  const before = async () => {
     state.app = await startApp();
     state.admin = await state.app.login('admin@shape.test');
     state.active = await state.app.activatePlugins(state.admin, PLUGINS);
     const { rows } = await baselines(state.app, state.admin, state.active);
     state.rows = rows.filter(([, , , options = {}]) => !options.plugin || state.active.has(options.plugin)).filter(part);
     state.scanner = junkScanner(state.app.dbPath);
-  });
-  test.after(async () => {
+  };
+  const after = async () => {
     if (state.scanner) state.scanner.close();
     if (state.app) await state.app.stop();
-  });
+  };
 
-  test('rule 68 — every baseline is accepted or stops only at the state it names', async () => {
+  const body = async () => {
     const failures = [];
     const dead = [];
     let requests = 0;
@@ -47,8 +48,8 @@ function perFieldSuite({ part, minRequests, values = VALUES }) {
     assert.ok(requests > minRequests, `${requests} requests`);
     assert.deepEqual(dead, []);
     assert.deepEqual([...new Set(failures)], []);
-  });
-  return state;
+  };
+  return { state, before, after, body };
 }
 
 module.exports = { perFieldSuite, isStayRow, isWholeReservationRow, STAY_PREFIXES, VALUES };

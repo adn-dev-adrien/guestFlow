@@ -2,6 +2,11 @@
 // (`PUT /api/reservations/:id`) with the last two values (1e308, `null`); input-shape-per-field-reservation-a
 // sends the others. The row alone is most of the stays' fuzz: split so that, four files at a time, each file stays far
 // under npm test's per-file cap (server-test-isolation rules 15 and 24).
+const test = require('node:test');
 const { perFieldSuite, isWholeReservationRow, VALUES } = require('./inputShapePerField');
 
-perFieldSuite({ part: isWholeReservationRow, values: VALUES.slice(3), minRequests: 600 });
+const suite = perFieldSuite({ part: isWholeReservationRow, values: VALUES.slice(3), minRequests: 600 });
+
+test.before(suite.before);
+test.after(suite.after);
+test('rule 68 — every baseline is accepted or stops only at the state it names', suite.body);
