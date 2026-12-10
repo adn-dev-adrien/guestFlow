@@ -40,7 +40,14 @@ function createController({
     ? { ...arrivalSasOf(booking, Boolean(req) && isReceptionOnly(req.user), now()), ...departureSasOf(booking, Boolean(req) && isReceptionOnly(req.user), now()) }
     : {});
   const withActions = (booking, req) => (booking && booking.kind === 'booking' ? { ...booking, actions: actionsOf(booking, req), ...sasOf(booking, req) } : booking);
-  const withReady = (booking, req = null) => (booking ? { ...(invoicing ? invoicing().decorate(booking) : booking), invoiceReady: invoiceReady(), actions: actionsOf(booking, req), ...sasOf(booking, req) } : booking);
+  // Rule 10 of specs/emails/stay-confirmation-calendar-invitation.md — the delete confirmation shows its « Prévenir le client par email » box only when the server offers the notice.
+  const cancellationMailOf = (booking) => {
+    const notice = cancellation && booking.kind === 'booking' ? cancellation(Number(booking.id)) : null;
+    return { offered: Boolean(notice), to: notice ? notice.to : '' };
+  };
+  const withReady = (booking, req = null) => (booking ? {
+    ...(invoicing ? invoicing().decorate(booking) : booking), invoiceReady: invoiceReady(), actions: actionsOf(booking, req), ...sasOf(booking, req), cancellationMail: cancellationMailOf(booking),
+  } : booking);
   const fail = (res, result) => res.status(result.status).json({ error: result.error, ...(result.code ? { code: result.code } : {}), ...(result.field ? { field: result.field } : {}) });
 
   function planningEvents(req, res) {
@@ -87,9 +94,7 @@ function createController({
   function getOne(req, res) {
     const booking = model().findById(req.params.id);
     if (!booking) return res.status(404).json({ error: 'Non trouvée' });
-    // Rule 10 of specs/emails/stay-confirmation-calendar-invitation.md — the delete confirmation shows its « Prévenir le client par email » box only when the server offers the notice.
-    const notice = cancellation ? cancellation(Number(booking.id)) : null;
-    return res.json({ ...withReady(booking, req), cancellationMail: { offered: Boolean(notice), to: notice ? notice.to : '' } });
+    return res.json(withReady(booking, req));
   }
 
   // Rules 2, 5 — the equipment per person of the resource a booking draft names: null when it has none (every rule below is then inert).

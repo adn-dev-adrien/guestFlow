@@ -74,7 +74,7 @@ function createContext(id, {
   // the CORE builds the calendar invitation (`utils/sessionInvitation`: hours in Europe/Paris, the house's address and GPS position, the reminder, the stable `uid`) from those facts and the facts the
   // mail was rendered with, and sends it with the mail (`text/calendar; method=REQUEST` + the .ics attachment). Absent → no invitation, as before. May be a function `(usedLang) => invitation`,
   // like `vars`: the resource's name is said in the language the mail really leaves in.
-  // SDK 2.72.0 (specs/emails/stay-confirmation-calendar-invitation.md rules 9-10) — `invitation: { …, cancel: true, confirmationMailKey }` takes the event of that confirmation back (same `uid`, `METHOD:CANCEL`,
+  // SDK 2.73.0 (specs/emails/stay-confirmation-calendar-invitation.md rules 9-10) — `invitation: { …, cancel: true, confirmationMailKey }` takes the event of that confirmation back (same `uid`, `METHOD:CANCEL`,
   // SEQUENCE above every request sent), and `ctx.mail.sentCount(mailKey)` tells how many times a recorded message was sent (0 = never): a plugin offers a cancellation notice only once a confirmation left.
   // `sendTemplate({ stableKey, to, lang, vars, flags, attachments, record, key, onEnglishMissing, invitation })` renders the stored template of the plugin (`PLUGIN_OF_TEMPLATE`) — the plugin states the
   // facts, the core owns the words — and sends it as a letter: → `{ messageId, sent: true, lang }`, `{ sent: false, skipped: 'disabled' }` when the operator switched the template off (nothing is recorded),
@@ -140,7 +140,7 @@ function createContext(id, {
     if (rendered.englishMissing && onEnglishMissing === 'refuse') throw Object.assign(new Error('ENGLISH_VERSION_MISSING'), { code: 'ENGLISH_VERSION_MISSING' });
     // Rules 8-12 — built for the side the mail really leaves in, from the very facts it was rendered with.
     // A re-sent confirmation moves the SAME event: its SEQUENCE is the number of earlier sent rows of the message (RFC 5546 §2.1.4), 0 on the first send.
-    // SDK 2.72.0 (specs/emails/stay-confirmation-calendar-invitation.md rule 9) — `cancel: true` takes the event of a confirmation back (`METHOD:CANCEL`, same `uid`): its SEQUENCE is the number of
+    // SDK 2.73.0 (specs/emails/stay-confirmation-calendar-invitation.md rule 9) — `cancel: true` takes the event of a confirmation back (`METHOD:CANCEL`, same `uid`): its SEQUENCE is the number of
     // confirmations sent, read from the `confirmationMailKey` it names (the cancellation's own `mailKey` is another message).
     const { cancel = false, confirmationMailKey = null, ...invitationEvent } = (typeof invitation === 'function' ? invitation(rendered.lang) : invitation) || {};
     const invitationFacts = invitation ? invitationEvent : null;

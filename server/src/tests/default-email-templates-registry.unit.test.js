@@ -17,7 +17,7 @@ const { buildContext } = require('../utils/emailContextBuilder');
 const { AUTOMATIC_KEYS, OUTSIDE_STAY_TEMPLATE_KEYS } = require('../utils/outsideMailTemplates');
 
 // The e-mails of no stay read no stay: their names come from their sender (a plugin states the facts) and are pinned by their own suite (outside-stay-email-templates.unit.test.js).
-const OF_NO_STAY = new Set(OUTSIDE_STAY_TEMPLATE_KEYS.filter((key) => AUTOMATIC_KEYS.includes(key) || key === 'voucher_payment_link' || key === 'outside_invoice'));
+const OF_NO_STAY = new Set(OUTSIDE_STAY_TEMPLATE_KEYS.filter((key) => AUTOMATIC_KEYS.includes(key) || key === 'voucher_payment_link' || key === 'outside_invoice' || key === 'session_cancellation_notice'));
 
 // Build the canonical context against an empty input — the var KEYS are stable regardless of
 // values, which is what we need for the "is this token supported?" check.
