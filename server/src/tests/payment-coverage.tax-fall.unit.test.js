@@ -6,9 +6,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { PCT } = require('./touristTaxLoopFixture');
 const {
-  NO_ACOMPTE, PLATFORM, S, C, fiche, put, pay, storedEndOfStayPaid,
-} = require('../plugins/accounting-export/tests/journalFixture');
-const { ficheView } = require('./moneyLedgerFixture');
+  NO_ACOMPTE, PLATFORM, S, C, fiche, put, pay, storedEndOfStayPaid, ficheView,
+} = require('./moneyLedgerFixture');
 const { coverageOf } = require('../utils/paymentCoverage');
 
 const chipsOf = (id) => ficheView(id).storedSummary.payments.map((p) => [p.label, p.amountCents]);
