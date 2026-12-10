@@ -8,6 +8,7 @@
  */
 
 const { bookedShareOf } = require('./accounting/settlementBookShare');
+const { parseParts } = require('./paymentTenders');
 const { toCents: cents } = require('./pricing/money');
 
 const nz = (value) => (value == null ? 0 : Number(value));
@@ -19,11 +20,19 @@ function soldeBooksShareOf(row, settlements) {
   return Number.isFinite(share) ? Math.min(1, Math.max(0, share)) : 1;
 }
 
-/** The same, reading the stay's settlements (a schema without them reads 1). */
+/** The same, reading the stay's settlements and their tenders (a schema without them reads 1). */
 function soldeBooksShare(db, row) {
   if (Number(row.balancePaidCash || 0) === 1) return 0;
   let settlements = [];
-  try { settlements = require('../models/paymentSettlementsModel').buildModel(db).listFor(row.id); } catch { settlements = []; }
+  try {
+    const tenders = db.prepare(`SELECT settlementId, method, amountCents, internal, source, ref, label FROM payment_tenders
+      WHERE settlementId IN (SELECT id FROM payment_settlements WHERE reservationId = ?) ORDER BY settlementId, position`).all(Number(row.id));
+    settlements = db.prepare('SELECT * FROM payment_settlements WHERE reservationId = ? ORDER BY id').all(Number(row.id)).map((s) => ({
+      ...s,
+      parts: parseParts(s.parts),
+      tenders: tenders.filter((t) => t.settlementId === s.id).map(({ settlementId, ...t }) => ({ ...t, internal: Number(t.internal) })),
+    }));
+  } catch { settlements = []; }
   return soldeBooksShareOf(row, settlements);
 }
 
