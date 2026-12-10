@@ -22,8 +22,12 @@ Arguments: $ARGUMENTS
 - **Owner's rules (Adrien):** a recap TABLE per round by sector (high / medium / low / state); every decision through
   `AskUserQuestion` (recommended option first), grouped, never in prose; concise progress lines, no narration; tokens
   spent on speed inside the decided scope, never on widening it; a slice with no finding is never relaunched; stop at
-  the first round with no high/medium and no regression, cap **3 rounds**; one PR per round from the integration
-  branch; Claude squash-merges on green CI (never `--admin`, never a force-push); no release cut by the loop.
+  the first round with no high/medium and no regression, cap **given by the owner** (3 by default; loop 2 of 2026-12 had 6
+  and the owner stopped it after round 4 — a stop request means: finish every fix of the running round, verify, PR,
+  then stop, never leave a round half-merged); one PR per round from the integration
+  branch; Claude squash-merges only once every check is REPORTED and green (14 expected: wait until `gh pr checks` lists
+  them, then `--watch --fail-fast` unpiped, then re-read before `gh pr merge --squash`; « no check reported » is NOT
+  green; never `--admin`, never a force-push); no release cut by the loop.
 - **Never touch the owner's main checkout** (another session works there): everything happens in worktrees under
   `$WT=…/guestflow-dev/worktrees`. Never `git add -A`. Commits carry the owner's identity only, no `Co-Authored-By`.
 - Agents: « Lance les suites de tests au premier plan, une à la fois, avec un timeout et une sortie filtrée (totaux
@@ -43,7 +47,10 @@ Arguments: $ARGUMENTS
    reservations-calendar-sas, privatization (composed stays), hourly-resources, emails, guest-app-stay,
    guest-app-bath-demo, guest-app-maps-sw, studio, plugins-misc (package hygiene incl. every manifest), site
    (WordPress connector + live site read-only, never submit / buy / book), suites-ci (the only one allowed to run full
-   suites). Write `SCOPE.md` as `references/SCOPE-example-2026-12.md`: per slice, the PR numbers and paths it owns,
+  suites), and — **permanent since 2026-12-10 (owner's rule)** — `accounting-export` (the accountant's export and the
+  books confronted with the fiches, the stored schedules, the journal, the CSV and the declaration on seeded data of
+  every shape) and `tourist-tax` (the tax across every layer: fiche = SAS = J-2 mail = schedule = 46710000 = report =
+  CSV = declaration). Both found HIGH money findings in two consecutive rounds: never drop them. Write `SCOPE.md` as `references/SCOPE-example-2026-12.md`: per slice, the PR numbers and paths it owns,
    the boundaries, the « seen outside my slice » rule.
 3. Integration branch: `git branch loop/integration origin/master`, worktree `$WT/gf-loop-integ`, `npm ci` at root,
    `server/`, `client/`, both guest-app apps, control-plane server/client (one background command). Push the branch.
@@ -60,7 +67,10 @@ Arguments: $ARGUMENTS
 - Each report: previous findings re-proved (round ≥ 2), findings as families with repro + one root fix + test + spec,
   « checked and sound », « seen outside my slice » (route those to the owning slice's fixer).
 - `suites-ci`: full suites once per round on a detached copy of the integration head; classify REAL / FLAKY / ENV;
-  time-shifted runs (year end, DST, month ends); one-test-file-per-subject check.
+  time-shifted runs (year end, DST, month ends); one-test-file-per-subject check; read the CI job timings of the
+  latest master run (the runner is ~4× slower than the Mac: a 15 s file is 60 s there, over the per-file cap).
+- Browser: each auditor drives its OWN headless Chromium (node + the repo's playwright) in an isolated context or
+  probes over HTTP; the Playwright MCP browser is shared and must not be used by 13 agents at once.
 
 ## 3. Fix per slice (Workflow `scripts/loop-fix.js`)
 - `Workflow({ scriptPath: scripts/loop-fix.js, args: { slice, round, ids, decisions, port, loopDir: $LOOP,
@@ -68,8 +78,12 @@ Arguments: $ARGUMENTS
   (re-runs every repro, hunts regressions) → at most one refix pass → verdict. `ids` carries the exact findings and
   the fix the triage chose (one place, failing-first test, spec rule, plugin bump); findings that wait for the owner
   are named as NOT yours. Group small slices into one fixer when they share files (e.g. `r2-guest-app`).
-- Not ok after two passes? Launch a new workflow pass with the verifier's precise list (same branch, « do not
-  recreate »), or fix the two-line leftovers yourself. The 2026-12 loop needed up to 4 passes on one money finding:
+- Every fixer brief ends with « Run `npm run prepush -- --base origin/loop/integration` before hand-back » (in
+  FIX-BRIEF): it catches the plugin bump, the SDK line and the meta tests before the verifier does.
+- Not ok after two passes? Launch `scripts/loop-refix.js` (same branch, « do not recreate », the verifier's precise
+  list as `issues`), or fix the two-line leftovers yourself. When a fixer REBASED its branch and the harness refused
+  the force-push, merge the LOCAL branch from its worktree into the integration worktree (`git merge fix/loop-<slice>`,
+  same repo): no force-push is ever needed. The 2026-12 loop needed up to 4 passes on one money finding:
   acceptable when each pass is a precise verifier list, not a re-audit.
 - Verified → `git -C gf-loop-integ merge --no-ff origin/fix/loop-<slice>`; manifest conflicts (every slice bumps
   the same plugins) → `scripts/resolve-manifest.py <files>` (max version, union of changelog entries, higher SDK
@@ -117,4 +131,13 @@ Arguments: $ARGUMENTS
   `check-spec-coverage` refuses them.
 - A test or spec cited by code must be `Implemented`; a phased spec is marked Implemented for its delivered phase.
 - No `timeout` binary on macOS: rely on `--test-timeout`, never `timeout 600 node …` (it silently prints nothing).
+- zsh: a glob with no match ABORTS the whole command line (then `node --test` with no file runs the WHOLE suite and
+  picks the vitest files up as failures); an unquoted `$VAR` is not word-split (`${=VAR}`); `$r:server` is a modifier.
+  Never pipe a gate into `| tail -1`: the exit code is lost (two red integration pushes in loop 2).
+- Meeting points are where the regressions hide: `no-duplicate-formulas` caught two formula copies written by two
+  fixers (refund SUM, rounding) only at integration; the round-N+1 auditors must re-prove the round-N fixes on the
+  merged tree. Grouped fixers (one branch for the slices that share a plugin: guest-app = stay + maps-sw + bath-demo
+  + studio; reservations + emails; misc = suites-ci + plugins-misc) avoid most manifest conflicts.
+- Date time bombs: the suites-ci auditor runs the server suite at a shifted clock (12-20, 12-31 23:30, 01-04) — loop 2
+  round 4 found two tests that would have gone red on 2026-12-20 and 26–31 December.
 - Keep the owner informed with one line per event and the table per round; ask nothing in prose.
