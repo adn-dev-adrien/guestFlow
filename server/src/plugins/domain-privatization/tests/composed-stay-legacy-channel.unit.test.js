@@ -9,6 +9,7 @@ if (requirePlugins(['domain-privatization'])) {
   const devisModel = require('../../../models/devisModel');
   const staySeams = require('../../../utils/staySeams');
   const { datesTakenRefusal } = require('../../../utils/datesTaken');
+  const { applyPaidEffect } = require('../../../utils/paymentPollRunner');
   const publicDevisPaymentLink = require('../../../utils/publicDevisPaymentLink');
 
   const { db } = fx;
@@ -17,20 +18,33 @@ if (requirePlugins(['domain-privatization'])) {
     db.prepare("INSERT OR IGNORE INTO platforms (name, collectsTouristTax, touristTaxRemittedByPlatform, platformTakesDeposit) VALUES ('CanalLegacy', 1, 0, 0)").run();
   });
 
+  let offset = 420;
   const legacyDevis = () => {
-    const made = devisModel.create(fx.body({ kind: 'devis', startDate: fx.inDays(420), endDate: fx.inDays(422) }));
+    offset += 5;
+    const made = devisModel.create(fx.body({ kind: 'devis', startDate: fx.inDays(offset), endDate: fx.inDays(offset + 2) }));
     assert.equal(made.status, 201, JSON.stringify(made));
     db.prepare("UPDATE reservations SET platform = 'CanalLegacy' WHERE id = ?").run(made.data.id);
     return made.data.id;
   };
 
-  test('rule 4 — the conversion refuses a legacy composed devis on a channel, with and without allowConflict', () => {
+  test('rule 4 — a manual conversion refuses a legacy composed devis on a channel; the paid-link path converts it (the money is in)', () => {
+    const refusedId = legacyDevis();
+    const refused = devisModel.convertToReservation(refusedId, {});
+    assert.equal(refused.status, 400, JSON.stringify(refused));
+    assert.equal(refused.code, 'COMPOSED_STAY_DIRECT_ONLY');
+    const paidId = legacyDevis();
+    const paid = devisModel.convertToReservation(paidId, { allowConflict: true });
+    assert.ok(!paid.error, JSON.stringify(paid));
+    assert.ok(paid.data.reservationId);
+  });
+
+  test('rule 4 — a paid link on such a devis converts the stay (justConverted), never « convert-failed »', () => {
     const id = legacyDevis();
-    for (const options of [{}, { allowConflict: true }]) {
-      const refused = devisModel.convertToReservation(id, options);
-      assert.equal(refused.status, 400, JSON.stringify(refused));
-      assert.equal(refused.code, 'COMPOSED_STAY_DIRECT_ONLY');
-    }
+    const link = { id: 0, type: 'full', reservationId: id, amountCents: 1000, status: 'paid' };
+    const out = applyPaidEffect({ database: db, devisModel, link, checkConflict: () => false });
+    assert.notEqual(out.effect, 'convert-failed', JSON.stringify(out));
+    assert.equal(out.justConverted, true, JSON.stringify(out));
+    assert.ok(out.reservationId);
   });
 
   test('rule 4 — the same devis is never « dates taken » for the payment-link readers', () => {
