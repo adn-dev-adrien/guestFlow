@@ -22,7 +22,7 @@
             },
             {
               "key": "booklet",
-              "label": "Infos pratiques",
+              "label": "Livret",
               "order": 2
             }
           ],
@@ -95,7 +95,7 @@
             },
             {
               "key": "booklet",
-              "label": "Infos pratiques",
+              "label": "Livret",
               "order": 2
             },
             {
@@ -187,7 +187,7 @@
             },
             {
               "key": "booklet",
-              "label": "Infos pratiques",
+              "label": "Livret",
               "order": 2
             }
           ],
@@ -255,7 +255,7 @@
             },
             {
               "key": "booklet",
-              "label": "Infos pratiques",
+              "label": "Livret",
               "order": 2
             },
             {
@@ -338,7 +338,7 @@
           "tiles": [
             {
               "key": "booklet",
-              "label": "Infos pratiques",
+              "label": "Livret",
               "order": 1
             }
           ],
@@ -412,7 +412,7 @@
             },
             {
               "key": "booklet",
-              "label": "Infos pratiques",
+              "label": "Livret",
               "order": 1
             }
           ],

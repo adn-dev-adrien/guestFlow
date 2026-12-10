@@ -11,7 +11,7 @@ const ESTATE = { eyebrow: 'Itinéraire', title: 'Venir au domaine', detail: 'Dom
 
 const bathMe = (over = {}) => demoBathMe({
   demo: undefined,
-  tiles: [{ key: 'shop', label: 'Boutique', order: 0 }, { key: 'booklet', label: 'Infos pratiques', order: 1 }],
+  tiles: [{ key: 'shop', label: 'Boutique', order: 0 }, { key: 'booklet', label: 'Livret', order: 1 }],
   session: { ...CARD, comeToEstate: ESTATE },
   ...over,
 });

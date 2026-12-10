@@ -26,7 +26,7 @@
           },
           {
             "key": "booklet",
-            "label": "Infos pratiques",
+            "label": "Livret",
             "order": 3
           }
         ],
@@ -85,7 +85,7 @@
           },
           {
             "key": "booklet",
-            "label": "Infos pratiques",
+            "label": "Livret",
             "order": 3
           },
           {

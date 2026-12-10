@@ -84,7 +84,7 @@ module.exports = {
         listTitle: 'Livret de {name}',
         newPage: 'Nouvelle page',
         emptyList: 'Aucune page pour l’instant.',
-        emptyPlace: 'Aucune page pour l’instant : le module « Infos pratiques » n’apparaît pas.',
+        emptyPlace: 'Aucune page pour l’instant : le module « Livret » n’apparaît pas.',
         addExisting: 'Ajouter une page existante',
         pickExisting: 'Choisir une page…',
         remove: 'Retirer',
