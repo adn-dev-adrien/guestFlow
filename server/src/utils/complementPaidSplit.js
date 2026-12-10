@@ -288,8 +288,15 @@ function readComplementPaidSplit(row) {
  * Whether the solde's captured contribs describe it as stored (their sum is the encaissement): only then is the tax it froze a figure the books can be
  * settled against (a solde reduced after payment, accounting rule 11, has none).
  */
+/** What the paid solde's contribs add up to, in cents (accommodation, tax and lines), or null when it was never captured. */
+function soldeCapturedCents(db, row) {
+  if (Number(row.balancePaid || 0) !== 1 || row.touristTaxSoldeContribTtc == null || row.accommodationSoldeContribTtc == null) return null;
+  const lines = allLines(db, buildPerLineData(db, row));
+  return cents(nz(row.accommodationSoldeContribTtc) + nz(row.touristTaxSoldeContribTtc) + lines.reduce((sum, line) => sum + nz(line.soldeContribTtc), 0));
+}
+
 function soldeCaptureTrusted(db, row) {
   return soldeFrozenTax(row, allLines(db, buildPerLineData(db, row))) != null;
 }
 
-module.exports = { computeComplementPaidSplit, stampComplementPaidSplit, readComplementPaidSplit, soldeCaptureTrusted };
+module.exports = { computeComplementPaidSplit, stampComplementPaidSplit, readComplementPaidSplit, soldeCaptureTrusted, soldeCapturedCents };

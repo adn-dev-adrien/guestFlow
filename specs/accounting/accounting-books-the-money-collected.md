@@ -367,7 +367,7 @@ options and resources appear once, at their real amount, only when they were rea
     a pre-arrival line re-priced) still say what was collected, only contribs ABOVE it (a solde reduced after payment, rule 11) read the live tax. The rule-9 re-split therefore
     re-cuts brut, commission and revenue only: the June entry keeps its tax whatever the party does afterwards, and the dated fall is the only carrier of the fall (Σ 46710000 = the
     declaration, never booked twice). The dated fall weighs the revenue split the solde was PAID with (`computeBucketTtcsFromContribs`), not the live entry, so a later re-price never
-    re-cuts it. The first save after the install on such a stay writes the fall once (the catch-up) and leaves Σ 46710000 = the declaration.
+    re-cuts it. The first save after the install on a stay that was already right writes nothing: rule 29 records the tax its entry booked as the tax it froze, so June does not move.
     Tests: `plugins/accounting-export/tests/tourist-tax-fall-statement-after-payout`, `platform-added-guests-tourist-tax-books` (rule 17).
 26. **The commission of the solde follows the solde's OWN split** _(loop 2 round 4 third pass, accounting-export-e3, 2026-12-10; amends rule 18)_. A complement paid partly in the caisse
     interne (120 € = 60 € caisse + card) with a solde wholly by card no longer lowers the solde's commission in « Encaissé » (−7,55 / −7,60 / −10,76), the Synthèse, the dashboard rows and
@@ -381,6 +381,13 @@ options and resources appear once, at their real amount, only when they were rea
     is not read as a settled rise (`riseSettledCents`). Idempotent; a caisse-interne refund touches no book; a stay partly collected in the caisse interne keeps the scaled settlement of rule 23 (no whole-night reading to mirror); a stay cancelled afterwards undoes the reduction (its own avoirs reverse the sale). Test: `plugins/accounting-export/tests/tourist-tax-refund-partial-night`.
 28. **What a stay settles of its tax in one day is one entry** _(loop 2 round 4 third pass, accounting-export-e5, 2026-12-10)_. `settleTaxFall` adds a day's amount to the stay's entry already dated
     today (deleted at 0): 3 → 2 → 3 → 2 adults the same day is one entry of 2,40, not three. A day is never in an exported month. Test: `plugins/accounting-export/tests/tourist-tax-fall-same-day`.
+29. **A solde that grew after its payment keeps the tax its entry booked: a one-time recapture** _(loop 2 round 4 fourth pass, accounting-export-e1, 2026-12-10; completes rule 25)_.
+    Before rule 25 a paid solde whose contribs fell short of it (statement typed after the payout, a line re-priced) booked the LIVE tax and followed every party change. Reading its
+    contribs now would move such an exported month (June 46710000 4,80 → 7,20) and book the fall a second time. The migration `solde_tax_recapture_v1`
+    (`utils/soldeTaxRecaptureMigration.js`, once, idempotent) therefore records, on each paid solde that grew (contribs short of it by more than the 2-cent residue), no installment plan,
+    no tax riding the complement and no settled fall, the tax its entry booked (`touristTaxTotal − touristTaxAddedGuestsAmount − acompte contrib`) as `touristTaxSoldeContribTtc`. The
+    entry is byte-identical and the catch-up writes nothing. A solde whose contribs matched (the direct or no-brut shapes holding more than they declare) is not touched: its catch-up is the
+    correct fall. Test: `tests/solde-tax-recapture-migration`.
 
 ---
 

@@ -226,6 +226,7 @@
       "Un solde déjà réglé garde la taxe de séjour qu’il a encaissée, même quand le relevé de la plateforme est saisi après le virement ou qu’une ligne d’avant l’arrivée est rechiffrée : l’écriture du mois ne bouge pas et la baisse de taxe n’est reprise qu’une fois.",
       "La reprise de taxe d’un jour garde la répartition du chiffre d’affaires du moment du règlement ; plusieurs reprises du même jour sur un séjour ne font plus qu’une écriture.",
       "Un remboursement de taxe de séjour qui ne libère pas une nuit entière est passé en réduction du chiffre d’affaires, et quelques centimes déjà repris ne retiennent plus une nuit : le compte de taxe égale la déclaration.",
+      "Un solde dont le montant a grandi après le règlement (relevé saisi après le virement, ligne rechiffrée) garde dans les écritures la taxe de séjour que son écriture comptait : le mois déjà exporté ne bouge pas.",
       "Le plan comptable nomme le compte « Boissons » au lieu de sa clé technique.",
       "Demande le SDK 2.48.0 de GuestFlow."
     ]
