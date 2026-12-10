@@ -1,6 +1,6 @@
 // specs/guest-app/guest-app-come-to-estate.md rule 19 (loop December 2 round 2, guest-app-maps-sw-c2) — a link the device already OPENED (not merely stored), reopened without network, opens the home from
 // the worker's cached /me (the J-2 e-mail's « Venir au domaine » card included); a link the device does not hold keeps « Réessayer ».
-import { fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '../App';
@@ -91,5 +91,19 @@ describe('a link the device already opened, offline', () => {
     expect(await screen.findByRole('heading', { name: 'Bonjour Marie' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Réessayer/ })).toBeNull();
     expect(calls.filter((c) => c.path === '/sessions').map((c) => JSON.stringify(c.body))).toEqual([JSON.stringify({ stayToken: 'tok-1' })]);
+  });
+  it('rule 19: the pending link is dropped, so back online the held stay stays and the poster is never exchanged', async () => {
+    hold({ stayToken: 'tok-1', openedLink: 'stay:tok-1', pendingLink: 'lodging:POSTER', lodgingCode: 'POSTER' });
+    stubApi(baseRoutes({ 'POST /sessions': OFFLINE, 'GET /me': ME }));
+    window.history.pushState({}, '', '/s/tok-1');
+    open('/s/tok-1');
+    await screen.findByRole('heading', { name: 'Bonjour Marie' });
+    expect(JSON.parse(window.localStorage.getItem('gf-guest')).pendingLink || null).toBeNull();
+    cleanup();
+    const { calls } = stubApi(baseRoutes({ 'POST /sessions': { ok: true }, 'GET /me': ME }));
+    window.history.pushState({}, '', '/');
+    open('/');
+    await screen.findByRole('heading', { name: 'Bonjour Marie' });
+    expect(calls.filter((c) => c.path === '/sessions').every((c) => !JSON.stringify(c.body).includes('POSTER'))).toBe(true);
   });
 });

@@ -264,7 +264,11 @@ export function SessionProvider({ children }) {
       }
       if (link) markOpened(link);
     } catch (err) {
-      if (err.code === 'NETWORK' && held && await load({ skipPending: true })) return { opened: true, error: null };
+      if (err.code === 'NETWORK' && held) {
+        // The guest's last choice is the held link, as it is online (markOpened clears the marker): nothing stays owed to an older pending link.
+        device.set('pendingLink', null);
+        if (await load({ skipPending: true })) return { opened: true, error: null };
+      }
       if (err.code === 'NETWORK' && link) device.set('pendingLink', link);
       if (err.code === 'PLUGIN_INACTIVE' || err.code === 'NO_LODGING') {
         setState({ status: 'inactive', me: null, lodging: null, error: err });
