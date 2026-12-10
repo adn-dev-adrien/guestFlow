@@ -136,10 +136,11 @@ test('rule 18 — « Aujourd\'hui » scrolls back smoothly, and is disabled whil
   expect(button).not.toHaveAttribute('aria-disabled');
   scrollTo.mockClear();
   scrollY = 5000;
+  todayTop = 1000; // under two screens: a longer way is pinned, not scrolled smoothly (rule 18)
   fireEvent.click(button);
-  expect(scrollTo).toHaveBeenCalledWith({ top: 5000 + 3000 - 64, behavior: 'smooth' });
+  expect(scrollTo).toHaveBeenCalledWith({ top: 5000 + 1000 - 64, behavior: 'smooth' });
   todayTop = 64;
-  await scrollWindowTo(7936);
+  await scrollWindowTo(5936);
   // Disabled for assistive tech but still focusable, so keyboard focus does not drop to the page.
   await waitFor(() => expect(screen.getByRole('button', { name: "Aujourd'hui" })).toHaveAttribute('aria-disabled', 'true'));
   expect(screen.getByRole('button', { name: "Aujourd'hui" })).not.toBeDisabled();

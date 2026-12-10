@@ -27,7 +27,9 @@
  *                                     the next commit
  *   scrollToAnchor(key, { behavior }) bring the item to the top offset; false when it is not drawn.
  *                                     `smooth` is instant under prefers-reduced-motion. A smooth scroll that
- *                                     ends off target (content changed on the way) is corrected once it rests
+ *                                     ends off target (content changed on the way) is corrected until it stays
+ *                                     put for one settle period (3 s at most); more than two screens away, the
+ *                                     item is pinned instead of scrolled smoothly
  *   pinAnchor(key)                    scrollToAnchor(key), then keep the item at the top offset while the feed's
  *                                     height changes (cards that render late above it) until the operator
  *                                     scrolls, touches or types
@@ -37,6 +39,8 @@ import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 const DEFAULT_THRESHOLD_PX = 800;
 const DEFAULT_MAX_CHAIN = 4;
 const SETTLE_MS = 150;
+const SETTLE_LIMIT_MS = 3000;
+const LONG_DISTANCE_SCREENS = 2;
 const UP_KEYS = new Set(['PageUp', 'Home', 'ArrowUp']);
 // Keys typed into a field, a select or a dialog belong to it, not to the scroller.
 const typesInto = (node) => Boolean(node && node.closest
@@ -107,10 +111,13 @@ export default function useInfiniteEdgeScroll({
   };
 
   const settleRef = useRef(null);
+  const settleRearmRef = useRef(null);
+  const pinAnchorRef = useRef(() => false);
   const stopSettle = useCallback(() => {
     if (!settleRef.current) return;
     settleRef.current();
     settleRef.current = null;
+    settleRearmRef.current = null;
   }, []);
 
   const scrollToAnchor = useCallback((key, { behavior = 'auto' } = {}) => {
@@ -123,22 +130,32 @@ export default function useInfiniteEdgeScroll({
       scrollTo(top, 'instant');
       return true;
     }
+    // A long way (more than two screens) is not scrolled smoothly: windows are added and released all along
+    // such a scroll, which cancels it or shifts its target. The item is pinned instead, the path the opening
+    // of a page takes (rule 18 implementation note).
+    const viewport = scroller() ? scroller().clientHeight : window.innerHeight;
+    if (Math.abs(top - scrollTop()) > LONG_DISTANCE_SCREENS * viewport) return pinAnchorRef.current(key);
     scrollTo(top, 'smooth');
     // Windows may be added or released while the smooth scroll runs, which cancels it or shifts its
-    // target: once it rests, an instant correction puts the item where it was asked to go.
+    // target: the item is put back where it was asked to go, and the correction goes on until it has stayed
+    // there for one settle period (a window change re-arms it), within SETTLE_LIMIT_MS.
     const target = scroller() || window;
+    const deadline = Date.now() + SETTLE_LIMIT_MS;
     let timer = null;
     const finish = () => {
-      stopSettle();
       const landed = anchorNamed(key);
-      if (!landed) return;
+      if (!landed) { stopSettle(); return; }
       const wanted = scroller() ? scroller().getBoundingClientRect().top + topOffset() : topOffset();
-      if (Math.abs(landed.getBoundingClientRect().top - wanted) >= 1) scrollToAnchor(key);
+      const off = landed.getBoundingClientRect().top - wanted;
+      if (Math.abs(off) < 1 || Date.now() >= deadline) { stopSettle(); return; }
+      scrollTo(Math.max(0, scrollTop() + off), 'instant');
+      rest();
     };
-    const rest = () => { clearTimeout(timer); timer = setTimeout(finish, SETTLE_MS); };
+    function rest() { clearTimeout(timer); timer = setTimeout(finish, SETTLE_MS); }
     target.addEventListener('scroll', rest, { passive: true });
     const unwatch = watchInput(() => stopSettle());
     settleRef.current = () => { clearTimeout(timer); target.removeEventListener('scroll', rest); unwatch(); };
+    settleRearmRef.current = rest;
     rest();
     return true;
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -177,6 +194,7 @@ export default function useInfiniteEdgeScroll({
     };
     return true;
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  pinAnchorRef.current = pinAnchor;
   useEffect(() => () => { releasePin(); stopSettle(); }, [releasePin, stopSettle]);
 
   // Asks for content at the nearer edge first; an edge that has nothing to give leaves the other one,
@@ -299,6 +317,7 @@ export default function useInfiniteEdgeScroll({
       const delta = node ? node.getBoundingClientRect().top - (held.top - (scrollTop() - held.scrollTop)) : 0;
       if (Math.abs(delta) >= 1) scrollTo(scrollTop() + delta, 'instant');
     }
+    if (settleRearmRef.current) settleRearmRef.current();
     if (latest.current.enabled && chainingRef.current) {
       if (chainCountRef.current >= latest.current.maxChain) {
         chainingRef.current = false;
