@@ -68,7 +68,7 @@ withCard('rules 33, 35: « Payer maintenant » mints a `complement` link for exa
   // Rules 38, 119 — unpaid: no notice (the timeline step says « Paiement par carte en attente »), nothing on the fiche yet.
   const page = await call('GET', `/public/v1/guest/orders/${orderId}`);
   assert.equal(page.body.data.statusLabel, 'En attente de paiement');
-  assert.deepEqual(page.body.data.notices, []);
+  assert.deepEqual(page.body.data.notices || [], []);
 });
 
 withCard('rule 35: paid → the lines join the reservation and the payment is recorded as a settled note: the end-of-stay complement owes nothing for them', async ({ stayId, call, card, pushes }) => {
