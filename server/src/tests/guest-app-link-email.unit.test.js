@@ -205,7 +205,6 @@ test('rules 4, 7 — a bath send carries the session link, goes out in the clien
     companyName: () => 'Solio',
     basketSource: 'x',
     appUrlOf: () => link,
-    resendOwnerOf: () => null,
   });
   await service.sendAppLink({ bookingId: 9, to: 'lea@example.test' });
   assert.equal(sent[0].stableKey, KEY);
@@ -239,4 +238,54 @@ test('rule 6 — the bath route refuses a booking with no address and sends noth
   const res = { statusCode: 200, body: null, status(c) { this.statusCode = c; return this; }, json(b) { this.body = b; return this; } };
   await controller.send({ params: { id: '3' } }, res, () => {});
   assert.deepEqual([res.statusCode, res.body.code, calls.length], [409, 'NO_EMAIL', 0]);
+});
+
+// ── Rule 2bis — `{{appOccasion}}`: what the link is for, with its date, in the mail's language.
+const { stayOccasion, sessionOccasion } = require('../utils/guestAppLinkMail');
+
+test('rule 2bis — the token is declared for this template only and both seeded sides open with it', () => {
+  assert.deepEqual(VARIABLES.filter((v) => v.name === 'appOccasion').map((v) => v.templates), [[KEY]]);
+  assert.equal(templateAllowed('visit_payment_request').tokens.includes('appOccasion'), false);
+  const shipped = DEFAULT_TEMPLATES.find((t) => t.stableKey === KEY);
+  assert.ok(shipped.body.includes('Pour {{appOccasion}}, voici le lien de votre application, rien que pour vous :'));
+  assert.ok(shipped.bodyEn.includes('For {{appOccasion}}, here is the link to your own app:'));
+});
+
+test('rule 2bis — the words of a stay and of a session, in French and in English', () => {
+  assert.equal(stayOccasion('2026-12-12', '2026-12-15', 'fr'), 'votre séjour du samedi 12 au mardi 15 décembre');
+  assert.equal(stayOccasion('2026-12-12', '2026-12-15', 'en'), 'your stay from Saturday 12 to Tuesday 15 December');
+  assert.equal(stayOccasion('2026-11-28', '2026-12-02', 'fr'), 'votre séjour du samedi 28 novembre au mercredi 2 décembre');
+  assert.equal(stayOccasion('2026-12-30', '2027-01-02', 'en'), 'your stay from Wednesday 30 December 2026 to Saturday 2 January 2027');
+  assert.equal(sessionOccasion('2026-12-12', '18:00', '20:00', 'fr'), 'votre séance du samedi 12 décembre, de 18:00 à 20:00');
+  assert.equal(sessionOccasion('2026-12-12', '18:00', '20:00', 'en'), 'your session on Saturday 12 December, 18:00 to 20:00');
+});
+
+test('rule 2bis — a stay mail says the dates of the stay in the client’s language', async () => {
+  outbox.length = 0;
+  const id = addStay({ propertyId: freshProperty(), start: '2099-12-12', end: '2099-12-15' });
+  await stayMail(id);
+  assert.match(textOf(outbox[0]), /Pour votre séjour du \w+ 12 au \w+ 15 décembre, voici le lien/);
+  db.prepare("UPDATE clients SET emailLanguage = 'en' WHERE id = 1").run();
+  try {
+    await stayMail(id);
+  } finally {
+    db.prepare("UPDATE clients SET emailLanguage = 'fr' WHERE id = 1").run();
+  }
+  assert.match(textOf(outbox[1]), /For your stay from \w+ 12 to \w+ 15 December, here is the link/);
+});
+
+test('rule 2bis — a bath mail says the session’s day and hours in the booking’s language', async () => {
+  const { createPublicSessionService } = require('../plugins/hourly-resources/publicSessionService');
+  const sent = [];
+  const make = (language) => createPublicSessionService({
+    db: { prepare: () => ({ get: () => ({ saleRef: 'standalone:41' }) }) },
+    offer: { sessionOf: () => ({ bookingId: 9, date: '2026-12-12', start: '18:00', end: '20:00', firstName: 'Léa', language }) },
+    orders: {}, terms: {}, payments: {}, engine: {}, suggest: () => [], notify: () => {},
+    sendTemplate: async (mail) => { sent.push(renderLikeCore(mail)); return { sent: true }; },
+    address: () => '', companyName: () => 'Solio', basketSource: 'x', appUrlOf: () => 'https://bain.example.test/b/ABCDEFGHIJKLMNOPQRSTUV',
+  });
+  await make('fr').sendAppLink({ bookingId: 9, to: 'lea@example.test' });
+  await make('en').sendAppLink({ bookingId: 9, to: 'lea@example.test' });
+  assert.ok(sent[0].text.includes('Pour votre séance du samedi 12 décembre, de 18:00 à 20:00, voici le lien'));
+  assert.ok(sent[1].text.includes('For your session on Saturday 12 December, 18:00 to 20:00, here is the link'));
 });

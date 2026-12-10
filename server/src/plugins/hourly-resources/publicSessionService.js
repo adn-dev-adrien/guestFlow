@@ -56,7 +56,6 @@ const defaultAppUrlOf = (bookingId) => {
 
 function createPublicSessionService({
   db, offer, orders, terms, payments, engine, suggest, notify, sendTemplate, address, companyName, basketSource, appUrlOf = defaultAppUrlOf, names = (lang) => sdk.coreModule('translationResolver').forLang(lang), money = (cents) => sdk.coreModule('emailMoney').emailAmount(cents / 100, 'en'), now = () => new Date(), transaction = (fn) => db.transaction(fn)(),
-  resendOwnerOf = (kind) => { const registry = require('../sdk/registry'); const found = registry.all().find((p) => p.resendHandlers && p.resendHandlers.has(kind) && registry.isLive(p.id)); return found ? found.resendHandlers.get(kind) : null; },
 }) {
   const addOnPricing = sdk.coreModule('addOnPricing').createAddOnPricing({ engine });
   const resourceOf = (id) => db.prepare('SELECT * FROM resources WHERE id = ?').get(Number(id)) || null;
@@ -397,15 +396,6 @@ function createPublicSessionService({
 
   const MAIL_LABEL = 'Confirmation de séance';
   const MAIL_KIND = 'session-booking';
-  /** The booked use of a gift voucher that made this booking, when the voucher plugin has its table here. */
-  function voucherUseOf(bookingId) {
-    try {
-      return db.prepare("SELECT id FROM gift_voucher_uses WHERE bookingId = ? AND state = 'booked' ORDER BY id DESC").get(Number(bookingId)) || null;
-    } catch {
-      return null;
-    }
-  }
-
   /** The resource's name in the mail's language: the catalogue's English name where it has one, else the French (rule 19). */
   function resourceNameIn(order, lang) {
     const resource = resourceOf(order.resourceId);
@@ -493,59 +483,6 @@ function createPublicSessionService({
     });
   }
 
-  /** What the booking's document received online (`payment-link:` payments): the only amount « Réglé en ligne » may print. */
-  function receivedOnline(saleId) {
-    const rows = saleId ? db.prepare('SELECT source, receivedCents FROM standalone_sale_payments WHERE saleId = ?').all(saleId) : [];
-    return rows.filter((row) => String(row.source || '').startsWith('payment-link:')).reduce((sum, row) => sum + Number(row.receivedCents || 0), 0);
-  }
-
-  /**
-   * specs/guest-app/guest-app-bath-session-access.md rule 4 — « Envoyer la confirmation »: the confirmation of an outside booking that has no website order (made by the team, or paid by a voucher),
-   * sent on the operator's click and recorded in the e-mail history, in the client's language. « Réglé en ligne » is printed only for what the document really received online; a booking made with
-   * a voucher use goes through the voucher plugin's own owner when it is live (above); without one it gets this plugin's own confirmation (the voucher's template belongs to its plugin). → what `sendTemplate` answers.
-   */
-  async function sendBookingConfirmation({ bookingId, to }) {
-    const booking = offer.sessionOf(bookingId);
-    if (!booking) throw refusedByOwner('La séance n’existe plus.');
-    // Rule 4 — a booking that already has its own confirmation (website order, voucher use) is told through that owner: same calendar event, same history row.
-    const owned = db.prepare("SELECT ref FROM resource_session_orders WHERE bookingId = ? AND state = 'booked' ORDER BY id DESC").get(Number(bookingId));
-    if (owned) {
-      const order = orders.find(owned.ref);
-      return deliverConfirmation(order, JSON.parse(order.recap || '{}'), { to });
-    }
-    const use = voucherUseOf(bookingId);
-    const voucherOwner = use ? resendOwnerOf('voucher-use') : null;
-    if (voucherOwner) {
-      try {
-        await voucherOwner({ mailKey: `gift-voucher-use:${use.id}`, to });
-        return { sent: true };
-      } catch (error) {
-        if (error && error.refused && /désactivé/.test(error.message)) return { sent: false, skipped: 'disabled' };
-        throw error;
-      }
-    }
-    const row = db.prepare('SELECT saleRef FROM resource_bookings WHERE id = ?').get(Number(bookingId));
-    const saleId = row && /^standalone:(\d+)$/.test(String(row.saleRef || '')) ? Number(String(row.saleRef).split(':')[1]) : null;
-    const order = {
-      ref: `booking-${Number(bookingId)}`,
-      language: booking.language || 'fr',
-      resourceId: booking.resourceId,
-      date: booking.date,
-      startTime: booking.start,
-      endTime: booking.end,
-      people: booking.people,
-      firstName: booking.firstName,
-      lastName: '',
-      email: to,
-      dueCents: receivedOnline(saleId),
-      saleId,
-      bookingId: Number(bookingId),
-      termsVersionId: null,
-    };
-    const view = { parts: [], extras: [] };
-    return deliverConfirmation(order, view, { to });
-  }
-
   const APP_LINK_KIND = 'guest-app-link';
   const APP_LINK_LABEL = 'Lien de l’application';
 
@@ -564,7 +501,7 @@ function createPublicSessionService({
       stableKey: 'guest_app_link',
       to,
       lang: booking.language,
-      vars: { clientFirstName: booking.firstName, appUrl: url },
+      vars: (usedLang) => ({ vars: { clientFirstName: booking.firstName, appUrl: url, appOccasion: sdk.coreModule('guestAppLinkMail').sessionOccasion(booking.date, booking.start, booking.end, usedLang) } }),
       key: `${APP_LINK_KIND}:${Number(bookingId)}`,
       record: {
         kind: APP_LINK_KIND,
@@ -597,17 +534,6 @@ function createPublicSessionService({
   /** « Renvoyer » (rule 9): the order as it stands, in its language. Refused when the session no longer exists, or the template is switched off. */
   async function resendConfirmation({ mailKey, to }) {
     const ref = String(mailKey || '').replace(`${MAIL_KIND}:`, '');
-    const teamBooking = /^booking-(\d+)$/.exec(ref);
-    if (teamBooking) {
-      const bookingId = Number(teamBooking[1]);
-      const row = db.prepare('SELECT saleRef FROM resource_bookings WHERE id = ?').get(bookingId);
-      const saleId = row && /^standalone:(\d+)$/.test(String(row.saleRef || '')) ? Number(String(row.saleRef).split(':')[1]) : null;
-      const cancelled = saleId ? db.prepare('SELECT cancelledAt FROM standalone_sales WHERE id = ?').get(saleId) : null;
-      if (cancelled && cancelled.cancelledAt) throw refusedByOwner('La séance est annulée.');
-      const sentAgain = await sendBookingConfirmation({ bookingId, to });
-      if (sentAgain && sentAgain.skipped === 'disabled') throw refusedByOwner('Le modèle de l’e-mail est désactivé.');
-      return;
-    }
     const order = /^[0-9a-f]{32}$/.test(ref) ? orders.find(ref) : null;
     if (!order || order.state !== 'booked') throw refusedByOwner('La commande n’existe plus.');
     const sale = order.saleId ? db.prepare('SELECT cancelledAt FROM standalone_sales WHERE id = ?').get(order.saleId) : null;
@@ -707,7 +633,7 @@ function createPublicSessionService({
   }
 
   return {
-    resources, slots, quote, confirm, paid, status, lapseDue, resendConfirmation, sendBookingConfirmation, sendAppLink, resendAppLink,
+    resources, slots, quote, confirm, paid, status, lapseDue, resendConfirmation, sendAppLink, resendAppLink,
   };
 }
 

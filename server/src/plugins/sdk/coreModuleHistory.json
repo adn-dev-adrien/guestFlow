@@ -624,7 +624,9 @@
       ],
       "names": {
         "guestAppLinkMail": [
-          "sendStayAppLink"
+          "sendStayAppLink",
+          "sessionOccasion",
+          "stayOccasion"
         ]
       }
     }

@@ -23,7 +23,6 @@ const english = {
   resourceName: (id, fr) => (id === bath ? 'Nordic bath' : fr),
   optionTitle: (id, fr) => fr,
 };
-const owners = {};
 const service = createPublicSessionService({
   db: fx.db,
   offer: fx.offer,
@@ -46,7 +45,6 @@ const service = createPublicSessionService({
   companyName: () => 'Solio',
   basketSource: 'outsideSession',
   now: () => fx.NOW,
-  resendOwnerOf: (kind) => owners[kind] || null,
 });
 
 const contact = {

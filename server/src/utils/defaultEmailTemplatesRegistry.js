@@ -460,7 +460,7 @@ const INSTALLMENT_REQUEST_BODY_EN = [
 const GUEST_APP_LINK_BODY = [
   'Bonjour {{clientFirstName}},',
   '',
-  'Voici le lien de votre application, rien que pour vous :',
+  'Pour {{appOccasion}}, voici le lien de votre application, rien que pour vous :',
   '{{appUrl}}',
   '',
   "Elle s'ouvre directement sur votre téléphone : rien à installer, aucun compte à créer. Vous y trouverez tout ce qu'il faut sur place : l'ouverture du portail, les infos pratiques et la boutique, pour commander sans vous déplacer.",
@@ -473,7 +473,7 @@ const GUEST_APP_LINK_BODY = [
 const GUEST_APP_LINK_BODY_EN = [
   'Hello {{clientFirstName}},',
   '',
-  'Here is the link to your own app:',
+  'For {{appOccasion}}, here is the link to your own app:',
   '{{appUrl}}',
   '',
   "It opens straight on your phone: nothing to install, no account to create. You'll find everything you need on site: opening the gate, practical information and the shop, to order without moving.",

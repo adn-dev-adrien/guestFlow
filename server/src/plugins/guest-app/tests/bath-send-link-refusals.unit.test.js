@@ -1,4 +1,4 @@
-// specs/guest-app/guest-app-bath-session-access.md rules 4 and 24 (loop Dec r2 emails-3, emails-4) — « Envoyer par e-mail » (specs/guest-app/guest-app-link-email.md rule 4) answers 409 with the owner's own words for a refusal (never a 500).
+// specs/guest-app/guest-app-link-email.md rules 4 and 6 — « Envoyer par e-mail » answers 409 with the owner's own words for a refusal (never a 500).
 process.env.DB_PATH = ':memory:';
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -28,7 +28,7 @@ test('rule 4 — a template switched off answers 409 TEMPLATE_DISABLED naming th
   assert.deepEqual(res.body, { error: 'Le modèle « Lien de l’application » est désactivé.', code: 'TEMPLATE_DISABLED' });
 });
 
-test('rule 24 — a refusal of the booking\'s owner answers 409 with its message, not a 500', async () => {
+test('rule 6 — a refusal of the booking\'s owner answers 409 with its message, not a 500', async () => {
   const refused = Object.assign(new Error('Le bon n’existe plus.'), { refused: true });
   const { res, failure } = await send(async () => { throw refused; });
   assert.equal(failure, null);
@@ -36,7 +36,7 @@ test('rule 24 — a refusal of the booking\'s owner answers 409 with its message
   assert.equal(res.body.error, 'Le bon n’existe plus.');
 });
 
-test('rule 24 — an error that is not a refusal still goes to the error handler', async () => {
+test('rule 6 — an error that is not a refusal still goes to the error handler', async () => {
   const { res, failure } = await send(async () => { throw new Error('boom'); });
   assert.equal(failure.message, 'boom');
   assert.equal(res.body, null);

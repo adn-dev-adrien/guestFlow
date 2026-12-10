@@ -112,6 +112,7 @@ const VARIABLES = Object.freeze([
   { name: 'cancelOnDate', label: 'Date d’annulation si impayé', in: ['payment', 'cancellation'] },
   { name: 'retainedDepositAmount', label: 'Somme conservée', in: ['payment', 'cancellation'] },
   { name: 'appUrl', label: 'Lien de l’application', in: ['app-link'], templates: ['guest_app_link'] },
+  { name: 'appOccasion', label: 'Séjour ou séance concerné(e), avec ses dates', in: ['app-link'], templates: ['guest_app_link'] },
   { name: 'paymentLink', label: 'Lien de paiement', in: ['payment', 'quote', 'outside'], templates: ['voucher_payment_link', 'visit_payment_request'] },
   { name: 'paymentLinkValidUntil', label: 'Fin de validité du lien', in: ['payment', 'quote', 'outside'], templates: ['visit_payment_request'] },
   { name: 'paymentLinkAmount', label: 'Montant du lien', in: ['quote'] },

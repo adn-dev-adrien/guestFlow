@@ -1196,7 +1196,9 @@
     "createAddOnPricing"
   ],
   "guestAppLinkMail": [
-    "sendStayAppLink"
+    "sendStayAppLink",
+    "sessionOccasion",
+    "stayOccasion"
   ],
   "siteQuoteMail": [
     "autoSends",

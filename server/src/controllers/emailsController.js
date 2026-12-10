@@ -286,6 +286,12 @@ function buildController({ database, templatesModel, logModel, settingsModel, em
       context.flags.hasPaymentLinkValidUntil = Boolean(validUntil);
     }
 
+    if (template.stableKey === 'guest_app_link') {
+      const { stayOccasion } = require('../utils/guestAppLinkMail');
+      context.vars.appUrl = 'https://sejour.example.com/s/AbCdEfGhIjKlMnOpQrStUv';
+      context.vars.appOccasion = stayOccasion(graph.reservation.startDate, graph.reservation.endDate, useLang);
+    }
+
     let siteQuoteRefusal = null;
     if (template.stableKey === SITE_QUOTE_KEY) {
       const siteQuote = require('../utils/siteQuoteMail');
