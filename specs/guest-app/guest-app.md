@@ -841,9 +841,11 @@ is pushed every order.
 76. **The guest's chips say when the order is paid.** An order with `collectAt = 'arrival'` reads « À régler à
     l'arrivée » while the arrival complement is open, « Sur votre note » once it is deferred to the departure, « Réglée »
     once collected (rule 38's other chips unchanged), built by the server from the stay's stored markers.
-    _(2026-12-10, loop December 2 round 3, guest-app-stay-d2)_ An order with `collectAt = 'departure'` paid on the note likewise reads « Réglée » once every sale line it wrote
-    (its `orderRef`) is `paid` in the sale detail — « Régler ma note » settled it in a mid-stay note — or the end-of-stay complement is collected (arrival-sas-rework rule 35: everything reads as
-    paid at once); else « Sur votre note ». Test: `guest-app-order-note-settled.unit.test.js` (2).
+    _(2026-12-10, loop December 2 round 3, guest-app-stay-d2)_ An order with `collectAt = 'departure'` paid on the note likewise reads « Réglée » once the end-of-stay complement is collected (arrival-sas-rework rule 35: everything reads as
+    paid at once) or a « Régler ma note » link of the stay was paid after the order was created; else « Sur votre note ». _(2026-12-10, round 4, guest-app-stay-e1)_ The ORDER is judged, never its sale lines: any sale
+    withdraws the open note link (arrival-sas-rework rule 40), so a link paid after an order covers whatever that order sold — including a breakfast whose mornings JOIN the stay's existing breakfast line (rule 96,
+    the line then carries the first order's `orderRef` only, and its status in the sale detail no longer tells the orders apart). Two breakfasts then one paid note read « Réglée » both; an order placed after that
+    payment stays « Sur votre note » until the next payment while the earlier one stays « Réglée ». The timeline's payment step (`onSiteLabel`) follows the same label. Test: `guest-app-order-note-settled.unit.test.js` (4).
     **Amended 2026-11-10:** a card order paid before the arrival reads « Payée » (rule 85); a cancelled order « Annulée »
     (rule 72); an order the team changed at the arrival keeps its chip and adds the line « Modifiée à votre arrivée »
     with its new lines and total (rule 87).
@@ -1837,8 +1839,8 @@ le nom et le numéro. »
 - [x] `session.reexchange.test.jsx` (5) — rules 1, 4, 9, 22: the stay link kept, a dead session reopened once, a stale
   link forgotten, the poster's visitor fallback, « Application indisponible »
 - [x] `sw.first-visit.test.js` (3) and `api.warm-reads.test.js` (2) — rule 117: the page hands the worker `/me`, `/lodging`, `/booklet` by name, so a first visit already opens offline at any API latency
-- [x] `EntryPage.held-link-offline.test.jsx` (11) — come-to-estate rule 19: a link the device already opened reopens the cached home offline, even while another link is pending (which is then dropped: the last choice wins); a link whose open failed offline keeps « Réessayer » and only that link (`pendingLink`) is exchanged once online, its « ended » answer kept
-- [x] `guest-app-order-note-settled.unit.test.js` (2) — rule 76: a departure-collected order reads « Réglée » once its note is paid; `guest-app-conflict-wording.unit.test.js` (2) — rules 35, 36, arrival-time rule 47: the reason-free conflict sentence, the true reason to the staff
+- [x] `EntryPage.held-link-offline.test.jsx` (15) — come-to-estate rule 19: a link the device already opened reopens the cached home offline, even while another link is pending (which is then dropped: the last choice wins); a link whose open failed offline keeps « Réessayer » and only that link (`pendingLink`) is exchanged once online, its « ended » answer kept
+- [x] `guest-app-order-note-settled.unit.test.js` (4) — rule 76: a departure-collected order reads « Réglée » once a note link paid after it (breakfasts joining one line included); `guest-app-conflict-wording.unit.test.js` (2) — rules 35, 36, arrival-time rule 47: the reason-free conflict sentence, the true reason to the staff
 - [x] `sw.offline.test.js` (11) — rule 21: the service worker run without network: the booklet, `/me` and `/lodging`
   from the cache, the photos stale-while-revalidate, the shell offline; the shop, orders, gate and sessions never cached; the data cache purged on `purge` (shell kept) and capped at 200 photos
 - [x] `session.recovery.test.jsx` (4) — rules 1, 4, 9, 21, edge case « stay cancelled mid-cart »: a link opened

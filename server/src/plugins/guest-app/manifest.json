@@ -1,7 +1,7 @@
 {
   "id": "guest-app",
   "name": "Application clients",
-  "version": "1.24.1",
+  "version": "1.24.2",
   "description": "L’application « Mon séjour » des clients : livret d’accueil, portail, Soliomap et boutique du séjour.",
   "icon": "door",
   "surfaces": [
@@ -23,6 +23,14 @@
   "guestflow": ">=3.10.0",
   "sdk": "^2.74.0",
   "changelog": {
+    "1.24.2": [
+      "Hors connexion : un appareil qui avait déjà ouvert son lien de séjour avant la mise à jour retrouve son accueil (carte « Venir au domaine » comprise) au lieu d’un « Pas de réseau ».",
+      "Hors connexion, après « Retrouver mon séjour » d’un autre séjour : le lien du premier séjour demande « Réessayer » au lieu d’afficher l’accueil de l’autre.",
+      "Un lien en attente que le serveur ne reconnaît plus une fois la connexion revenue est oublié, et l’accueil du séjour déjà ouvert s’affiche.",
+      "Une commande de petit déjeuner qui s’ajoute à une ligne existante passe à « Réglée » avec le reste de la note après « Régler ma note » ; une commande passée après ce paiement reste « Sur votre note ».",
+      "Le texte de « Partager » du QR de l’application (séjour et bain) vient du nom de l’établissement saisi dans les réglages.",
+      "Demande le SDK 2.74.0 de GuestFlow."
+    ],
     "1.24.1": [
       "« Prolonger d’une heure » : après « La séance a changé », la nouvelle proposition garde le mode de paiement choisi (« Régler sur place » ne repasse plus sur la carte).",
       "« Mon bain », Commandes : une commande réglée sur place et retirée parce que rien n’a été enregistré n’apparaît plus comme « Annulée ».",
@@ -60,7 +68,6 @@
       "« Prolonger d’une heure » par carte : le lien de paiement expire 15 minutes avant la fin de la séance ; trop près de cette limite, seul « Régler sur place » reste proposé ; un paiement arrivé après l’heure limite est remboursé pour ce motif.",
       "Hors connexion dès la première visite : l’application s’ouvre et la carte « Venir au domaine » reste affichée.",
       "Studio : les textes qui renvoient à une page de GuestFlow disent « Paramètres › Établissement » ou « Paramètres › Intégrations » (et non « Réglages », nom d’un groupe du Studio) ; le lien Domotique ouvre l’onglet de l’accès au portail.",
-      "Studio : les textes qui renvoient à une page de GuestFlow disent « Paramètres › Établissement » ou « Paramètres › Intégrations » (et non « Réglages », nom d’un groupe du Studio) ; le lien Domotique ouvre l’onglet de l’accès au portail, et un connecteur coupé renvoie vers « Paramètres › Plugins ».",
       "Demande le SDK 2.70.0 de GuestFlow."
     ],
     "1.23.7": [

@@ -45,6 +45,17 @@ function storedLink() {
 }
 
 /**
+ * Come-to-estate rule 19 — a device from before the markers (flag `linkMarkers` absent) opened the link it stores: it is
+ * marked once, so its own link reopened offline keeps its cached home. A device with a marker or a pending link keeps them.
+ */
+function migrateLinkMarkers() {
+  if (device.get('linkMarkers')) return;
+  const stored = storedLink();
+  if (stored && !device.get('openedLink') && !device.get('pendingLink')) device.set('openedLink', stored);
+  device.set('linkMarkers', true);
+}
+
+/**
  * One exchange of what the device holds: true when a session is open again, false when nothing the device
  * holds opens one any more. Throws the network error when the network alone kept it from opening: the link is
  * kept for the next try.
@@ -157,6 +168,7 @@ export function SessionProvider({ children }) {
   const [langChoice, setLangChoice] = useState(() => device.get('lang') || null);
   const [nightChoice, setNightChoice] = useState(() => device.get('register') || null);
   const [darkScheme, setDarkScheme] = useState(prefersDark);
+  useState(migrateLinkMarkers);
   const reopening = useRef(null);
   const loads = useRef(0);
   const read = useRef(null);
@@ -202,10 +214,8 @@ export function SessionProvider({ children }) {
     try {
       // A link whose open failed offline is exchanged first: the cookie still belongs to the other session.
       const pending = skipPending ? null : device.get('pendingLink');
-      if (pending && !(await reopenPending(pending))) {
-        setState({ status: 'unknown', me: null, lodging: null, error: null });
-        return false;
-      }
+      // A pending link the server no longer knows is dropped: the session the device still holds is read as usual.
+      if (pending) await reopenPending(pending);
       const [me, lodging] = await Promise.all([api.me(options), api.lodging(options)]);
       setState({ status: 'ready', me, lodging, error: null });
       return true;
@@ -291,11 +301,10 @@ export function SessionProvider({ children }) {
   const afterLookup = useCallback(async () => {
     // Like a stay link or a poster, a lookup replaces the demo link on this device: a real guest is never sent back to the demo.
     device.set('demoToken', null);
-    // The lookup's session replaces whatever waited: a stored link that never opened is not marked as opened.
-    const pending = device.get('pendingLink');
+    // The lookup's session is none of the stored links (rule 19): the marker equals no link, a stored link must be exchanged online to be held again.
     device.set('pendingLink', null);
-    const stored = storedLink();
-    device.set('openedLink', stored && stored !== pending ? stored : null);
+    device.set('openedLink', 'lookup');
+    device.set('linkMarkers', true);
     await load();
   }, [load]);
 

@@ -167,6 +167,8 @@ items are delivered only during their session — plus one more hour when the ne
     beside them (a paid extension line makes the move refuse, `BOOKING_PAID`). _(Loop December R1, 2026-12-09)_ The hour is **offered and payable whatever the « Boutique » module**: the quote answers the
     ways to pay (`canPayCard`, `noteLabel`) and the end hour in the guest's language (`untilLabel`), so the sheet never asks `/shop` (404 when the module is off or sells nothing in the app).
 
+27. **Round 3 readings** _(owner decisions 2026-12-10, loop December 2 round 3, guest-app-bath-demo-d1, -d2, studio-d2; completes rules 12, 19, 26)_. (a) After `EXTENSION_STALE` the sheet shows the new proposal and keeps the way to pay the guest chose; only a card that became impossible falls back to « Régler sur place » (test: `ExtendSheet.refusals.test.jsx`, rule 26 case). (b) The guest's order list leaves out a cancelled non-card order — an ask refused while writing (`NEXT_HOUR_TAKEN`, `ITEM_UNAVAILABLE`) withdraws it and it never existed for the guest; the staff list is unchanged (test: `guest-session-withdrawn-order.unit.test.js`). (c) Rule 12: the Studio `Section` draws its description even without a title, so the Livret section keeps its explanation under no heading (test: `BookletPagesField.place-description.test.jsx`).
+
 ### 3.G Staff side and Studio
 
 20. **Studio › « Mon bain »**: one entry per hourly resource sold outside a stay: enabled switch, modules (rule 9),
@@ -199,7 +201,7 @@ items are delivered only during their session — plus one more hour when the ne
     `EXTENSION_STALE` « La séance a changé : voici la nouvelle proposition. » before anything is written or any link minted; a body WITHOUT `endTime` (an old cached bundle) is refused the same way — the
     sheet then asks the quote again and shows the new proposal. The card path is the same route. The sheet's idempotency key follows the cart's pattern: a new key when the payment changes, dropped
     after any refusal but a lost answer (`NETWORK`) or `ORDER_IN_PROGRESS`; a replay of a withdrawn (`cancelled`) on-site order answers 409 `ORDER_KEY_SPENT`, never « confirmed ». Tests: `guest-session-extend-stale-ask.unit.test.js` (4),
-    `ExtendSheet.refusals.test.jsx` (4).
+    `ExtendSheet.refusals.test.jsx` (5).
 
 **Edge cases:**
 - Two bookings for the same e-mail → two links, two apps; nothing merges them.
@@ -289,11 +291,10 @@ rail layout. Wording: « Mon bain », « Ma séance », « Régler sur place »,
 
 ### As built (2026-12-07)
 
-Server — 77 tests in 13 files: `guest-session-link` (6), `guest-session-window` (5), `guest-session-come-to-estate` (5, rule 10bis), `guest-session-shop-bounds` (13), `guest-session-extend.api` (6, guest side of rule 19), `guest-session-orders-staff` (6, rule 21),
-`guest-session-booklet` (4, rules 12, 20), `guest-orders-rebuild` (5, with the empty-table counter) — all in `plugins/guest-app/tests/`; `guest-session-extend` (9, the booking side of rules 18-19: double billing, stale hour, refusals as answers, no-show) and
-`guest-session-operator-confirmation` (4, rule 4) in `plugins/hourly-resources/tests/`; `gate-keys-sessions` (7) in `plugins/gate-access/tests/`; `guest-session-email-link` (4, rule 3) and `session-paid-line-migration` (3, rule 4) in `src/tests/`.
-Loop December 2 (2026-12-09): server `guest-session-extend-card-cutoff` (3, rule 25); round 2: server `guest-session-extend-stale-ask` (4, rule 26), guest `ExtendSheet.refusals` (4, rules 25-26), `SessionCard.states` (title, rule 10). Loop December R1 (2026-12-09): server `guest-session-extend-shop-off` (2, rule 19), `guest-session-orders-newest-first` (1, rule 22), `guest-session-paid-late-delivery` (2, rule 23); guest `ExtendSheet.shop-off` (2), `CartPage.session-wording` (2, rule 18); guest `AppShell.session-ended` (4, rules 9bis, 11: no bar, third button).
-Guest app (Vitest) — `SessionCard.states` (4), `SessionHome.shared-layout` (6: rule 9bis — shared grid, « Commandes en cours », booklet strip follows the module, ended screen); server `guest-session-home-shared.unit` (2), `CartPage.session-delivery` (2), `App.session-title` (2). Admin client — `BathLinkDialog.bath-session` (4).
+Server — 73 tests in 12 files: `guest-session-link` (6), `guest-session-window` (5), `guest-session-come-to-estate` (5, rule 10bis), `guest-session-shop-bounds` (13), `guest-session-extend.api` (6, guest side of rule 19), `guest-session-orders-staff` (6, rule 21),
+`guest-session-booklet` (4, rules 12, 20), `guest-orders-rebuild` (5, with the empty-table counter) — all in `plugins/guest-app/tests/`; `guest-session-extend` (9, the booking side of rules 18-19: double billing, stale hour, refusals as answers, no-show) in `plugins/hourly-resources/tests/`; `gate-keys-sessions` (7) in `plugins/gate-access/tests/`; `guest-session-email-link` (4, rule 3) and `session-paid-line-migration` (3, rule 4) in `src/tests/`.
+Rule 4 as it stands since #1295 (the link mail replaced the operator confirmation, whose test file `guest-session-operator-confirmation` is gone): server `bath-send-link-refusals` (4) in `plugins/guest-app/tests/`, `session-app-link-wiring` (2) and `session-app-link-resend` (3) in `plugins/hourly-resources/tests/`, and the bath cases of `guest-app-link-email.unit`. Loop December 2 (2026-12-09): server `guest-session-extend-card-cutoff` (3, rule 25); round 2: server `guest-session-extend-stale-ask` (4, rule 26), round 3: server `guest-session-withdrawn-order` (1, rule 27), guest `ExtendSheet.refusals` (5, rules 25-27), `SessionCard.states` (title, rule 10). Loop December R1 (2026-12-09): server `guest-session-extend-shop-off` (2, rule 19), `guest-session-orders-newest-first` (1, rule 22), `guest-session-paid-late-delivery` (2, rule 23); guest `ExtendSheet.shop-off` (2), `CartPage.session-wording` (2, rule 18); guest `AppShell.session-ended` (4, rules 9bis, 11: no bar, third button).
+Guest app (Vitest) — `SessionCard.states` (4), `SessionHome.shared-layout` (6: rule 9bis — shared grid, « Commandes en cours », booklet strip follows the module, ended screen); server `guest-session-home-shared.unit` (2), `CartPage.session-delivery` (2), `App.session-title` (2). Admin client — `BathLinkDialog.bath-session` (3).
 
 ## 8. Out of scope
 
@@ -340,5 +341,3 @@ What was built differs from §4-§5 in these places, each a choice made while bu
   line; if the operator later lowers the session, a refund can open for money that was paid for drinks. The payment link carries each line's real VAT rate. The staff cannot cancel or amend such an order from the orders page while its booking stands (the lines are the booking's:
   the fiche does it; the server refuses it too); an extension is no order to prepare and is not listed there.
 - **Not verified here.** Sowel's reading of an extended session's key (the key is listed again with the new end), and a production-copy run of the `guest_orders` / `gate_key_results` rebuilds (their tests copy every row).
-
-27. **Round 3 readings** _(owner decisions 2026-12-10, loop December 2 round 3, guest-app-bath-demo-d1, -d2, studio-d2; completes rules 12, 19, 26)_. (a) After `EXTENSION_STALE` the sheet shows the new proposal and keeps the way to pay the guest chose; only a card that became impossible falls back to « Régler sur place » (test: `ExtendSheet.refusals.test.jsx`, rule 26 case). (b) The guest's order list leaves out a cancelled non-card order — an ask refused while writing (`NEXT_HOUR_TAKEN`, `ITEM_UNAVAILABLE`) withdraws it and it never existed for the guest; the staff list is unchanged (test: `guest-session-withdrawn-order.unit.test.js`). (c) Rule 12: the Studio `Section` draws its description even without a title, so the Livret section keeps its explanation under no heading (test: `BookletPagesField.place-description.test.jsx`).

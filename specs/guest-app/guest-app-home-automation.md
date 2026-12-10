@@ -441,7 +441,7 @@ Counts after the review of 2026-11-15: server 63 new (`sdk-home-extension-points
 `useLightSwitch.strict-mode` 1); studio Vitest 6 (`HomeAutomationPage`). Full server suite 12 596 / 12 596.
 
 ### Server unit tests (one file per subject)
-- [x] `studio-guestflow-pages-wording.unit.test.js` (3) — rule 15 (amended 2026-12-09): the off message names Paramètres › Plugins; the channel carries its link per state. Studio Vitest `HomeBlocksField.channel-link` (3).
+- [x] `studio-guestflow-pages-wording.unit.test.js` (3) — rule 15 (amended 2026-12-09): the off message names no page; the channel carries its link per state. Studio Vitest `HomeBlocksField.channel-link` (3).
 - [x] `sowel-home-connector.unit.test.js` — rules 1-2: the home tree refuses a missing secret, a wrong signature,
       a stale timestamp; answers are signed; the gate's pinned vectors still pass.
 - [x] `sowel-home-ingest.unit.test.js` — rules 3-6: catalogue upsert/disappearance, selection answer, unselected
