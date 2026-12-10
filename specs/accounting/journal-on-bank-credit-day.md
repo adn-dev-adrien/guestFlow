@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved |
+| **Status** | Implemented |
 | **Branch** | `feature/journal-on-bank-credit-day` |
 | **Created** | 2026-12-10 |
 | **Author** | Adrien |
@@ -137,5 +137,14 @@ Mollie splits and mid-stay complements; unreconciled Qonto link → next day; st
 ## 10. Implementation progress
 
 - [x] Rules 1-11 implemented (`utils/accounting/bankCreditDays.js`, `journalEntries`, `accountingModel` windowed reads, `standalonePaymentsModel` / `standaloneDocuments` carry the sale payments and the website invoice, `standaloneSaleLinks` Paris day).
-- [x] Tests: `server/src/tests/journal-on-bank-credit-day.unit.test.js` — 11 tests covering plan cases 1-8, plus rule 4 and the window.
-- Implementation notes (prudent choices, no spec contradiction): a credit **earlier** than the payment day moves nothing (the entry keeps its payment day: a closed month never gains an entry); a settlement's discount stays on its day (rule 4) while a payment group's adjustments follow the group; a link is « Qonto-acquired » when it has no stored Mollie split and was paid on or after 2026-11-01 (the core never requires the plugin's constant); a stay link is found by type on the entry's own payment day.
+- [x] Tests: `server/src/tests/journal-on-bank-credit-day.unit.test.js` — 14 tests: plan cases 1-8 (case 4 and 7 also through the real accounting model and its widened SQL read), rule 4 (settlement discount), rule 5 (« full » link), rule 7 (late credit) and the window.
+- Implementation notes (review of 2026-12-10 included):
+  - a credit **earlier** than the payment day moves nothing (a closed month never gains an entry);
+  - a credit so late that its own month's window (62 days) no longer reads the payment day moves nothing either: the entry would otherwise leave every month;
+  - a settlement's discount follows its settlement (`settlement-<id>`), a payment group's adjustments follow the group (rule 4);
+  - a « full » link pays the deposit and the balance: both look for it (rule 5);
+  - a link is « Qonto-acquired » when it has no stored Mollie split and was paid on or after 2026-11-01 (the core never requires the plugin's constant); a stay link is found by type on the entry's own payment day;
+  - the expected payout day (rule 5) is used only when the payment is matched neither by its card batch nor by its link key;
+  - rule 10's number reaches the journal's `Pièce` only (`piece` on the journal sale): `standaloneSales.list` keeps the document's own `invoiceNumber`, which the Mollie card sources read;
+  - not moved, beyond rule 4: a link surplus kept as a tip (`standaloneTip`, dated on the day it was kept, which no credit identifies);
+  - the third item of rule 2 (plugin sales, `sale:<key>`) has no effect today: the reconciliation never writes a bare `sale:<key>` line (only Mollie `#immediat` / `#retenue`, excluded by rule 3).

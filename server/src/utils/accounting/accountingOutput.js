@@ -46,7 +46,7 @@ function buildStandaloneEntry(sale) {
     client: sale.client || { firstName: '', lastName: '' },
     encaissementTtc: Math.round(sale.booksCents) / 100,
     vatRatePercent: sale.vatRate === null || sale.vatRate === undefined ? null : Number(sale.vatRate),
-    piece: sale.invoiceNumber || '',
+    piece: sale.invoiceNumber || sale.piece || '',
     ...(Array.isArray(sale.salePayments) ? { salePayments: sale.salePayments } : {}),
     // A document of the core carries its VAT groups (class, rate, TTC, VAT) from the payments of its day (rule 74).
     ...(Array.isArray(sale.groups) ? { groups: sale.groups } : {}),

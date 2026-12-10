@@ -146,8 +146,7 @@ function documentsPaidBetween(from, to) {
       WHERE documentRef LIKE 'standalone:%' AND (kind = 'refund' OR paymentRef LIKE '${TRANSFER}%' OR paymentRef LIKE '${KEPT}%') AND at >= ? AND at <= ?`).all(from, to).map((row) => row.saleId),
   ])].sort((a, b) => a - b).filter((saleId) => sales.findSale(saleId));
   return ids.map((saleId) => {
-    const stored = sales.findSale(saleId);
-    const sale = stored.invoiceNumber ? stored : { ...stored, invoiceNumber: websiteSessionInvoiceOf(stored) };
+    const sale = sales.findSale(saleId);
     // Loop t5 B5-1 — with each row's id: the order the money was written in, which the journal cuts the VAT in.
     const allocations = database().prepare('SELECT id, paymentRef, lineRef, amountCents, kind, books, at, refundId FROM payment_allocations WHERE documentRef = ? ORDER BY id')
       .all(documentRef(saleId));
@@ -161,6 +160,8 @@ function documentsPaidBetween(from, to) {
     const client = sale.clientId ? sales.clientById(sale.clientId) : null;
     return {
       sale,
+      // Rule 10 — the journal's « Pièce » only: the sale itself, which the card reconciliation reads, keeps its own number.
+      ...(sale.invoiceNumber ? {} : { websiteInvoiceNumber: websiteSessionInvoiceOf(sale) }),
       lines: sales.linesOf(saleId).map((line) => ({ ref: sales.lineRef(line.id), vatClass: line.vatClass, vatRate: Number(line.vatRate || 0) })),
       payments,
       refunds: allocations.filter((row) => row.kind === 'refund').map((row) => ({

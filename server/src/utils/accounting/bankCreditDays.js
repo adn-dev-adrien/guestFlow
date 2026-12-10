@@ -59,7 +59,7 @@ const latest = (days) => days.filter(Boolean).sort().pop() || null;
 // The ledger key(s) of the receipt a stay entry's money arrives in; null for an entry no key ties to a credit (rule 4).
 function stayKeysOf(entry) {
   if (entry.reservationId == null) return null;
-  if (entry.settlementId != null) return entry.kind === 'discount' ? null : [`settlement-${entry.settlementId}`];
+  if (entry.settlementId != null) return [`settlement-${entry.settlementId}`];
   if (entry.paymentGroup) return ['group'];
   switch (entry.kind) {
     case 'deposit': case 'balance': case 'endOfStayComplement': return [entry.kind];
@@ -106,17 +106,16 @@ function createReader(db) {
       const row = hasInstallments ? db.prepare('SELECT id FROM reservation_installments WHERE reservationId = ? AND number = ?').get(Number(entry.reservationId), entry.installment.number) : null;
       return paid.find((l) => l.type === 'installment' && row && Number(l.installmentId) === Number(row.id) && paidOn(l)) || null;
     }
-    const types = { deposit: ['deposit'], balance: ['balance', 'full'], complement: ['complement'] }[entry.kind];
+    const types = { deposit: ['deposit', 'full'], balance: ['balance', 'full'], complement: ['complement'] }[entry.kind];
     return types ? paid.find((l) => types.includes(String(l.type)) && paidOn(l)) || null : null;
   };
 
   function standaloneDay(entry) {
     const key = `sale:${entry.standaloneKey}`;
     const payments = entry.salePayments || [];
-    const keys = [key, ...payments.filter((p) => p.linkId != null).map((p) => `${key}:link-${p.linkId}`)];
-    const days = [...creditsOfKeys(0, keys)];
+    const days = [...creditsOfKeys(0, [key])];
     payments.forEach((payment) => {
-      const credits = creditsOfPayment(payment.id);
+      const credits = [...creditsOfPayment(payment.id), ...(payment.linkId != null ? creditsOfKeys(0, [`${key}:link-${payment.linkId}`]) : [])];
       days.push(...credits);
       if (!credits.length && payment.linkId != null) days.push(expectedOfLink(linkById(payment.linkId)));
     });
@@ -135,7 +134,9 @@ function createReader(db) {
     bankDayOf(entry) {
       if (!entry || !entry.paidDate || entry.paidDate < START) return null;
       const day = entry.direction === 'standalone' && entry.kind === 'standalone' ? standaloneDay(entry) : stayDay(entry);
-      return day && day >= entry.paidDate ? day : null;
+      if (!day || day < entry.paidDate) return null;
+      // A credit so late that its month no longer reads the payment day would put the entry in no month: it keeps its payment day.
+      return monthWindow({ year: Number(day.slice(0, 4)), month: Number(day.slice(5, 7)) }).windowFrom > entry.paidDate ? null : day;
     },
   };
 }
