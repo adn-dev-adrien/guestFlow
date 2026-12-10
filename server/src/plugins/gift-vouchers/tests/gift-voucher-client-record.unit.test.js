@@ -29,7 +29,7 @@ async function bookedUse(over, { anonymous = false } = {}) {
   return { held, use: booked, client };
 }
 
-test('rule 11 — the first and last name typed apart, and the page\'s language, reach the client record', async () => {
+test('rule 11b — the first and last name typed apart, and the page\'s language, reach the client record', async () => {
   const { use, client } = await bookedUse({
     email: 'marie.claire@example.test', firstName: 'Marie Claire', lastName: 'Dupont', language: 'en',
   });
@@ -37,18 +37,18 @@ test('rule 11 — the first and last name typed apart, and the page\'s language,
   assert.deepEqual([client.firstName, client.lastName, client.emailLanguage], ['Marie Claire', 'Dupont', 'en']);
 });
 
-test('rule 12 — a use with no name never renames the client already known by that e-mail', async () => {
+test('rule 11b — a use with no name never renames the client already known by that e-mail', async () => {
   s.db.prepare("INSERT INTO clients (firstName, lastName, email) VALUES ('Jeanne', 'Moreau', 'jeanne.moreau@example.test')").run();
   const { client } = await bookedUse({ email: 'jeanne.moreau@example.test' }, { anonymous: true });
   assert.deepEqual([client.firstName, client.lastName], ['Jeanne', 'Moreau']);
 });
 
-test('rule 11 — a use with no name and no known client makes a record under the fallback name', async () => {
+test('rule 11b — a use with no name and no known client makes a record under the fallback name', async () => {
   const { client } = await bookedUse({ email: 'anonyme@example.test' }, { anonymous: true });
   assert.equal(client.lastName, 'Bénéficiaire du bon cadeau');
 });
 
-test('rule 11 — an e-mail the strict check refuses (a comma) is refused up front, nothing held', async () => {
+test('rule 11a — an e-mail the strict check refuses (a comma) is refused up front, nothing held', async () => {
   const before = s.db.prepare('SELECT COUNT(*) AS n FROM gift_voucher_uses').get().n;
   const { held } = await bookedUse({ email: 'a,b@example.test' });
   assert.equal(held.ok, false);

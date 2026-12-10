@@ -165,7 +165,7 @@ test('rule 12 — the client of that e-mail (case-insensitive) is reused and com
   assert.equal(clientRow(fx.bookings.rawById(second.bookingId).clientId).phone, '0611111111', 'a phone already there is never overwritten');
 });
 
-test('rule 11 — an address the strict check refuses (a comma) is EMAIL_INVALID before anything is written, the way findOrCreate would judge it', () => {
+test('rule 11a — an address the strict check refuses (a comma) is EMAIL_INVALID before anything is written, the way findOrCreate would judge it', () => {
   const counts = () => JSON.stringify([db.prepare('SELECT COUNT(*) AS n FROM clients').get(), db.prepare('SELECT COUNT(*) AS n FROM resource_bookings').get(), db.prepare('SELECT COUNT(*) AS n FROM standalone_sales').get()]);
   const before = counts();
   const answer = bookOnline({ firstName: 'Virgule', lastName: 'Test', email: 'a,b@example.test' });

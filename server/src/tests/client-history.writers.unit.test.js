@@ -1,4 +1,4 @@
-// specs/resources/outside-booking-client-record.md rule 17 — every writer of the `clients` table leaves its line in `client_history`, with the origin it really comes from: the iCal import, « enregistrer
+// specs/resources/outside-booking-client-record.md rules 17, 17a — every writer of the `clients` table leaves its line in `client_history`, with the origin it really comes from: the iCal import, « enregistrer
 // comme client », the e-mail typed at the send, the website's request, a client made with a stay or a devis, a platform intake through the SDK, the startup pass over iCal placeholders.
 process.env.DB_PATH = ':memory:';
 process.env.TZ = 'Europe/Paris';
@@ -15,7 +15,7 @@ const coreServices = require('../plugins/sdk/coreServices');
 
 const entries = (id) => db.prepare('SELECT eventType, source FROM client_history WHERE clientId = ? ORDER BY id').all(id);
 
-test('the iCal import writes its placeholder client with the origin « Calendrier iCal »', () => {
+test('rule 17a — the iCal import writes its placeholder client with the origin « Calendrier iCal »', () => {
   const model = require('../models/propertyIcalModel').buildModel(db);
   const id = model.getOrCreateIcalClient({ isFallback: true }, 'Booking.com');
   assert.deepEqual(entries(id).map((e) => [e.eventType, e.source]), [['create', 'Calendrier iCal']]);
@@ -23,12 +23,12 @@ test('the iCal import writes its placeholder client with the origin « Calendrie
   assert.deepEqual(entries(named).map((e) => e.source), ['Calendrier iCal']);
 });
 
-test('« enregistrer comme client » (a sale) is traced with its origin', () => {
+test('rule 17a — « enregistrer comme client » (a sale) is traced with its origin', () => {
   const id = sales.createClient({ firstName: 'Paul', lastName: 'Registre', email: 'paul.registre@example.test' });
   assert.deepEqual(entries(id).map((e) => [e.eventType, e.source]), [['create', 'Enregistré depuis une vente']]);
 });
 
-test('the address typed when an e-mail is sent is traced, and never overwrites an existing one', () => {
+test('rule 17a — the address typed when an e-mail is sent is traced, and never overwrites an existing one', () => {
   const id = clientsModel.insert({ firstName: 'Sans', lastName: 'Courrier' }).id;
   const source = { type: 'label', label: 'Adresse saisie à l’envoi d’un e-mail' };
   clientsModel.setEmailIfEmpty(id, 'Sans.Courrier@example.test', { source });
@@ -40,7 +40,7 @@ test('the address typed when an e-mail is sent is traced, and never overwrites a
   assert.equal(entries(id).length, count);
 });
 
-test('a client made with a stay or a devis (draft client) is traced to the user who saved it', () => {
+test('rule 17a — a client made with a stay or a devis (draft client) is traced to the user who saved it', () => {
   const req = { user: { firstName: 'Léa', lastName: 'Gestion' } };
   const out = saveWithDraftClient({
     db, clientsModel, body: { newClient: { firstName: 'Nina', lastName: 'Brouillon', email: 'nina.brouillon@example.test' } }, source: sourceOfRequest(req), run: (body) => ({ status: 200, body: { clientId: body.clientId } }),
@@ -49,7 +49,7 @@ test('a client made with a stay or a devis (draft client) is traced to the user 
   assert.deepEqual(entries(out.body.clientId).map((e) => e.source), ['À la main · Léa Gestion']);
 });
 
-test('the SDK: a platform intake creates and updates a client with the platform\'s own origin, never « À la main »', () => {
+test('rule 17a — the SDK: a platform intake creates and updates a client with the platform\'s own origin, never « À la main »', () => {
   const made = coreServices.clients.findOrCreate({ firstName: 'Ida', lastName: 'Plateforme', email: 'ida.plateforme@example.test' }, { source: { type: 'label', label: 'Rempli depuis l’extranet Booking (réservation 1)' } });
   assert.equal(entries(made.id)[0].source, 'Rempli depuis l’extranet Booking (réservation 1)');
   coreServices.clients.update(made.id, { phone: '0612345678' });
@@ -58,7 +58,7 @@ test('the SDK: a platform intake creates and updates a client with the platform\
   assert.equal(entries(made.id).at(-1).source, 'Extranet Booking');
 });
 
-test('the startup pass over shared iCal placeholders traces the rename and the copies', () => {
+test('rule 17a — the startup pass over shared iCal placeholders traces the rename and the copies', () => {
   const property = Number(db.prepare("INSERT INTO properties (name) VALUES ('Gîte')").run().lastInsertRowid);
   const shared = Number(db.prepare("INSERT INTO clients (lastName, firstName, notes) VALUES ('Not available', 'Closed', '')").run().lastInsertRowid);
   const stay = (platform) => db.prepare(`INSERT INTO reservations (propertyId, clientId, startDate, endDate, adults, platform, sourceType, kind) VALUES (?, ?, '2027-05-01', '2027-05-03', 2, ?, 'ical', 'reservation')`) // date-literal-ok: a stored stay nothing compares with today
