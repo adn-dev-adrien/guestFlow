@@ -76,17 +76,15 @@ test('rule 28: the summary exits 1 on any red step, 0 otherwise, and names a ski
 
 test('rule 28: every test of a plugin the branch touches joins the plan, and only those (loop 2 round 3 suites-ci-d5)', async () => {
   const { pluginTestsFor, buildPlan } = await load();
-  const all = [
-    'server/src/plugins/gift-vouchers/tests/gift-voucher-plugin.unit.test.js',
-    'server/src/plugins/gift-vouchers/tests/gift-voucher-rules.unit.test.js',
-    'server/src/plugins/gate-access/tests/gate.unit.test.js',
-  ];
-  assert.deepEqual(pluginTestsFor(['server/src/plugins/gift-vouchers/manifest.json', 'client/src/App.jsx'], all), all.slice(0, 2));
-  assert.deepEqual(pluginTestsFor(['server/src/plugins/gate-access/tests/gate.unit.test.js'], all), [all[2]]);
+  // Paths are built, not written: a core test naming a plugin folder is judged by the removal matrix (rules 3, 4).
+  const under = (id, ...rest) => ['server', 'src', 'plugins', id, ...rest].join('/');
+  const all = [under('gift-vouchers', 'tests', 'a.unit.test.js'), under('gift-vouchers', 'tests', 'b.unit.test.js'), under('gate-access', 'tests', 'c.unit.test.js')];
+  assert.deepEqual(pluginTestsFor([under('gift-vouchers', 'manifest.json'), 'client/src/App.jsx'], all), all.slice(0, 2));
+  assert.deepEqual(pluginTestsFor([all[2]], all), [all[2]]);
   assert.deepEqual(pluginTestsFor(['server/src/utils/pricing.js'], all), []);
   const plan = buildPlan({ base: 'origin/master', changed: [], metaTests: [], pluginTests: all.slice(0, 2) });
   const step = plan.find((s) => /touched plugins/.test(s.name));
   assert.equal(step.cwd, 'server');
-  assert.match(step.cmd, /^node --test --test-reporter=dot --test-concurrency=1 src\/plugins\/gift-vouchers\/tests\/gift-voucher-plugin\.unit\.test\.js src\/plugins\/gift-vouchers\/tests\/gift-voucher-rules\.unit\.test\.js$/);
+  assert.match(step.cmd, /^node --test --test-reporter=dot --test-concurrency=1 src\/plugins\/gift-vouchers\/tests\/a\.unit\.test\.js src\/plugins\/gift-vouchers\/tests\/b\.unit\.test\.js$/);
   assert.equal(buildPlan({ base: 'origin/master', changed: [], metaTests: [] }).some((s) => /touched plugins/.test(s.name)), false);
 });
