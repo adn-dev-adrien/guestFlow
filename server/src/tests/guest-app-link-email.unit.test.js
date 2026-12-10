@@ -266,14 +266,14 @@ test('rule 2bis — the token is declared for this template only and both seeded
 });
 
 test('rule 2bis — the words of a stay and of a session, in French and in English', () => {
-  assert.equal(stayOccasion('2026-12-12', '2026-12-15', 'fr'), 'votre séjour du samedi 12 au mardi 15 décembre');
-  assert.equal(stayOccasion('2026-12-12', '2026-12-15', 'en'), 'your stay from Saturday 12 to Tuesday 15 December');
-  assert.equal(stayOccasion('2026-11-28', '2026-12-02', 'fr'), 'votre séjour du samedi 28 novembre au mercredi 2 décembre');
-  assert.equal(stayOccasion('2026-12-30', '2027-01-02', 'en'), 'your stay from Wednesday 30 December 2026 to Saturday 2 January 2027');
-  assert.equal(sessionOccasion('2026-12-12', '18:00', '20:00', 'fr'), 'votre séance du samedi 12 décembre, de 18 h à 20 h');
-  assert.equal(sessionOccasion('2026-12-12', '18:00', '20:00', 'en'), 'your session on Saturday 12 December, from 6 pm to 8 pm');
-  assert.equal(sessionOccasion('2026-12-12', '18:30', '20:00', 'fr'), 'votre séance du samedi 12 décembre, de 18 h 30 à 20 h');
-  assert.equal(sessionOccasion('2026-12-12', '18:30', '20:00', 'en'), 'your session on Saturday 12 December, from 6:30 pm to 8 pm');
+  assert.equal(stayOccasion('2026-12-12', '2026-12-15', 'fr'), 'votre séjour du samedi 12 au mardi 15 décembre'); // date-literal-ok: a fixed day names its weekday; nothing compares it with today
+  assert.equal(stayOccasion('2026-12-12', '2026-12-15', 'en'), 'your stay from Saturday 12 to Tuesday 15 December'); // date-literal-ok: a fixed day names its weekday; nothing compares it with today
+  assert.equal(stayOccasion('2026-11-28', '2026-12-02', 'fr'), 'votre séjour du samedi 28 novembre au mercredi 2 décembre'); // date-literal-ok: a fixed day names its weekday; nothing compares it with today
+  assert.equal(stayOccasion('2026-12-30', '2027-01-02', 'en'), 'your stay from Wednesday 30 December 2026 to Saturday 2 January 2027'); // date-literal-ok: a fixed day names its weekday; nothing compares it with today
+  assert.equal(sessionOccasion('2026-12-12', '18:00', '20:00', 'fr'), 'votre séance du samedi 12 décembre, de 18 h à 20 h'); // date-literal-ok: a fixed day names its weekday; nothing compares it with today
+  assert.equal(sessionOccasion('2026-12-12', '18:00', '20:00', 'en'), 'your session on Saturday 12 December, from 6 pm to 8 pm'); // date-literal-ok: a fixed day names its weekday; nothing compares it with today
+  assert.equal(sessionOccasion('2026-12-12', '18:30', '20:00', 'fr'), 'votre séance du samedi 12 décembre, de 18 h 30 à 20 h'); // date-literal-ok: a fixed day names its weekday; nothing compares it with today
+  assert.equal(sessionOccasion('2026-12-12', '18:30', '20:00', 'en'), 'your session on Saturday 12 December, from 6:30 pm to 8 pm'); // date-literal-ok: a fixed day names its weekday; nothing compares it with today
 });
 
 test('rule 2bis — a stay mail says the dates of the stay in the client’s language', async () => {
@@ -295,7 +295,7 @@ test('rule 2bis — a bath mail says the session’s day and hours in the bookin
   const sent = [];
   const make = (language) => createPublicSessionService({
     db: { prepare: () => ({ get: () => ({ saleRef: 'standalone:41' }) }) },
-    offer: { sessionOf: () => ({ bookingId: 9, date: '2026-12-12', start: '18:00', end: '20:00', firstName: 'Léa', language }) },
+    offer: { sessionOf: () => ({ bookingId: 9, date: '2026-12-12', start: '18:00', end: '20:00', firstName: 'Léa', language }) }, // date-literal-ok: a fixed day names its weekday; nothing compares it with today
     orders: {}, terms: {}, payments: {}, engine: {}, suggest: () => [], notify: () => {},
     sendTemplate: async (mail) => { sent.push(renderLikeCore(mail)); return { sent: true }; },
     address: () => '', companyName: () => 'Solio', basketSource: 'x', appUrlOf: () => 'https://bain.example.test/b/ABCDEFGHIJKLMNOPQRSTUV',
@@ -312,7 +312,7 @@ test('rule 7 — an old row `session-booking:booking-<id>` is sent again as the 
   const sent = [];
   const service = createPublicSessionService({
     db: { prepare: () => ({ get: () => ({ saleRef: 'standalone:41' }) }) },
-    offer: { sessionOf: (id) => (id === 12 ? { bookingId: 12, date: '2026-12-12', start: '18:30', end: '20:00', firstName: 'Léa', language: 'fr' } : null) },
+    offer: { sessionOf: (id) => (id === 12 ? { bookingId: 12, date: '2026-12-12', start: '18:30', end: '20:00', firstName: 'Léa', language: 'fr' } : null) }, // date-literal-ok: a fixed day names its weekday; nothing compares it with today
     orders: {}, terms: {}, payments: {}, engine: {}, suggest: () => [], notify: () => {},
     sendTemplate: async (mail) => { sent.push({ ...renderLikeCore(mail), onEnglishMissing: mail.onEnglishMissing }); return { sent: true }; },
     address: () => '', companyName: () => 'Solio', basketSource: 'x', appUrlOf: () => 'https://bain.example.test/b/ABCDEFGHIJKLMNOPQRSTUV',
@@ -341,7 +341,7 @@ test('rule 2 — every name the template may use is supplied by the bath send to
   const sent = [];
   const service = createPublicSessionService({
     db: { prepare: () => ({ get: () => ({ saleRef: 'standalone:41' }) }) },
-    offer: { sessionOf: () => ({ bookingId: 9, date: '2026-12-12', start: '18:00', end: '20:00', firstName: 'Léa', language: 'fr' }) },
+    offer: { sessionOf: () => ({ bookingId: 9, date: '2026-12-12', start: '18:00', end: '20:00', firstName: 'Léa', language: 'fr' }) }, // date-literal-ok: a fixed day names its weekday; nothing compares it with today
     orders: {}, terms: {}, payments: {}, engine: {}, suggest: () => [], notify: () => {},
     sendTemplate: async (mail) => { sent.push(mail); return { sent: true }; },
     address: () => '', companyName: () => 'Solio', basketSource: 'x', appUrlOf: () => 'https://bain.example.test/b/ABCDEFGHIJKLMNOPQRSTUV',
@@ -390,7 +390,7 @@ test('rule 5 — the bath send refuses when the template has no English version,
   let asked = null;
   const service = createPublicSessionService({
     db: { prepare: () => ({ get: () => ({ saleRef: 'standalone:41' }) }) },
-    offer: { sessionOf: () => ({ bookingId: 9, date: '2026-12-12', start: '18:00', end: '20:00', firstName: 'Léa', language: 'en' }) },
+    offer: { sessionOf: () => ({ bookingId: 9, date: '2026-12-12', start: '18:00', end: '20:00', firstName: 'Léa', language: 'en' }) }, // date-literal-ok: a fixed day names its weekday; nothing compares it with today
     orders: {}, terms: {}, payments: {}, engine: {}, suggest: () => [], notify: () => {},
     sendTemplate: async (mail) => { asked = mail.onEnglishMissing; return { sent: true }; },
     address: () => '', companyName: () => 'Solio', basketSource: 'x', appUrlOf: () => 'https://bain.example.test/b/ABCDEFGHIJKLMNOPQRSTUV',
