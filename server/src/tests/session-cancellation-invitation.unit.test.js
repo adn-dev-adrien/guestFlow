@@ -1,4 +1,4 @@
-// specs/emails/stay-confirmation-calendar-invitation.md rules 2 and 9 — `sendTemplate({ invitation: { …, cancel: true, confirmationMailKey } })` takes the confirmation's event back: same UID,
+// specs/emails/stay-confirmation-calendar-invitation.md rules 2 and 9, specs/plugins/plugins-phase-1-sdk.md rule 71 — `sendTemplate({ invitation: { …, cancel: true, confirmationMailKey } })` takes the confirmation's event back: same UID,
 // METHOD:CANCEL, a SEQUENCE above every request sent (= the confirmations sent), and `ctx.mail.sentCount` tells whether one was. Also the session builder's `cancel` mode.
 process.env.DB_PATH = ':memory:';
 const test = require('node:test');

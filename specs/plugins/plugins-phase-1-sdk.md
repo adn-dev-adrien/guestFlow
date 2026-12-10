@@ -1006,6 +1006,12 @@ Optional: a plugin that declares nothing reads « Actif ».
     `DayEventTile` (header band + body). With the plugin off nothing is contributed. `ctx.dayArrivals` (rule 62) is no longer read.
     > Tests: `server/src/tests/dashboard-upcoming-events.unit.test.js`, `server/src/plugins/hourly-resources/tests/dashboard-upcoming-events.day-events.unit.test.js`.
 
+71. **`ctx.mail.sentCount(mailKey)` and the cancel of a calendar invitation** (SDK **2.73.0**, 2026-12-10, Adrien; `specs/emails/stay-confirmation-calendar-invitation.md` rules 2, 9-10).
+    `ctx.mail.sentCount(mailKey)` → how many times the message recorded under that key was sent (a failed attempt is not one; `0` for an empty or unknown key): a plugin offers a cancellation notice only once a
+    confirmation left. `sendTemplate({ invitation: { …, cancel: true, confirmationMailKey } })` takes the confirmation's calendar event back: same `uid`, `METHOD:CANCEL`, `STATUS:CANCELLED`, no description nor reminder,
+    a SEQUENCE equal to the confirmations sent under `confirmationMailKey` (above every request). Absent `cancel`, the invitation is a request as before. The part is built by the core (`utils/calendarInvitation.js`); a plugin never hands a raw part to `send`.
+    > Tests: `server/src/tests/session-cancellation-invitation.unit.test.js`, `server/src/tests/sdk-mail-record.unit.test.js`.
+
 **Edge cases:**
 - **A plugin throws during `register`.** Rule 4 applies: the other plugins and the core boot. The Plugins
   page shows « Échec du démarrage. » and offers only Désinstaller (« Activer » did nothing, 2026-10-04).

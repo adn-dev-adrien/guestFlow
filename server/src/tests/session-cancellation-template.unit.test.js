@@ -1,4 +1,4 @@
-// specs/emails/stay-confirmation-calendar-invitation.md rule 9 — the stored template « Annulation de séance »: seeded FR and EN, never automatic, owned by both bath plugins, scoped chips,
+// specs/emails/stay-confirmation-calendar-invitation.md rule 9 and specs/emails/outside-stay-email-log.md rule 26 — the stored template « Annulation de séance »: seeded FR and EN, never automatic, owned by both bath plugins, scoped chips,
 // a preview on sample facts, and no sentence about the calendar.
 process.env.DB_PATH = ':memory:';
 const test = require('node:test');
