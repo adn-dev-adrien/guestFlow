@@ -557,7 +557,7 @@ function createPublicSessionService({
     const booking = offer.sessionOf(bookingId);
     if (!booking) throw refusedByOwner('La séance n’existe plus.');
     const url = appFacts(Number(bookingId)).vars.sessionAppUrl;
-    if (!url) throw refusedByOwner('Cette séance n’a pas de lien Mon bain.');
+    if (!url) throw refusedByOwner('Cette séance n’a pas de lien d’application.');
     const row = db.prepare('SELECT saleRef FROM resource_bookings WHERE id = ?').get(Number(bookingId));
     const saleId = row && /^standalone:(\d+)$/.test(String(row.saleRef || '')) ? Number(String(row.saleRef).split(':')[1]) : null;
     return sendTemplate({

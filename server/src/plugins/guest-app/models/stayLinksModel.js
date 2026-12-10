@@ -1,5 +1,5 @@
 /**
- * `guest_stay_links` — one link per stay (specs/guest-app.md rule 1). The token is 128 random bits, base64url.
+ * `guest_stay_links` — one link per stay (specs/guest-app/guest-app.md rule 1). The token is 128 random bits, base64url.
  * It is kept twice: its SHA-256 to find the link a guest opens, and encrypted through the core helper because
  * the SAS, the e-mails and the fiche must show it again. Never logged.
  *

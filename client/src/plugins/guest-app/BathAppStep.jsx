@@ -1,5 +1,5 @@
 /**
- * BathAppStep — the « Mon bain » step of an outside session's arrival SAS (specs/guest-app/guest-app-link-email.md rule 4bis): the shared
+ * BathAppStep — the « Mon bain » step of an outside session's arrival SAS (specs/guest-app/guest-app-link-email.md rule 3): the shared
  * `AppLinkPanel` on the booking's own link. Contributed to the `outsideBooking.arrival.steps` slot, which `hourly-resources` reads; the
  * contribution's `load` is the availability probe — a step the server refuses (resource outside the app, no guest host) is not shown.
  *

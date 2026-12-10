@@ -41,7 +41,7 @@ export default {
       recapNotes: (value, data) => (data && data.ordersAtArrival && data.ordersAtArrival.recapNote ? [data.ordersAtArrival.recapNote] : []),
       Component: lazy(() => import('./SasArrivalOrdersStep')),
     }],
-    // specs/guest-app/guest-app-link-email.md rule 4bis — the same QR block as a step of an outside session's arrival SAS, after « Arrivée »; `load` is the probe: no link, no step.
+    // specs/guest-app/guest-app-link-email.md rule 3 — the same QR block as a step of an outside session's arrival SAS, after « Arrivée »; `load` is the probe: no link, no step.
     'outsideBooking.arrival.steps': [{
       key: 'bath-app',
       order: 10,

@@ -8,6 +8,10 @@ const assert = require('node:assert/strict');
 const { db, freshProperty, addStay, inDays } = require('./datesTakenFixture');
 const templatesModel = require('../models/emailTemplatesModel');
 const logModel = require('../models/emailLogModel');
+const { requirePlugins } = require('../plugins/sdk/testing');
+
+if (!requirePlugins(['guest-app', 'hourly-resources'])) return;
+
 const { sendStayAppLink } = require('../utils/guestAppLinkMail');
 const { DEFAULT_TEMPLATES, EVENT_TRIGGERED_STABLE_KEYS, pluginsOfTemplate } = require('../utils/defaultEmailTemplatesRegistry');
 const { VARIABLES, templateAllowed } = require('../utils/templateTokens');

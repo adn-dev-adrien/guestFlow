@@ -1,7 +1,7 @@
 /**
  * ResourceArrivalDialog — the arrival SAS of an outside client's session (specs/resources/outside-booking-fiche-page.md rules 31-35, specs/sas/outside-booking-sas.md rules 1-34, §6): the
  * stay arrival SAS's own wizard (SasWizardShell, SasStepBody, SasSettlementButtons, SasToggleList, SasRecapFrame) configured for a session. Steps, in order:
- * « Arrivée » (the intro, with the online-payment check), the pages other plugins contribute to `outsideBooking.arrival.steps` (guest-app: « QR Code de l’application « Mon bain » », shown only while its link is readable — specs/guest-app/guest-app-link-email.md rule 4bis), « Prestations » (the session line, its offered time, « Offrir », the options already on the visit), « Options » (the resource's « Options
+ * « Arrivée » (the intro, with the online-payment check), the pages other plugins contribute to `outsideBooking.arrival.steps` (guest-app: « QR Code de l’application « Mon bain » », shown only while its link is readable — specs/guest-app/guest-app-link-email.md rule 3), « Prestations » (the session line, its offered time, « Offrir », the options already on the visit), « Options » (the resource's « Options
  * proposées » as a toggle list, « Autre article », « Total options ») and « Récapitulatif — à percevoir » (lines, total, the one settlement summary: « CB / Chèque », « Payé en liquide », « Pas maintenant », « En fin de séance », « Envoyer un lien de paiement » while owed, the invoice, « Note »).
  * One commit: « Valider et terminer » records the session, the extras, the payment and the arrival together, then asks the invoice; a refused invoice keeps the rest (invoicing rule 25).
  * « CB / Chèque » and « Payé en liquide » settle the whole remaining amount with that tender; « Pas maintenant » leaves a reste.
@@ -214,7 +214,7 @@ export default function ResourceArrivalDialog({ open, bookingId, onClose, onDone
   const [newSaleOpen, setNewSaleOpen] = useState(false);
   // The sale blocks' code is fetched with the visit; the content shows once both are there, so nothing lands under it later (plugins-phase-1-sdk rule 54, loop t20 UI20-1).
   const salesReady = useSaleComponentsReady(open);
-  // A plugin's read-only pages, right after « Arrivée » (specs/guest-app/guest-app-link-email.md rule 4bis): a contribution `{ key, title, Icon, load(bookingId), Component }` is shown only
+  // A plugin's read-only pages, right after « Arrivée » (specs/guest-app/guest-app-link-email.md rule 3): a contribution `{ key, title, Icon, load(bookingId), Component }` is shown only
   // while its `load` answered — the plugin's own server says whether the session has what the page shows; `Component` gets `bookingId` and what `load` returned as `data`.
   const pluginSteps = useSlot('outsideBooking.arrival.steps');
   const [pluginStepData, setPluginStepData] = useState({});

@@ -1,4 +1,4 @@
-// specs/guest-app/guest-app-link-email.md rule 4bis — the session's arrival SAS gains a « QR Code de l’application « Mon bain » » step right after « Arrivée », filled by the guest-app plugin through the
+// specs/guest-app/guest-app-link-email.md rule 3 — the session's arrival SAS gains a « QR Code de l’application « Mon bain » » step right after « Arrivée », filled by the guest-app plugin through the
 // `outsideBooking.arrival.steps` slot: the shared panel (QR, Partager, Ouvrir, Régénérer, Envoyer par e-mail) while the bath link is readable, no step at all when the server refuses it or the plugin is off.
 import React from 'react';
 import { render, screen, fireEvent, waitFor, configure } from '@testing-library/react';
@@ -40,7 +40,7 @@ beforeEach(() => {
   api.quoteResourceVisit.mockImplementation(fakeQuote());
 });
 
-test.skipIf(lacksPlugins(['guest-app']))('rule 4bis — the link readable: the step comes right after « Arrivée », with the panel’s four buttons, and counts in « n sur N »', async () => {
+test.skipIf(lacksPlugins(['guest-app']))('rule 3 — the link readable: the step comes right after « Arrivée », with the panel’s four buttons, and counts in « n sur N »', async () => {
   enabled.add('guest-app');
   guestAppApi.getBathLink.mockResolvedValue(LINK);
   renderDialog();
@@ -58,7 +58,7 @@ test.skipIf(lacksPlugins(['guest-app']))('rule 4bis — the link readable: the s
   expect(screen.getByText('3 sur 5')).toBeInTheDocument();
 });
 
-test.skipIf(lacksPlugins(['guest-app']))('rule 4bis — the server refuses the link (resource outside the app): no step, the four of today', async () => {
+test.skipIf(lacksPlugins(['guest-app']))('rule 3 — the server refuses the link (resource outside the app): no step, the four of today', async () => {
   enabled.add('guest-app');
   guestAppApi.getBathLink.mockRejectedValue(Object.assign(new Error('Cette ressource n’est pas dans l’application Mon bain.'), { status: 409 }));
   renderDialog();
@@ -69,7 +69,7 @@ test.skipIf(lacksPlugins(['guest-app']))('rule 4bis — the server refuses the l
   await waitFor(() => expect(stepTitle()).toBe('Prestations'));
 });
 
-test('rule 4bis — the guest app off: no probe, no step', async () => {
+test('rule 3 — the guest app off: no probe, no step', async () => {
   renderDialog();
   await screen.findByRole('button', { name: 'Commencer' });
   expect(screen.getByText('1 sur 4')).toBeInTheDocument();
