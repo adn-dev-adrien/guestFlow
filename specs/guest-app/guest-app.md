@@ -1214,8 +1214,8 @@ arrival.** Everything below is judged by the server; the apps render what it off
     (the card is `untitled`; the confirmation page, which has no bar, keeps « Commande n° … » as its card title) and the payment is the timeline's step, so the status chip
     (« À régler sur place », « Payée »…) is drawn only in list rows and for a cancelled order; the demo chip stays. For that to hold the timeline's payment step must wear the
     chip's own words: the server gives every LIVE (`confirmed` / `paid` / `delivered`) `note` order `onSiteLabel = statusLabel` (stay orders included — « À régler à l'arrivée » when collected at the arrival, « Sur votre note », « Réglée »),
-    so no wording is lost with the chip. A cancelled note order has no `onSiteLabel` (its one « Annulée » is the chip, never also a green payment step): its timeline drops the payment step. The delivery time is likewise said once: on the detail the timeline's « En préparation » step carries `deliveryLabel` and the delivery chip is dropped;
-    list rows keep the chip. Tests: `OrderPage.said-once.test.jsx` (5), server `guest-app-order-view-onsite-label` (2).
+    so no wording is lost with the chip. A cancelled note stay order has no `onSiteLabel` (the bath order view still sends it; the timeline ignores it once cancelled) (its one « Annulée » is the chip, never also a green payment step): its timeline drops the payment step. The delivery time is likewise said once: on the detail the timeline's « En préparation » step carries `deliveryLabel` and the delivery chip is dropped;
+    list rows keep the chip. Tests: `OrderPage.said-once.test.jsx` (6), server `guest-app-order-view-onsite-label` (2).
 
 **Edge cases:**
 - Guest scans the La Granja poster while staying at L'Estiva → La Granja's visitor mode; their own stay opens
