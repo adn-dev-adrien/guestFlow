@@ -50,7 +50,7 @@ test('rule 1: the plugin is in the catalogue, its manifest is valid and names no
   const manifest = readSourceManifest('gift-vouchers');
   assert.equal(findPlugin('gift-vouchers').name, 'Bons cadeaux');
   assert.deepEqual(manifest.requires, []);
-  // The floor is what the newest changelog entry says it asks of the SDK (sdk-v2-plugin-ranges rule 14bis), never a literal that every bump has to chase.
+  // The floor is what the newest changelog entry says it asks of the SDK (the sdk-v2-plugin-ranges suite checks the same line), never a literal that every bump has to chase.
   const asked = manifest.changelog[manifest.version].map((line) => /Demande le SDK (\d+\.\d+\.\d+)/.exec(line)).find(Boolean);
   assert.ok(asked, `the ${manifest.version} entry names the SDK it asks for`);
   assert.equal(manifest.sdk, `^${asked[1]}`);
