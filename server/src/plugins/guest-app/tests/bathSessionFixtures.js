@@ -50,7 +50,7 @@ function fakeOffer(state) {
       state.booking = { ...state.booking, end: state.extend.endTime };
       return { ok: true, endTime: state.extend.endTime, totalCents: state.extend.totalCents };
     },
-    sendConfirmation: async (args) => { state.confirmations.push(args); return { sent: true }; },
+    sendAppLink: async (args) => { state.appLinks.push(args); return { sent: true }; },
   };
 }
 
@@ -72,7 +72,7 @@ async function startBath({
   addResource(db, { id: RESOURCE_ID, name: 'Bain nordique', lodgings: [] });
   if (withService) openService(db, [['08:00', '22:30']]);
   const state = {
-    booking: newBooking(), added: [], extended: [], confirmations: [], extend: { ok: true, minutes: 60, endTime: '22:00', totalCents: 4500, vatRate: 20 },
+    booking: newBooking(), added: [], extended: [], appLinks: [], extend: { ok: true, minutes: 60, endTime: '22:00', totalCents: 4500, vatRate: 20 },
   };
   const minted = [];
   const pushes = [];

@@ -9,7 +9,10 @@
  *   paid({ ref, linkId, amountCents })                  the bank confirmed: book the session, or flag the money « à rembourser » (rule 13)
  *   status(ref)                                         → { state, resourceName, date, start, end, people, recap } for the return page (rule 16)
  *   lapseDue()                                          the job: 15 minutes ended unpaid, the slot is free again
- *   resendConfirmation({ mailKey, to })                 « Renvoyer » of the history (specs/emails/outside-stay-email-log.md rule 9): the confirmation again, in the order's language, to the same address
+ *   resendConfirmation({ mailKey, to })                 « Renvoyer » of the history (specs/emails/outside-stay-email-log.md rule 9): the confirmation again, in the order's language, to the same address;
+ *                                                       an old row of a team-made booking (`session-booking:booking-<id>`) goes out as the link mail (`sendAppLink`)
+ *   sendAppLink({ bookingId, to })                      « Envoyer par e-mail » of the « Mon bain » QR (specs/guest-app/guest-app-link-email.md rules 4, 7): the template `guest_app_link` with the session's link, its day and hours
+ *   resendAppLink({ mailKey, to })                      « Renvoyer » of such a row (`guest-app-link:<bookingId>`): the link mail again, with the link as it stands
  *
  * Every price is the engine's (the booking offer's quote, then the core's sale quote): the visitor's browser computes nothing. The one place that books is `bookOutside`.
  */
@@ -48,8 +51,14 @@ const longDay = (iso) => new Intl.DateTimeFormat('fr-FR', {
 
 const asInt = (v) => (typeof v === 'string' && /^\d+$/.test(v.trim()) ? Number(v) : v);
 
+/** The link of « Mon bain » for a booking, from the provider a live plugin declared; '' when there is none. */
+const defaultAppUrlOf = (bookingId) => {
+  const app = sdk.core.outsideSessionApp();
+  return app ? String(app.urlOf(bookingId) || '') : '';
+};
+
 function createPublicSessionService({
-  db, offer, orders, terms, payments, engine, suggest, notify, sendTemplate, sentCount = () => 0, address, companyName, basketSource, names = (lang) => sdk.coreModule('translationResolver').forLang(lang), money = (cents) => sdk.coreModule('emailMoney').emailAmount(cents / 100, 'en'), now = () => new Date(), transaction = (fn) => db.transaction(fn)(),
+  db, offer, orders, terms, payments, engine, suggest, notify, sendTemplate, sentCount = () => 0, address, companyName, basketSource, appUrlOf = defaultAppUrlOf, names = (lang) => sdk.coreModule('translationResolver').forLang(lang), money = (cents) => sdk.coreModule('emailMoney').emailAmount(cents / 100, 'en'), now = () => new Date(), transaction = (fn) => db.transaction(fn)(),
   resendOwnerOf = (kind) => { const registry = require('../sdk/registry'); const found = registry.all().find((p) => p.resendHandlers && p.resendHandlers.has(kind) && registry.isLive(p.id)); return found ? found.resendHandlers.get(kind) : null; },
 }) {
   const addOnPricing = sdk.coreModule('addOnPricing').createAddOnPricing({ engine });
@@ -399,7 +408,6 @@ function createPublicSessionService({
       return null;
     }
   }
-
   /** The resource's name in the mail's language: the catalogue's English name where it has one, else the French (rule 19). */
   function resourceNameIn(order, lang) {
     const resource = resourceOf(order.resourceId);
@@ -414,8 +422,7 @@ function createPublicSessionService({
 
   /** specs/guest-app/guest-app-bath-session-access.md rule 3 — the link of « Mon bain »: set while the app is on for the booking's resource, empty (and the sentence left out) otherwise. */
   function appFacts(bookingId) {
-    const app = bookingId ? sdk.core.outsideSessionApp() : null;
-    const url = app ? String(app.urlOf(bookingId) || '') : '';
+    const url = bookingId ? appUrlOf(bookingId) : '';
     return { vars: { sessionAppUrl: url }, flags: { hasSessionApp: url.length > 0 } };
   }
 
@@ -488,57 +495,46 @@ function createPublicSessionService({
     });
   }
 
-  /** What the booking's document received online (`payment-link:` payments): the only amount « Réglé en ligne » may print. */
-  function receivedOnline(saleId) {
-    const rows = saleId ? db.prepare('SELECT source, receivedCents FROM standalone_sale_payments WHERE saleId = ?').all(saleId) : [];
-    return rows.filter((row) => String(row.source || '').startsWith('payment-link:')).reduce((sum, row) => sum + Number(row.receivedCents || 0), 0);
-  }
+  const APP_LINK_KIND = 'guest-app-link';
+  const APP_LINK_LABEL = 'Lien de l’application';
 
   /**
-   * specs/guest-app/guest-app-bath-session-access.md rule 4 — « Envoyer la confirmation »: the confirmation of an outside booking that has no website order (made by the team, or paid by a voucher),
-   * sent on the operator's click and recorded in the e-mail history, in the client's language. « Réglé en ligne » is printed only for what the document really received online; a booking made with
-   * a voucher use goes through the voucher plugin's own owner when it is live (above); without one it gets this plugin's own confirmation (the voucher's template belongs to its plugin). → what `sendTemplate` answers.
+   * specs/guest-app/guest-app-link-email.md rules 1-2, 4, 7 — « Envoyer par e-mail » of the « Mon bain » QR: the template `guest_app_link` with the session's own link,
+   * in the client's language, recorded in the outside-stay mail log (« Renvoyer » sends it again, with the link as it stands). → what `sendTemplate` answers.
    */
-  async function sendBookingConfirmation({ bookingId, to }) {
+  async function sendAppLink({ bookingId, to }) {
     const booking = offer.sessionOf(bookingId);
     if (!booking) throw refusedByOwner('La séance n’existe plus.');
-    // Rule 4 — a booking that already has its own confirmation (website order, voucher use) is told through that owner: same calendar event, same history row.
-    const owned = db.prepare("SELECT ref FROM resource_session_orders WHERE bookingId = ? AND state = 'booked' ORDER BY id DESC").get(Number(bookingId));
-    if (owned) {
-      const order = orders.find(owned.ref);
-      return deliverConfirmation(order, JSON.parse(order.recap || '{}'), { to });
-    }
-    const use = voucherUseOf(bookingId);
-    const voucherOwner = use ? resendOwnerOf('voucher-use') : null;
-    if (voucherOwner) {
-      try {
-        await voucherOwner({ mailKey: `gift-voucher-use:${use.id}`, to });
-        return { sent: true };
-      } catch (error) {
-        if (error && error.refused && /désactivé/.test(error.message)) return { sent: false, skipped: 'disabled' };
-        throw error;
-      }
-    }
+    const url = appFacts(Number(bookingId)).vars.sessionAppUrl;
+    if (!url) throw refusedByOwner('Cette séance n’a pas de lien d’application.');
     const row = db.prepare('SELECT saleRef FROM resource_bookings WHERE id = ?').get(Number(bookingId));
     const saleId = row && /^standalone:(\d+)$/.test(String(row.saleRef || '')) ? Number(String(row.saleRef).split(':')[1]) : null;
-    const order = {
-      ref: `booking-${Number(bookingId)}`,
-      language: booking.language || 'fr',
-      resourceId: booking.resourceId,
-      date: booking.date,
-      startTime: booking.start,
-      endTime: booking.end,
-      people: booking.people,
-      firstName: booking.firstName,
-      lastName: '',
-      email: to,
-      dueCents: receivedOnline(saleId),
-      saleId,
-      bookingId: Number(bookingId),
-      termsVersionId: null,
-    };
-    const view = { parts: [], extras: [] };
-    return deliverConfirmation(order, view, { to });
+    return sendTemplate({
+      stableKey: 'guest_app_link',
+      to,
+      lang: booking.language,
+      onEnglishMissing: 'refuse',
+      vars: (usedLang) => ({ vars: { clientFirstName: booking.firstName, companyName: companyName(), appUrl: url, appOccasion: sdk.coreModule('guestAppLinkMail').sessionOccasion(booking.date, booking.start, booking.end, usedLang) } }),
+      key: `${APP_LINK_KIND}:${Number(bookingId)}`,
+      record: {
+        kind: APP_LINK_KIND,
+        label: APP_LINK_LABEL,
+        mailKey: `${APP_LINK_KIND}:${Number(bookingId)}`,
+        saleId,
+        ficheUrl: `/passages/${Number(bookingId)}`,
+        clientLabel: booking.firstName,
+        placeLabel: `Passage du ${frDate(booking.date)}`,
+      },
+    });
+  }
+
+  /** « Renvoyer » of the history: the link mail again, to the same address, with the link as it stands. */
+  async function resendAppLink({ mailKey, to }) {
+    const bookingId = Number(String(mailKey || '').replace(`${APP_LINK_KIND}:`, ''));
+    const done = await sendAppLink({ bookingId, to }).catch((error) => {
+      throw error && error.code === 'ENGLISH_VERSION_MISSING' ? refusedByOwner('La version anglaise du modèle de l’e-mail est manquante.') : error;
+    });
+    if (done && done.skipped === 'disabled') throw refusedByOwner('Le modèle de l’e-mail est désactivé.');
   }
 
   /** Rule 13 of the outside-stay e-mail spec — no retry follows, so the failure itself is told to the operator. */
@@ -553,17 +549,9 @@ function createPublicSessionService({
   /** « Renvoyer » (rule 9): the order as it stands, in its language. Refused when the session no longer exists, or the template is switched off. */
   async function resendConfirmation({ mailKey, to }) {
     const ref = String(mailKey || '').replace(`${MAIL_KIND}:`, '');
-    const teamBooking = /^booking-(\d+)$/.exec(ref);
-    if (teamBooking) {
-      const bookingId = Number(teamBooking[1]);
-      const row = db.prepare('SELECT saleRef FROM resource_bookings WHERE id = ?').get(bookingId);
-      const saleId = row && /^standalone:(\d+)$/.test(String(row.saleRef || '')) ? Number(String(row.saleRef).split(':')[1]) : null;
-      const cancelled = saleId ? db.prepare('SELECT cancelledAt FROM standalone_sales WHERE id = ?').get(saleId) : null;
-      if (cancelled && cancelled.cancelledAt) throw refusedByOwner('La séance est annulée.');
-      const sentAgain = await sendBookingConfirmation({ bookingId, to });
-      if (sentAgain && sentAgain.skipped === 'disabled') throw refusedByOwner('Le modèle de l’e-mail est désactivé.');
-      return;
-    }
+    // A team-made booking logged `session-booking:booking-<id>` before the link mail existed: it goes out again as the link mail, which carries the session's date and hours (rule 7).
+    const legacy = /^booking-(\d+)$/.exec(ref);
+    if (legacy) return resendAppLink({ mailKey: `${APP_LINK_KIND}:${legacy[1]}`, to });
     const order = /^[0-9a-f]{32}$/.test(ref) ? orders.find(ref) : null;
     if (!order || order.state !== 'booked') throw refusedByOwner('La commande n’existe plus.');
     const sale = order.saleId ? db.prepare('SELECT cancelledAt FROM standalone_sales WHERE id = ?').get(order.saleId) : null;
@@ -742,7 +730,7 @@ function createPublicSessionService({
   }
 
   return {
-    resources, slots, quote, confirm, paid, status, lapseDue, resendConfirmation, sendBookingConfirmation, cancellationOf, resendCancellation,
+    resources, slots, quote, confirm, paid, status, lapseDue, resendConfirmation, sendAppLink, resendAppLink, cancellationOf, resendCancellation,
   };
 }
 

@@ -1,7 +1,7 @@
 {
   "id": "guest-app",
   "name": "Application clients",
-  "version": "1.23.10",
+  "version": "1.24.0",
   "description": "L’application « Mon séjour » des clients : livret d’accueil, portail, Soliomap et boutique du séjour.",
   "icon": "door",
   "surfaces": [
@@ -21,8 +21,14 @@
   ],
   "requires": [],
   "guestflow": ">=3.10.0",
-  "sdk": "^2.70.0",
+  "sdk": "^2.74.0",
   "changelog": {
+    "1.24.0": [
+      "« Envoyer par e-mail » depuis le QR de l’application : le lien « Mon séjour » (fiche du séjour et sas d’arrivée) et le lien « Mon bain » partent au client dans un court e-mail « Lien de l’application », modifiable dans les modèles et visible dans l’historique.",
+      "Le QR du séjour et celui du bain ont les mêmes boutons : Partager, Ouvrir, Régénérer le lien, Envoyer par e-mail ; « Envoyer la confirmation » de la fiche d’une séance est remplacé.",
+      "Le sas d’arrivée d’une séance gagne une étape « QR Code de l’application « Mon bain » » juste après « Arrivée ».",
+      "Demande le SDK 2.74.0 de GuestFlow."
+    ],
     "1.23.10": [
       "« Prolonger d’une heure » : si la séance a changé entre-temps (un autre téléphone, l’accueil), la demande est refusée et la nouvelle proposition s’affiche, au lieu de vendre l’heure suivante ; un paiement par carte refusé laisse « Régler sur place » seul.",
       "La page d’une commande ne dit plus les choses deux fois : numéro et paiement apparaissent une seule fois ; une livraison décalée dit seulement « Livraison décalée », l’heure étant déjà sur la carte.",

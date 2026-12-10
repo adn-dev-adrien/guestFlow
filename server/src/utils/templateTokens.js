@@ -27,6 +27,7 @@ const SECTIONS = Object.freeze([
   { id: 'j2', title: 'Accès et arrivée', when: 'Envoyé 2 jours avant l’arrivée', stableKeys: ['arrival_reminder_1d'] },
   { id: 'j1', title: 'Merci et avis', when: 'Envoyé le lendemain du départ', stableKeys: ['guest_thanks_j1'] },
   { id: 'season', title: 'Bons cadeaux, vœux et dates', when: 'Envoyés le 15 novembre et le 6 janvier', stableKeys: ['season_gift_vouchers', 'season_new_year'] },
+  { id: 'app-link', title: 'Lien de l’application', when: 'Envoyé à la demande, depuis le QR de l’application', stableKeys: ['guest_app_link'] },
   { id: 'cancellation', title: 'Avis d’annulation', when: 'Envoyé à l’annulation', stableKeys: ['cancellation_notice'] },
 ]);
 
@@ -110,6 +111,8 @@ const VARIABLES = Object.freeze([
   { name: 'partyLabel', label: 'Voyageurs (détail)', in: ['quote'] },
   { name: 'cancelOnDate', label: 'Date d’annulation si impayé', in: ['payment', 'cancellation'] },
   { name: 'retainedDepositAmount', label: 'Somme conservée', in: ['payment', 'cancellation'] },
+  { name: 'appUrl', label: 'Lien de l’application', in: ['app-link'], templates: ['guest_app_link'] },
+  { name: 'appOccasion', label: 'Séjour ou séance concerné(e), avec ses dates', in: ['app-link'], templates: ['guest_app_link'] },
   { name: 'paymentLink', label: 'Lien de paiement', in: ['payment', 'quote', 'outside'], templates: ['voucher_payment_link', 'visit_payment_request'] },
   { name: 'paymentLinkValidUntil', label: 'Fin de validité du lien', in: ['payment', 'quote', 'outside'], templates: ['visit_payment_request'] },
   { name: 'paymentLinkAmount', label: 'Montant du lien', in: ['quote'] },
@@ -336,6 +339,13 @@ const outsideScope = (entry, stableKey) => OUTSIDE_HOUSE.includes(entry.name)
   || (OUTSIDE_SUPPLIED[stableKey] || []).includes(entry.name)
   || (Array.isArray(entry.in) && entry.in.includes('outside') && (!entry.templates || !stableKey || entry.templates.includes(stableKey)));
 
+// specs/guest-app/guest-app-link-email.md rule 2 — « Lien de l'application » leaves from a stay AND from a bath session, so it reads only what both sends supply: the guest's first name,
+// the link, what it is for, the house's name and the house's contact (OUTSIDE_HOUSE). Chips and validator alike; every other name renders empty on one of the two sides.
+const SHARED_LINK_TEMPLATES = Object.freeze({
+  guest_app_link: ['clientFirstName', 'companyName', 'appUrl', 'appOccasion', ...OUTSIDE_HOUSE],
+});
+const inSharedLink = (entry, stableKey) => SHARED_LINK_TEMPLATES[stableKey].includes(entry.name);
+
 const inScope = (entry, section, stableKey = null) => (section === 'outside'
   ? outsideScope(entry, stableKey)
   : (!entry.in || !section || entry.in.includes(section)));
@@ -365,6 +375,12 @@ function templateAllowed(stableKey = null) {
     const own = (list) => list.filter((entry) => inScope(entry, OUTSIDE_SECTION, stableKey)).map((entry) => entry.name);
     return { tokens: [...own(VARIABLES), ...own(plugins.variables)], flags: [...own(FLAGS), ...own(plugins.conditions)] };
   }
+  if (SHARED_LINK_TEMPLATES[stableKey]) {
+    return {
+      tokens: VARIABLES.filter((v) => inSharedLink(v, stableKey)).map((v) => v.name),
+      flags: FLAGS.filter((f) => inSharedLink(f, stableKey)).map((f) => f.name),
+    };
+  }
   return {
     tokens: [...VARIABLES.map((v) => v.name), ...plugins.variables.map((v) => v.name)],
     flags: [...FLAGS.map((f) => f.name), ...plugins.conditions.map((f) => f.name)],
@@ -389,8 +405,10 @@ function chipsForTemplate(template) {
   if (template) {
     for (const field of ['subject', 'body', 'subjectEn', 'bodyEn']) namesUsed(template[field]).forEach((n) => used.add(n));
   }
-  const pick = (list) => list.filter((e) => inScope(e, section, template && template.stableKey) || used.has(e.name)).map(({ name, label }) => ({ name, label }));
-  const plugins = pluginNames();
+  const stableKey = template && template.stableKey;
+  const shared = Boolean(stableKey && SHARED_LINK_TEMPLATES[stableKey]);
+  const pick = (list) => list.filter((e) => (shared ? inSharedLink(e, stableKey) : inScope(e, section, stableKey)) || used.has(e.name)).map(({ name, label }) => ({ name, label }));
+  const plugins = shared ? { variables: [], conditions: [] } : pluginNames();
   return {
     variables: [...pick(VARIABLES), ...plugins.variables.filter((v) => (v.live && inScope(v, section)) || used.has(v.name)).map(({ name, label }) => ({ name, label }))],
     conditions: [...pick(FLAGS), ...plugins.conditions.filter((f) => (f.live && inScope(f, section)) || used.has(f.name)).map(({ name, label }) => ({ name, label }))],

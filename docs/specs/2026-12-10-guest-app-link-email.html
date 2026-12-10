@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Envoyer le lien de l'application par e-mail</title>
+<meta name="claude:search" content="Résumé de décision interactif pour une spécification : un bouton « Envoyer par e-mail » dans le dialogue QR d'une fiche séjour ou bain. Maquette du dialogue manipulable avec envoi, refus et échec, aperçu du mail en français et en anglais, questions à choix avec bouton Copier.">
+<style>
+/* VOICE calm operating tool, short French — IDEA the QR dialog itself — PICTURE live dialog + mail preview
+   COLOUR paper, white cards, fir action — TYPE system sans, serif titles — LAYOUT two columns, stacked on phone */
+:root{--bg:#F8F5EF;--paper:#fff;--ink:#27251F;--mut:#6E6A5E;--line:rgba(60,54,36,.12);--fir:#2F5D46;--firD:#214131;--firT:rgba(47,93,70,.08);
+--err:#A8433A;--errS:#F6E3E0;--ok:#3E7D54;--okS:#E2EFE5;--warn:#8F6A1D;--warnS:#F3EAD6;--sh:0 3px 16px rgba(60,54,36,.09)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Source Serif 4",Georgia,"Times New Roman",serif;font-weight:600;line-height:1.2;text-wrap:balance;margin:0}
+h1{font-size:1.75rem}h2{font-size:1.3rem;margin-bottom:8px}h3{font-size:1rem;margin:0 0 6px}
+p{margin:0 0 10px;max-width:70ch}.mut{color:var(--mut)}.small{font-size:.875rem}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,14px)}
+header.top{padding:26px 0 16px;border-bottom:1px solid var(--line);background:var(--paper)}
+.badge{display:inline-block;font-size:.78rem;font-weight:600;padding:2px 10px;border-radius:99px;background:var(--warnS);color:var(--warn)}
+section{padding:24px 0;border-bottom:1px solid var(--line)}
+.card{background:var(--paper);border-radius:14px;box-shadow:var(--sh);padding:16px;margin-bottom:16px}
+.grid2{display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.grid2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+ul.tight{margin:0;padding-left:20px}ul.tight li{margin-bottom:4px}
+/* segmented */
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:99px;padding:3px;background:var(--paper);gap:2px;flex-wrap:wrap}
+.seg button{border:0;background:none;font:inherit;font-size:.875rem;padding:8px 14px;border-radius:99px;cursor:pointer;color:var(--mut);min-height:40px}
+.seg button[aria-pressed=true]{background:var(--firT);color:var(--fir);font-weight:600}
+.ctrls{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+/* dialog mock */
+.dlg{background:var(--paper);border-radius:14px;box-shadow:0 10px 40px rgba(39,37,31,.18);max-width:420px;margin:0 auto;overflow:hidden}
+.dlg .hd{padding:16px 20px 6px;font-family:"Source Serif 4",Georgia,serif;font-weight:600;font-size:1.2rem}
+.dlg .bd{padding:8px 20px 12px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px}
+.dlg .ft{display:flex;justify-content:flex-end;padding:8px 16px 14px}
+.qr{width:180px;height:180px;background:#fff;padding:8px;border-radius:14px;border:1px solid var(--line)}
+.row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;width:100%}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:6px 16px;border-radius:14px;font:500 .9rem/1.2 inherit;cursor:pointer;border:1px solid rgba(47,93,70,.5);background:none;color:var(--fir)}
+.btn.fill{background:var(--fir);color:#fff;border-color:var(--fir)}.btn.fill:hover{background:var(--firD)}
+.btn.txt{border-color:transparent;color:var(--fir)}
+.btn:hover{background:var(--firT)}.btn.fill:hover{background:var(--firD)}
+.btn[aria-disabled=true]{color:rgba(39,37,31,.38);border-color:rgba(39,37,31,.12);cursor:not-allowed;background:none}
+.btn svg{width:18px;height:18px;flex:none}
+.btn.wide{width:100%}@media(min-width:600px){.btn.wide{width:auto}}
+.spin{width:18px;height:18px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:r .8s linear infinite}
+@keyframes r{to{transform:rotate(1turn)}}@media(prefers-reduced-motion:reduce){.spin{animation-duration:2.4s}}
+.alert{width:100%;text-align:left;border-radius:14px;padding:10px 14px;font-size:.9rem}
+.alert.ok{background:var(--okS);color:var(--ok)}.alert.err{background:var(--errS);color:var(--err)}.alert.warn{background:var(--warnS);color:var(--warn)}
+.cap{font-size:.78rem;color:var(--mut)}
+.new{outline:2px dashed rgba(201,144,56,.85);outline-offset:4px;border-radius:16px}
+/* mail */
+.mail{background:var(--paper);border-radius:14px;box-shadow:var(--sh);overflow:hidden;max-width:560px}
+.mail .meta{padding:12px 16px;border-bottom:1px solid var(--line);font-size:.875rem}
+.mail .meta b{font-weight:600}
+.mail .body{padding:16px;white-space:pre-wrap;font-size:.95rem}
+.mail a{color:var(--fir);word-break:break-all}
+/* questions */
+fieldset{border:0;margin:0 0 18px;padding:0}legend{font-weight:600;margin-bottom:8px}
+label.opt{display:flex;gap:10px;align-items:flex-start;background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:6px;cursor:pointer}
+label.opt:has(input:checked){border-color:var(--fir);background:var(--firT)}
+label.opt input{margin-top:4px;accent-color:var(--fir)}
+label.opt small{display:block;color:var(--mut)}
+textarea{width:100%;min-height:150px;font:.875rem/1.5 ui-monospace,Menlo,monospace;border:1px solid var(--line);border-radius:14px;padding:10px;background:var(--paper);color:var(--ink)}
+table{border-collapse:collapse;width:100%;font-size:.9rem}td,th{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <span class="badge">Spec à valider</span>
+  <h1 style="margin-top:8px">Envoyer le lien de l'application par e-mail</h1>
+  <p class="mut" style="margin-top:6px">Depuis le QR de la fiche, un bouton envoie au client un mail court avec son lien Mon séjour ou Mon bain. Spec : <code>specs/guest-app/guest-app-link-email.md</code></p>
+</div></header>
+
+<main class="wrap">
+<section class="grid2">
+  <div>
+    <h2>Le constat</h2>
+    <ul class="tight">
+      <li>Le QR <b>Mon séjour</b> de la fiche n'a aucun moyen d'envoyer le lien par mail : il faut le copier dans un mail à la main.</li>
+      <li>Le QR <b>Mon bain</b> a « Envoyer la confirmation », qui renvoie <i>toute</i> la confirmation de séance juste pour redonner le lien.</li>
+    </ul>
+    <h2 style="margin-top:16px">Ce qu'on propose</h2>
+    <ul class="tight">
+      <li>Un seul bloc « application » partagé par le séjour et le bain, avec les mêmes boutons (Partager, Ouvrir, Régénérer, <b>Envoyer par e-mail</b>), dans le QR de la fiche et dans les deux sas d'arrivée (une étape « Mon bain » apparaît dans le sas du bain).</li>
+      <li>Un nouveau modèle <b>« Lien de l'application »</b> (FR / EN), modifiable dans Modèles, valable pour un séjour comme pour un bain.</li>
+      <li>L'envoi apparaît dans l'historique des mails de la fiche, comme les autres.</li>
+    </ul>
+  </div>
+  <div>
+    <h2>Ce qu'on ne fait pas</h2>
+    <ul class="tight"><li>Ni SMS ni WhatsApp. Pas d'envoi à plusieurs adresses.</li><li>Aucun envoi automatique de ce mail.</li></ul>
+    <h2 style="margin-top:16px">Risques</h2>
+    <ul class="tight">
+      <li>Le texte par défaut parle du portail : un établissement sans portail devra retoucher le modèle.</li>
+      <li>Côté bain, la route « envoyer la confirmation » est remplacée (si Q1 = remplacer) : la confirmation complète reste renvoyable depuis l'historique.</li>
+    </ul>
+  </div>
+</section>
+
+<section>
+  <h2>Le dialogue, à manipuler</h2>
+  <p class="mut small">Un seul composant pour le séjour et le bain, au même endroit dans la fiche et dans les deux sas : mêmes boutons partout. Le bouton nouveau est encadré en pointillés. Changez de fiche, retirez l'adresse, provoquez un échec : l'écran répond.</p>
+  <div class="ctrls">
+    <div class="seg" role="group" aria-label="Fiche">
+      <button aria-pressed="true" data-k="kind" data-v="stay">Séjour</button>
+      <button aria-pressed="false" data-k="kind" data-v="bath">Bain</button>
+    </div>
+    <div class="seg" role="group" aria-label="Cas">
+      <button aria-pressed="true" data-k="case" data-v="ok">Adresse connue</button>
+      <button aria-pressed="false" data-k="case" data-v="noemail">Sans adresse</button>
+      <button aria-pressed="false" data-k="case" data-v="off">Modèle désactivé</button>
+      <button aria-pressed="false" data-k="case" data-v="smtp">Échec d'envoi</button>
+    </div>
+    <div class="seg" role="group" aria-label="Où">
+      <button aria-pressed="true" data-k="where" data-v="fiche">QR de la fiche</button>
+      <button aria-pressed="false" data-k="where" data-v="sas">Sas d’arrivée</button>
+    </div>
+    <div class="seg" role="group" aria-label="Q3">
+      <button aria-pressed="true" data-k="q3" data-v="direct">Envoi direct</button>
+      <button aria-pressed="false" data-k="q3" data-v="confirm">Confirmer d'abord</button>
+    </div>
+  </div>
+  <div class="grid2">
+    <div id="dlgHost"></div>
+    <div>
+      <div class="ctrls">
+        <div class="seg" role="group" aria-label="Langue"><button aria-pressed="true" data-k="lang" data-v="fr">Français</button><button aria-pressed="false" data-k="lang" data-v="en">Anglais</button></div>
+        <div class="seg" role="group" aria-label="Version"><button aria-pressed="true" data-k="ver" data-v="A">Version A</button><button aria-pressed="false" data-k="ver" data-v="B">Version B (courte)</button></div>
+      </div>
+      <div class="mail" id="mail"></div>
+      <p class="cap" style="margin-top:8px">Le prénom et le lien sont remplis à l'envoi ; le texte reste modifiable dans Réglages → Emails → Modèles.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>Arbitrages</h2>
+  <form id="qs">
+    <fieldset><legend>Q1 — Sur la fiche passage (bain), le bouton actuel « Envoyer la confirmation »</legend>
+      <label class="opt"><input type="radio" name="q1" value="Remplacer par « Envoyer par e-mail » (recommandé)" checked><span>Le remplacer par « Envoyer par e-mail » (recommandé)<small>Un seul bouton mail, même geste que le séjour. La confirmation complète reste renvoyable depuis l'historique.</small></span></label>
+      <label class="opt"><input type="radio" name="q1" value="Garder les deux boutons"><span>Garder les deux boutons<small>Deux mails possibles depuis le même dialogue.</small></span></label>
+    </fieldset>
+    <fieldset><legend>Q2 — Dans le sas d'arrivée (étape « Mon séjour »)</legend>
+      <label class="opt"><input type="radio" name="q2" value="Pas de bouton dans le sas (recommandé)" checked><span>Pas de bouton dans le sas (recommandé)<small>Le client est en face : il scanne le QR ou on partage le lien.</small></span></label>
+      <label class="opt"><input type="radio" name="q2" value="Le même bouton dans le sas"><span>Le même bouton aussi dans le sas</span></label>
+    </fieldset>
+    <fieldset><legend>Q3 — Au clic</legend>
+      <label class="opt"><input type="radio" name="q3" value="Envoi direct, message « Lien envoyé à … » (recommandé)" checked><span>Envoi direct, puis « Lien envoyé à … » (recommandé)<small>Comme le bouton du bain aujourd'hui. L'adresse est rappelée au survol du bouton.</small></span></label>
+      <label class="opt"><input type="radio" name="q3" value="Confirmation qui nomme l'adresse avant l'envoi"><span>Une confirmation qui nomme l'adresse avant l'envoi</span></label>
+    </fieldset>
+    <fieldset><legend>Q4 — Texte par défaut</legend>
+      <label class="opt"><input type="radio" name="q4" value="Version A (recommandé)" checked><span>Version A (recommandé)<small>Le lien, ce qu'on y trouve, rien à installer, à partager.</small></span></label>
+      <label class="opt"><input type="radio" name="q4" value="Version B (courte)"><span>Version B, plus courte</span></label>
+    </fieldset>
+    <label for="note" style="font-weight:600">Remarque (facultatif)</label>
+    <textarea id="note" style="min-height:70px" placeholder="Une retouche de texte, un autre souhait…"></textarea>
+    <h3 style="margin-top:16px">Résumé des choix à coller dans le dialogue</h3>
+    <textarea id="out" readonly></textarea>
+    <div style="margin-top:8px"><button type="button" class="btn fill" id="copy">Copier</button> <span id="copied" class="cap"></span></div>
+  </form>
+</section>
+</main>
+
+<script>
+const S={where:'fiche',kind:'stay',case:'ok',q1:'replace',q3:'direct',lang:'fr',ver:'A',sent:null,busy:false,err:null,asking:false};
+const ADDR='marie.dupont@example.com';
+const ICON={
+  mail:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>',
+  share:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="m8.2 10.8 7.6-4.6M8.2 13.2l7.6 4.6"/></svg>',
+  copy:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg>',
+  open:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>',
+  renew:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 12a8 8 0 0 1 14-5.3L20 9M20 4v5h-5M20 12a8 8 0 0 1-14 5.3L4 15M4 20v-5h5"/></svg>'
+};
+function qr(){let s='<svg class="qr" viewBox="0 0 29 29" aria-label="QR du lien">';let x=7;
+  const fp=(a,b)=>`<rect x="${a}" y="${b}" width="7" height="7" fill="#27251F"/><rect x="${a+1}" y="${b+1}" width="5" height="5" fill="#fff"/><rect x="${a+2}" y="${b+2}" width="3" height="3" fill="#27251F"/>`;
+  s+=fp(0,0)+fp(22,0)+fp(0,22);
+  for(let i=0;i<29;i++)for(let j=0;j<29;j++){if((i<8&&j<8)||(i>20&&j<8)||(i<8&&j>20))continue;x=(x*1103515245+12345)&0x7fffffff;if(x%7<3)s+=`<rect x="${i}" y="${j}" width="1" height="1" fill="#27251F"/>`;}
+  return s+'</svg>';}
+function sendBtn(){
+  const noMail=S.case==='noemail';
+  const label=S.busy?'<span class="spin"></span>Envoi…':ICON.mail+'Envoyer par e-mail';
+  let h=`<div class="new" style="width:100%;display:flex;flex-direction:column;align-items:center;gap:8px;padding:6px">`;
+  h+=`<button class="btn wide" id="send" ${noMail||S.busy?'aria-disabled="true"':''} title="${noMail?'Ce client n’a pas d’adresse e-mail.':'Envoyer à '+ADDR}">${label}</button>`;
+  if(noMail)h+=`<span class="cap">Ce client n’a pas d’adresse e-mail.</span>`;
+  if(S.sent)h+=`<div class="alert ok">Lien envoyé à ${ADDR}.</div>`;
+  if(S.err)h+=`<div class="alert err">${S.err}</div>`;
+  return h+'</div>';}
+function render(){
+  const stay=S.kind==='stay';
+  const sas=S.where==='sas';let h=`<div class="dlg" role="dialog" aria-label="Dialogue QR"><div class="hd">${sas?(stay?'Sas d’arrivée · QR Code de l’application « Mon Séjour »':'Sas d’arrivée · QR Code de l’application « Mon bain »'):(stay?'QR Code de l’application « Mon Séjour »':'Lien Mon bain')}</div><div class="bd">`;
+  h+=`<div>${stay?'Commander le petit déjeuner, les repas et les boissons, piloter le portail et la domotique.':'La séance, le portail, les infos pratiques et la boutique du bain, dans une application rien que pour ce client.'}</div>`;
+  h+=qr();
+  h+=`<div class="row"><button class="btn fill">${ICON.share}Partager</button><button class="btn">${ICON.open}Ouvrir</button><button class="btn">${ICON.renew}Régénérer le lien</button></div>`;
+  h+=sendBtn();
+  h+=`</div><div class="ft"><button class="btn txt">Fermer</button></div></div>`;
+  if(S.asking)h+=`<div class="dlg" style="margin-top:12px;max-width:360px"><div class="hd">Envoyer le lien ?</div><div class="bd" style="align-items:flex-start;text-align:left">Le lien de l’application part à ${ADDR}.</div><div class="ft" style="gap:8px"><button class="btn txt" id="no">Annuler</button><button class="btn fill" id="yes">Envoyer</button></div></div>`;
+  document.getElementById('dlgHost').innerHTML=h;
+  const b=document.getElementById('send');
+  b.onclick=()=>{if(b.getAttribute('aria-disabled'))return;S.sent=null;S.err=null;if(S.q3==='confirm'){S.asking=true;render();}else go();};
+  const y=document.getElementById('yes');if(y){y.onclick=()=>{S.asking=false;go();};document.getElementById('no').onclick=()=>{S.asking=false;render();};}
+  renderMail();}
+function go(){S.busy=true;render();setTimeout(()=>{S.busy=false;
+  if(S.case==='off')S.err='Le modèle « Lien de l’application » est désactivé.';
+  else if(S.case==='smtp')S.err='Le mail n’a pas pu partir : le serveur d’envoi ne répond pas. Réessayer.';
+  else S.sent=true;render();},900);}
+const URL_={stay:'https://app.example.fr/s/7Hq2kZ',bath:'https://app.example.fr/b/R4mX9p'};
+const T={
+ A:{fr:{s:'Le lien de votre application',b:`Bonjour Marie,
+
+Voici le lien de votre application, rien que pour vous :
+{{url}}
+
+Elle s'ouvre directement sur votre téléphone : rien à installer, aucun compte à créer. Vous y trouverez tout ce qu'il faut sur place : l'ouverture du portail, les infos pratiques et la boutique, pour commander sans vous déplacer.
+
+Gardez ce message sous la main, et partagez le lien avec ceux qui vous accompagnent.
+
+Profitez bien !`},
+ en:{s:'The link to your app',b:`Hello Marie,
+
+Here is the link to your own app:
+{{url}}
+
+It opens straight on your phone: nothing to install, no account to create. You'll find everything you need on site: opening the gate, practical information and the shop, to order without moving.
+
+Keep this message handy, and share the link with the people who are with you.
+
+Enjoy!`}},
+ B:{fr:{s:'Votre application est prête',b:`Bonjour Marie,
+
+Votre application est prête :
+{{url}}
+
+Portail, infos pratiques, boutique : tout est sur votre téléphone, sans rien installer. Partagez le lien avec vos proches.
+
+Profitez bien !`},
+ en:{s:'Your app is ready',b:`Hello Marie,
+
+Your app is ready:
+{{url}}
+
+Gate, practical information, shop: it's all on your phone, nothing to install. Share the link with the people who are with you.
+
+Enjoy!`}}};
+function renderMail(){const t=T[S.ver][S.lang];const u=URL_[S.kind];
+  document.getElementById('mail').innerHTML=`<div class="meta"><b>${S.lang==='fr'?'Objet':'Subject'} :</b> ${t.s}<br><span class="mut">${S.lang==='fr'?'À':'To'} : ${ADDR}</span></div><div class="body">${t.b.replace('{{url}}',`<a href="#" onclick="return false">${u}</a>`)}</div>`;}
+document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{const k=b.dataset.k;S[k]=b.dataset.v;
+  b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));
+  if(['kind','where','case','q3'].includes(k)){S.sent=null;S.err=null;S.asking=false;}
+  if(k==='q3'||k==='ver'){const map={q3:{direct:0,confirm:1},ver:{A:0,B:1}};const name=k==='ver'?'q4':k;document.querySelectorAll(`input[name=${name}]`)[map[k][b.dataset.v]].checked=true;summary();}
+  render();});
+function summary(){const f=new FormData(document.getElementById('qs'));const n=document.getElementById('note').value.trim();
+  document.getElementById('out').value=`Spec « Envoyer le lien de l'application par e-mail » — mes choix :
+Q1 (bain) : ${f.get('q1')}
+Q2 (sas) : ${f.get('q2')}
+Q3 (clic) : ${f.get('q3')}
+Q4 (texte) : ${f.get('q4')}`+(n?`\nRemarque : ${n}`:'');}
+document.getElementById('qs').addEventListener('input',summary);
+document.getElementById('copy').onclick=async()=>{const o=document.getElementById('out');try{await navigator.clipboard.writeText(o.value);}catch{o.select();document.execCommand('copy');}document.getElementById('copied').textContent='Copié';setTimeout(()=>document.getElementById('copied').textContent='',1500);};
+summary();render();
+</script>
+</body>
+</html>

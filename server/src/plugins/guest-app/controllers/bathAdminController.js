@@ -6,7 +6,7 @@
  *   PUT  /api/guest-app/bath-spaces/:resourceId  `{ enabled?, modules?, heroMediaId?, giftUrl?, bookUrl? }`
  *   GET  /api/resource-bookings/:id/guest-link          `{ url, qrDataUri, createdAt }` or 409 with the reason
  *   POST /api/resource-bookings/:id/guest-link          `{ regenerate? }` — « Régénérer le lien »
- *   POST /api/resource-bookings/:id/guest-link/send-confirmation  `{ sent, email }` or 409 `NO_EMAIL` / `TEMPLATE_DISABLED` / `CONFIRMATION_REFUSED`
+ *   POST /api/resource-bookings/:id/guest-link/send     `{ email }` or 409 `NO_EMAIL` / `TEMPLATE_DISABLED` / `LINK_REFUSED`, 502 `SEND_FAILED` (specs/guest-app/guest-app-link-email.md rule 4)
  */
 
 const QRCode = require('qrcode');
@@ -14,6 +14,7 @@ const { modulesInputError, readModules, MODULES } = require('../bathModules');
 const { isUrl } = require('../models/bathSpacesModel');
 const { sessionLinkUrl } = require('../qrPoster');
 const { MISSING: MISSING_APP_ADDRESS } = require('../appAddress');
+const { answers, sendFailed, isTransportFailure } = require('../appLinkSend');
 
 const isObject = (v) => v && typeof v === 'object' && !Array.isArray(v);
 const idOf = (value) => (/^\d+$/.test(String(value)) && Number(value) > 0 ? Number(value) : null);
@@ -35,7 +36,7 @@ function spaceInputError(body) {
 }
 
 function buildBathAdminController({
-  bathSpaces, sessionLinks, access, guestHost, mediaPath, mediaExists, sendConfirmation, now,
+  bathSpaces, sessionLinks, access, guestHost, mediaPath, mediaExists, sendAppLink, now,
 }) {
   const view = (space) => ({
     resourceId: space.resourceId,
@@ -106,27 +107,28 @@ function buildBathAdminController({
     return eligible.error ? '' : sessionLinkUrl(eligible.host, sessionLinks().ensure(bookingId, now()).token);
   }
 
-  /** Rule 4 — « Envoyer la confirmation »: template A to the booking's client, on the operator's click. */
-  async function sendConfirmationRoute(req, res, next) {
+  /** specs/guest-app/guest-app-link-email.md rules 4, 6 — « Envoyer par e-mail »: the template « Lien de l’application » with the session link, to the booking's client; the refusals answer the stay route's codes. */
+  async function sendLinkRoute(req, res, next) {
     const id = idOf(req.params.id);
     if (!id) return res.status(400).json({ error: 'Identifiant invalide' });
     const eligible = eligibility(id);
-    if (eligible.error && eligible.code === 'NOT_FOUND') return res.status(404).json({ error: eligible.error, code: 'CANCELLED' });
-    const to = eligible.booking ? eligible.booking.clientEmail : '';
-    if (!to) return res.status(409).json({ error: 'Cette séance n’a pas d’adresse e-mail.', code: 'NO_EMAIL' });
+    if (eligible.error) return res.status(eligible.status).json({ error: eligible.error, code: 'LINK_REFUSED' });
+    const to = eligible.booking.clientEmail;
+    if (!to) return res.status(409).json(answers.noEmail);
     try {
-      const done = await sendConfirmation({ bookingId: id, to });
-      if (done && done.skipped === 'disabled') return res.status(409).json({ error: 'Le modèle de l’e-mail est désactivé.', code: 'TEMPLATE_DISABLED' });
-      return res.json({ sent: true, email: to });
+      const done = await sendAppLink({ bookingId: id, to });
+      if (done && done.skipped === 'disabled') return res.status(409).json(answers.templateDisabled);
+      return res.json({ email: to });
     } catch (error) {
-      // The booking's owner (website order, voucher) refused in its own words: the operator reads them.
-      if (error && error.refused === true) return res.status(409).json({ error: error.message, code: 'CONFIRMATION_REFUSED' });
+      if (error && error.refused === true) return res.status(409).json({ error: error.message, code: 'LINK_REFUSED' });
+      if (error && error.code === 'ENGLISH_VERSION_MISSING') return res.status(409).json(answers.englishMissing);
+      if (isTransportFailure(error)) return res.status(502).json(sendFailed(error.code === 'EMAIL_NOT_CONFIGURED'));
       return next(error);
     }
   }
 
   return {
-    emailUrl, eligibility, list, one, read: guestLink(false), regenerate: guestLink(true), send: sendConfirmationRoute, write,
+    emailUrl, eligibility, list, one, read: guestLink(false), regenerate: guestLink(true), send: sendLinkRoute, write,
   };
 }
 

@@ -37,6 +37,7 @@ const FIXED = Object.freeze({
   voucher_receipt: 'à l’achat du bon',
   voucher_payment_link: 'à la demande',
   visit_payment_request: 'à la demande',
+  guest_app_link: 'à la demande',
   outside_invoice: 'à la demande',
 });
 

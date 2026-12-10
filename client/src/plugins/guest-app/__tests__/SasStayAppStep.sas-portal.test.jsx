@@ -69,7 +69,8 @@ test.skipIf(lacksPlugins(NEEDS))('rule 9bis (a) + arrival-sas-rework rules 1-2: 
   expect(screen.queryByText(/Secours/)).toBeNull();
   expect(guestAppApi.getStayLink).toHaveBeenCalledWith(1);
   expect(screen.queryByText('4K7M-9QT2')).toBeNull();
-  expect(screen.queryByRole('link', { name: 'Ouvrir' })).toBeNull();
+  // The same buttons as the fiche's dialog (specs/guest-app/guest-app-link-email.md rule 3): « Ouvrir » is there too.
+  expect(screen.getByRole('link', { name: 'Ouvrir' })).toBeTruthy();
 });
 
 test.skipIf(lacksPlugins(NEEDS))('rule 9bis (a): « QR du portail seul » shows the gate key under the stay link', async () => {
@@ -114,9 +115,9 @@ test.skipIf(lacksPlugins(NEEDS))('rule 9bis (a): a lodging out of the app keeps 
 
 test.skipIf(lacksPlugins(NEEDS))('rule 9bis (a): the link unreadable → a warning, a retry, and the gate step as the way in', async () => {
   enabled.add('guest-app').add('gate-access');
-  guestAppApi.getStayLink.mockRejectedValue(new Error('boom'));
+  guestAppApi.getStayLink.mockRejectedValue(new Error('Ce logement n’est pas dans l’application clients.'));
   await openPortalStep({ portalCode: '4719', pluginData: both });
-  expect(await screen.findByText('Le lien « Mon séjour » est indisponible pour ce séjour.')).toBeTruthy();
+  expect(await screen.findByText('Ce logement n’est pas dans l’application clients.')).toBeTruthy();
   // A second read may still be running (« Lecture… »): wait for the button to settle.
   expect(await screen.findByRole('button', { name: 'Réessayer' })).toBeTruthy();
   expect(await screen.findByText('4K7M-9QT2')).toBeTruthy();

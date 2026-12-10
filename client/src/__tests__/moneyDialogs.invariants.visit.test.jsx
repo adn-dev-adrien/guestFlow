@@ -12,6 +12,8 @@ import {
 } from './moneyDialogsHarness';
 
 vi.mock('../api', async () => (await import('./moneyDialogsHarness')).apiModule());
+// The guest app's « Mon bain » step (guest-app-link-email.md rule 3) is not under test here: its link is refused, so the step is not drawn.
+vi.mock('../plugins/guest-app/guestAppApi', () => ({ default: { getBathLink: () => Promise.reject(new Error('no link')) } }));
 vi.mock('../hooks/usePlugins', () => ({ usePlugin: () => true, usePlugins: () => ({ plugins: [] }) }));
 
 const TITLE = 'Articles ajoutés';
