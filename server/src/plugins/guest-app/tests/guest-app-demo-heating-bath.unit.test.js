@@ -21,6 +21,7 @@ const { MIGRATIONS } = require('../migrations');
 const { readModules } = require('../modules');
 const createDemoLinkModel = require('../models/demoLinkModel');
 const createLodgingsModel = require('../models/lodgingsModel');
+const { askExtend } = require('./sessionExtendAsk');
 
 const API = '/public/v1/guest';
 
@@ -416,7 +417,7 @@ withBathDemo('rule 30: « Prolonger » is offered on the real quote given the fi
   assert.deepEqual([asked.session.bookingId, asked.session.resourceId, asked.session.date, asked.session.start, asked.session.end], [null, RESOURCE_ID, DAY, '15:00', '17:00']);
   for (const [code, status] of [['NEXT_HOUR_TAKEN', 409], ['CLOSED', 409], ['TOO_LATE', 409]]) {
     ctx.state.extend = { ok: false, code, message: 'x' };
-    const refused = await call('POST', `${API}/session/extend`, { payment: 'note' });
+    const refused = await askExtend(call, API, 'note');
     assert.deepEqual([refused.status, refused.body.error.code], [status, code]);
   }
   assert.equal((await call('GET', `${API}/orders`)).body.data.orders.length, 0);
@@ -427,7 +428,7 @@ withBathDemo('rule 30: confirmed, it writes nothing; the demo session remembers 
   await toSpace('stay');
   const timesBefore = timesOf((await call('POST', `${API}/shop/delivery-slots`, { lines: [{ kind: 'option', id: 10 }] })).body);
   const before = counts(ctx.db);
-  const done = await call('POST', `${API}/session/extend`, { payment: 'note' });
+  const done = await askExtend(call, API, 'note');
   assert.deepEqual([done.status, done.body.data.status, done.body.data.demo], [200, 'confirmed', true], JSON.stringify(done.body));
   assert.deepEqual(counts(ctx.db), before);
   untouched(ctx);
@@ -437,14 +438,14 @@ withBathDemo('rule 30: confirmed, it writes nothing; the demo session remembers 
   assert.deepEqual(sentQuotes(ctx).at(-1).session.end, '18:00');
   const timesAfter = timesOf((await call('POST', `${API}/shop/delivery-slots`, { lines: [{ kind: 'option', id: 10 }] })).body);
   assert.ok(timesAfter.length > timesBefore.length, 'the delivery times widen');
-  assert.equal((await call('POST', `${API}/session/extend`, { payment: 'note' })).status, 200);
+  assert.equal((await askExtend(call, API, 'note')).status, 200);
   assert.equal((await call('GET', `${API}/me/session`)).body.data.timeLabel, '15 h–19 h');
   assert.equal((await call('GET', `${API}/orders`)).body.data.orders.length, 2, 'the extensions are simulated orders of the session');
 });
 
 withBathDemo('rule 30: the extension is remembered for the choice it was made on only', async ({ call, toSpace, toLodging }) => {
   await toSpace('stay');
-  await call('POST', `${API}/session/extend`, { payment: 'note' });
+  await askExtend(call, API, 'note');
   await toLodging('stay');
   assert.equal((await toSpace('preArrival')).body.data.session.timeLabel, '19 h–21 h', 'another moment starts from two hours again');
   assert.equal((await toSpace('stay')).body.data.session.timeLabel, '15 h–18 h', 'the same choice finds its extension again');
@@ -453,11 +454,11 @@ withBathDemo('rule 30: the extension is remembered for the choice it was made on
 withBathDemo('rule 30: a card extension needs a provider, like a real one', async (ctx) => {
   const { call, toSpace } = ctx;
   await toSpace('stay');
-  const refused = await call('POST', `${API}/session/extend`, { payment: 'card' });
+  const refused = await askExtend(call, API, 'card');
   assert.deepEqual([refused.status, refused.body.error.code], [409, 'CARD_UNAVAILABLE']);
   const restore = livePlugins({ hourly: false, payment: 'ready' });
   try {
-    const done = await call('POST', `${API}/session/extend`, { payment: 'card' });
+    const done = await askExtend(call, API, 'card');
     assert.equal(done.status, 200, JSON.stringify(done.body));
     assert.equal(done.body.data.paymentUrl, undefined);
     untouched(ctx);
@@ -504,7 +505,7 @@ withBathDemo('rule 32: every write route of « Mon bain » is accounted for and,
     assert.equal(placed.status, 200, JSON.stringify(placed.body));
     assert.equal((await call('POST', `${API}/orders/quote`, { lines: [{ kind: 'option', id: 11, quantity: 1 }] })).status, 200);
     assert.equal((await call('POST', `${API}/session/extend/quote`)).status, 200);
-    assert.equal((await call('POST', `${API}/session/extend`, { payment: 'card' })).status, 200);
+    assert.equal((await askExtend(call, API, 'card')).status, 200);
     assert.equal((await call('POST', `${API}/orders/${placed.body.data.orderId}/abandon`)).status, 200);
     assert.deepEqual(counts(db), before);
     untouched(ctx);

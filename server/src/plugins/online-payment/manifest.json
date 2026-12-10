@@ -1,7 +1,7 @@
 {
   "id": "online-payment",
   "name": "Paiement en ligne (Qonto)",
-  "version": "1.14.5",
+  "version": "1.14.6",
   "description": "Liens de paiement envoyés aux voyageurs, et rapprochement des virements du compte Qonto avec les fiches, retenue Mollie comprise.",
   "icon": "payments",
   "surfaces": [
@@ -13,12 +13,20 @@
     "Paramètres › Paiements en ligne › Compte Mollie et retenue",
     "Paramètres › Paiements en ligne › Compte Mollie › Relevés dans Qonto",
     "Suivi financier › Rapprochement bancaire › Relevé d'un versement Mollie",
-    "Réglages › Notifications push › Paiements en ligne reçus"
+    "Paramètres › Notifications push › Paiements en ligne reçus"
   ],
   "requires": [],
   "guestflow": ">=3.18.0",
   "sdk": "^2.61.0",
   "changelog": {
+    "1.14.6": [
+      "Un paiement Mollie et un virement rattachés à une même ligne en deux fois (le paiement d’abord, le reste ensuite, ou l’inverse) la marquent perçue dès que le total la couvre, comme s’ils avaient été rattachés ensemble.",
+      "« Défaire » l’un des deux remet la ligne à percevoir pour le reste, au lieu de la laisser perçue avec de l’argent manquant. L’aperçu dit « couvert » exactement quand la ligne est marquée perçue.",
+      "Un virement de paiements par carte sur place confirmé sur les seules ventes hors séjour reste listé dans « Rapprochés », avec son « Défaire », et « Tout confirmer » le compte.",
+      "Une facture jointe avec un identifiant Qonto collé avant la lecture du virement n’est plus jointe une seconde fois une fois le virement lu.",
+      "Les messages de reconnexion de Qonto renvoient vers « Paramètres › Paiements en ligne ».",
+      "Demande le SDK 2.61.0 de GuestFlow."
+    ],
     "1.14.5": [
       "Un paiement Mollie plus petit que la ligne à laquelle il est rattaché ne la marque plus entièrement perçue : la ligne reste à percevoir pour le reste, et l’aperçu ne dit plus « couvert ». Un virement et un paiement Mollie sur la même ligne sont jugés ensemble, dans n’importe quel ordre.",
       "Un virement de paiements par carte sur place que les ventes hors séjour du jour expliquent entièrement est « À confirmer » puis « Rapproché », au lieu de rester « Non rattaché ».",

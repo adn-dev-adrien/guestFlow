@@ -41,13 +41,13 @@ const renderPage = () => render(<MemoryRouter initialEntries={['/emails']}><Emai
 
 test('rule 53: « Dates plus disponibles » opens its section, with the page as origin', async () => {
   renderPage();
-  fireEvent.click(await screen.findByRole('button', { name: 'Modifier les textes : Dates plus disponibles' }));
+  fireEvent.click(await screen.findByRole('button', { name: /^Modifier les textes : Dates plus disponibles/ }));
   expect(navigate).toHaveBeenCalledWith('/settings/emails/textes#dates-taken', { state: { from: '/emails' } });
 });
 
 test('rule 53: a template of the operator’s own opens its section too, not the editor', async () => {
   renderPage();
-  fireEvent.click(await screen.findByRole('button', { name: 'Modifier les textes : Bienvenue' }));
+  fireEvent.click(await screen.findByRole('button', { name: /^Modifier les textes : Bienvenue/ }));
   expect(navigate).toHaveBeenCalledWith('/settings/emails/textes#template-8', { state: { from: '/emails' } });
   expect(screen.queryByRole('dialog')).toBeNull();
 });

@@ -1,0 +1,1 @@
+- Favicon from the company logo and property document downloads are served from an install under a hidden folder (shared `sendRooted` helper).

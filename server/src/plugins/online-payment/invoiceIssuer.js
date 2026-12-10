@@ -341,7 +341,7 @@ function createQontoInvoiceIssuer({
         throw refusal('ISSUER_AMOUNT_MISMATCH', 'Le total calculé par Qonto diffère : facture annulée.', err);
       }
       if (isAddressRefusal(err)) throw refusal('ISSUER_NEEDS_ADDRESS', "Qonto demande l'adresse de facturation pour émettre la facture.", err);
-      if (isScopeRefusal(err)) throw refusal('ISSUER_REAUTH', 'Reconnecter Qonto dans Réglages → Intégrations pour facturer.', err);
+      if (isScopeRefusal(err)) throw refusal('ISSUER_REAUTH', 'Reconnecter Qonto dans Paramètres › Paiements en ligne pour facturer.', err);
       if (isValidationRefusal(err)) {
         const detail = refusalDetail(err);
         throw refusal('ISSUER_REFUSED', `Qonto a refusé la facture${detail ? ` : ${detail}` : ` (HTTP ${err.status})`}.`, err);
@@ -379,7 +379,7 @@ function createQontoInvoiceIssuer({
         return { attachmentId: att.id };
       });
     } catch (err) {
-      if (isScopeRefusal(err)) throw refusal('ISSUER_REAUTH', 'Reconnecter Qonto dans Réglages → Intégrations pour facturer.', err);
+      if (isScopeRefusal(err)) throw refusal('ISSUER_REAUTH', 'Reconnecter Qonto dans Paramètres › Paiements en ligne pour facturer.', err);
       throw err;
     }
   }
@@ -405,7 +405,7 @@ function createQontoInvoiceIssuer({
     try {
       return await call('invoicing', (client, accessToken) => client.getClientInvoicePdf({ accessToken, id: invoiceId }));
     } catch (err) {
-      if (isScopeRefusal(err)) throw refusal('ISSUER_REAUTH', 'Reconnecter Qonto dans Réglages → Intégrations pour facturer.', err);
+      if (isScopeRefusal(err)) throw refusal('ISSUER_REAUTH', 'Reconnecter Qonto dans Paramètres › Paiements en ligne pour facturer.', err);
       throw err;
     }
   }

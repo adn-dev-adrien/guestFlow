@@ -210,3 +210,10 @@ test('rule 3 — remitting platform: the platform\'s struck part never holds the
   assert.equal(quote('remits').touristTaxPlatformAmount, 4.8, 'nobody added: the whole estimate');
   assert.equal(quote('reversed', { adults: 3 }).touristTaxPlatformAmount, null, 'a platform that reverses the tax to us has no struck part');
 });
+
+test('rule 3 — remitting platform: the sold party\'s estimate is independent of the withheld box (empty, stated, stated 0)', () => {
+  assert.equal(quote('remits', { adults: 3 }).touristTaxPlatformEstimate, 4.8, 'box empty');
+  assert.equal(quote('remits', { adults: 3, platformTouristTaxAmount: 12 }).touristTaxPlatformEstimate, 4.8, 'box 12: still the estimate');
+  assert.equal(quote('remits', { adults: 3, platformTouristTaxAmount: 0 }).touristTaxPlatformEstimate, 4.8, 'box 0: still the estimate');
+  assert.equal(quote('reversed', { adults: 3 }).touristTaxPlatformEstimate, null, 'not offered: no estimate');
+});

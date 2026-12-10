@@ -71,3 +71,34 @@ test('rule 19 — a database without the tables or the columns is left alone', (
   bare.exec('CREATE TABLE sale_invoice_attachments (qontoInvoiceId TEXT, transactionId TEXT); CREATE TABLE bank_transactions (id TEXT)');
   assert.deepEqual(upV10(bare, () => {}), { remapped: 0, kept: 0 });
 });
+
+// loop-dec2 reconciliation-c3 — a credit picked by its UUID BEFORE GuestFlow had read it: the migration cannot reach that row, the read side does.
+const linkOf = (paidDay) => Number(db.prepare(`INSERT INTO payment_links (reservationId, saleRef, type, provider, providerLinkId, url, amountCents, currency, status, createdAt, paidAt, providerPaymentId)
+  VALUES (NULL, 'standalone:7', 'complement', 'qonto', 'LSX', 'u', 5000, 'EUR', 'paid', datetime('now'), ?, 'payX')`).run(`${paidDay}T10:00:00Z`).lastInsertRowid);
+const reconcile = (paidDay, linkId) => db.prepare("INSERT INTO bank_reconciliation_lines (transactionId, reservationId, ledgerKey, amountCents, createdAt) VALUES ('readable-c1', 0, ?, 5000, datetime('now'))")
+  .run(`sale:standalone:7:${paidDay}:link-${linkId}`);
+const later = (paidDay) => {
+  const { transactions } = build({ startDate: dayAt(-30) });
+  transactions.upsertMany([credit('readable-c1', 5000, { settledAt: `${addDaysToIsoDate(paidDay, 1)}T06:00:00.000Z`, operationType: 'card_acquirer_online_payout', reference: 'Paiements-En-Ligne-x', qontoId: UUID, transactionId: 'ref-1' })], { bankAccountId: 'acc-1' });
+};
+
+for (const alias of [UUID, 'ref-1']) for (const entry of ['joinPending', 'attachToCredits']) {
+  test(`rule 19 — a credit picked as « ${alias === UUID ? 'its UUID' : 'its reference'} » before it was read is joined once, whichever the pass (${entry})`, async () => {
+    reset();
+    db.prepare('DELETE FROM sale_invoice_attachments').run();
+    const paidDay = dayAt(-15);
+    const linkId = linkOf(paidDay);
+    const uploads = [];
+    const issuer = { isReady: () => true, attach: async (a) => { uploads.push(a); return { attachmentId: `att-${uploads.length}` }; } };
+    const att = createSaleInvoiceAttachments({ db, issuer: () => issuer, invoiceOf: (x) => (String(x) === String(linkId) ? { invoiceId: 'inv-1' } : null) });
+    await att.attachInvoice({ invoiceId: 'inv-1', transactionId: alias });
+    assert.deepEqual(rows().map((r) => [r.transactionId, r.state]), [[alias, 'attached']]);
+    later(paidDay);
+    reconcile(paidDay, linkId);
+    if (entry === 'joinPending') await att.joinPending(); else await att.attachToCredits({ invoiceId: 'inv-1', paymentLinkId: String(linkId) });
+    assert.equal(uploads.length, 1, 'no second PDF on the same transaction');
+    assert.deepEqual(rows().map((r) => [r.transactionId, r.state]), [['readable-c1', 'attached']], 'the row is re-keyed to the credit');
+    await att.joinPending();
+    assert.equal(uploads.length, 1);
+  });
+}

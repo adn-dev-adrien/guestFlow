@@ -188,6 +188,15 @@ guest was quoted holds for as long as the quote is valid.
     does; without it a line forced to the arrival complement read as not forced, so opening + saving the devis,
     « Prolonger » and the PDF replay folded the complement into the acompte / solde, re-spread the stay discount
     and printed a tax / TOTAL TTC different from the stored ones.
+23. **A devis is always a direct sale (2026-12-10, owner rule D-L2-4, loop 2 finance-devis).** `devisModel.create`
+    and `devisModel.update` refuse a body that names a platform channel (anything `isDirectChannel` does not count
+    as direct) with `400 DEVIS_DIRECT_ONLY` « Un devis se fait en vente directe. », before anything is priced or
+    stored. A body that names no channel keeps the stored one (`direct` on a new devis). Like
+    `COMPOSED_STAY_DIRECT_ONLY` (multi-property-stays rule 4). *Why:* a devis shows one total, not a platform
+    payment plan; the platform tax and commission paths have no meaning on a quote.
+    **Client (2026-12-10):** the devis fiche (`mode=devis`) hides the « Plateforme » card, like a composed fiche
+    (multi-property-stays rule 4), and reads a legacy devis stored on a platform as `direct`, so its next save sends
+    `direct` and the server accepts it instead of a dead-end 400. Test `ReservationPage.devis-direct-only.test.jsx`.
 
 **Edge cases:**
 

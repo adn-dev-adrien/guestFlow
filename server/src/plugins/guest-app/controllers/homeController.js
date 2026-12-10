@@ -22,12 +22,19 @@ const parisDateTime = (iso) => new Intl.DateTimeFormat('fr-FR', {
   timeZone: 'Europe/Paris', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit',
 }).format(new Date(iso)).replace(' ', ' à ').replace(':', ' h ');
 
-/** Rule 15 (amended by rule 27) — the channel as Studio says it, judged on the house's last poll. */
+/**
+ * Rule 15 (amended by rule 27) — the channel as Studio says it, judged on the house's last poll. The operator's way to fix it comes with the state (`link`): an off
+ * connector has no Intégrations tab, so it points at the Plugins page; before the first poll the plugin is on and its Intégrations tab is the place.
+ */
 function channelView(data, now) {
-  if (!data) return { state: 'off', message: 'Le connecteur Sowel n’est pas actif (Paramètres › Plugins).' };
+  if (!data) {
+    return { state: 'off', message: 'Le connecteur Sowel n’est pas actif (Paramètres › Plugins).', link: { label: 'Paramètres › Plugins', to: '/parametres/plugins' } };
+  }
   const c = data.channel();
   if (!c.lastPollAt) {
-    return { state: 'never', message: 'Sowel n’a encore rien envoyé.', equipments: c.equipments };
+    return {
+      state: 'never', message: 'Sowel n’a encore rien envoyé.', equipments: c.equipments, link: { label: 'Paramètres › Intégrations', to: '/settings/integrations?tab=gate-access' },
+    };
   }
   const age = now.getTime() - Date.parse(c.lastPollAt);
   if (age <= FRESH_MS) {

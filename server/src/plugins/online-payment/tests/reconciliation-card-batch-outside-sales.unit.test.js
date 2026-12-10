@@ -92,3 +92,34 @@ test('rule 52 — the Qonto link traces of a sale do not count twice: a credit w
   assert.equal(db.prepare('SELECT COUNT(*) AS n FROM bank_reconciliation_sale_payments').get().n, 1);
   assert.equal(todoCredit(controller, 'b2').remainingCents, 2000, 'the line counts 4000 once, the trace adds nothing');
 });
+
+test('rule 52 — « Tout confirmer » counts the sales-only proposal, and once confirmed the batch is listed « Rapprochés » with its « Défaire »', () => {
+  clean();
+  visit(4000);
+  const { controller } = setup([batch('b1', 4000)]);
+  const todo = controller.list({ view: 'todo' }).body;
+  assert.equal(todo.counts.proposed, 1);
+  assert.equal(todo.bulk.count, 1, 'the counter and the bar agree');
+  assert.equal(todo.bulk.totalCents, 4000);
+  assert.deepEqual(todo.bulk.proposalIds, [todo.credits[0].proposal.id]);
+  assert.equal(controller.list({ view: 'done' }).body.credits.length, 0);
+  assert.equal(controller.confirmAll({ proposalIds: todo.bulk.proposalIds, amounts: todo.bulk.amounts, user: reco.USER }).body.confirmed.length, 1);
+  const done = controller.list({ view: 'done' }).body;
+  assert.deepEqual(done.credits.map((c) => [c.transactionId, c.status, c.canUndo]), [['b1', 'reconciled', true]]);
+  assert.equal(done.counts.reconciled, 1);
+  assert.deepEqual(controller.list({ view: 'done', filter: 'reconciled' }).body.credits.map((c) => c.transactionId), ['b1']);
+  assert.equal(controller.list({ view: 'todo' }).body.credits.length, 0);
+  assert.equal(controller.undo({ transactionId: 'b1', user: reco.USER }).status, 200);
+  assert.equal(controller.list({ view: 'done' }).body.credits.length, 0);
+  assert.equal(todoCredit(controller, 'b1').status, 'proposed');
+});
+
+test('rule 52 — a credit reconciled by fiche lines is not listed as a sales-only credit', () => {
+  clean();
+  visit(4000);
+  const stay = reco.addReservation({ finalPrice: 100, depositAmount: 0, balanceAmount: 100, balancePaid: 1, balancePaidDate: DAY, startDate: reco.dayAt(-20), endDate: reco.dayAt(-18) });
+  const { controller } = setup([batch('b1', 14000)]);
+  const item = ['todo', 'waiting', 'done'].flatMap((view) => controller.list({ view }).body.items).find((i) => i.reservation.id === stay);
+  controller.confirmAll({ proposalIds: [item.proposal.id], user: reco.USER });
+  assert.equal(controller.list({ view: 'done' }).body.credits.length, 0, 'its « Défaire » is on the fiche row');
+});

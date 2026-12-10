@@ -40,3 +40,12 @@ test('rule 13: the admin push on the first failure names the session the same wa
   const { push } = await fileFailure();
   assert.match(push.calls[0].payload.body, /^Bain nordique · Marie · 07\/10 19 h — /);
 });
+
+test('rule 13 (hour wording): a morning session reads « 9 h », never « 09 h »', async () => {
+  const { db, model } = freshDb();
+  addUser(db, { id: 1, roles: ['admin'] });
+  const morning = () => new Map([['session-7', describeSession({ ...session, start: '09:00', end: '10:00' })]]);
+  await receiveResults({ model, pushService: fakePush(), logger: silent, now: NOW, sessionKeys: morning }, { results: [{ reservationId: 'session-7', action: 'create', ok: false, error: 'disabled' }] });
+  const [failure] = dashboardAlerts({ model, now: NOW, sessionKeys: morning }).failures;
+  assert.equal(failure.name, 'Bain nordique · Marie · 07/10 9 h');
+});

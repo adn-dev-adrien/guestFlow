@@ -24,6 +24,8 @@ test('« Lieux » lists the lodgings, then the bath; the place chosen shows its 
   const bath = await createStudioBath(uniqueName('bain'));
   await page.goto(lodgingModules(lodging.id));
   await waitForScreen(page, 'Modules');
+  // The list is read once: wait until the bath is in it.
+  await expect(sidebar(page).getByRole('list', { name: 'Lieux' }).getByRole('button', { name: new RegExp(bath.name) })).toBeVisible();
 
   const names = await placeNames(page);
   const at = (name) => names.findIndex((n) => n.includes(name));

@@ -35,7 +35,8 @@ self.addEventListener('activate', (event) => {
 // precache requests do not: shell lookups ignore Vary — a hashed name or a same-name public file does not change with the Origin.
 const SHELL_MATCH = { ignoreVary: true };
 
-// The first load ran before this worker controlled the page: the page hands over what it fetched.
+// The first load ran before this worker controlled the page: the page hands over what it fetched, and the session reads it needs by name
+// (a read still in flight when the worker takes the page is in nobody's list).
 self.addEventListener('message', (event) => {
   const data = event.data || {};
   if (data.type === 'purge') { event.waitUntil(caches.delete(DATA)); return; }
@@ -57,6 +58,8 @@ async function capUploads(cache) {
   await Promise.all(uploads.slice(0, Math.max(0, uploads.length - MAX_UPLOADS)).map((r) => cache.delete(r)));
 }
 
+const offlineResponse = () => new Response(JSON.stringify({ error: { code: 'NETWORK', message: 'offline' } }), { status: 503, headers: { 'Content-Type': 'application/json' } });
+
 async function staleWhileRevalidate(request, cacheName) {
   const cache = await caches.open(cacheName);
   const cached = await cache.match(request, cacheName === SHELL ? SHELL_MATCH : undefined);
@@ -67,7 +70,7 @@ async function staleWhileRevalidate(request, cacheName) {
   }).catch(() => null);
   if (cached) { network.catch(() => null); return cached; }
   const fresh = await network;
-  return fresh || new Response(JSON.stringify({ error: { code: 'NETWORK', message: 'offline' } }), { status: 503, headers: { 'Content-Type': 'application/json' } });
+  return fresh || offlineResponse();
 }
 
 async function networkFirst(request, cacheName) {
@@ -90,7 +93,7 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
   const path = url.pathname;
   if (NEVER.test(path)) return;
-  if (BOOKLET.test(path)) { event.respondWith(networkFirst(request, DATA).catch(() => caches.match(request))); return; }
+  if (BOOKLET.test(path)) { event.respondWith(networkFirst(request, DATA).catch(async () => (await caches.match(request)) || offlineResponse())); return; }
   if (path.startsWith('/uploads/')) { event.respondWith(staleWhileRevalidate(request, DATA)); return; }
   if (request.mode === 'navigate') {
     event.respondWith(fetch(request).then((response) => {

@@ -40,6 +40,7 @@ export const FIXED_META_TESTS = [
   'server/src/tests/plugin-removal-top-level-optional.unit.test.js',
   'server/src/tests/operator-notifications-online-sales.unit.test.js',
   'server/src/tests/ci-workflow-hardening.unit.test.js',
+  'server/src/tests/plugin-client-sdk-floor.unit.test.js',
 ];
 /** The E2E specs the main Playwright config runs (the same set burn-in.mjs reads). */
 const E2E_SPEC = /^e2e\/specs\/.+\.spec\.js$/;

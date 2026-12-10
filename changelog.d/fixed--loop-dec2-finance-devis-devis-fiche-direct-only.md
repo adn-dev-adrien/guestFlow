@@ -1,0 +1,1 @@
+- A devis fiche no longer offers a platform channel and always saves as direct, so a legacy platform devis is no longer refused with DEVIS_DIRECT_ONLY.

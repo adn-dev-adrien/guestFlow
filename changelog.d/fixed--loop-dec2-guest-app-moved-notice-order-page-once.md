@@ -1,0 +1,1 @@
+- Guest app: a moved delivery’s notice says only « Livraison décalée » (the card’s chip carries the new time), and the order page says its number and its payment once.

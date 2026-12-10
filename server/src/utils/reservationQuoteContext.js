@@ -13,7 +13,7 @@
 const { sasDetailAmount, sasDetailAmountAuto, storedMidStayLines } = require('./midStayExtras');
 const { arrivalPaymentAdjustment } = require('./reservationSettlement');
 const { getTodayIsoDate } = require('./reservationHelpers');
-const { isTouristTaxFrozen } = require('./touristTaxFreeze');
+const { isTouristTaxFrozenInQuote } = require('./touristTaxFreeze');
 const { DEFAULT_PAYOUT_DUE_DAYS } = require('./platformPayout');
 const { isDirectChannel } = require('./platformNameFormat');
 
@@ -145,7 +145,7 @@ function frozenTouristTaxInputs(db, reservationId, refreshTouristTax) {
   let frozen = null;
   if (Number(reservationId) > 0 && !refreshTouristTax) {
     const stored = createStayRepository(db).stayRow(reservationId);
-    if (stored && isTouristTaxFrozen(db, stored)) frozen = stored;
+    if (stored && isTouristTaxFrozenInQuote(db, stored)) frozen = stored;
   }
   return {
     freezeTouristTax: Boolean(frozen),

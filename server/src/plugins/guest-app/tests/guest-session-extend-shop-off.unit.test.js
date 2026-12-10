@@ -5,6 +5,7 @@ const assert = require('node:assert/strict');
 const { livePlugins } = require('./guestAppFixtures');
 const { defaultModules } = require('../bathModules');
 const { DAY, move, startBath } = require('./bathSessionFixtures');
+const { askExtend } = require('./sessionExtendAsk');
 
 const GUEST = '/public/v1/guest';
 
@@ -28,7 +29,7 @@ test('rule 19: with the shop module off the extension is still quoted with its p
   const quote = await ctx.call('POST', `${GUEST}/session/extend/quote`);
   assert.equal(quote.status, 200);
   assert.deepEqual([quote.body.data.canPayCard, quote.body.data.noteLabel, quote.body.data.untilLabel], [true, 'Régler sur place', '22 h']);
-  assert.equal((await ctx.call('POST', `${GUEST}/session/extend`, { payment: 'note' })).status, 200);
+  assert.equal((await askExtend(ctx.call, GUEST, 'note')).status, 200);
   restore();
 }));
 

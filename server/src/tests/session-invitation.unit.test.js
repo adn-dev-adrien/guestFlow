@@ -123,14 +123,14 @@ test('rule 10 — a session at 18:30 keeps the day-before alarm at 18 h', () => 
 });
 
 test('edge — `;` `,` accents and line breaks are escaped; no line passes 75 octets; no accent is cut', () => {
-  const nasty = { ...SETTINGS, companyName: 'Maison; des, Écrins \\ 🏔️', companyAddress: 'Hameau de l’Écureuil, ligne 2;\nSatillieu' };
+  const nasty = { ...SETTINGS, companyName: 'Maison; des, Écrins \\ 🏔️', companyAddress: 'Hameau de l’Écureuil, ligne 2; bis\nSatillieu' };
   const ics = build({ settings: nasty, invitation: { ...INVITATION, summaryName: 'Bain; nordique, très chaud' } });
   for (const line of ics.content.split('\r\n')) {
     assert.ok(Buffer.byteLength(line, 'utf8') <= 75, `${Buffer.byteLength(line, 'utf8')} octets: ${line}`);
   }
   const joined = unfolded(ics.content);
   assert.ok(joined.includes('SUMMARY:Bain\\; nordique\\, très chaud · Maison\\; des\\, Écrins \\\\ 🏔️'));
-  assert.ok(joined.includes('LOCATION:Hameau de l’Écureuil\\, ligne 2\\;\\, Satillieu'));
+  assert.ok(joined.includes('LOCATION:Hameau de l’Écureuil\\, ligne 2\\; bis\\, Satillieu'));
   assert.equal(ics.content.includes('�'), false);
 });
 

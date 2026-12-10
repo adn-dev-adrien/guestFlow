@@ -110,7 +110,7 @@ describe('service worker — offline booklet (rule 21)', () => {
     await sw.post({ type: 'purge' });
     expect(sw.stores.has('mon-sejour-v1-data')).toBe(false);
     sw.net.online = false;
-    expect(await sw.dispatch('/public/v1/guest/me')).toBeUndefined();
+    expect((await sw.dispatch('/public/v1/guest/me')).status, 'nothing cached: an explicit offline answer, never undefined').toBe(503);
     expect((await sw.dispatch('/uploads/guest-app/terrasse.jpg')).status).toBe(503);
     expect((await sw.dispatch('/livret', { mode: 'navigate' })).status).toBe(200);
   });
@@ -151,7 +151,7 @@ describe('service worker — offline « Pratique » (local amenities rule 9)', (
     await sw.dispatch('/public/v1/guest/places');
     await sw.post({ type: 'purge' });
     sw.net.online = false;
-    expect(await sw.dispatch('/public/v1/guest/places')).toBeUndefined();
+    expect((await sw.dispatch('/public/v1/guest/places')).status).toBe(503);
   });
 });
 

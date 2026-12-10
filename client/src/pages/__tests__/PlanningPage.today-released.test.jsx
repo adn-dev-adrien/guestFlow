@@ -38,7 +38,7 @@ let todayTop;
 function installGeometry() {
   scrollY = 0;
   scrollHeight = 100000;
-  todayTop = 3000;
+  todayTop = 1000; // under two screens: a longer way is pinned, not scrolled smoothly (rule 18)
   scrollTo = stubWindowScroll();
   scrollTo.mockImplementation(({ top }) => { scrollY = top; });
   Object.defineProperty(window, 'scrollY', { configurable: true, get: () => scrollY });

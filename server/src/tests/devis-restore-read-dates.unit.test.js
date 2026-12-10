@@ -84,7 +84,7 @@ test('R33b L1 — a direct devis with no acompte keeps its validity deadline wha
 test('R33b L1 — devis the engine stored are never re-written by the re-store (no boot noise)', () => {
   const ids = [];
   for (const startIn of [3, 20, 35, 44, 45, 46, 61, 90, 200]) {
-    for (const [propertyId, platform] of [[1, 'direct'], [1, 'booking'], [3, 'direct'], [3, 'booking']]) {
+    for (const [propertyId, platform] of [[1, 'direct'], [3, 'direct']]) {
       const created = devisModel.create(f.stayBody({
         propertyId, platform, startDate: inDays(startIn + ids.length * 3), endDate: inDays(startIn + ids.length * 3 + 2),
       }));

@@ -71,6 +71,8 @@ test.describe('Studio — a lodging: Modules', () => {
     await page.goto(lodgingModules(lodging.id));
     await waitForScreen(page, 'Modules');
     const names = () => page.getByRole('switch').evaluateAll((els) => els.map((el) => el.getAttribute('aria-label')));
+    // « Modules » is also the sidebar's button: the list itself is drawn when its first switch is.
+    await expect(toggle(page, `Wifi pour ${lodging.name}`)).toBeVisible();
     const before = await names();
     const wifiAt = before.indexOf(`Wifi pour ${lodging.name}`);
     expect(wifiAt).toBeGreaterThan(0);
@@ -82,7 +84,7 @@ test.describe('Studio — a lodging: Modules', () => {
 
     await page.reload();
     await waitForScreen(page, 'Modules');
-    expect(await names()).toEqual(after);
+    await expect.poll(names).toEqual(after);
   });
 
   test('the phone preview redraws on a switch: the Wifi tile goes and comes back before anything is saved', async ({ page }) => {

@@ -16,6 +16,7 @@ const propertyArticle = require('../utils/propertyArticle');
 const { strictestMinNights } = require('../utils/strictestMinNights');
 const db = require('../database');
 const { emitPricingChanged, priceBearingRow, priceBearingChanged } = require('../utils/pricingChanged');
+const { sendRooted } = require('../utils/sendRooted');
 
 // Map a model result ({ data } | { error, status, conflictingRule?, code? }) to an HTTP response.
 function respond(res, result) {
@@ -220,7 +221,7 @@ function downloadDocument(req, res) {
   const doc = model.getDocument(req.params.id, req.params.docId);
   const file = doc && require('../utils/propertyDocumentFiles').resolveDocumentFile(doc.filePath);
   if (!file) return res.status(404).json({ error: 'Document introuvable' });
-  return res.download(file, require('../utils/propertyDocumentFiles').downloadName(doc.name, file));
+  return sendRooted(res, file, { downloadName: require('../utils/propertyDocumentFiles').downloadName(doc.name, file) });
 }
 
 function deleteDocument(req, res) {

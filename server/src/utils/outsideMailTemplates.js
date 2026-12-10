@@ -16,6 +16,7 @@ const { normaliseLang, pickTemplateSide, englishMissing } = require('./emailTemp
 const { resolveEmailIdentity } = require('./emailIdentity');
 const { buildCgvUrl } = require('./emailContextBuilder');
 const { mapLinkOf } = require('./stayContentContext');
+const { oneLineAddress } = require('./oneLineAddress');
 const { parsePosition } = require('./geoPosition');
 
 const SESSION_BOOKING = 'session_booking_confirmation';
@@ -34,7 +35,7 @@ const AUTOMATIC_KEYS = Object.freeze([SESSION_BOOKING, VOUCHER_USE, VOUCHER_RECE
 function routeUrlOf(settings = {}) {
   const position = parsePosition(String(settings.companyPosition || ''));
   if (position) return `https://www.google.com/maps/dir/?api=1&destination=${position.lat},${position.lng}&travelmode=driving`;
-  return mapLinkOf(String(settings.companyAddress || '').replace(/\s*[\r\n]+\s*/g, ', '), '');
+  return mapLinkOf(oneLineAddress(settings.companyAddress), '');
 }
 
 /** What every outside e-mail may read from the house, under what the caller states. */

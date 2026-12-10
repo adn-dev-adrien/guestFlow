@@ -19,6 +19,7 @@
  *                                 reminder of a stay whose dates were taken (specs/payments/payment-link-lifecycle.md rule 65).
  *   history({ limit, offset, reservationId?, templateId?, status? }) → { rows, total }
  *   latestForMailKey(mailKey) → the newest row of one message of no stay, or null (specs/emails/outside-stay-email-log.md rule 4)
+ *   sentCountForMailKey(mailKey) → how many rows of that message were sent (the calendar invitation's SEQUENCE)
  */
 
 const { todayIso: localTodayIso } = require('../utils/localDate');
@@ -86,6 +87,12 @@ function buildModel(database) {
   function latestForMailKey(mailKey) {
     if (!HAS_OUTSIDE || !mailKey) return null;
     return database.prepare(`SELECT ${SELECT_COLS} FROM email_log WHERE mailKey = ? ORDER BY id DESC LIMIT 1`).get(String(mailKey)) || null;
+  }
+
+  // specs/emails/session-confirmation-warm-and-calendar.md rule 9 — how many times one message (its `mailKey`) already left: the calendar invitation's SEQUENCE.
+  function sentCountForMailKey(mailKey) {
+    if (!HAS_OUTSIDE || !mailKey) return 0;
+    return Number(database.prepare("SELECT COUNT(*) AS n FROM email_log WHERE mailKey = ? AND status = 'sent'").get(String(mailKey)).n);
   }
 
   function insert(payload) {
@@ -419,6 +426,7 @@ function buildModel(database) {
     listPending,
     history,
     latestForMailKey,
+    sentCountForMailKey,
     purgeRealizedStays,
     findById,
     lastSentAt,

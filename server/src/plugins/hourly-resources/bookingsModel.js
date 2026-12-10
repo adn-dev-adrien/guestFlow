@@ -323,8 +323,8 @@ function createModel(database, { standaloneVatRate = () => 20, now = () => new D
   function checkBookable({ resource, date, startTime, endTime, excludeId = null, storedDate, storedTimes, excludeHoldRef = null }) {
     const dateError = sdk.coreModule('stayDates').entryDateMessage(date, { stored: storedDate });
     if (dateError) return { error: dateError, status: 400 };
-    // Rule 23, reading of 2026-11-05 — a booking ends after it starts; only the stored pair sent back is exempt.
-    const storedPair = storedTimes && storedTimes.startTime === startTime && storedTimes.endTime === endTime;
+    // Rule 23, reading of 2026-11-05 — a booking ends after it starts; only the stored pair (same day, start and end) sent back is exempt.
+    const storedPair = Boolean(storedTimes) && String(date) === String(storedDate) && storedTimes.startTime === startTime && storedTimes.endTime === endTime;
     if (!storedPair && toMinutes(endTime) <= toMinutes(startTime)) {
       return { error: 'L’heure de fin doit suivre l’heure de début.', status: 400 };
     }

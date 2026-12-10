@@ -25,6 +25,7 @@ function sessionFacts({
 }) {
   const en = lang === 'en';
   const core = sdk.coreModule('sessionMailFacts');
+  const oneAddress = core.oneLineAddress(address);
   const warm = core.sessionMailFacts({
     lang, db, names, resource, resourceName, people, date, start, end, firstName, lines: extras,
   });
@@ -40,13 +41,13 @@ function sessionFacts({
       sessionDate: en ? enDate(date) : frDate(date),
       sessionWhen: en ? `${EN_WEEKDAY.format(at(date))} ${enDate(date)}, from ${start} to ${end}` : `${FR_LONG.format(at(date))}, de ${start} à ${end}`,
       sessionRecap: lines.join('\n'),
-      companyAddress: String(address || '').replace(/\s*\n\s*/g, ', '),
+      companyAddress: oneAddress,
       companyName,
       ...warm.vars,
       sessionPaid: core.moneyText(dueCents, en ? 'en' : 'fr'),
       cgvVersion: termsVersion,
     },
-    flags: { hasCompanyAddress: Boolean(address), hasSessionPaid: Number(dueCents) > 0, ...warm.flags },
+    flags: { hasCompanyAddress: Boolean(oneAddress), hasSessionPaid: Number(dueCents) > 0, ...warm.flags },
   };
 }
 

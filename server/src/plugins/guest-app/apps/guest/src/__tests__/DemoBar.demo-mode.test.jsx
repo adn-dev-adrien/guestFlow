@@ -123,10 +123,11 @@ describe('demo orders and gate (rules 12, 17)', () => {
     expect(within(card).queryByText('Sur votre note')).toBeNull();
   });
 
-  it('a real order keeps its own chip and no demo line', async () => {
-    stubApi(baseRoutes({ 'GET /orders/3': { ...ORDER, demo: undefined } }));
+  it('a real order carries no demo chip and no demo line (its payment is the timeline\'s step, said once)', async () => {
+    stubApi(baseRoutes({ 'GET /orders/3': { ...ORDER, demo: undefined, payment: 'note' } }));
     renderApp('/commandes/3?confirmation=1');
     expect(await screen.findByText('Sur votre note')).toBeInTheDocument();
+    expect(screen.queryByText('Démo')).toBeNull();
     expect(screen.queryByText('Démo : rien n’a été commandé ni payé.')).toBeNull();
   });
 

@@ -181,6 +181,13 @@ any more.
     (`TodayIcon`, `color: 'primary'`). It scrolls today's header back under the bar — smooth, instant
     under `prefers-reduced-motion: reduce`; if windows −1…1 were released (rule 19) they are loaded
     first. The action is disabled while today's header is already at the top (± 8 px).
+    > **Implementation note** (2026-12-10, loop Dec2 r2 suites-ci-c1): « Aujourd'hui » lands on today whatever the
+    > history and the load. More than two screens away (`useInfiniteEdgeScroll.scrollToAnchor`, `behavior: 'smooth'`),
+    > the smooth scroll is skipped and the item is pinned (`pinAnchor`, the path the opening of the page takes): windows
+    > added and released all along a long scroll cancelled it or shifted its target, and the single correction could
+    > rest days in the past (E2E `timeline-scroll.spec.js`, CI 2026-12-09). A shorter way stays smooth and is corrected
+    > until the item has stayed in place for one settle period (a window change re-arms it), at most 3 s.
+    > **Tests** — `useInfiniteEdgeScroll.goto-anchor.test.jsx` (rule 18): a long distance is pinned at once; a short one is corrected after a window is added, then after another one, and after one is released.
 19. **Memory stays bounded.** At most **8 windows** (16 weeks), loaded or in flight, are kept. Adding a
     ninth releases the **loaded** window farthest from it (the opposite edge), its days and its plugin
     cards; an in-flight window is never released, and while the opposite edge is itself in flight the

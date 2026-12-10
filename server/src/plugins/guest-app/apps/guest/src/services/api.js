@@ -42,6 +42,11 @@ function urlOf(path, query) {
   return `${url.pathname}${url.search}`;
 }
 
+/** The reads the home needs offline, as absolute URLs (the page's `?lang=`): handed to the service worker's cache (guest-app rule 117). */
+export function warmReads() {
+  return ['/me', '/lodging', '/booklet'].map((path) => `${window.location.origin}${urlOf(path)}`);
+}
+
 async function readError(response) {
   let body = null;
   try { body = await response.json(); } catch { body = null; }
@@ -92,7 +97,7 @@ export const api = {
   openSession: (sessionToken) => once('POST', '/sessions', { body: { sessionToken } }),
   sessionCard: () => request('GET', '/me/session'),
   extendQuote: () => request('POST', '/session/extend/quote'),
-  extend: (payment, { key } = {}) => request('POST', '/session/extend', { body: { payment }, ...(key ? { headers: { 'Idempotency-Key': key } } : {}) }),
+  extend: (payment, { key, endTime } = {}) => request('POST', '/session/extend', { body: { payment, endTime }, ...(key ? { headers: { 'Idempotency-Key': key } } : {}) }),
   openLodging: (lodgingCode) => once('POST', '/sessions', { body: { lodgingCode } }),
   // specs/guest-app/guest-app-demo-mode.md rules 1, 7 — the demo link opens a demo session; the demo bar switches its lodging and moment.
   openDemo: (demoToken) => once('POST', '/sessions/demo', { body: { demoToken } }),

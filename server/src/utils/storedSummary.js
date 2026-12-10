@@ -55,6 +55,13 @@ function realPrice(line, offered) {
   return round2(Number(line.unitPrice || 0) * Number(line.billedUnits || 0));
 }
 
+// What is due on a stored line: its catalogue amount less its own discount (pricing-components rule 39) and the legacy stay-discount share it carries (rule 16),
+// as the allocations file it (fiche-payment-coverage rule 13). An offered line is due nothing.
+function dueOf(line, offered, gross) {
+  if (offered) return 0;
+  return round2(Math.max(0, gross - (Math.max(0, Number(line.discountCents) || 0) + Math.max(0, Number(line.stayDiscountShareCents) || 0)) / 100));
+}
+
 function storedOptionLines(db, row) {
   const defaultOffered = new Set(
     safeAll(db, 'SELECT optionId FROM property_option_defaults WHERE propertyId = ? AND offered = 1', row.propertyId)
@@ -63,7 +70,7 @@ function storedOptionLines(db, row) {
   const options = safeAll(db, `
     SELECT ro.optionId, o.title, ro.quantity, ro.unitPrice, ro.billedUnits, ro.priceType, ro.totalPrice,
            COALESCE(o.showsPlanningCard, 0) AS isCard, COALESCE(o.isCancellationInsurance, 0) AS isInsurance,
-           ro.offered, ro.inComplement, ro.acompteContribTtc, ro.soldeContribTtc, ro.lineId
+           ro.offered, ro.inComplement, ro.collectAt, ro.acompteContribTtc, ro.soldeContribTtc, ro.lineId, ro.discountCents, ro.stayDiscountShareCents
       FROM reservation_options ro LEFT JOIN options o ON o.id = ro.optionId
      WHERE ro.reservationId = ? ORDER BY o.title COLLATE NOCASE`, row.id).map((r) => {
     const offered = flag(r.offered);
@@ -77,17 +84,18 @@ function storedOptionLines(db, row) {
       billedUnits: Number(r.billedUnits || 0),
       priceType: r.priceType,
       originalTotalPrice: real,
-      totalPrice: offered ? 0 : real,
+      totalPrice: dueOf(r, offered, real),
       offered,
       includedInRate: offered && defaultOffered.has(Number(r.optionId)),
       inComplement: flag(r.inComplement) ? 1 : 0,
+      collectAt: r.collectAt || null,
       acompteContribTtc: r.acompteContribTtc,
       soldeContribTtc: r.soldeContribTtc,
       lineRef: lineRefOf('reservation_options', r.lineId),
     };
   });
   const customs = safeAll(db, `
-    SELECT id, lineId, description, amount, offered, inComplement, acompteContribTtc, soldeContribTtc
+    SELECT id, lineId, description, amount, offered, inComplement, collectAt, acompteContribTtc, soldeContribTtc, discountCents, stayDiscountShareCents
       FROM reservation_custom_options WHERE reservationId = ?${notDepartureCharge(db)} ORDER BY sortOrder, id`, row.id).map((r) => {
     const offered = flag(r.offered);
     return {
@@ -101,9 +109,10 @@ function storedOptionLines(db, row) {
       billedUnits: 1,
       priceType: 'per_stay',
       originalTotalPrice: round2(r.amount),
-      totalPrice: offered ? 0 : round2(r.amount),
+      totalPrice: dueOf(r, offered, round2(r.amount)),
       offered,
       inComplement: flag(r.inComplement) ? 1 : 0,
+      collectAt: r.collectAt || null,
       acompteContribTtc: r.acompteContribTtc,
       soldeContribTtc: r.soldeContribTtc,
       lineRef: lineRefOf('reservation_custom_options', r.lineId),
@@ -115,7 +124,7 @@ function storedOptionLines(db, row) {
 function storedResourceLines(db, row) {
   return safeAll(db, `
     SELECT rr.resourceId, r.name, rr.quantity, rr.unitPrice, rr.billedUnits, rr.priceType, rr.totalPrice,
-           rr.offered, rr.inComplement, rr.acompteContribTtc, rr.soldeContribTtc, rr.lineId
+           rr.offered, rr.inComplement, rr.collectAt, rr.acompteContribTtc, rr.soldeContribTtc, rr.lineId, rr.discountCents, rr.stayDiscountShareCents
       FROM reservation_resources rr LEFT JOIN resources r ON r.id = rr.resourceId
      WHERE rr.reservationId = ? ORDER BY r.name COLLATE NOCASE`, row.id).map((r) => {
     const offered = flag(r.offered);
@@ -128,9 +137,10 @@ function storedResourceLines(db, row) {
       billedUnits: Number(r.billedUnits || 0),
       priceType: r.priceType,
       originalTotalPrice: real,
-      totalPrice: offered ? 0 : real,
+      totalPrice: dueOf(r, offered, real),
       offered,
       inComplement: flag(r.inComplement) ? 1 : 0,
+      collectAt: r.collectAt || null,
       acompteContribTtc: r.acompteContribTtc,
       soldeContribTtc: r.soldeContribTtc,
       lineRef: lineRefOf('reservation_resources', r.lineId),
@@ -175,25 +185,41 @@ function paymentWords(db, row) {
   };
 }
 
+// Rule 13 — the moment a payment settled decides which lines it can pay for the display: the acompte, the solde and an instalment pay what is collected before the arrival,
+// the arrival complement and the end of stay pay the lines forced to the complement.
+const PRE_KINDS = new Set(['deposit', 'balance', 'installment']);
+const COMPLEMENT_KINDS = new Set(['complement', 'endOfStayComplement', 'endOfStay']);
+const END_OF_STAY_KINDS = new Set(['endOfStayComplement', 'endOfStay']);
+const BUCKET_KEY = { 'bucket:deposit': 'deposit', 'bucket:balance': 'balance', 'bucket:complement': 'complement', 'bucket:endOfStay': 'endOfStay' };
+function poolOfKinds(kinds) {
+  const list = [...kinds];
+  if (list.length && list.every((kind) => PRE_KINDS.has(kind))) return 'pre';
+  if (list.length && list.every((kind) => COMPLEMENT_KINDS.has(kind))) return list.some((kind) => END_OF_STAY_KINDS.has(kind)) ? 'endOfStay' : 'complement';
+  return 'any';
+}
+
 /**
  * What the money filed on no line is made of besides the stay's lines (fiche-payment-coverage rule 13):
  *  - `outsideKeys`: the payments that are not stay money (a mid-stay note, settled by methods or by a stay-level `note:` row): they never pay a stay line;
- *  - `taxCents`: the tourist tax a live settlement or a paid installment carries inside its money filed on no line (it files whole, tax included):
- *    `coverageOf` takes it off the pool first, so the tax share never reads as an option or a resource paid.
+ *  - `poolOf(paymentKey)`: the moment the payment settled, `pre` / `complement` / `endOfStay` / `any` (a settlement of mixed moments, an unknown key);
+ *  - `taxCents`: `{ pre, complement, endOfStay, any }`, the tourist tax a live settlement or a paid installment carries inside its money filed on no line (it files whole, tax included):
+ *    `coverageOf` takes it off its pool first, so the tax share never reads as an option or a resource paid.
  * A settlement's tax share is its parts' (`computeTaxTtcForKind`), an installment's is the one frozen on it (`paidSplit`, else computed).
  */
 function unfiledMoneyOf(db, row, allocations) {
   const nullRows = allocations.filter((a) => a.lineRef == null && a.amountCents > 0 && a.paymentKey);
   const outsideKeys = new Set(nullRows.filter((a) => /^note:/.test(a.paymentKey)).map((a) => a.paymentKey));
   const ids = [...new Set(nullRows.filter((a) => /^settlement:/.test(a.paymentKey)).map((a) => String(a.paymentKey).split(':')[1]))];
-  const none = { outsideKeys, taxCents: 0 };
+  const pools = new Map();
+  const poolOf = (key) => pools.get(key) || (BUCKET_KEY[key] ? poolOfKinds([BUCKET_KEY[key]]) : /^installment:/.test(key) ? 'pre' : 'any');
+  const none = { outsideKeys, poolOf, taxCents: { pre: 0, complement: 0, endOfStay: 0, any: 0 } };
   let settlements = [];
   if (ids.length) {
     try {
       settlements = db.prepare(`SELECT id, targetKind, targetKey, parts FROM payment_settlements WHERE reservationId = ? AND id IN (${ids.map(() => '?').join(',')})`).all(row.id, ...ids);
     } catch { return none; }
   }
-  const kinds = new Set();
+  const kindsByPool = { pre: new Set(), complement: new Set(), endOfStay: new Set(), any: new Set() };
   const installmentTax = new Map();
   const unfiledOf = (keys) => nullRows.filter((a) => keys.includes(a.paymentKey)).reduce((sum, a) => sum + a.amountCents, 0);
   const installmentKeys = new Map();
@@ -201,9 +227,14 @@ function unfiledMoneyOf(db, row, allocations) {
     if (settlement.targetKind === 'midStayNote') { outsideKeys.add(`settlement:${settlement.id}`); continue; }
     if (settlement.targetKind === 'installment') {
       installmentKeys.set(String(settlement.targetKey), [...(installmentKeys.get(String(settlement.targetKey)) || []), `settlement:${settlement.id}`]);
+      pools.set(`settlement:${settlement.id}`, 'pre');
       continue;
     }
-    try { (JSON.parse(settlement.parts) || []).forEach((part) => kinds.add(part.kind)); } catch { /* unreadable parts carry no tax share */ }
+    let kinds = [];
+    try { kinds = (JSON.parse(settlement.parts) || []).map((part) => part.kind); } catch { /* unreadable parts carry no tax share */ }
+    const pool = poolOfKinds(kinds);
+    pools.set(`settlement:${settlement.id}`, pool);
+    kinds.forEach((kind) => kindsByPool[pool].add(kind));
   }
   for (const a of nullRows) {
     const m = /^installment:(.+)$/.exec(a.paymentKey);
@@ -222,10 +253,15 @@ function unfiledMoneyOf(db, row, allocations) {
     }
   }
   const routed = taxRoutedToComplement(db, row);
-  const settledTax = [...kinds].reduce((sum, kind) => sum + computeTaxTtcForKind(row, kind, routed, 0), 0);
-  const taxCents = Math.max(0, Math.min(Math.round(settledTax * 100), Math.round(Number(row.touristTaxTotal || 0) * 100)))
-    + [...installmentTax.values()].reduce((sum, c) => sum + c, 0);
-  return { outsideKeys, taxCents };
+  let room = Math.round(Number(row.touristTaxTotal || 0) * 100);
+  const taxCents = { pre: 0, complement: 0, endOfStay: 0, any: 0 };
+  for (const pool of ['pre', 'complement', 'endOfStay', 'any']) {
+    const settled = Math.round([...kindsByPool[pool]].reduce((sum, kind) => sum + computeTaxTtcForKind(row, kind, routed, 0), 0) * 100);
+    taxCents[pool] = Math.max(0, Math.min(settled, room));
+    room -= taxCents[pool];
+  }
+  taxCents.pre += [...installmentTax.values()].reduce((sum, c) => sum + c, 0);
+  return { outsideKeys, poolOf, taxCents };
 }
 
 /**
@@ -244,12 +280,10 @@ function coverageForLines({ db, row, lines }) {
   const touristTax = lineRefsByKey(db, row.id).get('touristTax');
   const unfiled = unfiledMoneyOf(db, row, allocations);
   const result = coverageOf({
-    lines, allocations: allocations.map((a) => (unfiled.outsideKeys.has(a.paymentKey) ? { ...a, outsideStay: true } : a)), unfiledFirstCents: unfiled.taxCents, wholeScope: WHOLE_STAY, scopes: new Map(touristTax ? [[touristTax, TOURIST_TAX]] : []),
+    lines, allocations: allocations.map((a) => (unfiled.outsideKeys.has(a.paymentKey) ? { ...a, outsideStay: true } : { ...a, pool: unfiled.poolOf(a.paymentKey) })), unfiledFirstCents: unfiled.taxCents, wholeScope: WHOLE_STAY, scopes: new Map(touristTax ? [[touristTax, TOURIST_TAX]] : []),
   });
   return { byRef: result.byLine, payments: result.payments };
 }
-
-const centsOf = (line) => Math.round(Number(line.originalTotalPrice ?? line.totalPrice ?? 0) * 100);
 
 /**
  * The stored summary's coverage: the accommodation (its stay line), the options, custom options and resources, each by its own `lineRef`.
@@ -259,13 +293,25 @@ const centsOf = (line) => Math.round(Number(line.originalTotalPrice ?? line.tota
 function stayCoverage({ db, row, optionLines, resourceLines, accommodationCents }) {
   const accommodation = lineRefsByKey(db, row.id).get('accommodation') || null;
   const discount = storedStayDiscount(row);
-  const netOptions = discount ? netStayDiscountLines(optionLines, discount.optionsCents) : optionLines;
-  const netResources = discount ? netStayDiscountLines(resourceLines, discount.resourcesCents) : resourceLines;
-  const totalOf = (line) => (discount && !line.offered ? Math.round(Number(line.totalPrice || 0) * 100) : centsOf(line));
-  const accommodationNet = Math.max(0, accommodationCents - (discount ? discount.accommodationCents : 0));
+  // A line collected at departure (sold during the stay) is due its full price at the end of stay — the stay discount lives wholly in the pre-arrival money, as it does for a line forced to
+  // the complement — so it carries no share; what no line can carry goes back to the accommodation.
+  const shareable = (line) => (line.collectAt === 'departure' ? { ...line, inComplement: 1 } : line);
+  const netOf = (lines, shareCents) => {
+    const net = netStayDiscountLines(lines.map(shareable), shareCents);
+    return lines.map((line, i) => ({ ...line, totalPrice: net[i].totalPrice }));
+  };
+  const netOptions = discount ? netOf(optionLines, discount.optionsCents) : optionLines;
+  const netResources = discount ? netOf(resourceLines, discount.resourcesCents) : resourceLines;
+  const takenOff = (gross, net) => Math.round(gross.reduce((sum, line, i) => sum + Number(line.totalPrice || 0) - Number(net[i].totalPrice || 0), 0) * 100);
+  const uncarried = discount ? Math.max(0, discount.optionsCents + discount.resourcesCents - takenOff(optionLines, netOptions) - takenOff(resourceLines, netResources)) : 0;
+  // Rule 13: what is due on a line — its own price (stored lines expose it net of their own discount and legacy share, live lines already carry it), net of the new stay discount's share; offered = 0.
+  const totalOf = (line) => (line.offered ? 0 : Math.max(0, Math.round(Number(line.totalPrice || 0) * 100)));
+  const accommodationNet = Math.max(0, accommodationCents - (discount ? discount.accommodationCents + uncarried : 0));
   const lines = [
-    ...(accommodation ? [{ ref: accommodation, totalCents: accommodationNet, offered: false }] : []),
-    ...[...netOptions, ...netResources].filter((line) => line.lineRef).map((line) => ({ ref: line.lineRef, totalCents: totalOf(line), offered: Boolean(line.offered) })),
+    ...(accommodation ? [{ ref: accommodation, totalCents: accommodationNet, offered: false, inComplement: 0 }] : []),
+    ...[...netOptions, ...netResources].filter((line) => line.lineRef).map((line) => ({
+      ref: line.lineRef, totalCents: totalOf(line), offered: Boolean(line.offered), inComplement: Number(line.inComplement || 0) === 1 ? 1 : 0, collectAt: line.collectAt || null,
+    })),
   ];
   const covered = coverageForLines({ db, row, lines });
   return { ...covered, accommodation: accommodation ? covered.byRef.get(accommodation) || null : null };
@@ -296,7 +342,15 @@ function attachLiveCoverage({ db, row, quote }) {
     }
     return refs.get(extraLineKey(line)) || null;
   };
-  const named = (list) => (list || []).map((line) => ({ ...line, lineRef: refOf(line) }));
+  // The live quote does not know when a line is collected: the moment (`collectAt`) is the stored line's, by its ref.
+  const collectAtByRef = new Map();
+  for (const table of ['reservation_options', 'reservation_custom_options', 'reservation_resources']) {
+    for (const stored of safeAll(db, `SELECT lineId, collectAt FROM ${table} WHERE reservationId = ?`, row.id)) collectAtByRef.set(lineRef(table, stored.lineId), stored.collectAt || null);
+  }
+  const named = (list) => (list || []).map((line) => {
+    const ref = refOf(line);
+    return { ...line, lineRef: ref, collectAt: ref ? collectAtByRef.get(ref) || null : null };
+  });
   const optionLines = named(quote.optionLines);
   const resourceLines = named(quote.resourceLines);
   const optionsTotal = round2(optionLines.reduce((total, line) => total + Number(line.totalPrice || 0), 0));
@@ -415,6 +469,7 @@ function buildStoredSummary({ row, db, vatRegime, headline, refundsTotal = 0, mi
     platformTouristTaxWithheld: withheld,
     // The row keeps no estimate of the platform's part: only what it withheld, when stated.
     touristTaxPlatformAmount: touristTaxOfferedByPlatform ? (withheld ?? 0) : null,
+    touristTaxPlatformEstimate: touristTaxOfferedByPlatform ? Math.max(0, round2(tax - round2(row.touristTaxAddedGuestsAmount))) : null,
     platformSale: channel.platformSale,
     depositAmount: round2(row.depositAmount),
     balanceAmount: round2(row.balanceAmount),

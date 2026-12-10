@@ -60,6 +60,7 @@ Two problems surface in real use:
    nothing is ticked, with « Déclarable une fois le séjour payé et terminé. » on desktop and mobile. Unticking stays
    possible. A tick sent back unchanged passes and keeps its date, the own row's too. Stored ticks are not rewritten.
    *Why:* the commune must not be told a tax that may still change or was not collected.
+   _Reading of 2026-12-09 (loop 2 finance-devis-c3, Adrien): on a platform that remits the tax itself, our only tax is the added guests', collected in the complement, so the bucket judged is `complementPaid` there (`touristTaxFreeze.isTouristTaxDeclarable`, through `platformRemitsTax`), not the solde the platform pays out. Test: `tourist-tax-remitted-platform-bucket.unit.test.js`._
 9. **Only a stay we remit, and only « oui » or « non »** (2026-11-06, review R1 C-2). A new tick on a stay whose platform
    remits the tax itself (the negation of the page's « we remit » predicate, read from the platform's mode) is refused
    400 `TOURIST_TAX_REMITTED_BY_PLATFORM` « La plateforme reverse elle-même cette taxe. »; taking a stored tick off

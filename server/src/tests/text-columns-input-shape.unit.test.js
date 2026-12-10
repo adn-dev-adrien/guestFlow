@@ -44,7 +44,7 @@ test('rule 68 — no route of the auditor\'s table stores a wrong type as text',
   const stayKey = (await app.call(admin, 'GET', '/api/stay-texts')).json.texts[0].key;
   const rows = [
     ['PUT', '/api/onboarding/emails', {}, ['phone', 'senderName']],
-    ['POST', '/api/email-templates', { name: 'M', subject: 'S', body: 'B', dayOffset: 0, sendMode: 'manual' }, ['name', 'subject', 'body', 'subjectEn', 'bodyEn']],
+    ['POST', '/api/email-templates', { name: 'M2', subject: 'S', body: 'B', dayOffset: 0, sendMode: 'manual' }, ['name', 'subject', 'body', 'subjectEn', 'bodyEn']],
     ['PUT', `/api/email-templates/${template}`, {}, ['name', 'subject', 'body', 'subjectEn', 'bodyEn']],
     ['POST', '/api/email-mentions', mentionBody, ['offerFr', 'offerEn', 'bookedFr', 'bookedEn']],
     ['PUT', `/api/email-mentions/${mention}`, mentionBody, ['offerFr', 'offerEn', 'bookedFr', 'bookedEn']],

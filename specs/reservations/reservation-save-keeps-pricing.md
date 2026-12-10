@@ -263,6 +263,12 @@ changed something the price depends on; money collected beyond the total is repo
     (direct, Lodgify — which counts as direct) has no statement panel to correct, so its refusal reads « Séjour payé hors plateforme : sa plateforme
     ne se change plus depuis la fiche. » and names no path; a paid counts-as-direct stay keeps its platform (no relabel endpoint: one stay in two years
     does not justify one). Test: `server/src/tests/platform-switch-paid-not-platform.unit.test.js`.
+23. **A platform change on a paid stay never changes who owns the tourist tax** _(Adrien, 2026-12-09, loop 2 finance-devis-c5)_. Rule 22's guard also refuses
+    (same 409 `PLATFORM_CHANGE_MOVES_PAID_MONEY`, same two sentences, nothing written), on a stay that has started or carries collected money, a switch from a
+    platform that remits the tourist tax itself to any other (reversing platform, owner-collected, direct) or the other way round, even when today's quote moves
+    nothing (a tax frozen at 0 € does not move on the switch, and a later party change would re-price the platform's part into the paid solde). Who owns the tax is
+    read from the platform's mode (`touristTaxFreeze.platformRemitsTax`), never its name; a switch between two platforms of the same owner stays a relabel.
+    Test: `server/src/tests/platform-switch-tax-owner.unit.test.js`.
 
 ---
 

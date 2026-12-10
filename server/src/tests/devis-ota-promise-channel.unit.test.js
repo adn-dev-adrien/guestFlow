@@ -22,7 +22,12 @@ const rowOf = (id) => db.prepare('SELECT * FROM reservations WHERE id = ?').get(
 const pick = (r) => ({ depositAmount: Number(r.depositAmount || 0), balanceDueDate: r.balanceDueDate || null });
 
 function convert(startIn, platform) {
-  const id = devisModel.create(f.stayBody({ propertyId: 3, platform, startDate: inDays(startIn), endDate: inDays(startIn + 2) })).data.id;
+  const id = devisModel.create(f.stayBody({ propertyId: 3, startDate: inDays(startIn), endDate: inDays(startIn + 2) })).data.id;
+  // A devis can no longer be created on a platform (devis-extras-parity-and-price-lock.md rule 23): the legacy OTA devis this
+  // rule is about is stored the way the old engine stored it (no acompte, stay-relative solde).
+  if (platform !== 'direct') {
+    db.prepare('UPDATE reservations SET platform = ?, depositAmount = 0, balanceDueDate = ? WHERE id = ?').run(platform, inDays(startIn - 30), id);
+  }
   const devis = rowOf(id);
   const converted = devisModel.convertToReservation(id);
   assert.ok(converted.ok, JSON.stringify(converted));

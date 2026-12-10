@@ -8,7 +8,7 @@
  *       now         the send instant (DTSTAMP, and whether the reminder is already past)
  *       settings    the house: companyName, companyAddress, companyEmail, companyPhone, companyPosition
  *       fromAddress the SMTP sender, the organizer when the house has no e-mail
- *       invitation  `{ uid, date: 'YYYY-MM-DD', start: 'HH:MM', end: 'HH:MM', attendee: { name, email }, summaryName }` — `uid` stable per booking
+ *       invitation  `{ uid, date: 'YYYY-MM-DD', start: 'HH:MM', end: 'HH:MM', attendee: { name, email }, summaryName, sequence? }` — `uid` stable per booking, `sequence` = the sends of that booking so far (0 the first time)
  *       facts       the vars and flags the mail was rendered with (`sessionStartLabel`, `sessionEndLabel`, `sessionPeople`, `routeUrl`, `bringsTowel`, `providedBoth`…)
  *   foldLine(line)  RFC 5545 folding at 75 octets, never inside a UTF-8 character
  *   escapeText(text)
@@ -16,6 +16,8 @@
  *
  * Pure: nothing is read or written here.
  */
+
+const { oneLineAddress } = require('./oneLineAddress');
 
 const TIMEZONE = 'Europe/Paris';
 const REMINDER_CLOCK = '18:00';
@@ -136,7 +138,6 @@ const dayBefore = (isoDate) => {
 
 const slug = (text) => String(text || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 
-const oneLine = (address) => String(address || '').split(/\s*[\r\n]+\s*/).map((part) => part.trim()).filter(Boolean).join(', ');
 
 
 function descriptionOf(words, facts, phone) {
@@ -156,11 +157,12 @@ function buildSessionInvitation({
   lang = 'fr', now = new Date(), settings = {}, fromAddress = '', invitation = {}, facts = {},
 }) {
   const { uid, date, start, end, attendee, summaryName } = invitation || {};
+  const sequence = Number.isInteger(invitation && invitation.sequence) && invitation.sequence > 0 ? invitation.sequence : 0;
   if (!uid || !/^\d{4}-\d{2}-\d{2}$/.test(String(date)) || !/^\d{2}:\d{2}$/.test(String(start)) || !/^\d{2}:\d{2}$/.test(String(end))) return null;
   const words = TEXT[lang === 'en' ? 'en' : 'fr'];
   const house = String(settings.companyName || '').trim();
   const organizerAddress = String(settings.companyEmail || '').trim() || String(fromAddress || '').trim();
-  const address = oneLine(settings.companyAddress);
+  const address = oneLineAddress(settings.companyAddress);
   const position = /^(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)$/.exec(String(settings.companyPosition || '').trim());
   const phone = String(settings.companyPhone || '').trim();
   const title = [String(summaryName || '').trim(), house].filter(Boolean).join(' · ');
@@ -174,7 +176,7 @@ function buildSessionInvitation({
     ...VTIMEZONE,
     'BEGIN:VEVENT',
     `UID:${uid}@guestflow`,
-    'SEQUENCE:0',
+    `SEQUENCE:${sequence}`,
     `DTSTAMP:${stamp(now)}`,
     `DTSTART;TZID=${TIMEZONE}:${localStamp(date, start)}`,
     `DTEND;TZID=${TIMEZONE}:${localStamp(date, end)}`,

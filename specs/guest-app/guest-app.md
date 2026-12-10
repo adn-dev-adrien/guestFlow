@@ -1190,19 +1190,32 @@ arrival.** Everything below is judged by the server; the apps render what it off
     old protocol, so the phone stays empty until the entry expires or the caches are emptied — accepted, nothing is lost and
     #1262 prevents it from recurring. The service worker is not involved: the guest worker only answers on the guest host, and
     passes navigations to the network first. Tests: `PhonePreview.handshake.test.jsx` (« the frame names its build »).
-117. **A first visit already opens offline** _(2026-12-09, loop December 2, guest-app-maps-sw-b1; completes rule 21)_. Every response of the server carries
+117. **A first visit already opens offline** _(2026-12-09, loop December 2, guest-app-maps-sw-b1, -c1, -c3; completes rule 21)_. Every response of the server carries
     `Vary: Origin` and the page's own CORS-mode requests (bundle, CSS, preloaded fonts) send an Origin the worker's precache requests (`install`, `warm`)
     do not, so the worker looks the shell up with `ignoreVary` (same-name `/fonts`, `/img`, `/icons`, the page `/`, the hashed `/assets/*`): a hashed
-    name or a public file does not change with the Origin. The page's `warm` message also hands over the first reads of `/me`, `/lodging`, `/booklet…` and
-    `/places`, which the worker stored in the data cache (same-origin credentials, `Accept: application/json`) instead of dropping them; `/uploads` photos and the other
-    `/public/` paths stay out. So the install card, the shell and the « Venir au domaine » card (come-to-estate rule 10) hold after ONE visit. Not reproduced on WebKit
-    (whether it sends Origin on same-origin CORS-mode GETs decides the shell part there; the data part holds everywhere). Test: `apps/guest sw.first-visit.test.js` (2).
+    name or a public file does not change with the Origin. Measured: on Chromium both the shell and the data failed before the fix; on WebKit the page's requests do carry an
+    Origin yet the old worker matched the shell anyway, so only the data failed there. A request started before the worker takes the page is never seen by its `fetch`
+    handler, and one still in flight when `ready` resolves is in no resource-timing list either (40-150 ms of API latency, a normal phone, loses `/booklet` or `/me`):
+    so the page's `warm` message hands over the finished resource entries AND, by name, the three reads the home needs — `/me`, `/lodging`, `/booklet`, built with the api's own
+    `urlOf` (same `?lang=`) by `warmReads()`. The worker stores them in the data cache (same-origin credentials, `Accept: application/json`); an answer that is not ok (a 401, no
+    session yet) stores nothing, and the later reads go through the worker anyway. `/uploads` photos and the other `/public/` paths stay out. So the install card, the shell and
+    the « Venir au domaine » card (come-to-estate rule 10) hold after ONE visit. A data request the worker can answer neither from the network nor from its cache gets an explicit
+    503 `NETWORK` response, never `undefined` (WebKit logged « Returned response is null » for the latter). Tests: `apps/guest sw.first-visit.test.js` (3), `api.warm-reads.test.js` (2), `sw.offline.test.js`.
 118. **A closed shop speaks with one voice; a moved delivery says the chip's day** _(2026-12-09, loop December 2, guest-app-stay-b2 / -b5; completes rules 27, 104)_.
     When the shop is closed for a stay (`open: false`, the departure complement collected: « La boutique est fermée. Bon retour chez vous ! »), the breakfast sheet
     prints the server's `closedReason` like the product sheet, and the shop's bath card draws no « Dès votre arrivée » label under the closed banner (the old
     pre-arrival words stay only when the server gives no reason). The « Livraison décalée … » notice (`orderLabels.movedNotice`, orders of a stay and of « Mon bain », the
-    arrival-hour move notes) says « à 20 h aujourd'hui » / « demain » when the new time falls today or tomorrow in Paris, like the delivery chip, and keeps
-    « au mar. 7 juil., 20 h » for any other day. Tests: `BreakfastSheet.closed-reason.test.jsx` (3), `guest-app-moved-notice-day.unit.test.js` (2).
+    arrival-hour move notes) says « à 20 h aujourd'hui » / « demain » when the new time falls today or tomorrow in Paris and keeps
+    « au mar. 7 juil., 20 h » for any other day — now ONLY for the arrival-hour move notes (`moveDeliveriesAfter`), which have no chip beside them. Amended 2026-12-09 (loop December 2 round 2,
+    guest-app-stay-c1, owner): an order's own notice (`orderView`, stays and « Mon bain ») says only « Livraison décalée » / « Delivery moved » when the order has a delivery time (the
+    card's chip « Prévue … » carries the new time, so the time is said once, in one format), and « Livraison à convenir avec l'équipe » without one.
+    Tests: `BreakfastSheet.closed-reason.test.jsx` (3), `guest-app-moved-notice-day.unit.test.js` (3), `guest-app-fulfilment`, `guest-app-order-card`, `guest-session-paid-late-delivery` (notice `['Livraison décalée']`).
+119. **An order page says each thing once** _(2026-12-09, loop December 2 round 2, guest-app-stay-c2, DD6)_. On the detail of an order (and its confirmation), the number lives in the bar
+    (the card is `untitled`; the confirmation page, which has no bar, keeps « Commande n° … » as its card title) and the payment is the timeline's step, so the status chip
+    (« À régler sur place », « Payée »…) is drawn only in list rows and for a cancelled order; the demo chip stays. For that to hold the timeline's payment step must wear the
+    chip's own words: the server gives every LIVE (`confirmed` / `paid` / `delivered`) `note` order `onSiteLabel = statusLabel` (stay orders included — « À régler à l'arrivée » when collected at the arrival, « Sur votre note », « Réglée »),
+    so no wording is lost with the chip. A cancelled note stay order has no `onSiteLabel` (the bath order view still sends it; the timeline ignores it once cancelled) (its one « Annulée » is the chip, never also a green payment step): its timeline drops the payment step. The delivery time is likewise said once: on the detail the timeline's « En préparation » step carries `deliveryLabel` and the delivery chip is dropped;
+    list rows keep the chip. Tests: `OrderPage.said-once.test.jsx` (6), server `guest-app-order-view-onsite-label` (2).
 
 **Edge cases:**
 - Guest scans the La Granja poster while staying at L'Estiva → La Granja's visitor mode; their own stay opens

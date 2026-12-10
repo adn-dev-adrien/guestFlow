@@ -144,6 +144,7 @@ export function SessionProvider({ children }) {
     try {
       const [me, lodging] = await Promise.all([api.me(options), api.lodging(options)]);
       setState({ status: 'ready', me, lodging, error: null });
+      return true;
     } catch (err) {
       if (err.code === 'PLUGIN_INACTIVE') setState({ status: 'inactive', me: null, lodging: null, error: err });
       else if (err.status === 401 || err.code === 'CODE_NOT_FOUND') setState({ status: 'unknown', me: null, lodging: null, error: err });
@@ -151,15 +152,18 @@ export function SessionProvider({ children }) {
     } finally {
       loads.current -= 1;
     }
+    return false;
   }, [langChoice]);
   read.current = load;
 
   /**
    * `/s/:token`, `/l/:code` and the lookup: open, remember what opened it, then read the session → `{ opened, error }`.
    * What opened it is kept before the exchange, so a network failure never loses the link; only a code the server
-   * does not know is forgotten.
+   * does not know is forgotten. A link this device already held, reopened without network, reads the session from the worker's cache
+   * and goes home (come-to-estate rule 19); any other link keeps « Réessayer ».
    */
   const enter = useCallback(async (how) => {
+    const held = ['demoToken', 'sessionToken', 'stayToken', 'lodgingCode'].some((name) => how[name] && device.get(name) === how[name]);
     setState((s) => ({ ...s, status: 'loading', error: null }));
     // A device holds a demo link or a stay, never both: the one opened last is the one the session exchanges again.
     if (how.demoToken) {
@@ -194,6 +198,7 @@ export function SessionProvider({ children }) {
         device.set('ended', false);
       }
     } catch (err) {
+      if (err.code === 'NETWORK' && held && await load()) return { opened: true, error: null };
       if (err.code === 'PLUGIN_INACTIVE' || err.code === 'NO_LODGING') {
         setState({ status: 'inactive', me: null, lodging: null, error: err });
       } else if (err.code === 'CODE_NOT_FOUND') {

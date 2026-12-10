@@ -3,7 +3,10 @@
  * amounts, its notices; in detail the timeline, and for an unpaid card order « Reprendre le paiement » /
  * « Abandonner et revenir au panier ».
  *
- * Props: `order`, `compact` (list row: no timeline), `onOpen`, `onAbandon`, `onResume`, `busy`.
+ * The detail never says a thing twice: its timeline already states the payment, so the status chip stays in list rows (and for a
+ * cancelled order); `untitled` drops the « Commande n° » title when the page's bar already carries the number.
+ *
+ * Props: `order`, `compact` (list row: no timeline), `untitled`, `onOpen`, `onAbandon`, `onResume`, `busy`.
  */
 import Icon from './Icon';
 import StatusChip from './StatusChip';
@@ -24,17 +27,25 @@ export const isArrivalOrder = (order) => (order.lines || []).some((line) => line
 /** A bath moved alone by card rides on the same kind of order, worded as a bath move (rule 15). */
 export const isBathOnlyOrder = (order) => (order.lines || []).some((line) => line.kind === 'arrivalTime' && line.bathOnly);
 
-export default function OrderCard({ order, compact = false, onOpen, onAbandon, onResume, busy = false }) {
+export default function OrderCard({ order, compact = false, untitled = false, onOpen, onAbandon, onResume, busy = false }) {
   const t = useT();
+  const statusChip = order.demo
+    ? <StatusChip tone="warn">{t('demo.chip')}</StatusChip>
+    : (compact || order.status === 'cancelled') && <StatusChip tone={statusTone(order.status)}>{order.statusLabel}</StatusChip>;
+  // The detail's timeline step « En préparation » carries the delivery words: the chip stays in list rows only.
+  const timelineSaysDelivery = !compact && order.deliverAt && ['confirmed', 'paid', 'delivered'].includes(order.status);
+  const deliveryChip = order.deliveryLabel && !timelineSaysDelivery ? <StatusChip tone={order.status === 'delivered' ? 'ok' : 'mut'}>{order.deliveryLabel}</StatusChip> : null;
   return (
     <article className="ocard" aria-label={t('order.title', { id: order.id })}>
-      <header>
-        <b>{t('order.title', { id: order.id })}</b>
-        <span style={{ display: 'flex', gap: 6, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
-          {order.demo ? <StatusChip tone="warn">{t('demo.chip')}</StatusChip> : <StatusChip tone={statusTone(order.status)}>{order.statusLabel}</StatusChip>}
-          {order.deliveryLabel ? <StatusChip tone={order.status === 'delivered' ? 'ok' : 'mut'}>{order.deliveryLabel}</StatusChip> : null}
-        </span>
-      </header>
+      {untitled && !statusChip && !deliveryChip ? null : (
+        <header style={untitled ? { justifyContent: 'flex-end' } : undefined}>
+          {untitled ? null : <b>{t('order.title', { id: order.id })}</b>}
+          <span style={{ display: 'flex', gap: 6, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+            {statusChip}
+            {deliveryChip}
+          </span>
+        </header>
+      )}
       <ul>
         {order.lines.map((line, i) => (
           // eslint-disable-next-line react/no-array-index-key

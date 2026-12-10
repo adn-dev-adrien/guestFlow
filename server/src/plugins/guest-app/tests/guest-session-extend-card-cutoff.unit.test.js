@@ -4,6 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { livePlugins } = require('./guestAppFixtures');
 const { DAY, move, startBath } = require('./bathSessionFixtures');
+const { askExtend } = require('./sessionExtendAsk');
 
 const GUEST = '/public/v1/guest';
 
@@ -17,10 +18,10 @@ test('rule 19: asked at end − 20 min the card link lives 5 minutes, never past
   const restore = livePlugins({ hourly: false, payment: 'ready' });
   move(ctx, DAY, '19:30');
   await ctx.open();
-  assert.equal((await ctx.call('POST', `${GUEST}/session/extend`, { payment: 'card' })).status, 200);
+  assert.equal((await askExtend(ctx.call, GUEST, 'card')).status, 200);
   assert.equal(ctx.minted[0].sale.validityMinutes, 30);
   move(ctx, DAY, '20:40');
-  const late = await ctx.call('POST', `${GUEST}/session/extend`, { payment: 'card' });
+  const late = await askExtend(ctx.call, GUEST, 'card');
   assert.equal(late.status, 200, JSON.stringify(late.body));
   assert.equal(ctx.minted[1].sale.validityMinutes, 5);
   const held = ctx.db.prepare('SELECT heldUntil FROM guest_orders WHERE id = ?').get(late.body.data.orderId).heldUntil;
@@ -37,11 +38,11 @@ test('rule 19: under 3 minutes from the cutoff the quote offers no card and a ca
   const quote = await ctx.call('POST', `${GUEST}/session/extend/quote`);
   assert.equal(quote.status, 200);
   assert.equal(quote.body.data.canPayCard, false);
-  const card = await ctx.call('POST', `${GUEST}/session/extend`, { payment: 'card' });
+  const card = await askExtend(ctx.call, GUEST, 'card');
   assert.deepEqual([card.status, card.body.error && card.body.error.code], [409, 'CARD_UNAVAILABLE']);
   assert.equal(ctx.minted.length, 0, 'no link was minted');
   assert.equal(ctx.db.prepare("SELECT COUNT(*) AS n FROM guest_orders WHERE status = 'paid_conflict'").get().n, 0);
-  assert.equal((await ctx.call('POST', `${GUEST}/session/extend`, { payment: 'note' })).status, 200);
+  assert.equal((await askExtend(ctx.call, GUEST, 'note')).status, 200);
   restore();
 }));
 
@@ -49,7 +50,7 @@ test('rule 25: an extension paid after its link lapsed (past the cutoff) is refu
   const restore = livePlugins({ hourly: false, payment: 'ready' });
   move(ctx, DAY, '19:30');
   await ctx.open();
-  const started = await ctx.call('POST', `${GUEST}/session/extend`, { payment: 'card' });
+  const started = await askExtend(ctx.call, GUEST, 'card');
   assert.equal(started.status, 200, JSON.stringify(started.body));
   move(ctx, DAY, '20:50');
   ctx.state.extend = { ok: false, code: 'TOO_LATE', message: 'x' };

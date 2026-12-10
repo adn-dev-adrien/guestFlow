@@ -2973,7 +2973,7 @@ function applyUpdate(req, res, pastUnlocked, {
   }
   // Loop r3 prod-data-r3-1 — a platform change on a closed stay (started, or any money collected) never moves its price, its tax or a paid bucket.
   if (existingReservation && req.body.platform != null && (started || carriesMoney(db, id))) {
-    const switchRefusal = platformSwitchRefusal(storedPaymentForQuote, quote, req.body.platform);
+    const switchRefusal = platformSwitchRefusal(storedPaymentForQuote, quote, req.body.platform, db);
     if (switchRefusal) return res.status(409).json(switchRefusal);
   }
   const adjustRefusal = untickRefusal(storedPaymentForQuote, { ...adjustedComplementChanges(req.body), ...depositTakenBack }, refundsModel.listByReservation(id));

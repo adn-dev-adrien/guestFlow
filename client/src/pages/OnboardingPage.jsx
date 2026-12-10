@@ -375,7 +375,7 @@ export default function OnboardingPage({ onFullLoad = loadPage }) {
           <Typography>{`${company.name || 'L’établissement'} est prêt.`}</Typography>
           <ReadinessList items={readiness} title="Emails à compléter" onOpen={(target) => leave(targetUrl(target))} />
           <Stack spacing={0}>
-            <Link component="button" type="button" onClick={() => leave('/settings/emails/textes')} sx={LAST_STEP_LINK}>Réglages › Emails : les textes des emails</Link>
+            <Link component="button" type="button" onClick={() => leave('/settings/emails/textes')} sx={LAST_STEP_LINK}>Paramètres › Textes des emails</Link>
             <Link component="button" type="button" onClick={() => leave('/properties')} sx={LAST_STEP_LINK}>Tarifs : saisons et prix des logements</Link>
             {pluginStep && (
               <Link component="button" type="button" onClick={() => leave('/parametres/plugins')} sx={LAST_STEP_LINK}>{`Plugins : ${pluginsSummary}`}</Link>

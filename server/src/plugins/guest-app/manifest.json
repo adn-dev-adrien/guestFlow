@@ -1,7 +1,7 @@
 {
   "id": "guest-app",
   "name": "Application clients",
-  "version": "1.23.9",
+  "version": "1.23.10",
   "description": "L’application « Mon séjour » des clients : livret d’accueil, portail, Soliomap et boutique du séjour.",
   "icon": "door",
   "surfaces": [
@@ -23,6 +23,14 @@
   "guestflow": ">=3.10.0",
   "sdk": "^2.70.0",
   "changelog": {
+    "1.23.10": [
+      "« Prolonger d’une heure » : si la séance a changé entre-temps (un autre téléphone, l’accueil), la demande est refusée et la nouvelle proposition s’affiche, au lieu de vendre l’heure suivante ; un paiement par carte refusé laisse « Régler sur place » seul.",
+      "La page d’une commande ne dit plus les choses deux fois : numéro et paiement apparaissent une seule fois ; une livraison décalée dit seulement « Livraison décalée », l’heure étant déjà sur la carte.",
+      "« Mon bain » : la carte de l’accueil s’intitule « Ma séance », le nom du bain n’étant plus répété.",
+      "Hors connexion : les lectures de l’accueil sont gardées dès la première visite même sur un réseau lent, et le lien du séjour déjà ouvert sur l’appareil rouvre l’accueil (carte « Venir au domaine » comprise).",
+      "Studio, Domotique : un connecteur coupé renvoie vers « Paramètres › Plugins » (et plus vers un onglet Intégrations inexistant).",
+      "Demande le SDK 2.70.0 de GuestFlow."
+    ],
     "1.23.9": [
       "Le module livret du bain s’appelle « Livret », comme pour les logements.",
       "Demande le SDK 2.70.0 de GuestFlow."

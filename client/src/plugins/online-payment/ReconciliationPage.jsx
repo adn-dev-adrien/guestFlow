@@ -46,7 +46,7 @@ const FILTER_EMPTY = {
   reconciled: 'Aucun rapprochement.', auto: 'Aucun rapprochement automatique.',
 };
 const FILTER_KEYS = Object.keys(FILTER_VIEWS);
-const CREDIT_BADGE = { proposed: ['info', 'À confirmer'], unmatched: ['warning', 'Non rattaché'], other: ['neutral', 'Autre crédit'], outside: ['neutral', 'Hors réservation'] };
+const CREDIT_BADGE = { proposed: ['info', 'À confirmer'], unmatched: ['warning', 'Non rattaché'], other: ['neutral', 'Autre crédit'], outside: ['neutral', 'Hors réservation'], reconciled: ['success', 'Rapproché'] };
 
 export default function ReconciliationPage() {
   const theme = useTheme();
@@ -285,8 +285,9 @@ export default function ReconciliationPage() {
                     </Stack>
                     <Stack direction={{ xs: 'column', sm: 'row' }} gap={1} sx={{ mt: 1 }}>
                       {credit.proposal && <Button variant="contained" disabled={busy} onClick={() => actions.confirmAll({ proposalIds: [credit.proposal.id], amounts: { [credit.proposal.id]: credit.proposal.amountCents } })} sx={{ minHeight: 44, textTransform: 'none' }}>Confirmer</Button>}
-                      {credit.status !== 'outside' && <Button variant="outlined" disabled={busy} onClick={() => setLinkCredit(credit)} sx={{ minHeight: 44, textTransform: 'none' }}>Rattacher à des fiches</Button>}
-                      {credit.status !== 'outside' && <Button variant="text" color="inherit" disabled={busy} onClick={() => actions.setOutside(credit, true)} sx={{ minHeight: 44, textTransform: 'none' }}>Hors réservation</Button>}
+                      {credit.canUndo && <Button variant="text" color="inherit" disabled={busy} onClick={() => actions.undo({ key: credit.transactionId, bank: [{ transactionId: credit.transactionId }] })} sx={{ minHeight: 44, textTransform: 'none' }}>Défaire</Button>}
+                      {credit.status !== 'outside' && !credit.canUndo && <Button variant="outlined" disabled={busy} onClick={() => setLinkCredit(credit)} sx={{ minHeight: 44, textTransform: 'none' }}>Rattacher à des fiches</Button>}
+                      {credit.status !== 'outside' && !credit.canUndo && <Button variant="text" color="inherit" disabled={busy} onClick={() => actions.setOutside(credit, true)} sx={{ minHeight: 44, textTransform: 'none' }}>Hors réservation</Button>}
                       {credit.status === 'outside' && <Button variant="text" color="inherit" disabled={busy} onClick={() => actions.setOutside(credit, false)} sx={{ minHeight: 44, textTransform: 'none' }}>Remettre</Button>}
                     </Stack>
                   </Box>

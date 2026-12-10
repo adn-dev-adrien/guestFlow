@@ -1,0 +1,1 @@
+- Money filed on no line (a split solde, an instalment, an acompte paid by several methods) pays only the lines of its moment: an unpaid arrival line no longer reads « paid » while « Reste à payer » is above 0, and a settled balance line no longer reads « partiel ».

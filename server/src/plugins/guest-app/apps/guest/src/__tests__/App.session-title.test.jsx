@@ -16,7 +16,7 @@ describe('« Mon bain » wording', () => {
     document.title = 'Mon séjour';
     stubApi(baseRoutes({ 'GET /me': ME, 'GET /lodging': LODGING }));
     renderApp('/');
-    await screen.findAllByText(/Bain nordique/);
+    await screen.findByText('Bonjour Marie');
     await waitFor(() => expect(document.title).toBe('Mon bain'));
   });
 
