@@ -15,6 +15,7 @@
  */
 const paymentProviders = require('./paymentProviders');
 const standaloneSale = require('./standaloneSale');
+const { paidDayOf } = require('./stayPaymentRecorder');
 const sales = require('../models/standaloneSalesModel');
 const { buildVatItems } = require('./paymentLinkItems');
 const { validityEnd, validityOf } = require('./paymentLinkLifecycle');
@@ -200,7 +201,7 @@ function settlePaidLink({ link, paidDate = null, paidAt = null }) {
   const received = standaloneSale.receive(saleId, {
     method: 'link',
     amountCents: Number(link.amountCents),
-    paidAt: paidDate || (paidAt ? String(paidAt).slice(0, 10) : null),
+    paidAt: paidDate || paidDayOf(paidAt),
     source,
     surplus: { paymentLinkId: link.id, reason: cancelled ? 'Lien payé après l’annulation de la vente' : 'Lien payé après un changement du reste' },
   });

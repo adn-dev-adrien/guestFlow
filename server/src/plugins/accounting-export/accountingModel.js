@@ -200,7 +200,7 @@ function createAccountingModel(database, { settings = createAccountSettings(data
   // books a closing refund settles (specs/payments/mixed-method-payments.md rule 56).
   // A minimal test schema has no refund register: no tax was given back there.
   const hasRefundLines = hasTable(database, 'reservation_refund_lines');
-  const encaissementsIn = (from, nextMonth, reservationId = null) => {
+  const encaissementsIn = (from, nextMonth, reservationId = null, monthFrom = from) => {
       const oneStay = reservationId != null;
       return saleEntries({ from, nextMonth }, {
         reservations: () => database.prepare(`
@@ -252,7 +252,7 @@ function createAccountingModel(database, { settings = createAccountSettings(data
             )`}
           ORDER BY COALESCE(r.depositPaidDate, r.balancePaidDate, r.complementPaidDate, r.endOfStayComplementPaidDate), r.id
         `).all(...(oneStay ? [Number(reservationId)]
-          : [from, nextMonth, from, nextMonth, from, nextMonth, from, nextMonth, ...(hasInstallments ? [from, nextMonth] : []), ...midStayNotesParams(from), ...(hasSettlements ? [from, nextMonth] : [])]))
+          : [from, nextMonth, from, nextMonth, from, nextMonth, from, nextMonth, ...(hasInstallments ? [from, nextMonth] : []), ...midStayNotesParams(monthFrom), ...(hasSettlements ? [from, nextMonth] : [])]))
           // Rule 19 — the fall the next entry books is net of what a refund already gave back and of what a zero-money entry settled: one reading.
           .map((stay) => (hasRefundLines && refunds.touristTaxReading ? { ...stay, taxReading: refunds.touristTaxReading(stay.id) } : stay))
           // Round 4 tourist-tax-e3 — and counts, of the tax a paid solde captured, only the share of it the books hold (utils/touristTaxBooksHeld).
@@ -402,15 +402,19 @@ function createAccountingModel(database, { settings = createAccountSettings(data
   };
 
   return {
+    // The database the journal reads the bank credits from (specs/accounting/journal-on-bank-credit-day.md): this model's, never the process default.
+    bankDatabase: () => database,
+
     // List every encaissement (deposit + balance) whose paid date falls in [`YYYY-MM-01`, end of month].
     // Returns enriched entries already carrying the per-bucket HT/VAT and the platform info.
-    encaissementsByMonth({ month, year }) {
+    encaissementsByMonth({ month, year, windowFrom }) {
       const mm = String(month).padStart(2, '0');
       const yyyy = String(year);
-      const from = `${yyyy}-${mm}-01`;
+      const monthFrom = `${yyyy}-${mm}-01`;
+      const from = windowFrom || monthFrom;
       // SQLite quirk: 'YYYY-MM-DD' compares lexicographically; build an exclusive upper bound.
       const nextMonth = Number(mm) === 12 ? `${Number(yyyy) + 1}-01-01` : `${yyyy}-${String(Number(mm) + 1).padStart(2, '0')}-01`;
-      return encaissementsIn(from, nextMonth);
+      return encaissementsIn(from, nextMonth, null, monthFrom);
     },
 
     // Remboursements of the month (specs/payments/reservation-refunds.md §3.4): one REVERSED entry per
@@ -480,13 +484,13 @@ function createAccountingModel(database, { settings = createAccountSettings(data
     // specs/resources/resource-booking-pricing-and-invoicing.md rules 21-22 — the sales a plugin made outside any stay (the
     // nordic bath of a walk-in guest), on their payment day, for their part on the books: the caisse interne stays
     // off, exactly as a fiche's settlement (mixed-method-payments D2).
-    standaloneSalesByMonth({ month, year }) {
+    standaloneSalesByMonth({ month, year, windowFrom }) {
       const mm = String(month).padStart(2, '0');
       const yyyy = String(year);
       const last = new Date(Date.UTC(Number(yyyy), Number(mm), 0)).getUTCDate();
       // Outside-visit rule 50 — a kept link surplus lands on the plan's tip account, named like a stay's tip.
       const tipAccount = String(settings.read().tipAccount || accountPlan.TIP_ACCOUNT);
-      return sdk.coreModule('standaloneSales').list({ from: `${yyyy}-${mm}-01`, to: `${yyyy}-${mm}-${String(last).padStart(2, '0')}` })
+      return sdk.coreModule('standaloneSales').list({ from: windowFrom || `${yyyy}-${mm}-01`, to: `${yyyy}-${mm}-${String(last).padStart(2, '0')}` })
         .filter((sale) => sale.booksCents > 0)
         .map(buildStandaloneEntry)
         .map((entry) => (entry.standaloneRole === 'tip' ? { ...entry, tipAccount, accountLabels: { [tipAccount]: 'Pourboire' } } : entry));
