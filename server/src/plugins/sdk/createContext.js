@@ -137,12 +137,15 @@ function createContext(id, {
     });
     if (rendered.englishMissing && onEnglishMissing === 'refuse') throw Object.assign(new Error('ENGLISH_VERSION_MISSING'), { code: 'ENGLISH_VERSION_MISSING' });
     // Rules 8-12 — built for the side the mail really leaves in, from the very facts it was rendered with.
-    // A re-sent confirmation moves the SAME event: its SEQUENCE is the number of earlier sent rows of the message (RFC 5546 §2.1.4), 0 on the first send.
+    // A re-sent confirmation moves the SAME event, so its SEQUENCE must rise on every send (RFC 5546 §2.1.4): the larger of the earlier sent rows of the
+    // message and the seconds since 2026-01-01, a clock that survives the 30-day purge of the e-mail log (session-confirmation-warm-and-calendar rule 9).
     const invitationFacts = typeof invitation === 'function' ? invitation(rendered.lang) : invitation;
-    const sequence = invitationFacts && recordOf && recordOf.mailKey && typeof mailLogModule().sentCount === 'function' ? mailLogModule().sentCount(recordOf.mailKey) : 0;
+    const sentAt = new Date();
+    const sentRows = invitationFacts && recordOf && recordOf.mailKey && typeof mailLogModule().sentCount === 'function' ? mailLogModule().sentCount(recordOf.mailKey) : 0;
+    const sequence = invitationFacts ? Math.max(sentRows, Math.floor((sentAt.getTime() - Date.UTC(2026, 0, 1)) / 1000)) : 0;
     const icalEvent = invitationFacts ? require('../../utils/sessionInvitation').buildSessionInvitation({
       lang: rendered.lang,
-      now: new Date(),
+      now: sentAt,
       settings,
       fromAddress: require('../../utils/emailIdentity').resolveEmailIdentity(settings).fromEmail,
       invitation: { sequence, ...invitationFacts },

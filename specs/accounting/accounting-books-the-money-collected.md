@@ -269,6 +269,12 @@ options and resources appear once, at their real amount, only when they were rea
     before the column or adjusted by the operator: those read as they did. Test:
     `plugins/accounting-export/tests/booked-complement-entry-frozen`; every other flip path (arrival settle, arrival SAS,
     departure SAS, the model's save): `complement-split-stamped-on-every-flip`.
+    *Amended 2026-12-10 (loop 2 r3, reservations-calendar-sas-d1):* the frozen split names only the lines the complement **collects**. A line moved
+    or sold to the departure is stored `inComplement = 1` too (a line forced to the arrival then moved with `collectAt: 'departure'`; any sale during
+    the stay on a platform stay), but it is the end-of-stay entry's: `storedSplit` weighs each forced line by its total less its mid-stay share
+    (`collectedNetByLine`, consuming `perLine.midStayByKey` per key in the order `splitByDestination` does), and skips a line left with 0;
+    `planRestSplit.shareOut` weighs the same way. So no `bucket:complement` allocation lands on a departure line and its coverage reads « none »
+    until the end of stay is collected. Test: `complement-split-departure-line.unit.test.js`.
 17. **Removing a paid line does not rewrite a booked entry (D11, Adrien; audit R22-6b).** The contribs a removed line held
     stay on the stay, per bucket, in `reservations.removedLineContribs` (JSON: key, label, bucket, acompte and solde contrib);
     a priced save records what the lines lost, net of what another line of the same bucket gained (a rename is no removal),
