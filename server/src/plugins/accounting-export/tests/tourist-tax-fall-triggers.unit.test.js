@@ -83,6 +83,7 @@ test('v3 — an end-of-stay complement already collected is never netted: a late
   await put(stay, { customOptions: [forced(50)] });
   pay(stay.id, C);
   db.prepare('UPDATE reservations SET endOfStayComplementAmount = 20 WHERE id = ?').run(stay.id);
+  // date-literal-ok: a month already exported, before every date the fixture's clock can read
   storedEndOfStayPaid(stay.id, { date: '2026-11-15' });
   const november = csvOf(2026, 11);
   await put(stay, { adults: 2 });
