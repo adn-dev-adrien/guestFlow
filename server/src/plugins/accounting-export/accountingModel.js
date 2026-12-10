@@ -196,6 +196,8 @@ function createAccountingModel(database, { settings = createAccountSettings(data
 
   // Every encaissement paid in [from, nextMonth): of the month, or (`reservationId`) of one stay over any window — the
   // books a closing refund settles (specs/payments/mixed-method-payments.md rule 56).
+  // A minimal test schema has no refund register: no tax was given back there.
+  const hasRefundLines = hasTable(database, 'reservation_refund_lines');
   const encaissementsIn = (from, nextMonth, reservationId = null) => {
       const oneStay = reservationId != null;
       return saleEntries({ from, nextMonth }, {
@@ -250,7 +252,7 @@ function createAccountingModel(database, { settings = createAccountSettings(data
         `).all(...(oneStay ? [Number(reservationId)]
           : [from, nextMonth, from, nextMonth, from, nextMonth, from, nextMonth, ...(hasInstallments ? [from, nextMonth] : []), ...midStayNotesParams(from), ...(hasSettlements ? [from, nextMonth] : [])]))
           // Rule 19 — the tax a refund already gave back is part of the fall the next entry books (it debited the account on its own).
-          .map((stay) => (Number(stay.touristTaxTotal) > 0 ? { ...stay, taxRefundedTtc: refunds.touristTaxGivenBack(stay.id) } : stay)),
+          .map((stay) => (Number(stay.touristTaxTotal) > 0 && hasRefundLines ? { ...stay, taxRefundedTtc: refunds.touristTaxGivenBack(stay.id) } : stay)),
         commissionContext: () => buildCommissionContext(settings.read(), database),
         tipAccount: () => settings.read().tipAccount,
         regimeOf: (row) => vatRegimeModel.forRow(database, row),
