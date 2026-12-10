@@ -200,7 +200,9 @@ function pinOffsets(content, code) {
  * → [{ from, to }] — the 1-based line ranges where the clock is pinned; `{ from: 1, to: Infinity }` when it is
  * pinned outside any `test` / `it` / `describe` block. Inside a block, the pin covers the innermost block that
  * holds it, and nothing else. Inside a named helper outside every block, it covers the helper and the blocks
- * that call it (and the whole file when a call sits outside every block, a top-level hook for one).
+ * that call it (and the whole file when a call sits outside every block, a top-level hook for one). A helper that
+ * restores the clock itself (`mock.timers.reset`, `useRealTimers`) covers the helper and the arguments of its calls only
+ * (loop 2 round 4 suites-ci-e3: its callers' own lines run on the real clock).
  */
 export function pinnedRanges(content) {
   const code = codeOnly(content);
@@ -215,9 +217,14 @@ export function pinnedRanges(content) {
     if (!fn) { ranges.push({ from: 1, to: Infinity }); return; }
     if (depth > 3) return;
     ranges.push({ from: lineAt(content, fn.start), to: lineAt(content, fn.end) });
+    const restores = /\bmock\.timers\.reset\s*\(|\buseRealTimers\s*\(/.test(code.slice(k, fn.end));
     for (const call of code.matchAll(new RegExp(`(?<![\\w$${fn.method ? '' : '.'}])${fn.name.replace(/\$/g, '\\$')}\\s*\\(`, 'g'))) {
       if (call.index >= fn.start && call.index <= fn.end) continue;
-      cover(call.index, depth + 1);
+      if (restores) {
+        // A pin undone inside the helper holds while the helper runs, so only what the call hands it (a callback) runs pinned: never the caller around it.
+        const open = call.index + call[0].length - 1;
+        ranges.push({ from: lineAt(content, open), to: lineAt(content, closing(code, open)) });
+      } else cover(call.index, depth + 1);
     }
   };
   for (const k of pinOffsets(content, code)) cover(k, 0);
