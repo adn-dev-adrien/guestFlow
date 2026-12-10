@@ -183,7 +183,7 @@ test('rules 16, 20 — the editor shows the mode of each template, locked; the t
   const answer = (fn, req) => { const out = { status: 200, body: null }; const res = { status(code) { out.status = code; return res; }, json(body) { out.body = body; return res; } }; fn(req, res); return out; };
   const listed = answer(controller.list, { query: {} }).body;
   const by = (key) => listed.find((r) => r.stableKey === key);
-  assert.deepEqual(ADDED.map((k) => by(k).sendModeLabel), ['Automatique — réponse à la réservation en ligne', 'Automatique — réponse à la réservation en ligne', 'Automatique — réponse à l’achat', 'Manuel (demande d’argent)']);
+  assert.deepEqual(ADDED.map((k) => by(k).sendModeLabel), ['Automatique', 'Automatique', 'Automatique', 'Manuel (demande d’argent)']);
   assert.ok(ADDED.every((k) => by(k).sendModeLocked));
   assert.deepEqual(AUTOMATIC_KEYS.map((k) => by(k).disabledHint), Array(3).fill('Désactivé : le client ne reçoit pas ce mail.'));
   assert.equal(by('voucher_payment_link').disabledHint, undefined);
