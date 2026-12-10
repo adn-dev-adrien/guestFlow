@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved |
+| **Status** | Implemented |
 | **Branch** | `feature/guest-app-link-email` |
 | **Created** | 2026-12-10 |
 | **Author** | Adrien |
@@ -42,8 +42,9 @@ e-mail history like every other guest mail.
    is the new one). `{{clientFirstName}}` is available as everywhere.
 2bis. **`{{appOccasion}}`** (added 2026-12-10). The mail says what the link is for, with its date, worded by the
    server in the mail's language: a stay → « votre séjour du samedi 12 au mardi 15 décembre » / « your stay from
-   Saturday 12 to Tuesday 15 December »; a bath session → « votre séance du samedi 12 décembre, de 18:00 à 20:00 » /
-   « your session on Saturday 12 December, 18:00 to 20:00 » (dates and times formatted like the other guest mails).
+   Saturday 12 to Tuesday 15 December »; a bath session → « votre séance du samedi 12 décembre, de 18 h à 20 h » /
+   « your session on Saturday 12 December, from 6 pm to 8 pm » (dates and times formatted like the other guest mails,
+   `clockLabel`: « 18 h 30 » / « 6:30 pm »; owner's choice 2026-12-10).
    It replaces the full session confirmation the bath dialog used to send: a bath booked by the team gets its date
    and time this way (Q5).
 3. **One block, four places, the same buttons.** The app-link block — the line saying what the app is for, the
@@ -54,9 +55,10 @@ e-mail history like every other guest mail.
    when the session has a link). Only the words (lead line, share text) and the link differ. Mails go to the
    reservation's / booking's client address, in the client's mail language.
 4. **Bath.** « Envoyer la confirmation » disappears from the bath dialog (Q1): its « Envoyer par e-mail » sends
-   `guest_app_link` with the session link. The full confirmation stays re-sendable from the e-mail history
-   (« Renvoyer », specs/emails/outside-stay-email-log.md rule 9). The bath dialog gains « Partager » and « Ouvrir »
-   like the stay.
+   `guest_app_link` with the session link. A website or voucher booking's confirmation stays re-sendable from the
+   e-mail history (« Renvoyer », specs/emails/outside-stay-email-log.md rule 9); an older row of a confirmation the
+   team sent from the bath dialog (`session-booking:booking-<id>`) re-sends as the link mail, which carries the date
+   and time (rule 2bis). The bath dialog gains « Partager » and « Ouvrir » like the stay.
 5. **Sending.** A click first asks « Envoyer le lien ? » — « Le lien de l'application part à <address>. »,
    Annuler / Envoyer (`useAppDialogs().confirm`, Q3). On Envoyer the button shows its spinner, then the dialog says
    « Lien envoyé à <address>. ». Sending again sends again (no « already sent » guard: re-sending the link is the
@@ -64,12 +66,17 @@ e-mail history like every other guest mail.
 6. **Refusals, said on the dialog.** No client address → the button is disabled, still focusable, with the reason
    « Ce client n'a pas d'adresse e-mail. » under it. Template switched off → « Le modèle « Lien de l'application »
    est désactivé. ». Link unavailable (cancelled stay, lodging or resource outside the app, no guest host) → the
-   dialog already shows the server's reason and offers no send. SMTP failure → the server's error under the button.
+   dialog already shows the server's reason and offers no send. English version of the template missing for an
+   English-speaking client → refused, as every guest mail (email-language-fr-en). SMTP failure → the server's error
+   under the button. Both routes answer the same codes (§4.3).
 7. **History.** A stay send is logged in `email_log` for the reservation (fiche → Historique des e-mails); a bath
    send in the outside-stay mail log of the booking (Passage → Historique), with « Renvoyer » like the other
-   outside mails.
+   outside mails. A stay's `guest_app_link` row re-sent from the generic history (« Renvoyer cet email ») or picked in
+   « Envoyer un e-mail » carries the stay's real link, never a sample; without a link it is refused.
 8. **Server only.** Rendering, language choice, link resolution, address check and logging are server-side; the
    client posts one request and prints the answer.
+   > **Sans test** — architectural: the client holds no rendering or address logic to test; rules 1-7 test the server
+   > answers the client prints.
 
 **Edge cases:** link regenerated, then sent → the mail carries the new link (rule 2). Two addresses on a fiche →
 the client's main address only, as every other guest mail. A gate-less establishment → the default text mentions
@@ -82,12 +89,14 @@ the gate; the owner edits the template (rule 1).
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
 | `utils/` | `defaultEmailTemplatesRegistry.js` | T | Seeds `guest_app_link` (FR/EN, manual, anchor `appLink`: no queue lists it) |
-| `utils/` | `templateTokens.js` | T | Declares `appUrl` for `guest_app_link` only; a `appLink` group in Modèles |
+| `utils/` | `templateTokens.js` | T | Declares `appUrl`, `appOccasion` for `guest_app_link` only and restricts that template to the tokens both sends supply |
+| `utils/` | `guestAppLinkMail.js` | C | Core module (SDK): `sendStayAppLink`, `stayOccasion`, `sessionOccasion` |
+| `controllers/` | `emailsController.js` | T | Generic send/preview of `guest_app_link`: the stay's real link (sample only in the Modèles preview), 409 without one |
 | `utils/` | `emailTimeline.js` + `client/src/constants/emailNames.js` | T | Display name « Lien de l'application » (mirror kept by its test) |
 | `plugins/guest-app/` | `controllers/stayLinksController.js` | T | `send`: resolves the stay link, renders and sends `guest_app_link`, logs in `email_log` |
 | `plugins/guest-app/` | `controllers/bathAdminController.js` | T | `send` now sends `guest_app_link` with the session link (via the hourly-resources offer), logs in the outside mail log |
-| `plugins/hourly-resources/` | `publicSessionService.js` / `index.js` | T | Offers `sendAppLink({ bookingId })` beside `sendConfirmation`; registers its `onResend` |
-| `plugins/guest-app/` | `index.js` | T | Route `POST /api/reservations/:id/stay-link/send`; renames the bath route to `/guest-link/send` |
+| `plugins/hourly-resources/` | `publicSessionService.js` / `index.js` | T | Offers `sendAppLink({ bookingId })` in place of `sendConfirmation` (removed); `onResend('guest-app-link')`; old `booking-<id>` rows re-send as the link mail; the service gets the session access's `sessionOf` |
+| `plugins/guest-app/` | `index.js` | T | Route `POST /api/reservations/:id/stay-link/send`; renames the bath route to `/guest-link/send`; the reception role may read/send the links (both arrival SAS use them) |
 | `database.js` | — | — | (none — the registry seeds the template on startup, idempotent by `stableKey`) |
 
 ### 4.2 Client side (`client/src/`)
@@ -111,8 +120,8 @@ the gate; the owner edits the template (rule 1).
 
 | Method | Endpoint | Request | Response | Notes |
 |---|---|---|---|---|
-| POST | `/api/reservations/:id/stay-link/send` | — | `{ email }` | 409 `{ error, code }`: `NO_EMAIL`, `TEMPLATE_DISABLED`, `LINK_REFUSED`; 502 `SEND_FAILED` |
-| POST | `/api/resource-bookings/:id/guest-link/send` | — | `{ email }` | Replaces `/send-confirmation`; same refusals |
+| POST | `/api/reservations/:id/stay-link/send` | — | `{ email }` | 409 `{ error, code }`: `NO_EMAIL`, `TEMPLATE_DISABLED`, `LINK_REFUSED`, `ENGLISH_MISSING`; 502 `SEND_FAILED` |
+| POST | `/api/resource-bookings/:id/guest-link/send` | — | `{ email }` | Replaces `/send-confirmation`; the same codes |
 
 The link GET answers already carry `email` (bath); the stay link answer gains `email` too, so the button can be
 disabled before any click.
@@ -161,12 +170,17 @@ Enjoy!
 
 ## 7. Test plan
 
-- Server `guest-app-link-email.unit.test.js`: stay send renders the link + first name in FR and EN, logs in
-  `email_log`; bath send carries the session link and logs in the outside log; refusals (no address, template off,
-  no link); a regenerated link is the one sent; the template is never listed by the date-driven queue.
-- Client `StayAppQrDialog.send-link.test.jsx`, `BathLinkDialog.send-link.test.jsx`: button, success line,
-  disabled-with-reason, server refusal shown.
-- Manual: send from a stay and a bath fiche (desktop + 390 px), read both mails, check both histories.
+- Server `guest-app-link-email.unit.test.js`: stay and bath sends, `{{appOccasion}}` FR/EN (month and year spans,
+  « 18 h », « 6 pm »), refusals and their shared codes, histories and « Renvoyer », never in the date-driven queue,
+  the tokens the template may use. `guest-app-link-email-generic-send.unit.test.js`: the generic send carries the real
+  link (409 without one), the sample only in the Modèles preview. `plugins/hourly-resources/tests/
+  session-app-link-wiring.unit.test.js` (the plugin wired as the host does), `session-app-link-resend.unit.test.js`
+  (old `booking-<id>` rows), `plugins/guest-app/tests/bath-send-link-refusals.unit.test.js`.
+- Client: `AppLinkPanel.buttons`, `.send-link`, `.stale-answers`; `StayAppQrDialog.send-link`,
+  `BathLinkDialog.send-link`; `ResourceArrivalDialog.app-step`, `.app-step-probe`.
+- Manual (2026-12-10, dev copy with a local mail outbox): stay fiche dialog at 1200 px (send, confirmation naming the
+  address, « Lien envoyé à … », the mail text), stay fiche without address at 390 px (disabled with reason), bath
+  dialog (send, mail with the session's date and time), bath arrival SAS « Mon bain » step.
 
 ## 8. Out of scope
 

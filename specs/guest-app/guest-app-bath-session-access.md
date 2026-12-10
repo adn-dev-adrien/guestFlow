@@ -184,6 +184,7 @@ items are delivered only during their session — plus one more hour when the ne
     none is left before the end), and the staff push carries the new time.
 
 24. _Withdrawn 2026-12-10._ « Envoyer la confirmation » was replaced by « Envoyer par e-mail » (`guest-app-link-email.md` rules 3, 4, 2bis); the operator's confirmation send and its owner routing are gone. A website or voucher booking's confirmation is still re-sent from « Historique des emails » (« Renvoyer »).
+    > **Sans test** — withdrawn rule; its replacement is tested under `guest-app-link-email.md` rules 2bis, 4, 6.
 25. **A card extension is refused rather than refunded** _(owner decision 2026-12-09, loop December 2, guest-app-bath-demo-b1; completes rule 19)_. Rule 19's cutoff (end − 15 min) judges when the
     guest may ASK, and `extend` judges it again at the PAYMENT instant, so a link payable 30 minutes could be paid after the cutoff and end in « à rembourser » for the wrong
     reason. The card link of an extension therefore lapses at the cutoff: validity = `min(30, minutes until end − 15)` (the order is held no longer than its link); under 3
