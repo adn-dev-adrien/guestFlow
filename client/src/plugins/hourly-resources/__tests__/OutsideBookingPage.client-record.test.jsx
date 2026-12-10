@@ -23,6 +23,7 @@ async function opened(fiche = FICHE) {
   apiMock.getResourceBookingFiche.mockResolvedValue({ fiche });
   renderFiche(OutsideBookingPage, URL);
   await screen.findByText('Modifier la séance', {}, { timeout: 5000 });
+  await screen.findByRole('button', { name: 'Changer le client' }, { timeout: 5000 });
 }
 
 test('rule 5 — the card is the stay\'s: the name chip, « Changer le client », « Nouveau client »; no visitor dialog exists', async () => {

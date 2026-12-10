@@ -275,8 +275,8 @@ The interactive summary is the reference: [`docs/specs/2026-12-09-guest-app-esta
 
 ## 7. Test plan
 
-### Server unit tests (one file per subject) — 45 new, all green
-- [x] `server/src/tests/settings-guest-contacts.unit.test.js` (9) — rule 2 (limits, required name, e-mail, path-keyed refusals, 20 at most), rule 7 (name, place id), the PUT stores the list and refuses by path, the response
+### Server unit tests (one file per subject) — 46 new, all green
+- [x] `server/src/tests/settings-guest-contacts.unit.test.js` (10) — rule 2 (limits, required name, e-mail, a phone or WhatsApp that is not a number is refused, path-keyed refusals, 20 at most), rule 7 (name, place id), the PUT stores the list and refuses by path, the response
 - [x] `server/src/plugins/guest-app/tests/guest-app-shared-contacts.unit.test.js` (9) — rules 3-6: models, lodging and bath payloads, the tile and its prerequisite, the booklet block, saves that write no contact, routes that refuse `contacts`
 - [x] `server/src/plugins/guest-app/tests/guest-app-directions-from-settings.unit.test.js` (7) — rules 8-10: destination from the core, Pratique without the section, refused keys, the former settings route, map centre and the 15 km check
 - [x] `server/src/plugins/guest-app/tests/guest-app-come-to-estate-module.unit.test.js` (7) — rules 11-14: the four Pratique × card combinations for a stay and for a bath session, the catalogues, an old stored list, the J-2 flag, the demo

@@ -161,6 +161,11 @@ function momentRefusal(reservationId, line, to, moments) {
   if (!stay) return { status: 404, body: { error: 'Réservation introuvable', code: 'RESERVATION_NOT_FOUND' } };
   const arrivalCollected = Number(stay.complementPaid || 0) === 1 || Number(stay.complementPaidCash || 0) === 1;
   const departureCollected = Number(stay.endOfStayComplementPaid || 0) === 1 || Number(stay.endOfStayComplementPaidCash || 0) === 1;
+  // Rule 37 — the money already collected names the line: a line whose own moment was collected is paid, whichever way the money was filed.
+  const own = line.collectAt || (Number((line.row && line.row.inComplement) || 0) === 1 ? 'arrival' : null);
+  if (!line.offered && ((own === 'arrival' && arrivalCollected) || (own === 'departure' && departureCollected))) {
+    return { status: 409, body: { error: 'Ligne déjà payée : son moment est figé.', code: 'LINE_PAID' } };
+  }
   const unavailable = (to === 'platform' || to === 'plan')
     || (to === 'arrival' && arrivalCollected)
     || (to === 'departure' && departureCollected);

@@ -9,7 +9,7 @@ const test = require('node:test');
 const { mock } = test;
 const assert = require('node:assert/strict');
 const {
-  db, NO_ACOMPTE, PLATFORM, S, C, fiche, put, pay, rowOf, PCT, r2,
+  db, inDays, NO_ACOMPTE, PLATFORM, S, C, fiche, put, pay, rowOf, PCT, r2,
 } = require('./touristTaxLoopFixture');
 const finance = require('../models/financeModel');
 const report = require('../models/touristTaxReportModel');
@@ -101,7 +101,8 @@ async function declaredThenUncollected(propertyId, change, { platform = 'direct'
   pay(stay.id, S);
   if (Number(rowOf(stay.id).complementAmount) > 0) pay(stay.id, C);
   assert.equal(declare(stay).ok, true);
-  db.prepare("UPDATE reservations SET touristTaxDeclaredAt = '2026-12-20 10:00:00' WHERE id = ?").run(stay.id);
+  // The complement is paid at TODAY, so the tick sits the day after: written as a date it would stop holding the day it passes (loop 2 round 4 suites-ci-e3).
+  db.prepare('UPDATE reservations SET touristTaxDeclaredAt = ? WHERE id = ?').run(`${inDays(1)} 10:00:00`, stay.id);
   await put(stay, change);
   return stay;
 }
@@ -118,9 +119,9 @@ for (const [label, platform, extra] of [
     const open = rowOf(stay.id);
     if (Number(open.complementAmount) > 0 && !open.complementPaid) {
       pay(stay.id, C);
-      db.prepare("UPDATE reservations SET complementPaidDate = '2026-12-25' WHERE id = ?").run(stay.id);
+      db.prepare('UPDATE reservations SET complementPaidDate = ? WHERE id = ?').run(inDays(2), stay.id);
     } else {
-      db.prepare("UPDATE reservations SET endOfStayComplementPaid = 1, endOfStayComplementPaidDate = '2026-12-25' WHERE id = ?").run(stay.id);
+      db.prepare('UPDATE reservations SET endOfStayComplementPaid = 1, endOfStayComplementPaidDate = ? WHERE id = ?').run(inDays(2), stay.id);
     }
     assert.equal(rowsOf(stay).find((row) => row.addedGuestsRow).taxAmount, 2.4);
     assert.notDeepEqual(dueOf(stay), dueBefore, 'collected: the reminder counts it');

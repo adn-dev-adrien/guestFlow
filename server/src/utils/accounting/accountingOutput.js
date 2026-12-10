@@ -15,7 +15,11 @@ const { storedMoneyCollected } = require('../storedMoneySplit');
 const { parseComplementAllocation } = require('../complementAllocation');
 const { isDirectChannel } = require('../platformNameFormat');
 const { commissionRegimeOf, periodAt } = require('../commissionRegime');
-const { settlementFigures, targetFigures, currentCentsOf } = require('../paymentTenders');
+const { targetReader, bookedFigures, bookedShareOf } = require('./settlementBookShare');
+const { soldeBooksShareOf } = require('../touristTaxBooksHeld');
+const { riseSettledOf } = require('./taxFall');
+const { endOfStayTaxCents, excessLineCents } = require('../touristTaxEndOfStay');
+const { readComplementPaidSplit } = require('../complementPaidSplit');
 const { netFirst, ttcFromNet } = require('../pricing/vat');
 const { create: createJournalLines } = require('./journalLines');
 const { isResourceKey } = require('../pricing/lineKeys');
@@ -252,48 +256,6 @@ function createAccountingOutput({ accountPlan }) {
       }
     }
     return out;
-  }
-
-  // Rule 39 — each settlement's target, read at what it is worth now (`paymentTenders.targetFigures`).
-  function targetReader(settlements, row) {
-    const byTarget = new Map();
-    for (const s of settlements || []) {
-      const key = `${s.targetKind}:${s.targetKey}`;
-      if (!byTarget.has(key)) byTarget.set(key, []);
-      byTarget.get(key).push(s);
-    }
-    const figures = new Map();
-    return (settlement) => {
-      const key = `${settlement.targetKind}:${settlement.targetKey}`;
-      if (!figures.has(key)) {
-        const list = byTarget.get(key) || [settlement];
-        figures.set(key, targetFigures(list, { currentCents: currentCentsOf(list[0].parts, row) }));
-      }
-      return figures.get(key);
-    };
-  }
-
-  /**
-   * What one settlement puts on the books (rules 18, 26, 39): its lines on the books and its booked geste, both
-   * scaled by what still stands of them once the target's amount moved, and the share of the target's entries
-   * that carries them. The entries are built at the target's current amount, so the share is taken over it: a
-   * rise not yet collected books nothing, a fall books what is still owed of the money received.
-   */
-  function bookedFigures(settlement, target) {
-    const f = settlementFigures(settlement);
-    // A prepaid line is not an encaissement of this stay: its own sale was (specs/gift-vouchers/gift-vouchers.md rule 42).
-    const booksCents = f.collectedCents * target.receivedFactor;
-    const bookedWaivedCents = f.bookedWaivedCents * target.waivedFactor;
-    const base = target.currentCents;
-    return { booksCents, bookedWaivedCents, share: base > 0 ? (booksCents + bookedWaivedCents) / base : 0 };
-  }
-
-  // The share of a bucket the books carry, all its settlements together; 1 when it was not split.
-  function bookedShareOf(settlements, bucket, row) {
-    const mine = (settlements || []).filter((s) => (s.parts || []).some((p) => p.kind === bucket));
-    if (mine.length === 0) return 1;
-    const targetOf = targetReader(settlements, row);
-    return mine.reduce((sum, s) => sum + bookedFigures(s, targetOf(s)).share, 0);
   }
 
   // Rule 56 — what an entry left on the stay's sale accounts (credit − debit, in cents): the sale revenue (706, 706010,
@@ -725,11 +687,22 @@ function createAccountingOutput({ accountPlan }) {
   // specs/accounting/accounting-books-the-money-collected.md rule 8 — ventilated by stored detail line: a `res:*` key
   // is a resource (70601000), everything else a prestation (70600010). Marchand's bain nordique, sold
   // mid-stay, was landing on the prestations account.
-  function buildEndOfStayEntry(row, vatRate) {
+  function buildEndOfStayEntry(row, vatRate, perLineData = null) {
     const ttc = round2(Number(row.endOfStayComplementAmount || 0));
     if (ttc <= 0) return null;
-    const { options, resources } = splitEndOfStayDetail(row.endOfStayComplementDetail, ttc);
+    // Round 4 tourist-tax-e2 — the excess line « Ajouté après l'encaissement du complément d'arrivée » is made of the tax that rose (the tax account) and of the
+    // supplement of the guests added (the accommodation); the rest of the entry is split by its detail lines as before.
+    const settledRise = row.taxReading ? Math.round(riseSettledOf(row.taxReading) * 100) : 0;
+    const taxCents = endOfStayTaxCents(row, settledRise);
+    const lineCents = excessLineCents(row.endOfStayComplementDetail);
+    const centsOf = (euros) => Math.round(nz(euros) * 100);
+    const grown = perLineData
+      ? Math.max(0, centsOf(perLineData.accommodationTtcCurrent) - centsOf(row.accommodationAcompteContribTtc) - centsOf(row.accommodationSoldeContribTtc)
+        - ((readComplementPaidSplit(row) || {}).accommodationCents || 0)) : 0;
+    const accommodationCents = Math.min(Math.max(0, lineCents - taxCents), grown);
+    const { options, resources } = splitEndOfStayDetail(row.endOfStayComplementDetail, round2(ttc - (taxCents + accommodationCents) / 100));
     const buckets = [
+      bucketFromTtc('accommodation', accommodationCents / 100, Number(vatRate || 0)),
       bucketFromTtc('options',   options,   Number(vatRate || 0)),
       bucketFromTtc('resources', resources, Number(vatRate || 0)),
     ];
@@ -745,7 +718,7 @@ function createAccountingOutput({ accountPlan }) {
       encaissementTtc: ttc,
       encaissementNetTtc: ttc,
       commission: null,
-      taxTtc: 0,
+      taxTtc: taxCents / 100,
       fraction: 1,
       buckets: buckets.filter((x) => x.ht > 0 || x.vat > 0),
     };
@@ -853,7 +826,7 @@ function createAccountingOutput({ accountPlan }) {
       // at the app general VAT rate (specs/sas/cash-complement-and-endofstay-finance.md §3.1). Excluded
       // when paid in cash.
       if (inMonth(row.endOfStayComplementPaid, row.endOfStayComplementPaidDate) && Number(row.endOfStayComplementPaidCash || 0) === 0 && !split.buckets.has('endOfStayComplement')) {
-        entries.push(buildEndOfStayEntry(row, rowContext.vatRate));
+        entries.push(buildEndOfStayEntry(row, rowContext.vatRate, perLineData));
       }
       // « Notes en séjour » (specs/sas/mid-stay-notes.md §3.4 rule 14): one entry per SETTLED note, at
       // its own payment date — the note IS the real-world collection. Same flat-TTC shape as the
@@ -870,7 +843,7 @@ function createAccountingOutput({ accountPlan }) {
         if (part.kind === 'deposit' || part.kind === 'balance' || part.kind === 'complement') {
           return buildEntry(row, part.kind, perLineData, { ...rowContext, commissionDate: settlement.paidDate }, taxContext);
         }
-        if (part.kind === 'endOfStayComplement') return buildEndOfStayEntry(row, rowContext.vatRate);
+        if (part.kind === 'endOfStayComplement') return buildEndOfStayEntry(row, rowContext.vatRate, perLineData);
         if (part.kind === 'note') {
           const note = parseNotes(row.midStaySettledNotes).find((n) => String(n.id) === String(part.key));
           return note ? buildMidStayNoteEntry(row, note, rowContext.vatRate) : null;
@@ -956,6 +929,7 @@ function createAccountingOutput({ accountPlan }) {
     targetReader,
     bookedFigures,
     bookedShareOf,
+    soldeBooksShareOf,
     addSaleLegs,
     scaleEntry,
     saleEntries,

@@ -17,6 +17,7 @@ const { publicRoutes } = require('./routes/public');
 const { registryPublicRoutes, registryRoutes } = require('./routes/registry');
 const { requireOperator } = require('./middleware/requireOperator');
 const { proxySecret, sameOriginWrites } = require('./utils/gf');
+const { sendRooted } = require('./utils/sendRooted');
 
 const QONTO_WEBHOOK = '/api/payments/qonto/webhook';
 
@@ -61,7 +62,7 @@ function createApp(ctx, { sessionSecret, sessionStore, secureCookies = false, cl
 
   if (clientDist && fs.existsSync(clientDist)) {
     app.use(express.static(clientDist));
-    app.get(/^\/(?!api|exports|registry\/v1).*/, (req, res) => res.sendFile(path.join(clientDist, 'index.html')));
+    app.get(/^\/(?!api|exports|registry\/v1).*/, (req, res) => sendRooted(res, path.join(clientDist, 'index.html')));
   }
 
   // eslint-disable-next-line no-unused-vars

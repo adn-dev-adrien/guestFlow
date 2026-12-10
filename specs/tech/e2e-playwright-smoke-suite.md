@@ -224,6 +224,8 @@ or mutable state.
     *Amended 2026-12-09 (loop Dec r2 suites-ci-b2):* a locator names its surface, not just its text — `leave-guards` clicks the logement card with
     `getByRole('main').getByText(name)` (the same text is also the sidebar entry, which re-renders on every data event), and `clients-directory`
     waits for the sheet's content before clicking the dialog-scoped « Annuler » of the restored client sheet.
+
+26. **A spec types an address of its own per run and never swallows a refused answer** (added 2026-12-10, loop 2 round 4 suites-ci-e5). `outside-booking-fiche.spec.js` typed a fixed e-mail in « Nouveau client »: on a second run against the same database « Client existant » opened and the spec was red. The address carries the run's `TAG`. Its last check listed the day's sessions without a resource, so the server answered 400, `.catch(() => null)` swallowed it and `if (created)` never ran; the list now names `resourceId` and `date`, and the stored session and its client are asserted unconditionally. Test: `suites-ci-e5-e6-outside-booking-checks.unit.test.js`.
     *Amended 2026-12-10 (loop Dec2 r2 suites-ci-c2):* a list read as a snapshot (`evaluateAll`, `isChecked`) waits first for what proves it is drawn,
     and a read after a reload auto-retries: `studio-lodging` « Monter » waits for the Wifi switch before the first read (the screen's name « Modules »
     is also the sidebar's button, so `waitForScreen` alone does not prove the list) and uses `expect.poll(names)` after the reload;

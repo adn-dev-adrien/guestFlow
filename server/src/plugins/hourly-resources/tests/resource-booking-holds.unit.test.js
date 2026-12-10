@@ -106,7 +106,7 @@ test('the booking that consumes a hold is not blocked by it, and the hold is rel
   assert.equal(done.ok, true);
   assert.equal(fx.holdRows('own:1')[0].releasedAt !== null, true);
   const row = fx.db.prepare('SELECT * FROM resource_bookings WHERE id = ?').get(done.bookingId);
-  assert.deepEqual([row.reservationId, row.saleRef, fx.db.prepare('SELECT lastName FROM clients WHERE id = ?').get(row.clientId).lastName], [null, `standalone:${done.saleId}`, 'Léa']);
+  assert.deepEqual([row.reservationId, row.saleRef, fx.db.prepare('SELECT firstName FROM clients WHERE id = ?').get(row.clientId).firstName], [null, `standalone:${done.saleId}`, 'Léa']);
   assert.equal(book('own:1').code, 'SLOT_TAKEN', 'booked once: the second ask finds the slot taken');
 });
 

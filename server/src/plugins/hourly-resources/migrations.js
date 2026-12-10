@@ -412,7 +412,6 @@ const bookingsBuckets = (db) => {
 // The client of its sale, when it is a real one (not « Passage »), comes first. The e-mail is the one of its sale; an existing client is reused by e-mail (exactly one), else by phone AND last name (exactly one), never by a name alone;
 // otherwise a client is created. The booking's sale moves to that client when it is still on « Passage » and not invoiced (an issued invoice is never touched).
 // Idempotent: a booking that has a client is not looked at again. The columns `clientName` / `clientPhone` stay, read by nothing.
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const foldName = (value) => String(value || '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/\s+/g, ' ').trim();
 // « +33 6 12 34 56 78 » and « 06 12 34 56 78 » are the same number.
 const phoneDigits = (value) => {
@@ -426,6 +425,7 @@ function visitorsToClients(db) {
     FROM resource_bookings WHERE reservationId IS NULL AND clientId IS NULL ORDER BY id`).all();
   if (rows.length === 0) return;
   const clientsModel = require('../sdk').coreModule('clientsModel').create(db);
+  const { isValidEmailAddress } = require('../sdk').coreModule('emailAddress');
   const hasSales = hasTable(db, 'standalone_sales');
   const hasPassage = hasColumn(db, 'clients', 'isPassage');
   const notPassage = hasPassage ? 'AND COALESCE(isPassage, 0) = 0' : '';
@@ -438,7 +438,7 @@ function visitorsToClients(db) {
       const saleId = /^standalone:\d+$/.test(String(row.saleRef || '')) ? Number(String(row.saleRef).split(':')[1]) : null;
       const sale = hasSales && saleId ? db.prepare('SELECT id, clientId, customerEmail, invoiceNumber FROM standalone_sales WHERE id = ?').get(saleId) : null;
       const typedEmail = String((sale && sale.customerEmail) || '').trim();
-      const email = EMAIL.test(typedEmail) ? typedEmail : '';
+      const email = isValidEmailAddress(typedEmail) ? typedEmail : '';
       const { firstName, lastName } = namesOf({ name: row.clientName });
       const phone = phoneDigits(row.clientPhone);
       const candidates = everyone.all();
@@ -450,15 +450,17 @@ function visitorsToClients(db) {
         const byEmail = candidates.filter((c) => String(c.email || '').trim().toLowerCase() === email.toLowerCase());
         if (byEmail.length === 1) clientId = byEmail[0].id;
       }
-      if (!clientId && !email && phone && lastName) {
-        const byPhone = candidates.filter((c) => phoneDigits(c.phone) === phone && foldName(c.lastName) === foldName(lastName));
+      if (!clientId && !email && phone && (lastName || firstName)) {
+        const byPhone = candidates.filter((c) => phoneDigits(c.phone) === phone && (lastName
+          ? foldName(c.lastName) === foldName(lastName)
+          : [c.lastName, c.firstName].some((part) => foldName(part) === foldName(firstName))));
         if (byPhone.length === 1) clientId = byPhone[0].id;
       }
       if (!clientId) {
         const language = ordersLanguage ? (db.prepare('SELECT language FROM resource_session_orders WHERE bookingId = ?').get(row.id) || {}).language : null;
         const created = clientsModel.insert({
           firstName,
-          lastName: lastName || `Client séance n° ${row.id}`,
+          lastName: firstName ? lastName : `Client séance n° ${row.id}`,
           email,
           phone: String(row.clientPhone || '').trim(),
           street: String(row.billingStreet || '').trim(),
@@ -481,6 +483,17 @@ function visitorsToClients(db) {
       }
     }
   })();
+}
+
+// specs/emails/stay-confirmation-calendar-invitation.md rule 13 — the fact « this session's confirmation carried a calendar invitation » lives on the booking, not in the e-mail history the retention purge empties.
+// Copied once from the `session-booking:booking-<id>` rows the removed « Envoyer la confirmation » logged; nothing writes it afterwards.
+function bookingsInvitationSent(db) {
+  if (!hasTable(db, 'resource_bookings')) return;
+  if (!hasColumn(db, 'resource_bookings', 'invitationSentAt')) db.exec('ALTER TABLE resource_bookings ADD COLUMN invitationSentAt TEXT');
+  if (!hasColumn(db, 'email_log', 'mailKey')) return;
+  db.exec(`UPDATE resource_bookings SET invitationSentAt = (
+      SELECT MAX(l.sentAt) FROM email_log l WHERE l.mailKey = 'session-booking:booking-' || resource_bookings.id AND l.status = 'sent'
+    ) WHERE invitationSentAt IS NULL`);
 }
 
 function migrationsFor(rateOf) {
@@ -508,9 +521,10 @@ function migrationsFor(rateOf) {
     { name: 'hourly_weekend_window_v20', up: weekendWindowMigration },
     { name: 'resource_bookings_auto_invoice_v21', up: bookingsV2 },
     { name: 'resource_bookings_client_record_v22', up: visitorsToClients },
+    { name: 'resource_bookings_invitation_sent_v23', up: bookingsInvitationSent },
   ];
 }
 
 module.exports = {
-  migrationsFor, BOOKING_COLUMNS_V2, BOOKING_COLUMNS_V3, BOOKING_COLUMNS_V4, BOOKING_COLUMNS_V5, BOOKING_COLUMNS_V6, bookingsV2, bookingsV3, bookingsV4, bookingsV5, bookingsV6, bookingsV7, bookingsFichePricing, bookingsBuckets, weekendWindowMigration, visitorsToClients, createTables, hasColumn, nextHourRates, explicitHourlyRates, tagEveningSupplements, resetHourlyColumns, countHourlySettings, hasTable, SUPPLEMENT_SUFFIX,
+  migrationsFor, BOOKING_COLUMNS_V2, BOOKING_COLUMNS_V3, BOOKING_COLUMNS_V4, BOOKING_COLUMNS_V5, BOOKING_COLUMNS_V6, bookingsV2, bookingsV3, bookingsV4, bookingsV5, bookingsV6, bookingsV7, bookingsFichePricing, bookingsBuckets, weekendWindowMigration, visitorsToClients, bookingsInvitationSent, createTables, hasColumn, nextHourRates, explicitHourlyRates, tagEveningSupplements, resetHourlyColumns, countHourlySettings, hasTable, SUPPLEMENT_SUFFIX,
 };

@@ -10,6 +10,7 @@ const crypto = require('node:crypto');
 const sdk = require('../sdk');
 const resourceOccupancyModel = require('./occupancyModel');
 const { formatTimeShort } = sdk.coreModule('dateFr');
+const { isValidEmailAddress } = sdk.coreModule('emailAddress');
 const { priceBookingLines, offeredRefusal, vatOf } = require('./bookingPricing');
 const { windowOf, normalizeWindow } = require('./weekendWindow');
 const { createEquipment } = require('./equipment');
@@ -134,7 +135,6 @@ function paymentView(tenders, paidAt) {
 
 // specs/resources/outside-booking-client-record.md rules 1, 3 — an outside booking has a client record, and that client an e-mail (the guest is only reached
 // through it). A session dated before today (Europe/Paris) may be saved without one, so an old visit can be corrected without finding the address.
-const EMAIL_SHAPE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const CLIENT_REQUIRED_MESSAGE = 'Choisissez ou créez le client de la séance.';
 const CLIENT_EMAIL_MESSAGE = 'Ajoutez l\'e-mail du client : il est obligatoire pour une séance hors séjour.';
 
@@ -422,7 +422,7 @@ function createModel(database, { standaloneVatRate = () => 20, now = () => new D
     if (!client) return { error: CLIENT_REQUIRED_MESSAGE, status: 400, code: 'CLIENT_REQUIRED', field: 'client' };
     const past = typeof date === 'string' && date < todayInParis(now());
     const email = String(client.email || '').trim();
-    if (requireEmail && !past && !(EMAIL_SHAPE.test(email) && email.length <= 254)) return { error: CLIENT_EMAIL_MESSAGE, status: 400, code: 'CLIENT_EMAIL_REQUIRED', field: 'client.email' };
+    if (requireEmail && !past && !(isValidEmailAddress(email))) return { error: CLIENT_EMAIL_MESSAGE, status: 400, code: 'CLIENT_EMAIL_REQUIRED', field: 'client.email' };
     return null;
   }
 

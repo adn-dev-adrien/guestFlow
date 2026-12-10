@@ -25,16 +25,16 @@ const step = {
     'frozenTouristTaxOccupants', 'frozenTouristTaxRate', 'frozenTouristTaxTotal', 'includedGuests', 'nights',
     'normalizedDiscountPercent', 'persons', 'platform', 'platformGrossPin', 'platformPaidAdults',
     'paidSoldeTaxTtc', 'soldPartyAdults', 'soldPartyOccupants', 'platformPaidOccupants', 'platformTouristTaxAmountInput', 'preArrivalOptionsResources',
-    'resolvedPlatformPaidGuests', 'settings', 'storedTouristTaxAddedGuests', 'storedTouristTaxAddedGuestsAdults',
+    'resolvedPlatformPaidGuests', 'settings', 'storedTouristTaxAddedGuests', 'storedTouristTaxAddedGuestsAdults', 'storedTouristTaxSoldParty',
     'teens', 'touristTaxInComplement', 'vatRate',
-    'accommodationBaseTotal', 'accommodationDiscountShareCents', 'extraGuestSurcharge', 'lineFacts', 'nightsFixedAmount', 'resourceLines', 'stayDiscountRequest',
+    'accommodationBaseTotal', 'accommodationDiscountShareCents', 'discountFixedAmount', 'extraGuestSurcharge', 'lineFacts', 'nightsFixedAmount', 'resourceLines', 'stayDiscountRequest',
   ],
   provides: [
     'isTouristTaxCollectedOnArrival', 'isTouristTaxOfferedByPlatform', 'isTouristTaxRemittedByOwnerFlag',
     'resolvedPlatformPaidOccupants', 'reversedTouristTaxInBrut', 'taxAccommodationPaid', 'taxBaseAccommodation',
     'taxBaseBeforeDeduction', 'touristTaxAddedGuestsAdults', 'touristTaxAddedGuestsAmount', 'touristTaxBreakdown',
     'touristTaxBrutInconsistent', 'touristTaxGap', 'touristTaxIncludedInRateDeduction', 'touristTaxReversedByPlatform',
-    'touristTaxTotal', 'withheldTouristTaxEntered', 'withheldTouristTaxInBrut',
+    'touristTaxSoldParty', 'touristTaxTotal', 'withheldTouristTaxEntered', 'withheldTouristTaxInBrut',
   ],
   apply(ctx) {
     const {
@@ -45,8 +45,8 @@ const step = {
       normalizedDiscountPercent, persons, platform, platformGrossPin, platformPaidAdults,
       paidSoldeTaxTtc, soldPartyAdults, soldPartyOccupants, platformPaidOccupants, platformTouristTaxAmountInput, preArrivalOptionsResources,
       resolvedPlatformPaidGuests, settings, storedTouristTaxAddedGuests,
-      storedTouristTaxAddedGuestsAdults, teens, touristTaxInComplement, vatRate,
-      accommodationBaseTotal, accommodationDiscountShareCents, extraGuestSurcharge, lineFacts, nightsFixedAmount, resourceLines, stayDiscountRequest,
+      storedTouristTaxAddedGuestsAdults, storedTouristTaxSoldParty, teens, touristTaxInComplement, vatRate,
+      accommodationBaseTotal, accommodationDiscountShareCents, discountFixedAmount, extraGuestSurcharge, lineFacts, nightsFixedAmount, resourceLines, stayDiscountRequest,
     } = ctx;
     const taxSettings = settings.touristTax;
 
@@ -184,8 +184,22 @@ const step = {
     // rate, computed by the composer: the one-property arithmetic above has no meaning across mixed rates. A frozen stay keeps its frozen total.
     // `composedTax` rides the context beyond `provides`: a computed composition for the quote's `composition`, never a stored sale figure (storedSaleFigures keeps what `provides` names).
     // Composed-stay-solo-parity rule 13 — the stay discount's nights part lowers each property's percentage base as it does on its own fiche: the composer re-quotes its parts.
+    // Composed-stay-solo-parity rule 13 (amended 2026-12-10, privatization-e2) and D-L2-6 — the legacy « Remise € » follows too: its effect on the nights (capped at them) and the accommodation
+    // share of a legacy amount aimed at Tout / Articles join the share the composer spreads over the properties' nights, so the stay's tax is the sum of its single fiches'.
+    // A legacy percentage needs nothing (its Tout share is left out: each part already carries it): it reaches each property's own quote.
+    // When BOTH a legacy percentage and a legacy amount are stored, the engine applies the amount and ignores the percentage (allocateDiscount); the composer's
+    // parts are quoted with percent 0 in that case (domain-privatization pricing.partInput), so the amount's share is judged with percent 0 here too.
+    const legacyAmount = discountFixedAmount === undefined || discountFixedAmount === null || discountFixedAmount === '' ? null : Number(discountFixedAmount);
+    const hasLegacyAmount = Number.isFinite(legacyAmount) && legacyAmount > 0;
+    const legacyPercent = hasLegacyAmount ? 0 : normalizedDiscountPercent;
+    const legacyAmountShareCents = composedStay
+      ? toCents(allocateDiscount({
+        discount: { percent: legacyPercent, amount: null, customPrice: customFinalPrice, target: 'nights' }, accommodation: baseAccommodationPrice,
+      }).accommodation - allocateDiscount({
+        discount: { percent: legacyPercent, amount: nightsFixedAmount, customPrice: customFinalPrice, target: 'nights' }, accommodation: baseAccommodationPrice,
+      }).accommodation) + (hasLegacyAmount && nightsFixedAmount == null ? accommodationDiscountShareCents : 0) : 0;
     const composedTax = composedStay && typeof composedStay.taxAfterStayDiscount === 'function'
-      ? composedStay.taxAfterStayDiscount(stayDiscountLodgingShareCents, freezeTouristTax ? roundMoney(Number(frozenTouristTaxTotal || 0)) : null) : null;
+      ? composedStay.taxAfterStayDiscount(stayDiscountLodgingShareCents + legacyAmountShareCents, freezeTouristTax ? roundMoney(Number(frozenTouristTaxTotal || 0)) : null) : null;
     if (composedStay && !freezeTouristTax) {
       touristTaxBreakdown.touristTaxTotal = roundMoney(Number((composedTax || composedStay.touristTax).total || 0));
       touristTaxBreakdown.touristTaxRate = 0;
@@ -199,6 +213,11 @@ const step = {
     let touristTaxAddedGuestsAdults = 0;
     // The tax of the party the platform SOLD (null while the added-guests block does not run): the platform's own part, whatever was collected since.
     let touristTaxSoldPartyTotal = null;
+    // Round 4 second pass (tourist-tax-e8) — the sold party's tax as frozen on the base it was sold on (the record kept with the stay), null while unknown.
+    let touristTaxSoldParty = null;
+    let frozenSoldTaxTotal = null;
+    let shrunkSoldTaxTotal = null;
+    let restoredSoldTaxTotal = null;
     // Round 3 pass 3 (D-L2-3) — a platform that remits the tax itself, sale WITHOUT a brut: the sold party is the one the solde was paid for (captured by the
     // payment trigger), so the guests added afterwards owe their tax in the complement, with or without a brut. The platform's own part stays that party's.
     const soldPartyNoBrut = platformGrossPin == null && isTouristTaxOfferedByPlatform && !composedStay
@@ -233,7 +252,25 @@ const step = {
           ? Number(frozenTouristTaxBaseHt)
           : null,
       });
-      touristTaxSoldPartyTotal = paidTotal;
+      // The sold party's tax is the tax SOLD: a save that still holds the sold party stamps it on the base it is sold on; once the party moved, the figure of
+      // that stamp is read, never the sold party recomputed on the live base (rule 33). A record of another sold party or another brut is not this sale's.
+      const liveHoldsSoldParty = Number(adults || 0) === soldAdultsRef
+        && Number(adults || 0) + Number(children || 0) + Number(teens || 0) === resolvedPlatformPaidOccupants;
+      const soldKey = { adults: soldAdultsRef, occupants: resolvedPlatformPaidOccupants, brut: platformGrossPin == null ? null : roundMoney(Number(platformGrossPin)) };
+      const record = (() => {
+        try { return typeof storedTouristTaxSoldParty === 'string' ? JSON.parse(storedTouristTaxSoldParty) : storedTouristTaxSoldParty; } catch { return null; }
+      })();
+      const recordIsThisSale = record && Number.isFinite(Number(record.total)) && Number(record.adults) === soldKey.adults
+        && Number(record.occupants) === soldKey.occupants && (record.brut == null ? null : roundMoney(Number(record.brut))) === soldKey.brut;
+      if (liveHoldsSoldParty) touristTaxSoldParty = { total: roundMoney(paidTotal), ...soldKey };
+      else if (recordIsThisSale) touristTaxSoldParty = { total: roundMoney(Number(record.total)), ...soldKey };
+      frozenSoldTaxTotal = !liveHoldsSoldParty && recordIsThisSale ? roundMoney(Number(record.total)) : null;
+      touristTaxSoldPartyTotal = frozenSoldTaxTotal != null ? frozenSoldTaxTotal : paidTotal;
+      // After the solde was paid on a shrunk party, the payment captured the live (shrunk) tax, never what the platform reverses: whether the live party is
+      // restored, still shrunk or GROWN past the sold one, the box stays the tax SOLD (rule 36, pass 5) — the guests beyond the sold party owe theirs in the complement.
+      restoredSoldTaxTotal = recordIsThisSale ? roundMoney(Number(record.total)) : null;
+      // A party that SHRANK in adults is the one the platform will still reverse the sold tax for; a grown one keeps reading the live party (rule 7, d3).
+      shrunkSoldTaxTotal = frozenSoldTaxTotal != null && Number(adults || 0) < soldAdultsRef ? frozenSoldTaxTotal : null;
       // Rule 7 — collected money stops moving, and with it the tax of a later party.
       touristTaxAddedGuestsAmount = complementPaid ? storedAdded : added;
       // Rule 21 — who the amount is for, kept with it: a gap with nobody added (rule 5) holds 0.
@@ -301,12 +338,19 @@ const step = {
     // Round 3 tourist-tax-d2 — with the box empty and the solde PAID, the platform's payout held the tax the solde collected: that is the box, so a
     // party change after the payout moves the tax (d1 books the delta) and never the paid solde (reservation-refunds rule 38). The base the percentage
     // reads stays the one it had (`reversedTaxInBase`).
+    // Round 4 tourist-tax-e4 — a frozen quote (the reopened fiche of the saved stay) reads the paid solde the same way: preview == save.
+    // Round 4 second pass (tourist-tax-e8) — an unpaid solde of a party that moved since the sale expects what the platform will reverse: the tax SOLD, frozen with the
+    // sale, exactly what the paid twin reads from its captured solde.
+    const paidSoldeHeld = paidSoldeTaxTtc != null && Number(paidSoldeTaxTtc) > 0;
+    // Round 4 third pass (tourist-tax-e8) — a party that shrank reads the tax SOLD whether the solde is paid or not: the payment captured the live tax, which the platform never reverses.
+    const soldTaxHeld = shrunkSoldTaxTotal != null && shrunkSoldTaxTotal > 0 ? shrunkSoldTaxTotal
+      : (paidSoldeHeld ? (restoredSoldTaxTotal != null && restoredSoldTaxTotal > 0 ? restoredSoldTaxTotal : Number(paidSoldeTaxTtc)) : null);
     const soldeHeldAsBox = !reversedTaxBoxEntered && platformGrossPin != null && collectsFromGuest && isTouristTaxRemittedByOwnerFlag
-      && !freezeTouristTax && paidSoldeTaxTtc != null && Number(paidSoldeTaxTtc) > 0
+      && soldTaxHeld != null
       && (platformTouristTaxAmountInput === '' || platformTouristTaxAmountInput == null);
     const touristTaxGap = reversedTaxBoxEntered
       ? roundMoney(Number(platformTouristTaxAmountInput) - reversedTouristTaxInBrut)
-      : (soldeHeldAsBox ? roundMoney(Number(paidSoldeTaxTtc) - reversedTouristTaxInBrut) : 0);
+      : (soldeHeldAsBox ? roundMoney(soldTaxHeld - reversedTouristTaxInBrut) : 0);
 
     // The tourist-tax breakdown + platform-mode routing (collectsFromGuest / remitted-by-owner / offered)
     // and the reversed-tax-as-brut handling are resolved earlier, alongside the brut back-solve
@@ -327,7 +371,7 @@ const step = {
 
     return {
       ...ctx,
-      composedTax, touristTaxSoldPartyTotal, isTouristTaxCollectedOnArrival, isTouristTaxOfferedByPlatform, isTouristTaxRemittedByOwnerFlag,
+      composedTax, touristTaxSoldPartyTotal, touristTaxSoldParty, isTouristTaxCollectedOnArrival, isTouristTaxOfferedByPlatform, isTouristTaxRemittedByOwnerFlag,
       resolvedPlatformPaidOccupants, reversedTouristTaxInBrut, taxAccommodationPaid,
       taxBaseAccommodation, taxBaseBeforeDeduction, touristTaxAddedGuestsAdults,
       touristTaxAddedGuestsAmount, touristTaxBreakdown, touristTaxBrutInconsistent, touristTaxGap,

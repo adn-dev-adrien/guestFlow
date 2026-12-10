@@ -1,0 +1,1 @@
+- « Renvoyer » of a session cancellation repeats the hours the first notice cancelled, also when the session had been moved after its booking.

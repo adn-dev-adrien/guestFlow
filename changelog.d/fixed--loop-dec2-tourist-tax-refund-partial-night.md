@@ -1,0 +1,1 @@
+- A « Taxe de séjour » refund that frees no whole night is booked as a reduction of revenue (dated zero-money entry) so that the tax account equals the declaration; the cents of a settled fall retain no night.

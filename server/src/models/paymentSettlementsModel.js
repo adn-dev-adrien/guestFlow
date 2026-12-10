@@ -30,6 +30,7 @@
 const { parseParts, reservationAggregates, currentCentsOf } = require('../utils/paymentTenders');
 const { syncStay: syncAllocations } = require('../utils/paymentAllocationsSync');
 const { parseGroup } = require('../utils/arrivalPaymentGroup');
+const { soldeBooksShareOf } = require('../utils/touristTaxBooksHeld');
 const { parseNotes } = require('../utils/midStayExtras');
 
 const PAID_FLAG = {
@@ -139,10 +140,21 @@ function buildModel(database) {
     return reservationAggregates([...byTarget.values()]);
   }
 
+  let soldeShareColumn = null;
+  const hasSoldeShareColumn = () => {
+    if (soldeShareColumn === null) soldeShareColumn = database.prepare('PRAGMA table_info(reservations)').all().some((c) => c.name === 'splitSoldeBooksShare');
+    return soldeShareColumn;
+  };
+
   function refreshAggregates(reservationId, row, settlements) {
     const agg = aggregatesOf(row, settlements);
     database.prepare(`UPDATE reservations SET splitOffBooksAmount = ?, splitWaivedAmount = ?, splitWaivedCashAmount = ?, splitShortfallDue = ? WHERE id = ?`)
       .run(agg.splitOffBooksAmount, agg.splitWaivedAmount, agg.splitWaivedCashAmount, agg.splitShortfallDue, Number(reservationId));
+    // The solde's OWN share, as the journal reads it (`bookedShareOf(…, 'balance')`): a split complement never moves the solde's commission (accounting-books rule 26).
+    if (hasSoldeShareColumn()) {
+      database.prepare('UPDATE reservations SET splitSoldeBooksShare = ? WHERE id = ?')
+        .run(soldeBooksShareOf({ ...row, balancePaidCash: 0 }, settlements), Number(reservationId));
+    }
     return agg;
   }
 

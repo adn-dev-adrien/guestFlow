@@ -539,6 +539,7 @@ function saleDetailOfAt(reservationId, now = new Date()) {
     // arrival too while its complement is not collected.
     moments: clock.carved ? (arrivalCollected ? ['departure'] : ['arrival', 'departure']) : ['arrival'],
     beforeClock: !clock.started,
+    collectedMoments: [...(arrivalCollected ? ['arrival'] : []), ...(Number(row.endOfStayComplementPaid || 0) === 1 || Number(row.endOfStayComplementPaidCash || 0) === 1 ? ['departure'] : [])],
     vatClassOf: (line, kind) => extraSalesModel().vatClassOf(line, kind),
     stored: {
       finalCents: toCents(row.finalPrice),

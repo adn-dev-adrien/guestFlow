@@ -84,6 +84,8 @@ function migratePaymentSettlementsSchema(db) {
     for (const column of AGGREGATE_COLUMNS) {
       if (!columns.includes(column)) db.exec(`ALTER TABLE reservations ADD COLUMN ${column} REAL NOT NULL DEFAULT 0`);
     }
+    // Round 4 third pass (accounting-export-e3) — the share of the SOLDE the books carry, read from the solde's own settlements; NULL until the boot's sync wrote it.
+    if (!columns.includes('splitSoldeBooksShare')) db.exec('ALTER TABLE reservations ADD COLUMN splitSoldeBooksShare REAL');
   })();
   if (hadTenders) allowPrepaidTenders(db);
 }

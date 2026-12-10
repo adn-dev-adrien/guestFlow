@@ -565,6 +565,10 @@ below are the recommended ones; each is reversible in a later spec.
     are unchanged.
 
 
+64. **A plugin's changelog says each thing once** (added 2026-12-10, loop 2 round 4 plugins-misc-e1). The update dialog lists every entry between the installed version and the new one, so a line repeated in two entries is read twice, and a copy of an older line can praise what a newer entry removed (hourly-resources 1.37.1 repeated 1.36.1's « Envoyer la confirmation » after 1.37.0 had replaced that button). Union merges of master into the integration branch had put such copies back. `plugin-changelog-said-once.unit.test.js` refuses, in every manifest, a line other than the SDK one that appears in two entries, and two lines of the entries newer than the last tag that share their first 90 characters; the three repeats published before the rule are allow-listed by version (accounting-export 1.2.2-1.2.4, guest-app 1.1.1/1.1.2/1.2.0, sas 1.2.0/1.3.0). The release notes follow: a fragment describes the product, never a changelog.
+   > **Tests** — `plugin-changelog-said-once.unit.test.js`.
+
+
 ---
 
 ## 4. Architecture

@@ -4,6 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
+const { skipWithout } = require('../plugins/sdk/testing');
 
 const PLUGINS = path.join(__dirname, '..', 'plugins');
 const manifests = fs.readdirSync(PLUGINS)
@@ -16,7 +17,7 @@ test('plugins-phase-0-foundation rule 2 — no surface says « Réglages › » 
   assert.deepEqual(wrong, []);
 });
 
-test('plugins-phase-0-foundation rule 2 — domain-privatization points at Paramètres › Intégrations', () => {
+test('plugins-phase-0-foundation rule 2 — domain-privatization points at Paramètres › Intégrations', { skip: skipWithout(['domain-privatization']) }, () => {
   const manifest = manifests.find((m) => m.id === 'domain-privatization');
   assert.ok(manifest.surfaces.includes('Paramètres › Intégrations › Privatisation du domaine'));
 });

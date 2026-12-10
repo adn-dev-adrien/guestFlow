@@ -1,0 +1,1 @@
+- The Plan comptable page labels the drinks account « Boissons » instead of its technical key.

@@ -23,6 +23,7 @@ export const PLAN_LABELS = {
   touristTaxAccount: 'Taxe de séjour',
   commissionVatAccount: 'TVA déductible (commissions)',
   discountAccount: 'Rabais accordés',
+  drinksRevenueAccount: 'Boissons',
   tipAccount: 'Pourboires',
   platformPenaltyAccount: 'Pénalités plateformes',
   journalCode: 'Code journal des ventes',
@@ -49,6 +50,7 @@ export const ACCOUNT_GROUPS = [
       { key: 'complementaryAccount' },
       { key: 'activitiesAccount' },
       { key: 'discountAccount' },
+      { key: 'drinksRevenueAccount', helper: 'Boissons vendues hors séjour.' },
     ],
   },
   {
@@ -117,11 +119,11 @@ export function accountGroupsFor(planRows = []) {
         source: 'plan',
         label: PLAN_LABELS[f.key] || f.key,
         ...f,
-        ...(f.source || f.helper ? {} : { helper: `Par défaut : ${rowByKey.get(f.key).default || 'aucun'}` }),
+        ...(f.source || f.helper !== undefined ? {} : { helper: `Par défaut : ${rowByKey.get(f.key).default || 'aucun'}` }),
       }));
     if (index === 0) {
       planRows.filter((r) => !known.has(r.key)).forEach((r) => {
-        fields.push({ key: r.key, source: 'plan', label: PLAN_LABELS[r.key] || r.key, helper: `Par défaut : ${r.default}` });
+        fields.push({ key: r.key, source: 'plan', label: PLAN_LABELS[r.key] || r.key, ...(r.default ? { helper: `Par défaut : ${r.default}` } : {}) });
       });
     }
     return { ...group, fields };

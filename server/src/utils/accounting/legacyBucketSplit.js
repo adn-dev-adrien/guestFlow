@@ -6,7 +6,7 @@
 
 const { splitTtc, netFirst } = require('../pricing/vat');
 const { extraLineKey } = require('../midStayExtras');
-const { taxFallOf } = require('./taxFall');
+const { taxFallOf, riseNetOfSettled } = require('./taxFall');
 
 // specs/accounting/accountant-accounting-export.md rules 33 and 35 — the first payment day the rule 32 split applies to when the
 // install recorded none.
@@ -18,8 +18,7 @@ const CONTRIB_RESIDUE_TOLERANCE_TTC = 0.02;
 // Tax TTC for a given encaissement kind, read from the per-bucket capture columns. Returns 0
 // when the tax was either routed to complement (and this kind isn't 'complement') or
 // already-captured-as-zero (e.g. collectedOnArrival path).
-// Whether the solde's captured contribs describe the solde as stored: their sum is the encaissement by
-// the capture's conservation invariant. A row whose stored solde no longer matches them (an older shape
+// Whether the solde's captured contribs can still be read for its tax: their sum is at most the encaissement (the capture's conservation invariant). A row whose stored solde no longer matches them (an older shape
 // reduced after payment, accounting-books-the-money-collected rule 11) has no trustworthy frozen tax.
 function soldeCaptureMatches(row, perLineData) {
   if (row.touristTaxSoldeContribTtc == null || row.accommodationSoldeContribTtc == null) return false;
@@ -28,7 +27,17 @@ function soldeCaptureMatches(row, perLineData) {
     : [];
   const captured = nz(row.accommodationSoldeContribTtc) + nz(row.touristTaxSoldeContribTtc)
     + lines.reduce((sum, l) => sum + nz(l.soldeContribTtc), 0);
-  return Math.abs(round2(captured) - round2(nz(row.balanceAmount))) <= CONTRIB_RESIDUE_TOLERANCE_TTC;
+  // Round 4 third pass (accounting-export-e1) — one-sided: a solde that grew after its payment (the statement typed after the payout, a pre-arrival line re-priced)
+  // still collected the tax its contribs froze; only a solde REDUCED below them (rule 11) has no trustworthy frozen tax.
+  return round2(captured) - round2(nz(row.balanceAmount)) <= CONTRIB_RESIDUE_TOLERANCE_TTC;
+}
+
+// Round 4 tourist-tax-e3 — the tax a paid solde captured, as the BOOKS hold it: the captured amount times the book share of the solde (0 when it was paid in
+// the caisse interne, the share of its tenders on a split, `row.soldeBooksShare` read once by the accounting model). One helper, shared with the settlement
+// of a fallen tax (utils/touristTaxBooksHeld).
+function onBooks(row, captured) {
+  const share = row.soldeBooksShare != null ? Number(row.soldeBooksShare) : (Number(row.balancePaidCash || 0) === 1 ? 0 : 1);
+  return round2(Math.round(captured * 100 * share) / 100);
 }
 
 // `allowFall` (accounting-books-the-money-collected rule 19): the tax of the complement is SIGNED. What the stay's tax fell below what the paid
@@ -44,8 +53,9 @@ function computeTaxTtcForKind(row, kind, taxRoutedToComplement, encaissementTtc,
     if (kind !== 'complement') return 0;
     const inDeposit = nz(row.touristTaxAcompteContribTtc);
     const inBalance = nz(row.touristTaxSoldeContribTtc);
-    const rest = round2(total - inDeposit - inBalance);
-    return allowFall && rest < 0 ? taxFallOf(row, round2(inDeposit + inBalance)) : round2(Math.min(Math.max(0, rest), cap));
+    const nominal = round2(inDeposit + inBalance);
+    const rest = round2(total - nominal);
+    return allowFall && rest < 0 ? taxFallOf(row, onBooks(row, nominal), nominal) : round2(Math.min(riseNetOfSettled(row, Math.max(0, rest)), cap));
   }
   // specs/tourist-tax/tourist-tax-on-solde.md — when the tax rides the pre-arrival schedule it is booked
   // ENTIRELY on the SOLDE, never the acompte. We force this regardless of the stored per-bucket
@@ -70,7 +80,7 @@ function computeTaxTtcForKind(row, kind, taxRoutedToComplement, encaissementTtc,
   }
   if (kind === 'complement') {
     const rest = frozenInSolde != null ? round2(total - frozenInSolde) : added;
-    return allowFall && rest < 0 ? taxFallOf(row, frozenInSolde) : round2(Math.min(Math.max(0, rest), cap));
+    return allowFall && rest < 0 ? taxFallOf(row, onBooks(row, frozenInSolde), frozenInSolde) : round2(Math.min(riseNetOfSettled(row, Math.max(0, rest)), cap));
   }
   return 0;
 }

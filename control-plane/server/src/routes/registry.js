@@ -1,5 +1,6 @@
 const express = require('express');
 const { httpError } = require('../utils/httpError');
+const { sendRooted } = require('../utils/sendRooted');
 
 /**
  * specs/plugins/plugins-phase-4-registry.md rules 7–8.
@@ -11,12 +12,12 @@ const { httpError } = require('../utils/httpError');
  */
 function registryPublicRoutes(ctx) {
   const router = express.Router();
-  router.get('/index.json', (req, res) => res.set('Cache-Control', 'no-cache').type('application/json').sendFile(ctx.registry.indexFiles().index));
-  router.get('/index.json.sig', (req, res) => res.set('Cache-Control', 'no-cache').type('text/plain').sendFile(ctx.registry.indexFiles().signature));
+  router.get('/index.json', (req, res) => sendRooted(res.set('Cache-Control', 'no-cache').type('application/json'), ctx.registry.indexFiles().index));
+  router.get('/index.json.sig', (req, res) => sendRooted(res.set('Cache-Control', 'no-cache').type('text/plain'), ctx.registry.indexFiles().signature));
   router.get('/packages/:file', (req, res) => {
     const file = ctx.registry.packageFile(req.params.file);
     if (!file) return res.status(404).type('text').send('Introuvable.');
-    return res.set('Cache-Control', 'public, max-age=31536000, immutable').type('application/gzip').sendFile(file);
+    return sendRooted(res.set('Cache-Control', 'public, max-age=31536000, immutable').type('application/gzip'), file);
   });
   return router;
 }

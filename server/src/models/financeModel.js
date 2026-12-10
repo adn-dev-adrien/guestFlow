@@ -37,8 +37,9 @@ const vatRegimeModel = require('./vatRegimeModel');
 const { bookingDayOf } = require('../utils/vatRegime');
 const { touristTaxInTotal } = require('../utils/stayTouristTaxInTotal');
 const { touristTaxSplitOf, markSplitDeclared } = require('../utils/staySeams');
+const { splitChangeOf } = require('../utils/touristTaxReport');
 const { touristTaxModeOf, modeRowOfSnapshot } = require('../utils/platformTaxMode');
-const { freedReading, wholeNightsFreed } = require('../utils/touristTaxFall');
+const { freedReading, wholeNightsFreed, nightsOf } = require('../utils/touristTaxFall');
 
 /**
  * The payment flags « Tout solder » ticks on an operational row (specs/accounting/finance-dashboard-redesign.md rule 15): every bucket
@@ -196,7 +197,8 @@ function createFinanceModel(database) {
   ].join(', ');
   // specs/payments/mixed-method-payments.md rule 27 — the split payments' aggregates, read by the settlement rules.
   const SPLIT_COLS = ['splitOffBooksAmount', 'splitWaivedAmount', 'splitWaivedCashAmount', 'splitShortfallDue']
-    .map((c) => (hasReservationColumn(c) ? `r.${c}` : `0 AS ${c}`)).join(', ');
+    .map((c) => (hasReservationColumn(c) ? `r.${c}` : `0 AS ${c}`))
+    .concat(hasReservationColumn('splitSoldeBooksShare') ? 'r.splitSoldeBooksShare' : 'NULL AS splitSoldeBooksShare').join(', ');
 
   // specs/payments/reservation-refunds.md §3.3 — per-reservation refund totals, injected into every query that
   // feeds totalSejour/comptaCollected. Guarded like the mid-stay columns: a minimal test schema without
@@ -283,8 +285,16 @@ function createFinanceModel(database) {
   // the over-collection (utils/touristTaxFall, the ONE definition the journal reads too).
   const freedNightsOf = (reservationId, nights) => {
     const freed = freedReading(database, reservationId);
-    return wholeNightsFreed(freed.quantity, freed.amount, nights);
+    return wholeNightsFreed(freed.quantity, freed.amount, nights, freed.slack);
   };
+  // What the refunds took off the tax of the stay so far, in euros: the live total over the nights they freed (the declaration's own prorata).
+  const refundedTaxNow = (stored, quote) => {
+    const nights = nightsOf(stored.startDate, stored.endDate);
+    const gross = round2(Number(quote.touristTaxTotal || 0));
+    return nights > 0 ? round2(gross - round2(gross * ((nights - freedNightsOf(stored.id, nights)) / nights))) : 0;
+  };
+  // The refund made since the tick, as a negative figure: only a refund moves it (a rate that fell keeps its declared row, rule 11).
+  const refundedSinceTick = (stored, quote, snap) => round2(-(refundedTaxNow(stored, quote) - Number((snap.row || {}).refundedTaxAmount || 0)));
   const stayHasPlan = (id) => Boolean(planOfStay && planOfStay.get(id));
   // specs/accounting/finance-dashboard-redesign.md §4.1 — optional scoping of the money queries: one logement
   // (rule 3), and the books « as they stood » at a past date for the year-over-year reading (rule 21).
@@ -1142,12 +1152,17 @@ function createFinanceModel(database) {
       // correction, « Recalculer ») keeps the row it declared; what was collected since is a row of its own, like the added guests' one.
       // Round 3 (verifier pass 1, item 4) — « collected since » is a complement (or the end-of-stay one) paid on or after the tick day: a complement paid BEFORE the
       // change proves nothing about the difference (owner mode, tax forced to the complement), which waits for its own collection like a direct stay's.
-      const changeCollectedDay = `(CASE
+      const collectedSinceDay = `(CASE
           WHEN r.endOfStayComplementPaid = 1 AND COALESCE(DATE(r.endOfStayComplementPaidDate), DATE(r.endDate, '-1 day')) >= DATE(r.touristTaxDeclaredAt)
             THEN COALESCE(DATE(r.endOfStayComplementPaidDate), DATE(r.endDate, '-1 day'))
           WHEN r.complementPaid = 1 AND COALESCE(DATE(r.complementPaidDate), DATE(r.endDate, '-1 day')) >= DATE(r.touristTaxDeclaredAt)
             THEN COALESCE(DATE(r.complementPaidDate), DATE(r.endDate, '-1 day'))
         END)`;
+      // Round 4 tourist-tax-e6 — a tax refund made on or after the tick is a change of the tax too: its day attaches the signed row.
+      const refundedSinceDay = hasRefundTables ? `(SELECT MAX(DATE(rf.refundDate)) FROM reservation_refunds rf JOIN reservation_refund_lines rl ON rl.refundId = rf.id
+          WHERE rf.reservationId = r.id AND rl.bucket = 'touristTax' AND DATE(rf.refundDate) >= DATE(r.touristTaxDeclaredAt))` : 'NULL';
+      const changeCollectedDay = `(CASE WHEN ${refundedSinceDay} IS NOT NULL AND (${collectedSinceDay} IS NULL OR ${refundedSinceDay} > ${collectedSinceDay})
+          THEN ${refundedSinceDay} ELSE ${collectedSinceDay} END)`;
       const changedRows = !hasDeclaredRowColumn ? [] : database.prepare(`
         ${selectRows}
         WHERE r.kind = 'reservation'
@@ -1298,7 +1313,8 @@ function createFinanceModel(database) {
           };
           // Rule 26 — what the tick told the commune is kept whole once the stay's tax moved: the new amount is never shown as declared.
           const snap = !addedOnly && !addedTaxKeptOut ? declaredRowOf(stored) : null;
-          const kept = snap && Math.abs(grossTaxAmount - Number(snap.gross)) > 0.005 ? snap.row : null;
+          // Round 4 tourist-tax-e6 — nor is a refund made since the tick shown as declared: the net tax is compared too.
+          const kept = snap && (Math.abs(grossTaxAmount - Number(snap.gross)) > 0.005 || Math.abs(declaredTaxAmount - Number((snap.row || {}).taxAmount)) > 0.005) ? snap.row : null;
           return kept ? { ...built, ...kept } : built;
         })
         .filter(Boolean)
@@ -1350,13 +1366,45 @@ function createFinanceModel(database) {
           if (!snap) return null;
           const quote = quoteStoredReservation(database, stored);
           const diff = round2(round2(Number(quote.touristTaxTotal || 0)) - Number(snap.gross));
-          if (!(diff > 0.005)) return null;
-          const told = Number(snap.told || 0);
-          const declaredWhole = diff <= told + 0.005;
-          const shown = declaredWhole ? diff : round2(diff - told);
           const nightsCount = Number(row.nightsCount || 0);
           const refundedTaxNights = freedNightsOf(row.reservationId, nightsCount);
           const declaredNights = Math.max(0, nightsCount - refundedTaxNights);
+          // Round 4 tourist-tax-e6 — a refund made since the tick: the part no longer owed is a SIGNED row of its own (negative), told or not like a rise.
+          if (!(diff > 0.005)) {
+            const fall = refundedSinceTick(stored, quote, snap);
+            if (!(fall < -0.005)) return null;
+            const toldFall = Number(snap.toldFall || 0);
+            const fallWhole = fall >= toldFall - 0.005;
+            const shownFall = fallWhole ? fall : round2(fall - toldFall);
+            return {
+              reservationId: row.reservationId,
+              addedGuestsRow: true,
+              noGuestAdded: true,
+              propertyId: row.propertyId,
+              propertyName: row.propertyName,
+              reservationName: `${row.firstName || ''} ${row.lastName || ''}`.trim(),
+              startDate: row.startDate,
+              endDate: row.endDate,
+              lastNightDate: row.lastNightDate,
+              declarationDay: row.addedGuestsDeclarationDay,
+              touristTaxDeclaredAt: fallWhole ? (stored.touristTaxAddedGuestsDeclaredAt || null) : null,
+              declarable: isTouristTaxDeclarable(database, stored),
+              adults: null,
+              children: null,
+              nightsCount: refundedTaxNights > 0 ? refundedTaxNights : nightsCount,
+              adultNights: 0,
+              taxRate: null,
+              taxAmount: shownFall,
+              refundedTaxNights: 0,
+              refundedTaxAmount: 0,
+              accommodationAmount: 0,
+              includedServicesDeduction: 0,
+              nightPricePerOccupantHt: null,
+            };
+          }
+          const told = Number(snap.told || 0);
+          const declaredWhole = diff <= told + 0.005;
+          const shown = declaredWhole ? diff : round2(diff - told);
           const declaredTaxAmount = nightsCount > 0 ? round2(shown * (declaredNights / nightsCount)) : shown;
           return {
             reservationId: row.reservationId,
@@ -1418,6 +1466,10 @@ function createFinanceModel(database) {
       const splitPart = propertyId != null && !addedGuests
         ? (touristTaxSplitOf(id) || []).find((part) => Number(part.propertyId) === Number(propertyId)) : null;
       if (propertyId != null && !addedGuests && !splitPart) return { ok: false, status: 404, error: 'Ligne de déclaration introuvable.' };
+      // Rule 19bis (privatization-e1) — the « Complément de taxe de séjour » of one property row of a split stay.
+      const splitAdded = propertyId != null && addedGuests
+        ? (touristTaxSplitOf(id) || []).find((part) => Number(part.propertyId) === Number(propertyId)) : null;
+      if (propertyId != null && addedGuests && !splitAdded && (touristTaxSplitOf(id) || []).length) return { ok: false, status: 404, error: 'Ligne de déclaration introuvable.' };
       const alreadyTicked = Boolean(splitPart ? splitPart.declaredAt : addedGuests ? stored.touristTaxAddedGuestsDeclaredAt : stored.touristTaxDeclaredAt);
       if (declared && !alreadyTicked && remittedByPlatform(id) && !(!addedGuests && remittedAddedOnly(stored))) {
         return { ok: false, status: 400, code: 'TOURIST_TAX_REMITTED_BY_PLATFORM', error: 'La plateforme reverse elle-même cette taxe.' };
@@ -1426,6 +1478,15 @@ function createFinanceModel(database) {
         // Rule 10 (D-HC10, review V1-6) — a stay no list shows cannot be ticked; untick stays possible.
         return { ok: false, status: 400, code: 'TOURIST_TAX_NOTHING_TO_DECLARE', error: 'Aucune taxe à déclarer pour ce séjour.' };
       }
+      if (splitAdded) {
+        const change = splitChangeOf(splitAdded, stored);
+        if (declared && !(change.diffCents > 0 && change.collectedDay && change.shownCents > 0)) {
+          return { ok: false, status: 409, error: 'Aucun complément de taxe à déclarer.' };
+        }
+        if (declared && !change.declaredWhole && !isTouristTaxDeclarable(database, stored)) return notDeclarable;
+        const at = markSplitDeclared(id, propertyId, declared, { added: true, toldCents: declared ? change.diffCents : 0 });
+        return { ok: true, data: { declaredAt: at } };
+      }
       if (splitPart) {
         if (declared && !alreadyTicked && !isTouristTaxDeclarable(database, stored)) return notDeclarable;
         return { ok: true, data: { declaredAt: markSplitDeclared(id, propertyId, declared) } };
@@ -1433,12 +1494,17 @@ function createFinanceModel(database) {
       if (addedGuests) {
         if (!hasAddedGuestsTax) return { ok: false, status: 400, error: 'Réservation invalide.' };
         // Rule 22 — a screen left open can show a row the server no longer lists.
+        // Round 4 tourist-tax-e6 — signed: a rise collected since the tick (> 0), or a refund made since (< 0).
         const changeDiff = () => {
           const snap = declaredRowOf(stored);
-          if (!snap || !Number(stored.complementPaid || 0) || Number(stored.touristTaxAddedGuestsAmount || 0) > 0) return 0;
-          return round2(round2(Number(quoteStoredReservation(database, stored).touristTaxTotal || 0)) - Number(snap.gross));
+          if (!snap || Number(stored.touristTaxAddedGuestsAmount || 0) > 0) return 0;
+          const quote = quoteStoredReservation(database, stored);
+          const rise = round2(round2(Number(quote.touristTaxTotal || 0)) - Number(snap.gross));
+          if (rise > 0.005) return Number(stored.complementPaid || 0) ? rise : 0;
+          const fall = refundedSinceTick(stored, quote, snap);
+          return fall < -0.005 ? fall : 0;
         };
-        if (declared && !(Number(stored.touristTaxAddedGuestsAmount || 0) > 0 && hasOwnAddedGuestsRow(stored)) && !(changeDiff() > 0.005)) {
+        if (declared && !(Number(stored.touristTaxAddedGuestsAmount || 0) > 0 && hasOwnAddedGuestsRow(stored)) && !(Math.abs(changeDiff()) > 0.005)) {
           return { ok: false, status: 409, error: 'Aucun complément de taxe à déclarer.' };
         }
         if (declared && !stored.touristTaxAddedGuestsDeclaredAt && !isTouristTaxDeclarable(database, stored)) return notDeclarable;
@@ -1446,8 +1512,9 @@ function createFinanceModel(database) {
         // Rule 26 — what this tick told of the change since the stay's own tick: a later change is the rest.
         const snap = declaredRowOf(stored);
         if (snap && !(Number(stored.touristTaxAddedGuestsAmount || 0) > 0)) {
-          const told = declared ? Math.max(Number(snap.told || 0), changeDiff()) : 0;
-          database.prepare('UPDATE reservations SET touristTaxDeclaredRow = ? WHERE id = ?').run(JSON.stringify({ ...snap, told }), id);
+          const diff = changeDiff();
+          const told = declared ? (diff >= 0 ? { told: Math.max(Number(snap.told || 0), diff) } : { toldFall: Math.min(Number(snap.toldFall || 0), diff) }) : { told: 0, toldFall: 0 };
+          database.prepare('UPDATE reservations SET touristTaxDeclaredRow = ? WHERE id = ?').run(JSON.stringify({ ...snap, ...told }), id);
         }
         const row = database.prepare('SELECT touristTaxAddedGuestsDeclaredAt AS at FROM reservations WHERE id = ?').get(id);
         return { ok: true, data: { declaredAt: row.at || null } };

@@ -2072,6 +2072,23 @@ db.prepare(`
   }
 }
 
+// specs/emails/guest-email-texts-made-simple.md rule 43 (loop 2 r4, emails-e2) — the emails that leave only on an operator act show a fixed « Manuel »; a row switched to 'auto' before
+// that lock is put back, so the stored mode says what the page shows.
+{
+  const migrationName = 'operator_act_templates_manual_v1';
+  const ran = db.prepare('SELECT 1 FROM migrations WHERE name = ?').get(migrationName);
+  if (!ran) {
+    const tx = db.transaction(() => {
+      // The three operator-act templates (guest-app gating §5: the plugin's key is never written in this file; the list has no import, so no boot cycle).
+      const operatorActKeys = require('./utils/emailTemplateLocks').OPERATOR_ACT_TEMPLATE_KEYS;
+      const { changes } = db.prepare(`UPDATE email_templates SET sendMode = 'manual', updatedAt = datetime('now') WHERE stableKey IN (${operatorActKeys.map(() => '?').join(', ')}) AND sendMode = 'auto'`).run(...operatorActKeys);
+      db.prepare('INSERT INTO migrations (name) VALUES (?)').run(migrationName);
+      console.log(`[migration:operator-act-templates-manual] ${changes}`);
+    });
+    tx();
+  }
+}
+
 // specs/hosting/self-update-and-releases.md rule 43 — a rollback to v3.18.0 must not list the installment request
 // in its manual queue: the row leaves the `start` anchor that release reads.
 {
@@ -2490,6 +2507,9 @@ db.prepare("UPDATE repair_amounts SET label = 'Plomb manquant' WHERE repairKey =
   // `platformPaidAdults`; this is the sold party the guests added afterwards are compared with. A brut-less save never wipes it.
   if (!rcols.includes('touristTaxSoldAdults')) db.exec('ALTER TABLE reservations ADD COLUMN touristTaxSoldAdults INTEGER');
   if (!rcols.includes('touristTaxSoldOccupants')) db.exec('ALTER TABLE reservations ADD COLUMN touristTaxSoldOccupants INTEGER');
+  // specs/tourist-tax/platform-added-guests-tourist-tax.md rule 34 (round 4 second pass, tourist-tax-e8) — the tax of the party the platform SOLD, frozen on the base
+  // it was sold on (JSON `{ total, adults, occupants, brut }`), refreshed by every save that still holds the sold party and read once the party moved.
+  if (!rcols.includes('touristTaxSoldParty')) db.exec('ALTER TABLE reservations ADD COLUMN touristTaxSoldParty TEXT');
   require('./utils/touristTaxModeSnapshot').runModeSnapshotMigration(db);
   // Rule 22 — stamped in the statement that flips complementPaid, whatever the payment path.
   db.exec(`

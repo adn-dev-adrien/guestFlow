@@ -1,0 +1,1 @@
+- A client named by a session outside a stay can no longer be deleted from the Clients page (the session would lose its client); the dialog says to change the session's client first.

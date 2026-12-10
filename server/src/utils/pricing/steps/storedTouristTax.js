@@ -18,7 +18,8 @@ const step = {
   apply(ctx) {
     const figures = matchingRecord(ctx.storedSaleFigures, 'touristTax', touristTaxBasis(ctx));
     // A record written before the tax gap existed (4.5.x) holds none: no gap, as when it was priced.
-    return figures ? { ...ctx, touristTaxGap: 0, ...figures } : touristTax.apply(ctx);
+    // Same for the sold party's frozen tax (round 4 tourist-tax-e8): a record written before it holds none.
+    return figures ? { ...ctx, touristTaxGap: 0, touristTaxSoldParty: null, ...figures } : touristTax.apply(ctx);
   },
 };
 

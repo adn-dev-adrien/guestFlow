@@ -220,6 +220,14 @@ event's dates; the resources stay bookable from the event's guest app.
     `privatization_properties.touristTaxDeclaredAt` through the `touristTaxSplit` seam's optional `markDeclared(reservationId,
     propertyId, declared)`; the fiche-wide flag is left alone. `PATCH /api/finance/tourist-tax/:reservationId/declared` takes an
     optional `propertyId` (the row's `splitPropertyId`), and « Marquer {logement} déclaré » ticks only that property's row.
+    _Amended 2026-12-10 (round 4, privatization-e1, D-L2-8; owner decision: fix at the split seam)_: a tick also keeps what it told the commune, per property —
+    `privatization_properties.touristTaxDeclaredRow` (JSON: the part's share in cents, adults, children, babies, and what its complement tick told), written by `setDeclared`,
+    kept through every save, returned by `touristTaxSplit` as `declared`. A ticked row whose share moved afterwards is printed at its DECLARED figures (never the new ones);
+    when the share ROSE and the difference was collected since the tick (a complement or the end-of-stay one paid on or after the tick day, rule 11 of
+    tourist-tax-declared-checkbox) the report lists one « Complément de taxe de séjour » row per property (`splitPropertyId`, listed in the month of that collection),
+    reminded in declarations-due and tickable with `{ addedGuests: true, propertyId }` (409 « Aucun complément de taxe à déclarer. » while there is none); a fall shows
+    no negative row and the declared row stays as it was; a rate change behaves the same; the change is never refused (parity with the single fiche, D-L2-1). A part
+    ticked before the figures were kept reads as before. `markDeclared(reservationId, propertyId, declared, { added, toldCents })`. Test: `composed-stay-tax-declared-change`.
 
 ### Money and documents
 
@@ -426,7 +434,7 @@ event's dates; the resources stay bookable from the event's guest app.
 
 Plugin-owned tables (plugin migrations, nothing in `database.js`):
 - `privatizations(reservationId PK → reservations.id ON DELETE CASCADE, createdAt)` — the negotiated price is the core `customPrice`
-- `privatization_properties(reservationId, propertyId, occupied 0/1, adults, children, babies, price, touristTax, tariffSnapshot, touristTaxDeclaredAt NULL, PRIMARY KEY(reservationId, propertyId))`
+- `privatization_properties(reservationId, propertyId, occupied 0/1, adults, children, babies, price, touristTax, tariffSnapshot, touristTaxDeclaredAt NULL, touristTaxDeclaredRow NULL (JSON, rule 19bis), PRIMARY KEY(reservationId, propertyId))`
 - `privatization_property_nights(reservationId, propertyId, date, seasonLabel, pricingMode, price)` — the per-property lock (rule 17)
 - `privatization_extra_beds(id, reservationId, propertyId, label, beds, adults, children, pricePerPersonNight)`
 
@@ -467,6 +475,7 @@ See the interactive mock-up. Summary:
 - [ ] `domain-privatization-pricing.unit.test.js` — rules 13–18 (seasons across the dates, extra beds, tax per property, no tax on extra beds or blocked-only)
 - [x] `domain-privatization-holds.unit.test.js` — rules 9–12 (fiche refusal, website, iCal export and import, calendar, resource exemption; 16 tests)
 - [x] `domain-privatization-tourist-tax-report.unit.test.js` — rules 19, 19bis
+- [x] `composed-stay-tax-declared-change.unit.test.js` — rule 19bis (declared part kept, complement row per property, fall, rate change, Σ rows; 6 tests)
 - [x] `domain-privatization-save.unit.test.js` — rules 3, 5–8, 17, 25 (columns, refusals per field, stored composition, fiche block)
 - [x] `domain-privatization-conversion.unit.test.js` — rules 10, 10bis, 17
 - [x] `domain-privatization-stored-conflict.unit.test.js` — rule 29 (paid conversion and « Rétablir » judge every property)

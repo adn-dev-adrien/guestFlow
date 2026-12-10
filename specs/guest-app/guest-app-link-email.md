@@ -35,7 +35,7 @@ e-mail history like every other guest mail.
 ## 3. Functional rules
 
 1. **One template, both apps.** A new seeded template `guest_app_link`, named « Lien de l'application », FR + EN,
-   `sendMode 'manual'` (never sent by a cron, never offered by the date-driven queue), editable in Réglages →
+   `sendMode 'manual'` (never sent by a cron, never offered by the date-driven queue; its mode is shown on Emails › Modèles and never offered — « Manuel », `PUT` answers 409 `SEND_MODE_LOCKED`, amended 2026-12-10, loop 2 r4, emails-e2), editable in Réglages →
    Emails → Modèles like the others. Its text names no app (« Mon séjour » / « Mon bain ») so it fits both.
 2. **`{{appUrl}}`.** A token for this template only: the stay's « Mon séjour » link for a reservation, the
    session's « Mon bain » link for an outside booking. Same link as the QR shows at that moment (a regenerated link
@@ -104,7 +104,7 @@ the gate; the owner edits the template (rule 1).
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
 | `plugins/guest-app/` | `AppLinkPanel.jsx` | C | The shared block (lead, QR, Partager/Copier, Ouvrir, Régénérer, Envoyer par e-mail) driven by a link `source` |
-| `plugins/guest-app/` | `appLinkSources.js` | C | `stayLinkSource(reservationId)`, `bathLinkSource(bookingId)`: load / regenerate / send + their words |
+| `plugins/guest-app/` | `appLinkSources.js` | C | `stayLinkSource(reservationId)`, `bathLinkSource(bookingId)`: load / regenerate / send + their words. The native « Partager » text is not one of them: it is the link read's `shareText`, built server-side from the establishment name (`appLinkSend.shareTextOf`; round 4, guest-app-stay-e2; test `guest-app-link-share-text.unit.test.js` (2)) |
 | `plugins/guest-app/` | `StayAppQrDialog.jsx`, `SasStayAppStep.jsx` | T | Render `AppLinkPanel` with the stay source (SAS keeps « QR du portail seul ») |
 | `plugins/guest-app/` | `BathLinkDialog.jsx` | T | A `FormDialog` around `AppLinkPanel` with the bath source |
 | `plugins/guest-app/` | `index.js` | T | Fills the bath arrival SAS slot with the « Mon bain » step |

@@ -29,7 +29,7 @@ const { computePaymentStatus } = require('../utils/paymentStatus');
 const { writeTouristTaxSnapshot } = require('../utils/touristTaxFreeze');
 const { generateReservationNumber } = require('../utils/reservationNumber');
 const { isPlatformCollectingTouristTax } = require('../utils/pricing');
-const { saleFiguresOf } = require('../utils/pricing/storedSaleFigures');
+const { saleFiguresOf, soldPartyOf } = require('../utils/pricing/storedSaleFigures');
 const { create: createCatalogueProvider } = require('./ports/catalogueProvider');
 const { isNamedChannel } = require('../utils/saleChannel');
 const { isCleaningOption } = require('../utils/cleaningOption');
@@ -444,13 +444,18 @@ function createReservationsModel(database, { arrivalComplementEngine = null } = 
   function persistExtraGuestComplement(reservationId, quote, { complementPaid = false } = {}) {
     if (!HAS_EXTRA_GUEST_COMPLEMENT || !quote) return;
     if (HAS_ADDED_GUESTS_TAX) {
+      const frozen = soldPartyOf(quote);
+      const soldParty = frozen == null ? null : JSON.stringify(frozen);
       database.prepare(`UPDATE reservations SET platformPaidAdults = ?, platformPaidOccupants = ?,
-          touristTaxAddedGuestsAmount = ?, touristTaxAddedGuestsAdults = ? WHERE id = ?`)
+          touristTaxAddedGuestsAmount = ?, touristTaxAddedGuestsAdults = ?,
+          touristTaxSoldParty = CASE WHEN ? IS NULL THEN touristTaxSoldParty ELSE ? END WHERE id = ?`)
         .run(
           quote.platformPaidAdults ?? null,
           quote.platformPaidOccupants ?? null,
           Number(quote.touristTaxAddedGuestsAmount || 0),
           Number(quote.touristTaxAddedGuestsAdults || 0),
+          soldParty,
+          soldParty,
           reservationId,
         );
     }
@@ -2962,7 +2967,8 @@ function createReservationsModel(database, { arrivalComplementEngine = null } = 
       if (Number(beforeStay.complementPaid || 0) !== (complementPaid ? 1 : 0)) model.releaseComplementBucket(reservationId);
       if (Number(beforeStay.complementPaid || 0) !== 1 && complementPaid) stampComplementPaidSplit(database, reservationId);
       // Rule 19 (D-L2-12) — a tax that fell, or the entry that carried the fall gone, is settled the day of the save (idempotent).
-      if (writesStay) settleTaxFall(database, reservationId);
+      // A tax that rose is settled once the end-of-stay complement that may carry it is synced (the controller's save, right after).
+      if (writesStay) settleTaxFall(database, reservationId, { rises: false });
     },
 
     // `inComplement` is carried on every write, authoritative as resolved by the pricing engine
