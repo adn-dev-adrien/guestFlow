@@ -106,7 +106,7 @@ function createRefundsModel(database) {
         lineRef: (line.lineKey && refs.get(line.lineKey)) || null,
       } : {};
       // Rule 19 — a « Taxe de séjour » line first gives back what the stay's entries hold above the tax it declares: only the rest frees nights.
-      const absorbedCents = line.lineKey === 'touristTax' && line.bucket === 'touristTax' && !isRetainedDeposit(refund.method) && refund.method !== 'internal'
+      const absorbedCents = line.lineKey === 'touristTax' && line.bucket === 'touristTax' && !isRetainedDeposit(refund.method)
         ? absorbedOnRefund(database, reservationId, Math.round(round2(line.amountTtc) * 100)) : 0;
       const lineInfo = insertLine().run({
         refundId,

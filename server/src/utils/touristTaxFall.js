@@ -78,18 +78,24 @@ function declaredCents(totalCents, nights, freed) {
   return nights > 0 ? Math.round(totalCents * ((nights - free) / nights)) : totalCents;
 }
 
-/** What the refunds gave back on the books and what the zero-money entries settled, in cents (book scope: the caisse interne is off the books). */
+/**
+ * What the refunds gave back on the books and what the zero-money entries settled, in cents (book scope: the caisse interne is off the books).
+ * `refundedAllCents` is the commune's reading of the same refunds, every means counted: what a refund « Taxe de séjour » made in the caisse interne
+ * gave back too (round 4 tourist-tax-e5: the over-collection exists whatever the method, only the books follow their own scope).
+ */
 function booksReading(db, reservationId) {
   const id = Number(reservationId);
   let refundedBookCents = 0;
+  let refundedAllCents = 0;
   try {
     refundedBookCents = cents(db.prepare(`SELECT ${refundLinesTotalSql('journal', 'book', "rl.bucket = 'touristTax'", '?')} AS total`).get(id).total);
-  } catch { refundedBookCents = 0; }
+    refundedAllCents = cents(db.prepare(`SELECT ${refundLinesTotalSql('commune', 'withCash', "rl.bucket = 'touristTax'", '?')} AS total`).get(id).total);
+  } catch { refundedBookCents = 0; refundedAllCents = 0; }
   let fallBookedCents = 0;
   if (hasFallTable(db)) {
     fallBookedCents = Number(db.prepare('SELECT COALESCE(SUM(amountCents), 0) AS total FROM tourist_tax_fall_entries WHERE reservationId = ?').get(id).total || 0);
   }
-  return { refundedBookCents, fallBookedCents };
+  return { refundedBookCents, refundedAllCents, fallBookedCents };
 }
 
 /** Everything the journal and the declaration read of a stay's tax: total, nights, what the refunds freed and gave back, what a zero-money entry settled. */

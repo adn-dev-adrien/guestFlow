@@ -56,8 +56,8 @@ function fallRidesALaterEntry(row) {
 }
 
 /**
- * The over-collection a refund « Taxe de séjour » made now can give back, in cents: what the entries hold (refunds already made counted, falls
- * settled by a zero-money entry NOT counted: the refund undoes those) above the tax the stay declares.
+ * The over-collection a refund « Taxe de séjour » made now can give back, in cents: what the entries hold (refunds already made counted, in every
+ * means, the caisse interne too; falls settled by a zero-money entry NOT counted: the refund undoes those) above the tax the stay declares.
  */
 function overCollectionCents(db, reservationId) {
   const row = one(db, 'SELECT * FROM reservations WHERE id = ?', reservationId);
@@ -66,7 +66,7 @@ function overCollectionCents(db, reservationId) {
   if (!reading) return 0;
   const held = collectedCents(db, row);
   if (held == null) return 0;
-  return Math.max(0, held - reading.refundedBookCents - reading.declaredCents);
+  return Math.max(0, held - reading.refundedAllCents - reading.declaredCents);
 }
 
 /**
