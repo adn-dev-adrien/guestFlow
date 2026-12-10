@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Invitation d'agenda du séjour</title>
+<meta name="claude:search" content="Maquette interactive d'un mail de confirmation de séjour avec son invitation d'agenda jointe. On change la langue, le logement et les heures d'arrivée et de départ, et l'aperçu du mail, de la semaine d'agenda et du fichier .ics suit. Des questions à choix multiple tranchent la forme de l'événement, le rappel, l'annulation et le texte, avec un bouton pour copier les choix.">
+
+<style>
+/* Même grammaire que la maquette de la séance (2026-12-07) : tokens Maison, police système, Georgia pour l'en-tête de lettre. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#F8F5EF,#1B1D19);--paper:light-dark(#FFFFFF,#24271F);--ink:light-dark(#27251F,#ECE8DD);
+  --muted:light-dark(#6E6A5E,#A9A493);--line:light-dark(#E4DFD3,#3A3D33);--fir:light-dark(#2F5D46,#8CC4A6);
+  --firbg:#2F5D46;--honey:#C99038;--soft:light-dark(#EEF3EF,#22302A);
+  --err:light-dark(#A8433A,#E59A90);--errsoft:light-dark(#F7E7E4,#3A2522);
+  --land:light-dark(#E3EADF,#26302A);--road:light-dark(#FFFFFF,#3B4237);--wood:light-dark(#C9D8C3,#2E3D33)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,52px) max(5vw,16px);max-width:1240px;margin:0 auto}
+.band+.band{padding-top:0}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.08;margin:0 0 10px;text-wrap:balance;font-weight:650;letter-spacing:-.01em}
+h2{font-size:21px;line-height:1.2;margin:0 0 12px;font-weight:650}
+.lead{max-width:70ch;color:var(--muted);margin:0}
+.done{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0;padding:0;list-style:none}
+.done li{font-size:13px;background:var(--soft);color:var(--fir);border-radius:999px;padding:5px 12px}
+.grid{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:28px;align-items:start}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}.main{order:-1}}
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:18px}
+.ctl{margin:0 0 16px}.ctl:last-child{margin:0}
+.lab{display:block;font-size:13px;color:var(--muted);margin:0 0 6px}
+.seg{display:flex;gap:4px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:3px}
+.seg button{flex:1;min-height:40px;border:0;border-radius:8px;background:none;color:var(--ink);font:inherit;font-size:14px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--firbg);color:#fff}
+button:focus-visible,input:focus-visible,label.opt:focus-within,a:focus-visible{outline:2px solid var(--fir);outline-offset:2px}
+input[type=text]{width:100%;min-height:44px;font:inherit;font-size:16px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink)}
+input.bad{border-color:var(--err);background:var(--errsoft)}
+.err{color:var(--err);font-size:13px;margin:6px 0 0}
+.check{display:flex;gap:10px;align-items:center;min-height:44px;cursor:pointer;font-size:15px}
+.check input{width:20px;height:20px;accent-color:var(--fir);flex:none}
+.hint{font-size:13px;color:var(--muted);margin:6px 0 0}
+.client{background:var(--paper);border:1px solid var(--line);border-radius:12px;overflow:hidden;box-shadow:0 12px 32px -18px rgba(39,37,31,.3)}
+.hdr{padding:14px 18px;border-bottom:1px solid var(--line);font-size:14px;display:grid;gap:2px}
+.hdr .s{font-size:17px;font-weight:650;margin-top:4px}
+.inv{margin:14px 18px 0;border:1px solid var(--line);border-radius:10px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;padding:14px;align-items:start}
+.day{width:56px;text-align:center;border-radius:8px;overflow:hidden;border:1px solid var(--line)}
+.day b{display:block;background:var(--firbg);color:#fff;font-size:11px;padding:2px 0;font-weight:600}
+.day span{display:block;font-size:24px;font-weight:650;padding:2px 0 4px}
+.inv h4{margin:0;font-size:16px}.inv p{margin:2px 0 0;font-size:14px;color:var(--muted)}
+.rsvp{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.rsvp span{font-size:13px;border:1px solid var(--line);border-radius:999px;padding:5px 12px}
+.rsvp span:first-child{border-color:var(--fir);color:var(--fir);font-weight:600}
+.att{margin:10px 18px 0;font-size:13px;color:var(--muted)}
+.att b{color:var(--ink);font-weight:600}
+.letterbg{background:var(--bg);padding:clamp(12px,3vw,28px);margin-top:14px}
+.letter{max-width:560px;margin:0 auto;background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:clamp(20px,4vw,36px);line-height:1.6;transition:opacity .18s ease}
+.letter.fade{opacity:.35}
+.lhead{text-align:center;margin:0 0 22px}
+.lhead h3{margin:0;font-family:Georgia,"Times New Roman",serif;font-size:21px;font-weight:400;letter-spacing:.08em;text-transform:uppercase}
+.lhead i{display:block;width:56px;height:2px;margin:14px auto 0;background:var(--honey)}
+.letter p{margin:0 0 16px}
+.letter ul{margin:0 0 16px;padding-left:20px}.letter li{margin:0 0 4px}
+.letter a{color:var(--fir);overflow-wrap:anywhere}
+.letter .new{background:var(--soft);border-radius:4px;padding:0 3px}
+.week{background:var(--paper);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:0 0 18px}
+.wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.wk .dh{padding:8px 6px;font-size:12px;color:var(--muted);text-align:center;border-bottom:1px solid var(--line)}
+.wk .dh b{display:block;font-size:18px;color:var(--ink);font-weight:600}
+.lane{position:relative;height:84px;border-bottom:1px solid var(--line)}
+.lane .cell{position:absolute;top:0;bottom:0;border-left:1px solid var(--line)}
+.bar{position:absolute;height:26px;border-radius:6px;background:var(--firbg);color:#fff;font-size:12px;padding:4px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:left .25s ease,width .25s ease}
+.bar.soft{background:var(--soft);color:var(--fir);border:1px solid var(--fir)}
+.wknote{font-size:13px;color:var(--muted);padding:8px 12px;margin:0}
+.cal{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);background:var(--paper);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+@media(max-width:760px){.cal{grid-template-columns:minmax(0,1fr)}}
+.ev{padding:20px;border-left:4px solid var(--fir)}
+.ev h3{margin:0 0 4px;font-size:22px;line-height:1.2}
+.ev .when{margin:0 0 14px;color:var(--muted)}
+.row{display:grid;grid-template-columns:22px minmax(0,1fr);gap:10px;margin:0 0 12px;font-size:15px}
+.row svg{width:18px;height:18px;margin-top:3px;fill:none;stroke:var(--muted);stroke-width:1.8}
+.notes{white-space:pre-line;font-size:14px;background:var(--bg);border-radius:8px;padding:10px 12px;overflow-wrap:anywhere}
+.map{position:relative;min-height:260px}.map svg{position:absolute;inset:0;width:100%;height:100%}
+.maplab{position:absolute;left:12px;bottom:12px;right:12px;background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:13px}
+.maplab b{display:block;font-size:14px}
+.acts{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:14px}
+.btn{min-height:44px;padding:0 18px;border:0;border-radius:10px;background:var(--firbg);color:#fff;font:inherit;font-weight:600;cursor:pointer}
+details{margin-top:12px}summary{cursor:pointer;font-size:14px;color:var(--fir);min-height:32px}
+pre{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:14px;font-size:12.5px;white-space:pre-wrap;overflow-wrap:anywhere;margin:10px 0 0}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+@media(max-width:800px){.cols{grid-template-columns:minmax(0,1fr)}}
+.cols ul{margin:0;padding-left:18px}.cols li{margin:0 0 6px}
+.arch{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:6px}
+@media(max-width:800px){.arch{grid-template-columns:minmax(0,1fr)}}
+.arch div{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:14px}
+.arch div.core{grid-column:1/-1;border-color:var(--fir);background:var(--soft)}
+.arch code{font-size:13px;font-weight:600}
+.q{border-top:1px solid var(--line);padding:18px 0}.q:first-child{border-top:0}
+.q h3{font-size:16px;margin:0 0 4px;font-weight:650}.q .why{font-size:14px;color:var(--muted);margin:0 0 10px;max-width:72ch}
+label.opt{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:10px;margin:0 0 8px;cursor:pointer;background:var(--paper)}
+label.opt input{margin-top:4px;width:18px;height:18px;accent-color:var(--fir);flex:none}
+label.opt:has(input:checked){border-color:var(--fir);background:var(--soft)}
+.opt small{display:block;color:var(--muted);font-size:13px}
+.rec{font-size:12px;color:var(--fir);font-weight:600;margin-left:6px;white-space:nowrap}
+.dlg{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:20px;max-width:480px;box-shadow:0 18px 40px -20px rgba(39,37,31,.35)}
+.dlg h3{margin:0 0 8px;font-size:19px}.dlg p{margin:0 0 12px;color:var(--muted)}
+.dlg .acts{justify-content:flex-end}.btn.red{background:#A8433A}.btn.ghost{background:none;color:var(--ink);border:1px solid var(--line)}
+.ok{font-size:14px;color:var(--fir);margin:0}
+@media(max-width:600px){.dlg .acts{flex-direction:column-reverse;align-items:stretch}}
+@media(prefers-reduced-motion:reduce){.letter,.bar{transition:none}}
+</style>
+</head>
+<body>
+<div class="band">
+  <h1>La confirmation de séjour, avec son invitation d'agenda</h1>
+  <p class="lead">Comme pour le bain : le mail de confirmation du séjour porte une invitation. Un clic l'ajoute à l'agenda du client, de l'arrivée au départ, avec l'adresse, l'épingle, le temps de trajet sur iPhone et un rappel. Le code de l'invitation devient commun au bain et au séjour : un seul constructeur, chacun ne décrit que son événement.</p>
+  <ul class="done"><li>Un bloc de l'arrivée au départ</li><li>Pas de rappel</li><li>Texte de la confirmation inchangé</li><li>L'annulation retire l'événement, séjour et bain</li><li>Même identifiant au « Renvoyer » : mise à jour, pas de doublon</li><li>Aucun réglage nouveau</li><li>L'invitation du bain inchangée</li></ul>
+</div>
+
+<div class="band">
+  <div class="grid">
+    <div class="panel" aria-label="Réglages de l'aperçu">
+      <div class="ctl"><span class="lab">Langue</span>
+        <div class="seg" data-k="lang"><button data-v="fr" aria-pressed="true">Français</button><button data-v="en" aria-pressed="false">English</button></div></div>
+      <div class="ctl"><span class="lab">Logement</span>
+        <div class="seg" data-k="prop"><button data-v="granja" aria-pressed="true">La Granja</button><button data-v="ailleurs" aria-pressed="false">Ailleurs</button></div>
+        <p class="hint">« Ailleurs » : un logement dont l'adresse d'arrivée n'est pas celle de la maison. Il garde son adresse, sans l'épingle GPS de la maison.</p></div>
+      <div class="ctl"><label class="lab" for="cin">Arrivée à partir de</label>
+        <input id="cin" type="text" value="16:00" inputmode="numeric" autocomplete="off">
+        <p class="err" id="cinErr" role="alert"></p></div>
+      <div class="ctl"><label class="lab" for="cout">Départ avant</label>
+        <input id="cout" type="text" value="11:00" inputmode="numeric" autocomplete="off">
+        <p class="err" id="coutErr" role="alert"></p>
+        <p class="hint">Heures de la fiche, sinon celles du logement. Sans heure, pas d'invitation : la fiche ne dit pas quand.</p></div>
+      <div class="ctl"><label class="check"><input type="checkbox" id="app" checked> Le séjour a une appli séjour</label></div>
+      <p class="hint">Données d'exemple : du vendredi 18 au lundi 21 décembre 2026, prix indicatif.</p>
+    </div>
+
+    <div class="main">
+      <div class="client" aria-live="polite">
+        <div class="hdr"><span><b>Domaine Solio</b> · à camille.martin@exemple.fr</span><span class="s" id="subj"></span></div>
+        <div class="inv" id="inv"></div>
+        <p class="att" id="att"></p>
+        <div class="letterbg"><div class="letter" id="letter"></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="band">
+  <h2>Dans l'agenda du client</h2>
+  <div class="week" aria-label="Semaine dans l'agenda">
+    <div class="wk" id="wkh"></div>
+    <div class="lane" id="lane"></div>
+    <p class="wknote" id="wknote"></p>
+  </div>
+  <div class="cal">
+    <div class="ev" id="ev"></div>
+    <div class="map" aria-label="Lieu de l'événement">
+      <svg viewBox="0 0 400 260" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <rect width="400" height="260" fill="var(--land)"/>
+        <path d="M-10 70 C90 40 150 120 240 100 S380 40 420 70 L420 -10 L-10 -10Z" fill="var(--wood)"/>
+        <path d="M-10 220 C80 180 160 230 250 190 S360 150 420 170 L420 270 L-10 270Z" fill="var(--wood)" opacity=".7"/>
+        <path d="M-10 160 C70 150 120 120 200 128 S330 170 420 140" stroke="var(--road)" stroke-width="9" fill="none" stroke-linecap="round"/>
+        <path d="M200 128 C205 110 215 100 224 92" stroke="var(--road)" stroke-width="5" fill="none" stroke-linecap="round"/>
+        <g id="pin"><ellipse cx="224" cy="96" rx="14" ry="5" fill="#000" opacity=".15"/>
+        <path d="M224 94 C224 94 206 72 206 60 a18 18 0 0 1 36 0 C242 72 224 94 224 94Z" fill="#A8433A"/>
+        <circle cx="224" cy="60" r="6.5" fill="#fff"/></g>
+      </svg>
+      <div class="maplab" id="maplab"></div>
+    </div>
+  </div>
+  <div class="acts"><button class="btn" id="dl">Ouvrir l'invitation (.ics)</button><span class="hint" id="dlHint" style="margin:0">Depuis la version locale dans Safari, le fichier s'ouvre dans Calendrier : c'est le vrai test.</span></div>
+  <details><summary>Voir le fichier d'invitation</summary><pre id="ics"></pre></details>
+</div>
+
+<div class="band">
+  <h2>Le composant commun</h2>
+  <p class="lead">Aujourd'hui tout vit dans l'invitation du bain. On en sort la mécanique, et chaque usage ne fait que décrire son événement.</p>
+  <div class="arch">
+    <div class="core"><code>calendarInvitation</code> — nouveau, commun : format agenda, fuseau de Paris, échappement et pliage, adresse et épingle, temps de trajet, rappel la veille, organisateur et invité, identifiant et numéro de version. Ne sait rien du bain ni du séjour.</div>
+    <div><code>sessionInvitation</code> — le bain : titre, « Dans votre sac », horaires de la séance. Sortie identique à aujourd'hui, ses tests ne bougent pas.</div>
+    <div><code>stayInvitation</code> — nouveau, le séjour : titre, arrivée et départ, adresse d'arrivée, lien de l'appli séjour.</div>
+    <div>Branché sur les quatre chemins d'envoi de la confirmation : paiement en ligne, passe de la séquence, « Emails à envoyer », envoi et « Renvoyer » depuis la fiche.</div>
+  </div>
+</div>
+
+<div class="band">
+  <div class="cols">
+    <div><h2>Ce qu'on fait</h2><ul>
+      <li>Une invitation jointe au mail « Confirmation » du séjour, dans la langue du mail.</li>
+      <li>Titre « Séjour à la Granja · Domaine Solio », de l'heure d'arrivée à l'heure de départ.</li>
+      <li>Adresse d'arrivée du logement ; épingle et temps de trajet quand c'est l'adresse de la maison.</li>
+      <li>Notes : arrivée, départ, adresse, itinéraire, appli séjour, téléphone.</li>
+      <li>Un seul constructeur d'invitation pour le bain et le séjour.</li></ul></div>
+    <div><h2>Ce qu'on ne fait pas</h2><ul>
+      <li>Pas d'invitation dans les J-7, J-2, J-1 ni les autres mails.</li>
+      <li>Pas de mise à jour automatique si les dates changent : « Renvoyer » la confirmation déplace l'événement.</li>
+      <li>Pas de position GPS par logement.</li>
+      <li>Rien pour les séjours des plateformes : la confirmation ne leur part pas.</li></ul></div>
+    <div><h2>Le risque</h2><ul>
+      <li>Des dates modifiées après la confirmation laissent un événement faux dans l'agenda du client tant qu'on ne renvoie pas.</li>
+      <li>Comme pour le bain, Gmail envoie une réponse automatique à la boîte de la maison quand le client accepte.</li>
+      <li>Le bain passe par le nouveau code commun : sa suite de tests doit rester verte à l'octet près.</li></ul></div>
+  </div>
+</div>
+
+<div class="band">
+  <h2>Quand on annule</h2>
+  <p class="lead">Séjour : le mail « Annulation » existant, coché dans la fenêtre d'annulation comme aujourd'hui, retire l'événement, à condition qu'une confirmation soit partie. Son texte ne bouge pas. Bain : aucun mail n'existe ; la suppression d'une séance confirmée propose une case, décochée, qui envoie un nouveau mail « Annulation de séance ».</p>
+  <div class="grid" style="margin-top:18px">
+    <div class="panel" aria-label="Réglages de l'annulation">
+      <div class="ctl"><span class="lab">La séance a reçu sa confirmation par mail</span>
+        <div class="seg" data-k="sent"><button data-v="yes" aria-pressed="true">Oui</button><button data-v="no" aria-pressed="false">Non</button></div>
+        <p class="hint">Sans confirmation envoyée, rien dans l'agenda du client : la case n'apparaît pas.</p></div>
+      <div class="ctl"><button class="btn" id="reset" type="button" style="width:100%">Rouvrir la fenêtre</button></div>
+    </div>
+    <div class="main">
+      <div class="dlg" id="dlg"></div>
+      <div class="client" id="cmail" style="margin-top:18px"></div>
+    </div>
+  </div>
+</div>
+
+<div class="band">
+  <h2>Arbitrages</h2>
+  <p class="lead" id="decided" style="margin-bottom:12px"></p>
+  <p class="lead" style="margin-bottom:8px">Il en reste un ; il change l'aperçu du mail d'annulation.</p>
+  <div id="qs"></div>
+  <div class="acts"><button class="btn" id="copyBtn">Copier mes choix</button><span id="copied" class="hint" style="margin:0" aria-live="polite"></span></div>
+  <pre id="summary"></pre>
+</div>
+
+<script>
+{
+const Q = [
+  { id: 'calsent', title: 'Mail « Annulation de séance » : une phrase sur l\'agenda ?', why: 'Apple Calendar et Outlook retirent l\'événement d\'eux-mêmes ; Gmail le montre barré « annulé ».', opts: [
+    { v: 'no', l: 'Non : « … est annulé. » suffit', s: 'Court, et vrai quelle que soit la messagerie du client.', rec: true },
+    { v: 'yes', l: 'Oui : ajouter « Nous l\'avons retirée de votre agenda. »' } ] },
+];
+const DECIDED = ['Forme de l\'événement : un bloc de l\'arrivée au départ', 'Rappel dans l\'agenda du séjour : aucun', 'Annulation : retire l\'événement, séjour et bain', 'Texte de la confirmation : inchangé'];
+const S = { lang: 'fr', prop: 'granja', cin: '16:00', cout: '11:00', app: true, shape: 'block', alarm: 'none', text: 'none', sent: 'yes', notify: false, deleted: false };
+for (const q of Q) S[q.id] = q.opts.find((o) => o.rec).v;
+
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const HOUSE = '215 Côte de Japperenard, 07290 Satillieu';
+const ELSE = '4 place du Marché, 07290 Satillieu';
+const LAT = 45.1615892, LNG = 4.6299588;
+const PHONE = '06 15 73 93 37';
+const APP = 'https://sejour.domainesolio.com/s/7KQ2';
+const CGV = 'https://domainesolio.com/conditions-generales/?v=3';
+const addr = () => S.prop === 'granja' ? HOUSE : ELSE;
+const geo = () => S.prop === 'granja';
+const route = () => geo() ? `https://www.google.com/maps/dir/?api=1&destination=${LAT},${LNG}&travelmode=driving` : 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(ELSE) + '&travelmode=driving';
+const name = () => S.prop === 'granja' ? { fr: 'à la Granja', en: 'at La Granja', p: 'La Granja', slug: 'la-granja' } : { fr: 'à la Maison du bourg', en: 'at the Maison du bourg', p: 'Maison du bourg', slug: 'maison-du-bourg' };
+const hFr = (t) => { const [h, m] = t.split(':'); return `${Number(h)} h${m !== '00' ? ' ' + m : ''}`; };
+const hEn = (t) => { const [h, m] = t.split(':').map(Number); const s = h >= 12 ? 'pm' : 'am'; const hh = h % 12 || 12; return `${hh}${m ? ':' + String(m).padStart(2, '0') : ''} ${s}`; };
+const hr = (t) => S.lang === 'en' ? hEn(t) : hFr(t);
+
+function mail() {
+  const en = S.lang === 'en', n = name();
+  const L = [en ? 'Hello Camille,' : 'Bonjour Camille,', '',
+    en ? `Thank you for your trust. Your stay ${n.en} is confirmed: we look forward to welcoming you on Friday 18 December.` : `Merci pour votre confiance. Votre séjour ${n.fr} est confirmé : nous vous attendons le vendredi 18 décembre.`, '',
+    en ? 'Your stay:' : 'Votre séjour :',
+    en ? '- Booking no.: 2026-0412' : '- N° de réservation : 2026-0412',
+    en ? `- Accommodation: ${n.p}` : `- Logement : ${n.p}`,
+    en ? '- Guests: 2 adults' : '- Voyageurs : 2 adultes',
+    en ? `- Arrival: Friday 18 December from ${hr(S.cin)}` : `- Arrivée : le vendredi 18 décembre à partir de ${hr(S.cin)}`,
+    en ? `- Departure: Monday 21 December before ${hr(S.cout)}` : `- Départ : le lundi 21 décembre avant ${hr(S.cout)}`,
+    en ? '- Amount of the stay: €540.00' : '- Montant du séjour : 540,00 €', ''];
+  if (S.text === 'add') L.push('§' + (en ? 'The invitation attached adds your stay to your calendar in one click.' : 'L\'invitation jointe ajoute votre séjour à votre agenda en un clic.'), '');
+  L.push(en ? `You can find the terms and conditions of your stay here at any time: ${CGV}` : `Vous retrouverez à tout moment les conditions générales de votre séjour ici : ${CGV}`, '',
+    en ? `A question in the meantime? Simply reply to this email, or call us on ${PHONE}.` : `Une question d'ici là ? Répondez simplement à ce mail, ou appelez-nous au ${PHONE}.`, '',
+    en ? 'See you very soon,' : 'À très bientôt,', 'Domaine Solio');
+  return { subject: en ? `Your stay ${n.en} is confirmed` : `Votre séjour ${n.fr} est confirmé`, text: L.join('\n') };
+}
+
+function event() {
+  const en = S.lang === 'en', n = name();
+  const title = en ? `Stay ${n.en} · Domaine Solio` : `Séjour ${n.fr} · Domaine Solio`;
+  const notes = [en ? `Arrival on Friday 18 December from ${hr(S.cin)}.` : `Arrivée le vendredi 18 décembre à partir de ${hr(S.cin)}.`,
+    en ? `Departure on Monday 21 December before ${hr(S.cout)}.` : `Départ le lundi 21 décembre avant ${hr(S.cout)}.`, '',
+    `${en ? 'Address: ' : 'Adresse : '}${addr()}`, `${en ? 'Directions: ' : 'Itinéraire : '}${route()}`,
+    ...(S.app ? [`${en ? 'Your stay app: ' : 'Votre appli séjour : '}${APP}`] : []),
+    `${en ? 'A question or something unexpected: ' : 'Une question ou un imprévu : '}${PHONE}`].join('\n');
+  const alarm = { eve: en ? 'The day before at 6 pm' : 'La veille à 18 h', morning: en ? 'On the day at 9 am' : 'Le jour même à 9 h', none: '' }[S.alarm];
+  const when = S.shape === 'allday' ? (en ? 'Friday 18 to Monday 21 December 2026, all day' : 'du vendredi 18 au lundi 21 décembre 2026, journées entières')
+    : S.shape === 'two' ? (en ? `Arrival Friday 18 December, ${hr(S.cin)} · departure Monday 21 December, ${hr(S.cout)}` : `Arrivée vendredi 18 décembre, ${hr(S.cin)} · départ lundi 21 décembre, ${hr(S.cout)}`)
+    : (en ? `From Friday 18 December, ${hr(S.cin)} to Monday 21 December, ${hr(S.cout)}` : `du vendredi 18 décembre, ${hr(S.cin)}, au lundi 21 décembre, ${hr(S.cout)}`);
+  return { title, notes, alarm, when, en, file: `${en ? 'stay' : 'sejour'}-${n.slug}-2026-12-18.ics` };
+}
+
+const icsEsc = (s) => String(s).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\n/g, '\\n');
+function fold(line) { const b = new TextEncoder(); if (b.encode(line).length <= 75) return line; const out = []; let cur = ''; for (const ch of line) { if (b.encode(cur + ch).length > (out.length ? 74 : 75)) { out.push(cur); cur = ''; } cur += ch; } out.push(cur); return out.join('\r\n '); }
+const plus1h = (t, d) => { const [h, m] = t.split(':').map(Number); const x = Math.min(23, Math.max(0, h + d)); return `${String(x).padStart(2, '0')}${String(m).padStart(2, '0')}00`; };
+function ics() {
+  const e = event(), c = S.cin.replace(':', '') + '00', o = S.cout.replace(':', '') + '00';
+  const head = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//GuestFlow//Stay//' + (e.en ? 'EN' : 'FR'), 'CALSCALE:GREGORIAN', 'METHOD:REQUEST',
+    'BEGIN:VTIMEZONE', 'TZID:Europe/Paris', 'BEGIN:STANDARD', 'DTSTART:19701025T030000', 'RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU', 'TZOFFSETFROM:+0200', 'TZOFFSETTO:+0100', 'TZNAME:CET', 'END:STANDARD',
+    'BEGIN:DAYLIGHT', 'DTSTART:19700329T020000', 'RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU', 'TZOFFSETFROM:+0100', 'TZOFFSETTO:+0200', 'TZNAME:CEST', 'END:DAYLIGHT', 'END:VTIMEZONE'];
+  const vevent = (uid, start, end, title, alarmMin) => {
+    const L = ['BEGIN:VEVENT', `UID:${uid}@guestflow`, 'SEQUENCE:0', 'DTSTAMP:20261210T090000Z', start, end, `SUMMARY:${icsEsc(title)}`, `LOCATION:${icsEsc(addr())}`];
+    if (geo()) L.push(`GEO:${LAT};${LNG}`, `X-APPLE-STRUCTURED-LOCATION;VALUE=URI;X-ADDRESS="${HOUSE}";X-APPLE-RADIUS=100;X-TITLE="${HOUSE}":geo:${LAT},${LNG}`, 'X-APPLE-TRAVEL-ADVISORY-BEHAVIOR:AUTOMATIC');
+    L.push(`DESCRIPTION:${icsEsc(e.notes)}`, `URL:${route()}`, 'STATUS:CONFIRMED', 'TRANSP:OPAQUE',
+      'ORGANIZER;CN="Domaine Solio":mailto:contact@domainesolio.com', 'ATTENDEE;CN="Camille Martin";ROLE=REQ-PARTICIPANT;PARTSTAT=NEEDS-ACTION;RSVP=FALSE:mailto:camille.martin@exemple.fr');
+    if (alarmMin != null) L.push('BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${icsEsc(title)}`, alarmMin >= 0 ? `TRIGGER;RELATED=START:-PT${alarmMin}M` : `TRIGGER;RELATED=START:PT${-alarmMin}M`, 'END:VALARM');
+    L.push('END:VEVENT'); return L;
+  };
+  const [ch, cm] = S.cin.split(':').map(Number);
+  const startMin = ch * 60 + cm;
+  const alarmMin = S.alarm === 'eve' ? startMin + 24 * 60 - 18 * 60 : S.alarm === 'morning' ? Math.max(0, startMin - 9 * 60) : null;
+  let body;
+  if (S.shape === 'allday') body = vevent('stay-412', 'DTSTART;VALUE=DATE:20261218', 'DTEND;VALUE=DATE:20261222', e.title, S.alarm === 'none' ? null : (S.alarm === 'eve' ? 360 : -540));
+  else if (S.shape === 'two') body = [...vevent('stay-412-arrival', `DTSTART;TZID=Europe/Paris:20261218T${c}`, `DTEND;TZID=Europe/Paris:20261218T${plus1h(S.cin, 1)}`, (e.en ? 'Arrival · ' : 'Arrivée · ') + e.title, alarmMin),
+    ...vevent('stay-412-departure', `DTSTART;TZID=Europe/Paris:20261221T${plus1h(S.cout, -1)}`, `DTEND;TZID=Europe/Paris:20261221T${o}`, (e.en ? 'Departure · ' : 'Départ · ') + e.title, null)];
+  else body = vevent('stay-412', `DTSTART;TZID=Europe/Paris:20261218T${c}`, `DTEND;TZID=Europe/Paris:20261221T${o}`, e.title, alarmMin);
+  return [...head, ...body, 'END:VCALENDAR'].map(fold).join('\r\n') + '\r\n';
+}
+
+const BUL = /^\s*-\s+(.*\S)\s*$/;
+const LNK = /(https?:\/\/[^\s<>"]+)|((?:0[1-9])(?:[\s.]\d{2}){4})/g;
+const inl = (s) => { let o = '', last = 0; for (const m of s.matchAll(LNK)) { o += esc(s.slice(last, m.index)); o += m[1] ? `<a href="${esc(m[1])}">${esc(m[1])}</a>` : `<a href="tel:${m[2].replace(/\s/g, '')}" style="white-space:nowrap">${esc(m[2])}</a>`; last = m.index + m[0].length; } return o + esc(s.slice(last)); };
+function render(text) {
+  return text.split(/\n\s*\n/).map((b) => {
+    const lines = b.split('\n').filter((l) => l.trim());
+    const head = lines.filter((l) => !BUL.test(l)), items = lines.filter((l) => BUL.test(l));
+    const p = head.map((l) => l.startsWith('§') ? `<span class="new">${inl(l.slice(1))}</span>` : inl(l)).join('<br>');
+    return (p ? `<p>${p}</p>` : '') + (items.length ? `<ul>${items.map((l) => `<li>${inl(BUL.exec(l)[1])}</li>`).join('')}</ul>` : '');
+  }).join('');
+}
+
+const DAYS = [['jeu.', 'Thu', 17], ['ven.', 'Fri', 18], ['sam.', 'Sat', 19], ['dim.', 'Sun', 20], ['lun.', 'Mon', 21], ['mar.', 'Tue', 22], ['mer.', 'Wed', 23]];
+const pct = (dayIdx, t) => { const [h, m] = t.split(':').map(Number); return ((dayIdx + (h + m / 60) / 24) / 7) * 100; };
+function drawWeek(e) {
+  const en = e.en;
+  document.getElementById('wkh').innerHTML = DAYS.map(([f, g, d]) => `<div class="dh">${en ? g : f}<b>${d}</b></div>`).join('');
+  const cells = DAYS.map((_, i) => `<div class="cell" style="left:${(i / 7) * 100}%;width:${100 / 7}%"></div>`).join('');
+  let bars, note;
+  if (S.shape === 'two') {
+    bars = `<div class="bar" style="top:12px;left:calc(${pct(1, '00:00')}% + 3px);width:calc(${100 / 7}% - 6px)">${hr(S.cin)} ${en ? 'Arrival' : 'Arrivée'}</div>`
+      + `<div class="bar" style="top:46px;left:calc(${pct(4, '00:00')}% + 3px);width:calc(${100 / 7}% - 6px)">${hr(S.cout)} ${en ? 'Departure' : 'Départ'}</div>`;
+    note = en ? 'Two short events; the nights in between stay free in the calendar.' : 'Deux petits événements ; les nuits entre les deux restent libres dans l\'agenda.';
+  } else if (S.shape === 'allday') {
+    bars = `<div class="bar soft" style="top:12px;left:calc(${pct(1, '00:00')}% + 3px);width:calc(${(4 / 7) * 100}% - 6px)">${esc(e.title)}</div>`;
+    note = en ? 'All-day lane, Friday to Monday: no time in the box.' : 'Bandeau « journée entière » du vendredi au lundi : aucune heure dans la case.';
+  } else {
+    const l = pct(1, S.cin), r = pct(4, S.cout);
+    bars = `<div class="bar" style="top:12px;left:${l}%;width:${r - l}%">${hr(S.cin)} ${esc(e.title)}</div>`;
+    note = en ? `One block, from ${hr(S.cin)} on Friday to ${hr(S.cout)} on Monday.` : `Un bloc, du vendredi ${hr(S.cin)} au lundi ${hr(S.cout)}.`;
+  }
+  document.getElementById('lane').innerHTML = cells + bars;
+  document.getElementById('wknote').textContent = note;
+}
+
+const PIN = '<svg viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>';
+const BELL = '<svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg>';
+const NOTE = '<svg viewBox="0 0 24 24"><path d="M5 4h14v16H5z"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>';
+const CAR = '<svg viewBox="0 0 24 24"><path d="M4 15l2-6h12l2 6v4H4z"/><circle cx="8" cy="17" r="1.5"/><circle cx="16" cy="17" r="1.5"/></svg>';
+const letter = document.getElementById('letter');
+function draw() {
+  const m = mail(), e = event(), en = e.en;
+  document.getElementById('subj').textContent = m.subject;
+  letter.innerHTML = '<div class="lhead"><h3>Domaine Solio</h3><i></i></div>' + render(m.text);
+  document.getElementById('inv').innerHTML = `<div class="day"><b>${en ? 'DEC' : 'DÉC.'}</b><span>18</span></div><div><h4>${esc(e.title)}</h4><p>${esc(e.when)}</p><p>${esc(addr())}</p>`
+    + `<div class="rsvp">${en ? '<span>Yes</span><span>Maybe</span><span>No</span>' : '<span>Oui</span><span>Peut-être</span><span>Non</span>'}</div></div>`;
+  document.getElementById('att').innerHTML = `${en ? 'Attachment' : 'Pièce jointe'} : <b>${esc(e.file)}</b>`;
+  document.getElementById('ev').innerHTML = `<h3>${esc(e.title)}</h3><p class="when">${esc(e.when)}</p>`
+    + `<div class="row">${PIN}<div>${esc(addr())}<br><a href="${esc(route())}" style="color:var(--fir)">${en ? 'Directions' : 'Itinéraire'}</a></div></div>`
+    + (geo() && S.shape !== 'allday' ? `<div class="row">${CAR}<div>${en ? 'Time to leave: 1 h 10 from Lyon, alert when it is time to go' : 'Temps de trajet : 1 h 10 depuis Lyon, alerte au moment de partir'}</div></div>` : '')
+    + (e.alarm ? `<div class="row">${BELL}<div>${en ? 'Alert' : 'Alerte'} : ${esc(e.alarm)}</div></div>` : '')
+    + `<div class="row">${NOTE}<div class="notes">${inl(e.notes).replace(/\n/g, '<br>')}</div></div>`;
+  document.getElementById('pin').style.display = '';
+  document.getElementById('maplab').innerHTML = geo()
+    ? `<b>${esc(HOUSE)}</b>${LAT}, ${LNG} · ${en ? 'exact pin, travel time shown' : 'épingle exacte, temps de trajet affiché'}`
+    : `<b>${esc(ELSE)}</b>${en ? 'Pin placed by the calendar from the address' : 'Épingle placée par l\'agenda à partir de l\'adresse'}`;
+  drawWeek(e);
+  drawCancel();
+  document.getElementById('ics').textContent = ics();
+  document.getElementById('summary').textContent = ['Invitation d\'agenda — mes choix (2) :', ...Q.map((q) => `- ${q.title} : ${q.opts.find((x) => x.v === S[q.id]).l}`)].join('\n');
+}
+function redraw() { letter.classList.add('fade'); requestAnimationFrame(() => { draw(); requestAnimationFrame(() => letter.classList.remove('fade')); }); }
+
+document.getElementById('qs').innerHTML = Q.map((q) => `<div class="q"><h3>${esc(q.title)}</h3><p class="why">${esc(q.why)}</p>${q.opts.map((o) =>
+  `<label class="opt"><input type="radio" name="${q.id}" value="${o.v}"${S[q.id] === o.v ? ' checked' : ''}><span>${esc(o.l)}${o.rec ? '<span class="rec">Recommandé</span>' : ''}${o.s ? `<small>${esc(o.s)}</small>` : ''}</span></label>`).join('')}</div>`).join('');
+document.getElementById('qs').addEventListener('change', (e) => { if (e.target.name) { S[e.target.name] = e.target.value; redraw(); } });
+document.querySelectorAll('.seg').forEach((seg) => seg.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return;
+  S[seg.dataset.k] = b.dataset.v; seg.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); redraw(); }));
+const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
+for (const [id, key] of [['cin', 'cin'], ['cout', 'cout']]) {
+  const el = document.getElementById(id), err = document.getElementById(id + 'Err');
+  el.addEventListener('input', () => {
+    if (!TIME.test(el.value.trim())) { el.classList.add('bad'); err.textContent = 'Heure invalide : saisir « HH:MM », par exemple 16:00. Sans heure, le mail part sans invitation.'; return; }
+    el.classList.remove('bad'); err.textContent = ''; S[key] = el.value.trim(); draw(); });
+}
+document.getElementById('app').addEventListener('change', (e) => { S.app = e.target.checked; redraw(); });
+document.getElementById('dl').addEventListener('click', () => {
+  try { const url = URL.createObjectURL(new Blob([ics()], { type: 'text/calendar;charset=utf-8' })); const a = document.createElement('a'); a.href = url; a.download = event().file; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000);
+    document.getElementById('dlHint').textContent = 'Fichier envoyé au navigateur. S\'il ne s\'ouvre pas ici, ouvre la version locale dans Safari.'; }
+  catch { document.getElementById('dlHint').textContent = 'Téléchargement refusé ici : ouvre la version locale dans Safari.'; } });
+document.getElementById('copyBtn').addEventListener('click', async () => { const c = document.getElementById('copied');
+  try { await navigator.clipboard.writeText(document.getElementById('summary').textContent); c.textContent = 'Copié. Colle-le dans la conversation.'; } catch { c.textContent = 'Copie refusée : sélectionne le texte ci-dessous.'; } });
+
+function cancelMail() {
+  const en = S.lang === 'en';
+  const L = [en ? 'Hello Camille,' : 'Bonjour Camille,', '',
+    (en ? 'Your nordic bath on Saturday 12 December, from 6 pm to 8 pm, is cancelled.' : 'Votre bain nordique du samedi 12 décembre, de 18 h à 20 h, est annulé.')
+      + (S.calsent === 'yes' ? (en ? ' We have removed it from your calendar.' : ' Nous l\'avons retirée de votre agenda.') : ''), '',
+    en ? `A question? Simply reply to this email, or call us on ${PHONE}.` : `Une question ? Répondez simplement à ce mail, ou appelez-nous au ${PHONE}.`, '',
+    en ? 'See you very soon,' : 'À très bientôt,', 'Domaine Solio'];
+  return { subject: en ? 'Your nordic bath on Saturday 12 December is cancelled' : 'Votre bain nordique du samedi 12 décembre est annulé', text: L.join('\n') };
+}
+function drawCancel() {
+  const dlg = document.getElementById('dlg'), cm = document.getElementById('cmail');
+  if (S.deleted) {
+    dlg.innerHTML = `<p class="ok">Séance supprimée.${S.notify && S.sent === 'yes' ? ' Le client est prévenu.' : ''}</p>`;
+  } else {
+    const box = S.sent === 'yes' ? `<label class="check"><input type="checkbox" id="notify"${S.notify ? ' checked' : ''}> Prévenir le client par email</label>` : '';
+    dlg.innerHTML = `<h3>Supprimer la réservation ?</h3><p>La réservation quitte le planning.</p>${box}<div class="acts"><button class="btn ghost" type="button">Annuler</button><button class="btn red" id="del" type="button">Supprimer</button></div>`;
+    const n = document.getElementById('notify'); if (n) n.addEventListener('change', (e) => { S.notify = e.target.checked; drawCancel(); });
+    document.getElementById('del').addEventListener('click', () => { S.deleted = true; drawCancel(); });
+  }
+  const show = S.sent === 'yes' && S.notify;
+  cm.style.display = show ? '' : 'none';
+  if (show) {
+    const m = cancelMail(), en = S.lang === 'en';
+    cm.innerHTML = `<div class="hdr"><span><b>Domaine Solio</b> · à camille.martin@exemple.fr</span><span class="s">${esc(m.subject)}</span></div>`
+      + `<div class="inv"><div class="day"><b>${en ? 'DEC' : 'DÉC.'}</b><span>12</span></div><div><h4 style="text-decoration:line-through">${en ? 'Nordic bath · Domaine Solio' : 'Bain nordique · Domaine Solio'}</h4><p>${en ? 'Cancelled — removed from the calendar' : 'Annulé — retiré de l\'agenda'}</p></div></div>`
+      + `<div class="letterbg"><div class="letter"><div class="lhead"><h3>Domaine Solio</h3><i></i></div>${render(m.text)}</div></div>`;
+  }
+  document.getElementById('decided').textContent = 'Déjà tranché : ' + DECIDED.join(' · ') + '.';
+}
+document.getElementById('reset').addEventListener('click', () => { S.deleted = false; drawCancel(); });
+draw();
+}
+</script>
+</body>
+</html>
