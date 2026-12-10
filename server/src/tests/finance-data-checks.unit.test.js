@@ -70,7 +70,7 @@ test('rule 2: every check is in the payload, in panel order, with its severity a
   const data = panel(t, id);
   assert.deepEqual(data.checks.map((c) => [c.key, c.severity]), [
     ['tourist-tax-missing', 'fix'], ['tourist-tax-undeclared', 'fix'], ['platform-payment-missing', 'check'], ['guest-name-missing', 'check'],
-    ['tourist-tax-missing-accepted', 'info'],
+    ['devis-channel', 'check'], ['tourist-tax-missing-accepted', 'info'],
   ]);
   for (const c of data.checks) {
     assert.equal(typeof c.label, 'string');

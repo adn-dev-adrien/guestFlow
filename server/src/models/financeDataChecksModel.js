@@ -160,6 +160,24 @@ function createDataChecksModel(database, finance) {
     return shape.buildCheck('guest-name-missing', items);
   }
 
+  // D-L2-7 (devis-extras-parity-and-price-lock rule 23) — a devis is direct and nothing else: any devis still stored on another channel is listed (the boot migration leaves none).
+  function devisChannel(ctx) {
+    const items = database.prepare(`
+      SELECT r.id, r.platform, r.startDate, r.endDate, p.name AS propertyName, c.firstName, c.lastName
+        FROM reservations r
+        JOIN properties p ON p.id = r.propertyId
+        LEFT JOIN clients c ON c.id = r.clientId
+       WHERE r.kind = 'devis' AND LOWER(TRIM(COALESCE(r.platform, 'direct'))) NOT IN ('', 'direct')
+         ${ctx.propertyId != null ? 'AND r.propertyId = ?' : ''}
+       ORDER BY r.startDate, r.id
+    `).all(...(ctx.propertyId != null ? [ctx.propertyId] : [])).map((devis) => ({
+      devisId: Number(devis.id),
+      label: shape.stayLabel({ ...devis, id: devis.id, reservationNumber: `Devis #${devis.id}` }, { year: yearOf(ctx), withGuest: !isPlaceholderClient(devis) }),
+      detail: `Canal : ${platformDisplayName(devis.platform)}`,
+    }));
+    return shape.buildCheck('devis-channel', items);
+  }
+
   function getDataChecks(params = {}) {
     const ctx = context(params);
     if (!ctx.ok) return ctx;
@@ -169,6 +187,7 @@ function createDataChecksModel(database, finance) {
       touristTaxUndeclared(ctx),
       platformPaymentMissing(ctx, stays),
       guestNameMissing(ctx, stays),
+      devisChannel(ctx),
     ]);
     const { key, label, from, to } = ctx.exercise;
     return {

@@ -34,18 +34,17 @@ function convert(startIn, platform) {
   return { devis, rid: converted.data.reservationId };
 }
 
-test('R35-RES-L1 — an OTA devis converted then switched to direct takes the direct rule, not the devis validity date', async () => {
+test('R35-RES-L1 + rule 23 (D-L2-7) — a legacy OTA devis converts as the direct sale it is read as: the promise of a direct devis (rule 22), on a direct stay', async () => {
   const { devis, rid } = convert(130, 'booking');
-  assert.deepEqual(pick(devis), { depositAmount: 0, balanceDueDate: inDays(100) }, 'an OTA devis: rule 7 stay-relative date');
-  assert.deepEqual(pick(rowOf(rid)), { depositAmount: 0, balanceDueDate: inDays(100) }, 'its conversion');
-  const fresh = await f.liveQuote(null, { propertyId: 3, startDate: inDays(130), endDate: inDays(132) });
-  assert.equal(fresh.balanceDueDate, inDays(100), 'a direct stay on the same dates');
-  const live = await f.liveQuote(rid, { platform: 'direct' });
-  assert.equal(live.balanceDueDate, inDays(100), 'the live quote once switched to direct');
-  assert.notEqual(live.balanceDueDate, devis.validUntil);
-  const saved = await f.save(rid, { platform: 'direct', adults: 3 });
+  const stay = rowOf(rid);
+  assert.equal(stay.platform, 'direct', 'a devis is direct and nothing else');
+  assert.equal(devis.platform, 'booking', 'the row read before the conversion is the legacy one');
+  const validUntil = rowOf(devis.id).validUntil;
+  assert.equal(Number(stay.depositAmount), 0);
+  assert.equal(stay.balanceDueDate, validUntil, 'a direct devis owing one payment hands its date to the stay');
+  const saved = await f.save(rid, { adults: 3 });
   assert.equal(saved.statusCode, 200, JSON.stringify(saved.body));
-  assert.equal(rowOf(rid).balanceDueDate, inDays(100), 'the save once switched to direct');
+  assert.equal(rowOf(rid).balanceDueDate, validUntil);
 });
 
 test('R35-RES-L1 — a direct devis still hands its promise to the stay (rule 22 unchanged)', async () => {

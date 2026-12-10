@@ -1,5 +1,5 @@
 // specs/devis/devis-extras-parity-and-price-lock.md rule 23 — a devis is always a direct sale: its fiche offers no « Plateforme » channel,
-// and a legacy devis stored on a platform is read and saved as direct (the server refuses a platform body with DEVIS_DIRECT_ONLY).
+// and the channel the server sends is the channel it saves back (D-L2-7: the server normalizes a legacy devis to direct at boot and refuses any other channel with DEVIS_DIRECT_ONLY; the client rewrites nothing).
 import React from 'react';
 import { vi } from 'vitest';
 import { screen, waitFor, fireEvent } from '@testing-library/react';
@@ -56,7 +56,7 @@ test('rule 23 — a devis fiche has no « Plateforme » channel to choose', asyn
   expect(screen.queryByText('Plateforme', { selector: 'h2, h3, h6' })).not.toBeInTheDocument();
 });
 
-test('rule 23 — a legacy devis stored on a platform saves as direct, so the server accepts it', async () => {
+test('rule 23 (D-L2-7) — the loaded channel is saved back as is: the client no longer rewrites it', async () => {
   openPage('/reservations/new?mode=devis&devisId=77');
   const notes = await screen.findByLabelText(/^Notes/i);
   await new Promise((resolve) => { setTimeout(resolve, 100); });
@@ -65,5 +65,5 @@ test('rule 23 — a legacy devis stored on a platform saves as direct, so the se
   await waitFor(() => expect(save).toBeEnabled());
   fireEvent.click(save);
   await waitFor(() => expect(api.updateDevis).toHaveBeenCalledTimes(1));
-  expect(api.updateDevis.mock.calls[0][1].platform).toBe('direct');
+  expect(api.updateDevis.mock.calls[0][1].platform).toBe('booking');
 });
