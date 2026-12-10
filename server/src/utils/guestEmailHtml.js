@@ -231,10 +231,10 @@ function renderForSettings({ text, subject, settings, lang, logo }) {
 /**
  * The message a guest email sends: the rendered text untouched, plus its HTML alternative with the company
  * logos as inline attachments (`cid:`). The logos are read here, so the call is async.
- * `attachments` are the message's own files (a PDF), sent after the logos.
+ * `attachments` are the message's own files (a PDF), sent after the logos. `icalEvent` is a calendar invitation (`utils/stayInvitation`), sent with the mail as it is.
  * @param {{ to?: string, subject: string, text: string, settings?: object, lang?: string, attachments?: object[] }} input
  */
-async function guestEmailMessage({ to, subject, text, settings = {}, lang = 'fr', attachments: files = [] }) {
+async function guestEmailMessage({ to, subject, text, settings = {}, lang = 'fr', attachments: files = [], icalEvent = null }) {
   const day = await emailLogoPng(settings && settings.companyLogoPath);
   const night = day ? await emailLogoPng(settings && settings.companyLogoDarkPath) : null;
   const logo = day ? {
@@ -250,6 +250,7 @@ async function guestEmailMessage({ to, subject, text, settings = {}, lang = 'fr'
     text,
     html: renderForSettings({ text, subject, settings, lang, logo }),
     ...(attachments.length ? { attachments } : {}),
+    ...(icalEvent ? { icalEvent } : {}),
   };
 }
 

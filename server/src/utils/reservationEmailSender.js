@@ -20,6 +20,7 @@ const { guestEmailMessage } = require('./guestEmailHtml');
 const { emailAmount } = require('./emailMoney');
 const { formatMomentLong } = require('./dateFr');
 const { notDepartureCharge } = require('./departureChargeLines');
+const { stayCalendarPartFor } = require('./stayInvitation');
 
 // `installment` (the plan context of utils/installmentPlan.requestContext) and `occurrenceKey` make this the
 // request of ONE installment (specs/payments/direct-installments.md rules 19-21). `onAccepted(logRow)` runs in the transaction
@@ -96,7 +97,8 @@ async function sendReservationTemplateEmail({ database, templatesModel, logModel
   let accepted = false;
   try {
     const svc = emailServiceFactory(settingsModel.decryptedSmtpSettings());
-    await svc.send(await guestEmailMessage({ to, subject, text: body, settings, lang, attachments }));
+    const icalEvent = stayCalendarPartFor({ database, logModel, stableKey, reservationId: reservation.id, lang, vars: merged.vars, settings, to });
+    await svc.send(await guestEmailMessage({ to, subject, text: body, settings, lang, attachments, icalEvent }));
     accepted = true;
     const record = () => {
       const logged = logModel.insert({

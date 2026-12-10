@@ -360,6 +360,8 @@ function register(ctx) {
   ctx.mail.onResend('voucher-receipt', (args) => api().resend.receipt(args));
   ctx.mail.onResend('voucher-link', (args) => api().resend.link(args));
   ctx.mail.onResend('voucher-use', (args) => api().useService.resendConfirmation(args));
+  // specs/emails/stay-confirmation-calendar-invitation.md rules 9-10 — the notice of a cancelled « Mon bain » session: sent through here from the deletion of its booking, and by « Renvoyer ».
+  ctx.mail.onResend('voucher-use-cancellation', (args) => api().useService.sendCancellation(args));
   ctx.mail.onResend(INVOICE_MAIL_KIND, (args) => api().invoiceMail.resend(args));
   // specs/accounting/online-sale-invoices.md rule 14 — the invoice of the voucher a payment link paid, so the provider joins its PDF to the credits.
   ctx.saleInvoices((args) => (tableHasRows(ctx.db) ? api().invoicing.invoiceOfLink(args) : null));

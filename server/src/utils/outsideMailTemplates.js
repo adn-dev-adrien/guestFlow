@@ -2,7 +2,7 @@
  * The e-mails a customer gets from no stay (specs/emails/outside-stay-email-log.md rules 16-20): stored templates like every other e-mail, rendered by the core
  * from the facts a plugin (or the core) hands it. The plugin computes — one variable per fact, ready to print — and never writes a sentence.
  *
- *   OUTSIDE_STAY_TEMPLATE_KEYS                          the six templates of the section « Bain et bons cadeaux »
+ *   OUTSIDE_STAY_TEMPLATE_KEYS                          the seven templates of the section « Bain et bons cadeaux »
  *   AUTOMATIC_KEYS                                      the three that answer the customer's own action and leave by themselves (rule 22)
  *   renderOutsideMail(template, { lang, vars, flags, onEnglishMissing, settings }) → { subject, text, lang, englishMissing, vars, flags }
  *       `vars` / `flags` of the answer are the merged ones the text was rendered with (the house's, then the caller's): the calendar invitation reads the same facts as the mail.
@@ -25,8 +25,9 @@ const VOUCHER_RECEIPT = 'voucher_receipt';
 const VOUCHER_LINK = 'voucher_payment_link';
 const VISIT_LINK = 'visit_payment_request';
 const OUTSIDE_INVOICE = 'outside_invoice';
+const SESSION_CANCELLATION = 'session_cancellation_notice';
 
-const OUTSIDE_STAY_TEMPLATE_KEYS = Object.freeze([SESSION_BOOKING, VOUCHER_USE, VOUCHER_RECEIPT, VOUCHER_LINK, VISIT_LINK, OUTSIDE_INVOICE]);
+const OUTSIDE_STAY_TEMPLATE_KEYS = Object.freeze([SESSION_BOOKING, VOUCHER_USE, SESSION_CANCELLATION, VOUCHER_RECEIPT, VOUCHER_LINK, VISIT_LINK, OUTSIDE_INVOICE]);
 const AUTOMATIC_KEYS = Object.freeze([SESSION_BOOKING, VOUCHER_USE, VOUCHER_RECEIPT]);
 
 /**
@@ -70,5 +71,5 @@ function renderOutsideMail(template, {
 }
 
 module.exports = {
-  OUTSIDE_STAY_TEMPLATE_KEYS, AUTOMATIC_KEYS, SESSION_BOOKING, VOUCHER_USE, VOUCHER_RECEIPT, VOUCHER_LINK, VISIT_LINK, OUTSIDE_INVOICE, renderOutsideMail, houseVars,
+  OUTSIDE_STAY_TEMPLATE_KEYS, AUTOMATIC_KEYS, SESSION_BOOKING, VOUCHER_USE, SESSION_CANCELLATION, VOUCHER_RECEIPT, VOUCHER_LINK, VISIT_LINK, OUTSIDE_INVOICE, renderOutsideMail, houseVars,
 };

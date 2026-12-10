@@ -20,6 +20,7 @@
  *   history({ limit, offset, reservationId?, templateId?, status? }) → { rows, total }
  *   latestForMailKey(mailKey) → the newest row of one message of no stay, or null (specs/emails/outside-stay-email-log.md rule 4)
  *   sentCountForMailKey(mailKey) → how many rows of that message were sent (the calendar invitation's SEQUENCE)
+ *   sentCountFor(templateId, reservationId) → how many `sent` rows of that template this stay has (the stay invitation's SEQUENCE, and « was a confirmation sent »)
  */
 
 const { todayIso: localTodayIso } = require('../utils/localDate');
@@ -93,6 +94,11 @@ function buildModel(database) {
   function sentCountForMailKey(mailKey) {
     if (!HAS_OUTSIDE || !mailKey) return 0;
     return Number(database.prepare("SELECT COUNT(*) AS n FROM email_log WHERE mailKey = ? AND status = 'sent'").get(String(mailKey)).n);
+  }
+
+  // specs/emails/stay-confirmation-calendar-invitation.md rules 5 and 8 — every occurrence of the template counts, a failed or skipped row does not.
+  function sentCountFor(templateId, reservationId) {
+    return Number(database.prepare("SELECT COUNT(*) AS n FROM email_log WHERE templateId = ? AND reservationId = ? AND status = 'sent'").get(Number(templateId), Number(reservationId)).n);
   }
 
   function insert(payload) {
@@ -427,6 +433,7 @@ function buildModel(database) {
     history,
     latestForMailKey,
     sentCountForMailKey,
+    sentCountFor,
     purgeRealizedStays,
     findById,
     lastSentAt,
