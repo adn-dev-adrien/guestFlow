@@ -197,6 +197,12 @@ guest was quoted holds for as long as the quote is valid.
     **Client (2026-12-10):** the devis fiche (`mode=devis`) hides the « Plateforme » card, like a composed fiche
     (multi-property-stays rule 4), and reads a legacy devis stored on a platform as `direct`, so its next save sends
     `direct` and the server accepts it instead of a dead-end 400. Test `ReservationPage.devis-direct-only.test.jsx`.
+    **Three more paths (2026-12-10, round 3 finance-devis-d1):** « Créer un devis » from a fiche on a platform
+    (`devisPrefillForm` sets `platform: 'direct'` and drops the platform statement figures), « Prolonger »
+    (`extensionPayload`, and the schedule its preview shows) and a website request on a devis
+    (`updateFromPublicRequest`) all go out as `direct` for a stored channel that names a platform
+    (`devisChannelOf`); a channel that counts as direct is kept. Tests `devisPrefill.direct-only.test.js`,
+    `devis-legacy-platform-direct.unit.test.js`.
 
 **Edge cases:**
 

@@ -113,6 +113,12 @@ function devisChannelRefusal(payload) {
   return null;
 }
 
+// A devis is read as direct (rule 23): a channel stored before the rule that names a platform goes out as `direct`
+// on the saves the server builds itself (« Prolonger », a website request); a channel that counts as direct is kept.
+function devisChannelOf(platform) {
+  return platform != null && platform !== '' && !isDirectChannel(platform) ? 'direct' : platform;
+}
+
 function createModel(database) {
   // Whether the `reservations` table carries the bilingual-PDF language column at model build
   // time. Pre-existing test DBs that build their own minimal schema may omit it — when absent
@@ -640,6 +646,7 @@ function createModel(database) {
     const today = todayIso();
     return {
       ...engineInputFromPersistedDevis(full),
+      platform: devisChannelOf(full.platform),
       clientId: existing.clientId,
       status: existing.devisStatus,
       singleBeds: existing.singleBeds, doubleBeds: existing.doubleBeds, babyBeds: existing.babyBeds,
@@ -696,11 +703,11 @@ function createModel(database) {
         current: {
           validUntil: current.validUntil,
           totalTtc: roundMoney(Number(existing.finalPrice || 0) + Number(existing.touristTaxTotal || 0)),
-          schedule: scheduleLines({ ...current, platform: existing.platform }),
+          schedule: scheduleLines({ ...current, platform: devisChannelOf(existing.platform) }),
         },
         next: {
           totalTtc: roundMoney(Number(quote.finalPrice || 0) + Number(quote.touristTaxTotal || 0)),
-          schedule: scheduleLines({ ...quote, platform: existing.platform }),
+          schedule: scheduleLines({ ...quote, platform: devisChannelOf(existing.platform) }),
         },
       },
     };
@@ -1337,7 +1344,7 @@ function createModel(database) {
       ...prepared,
       refreshPricingToCurrent: true,
       status,
-      platform: existing.platform,
+      platform: devisChannelOf(existing.platform),
       singleBeds: existing.singleBeds,
       doubleBeds: existing.doubleBeds,
       notes,
