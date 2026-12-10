@@ -2477,6 +2477,9 @@ db.prepare("UPDATE repair_amounts SET label = 'Plomb manquant' WHERE repairKey =
   // Rule 20 — what the declared row held of the addition, written at the tick. NULL: ticked before this
   // column, the date test still decides.
   if (!rcols.includes('touristTaxDeclaredWithAddedAmount')) db.exec('ALTER TABLE reservations ADD COLUMN touristTaxDeclaredWithAddedAmount REAL');
+  // specs/tourist-tax/tourist-tax-declared-checkbox.md rule 26 (D-L2-8) — the row the tick told the commune (JSON: persons, nights, rate, amount, and the
+  // gross tax of the stay at that moment), so a tax that changes afterwards never reads as declared. NULL: ticked before, read as it always was.
+  if (!rcols.includes('touristTaxDeclaredRow')) db.exec('ALTER TABLE reservations ADD COLUMN touristTaxDeclaredRow TEXT');
   // Rule 22 — stamped in the statement that flips complementPaid, whatever the payment path.
   db.exec(`
     CREATE TRIGGER IF NOT EXISTS reservations_clear_added_guests_declared

@@ -715,7 +715,7 @@ function createAccountingOutput({ accountPlan }) {
     const ttc = round2(Number(row.endOfStayComplementAmount || 0));
     if (ttc <= 0) return null;
     const { options, resources } = splitEndOfStayDetail(row.endOfStayComplementDetail, ttc);
-    // Rule 13ter — the tax that fell below what the solde and the collected complement booked is booked here, as the NEXT entry of the stay: the
+    // Rule 18 — the tax that fell below what the solde and the collected complement booked is booked here, as the NEXT entry of the stay: the
     // money it collected (netted of the fall inside the amount) is revenue, the fall a debit of the tax account.
     const taxFall = taxFallAtEndOfStay(row, perLineData);
     const buckets = [
@@ -740,7 +740,7 @@ function createAccountingOutput({ accountPlan }) {
     };
   }
 
-  // Rule 13ter — what the stay's tax fell below the tax its frozen entries hold (the paid solde's contribs and the collected complement's split): a
+  // Rule 18 — what the stay's tax fell below the tax its frozen entries hold (the paid solde's contribs and the collected complement's split): a
   // negative amount, 0 when nothing fell or when an entry is still live (a live entry follows the stay on its own, nothing to true up).
   function taxFallAtEndOfStay(row, perLineData) {
     if (!perLineData || Number(row.complementPaid || 0) !== 1) return 0;

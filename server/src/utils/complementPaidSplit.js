@@ -51,7 +51,7 @@ function complementTaxCents(db, row, lines, amountCents) {
     return rest < 0 ? rest : Math.min(rest, amountCents);
   }
   const frozen = soldeFrozenTax(row, lines);
-  // Rule 13ter — the tax that fell below what the paid solde collected is a negative part: the complement books the fall on 46710000.
+  // Rule 18 — the tax that fell below what the paid solde collected is a negative part: the complement books the fall on 46710000.
   const rest = frozen != null ? total - frozen : cents(row.touristTaxAddedGuestsAmount);
   return rest < 0 ? rest : Math.min(rest, amountCents);
 }
