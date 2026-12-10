@@ -45,8 +45,8 @@ const KIEFFER_TX = '01a23031-0a08-7b7a-8b54-bc6ab9098d5c';
 // ---- the signed call ---------------------------------------------------------------------------------------------
 
 const guard = (env = ENV, now = T0) => buildRequireSignedConnector({
-  keyEnv: 'ACCOUNTING_API_KEY', secretEnv: 'ACCOUNTING_SIGNING_SECRET', timestampHeader: 'x-accounting-timestamp', signatureHeader: 'x-accounting-signature',
-  now: () => now, env,
+  readSecrets: (vars) => ({ key: vars.ACCOUNTING_API_KEY, secret: vars.ACCOUNTING_SIGNING_SECRET }),
+  timestampHeader: 'x-accounting-timestamp', signatureHeader: 'x-accounting-signature', now: () => now, env,
 });
 
 const sign = (url, { timestamp = T0, secret = SECRET, method = 'GET' } = {}) => crypto.createHmac('sha256', secret)
@@ -119,7 +119,7 @@ test('the site key and the gate key never open this route', async () => {
 
 test('the secrets are read on each call, never cached', async () => {
   const env = { ...ENV };
-  const middleware = buildRequireSignedConnector({ keyEnv: 'ACCOUNTING_API_KEY', secretEnv: 'ACCOUNTING_SIGNING_SECRET', timestampHeader: 'x-accounting-timestamp', signatureHeader: 'x-accounting-signature', now: () => T0, env });
+  const middleware = buildRequireSignedConnector({ readSecrets: (vars) => ({ key: vars.ACCOUNTING_API_KEY, secret: vars.ACCOUNTING_SIGNING_SECRET }), timestampHeader: 'x-accounting-timestamp', signatureHeader: 'x-accounting-signature', now: () => T0, env });
   const req = { method: 'GET', originalUrl: URL_NOV, get: (n) => headersFor(URL_NOV)[n.toLowerCase()] };
   const answers = [];
   const res = { status(c) { answers.push(c); return this; }, json() { return this; } };

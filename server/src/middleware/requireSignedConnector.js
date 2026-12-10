@@ -2,7 +2,7 @@ const crypto = require('crypto');
 
 /**
  * Generic guard for a signed connector: a bearer key plus an HMAC over the request, with freshness.
- * Built from the names of the environment variables and of the two headers, so each connector keeps
+ * Built from a reader of its two secrets and the names of the two headers, so each connector keeps
  * its own secrets (gate keys, accounting receipts…) while sharing one implementation.
  *
  * Two factors, and they do not protect against the same thing:
@@ -15,7 +15,8 @@ const crypto = require('crypto');
  * Fail closed: with either secret missing or empty, everything is refused. Secrets are read from
  * `env` on each call, never cached.
  *
- * Options: { keyEnv, secretEnv, timestampHeader, signatureHeader, now = Date.now, env = process.env }
+ * Options: { readSecrets, timestampHeader, signatureHeader, now = Date.now, env = process.env }
+ * `readSecrets(env) → { key, secret }` names its variables itself (`env.GATE_API_KEY`), so the test isolation sees each one by name.
  */
 
 const FRESHNESS_MS = 2 * 60 * 1000;
@@ -54,16 +55,16 @@ function unauthenticated(res) {
 }
 
 function buildRequireSignedConnector({
-  keyEnv,
-  secretEnv,
+  readSecrets,
   timestampHeader,
   signatureHeader,
   now = () => Date.now(),
   env = process.env,
 }) {
   return function requireSignedConnector(req, res, next) {
-    const key = String(env[keyEnv] || '').trim();
-    const secret = String(env[secretEnv] || '').trim();
+    const secrets = readSecrets(env);
+    const key = String(secrets.key || '').trim();
+    const secret = String(secrets.secret || '').trim();
     if (!key || !secret) return unauthenticated(res);
 
     const provided = extractKey(req);

@@ -10,8 +10,7 @@ const { buildRequireSignedConnector, canonicalString } = sdk.middleware.signedCo
  */
 function buildRequireGateConnector({ now, env } = {}) {
   return buildRequireSignedConnector({
-    keyEnv: 'GATE_API_KEY',
-    secretEnv: 'GATE_SIGNING_SECRET',
+    readSecrets: (env) => ({ key: env.GATE_API_KEY, secret: env.GATE_SIGNING_SECRET }),
     timestampHeader: 'x-gate-timestamp',
     signatureHeader: 'x-gate-signature',
     now,

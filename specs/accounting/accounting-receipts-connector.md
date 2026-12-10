@@ -191,7 +191,7 @@ month's sales credited later. With that statement, the accountant no longer has 
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `middleware/` | `requireSignedConnector.js` | C | Generic signed-connector guard: key + HMAC over `canonicalString` + freshness. Built with the env names and header names, fail closed. `canonicalString` moves here unchanged. |
+| `middleware/` | `requireSignedConnector.js` | C | Generic signed-connector guard: key + HMAC over `canonicalString` + freshness. Built with a `readSecrets(env)` reader (each binding names its own variables, so the test isolation sees them by name) and the header names, fail closed. `canonicalString` moves here unchanged. |
 | `plugins/gate-access/` | `requireConnector.js` | T | Becomes a thin binding of the generic guard (`GATE_*`, `X-Gate-*`); same exports, its pinned vectors unchanged |
 | `plugins/sdk/` | `createContext.js` | T | `mount(path, router, { public: true })` also accepts `/connector/` prefixes; new `ctx.accountingJournal(provider)` |
 | `plugins/sdk/` | `index.js`, `coreServices.js`, `registry.js` | T | `sdk.middleware.signedConnector` (the generic guard, reachable by plugins), `ctx.core.accountingJournal()` (the live provider or null) |

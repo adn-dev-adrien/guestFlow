@@ -68,7 +68,8 @@ function buildReceiptsConnector({ db, settings }) {
   return buildConnectorRouter({
     limiter: sdk.middleware.publicApiLimiter,
     requireConnector: buildRequireSignedConnector({
-      keyEnv: 'ACCOUNTING_API_KEY', secretEnv: 'ACCOUNTING_SIGNING_SECRET', timestampHeader: 'x-accounting-timestamp', signatureHeader: 'x-accounting-signature',
+      readSecrets: (env) => ({ key: env.ACCOUNTING_API_KEY, secret: env.ACCOUNTING_SIGNING_SECRET }),
+      timestampHeader: 'x-accounting-timestamp', signatureHeader: 'x-accounting-signature',
     }),
     read: (month) => createReceiptsExportReader({ db, settings, core, journal: () => sdk.core.accountingJournal() }).read(month),
   });
