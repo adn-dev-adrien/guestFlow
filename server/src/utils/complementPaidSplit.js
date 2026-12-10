@@ -42,7 +42,8 @@ function allLines(db, perLine) {
 function soldeFrozenTax(row, lines) {
   if (Number(row.balancePaid || 0) !== 1 || row.touristTaxSoldeContribTtc == null || row.accommodationSoldeContribTtc == null) return null;
   const captured = nz(row.accommodationSoldeContribTtc) + nz(row.touristTaxSoldeContribTtc) + lines.reduce((sum, line) => sum + nz(line.soldeContribTtc), 0);
-  if (Math.abs(cents(captured) - cents(row.balanceAmount)) > RESIDUE_TOLERANCE_CENTS) return null;
+  // One-sided, as accountingOutput `soldeCaptureMatches` (round 4 third pass, accounting-export-e1): a solde that grew after its payment keeps the tax it froze.
+  if (cents(captured) - cents(row.balanceAmount) > RESIDUE_TOLERANCE_CENTS) return null;
   return cents(nz(row.touristTaxAcompteContribTtc) + nz(row.touristTaxSoldeContribTtc));
 }
 

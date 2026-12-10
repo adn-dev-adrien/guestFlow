@@ -18,8 +18,7 @@ const CONTRIB_RESIDUE_TOLERANCE_TTC = 0.02;
 // Tax TTC for a given encaissement kind, read from the per-bucket capture columns. Returns 0
 // when the tax was either routed to complement (and this kind isn't 'complement') or
 // already-captured-as-zero (e.g. collectedOnArrival path).
-// Whether the solde's captured contribs describe the solde as stored: their sum is the encaissement by
-// the capture's conservation invariant. A row whose stored solde no longer matches them (an older shape
+// Whether the solde's captured contribs can still be read for its tax: their sum is at most the encaissement (the capture's conservation invariant). A row whose stored solde no longer matches them (an older shape
 // reduced after payment, accounting-books-the-money-collected rule 11) has no trustworthy frozen tax.
 function soldeCaptureMatches(row, perLineData) {
   if (row.touristTaxSoldeContribTtc == null || row.accommodationSoldeContribTtc == null) return false;
@@ -28,7 +27,9 @@ function soldeCaptureMatches(row, perLineData) {
     : [];
   const captured = nz(row.accommodationSoldeContribTtc) + nz(row.touristTaxSoldeContribTtc)
     + lines.reduce((sum, l) => sum + nz(l.soldeContribTtc), 0);
-  return Math.abs(round2(captured) - round2(nz(row.balanceAmount))) <= CONTRIB_RESIDUE_TOLERANCE_TTC;
+  // Round 4 third pass (accounting-export-e1) — one-sided: a solde that grew after its payment (the statement typed after the payout, a pre-arrival line re-priced)
+  // still collected the tax its contribs froze; only a solde REDUCED below them (rule 11) has no trustworthy frozen tax.
+  return round2(captured) - round2(nz(row.balanceAmount)) <= CONTRIB_RESIDUE_TOLERANCE_TTC;
 }
 
 // Round 4 tourist-tax-e3 — the tax a paid solde captured, as the BOOKS hold it: the captured amount times the book share of the solde (0 when it was paid in

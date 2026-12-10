@@ -34,7 +34,9 @@ const { createModel: createRefundsModel } = sdk.coreModule('refundsModel');
 const { buildModel: buildCompensationsModel } = sdk.coreModule('cancellationCompensationsModel');
 const { buildModel: buildPenaltiesModel } = sdk.coreModule('platformPenaltiesModel');
 const { buildModel: buildSettlementsModel } = sdk.coreModule('paymentSettlementsModel');
-const { bookedBucketSplit, round2, netOfTtc: bookedNetOfTtc } = sdk.coreModule('legacyBucketSplit');
+const {
+  bookedBucketSplit, round2, netOfTtc: bookedNetOfTtc, computeBucketTtcsFromContribs,
+} = sdk.coreModule('legacyBucketSplit');
 const {
   create: createAccountingOutput, buildStandaloneEntry, buildPenaltyEntry, buildCompensationEntry,
 } = sdk.coreModule('accountingOutput');
@@ -269,6 +271,20 @@ function createAccountingModel(database, { settings = createAccountSettings(data
       });
   };
 
+  // The TTC each revenue bucket of the paid solde was captured with (`computeBucketTtcsFromContribs`), keyed like the entry's buckets; null while nothing was captured.
+  const frozenSoldeWeights = (reservationId, sample) => {
+    const stay = database.prepare('SELECT * FROM reservations WHERE id = ?').get(Number(reservationId));
+    if (!stay || Number(stay.balancePaid || 0) !== 1) return null;
+    const perLineData = buildPerLineData(database, stay);
+    if (!perLineData || !perLineData.hasContribs) return null;
+    const ttc = computeBucketTtcsFromContribs(stay, perLineData, 'balance', false);
+    const out = new Map();
+    for (const name of ['accommodation', 'options', 'resources']) {
+      if (Number(ttc[name]) > 0) out.set(`${name}|${Number(sample.ratePercent) || 0}`, Number(ttc[name]));
+    }
+    return out;
+  };
+
   // A settled tax fall as a journal entry. Its revenue is split the way the stay's own sales split theirs: the TTC of each revenue bucket (and rate) its sale
   // entries booked weighs the share, the cents of the largest remainder. A stay with no sale entry left books it on the accommodation at its regime's rate.
   const taxFallEntry = (row) => {
@@ -284,6 +300,10 @@ function createAccountingModel(database, { settings = createAccountSettings(data
       const key = `${bucket.name}|${Number(bucket.ratePercent) || 0}`;
       weights.set(key, (weights.get(key) || 0) + Math.max(0, (Number(bucket.ht) || 0) + (Number(bucket.vat) || 0)) * (Number(collecting.fraction) || 1));
     }
+    // Round 4 third pass (accounting-export-e1) — a solde re-cut after its payment (the statement typed after the payout, a line re-priced) weighs by the revenue split it
+    // was PAID with, the contribs frozen at its payment: the dated fall never moves when the live entry does.
+    const frozen = collecting && collecting.kind === 'balance' && collecting.buckets.length > 0 ? frozenSoldeWeights(row.reservationId, collecting.buckets[0]) : null;
+    if (frozen && frozen.size > 0) { weights.clear(); frozen.forEach((w, key) => weights.set(key, w)); }
     if ([...weights.values()].reduce((sum, w) => sum + w, 0) <= 0) {
       weights.clear();
       const regime = vatRegimeModel.forRow(database, { id: row.reservationId });
