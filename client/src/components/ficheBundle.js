@@ -7,7 +7,7 @@ export { default as ClientSectionCard } from './fiche/ClientSectionCard';
 export { default as ClientDialog } from './fiche/ClientDialog';
 export { default as AdjustedPriceBlock } from './fiche/AdjustedPriceBlock';
 export { default as PaymentLedger } from './fiche/PaymentLedger';
-export { default as HistoryPanel } from './fiche/HistoryPanel';
+export { default as HistoryPanel } from './HistoryPanel';
 export { default as MiniPlanningStrip } from './MiniPlanningStrip';
 export { default as OptionRow } from './reservation/OptionRow';
 export { default as PaymentMarkForm } from './reservation/PaymentMarkForm';

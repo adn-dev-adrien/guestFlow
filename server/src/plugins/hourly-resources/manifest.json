@@ -1,7 +1,7 @@
 {
   "id": "hourly-resources",
   "name": "Ressources à l’heure",
-  "version": "1.35.0",
+  "version": "1.36.0",
   "description": "Louer un équipement par créneau : bain nordique, sauna.",
   "icon": "hot-tub",
   "surfaces": [
@@ -17,10 +17,18 @@
   ],
   "requires": [],
   "guestflow": ">=3.18.0",
-  "sdk": "^2.72.0",
+  "sdk": "^2.73.0",
   "changelog": {
-    "1.35.0": [
+    "1.36.0": [
       "Le sas d’arrivée d’une séance accueille l’étape « QR Code de l’application « Mon bain » » proposée par l’application clients, et l’e-mail « Lien de l’application » d’une séance entre dans l’historique avec son « Renvoyer ».",
+      "Demande le SDK 2.73.0 de GuestFlow."
+    ],
+    "1.35.0": [
+      "Une séance hors séjour a toujours une fiche client, comme un séjour : même carte (langue, origine, « Hors séjour »), même fenêtre « Modifier le client », et l’e-mail du client est obligatoire (une séance passée peut encore s’enregistrer sans).",
+      "Les séances prises depuis le site, « Mon bain » ou un bon cadeau retrouvent le client par son e-mail, complètent ses champs vides et prennent le nom saisi ; la vente est à son nom, plus sur « Passage ».",
+      "Les anciennes séances sans fiche reçoivent un client à l’installation (e-mail de leur vente, sinon téléphone et nom) ; aucune facture émise n’est touchée.",
+      "L’adresse de facturation et l’e-mail du lien de paiement ne se saisissent plus sur la séance : ils sont ceux de la fiche du client.",
+      "Une adresse e-mail que la fiche client refuserait (virgule, espace) est refusée avant toute écriture, sur le site, « Mon bain » et les bons cadeaux.",
       "Demande le SDK 2.72.0 de GuestFlow."
     ],
     "1.34.6": [

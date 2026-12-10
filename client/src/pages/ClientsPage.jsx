@@ -19,6 +19,7 @@ import SearchField from '../components/SearchField';
 import GroupedList from '../components/GroupedList';
 import ClientDirectoryRow from '../components/ClientDirectoryRow';
 import ClientFormFields from '../components/ClientFormFields';
+import ClientHistorySection from '../components/ClientHistorySection';
 import ClientCleanupDialog from '../components/ClientCleanupDialog';
 import useCrudResource from '../hooks/useCrudResource';
 import useLatestRequest from '../hooks/useLatestRequest';
@@ -679,6 +680,8 @@ export default function ClientsPage() {
             ) : (
               renderReservationRows(clientReservations, handleOpenReservation)
             )}
+            <Divider sx={{ my: 3 }} />
+            <ClientHistorySection key={editId} clientId={editId} />
           </>
         )}
       </FormDialog>

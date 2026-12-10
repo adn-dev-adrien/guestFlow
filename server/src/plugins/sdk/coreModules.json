@@ -1278,5 +1278,8 @@
     "moneyText",
     "oneLineAddress",
     "sessionMailFacts"
+  ],
+  "emailAddress": [
+    "isValidEmailAddress"
   ]
 }

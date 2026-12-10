@@ -26,7 +26,7 @@ function createCalendarItemsModel(database, { now = () => new Date() } = {}) {
 
   function bookingRows(from, to) {
     return database.prepare(`
-      SELECT rb.id, rb.reservationId, rb.resourceId, rb.date, rb.startTime, rb.endTime, rb.clientName,
+      SELECT rb.id, rb.reservationId, rb.resourceId, rb.date, rb.startTime, rb.endTime,
         r.name AS resourceName,
         c.firstName, c.lastName,
         sc.firstName AS stayFirstName, sc.lastName AS stayLastName,
@@ -79,8 +79,8 @@ function createCalendarItemsModel(database, { now = () => new Date() } = {}) {
         endTime: end,
         title: row.resourceName,
         label: stay
-          ? ((row.firstName || row.lastName) ? clientName(row.firstName, row.lastName, ['Client']) : clientName(row.stayFirstName, row.stayLastName, [row.clientName, 'Client']))
-          : clientName(row.firstName, row.lastName, [row.clientName, 'Client externe']),
+          ? ((row.firstName || row.lastName) ? clientName(row.firstName, row.lastName, ['Client']) : clientName(row.stayFirstName, row.stayLastName, ['Client']))
+          : clientName(row.firstName, row.lastName, ['Client externe']),
         sublabel: stay ? row.propertyName : 'Hors séjour',
         past: isPast(row.date, end),
         path: stay ? `/reservations/${row.reservationId}` : `/passages/${row.id}`,

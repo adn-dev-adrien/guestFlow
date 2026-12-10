@@ -23,13 +23,13 @@ const bookingEvents = (events, id) => events.filter((event) => event.key.startsW
 
 test('rule 3 — an arrived outside booking gives two events on its date: an arrival at its start and a departure at its end', () => {
   f.setNow(`${DAY}T09:00:00Z`);
-  const id = f.book({ startTime: '10:00', endTime: '11:30', clientName: 'Adam', people: 2 });
+  const id = f.book({ startTime: '10:00', endTime: '11:30', people: 2 });
   arrive(id);
   const [arrival, departure] = bookingEvents(collect(), id);
   assert.deepEqual([arrival.kind, arrival.time, arrival.date, arrival.done, arrival.place], ['arrival', '10:00', DAY, true, 'Bain fictif']);
   assert.deepEqual([departure.kind, departure.time, departure.date, departure.done, departure.place], ['departure', '11:30', DAY, false, 'Bain fictif']);
   assert.equal(arrival.item.id, id);
-  assert.equal(arrival.item.displayName, 'Adam');
+  assert.equal(arrival.item.displayName, 'Client Fictif');
   assert.equal(arrival.item.party, '2 pers.');
   assert.ok(arrival.item.cardState, 'the administrator reads the payment state');
   assert.equal(arrival.slotKey, 'bath');
@@ -37,8 +37,8 @@ test('rule 3 — an arrived outside booking gives two events on its date: an arr
 
 test('rule 3 — the window is the one asked for: the 7 days are in, the day after is out', () => {
   f.setNow(`${DAY}T09:00:00Z`);
-  const inside = f.book({ date: ahead(6), clientName: 'Dans 6 jours' });
-  const outside = f.book({ date: ahead(7), clientName: 'Dans 7 jours' });
+  const inside = f.book({ date: ahead(6) });
+  const outside = f.book({ date: ahead(7) });
   arrive(inside);
   arrive(outside);
   const events = collect();
@@ -48,7 +48,7 @@ test('rule 3 — the window is the one asked for: the 7 days are in, the day aft
 
 test('rule 5 — the arrival is done once its SAS is, the departure once its SAS is', async () => {
   f.setNow(`${DAY}T10:00:00Z`);
-  const id = f.book({ clientName: 'Arrivé' });
+  const id = f.book();
   await f.call('commit', { id, body: {} });
   const [arrival, departure] = bookingEvents(collect(), id);
   assert.equal(arrival.done, true);
@@ -61,8 +61,8 @@ test('rule 5 — the arrival is done once its SAS is, the departure once its SAS
 test('rule 3 — a session running past midnight departs on the next day, and one started the day before the window departs inside it', () => {
   f.setNow(`${DAY}T09:00:00Z`);
   // The writer refuses an end before the start; such a row only comes from older data, read as departureSas.endPassed reads it.
-  const pastMidnight = (date, start, end, clientName) => {
-    const id = f.book({ date, startTime: '10:00', endTime: '11:00', clientName });
+  const pastMidnight = (date, start, end) => {
+    const id = f.book({ date, startTime: '10:00', endTime: '11:00' });
     f.db.prepare('UPDATE resource_bookings SET startTime = ?, endTime = ? WHERE id = ?').run(start, end, id);
     arrive(id);
     return id;
@@ -78,7 +78,7 @@ test('rule 3 — a session running past midnight departs on the next day, and on
 
 test('rule 3 — a booking marked absent gives no event', async () => {
   f.setNow(`${DAY}T10:00:00Z`);
-  const id = f.book({ clientName: 'Absent' });
+  const id = f.book();
   await f.call('noShow', { id });
   assert.equal(bookingEvents(collect(), id).length, 0);
 });
@@ -99,7 +99,7 @@ test('rule 3 — a session placed on a stay gives one « Séance » event at its
 
 test('rule 7 — the reception\'s events carry no payment state and the lock of the SAS; the administrator\'s carry none of the lock', () => {
   f.setNow(`${DAY}T09:00:00Z`);
-  const id = f.book({ startTime: '12:00', endTime: '13:00', clientName: 'Porte', clientPhone: '0600000000' });
+  const id = f.book({ startTime: '12:00', endTime: '13:00' });
   arrive(id);
   const reception = bookingEvents(collect({ reception: true }), id);
   assert.equal(reception.length, 2);
@@ -115,7 +115,7 @@ test('rule 7 — the reception\'s events carry no payment state and the lock of 
 
 test('rule 7 — the reception\'s lock is the stay SAS\'s window, judged on the clock it is given', () => {
   f.setNow(`${DAY}T09:00:00Z`);
-  const id = f.book({ startTime: '14:00', endTime: '15:00', clientName: 'Horloge' });
+  const id = f.book({ startTime: '14:00', endTime: '15:00' });
   const source = createDayEvents({ bookings: () => f.bookings, planningCards: () => ({ cardsInRange: () => ({}) }) });
   const later = source.list({ from: DAY, to: NEXT_DAY, reception: true }, new Date(`${NEXT_DAY}T10:00:00Z`)).find((event) => event.key === `booking-${id}-arrival`);
   assert.equal(later.item.arrivalSasLock, 'past');
@@ -123,7 +123,7 @@ test('rule 7 — the reception\'s lock is the stay SAS\'s window, judged on the 
 
 test('rule 6 — with the plugin off the bath brings no event, no error', () => {
   f.setNow(`${DAY}T09:00:00Z`);
-  f.book({ clientName: 'Fantôme' });
+  f.book();
   assert.ok(collect().length > 0);
   registry.configure({ isActive: () => false, allows: () => true });
   try {

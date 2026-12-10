@@ -28,7 +28,7 @@ function seed() {
     CREATE TABLE reservation_resources (id INTEGER PRIMARY KEY, reservationId INTEGER, resourceId INTEGER, sessions TEXT);
     CREATE TABLE resource_bookings (id INTEGER PRIMARY KEY, resourceId INTEGER, reservationId INTEGER, clientId INTEGER,
       clientName TEXT, propertyId INTEGER, date TEXT, startTime TEXT, endTime TEXT);
-    INSERT INTO clients VALUES (1, 'Jean', 'Dupont'), (2, NULL, NULL);
+    INSERT INTO clients VALUES (1, 'Jean', 'Dupont'), (2, NULL, NULL), (3, 'Madame', 'Ext');
     INSERT INTO properties VALUES (1, 'Estiva'), (2, 'Granja');
     INSERT INTO resources VALUES (1, 'Bain nordique', 1), (2, 'Sauna', 0);
     INSERT INTO reservations VALUES (10, 'reservation', 1, 1, '2030-03-01', '2030-03-08'), (11, 'quote', 1, 2, '2030-03-01', '2030-03-08'),
@@ -43,7 +43,7 @@ test('rules 1, 2, 5 — outside bookings and stay sessions are shaped, sorted, w
   db.exec(`
     INSERT INTO resource_bookings (id, resourceId, clientId, clientName, date, startTime, endTime) VALUES
       (1, 1, 1, NULL, '2030-03-05', '18:00', '19:00'),
-      (2, 1, NULL, 'Madame Ext', '2030-03-05', '15:00', '17:00'),
+      (2, 1, 3, NULL, '2030-03-05', '15:00', '17:00'),
       (3, 1, NULL, NULL, '2030-03-06', '10:00', '11:00'),
       (4, 1, 1, NULL, '2030-04-01', '10:00', '11:00');
     INSERT INTO reservation_resources (reservationId, resourceId, sessions) VALUES

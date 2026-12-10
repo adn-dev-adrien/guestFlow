@@ -62,10 +62,18 @@ const invoicing = createInvoicing({
 });
 const controller = createVisitController({ bookings: () => bookings, visits: () => visits, invoicing: () => invoicing });
 
+// The client record every outside booking has (specs/resources/outside-booking-client-record.md rule 1): one per e-mail.
+function clientOf({ firstName = 'Client', lastName = 'Fictif', email = 'client.fictif@example.test', ...rest } = {}) {
+  const known = db.prepare('SELECT id FROM clients WHERE email = ? AND lastName = ?').get(email, lastName);
+  if (known) return known.id;
+  const columns = ['firstName', 'lastName', 'email', ...Object.keys(rest)];
+  return Number(db.prepare(`INSERT INTO clients (${columns.join(', ')}) VALUES (${columns.map(() => '?').join(', ')})`).run(firstName, lastName, email, ...Object.values(rest)).lastInsertRowid);
+}
+
 // A walk-in on DAY, each on a resource of its own (one slot per resource): 10:00-11:00 by default, one day hour = 50 €.
 function book(extra = {}) {
   const out = bookings.createBooking({
-    resourceId: extra.resourceId || newResource(), date: DAY, startTime: '10:00', endTime: '11:00', clientName: 'Client fictif', ...extra,
+    resourceId: extra.resourceId || newResource(), date: DAY, startTime: '10:00', endTime: '11:00', clientId: extra.clientId || clientOf(), ...extra,
   });
   if (!out.ok) throw new Error(`book: ${out.error}`);
   return Number(out.id);
@@ -93,5 +101,5 @@ const extra = (articleId, quantity, more = {}) => ({ articleRef: `option:${artic
 const row = (id) => bookings.rawById(id);
 
 module.exports = {
-  db, now, newResource, bookings, visits, invoicing, controller, call, book, bookEvening, row, card, cash, extra, beer, lemonade, breakfast, resourceId, DAY, NEXT_DAY, setNow, setIssuer, ADMIN, RECEPTION, sales,
+  db, now, newResource, bookings, visits, invoicing, controller, call, book, bookEvening, clientOf, row, card, cash, extra, beer, lemonade, breakfast, resourceId, DAY, NEXT_DAY, setNow, setIssuer, ADMIN, RECEPTION, sales,
 };

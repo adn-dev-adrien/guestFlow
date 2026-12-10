@@ -20,7 +20,7 @@ let bookingId;
 let slot = 0;
 
 const free = () => { slot += 1; return dayAt(40 + slot); };
-const baseline = (over = {}) => ({ resourceId, date: free(), startTime: '10:00', endTime: '11:00', propertyId: String(app.ids.property), notes: '', paid: false, clientId: app.ids.client, clientName: null, clientPhone: null, displayedTotal: 30, ...over });
+const baseline = (over = {}) => ({ resourceId, date: free(), startTime: '10:00', endTime: '11:00', propertyId: String(app.ids.property), notes: '', paid: false, clientId: app.ids.client, displayedTotal: 30, ...over });
 const count = () => app.readDb('SELECT COUNT(*) AS n FROM resource_bookings')[0].n;
 
 test.before(async () => {
@@ -42,11 +42,12 @@ async function refused(method, url, body, label) {
   return res;
 }
 
-test('rule 23 — the dialog\'s payloads pass, external client and known client', async () => {
+test('rule 23 — the dialog\'s payload passes with a client, and is refused without one (outside-booking-client-record rule 1)', async () => {
   const known = await app.call(admin, 'POST', '/api/resource-bookings', baseline());
   assert.equal(known.status, 200, known.text);
-  const external = await app.call(admin, 'POST', '/api/resource-bookings', baseline({ clientId: null, clientName: 'Marie', clientPhone: '0600000000', propertyId: null, paid: true, displayedTotal: undefined }));
-  assert.equal(external.status, 200, external.text);
+  const noClient = await app.call(admin, 'POST', '/api/resource-bookings', baseline({ clientId: null }));
+  assert.equal(noClient.status, 400, noClient.text);
+  assert.equal(noClient.json.code, 'CLIENT_REQUIRED');
   const preview = await app.call(admin, 'POST', '/api/resource-bookings/preview', { resourceId, bookingId: undefined, date: free(), startTime: '10:00', endTime: '11:00', propertyId: '' });
   assert.equal(preview.status, 200, preview.text);
   const edit = await app.call(admin, 'POST', '/api/resource-bookings/preview', { resourceId, bookingId, date: free(), startTime: '10:00', endTime: '11:00', propertyId: String(app.ids.property) });
@@ -63,7 +64,7 @@ test('rule 23 — create: each wrong field is refused, nothing stored', async ()
   for (const field of ['startTime', 'endTime']) {
     for (const value of WRONG_TIME) await refused('POST', '/api/resource-bookings', baseline({ [field]: value }), `${field} ${JSON.stringify(value)}`);
   }
-  for (const field of ['clientName', 'clientPhone', 'notes']) {
+  for (const field of ['notes']) {
     for (const value of WRONG_TEXT) await refused('POST', '/api/resource-bookings', baseline({ [field]: value }), `${field} ${JSON.stringify(value)}`);
   }
   for (const value of [T, {}, [], 'x', 'true', 2, 1.5]) await refused('POST', '/api/resource-bookings', baseline({ paid: value }), `paid ${JSON.stringify(value)}`);
@@ -96,7 +97,7 @@ test('rule 23 — preview and update judge the same fields', async () => {
     }
     await refused('PUT', `/api/resource-bookings/${bookingId}`, { [field]: null }, `update ${field} null`);
   }
-  for (const field of ['notes', 'clientName', 'clientPhone']) {
+  for (const field of ['notes']) {
     for (const value of WRONG_TEXT) await refused('PUT', `/api/resource-bookings/${bookingId}`, { [field]: value }, `update ${field} ${JSON.stringify(value)}`);
   }
   for (const value of [T, {}, 'x', 2]) await refused('PUT', `/api/resource-bookings/${bookingId}`, { paid: value }, `update paid ${JSON.stringify(value)}`);

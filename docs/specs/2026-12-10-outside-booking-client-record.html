@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Séance hors séjour : une vraie fiche client, avec e-mail — spec à valider</title>
+<meta name="claude:search" content="Résumé interactif d'une spec : une séance de bain nordique hors séjour a toujours une vraie fiche client avec e-mail obligatoire. On compare la carte Client d'aujourd'hui et la carte proposée, on crée ou choisit un client et on voit les refus. Cinq arbitrages à choix multiple, un historique de fiche client à manipuler et un résumé à copier.">
+<style>
+  :root {
+    --fir: #2F5D46; --fir-dark: #214131; --honey: #C99038;
+    --paper: #F8F5EF; --white: #FFF; --ink: #27251F; --muted: #6E6A5E;
+    --divider: rgba(60,54,36,.1); --success: #3E7D54; --success-soft: rgba(62,125,84,.12);
+    --error: #A8433A; --error-soft: rgba(168,67,58,.1); --warning: #8F6A1D; --warning-soft: rgba(201,144,56,.16);
+    --info: #31556E; --info-soft: rgba(49,85,110,.1);
+    --shadow: 0 3px 16px rgba(60,54,36,.09); --r: 14px;
+    --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    --serif: "Source Serif 4", "Iowan Old Style", Georgia, serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.5 var(--sans); -webkit-text-size-adjust: 100%; }
+  main { max-width: 1240px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font: 600 1.6rem/1.2 var(--serif); margin: 0 0 4px; }
+  h2 { font: 600 1.3rem/1.25 var(--serif); margin: 0 0 12px; }
+  h3 { font: 600 1rem/1.35 var(--sans); margin: 0 0 8px; }
+  p { margin: 0 0 8px; max-width: 75ch; }
+  .muted { color: var(--muted); }
+  .small { font-size: .82rem; }
+  .card { background: var(--white); border-radius: var(--r); box-shadow: var(--shadow); padding: 16px; margin-bottom: 24px; }
+  @media (min-width: 600px) { .card { padding: 20px 24px; } main { padding: 32px 24px 80px; } }
+  .lede { margin-bottom: 24px; }
+
+  .digest { display: grid; gap: 12px; grid-template-columns: 1fr; }
+  @media (min-width: 700px) { .digest { grid-template-columns: 1fr 1fr; } }
+  .digest div { border: 1px solid var(--divider); border-radius: var(--r); padding: 12px 14px; }
+  .digest h3 { font-size: .74rem; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); }
+  .digest ul { margin: 0; padding-left: 18px; }
+  .digest li { margin-bottom: 4px; }
+
+  .controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 8px; }
+  .seg { display: inline-flex; border: 1px solid var(--divider); border-radius: 999px; padding: 3px; background: var(--paper); flex-wrap: wrap; gap: 2px; }
+  .seg button { border: 0; background: transparent; color: var(--muted); font: 500 .9rem var(--sans); padding: 0 14px; min-height: 40px; border-radius: 999px; cursor: pointer; transition: background-color .15s, color .15s; }
+  .seg button[aria-pressed="true"] { background: var(--white); color: var(--fir); font-weight: 600; box-shadow: 0 1px 2px rgba(39,37,31,.08); }
+  button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--fir); outline-offset: 2px; }
+
+  /* Page bar mock */
+  .bar { display: flex; align-items: center; gap: 8px; border: 1px solid var(--divider); border-radius: 10px; padding: 8px 10px; background: var(--white); margin: 16px 0 12px; }
+  .bar .title { font: 600 1.1rem/1.2 var(--serif); flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bar .who { font-weight: 600; font-size: .9rem; color: var(--ink); }
+  .icon-btn { min-width: 44px; min-height: 44px; border-radius: 10px; border: 1px solid var(--divider); background: var(--white); cursor: pointer; font-size: 1.05rem; color: var(--ink); }
+  .icon-btn.save { background: var(--fir); border-color: var(--fir); color: var(--white); }
+  .icon-btn.save:hover { background: var(--fir-dark); }
+
+  .panel { border: 1px solid var(--divider); border-radius: var(--r); padding: 16px; background: var(--white); max-width: 560px; }
+  .panel h2 { margin-bottom: 10px; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--divider); border-radius: 999px; padding: 0 14px; min-height: 36px; background: var(--paper); font-weight: 600; cursor: pointer; font: 600 .95rem var(--sans); color: var(--ink); }
+  .chip:hover { border-color: var(--fir); }
+  .badges { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 10px 0; }
+  .badge { display: inline-flex; align-items: center; gap: 5px; border-radius: 999px; padding: 2px 10px; font-size: .78rem; font-weight: 600; }
+  .badge.info { background: var(--info-soft); color: var(--info); }
+  .badge.neutral { background: rgba(110,106,94,.12); color: var(--muted); }
+  .badge.warning { background: var(--warning-soft); color: var(--warning); }
+  .phone { font-size: .875rem; color: var(--muted); }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+  .btn { min-height: 44px; border-radius: 10px; border: 1px solid var(--divider); background: var(--white); color: var(--fir); font: 600 .9rem var(--sans); padding: 0 16px; cursor: pointer; }
+  .btn.primary { background: var(--fir); color: var(--white); border-color: var(--fir); }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+  @media (max-width: 599px) { .actions .btn { flex: 1 1 100%; } }
+  .empty { color: var(--muted); font-size: .9rem; margin: 4px 0 8px; }
+  .alert { border-radius: 10px; padding: 10px 12px; font-size: .875rem; margin-bottom: 10px; }
+  .alert.error { background: var(--error-soft); color: var(--error); }
+  .alert.success { background: var(--success-soft); color: var(--success); }
+  .alert.warning { background: var(--warning-soft); color: var(--warning); }
+  .terms { font-size: .75rem; color: var(--muted); margin-top: 10px; }
+
+  .picker { border: 1px solid var(--divider); border-radius: 10px; margin-top: 8px; overflow: hidden; }
+  .picker .grp { font-size: .72rem; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); font-weight: 600; padding: 8px 12px 4px; background: var(--paper); }
+  .picker button { display: block; width: 100%; text-align: left; border: 0; border-top: 1px solid var(--divider); background: var(--white); padding: 10px 12px; min-height: 48px; cursor: pointer; font: inherit; color: var(--ink); }
+  .picker button:hover { background: rgba(47,93,70,.06); }
+  .picker .d { display: block; font-size: .8rem; color: var(--muted); }
+
+  /* Dialog */
+  .scrim { position: fixed; inset: 0; background: rgba(39,37,31,.35); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 10; }
+  .scrim[hidden] { display: none; }
+  .dialog { background: var(--white); border-radius: var(--r); box-shadow: 0 12px 40px rgba(39,37,31,.2); width: 100%; max-width: 520px; max-height: 92vh; overflow: auto; padding: 20px; }
+  @media (max-width: 599px) { .scrim { padding: 0; align-items: stretch; } .dialog { max-width: none; max-height: none; border-radius: 0; } }
+  .dialog h2 { margin-bottom: 14px; }
+  .grid { display: grid; gap: 12px; grid-template-columns: 1fr 1fr; }
+  .grid .full { grid-column: 1 / -1; }
+  @media (max-width: 599px) { .grid { grid-template-columns: 1fr; } }
+  .field label { display: block; font-size: .78rem; color: var(--muted); font-weight: 600; margin-bottom: 4px; }
+  .field input, .field select { width: 100%; min-height: 44px; border: 1px solid rgba(60,54,36,.25); border-radius: 10px; padding: 0 12px; font: 16px var(--sans); color: var(--ink); background: var(--white); }
+  .field.err input { border-color: var(--error); }
+  .field .help { font-size: .75rem; color: var(--muted); margin-top: 4px; }
+  .field.err .help { color: var(--error); }
+  .dlg-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+  @media (max-width: 599px) { .dlg-actions { flex-direction: column; } .dlg-actions .btn { width: 100%; } }
+
+  /* Questions */
+  .q { border: 1px solid var(--divider); border-radius: var(--r); padding: 14px 16px; margin-bottom: 12px; }
+  .q p { font-weight: 600; margin-bottom: 8px; }
+  .choice { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; min-height: 44px; cursor: pointer; }
+  .choice input { margin-top: 4px; width: 18px; height: 18px; accent-color: var(--fir); flex: none; }
+  .choice .rec { color: var(--fir); font-weight: 600; }
+  .choice small { display: block; color: var(--muted); }
+  textarea { width: 100%; min-height: 150px; border: 1px solid var(--divider); border-radius: 10px; padding: 10px; font: .85rem/1.5 ui-monospace, Menlo, monospace; background: var(--paper); color: var(--ink); }
+  .copied { margin-left: 8px; color: var(--success); font-weight: 600; }
+
+  /* Client history */
+  .hist { border: 1px solid var(--divider); border-radius: var(--r); padding: 12px 14px; margin-top: 16px; }
+  .hist-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .hist-head h3 { margin: 0; font: 600 1.1rem/1.25 var(--serif); }
+  .entry { border: 1px solid var(--divider); border-radius: 10px; padding: 8px 10px; background: #FAFAF8; margin-top: 8px; font-size: .8rem; }
+  .entry .top { display: flex; justify-content: space-between; gap: 8px; }
+  .entry .t { font-weight: 700; }
+  .entry .w { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .entry .src { color: var(--muted); }
+  .entry .chg { margin-top: 4px; }
+  .entry .chg b { font-weight: 600; }
+  .entry .chg span { color: var(--muted); overflow-wrap: anywhere; }
+  .sim { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; margin-top: 12px; }
+  .sim .field { flex: 1 1 220px; }
+  .mock-dialog { border: 1px solid var(--divider); border-radius: var(--r); padding: 16px; max-width: 560px; background: var(--white); }
+  .ro { display: grid; grid-template-columns: 8em 1fr; gap: 4px 12px; font-size: .9rem; }
+  .ro dt { color: var(--muted); } .ro dd { margin: 0; overflow-wrap: anywhere; }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Séance hors séjour : une vraie fiche client, avec e-mail</h1>
+  <p class="muted lede">Spec à valider · bain nordique · <code>specs/resources/outside-booking-client-record.md</code></p>
+
+  <section class="card">
+    <h2>En bref</h2>
+    <div class="digest">
+      <div><h3>Constat</h3><ul>
+        <li>Une séance hors séjour peut n'avoir qu'un « visiteur » : un nom et un téléphone, sans fiche client.</li>
+        <li>Le site et « Mon bain » font de même. L'e-mail saisi par le client part sur la vente, mais la séance ne l'affiche pas.</li>
+      </ul></div>
+      <div><h3>Ce qu'on propose</h3><ul>
+        <li>Toute séance hors séjour a une vraie fiche client, avec la même carte et le même dialogue qu'un logement.</li>
+        <li>L'e-mail est obligatoire pour ces séances, et le serveur refuse l'enregistrement sans lui.</li>
+        <li>Pour le site, « Mon bain » et les bons, la fiche existante est réutilisée si l'e-mail correspond, sinon une fiche est créée.</li>
+        <li>Une migration crée les fiches des anciennes séances. Elle reprend une fiche existante si l'e-mail correspond, ou à défaut si le téléphone et le nom de famille correspondent, jamais sur le nom seul.</li>
+        <li>Charlotte K. : si elle se retrouve avec deux fiches (devis en cours + séance), on les fusionne en gardant celle du devis. Quand un champ est rempli dans les deux, c'est la valeur du devis qui reste.</li>
+      </ul></div>
+      <div><h3>Ce qu'on ne fait pas</h3><ul>
+        <li>L'e-mail reste facultatif pour un séjour, un devis et la page Clients.</li>
+        <li>On ne fusionne pas les doublons déjà présents.</li>
+        <li>On ne supprime pas tout de suite les anciennes colonnes.</li>
+      </ul></div>
+      <div><h3>Risque</h3><ul>
+        <li>Certaines anciennes séances n'ont pas d'e-mail connu. Leur fiche sera créée sans e-mail et signalée « E-mail manquant » (voir l'arbitrage A).</li>
+        <li>Les factures déjà émises ne sont pas modifiées. Seules les ventes pas encore facturées passent sur la nouvelle fiche.</li>
+      </ul></div>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="demo-title">
+    <h2 id="demo-title">Essayez la carte Client</h2>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Version">
+        <button type="button" data-mode="before" aria-pressed="false">Aujourd'hui</button>
+        <button type="button" data-mode="after" aria-pressed="true">Proposé</button>
+      </div>
+      <div class="seg" role="group" aria-label="Cas">
+        <button type="button" data-case="new" aria-pressed="true">Nouvelle séance</button>
+        <button type="button" data-case="site" aria-pressed="false">Réservée sur le site</button>
+        <button type="button" data-case="legacy" aria-pressed="false">Ancienne séance</button>
+      </div>
+    </div>
+    <p class="small muted" id="case-hint"></p>
+
+    <div class="bar">
+      <span class="title" id="bar-title">Nouvelle séance</span>
+      <span class="who" id="bar-who"></span>
+      <button class="icon-btn save" type="button" id="save" aria-label="Enregistrer" title="Enregistrer">✓</button>
+    </div>
+
+    <div class="panel" id="client-card" aria-live="polite"></div>
+  </section>
+
+
+  <section class="card" aria-labelledby="hist-title">
+    <h2 id="hist-title">Historique de la fiche client</h2>
+    <p>Tu as choisi un historique propre à chaque fiche client. Il apparaît en bas du dialogue « Modifier le client », qu'on l'ouvre depuis la page Clients, une réservation ou une séance. Chaque ligne dit ce qui a changé, l'ancienne et la nouvelle valeur, et d'où vient le changement.</p>
+    <p class="small muted">Essayez : tapez un autre nom et lancez la réservation en ligne. Le nom de la fiche change et l'ancien reste dans l'historique.</p>
+    <div class="mock-dialog">
+      <h3 style="font:600 1.2rem/1.25 var(--serif)">Modifier le client</h3>
+      <dl class="ro" id="h-record"></dl>
+      <div class="sim">
+        <div class="field"><label for="h-first">Prénom saisi sur le site</label><input id="h-first" value="Margaux"></div>
+        <div class="field"><label for="h-last">Nom saisi sur le site</label><input id="h-last" value="Delaunay-Brun"></div>
+        <button class="btn" type="button" id="h-book">Réserver en ligne avec cet e-mail</button>
+      </div>
+      <div class="hist">
+        <div class="hist-head"><h3>Historique de la fiche</h3><button class="btn" type="button" id="h-toggle" aria-expanded="true">Masquer l'historique</button></div>
+        <div id="h-list" aria-live="polite"></div>
+      </div>
+    </div>
+  </section>
+  <section class="card" aria-labelledby="q-title">
+    <h2 id="q-title">Arbitrages</h2>
+    <div class="q" data-q="A">
+      <p>A. Une séance passée dont le client n'a pas d'e-mail (fiche créée par la migration) : peut-on encore l'enregistrer ?</p>
+      <label class="choice"><input type="radio" name="A" value="past-free" checked><span><span class="rec">Oui, seulement si la séance est passée (recommandé)</span><small>On peut encore corriger une séance passée sans retrouver l'e-mail. Toute séance d'aujourd'hui ou à venir l'exige.</small></span></label>
+      <label class="choice"><input type="radio" name="A" value="always"><span>Non, l'e-mail est exigé partout<small>Pour corriger une séance passée, il faut d'abord renseigner l'e-mail du client.</small></span></label>
+    </div>
+    <div class="q" data-q="B">
+      <p>B. Le téléphone affiché à côté des badges de la carte (sur la séance aujourd'hui, absent sur un logement) :</p>
+      <label class="choice"><input type="radio" name="B" value="drop" checked><span><span class="rec">Retiré, comme sur un logement (recommandé)</span><small>La carte est identique à celle d'un logement. Le téléphone reste dans la fiche client.</small></span></label>
+      <label class="choice"><input type="radio" name="B" value="keep"><span>Gardé<small>Pratique le jour même. La carte d'une séance garde une ligne que celle d'un logement n'a pas.</small></span></label>
+    </div>
+    <div class="q" data-q="C">
+      <p>C. Sur le site, l'e-mail saisi correspond à une fiche existante, mais le nom saisi est différent :</p>
+      <label class="choice"><input type="radio" name="C" value="keep-name"><span><span class="rec">On garde le nom de la fiche et on note le nom saisi dans l'historique (recommandé)</span><small>Les données déjà vérifiées ne sont jamais écrasées.</small></span></label>
+      <label class="choice"><input type="radio" name="C" value="replace" checked><span>On remplace par le nom saisi<small>La dernière saisie l'emporte, au risque d'écraser un nom correct.</small></span></label>
+    </div>
+    <div class="q" data-q="D">
+      <p>D. Qu'est-ce que l'historique de la fiche client enregistre ?</p>
+      <label class="choice"><input type="radio" name="D" value="all" checked><span><span class="rec">Toute modification de la fiche (recommandé)</span><small>Création, modifications faites à la main dans le dialogue, compléments et changements de nom venus du site, migration, fusion. Chaque ligne indique son origine.</small></span></label>
+      <label class="choice"><input type="radio" name="D" value="auto"><span>Seulement ce que GuestFlow change seul<small>Site, « Mon bain », bons, migration, fusion. Les modifications faites à la main ne sont pas tracées.</small></span></label>
+    </div>
+    <div class="q" data-q="E">
+      <p>E. Où le consulter ?</p>
+      <label class="choice"><input type="radio" name="E" value="dialog" checked><span><span class="rec">En bas du dialogue « Modifier le client » (recommandé)</span><small>Le même endroit de partout : page Clients, réservation, séance. Replié par défaut sur la page Clients, comme sur les fiches.</small></span></label>
+      <label class="choice"><input type="radio" name="E" value="clients"><span>Seulement sur la page Clients<small>Dans le détail du client, sous ses séjours et ses devis. Il n'est pas visible depuis une réservation.</small></span></label>
+    </div>
+    <h3>Résumé des choix</h3>
+    <textarea id="summary" readonly aria-label="Résumé des choix"></textarea>
+    <div style="margin-top:8px"><button class="btn primary" type="button" id="copy">Copier</button><span class="copied" id="copied" hidden>Copié</span></div>
+  </section>
+</main>
+
+<div class="scrim" id="scrim" hidden>
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dlg-title" id="dialog"></div>
+</div>
+
+<script>
+(() => {
+  const CLIENTS = [
+    { id: 1, firstName: 'Camille', lastName: 'Rousseau', email: 'camille.rousseau@example.fr', phone: '06 12 34 56 78', lang: 'FR', group: 'En séjour ou bientôt', detail: 'La Granja · 18/12 → 22/12/2026' },
+    { id: 2, firstName: 'Léa', lastName: 'Martin', email: '', phone: '+33 7 81 22 40 19', lang: 'FR', group: 'Passés', detail: 'Booking · 02/08 → 06/08/2026 — sans e-mail' },
+    { id: 3, firstName: 'Tom', lastName: 'Baker', email: 'tom.baker@example.co.uk', phone: '', lang: 'EN', group: 'Passés', detail: 'tom.baker@example.co.uk' },
+  ];
+  const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+  const state = { mode: 'after', kase: 'new', client: null, visitor: null, picker: false, notice: null, A: 'past-free', B: 'drop', C: 'replace', D: 'all', E: 'dialog' };
+  const card = document.getElementById('client-card');
+  const scrim = document.getElementById('scrim');
+  const dialog = document.getElementById('dialog');
+  const esc = (s) => String(s || '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const fullName = (c) => `${c.firstName || ''} ${c.lastName || ''}`.trim();
+
+  const CASES = {
+    new: { title: 'Nouvelle séance', hint: 'Une séance saisie à la main pour demain : on choisit ou on crée le client.', past: false },
+    site: { title: 'Modifier la séance', hint: 'Réservée sur le site par « Sophie Leroy », sophie.leroy@example.fr. Aujourd\'hui la séance ne garde que le nom et le téléphone, alors que la proposition crée la fiche.', past: false },
+    legacy: { title: 'Modifier la séance', hint: 'Séance du 14/09 saisie autrefois avec seulement « Paul Girard · 06 45 10 22 08 ». La migration a créé sa fiche, mais aucun e-mail n\'était connu.', past: true },
+  };
+
+  function reset() {
+    state.picker = false; state.notice = null; state.visitor = null; state.client = null;
+    if (state.kase === 'site') {
+      if (state.mode === 'before') state.visitor = { name: 'Sophie Leroy', phone: '06 33 18 72 41' };
+      else state.client = { id: 9, firstName: 'Sophie', lastName: 'Leroy', email: 'sophie.leroy@example.fr', phone: '06 33 18 72 41', lang: 'FR', origin: 'Site internet' };
+    }
+    if (state.kase === 'legacy') {
+      if (state.mode === 'before') state.visitor = { name: 'Paul Girard', phone: '06 45 10 22 08' };
+      else state.client = { id: 10, firstName: 'Paul', lastName: 'Girard', email: '', phone: '06 45 10 22 08', lang: 'FR' };
+    }
+  }
+
+  function render() {
+    const c = CASES[state.kase];
+    document.getElementById('case-hint').textContent = c.hint;
+    document.getElementById('bar-title').textContent = c.title;
+    const who = state.client ? fullName(state.client) : (state.visitor ? state.visitor.name : '');
+    document.getElementById('bar-who').textContent = who;
+    let html = '<h2>Client</h2>';
+    if (state.notice) html += `<div class="alert ${state.notice.kind}" role="status">${esc(state.notice.text)}</div>`;
+
+    if (state.mode === 'before') {
+      if (state.visitor) {
+        html += `<button class="chip" type="button" data-act="edit-visitor">${esc(state.visitor.name)}</button>`;
+        html += `<div class="badges"><span class="badge info">Hors séjour</span><span class="phone">${esc(state.visitor.phone)}</span></div>`;
+        html += '<p class="small muted">Pas de fiche : pas d\'e-mail, pas d\'adresse, pas de langue.</p>';
+      } else if (state.client) {
+        html += `<button class="chip" type="button" data-act="edit">${esc(fullName(state.client))}</button>`;
+        html += `<div class="badges"><span class="badge info">Hors séjour</span><span class="phone">${esc(state.client.phone)}</span></div>`;
+      } else {
+        html += '<p class="empty">Aucun client.</p>';
+      }
+      html += '<div class="actions"><button class="btn" type="button" data-act="change">Changer le client</button><button class="btn" type="button" data-act="create">Nouveau client</button></div>';
+    } else {
+      if (state.client) {
+        html += `<button class="chip" type="button" data-act="edit">${esc(fullName(state.client))}</button>`;
+        html += '<div class="badges">';
+        html += `<span class="badge neutral" title="Tous les e-mails partent dans cette langue">${esc(state.client.lang || 'FR')}</span>`;
+        if (state.client.origin) html += `<span class="badge info">${esc(state.client.origin)}</span>`;
+        html += '<span class="badge info">Hors séjour</span>';
+        if (!state.client.email) html += '<span class="badge warning">E-mail manquant</span>';
+        if (state.B === 'keep' && state.client.phone) html += `<span class="phone">${esc(state.client.phone)}</span>`;
+        html += '</div>';
+      } else {
+        html += '<p class="empty">Aucun client : choisissez-le ou créez-le.</p>';
+      }
+      html += '<div class="actions"><button class="btn" type="button" data-act="change">Changer le client</button><button class="btn" type="button" data-act="create">Nouveau client</button></div>';
+    }
+    if (state.picker) {
+      let last = '';
+      html += '<div class="picker" role="listbox" aria-label="Clients">';
+      CLIENTS.forEach((cl) => {
+        if (cl.group !== last) { html += `<div class="grp">${esc(cl.group)}</div>`; last = cl.group; }
+        html += `<button type="button" role="option" data-pick="${cl.id}">${esc(fullName(cl))}<span class="d">${esc(cl.detail)}</span></button>`;
+      });
+      html += '</div>';
+    }
+    if (state.mode === 'after' && state.kase === 'site') html += '<p class="terms">Bain nordique · version 3 · 08/12/2026 · Site internet</p>';
+    card.innerHTML = html;
+  }
+
+  function openClientDialog(initial, { focusEmail = false } = {}) {
+    const required = state.mode === 'after';
+    const f = { firstName: '', lastName: '', email: '', phone: '', address: '', postcode: '', city: '', lang: 'FR', ...initial };
+    dialog.innerHTML = `
+      <h2 id="dlg-title">${initial && initial.id ? 'Modifier le client' : 'Nouveau client'}</h2>
+      <div class="grid">
+        <div class="field"><label for="f-first">Prénom *</label><input id="f-first" value="${esc(f.firstName)}" autocomplete="off"></div>
+        <div class="field"><label for="f-last">Nom *</label><input id="f-last" value="${esc(f.lastName)}" autocomplete="off"></div>
+        <div class="field full" id="email-field"><label for="f-email">${required ? 'Email *' : 'Email'}</label><input id="f-email" type="email" inputmode="email" value="${esc(f.email)}" autocomplete="off"><div class="help" id="email-help"></div></div>
+        <div class="field full"><label for="f-phone">Téléphone</label><input id="f-phone" type="tel" value="${esc(f.phone)}"></div>
+        <div class="field full"><label for="f-address">Adresse</label><input id="f-address" value="${esc(f.address)}"></div>
+        <div class="field"><label for="f-cp">Code postal</label><input id="f-cp" inputmode="numeric" value="${esc(f.postcode)}"></div>
+        <div class="field"><label for="f-city">Ville</label><input id="f-city" value="${esc(f.city)}"></div>
+        <div class="field full"><label for="f-lang">Langue des e-mails</label><select id="f-lang"><option${f.lang === 'FR' ? ' selected' : ''}>FR</option><option${f.lang === 'EN' ? ' selected' : ''}>EN</option></select></div>
+      </div>
+      <div class="dlg-actions"><button class="btn" type="button" id="dlg-cancel">Annuler</button><button class="btn primary" type="button" id="dlg-ok">Enregistrer</button></div>`;
+    const $ = (id) => document.getElementById(id);
+    const check = () => {
+      const email = $('f-email').value.trim();
+      const bad = email ? !EMAIL.test(email) : required;
+      const help = $('email-help');
+      $('email-field').classList.toggle('err', Boolean(email && !EMAIL.test(email)) || (required && !email && $('f-email').dataset.touched === '1'));
+      help.textContent = email && !EMAIL.test(email) ? 'Adresse e-mail invalide' : (required ? 'Obligatoire pour une séance hors séjour' : '');
+      $('dlg-ok').disabled = bad || !$('f-first').value.trim() || !$('f-last').value.trim();
+    };
+    ['f-first', 'f-last', 'f-email'].forEach((id) => $(id).addEventListener('input', () => { if (id === 'f-email') $('f-email').dataset.touched = '1'; check(); }));
+    $('f-email').addEventListener('blur', () => { $('f-email').dataset.touched = '1'; check(); });
+    check();
+    $('dlg-cancel').onclick = close;
+    $('dlg-ok').onclick = () => {
+      state.client = { ...(initial || {}), id: (initial && initial.id) || 99, firstName: $('f-first').value.trim(), lastName: $('f-last').value.trim(), email: $('f-email').value.trim(), phone: $('f-phone').value.trim(), lang: $('f-lang').value, origin: initial && initial.origin };
+      state.visitor = null;
+      state.notice = null;
+      close(); render();
+    };
+    scrim.hidden = false;
+    (focusEmail ? $('f-email') : $('f-first')).focus();
+  }
+
+  function openVisitorDialog() {
+    const v = state.visitor || { name: '', phone: '' };
+    dialog.innerHTML = `
+      <h2 id="dlg-title">Modifier le client</h2>
+      <div class="grid">
+        <div class="field full"><label for="v-name">Nom du client *</label><input id="v-name" value="${esc(v.name)}"></div>
+        <div class="field full"><label for="v-phone">Téléphone</label><input id="v-phone" value="${esc(v.phone)}"></div>
+      </div>
+      <p class="small muted" style="margin-top:10px">C'est tout ce que l'on peut saisir aujourd'hui pour un visiteur.</p>
+      <div class="dlg-actions"><button class="btn" type="button" id="dlg-cancel">Annuler</button><button class="btn primary" type="button" id="dlg-ok">Valider</button></div>`;
+    document.getElementById('dlg-cancel').onclick = close;
+    document.getElementById('dlg-ok').onclick = () => { state.visitor = { name: document.getElementById('v-name').value, phone: document.getElementById('v-phone').value }; close(); render(); };
+    scrim.hidden = false;
+    document.getElementById('v-name').focus();
+  }
+
+  function close() { scrim.hidden = true; dialog.innerHTML = ''; }
+  scrim.addEventListener('click', (e) => { if (e.target === scrim) close(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !scrim.hidden) close(); });
+
+  card.addEventListener('click', (e) => {
+    const pick = e.target.closest('[data-pick]');
+    if (pick) {
+      const found = CLIENTS.find((c) => c.id === Number(pick.dataset.pick));
+      state.client = { ...found }; state.visitor = null; state.picker = false; state.notice = null;
+      render();
+      if (state.mode === 'after' && !found.email) openClientDialog(state.client, { focusEmail: true });
+      return;
+    }
+    const act = e.target.closest('[data-act]');
+    if (!act) return;
+    const a = act.dataset.act;
+    if (a === 'change') { state.picker = !state.picker; render(); }
+    if (a === 'create') {
+      state.picker = false; render();
+      if (state.mode === 'before') openVisitorDialog(); else openClientDialog({});
+    }
+    if (a === 'edit') openClientDialog(state.client, { focusEmail: state.mode === 'after' && !state.client.email });
+    if (a === 'edit-visitor') openVisitorDialog();
+  });
+
+  document.getElementById('save').addEventListener('click', () => {
+    const past = CASES[state.kase].past;
+    if (state.mode === 'before') {
+      state.notice = (state.visitor && state.visitor.name.trim()) || state.client
+        ? { kind: 'success', text: 'Enregistré, sans e-mail : aucun lien de paiement ni facture ne pourra être envoyé au client.' }
+        : { kind: 'error', text: 'Nom du client requis.' };
+    } else if (!state.client) {
+      state.notice = { kind: 'error', text: 'Choisissez ou créez le client de la séance.' };
+    } else if (!state.client.email && !(past && state.A === 'past-free')) {
+      state.notice = { kind: 'error', text: 'Ajoutez l\'e-mail du client : il est obligatoire pour une séance hors séjour.' };
+    } else {
+      state.notice = { kind: 'success', text: state.client.email ? 'Séance enregistrée.' : 'Séance passée enregistrée. Le client reste signalé « E-mail manquant ».' };
+    }
+    render();
+  });
+
+  document.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => {
+    state.mode = b.dataset.mode;
+    document.querySelectorAll('[data-mode]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    reset(); render();
+  }));
+  document.querySelectorAll('[data-case]').forEach((b) => b.addEventListener('click', () => {
+    state.kase = b.dataset.case;
+    document.querySelectorAll('[data-case]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    reset(); render();
+  }));
+
+  const LABELS = {
+    A: { 'past-free': 'séance passée enregistrable sans e-mail, exigé pour aujourd\'hui et après', always: 'e-mail exigé partout, même pour une séance passée' },
+    B: { drop: 'téléphone retiré de la carte, comme un logement', keep: 'téléphone gardé à côté des badges' },
+    C: { 'keep-name': 'on garde le nom de la fiche, le nom saisi va dans l\'historique', replace: 'on remplace par le nom saisi sur le site' },
+    D: { all: 'toute modification de la fiche client est tracée, avec son origine', auto: 'seulement les changements faits par GuestFlow seul' },
+    E: { dialog: 'en bas du dialogue « Modifier le client », de partout', clients: 'seulement sur la page Clients' },
+  };
+  function summary() {
+    document.getElementById('summary').value = [
+      'Spec outside-booking-client-record — mes choix :',
+      `A. Séance passée sans e-mail : ${LABELS.A[state.A]}`,
+      `B. Téléphone sur la carte : ${LABELS.B[state.B]}`,
+      `C. Site, même e-mail, autre nom : ${LABELS.C[state.C]}`,
+      `D. Historique de la fiche client : ${LABELS.D[state.D]}`,
+      `E. Où le consulter : ${LABELS.E[state.E]}`,
+    ].join('\n');
+  }
+  document.querySelectorAll('.q input').forEach((i) => i.addEventListener('change', () => { state[i.name] = i.value; summary(); render(); }));
+  document.getElementById('copy').addEventListener('click', async () => {
+    const t = document.getElementById('summary');
+    try { await navigator.clipboard.writeText(t.value); } catch { t.select(); document.execCommand('copy'); }
+    const ok = document.getElementById('copied'); ok.hidden = false; setTimeout(() => { ok.hidden = true; }, 1600);
+  });
+
+
+  const rec = { first: 'Margaux', last: 'Delaunay', email: 'm.delaunay@example.fr', phone: '06 51 20 33 90', lang: 'FR' };
+  const hist = [
+    { t: 'Modification', src: 'À la main · Adrien', w: '02/11/2026 18:40', rows: [['Téléphone', '—', '06 51 20 33 90']] },
+    { t: 'Création', src: 'Réservation de séjour · devis', w: '28/10/2026 09:12', rows: [] },
+  ];
+  let histOpen = true;
+  const norm = (v) => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+  function drawHist() {
+    document.getElementById('h-record').innerHTML = `<dt>Nom</dt><dd>${esc(rec.first + ' ' + rec.last)}</dd><dt>Email</dt><dd>${esc(rec.email)}</dd><dt>Téléphone</dt><dd>${esc(rec.phone)}</dd><dt>Langue</dt><dd>${esc(rec.lang)}</dd>`;
+    const list = document.getElementById('h-list');
+    list.hidden = !histOpen;
+    list.innerHTML = hist.map((e) => `<div class="entry"><div class="top"><span class="t">${esc(e.t)}</span><span class="w">${esc(e.w)}</span></div><div class="src">${esc(e.src)}</div>${e.rows.length ? e.rows.map((r) => `<div class="chg"><b>${esc(r[0])}</b> <span>${r[1] ? esc(r[1]) + ' → ' : ''}${esc(r[2])}</span></div>`).join('') : '<div class="chg"><span>Fiche créée</span></div>'}</div>`).join('');
+  }
+  document.getElementById('h-toggle').addEventListener('click', (e) => {
+    histOpen = !histOpen;
+    e.currentTarget.textContent = histOpen ? "Masquer l'historique" : "Voir l'historique";
+    e.currentTarget.setAttribute('aria-expanded', String(histOpen));
+    drawHist();
+  });
+  document.getElementById('h-book').addEventListener('click', () => {
+    const first = document.getElementById('h-first').value.trim();
+    const last = document.getElementById('h-last').value.trim();
+    if (!first || !last) return;
+    const rows = [];
+    if (state.C === 'replace') {
+      if (norm(first) !== norm(rec.first)) { rows.push(['Prénom', rec.first, first]); rec.first = first; }
+      if (norm(last) !== norm(rec.last)) { rows.push(['Nom', rec.last, last]); rec.last = last; }
+    }
+    const now = new Date();
+    const pad = (n) => String(n).padStart(2, '0');
+    const w = `${pad(now.getDate())}/${pad(now.getMonth() + 1)}/${now.getFullYear()} ${pad(now.getHours())}:${pad(now.getMinutes())}`;
+    hist.unshift(rows.length
+      ? { t: 'Modification', src: 'Réservation en ligne · bain nordique · site internet', w, rows }
+      : { t: 'Séance réservée', src: 'Réservation en ligne · bain nordique · site internet', w, rows: [['Nom saisi', '', `${first} ${last} (fiche inchangée)`]] });
+    histOpen = true;
+    document.getElementById('h-toggle').textContent = "Masquer l'historique";
+    drawHist();
+  });
+  drawHist();
+  reset(); render(); summary();
+})();
+</script>
+</body>
+</html>

@@ -74,14 +74,17 @@ test('rule 20 — « Envoyer un lien » from the visit: shown disabled without a
     createLink: async (args) => { created.push(args); return { id: `rem-${created.length}`, url: `https://pay.example/${created.length}`, status: 'open' }; },
     getPayment: async () => ({ paid: false }), getLinkStatus: async () => 'open', cancelLink: async () => {},
   });
-  const id = f.book();
+  const id = f.book({ clientId: f.clientOf({ lastName: 'Sans mail', email: 'sans.mail@example.test' }) });
+  // A client picked without an e-mail (outside-booking-client-record rule 8): the link asks for none to be typed, it waits for the record's.
+  f.db.prepare("UPDATE clients SET email = '' WHERE id = ?").run(f.row(id).clientId);
   const before = (await f.call('getVisit', { id })).body.paymentLink;
   assert.deepEqual([before.available, before.reason], [false, 'NO_EMAIL']);
   const refused = await f.call('mintLink', { id, body: {} });
   assert.deepEqual([refused.code, refused.body.code, refused.body.error], [409, 'NO_EMAIL', 'Adresse e-mail requise.']);
   assert.equal(f.row(id).saleRef, null, 'a refusal writes nothing');
   await f.call('commit', { id, body: { extras: [f.extra(f.beer, 1)], payment: { tenders: f.card(5000), shortfall: { kind: 'due' } } } });
-  const minted = await f.call('mintLink', { id, body: { email: 'client@exemple.fr', amountCents: 1 } });
+  f.db.prepare("UPDATE clients SET email = 'client@exemple.fr' WHERE id = ?").run(f.row(id).clientId);
+  const minted = await f.call('mintLink', { id, body: { amountCents: 1 } });
   assert.equal(minted.code, 200);
   assert.deepEqual([minted.body.link.amountCents, created.at(-1).amountCents], [650, 650], 'the reste, never the request\'s amount');
   assert.equal(minted.body.visit.paymentLink.open.id, minted.body.link.id);

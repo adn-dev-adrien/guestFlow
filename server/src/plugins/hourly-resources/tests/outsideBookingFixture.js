@@ -38,6 +38,12 @@ const newResource = (over = {}) => insert('resources', {
   name: 'Bain nordique', quantity: 1, price: 25, priceType: 'per_hour', showsPlanningCard: 1, slotDuration: 60, minimumUsageMinutes: 60, openTime: '10:00', closeTime: '22:00',
   hourlyEveningStart: '19:00', hourlyEveningRate: 35, hourlyExternalDayRate: 50, hourlyExternalEveningRate: 70, hourlyExternalNextDayRate: 45, hourlyExternalNextEveningRate: 63, sellableExternally: 1, ...over,
 });
+// The client record every outside booking has (specs/resources/outside-booking-client-record.md rule 1): one per e-mail.
+const newClient = (over = {}) => {
+  const row = { firstName: 'Camille', lastName: 'Passant', email: 'camille.passant@example.test', ...over };
+  const known = db.prepare('SELECT id FROM clients WHERE email = ? AND lastName = ?').get(row.email, row.lastName);
+  return known ? known.id : insert('clients', row);
+};
 const newOption = (over = {}) => insert('options', {
   title: 'Planche apéro', price: 14, priceType: 'per_stay', vatClass: 'catering', sellableExternally: 1, ...over,
 });
@@ -92,5 +98,5 @@ function bookCovered({
 }
 
 module.exports = {
-  db, sdk, ctx, registry, offer, bookings, occupancy, marks, visits, fiche, sales, standaloneSale, NOW, DAY, insert, newResource, newOption, holdRows, optionCents, bookCovered, publishTerms,
+  db, sdk, ctx, registry, offer, bookings, occupancy, marks, visits, fiche, sales, standaloneSale, NOW, DAY, insert, newResource, newClient, newOption, holdRows, optionCents, bookCovered, publishTerms,
 };

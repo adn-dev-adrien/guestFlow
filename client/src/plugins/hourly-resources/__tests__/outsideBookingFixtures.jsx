@@ -15,6 +15,7 @@ export const apiMock = {
   createClient: vi.fn(),
   updateClient: vi.fn(),
   getClient: vi.fn(),
+  getClientHistory: vi.fn(),
   findDuplicateClient: vi.fn(),
   getClientPicker: vi.fn(),
   getProperties: vi.fn(),
@@ -47,13 +48,19 @@ export const SUMMARY = {
   }],
 };
 
+export const CLIENT = {
+  id: 5, firstName: 'Claire', lastName: 'Martin', email: 'claire.martin@example.test', phone: '0600000000', emailLanguage: 'fr',
+};
+
 export const FICHE = {
   booking: {
     id: 12, resourceId: 3, resourceName: 'Bain nordique', date: '2099-03-04', startTime: '18:00', endTime: '19:00', people: 2, notes: '', offeredMinutes: 0,
-    clientId: null, clientName: 'Claire Martin', clientPhone: '0600000000', propertyId: null, paid: false, frozen: false, external: true,
+    clientId: 5, firstName: 'Claire', lastName: 'Martin', propertyId: null, paid: false, frozen: false, external: true,
     cardState: { state: 'toCollect', label: 'À encaisser', remainingCents: 6000 }, actions: { noShow: true }, arrivalSasDone: false,
   },
-  client: { name: 'Claire Martin', email: null, phone: '0600000000', clientId: null },
+  client: {
+    name: 'Claire Martin', email: 'claire.martin@example.test', phone: '0600000000', clientId: 5, language: 'fr', originLabel: null,
+  },
   resource: {
     id: 3, name: 'Bain nordique', openTime: '10:00', closeTime: '21:00', slotMinutes: 60, minimumUsageMinutes: 60, capacity: 6, equipment: { label: 'Peignoir', included: 2 },
   },
@@ -90,7 +97,8 @@ export function resetApi() {
   apiMock.getProperties.mockResolvedValue([]);
   apiMock.getResourceProposedOptions.mockResolvedValue({ options: [] });
   apiMock.findDuplicateClient.mockResolvedValue({ client: null });
-  apiMock.getClient.mockResolvedValue(null);
+  apiMock.getClient.mockResolvedValue(CLIENT);
+  apiMock.getClientHistory.mockResolvedValue({ entries: [] });
   apiMock.getResourceBookingFiche.mockResolvedValue({ fiche: FICHE });
   apiMock.previewResourceBooking.mockResolvedValue(PRICE());
   apiMock.updateResourceBooking.mockResolvedValue({ ok: true, totalPrice: 60, warning: null });

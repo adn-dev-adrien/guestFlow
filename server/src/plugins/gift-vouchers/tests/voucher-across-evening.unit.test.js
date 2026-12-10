@@ -77,7 +77,8 @@ test('rules 4, 14 — the confirmation takes a first name, a last name and the p
   });
   assert.deepEqual(booked.data.booked, true);
   const row = offerOfBath.bookings.rawById(booked.data.bookingId);
-  assert.deepEqual([row.clientName, row.people], ['Léa Martin', 4]);
+  const clientOf = (booking) => fx.db.prepare('SELECT firstName, lastName FROM clients WHERE id = ?').get(booking.clientId);
+  assert.deepEqual([clientOf(row).firstName, clientOf(row).lastName, row.people], ['Léa', 'Martin', 4]);
   assert.match(shop.sent.at(-1).text, /- Personnes : 4 personnes\n/);
   assert.deepEqual((await api.useService.confirm({
     code: voucher().code, start: `${DAY}T14:00`, email: 'lea@example.test', phone: '06 12 34 56 78', people: 0, termsVersionId: 9, visitor: VISITOR,
@@ -86,6 +87,7 @@ test('rules 4, 14 — the confirmation takes a first name, a last name and the p
   const legacy = await api.useService.confirm({
     code: older.code, start: `${DAY}T16:00`, email: 'lea@example.test', phone: '06 12 34 56 78', name: 'Paul Durand', termsVersionId: 9, visitor: VISITOR,
   });
-  assert.equal(offerOfBath.bookings.rawById(legacy.data.bookingId).clientName, 'Paul Durand', 'a connector that still sends `name` keeps working');
+  const legacyRow = offerOfBath.bookings.rawById(legacy.data.bookingId);
+  assert.deepEqual([clientOf(legacyRow).firstName, clientOf(legacyRow).lastName], ['Paul', 'Durand'], 'a connector that still sends `name` keeps working; the e-mail\'s client takes the name typed');
   assert.equal(offerOfBath.bookings.rawById(legacy.data.bookingId).people, null);
 });

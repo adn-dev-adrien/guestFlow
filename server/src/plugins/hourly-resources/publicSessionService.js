@@ -18,6 +18,7 @@ const sdk = require('../sdk');
 const texts = require('./publicTextsEn');
 const { sessionModesOf, isOfferedOnline } = require('./sessionQuote');
 const { toMinutes } = require('./hourlyPricing');
+const { isValidEmailAddress } = require('../sdk').coreModule('emailAddress');
 const { horizonUntil } = require('./horizon');
 const { HOLD_MINUTES } = require('./holdsModel');
 const { refundNotice, mailFailedNotice } = require('./sessionNotices');
@@ -26,7 +27,6 @@ const { sessionFacts, frDate } = require('./sessionFacts');
 const MAX_SPAN_DAYS = 62;
 const DEFAULT_MAX_PEOPLE = 20;
 const MAX_ADDON_QTY = 10;
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const PHONE = /^[0-9+().\s-]{6,30}$/;
 const START = /^(\d{4}-\d{2}-\d{2})T((?:[01]\d|2[0-3]):[0-5]\d)$/;
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -298,7 +298,7 @@ function createPublicSessionService({
     const people = asInt(request.people);
     if (!firstName) return refuse('NAME_REQUIRED', 'Le prénom est demandé.', 400, { field: 'firstName' });
     if (!lastName) return refuse('NAME_REQUIRED', 'Le nom est demandé.', 400, { field: 'lastName' });
-    if (!EMAIL.test(email) || email.length > 254) return refuse('EMAIL_INVALID', 'Adresse e-mail invalide : vérifiez le @ et le domaine.', 400, { field: 'email' });
+    if (!isValidEmailAddress(email)) return refuse('EMAIL_INVALID', 'Adresse e-mail invalide : vérifiez le @ et le domaine.', 400, { field: 'email' });
     if (!PHONE.test(phone)) return refuse('PHONE_INVALID', 'Numéro de téléphone invalide.', 400, { field: 'phone' });
     if (terms.current('resource') === null) return refuse('TERMS_UNPUBLISHED', 'Les conditions ne sont pas encore publiées : la réservation n’est pas ouverte.', 409, { field: 'terms' });
     const owed = terms.requireAccepted({ activity: 'resource', versionId: request.termsVersionId, subjectType: 'outsideBooking' });
@@ -568,7 +568,7 @@ function createPublicSessionService({
           start: order.startTime,
           end: order.endTime,
           customer: {
-            name: nameOf(order), email: order.email, phone: order.phone,
+            name: nameOf(order), firstName: order.firstName, lastName: order.lastName, email: order.email, phone: order.phone, language: order.language,
           },
           people: order.people,
           fulfilments: composed.fulfilments,

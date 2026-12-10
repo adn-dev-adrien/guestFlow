@@ -83,8 +83,10 @@ const HARDENINGS = [
   { feature: 'composed-stay hooks read by the core', sdk: '2.70.0', pattern: /\bundiscountedNights\b|\bpropertyIds:\s*staySave\.propertyIds\b/ },
   // specs/emails/guest-email-texts-made-simple.md rule 58 (loop 2 round 2, emails-c1) — the one-line address a session mail prints: a plugin that calls it on an older core throws.
   { feature: 'one-line address of the session mails', sdk: '2.71.0', pattern: /\boneLineAddress\(/ },
+  // specs/resources/outside-booking-client-record.md rule 12 — `clients.findOrCreate(…, { fillEmpty })` completes the record it reuses; an older core ignores the option and leaves the reused record as it was.
+  { feature: 'a reused client completed by findOrCreate', sdk: '2.72.0', pattern: /\bfillEmpty:\s*true\b/ },
   // specs/guest-app/guest-app-link-email.md rules 1-2, 7 — the stay's « Lien de l’application » e-mail, sent and logged by the core.
-  { feature: 'stay app-link e-mail', sdk: '2.72.0', pattern: /coreModule\(\s*['"`]guestAppLinkMail['"`]/ },
+  { feature: 'stay app-link e-mail', sdk: '2.73.0', pattern: /coreModule\(\s*['"`]guestAppLinkMail['"`]/ },
   // specs/planning/dashboard-events-fiche-and-sas.md rule 5 — a home event carries the `sas` state of its tile's button.
   { feature: 'sas state of a home event', sdk: '2.68.0', pattern: /\bsas:\s*\{\s*side:/ },
   // specs/plugins/plugins-phase-1-sdk.md rule 53 (specs/pricing/pricing-components.md rule 38) — the shared money helpers.

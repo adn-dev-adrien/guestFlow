@@ -45,7 +45,7 @@ function failureLabel(stored) {
   return sendFailureMessage({ message: text, code: /^[A-Z_]+$/.test(text) ? text : '' });
 }
 const { renderTemplate } = require('../utils/emailTemplateRenderer');
-const { isValidEmailAddress, storedEmail } = require('../utils/emailAddress');
+const { isValidEmailAddress } = require('../utils/emailAddress');
 const { buildContext }   = require('../utils/emailContextBuilder');
 const { emailContext: pluginEmailContext } = require('../plugins/sdk/eventBus');
 const paymentProviders = require('../utils/paymentProviders');
@@ -362,9 +362,8 @@ function buildController({ database, templatesModel, logModel, settingsModel, em
   // (specs/emails/email-automation.md §3 rule 10). Never overwrites an existing address.
   function persistClientEmailIfEmpty(clientId, email) {
     if (!clientId || !isValidEmail(email)) return;
-    database
-      .prepare("UPDATE clients SET email = ?, updatedAt = datetime('now') WHERE id = ? AND COALESCE(email, '') = ''")
-      .run(storedEmail(email), Number(clientId));
+    // Rule 17 of specs/resources/outside-booking-client-record.md — the address enters the client's history through the clients model.
+    require('../models/clientsModel').create(database).setEmailIfEmpty(Number(clientId), email, { source: { type: 'label', label: 'Adresse saisie à l’envoi d’un e-mail' } });
   }
 
   // ---------- HTTP handlers ----------

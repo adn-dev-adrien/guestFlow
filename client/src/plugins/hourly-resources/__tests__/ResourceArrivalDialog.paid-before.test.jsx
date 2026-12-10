@@ -61,7 +61,7 @@ test('A2 — arrived, paid, its invoice cancelled in Qonto: « Créer la facture
   // The footer button is drawn disabled until the dialog has the sale blocks' code (specs/tech/server-test-isolation.md rule 23, loop t23 UI23-1).
   await waitFor(() => expect(screen.getAllByRole('button', { name: 'Créer la facture' }).at(-1)).toBeEnabled());
   fireEvent.click(screen.getAllByRole('button', { name: 'Créer la facture' }).at(-1));
-  await waitFor(() => expect(api.issueResourceBookingInvoice).toHaveBeenCalledWith(5, expect.anything()));
+  await waitFor(() => expect(api.issueResourceBookingInvoice).toHaveBeenCalledWith(5));
 });
 
 test('rule 44 — a refused « Réessayer » of the attachment is shown, never swallowed', async () => {

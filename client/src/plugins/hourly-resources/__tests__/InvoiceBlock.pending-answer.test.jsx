@@ -31,7 +31,6 @@ vi.mock('../../../api', () => ({
 let release = null;
 const hold = () => new Promise((resolve) => { release = resolve; });
 const invoiceBox = () => screen.getByRole('checkbox', { name: /Créer la facture dans Qonto/ });
-const streetField = () => screen.getByRole('textbox', { name: 'Adresse' });
 const ACCEPTED = { ok: true, code: null, reason: null };
 const REFUSED = { ok: false, code: 'TARIFF_CHANGED', reason: 'Le tarif a changé : facture à établir dans Qonto.', silent: false };
 const RESOURCE = { id: 3, name: 'Bain fictif', isComplex: 1, priceType: 'per_hour', openTime: '08:00', closeTime: '22:00', slotDuration: 30, minimumUsageMinutes: 60 };
@@ -72,20 +71,16 @@ beforeEach(() => { vi.clearAllMocks(); release = null; });
 test.each(CASES)('%s — while the next « Facture » answer is on its way the block is pending, then the %s answer fills it', async (name, _label, second) => {
   const dialog = DIALOGS[name];
   const { asked } = await dialog.open(second);
-  // The operator's own state: the box ticked (the card line ticks it), an address typed.
+  // The operator's own state: the box ticked (the card line ticks it).
   expect(invoiceBox()).toBeChecked();
-  fireEvent.change(streetField(), { target: { value: '12 rue' } });
   await dialog.edit();
   await waitFor(() => expect(asked()).toBe(2));
   expect(invoiceBox()).toBeDisabled();
   expect(invoiceBox()).toBeChecked();
-  expect(streetField()).toBeDisabled();
-  expect(streetField()).toHaveValue('12 rue');
   await act(async () => { release(); });
   if (second.ok) {
     await waitFor(() => expect(invoiceBox()).toBeEnabled());
     expect(invoiceBox()).toBeChecked();
-    expect(streetField()).toHaveValue('12 rue');
   } else {
     expect(await screen.findByText(second.reason)).toBeInTheDocument();
     expect(screen.queryByRole('checkbox', { name: /Créer la facture dans Qonto/ })).toBeNull();

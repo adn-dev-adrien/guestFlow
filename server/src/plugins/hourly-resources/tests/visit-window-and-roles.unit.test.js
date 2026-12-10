@@ -58,7 +58,7 @@ test('rule 7 (amended by outside-booking-fiche-page rule 15) — the reception o
 });
 
 test('rule 7 — the reception sees the door money only: no refund amount, no history, no phone, no notes', async () => {
-  const id = f.book({ clientPhone: '0600000000', notes: 'Note' });
+  const id = f.book({ notes: 'Note' });
   const view = (await f.call('getVisit', { id, user: f.RECEPTION })).body;
   assert.ok(!('refundOwedCents' in view.totals));
   assert.ok('remainingCents' in view.totals);
@@ -66,7 +66,6 @@ test('rule 7 — the reception sees the door money only: no refund amount, no hi
   assert.ok(!('clientPhone' in view.booking) && !('notes' in view.booking));
   const admin = (await f.call('getVisit', { id })).body;
   assert.equal(admin.totals.refundOwedCents, 0);
-  assert.equal(admin.booking.clientPhone, '0600000000');
 });
 
 test('rule 7 — a paid line, a refund confirmation and « Client absent » are the administrator\'s (403 ADMIN_ONLY)', async () => {

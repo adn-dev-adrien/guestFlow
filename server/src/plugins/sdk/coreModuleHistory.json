@@ -620,6 +620,13 @@
     {
       "version": "2.72.0",
       "modules": [
+        "emailAddress"
+      ],
+      "names": {}
+    },
+    {
+      "version": "2.73.0",
+      "modules": [
         "guestAppLinkMail"
       ],
       "names": {

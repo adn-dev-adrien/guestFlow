@@ -40,7 +40,7 @@ test('rule 34 — « Envoyer un lien de paiement » mints and shows the link; no
   await goToStep('Récapitulatif');
   fireEvent.click(await screen.findByRole('button', { name: 'Envoyer un lien de paiement' }));
   expect(await screen.findByText('https://pay.example/9')).toBeInTheDocument();
-  expect(api.mintVisitPaymentLink).toHaveBeenCalledWith(5, {});
+  expect(api.mintVisitPaymentLink).toHaveBeenCalledWith(5);
   expect(screen.getByRole('button', { name: 'Copier le lien' })).toBeInTheDocument();
   expect(api.emailVisitPaymentLink).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole('button', { name: 'Envoyer par e-mail' }));

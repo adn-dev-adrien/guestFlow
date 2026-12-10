@@ -103,7 +103,7 @@ const CORE_MODULES = Object.freeze({
   breakfastComposition: '../../utils/breakfastComposition', // `readComposition` / `compositionError` / `defaultsFor`: the breakfast composition one per person, whoever enters it (arrival-sas-rework rules 26-28, SDK 2.59.0)
   arrivalTimeChange: '../../utils/arrivalTimeChange', // `times` / `quote` / `apply`: the guest's change of arrival hour on a stored stay, its early-arrival surcharge included (guest-app-arrival-time rules 5-18, SDK 2.55.0)
   complementBuckets: '../../utils/complementBuckets', // `splitComplementBuckets`: the stay's complements by moment, reused for a session's buckets (outside-booking-fiche-page rules 36, 41, SDK 2.53.0)
-  guestAppLinkMail: '../../utils/guestAppLinkMail', // `sendStayAppLink({ database, reservationId, appUrl })`: the « Lien de l’application » e-mail of a stay, logged in `email_log` (guest-app-link-email rules 1-2, 7, SDK 2.72.0)
+  guestAppLinkMail: '../../utils/guestAppLinkMail', // `sendStayAppLink({ database, reservationId, appUrl })`: the « Lien de l’application » e-mail of a stay, logged in `email_log` (guest-app-link-email rules 1-2, 7, SDK 2.73.0)
   paymentCoverage: '../../utils/paymentCoverage', // `coverageOf({ lines, allocations, extra })`: what each payment paid, line by line, for a fiche's summary (fiche-payment-coverage rules 4-6, 9, SDK 2.69.0)
   standaloneSale: '../../utils/standaloneSale', // the sale of an article with no stay: quote / sell / offerLine / removeLine / pay / cancel (pricing-components rules 53, 74, SDK 2.32.0)
   articles: '../../utils/pricing/articles', // the Articles head: `read` prices one candidate line, `unitsPerQuantity` its units
@@ -132,6 +132,7 @@ const CORE_MODULES = Object.freeze({
   pushService: '../../utils/pushService', // « Souscriptions Neat » push
   // hourly-resources — the resources, the stays and their sessions stay core tables (phase 3c rule 16)
   invoiceMail: '../../utils/invoiceMail', // `isValidEmail` / `attachmentName` / `factsOf` / `preview`: the manual `outside_invoice` e-mail of an invoice (online-sale-invoices rules 26-28, SDK 2.60.0)
+  emailAddress: '../../utils/emailAddress', // `isValidEmailAddress`: the one e-mail check a client record is written with, so a front door refuses what `clients.findOrCreate` would throw on (outside-booking-client-record rule 11, SDK 2.72.0)
   emailMoney: '../../utils/emailMoney', // an amount as a guest e-mail writes it, in the mail's language: `emailAmount(amount, lang)` (outside-stay-email-log rule 19, SDK 2.51.0)
   dateFr: '../../utils/dateFr', // the planning cards' and the occupancy strip's French times
   // linen, school-holidays, hourly-resources — the date window of every entered date (reservations-backend-mvc rule 13)

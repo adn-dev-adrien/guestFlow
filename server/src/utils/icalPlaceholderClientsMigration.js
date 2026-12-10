@@ -17,6 +17,7 @@
 
 const { parseGuestName, resolveIcalClientIdentity } = require('./icalParser');
 const { noResourceBookingSql } = require('./deletionGuard');
+const clientHistory = require('./clientHistory');
 
 const CONTACT_COLUMNS = ['email', 'phone', 'notes', 'address', 'street', 'streetNumber', 'postalCode', 'city'];
 
@@ -46,8 +47,26 @@ function splitSharedIcalPlaceholderClients(db) {
   if (candidates.length === 0) return out;
 
   const listStays = db.prepare('SELECT id, platform FROM reservations WHERE clientId = ? ORDER BY id');
-  const rename = db.prepare("UPDATE clients SET firstName = ?, lastName = ?, updatedAt = datetime('now') WHERE id = ?");
-  const insertClient = db.prepare("INSERT INTO clients (lastName, firstName, notes) VALUES (?, ?, '')");
+  // Rule 17 of specs/resources/outside-booking-client-record.md — both writes leave their line in the client's history, origin « Calendrier iCal ».
+  // (Not through the clients model: this pass runs from database.js, before the model can be loaded.)
+  const source = { type: 'label', label: 'Calendrier iCal' };
+  const readClient = db.prepare('SELECT * FROM clients WHERE id = ?');
+  const renameSql = db.prepare("UPDATE clients SET firstName = ?, lastName = ?, updatedAt = datetime('now') WHERE id = ?");
+  const rename = {
+    run: (firstName, lastName, id) => {
+      const before = readClient.get(id);
+      renameSql.run(firstName, lastName, id);
+      clientHistory.record(db, id, before, readClient.get(id), 'update', source);
+    },
+  };
+  const insertSql = db.prepare("INSERT INTO clients (lastName, firstName, notes) VALUES (?, ?, '')");
+  const insertClient = {
+    run: (lastName, firstName) => {
+      const info = insertSql.run(lastName, firstName);
+      clientHistory.record(db, info.lastInsertRowid, null, readClient.get(info.lastInsertRowid), 'create', source);
+      return info;
+    },
+  };
   const relink = db.prepare("UPDATE reservations SET clientId = ?, updatedAt = datetime('now') WHERE id = ?");
   const hasHistory = Boolean(db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'reservation_history'").get());
   const history = hasHistory

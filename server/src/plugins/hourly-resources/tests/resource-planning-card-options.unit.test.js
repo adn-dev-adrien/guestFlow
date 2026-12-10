@@ -50,7 +50,7 @@ test('every option of the sale is listed, whoever paid it: the one paid in advan
 
 test('a booking with no sale, and one paid by card alone, carry no badge', () => {
   const plain = fx.bookings.createBooking({
-    resourceId: bath, date: '2026-11-18', startTime: '10:00', endTime: '11:00', clientName: 'Passant', // date-literal-ok: the suite runs on its own clock, never the real today
+    resourceId: bath, date: '2026-11-18', startTime: '10:00', endTime: '11:00', clientId: fx.newClient(), // date-literal-ok: the suite runs on its own clock, never the real today
   });
   assert.deepEqual([eventOf(plain.id).options, eventOf(plain.id).badges], [[], []]);
   const quote = fx.offer.quote({

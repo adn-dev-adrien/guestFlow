@@ -141,6 +141,8 @@ Rules are numbered once and never renumbered (new rules go at the end).
     books** (no caisse-interne line), and Qonto live (rule 2). The dialog proposes « Créer la facture »
     checked by default when a line is `card`, unchecked otherwise (D1: card is what has to be justified).
     A payment with a caisse-interne line offers no invoice: « Caisse interne : hors comptabilité. »
+> **Superseded 2026-12-10** by `outside-booking-client-record.md` rules 1, 20 for rules 14, 25-27 as they speak of an « extérieur »: an outside booking always has a client record, the invoice address is that record's (completed on the client card, never typed on the booking), `billing` is no longer accepted and `recordArrivalBilling` is gone; Qonto's address refusal now asks for the client's address.
+
 14. **Issuing** (`POST /api/resource-bookings/:id/invoice`), server only:
     - the guest identity: last name (required), first name, and the billing address (street,
       postcode, city), **all optional** beyond the last name (rule 25). For a registered client, taken

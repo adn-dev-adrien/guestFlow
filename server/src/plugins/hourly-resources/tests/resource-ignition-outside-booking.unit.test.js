@@ -23,11 +23,12 @@ function makeDb({ withBookings = true, heatUpMinutes = 360, heatRetentionMinutes
     CREATE TABLE reservation_resources (reservationId INTEGER, resourceId INTEGER, sessions TEXT);
     CREATE TABLE reservations (id INTEGER PRIMARY KEY, kind TEXT DEFAULT 'reservation', clientId INTEGER, propertyId INTEGER, icalOriginalSummary TEXT);
     CREATE TABLE clients (id INTEGER PRIMARY KEY, firstName TEXT, lastName TEXT);
+    INSERT INTO clients (id, firstName, lastName) VALUES (2, 'Alice', 'Martin');
     CREATE TABLE properties (id INTEGER PRIMARY KEY, name TEXT);
   `);
   if (withBookings) {
     db.exec(`CREATE TABLE resource_bookings (id INTEGER PRIMARY KEY AUTOINCREMENT, resourceId INTEGER NOT NULL, reservationId INTEGER,
-      clientId INTEGER, clientName TEXT, propertyId INTEGER, date TEXT NOT NULL, startTime TEXT NOT NULL, endTime TEXT NOT NULL, noShowAt TEXT)`);
+      clientId INTEGER, propertyId INTEGER, date TEXT NOT NULL, startTime TEXT NOT NULL, endTime TEXT NOT NULL, noShowAt TEXT)`);
     migrationsFor(() => null).find((m) => m.name === 'resource_bookings_ignition_done_v15').up(db);
   }
   db.prepare('INSERT INTO resources (id, name, showsPlanningCard, heatUpMinutes, heatRetentionMinutes) VALUES (?, ?, 1, ?, ?)')
@@ -37,8 +38,8 @@ function makeDb({ withBookings = true, heatUpMinutes = 360, heatRetentionMinutes
   return db;
 }
 const addBooking = (db, date, startTime, endTime, extra = {}) => db.prepare(
-  'INSERT INTO resource_bookings (resourceId, date, startTime, endTime, clientName, noShowAt) VALUES (?, ?, ?, ?, ?, ?)',
-).run(HOT_TUB, date, startTime, endTime, extra.clientName ?? 'Alice', extra.noShowAt ?? null).lastInsertRowid;
+  'INSERT INTO resource_bookings (resourceId, date, startTime, endTime, clientId, noShowAt) VALUES (?, ?, ?, ?, 2, ?)',
+).run(HOT_TUB, date, startTime, endTime, extra.noShowAt ?? null).lastInsertRowid;
 const addStay = (db, sessions) => db.prepare('INSERT INTO reservation_resources (reservationId, resourceId, sessions) VALUES (1, ?, ?)')
   .run(HOT_TUB, JSON.stringify(sessions));
 const ignitionsOn = (cards, date) => (cards[date]?.items || []).filter((i) => i.kind === 'ignition');
@@ -61,7 +62,7 @@ test('an outside booking at 13:00 with 6 h of heat-up is lit at 07:00 the day be
   assert.equal(card.reservationId, null);
   assert.equal(card.ignitionAt, '07:00');
   assert.equal(card.sessionStart, '13:00');
-  assert.equal(card.clientName, 'Alice');
+  assert.equal(card.clientName, 'Alice Martin');
   assert.equal(card.done, false);
 });
 

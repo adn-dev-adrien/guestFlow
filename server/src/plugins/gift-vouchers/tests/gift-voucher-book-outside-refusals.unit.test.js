@@ -12,7 +12,7 @@ const f = require('./periodFixtures');
 
 const s = f.setup();
 const book = (date, start, end) => s.offerOfBath.offer.bookOutside({
-  resourceId: s.ids.bath, date, start, end, customer: { name: 'Léa' }, fulfilments: [], lines: [], tenders: [], channel: 'mon-bain', actor: 'public', now: s.clock.at,
+  resourceId: s.ids.bath, date, start, end, customer: { name: 'Léa', email: 'lea@example.test' }, fulfilments: [], lines: [], tenders: [], channel: 'mon-bain', actor: 'public', now: s.clock.at,
 });
 
 test('a band with no price at the moment of the booking is refused with its own code and sentence', () => {
@@ -26,7 +26,7 @@ test('a band with no price at the moment of the booking is refused with its own 
 
 test('a slot taken meanwhile is still « slot taken »', () => {
   assert.equal(s.offerOfBath.bookings.createBooking({
-    resourceId: s.ids.bath, date: f.TUESDAY, startTime: '10:00', endTime: '11:00', clientName: 'X', clientPhone: null, notes: '',
+    resourceId: s.ids.bath, date: f.TUESDAY, startTime: '10:00', endTime: '11:00', clientId: s.ids.client, notes: '',
   }).ok, true);
   const refused = book(f.TUESDAY, '10:00', '11:00');
   assert.equal(refused.code, 'SLOT_TAKEN');

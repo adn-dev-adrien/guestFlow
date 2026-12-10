@@ -44,7 +44,7 @@ test('ok — « Créer la facture » is offered and issues the invoice of the ar
   await waitFor(() => expect(screen.getAllByRole('button', { name: 'Créer la facture' }).at(-1)).toBeEnabled());
   const buttons = screen.getAllByRole('button', { name: 'Créer la facture' });
   fireEvent.click(buttons[buttons.length - 1]);
-  await waitFor(() => expect(api.issueResourceBookingInvoice).toHaveBeenCalledWith(5, expect.anything()));
+  await waitFor(() => expect(api.issueResourceBookingInvoice).toHaveBeenCalledWith(5));
   expect(onDone).toHaveBeenCalled();
 });
 
