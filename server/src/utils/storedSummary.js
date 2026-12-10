@@ -269,9 +269,13 @@ function unfiledMoneyOf(db, row, allocations) {
  * `lineRef`), the answer `{ byRef: Map<ref, coverage>, payments }` — the payments oldest first, each named by its own words (« Solde », « Échéance », the methods of a settlement); money filed on the stay as a whole (no `lineRef`) is a payment of its own with `scope` « Séjour entier », and money filed only on the tourist-tax line has `scope` « Taxe de séjour ».
  * Nothing is written.
  */
-function coverageForLines({ db, row, lines }) {
+function coverageForLines({ db, row, lines, onlyChosenUnfiled = false }) {
   const words = paymentWords(db, row);
-  const allocations = safeAllocations(db, row.id).map((alloc) => {
+  // `onlyChosenUnfiled` (the line facts): of the money filed on no line, only a settlement's and an instalment's is a line's; a bucket mark that filed no line (an over-collected stay) stays excess.
+  const kept = onlyChosenUnfiled
+    ? safeAllocations(db, row.id).filter((alloc) => alloc.lineRef != null || /^(settlement|installment):/.test(String(alloc.paymentRef || '')))
+    : safeAllocations(db, row.id);
+  const allocations = kept.map((alloc) => {
     const key = alloc.paymentRef ? String(alloc.paymentRef).replace(/:caisse$/, '') : null;
     return {
       lineRef: alloc.lineRef, amountCents: Number(alloc.amountCents), paymentKey: alloc.kind === 'payment' ? key : null, label: key ? words(key) : null, paidAt: alloc.at ? String(alloc.at).slice(0, 10) : null,
@@ -279,8 +283,12 @@ function coverageForLines({ db, row, lines }) {
   });
   const touristTax = lineRefsByKey(db, row.id).get('touristTax');
   const unfiled = unfiledMoneyOf(db, row, allocations);
+  // Rule 15b — the tourist tax collected beyond what the stay declares now (a party corrected after the money was taken) is no tax's: the next entry netted it (« Reste à payer » says so),
+  // so it pays the lines still open, like any money beyond its own lines.
+  const taxHeld = touristTax ? allocations.filter((a) => a.lineRef === touristTax).reduce((sum, a) => sum + a.amountCents, 0) : 0;
+  const taxSurplusCents = touristTax ? Math.max(0, taxHeld - Math.round(Number(row.touristTaxTotal || 0) * 100)) : 0;
   const result = coverageOf({
-    lines, allocations: allocations.map((a) => (unfiled.outsideKeys.has(a.paymentKey) ? { ...a, outsideStay: true } : { ...a, pool: unfiled.poolOf(a.paymentKey) })), unfiledFirstCents: unfiled.taxCents, wholeScope: WHOLE_STAY, scopes: new Map(touristTax ? [[touristTax, TOURIST_TAX]] : []),
+    lines, allocations: allocations.map((a) => (unfiled.outsideKeys.has(a.paymentKey) ? { ...a, outsideStay: true } : { ...a, pool: unfiled.poolOf(a.paymentKey) })), unfiledFirstCents: unfiled.taxCents, wholeScope: WHOLE_STAY, scopes: new Map(touristTax ? [[touristTax, TOURIST_TAX]] : []), surplusCents: taxSurplusCents,
   });
   return { byRef: result.byLine, payments: result.payments };
 }
@@ -290,8 +298,9 @@ function coverageForLines({ db, row, lines }) {
  * `accommodationCents` and the lines are the rows as SOLD; a line's total here is its revenue net of its share of the stored stay discount
  * (the amount `payment_allocations` file for it, fiche-payment-coverage rule 13), so a settled stay never reads partly paid.
  */
-function stayCoverage({ db, row, optionLines, resourceLines, accommodationCents }) {
-  const accommodation = lineRefsByKey(db, row.id).get('accommodation') || null;
+function stayCoverage({ db, row, optionLines, resourceLines, accommodationCents, onlyChosenUnfiled = false }) {
+  // The line facts keep a place for the lodging even on a stay that stores no stay line: money pooled by the plan pays it first, never the options.
+  const accommodation = lineRefsByKey(db, row.id).get('accommodation') || (onlyChosenUnfiled ? 'accommodation' : null);
   const discount = storedStayDiscount(row);
   // A line collected at departure (sold during the stay) is due its full price at the end of stay — the stay discount lives wholly in the pre-arrival money, as it does for a line forced to
   // the complement — so it carries no share; what no line can carry goes back to the accommodation.
@@ -313,7 +322,7 @@ function stayCoverage({ db, row, optionLines, resourceLines, accommodationCents 
       ref: line.lineRef, totalCents: totalOf(line), offered: Boolean(line.offered), inComplement: Number(line.inComplement || 0) === 1 ? 1 : 0, collectAt: line.collectAt || null,
     })),
   ];
-  const covered = coverageForLines({ db, row, lines });
+  const covered = coverageForLines({ db, row, lines, onlyChosenUnfiled });
   return { ...covered, accommodation: accommodation ? covered.byRef.get(accommodation) || null : null };
 }
 
@@ -377,6 +386,26 @@ function nightsBetween(start, end) {
   return Math.max(0, Math.round((Date.parse(`${end}T00:00:00Z`) - Date.parse(`${start}T00:00:00Z`)) / 86400000));
 }
 
+// What the stay sold as lodging: the stored price (before the stay discount) less what its lines hold.
+function accommodationOf(row, optionsTotal, resourcesTotal) {
+  const discount = storedStayDiscount(row);
+  return round2(Math.max(0, Number(row.finalPrice || 0) + (discount ? discount.amountCents / 100 : 0) - optionsTotal - resourcesTotal));
+}
+
+/**
+ * What the fiche's coverage reads on each stored line, by `lineRef` — `Map<lineRef, settledCents>` (specs/pricing/pricing-components.md rule 37, reservations-calendar-sas-e1):
+ * the money a payment in several methods or an instalment pays (filed on no line) counts like a bucket mark's, so every reader of « is this line paid? » agrees with the summary.
+ */
+function storedLineSettled(db, row) {
+  const optionLines = storedOptionLines(db, row);
+  const resourceLines = storedResourceLines(db, row);
+  const total = (lines) => round2(lines.reduce((sum, l) => sum + l.totalPrice, 0));
+  const covered = stayCoverage({
+    db, row, optionLines, resourceLines, accommodationCents: Math.round(accommodationOf(row, total(optionLines), total(resourceLines)) * 100), onlyChosenUnfiled: true,
+  });
+  return new Map([...covered.byRef].map(([ref, coverage]) => [ref, Number(coverage.settledCents) || 0]));
+}
+
 /**
  * @param {object} p
  * @param {object} p.row         the stored reservation row
@@ -404,7 +433,7 @@ function buildStoredSummary({ row, db, vatRegime, headline, refundsTotal = 0, mi
   // Rule 11 of the stay discount: the rows read as sold, before the discount, and the stored line follows them — what the row stored, never today's engine.
   const discount = storedStayDiscount(row);
   const discountAmount = discount ? discount.amountCents / 100 : 0;
-  const accommodation = round2(Math.max(0, Number(row.finalPrice || 0) + discountAmount - optionsTotal - resourcesTotal));
+  const accommodation = accommodationOf(row, optionsTotal, resourcesTotal);
   const vatRate = vatRegime.rate;
   const vatOf = (ttc) => splitTtc(ttc, vatRate).vat;
   const totalVatAmount = round2(vatOf(Math.max(0, accommodation - (discount ? discount.accommodationCents / 100 : 0)))
@@ -492,4 +521,4 @@ function buildStoredSummary({ row, db, vatRegime, headline, refundsTotal = 0, mi
   return summary;
 }
 
-module.exports = { buildStoredSummary, attachLiveCoverage };
+module.exports = { buildStoredSummary, attachLiveCoverage, storedLineSettled };

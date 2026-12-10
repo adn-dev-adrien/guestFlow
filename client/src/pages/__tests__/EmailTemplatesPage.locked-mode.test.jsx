@@ -57,3 +57,22 @@ test('rule 45 — any other template keeps its mode menu and select', async () =
   await screen.findByRole('heading', { name: 'Bienvenue' });
   expect(screen.getByText('Manuel : attend ma validation')).toBeInTheDocument();
 });
+
+// Loop 2 r4, emails-e2 — guest-email-texts-made-simple rule 43: the emails that leave on an operator act show a fixed mode and no switch.
+test('rule 43 — the session cancellation notice, the app link and the invoice offer no « Envoi automatique… »', async () => {
+  const rows = [
+    { id: 7, stableKey: 'session_cancellation_notice', displayName: 'Annulation de séance', sendModeLabel: 'Sur ma confirmation' },
+    { id: 8, stableKey: 'guest_app_link', displayName: 'Lien de l’application', sendModeLabel: 'Manuel' },
+    { id: 9, stableKey: 'outside_invoice', displayName: 'Facture', sendModeLabel: 'Manuel' },
+  ].map((r) => ({
+    ...r, textsSection: `t-${r.id}`, shipped: true, name: r.displayName, subject: 'S', body: 'B', dayOffset: 0, sendMode: 'manual', enabled: 1, sendModeLocked: true,
+    when: { editable: false, label: 'Sur action', sentence: 'Envoyé sur action' },
+  }));
+  api.getEmailTemplatesTimeline.mockResolvedValue({ groups: [{ id: 'booking', label: 'À la réservation', templates: rows }] });
+  render(<MemoryRouter><EmailTemplatesPage /></MemoryRouter>);
+  for (const row of rows) {
+    fireEvent.click(await screen.findByRole('button', { name: `Plus d’actions : ${row.displayName}` }));
+    expect(screen.queryByRole('menuitem', { name: /Envoi automatique|Revenir à l’envoi manuel/ })).toBeNull();
+    fireEvent.keyDown(document.activeElement || document.body, { key: 'Escape' });
+  }
+});

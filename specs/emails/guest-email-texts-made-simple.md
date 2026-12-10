@@ -499,6 +499,10 @@ Arbitrated by the owner on 2026-10-19 (`docs/rapports/2026-10-18-ui-ux-review.ht
       (DD6). The cancellation notice reads « Sur ma confirmation » (it leaves when the operator confirms with « prévenir le client », its « Quand » stays « À l’annulation »); the three
       automatic e-mails of no stay (`session_booking_confirmation`, `voucher_use_confirmation`, `voucher_receipt`) read « Automatique » (the hint keeps « en réponse à l’action du client »).
       Test: `email-template-badge-vs-quand.unit.test.js` (no locked row's badge repeats the words of its « Quand »).
+    - *Amended 2026-12-10 (loop 2 r4, emails-e2):* the e-mails that leave only on an operator act show a fixed mode and offer no « Envoi automatique… » (no sender reads their mode): `session_cancellation_notice` reads
+      « Sur ma confirmation » (it leaves when the deletion of the session is confirmed with « Prévenir le client »), `guest_app_link` and `outside_invoice` read « Manuel » (they leave when the operator sends them from
+      the fiche; the badge says « Manuel », not « Sur ma demande », which would repeat their « Quand » « À la demande »). `PUT sendMode` other than the stored one answers 409 `SEND_MODE_LOCKED`.
+      Tests: `email-template-fixed-send-mode.unit.test.js`, `EmailTemplatesPage.locked-mode.test.jsx`.
     *Departure from the mock:* the anchor is not a choice (« l'arrivée ▾ / le départ ▾ »): the scheduler
     has no departure anchor for a template of the operator's own (`utils/emailAutoSendRunner.js`), so
     offering it would save a moment nothing sends at. The anchor reads as words.
@@ -514,7 +518,7 @@ Arbitrated by the owner on 2026-10-19 (`docs/rapports/2026-10-18-ui-ux-review.ht
     purpose (`utils/emailTimeline.js`): Confirmation, Demande d'acompte, Rappel d'acompte, Demande de
     paiement, Demande de solde, Rappel de solde, Préparation du séjour, Accès et arrivée, Merci et avis,
     Bons cadeaux, Vœux et dates, Avis d'annulation; a template of the operator's own keeps its name,
-    **which no other email prints** (loop 2 r2, emails-c3, 2026-12-09): create and update refuse, with 409 `NAME_TAKEN` « Un email porte déjà ce nom. », a name (trimmed, case-insensitive) that another email prints; a shipped email keeps
+    **which no other email prints** (loop 2 r2, emails-c3, 2026-12-09): create and update refuse, with 409 `NAME_TAKEN` « Un email porte déjà ce nom. », a name (trimmed, case- and apostrophe-insensitive — a typed ' is the shipped ’, ‘ and ʼ fold to it, a non-breaking space is a space; amended 2026-12-10, loop 2 r4, emails-e4, test `email-template-name-unique.unit.test.js`) that another email prints; a shipped email keeps
     its own name whatever `name` holds. The row's button on Emails › Modèles is named by its content (a hidden « Modifier les textes : » prefix + the row), so the « personnalisé » chip, the mode badge and the « Quand » are read out.
     The same name is used by Emails › Modèles, the sections of this page (« Accès et arrivée » with
     « Envoyé 2 jours avant l'arrivée » under it, no number, no « J-2 »), the email column of the file

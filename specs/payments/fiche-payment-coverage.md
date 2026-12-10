@@ -138,6 +138,13 @@ shouts « facturée » or « encaissé ».
     filed on them. Their coverage reads « none » until the end of stay is collected, and the arrival line reads « paid » once the complement is.
     Tests: `complement-split-departure-line.unit.test.js`; the generative harness `payment-coverage.sequences.unit.test.js` now draws the platform, « taxe en
     complément » (40 %) and a move to the departure (`toDeparture`, before the complement is collected).
+    *Amended 2026-12-10 (loop 2 r4, reservations-calendar-sas-e1 / -e2):* (1) the sale detail and the gestures read the same « paid » as the coverage (pricing-components rule 37): the harness
+    tries `toDeparture` after the complement too, whatever the way it was paid. (2) A negative share of a payment — the tourist tax that fell after the solde, written as a `bucket:complement`
+    row of −996 next to +4000 on the accommodation — lowers that payment's chip (`coverageOf` adds up the rows of a payment with their sign: 30,04 €, not 40,00 €) and pays no line.
+    (3) The tourist tax collected beyond what the stay now declares (`surplusCents`, from `storedSummary`) pays the lines still open after every moment paid its own, as the next entry netted
+    it, so « Reste à payer » 0 never leaves the accommodation « partiel » (owner-mode platform 690, tax forced to the complement 640). The generator draws a party corrected after a payment
+    (`party`); invariant D is judged against the ledger's own rows, and the pre-arrival invariant A stops after a party change (the price may have risen). Tests:
+    `payment-coverage.tax-fall.unit.test.js`, `payment-coverage.sequences(.b).unit.test.js`.
 
 **Edge cases**
 - Session paid by a voucher for the session and card at the door for two towels → session line green « Bon BN-2412 ·
@@ -227,6 +234,8 @@ None. `payment_allocations` (`lineRef` per line) and the sale payments already h
 ## 7. Test plan
 
 ### Server unit tests (one file per subject)
+
+- [x] (2026-12-10, loop 2 r4) `payment-coverage.tax-fall.unit.test.js` (4: chip signed 30,04 / 80,04 / 37,60, end of stay carrying the fall on two shapes) and the harness's `party` step (a child added after a payment) — rule 15b.
 - [x] (11) `server/src/tests/payment-coverage.unit.test.js` — rules 4-5, 12: paid / partial / none / offered; two payments
       on one line; one payment on three lines; refund rows ignored; lines in document order, payments oldest first.
 - [x] (6 + 4) `server/src/plugins/hourly-resources/tests/fiche-payment-coverage.summary.unit.test.js` and `…voucher.unit.test.js` — rules 4-6, 9-11 on

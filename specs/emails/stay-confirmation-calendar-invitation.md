@@ -66,7 +66,7 @@ mechanics and the review fixes of #1243.
      address, « Itinéraire : » + directions link, « Votre appli séjour : » + its link when the stay has one,
      « Une question ou un imprévu : {{companyPhone}} ». No price, no guest count.
    - `URL` = the directions link. `UID` `stay-<reservationId>@guestflow`: « Renvoyer » updates the event, never
-     duplicates it. `SEQUENCE` = the number of earlier **sent** confirmations of this stay (0 on the first send). _Amended 2026-12-10 (loop 2 r3, emails-d1, merged with #1293): the figure is the LARGER of that count and the seconds since 2026-01-01T00:00:00Z, a clock that survives the 30-day purge of the e-mail log (session-confirmation-warm-and-calendar rule 9); the first send is therefore no longer 0, and a cancel, read through the confirmation's key, still outranks every request sent._
+     duplicates it. `SEQUENCE` = the number of earlier **sent** confirmations of this stay (0 on the first send). _Amended 2026-12-10 (loop 2 r3, emails-d1, merged with #1293), for the SESSION path only: the figure is the LARGER of that count and the seconds since 2026-01-01T00:00:00Z, a clock that survives the 30-day purge of the stay-less e-mail log (session-confirmation-warm-and-calendar rule 9). A STAY keeps the plain count (0 on the first send): its rows live until arrival + 3 days (`STAY_RETENTION_DAYS`), so the count never falls before a cancel that matters (corrected 2026-12-10, loop 2 r4, emails-e3: the stay path was never changed)._
    - File name `sejour-<property slug>-<arrival date>.ics` (`stay-…` in English).
 6. **No reminder** on the stay's event (decided 2026-12-10): the J-1 mail already reminds the guest.
 7. **The mail text does not move** (decided 2026-12-10, firmly): no template, FR or EN, is rewritten or migrated.
@@ -97,8 +97,11 @@ mechanics and the review fixes of #1243.
    ```
    EN in the same shape. No sentence about the calendar (decided 2026-12-10: Gmail shows the event cancelled rather than removing it).
 10. **Sent only by the operator's choice** (no-automatic-email-without-approval): the delete confirmation of a
-    session fiche shows « Prévenir le client par email » **unticked**, only when a confirmation of that session was
-    sent (site order or « Mon bain » use, a `sent` row in the history) and the client has an address. Ticked → the
+    session fiche shows « Prévenir le client par email » **unticked**, only when the session is a booked website order or a booked « Mon bain » use and the client has an address.
+    _Amended 2026-12-10 (loop 2 r4, emails-e1): the offer no longer reads the mail history — its stay-less rows are purged 30 days after they were sent (outside-stay-email-log rule 15), which hid the box
+    for a session booked more than 30 days ahead; the confirmations of those two are the automatic ones (outside-stay-email-log rule 22), and a notice for a confirmation never sent still tells the guest the truth
+    (the cancel of an unknown UID is ignored by calendars)._ Test: `session-cancellation-mail.unit.test.js`. _Same date (emails-e2):_ the mode of `session_cancellation_notice` is shown, not offered
+    (« Sur ma confirmation »; `PUT` answers 409 `SEND_MODE_LOCKED`), as for `cancellation_notice`. Ticked → the
     session is deleted, then the mail leaves; a failed send never undoes the deletion and is reported to the
     operator (« Séance supprimée, mais le mail n'est pas parti. »), recorded `failed` in the history.
 11. A session deleted with the box unticked, or one never confirmed by mail, sends nothing, as today.
@@ -110,7 +113,8 @@ mechanics and the review fixes of #1243.
 - Names or addresses with `;` `,` or accents → escaped and folded.
 - Dates changed after the confirmation → the guest's event is stale until the confirmation is re-sent (same UID,
   higher SEQUENCE, the event moves).
-- Confirmation re-sent twice, then cancelled → the cancel's `SEQUENCE` is above both requests (count 2 under the clock floor, 2026-12-10).
+- Confirmation re-sent twice, then cancelled → the cancel's `SEQUENCE` is above both requests (the plain count: 0, 1, then 2 for the cancel; a stay's e-mail rows are kept until arrival + 3 days, so the count never falls
+  before a cancel that matters — _corrected 2026-12-10, loop 2 r4, emails-e3: the clock floor is the session path's, purged at 30 days_). A confirmation re-sent after the cancel (crafted API call on a cancelled stay) ties with the cancel's figure.
 - Stay cancelled before any confirmation (devis, platform stay) → no cancel part.
 - « Renvoyer » of a session cancellation → the same mail and cancel again.
 

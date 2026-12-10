@@ -1,4 +1,4 @@
-// specs/emails/stay-confirmation-calendar-invitation.md rules 9-11 — the notice of a deleted session: offered only after a sent confirmation and with an address, sent only on the
+// specs/emails/stay-confirmation-calendar-invitation.md rules 9-11 — the notice of a deleted session: offered for a booked session (the mail history is never read: its rows are purged after 30 days) and with an address, sent only on the
 // operator's tick, its facts read before the deletion, the cancel of the confirmation's event (same UID), a failure that never undoes the deletion, and « Renvoyer ».
 process.env.DB_PATH = ':memory:';
 const test = require('node:test');
@@ -18,7 +18,6 @@ const version = fx.publishTerms();
 const orders = createSessionOrdersModel(fx.db, { now: () => fx.NOW });
 
 const sent = [];
-const sentKeys = new Map();
 const behaviour = { fail: null, disabled: false, owner: null };
 const english = { resourceName: (id, fr) => (id === bath ? 'Nordic bath' : fr), optionTitle: (id, fr) => fr };
 const service = createPublicSessionService({
@@ -37,7 +36,6 @@ const service = createPublicSessionService({
     sent.push({ ...renderLikeCore(mail), invitation });
     return { sent: true };
   },
-  sentCount: (mailKey) => sentKeys.get(mailKey) || 0,
   resendOwnerOf: () => behaviour.owner,
   names: (lang) => (lang === 'en' ? english : null),
   money: (cents) => `€${cents / 100}`,
@@ -62,14 +60,11 @@ const bookedOrder = async (extra = {}) => {
   sent.length = 0; // the confirmation the payment sent is not what these tests read
   return orders.find(row.ref);
 };
-const confirmationSent = (order) => sentKeys.set(`session-booking:${order.ref}`, 1);
-const reset = () => { sent.length = 0; sentKeys.clear(); behaviour.fail = null; behaviour.disabled = false; behaviour.owner = null; };
+const reset = () => { sent.length = 0; behaviour.fail = null; behaviour.disabled = false; behaviour.owner = null; };
 
-test('rule 10 — the notice is offered only once a confirmation of that session was sent, and only with an address', async () => {
+test('rule 10 — the notice is offered for a booked session with an address, whatever the mail history holds (emails-e1)', async () => {
   reset();
   const o = await bookedOrder();
-  assert.equal(service.cancellationOf(o.bookingId), null, 'no confirmation sent yet');
-  confirmationSent(o);
   const offered = service.cancellationOf(o.bookingId);
   assert.equal(offered.to, 'marie@example.test');
   fx.db.prepare('UPDATE resource_session_orders SET email = ? WHERE ref = ?').run('', o.ref);
@@ -80,7 +75,6 @@ test('rule 10 — the notice is offered only once a confirmation of that session
 test('rules 9-10 — ticked: the notice leaves in the order\'s language with the cancel of the confirmation\'s event (same UID, the confirmation\'s mail key)', async () => {
   reset();
   const o = await bookedOrder({ language: 'en' });
-  confirmationSent(o);
   const notice = service.cancellationOf(o.bookingId);
   await notice.send();
   assert.equal(sent.length, 1);
@@ -103,7 +97,6 @@ test('rules 9-10 — ticked: the notice leaves in the order\'s language with the
 test('rule 9 — French by default, with the day and the hours of the session', async () => {
   reset();
   const o = await bookedOrder();
-  confirmationSent(o);
   await service.cancellationOf(o.bookingId).send();
   assert.match(sent[0].subject, /^Votre bain nordique du .+ est annulé$/);
   assert.match(sent[0].text, /^Bonjour Marie,\n\nVotre bain nordique du .+, de .+ à .+, est annulé\.\n\nUne question \? Répondez simplement à ce mail/);
@@ -112,7 +105,6 @@ test('rule 9 — French by default, with the day and the hours of the session', 
 test('rule 10 — the facts are read before the deletion: deleting the booking afterwards changes nothing of the notice', async () => {
   reset();
   const o = await bookedOrder();
-  confirmationSent(o);
   const notice = service.cancellationOf(o.bookingId);
   fx.db.prepare('DELETE FROM resource_bookings WHERE id = ?').run(o.bookingId);
   await notice.send();
@@ -122,7 +114,6 @@ test('rule 10 — the facts are read before the deletion: deleting the booking a
 test('rule 10 — a failed send throws to the caller (the core recorded it `failed`); a switched-off template answers « disabled »', async () => {
   reset();
   const o = await bookedOrder();
-  confirmationSent(o);
   behaviour.fail = Object.assign(new Error('connect ETIMEDOUT'), { code: 'ETIMEDOUT' });
   await assert.rejects(() => service.cancellationOf(o.bookingId).send(), /ETIMEDOUT/);
   behaviour.fail = null;
@@ -133,7 +124,6 @@ test('rule 10 — a failed send throws to the caller (the core recorded it `fail
 test('« Renvoyer » — the same mail and the same cancel again, from the order; refused when the order is gone or the template is off', async () => {
   reset();
   const o = await bookedOrder();
-  confirmationSent(o);
   await service.cancellationOf(o.bookingId).send();
   await service.resendCancellation({ mailKey: `session-cancellation:${o.ref}`, to: 'marie@example.test' });
   assert.equal(sent.length, 2);
@@ -144,7 +134,7 @@ test('« Renvoyer » — the same mail and the same cancel again, from the order
   await assert.rejects(() => service.resendCancellation({ mailKey: `session-cancellation:${o.ref}`, to: 'a@b.test' }), { refused: true, message: 'Le modèle de l’e-mail est désactivé.' });
 });
 
-test('rule 10 — a « Mon bain » session is handed to the voucher plugin\'s owner with the session as it stands, when a confirmation of that use was sent', async () => {
+test('rule 10 — a « Mon bain » session is handed to the voucher plugin\'s owner with the session as it stands, whatever the mail history holds', async () => {
   reset();
   fx.db.exec(`CREATE TABLE IF NOT EXISTS gift_voucher_uses (id INTEGER PRIMARY KEY, bookingId INTEGER, state TEXT, email TEXT)`);
   const calls = [];
@@ -152,8 +142,6 @@ test('rule 10 — a « Mon bain » session is handed to the voucher plugin\'s ow
   const o = await bookedOrder();
   fx.db.prepare('UPDATE resource_session_orders SET state = ? WHERE ref = ?').run('lapsed', o.ref);
   fx.db.prepare("INSERT INTO gift_voucher_uses (id, bookingId, state, email) VALUES (7, ?, 'booked', 'bain@example.test')").run(o.bookingId);
-  assert.equal(service.cancellationOf(o.bookingId), null, 'no confirmation of that use was sent');
-  sentKeys.set('gift-voucher-use:7', 1);
   const notice = service.cancellationOf(o.bookingId);
   assert.equal(notice.to, 'bain@example.test');
   await notice.send();

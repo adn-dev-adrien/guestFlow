@@ -98,6 +98,10 @@ function validateForUpdate(payload) {
 }
 
 const CANCELLATION_STABLE_KEY = 'cancellation_notice';
+// Emails that leave only on an operator act (the session delete confirmed with « Prévenir le client », the « Envoyer par e-mail » of
+// a stay's link, the invoice sent by hand): no sender reads their mode, so it is shown and never offered (loop 2 r4, emails-e2).
+const SESSION_CANCELLATION_STABLE_KEY = 'session_cancellation_notice';
+const OPERATOR_ACT_STABLE_KEYS = ['guest_app_link', 'outside_invoice'];
 
 // The mode of an email whose mode the operator cannot change is shown, never offered (spec
 // specs/emails/guest-email-texts-made-simple.md rule 43 amendment, loop R2-RR2-6): the D5 exception, the seven
@@ -131,6 +135,20 @@ function fixedSendMode(stableKey) {
       sendModeLocked: true,
       sendModeLabel: 'Sur ma confirmation',
       sendModeHint: 'Part quand l’annulation est confirmée avec « prévenir le client ».',
+    };
+  }
+  if (stableKey === SESSION_CANCELLATION_STABLE_KEY) {
+    return {
+      sendModeLocked: true,
+      sendModeLabel: 'Sur ma confirmation',
+      sendModeHint: 'Part quand la suppression de la séance est confirmée avec « Prévenir le client ».',
+    };
+  }
+  if (OPERATOR_ACT_STABLE_KEYS.includes(stableKey)) {
+    return {
+      sendModeLocked: true,
+      sendModeLabel: 'Manuel',
+      sendModeHint: 'Part quand je l’envoie depuis la fiche.',
     };
   }
   return {};
@@ -259,7 +277,8 @@ function buildController(model, settingsModel, deps = {}) {
   }
 
   // specs/emails/guest-email-texts-made-simple.md rule 44 — one name per e-mail: the name every page prints (`displayNameOf`) is never another e-mail's.
-  const nameKey = (name) => String(name || '').trim().toLocaleLowerCase('fr');
+  // Rule 44 (amended 2026-12-10): a typed ' is the shipped ’, and a non-breaking space is a space (a French keyboard types both).
+  const nameKey = (name) => String(name || '').replace(/[’‘ʼ]/g, "'").replace(/\s+/g, ' ').trim().toLocaleLowerCase('fr');
   const nameTaken = (name, exceptId = null) => model.list().some((row) => String(row.id) !== String(exceptId) && nameKey(displayNameOf(row)) === nameKey(name));
   const NAME_TAKEN = { error: 'NAME_TAKEN', field: 'name', message: 'Un email porte déjà ce nom.' };
 
@@ -310,6 +329,10 @@ function buildController(model, settingsModel, deps = {}) {
     if (existing.stableKey === CANCELLATION_STABLE_KEY && req.body.sendMode !== undefined
       && String(req.body.sendMode).toLowerCase() !== String(existing.sendMode || 'manual').toLowerCase()) {
       return res.status(409).json({ error: 'SEND_MODE_LOCKED', message: 'Mode d’envoi fixe : cet email part quand l’annulation est confirmée avec « prévenir le client ».' });
+    }
+    if ((existing.stableKey === SESSION_CANCELLATION_STABLE_KEY || OPERATOR_ACT_STABLE_KEYS.includes(existing.stableKey)) && req.body.sendMode !== undefined
+      && String(req.body.sendMode).toLowerCase() !== String(existing.sendMode || 'manual').toLowerCase()) {
+      return res.status(409).json({ error: 'SEND_MODE_LOCKED', message: 'Mode d’envoi fixe : cet email part sur une action de ma part, jamais seul.' });
     }
     // A shipped email keeps its own name on every page whatever `name` holds; only an email of the operator's own can take a name another one already carries.
     if (!existing.stableKey && req.body.name !== undefined && nameKey(req.body.name) !== nameKey(existing.name) && nameTaken(req.body.name, existing.id)) return res.status(409).json(NAME_TAKEN);

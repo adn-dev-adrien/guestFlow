@@ -237,7 +237,6 @@ function register(ctx) {
     suggest: (resourceId) => sdk.coreModule('suggestedArticles').resolve({ context: { kind: 'resource', id: resourceId }, customerContext: 'external' }),
     notify,
     sendTemplate: (mail) => ctx.mail.sendTemplate(mail),
-    sentCount: (mailKey) => ctx.mail.sentCount(mailKey),
     address: () => sdk.core.settings.companyAddress(),
     companyName: () => String(settingsModel().read().companyName || '').trim() || 'GuestFlow',
     basketSource: SESSION_SOURCE,

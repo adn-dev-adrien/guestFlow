@@ -7,7 +7,7 @@
 //      the accommodation and every pre-arrival line read paid once the pre-arrival money is in
 //   B. « Reste à payer » 0 → every non-offered line reads paid, the accommodation included
 //   C. a refund never tints a line (coverage unchanged by a refund)
-//   D. Σ coverage ≤ Σ payments (the display never invents money)
+//   D. Σ coverage ≤ the money collected, read from the ledger's own rows (the display never invents money; a party corrected after a payment lowers the tax and nets it)
 //   E. the LIVE quote and the STORED summary read the same coverage for the same state
 // Reproduce a failure with `COVERAGE_SEED=<seed> node --test server/src/tests/payment-coverage.sequences.unit.test.js` (the failing seed is in every message; any seed, the second file included).
 // `COVERAGE_BASE=<n>` explores another block of seeds, `COVERAGE_RUNS=<n>` changes the total (split over the two files).
@@ -16,7 +16,7 @@ process.env.TZ = 'Europe/Paris';
 
 const assert = require('node:assert/strict');
 const {
-  db, fiche, mark, rowOf, ficheView, refund, register, inDays, NO_ACOMPTE, WITH_ACOMPTE, S, D, C, TODAY,
+  db, fiche, mark, rowOf, ficheView, refund, register, inDays, NO_ACOMPTE, WITH_ACOMPTE, S, D, C, TODAY, controller, respond, ADMIN,
 } = require('./moneyLedgerFixture');
 const { liveQuote } = require('./ledgerFixture');
 const extraSale = require('../utils/extraSale');
@@ -65,7 +65,7 @@ function scenarioOf(rand) {
   if (kind < 0.2) Object.assign(discount, { discountPercent: pick([5, 10, 15]), discountTarget: pick(['extras', 'all']) });
   else if (kind < 0.4) Object.assign(discount, chance(0.5) ? { stayDiscountMode: 'percent', stayDiscountValue: pick([5, 10]) } : { stayDiscountMode: 'amount', stayDiscountValue: pick([20, 50]) });
   const booked = chance(0.3) ? [{ optionId: zebre, quantity: 1 }] : [];
-  return { platform: pick(['direct', 'direct', 'CanalRev', 'CanalPlat', 'CanalOwner', 'CanalPropre']), taxInComplement: chance(0.4), started: chance(0.55), booked, sold: 0, soldCustoms: [], soldApero: false, propertyId: chance(0.5) ? WITH_ACOMPTE : NO_ACOMPTE, lines, discount, lineDiscounts: lines.map(() => (chance(0.25) ? pick([5, 10, 20]) : 0)) };
+  return { platform: pick(['direct', 'direct', 'CanalRev', 'CanalPlat', 'CanalOwner', 'CanalPropre']), taxInComplement: chance(0.4), started: chance(0.55), booked, sold: 0, children: 0, soldCustoms: [], soldApero: false, propertyId: chance(0.5) ? WITH_ACOMPTE : NO_ACOMPTE, lines, discount, lineDiscounts: lines.map(() => (chance(0.25) ? pick([5, 10, 20]) : 0)) };
 }
 
 const lineIdOf = (id, description) => {
@@ -148,6 +148,19 @@ function lateDiscount(id, scenario, rand) {
   return r.status === 200;
 }
 
+// A party corrected after money was collected (the solde is taken first when nothing was; a child added): the tourist tax falls, the next entry nets it (accounting rule 19, fiche-payment-coverage rule 15b). Only on a stay the other
+// gestures have not edited (the save below rewrites the lines from the scenario) and not started (a started stay's dates are past).
+async function addChild(id, scenario) {
+  if (scenario.started || scenario.children || scenario.sold || scenario.soldApero || scenario.lineDiscounts.some(Boolean)) return false;
+  const collected = () => db.prepare("SELECT 1 FROM payment_allocations WHERE documentRef = ? AND kind = 'payment' AND amountCents > 0").get(`reservation:${id}`);
+  if (!collected() && (buildInstallmentsModel(db).listFor(id).length || !bucket(id, S))) return false;
+  const res = respond();
+  await controller.update({ params: { id }, body: { ...scenario.body, ...inputOf(scenario), children: 1, forceOverpayment: true }, user: ADMIN }, res);
+  if (res.statusCode !== 200) return false;
+  scenario.children = 1;
+  return true;
+}
+
 const bucket = (id, body) => mark(id, body).statusCode === 200;
 function splitBucket(id, kind, rand) {
   const row = rowOf(id);
@@ -159,7 +172,7 @@ function splitBucket(id, kind, rand) {
 }
 
 // Weighted: a stay is mostly paid, now and then refunded or noted.
-const ACTIONS = ['sell', 'sell', 'sell', 'sell', 'endOfStay', 'endOfStay', 'endOfStay', 'endOfStay', 'endOfStay', 'deposit', 'deposit', 'deposit', 'deposit', 'balance', 'balance', 'balance', 'balance', 'complement', 'complement', 'complement', 'complement', 'plan', 'plan', 'plan', 'installment', 'installment', 'installment', 'installment', 'installment', 'installment', 'installment', 'installment', 'installment', 'note', 'refund', 'refund', 'refund', 'refund', 'discount', 'discount', 'discount', 'discount', 'toDeparture', 'toDeparture'];
+const ACTIONS = ['sell', 'sell', 'sell', 'sell', 'endOfStay', 'endOfStay', 'endOfStay', 'endOfStay', 'endOfStay', 'deposit', 'deposit', 'deposit', 'deposit', 'balance', 'balance', 'balance', 'balance', 'complement', 'complement', 'complement', 'complement', 'plan', 'plan', 'plan', 'installment', 'installment', 'installment', 'installment', 'installment', 'installment', 'installment', 'installment', 'installment', 'note', 'refund', 'refund', 'refund', 'refund', 'discount', 'discount', 'discount', 'discount', 'toDeparture', 'toDeparture', 'party', 'party', 'party', 'party', 'party', 'party'];
 
 // A sale during the stay: collected at departure, never forced to the arrival (`extraSale.sell` on a started stay). Only on a started stay.
 function sellDuringStay(id, scenario, rand) {
@@ -175,9 +188,10 @@ function sellDuringStay(id, scenario, rand) {
 }
 
 // specs/accounting/accounting-books-the-money-collected.md rule 16 — a line forced to the arrival, then moved to the departure on a started stay:
-// the arrival complement never files money on it (`extraSale.changeLine(…, { collectAt: 'departure' })` keeps `inComplement = 1`).
+// the arrival complement never files money on it (`extraSale.changeLine(…, { collectAt: 'departure' })` keeps `inComplement = 1`). A line the collected complement paid is refused
+// (`LINE_PAID`, pricing-components rule 37), whichever way that money was filed: the gesture is tried in every state.
 function moveToDeparture(id, scenario) {
-  if (!scenario.started || Number(rowOf(id).checkOutDone) === 1 || Number(rowOf(id).complementPaid) === 1) return false;
+  if (!scenario.started || Number(rowOf(id).checkOutDone) === 1) return false;
   const line = scenario.lines.find((l) => !l.offered && Number(l.inComplement) === 1 && !l.moved && lineIdOf(id, l.description));
   if (!line) return false;
   const result = extraSale.changeLine(id, `custom:${lineIdOf(id, line.description)}`, { collectAt: 'departure' }, { now: new Date(`${scenario.dates.startDate}T18:00:00`) });
@@ -197,13 +211,14 @@ function payEndOfStay(id, scenario, rand) {
   return bucket(id, rand() < 0.5 ? base : { ...base, expectedAmountCents: total, tenders: tenders(total) });
 }
 
-function step(id, scenario, rand) {
+async function step(id, scenario, rand) {
   const row = rowOf(id);
   const action = ACTIONS[Math.floor(rand() * ACTIONS.length)];
   const hasPlan = buildInstallmentsModel(db).listFor(id).length > 0;
   switch (action) {
     case 'sell': return { action, done: sellDuringStay(id, scenario, rand) };
     case 'toDeparture': return { action, done: moveToDeparture(id, scenario) };
+    case 'party': return { action, done: await addChild(id, scenario) };
     case 'endOfStay': return { action, done: payEndOfStay(id, scenario, rand) };
     case 'deposit': return { action, done: !hasPlan && Number(row.depositPaid) !== 1 && cents(row.depositAmount) > 0 && splitBucket(id, 'deposit', rand) };
     case 'balance': return { action, done: !hasPlan && Number(row.balancePaid) !== 1 && splitBucket(id, 'balance', rand) };
@@ -218,7 +233,7 @@ function step(id, scenario, rand) {
 
 function inputOf(scenario) {
   const options = [...scenario.booked, ...(scenario.soldApero ? [{ optionId: apero, quantity: 1 }] : [])];
-  return { customOptions: [...scenario.lines, ...scenario.soldCustoms].map((l) => ({ ...l })), ...(options.length ? { options, selectedOptions: options } : {}), ...scenario.discount, ...scenario.dates, touristTaxInComplement: scenario.taxInComplement ? 1 : 0 };
+  return { customOptions: [...scenario.lines, ...scenario.soldCustoms].map((l) => ({ ...l })), ...(options.length ? { options, selectedOptions: options } : {}), ...scenario.discount, ...scenario.dates, touristTaxInComplement: scenario.taxInComplement ? 1 : 0, ...(scenario.children ? { children: scenario.children } : {}) };
 }
 
 async function check(id, scenario, ctx, before) {
@@ -232,9 +247,10 @@ async function check(id, scenario, ctx, before) {
   const endOfStayOpen = Number(row.endOfStayComplementPaid || 0) !== 1;
   const forcedUnpaid = Number(row.complementPaid) !== 1 && Number(row.endOfStayComplementPaid || 0) !== 1;
   const planned = buildInstallmentsModel(db).listFor(id);
-  const preIn = planned.length
+  // A party corrected after the money came in may raise the price: the pre-arrival money then no longer pays the lodging whole (invariant B judges it).
+  const preIn = !scenario.children && (planned.length
     ? planned.every((r) => Number(r.paid) === 1)
-    : Number(row.balancePaid) === 1 && (cents(row.depositAmount) === 0 || Number(row.depositPaid) === 1);
+    : Number(row.balancePaid) === 1 && (cents(row.depositAmount) === 0 || Number(row.depositPaid) === 1));
 
   for (const line of lines) {
     if (line.offered) { assert.equal(line.coverage.state, 'offered', `${where}: ${line.title} offered`); continue; }
@@ -249,8 +265,10 @@ async function check(id, scenario, ctx, before) {
     if (remaining === 0) assert.equal(summary.accommodationCoverage.state, 'paid', `B ${where}: accommodation with nothing left to pay`);
   }
   const settled = all.reduce((sum, line) => sum + line.coverage.settledCents, 0);
-  const received = (summary.payments || []).reduce((sum, p) => sum + p.amountCents, 0);
-  assert.ok(settled <= received, `D ${where}: Σ coverage ${settled} > Σ payments ${received}`);
+  const received = Number(db.prepare("SELECT COALESCE(SUM(amountCents), 0) AS cents FROM payment_allocations WHERE documentRef = ? AND kind = 'payment'").get(`reservation:${id}`).cents);
+  assert.ok(settled <= received, `D ${where}: Σ coverage ${settled} > the money collected ${received}`);
+  const chips = (summary.payments || []).reduce((sum, p) => sum + p.amountCents, 0);
+  assert.ok(chips <= received, `D ${where}: the payment chips add up to ${chips}, more than the money collected ${received}`);
   if (before) assert.equal(snapshot(summary), before, `C ${where}: a refund tinted a line`);
 
   const live = await liveQuote(id, inputOf(scenario));
@@ -284,7 +302,7 @@ async function runSequences(part) {
     scenario.dates = { startDate: inDays(60 + 4 * run), endDate: inDays(62 + 4 * run) };
     let id;
     try {
-      ({ id } = fiche(scenario.propertyId, scenario.platform, inputOf(scenario)));
+      ({ id, body: scenario.body } = fiche(scenario.propertyId, scenario.platform, inputOf(scenario)));
     } catch { bump('create-refused'); continue; }
     if (scenario.started) {
       // A stay under way: the dates move into the past once created (creation refuses them), the guest is checked in.
@@ -300,7 +318,7 @@ async function runSequences(part) {
     const steps = 2 + Math.floor(rand() * 7);
     for (let n = 1; n <= steps; n += 1) {
       const before = snapshot(ficheView(id).storedSummary);
-      const result = step(id, scenario, rand);
+      const result = await step(id, scenario, rand);
       if (!result.done) continue;
       ctx.index = n;
       ctx.history.push(result.action);
@@ -320,7 +338,7 @@ async function runSequences(part) {
     // The harness must really explore (floors scale to the run count: 4 % of the runs, so a block of seeds that draws a family rarely still passes): every family of the brief is exercised, a good share of the stays end fully paid, and few creations are refused.
     const floor = Math.ceil(runs * 0.04);
     assert.ok(judged >= runs, `only ${judged} steps judged`);
-    for (const family of ['deposit', 'balance', 'complement', 'plan', 'installment', 'note', 'refund', 'discount', 'sell', 'endOfStay', 'fully-paid', 'legacy-discount', 'stay-discount', 'line-discount', 'offered', 'forced']) {
+    for (const family of ['deposit', 'balance', 'complement', 'plan', 'installment', 'note', 'refund', 'discount', 'sell', 'endOfStay', 'fully-paid', 'legacy-discount', 'stay-discount', 'line-discount', 'offered', 'forced', 'party']) {
       assert.ok((seen[family] || 0) >= floor, `the generator barely exercises « ${family} » (${seen[family] || 0})`);
     }
     assert.ok((seen['create-refused'] || 0) < runs / 4, `${seen['create-refused']} stays refused at creation`);

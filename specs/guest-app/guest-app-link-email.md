@@ -35,7 +35,7 @@ e-mail history like every other guest mail.
 ## 3. Functional rules
 
 1. **One template, both apps.** A new seeded template `guest_app_link`, named « Lien de l'application », FR + EN,
-   `sendMode 'manual'` (never sent by a cron, never offered by the date-driven queue), editable in Réglages →
+   `sendMode 'manual'` (never sent by a cron, never offered by the date-driven queue; its mode is shown on Emails › Modèles and never offered — « Manuel », `PUT` answers 409 `SEND_MODE_LOCKED`, amended 2026-12-10, loop 2 r4, emails-e2), editable in Réglages →
    Emails → Modèles like the others. Its text names no app (« Mon séjour » / « Mon bain ») so it fits both.
 2. **`{{appUrl}}`.** A token for this template only: the stay's « Mon séjour » link for a reservation, the
    session's « Mon bain » link for an outside booking. Same link as the QR shows at that moment (a regenerated link
