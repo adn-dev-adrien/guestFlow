@@ -66,3 +66,19 @@ test('e8 — reversing platform, brut 650, 3 adults sold, unpaid, then 2 adults:
   assert.equal(r2(rowOf(unpaid.id).balanceAmount), r2(rowOf(paidTwin.id).balanceAmount));
   assert.equal(r2(rowOf(unpaid.id).balanceAmount), soldBalance, 'the Versement is the one of the sale: 30,48 reversed');
 });
+
+// Third pass (round 4 verifier, rule 34 of the same spec) — the solde marked paid AFTER the party shrank: the reopened fiche reads the same tax as the stored row
+// (accounting-books rule 24): the frozen SOLD tax, never the live tax the payment captured.
+const { NO_ACOMPTE } = require('./journalFixture');
+
+for (const [label, propertyId] of [['percentage', PCT], ['per person', NO_ACOMPTE]]) {
+  test(`e8 — reversing platform, brut 650, 3 adults → 2 while unpaid, THEN the solde marked paid (${label}): the preview equals the stored row`, async () => {
+    const stay = fiche(propertyId, PLATFORM.reversed, { adults: 3, platformGrossAmount: 650 });
+    await put(stay, { adults: 2 });
+    const stored = rowOf(stay.id);
+    pay(stay.id, S);
+    const quote = await preview(stay);
+    assert.equal(r2(quote.balanceAmount), r2(stored.balanceAmount), 'balance');
+    assert.equal(r2(quote.finalPrice), r2(stored.finalPrice), 'final price');
+  });
+}

@@ -338,7 +338,8 @@ const step = {
     // Round 4 second pass (tourist-tax-e8) — an unpaid solde of a party that moved since the sale expects what the platform will reverse: the tax SOLD, frozen with the
     // sale, exactly what the paid twin reads from its captured solde.
     const paidSoldeHeld = paidSoldeTaxTtc != null && Number(paidSoldeTaxTtc) > 0;
-    const soldTaxHeld = paidSoldeHeld ? Number(paidSoldeTaxTtc) : (shrunkSoldTaxTotal != null && shrunkSoldTaxTotal > 0 ? shrunkSoldTaxTotal : null);
+    // Round 4 third pass (tourist-tax-e8) — a party that shrank reads the tax SOLD whether the solde is paid or not: the payment captured the live tax, which the platform never reverses.
+    const soldTaxHeld = shrunkSoldTaxTotal != null && shrunkSoldTaxTotal > 0 ? shrunkSoldTaxTotal : (paidSoldeHeld ? Number(paidSoldeTaxTtc) : null);
     const soldeHeldAsBox = !reversedTaxBoxEntered && platformGrossPin != null && collectsFromGuest && isTouristTaxRemittedByOwnerFlag
       && soldTaxHeld != null
       && (platformTouristTaxAmountInput === '' || platformTouristTaxAmountInput == null);
