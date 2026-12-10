@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved |
+| **Status** | Implemented |
 | **Branch** | `feature/accounting-receipts-connector` |
 | **Created** | 2026-12-10 |
 | **Author** | Adrien |
