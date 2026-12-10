@@ -131,6 +131,7 @@ function buildReservationEngineInput(db, reservation, { refreshTouristTax = fals
     platformPaidOccupants: reservation.platformPaidOccupants,
     storedTouristTaxAddedGuests: reservation.touristTaxAddedGuestsAmount,
     storedTouristTaxAddedGuestsAdults: reservation.touristTaxAddedGuestsAdults,
+    storedTouristTaxSoldParty: reservation.touristTaxSoldParty,
     // The save of a stay left as it was sold pins a collected or declared tax (rule 17): so does its replay.
     ...frozenTouristTaxInputs(db, reservation.id, refreshTouristTax),
     ...scheduleQuoteInputs(db, reservation.id),

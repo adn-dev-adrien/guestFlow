@@ -106,7 +106,7 @@ function createRefundsModel(database) {
         lineRef: (line.lineKey && refs.get(line.lineKey)) || null,
       } : {};
       // Rule 19 — a « Taxe de séjour » line first gives back what the stay's entries hold above the tax it declares: only the rest frees nights.
-      const absorbedCents = line.lineKey === 'touristTax' && line.bucket === 'touristTax' && !isRetainedDeposit(refund.method) && refund.method !== 'internal'
+      const absorbedCents = line.lineKey === 'touristTax' && line.bucket === 'touristTax' && !isRetainedDeposit(refund.method)
         ? absorbedOnRefund(database, reservationId, Math.round(round2(line.amountTtc) * 100)) : 0;
       const lineInfo = insertLine().run({
         refundId,
@@ -239,7 +239,9 @@ function createRefundsModel(database) {
     touristTaxReading(reservationId) {
       const reading = readingOf(database, reservationId);
       if (!reading) return null;
-      return { declaredTtc: reading.declaredCents / 100, refundedTtc: reading.refundedBookCents / 100, fallBookedTtc: reading.fallBookedCents / 100 };
+      return {
+        declaredTtc: reading.declaredCents / 100, refundedTtc: reading.refundedBookCents / 100, fallBookedTtc: reading.fallBookedCents / 100, riseSettledTtc: reading.riseSettledCents / 100,
+      };
     },
 
     // The zero-money entries of [from, nextMonth) (utils/touristTaxFallBooking), each with the stay they settle.

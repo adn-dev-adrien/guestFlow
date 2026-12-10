@@ -24,7 +24,7 @@ const step = {
     'frozenTouristTaxTotal', 'frozenTouristTaxRate', 'frozenTouristTaxBaseHt', 'frozenTouristTaxOccupants',
     'frozenTouristTaxAt', 'platformCommissionAmountInput', 'acompteCommissionAmountInput', 'platformTakesDeposit',
     'platformPayoutDueDays', 'platformGrossAmountInput', 'platformPaidAdults', 'platformPaidOccupants', 'soldPartyAdults', 'soldPartyOccupants',
-    'storedTouristTaxAddedGuests', 'storedTouristTaxAddedGuestsAdults', 'platformPaidGuests',
+    'storedTouristTaxAddedGuests', 'storedTouristTaxAddedGuestsAdults', 'storedTouristTaxSoldParty', 'platformPaidGuests',
     'platformTouristTaxAmountInput', 'planningCardAsQuantity', 'endOfStaySasAmount', 'endOfStaySasAmountAuto',
     'endOfStayComplementSettled', 'frozenMidStayLines', 'midStaySettledNotes', 'refundsTotal',
     'platformPenaltyAmount', 'arrivalPaymentReduction', 'arrivalPaymentTip', 'complementDeferredToCheckout',
@@ -160,6 +160,7 @@ const step = {
       platformPaidOccupants,
       storedTouristTaxAddedGuests,
       storedTouristTaxAddedGuestsAdults,
+      storedTouristTaxSoldParty,
       // specs/platforms/platform-extra-guest-complement.md — the persons the platform billed (server-owned).
       platformPaidGuests = null,
       // specs/tourist-tax/platform-tourist-tax-out-of-the-commission.md — the tourist tax the platform withheld from
@@ -266,7 +267,7 @@ const step = {
       platformPaidAdults, platformPaidGuests, platformPaidOccupants, platformPayoutDueDays,
       platformPenaltyAmount, platformTakesDeposit, platformTouristTaxAmountInput,
       property, quoteKind, refundsTotal, resourcesById, rules, selectedOptions, selectedResources,
-      families, settings, startDate, storedTouristTaxAddedGuests, storedTouristTaxAddedGuestsAdults, teens,
+      families, settings, startDate, storedTouristTaxAddedGuests, storedTouristTaxAddedGuestsAdults, storedTouristTaxSoldParty, teens,
       touristTaxInComplement, validUntil, vatRate, vatRegime, discountTarget, discountFixedAmount, stayDiscountRequest, lineFacts,
       refundedNoteCredit, refundedStayCredit, complementClaims, refundedComplementCredit, complementCreditPhantom,
       composedStay,

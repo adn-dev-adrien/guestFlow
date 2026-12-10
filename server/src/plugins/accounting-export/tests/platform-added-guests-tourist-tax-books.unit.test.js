@@ -51,8 +51,16 @@ test('rule 17: a tax that rose after the solde, with no addition, still rides th
   assert.equal(taxOf(row, 'complement'), 2.4);
 });
 
-test('rule 17: contribs that no longer describe the solde read the addition instead', () => {
+// Round 4 third pass (accounting-books rule 25, accounting-export-e1) — contribs that fall SHORT of the solde (it grew after its payment) still say what it collected:
+// the tax it froze, the complement books the rest. Only contribs ABOVE the solde (reduced after payment, rule 11) read the addition instead.
+test('rule 17: contribs that fall short of the solde still book the tax they froze, the complement stays capped at its own money', () => {
   const row = accountingRow({ accommodationSoldeContribTtc: 100, touristTaxSoldeContribTtc: 1 });
+  assert.equal(taxOf(row, 'balance'), 1);
+  assert.equal(taxOf(row, 'complement'), 2.4);
+});
+
+test('rule 17: contribs above the solde (reduced after payment) read the addition instead', () => {
+  const row = accountingRow({ accommodationSoldeContribTtc: 900, touristTaxSoldeContribTtc: 9 });
   assert.equal(taxOf(row, 'balance'), 4.8);
   assert.equal(taxOf(row, 'complement'), 2.4);
 });

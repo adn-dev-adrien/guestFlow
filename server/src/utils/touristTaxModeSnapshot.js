@@ -34,6 +34,17 @@ function runModeSnapshotMigration(db) {
         WHEN ${collected('NEW')}
         BEGIN UPDATE reservations SET touristTaxModeSnapshot = ${modeOf('NEW')} WHERE id = NEW.id; END;`);
   }
+  // Round 4 tourist-tax-e7 — the snapshot belongs to the collected money: once nothing is collected, frozen or declared any more (the mark that stamped it
+  // undone), an unpaid stay follows its platform's current mode again, and the party the solde was paid for goes with its mark.
+  db.exec(`CREATE TRIGGER IF NOT EXISTS reservations_tax_mode_snapshot_clear
+      AFTER UPDATE OF balancePaid, complementPaid, touristTaxFrozenAt, touristTaxDeclaredAt ON reservations
+      WHEN NEW.touristTaxModeSnapshot IS NOT NULL AND COALESCE(NEW.balancePaid, 0) = 0 AND COALESCE(NEW.complementPaid, 0) = 0
+        AND NEW.touristTaxFrozenAt IS NULL AND NEW.touristTaxDeclaredAt IS NULL
+      BEGIN UPDATE reservations SET touristTaxModeSnapshot = NULL WHERE id = NEW.id; END;`);
+  db.exec(`CREATE TRIGGER IF NOT EXISTS reservations_tax_sold_party_clear
+      AFTER UPDATE OF balancePaid ON reservations
+      WHEN NEW.touristTaxSoldAdults IS NOT NULL AND COALESCE(NEW.balancePaid, 0) = 0
+      BEGIN UPDATE reservations SET touristTaxSoldAdults = NULL, touristTaxSoldOccupants = NULL WHERE id = NEW.id; END;`);
   // The party the solde was paid for (platform-added-guests-tourist-tax rule 3): stays already paid hold the party of today, so nothing declared moves.
   const soldBackfilled = db.prepare(`UPDATE reservations SET touristTaxSoldAdults = ${soldAdults('reservations')}, touristTaxSoldOccupants = ${soldOccupants('reservations')}
       WHERE ${soldPartyDue('reservations')}`).run().changes;

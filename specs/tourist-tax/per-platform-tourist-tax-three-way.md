@@ -120,6 +120,11 @@ the quote, the *Suivi taxe de séjour* report, and the *Comptabilité* export:
    SQL predicates (`weRemitSql`, `taxOnArrivalSql`), `platformRemitsTax`, the stored summary, the data checks and the accounting export's routing. The
    startup migration (`utils/touristTaxModeSnapshot.js`, idempotent) gives the stays already paid the mode of today, so nothing declared today moves.
    Tests: `platform-tax-mode-snapshot`, `plugins/accounting-export/tests/platform-tax-mode-snapshot-books`.
+9. **The snapshot belongs to the collected money** _(round 4 loop 2, tourist-tax-e7, Adrien, 2026-12-10; completes rule 8)_. Undoing the payment mark that stamped it clears it, and
+   the party the solde was paid for with it: once nothing is collected, frozen or declared any more, an UNPAID stay follows its platform's current mode again (a trigger,
+   `reservations_tax_mode_snapshot_clear` / `reservations_tax_sold_party_clear`, in `utils/touristTaxModeSnapshot.js`). The live quote, the stored figures, the report row and the
+   « who remits » predicates then agree after the unmark; a stay still collected (the other mark), frozen or declared keeps its snapshot. Test:
+   `platform-tax-mode-snapshot-unmark`.
 
 ### Edge cases
 

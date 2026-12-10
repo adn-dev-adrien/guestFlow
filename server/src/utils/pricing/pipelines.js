@@ -57,7 +57,7 @@ const externalPayment = require('./steps/externalPayment');
  *     frozenTouristTaxOccupants, frozenTouristTaxAt, platformCommissionAmountInput,
  *     acompteCommissionAmountInput, platformTakesDeposit, platformPayoutDueDays, platformGrossAmountInput,
  *     platformPaidAdults, platformPaidOccupants, storedTouristTaxAddedGuests,
- *     storedTouristTaxAddedGuestsAdults, platformPaidGuests, platformTouristTaxAmountInput,
+ *     storedTouristTaxAddedGuestsAdults, storedTouristTaxSoldParty, platformPaidGuests, platformTouristTaxAmountInput,
  *     planningCardAsQuantity, endOfStaySasAmount, endOfStaySasAmountAuto, endOfStayComplementSettled,
  *     frozenMidStayLines, midStaySettledNotes, refundsTotal, platformPenaltyAmount, arrivalPaymentReduction,
  *     arrivalPaymentTip, complementDeferredToCheckout, complementCollected, quoteKind, validUntil,
@@ -82,7 +82,7 @@ const externalPayment = require('./steps/externalPayment');
  *     resolvedPlatformPaidOccupants, reversedTouristTaxInBrut, taxAccommodationPaid, taxBaseAccommodation,
  *     taxBaseBeforeDeduction, touristTaxAddedGuestsAdults, touristTaxAddedGuestsAmount, touristTaxBreakdown,
  *     touristTaxBrutInconsistent, touristTaxGap, touristTaxIncludedInRateDeduction, touristTaxReversedByPlatform,
- *     touristTaxTotal, withheldTouristTaxEntered, withheldTouristTaxInBrut
+ *     touristTaxSoldParty, touristTaxTotal, withheldTouristTaxEntered, withheldTouristTaxInBrut
  * platformPrice: accommodationAdjustedPrice, pinnedAccommodation
  * discounts: accommodationDeltaAmount, accommodationDeltaType, accommodationDiscountAmount,
  *     baseAccommodationAdjustedPrice, engineFinalPrice, priceOverridden

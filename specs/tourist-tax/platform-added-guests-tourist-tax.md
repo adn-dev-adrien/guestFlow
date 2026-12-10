@@ -225,6 +225,27 @@ is declared to the commune. The accommodation no longer pays for it.
     reads it as the sold party (`soldPartyAdults` / `soldPartyOccupants`, `scheduleQuoteInputs`): 2 → 3 adults after the solde puts 2,40 in the arrival complement and
     on the declaration rows (rule 3), the platform's own part (struck amount, report row, CSV column) stays the SOLD party's tax, 4,80. Tests:
     `platform-added-guests-remitted-no-brut`, `plugins/accounting-export/tests/tourist-tax-fall-settled`.
+33. **A party that shrank in adults after the sale asks no added-guests tax** _(round 4 loop 2, tourist-tax-e8, Adrien, 2026-12-10; completes rules 2, 4 and 5)_. The sold party's tax is the
+    tax SOLD, never an engine figure recomputed on the live base: a percentage property rounds its unit amount to the cent, so the same base read for 3 and for 2 occupants differs by
+    cents (3 → 2 adults, reversing percentage with a brut: 32,46 vs 32,52) and asked a « Complément de taxe de séjour » of 0,06 € of a party that shrank, in the SAS, the J-2 mail and
+    the payout check. When the adults are fewer than the sold party's, the added tax is 0 (`resolveAddedGuestsTouristTax`); the rise of the tax of the stay itself is settled on the books
+    by accounting-books-the-money-collected rule 21, never asked of the guest. Unchanged: a child removed with the adults unchanged still asks its gap (rule 5, D12: 2a+1c → 2a, 10,88 €),
+    and an adult really added asks his tax. Test: `plugins/accounting-export/tests/tourist-tax-sold-party-shrunk`.
+
+34. **The figures read from the sold party are the tax SOLD, frozen with the sale** _(round 4 loop 2 second pass, tourist-tax-e8, Adrien, 2026-12-10; completes rule 33)_. The guard of rule 33
+    removed the 0,06 € complement but the platform's part (preview `touristTaxPlatformEstimate`, the report's platform row, the CSV) and the payout check still recomputed the sold party on
+    the LIVE base (3 → 2 adults, remitting percentage, brut 650: 32,46 instead of the 30,48 sold). The tax of the sold party is stamped with the sale (`reservations.touristTaxSoldParty`, JSON
+    `{ total, adults, occupants, brut }`) by every save that still holds the sold party, and read as it is once the party moved (`touristTaxSoldPartyTotal`, read by `platformPartEstimateOf` and
+    the report). A record of another sold party or another brut is not this sale's and is replaced. A stay with no record (saved before this rule, party already moved) reads the figure as before.
+    A party that SHRANK in adults and whose solde is unpaid expects at the payout the tax the platform sold (680,48 for the reversing percentage case), exactly as its paid twin reads it from the
+    captured solde (`soldeHeldAsBox`); a party that grew keeps reading the live party (rule 7). Test: `tourist-tax-sold-party-shrunk.unit.test.js`.
+35. **Marking the solde paid after the party shrank does not change the figure read** _(round 4 loop 2 third pass, tourist-tax-e8, Adrien, 2026-12-10; completes rule 34)_. The platform's box a shrunk party
+    expects is the frozen SOLD tax whether the solde is unpaid or paid: the payment captures the LIVE tax (32,52 / 4,80), which the platform never reverses. The reopened fiche's preview and the
+    stored row therefore read the same figure (accounting-books rule 24). Test: `tourist-tax-sold-party-shrunk.unit.test.js` (shrink unpaid → mark paid → preview == stored, percentage and per person).
+36. **Restoring the sold party after the solde was paid on a shrunk one moves nothing** _(round 4 loop 2 fourth pass, tourist-tax-e8, Adrien, 2026-12-10; completes rule 35)_. Back at the sold party _Amended (fifth pass, same day): the same holds when the live party GROWS past the sold one after such a payment, directly or after a restore — the box is the tax sold whatever the live party, the paid solde and its entry never move, the guests beyond the sold party owe their tax in the complement, and the gap to the captured contribs is settled by the dated rise/fall — an arrival complement still to collect carries the added guests' tax only and nets a fall (D-L2-12), so 46710000 equals the declaration once it is collected (test: `tourist-tax-sold-party-shrunk`, grown cases)._
+    (same brut, same sold party as the stored record) the platform's box is still the frozen SOLD tax (4,80 / 30,48 / 7,20), never the live tax the payment captured while the party was shrunk
+    (`restoredSoldTaxTotal`): the paid solde keeps its amount, June its entry (accounting-books rules 20 and 25), and the gap to the captured contribs is the dated rise (Σ 46710000 = declared).
+    Test: `tourist-tax-sold-party-shrunk.unit.test.js` (shrink unpaid → pay → restore, percentage and per person, CanalRev and CanalPropre).
 
 **Edge cases:**
 - iCal import with 1 default adult, composition set to 4, then the brut → paid = 4, no added tax.

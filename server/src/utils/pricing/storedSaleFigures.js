@@ -32,7 +32,7 @@ const TOURIST_TAX_KEYS = Object.freeze([
   'resolvedPlatformPaidOccupants', 'reversedTouristTaxInBrut', 'taxAccommodationPaid', 'taxBaseAccommodation',
   'taxBaseBeforeDeduction', 'touristTaxAddedGuestsAdults', 'touristTaxAddedGuestsAmount', 'touristTaxBreakdown',
   'touristTaxBrutInconsistent', 'touristTaxGap', 'touristTaxIncludedInRateDeduction', 'touristTaxReversedByPlatform',
-  'touristTaxTotal', 'withheldTouristTaxEntered', 'withheldTouristTaxInBrut',
+  'touristTaxSoldParty', 'touristTaxTotal', 'withheldTouristTaxEntered', 'withheldTouristTaxInBrut',
 ]);
 
 const orNull = (value) => (value === undefined ? null : value);
@@ -87,6 +87,12 @@ function saleFiguresOfContext(ctx) {
 /** The records a quote was priced with (`compose` attaches them), or null. */
 const saleFiguresOf = (quote) => (quote && quote[SALE_FIGURES]) || null;
 
+/** The sold party's tax frozen with the sale (`{ total, adults, occupants, brut }`), read from the tax record, not a key of the quote (round 4 tourist-tax-e8). */
+const soldPartyOf = (quote) => {
+  const record = saleFiguresOf(quote);
+  return record && record.touristTax && record.touristTax.figures ? record.touristTax.figures.touristTaxSoldParty || null : null;
+};
+
 /**
  * The tourist-tax gap of a quote (specs/platforms/platform-host-statement-and-commission-vat.md rule 7): what the platform paid for the tax beyond
  * GuestFlow's own, signed, already inside the accommodation. Read from the tax record, not a key of the quote: the quote's key set is the one
@@ -122,6 +128,6 @@ function matchingRecord(stored, unit, basis) {
 }
 
 module.exports = {
-  SALE_FIGURES, EXTRA_GUESTS_KEYS, TOURIST_TAX_KEYS, extraGuestsBasis, touristTaxBasis, saleFiguresOfContext, saleFiguresOf, touristTaxGapOf,
+  SALE_FIGURES, EXTRA_GUESTS_KEYS, TOURIST_TAX_KEYS, extraGuestsBasis, touristTaxBasis, saleFiguresOfContext, saleFiguresOf, touristTaxGapOf, soldPartyOf,
   storedSaleFiguresOfRow, matchingRecord,
 };

@@ -255,6 +255,25 @@ if (process.env.SKIP_MIGRATIONS !== 'true') {
   }
 }
 
+// accounting-books-the-money-collected rule 29 — once: the tax a paid solde that grew after its payment froze is the tax its entry booked, so the catch-up of the
+// tourist-tax fall writes nothing on a stay that was already right and the exported month does not move.
+if (process.env.SKIP_MIGRATIONS !== 'true') {
+  try {
+    const name = 'solde_tax_recapture_v1';
+    if (!db.prepare('SELECT 1 FROM migrations WHERE name = ?').get(name)) {
+      const { runSoldeTaxRecaptureMigration } = require('./utils/soldeTaxRecaptureMigration');
+      const migrated = db.transaction(() => {
+        const { migrated: ids } = runSoldeTaxRecaptureMigration(db);
+        db.prepare('INSERT INTO migrations (name) VALUES (?)').run(name);
+        return ids;
+      })();
+      if (migrated.length > 0) console.log(`[migration:solde-tax-recapture] ${migrated.length} paid solde(s) keep the tax their entry booked`);
+    }
+  } catch (err) {
+    logErrorMarker(`Solde tax recapture failed: ${err.message}`);
+  }
+}
+
 // VAPID keypair for Web Push (specs/guest-app/pwa-push-notifications.md). Auto-generated + persisted to
 // server/.env.local on first boot; the private key configures web-push, the public key is exposed
 // to the client for the push subscription. Never logged.

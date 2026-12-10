@@ -1,0 +1,1 @@
+- Marking the solde paid after the party shrank no longer changes the figures the reopened fiche reads: preview and stored row agree (the sold tax stays the platform's part).

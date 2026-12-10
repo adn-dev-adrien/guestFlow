@@ -350,6 +350,10 @@ standard).
     dated the day of the change. It is written whatever the gesture (a save, a payment mark or unmark, a refund), for a stay on an installment plan as for
     the others, and for a tax that fell after an end-of-stay complement was collected: that complement's own entry is never rewritten.
 
+41. **The plan names the drinks account « Boissons »** _(loop 2 round 4 third pass, accounting-export-e6, 2026-12-10)_. The « Plan comptable » card shows the account of the drinks sold outside a
+    stay under the « Ventes » group, labelled « Boissons » (`PLAN_LABELS.drinksRevenueAccount`), with no « Par défaut : » line while its default is empty. Test:
+    `client/src/plugins/accounting-export/__tests__/PlatformAccountsPage.drinks-label`.
+
 ## 4. Architecture
 
 > **Moved to plugin `accounting-export` (phase 2, `specs/plugins/plugins-phase-2-hosts.md`) — current file map

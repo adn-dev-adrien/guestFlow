@@ -33,6 +33,7 @@ const { isOffBooks, isRetainedDeposit } = require('./refunds');
 const { storedMoneyBuckets } = require('./storedMoneySplit');
 const { taxRidesTheComplement } = require('./touristTaxFreeze');
 const { bucketSharesOf } = require('./paymentTenders');
+const { settleTaxFall } = require('./touristTaxFallBooking');
 const paymentSettlementsModel = require('../models/paymentSettlementsModel');
 
 const { roundMoneyOrZero: round2 } = require('./pricing/money');
@@ -314,6 +315,8 @@ function cancelReservation(deps, reservationId, { reason = '', cancelledBy = nul
       { field: 'keptFromGuest', label: 'Somme conservée', from: null, to: keptFromGuest },
     ]);
     reservationsModel.markCancelled(id, { reason: trimmedReason || cancellationReason, cancelledBy });
+    // Accounting rule 27 (D-L2-13) — the revenue reduction of a sub-night tax refund is undone: the cancellation's own avoirs reverse the sale.
+    settleTaxFall(database, id);
     if (requalification) {
       refundId = refundsModel.create(id, { ...requalification.refund, totalTtc: requalification.requalifiedTtc });
       compensationId = compensationsModel.createReceived(requalification.compensation).id;

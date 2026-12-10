@@ -45,10 +45,11 @@ test('d2 — counts-as-direct channel with a brut, 2 → 1 adult after the payou
   await put(stay, { adults: 1 });
   assert.equal(rowOf(stay.id).balanceAmount, before.balanceAmount);
   assert.equal(JSON.stringify(entry(stay.id, 'balance')), soldeBefore, 'the booked entry is not rewritten');
+  assert.equal(entry(stay.id, 'taxFall') === null, false, 'the tax that fell is settled by its own entry, never inside the solde');
   await put(stay, { adults: 2 });
   assert.equal(rowOf(stay.id).balanceAmount, before.balanceAmount);
   assert.equal(JSON.stringify(entry(stay.id, 'balance')), soldeBefore, 'back to two adults: still the same entry');
-  assert.equal(entry(stay.id, 'taxFall') === null, false, 'the tax that fell is settled by its own entry, never inside the solde');
+  assert.equal(entry(stay.id, 'taxFall'), null, 'the fall and its mirror of the same day cancel out (accounting-books rule 28)');
 });
 
 test('d2 — reversing platform, percentage, brut 650, payout 682,52 marked, a child added after: the solde stays 682,52 and 32,52 of tax', async () => {
