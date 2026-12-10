@@ -142,6 +142,7 @@ async function sendSequenceMail(deps, plan, opts = {}) {
   const { sequenceContextFor } = require('./sequenceRenderContext');
   const { emailContext: pluginEmailContext } = require('../plugins/sdk/eventBus');
   const { guestEmailMessage } = require('./guestEmailHtml');
+  const { stayCalendarPartFor } = require('./stayInvitation');
   const { database, ledger, templatesModel, logModel, settingsModel, emailServiceFactory, preferences } = deps;
   const template = templatesModel.findByStableKey(plan.stableKey);
   if (!template || !template.enabled) return { sent: false, reason: 'no-template' };
@@ -184,7 +185,8 @@ async function sendSequenceMail(deps, plan, opts = {}) {
 
   try {
     const service = emailServiceFactory(settingsModel.decryptedSmtpSettings());
-    await service.send(await guestEmailMessage({ to, subject, text: body, settings, lang }));
+    const icalEvent = stayCalendarPartFor({ database, logModel, stableKey: plan.stableKey, reservationId: graph.reservation.id, lang, vars: context.vars, settings, to });
+    await service.send(await guestEmailMessage({ to, subject, text: body, settings, lang, icalEvent }));
     const row = logModel.insert({
       templateId: template.id, reservationId: graph.reservation.id, status: 'sent', channel: 'smtp',
       errorMessage: '', renderedSubject: subject, renderedBody: body, recipientEmail: to,

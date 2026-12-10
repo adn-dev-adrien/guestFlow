@@ -24,7 +24,7 @@ const isIsoDate = (value) => typeof value === 'string' && ISO_DATE_RE.test(value
 const wholeNumber = (value) => (typeof value === 'number' || typeof value === 'string' ? Number(value) : NaN);
 
 function createController({
-  bookings: model, calendarItems = null, scheduling, planningCards, reservations, invoicing, invoiceMail = null, equipment = null, now = () => new Date(),
+  bookings: model, calendarItems = null, scheduling, planningCards, reservations, invoicing, invoiceMail = null, equipment = null, cancellation = null, now = () => new Date(),
 }) {
   // Rule 2 — whether an invoice can be made now: the server's answer, never guessed by the screen.
   const invoiceReady = () => sdk.coreModule('invoiceIssuers').ready();
@@ -40,7 +40,14 @@ function createController({
     ? { ...arrivalSasOf(booking, Boolean(req) && isReceptionOnly(req.user), now()), ...departureSasOf(booking, Boolean(req) && isReceptionOnly(req.user), now()) }
     : {});
   const withActions = (booking, req) => (booking && booking.kind === 'booking' ? { ...booking, actions: actionsOf(booking, req), ...sasOf(booking, req) } : booking);
-  const withReady = (booking, req = null) => (booking ? { ...(invoicing ? invoicing().decorate(booking) : booking), invoiceReady: invoiceReady(), actions: actionsOf(booking, req), ...sasOf(booking, req) } : booking);
+  // Rule 10 of specs/emails/stay-confirmation-calendar-invitation.md — the delete confirmation shows its « Prévenir le client par email » box only when the server offers the notice.
+  const cancellationMailOf = (booking) => {
+    const notice = cancellation && booking.kind === 'booking' ? cancellation(Number(booking.id)) : null;
+    return { offered: Boolean(notice), to: notice ? notice.to : '' };
+  };
+  const withReady = (booking, req = null) => (booking ? {
+    ...(invoicing ? invoicing().decorate(booking) : booking), invoiceReady: invoiceReady(), actions: actionsOf(booking, req), ...sasOf(booking, req), cancellationMail: cancellationMailOf(booking),
+  } : booking);
   const fail = (res, result) => res.status(result.status).json({ error: result.error, ...(result.code ? { code: result.code } : {}), ...(result.field ? { field: result.field } : {}) });
 
   function planningEvents(req, res) {
@@ -190,10 +197,21 @@ function createController({
     });
   }
 
-  function remove(req, res) {
+  // Rules 10-11 of specs/emails/stay-confirmation-calendar-invitation.md — `{ notifyClient }`: the notice leaves only on the operator's tick, after the deletion, whose facts were read before it.
+  // A failed or disabled notice never undoes the deletion; it is told to the operator.
+  async function remove(req, res) {
+    const wanted = Boolean(req.body && req.body.notifyClient === true);
+    const notice = wanted && cancellation ? cancellation(Number(req.params.id)) : null;
     const result = model().remove(req.params.id);
     if (result.error) return fail(res, result);
-    return res.json({ ok: true });
+    if (!notice) return res.json({ ok: true, mail: { sent: false } });
+    try {
+      const done = await notice.send();
+      if (done && done.skipped === 'disabled') return res.json({ ok: true, mail: { sent: false, warning: 'Séance supprimée, mais le modèle « Annulation de séance » est désactivé : le mail n’est pas parti.' } });
+      return res.json({ ok: true, mail: { sent: true } });
+    } catch {
+      return res.json({ ok: true, mail: { sent: false, warning: 'Séance supprimée, mais le mail n’est pas parti.' } });
+    }
   }
 
   // specs/resources/resource-booking-pricing-and-invoicing.md rules 11-12 — POST/DELETE /:id/payment.

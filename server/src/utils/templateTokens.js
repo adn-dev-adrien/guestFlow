@@ -159,11 +159,11 @@ const VARIABLES = Object.freeze([
   { name: 'unsubscribeUrl', label: 'Lien de désabonnement', in: ['season'] },
   // Bain et bons cadeaux (specs/emails/outside-stay-email-log.md rule 18) — computed by the plugin, ready to print; each name belongs to its own templates.
   { name: 'resourceName', label: 'Nom de l’activité', in: ['outside'], templates: ['session_booking_confirmation', 'voucher_use_confirmation'] },
-  { name: 'resourceNameLower', label: 'Nom de l’activité (en minuscules)', in: ['outside'], templates: ['session_booking_confirmation', 'voucher_use_confirmation'] },
-  { name: 'sessionDayLabel', label: 'Jour de la séance', in: ['outside'], templates: ['session_booking_confirmation', 'voucher_use_confirmation'] },
+  { name: 'resourceNameLower', label: 'Nom de l’activité (en minuscules)', in: ['outside'], templates: ['session_booking_confirmation', 'voucher_use_confirmation', 'session_cancellation_notice'] },
+  { name: 'sessionDayLabel', label: 'Jour de la séance', in: ['outside'], templates: ['session_booking_confirmation', 'voucher_use_confirmation', 'session_cancellation_notice'] },
   { name: 'sessionDateLong', label: 'Date complète de la séance', in: ['outside'], templates: ['session_booking_confirmation', 'voucher_use_confirmation'] },
-  { name: 'sessionStartLabel', label: 'Heure de début', in: ['outside'], templates: ['session_booking_confirmation', 'voucher_use_confirmation'] },
-  { name: 'sessionEndLabel', label: 'Heure de fin', in: ['outside'], templates: ['session_booking_confirmation', 'voucher_use_confirmation'] },
+  { name: 'sessionStartLabel', label: 'Heure de début', in: ['outside'], templates: ['session_booking_confirmation', 'voucher_use_confirmation', 'session_cancellation_notice'] },
+  { name: 'sessionEndLabel', label: 'Heure de fin', in: ['outside'], templates: ['session_booking_confirmation', 'voucher_use_confirmation', 'session_cancellation_notice'] },
   { name: 'sessionProvided', label: 'Ce qui est compris', in: ['outside'], templates: ['session_booking_confirmation', 'voucher_use_confirmation'] },
   { name: 'sessionPaid', label: 'Montant réglé en ligne', in: ['outside'], templates: ['session_booking_confirmation'] },
   { name: 'sessionAppUrl', label: 'Lien Mon bain', in: ['outside'], templates: ['session_booking_confirmation', 'voucher_use_confirmation'] },
@@ -248,7 +248,7 @@ const FLAGS = Object.freeze([
   { name: 'hasCompanyAddress', label: 'Si adresse de l’entreprise', in: ['outside'], templates: ['session_booking_confirmation', 'voucher_use_confirmation'] },
   { name: 'hasSessionPeople', label: 'Si nombre de personnes', in: ['outside'], templates: ['session_booking_confirmation', 'voucher_use_confirmation'] },
   // specs/emails/session-confirmation-warm-and-calendar.md rule 5 — the facts of the warm confirmation, one variable each, computed by the plugin.
-  { name: 'hasClientFirstName', label: 'Si prénom connu', in: ['outside'], templates: ['session_booking_confirmation', 'voucher_use_confirmation'] },
+  { name: 'hasClientFirstName', label: 'Si prénom connu', in: ['outside'], templates: ['session_booking_confirmation', 'voucher_use_confirmation', 'session_cancellation_notice'] },
   { name: 'hasSessionProvided', label: 'Si la séance comprend des articles', in: ['outside'], templates: ['session_booking_confirmation', 'voucher_use_confirmation'] },
   { name: 'bringsTowel', label: 'Si le visiteur apporte sa serviette', in: ['outside'], templates: ['session_booking_confirmation', 'voucher_use_confirmation'] },
   { name: 'providedBoth', label: 'Si peignoirs et serviettes fournis', in: ['outside'], templates: ['session_booking_confirmation', 'voucher_use_confirmation'] },
@@ -328,6 +328,7 @@ const OUTSIDE_HOUSE = Object.freeze(['companyPhone', 'senderName', 'hasCompanyPh
 const OUTSIDE_SUPPLIED = Object.freeze({
   session_booking_confirmation: ['companyName', 'clientFirstName'],
   voucher_use_confirmation: ['companyName', 'clientFirstName'],
+  session_cancellation_notice: ['clientFirstName'],
   visit_payment_request: ['clientFirstName'],
   outside_invoice: ['clientFirstName'],
 });

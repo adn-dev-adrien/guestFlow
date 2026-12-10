@@ -1,0 +1,1 @@
+- The `session_cancellation_notice` template (« Annulation de séance », FR + EN, manual) is added to `email_templates` by the registry seed at startup; no existing template is edited, no column or table changes.

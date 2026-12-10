@@ -48,7 +48,7 @@ function buildRouter(controller, visitController = null) {
   }
   router.patch('/:id/people', (req, res) => controller().setPeople(req, res));
   router.put('/:id', (req, res) => controller().update(req, res));
-  router.delete('/:id', (req, res) => controller().remove(req, res));
+  router.delete('/:id', (req, res, next) => Promise.resolve(controller().remove(req, res)).catch(next));
   return router;
 }
 

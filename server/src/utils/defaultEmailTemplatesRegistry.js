@@ -506,6 +506,31 @@ const OUTSIDE_INVOICE_BODY_EN = [
   '{{senderName}}',
 ].join('\n');
 
+// specs/emails/stay-confirmation-calendar-invitation.md rule 9 — the notice a visitor gets when the operator deletes a confirmed session and ticks « Prévenir le client par email ».
+// It says nothing of the calendar: the cancellation of the invitation travels with it (Gmail shows the event cancelled, the others remove it).
+const SESSION_CANCELLATION_SUBJECT = 'Votre {{resourceNameLower}} du {{sessionDayLabel}} est annulé';
+const SESSION_CANCELLATION_SUBJECT_EN = 'Your {{resourceNameLower}} on {{sessionDayLabel}} is cancelled';
+const SESSION_CANCELLATION_BODY = [
+  'Bonjour{{#if hasClientFirstName}} {{clientFirstName}}{{/if}},',
+  '',
+  'Votre {{resourceNameLower}} du {{sessionDayLabel}}, de {{sessionStartLabel}} à {{sessionEndLabel}}, est annulé.',
+  '',
+  'Une question ? Répondez simplement à ce mail{{#if hasCompanyPhone}}, ou appelez-nous au {{companyPhone}}{{/if}}.',
+  '',
+  'À très bientôt,',
+  '{{senderName}}',
+].join('\n');
+const SESSION_CANCELLATION_BODY_EN = [
+  'Hello{{#if hasClientFirstName}} {{clientFirstName}}{{/if}},',
+  '',
+  'Your {{resourceNameLower}} on {{sessionDayLabel}}, from {{sessionStartLabel}} to {{sessionEndLabel}}, is cancelled.',
+  '',
+  'A question? Simply reply to this email{{#if hasCompanyPhone}}, or call us at {{companyPhone}}{{/if}}.',
+  '',
+  'See you soon,',
+  '{{senderName}}',
+].join('\n');
+
 // Site quote — sent by the website-booking plugin 15 minutes after a visitor's request, with the devis PDF attached
 // (specs/emails/site-quote-email.md rules 13-14f). The order of the paragraphs is the spec's. The link and the flags of its
 // sentence (`hasDepositLink`, `hasFullLink`, `asksToReply`, `isQuoteUpdate`) come with the send; blocks are single-level, so the three
@@ -904,6 +929,18 @@ const DEFAULT_TEMPLATES = Object.freeze([
     enabled:   true,
   }),
   Object.freeze({
+    stableKey: 'session_cancellation_notice',
+    name:      'Annulation de séance',
+    subject:   SESSION_CANCELLATION_SUBJECT,
+    body:      SESSION_CANCELLATION_BODY,
+    subjectEn: SESSION_CANCELLATION_SUBJECT_EN,
+    bodyEn:    SESSION_CANCELLATION_BODY_EN,
+    anchor:    'outsideStay',
+    dayOffset: 0,             // sentinel — sent on the operator's choice when a confirmed session is deleted, and on « Renvoyer »
+    sendMode:  'manual',      // never by itself: a cancellation leaves only when the operator ticks the box (no-automatic-email-without-approval)
+    enabled:   true,
+  }),
+  Object.freeze({
     stableKey: 'voucher_receipt',
     name:      'Bon cadeau',
     subject:   'Votre bon cadeau : {{voucherTitle}}',
@@ -974,7 +1011,7 @@ const DEFAULT_TEMPLATES = Object.freeze([
 // Templates sent programmatically (on a payment event) or by an explicit host action — NOT by the
 // date-driven manual queue (emailLogModel.listPending) nor the `auto` cron. Single source of truth so
 // the model's exclusion and the senders stay in sync.
-const EVENT_TRIGGERED_STABLE_KEYS = Object.freeze(['reservation_confirmation', 'deposit_request', 'balance_request', 'full_request', 'installment_request', 'cancellation_notice', 'dates_unavailable_notice', 'visit_payment_request', 'balance_received', 'site_quote', 'session_booking_confirmation', 'voucher_use_confirmation', 'voucher_receipt', 'voucher_payment_link', 'outside_invoice']);
+const EVENT_TRIGGERED_STABLE_KEYS = Object.freeze(['reservation_confirmation', 'deposit_request', 'balance_request', 'full_request', 'installment_request', 'cancellation_notice', 'dates_unavailable_notice', 'visit_payment_request', 'balance_received', 'site_quote', 'session_booking_confirmation', 'voucher_use_confirmation', 'session_cancellation_notice', 'voucher_receipt', 'voucher_payment_link', 'outside_invoice']);
 
 // Every template that asks a guest for money (specs/payments/payment-schedule-and-cancellation.md §1 amendment,
 // rule 44). None of them may ever carry `sendMode: 'auto'`: a dunning email is a commercial act the
@@ -988,6 +1025,7 @@ const PLUGIN_OF_TEMPLATE = Object.freeze({
   outside_invoice: Object.freeze(['hourly-resources', 'gift-vouchers']),
   site_quote: 'website-booking',
   deposit_request: 'online-payment', balance_request: 'online-payment', full_request: 'online-payment', installment_request: 'online-payment', visit_payment_request: 'online-payment',
+  session_cancellation_notice: Object.freeze(['hourly-resources', 'gift-vouchers']),
   session_booking_confirmation: 'hourly-resources', voucher_use_confirmation: 'gift-vouchers', voucher_receipt: 'gift-vouchers', voucher_payment_link: 'gift-vouchers',
 });
 
