@@ -1,1 +1,2 @@
 - Emails > Modèles no longer offers "Envoi automatique…" on "Annulation de séance", "Lien de l’application" and "Facture", which only leave on the operator's own action; one name per e-mail now also holds for a typed apostrophe.
+- A shipped e-mail that leaves only on an operator act and was switched to "auto" before the lock is put back to "manual" at boot, and a PUT back to "manual" is accepted.

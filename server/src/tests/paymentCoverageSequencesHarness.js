@@ -292,14 +292,14 @@ async function check(id, scenario, ctx, before) {
 }
 
 // One part of the seeded runs: part 'a' = the first half (and any pinned seed), 'b' = the second.
-async function runSequences(part) {
-  const { from, to } = share(part);
+async function runSequences(part, { seeds = null } = {}) {
+  const { from, to } = seeds ? { from: 0, to: seeds.length } : share(part);
   if (to <= from) return;
   let judged = 0;
   const seen = {};
   const bump = (key) => { seen[key] = (seen[key] || 0) + 1; };
   for (let run = from; run < to; run += 1) {
-    const seed = BASE_SEED + run;
+    const seed = seeds ? seeds[run] : BASE_SEED + run;
     const rand = rngOf(seed);
     const scenario = scenarioOf(rand);
     // Two nights on a window of their own (the fixture's own weekly slots run past the five-year horizon in 400 runs).
@@ -339,7 +339,7 @@ async function runSequences(part) {
     }
   }
   const runs = to - from;
-  if (!SINGLE) {
+  if (!SINGLE && !seeds) {
     // The harness must really explore (floors scale to the run count: 2 % of the runs, so a block of seeds that draws a family rarely still passes): every family of the brief is exercised, a good share of the stays end fully paid, and few creations are refused.
     const floor = Math.ceil(runs * 0.02);
     assert.ok(judged >= runs, `only ${judged} steps judged`);

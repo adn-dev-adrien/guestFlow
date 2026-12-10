@@ -501,7 +501,7 @@ Arbitrated by the owner on 2026-10-19 (`docs/rapports/2026-10-18-ui-ux-review.ht
       Test: `email-template-badge-vs-quand.unit.test.js` (no locked row's badge repeats the words of its « Quand »).
     - *Amended 2026-12-10 (loop 2 r4, emails-e2):* the e-mails that leave only on an operator act show a fixed mode and offer no « Envoi automatique… » (no sender reads their mode): `session_cancellation_notice` reads
       « Sur ma confirmation » (it leaves when the deletion of the session is confirmed with « Prévenir le client »), `guest_app_link` and `outside_invoice` read « Manuel » (they leave when the operator sends them from
-      the fiche; the badge says « Manuel », not « Sur ma demande », which would repeat their « Quand » « À la demande »). `PUT sendMode` other than the stored one answers 409 `SEND_MODE_LOCKED`.
+      the fiche; the badge says « Manuel », not « Sur ma demande », which would repeat their « Quand » « À la demande »). `PUT sendMode` other than the stored one answers 409 `SEND_MODE_LOCKED`, except a PUT back to `manual` (a row stored `auto` before the lock is put back; the idempotent migration `operator_act_templates_manual_v1` does it at boot).
       Tests: `email-template-fixed-send-mode.unit.test.js`, `EmailTemplatesPage.locked-mode.test.jsx`.
     *Departure from the mock:* the anchor is not a choice (« l'arrivée ▾ / le départ ▾ »): the scheduler
     has no departure anchor for a template of the operator's own (`utils/emailAutoSendRunner.js`), so

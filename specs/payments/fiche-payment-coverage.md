@@ -143,7 +143,7 @@ shouts « facturée » or « encaissé ».
     row of −996 next to +4000 on the accommodation — lowers that payment's chip (`coverageOf` adds up the rows of a payment with their sign: 30,04 €, not 40,00 €) and pays no line.
     (3) The tourist tax collected beyond what the stay now declares (`surplusCents`, from `storedSummary`) pays the lines still open after every moment paid its own, as the next entry netted
     it, so « Reste à payer » 0 never leaves the accommodation « partiel » (owner-mode platform 690, tax forced to the complement 640). The generator draws a party corrected after a payment
-    (`party`); invariant D is judged against the ledger's own rows, and the pre-arrival invariant A stops after a party change (the price may have risen). Tests:
+    (`party`, on a percentage-tax property of the pool, so a child really lowers the tax: the per-person properties exempt children and never move it); `toDeparture` is a floored family (a refused `LINE_PAID` move counts, nothing moved); the tax-fall shape is floored as `party-tax-fall`; invariant D is judged against the ledger's own rows, and the pre-arrival invariant A stops after a party change (the price may have risen). A refund of the tax line never lowers the surplus (only a payment's rows count: rule 12). The seeds that fail on the code before the fix (31337053, 9100187, 5000109) are replayed alone by `payment-coverage.sequences.pinned.unit.test.js`. Tests:
     `payment-coverage.tax-fall.unit.test.js`, `payment-coverage.sequences(.b).unit.test.js`.
 
 **Edge cases**
