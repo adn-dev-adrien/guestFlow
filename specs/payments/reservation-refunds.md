@@ -734,6 +734,15 @@ and the monthly accounting export carries a **reversed journal entry (avoir)** d
     The tourist tax the solde carries stays what the solde collected (`paidSoldeTaxTtc`): a party change after the payout never rewrites the paid solde nor
     its exported entry, whether a brut is typed (the empty withheld box reads as what the solde collected) or not (the added guests' tax is asked in the
     arrival complement). See accounting-books-the-money-collected rule 20. Test: `plugins/accounting-export/tests/paid-solde-tax-follows-complement`.
+55. **A « Taxe de séjour » refund first gives back the over-collection, and only the rest frees nights** _(round 3 loop 2 pass 3, owner decision D-L2-12,
+    2026-12-10; completes rules 29-31)_. Rules 29-31 read every refunded tax line as freed nights. A stay whose party fell after payment (3 → 2 adults, 7,20 collected,
+    4,80 owed) holds 2,40 it never owed: refunding 2,40 on the tax line gives it back, it does not mean a night was not spent. The line therefore stores how much of
+    itself gave back the over-collection the day it was made (`reservation_refund_lines.taxAbsorbedCents`: what the stay's entries hold above the tax it declares,
+    refunds already made counted; nothing for the caisse interne or a retained acompte) and only the rest frees nights, read as rule 31 does (`utils/touristTaxFall`,
+    `freedReading`, the same reading as the journal's: accounting-books-the-money-collected rule 19). Lines written before the column read 0 (as they always did). A refund
+    that was made BEFORE the party fell frees its nights (3 adults, 300 € of nights and 3,60 € of tax refunded for one night, then 3 → 2: 2,40 declared). The refund also
+    undoes a zero-money fall entry settled earlier (a mirror entry), so the books never keep as revenue what was given back. Tests:
+    `plugins/accounting-export/tests/tourist-tax-fall-settled` (R1, R2), `refund-tax-whole-nights`, `tourist-tax-refund-declaration`.
 
 
 > **Amendment 2026-11-12 — PR B of the pricing refonte** ([pricing-components.md](../pricing/pricing-components.md) §9 Q16, rules 72

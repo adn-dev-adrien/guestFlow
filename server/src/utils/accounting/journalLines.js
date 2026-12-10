@@ -182,6 +182,30 @@ function create({ accountPlan }) {
     ];
   }
 
+  // Rule 19 (D-L2-12) — a collected tax that fell with no later collection: no money moves. The tax account is debited and the stay's revenue credited
+  // (its own accounts, rates and VAT split, carried by the entry's buckets); an entry that undoes a fall mirrors the sides.
+  function taxFallLines(entry) {
+    const ttc = round2(entry.encaissementTtc);
+    const revenueSide = entry.reversed ? 'debit' : 'credit';
+    const revenue = [];
+    const vatByRate = new Map();
+    for (const bucket of entry.buckets || []) {
+      if (!BUCKET_TO_ACCOUNT[bucket.name]) continue;
+      const rate = Number(bucket.ratePercent) || 0;
+      const ht = round2(bucket.ht || 0);
+      const vat = round2(bucket.vat || 0);
+      if (ht > 0) revenue.push({ name: bucket.name, side: revenueSide, amount: ht, rate, vatCents: toCentsStrict(vat) });
+      if (vat > 0) vatByRate.set(rate, (vatByRate.get(rate) || 0) + vat);
+    }
+    const vats = [...vatByRate.entries()].map(([rate, amount]) => ({ rate, amount: round2(amount) }));
+    absorbResidue([...revenue, ...vats], ttc);
+    return [
+      line('touristTax', entry.reversed ? 'credit' : 'debit', ttc),
+      ...revenue.map(revenueOf),
+      ...vats.map((v) => vatOf(v, revenueSide)),
+    ];
+  }
+
   function tipLines(entry) {
     const ttc = round2(entry.encaissementTtc);
     return [
@@ -264,6 +288,7 @@ function create({ accountPlan }) {
       case 'discount': return discountLines(entry);
       case 'tip': return tipLines(entry);
       case 'penalty': return penaltyLines(entry);
+      case 'taxFall': return taxFallLines(entry);
       case 'standalone': return standaloneLines(entry);
       case 'mollie': return mollieLines(entry);
       default: return saleLines(entry, splitFrom);

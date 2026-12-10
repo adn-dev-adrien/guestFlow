@@ -300,10 +300,23 @@ options and resources appear once, at their real amount, only when they were rea
     equals `touristTaxTotal`; a month already exported is never rewritten, the delta goes on the NEXT entry. A fall that surfaces as a trop-perçu keeps
     its path (refund line « Taxe de séjour » debiting 46710000), and the fall the next entry books is NET of it (verifier pass 1: a fall already refunded
     is never booked twice: `refundsModel.touristTaxGivenBack`, `taxRefundedTtc` on the row, `complementPaidSplit.taxRefundedCents`; test
-    `tourist-tax-fall-refund-first`). A fall with NO later entry (a platform stay whose solde is paid and no complement or end-of-stay sum follows) stays
-    unbooked until the owner decides its entry (open question of the round). Tests: `plugins/accounting-export/tests/tourist-tax-fall-after-collection`
+    `tourist-tax-fall-refund-first`). **Decided by the owner, 2026-12-10 (D-L2-12): a fall with NO later entry** (a stay whose solde is paid and no complement or
+    end-of-stay sum follows) is settled by a **zero-money entry dated the day of the change**: debit 46710000, credit the stay's revenue (the accounts,
+    VAT rates and split of the entry that collected the tax, solde else complement), no client line, no money. It is a new journal kind, `taxFall`
+    (direction `taxFall`), written in the journal, the CSV and the sales JSON like the others, from `tourist_tax_fall_entries` (stored, dated, never
+    rewritten, so a month already exported never moves and the entry never lands in one). Written by `touristTaxFallBooking.settleTaxFall`
+    after a save that moved the tax or a refund, only when no entry still to come carries the fall (arrival complement not collected, or end-of-stay
+    complement of a stay whose arrival complement is collected); idempotent (the settled falls are counted); a tax that rises back, or a refund that gave the
+    over-collection back, writes the mirror entry (negative amount) up to what was settled. A cancelled stay's closing refund closes it too. One shared
+    definition for the journal and the declaration (`utils/touristTaxFall`, verifier pass 3): a refund line « Taxe de séjour » first gives back the
+    OVER-COLLECTION (what the stay's entries hold above the tax it owes; `reservation_refund_lines.taxAbsorbedCents`, written with the line the day it is made) and only
+    the rest frees nights; the tax declared is the stay's tax over the nights not freed, and the signed fall an entry books is `declared − collected +
+    refunded on the books + settled falls`, never positive (`refundsModel.touristTaxReading`, `taxReading` on the row, `taxFallOf`). Known limit: an
+    end-of-stay entry already collected nets its fall live (rule 19 as it was shipped), so a later fall rewrites it in its own month. Tests: `plugins/accounting-export/tests/tourist-tax-fall-after-collection`
     (direct percentage 30,00 → 20,04, per person 7,20 → 4,80, owner mode 32,52 → 21,64, forced to the complement 30 → 20,04, reversing platform with the
-    withheld box 34,16 → 22,76).
+    withheld box 34,16 → 22,76). Pass 3: `plugins/accounting-export/tests/tourist-tax-fall-settled` (R1 refund 2,40 absorbed → 4,80, R2 refund 3,60 frees
+    one night → 2,40, reversing platform 7,20 → 4,80, percentage child 30 → 20,04, the mirror entry, an exported month byte-identical, the CSV and the JSON,
+    a cancelled stay closed at 0), `tourist-tax-fall-synthesis`.
 20. **A paid solde that follows the platform's statement keeps the tax it collected** _(tourist-tax-d2 and accounting-export-d1, 2026-12-10)_.
     Reservation-refunds rules 38 and 40 let a paid solde follow the platform amount; they mean its figures (brut, options, commission), never its tax
     part. With the withheld box empty and the solde paid, the box reads as what the solde collected (`paidSoldeTaxTtc`: the acompte's and the solde's

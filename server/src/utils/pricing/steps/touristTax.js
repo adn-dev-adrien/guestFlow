@@ -24,7 +24,7 @@ const step = {
     'extraGuestInBrutSurcharge', 'finalOptionLines', 'freezeTouristTax', 'frozenTouristTaxBaseHt',
     'frozenTouristTaxOccupants', 'frozenTouristTaxRate', 'frozenTouristTaxTotal', 'includedGuests', 'nights',
     'normalizedDiscountPercent', 'persons', 'platform', 'platformGrossPin', 'platformPaidAdults',
-    'paidSoldeTaxTtc', 'platformPaidOccupants', 'platformTouristTaxAmountInput', 'preArrivalOptionsResources',
+    'paidSoldeTaxTtc', 'soldPartyAdults', 'soldPartyOccupants', 'platformPaidOccupants', 'platformTouristTaxAmountInput', 'preArrivalOptionsResources',
     'resolvedPlatformPaidGuests', 'settings', 'storedTouristTaxAddedGuests', 'storedTouristTaxAddedGuestsAdults',
     'teens', 'touristTaxInComplement', 'vatRate',
     'accommodationBaseTotal', 'accommodationDiscountShareCents', 'extraGuestSurcharge', 'lineFacts', 'nightsFixedAmount', 'resourceLines', 'stayDiscountRequest',
@@ -43,7 +43,7 @@ const step = {
       extraGuestInBrutSurcharge, finalOptionLines, freezeTouristTax, frozenTouristTaxBaseHt,
       frozenTouristTaxOccupants, frozenTouristTaxRate, frozenTouristTaxTotal, includedGuests, nights,
       normalizedDiscountPercent, persons, platform, platformGrossPin, platformPaidAdults,
-      paidSoldeTaxTtc, platformPaidOccupants, platformTouristTaxAmountInput, preArrivalOptionsResources,
+      paidSoldeTaxTtc, soldPartyAdults, soldPartyOccupants, platformPaidOccupants, platformTouristTaxAmountInput, preArrivalOptionsResources,
       resolvedPlatformPaidGuests, settings, storedTouristTaxAddedGuests,
       storedTouristTaxAddedGuestsAdults, teens, touristTaxInComplement, vatRate,
       accommodationBaseTotal, accommodationDiscountShareCents, extraGuestSurcharge, lineFacts, nightsFixedAmount, resourceLines, stayDiscountRequest,
@@ -199,13 +199,20 @@ const step = {
     let touristTaxAddedGuestsAdults = 0;
     // The tax of the party the platform SOLD (null while the added-guests block does not run): the platform's own part, whatever was collected since.
     let touristTaxSoldPartyTotal = null;
-    const resolvedPlatformPaidOccupants = platformPaidOccupants != null && Number.isFinite(Number(platformPaidOccupants))
-      ? Number(platformPaidOccupants)
-      : resolvedPlatformPaidGuests;
+    // Round 3 pass 3 (D-L2-3) — a platform that remits the tax itself, sale WITHOUT a brut: the sold party is the one the solde was paid for (captured by the
+    // payment trigger), so the guests added afterwards owe their tax in the complement, with or without a brut. The platform's own part stays that party's.
+    const soldPartyNoBrut = platformGrossPin == null && isTouristTaxOfferedByPlatform && !composedStay
+      && soldPartyAdults != null && soldPartyOccupants != null;
+    const soldAdultsRef = soldPartyNoBrut ? Number(soldPartyAdults) : (platformPaidAdults != null ? Number(platformPaidAdults) : null);
+    const resolvedPlatformPaidOccupants = soldPartyNoBrut
+      ? Number(soldPartyOccupants)
+      : (platformPaidOccupants != null && Number.isFinite(Number(platformPaidOccupants))
+        ? Number(platformPaidOccupants)
+        : resolvedPlatformPaidGuests);
     // A tax the platform remits has no « in the complement » switch (rule 3, loop 2 finance-devis-c1): our only tax there is the added guests', already in the complement.
-    if (platformGrossPin != null && collectsFromGuest
-      && (!touristTaxInComplement || isTouristTaxOfferedByPlatform) && resolvedPlatformPaidGuests != null
-      && platformPaidAdults != null && Number.isFinite(Number(platformPaidAdults))) {
+    if ((soldPartyNoBrut || (platformGrossPin != null && resolvedPlatformPaidGuests != null)) && collectsFromGuest
+      && (!touristTaxInComplement || isTouristTaxOfferedByPlatform)
+      && soldAdultsRef != null && Number.isFinite(soldAdultsRef)) {
       const storedAdded = roundMoney(Math.max(0, Number(storedTouristTaxAddedGuests || 0)));
       const { paidTotal, added } = resolveAddedGuestsTouristTax({
         touristTaxMode: taxSettings.mode,
@@ -217,7 +224,7 @@ const step = {
         adults: Number(adults || 0),
         // The live party, even on a frozen stay: only the amount already reversed is pinned (rule 7bis).
         occupants: Number(adults || 0) + Number(children || 0) + Number(teens || 0),
-        paidAdults: Number(platformPaidAdults),
+        paidAdults: soldAdultsRef,
         paidOccupants: resolvedPlatformPaidOccupants,
         accommodationAmountTtc: taxBaseAccommodation,
         accommodationVatRate: vatRate,
@@ -230,7 +237,7 @@ const step = {
       // Rule 7 — collected money stops moving, and with it the tax of a later party.
       touristTaxAddedGuestsAmount = complementPaid ? storedAdded : added;
       // Rule 21 — who the amount is for, kept with it: a gap with nobody added (rule 5) holds 0.
-      const addedAdults = Math.max(0, Number(adults || 0) - Number(platformPaidAdults));
+      const addedAdults = Math.max(0, Number(adults || 0) - soldAdultsRef);
       if (complementPaid) {
         touristTaxAddedGuestsAdults = storedTouristTaxAddedGuestsAdults != null ? Number(storedTouristTaxAddedGuestsAdults) : addedAdults;
       } else {

@@ -41,13 +41,14 @@ test('d2 — counts-as-direct channel with a brut, 2 → 1 adult after the payou
   await withBrut(stay, 37.5);
   pay(stay.id, S);
   const before = rowOf(stay.id);
-  const juneBefore = JSON.stringify(journal(stay.id));
+  const soldeBefore = JSON.stringify(entry(stay.id, 'balance'));
   await put(stay, { adults: 1 });
   assert.equal(rowOf(stay.id).balanceAmount, before.balanceAmount);
-  assert.equal(JSON.stringify(journal(stay.id)), juneBefore, 'the booked entry is not rewritten');
+  assert.equal(JSON.stringify(entry(stay.id, 'balance')), soldeBefore, 'the booked entry is not rewritten');
   await put(stay, { adults: 2 });
   assert.equal(rowOf(stay.id).balanceAmount, before.balanceAmount);
-  assert.equal(JSON.stringify(journal(stay.id)), juneBefore, 'back to two adults: still the same entry');
+  assert.equal(JSON.stringify(entry(stay.id, 'balance')), soldeBefore, 'back to two adults: still the same entry');
+  assert.equal(entry(stay.id, 'taxFall') === null, false, 'the tax that fell is settled by its own entry, never inside the solde');
 });
 
 test('d2 — reversing platform, percentage, brut 650, payout 682,52 marked, a child added after: the solde stays 682,52 and 32,52 of tax', async () => {
@@ -67,8 +68,8 @@ test('d2 — reversing platform, per person, brut, 3 → 2 adults after the payo
   const stay = fiche(NO_ACOMPTE, PLATFORM.reversed, { adults: 3, platformGrossAmount: 650 });
   pay(stay.id, S);
   const before = rowOf(stay.id);
-  const juneBefore = JSON.stringify(journal(stay.id));
+  const soldeBefore = JSON.stringify(entry(stay.id, 'balance'));
   await put(stay, { adults: 2 });
   assert.equal(rowOf(stay.id).balanceAmount, before.balanceAmount);
-  assert.equal(JSON.stringify(journal(stay.id)), juneBefore);
+  assert.equal(JSON.stringify(entry(stay.id, 'balance')), soldeBefore);
 });

@@ -65,6 +65,8 @@ const COLUMNS = [
   ['reservation_refund_lines', 'revenueBucket', 'TEXT'],
   ['reservation_refund_lines', 'lineRef', 'TEXT'],
   ['reservation_refund_lines', 'vatClass', 'TEXT'],
+  // accounting-books-the-money-collected rule 19 — what a « Taxe de séjour » refund line gave back of the over-collection the day it was made (frees no night).
+  ['reservation_refund_lines', 'taxAbsorbedCents', 'INTEGER NOT NULL DEFAULT 0'],
   ['cancellation_compensations', 'refundId', 'INTEGER'],
 ];
 

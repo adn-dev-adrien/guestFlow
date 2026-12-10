@@ -2485,6 +2485,11 @@ db.prepare("UPDATE repair_amounts SET label = 'Plomb manquant' WHERE repairKey =
   // mode changed in Réglages applies to the stays not yet paid only. Stamped by the trigger below on every path; the backfill gives the stays already
   // paid the platform's mode of today, so nothing declared today moves. A direct stay has none (its tax is always ours).
   if (!rcols.includes('touristTaxModeSnapshot')) db.exec('ALTER TABLE reservations ADD COLUMN touristTaxModeSnapshot TEXT');
+  // specs/tourist-tax/platform-added-guests-tourist-tax.md rule 3 (D-L2-3, round 3 pass 3) — the party a platform stay's solde was paid for (adults, occupants),
+  // stamped by the trigger below the moment the solde is marked paid. A platform that remits the tax itself and sold the stay WITHOUT a brut has no
+  // `platformPaidAdults`; this is the sold party the guests added afterwards are compared with. A brut-less save never wipes it.
+  if (!rcols.includes('touristTaxSoldAdults')) db.exec('ALTER TABLE reservations ADD COLUMN touristTaxSoldAdults INTEGER');
+  if (!rcols.includes('touristTaxSoldOccupants')) db.exec('ALTER TABLE reservations ADD COLUMN touristTaxSoldOccupants INTEGER');
   require('./utils/touristTaxModeSnapshot').runModeSnapshotMigration(db);
   // Rule 22 — stamped in the statement that flips complementPaid, whatever the payment path.
   db.exec(`

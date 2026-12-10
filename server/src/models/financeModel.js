@@ -38,21 +38,7 @@ const { bookingDayOf } = require('../utils/vatRegime');
 const { touristTaxInTotal } = require('../utils/stayTouristTaxInTotal');
 const { touristTaxSplitOf, markSplitDeclared } = require('../utils/staySeams');
 const { touristTaxModeOf, modeRowOfSnapshot } = require('../utils/platformTaxMode');
-
-// specs/payments/reservation-refunds.md rules 30-31 — the nights a refunded tax frees, read from the refunded AMOUNT:
-// the quantities stored on the refund lines are rounded (unit price to the cent, quantity to 4 decimals), so a full
-// refund of 11,00 € over 3 nights reads 2.9973. A night is freed once its share of the tax (rounded to the cent) is
-// wholly refunded; a full refund frees every night.
-function wholeNightsRefunded(refundedQuantity, refundedAmount, nights) {
-  // A refund line counts its nights as `amount / unitPrice`, the unit price rounded to the cent
-  // (refunds/refundable.js), so a whole night can read 2.9973. The tolerance is that rounding, at most
-  // half a cent per night over the stay — never half a night.
-  const quantity = Number(refundedQuantity || 0);
-  const amount = Number(refundedAmount || 0);
-  if (!(nights > 0) || !(quantity > 0)) return 0;
-  const tolerance = amount > 0 ? (nights * 0.005 * quantity) / amount : 0;
-  return Math.min(nights, Math.floor(quantity + tolerance + 1e-9));
-}
+const { freedReading, wholeNightsFreed } = require('../utils/touristTaxFall');
 
 /**
  * The payment flags « Tout solder » ticks on an operational row (specs/accounting/finance-dashboard-redesign.md rule 15): every bucket
@@ -293,14 +279,13 @@ function createFinanceModel(database) {
     return round2(Number(quote.touristTaxTotal || 0)) === 0;
   };
   const planOfStay = HAS_PLAN_SQL === '(0)' ? null : database.prepare('SELECT 1 FROM reservation_installments WHERE reservationId = ? LIMIT 1');
+  // Rule 19 (accounting-books-the-money-collected, D-L2-12) — the nights a refunded tax frees: the refund lines' own reading, less what each gave back of
+  // the over-collection (utils/touristTaxFall, the ONE definition the journal reads too).
+  const freedNightsOf = (reservationId, nights) => {
+    const freed = freedReading(database, reservationId);
+    return wholeNightsFreed(freed.quantity, freed.amount, nights);
+  };
   const stayHasPlan = (id) => Boolean(planOfStay && planOfStay.get(id));
-  const REFUNDED_TAX_COLS = hasRefundTables
-    ? `${refundLinesTotalSql('commune', 'withCash', "rl.lineKey = 'touristTax'")} AS refundedTaxAmount,
-       COALESCE((SELECT SUM(COALESCE(rl.quantity, 0)) FROM reservation_refund_lines rl
-                 JOIN reservation_refunds rf ON rf.id = rl.refundId
-                 WHERE rf.reservationId = r.id AND rl.lineKey = 'touristTax' AND ${refundScopeSql('commune', 'withCash', 'rf.method')}), 0) AS refundedTaxNights`
-    : '0 AS refundedTaxAmount, 0 AS refundedTaxNights';
-
   // specs/accounting/finance-dashboard-redesign.md §4.1 — optional scoping of the money queries: one logement
   // (rule 3), and the books « as they stood » at a past date for the year-over-year reading (rule 21).
   const scopeSql = ({ propertyId, knownAt } = {}, alias = 'r') => {
@@ -1091,7 +1076,6 @@ function createFinanceModel(database) {
           COALESCE((SELECT SUM(rr.totalPrice) FROM reservation_resources rr WHERE rr.reservationId = r.id), 0) as resourcesTotal,
           COALESCE(r.finalPrice, 0) as finalPrice,
           r.touristTaxDeclaredAt as touristTaxDeclaredAt,
-          ${REFUNDED_TAX_COLS},
           DATE(r.endDate, '-1 day') as lastNightDate,
           -- specs/accounting/finance-data-checks.md rule 18 — the day the WHERE below attaches the row to, so one read
           -- over many months can be split by month. Same three branches, same expressions (pinned by
@@ -1243,7 +1227,7 @@ function createFinanceModel(database) {
           // own `taxe = nuitées × tarif` arithmetic; and what is owed to the commune depends on nights
           // occupied, not on what the operator kept. A goodwill refund too small to free a whole night
           // therefore changes nothing here.
-          const refundedTaxNights = wholeNightsRefunded(row.refundedTaxNights, row.refundedTaxAmount, nightsCount);
+          const refundedTaxNights = freedNightsOf(row.reservationId, nightsCount);
           const declaredNights = Math.max(0, nightsCount - refundedTaxNights);
           const declaredAdultNights = Math.max(
             0,
@@ -1322,7 +1306,7 @@ function createFinanceModel(database) {
           const stored = storedById.get(Number(row.reservationId));
           const quote = quoteStoredReservation(database, stored);
           const nightsCount = Number(row.nightsCount || 0);
-          const refundedTaxNights = wholeNightsRefunded(row.refundedTaxNights, row.refundedTaxAmount, nightsCount);
+          const refundedTaxNights = freedNightsOf(row.reservationId, nightsCount);
           const declaredNights = Math.max(0, nightsCount - refundedTaxNights);
           const wholeAddition = round2(Number(quote.touristTaxAddedGuestsAmount || 0));
           // Rule 21 — who the stored amount is for, not who is on the fiche today. Nobody (a gap of rule 5):
@@ -1371,7 +1355,7 @@ function createFinanceModel(database) {
           const declaredWhole = diff <= told + 0.005;
           const shown = declaredWhole ? diff : round2(diff - told);
           const nightsCount = Number(row.nightsCount || 0);
-          const refundedTaxNights = wholeNightsRefunded(row.refundedTaxNights, row.refundedTaxAmount, nightsCount);
+          const refundedTaxNights = freedNightsOf(row.reservationId, nightsCount);
           const declaredNights = Math.max(0, nightsCount - refundedTaxNights);
           const declaredTaxAmount = nightsCount > 0 ? round2(shown * (declaredNights / nightsCount)) : shown;
           return {

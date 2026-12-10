@@ -48,6 +48,7 @@ const { numberedLabel } = require('../utils/pricing/storedLines');
 const { INSTALLMENT_REST_LABEL } = require('../utils/pricing/settlement');
 const { typedCountOf, displayCountOf } = require('../utils/typedCounts');
 const { stampComplementPaidSplit, readComplementPaidSplit } = require('../utils/complementPaidSplit');
+const { settleTaxFall } = require('../utils/touristTaxFallBooking');
 const { parseRemovedLineContribs } = require('../utils/removedLineContribs');
 const { reconcileEndOfStayLines, isAdjustmentLine } = require('../utils/endOfStayAdjustment');
 const {
@@ -2890,7 +2891,7 @@ function createReservationsModel(database, { arrivalComplementEngine = null } = 
         : null;
       // Rule 15 — read the stay flags BEFORE they are overwritten, so the SAS ownership markers are
       // released on a real flip and only on a real flip.
-      const beforeStay = database.prepare('SELECT depositPaid, balancePaid, complementPaid, platformGrossAmount, platformPayoutAmount, platformTouristTaxAmount, platformCommissionAmount FROM reservations WHERE id = ?').get(reservationId) || {};
+      const beforeStay = database.prepare('SELECT depositPaid, balancePaid, complementPaid, platformGrossAmount, platformPayoutAmount, platformTouristTaxAmount, platformCommissionAmount, touristTaxTotal FROM reservations WHERE id = ?').get(reservationId) || {};
       database.prepare(`
         UPDATE reservations SET propertyId=?, clientId=?, startDate=?, endDate=?, adults=?, children=?, teens=?, babies=?,
           singleBeds=?, doubleBeds=?, babyBeds=?,
@@ -2960,6 +2961,11 @@ function createReservationsModel(database, { arrivalComplementEngine = null } = 
       // a full fiche save that flips it dissolves the single payment that named it.
       if (Number(beforeStay.complementPaid || 0) !== (complementPaid ? 1 : 0)) model.releaseComplementBucket(reservationId);
       if (Number(beforeStay.complementPaid || 0) !== 1 && complementPaid) stampComplementPaidSplit(database, reservationId);
+      // Rule 19 (D-L2-12) — a tax that fell with no entry left to carry it is settled the day of the save.
+      if (writesStay) {
+        const afterTax = database.prepare('SELECT touristTaxTotal FROM reservations WHERE id = ?').get(reservationId) || {};
+        if (Math.round(Number(beforeStay.touristTaxTotal || 0) * 100) !== Math.round(Number(afterTax.touristTaxTotal || 0) * 100)) settleTaxFall(database, reservationId);
+      }
     },
 
     // `inComplement` is carried on every write, authoritative as resolved by the pricing engine

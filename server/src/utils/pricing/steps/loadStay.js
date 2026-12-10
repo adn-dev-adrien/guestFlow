@@ -23,7 +23,7 @@ const step = {
     'touristTaxInComplement', 'autoOptionsInComplement', 'freezeTouristTax', 'paidSoldeCaptured', 'paidSoldeTaxTtc',
     'frozenTouristTaxTotal', 'frozenTouristTaxRate', 'frozenTouristTaxBaseHt', 'frozenTouristTaxOccupants',
     'frozenTouristTaxAt', 'platformCommissionAmountInput', 'acompteCommissionAmountInput', 'platformTakesDeposit',
-    'platformPayoutDueDays', 'platformGrossAmountInput', 'platformPaidAdults', 'platformPaidOccupants',
+    'platformPayoutDueDays', 'platformGrossAmountInput', 'platformPaidAdults', 'platformPaidOccupants', 'soldPartyAdults', 'soldPartyOccupants',
     'storedTouristTaxAddedGuests', 'storedTouristTaxAddedGuestsAdults', 'platformPaidGuests',
     'platformTouristTaxAmountInput', 'planningCardAsQuantity', 'endOfStaySasAmount', 'endOfStaySasAmountAuto',
     'endOfStayComplementSettled', 'frozenMidStayLines', 'midStaySettledNotes', 'refundsTotal',
@@ -121,6 +121,9 @@ const step = {
       paidSoldeCaptured = false,
       // The tourist tax the paid solde (and acompte) collected, from the captured contribs: null when they were not captured.
       paidSoldeTaxTtc = null,
+      // The party the paid solde was for (platform-added-guests-tourist-tax rule 3): null while no solde is paid.
+      soldPartyAdults = null,
+      soldPartyOccupants = null,
       frozenTouristTaxTotal,
       frozenTouristTaxRate,
       // specs/tourist-tax/tourist-tax-matches-the-office-calculation.md rule 12 — the base (HT, whole stay), the
@@ -258,7 +261,7 @@ const step = {
       frozenMidStayLines, frozenTouristTaxAt, frozenTouristTaxBaseHt, frozenTouristTaxOccupants,
       frozenTouristTaxRate, frozenTouristTaxTotal, isDirectBooking, lockedNightlyBreakdown,
       lockedOptionLines, lockedOptionUnits, lockedResourceLines, lockedResourceUnits, lockedTariff,
-      midStaySettledNotes, offeredOptionIds, optionsById, paidSoldeCaptured, paidSoldeTaxTtc, paymentLedger, persons,
+      midStaySettledNotes, offeredOptionIds, optionsById, paidSoldeCaptured, paidSoldeTaxTtc, soldPartyAdults, soldPartyOccupants, paymentLedger, persons,
       planningCardAsQuantity, platform, platformCommissionAmountInput, platformGrossAmountInput,
       platformPaidAdults, platformPaidGuests, platformPaidOccupants, platformPayoutDueDays,
       platformPenaltyAmount, platformTakesDeposit, platformTouristTaxAmountInput,

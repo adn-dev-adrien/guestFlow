@@ -282,7 +282,11 @@ Nothing the guest has already paid moves. What is still to be collected is corre
     2026-12-10; completes rule 17)_. Rule 17 says a save that changes the stay re-prices it and the difference « surfaces as a trop-perçu or an amount
     owed ». When the same save also adds money due, a tax that fell is netted inside the stay: no trop-perçu, no dialog. The books then take the signed delta
     on the stay's next entry (accounting-books-the-money-collected rule 19), so the tax account equals the tax declared. Test:
-    `plugins/accounting-export/tests/tourist-tax-fall-after-collection`.
+    `plugins/accounting-export/tests/tourist-tax-fall-after-collection`. Pass 3 (owner decision D-L2-12, 2026-12-10): with NO entry left to carry the
+    fall, the day of the change writes a zero-money entry (debit 46710000, credit the revenue) so the tax account equals the declaration the same way; and a
+    refund « Taxe de séjour » first gives back the over-collection (a stay 3 → 2 adults after payment, 2,40 refunded: 4,80 declared, no night freed) and only
+    the rest frees nights (3 adults, one night refunded 3,60 then 3 → 2: 2,40 declared): ONE definition for the journal and the declaration
+    (`utils/touristTaxFall`; reservation-refunds rule 55). Tests: `plugins/accounting-export/tests/tourist-tax-fall-settled`.
 
 ---
 

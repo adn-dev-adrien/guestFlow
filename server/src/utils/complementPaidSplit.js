@@ -18,7 +18,7 @@ const { buildPerLineData } = require('./storedMoneySplit');
 const { parseComplementAllocation } = require('./complementAllocation');
 const { extraLineKey } = require('./midStayExtras');
 const { taxRidesTheComplement } = require('./touristTaxFreeze');
-const { refundLinesTotalSql } = require('./pricing/refunds/register');
+const { readingOf, fallCents } = require('./touristTaxFall');
 const { planShortfall } = require('./installmentPlan');
 const { planBaseCents, computeInstallmentPaidSplit, parsePaidSplit } = require('./installmentPaidSplit');
 
@@ -45,23 +45,24 @@ function soldeFrozenTax(row, lines) {
   return cents(nz(row.touristTaxAcompteContribTtc) + nz(row.touristTaxSoldeContribTtc));
 }
 
-// The tax a refund already gave back on the books, in cents: it debited the tax account on its own, so the fall the complement books is net of it.
-function taxRefundedCents(db, reservationId) {
-  const sql = refundLinesTotalSql('journal', 'book', "rl.bucket = 'touristTax'", '?');
-  try { return cents(db.prepare(`SELECT ${sql} AS total`).get(Number(reservationId)).total); } catch { return 0; }
+// Rule 19 — the tax the stay's collected entries hold above what it declares falls on the complement, net of what its refunds gave back and of what a
+// zero-money entry settled (utils/touristTaxFall: ONE definition shared with the declaration).
+function fallOf(db, row, collectedCents) {
+  const reading = readingOf(db, row.id);
+  return reading ? fallCents(reading, collectedCents) : Math.min(0, cents(row.touristTaxTotal) - collectedCents);
 }
 
 function complementTaxCents(db, row, lines, amountCents) {
   const total = cents(row.touristTaxTotal);
-  const netOfRefunds = (fall) => Math.min(0, fall + taxRefundedCents(db, row.id));
   if (taxRidesTheComplement(db, row)) {
-    const rest = total - cents(row.touristTaxAcompteContribTtc) - cents(row.touristTaxSoldeContribTtc);
-    return rest < 0 ? netOfRefunds(rest) : Math.min(rest, amountCents);
+    const collected = cents(row.touristTaxAcompteContribTtc) + cents(row.touristTaxSoldeContribTtc);
+    const rest = total - collected;
+    return rest < 0 ? fallOf(db, row, collected) : Math.min(rest, amountCents);
   }
   const frozen = soldeFrozenTax(row, lines);
-  // Rule 19 — the tax that fell below what the paid solde collected is a negative part: the complement books the fall on 46710000.
+  // The tax that fell below what the paid solde collected is a negative part: the complement books the fall on 46710000.
   const rest = frozen != null ? total - frozen : cents(row.touristTaxAddedGuestsAmount);
-  return rest < 0 ? netOfRefunds(rest) : Math.min(rest, amountCents);
+  return rest < 0 ? fallOf(db, row, frozen) : Math.min(rest, amountCents);
 }
 
 // What each line is collected for here, in cents: its total less the share sold during the stay (the flat end-of-stay

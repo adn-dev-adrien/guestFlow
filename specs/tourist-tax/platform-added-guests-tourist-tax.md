@@ -214,8 +214,17 @@ is declared to the commune. The accommodation no longer pays for it.
 31. **A platform sale with no brut asks the added guests' tax in the complement** _(tourist-tax-d2 and accounting-export-d1, 2026-12-10)_. With no brut there
     is no sold party to compare with, but a paid solde holds the tax it collected (`paidSoldeTaxTtc`): what the live party owes beyond it is the added tax,
     collected in the complement, and the solde keeps its tax part (schedule: `paidSoldeHoldsItsTax`). Reversing platform, no brut, 2 → 3 adults after the
-    payout: the solde and its entry stay, the complement asks 2,40 €. A remitting platform with no brut has no sold party recorded and is left as it was.
-    Test: `plugins/accounting-export/tests/paid-solde-tax-follows-complement`.
+    payout: the solde and its entry stay, the complement asks 2,40 €. A remitting platform with no brut is read by rule 32 (superseding « has no sold party recorded and is left as it was », wrong: owner decision D-L2-3 holds with
+    or without a brut). Test: `plugins/accounting-export/tests/paid-solde-tax-follows-complement`.
+
+32. **A remitting platform sale with no brut records the party its solde was paid for** _(owner decision D-L2-3, round 3 pass 3, 2026-12-10; completes rules 3, 30
+    and 31)_. A platform that collects AND remits the tax has no tax of ours but the added guests'. With a brut the sold party is `platformPaidAdults` /
+    `platformPaidOccupants`; with none, the party the solde was paid for is stamped by a trigger the moment the solde is marked paid
+    (`reservations.touristTaxSoldAdults`, `touristTaxSoldOccupants`, the same file as the mode snapshot, `utils/touristTaxModeSnapshot`; the migration gives a stay
+    already paid the party of today, once; a brut-less later save never wipes it, `platformPaidGuests` stays empty so no extra-guest supplement is billed). The engine
+    reads it as the sold party (`soldPartyAdults` / `soldPartyOccupants`, `scheduleQuoteInputs`): 2 → 3 adults after the solde puts 2,40 in the arrival complement and
+    on the declaration rows (rule 3), the platform's own part (struck amount, report row, CSV column) stays the SOLD party's tax, 4,80. Tests:
+    `platform-added-guests-remitted-no-brut`, `plugins/accounting-export/tests/tourist-tax-fall-settled`.
 
 **Edge cases:**
 - iCal import with 1 default adult, composition set to 4, then the brut → paid = 4, no added tax.

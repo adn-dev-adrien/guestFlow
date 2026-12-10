@@ -338,6 +338,17 @@ standard).
     ([platform-host-statement-and-commission-vat.md](../platforms/platform-host-statement-and-commission-vat.md) rule 30); the commission of a
     split solde counts pro rata of the share on the books ([accounting-books-the-money-collected.md](accounting-books-the-money-collected.md) rule 18).
 
+### A tourist tax that fell is settled by an entry of its own (loop 2 round 3 pass 3, 2026-12-10)
+
+40. **« Taxe de séjour ajustée »: a zero-money entry for a tax that fell after it was collected** (owner decision D-L2-12). When a stay's tourist tax falls
+    after it was collected (a party corrected after payment) and no entry still to come carries the difference, the day of the change writes an entry where
+    no money moves: debit 46710000 (the tax collected), credit the revenue accounts of the sale that collected it, with their VAT (the same split), dated that
+    day and never rewritten. It appears in the journal, the CSV (same columns, journal code and libellé as the stay's other entries, no client line and no
+    platform columns) and the sales JSON (direction `taxFall`), balanced; the synthesis counts it as an entry, never as a payment. A tax that rises back writes
+    the mirror entry (sides swapped). The tax account of a stay therefore always equals the tax declared on the « Suivi taxe de séjour » page
+    ([accounting-books-the-money-collected.md](accounting-books-the-money-collected.md) rule 19). A month already exported never changes: the entry is
+    dated the day of the change.
+
 ## 4. Architecture
 
 > **Moved to plugin `accounting-export` (phase 2, `specs/plugins/plugins-phase-2-hosts.md`) — current file map

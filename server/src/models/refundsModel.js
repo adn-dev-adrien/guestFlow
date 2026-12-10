@@ -18,6 +18,8 @@ const { syncStay: syncAllocations, lineRefsByKey } = require('../utils/paymentAl
 
 const { roundMoneyOrZero: round2 } = require('../utils/pricing/money');
 const { isResourceKey } = require('../utils/pricing/lineKeys');
+const { hasColumn, hasFallTable, readingOf } = require('../utils/touristTaxFall');
+const { absorbedOnRefund, settleTaxFall } = require('../utils/touristTaxFallBooking');
 
 // S3 — what a line is and which revenue bucket it lands on (the same reading the migration backfills).
 function refundLineColumns(line) {
@@ -103,7 +105,10 @@ function createRefundsModel(database) {
         ...refundLineColumns(line),
         lineRef: (line.lineKey && refs.get(line.lineKey)) || null,
       } : {};
-      insertLine().run({
+      // Rule 19 — a « Taxe de séjour » line first gives back what the stay's entries hold above the tax it declares: only the rest frees nights.
+      const absorbedCents = line.lineKey === 'touristTax' && line.bucket === 'touristTax' && !isRetainedDeposit(refund.method) && refund.method !== 'internal'
+        ? absorbedOnRefund(database, reservationId, Math.round(round2(line.amountTtc) * 100)) : 0;
+      const lineInfo = insertLine().run({
         refundId,
         lineKey: line.lineKey || null,
         label: line.label,
@@ -114,9 +119,14 @@ function createRefundsModel(database) {
         vatRate: Number(line.vatRate || 0),
         ...wideLine,
       });
+      if (absorbedCents > 0 && hasColumn(database, 'reservation_refund_lines', 'taxAbsorbedCents')) {
+        database.prepare('UPDATE reservation_refund_lines SET taxAbsorbedCents = ? WHERE id = ?').run(absorbedCents, Number(lineInfo.lastInsertRowid));
+      }
     }
     // Rule 74 — the refund is a negative allocation, written with it.
     syncAllocations(database, reservationId);
+    // Rule 19 (D-L2-12) — what the refund gave back may leave the stay's tax account above the tax declared, or undo a fall already settled.
+    settleTaxFall(database, reservationId);
     return refundId;
   }
 
@@ -218,6 +228,27 @@ function createRefundsModel(database) {
     touristTaxGivenBack(reservationId) {
       const row = prep(stayRefundLinesSumSql(`l.bucket = 'touristTax' AND ${refundScopeSql('journal', 'book', 'r.method')}`)).get(reservationId);
       return round2(row.total);
+    },
+
+    // The tax of a stay as the books and the declaration read it after its refunds and its settled falls (utils/touristTaxFall: ONE definition), in euros:
+    // `declaredTtc` the tax it declares, `refundedTtc` what the refunds gave back on the books, `fallBookedTtc` what zero-money entries settled.
+    touristTaxReading(reservationId) {
+      const reading = readingOf(database, reservationId);
+      if (!reading) return null;
+      return { declaredTtc: reading.declaredCents / 100, refundedTtc: reading.refundedBookCents / 100, fallBookedTtc: reading.fallBookedCents / 100 };
+    },
+
+    // The zero-money entries of [from, nextMonth) (utils/touristTaxFallBooking), each with the stay they settle.
+    taxFallEntriesByMonth({ from, nextMonth, reservationId = null }) {
+      if (!hasFallTable(database)) return [];
+      return prep(`
+        SELECT e.id, e.reservationId, e.entryDate, e.amountCents, r.platform, r.finalPrice, c.firstName, c.lastName, p.name AS propertyName
+          FROM tourist_tax_fall_entries e
+          JOIN reservations r ON r.id = e.reservationId
+          JOIN clients c ON c.id = r.clientId
+          JOIN properties p ON p.id = r.propertyId
+         WHERE e.entryDate >= ? AND e.entryDate < ? AND (? IS NULL OR e.reservationId = ?)
+         ORDER BY e.entryDate, e.id`).all(from, nextMonth, reservationId, reservationId);
     },
 
     // TTC every refund of a stay took from its cancellation indemnity (rule 48).

@@ -22,6 +22,7 @@ const { isResourceKey } = require('../pricing/lineKeys');
 const { readsSaleLines } = require('../saleLinesReaders');
 const { cutReceipt, cutRefund } = require('./receiptLineCut');
 const { localIsoDate } = require('../localDate');
+const { taxFallOf } = require('./taxFall');
 const {
   computeBucketTtcsFromContribs, computeTaxTtcForKind, soldeCaptureMatches, legacyGrossUp, parseComplementPaidSplit,
   parsePaidSplit, bucketFromTtc, netOfTtc, nz, round2, CONTRIB_RESIDUE_TOLERANCE_TTC,
@@ -149,7 +150,9 @@ function journalEntries(params, accountingModel) {
   const penalties = accountingModel.platformPenaltiesByMonth ? accountingModel.platformPenaltiesByMonth(params) : [];
   // specs/resources/resource-booking-pricing-and-invoicing.md rule 21 — the sales made outside any stay.
   const standalone = accountingModel.standaloneSalesByMonth ? accountingModel.standaloneSalesByMonth(params) : [];
-  return [...sales, ...refunds, ...compensations, ...penalties, ...standalone]
+  // Accounting-books-the-money-collected rule 19 (D-L2-12) — a tax that fell with no entry left to carry it: a zero-money entry, dated the day of the change.
+  const taxFalls = accountingModel.taxFallsByMonth ? accountingModel.taxFallsByMonth(params) : [];
+  return [...sales, ...refunds, ...compensations, ...penalties, ...standalone, ...taxFalls]
     .sort((a, b) => String(a.paidDate || '').localeCompare(String(b.paidDate || '')));
 }
 
@@ -755,8 +758,7 @@ function createAccountingOutput({ accountPlan }) {
       ? (soldeCaptureMatches(row, perLineData) ? round2(nz(row.touristTaxAcompteContribTtc) + nz(row.touristTaxSoldeContribTtc)) : null)
       : 0;
     if (solde == null) return 0;
-    const fall = Math.min(0, round2(nz(row.touristTaxTotal) - solde - split.tax + nz(row.taxRefundedTtc)));
-    return fall;
+    return taxFallOf(row, round2(solde + split.tax));
   }
 
   // Split an end-of-stay complement between the two revenue natures, from its stored detail lines. The

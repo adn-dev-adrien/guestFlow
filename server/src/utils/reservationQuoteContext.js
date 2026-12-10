@@ -95,6 +95,9 @@ function scheduleQuoteInputs(db, bookingId, { editedStartDate, newDevis = false 
     // platform's statement follows its figures, never this part.
     paidSoldeTaxTtc: Number(row.balancePaid || 0) === 1 && row.accommodationSoldeContribTtc != null && row.touristTaxSoldeContribTtc != null
       ? Math.round((Number(row.touristTaxAcompteContribTtc || 0) + Number(row.touristTaxSoldeContribTtc)) * 100) / 100 : null,
+    // Round 3 pass 3 (D-L2-3) — the party the paid solde was for: the sold party of a platform sale entered without a brut.
+    soldPartyAdults: Number(row.balancePaid || 0) === 1 && row.touristTaxSoldAdults != null ? Number(row.touristTaxSoldAdults) : null,
+    soldPartyOccupants: Number(row.balancePaid || 0) === 1 && row.touristTaxSoldOccupants != null ? Number(row.touristTaxSoldOccupants) : null,
   };
 }
 

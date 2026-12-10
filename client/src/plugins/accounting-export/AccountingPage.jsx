@@ -529,6 +529,8 @@ const KIND_LABELS = {
   endOfStayComplement: 'Complément fin de séjour', midStayComplement: 'Prestations en séjour',
   // specs/payments/reservation-refunds.md §3.4 rule 25 — an avoir: same journal, sides mirrored.
   refund: 'Remboursement',
+  // accounting-books-the-money-collected rule 19 — a tax that fell, settled with no money moving.
+  taxFall: 'Taxe de séjour ajustée',
   // specs/payments/cancellation-compensation.md §6.3 — money in, but for a stay that never happened.
   compensation: "Indemnité d'annulation",
   // specs/sas/arrival-payment-detail-and-adjustment.md §3.4 — les deux faces de « ce que le client a
@@ -649,6 +651,8 @@ export function JournalEntryCard({ entry, canOpenReservation = false }) {
   const isTip = entry.direction === 'tip';
   // Rules 28-31 — a Mollie entry moves the clearing account: no « share of the stay », and a credit has no fiche to open.
   const isMollie = entry.direction === 'mollie';
+  // A tax that fell after it was collected: settled by an entry where no money moves, so no « share of the stay ».
+  const isTaxFall = entry.direction === 'taxFall';
   const isDeduction = isRefund || isDiscount;
   const clientNode = canOpenReservation && !isCompensation && entry.reservationId != null ? (
     <Link
@@ -714,7 +718,8 @@ export function JournalEntryCard({ entry, canOpenReservation = false }) {
               {isDiscount && "Réduction accordée sur l'hébergement"}
               {isTip && 'Pourboire remis par le client'}
               {isMollie && 'Compte d’attente Mollie'}
-              {!isRefund && !isCompensation && !isDiscount && !isTip && !isMollie
+              {isTaxFall && 'Sans encaissement'}
+              {!isRefund && !isCompensation && !isDiscount && !isTip && !isMollie && !isTaxFall
                 && `${Math.round(((entry.stayShare ?? entry.fraction) || 0) * 100)} % du séjour (${formatCurrency(entry.finalPrice)})`}
             </Typography>
           </Stack>
