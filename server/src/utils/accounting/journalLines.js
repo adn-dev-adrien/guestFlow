@@ -77,7 +77,7 @@ function create({ accountPlan }) {
       if (vat > 0) vatByRate.set(rate, (vatByRate.get(rate) || 0) + vat);
     }
     const vats = [...vatByRate.entries()].map(([rate, amount]) => ({ rate, amount: round2(amount) }));
-    // Rule 18 — a tax that fell after it was collected is booked on the complement as a debit of the tax account.
+    // Rule 19 — a tax that fell after it was collected is booked on the complement as a debit of the tax account.
     const taxes = taxTtc > 0 ? [{ amount: taxTtc }] : [];
     const taxFall = taxTtc < 0 ? [{ amount: taxTtc }] : [];
     absorbResidue([...revenue, ...vats, ...taxes, ...taxFall], grossDebitTtc);

@@ -23,7 +23,7 @@ const { personNights, unitFromTotal } = require('../utils/pricing/touristTax');
 const penaltyColumn = (database) => (database.prepare('PRAGMA table_info(reservations)').all().some((c) => c.name === 'platformPenaltyAmount')
   ? 'r.platformPenaltyAmount' : '0 AS platformPenaltyAmount');
 const {
-  isSettled, remainingToPay, midStayNotesTotal, refundsBook, comptaCollected, arrivalPaymentAdjustment, platformPenalty, splitAdjustment,
+  isSettled, remainingToPay, midStayNotesTotal, refundsBook, comptaCollected, arrivalPaymentAdjustment, platformPenalty, splitAdjustment, soldeCommissionOnBooks,
 } = require('../utils/reservationSettlement');
 const fiscalYearUtil = require('../utils/fiscalYear');
 const { bookingChannelOf, platformDisplayName } = require('../utils/attributionChannel');
@@ -130,9 +130,10 @@ function totalSejour(r) {
   // comptabilité » means out of what the operator declares earning, not merely out of the export,
   // and it is what keeps `comptaCollected + remainingToPay === totalSejour` true on such a stay.
   // A bucket that left the turnover takes ITS OWN commission with it, otherwise a cash-collected
-  // OTA solde would leave a lone negative commission behind and break the invariant.
+  // OTA solde would leave a lone negative commission behind and break the invariant. A split solde takes only the share of
+  // its commission the books carry (accounting-books-the-money-collected rule 18), exactly as `comptaCollected` does.
   const deposit = r.depositPaidCash ? 0 : Number(r.depositAmount || 0) - Number(r.acompteCommissionAmount || 0);
-  const balance = r.balancePaidCash ? 0 : Number(r.balanceAmount || 0) - Number(r.platformCommissionAmount || 0) - platformPenalty(r);
+  const balance = r.balancePaidCash ? 0 : Number(r.balanceAmount || 0) - soldeCommissionOnBooks(r) - platformPenalty(r);
   const complement = r.complementPaidCash ? 0 : Number(r.complementAmount || 0);
   const endOfStay = r.endOfStayComplementPaidCash ? 0 : Number(r.endOfStayComplementAmount || 0);
   // specs/sas/arrival-payment-detail-and-adjustment.md rule 21 — a réduction accordée at the door lowers

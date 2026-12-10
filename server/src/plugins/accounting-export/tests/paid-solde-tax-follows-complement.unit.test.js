@@ -1,4 +1,4 @@
-// specs/accounting/accounting-books-the-money-collected.md rules 13, 19 and platform-added-guests-tourist-tax rule 31 (round 3 loop 2, 2026-12-10: tourist-tax-d2, accounting-export-d1) and
+// specs/accounting/accounting-books-the-money-collected.md rules 13, 20 and platform-added-guests-tourist-tax rule 31 (round 3 loop 2, 2026-12-10: tourist-tax-d2, accounting-export-d1) and
 // specs/payments/reservation-refunds.md rules 38, 40 and 54 — a paid solde that follows the platform's statement follows ONLY its figures (brut, options,
 // commission): the tax part of it stays what the solde collected. A party change after the payout never rewrites the paid solde nor its exported
 // entry; what the added guests owe is asked in the arrival complement, even with no brut typed.

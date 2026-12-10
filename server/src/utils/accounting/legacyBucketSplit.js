@@ -30,7 +30,7 @@ function soldeCaptureMatches(row, perLineData) {
   return Math.abs(round2(captured) - round2(nz(row.balanceAmount))) <= CONTRIB_RESIDUE_TOLERANCE_TTC;
 }
 
-// `allowFall` (accounting-books-the-money-collected rule 18): the tax of the complement is SIGNED. What the stay's tax fell below what the paid
+// `allowFall` (accounting-books-the-money-collected rule 19): the tax of the complement is SIGNED. What the stay's tax fell below what the paid
 // solde (or an earlier part) collected is booked there as a debit of the tax account, so that Σ of the stay equals the tax declared; the readers
 // that only SHARE a settlement over the kinds (storedSummary, legacyAllocations) keep the clamp at 0.
 function computeTaxTtcForKind(row, kind, taxRoutedToComplement, encaissementTtc, soldeFrozen = false, allowFall = false) {

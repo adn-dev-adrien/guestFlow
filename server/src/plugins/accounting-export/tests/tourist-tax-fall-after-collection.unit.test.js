@@ -1,4 +1,4 @@
-// specs/accounting/accounting-books-the-money-collected.md rule 18 (round 3 loop 2, 2026-12-10: tourist-tax-d1) and
+// specs/accounting/accounting-books-the-money-collected.md rule 19 (round 3 loop 2, 2026-12-10: tourist-tax-d1) and
 // specs/tourist-tax/tourist-tax-matches-the-office-calculation.md rules 17 and 21 — a tax collected that FALLS on a later save (a party corrected after
 // payment) while the same save adds money due is netted INSIDE the stay: no trop-perçu, no dialog. The signed delta is booked on the stay's NEXT
 // entry (the arrival complement, else the end-of-stay one) so that Σ 46710000 of the stay always equals the tax the report declares. The entries

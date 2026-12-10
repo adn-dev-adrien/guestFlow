@@ -283,7 +283,14 @@ options and resources appear once, at their real amount, only when they were rea
     `depositContribBuckets`, `soldeContribBuckets`, `collectedByLine`. A paid line of 142 € removed: the solde keeps
     70600010 129,09 € and 70600000 545,45 €, byte-identical, where it moved to 0 and 674,55 €. Test:
     `plugins/accounting-export/tests/removed-line-contribs`.
-18. **A tourist tax that fell after it was collected is booked on the stay's next entry** _(round 3 of the December 2026 loop, tourist-tax-d1,
+18. **The commission of a split solde counts pro rata everywhere** _(loop 2 round 3, accounting-export-d3, owner decision D-L2-11, 2026-12-10)_. On a
+    counts-as-direct channel with an entered commission, a solde paid partly in the caisse interne books only its share on the books, commission
+    included (`scaleEntry`); « Encaissé » (`comptaCollected`) subtracts the same share of the solde's commission, so the client account debit
+    equals Encaissé: solde 654,80 €, commission 97,50 €, 30,01 € in the caisse interne → 531,76 € on both. Only the OFF-books share carries its
+    commission away: the caisse-interne lines, the reste à percevoir and the part of the geste commercial waived on the caisse lines. A geste
+    commercial keeps its commission (the journal's `bookedFigures` leaves it in the share): geste 30,01 € alone → 527,29 €; caisse 30,01 € + card +
+    geste 30,01 € → 501,96 € on both _(second pass, 2026-12-10)_. _Third pass (2026-12-10)_: the same share applies on every reader of the stay's money — `totalSejour` (Synthèse, so `comptaCollected + remainingToPay === totalSejour` holds on every split shape) and the finance dashboard « Encaissé » rows (a split row nets the acompte commission and the solde's share + penalty of the first settlement carrying that bucket; the unsplit solde row uses the same helper `soldeCommissionOnBooks`), and `commissionOf` (Canaux revenue + commission = gross, the commission tile, the average platform rate), so a split solde's gross never exceeds the solde. Test: `server/src/tests/split-solde-commission-dashboard.unit.test.js`. Test: `plugins/accounting-export/tests/split-solde-commission-pro-rata.unit.test.js`.
+19. **A tourist tax that fell after it was collected is booked on the stay's next entry** _(round 3 of the December 2026 loop, tourist-tax-d1,
     2026-12-10)_. Rule 13 books the rise of a tax after the solde was paid on the arrival complement; the fall was never booked when the same
     save added money due (a surcharge nets it INSIDE the complement: no trop-perçu, no dialog), so 46710000 kept the old tax while the declaration
     said the new one. The tax of the complement entry is now SIGNED (`computeTaxTtcForKind(…, allowFall)` and the split stamped at the flip,
@@ -294,10 +301,10 @@ options and resources appear once, at their real amount, only when they were rea
     its path (refund line « Taxe de séjour » debiting 46710000). Tests: `plugins/accounting-export/tests/tourist-tax-fall-after-collection`
     (direct percentage 30,00 → 20,04, per person 7,20 → 4,80, owner mode 32,52 → 21,64, forced to the complement 30 → 20,04, reversing platform with the
     withheld box 34,16 → 22,76).
-19. **A paid solde that follows the platform's statement keeps the tax it collected** _(tourist-tax-d2 and accounting-export-d1, 2026-12-10)_.
+20. **A paid solde that follows the platform's statement keeps the tax it collected** _(tourist-tax-d2 and accounting-export-d1, 2026-12-10)_.
     Reservation-refunds rules 38 and 40 let a paid solde follow the platform amount; they mean its figures (brut, options, commission), never its tax
     part. With the withheld box empty and the solde paid, the box reads as what the solde collected (`paidSoldeTaxTtc`: the acompte's and the solde's
-    captured contribs), so the gap rule puts the difference in the accommodation and a party change after the payout moves the TAX (rule 18 books the
+    captured contribs), so the gap rule puts the difference in the accommodation and a party change after the payout moves the TAX (rule 19 books the
     delta), never the paid solde nor its exported entry. On a platform sale with no brut, what the live party owes beyond what the solde collected is
     the added guests' tax, asked in the arrival complement (platform-added-guests-tourist-tax rule 31), and the solde keeps its tax part. Test:
     `plugins/accounting-export/tests/paid-solde-tax-follows-complement`.

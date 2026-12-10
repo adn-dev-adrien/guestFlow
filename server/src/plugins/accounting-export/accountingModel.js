@@ -23,6 +23,7 @@
 
 const sdk = require('../sdk');
 const accountPlan = require('./accountPlan');
+const commissionPeriods = require('./commissionPeriods');
 const { createAccountSettings, readTtcSplitFrom, readStayClosingFrom } = require('./settings');
 const { csvJournal } = require('./accountingExport');
 
@@ -178,7 +179,7 @@ function createAccountingModel(database, { settings = createAccountSettings(data
       : row && Number(row.balancePaid) && !Number(row.balancePaidCash || 0);
     if (!paid) return splits;
     const salesRegime = vatRegimeModel.forRow(database, row);
-    const context = { ...buildCommissionContext(settings.read()), vatRate: salesRegime.rate, salesRegime: salesRegime.regime };
+    const context = { ...buildCommissionContext(settings.read(), database), vatRate: salesRegime.rate, salesRegime: salesRegime.regime };
     const whole = buildEntry(row, kind, buildPerLineData(database, row), context, taxContextOf(row));
     // specs/payments/mixed-method-payments.md rule 26 — a bucket paid with several methods booked only its share.
     const bookedShare = bookedShareOf(settlementsStore.listFor(row.id), kind, row);
@@ -248,7 +249,7 @@ function createAccountingModel(database, { settings = createAccountSettings(data
           ORDER BY COALESCE(r.depositPaidDate, r.balancePaidDate, r.complementPaidDate, r.endOfStayComplementPaidDate), r.id
         `).all(...(oneStay ? [Number(reservationId)]
           : [from, nextMonth, from, nextMonth, from, nextMonth, from, nextMonth, ...(hasInstallments ? [from, nextMonth] : []), ...midStayNotesParams(from), ...(hasSettlements ? [from, nextMonth] : [])])),
-        commissionContext: () => buildCommissionContext(settings.read()),
+        commissionContext: () => buildCommissionContext(settings.read(), database),
         tipAccount: () => settings.read().tipAccount,
         regimeOf: (row) => vatRegimeModel.forRow(database, row),
         perLineData: (row) => buildPerLineData(database, row),
@@ -431,7 +432,7 @@ function compensationSettings(accountSettings) {
 // One-shot snapshot of the per-platform commission config + the global default account. Computed once
 // per export-run and threaded into every `buildEntry` call so we don't re-query the DB for every line;
 // the sales VAT rate joins it per reservation (`withSalesVat`), each stay carrying its own regime.
-function buildCommissionContext(accountSettings) {
+function buildCommissionContext(accountSettings, database = null) {
   const defaultAccount = accountSettings.defaultCommissionAccountNumber || DEFAULT_COMMISSION_ACCOUNT;
   const vatRateCommission = Number(accountSettings.vatRateCommission);
   // Index platforms by lowercased name for case-insensitive matching (`Airbnb` vs `airbnb`).
@@ -440,7 +441,15 @@ function buildCommissionContext(accountSettings) {
   const byName = new Map();
   for (const p of platforms) byName.set(String(p.name || '').toLowerCase(), p);
   // Rule 15 — `reverseChargeLines = '0'` leaves the two self-assessment lines of an EU commission out of the export.
+  // Rule 30 of platform-host-statement-and-commission-vat — the periods each platform's regime and account, and the VAT rate, were chosen under.
+  const stored = database ? commissionPeriods.read(database) : { platforms: {}, defaults: [] };
+  const platformPeriods = new Map();
+  for (const p of platforms) {
+    const list = stored.platforms[p.id];
+    if (Array.isArray(list) && list.length) platformPeriods.set(String(p.name || '').toLowerCase(), list);
+  }
   return {
+    platformPeriods, defaultPeriods: stored.defaults,
     defaultAccount, vatRateCommission, platformByName: byName, reverseChargeLines: String(accountSettings.reverseChargeLines) !== '0',
   };
 }

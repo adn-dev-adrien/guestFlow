@@ -17,6 +17,7 @@
  */
 
 const sdk = require('../sdk');
+const commissionPeriods = require('./commissionPeriods');
 const {
   createAccountSettings, validateAccount, validateJournalCode, validateVatCode, VAT_CODE_KEYS,
 } = require('./settings');
@@ -65,7 +66,7 @@ function accountAfterRegime(platform, regime, stored, typed = platform.commissio
   return (typed == null || typed === proposalOf(platform.commissionVatRegime, stored)) ? proposalOf(regime, stored) : typed;
 }
 
-function createPlatformAccountsModel(database, { platforms = sdk.coreModule('platformsModel'), settings = createAccountSettings(database) } = {}) {
+function createPlatformAccountsModel(database, { platforms = sdk.coreModule('platformsModel'), settings = createAccountSettings(database), now = () => new Date() } = {}) {
   return {
     getAll() {
       const {
@@ -87,6 +88,8 @@ function createPlatformAccountsModel(database, { platforms = sdk.coreModule('pla
         isDirect: String(p.name).toLowerCase() === 'direct',
       }));
       const stored = settings.read();
+      const periods = commissionPeriods.read(database);
+      decoratedPlatforms.forEach((p) => { p.effectiveFrom = commissionPeriods.labelOf(periods.platforms[p.id]); });
       return {
         defaultAccount,
         vatRateCommission,
@@ -155,6 +158,10 @@ function createPlatformAccountsModel(database, { platforms = sdk.coreModule('pla
         return { error: errors, status: 400 };
       }
       const tx = database.transaction(() => {
+        const month = commissionPeriods.monthOf(now());
+        const periods = commissionPeriods.read(database);
+        const settingsBefore = settings.read();
+        const platformsBefore = new Map(((platforms.listAll ? platforms.listAll() : []) || []).map((row) => [Number(row.id), row]));
         // 1) The export's own settings.
         settings.write({
           defaultCommissionAccountNumber: String(body.defaultAccount).trim(),
@@ -166,7 +173,7 @@ function createPlatformAccountsModel(database, { platforms = sdk.coreModule('pla
         });
         // 2) Per-platform rows. Direct row writes are silently ignored by platformsModel.update.
         const stored = settings.read();
-        const before = new Map(((platforms.listAll ? platforms.listAll() : []) || []).map((row) => [Number(row.id), row]));
+        const before = platformsBefore;
         for (const p of platformList) {
           const current = before.get(Number(p.id));
           const typed = (p.account == null || p.account === '') ? null : String(p.account).trim();
@@ -178,7 +185,20 @@ function createPlatformAccountsModel(database, { platforms = sdk.coreModule('pla
             commissionAccountNumber: account,
             ...(p.regime != null ? { commissionVatRegime: p.regime } : { hasVatOnCommission: p.hasVat === true || Number(p.hasVat) === 1 ? 1 : 0 }),
           });
+          // Rule 30 — a change of regime or account opens a period from this month; the months before keep what they were booked with.
+          const after = platforms.findById ? platforms.findById(p.id) : null;
+          if (current && after && String(current.name).toLowerCase() !== 'direct') {
+            const was = { regime: current.commissionVatRegime, account: current.commissionAccountNumber || null };
+            const is = { regime: after.commissionVatRegime, account: after.commissionAccountNumber || null };
+            if (was.regime !== is.regime || was.account !== is.account) periods.platforms[p.id] = commissionPeriods.opened(periods.platforms[p.id], was, is, month);
+          }
         }
+        const rateWas = { vatRateCommission: Number(settingsBefore.vatRateCommission), defaultAccount: String(settingsBefore.defaultCommissionAccountNumber) };
+        const rateIs = { vatRateCommission: Number(stored.vatRateCommission), defaultAccount: String(stored.defaultCommissionAccountNumber) };
+        if (rateWas.vatRateCommission !== rateIs.vatRateCommission || rateWas.defaultAccount !== rateIs.defaultAccount) {
+          periods.defaults = commissionPeriods.opened(periods.defaults, rateWas, rateIs, month);
+        }
+        commissionPeriods.write(database, periods);
       });
       tx();
       return { ok: true, data: this.getAll() };

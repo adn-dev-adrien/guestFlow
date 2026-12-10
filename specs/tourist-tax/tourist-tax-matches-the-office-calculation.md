@@ -281,7 +281,7 @@ Nothing the guest has already paid moves. What is still to be collected is corre
 21. **The difference a changed party leaves is a trop-perçu, an amount owed, or netted and booked on the next entry** _(round 3 loop 2, tourist-tax-d1,
     2026-12-10; completes rule 17)_. Rule 17 says a save that changes the stay re-prices it and the difference « surfaces as a trop-perçu or an amount
     owed ». When the same save also adds money due, a tax that fell is netted inside the stay: no trop-perçu, no dialog. The books then take the signed delta
-    on the stay's next entry (accounting-books-the-money-collected rule 18), so the tax account equals the tax declared. Test:
+    on the stay's next entry (accounting-books-the-money-collected rule 19), so the tax account equals the tax declared. Test:
     `plugins/accounting-export/tests/tourist-tax-fall-after-collection`.
 
 ---
