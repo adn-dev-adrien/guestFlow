@@ -15,7 +15,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 // Any row outside `clients` that names the client — a reservation, a devis, a guest e-mail sent to
 // them — keeps it (cleanupOrphansByIds re-checks the reservations in its own transaction).
 function namedElsewhere(db, clientId) {
-  const tables = db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name <> 'clients' AND name NOT LIKE 'sqlite_%'").all()
+  const tables = db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT IN ('clients', 'client_history') AND name NOT LIKE 'sqlite_%'").all()
     .map((t) => t.name)
     .filter((name) => db.prepare(`PRAGMA table_info("${name}")`).all().some((c) => c.name === 'clientId'));
   return tables.some((name) => db.prepare(`SELECT 1 FROM "${name}" WHERE clientId = ? LIMIT 1`).get(Number(clientId)));

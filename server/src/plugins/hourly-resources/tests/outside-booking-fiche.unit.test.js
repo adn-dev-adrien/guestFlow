@@ -51,7 +51,7 @@ const textsOf = (fiche) => fiche.history.map((h) => h.text);
 test('the fiche reads the client, the session, the lines with what paid each, the payments and the terms accepted', () => {
   const fiche = fx.fiche.ficheOf(row());
   assert.deepEqual(fiche.client, {
-    name: 'Léa Martin', email: 'lea@example.test', phone: '0612345678', clientId: 1,
+    name: 'Léa Martin', email: 'lea@example.test', phone: '0612345678', clientId: 1, language: 'fr', originLabel: 'Mon bain',
   });
   assert.deepEqual(fiche.sessions.map((s) => [s.date, s.start, s.end, s.resourceName]), [[fx.DAY, '18:00', '20:00', 'Bain nordique']]);
   const session = fiche.lines.find((l) => l.session);

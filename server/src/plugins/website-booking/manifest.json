@@ -1,7 +1,7 @@
 {
   "id": "website-booking",
   "name": "Réservation depuis le site",
-  "version": "1.13.0",
+  "version": "1.13.1",
   "description": "Le moteur de réservation du site WordPress.",
   "icon": "language",
   "surfaces": [
@@ -204,6 +204,10 @@
     "1.13.0": [
       "Le devis annonce `babyBeds.available` : les lits bébé libres aux dates demandées. La demande et le devis ramènent le nombre de lits bébé à ce nombre, sans le limiter au nombre de bébés ; il reste à 0 sans bébé ni enfant dans le groupe.",
       "La ressource « Lit bébé » du catalogue annonce son stock (`stock`), borne du choix avant que des dates soient choisies.",
+      "Demande le SDK 2.56.0 de GuestFlow."
+    ],
+    "1.13.1": [
+      "Le nettoyage quotidien des demandes du site supprime de nouveau le client créé avec elles, malgré l’historique que la fiche client garde désormais.",
       "Demande le SDK 2.56.0 de GuestFlow."
     ]
   }

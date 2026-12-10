@@ -35,6 +35,7 @@ const RESOURCE_COLUMNS = ['slotDuration', 'openTime', 'closeTime', 'minimumUsage
   'hourlyExternalDayRate', 'hourlyExternalEveningRate', 'hourlyExternalNextDayRate', 'hourlyExternalNextEveningRate', 'hourlyExternalWeekendDayRate', 'hourlyExternalWeekendEveningRate',
   'hourlyExternalWeekendNextDayRate', 'hourlyExternalWeekendNextEveningRate'];
 const propertyId = Number(db.prepare("INSERT INTO properties (name) VALUES ('Gîte')").run().lastInsertRowid);
+const clientId = Number(db.prepare("INSERT INTO clients (firstName, lastName, email) VALUES ('Dehors', 'Client', 'dehors@example.test')").run().lastInsertRowid);
 db.prepare('UPDATE resources SET quantity = 6, turnoverMinutes = 0, bookingHorizonMonths = 120 WHERE id = ?').run(bathId);
 
 let visits = null;
@@ -53,7 +54,7 @@ const wipe = () => {
 };
 const rowOf = (id) => db.prepare('SELECT * FROM resource_bookings WHERE id = ?').get(id);
 const bodyOf = (resource, session, extra = {}) => ({
-  resourceId: bathId, date: session.date, startTime: clock(session.start), endTime: clock(session.end), clientName: 'Dehors', ...extra,
+  resourceId: bathId, date: session.date, startTime: clock(session.start), endTime: clock(session.end), clientId, ...extra,
 });
 
 /** Every figure the readers give of one stored booking, in cents: `{ stored, preview, invoice, visit? }`, or the refusal text of one reader. */
@@ -281,7 +282,7 @@ function runSite(m, rnd, violations) {
   });
   if (!quoted.ok) { SOLD.skipped += 1; SOLD[`q:${quoted.code}`] = (SOLD[`q:${quoted.code}`] || 0) + 1; return; }
   const booked = offer.bookOutside({
-    resourceId: bathId, date, start, end: clock(startMinutes + minutes), customer: { name: 'Site Client' }, fulfilments: [{ ...quoted.session.line, role: 'session' }], lines: [], tenders: [], channel: 'site',
+    resourceId: bathId, date, start, end: clock(startMinutes + minutes), customer: { name: 'Site Client', email: 'site.client@example.test' }, fulfilments: [{ ...quoted.session.line, role: 'session' }], lines: [], tenders: [], channel: 'site',
     acceptedTotalCents: quoted.session.totalCents,
   });
   if (!booked.ok) { SOLD.skipped += 1; SOLD[`b:${booked.code}`] = (SOLD[`b:${booked.code}`] || 0) + 1; return; }

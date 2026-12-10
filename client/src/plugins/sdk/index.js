@@ -14,7 +14,7 @@ export { default as LoadingState } from '../../components/LoadingState';
 export { default as ErrorAlert } from '../../components/ErrorAlert';
 export { default as EmptyState } from '../../components/EmptyState';
 export { default as StatusBadge } from '../../components/StatusBadge';
-// hourly-resources — the badges of the stay's client card, worn by the session fiche's (specs/resources/outside-booking-client-record.md rule 6) — SDK 2.71.0.
+// hourly-resources — the badges of the stay's client card, worn by the session fiche's (specs/resources/outside-booking-client-record.md rule 6) — SDK 2.72.0.
 export { default as LanguageBadge } from '../../components/LanguageBadge';
 export { default as OriginBadge } from '../../components/OriginBadge';
 // One subject of the home's attention (specs/planning/shell-and-home-day-first.md rules 9, 13) — SDK 1.4.0.
