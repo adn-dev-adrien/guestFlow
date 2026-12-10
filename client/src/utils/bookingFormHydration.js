@@ -108,6 +108,7 @@ export function hydrateSelectedResources(resources) {
     // back; a devis used to drop them, so its « Bain nordique » came back empty and unbilled.
     sessions: Array.isArray(r.sessions) ? r.sessions : parseSessions(r.sessions),
     sessionPlacements: r.sessionPlacements || {},
+    storedSessions: Array.isArray(r.sessions) ? r.sessions : parseSessions(r.sessions),
   }));
 }
 

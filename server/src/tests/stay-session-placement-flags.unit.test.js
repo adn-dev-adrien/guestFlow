@@ -40,3 +40,25 @@ test('rule 21 — the fiche payload carries the flag of a stored chained session
   const line = reservationsModel.getByIdWithDetails(id).resources.find((r) => r.resourceId === bathId);
   assert.deepEqual(line.sessionPlacements, { [`${day}|17:15|18:15`]: 'chained', [`${day}|20:30|21:30`]: 'offGrid' });
 });
+
+// Reading 2026-12-09 (loop Dec2 round 2, hourly-resources-c3) — « chained » to ANY use: the stay's other lines of the resource and its linked outside bookings count, as the save counts them.
+test('rule 21 — a first-line session chained to a session of a later line of the same stay reads chained', { skip: skipWithout(['hourly-resources']) }, () => {
+  const bathId = Number(db.prepare("INSERT INTO resources (name, price, priceType, quantity, openTime, closeTime, slotDuration, turnoverMinutes, showsPlanningCard, minimumUsageMinutes) VALUES ('Bain two lines', 30, 'per_hour', 1, '08:00', '23:00', 60, 15, 1, 60)").run().lastInsertRowid);
+  const id = stay({ propertyId: 9702 });
+  const day = addDaysToIsoDate(row(id).startDate, 1);
+  db.prepare('INSERT INTO reservation_resources (reservationId, resourceId, quantity, sessions) VALUES (?, ?, 1, ?)').run(id, bathId, JSON.stringify([{ date: day, start: '17:15', end: '18:15' }]));
+  db.prepare('INSERT INTO reservation_resources (reservationId, resourceId, quantity, sessions) VALUES (?, ?, 1, ?)').run(id, bathId, JSON.stringify([{ date: day, start: '16:00', end: '17:00' }]));
+  const first = reservationsModel.getByIdWithDetails(id).resources.filter((r) => r.resourceId === bathId).find((l) => !l.laterLine);
+  assert.deepEqual(first.sessionPlacements, { [`${day}|17:15|18:15`]: 'chained' });
+});
+
+test('rule 21 — a session chained to an outside booking linked to the same stay reads chained', { skip: skipWithout(['hourly-resources']) }, () => {
+  const bathId = Number(db.prepare("INSERT INTO resources (name, price, priceType, quantity, openTime, closeTime, slotDuration, turnoverMinutes, showsPlanningCard, minimumUsageMinutes) VALUES ('Bain linked', 30, 'per_hour', 1, '08:00', '23:00', 60, 15, 1, 60)").run().lastInsertRowid);
+  db.exec('CREATE TABLE IF NOT EXISTS resource_bookings (id INTEGER PRIMARY KEY AUTOINCREMENT, resourceId INTEGER, reservationId INTEGER, date TEXT, startTime TEXT, endTime TEXT, clientName TEXT)');
+  const id = stay({ propertyId: 9703 });
+  const day = addDaysToIsoDate(row(id).startDate, 1);
+  db.prepare('INSERT INTO reservation_resources (reservationId, resourceId, quantity, sessions) VALUES (?, ?, 1, ?)').run(id, bathId, JSON.stringify([{ date: day, start: '17:15', end: '18:15' }]));
+  db.prepare("INSERT INTO resource_bookings (resourceId, reservationId, date, startTime, endTime, clientName) VALUES (?, ?, ?, '16:00', '17:00', 'X')").run(bathId, id, day);
+  const line = reservationsModel.getByIdWithDetails(id).resources.find((r) => r.resourceId === bathId);
+  assert.deepEqual(line.sessionPlacements, { [`${day}|17:15|18:15`]: 'chained' });
+});

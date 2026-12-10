@@ -73,3 +73,14 @@ test('rule 23 — a MOVED or lengthened-short booking is still judged by today\'
   const created = model.createBooking({ resourceId, date: DATE, startTime: '10:00', endTime: '11:00', clientName: 'Y' });
   assert.equal(created.status, 400);
 });
+
+// Reading 2026-12-09 (loop Dec2 round 2, hourly-resources-c2) — the stored pair means the same DAY too.
+test('rule 23 — moved to another day at the same hours is judged by today\'s minimum', () => {
+  const { model, resourceId, id } = raised();
+  const next = `${FAR_YEAR}-06-02`;
+  const preview = model.priceBooking({ resourceId, bookingId: id, date: next, startTime: '18:00', endTime: '19:00' });
+  assert.equal(preview.status, 400, JSON.stringify(preview));
+  const moved = model.update(id, { date: next });
+  assert.equal(moved.status, 400);
+  assert.match(moved.error, /Durée minimale 120 min/);
+});

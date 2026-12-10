@@ -181,7 +181,9 @@ export default function useResourceBookingForm({ resource, fiche, initial }) {
   const minimumDurationMinutes = Math.max(resource && resource.isHourly ? resource.slotMinutes : 0, resource && resource.isHourly ? resource.minimumUsageMinutes : 0, BOOKING_STEP_MINUTES);
   const durationMinutes = values.startTime && values.endTime ? timeToMinutes(values.endTime) - timeToMinutes(values.startTime) : 0;
   const isChronological = values.startTime && values.endTime ? timeToMinutes(values.endTime) > timeToMinutes(values.startTime) : true;
-  const meetsMinimumDuration = values.startTime && values.endTime ? durationMinutes >= minimumDurationMinutes : true;
+  // Rule 23, reading 2026-12-09 — the stored slot (same day, start and end) is exempt from the minimum, as it is on the server; a moved one is judged by today's settings.
+  const isStoredSlot = Boolean(ownId) && String(values.date) === String(baselineValues.date) && values.startTime === baselineValues.startTime && values.endTime === baselineValues.endTime;
+  const meetsMinimumDuration = values.startTime && values.endTime ? isStoredSlot || durationMinutes >= minimumDurationMinutes : true;
   const slotAvailable = !values.date || !values.startTime || !values.endTime
     ? true
     : meetsMinimumDuration && isSlotAvailable(values.startTime, values.endTime, occupiedSlots);

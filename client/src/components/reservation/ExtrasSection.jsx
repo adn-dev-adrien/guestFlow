@@ -553,6 +553,7 @@ export default function ExtrasSection() {
                                 resource={resource}
                                 sessions={selected?.sessions}
                                 sessionPlacements={selected?.sessionPlacements}
+                                storedSessions={selected?.storedSessions}
                                 stay={{ startDate: form.startDate, endDate: form.endDate, checkInTime: form.checkInTime, checkOutTime: form.checkOutTime, propertyId: selectedProp || undefined }}
                                 onSessionsChange={(next) => setResourceSessions(resource.id, next)}
                                 disabled={extrasLocked}
