@@ -19,7 +19,8 @@
  */
 
 const { todayIso } = require('./localDate');
-const { unitFromTotal } = require('./pricing/touristTax');
+const { unitFromTotal, platformCollectsTouristTax, touristTaxRemittedByOwner } = require('./pricing/touristTax');
+const { resolveGlobalPlatformTaxRow } = require('./platformTaxMode');
 const { roundMoneyEpsilon: round2 } = require('./pricing/money');
 
 // Which instalment carries the tax, in SQL — the three-way platform routing of
@@ -97,8 +98,8 @@ function platformRemitsTax(db, reservation) {
   const key = String((reservation && reservation.platform) || '').trim().toLowerCase();
   if (!key || key === 'direct') return false;
   try {
-    const { isPlatformCollectingTouristTax, isTouristTaxRemittedByOwner } = require('./pricing');
-    return isPlatformCollectingTouristTax(db, reservation.propertyId, key) && !isTouristTaxRemittedByOwner(db, reservation.propertyId, key);
+    const row = resolveGlobalPlatformTaxRow(db, key);
+    return platformCollectsTouristTax(key, row) && !touristTaxRemittedByOwner(key, row);
   } catch {
     return false;
   }
