@@ -88,6 +88,23 @@ function platformTakesTaxOnArrival(db, platform) {
 }
 
 /**
+ * Does the platform of this stay collect the tax AND remit it itself (the « offered » mode, case 2)? Its own party's tax
+ * is then none of ours: the only tax we hold is the added guests', collected in the complement (specs/tourist-tax/platform-added-guests-tourist-tax.md
+ * rule 3). Read from the platform's mode through the engine's own resolvers, never from its name. Guarded for the minimal
+ * test schemas that have no `platforms` table.
+ */
+function platformRemitsTax(db, reservation) {
+  const key = String((reservation && reservation.platform) || '').trim().toLowerCase();
+  if (!key || key === 'direct') return false;
+  try {
+    const { isPlatformCollectingTouristTax, isTouristTaxRemittedByOwner } = require('./pricing');
+    return isPlatformCollectingTouristTax(db, reservation.propertyId, key) && !isTouristTaxRemittedByOwner(db, reservation.propertyId, key);
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Where a stay's installment plan stands: none, all paid, and whether a paid installment holds a share of
  * the tax. A paid installment's share is the one frozen on it (`paidSplit`), an older row without one
  * reads it from the plan. A minimal test schema without the table holds no plan.
@@ -152,6 +169,15 @@ function isTouristTaxFrozen(db, reservation) {
 }
 
 /**
+ * Is the tax this quote holds pinned? As `isTouristTaxFrozen`, except for a tax the platform remits (platformRemitsTax): the engine
+ * never freezes it — what is ours there is pinned by `complementPaid` (rule 7) — and freezing the platform's own part read it back
+ * as 0 once the solde was marked (loop 2 finance-devis-c3), the struck amount and the report's platform row with it.
+ */
+function isTouristTaxFrozenInQuote(db, reservation) {
+  return !platformRemitsTax(db, reservation) && isTouristTaxFrozen(db, reservation);
+}
+
+/**
  * May « Déclarée » be ticked (specs/tourist-tax/tourist-tax-declared-checkbox.md rule 8, D16)? The stay is paid and
  * its end date is behind us: today > endDate. Paid is the page's own gate on a stay without a plan, every
  * installment on a plan, and the complement too when the tax rides it. Today is the server's local day, Europe/Paris (utils/localDate).
@@ -161,8 +187,10 @@ function isTouristTaxDeclarable(db, reservation, today = todayIso()) {
   const endDate = String(reservation.endDate || '').slice(0, 10);
   if (!endDate || endDate >= today) return false;
   const plan = installmentPlanState(db, reservation.id);
-  if (!plan.hasPlan) return taxBucketPaid(db, reservation);
-  return plan.allPaid && (!taxRidesTheComplement(db, reservation) || Boolean(Number(reservation.complementPaid || 0)));
+  // On a platform that remits the tax, our only tax rides the complement: that is the bucket judged, whatever the solde says.
+  const onComplement = platformRemitsTax(db, reservation) || taxRidesTheComplement(db, reservation);
+  if (!plan.hasPlan) return Boolean(onComplement ? Number(reservation.complementPaid || 0) : Number(reservation.balancePaid || 0));
+  return plan.allPaid && (!onComplement || Boolean(Number(reservation.complementPaid || 0)));
 }
 
 /**
@@ -272,7 +300,9 @@ module.exports = {
   TAX_ON_ARRIVAL_SQL,
   taxRidesTheComplement,
   platformTakesTaxOnArrival,
+  platformRemitsTax,
   isTouristTaxFrozen,
+  isTouristTaxFrozenInQuote,
   isTouristTaxFrozenAsidePlan,
   isTouristTaxDeclarable,
   taxInComplementLockedReason,

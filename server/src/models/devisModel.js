@@ -105,6 +105,14 @@ const DEVIS_HISTORY_FIELD_LABELS = {
 // neither makes the devis « sent » nor stops the visitor from changing it.
 const SITE_QUOTE_EXCLUDED = "AND l.templateId NOT IN (SELECT id FROM email_templates WHERE stableKey = 'site_quote')";
 
+// specs/devis/devis-extras-parity-and-price-lock.md rule 23 (owner, 2026-12-10) — a devis is always a direct sale: a body that names a platform channel is refused.
+function devisChannelRefusal(payload) {
+  if (payload && payload.platform != null && payload.platform !== '' && !isDirectChannel(payload.platform)) {
+    return { error: 'Un devis se fait en vente directe.', status: 400, code: 'DEVIS_DIRECT_ONLY' };
+  }
+  return null;
+}
+
 function createModel(database) {
   // Whether the `reservations` table carries the bilingual-PDF language column at model build
   // time. Pre-existing test DBs that build their own minimal schema may omit it — when absent
@@ -918,6 +926,8 @@ function createModel(database) {
     const judged = staySeams.judge(rawPayload, null);
     if (judged.refusal) return judged.refusal;
     const payload = judged.body;
+    const channelRefusal = devisChannelRefusal(payload);
+    if (channelRefusal) return channelRefusal;
     if (!payload.propertyId || !payload.clientId || !payload.startDate || !payload.endDate) {
       return { error: 'propertyId, clientId, startDate et endDate sont requis', status: 400 };
     }
@@ -1059,6 +1069,8 @@ function createModel(database) {
     const judged = staySeams.judge(rawPayload, existing);
     if (judged.refusal) return judged.refusal;
     const payload = judged.body;
+    const channelRefusal = devisChannelRefusal(payload);
+    if (channelRefusal) return channelRefusal;
     // specs/design-system/ui-review-2026-10-19-operations.md rule 20 — a converted quote is a reservation now: saving
     // it would re-date it and, once expired, re-price it at today's tariffs. Its reservation is edited
     // instead.

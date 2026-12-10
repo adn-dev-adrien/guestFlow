@@ -47,6 +47,10 @@
 // On 2026-12-09 (loop 2) for the 10 `quote/*` and 8 `fiche/*` captures: the quote and the stored summary gain `touristTaxPlatformAmount`
 // (specs/tourist-tax/platform-added-guests-tourist-tax.md rule 3 amendment, D-L2-3), additive, nothing else moved: checked key by key
 // (every differing path is that key alone, in 18 of 188 artefacts).
+// On 2026-12-10 for the `quote/*` and the stored summary of the `fiche/*` captures: they gain `touristTaxPlatformEstimate` (additive), and the
+// platform tax offered by a platform stay is no longer frozen, so `touristTaxFrozen`, `touristTaxOriginalTotal`, `touristTaxPlatformAmount` and the
+// informational unit-rate fields of `quote/102-104` move (D-L2-3 / finance-devis-c3, approved by Adrien); no price, tax due, deposit, balance or
+// complement moved: checked key by key.
 // `GOLDEN_UPDATE=1` rewrites the capture, which is only ever legitimate on that code (Lot 0).
 
 const test = require('node:test');

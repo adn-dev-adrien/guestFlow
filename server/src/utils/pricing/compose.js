@@ -264,6 +264,11 @@ function shape(ctx) {
       ? Math.round(100 * (withheldTouristTax({ withheldTouristTaxEntered, withheldTouristTaxInBrut })
         ?? Math.max(0, originalTouristTax(touristTaxBreakdown) - Number(touristTaxAddedGuestsAmount || 0)))) / 100
       : null,
+    // The engine's estimate of the party the platform sold, whatever the box holds: what « Reprendre le calcul » offers
+    // and what the payout check reads (the stated withheld amount above is never an estimate).
+    touristTaxPlatformEstimate: isTouristTaxOfferedByPlatform
+      ? Math.round(100 * Math.max(0, originalTouristTax(touristTaxBreakdown) - Number(touristTaxAddedGuestsAmount || 0))) / 100
+      : null,
     defaultCheckIn: settings.stayClock.defaultCheckIn || '15:00',
     defaultCheckOut: settings.stayClock.defaultCheckOut || '10:00',
     optionLines: finalOptionLines,

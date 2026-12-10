@@ -234,9 +234,9 @@ test('an update keeps the schedule and the row-level fields (rule 12)', { skip: 
   assert.equal(row.extraGuestSurchargeOffered, 1);
 });
 
-test('on a devis an unflagged extra stays OUT of the Complément, even on a platform (rule 17)', { skip: skipWithout(['hourly-resources']) }, () => {
+test('on a devis an unflagged extra stays OUT of the Complément (rule 17)', { skip: skipWithout(['hourly-resources']) }, () => {
   const { model } = freshModel();
-  const created = model.create({ ...BASKET, platform: 'Airbnb' });
+  const created = model.create({ ...BASKET });
 
   for (const line of created.data.options.filter((o) => !o.isCustom)) {
     assert.equal(Number(line.inComplement || 0), 0, `${line.title} must not default into Complément on a devis`);

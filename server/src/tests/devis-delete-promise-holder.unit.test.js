@@ -22,8 +22,10 @@ const rowOf = (id) => db.prepare('SELECT * FROM reservations WHERE id = ?').get(
 const schedule = (r) => [Number(r.depositAmount || 0), r.balanceDueDate || null];
 
 function convert(startIn, propertyId, platform) {
-  const body = f.stayBody({ propertyId, startDate: inDays(startIn), endDate: inDays(startIn + 2), ...(platform ? { platform } : {}) });
+  const body = f.stayBody({ propertyId, startDate: inDays(startIn), endDate: inDays(startIn + 2) });
   const id = devisModel.create(body).data.id;
+  // Legacy OTA devis (devis-extras-parity-and-price-lock.md rule 23 forbids creating one): stored with no acompte, stay-relative solde.
+  if (platform) db.prepare('UPDATE reservations SET platform = ?, depositAmount = 0, balanceDueDate = ? WHERE id = ?').run(platform, inDays(startIn - 30), id);
   const converted = devisModel.convertToReservation(id);
   assert.ok(converted.ok, JSON.stringify(converted));
   return { id, rid: converted.data.reservationId };

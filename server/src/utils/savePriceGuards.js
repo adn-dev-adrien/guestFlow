@@ -16,6 +16,7 @@ const { extraLineKey } = require('./midStayExtras');
 
 const { roundMoneyOrZero: round2 } = require('./pricing/money');
 const { saleChannel } = require('./saleChannel');
+const { platformRemitsTax } = require('./touristTaxFreeze');
 const flag = (v) => Number(v || 0) === 1;
 
 const UNLOCKED_PRICE_CODE = 'UNLOCKED_PRICE_CHANGED';
@@ -76,8 +77,14 @@ const samePlatform = (a, b) => platformKey(a) === platformKey(b);
 
 // Loop r3 prod-data-r3-1 — a platform change on a stay whose money is closed (started, or something collected) is a relabel, never a
 // re-pricing: it is refused when the quote would move the price, the tax or the amount of a paid bucket; a money-neutral switch passes.
-function platformSwitchRefusal(stored, quote, nextPlatform) {
+//
+// Who owns the tourist tax is part of that money (loop 2 finance-devis-c5): a platform that remits it itself owes us none of it, any other
+// platform or a direct stay leaves it to us. Moving a PAID stay across that line leaves the frozen 0 € (or the platform's part) booked
+// under the wrong owner, and a later party change re-prices it into the paid solde — refused with the same code, whatever the quote says today.
+function platformSwitchRefusal(stored, quote, nextPlatform, db = null) {
   if (samePlatform(stored.platform, nextPlatform)) return null;
+  const taxOwnerChanges = Boolean(db) && platformRemitsTax(db, stored)
+    !== platformRemitsTax(db, { platform: nextPlatform, propertyId: stored.propertyId });
   const paid = (field) => flag(stored[`${field}Paid`]) || flag(stored[`${field}PaidCash`]);
   const paidBuckets = [
     [paid('deposit'), quote.depositAmount, stored.depositAmount],
@@ -88,7 +95,7 @@ function platformSwitchRefusal(stored, quote, nextPlatform) {
   const moves = round2(quote.finalPrice) !== round2(stored.finalPrice)
     || round2(quote.touristTaxTotal) !== round2(stored.touristTaxTotal)
     || paidBuckets.some(([isPaid, next, was]) => isPaid && round2(next) !== round2(was));
-  if (!moves) return null;
+  if (!moves && !taxOwnerChanges) return null;
   return { error: saleChannel(stored.platform).platformSale ? PLATFORM_SWITCH_MESSAGE : NOT_A_PLATFORM_STAY_MESSAGE, code: PLATFORM_SWITCH_CODE };
 }
 

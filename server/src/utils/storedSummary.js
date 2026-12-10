@@ -469,6 +469,7 @@ function buildStoredSummary({ row, db, vatRegime, headline, refundsTotal = 0, mi
     platformTouristTaxWithheld: withheld,
     // The row keeps no estimate of the platform's part: only what it withheld, when stated.
     touristTaxPlatformAmount: touristTaxOfferedByPlatform ? (withheld ?? 0) : null,
+    touristTaxPlatformEstimate: touristTaxOfferedByPlatform ? Math.max(0, round2(tax - round2(row.touristTaxAddedGuestsAmount))) : null,
     platformSale: channel.platformSale,
     depositAmount: round2(row.depositAmount),
     balanceAmount: round2(row.balanceAmount),

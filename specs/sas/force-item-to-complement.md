@@ -334,6 +334,7 @@ For the duplicated line label (`Option B (+1)`), the engine returns the `quantit
 | FinanceSection — column header tooltip | `Cocher pour facturer l'item dans le complément à percevoir (hors acompte / solde).` |
 | FinanceSection — tax switch label | `Taxe de séjour en complément` |
 | FinanceSection — tax switch helper | `Le montant de la taxe est ajouté au complément à percevoir au lieu d'être réparti dans l'acompte / solde.` |
+| FinanceSection — tax switch, tax offered by the platform | not shown: the only tax of ours there (the added guests') already rides the complement (platform-added-guests-tourist-tax rule 3, amended 2026-12-09) |
 | PricingSummary — chip label | `compl.` |
 | Duplicated line label | `<libellé> (+<n>)` when qty delta known, else `<libellé> (+<amount>€)` |
 

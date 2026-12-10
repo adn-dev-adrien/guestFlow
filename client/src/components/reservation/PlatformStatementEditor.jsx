@@ -23,6 +23,7 @@ import React, { useEffect, useState } from 'react';
 import { Alert, Box, Button, Stack, Tooltip, Typography } from '@mui/material';
 import ArithmeticTextField from '../ArithmeticTextField';
 import { formatCurrency } from '../../utils/formatters';
+import { platformPartOfTouristTax } from '../../utils/platformTouristTaxPrefill';
 
 const blank = (v) => v === '' || v == null;
 const cents = (v) => Math.round((Number(v) || 0) * 100);
@@ -84,7 +85,7 @@ export default function PlatformStatementEditor({
   }, [preview, locked, draft]);
 
   const box = pricingQuote?.platformStatement?.box || null;
-  const engineTouristTax = Number(pricingQuote?.touristTaxOriginalTotal || 0);
+  const engineTouristTax = platformPartOfTouristTax(pricingQuote);
   const refusals = reading.refusals;
   const hasRefusal = Object.keys(refusals).length > 0 || reading.lines.some((l) => l.tone === 'error');
   const canCompute = !blank(platformGrossAmount) && !blank(payoutForCompute) && !locked;

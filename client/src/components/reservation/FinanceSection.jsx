@@ -859,7 +859,7 @@ export default function FinanceSection() {
       acompteCommission: form.acompteCommissionAmount,
       expectedNet: row.action.payout.expected,
       forMark: true,
-      taxEstimate: pricingQuote?.touristTaxOriginalTotal ?? form.touristTaxTotal,
+      taxEstimate: pricingQuote?.touristTaxPlatformEstimate ?? pricingQuote?.touristTaxOriginalTotal ?? form.touristTaxTotal,
     }),
   });
 
@@ -1167,7 +1167,7 @@ export default function FinanceSection() {
                   </Box>
                 )}
                 {/* Per-item routing for the tourist tax (spec force-item-to-complement.md §6.4). */}
-                {Number(pricingQuote?.touristTaxTotal || 0) > 0 && !pricingQuote?.touristTaxCollectedOnArrival && (
+                {Number(pricingQuote?.touristTaxTotal || 0) > 0 && !pricingQuote?.touristTaxCollectedOnArrival && !pricingQuote?.touristTaxOfferedByPlatform && (
                   <Box sx={{ display: 'flex', flexDirection: 'column' }}>
                     <Tooltip title="Lorsque cette option est activée, la taxe de séjour n'est pas comprise dans l'acompte ni le solde : elle est intégralement perçue dans le Complément à percevoir (par exemple, encaissée à l'arrivée)." arrow describeChild>
                       <FormControlLabel
