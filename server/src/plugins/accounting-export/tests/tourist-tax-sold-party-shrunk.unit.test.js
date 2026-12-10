@@ -9,7 +9,7 @@ const {
   PCT, preview, r2, reportOf,
 } = require('../../../tests/touristTaxLoopFixture');
 const {
-  PLATFORM, S, fiche, put, pay, rowOf,
+  PLATFORM, S, C, fiche, put, pay, rowOf,
 } = require('./journalFixture');
 
 for (const [label, platform, paid] of [
@@ -103,6 +103,31 @@ for (const [label, propertyId, sold, shrunk] of [['per person 2 → 1', NO_ACOMP
       assert.equal(r2((await preview(stay)).balanceAmount), soldBalance, 'preview = stored');
       assert.deepEqual(entry(stay.id, 'balance'), june, 'June byte-identical');
       assert.equal(tax4671Total(stay.id), reportOf(stay.id).us, 'Σ 46710000 = declared');
+    });
+  }
+}
+
+// Rule 36, fifth pass — the party GROWS past the sold one after the solde was paid on a shrunk party (and after a restore): the paid solde and its June entry still do not move.
+for (const [label, propertyId, sold, shrunk, grown] of [['per person 2 → 1 → 3', NO_ACOMPTE, 2, 1, 3], ['per person 3 → 2 → 4', NO_ACOMPTE, 3, 2, 4], ['percentage 3 → 2 → 4', PCT, 3, 2, 4]]) {
+  for (const platform of [PLATFORM.reversed, PLATFORM.ownReversed]) {
+    test(`e8 — ${platform}, brut 650, ${label}: shrunk while unpaid, solde paid, then grown past the sold party: the paid solde and its June entry do not move`, async () => {
+      const stay = fiche(propertyId, platform, { adults: sold, platformGrossAmount: 650 });
+      const soldBalance = r2(rowOf(stay.id).balanceAmount);
+      await put(stay, { adults: shrunk });
+      pay(stay.id, S);
+      const june = entry(stay.id, 'balance');
+      await put(stay, { adults: grown });
+      assert.equal(r2(rowOf(stay.id).balanceAmount), soldBalance, 'stored balance = the paid amount (grown)');
+      assert.equal(r2((await preview(stay)).balanceAmount), soldBalance, 'preview = stored (grown)');
+      assert.deepEqual(entry(stay.id, 'balance'), june, 'June byte-identical (grown)');
+      await put(stay, { adults: sold });
+      await put(stay, { adults: grown });
+      assert.equal(r2(rowOf(stay.id).balanceAmount), soldBalance, 'stored balance = the paid amount (grown after a restore)');
+      assert.deepEqual(entry(stay.id, 'balance'), june, 'June byte-identical (grown after a restore)');
+      // D-L2-12 — the arrival complement still to collect carries the added guests' tax and nets a fall; once it is collected the books equal the declaration.
+      pay(stay.id, C);
+      assert.deepEqual(entry(stay.id, 'balance'), june, 'June byte-identical (complement collected)');
+      assert.equal(tax4671Total(stay.id), reportOf(stay.id).us, 'Σ 46710000 = declared once the complement is collected');
     });
   }
 }

@@ -228,6 +228,7 @@
       "Un remboursement de taxe de séjour qui ne libère pas une nuit entière est passé en réduction du chiffre d’affaires, et quelques centimes déjà repris ne retiennent plus une nuit : le compte de taxe égale la déclaration.",
       "Un solde dont le montant a grandi après le règlement (relevé saisi après le virement, ligne rechiffrée) garde dans les écritures la taxe de séjour que son écriture comptait : le mois déjà exporté ne bouge pas.",
       "Le plan comptable nomme le compte « Boissons » au lieu de sa clé technique.",
+      "Un solde réglé sur une composition réduite garde la taxe vendue comme part de la plateforme, que la composition soit ensuite rétablie ou agrandie : le solde réglé et son écriture ne bougent pas.",
       "Demande le SDK 2.48.0 de GuestFlow."
     ]
   }

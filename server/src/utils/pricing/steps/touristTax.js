@@ -266,8 +266,9 @@ const step = {
       else if (recordIsThisSale) touristTaxSoldParty = { total: roundMoney(Number(record.total)), ...soldKey };
       frozenSoldTaxTotal = !liveHoldsSoldParty && recordIsThisSale ? roundMoney(Number(record.total)) : null;
       touristTaxSoldPartyTotal = frozenSoldTaxTotal != null ? frozenSoldTaxTotal : paidTotal;
-      // Back at the sold party after the solde was paid on a shrunk one: the payment captured the live (shrunk) tax, never what the platform reverses — the box stays the tax SOLD.
-      restoredSoldTaxTotal = liveHoldsSoldParty && recordIsThisSale ? roundMoney(Number(record.total)) : null;
+      // After the solde was paid on a shrunk party, the payment captured the live (shrunk) tax, never what the platform reverses: whether the live party is
+      // restored, still shrunk or GROWN past the sold one, the box stays the tax SOLD (rule 36, pass 5) — the guests beyond the sold party owe theirs in the complement.
+      restoredSoldTaxTotal = recordIsThisSale ? roundMoney(Number(record.total)) : null;
       // A party that SHRANK in adults is the one the platform will still reverse the sold tax for; a grown one keeps reading the live party (rule 7, d3).
       shrunkSoldTaxTotal = frozenSoldTaxTotal != null && Number(adults || 0) < soldAdultsRef ? frozenSoldTaxTotal : null;
       // Rule 7 — collected money stops moving, and with it the tax of a later party.
