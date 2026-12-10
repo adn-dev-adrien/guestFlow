@@ -197,7 +197,8 @@ function createFinanceModel(database) {
   ].join(', ');
   // specs/payments/mixed-method-payments.md rule 27 — the split payments' aggregates, read by the settlement rules.
   const SPLIT_COLS = ['splitOffBooksAmount', 'splitWaivedAmount', 'splitWaivedCashAmount', 'splitShortfallDue']
-    .map((c) => (hasReservationColumn(c) ? `r.${c}` : `0 AS ${c}`)).join(', ');
+    .map((c) => (hasReservationColumn(c) ? `r.${c}` : `0 AS ${c}`))
+    .concat(hasReservationColumn('splitSoldeBooksShare') ? 'r.splitSoldeBooksShare' : 'NULL AS splitSoldeBooksShare').join(', ');
 
   // specs/payments/reservation-refunds.md §3.3 — per-reservation refund totals, injected into every query that
   // feeds totalSejour/comptaCollected. Guarded like the mid-stay columns: a minimal test schema without

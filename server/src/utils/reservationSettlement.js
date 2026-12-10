@@ -223,13 +223,15 @@ function comptaCollected(r) {
   );
 }
 
-// specs/accounting/accounting-books-the-money-collected.md rule 18 (loop 2 round 3, D-L2-11) — the solde's commission counts PRO RATA of the share of
+// specs/accounting/accounting-books-the-money-collected.md rules 18 and 27 (loop 2 round 3, D-L2-11) — the solde's commission counts PRO RATA of the share of
 // the solde the books carry, like the journal's `scaleEntry`: the caisse-interne share is off the books, so is its share of the
 // commission. The off-books share is the caisse-interne lines, the reste à percevoir and the geste's part on those lines.
 function soldeCommissionOnBooks(r) {
   const comm = Number(r.platformCommissionAmount || 0);
   const balance = Number(r.balanceAmount || 0);
   if (!(comm > 0) || !(balance > 0) || !r.balancePaid || r.balancePaidCash) return comm;
+  // Round 4 third pass (accounting-export-e3) — the solde's OWN share, written by the settlements' sync as the journal reads it: a split complement never moves it.
+  if (r.splitSoldeBooksShare != null) return round2(comm * Math.min(1, Math.max(0, Number(r.splitSoldeBooksShare))));
   const a = splitAdjustment(r);
   // The geste commercial keeps its commission (the journal's `bookedFigures` leaves it in the share); only the part of it that
   // was waived on the caisse-interne lines goes off the books with them.
