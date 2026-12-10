@@ -37,8 +37,8 @@ test('rule 30 — the sentence of a month already booked keeps the regime in for
   db.prepare("INSERT OR REPLACE INTO plugin_settings (plugin_id, key, value) VALUES ('accounting-export', 'commissionPeriods', ?)").run(JSON.stringify(periods));
   try {
     const live = { id: 77, ...eu };
-    assert.match(sentence(live, { balancePaidDate: '2026-06-10' }), /TVA déductible · compte 62260500/);
-    assert.match(sentence(live, { balancePaidDate: '2026-09-10' }), /autoliquidée 20,00 € · compte 62260300/);
+    assert.match(sentence(live, { balancePaidDate: '2026-06-10' }), /TVA déductible · compte 62260500/); // date-literal-ok: a fixed past month, the periods are compared month to month
+    assert.match(sentence(live, { balancePaidDate: '2026-09-10' }), /autoliquidée 20,00 € · compte 62260300/); // date-literal-ok: a fixed past month, the periods are compared month to month
     assert.match(sentence(live, null), /autoliquidée/);
   } finally {
     db.prepare("DELETE FROM plugin_settings WHERE plugin_id = 'accounting-export' AND key = 'commissionPeriods'").run();
