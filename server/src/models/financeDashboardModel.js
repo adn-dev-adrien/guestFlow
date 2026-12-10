@@ -87,9 +87,9 @@ const daysBetween = (from, to) => Math.round((Date.parse(`${to}T00:00:00Z`) - Da
 const lastDay = (ym) => `${ym}-${String(new Date(Date.UTC(Number(ym.slice(0, 4)), Number(ym.slice(5, 7)), 0)).getUTCDate()).padStart(2, '0')}`;
 
 // A platform stay pays a commission on the buckets it collected off the caisse interne — the same
-// buckets totalSejour nets it from.
+// buckets totalSejour nets it from, a split solde's commission counting pro rata (soldeCommissionOnBooks).
 const commissionOf = (r) => (r.depositPaidCash ? 0 : Number(r.acompteCommissionAmount || 0))
-  + (r.balancePaidCash ? 0 : Number(r.platformCommissionAmount || 0));
+  + (r.balancePaidCash ? 0 : soldeCommissionOnBooks(r));
 const isPlatformStay = (r) => r.requestOrigin !== 'public' && !isDirectChannel(r.platform);
 
 function createDashboardModel(database, finance) {

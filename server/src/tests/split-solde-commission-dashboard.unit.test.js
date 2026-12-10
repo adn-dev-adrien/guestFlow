@@ -56,3 +56,18 @@ for (const [label, shape, expected] of SHAPES) {
     assert.equal(sum(rows, 'amount'), tile);
   });
 }
+
+// Third pass (commissionOf) — the Canaux figures, the commission tile and the average platform rate read the same pro rata share.
+for (const [label, shape] of SHAPES) {
+  test(`rule 18 — ${label}: Canaux gross = revenue + commission never exceeds the solde, and the commission is the journal's share`, () => {
+    const { db, dashboard } = freshDb();
+    const id = seedStay(db, shape);
+    const row = db.prepare('SELECT * FROM reservations WHERE id = ?').get(id);
+    const share = require('../utils/reservationSettlement').soldeCommissionOnBooks(row);
+    const { data } = dashboard.getDashboardDetail('channels', { fiscalYear: Y });
+    assert.equal(data.total.commission, Math.round(share * 100) / 100);
+    assert.equal(data.total.gross, Math.round((financeModel.helpers.totalSejour(row) + share) * 100) / 100);
+    assert.ok(data.total.gross <= 654.8 + 0.001);
+    assert.equal(dashboard.getDashboard({ fiscalYear: Y }).data.tiles.channels.commission, data.total.commission);
+  });
+}
