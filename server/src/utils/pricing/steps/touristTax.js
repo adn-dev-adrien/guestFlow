@@ -301,8 +301,9 @@ const step = {
     // Round 3 tourist-tax-d2 — with the box empty and the solde PAID, the platform's payout held the tax the solde collected: that is the box, so a
     // party change after the payout moves the tax (d1 books the delta) and never the paid solde (reservation-refunds rule 38). The base the percentage
     // reads stays the one it had (`reversedTaxInBase`).
+    // Round 4 tourist-tax-e4 — a frozen quote (the reopened fiche of the saved stay) reads the paid solde the same way: preview == save.
     const soldeHeldAsBox = !reversedTaxBoxEntered && platformGrossPin != null && collectsFromGuest && isTouristTaxRemittedByOwnerFlag
-      && !freezeTouristTax && paidSoldeTaxTtc != null && Number(paidSoldeTaxTtc) > 0
+      && paidSoldeTaxTtc != null && Number(paidSoldeTaxTtc) > 0
       && (platformTouristTaxAmountInput === '' || platformTouristTaxAmountInput == null);
     const touristTaxGap = reversedTaxBoxEntered
       ? roundMoney(Number(platformTouristTaxAmountInput) - reversedTouristTaxInBrut)
