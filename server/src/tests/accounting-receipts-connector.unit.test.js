@@ -81,19 +81,19 @@ async function call(url, { headers, env = ENV, read = () => ({ month: '2026-11',
 const URL_NOV = '/connector/accounting/v1/receipts?month=2026-11';
 const URL_DEC = '/connector/accounting/v1/receipts?month=2026-12';
 
-test('frozen vectors: the two signatures of the contract', () => {
+test('rule 9 — frozen vectors: the two signatures of the contract', () => {
   assert.equal(sign(URL_NOV), '5350341440c810d8ef42d224b7d15207ba44dd92f114259fb0d2d725ac881579');
   assert.equal(sign(URL_DEC), 'c99706502b91a580b8bf605e2d05873439c6afed1956b468a47075104c2cdb1b');
   assert.equal(crypto.createHash('sha256').update('').digest('hex').slice(0, 8), 'e3b0c442');
 });
 
-test('a valid signature passes', async () => {
+test('rules 5, 6 — a valid signature passes', async () => {
   const answer = await call(URL_NOV);
   assert.equal(answer.status, 200);
   assert.equal(answer.body.version, 1);
 });
 
-test('a stale timestamp, a missing key, a wrong key, a wrong signature and an altered query are refused with 401', async () => {
+test('rules 6, 7, 8 — a stale timestamp, a missing key, a wrong key, a wrong signature and an altered query are refused with 401', async () => {
   const refused = [
     await call(URL_NOV, { headers: headersFor(URL_NOV, { timestamp: T0 - 3 * 60 * 1000 }) }),
     await call(URL_NOV, { headers: headersFor(URL_NOV, { timestamp: T0 + 3 * 60 * 1000 }) }),
@@ -106,23 +106,23 @@ test('a stale timestamp, a missing key, a wrong key, a wrong signature and an al
   refused.forEach((answer) => { assert.equal(answer.status, 401); assert.equal(answer.body.error.code, 'UNAUTHENTICATED'); });
 });
 
-test('a timestamp inside the two minutes passes', async () => {
+test('rule 7 — a timestamp inside the two minutes passes', async () => {
   assert.equal((await call(URL_NOV, { headers: headersFor(URL_NOV, { timestamp: T0 + 119000 }) })).status, 200);
 });
 
-test('each secret missing in turn refuses everything (fail closed), and so does an empty one', async () => {
+test('rules 3, 4 — each secret missing in turn refuses everything (fail closed), and so does an empty one', async () => {
   for (const env of [{ ACCOUNTING_API_KEY: KEY }, { ACCOUNTING_SIGNING_SECRET: SECRET }, {}, { ...ENV, ACCOUNTING_API_KEY: '  ' }, { ...ENV, ACCOUNTING_SIGNING_SECRET: '' }]) {
     assert.equal((await call(URL_NOV, { env })).status, 401, JSON.stringify(env));
   }
 });
 
-test('the site key and the gate key never open this route', async () => {
+test('rule 3 — the site key and the gate key never open this route', async () => {
   const env = { ...ENV, PUBLIC_API_KEY: 'cle-du-site', GATE_API_KEY: 'cle-du-portail', GATE_SIGNING_SECRET: 'secret-du-portail' };
   assert.equal((await call(URL_NOV, { env, headers: headersFor(URL_NOV, { key: 'cle-du-site' }) })).status, 401);
   assert.equal((await call(URL_NOV, { env, headers: headersFor(URL_NOV, { key: 'cle-du-portail', secret: 'secret-du-portail' }) })).status, 401);
 });
 
-test('the secrets are read on each call, never cached', async () => {
+test('rule 3 — the secrets are read on each call, never cached', async () => {
   const env = { ...ENV };
   const middleware = buildRequireSignedConnector({ readSecrets: (vars) => ({ key: vars.ACCOUNTING_API_KEY, secret: vars.ACCOUNTING_SIGNING_SECRET }), timestampHeader: 'x-accounting-timestamp', signatureHeader: 'x-accounting-signature', now: () => T0, env });
   const req = { method: 'GET', originalUrl: URL_NOV, get: (n) => headersFor(URL_NOV)[n.toLowerCase()] };
@@ -134,7 +134,7 @@ test('the secrets are read on each call, never cached', async () => {
   assert.deepEqual(answers, ['pass', 401]);
 });
 
-test('the gate-access guard is the same guard, bound to its own names', () => {
+test('rule 6 — the gate-access guard is the same guard, bound to its own names', () => {
   const gate = require('../plugins/gate-access/requireConnector');
   assert.equal(typeof gate, 'function');
   assert.equal(gate.canonicalString, canonicalString);
@@ -142,7 +142,7 @@ test('the gate-access guard is the same guard, bound to its own names', () => {
 
 // ---- the month ---------------------------------------------------------------------------------------------------
 
-test('a malformed month, a missing month or the next month answer 400 INVALID_MONTH', async () => {
+test('rule 8 — a malformed month, a missing month or the next month answer 400 INVALID_MONTH', async () => {
   for (const month of ['2026-13', '26-11', '2026-00', 'abc', '', '2027-01', '2026-12&month=2026-11']) {
     const url = `/connector/accounting/v1/receipts?month=${month}`;
     const answer = await call(url);
@@ -152,20 +152,20 @@ test('a malformed month, a missing month or the next month answer 400 INVALID_MO
   assert.equal((await call('/connector/accounting/v1/receipts')).status, 400);
 });
 
-test('authentication comes before the month: an unauthenticated bad month is a 401', async () => {
+test('rule 8 — authentication comes before the month: an unauthenticated bad month is a 401', async () => {
   const url = '/connector/accounting/v1/receipts?month=2026-13';
   assert.equal((await call(url, { headers: {} })).status, 401);
   assert.equal((await call(url, { headers: headersFor(url, { signature: '00' }) })).status, 401);
 });
 
-test('the current Paris month is allowed, the one after is not', () => {
+test('rule 8 — the current Paris month is allowed, the one after is not', () => {
   const now = new Date('2026-11-30T23:30:00Z');
   assert.equal(validMonth('2026-12', now), '2026-12');
   assert.equal(validMonth('2027-01', now), null);
   assert.equal(validMonth('2026-12', new Date('2026-11-30T22:30:00Z')), null);
 });
 
-test('Paris bounds: 01/12 06:00 UTC is December, 30/11 23:30 Paris (22:30 UTC) is November, DST included', () => {
+test('rule 13 — Paris bounds: 01/12 06:00 UTC is December, 30/11 23:30 Paris (22:30 UTC) is November, DST included', () => {
   assert.equal(parisMonthOf('2026-12-01T06:00:00.000Z'), '2026-12');
   assert.equal(parisMonthOf('2026-11-30T22:30:00.000Z'), '2026-11');
   assert.equal(parisMonthOf('2026-11-30T23:00:00.000Z'), '2026-12');
@@ -232,7 +232,7 @@ function exportOf(month, { journal = [], settings = settingsOf(), now = new Date
 
 // ---- the credits -------------------------------------------------------------------------------------------------
 
-test('a card batch with two payments lists each of them, and is reconciled', () => {
+test('rules 16, 18, 19 — a card batch with two payments lists each of them, and is reconciled', () => {
   stay(1001, { clientId: 2, startDate: '2026-11-28', endDate: '2026-12-02' });
   sale({ id: 12, name: 'Exemple Client', label: 'Prestation bar' });
   salePayment({ id: 31, saleId: 12, paidAt: '2026-11-08', cents: 3000 });
@@ -251,14 +251,14 @@ test('a card batch with two payments lists each of them, and is reconciled', () 
   assert.equal(batch.allocations.reduce((s, a) => s + a.amountCents, 0), 8000);
 });
 
-test('a stay object uses the short forms of one month, two months and two years', () => {
+test('rule 19 — a stay object uses the short forms of one month, two months and two years', () => {
   const { stayObject } = require('../plugins/online-payment/reconciliation/receiptsExportReader');
   assert.equal(stayObject('2026-11-08', '2026-11-11', 'Gîte'), 'Séjour du 08 au 11/11/2026 — Gîte');
   assert.equal(stayObject('2026-11-28', '2026-12-02', 'Gîte'), 'Séjour du 28/11 au 02/12/2026 — Gîte');
   assert.equal(stayObject('2026-12-30', '2027-01-02', 'Gîte'), 'Séjour du 30/12/2026 au 02/01/2027 — Gîte');
 });
 
-test('a platform credit with its commission: lodging, tourist tax and a negative commission summing to the allocation', () => {
+test('rules 20, 21 — a platform credit with its commission: lodging, tourist tax and a negative commission summing to the allocation', () => {
   stay(1002, { platform: 'Booking', clientId: 1, startDate: '2026-11-08', endDate: '2026-11-11', balancePaidDate: '2026-11-13', finalPrice: 668, platformPayoutAmount: 596.58 });
   tx('tx-booking', 59658, '2026-11-13T05:00:00.000Z', { label: 'Booking.com B.V.' });
   line('tx-booking', 1002, 'balance', 59658);
@@ -277,7 +277,7 @@ test('a platform credit with its commission: lodging, tourist tax and a negative
   assert.deepEqual(asked, [{ year: 2026, month: 11 }]);
 });
 
-test('a partial credit lists what is allocated, and an unmatched one nothing', () => {
+test('rule 16 — a partial credit lists what is allocated, and an unmatched one nothing', () => {
   stay(1003);
   tx('tx-partial', 10000, '2026-11-10T06:00:00.000Z');
   line('tx-partial', 1003, 'balance', 4000);
@@ -290,7 +290,7 @@ test('a partial credit lists what is allocated, and an unmatched one nothing', (
   assert.deepEqual(byId['tx-nothing'].allocations, []);
 });
 
-test('an outside credit is « outside » with no allocation, and is still known', () => {
+test('rule 16 — an outside credit is « outside » with no allocation, and is still known', () => {
   tx('tx-out', 173220, '2026-11-03T06:00:00.000Z');
   model.markOutside('tx-out');
   const { body } = exportOf('2026-11');
@@ -299,7 +299,7 @@ test('an outside credit is « outside » with no allocation, and is still known'
   assert.deepEqual(body.knownTransactionIds, ['tx-out']);
 });
 
-test('a Mollie tranche merged with nothing else keeps an empty breakdown, and both tranches of one payment merge into one allocation', () => {
+test('rules 18, 21 — a Mollie tranche merged with nothing else keeps an empty breakdown, and both tranches of one payment merge into one allocation', () => {
   stay(1004, { finalPrice: 100 });
   const lodging = [role('customer', 'debit', 10000), role('revenue:accommodation', 'credit', 9091, { vatRate: 10, vatCents: 909 }), role('vat:10', 'credit', 909, { vatRate: 10 })];
   const journal = [entry({ reservationId: 1004 }, lodging)];
@@ -319,7 +319,7 @@ test('a Mollie tranche merged with nothing else keeps an empty breakdown, and bo
   assert.deepEqual(both.allocations[0].breakdown, [{ kind: 'lodging', label: 'Hébergement', amountCents: 10000 }]);
 });
 
-test('a deleted reservation behind an old line keeps its amount with an empty client, object and breakdown', () => {
+test('rule 19 — a deleted reservation behind an old line keeps its amount with an empty client, object and breakdown', () => {
   tx('tx-ghost', 7000, '2026-11-10T06:00:00.000Z');
   db.prepare('INSERT INTO bank_reconciliation_lines (transactionId, reservationId, ledgerKey, amountCents, createdAt) VALUES (?, ?, ?, ?, ?)').run('tx-ghost', 987654, 'balance', 7000, '2026-11-10T10:00:00Z');
   const [credit] = exportOf('2026-11').body.credits;
@@ -327,7 +327,7 @@ test('a deleted reservation behind an old line keeps its amount with an empty cl
   assert.deepEqual(credit.allocations.map((a) => [a.client, a.object, a.amountCents, a.breakdown]), [['', '', 7000, []]]);
 });
 
-test('credits of the month by Paris time, ordered by settlement then id; negatives and other accounts are left out', () => {
+test('rules 13, 14, 15 — credits of the month by Paris time, ordered by settlement then id; negatives and other accounts are left out', () => {
   tx('b', 100, '2026-12-01T06:00:00.000Z');
   tx('a', 100, '2026-12-01T06:00:00.000Z');
   tx('c', 100, '2026-11-30T22:30:00.000Z');
@@ -338,7 +338,7 @@ test('credits of the month by Paris time, ordered by settlement then id; negativ
   assert.deepEqual(exportOf('2026-11').body.knownTransactionIds, ['c']);
 });
 
-test('no account chosen: no credit, and the sales of the month are still told', () => {
+test('rules 14, 26 — no account chosen: no credit, and the sales of the month are still told', () => {
   sale({ id: 20, invoice: 'F-2026-030', invoiceDate: '2026-11-20', label: 'Bain' });
   salePayment({ id: 50, saleId: 20, paidAt: '2026-11-20', cents: 2000 });
   const { body } = exportOf('2026-11', { settings: settingsOf({ reconciliationBankAccountId: '', reconciliationLastReadAt: '' }) });
@@ -359,7 +359,7 @@ function kieffer() {
   return restore;
 }
 
-test('Kieffer: the sale of November credited on 01/12 is in November paidLater with December\'s credit, in no allocation of November', () => {
+test('rules 22, 23, 24, 25 — Kieffer: the sale of November credited on 01/12 is in November paidLater with December\'s credit, in no allocation of November', () => {
   const restore = kieffer();
   try {
     const november = exportOf('2026-11').body;
@@ -376,7 +376,7 @@ test('Kieffer: the sale of November credited on 01/12 is in November paidLater w
   } finally { restore(); }
 });
 
-test('a sale and a stay not credited yet are listed with null credit fields, ordered by sale date then client', () => {
+test('rules 23, 24 — a sale and a stay not credited yet are listed with null credit fields, ordered by sale date then client', () => {
   sale({ id: 78, name: 'Zoé Exemple', invoice: 'F-2026-021', invoiceDate: '2026-11-29', label: 'Séance' });
   salePayment({ id: 91, saleId: 78, paidAt: '2026-11-29', cents: 4000 });
   sale({ id: 79, name: 'Paiement en espèces', label: 'Espèces' });
@@ -391,7 +391,7 @@ test('a sale and a stay not credited yet are listed with null credit fields, ord
   assert.equal(paidLater[0].object, 'Séjour du 28 au 30/11/2026 — Gîte');
 });
 
-test('a sale wholly credited within the month, and a month before the reconciliation start, are not listed', () => {
+test('rules 22, 23 — a sale wholly credited within the month, and a month before the reconciliation start, are not listed', () => {
   sale({ id: 80, name: 'Exemple', invoice: 'F-2026-022', invoiceDate: '2026-11-10', label: 'Séance' });
   salePayment({ id: 93, saleId: 80, paidAt: '2026-11-10', cents: 2500 });
   tx('tx-day', 2500, '2026-11-11T06:00:00.000Z');
@@ -404,7 +404,7 @@ test('a sale wholly credited within the month, and a month before the reconcilia
   assert.deepEqual(exportOf('2026-11', { settings: settingsOf({ reconciliationStartDate: '' }) }).body.paidLater, []);
 });
 
-test('a cancelled invoice reads as no invoice, and the sale then belongs to the month it was paid in', () => {
+test('rule 19 — a cancelled invoice reads as no invoice, and the sale then belongs to the month it was paid in', () => {
   sale({ id: 82, name: 'Exemple', invoice: 'F-2026-024', invoiceDate: '2026-10-30', label: 'Séance' });
   db.prepare('UPDATE standalone_sales SET invoiceCancelledAt = ? WHERE id = 82').run('2026-11-02');
   salePayment({ id: 95, saleId: 82, paidAt: '2026-11-05', cents: 1800 });
@@ -415,7 +415,7 @@ test('a cancelled invoice reads as no invoice, and the sale then belongs to the 
 
 // ---- the breakdown -----------------------------------------------------------------------------------------------
 
-test('breakdown: services carry their VAT, a sale outside a stay is all services, and a sum off by a cent publishes nothing', () => {
+test('rules 20, 21 — breakdown: services carry their VAT, a sale outside a stay is all services, and a sum off by a cent publishes nothing', () => {
   const services = [role('customer', 'debit', 3000), role('revenue:activities', 'credit', 2500, { vatRate: 20, vatCents: 500 }), role('vat:20', 'credit', 500, { vatRate: 20 })];
   assert.deepEqual(breakdownOf({ lines: services, amountCents: 3000, commissionLabel: 'x', standalone: true }), [{ kind: 'services', label: 'Prestations', amountCents: 3000 }]);
   assert.deepEqual(breakdownOf({ lines: services, amountCents: 2999, commissionLabel: 'x', standalone: true }), []);
@@ -426,7 +426,7 @@ test('breakdown: services carry their VAT, a sale outside a stay is all services
   assert.equal(breakdownOf({ lines: mystery, amountCents: 1200, commissionLabel: 'x', standalone: true })[0].kind, 'services');
 });
 
-test('breakdown: a tip, a refund, a compensation or an unknown role is never invented', () => {
+test('rule 21 — breakdown: a tip, a refund, a compensation or an unknown role is never invented', () => {
   for (const unknown of ['revenue:tip', 'revenue:compensation', 'revenue:indemnity', 'revenue:discount', 'penalty', 'mollieDebit']) {
     const lines = [role('customer', 'debit', 500), role(unknown, 'credit', 500, { vatRate: 0 })];
     assert.deepEqual(breakdownOf({ lines, amountCents: 500, commissionLabel: 'x' }), [], unknown);
@@ -434,7 +434,7 @@ test('breakdown: a tip, a refund, a compensation or an unknown role is never inv
   assert.deepEqual(breakdownOf({ lines: [], amountCents: 500, commissionLabel: 'x' }), []);
 });
 
-test('breakdown: the VAT cent the journal absorbed lands on the last revenue line of its rate, and the lodging VAT stays with the lodging', () => {
+test('rule 20 — breakdown: the VAT cent the journal absorbed lands on the last revenue line of its rate, and the lodging VAT stays with the lodging', () => {
   const lines = [
     role('customer', 'debit', 21001),
     role('revenue:accommodation', 'credit', 10000, { vatRate: 10, vatCents: 1000 }),
@@ -444,7 +444,7 @@ test('breakdown: the VAT cent the journal absorbed lands on the last revenue lin
   assert.deepEqual(breakdownOf({ lines, amountCents: 21001, commissionLabel: 'x' }).map((b) => [b.kind, b.amountCents]), [['lodging', 11000], ['services', 10001]]);
 });
 
-test('an ambiguous journal (two candidate entries) or no journal at all gives an empty breakdown', () => {
+test('rule 21 — an ambiguous journal (two candidate entries) or no journal at all gives an empty breakdown', () => {
   stay(1020);
   tx('tx-j', 10000, '2026-11-12T06:00:00.000Z');
   line('tx-j', 1020, 'balance', 10000);
@@ -467,7 +467,7 @@ function shapes(value, at = '$', out = {}) {
   return out;
 }
 
-test('the response has exactly the keys of the frozen contract, at every nesting level', () => {
+test('rules 26, 27, 28 — the response has exactly the keys of the frozen contract, at every nesting level', () => {
   const restore = kieffer();
   try {
     stay(1030, { platform: 'Booking', clientId: 1, balancePaidDate: '2026-11-13', finalPrice: 668, platformPayoutAmount: 596.58 });
@@ -493,7 +493,7 @@ test('the response has exactly the keys of the frozen contract, at every nesting
   } finally { restore(); }
 });
 
-test('invariants: reconciled credits sum to the credit, partial ones below it, breakdowns sum to their allocation', () => {
+test('rule 17 — invariants: reconciled credits sum to the credit, partial ones below it, breakdowns sum to their allocation', () => {
   stay(1040, { platform: 'Booking', balancePaidDate: '2026-11-13', finalPrice: 668, platformPayoutAmount: 596.58 });
   stay(1041);
   tx('i1', 59658, '2026-11-13T05:00:00.000Z');
@@ -518,7 +518,7 @@ function snapshot() {
   return JSON.stringify(Object.fromEntries(tables.map((t) => [t, db.prepare(`SELECT * FROM "${t}"`).all()])));
 }
 
-test('a full call leaves every table byte-identical, and makes no outbound call', () => {
+test('rule 11 — a full call leaves every table byte-identical, and makes no outbound call', () => {
   const restore = kieffer();
   const outbound = [];
   const originals = { fetch: global.fetch, httpRequest: http.request, httpsRequest: https.request, httpGet: http.get, httpsGet: https.get };
@@ -548,7 +548,7 @@ test('a full call leaves every table byte-identical, and makes no outbound call'
   }
 });
 
-test('the reader never calls the reconciliation page compute(): the start-date setting is not initialised', () => {
+test('rule 12 — the reader never calls the reconciliation page compute(): the start-date setting is not initialised', () => {
   const written = [];
   const settings = { get: (k) => (k === 'reconciliationBankAccountId' ? 'acc-1' : ''), set: (k) => written.push(k) };
   const reader = createReceiptsExportReader({ db, settings, core: coreOf(), journal: () => null });
@@ -583,7 +583,7 @@ async function get(app, url) {
   } finally { server.closeAllConnections(); server.close(); }
 }
 
-test('the owning plugin off answers 404 PLUGIN_INACTIVE; on, the mount is reached', async () => {
+test('rule 2 — the owning plugin off answers 404 PLUGIN_INACTIVE; on, the mount is reached', async () => {
   try {
     const off = await get(pluginApp({ active: false }), '/connector/accounting/v1/receipts');
     assert.equal(off.status, 404);
@@ -592,7 +592,7 @@ test('the owning plugin off answers 404 PLUGIN_INACTIVE; on, the mount is reache
   } finally { registry.reset(); }
 });
 
-test('a /connector path no plugin owns is a JSON 404, never the SPA', async () => {
+test('rules 1, 2 — a /connector path no plugin owns is a JSON 404, never the SPA', async () => {
   try {
     const answer = await get(pluginApp({ active: true }), '/connector/x');
     assert.equal(answer.status, 404);
@@ -605,7 +605,7 @@ test('a /connector path no plugin owns is a JSON 404, never the SPA', async () =
   } finally { registry.reset(); }
 });
 
-test('the SDK accepts public mounts under /connector/ and /public/, and refuses any other prefix', () => {
+test('rule 1 — the SDK accepts public mounts under /connector/ and /public/, and refuses any other prefix', () => {
   registry.reset();
   const ctx = createContext('fixture-sdk', { db });
   const router = express.Router();
@@ -616,7 +616,7 @@ test('the SDK accepts public mounts under /connector/ and /public/, and refuses 
   registry.reset();
 });
 
-test('the online-payment plugin mounts the connector under /connector/accounting/v1, public', () => {
+test('rule 1 — the online-payment plugin mounts the connector under /connector/accounting/v1, public', () => {
   registry.reset();
   const ctx = createContext('online-payment', { db });
   require('../plugins/online-payment').register(ctx);

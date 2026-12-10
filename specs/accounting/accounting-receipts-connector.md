@@ -70,6 +70,8 @@ month's sales credited later. With that statement, the accountant no longer has 
 
 10. **Rate limit.** The route shares the public API limiter (per IP), like the gate connector.
 
+    > **Sans test** — wiring of the shared public limiter (`sdk.middleware.publicApiLimiter`), the same one the gate connector mounts; its counting is tested with that limiter.
+
 ### 3.B Strictly read-only
 
 11. **No write.** A call writes nothing, in any table or setting: no reconciliation line, no auto-confirmation, no
