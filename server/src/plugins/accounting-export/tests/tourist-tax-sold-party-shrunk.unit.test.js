@@ -82,3 +82,27 @@ for (const [label, propertyId] of [['percentage', PCT], ['per person', NO_ACOMPT
     assert.equal(r2(quote.finalPrice), r2(stored.finalPrice), 'final price');
   });
 }
+
+// Fourth pass (round 4, rule 34 of the same spec) — the party RESTORED to the sold one after the solde was paid on the shrunk party: the paid solde never
+// moves (accounting-books rules 20 and 25), the platform's box stays the tax SOLD (4,80 / 30,48 / 7,20), and the gap to the captured contribs is the dated rise.
+const { entry, entriesOf } = require('./journalFixture');
+
+const tax4671Total = (id) => r2(entriesOf(id).reduce((sum, e) => sum
+  + e.lines.filter((l) => String(l.compte) === '46710000').reduce((s, l) => s + Number(l.credit || 0) - Number(l.debit || 0), 0), 0));
+
+for (const [label, propertyId, sold, shrunk] of [['per person 2 → 1', NO_ACOMPTE, 2, 1], ['per person 3 → 2', NO_ACOMPTE, 3, 2], ['percentage 3 → 2', PCT, 3, 2]]) {
+  for (const platform of [PLATFORM.reversed, PLATFORM.ownReversed]) {
+    test(`e8 — ${platform}, brut 650, ${label} while unpaid, solde paid, then restored: the paid solde and its June entry do not move`, async () => {
+      const stay = fiche(propertyId, platform, { adults: sold, platformGrossAmount: 650 });
+      const soldBalance = r2(rowOf(stay.id).balanceAmount);
+      await put(stay, { adults: shrunk });
+      pay(stay.id, S);
+      const june = entry(stay.id, 'balance');
+      await put(stay, { adults: sold });
+      assert.equal(r2(rowOf(stay.id).balanceAmount), soldBalance, 'stored balance = the paid amount');
+      assert.equal(r2((await preview(stay)).balanceAmount), soldBalance, 'preview = stored');
+      assert.deepEqual(entry(stay.id, 'balance'), june, 'June byte-identical');
+      assert.equal(tax4671Total(stay.id), reportOf(stay.id).us, 'Σ 46710000 = declared');
+    });
+  }
+}

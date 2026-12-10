@@ -217,6 +217,7 @@ const step = {
     let touristTaxSoldParty = null;
     let frozenSoldTaxTotal = null;
     let shrunkSoldTaxTotal = null;
+    let restoredSoldTaxTotal = null;
     // Round 3 pass 3 (D-L2-3) — a platform that remits the tax itself, sale WITHOUT a brut: the sold party is the one the solde was paid for (captured by the
     // payment trigger), so the guests added afterwards owe their tax in the complement, with or without a brut. The platform's own part stays that party's.
     const soldPartyNoBrut = platformGrossPin == null && isTouristTaxOfferedByPlatform && !composedStay
@@ -265,6 +266,8 @@ const step = {
       else if (recordIsThisSale) touristTaxSoldParty = { total: roundMoney(Number(record.total)), ...soldKey };
       frozenSoldTaxTotal = !liveHoldsSoldParty && recordIsThisSale ? roundMoney(Number(record.total)) : null;
       touristTaxSoldPartyTotal = frozenSoldTaxTotal != null ? frozenSoldTaxTotal : paidTotal;
+      // Back at the sold party after the solde was paid on a shrunk one: the payment captured the live (shrunk) tax, never what the platform reverses — the box stays the tax SOLD.
+      restoredSoldTaxTotal = liveHoldsSoldParty && recordIsThisSale ? roundMoney(Number(record.total)) : null;
       // A party that SHRANK in adults is the one the platform will still reverse the sold tax for; a grown one keeps reading the live party (rule 7, d3).
       shrunkSoldTaxTotal = frozenSoldTaxTotal != null && Number(adults || 0) < soldAdultsRef ? frozenSoldTaxTotal : null;
       // Rule 7 — collected money stops moving, and with it the tax of a later party.
@@ -339,7 +342,8 @@ const step = {
     // sale, exactly what the paid twin reads from its captured solde.
     const paidSoldeHeld = paidSoldeTaxTtc != null && Number(paidSoldeTaxTtc) > 0;
     // Round 4 third pass (tourist-tax-e8) — a party that shrank reads the tax SOLD whether the solde is paid or not: the payment captured the live tax, which the platform never reverses.
-    const soldTaxHeld = shrunkSoldTaxTotal != null && shrunkSoldTaxTotal > 0 ? shrunkSoldTaxTotal : (paidSoldeHeld ? Number(paidSoldeTaxTtc) : null);
+    const soldTaxHeld = shrunkSoldTaxTotal != null && shrunkSoldTaxTotal > 0 ? shrunkSoldTaxTotal
+      : (paidSoldeHeld ? (restoredSoldTaxTotal != null && restoredSoldTaxTotal > 0 ? restoredSoldTaxTotal : Number(paidSoldeTaxTtc)) : null);
     const soldeHeldAsBox = !reversedTaxBoxEntered && platformGrossPin != null && collectsFromGuest && isTouristTaxRemittedByOwnerFlag
       && soldTaxHeld != null
       && (platformTouristTaxAmountInput === '' || platformTouristTaxAmountInput == null);
