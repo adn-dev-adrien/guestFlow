@@ -116,12 +116,24 @@ function readingOf(db, reservationId) {
   const books = booksReading(db, reservationId);
   const declared = declaredCents(totalCents, nights, freed);
   const noNightCents = noNightOf(freed, totalCents, declared, nights);
-  const noNightBookCents = Math.min(noNightCents, Math.max(0, books.refundedBookCents));
+  const noNightBookCents = wholeOnBooks(db, reservationId) ? Math.min(noNightCents, Math.max(0, books.refundedBookCents)) : 0;
   return {
     totalCents, nights, freed, ...books, declaredCents: declared, noNightCents, noNightBookCents,
     // What a zero-money entry settled of a RISE of the tax: the negative total, once the part of it that books the sub-night refunds (noNightBookCents) is taken out.
     riseSettledCents: Math.max(0, -(books.fallBookedCents + noNightBookCents)),
   };
+}
+
+// The tax of a stay is wholly on the books: nothing of it was collected in the caisse interne. A stay partly off the books has no whole-night reading to mirror (its books
+// hold a share of the tax, refunded by the share of the line they carry): it keeps the scaled settlement of rule 23.
+function wholeOnBooks(db, reservationId) {
+  try {
+    const row = db.prepare('SELECT * FROM reservations WHERE id = ?').get(Number(reservationId));
+    if (!row) return false;
+    if (['depositPaidCash', 'balancePaidCash', 'complementPaidCash', 'endOfStayComplementPaidCash'].some((c) => Number(row[c] || 0) === 1)) return false;
+    return !db.prepare(`SELECT 1 FROM payment_tenders t JOIN payment_settlements s ON s.id = t.settlementId
+      WHERE s.reservationId = ? AND t.internal = 1 LIMIT 1`).get(Number(reservationId));
+  } catch { return true; }
 }
 
 /**

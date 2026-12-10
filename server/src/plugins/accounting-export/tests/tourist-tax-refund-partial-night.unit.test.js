@@ -7,7 +7,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { PCT, reportOf, r2 } = require('../../../tests/touristTaxLoopFixture');
 const {
-  NO_ACOMPTE, S, fiche, put, pay, entriesOf, db, register, refund,
+  NO_ACOMPTE, S, fiche, put, pay, entriesOf, db, register, refund, cancel,
 } = require('./journalFixture');
 
 const TAX = '46710000';
@@ -90,4 +90,13 @@ test('e4 — D-L2-12 unchanged: a trop-perçu of 2,40 refunded after a 3 → 2 a
   giveBack(stay.id, 2.4);
   assert.equal(reportOf(stay.id).us, 4.8);
   assert.equal(taxBooked(stay.id), 4.8);
+});
+
+test('e4 — the stay cancelled after a sub-night refund: the revenue reduction is undone, the avoirs of the cancellation reverse the sale once', async () => {
+  const stay = fiche(NO_ACOMPTE, 'direct', { adults: 2 });
+  pay(stay.id, S);
+  giveBack(stay.id, 1.2);
+  assert.deepEqual(falls(stay.id), [-120]);
+  await cancel(stay.id);
+  assert.equal(falls(stay.id).reduce((sum, cents) => sum + cents, 0), 0);
 });

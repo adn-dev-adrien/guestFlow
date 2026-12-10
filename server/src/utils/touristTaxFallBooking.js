@@ -140,6 +140,7 @@ function overCollectionCents(db, reservationId) {
 function settleTaxFall(db, reservationId, { today = todayIso(), rises = true } = {}) {
   if (!hasFallTable(db)) return null;
   const row = one(db, 'SELECT * FROM reservations WHERE id = ?', reservationId);
+  if (row && row.kind === 'cancelled') return unwindSubNight(db, reservationId, today);
   if (!row || row.kind !== 'reservation') return null;
   const reading = readingOf(db, reservationId);
   const collected = reading ? collectedReading(db, row) : null;
@@ -160,6 +161,15 @@ function settleTaxFall(db, reservationId, { today = todayIso(), rises = true } =
   if (amount === 0) return null;
   writeToday(db, reservationId, today, amount);
   return amount;
+}
+
+// D-L2-13 — a cancelled stay has every sale reversed by its own avoirs: the revenue reduction a sub-night refund booked beforehand would be reversed twice, so it is undone.
+function unwindSubNight(db, reservationId, today) {
+  const reading = readingOf(db, reservationId);
+  const mirrored = reading ? Math.min(reading.noNightBookCents, Math.max(0, -reading.fallBookedCents)) : 0;
+  if (mirrored <= 0) return null;
+  writeToday(db, reservationId, today, mirrored);
+  return mirrored;
 }
 
 // Round 4 third pass (accounting-export-e5) — what a stay settles in one day is ONE entry: a party that goes 3 → 2 → 3 → 2 adults the same day writes 2,40 once, not
