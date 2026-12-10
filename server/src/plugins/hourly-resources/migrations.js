@@ -485,6 +485,17 @@ function visitorsToClients(db) {
   })();
 }
 
+// specs/emails/stay-confirmation-calendar-invitation.md rule 13 — the fact « this session's confirmation carried a calendar invitation » lives on the booking, not in the e-mail history the retention purge empties.
+// Copied once from the `session-booking:booking-<id>` rows the removed « Envoyer la confirmation » logged; nothing writes it afterwards.
+function bookingsInvitationSent(db) {
+  if (!hasTable(db, 'resource_bookings')) return;
+  if (!hasColumn(db, 'resource_bookings', 'invitationSentAt')) db.exec('ALTER TABLE resource_bookings ADD COLUMN invitationSentAt TEXT');
+  if (!hasColumn(db, 'email_log', 'mailKey')) return;
+  db.exec(`UPDATE resource_bookings SET invitationSentAt = (
+      SELECT MAX(l.sentAt) FROM email_log l WHERE l.mailKey = 'session-booking:booking-' || resource_bookings.id AND l.status = 'sent'
+    ) WHERE invitationSentAt IS NULL`);
+}
+
 function migrationsFor(rateOf) {
   return [
     { name: 'tables_v1', up: createTables },
@@ -510,9 +521,10 @@ function migrationsFor(rateOf) {
     { name: 'hourly_weekend_window_v20', up: weekendWindowMigration },
     { name: 'resource_bookings_auto_invoice_v21', up: bookingsV2 },
     { name: 'resource_bookings_client_record_v22', up: visitorsToClients },
+    { name: 'resource_bookings_invitation_sent_v23', up: bookingsInvitationSent },
   ];
 }
 
 module.exports = {
-  migrationsFor, BOOKING_COLUMNS_V2, BOOKING_COLUMNS_V3, BOOKING_COLUMNS_V4, BOOKING_COLUMNS_V5, BOOKING_COLUMNS_V6, bookingsV2, bookingsV3, bookingsV4, bookingsV5, bookingsV6, bookingsV7, bookingsFichePricing, bookingsBuckets, weekendWindowMigration, visitorsToClients, createTables, hasColumn, nextHourRates, explicitHourlyRates, tagEveningSupplements, resetHourlyColumns, countHourlySettings, hasTable, SUPPLEMENT_SUFFIX,
+  migrationsFor, BOOKING_COLUMNS_V2, BOOKING_COLUMNS_V3, BOOKING_COLUMNS_V4, BOOKING_COLUMNS_V5, BOOKING_COLUMNS_V6, bookingsV2, bookingsV3, bookingsV4, bookingsV5, bookingsV6, bookingsV7, bookingsFichePricing, bookingsBuckets, weekendWindowMigration, visitorsToClients, bookingsInvitationSent, createTables, hasColumn, nextHourRates, explicitHourlyRates, tagEveningSupplements, resetHourlyColumns, countHourlySettings, hasTable, SUPPLEMENT_SUFFIX,
 };

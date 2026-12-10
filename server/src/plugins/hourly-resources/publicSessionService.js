@@ -605,13 +605,13 @@ function createPublicSessionService({
   }
 
   /**
-   * Rule 13 — a team-made session (no order, no voucher use) whose old confirmation button (removed with the link mail) sent a calendar invitation, logged `session-booking:booking-<id>`:
+   * Rule 13 — a team-made session (no order, no voucher use) whose old confirmation button (removed with the link mail) sent a calendar invitation, recorded on the booking (`invitationSentAt`, copied by migration from the `session-booking:booking-<id>` log rows, which the retention purge deletes):
    * the notice cancels that event (uid `session-booking-<id>`). The slot is read now, before the deletion.
    */
   function teamMadeCancellationOf(slot, bookingId) {
     const to = String(slot.clientEmail || '').trim();
-    if (!to || !sentCount(`${MAIL_KIND}:booking-${Number(bookingId)}`)) return null;
-    const row = db.prepare('SELECT saleRef, resourceId FROM resource_bookings WHERE id = ?').get(Number(bookingId));
+    const row = db.prepare('SELECT saleRef, resourceId, invitationSentAt FROM resource_bookings WHERE id = ?').get(Number(bookingId));
+    if (!to || !row || !row.invitationSentAt) return null;
     const saleId = row && /^standalone:(\d+)$/.test(String(row.saleRef || '')) ? Number(String(row.saleRef).split(':')[1]) : null;
     const snapshot = {
       ref: `booking-${Number(bookingId)}`, resourceId: slot.resourceId, saleId, firstName: slot.firstName, lastName: '', language: slot.language, date: slot.date, startTime: slot.start, endTime: slot.end,
@@ -643,11 +643,12 @@ function createPublicSessionService({
     }
     const use = voucherUseOf(bookingId);
     if (!use) return teamMadeCancellationOf(slot, bookingId);
+    // A use whose plugin owner is not live, or whose own confirmation was never sent, may still carry this plugin's old invitation (same uid).
     const owner = resendOwnerOf(VOUCHER_CANCEL_KIND);
-    if (!owner) return null;
+    if (!owner) return teamMadeCancellationOf(slot, bookingId);
     const stored = db.prepare('SELECT email FROM gift_voucher_uses WHERE id = ?').get(use.id);
     const to = String((stored && stored.email) || '').trim();
-    if (!to || !sentCount(`gift-voucher-use:${use.id}`)) return null;
+    if (!to || !sentCount(`gift-voucher-use:${use.id}`)) return teamMadeCancellationOf(slot, bookingId);
     const when = { date: slot.date, startTime: slot.start, endTime: slot.end, people: slot.people };
     return { to, send: () => owner({ mailKey: `gift-voucher-use-cancellation:${use.id}`, to, slot: when }) };
   }

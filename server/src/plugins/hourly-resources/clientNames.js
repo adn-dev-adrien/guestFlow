@@ -12,4 +12,9 @@ function namesOf(customer = {}) {
   return rest.length ? { firstName: head, lastName: rest.join(' ') } : { firstName: head, lastName: '' };
 }
 
-module.exports = { namesOf };
+// The names stored when a session has no real client name: the migration's « Client séance n° <id> » and the gift voucher use's « Bénéficiaire du bon cadeau » (outsideOffer stores it as a last name).
+// A greeting never says them.
+const PLACEHOLDER_LAST_NAME = /^(Client séance n° \d+|Bénéficiaire du bon cadeau)$/;
+const isPlaceholderName = (name) => PLACEHOLDER_LAST_NAME.test(String(name || '').trim());
+
+module.exports = { namesOf, isPlaceholderName };

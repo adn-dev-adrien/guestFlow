@@ -25,6 +25,8 @@
       "« Renvoyer » l’annulation d’une séance redit les heures annulées par le premier e-mail, même si la séance avait été déplacée depuis sa réservation.",
       "Un nom saisi en un seul mot (« Léa ») est le prénom : « Mon bain », l’alerte de clé et l’e-mail du lien saluent « Léa », jamais « Bonjour , ».",
       "Supprimer une séance faite par l’équipe dont l’ancienne confirmation portait une invitation de calendrier propose l’e-mail d’annulation, qui retire l’événement du calendrier du client.",
+      "Un bénéficiaire de bon cadeau sans nom n’est plus salué « Bonjour Bénéficiaire du bon cadeau » : « Mon bain », l’alerte de clé et l’e-mail du lien ne disent plus ce libellé.",
+      "L’e-mail d’annulation d’une séance faite par l’équipe reste proposé même 30 jours après l’envoi de la confirmation, et aussi quand la séance vient d’un bon cadeau dont le module n’est pas actif.",
       "Demande le SDK 2.74.0 de GuestFlow."
     ],
     "1.37.1": [

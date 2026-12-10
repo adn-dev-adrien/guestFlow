@@ -15,6 +15,7 @@ const bath = fx.newResource({ name: 'Bain nordique', hourlyEveningStart: '20:00'
 const orders = createSessionOrdersModel(fx.db, { now: () => fx.NOW });
 const sent = [];
 const sentKeys = new Map();
+const markInvited = (id) => fx.db.prepare("UPDATE resource_bookings SET invitationSentAt = '2026-11-01 10:00:00' WHERE id = ?").run(id);
 const service = createPublicSessionService({
   db: fx.db,
   offer: fx.offer,
@@ -56,7 +57,7 @@ const teamMade = () => {
 test('rule 13 — a team-made session with an address and a sent invitation offers the notice; deleting it cancels the same uid', async () => {
   const id = teamMade();
   assert.equal(service.cancellationOf(id), null, 'no confirmation was sent');
-  sentKeys.set(`session-booking:booking-${id}`, 1);
+  markInvited(id);
   const offered = service.cancellationOf(id);
   assert.equal(offered.to, 'lea1@example.test');
   fx.db.prepare('DELETE FROM resource_bookings WHERE id = ?').run(id);
@@ -69,6 +70,6 @@ test('rule 13 — a team-made session with an address and a sent invitation offe
 test('rule 13 — nothing is offered without an address on the client', () => {
   const id = teamMade();
   fx.db.prepare('UPDATE clients SET email = ? WHERE id = (SELECT clientId FROM resource_bookings WHERE id = ?)').run('', id);
-  sentKeys.set(`session-booking:booking-${id}`, 1);
+  markInvited(id);
   assert.equal(service.cancellationOf(id), null);
 });
