@@ -2072,6 +2072,21 @@ db.prepare(`
   }
 }
 
+// specs/emails/guest-email-texts-made-simple.md rule 43 (loop 2 r4, emails-e2) — the emails that leave only on an operator act show a fixed « Manuel »; a row switched to 'auto' before
+// that lock is put back, so the stored mode says what the page shows.
+{
+  const migrationName = 'operator_act_templates_manual_v1';
+  const ran = db.prepare('SELECT 1 FROM migrations WHERE name = ?').get(migrationName);
+  if (!ran) {
+    const tx = db.transaction(() => {
+      const { changes } = db.prepare("UPDATE email_templates SET sendMode = 'manual', updatedAt = datetime('now') WHERE stableKey IN ('session_cancellation_notice', 'guest_app_link', 'outside_invoice') AND sendMode = 'auto'").run();
+      db.prepare('INSERT INTO migrations (name) VALUES (?)').run(migrationName);
+      console.log(`[migration:operator-act-templates-manual] ${changes}`);
+    });
+    tx();
+  }
+}
+
 // specs/hosting/self-update-and-releases.md rule 43 — a rollback to v3.18.0 must not list the installment request
 // in its manual queue: the row leaves the `start` anchor that release reads.
 {

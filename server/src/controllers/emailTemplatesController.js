@@ -331,7 +331,7 @@ function buildController(model, settingsModel, deps = {}) {
       return res.status(409).json({ error: 'SEND_MODE_LOCKED', message: 'Mode d’envoi fixe : cet email part quand l’annulation est confirmée avec « prévenir le client ».' });
     }
     if ((existing.stableKey === SESSION_CANCELLATION_STABLE_KEY || OPERATOR_ACT_STABLE_KEYS.includes(existing.stableKey)) && req.body.sendMode !== undefined
-      && String(req.body.sendMode).toLowerCase() !== String(existing.sendMode || 'manual').toLowerCase()) {
+      && !['manual', String(existing.sendMode || 'manual').toLowerCase()].includes(String(req.body.sendMode).toLowerCase())) {
       return res.status(409).json({ error: 'SEND_MODE_LOCKED', message: 'Mode d’envoi fixe : cet email part sur une action de ma part, jamais seul.' });
     }
     // A shipped email keeps its own name on every page whatever `name` holds; only an email of the operator's own can take a name another one already carries.

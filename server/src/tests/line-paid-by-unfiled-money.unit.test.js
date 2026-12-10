@@ -55,6 +55,11 @@ for (const how of ['bucket', 'settlement']) {
     assert.equal(asked.body.code, 'OVERPAID');
     const removed = extraSale.removeLine(id, ref, { now: new Date(`${inDays(0)}T18:00:00`) });
     assert.equal(removed.status, 409, 'removing a paid line is confirmed too');
+    assert.equal(removed.body.code, 'LINE_PAID');
+    const confirmed = extraSale.changeLine(id, ref, { offered: true }, { now: new Date(`${inDays(0)}T18:00:00`), forceOverpayment: true });
+    assert.equal(confirmed.status, 200, JSON.stringify(confirmed.body));
+    const lowered = db.prepare("SELECT amountCents FROM refund_obligations WHERE reservationId = ? AND origin = 'lineLowered'").all(id);
+    assert.equal(lowered.length, 1, 'one lineLowered obligation is booked');
   });
 }
 

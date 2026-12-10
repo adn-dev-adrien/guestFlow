@@ -284,8 +284,8 @@ function coverageForLines({ db, row, lines, onlyChosenUnfiled = false }) {
   const touristTax = lineRefsByKey(db, row.id).get('touristTax');
   const unfiled = unfiledMoneyOf(db, row, allocations);
   // Rule 15b — the tourist tax collected beyond what the stay declares now (a party corrected after the money was taken) is no tax's: the next entry netted it (« Reste à payer » says so),
-  // so it pays the lines still open, like any money beyond its own lines.
-  const taxHeld = touristTax ? allocations.filter((a) => a.lineRef === touristTax).reduce((sum, a) => sum + a.amountCents, 0) : 0;
+  // so it pays the lines still open, like any money beyond its own lines. Only a payment's rows count: a refund of the tax never lowers it (rule 12).
+  const taxHeld = touristTax ? allocations.filter((a) => a.lineRef === touristTax && a.paymentKey).reduce((sum, a) => sum + a.amountCents, 0) : 0;
   const taxSurplusCents = touristTax ? Math.max(0, taxHeld - Math.round(Number(row.touristTaxTotal || 0) * 100)) : 0;
   const result = coverageOf({
     lines, allocations: allocations.map((a) => (unfiled.outsideKeys.has(a.paymentKey) ? { ...a, outsideStay: true } : { ...a, pool: unfiled.poolOf(a.paymentKey) })), unfiledFirstCents: unfiled.taxCents, wholeScope: WHOLE_STAY, scopes: new Map(touristTax ? [[touristTax, TOURIST_TAX]] : []), surplusCents: taxSurplusCents,

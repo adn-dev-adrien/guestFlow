@@ -81,3 +81,22 @@ test('rule 43 — the session cancellation notice, the app link and the invoice 
     assert.equal(ok.statusCode, 200, JSON.stringify(ok.body));
   }
 });
+
+test('rule 43 — a locked operator-act email stored « auto » before the lock can be put back to « manual », and only to that', () => {
+  const rows = ['session_cancellation_notice', 'guest_app_link', 'outside_invoice'].map((stableKey, i) => ({ id: i + 1, stableKey, name: stableKey, subject: 'S', body: 'B', dayOffset: 0, sendMode: 'auto', enabled: 1 }));
+  const model = {
+    list: () => rows,
+    findById: (id) => rows.find((r) => r.id === Number(id)),
+    update: (id, p) => { const r = rows.find((x) => x.id === Number(id)); for (const k of Object.keys(p)) if (p[k] !== undefined) r[k] = p[k]; return r; },
+  };
+  const ctl = buildController(model, { read: () => ({}), upsert: () => {} }, { isLive: () => true, editorTokens: () => ({ variables: [], conditions: [] }) });
+  for (const row of rows) {
+    const back = res();
+    ctl.update({ params: { id: row.id }, body: { sendMode: 'manual' } }, back);
+    assert.equal(back.statusCode, 200, row.stableKey);
+    assert.equal(row.sendMode, 'manual');
+    const again = res();
+    ctl.update({ params: { id: row.id }, body: { sendMode: 'auto' } }, again);
+    assert.equal(again.statusCode, 409, row.stableKey);
+  }
+});
