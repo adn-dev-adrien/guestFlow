@@ -391,6 +391,9 @@ and the monthly accounting export carries a **reversed journal entry (avoir)** d
     *Why: the second pass of the final review (minor 1) corrected an Abracadaroom stay from 600 € to
     450 € after ticking « payé »: the solde stayed at 600 € with a 150 € trop-perçu nobody can give
     back.*
+    *Accepted 2026-12-10 (loop 2 round 3, accounting-export-d4):* on a platform sale with no brut, changing a pre-arrival line (a free line, an
+    option) after the payout re-prices the paid solde, so the exported month moves with it, as platform-statement-after-payout rule 9 says for the
+    brut: the fiche defaults a platform line into the complement, and a stay with no brut is already on « À vérifier ». No code.
     *Amended 2026-11-16 by pricing-components.md rules 104-105 and 113:* the trop-perçu formula still reads 0
     on a platform stay, but money a **note** collected on a line since offered, discounted or lowered is
     judged by `utils/paidLineJudgment`: the save is then refused with 409 `OVERPAID` (body built by
@@ -726,6 +729,21 @@ and the monthly accounting export carries a **reversed journal entry (avoir)** d
     message and stays open (`RefundDialog.before-payment`). *Why:* the refund that closes a stay's books (mixed-method-payments
     rules 56, 58) reads the encaissements up to its own date; a split solde paid on the 12th and refunded « on the 9th »
     skipped that encaissement and left 70600000 −10,68 / 70900000 +10,68 open. Test: `reservation-refunds-before-last-payment`.
+54. **A paid platform solde follows the statement's figures, never its tax part** _(round 3 loop 2, tourist-tax-d2 and accounting-export-d1, 2026-12-10; clarifies
+    rules 38 and 40)_. « The paid solde follows the platform amount the operator corrects » means the amounts of the statement: brut, options, commission.
+    The tourist tax the solde carries stays what the solde collected (`paidSoldeTaxTtc`): a party change after the payout never rewrites the paid solde nor
+    its exported entry, whether a brut is typed (the empty withheld box reads as what the solde collected) or not (the added guests' tax is asked in the
+    arrival complement). See accounting-books-the-money-collected rule 20. Test: `plugins/accounting-export/tests/paid-solde-tax-follows-complement`.
+55. **A « Taxe de séjour » refund first gives back the over-collection, and only the rest frees nights** _(round 3 loop 2 pass 3, owner decision D-L2-12,
+    2026-12-10; completes rules 29-31)_. Rules 29-31 read every refunded tax line as freed nights. A stay whose party fell after payment (3 → 2 adults, 7,20 collected,
+    4,80 owed) holds 2,40 it never owed: refunding 2,40 on the tax line gives it back, it does not mean a night was not spent. The line therefore stores how much of
+    itself gave back the over-collection the day it was made (`reservation_refund_lines.taxAbsorbedCents`: what the stay's entries hold above the tax it declares,
+    refunds already made counted; nothing for the caisse interne or a retained acompte) and only the rest frees nights, read as rule 31 does (`utils/touristTaxFall`,
+    `freedReading`, the same reading as the journal's: accounting-books-the-money-collected rule 19). Lines written before the column read 0 (as they always did). A refund
+    that was made BEFORE the party fell frees its nights (3 adults, 300 € of nights and 3,60 € of tax refunded for one night, then 3 → 2: 2,40 declared). The refund also
+    undoes a zero-money fall entry settled earlier (a mirror entry), so the books never keep as revenue what was given back. Tests:
+    `plugins/accounting-export/tests/tourist-tax-fall-settled` (R1, R2), `refund-tax-whole-nights`, `tourist-tax-refund-declaration`.
+
 
 > **Amendment 2026-11-12 — PR B of the pricing refonte** ([pricing-components.md](../pricing/pricing-components.md) §9 Q16, rules 72
 > and 75-79; the rules live there, in the spec that delivers them). Not renumbered here: it describes what changes

@@ -48,6 +48,7 @@ const { numberedLabel } = require('../utils/pricing/storedLines');
 const { INSTALLMENT_REST_LABEL } = require('../utils/pricing/settlement');
 const { typedCountOf, displayCountOf } = require('../utils/typedCounts');
 const { stampComplementPaidSplit, readComplementPaidSplit } = require('../utils/complementPaidSplit');
+const { settleTaxFall } = require('../utils/touristTaxFallBooking');
 const { parseRemovedLineContribs } = require('../utils/removedLineContribs');
 const { reconcileEndOfStayLines, isAdjustmentLine } = require('../utils/endOfStayAdjustment');
 const {
@@ -1829,7 +1830,7 @@ function createReservationsModel(database, { arrivalComplementEngine = null } = 
       const taxPlatform = String(reservation.platform || 'direct').toLowerCase();
       const weCollectAtArrival = isNamedChannel(taxPlatform)
         && Number(reservation.touristTaxTotal || 0) > 0
-        && !isPlatformCollectingTouristTax(database, reservation.propertyId, taxPlatform);
+        && !isPlatformCollectingTouristTax(database, reservation.propertyId, taxPlatform, reservation.touristTaxModeSnapshot);
       // specs/tourist-tax/platform-added-guests-tourist-tax.md rule 15 — a reversing platform's added guests pay
       // their share here; every surface that itemises the complement reads this one figure.
       reservation.touristTaxInComplementAmount = (
@@ -2890,7 +2891,7 @@ function createReservationsModel(database, { arrivalComplementEngine = null } = 
         : null;
       // Rule 15 — read the stay flags BEFORE they are overwritten, so the SAS ownership markers are
       // released on a real flip and only on a real flip.
-      const beforeStay = database.prepare('SELECT depositPaid, balancePaid, complementPaid, platformGrossAmount, platformPayoutAmount, platformTouristTaxAmount, platformCommissionAmount FROM reservations WHERE id = ?').get(reservationId) || {};
+      const beforeStay = database.prepare('SELECT depositPaid, balancePaid, complementPaid, platformGrossAmount, platformPayoutAmount, platformTouristTaxAmount, platformCommissionAmount, touristTaxTotal FROM reservations WHERE id = ?').get(reservationId) || {};
       database.prepare(`
         UPDATE reservations SET propertyId=?, clientId=?, startDate=?, endDate=?, adults=?, children=?, teens=?, babies=?,
           singleBeds=?, doubleBeds=?, babyBeds=?,
@@ -2960,6 +2961,8 @@ function createReservationsModel(database, { arrivalComplementEngine = null } = 
       // a full fiche save that flips it dissolves the single payment that named it.
       if (Number(beforeStay.complementPaid || 0) !== (complementPaid ? 1 : 0)) model.releaseComplementBucket(reservationId);
       if (Number(beforeStay.complementPaid || 0) !== 1 && complementPaid) stampComplementPaidSplit(database, reservationId);
+      // Rule 19 (D-L2-12) — a tax that fell, or the entry that carried the fall gone, is settled the day of the save (idempotent).
+      if (writesStay) settleTaxFall(database, reservationId);
     },
 
     // `inComplement` is carried on every write, authoritative as resolved by the pricing engine

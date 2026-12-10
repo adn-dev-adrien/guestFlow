@@ -16,7 +16,7 @@ const step = {
     'depositPaid', 'devisPromise', 'endDate', 'endOfStayComplementSettled', 'endOfStaySasAmount',
     'endOfStaySasAmountAuto', 'finalPrice', 'forcedItemsTotal', 'isTouristTaxCollectedOnArrival', 'midStayExtras',
     'midStayRemainingTotal', 'midStaySettledNotes', 'midStaySettledTotal', 'midStayTotal', 'midStayUnforced',
-    'paidSoldeCaptured', 'paymentLedger', 'platform', 'platformGrossPin', 'platformPayoutDueDays',
+    'paidSoldeCaptured', 'paidSoldeTaxTtc', 'paymentLedger', 'platform', 'platformGrossPin', 'platformPayoutDueDays',
     'platformTakesDeposit', 'quoteKind', 'settings', 'startDate', 'totalStayPrice', 'touristTaxAddedGuestsAmount',
     'touristTaxInComplement', 'touristTaxTotal', 'validUntil', 'clock', 'refundedStayCredit',
     'complementCreditPhantom',
@@ -36,7 +36,7 @@ const step = {
       depositPaid, devisPromise, endDate, endOfStayComplementSettled, endOfStaySasAmount,
       endOfStaySasAmountAuto, finalPrice, forcedItemsTotal, isTouristTaxCollectedOnArrival,
       midStayExtras, midStayRemainingTotal, midStaySettledNotes, midStaySettledTotal, midStayTotal,
-      midStayUnforced, paidSoldeCaptured, paymentLedger, platform, platformGrossPin,
+      midStayUnforced, paidSoldeCaptured, paidSoldeTaxTtc, paymentLedger, platform, platformGrossPin,
       platformPayoutDueDays, platformTakesDeposit, quoteKind, settings, startDate, totalStayPrice,
       touristTaxAddedGuestsAmount, touristTaxInComplement, touristTaxTotal, validUntil, refundedStayCredit,
       complementCreditPhantom,
@@ -76,7 +76,7 @@ const step = {
       overrides: { depositAmountOverride, complementAmountOverride },
       receipts: {
         depositPaid, balancePaid, complementPaid, depositAmount, balanceAmount, complementAmount, existingDepositDueDate,
-        paidSoldeCaptured, endOfStayComplementSettled, refundedStayCredit, complementCreditPhantom,
+        paidSoldeCaptured, paidSoldeTaxTtc, endOfStayComplementSettled, refundedStayCredit, complementCreditPhantom,
       },
       ledger: { splitReceived, installmentPlan: installmentPlanRead },
     });

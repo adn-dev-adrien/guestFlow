@@ -86,7 +86,14 @@ const MAX_GUEST_CONTACTS = 20;
 const CONTACT_LIMITS = Object.freeze({
   name: 80, role: 80, phone: 30, whatsapp: 30, email: 120,
 });
+const PHONE_CHARS = /^[0-9\s+.\-()/]+$/;
 const PLACE_ID_REGEX = /^[A-Za-z0-9_-]{10,200}$/;
+
+/** Rule 2 — a number the guest's « Appeler » / WhatsApp can dial: digits, spaces and `+ . - ( ) /` only, 2 to 15 digits (E.164; « 15 », « 112 » kept). */
+function isPhoneNumber(value) {
+  const digits = value.replace(/\D/g, '').length;
+  return PHONE_CHARS.test(value) && digits >= 2 && digits <= 15;
+}
 
 /**
  * specs/guest-app/guest-app-establishment-contacts-and-directions.md rule 2 — the contacts the guest app shows: 0 to 20 rows
@@ -106,6 +113,7 @@ function validateGuestContacts(input) {
       const value = trimOrEmpty(raw);
       clean[field] = value;
       if (value.length > CONTACT_LIMITS[field]) errors[`guestContacts.${index}.${field}`] = `Au plus ${CONTACT_LIMITS[field]} caractères.`;
+      else if ((field === 'phone' || field === 'whatsapp') && value && !isPhoneNumber(value)) errors[`guestContacts.${index}.${field}`] = 'Un numéro de téléphone est attendu.';
     });
     if (!clean.name && !errors[`guestContacts.${index}.name`]) errors[`guestContacts.${index}.name`] = 'Le nom est obligatoire.';
     if (clean.email && !errors[`guestContacts.${index}.email`]) {

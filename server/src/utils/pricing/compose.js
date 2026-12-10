@@ -20,6 +20,11 @@ const { SALE_FIGURES, saleFiguresOfContext } = require('./storedSaleFigures');
 // The engine's own estimate of the tax, and the amount the platform stated it withheld (null when none): the two figures the
 // fiche prints and the report of the platform's tax reads.
 const originalTouristTax = (touristTaxBreakdown) => Number(touristTaxBreakdown.touristTaxTotal || 0);
+// The platform's own part of the tax when it remits it: the tax of the party it SOLD (platform-added-guests-tourist-tax rule 3, round 3 tourist-tax-d6)
+// whenever the added-guests block ran, collected complement or not; the live party's tax less the added tax otherwise.
+const platformPartEstimateOf = (ctx) => (ctx.touristTaxSoldPartyTotal != null
+  ? Number(ctx.touristTaxSoldPartyTotal)
+  : Math.max(0, originalTouristTax(ctx.touristTaxBreakdown) - Number(ctx.touristTaxAddedGuestsAmount || 0)));
 const withheldTouristTax = ({ withheldTouristTaxEntered, withheldTouristTaxInBrut }) => (withheldTouristTaxEntered ? withheldTouristTaxInBrut : null);
 
 // The snapshot key of a line's free units: the article, and on a composed stay the property it is sold on (multi-property-stays rule 17).
@@ -58,6 +63,7 @@ function shape(ctx) {
     stayDiscount, stayDiscountError,
   } = ctx;
 
+  const platformPartEstimate = platformPartEstimateOf(ctx);
   const quote = {
     property,
     nights,
@@ -262,12 +268,12 @@ function shape(ctx) {
     // (the guests added since are ours, in the complement — platform-added-guests-tourist-tax rule 3). Null when the platform is not the one remitting.
     touristTaxPlatformAmount: isTouristTaxOfferedByPlatform
       ? Math.round(100 * (withheldTouristTax({ withheldTouristTaxEntered, withheldTouristTaxInBrut })
-        ?? Math.max(0, originalTouristTax(touristTaxBreakdown) - Number(touristTaxAddedGuestsAmount || 0)))) / 100
+        ?? platformPartEstimate)) / 100
       : null,
     // The engine's estimate of the party the platform sold, whatever the box holds: what « Reprendre le calcul » offers
     // and what the payout check reads (the stated withheld amount above is never an estimate).
     touristTaxPlatformEstimate: isTouristTaxOfferedByPlatform
-      ? Math.round(100 * Math.max(0, originalTouristTax(touristTaxBreakdown) - Number(touristTaxAddedGuestsAmount || 0))) / 100
+      ? Math.round(100 * platformPartEstimate) / 100
       : null,
     defaultCheckIn: settings.stayClock.defaultCheckIn || '15:00',
     defaultCheckOut: settings.stayClock.defaultCheckOut || '10:00',
@@ -385,6 +391,7 @@ function touristTaxFigure(input) {
     touristTaxOriginalTotal: originalTouristTax(ctx.touristTaxBreakdown),
     platformTouristTaxWithheld: withheldTouristTax(ctx),
     reversedTouristTaxInBrut: ctx.reversedTouristTaxInBrut,
+    touristTaxSoldPartyTotal: ctx.touristTaxSoldPartyTotal == null ? null : Number(ctx.touristTaxSoldPartyTotal),
   };
 }
 

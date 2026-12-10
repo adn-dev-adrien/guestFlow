@@ -1,0 +1,1 @@
+- The finance dashboard's Canaux figures, commission tile and average platform rate count a split solde's commission pro rata, like the journal and the stay total.

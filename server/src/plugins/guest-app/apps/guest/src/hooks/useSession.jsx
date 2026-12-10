@@ -27,6 +27,23 @@ const prefersDark = () => typeof window !== 'undefined' && window.matchMedia && 
 // specs/guest-app/guest-app-come-to-estate.md rule 6 — the least time between two reads a return to the foreground makes.
 export const FOREGROUND_READ_MS = 60 * 1000;
 
+const LINK_KINDS = [['demoToken', 'demo'], ['sessionToken', 'session'], ['stayToken', 'stay'], ['lodgingCode', 'lodging']];
+
+/** `<kind>:<token>` of a link, the form the « opened » marker keeps (come-to-estate rule 19). */
+const linkId = (kind, value) => `${kind}:${value}`;
+
+/** A link opened for good: the marker says so, and nothing is left waiting to be exchanged. */
+function markOpened(link) {
+  device.set('openedLink', link);
+  device.set('pendingLink', null);
+}
+
+/** The link the device stores, in the order it is exchanged again; null without one. */
+function storedLink() {
+  const found = LINK_KINDS.find(([name]) => device.get(name));
+  return found ? linkId(found[1], device.get(found[0])) : null;
+}
+
 /**
  * One exchange of what the device holds: true when a session is open again, false when nothing the device
  * holds opens one any more. Throws the network error when the network alone kept it from opening: the link is
@@ -40,6 +57,7 @@ async function reopenFromDevice() {
     try {
       const opened = await api.openDemo(demoToken);
       device.set('ended', Boolean(opened && opened.ended));
+      markOpened(linkId('demo', demoToken));
       return true;
     } catch (err) {
       if (err.code === 'CODE_NOT_FOUND') device.set('demoToken', null);
@@ -53,6 +71,7 @@ async function reopenFromDevice() {
     try {
       const opened = await api.openSession(sessionToken);
       device.set('ended', Boolean(opened && opened.ended));
+      markOpened(linkId('session', sessionToken));
       return true;
     } catch (err) {
       if (err.code === 'CODE_NOT_FOUND') device.set('sessionToken', null);
@@ -65,6 +84,7 @@ async function reopenFromDevice() {
     try {
       const opened = await api.openStay(stayToken);
       device.set('ended', Boolean(opened && opened.ended));
+      markOpened(linkId('stay', stayToken));
       return true;
     } catch (err) {
       if (err.code === 'CODE_NOT_FOUND') device.set('stayToken', null);
@@ -76,6 +96,7 @@ async function reopenFromDevice() {
   if (lodgingCode) {
     try {
       await api.openLodging(lodgingCode);
+      markOpened(linkId('lodging', lodgingCode));
       return true;
     } catch (err) {
       if (err.code === 'CODE_NOT_FOUND') device.set('lodgingCode', null);
@@ -85,6 +106,43 @@ async function reopenFromDevice() {
   }
   if (offline) throw offline;
   return false;
+}
+
+/**
+ * Exchange again the one link whose open failed for lack of network (marker `pendingLink`), not the device's priority
+ * order: a device may store a stay and a poster at once, and only the one that failed is owed an exchange.
+ * True when it opened, false when the server no longer knows it; throws the network error.
+ */
+async function reopenPending(link) {
+  const at = link.indexOf(':');
+  const kind = link.slice(0, at);
+  const token = link.slice(at + 1);
+  const names = { demo: 'demoToken', session: 'sessionToken', stay: 'stayToken', lodging: 'lodgingCode' };
+  try {
+    if (kind === 'demo') {
+      const opened = await api.openDemo(token);
+      device.set('ended', Boolean(opened && opened.ended));
+    }
+    else if (kind === 'session') {
+      const opened = await api.openSession(token);
+      device.set('ended', Boolean(opened && opened.ended));
+    }
+    else if (kind === 'stay') {
+      const opened = await api.openStay(token);
+      device.set('ended', Boolean(opened && opened.ended));
+    }
+    else {
+      await api.openLodging(token);
+      device.set('ended', false);
+    }
+    markOpened(link);
+    return true;
+  } catch (err) {
+    if (err.code !== 'CODE_NOT_FOUND') throw err;
+    device.set('pendingLink', null);
+    if (device.get(names[kind]) === token) device.set(names[kind], null);
+    return false;
+  }
 }
 
 /** M12 — a device that no longer holds a stay keeps nothing personal offline: the worker drops its data cache. */
@@ -137,11 +195,17 @@ export function SessionProvider({ children }) {
     return () => mq.removeEventListener?.('change', onChange);
   }, []);
 
-  const load = useCallback(async (options) => {
+  const load = useCallback(async ({ skipPending, ...options } = {}) => {
     setLanguage(langChoice);
     loads.current += 1;
     lastRead.current = Date.now();
     try {
+      // A link whose open failed offline is exchanged first: the cookie still belongs to the other session.
+      const pending = skipPending ? null : device.get('pendingLink');
+      if (pending && !(await reopenPending(pending))) {
+        setState({ status: 'unknown', me: null, lodging: null, error: null });
+        return false;
+      }
       const [me, lodging] = await Promise.all([api.me(options), api.lodging(options)]);
       setState({ status: 'ready', me, lodging, error: null });
       return true;
@@ -159,11 +223,12 @@ export function SessionProvider({ children }) {
   /**
    * `/s/:token`, `/l/:code` and the lookup: open, remember what opened it, then read the session → `{ opened, error }`.
    * What opened it is kept before the exchange, so a network failure never loses the link; only a code the server
-   * does not know is forgotten. A link this device already held, reopened without network, reads the session from the worker's cache
+   * does not know is forgotten. A link this device already OPENED (marker `openedLink`, written after a successful exchange), reopened without network, reads the session from the worker's cache
    * and goes home (come-to-estate rule 19); any other link keeps « Réessayer ».
    */
   const enter = useCallback(async (how) => {
-    const held = ['demoToken', 'sessionToken', 'stayToken', 'lodgingCode'].some((name) => how[name] && device.get(name) === how[name]);
+    const link = LINK_KINDS.filter(([name]) => how[name]).map(([name, kind]) => linkId(kind, how[name]))[0];
+    const held = device.get('openedLink') === link;
     setState((s) => ({ ...s, status: 'loading', error: null }));
     // A device holds a demo link or a stay, never both: the one opened last is the one the session exchanges again.
     if (how.demoToken) {
@@ -197,8 +262,14 @@ export function SessionProvider({ children }) {
         await api.openLodging(how.lodgingCode);
         device.set('ended', false);
       }
+      if (link) markOpened(link);
     } catch (err) {
-      if (err.code === 'NETWORK' && held && await load()) return { opened: true, error: null };
+      if (err.code === 'NETWORK' && held) {
+        // The guest's last choice is the held link, as it is online (markOpened clears the marker): nothing stays owed to an older pending link.
+        device.set('pendingLink', null);
+        if (await load({ skipPending: true })) return { opened: true, error: null };
+      }
+      if (err.code === 'NETWORK' && link) device.set('pendingLink', link);
       if (err.code === 'PLUGIN_INACTIVE' || err.code === 'NO_LODGING') {
         setState({ status: 'inactive', me: null, lodging: null, error: err });
       } else if (err.code === 'CODE_NOT_FOUND') {
@@ -220,6 +291,11 @@ export function SessionProvider({ children }) {
   const afterLookup = useCallback(async () => {
     // Like a stay link or a poster, a lookup replaces the demo link on this device: a real guest is never sent back to the demo.
     device.set('demoToken', null);
+    // The lookup's session replaces whatever waited: a stored link that never opened is not marked as opened.
+    const pending = device.get('pendingLink');
+    device.set('pendingLink', null);
+    const stored = storedLink();
+    device.set('openedLink', stored && stored !== pending ? stored : null);
     await load();
   }, [load]);
 

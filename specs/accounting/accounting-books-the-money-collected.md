@@ -269,6 +269,12 @@ options and resources appear once, at their real amount, only when they were rea
     before the column or adjusted by the operator: those read as they did. Test:
     `plugins/accounting-export/tests/booked-complement-entry-frozen`; every other flip path (arrival settle, arrival SAS,
     departure SAS, the model's save): `complement-split-stamped-on-every-flip`.
+    *Amended 2026-12-10 (loop 2 r3, reservations-calendar-sas-d1):* the frozen split names only the lines the complement **collects**. A line moved
+    or sold to the departure is stored `inComplement = 1` too (a line forced to the arrival then moved with `collectAt: 'departure'`; any sale during
+    the stay on a platform stay), but it is the end-of-stay entry's: `storedSplit` weighs each forced line by its total less its mid-stay share
+    (`collectedNetByLine`, consuming `perLine.midStayByKey` per key in the order `splitByDestination` does), and skips a line left with 0;
+    `planRestSplit.shareOut` weighs the same way. So no `bucket:complement` allocation lands on a departure line and its coverage reads « none »
+    until the end of stay is collected. Test: `complement-split-departure-line.unit.test.js`.
 17. **Removing a paid line does not rewrite a booked entry (D11, Adrien; audit R22-6b).** The contribs a removed line held
     stay on the stay, per bucket, in `reservations.removedLineContribs` (JSON: key, label, bucket, acompte and solde contrib);
     a priced save records what the lines lost, net of what another line of the same bucket gained (a rename is no removal),
@@ -277,6 +283,52 @@ options and resources appear once, at their real amount, only when they were rea
     `depositContribBuckets`, `soldeContribBuckets`, `collectedByLine`. A paid line of 142 € removed: the solde keeps
     70600010 129,09 € and 70600000 545,45 €, byte-identical, where it moved to 0 and 674,55 €. Test:
     `plugins/accounting-export/tests/removed-line-contribs`.
+18. **The commission of a split solde counts pro rata everywhere** _(loop 2 round 3, accounting-export-d3, owner decision D-L2-11, 2026-12-10)_. On a
+    counts-as-direct channel with an entered commission, a solde paid partly in the caisse interne books only its share on the books, commission
+    included (`scaleEntry`); « Encaissé » (`comptaCollected`) subtracts the same share of the solde's commission, so the client account debit
+    equals Encaissé: solde 654,80 €, commission 97,50 €, 30,01 € in the caisse interne → 531,76 € on both. Only the OFF-books share carries its
+    commission away: the caisse-interne lines, the reste à percevoir and the part of the geste commercial waived on the caisse lines. A geste
+    commercial keeps its commission (the journal's `bookedFigures` leaves it in the share): geste 30,01 € alone → 527,29 €; caisse 30,01 € + card +
+    geste 30,01 € → 501,96 € on both _(second pass, 2026-12-10)_. _Third pass (2026-12-10)_: the same share applies on every reader of the stay's money — `totalSejour` (Synthèse, so `comptaCollected + remainingToPay === totalSejour` holds on every split shape) and the finance dashboard « Encaissé » rows (a split row nets the acompte commission and the solde's share + penalty of the first settlement carrying that bucket; the unsplit solde row uses the same helper `soldeCommissionOnBooks`), and `commissionOf` (Canaux revenue + commission = gross, the commission tile, the average platform rate), so a split solde's gross never exceeds the solde. Test: `server/src/tests/split-solde-commission-dashboard.unit.test.js`. Test: `plugins/accounting-export/tests/split-solde-commission-pro-rata.unit.test.js`.
+19. **A tourist tax that fell after it was collected is booked on the stay's next entry** _(round 3 of the December 2026 loop, tourist-tax-d1,
+    2026-12-10)_. Rule 13 books the rise of a tax after the solde was paid on the arrival complement; the fall was never booked when the same
+    save added money due (a surcharge nets it INSIDE the complement: no trop-perçu, no dialog), so 46710000 kept the old tax while the declaration
+    said the new one. The tax of the complement entry is now SIGNED (`computeTaxTtcForKind(…, allowFall)` and the split stamped at the flip,
+    `complementPaidSplit`): a fall books a DEBIT of 46710000, the revenue lines taking the opposite (the money collected is unchanged, the tax is
+    smaller, the rest is revenue). A complement already collected keeps its entry (rule 16); so does an end-of-stay complement already collected (verifier pass 4, 2026-12-10: it is never
+    netted live, `taxFallAtEndOfStay` is gone): a fall after it is a dated entry of its own, below. Σ 46710000 of the stay
+    equals `touristTaxTotal`; a month already exported is never rewritten, the delta goes on the NEXT entry. A fall that surfaces as a trop-perçu keeps
+    its path (refund line « Taxe de séjour » debiting 46710000), and the fall the next entry books is NET of it (verifier pass 1: a fall already refunded
+    is never booked twice: `refundsModel.touristTaxGivenBack`, `taxRefundedTtc` on the row, `complementPaidSplit.taxRefundedCents`; test
+    `tourist-tax-fall-refund-first`). **Decided by the owner, 2026-12-10 (D-L2-12): a fall with NO later entry** (a stay whose solde is paid and no complement or
+    end-of-stay sum follows) is settled by a **zero-money entry dated the day of the change**: debit 46710000, credit the stay's revenue (the accounts,
+    VAT rates and split of the entry that collected the tax, solde else complement), no client line, no money. It is a new journal kind, `taxFall`
+    (direction `taxFall`), written in the journal, the CSV and the sales JSON like the others, from `tourist_tax_fall_entries` (stored, dated, never
+    rewritten, so a month already exported never moves and the entry never lands in one). Written by `touristTaxFallBooking.settleTaxFall`
+    by EVERY gesture that can change what carries the fall: a stay save (whatever moved), a payment mark or unmark of any kind (`paymentAllocationsSync.syncStay`,
+    the net under every payment path: arrival complement, solde, installment, caisse interne, end of stay, mid-stay note, split payment), a refund created
+    or deleted; only when no entry still to come carries the fall (the arrival complement not collected yet: marking it collected in the caisse interne, or
+    removing the line that sized it, hands the fall back to a dated entry the same day); idempotent (the settled falls are counted); a tax that rises back, or a refund that gave the
+    over-collection back, writes the mirror entry (negative amount) up to what was settled. A cancelled stay's closing refund closes it too. One shared
+    definition for the journal and the declaration (`utils/touristTaxFall`, verifier pass 3): a refund line « Taxe de séjour » first gives back the
+    OVER-COLLECTION (what the stay's entries hold above the tax it owes; `reservation_refund_lines.taxAbsorbedCents`, written with the line the day it is made) and only
+    the rest frees nights; the tax declared is the stay's tax over the nights not freed, and the signed fall an entry books is `declared − collected +
+    refunded on the books + settled falls`, never positive (`refundsModel.touristTaxReading`, `taxReading` on the row, `taxFallOf`). A stay on an
+    installment plan is settled like the others: what it collected is the tax each PAID installment froze (`reservation_installments.paidSplit.taxCents`; a
+    paid installment with no frozen split reads as unknown and nothing is settled for it). Tests: `plugins/accounting-export/tests/tourist-tax-fall-triggers`
+    (pass 4: the carrying line removed, the carrying complement collected in the caisse interne / unmarked, a paid installment plan, an end-of-stay complement
+    already collected never netted and its month byte-identical). Earlier: `plugins/accounting-export/tests/tourist-tax-fall-after-collection`
+    (direct percentage 30,00 → 20,04, per person 7,20 → 4,80, owner mode 32,52 → 21,64, forced to the complement 30 → 20,04, reversing platform with the
+    withheld box 34,16 → 22,76). Pass 3: `plugins/accounting-export/tests/tourist-tax-fall-settled` (R1 refund 2,40 absorbed → 4,80, R2 refund 3,60 frees
+    one night → 2,40, reversing platform 7,20 → 4,80, percentage child 30 → 20,04, the mirror entry, an exported month byte-identical, the CSV and the JSON,
+    a cancelled stay closed at 0), `tourist-tax-fall-synthesis`.
+20. **A paid solde that follows the platform's statement keeps the tax it collected** _(tourist-tax-d2 and accounting-export-d1, 2026-12-10)_.
+    Reservation-refunds rules 38 and 40 let a paid solde follow the platform amount; they mean its figures (brut, options, commission), never its tax
+    part. With the withheld box empty and the solde paid, the box reads as what the solde collected (`paidSoldeTaxTtc`: the acompte's and the solde's
+    captured contribs), so the gap rule puts the difference in the accommodation and a party change after the payout moves the TAX (rule 19 books the
+    delta), never the paid solde nor its exported entry. On a platform sale with no brut, what the live party owes beyond what the solde collected is
+    the added guests' tax, asked in the arrival complement (platform-added-guests-tourist-tax rule 31), and the solde keeps its tax part. Test:
+    `plugins/accounting-export/tests/paid-solde-tax-follows-complement`.
 
 ---
 

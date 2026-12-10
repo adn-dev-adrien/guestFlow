@@ -19,10 +19,12 @@ test('rule 4/11: the module hints and prerequisites name GuestFlow’s Établiss
   });
 });
 
-test('rule 15: the connector off message names Paramètres › Plugins, not an Intégrations tab that does not exist while off', () => {
+test('rule 15: the connector off message names no page — the link beside it does, the same information is never said twice (studio-d1)', () => {
   const view = channelView(null, new Date('2026-12-09T10:00:00Z')); // date-literal-ok: the clock is handed in, never compared with today
   assert.equal(view.state, 'off');
-  assert.equal(view.message, 'Le connecteur Sowel n’est pas actif (Paramètres › Plugins).');
+  assert.equal(view.message, 'Le connecteur Sowel n’est pas actif.');
+  assert.doesNotMatch(view.message, /Paramètres ›/);
+  assert.equal(view.link.label, 'Paramètres › Plugins');
 });
 
 test('rule 15: the channel carries its own link — off → Paramètres › Plugins, nothing received yet → the Intégrations tab, a live channel none', () => {

@@ -14,7 +14,7 @@ test('the admin page is served from a build under a dot-folder, with a deep link
   fs.writeFileSync(path.join(build, 'index.html'), '<html>app</html>');
   const app = express();
   app.get(/^\/(?!api).*/, buildClientIndexHandler(path.join(build, 'index.html')));
-  const server = await new Promise((resolve) => { const s = app.listen(0, () => resolve(s)); });
+  const server = await new Promise((resolve) => { const s = app.listen(0, '127.0.0.1', () => resolve(s)); });
   try {
     const res = await fetch(`http://127.0.0.1:${server.address().port}/reservations/12`);
     assert.equal(res.status, 200);

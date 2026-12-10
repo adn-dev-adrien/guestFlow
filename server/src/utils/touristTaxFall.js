@@ -1,0 +1,113 @@
+/**
+ * The tourist tax of a stay as the books and the declaration read it after a refund or a party change
+ * (specs/accounting/accounting-books-the-money-collected.md rule 19, specs/tourist-tax/tourist-tax-matches-the-office-calculation.md rule 17,
+ * owner decisions D-L2-12 and the pass 3 of round 3, 2026-12-10).
+ *
+ * ONE definition, read by the journal and by the declaration:
+ *
+ *   - A refund line « Taxe de séjour » first gives back the OVER-COLLECTION (what the stay's entries hold above the tax it owes); only what is
+ *     left of it frees nights. How much of a refund line was absorbed is written with the line, the day it is made
+ *     (`reservation_refund_lines.taxAbsorbedCents`): a party changed afterwards never re-reads it.
+ *   - The tax declared is the stay's tax over the nights that were not freed: `declaredCents`.
+ *   - What the books must hold is that figure: the signed fall an entry books is `fallCents` (never positive), net of what the refunds
+ *     already debited and of what a zero-money entry already settled (`tourist_tax_fall_entries`).
+ *
+ * Pure arithmetic in cents, plus the readers of the refund lines and of the settled falls.
+ */
+
+const { scopeSql, refundLinesTotalSql } = require('./pricing/refunds/register');
+const { toCents: cents } = require('./pricing/money');
+
+const columnMemo = new WeakMap();
+function hasColumn(db, table, column) {
+  const key = `${table}.${column}`;
+  let known = columnMemo.get(db);
+  if (!known) { known = new Map(); columnMemo.set(db, known); }
+  if (!known.has(key)) {
+    let present = false;
+    try { present = db.prepare(`PRAGMA table_info(${table})`).all().some((c) => c.name === column); } catch { present = false; }
+    known.set(key, present);
+  }
+  return known.get(key);
+}
+
+const hasFallTable = (db) => hasColumn(db, 'tourist_tax_fall_entries', 'amountCents');
+
+// specs/payments/reservation-refunds.md rules 30-31 — the nights a refunded tax frees, read from the refunded AMOUNT: the quantities stored on
+// the refund lines are rounded (unit price to the cent, quantity to 4 decimals), so a full refund of 11,00 € over 3 nights reads 2.9973. A night
+// is freed once its share of the tax is wholly refunded; a full refund frees every night. The tolerance is that rounding, never half a night.
+function wholeNightsFreed(freedQuantity, freedAmount, nights) {
+  const quantity = Number(freedQuantity || 0);
+  const amount = Number(freedAmount || 0);
+  if (!(nights > 0) || !(quantity > 0)) return 0;
+  const tolerance = amount > 0 ? (nights * 0.005 * quantity) / amount : 0;
+  return Math.min(nights, Math.floor(quantity + tolerance + 1e-9));
+}
+
+const nightsOf = (start, end) => {
+  const ms = new Date(`${end}T00:00:00Z`) - new Date(`${start}T00:00:00Z`);
+  return Number.isNaN(ms) ? 0 : Math.max(0, Math.round(ms / 86400000));
+};
+
+/**
+ * The refund lines « Taxe de séjour » of a stay that FREE nights, the declaration's scope (cash refunds included): their quantity and amount
+ * less what each absorbed of the over-collection. `{ quantity, amount }` in nights and euros.
+ */
+function freedReading(db, reservationId) {
+  const absorbed = hasColumn(db, 'reservation_refund_lines', 'taxAbsorbedCents') ? 'COALESCE(rl.taxAbsorbedCents, 0)' : '0';
+  let rows;
+  try {
+    rows = db.prepare(`SELECT COALESCE(rl.quantity, 0) AS quantity, rl.amountTtc AS amountTtc, ${absorbed} AS absorbed
+        FROM reservation_refund_lines rl JOIN reservation_refunds rf ON rf.id = rl.refundId
+       WHERE rf.reservationId = ? AND rl.lineKey = 'touristTax' AND ${scopeSql('commune', 'withCash', 'rf.method')}`).all(Number(reservationId));
+  } catch { return { quantity: 0, amount: 0 }; }
+  let quantity = 0;
+  let amountCents = 0;
+  for (const row of rows) {
+    const lineCents = cents(row.amountTtc);
+    const kept = Math.max(0, lineCents - Number(row.absorbed || 0));
+    quantity += lineCents > 0 ? Number(row.quantity) * (kept / lineCents) : Number(row.quantity);
+    amountCents += kept;
+  }
+  return { quantity, amount: amountCents / 100 };
+}
+
+/** The tax a stay declares: its total over the nights no refund freed, to the cent (the declaration's own pro rata). */
+function declaredCents(totalCents, nights, freed) {
+  const free = wholeNightsFreed(freed.quantity, freed.amount, nights);
+  return nights > 0 ? Math.round(totalCents * ((nights - free) / nights)) : totalCents;
+}
+
+/** What the refunds gave back on the books and what the zero-money entries settled, in cents (book scope: the caisse interne is off the books). */
+function booksReading(db, reservationId) {
+  const id = Number(reservationId);
+  let refundedBookCents = 0;
+  try {
+    refundedBookCents = cents(db.prepare(`SELECT ${refundLinesTotalSql('journal', 'book', "rl.bucket = 'touristTax'", '?')} AS total`).get(id).total);
+  } catch { refundedBookCents = 0; }
+  let fallBookedCents = 0;
+  if (hasFallTable(db)) {
+    fallBookedCents = Number(db.prepare('SELECT COALESCE(SUM(amountCents), 0) AS total FROM tourist_tax_fall_entries WHERE reservationId = ?').get(id).total || 0);
+  }
+  return { refundedBookCents, fallBookedCents };
+}
+
+/** Everything the journal and the declaration read of a stay's tax: total, nights, what the refunds freed and gave back, what a zero-money entry settled. */
+function readingOf(db, reservationId) {
+  const stay = db.prepare('SELECT touristTaxTotal, startDate, endDate FROM reservations WHERE id = ?').get(Number(reservationId));
+  if (!stay) return null;
+  const totalCents = cents(stay.touristTaxTotal);
+  const nights = nightsOf(stay.startDate, stay.endDate);
+  const freed = freedReading(db, reservationId);
+  return { totalCents, nights, freed, ...booksReading(db, reservationId), declaredCents: declaredCents(totalCents, nights, freed) };
+}
+
+/**
+ * The signed amount the next entry of the stay books on the tax account (≤ 0): what the stay holds on the books once its refunds and its settled
+ * falls are counted, above the tax it declares. `collectedCents` is what the entries booked before it hold.
+ */
+function fallCents(reading, collectedCents) {
+  return Math.min(0, reading.declaredCents - collectedCents + reading.refundedBookCents + reading.fallBookedCents);
+}
+
+module.exports = { hasColumn, hasFallTable, wholeNightsFreed, freedReading, declaredCents, booksReading, readingOf, fallCents, nightsOf };

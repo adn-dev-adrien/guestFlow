@@ -29,10 +29,10 @@ function withTestFile(source, fn) {
 }
 
 // The package's flags with its timeout and the exit grace shrunk, run from the package's folder.
-function runLikeSuite(pkg, file, { timeoutMs = 300, graceMs = 300, flags } = {}) {
+function runLikeSuite(pkg, file, { timeoutMs = 300, graceMs = 300, flags, env: extraEnv } = {}) {
   const args = (flags || suiteFlags(pkg)).map((f) => (f.startsWith('--test-timeout=') ? `--test-timeout=${timeoutMs}` : f));
   // The nested runner must not think it is a child of this one, or it reports in the parent's protocol.
-  const env = { ...process.env, GUESTFLOW_TEST_EXIT_GRACE_MS: String(graceMs) };
+  const env = { ...process.env, GUESTFLOW_TEST_EXIT_GRACE_MS: String(graceMs), ...extraEnv };
   delete env.NODE_TEST_CONTEXT;
   const started = Date.now();
   const run = spawnSync(process.execPath, [...args, file], {

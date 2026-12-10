@@ -156,6 +156,11 @@ look, how many, and opens each one from the list.
     `pendingCount`. Nothing else reads the column: the tax stays 0 €, nothing is declared, no other stay is touched. Tests:
     `finance-data-checks.accepted-tax.unit.test.js`, `FinanceDataChecksCard.accept-missing-tax.test.jsx`.
 
+25. **A devis not stored as direct is listed** _(2026-12-10, D-L2-7, devis-extras-parity-and-price-lock rule 23)_. Check `devis-channel` (severity `check`,
+    « Devis qui ne sont pas en vente directe »): every `kind = 'devis'` row whose channel is not `direct`, whatever the exercise (scoped to the logement
+    when one is asked), item `{ devisId, label, detail: « Canal : … » }` linking to the devis fiche. The boot migration leaves none: the list is empty unless
+    a row was stored on another channel since. Test `finance-data-checks.devis-channel.unit.test.js`.
+
 **Edge cases:**
 - A cancelled stay → in no stay check (no tax owed, the cancellation has its own books).
 - The departure day itself → not finished yet; listed from the next day.

@@ -235,6 +235,14 @@ function soldOptionIdsOn(db, reservationId, propertyId, isLead) {
   } catch { return []; }
 }
 
+function storedTaxModeOf(db, bookingId, platformKey) {
+  if (!(Number(bookingId) > 0)) return null;
+  try {
+    const row = db.prepare('SELECT platform, touristTaxModeSnapshot AS snapshot FROM reservations WHERE id = ?').get(Number(bookingId));
+    return row && row.snapshot && String(row.platform || 'direct').toLowerCase() === platformKey ? row.snapshot : null;
+  } catch { return null; }
+}
+
 function load(input) {
   const {
     db,
@@ -264,7 +272,8 @@ function load(input) {
 
   const normalizedPlatform = String(platform || 'direct').toLowerCase();
   const provider = settingsProvider.create(db);
-  const scope = { propertyId, platform: normalizedPlatform };
+  // D-L2-9 — a stored stay keeps the tourist-tax mode its tax was collected under, while its platform is still the one it was sold on.
+  const scope = { propertyId, platform: normalizedPlatform, touristTaxModeSnapshot: storedTaxModeOf(db, bookingId, normalizedPlatform) };
   const settings = Object.fromEntries(
     ['nights', 'extraGuests', 'touristTax', 'stayClock', 'schedule', 'vat', 'articles'].map((component) => [component, provider.for(component, scope)]),
   );

@@ -115,7 +115,7 @@ function fixedSendMode(stableKey) {
   if (OUTSIDE_AUTOMATIC_KEYS.includes(stableKey)) {
     return {
       sendModeLocked: true,
-      sendModeLabel: stableKey === 'voucher_receipt' ? 'Automatique — réponse à l’achat' : 'Automatique — réponse à la réservation en ligne',
+      sendModeLabel: 'Automatique',
       sendModeHint: 'Part seul, en réponse à l’action du client.',
     };
   }
@@ -129,7 +129,7 @@ function fixedSendMode(stableKey) {
   if (stableKey === CANCELLATION_STABLE_KEY) {
     return {
       sendModeLocked: true,
-      sendModeLabel: 'À l’annulation',
+      sendModeLabel: 'Sur ma confirmation',
       sendModeHint: 'Part quand l’annulation est confirmée avec « prévenir le client ».',
     };
   }

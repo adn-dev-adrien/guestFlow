@@ -1,0 +1,1 @@
+- A stay ticked « Déclarée » whose tourist tax changes afterwards keeps the row it declared; the difference collected since is a separate « Complément de taxe de séjour » row to declare, with its reminder.

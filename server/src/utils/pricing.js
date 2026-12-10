@@ -1,5 +1,6 @@
 const pricingInputModel = require('../models/pricingInputModel');
 const { resolveGlobalPlatformTaxRow } = pricingInputModel;
+const { modeRowOfSnapshot } = require('./platformTaxMode');
 const { roundMoney } = require('./pricing/money');
 const {
   computeTouristTaxBreakdown, resolveAddedGuestsTouristTax, platformCollectsTouristTax, touristTaxRemittedByOwner,
@@ -34,12 +35,13 @@ const {
   calculateProgressiveParticipantOptionTotal, normalizeOptionProgressiveTiers,
 } = articles;
 
-function isPlatformCollectingTouristTax(db, propertyId, platformKey) {
-  return platformCollectsTouristTax(platformKey, resolveGlobalPlatformTaxRow(db, platformKey));
+// `snapshot` (D-L2-9): the mode a stay's tax was collected under, read before the platform's live mode.
+function isPlatformCollectingTouristTax(db, propertyId, platformKey, snapshot = null) {
+  return platformCollectsTouristTax(platformKey, modeRowOfSnapshot(snapshot) || resolveGlobalPlatformTaxRow(db, platformKey));
 }
 
-function isTouristTaxRemittedByOwner(db, propertyId, platformKey) {
-  return touristTaxRemittedByOwner(platformKey, resolveGlobalPlatformTaxRow(db, platformKey));
+function isTouristTaxRemittedByOwner(db, propertyId, platformKey, snapshot = null) {
+  return touristTaxRemittedByOwner(platformKey, modeRowOfSnapshot(snapshot) || resolveGlobalPlatformTaxRow(db, platformKey));
 }
 
 // `input.storedStaySale` (rules 8, 9, 54): the quote of a sale on the stored stay, named by its seller (`extraSale` through

@@ -66,7 +66,7 @@ mechanics and the review fixes of #1243.
      address, « Itinéraire : » + directions link, « Votre appli séjour : » + its link when the stay has one,
      « Une question ou un imprévu : {{companyPhone}} ». No price, no guest count.
    - `URL` = the directions link. `UID` `stay-<reservationId>@guestflow`: « Renvoyer » updates the event, never
-     duplicates it. `SEQUENCE` = the number of earlier **sent** confirmations of this stay (0 on the first send).
+     duplicates it. `SEQUENCE` = the number of earlier **sent** confirmations of this stay (0 on the first send). _Amended 2026-12-10 (loop 2 r3, emails-d1, merged with #1293): the figure is the LARGER of that count and the seconds since 2026-01-01T00:00:00Z, a clock that survives the 30-day purge of the e-mail log (session-confirmation-warm-and-calendar rule 9); the first send is therefore no longer 0, and a cancel, read through the confirmation's key, still outranks every request sent._
    - File name `sejour-<property slug>-<arrival date>.ics` (`stay-…` in English).
 6. **No reminder** on the stay's event (decided 2026-12-10): the J-1 mail already reminds the guest.
 7. **The mail text does not move** (decided 2026-12-10, firmly): no template, FR or EN, is rewritten or migrated.
@@ -108,7 +108,7 @@ mechanics and the review fixes of #1243.
 - Names or addresses with `;` `,` or accents → escaped and folded.
 - Dates changed after the confirmation → the guest's event is stale until the confirmation is re-sent (same UID,
   higher SEQUENCE, the event moves).
-- Confirmation re-sent twice, then cancelled → cancel `SEQUENCE` 2, above both requests.
+- Confirmation re-sent twice, then cancelled → the cancel's `SEQUENCE` is above both requests (count 2 under the clock floor, 2026-12-10).
 - Stay cancelled before any confirmation (devis, platform stay) → no cancel part.
 - « Renvoyer » of a session cancellation → the same mail and cancel again.
 

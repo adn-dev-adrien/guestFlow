@@ -1,0 +1,1 @@
+- A composed devis stored on a platform channel before the direct-only rule is refused by a manual conversion only (400 COMPOSED_STAY_DIRECT_ONLY); a paid link converts it; the payment-link readers no longer report it as « dates taken ».

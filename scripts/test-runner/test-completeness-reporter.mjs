@@ -8,17 +8,26 @@
  * runner also enqueues one synthetic test per file, named after the file, which is only reported when
  * the child reported nothing at all — that case fails too.
  *
+ * It also enforces the per-file cap (server-test-isolation rule 15, loop 2 round 3 suites-ci-d1): Node 24 no longer cuts a
+ * file at `--test-timeout`, so an 84 s file passed on CI. The tests a file runs at the top level must add up to less than
+ * the suite's own `--test-timeout` (60 s server, 180 s control-plane); `GUESTFLOW_TEST_FILE_CAP_MS` overrides it.
+ *
  * Audit R9 M-1: with `--test-force-exit`, CI reported 8 898 tests instead of 8 910 and stayed green, the
  * last 12 of `sas-commit.unit.test.js` never run.
  */
 import path from 'node:path';
+
+const capMs = () => {
+  const flag = process.execArgv.find((arg) => arg.startsWith('--test-timeout='));
+  return Number(process.env.GUESTFLOW_TEST_FILE_CAP_MS) || (flag ? Number(flag.split('=')[1]) : 0) || 60000;
+};
 
 const isFileEntry = (data) => data.name === data.file || data.file.endsWith(path.sep + data.name);
 
 export default async function* completeness(source) {
   const files = new Map();
   const fileOf = (file) => {
-    if (!files.has(file)) files.set(file, { declared: new Map(), reported: new Map(), silent: false });
+    if (!files.has(file)) files.set(file, { declared: new Map(), reported: new Map(), silent: false, ms: 0 });
     return files.get(file);
   };
   const bump = (map, name) => map.set(name, (map.get(name) || 0) + 1);
@@ -30,17 +39,25 @@ export default async function* completeness(source) {
       if (!isFileEntry(data)) bump(fileOf(data.file).declared, data.name);
     } else if (event.type === 'test:pass' || event.type === 'test:fail') {
       if (isFileEntry(data)) fileOf(data.file).silent = event.type === 'test:pass';
-      else bump(fileOf(data.file).reported, data.name);
+      else {
+        bump(fileOf(data.file).reported, data.name);
+        fileOf(data.file).ms += Number(data.details?.duration_ms) || 0;
+      }
     }
   }
 
-  for (const [file, { declared, reported, silent }] of files) {
+  const cap = capMs();
+  for (const [file, { declared, reported, silent, ms }] of files) {
     const name = path.relative(process.cwd(), file);
     const missing = [];
     let total = 0;
     for (const [test, count] of declared) {
       total += count;
       for (let i = reported.get(test) || 0; i < count; i += 1) missing.push(test);
+    }
+    if (ms > cap) {
+      process.exitCode = 1;
+      yield `✖ ${name}: its tests ran ${(ms / 1000).toFixed(1)} s, over the ${cap / 1000} s per-file cap — split the file (server-test-isolation rule 15).\n`;
     }
     if (missing.length) {
       process.exitCode = 1;

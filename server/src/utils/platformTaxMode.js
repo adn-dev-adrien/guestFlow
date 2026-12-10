@@ -49,4 +49,11 @@ function touristTaxModeOf(db, platform) {
   return Number(row.r) === 0 ? 'platform_reversed' : 'platform';
 }
 
-module.exports = { resolveGlobalPlatformTaxRow, touristTaxModeOf };
+// specs/tourist-tax/per-platform-tourist-tax-three-way.md rule 6 (D-L2-9) — the mode a stay's tax was collected under (`reservations.touristTaxModeSnapshot`),
+// as the `{ c, r }` row the engine reads. Null when the stay holds none: the platform's live mode applies.
+const SNAPSHOT_ROW = { owner: { c: 0, r: 0 }, platform: { c: 1, r: 1 }, platform_reversed: { c: 1, r: 0 } };
+function modeRowOfSnapshot(snapshot) {
+  return Object.prototype.hasOwnProperty.call(SNAPSHOT_ROW, snapshot) ? { ...SNAPSHOT_ROW[snapshot] } : null;
+}
+
+module.exports = { resolveGlobalPlatformTaxRow, touristTaxModeOf, modeRowOfSnapshot };

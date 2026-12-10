@@ -105,7 +105,7 @@ test('I6 — a paid arrival order that could not be honoured shows in the staff 
     const listed = model.listForStaff({ all: true }).filter((o) => o.reservationId === ctx.stayId);
     assert.deepEqual(listed.map((o) => o.status), ['paid_conflict']);
     assert.equal(labels.lineLabel(listed[0].lines[0]), 'Arrivée à 14 h');
-    assert.match(ctx.pushes.at(-1).payload.body, /heure ou séance plus disponible : à rembourser$/);
+    assert.match(ctx.pushes.at(-1).payload.body, /heure ou séance plus disponible, heure non enregistrée : à rembourser$/);
     assert.doesNotMatch(ctx.pushes.at(-1).payload.body, /article ou prix/);
   });
 });

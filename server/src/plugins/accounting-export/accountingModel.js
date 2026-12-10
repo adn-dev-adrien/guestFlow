@@ -23,6 +23,7 @@
 
 const sdk = require('../sdk');
 const accountPlan = require('./accountPlan');
+const commissionPeriods = require('./commissionPeriods');
 const { createAccountSettings, readTtcSplitFrom, readStayClosingFrom } = require('./settings');
 const { csvJournal } = require('./accountingExport');
 
@@ -33,7 +34,7 @@ const { createModel: createRefundsModel } = sdk.coreModule('refundsModel');
 const { buildModel: buildCompensationsModel } = sdk.coreModule('cancellationCompensationsModel');
 const { buildModel: buildPenaltiesModel } = sdk.coreModule('platformPenaltiesModel');
 const { buildModel: buildSettlementsModel } = sdk.coreModule('paymentSettlementsModel');
-const { bookedBucketSplit, round2 } = sdk.coreModule('legacyBucketSplit');
+const { bookedBucketSplit, round2, netOfTtc: bookedNetOfTtc } = sdk.coreModule('legacyBucketSplit');
 const {
   create: createAccountingOutput, buildStandaloneEntry, buildPenaltyEntry, buildCompensationEntry,
 } = sdk.coreModule('accountingOutput');
@@ -84,6 +85,10 @@ function createAccountingModel(database, { settings = createAccountSettings(data
   const addedGuestsTaxCol = hasReservationColumn('touristTaxAddedGuestsAmount')
     ? 'r.touristTaxAddedGuestsAmount'
     : '0 AS touristTaxAddedGuestsAmount';
+  // specs/tourist-tax/per-platform-tourist-tax-three-way.md rule 6 (D-L2-9) — the mode a platform stay's tax was collected under.
+  const taxModeCol = hasReservationColumn('touristTaxModeSnapshot')
+    ? 'r.touristTaxModeSnapshot'
+    : 'NULL AS touristTaxModeSnapshot';
   const platformGrossCol = hasReservationColumn('platformGrossAmount')
     ? 'r.platformGrossAmount'
     : 'NULL AS platformGrossAmount';
@@ -157,7 +162,7 @@ function createAccountingModel(database, { settings = createAccountSettings(data
   const taxContextOf = (row) => ({
     collectedOnArrival: String(row.platform || 'direct').toLowerCase() !== 'direct'
       && Number(row.touristTaxTotal || 0) > 0
-      && !isPlatformCollectingTouristTax(database, row.propertyId, row.platform),
+      && !isPlatformCollectingTouristTax(database, row.propertyId, row.platform, row.touristTaxModeSnapshot),
   });
 
   // specs/payments/payment-schedule-and-cancellation.md rule 55 — what the stay's paid acompte or solde credited per
@@ -174,7 +179,7 @@ function createAccountingModel(database, { settings = createAccountSettings(data
       : row && Number(row.balancePaid) && !Number(row.balancePaidCash || 0);
     if (!paid) return splits;
     const salesRegime = vatRegimeModel.forRow(database, row);
-    const context = { ...buildCommissionContext(settings.read()), vatRate: salesRegime.rate, salesRegime: salesRegime.regime };
+    const context = { ...buildCommissionContext(settings.read(), database), vatRate: salesRegime.rate, salesRegime: salesRegime.regime };
     const whole = buildEntry(row, kind, buildPerLineData(database, row), context, taxContextOf(row));
     // specs/payments/mixed-method-payments.md rule 26 — a bucket paid with several methods booked only its share.
     const bookedShare = bookedShareOf(settlementsStore.listFor(row.id), kind, row);
@@ -191,6 +196,8 @@ function createAccountingModel(database, { settings = createAccountSettings(data
 
   // Every encaissement paid in [from, nextMonth): of the month, or (`reservationId`) of one stay over any window — the
   // books a closing refund settles (specs/payments/mixed-method-payments.md rule 56).
+  // A minimal test schema has no refund register: no tax was given back there.
+  const hasRefundLines = hasTable(database, 'reservation_refund_lines');
   const encaissementsIn = (from, nextMonth, reservationId = null) => {
       const oneStay = reservationId != null;
       return saleEntries({ from, nextMonth }, {
@@ -212,7 +219,7 @@ function createAccountingModel(database, { settings = createAccountSettings(data
                  r.finalPrice, r.clientGrossAmount, r.platformCommissionAmount, r.acompteCommissionAmount,
                  r.totalPrice, r.touristTaxTotal,
                  r.touristTaxInComplement,
-                 ${addedGuestsTaxCol}, ${surchargeCol}, ${platformGrossCol}, ${bookedEntryCols}, ${readsSaleLinesCol},
+                 ${addedGuestsTaxCol}, ${taxModeCol}, ${surchargeCol}, ${platformGrossCol}, ${bookedEntryCols}, ${readsSaleLinesCol},
                  r.accommodationAcompteContribTtc, r.accommodationSoldeContribTtc,
                  r.touristTaxAcompteContribTtc, r.touristTaxSoldeContribTtc,
                  ${installmentCols},
@@ -243,8 +250,10 @@ function createAccountingModel(database, { settings = createAccountSettings(data
             )`}
           ORDER BY COALESCE(r.depositPaidDate, r.balancePaidDate, r.complementPaidDate, r.endOfStayComplementPaidDate), r.id
         `).all(...(oneStay ? [Number(reservationId)]
-          : [from, nextMonth, from, nextMonth, from, nextMonth, from, nextMonth, ...(hasInstallments ? [from, nextMonth] : []), ...midStayNotesParams(from), ...(hasSettlements ? [from, nextMonth] : [])])),
-        commissionContext: () => buildCommissionContext(settings.read()),
+          : [from, nextMonth, from, nextMonth, from, nextMonth, from, nextMonth, ...(hasInstallments ? [from, nextMonth] : []), ...midStayNotesParams(from), ...(hasSettlements ? [from, nextMonth] : [])]))
+          // Rule 19 — the fall the next entry books is net of what a refund already gave back and of what a zero-money entry settled: one reading.
+          .map((stay) => (hasRefundLines && refunds.touristTaxReading ? { ...stay, taxReading: refunds.touristTaxReading(stay.id) } : stay)),
+        commissionContext: () => buildCommissionContext(settings.read(), database),
         tipAccount: () => settings.read().tipAccount,
         regimeOf: (row) => vatRegimeModel.forRow(database, row),
         perLineData: (row) => buildPerLineData(database, row),
@@ -256,6 +265,55 @@ function createAccountingModel(database, { settings = createAccountSettings(data
           ? database.prepare(`SELECT id, number, amountCents, paidDate, paid, ${paidSplitCol} FROM reservation_installments WHERE reservationId = ? ORDER BY number`).all(id)
           : []),
       });
+  };
+
+  // A settled tax fall as a journal entry. Its revenue is split the way the stay's own sales split theirs: the TTC of each revenue bucket (and rate) its sale
+  // entries booked weighs the share, the cents of the largest remainder. A stay with no sale entry left books it on the accommodation at its regime's rate.
+  const taxFallEntry = (row) => {
+    const cents = Math.abs(Number(row.amountCents) || 0);
+    if (cents === 0) return null;
+    // The entry that collected the tax (the solde, else the complement of a tax collected on arrival) is frozen at its payment: what a later entry adds never re-cuts a fall already dated.
+    const sales = encaissementsIn('0000-01-01', '9999-12-31', row.reservationId);
+    const collecting = sales.find((sale) => sale.kind === 'balance' && Number(sale.taxTtc) > 0)
+      || sales.find((sale) => sale.kind === 'complement' && Number(sale.taxTtc) > 0)
+      || sales.find((sale) => Number(sale.taxTtc) > 0);
+    const weights = new Map();
+    for (const bucket of (collecting && collecting.buckets) || []) {
+      const key = `${bucket.name}|${Number(bucket.ratePercent) || 0}`;
+      weights.set(key, (weights.get(key) || 0) + Math.max(0, (Number(bucket.ht) || 0) + (Number(bucket.vat) || 0)) * (Number(collecting.fraction) || 1));
+    }
+    if ([...weights.values()].reduce((sum, w) => sum + w, 0) <= 0) {
+      weights.clear();
+      const regime = vatRegimeModel.forRow(database, { id: row.reservationId });
+      weights.set(`accommodation|${regime.regime === 'not_subject' ? 0 : Number(regime.rate) || 0}`, 1);
+    }
+    const total = [...weights.values()].reduce((sum, w) => sum + w, 0);
+    const parts = [...weights.entries()].map(([key, w]) => ({ key, cents: Math.floor((cents * w) / total), rest: (cents * w) / total - Math.floor((cents * w) / total) }));
+    let left = cents - parts.reduce((sum, p) => sum + p.cents, 0);
+    [...parts].sort((a, b) => b.rest - a.rest).forEach((p) => { if (left > 0) { p.cents += 1; left -= 1; } });
+    const buckets = parts.filter((p) => p.cents > 0).map((p) => {
+      const [name, rate] = p.key.split('|');
+      const ttc = p.cents / 100;
+      const ht = bookedNetOfTtc(ttc, Number(rate));
+      return { name, ratePercent: Number(rate), ht, vat: round2(ttc - ht) };
+    });
+    return {
+      reservationId: row.reservationId,
+      kind: 'taxFall',
+      direction: 'taxFall',
+      reversed: Number(row.amountCents) < 0,
+      paidDate: row.entryDate,
+      client: { firstName: row.firstName || '', lastName: row.lastName || '' },
+      propertyName: row.propertyName || '',
+      platform: row.platform || '',
+      finalPrice: round2(row.finalPrice),
+      encaissementTtc: cents / 100,
+      encaissementNetTtc: cents / 100,
+      commission: null,
+      taxTtc: 0,
+      fraction: 1,
+      buckets,
+    };
   };
 
   // One refund's avoir (specs/payments/reservation-refunds.md §3.4).
@@ -302,7 +360,12 @@ function createAccountingModel(database, { settings = createAccountSettings(data
       || (hasSettlements && settlementsStore.listFor(row.reservationId).length > 0);
     const stayEntries = new Map();
     const entriesOfStay = (reservationId) => {
-      if (!stayEntries.has(reservationId)) stayEntries.set(reservationId, encaissementsIn('0000-01-01', '9999-12-31', reservationId));
+      // A tax fall settled by a zero-money entry (rule 19) is part of the stay's books a closing refund closes.
+      if (!stayEntries.has(reservationId)) {
+        const falls = refunds.taxFallEntriesByMonth
+          ? refunds.taxFallEntriesByMonth({ from: '0000-01-01', nextMonth: '9999-12-31', reservationId: Number(reservationId) }).map(taxFallEntry).filter(Boolean) : [];
+        stayEntries.set(reservationId, [...encaissementsIn('0000-01-01', '9999-12-31', reservationId), ...falls]);
+      }
       return stayEntries.get(reservationId);
     };
     const entryOf = (row) => {
@@ -356,6 +419,17 @@ function createAccountingModel(database, { settings = createAccountSettings(data
       return penalties.listByDate({ from, before })
         .map((penalty) => buildPenaltyEntry(penalty, stayOf.get(penalty.reservationId), account))
         .filter(Boolean);
+    },
+
+    // Accounting-books-the-money-collected rule 19 (D-L2-12) — the zero-money entries of the month: a tax collected that fell with no later collection,
+    // settled the day of the change (debit 46710000, credit the stay's revenue), dated and stored once so a month already exported never moves.
+    taxFallsByMonth({ month, year }) {
+      if (!refunds.taxFallEntriesByMonth) return [];
+      const mm = String(month).padStart(2, '0');
+      const yyyy = String(year);
+      const from = `${yyyy}-${mm}-01`;
+      const nextMonth = Number(mm) === 12 ? `${Number(yyyy) + 1}-01-01` : `${yyyy}-${String(Number(mm) + 1).padStart(2, '0')}-01`;
+      return refunds.taxFallEntriesByMonth({ from, nextMonth }).map(taxFallEntry).filter(Boolean);
     },
 
     // Indemnités d'annulation encaissées dans le mois (specs/payments/cancellation-compensation.md §3.3
@@ -427,7 +501,7 @@ function compensationSettings(accountSettings) {
 // One-shot snapshot of the per-platform commission config + the global default account. Computed once
 // per export-run and threaded into every `buildEntry` call so we don't re-query the DB for every line;
 // the sales VAT rate joins it per reservation (`withSalesVat`), each stay carrying its own regime.
-function buildCommissionContext(accountSettings) {
+function buildCommissionContext(accountSettings, database = null) {
   const defaultAccount = accountSettings.defaultCommissionAccountNumber || DEFAULT_COMMISSION_ACCOUNT;
   const vatRateCommission = Number(accountSettings.vatRateCommission);
   // Index platforms by lowercased name for case-insensitive matching (`Airbnb` vs `airbnb`).
@@ -436,7 +510,15 @@ function buildCommissionContext(accountSettings) {
   const byName = new Map();
   for (const p of platforms) byName.set(String(p.name || '').toLowerCase(), p);
   // Rule 15 — `reverseChargeLines = '0'` leaves the two self-assessment lines of an EU commission out of the export.
+  // Rule 30 of platform-host-statement-and-commission-vat — the periods each platform's regime and account, and the VAT rate, were chosen under.
+  const stored = database ? commissionPeriods.read(database) : { platforms: {}, defaults: [] };
+  const platformPeriods = new Map();
+  for (const p of platforms) {
+    const list = stored.platforms[p.id];
+    if (Array.isArray(list) && list.length) platformPeriods.set(String(p.name || '').toLowerCase(), list);
+  }
   return {
+    platformPeriods, defaultPeriods: stored.defaults,
     defaultAccount, vatRateCommission, platformByName: byName, reverseChargeLines: String(accountSettings.reverseChargeLines) !== '0',
   };
 }
