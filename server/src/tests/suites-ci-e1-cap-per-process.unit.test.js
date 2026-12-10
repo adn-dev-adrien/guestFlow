@@ -44,6 +44,14 @@ test('rule 29: a top-level test declared by a helper outside a *.test.js file fa
   assert.match(res.stderr, /helper\.js: a top-level test is declared outside a \*\.test\.js file/);
 });
 
+test('rule 29: requirePlugins() declaring its skipped test from sdk/testing.js for a missing plugin stays green', () => {
+  const helper = `const test = require('node:test');\nexports.requirePlugins = () => { test('skipped: requires no-such-plugin', { skip: 'requires no-such-plugin' }, () => {}); return false; };`;
+  const spec = "if (!require('./helper').requirePlugins()) return;\n";
+  const res = run({ 'helper.js': helper, 'a.test.js': spec }, 5000);
+  assert.equal(res.status, 0, res.output);
+  assert.doesNotMatch(res.stderr, /declared outside/);
+});
+
 test('rule 29: the four per-field files declare their own test and the helper declares none', () => {
   const helper = fs.readFileSync(path.join(__dirname, 'inputShapePerField.js'), 'utf8');
   assert.doesNotMatch(helper, /^\s*test\('/m, 'inputShapePerField.js declares no test');

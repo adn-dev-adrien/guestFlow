@@ -66,7 +66,7 @@ function sharedStarts(id, changelog, versions) {
 }
 
 test('rule 64: no manifest says a line (but the SDK one) in two of its entries', () => {
-  assert.ok(ids().length >= 19);
+  assert.ok(ids().length >= 1, "the scan reads the manifests that are shipped (a removal cell has fewer)");
   assert.deepEqual(ids().flatMap((id) => repeatedLines(id, manifestOf(id).changelog)), []);
 });
 

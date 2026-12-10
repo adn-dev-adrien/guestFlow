@@ -45,7 +45,7 @@ export default async function* completeness(source) {
       if (isFileEntry(data)) fileOf(data.file).silent = event.type === 'test:pass';
       else {
         bump(fileOf(data.file).reported, data.name);
-        if (!isTestFile(data.file)) fileOf(data.file).foreign = true;
+        if (!data.skip && !isTestFile(data.file)) fileOf(data.file).foreign = true;
         fileOf(data.file).ms += Number(data.details?.duration_ms) || 0;
       }
     }
@@ -62,7 +62,7 @@ export default async function* completeness(source) {
     }
     if (foreign) {
       process.exitCode = 1;
-      yield `✖ ${name}: a top-level test is declared outside a *.test.js file — the per-file cap keys a test by the module that calls test(), so a helper would add several files' tests up as one; return the body and call test() in each file (server-test-isolation rule 27).\n`;
+      yield `✖ ${name}: a top-level test is declared outside a *.test.js file — the per-file cap keys a test by the module that calls test(), so a helper would add several files' tests up as one; return the body and call test() in each file (server-test-isolation rule 29).\n`;
     }
     if (ms > cap) {
       process.exitCode = 1;
