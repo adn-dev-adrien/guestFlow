@@ -4,7 +4,7 @@
 // the reopened visit collecting it with « CB / Chèque », a walk that settles the whole session by card and turns the card's icon into the departure's « Départ » (rule 40), a departure that collects a session left owed at the arrival and turns the icon into « Revoir le départ », and no invoice block nor link action
 // while no provider is connected (specs/sas/outside-booking-sas.md rule 51 b: a silent refusal; the link needs a provider). The Qonto link cannot be exercised here (the E2E database never connects a provider): nothing is e-mailed.
 import { test, expect } from '../../fixtures/test.js';
-import { createHourlyResource, createCounterArticle } from '../../fixtures/apiSeed';
+import { createClient, createHourlyResource, createCounterArticle } from '../../fixtures/apiSeed';
 
 test.describe.configure({ mode: 'serial' });
 
@@ -48,8 +48,9 @@ async function seedVisit(request, label) {
   const bath = await createHourlyResource({ name: `Bain visite ${label} ${TAG}`, soldOutside: true });
   const listed = await request.put(`/api/settings/suggested-articles/resource/${bath.id}`, { data: { articleRefs: [`option:${drinks.beer.id}`, `option:${drinks.lemonade.id}`] } });
   expect(listed.status()).toBe(200);
+  const client = await createClient({ firstName: 'Visiteur', lastName: `${label} ${TAG}`, email: `visiteur.${label}.${TAG}@example.test` });
   const booked = await request.post('/api/resource-bookings', {
-    data: { resourceId: bath.id, date: todayParis(), startTime: '12:00', endTime: '13:00', clientName: `Visiteur ${label} ${TAG}`, notes: '' },
+    data: { resourceId: bath.id, date: todayParis(), startTime: '12:00', endTime: '13:00', clientId: client.id, notes: '' },
   });
   expect(booked.ok()).toBeTruthy();
   const { id } = await booked.json();
@@ -77,7 +78,7 @@ for (const [label, viewport] of [['desktop', { width: 1280, height: 900 }], ['ph
       await openSas(page, bathName);
       const dialog = page.getByRole('dialog');
       await expect(dialog.getByText('Hors séjour')).toBeVisible({ timeout: 15_000 });
-      await expect(dialog.getByText(name, { exact: true })).toBeVisible();
+      await expect(dialog.getByText(new RegExp(`^${name}$`, 'i'))).toBeVisible();
       await expect(dialog.getByText('1 sur 4')).toBeVisible();
       await dialog.getByRole('button', { name: 'Commencer' }).click();
 
@@ -149,7 +150,7 @@ for (const [label, viewport] of [['desktop', { width: 1280, height: 900 }], ['ph
       const { id, name, bathName } = await seedVisit(request, `${label}-card`);
       await openSas(page, bathName);
       const dialog = page.getByRole('dialog');
-      await expect(dialog.getByText(name, { exact: true })).toBeVisible({ timeout: 15_000 });
+      await expect(dialog.getByText(new RegExp(`^${name}$`, 'i'))).toBeVisible({ timeout: 15_000 });
       await dialog.getByRole('button', { name: 'Commencer' }).click();
       await walkTo(dialog, 'Récapitulatif');
       await dialog.getByRole('button', { name: 'CB / Chèque' }).click();
@@ -168,7 +169,7 @@ for (const [label, viewport] of [['desktop', { width: 1280, height: 900 }], ['ph
       const { id, name, bathName } = await seedVisit(request, `${label}-dep`);
       await openSas(page, bathName);
       const arrival = page.getByRole('dialog');
-      await expect(arrival.getByText(name, { exact: true })).toBeVisible({ timeout: 15_000 });
+      await expect(arrival.getByText(new RegExp(`^${name}$`, 'i'))).toBeVisible({ timeout: 15_000 });
       await walkTo(arrival, 'Récapitulatif');
       await arrival.getByRole('button', { name: 'Valider et terminer' }).click();
       await expect(arrival).toBeHidden({ timeout: 15_000 });

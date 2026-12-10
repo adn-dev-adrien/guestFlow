@@ -87,7 +87,6 @@ const offBody = async () => {
   await waitFor(() => expect(document.activeElement).not.toBe(document.body));
   expect(document.activeElement).not.toBeNull();
 };
-const streetField = () => screen.getByRole('textbox', { name: 'Adresse' });
 const invoiceBox = () => screen.getByRole('checkbox', { name: /Créer la facture dans Qonto/ });
 
 const OUTCOMES = [
@@ -107,7 +106,7 @@ const CATALOGUE = [{ articleRef: 'option:7', label: 'Bière locale', unitCents: 
 const ROWS = [
   ...OUTCOMES.map((outcome) => ({
     file: 'plugins/hourly-resources/ResourceArrivalDialog.jsx',
-    name: `the address holds the focus when the second « Facture » answer is ${outcome.name}`,
+    name: `the invoice box holds the focus when the second « Facture » answer is ${outcome.name}`,
     run: async () => {
       const quote = fakeQuote();
       let paymentAnswers = 0;
@@ -123,10 +122,10 @@ const ROWS = [
       fireEvent.click(screen.getByRole('button', { name: 'CB / Chèque' }));
       await goToStep('Récapitulatif');
       await waitFor(() => expect(invoiceBox()).toBeEnabled());
-      // The address typed against the current answer. A new draft asks a new answer: until it lands no answer is current for the payment, so
-      // the block is drawn pending — address and checkbox kept as typed, disabled (loop t25) — and the focus stays on the control used.
-      streetField().focus();
-      fireEvent.change(streetField(), { target: { value: '12 rue' } });
+      // A new draft asks a new answer: until it lands no answer is current for the payment, so the block is drawn pending — the
+      // checkbox kept as ticked, disabled (loop t25) — and the focus stays in the dialog. The address is the client record's
+      // (specs/resources/outside-booking-client-record.md rule 20): nothing is typed in the block any more.
+      invoiceBox().focus();
       // The draft changes on « Options »: back one step, the article's switch, then the recap again.
       fireEvent.click(screen.getByRole('button', { name: 'Précédent' }));
       const limonade = await screen.findByLabelText('Limonade');
@@ -134,13 +133,11 @@ const ROWS = [
       fireEvent.click(limonade);
       await goToStep('Récapitulatif');
       await waitFor(() => expect(paymentAnswers).toBe(2));
-      expect(streetField()).toBeDisabled();
-      expect(streetField()).toHaveValue('12 rue');
       expect(invoiceBox()).toBeDisabled();
+      expect(invoiceBox()).toBeChecked();
       await act(async () => { release(); });
       if (outcome.stays) {
-        await waitFor(() => expect(streetField()).toBeEnabled());
-        expect(streetField()).toHaveValue('12 rue');
+        await waitFor(() => expect(invoiceBox()).toBeEnabled());
         await offBody();
         expect(screen.getByRole('dialog').contains(document.activeElement)).toBe(true);
         return;
@@ -169,13 +166,13 @@ const ROWS = [
   },
   ...OUTCOMES.slice(1).map((outcome) => ({
     file: 'plugins/hourly-resources/BookingInvoiceBlock.jsx',
-    name: `the block alone: the address holds the focus and the answer is ${outcome.name}`,
+    name: `the block alone: the invoice box holds the focus and the answer is ${outcome.name}`,
     run: async () => {
       const props = {
-        qontoReady: true, offered: true, checked: true, onCheck: () => {}, billing: { street: '', postcode: '', city: '' }, onBilling: () => {}, showAddress: true, reserve: true,
+        qontoReady: true, offered: true, checked: true, onCheck: () => {}, reserve: true,
       };
       const { rerender } = render(<BookingInvoiceBlock {...props} />);
-      streetField().focus();
+      invoiceBox().focus();
       const answered = {
         ...props,
         offered: false,

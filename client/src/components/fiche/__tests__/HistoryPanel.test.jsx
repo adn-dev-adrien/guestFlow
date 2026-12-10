@@ -1,7 +1,7 @@
 import React from 'react';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import HistoryPanel from '../HistoryPanel';
+import HistoryPanel from '../../HistoryPanel';
 
 // specs/reservations/reservation-history-granular-diff.md §6 — le panneau n'est qu'un afficheur : le serveur
 // envoie des lignes prêtes à imprimer, on vérifie le regroupement et les états vides / chargement.

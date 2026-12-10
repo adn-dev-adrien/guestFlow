@@ -252,14 +252,11 @@ export function FinanceCard({
                 offered={invoice.later || Boolean(invoice.outcome)}
                 checked={false}
                 onCheck={() => {}}
-                billing={values.billing}
-                onBilling={(next) => patch({ billing: next })}
                 addressAsked={Boolean(invoice.outcome && invoice.outcome.code === 'QONTO_NEEDS_ADDRESS')}
                 cardDay={dayMonth(booking.payment && booking.payment.paidAt)}
                 onIssue={invoice.issue}
                 onAttach={invoice.attach}
                 onPickTransaction={invoice.pickTransaction}
-                showAddress={!values.client}
                 busy={invoice.busy}
               />
             </Box>

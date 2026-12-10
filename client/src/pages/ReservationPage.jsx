@@ -55,7 +55,7 @@ import Slot, { Contribution } from '../plugins/sdk/Slot';
 import { useSlot } from '../plugins/sdk/useSlot';
 import useDepartureFromMinNights from '../hooks/useDepartureFromMinNights';
 import useComposedOptionDefaults from '../hooks/useComposedOptionDefaults';
-import HistoryPanel from '../components/fiche/HistoryPanel';
+import HistoryPanel from '../components/HistoryPanel';
 import TermsAcceptanceLine, { ActivityTermsAcceptanceLines } from '../components/reservation/TermsAcceptanceLine';
 import usePlatforms from '../hooks/usePlatforms';
 import { formatPlatformLabel } from '../constants/platforms';

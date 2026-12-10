@@ -18,7 +18,8 @@ const { farDay } = require('../../../tests/farYearFixture');
 
 const DDL = `
   CREATE TABLE properties (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT);
-  CREATE TABLE clients (id INTEGER PRIMARY KEY AUTOINCREMENT, firstName TEXT, lastName TEXT);
+  CREATE TABLE clients (id INTEGER PRIMARY KEY AUTOINCREMENT, firstName TEXT, lastName TEXT, email TEXT);
+  INSERT INTO clients (id, firstName, lastName, email) VALUES (900, 'Alex', 'Passant', 'alex.passant@example.test');
   CREATE TABLE resources (
     id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, quantity INTEGER DEFAULT 1, price REAL DEFAULT 0,
     priceType TEXT DEFAULT 'per_stay', turnoverMinutes INTEGER DEFAULT 0, minimumUsageMinutes INTEGER DEFAULT 0,
@@ -61,7 +62,7 @@ function seed(overrides = {}) {
 }
 
 const draft = (resourceId, startTime, endTime, extra = {}) => ({
-  resourceId, date: farDay(), startTime, endTime, ...extra,
+  resourceId, date: farDay(), startTime, endTime, clientId: 900, ...extra,
 });
 const rowCount = (db) => db.prepare('SELECT COUNT(*) AS n FROM resource_bookings').get().n;
 
@@ -150,7 +151,7 @@ test('rules 4, 5 — the refusals of the commit, from the same checks', () => {
   assert.equal(model.priceBooking(draft(999, '18:00', '19:00')).status, 404);
   assert.equal(model.priceBooking(draft(resourceId, '18:00', '19:00', { bookingId: 999 })).status, 404);
 
-  model.createBooking(draft(resourceId, '18:00', '20:00', { clientName: 'Alex' }));
+  model.createBooking(draft(resourceId, '18:00', '20:00', { clientId: 900 }));
   const full = model.priceBooking(draft(resourceId, '19:00', '21:00'));
   assert.deepEqual(full, { error: 'Créneau non disponible (capacité atteinte)', status: 409 });
   assert.equal(model.createBooking(draft(resourceId, '19:00', '21:00')).status, 409);
@@ -158,7 +159,7 @@ test('rules 4, 5 — the refusals of the commit, from the same checks', () => {
 
 test('rule 5 — editing a booking excludes the booking itself from the capacity check', () => {
   const { model, resourceId } = seed();
-  const created = model.createBooking(draft(resourceId, '18:00', '20:00', { clientName: 'Alex' }));
+  const created = model.createBooking(draft(resourceId, '18:00', '20:00', { clientId: 900 }));
   const out = model.priceBooking(draft(resourceId, '18:00', '20:00', { bookingId: created.id }));
   assert.equal(out.status, undefined);
   assert.equal(out.total, 70);
@@ -166,7 +167,7 @@ test('rule 5 — editing a booking excludes the booking itself from the capacity
 
 test('rule 1 — the preview writes nothing', () => {
   const { model, db, resourceId } = seed();
-  const created = model.createBooking(draft(resourceId, '10:00', '12:00', { clientName: 'Alex' }));
+  const created = model.createBooking(draft(resourceId, '10:00', '12:00', { clientId: 900 }));
   const before = JSON.stringify(db.prepare('SELECT * FROM resource_bookings').all());
   model.priceBooking(draft(resourceId, '18:00', '20:00'));
   model.priceBooking(draft(resourceId, '14:00', '16:00', { bookingId: created.id, propertyId: 2 }));
@@ -186,7 +187,7 @@ test('rule 2 — the commit stores exactly the previewed total, case by case', (
   for (const [resource, start, end, extra] of cases) {
     const { model, db, resourceId } = seed(resource);
     const previewed = model.priceBooking(draft(resourceId, start, end, extra));
-    const created = model.createBooking(draft(resourceId, start, end, { ...extra, clientName: 'Alex' }));
+    const created = model.createBooking(draft(resourceId, start, end, { ...extra, clientId: 900 }));
     const stored = db.prepare('SELECT totalPrice FROM resource_bookings WHERE id = ?').get(created.id).totalPrice;
     assert.equal(stored, previewed.total, `${start}-${end} ${JSON.stringify(resource)}`);
     assert.equal(created.totalPrice, previewed.total);
@@ -208,7 +209,7 @@ test('rule 15 — a differing displayed total is warned about, the stored price 
 
 test('rule 15 — the edit answers the same way', () => {
   const { model, resourceId } = seed();
-  const created = model.createBooking(draft(resourceId, '10:00', '12:00', { clientName: 'Alex' }));
+  const created = model.createBooking(draft(resourceId, '10:00', '12:00', { clientId: 900 }));
   const edited = model.update(created.id, { startTime: '18:00', endTime: '20:00', displayedTotal: 60 });
   assert.equal(edited.totalPrice, 70);
   assert.equal(edited.warning.code, 'BOOKING_TOTAL_DIFFERED');

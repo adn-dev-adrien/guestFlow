@@ -24,9 +24,10 @@ migrations.bookingsV6(db);
 const resourceId = Number(db.prepare(`INSERT INTO resources (name, quantity, price, priceType, slotDuration, openTime, closeTime,
   showsPlanningCard, hourlyEveningStart, hourlyEveningRate, hourlyExternalDayRate, hourlyExternalEveningRate)
   VALUES ('Bain fictif', 3, 25, 'per_hour', 30, '10:00', '22:00', 1, '19:00', 35, 50, 70)`).run().lastInsertRowid);
+const clientId = Number(db.prepare("INSERT INTO clients (firstName, lastName, email) VALUES ('Ana', 'Lune', 'ana.lune@example.test')").run().lastInsertRowid);
 const DAY = farDay(0, Y);
 const draft = (extra = {}) => ({ resourceId, date: DAY, startTime: '18:00', endTime: '20:00', ...extra });
-const book = (extra = {}) => Number(model.createBooking({ ...draft(), clientName: 'Ana Lune', ...extra }).id);
+const book = (extra = {}) => Number(model.createBooking({ ...draft(), clientId, ...extra }).id);
 const card = (cents) => [{ method: 'card', amountCents: cents, internal: false }];
 const salesOf = () => model.standaloneSales({ from: `${Y}-01-01`, to: `${Y}-12-31` });
 const subject = () => db.prepare("UPDATE vat_periods SET regime = 'subject', rate = 10, legalMention = NULL").run();
@@ -36,7 +37,7 @@ test('rule 5 — a walk-in guest takes the setting; a booking on a stay its stay
   setting = 20;
   assert.equal(model.priceBooking(draft()).vat.rate, 20);
   // A stay-linked row is a stored one (rule 46: no write links a booking to a stay any more).
-  const onStay = Number(model.createBooking({ ...draft({ startTime: '10:00', endTime: '11:00' }), clientName: 'X' }).id);
+  const onStay = Number(model.createBooking({ ...draft({ startTime: '10:00', endTime: '11:00' }), clientId }).id);
   db.prepare('UPDATE resource_bookings SET reservationId = 101 WHERE id = ?').run(onStay);
   assert.equal(model.priceBooking(draft({ startTime: '10:00', endTime: '11:00', bookingId: onStay })).vat.rate, 10);
   setting = 10;

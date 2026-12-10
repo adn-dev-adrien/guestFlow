@@ -1,11 +1,11 @@
 import React from 'react';
 import { Box, Button, Card, CardContent, Typography } from '@mui/material';
-import LoadingState from '../LoadingState';
-import EmptyState from '../EmptyState';
-import { displayDateTime } from '../../utils/formatters';
+import LoadingState from './LoadingState';
+import EmptyState from './EmptyState';
+import { displayDateTime } from '../utils/formatters';
 
 /**
- * « Historique des modifications » card of a booking fiche (reservation fiche, session fiche).
+ * « Historique des modifications » of a record — a booking fiche (reservation, session) or a client (specs/resources/outside-booking-client-record.md rule 19).
  *
  * Pure renderer: the server ships ready-to-print rows
  * (`{ field, group, label, kind: 'added'|'removed'|'changed', fromText, toText }`) split into
@@ -13,10 +13,13 @@ import { displayDateTime } from '../../utils/formatters';
  * See specs/reservations/reservation-history-granular-diff.md.
  *
  * Props:
- * - entries: array of `{ id, eventType, createdAt, changes, derived }`
+ * - entries: array of `{ id, eventType, createdAt, changes, derived?, title?, source? }` — `title` replaces the event-type title, `source` is the origin line under it
  * - loading: boolean — a fetch is in flight
  * - open: boolean — body visible
  * - onToggle: () => void — « Voir / Masquer historique »
+ * - title?: string — heading of the panel (default « Historique des modifications »)
+ * - emptyText?: string — what an empty history says (default « Aucun historique disponible. »)
+ * - variant?: 'card' | 'inline' — `card` (fiches) frames the panel; `inline` (inside a dialog) leaves the frame to the dialog
  */
 
 // Title of an entry, per event type. Anything unknown reads « Modification » (the historical
@@ -101,17 +104,23 @@ function HistoryEntry({ entry }) {
   const changes = Array.isArray(entry.changes) ? entry.changes : [];
   const derived = Array.isArray(entry.derived) ? entry.derived : [];
   const emptyText = entry.eventType === 'create' ? 'Réservation créée' : 'Mise à jour sans changement détecté';
+  const title = entry.title || HISTORY_EVENT_TITLES[entry.eventType] || 'Modification';
 
   return (
     <Box sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 1, px: 1, py: 0.75, bgcolor: 'grey.50' }}>
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1 }}>
         <Typography variant="caption" sx={{ fontWeight: 700 }}>
-          {HISTORY_EVENT_TITLES[entry.eventType] || 'Modification'}
+          {title}
         </Typography>
         <Typography variant="caption" color="text.secondary">
           {formatHistoryDate(entry.createdAt)}
         </Typography>
       </Box>
+      {entry.source && (
+        <Typography variant="caption" color="text.secondary" sx={{ display: 'block', overflowWrap: 'anywhere' }}>
+          {entry.source}
+        </Typography>
+      )}
 
       <Box sx={{ mt: 0.5 }}>
         {changes.length === 0 ? (
@@ -131,25 +140,31 @@ function HistoryEntry({ entry }) {
   );
 }
 
-export default function HistoryPanel({ entries = [], loading = false, open = false, onToggle }) {
+export default function HistoryPanel({
+  entries = [], loading = false, open = false, onToggle, title = 'Historique des modifications', emptyText = 'Aucun historique disponible.', variant = 'card',
+}) {
+  const body = (
+    <>
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+        <Typography variant="sectionHeader">{title}</Typography>
+        <Button size="small" variant="outlined" onClick={onToggle}>
+          {open ? 'Masquer historique' : 'Voir historique'}
+        </Button>
+      </Box>
+
+      {open && (
+        <Box sx={{ mt: 1.5, display: 'flex', flexDirection: 'column', gap: 0.75 }}>
+          {loading && <LoadingState py={2} />}
+          {!loading && entries.length === 0 && <EmptyState message={emptyText} py={2} />}
+          {!loading && entries.map((entry) => <HistoryEntry key={entry.id} entry={entry} />)}
+        </Box>
+      )}
+    </>
+  );
+  if (variant === 'inline') return <Box>{body}</Box>;
   return (
     <Card variant="outlined" sx={{ bgcolor: 'background.paper' }}>
-      <CardContent sx={{ py: 1.25, px: { xs: 1, sm: 2 } }}>
-        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
-          <Typography variant="sectionHeader">Historique des modifications</Typography>
-          <Button size="small" variant="outlined" onClick={onToggle}>
-            {open ? 'Masquer historique' : 'Voir historique'}
-          </Button>
-        </Box>
-
-        {open && (
-          <Box sx={{ mt: 1.5, display: 'flex', flexDirection: 'column', gap: 0.75 }}>
-            {loading && <LoadingState py={2} />}
-            {!loading && entries.length === 0 && <EmptyState message="Aucun historique disponible." py={2} />}
-            {!loading && entries.map((entry) => <HistoryEntry key={entry.id} entry={entry} />)}
-          </Box>
-        )}
-      </CardContent>
+      <CardContent sx={{ py: 1.25, px: { xs: 1, sm: 2 } }}>{body}</CardContent>
     </Card>
   );
 }

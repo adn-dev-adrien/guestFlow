@@ -73,7 +73,7 @@ for (const [slug, period] of KINDS) {
           if (step === 'release') s.offerOfBath.offer.release('other-visitor');
           if (step === 'lapse') lapseHold(use.holdRef);
           if (step === 'book') {
-            const taken = s.offerOfBath.bookings.createBooking({ resourceId: s.ids.bath, date: DAY, ...nextBlock, clientName: 'X', clientPhone: null, notes: '' });
+            const taken = s.offerOfBath.bookings.createBooking({ resourceId: s.ids.bath, date: DAY, ...nextBlock, clientId: s.ids.client, notes: '' });
             assert.ok(taken.id, JSON.stringify(taken));
           }
         }

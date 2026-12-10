@@ -20,6 +20,7 @@
  */
 
 const sdk = require('../sdk');
+const { isValidEmailAddress } = sdk.coreModule('emailAddress');
 const rules = require('./voucherRules');
 const campaignRules = require('./campaignRules');
 const { useFacts } = require('./useFacts');
@@ -31,7 +32,6 @@ const { peopleText } = require('./contentsText');
 const { EXTRA_PERSON_LABEL } = rules;
 const HOLD_MINUTES = 15;
 const MAX_SPAN_DAYS = 62;
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const PHONE = /^[0-9+().\s-]{6,30}$/;
 const MAX_PEOPLE = 100;
 const START = /^(\d{4}-\d{2}-\d{2})T(?:[01]\d|2[0-3]):[0-5]\d$/;
@@ -495,7 +495,10 @@ function createUseService({
   });
 
   function bookingRequest(voucher, use, composed, { holdRef = null, channel = 'mon-bain', onlyPrepaid = false, linkId = null } = {}) {
-    const customer = { name: use.name || 'Bénéficiaire du bon cadeau', email: use.email, phone: use.phone };
+    // The recipient as typed (first and last name apart); without a name, the fallback is a name for a new record only — it never renames a client already known.
+    const customer = {
+      name: use.name || 'Bénéficiaire du bon cadeau', nameIsFallback: !use.name, firstName: use.firstName || '', lastName: use.lastName || '', email: use.email, phone: use.phone, language: use.language === 'en' ? 'en' : 'fr',
+    };
     return {
       resourceId: use.resourceId,
       date: use.date,
@@ -716,7 +719,7 @@ function createUseService({
     const { voucher, contents } = found;
     const email = typeof request.email === 'string' ? request.email.trim() : '';
     const phone = typeof request.phone === 'string' ? request.phone.trim() : '';
-    if (!EMAIL.test(email) || email.length > 254) return refuse('EMAIL_INVALID', 'Adresse e-mail invalide.');
+    if (!isValidEmailAddress(email)) return refuse('EMAIL_INVALID', 'Adresse e-mail invalide.');
     if (!PHONE.test(phone)) return refuse('PHONE_INVALID', 'Numéro de téléphone invalide.');
     const text = (value) => (typeof value === 'string' ? value.trim().slice(0, 80) : '');
     const given = text(request.firstName) || text(request.lastName) ? `${text(request.firstName)} ${text(request.lastName)}`.trim() : text(request.name);
@@ -749,6 +752,8 @@ function createUseService({
       endTime: composed.endTime,
       extraMinutes: Number(asInt(request.extraMinutes)) || 0,
       addOns: composed.lines.slice(contents.options.length + contents.addOns.length, contents.options.length + contents.addOns.length + composed.boughtCount).map((l) => ({ articleRef: l.articleRef, qty: l.quantity })),
+      firstName: text(request.firstName),
+      lastName: text(request.lastName),
       name: given || [voucher.recipientFirstName, voucher.recipientLastName].filter(Boolean).join(' '),
       people,
       recap: composed.view,

@@ -11,6 +11,7 @@ router.post('/cleanup-orphans', controller.cleanupOrphans);
 router.get('/cleanup-orphans/preview', controller.cleanupOrphansPreview);
 router.post('/cleanup-orphans/delete', controller.cleanupOrphansDelete);
 router.get('/:id', controller.getOne);
+router.get('/:id/history', controller.history);
 router.get('/:id/delete-impact', controller.getDeleteImpact);
 router.post('/', controller.create);
 router.put('/:id', controller.update);

@@ -313,6 +313,12 @@ const vouchersMailGaveUp = (db) => {
   }
 };
 
+// specs/resources/outside-booking-client-record.md rule 11 — the first and the last name of a use as the recipient typed them, so the client record made for the session keeps them apart. Empty for every existing use (the one `name` is split).
+const usesNames = (db) => {
+  addColumn(db, 'gift_voucher_uses', 'firstName', "TEXT NOT NULL DEFAULT ''");
+  addColumn(db, 'gift_voucher_uses', 'lastName', "TEXT NOT NULL DEFAULT ''");
+};
+
 /** Delete-and-hide-finished spec rule 4 — a deleted voucher keeps its row: two columns say when and by whom, both null for every voucher issued before. */
 const vouchersDeleted = (db) => {
   addColumn(db, 'gift_vouchers', 'deletedAt', 'TEXT');
@@ -371,6 +377,7 @@ const MIGRATIONS = Object.freeze([
   { name: 'gift_vouchers_deleted_v1', up: vouchersDeleted },
   { name: 'gift_vouchers_weekend_window_v8', up: vouchersWeekendWindow },
   { name: 'gift_vouchers_invoice_v9', up: vouchersInvoice },
+  { name: 'gift_voucher_uses_names_v10', up: usesNames },
 ]);
 
 module.exports = { MIGRATIONS, TABLES: Object.freeze([...TABLES, 'gift_voucher_campaigns', 'gift_voucher_visuals', 'gift_voucher_visual_versions', 'gift_voucher_refunds', 'gift_voucher_uses', 'gift_voucher_unused']) };

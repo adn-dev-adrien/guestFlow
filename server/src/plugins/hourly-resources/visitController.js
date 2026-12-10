@@ -30,7 +30,6 @@ const sessionAdjust = require('./sessionAdjust');
 
 const ONLINE_CHECK_TIMEOUT_MS = 5000;
 const ADMIN_ONLY = 'Remboursement : réservé à l’administrateur.';
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const LINK_REFUSALS = Object.freeze({
   PROVIDER_NOT_READY: 'Aucun moyen de paiement en ligne n’est connecté.',
   NOTHING_DUE: 'Rien à encaisser.',
@@ -130,7 +129,6 @@ function createVisitController({
   function draftRefusal(body) {
     if (body.extras !== undefined && (!Array.isArray(body.extras) || body.extras.some((extra) => !isPlainObject(extra)))) return 'Articles invalides.';
     if (body.sessionOffered !== undefined && typeof body.sessionOffered !== 'boolean') return 'Offrir : oui ou non.';
-    if (body.customer !== undefined && body.customer !== null && !isPlainObject(body.customer)) return 'Client invalide.';
     if (body.deferComplementToEnd !== undefined && typeof body.deferComplementToEnd !== 'boolean') return 'Report en fin de séance : oui ou non.';
     return null;
   }
@@ -171,14 +169,9 @@ function createVisitController({
     if (body.invoice !== undefined && typeof body.invoice !== 'boolean') return res.status(400).json({ error: 'Facture : oui ou non.', code: 'INVALID_PAYLOAD' });
     const closed = writeRefusal(row, req);
     if (closed) return fail(res, closed);
-    // Loop t1 AV-3 (reception rule 17) — the invoice and its billing address are the administrator's.
-    if (isReceptionOnly(req.user) && (body.invoice === true || body.billing !== undefined)) return res.status(403).json({ error: 'Facture : réservée à l’administrateur.', code: 'ADMIN_ONLY' });
-    // Loop t1 AV-4 (rule 21) — the billing address is written with the commit, in its transaction: a refused commit (a stale version) writes neither.
+    // Loop t1 AV-3 (reception rule 17) — the invoice is the administrator's.
+    if (isReceptionOnly(req.user) && body.invoice === true) return res.status(403).json({ error: 'Facture : réservée à l’administrateur.', code: 'ADMIN_ONLY' });
     const result = visits().inTransaction((stop) => {
-      if (body.billing !== undefined) {
-        const stored = bookings().recordArrivalBilling(row.id, body.billing);
-        if (stored && stored.error) stop(stored);
-      }
       const committed = visits().commit(row, body, { actor: actorOf(req) });
       if (committed && committed.error) stop(committed);
       return committed;
@@ -365,23 +358,19 @@ function createVisitController({
   async function mintLink(req, res) {
     const { row, refusal } = bookingOf(req);
     if (refusal) return fail(res, refusal);
-    const body = isPlainObject(req.body) ? req.body : {};
-    if (body.email !== undefined && body.email !== null && typeof body.email !== 'string') return res.status(400).json({ error: 'Adresse e-mail invalide.', code: 'EMAIL_INVALID' });
     const closed = writeRefusal(row, req);
     if (closed) return fail(res, closed);
-    const typed = typeof body.email === 'string' ? body.email.trim() : '';
-    if (typed && !EMAIL.test(typed)) return res.status(400).json({ error: 'Adresse e-mail invalide.', code: 'EMAIL_INVALID' });
     // Refused before anything is written: the reasons the link block already shows (rule 39). A view that cannot be read is answered as such,
     // never as a 500 (end review R3-16).
     const viewed = visits().view(row, { reception: isReceptionOnly(req.user) });
     if (viewed.status !== 200) return res.status(viewed.status).json(viewed.body);
     const block = viewed.body.paymentLink || { reason: 'NOTHING_DUE' };
-    const reason = block.reason === 'NO_EMAIL' && typed ? null : block.reason;
+    const reason = block.reason;
     if (reason) return res.status(409).json({ error: LINK_REFUSALS[reason], code: reason });
-    const saleId = visits().inTransaction((stop) => visits().ensureDocument(row, { actor: actorOf(req), stop, draft: { customer: { email: body.email || undefined } } }));
+    const saleId = visits().inTransaction((stop) => visits().ensureDocument(row, { actor: actorOf(req), stop }));
     if (saleId && saleId.error) return fail(res, saleId);
     if (!saleId) return res.status(409).json({ error: 'Rien à encaisser.', code: 'NOTHING_DUE' });
-    const minted = await sdk.coreModule('standaloneSaleLinks').mint(saleId, { email: body.email || null });
+    const minted = await sdk.coreModule('standaloneSaleLinks').mint(saleId, { email: null });
     if (minted.status !== 200) return res.status(minted.status).json(minted.body);
     return sendView(res, row, req, { link: minted.link });
   }

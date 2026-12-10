@@ -12,7 +12,7 @@ import {
 } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
 import {
-  ClientDialog, ClientPickerField, ClientSectionCard, DateField, EMPTY_CLIENT, FicheSectionCard, FormDialog, MiniPlanningStrip, QuantityField, StatusBadge, api, displayDateLong,
+  ClientDialog, ClientPickerField, ClientSectionCard, DateField, EMPTY_CLIENT, FicheSectionCard, LanguageBadge, MiniPlanningStrip, OriginBadge, QuantityField, StatusBadge, api, displayDateLong,
   resolveDuplicateClient, useAppDialogs,
 } from '../sdk';
 import { countLabel } from './equipmentWords';
@@ -204,44 +204,60 @@ export function SeanceCard({ form, resource, editable }) {
   );
 }
 
-// « Marie Dupont » → { firstName: 'Marie', lastName: 'Dupont' }: what a visitor's typed name gives the new-client dialog to start from.
-const namePartsOf = (name) => {
-  const [first = '', ...rest] = String(name || '').trim().split(/\s+/);
-  return { firstName: first, lastName: rest.join(' ') };
-};
-
-export function ClientCard({ form, fiche, editable, isNew }) {
+// specs/resources/outside-booking-client-record.md rules 5-8 — the « Client » card of a session is the stay's: the same chip, the same actions, the same badges
+// (language, origin), « Hors séjour » in addition. A client picked without an e-mail is allowed and says so; the dialog asks for it and takes the focus on it.
+export function ClientCard({
+  form, fiche, editable, isNew, error = null, onClientChange = () => {},
+}) {
   const { values, patch, settle, clients } = form;
   const { confirm } = useAppDialogs();
   const [searchOpen, setSearchOpen] = useState(false);
-  const [visitorDialog, setVisitorDialog] = useState(null);
   const [clientDialog, setClientDialog] = useState(null);
   const [clientDraft, setClientDraft] = useState(EMPTY_CLIENT);
-  const visitorName = values.clientName.trim();
+  const [focusEmail, setFocusEmail] = useState(false);
+  // The full record of the client on the card: the picker lists only names, the badges and the missing e-mail are read from here.
+  // Keyed by the client it was read for: the previous client's badges never show while the new record is fetched.
+  const [fetched, setFetched] = useState({ id: null, data: null });
+  const clientId = values.client ? values.client.id : null;
+  const record = clientId && fetched.id === clientId ? fetched.data : null;
+  const setRecord = (data) => setFetched({ id: clientId, data });
+  useEffect(() => {
+    if (!clientId) return undefined;
+    let current = true;
+    api.getClient(clientId).then((found) => { if (current) setFetched({ id: clientId, data: found || null }); }).catch(() => {});
+    return () => { current = false; };
+  }, [clientId]);
   const pending = values.pendingClient;
-  const shown = values.client || (pending ? { firstName: pending.firstName, lastName: pending.lastName } : null) || (visitorName ? { firstName: visitorName, lastName: '' } : null);
+  const shown = values.client || (pending ? { firstName: pending.firstName, lastName: pending.lastName } : null);
   const terms = fiche ? fiche.terms : [];
+  const known = pending || record;
+  const emailMissing = Boolean(known) && !String(known.email || '').trim();
+  const language = known ? known.emailLanguage : null;
+  const origin = fiche && fiche.client ? fiche.client.originLabel : null;
 
+  // Rule 8 — a client picked without an e-mail opens his dialog at once, on the e-mail field.
   const pick = (client) => {
-    patch({
-      client: { id: client.id, firstName: client.firstName, lastName: client.lastName }, pendingClient: null, clientName: '', clientPhone: '',
-    });
+    patch({ client: { id: client.id, firstName: client.firstName, lastName: client.lastName }, pendingClient: null });
+    onClientChange();
     setSearchOpen(false);
+    api.getClient(client.id).then((found) => {
+      if (!found) return;
+      setFetched({ id: client.id, data: found });
+      if (!String(found.email || '').trim()) openClientDialog('edit', found, true);
+    }).catch(() => {});
   };
-  const openClientDialog = (mode, initial) => {
+  const openClientDialog = (mode, initial, focusEmail = false) => {
     setClientDraft({ ...EMPTY_CLIENT, ...initial });
+    setFocusEmail(focusEmail);
     setClientDialog(mode);
   };
-  // « Nouveau client » on a booking made for a visitor without a record starts from the name and the phone typed.
-  const openCreate = () => openClientDialog('create', visitorName || values.clientPhone ? { ...namePartsOf(visitorName), phone: values.clientPhone } : {});
+  const openCreate = () => openClientDialog('create', {});
   const openEdit = () => {
     if (values.client) {
-      openClientDialog('edit', { firstName: values.client.firstName, lastName: values.client.lastName });
-      api.getClient(values.client.id).then((record) => { if (record) setClientDraft({ ...EMPTY_CLIENT, ...record }); }).catch(() => {});
+      openClientDialog('edit', record || { id: values.client.id, firstName: values.client.firstName, lastName: values.client.lastName }, emailMissing);
+      api.getClient(values.client.id).then((found) => { if (found) setClientDraft({ ...EMPTY_CLIENT, ...found }); }).catch(() => {});
     } else if (pending) {
-      openClientDialog('edit', pending);
-    } else {
-      setVisitorDialog({ name: values.clientName, phone: values.clientPhone });
+      openClientDialog('edit', pending, emailMissing);
     }
   };
   const closeClientDialog = () => { setClientDialog(null); setClientDraft(EMPTY_CLIENT); };
@@ -250,8 +266,10 @@ export function ClientCard({ form, fiche, editable, isNew }) {
   const submitClient = async (payload) => {
     if (clientDialog === 'edit' && values.client) {
       const updated = await api.updateClient(values.client.id, payload);
-      const record = updated && updated.id ? updated : payload;
-      settle({ client: { id: values.client.id, firstName: record.firstName, lastName: record.lastName } });
+      const stored = updated && updated.id ? updated : payload;
+      settle({ client: { id: values.client.id, firstName: stored.firstName, lastName: stored.lastName } });
+      setRecord(stored);
+      onClientChange();
       closeClientDialog();
       return;
     }
@@ -265,21 +283,14 @@ export function ClientCard({ form, fiche, editable, isNew }) {
     if (resolved.existing) {
       pick(resolved.existing);
     } else if (isNew) {
-      patch({
-        pendingClient: resolved.payload, client: null, clientName: '', clientPhone: '',
-      });
+      patch({ pendingClient: resolved.payload, client: null });
+      onClientChange();
       setSearchOpen(false);
     } else {
       pick(await api.createClient(resolved.payload));
     }
     closeClientDialog();
   };
-  const submitVisitor = () => {
-    patch({ client: null, clientName: visitorDialog.name.trim(), clientPhone: visitorDialog.phone.trim() });
-    setSearchOpen(false);
-    setVisitorDialog(null);
-  };
-  const phone = values.client ? (fiche && fiche.client && fiche.client.phone) : (pending ? pending.phone : values.clientPhone);
   return (
     <>
       <ClientSectionCard
@@ -303,12 +314,15 @@ export function ClientCard({ form, fiche, editable, isNew }) {
         )}
         badges={(
           <>
+            {shown && language && <LanguageBadge lang={language} origin="fiche client — tous les e-mails partent dans cette langue" />}
+            <OriginBadge label={origin} />
             <StatusBadge status="info" label="Hors séjour" />
-            {phone && <Typography variant="body2" color="text.secondary">{phone}</Typography>}
+            {shown && emailMissing && <StatusBadge status="warning" label="E-mail manquant" />}
           </>
         )}
-        footer={terms.length > 0 ? (
-          <Box>
+        footer={(terms.length > 0 || error) ? (
+          <Box sx={{ display: 'grid', gap: 1 }}>
+            {error && <Alert severity="error" role="alert">{error}</Alert>}
             {terms.map((accepted) => (
               <Typography key={`${accepted.activity}-${accepted.version}`} variant="caption" color="text.secondary" sx={{ display: 'block', overflowWrap: 'anywhere' }}>
                 {`${accepted.activityLabel} · version ${accepted.version} · ${when(accepted.acceptedAt)} · ${accepted.channelLabel}`}
@@ -317,22 +331,16 @@ export function ClientCard({ form, fiche, editable, isNew }) {
           </Box>
         ) : null}
       />
-      <ClientDialog open={Boolean(clientDialog)} mode={clientDialog || 'create'} form={clientDraft} setForm={setClientDraft} onClose={closeClientDialog} onSubmit={submitClient} />
-      <FormDialog
-        open={Boolean(visitorDialog)}
-        onClose={() => setVisitorDialog(null)}
-        title="Modifier le client"
-        onSubmit={submitVisitor}
-        submitDisabled={!visitorDialog || !visitorDialog.name.trim()}
-        submitLabel="Valider"
-      >
-        {visitorDialog && (
-          <Stack spacing={2}>
-            <TextField label="Nom du client *" value={visitorDialog.name} onChange={(e) => setVisitorDialog({ ...visitorDialog, name: e.target.value })} fullWidth autoFocus />
-            <TextField label="Téléphone" value={visitorDialog.phone} onChange={(e) => setVisitorDialog({ ...visitorDialog, phone: e.target.value })} fullWidth />
-          </Stack>
-        )}
-      </FormDialog>
+      <ClientDialog
+        open={Boolean(clientDialog)}
+        mode={clientDialog || 'create'}
+        form={clientDraft}
+        setForm={setClientDraft}
+        onClose={closeClientDialog}
+        onSubmit={submitClient}
+        emailRequired
+        autoFocusEmail={clientDialog === 'edit' && focusEmail}
+      />
     </>
   );
 }

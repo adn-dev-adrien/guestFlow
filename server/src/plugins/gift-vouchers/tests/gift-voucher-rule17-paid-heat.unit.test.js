@@ -42,8 +42,8 @@ test('rule 31 — control: the second hour taken by another booking after the ho
   const [h, m] = second.startTime.split(':').map(Number);
   const hourStart = `${String(h + 1).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
   const hourEnd = `${String(h + 2).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
-  s.db.prepare(`INSERT INTO resource_bookings (resourceId, clientName, date, startTime, endTime, totalPrice, paid) VALUES (?, 'Autre', ?, ?, ?, 0, 0)`)
-    .run(s.ids.bath, f.TUESDAY, hourStart, hourEnd);
+  s.db.prepare(`INSERT INTO resource_bookings (resourceId, clientId, date, startTime, endTime, totalPrice, paid) VALUES (?, ?, ?, ?, ?, 0, 0)`)
+    .run(s.ids.bath, s.ids.client, f.TUESDAY, hourStart, hourEnd);
   const out = s.api.useService.paid({ ref: use.id, linkId: use.linkId, amountCents: use.dueCents });
   assert.equal(s.db.prepare('SELECT state FROM gift_voucher_uses WHERE id = ?').get(use.id).state, 'refund_owed', JSON.stringify(out));
 });

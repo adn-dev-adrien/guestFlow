@@ -15,7 +15,9 @@ const PARSE_ERROR_HELPER = 'Analyse impossible';
  * the address — and the SERVER turns it into clean field values (specs/clients/client-contact-smart-input.md).
  * Nothing is parsed here: the component only ships the raw string and renders what comes back.
  */
-export default function ClientFormFields({ form, setForm, cityOptions, emailError = false, phoneError = false, autoFocusEmail = false }) {
+export default function ClientFormFields({
+  form, setForm, cityOptions, emailError = false, phoneError = false, autoFocusEmail = false, emailRequired = false,
+}) {
   // Free-text address draft. `null` means "show the four fields recomposed" — the draft only exists
   // while the user is editing the block, and is dropped again as soon as the server has parsed it.
   const [addressDraft, setAddressDraft] = useState(null);
@@ -112,7 +114,7 @@ export default function ClientFormFields({ form, setForm, cityOptions, emailErro
         />
       </FormRow>
       <DroppableTextField
-        label="Email"
+        label={emailRequired ? 'Email *' : 'Email'}
         type="email"
         value={form.email}
         onChange={(e) => setForm({ ...form, email: e.target.value })}
@@ -121,7 +123,7 @@ export default function ClientFormFields({ form, setForm, cityOptions, emailErro
         fullWidth
         autoFocus={autoFocusEmail}
         error={emailError || Boolean(parseFailed.email)}
-        helperText={parseFailed.email ? PARSE_ERROR_HELPER : (emailError ? 'Format email invalide' : '')}
+        helperText={parseFailed.email ? PARSE_ERROR_HELPER : (emailError ? 'Format email invalide' : (emailRequired ? 'Obligatoire pour une séance hors séjour' : ''))}
       />
       <DroppableTextField
         label="Téléphone"

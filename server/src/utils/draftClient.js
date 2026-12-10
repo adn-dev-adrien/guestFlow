@@ -21,7 +21,7 @@ class SaveRefused extends Error {
   }
 }
 
-function saveWithDraftClient({ db, clientsModel, body, run }) {
+function saveWithDraftClient({ db, clientsModel, body, run, source }) {
   const draft = body && !body.clientId && body.newClient && typeof body.newClient === 'object' ? cleanClientText(body.newClient) : null;
   if (!draft) return run(body);
   if (!asText(draft.lastName).trim() || !asText(draft.firstName).trim()) {
@@ -36,7 +36,7 @@ function saveWithDraftClient({ db, clientsModel, body, run }) {
   const { newClient, ...rest } = body;
   try {
     return db.transaction(() => {
-      const client = clientsModel.insert(draft);
+      const client = clientsModel.insert(draft, source ? { source } : undefined);
       const result = run({ ...rest, clientId: client.id });
       if (!result || result.status >= 300) throw new SaveRefused(result);
       return result;

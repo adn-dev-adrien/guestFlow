@@ -189,7 +189,7 @@ test('rule 5, 23 — a team booking from the planning declares its people (PEOPL
     controller[handler]({ body, params: {}, query: {}, user: { role: 'admin' } }, res);
   });
   const draft = {
-    resourceId: bath, date: fx.DAY, startTime: '16:00', endTime: '17:00', clientName: 'Équipe',
+    resourceId: bath, date: fx.DAY, startTime: '16:00', endTime: '17:00', clientId: fx.newClient(),
   };
   const missing = await call('create', draft);
   assert.deepEqual([missing.code, missing.body.code], [400, 'PEOPLE_REQUIRED']);
@@ -215,7 +215,7 @@ test('rule 22 — the planning card shows the equipment to hand out: the whole p
 
 function bookForPlain() {
   const created = fx.bookings.createBooking({
-    resourceId: plain, date: fx.DAY, startTime: '18:00', endTime: '19:00', clientName: 'Sans article', people: 3,
+    resourceId: plain, date: fx.DAY, startTime: '18:00', endTime: '19:00', clientId: fx.newClient(), people: 3,
   });
   return created.id;
 }

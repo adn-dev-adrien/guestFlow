@@ -22,6 +22,7 @@ const {
   buildIcalCreationHistoryChanges,
 } = require('../utils/icalParser');
 const icalDateDriftModel = require('./icalDateDriftModel');
+const clientHistory = require('../utils/clientHistory');
 const platformsModel = require('./platformsModel');
 const { DEFAULT_PAYOUT_DUE_DAYS } = require('../utils/platformPayout');
 const { addDaysToIsoDate } = require('../utils/devisHelpers');
@@ -113,11 +114,17 @@ function createPropertyIcalModel(database, { fetchTimeoutMs = FETCH_TIMEOUT_MS, 
   // specs/platforms/ical-import-hardening.md rule 1 — a stay whose summary names nobody gets a placeholder client of
   // its own. One shared placeholder per feed (« Closed Not available » behind every Booking stay) meant
   // that writing a guest onto one fiche wrote it onto all of them.
+  // Rule 17 of specs/resources/outside-booking-client-record.md — the placeholder client's creation leaves its line in the history, origin « Calendrier iCal ».
+  const ICAL_SOURCE = { type: 'label', label: 'Calendrier iCal' };
+  const insertIcalClient = (lastName, firstName) => {
+    const id = Number(database.prepare("INSERT INTO clients (lastName, firstName, notes) VALUES (?, ?, '')").run(lastName, firstName).lastInsertRowid);
+    clientHistory.record(database, id, null, database.prepare('SELECT * FROM clients WHERE id = ?').get(id), 'create', ICAL_SOURCE);
+    return id;
+  };
   function getOrCreateIcalClient(guestName, platformLabel) {
     const { firstName, lastName } = resolveIcalClientIdentity(guestName, platformLabel);
     if (guestName?.isFallback) {
-      return Number(database.prepare("INSERT INTO clients (lastName, firstName, notes) VALUES (?, ?, '')")
-        .run(lastName, firstName).lastInsertRowid);
+      return insertIcalClient(lastName, firstName);
     }
     const existing = database.prepare(`
       SELECT id FROM clients
@@ -127,11 +134,7 @@ function createPropertyIcalModel(database, { fetchTimeoutMs = FETCH_TIMEOUT_MS, 
     `).get(firstName, lastName);
     if (existing) return Number(existing.id);
 
-    const result = database.prepare(`
-      INSERT INTO clients (lastName, firstName, notes)
-      VALUES (?, ?, '')
-    `).run(lastName, firstName);
-    return Number(result.lastInsertRowid);
+    return insertIcalClient(lastName, firstName);
   }
 
   function addReservationHistoryEntry(reservationId, eventType, changes) {
@@ -342,6 +345,8 @@ function createPropertyIcalModel(database, { fetchTimeoutMs = FETCH_TIMEOUT_MS, 
       observation.promise.catch(() => {});
       return observation;
     },
+
+    getOrCreateIcalClient,
 
     syncSource(source, { prefetched = null } = {}) {
       return (async () => {

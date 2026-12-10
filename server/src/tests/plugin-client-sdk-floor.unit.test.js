@@ -55,6 +55,8 @@ const CLIENT_EXPORTS = [
   // specs/resources/outside-booking-fiche-page.md rules 31, 35 — the arrival SAS wizard's shared parts, used by the stay SAS and the session SAS.
   { names: ['SasWizardShell', 'SasStepBody', 'SasSettlementButtons', 'SasToggleList', 'SasToggleRow', 'SasRecapFrame'], sdk: '2.53.0' },
   { names: ['SasAnswerButtons', 'SasIntroDateRow', 'SasQtyRow'], sdk: '2.53.0' },
+  // specs/resources/outside-booking-client-record.md rule 6 — the badges of the stay's client card, worn by the session fiche's.
+  { names: ['LanguageBadge', 'OriginBadge'], sdk: '2.72.0' },
 ];
 
 const floorOf = (text) => CLIENT_EXPORTS

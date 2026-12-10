@@ -21,7 +21,7 @@ function createInvoiceMail({
     const order = orderOf(raw.id);
     const document = raw.saleRef && visits ? visits().documentOf(raw) : null;
     const client = raw.clientId ? db.prepare('SELECT firstName, lastName, email FROM clients WHERE id = ?').get(raw.clientId) : null;
-    const fullName = (client && `${client.firstName || ''} ${client.lastName || ''}`.trim()) || raw.clientName || (document && document.document.customerName) || '';
+    const fullName = (client && `${client.firstName || ''} ${client.lastName || ''}`.trim()) || (document && document.document.customerName) || '';
     const resourceName = (resource && resource.name) || 'Séance';
     return {
       cancelled: Boolean(raw.invoiceCancelledAt),

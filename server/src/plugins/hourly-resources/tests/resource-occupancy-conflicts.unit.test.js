@@ -17,7 +17,8 @@ const inDays = (days) => addDaysToIsoDate(todayIso(), days);
 
 const DDL = `
   CREATE TABLE properties (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT);
-  CREATE TABLE clients (id INTEGER PRIMARY KEY AUTOINCREMENT, firstName TEXT, lastName TEXT);
+  CREATE TABLE clients (id INTEGER PRIMARY KEY AUTOINCREMENT, firstName TEXT, lastName TEXT, email TEXT);
+  INSERT INTO clients (id, firstName, lastName, email) VALUES (900, 'Alex', 'Passant', 'alex.passant@example.test');
   CREATE TABLE resources (
     id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, quantity INTEGER DEFAULT 1, price REAL DEFAULT 0,
     priceType TEXT DEFAULT 'per_hour', turnoverMinutes INTEGER DEFAULT 0, minimumUsageMinutes INTEGER DEFAULT 0,
@@ -77,7 +78,7 @@ const GUEST_SESSION = [{ date: inDays(-52), start: '14:00', end: '15:00' }];
 test('REGRESSION: a guest session blocks a standalone booking on the same slot', () => {
   const { model, resourceId } = seed({ sessions: GUEST_SESSION });
   const result = model.createBooking({
-    resourceId, date: inDays(-52), startTime: '14:00', endTime: '15:00', propertyId: 1,
+    clientId: 900, resourceId, date: inDays(-52), startTime: '14:00', endTime: '15:00', propertyId: 1,
   });
   assert.equal(result.status, 409);
   assert.match(result.error, /non disponible/i);
@@ -86,33 +87,33 @@ test('REGRESSION: a guest session blocks a standalone booking on the same slot',
 test('REGRESSION: the turnover buffer around a guest session also blocks', () => {
   const { model, resourceId } = seed({ sessions: GUEST_SESSION });
   // Ends exactly when the session starts — 15 min of reset are still owed.
-  assert.equal(model.createBooking({ resourceId, date: inDays(-52), startTime: '13:00', endTime: '14:00' }).status, 409);
+  assert.equal(model.createBooking({ clientId: 900, resourceId, date: inDays(-52), startTime: '13:00', endTime: '14:00' }).status, 409);
   // Starts exactly when it ends — same.
-  assert.equal(model.createBooking({ resourceId, date: inDays(-52), startTime: '15:00', endTime: '16:00' }).status, 409);
+  assert.equal(model.createBooking({ clientId: 900, resourceId, date: inDays(-52), startTime: '15:00', endTime: '16:00' }).status, 409);
   // Clear of the buffer on both sides.
-  assert.equal(model.createBooking({ resourceId, date: inDays(-52), startTime: '16:00', endTime: '17:00' }).ok, true);
+  assert.equal(model.createBooking({ clientId: 900, resourceId, date: inDays(-52), startTime: '16:00', endTime: '17:00' }).ok, true);
 });
 
 test('a standalone booking still blocks another standalone booking (unchanged)', () => {
   const { model, resourceId } = seed();
-  assert.equal(model.createBooking({ resourceId, date: inDays(-52), startTime: '14:00', endTime: '15:00' }).ok, true);
-  assert.equal(model.createBooking({ resourceId, date: inDays(-52), startTime: '14:00', endTime: '15:00' }).status, 409);
+  assert.equal(model.createBooking({ clientId: 900, resourceId, date: inDays(-52), startTime: '14:00', endTime: '15:00' }).ok, true);
+  assert.equal(model.createBooking({ clientId: 900, resourceId, date: inDays(-52), startTime: '14:00', endTime: '15:00' }).status, 409);
 });
 
 test('a guest session on ANOTHER day leaves the slot free', () => {
   const { model, resourceId } = seed({ sessions: GUEST_SESSION });
-  assert.equal(model.createBooking({ resourceId, date: inDays(-51), startTime: '14:00', endTime: '15:00' }).ok, true);
+  assert.equal(model.createBooking({ clientId: 900, resourceId, date: inDays(-51), startTime: '14:00', endTime: '15:00' }).ok, true);
 });
 
 test('capacity 2 admits the standalone booking beside one guest session, refuses the third use', () => {
   const { model, resourceId } = seed({ resource: { quantity: 2, turnoverMinutes: 0 }, sessions: GUEST_SESSION });
-  assert.equal(model.createBooking({ resourceId, date: inDays(-52), startTime: '14:00', endTime: '15:00' }).ok, true);
-  assert.equal(model.createBooking({ resourceId, date: inDays(-52), startTime: '14:00', endTime: '15:00' }).status, 409);
+  assert.equal(model.createBooking({ clientId: 900, resourceId, date: inDays(-52), startTime: '14:00', endTime: '15:00' }).ok, true);
+  assert.equal(model.createBooking({ clientId: 900, resourceId, date: inDays(-52), startTime: '14:00', endTime: '15:00' }).status, 409);
 });
 
 test('a session carried by a DEVIS reserves nothing — a quote holds no slot', () => {
   const { model, resourceId } = seed({ sessions: GUEST_SESSION, kind: 'devis' });
-  assert.equal(model.createBooking({ resourceId, date: inDays(-52), startTime: '14:00', endTime: '15:00' }).ok, true);
+  assert.equal(model.createBooking({ clientId: 900, resourceId, date: inDays(-52), startTime: '14:00', endTime: '15:00' }).ok, true);
 });
 
 // ── The slot judgement does not depend on the day it is asked (specs/tech/server-test-isolation.md rule 25, RR2-2c) ──
@@ -123,9 +124,9 @@ for (const [label, pinned] of [['a Saturday', '2026-11-14T12:00:00'], ['11 Novem
     t.mock.timers.enable({ apis: ['Date'], now: new Date(pinned).getTime() });
     const day = todayIso();
     const { model, resourceId } = seed({ sessions: [{ date: day, start: '14:00', end: '15:00' }] });
-    assert.equal(model.createBooking({ resourceId, date: day, startTime: '14:00', endTime: '15:00', propertyId: 1 }).status, 409);
-    assert.equal(model.createBooking({ resourceId, date: day, startTime: '15:00', endTime: '16:00' }).status, 409);
-    assert.equal(model.createBooking({ resourceId, date: day, startTime: '16:00', endTime: '17:00' }).ok, true);
+    assert.equal(model.createBooking({ clientId: 900, resourceId, date: day, startTime: '14:00', endTime: '15:00', propertyId: 1 }).status, 409);
+    assert.equal(model.createBooking({ clientId: 900, resourceId, date: day, startTime: '15:00', endTime: '16:00' }).status, 409);
+    assert.equal(model.createBooking({ clientId: 900, resourceId, date: day, startTime: '16:00', endTime: '17:00' }).ok, true);
   });
 }
 
@@ -133,7 +134,7 @@ for (const [label, pinned] of [['a Saturday', '2026-11-14T12:00:00'], ['11 Novem
 
 test('listRange: returns bookings and sessions together, each tagged by kind', () => {
   const { model, occupancy, resourceId } = seed({ sessions: GUEST_SESSION });
-  model.createBooking({ resourceId, date: inDays(-52), startTime: '17:00', endTime: '18:00' });
+  model.createBooking({ clientId: 900, resourceId, date: inDays(-52), startTime: '17:00', endTime: '18:00' });
 
   const rows = occupancy.listRange({ resourceId, from: inDays(-52), to: inDays(-52) });
   assert.deepEqual(rows.map((r) => [r.start, r.kind]), [['14:00', 'session'], ['17:00', 'booking']]);
@@ -143,7 +144,7 @@ test('listRange: returns bookings and sessions together, each tagged by kind', (
 test('listRange: carries no client identity', () => {
   const { db, model, occupancy, resourceId } = seed({ sessions: GUEST_SESSION });
   db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (1, 'Camille', 'Dupont')").run();
-  model.createBooking({ resourceId, date: inDays(-52), startTime: '17:00', endTime: '18:00', clientName: 'Client extérieur' });
+  model.createBooking({ resourceId, date: inDays(-52), startTime: '17:00', endTime: '18:00', clientId: 900 });
 
   const serialized = JSON.stringify(occupancy.listRange({ resourceId, from: inDays(-52), to: inDays(-52) }));
   assert.ok(!serialized.includes('Camille'));
@@ -179,7 +180,7 @@ test('listForResource merges bookings and sessions, tagged, ordered, for the pla
   const { db, model, resourceId } = seed({ sessions: GUEST_SESSION });
   db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (1, 'Camille', 'Dupont')").run();
   db.prepare("INSERT OR REPLACE INTO properties (id, name) VALUES (1, 'Aventura lodge')").run();
-  model.createBooking({ resourceId, date: inDays(-52), startTime: '17:00', endTime: '18:00', clientName: 'Extérieur' });
+  model.createBooking({ resourceId, date: inDays(-52), startTime: '17:00', endTime: '18:00', clientId: 900 });
 
   const rows = model.listForResource({ resourceId, date: inDays(-52) });
   assert.deepEqual(rows.map((r) => [r.startTime, r.kind]), [['14:00', 'session'], ['17:00', 'booking']]);

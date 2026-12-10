@@ -43,7 +43,7 @@ test('the lines paid in advance are a section titled by their instrument, each m
 
 test('a visit with no prepaid tender has no such section', () => {
   const plain = fx.bookings.createBooking({
-    resourceId: bath, date: '2026-11-18', startTime: '10:00', endTime: '11:00', clientName: 'Passant', // date-literal-ok: the suite runs on its own clock, never the real today
+    resourceId: bath, date: '2026-11-18', startTime: '10:00', endTime: '11:00', clientId: fx.newClient(), // date-literal-ok: the suite runs on its own clock, never the real today
   });
   assert.deepEqual(fx.visits.view(fx.bookings.rawById(plain.id), { reception: false }).body.prepaidSections, []);
 });
