@@ -451,6 +451,8 @@ detail in the fiche and in both SAS — without ever re-pricing the nights.
     > **Delivered by PR B** (pass 4): offering or discounting a paid line through the line API (`PATCH …/extras/:ref`) goes through the
     > fiche's own save: 409 `OVERPAID` until `forceOverpayment`, then the `lineLowered` obligation. The SAS cannot reach a paid line (a paid
     > complement freezes its lines, rule 32). Removing a line stays the fiche's.
+    > **Amended 2026-12-10 (loop 2 r4, reservations-calendar-sas-e1):** a line paid by a settlement in several methods or by instalments is a paid line too (rule 37): the confirmation and the
+    > obligation apply to it as to a line paid by a bucket mark. Test: `line-paid-by-unfiled-money.unit.test.js`.
     > **Owner reading 2026-11-16 (loop round 1, S-8):** the refusal is for a PAID line only. On a stay already over-collected, offering,
     > discounting or removing an UNPAID line (`settledCents` 0) is no longer refused (no 409 `OVERPAID`, no `forceOverpayment` needed): the
     > trop-perçu grows by exactly that line and is refunded through the usual trop-perçu path; no `lineLowered` obligation is opened (the line
@@ -671,6 +673,13 @@ detail in the fiche and in both SAS — without ever re-pricing the nights.
     `collectAtDefault`) and each change is journaled in `reservation_history` with both values (« Bain
     nordique : à payer au départ (horloge : séjour commencé) → à payer à l'arrivée (opérateur) »). A paid
     line's moment is frozen (409 `LINE_PAID`). _(amended 2026-11-11: both values recorded, rule 46.)_
+    > **Amended 2026-12-10 (loop 2 r4, reservations-calendar-sas-e1, owner decision): « paid » is what the fiche's coverage reads, whichever way the money was filed.**
+    > `stayRepository.lineFacts[…].settledCents` is the larger of the rows filed on the line and what the coverage attributes to it (`storedSummary.storedLineSettled`: the money of a
+    > payment in several methods, `settlement:n`, and of an instalment, `installment:n`, filed on no line pays the lines of its moment, as the summary shows). Every reader of that fact
+    > agrees: `momentRefusal` (`LINE_PAID`), `removeLineAt`, `lowerLine` with its `OVERPAID` confirmation and `lineLowered` obligation (rule 23), `saleDetail` (status « Payée », no moment,
+    > not movable). Bucket money filed on no line (an over-collected stay) stays excess and pays no line (rule 23, owner reading S-8). As a belt, the money already collected names the line:
+    > `momentRefusal` refuses (`LINE_PAID`) to move a line whose own moment is already collected (arrival line, arrival complement collected; departure line, end of stay collected), and
+    > `saleDetail` (`collectedMoments`) reads it paid. Test: `line-paid-by-unfiled-money.unit.test.js`; the generative harness now tries `toDeparture` in every state.
     > **Delivered by PR B** (pass 4): `PATCH …/extras/:ref { collectAt }` moves an unpaid line between `arrival` and `departure` by the stay's
     > extras baseline, both values journaled (« à payer au départ (opérateur) » ← « à payer à l’arrivée (horloge) »); `plan` and `platform`
     > are not offered, and a moment already collected is refused (409 `MOMENT_NOT_AVAILABLE`).

@@ -138,6 +138,13 @@ shouts « facturée » or « encaissé ».
     filed on them. Their coverage reads « none » until the end of stay is collected, and the arrival line reads « paid » once the complement is.
     Tests: `complement-split-departure-line.unit.test.js`; the generative harness `payment-coverage.sequences.unit.test.js` now draws the platform, « taxe en
     complément » (40 %) and a move to the departure (`toDeparture`, before the complement is collected).
+    *Amended 2026-12-10 (loop 2 r4, reservations-calendar-sas-e1 / -e2):* (1) the sale detail and the gestures read the same « paid » as the coverage (pricing-components rule 37): the harness
+    tries `toDeparture` after the complement too, whatever the way it was paid. (2) A negative share of a payment — the tourist tax that fell after the solde, written as a `bucket:complement`
+    row of −996 next to +4000 on the accommodation — lowers that payment's chip (`coverageOf` adds up the rows of a payment with their sign: 30,04 €, not 40,00 €) and pays no line.
+    (3) The tourist tax collected beyond what the stay now declares (`surplusCents`, from `storedSummary`) pays the lines still open after every moment paid its own, as the next entry netted
+    it, so « Reste à payer » 0 never leaves the accommodation « partiel » (owner-mode platform 690, tax forced to the complement 640). The generator draws a party corrected after a payment
+    (`party`, on a percentage-tax property of the pool, so a child really lowers the tax: the per-person properties exempt children and never move it); `toDeparture` is a floored family (a refused `LINE_PAID` move counts, nothing moved); the tax-fall shape is floored as `party-tax-fall`; invariant D is judged against the ledger's own rows, and the pre-arrival invariant A stops after a party change (the price may have risen). A refund of the tax line never lowers the surplus (only a payment's rows count: rule 12). The seeds that fail on the code before the fix (31337053, 9100187, 5000109) are replayed alone by `payment-coverage.sequences.pinned.unit.test.js`. Tests:
+    `payment-coverage.tax-fall.unit.test.js`, `payment-coverage.sequences(.b).unit.test.js`.
 
 **Edge cases**
 - Session paid by a voucher for the session and card at the door for two towels → session line green « Bon BN-2412 ·
@@ -227,6 +234,8 @@ None. `payment_allocations` (`lineRef` per line) and the sale payments already h
 ## 7. Test plan
 
 ### Server unit tests (one file per subject)
+
+- [x] (2026-12-10, loop 2 r4) `payment-coverage.tax-fall.unit.test.js` (4: chip signed 30,04 / 80,04 / 37,60, end of stay carrying the fall on two shapes) and the harness's `party` step (a child added after a payment) — rule 15b.
 - [x] (11) `server/src/tests/payment-coverage.unit.test.js` — rules 4-5, 12: paid / partial / none / offered; two payments
       on one line; one payment on three lines; refund rows ignored; lines in document order, payments oldest first.
 - [x] (6 + 4) `server/src/plugins/hourly-resources/tests/fiche-payment-coverage.summary.unit.test.js` and `…voucher.unit.test.js` — rules 4-6, 9-11 on
@@ -237,6 +246,7 @@ None. `payment_allocations` (`lineRef` per line) and the sale payments already h
 - [x] (3) `server/src/tests/payment-coverage.scope.unit.test.js` — rule 13: `scope` is opt-in (`wholeScope`, `scopes`).
 - [x] (2026-12-09, loop 2 r2) `payment-coverage.line-discount.unit.test.js` (3: own discount, legacy « Réduction % » extras / all, paid live and stored) and `payment-coverage.pool-by-moment.unit.test.js` (5: split solde, acompte + split solde, instalment, complement control, `coverageOf` pools) — rule 15; `payment-coverage.sequences.unit.test.js` (400 seeded sequences, invariants A-E after every step; bucket or split payments of acompte, solde, complement and end of stay, instalment plans, sales during the stay) — rules 12, 13, 15; `payment-coverage.departure-lines.unit.test.js` (3: end of stay pays a departure line, a solde split does not pour onto one, `coverageOf` pools) — rule 15b; plugin `domain-privatization/tests/payment-coverage.sequences.composed.unit.test.js` (60 composed stays: one article on one or both properties, bucket or split payments, instalment plans, live == stored line by line).
 - [x] (2026-12-10, loop 2 r3 suites-ci-d1) rules 12-13: the 400 seeded runs of the generative harness are split over `payment-coverage.sequences.unit.test.js` and `payment-coverage.sequences.b.unit.test.js` (200 runs each, under the 60 s file cap; generator `paymentCoverageSequencesHarness.js`, `COVERAGE_BASE` explores another block of seeds). `discount`, `refund`, `deposit`, `installment` and `plan` are drawn more often and every exploration floor is 4 % of the file's runs, so the default seed and the bases 9100001, 4242, 555, 5043 and 8025 all hold.
+- [x] (2026-12-10, loop 2 r4 suites-ci-e2) the two halves ran 59,98 s / 58,61 s on the CI runner against the 60 s cap: the 400 runs are now split over FOUR files (`payment-coverage.sequences.unit.test.js`, `.b`, `.c`, `.d`, 100 runs each, about 15 s on the runner); every exploration floor is 1 % of the file's runs (at least once per file), a stay refused at creation judges no step, `plan` is drawn more often so `installment` keeps its floor; the default base and the bases 4242000, 9100087 and 31337000 hold on the four files. The pinned seeds replay in `payment-coverage.sequences.pinned.unit.test.js`.
 
 ### Client tests (one file per subject)
 - [x] (9) `client/src/components/fiche/__tests__/SummaryRows.payment-coverage.test.jsx` — rules 7-9: background and caption

@@ -164,6 +164,9 @@ function lineFacts(db, id) {
       paidAt.set(r.lineRef, r.paidAt);
     }
   }
+  // Money filed on no line (a payment in several methods, an instalment) pays lines for the fiche's coverage: a line is as settled as the coverage reads it (rule 37).
+  const row = hasAllocations ? stayRow(db, id) : null;
+  const covered = row ? require('../../utils/storedSummary').storedLineSettled(db, row) : new Map();
   for (const { table, short, key, extra } of LINE_TABLES) {
     const columns = new Set(db.prepare(`PRAGMA table_info(${table})`).all().map((c) => c.name));
     if (!columns.has('lineId')) continue;
@@ -178,7 +181,7 @@ function lineFacts(db, id) {
       facts[k] = {
         lineId: r.lineId, table: short, discountCents: Number(r.discountCents || 0), stayDiscountShareCents: Number(r.stayDiscountShareCents || 0), source: r.source || 'fiche', soldAt: r.soldAt || '',
         collectAt: r.collectAt || null, collectAtDefault: r.collectAtDefault || null, addedOnReopen: Number(r.addedOnReopen || 0) === 1,
-        settledCents: Math.max(0, Number(settled.get(`line:${table}:${r.lineId}`) || 0)), paidAt: paidAt.get(`line:${table}:${r.lineId}`) || null,
+        settledCents: Math.max(0, Number(settled.get(`line:${table}:${r.lineId}`) || 0), covered.get(`line:${table}:${r.lineId}`) || 0), paidAt: paidAt.get(`line:${table}:${r.lineId}`) || null,
         ...(r[total] !== undefined ? { storedCents: Number(r.offered || 0) === 1 ? 0 : toCents(r[total]) } : {}),
       };
     }

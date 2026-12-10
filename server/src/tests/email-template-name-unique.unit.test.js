@@ -68,3 +68,13 @@ test('rule 44 — update: a custom e-mail cannot take another e-mail\'s name, ma
   controller.update({ params: { id: 1 }, body: { name: 'Perso' } }, shipped);
   assert.equal(shipped.statusCode, 200, 'a shipped e-mail prints its own name, whatever is stored');
 });
+
+test('rule 44 — the apostrophe and the non-breaking space do not make a name different (loop 2 r4, emails-e4)', () => {
+  const controller = controllerOf([{ ...SHIPPED, stableKey: null, name: 'Avis d’annulation de l’hôte' }]);
+  for (const name of ["Avis d'annulation de l'hôte", 'Avis d‘annulation de l‘hôte', 'Avis d’annulation  de l’hôte']) {
+    const response = res();
+    controller.create({ body: payload(name) }, response);
+    assert.equal(response.statusCode, 409, name);
+    assert.equal(response.body.error, 'NAME_TAKEN');
+  }
+});

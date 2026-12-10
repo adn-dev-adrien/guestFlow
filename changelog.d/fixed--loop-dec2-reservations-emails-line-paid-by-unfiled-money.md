@@ -1,0 +1,1 @@
+- A line paid through a payment in several methods or by instalments now reads as paid everywhere (sale detail, move, removal, offer, discount): it is no longer offered "at departure" and billed twice, and lowering it asks the over-payment confirmation like any paid line.

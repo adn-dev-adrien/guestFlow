@@ -1,0 +1,1 @@
+- The "Prévenir le client par email" box stays offered when a session booked online or with a gift voucher is deleted more than 30 days after its confirmation was sent.

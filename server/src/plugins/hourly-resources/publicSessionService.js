@@ -58,7 +58,7 @@ const defaultAppUrlOf = (bookingId) => {
 };
 
 function createPublicSessionService({
-  db, offer, orders, terms, payments, engine, suggest, notify, sendTemplate, sentCount = () => 0, address, companyName, basketSource, appUrlOf = defaultAppUrlOf, names = (lang) => sdk.coreModule('translationResolver').forLang(lang), money = (cents) => sdk.coreModule('emailMoney').emailAmount(cents / 100, 'en'), now = () => new Date(), transaction = (fn) => db.transaction(fn)(),
+  db, offer, orders, terms, payments, engine, suggest, notify, sendTemplate, address, companyName, basketSource, appUrlOf = defaultAppUrlOf, names = (lang) => sdk.coreModule('translationResolver').forLang(lang), money = (cents) => sdk.coreModule('emailMoney').emailAmount(cents / 100, 'en'), now = () => new Date(), transaction = (fn) => db.transaction(fn)(),
   resendOwnerOf = (kind) => { const registry = require('../sdk/registry'); const found = registry.all().find((p) => p.resendHandlers && p.resendHandlers.has(kind) && registry.isLive(p.id)); return found ? found.resendHandlers.get(kind) : null; },
 }) {
   const addOnPricing = sdk.coreModule('addOnPricing').createAddOnPricing({ engine });
@@ -620,8 +620,8 @@ function createPublicSessionService({
   }
 
   /**
-   * Rules 10-11 — what the delete confirmation of a session fiche may offer: the notice, when a confirmation of that session was sent (the website order's, or the gift voucher use's through its
-   * plugin) and the client has an address. → `{ to, send() }` | null. The facts are read NOW, before the booking is deleted; `send()` runs after and answers what `sendTemplate` answers
+   * Rules 10-11 — what the delete confirmation of a session fiche may offer: the notice, when the session is a booked website order or a booked gift voucher use (their confirmations are the
+   * automatic ones) and the client has an address. The mail history is never read: its stay-less rows are purged 30 days after they were sent, whatever the session date (emails-e1). → `{ to, send() }` | null. The facts are read NOW, before the booking is deleted; `send()` runs after and answers what `sendTemplate` answers
    * (or throws, the core having recorded the failure).
    */
   function cancellationOf(bookingId) {
@@ -631,7 +631,7 @@ function createPublicSessionService({
     const order = row ? orders.find(row.ref) : null;
     if (order) {
       const to = String(order.email || '').trim();
-      if (!to || !sentCount(`${MAIL_KIND}:${order.ref}`)) return null;
+      if (!to) return null;
       const snapshot = live(order);
       // « Renvoyer » reads the order once the booking is gone: the slot the notice cancels is written on it first.
       const send = () => {
@@ -643,12 +643,12 @@ function createPublicSessionService({
     }
     const use = voucherUseOf(bookingId);
     if (!use) return teamMadeCancellationOf(slot, bookingId);
-    // A use whose plugin owner is not live, or whose own confirmation was never sent, may still carry this plugin's old invitation (same uid).
+    // A use whose plugin owner is not live, or whose client has no address, falls back to the booking's own invitation fact (rule 13, same uid).
     const owner = resendOwnerOf(VOUCHER_CANCEL_KIND);
     if (!owner) return teamMadeCancellationOf(slot, bookingId);
     const stored = db.prepare('SELECT email FROM gift_voucher_uses WHERE id = ?').get(use.id);
     const to = String((stored && stored.email) || '').trim();
-    if (!to || !sentCount(`gift-voucher-use:${use.id}`)) return teamMadeCancellationOf(slot, bookingId);
+    if (!to) return teamMadeCancellationOf(slot, bookingId);
     const when = { date: slot.date, startTime: slot.start, endTime: slot.end, people: slot.people };
     return { to, send: () => owner({ mailKey: `gift-voucher-use-cancellation:${use.id}`, to, slot: when }) };
   }

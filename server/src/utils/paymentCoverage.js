@@ -7,12 +7,13 @@
  *     `lines`        [{ id, ref, totalCents, offered, inComplement?, collectAt?, status?, settledCents? }] — the document's lines. `status` (`offered` | `cancelled` | `paid` | `due`) and
  *                    `settledCents` are the settlement's when the document carries them; otherwise the state is read off the allocations of the line
  *     `allocations`  [{ lineRef, amountCents, paymentKey, label, paidAt }] — one row per payment that filed money on a line (`standaloneSale.paidByOf`, a stay's
- *                    `payment_allocations`). A negative row (a refund) is never a payment and never tints a line (rule 12). A row with no `lineRef`, or one
+ *                    `payment_allocations`). A negative row (a refund) is never a payment and never tints a line (rule 12); a negative row of a payment (the fallen tax) lowers that payment's amount (rule 15b). A row with no `lineRef`, or one
  *                    no line carries, is money on the document as a whole: its payment is listed with no line; a row with no `lineRef` also pays, for the
  *                    display only, the lines not covered by their own rows, in line order (rule 13)
  *                    `outsideStay: true` marks money that is not stay money (a mid-stay note's): it is listed as a payment but never pays a line
  *                    `pool` (`pre` | `complement` | `endOfStay`) names the moment a row with no line settled: `pre` pays the lines collected before the arrival (`inComplement` 0 and not `collectAt` `departure`, the accommodation being one), `complement` the lines forced to the arrival complement, `endOfStay` the lines collected at departure (`collectAt` `departure`) then the complement's
  *     `unfiledFirstCents` the part of the money on no line that is not a line's (the tourist tax a settlement carries): it never pays a line; a number, or `{ pre, complement, endOfStay }` per pool
+ *     `surplusCents` money the document holds beyond what it declares (the tourist tax collected above the tax now due): it pays the lines still open, after every moment paid its own (rule 15b)
  *     `extra`        rows of the same shape for money the document does not hold (a payment taken on the booking before the sale document existed)
  *     `wholeScope`   opt-in: the qualifier (`scope`) of a payment that paid no line, « Séjour entier » on a stay; without it no payment carries a `scope`
  *     `scopes`       Map<ref, text> — a ref that is no line but has its own name (the tourist tax): a payment filed only on such refs says that text instead of `wholeScope`
@@ -59,10 +60,12 @@ function stateOf({ status, settledCents, totalCents, offered }) {
 }
 
 function coverageOf({
-  lines = [], allocations = [], extra = [], unfiledFirstCents = 0, wholeScope = null, scopes = new Map(),
+  lines = [], allocations = [], extra = [], unfiledFirstCents = 0, wholeScope = null, scopes = new Map(), surplusCents = 0,
 } = {}) {
   const rows = [...allocations, ...extra];
   const payments = rows.filter((row) => row && row.paymentKey && isCents(row.amountCents) && row.amountCents > 0);
+  // Rule 15b — a negative share of a payment (the tourist tax that fell after the solde, netted by the next entry) lowers the payment's amount and pays nothing: the chips add up every row of a payment with its sign.
+  const signed = rows.filter((row) => row && row.paymentKey && isCents(row.amountCents) && row.amountCents !== 0);
   const refs = new Set(lines.map((line) => line.ref));
   const keyOf = (line) => (line.id == null ? line.ref : line.id);
 
@@ -99,7 +102,7 @@ function coverageOf({
   const eligible = (pool, line) => pool === 'any' || (pool === 'endOfStay' ? momentOf(line) !== 'pre' : momentOf(line) === pool);
   // What a moment's money pays beyond its own lines (a stay discount's share moved between families when a line was sold, a rounding) pays the lines still open, whichever
   // their moment, once every moment has paid its own: « Reste à payer » 0 never leaves a line partly paid.
-  let spare = 0;
+  let spare = Math.max(0, Number(surplusCents) || 0);
   for (const pool of ['pre', 'complement', 'endOfStay', 'any']) {
     const order = pool === 'endOfStay' ? [...live.filter((line) => momentOf(line) === 'departure'), ...live.filter((line) => momentOf(line) !== 'departure')] : live;
     let unfiled = Math.max(0, payments
@@ -142,7 +145,7 @@ function coverageOf({
     const named = new Set(uncovered.map((row) => scopes.get(row.lineRef)));
     return named.size === 1 && !named.has(undefined) ? [...named][0] : wholeScope;
   };
-  const whole = foldPayments(payments);
+  const whole = foldPayments(signed).filter((payment) => payment.amountCents > 0);
   return {
     byLine,
     payments: whole.map((payment) => {

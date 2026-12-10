@@ -75,7 +75,7 @@ function createContext(id, {
   // mail was rendered with, and sends it with the mail (`text/calendar; method=REQUEST` + the .ics attachment). Absent → no invitation, as before. May be a function `(usedLang) => invitation`,
   // like `vars`: the resource's name is said in the language the mail really leaves in.
   // SDK 2.73.0 (specs/emails/stay-confirmation-calendar-invitation.md rules 9-10) — `invitation: { …, cancel: true, confirmationMailKey }` takes the event of that confirmation back (same `uid`, `METHOD:CANCEL`,
-  // SEQUENCE above every request sent), and `ctx.mail.sentCount(mailKey)` tells how many times a recorded message was sent (0 = never): a plugin offers a cancellation notice only once a confirmation left.
+  // SEQUENCE above every request sent), and `ctx.mail.sentCount(mailKey)` tells how many times a recorded message was sent (0 = never; stay-less rows are purged after 30 days, so a plugin must not gate an offer on it).
   // `sendTemplate({ stableKey, to, lang, vars, flags, attachments, record, key, onEnglishMissing, invitation })` renders the stored template of the plugin (`PLUGIN_OF_TEMPLATE`) — the plugin states the
   // facts, the core owns the words — and sends it as a letter: → `{ messageId, sent: true, lang }`, `{ sent: false, skipped: 'disabled' }` when the operator switched the template off (nothing is recorded),
   // throws `ENGLISH_VERSION_MISSING` when `onEnglishMissing` is 'refuse' (the default 'french' sends the French side). `onResend(kind, handler)` declares who sends a recorded kind again:

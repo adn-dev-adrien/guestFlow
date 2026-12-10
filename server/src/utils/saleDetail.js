@@ -23,6 +23,7 @@
  *             (`stored.paidByKey`: what the notes paid on each line key)
  *   phase     the stay clock's answer ('before' | 'during' | 'after'), or null
  * `moments` (optional) the moments a line of this stay can be moved to now (rule 103); without it, `phase` decides (rule 95).
+ * `collectedMoments` (optional, `arrival` / `departure`) the moments whose complement is already collected: a line collected then reads paid and is not movable (rule 37).
  *
  * `facts[lineKey]` = { lineId, table, source, collectAt, collectAtDefault, soldAt, settledCents, paidAt, discountCents }.
  * A line with no fact is a line being sold (source fiche, nothing paid). Pure: no DB, no clock.
@@ -50,10 +51,10 @@ function momentOf(line, fact, platformIncluded) {
   return Number(line.inComplement || 0) === 1 ? 'arrival' : 'plan';
 }
 
-function statusOf({ offered, includedInPlatform, dueCents, settledCents, collectAt, paidAt }) {
+function statusOf({ offered, includedInPlatform, dueCents, settledCents, collectAt, paidAt, collected = false }) {
   if (offered) return { status: 'offered', statusLabel: 'Offerte' };
   if (includedInPlatform) return { status: 'platform', statusLabel: 'Comprise dans le prix plateforme' };
-  if (dueCents > 0 && settledCents >= dueCents) return { status: 'paid', statusLabel: paidAt ? `Payée le ${frenchDay(paidAt)}` : 'Payée' };
+  if (dueCents > 0 && (settledCents >= dueCents || collected)) return { status: 'paid', statusLabel: paidAt ? `Payée le ${frenchDay(paidAt)}` : 'Payée' };
   if (collectAt === 'arrival') return { status: 'dueAtArrival', statusLabel: 'À payer à l’arrivée' };
   if (collectAt === 'departure') return { status: 'dueAtDeparture', statusLabel: 'À payer au départ' };
   return { status: 'inPlan', statusLabel: 'Dans l’acompte et le solde' };
@@ -111,7 +112,7 @@ function momentsOf(line, phase, available = null, beforeClock = false) {
 }
 
 function lineOf(raw, {
-  kind, facts, vatClassOf, platformStay, phase = null, available = null, beforeClock = false,
+  kind, facts, vatClassOf, platformStay, phase = null, available = null, beforeClock = false, collectedMoments = [],
 }) {
   const key = extraLineKey(raw);
   const fact = facts[key] || null;
@@ -155,7 +156,7 @@ function lineOf(raw, {
     settledCents,
     paidAt: (fact && fact.paidAt) || null,
     soldAt: (fact && fact.soldAt) || null,
-    ...statusOf({ offered: Boolean(raw.offered), includedInPlatform, dueCents: due, settledCents, collectAt, paidAt: fact && fact.paidAt }),
+    ...statusOf({ offered: Boolean(raw.offered), includedInPlatform, dueCents: due, settledCents, collectAt, paidAt: fact && fact.paidAt, collected: collectedMoments.includes(collectAt) }),
     vatClass: vatClassOf ? vatClassOf(raw, kind) : null,
   };
   const soldForDeparture = collectAt === 'departure' || Boolean(fact && fact.collectAtDefault === 'departure');
@@ -183,17 +184,17 @@ function splitDepartureParts(lines, departureByKey) {
 }
 
 function buildSaleDetail({
-  quote, facts = {}, phase = null, vatClassOf = null, platformStay = false, stored = null, moments = null, beforeClock = false,
+  quote, facts = {}, phase = null, vatClassOf = null, platformStay = false, stored = null, moments = null, beforeClock = false, collectedMoments = [],
 } = {}) {
   const q = quote || {};
   const options = q.optionLines || [];
   const resources = q.resourceLines || [];
   const extraLines = [
     ...options.map((line) => lineOf(line, {
-      kind: line.isCustom ? 'custom' : 'option', facts, vatClassOf, platformStay, phase, available: moments, beforeClock,
+      kind: line.isCustom ? 'custom' : 'option', facts, vatClassOf, platformStay, phase, available: moments, beforeClock, collectedMoments,
     })),
     ...resources.map((line) => lineOf(line, {
-      kind: 'resource', facts, vatClassOf, platformStay, phase, available: moments, beforeClock,
+      kind: 'resource', facts, vatClassOf, platformStay, phase, available: moments, beforeClock, collectedMoments,
     })),
   ];
   splitDepartureParts(extraLines, stored && stored.departureByKey);
