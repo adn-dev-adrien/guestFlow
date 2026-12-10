@@ -49,7 +49,8 @@ test('B9-5: a sale in the stay keeps each line of one article on its own routing
   assert.equal(extraSale.sell(id, [{ articleRef: `option:${plank}`, quantity: 1 }], { now: at(1, '10:00') }).status, 200);
   assertNothingAskedTwice(id, 2000);
   const detail = extraSale.saleDetailOf(id, at(1, '11:00')).lines.filter((l) => l.articleKey === `option:${beer}`).map((l) => [l.totalCents, l.status]);
-  assert.deepEqual(detail, [[3000, 'paid'], [600, 'dueAtArrival']]);
+  // The arrival complement is collected (its 6 € is the arrival beer's): the line is paid for the sale detail too (pricing-components rule 37, amended 2026-12-10, loop 2 r4).
+  assert.deepEqual(detail, [[3000, 'paid'], [600, 'paid']]);
 });
 
 test('B9-5: a no-change fiche save in the stay moves no line of the article', () => {
