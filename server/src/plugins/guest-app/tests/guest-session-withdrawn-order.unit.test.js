@@ -1,4 +1,4 @@
-// specs/guest-app/guest-app-bath-session-access.md rule 19 (loop December 2 round 3, guest-app-bath-demo-d2) — an on-site order withdrawn because nothing reached the booking
+// specs/guest-app/guest-app-bath-session-access.md rule 19 and rule 27 (loop December 2 round 3, guest-app-bath-demo-d2) — an on-site order withdrawn because nothing reached the booking
 // (ITEM_UNAVAILABLE, NEXT_HOUR_TAKEN) is listed by neither the staff nor the guest: the guest was told no, so no « Annulée » order appears in « Commandes ».
 const test = require('node:test');
 const assert = require('node:assert/strict');

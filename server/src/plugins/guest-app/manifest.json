@@ -1,7 +1,7 @@
 {
   "id": "guest-app",
   "name": "Application clients",
-  "version": "1.24.1",
+  "version": "1.24.2",
   "description": "L’application « Mon séjour » des clients : livret d’accueil, portail, Soliomap et boutique du séjour.",
   "icon": "door",
   "surfaces": [
@@ -23,12 +23,20 @@
   "guestflow": ">=3.10.0",
   "sdk": "^2.74.0",
   "changelog": {
+    "1.24.2": [
+      "Hors connexion : un appareil qui avait déjà ouvert son lien de séjour avant la mise à jour retrouve son accueil (carte « Venir au domaine » comprise) au lieu d’un « Pas de réseau ».",
+      "Hors connexion, après « Retrouver mon séjour » d’un autre séjour : le lien du premier séjour demande « Réessayer » au lieu d’afficher l’accueil de l’autre.",
+      "Un lien en attente que le serveur ne reconnaît plus une fois la connexion revenue est oublié, et l’accueil du séjour déjà ouvert s’affiche.",
+      "Une commande de petit déjeuner qui s’ajoute à une ligne existante passe à « Réglée » avec le reste de la note après « Régler ma note » ; une commande passée après ce paiement reste « Sur votre note ».",
+      "Le texte de « Partager » du QR de l’application (séjour et bain) vient du nom de l’établissement (champ « Nom de l’app » du Studio).",
+      "Demande le SDK 2.74.0 de GuestFlow."
+    ],
     "1.24.1": [
       "« Prolonger d’une heure » : après « La séance a changé », la nouvelle proposition garde le mode de paiement choisi (« Régler sur place » ne repasse plus sur la carte).",
       "« Mon bain », Commandes : une commande réglée sur place et retirée parce que rien n’a été enregistré n’apparaît plus comme « Annulée ».",
       "Studio, Domotique : un connecteur coupé dit « Le connecteur Sowel n’est pas actif. » sans répéter la page, que le lien à côté nomme déjà.",
       "Studio, Livret du bain : l’explication de la section (pages de la bibliothèque partagées avec les logements) s’affiche de nouveau.",
-      "Réglages, Établissement : le téléphone et le WhatsApp d’un contact doivent être un numéro (chiffres, espaces et + . - ( ) /) ; un texte libre est refusé.",
+      "Paramètres › Établissement : le téléphone et le WhatsApp d’un contact doivent être un numéro (chiffres, espaces et + . - ( ) /) ; un texte libre est refusé.",
       "Hors connexion : un lien de séjour que l’appareil n’a jamais ouvert garde « Réessayer » au lieu d’afficher l’accueil d’un autre séjour ; de nouveau en ligne, ce lien est ouvert avant la lecture de l’accueil.",
       "Une commande ne répète plus l’heure de livraison (la phrase au-dessus de la carte suffit) ni « Paiement par carte en attente ».",
       "Après « Régler ma note », toutes les commandes de la note passent à « Réglée », quel que soit le moment de leur commande.",
@@ -60,7 +68,6 @@
       "« Prolonger d’une heure » par carte : le lien de paiement expire 15 minutes avant la fin de la séance ; trop près de cette limite, seul « Régler sur place » reste proposé ; un paiement arrivé après l’heure limite est remboursé pour ce motif.",
       "Hors connexion dès la première visite : l’application s’ouvre et la carte « Venir au domaine » reste affichée.",
       "Studio : les textes qui renvoient à une page de GuestFlow disent « Paramètres › Établissement » ou « Paramètres › Intégrations » (et non « Réglages », nom d’un groupe du Studio) ; le lien Domotique ouvre l’onglet de l’accès au portail.",
-      "Studio : les textes qui renvoient à une page de GuestFlow disent « Paramètres › Établissement » ou « Paramètres › Intégrations » (et non « Réglages », nom d’un groupe du Studio) ; le lien Domotique ouvre l’onglet de l’accès au portail, et un connecteur coupé renvoie vers « Paramètres › Plugins ».",
       "Demande le SDK 2.70.0 de GuestFlow."
     ],
     "1.23.7": [

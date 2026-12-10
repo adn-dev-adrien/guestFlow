@@ -1,4 +1,4 @@
-// specs/guest-app/guest-app-bath-session-access.md rule 19 (loop December 2 round 2, guest-app-bath-demo-c1, -c2) — « Prolonger d'une heure » adapts to the server's refusals:
+// specs/guest-app/guest-app-bath-session-access.md rule 19 and rule 27 (loop December 2 round 2, guest-app-bath-demo-c1, -c2) — « Prolonger d'une heure » adapts to the server's refusals:
 // it sends the end the quote showed; a changed session (EXTENSION_STALE) shows the new proposal; a refused card leaves « Régler sur place »; the idempotency key follows the cart's pattern.
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';

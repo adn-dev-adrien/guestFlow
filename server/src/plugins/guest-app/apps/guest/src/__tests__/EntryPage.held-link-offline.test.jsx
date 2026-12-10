@@ -1,6 +1,7 @@
 // specs/guest-app/guest-app-come-to-estate.md rule 19 (loop December 2 round 2, guest-app-maps-sw-c2) — a link the device already OPENED (not merely stored), reopened without network, opens the home from
 // the worker's cached /me (the J-2 e-mail's « Venir au domaine » card included); a link the device does not hold keeps « Réessayer ».
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '../App';
@@ -105,5 +106,49 @@ describe('a link the device already opened, offline', () => {
     open('/');
     await screen.findByRole('heading', { name: 'Bonjour Marie' });
     expect(calls.filter((c) => c.path === '/sessions').every((c) => !JSON.stringify(c.body).includes('POSTER'))).toBe(true);
+  });
+  it('rule 19 (devices from before the markers): a stored link opened before the markers existed is held, offline: its link and the icon open the cached home', async () => {
+    hold({ stayToken: 'tok-1' });
+    stubApi(baseRoutes({ 'POST /sessions': OFFLINE, 'GET /me': ME }));
+    open('/s/tok-1?ouvrir=venir');
+    expect(await screen.findByRole('link', { name: 'Ouvrir l’itinéraire' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Réessayer/ })).toBeNull();
+    expect(JSON.parse(window.localStorage.getItem('gf-guest')).pendingLink).toBeUndefined();
+    cleanup();
+    stubApi(baseRoutes({ 'POST /sessions': OFFLINE, 'GET /me': ME }));
+    window.history.pushState({}, '', '/');
+    open('/');
+    expect(await screen.findByRole('heading', { name: 'Bonjour Marie' })).toBeInTheDocument();
+  });
+  it('rule 19 (devices from before the markers): the marker is written once; a later failed try is not re-marked', async () => {
+    hold({ stayToken: 'tok-1' });
+    stubApi(baseRoutes({ 'POST /sessions': OFFLINE, 'GET /me': ME }));
+    open('/s/tok-2');
+    fireEvent.click(await screen.findByRole('button', { name: /Réessayer/ }));
+    expect(await screen.findByRole('button', { name: /Réessayer/ })).toBeInTheDocument();
+    expect(JSON.parse(window.localStorage.getItem('gf-guest')).pendingLink).toBe('stay:tok-2');
+  });
+  it('rule 19: a lookup opens a session that is none of the stored links: the stored link offline keeps « Réessayer »', async () => {
+    hold({ stayToken: 'tok-1', openedLink: 'stay:tok-1', linkMarkers: true });
+    stubApi(baseRoutes({ 'POST /sessions/lookup': { mode: 'stay', lodging: ME_STAY.lodging }, 'GET /me': ME_STAY }));
+    open('/retrouver');
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText(/nom/i), 'Audit');
+    await user.type(screen.getByLabelText(/numéro/i), '4123456789');
+    await user.click(screen.getByRole('button', { name: 'Accéder à mon séjour' }));
+    await waitFor(() => expect(JSON.parse(window.localStorage.getItem('gf-guest')).openedLink).toBe('lookup'));
+    cleanup();
+    stubApi(baseRoutes({ 'POST /sessions': OFFLINE, 'GET /me': ME_STAY }));
+    window.history.pushState({}, '', '/s/tok-1');
+    open('/s/tok-1');
+    expect(await screen.findByRole('button', { name: /Réessayer/ })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Bonjour Marie' })).toBeNull();
+  });
+  it('rule 19: a pending link the server does not know once online is dropped, the held session is read', async () => {
+    hold({ stayToken: 'tok-1', openedLink: 'stay:tok-1', linkMarkers: true, pendingLink: 'stay:tok-2' });
+    stubApi(baseRoutes({ 'POST /sessions': { status: 404, error: { code: 'CODE_NOT_FOUND', message: 'Ce code n’est pas reconnu.' } }, 'GET /me': ME_STAY }));
+    open('/');
+    expect(await screen.findByRole('heading', { name: 'Bonjour Marie' })).toBeInTheDocument();
+    expect(JSON.parse(window.localStorage.getItem('gf-guest')).pendingLink).toBeUndefined();
   });
 });

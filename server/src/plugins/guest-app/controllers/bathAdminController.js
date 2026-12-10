@@ -14,7 +14,9 @@ const { modulesInputError, readModules, MODULES } = require('../bathModules');
 const { isUrl } = require('../models/bathSpacesModel');
 const { sessionLinkUrl } = require('../qrPoster');
 const { MISSING: MISSING_APP_ADDRESS } = require('../appAddress');
-const { answers, sendFailed, isTransportFailure } = require('../appLinkSend');
+const {
+  answers, sendFailed, isTransportFailure, shareTextOf,
+} = require('../appLinkSend');
 
 const isObject = (v) => v && typeof v === 'object' && !Array.isArray(v);
 const idOf = (value) => (/^\d+$/.test(String(value)) && Number(value) > 0 ? Number(value) : null);
@@ -36,7 +38,7 @@ function spaceInputError(body) {
 }
 
 function buildBathAdminController({
-  bathSpaces, sessionLinks, access, guestHost, mediaPath, mediaExists, sendAppLink, now,
+  bathSpaces, sessionLinks, access, guestHost, mediaPath, mediaExists, sendAppLink, now, appName = () => null,
 }) {
   const view = (space) => ({
     resourceId: space.resourceId,
@@ -83,7 +85,7 @@ function buildBathAdminController({
 
   async function linkView(host, link) {
     const url = sessionLinkUrl(host, link.token);
-    return { url, qrDataUri: await QRCode.toDataURL(url, { margin: 1, width: 440, errorCorrectionLevel: 'M' }), createdAt: link.createdAt };
+    return { url, qrDataUri: await QRCode.toDataURL(url, { margin: 1, width: 440, errorCorrectionLevel: 'M' }), createdAt: link.createdAt, shareText: shareTextOf('bath', appName) };
   }
 
   const guestLink = (write2) => async (req, res, next) => {
