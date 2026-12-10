@@ -31,6 +31,15 @@ describe('the order page', () => {
     renderApp('/commandes/3');
     expect(await screen.findByText('Annulée')).toBeInTheDocument();
   });
+  it('rule 119: a cancelled note order (no onSiteLabel from the server) says « Annulée » once, never as a payment step', async () => {
+    const { onSiteLabel, ...rest } = ORDER;
+    useOrderStatus.mockReturnValue({ order: { ...rest, status: 'cancelled', statusLabel: 'Annulée' }, error: null, polling: false, stalled: false, recheck: vi.fn() });
+    stubApi(baseRoutes());
+    renderApp('/commandes/3');
+    await screen.findByText('Annulée');
+    expect(screen.getAllByText('Annulée')).toHaveLength(1);
+    expect(screen.queryByText('Sur votre note')).toBeNull();
+  });
 });
 
 describe('the order page, the arrival and the delivery', () => {

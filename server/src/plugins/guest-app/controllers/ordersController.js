@@ -832,7 +832,7 @@ function buildOrdersController({
       inProgress: isInProgress(order, now()),
       statusLabel: labels.statusLabel(order, lang, { arrival }),
       // Rule 119 — the timeline's payment step wears the chip's wording (« À régler à l'arrivée », « Sur votre note », « Réglée »).
-      ...(order.payment === 'note' ? { onSiteLabel: labels.statusLabel(order, lang, { arrival }) } : {}),
+      ...(order.payment === 'note' && ['confirmed', 'paid', 'delivered'].includes(order.status) ? { onSiteLabel: labels.statusLabel(order, lang, { arrival }) } : {}),
       collectAt: order.collectAt === 'arrival' ? 'arrival' : 'departure',
       // Rules 76, 87 — an order the team changed at the arrival says so, with its new lines and total above.
       ...(order.amendmentsJson && order.amendmentsJson !== '[]' ? { amendedLabel: T.amended } : {}),

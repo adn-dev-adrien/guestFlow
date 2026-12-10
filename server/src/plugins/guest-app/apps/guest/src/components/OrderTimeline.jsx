@@ -19,8 +19,9 @@ export function timelineSteps(order, t, lang) {
     else if (s === 'abandoned') steps.push({ state: 'bad', title: t('tl.abandoned') });
     else if (s === 'paid_conflict') steps.push({ state: 'bad', title: t('tl.conflict') });
     else steps.push({ state: 'ok', title: t('tl.paidCard'), time: order.paidAt ? instantClock(order.paidAt, lang) : '' });
-  } else if (order.payment === 'note') steps.push({ state: 'ok', title: order.onSiteLabel || t('tl.onNote') });
-  else steps.push({ state: 'ok', title: order.freeLabel || t('tl.free') });
+  } else if (order.payment === 'note') {
+    if (s !== 'cancelled') steps.push({ state: 'ok', title: order.onSiteLabel || t('tl.onNote') });
+  } else steps.push({ state: 'ok', title: order.freeLabel || t('tl.free') });
   if (LIVE.has(s) && order.deliverAt) {
     const done = s === 'delivered';
     const pickup = order.fulfilment === 'pickup';

@@ -4,6 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { livePlugins, paris } = require('./guestAppFixtures');
 const { DAY, move, startBath } = require('./bathSessionFixtures');
+const { askExtend } = require('./sessionExtendAsk');
 
 async function withBath(fn) {
   const ctx = await startBath();
@@ -51,7 +52,9 @@ test('rule 21: the planning day carries the card with the session as its lodging
 test('rule 19: an extension is no order for the staff to prepare', () => withBath(async (ctx) => {
   move(ctx, DAY, '19:30');
   await ctx.open();
-  await ctx.call('POST', `${GUEST}/session/extend`, { payment: 'note' });
+  const extended = await askExtend(ctx.call, GUEST, 'note');
+  assert.equal(extended.status, 200, JSON.stringify(extended.body));
+  assert.ok(ctx.db.prepare('SELECT COUNT(*) AS n FROM guest_orders').get().n >= 1, 'the extension wrote its order');
   assert.deepEqual((await ctx.call('GET', `${ADMIN}/orders?status=all`, null, { cookie: null })).body.orders, []);
 }));
 

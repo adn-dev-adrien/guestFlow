@@ -1,0 +1,1 @@
+- A cancelled stay order paid by note says « Annulée » once (the chip) and no longer shows a completed payment step; the server sends the on-site payment wording only for live orders.
