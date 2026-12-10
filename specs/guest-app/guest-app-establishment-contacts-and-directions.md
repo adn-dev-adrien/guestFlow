@@ -61,6 +61,7 @@ change; each lodging and each bath switches the « Venir au domaine » card on o
 2. **One list, `guestContacts`**, ordered, 0 to 20 rows `{ name, role?, phone?, whatsapp?, email? }`: name required
    ≤ 80, role ≤ 80, phone and WhatsApp ≤ 30, e-mail ≤ 120 and a valid address. A refusal names its row and field
    (`guestContacts.2.name`) and is drawn under that field. Card « Contacts des clients » of Réglages › Établissement.
+   *(Amended 2026-12-10, loop dec2 round 3 studio-d3: phone and WhatsApp must be a number — digits, spaces and `+ . - ( ) /` only, 2 to 15 digits (« 15 », « 112 » kept) — else « Un numéro de téléphone est attendu. » under the field; the guest's « Appeler » / WhatsApp links are built from the digits, so free text dialled a wrong number. Test: `settings-guest-contacts.unit.test.js`.)*
 3. **Every place shows that list**: `/public/v1/guest/lodging`.contacts, the « Mon bain » contacts, the booklet's
    `contact` block with source `lodging`, the `contactCount` fact. Payload shapes are unchanged but for rule 19's links; the source
    moves (`lodgingsModel` and `bathSpacesModel` return the shared list as `contacts`).
