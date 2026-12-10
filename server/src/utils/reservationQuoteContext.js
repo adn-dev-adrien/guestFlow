@@ -91,6 +91,10 @@ function scheduleQuoteInputs(db, bookingId, { editedStartDate, newDevis = false 
     devisPromise: row.kind === 'devis' ? null : devisPromiseOf(db, row.id),
     // specs/sas/mid-stay-extras-to-end-of-stay-complement.md rule 20, reading of 2026-11-05 (D9).
     paidSoldeCaptured: Number(row.balancePaid || 0) === 1 && row.accommodationSoldeContribTtc != null,
+    // Round 3 tourist-tax-d2 — what the paid pre-arrival money collected as tourist tax (acompte share + solde): a paid solde that follows the
+    // platform's statement follows its figures, never this part.
+    paidSoldeTaxTtc: Number(row.balancePaid || 0) === 1 && row.accommodationSoldeContribTtc != null && row.touristTaxSoldeContribTtc != null
+      ? Math.round((Number(row.touristTaxAcompteContribTtc || 0) + Number(row.touristTaxSoldeContribTtc)) * 100) / 100 : null,
   };
 }
 

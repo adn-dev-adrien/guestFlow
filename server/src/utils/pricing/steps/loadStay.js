@@ -20,7 +20,7 @@ const step = {
     'depositAmount', 'balanceAmount', 'complementAmount', 'offeredOptionIds', 'extraGuestSurchargeOffered',
     'lockedOptionUnits', 'lockedResourceUnits', 'lockedNightlyBreakdown', 'lockedTariff', 'lockedOptionLines',
     'lockedResourceLines', 'platform', 'depositDisabled', 'depositAmountOverride', 'complementAmountOverride',
-    'touristTaxInComplement', 'autoOptionsInComplement', 'freezeTouristTax', 'paidSoldeCaptured',
+    'touristTaxInComplement', 'autoOptionsInComplement', 'freezeTouristTax', 'paidSoldeCaptured', 'paidSoldeTaxTtc',
     'frozenTouristTaxTotal', 'frozenTouristTaxRate', 'frozenTouristTaxBaseHt', 'frozenTouristTaxOccupants',
     'frozenTouristTaxAt', 'platformCommissionAmountInput', 'acompteCommissionAmountInput', 'platformTakesDeposit',
     'platformPayoutDueDays', 'platformGrossAmountInput', 'platformPaidAdults', 'platformPaidOccupants',
@@ -119,6 +119,8 @@ const step = {
       // specs/sas/mid-stay-extras-to-end-of-stay-complement.md rule 20, reading of 2026-11-05 (D9) — the solde's contribs are
       // captured: proof the buckets agreed when it was paid (scheduleQuoteInputs).
       paidSoldeCaptured = false,
+      // The tourist tax the paid solde (and acompte) collected, from the captured contribs: null when they were not captured.
+      paidSoldeTaxTtc = null,
       frozenTouristTaxTotal,
       frozenTouristTaxRate,
       // specs/tourist-tax/tourist-tax-matches-the-office-calculation.md rule 12 — the base (HT, whole stay), the
@@ -256,7 +258,7 @@ const step = {
       frozenMidStayLines, frozenTouristTaxAt, frozenTouristTaxBaseHt, frozenTouristTaxOccupants,
       frozenTouristTaxRate, frozenTouristTaxTotal, isDirectBooking, lockedNightlyBreakdown,
       lockedOptionLines, lockedOptionUnits, lockedResourceLines, lockedResourceUnits, lockedTariff,
-      midStaySettledNotes, offeredOptionIds, optionsById, paidSoldeCaptured, paymentLedger, persons,
+      midStaySettledNotes, offeredOptionIds, optionsById, paidSoldeCaptured, paidSoldeTaxTtc, paymentLedger, persons,
       planningCardAsQuantity, platform, platformCommissionAmountInput, platformGrossAmountInput,
       platformPaidAdults, platformPaidGuests, platformPaidOccupants, platformPayoutDueDays,
       platformPenaltyAmount, platformTakesDeposit, platformTouristTaxAmountInput,

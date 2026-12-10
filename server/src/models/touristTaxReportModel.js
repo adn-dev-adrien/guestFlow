@@ -117,7 +117,9 @@ function createTouristTaxReportModel(database, finance) {
         : r.adults;
       const amount = figure.platformTouristTaxWithheld != null
         ? figure.platformTouristTaxWithheld
-        : Math.max(0, Number(figure.touristTaxOriginalTotal || 0) - added);
+        : (figure.touristTaxSoldPartyTotal != null
+          ? figure.touristTaxSoldPartyTotal
+          : Math.max(0, Number(figure.touristTaxOriginalTotal || 0) - added));
       return platformRowsOf(platformStayRow({
         reservationId: r.id,
         propertyId: r.propertyId,
