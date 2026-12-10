@@ -224,6 +224,10 @@ or mutable state.
     *Amended 2026-12-09 (loop Dec r2 suites-ci-b2):* a locator names its surface, not just its text — `leave-guards` clicks the logement card with
     `getByRole('main').getByText(name)` (the same text is also the sidebar entry, which re-renders on every data event), and `clients-directory`
     waits for the sheet's content before clicking the dialog-scoped « Annuler » of the restored client sheet.
+    *Amended 2026-12-10 (loop Dec2 r2 suites-ci-c2):* a list read as a snapshot (`evaluateAll`, `isChecked`) waits first for what proves it is drawn,
+    and a read after a reload auto-retries: `studio-lodging` « Monter » waits for the Wifi switch before the first read (the screen's name « Modules »
+    is also the sidebar's button, so `waitForScreen` alone does not prove the list) and uses `expect.poll(names)` after the reload;
+    `studio-navigation` waits for the bath's button in « Lieux » before `placeNames`.
 
 ### 3.4 Test coverage — one or more specs per implemented `/specs/` feature
 
