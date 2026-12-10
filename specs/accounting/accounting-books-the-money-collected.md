@@ -283,6 +283,11 @@ options and resources appear once, at their real amount, only when they were rea
     `depositContribBuckets`, `soldeContribBuckets`, `collectedByLine`. A paid line of 142 € removed: the solde keeps
     70600010 129,09 € and 70600000 545,45 €, byte-identical, where it moved to 0 and 674,55 €. Test:
     `plugins/accounting-export/tests/removed-line-contribs`.
+18. **The commission of a split solde counts pro rata everywhere** _(loop 2 round 3, accounting-export-d3, owner decision D-L2-11, 2026-12-10)_. On a
+    counts-as-direct channel with an entered commission, a solde paid partly in the caisse interne books only its share on the books, commission
+    included (`scaleEntry`); « Encaissé » (`comptaCollected`) subtracts the same share of the solde's commission, so the client account debit
+    equals Encaissé: solde 654,80 €, commission 97,50 €, 30,01 € in the caisse interne → 531,76 € on both. The split's deduction is read as
+    the solde's. Test: `plugins/accounting-export/tests/split-solde-commission-pro-rata.unit.test.js`.
 
 ---
 

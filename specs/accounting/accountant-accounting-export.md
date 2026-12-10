@@ -331,6 +331,13 @@ standard).
     and VAT rate as a non-enumerable property (`entryVentilation`), so the synthesis reads the very rows of the
     CSV: the file's bytes are unchanged (pinned by a golden file).
 
+### Commission settings are dated (loop 2 round 3, 2026-12-10)
+
+39. **A month already exported never changes because of a later commission setting** (owner decision D-L2-10). A platform's commission VAT
+    regime and account, the commission VAT rate and the default commission account apply from the month they were chosen, by dated periods
+    ([platform-host-statement-and-commission-vat.md](../platforms/platform-host-statement-and-commission-vat.md) rule 30); the commission of a
+    split solde counts pro rata of the share on the books ([accounting-books-the-money-collected.md](accounting-books-the-money-collected.md) rule 18).
+
 ## 4. Architecture
 
 > **Moved to plugin `accounting-export` (phase 2, `specs/plugins/plugins-phase-2-hosts.md`) — current file map

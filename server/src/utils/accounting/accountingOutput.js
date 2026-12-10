@@ -14,7 +14,7 @@ const { parseGroup } = require('../arrivalPaymentGroup');
 const { storedMoneyCollected } = require('../storedMoneySplit');
 const { parseComplementAllocation } = require('../complementAllocation');
 const { isDirectChannel } = require('../platformNameFormat');
-const { commissionRegimeOf } = require('../commissionRegime');
+const { commissionRegimeOf, periodAt } = require('../commissionRegime');
 const { settlementFigures, targetFigures, currentCentsOf } = require('../paymentTenders');
 const { netFirst, ttcFromNet } = require('../pricing/vat');
 const { create: createJournalLines } = require('./journalLines');
@@ -121,12 +121,18 @@ function buildCompensationEntry(compensation, { account, vatRatePercent }) {
 // Resolve the commission config for one reservation. Returns null for direct bookings (no
 // platform → no commission line). Returns `{ account, hasVat, regime }` otherwise: `hasVat` — the commission splits into HT and
 // deductible VAT — is the `fr_vat` regime; `regime` is the one the line is booked under (`eu_reverse_charge` adds the self-assessment).
-function resolveCommissionConfig(row, commissionContext) {
+function resolveCommissionConfig(row, commissionContext, date = null) {
   if (!commissionContext) return null;
   const platform = String(row.platform || 'direct').toLowerCase();
   if (platform === 'direct') return null;
-  const platformRow = commissionContext.platformByName.get(platform);
-  const account = (platformRow && platformRow.commissionAccountNumber) || commissionContext.defaultAccount;
+  const live = commissionContext.platformByName.get(platform);
+  // specs/platforms/platform-host-statement-and-commission-vat.md rule 30 — the regime and the account of the entry's own month.
+  const period = periodAt(commissionContext.platformPeriods && commissionContext.platformPeriods.get(platform), date);
+  const platformRow = period ? { ...live, commissionVatRegime: period.regime, hasVatOnCommission: period.regime === 'fr_vat' ? 1 : 0, commissionAccountNumber: period.account } : live;
+  const defaultPeriod = periodAt(commissionContext.defaultPeriods, date);
+  const account = (platformRow && platformRow.commissionAccountNumber) || (defaultPeriod ? defaultPeriod.defaultAccount : commissionContext.defaultAccount);
+  // Under « Sans TVA » the platform's VAT on its commission is not deductible: it is a cost, booked TTC
+  // on the commission account (vat-optional-mode rule 12g), whatever the platform row says, and nothing is self-assessed (rule 13).
   // Under « Sans TVA » the platform's VAT on its commission is not deductible: it is a cost, booked TTC
   // on the commission account (vat-optional-mode rule 12g), whatever the platform row says, and nothing is self-assessed (rule 13).
   const deductible = commissionContext.salesRegime !== 'not_subject';
@@ -506,12 +512,13 @@ function createAccountingOutput({ accountPlan }) {
 
     const commissionTtcEntry = platformIsNonDirect ? (platformCommissionByKind[kind] || 0) : 0;
     // Resolve compte commission + hasVat from the global config snapshot.
+    const commissionDate = (commissionContext && commissionContext.commissionDate) || dateByKind[kind];
     const commissionResolved = commissionTtcEntry > 0
-      ? resolveCommissionConfig(row, commissionContext)
+      ? resolveCommissionConfig(row, commissionContext, commissionDate)
       : null;
-    const vatRateCommission = commissionContext && Number.isFinite(Number(commissionContext.vatRateCommission))
-      ? Number(commissionContext.vatRateCommission)
-      : 20;
+    const ratePeriod = commissionContext ? periodAt(commissionContext.defaultPeriods, commissionDate) : null;
+    const rateOfMonth = ratePeriod ? ratePeriod.vatRateCommission : (commissionContext && commissionContext.vatRateCommission);
+    const vatRateCommission = Number.isFinite(Number(rateOfMonth)) ? Number(rateOfMonth) : 20;
     let commissionLine = null;
     if (commissionResolved && commissionTtcEntry > 0) {
       const hasVat = commissionResolved.hasVat;
@@ -852,9 +859,9 @@ function createAccountingOutput({ accountPlan }) {
       }
       // specs/payments/mixed-method-payments.md rules 18, 26 — each settlement of the month: the entries of what it paid,
       // at its date, scaled to its share on the books (gross of its réduction), then the réduction itself.
-      const partEntry = (part) => {
+      const partEntry = (part, settlement) => {
         if (part.kind === 'deposit' || part.kind === 'balance' || part.kind === 'complement') {
-          return buildEntry(row, part.kind, perLineData, rowContext, taxContext);
+          return buildEntry(row, part.kind, perLineData, { ...rowContext, commissionDate: settlement.paidDate }, taxContext);
         }
         if (part.kind === 'endOfStayComplement') return buildEndOfStayEntry(row, rowContext.vatRate);
         if (part.kind === 'note') {
@@ -873,7 +880,7 @@ function createAccountingOutput({ accountPlan }) {
         const { booksCents, bookedWaivedCents, share } = bookedFigures(settlement, targetOf(settlement));
         if (share > 0) {
           for (const part of settlement.parts) {
-            const entry = partEntry(part);
+            const entry = partEntry(part, settlement);
             if (entry) entries.push(scaleEntry(entry, share, settlement));
           }
         }

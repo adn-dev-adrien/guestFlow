@@ -391,6 +391,9 @@ and the monthly accounting export carries a **reversed journal entry (avoir)** d
     *Why: the second pass of the final review (minor 1) corrected an Abracadaroom stay from 600 € to
     450 € after ticking « payé »: the solde stayed at 600 € with a 150 € trop-perçu nobody can give
     back.*
+    *Accepted 2026-12-10 (loop 2 round 3, accounting-export-d4):* on a platform sale with no brut, changing a pre-arrival line (a free line, an
+    option) after the payout re-prices the paid solde, so the exported month moves with it, as platform-statement-after-payout rule 9 says for the
+    brut: the fiche defaults a platform line into the complement, and a stay with no brut is already on « À vérifier ». No code.
     *Amended 2026-11-16 by pricing-components.md rules 104-105 and 113:* the trop-perçu formula still reads 0
     on a platform stay, but money a **note** collected on a line since offered, discounted or lowered is
     judged by `utils/paidLineJudgment`: the save is then refused with 409 `OVERPAID` (body built by

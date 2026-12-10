@@ -1,0 +1,2 @@
+- Accounting export: a platform's commission VAT regime, account and VAT rate now apply from the month they are chosen (dated periods); a month already exported never changes because of a later setting. « Plateformes » shows « À partir de <mois> ».
+- Accounting export: on a counts-as-direct channel with a commission, a solde paid partly in the caisse interne counts the commission pro rata in « Encaissé », like the journal.

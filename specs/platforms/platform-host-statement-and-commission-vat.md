@@ -237,6 +237,16 @@ line. The fiche, *Suivi financier*, *Taxes de séjour* and *Comptabilité* show 
   changes meaning; frozen tax is not re-read; the operator re-checks a stay not yet paid. As today.
 - Campspace is not on the cabinet's list → EU reverse charge on `62260300` (§9 Q-A, resolved 2026-11-26).
 
+30. **A platform's commission settings apply from the month they were chosen** _(loop 2 round 3, accounting-export-d2, owner decision D-L2-10, 2026-12-10)_.
+    The VAT regime and the account of a platform's commission, the commission VAT rate and the default account are dated periods
+    (`accounting-export` `commissionPeriods`, one `plugin_settings` value), like the sales VAT regime periods. The live values are the open
+    period « from the earliest month »: with no stored period nothing moves. *Comptabilité › Plateformes* `saveAll` opens a period from the CURRENT
+    month for what it changed (the old values first seeded as the open period); the journal reads, for each entry, the period in force in the
+    month of its payment (`resolveCommissionConfig(row, context, date)`, `buildEntry`'s `commissionDate`, a settlement's date for its parts). A month
+    already exported never changes because of a later setting: June booked `622600 D90` stays byte-identical after a switch to « UE — autoliquidation »
+    in July, which books `62260300 D90 | 44566200 D18 | 44520000 C18`. The page shows « À partir de <mois> » under the regime of a platform whose
+    setting changed (server-shaped `effectiveFrom`). Tests: `commission-periods.unit.test.js`. §8's « Rewriting any filed month » is guaranteed.
+
 ---
 
 ## 4. Architecture
@@ -332,7 +342,7 @@ Server: `platform-host-statement` 19, `platform-host-statement-migration` 4, `pl
 - Price gate: 144 allowlist entries, field-exact (`class: host-statement`: 136 on the production copy, 8 synthetic; echo of the brut and of the box, no price moved), 19 quote hashes and the intake replays re-captured; golden fixtures of the VAT regimes and of the accounting output re-captured (new CSV column, regime fields, `selfAssessed`).
 
 ## 8. Out of scope
-- Rewriting October or any filed month.
+- Rewriting October or any filed month (guaranteed by rule 30: a commission setting changed later never moves an exported month).
 - Splitting the sales VAT line per revenue line (GuestFlow totals per rate; the cabinet accepts it).
 
 ## 9. Open questions (for the cabinet, asked by Adrien)

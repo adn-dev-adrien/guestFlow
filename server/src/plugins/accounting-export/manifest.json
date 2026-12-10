@@ -1,7 +1,7 @@
 {
   "id": "accounting-export",
   "name": "Export comptable",
-  "version": "1.4.7",
+  "version": "1.4.8",
   "description": "Écritures, plan comptable et export pour le cabinet comptable.",
   "icon": "book",
   "surfaces": [
@@ -207,6 +207,11 @@
     ],
     "1.4.7": [
       "Paquet reconstruit ; rien ne change à l’usage.",
+      "Demande le SDK 2.48.0 de GuestFlow."
+    ],
+    "1.4.8": [
+      "Le régime de TVA, le compte et le taux de la commission d’une plateforme s’appliquent à partir du mois où ils sont choisis : un mois déjà exporté ne change plus.",
+      "Un solde réglé en partie en caisse interne ne compte que la part de commission qui est en comptabilité : « Encaissé » retrouve le débit du compte client.",
       "Demande le SDK 2.48.0 de GuestFlow."
     ]
   }
