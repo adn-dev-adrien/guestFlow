@@ -258,12 +258,18 @@ function buildController(model, settingsModel, deps = {}) {
     return res.json(withSection(row));
   }
 
+  // specs/emails/guest-email-texts-made-simple.md rule 44 — one name per e-mail: the name every page prints (`displayNameOf`) is never another e-mail's.
+  const nameKey = (name) => String(name || '').trim().toLocaleLowerCase('fr');
+  const nameTaken = (name, exceptId = null) => model.list().some((row) => String(row.id) !== String(exceptId) && nameKey(displayNameOf(row)) === nameKey(name));
+  const NAME_TAKEN = { error: 'NAME_TAKEN', field: 'name', message: 'Un email porte déjà ce nom.' };
+
   function create(req, res) {
     const read = withWhen(null, req.body);
     if (!read.ok) return res.status(422).json({ field: read.field, message: read.message });
     req.body = read.body;
     const errors = validateForCreate(req.body);
     if (errors.length > 0) return res.status(400).json({ error: 'INVALID_PAYLOAD', message: 'Données invalides.', fields: errors });
+    if (nameTaken(req.body.name)) return res.status(409).json(NAME_TAKEN);
     const tooLong = lengthRefusal(req.body);
     if (tooLong) return res.status(422).json(tooLong);
     const unknown = templateTokenError(req.body);
@@ -305,6 +311,8 @@ function buildController(model, settingsModel, deps = {}) {
       && String(req.body.sendMode).toLowerCase() !== String(existing.sendMode || 'manual').toLowerCase()) {
       return res.status(409).json({ error: 'SEND_MODE_LOCKED', message: 'Mode d’envoi fixe : cet email part quand l’annulation est confirmée avec « prévenir le client ».' });
     }
+    // A shipped email keeps its own name on every page whatever `name` holds; only an email of the operator's own can take a name another one already carries.
+    if (!existing.stableKey && req.body.name !== undefined && nameKey(req.body.name) !== nameKey(existing.name) && nameTaken(req.body.name, existing.id)) return res.status(409).json(NAME_TAKEN);
     const tooLong = lengthRefusal(req.body);
     if (tooLong) return res.status(422).json(tooLong);
     const unknown = templateTokenError(req.body, existing.stableKey);

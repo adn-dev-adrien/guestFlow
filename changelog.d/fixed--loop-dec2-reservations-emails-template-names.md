@@ -1,0 +1,1 @@
+- Emails › Modèles: an e-mail can no longer take the name another e-mail prints (409 « Un email porte déjà ce nom. »), and each row's button is named by its content so the « personnalisé » chip, the mode badge and the moment are read out.

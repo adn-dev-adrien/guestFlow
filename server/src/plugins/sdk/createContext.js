@@ -137,13 +137,15 @@ function createContext(id, {
     });
     if (rendered.englishMissing && onEnglishMissing === 'refuse') throw Object.assign(new Error('ENGLISH_VERSION_MISSING'), { code: 'ENGLISH_VERSION_MISSING' });
     // Rules 8-12 — built for the side the mail really leaves in, from the very facts it was rendered with.
+    // A re-sent confirmation moves the SAME event: its SEQUENCE is the number of earlier sent rows of the message (RFC 5546 §2.1.4), 0 on the first send.
     const invitationFacts = typeof invitation === 'function' ? invitation(rendered.lang) : invitation;
+    const sequence = invitationFacts && recordOf && recordOf.mailKey && typeof mailLogModule().sentCount === 'function' ? mailLogModule().sentCount(recordOf.mailKey) : 0;
     const icalEvent = invitationFacts ? require('../../utils/sessionInvitation').buildSessionInvitation({
       lang: rendered.lang,
       now: new Date(),
       settings,
       fromAddress: require('../../utils/emailIdentity').resolveEmailIdentity(settings).fromEmail,
-      invitation: invitationFacts,
+      invitation: { sequence, ...invitationFacts },
       facts: { ...rendered.vars, ...rendered.flags },
     }) : null;
     const done = await deliver({

@@ -49,8 +49,8 @@ if (requirePlugins(['domain-privatization'])) {
     })));
     const wide = on(null);
     const onGranja = on(fx.GRANJA);
-    // 4 % of Granja's own share of the 700 € (420 €) = 16,80 €; the stay-wide line bills 4 % of the whole 700 €.
-    assert.equal(onGranja, 16.8);
+    // 4 % of Granja's own part of the 700 € — its nights share of (700 − 150 surcharge) = 275 €, plus its 150 € surcharge (privatization-c1) = 425 € → 17 €; the stay-wide line bills 4 % of the whole 700 €.
+    assert.equal(onGranja, 17);
     assert.equal(wide, 28);
   });
 }

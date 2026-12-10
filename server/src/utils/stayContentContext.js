@@ -31,6 +31,7 @@ const { platformDisplay } = require('./platformDisplay');
 const { renderStayText, renderText } = require('./stayTextCatalogue');
 const { format: formatWithArticle } = require('./propertyArticle');
 const { pendingFactsOf } = require('./propertyFacts');
+const { oneLineAddress } = require('./oneLineAddress');
 const { effectiveSocialLinks, renderSocialLinks } = require('./socialLinks');
 
 const WEEKDAYS = { fr: ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'], en: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] };
@@ -346,7 +347,7 @@ function buildStayContent({ reservation, client, property, options = [], facts =
   // The property's own address, else the company's: nothing to type twice for a single-site owner
   // (specs/emails/guest-email-texts-made-simple.md rule 3, 2026-10-17).
   // One line: the company field is multi-line, and a break would cut the bullet and put %0A in the map query.
-  const address = (safe(arrival.address).trim() || safe(settings.companyAddress).trim()).replace(/\s*[\r\n]+\s*/g, ', ');
+  const address = oneLineAddress(safe(arrival.address).trim() || safe(settings.companyAddress).trim());
   const addressParagraph = address ? trimEnd(say('addressParagraph', { address, mapUrl: mapLinkOf(address, arrival.mapUrl) })) : '';
   // How to get in is new data: an empty English sends the French (rule 14).
   const access = (en && safe(arrival.accessEn).trim() ? safe(arrival.accessEn) : safe(arrival.accessFr)).trim();

@@ -43,8 +43,8 @@ function EquipmentCount({
   );
 }
 
-// `sessionPlacements` is the server's flag of the stored sessions off the grid (`{ 'date|start|end': 'chained' | 'offGrid' }`).
-export default function ResourceSessionsPicker({ resource, sessions: given, sessionPlacements, stay, onSessionsChange, disabled }) {
+// `sessionPlacements` is the server's flag of the stored sessions off the grid (`{ 'date|start|end': 'chained' | 'offGrid' }`); `storedSessions` the sessions the fiche was loaded with.
+export default function ResourceSessionsPicker({ resource, sessions: given, sessionPlacements, storedSessions, stay, onSessionsChange, disabled }) {
   const sessions = Array.isArray(given) ? given : [];
   const days = enumerateStayDates(stay.startDate, stay.endDate);
   const times = timeOptions(resource.openTime, resource.closeTime, resource.slotDuration);
@@ -80,9 +80,20 @@ export default function ResourceSessionsPicker({ resource, sessions: given, sess
   // A stored session always reads its own hours: the grid plus its start and end, flagged by the server when it is not on the grid.
   const withStored = (value) => (value && !times.includes(value) ? [...times, value].sort() : times);
   const flagOf = (s) => ({ chained: 'enchaîne', offGrid: 'hors grille' }[(sessionPlacements || {})[`${String(s.date).slice(0, 10)}|${s.start}|${s.end}`]] || null);
+  const sessionKey = (s) => `${String(s.date).slice(0, 10)}|${s.start}|${s.end}`;
+  const storedKeys = new Set((Array.isArray(storedSessions) ? storedSessions : []).map(sessionKey));
+  // A stored session below a minimum raised since is kept as stored (rule 19): only a moved one is judged by today's minimum; the server stays the authority.
   const isInvalid = (s) => {
     const dur = toMinutes(s.end) - toMinutes(s.start);
-    return dur <= 0 || (minMinutes > 0 && dur < minMinutes);
+    return dur <= 0 || (minMinutes > 0 && dur < minMinutes && !storedKeys.has(sessionKey(s)));
+  };
+  // The ends a session offers: its start + whole steps within its day's window (a chained start is not on the grid), plus its own stored end.
+  const endOptionsOf = (s) => {
+    const options = new Set(times);
+    const last = Math.min(closeMin, windowOf(s.date).hi);
+    for (let t = toMinutes(s.start) + slot; t <= last; t += slot) options.add(minutesToTime(t));
+    if (s.end) options.add(s.end);
+    return [...options].sort();
   };
 
   return (
@@ -131,8 +142,8 @@ export default function ResourceSessionsPicker({ resource, sessions: given, sess
             >
               {/* End options before « début + 1 h » are greyed out; the Select opens centred on the
                   current value (MUI scrolls the selected item into view). */}
-              {withStored(s.end).map((t) => (
-                <MenuItem key={t} value={t} disabled={t !== s.end && (toMinutes(t) < toMinutes(s.start) + firstDur || toMinutes(t) > windowOf(s.date).hi)}>
+              {endOptionsOf(s).map((t) => (
+                <MenuItem key={t} value={t} disabled={t !== s.end && (toMinutes(t) < toMinutes(s.start) + firstDur || toMinutes(t) > windowOf(s.date).hi || (toMinutes(t) - toMinutes(s.start)) % slot !== 0)}>
                   {t}
                 </MenuItem>
               ))}

@@ -26,7 +26,7 @@ const TEXTS = Object.freeze({
   vatClass: 'Classe de TVA',
   rate: 'Taux client extérieur (%)',
   uncheck: 'Décocher pour enregistrer.',
-  rateHelp: (label) => `Taux de toute la classe « ${label} » pour une vente sans séjour. Le taux des séjours reste celui de Réglages → TVA.`,
+  rateHelp: (label) => `Taux de toute la classe « ${label} » pour une vente sans séjour. Le taux des séjours reste celui de Paramètres › TVA & exercice.`,
 });
 
 export default function ExternalSaleFields({
