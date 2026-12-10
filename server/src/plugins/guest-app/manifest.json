@@ -28,7 +28,7 @@
       "Hors connexion, après « Retrouver mon séjour » d’un autre séjour : le lien du premier séjour demande « Réessayer » au lieu d’afficher l’accueil de l’autre.",
       "Un lien en attente que le serveur ne reconnaît plus une fois la connexion revenue est oublié, et l’accueil du séjour déjà ouvert s’affiche.",
       "Une commande de petit déjeuner qui s’ajoute à une ligne existante passe à « Réglée » avec le reste de la note après « Régler ma note » ; une commande passée après ce paiement reste « Sur votre note ».",
-      "Le texte de « Partager » du QR de l’application (séjour et bain) vient du nom de l’établissement (champ « Nom de l’application » du Studio).",
+      "Le texte de « Partager » du QR de l’application (séjour et bain) vient du nom de l’établissement (champ « Nom de l’app » du Studio).",
       "Demande le SDK 2.74.0 de GuestFlow."
     ],
     "1.24.1": [
