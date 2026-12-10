@@ -457,6 +457,32 @@ const INSTALLMENT_REQUEST_BODY_EN = [
   '{{senderName}}',
 ].join('\n');
 
+const GUEST_APP_LINK_BODY = [
+  'Bonjour {{clientFirstName}},',
+  '',
+  'Voici le lien de votre application, rien que pour vous :',
+  '{{appUrl}}',
+  '',
+  "Elle s'ouvre directement sur votre téléphone : rien à installer, aucun compte à créer. Vous y trouverez tout ce qu'il faut sur place : l'ouverture du portail, les infos pratiques et la boutique, pour commander sans vous déplacer.",
+  '',
+  'Gardez ce message sous la main, et partagez le lien avec ceux qui vous accompagnent.',
+  '',
+  'Profitez bien !',
+].join('\n');
+
+const GUEST_APP_LINK_BODY_EN = [
+  'Hello {{clientFirstName}},',
+  '',
+  'Here is the link to your own app:',
+  '{{appUrl}}',
+  '',
+  "It opens straight on your phone: nothing to install, no account to create. You'll find everything you need on site: opening the gate, practical information and the shop, to order without moving.",
+  '',
+  'Keep this message handy, and share the link with the people who are with you.',
+  '',
+  'Enjoy!',
+].join('\n');
+
 const VISIT_PAYMENT_REQUEST_BODY = [
   'Bonjour {{clientFirstName}},',
   '',
@@ -880,6 +906,18 @@ const DEFAULT_TEMPLATES = Object.freeze([
     enabled:   true,
   }),
   Object.freeze({
+    stableKey: 'guest_app_link',
+    name:      "Lien de l'application",
+    subject:   'Le lien de votre application',
+    body:      GUEST_APP_LINK_BODY,
+    subjectEn: 'The link to your app',
+    bodyEn:    GUEST_APP_LINK_BODY_EN,
+    anchor:    'appLink', // never 'start': no date-driven queue ever lists it (specs/guest-app/guest-app-link-email.md rule 1)
+    dayOffset: 0,
+    sendMode:  'manual', // sent on the operator's click from a QR dialog, never by a cron
+    enabled:   true,
+  }),
+  Object.freeze({
     stableKey: 'session_booking_confirmation',
     name:      'Confirmation de séance',
     subject:   SESSION_CONFIRMATION_SUBJECT,
@@ -974,7 +1012,7 @@ const DEFAULT_TEMPLATES = Object.freeze([
 // Templates sent programmatically (on a payment event) or by an explicit host action — NOT by the
 // date-driven manual queue (emailLogModel.listPending) nor the `auto` cron. Single source of truth so
 // the model's exclusion and the senders stay in sync.
-const EVENT_TRIGGERED_STABLE_KEYS = Object.freeze(['reservation_confirmation', 'deposit_request', 'balance_request', 'full_request', 'installment_request', 'cancellation_notice', 'dates_unavailable_notice', 'visit_payment_request', 'balance_received', 'site_quote', 'session_booking_confirmation', 'voucher_use_confirmation', 'voucher_receipt', 'voucher_payment_link', 'outside_invoice']);
+const EVENT_TRIGGERED_STABLE_KEYS = Object.freeze(['reservation_confirmation', 'deposit_request', 'balance_request', 'full_request', 'installment_request', 'cancellation_notice', 'dates_unavailable_notice', 'visit_payment_request', 'guest_app_link', 'balance_received', 'site_quote', 'session_booking_confirmation', 'voucher_use_confirmation', 'voucher_receipt', 'voucher_payment_link', 'outside_invoice']);
 
 // Every template that asks a guest for money (specs/payments/payment-schedule-and-cancellation.md §1 amendment,
 // rule 44). None of them may ever carry `sendMode: 'auto'`: a dunning email is a commercial act the
@@ -987,6 +1025,7 @@ const PAYMENT_STABLE_KEYS = Object.freeze(['deposit_request', 'deposit_reminder'
 const PLUGIN_OF_TEMPLATE = Object.freeze({
   outside_invoice: Object.freeze(['hourly-resources', 'gift-vouchers']),
   site_quote: 'website-booking',
+  guest_app_link: Object.freeze(['guest-app', 'hourly-resources']),
   deposit_request: 'online-payment', balance_request: 'online-payment', full_request: 'online-payment', installment_request: 'online-payment', visit_payment_request: 'online-payment',
   session_booking_confirmation: 'hourly-resources', voucher_use_confirmation: 'gift-vouchers', voucher_receipt: 'gift-vouchers', voucher_payment_link: 'gift-vouchers',
 });

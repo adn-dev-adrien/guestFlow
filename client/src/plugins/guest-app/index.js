@@ -2,6 +2,7 @@
 import { lazy } from 'react';
 import RoomServiceOutlinedIcon from '@mui/icons-material/RoomServiceOutlined';
 import QrCode2Icon from '@mui/icons-material/QrCode2';
+import guestAppApi from './guestAppApi';
 import { countOrderTasks } from './planningOrderTasks';
 
 const itemFields = (key) => ({
@@ -40,7 +41,16 @@ export default {
       recapNotes: (value, data) => (data && data.ordersAtArrival && data.ordersAtArrival.recapNote ? [data.ordersAtArrival.recapNote] : []),
       Component: lazy(() => import('./SasArrivalOrdersStep')),
     }],
-    // specs/guest-app/guest-app-bath-session-access.md rule 4 — the outside booking's « Mon bain » link: its QR, « Régénérer le lien » and « Envoyer la confirmation », one icon of the fiche « Passage »'s bar.
+    // specs/guest-app/guest-app-link-email.md rule 4bis — the same QR block as a step of an outside session's arrival SAS, after « Arrivée »; `load` is the probe: no link, no step.
+    'outsideBooking.arrival.steps': [{
+      key: 'bath-app',
+      order: 10,
+      title: 'QR Code de l’application « Mon bain »',
+      Icon: QrCode2Icon,
+      load: (bookingId) => guestAppApi.getBathLink(bookingId),
+      Component: lazy(() => import('./BathAppStep')),
+    }],
+    // specs/guest-app/guest-app-bath-session-access.md rule 4 — the outside booking's « Mon bain » link: its QR and its buttons (the shared AppLinkPanel), one icon of the fiche « Passage »'s bar.
     'outsideBooking.barActions': [{
       key: 'bath-link',
       order: 10,

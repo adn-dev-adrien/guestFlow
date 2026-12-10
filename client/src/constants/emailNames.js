@@ -27,5 +27,6 @@ export const EMAIL_DISPLAY_NAMES = Object.freeze({
   voucher_receipt: 'Bon cadeau',
   voucher_payment_link: 'Lien de paiement du bon',
   visit_payment_request: 'Lien de paiement d’un passage',
+  guest_app_link: 'Lien de l’application',
   outside_invoice: 'Facture',
 });

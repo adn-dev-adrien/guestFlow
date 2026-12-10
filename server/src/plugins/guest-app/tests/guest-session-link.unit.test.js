@@ -22,7 +22,7 @@ const TOKEN_URL = new RegExp(`^https://${HOST.replace(/\./g, '\\.')}/b/([A-Za-z0
 function mountFiche({ app, api }) {
   app.get('/api/resource-bookings/:id/guest-link', (req, res, next) => api.bathAdmin.read(req, res, next));
   app.post('/api/resource-bookings/:id/guest-link', (req, res, next) => api.bathAdmin.regenerate(req, res, next));
-  app.post('/api/resource-bookings/:id/guest-link/send-confirmation', (req, res, next) => api.bathAdmin.send(req, res, next));
+  app.post('/api/resource-bookings/:id/guest-link/send', (req, res, next) => api.bathAdmin.send(req, res, next));
 }
 
 test('rule 2: the link is created on first need, shown again, and opens the booking’s session', () => withBath(async (ctx) => {
@@ -84,13 +84,13 @@ test('rule 5: the link proves the booking — no name asked, and nothing of the 
   assert.equal(me.body.data.guest.firstName, 'Marie');
 }));
 
-test('rule 4: « Envoyer la confirmation » sends template A to the booking’s client; without an address it is refused', () => withBath(async (ctx) => {
+test('rule 4 (guest-app-link-email): « Envoyer par e-mail » sends the app link to the booking’s client; without an address it is refused', () => withBath(async (ctx) => {
   mountFiche(ctx);
-  const sent = await ctx.call('POST', `${LINK}/send-confirmation`);
-  assert.deepEqual([sent.status, sent.body.sent, sent.body.email], [200, true, 'marie@example.test']);
-  assert.deepEqual(ctx.state.confirmations, [{ bookingId: BOOKING_ID, to: 'marie@example.test' }]);
+  const sent = await ctx.call('POST', `${LINK}/send`);
+  assert.deepEqual([sent.status, sent.body.email], [200, 'marie@example.test']);
+  assert.deepEqual(ctx.state.appLinks, [{ bookingId: BOOKING_ID, to: 'marie@example.test' }]);
   ctx.state.booking = { ...ctx.state.booking, clientEmail: '' };
-  const refused = await ctx.call('POST', `${LINK}/send-confirmation`);
+  const refused = await ctx.call('POST', `${LINK}/send`);
   assert.deepEqual([refused.status, refused.body.code], [409, 'NO_EMAIL']);
-  assert.equal(ctx.state.confirmations.length, 1, 'nothing is sent automatically, and nothing without an address');
+  assert.equal(ctx.state.appLinks.length, 1, 'nothing is sent automatically, and nothing without an address');
 }));

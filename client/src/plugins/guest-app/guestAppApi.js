@@ -9,10 +9,12 @@ const guestAppApi = {
   // first need; regenerating kills the old link and its sessions.
   getStayLink: (id) => call(`/reservations/${id}/stay-link`),
   regenerateStayLink: (id) => call(`/reservations/${id}/stay-link/regenerate`, { method: 'POST' }),
+  // specs/guest-app/guest-app-link-email.md rule 3 — « Envoyer par e-mail » of the stay's QR, under the reservations' own path: `{ email }`.
+  sendStayLink: (id) => api.pluginRequest(`/reservations/${id}/stay-link/send`, { method: 'POST' }),
   // specs/guest-app/guest-app-bath-session-access.md rule 4 — the « Mon bain » link of an outside booking, under the bookings' own path.
   getBathLink: (bookingId) => api.pluginRequest(`/resource-bookings/${bookingId}/guest-link`),
   regenerateBathLink: (bookingId) => api.pluginRequest(`/resource-bookings/${bookingId}/guest-link`, { method: 'POST', body: { regenerate: true } }),
-  sendBathConfirmation: (bookingId) => api.pluginRequest(`/resource-bookings/${bookingId}/guest-link/send-confirmation`, { method: 'POST' }),
+  sendBathLink: (bookingId) => api.pluginRequest(`/resource-bookings/${bookingId}/guest-link/send`, { method: 'POST' }),
   // Rules 22, 37bis — the sell switch, the article's presentation and its stock, saved apart from the core's row.
   getItem: (kind, id) => call(`/items/${kind}/${id}`),
   saveItem: (kind, id, patch) => call(`/items/${kind}/${id}`, { method: 'PUT', body: patch }),

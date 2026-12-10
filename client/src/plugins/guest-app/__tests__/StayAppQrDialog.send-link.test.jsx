@@ -1,0 +1,74 @@
+// specs/guest-app/guest-app-link-email.md rules 3, 5-6 — « Envoyer par e-mail » of the fiche's « QR Mon séjour » dialog: the confirmation names the address, the send goes through the stay route,
+// the success line and the refusals are said under the button, and a new link starts a fresh answer.
+import React from 'react';
+import { render, screen, waitFor, fireEvent } from '@testing-library/react';
+import { vi } from 'vitest';
+
+import StayAppQrDialog from '../StayAppQrDialog';
+import guestAppApi from '../guestAppApi';
+
+vi.mock('../guestAppApi', () => ({
+  default: {
+    getStayLink: vi.fn(), regenerateStayLink: vi.fn(), sendStayLink: vi.fn(),
+  },
+}));
+const confirm = vi.fn();
+vi.mock('../../sdk', async () => {
+  const { default: FormDialog } = await import('../../../components/FormDialog');
+  return { FormDialog, useAppDialogs: () => ({ confirm }) };
+});
+
+const LINK = { url: 'https://sejour.example.test/s/AAAA', qrDataUri: 'data:image/png;base64,AAAA', email: 'lina@example.test' };
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  guestAppApi.getStayLink.mockResolvedValue(LINK);
+  confirm.mockResolvedValue(true);
+});
+
+test('rules 3, 5 — « Envoyer par e-mail » asks, shows the spinner while sending, then says to whom', async () => {
+  let release;
+  guestAppApi.sendStayLink.mockReturnValue(new Promise((resolve) => { release = resolve; }));
+  render(<StayAppQrDialog open onClose={() => {}} reservationId={42} />);
+  const send = await screen.findByRole('button', { name: 'Envoyer par e-mail' });
+  expect(guestAppApi.sendStayLink).not.toHaveBeenCalled();
+  fireEvent.click(send);
+  expect(confirm).toHaveBeenCalledWith({ title: 'Envoyer le lien ?', message: 'Le lien de l’application part à lina@example.test.', confirmLabel: 'Envoyer' });
+  await waitFor(() => expect(guestAppApi.sendStayLink).toHaveBeenCalledWith(42));
+  expect(screen.getByRole('progressbar')).toBeInTheDocument();
+  release({ email: 'lina@example.test' });
+  expect(await screen.findByText('Lien envoyé à lina@example.test.')).toBeInTheDocument();
+});
+
+test('rule 5 — sending again asks again and sends again', async () => {
+  guestAppApi.sendStayLink.mockResolvedValue({ email: 'lina@example.test' });
+  render(<StayAppQrDialog open onClose={() => {}} reservationId={42} />);
+  fireEvent.click(await screen.findByRole('button', { name: 'Envoyer par e-mail' }));
+  await screen.findByText('Lien envoyé à lina@example.test.');
+  fireEvent.click(screen.getByRole('button', { name: 'Envoyer par e-mail' }));
+  await waitFor(() => expect(guestAppApi.sendStayLink).toHaveBeenCalledTimes(2));
+  expect(confirm).toHaveBeenCalledTimes(2);
+});
+
+test('rule 6 — no address: focusable, reasoned, silent on click; SMTP refusal is printed under the button', async () => {
+  guestAppApi.getStayLink.mockResolvedValue({ ...LINK, email: null });
+  const { unmount } = render(<StayAppQrDialog open onClose={() => {}} reservationId={42} />);
+  const send = await screen.findByRole('button', { name: 'Envoyer par e-mail' });
+  expect(send).toHaveAttribute('aria-disabled', 'true');
+  expect(screen.getByText('Ce client n’a pas d’adresse e-mail.')).toBeInTheDocument();
+  fireEvent.click(send);
+  expect(confirm).not.toHaveBeenCalled();
+  unmount();
+  guestAppApi.getStayLink.mockResolvedValue(LINK);
+  guestAppApi.sendStayLink.mockRejectedValue(Object.assign(new Error('L’e-mail n’a pas pu partir : le serveur d’e-mails n’est pas configuré.'), { status: 502 }));
+  render(<StayAppQrDialog open onClose={() => {}} reservationId={42} />);
+  fireEvent.click(await screen.findByRole('button', { name: 'Envoyer par e-mail' }));
+  expect(await screen.findByText('L’e-mail n’a pas pu partir : le serveur d’e-mails n’est pas configuré.')).toBeInTheDocument();
+});
+
+test('rule 6 — a link the server refuses offers no send', async () => {
+  guestAppApi.getStayLink.mockRejectedValue(new Error('Ce séjour n’est pas une réservation en cours.'));
+  render(<StayAppQrDialog open onClose={() => {}} reservationId={42} />);
+  expect(await screen.findByText('Le lien « Mon séjour » est indisponible pour ce séjour.')).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Envoyer par e-mail' })).toBeNull();
+});

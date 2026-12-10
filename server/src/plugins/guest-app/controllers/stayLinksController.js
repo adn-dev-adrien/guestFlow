@@ -3,6 +3,8 @@
  * fiche read it (created the first time it is needed) and regenerate it; the SAS payload and the J-7 / J-1
  * e-mails ask for it through `available` and `emailUrl`.
  *
+ * `POST /api/reservations/:id/stay-link/send` — « Envoyer par e-mail » (specs/guest-app/guest-app-link-email.md rules 3, 5-7): `{ email }`, or 409 `NO_EMAIL` / `TEMPLATE_DISABLED` / `LINK_REFUSED`, 502 `SEND_FAILED`.
+ *
  * `GET /api/guest-app/reservations/:id/stay-link` · `POST …/stay-link/regenerate` — admin and reception (the
  * reception runs the SAS). The link exists only for a live reservation of a lodging in the app, once the
  * guest host is set: otherwise 409 with the reason, and the SAS keeps today's gate step.
@@ -25,7 +27,7 @@ const DAY = new Intl.DateTimeFormat('fr-FR', {
 const validUntilLabel = (end) => `Le lien vaut jusqu’au ${DAY.format(end)}, ${timeLabel(end, 'fr')}.`;
 
 function buildStayLinksController({
-  stayLinks, stays, lodgings, sessions, guestHost, now,
+  stayLinks, stays, lodgings, sessions, guestHost, now, sendAppLink,
 }) {
   /** → { stay, host } or { status, error }: why this reservation has no link. */
   function eligibility(reservationId) {
@@ -50,6 +52,7 @@ function buildStayLinksController({
       url,
       qrDataUri: await QRCode.toDataURL(url, { margin: 1, width: 440, errorCorrectionLevel: 'M' }),
       createdAt: link.createdAt,
+      email: stayLinks().clientEmail(stay.id) || null,
       ...(window ? { validUntil: window.end.toISOString(), validUntilLabel: validUntilLabel(window.end) } : {}),
     };
   }
@@ -75,6 +78,28 @@ function buildStayLinksController({
     }
   };
 
+  /** Rule 5 — the link mail to the stay's client, on the operator's click; the link is the one the QR shows now. */
+  async function send(req, res, next) {
+    const id = reservationIdOf(req);
+    if (!id) return res.status(400).json({ error: 'Identifiant invalide' });
+    const eligible = eligibility(id);
+    if (eligible.error) return res.status(eligible.status).json({ error: eligible.error, code: 'LINK_REFUSED' });
+    const to = stayLinks().clientEmail(id);
+    if (!to) return res.status(409).json({ error: 'Ce client n’a pas d’adresse e-mail.', code: 'NO_EMAIL' });
+    try {
+      const appUrl = stayLinkUrl(eligible.host, stayLinks().ensure(id, now()).token);
+      const done = await sendAppLink({ reservationId: id, appUrl });
+      if (done.sent) return res.json({ email: to });
+      if (done.reason === 'no-template') return res.status(409).json({ error: 'Le modèle « Lien de l’application » est désactivé.', code: 'TEMPLATE_DISABLED' });
+      if (done.reason === 'ENGLISH_VERSION_MISSING') return res.status(409).json({ error: 'La version anglaise du modèle « Lien de l’application » est manquante.', code: 'LINK_REFUSED' });
+      if (done.reason === 'no-email') return res.status(409).json({ error: 'Ce client n’a pas d’adresse e-mail.', code: 'NO_EMAIL' });
+      const message = done.reason === 'EMAIL_NOT_CONFIGURED' ? 'le serveur d’e-mails n’est pas configuré.' : 'le serveur d’e-mails a refusé le message.';
+      return res.status(502).json({ error: `L’e-mail n’a pas pu partir : ${message}`, code: 'SEND_FAILED' });
+    } catch (error) {
+      return next(error);
+    }
+  }
+
   /** Rule 9bis (a) — whether the SAS shows « Mon séjour » for this stay. Reads only: the SAS read never writes. */
   const available = (reservationId) => !eligibility(reservationId).error;
 
@@ -89,7 +114,7 @@ function buildStayLinksController({
   }
 
   return {
-    available, emailUrl, read: handle(false), regenerate: handle(true),
+    available, emailUrl, read: handle(false), regenerate: handle(true), send,
   };
 }
 

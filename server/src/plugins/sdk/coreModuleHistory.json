@@ -616,6 +616,17 @@
           "oneLineAddress"
         ]
       }
+    },
+    {
+      "version": "2.72.0",
+      "modules": [
+        "guestAppLinkMail"
+      ],
+      "names": {
+        "guestAppLinkMail": [
+          "sendStayAppLink"
+        ]
+      }
     }
   ]
 }

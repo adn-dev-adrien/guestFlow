@@ -203,7 +203,7 @@ function register(ctx) {
     addLines: (args) => sessionAccess().addLines(args),
     extendQuote: (args) => sessionAccess().extendQuote(args),
     extend: (args) => sessionAccess().extend(args),
-    sendConfirmation: (args) => publicSessions().sendBookingConfirmation(args),
+    sendAppLink: (args) => publicSessions().sendAppLink(args),
     freeSlots: (args) => outsideOffer().freeSlots(args),
     quote: (args) => outsideOffer().quote(args),
     hold: (args) => outsideOffer().hold(args),
@@ -241,6 +241,7 @@ function register(ctx) {
   }));
   // specs/emails/outside-stay-email-log.md rules 9-10 — « Renvoyer » of the e-mail history: this plugin sends its own confirmation again.
   ctx.mail.onResend('session-booking', (args) => publicSessions().resendConfirmation(args));
+  ctx.mail.onResend('guest-app-link', (args) => publicSessions().resendAppLink(args));
   ctx.mail.onResend(INVOICE_MAIL_KIND, (args) => invoiceMail().resend(args));
   // specs/accounting/online-sale-invoices.md rule 14 — the invoice of the session a payment link paid, so the provider joins its PDF to the credits.
   ctx.saleInvoices(({ paymentLinkId }) => {

@@ -1,7 +1,7 @@
 /**
  * ResourceArrivalDialog — the arrival SAS of an outside client's session (specs/resources/outside-booking-fiche-page.md rules 31-35, specs/sas/outside-booking-sas.md rules 1-34, §6): the
  * stay arrival SAS's own wizard (SasWizardShell, SasStepBody, SasSettlementButtons, SasToggleList, SasRecapFrame) configured for a session. Steps, in order:
- * « Arrivée » (the intro, with the online-payment check), « Prestations » (the session line, its offered time, « Offrir », the options already on the visit), « Options » (the resource's « Options
+ * « Arrivée » (the intro, with the online-payment check), the pages other plugins contribute to `outsideBooking.arrival.steps` (guest-app: « QR Code de l’application « Mon bain » », shown only while its link is readable — specs/guest-app/guest-app-link-email.md rule 4bis), « Prestations » (the session line, its offered time, « Offrir », the options already on the visit), « Options » (the resource's « Options
  * proposées » as a toggle list, « Autre article », « Total options ») and « Récapitulatif — à percevoir » (lines, total, the one settlement summary: « CB / Chèque », « Payé en liquide », « Pas maintenant », « En fin de séance », « Envoyer un lien de paiement » while owed, the invoice, « Note »).
  * One commit: « Valider et terminer » records the session, the extras, the payment and the arrival together, then asks the invoice; a refused invoice keeps the rest (invoicing rule 25).
  * « CB / Chèque » and « Payé en liquide » settle the whole remaining amount with that tender; « Pas maintenant » leaves a reste.
@@ -35,6 +35,7 @@ import PeopleIcon from '@mui/icons-material/People';
 import {
   api, formatCurrency, LoadingState, ErrorAlert, ConfirmDialog, SuggestedArticlesStep, SalePaymentLink, StatusBadge, StandaloneSaleDialog,
   useSaleComponentsReady, FocusKeeper, useMoneyCommit, SasWizardShell, SasStepBody, SasSettlementButtons, SasToggleList, SasToggleRow, SasRecapFrame,
+  useSlot, Contribution,
 } from '../sdk';
 import OfferedTimeField from './OfferedTimeField';
 import { paymentBody } from './BookingPaymentFields';
@@ -213,6 +214,10 @@ export default function ResourceArrivalDialog({ open, bookingId, onClose, onDone
   const [newSaleOpen, setNewSaleOpen] = useState(false);
   // The sale blocks' code is fetched with the visit; the content shows once both are there, so nothing lands under it later (plugins-phase-1-sdk rule 54, loop t20 UI20-1).
   const salesReady = useSaleComponentsReady(open);
+  // A plugin's read-only pages, right after « Arrivée » (specs/guest-app/guest-app-link-email.md rule 4bis): a contribution `{ key, title, Icon, load(bookingId), Component }` is shown only
+  // while its `load` answered — the plugin's own server says whether the session has what the page shows; `Component` gets `bookingId` and what `load` returned as `data`.
+  const pluginSteps = useSlot('outsideBooking.arrival.steps');
+  const [pluginStepData, setPluginStepData] = useState({});
 
   const load = useCallback(() => {
     setLoadError(null);
@@ -472,16 +477,29 @@ export default function ResourceArrivalDialog({ open, bookingId, onClose, onDone
     />
   );
 
+  const pluginStepKeys = pluginSteps.map((c) => `${c.pluginId}:${c.key}`).join(',');
+  useEffect(() => {
+    setPluginStepData({});
+    if (!open || !bookingId) return undefined;
+    let cancelled = false;
+    pluginSteps.forEach((step) => {
+      step.load(bookingId).then((data) => { if (!cancelled) setPluginStepData((prev) => ({ ...prev, [step.key]: data })); }).catch(() => {});
+    });
+    return () => { cancelled = true; };
+  }, [open, bookingId, pluginStepKeys]); // eslint-disable-line react-hooks/exhaustive-deps
+  const shownPluginSteps = pluginSteps.filter((step) => pluginStepData[step.key] !== undefined);
+
   // One settlement summary: the recap. What the session owes is settled there, never on a page of its own.
   const activeKeys = useMemo(
-    () => ['intro', 'booked', ...(readOnly ? [] : ['options']), 'recap'],
-    [readOnly],
+    () => ['intro', ...shownPluginSteps.map((step) => step.key), 'booked', ...(readOnly ? [] : ['options']), 'recap'],
+    [readOnly, shownPluginSteps.map((step) => step.key).join(',')], // eslint-disable-line react-hooks/exhaustive-deps
   );
   const current = activeKeys.includes(stepKey) ? stepKey : activeKeys[activeKeys.length - 1];
   const at = activeKeys.indexOf(current);
   const goNext = () => setStepKey(activeKeys[Math.min(at + 1, activeKeys.length - 1)]);
   const goBack = () => setStepKey(activeKeys[Math.max(at - 1, 0)]);
-  const meta = STEP_META[current];
+  const pluginStep = shownPluginSteps.find((step) => step.key === current) || null;
+  const meta = pluginStep ? { title: pluginStep.title, Icon: pluginStep.Icon } : STEP_META[current];
   const modeColor = theme.palette.warning.main;
 
   const settlement = (disabled) => (
@@ -734,13 +752,22 @@ export default function ResourceArrivalDialog({ open, bookingId, onClose, onDone
     );
   }
 
+  function renderPluginStep(step) {
+    const { Component } = step;
+    return (
+      <Contribution pluginId={step.pluginId}>
+        <Component bookingId={bookingId} data={pluginStepData[step.key]} />
+      </Contribution>
+    );
+  }
+
   function renderBody() {
     if (!visit && !loadError) return <SasStepBody color={modeColor}>{renderIntro()}</SasStepBody>;
     if (loadError) return <SasStepBody color={modeColor}>{renderIntro()}</SasStepBody>;
     // Plugins-phase-1-sdk rule 54 — the content shows once the sale blocks' code is there, the intro included: nothing lands under it later.
     if (!salesReady) return <Box data-testid="sas-step-loading"><LoadingState /></Box>;
     if (current === 'intro') return <SasStepBody color={modeColor}>{renderIntro()}</SasStepBody>;
-    const content = { booked: renderBooked, options: renderOptions, recap: renderRecap }[current]();
+    const content = pluginStep ? renderPluginStep(pluginStep) : { booked: renderBooked, options: renderOptions, recap: renderRecap }[current]();
     return (
       <SasStepBody Icon={meta.Icon} color={modeColor}>
         {/* Loop t22 UI22-1 — an answer that removes or hides the control holding the focus (the « Facture » address on a refusal, its whole section on a silent one) leaves

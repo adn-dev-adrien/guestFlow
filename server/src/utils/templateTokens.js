@@ -27,6 +27,7 @@ const SECTIONS = Object.freeze([
   { id: 'j2', title: 'Accès et arrivée', when: 'Envoyé 2 jours avant l’arrivée', stableKeys: ['arrival_reminder_1d'] },
   { id: 'j1', title: 'Merci et avis', when: 'Envoyé le lendemain du départ', stableKeys: ['guest_thanks_j1'] },
   { id: 'season', title: 'Bons cadeaux, vœux et dates', when: 'Envoyés le 15 novembre et le 6 janvier', stableKeys: ['season_gift_vouchers', 'season_new_year'] },
+  { id: 'app-link', title: 'Lien de l’application', when: 'Envoyé à la demande, depuis le QR de l’application', stableKeys: ['guest_app_link'] },
   { id: 'cancellation', title: 'Avis d’annulation', when: 'Envoyé à l’annulation', stableKeys: ['cancellation_notice'] },
 ]);
 
@@ -110,6 +111,7 @@ const VARIABLES = Object.freeze([
   { name: 'partyLabel', label: 'Voyageurs (détail)', in: ['quote'] },
   { name: 'cancelOnDate', label: 'Date d’annulation si impayé', in: ['payment', 'cancellation'] },
   { name: 'retainedDepositAmount', label: 'Somme conservée', in: ['payment', 'cancellation'] },
+  { name: 'appUrl', label: 'Lien de l’application', in: ['app-link'], templates: ['guest_app_link'] },
   { name: 'paymentLink', label: 'Lien de paiement', in: ['payment', 'quote', 'outside'], templates: ['voucher_payment_link', 'visit_payment_request'] },
   { name: 'paymentLinkValidUntil', label: 'Fin de validité du lien', in: ['payment', 'quote', 'outside'], templates: ['visit_payment_request'] },
   { name: 'paymentLinkAmount', label: 'Montant du lien', in: ['quote'] },

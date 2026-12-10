@@ -1195,6 +1195,9 @@
   "addOnPricing": [
     "createAddOnPricing"
   ],
+  "guestAppLinkMail": [
+    "sendStayAppLink"
+  ],
   "siteQuoteMail": [
     "autoSends",
     "defaultDeps",

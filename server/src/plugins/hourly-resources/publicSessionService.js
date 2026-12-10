@@ -48,8 +48,14 @@ const longDay = (iso) => new Intl.DateTimeFormat('fr-FR', {
 
 const asInt = (v) => (typeof v === 'string' && /^\d+$/.test(v.trim()) ? Number(v) : v);
 
+/** The link of « Mon bain » for a booking, from the provider a live plugin declared; '' when there is none. */
+const defaultAppUrlOf = (bookingId) => {
+  const app = sdk.core.outsideSessionApp();
+  return app ? String(app.urlOf(bookingId) || '') : '';
+};
+
 function createPublicSessionService({
-  db, offer, orders, terms, payments, engine, suggest, notify, sendTemplate, address, companyName, basketSource, names = (lang) => sdk.coreModule('translationResolver').forLang(lang), money = (cents) => sdk.coreModule('emailMoney').emailAmount(cents / 100, 'en'), now = () => new Date(), transaction = (fn) => db.transaction(fn)(),
+  db, offer, orders, terms, payments, engine, suggest, notify, sendTemplate, address, companyName, basketSource, appUrlOf = defaultAppUrlOf, names = (lang) => sdk.coreModule('translationResolver').forLang(lang), money = (cents) => sdk.coreModule('emailMoney').emailAmount(cents / 100, 'en'), now = () => new Date(), transaction = (fn) => db.transaction(fn)(),
   resendOwnerOf = (kind) => { const registry = require('../sdk/registry'); const found = registry.all().find((p) => p.resendHandlers && p.resendHandlers.has(kind) && registry.isLive(p.id)); return found ? found.resendHandlers.get(kind) : null; },
 }) {
   const addOnPricing = sdk.coreModule('addOnPricing').createAddOnPricing({ engine });
@@ -414,8 +420,7 @@ function createPublicSessionService({
 
   /** specs/guest-app/guest-app-bath-session-access.md rule 3 — the link of « Mon bain »: set while the app is on for the booking's resource, empty (and the sentence left out) otherwise. */
   function appFacts(bookingId) {
-    const app = bookingId ? sdk.core.outsideSessionApp() : null;
-    const url = app ? String(app.urlOf(bookingId) || '') : '';
+    const url = bookingId ? appUrlOf(bookingId) : '';
     return { vars: { sessionAppUrl: url }, flags: { hasSessionApp: url.length > 0 } };
   }
 
@@ -541,6 +546,45 @@ function createPublicSessionService({
     return deliverConfirmation(order, view, { to });
   }
 
+  const APP_LINK_KIND = 'guest-app-link';
+  const APP_LINK_LABEL = 'Lien de l’application';
+
+  /**
+   * specs/guest-app/guest-app-link-email.md rules 1-2, 4, 7 — « Envoyer par e-mail » of the « Mon bain » QR: the template `guest_app_link` with the session's own link,
+   * in the client's language, recorded in the outside-stay mail log (« Renvoyer » sends it again, with the link as it stands). → what `sendTemplate` answers.
+   */
+  async function sendAppLink({ bookingId, to }) {
+    const booking = offer.sessionOf(bookingId);
+    if (!booking) throw refusedByOwner('La séance n’existe plus.');
+    const url = appFacts(Number(bookingId)).vars.sessionAppUrl;
+    if (!url) throw refusedByOwner('Cette séance n’a pas de lien Mon bain.');
+    const row = db.prepare('SELECT saleRef FROM resource_bookings WHERE id = ?').get(Number(bookingId));
+    const saleId = row && /^standalone:(\d+)$/.test(String(row.saleRef || '')) ? Number(String(row.saleRef).split(':')[1]) : null;
+    return sendTemplate({
+      stableKey: 'guest_app_link',
+      to,
+      lang: booking.language,
+      vars: { clientFirstName: booking.firstName, appUrl: url },
+      key: `${APP_LINK_KIND}:${Number(bookingId)}`,
+      record: {
+        kind: APP_LINK_KIND,
+        label: APP_LINK_LABEL,
+        mailKey: `${APP_LINK_KIND}:${Number(bookingId)}`,
+        saleId,
+        ficheUrl: `/passages/${Number(bookingId)}`,
+        clientLabel: booking.firstName,
+        placeLabel: `Passage du ${frDate(booking.date)}`,
+      },
+    });
+  }
+
+  /** « Renvoyer » of the history: the link mail again, to the same address, with the link as it stands. */
+  async function resendAppLink({ mailKey, to }) {
+    const bookingId = Number(String(mailKey || '').replace(`${APP_LINK_KIND}:`, ''));
+    const done = await sendAppLink({ bookingId, to });
+    if (done && done.skipped === 'disabled') throw refusedByOwner('Le modèle de l’e-mail est désactivé.');
+  }
+
   /** Rule 13 of the outside-stay e-mail spec — no retry follows, so the failure itself is told to the operator. */
   const sendConfirmation = (order, view) => {
     Promise.resolve().then(() => deliverConfirmation(order, view)).catch(() => {
@@ -663,7 +707,7 @@ function createPublicSessionService({
   }
 
   return {
-    resources, slots, quote, confirm, paid, status, lapseDue, resendConfirmation, sendBookingConfirmation,
+    resources, slots, quote, confirm, paid, status, lapseDue, resendConfirmation, sendBookingConfirmation, sendAppLink, resendAppLink,
   };
 }
 
