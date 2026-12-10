@@ -251,7 +251,7 @@ See the mock-up. Desktop: the composition card sits under « Séjour », with th
 - [x] `option-lines-property-migration.unit.test.js` — data model (NULL = fiche property; legacy privatization options on the lead)
 
 - [x] `composed-stay-direct-only.unit.test.js` (12) — rule 4 amended (create / update of a reservation and of a devis, and the conversion, refused on every platform mode with COMPOSED_STAY_DIRECT_ONLY; « direct » accepted)
-- [x] `composed-stay-legacy-channel.unit.test.js` (2) — rule 4 amended (round 3, privatization-d1: the conversion refuses a legacy composed devis on a channel; `datesTakenRefusal` / `payRefusal` answer null)
+- [x] `composed-stay-legacy-channel.unit.test.js` (3) — rule 4 amended (round 3, privatization-d1: the manual conversion refuses a legacy composed devis on a channel; a paid link converts it with `justConverted`; `datesTakenRefusal` / `payRefusal` answer null)
 - [x] `composed-stay-caution-pending.unit.test.js` (2) — rule 37 (the e-mails announce no caution while an occupied property's caution is pending)
 - [x] `composed-stay-caution-receipt-pending.unit.test.js` (7) — rule 37 amended (the fiche reads and « Caution reçue » freezes the sum 900 with a lead, non-lead or both properties pending, like a one-property stay)
 - [x] `multi-property-stays-naming.unit.test.js` — rules 6, 14, 21, 22, 23, 27 (added; the multi clock of rule 21 at the save)

@@ -16,7 +16,7 @@
   "sdk": "^2.70.0",
   "changelog": {
     "1.6.11": [
-      "Un séjour de plusieurs logements enregistré avant la règle sur un canal de plateforme n’est plus annoncé comme « dates déjà prises » : seule sa conversion le refuse, avec le bon message.",
+      "Un séjour de plusieurs logements enregistré avant la règle sur un canal de plateforme n’est plus annoncé comme « dates déjà prises » : seule sa conversion manuelle le refuse, avec le bon message ; un lien payé la convertit.",
       "Avec un prix négocié inférieur aux suppléments voyageurs, l’assurance annulation « % du séjour » par logement redonne celle du séjour entier.",
       "« Ce qu’il ajoute » indique le bon chemin : Paramètres › Intégrations › Privatisation du domaine.",
       "Demande le SDK 2.70.0 de GuestFlow."
