@@ -73,6 +73,8 @@ function emptyRecord(id) {
     resourceBookingOffer: null,
     // specs/guest-app/guest-app-bath-session-access.md rules 3, 13 (SDK 2.63.0) — `{ urlOf(bookingId), gateSessions({ from, to }) }`: the « Mon bain » app of an outside bath session.
     outsideSessionApp: null,
+    // specs/accounting/accounting-receipts-connector.md rule 20 (SDK 2.75.0) — `{ roleLinesOfMonth({ year, month }) }`: the journal of a month as neutral role lines, for the plugins that explain a bank credit.
+    accountingJournal: null,
     // the outside-visit spec rule 37 (SDK 2.32.0) — [{ kind, label, list }]: the sale contexts a plugin offers to the « Proposés à l'arrivée » lists.
     suggestionContexts: [],
     // specs/guest-app/guest-app-studio-subject-interface.md rules 1-2 (SDK 2.66.0) — the subjects the plugin declares to the Studio (`ctx.studioSubject`).

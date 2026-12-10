@@ -1,0 +1,371 @@
+/**
+ * Read-only data access of the receipts export (specs/accounting/accounting-receipts-connector.md rules 11-12, 14-24).
+ *
+ * Reads what GuestFlow already stored — the credits, the reconciliation lines, the sale payments, the receipts the stays expect, the
+ * sales outside a stay, the accounting journal — and hands the builder `credits` (each with the allocation drafts of its confirmed
+ * rows) and `paidLater` (the sales of the month not wholly credited by its last day). It never calls the reconciliation's `compute()`
+ * (that one may initialise a setting): every statement here is a SELECT, and no external service is asked.
+ */
+
+const { day, parisMonthBounds, parisMonthOf } = require('./dates');
+const { receiptsOfReservation, baseKeyOf, settlementsReader, installmentsReader } = require('./expectedReceipts');
+const { createSplitsModel, linkLedgerKey } = require('./molliePaymentSplits');
+const { entryOf } = require('./receiptsBreakdown');
+
+// The tenders that reach the bank account: a cash payment never does (specs/payments/mixed-method-payments.md).
+const BANK_METHODS = new Set(['card', 'cheque', 'transfer']);
+const SALE_KEY = /^sale:((?:standalone|resource-booking):\d+)(?::(\d{4}-\d{2}-\d{2}))?(?::link-(\d+))?$/;
+const CHUNK = 400;
+
+const hasTable = (db, name) => Boolean(db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(name));
+const parseJson = (raw, fallback) => { try { return raw ? JSON.parse(raw) : fallback; } catch { return fallback; } };
+const fullName = (first, last) => [first, last].filter(Boolean).join(' ').trim();
+const instant = (value) => { const t = Date.parse(String(value)); return Number.isNaN(t) ? 0 : t; };
+const frDay = (iso, withYear) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}${withYear ? `/${iso.slice(0, 4)}` : ''}`;
+
+/** `Séjour du 08 au 11/11/2026 — Gîte` (rule 19): the short forms of one month and of one year. */
+function stayObject(startDate, endDate, propertyName) {
+  const start = day(startDate);
+  const end = day(endDate);
+  if (!start || !end) return '';
+  let span;
+  if (start.slice(0, 7) === end.slice(0, 7)) span = `du ${start.slice(8, 10)} au ${frDay(end, true)}`;
+  else if (start.slice(0, 4) === end.slice(0, 4)) span = `du ${frDay(start, false)} au ${frDay(end, true)}`;
+  else span = `du ${frDay(start, true)} au ${frDay(end, true)}`;
+  return `Séjour ${span}${propertyName ? ` — ${propertyName}` : ''}`;
+}
+
+const bankCentsOfTenders = (tendersJson) => parseJson(tendersJson, []).reduce((sum, t) => (
+  BANK_METHODS.has(t && t.method) && !(t.internal === true || t.internal === 1) ? sum + (Number(t.amountCents) || 0) : sum), 0);
+
+/**
+ * @param {object} deps
+ * @param {object} deps.db
+ * @param {{ get: (key: string) => any }} deps.settings
+ * @param {object} deps.core        `{ buildLedger, parseGroup, listLinks, listInstallments, todayIso }`
+ * @param {() => ({ roleLinesOfMonth: Function } | null)} deps.journal  the accounting journal, or null while its plugin is off
+ */
+function createReceiptsExportReader({ db, settings, core, journal }) {
+  const splits = createSplitsModel(db);
+  const hasBookings = () => hasTable(db, 'resource_bookings') && hasTable(db, 'resources');
+
+  const placeholders = (ids) => ids.map(() => '?').join(',');
+  const inChunks = (ids, fn) => {
+    const out = [];
+    for (let i = 0; i < ids.length; i += CHUNK) out.push(...fn(ids.slice(i, i + CHUNK)));
+    return out;
+  };
+
+  // ---- the stays ------------------------------------------------------------------------------------------------
+
+  const stayRows = new Map();
+  const stayRow = (id) => {
+    if (!stayRows.has(id)) {
+      stayRows.set(id, db.prepare(`SELECT r.*, c.firstName AS firstName, c.lastName AS lastName, p.name AS propertyName
+        FROM reservations r LEFT JOIN clients c ON c.id = r.clientId LEFT JOIN properties p ON p.id = r.propertyId WHERE r.id = ?`).get(Number(id)) || null);
+    }
+    return stayRows.get(id);
+  };
+
+  const splitFor = (link) => splits.forLink(link.id) || splits.provisionalOfLink(link, settings);
+  const sourceSplit = (type, key) => splits.forSource(type, key);
+  const receiptCache = new Map();
+  /** The receipts one stay expects (rule 22): none for a fiche that was cancelled, converted or deleted. */
+  function receiptsOf(id) {
+    if (!receiptCache.has(id)) {
+      let receipts = [];
+      const row = db.prepare(`SELECT r.*, c.firstName AS firstName, c.lastName AS lastName, p.name AS propertyName FROM reservations r
+        LEFT JOIN clients c ON c.id = r.clientId LEFT JOIN properties p ON p.id = r.propertyId
+        WHERE COALESCE(r.kind, 'reservation') = 'reservation' AND r.cancelledAt IS NULL AND r.id = ?`).get(Number(id));
+      if (row) {
+        try {
+          const { settlementsOf, settlementFigures } = settlementsReader(db);
+          receipts = receiptsOfReservation(row, {
+            buildLedger: core.buildLedger, parseGroup: core.parseGroup, links: core.listLinks(row.id), installments: installmentsReader(db, core.listInstallments)(row.id),
+            settlements: settlementsOf(row.id), settlementFigures, splitFor, sourceSplit, today: core.todayIso(),
+          });
+        } catch {
+          receipts = [];
+        }
+      }
+      receiptCache.set(id, receipts);
+    }
+    return receiptCache.get(id);
+  }
+
+  function stayPaymentId(reservationId, baseKey) {
+    const keys = baseKey === 'complement' ? ['complement', 'checkoutComplement'] : [baseKey];
+    const split = db.prepare(`SELECT molliePaymentId FROM mollie_payment_splits WHERE COALESCE(reservationId, 0) = ? AND ledgerKey IN (${placeholders(keys)})
+      AND molliePaymentId IS NOT NULL ORDER BY paidAt LIMIT 1`).get(Number(reservationId), ...keys);
+    if (split) return String(split.molliePaymentId);
+    let numbers = new Map();
+    try { numbers = new Map(core.listInstallments(reservationId).map((i) => [Number(i.id), Number(i.number)])); } catch { /* no plan */ }
+    let links = [];
+    try { links = core.listLinks(reservationId); } catch { /* no link */ }
+    const link = links.find((l) => l.status === 'paid' && l.providerPaymentId && keys.includes(linkLedgerKey(l, (id) => numbers.get(Number(id)) ?? null)));
+    return link ? String(link.providerPaymentId) : null;
+  }
+
+  // ---- the sales outside a stay ---------------------------------------------------------------------------------
+
+  const saleCache = new Map();
+  /** One sale (`standalone:<id>` or `resource-booking:<id>`): who, what, its live invoice, what it brought to the bank. */
+  function saleOf(ref) {
+    if (saleCache.has(ref)) return saleCache.get(ref);
+    const [type, rawId] = ref.split(':');
+    const id = Number(rawId);
+    let sale = null;
+    if (type === 'standalone' && hasTable(db, 'standalone_sales')) {
+      const row = db.prepare(`SELECT s.*, c.firstName AS firstName, c.lastName AS lastName, c.isPassage AS isPassage FROM standalone_sales s
+        LEFT JOIN clients c ON c.id = s.clientId WHERE s.id = ?`).get(id);
+      if (row) {
+        const payments = db.prepare('SELECT id, paidAt, tendersJson FROM standalone_sale_payments WHERE saleId = ? ORDER BY paidAt, id').all(id)
+          .map((p) => ({ id: p.id, day: day(p.paidAt), bankCents: bankCentsOfTenders(p.tendersJson) }));
+        const labels = db.prepare('SELECT label FROM standalone_sale_lines WHERE saleId = ? AND cancelledAt IS NULL AND totalCents > 0 ORDER BY id').all(id)
+          .map((l) => String(l.label || '').trim()).filter(Boolean);
+        const live = row.invoiceNumber && !row.invoiceCancelledAt;
+        sale = {
+          ref, ledgerKey: `standalone-${id}`, cancelled: row.status === 'cancelled', payments,
+          client: row.firstName !== null && !Number(row.isPassage) && (row.firstName || row.lastName) ? fullName(row.firstName, row.lastName) : String(row.customerName || '').trim(),
+          labels: [...new Set(labels)],
+          invoice: live ? { number: String(row.invoiceNumber), date: day(row.invoiceIssuedAt) } : null,
+        };
+      }
+    } else if (type === 'resource-booking' && hasBookings()) {
+      const row = db.prepare(`SELECT rb.*, c.firstName AS firstName, c.lastName AS lastName, r.name AS resourceName FROM resource_bookings rb
+        LEFT JOIN clients c ON c.id = rb.clientId LEFT JOIN resources r ON r.id = rb.resourceId WHERE rb.id = ?`).get(id);
+      if (row) {
+        const live = row.qontoInvoiceId && !row.invoiceCancelledAt;
+        const paidDay = day(row.paidAt);
+        sale = {
+          ref, ledgerKey: `standalone-resource-booking-${id}`, cancelled: false,
+          payments: paidDay && Number(row.paid) === 1 ? [{ id: null, day: paidDay, bankCents: bankCentsOfTenders(row.paymentTenders) }] : [],
+          client: fullName(row.firstName, row.lastName) || String(row.clientName || '').trim(),
+          labels: [`${row.resourceName || 'Ressource'} du ${frDay(day(row.date) || '0000-00-00', true)}`],
+          invoice: live ? { number: String(row.invoiceNumber), date: day(row.invoiceIssuedAt) } : null,
+        };
+      }
+    }
+    saleCache.set(ref, sale);
+    return sale;
+  }
+
+  const saleObject = (sale, saleDate) => (sale.labels.length ? sale.labels.join(' + ') : `Prestation sur place${saleDate ? `, ${frDay(saleDate, false)}` : ''}`);
+  const saleInvoice = (sale, saleDate) => (sale.invoice ? { number: sale.invoice.number, date: sale.invoice.date || saleDate } : null);
+
+  function salePaymentId(base, linkId) {
+    if (linkId) {
+      const split = db.prepare("SELECT molliePaymentId FROM mollie_payment_splits WHERE sourceType = 'link' AND sourceKey = ? AND molliePaymentId IS NOT NULL").get(String(linkId));
+      if (split) return String(split.molliePaymentId);
+      const link = db.prepare('SELECT providerPaymentId FROM payment_links WHERE id = ?').get(Number(linkId));
+      return link && link.providerPaymentId ? String(link.providerPaymentId) : null;
+    }
+    const split = db.prepare('SELECT molliePaymentId FROM mollie_payment_splits WHERE ledgerKey = ? AND molliePaymentId IS NOT NULL ORDER BY paidAt LIMIT 1').get(base);
+    return split ? String(split.molliePaymentId) : null;
+  }
+
+  // ---- the journal ----------------------------------------------------------------------------------------------
+
+  const journalMonths = new Map();
+  function journalEntries(month) {
+    if (!month) return [];
+    if (!journalMonths.has(month)) {
+      let entries = [];
+      try {
+        const provider = journal();
+        if (provider) entries = provider.roleLinesOfMonth({ year: Number(month.slice(0, 4)), month: Number(month.slice(5, 7)) }) || [];
+      } catch {
+        entries = [];
+      }
+      journalMonths.set(month, entries);
+    }
+    return journalMonths.get(month);
+  }
+  const journalOf = (target, month) => {
+    const entry = entryOf(journalEntries(month), target);
+    return entry ? { lines: entry.lines } : null;
+  };
+
+  // ---- the credits ----------------------------------------------------------------------------------------------
+
+  /** The draft of one confirmed line of a credit (rule 18-19). */
+  function lineDraft(line) {
+    const base = baseKeyOf(line.ledgerKey);
+    if (Number(line.reservationId) > 0) {
+      const row = stayRow(Number(line.reservationId));
+      const receipt = receiptsOf(Number(line.reservationId)).find((r) => (r.baseKey || r.ledgerKey) === base && r.paidDate);
+      const platform = row ? String(row.platform || 'direct') : 'direct';
+      return {
+        mergeKey: `stay|${line.reservationId}|${base}`, kind: 'stay', ledgerKey: base, reservationId: Number(line.reservationId), amountCents: line.amountCents,
+        client: row ? fullName(row.firstName, row.lastName) : '',
+        object: row ? stayObject(row.startDate, row.endDate, row.propertyName) : '',
+        paymentId: stayPaymentId(line.reservationId, base), invoice: null, saleDate: row ? day(row.startDate) : null,
+        journal: row && receipt ? journalOf({ reservationId: Number(line.reservationId), baseKey: base }, parisMonthOf(receipt.paidDate)) : null,
+        commissionLabel: `Commission ${platform}`, standalone: false,
+      };
+    }
+    const found = SALE_KEY.exec(base);
+    const sale = found ? saleOf(found[1]) : null;
+    if (!sale) {
+      return {
+        mergeKey: `sale|${base}`, kind: 'standalone_sale', ledgerKey: base, reservationId: null, amountCents: line.amountCents, client: '', object: '', paymentId: null,
+        invoice: null, saleDate: found && found[2] ? found[2] : null, journal: null, commissionLabel: 'Commission', standalone: true,
+      };
+    }
+    const saleDate = found[2] || (sale.payments[0] && sale.payments[0].day) || null;
+    const saleKey = found[2] ? `${found[1]}:${found[2]}` : found[1];
+    return {
+      mergeKey: `sale|${sale.ref}|${found[3] || ''}`, kind: 'standalone_sale', ledgerKey: sale.ledgerKey, reservationId: null, amountCents: line.amountCents,
+      client: sale.client, object: saleObject(sale, saleDate), paymentId: salePaymentId(base, found[3]), invoice: saleInvoice(sale, saleDate), saleDate,
+      journal: saleDate ? journalOf({ saleKey }, parisMonthOf(saleDate)) : null, commissionLabel: 'Commission', standalone: true,
+    };
+  }
+
+  /** The draft of one payment of a sale a confirmed card batch covered (rule 18): one per payment, never merged. */
+  function salePaymentDraft(row) {
+    const sale = saleOf(`standalone:${row.saleId}`);
+    const saleDate = day(row.paidAt);
+    return {
+      mergeKey: `payment|${row.salePaymentId}`, kind: 'standalone_sale', ledgerKey: sale ? sale.ledgerKey : `standalone-${row.saleId}`, reservationId: null, amountCents: row.amountCents,
+      client: sale ? sale.client : '', object: sale ? saleObject(sale, saleDate) : '', paymentId: null, invoice: sale ? saleInvoice(sale, saleDate) : null, saleDate,
+      journal: sale && saleDate ? journalOf({ saleKey: `standalone:${row.saleId}:${saleDate}` }, parisMonthOf(saleDate)) : null, commissionLabel: 'Commission', standalone: true,
+    };
+  }
+
+  function monthCredits(month, bankAccountId) {
+    if (!bankAccountId) return [];
+    const { start, end } = parisMonthBounds(month);
+    const loose = (at, shift) => new Date(at.getTime() + shift * 86400000).toISOString().slice(0, 10);
+    return db.prepare(`SELECT * FROM bank_transactions WHERE bankAccountId = ? AND amountCents > 0 AND settledAt IS NOT NULL
+      AND substr(settledAt, 1, 10) BETWEEN ? AND ?`).all(String(bankAccountId), loose(start, -2), loose(end, 2))
+      .filter((t) => parisMonthOf(t.settledAt) === month)
+      .sort((a, b) => instant(a.settledAt) - instant(b.settledAt) || String(a.id).localeCompare(String(b.id)));
+  }
+
+  function creditsOfMonth(month, bankAccountId) {
+    const txs = monthCredits(month, bankAccountId);
+    const ids = txs.map((t) => String(t.id));
+    const outside = new Set(inChunks(ids, (chunk) => db.prepare(`SELECT transactionId FROM bank_transactions_outside WHERE transactionId IN (${placeholders(chunk)})`).all(...chunk).map((r) => r.transactionId)));
+    const lines = inChunks(ids, (chunk) => db.prepare(`SELECT * FROM bank_reconciliation_lines WHERE transactionId IN (${placeholders(chunk)}) ORDER BY id`).all(...chunk));
+    // A payment of a sale paid by a Qonto link already has its line for the same money: counted once, by the line.
+    const payments = inChunks(ids, (chunk) => db.prepare(`SELECT sp.transactionId AS transactionId, sp.salePaymentId AS salePaymentId, sp.amountCents AS amountCents, p.saleId AS saleId, p.paidAt AS paidAt
+      FROM bank_reconciliation_sale_payments sp JOIN standalone_sale_payments p ON p.id = sp.salePaymentId
+      WHERE sp.transactionId IN (${placeholders(chunk)}) AND COALESCE(p.source, '') NOT LIKE 'payment-link:%' ORDER BY sp.rowid`).all(...chunk));
+    return txs.map((t) => ({
+      transactionId: String(t.id), settledAt: t.settledAt, amountCents: Number(t.amountCents), label: t.label || t.counterpartyName || '', reference: t.reference || '',
+      operationType: t.operationType || '', outside: outside.has(String(t.id)),
+      drafts: outside.has(String(t.id)) ? [] : [
+        ...lines.filter((l) => l.transactionId === String(t.id)).map(lineDraft),
+        ...payments.filter((p) => p.transactionId === String(t.id)).map(salePaymentDraft),
+      ],
+    }));
+  }
+
+  // ---- paid later -----------------------------------------------------------------------------------------------
+
+  /** Every credit carrying money of a sale or of a stay receipt, keyed for the lookups below (one pass over the stored rows). */
+  function creditRows() {
+    const tx = new Map(db.prepare('SELECT id, settledAt, label, counterpartyName FROM bank_transactions').all().map((t) => [String(t.id), t]));
+    const lines = db.prepare('SELECT transactionId, reservationId, ledgerKey, amountCents FROM bank_reconciliation_lines').all();
+    const payments = db.prepare(`SELECT sp.transactionId AS transactionId, sp.amountCents AS amountCents, p.saleId AS saleId FROM bank_reconciliation_sale_payments sp
+      JOIN standalone_sale_payments p ON p.id = sp.salePaymentId WHERE COALESCE(p.source, '') NOT LIKE 'payment-link:%'`).all();
+    const credit = (transactionId, amountCents) => {
+      const t = tx.get(String(transactionId));
+      return { transactionId: String(transactionId), amountCents: Number(amountCents), settledAt: t ? t.settledAt : null, label: t ? t.label || t.counterpartyName || '' : '' };
+    };
+    return { lines, payments, credit };
+  }
+
+  function paidLaterFacts(month, startDate) {
+    if (!startDate) return [];
+    const { firstDay, lastDay } = parisMonthBounds(month);
+    const { lines, payments, credit } = creditRows();
+    const out = [];
+
+    // The sales outside a stay (rule 22): a live invoice dated in the month, else a payment of the month.
+    if (hasTable(db, 'standalone_sales')) {
+      const near = (shift) => new Date(Date.parse(`${shift < 0 ? firstDay : lastDay}T12:00:00Z`) + shift * 86400000).toISOString().slice(0, 7);
+      const ids = new Set(db.prepare(`SELECT id, invoiceIssuedAt FROM standalone_sales WHERE invoiceNumber IS NOT NULL AND invoiceCancelledAt IS NULL
+        AND invoiceIssuedAt IS NOT NULL AND substr(invoiceIssuedAt, 1, 7) BETWEEN ? AND ?`).all(near(-3), near(3))
+        .filter((s) => { const issued = day(s.invoiceIssuedAt); return issued && issued >= firstDay && issued <= lastDay; }).map((s) => s.id));
+      db.prepare('SELECT DISTINCT saleId FROM standalone_sale_payments WHERE paidAt BETWEEN ? AND ?').all(firstDay, lastDay).forEach((p) => {
+        const sale = saleOf(`standalone:${p.saleId}`);
+        if (sale && !sale.invoice) ids.add(p.saleId);
+      });
+      [...ids].sort((a, b) => a - b).forEach((id) => {
+        const sale = saleOf(`standalone:${id}`);
+        if (!sale || sale.cancelled) return;
+        const date = sale.invoice ? sale.invoice.date : (sale.payments[0] && sale.payments[0].day);
+        if (!date || date < startDate) return;
+        const bankCents = sale.payments.reduce((sum, p) => sum + p.bankCents, 0);
+        if (!(bankCents > 0)) return;
+        const prefix = `sale:standalone:${id}:`;
+        const carrying = [
+          ...lines.filter((l) => Number(l.reservationId) === 0 && String(l.ledgerKey).startsWith(prefix)).map((l) => credit(l.transactionId, l.amountCents)),
+          ...payments.filter((p) => Number(p.saleId) === id).map((p) => credit(p.transactionId, p.amountCents)),
+        ];
+        const splitRows = db.prepare('SELECT ledgerKey, grossCents, immediateCents, reserveCents FROM mollie_payment_splits WHERE ledgerKey LIKE ?').all(`${prefix}%`);
+        // A card payment Mollie acquired reaches the account in two credits, net of its fees: a tranche is credited as soon as a line carries it.
+        const tranchesOpen = splitRows.reduce((sum, s) => {
+          const has = (suffix) => lines.some((l) => Number(l.reservationId) === 0 && l.ledgerKey === `${s.ledgerKey}#${suffix}`);
+          return sum + (has('immediat') ? 0 : Number(s.immediateCents)) + (has('retenue') || !(Number(s.reserveCents) > 0) ? 0 : Number(s.reserveCents));
+        }, 0);
+        const splitGross = splitRows.reduce((sum, s) => sum + Number(s.grossCents), 0);
+        const splitCredited = lines.filter((l) => Number(l.reservationId) === 0 && splitRows.some((x) => String(l.ledgerKey).startsWith(`${x.ledgerKey}#`)))
+          .reduce((sum, l) => sum + l.amountCents, 0);
+        const plainCredited = carrying.reduce((sum, c) => sum + c.amountCents, 0) - splitCredited;
+        const openCents = tranchesOpen + Math.max(0, bankCents - splitGross - plainCredited);
+        out.push({ date, client: sale.client, object: saleObject(sale, date), kind: 'standalone_sale', invoice: saleInvoice(sale, date), openCents, credits: carrying });
+      });
+    }
+
+    // The stays (rule 22): a bank-reaching receipt recorded paid on a Paris day of the month.
+    const stays = db.prepare(`SELECT r.id FROM reservations r WHERE COALESCE(r.kind, 'reservation') = 'reservation' AND r.cancelledAt IS NULL AND r.endDate >= ? ORDER BY r.id`).all(startDate);
+    stays.forEach(({ id }) => {
+      const groups = new Map();
+      receiptsOf(id).forEach((rc) => {
+        const key = rc.baseKey || rc.ledgerKey;
+        groups.set(key, [...(groups.get(key) || []), rc]);
+      });
+      const row = stayRow(id);
+      groups.forEach((receipts, base) => {
+        const paid = receipts.filter((rc) => rc.paid && rc.paidDate && rc.paidDate >= firstDay && rc.paidDate <= lastDay && Number(rc.expectedCents) > 0);
+        if (paid.length === 0) return;
+        const rows = lines.filter((l) => Number(l.reservationId) === Number(id));
+        let openCents = 0;
+        const carrying = [];
+        paid.forEach((rc) => {
+          const own = rows.filter((l) => l.ledgerKey === rc.ledgerKey);
+          own.forEach((l) => carrying.push(credit(l.transactionId, l.amountCents)));
+          const covered = own.reduce((sum, l) => sum + l.amountCents, 0);
+          const unbounded = String(rc.channel).startsWith('platform:') && !rc.payoutRecorded;
+          openCents += rc.channel === 'link' || rc.mollie || unbounded ? (own.length > 0 ? 0 : rc.expectedCents) : Math.max(0, rc.expectedCents - covered);
+        });
+        out.push({
+          date: day(row.startDate), client: fullName(row.firstName, row.lastName), object: stayObject(row.startDate, row.endDate, row.propertyName),
+          kind: 'stay', invoice: null, openCents, credits: carrying, base,
+        });
+      });
+    });
+    return out;
+  }
+
+  /**
+   * @param {string} month `YYYY-MM`, already validated
+   * @returns {{ bankReadAt: string|null, credits: object[], paidLater: object[] }}
+   */
+  function read(month) {
+    const bankAccountId = settings.get('reconciliationBankAccountId') || null;
+    const startDate = day(settings.get('reconciliationStartDate'));
+    return {
+      month,
+      bankReadAt: settings.get('reconciliationLastReadAt') || null,
+      credits: creditsOfMonth(month, bankAccountId),
+      paidLater: paidLaterFacts(month, startDate),
+    };
+  }
+
+  return { read };
+}
+
+module.exports = { createReceiptsExportReader, stayObject, SALE_KEY };

@@ -15,6 +15,7 @@ const { create: createPlatformAccountsController } = require('./platformAccounts
 const { create: createSynthesisModel } = require('./synthesisModel');
 const { create: createSynthesisController } = require('./synthesisController');
 const sdk = require('../sdk');
+const { csvJournal } = require('./accountingExport');
 const {
   PLUGIN_ID, KEYS, DEFAULTS, declaredSettings, createAccountSettings, readTtcSplitFrom, storeTtcSplitFrom, storeLastCsvExport,
   storeStayClosingFrom,
@@ -34,6 +35,7 @@ const isSameOriginRequest = (req) => {
   return !crossSite && headers[DOWNLOAD_HEADER] === '1';
 };
 const vatRegimeModel = sdk.coreModule('vatRegimeModel');
+const { journalEntries } = sdk.coreModule('accountingOutput');
 
 const hasTable = (db, name) => Boolean(db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(name));
 const tableColumns = (db, name) => new Set(db.prepare(`PRAGMA table_info(${name})`).all().map((c) => c.name));
@@ -110,6 +112,25 @@ function register(ctx) {
     }
     return platformAccounts;
   };
+
+  // specs/accounting/accounting-receipts-connector.md rule 20 (SDK 2.75.0) — the journal of a month as neutral role lines, read-only: the bank receipts export
+  // explains a credit with what the journal booked for the same payment, never with a figure of its own.
+  let journalModel = null;
+  ctx.accountingJournal({
+    roleLinesOfMonth: ({ year, month }) => {
+      if (!journalModel) journalModel = createAccountingModel(ctx.db);
+      const splitFrom = plan().ttcSplitFrom;
+      return journalEntries({ year, month }, journalModel).map((entry) => ({
+        reservationId: entry.reservationId == null ? null : Number(entry.reservationId),
+        kind: entry.kind,
+        direction: entry.direction,
+        installmentNumber: entry.installment ? Number(entry.installment.number) : null,
+        standaloneKey: entry.standaloneKey || null,
+        paidDate: entry.paidDate,
+        lines: csvJournal.entryLines(entry, splitFrom ? { splitFrom } : undefined),
+      }));
+    },
+  });
 
   ctx.route('get', '/api/accounting/sales.csv', (req, res) => getController().salesCsv(req, res));
   ctx.route('get', '/api/accounting/sales', (req, res) => getController().salesJson(req, res));

@@ -156,6 +156,12 @@ function outsideSessionApp() {
   return record ? record.outsideSessionApp : null;
 }
 
+// SDK 2.75.0 (specs/accounting/accounting-receipts-connector.md rule 20) — the accounting journal a live plugin declared, or null.
+function accountingJournal() {
+  const record = registry().all().find((r) => r.accountingJournal && registry().isLive(r.id));
+  return record ? record.accountingJournal : null;
+}
+
 // SDK 2.26.0 (specs/guest-app/guest-app.md rule 35) — every slot the live plugins hold on a resource between two dates. A
 // source that fails holds nothing: the planning keeps working, and the commit re-checks the slot anyway.
 function resourceHolds({ resourceId, from, to }) {
@@ -262,6 +268,7 @@ module.exports = Object.freeze({
   slotAvailability,
   resourceBookingOffer,
   outsideSessionApp,
+  accountingJournal,
   resourceHolds,
   dayEvents,
   homeData,

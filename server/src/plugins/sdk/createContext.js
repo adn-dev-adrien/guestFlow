@@ -21,6 +21,7 @@ const SAS_COMMIT_MEMBERS = ['step', 'validate', 'complementItems', 'write'];
 const SCHEDULER_MEMBERS = ['slotsForStay', 'validateSessions'];
 const SLOT_AVAILABILITY_MEMBERS = ['slots', 'validate'];
 const OUTSIDE_SESSION_APP_MEMBERS = ['urlOf', 'gateSessions'];
+const ACCOUNTING_JOURNAL_MEMBERS = ['roleLinesOfMonth'];
 const RESOURCE_BOOKING_OFFER_MEMBERS = ['freeSlots', 'quote', 'hold', 'release', 'bookOutside', 'limits'];
 const HOME_DATA_MEMBERS = ['channel', 'catalog', 'readings', 'series', 'queueCommand', 'command', 'confirmed'];
 const ISSUER_MEMBERS = ['id', 'isReady', 'issue', 'findCardBatch', 'attach', 'invoiceStatus'];
@@ -316,6 +317,17 @@ function createContext(id, {
       const other = registry.all().find((r) => r.id !== id && r.outsideSessionApp);
       if (other) throw new Error(`${prefix} an outside session app is already declared by ${other.id}`);
       record.outsideSessionApp = provider;
+    },
+    // SDK 2.75.0 (specs/accounting/accounting-receipts-connector.md rule 20) — the accounting journal a plugin keeps, handed out as `ctx.core.accountingJournal()`; one per instance:
+    //   roleLinesOfMonth({ year, month }) → [{ reservationId, kind, installmentNumber, standaloneKey, paidDate, direction, lines }]: the entries booked on the month, each with the neutral role lines
+    //   (`{ role, side, amountCents, vatRate?, vatCents? }`) the journal writes. Read-only.
+    accountingJournal(provider) {
+      ACCOUNTING_JOURNAL_MEMBERS.forEach((m) => {
+        if (provider == null || typeof provider[m] !== 'function') throw new Error(`${prefix} accounting journal lacks "${m}"`);
+      });
+      const other = registry.all().find((r) => r.id !== id && r.accountingJournal);
+      if (other) throw new Error(`${prefix} an accounting journal is already declared by ${other.id}`);
+      record.accountingJournal = provider;
     },
     resourceBookingOffer(provider) {
       RESOURCE_BOOKING_OFFER_MEMBERS.forEach((m) => {
