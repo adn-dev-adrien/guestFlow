@@ -1,4 +1,4 @@
-// specs/accounting/accounting-books-the-money-collected.md rule 29 (round 4 third pass of loop 2, 2026-12-10: accounting-export-e5) — what a stay settles of its tourist tax in ONE
+// specs/accounting/accounting-books-the-money-collected.md rule 28 (round 4 third pass of loop 2, 2026-12-10: accounting-export-e5) — what a stay settles of its tourist tax in ONE
 // day is one entry: a party that goes 3 → 2 → 3 → 2 adults the same day writes a single zero-money entry of 2,40, never +2,40 / −2,40 / +2,40 (twelve CSV lines for a net
 // 2,40). A day is never in an exported month, so the merge never rewrites one; a fall and its mirror on the same day leave no entry at all.
 process.env.DB_PATH = ':memory:';

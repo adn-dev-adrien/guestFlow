@@ -1,0 +1,1 @@
+- A paid solde keeps the tourist tax it collected in the journal when the platform statement is typed after the payout or a pre-arrival line is re-priced: the month's entry no longer follows the party and the fall is booked once (Σ 46710000 = the declaration).

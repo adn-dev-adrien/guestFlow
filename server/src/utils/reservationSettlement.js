@@ -223,7 +223,7 @@ function comptaCollected(r) {
   );
 }
 
-// specs/accounting/accounting-books-the-money-collected.md rules 18 and 27 (loop 2 round 3, D-L2-11) — the solde's commission counts PRO RATA of the share of
+// specs/accounting/accounting-books-the-money-collected.md rules 18 and 26 (loop 2 round 3, D-L2-11) — the solde's commission counts PRO RATA of the share of
 // the solde the books carry, like the journal's `scaleEntry`: the caisse-interne share is off the books, so is its share of the
 // commission. The off-books share is the caisse-interne lines, the reste à percevoir and the geste's part on those lines.
 function soldeCommissionOnBooks(r) {

@@ -340,7 +340,7 @@ options and resources appear once, at their real amount, only when they were rea
     complement still to collect claims it (rule 22). A rise is the TAX of the stay growing beyond what the books hold: a refund that freed a night lowers what is declared, never
     what the stay owes, so it never reads as a rise; and it is settled only against a solde whose captured contribs describe it (rule 11). `taxFallOf` keeps its job for the
     complement entry (≤ 0) and a complement no longer carries a rise a zero-money entry settled (`riseNetOfSettled`, `complementPaidSplit`). The fiche save settles after the
-    end-of-stay complement is synced (`reservationsController`), every payment gesture settles through `syncStay`. Test: `plugins/accounting-export/tests/tourist-tax-rise-without-money`.
+    end-of-stay complement is synced (`reservationsController`), every payment gesture settles through `syncStay`. Test: `plugins/accounting-export/tests/tourist-tax-rise-without-money`; the third pass (accounting-export-e2) pins the shapes the audit found with the paid solde and the complement together (a party lowered then restored before the payout, a child who does not come on a direct percentage stay, a complement capped at its own amount): `plugins/accounting-export/tests/tourist-tax-rise-settled`.
 22. **The end-of-stay line « Ajouté après l'encaissement du complément d'arrivée » is split by bucket** _(loop 2 round 4, tourist-tax-e2, 2026-12-10)_. A guest added, or a tax
     that rose, after the arrival complement was collected is claimed at check-out on that line (platform-added-guests-tourist-tax rule 7; the arrival complement stays closed,
     mid-stay-extras rule 20). The end-of-stay entry books its TAX part on 46710000 (`utils/touristTaxEndOfStay.endOfStayTaxCents`: the rise of the tax beyond what the solde
@@ -360,6 +360,27 @@ options and resources appear once, at their real amount, only when they were rea
     tax frozen; the paid solde held as the platform's box (rule 20) is read that way there too, so the live quote of the saved stay shows the « Versement » and the total the save
     stored and the payout paid (CanalRev brut 650 paid 657,20, 3 → 2 adults: 652,40 / 657,20; percentage: the stored solde 680,48 kept), never the figures of before the rule.
     Test: `plugins/accounting-export/tests/tourist-tax-paid-solde-reopened-fiche`.
+25. **ONE reading of « the tax the paid solde entry books »: the contribs it captured** _(loop 2 round 4 third pass, accounting-export-e1, 2026-12-10; amends rules 11, 13 and 20)_.
+    The paid solde's tax is read from its stored contribs (`touristTaxAcompteContribTtc` + `touristTaxSoldeContribTtc`) by BOTH the journal's balance entry
+    (`computeTaxTtcForKind('balance')`, `complementPaidSplit.soldeFrozenTax`) and the settlement of a tax fall (`touristTaxFallBooking.collectedReading`). The check
+    that the contribs still describe the solde is ONE-SIDED: contribs that fall SHORT of the entry (the statement typed after the payout, platform-statement-after-payout rule 9;
+    a pre-arrival line re-priced) still say what was collected, only contribs ABOVE it (a solde reduced after payment, rule 11) read the live tax. The rule-9 re-split therefore
+    re-cuts brut, commission and revenue only: the June entry keeps its tax whatever the party does afterwards, and the dated fall is the only carrier of the fall (Σ 46710000 = the
+    declaration, never booked twice). The dated fall weighs the revenue split the solde was PAID with (`computeBucketTtcsFromContribs`), not the live entry, so a later re-price never
+    re-cuts it. The first save after the install on such a stay writes the fall once (the catch-up) and leaves Σ 46710000 = the declaration.
+    Tests: `plugins/accounting-export/tests/tourist-tax-fall-statement-after-payout`, `platform-added-guests-tourist-tax-books` (rule 17).
+26. **The commission of the solde follows the solde's OWN split** _(loop 2 round 4 third pass, accounting-export-e3, 2026-12-10; amends rule 18)_. A complement paid partly in the caisse
+    interne (120 € = 60 € caisse + card) with a solde wholly by card no longer lowers the solde's commission in « Encaissé » (−7,55 / −7,60 / −10,76), the Synthèse, the dashboard rows and
+    Canaux. The settlements' sync writes the share of the SOLDE the books carry (`reservations.splitSoldeBooksShare`, as the journal's `bookedShareOf(…, 'balance')` reads it, 1 for a stay
+    with no split), `soldeCommissionOnBooks` reads it; a stay not synced yet keeps the stay-wide formula until the boot's `syncAll`. « Encaissé » = the journal's client debit on every
+    platform mode. Test: `plugins/accounting-export/tests/split-complement-commission`.
+27. **A refund that frees no whole night is a reduction of revenue** _(loop 2 round 4 third pass, accounting-export-e4, owner decision D-L2-13, Adrien, 2026-12-10; completes rules 19 and 21)_.
+    The part of a « Taxe de séjour » refund that frees no whole night (1,20 € for one adult one night of two; the cents above the nights it freed) is booked as a reduction of the revenue, by a
+    dated zero-money entry (credit 46710000, debit the revenue of the sale that collected it: the mirror of rule 19), so that Σ 46710000 always equals the tax declared to the commune. Never
+    pro rata of nights. The cents of over-collection a refund line absorbed (under 1 €: a settled fall, 0,06 €) retain no night: a refund of one night's tax frees it. The sub-night mirror
+    is not read as a settled rise (`riseSettledCents`). Idempotent; a caisse-interne refund touches no book. Test: `plugins/accounting-export/tests/tourist-tax-refund-partial-night`.
+28. **What a stay settles of its tax in one day is one entry** _(loop 2 round 4 third pass, accounting-export-e5, 2026-12-10)_. `settleTaxFall` adds a day's amount to the stay's entry already dated
+    today (deleted at 0): 3 → 2 → 3 → 2 adults the same day is one entry of 2,40, not three. A day is never in an exported month. Test: `plugins/accounting-export/tests/tourist-tax-fall-same-day`.
 
 ---
 

@@ -1,4 +1,4 @@
-// specs/payments/reservation-refunds.md rule 56 and specs/accounting/accounting-books-the-money-collected.md rule 28 (round 4 third pass of loop 2, owner decision D-L2-13,
+// specs/payments/reservation-refunds.md rule 56 and specs/accounting/accounting-books-the-money-collected.md rule 27 (round 4 third pass of loop 2, owner decision D-L2-13,
 // 2026-12-10: accounting-export-e4) — a « Taxe de séjour » refund that frees no whole night: the cents already taken back (a settled fall) never retain a night, and the
 // part of a refund that frees no whole night is a reduction of revenue (a dated zero-money entry), never pro rata of nights, so that Σ 46710000 equals the declaration.
 process.env.DB_PATH = ':memory:';

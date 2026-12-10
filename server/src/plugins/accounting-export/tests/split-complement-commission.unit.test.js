@@ -1,4 +1,4 @@
-// specs/accounting/accounting-books-the-money-collected.md rule 27 (round 4 third pass of loop 2, 2026-12-10: accounting-export-e3; completes rule 18) — the commission of the
+// specs/accounting/accounting-books-the-money-collected.md rule 26 (round 4 third pass of loop 2, 2026-12-10: accounting-export-e3; completes rule 18) — the commission of the
 // SOLDE counts pro rata of the SOLDE's own split, never of a split COMPLEMENT: a complement of 120 € paid 60 € in the caisse interne + card, with a solde wholly by card,
 // leaves the solde's commission whole in « Encaissé », the Synthèse and the Canaux figures, and « Encaissé » equals the journal's client debit on every platform mode.
 process.env.DB_PATH = ':memory:';

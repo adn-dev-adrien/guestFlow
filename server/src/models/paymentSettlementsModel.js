@@ -150,7 +150,7 @@ function buildModel(database) {
     const agg = aggregatesOf(row, settlements);
     database.prepare(`UPDATE reservations SET splitOffBooksAmount = ?, splitWaivedAmount = ?, splitWaivedCashAmount = ?, splitShortfallDue = ? WHERE id = ?`)
       .run(agg.splitOffBooksAmount, agg.splitWaivedAmount, agg.splitWaivedCashAmount, agg.splitShortfallDue, Number(reservationId));
-    // The solde's OWN share, as the journal reads it (`bookedShareOf(…, 'balance')`): a split complement never moves the solde's commission (accounting-books rule 27).
+    // The solde's OWN share, as the journal reads it (`bookedShareOf(…, 'balance')`): a split complement never moves the solde's commission (accounting-books rule 26).
     if (hasSoldeShareColumn()) {
       database.prepare('UPDATE reservations SET splitSoldeBooksShare = ? WHERE id = ?')
         .run(soldeBooksShareOf({ ...row, balancePaidCash: 0 }, settlements), Number(reservationId));

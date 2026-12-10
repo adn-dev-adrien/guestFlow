@@ -14,7 +14,7 @@ const {
 } = require('./journalFixture');
 
 const TAX = '46710000';
-const PAID = '2026-06-10';
+const PAID = '2026-06-10'; // date-literal-ok: a payout day in the past, never compared with today
 const monthsOf = () => {
   const today = new Date();
   return [{ year: 2026, month: 6 }, { year: today.getFullYear(), month: today.getMonth() + 1 }];

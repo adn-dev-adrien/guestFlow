@@ -743,6 +743,11 @@ and the monthly accounting export carries a **reversed journal entry (avoir)** d
     that was made BEFORE the party fell frees its nights (3 adults, 300 € of nights and 3,60 € of tax refunded for one night, then 3 → 2: 2,40 declared). The refund also
     undoes a zero-money fall entry settled earlier (a mirror entry), so the books never keep as revenue what was given back. Tests:
     `plugins/accounting-export/tests/tourist-tax-fall-settled` (R1, R2), `refund-tax-whole-nights`, `tourist-tax-refund-declaration`, `plugins/accounting-export/tests/tourist-tax-refund-caisse-interne-absorbs` (caisse interne).
+56. **A refund that frees no whole night, and the cents already taken back** _(loop 2 round 4 third pass, accounting-export-e4, owner decision D-L2-13, Adrien, 2026-12-10; completes rule 55)_.
+    Under a euro of over-collection absorbed by a refund line (a fall of 0,06 € already settled) never retains a night: a refund of one night's tax (15,00 €) frees it though 6 cents of it were
+    absorbed (declared 15,00, not 30,00). A refund that frees no whole night (1,20 € for one adult one night of two nights) frees none and is never pro rata of nights: the declaration is unchanged and the
+    refunded part is booked as a reduction of revenue so that the tax account equals the declaration (accounting-books rule 27). Over-collection of a euro or more (a party corrected: 2,40 €) stays
+    absorbed whole (rule 55). Tests: `plugins/accounting-export/tests/tourist-tax-refund-partial-night`.
 
 
 > **Amendment 2026-11-12 — PR B of the pricing refonte** ([pricing-components.md](../pricing/pricing-components.md) §9 Q16, rules 72
