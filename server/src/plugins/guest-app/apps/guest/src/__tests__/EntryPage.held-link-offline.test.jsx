@@ -44,21 +44,36 @@ describe('a link the device already opened, offline', () => {
     expect(await screen.findByRole('button', { name: /Réessayer/ })).toBeInTheDocument();
   });
   it('rule 19: a link stored by a failed offline try is not opened: « Réessayer » again, never the cached home of the other stay', async () => {
-    hold({ stayToken: 'tok-2', openedLink: 'stay:tok-1' });
-    const { calls } = stubApi(baseRoutes({ 'POST /sessions': OFFLINE, 'GET /me': ME }));
+    hold({ stayToken: 'tok-1', openedLink: 'stay:tok-1' });
+    stubApi(baseRoutes({ 'POST /sessions': OFFLINE, 'GET /me': ME }));
     open('/s/tok-2');
     fireEvent.click(await screen.findByRole('button', { name: /Réessayer/ }));
     expect(await screen.findByRole('button', { name: /Réessayer/ })).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Bonjour Marie' })).toBeNull();
-    expect(window.localStorage.getItem('gf-guest')).toContain('stay:tok-1');
-    expect(calls.filter((c) => c.path === '/me')).toHaveLength(0);
+    expect(JSON.parse(window.localStorage.getItem('gf-guest')).pendingLink).toBe('stay:tok-2');
   });
-  it('rule 19: once online, the stored link the device never opened is exchanged before the session is read', async () => {
-    hold({ stayToken: 'tok-2', openedLink: 'stay:tok-1' });
+  it('rule 19: once online, the link whose open failed offline is exchanged before the session is read', async () => {
+    hold({ stayToken: 'tok-2', openedLink: 'stay:tok-1', pendingLink: 'stay:tok-2' });
     const { calls } = stubApi(baseRoutes({ 'POST /sessions': { ended: false }, 'GET /me': ME_STAY }));
     open('/');
     expect(await screen.findByRole('heading', { name: 'Bonjour Marie' })).toBeInTheDocument();
     expect(JSON.parse(window.localStorage.getItem('gf-guest')).openedLink).toBe('stay:tok-2');
+    expect(JSON.parse(window.localStorage.getItem('gf-guest')).pendingLink).toBeUndefined();
     expect(calls.findIndex((c) => c.path === '/sessions')).toBeLessThan(calls.findIndex((c) => c.path === '/me'));
+  });
+  it('rule 19: a guest holding a stay who scans a poster online exchanges only the poster, and sees the visitor mode', async () => {
+    hold({ stayToken: 'tok-1', openedLink: 'stay:tok-1' });
+    const { calls } = stubApi(baseRoutes({ 'POST /sessions': { ended: false }, 'GET /me': { mode: 'visitor', lodging: ME_STAY.lodging, language: 'fr', tiles: [{ key: 'booklet', label: 'Livret', order: 0 }], welcome: 'Bienvenue à La Granja' } }));
+    open('/l/POSTER');
+    expect(await screen.findByText('Bienvenue à La Granja')).toBeInTheDocument();
+    const bodies = calls.filter((c) => c.path === '/sessions').map((c) => JSON.stringify(c.body));
+    expect(bodies).toEqual([JSON.stringify({ lodgingCode: 'POSTER' })]);
+    expect(JSON.parse(window.localStorage.getItem('gf-guest')).openedLink).toBe('lodging:POSTER');
+  });
+  it('rule 19: a link whose open failed stays unheld across a reload: offline it keeps « Réessayer »', async () => {
+    hold({ stayToken: 'tok-2', openedLink: 'stay:tok-1', pendingLink: 'stay:tok-2' });
+    stubApi(baseRoutes({ 'POST /sessions': OFFLINE, 'GET /me': ME }));
+    open('/s/tok-2');
+    expect(await screen.findByRole('button', { name: /Réessayer/ })).toBeInTheDocument();
   });
 });
