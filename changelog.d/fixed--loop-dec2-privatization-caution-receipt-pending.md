@@ -1,0 +1,1 @@
+- « Caution reçue » on a composed stay with an occupied property's caution still to complete now freezes the sum of the cautions, like a one-property stay, instead of 0; only the e-mails announce no caution.

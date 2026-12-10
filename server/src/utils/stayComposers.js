@@ -84,16 +84,16 @@ function unavailableMessageOf(db, reservationId) {
  * Multi-property-stays rule 19 — the caution a composed stay asks, live from its properties (the sum of the chosen or occupied ones): → a number, or null when the
  * stay is a plain one (the property's own `defaultCautionAmount` applies).
  */
-function cautionDefaultOf(db, reservationId) {
+function cautionDefaultOf(db, reservationId, { announced = false } = {}) {
   const composer = liveComposer();
   if (!composer || typeof composer.cautionOf !== 'function' || !Number(reservationId)) return null;
-  const amount = composer.cautionOf(db, Number(reservationId));
+  const amount = composer.cautionOf(db, Number(reservationId), { announced });
   return Number.isFinite(amount) ? amount : null;
 }
 
-// `cautionDefaultOf` for the readers that hold no database (the e-mail context): null when the stay is a plain one or no composer is live.
+// `cautionDefaultOf` for the readers that hold no database (the e-mail context), as the e-mails announce it (multi-property-stays rule 37): null when the stay is a plain one or no composer is live.
 function cautionOfStay(reservationId) {
-  return Number(reservationId) ? cautionDefaultOf(require('../database'), reservationId) : null;
+  return Number(reservationId) ? cautionDefaultOf(require('../database'), reservationId, { announced: true }) : null;
 }
 
 /**
