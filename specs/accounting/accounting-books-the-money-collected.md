@@ -378,7 +378,7 @@ options and resources appear once, at their real amount, only when they were rea
     The part of a « Taxe de séjour » refund that frees no whole night (1,20 € for one adult one night of two; the cents above the nights it freed) is booked as a reduction of the revenue, by a
     dated zero-money entry (credit 46710000, debit the revenue of the sale that collected it: the mirror of rule 19), so that Σ 46710000 always equals the tax declared to the commune. Never
     pro rata of nights. The cents of over-collection a refund line absorbed (under 1 €: a settled fall, 0,06 €) retain no night: a refund of one night's tax frees it. The sub-night mirror
-    is not read as a settled rise (`riseSettledCents`). Idempotent; a caisse-interne refund touches no book. Test: `plugins/accounting-export/tests/tourist-tax-refund-partial-night`.
+    is not read as a settled rise (`riseSettledCents`). Idempotent; a caisse-interne refund touches no book; a stay partly collected in the caisse interne keeps the scaled settlement of rule 23 (no whole-night reading to mirror); a stay cancelled afterwards undoes the reduction (its own avoirs reverse the sale). Test: `plugins/accounting-export/tests/tourist-tax-refund-partial-night`.
 28. **What a stay settles of its tax in one day is one entry** _(loop 2 round 4 third pass, accounting-export-e5, 2026-12-10)_. `settleTaxFall` adds a day's amount to the stay's entry already dated
     today (deleted at 0): 3 → 2 → 3 → 2 adults the same day is one entry of 2,40, not three. A day is never in an exported month. Test: `plugins/accounting-export/tests/tourist-tax-fall-same-day`.
 
