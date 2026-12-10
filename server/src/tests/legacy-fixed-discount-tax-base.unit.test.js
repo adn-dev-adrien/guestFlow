@@ -43,3 +43,13 @@ test('D-L2-6 — a per-person tax stays untouched by every legacy discount', () 
   assert.equal(calculateReservationQuote({ ...base, discountFixedAmount: 100, discountTarget: 'nights' }).touristTaxTotal, plain);
   assert.equal(calculateReservationQuote({ ...base, discountPercent: 50, discountTarget: 'all' }).touristTaxTotal, plain);
 });
+
+test('D-L2-6 — the extra-guest surcharge never prorates a legacy Tout / Articles share: it is a nights share and comes off whole (Tout = Nuits, 100 % Tout = 0)', () => {
+  db.prepare("INSERT INTO properties (id, name, maxGuests, basePriceIncludedGuests, extraGuestPrice, extraGuestPriceUnit, touristTaxMode, touristTaxPercentage) VALUES (93, 'Surcharge', 8, 2, 20, 'per_night', 'percentage_accommodation', 5)").run();
+  db.prepare("INSERT INTO pricing_rules (propertyId, label, pricePerNight) VALUES (93, 'Standard', 300)").run();
+  const q = (extra) => calculateReservationQuote({ db, propertyId: 93, startDate: START, endDate: END, adults: 4, ...extra });
+  const nights = q({ discountPercent: 20, discountTarget: 'nights' }).touristTaxTotal;
+  assert.equal(q({ discountPercent: 20, discountTarget: 'all' }).touristTaxTotal, nights);
+  assert.equal(q({ discountFixedAmount: 120, discountTarget: 'all' }).touristTaxTotal, nights);
+  assert.equal(q({ discountPercent: 100, discountTarget: 'all' }).touristTaxTotal, 0);
+});

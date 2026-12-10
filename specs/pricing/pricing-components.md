@@ -362,7 +362,7 @@ detail in the fiche and in both SAS — without ever re-pricing the nights.
     > extras' discount. The cancellation-insurance base still follows the `nights` discount only.
     > **Tourist-tax base (amended 2026-12-10, owner decision D-L2-6, finance-devis-d3):** ONE rule for every discount — each lowers the percentage-mode
     > tourist-tax base pro rata of its accommodation share: the manual price, the legacy « Réduction (%) » whatever its target (`nights`, or `extras` / `all`
-    > by the accommodation share of the allocation, its nights part only, the extra-guest surcharge never in the base) and the legacy « Remise € » on the nights
+    > by the accommodation share of the allocation: that share is already taken on the nights alone, so it comes off the base WHOLE — never prorated by the extra-guest surcharge, which is never discounted and never in the base; 2026-12-10, round 3 pass 4) and the legacy « Remise € » on the nights
     > (`discountFixedAmount`), like the new stay discount (devis-discount-line rule 2). `steps/touristTax.js` `taxBaseBeforeDeduction` reads them. A per-person
     > tax has no base; a paid stay keeps its frozen tax (freeze rules unchanged). Test `legacy-fixed-discount-tax-base.unit.test.js`.
     > **Delivered by `devis-discount-line`** (the operator's stay discount as a line of its own): `{ percent | amount }` on the base `all` (accommodation after « Prix
