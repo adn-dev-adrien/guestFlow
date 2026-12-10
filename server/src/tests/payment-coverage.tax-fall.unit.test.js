@@ -17,7 +17,7 @@ const unpaidLines = (id) => {
   return [summary.accommodationCoverage, ...[...(summary.optionLines || []), ...(summary.resourceLines || [])].map((l) => l.coverage)].filter((c) => c && c.state !== 'paid' && c.state !== 'offered');
 };
 const line = (ref, totalCents) => ({ id: ref, ref, totalCents, offered: false });
-const row = (lineRef, amountCents, paymentKey = 'bucket:complement') => ({ lineRef, amountCents, paymentKey, label: 'Complément d’arrivée', paidAt: '2026-12-01' });
+const row = (lineRef, amountCents, paymentKey = 'bucket:complement') => ({ lineRef, amountCents, paymentKey, label: 'Complément d’arrivée', paidAt: '2026-12-01' }); // date-literal-ok: a label date handed to a pure function, nothing compares it with today
 
 test('rule 15b — coverageOf: a payment\'s chip adds up its rows with their sign; the negative row pays no line', () => {
   const result = coverageOf({ lines: [line('a', 4000), line('tax', 996)], allocations: [row('a', 4000), row('tax', -996)] });

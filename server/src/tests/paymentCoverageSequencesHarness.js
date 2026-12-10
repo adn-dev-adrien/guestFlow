@@ -148,7 +148,7 @@ function lateDiscount(id, scenario, rand) {
   return r.status === 200;
 }
 
-// A party corrected after money was collected (the solde is taken first when nothing was; a child added): the tourist tax falls, the next entry nets it (accounting rule 19, fiche-payment-coverage rule 15b). Only on a stay the other
+// A party corrected after money was collected (the solde is taken first when nothing was; a child added): the tourist tax falls, the next entry nets it (specs/accounting/accounting-books-the-money-collected.md rule 19; fiche-payment-coverage rule 15b). Only on a stay the other
 // gestures have not edited (the save below rewrites the lines from the scenario) and not started (a started stay's dates are past).
 async function addChild(id, scenario) {
   if (scenario.started || scenario.children || scenario.sold || scenario.soldApero || scenario.lineDiscounts.some(Boolean)) return false;
