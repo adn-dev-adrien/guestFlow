@@ -122,6 +122,16 @@ function keptOf(allocations) {
   return [...byRow.values()];
 }
 
+// Rule 10 of specs/accounting/journal-on-bank-credit-day.md — a session sold on the website keeps its invoice on its booking (hourly-resources),
+// not on the document: read here without requiring the plugin, empty when the table is absent or the invoice was cancelled.
+function websiteSessionInvoiceOf(sale) {
+  const booking = /^resource-booking:(\d+)$/.exec(String(sale.originRef || ''));
+  const db = database();
+  if (!booking || !db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'resource_bookings'").get()) return null;
+  const row = db.prepare('SELECT invoiceNumber FROM resource_bookings WHERE id = ? AND qontoInvoiceId IS NOT NULL AND invoiceCancelledAt IS NULL').get(Number(booking[1]));
+  return row && row.invoiceNumber ? row.invoiceNumber : null;
+}
+
 /**
  * The documents that moved money between two days (inclusive) — a payment taken, money given back (rule 49), a link surplus kept (rule 50) — each with
  * everything the journal reads: its frozen lines, ALL its payments (the VAT of a day is cut cumulatively) with their allocations, its refunds, its kept
@@ -136,12 +146,14 @@ function documentsPaidBetween(from, to) {
       WHERE documentRef LIKE 'standalone:%' AND (kind = 'refund' OR paymentRef LIKE '${TRANSFER}%' OR paymentRef LIKE '${KEPT}%') AND at >= ? AND at <= ?`).all(from, to).map((row) => row.saleId),
   ])].sort((a, b) => a - b).filter((saleId) => sales.findSale(saleId));
   return ids.map((saleId) => {
-    const sale = sales.findSale(saleId);
+    const stored = sales.findSale(saleId);
+    const sale = stored.invoiceNumber ? stored : { ...stored, invoiceNumber: websiteSessionInvoiceOf(stored) };
     // Loop t5 B5-1 — with each row's id: the order the money was written in, which the journal cuts the VAT in.
     const allocations = database().prepare('SELECT id, paymentRef, lineRef, amountCents, kind, books, at, refundId FROM payment_allocations WHERE documentRef = ? ORDER BY id')
       .all(documentRef(saleId));
     const payments = paymentsOf(saleId).map((payment) => ({
       id: payment.id,
+      source: payment.source,
       paidAt: payment.paidAt,
       tenders: payment.tenders,
       allocations: allocations.filter((row) => row.paymentRef === paymentRef(payment.id) || row.paymentRef === `${paymentRef(payment.id)}:internal`),

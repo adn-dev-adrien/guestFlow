@@ -28,6 +28,12 @@ const cardPaymentsOf = (payments, day) => payments.filter((p) => p.paidAt === da
   .map((p) => ({ id: p.id, cents: p.tenders.filter((t) => t.method === 'card').reduce((sum, t) => sum + Number(t.amountCents || 0), 0) }))
   .filter((p) => p.cents > 0);
 
+// The day's payments with the payment link that brought each, when one did: what the journal looks up on the bank account (specs/accounting/journal-on-bank-credit-day.md rule 2).
+const salePaymentsOf = (payments, day) => payments.filter((p) => p.paidAt === day).map((p) => {
+  const link = /^payment-link:(\d+)$/.exec(String(p.source || ''));
+  return { id: p.id, linkId: link ? Number(link[1]) : null };
+});
+
 function salesOfDocument({
   sale, lines, payments, refunds = [], transfers = [], kept = [], client,
 }) {
@@ -111,6 +117,7 @@ function salesOfDocument({
         cardCents: data.cardCents,
         // The card payments of the day (rule 30 of the fiche spec): what a confirmed card batch records as covered.
         cardPayments: cardPaymentsOf(payments, day),
+        salePayments: salePaymentsOf(payments, day),
         label: 'Vente hors séjour',
         client,
         vatRate: null,

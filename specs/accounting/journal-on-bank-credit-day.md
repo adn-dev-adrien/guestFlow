@@ -136,4 +136,6 @@ Mollie splits and mid-stay complements; unreconciled Qonto link → next day; st
 
 ## 10. Implementation progress
 
-- [ ] Rules 1-11, tests 1-8.
+- [x] Rules 1-11 implemented (`utils/accounting/bankCreditDays.js`, `journalEntries`, `accountingModel` windowed reads, `standalonePaymentsModel` / `standaloneDocuments` carry the sale payments and the website invoice, `standaloneSaleLinks` Paris day).
+- [x] Tests: `server/src/tests/journal-on-bank-credit-day.unit.test.js` — 11 tests covering plan cases 1-8, plus rule 4 and the window.
+- Implementation notes (prudent choices, no spec contradiction): a credit **earlier** than the payment day moves nothing (the entry keeps its payment day: a closed month never gains an entry); a settlement's discount stays on its day (rule 4) while a payment group's adjustments follow the group; a link is « Qonto-acquired » when it has no stored Mollie split and was paid on or after 2026-11-01 (the core never requires the plugin's constant); a stay link is found by type on the entry's own payment day.

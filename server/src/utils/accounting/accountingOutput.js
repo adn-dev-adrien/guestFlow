@@ -22,6 +22,7 @@ const { isResourceKey } = require('../pricing/lineKeys');
 const { readsSaleLines } = require('../saleLinesReaders');
 const { cutReceipt, cutRefund } = require('./receiptLineCut');
 const { localIsoDate } = require('../localDate');
+const bankCreditDays = require('./bankCreditDays');
 const {
   computeBucketTtcsFromContribs, computeTaxTtcForKind, soldeCaptureMatches, legacyGrossUp, parseComplementPaidSplit,
   parsePaidSplit, bucketFromTtc, netOfTtc, nz, round2, CONTRIB_RESIDUE_TOLERANCE_TTC,
@@ -46,6 +47,7 @@ function buildStandaloneEntry(sale) {
     encaissementTtc: Math.round(sale.booksCents) / 100,
     vatRatePercent: sale.vatRate === null || sale.vatRate === undefined ? null : Number(sale.vatRate),
     piece: sale.invoiceNumber || '',
+    ...(Array.isArray(sale.salePayments) ? { salePayments: sale.salePayments } : {}),
     // A document of the core carries its VAT groups (class, rate, TTC, VAT) from the payments of its day (rule 74).
     ...(Array.isArray(sale.groups) ? { groups: sale.groups } : {}),
   };
@@ -139,12 +141,17 @@ function resolveCommissionConfig(row, commissionContext) {
 // date (specs/payments/reservation-refunds.md §3.4 rule 21, specs/payments/cancellation-compensation.md §3.3 rule 15).
 // Building the stream here means the CSV and the JSON preview can never drift apart.
 function journalEntries(params, accountingModel) {
-  const sales = accountingModel.encaissementsByMonth(params);
+  // specs/accounting/journal-on-bank-credit-day.md — the sales read from the first payment day that can still land in the month, then each
+  // is dated on the day its money reached the bank.
+  const { windowFrom } = bankCreditDays.monthWindow(params);
+  const reads = { ...params, windowFrom };
+  const bankDb = typeof accountingModel.bankDatabase === 'function' ? accountingModel.bankDatabase() : require('../../database');
+  const sales = bankCreditDays.place(accountingModel.encaissementsByMonth(reads), params, bankDb);
   const refunds = accountingModel.refundsByMonth ? accountingModel.refundsByMonth(params) : [];
   const compensations = accountingModel.compensationsByMonth ? accountingModel.compensationsByMonth(params) : [];
   const penalties = accountingModel.platformPenaltiesByMonth ? accountingModel.platformPenaltiesByMonth(params) : [];
   // specs/resources/resource-booking-pricing-and-invoicing.md rule 21 — the sales made outside any stay.
-  const standalone = accountingModel.standaloneSalesByMonth ? accountingModel.standaloneSalesByMonth(params) : [];
+  const standalone = bankCreditDays.place(accountingModel.standaloneSalesByMonth ? accountingModel.standaloneSalesByMonth(reads) : [], params, bankDb);
   return [...sales, ...refunds, ...compensations, ...penalties, ...standalone]
     .sort((a, b) => String(a.paidDate || '').localeCompare(String(b.paidDate || '')));
 }
