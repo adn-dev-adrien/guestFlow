@@ -194,6 +194,9 @@ guest was quoted holds for as long as the quote is valid.
     stored. A body that names no channel keeps the stored one (`direct` on a new devis). Like
     `COMPOSED_STAY_DIRECT_ONLY` (multi-property-stays rule 4). *Why:* a devis shows one total, not a platform
     payment plan; the platform tax and commission paths have no meaning on a quote.
+    **Client (2026-12-10):** the devis fiche (`mode=devis`) hides the « Plateforme » card, like a composed fiche
+    (multi-property-stays rule 4), and reads a legacy devis stored on a platform as `direct`, so its next save sends
+    `direct` and the server accepts it instead of a dead-end 400. Test `ReservationPage.devis-direct-only.test.jsx`.
 
 **Edge cases:**
 

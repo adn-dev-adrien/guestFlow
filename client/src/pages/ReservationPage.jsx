@@ -1305,7 +1305,7 @@ export default function ReservationPage() {
             children: devis.children || 0,
             teens: devis.teens || 0,
             babies: devis.babies || 0,
-            platform: devis.platform || 'direct',
+            platform: 'direct',
             status: devis.status || 'draft',
             singleBeds: devis.singleBeds ?? '',
             doubleBeds: devis.doubleBeds ?? '',
@@ -4640,8 +4640,8 @@ export default function ReservationPage() {
 
           {!stayComposed && <GuestsBedsSection />}
 
-          {/* multi-property-stays rule 4 — a composed fiche is a direct stay: no channel to choose. */}
-          {!stayComposed && (
+          {/* multi-property-stays rule 4 — a composed fiche is a direct stay; devis-extras-parity-and-price-lock rule 23 — so is a devis: no channel to choose. */}
+          {!stayComposed && !isDevisMode && (
           <FicheSectionCard title="Plateforme">
               <FormControl fullWidth disabled={formReadOnly}>
                 <InputLabel id="reservation-platform-label">Plateforme</InputLabel>
