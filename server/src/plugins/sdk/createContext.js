@@ -172,9 +172,10 @@ function createContext(id, {
 
   return Object.freeze({
     id,
-    // A prefix the plugin owns. `public: true` only under /public/ — outside the /api guards.
+    // A prefix the plugin owns. `public: true` only under /public/ or /connector/ (SDK 2.75.0: signed machine-to-machine
+    // connectors, specs/accounting/accounting-receipts-connector.md) — outside the /api guards.
     mount(path, router, { public: isPublic = false } = {}) {
-      if (isPublic && !path.startsWith('/public/')) throw new Error(`${prefix} public mounts must live under /public/`);
+      if (isPublic && !path.startsWith('/public/') && !path.startsWith('/connector/')) throw new Error(`${prefix} public mounts must live under /public/ or /connector/`);
       if (!isPublic && !path.startsWith('/api/')) throw new Error(`${prefix} mounts must live under /api/`);
       record.mounts.push({ path, router, public: isPublic });
     },

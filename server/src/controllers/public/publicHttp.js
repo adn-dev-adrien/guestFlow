@@ -54,13 +54,13 @@ function failT(res, req, status, code, messageKey, details, ...args) {
   return fail(res, status, code, errorMessage(langOf(req), messageKey, ...args), details);
 }
 
-/** A path no plugin owns under /public/v1: a JSON 404, never the SPA. */
+/** A path no plugin owns under /public/v1 or /connector: a JSON 404, never the SPA. */
 function publicTreeNotFound(req, res) {
   return failT(res, req, 404, 'NOT_FOUND', 'resourceNotFound');
 }
 
 // Express routes ignore the case, so /PUBLIC/v1 is the same tree.
-const PUBLIC_TREE = /^\/public\//i;
+const PUBLIC_TREE = /^\/(public|connector)\//i;
 
 /**
  * The answer to a body the parser refused (utils/bodyParserRefusal): the public tree keeps its envelope

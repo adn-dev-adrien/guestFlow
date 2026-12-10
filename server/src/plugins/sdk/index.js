@@ -219,6 +219,8 @@ module.exports = Object.freeze({
     get requirePublicApiKey() { return require('../../middleware/requirePublicApiKey'); },
     get visitorContext() { return require('../../middleware/visitorContext'); },
     get publicApiLimiter() { return require('../../middleware/rateLimiters').publicApiLimiter; },
+    // SDK 2.75.0 — the generic signed-connector guard (key + HMAC + freshness) and its `canonicalString`: `buildRequireSignedConnector({ keyEnv, secretEnv, timestampHeader, signatureHeader })`.
+    get signedConnector() { return require('../../middleware/requireSignedConnector'); },
     get publicApi() {
       return Object.freeze([this.requirePublicApiKey, this.visitorContext, this.publicApiLimiter]);
     },
