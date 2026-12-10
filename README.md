@@ -312,6 +312,25 @@ the other secrets) and sent by the proxy as `Authorization: Bearer <key>` or `X-
 it from `server/.env.local` and configure it in the WordPress proxy. The key is never logged and must
 never be committed.
 
+### Accounting receipts connector (Qonto tool)
+
+`GET /connector/accounting/v1/receipts?month=YYYY-MM` is a **read-only** export the operator's Qonto tool calls while it builds a
+month's accounting zip: the month's bank credits, who paid and for what, and the sales credited the month after. It lives outside
+`/api` (no session) and outside `/public/v1` (not the WordPress site's key), and belongs to the `online-payment` plugin. See
+`specs/accounting/accounting-receipts-connector.md` for the contract.
+
+It has **two secrets of its own**, distinct from `PUBLIC_API_KEY` and `GATE_API_KEY`, and **never auto-generated** — the route refuses
+every call (`401`) until both are set:
+
+| Variable | What it is |
+|---|---|
+| `ACCOUNTING_API_KEY` | The bearer key (`Authorization: Bearer <key>`) |
+| `ACCOUNTING_SIGNING_SECRET` | The HMAC-SHA256 secret that signs each call; it never travels |
+
+Generate each on the host with `openssl rand -hex 32`, put both in `~/guestflow/data/.env.local` (the persistent file the release
+links to `server/.env.local`), restart (`pm2 restart guestflow`), then copy the same two values into the tool's `confidential.json`.
+`server/.env.example` lists the names. Neither value is ever logged or committed.
+
 The production build is created with Vite, which emits zero inline runtime scripts and no
 sourcemaps (`build.sourcemap = false` in `client/vite.config.js`) so the CSP can keep
 `script-src 'self'`.

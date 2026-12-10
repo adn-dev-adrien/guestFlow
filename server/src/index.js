@@ -304,6 +304,8 @@ app.use('/plugin-assets/:id/:key', pluginHost.assetsMiddleware(express));
 pluginLoader.mountPublic(app);
 // No tree catches /public/v1 any more: a path no plugin owns gets a JSON 404, never the SPA.
 app.use('/public/v1', (req, res) => require('./controllers/public/publicHttp').publicTreeNotFound(req, res));
+// Same for /connector (signed machine-to-machine connectors, specs/accounting/accounting-receipts-connector.md rule 2).
+app.use('/connector', (req, res) => require('./controllers/public/publicHttp').publicTreeNotFound(req, res));
 
 // Guest email preferences (specs/emails/guest-email-sequence.md §4.3) — the unsubscribe link of the season
 // emails. Public by nature (a guest opens it from an email): no session, no API key, own limiter.

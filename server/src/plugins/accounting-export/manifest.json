@@ -1,7 +1,7 @@
 {
   "id": "accounting-export",
   "name": "Export comptable",
-  "version": "1.5.1",
+  "version": "1.5.2",
   "description": "Écritures, plan comptable et export pour le cabinet comptable.",
   "icon": "book",
   "surfaces": [
@@ -10,8 +10,12 @@
   ],
   "requires": [],
   "guestflow": ">=3.18.0",
-  "sdk": "^2.48.0",
+  "sdk": "^2.75.0",
   "changelog": {
+    "1.5.2": [
+      "Le journal d’un mois peut être lu, sans rien écrire, par le plugin qui explique un virement du compte bancaire.",
+      "Demande le SDK 2.75.0 de GuestFlow."
+    ],
     "1.5.1": [
       "Une taxe de séjour qui monte après l’encaissement sans aucun encaissement pour la porter est reprise le jour du changement par une écriture sans mouvement d’argent (crédit du compte de taxe) : le compte de taxe égale la déclaration.",
       "La ligne de fin de séjour « Ajouté après l’encaissement du complément d’arrivée » inscrit sa part de taxe au compte de taxe et le supplément des voyageurs ajoutés à l’hébergement.",

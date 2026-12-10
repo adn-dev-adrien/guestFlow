@@ -1,7 +1,7 @@
 {
   "id": "online-payment",
   "name": "Paiement en ligne (Qonto)",
-  "version": "1.14.6",
+  "version": "1.15.0",
   "description": "Liens de paiement envoyés aux voyageurs, et rapprochement des virements du compte Qonto avec les fiches, retenue Mollie comprise.",
   "icon": "payments",
   "surfaces": [
@@ -17,7 +17,7 @@
   ],
   "requires": [],
   "guestflow": ">=3.18.0",
-  "sdk": "^2.61.0",
+  "sdk": "^2.75.0",
   "changelog": {
     "1.14.6": [
       "Un paiement Mollie et un virement rattachés à une même ligne en deux fois (le paiement d’abord, le reste ensuite, ou l’inverse) la marquent perçue dès que le total la couvre, comme s’ils avaient été rattachés ensemble.",
@@ -282,6 +282,10 @@
     "1.12.1": [
       "Paquet reconstruit avec les modules partagés de GuestFlow 4.14 ; rien ne change à l’usage.",
       "Demande le SDK 2.48.0 de GuestFlow."
+    ],
+    "1.15.0": [
+      "Un export en lecture seule des encaissements du mois (qui a payé, pour quoi, comment le crédit se ventile) pour l’outil comptable, sur ses propres clés.",
+      "Demande le SDK 2.75.0 de GuestFlow."
     ]
   }
 }

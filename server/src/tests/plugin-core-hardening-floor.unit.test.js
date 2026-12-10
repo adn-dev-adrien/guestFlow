@@ -89,6 +89,8 @@ const HARDENINGS = [
   { feature: 'sent count of a mail and the calendar cancel of a session', sdk: '2.73.0', pattern: /\bmail\.sentCount\(|\bsentCount:\s*\(mailKey\)\s*=>\s*ctx\.mail\.sentCount|\bcancel:\s*true,\s*\n\s*confirmationMailKey/ },
   // specs/guest-app/guest-app-link-email.md rules 1-2, 7 — the stay's « Lien de l’application » e-mail, sent and logged by the core.
   { feature: 'stay app-link e-mail', sdk: '2.74.0', pattern: /coreModule\(\s*['"`]guestAppLinkMail['"`]/ },
+  // specs/accounting/accounting-receipts-connector.md rules 3, 20 — the signed-connector guard, the accounting journal handed out by `ctx.core.accountingJournal()`, and a public mount under /connector/.
+  { feature: 'signed connector guard and accounting journal', sdk: '2.75.0', pattern: /\.middleware\.signedConnector\b|\bctx\.accountingJournal\(|\bctx\.core\.accountingJournal\(|ctx\.mount\(\s*['"`]\/connector\// },
   // specs/planning/dashboard-events-fiche-and-sas.md rule 5 — a home event carries the `sas` state of its tile's button.
   { feature: 'sas state of a home event', sdk: '2.68.0', pattern: /\bsas:\s*\{\s*side:/ },
   // specs/plugins/plugins-phase-1-sdk.md rule 53 (specs/pricing/pricing-components.md rule 38) — the shared money helpers.

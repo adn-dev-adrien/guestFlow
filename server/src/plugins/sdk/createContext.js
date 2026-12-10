@@ -21,6 +21,7 @@ const SAS_COMMIT_MEMBERS = ['step', 'validate', 'complementItems', 'write'];
 const SCHEDULER_MEMBERS = ['slotsForStay', 'validateSessions'];
 const SLOT_AVAILABILITY_MEMBERS = ['slots', 'validate'];
 const OUTSIDE_SESSION_APP_MEMBERS = ['urlOf', 'gateSessions'];
+const ACCOUNTING_JOURNAL_MEMBERS = ['roleLinesOfMonth'];
 const RESOURCE_BOOKING_OFFER_MEMBERS = ['freeSlots', 'quote', 'hold', 'release', 'bookOutside', 'limits'];
 const HOME_DATA_MEMBERS = ['channel', 'catalog', 'readings', 'series', 'queueCommand', 'command', 'confirmed'];
 const ISSUER_MEMBERS = ['id', 'isReady', 'issue', 'findCardBatch', 'attach', 'invoiceStatus'];
@@ -172,9 +173,10 @@ function createContext(id, {
 
   return Object.freeze({
     id,
-    // A prefix the plugin owns. `public: true` only under /public/ — outside the /api guards.
+    // A prefix the plugin owns. `public: true` only under /public/ or /connector/ (SDK 2.75.0: signed machine-to-machine
+    // connectors, specs/accounting/accounting-receipts-connector.md) — outside the /api guards.
     mount(path, router, { public: isPublic = false } = {}) {
-      if (isPublic && !path.startsWith('/public/')) throw new Error(`${prefix} public mounts must live under /public/`);
+      if (isPublic && !path.startsWith('/public/') && !path.startsWith('/connector/')) throw new Error(`${prefix} public mounts must live under /public/ or /connector/`);
       if (!isPublic && !path.startsWith('/api/')) throw new Error(`${prefix} mounts must live under /api/`);
       record.mounts.push({ path, router, public: isPublic });
     },
@@ -315,6 +317,17 @@ function createContext(id, {
       const other = registry.all().find((r) => r.id !== id && r.outsideSessionApp);
       if (other) throw new Error(`${prefix} an outside session app is already declared by ${other.id}`);
       record.outsideSessionApp = provider;
+    },
+    // SDK 2.75.0 (specs/accounting/accounting-receipts-connector.md rule 20) — the accounting journal a plugin keeps, handed out as `ctx.core.accountingJournal()`; one per instance:
+    //   roleLinesOfMonth({ year, month }) → [{ reservationId, kind, installmentNumber, standaloneKey, paidDate, direction, lines }]: the entries booked on the month, each with the neutral role lines
+    //   (`{ role, side, amountCents, vatRate?, vatCents? }`) the journal writes. Read-only.
+    accountingJournal(provider) {
+      ACCOUNTING_JOURNAL_MEMBERS.forEach((m) => {
+        if (provider == null || typeof provider[m] !== 'function') throw new Error(`${prefix} accounting journal lacks "${m}"`);
+      });
+      const other = registry.all().find((r) => r.id !== id && r.accountingJournal);
+      if (other) throw new Error(`${prefix} an accounting journal is already declared by ${other.id}`);
+      record.accountingJournal = provider;
     },
     resourceBookingOffer(provider) {
       RESOURCE_BOOKING_OFFER_MEMBERS.forEach((m) => {

@@ -10,6 +10,7 @@ const express = require('express');
 const sdk = require('../sdk');
 const { DECLARED, reconciliationDeclared, mollieDeclared, KEYS, createSettingsStore, bind } = require('./settingsStore');
 const { mountReconciliation } = require('./reconciliation');
+const { buildReceiptsConnector } = require('./reconciliation/connectorRoutes');
 const { createQontoProvider } = require('./provider');
 const { createQontoInvoiceIssuer } = require('./invoiceIssuer');
 const { createBankTransactionsModel } = require('./reconciliation/bankTransactionsModel');
@@ -119,6 +120,10 @@ function register(ctx) {
   const reconciliation = mountReconciliation(ctx, {
     store, attachPdf: invoiceIssuer.attachPdf, companyName: () => String(coreSettings().read().companyName || ''), issuer: () => invoiceIssuer,
   });
+
+  // specs/accounting/accounting-receipts-connector.md — the month's bank credits, who paid and for what, read-only, for the Qonto tool.
+  // Outside /api: no session. Its own two secrets (ACCOUNTING_API_KEY, ACCOUNTING_SIGNING_SECRET), never the site's or the gate's.
+  ctx.mount('/connector/accounting/v1', buildReceiptsConnector({ db: ctx.db, settings: ctx.settings }), { public: true });
 
   // Rule 16 — the connection and the reconciliation's own tables are plugin data. Payment links, paid
   // buckets and the request emails are the stays' records: they stay (so do the fiches the reconciliation
