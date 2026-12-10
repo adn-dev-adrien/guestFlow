@@ -429,7 +429,8 @@ const api = {
   getResourceBooking: (id) => request(`/resource-bookings/${id}`),
   createResourceBooking: (data) => request('/resource-bookings', { method: 'POST', body: data }),
   updateResourceBooking: (id, data) => request(`/resource-bookings/${id}`, { method: 'PUT', body: data }),
-  deleteResourceBooking: (id) => request(`/resource-bookings/${id}`, { method: 'DELETE' }),
+  // specs/emails/stay-confirmation-calendar-invitation.md rule 10 — `notifyClient`: the operator ticked « Prévenir le client par email »; → `{ ok, mail: { sent, warning? } }`.
+  deleteResourceBooking: (id, { notifyClient = false } = {}) => request(`/resource-bookings/${id}`, { method: 'DELETE', body: { notifyClient } }),
   // specs/resources/resource-booking-pricing-and-invoicing.md §4.3 — payment, arrival and Qonto invoice of a booking.
   recordResourceBookingPayment: (id, body) => request(`/resource-bookings/${id}/payment`, { method: 'POST', body }),
   clearResourceBookingPayment: (id) => request(`/resource-bookings/${id}/payment`, { method: 'DELETE' }),

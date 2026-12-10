@@ -39,7 +39,7 @@ test('rule 16 — four templates are seeded FR and EN, with their owner, their a
     assert.equal(row.enabled, 1);
     assert.ok(registry.EVENT_TRIGGERED_STABLE_KEYS.includes(key), `${key} never joins the date-driven queue`);
   }
-  assert.deepEqual(OUTSIDE_STAY_TEMPLATE_KEYS, [...ADDED, 'visit_payment_request', 'outside_invoice']);
+  assert.deepEqual(OUTSIDE_STAY_TEMPLATE_KEYS, [...ADDED, 'visit_payment_request', 'outside_invoice', 'session_cancellation_notice']);
   assert.deepEqual(ADDED.map((k) => registry.PLUGIN_OF_TEMPLATE[k]), ['hourly-resources', 'gift-vouchers', 'gift-vouchers', 'gift-vouchers']);
   assert.deepEqual(ADDED.map((k) => displayNameOf(template(k))), ['Confirmation de séance', 'Confirmation Mon bain', 'Bon cadeau', 'Lien de paiement du bon']);
 });

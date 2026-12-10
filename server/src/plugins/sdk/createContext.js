@@ -74,6 +74,8 @@ function createContext(id, {
   // the CORE builds the calendar invitation (`utils/sessionInvitation`: hours in Europe/Paris, the house's address and GPS position, the reminder, the stable `uid`) from those facts and the facts the
   // mail was rendered with, and sends it with the mail (`text/calendar; method=REQUEST` + the .ics attachment). Absent → no invitation, as before. May be a function `(usedLang) => invitation`,
   // like `vars`: the resource's name is said in the language the mail really leaves in.
+  // SDK 2.73.0 (specs/emails/stay-confirmation-calendar-invitation.md rules 9-10) — `invitation: { …, cancel: true, confirmationMailKey }` takes the event of that confirmation back (same `uid`, `METHOD:CANCEL`,
+  // SEQUENCE above every request sent), and `ctx.mail.sentCount(mailKey)` tells how many times a recorded message was sent (0 = never): a plugin offers a cancellation notice only once a confirmation left.
   // `sendTemplate({ stableKey, to, lang, vars, flags, attachments, record, key, onEnglishMissing, invitation })` renders the stored template of the plugin (`PLUGIN_OF_TEMPLATE`) — the plugin states the
   // facts, the core owns the words — and sends it as a letter: → `{ messageId, sent: true, lang }`, `{ sent: false, skipped: 'disabled' }` when the operator switched the template off (nothing is recorded),
   // throws `ENGLISH_VERSION_MISSING` when `onEnglishMissing` is 'refuse' (the default 'french' sends the French side). `onResend(kind, handler)` declares who sends a recorded kind again:
@@ -139,17 +141,22 @@ function createContext(id, {
     // Rules 8-12 — built for the side the mail really leaves in, from the very facts it was rendered with.
     // A re-sent confirmation moves the SAME event, so its SEQUENCE must rise on every send (RFC 5546 §2.1.4): the larger of the earlier sent rows of the
     // message and the seconds since 2026-01-01, a clock that survives the 30-day purge of the e-mail log (session-confirmation-warm-and-calendar rule 9).
-    const invitationFacts = typeof invitation === 'function' ? invitation(rendered.lang) : invitation;
+    // SDK 2.73.0 (specs/emails/stay-confirmation-calendar-invitation.md rule 9) — `cancel: true` takes the event of a confirmation back (`METHOD:CANCEL`, same `uid`): its
+    // sequence counts the confirmations sent, read from the `confirmationMailKey` it names (the cancellation's own `mailKey` is another message), under the same clock floor.
+    const { cancel = false, confirmationMailKey = null, ...invitationEvent } = (typeof invitation === 'function' ? invitation(rendered.lang) : invitation) || {};
+    const invitationFacts = invitation ? invitationEvent : null;
     const sentAt = new Date();
-    const sentRows = invitationFacts && recordOf && recordOf.mailKey && typeof mailLogModule().sentCount === 'function' ? mailLogModule().sentCount(recordOf.mailKey) : 0;
+    const sequenceKey = cancel ? confirmationMailKey : recordOf && recordOf.mailKey;
+    const sentRows = invitationFacts && sequenceKey && typeof mailLogModule().sentCount === 'function' ? mailLogModule().sentCount(sequenceKey) : 0;
     const sequence = invitationFacts ? Math.max(sentRows, Math.floor((sentAt.getTime() - Date.UTC(2026, 0, 1)) / 1000)) : 0;
     const icalEvent = invitationFacts ? require('../../utils/sessionInvitation').buildSessionInvitation({
       lang: rendered.lang,
       now: sentAt,
       settings,
       fromAddress: require('../../utils/emailIdentity').resolveEmailIdentity(settings).fromEmail,
-      invitation: { sequence, ...invitationFacts },
+      invitation: { sequence, ...invitationEvent },
       facts: { ...rendered.vars, ...rendered.flags },
+      cancel: Boolean(cancel),
     }) : null;
     const done = await deliver({
       to, subject: rendered.subject, text: rendered.text, key, attachments, letter: true, lang: rendered.lang, record: recordOf, icalEvent,
@@ -160,7 +167,8 @@ function createContext(id, {
     if (typeof kind !== 'string' || !kind || typeof handler !== 'function') throw new Error(`${prefix} mail.onResend needs a kind and a handler`);
     record.resendHandlers.set(kind, handler);
   }
-  const mail = Object.freeze({ send, sendTemplate, onResend });
+  const sentCount = (mailKey) => (typeof mailKey === 'string' && mailKey && typeof mailLogModule().sentCount === 'function' ? mailLogModule().sentCount(mailKey) : 0);
+  const mail = Object.freeze({ send, sendTemplate, onResend, sentCount });
 
   return Object.freeze({
     id,

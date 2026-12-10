@@ -1,7 +1,7 @@
 {
   "id": "hourly-resources",
   "name": "Ressources à l’heure",
-  "version": "1.35.1",
+  "version": "1.36.1",
   "description": "Louer un équipement par créneau : bain nordique, sauna.",
   "icon": "hot-tub",
   "surfaces": [
@@ -17,12 +17,17 @@
   ],
   "requires": [],
   "guestflow": ">=3.18.0",
-  "sdk": "^2.72.0",
+  "sdk": "^2.73.0",
   "changelog": {
-    "1.35.1": [
+    "1.36.1": [
       "Un séjour dont les minutes offertes se terminent en dehors de la grille, dans le créneau où commence la soirée, n’est plus facturé en dessous du bon prix (19:00-21:00, 30 min offertes : 75 € et non plus 67,50 €).",
       "La fiche d’une séance en bain hors séjour affiche et propose toujours l’heure de début et de fin enregistrées, même si les horaires d’ouverture ou le temps minimum ont changé depuis, sans jamais proposer une fin avant le début.",
-      "Demande le SDK 2.72.0 de GuestFlow."
+      "Demande le SDK 2.73.0 de GuestFlow."
+    ],
+    "1.36.0": [
+      "Supprimer une séance confirmée propose « Prévenir le client par email » (décoché par défaut) : le client reçoit l’annulation de sa séance, et son agenda la retire.",
+      "Un nouveau mail « Annulation de séance » est modifiable dans Mails et son envoi, comme son renvoi, figure à l’historique des emails.",
+      "Demande le SDK 2.73.0 de GuestFlow."
     ],
     "1.35.0": [
       "Une séance hors séjour a toujours une fiche client, comme un séjour : même carte (langue, origine, « Hors séjour »), même fenêtre « Modifier le client », et l’e-mail du client est obligatoire (une séance passée peut encore s’enregistrer sans).",

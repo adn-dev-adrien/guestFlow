@@ -3,6 +3,7 @@
 **Status:** Implemented
 **Date:** 2026-12-07
 **Mock-up:** `docs/specs/2026-12-07-session-confirmation-warm-and-calendar.html`
+**Amended by:** [stay-confirmation-calendar-invitation.md](stay-confirmation-calendar-invitation.md) (2026-12-10) — rules 8-12 are now built by the generic `utils/calendarInvitation.js`; `sessionInvitation.js` only says the session's words, its output unchanged.
 **Amends:** [outside-stay-email-log.md](outside-stay-email-log.md) rules 18 and 23 · [no-automatic-email-without-approval.md](no-automatic-email-without-approval.md) (nothing: same two named exceptions)
 
 ---
@@ -152,7 +153,7 @@ A visitor also has to remember the slot and find the place. Nothing in the mail 
 - Resource with no equipment and no towel taken → « Dans votre sac : un maillot de bain et une serviette. », no « Compris » line unless another add-on.
 - Session starting at 18:30 → « 18 h 30 », the day-before alarm at 18 h unchanged.
 - Customer address with `;` `,` or accents → escaped in the ICS, lines folded at 75 octets, CRLF.
-- Session cancelled → « Renvoyer » refused as today; no `CANCEL` sent (out of scope).
+- Session cancelled → « Renvoyer » refused as today. The cancel is sent only when the operator ticks « Prévenir le client par email » on the deletion (amended 2026-12-10, [stay-confirmation-calendar-invitation.md](stay-confirmation-calendar-invitation.md) rules 9-11).
 
 ## 4. Architecture
 
@@ -216,7 +217,7 @@ No new component: one more field of an existing section.
 ## 8. Out of scope
 
 - A reminder mail before the session.
-- Sending `CANCEL` / updates to the calendar when a session is moved or cancelled (the stable UID allows it later).
+- Sending updates to the calendar when a session is moved (the stable UID allows it later). The `CANCEL` of a deleted session is sent since 2026-12-10, behind the operator's tick ([stay-confirmation-calendar-invitation.md](stay-confirmation-calendar-invitation.md) rules 9-11).
 - Reading the invitation replies in GuestFlow.
 - The stay app's own arrival point (Studio → Lieux) stays where it is.
 

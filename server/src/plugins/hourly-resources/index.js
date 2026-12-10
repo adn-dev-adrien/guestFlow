@@ -97,6 +97,7 @@ function register(ctx) {
   }));
   const controller = lazy(() => createController({
     bookings, calendarItems, scheduling, planningCards, reservations, invoicing, invoiceMail, equipment: equipmentRules,
+    cancellation: (bookingId) => publicSessions().cancellationOf(bookingId),
   }));
   const fiche = lazy(() => createFicheModel({ db: ctx.db, visits, marks: lineMarks, bookings }));
   const visitController = lazy(() => createVisitController({ bookings, visits, invoicing, fiche, bookingPayload: (booking, req) => controller().bookingPayload(booking, req) }));
@@ -235,12 +236,14 @@ function register(ctx) {
     suggest: (resourceId) => sdk.coreModule('suggestedArticles').resolve({ context: { kind: 'resource', id: resourceId }, customerContext: 'external' }),
     notify,
     sendTemplate: (mail) => ctx.mail.sendTemplate(mail),
+    sentCount: (mailKey) => ctx.mail.sentCount(mailKey),
     address: () => sdk.core.settings.companyAddress(),
     companyName: () => String(settingsModel().read().companyName || '').trim() || 'GuestFlow',
     basketSource: SESSION_SOURCE,
   }));
   // specs/emails/outside-stay-email-log.md rules 9-10 — « Renvoyer » of the e-mail history: this plugin sends its own confirmation again.
   ctx.mail.onResend('session-booking', (args) => publicSessions().resendConfirmation(args));
+  ctx.mail.onResend('session-cancellation', (args) => publicSessions().resendCancellation(args));
   ctx.mail.onResend(INVOICE_MAIL_KIND, (args) => invoiceMail().resend(args));
   // specs/accounting/online-sale-invoices.md rule 14 — the invoice of the session a payment link paid, so the provider joins its PDF to the credits.
   ctx.saleInvoices(({ paymentLinkId }) => {

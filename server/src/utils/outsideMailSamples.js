@@ -67,6 +67,8 @@ function sampleFacts(stableKey, lang = 'fr', { today = todayIso() } = {}) {
   switch (stableKey) {
     case 'session_booking_confirmation':
       return { vars: session, flags: sessionFlags };
+    case 'session_cancellation_notice':
+      return { vars: session, flags: sessionFlags };
     case 'voucher_use_confirmation':
       return {
         vars: {
