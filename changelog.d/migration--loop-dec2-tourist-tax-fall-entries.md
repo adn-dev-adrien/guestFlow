@@ -1,0 +1,1 @@
+- Migration: new table `tourist_tax_fall_entries`, new columns `reservation_refund_lines.taxAbsorbedCents` (0 for every refund already made: nothing declared moves), `reservations.touristTaxSoldAdults` and `touristTaxSoldOccupants` (the stays already paid on a platform get the party of today, once).

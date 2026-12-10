@@ -116,10 +116,11 @@ text of each of these e-mails on « Modèles », like every other e-mail.
     (`defaultEmailTemplatesRegistry.js`), FR and EN, **with today's wording as default text**:
     | stableKey | Name | Owner (`PLUGIN_OF_TEMPLATE`) | Mode shown, locked |
     |---|---|---|---|
-    | `session_booking_confirmation` | Confirmation de séance | `hourly-resources` | Automatique — réponse à la réservation en ligne |
-    | `voucher_use_confirmation` | Confirmation Mon bain | `gift-vouchers` | Automatique — réponse à la réservation en ligne |
-    | `voucher_receipt` | Bon cadeau | `gift-vouchers` | Automatique — réponse à l'achat |
+    | `session_booking_confirmation` | Confirmation de séance | `hourly-resources` | Automatique |
+    | `voucher_use_confirmation` | Confirmation Mon bain | `gift-vouchers` | Automatique |
+    | `voucher_receipt` | Bon cadeau | `gift-vouchers` | Automatique |
     | `voucher_payment_link` | Lien de paiement du bon | `gift-vouchers` | Manuel (demande d'argent) — joins `PAYMENT_STABLE_KEYS` |
+    *(2026-12-10, loop 2 r3 emails-d2: the badge says the mode only; the « Quand » — « À la réservation en ligne », « À l’achat du bon » — says the moment, see guest-email-texts-made-simple rule 43.)*
     F (`visit_payment_request`) already is a template. A template whose plugin is absent is not listed (existing rule).
 17. **The plugin computes, the core renders.** The plugin hands the core the facts of the mail (variables and
     conditions below); the core renders the stored template, dresses the letter, sends, records (rule 2).

@@ -37,6 +37,20 @@ describe('ExtendSheet — refusals', () => {
     expect(calls.filter((c) => c.path === '/session/extend/quote')).toHaveLength(2);
   });
 
+  it('rule 26: the re-quote after a stale ask keeps the way to pay the guest chose', async () => {
+    let quotes = 0;
+    stubApi({
+      'POST /session/extend/quote': () => { quotes += 1; return quotes === 1 ? QUOTE : { ...QUOTE, endTime: '22:00', untilLabel: '22 h', totalLabel: '50 €' }; },
+      'POST /session/extend': { status: 409, error: { code: 'EXTENSION_STALE', message: 'La séance a changé : voici la nouvelle proposition.' } },
+    });
+    open();
+    await userEvent.click(await screen.findByRole('radio', { name: /Régler sur place/ }));
+    await userEvent.click(screen.getByRole('button', { name: /Régler sur place · 45 €/ }));
+    expect(await screen.findByText(/jusqu’à 22 h/)).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: /Régler sur place/ })).toBeChecked();
+    expect(screen.getByRole('button', { name: /Régler sur place · 50 €/ })).toBeEnabled();
+  });
+
   it('rule 25: CARD_UNAVAILABLE switches the sheet to « Régler sur place »', async () => {
     stubApi({
       'POST /session/extend/quote': QUOTE,

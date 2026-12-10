@@ -51,7 +51,7 @@ function planSchedule({
   overrides: { depositAmountOverride, complementAmountOverride },
   receipts: {
     depositPaid, balancePaid, complementPaid, depositAmount, balanceAmount, complementAmount, existingDepositDueDate,
-    paidSoldeCaptured, endOfStayComplementSettled, refundedStayCredit = 0, complementCreditPhantom = 0,
+    paidSoldeCaptured, paidSoldeTaxTtc = null, endOfStayComplementSettled, refundedStayCredit = 0, complementCreditPhantom = 0,
   },
   ledger: { splitReceived, installmentPlan },
 }) {
@@ -59,7 +59,11 @@ function planSchedule({
   const taxInComplement = (isTouristTaxCollectedOnArrival || isTouristTaxForcedToComplement)
     ? touristTaxTotal
     : touristTaxAddedGuestsAmount;
-  const taxInPreArrival = roundMoney(touristTaxTotal - taxInComplement);
+  // Round 3 tourist-tax-d2 — a PAID solde that follows the platform's statement follows its figures only: the tax it carries stays what it
+  // collected (the party's tax that fell is booked on the next entry, the added guests' tax rides the complement). A tax riding the complement has none.
+  const paidSoldeHoldsItsTax = Boolean(balancePaid) && channel.platformSale && platformGrossPin == null
+    && !(isTouristTaxCollectedOnArrival || isTouristTaxForcedToComplement) && paidSoldeTaxTtc != null;
+  const taxInPreArrival = paidSoldeHoldsItsTax ? roundMoney(paidSoldeTaxTtc) : roundMoney(touristTaxTotal - taxInComplement);
   const preArrivalAmount = roundMoney(Math.max(0, finalPrice - forcedItemsTotal - midStayUnforced + taxInPreArrival));
   // specs/tourist-tax/tourist-tax-on-solde.md — when there's an acompte, the tourist tax rides entirely on the SOLDE.
   // The acompte is therefore a % of the ACCOMMODATION pre-arrival only (no tax); the balance is the rest of

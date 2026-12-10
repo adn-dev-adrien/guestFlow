@@ -1,0 +1,1 @@
+- Switching a platform's tourist-tax mode in Réglages applies to the stays not yet paid only: a stay keeps the mode under which its tax was collected in its fiche, the declaration, the report and the export.

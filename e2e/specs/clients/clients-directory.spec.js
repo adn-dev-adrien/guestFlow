@@ -25,8 +25,12 @@ test('opens on « À venir » without the past clients; a search finds them in �
 
   const box = page.getByRole('searchbox', { name: /Rechercher un client/ });
   await box.fill(`Avenir${tag}`);
-  await expect(page.getByRole('button', { name: new RegExp(upcoming.lastName) })).toBeVisible();
-  await expect(page.getByText(`Arrive le 10/06/${FAR_YEAR}`)).toBeVisible();
+  // The 250 ms search debounce: wait for the filtered list (one row) before reading anything, and read the arrival on that client's own row only
+  // (every upcoming client arriving that day carries the same text).
+  await expect(page.getByTestId('client-row')).toHaveCount(1);
+  const row = page.getByTestId('client-row').filter({ hasText: upcoming.lastName });
+  await expect(row.getByRole('button', { name: new RegExp(upcoming.lastName) })).toBeVisible();
+  await expect(row.getByText(`Arrive le 10/06/${FAR_YEAR}`)).toBeVisible();
 
   await box.fill(`Passe${tag}`);
   await expect(page.getByText('Aucun résultat dans À venir')).toBeVisible();

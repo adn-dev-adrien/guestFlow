@@ -32,7 +32,7 @@ export default function OrderCard({ order, compact = false, untitled = false, on
   const statusChip = order.demo
     ? <StatusChip tone="warn">{t('demo.chip')}</StatusChip>
     : (compact || order.status === 'cancelled') && <StatusChip tone={statusTone(order.status)}>{order.statusLabel}</StatusChip>;
-  // The detail's timeline step « En préparation » carries the delivery words: the chip stays in list rows only.
+  // The detail's timeline step « En préparation » carries the delivery words only when the order has no `promise` (OrderTimeline's rule; the promise above the card says them otherwise): the chip stays in list rows only.
   const timelineSaysDelivery = !compact && order.deliverAt && ['confirmed', 'paid', 'delivered'].includes(order.status);
   const deliveryChip = order.deliveryLabel && !timelineSaysDelivery ? <StatusChip tone={order.status === 'delivered' ? 'ok' : 'mut'}>{order.deliveryLabel}</StatusChip> : null;
   return (

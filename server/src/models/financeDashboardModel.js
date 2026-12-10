@@ -21,7 +21,7 @@ const { isDirectChannel } = require('../utils/platformNameFormat');
 const { round2 } = require('../utils/paymentStatus');
 const { parseNotes } = require('../utils/midStayExtras');
 const { parseGroup } = require('../utils/arrivalPaymentGroup');
-const { arrivalPaymentAdjustment, platformPenalty, remainingToPay } = require('../utils/reservationSettlement');
+const { arrivalPaymentAdjustment, platformPenalty, remainingToPay, soldeCommissionOnBooks } = require('../utils/reservationSettlement');
 const { paceStartOf, revenueOfNights } = require('../utils/bookingPace');
 const { withoutTouristTax } = require('../utils/stayProfile');
 const { comparisonWindow, compare } = require('../utils/financeComparison');
@@ -87,9 +87,9 @@ const daysBetween = (from, to) => Math.round((Date.parse(`${to}T00:00:00Z`) - Da
 const lastDay = (ym) => `${ym}-${String(new Date(Date.UTC(Number(ym.slice(0, 4)), Number(ym.slice(5, 7)), 0)).getUTCDate()).padStart(2, '0')}`;
 
 // A platform stay pays a commission on the buckets it collected off the caisse interne — the same
-// buckets totalSejour nets it from.
+// buckets totalSejour nets it from, a split solde's commission counting pro rata (soldeCommissionOnBooks).
 const commissionOf = (r) => (r.depositPaidCash ? 0 : Number(r.acompteCommissionAmount || 0))
-  + (r.balancePaidCash ? 0 : Number(r.platformCommissionAmount || 0));
+  + (r.balancePaidCash ? 0 : soldeCommissionOnBooks(r));
 const isPlatformStay = (r) => r.requestOrigin !== 'public' && !isDirectChannel(r.platform);
 
 function createDashboardModel(database, finance) {
@@ -768,7 +768,7 @@ function createDashboardModel(database, finance) {
         });
       };
       if (r.depositPaid && !r.depositPaidCash && !splitBuckets.has('deposit')) add(r.depositPaidDate, 'deposit', 'Acompte', Number(r.depositAmount || 0) - Number(r.acompteCommissionAmount || 0), r.acompteCommissionAmount);
-      if (r.balancePaid && !r.balancePaidCash && !splitBuckets.has('balance')) add(r.balancePaidDate, 'balance', isPlatformStay(r) ? 'Versement plateforme' : 'Solde', Number(r.balanceAmount || 0) - Number(r.platformCommissionAmount || 0) - platformPenalty(r), Number(r.platformCommissionAmount || 0) + platformPenalty(r));
+      if (r.balancePaid && !r.balancePaidCash && !splitBuckets.has('balance')) add(r.balancePaidDate, 'balance', isPlatformStay(r) ? 'Versement plateforme' : 'Solde', Number(r.balanceAmount || 0) - soldeCommissionOnBooks(r) - platformPenalty(r), soldeCommissionOnBooks(r) + platformPenalty(r));
       if (r.complementPaid && !r.complementPaidCash && !splitBuckets.has('complement')) add(r.complementPaidDate, 'complement', 'Complément', Number(r.complementAmount || 0));
       if (r.endOfStayComplementPaid && !r.endOfStayComplementPaidCash && !splitBuckets.has('endOfStayComplement')) add(r.endOfStayComplementPaidDate, 'endOfStay', 'Complément fin de séjour', Number(r.endOfStayComplementAmount || 0));
       for (const i of installments.filter((x) => x.reservationId === r.id && !splitInstallments.has(String(x.id)))) {
@@ -777,11 +777,18 @@ function createDashboardModel(database, finance) {
       for (const n of parseNotes(r.midStaySettledNotes)) {
         if (Number(n.paidCash || 0) === 0 && !splitNotes.has(String(n.id))) add(n.paidDate, 'note', 'Note en séjour', Number(n.total) || 0);
       }
+      // A split payment keeps the platform's cut like the unsplit one (rule 18): the acompte's commission, and the solde's share on
+      // the books plus the penalty, come off the first settlement that carries the bucket — what `comptaCollected` subtracts.
+      const cut = { deposit: false, balance: false };
       for (const s of settlements) {
+        const kinds = new Set(s.parts.map((p) => p.kind));
+        let commission = 0;
+        if (kinds.has('deposit') && !cut.deposit) { cut.deposit = true; commission += Number(r.acompteCommissionAmount || 0); }
+        if (kinds.has('balance') && !cut.balance) { cut.balance = true; commission += soldeCommissionOnBooks(r) + platformPenalty(r); }
         const label = s.targetKind === 'midStayNote' ? 'Note en séjour'
           : s.targetKind === 'installment' ? 'Échéance'
             : s.targetKind === 'arrivalGroup' ? 'Paiement unique' : (SPLIT_LABEL[s.targetKey] || 'Paiement');
-        add(s.paidDate, 'split', `${label} · plusieurs moyens`, settlementFigures(s).collectedCents / 100);
+        add(s.paidDate, 'split', `${label} · plusieurs moyens`, settlementFigures(s).collectedCents / 100 - commission, commission);
       }
       const adjustment = arrivalPaymentAdjustment(r).net;
       if (adjustment) add((parseGroup(r.arrivalPaymentGroup) || {}).at, 'adjustment', adjustment > 0 ? 'Pourboire à l\'arrivée' : 'Réduction à l\'arrivée', adjustment);

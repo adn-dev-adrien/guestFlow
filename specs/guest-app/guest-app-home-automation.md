@@ -139,6 +139,10 @@ and off the lights the owner gave them. The owner chooses all of it per lodging 
     n'est pas actif (Paramètres › Plugins). », an off plugin having no Intégrations tab.)*
     *(Amended 2026-12-09, loop dec2 round 2 studio-c1: the server says the link per state, `channel.link` — off → « Paramètres › Plugins » `/parametres/plugins`; « n'a encore rien envoyé » → « Paramètres › Intégrations » `?tab=gate-access`; a live channel none —
     and the Studio draws `channel.link` only. Tests: `studio-guestflow-pages-wording.unit.test.js`, `HomeBlocksField.channel-link.test.jsx`.)*
+    *(Amended 2026-12-10, loop dec2 round 3 studio-d1: the off message names no page — « Le connecteur Sowel n'est pas actif. » — because the link beside it already
+    does (the same information never twice). On a space whose plugins the operator manages the Plugins page does not exist and that link opens « Page introuvable »:
+    neither the SDK nor the Studio frame exposes `pluginsManageable` to the plugin, so the link stays for now and a hosted space's operator asks the host.
+    Test: `studio-guestflow-pages-wording.unit.test.js`.)*
 16. An **aperçu** beside the form (below it on the phone) renders the guest page with the latest real readings,
     so the owner sees exactly what the guest will see.
 

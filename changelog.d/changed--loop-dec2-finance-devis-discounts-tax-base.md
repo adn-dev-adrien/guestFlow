@@ -1,0 +1,1 @@
+- One rule for every discount on a percentage tourist tax: the legacy « Réduction (%) » aimed at Tout / Articles (its accommodation share) and the legacy « Remise € » on the nights now lower the tax base like « Nuits », the manual price and the stay discount; paid stays keep their frozen tax.

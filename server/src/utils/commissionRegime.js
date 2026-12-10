@@ -17,4 +17,19 @@ function commissionRegimeOf(platformRow) {
   return Number(platformRow.hasVatOnCommission) === 1 ? 'fr_vat' : DEFAULT_COMMISSION_REGIME;
 }
 
-module.exports = { COMMISSION_REGIMES, DEFAULT_COMMISSION_REGIME, commissionRegimeOf };
+/**
+ * specs/platforms/platform-host-statement-and-commission-vat.md rule 30 — the period in force for a month: the last one starting on or
+ * before it; a month before the first one reads the first (the open period « from the earliest month »). `from` is `YYYY-MM`.
+ * `date` is the entry's payment day (or month); without it the latest period answers.
+ */
+function periodAt(periods, date) {
+  if (!Array.isArray(periods) || !periods.length) return null;
+  const sorted = [...periods].sort((a, b) => String(a.from).localeCompare(String(b.from)));
+  const month = date ? String(date).slice(0, 7) : null;
+  if (!month) return sorted[sorted.length - 1];
+  let found = sorted[0];
+  for (const p of sorted) if (String(p.from) <= month) found = p;
+  return found;
+}
+
+module.exports = { COMMISSION_REGIMES, DEFAULT_COMMISSION_REGIME, commissionRegimeOf, periodAt };

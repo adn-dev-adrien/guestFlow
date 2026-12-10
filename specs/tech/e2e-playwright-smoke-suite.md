@@ -228,6 +228,8 @@ or mutable state.
     and a read after a reload auto-retries: `studio-lodging` « Monter » waits for the Wifi switch before the first read (the screen's name « Modules »
     is also the sidebar's button, so `waitForScreen` alone does not prove the list) and uses `expect.poll(names)` after the reload;
     `studio-navigation` waits for the bath's button in « Lieux » before `placeNames`.
+    *Amended 2026-12-10 (loop Dec2 r3 suites-ci-d4):* `clients-directory` « opens on À venir » waits for the filtered list (one `client-row`, after the 250 ms
+    search debounce) and reads « Arrive le … » on that client's own row; the unscoped text matched every upcoming client arriving that day (strict-mode violation on a kept DB).
 
 ### 3.4 Test coverage — one or more specs per implemented `/specs/` feature
 

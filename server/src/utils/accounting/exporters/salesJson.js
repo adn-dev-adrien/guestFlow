@@ -27,8 +27,10 @@ function createSalesJson({ accountPlan, csvJournal }) {
     const isTip = entry.direction === 'tip' || entry.standaloneRole === 'tip';
     const isPenalty = entry.direction === 'penalty';
     const isMollie = entry.direction === 'mollie';
+    // Rule 19 (D-L2-12) — a zero-money entry: it settles a tax that fell, no platform, no share of the stay.
+    const isTaxFall = entry.direction === 'taxFall';
     const platformInfo = (entry.platform && entry.platform !== 'direct' && !isRefund && !isCompensation
-      && !isDiscount && !isTip && !isPenalty)
+      && !isDiscount && !isTip && !isPenalty && !isTaxFall)
       ? {
           platform: entry.platform,
           gross: entry.clientGrossAmount == null ? null : Number(entry.clientGrossAmount),
@@ -76,7 +78,7 @@ function createSalesJson({ accountPlan, csvJournal }) {
     const finalPrice = round2(entry.finalPrice);
     // A refund covers no « share of the séjour » — it gives part of it back (the caption is hidden).
     // A compensation has no séjour at all: the stay was cancelled (the caption is hidden too).
-    const stayShare = (!isRefund && !isCompensation && !isDiscount && !isTip && !isPenalty && finalPrice > 0)
+    const stayShare = (!isRefund && !isCompensation && !isDiscount && !isTip && !isPenalty && !isTaxFall && finalPrice > 0)
       ? Math.max(0, (round2(entry.encaissementTtc) - round2(entry.taxTtc || 0)) / finalPrice)
       : null;
 
@@ -87,7 +89,7 @@ function createSalesJson({ accountPlan, csvJournal }) {
       // specs/payments/cancellation-compensation.md §6.3 — « compensation » renders as an indemnity card.
       direction: isRefund ? 'refund'
         : (isCompensation ? 'compensation'
-          : (isDiscount ? 'discount' : (isTip ? 'tip' : (isPenalty ? 'penalty' : (isMollie ? 'mollie' : 'sale'))))),
+          : (isDiscount ? 'discount' : (isTip ? 'tip' : (isPenalty ? 'penalty' : (isMollie ? 'mollie' : (isTaxFall ? 'taxFall' : 'sale')))))),
       // specs/resources/resource-booking-pricing-and-invoicing.md rule 22 — a sale made outside any stay, and its Qonto invoice.
       standalone: entry.direction === 'standalone' ? { label: entry.standaloneLabel || '', invoiceNumber: entry.piece || null } : null,
       compensationId: entry.compensationId != null ? entry.compensationId : null,

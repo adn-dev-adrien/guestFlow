@@ -241,8 +241,8 @@ function storedAccommodationPreArrivalOf(row) {
   if (!row || !row.id) return null;
   let taxOnArrival = Number(row.touristTaxInComplement || 0) === 1;
   try {
-    const { TAX_ON_ARRIVAL_SQL } = require('../utils/touristTaxFreeze');
-    const hit = db.prepare(`SELECT ${TAX_ON_ARRIVAL_SQL} AS onArrival FROM reservations r WHERE r.id = ?`).get(Number(row.id));
+    const { taxOnArrivalSql } = require('../utils/touristTaxFreeze');
+    const hit = db.prepare(`SELECT ${taxOnArrivalSql(db)} AS onArrival FROM reservations r WHERE r.id = ?`).get(Number(row.id));
     if (hit) taxOnArrival = Boolean(hit.onArrival);
   } catch { /* the stored flag decides */ }
   const preArrival = Number(row.depositAmount || 0) + Number(row.balanceAmount || 0);

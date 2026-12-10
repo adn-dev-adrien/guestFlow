@@ -31,9 +31,12 @@ function convert(startIn, propertyId, platform) {
   return { id, rid: converted.data.reservationId };
 }
 
-test('rule 26 — an OTA devis converted holds no promise: deleted, its stay keeps its schedule', () => {
-  const { id, rid } = convert(130, 3, 'booking');
-  const before = schedule(rowOf(rid));
+test('rule 26 + rule 23 (D-L2-7) — a legacy OTA devis converts as the direct sale: it reads as a direct devis with an acompte outside the window, so it holds no promise: deleted', () => {
+  const { id, rid } = convert(120, 1, 'booking');
+  const stay = rowOf(rid);
+  assert.equal(stay.platform, 'direct');
+  assert.ok(stay.depositAmount > 0, 'the engine read of a direct devis, not the OTA no-acompte columns');
+  const before = schedule(stay);
   const res = devisModel.remove(id);
   assert.equal(res.ok, true, JSON.stringify(res));
   assert.equal(rowOf(id), undefined);

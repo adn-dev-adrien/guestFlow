@@ -139,16 +139,19 @@ function createContext(id, {
     });
     if (rendered.englishMissing && onEnglishMissing === 'refuse') throw Object.assign(new Error('ENGLISH_VERSION_MISSING'), { code: 'ENGLISH_VERSION_MISSING' });
     // Rules 8-12 — built for the side the mail really leaves in, from the very facts it was rendered with.
-    // A re-sent confirmation moves the SAME event: its SEQUENCE is the number of earlier sent rows of the message (RFC 5546 §2.1.4), 0 on the first send.
-    // SDK 2.73.0 (specs/emails/stay-confirmation-calendar-invitation.md rule 9) — `cancel: true` takes the event of a confirmation back (`METHOD:CANCEL`, same `uid`): its SEQUENCE is the number of
-    // confirmations sent, read from the `confirmationMailKey` it names (the cancellation's own `mailKey` is another message).
+    // A re-sent confirmation moves the SAME event, so its SEQUENCE must rise on every send (RFC 5546 §2.1.4): the larger of the earlier sent rows of the
+    // message and the seconds since 2026-01-01, a clock that survives the 30-day purge of the e-mail log (session-confirmation-warm-and-calendar rule 9).
+    // SDK 2.73.0 (specs/emails/stay-confirmation-calendar-invitation.md rule 9) — `cancel: true` takes the event of a confirmation back (`METHOD:CANCEL`, same `uid`): its
+    // sequence counts the confirmations sent, read from the `confirmationMailKey` it names (the cancellation's own `mailKey` is another message), under the same clock floor.
     const { cancel = false, confirmationMailKey = null, ...invitationEvent } = (typeof invitation === 'function' ? invitation(rendered.lang) : invitation) || {};
     const invitationFacts = invitation ? invitationEvent : null;
+    const sentAt = new Date();
     const sequenceKey = cancel ? confirmationMailKey : recordOf && recordOf.mailKey;
-    const sequence = invitationFacts && sequenceKey && typeof mailLogModule().sentCount === 'function' ? mailLogModule().sentCount(sequenceKey) : 0;
+    const sentRows = invitationFacts && sequenceKey && typeof mailLogModule().sentCount === 'function' ? mailLogModule().sentCount(sequenceKey) : 0;
+    const sequence = invitationFacts ? Math.max(sentRows, Math.floor((sentAt.getTime() - Date.UTC(2026, 0, 1)) / 1000)) : 0;
     const icalEvent = invitationFacts ? require('../../utils/sessionInvitation').buildSessionInvitation({
       lang: rendered.lang,
-      now: new Date(),
+      now: sentAt,
       settings,
       fromAddress: require('../../utils/emailIdentity').resolveEmailIdentity(settings).fromEmail,
       invitation: { sequence, ...invitationEvent },

@@ -1,0 +1,1 @@
+- The calendar invitation of a re-sent session confirmation keeps rising after the 30-day purge of the e-mail history (its SEQUENCE follows a clock), so a later move is never ignored by the guest's calendar (SDK 2.73.0).

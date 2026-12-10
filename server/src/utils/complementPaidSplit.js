@@ -18,6 +18,7 @@ const { buildPerLineData } = require('./storedMoneySplit');
 const { parseComplementAllocation } = require('./complementAllocation');
 const { extraLineKey } = require('./midStayExtras');
 const { taxRidesTheComplement } = require('./touristTaxFreeze');
+const { readingOf, fallCents } = require('./touristTaxFall');
 const { planShortfall } = require('./installmentPlan');
 const { planBaseCents, computeInstallmentPaidSplit, parsePaidSplit } = require('./installmentPaidSplit');
 
@@ -44,13 +45,40 @@ function soldeFrozenTax(row, lines) {
   return cents(nz(row.touristTaxAcompteContribTtc) + nz(row.touristTaxSoldeContribTtc));
 }
 
+// Rule 19 — the tax the stay's collected entries hold above what it declares falls on the complement, net of what its refunds gave back and of what a
+// zero-money entry settled (utils/touristTaxFall: ONE definition shared with the declaration).
+function fallOf(db, row, collectedCents) {
+  const reading = readingOf(db, row.id);
+  return reading ? fallCents(reading, collectedCents) : Math.min(0, cents(row.touristTaxTotal) - collectedCents);
+}
+
 function complementTaxCents(db, row, lines, amountCents) {
   const total = cents(row.touristTaxTotal);
   if (taxRidesTheComplement(db, row)) {
-    return Math.min(Math.max(0, total - cents(row.touristTaxAcompteContribTtc) - cents(row.touristTaxSoldeContribTtc)), amountCents);
+    const collected = cents(row.touristTaxAcompteContribTtc) + cents(row.touristTaxSoldeContribTtc);
+    const rest = total - collected;
+    return rest < 0 ? fallOf(db, row, collected) : Math.min(rest, amountCents);
   }
   const frozen = soldeFrozenTax(row, lines);
-  return Math.min(frozen != null ? Math.max(0, total - frozen) : cents(row.touristTaxAddedGuestsAmount), amountCents);
+  // The tax that fell below what the paid solde collected is a negative part: the complement books the fall on 46710000.
+  const rest = frozen != null ? total - frozen : cents(row.touristTaxAddedGuestsAmount);
+  return rest < 0 ? fallOf(db, row, frozen) : Math.min(rest, amountCents);
+}
+
+// What each line is collected for here, in cents: its total less the share sold during the stay (the flat end-of-stay
+// entry's), consumed per key in the order `splitByDestination` consumes it, so the lines add up to what sized the bucket
+// (accounting-books-the-money-collected rule 16: a line moved or sold to the departure is never named by the complement).
+function collectedNetByLine(perLine, lines) {
+  const midStayLeft = { ...(perLine.midStayByKey || {}) };
+  const net = new Map();
+  for (const line of lines) {
+    const total = Math.max(0, nz(line.totalPrice));
+    const key = extraLineKey(line);
+    const midStay = key ? Math.min(nz(midStayLeft[key]), total) : 0;
+    if (midStay > 0) midStayLeft[key] = nz(midStayLeft[key]) - midStay;
+    net.set(line, Math.max(0, cents(total - midStay)));
+  }
+  return net;
 }
 
 // What the entry reads per line when the contribs describe it: the forced lines whole (their share sold during the stay
@@ -93,11 +121,13 @@ function storedSplit(row, perLine, lines, revenueCents) {
   const optionsCents = Math.round((revenueCents * options) / base);
   const resourcesCents = Math.round((revenueCents * resources) / base);
   // Each bucket's money over its forced lines, the first taking the rounding: the split always names its lines.
+  const netOf = collectedNetByLine(perLine, lines);
   const forcedOf = (bucket) => lines.filter((line) => line.bucket === bucket && Number(line.inComplement || 0) === 1
-    && Number(line.offered || 0) !== 1 && nz(line.totalPrice) > 0 && extraLineKey(line));
-  const shareOut = (bucket, bucketCents, bucketBase) => {
+    && Number(line.offered || 0) !== 1 && netOf.get(line) > 0 && extraLineKey(line));
+  const shareOut = (bucket, bucketCents) => {
     const forced = forcedOf(bucket);
-    const shares = forced.map((line) => ({ key: extraLineKey(line), label: String(line.label || ''), bucket, cents: bucketBase > 0 ? Math.round((bucketCents * cents(line.totalPrice)) / bucketBase) : 0 }));
+    const weight = forced.reduce((sum, line) => sum + netOf.get(line), 0);
+    const shares = forced.map((line) => ({ key: extraLineKey(line), label: String(line.label || ''), bucket, cents: weight > 0 ? Math.round((bucketCents * netOf.get(line)) / weight) : 0 }));
     if (shares.length) shares[0].cents += bucketCents - shares.reduce((sum, line) => sum + line.cents, 0);
     return shares.filter((line) => line.cents > 0);
   };
@@ -105,7 +135,7 @@ function storedSplit(row, perLine, lines, revenueCents) {
     accommodationCents: revenueCents - optionsCents - resourcesCents,
     optionsCents,
     resourcesCents,
-    collected: [...shareOut('options', optionsCents, options), ...shareOut('resources', resourcesCents, resources)],
+    collected: [...shareOut('options', optionsCents), ...shareOut('resources', resourcesCents)],
   };
 }
 
@@ -148,11 +178,12 @@ function planRestSplit(db, row, lines, amountCents, taxCents, perLine) {
   if (baseTotal <= 0) return none;
   const optionsCents = Math.round((restCents * base.options) / baseTotal);
   const resourcesCents = Math.round((restCents * base.resources) / baseTotal);
+  const netOf = collectedNetByLine(perLine, lines);
   const shareOut = (bucket, bucketCents) => {
     const named = lines.filter((line) => line.bucket === bucket && Number(line.inComplement || 0) !== 1
-      && Number(line.offered || 0) !== 1 && nz(line.totalPrice) > 0 && extraLineKey(line));
-    const weight = named.reduce((sum, line) => sum + cents(line.totalPrice), 0);
-    const shares = named.map((line) => ({ key: extraLineKey(line), label: String(line.label || ''), bucket, cents: Math.round((bucketCents * cents(line.totalPrice)) / weight) }));
+      && Number(line.offered || 0) !== 1 && netOf.get(line) > 0 && extraLineKey(line));
+    const weight = named.reduce((sum, line) => sum + netOf.get(line), 0);
+    const shares = named.map((line) => ({ key: extraLineKey(line), label: String(line.label || ''), bucket, cents: Math.round((bucketCents * netOf.get(line)) / weight) }));
     if (shares.length) shares[0].cents += bucketCents - shares.reduce((sum, line) => sum + line.cents, 0);
     return shares.filter((line) => line.cents > 0);
   };

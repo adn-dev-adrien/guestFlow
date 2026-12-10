@@ -1,0 +1,1 @@
+- A reversing platform's tourist tax no longer jumps to the sold party's tax once the arrival complement is collected before the payout, and the platform's own part (struck amount, report, CSV) is the tax of the party it sold.

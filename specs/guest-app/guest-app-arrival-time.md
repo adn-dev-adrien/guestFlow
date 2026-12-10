@@ -176,6 +176,7 @@ surcharge of an early arrival before accepting it, and pay it as they pay a shop
 47. **A card paid for the hour the fiche already holds** _(loop-dec round 1, 2026-12-09)_: when, at payment, no bath moves and the paid hour equals the fiche's, the
     payment is judged a conflict **before** anything is written (rule 15): `paid_conflict`, « Payée · à rembourser », refund obligation, push to the staff, the
     answer not recorded. The order is never left `paid` with the money owed back.
+    _(Round 3, guest-app-stay-d3)_ The guest reads the reason-free conflict sentence of guest-app rule 36 (the hour IS theirs: no « créneau plus libre »); the staff push says « heure déjà enregistrée sur la fiche, paiement non utilisé ». Test: `guest-app-conflict-wording.unit.test.js`.
 
 **Edge cases**
 - The operator changes the hour while the sheet is open → the save answers 409 `CURRENT_CHANGED` with the fresh times (rule 42).

@@ -469,6 +469,19 @@ CREATE TABLE IF NOT EXISTS reservation_refund_lines (
     FOREIGN KEY (refundId) REFERENCES reservation_refunds(id) ON DELETE CASCADE
   );
 
+-- specs/accounting/accounting-books-the-money-collected.md rule 19 (owner decision D-L2-12): a tourist tax collected that fell with no later collection is
+-- settled the day of the change by a zero-money entry (debit 46710000, credit the stay's revenue). One row per entry, never rewritten: a month already
+-- exported never moves. amountCents > 0 settles a fall, < 0 undoes it (the tax rose again, or a refund gave the over-collection back).
+CREATE TABLE IF NOT EXISTS tourist_tax_fall_entries (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    reservationId INTEGER NOT NULL,
+    entryDate     TEXT NOT NULL,
+    amountCents   INTEGER NOT NULL,
+    FOREIGN KEY (reservationId) REFERENCES reservations(id) ON DELETE CASCADE
+  );
+CREATE INDEX IF NOT EXISTS idx_tourist_tax_fall_stay ON tourist_tax_fall_entries(reservationId);
+CREATE INDEX IF NOT EXISTS idx_tourist_tax_fall_date ON tourist_tax_fall_entries(entryDate);
+
 CREATE INDEX IF NOT EXISTS idx_refunds_reservation ON reservation_refunds(reservationId);
 CREATE INDEX IF NOT EXISTS idx_refunds_date ON reservation_refunds(refundDate);
 

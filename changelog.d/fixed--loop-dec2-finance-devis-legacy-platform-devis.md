@@ -1,0 +1,1 @@
+- A devis is now read as a direct sale on every path: « Créer un devis » from a fiche on a platform, « Prolonger » and a website request on a devis stored on a platform no longer hit a 400 « Un devis se fait en vente directe. ».

@@ -1,0 +1,1 @@
+- Tests: the « Aujourd'hui » goto-anchor test tells the settled hook from the old one, two HTTP tests listen on 127.0.0.1 only, and the clients-directory E2E reads the arrival on the client's own row after the search debounce.

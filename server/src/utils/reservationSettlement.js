@@ -204,7 +204,7 @@ function arrivalPaymentAdjustment(r = {}) {
 // refunds already sent back. Direct → commission 0 → the plain paid sum.
 function comptaCollected(r) {
   const acompteComm = Number(r.acompteCommissionAmount || 0);
-  const soldeComm = Number(r.platformCommissionAmount || 0);
+  const soldeComm = soldeCommissionOnBooks(r);
   return round2(
     (r.depositPaid && !r.depositPaidCash ? Number(r.depositAmount || 0) - acompteComm : 0)
     + (r.balancePaid && !r.balancePaidCash ? Number(r.balanceAmount || 0) - soldeComm - platformPenalty(r) : 0)
@@ -221,6 +221,22 @@ function comptaCollected(r) {
     // …and a split payment counts only its lines on the books (specs/payments/mixed-method-payments.md rule 27).
     - splitBooksDeduction(r),
   );
+}
+
+// specs/accounting/accounting-books-the-money-collected.md rule 18 (loop 2 round 3, D-L2-11) — the solde's commission counts PRO RATA of the share of
+// the solde the books carry, like the journal's `scaleEntry`: the caisse-interne share is off the books, so is its share of the
+// commission. The off-books share is the caisse-interne lines, the reste à percevoir and the geste's part on those lines.
+function soldeCommissionOnBooks(r) {
+  const comm = Number(r.platformCommissionAmount || 0);
+  const balance = Number(r.balanceAmount || 0);
+  if (!(comm > 0) || !(balance > 0) || !r.balancePaid || r.balancePaidCash) return comm;
+  const a = splitAdjustment(r);
+  // The geste commercial keeps its commission (the journal's `bookedFigures` leaves it in the share); only the part of it that
+  // was waived on the caisse-interne lines goes off the books with them.
+  const received = balance - a.waived - a.due;
+  const waivedOffBooks = received > 0 ? a.waived * Math.min(1, a.offBooks / received) : 0;
+  const share = Math.min(1, Math.max(0, 1 - (a.offBooks + a.due + waivedOffBooks) / balance));
+  return round2(comm * share);
 }
 
 // What a split payment's target counts for less than its marked amount on the books: its caisse-interne
@@ -256,7 +272,7 @@ module.exports = {
   cashCollected,
   bucketStates, isSettled, remainingToPay, platformCommission, platformPenalty, attributionDate, stayDueAtArrival,
   midStayNotesTotal, refundsBook, comptaCollected, arrivalPaymentAdjustment, round2,
-  splitAdjustment, splitBooksDeduction,
+  splitAdjustment, splitBooksDeduction, soldeCommissionOnBooks,
   // specs/pricing/pricing-components.md §3 rule 72 — SETTLEMENT's face outside the pricing folder re-exports what is owed back (REFUNDS' `owed`).
   refundsOwed: require('./pricing/refunds/owed'),
 };

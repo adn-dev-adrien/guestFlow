@@ -412,8 +412,8 @@ function buildStoredSummary({ row, db, vatRegime, headline, refundsTotal = 0, mi
 
   // Who collects the tourist tax — the platform's own settings, the same three cases as the engine.
   const platformKey = String(row.platform || 'direct').trim().toLowerCase();
-  const collects = isPlatformCollectingTouristTax(db, row.propertyId, platformKey);
-  const remittedByOwner = isTouristTaxRemittedByOwner(db, row.propertyId, platformKey);
+  const collects = isPlatformCollectingTouristTax(db, row.propertyId, platformKey, row.touristTaxModeSnapshot);
+  const remittedByOwner = isTouristTaxRemittedByOwner(db, row.propertyId, platformKey, row.touristTaxModeSnapshot);
   const withheld = storedWithheldTax(row);
   // A tax the operator stated as withheld by the platform, on a row that keeps no tax of its own, is the platform's: the card prints it struck with its « Plateforme » tag and the cascade deducts it, so the
   // lines add up to the same « Total du séjour » as the sticky bar.

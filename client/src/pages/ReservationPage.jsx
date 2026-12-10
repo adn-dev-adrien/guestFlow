@@ -1305,7 +1305,7 @@ export default function ReservationPage() {
             children: devis.children || 0,
             teens: devis.teens || 0,
             babies: devis.babies || 0,
-            platform: 'direct',
+            platform: devis.platform || 'direct',
             status: devis.status || 'draft',
             singleBeds: devis.singleBeds ?? '',
             doubleBeds: devis.doubleBeds ?? '',

@@ -1,0 +1,1 @@
+- On a platform that collects and remits the tourist tax itself, a stay entered without a brut keeps the party its solde was paid for: guests added afterwards owe their own tax in the arrival complement and on the declaration, while the platform's part stays what it sold.

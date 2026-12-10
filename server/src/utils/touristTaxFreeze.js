@@ -20,7 +20,7 @@
 
 const { todayIso } = require('./localDate');
 const { unitFromTotal, platformCollectsTouristTax, touristTaxRemittedByOwner } = require('./pricing/touristTax');
-const { resolveGlobalPlatformTaxRow } = require('./platformTaxMode');
+const { resolveGlobalPlatformTaxRow, modeRowOfSnapshot } = require('./platformTaxMode');
 const { roundMoneyEpsilon: round2 } = require('./pricing/money');
 
 // Which instalment carries the tax, in SQL — the three-way platform routing of
@@ -29,9 +29,26 @@ const { roundMoneyEpsilon: round2 } = require('./pricing/money');
 // the backfill cannot afford to price several thousand reservations for one boolean per row.
 // `collectsTouristTax = 0` is case 3 — we collect at arrival, in the complement; everything else
 // rides the balance.
-const TAX_ON_ARRIVAL_SQL = `(
-  r.touristTaxInComplement = 1
+// specs/tourist-tax/per-platform-tourist-tax-three-way.md rule 6 (D-L2-9, 2026-12-10) — a stay keeps the mode under which its tax was collected:
+// `reservations.touristTaxModeSnapshot` ('owner' | 'platform' | 'platform_reversed'), frozen when its solde or complement is marked paid (or its tax is
+// frozen), read before the platform's live mode. The fragments below are the platform's live mode only; `taxOnArrivalSql(db)` / `weRemitSql(db)` put the
+// snapshot first on a database that has the column (a minimal test schema may not).
+const WE_REMIT_PLATFORM_SQL = `EXISTS (
+    SELECT 1 FROM platforms pl
+    WHERE lower(pl.name) = lower(r.platform)
+      AND pl.touristTaxRemittedByPlatform = 0
+  )
   OR EXISTS (
+    SELECT 1 FROM ical_sources s
+    JOIN platforms pl ON lower(pl.name) = lower(s.platformLabel)
+    WHERE (lower(s.platformKey) = lower(r.platform) OR lower(s.platformLabel) = lower(r.platform))
+      AND pl.touristTaxRemittedByPlatform = 0
+  )`;
+const WE_REMIT_SQL = `(
+  lower(COALESCE(NULLIF(TRIM(r.platform), ''), 'direct')) = 'direct'
+  OR ${WE_REMIT_PLATFORM_SQL}
+)`;
+const TAX_ON_ARRIVAL_PLATFORM_SQL = `EXISTS (
     SELECT 1 FROM platforms pl
     WHERE lower(pl.name) = lower(r.platform) AND pl.collectsTouristTax = 0
   )
@@ -39,9 +56,38 @@ const TAX_ON_ARRIVAL_SQL = `(
     SELECT 1 FROM ical_sources s JOIN platforms pl ON lower(pl.name) = lower(s.platformLabel)
     WHERE (lower(s.platformKey) = lower(r.platform) OR lower(s.platformLabel) = lower(r.platform))
       AND pl.collectsTouristTax = 0
-  )
+  )`;
+const TAX_ON_ARRIVAL_SQL = `(
+  r.touristTaxInComplement = 1
+  OR ${TAX_ON_ARRIVAL_PLATFORM_SQL}
 )`;
+function taxOnArrivalSql(database) {
+  if (!hasModeSnapshot(database)) return TAX_ON_ARRIVAL_SQL;
+  return `(
+  r.touristTaxInComplement = 1
+  OR COALESCE(r.touristTaxModeSnapshot, '') = 'owner'
+  OR (r.touristTaxModeSnapshot IS NULL AND (${TAX_ON_ARRIVAL_PLATFORM_SQL}))
+)`;
+}
 
+const modeColumnByDb = new WeakMap();
+function hasModeSnapshot(database) {
+  if (modeColumnByDb.has(database)) return modeColumnByDb.get(database);
+  let present = false;
+  try {
+    present = database.prepare('PRAGMA table_info(reservations)').all().some((column) => column.name === 'touristTaxModeSnapshot');
+  } catch { present = false; }
+  modeColumnByDb.set(database, present);
+  return present;
+}
+function weRemitSql(database) {
+  if (!hasModeSnapshot(database)) return WE_REMIT_SQL;
+  return `(
+  lower(COALESCE(NULLIF(TRIM(r.platform), ''), 'direct')) = 'direct'
+  OR COALESCE(r.touristTaxModeSnapshot, '') IN ('owner', 'platform_reversed')
+  OR (r.touristTaxModeSnapshot IS NULL AND (${WE_REMIT_PLATFORM_SQL}))
+)`;
+}
 // Memoised per database handle: the answer cannot change while the process lives (the columns are
 // added by the startup migration, before anything here runs).
 const freezeColumnsByDb = new WeakMap();
@@ -66,7 +112,7 @@ function taxRidesTheComplement(db, reservation) {
   if (!reservation) return false;
   if (Number(reservation.touristTaxInComplement || 0)) return true;
   try {
-    const row = db.prepare(`SELECT ${TAX_ON_ARRIVAL_SQL} AS onArrival FROM reservations r WHERE r.id = ?`)
+    const row = db.prepare(`SELECT ${taxOnArrivalSql(db)} AS onArrival FROM reservations r WHERE r.id = ?`)
       .get(reservation.id);
     return Boolean(row && Number(row.onArrival));
   } catch {
@@ -98,7 +144,8 @@ function platformRemitsTax(db, reservation) {
   const key = String((reservation && reservation.platform) || '').trim().toLowerCase();
   if (!key || key === 'direct') return false;
   try {
-    const row = resolveGlobalPlatformTaxRow(db, key);
+    // D-L2-9 — the mode the tax was collected under, when the stay holds one.
+    const row = modeRowOfSnapshot(reservation && reservation.touristTaxModeSnapshot) || resolveGlobalPlatformTaxRow(db, key);
     return platformCollectsTouristTax(key, row) && !touristTaxRemittedByOwner(key, row);
   } catch {
     return false;
@@ -299,6 +346,10 @@ function reconstructFrozenBase({
 
 module.exports = {
   TAX_ON_ARRIVAL_SQL,
+  WE_REMIT_SQL,
+  taxOnArrivalSql,
+  weRemitSql,
+  hasModeSnapshot,
   taxRidesTheComplement,
   platformTakesTaxOnArrival,
   platformRemitsTax,

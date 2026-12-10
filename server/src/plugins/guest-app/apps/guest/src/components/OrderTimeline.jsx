@@ -1,7 +1,8 @@
 /**
  * OrderTimeline — an order's steps as a vertical line (§6.4): Reçue → the payment (Payée / Sur votre note /
  * Offerte, or the card still pending) → En préparation → Livrée or Retirée, times in figures. The words of
- * the delivery step are the server's (`deliveryLabel`).
+ * the delivery step are the server's (`deliveryLabel`), said only when the order carries no `promise`: the promise above the card
+ * already says when and where (rule 119).
  *
  * Props: `order` (the guest order view).
  */
@@ -25,7 +26,7 @@ export function timelineSteps(order, t, lang) {
   if (LIVE.has(s) && order.deliverAt) {
     const done = s === 'delivered';
     const pickup = order.fulfilment === 'pickup';
-    steps.push({ state: done ? 'ok' : '', title: t('tl.preparing'), text: order.deliveryLabel || '' });
+    steps.push({ state: done ? 'ok' : '', title: t('tl.preparing'), text: order.promise ? '' : order.deliveryLabel || '' });
     steps.push({ state: done ? 'ok' : '', title: pickup ? t('tl.collected') : t('tl.delivered'), text: pickup ? order.pickupPlace || '' : '' });
   }
   return steps;

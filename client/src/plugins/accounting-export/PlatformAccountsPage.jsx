@@ -340,7 +340,7 @@ export default function PlatformAccountsPage() {
       onChange={(e) => chooseRegime(p, e.target.value)}
       disabled={p.isDirect || saving}
       error={Boolean(errors[`platform-${p.id}-regime`])}
-      helperText={errors[`platform-${p.id}-regime`]}
+      helperText={errors[`platform-${p.id}-regime`] || p.effectiveFrom || undefined}
       slotProps={{ htmlInput: { 'aria-label': `Régime de TVA de la commission ${formatPlatformLabel(p.name)}` } }}
       sx={sx}
     >

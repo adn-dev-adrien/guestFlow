@@ -187,7 +187,7 @@ any more.
     > added and released all along a long scroll cancelled it or shifted its target, and the single correction could
     > rest days in the past (E2E `timeline-scroll.spec.js`, CI 2026-12-09). A shorter way stays smooth and is corrected
     > until the item has stayed in place for one settle period (a window change re-arms it), at most 3 s.
-    > **Tests** — `useInfiniteEdgeScroll.goto-anchor.test.jsx` (rule 18): a long distance is pinned at once; a short one is corrected after a window is added, then after another one, and after one is released.
+    > **Tests** — `useInfiniteEdgeScroll.goto-anchor.test.jsx` (rule 18): a long distance is pinned at once; a short one is corrected after a window is added, then after another one, and after one is released twice (the second release after the first correction: the first hook's single correction left it 200 px off).
 19. **Memory stays bounded.** At most **8 windows** (16 weeks), loaded or in flight, are kept. Adding a
     ninth releases the **loaded** window farthest from it (the opposite edge), its days and its plugin
     cards; an in-flight window is never released, and while the opposite edge is itself in flight the

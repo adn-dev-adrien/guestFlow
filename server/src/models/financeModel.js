@@ -3,7 +3,9 @@
 
 const { addDays } = require('../utils/dateDays');
 const { todayIso: localTodayIso } = require('../utils/localDate');
-const { isTouristTaxDeclarable, isTouristTaxFrozen } = require('../utils/touristTaxFreeze');
+const {
+  isTouristTaxDeclarable, isTouristTaxFrozen, TAX_ON_ARRIVAL_SQL, WE_REMIT_SQL, taxOnArrivalSql, weRemitSql,
+} = require('../utils/touristTaxFreeze');
 const { isCheckoutDone } = require('../utils/endOfStayCheckout');
 const {
   scopeSql: refundScopeSql, refundsTotalSql, refundLinesTotalSql,
@@ -21,7 +23,7 @@ const { personNights, unitFromTotal } = require('../utils/pricing/touristTax');
 const penaltyColumn = (database) => (database.prepare('PRAGMA table_info(reservations)').all().some((c) => c.name === 'platformPenaltyAmount')
   ? 'r.platformPenaltyAmount' : '0 AS platformPenaltyAmount');
 const {
-  isSettled, remainingToPay, midStayNotesTotal, refundsBook, comptaCollected, arrivalPaymentAdjustment, platformPenalty, splitAdjustment,
+  isSettled, remainingToPay, midStayNotesTotal, refundsBook, comptaCollected, arrivalPaymentAdjustment, platformPenalty, splitAdjustment, soldeCommissionOnBooks,
 } = require('../utils/reservationSettlement');
 const fiscalYearUtil = require('../utils/fiscalYear');
 const { bookingChannelOf, platformDisplayName } = require('../utils/attributionChannel');
@@ -35,21 +37,8 @@ const vatRegimeModel = require('./vatRegimeModel');
 const { bookingDayOf } = require('../utils/vatRegime');
 const { touristTaxInTotal } = require('../utils/stayTouristTaxInTotal');
 const { touristTaxSplitOf, markSplitDeclared } = require('../utils/staySeams');
-
-// specs/payments/reservation-refunds.md rules 30-31 — the nights a refunded tax frees, read from the refunded AMOUNT:
-// the quantities stored on the refund lines are rounded (unit price to the cent, quantity to 4 decimals), so a full
-// refund of 11,00 € over 3 nights reads 2.9973. A night is freed once its share of the tax (rounded to the cent) is
-// wholly refunded; a full refund frees every night.
-function wholeNightsRefunded(refundedQuantity, refundedAmount, nights) {
-  // A refund line counts its nights as `amount / unitPrice`, the unit price rounded to the cent
-  // (refunds/refundable.js), so a whole night can read 2.9973. The tolerance is that rounding, at most
-  // half a cent per night over the stay — never half a night.
-  const quantity = Number(refundedQuantity || 0);
-  const amount = Number(refundedAmount || 0);
-  if (!(nights > 0) || !(quantity > 0)) return 0;
-  const tolerance = amount > 0 ? (nights * 0.005 * quantity) / amount : 0;
-  return Math.min(nights, Math.floor(quantity + tolerance + 1e-9));
-}
+const { touristTaxModeOf, modeRowOfSnapshot } = require('../utils/platformTaxMode');
+const { freedReading, wholeNightsFreed } = require('../utils/touristTaxFall');
 
 /**
  * The payment flags « Tout solder » ticks on an operational row (specs/accounting/finance-dashboard-redesign.md rule 15): every bucket
@@ -106,48 +95,6 @@ const attributionDateSql = ({ withPlan }) => `(
   END
 )`;
 
-// specs/tourist-tax/tourist-tax-on-solde.md — SQL predicate: is a reservation's tourist tax COLLECTED ON ARRIVAL
-// (→ it rides on the complement, paid at check-in) rather than on the solde? True when the operator
-// forced it to the complement (`touristTaxInComplement = 1`) OR the GLOBAL platform mode is « we collect
-// at arrival » (`collectsTouristTax = 0` on a non-direct platform — matches the engine's
-// `isTouristTaxCollectedOnArrival = !collectsFromGuest && platform != 'direct'`). Else the tax is on the
-// solde. Referenced inside the getTouristTaxExtraction query (aliased `r` for the reservations table).
-const TAX_ON_ARRIVAL_SQL = `(
-  r.touristTaxInComplement = 1
-  OR EXISTS (
-    SELECT 1 FROM platforms pl
-    WHERE lower(pl.name) = lower(r.platform) AND pl.collectsTouristTax = 0
-  )
-  OR EXISTS (
-    SELECT 1 FROM ical_sources s JOIN platforms pl ON lower(pl.name) = lower(s.platformLabel)
-    WHERE (lower(s.platformKey) = lower(r.platform) OR lower(s.platformLabel) = lower(r.platform))
-      AND pl.collectsTouristTax = 0
-  )
-)`;
-
-// specs/tourist-tax/per-platform-tourist-tax-three-way.md — the « Taxe de séjour » page lists every stay WE must remit
-// to the commune: direct, "platform collects then reverses it to us" (case 1), and "we collect at arrival"
-// (case 3) — i.e. everything whose GLOBAL platform mode has touristTaxRemittedByPlatform = 0. Only "platform
-// collects + remits to the commune itself" (case 2) is excluded. Manual reservations store the concatenated
-// label (= platforms.name) → direct match; iCal imports store the hyphenated platformKey → bridge to the
-// canonical label via any ical_sources row, then read the global mode (the key→label map is platform-wide).
-// specs/tourist-tax/tourist-tax-report-v2.md rule 6 — its negation is the set of stays a platform remits itself.
-// Rule 35 — `direct` in any case, and an empty or NULL platform (the app's « direct », migration
-// platform-empty-to-direct), are ours: never « reversée par Direct », never in neither list.
-const WE_REMIT_SQL = `(
-  lower(COALESCE(NULLIF(TRIM(r.platform), ''), 'direct')) = 'direct'
-  OR EXISTS (
-    SELECT 1 FROM platforms pl
-    WHERE lower(pl.name) = lower(r.platform)
-      AND pl.touristTaxRemittedByPlatform = 0
-  )
-  OR EXISTS (
-    SELECT 1 FROM ical_sources s
-    JOIN platforms pl ON lower(pl.name) = lower(s.platformLabel)
-    WHERE (lower(s.platformKey) = lower(r.platform) OR lower(s.platformLabel) = lower(r.platform))
-      AND pl.touristTaxRemittedByPlatform = 0
-  )
-)`;
 function todayIso() {
   return localTodayIso();
 }
@@ -169,9 +116,10 @@ function totalSejour(r) {
   // comptabilité » means out of what the operator declares earning, not merely out of the export,
   // and it is what keeps `comptaCollected + remainingToPay === totalSejour` true on such a stay.
   // A bucket that left the turnover takes ITS OWN commission with it, otherwise a cash-collected
-  // OTA solde would leave a lone negative commission behind and break the invariant.
+  // OTA solde would leave a lone negative commission behind and break the invariant. A split solde takes only the share of
+  // its commission the books carry (accounting-books-the-money-collected rule 18), exactly as `comptaCollected` does.
   const deposit = r.depositPaidCash ? 0 : Number(r.depositAmount || 0) - Number(r.acompteCommissionAmount || 0);
-  const balance = r.balancePaidCash ? 0 : Number(r.balanceAmount || 0) - Number(r.platformCommissionAmount || 0) - platformPenalty(r);
+  const balance = r.balancePaidCash ? 0 : Number(r.balanceAmount || 0) - soldeCommissionOnBooks(r) - platformPenalty(r);
   const complement = r.complementPaidCash ? 0 : Number(r.complementAmount || 0);
   const endOfStay = r.endOfStayComplementPaidCash ? 0 : Number(r.endOfStayComplementAmount || 0);
   // specs/sas/arrival-payment-detail-and-adjustment.md rule 21 — a réduction accordée at the door lowers
@@ -217,6 +165,9 @@ function htAmount(r, ttcPortion, vatRate) {
 const TAX_FACTS_CHUNK = 500;
 
 function createFinanceModel(database) {
+  // D-L2-9 — the snapshot of the mode a stay was collected under comes first on a database that has the column.
+  const WE_REMIT = weRemitSql(database);
+  const TAX_ON_ARRIVAL = taxOnArrivalSql(database);
   const hasReservationColumn = (name) => {
     try { return database.prepare('PRAGMA table_info(reservations)').all().some((c) => c.name === name); }
     catch { return false; }
@@ -269,6 +220,19 @@ function createFinanceModel(database) {
   // Same condition as the SQL of the added-guests rows (specs/tourist-tax/platform-added-guests-tourist-tax.md rules
   // 12, 20, 29): declared, collected, and an addition above what the declared row held. A row ticked
   // before the stamp existed has only the dates to go by. A stamp above the addition stays silent.
+  // Rule 26 — a column a minimal test schema may not have.
+  const hasDeclaredRowColumn = (() => {
+    try { return database.prepare('PRAGMA table_info(reservations)').all().some((c) => c.name === 'touristTaxDeclaredRow'); }
+    catch { return false; }
+  })();
+  // A platform stay with a brut carries its added guests on rows of their own (rule 12): the tick's row is kept for the other stays.
+  const declaredRowOf = (stored) => {
+    if (!hasDeclaredRowColumn || !stored.touristTaxDeclaredRow || Number(stored.touristTaxAddedGuestsAmount || 0) > 0) return null;
+    // D-L2-9 — the mode the tax was collected under, not today's.
+    const mode = modeRowOfSnapshot(stored.touristTaxModeSnapshot) ? stored.touristTaxModeSnapshot : touristTaxModeOf(database, stored.platform);
+    if (stored.platformPaidAdults != null && mode !== 'owner') return null;
+    try { const snap = JSON.parse(stored.touristTaxDeclaredRow); return snap && Number.isFinite(Number(snap.gross)) ? snap : null; } catch { return null; }
+  };
   const hasOwnAddedGuestsRow = (stored) => {
     if (!stored.touristTaxDeclaredAt || !Number(stored.complementPaid || 0)) return false;
     if (stored.touristTaxDeclaredWithAddedAmount != null) {
@@ -297,7 +261,7 @@ function createFinanceModel(database) {
   // Platform-added-guests-tourist-tax rule 3 (amended 2026-12-09) — a stay a platform remits itself still owes the tax of the guests added since, collected in the complement:
   // once collected, the stay joins the declaration for that addition alone (the platform's own part is not ours).
   const REMITTED_ADDED_SQL = hasAddedGuestsTax
-    ? `(NOT ${WE_REMIT_SQL} AND COALESCE(r.touristTaxAddedGuestsAmount, 0) > 0 AND r.complementPaid = 1)`
+    ? `(NOT ${WE_REMIT} AND COALESCE(r.touristTaxAddedGuestsAmount, 0) > 0 AND r.complementPaid = 1)`
     : '(0)';
   const remittedAddedOnly = (stored) => hasAddedGuestsTax && Number(stored.touristTaxAddedGuestsAmount || 0) > 0
     && Number(stored.complementPaid || 0) === 1 && remittedByPlatform(stored.id);
@@ -305,7 +269,7 @@ function createFinanceModel(database) {
   // without the platform tables has no platform to remit anything: the stay is ours.
   const remittedByPlatform = (id) => {
     try {
-      return Boolean(database.prepare(`SELECT NOT ${WE_REMIT_SQL} AS theirs FROM reservations r WHERE r.id = ?`).get(id).theirs);
+      return Boolean(database.prepare(`SELECT NOT ${WE_REMIT} AS theirs FROM reservations r WHERE r.id = ?`).get(id).theirs);
     } catch { return false; }
   };
   // specs/tourist-tax/tourist-tax-declared-checkbox.md rule 10 — the same « frozen at 0 € » reading as the extraction (D-HC10).
@@ -315,14 +279,13 @@ function createFinanceModel(database) {
     return round2(Number(quote.touristTaxTotal || 0)) === 0;
   };
   const planOfStay = HAS_PLAN_SQL === '(0)' ? null : database.prepare('SELECT 1 FROM reservation_installments WHERE reservationId = ? LIMIT 1');
+  // Rule 19 (accounting-books-the-money-collected, D-L2-12) — the nights a refunded tax frees: the refund lines' own reading, less what each gave back of
+  // the over-collection (utils/touristTaxFall, the ONE definition the journal reads too).
+  const freedNightsOf = (reservationId, nights) => {
+    const freed = freedReading(database, reservationId);
+    return wholeNightsFreed(freed.quantity, freed.amount, nights);
+  };
   const stayHasPlan = (id) => Boolean(planOfStay && planOfStay.get(id));
-  const REFUNDED_TAX_COLS = hasRefundTables
-    ? `${refundLinesTotalSql('commune', 'withCash', "rl.lineKey = 'touristTax'")} AS refundedTaxAmount,
-       COALESCE((SELECT SUM(COALESCE(rl.quantity, 0)) FROM reservation_refund_lines rl
-                 JOIN reservation_refunds rf ON rf.id = rl.refundId
-                 WHERE rf.reservationId = r.id AND rl.lineKey = 'touristTax' AND ${refundScopeSql('commune', 'withCash', 'rf.method')}), 0) AS refundedTaxNights`
-    : '0 AS refundedTaxAmount, 0 AS refundedTaxNights';
-
   // specs/accounting/finance-dashboard-redesign.md §4.1 — optional scoping of the money queries: one logement
   // (rule 3), and the books « as they stood » at a past date for the year-over-year reading (rule 21).
   const scopeSql = ({ propertyId, knownAt } = {}, alias = 'r') => {
@@ -441,7 +404,7 @@ function createFinanceModel(database) {
       if (ids.length) {
         const tableExists = (name) => database.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(name) != null;
         const onArrival = tableExists('platforms') && tableExists('ical_sources') && hasReservationColumn('touristTaxInComplement')
-          ? TAX_ON_ARRIVAL_SQL
+          ? TAX_ON_ARRIVAL
           : (hasReservationColumn('touristTaxInComplement') ? '(r.touristTaxInComplement = 1)' : '(0)');
         const plan = tableExists('reservation_installments')
           ? '(EXISTS (SELECT 1 FROM reservation_installments i WHERE i.reservationId = r.id))'
@@ -1060,7 +1023,8 @@ function createFinanceModel(database) {
     // specs/tourist-tax/tourist-tax-declaration-month-stay-end.md) lies in [start, endExclusive): the monthly extraction reads one
     // month of it, the period report any union of months or days. One reading, so both screens show the same row.
     // `undeclaredOnly` (the home's reminder, which reads only what is left to declare): a stay ticked as declared is neither listed nor replayed through the engine.
-    getTouristTaxRows({ start, endExclusive, undeclaredOnly = false } = {}) {
+    getTouristTaxRows({ start, endExclusive, undeclaredOnly = false, onlyReservationId = null } = {}) {
+      const onlyStay = onlyReservationId != null ? `AND r.id = ${Number(onlyReservationId)}` : '';
       const selectRows = `
         SELECT
           r.id as reservationId,
@@ -1112,7 +1076,6 @@ function createFinanceModel(database) {
           COALESCE((SELECT SUM(rr.totalPrice) FROM reservation_resources rr WHERE rr.reservationId = r.id), 0) as resourcesTotal,
           COALESCE(r.finalPrice, 0) as finalPrice,
           r.touristTaxDeclaredAt as touristTaxDeclaredAt,
-          ${REFUNDED_TAX_COLS},
           DATE(r.endDate, '-1 day') as lastNightDate,
           -- specs/accounting/finance-data-checks.md rule 18 — the day the WHERE below attaches the row to, so one read
           -- over many months can be split by month. Same three branches, same expressions (pinned by
@@ -1120,7 +1083,7 @@ function createFinanceModel(database) {
           CASE
             WHEN ${HAS_PLAN_SQL} THEN DATE(r.endDate, '-1 day')
             WHEN ${REMITTED_ADDED_SQL} THEN MAX(DATE(r.endDate, '-1 day'), COALESCE(DATE(r.complementPaidDate), DATE(r.endDate, '-1 day')))
-            WHEN NOT ${TAX_ON_ARRIVAL_SQL} THEN MAX(DATE(r.endDate, '-1 day'), COALESCE(DATE(r.balancePaidDate), DATE(r.endDate, '-1 day')))
+            WHEN NOT ${TAX_ON_ARRIVAL} THEN MAX(DATE(r.endDate, '-1 day'), COALESCE(DATE(r.balancePaidDate), DATE(r.endDate, '-1 day')))
             ELSE MAX(DATE(r.endDate, '-1 day'), COALESCE(DATE(r.complementPaidDate), DATE(r.endDate, '-1 day')))
           END as declarationDay,
           MAX(DATE(r.endDate, '-1 day'), COALESCE(DATE(r.complementPaidDate), DATE(r.endDate, '-1 day'))) as addedGuestsDeclarationDay
@@ -1131,6 +1094,7 @@ function createFinanceModel(database) {
       const rows = database.prepare(`
         ${selectRows}
         WHERE r.kind = 'reservation'
+          ${onlyStay}
           ${undeclaredOnly ? 'AND r.touristTaxDeclaredAt IS NULL' : ''}
           -- specs/tourist-tax/tourist-tax-declaration-month-stay-end.md — the declaration follows the STAY: a stay
           -- is declared in the month of its LAST NIGHT (DATE(endDate,'-1 day')), unless its tax-carrying
@@ -1146,15 +1110,15 @@ function createFinanceModel(database) {
               AND DATE(r.endDate, '-1 day') >= ?
               AND DATE(r.endDate, '-1 day') < ? )
             OR
-            ( NOT ${HAS_PLAN_SQL} AND NOT ${TAX_ON_ARRIVAL_SQL} AND NOT ${REMITTED_ADDED_SQL} AND r.balancePaid = 1
+            ( NOT ${HAS_PLAN_SQL} AND NOT ${TAX_ON_ARRIVAL} AND NOT ${REMITTED_ADDED_SQL} AND r.balancePaid = 1
               AND MAX(DATE(r.endDate, '-1 day'), COALESCE(DATE(r.balancePaidDate), DATE(r.endDate, '-1 day'))) >= ?
               AND MAX(DATE(r.endDate, '-1 day'), COALESCE(DATE(r.balancePaidDate), DATE(r.endDate, '-1 day'))) < ? )
             OR
-            ( NOT ${HAS_PLAN_SQL} AND (${TAX_ON_ARRIVAL_SQL} OR ${REMITTED_ADDED_SQL}) AND r.complementPaid = 1
+            ( NOT ${HAS_PLAN_SQL} AND (${TAX_ON_ARRIVAL} OR ${REMITTED_ADDED_SQL}) AND r.complementPaid = 1
               AND MAX(DATE(r.endDate, '-1 day'), COALESCE(DATE(r.complementPaidDate), DATE(r.endDate, '-1 day'))) >= ?
               AND MAX(DATE(r.endDate, '-1 day'), COALESCE(DATE(r.complementPaidDate), DATE(r.endDate, '-1 day'))) < ? )
           )
-          AND (${WE_REMIT_SQL} OR ${REMITTED_ADDED_SQL})
+          AND (${WE_REMIT} OR ${REMITTED_ADDED_SQL})
         ORDER BY p.name, r.startDate, c.lastName, c.firstName
       `).all(start, endExclusive, start, endExclusive, start, endExclusive);
 
@@ -1174,6 +1138,30 @@ function createFinanceModel(database) {
         ORDER BY p.name, r.startDate, c.lastName, c.firstName
       `).all(start, endExclusive);
 
+      // specs/tourist-tax/tourist-tax-declared-checkbox.md rule 11 (D-L2-8) — a stay ticked « Déclarée » whose tax moved afterwards (a party
+      // correction, « Recalculer ») keeps the row it declared; what was collected since is a row of its own, like the added guests' one.
+      // Round 3 (verifier pass 1, item 4) — « collected since » is a complement (or the end-of-stay one) paid on or after the tick day: a complement paid BEFORE the
+      // change proves nothing about the difference (owner mode, tax forced to the complement), which waits for its own collection like a direct stay's.
+      const changeCollectedDay = `(CASE
+          WHEN r.endOfStayComplementPaid = 1 AND COALESCE(DATE(r.endOfStayComplementPaidDate), DATE(r.endDate, '-1 day')) >= DATE(r.touristTaxDeclaredAt)
+            THEN COALESCE(DATE(r.endOfStayComplementPaidDate), DATE(r.endDate, '-1 day'))
+          WHEN r.complementPaid = 1 AND COALESCE(DATE(r.complementPaidDate), DATE(r.endDate, '-1 day')) >= DATE(r.touristTaxDeclaredAt)
+            THEN COALESCE(DATE(r.complementPaidDate), DATE(r.endDate, '-1 day'))
+        END)`;
+      const changedRows = !hasDeclaredRowColumn ? [] : database.prepare(`
+        ${selectRows}
+        WHERE r.kind = 'reservation'
+          ${onlyStay}
+          AND r.touristTaxDeclaredAt IS NOT NULL
+          AND r.touristTaxDeclaredRow IS NOT NULL
+          AND COALESCE(r.touristTaxAddedGuestsAmount, 0) = 0
+          AND ${WE_REMIT}
+          AND ${changeCollectedDay} IS NOT NULL
+          AND MAX(DATE(r.endDate, '-1 day'), ${changeCollectedDay}) >= ?
+          AND MAX(DATE(r.endDate, '-1 day'), ${changeCollectedDay}) < ?
+        ORDER BY p.name, r.startDate, c.lastName, c.firstName
+      `).all(start, endExclusive);
+
       // specs/tourist-tax/tourist-tax-included-services-deduction.md rule 14 — this page does NOT re-derive the
       // tax from SQL any more: it REPLAYS THE PRICING ENGINE on each stay, from the very inputs the
       // fiche replays (`buildReservationEngineInput`). It used to keep its own arithmetic —
@@ -1181,7 +1169,7 @@ function createFinanceModel(database) {
       // drifted: the same stay could be validated at 13,05 € on its fiche and declared 14,85 € here.
       // One stay, one amount, one engine. What stays this page's own business is WHICH stays it lists
       // (the attribution month, the payment gate, the platform mode) and the refunded-nights prorata.
-      const listedIds = [...rows, ...addedGuestsRows].map((row) => row.reservationId);
+      const listedIds = [...rows, ...addedGuestsRows, ...changedRows].map((row) => row.reservationId);
       // specs/tourist-tax/tourist-tax-report-v2.md rule 46 (review V2-8) — in chunks of TAX_FACTS_CHUNK: SQLite caps the bound
       // parameters of one statement (32 766), a long window must not 500.
       const storedById = new Map();
@@ -1239,7 +1227,7 @@ function createFinanceModel(database) {
           // own `taxe = nuitées × tarif` arithmetic; and what is owed to the commune depends on nights
           // occupied, not on what the operator kept. A goodwill refund too small to free a whole night
           // therefore changes nothing here.
-          const refundedTaxNights = wholeNightsRefunded(row.refundedTaxNights, row.refundedTaxAmount, nightsCount);
+          const refundedTaxNights = freedNightsOf(row.reservationId, nightsCount);
           const declaredNights = Math.max(0, nightsCount - refundedTaxNights);
           const declaredAdultNights = Math.max(
             0,
@@ -1261,7 +1249,7 @@ function createFinanceModel(database) {
           const refundedTaxAmount = round2(grossTaxAmount - declaredTaxAmount);
 
           const reservationName = `${row.firstName || ''} ${row.lastName || ''}`.trim();
-          return {
+          const built = {
             reservationId: row.reservationId,
             propertyId: row.propertyId,
             propertyName: row.propertyName,
@@ -1308,13 +1296,17 @@ function createFinanceModel(database) {
               ? round2(Number(quote.touristTaxPerOccupantNightPriceHt || 0))
               : null,
           };
+          // Rule 26 — what the tick told the commune is kept whole once the stay's tax moved: the new amount is never shown as declared.
+          const snap = !addedOnly && !addedTaxKeptOut ? declaredRowOf(stored) : null;
+          const kept = snap && Math.abs(grossTaxAmount - Number(snap.gross)) > 0.005 ? snap.row : null;
+          return kept ? { ...built, ...kept } : built;
         })
         .filter(Boolean)
         .concat(addedGuestsRows.map((row) => {
           const stored = storedById.get(Number(row.reservationId));
           const quote = quoteStoredReservation(database, stored);
           const nightsCount = Number(row.nightsCount || 0);
-          const refundedTaxNights = wholeNightsRefunded(row.refundedTaxNights, row.refundedTaxAmount, nightsCount);
+          const refundedTaxNights = freedNightsOf(row.reservationId, nightsCount);
           const declaredNights = Math.max(0, nightsCount - refundedTaxNights);
           const wholeAddition = round2(Number(quote.touristTaxAddedGuestsAmount || 0));
           // Rule 21 — who the stored amount is for, not who is on the fiche today. Nobody (a gap of rule 5):
@@ -1352,6 +1344,46 @@ function createFinanceModel(database) {
             nightPricePerOccupantHt: null,
           };
         }))
+        .concat(changedRows.map((row) => {
+          const stored = storedById.get(Number(row.reservationId));
+          const snap = stored && declaredRowOf(stored);
+          if (!snap) return null;
+          const quote = quoteStoredReservation(database, stored);
+          const diff = round2(round2(Number(quote.touristTaxTotal || 0)) - Number(snap.gross));
+          if (!(diff > 0.005)) return null;
+          const told = Number(snap.told || 0);
+          const declaredWhole = diff <= told + 0.005;
+          const shown = declaredWhole ? diff : round2(diff - told);
+          const nightsCount = Number(row.nightsCount || 0);
+          const refundedTaxNights = freedNightsOf(row.reservationId, nightsCount);
+          const declaredNights = Math.max(0, nightsCount - refundedTaxNights);
+          const declaredTaxAmount = nightsCount > 0 ? round2(shown * (declaredNights / nightsCount)) : shown;
+          return {
+            reservationId: row.reservationId,
+            addedGuestsRow: true,
+            noGuestAdded: true,
+            propertyId: row.propertyId,
+            propertyName: row.propertyName,
+            reservationName: `${row.firstName || ''} ${row.lastName || ''}`.trim(),
+            startDate: row.startDate,
+            endDate: row.endDate,
+            lastNightDate: row.lastNightDate,
+            declarationDay: row.addedGuestsDeclarationDay,
+            touristTaxDeclaredAt: declaredWhole ? (stored.touristTaxAddedGuestsDeclaredAt || null) : null,
+            declarable: isTouristTaxDeclarable(database, stored),
+            adults: null,
+            children: null,
+            nightsCount: declaredNights,
+            adultNights: personNights(0, declaredNights),
+            taxRate: null,
+            taxAmount: declaredTaxAmount,
+            refundedTaxNights,
+            refundedTaxAmount: round2(shown - declaredTaxAmount),
+            accommodationAmount: 0,
+            includedServicesDeduction: 0,
+            nightPricePerOccupantHt: null,
+          };
+        }).filter(Boolean))
         // `nightsCount` is the NET figure: a stay whose tourist tax was refunded night after night
         // until nothing is left simply leaves the declaration — there is nothing to remit for it
         // (specs/payments/reservation-refunds.md §3.5 rule 31).
@@ -1401,11 +1433,22 @@ function createFinanceModel(database) {
       if (addedGuests) {
         if (!hasAddedGuestsTax) return { ok: false, status: 400, error: 'Réservation invalide.' };
         // Rule 22 — a screen left open can show a row the server no longer lists.
-        if (declared && !(Number(stored.touristTaxAddedGuestsAmount || 0) > 0 && hasOwnAddedGuestsRow(stored))) {
+        const changeDiff = () => {
+          const snap = declaredRowOf(stored);
+          if (!snap || !Number(stored.complementPaid || 0) || Number(stored.touristTaxAddedGuestsAmount || 0) > 0) return 0;
+          return round2(round2(Number(quoteStoredReservation(database, stored).touristTaxTotal || 0)) - Number(snap.gross));
+        };
+        if (declared && !(Number(stored.touristTaxAddedGuestsAmount || 0) > 0 && hasOwnAddedGuestsRow(stored)) && !(changeDiff() > 0.005)) {
           return { ok: false, status: 409, error: 'Aucun complément de taxe à déclarer.' };
         }
         if (declared && !stored.touristTaxAddedGuestsDeclaredAt && !isTouristTaxDeclarable(database, stored)) return notDeclarable;
         database.prepare(`UPDATE reservations SET touristTaxAddedGuestsDeclaredAt = ${declared ? "COALESCE(touristTaxAddedGuestsDeclaredAt, datetime('now'))" : 'NULL'}, updatedAt = datetime('now') WHERE id = ?`).run(id);
+        // Rule 26 — what this tick told of the change since the stay's own tick: a later change is the rest.
+        const snap = declaredRowOf(stored);
+        if (snap && !(Number(stored.touristTaxAddedGuestsAmount || 0) > 0)) {
+          const told = declared ? Math.max(Number(snap.told || 0), changeDiff()) : 0;
+          database.prepare('UPDATE reservations SET touristTaxDeclaredRow = ? WHERE id = ?').run(JSON.stringify({ ...snap, told }), id);
+        }
         const row = database.prepare('SELECT touristTaxAddedGuestsDeclaredAt AS at FROM reservations WHERE id = ?').get(id);
         return { ok: true, data: { declaredAt: row.at || null } };
       }
@@ -1413,12 +1456,26 @@ function createFinanceModel(database) {
         if (!stored.touristTaxDeclaredAt && !isTouristTaxDeclarable(database, stored)) return notDeclarable;
         // Rules 20, 25 — what this tick told the commune, once: a tick repeated from a stale tab changes nothing.
         database.prepare("UPDATE reservations SET touristTaxDeclaredAt = COALESCE(touristTaxDeclaredAt, datetime('now')), updatedAt = datetime('now') WHERE id = ?").run(id);
+        if (hasDeclaredRowColumn && !stored.touristTaxDeclaredAt) {
+          // Rule 26 — the row this tick tells the commune, kept: the stay's tax may move afterwards, the declared part never does.
+          const main = model.getTouristTaxRows({ start: '0000-01-01', endExclusive: '9999-12-31', onlyReservationId: id }).find((r) => !r.addedGuestsRow);
+          if (main) {
+            const { adults, children, nightsCount, adultNights, taxRate, taxAmount, accommodationAmount, includedServicesDeduction,
+              nightPricePerOccupantHt, refundedTaxNights, refundedTaxAmount } = main;
+            const gross = round2(Number(quoteStoredReservation(database, stored).touristTaxTotal || 0));
+            database.prepare('UPDATE reservations SET touristTaxDeclaredRow = ? WHERE id = ?').run(JSON.stringify({
+              gross, told: 0,
+              row: { adults, children, nightsCount, adultNights, taxRate, taxAmount, accommodationAmount, includedServicesDeduction, nightPricePerOccupantHt, refundedTaxNights, refundedTaxAmount },
+            }), id);
+          }
+        }
         if (hasAddedGuestsTax && !stored.touristTaxDeclaredAt) {
           const heldAddition = Number(stored.complementPaid || 0) ? round2(Number(stored.touristTaxAddedGuestsAmount || 0)) : 0;
           database.prepare('UPDATE reservations SET touristTaxDeclaredWithAddedAmount = ? WHERE id = ?').run(heldAddition, id);
         }
       } else {
         database.prepare("UPDATE reservations SET touristTaxDeclaredAt = NULL, updatedAt = datetime('now') WHERE id = ?").run(id);
+        if (hasDeclaredRowColumn) database.prepare('UPDATE reservations SET touristTaxDeclaredRow = NULL, touristTaxAddedGuestsDeclaredAt = NULL WHERE id = ?').run(id);
         if (hasAddedGuestsTax) {
           database.prepare('UPDATE reservations SET touristTaxDeclaredWithAddedAmount = NULL, touristTaxAddedGuestsDeclaredAt = NULL WHERE id = ?').run(id);
         }
@@ -1436,6 +1493,6 @@ const defaultModel = createFinanceModel(db);
 defaultModel.buildModel = createFinanceModel;
 // Shared with the dashboard model (specs/accounting/finance-dashboard-redesign.md §4.1), which composes this one
 // and must never re-derive a stay's revenue or nights on its own.
-defaultModel.helpers = { totalSejour, nightsBetween, getFiscalYearEndMonth, htAmount, todayIso, TAX_ON_ARRIVAL_SQL, WE_REMIT_SQL };
+defaultModel.helpers = { totalSejour, nightsBetween, getFiscalYearEndMonth, htAmount, todayIso, TAX_ON_ARRIVAL_SQL, WE_REMIT_SQL, taxOnArrivalSql, weRemitSql };
 
 module.exports = defaultModel;

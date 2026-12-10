@@ -11,7 +11,8 @@
  * In order, fast first, and every step runs even after a red one so the summary is complete:
  *   1. the three gates CI runs first: check-spec-coverage --changed, check-plugin-versions, check-test-dates --strict
  *   2. the release's lockfile/version consistency (self-update-and-releases rule 58)
- *   3. the meta tests: a fixed deterministic set on every push, plus the server tests that name a touched script / workflow / spec tool
+ *   3. the meta tests: a fixed deterministic set on every push, plus the server tests that name a touched script / workflow / spec tool,
+ *      plus the whole test folder of every plugin the branch touches (server/src/plugins/<id>/tests)
  *   4. the burn-in of the test files the branch ADDS (server, client, guest, studio; rule 18), skipped when none is added
  *   5. the E2E specs whose files the branch adds or modifies, and only those
  * The gates read commits: commit first. Exit 0 only when every step ran green (a SKIPPED E2E is named and exits 0).
@@ -41,6 +42,8 @@ export const FIXED_META_TESTS = [
   'server/src/tests/operator-notifications-online-sales.unit.test.js',
   'server/src/tests/ci-workflow-hardening.unit.test.js',
   'server/src/tests/plugin-client-sdk-floor.unit.test.js',
+  'server/src/tests/pricing-import-graph.unit.test.js',
+  'server/src/tests/pricing-compose.unit.test.js',
 ];
 /** The E2E specs the main Playwright config runs (the same set burn-in.mjs reads). */
 const E2E_SPEC = /^e2e\/specs\/.+\.spec\.js$/;
@@ -67,8 +70,21 @@ export function metaTestsFor(changed, testSources) {
   return [...new Set([...hits, ...fixed])].sort();
 }
 
+const PLUGIN_FILE = /^server\/src\/plugins\/([^/]+)\//;
+
+/**
+ * The test files of every plugin the branch touches (its `tests/` folder, the whole of it): a plugin's own pins (manifest range, public contract)
+ * break on the slice that bumped it, and no core test names them (loop 2 round 3 suites-ci-d5).
+ * @param {string[]} changed  repo-relative paths the branch touches
+ * @param {string[]} pluginTests  every `server/src/plugins/<id>/tests/*.test.js`
+ */
+export function pluginTestsFor(changed, pluginTests) {
+  const ids = new Set(changed.map((f) => (PLUGIN_FILE.exec(f) || [])[1]).filter(Boolean));
+  return pluginTests.filter((file) => ids.has(PLUGIN_FILE.exec(file)[1])).sort();
+}
+
 /** The ordered plan: `{ name, cmd, cwd }` steps from the base and the touched files. */
-export function buildPlan({ base, changed, metaTests, e2e = true }) {
+export function buildPlan({ base, changed, metaTests, pluginTests = [], e2e = true }) {
   const plan = [
     { name: 'spec coverage (rules added by the branch are cited)', cmd: `node scripts/check-spec-coverage.mjs --changed --base ${base}` },
     { name: 'plugin versions (a changed plugin is bumped)', cmd: `node scripts/check-plugin-versions.mjs --base ${base}` },
@@ -79,6 +95,9 @@ export function buildPlan({ base, changed, metaTests, e2e = true }) {
   }
   if (metaTests.length) {
     plan.push({ name: `meta tests: the fixed set and those of the touched tooling (${metaTests.length})`, cmd: `node --test --test-reporter=dot --test-concurrency=1 ${metaTests.map((f) => path.posix.relative('server', f)).join(' ')}`, cwd: 'server' });
+  }
+  if (pluginTests.length) {
+    plan.push({ name: `tests of the touched plugins (${pluginTests.length} file(s))`, cmd: `node --test --test-reporter=dot --test-concurrency=1 ${pluginTests.map((f) => path.posix.relative('server', f)).join(' ')}`, cwd: 'server' });
   }
   plan.push({ name: 'burn-in of the added test files (rule 18)', cmd: `node scripts/test-runner/burn-in.mjs --base ${base}` });
   const specs = e2eSpecsOf(changed);
@@ -117,12 +136,20 @@ function readServerTests() {
   return out;
 }
 
+function readPluginTests() {
+  const root = path.join(ROOT, 'server/src/plugins');
+  return fs.readdirSync(root, { withFileTypes: true }).filter((e) => e.isDirectory()).flatMap((e) => {
+    const dir = path.join(root, e.name, 'tests');
+    return fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => f.endsWith('.test.js')).map((f) => `server/src/plugins/${e.name}/tests/${f}`) : [];
+  });
+}
+
 function main() {
   const argv = process.argv.slice(2);
   const at = (flag) => { const i = argv.indexOf(flag); return i === -1 ? null : argv[i + 1]; };
   const base = at('--base') || 'origin/master';
   const changed = changedFiles(base);
-  const plan = buildPlan({ base, changed, metaTests: metaTestsFor(changed, readServerTests()), e2e: !argv.includes('--no-e2e') });
+  const plan = buildPlan({ base, changed, metaTests: metaTestsFor(changed, readServerTests()), pluginTests: pluginTestsFor(changed, readPluginTests()), e2e: !argv.includes('--no-e2e') });
   console.log(`prepush against ${base}: ${changed.length} file(s) touched, ${plan.length} step(s).\n`);
   const results = [];
   for (const step of plan) {

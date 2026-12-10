@@ -46,8 +46,21 @@ test('contacts: trimmed, empty fields as empty text, order kept', () => {
 });
 
 test('contacts: a name is required, each refusal keyed by row and field', () => {
-  const { errors } = validation.validateGuestContacts([{ name: 'Ok' }, { name: 'Ok' }, { name: '  ', phone: '1' }]);
+  const { errors } = validation.validateGuestContacts([{ name: 'Ok' }, { name: 'Ok' }, { name: '  ', phone: '112' }]);
   assert.deepEqual(Object.keys(errors), ['guestContacts.2.name']);
+});
+
+test('contacts: a phone or WhatsApp that is not a number is refused (rule 2, loop dec2 round 3 studio-d3); « 15 », « 112 » and formatted numbers are kept', () => {
+  const refused = validation.validateGuestContacts([
+    { name: 'Accueil', phone: '06 12 34 56 78 (après 18 h)', whatsapp: '06 12 34 56 78 (après 18 h)' },
+    { name: 'Gardien', phone: 'à demander' },
+    { name: 'Trop court', phone: '1' },
+    { name: 'Trop long', whatsapp: '1234567890123456' },
+  ]).errors;
+  assert.deepEqual(Object.keys(refused).sort(), ['guestContacts.0.phone', 'guestContacts.0.whatsapp', 'guestContacts.1.phone', 'guestContacts.2.phone', 'guestContacts.3.whatsapp']);
+  assert.equal(refused['guestContacts.1.phone'], 'Un numéro de téléphone est attendu.');
+  const kept = ['15', '112', '06 12 34 56 78', '+33 (0)6 12 34 56 78', '06.12.34.56.78', '06-12-34-56-78', '0033 6 12 34 56 78', '+44 7911 123456', '04/78/00/00/00'];
+  assert.deepEqual(validation.validateGuestContacts(kept.map((phone) => ({ name: 'Ok', phone, whatsapp: phone }))).errors, {});
 });
 
 test('contacts: limits of each field, and an invalid e-mail', () => {

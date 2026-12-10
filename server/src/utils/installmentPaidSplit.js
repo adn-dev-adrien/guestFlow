@@ -15,7 +15,7 @@
  */
 
 const { taxShares } = require('./installmentPlan');
-const { TAX_ON_ARRIVAL_SQL } = require('./touristTaxFreeze');
+const { taxOnArrivalSql } = require('./touristTaxFreeze');
 
 const { toCents: cents } = require('./pricing/money');
 const { buildPerLineData, storedMoneyCollected, storedMoneyBuckets } = require('./storedMoneySplit');
@@ -55,7 +55,7 @@ function planBaseCents(db, stay) {
 function computeInstallmentPaidSplit(db, installmentId) {
   const installment = db.prepare('SELECT id, reservationId, amountCents FROM reservation_installments WHERE id = ?').get(Number(installmentId));
   if (!installment) return null;
-  const stay = db.prepare(`SELECT r.*, ${TAX_ON_ARRIVAL_SQL} AS taxOnArrival
+  const stay = db.prepare(`SELECT r.*, ${taxOnArrivalSql(db)} AS taxOnArrival
     FROM reservations r WHERE r.id = ?`).get(installment.reservationId);
   if (!stay) return null;
   const plan = db.prepare('SELECT id, amountCents FROM reservation_installments WHERE reservationId = ? ORDER BY number')
