@@ -62,7 +62,7 @@ mechanics and the review fixes of #1243.
    - `LOCATION` = the stay's arrival address as the mail prints it (`propertyAddress`), on one line.
    - Position (`GEO`, Apple pin, time to leave) = the house's « Position GPS » **only when the stay's address is
      the house's** (no property arrival address, or the same one line). A property elsewhere carries its address only.
-   - `DESCRIPTION`: « Arrivée le {{date}} à partir de {{heure}}. », « Départ le {{date}} avant {{heure}}. », the
+   - `DESCRIPTION`: « Arrivée le {{date}} à partir de {{heure}}. », « Départ le {{date}} avant {{heure}}. » (the hours as the mail prints them, `checkInLabel`/`checkOutLabel`: « 16 h »), the
      address, « Itinéraire : » + directions link, « Votre appli séjour : » + its link when the stay has one,
      « Une question ou un imprévu : {{companyPhone}} ». No price, no guest count.
    - `URL` = the directions link. `UID` `stay-<reservationId>@guestflow`: « Renvoyer » updates the event, never
@@ -75,7 +75,7 @@ mechanics and the review fixes of #1243.
 
 8. **The « Annulation » mail (`cancellation_notice`) carries the cancel** (rule 2) of the stay's event, from the
    cancellation dialog (« Prévenir le client par email ») and from a manual send in Mails, **only when at least
-   one confirmation of the stay was sent** (a `sent` row of `reservation_confirmation` for the reservation).
+   one confirmation of the stay was sent** (a `sent` row of `reservation_confirmation` for the reservation, sent by GuestFlow: a row marked sent by hand left elsewhere, without invitation, and does not count — review 2026-12-10).
    No confirmation sent → the notice leaves as today, with nothing for the calendar. Its text does not move.
 
 ### Session cancellation
@@ -206,15 +206,16 @@ Implemented 2026-12-10 on `feature/stay-confirmation-calendar-invitation`. SDK *
 | Layer | Done |
 |---|---|
 | utils | `calendarInvitation.js` (generic builder), `sessionInvitation.js` (delegates, `cancel` mode), `stayInvitation.js` (`buildStayInvitation`, `stayCalendarPartFor`), `guestEmailHtml.js` (`icalEvent`), `guestEmailSequenceRunner.js`, `reservationEmailSender.js`, `emailsController.js` (the part rides on every confirmation / notice send) |
-| models | `emailLogModel.sentCountFor(templateId, reservationId)` |
+| models | `emailLogModel.sentCountFor(templateId, reservationId)` (sent by GuestFlow only) |
 | templates | `session_cancellation_notice` (registry, `PLUGIN_OF_TEMPLATE` both plugins, `OUTSIDE_STAY_TEMPLATE_KEYS`, chips, « À la suppression de la séance », sample) |
 | SDK | `createContext.js`: `sendTemplate` cancel, `mail.sentCount` |
 | plugins | hourly-resources: `publicSessionService.cancellationOf` / `resendCancellation`, `controller.remove` (`notifyClient`) and `cancellationMail` on the booking payload, `session-cancellation` resend; gift-vouchers: `useService.sendCancellation`, `voucher-use-cancellation` resend |
 | client | `OutsideBookingPage.jsx` (box in the `ConfirmDialog` details, warning toast), `api.deleteResourceBooking(id, { notifyClient })` |
 
-**Tests:** server `calendar-invitation` 11, `stay-invitation` 15, `stay-invitation-send-paths` 12, `session-cancellation-invitation` 5, `session-cancellation-template` 5; plugins `hourly-resources/tests/session-cancellation-mail` 11, `gift-vouchers/tests/gift-voucher-session-cancellation-mail` 4; client `OutsideBookingPage.cancellation-mail` 6. `session-invitation.unit.test.js` (22) passes unchanged.
+**Tests:** server `calendar-invitation` 11, `stay-invitation` 16, `stay-invitation-send-paths` 13, `session-cancellation-invitation` 5, `session-cancellation-template` 5; plugins `hourly-resources/tests/session-cancellation-mail` 11, `gift-vouchers/tests/gift-voucher-session-cancellation-mail` 4; client `OutsideBookingPage.cancellation-mail` 6. `session-invitation.unit.test.js` (22) passes unchanged.
 
 **Deviations from the plan above:**
+- Review 2026-12-10: `sentCountFor` counts `channel = 'smtp'` rows only (rule 8); the description prints the mail's hour labels (« 16 h »), the raw clock only when no label was rendered (rule 5).
 - `stayCalendarPartFor` also takes `logModel` (and optional `to`, `fromAddress`, `now`): the history count is read through the model the caller already holds. It never throws: a calendar that cannot be built is logged and the mail leaves without it.
 - `cancellationMail` rides on `withReady` (every booking payload, hence the fiche the page reads), not on `GET /:id` alone.
 - A « Mon bain » use is handed to its plugin through a second resend kind (`voucher-use-cancellation`) called in-process with `{ mailKey, to, slot }` (the slot read before the deletion), instead of a new hook.

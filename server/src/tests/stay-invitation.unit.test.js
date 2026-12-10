@@ -23,6 +23,8 @@ const VARS = {
   endDate: 'lundi 14 décembre 2026',
   checkInTime: '16:00',
   checkOutTime: '11:00',
+  checkInLabel: '16 h',
+  checkOutLabel: '11 h',
   companyPhone: '06 15 73 93 37',
   stayAppUrl: 'https://sejour.example.com/s/AbCdEf',
 };
@@ -79,13 +81,18 @@ test('rule 5 — the address of the house typed with line breaks is still « the
 
 test('rule 5 — description: arrival, departure, address, directions, the stay app when there is one, the phone; no price, no guests', () => {
   const description = line(build(), 'DESCRIPTION:');
-  assert.ok(description.includes('Arrivée le vendredi 11 décembre 2026 à partir de 16:00.'));
-  assert.ok(description.includes('Départ le lundi 14 décembre 2026 avant 11:00.'));
+  assert.ok(description.includes('Arrivée le vendredi 11 décembre 2026 à partir de 16 h.'));
+  assert.ok(description.includes('Départ le lundi 14 décembre 2026 avant 11 h.'));
   assert.ok(description.includes('215 Côte de Japperenard\\, 07290 Satillieu'));
   assert.ok(description.includes('Itinéraire : https://www.google.com/maps/dir/'));
   assert.ok(description.includes('Votre appli séjour : https://sejour.example.com/s/AbCdEf'));
   assert.ok(description.includes('Une question ou un imprévu : 06 15 73 93 37'));
   assert.doesNotMatch(description, /€|adulte|personne/);
+});
+
+test('rule 5 — the hours read as the mail prints them, the raw clock only when no label was rendered', () => {
+  assert.ok(line(build(), 'DESCRIPTION:').includes('à partir de 16 h.'));
+  assert.ok(line(build({ vars: { ...VARS, checkInLabel: '' } }), 'DESCRIPTION:').includes('à partir de 16:00.'));
 });
 
 test('rule 5 — without a stay app or a phone, those lines are left out', () => {
@@ -95,7 +102,7 @@ test('rule 5 — without a stay app or a phone, those lines are left out', () =>
 });
 
 test('rule 5 — the English description speaks English', () => {
-  const description = line(build({ lang: 'en', vars: { ...VARS, startDate: 'Friday 11 December 2026', endDate: 'Monday 14 December 2026' } }), 'DESCRIPTION:');
+  const description = line(build({ lang: 'en', vars: { ...VARS, checkInLabel: '16:00', checkOutLabel: '11:00', startDate: 'Friday 11 December 2026', endDate: 'Monday 14 December 2026' } }), 'DESCRIPTION:');
   assert.ok(description.includes('Arrival on Friday 11 December 2026 from 16:00.'));
   assert.ok(description.includes('Departure on Monday 14 December 2026 before 11:00.'));
   assert.ok(description.includes('Directions: https://'));

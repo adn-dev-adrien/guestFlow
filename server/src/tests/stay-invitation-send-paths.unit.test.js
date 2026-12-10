@@ -142,6 +142,14 @@ test('rule 8 — a failed confirmation is no confirmation: the notice carries no
   assert.equal(mail.sent[0].icalEvent, undefined);
 });
 
+test('rule 8 — a confirmation marked sent by hand left elsewhere, with no invitation: the notice carries no cancel', async () => {
+  const { db, deps, mail, reservationId } = setup();
+  const confirmation = db.prepare("SELECT id FROM email_templates WHERE stableKey = 'reservation_confirmation'").get();
+  deps.logModel.insert({ templateId: confirmation.id, reservationId, status: 'sent', channel: 'manual', renderedSubject: 's', renderedBody: 'b', recipientEmail: 'camille@exemple.fr' });
+  await confirm(deps, reservationId, 'cancellation_notice');
+  assert.equal(mail.sent[0].icalEvent, undefined);
+});
+
 test('rule 4 — any other template (a payment request) carries nothing', async () => {
   const { deps, mail, reservationId } = setup();
   await confirm(deps, reservationId, 'deposit_request');

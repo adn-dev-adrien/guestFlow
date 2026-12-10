@@ -96,9 +96,9 @@ function buildModel(database) {
     return Number(database.prepare("SELECT COUNT(*) AS n FROM email_log WHERE mailKey = ? AND status = 'sent'").get(String(mailKey)).n);
   }
 
-  // specs/emails/stay-confirmation-calendar-invitation.md rules 5 and 8 — every occurrence of the template counts, a failed or skipped row does not.
+  // specs/emails/stay-confirmation-calendar-invitation.md rules 5 and 8 — what GuestFlow itself sent counts; a failed row, or one marked sent by hand (`manual`, it left elsewhere, with no invitation), does not.
   function sentCountFor(templateId, reservationId) {
-    return Number(database.prepare("SELECT COUNT(*) AS n FROM email_log WHERE templateId = ? AND reservationId = ? AND status = 'sent'").get(Number(templateId), Number(reservationId)).n);
+    return Number(database.prepare("SELECT COUNT(*) AS n FROM email_log WHERE templateId = ? AND reservationId = ? AND status = 'sent' AND channel = 'smtp'").get(Number(templateId), Number(reservationId)).n);
   }
 
   function insert(payload) {

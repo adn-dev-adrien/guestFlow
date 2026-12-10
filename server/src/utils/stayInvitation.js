@@ -76,8 +76,8 @@ function buildStayInvitation({
       location: address,
       position: atHouse ? settings.companyPosition : '',
       description: [
-        words.arrival(text(vars.startDate), checkIn),
-        words.departure(text(vars.endDate), checkOut),
+        words.arrival(text(vars.startDate), text(vars.checkInLabel) || checkIn),
+        words.departure(text(vars.endDate), text(vars.checkOutLabel) || checkOut),
         ...(address ? ['', address] : []),
         ...(route ? [`${words.directions}${route}`] : []),
         ...(appUrl ? ['', `${words.app}${appUrl}`] : []),
