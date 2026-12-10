@@ -11,10 +11,15 @@ const { day, parisMonthBounds, parisMonthOf } = require('./dates');
 const { receiptsOfReservation, baseKeyOf, settlementsReader, installmentsReader } = require('./expectedReceipts');
 const { createSplitsModel, linkLedgerKey } = require('./molliePaymentSplits');
 const { entryOf } = require('./receiptsBreakdown');
+const { isQontoAcquired } = require('./qontoAcquiring');
 
 // The tenders that reach the bank account: a cash payment never does (specs/payments/mixed-method-payments.md).
 const BANK_METHODS = new Set(['card', 'cheque', 'transfer']);
 const SALE_KEY = /^sale:((?:standalone|resource-booking):\d+)(?::(\d{4}-\d{2}-\d{2}))?(?::link-(\d+))?$/;
+// A sale paid by a payment link whose `saleRef` names no document (a session booked on the website: `outsideSession:<token>`).
+const SALE_LINK_KEY = /^sale:.+:link-(\d+)$/;
+// Rule 15 — the credit's id as Qonto's API gives it (the UUID the tool reads), GuestFlow's readable id until it is known.
+const publicIdOf = (t) => String((t && t.qontoId) || (t && t.id) || '');
 const CHUNK = 400;
 const shiftDay = (iso, days) => new Date(Date.parse(`${iso}T12:00:00Z`) + days * 86400000).toISOString().slice(0, 10);
 
@@ -221,6 +226,15 @@ function createReceiptsExportReader({ db, settings, core, journal }) {
     }
     const found = SALE_KEY.exec(base);
     const sale = found ? saleOf(found[1]) : null;
+    const viaLink = !sale ? linkSaleOf(base) : null;
+    if (viaLink) {
+      const { sale: linked, saleId, paidDay, linkId } = viaLink;
+      return {
+        mergeKey: `sale|${base}`, kind: 'standalone_sale', ledgerKey: linked.ledgerKey, reservationId: null, amountCents: line.amountCents,
+        client: linked.client, object: saleObject(linked, paidDay), paymentId: salePaymentId(base, linkId), invoice: saleInvoice(linked, paidDay), saleDate: paidDay,
+        journal: paidDay ? journalOf({ saleKey: `standalone:${saleId}:${paidDay}` }, [creditMonth, parisMonthOf(paidDay)]) : null, commissionLabel: 'Commission', standalone: true,
+      };
+    }
     if (!sale) {
       return {
         mergeKey: `sale|${base}`, kind: 'standalone_sale', ledgerKey: base, reservationId: null, amountCents: line.amountCents, client: '', object: '', paymentId: null,
@@ -234,6 +248,15 @@ function createReceiptsExportReader({ db, settings, core, journal }) {
       client: sale.client, object: saleObject(sale, saleDate), paymentId: salePaymentId(base, found[3]), invoice: saleInvoice(sale, saleDate), saleDate,
       journal: saleDate ? journalOf({ saleKey }, [creditMonth, parisMonthOf(saleDate)]) : null, commissionLabel: 'Commission', standalone: true,
     };
+  }
+
+  /** Rule 19 — the sale document a payment link paid, read through the payment it recorded (`source = payment-link:<id>`), or null. */
+  function linkSaleOf(base) {
+    const link = SALE_LINK_KEY.exec(String(base));
+    if (!link || !hasTable(db, 'standalone_sale_payments')) return null;
+    const payment = db.prepare('SELECT saleId, paidAt FROM standalone_sale_payments WHERE source = ? ORDER BY id LIMIT 1').get(`payment-link:${link[1]}`);
+    const sale = payment ? saleOf(`standalone:${payment.saleId}`) : null;
+    return sale ? { sale, saleId: Number(payment.saleId), paidDay: day(payment.paidAt), linkId: link[1] } : null;
   }
 
   /** The draft of one payment of a sale a confirmed card batch covered (rule 18): one per payment, never merged. */
@@ -267,7 +290,7 @@ function createReceiptsExportReader({ db, settings, core, journal }) {
       FROM bank_reconciliation_sale_payments sp JOIN standalone_sale_payments p ON p.id = sp.salePaymentId
       WHERE sp.transactionId IN (${placeholders(chunk)}) AND COALESCE(p.source, '') NOT LIKE 'payment-link:%' ORDER BY sp.rowid`).all(...chunk));
     return txs.map((t) => ({
-      transactionId: String(t.id), settledAt: t.settledAt, amountCents: Number(t.amountCents), label: t.label || t.counterpartyName || '', reference: t.reference || '',
+      transactionId: publicIdOf(t), settledAt: t.settledAt, amountCents: Number(t.amountCents), label: t.label || t.counterpartyName || '', reference: t.reference || '',
       operationType: t.operationType || '', outside: outside.has(String(t.id)),
       drafts: outside.has(String(t.id)) ? [] : [
         ...lines.filter((l) => l.transactionId === String(t.id)).map((l) => lineDraft(l, month)),
@@ -280,13 +303,13 @@ function createReceiptsExportReader({ db, settings, core, journal }) {
 
   /** Every credit carrying money of a sale or of a stay receipt, keyed for the lookups below (one pass over the stored rows). */
   function creditRows() {
-    const tx = new Map(db.prepare('SELECT id, settledAt, label, counterpartyName FROM bank_transactions').all().map((t) => [String(t.id), t]));
+    const tx = new Map(db.prepare('SELECT id, qontoId, settledAt, label, counterpartyName FROM bank_transactions').all().map((t) => [String(t.id), t]));
     const lines = db.prepare('SELECT transactionId, reservationId, ledgerKey, amountCents FROM bank_reconciliation_lines').all();
     const payments = db.prepare(`SELECT sp.transactionId AS transactionId, sp.amountCents AS amountCents, p.saleId AS saleId FROM bank_reconciliation_sale_payments sp
       JOIN standalone_sale_payments p ON p.id = sp.salePaymentId WHERE COALESCE(p.source, '') NOT LIKE 'payment-link:%'`).all();
     const credit = (transactionId, amountCents) => {
       const t = tx.get(String(transactionId));
-      return { transactionId: String(transactionId), amountCents: Number(amountCents), settledAt: t ? t.settledAt : null, label: t ? t.label || t.counterpartyName || '' : '' };
+      return { transactionId: t ? publicIdOf(t) : String(transactionId), amountCents: Number(amountCents), settledAt: t ? t.settledAt : null, label: t ? t.label || t.counterpartyName || '' : '' };
     };
     return { lines, payments, credit };
   }
@@ -309,11 +332,24 @@ function createReceiptsExportReader({ db, settings, core, journal }) {
         const bankCents = sale.payments.reduce((sum, p) => sum + p.bankCents, 0);
         if (!(bankCents > 0)) return;
         const prefix = `sale:standalone:${id}:`;
+        // A link whose `saleRef` names no document carries the sale through its own key (`sale:outsideSession:…:link-<id>`).
+        const linkIds = new Set(db.prepare("SELECT source FROM standalone_sale_payments WHERE saleId = ? AND source LIKE 'payment-link:%'").all(id)
+          .map((p) => String(p.source).slice('payment-link:'.length)));
+        const ownLine = (l) => {
+          const key = String(l.ledgerKey);
+          if (key.startsWith(prefix)) return true;
+          const link = SALE_LINK_KEY.exec(key.split('#')[0]);
+          return Boolean(link) && linkIds.has(link[1]);
+        };
         const carrying = [
-          ...lines.filter((l) => Number(l.reservationId) === 0 && String(l.ledgerKey).startsWith(prefix)).map((l) => credit(l.transactionId, l.amountCents)),
+          ...lines.filter((l) => Number(l.reservationId) === 0 && ownLine(l)).map((l) => credit(l.transactionId, l.amountCents)),
           ...payments.filter((p) => Number(p.saleId) === id).map((p) => credit(p.transactionId, p.amountCents)),
         ];
-        const splitRows = db.prepare('SELECT ledgerKey, grossCents, immediateCents, reserveCents FROM mollie_payment_splits WHERE ledgerKey LIKE ?').all(`${prefix}%`);
+        // A card payment taken by a payment link Qonto acquired is credited whole the next day: a Mollie split left on its day is no money to wait for.
+        const qontoDays = new Set([...linkIds].map((linkId) => db.prepare('SELECT paidAt FROM payment_links WHERE id = ?').get(Number(linkId)))
+          .filter((link) => link && isQontoAcquired(link)).map((link) => day(link.paidAt)));
+        const splitRows = db.prepare('SELECT ledgerKey, grossCents, immediateCents, reserveCents FROM mollie_payment_splits WHERE ledgerKey LIKE ?').all(`${prefix}%`)
+          .filter((split) => !qontoDays.has(String(split.ledgerKey).slice(prefix.length, prefix.length + 10)));
         // A card payment Mollie acquired reaches the account in two credits, net of its fees: a tranche is credited as soon as a line carries it.
         const tranchesOpen = splitRows.reduce((sum, s) => {
           const has = (suffix) => lines.some((l) => Number(l.reservationId) === 0 && l.ledgerKey === `${s.ledgerKey}#${suffix}`);

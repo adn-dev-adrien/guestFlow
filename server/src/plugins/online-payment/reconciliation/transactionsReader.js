@@ -1,11 +1,12 @@
 /**
- * Reads the account's credits from Qonto into the plugin's table (specs/qonto-bank-reconciliation.md
+ * Reads the account's credits from Qonto into the plugin's table (specs/accounting/qonto-bank-reconciliation.md
  * rules 3–7). Every Qonto call goes through `withQonto`, so the outcome is recorded like the rest of
  * the Qonto health; a failure leaves what is stored untouched and is kept for the page to word.
  */
 
 const MS_DAY = 24 * 60 * 60 * 1000;
 const MAX_PAGES = 60;
+const UUID_READ_SETTING = 'reconciliationFullReadAt';
 
 const isoDay = (d) => d.toISOString().slice(0, 10);
 
@@ -42,7 +43,10 @@ async function readTransactions({ withQonto, model, settings, now = () => new Da
       }
       const lastReadAt = settings.get('reconciliationLastReadAt');
       // Rule 49: incremental only once this account has credits stored; another account starts with its first read.
-      const incremental = Boolean(lastReadAt) && Boolean(model.latestSettledAt(bankAccountId));
+      // specs/accounting/accounting-receipts-connector.md rule 15 — credits read before the client kept Qonto's UUID get it from ONE full read
+      // over the window (the export names credits by that UUID). Any full read counts, so it never repeats.
+      const backfill = !settings.get(UUID_READ_SETTING) && typeof model.lacksQontoId === 'function' && model.lacksQontoId(bankAccountId, firstReadFrom(startDate));
+      const incremental = Boolean(lastReadAt) && Boolean(model.latestSettledAt(bankAccountId)) && !backfill;
       const params = incremental
         ? { updatedFrom: new Date(Date.parse(lastReadAt) - MS_DAY).toISOString() }
         : { settledFrom: firstReadFrom(startDate) };
@@ -57,6 +61,7 @@ async function readTransactions({ withQonto, model, settings, now = () => new Da
       }
       // Stopping at the cap would leave older credits unread while `lastReadAt` moves on: fail loudly instead.
       if (page) throw new Error('Trop de transactions à lire : réduire la date de mise en service.');
+      if (!incremental) settings.set(UUID_READ_SETTING, startedAt.toISOString());
       return { read, bankAccountId };
     });
     settings.set('reconciliationLastReadAt', startedAt.toISOString());
