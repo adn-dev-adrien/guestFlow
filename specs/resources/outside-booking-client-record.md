@@ -2,13 +2,13 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved |
+| **Status** | Implemented |
 | **Branch** | `feature/outside-booking-client-record` |
 | **Created** | 2026-12-10 |
 | **Author** | Adrien |
 | **Related PR** | (link once opened) |
 | **Plugins** | `hourly-resources` (owner), core `clients` (read/create through the SDK) |
-| **Builds on** | [`outside-booking-fiche-page.md`](outside-booking-fiche-page.md) (the fiche, its client card), [`resource-booking-client-picker.md`](resource-booking-client-picker.md) (the search), [`../clients.md`](../clients.md) (clients rule 13: nothing written before the booking) |
+| **Builds on** | [`outside-booking-fiche-page.md`](outside-booking-fiche-page.md) (the fiche, its client card), [`resource-booking-client-picker.md`](resource-booking-client-picker.md) (the search), [`../clients.md`](../clients/clients.md) (clients rule 13: nothing written before the booking) |
 | **Summary for decision** | [`docs/specs/2026-12-10-outside-booking-client-record.html`](../../docs/specs/2026-12-10-outside-booking-client-record.html) (interactive, desktop and 390 px) |
 
 ---
@@ -125,14 +125,18 @@ data already stored.
 14b. **A visitor without e-mail is matched by phone.** When the sale gives no e-mail, an existing
     non-« Passage » client whose phone (digits, `+33` read as `0`) and last name both equal the
     visitor's — exactly one — is linked instead of creating a second record. A name alone never links.
-15. **One known duplicate is merged after installation** _(Adrien, 2026-12-10)_. Charlotte K. holds a
+15. _(Production one-off, not a feature: not built here — done by hand after installation.)_ **One known duplicate is merged after installation** _(Adrien, 2026-12-10)_. Charlotte K. holds a
     devis in progress and a bath session: if, once rule 14 has run, she has two client records, they are
     merged into the **devis's record**. Every booking, reservation, sale and document of the other
     record moves to it; a field filled on both keeps the devis record's value; a field empty on the devis
     record takes the other's; the other record is then deleted. A one-off operation on production,
     checked before and after, not a feature (§8: no generic merge).
+    > **Sans test** — a one-off operation on production, done by hand and checked before and after (§8: no generic merge).
+
 15a. **What the migration cannot know stays visible.** A migrated client without an e-mail shows
     « E-mail manquant » on its next fiche (rule 8); rule 3 applies to its next save (Arbitrage A).
+    > **Sans test** — covered by rule 8's card test (« E-mail manquant ») and rule 3's server refusal, both cited above.
+
 
 
 ### 3.5 The client record's history
@@ -182,7 +186,7 @@ data already stored.
 | plugin model | `plugins/hourly-resources/invoicing.js` | T | Rule 20: billing from the client record only |
 | plugin readers | `ficheModel.js`, `calendarItemsModel.js`, `planningCardsModel.js`, `newBookings.js`, `sessionAccess.js`, `invoiceMail.js`, `dayEvents.js` | T | Rule 20: name, phone and e-mail from the client |
 | plugin migration | `plugins/hourly-resources/migrations.js` | T | Rule 14: the one-time visitor → client migration |
-| SDK | `plugins/sdk/coreServices.js` | T | Rule 12: `clients.findOrCreate(payload, { reuseByEmail, fillEmpty: true })` completes empty fields of a reused record |
+| SDK | `plugins/sdk/coreServices.js` | T | Rule 12: `clients.findOrCreate(payload, { reuseByEmail, fillEmpty: true, rename, source })` completes empty fields of a reused record, replaces its name when `rename` and another is typed (SDK 2.72.0) |
 | `models/` | `clientsModel.js` | T | `fillEmpty(id, fields)` — writes only the columns that are empty |
 | `utils/` | `clientValidation.js` | — | Unchanged (e-mail format) |
 | `utils/` | `clientAudit.js` | C | Rule 17: the rows `{ field, label, kind, fromText, toText }` between two states of a client, and the `source` labels |
@@ -190,7 +194,7 @@ data already stored.
 | `models/` | `clientsModel.js` (bis) | T | Rule 17: insert / update / fillEmpty / merge write their history entry in the same transaction; `historyOf(id)` |
 | `routes/` + `controllers/` | `clients.js`, `clientsController.js` | T | Rule 18: `GET /api/clients/:id/history`; the dialog's PUT passes the acting user for `source` |
 
-The SDK minor bumps (`fillEmpty` option); the plugin declares the new floor.
+The SDK minor bumps to 2.72.0 (`fillEmpty`, `rename`, `source` options); `hourly-resources` 1.35.0 declares the new floor. `website-booking` 1.13.1: its request purge no longer counts `client_history` as a document naming the client. `plugins/hourly-resources/clientNames.js` splits a typed `name` (a single word is the last name).
 
 ### 4.2 Client side (`client/src/`)
 
@@ -208,7 +212,7 @@ The SDK minor bumps (`fillEmpty` option); the plugin declares the new floor.
 | `api.js` | `api.js` | T | `issueResourceBookingInvoice` without `billing` |
 
 **Components.** Consumed (existing generic): `ClientSectionCard`, `ClientDialog`, `ClientFormFields`,
-`ClientPickerField`, `LanguageBadge`, `OriginBadge`, `StatusBadge`. Created: none — `HistoryPanel` is promoted to a generic component (rule 19), still lazy-loaded through `ficheBundle`. Removed: the visitor
+`ClientPickerField`, `LanguageBadge`, `OriginBadge` (both now exported by the client SDK), `StatusBadge`. Created: `ClientHistorySection` (fetches and folds the history, used by `ClientDialog` and by the Clients page's own dialog, which does not use `ClientDialog`); `HistoryPanel` is promoted to a generic component (rule 19), still lazy-loaded through `ficheBundle`. `SalePaymentLink` gains `emailTypable` (false on a session: the e-mail is the client's). Removed: the visitor
 `FormDialog` of `ClientCard`, `BillingAddressFields` if no other consumer remains.
 
 ### 4.3 API contract
@@ -271,4 +275,16 @@ Resolved 2026-12-10:
 
 ## 10. Implementation progress
 
-Not started.
+Implemented 2026-12-10 on `feature/outside-booking-client-record`.
+
+- [x] Rules 1-4: `bookingsModel` (`clientRefusal`, judged after the slot and price checks), `clientName` / `clientPhone` / `billing` no longer written.
+- [x] Rules 5-10: `ClientCard`, `ClientDialog` (`emailRequired`, `autoFocusEmail`), refusal shown on the card; fiche payload carries the client's `language` and `originLabel`.
+- [x] Rules 11-13: `bookOutside` through `clients.findOrCreate`.
+- [x] Rules 14, 14b, 15a: migration `resource_bookings_client_record_v22` (`visitorsToClients`).
+- [ ] Rule 15: production one-off, deliberately not built (a merge writer is not needed; `merge` is accepted as an event type).
+- [x] Rules 17-19: `client_history`, `clientAudit`, `GET /api/clients/:id/history`, generic `HistoryPanel`, `ClientHistorySection`.
+- [x] Rule 20: visit model, payment link, invoice, readers.
+
+Deviations: (a) the Clients page has its own dialog (not `ClientDialog`), so it gets the history through `ClientHistorySection`; (b) the origin badge reads « Site internet », « Mon bain » or « Appli du séjour » from the session's order / accepted terms channel — a voucher session is « Mon bain », « Bon cadeau » is not told apart (the fiche names no instrument); (c) the migration also copies the typed billing address of a visitor into the created client's address (it would be lost otherwise); (d) `rename` replaces the name only when both a first and a last name are typed; (e) the SDK is 2.72.0 (2.71.0 was taken on master).
+
+Tests: server `outside-booking-client-record` (22), `client-history` (9), `clients-find-or-create-fill-empty` (5); Vitest `HistoryPanel.generic` (6), `ClientDialog.history` (4), `ClientDialog.email-required` (3), `OutsideBookingPage.client-record` (8); E2E `outside-booking-fiche` (+1). Suites that built visitors (`booking-billing-address` removed) now give their bookings a client.

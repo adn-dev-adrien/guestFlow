@@ -187,7 +187,7 @@ function legacy({ name = null, phone = null, email = null, billing = null, invoi
   const passage = db.prepare('SELECT id FROM clients WHERE COALESCE(isPassage, 0) = 1 ORDER BY id LIMIT 1').get();
   let saleRef = null;
   if (email !== null || invoiced || onClient) {
-    const sale = db.prepare("INSERT INTO standalone_sales (soldAt, clientId, customerName, customerEmail, status, invoiceNumber) VALUES ('2026-10-01T10:00:00Z', ?, ?, ?, 'paid', ?)")
+    const sale = db.prepare("INSERT INTO standalone_sales (soldAt, clientId, customerName, customerEmail, status, invoiceNumber) VALUES ('2026-10-01T10:00:00Z', ?, ?, ?, 'paid', ?)") // date-literal-ok: a stored sale date nothing compares with today
       .run(onClient || (passage ? passage.id : null), name, email, invoiced ? 'F-2026-0001' : null).lastInsertRowid;
     saleRef = `standalone:${sale}`;
   }
@@ -265,4 +265,18 @@ test('rule 14b — two clients with that phone and last name: no guess, a client
   const visit = legacy({ name: 'Cléo Jumeau', phone: '0655555555' });
   visitorsToClients(db);
   assert.ok(![first, second].includes(bookingOf(visit.id).clientId));
+});
+
+// ── rule 20 : one path downstream ──────────────────────────────────────────────────────────────────────────────────────
+
+test('rule 20 — the visit\'s document belongs to the booking\'s client record, whatever e-mail a caller types at the SAS', () => {
+  const made = fx.bookings.createBooking(draft());
+  const row = fx.bookings.rawById(made.id);
+  const saleId = fx.visits.ensureDocument(row, {
+    actor: 'user:1', stop: (refusal) => { throw new Error(JSON.stringify(refusal)); }, draft: { customer: { email: 'autre@example.test', registerAsClient: true } },
+  });
+  const sale = db.prepare('SELECT clientId, customerEmail FROM standalone_sales WHERE id = ?').get(saleId);
+  assert.equal(sale.clientId, row.clientId);
+  assert.notEqual(sale.customerEmail, 'autre@example.test');
+  assert.equal(typeof fx.bookings.recordArrivalBilling, 'undefined', 'no typed billing address any more');
 });

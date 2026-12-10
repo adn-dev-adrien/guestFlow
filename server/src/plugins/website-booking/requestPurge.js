@@ -1,5 +1,5 @@
 /**
- * Daily purge of the website requests nobody acted on (specs/public-request-abuse-and-grouping.md
+ * Daily purge of the website requests nobody acted on (specs/site/public-request-abuse-and-grouping.md
  * rule 10): 30 days after its creation, a site devis never opened, sent, edited, paid or converted by
  * the operator is deleted with its lines, history and CGV acceptance (devisModel.purgePublicRequest,
  * which re-checks « untouched » in its own transaction). The client created for it goes too, when it
