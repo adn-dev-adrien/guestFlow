@@ -1422,6 +1422,7 @@ function createFinanceModel(database) {
       // Rule 19bis (privatization-e1) — the « Complément de taxe de séjour » of one property row of a split stay.
       const splitAdded = propertyId != null && addedGuests
         ? (touristTaxSplitOf(id) || []).find((part) => Number(part.propertyId) === Number(propertyId)) : null;
+      if (propertyId != null && addedGuests && !splitAdded && (touristTaxSplitOf(id) || []).length) return { ok: false, status: 404, error: 'Ligne de déclaration introuvable.' };
       const alreadyTicked = Boolean(splitPart ? splitPart.declaredAt : addedGuests ? stored.touristTaxAddedGuestsDeclaredAt : stored.touristTaxDeclaredAt);
       if (declared && !alreadyTicked && remittedByPlatform(id) && !(!addedGuests && remittedAddedOnly(stored))) {
         return { ok: false, status: 400, code: 'TOURIST_TAX_REMITTED_BY_PLATFORM', error: 'La plateforme reverse elle-même cette taxe.' };

@@ -38,4 +38,21 @@ if (requirePlugins(['domain-privatization'])) {
       }
     }
   }
+
+  for (const mode of ['multi', 'privatization']) {
+    for (const target of ['nights', 'all']) {
+      for (const pct of [10, 30]) {
+        test(`rule 13 — ${mode}, legacy « Réduction % » ${pct} on ${target}: the percentage tax is the sum of the single fiches (a percentage is never counted twice)`, () => {
+          const db = fx.seed();
+          db.prepare("UPDATE properties SET basePriceIncludedGuests = 3, extraGuestPrice = 25, extraGuestPriceUnit = 'per_night', touristTaxMode = 'percentage_accommodation', touristTaxPercentage = 5").run();
+          fx.register(db);
+          const over = { discountPercent: pct, discountTarget: target };
+          const quote = fx.quoteOf(db, comp(mode), { adults: 9, kind: 'reservation', ...over });
+          const singles = [[fx.GRANJA, 5], [fx.AVENTURA, 4]].map(([pid, n]) => alone(db, pid, n, over));
+          assert.equal(quote.touristTaxTotal, r2(singles[0].touristTaxTotal + singles[1].touristTaxTotal), 'composed == Σ single fiches');
+          assert.equal(quote.finalPrice, r2(singles[0].finalPrice + singles[1].finalPrice), 'the price follows the sum too');
+        });
+      }
+    }
+  }
 }
