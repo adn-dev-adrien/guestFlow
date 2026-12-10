@@ -456,7 +456,7 @@ function createOutsideOffer({
         if (blocked) stop(blocked);
         const held = holdRef ? holds.find(holdRef) : null;
         // Rules 11-12 — the booking's client: the one of that e-mail (completed, renamed by what was typed), or a new one.
-        // A fallback name (« Bénéficiaire du bon cadeau ») names a new record at most: it never renames a client already known.
+        // A caller's fallback name (`nameIsFallback`) names a new record at most: it never renames a client already known.
         const names = customer.nameIsFallback ? { firstName: '', lastName: customer.name } : namesOf(customer);
         const client = clients().findOrCreate({
           ...names, email, phone: phoneOf(customer.phone), emailLanguage: customer.language === 'en' ? 'en' : 'fr',
