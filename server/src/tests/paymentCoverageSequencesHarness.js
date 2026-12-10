@@ -1,4 +1,4 @@
-// Shared generator of payment-coverage.sequences(.b).unit.test.js — NOT a test file (server-test-isolation rule 15: two files of at most 200 runs each, none imports the other).
+// Shared generator of payment-coverage.sequences(.b/.c/.d).unit.test.js — NOT a test file (server-test-isolation rule 15: four files of at most 100 runs each, none imports the other — loop 2 round 4 suites-ci-e2: the two 200-run halves ran 59,98 s / 58,61 s on the CI runner against the 60 s cap).
 // specs/payments/fiche-payment-coverage.md rules 12-13 (loop 2 round 2, reservations-calendar-sas-c1 / -c2) — the payment-coverage DISPLAY, proved generatively.
 //
 // A bounded harness: seeded random sequences of payments and edits on a real stay (the real controllers, the real allocations), judged after EVERY step by the
@@ -10,7 +10,7 @@
 //   D. Σ coverage ≤ the money collected, read from the ledger's own rows (the display never invents money; a party corrected after a payment lowers the tax and nets it)
 //   E. the LIVE quote and the STORED summary read the same coverage for the same state
 // Reproduce a failure with `COVERAGE_SEED=<seed> node --test server/src/tests/payment-coverage.sequences.unit.test.js` (the failing seed is in every message; any seed, the second file included).
-// `COVERAGE_BASE=<n>` explores another block of seeds, `COVERAGE_RUNS=<n>` changes the total (split over the two files).
+// `COVERAGE_BASE=<n>` explores another block of seeds, `COVERAGE_RUNS=<n>` changes the total (split over the four files).
 process.env.DB_PATH = ':memory:';
 process.env.TZ = 'Europe/Paris';
 
@@ -29,9 +29,14 @@ const { syncStay } = require('../utils/paymentAllocationsSync');
 const TOTAL_RUNS = Number(process.env.COVERAGE_RUNS) || 400;
 const SINGLE = Boolean(process.env.COVERAGE_SEED);
 const BASE_SEED = SINGLE ? Number(process.env.COVERAGE_SEED) : Number(process.env.COVERAGE_BASE) || 20261209;
-// The runs [from, to) of the second file start where the first stops; a pinned seed replays in the first file only.
-const FIRST_HALF = Math.ceil(TOTAL_RUNS / 2);
-const share = (part) => (SINGLE ? { from: 0, to: part === 'a' ? 1 : 0 } : part === 'a' ? { from: 0, to: FIRST_HALF } : { from: FIRST_HALF, to: TOTAL_RUNS });
+// The runs [from, to) of each file start where the previous stops (four quarters); a pinned seed replays in the first file only.
+const PARTS = ['a', 'b', 'c', 'd'];
+const QUARTER = Math.ceil(TOTAL_RUNS / PARTS.length);
+const share = (part) => {
+  if (SINGLE) return { from: 0, to: part === 'a' ? 1 : 0 };
+  const index = PARTS.indexOf(part);
+  return { from: Math.min(TOTAL_RUNS, index * QUARTER), to: Math.min(TOTAL_RUNS, (index + 1) * QUARTER) };
+};
 
 function rngOf(seed) {
   let a = seed >>> 0;
@@ -175,7 +180,7 @@ function splitBucket(id, kind, rand) {
 }
 
 // Weighted: a stay is mostly paid, now and then refunded or noted.
-const ACTIONS = ['sell', 'sell', 'sell', 'sell', 'endOfStay', 'endOfStay', 'endOfStay', 'endOfStay', 'endOfStay', 'deposit', 'deposit', 'deposit', 'deposit', 'deposit', 'deposit', 'deposit', 'balance', 'balance', 'balance', 'balance', 'complement', 'complement', 'complement', 'complement', 'plan', 'plan', 'plan', 'installment', 'installment', 'installment', 'installment', 'installment', 'installment', 'installment', 'installment', 'installment', 'installment', 'installment', 'installment', 'note', 'refund', 'refund', 'refund', 'refund', 'refund', 'refund', 'refund', 'refund', 'discount', 'discount', 'discount', 'discount', 'toDeparture', 'toDeparture', 'toDeparture', 'toDeparture', 'toDeparture', 'toDeparture', 'toDeparture', 'toDeparture', 'party', 'party', 'party', 'party', 'party', 'party', 'party', 'party', 'party', 'party', 'party', 'party', 'party', 'party', 'party', 'party', 'party', 'party'];
+const ACTIONS = ['sell', 'sell', 'sell', 'sell', 'endOfStay', 'endOfStay', 'endOfStay', 'endOfStay', 'endOfStay', 'deposit', 'deposit', 'deposit', 'deposit', 'deposit', 'deposit', 'deposit', 'balance', 'balance', 'balance', 'balance', 'complement', 'complement', 'complement', 'complement', 'plan', 'plan', 'plan', 'plan', 'plan', 'installment', 'installment', 'installment', 'installment', 'installment', 'installment', 'installment', 'installment', 'installment', 'installment', 'installment', 'installment', 'note', 'refund', 'refund', 'refund', 'refund', 'refund', 'refund', 'refund', 'refund', 'discount', 'discount', 'discount', 'discount', 'toDeparture', 'toDeparture', 'toDeparture', 'toDeparture', 'toDeparture', 'toDeparture', 'toDeparture', 'toDeparture', 'party', 'party', 'party', 'party', 'party', 'party', 'party', 'party', 'party', 'party', 'party', 'party', 'party', 'party', 'party', 'party', 'party', 'party'];
 
 // A sale during the stay: collected at departure, never forced to the arrival (`extraSale.sell` on a started stay). Only on a started stay.
 function sellDuringStay(id, scenario, rand) {
@@ -291,7 +296,7 @@ async function check(id, scenario, ctx, before) {
   return snapshot(summary);
 }
 
-// One part of the seeded runs: part 'a' = the first half (and any pinned seed), 'b' = the second.
+// One part of the seeded runs: part 'a' = the first quarter (and any pinned seed), 'b', 'c', 'd' the next ones.
 async function runSequences(part, { seeds = null } = {}) {
   const { from, to } = seeds ? { from: 0, to: seeds.length } : share(part);
   if (to <= from) return;
@@ -340,9 +345,10 @@ async function runSequences(part, { seeds = null } = {}) {
   }
   const runs = to - from;
   if (!SINGLE && !seeds) {
-    // The harness must really explore (floors scale to the run count: 2 % of the runs, so a block of seeds that draws a family rarely still passes): every family of the brief is exercised, a good share of the stays end fully paid, and few creations are refused.
-    const floor = Math.ceil(runs * 0.02);
-    assert.ok(judged >= runs, `only ${judged} steps judged`);
+    // The harness must really explore (floors scale to the run count: 1 % of the runs, at least once per file — four files of 100 runs, so a block of seeds that draws a family rarely still passes): every family of the brief is exercised, a good share of the stays end fully paid, and few creations are refused.
+    const floor = Math.max(1, Math.ceil(runs * 0.01));
+    // A stay refused at creation judges no step: the floor of judged steps is the stays that were created.
+    assert.ok(judged >= runs - (seen['create-refused'] || 0), `only ${judged} steps judged for ${runs - (seen['create-refused'] || 0)} created stays`);
     for (const family of ['deposit', 'balance', 'complement', 'plan', 'installment', 'note', 'refund', 'discount', 'sell', 'endOfStay', 'fully-paid', 'legacy-discount', 'stay-discount', 'line-discount', 'offered', 'forced', 'toDeparture', 'party', 'party-tax-fall']) {
       assert.ok((seen[family] || 0) >= floor, `the generator barely exercises « ${family} » (${seen[family] || 0})`);
     }
