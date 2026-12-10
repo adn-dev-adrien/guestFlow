@@ -63,7 +63,7 @@ data already stored.
    without a valid e-mail is refused: `400 CLIENT_EMAIL_REQUIRED` « Ajoutez l'e-mail du client : il est
    obligatoire pour une séance hors séjour. » with `field: 'client.email'`. It applies to a session dated today or later; a session dated before
    today (Europe/Paris) may still be saved without one, so an old visit can be corrected without
-   finding the address _(Arbitrage A, decided 2026-12-10)_. The rule is the server's; the fiche only says it earlier (rule 7).
+   finding the address _(Arbitrage A, decided 2026-12-10)_. The rule is the server's; the fiche only says it earlier (rule 7). **Where it applies** _(decided 2026-12-10: arrival and planning moves are not refused)_: on a creation, on a change of client, and on the session fiche's own save (`PUT` carrying the `clientId`, `update(…, { ficheSave: true })`); the arrival SAS (offered time), a planning move and any other update of a session whose client has no e-mail pass.
 4. **A stay's client is unchanged.** The e-mail stays optional on a reservation, a devis and the
    Clients page; only the outside session demands it.
 

@@ -157,7 +157,8 @@ function createController({
   }
 
   function update(req, res) {
-    const result = model().update(req.params.id, req.body);
+    // The session fiche is the one writer that sends the client with the rest: its save is the one that demands his e-mail (rule 3).
+    const result = model().update(req.params.id, req.body, { ficheSave: Object.prototype.hasOwnProperty.call(req.body || {}, 'clientId') });
     if (result.error) return fail(res, result);
     return res.json({ ok: true, totalPrice: result.totalPrice, warning: result.warning });
   }

@@ -411,14 +411,15 @@ function createModel(database, { standaloneVatRate = () => 20, now = () => new D
     ['propertyId', 'properties', 'Logement non trouvé'],
   ];
   // Rules 1, 3 — judged where the booking is written: the client is the server's to demand, the fiche only says it earlier.
-  function clientRefusal({ reservationId, clientId, date }) {
+  // Rule 3 (decided 2026-12-10) — the e-mail is demanded on a creation, on a client changed, and on the fiche's own save (`requireEmail`); an arrival SAS, a planning move or any other update of a session whose client has none passes.
+  function clientRefusal({ reservationId, clientId, date, requireEmail = true }) {
     if (!notSent(reservationId)) return null;
     const id = positiveId(clientId);
     const client = id === null ? null : database.prepare('SELECT email FROM clients WHERE id = ?').get(id);
     if (!client) return { error: CLIENT_REQUIRED_MESSAGE, status: 400, code: 'CLIENT_REQUIRED', field: 'client' };
     const past = typeof date === 'string' && date < todayInParis(now());
     const email = String(client.email || '').trim();
-    if (!past && !(EMAIL_SHAPE.test(email) && email.length <= 254)) return { error: CLIENT_EMAIL_MESSAGE, status: 400, code: 'CLIENT_EMAIL_REQUIRED', field: 'client.email' };
+    if (requireEmail && !past && !(EMAIL_SHAPE.test(email) && email.length <= 254)) return { error: CLIENT_EMAIL_MESSAGE, status: 400, code: 'CLIENT_EMAIL_REQUIRED', field: 'client.email' };
     return null;
   }
 
@@ -620,7 +621,7 @@ function createModel(database, { standaloneVatRate = () => 20, now = () => new D
     return { error: moveLock.MESSAGE, status: 409, code: moveLock.CODE };
   }
 
-  function update(id, payload) {
+  function update(id, payload, { ficheSave = false } = {}) {
     const existing = database.prepare('SELECT * FROM resource_bookings WHERE id = ?').get(id);
     if (!existing) return { error: 'Réservation non trouvée', status: 404 };
     const shape = shapeRefusal(payload, existing) || linkRefusal(payload, existing);
@@ -683,7 +684,10 @@ function createModel(database, { standaloneVatRate = () => 20, now = () => new D
       }
     }
 
-    const clientIssue = clientRefusal({ reservationId: nextReservationId, clientId: clientId !== undefined ? clientId : existing.clientId, date: newDate });
+    const clientChanged = clientId !== undefined && positiveId(clientId) !== positiveId(existing.clientId);
+    const clientIssue = clientRefusal({
+      reservationId: nextReservationId, clientId: clientId !== undefined ? clientId : existing.clientId, date: newDate, requireEmail: ficheSave || clientChanged,
+    });
     if (clientIssue) return clientIssue;
 
     // Loop t1 AV-2 (outside-visit rule 8) — the visit's document names the booking's client: a client changed on the booking is the document's too

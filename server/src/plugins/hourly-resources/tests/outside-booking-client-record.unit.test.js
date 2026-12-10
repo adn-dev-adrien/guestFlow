@@ -75,6 +75,19 @@ test('rule 3 — an update that moves the booking to a client without e-mail is 
   assert.notEqual(fx.bookings.rawById(made.id).clientId, without);
 });
 
+test('rule 3 (decided 2026-12-10) — only a creation, a client change and the fiche\'s own save demand the e-mail: an arrival or a planning move of a session whose client has none passes', () => {
+  const id = client({ firstName: 'Perdu', lastName: 'Courrier', email: 'perdu.courrier@example.test' });
+  const made = fx.bookings.createBooking(draft({ clientId: id }));
+  assert.equal(made.ok, true, JSON.stringify(made));
+  db.prepare("UPDATE clients SET email = '' WHERE id = ?").run(id);
+  assert.equal(fx.bookings.update(made.id, { offeredMinutes: 30 }).ok, true, 'the arrival SAS offering time');
+  assert.equal(fx.bookings.update(made.id, { notes: 'Déplacée', date: nextDay() }).ok, true, 'a planning move');
+  const fiche = fx.bookings.update(made.id, { notes: 'Fiche', clientId: id }, { ficheSave: true });
+  assert.equal(fiche.code, 'CLIENT_EMAIL_REQUIRED', 'the fiche\'s own save is refused');
+  const sameClient = fx.bookings.update(made.id, { notes: 'Même client', clientId: id });
+  assert.equal(sameClient.ok, true, 'the same client sent back is no change of client');
+});
+
 test('rule 4 — a session inside a stay keeps its stay\'s client: no client of its own is demanded', () => {
   const made = fx.bookings.createBooking(draft());
   db.pragma('foreign_keys = OFF');
