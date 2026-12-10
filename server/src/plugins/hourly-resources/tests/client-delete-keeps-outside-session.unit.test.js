@@ -1,4 +1,4 @@
-// specs/resources/outside-booking-client-record.md rule 21 (and clients rule 19) — a client named by a session outside a stay cannot be deleted from the Clients page: the booking keeps its clientId.
+// specs/resources/outside-booking-client-record.md rule 21 and specs/clients/clients.md rule 19 — a client named by a session outside a stay cannot be deleted from the Clients page: the booking keeps its clientId.
 process.env.DB_PATH = ':memory:';
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -12,7 +12,7 @@ const { db } = fx;
 const clientsModel = require('../../../models/clientsModel').create(db);
 const bath = fx.newResource({});
 
-test('rule 21 — a client with an unpaid team-made session is refused by the guarded delete, the booking keeps its client', () => {
+test('clients rule 19, rule 21 — a client with an unpaid team-made session is refused by the guarded delete, the booking keeps its client', () => {
   const clientId = fx.newClient({ firstName: 'Anne', lastName: 'Durand', email: 'anne.durand@example.test' });
   const made = fx.bookings.createBooking({ resourceId: bath, date: fx.DAY, startTime: '10:00', endTime: '11:00', clientId });
   assert.equal(made.ok, true, JSON.stringify(made));
