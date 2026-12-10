@@ -84,6 +84,7 @@ test('rule 13 — a session with a voucher use but no live owner, or no sent use
   const id = teamMade();
   fx.db.prepare("INSERT INTO gift_voucher_uses (id, bookingId, state, email) VALUES (31, ?, 'booked', 'use@example.test')").run(id);
   assert.equal(service.cancellationOf(id), null, 'no invitation recorded');
+  // date-literal-ok: a stored instant nothing compares with today
   fx.db.prepare("UPDATE resource_bookings SET invitationSentAt = '2026-11-01 10:00:00' WHERE id = ?").run(id);
   const offered = service.cancellationOf(id);
   assert.equal(offered.to, `fact${who}@example.test`, 'no live owner: the team-made path answers');
