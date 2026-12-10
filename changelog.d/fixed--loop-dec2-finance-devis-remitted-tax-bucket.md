@@ -1,1 +1,0 @@
-- Remitting platform: the platform's part of the tax is no longer read back as 0 once the solde is marked, and the added guests' tax is declarable (and listed in the declarations-due reminder) as soon as the complement is collected.

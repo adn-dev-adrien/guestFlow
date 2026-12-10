@@ -1,1 +1,0 @@
-- **Reconciliation:** a fiche row paid by a Mollie payment and a bank credit linked in two batches (either order) is marked paid as soon as their total covers it, `Défaire` of either credit takes the mark back, and the preview reads « couvert » exactly when the write marks the row paid (one `rowCompletion` for every write path; a seeded generative suite guards it).

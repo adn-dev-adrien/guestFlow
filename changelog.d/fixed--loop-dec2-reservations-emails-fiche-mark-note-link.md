@@ -1,1 +1,0 @@
-- The fiche's own payment marks (`PATCH /payment`: complement, caisse interne, end of stay, note adjust or cancel, split payments) now withdraw an open « Régler ma note » link, like the home actions do.

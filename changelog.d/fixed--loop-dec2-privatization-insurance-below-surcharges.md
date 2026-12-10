@@ -1,1 +1,0 @@
-- Composed stay: a property-scoped insurance line under a negotiated price below the extra-guest surcharges now adds up to the stay-wide line instead of billing the whole surcharge.

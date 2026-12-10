@@ -1,1 +1,0 @@
-- Bank reconciliation: a daily card batch that the day's sales outside a stay account for is « À confirmer » (confirming records those payments), then « Rapproché »; it is no longer a permanent « Non rattaché » on the home.

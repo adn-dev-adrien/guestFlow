@@ -1,1 +1,0 @@
-- Fixed (loop 2, accounting-export): a split solde's commission counts pro rata in the Synthèse total de séjour and in the finance dashboard « Encaissé » rows, so Encaissé, Synthèse and the journal client debit agree.

@@ -1,1 +1,0 @@
-- A « % du séjour » / insurance line sold on one property of a composed stay now bills what that property's own fiche bills under a negotiated price or a « Remise € » (nights share plus its own surcharge).

@@ -1,2 +1,0 @@
-- A voucher recipient stored under the « Bénéficiaire du bon cadeau » fallback name is no longer greeted by that label (one shared list of placeholder names with « Client séance n° <id> »).
-- The « invitation sent » fact of a team-made session is kept on the booking (migration `resource_bookings_invitation_sent_v23` copies it from the e-mail log), so the cancellation notice survives the log's 30-day purge, and a session with a voucher use but no live resend owner offers it too.

@@ -1,1 +1,0 @@
-- New column `reservations.splitSoldeBooksShare` (nullable): the share of the solde the books carry, written by the settlements' sync; the boot's `syncAll` fills it for stays holding a split payment.

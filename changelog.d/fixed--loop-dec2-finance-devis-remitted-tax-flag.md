@@ -1,1 +1,0 @@
-- Remitting platform with added guests: the « Taxe de séjour en complément » switch is no longer offered and a stay carrying it keeps taxing its added guests; « Reprendre le calcul » and the payout check read the platform's own part of the tax.

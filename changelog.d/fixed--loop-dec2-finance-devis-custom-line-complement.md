@@ -1,1 +1,0 @@
-- A devis now reads its custom lines with their « Compl. » flag: opening and saving a devis, « Prolonger » and the PDF no longer un-force a line forced to the arrival complement (acompte/solde, discount spread and the PDF tax / TOTAL TTC stayed off by the complement).

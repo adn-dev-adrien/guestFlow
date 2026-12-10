@@ -1,1 +1,0 @@
-- Tests: the payment-coverage generative harness is split over two files under the 60 s file cap, and the test reporter now fails any server file whose tests run past the cap on every Node version (Node 24 no longer cuts it).

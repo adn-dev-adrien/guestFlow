@@ -1,1 +1,0 @@
-- A devis can no longer be created or saved on a platform channel: the server refuses it with `DEVIS_DIRECT_ONLY` (« Un devis se fait en vente directe. »).

@@ -1,1 +1,0 @@
-- A failed gate key of an outside bath session is named after its bath, guest and start on the home and in the admin push, and links to the session's fiche instead of being an orphan line.

@@ -1,1 +1,0 @@
-- The J-2 e-mail's « Adresse » line stays on one line when the company address is typed on several, and the map link no longer carries a line break.

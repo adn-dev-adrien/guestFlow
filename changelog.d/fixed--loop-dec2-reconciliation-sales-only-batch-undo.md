@@ -1,1 +1,0 @@
-- **Reconciliation:** a card batch confirmed on the outside sales alone is listed under « Rapprochés » with its « Défaire », and « Tout confirmer » counts it.

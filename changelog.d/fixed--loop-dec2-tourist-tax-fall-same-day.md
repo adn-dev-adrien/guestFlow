@@ -1,1 +1,0 @@
-- The tax settlements a stay makes in one day are one entry (3 → 2 → 3 → 2 adults the same day writes one entry, not three).

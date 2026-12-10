@@ -1,1 +1,0 @@
-- The stay fiche shows a stored bath session's real start and end even when they are off the grid (chained start, hours or step changed since), flagged « enchaîne » / « hors grille » by the server, instead of blank fields.

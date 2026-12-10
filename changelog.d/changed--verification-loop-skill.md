@@ -1,1 +1,0 @@
-- Repository skill `guestflow-verification-loop`: the method of the December 2026 verification loop (slices, briefs, Sonnet fixer + Opus verifier workflow, integration branch, one PR per round, recap table), with its scripts and the lessons that made it converge.

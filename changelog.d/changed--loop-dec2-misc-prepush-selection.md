@@ -1,1 +1,0 @@
-- Tooling: `npm run prepush` always runs the pricing import-graph and compose guards and the whole test folder of every touched plugin; the gift-vouchers manifest test reads its SDK floor from the changelog line instead of a literal.

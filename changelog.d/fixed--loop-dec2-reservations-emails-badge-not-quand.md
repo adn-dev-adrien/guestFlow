@@ -1,1 +1,0 @@
-- Emails › Modèles: the badge of a fixed-mode e-mail gives only the mode (« Sur ma confirmation », « Automatique »), no longer repeating the « Quand » beside it.

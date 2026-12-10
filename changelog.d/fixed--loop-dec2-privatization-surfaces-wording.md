@@ -1,1 +1,0 @@
-- Privatization plugin card: « Ce qu’il ajoute » names Paramètres › Intégrations › Privatisation du domaine (no « Réglages » page exists for it).

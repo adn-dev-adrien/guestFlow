@@ -1,1 +1,0 @@
-- Accounting: a tourist tax that fell after it was collected is settled by its dated zero-money entry after every gesture that can leave it without an entry to carry it (a save, a payment mark or unmark, a refund), for stays on an installment plan too; an end-of-stay complement already collected is never rewritten by a later fall.

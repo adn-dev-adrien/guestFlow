@@ -1,1 +1,0 @@
-- Planning: « Aujourd'hui » now lands on today after a long scroll through a deep history (a long distance is pinned instead of scrolled smoothly; a short one is corrected until it settles).

@@ -1,1 +1,0 @@
-- A multi-line address ending a line with a comma is no longer printed « Lac,, 20000 » in the J-2 e-mail, its route link, the session confirmations (« Confirmation de séance », « Confirmation Mon bain ») and the calendar invitation; hourly-resources 1.34.5 and gift-vouchers 1.21.4 ask SDK 2.71.0.

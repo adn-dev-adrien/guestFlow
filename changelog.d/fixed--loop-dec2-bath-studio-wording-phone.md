@@ -1,1 +1,0 @@
-- Studio: the Domotique off message no longer names the Plugins page twice; the bath Livret section shows its explanation again; Settings > Establishment refuses a contact phone or WhatsApp that is not a number.
