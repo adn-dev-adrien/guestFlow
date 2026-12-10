@@ -33,6 +33,11 @@ function soldeCaptureMatches(row, perLineData) {
 // `allowFall` (accounting-books-the-money-collected rule 19): the tax of the complement is SIGNED. What the stay's tax fell below what the paid
 // solde (or an earlier part) collected is booked there as a debit of the tax account, so that Σ of the stay equals the tax declared; the readers
 // that only SHARE a settlement over the kinds (storedSummary, legacyAllocations) keep the clamp at 0.
+// A refund line « Taxe de séjour » debits the tax account on its own: the fall the next entry books is what the refunds did not already give back.
+function fallNotYetRefunded(row, fall) {
+  return Math.min(0, round2(fall + nz(row.taxRefundedTtc)));
+}
+
 function computeTaxTtcForKind(row, kind, taxRoutedToComplement, encaissementTtc, soldeFrozen = false, allowFall = false) {
   const total = round2(nz(row.touristTaxTotal));
   const cap = Number(encaissementTtc) > 0 ? Number(encaissementTtc) : total;
@@ -44,7 +49,7 @@ function computeTaxTtcForKind(row, kind, taxRoutedToComplement, encaissementTtc,
     const inDeposit = nz(row.touristTaxAcompteContribTtc);
     const inBalance = nz(row.touristTaxSoldeContribTtc);
     const rest = round2(total - inDeposit - inBalance);
-    return allowFall && rest < 0 ? rest : round2(Math.min(Math.max(0, rest), cap));
+    return allowFall && rest < 0 ? fallNotYetRefunded(row, rest) : round2(Math.min(Math.max(0, rest), cap));
   }
   // specs/tourist-tax/tourist-tax-on-solde.md — when the tax rides the pre-arrival schedule it is booked
   // ENTIRELY on the SOLDE, never the acompte. We force this regardless of the stored per-bucket
@@ -69,7 +74,7 @@ function computeTaxTtcForKind(row, kind, taxRoutedToComplement, encaissementTtc,
   }
   if (kind === 'complement') {
     const rest = frozenInSolde != null ? round2(total - frozenInSolde) : added;
-    return allowFall && rest < 0 ? rest : round2(Math.min(Math.max(0, rest), cap));
+    return allowFall && rest < 0 ? fallNotYetRefunded(row, rest) : round2(Math.min(Math.max(0, rest), cap));
   }
   return 0;
 }

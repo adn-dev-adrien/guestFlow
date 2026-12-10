@@ -755,8 +755,8 @@ function createAccountingOutput({ accountPlan }) {
       ? (soldeCaptureMatches(row, perLineData) ? round2(nz(row.touristTaxAcompteContribTtc) + nz(row.touristTaxSoldeContribTtc)) : null)
       : 0;
     if (solde == null) return 0;
-    const fall = round2(nz(row.touristTaxTotal) - solde - split.tax);
-    return fall < 0 ? fall : 0;
+    const fall = Math.min(0, round2(nz(row.touristTaxTotal) - solde - split.tax + nz(row.taxRefundedTtc)));
+    return fall;
   }
 
   // Split an end-of-stay complement between the two revenue natures, from its stored detail lines. The

@@ -18,6 +18,7 @@ const { buildPerLineData } = require('./storedMoneySplit');
 const { parseComplementAllocation } = require('./complementAllocation');
 const { extraLineKey } = require('./midStayExtras');
 const { taxRidesTheComplement } = require('./touristTaxFreeze');
+const { refundLinesTotalSql } = require('./pricing/refunds/register');
 const { planShortfall } = require('./installmentPlan');
 const { planBaseCents, computeInstallmentPaidSplit, parsePaidSplit } = require('./installmentPaidSplit');
 
@@ -44,16 +45,23 @@ function soldeFrozenTax(row, lines) {
   return cents(nz(row.touristTaxAcompteContribTtc) + nz(row.touristTaxSoldeContribTtc));
 }
 
+// The tax a refund already gave back on the books, in cents: it debited the tax account on its own, so the fall the complement books is net of it.
+function taxRefundedCents(db, reservationId) {
+  const sql = refundLinesTotalSql('journal', 'book', "rl.bucket = 'touristTax'", '?');
+  try { return cents(db.prepare(`SELECT ${sql} AS total`).get(Number(reservationId)).total); } catch { return 0; }
+}
+
 function complementTaxCents(db, row, lines, amountCents) {
   const total = cents(row.touristTaxTotal);
+  const netOfRefunds = (fall) => Math.min(0, fall + taxRefundedCents(db, row.id));
   if (taxRidesTheComplement(db, row)) {
     const rest = total - cents(row.touristTaxAcompteContribTtc) - cents(row.touristTaxSoldeContribTtc);
-    return rest < 0 ? rest : Math.min(rest, amountCents);
+    return rest < 0 ? netOfRefunds(rest) : Math.min(rest, amountCents);
   }
   const frozen = soldeFrozenTax(row, lines);
   // Rule 19 — the tax that fell below what the paid solde collected is a negative part: the complement books the fall on 46710000.
   const rest = frozen != null ? total - frozen : cents(row.touristTaxAddedGuestsAmount);
-  return rest < 0 ? rest : Math.min(rest, amountCents);
+  return rest < 0 ? netOfRefunds(rest) : Math.min(rest, amountCents);
 }
 
 // What each line is collected for here, in cents: its total less the share sold during the stay (the flat end-of-stay

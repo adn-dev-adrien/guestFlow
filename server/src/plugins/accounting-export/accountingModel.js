@@ -248,7 +248,9 @@ function createAccountingModel(database, { settings = createAccountSettings(data
             )`}
           ORDER BY COALESCE(r.depositPaidDate, r.balancePaidDate, r.complementPaidDate, r.endOfStayComplementPaidDate), r.id
         `).all(...(oneStay ? [Number(reservationId)]
-          : [from, nextMonth, from, nextMonth, from, nextMonth, from, nextMonth, ...(hasInstallments ? [from, nextMonth] : []), ...midStayNotesParams(from), ...(hasSettlements ? [from, nextMonth] : [])])),
+          : [from, nextMonth, from, nextMonth, from, nextMonth, from, nextMonth, ...(hasInstallments ? [from, nextMonth] : []), ...midStayNotesParams(from), ...(hasSettlements ? [from, nextMonth] : [])]))
+          // Rule 19 — the tax a refund already gave back is part of the fall the next entry books (it debited the account on its own).
+          .map((stay) => (Number(stay.touristTaxTotal) > 0 ? { ...stay, taxRefundedTtc: refunds.touristTaxGivenBack(stay.id) } : stay)),
         commissionContext: () => buildCommissionContext(settings.read(), database),
         tipAccount: () => settings.read().tipAccount,
         regimeOf: (row) => vatRegimeModel.forRow(database, row),

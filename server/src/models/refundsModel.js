@@ -214,6 +214,12 @@ function createRefundsModel(database) {
       return new Set(prep('SELECT refundId FROM refund_nettings WHERE avoirId = ?').all(avoir.id).map((r) => Number(r.refundId)));
     },
 
+    // TTC of tourist tax every refund of a stay gave back on the books (accounting-books-the-money-collected rule 19: a tax fall already refunded is not booked again).
+    touristTaxGivenBack(reservationId) {
+      const row = prep(stayRefundLinesSumSql(`l.bucket = 'touristTax' AND ${refundScopeSql('journal', 'book', 'r.method')}`)).get(reservationId);
+      return round2(row.total);
+    },
+
     // TTC every refund of a stay took from its cancellation indemnity (rule 48).
     indemnityGivenBack(reservationId) {
       const row = prep(stayRefundLinesSumSql(`l.bucket = 'indemnity' AND ${refundScopeSql('journal', 'book', 'r.method')}`)).get(reservationId);
