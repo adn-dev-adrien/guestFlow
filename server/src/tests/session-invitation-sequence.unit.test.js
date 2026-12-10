@@ -36,12 +36,13 @@ const send = (ctx, start, mailKey = 'session-booking:SEQ1') => ctx.mail.sendTemp
 });
 const sequenceOf = (message) => /SEQUENCE:(\d+)/.exec(message.icalEvent.content)[1];
 
-const EPOCH = Date.UTC(2026, 0, 1);
+const EPOCH = Date.UTC(2026, 0, 1); // date-literal-ok: the SEQUENCE clock's fixed origin
 const rising = (messages) => messages.map(sequenceOf).map(Number).every((value, i, all) => i === 0 || value > all[i - 1]);
 
 test('rule 9 — a re-send after a move raises the SEQUENCE, with the new hour', async () => {
   const { ctx, messages } = harness();
-  mock.timers.enable({ apis: ['Date'], now: Date.UTC(2026, 11, 7, 14, 0, 0) });
+  const first = Date.UTC(2026, 11, 7, 14, 0, 0); // date-literal-ok: a pinned clock, nothing compares it with today
+  mock.timers.enable({ apis: ['Date'], now: first });
   try {
     await send(ctx, '16:00');
     mock.timers.tick(5000);
@@ -50,7 +51,7 @@ test('rule 9 — a re-send after a move raises the SEQUENCE, with the new hour',
     await send(ctx, '18:00');
   } finally { mock.timers.reset(); }
   assert.ok(rising(messages), messages.map(sequenceOf).join(' < '));
-  assert.equal(Number(sequenceOf(messages[0])), Math.floor((Date.UTC(2026, 11, 7, 14, 0, 0) - EPOCH) / 1000), 'the first send reads the clock');
+  assert.equal(Number(sequenceOf(messages[0])), Math.floor((first - EPOCH) / 1000), 'the first send reads the clock');
   assert.match(messages[1].icalEvent.content, /DTSTART;TZID=Europe\/Paris:20261212T170000/);
   assert.equal(messages[0].icalEvent.content.match(/UID:(.+)/)[1], messages[2].icalEvent.content.match(/UID:(.+)/)[1], 'same event');
 });
