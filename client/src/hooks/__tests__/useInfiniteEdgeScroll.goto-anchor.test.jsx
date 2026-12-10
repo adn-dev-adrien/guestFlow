@@ -73,4 +73,9 @@ test('rule 18 — a short distance is corrected when a window is released during
   expect(topOf('k5')).toBe(-ITEM * 2);
   act(() => { vi.advanceTimersByTime(160); });
   expect(topOf('k5')).toBe(0);
+  // ...and another one is released after the first correction: the item is put back again (the old hook made its only correction once).
+  act(() => { controls.set(keys(4, 300)); });
+  expect(topOf('k5')).toBe(-ITEM * 2);
+  act(() => { vi.advanceTimersByTime(160); });
+  expect(topOf('k5')).toBe(0);
 });

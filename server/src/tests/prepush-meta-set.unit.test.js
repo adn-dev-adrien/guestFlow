@@ -12,13 +12,18 @@ const allTests = () => Object.fromEntries(fs.readdirSync(__dirname).filter((f) =
 
 test('rule 28: every meta test of the fixed set exists', async () => {
   const { FIXED_META_TESTS } = await load();
-  assert.equal(FIXED_META_TESTS.length, 7);
+  assert.equal(FIXED_META_TESTS.length, 9);
   FIXED_META_TESTS.forEach((file) => assert.ok(fs.existsSync(path.join(ROOT, file)), file));
 });
 
 test('rule 28: the client half of the SDK floor is part of the fixed set', async () => {
   const { FIXED_META_TESTS } = await load();
   assert.ok(FIXED_META_TESTS.includes('server/src/tests/plugin-client-sdk-floor.unit.test.js'));
+});
+
+test('rule 28: the two pricing guards that went red on a finance slice are part of the fixed set (loop 2 round 3 suites-ci-d5)', async () => {
+  const { FIXED_META_TESTS } = await load();
+  for (const name of ['pricing-import-graph', 'pricing-compose']) assert.ok(FIXED_META_TESTS.includes(`server/src/tests/${name}.unit.test.js`), name);
 });
 
 test('rule 28: a manifest-only branch, a plugin-source branch and a branch of core tests still run the whole fixed set', async () => {

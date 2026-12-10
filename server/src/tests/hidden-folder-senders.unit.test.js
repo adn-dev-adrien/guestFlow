@@ -10,7 +10,7 @@ const { buildFaviconHandler } = require('../middleware/dynamicFavicon');
 const { sendRooted } = require('../utils/sendRooted');
 
 async function withServer(app, fn) {
-  const server = await new Promise((resolve) => { const s = app.listen(0, () => resolve(s)); });
+  const server = await new Promise((resolve) => { const s = app.listen(0, '127.0.0.1', () => resolve(s)); });
   try { await fn(`http://127.0.0.1:${server.address().port}`); } finally { await new Promise((resolve) => { server.close(resolve); }); }
 }
 
