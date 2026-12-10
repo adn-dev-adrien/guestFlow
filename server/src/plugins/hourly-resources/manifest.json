@@ -20,7 +20,7 @@
   "sdk": "^2.72.0",
   "changelog": {
     "1.35.1": [
-      "Un séjour dont les minutes offertes se terminent en dehors de la grille, dans le créneau où commence la soirée, n’est plus facturé en dessous du bon prix (19:00-21:00, 30 min offertes : 75 €, plus 67,50 €).",
+      "Un séjour dont les minutes offertes se terminent en dehors de la grille, dans le créneau où commence la soirée, n’est plus facturé en dessous du bon prix (19:00-21:00, 30 min offertes : 75 € et non plus 67,50 €).",
       "La fiche d’une séance en bain hors séjour affiche et propose toujours l’heure de début et de fin enregistrées, même si les horaires d’ouverture ou le temps minimum ont changé depuis, sans jamais proposer une fin avant le début.",
       "Demande le SDK 2.72.0 de GuestFlow."
     ],
