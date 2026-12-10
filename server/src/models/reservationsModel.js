@@ -29,7 +29,7 @@ const { computePaymentStatus } = require('../utils/paymentStatus');
 const { writeTouristTaxSnapshot } = require('../utils/touristTaxFreeze');
 const { generateReservationNumber } = require('../utils/reservationNumber');
 const { isPlatformCollectingTouristTax } = require('../utils/pricing');
-const { saleFiguresOf } = require('../utils/pricing/storedSaleFigures');
+const { saleFiguresOf, soldPartyOf } = require('../utils/pricing/storedSaleFigures');
 const { create: createCatalogueProvider } = require('./ports/catalogueProvider');
 const { isNamedChannel } = require('../utils/saleChannel');
 const { isCleaningOption } = require('../utils/cleaningOption');
@@ -444,6 +444,8 @@ function createReservationsModel(database, { arrivalComplementEngine = null } = 
   function persistExtraGuestComplement(reservationId, quote, { complementPaid = false } = {}) {
     if (!HAS_EXTRA_GUEST_COMPLEMENT || !quote) return;
     if (HAS_ADDED_GUESTS_TAX) {
+      const frozen = soldPartyOf(quote);
+      const soldParty = frozen == null ? null : JSON.stringify(frozen);
       database.prepare(`UPDATE reservations SET platformPaidAdults = ?, platformPaidOccupants = ?,
           touristTaxAddedGuestsAmount = ?, touristTaxAddedGuestsAdults = ?,
           touristTaxSoldParty = CASE WHEN ? IS NULL THEN touristTaxSoldParty ELSE ? END WHERE id = ?`)
@@ -452,8 +454,8 @@ function createReservationsModel(database, { arrivalComplementEngine = null } = 
           quote.platformPaidOccupants ?? null,
           Number(quote.touristTaxAddedGuestsAmount || 0),
           Number(quote.touristTaxAddedGuestsAdults || 0),
-          quote.touristTaxSoldParty == null ? null : JSON.stringify(quote.touristTaxSoldParty),
-          quote.touristTaxSoldParty == null ? null : JSON.stringify(quote.touristTaxSoldParty),
+          soldParty,
+          soldParty,
           reservationId,
         );
     }

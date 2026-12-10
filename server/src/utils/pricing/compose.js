@@ -215,7 +215,6 @@ function shape(ctx) {
     // specs/tourist-tax/platform-added-guests-tourist-tax.md §4.3.
     touristTaxAddedGuestsAmount,
     touristTaxAddedGuestsAdults,
-    touristTaxSoldParty: ctx.touristTaxSoldParty == null ? null : ctx.touristTaxSoldParty,
     platformPaidAdults: platformGrossPin != null && platformPaidAdults != null ? Number(platformPaidAdults) : null,
     platformPaidOccupants: platformGrossPin != null && platformPaidAdults != null ? resolvedPlatformPaidOccupants : null,
     forcedItemsTotal,
