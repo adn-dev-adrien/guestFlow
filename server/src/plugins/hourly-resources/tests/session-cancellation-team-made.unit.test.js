@@ -15,6 +15,7 @@ const bath = fx.newResource({ name: 'Bain nordique', hourlyEveningStart: '20:00'
 const orders = createSessionOrdersModel(fx.db, { now: () => fx.NOW });
 const sent = [];
 const sentKeys = new Map();
+// date-literal-ok: a stored instant nothing compares with today
 const markInvited = (id) => fx.db.prepare("UPDATE resource_bookings SET invitationSentAt = '2026-11-01 10:00:00' WHERE id = ?").run(id);
 const service = createPublicSessionService({
   db: fx.db,
