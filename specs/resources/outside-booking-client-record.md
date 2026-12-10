@@ -186,6 +186,7 @@ data already stored.
     `invoiceMail`, `ficheModel`, `bookingsModel`).
 21. **A client named by an outside session cannot be deleted** _(2026-12-10, loop 2 r4, hourly-resources-e1)_. `resource_bookings.clientId` is `ON DELETE SET NULL` and rule 1 refuses every later write of a session without a client, so the guarded delete of the Clients page (`clientsModel.deletionBlocker`, through `utils/deletionGuard.outsideSessionClientBlocker`) refuses a client any session outside a stay names, paid or not, on any date: « Ce client a une séance hors séjour : changez d’abord son client. ». The booking keeps its `clientId`. The other client cleanups already keep such clients (`noResourceBookingSql`).
 22. **One e-mail check for the session** _(2026-12-10, loop 2 r4, hourly-resources-e2)_. « A valid e-mail » in rule 3 and in the migration of rule 14 is the core check of rule 11a (`emailAddress.isValidEmailAddress`, SDK 2.72.0): `a@b.c` is accepted everywhere, `a<b@x.fr` or an address with a comma refused everywhere; the plugin holds no pattern of its own.
+23. **A single word is the first name** _(2026-12-10, loop 2 r4, hourly-resources-e5)_. `namesOf` (migration of rule 14, `bookOutside`) reads a one-word name as the first name, last name empty (rule 11's « single word is the last name » is amended): « Léa » → Léa / ''. The phone match of rule 14b compares the word with the candidate's last or first name. A client with no first name is greeted by its last name (`sessionAccess.sessionOf().firstName`, read by « Mon bain », the gate-key alert and the link mail), never by the « Client séance n° <id> » placeholder. Rows already migrated are not rewritten.
 
 ## 4. Architecture
 
@@ -207,7 +208,7 @@ data already stored.
 | `models/` | `clientsModel.js` (bis) | T | Rule 17: insert / update / fillEmpty / merge write their history entry in the same transaction; `historyOf(id)` |
 | `routes/` + `controllers/` | `clients.js`, `clientsController.js` | T | Rule 18: `GET /api/clients/:id/history`; the dialog's PUT passes the acting user for `source` |
 
-The SDK minor bumps to 2.72.0 (`fillEmpty`, `rename`, `source` options); `hourly-resources` 1.35.0 declares the new floor. `website-booking` 1.13.1: its request purge no longer counts `client_history` as a document naming the client. `plugins/hourly-resources/clientNames.js` splits a typed `name` (a single word is the last name).
+The SDK minor bumps to 2.72.0 (`fillEmpty`, `rename`, `source` options); `hourly-resources` 1.35.0 declares the new floor. `website-booking` 1.13.1: its request purge no longer counts `client_history` as a document naming the client. `plugins/hourly-resources/clientNames.js` splits a typed `name` (a single word is the first name, rule 23).
 
 ### 4.2 Client side (`client/src/`)
 

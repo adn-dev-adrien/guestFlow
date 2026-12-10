@@ -103,6 +103,7 @@ mechanics and the review fixes of #1243.
     operator (« Séance supprimée, mais le mail n'est pas parti. »), recorded `failed` in the history.
 11. A session deleted with the box unticked, or one never confirmed by mail, sends nothing, as today.
 12. **« Renvoyer » says the hours the notice cancelled** _(2026-12-10, loop 2 r4, hourly-resources-e3)_. When the notice leaves, the live slot (day, start, end, people) it states is first written on the order, so the resend, read from the order once the booking is gone, repeats the same hours in the text and the calendar file, even for a session moved after it was booked.
+13. **A team-made session offers the notice too** _(2026-12-10, loop 2 r4, hourly-resources-e6)_. When a session with neither order nor voucher use is deleted, `cancellationOf` offers the notice if the client has an e-mail address and the old « Envoyer la confirmation » invitation was logged (`session-booking:booking-<id>`); it cancels the event with the same uid `session-booking-<id>` (mail key `session-cancellation:booking-<id>`). « Renvoyer » of that row is refused: the session is gone and no order keeps its hours.
 
 **Edge cases:**
 - Stay crossing the October DST change → each end at its own Paris offset (VTIMEZONE).

@@ -450,15 +450,17 @@ function visitorsToClients(db) {
         const byEmail = candidates.filter((c) => String(c.email || '').trim().toLowerCase() === email.toLowerCase());
         if (byEmail.length === 1) clientId = byEmail[0].id;
       }
-      if (!clientId && !email && phone && lastName) {
-        const byPhone = candidates.filter((c) => phoneDigits(c.phone) === phone && foldName(c.lastName) === foldName(lastName));
+      if (!clientId && !email && phone && (lastName || firstName)) {
+        const byPhone = candidates.filter((c) => phoneDigits(c.phone) === phone && (lastName
+          ? foldName(c.lastName) === foldName(lastName)
+          : [c.lastName, c.firstName].some((part) => foldName(part) === foldName(firstName))));
         if (byPhone.length === 1) clientId = byPhone[0].id;
       }
       if (!clientId) {
         const language = ordersLanguage ? (db.prepare('SELECT language FROM resource_session_orders WHERE bookingId = ?').get(row.id) || {}).language : null;
         const created = clientsModel.insert({
           firstName,
-          lastName: lastName || `Client séance n° ${row.id}`,
+          lastName: firstName ? lastName : `Client séance n° ${row.id}`,
           email,
           phone: String(row.clientPhone || '').trim(),
           street: String(row.billingStreet || '').trim(),

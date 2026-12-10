@@ -1,0 +1,2 @@
+- A session typed with a single word (« Léa ») keeps it as the client's first name, so « Mon bain », the gate-key alert and the link mail greet it; an empty first name falls back to the last name, never « Bonjour , ».
+- Deleting a team-made session whose old confirmation carried a calendar invitation offers the cancellation notice, cancelling the same event (uid `session-booking-<id>`).

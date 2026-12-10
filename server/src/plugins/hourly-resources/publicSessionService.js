@@ -385,7 +385,7 @@ function createPublicSessionService({
 
   // ── the bank's word ───────────────────────────────────────────────────────────────────────────────────────────────────
 
-  const nameOf = (order) => `${order.firstName} ${order.lastName}`;
+  const nameOf = (order) => `${order.firstName} ${order.lastName}`.trim();
 
   /** The money the plugin keeps nothing for: the core flags it « à rembourser » on its link, and the operator is told. */
   function unhonoured(order, reason) {
@@ -605,6 +605,21 @@ function createPublicSessionService({
   }
 
   /**
+   * Rule 13 — a team-made session (no order, no voucher use) whose old confirmation button (removed with the link mail) sent a calendar invitation, logged `session-booking:booking-<id>`:
+   * the notice cancels that event (uid `session-booking-<id>`). The slot is read now, before the deletion.
+   */
+  function teamMadeCancellationOf(slot, bookingId) {
+    const to = String(slot.clientEmail || '').trim();
+    if (!to || !sentCount(`${MAIL_KIND}:booking-${Number(bookingId)}`)) return null;
+    const row = db.prepare('SELECT saleRef, resourceId FROM resource_bookings WHERE id = ?').get(Number(bookingId));
+    const saleId = row && /^standalone:(\d+)$/.test(String(row.saleRef || '')) ? Number(String(row.saleRef).split(':')[1]) : null;
+    const snapshot = {
+      ref: `booking-${Number(bookingId)}`, resourceId: slot.resourceId, saleId, firstName: slot.firstName, lastName: '', language: slot.language, date: slot.date, startTime: slot.start, endTime: slot.end,
+    };
+    return { to, send: () => deliverCancellation(snapshot, { to }) };
+  }
+
+  /**
    * Rules 10-11 — what the delete confirmation of a session fiche may offer: the notice, when a confirmation of that session was sent (the website order's, or the gift voucher use's through its
    * plugin) and the client has an address. → `{ to, send() }` | null. The facts are read NOW, before the booking is deleted; `send()` runs after and answers what `sendTemplate` answers
    * (or throws, the core having recorded the failure).
@@ -627,8 +642,9 @@ function createPublicSessionService({
       return { to, send };
     }
     const use = voucherUseOf(bookingId);
-    const owner = use ? resendOwnerOf(VOUCHER_CANCEL_KIND) : null;
-    if (!use || !owner) return null;
+    if (!use) return teamMadeCancellationOf(slot, bookingId);
+    const owner = resendOwnerOf(VOUCHER_CANCEL_KIND);
+    if (!owner) return null;
     const stored = db.prepare('SELECT email FROM gift_voucher_uses WHERE id = ?').get(use.id);
     const to = String((stored && stored.email) || '').trim();
     if (!to || !sentCount(`gift-voucher-use:${use.id}`)) return null;
