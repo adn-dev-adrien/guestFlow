@@ -3130,6 +3130,21 @@ if (process.env.SKIP_MIGRATIONS !== 'true') {
   require('./utils/migrateValidUntilSentence').runValidUntilBlockMigration(db);
 }
 
+// ---------- CLIENT HISTORY (specs/resources/outside-booking-client-record.md rule 17) ----------
+// One line per write on a client record; not cascaded with the client, so a merge's trace survives. Additive and idempotent.
+db.exec(`
+  CREATE TABLE IF NOT EXISTS client_history (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    clientId INTEGER NOT NULL,
+    eventType TEXT NOT NULL DEFAULT 'update',
+    source TEXT NOT NULL DEFAULT '',
+    actor TEXT,
+    changesJson TEXT NOT NULL DEFAULT '[]',
+    createdAt TEXT DEFAULT (datetime('now'))
+  );
+  CREATE INDEX IF NOT EXISTS idx_client_history_client ON client_history(clientId);
+`);
+
 // ---------- HISTORY OUTLIVES THE STAY (specs/platforms/ical-cancellation-approval.md rules 11, 14) ----------
 // `reservation_history` no longer cascades with `reservations`: the audit trail of a deleted stay —
 // the « Suppression iCal approuvée » row first — must survive the delete. Table rebuild, every row kept.

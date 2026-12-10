@@ -107,9 +107,16 @@ function suggestBeds(propertyId, { adults, children, teens }) {
   });
 }
 
-function findOrCreateClient(payload, { reuseByEmail = true } = {}) {
+// `fillEmpty` (SDK 2.72.0) — a reused record is completed from the payload: its empty phone and language are filled, and with `rename`
+// the first / last name typed replace the record's when they differ (case and accents ignored); nothing else is written. `source`
+// is the origin the client's history prints (`{ type: 'online', resource, channel }`).
+function findOrCreateClient(payload, {
+  reuseByEmail = true, fillEmpty = false, rename = false, source,
+} = {}) {
   assertValidClient(payload);
-  return (reuseByEmail && clients().findByEmail(payload.email)) || clients().insert(payload);
+  const found = reuseByEmail && clients().findByEmail(payload.email);
+  if (!found) return clients().insert(payload, source ? { source } : undefined);
+  return fillEmpty ? clients().fillEmpty(found.id, payload, { source, rename }) : found;
 }
 
 // specs/platforms/booking-extranet-intake.md §4.1 — a patch on a client, through the same normalisation as the

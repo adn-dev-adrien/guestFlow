@@ -21,6 +21,7 @@ const { storedEmail } = require('../utils/emailAddress');
 const { dayReached, dayPassed } = require('../utils/pricing/stayClock');
 const { isRealIsoDay } = require('../utils/stayDates');
 const { normalizeSearchText } = require('../utils/searchText');
+const clientAudit = require('../utils/clientAudit');
 
 const MS_PER_DAY = 86400000;
 
@@ -359,15 +360,46 @@ function createModel(database) {
       .find((c) => String(c.phone).replace(/\D/g, '').slice(-9) === tail);
   }
 
-  function insert(payload) {
-    const fields = buildClientFields(payload);
-    const cols = 'lastName, firstName, streetNumber, street, postalCode, city, address, phone, email, notes'
-      + (HAS_EMAIL_LANGUAGE ? ', emailLanguage' : '');
-    const vals = '@lastName, @firstName, @streetNumber, @street, @postalCode, @city, @address, @phone, @email, @notes'
-      + (HAS_EMAIL_LANGUAGE ? ', @emailLanguage' : '');
-    const result = database.prepare(`INSERT INTO clients (${cols}) VALUES (${vals})`).run(fields);
-    writePostStayFlag(result.lastInsertRowid, payload);
-    return findById(result.lastInsertRowid);
+  // specs/resources/outside-booking-client-record.md rule 17 — every write leaves its line in `client_history`, in the
+  // same transaction as the write. A write that changes nothing leaves none. The table is optional in minimal schemas.
+  const HAS_HISTORY = (() => {
+    try { return database.prepare('PRAGMA table_info(client_history)').all().length > 0; }
+    catch { return false; }
+  })();
+
+  function logChange(clientId, before, after, eventType, source = {}) {
+    if (!HAS_HISTORY) return;
+    const changes = clientAudit.diffClient(before, after);
+    if (changes.length === 0) return;
+    database.prepare('INSERT INTO client_history (clientId, eventType, source, actor, changesJson) VALUES (?,?,?,?,?)')
+      .run(Number(clientId), eventType, clientAudit.sourceLabel(source), source.actor ? String(source.actor) : null, JSON.stringify(changes));
+  }
+
+  // The entries of a client, newest first, ready to print (rule 18).
+  function historyOf(id) {
+    if (!HAS_HISTORY) return [];
+    return database.prepare('SELECT id, eventType, source, createdAt, changesJson FROM client_history WHERE clientId = ? ORDER BY id DESC').all(Number(id))
+      .map(({ changesJson, ...row }) => {
+        let changes = [];
+        try { changes = JSON.parse(changesJson || '[]'); } catch { changes = []; }
+        return { ...row, title: clientAudit.titleOf(row.eventType), changes };
+      });
+  }
+
+  // `source` says where a write comes from: `{ type: 'manual', actor }` (the default), `{ type: 'online', resource, channel }`, `{ type: 'migration' }`.
+  function insert(payload, { source = { type: 'manual' } } = {}) {
+    return database.transaction(() => {
+      const fields = buildClientFields(payload);
+      const cols = 'lastName, firstName, streetNumber, street, postalCode, city, address, phone, email, notes'
+        + (HAS_EMAIL_LANGUAGE ? ', emailLanguage' : '');
+      const vals = '@lastName, @firstName, @streetNumber, @street, @postalCode, @city, @address, @phone, @email, @notes'
+        + (HAS_EMAIL_LANGUAGE ? ', @emailLanguage' : '');
+      const result = database.prepare(`INSERT INTO clients (${cols}) VALUES (${vals})`).run(fields);
+      writePostStayFlag(result.lastInsertRowid, payload);
+      const created = findById(result.lastInsertRowid);
+      logChange(created.id, null, created, source.type === 'migration' ? 'migration' : 'create', source);
+      return created;
+    })();
   }
 
   /**
@@ -382,19 +414,53 @@ function createModel(database) {
     return Boolean(payload) && Object.prototype.hasOwnProperty.call(payload, 'emailLanguage');
   }
 
-  function update(id, payload) {
-    const fields = buildClientFields(payload);
-    const setsLanguage = HAS_EMAIL_LANGUAGE && writesEmailLanguage(payload);
-    database.prepare(`
-      UPDATE clients
-      SET lastName=@lastName, firstName=@firstName, streetNumber=@streetNumber, street=@street,
-          postalCode=@postalCode, city=@city, address=@address, phone=@phone, email=@email, notes=@notes,${setsLanguage ? `
-          emailLanguage=@emailLanguage,` : ''}
-          updatedAt=datetime('now')
-      WHERE id=@id
-    `).run({ ...fields, id: Number(id) });
-    writePostStayFlag(id, payload);
-    return findById(id);
+  function update(id, payload, { source = { type: 'manual' } } = {}) {
+    return database.transaction(() => {
+      const before = findById(id);
+      const fields = buildClientFields(payload);
+      const setsLanguage = HAS_EMAIL_LANGUAGE && writesEmailLanguage(payload);
+      database.prepare(`
+        UPDATE clients
+        SET lastName=@lastName, firstName=@firstName, streetNumber=@streetNumber, street=@street,
+            postalCode=@postalCode, city=@city, address=@address, phone=@phone, email=@email, notes=@notes,${setsLanguage ? `
+            emailLanguage=@emailLanguage,` : ''}
+            updatedAt=datetime('now')
+        WHERE id=@id
+      `).run({ ...fields, id: Number(id) });
+      writePostStayFlag(id, payload);
+      const after = findById(id);
+      if (before) logChange(id, before, after, source.type === 'online' ? 'online' : 'update', source);
+      return after;
+    })();
+  }
+
+  // Rule 12 — what an online booking completes on a record it reuses: the phone and the language when the record has none,
+  // and the first / last name typed when they differ from the record's (case, accents and spacing ignored). Nothing else is written.
+  function fillEmpty(id, fields = {}, { source = { type: 'online' }, rename = false } = {}) {
+    return database.transaction(() => {
+      const before = findById(id);
+      if (!before) return null;
+      const sets = {};
+      const phone = String(fields.phone || '').trim();
+      if (phone && !String(before.phone || '').trim()) sets.phone = phone;
+      if (HAS_EMAIL_LANGUAGE && fields.emailLanguage && !String(before.emailLanguage || '').trim()) {
+        sets.emailLanguage = String(fields.emailLanguage).toLowerCase() === 'en' ? 'en' : 'fr';
+      }
+      if (rename) {
+        const firstName = personNameCase(fields.firstName);
+        const lastName = personNameCase(fields.lastName);
+        if (firstName && lastName && (!clientAudit.sameName(firstName, before.firstName) || !clientAudit.sameName(lastName, before.lastName))) {
+          sets.firstName = firstName;
+          sets.lastName = lastName;
+        }
+      }
+      const columns = Object.keys(sets);
+      if (columns.length === 0) return before;
+      database.prepare(`UPDATE clients SET ${columns.map((c) => `${c} = @${c}`).join(', ')}, updatedAt = datetime('now') WHERE id = @id`).run({ ...sets, id: Number(id) });
+      const after = findById(id);
+      logChange(id, before, after, 'online', source);
+      return after;
+    })();
   }
 
   // THE delete guard for a client (utils/deletionGuard): a forced delete would cascade every stay and
@@ -551,6 +617,8 @@ function createModel(database) {
     findDuplicate,
     insert,
     update,
+    fillEmpty,
+    historyOf,
     remove,
     deletionBlocker,
     removeGuarded,

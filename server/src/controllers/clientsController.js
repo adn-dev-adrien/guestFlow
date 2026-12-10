@@ -22,6 +22,12 @@ const CONTACT_PARSERS = {
   phone: (raw) => extractPhone(raw) || String(raw || '').trim(),
 };
 
+// Who typed it, as the history prints it (« À la main · Prénom Nom »).
+function sourceOf(req) {
+  const user = (req && req.user) || {};
+  return { type: 'manual', actor: [user.firstName, user.lastName].filter(Boolean).join(' ').trim() || user.email || '' };
+}
+
 function createController(model) {
   function list(req, res) {
     return res.json(model.list(req.query.q));
@@ -56,6 +62,12 @@ function createController(model) {
     return res.json({ client, message: error });
   }
 
+  // specs/resources/outside-booking-client-record.md rule 18 — the client's history, newest first, rows built by the server.
+  function history(req, res) {
+    if (!model.findById(req.params.id)) return res.status(404).json({ error: 'Client non trouvé' });
+    return res.json({ entries: model.historyOf(req.params.id) });
+  }
+
   function getDeleteImpact(req, res) {
     const impact = model.getDeleteImpact(req.params.id);
     if (!impact) return res.status(404).json({ error: 'Client non trouvé' });
@@ -72,7 +84,7 @@ function createController(model) {
       const existing = model.findDuplicate(body);
       if (existing) return res.status(409).json(clientExistsRefusal(existing));
     }
-    return res.json(model.insert(body));
+    return res.json(model.insert(body, { source: sourceOf(req) }));
   }
 
   function update(req, res) {
@@ -81,7 +93,7 @@ function createController(model) {
     const body = cleanClientText(req.body, stored);
     const error = validateClientPayload(body);
     if (error) return res.status(400).json({ error });
-    return res.json(model.update(req.params.id, body));
+    return res.json(model.update(req.params.id, body, { source: sourceOf(req) }));
   }
 
   async function remove(req, res) {
@@ -148,7 +160,7 @@ function createController(model) {
   }
 
   return {
-    list, directory, picker, duplicate, getOne, getDeleteImpact, create, update, remove, parseContact,
+    list, directory, picker, duplicate, getOne, history, getDeleteImpact, create, update, remove, parseContact,
     cleanupOrphans, cleanupOrphansPreview, cleanupOrphansDelete,
   };
 }
