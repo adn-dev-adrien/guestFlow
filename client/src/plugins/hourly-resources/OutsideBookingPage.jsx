@@ -12,7 +12,9 @@ import React, {
   useCallback, useEffect, useMemo, useRef, useState,
 } from 'react';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
-import { Alert, Box, Tooltip, Typography } from '@mui/material';
+import {
+  Alert, Box, Checkbox, FormControlLabel, Tooltip, Typography,
+} from '@mui/material';
 import ChecklistIcon from '@mui/icons-material/Checklist';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import ExitToAppIcon from '@mui/icons-material/ExitToApp';
@@ -51,7 +53,7 @@ function FicheScreen({
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams] = useSearchParams();
-  const { showSuccess, showError } = useToast();
+  const { showSuccess, showError, showWarning } = useToast();
   const from = getFromParam(searchParams);
   const goBack = useCallback(() => navigateBackWithFrom(navigate, from), [navigate, from]);
 
@@ -66,6 +68,8 @@ function FicheScreen({
   const [clientError, setClientError] = useState(null);
   const [savedWarning, setSavedWarning] = useState((location.state && location.state.savedWarning) || null);
   const [confirming, setConfirming] = useState(null);
+  // Rule 10 of specs/emails/stay-confirmation-calendar-invitation.md — « Prévenir le client par email » on the delete confirmation: unticked each time it opens, shown only when the server offers it.
+  const [notifyClient, setNotifyClient] = useState(false);
   const [refundAsk, setRefundAsk] = useState(null);
   const confirmRefundRef = useRef(false);
   // specs/guest-app/guest-bath-session-move.md rule 8 — a bath that heats or is lit is moved only after « Déplacer quand même ».
@@ -80,6 +84,7 @@ function FicheScreen({
   const savingRef = useRef(false);
 
   const booking = fiche ? fiche.booking : null;
+  const mailOffered = Boolean(booking && booking.cancellationMail && booking.cancellationMail.offered);
   const editable = !(booking && booking.frozen) && !(booking && booking.noShow);
   const canSave = dirty && gate.ready && !saving;
 
@@ -224,10 +229,12 @@ function FicheScreen({
     date: baselineValues.date, startTime: baselineValues.startTime, endTime: baselineValues.endTime,
   }), 'Tarifs non actualisés.');
 
-  const deleteBooking = async () => {
+  const deleteBooking = async (notify) => {
     try {
-      await api.deleteResourceBooking(ownId);
-      showSuccess('Séance supprimée.');
+      const answer = await api.deleteResourceBooking(ownId, { notifyClient: notify });
+      const warning = answer && answer.mail && answer.mail.warning;
+      if (warning) showWarning(warning);
+      else showSuccess('Séance supprimée.');
       navigateBackWithFrom(navigate, from);
     } catch (err) {
       showError(err.message || 'Impossible de supprimer la séance.');
@@ -294,7 +301,7 @@ function FicheScreen({
     }),
   ];
   const actionsAfter = isNew ? [] : [{
-    icon: <DeleteIcon />, tooltip: 'Supprimer', onClick: () => setConfirming('delete'), color: 'error', disabled: saving || Boolean(booking.frozen || booking.paid),
+    icon: <DeleteIcon />, tooltip: 'Supprimer', onClick: () => { setNotifyClient(false); setConfirming('delete'); }, color: 'error', disabled: saving || Boolean(booking.frozen || booking.paid),
   }];
 
   // Rule 3 — only a payment taken on the booking before its sale document existed (the server's entry `booking`): a payment of the sale is the sale's.
@@ -412,10 +419,19 @@ function FicheScreen({
         onConfirm={() => {
           const what = confirming;
           setConfirming(null);
-          if (what === 'delete') deleteBooking();
+          if (what === 'delete') deleteBooking(mailOffered && notifyClient);
           else if (what === 'noshow') markNoShow();
           else takeBackPayment();
         }}
+        details={confirming === 'delete' && mailOffered ? (
+          <>
+            <FormControlLabel
+              control={<Checkbox checked={notifyClient} onChange={(event) => setNotifyClient(event.target.checked)} sx={{ p: 1.25 }} />}
+              label="Prévenir le client par email"
+            />
+            <Typography variant="body2" color="text.secondary" sx={{ ml: 4.5, mt: -0.5, overflowWrap: 'anywhere' }}>{booking.cancellationMail.to}</Typography>
+          </>
+        ) : null}
         title={{ delete: 'Supprimer la réservation ?', noshow: 'Client absent ?', payment: 'Retirer le paiement ?' }[confirming] || ''}
         message={{
           delete: 'La réservation quitte le planning.',
