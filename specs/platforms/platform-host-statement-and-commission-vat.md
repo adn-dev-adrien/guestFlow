@@ -134,7 +134,7 @@ line. The fiche, *Suivi financier*, *Taxes de séjour* and *Comptabilité* show 
 10. Under the figures, server-computed lines (existing preview endpoint): the closing
     `host amount + tax paid − commission = virement` ✓ or the gap; the tax gap (rule 7); the
     commission's booking « 78,00 € TTC = 65,00 € HT + 13,00 € de TVA déductible · compte 62260500 » /
-    « 124,78 € · UE, TVA autoliquidée 24,96 € · compte 62260300 » / « … · sans TVA · compte 62260600 ».
+    « 124,78 € · UE, TVA autoliquidée 24,96 € · compte 62260300 » / « … · sans TVA · compte 62260600 ». The regime, account and rate are those in force when the commission was paid (rule 30).
 11. **Commission-rate check:** with `platforms.commissionPercent > 0`, `commission ÷ host amount` more
     than 1 point away from it → warning on the field (« Commission à 17,5 % du montant hôte, Airbnb est
     à 15,5 % : le montant hôte contient-il les frais payés par le voyageur ? »). Never blocks.
@@ -245,7 +245,9 @@ line. The fiche, *Suivi financier*, *Taxes de séjour* and *Comptabilité* show 
     month of its payment (`resolveCommissionConfig(row, context, date)`, `buildEntry`'s `commissionDate`, a settlement's date for its parts). A month
     already exported never changes because of a later setting: June booked `622600 D90` stays byte-identical after a switch to « UE — autoliquidation »
     in July, which books `62260300 D90 | 44566200 D18 | 44520000 C18`. The page shows « À partir de <mois> » under the regime of a platform whose
-    setting changed (server-shaped `effectiveFrom`). Tests: `commission-periods.unit.test.js`. §8's « Rewriting any filed month » is guaranteed.
+    setting changed (server-shaped `effectiveFrom`, per platform only: the rate and default-account fields carry no label). The booking sentence of rule 10 reads
+    the same periods at the stay's commission payment date (balance paid date, else deposit's, else the latest period), so the fiche never contradicts the exported
+    books after a later switch (`commissionBookingSentence`; test `platform-commission-sentence-books.unit.test.js`). Tests: `commission-periods.unit.test.js`. §8's « Rewriting any filed month » is guaranteed.
 
 ---
 

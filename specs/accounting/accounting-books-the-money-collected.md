@@ -286,8 +286,10 @@ options and resources appear once, at their real amount, only when they were rea
 18. **The commission of a split solde counts pro rata everywhere** _(loop 2 round 3, accounting-export-d3, owner decision D-L2-11, 2026-12-10)_. On a
     counts-as-direct channel with an entered commission, a solde paid partly in the caisse interne books only its share on the books, commission
     included (`scaleEntry`); « Encaissé » (`comptaCollected`) subtracts the same share of the solde's commission, so the client account debit
-    equals Encaissé: solde 654,80 €, commission 97,50 €, 30,01 € in the caisse interne → 531,76 € on both. The split's deduction is read as
-    the solde's. Test: `plugins/accounting-export/tests/split-solde-commission-pro-rata.unit.test.js`.
+    equals Encaissé: solde 654,80 €, commission 97,50 €, 30,01 € in the caisse interne → 531,76 € on both. Only the OFF-books share carries its
+    commission away: the caisse-interne lines, the reste à percevoir and the part of the geste commercial waived on the caisse lines. A geste
+    commercial keeps its commission (the journal's `bookedFigures` leaves it in the share): geste 30,01 € alone → 527,29 €; caisse 30,01 € + card +
+    geste 30,01 € → 501,96 € on both _(second pass, 2026-12-10)_. Test: `plugins/accounting-export/tests/split-solde-commission-pro-rata.unit.test.js`.
 
 ---
 

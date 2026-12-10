@@ -92,7 +92,6 @@ function createPlatformAccountsModel(database, { platforms = sdk.coreModule('pla
       decoratedPlatforms.forEach((p) => { p.effectiveFrom = commissionPeriods.labelOf(periods.platforms[p.id]); });
       return {
         defaultAccount,
-        effectiveFrom: commissionPeriods.labelOf(periods.defaults),
         vatRateCommission,
         cancellationCompensationAccount,
         vatRateCancellationCompensation,

@@ -133,8 +133,6 @@ function resolveCommissionConfig(row, commissionContext, date = null) {
   const account = (platformRow && platformRow.commissionAccountNumber) || (defaultPeriod ? defaultPeriod.defaultAccount : commissionContext.defaultAccount);
   // Under « Sans TVA » the platform's VAT on its commission is not deductible: it is a cost, booked TTC
   // on the commission account (vat-optional-mode rule 12g), whatever the platform row says, and nothing is self-assessed (rule 13).
-  // Under « Sans TVA » the platform's VAT on its commission is not deductible: it is a cost, booked TTC
-  // on the commission account (vat-optional-mode rule 12g), whatever the platform row says, and nothing is self-assessed (rule 13).
   const deductible = commissionContext.salesRegime !== 'not_subject';
   const regime = deductible ? commissionRegimeOf(platformRow) : 'no_vat';
   return { account, hasVat: regime === 'fr_vat', regime };

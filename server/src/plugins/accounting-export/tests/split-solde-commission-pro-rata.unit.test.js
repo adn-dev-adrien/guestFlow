@@ -22,3 +22,17 @@ test('rule 18 — without a split the whole commission is subtracted, as before'
 test('rule 18 — a solde wholly off the books subtracts no commission (nothing was collected)', () => {
   assert.equal(comptaCollected(row({ balancePaidCash: 1 })), 0);
 });
+
+test('rule 18 — a geste commercial alone keeps its whole commission (journal 527,29 = Encaissé)', () => {
+  // 654,80 − 30,01 geste = 624,79 received by card; commission 97,50 whole; 654,80 − 97,50 − 30,01 = 527,29.
+  assert.equal(comptaCollected(row({ splitWaivedAmount: 30.01 })), 527.29);
+});
+
+test('rule 18 — caisse 30,01 + card + geste 30,01 : the commission is off the books only for the caisse share (journal 501,96)', () => {
+  assert.equal(comptaCollected(row({ splitOffBooksAmount: 30.01, splitWaivedAmount: 30.01 })), 501.96);
+});
+
+test('rule 18 — a reste à percevoir alone takes its share of the commission off the books', () => {
+  // 654,80 − 100 due = 554,80 on the books; commission 97,50 × 554,80/654,80 = 82,61 ; 654,80 − 82,61 − 100.
+  assert.equal(comptaCollected(row({ splitShortfallDue: 100 })), 472.19);
+});
