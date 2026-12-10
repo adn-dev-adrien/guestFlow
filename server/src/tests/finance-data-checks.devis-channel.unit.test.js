@@ -1,4 +1,4 @@
-// specs/accounting/finance-data-checks.md (D-L2-7, devis-extras-parity-and-price-lock rule 23): the panel lists every devis not stored as direct (the boot migration leaves none).
+// specs/accounting/finance-data-checks.md rule 25 (D-L2-7, devis-extras-parity-and-price-lock rule 23): the panel lists every devis not stored as direct (the boot migration leaves none).
 process.env.DB_PATH = ':memory:';
 process.env.TZ = 'Europe/Paris';
 const test = require('node:test');
