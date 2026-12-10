@@ -3131,7 +3131,8 @@ if (process.env.SKIP_MIGRATIONS !== 'true') {
 }
 
 // ---------- CLIENT HISTORY (specs/resources/outside-booking-client-record.md rule 17) ----------
-// One line per write on a client record; not cascaded with the client, so a merge's trace survives. Additive and idempotent.
+// One line per write on a client record. It names the person, so it goes with the client: every deletion path
+// (Clients page, purge, iCal placeholders, property removal) is covered by one trigger (rule 17c). Additive and idempotent.
 db.exec(`
   CREATE TABLE IF NOT EXISTS client_history (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -3143,6 +3144,10 @@ db.exec(`
     createdAt TEXT DEFAULT (datetime('now'))
   );
   CREATE INDEX IF NOT EXISTS idx_client_history_client ON client_history(clientId);
+  CREATE TRIGGER IF NOT EXISTS client_history_goes_with_client AFTER DELETE ON clients
+  BEGIN
+    DELETE FROM client_history WHERE clientId = OLD.id;
+  END;
 `);
 
 // ---------- HISTORY OUTLIVES THE STAY (specs/platforms/ical-cancellation-approval.md rules 11, 14) ----------

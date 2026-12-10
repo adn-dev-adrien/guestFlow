@@ -158,6 +158,10 @@ data already stored.
     / merge), which writes the entry in the same transaction: no change without its line.
 17a. **Every writer of `clients` is covered, with its real origin.** Through `clientsModel` (or, for the two passes that cannot load it, `utils/clientHistory.record`, the one writer of `client_history`): the clients page and the dialogs (« À la main · <utilisateur> »), a client made with a stay or a devis (`draftClient`, same origin), « enregistrer comme client » (« Enregistré depuis une vente »), the address typed when an e-mail is sent (`setEmailIfEmpty`, « Adresse saisie à l'envoi d'un e-mail »), the website's request (« Demande de réservation sur le site »), the iCal import and its startup placeholder pass (« Calendrier iCal »), a platform intake through the SDK (`findOrCreate` / `updateClient` take `source`; default « Saisie depuis une plateforme », the intake's own label when it has one), the online booking and the migration (rules 12, 14). Origins that are not a type of their own are `{ type: 'label', label }`. **Not traced, on purpose:** the shared « Passage » client (system record, no personal data), the rows written inside a transaction that is always rolled back (`guest-app/demoPricing.js`, `emailDraftPreview.js`: demo data, never stored), and `clientPhoneMigration` (a one-off format pass on phones run at boot since 2026).
 17b. **A purge takes the history with the client.** `requestPurge` (website requests nobody acted on, 30 days) deletes the history rows of the client it deletes: they name him. A client that stays keeps his. (Other client deletions keep the history: the trace of a merge must survive.)
+17c. **Every deletion takes the history with the client** _(2026-12-10)_. The history names the person
+    (name, e-mail, phone in its rows), so it never outlives the record: a trigger on `clients` deletes the
+    client's `client_history` rows whatever path deletes him (Clients page, purge, iCal placeholders,
+    property removal). A merge copies the history of the record it removes onto the one it keeps first.
 18. **Viewable from everywhere, at the bottom of « Modifier le client »** _(Arbitrage E, decided
     2026-12-10)_. The client dialog, in edit mode only, ends with the history card, folded; « Voir
     l'historique » fetches `GET /api/clients/:id/history` and shows the entries newest first. The same
@@ -234,7 +238,7 @@ The SDK minor bumps to 2.72.0 (`fillEmpty`, `rename`, `source` options); `hourly
 
 ## 5. Data model
 
-New table `client_history (id, clientId, eventType, source, actor, changesJson, createdAt)`, index on `clientId`; not cascaded on client deletion (a merge's trace survives). Data change: rule 14 (new `clients` rows, `resource_bookings.clientId` filled,
+New table `client_history (id, clientId, eventType, source, actor, changesJson, createdAt)`, index on `clientId`; trigger `client_history_goes_with_client` deletes a client's rows with him (rule 17c). Data change: rule 14 (new `clients` rows, `resource_bookings.clientId` filled,
 `standalone_sales.clientId` moved for uninvoiced sales on « Passage »). `CHANGELOG` gets a `Migration`
 fragment.
 
