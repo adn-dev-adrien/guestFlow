@@ -184,6 +184,8 @@ data already stored.
     stay), the e-mail field of the payment link (→ the client's e-mail), and the `clientName` fallbacks
     of the labels (`calendarItemsModel`, `planningCardsModel`, `newBookings`, `sessionAccess`,
     `invoiceMail`, `ficheModel`, `bookingsModel`).
+21. **A client named by an outside session cannot be deleted** _(2026-12-10, loop 2 r4, hourly-resources-e1)_. `resource_bookings.clientId` is `ON DELETE SET NULL` and rule 1 refuses every later write of a session without a client, so the guarded delete of the Clients page (`clientsModel.deletionBlocker`, through `utils/deletionGuard.outsideSessionClientBlocker`) refuses a client any session outside a stay names, paid or not, on any date: « Ce client a une séance hors séjour : changez d'abord son client. ». The booking keeps its `clientId`. The other client cleanups already keep such clients (`noResourceBookingSql`).
+22. **One e-mail check for the session** _(2026-12-10, loop 2 r4, hourly-resources-e2)_. « A valid e-mail » in rule 3 and in the migration of rule 14 is the core check of rule 11a (`emailAddress.isValidEmailAddress`, SDK 2.72.0): `a@b.c` is accepted everywhere, `a<b@x.fr` or an address with a comma refused everywhere; the plugin holds no pattern of its own.
 
 ## 4. Architecture
 

@@ -412,7 +412,6 @@ const bookingsBuckets = (db) => {
 // The client of its sale, when it is a real one (not « Passage »), comes first. The e-mail is the one of its sale; an existing client is reused by e-mail (exactly one), else by phone AND last name (exactly one), never by a name alone;
 // otherwise a client is created. The booking's sale moves to that client when it is still on « Passage » and not invoiced (an issued invoice is never touched).
 // Idempotent: a booking that has a client is not looked at again. The columns `clientName` / `clientPhone` stay, read by nothing.
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const foldName = (value) => String(value || '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/\s+/g, ' ').trim();
 // « +33 6 12 34 56 78 » and « 06 12 34 56 78 » are the same number.
 const phoneDigits = (value) => {
@@ -426,6 +425,7 @@ function visitorsToClients(db) {
     FROM resource_bookings WHERE reservationId IS NULL AND clientId IS NULL ORDER BY id`).all();
   if (rows.length === 0) return;
   const clientsModel = require('../sdk').coreModule('clientsModel').create(db);
+  const { isValidEmailAddress } = require('../sdk').coreModule('emailAddress');
   const hasSales = hasTable(db, 'standalone_sales');
   const hasPassage = hasColumn(db, 'clients', 'isPassage');
   const notPassage = hasPassage ? 'AND COALESCE(isPassage, 0) = 0' : '';
@@ -438,7 +438,7 @@ function visitorsToClients(db) {
       const saleId = /^standalone:\d+$/.test(String(row.saleRef || '')) ? Number(String(row.saleRef).split(':')[1]) : null;
       const sale = hasSales && saleId ? db.prepare('SELECT id, clientId, customerEmail, invoiceNumber FROM standalone_sales WHERE id = ?').get(saleId) : null;
       const typedEmail = String((sale && sale.customerEmail) || '').trim();
-      const email = EMAIL.test(typedEmail) ? typedEmail : '';
+      const email = isValidEmailAddress(typedEmail) ? typedEmail : '';
       const { firstName, lastName } = namesOf({ name: row.clientName });
       const phone = phoneDigits(row.clientPhone);
       const candidates = everyone.all();

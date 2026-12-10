@@ -102,6 +102,7 @@ mechanics and the review fixes of #1243.
     session is deleted, then the mail leaves; a failed send never undoes the deletion and is reported to the
     operator (« Séance supprimée, mais le mail n'est pas parti. »), recorded `failed` in the history.
 11. A session deleted with the box unticked, or one never confirmed by mail, sends nothing, as today.
+12. **« Renvoyer » says the hours the notice cancelled** _(2026-12-10, loop 2 r4, hourly-resources-e3)_. When the notice leaves, the live slot (day, start, end, people) it states is first written on the order, so the resend, read from the order once the booking is gone, repeats the same hours in the text and the calendar file, even for a session moved after it was booked.
 
 **Edge cases:**
 - Stay crossing the October DST change → each end at its own Paris offset (VTIMEZONE).

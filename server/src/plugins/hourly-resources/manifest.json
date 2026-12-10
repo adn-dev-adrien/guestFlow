@@ -1,7 +1,7 @@
 {
   "id": "hourly-resources",
   "name": "Ressources à l’heure",
-  "version": "1.37.1",
+  "version": "1.37.2",
   "description": "Louer un équipement par créneau : bain nordique, sauna.",
   "icon": "hot-tub",
   "surfaces": [
@@ -19,10 +19,15 @@
   "guestflow": ">=3.18.0",
   "sdk": "^2.74.0",
   "changelog": {
+    "1.37.2": [
+      "Un client qui a une séance hors séjour ne peut plus être supprimé depuis la page Clients : il faut d’abord changer le client de la séance.",
+      "L’e-mail du client d’une séance est jugé comme partout ailleurs dans GuestFlow : « a@b.c » est accepté, « a<b@x.fr » est refusé, à l’enregistrement comme à la reprise des anciens visiteurs.",
+      "« Renvoyer » l’annulation d’une séance redit les heures annulées par le premier e-mail, même si la séance avait été déplacée depuis sa réservation.",
+      "Demande le SDK 2.74.0 de GuestFlow."
+    ],
     "1.37.1": [
       "Un séjour dont les minutes offertes se terminent en dehors de la grille, dans le créneau où commence la soirée, n’est plus facturé en dessous du bon prix (19:00-21:00, 30 min offertes : 75 € et non plus 67,50 €).",
       "La fiche d’une séance en bain hors séjour affiche et propose toujours l’heure de début et de fin enregistrées, même si les horaires d’ouverture ou le temps minimum ont changé depuis, sans jamais proposer une fin avant le début.",
-      "La confirmation d’une séance réservée sur le site part de nouveau, et « Envoyer la confirmation » de la fiche d’une séance aussi : les deux échouaient avant l’envoi.",
       "Demande le SDK 2.74.0 de GuestFlow."
     ],
     "1.37.0": [

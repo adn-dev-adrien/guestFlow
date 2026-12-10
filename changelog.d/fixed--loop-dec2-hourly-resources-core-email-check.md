@@ -1,0 +1,1 @@
+- The outside session's e-mail check (save and visitor migration) is the core one: `a@b.c` accepted, `a<b@x.fr` refused.

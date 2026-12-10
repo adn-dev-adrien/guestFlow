@@ -618,7 +618,13 @@ function createPublicSessionService({
       const to = String(order.email || '').trim();
       if (!to || !sentCount(`${MAIL_KIND}:${order.ref}`)) return null;
       const snapshot = live(order);
-      return { to, send: () => deliverCancellation(snapshot, { to }) };
+      // « Renvoyer » reads the order once the booking is gone: the slot the notice cancels is written on it first.
+      const send = () => {
+        db.prepare('UPDATE resource_session_orders SET date = ?, startTime = ?, endTime = ?, people = ? WHERE ref = ?')
+          .run(snapshot.date, snapshot.startTime, snapshot.endTime, snapshot.people, order.ref);
+        return deliverCancellation(snapshot, { to });
+      };
+      return { to, send };
     }
     const use = voucherUseOf(bookingId);
     const owner = use ? resendOwnerOf(VOUCHER_CANCEL_KIND) : null;
