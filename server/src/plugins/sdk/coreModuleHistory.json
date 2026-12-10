@@ -607,6 +607,15 @@
           "validateGuestContacts"
         ]
       }
+    },
+    {
+      "version": "2.71.0",
+      "modules": [],
+      "names": {
+        "sessionMailFacts": [
+          "oneLineAddress"
+        ]
+      }
     }
   ]
 }

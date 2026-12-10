@@ -1,0 +1,1 @@
+- Two texts that named « Réglages » now say « Paramètres › TVA & exercice » (catalogue, sale outside a stay) and « Paramètres › Textes des emails » (last onboarding step).

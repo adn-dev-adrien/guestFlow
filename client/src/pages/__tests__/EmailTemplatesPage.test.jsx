@@ -163,9 +163,9 @@ test('the "Emails à envoyer" card shows the queue when non-empty', async () => 
 test('specs/emails/guest-email-texts-made-simple.md rules 44, 53: every row opens its texts — the operator’s own too — and « ⋯ › Modifier le modèle » opens the editor', async () => {
   const user = userEvent.setup();
   renderPage();
-  await user.click(await screen.findByRole('button', { name: 'Modifier les textes : Préparation du séjour' }));
+  await user.click(await screen.findByRole('button', { name: /^Modifier les textes : Préparation du séjour/ }));
   expect(navigate).toHaveBeenCalledWith('/settings/emails/textes#j7', { state: { from: '/' } });
-  await user.click(screen.getByRole('button', { name: 'Modifier les textes : Bienvenue' }));
+  await user.click(screen.getByRole('button', { name: /^Modifier les textes : Bienvenue/ }));
   expect(navigate).toHaveBeenLastCalledWith('/settings/emails/textes#template-2', { state: { from: '/' } });
   await user.click(screen.getByRole('button', { name: 'Plus d’actions : Bienvenue' }));
   await user.click(screen.getByRole('menuitem', { name: 'Modifier le modèle' }));

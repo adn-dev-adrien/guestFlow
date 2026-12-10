@@ -14,6 +14,8 @@
  * Towels are told by the catalogue's data — an option counting towels per person (`towel*PerPerson` > 0) — never by a search on a word.
  */
 
+const { oneLineAddress } = require('./oneLineAddress');
+
 const FR_DAY = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
 const FR_LONG = new Intl.DateTimeFormat('fr-FR', {
   weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC',
@@ -165,5 +167,5 @@ function sessionMailFacts({
 }
 
 module.exports = {
-  sessionMailFacts, clockLabel, dayLabel, dateLong, moneyText, firstNameOf, pluralOf, lowerFirst,
+  oneLineAddress, sessionMailFacts, clockLabel, dayLabel, dateLong, moneyText, firstNameOf, pluralOf, lowerFirst,
 };

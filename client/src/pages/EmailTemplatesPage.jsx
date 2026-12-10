@@ -17,6 +17,7 @@ import {
 import AddIcon from '@mui/icons-material/Add';
 import MoreHorizIcon from '@mui/icons-material/MoreHoriz';
 import HistoryIcon from '@mui/icons-material/History';
+import { visuallyHidden } from '../utils/visuallyHidden';
 import { useLocation, useNavigate } from 'react-router';
 import FormDialog from '../components/FormDialog';
 import EmailPendingList from '../components/EmailPendingList';
@@ -225,10 +226,12 @@ export default function EmailTemplatesPage() {
     <Stack key={row.id} direction="row" spacing={1} sx={{ alignItems: 'center', px: 2, py: 0.5, opacity: row.enabled ? 1 : 0.6, borderTop: 1, borderColor: 'divider' }}>
       <ButtonBase
         onClick={() => openTexts(row)}
-        aria-label={`Modifier les textes : ${row.displayName}`}
+        aria-labelledby={`email-row-${row.id}-verb email-row-${row.id}-content`}
         sx={{ flex: 1, minWidth: 0, justifyContent: 'flex-start', textAlign: 'left', py: 1, minHeight: 44, borderRadius: 1 }}
       >
-        <Box sx={{ minWidth: 0 }}>
+        {/* The button is named by what it shows, so the « personnalisé » chip, the mode badge and the « Quand » are read out and two rows never sound alike (rule 44). */}
+        <Box component="span" id={`email-row-${row.id}-verb`} sx={visuallyHidden}>Modifier les textes :</Box>
+        <Box id={`email-row-${row.id}-content`} sx={{ minWidth: 0 }}>
           <Stack direction="row" spacing={1} useFlexGap sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
             <Typography sx={{ fontWeight: 600, overflowWrap: 'anywhere' }}>{row.displayName}</Typography>
             {!row.shipped && <Chip label="personnalisé" size="small" variant="outlined" />}

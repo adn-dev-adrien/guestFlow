@@ -26,6 +26,7 @@ function useFacts({
   const en = lang === 'en';
   const core = sdk.coreModule('sessionMailFacts');
   // Rules 3 and 5 of specs/emails/session-confirmation-warm-and-calendar.md — what the voucher includes and what the recipient added are « compris »; the offered drink too.
+  const oneAddress = core.oneLineAddress(address);
   const warm = core.sessionMailFacts({
     lang,
     db,
@@ -60,12 +61,12 @@ function useFacts({
       sessionPeople: people ? (en ? `${people} ${people > 1 ? 'people' : 'person'}` : `${people} personne${people > 1 ? 's' : ''}`) : '',
       sessionIncluded: shown.included.map((line) => `- ${line.qty > 1 ? `${line.qty} × ${line.label}` : line.label}`).join('\n'),
       sessionRecap: lines.join('\n'),
-      companyAddress: String(address || '').replace(/\s*\n\s*/g, ', '),
+      companyAddress: oneAddress,
       companyName,
       ...warm.vars,
       cgvVersion: termsVersion,
     },
-    flags: { hasCompanyAddress: Boolean(address), hasSessionPeople: Boolean(people), ...warm.flags },
+    flags: { hasCompanyAddress: Boolean(oneAddress), hasSessionPeople: Boolean(people), ...warm.flags },
   };
 }
 

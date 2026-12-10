@@ -1,7 +1,7 @@
 {
   "id": "hourly-resources",
   "name": "Ressources à l’heure",
-  "version": "1.34.5",
+  "version": "1.34.6",
   "description": "Louer un équipement par créneau : bain nordique, sauna.",
   "icon": "hot-tub",
   "surfaces": [
@@ -17,12 +17,13 @@
   ],
   "requires": [],
   "guestflow": ">=3.18.0",
-  "sdk": "^2.70.0",
+  "sdk": "^2.71.0",
   "changelog": {
-    "1.34.5": [
+    "1.34.6": [
       "La fiche d’une séance en bain hors séjour vendue sous un temps minimum relevé depuis reste enregistrable (note, client, personnes) ; déplacée un autre jour aux mêmes heures, elle est de nouveau jugée par le minimum.",
       "Sur la fiche d’un séjour, une séance enchaînée à une autre séance du même séjour est bien indiquée « enchaîne », et sa fin peut être allongée (19:15, 20:15…).",
-      "Demande le SDK 2.70.0 de GuestFlow."
+      "Dans le mail de confirmation d’une séance, l’adresse du domaine tient sur une ligne même quand une virgule est déjà saisie en fin de ligne : plus de « , » doublée ni de virgule finale.",
+      "Demande le SDK 2.71.0 de GuestFlow."
     ],
     "1.34.4": [
       "Studio, écran Infos du bain : le lien vers les contacts dit « Modifier dans Paramètres ».",
@@ -128,6 +129,10 @@
       "Le prix des peignoirs d’une séance saisie dans un séjour est celui du logement du séjour.",
       "Demande le SDK 2.56.0 de GuestFlow."
     ],
+    "1.19.1": [
+      "Une séance que le client décale d’une heure au plus dans l’application ne se prend plus pour sa propre voisine : le planning la lit déplacée.",
+      "Demande le SDK 2.53.0 de GuestFlow."
+    ],
     "1.19.0": [
       "La séance hors séjour a une fiche pleine page : elle présente la séance, le client, les participants, les options, la finance et les notes comme la fiche d’un séjour, avec un résumé tarifaire à droite.",
       "Les options de la séance sont celles proposées sur le site, dans leur ordre : activées, elles deviennent des lignes de la vente de la séance, avec leur quantité et « Offrir ».",
@@ -159,10 +164,6 @@
       "Dans la fiche, « Marquer payé » de chaque ligne propose ce qui est dû jusqu’à ce complément compris, l’argent se rangeant dans l’ordre séance, arrivée, fin de séance, même après un changement de participants ou de créneau ; l’aperçu d’une séance déjà arrivée range chaque option dans son complément.",
       "Demande le SDK 2.53.0 de GuestFlow."
     ],
-    "1.19.1": [
-      "Une séance que le client décale d’une heure au plus dans l’application ne se prend plus pour sa propre voisine : le planning la lit déplacée.",
-      "Demande le SDK 2.53.0 de GuestFlow."
-    ],
     "1.18.0": [
       "Les séances réservées hors séjour, sur le site ou dans GuestFlow, apparaissent dans « Nouvelles réservations » de l’accueil pendant 24 h, avec le jour, le créneau, le nombre de personnes et la source ; un clic ouvre le passage.",
       "Demande le SDK 2.52.0 de GuestFlow."
@@ -179,6 +180,10 @@
       "Une séance hors séjour ouvre sa fiche de passage, une séance d’un séjour ouvre la fiche du séjour ; une séance passée est estompée. Sur téléphone, les séances sont mêlées aux séjours dans une seule liste par date.",
       "Si les séances n’ont pas pu être chargées, les séjours restent affichés et un lien « Réessayer » apparaît. La réception voit les séances, sans pouvoir ouvrir celles qui sont hors séjour.",
       "Demande le SDK 2.48.0 de GuestFlow."
+    ],
+    "1.15.1": [
+      "Les cases de date et d’heure gardent leur titre au-dessus de la valeur, et sur Safari le cadre d’une case ne barre plus son titre.",
+      "La règle du tarif de week-end s’affiche sous sa grille sans être coupée par le cadre des cases. Demande le SDK 2.48."
     ],
     "1.15.0": [
       "Un client extérieur lit l’équipement par personne comme une ligne à part, « Personne supplémentaire × N », au prix de l’article, après la séance et avant les options, au lieu de le voir absorbé par le prix de la séance.",
@@ -243,135 +248,29 @@
       "Le devis d’une séance sans date (bon cadeau) nomme la tranche sans horaire fictif : « Jour · 1 h × 50,00 € ».",
       "Compatible avec GuestFlow 4 (SDK 2.33)."
     ],
-    "1.0.0": [
-      "Première version publiée en paquet."
+    "1.10.0": [
+      "Une ressource à l’heure a un prix pour les heures suivantes, réglé séparément pour les clients hébergés et pour les clients extérieurs, en journée et en soirée : par exemple la 1re heure à 70 €, puis 50 € l’heure.",
+      "Vide, le prix des heures suivantes reste celui de la 1re heure : une ressource que personne ne modifie garde exactement ses prix.",
+      "L’heure offerte par le logement ne compte pas comme une heure : la première heure payée d’un client hébergé est au prix de la 1re heure.",
+      "Le pourcentage de dégressivité par rang d’heure est remplacé par ces prix ; un tableau existant est converti en prix pour les heures suivantes au premier démarrage.",
+      "Les tarifs décrits en toutes lettres (catalogue des bons cadeaux, fiche de la ressource) ajoutent « puis X €/h » quand les heures suivantes coûtent autre chose.",
+      "Compatible avec GuestFlow 4 (SDK 2.33)."
     ],
-    "1.0.1": [
-      "Le planning des ressources ne transmet plus à l’accueil les prix, le téléphone ni les notes des clients.",
-      "Le planning des ressources refuse une période de plus de 750 jours."
+    "1.9.0": [
+      "Une ressource peut dégresser selon le rang de l’heure : par exemple la 2ᵉ heure à −10 % et la 3ᵉ et suivantes à −20 %. Le tableau se règle sous les tarifs de la ressource, vide il laisse les prix inchangés.",
+      "Chaque créneau garde le tarif de sa tranche (jour ou soir), puis reçoit la remise de son heure.",
+      "Les conditions générales du bain nordique ont leur propre onglet sous Réglages › Conditions générales : un brouillon prérempli, à relire puis à publier.",
+      "Chaque ressource a son horizon « Réservable jusqu’à » (3 mois par défaut, 1 à 24), à côté de ses horaires d’ouverture : l’appli du séjour n’offre pas de créneau au-delà.",
+      "Le prix d’une séance sans date peut être demandé à GuestFlow pour un client sans séjour : une durée dans la journée ou la soirée, au tarif extérieur de la tranche, avec la remise de chaque heure.",
+      "Une autre extension peut réserver une séance hors séjour pour un client : les créneaux libres suivent les jours, les horaires, la grille, la capacité, les temps de remise en état et l’horizon de la ressource ; un créneau se retient 15 minutes le temps d’un paiement (il bloque le planning, l’appli du séjour et les réservations extérieures, puis se libère tout seul) ; la séance, sa vente et ses paiements s’écrivent ensemble ou pas du tout.",
+      "Le supplément de soirée d’une séance qui déborde sur la soirée et le temps ajouté après des minutes déjà couvertes sont chiffrés par GuestFlow : chaque tranche prend le tarif de sa tranche puis la remise de son heure, le rang des heures continuant.",
+      "La carte du planning d’une séance hors séjour liste toutes les options à préparer et un badge pour ce qui a été réglé d’avance ; l’arrivée montre ces lignes à part, marquées comme réglées d’avance et comptées comme payées, et une option que le client n’a pas prise se marque « non pris » (jamais remboursée).",
+      "Chaque séance hors séjour a sa fiche : le client, la séance, les lignes et ce qui a payé chacune, les paiements et remboursements, les conditions acceptées, l’arrivée ou l’absence, et l’historique de tout ce qui s’est passé, le plus récent en premier.",
+      "Compatible avec GuestFlow 4 (SDK 2.33)."
     ],
-    "1.0.2": [
-      "Ne se charge pas sur GuestFlow 4 tant qu’une version prévue pour lui n’est pas publiée."
-    ],
-    "1.0.3": [
-      "La fenêtre de réservation d’une ressource s’ouvre en plein écran sur un téléphone.",
-      "Sous 1 200 px, « Nouvelle réservation » devient un bouton « + » pour laisser la place au titre et à la semaine.",
-      "Le jour proposé par défaut est celui du calendrier local, même entre minuit et 2 h."
-    ],
-    "1.0.4": [
-      "Créneaux proposés à l’arrivée : plus de créneau de la veille entre minuit et 2 h."
-    ],
-    "1.0.5": [
-      "« Ajouter une séance » propose le premier créneau libre du séjour, à partir de l’heure d’arrivée le premier jour.",
-      "Les créneaux avant l’arrivée et après le départ sont grisés dans le sélecteur de séances."
-    ],
-    "1.0.6": [
-      "Sur téléphone, le titre de la page s’affiche dans la barre du haut."
-    ],
-    "1.0.7": [
-      "L’avertissement avant effacement annonce aussi les temps de chauffe, de maintien en température, la soirée et les tarifs extérieurs que l’effacement remet à zéro."
-    ],
-    "1.1.0": [
-      "Le supplément de soirée du récapitulatif d’arrivée vient du serveur.",
-      "Compatible avec le SDK 2 de GuestFlow."
-    ],
-    "1.2.0": [
-      "Le prix d’une réservation de ressource vient du serveur.",
-      "Le supplément de soirée de l’étape « Planifier » déduit ce que la prestation vendue facture déjà.",
-      "Compatible avec le SDK 2.2 de GuestFlow."
-    ],
-    "1.2.1": [
-      "La recherche des Paramètres trouve Options & ressources par « sauna », « spa » ou « créneaux » tant que le plugin est actif.",
-      "Compatible avec le SDK 2.2 de GuestFlow."
-    ],
-    "1.3.0": [
-      "Les cartes d’Options & ressources montrent le tarif du soir, les tarifs extérieurs, la première heure offerte et les horaires.",
-      "Compatible avec le SDK 2.8 de GuestFlow."
-    ],
-    "1.3.1": [
-      "Textes du planning et du créneau à la forme impersonnelle.",
-      "Compatible avec le SDK 2 de GuestFlow."
-    ],
-    "1.3.2": [
-      "Le planning d’une ressource n’affiche plus une semaine ou une ressource déjà quittée : un créneau pris ne peut plus apparaître libre.",
-      "Compatible avec le SDK 2 de GuestFlow."
-    ],
-    "1.3.3": [
-      "La fenêtre de réservation n’affiche plus les créneaux pris de la date précédente quand on change de jour.",
-      "Compatible avec le SDK 2 de GuestFlow."
-    ],
-    "1.3.4": [
-      "Une réservation de ressource se date entre il y a 5 ans et dans 5 ans, sur un jour réel ; celle déjà enregistrée garde sa date.",
-      "Compatible avec le SDK 2.20 de GuestFlow."
-    ],
-    "1.3.5": [
-      "Une coche de carte planning n’accepte que oui ou non ; un champ de mauvais type reçoit le refus normal, jamais une erreur interne.",
-      "Compatible avec le SDK 2.20 de GuestFlow."
-    ],
-    "1.3.6": [
-      "Les refus (réservation, période, données) se lisent en français.",
-      "Une réservation de ressource refuse une heure, un identifiant ou un texte de mauvaise forme : le bon refus, jamais une erreur interne ni une heure impossible enregistrée.",
-      "Compatible avec le SDK 2.20 de GuestFlow."
-    ],
-    "1.3.7": [
-      "Une réservation de ressource dont l’heure de fin ne suit pas l’heure de début est refusée, sauf l’horaire déjà enregistré.",
-      "Compatible avec le SDK 2.20 de GuestFlow."
-    ],
-    "1.4.0": [
-      "Le prix d’une réservation de ressource se détaille ligne par ligne : jour, soir, offert par le logement, temps offert, TVA.",
-      "Du temps offert par tranches de 15 minutes, sans changer le créneau bloqué au planning.",
-      "Le paiement se fait à la réservation ou à l’arrivée, avec les moyens des fiches et la caisse interne pour les espèces.",
-      "Un sas d’arrivée d’un seul écran pour un client sans séjour : sa séance, le temps offert, le paiement et la facture.",
-      "La facture se crée dans Qonto et se joint au lot CB du jour ; l’adresse de facturation reste facultative.",
-      "Réglage « TVA des ventes hors séjour », 20 % par défaut.",
-      "Compatible avec le SDK 2.25 de GuestFlow."
-    ],
-    "1.4.1": [
-      "Compatible avec GuestFlow 4 (SDK 2.25)."
-    ],
-    "1.4.2": [
-      "Une séance payée ne se supprime plus : retirer d’abord le paiement, depuis la réservation (« Retirer le paiement »), après confirmation.",
-      "La TVA d’une vente hors séjour est figée au paiement : changer le réglage ne modifie plus ni l’export comptable ni la facture d’une séance déjà encaissée.",
-      "Les notes et le client d’une séance payée s’enregistrent même après un changement de tarif ; une facture au tarif changé est refusée avant Qonto.",
-      "Une facture numérotée par Qonto est toujours gardée, même si « marquer payée » échoue ; la tâche horaire réessaie.",
-      "L’adresse d’un client enregistré part sur sa facture ; une facture annulée dans Qonto peut être refaite depuis la réservation.",
-      "L’arrivée se valide le jour de la séance, aussi pour un client qui a payé à la réservation.",
-      "L’avertissement avant effacement dit quelles ventes quittent l’export comptable.",
-      "« Valider l’arrivée » d’un client qui a payé à la réservation ne crée plus de facture Qonto sans qu’on la demande : « Créer la facture » reste le geste explicite.",
-      "Une séance créée dont le paiement a été refusé se déplace sans se gêner elle-même dans le planning.",
-      "Compatible avec GuestFlow 4 (SDK 2.25)."
-    ],
-    "1.5.0": [
-      "L’application clients propose les créneaux libres d’une ressource à l’heure, lus dans ce planning : séances des autres séjours, réservations extérieures, remise en état, chauffe et maintien en température.",
-      "Un créneau d’une commande client en attente de paiement est bloqué dans le planning, le sas et les réservations extérieures.",
-      "Demande le SDK 2.26 de GuestFlow."
-    ],
-    "1.5.1": [
-      "Une séance ne se rattache plus à un séjour par l’API : une demande qui en nomme un est refusée, et une séance déjà rattachée ne prend pas de paiement.",
-      "La pièce jointe d’une facture rejoint le lot CB même quand Qonto refuse « marquer payée » ; ce marquage est retenté 7 jours puis laissé « à payer ».",
-      "Demande le SDK 2.26 de GuestFlow."
-    ],
-    "1.5.2": [
-      "Un client Qonto n’est réutilisé que pour le nom et l’adresse avec lesquels il a été créé : une adresse ajoutée ou corrigée sur la fiche client passe sur la facture suivante.",
-      "Demande le SDK 2.26 de GuestFlow."
-    ],
-    "1.5.3": [
-      "La carte du planning d’une réservation de ressource hors séjour reprend les tailles et l’ordre de la carte d’arrivée.",
-      "Compatible avec le SDK 2.26.0 de GuestFlow."
-    ],
-    "1.6.0": [
-      "La liste « Client enregistré » d’une séance commence par les clients en séjour ou attendus dans les 7 jours suivant la date de la séance, puis les autres clients à venir, puis les clients passés.",
-      "Chaque client y montre son logement et ses dates ; la saisie cherche dans le nom, le prénom, l’email, le téléphone et le logement, sans tenir compte des accents.",
-      "Demande le SDK 2.27 de GuestFlow."
-    ],
-    "1.6.1": [
-      "Le tarif à l’heure est calculé par la famille d’article « hourly » du calcul des prix ; aucun prix ne change.",
-      "La TVA d’une réservation de ressource est calculée par le composant TVA du cœur ; à 20 %, le net et la TVA peuvent bouger d’un centime, le total ne change pas.",
-      "Demande le SDK 2.27 de GuestFlow."
-    ],
-    "1.7.0": [
-      "Sur le planning, un clic sur la carte d’une séance hors séjour ouvre cette réservation dans Calendrier › Ressources.",
-      "Demande le SDK 2.27 de GuestFlow."
+    "1.8.1": [
+      "Aucun changement visible : GuestFlow sait désormais qu'une part d'un paiement peut avoir été reçue d'avance (un bon cadeau), ce que ce module lit sans le compter à part.",
+      "Compatible avec GuestFlow 4 (SDK 2.33)."
     ],
     "1.8.0": [
       "La première heure offerte par le logement est comptée au tarif de jour, comme sur un séjour, même si elle tombe dans la tranche du soir : pour les nouvelles réservations seulement, une réservation déjà enregistrée garde son prix tant qu’on ne déplace pas son créneau ni son logement.",
@@ -426,33 +325,135 @@
       "Arrivée et réservation : le focus reste dans la fenêtre pendant l’enregistrement.",
       "Demande GuestFlow 4.2 (SDK 2.32)."
     ],
-    "1.8.1": [
-      "Aucun changement visible : GuestFlow sait désormais qu'une part d'un paiement peut avoir été reçue d'avance (un bon cadeau), ce que ce module lit sans le compter à part.",
-      "Compatible avec GuestFlow 4 (SDK 2.33)."
+    "1.7.0": [
+      "Sur le planning, un clic sur la carte d’une séance hors séjour ouvre cette réservation dans Calendrier › Ressources.",
+      "Demande le SDK 2.27 de GuestFlow."
     ],
-    "1.9.0": [
-      "Une ressource peut dégresser selon le rang de l’heure : par exemple la 2ᵉ heure à −10 % et la 3ᵉ et suivantes à −20 %. Le tableau se règle sous les tarifs de la ressource, vide il laisse les prix inchangés.",
-      "Chaque créneau garde le tarif de sa tranche (jour ou soir), puis reçoit la remise de son heure.",
-      "Les conditions générales du bain nordique ont leur propre onglet sous Réglages › Conditions générales : un brouillon prérempli, à relire puis à publier.",
-      "Chaque ressource a son horizon « Réservable jusqu’à » (3 mois par défaut, 1 à 24), à côté de ses horaires d’ouverture : l’appli du séjour n’offre pas de créneau au-delà.",
-      "Le prix d’une séance sans date peut être demandé à GuestFlow pour un client sans séjour : une durée dans la journée ou la soirée, au tarif extérieur de la tranche, avec la remise de chaque heure.",
-      "Une autre extension peut réserver une séance hors séjour pour un client : les créneaux libres suivent les jours, les horaires, la grille, la capacité, les temps de remise en état et l’horizon de la ressource ; un créneau se retient 15 minutes le temps d’un paiement (il bloque le planning, l’appli du séjour et les réservations extérieures, puis se libère tout seul) ; la séance, sa vente et ses paiements s’écrivent ensemble ou pas du tout.",
-      "Le supplément de soirée d’une séance qui déborde sur la soirée et le temps ajouté après des minutes déjà couvertes sont chiffrés par GuestFlow : chaque tranche prend le tarif de sa tranche puis la remise de son heure, le rang des heures continuant.",
-      "La carte du planning d’une séance hors séjour liste toutes les options à préparer et un badge pour ce qui a été réglé d’avance ; l’arrivée montre ces lignes à part, marquées comme réglées d’avance et comptées comme payées, et une option que le client n’a pas prise se marque « non pris » (jamais remboursée).",
-      "Chaque séance hors séjour a sa fiche : le client, la séance, les lignes et ce qui a payé chacune, les paiements et remboursements, les conditions acceptées, l’arrivée ou l’absence, et l’historique de tout ce qui s’est passé, le plus récent en premier.",
-      "Compatible avec GuestFlow 4 (SDK 2.33)."
+    "1.6.1": [
+      "Le tarif à l’heure est calculé par la famille d’article « hourly » du calcul des prix ; aucun prix ne change.",
+      "La TVA d’une réservation de ressource est calculée par le composant TVA du cœur ; à 20 %, le net et la TVA peuvent bouger d’un centime, le total ne change pas.",
+      "Demande le SDK 2.27 de GuestFlow."
     ],
-    "1.10.0": [
-      "Une ressource à l’heure a un prix pour les heures suivantes, réglé séparément pour les clients hébergés et pour les clients extérieurs, en journée et en soirée : par exemple la 1re heure à 70 €, puis 50 € l’heure.",
-      "Vide, le prix des heures suivantes reste celui de la 1re heure : une ressource que personne ne modifie garde exactement ses prix.",
-      "L’heure offerte par le logement ne compte pas comme une heure : la première heure payée d’un client hébergé est au prix de la 1re heure.",
-      "Le pourcentage de dégressivité par rang d’heure est remplacé par ces prix ; un tableau existant est converti en prix pour les heures suivantes au premier démarrage.",
-      "Les tarifs décrits en toutes lettres (catalogue des bons cadeaux, fiche de la ressource) ajoutent « puis X €/h » quand les heures suivantes coûtent autre chose.",
-      "Compatible avec GuestFlow 4 (SDK 2.33)."
+    "1.6.0": [
+      "La liste « Client enregistré » d’une séance commence par les clients en séjour ou attendus dans les 7 jours suivant la date de la séance, puis les autres clients à venir, puis les clients passés.",
+      "Chaque client y montre son logement et ses dates ; la saisie cherche dans le nom, le prénom, l’email, le téléphone et le logement, sans tenir compte des accents.",
+      "Demande le SDK 2.27 de GuestFlow."
     ],
-    "1.15.1": [
-      "Les cases de date et d’heure gardent leur titre au-dessus de la valeur, et sur Safari le cadre d’une case ne barre plus son titre.",
-      "La règle du tarif de week-end s’affiche sous sa grille sans être coupée par le cadre des cases. Demande le SDK 2.48."
+    "1.5.3": [
+      "La carte du planning d’une réservation de ressource hors séjour reprend les tailles et l’ordre de la carte d’arrivée.",
+      "Compatible avec le SDK 2.26.0 de GuestFlow."
+    ],
+    "1.5.2": [
+      "Un client Qonto n’est réutilisé que pour le nom et l’adresse avec lesquels il a été créé : une adresse ajoutée ou corrigée sur la fiche client passe sur la facture suivante.",
+      "Demande le SDK 2.26 de GuestFlow."
+    ],
+    "1.5.1": [
+      "Une séance ne se rattache plus à un séjour par l’API : une demande qui en nomme un est refusée, et une séance déjà rattachée ne prend pas de paiement.",
+      "La pièce jointe d’une facture rejoint le lot CB même quand Qonto refuse « marquer payée » ; ce marquage est retenté 7 jours puis laissé « à payer ».",
+      "Demande le SDK 2.26 de GuestFlow."
+    ],
+    "1.5.0": [
+      "L’application clients propose les créneaux libres d’une ressource à l’heure, lus dans ce planning : séances des autres séjours, réservations extérieures, remise en état, chauffe et maintien en température.",
+      "Un créneau d’une commande client en attente de paiement est bloqué dans le planning, le sas et les réservations extérieures.",
+      "Demande le SDK 2.26 de GuestFlow."
+    ],
+    "1.4.2": [
+      "Une séance payée ne se supprime plus : retirer d’abord le paiement, depuis la réservation (« Retirer le paiement »), après confirmation.",
+      "La TVA d’une vente hors séjour est figée au paiement : changer le réglage ne modifie plus ni l’export comptable ni la facture d’une séance déjà encaissée.",
+      "Les notes et le client d’une séance payée s’enregistrent même après un changement de tarif ; une facture au tarif changé est refusée avant Qonto.",
+      "Une facture numérotée par Qonto est toujours gardée, même si « marquer payée » échoue ; la tâche horaire réessaie.",
+      "L’adresse d’un client enregistré part sur sa facture ; une facture annulée dans Qonto peut être refaite depuis la réservation.",
+      "L’arrivée se valide le jour de la séance, aussi pour un client qui a payé à la réservation.",
+      "L’avertissement avant effacement dit quelles ventes quittent l’export comptable.",
+      "« Valider l’arrivée » d’un client qui a payé à la réservation ne crée plus de facture Qonto sans qu’on la demande : « Créer la facture » reste le geste explicite.",
+      "Une séance créée dont le paiement a été refusé se déplace sans se gêner elle-même dans le planning.",
+      "Compatible avec GuestFlow 4 (SDK 2.25)."
+    ],
+    "1.4.1": [
+      "Compatible avec GuestFlow 4 (SDK 2.25)."
+    ],
+    "1.4.0": [
+      "Le prix d’une réservation de ressource se détaille ligne par ligne : jour, soir, offert par le logement, temps offert, TVA.",
+      "Du temps offert par tranches de 15 minutes, sans changer le créneau bloqué au planning.",
+      "Le paiement se fait à la réservation ou à l’arrivée, avec les moyens des fiches et la caisse interne pour les espèces.",
+      "Un sas d’arrivée d’un seul écran pour un client sans séjour : sa séance, le temps offert, le paiement et la facture.",
+      "La facture se crée dans Qonto et se joint au lot CB du jour ; l’adresse de facturation reste facultative.",
+      "Réglage « TVA des ventes hors séjour », 20 % par défaut.",
+      "Compatible avec le SDK 2.25 de GuestFlow."
+    ],
+    "1.3.7": [
+      "Une réservation de ressource dont l’heure de fin ne suit pas l’heure de début est refusée, sauf l’horaire déjà enregistré.",
+      "Compatible avec le SDK 2.20 de GuestFlow."
+    ],
+    "1.3.6": [
+      "Les refus (réservation, période, données) se lisent en français.",
+      "Une réservation de ressource refuse une heure, un identifiant ou un texte de mauvaise forme : le bon refus, jamais une erreur interne ni une heure impossible enregistrée.",
+      "Compatible avec le SDK 2.20 de GuestFlow."
+    ],
+    "1.3.5": [
+      "Une coche de carte planning n’accepte que oui ou non ; un champ de mauvais type reçoit le refus normal, jamais une erreur interne.",
+      "Compatible avec le SDK 2.20 de GuestFlow."
+    ],
+    "1.3.4": [
+      "Une réservation de ressource se date entre il y a 5 ans et dans 5 ans, sur un jour réel ; celle déjà enregistrée garde sa date.",
+      "Compatible avec le SDK 2.20 de GuestFlow."
+    ],
+    "1.3.3": [
+      "La fenêtre de réservation n’affiche plus les créneaux pris de la date précédente quand on change de jour.",
+      "Compatible avec le SDK 2 de GuestFlow."
+    ],
+    "1.3.2": [
+      "Le planning d’une ressource n’affiche plus une semaine ou une ressource déjà quittée : un créneau pris ne peut plus apparaître libre.",
+      "Compatible avec le SDK 2 de GuestFlow."
+    ],
+    "1.3.1": [
+      "Textes du planning et du créneau à la forme impersonnelle.",
+      "Compatible avec le SDK 2 de GuestFlow."
+    ],
+    "1.3.0": [
+      "Les cartes d’Options & ressources montrent le tarif du soir, les tarifs extérieurs, la première heure offerte et les horaires.",
+      "Compatible avec le SDK 2.8 de GuestFlow."
+    ],
+    "1.2.1": [
+      "La recherche des Paramètres trouve Options & ressources par « sauna », « spa » ou « créneaux » tant que le plugin est actif.",
+      "Compatible avec le SDK 2.2 de GuestFlow."
+    ],
+    "1.2.0": [
+      "Le prix d’une réservation de ressource vient du serveur.",
+      "Le supplément de soirée de l’étape « Planifier » déduit ce que la prestation vendue facture déjà.",
+      "Compatible avec le SDK 2.2 de GuestFlow."
+    ],
+    "1.1.0": [
+      "Le supplément de soirée du récapitulatif d’arrivée vient du serveur.",
+      "Compatible avec le SDK 2 de GuestFlow."
+    ],
+    "1.0.7": [
+      "L’avertissement avant effacement annonce aussi les temps de chauffe, de maintien en température, la soirée et les tarifs extérieurs que l’effacement remet à zéro."
+    ],
+    "1.0.6": [
+      "Sur téléphone, le titre de la page s’affiche dans la barre du haut."
+    ],
+    "1.0.5": [
+      "« Ajouter une séance » propose le premier créneau libre du séjour, à partir de l’heure d’arrivée le premier jour.",
+      "Les créneaux avant l’arrivée et après le départ sont grisés dans le sélecteur de séances."
+    ],
+    "1.0.4": [
+      "Créneaux proposés à l’arrivée : plus de créneau de la veille entre minuit et 2 h."
+    ],
+    "1.0.3": [
+      "La fenêtre de réservation d’une ressource s’ouvre en plein écran sur un téléphone.",
+      "Sous 1 200 px, « Nouvelle réservation » devient un bouton « + » pour laisser la place au titre et à la semaine.",
+      "Le jour proposé par défaut est celui du calendrier local, même entre minuit et 2 h."
+    ],
+    "1.0.2": [
+      "Ne se charge pas sur GuestFlow 4 tant qu’une version prévue pour lui n’est pas publiée."
+    ],
+    "1.0.1": [
+      "Le planning des ressources ne transmet plus à l’accueil les prix, le téléphone ni les notes des clients.",
+      "Le planning des ressources refuse une période de plus de 750 jours."
+    ],
+    "1.0.0": [
+      "Première version publiée en paquet."
     ]
   }
 }

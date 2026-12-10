@@ -1271,6 +1271,7 @@
     "dayLabel",
     "firstNameOf",
     "moneyText",
+    "oneLineAddress",
     "sessionMailFacts"
   ]
 }
