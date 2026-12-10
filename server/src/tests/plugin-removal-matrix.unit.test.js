@@ -201,6 +201,7 @@ function pluginsNamedByIdentity(source, ids) {
     const q = quoted(id).source;
     if (new RegExp(`${receiver}\\s*\\.find\\(\\s*\\(?(\\w+)\\)?\\s*=>\\s*\\1\\.id\\s*===?\\s*${q}`).test(code)
       || new RegExp(`\\.find\\(\\s*\\(?(\\w+)\\)?\\s*=>\\s*\\1\\.id\\s*===?\\s*${q}\\s*\\)\\s*[.\\[]`).test(code)
+      || new RegExp(`(?:const|let|var)\\s+\\w+\\s*=\\s*[\\w.]+\\.find\\(\\s*\\(?(\\w+)\\)?\\s*=>\\s*\\1\\.id\\s*===?\\s*${q}\\s*\\)`).test(code)
       || new RegExp(`\\bfindPlugin\\(\\s*${q}`).test(code)
       || new RegExp(`\\bapplyPluginSchema\\(\\s*\\w+\\s*,\\s*${q}`).test(code)) named.add(id);
   });
@@ -273,8 +274,10 @@ test('rule 19: the identity guard sees fake packages, loops, lookups and variabl
   assert.deepEqual(pluginsNamedByIdentity("applyPluginSchema(db, 'neat');", ids), ['neat']);
   assert.deepEqual(pluginsNamedByIdentity("const IDS = ['linen', 'sas'];\nIDS.filter((id) => id !== 'x').forEach(load);\nfunction load(id) {}", ids), []);
   assert.deepEqual(pluginsNamedByIdentity("const IDS = ['linen', 'sas'];\nIDS.filter((id) => id !== 'x').forEach((id) => require(`./x/${id}`));", ids), ['linen', 'sas']);
-  assert.deepEqual(pluginsNamedByIdentity("const items = list.find((i) => i.id === 'linen');", ids), []);
-  assert.deepEqual(pluginsNamedByIdentity("expect(list.find((p) => p.id === 'neat').plan).toBe(1); const x = list.find((p) => p.id === 'sas');", ids), ['neat']);
+  assert.deepEqual(pluginsNamedByIdentity("expect(list.find((p) => p.id === 'neat').plan).toBe(1); body.find((p) => p.id === 'sas');", ids), ['neat']);
+  // 2026-12-10 (loop 2 round 4 suites-ci-e4): a manifest looked up and kept in a variable is read later, so it names the plugin as much as a dereferenced one.
+  assert.deepEqual(pluginsNamedByIdentity("const manifest = manifests.find((m) => m.id === 'neat');\nassert.ok(manifest.surfaces);", ids), ['neat']);
+  assert.deepEqual(pluginsNamedByIdentity("let found = list.find((i) => i.id === 'linen');", ids), ['linen']);
   assert.deepEqual(pluginsNamedByIdentity("const MODULES = require('../plugins');\nMODULES.find((m) => m.id === 'sas'); body.find((p) => p.id === 'neat');", ids), ['sas']);
   assert.deepEqual(dynamicLoadVariables("test('a', { skip: skipWithout(['neat']) }, () => {});\nrequire(`../plugins/${id}`);"), ['id']);
   assert.deepEqual(dynamicLoadVariables("const ID = 'linen';\nrequire(path.join(__dirname, '..', 'plugins', ID, 'x'));"), ['ID']);

@@ -1,0 +1,1 @@
+- **Bath invoice e-mail**: a client stored under a placeholder name (« Bénéficiaire du bon cadeau », « Client séance n° 12 ») is no longer greeted « Bonjour Bénéficiaire » / « Bonjour Client ». Folded into hourly-resources 1.37.2.

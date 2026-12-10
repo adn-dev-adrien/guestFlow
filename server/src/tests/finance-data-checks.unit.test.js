@@ -92,7 +92,7 @@ test('rule 1: an unknown or malformed logement is the dashboard refusal, a malfo
   at(t, '2031-03-10', () => controller.getDataChecks({ query: { fiscalYear: 'abc' } }, res));
   assert.equal(res.statusCode, 200);
   assert.equal(res.body.exercise.key, 2031);
-  assert.equal(res.body.asOf, '2031-03-10');
+  assert.equal(res.body.asOf, '2031-03-10'); // date-literal-ok: the day the clock was pinned to above
 });
 
 test('rule 6: a finished stay we remit for, carrying 0 € while the logement computes a tax, is listed with that tax', (t) => {

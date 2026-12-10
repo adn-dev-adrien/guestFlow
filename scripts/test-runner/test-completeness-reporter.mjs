@@ -12,6 +12,10 @@
  * file at `--test-timeout`, so an 84 s file passed on CI. The tests a file runs at the top level must add up to less than
  * the suite's own `--test-timeout` (60 s server, 180 s control-plane); `GUESTFLOW_TEST_FILE_CAP_MS` overrides it.
  *
+ * The cap is keyed by the module that calls `test()` (`data.file`), so a top-level test declared by a helper would sum the processes
+ * of every file sharing it (loop 2 round 4 suites-ci-e1): it is refused, each file declares its own test — except a SKIPPED test (requirePlugins()
+ * in a removal cell), which adds no time to the cap and is accepted (server-test-isolation rule 29).
+ *
  * Audit R9 M-1: with `--test-force-exit`, CI reported 8 898 tests instead of 8 910 and stayed green, the
  * last 12 of `sas-commit.unit.test.js` never run.
  */
@@ -22,12 +26,13 @@ const capMs = () => {
   return Number(process.env.GUESTFLOW_TEST_FILE_CAP_MS) || (flag ? Number(flag.split('=')[1]) : 0) || 60000;
 };
 
+const isTestFile = (file) => /\.test\.[cm]?js$/.test(file);
 const isFileEntry = (data) => data.name === data.file || data.file.endsWith(path.sep + data.name);
 
 export default async function* completeness(source) {
   const files = new Map();
   const fileOf = (file) => {
-    if (!files.has(file)) files.set(file, { declared: new Map(), reported: new Map(), silent: false, ms: 0 });
+    if (!files.has(file)) files.set(file, { declared: new Map(), reported: new Map(), silent: false, ms: 0, foreign: false });
     return files.get(file);
   };
   const bump = (map, name) => map.set(name, (map.get(name) || 0) + 1);
@@ -41,19 +46,24 @@ export default async function* completeness(source) {
       if (isFileEntry(data)) fileOf(data.file).silent = event.type === 'test:pass';
       else {
         bump(fileOf(data.file).reported, data.name);
+        if (!data.skip && !isTestFile(data.file)) fileOf(data.file).foreign = true;
         fileOf(data.file).ms += Number(data.details?.duration_ms) || 0;
       }
     }
   }
 
   const cap = capMs();
-  for (const [file, { declared, reported, silent, ms }] of files) {
+  for (const [file, { declared, reported, silent, ms, foreign }] of files) {
     const name = path.relative(process.cwd(), file);
     const missing = [];
     let total = 0;
     for (const [test, count] of declared) {
       total += count;
       for (let i = reported.get(test) || 0; i < count; i += 1) missing.push(test);
+    }
+    if (foreign) {
+      process.exitCode = 1;
+      yield `✖ ${name}: a top-level test is declared outside a *.test.js file — the per-file cap keys a test by the module that calls test(), so a helper would add several files' tests up as one; return the body and call test() in each file (server-test-isolation rule 29).\n`;
     }
     if (ms > cap) {
       process.exitCode = 1;

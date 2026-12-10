@@ -8,7 +8,12 @@ const assert = require('node:assert/strict');
 const { dayAt } = require('./inputShapeBaselines');
 const { perFieldSuite, isStayRow, isWholeReservationRow } = require('./inputShapePerField');
 
-const suite = perFieldSuite({ part: (row) => isStayRow(row) && !isWholeReservationRow(row), minRequests: 1000 });
+const perField = perFieldSuite({ part: (row) => isStayRow(row) && !isWholeReservationRow(row), minRequests: 1000 });
+const suite = perField.state;
+
+test.before(perField.before);
+test.after(perField.after);
+test('rule 68 — every baseline is accepted or stops only at the state it names', perField.body);
 
 test('rule 68 — what the fuzz found behind the baselines: each its own refusal', async () => {
   const { app, admin } = suite;

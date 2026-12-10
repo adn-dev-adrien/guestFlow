@@ -47,12 +47,8 @@ function runRequestPurge({ now = Date.now(), db = sdk.coreModule('database'), de
     // Only the client this request created, and only while nothing else names it.
     if (stay && stay.createdClientId && Number(stay.createdClientId) === Number(result.clientId)
       && !namedElsewhere(db, result.clientId)) {
-      const gone = clientsModel.cleanupOrphansByIds([result.clientId]).deletedCount;
-      clientsDeleted += gone;
-      // Rule 17 of specs/resources/outside-booking-client-record.md — a purged client takes his history with him: it names him.
-      if (gone > 0 && !db.prepare('SELECT 1 FROM clients WHERE id = ?').get(Number(result.clientId))) {
-        db.prepare("DELETE FROM client_history WHERE clientId = ?").run(Number(result.clientId));
-      }
+      // The client's history goes with him through the core trigger (rule 17 of specs/resources/outside-booking-client-record.md); this plugin never names the table, which an older core lacks.
+      clientsDeleted += clientsModel.cleanupOrphansByIds([result.clientId]).deletedCount;
     }
   });
   return { deleted, clientsDeleted };
