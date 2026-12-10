@@ -28,7 +28,7 @@
       "Hors connexion, après « Retrouver mon séjour » d’un autre séjour : le lien du premier séjour demande « Réessayer » au lieu d’afficher l’accueil de l’autre.",
       "Un lien en attente que le serveur ne reconnaît plus une fois la connexion revenue est oublié, et l’accueil du séjour déjà ouvert s’affiche.",
       "Une commande de petit déjeuner qui s’ajoute à une ligne existante passe à « Réglée » avec le reste de la note après « Régler ma note » ; une commande passée après ce paiement reste « Sur votre note ».",
-      "Le texte de « Partager » du QR de l’application (séjour et bain) vient du nom de l’établissement saisi dans les réglages.",
+      "Le texte de « Partager » du QR de l’application (séjour et bain) vient du nom de l’établissement (champ « Nom de l’application » du Studio).",
       "Demande le SDK 2.74.0 de GuestFlow."
     ],
     "1.24.1": [
@@ -36,7 +36,7 @@
       "« Mon bain », Commandes : une commande réglée sur place et retirée parce que rien n’a été enregistré n’apparaît plus comme « Annulée ».",
       "Studio, Domotique : un connecteur coupé dit « Le connecteur Sowel n’est pas actif. » sans répéter la page, que le lien à côté nomme déjà.",
       "Studio, Livret du bain : l’explication de la section (pages de la bibliothèque partagées avec les logements) s’affiche de nouveau.",
-      "Réglages, Établissement : le téléphone et le WhatsApp d’un contact doivent être un numéro (chiffres, espaces et + . - ( ) /) ; un texte libre est refusé.",
+      "Paramètres › Établissement : le téléphone et le WhatsApp d’un contact doivent être un numéro (chiffres, espaces et + . - ( ) /) ; un texte libre est refusé.",
       "Hors connexion : un lien de séjour que l’appareil n’a jamais ouvert garde « Réessayer » au lieu d’afficher l’accueil d’un autre séjour ; de nouveau en ligne, ce lien est ouvert avant la lecture de l’accueil.",
       "Une commande ne répète plus l’heure de livraison (la phrase au-dessus de la carte suffit) ni « Paiement par carte en attente ».",
       "Après « Régler ma note », toutes les commandes de la note passent à « Réglée », quel que soit le moment de leur commande.",
