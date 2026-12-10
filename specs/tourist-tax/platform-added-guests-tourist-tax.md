@@ -239,6 +239,9 @@ is declared to the commune. The accommodation no longer pays for it.
     the report). A record of another sold party or another brut is not this sale's and is replaced. A stay with no record (saved before this rule, party already moved) reads the figure as before.
     A party that SHRANK in adults and whose solde is unpaid expects at the payout the tax the platform sold (680,48 for the reversing percentage case), exactly as its paid twin reads it from the
     captured solde (`soldeHeldAsBox`); a party that grew keeps reading the live party (rule 7). Test: `tourist-tax-sold-party-shrunk.unit.test.js`.
+35. **Marking the solde paid after the party shrank does not change the figure read** _(round 4 loop 2 third pass, tourist-tax-e8, Adrien, 2026-12-10; completes rule 34)_. The platform's box a shrunk party
+    expects is the frozen SOLD tax whether the solde is unpaid or paid: the payment captures the LIVE tax (32,52 / 4,80), which the platform never reverses. The reopened fiche's preview and the
+    stored row therefore read the same figure (accounting-books rule 24). Test: `tourist-tax-sold-party-shrunk.unit.test.js` (shrink unpaid → mark paid → preview == stored, percentage and per person).
 
 **Edge cases:**
 - iCal import with 1 default adult, composition set to 4, then the brut → paid = 4, no added tax.

@@ -2490,7 +2490,7 @@ db.prepare("UPDATE repair_amounts SET label = 'Plomb manquant' WHERE repairKey =
   // `platformPaidAdults`; this is the sold party the guests added afterwards are compared with. A brut-less save never wipes it.
   if (!rcols.includes('touristTaxSoldAdults')) db.exec('ALTER TABLE reservations ADD COLUMN touristTaxSoldAdults INTEGER');
   if (!rcols.includes('touristTaxSoldOccupants')) db.exec('ALTER TABLE reservations ADD COLUMN touristTaxSoldOccupants INTEGER');
-  // specs/tourist-tax/platform-added-guests-tourist-tax.md rule 33 (round 4 second pass, tourist-tax-e8) — the tax of the party the platform SOLD, frozen on the base
+  // specs/tourist-tax/platform-added-guests-tourist-tax.md rule 34 (round 4 second pass, tourist-tax-e8) — the tax of the party the platform SOLD, frozen on the base
   // it was sold on (JSON `{ total, adults, occupants, brut }`), refreshed by every save that still holds the sold party and read once the party moved.
   if (!rcols.includes('touristTaxSoldParty')) db.exec('ALTER TABLE reservations ADD COLUMN touristTaxSoldParty TEXT');
   require('./utils/touristTaxModeSnapshot').runModeSnapshotMigration(db);
