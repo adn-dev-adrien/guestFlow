@@ -77,8 +77,10 @@ function create({ accountPlan }) {
       if (vat > 0) vatByRate.set(rate, (vatByRate.get(rate) || 0) + vat);
     }
     const vats = [...vatByRate.entries()].map(([rate, amount]) => ({ rate, amount: round2(amount) }));
+    // Rule 13ter — a tax that fell after it was collected is booked on the complement as a debit of the tax account.
     const taxes = taxTtc > 0 ? [{ amount: taxTtc }] : [];
-    absorbResidue([...revenue, ...vats, ...taxes], grossDebitTtc);
+    const taxFall = taxTtc < 0 ? [{ amount: taxTtc }] : [];
+    absorbResidue([...revenue, ...vats, ...taxes, ...taxFall], grossDebitTtc);
 
     const commissions = [];
     if (commission && commission.ttc > 0) {
@@ -99,6 +101,7 @@ function create({ accountPlan }) {
       ...revenue.map(revenueOf),
       ...vats.map((v) => vatOf(v, 'credit')),
       ...taxes.map((t) => line('touristTax', 'credit', t.amount)),
+      ...taxFall.map((t) => line('touristTax', 'debit', -t.amount)),
     ];
   }
 

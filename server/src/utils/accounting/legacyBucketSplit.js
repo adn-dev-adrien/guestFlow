@@ -30,7 +30,10 @@ function soldeCaptureMatches(row, perLineData) {
   return Math.abs(round2(captured) - round2(nz(row.balanceAmount))) <= CONTRIB_RESIDUE_TOLERANCE_TTC;
 }
 
-function computeTaxTtcForKind(row, kind, taxRoutedToComplement, encaissementTtc, soldeFrozen = false) {
+// `allowFall` (accounting-books-the-money-collected rule 13ter): the tax of the complement is SIGNED. What the stay's tax fell below what the paid
+// solde (or an earlier part) collected is booked there as a debit of the tax account, so that Σ of the stay equals the tax declared; the readers
+// that only SHARE a settlement over the kinds (storedSummary, legacyAllocations) keep the clamp at 0.
+function computeTaxTtcForKind(row, kind, taxRoutedToComplement, encaissementTtc, soldeFrozen = false, allowFall = false) {
   const total = round2(nz(row.touristTaxTotal));
   const cap = Number(encaissementTtc) > 0 ? Number(encaissementTtc) : total;
   if (taxRoutedToComplement) {
@@ -40,7 +43,8 @@ function computeTaxTtcForKind(row, kind, taxRoutedToComplement, encaissementTtc,
     if (kind !== 'complement') return 0;
     const inDeposit = nz(row.touristTaxAcompteContribTtc);
     const inBalance = nz(row.touristTaxSoldeContribTtc);
-    return round2(Math.min(Math.max(0, total - inDeposit - inBalance), cap));
+    const rest = round2(total - inDeposit - inBalance);
+    return allowFall && rest < 0 ? rest : round2(Math.min(Math.max(0, rest), cap));
   }
   // specs/tourist-tax/tourist-tax-on-solde.md — when the tax rides the pre-arrival schedule it is booked
   // ENTIRELY on the SOLDE, never the acompte. We force this regardless of the stored per-bucket
@@ -64,7 +68,8 @@ function computeTaxTtcForKind(row, kind, taxRoutedToComplement, encaissementTtc,
     return round2(Math.min(frozenInSolde != null ? frozenInSolde : Math.max(0, total - added), cap));
   }
   if (kind === 'complement') {
-    return round2(Math.min(frozenInSolde != null ? Math.max(0, total - frozenInSolde) : added, cap));
+    const rest = frozenInSolde != null ? round2(total - frozenInSolde) : added;
+    return allowFall && rest < 0 ? rest : round2(Math.min(Math.max(0, rest), cap));
   }
   return 0;
 }

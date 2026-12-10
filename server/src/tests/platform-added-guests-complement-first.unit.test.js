@@ -7,7 +7,7 @@ process.env.DB_PATH = ':memory:';
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { PLATFORM, PCT, NO_ACOMPTE, C, fiche, put, pay, rowOf, preview, ficheOf, r2 } = require('./touristTaxLoopFixture');
+const { PLATFORM, PCT, NO_ACOMPTE, C, fiche, put, pay, rowOf, preview, ficheOf, reportOf, r2 } = require('./touristTaxLoopFixture');
 
 async function afterComplement(propertyId, platform, change) {
   const stay = fiche(propertyId, platform, { adults: 2, platformGrossAmount: 650 });
@@ -49,4 +49,5 @@ test('d6 — remitting platform, percentage, +2 children: the platform\'s estima
   const quote = await preview(stay);
   assert.equal(quote.touristTaxPlatformEstimate, 32.52, 'after the complement: unchanged');
   assert.equal(r2(quote.touristTaxPlatformAmount), 32.52);
+  assert.equal(reportOf(stay.id).platform, 32.52, 'the report\'s platform row and the CSV column read the same figure');
 });

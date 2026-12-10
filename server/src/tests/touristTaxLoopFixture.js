@@ -26,6 +26,22 @@ function ficheOf(id) {
   return res.body;
 }
 
+/** What the monthly report says of one stay a year after its last night: our rows and the platform's. */
+function reportOf(id) {
+  const { mock } = require('node:test');
+  const report = require('../models/touristTaxReportModel');
+  const row = db.prepare('SELECT * FROM reservations WHERE id = ?').get(id);
+  const last = new Date(new Date(`${row.endDate}T12:00:00Z`).getTime() - 86400000).toISOString().slice(0, 10);
+  const month = last.slice(0, 7);
+  mock.timers.enable({ apis: ['Date'], now: new Date(`${Number(month.slice(0, 4)) + 1}-${month.slice(5)}-15T12:00:00`).getTime() });
+  try {
+    const rep = report.getReport({ period: 'month', month });
+    const mine = rep.data.stays.filter((stay) => stay.reservationId === id);
+    const sum = (by) => r2(mine.filter((stay) => stay.remittedBy === by).reduce((total, stay) => total + stay.taxAmount, 0));
+    return { us: sum('us'), platform: sum('platform') };
+  } finally { mock.timers.reset(); }
+}
+
 const r2 = (value) => Math.round(Number(value || 0) * 100) / 100;
 
-module.exports = { ...money, PCT, preview, ficheOf, r2 };
+module.exports = { ...money, PCT, preview, ficheOf, reportOf, r2 };

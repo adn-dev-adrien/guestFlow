@@ -47,10 +47,13 @@ function soldeFrozenTax(row, lines) {
 function complementTaxCents(db, row, lines, amountCents) {
   const total = cents(row.touristTaxTotal);
   if (taxRidesTheComplement(db, row)) {
-    return Math.min(Math.max(0, total - cents(row.touristTaxAcompteContribTtc) - cents(row.touristTaxSoldeContribTtc)), amountCents);
+    const rest = total - cents(row.touristTaxAcompteContribTtc) - cents(row.touristTaxSoldeContribTtc);
+    return rest < 0 ? rest : Math.min(rest, amountCents);
   }
   const frozen = soldeFrozenTax(row, lines);
-  return Math.min(frozen != null ? Math.max(0, total - frozen) : cents(row.touristTaxAddedGuestsAmount), amountCents);
+  // Rule 13ter — the tax that fell below what the paid solde collected is a negative part: the complement books the fall on 46710000.
+  const rest = frozen != null ? total - frozen : cents(row.touristTaxAddedGuestsAmount);
+  return rest < 0 ? rest : Math.min(rest, amountCents);
 }
 
 // What each line is collected for here, in cents: its total less the share sold during the stay (the flat end-of-stay
