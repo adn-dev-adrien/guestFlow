@@ -34,11 +34,12 @@ function createDisplay({ db, model }) {
     return out;
   }
 
-  // Rule 19 — one entry per occupied property: its people and its stored share of the tax.
+  // Rule 19 — one entry per occupied property: its people and its stored share of the tax; rule 19bis — `declared`: what its tick told (cents, people, the complement row's own tick), null when never ticked or ticked before it was kept.
   function touristTaxSplit(reservationId) {
     const stored = model.stored(reservationId);
     if (!stored) return null;
     const ticks = model.ticks(reservationId);
+    const kept = model.declaredRows(reservationId);
     const rows = stored.properties.filter((p) => p.occupied).map((p) => ({
       propertyId: p.propertyId,
       propertyName: propertyName(p.propertyId),
@@ -48,6 +49,7 @@ function createDisplay({ db, model }) {
       babies: p.babies,
       share: p.touristTax,
       declaredAt: ticks.get(p.propertyId) || null,
+      declared: kept.get(p.propertyId) || null,
     }));
     return rows.length ? rows : null;
   }
@@ -84,7 +86,7 @@ function createDisplay({ db, model }) {
     return defaultTimesOf(included.length ? included : known).checkInTime;
   }
 
-  const markDeclared = (reservationId, propertyId, declared) => model.setDeclared(reservationId, propertyId, declared);
+  const markDeclared = (reservationId, propertyId, declared, options) => model.setDeclared(reservationId, propertyId, declared, options);
 
   return {
     displayOf, touristTaxSplit, markDeclared, cautionOf, defaultCheckInOf,

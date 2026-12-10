@@ -1,7 +1,7 @@
 {
   "id": "domain-privatization",
   "name": "Privatisation du domaine",
-  "version": "1.6.11",
+  "version": "1.6.12",
   "description": "Un devis et une réservation pour tout le domaine : chaque logement et chaque ressource sont fermés aux autres pendant l’événement.",
   "icon": "domain",
   "surfaces": [
@@ -15,6 +15,11 @@
   "guestflow": ">=3.18.0",
   "sdk": "^2.70.0",
   "changelog": {
+    "1.6.12": [
+      "Sur un séjour de plusieurs logements, une ligne de taxe de séjour cochée « Déclaré » garde ce qui a été déclaré quand la taxe change ensuite ; la hausse encaissée depuis devient une ligne « Complément de taxe de séjour » par logement, à cocher et rappelée.",
+      "Une remise en euros ancienne sur les nuits ou sur tout le séjour baisse aussi la taxe de séjour au pourcentage du séjour, comme sur chaque fiche prise seule.",
+      "Demande le SDK 2.70.0 de GuestFlow."
+    ],
     "1.6.11": [
       "Un séjour de plusieurs logements enregistré avant la règle sur un canal de plateforme n’est plus annoncé comme « dates déjà prises » : seule sa conversion manuelle le refuse, avec le bon message ; un lien payé la convertit.",
       "Avec un prix négocié inférieur aux suppléments voyageurs, l’assurance annulation « % du séjour » par logement redonne celle du séjour entier.",

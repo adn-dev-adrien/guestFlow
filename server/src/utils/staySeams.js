@@ -112,7 +112,7 @@ function persist(reservationId, body, quote, tx) {
   if (hooks) hooks.persist(Number(reservationId), body, quote, tx);
 }
 
-// `(reservationId) → [{ propertyId, propertyName, adults, children, teens, babies, share }] | null`
+// `(reservationId) → [{ propertyId, propertyName, adults, children, teens, babies, share, declaredAt, declared }] | null` — `declared` = what the tick told: `{ shareCents, adults, children, babies, told, addedAt }`.
 function touristTaxSplitOf(reservationId) {
   const record = liveRecord('touristTaxSplit');
   if (!record) return null;
@@ -120,11 +120,11 @@ function touristTaxSplitOf(reservationId) {
   return Array.isArray(rows) && rows.length ? rows : null;
 }
 
-// « Déclaré » of one property row of a split stay, kept by the plugin: → the stamp now stored (null when unticked), or undefined when no plugin keeps it.
-function markSplitDeclared(reservationId, propertyId, declared) {
+// « Déclaré » of one property row of a split stay, kept by the plugin (`options.added`: its complement row's own tick, `options.toldCents`): → the stamp now stored (null when unticked), or undefined when no plugin keeps it.
+function markSplitDeclared(reservationId, propertyId, declared, options = {}) {
   const record = liveRecord('touristTaxSplitMark');
   if (!record) return undefined;
-  return record.touristTaxSplitMark(Number(reservationId), Number(propertyId), Boolean(declared)) || null;
+  return record.touristTaxSplitMark(Number(reservationId), Number(propertyId), Boolean(declared), options) || null;
 }
 
 // → null | { status, code, error, details } — the plugin's refusal of a devis conversion.
