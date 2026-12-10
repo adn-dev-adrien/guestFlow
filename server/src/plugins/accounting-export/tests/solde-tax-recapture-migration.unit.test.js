@@ -63,6 +63,7 @@ test('e1 catch-up — a solde whose contribs still match (no brut typed) is not 
 
 test('e1 catch-up — a stay with a settled fall is not touched', async () => {
   const stay = await preInstallStay(PLATFORM.ownReversed, true);
+  // date-literal-ok: a settled-fall day, never compared with today
   db.prepare('INSERT INTO tourist_tax_fall_entries (reservationId, entryDate, amountCents) VALUES (?, ?, ?)').run(stay.id, '2026-12-01', 240);
   assert.deepEqual(runSoldeTaxRecaptureMigration(db).migrated, []);
 });

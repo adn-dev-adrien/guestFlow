@@ -83,7 +83,7 @@ for (const [label, propertyId] of [['percentage', PCT], ['per person', NO_ACOMPT
   });
 }
 
-// Fourth pass (round 4, rule 34 of the same spec) — the party RESTORED to the sold one after the solde was paid on the shrunk party: the paid solde never
+// Fourth pass (round 4, specs/tourist-tax/platform-added-guests-tourist-tax.md rule 36) — the party RESTORED to the sold one after the solde was paid on the shrunk party: the paid solde never
 // moves (accounting-books rules 20 and 25), the platform's box stays the tax SOLD (4,80 / 30,48 / 7,20), and the gap to the captured contribs is the dated rise.
 const { entry, entriesOf } = require('./journalFixture');
 
