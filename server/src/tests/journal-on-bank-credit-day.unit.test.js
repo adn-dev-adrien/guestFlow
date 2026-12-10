@@ -54,6 +54,7 @@ const mine = (entries, saleId) => entries.filter((e) => e.standaloneKey && e.sta
 const NOV = { month: 11, year: 2026 };
 const DEC = { month: 12, year: 2026 };
 
+// specs/accounting/journal-on-bank-credit-day.md rules 1, 2, 7
 test('1 — paid at 23:30 on the last day of the month, credited at 07:00 on the 1st: December, the 01/12, with its invoice number; not in November', () => {
   const { saleId, linkId } = paidSession({ paidDate: '2026-11-30' }); // date-literal-ok — fixture day of the scenario, never compared with today
   invoice(saleId, 'F-2026-020');
@@ -67,6 +68,7 @@ test('1 — paid at 23:30 on the last day of the month, credited at 07:00 on the
   assert.equal(monthWindow(DEC).windowFrom, '2026-11-01'); // date-literal-ok — fixture day of the scenario, never compared with today
 });
 
+// specs/accounting/journal-on-bank-credit-day.md rule 5
 test('2 — the same payment not yet reconciled: dated on the expected payout day, the Paris day after the payment', () => {
   const { saleId, linkId } = paidSession({ paidDate: '2026-11-30' }); // date-literal-ok — fixture day of the scenario, never compared with today
   linkRow(saleId, linkId, '2026-11-30T22:30:00.000Z'); // date-literal-ok — fixture day of the scenario, never compared with today
@@ -75,6 +77,7 @@ test('2 — the same payment not yet reconciled: dated on the expected payout da
   assert.deepEqual(mine(journalEntries(NOV, modelOf(db)), saleId), []);
 });
 
+// specs/accounting/journal-on-bank-credit-day.md rules 3, 5
 test('2 — a link paid on Mollie (a stored split) is not expected the next day: it keeps its payment day', () => {
   const { saleId, linkId } = paidSession({ paidDate: '2026-11-20' }); // date-literal-ok — fixture day of the scenario, never compared with today
   linkRow(saleId, linkId, '2026-11-20T10:00:00.000Z'); // date-literal-ok — fixture day of the scenario, never compared with today
@@ -82,12 +85,14 @@ test('2 — a link paid on Mollie (a stored split) is not expected the next day:
   assert.deepEqual(mine(journalEntries(NOV, modelOf(db)), saleId).map((e) => e.paidDate), ['2026-11-20']); // date-literal-ok — fixture day of the scenario, never compared with today
 });
 
+// specs/accounting/journal-on-bank-credit-day.md rule 11
 test('3 — paid at 00:30 Paris on the 1st (23:30Z the 30th): the payment day is the 01/12, never the UTC 30/11', () => {
   assert.equal(parisDayOf('2026-11-30T23:30:00.000Z'), '2026-12-01'); // date-literal-ok — fixture day of the scenario, never compared with today
   const { saleId } = paidSession({ paidAt: '2026-11-30T23:30:00.000Z' }); // date-literal-ok — fixture day of the scenario, never compared with today
   assert.equal(payment(saleId).paidAt, '2026-12-01'); // date-literal-ok — fixture day of the scenario, never compared with today
 });
 
+// specs/accounting/journal-on-bank-credit-day.md rules 1, 2, 7
 test('4 — a stay balance marked paid on 28/11 and credited on 02/12 is a December entry, on the 02/12', () => {
   const bank = new Database(':memory:');
   bank.exec(BANK_SQL);
@@ -103,6 +108,7 @@ test('4 — a stay balance marked paid on 28/11 and credited on 02/12 is a Decem
   assert.deepEqual(journalEntries(NOV, model), []);
 });
 
+// specs/accounting/journal-on-bank-credit-day.md rule 1
 test('4 — several credits on one receipt: the latest wins; a credit earlier than the payment day moves nothing', () => {
   const bank = new Database(':memory:');
   bank.exec(BANK_SQL);
@@ -116,6 +122,7 @@ test('4 — several credits on one receipt: the latest wins; a credit earlier th
   assert.deepEqual(place([split, early], NOV, bank).map((e) => [e.reservationId, e.paidDate]), [[8, '2026-11-28']]); // date-literal-ok — fixture day of the scenario, never compared with today
 });
 
+// specs/accounting/journal-on-bank-credit-day.md rule 3
 test('5 — a receipt split by Mollie keeps the payment day: only its #immediat / #retenue lines exist, none is read', () => {
   const bank = new Database(':memory:');
   bank.exec(BANK_SQL);
@@ -126,6 +133,7 @@ test('5 — a receipt split by Mollie keeps the payment day: only its #immediat 
   assert.deepEqual(place([entry], DEC, bank), []);
 });
 
+// specs/accounting/journal-on-bank-credit-day.md rule 6
 test('6 — paid on 31/10 and credited on 02/11: October is not rewritten, the entry stays in October', () => {
   const bank = new Database(':memory:');
   bank.exec(BANK_SQL);
@@ -137,6 +145,7 @@ test('6 — paid on 31/10 and credited on 02/11: October is not rewritten, the e
   assert.deepEqual(place([entry], october, bank), [entry], 'its credit, on the 02/11, moves nothing');
 });
 
+// specs/accounting/journal-on-bank-credit-day.md rule 4
 test('rule 4 — a mid-stay complement and an avoir are not tied to a credit: they keep their day; a settlement discount follows its settlement', () => {
   const bank = new Database(':memory:');
   bank.exec(BANK_SQL);
@@ -155,6 +164,7 @@ test('rule 4 — a mid-stay complement and an avoir are not tied to a credit: th
   assert.deepEqual(place(settlement, NOV, bank), [], 'the discount never stays behind in November while its sale left');
 });
 
+// specs/accounting/journal-on-bank-credit-day.md rule 5
 test('rule 5 — a « full » link not yet reconciled pays the deposit and the balance on one credit: both move to the next day, together', () => {
   const bank = new Database(':memory:');
   bank.exec(BANK_SQL);
@@ -168,6 +178,7 @@ test('rule 5 — a « full » link not yet reconciled pays the deposit and the b
   assert.deepEqual(place(both, DEC, bank).map((e) => [e.kind, e.paidDate]), [['deposit', '2026-12-01'], ['balance', '2026-12-01']]); // date-literal-ok — fixture day of the scenario, never compared with today
 });
 
+// specs/accounting/journal-on-bank-credit-day.md rule 7
 test('rule 7 — a credit so late its month no longer reads the payment day: the entry keeps its payment day rather than leave every month', () => {
   const bank = new Database(':memory:');
   bank.exec(BANK_SQL);
@@ -179,6 +190,7 @@ test('rule 7 — a credit so late its month no longer reads the payment day: the
   assert.deepEqual(place([entry], { month: 2, year: 2027 }, bank), []);
 });
 
+// specs/accounting/journal-on-bank-credit-day.md rule 10
 test('8 — a session sold on the website: « Pièce » is the booking\'s live invoice number, empty once the invoice is cancelled', () => {
   const { saleId } = paidSession({ paidDate: '2026-12-03' }); // date-literal-ok — fixture day of the scenario, never compared with today
   db.prepare('INSERT INTO resource_bookings (id, invoiceNumber, qontoInvoiceId, invoiceCancelledAt) VALUES (4001, ?, ?, NULL)').run('F-2026-019', 'qonto-1');
@@ -192,6 +204,7 @@ test('8 — a session sold on the website: « Pièce » is the booking\'s live i
   assert.equal(mine(journalEntries(DEC, modelOf(db)), saleId)[0].piece, 'F-OWN', 'a number on the document itself wins');
 });
 
+// specs/accounting/journal-on-bank-credit-day.md rules 6, 7
 test('the window: a month before November is read as it always was; later months look back 62 days, never before 2026-11-01', () => { // date-literal-ok — fixture day of the scenario, never compared with today
   assert.deepEqual(monthWindow({ month: 9, year: 2026 }), { from: '2026-09-01', nextMonth: '2026-10-01', windowFrom: '2026-09-01' }); // date-literal-ok — fixture day of the scenario, never compared with today
   assert.equal(monthWindow(NOV).windowFrom, '2026-11-01'); // date-literal-ok — fixture day of the scenario, never compared with today
@@ -199,6 +212,7 @@ test('the window: a month before November is read as it always was; later months
   assert.equal(monthWindow({ month: 12, year: 2027 }).nextMonth, '2028-01-01'); // date-literal-ok — fixture day of the scenario, never compared with today
 });
 
+// specs/accounting/journal-on-bank-credit-day.md rules 1, 2, 7, 8
 test('4, 8 — through the accounting model: the widened read finds a balance paid on 28/11, credited on 02/12, and its VAT is the one November would have booked', { skip: skipWithout(['accounting-export']) }, () => {
   const { create: createAccountingModel } = require('../plugins/accounting-export/accountingModel');
   const propertyId = Number(db.prepare("INSERT INTO properties (name) VALUES ('Gîte du test')").run().lastInsertRowid);

@@ -71,6 +71,7 @@ the Qonto statement, with the invoice number beside it.
 8. **The VAT cut keeps the payment day.** The frozen cut (`receiptCutOf`) and the VAT rate are chosen on the payment day,
    before the date substitution; only the booking day moves.
 9. **The invoice keeps its date** (30/11 for F-2026-020): the issue date stays the payment day.
+   > **Sans test** — this change does not touch the invoice issuers; their issue date (the payment day) is pinned by the invoicing suites.
 10. **`Pièce` for a session sold on the website** (fixes bug 1): a standalone sale whose own `invoiceNumber` is empty
     and whose origin is a resource booking (`originRef = resource-booking:<id>`) carries that booking's live (not
     cancelled) invoice number. The core reads it without requiring the plugin.
