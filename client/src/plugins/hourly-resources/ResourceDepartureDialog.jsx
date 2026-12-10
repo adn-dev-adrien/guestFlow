@@ -211,7 +211,8 @@ export default function ResourceDepartureDialog({
       disabled={markOnly || (dirty && (quote.pending || amountsUnknown || !quoteReady))}
       actionLabel={TEXTS.linkAction}
       waitingNote={TEXTS.linkWaiting}
-      onMint={(email) => linkAction(() => api.mintVisitPaymentLink(booking.id, email ? { email } : {}), { write: true })}
+      emailTypable={false}
+      onMint={() => linkAction(() => api.mintVisitPaymentLink(booking.id), { write: true })}
       onSendEmail={(openLink) => linkAction(() => api.emailVisitPaymentLink(booking.id, openLink.id))}
       onWithdraw={(openLink) => linkAction(() => api.withdrawVisitPaymentLink(booking.id, openLink.id))}
     />

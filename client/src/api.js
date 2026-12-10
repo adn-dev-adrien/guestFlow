@@ -266,6 +266,8 @@ const api = {
     return request(`/clients/directory${suffix}`);
   },
   getClient: (id) => request(`/clients/${id}`),
+  // specs/resources/outside-booking-client-record.md rule 18 — `{ entries }` newest first, rows built by the server.
+  getClientHistory: (id) => request(`/clients/${id}/history`),
   // specs/clients/clients.md rule 12 — the existing client a record being typed would duplicate ({ client: null } if none).
   findDuplicateClient: ({ email = '', phone = '' } = {}) => {
     const params = new URLSearchParams();
@@ -481,7 +483,7 @@ const api = {
   } = {}) => request(`/suggested-articles/catalogue?${new URLSearchParams({
     customerContext, q, ...(context ? { context } : {}), ...(all ? { all: '1' } : {}),
   })}`),
-  issueResourceBookingInvoice: (id, body = {}) => request(`/resource-bookings/${id}/invoice`, { method: 'POST', body }),
+  issueResourceBookingInvoice: (id) => request(`/resource-bookings/${id}/invoice`, { method: 'POST', body: {} }),
   attachResourceBookingInvoice: (id, body = {}) => request(`/resource-bookings/${id}/invoice/attach`, { method: 'POST', body }),
 
   // Reservations
