@@ -11,6 +11,7 @@ const {
 } = require('./journalFixture');
 
 const TAX = '46710000';
+const EARLIER = '2026-11-20'; // date-literal-ok: an earlier day, never compared with today
 const taxBooked = (id) => r2(entriesOf(id).reduce((sum, e) => sum + e.lines.filter((l) => l.compte === TAX)
   .reduce((s, l) => s + Number(l.credit || 0) - Number(l.debit || 0), 0), 0));
 const falls = (id) => db.prepare('SELECT entryDate, amountCents FROM tourist_tax_fall_entries WHERE reservationId = ? ORDER BY id').all(id);
@@ -40,7 +41,7 @@ test('e5 — an entry of an earlier day is never rewritten: today\'s change is a
   const stay = fiche(NO_ACOMPTE, 'direct', { adults: 3 });
   pay(stay.id, S);
   await put(stay, { adults: 2 });
-  db.prepare("UPDATE tourist_tax_fall_entries SET entryDate = '2026-11-20' WHERE reservationId = ?").run(stay.id);
+  db.prepare("UPDATE tourist_tax_fall_entries SET entryDate = ? WHERE reservationId = ?").run(EARLIER, stay.id);
   await put(stay, { adults: 3 });
-  assert.deepEqual(falls(stay.id), [{ entryDate: '2026-11-20', amountCents: 240 }, { entryDate: TODAY, amountCents: -240 }]);
+  assert.deepEqual(falls(stay.id), [{ entryDate: EARLIER, amountCents: 240 }, { entryDate: TODAY, amountCents: -240 }]);
 });
