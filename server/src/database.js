@@ -2079,7 +2079,9 @@ db.prepare(`
   const ran = db.prepare('SELECT 1 FROM migrations WHERE name = ?').get(migrationName);
   if (!ran) {
     const tx = db.transaction(() => {
-      const { changes } = db.prepare("UPDATE email_templates SET sendMode = 'manual', updatedAt = datetime('now') WHERE stableKey IN ('session_cancellation_notice', 'guest_app_link', 'outside_invoice') AND sendMode = 'auto'").run();
+      // The three operator-act templates (guest-app gating §5: the plugin's key is never written in this file; the list has no import, so no boot cycle).
+      const operatorActKeys = require('./utils/emailTemplateLocks').OPERATOR_ACT_TEMPLATE_KEYS;
+      const { changes } = db.prepare(`UPDATE email_templates SET sendMode = 'manual', updatedAt = datetime('now') WHERE stableKey IN (${operatorActKeys.map(() => '?').join(', ')}) AND sendMode = 'auto'`).run(...operatorActKeys);
       db.prepare('INSERT INTO migrations (name) VALUES (?)').run(migrationName);
       console.log(`[migration:operator-act-templates-manual] ${changes}`);
     });
