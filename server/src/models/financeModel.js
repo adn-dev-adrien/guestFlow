@@ -37,7 +37,7 @@ const vatRegimeModel = require('./vatRegimeModel');
 const { bookingDayOf } = require('../utils/vatRegime');
 const { touristTaxInTotal } = require('../utils/stayTouristTaxInTotal');
 const { touristTaxSplitOf, markSplitDeclared } = require('../utils/staySeams');
-const { touristTaxModeOf } = require('../utils/platformTaxMode');
+const { touristTaxModeOf, modeRowOfSnapshot } = require('../utils/platformTaxMode');
 
 // specs/payments/reservation-refunds.md rules 30-31 — the nights a refunded tax frees, read from the refunded AMOUNT:
 // the quantities stored on the refund lines are rounded (unit price to the cent, quantity to 4 decimals), so a full
@@ -242,7 +242,9 @@ function createFinanceModel(database) {
   // A platform stay with a brut carries its added guests on rows of their own (rule 12): the tick's row is kept for the other stays.
   const declaredRowOf = (stored) => {
     if (!hasDeclaredRowColumn || !stored.touristTaxDeclaredRow || Number(stored.touristTaxAddedGuestsAmount || 0) > 0) return null;
-    if (stored.platformPaidAdults != null && touristTaxModeOf(database, stored.platform) !== 'owner') return null;
+    // D-L2-9 — the mode the tax was collected under, not today's.
+    const mode = modeRowOfSnapshot(stored.touristTaxModeSnapshot) ? stored.touristTaxModeSnapshot : touristTaxModeOf(database, stored.platform);
+    if (stored.platformPaidAdults != null && mode !== 'owner') return null;
     try { const snap = JSON.parse(stored.touristTaxDeclaredRow); return snap && Number.isFinite(Number(snap.gross)) ? snap : null; } catch { return null; }
   };
   const hasOwnAddedGuestsRow = (stored) => {
@@ -1154,17 +1156,25 @@ function createFinanceModel(database) {
 
       // specs/tourist-tax/tourist-tax-declared-checkbox.md rule 11 (D-L2-8) — a stay ticked « Déclarée » whose tax moved afterwards (a party
       // correction, « Recalculer ») keeps the row it declared; what was collected since is a row of its own, like the added guests' one.
+      // Round 3 (verifier pass 1, item 4) — « collected since » is a complement (or the end-of-stay one) paid on or after the tick day: a complement paid BEFORE the
+      // change proves nothing about the difference (owner mode, tax forced to the complement), which waits for its own collection like a direct stay's.
+      const changeCollectedDay = `(CASE
+          WHEN r.endOfStayComplementPaid = 1 AND COALESCE(DATE(r.endOfStayComplementPaidDate), DATE(r.endDate, '-1 day')) >= DATE(r.touristTaxDeclaredAt)
+            THEN COALESCE(DATE(r.endOfStayComplementPaidDate), DATE(r.endDate, '-1 day'))
+          WHEN r.complementPaid = 1 AND COALESCE(DATE(r.complementPaidDate), DATE(r.endDate, '-1 day')) >= DATE(r.touristTaxDeclaredAt)
+            THEN COALESCE(DATE(r.complementPaidDate), DATE(r.endDate, '-1 day'))
+        END)`;
       const changedRows = !hasDeclaredRowColumn ? [] : database.prepare(`
         ${selectRows}
         WHERE r.kind = 'reservation'
           ${onlyStay}
           AND r.touristTaxDeclaredAt IS NOT NULL
           AND r.touristTaxDeclaredRow IS NOT NULL
-          AND r.complementPaid = 1
           AND COALESCE(r.touristTaxAddedGuestsAmount, 0) = 0
           AND ${WE_REMIT}
-          AND MAX(DATE(r.endDate, '-1 day'), COALESCE(DATE(r.complementPaidDate), DATE(r.endDate, '-1 day'))) >= ?
-          AND MAX(DATE(r.endDate, '-1 day'), COALESCE(DATE(r.complementPaidDate), DATE(r.endDate, '-1 day'))) < ?
+          AND ${changeCollectedDay} IS NOT NULL
+          AND MAX(DATE(r.endDate, '-1 day'), ${changeCollectedDay}) >= ?
+          AND MAX(DATE(r.endDate, '-1 day'), ${changeCollectedDay}) < ?
         ORDER BY p.name, r.startDate, c.lastName, c.firstName
       `).all(start, endExclusive);
 

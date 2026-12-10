@@ -93,3 +93,48 @@ test('d4 — tax forced to the complement: the same, declared 4,80 then +1 adult
   assert.equal(rows.find((row) => !row.addedGuestsRow).taxAmount, 4.8);
   assert.equal(rows.find((row) => row.addedGuestsRow).taxAmount, 2.4);
 });
+
+// Verifier pass 1, item 4 — « collected since » is a complement paid on or after the tick: one paid BEFORE the change proves nothing about the difference.
+async function declaredThenUncollected(propertyId, change, { platform = 'direct', extra = {} } = {}) {
+  db.prepare('UPDATE properties SET touristTaxPerDayPerPerson = 1.2, touristTaxPercentage = 5 WHERE id IN (?, ?)').run(NO_ACOMPTE, PCT);
+  const stay = fiche(propertyId, platform, { adults: 2, ...extra });
+  pay(stay.id, S);
+  if (Number(rowOf(stay.id).complementAmount) > 0) pay(stay.id, C);
+  assert.equal(declare(stay).ok, true);
+  db.prepare("UPDATE reservations SET touristTaxDeclaredAt = '2026-12-20 10:00:00' WHERE id = ?").run(stay.id);
+  await put(stay, change);
+  return stay;
+}
+
+for (const [label, platform, extra] of [
+  ['owner-mode platform', PLATFORM.owner, { platformGrossAmount: 650 }],
+  ['tax forced to the complement', 'direct', { touristTaxInComplement: true }],
+]) {
+  test(`d4 — ${label}: +1 adult after the tick, the difference not collected yet is neither listed nor reminded; collected, it is`, async () => {
+    const stay = await declaredThenUncollected(NO_ACOMPTE, { adults: 3 }, { platform, extra });
+    assert.equal(rowOf(stay.id).touristTaxTotal, 7.2);
+    assert.equal(rowsOf(stay).filter((row) => row.addedGuestsRow).length, 0, 'nothing collected since the tick');
+    const dueBefore = dueOf(stay);
+    const open = rowOf(stay.id);
+    if (Number(open.complementAmount) > 0 && !open.complementPaid) {
+      pay(stay.id, C);
+      db.prepare("UPDATE reservations SET complementPaidDate = '2026-12-25' WHERE id = ?").run(stay.id);
+    } else {
+      db.prepare("UPDATE reservations SET endOfStayComplementPaid = 1, endOfStayComplementPaidDate = '2026-12-25' WHERE id = ?").run(stay.id);
+    }
+    assert.equal(rowsOf(stay).find((row) => row.addedGuestsRow).taxAmount, 2.4);
+    assert.notDeepEqual(dueOf(stay), dueBefore, 'collected: the reminder counts it');
+  });
+}
+
+test('d4 + d5 — a platform switched to « platform remits » after the stay was collected: the kept row still reads the mode it was collected under', async () => {
+  const stay = await declaredThen(NO_ACOMPTE, { adults: 3 }, { platform: PLATFORM.owner, extra: { platformGrossAmount: 650 } });
+  db.prepare('UPDATE platforms SET collectsTouristTax = 1, touristTaxRemittedByPlatform = 1 WHERE name = ?').run(PLATFORM.owner);
+  try {
+    const rows = rowsOf(stay);
+    assert.equal(rows.find((row) => !row.addedGuestsRow).taxAmount, 4.8, 'the declared row is kept');
+    assert.equal(rows.find((row) => row.addedGuestsRow).taxAmount, 2.4);
+  } finally {
+    db.prepare('UPDATE platforms SET collectsTouristTax = 0, touristTaxRemittedByPlatform = 0 WHERE name = ?').run(PLATFORM.owner);
+  }
+});

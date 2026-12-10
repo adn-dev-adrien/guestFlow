@@ -298,7 +298,10 @@ options and resources appear once, at their real amount, only when they were rea
     smaller, the rest is revenue). A complement already collected keeps its entry (rule 16): the fall is then booked on the end-of-stay entry
     (`taxFallAtEndOfStay`: the stay's tax less what the paid solde's contribs and the collected complement's split hold). Σ 46710000 of the stay
     equals `touristTaxTotal`; a month already exported is never rewritten, the delta goes on the NEXT entry. A fall that surfaces as a trop-perçu keeps
-    its path (refund line « Taxe de séjour » debiting 46710000). Tests: `plugins/accounting-export/tests/tourist-tax-fall-after-collection`
+    its path (refund line « Taxe de séjour » debiting 46710000), and the fall the next entry books is NET of it (verifier pass 1: a fall already refunded
+    is never booked twice: `refundsModel.touristTaxGivenBack`, `taxRefundedTtc` on the row, `complementPaidSplit.taxRefundedCents`; test
+    `tourist-tax-fall-refund-first`). A fall with NO later entry (a platform stay whose solde is paid and no complement or end-of-stay sum follows) stays
+    unbooked until the owner decides its entry (open question of the round). Tests: `plugins/accounting-export/tests/tourist-tax-fall-after-collection`
     (direct percentage 30,00 → 20,04, per person 7,20 → 4,80, owner mode 32,52 → 21,64, forced to the complement 30 → 20,04, reversing platform with the
     withheld box 34,16 → 22,76).
 20. **A paid solde that follows the platform's statement keeps the tax it collected** _(tourist-tax-d2 and accounting-export-d1, 2026-12-10)_.

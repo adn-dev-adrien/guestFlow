@@ -77,7 +77,9 @@ Two problems surface in real use:
     moment). When the stay's tax moves afterwards (a party correction, « Recalculer la taxe ») the declared row stays as it was, never the new amount, and
     what was collected since is a row of its own, « Complément de taxe de séjour » (the added-guests row of platform-added-guests-tourist-tax rule 12,
     its own tick and reminder), for the stays we remit: direct, owner mode, tax forced to the complement. A tax that fell shows no negative row. A stay
-    ticked before this column reads as it always did. Test: `tourist-tax-declared-change`.
+    ticked before this column reads as it always did. The difference is listed once COLLECTED: a complement (or the end-of-stay one) paid on or after the
+    tick day; a complement paid before the change proves nothing (owner mode, tax forced to the complement). The kept row reads the mode snapshot the tax
+    was collected under (D-L2-9), never the platform's live mode. Test: `tourist-tax-declared-change`.
 
 **Edge cases:**
 - Re-ticking an already-declared reservation changes nothing: its first date stands. Corrected on
