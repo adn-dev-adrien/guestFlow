@@ -1,4 +1,4 @@
-// specs/tech/express-5-upgrade.md rule 12 (control-plane sweep, loop 2 round 4 suites-ci-e8) — every file the console sends by path goes through `{ root }`:
+// specs/tech/express-5-upgrade.md rule 13 (control-plane sweep, loop 2 round 4 suites-ci-e8; reads rule 12) — every file the console sends by path goes through `{ root }`:
 // Express 5 refuses an absolute path with a dot segment, so a console installed (or keeping its data) under a hidden folder answered 404 on the
 // customer's export download, the plugin registry an instance reads and the console page itself.
 const test = require('node:test');
@@ -25,7 +25,7 @@ async function serve(app, fn) {
   try { await fn(`http://127.0.0.1:${server.address().port}`); } finally { await closeServer(server); }
 }
 
-test('the customer downloads an export archive kept under a hidden folder, under its plain name', async () => {
+test('rule 13 — the customer downloads an export archive kept under a hidden folder, under its plain name', async () => {
   const { base, dir } = hidden();
   const file = path.join(dir, 'aulnes-2026-12-10-0123456789ab.tar.gz');
   fs.writeFileSync(file, 'ARCHIVE');
@@ -41,7 +41,7 @@ test('the customer downloads an export archive kept under a hidden folder, under
   } finally { fs.rmSync(base, { recursive: true, force: true }); }
 });
 
-test('the registry serves its index, signature and packages from a data folder under a hidden folder', async () => {
+test('rule 13 — the registry serves its index, signature and packages from a data folder under a hidden folder', async () => {
   const { base, dir } = hidden();
   fs.writeFileSync(path.join(dir, 'index.json'), '{"plugins":[]}');
   fs.writeFileSync(path.join(dir, 'index.json.sig'), 'SIG');
@@ -60,7 +60,7 @@ test('the registry serves its index, signature and packages from a data folder u
   } finally { fs.rmSync(base, { recursive: true, force: true }); }
 });
 
-test('the console page is served from a client build under a hidden folder', async () => {
+test('rule 13 — the console page is served from a client build under a hidden folder', async () => {
   const { base, dir } = hidden();
   fs.writeFileSync(path.join(dir, 'index.html'), '<title>Console</title>');
   const h = makeContext();

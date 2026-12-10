@@ -1,1 +1,1 @@
-- **The confirmation of a bath booked on the website is sent again**, and so is « Envoyer la confirmation » of a session fiche: the session service was given an offer without `sessionOf`, so both failed with a TypeError before sending (regression of #1276). Hourly-resources 1.36.1; one wired server test.
+- **The confirmation of a bath booked on the website is sent again**: the session service was given an offer without `sessionOf`, so the send failed with a TypeError (regression of #1276). Hourly-resources 1.36.1; one wired server test.

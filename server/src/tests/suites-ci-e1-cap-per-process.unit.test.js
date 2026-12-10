@@ -1,4 +1,4 @@
-// specs/tech/server-test-isolation.md rule 27 (amended 2026-12-10, loop 2 round 4 suites-ci-e1) — the per-file cap keys a test by the
+// specs/tech/server-test-isolation.md rule 29 (added 2026-12-10, loop 2 round 4 suites-ci-e1; reads rule 27) — the per-file cap keys a test by the
 // file whose process runs it. The reporter only sees the module that calls `test()`, so a helper declaring the same test for four files
 // summed four processes into one « file » (inputShapePerField.js: 16 red cells of the nightly removal matrix). A top-level test declared
 // outside a *.test.js file is refused, and the four per-field files each declare their own.
@@ -28,7 +28,7 @@ function run(files, capMs) {
   }
 }
 
-test('rule 27: two files of 0.4 s sharing one helper that returns the body stay under a 0.6 s cap', () => {
+test('rule 29: two files of 0.4 s sharing one helper that returns the body stay under a 0.6 s cap', () => {
   const helper = `exports.body = () => async () => { await ${SLEEP(400)}; };`;
   const spec = "const test = require('node:test');\nconst { body } = require('./helper');\ntest('shared body', body());\n";
   const res = run({ 'helper.js': helper, 'a.test.js': spec, 'b.test.js': spec }, 600);
@@ -36,7 +36,7 @@ test('rule 27: two files of 0.4 s sharing one helper that returns the body stay 
   assert.doesNotMatch(res.stderr, /per-file cap/);
 });
 
-test('rule 27: a top-level test declared by a helper outside a *.test.js file fails the run and names the helper', () => {
+test('rule 29: a top-level test declared by a helper outside a *.test.js file fails the run and names the helper', () => {
   const helper = `const test = require('node:test');\nexports.declare = () => test('declared in a helper', () => {});`;
   const spec = "require('./helper').declare();\n";
   const res = run({ 'helper.js': helper, 'a.test.js': spec }, 5000);
@@ -44,10 +44,10 @@ test('rule 27: a top-level test declared by a helper outside a *.test.js file fa
   assert.match(res.stderr, /helper\.js: a top-level test is declared outside a \*\.test\.js file/);
 });
 
-test('rule 27: the four per-field files declare their own test and the helper declares none', () => {
+test('rule 29: the four per-field files declare their own test and the helper declares none', () => {
   const helper = fs.readFileSync(path.join(__dirname, 'inputShapePerField.js'), 'utf8');
   assert.doesNotMatch(helper, /^\s*test\('/m, 'inputShapePerField.js declares no test');
   for (const name of ['input-shape-per-field', 'input-shape-per-field-others', 'input-shape-per-field-reservation-a', 'input-shape-per-field-reservation-b']) {
-    assert.match(fs.readFileSync(path.join(__dirname, `${name}.unit.test.js`), 'utf8'), /^test\('rule 68 — every baseline/m, name);
+    assert.match(fs.readFileSync(path.join(__dirname, `${name}.unit.test.js`), 'utf8'), /^test\('[^']*every baseline is accepted/m, name);
   }
 });

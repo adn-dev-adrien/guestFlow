@@ -436,6 +436,10 @@ including the ones added later.
 - Two plugins removed at once → not a matrix cell (16 × 15 cells); the bare suite already proves
   « all removed », rule 14 proves the chained case.
 
+32. **A manifest looked up and kept in a variable is a use of the plugin** (added 2026-12-10, loop 2 round 4 suites-ci-e4; widens rule 19). `plugin-surfaces-wording` read the domain-privatization manifest as `const manifest = manifests.find((m) => m.id === 'domain-privatization')` and dereferenced it two lines later: with the plugin removed it threw, the one real red of the nightly removal matrix, and rule 19 only saw a lookup dereferenced on the spot. The identity guard now names a plugin by any `const|let|var x = <list>.find((m) => m.id === '<id>')`, and that test is `{ skip: skipWithout(['domain-privatization']) }`.
+   > **Tests** — `suites-ci-e4-privatization-surfaces-guard.unit.test.js`, `plugin-removal-matrix.unit.test.js` (rule 19 self-test).
+
+
 ---
 
 ## 4. Architecture

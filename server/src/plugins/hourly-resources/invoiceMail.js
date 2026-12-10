@@ -5,6 +5,7 @@
 
 const sdk = require('../sdk');
 const { frDate } = require('./sessionFacts');
+const { isPlaceholderName } = require('./clientNames');
 
 const KIND = 'bath-invoice';
 
@@ -27,7 +28,8 @@ function createInvoiceMail({
       cancelled: Boolean(raw.invoiceCancelledAt),
       number: raw.invoiceNumber,
       amountCents: Math.round(Number(raw.invoiceTotal || 0) * 100),
-      firstName: (order && order.firstName) || (client && client.firstName) || fullName.split(/\s+/)[0] || '',
+      // A stored placeholder name (clientNames.isPlaceholderName) greets nobody.
+      firstName: (order && order.firstName) || (client && client.firstName) || (isPlaceholderName(fullName) ? '' : fullName.split(/\s+/)[0]) || '',
       to: (order && order.email) || (document && document.document.customerEmail) || (client && client.email) || '',
       lang: order && order.language === 'en' ? 'en' : 'fr',
       saleLabel: (lang) => (lang === 'en' ? `${resourceName} session on ${frDate(raw.date)}` : `${resourceName} du ${frDate(raw.date)}`),

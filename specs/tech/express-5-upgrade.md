@@ -94,6 +94,7 @@ routes, mêmes codes de statut, mêmes charges utiles, mêmes sessions.
     senders, not only the client page: `utils/sendRooted.js` (`res.sendFile` / `res.download` with `{ root: dirname }`) serves the client
     index, the dynamic favicon and the property documents, so an install or data folder under a hidden directory answers 200, not 404.
     A new sender of an absolute path uses it. Test: `tests/hidden-folder-senders.unit.test.js`.
+13. **Added 2026-12-10 (loop 2 round 4, suites-ci-e8) — the control-plane sends through `{ root }` too.** The console is its own package and keeps its own `utils/sendRooted.js` (same contract as the server's): the console page (`app.js`), the registry's index, signature and packages (`routes/registry.js`) and the customer's export download (`routes/exports.js`) used `res.sendFile` / `res.download` on absolute paths, so a console installed (or keeping `CP_DATA_DIR`) under a hidden folder answered 404 on all three and its suite was red there. Test: `control-plane/server/src/tests/hidden-folder-senders.unit.test.js`.
 
 ---
 

@@ -1,1 +1,0 @@
-- Guest-app changelog: the Domotique « Paramètres › Plugins » clause is no longer announced twice (1.23.8 line dropped, 1.23.10 keeps it).

@@ -1,4 +1,4 @@
-// specs/e2e/e2e-smoke.md rule 25 and specs/resources/outside-booking-client-record.md rules 1, 3, 7, 9 (loop 2 round 4 suites-ci-e5, e6) — the checks of the
+// specs/tech/e2e-playwright-smoke-suite.md rule 26 (loop 2 round 4 suites-ci-e5) and, for the client half, specs/tech/server-test-isolation.md rule 32 (suites-ci-e6) — the checks of the
 // outside-booking fiche that must never be swallowed or read before they are drawn. Both files are read, not run: the E2E needs a browser, and the
 // client flake only shows under load.
 const test = require('node:test');
@@ -9,7 +9,7 @@ const path = require('path');
 const ROOT = path.join(__dirname, '..', '..', '..');
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 
-test('e2e rule 25: the new-client check types an address of its own per run and its last check is asserted, never swallowed', () => {
+test('e2e-playwright-smoke-suite rule 26: the new-client check types an address of its own per run and its last check is asserted, never swallowed', () => {
   const spec = read('e2e/specs/planning/outside-booking-fiche.spec.js');
   assert.doesNotMatch(spec, /client\.nouveau@example\.test/, 'a fixed address opens « Client existant » on a kept DB');
   assert.match(spec, /client\.nouveau\.\$\{TAG\}@example\.test/);
@@ -18,7 +18,7 @@ test('e2e rule 25: the new-client check types an address of its own per run and 
   assert.doesNotMatch(spec, /if \(created\)/, 'the last check always runs');
 });
 
-test('client-record rule 1: the fiche is opened only once its client card is drawn', () => {
+test('server-test-isolation rule 32: the fiche is opened only once its client card is drawn', () => {
   const source = read('client/src/plugins/hourly-resources/__tests__/OutsideBookingPage.client-record.test.jsx');
   const opened = source.slice(source.indexOf('async function opened'), source.indexOf('\n}\n', source.indexOf('async function opened')));
   assert.match(opened, /findByRole\('button', \{ name: 'Changer le client' \}/);

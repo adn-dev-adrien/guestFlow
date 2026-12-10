@@ -1,4 +1,4 @@
-// specs/tech/server-test-isolation.md rule 28 — a test's HTTP server listens on 127.0.0.1, never on every interface (loop 2 round 3 suites-ci-d3).
+// specs/tech/server-test-isolation.md rules 28 and 31 — a test's HTTP server listens on 127.0.0.1, never on every interface (loop 2 round 3 suites-ci-d3).
 // On macOS a wildcard listener on port P and another process's 127.0.0.1:P coexist, and `fetch('http://127.0.0.1:P')` reaches the other one (a 404 in a
 // concurrent run). Linux CI refuses that double bind, so only local runs flaked. `listenLocal.js` is the helper.
 const test = require('node:test');
@@ -38,14 +38,14 @@ function wildcardListens(source) {
   return found;
 }
 
-test('rule 28: no test file of the core, of a plugin or of the control-plane binds a server on port 0 without a host', () => {
+test('rule 31: no test file of the core, of a plugin or of the control-plane binds a server on port 0 without a host', () => {
   const files = dirsWithTests().flatMap(jsFiles);
   assert.ok(files.length > 400, `${files.length} files read`);
   const offenders = files.filter((f) => wildcardListens(fs.readFileSync(f, 'utf8')).length).map((f) => path.relative(path.join(SERVER, '..', '..'), f));
   assert.deepEqual(offenders, [], 'listen(0, …) binds every interface: pass \'127.0.0.1\' or use listenLocal');
 });
 
-test('rule 28: the reader sees every spelling of a listener on a free port', () => {
+test('rule 31: the reader sees every spelling of a listener on a free port', () => {
   assert.equal(wildcardListens('app.listen(0, () => resolve());').length, 1);
   assert.equal(wildcardListens('app.listen(0, onReady);').length, 1);
   assert.equal(wildcardListens("const s = app.listen(0);\ns.once('listening', go);").length, 1);
