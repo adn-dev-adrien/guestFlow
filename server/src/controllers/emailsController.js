@@ -76,6 +76,7 @@ const LINK_AT_SEND = "(lien de paiement créé à l'envoi)";
 const VALID_UNTIL_AT_SEND = "(36 h après l'envoi)";
 // The request templates print their link outside any condition: without a link they are not sent.
 const LINK_REQUIRED = new Set(['deposit_request', 'balance_request', 'full_request']);
+const APP_LINK_UNAVAILABLE = { error: 'LINK_REFUSED', message: 'Ce séjour n’a pas de lien Mon séjour : l’e-mail n’est pas envoyé.' };
 const LINK_MISSING = { error: 'PAYMENT_LINK_MISSING', message: "Le lien de paiement manque dans le texte : l'e-mail n'est pas envoyé." };
 const PLACEHOLDER_LEFT = { error: 'PAYMENT_LINK_PLACEHOLDER', message: "Lien de paiement indisponible : l'e-mail n'est pas envoyé." };
 // Rule 35 — the acompte reminder of a stay whose nights another stay took is refused, and the guest told instead.
@@ -286,9 +287,15 @@ function buildController({ database, templatesModel, logModel, settingsModel, em
       context.flags.hasPaymentLinkValidUntil = Boolean(validUntil);
     }
 
+    // specs/guest-app/guest-app-link-email.md rule 6 — the link of this very stay is the one the guest-app hands to the e-mails; a stay without one cannot send it, and only the
+    // Modèles draft (`extra.sample`) shows a made-up address, never a send.
+    let appLinkRefusal = null;
     if (template.stableKey === 'guest_app_link') {
       const { stayOccasion } = require('../utils/guestAppLinkMail');
-      context.vars.appUrl = 'https://sejour.example.com/s/AbCdEfGhIjKlMnOpQrStUv';
+      const own = context.flags.hasStayApp ? String(context.vars.stayAppUrl || '') : '';
+      if (own) context.vars.appUrl = own;
+      else if (extra.sample) context.vars.appUrl = 'https://sejour.example.com/s/AbCdEfGhIjKlMnOpQrStUv';
+      else appLinkRefusal = APP_LINK_UNAVAILABLE;
       context.vars.appOccasion = stayOccasion(graph.reservation.startDate, graph.reservation.endDate, useLang);
     }
 
@@ -339,7 +346,7 @@ function buildController({ database, templatesModel, logModel, settingsModel, em
       langFromRequest: template.stableKey === SITE_QUOTE_KEY && !lang,
       // specs/emails/email-language-fr-en.md rule 9 — shown, never sent.
       englishMissing: englishMissing(template, useLang),
-      refusal: (refusal || receiptRefusal || siteQuoteRefusal) ? { error: (refusal || receiptRefusal || siteQuoteRefusal).error, message: (refusal || receiptRefusal || siteQuoteRefusal).message } : null,
+      refusal: (refusal || receiptRefusal || siteQuoteRefusal || appLinkRefusal) ? { error: (refusal || receiptRefusal || siteQuoteRefusal || appLinkRefusal).error, message: (refusal || receiptRefusal || siteQuoteRefusal || appLinkRefusal).message } : null,
       occurrenceKey: installmentRef ? installmentRef.occurrenceKey : '',
       installmentId: installmentRef ? installmentRef.id : null,
       // Rule 8 — the PDF the send attaches, named; its bytes are built at the send.
@@ -499,6 +506,7 @@ function buildController({ database, templatesModel, logModel, settingsModel, em
     } : (quoteOverrides || {});
     const result = buildPreview(Number(reservationId), Number(templateId), sentOverrides, lang, { occurrenceKey, paymentLink, atSend: true });
     if (result.error) return res.status(result.status).json({ error: result.error, message: result.message });
+    if (result.template.stableKey === 'guest_app_link' && result.refusal) return res.status(409).json({ error: result.refusal.error, message: result.refusal.message });
     // Hard guard: a placeholder of the preview never reaches a guest.
     if (hasPlaceholder(result.subject) || hasPlaceholder(result.body)) return res.status(409).json(PLACEHOLDER_LEFT);
     const sentKey = result.occurrenceKey;
