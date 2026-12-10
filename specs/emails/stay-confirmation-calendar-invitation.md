@@ -1,6 +1,6 @@
 # Calendar invitations — stay confirmation, and cancellation for stays and sessions
 
-**Status:** Approved
+**Status:** Implemented
 **Date:** 2026-12-10
 **Mock-up:** `docs/specs/2026-12-10-stay-confirmation-calendar-invitation.html`
 **Amends:** [session-confirmation-warm-and-calendar.md](session-confirmation-warm-and-calendar.md) rules 8–12 (the ICS builder becomes a shared core; the session's invitation is unchanged) and §8 (cancellation now sent) · [outside-stay-email-log.md](outside-stay-email-log.md) (one more outside-stay mail kind)
@@ -201,4 +201,21 @@ No open question left.
 
 ## 10. Implementation progress
 
-Not started.
+Implemented 2026-12-10 on `feature/stay-confirmation-calendar-invitation`. SDK **2.73.0** (`ctx.mail.sentCount`, `invitation.cancel` / `confirmationMailKey` on `sendTemplate`); plugins **hourly-resources 1.36.0**, **gift-vouchers 1.22.0** (`sdk ^2.73.0`).
+
+| Layer | Done |
+|---|---|
+| utils | `calendarInvitation.js` (generic builder), `sessionInvitation.js` (delegates, `cancel` mode), `stayInvitation.js` (`buildStayInvitation`, `stayCalendarPartFor`), `guestEmailHtml.js` (`icalEvent`), `guestEmailSequenceRunner.js`, `reservationEmailSender.js`, `emailsController.js` (the part rides on every confirmation / notice send) |
+| models | `emailLogModel.sentCountFor(templateId, reservationId)` |
+| templates | `session_cancellation_notice` (registry, `PLUGIN_OF_TEMPLATE` both plugins, `OUTSIDE_STAY_TEMPLATE_KEYS`, chips, « À la suppression de la séance », sample) |
+| SDK | `createContext.js`: `sendTemplate` cancel, `mail.sentCount` |
+| plugins | hourly-resources: `publicSessionService.cancellationOf` / `resendCancellation`, `controller.remove` (`notifyClient`) and `cancellationMail` on the booking payload, `session-cancellation` resend; gift-vouchers: `useService.sendCancellation`, `voucher-use-cancellation` resend |
+| client | `OutsideBookingPage.jsx` (box in the `ConfirmDialog` details, warning toast), `api.deleteResourceBooking(id, { notifyClient })` |
+
+**Tests:** server `calendar-invitation` 11, `stay-invitation` 15, `stay-invitation-send-paths` 12, `session-cancellation-invitation` 5, `session-cancellation-template` 5; plugins `hourly-resources/tests/session-cancellation-mail` 11, `gift-vouchers/tests/gift-voucher-session-cancellation-mail` 4; client `OutsideBookingPage.cancellation-mail` 6. `session-invitation.unit.test.js` (22) passes unchanged.
+
+**Deviations from the plan above:**
+- `stayCalendarPartFor` also takes `logModel` (and optional `to`, `fromAddress`, `now`): the history count is read through the model the caller already holds. It never throws: a calendar that cannot be built is logged and the mail leaves without it.
+- `cancellationMail` rides on `withReady` (every booking payload, hence the fiche the page reads), not on `GET /:id` alone.
+- A « Mon bain » use is handed to its plugin through a second resend kind (`voucher-use-cancellation`) called in-process with `{ mailKey, to, slot }` (the slot read before the deletion), instead of a new hook.
+- « Renvoyer » of a cancellation rebuilds from the order (or use) as recorded: a session moved before it was deleted is re-sent at its original hours, the live slot being gone with the booking. A booking confirmed by the team alone (`booking-<id>`) is not offered the notice (no order nor use to rebuild it from).
