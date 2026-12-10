@@ -1,7 +1,7 @@
 {
   "id": "guest-app",
   "name": "Application clients",
-  "version": "1.23.11",
+  "version": "1.23.12",
   "description": "L’application « Mon séjour » des clients : livret d’accueil, portail, Soliomap et boutique du séjour.",
   "icon": "door",
   "surfaces": [
@@ -23,11 +23,19 @@
   "guestflow": ">=3.10.0",
   "sdk": "^2.70.0",
   "changelog": {
-    "1.23.11": [
+    "1.23.12": [
       "Hors connexion : un lien de séjour que l’appareil n’a jamais ouvert garde « Réessayer » au lieu d’afficher l’accueil d’un autre séjour ; de nouveau en ligne, ce lien est ouvert avant la lecture de l’accueil.",
       "Une commande ne répète plus l’heure de livraison (la phrase au-dessus de la carte suffit) ni « Paiement par carte en attente ».",
       "Après « Régler ma note », toutes les commandes de la note passent à « Réglée », quel que soit le moment de leur commande.",
       "Un paiement qui ne peut pas être utilisé affiche « Ce paiement n’a pas pu être utilisé : l’équipe vous rembourse. » ; la notification de l’équipe donne le vrai motif.",
+      "Demande le SDK 2.70.0 de GuestFlow."
+    ],
+    "1.23.11": [
+      "« Prolonger d’une heure » : après « La séance a changé », la nouvelle proposition garde le mode de paiement choisi (« Régler sur place » ne repasse plus sur la carte).",
+      "« Mon bain », Commandes : une commande réglée sur place et retirée parce que rien n’a été enregistré n’apparaît plus comme « Annulée ».",
+      "Studio, Domotique : un connecteur coupé dit « Le connecteur Sowel n’est pas actif. » sans répéter la page, que le lien à côté nomme déjà.",
+      "Studio, Livret du bain : l’explication de la section (pages de la bibliothèque partagées avec les logements) s’affiche de nouveau.",
+      "Réglages, Établissement : le téléphone et le WhatsApp d’un contact doivent être un numéro (chiffres, espaces et + . - ( ) /) ; un texte libre est refusé.",
       "Demande le SDK 2.70.0 de GuestFlow."
     ],
     "1.23.10": [

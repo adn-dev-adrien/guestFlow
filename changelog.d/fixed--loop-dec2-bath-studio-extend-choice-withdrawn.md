@@ -1,0 +1,1 @@
+- Guest app, extension sheet: after "the session changed" the new proposal keeps the guest's chosen way to pay; on-site orders withdrawn because nothing reached the booking are no longer listed as cancelled in "Commandes".

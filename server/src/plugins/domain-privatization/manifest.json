@@ -1,7 +1,7 @@
 {
   "id": "domain-privatization",
   "name": "Privatisation du domaine",
-  "version": "1.6.10",
+  "version": "1.6.11",
   "description": "Un devis et une réservation pour tout le domaine : chaque logement et chaque ressource sont fermés aux autres pendant l’événement.",
   "icon": "domain",
   "surfaces": [
@@ -9,12 +9,18 @@
     "La carte de composition sous « Séjour »",
     "Le bandeau des couchages sous la barre de la fiche",
     "Options › Forfait privatisation",
-    "Réglages › Plugins › Privatisation du domaine"
+    "Paramètres › Intégrations › Privatisation du domaine"
   ],
   "requires": [],
   "guestflow": ">=3.18.0",
   "sdk": "^2.70.0",
   "changelog": {
+    "1.6.11": [
+      "Un séjour de plusieurs logements enregistré avant la règle sur un canal de plateforme n’est plus annoncé comme « dates déjà prises » : seule sa conversion manuelle le refuse, avec le bon message ; un lien payé la convertit.",
+      "Avec un prix négocié inférieur aux suppléments voyageurs, l’assurance annulation « % du séjour » par logement redonne celle du séjour entier.",
+      "« Ce qu’il ajoute » indique le bon chemin : Paramètres › Intégrations › Privatisation du domaine.",
+      "Demande le SDK 2.70.0 de GuestFlow."
+    ],
     "1.6.10": [
       "Un séjour de plusieurs logements ne s’enregistre qu’en direct : le serveur refuse un canal de plateforme, pour le devis, la réservation et la conversion.",
       "Avec un prix négocié ou une remise en euros, l’assurance annulation « % du séjour » d’un logement est celle de sa propre fiche, au centime.",
