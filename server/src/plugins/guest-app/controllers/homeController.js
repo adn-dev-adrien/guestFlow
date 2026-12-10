@@ -28,7 +28,7 @@ const parisDateTime = (iso) => new Intl.DateTimeFormat('fr-FR', {
  */
 function channelView(data, now) {
   if (!data) {
-    return { state: 'off', message: 'Le connecteur Sowel n’est pas actif (Paramètres › Plugins).', link: { label: 'Paramètres › Plugins', to: '/parametres/plugins' } };
+    return { state: 'off', message: 'Le connecteur Sowel n’est pas actif.', link: { label: 'Paramètres › Plugins', to: '/parametres/plugins' } };
   }
   const c = data.channel();
   if (!c.lastPollAt) {

@@ -1,5 +1,5 @@
 /**
- * Section — one card of a studio screen: a serif heading, an optional sentence under it, an optional action on the
+ * Section — one card of a studio screen: a serif heading, an optional sentence under it (kept when the heading is left out), an optional action on the
  * right (« Ajouter », a switch), and its content. The « Maison » card: paper, divider border, radius from the theme.
  *
  * Props: `title`, `description`, `action` (ReactNode), `children`, `id`.
@@ -10,7 +10,7 @@ export default function Section({ title, description, action, children, id }) {
   const headingId = id ? `${id}-title` : undefined;
   return (
     <Paper variant="outlined" component="section" aria-labelledby={headingId} sx={{ p: { xs: 2, sm: 2.5 }, display: 'grid', gap: 2 }}>
-      {title || action ? (
+      {title || action || description ? (
         <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 2 }}>
           <Box sx={{ minWidth: 0 }}>
             {title ? <Typography id={headingId} component="h2" variant="sectionHeader">{title}</Typography> : null}

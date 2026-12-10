@@ -14,7 +14,7 @@ const draw = (channel) => renderStudio(<FieldRenderer field={field({ key: 'block
 
 describe('the Domotique channel row', () => {
   it('rule 15: connector off — one link, to Paramètres › Plugins; no Intégrations link', () => {
-    draw({ state: 'off', message: 'Le connecteur Sowel n’est pas actif (Paramètres › Plugins).', link: { label: 'Paramètres › Plugins', to: '/parametres/plugins' } });
+    draw({ state: 'off', message: 'Le connecteur Sowel n’est pas actif.', link: { label: 'Paramètres › Plugins', to: '/parametres/plugins' } });
     expect(screen.getByRole('link', { name: 'Paramètres › Plugins' })).toHaveAttribute('href', '/parametres/plugins');
     expect(screen.queryByRole('link', { name: 'Paramètres › Intégrations' })).toBeNull();
   });
