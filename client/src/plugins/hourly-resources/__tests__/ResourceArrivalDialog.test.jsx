@@ -28,21 +28,19 @@ beforeEach(() => {
 
 const finish = () => screen.getByRole('button', { name: 'Valider et terminer' });
 
-test('rule 9 — the mini SAS asks nothing of the client: no name, phone or address field, only the optional billing address of an invoice', async () => {
+test('rule 9 — the mini SAS asks nothing of the client: no name, phone, e-mail or address field, the invoice takes the client record’s address', async () => {
   render(<ResourceArrivalDialog open bookingId={5} onClose={() => {}} onDone={() => {}} />);
   await goToStep('Arrivée');
   expect(await screen.findByText('Claire Martin')).toBeInTheDocument();
   expect(screen.queryByLabelText(/téléphone|nom|prénom|adresse e-mail/i)).toBeNull();
   await goToStep('Récapitulatif');
-  // The billing address belongs to the invoice (checked for a card): without an invoice, no address is asked. The checkbox follows the
-  // server's answer to the quote carrying the payment (outside-booking-sas rule 54), so it is awaited.
+  // The invoice's address is the client record's (outside-booking-client-record rule 20): no address field, with or without an invoice.
   fireEvent.click(screen.getByRole('button', { name: 'CB / Chèque' }));
-  expect(await screen.findByLabelText('Code postal')).toBeInTheDocument();
-  fireEvent.click(screen.getByRole('button', { name: 'Pas maintenant' }));
+  await screen.findByText('Créer la facture dans Qonto');
   expect(screen.queryByLabelText('Code postal')).toBeNull();
 });
 
-test('rule 25 — Qonto asks for the address: the commit stays, the address opens, « Créer la facture » retries', async () => {
+test('rule 25 — Qonto asks for the address: the commit stays, the client’s address is asked on his card, « Créer la facture » retries', async () => {
   const onDone = vi.fn();
   const paid = visitPayload({
     booking: { ...BOOKING, arrived: true, paid: true, payment: { paidAt: '2099-02-13', label: 'CB', onTheBooks: true, hasCard: true, tenders: [] } },
@@ -55,10 +53,9 @@ test('rule 25 — Qonto asks for the address: the commit stays, the address open
   fireEvent.click(screen.getByRole('button', { name: 'CB / Chèque' }));
   await waitFor(() => expect(finish()).toBeEnabled());
   fireEvent.click(finish());
-  expect(await screen.findByText('Paiement enregistré. La facture n\'a pas été créée : Qonto demande l\'adresse de facturation.')).toBeInTheDocument();
+  expect(await screen.findByText('Paiement enregistré. La facture n\'a pas été créée : Qonto demande l\'adresse du client (à compléter sur sa fiche).')).toBeInTheDocument();
   expect(onDone).not.toHaveBeenCalled();
-  fireEvent.change(screen.getByLabelText('Code postal'), { target: { value: '07000' } });
   fireEvent.click(screen.getAllByRole('button', { name: 'Créer la facture' }).pop());
-  await waitFor(() => expect(api.issueResourceBookingInvoice).toHaveBeenCalledWith(5, { billing: { street: '', postcode: '07000', city: '' } }));
+  await waitFor(() => expect(api.issueResourceBookingInvoice).toHaveBeenCalledWith(5));
   expect(onDone).toHaveBeenCalled();
 });

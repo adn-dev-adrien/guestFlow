@@ -91,6 +91,7 @@ test('rule 10 — the page bar reads the client\'s « Prénom Nom »', async () 
 });
 
 test('rule 9 — a client made on a session to create waits for the save: nothing is written until « Enregistrer »', async () => {
+  apiMock.getResources.mockResolvedValue([{ id: 3, name: 'Bain nordique', isComplex: 1, openTime: '10:00', closeTime: '21:00', slotDuration: 60, minimumUsageMinutes: 60, sessionMaxPeople: 6 }]);
   renderFiche(OutsideBookingPage, `/passages/nouveau?resource=3&date=2099-03-04&time=18:00&from=${encodeURIComponent(FROM)}`);
   await screen.findByText('Nouvelle séance', {}, { timeout: 5000 });
   fireEvent.click(screen.getByRole('button', { name: 'Nouveau client' }));

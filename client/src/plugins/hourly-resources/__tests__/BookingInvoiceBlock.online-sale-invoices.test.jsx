@@ -7,7 +7,7 @@ import BookingInvoiceBlock from '../BookingInvoiceBlock';
 
 vi.mock('../../../hooks/usePostalCodeCities', () => ({ default: () => [] }));
 
-const base = { qontoReady: true, offered: true, checked: true, onCheck: () => {}, billing: { street: '', postcode: '', city: '' }, onBilling: () => {}, cardDay: '09/11' };
+const base = { qontoReady: true, offered: true, checked: true, onCheck: () => {}, cardDay: '09/11' };
 const owed = (invoiceAuto) => ({ id: 1, payment: { hasCard: true, onTheBooks: true }, invoice: null, invoiceAuto });
 
 test('rule 2 — « Facture en attente » with « Réessayer » while Qonto is tried again', () => {
@@ -18,11 +18,11 @@ test('rule 2 — « Facture en attente » with « Réessayer » while Qonto is t
   expect(onIssue).toHaveBeenCalledTimes(1);
 });
 
-test('rule 2 — Qonto asking for the address: the address fields and « Créer la facture »', () => {
+test('rule 2 — Qonto asking for the address: the client’s address is asked on his card, and « Créer la facture » retries', () => {
   const onIssue = vi.fn();
   render(<DialogProvider><BookingInvoiceBlock {...base} offered={false} booking={owed({ state: 'needs-address', error: null })} onIssue={onIssue} /></DialogProvider>);
-  expect(screen.getByText(/Qonto demande l’adresse de facturation/)).toBeInTheDocument();
-  expect(screen.getByLabelText(/Code postal/)).toBeInTheDocument();
+  expect(screen.getByText(/Qonto demande l’adresse du client/)).toBeInTheDocument();
+  expect(screen.queryByLabelText(/Code postal/)).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: 'Créer la facture' }));
   expect(onIssue).toHaveBeenCalledTimes(1);
 });

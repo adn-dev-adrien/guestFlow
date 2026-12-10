@@ -39,6 +39,7 @@ async function fillAndSave() {
   fireEvent.click(screen.getByRole('button', { name: 'Nouveau client' }));
   fireEvent.change(await screen.findByLabelText(/^Nom/), { target: { value: 'Test' } });
   fireEvent.change(screen.getByLabelText(/^Prénom/), { target: { value: 'Visiteur' } });
+  fireEvent.change(screen.getByLabelText(/^Email \*/), { target: { value: 'visiteur@example.test' } });
   apiMock.createClient.mockResolvedValue({ id: 41, firstName: 'Visiteur', lastName: 'Test' });
   fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
   await waitFor(() => expect(screen.queryByLabelText(/^Prénom/)).toBeNull(), { timeout: 4000 });
