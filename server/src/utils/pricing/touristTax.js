@@ -144,7 +144,10 @@ function resolveAddedGuestsTouristTax({ adults, occupants, paidAdults, paidOccup
     ...taxInputs, nights, adults: adultsCount, occupants: occupantsCount,
   }).touristTaxTotal;
   const paidTotal = taxOf(paidAdults, paidOccupants);
-  const added = Math.max(0, roundMoney(taxOf(adults, occupants) - paidTotal));
+  // Round 4 tourist-tax-e8 — a party that shrank in adults after the sale adds nobody: the cents a percentage unit rounds to as the head count moves are not
+  // a sale (3 → 2 adults asked 0,06 €). A child removed with the adults unchanged keeps its gap (D12, rule 5).
+  const shrank = Number(adults || 0) < Number(paidAdults || 0);
+  const added = shrank ? 0 : Math.max(0, roundMoney(taxOf(adults, occupants) - paidTotal));
   // The unit amount of a percentage property is rounded to the cent: a gap that small is not a sale.
   const isRoundingNoise = String(taxInputs.touristTaxMode || '').startsWith('percentage')
     && added <= roundMoney(0.01 * Number(nights || 0) * Number(adults || 0));
