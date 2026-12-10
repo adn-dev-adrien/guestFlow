@@ -1,7 +1,7 @@
 {
   "id": "hourly-resources",
   "name": "Ressources à l’heure",
-  "version": "1.34.6",
+  "version": "1.34.7",
   "description": "Louer un équipement par créneau : bain nordique, sauna.",
   "icon": "hot-tub",
   "surfaces": [
@@ -19,6 +19,11 @@
   "guestflow": ">=3.18.0",
   "sdk": "^2.71.0",
   "changelog": {
+    "1.34.7": [
+      "Un séjour dont les minutes offertes se terminent en dehors de la grille, dans le créneau où commence la soirée, n’est plus facturé en dessous du bon prix (19:00-21:00, 30 min offertes : 75 €, plus 67,50 €).",
+      "La fiche d’une séance en bain hors séjour affiche et propose toujours l’heure de début et de fin enregistrées, même si les horaires d’ouverture ou le temps minimum ont changé depuis.",
+      "Demande le SDK 2.71.0 de GuestFlow."
+    ],
     "1.34.6": [
       "La fiche d’une séance en bain hors séjour vendue sous un temps minimum relevé depuis reste enregistrable (note, client, personnes) ; déplacée un autre jour aux mêmes heures, elle est de nouveau jugée par le minimum.",
       "Sur la fiche d’un séjour, une séance enchaînée à une autre séance du même séjour est bien indiquée « enchaîne », et sa fin peut être allongée (19:15, 20:15…).",

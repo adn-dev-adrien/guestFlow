@@ -87,10 +87,19 @@ export function SeanceCard({ form, resource, editable }) {
     values, patch, occupiedSlots, properties, minimumDurationMinutes, isChronological, meetsMinimumDuration, slotAvailable, preview,
   } = form;
   const closeMinutes = timeToMinutes(resource.closeTime);
-  const choices = useMemo(() => timeChoices(resource.openTime, resource.closeTime), [resource.openTime, resource.closeTime]);
+  // The stored slot is always shown and offered as stored, whatever today's hours or minimum say (the stay picker's rule): its two times join the choices and are never greyed.
+  const { baselineValues, ownId } = form;
+  const storedDay = Boolean(ownId) && String(values.date) === String(baselineValues.date);
+  const storedStart = storedDay ? baselineValues.startTime : '';
+  const storedEnd = storedDay ? baselineValues.endTime : '';
+  const choices = useMemo(() => {
+    const times = timeChoices(resource.openTime, resource.closeTime);
+    return [...new Set([...times, storedStart, storedEnd].filter(Boolean))].sort((a, b) => timeToMinutes(a) - timeToMinutes(b));
+  }, [resource.openTime, resource.closeTime, storedStart, storedEnd]);
   const endChoices = values.startTime ? choices.filter((time) => timeToMinutes(time) >= timeToMinutes(values.startTime)) : [];
 
   const startDisabled = (time) => {
+    if (time === storedStart) return false;
     const m = timeToMinutes(time);
     if (values.endTime && m >= timeToMinutes(values.endTime)) return true;
     if (values.endTime) return !isSlotAvailable(time, values.endTime, occupiedSlots);
@@ -98,6 +107,7 @@ export function SeanceCard({ form, resource, editable }) {
     return !isSlotAvailable(time, minutesToTime(Math.min(closeMinutes, m + minimumDurationMinutes)), occupiedSlots);
   };
   const endDisabled = (time) => {
+    if (time === storedEnd) return false;
     const m = timeToMinutes(time);
     if (values.startTime) {
       if (m <= timeToMinutes(values.startTime) || m - timeToMinutes(values.startTime) < minimumDurationMinutes) return true;

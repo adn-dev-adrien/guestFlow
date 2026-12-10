@@ -250,7 +250,15 @@ function priceSessions(sessions, cfg = {}, freeMinutes = 0, { firstRankAfterMinu
   // Rule 37 — the free minutes are worth the DAY first-hour rate wherever they fall: an offered hour placed in the evening owes the evening supplement, as the arrival
   // SAS bills it. `freeSupplement` is what the offered minutes would cost above the day rate (the evening supplement of the free window).
   const freeValue = (norm.dayRate * freeApplied) / 60;
-  const freeSupplement = freeApplied > 0 ? Math.max(0, priceMinutes(firstStart, firstStart + freeApplied, norm, firstStart + freeApplied, first.date) - freeValue) : 0;
+  // Valued on the first session's OWN slices (the walk its gross is priced in, as `bookingDeductions` does): the free window walked alone could cut at the evening start where the gross does not.
+  const freeEnd = firstStart + freeApplied;
+  const normFirst = normOf(first);
+  const freeSlices = freeApplied > 0 ? slicesOf(firstStart, toMinutes(first.end), normFirst, freeEnd) : [];
+  const freeAsPriced = freeSlices.reduce((total, [t, until]) => {
+    const overlap = Math.min(freeEnd, until) - Math.max(firstStart, t);
+    return overlap > 0 ? total + (rateAt(t, normFirst, freeEnd, first.date) * overlap) / 60 : total;
+  }, 0);
+  const freeSupplement = freeApplied > 0 ? Math.max(0, freeAsPriced - freeValue) : 0;
 
   const billedMinutes = Math.max(0, totalMinutes - freeApplied);
   const billedHours = round2(billedMinutes / 60);

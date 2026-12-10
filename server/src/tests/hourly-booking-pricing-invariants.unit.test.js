@@ -216,6 +216,8 @@ test('I-d — lodging bookings and stay guests are priced as origin/master price
 test('I-d — a stay\'s own sessions, priced through the price-line contributor, cost what origin/master charged', () => {
   const { violations } = checkStaySessions(realStay, generator(43), ROUNDS);
   assert.deepEqual(violations.slice(0, 5), []);
+  // Loop dec2 r3 hourly-resources-d1: seed 92 found a free window ending off the grid inside the slot that holds the evening start.
+  assert.deepEqual(checkStaySessions(realStay, generator(92), ROUNDS).violations.slice(0, 5), []);
 });
 
 test('I-d negative control — stay sessions walked on another slot grid, or priced on an outside weekend rate, are caught', () => {
