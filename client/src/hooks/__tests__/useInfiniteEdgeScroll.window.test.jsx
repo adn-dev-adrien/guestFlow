@@ -126,6 +126,7 @@ test('rule 19 — releasing items above keeps the view in place', () => {
 });
 
 test('rule 18 — scrollToAnchor brings the item to the top offset; smooth is instant under reduced motion', () => {
+  Object.defineProperty(window, 'innerHeight', { configurable: true, value: 1200 }); // 2000 px is a short way, scrolled smoothly
   render(<Harness initial={range(1, 40)} />);
   scrollTo.mockClear();
   act(() => { controls.scrollToAnchor('k21', { behavior: 'smooth' }); });
@@ -182,8 +183,9 @@ test('rule 24 — a pinned item stays at the top offset while the feed grows abo
   global.ResizeObserver = original;
 });
 
-test('rule 18 — a smooth scroll that rests off target is corrected once, and operator input cancels the correction', () => {
+test('rule 18 — a smooth scroll that rests off target is corrected, and operator input cancels the correction', () => {
   vi.useFakeTimers();
+  Object.defineProperty(window, 'innerHeight', { configurable: true, value: 1200 });
   try {
     render(<Harness initial={range(1, 40)} />);
     act(() => { controls.scrollToAnchor('k21', { behavior: 'smooth' }); });
