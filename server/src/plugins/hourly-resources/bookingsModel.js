@@ -93,6 +93,9 @@ const isPaid = (row) => Number(row && row.paid) === 1;
 // What the screens read of a booking's money (rules 11, 15, 19, 28). The flags are the server's answer: the client
 // never derives « frozen », « may invoice » or « may arrive » from the columns.
 function enrichBooking(b) {
+  // Rule 2 of specs/resources/outside-booking-client-record.md — the legacy visitor columns stay in the table but never leave it: the client is the booking's one identity.
+  delete b.clientName;
+  delete b.clientPhone;
   b.displayName = (b.firstName || b.lastName)
     ? [b.firstName, b.lastName].filter(Boolean).join(' ')
     : 'Client externe';

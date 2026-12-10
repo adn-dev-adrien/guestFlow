@@ -46,6 +46,9 @@ test('rule 2 — clientName and clientPhone are no longer written', () => {
   assert.deepEqual([stored.clientName, stored.clientPhone], [null, null]);
   assert.equal(fx.bookings.update(made.id, { clientName: 'Autre', notes: 'x' }).ok, true);
   assert.equal(fx.bookings.rawById(made.id).clientName, null);
+  db.prepare("UPDATE resource_bookings SET clientName = 'Ancien', clientPhone = '0600000000' WHERE id = ?").run(made.id);
+  const read = fx.bookings.findById(made.id);
+  assert.deepEqual(['clientName', 'clientPhone'].filter((column) => column in read), [], 'the legacy columns never leave the model');
 });
 
 test('rule 3 — a client without a valid e-mail refuses the save of a session dated today or later', () => {

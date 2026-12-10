@@ -58,7 +58,7 @@ data already stored.
    client is the stay's).
 2. **The visitor is gone.** `clientName` / `clientPhone` are no longer written by any path; the
    payloads that carried them (`PUT/POST /api/resource-bookings`) stop accepting them. The columns stay
-   in the table (no destructive migration) and are no longer read once rule 14 has run.
+   in the table (no destructive migration) and are no longer read once rule 14 has run. The booking readers (`bookingsModel.enrichBooking`) drop them from every payload, and the planning card shows no visitor phone.
 3. **The client of an outside booking has an e-mail.** A save that leaves the booking's client
    without a valid e-mail is refused: `400 CLIENT_EMAIL_REQUIRED` « Ajoutez l'e-mail du client : il est
    obligatoire pour une séance hors séjour. » with `field: 'client.email'`. It applies to a session dated today or later; a session dated before
@@ -102,9 +102,11 @@ data already stored.
 11a. **One e-mail check for every front door.** `bookOutside`, the site's session service and the voucher use judge the address with the check `clients.findOrCreate` uses (`utils/emailAddress`, exposed to plugins as the core module `emailAddress`): `a,b@x.fr` is `EMAIL_INVALID` up front, never a paid order without a session. An `INVALID_CLIENT` thrown by `findOrCreate` inside the transaction is answered as the same `EMAIL_INVALID`, the transaction rolled back.
 11b. **A voucher use carries who typed it.** The use stores the first and last name as typed apart (`gift_voucher_uses.firstName` / `lastName`) and its language; `bookOutside` receives them like the site flow does. A use with no name at all is booked under the fallback « Bénéficiaire du bon cadeau » (`customer.nameIsFallback`): it names a new record, and **never renames** a client already known.
 12. **A reused client takes the name typed and is completed.** Empty fields of the existing record
-    (phone, language) are filled from the booking; no other field is overwritten, except the name: when
-    the first name / last name typed differ from the record's (compared case- and accent-insensitively),
-    the record takes the ones typed _(Arbitrage C, decided 2026-12-10)_. The former name is never lost:
+    (the phone) are filled from the booking; the language is set only when the record is created (a record
+    always has one, `fr` by default, so a reused record's language is never replaced); no other field is
+    overwritten, except the name: when both a first and a last name are typed and they differ from the
+    record's (compared case- and accent-insensitively), the record takes the ones typed — a single typed word
+    (last name only) never renames _(Arbitrage C, decided 2026-12-10)_. The former name is never lost:
     it is an `online` entry of the client's history (rule 17), « Prénom / Nom : <ancien> → <nouveau> ».
 13. **The sale belongs to that client.** The sale `bookOutside` opens is made with `clientId`, so it
     no longer falls on « Passage » and its invoice carries the client's address.
@@ -283,7 +285,7 @@ Resolved 2026-12-10:
 Implemented 2026-12-10 on `feature/outside-booking-client-record`.
 
 - [x] Rules 1-4: `bookingsModel` (`clientRefusal`, judged after the slot and price checks), `clientName` / `clientPhone` / `billing` no longer written.
-- [x] Rules 5-10: `ClientCard`, `ClientDialog` (`emailRequired`, `autoFocusEmail`), refusal shown on the card; fiche payload carries the client's `language` and `originLabel`.
+- [x] Rules 5-10 (rule 8: the dialog also opens at once on a pick; the card keys its fetched record by client id so a previous client's badges never linger): `ClientCard`, `ClientDialog` (`emailRequired`, `autoFocusEmail`), refusal shown on the card; fiche payload carries the client's `language` and `originLabel`.
 - [x] Rules 11-13: `bookOutside` through `clients.findOrCreate`; 11a-11b: shared e-mail check (core module `emailAddress`), voucher use names and language.
 - [x] Rules 14, 14b, 15a: migration `resource_bookings_client_record_v22` (`visitorsToClients`).
 - [ ] Rule 15: production one-off, deliberately not built (a merge writer is not needed; `merge` is accepted as an event type).

@@ -203,13 +203,17 @@ export function ClientCard({
   const [searchOpen, setSearchOpen] = useState(false);
   const [clientDialog, setClientDialog] = useState(null);
   const [clientDraft, setClientDraft] = useState(EMPTY_CLIENT);
+  const [focusEmail, setFocusEmail] = useState(false);
   // The full record of the client on the card: the picker lists only names, the badges and the missing e-mail are read from here.
-  const [record, setRecord] = useState(null);
+  // Keyed by the client it was read for: the previous client's badges never show while the new record is fetched.
+  const [fetched, setFetched] = useState({ id: null, data: null });
   const clientId = values.client ? values.client.id : null;
+  const record = clientId && fetched.id === clientId ? fetched.data : null;
+  const setRecord = (data) => setFetched({ id: clientId, data });
   useEffect(() => {
-    if (!clientId) { setRecord(null); return undefined; }
+    if (!clientId) return undefined;
     let current = true;
-    api.getClient(clientId).then((found) => { if (current) setRecord(found || null); }).catch(() => {});
+    api.getClient(clientId).then((found) => { if (current) setFetched({ id: clientId, data: found || null }); }).catch(() => {});
     return () => { current = false; };
   }, [clientId]);
   const pending = values.pendingClient;
@@ -220,22 +224,29 @@ export function ClientCard({
   const language = known ? known.emailLanguage : null;
   const origin = fiche && fiche.client ? fiche.client.originLabel : null;
 
+  // Rule 8 — a client picked without an e-mail opens his dialog at once, on the e-mail field.
   const pick = (client) => {
     patch({ client: { id: client.id, firstName: client.firstName, lastName: client.lastName }, pendingClient: null });
     onClientChange();
     setSearchOpen(false);
+    api.getClient(client.id).then((found) => {
+      if (!found) return;
+      setFetched({ id: client.id, data: found });
+      if (!String(found.email || '').trim()) openClientDialog('edit', found, true);
+    }).catch(() => {});
   };
-  const openClientDialog = (mode, initial) => {
+  const openClientDialog = (mode, initial, focusEmail = false) => {
     setClientDraft({ ...EMPTY_CLIENT, ...initial });
+    setFocusEmail(focusEmail);
     setClientDialog(mode);
   };
   const openCreate = () => openClientDialog('create', {});
   const openEdit = () => {
     if (values.client) {
-      openClientDialog('edit', record || { id: values.client.id, firstName: values.client.firstName, lastName: values.client.lastName });
+      openClientDialog('edit', record || { id: values.client.id, firstName: values.client.firstName, lastName: values.client.lastName }, emailMissing);
       api.getClient(values.client.id).then((found) => { if (found) setClientDraft({ ...EMPTY_CLIENT, ...found }); }).catch(() => {});
     } else if (pending) {
-      openClientDialog('edit', pending);
+      openClientDialog('edit', pending, emailMissing);
     }
   };
   const closeClientDialog = () => { setClientDialog(null); setClientDraft(EMPTY_CLIENT); };
@@ -317,7 +328,7 @@ export function ClientCard({
         onClose={closeClientDialog}
         onSubmit={submitClient}
         emailRequired
-        autoFocusEmail={clientDialog === 'edit' && emailMissing}
+        autoFocusEmail={clientDialog === 'edit' && focusEmail}
       />
     </>
   );

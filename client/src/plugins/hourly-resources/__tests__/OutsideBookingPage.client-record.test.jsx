@@ -104,3 +104,41 @@ test('rule 9 — a client made on a session to create waits for the save: nothin
   expect(apiMock.createClient).not.toHaveBeenCalled();
   expect(screen.getAllByText(/Visiteur Test/).length).toBeGreaterThan(0);
 });
+
+const OTHER = {
+  id: 9, firstName: 'Paul', lastName: 'Sansmail', email: '', phone: '', emailLanguage: 'en',
+};
+const pickOption = (id, firstName, lastName) => ({ id, firstName, lastName, groupLabel: 'Récents', detail: '', searchText: `${firstName} ${lastName}`.toLowerCase() });
+
+async function pickOther() {
+  apiMock.getClientPicker.mockResolvedValue({ options: [pickOption(9, 'Paul', 'Sansmail')] });
+  await opened();
+  fireEvent.click(screen.getByRole('button', { name: 'Changer le client' }));
+  fireEvent.mouseDown(await screen.findByLabelText('Rechercher un client'));
+  fireEvent.click(await screen.findByText('Paul Sansmail'));
+}
+
+test('rule 8 — picking a client without an e-mail opens his dialog at once, on the e-mail field', async () => {
+  apiMock.getClient.mockImplementation(async (id) => (id === 9 ? OTHER : CLIENT));
+  await pickOther();
+  const email = await screen.findByLabelText(/^Email \*/, {}, { timeout: 4000 });
+  expect(email).toHaveFocus();
+  expect(screen.getByText('Modifier la fiche client')).toBeInTheDocument();
+});
+
+test('rule 8 — picking a client who has an e-mail opens nothing', async () => {
+  apiMock.getClient.mockImplementation(async (id) => (id === 9 ? { ...OTHER, email: 'paul@example.test' } : CLIENT));
+  await pickOther();
+  await waitFor(() => expect(apiMock.getClient).toHaveBeenCalledWith(9));
+  expect(screen.queryByText('Modifier la fiche client')).toBeNull();
+});
+
+test('rule 6 — the previous client\'s badges do not stay on the card while the new client\'s record is fetched', async () => {
+  let release;
+  apiMock.getClient.mockImplementation((id) => (id === 9 ? new Promise((resolve) => { release = () => resolve({ ...OTHER, email: 'paul@example.test' }); }) : Promise.resolve({ ...CLIENT, emailLanguage: 'en' })));
+  await pickOther();
+  await waitFor(() => expect(screen.getAllByText('Paul Sansmail').length).toBeGreaterThan(0));
+  expect(screen.queryByText('EN')).toBeNull();
+  release();
+  expect(await screen.findByText('EN')).toBeInTheDocument();
+});
