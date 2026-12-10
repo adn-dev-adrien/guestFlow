@@ -44,10 +44,6 @@ test('rule 18 — a long distance is pinned at once, not scrolled smoothly', () 
   act(() => { controls.scrollToAnchor('k5', { behavior: 'smooth' }); });
   expect(window.scrollTo).not.toHaveBeenCalledWith(expect.objectContaining({ behavior: 'smooth' }));
   expect(topOf('k5')).toBe(0);
-  // A window released above while the page settles: the pin keeps the item at the top.
-  act(() => { controls.set(keys(2, 300)); });
-  act(() => { vi.advanceTimersByTime(500); });
-  expect(topOf('k5')).toBeGreaterThanOrEqual(-ITEM * 2);
 });
 
 test('rule 18 — a short distance is corrected until a window added during the scroll has settled', () => {
@@ -65,4 +61,16 @@ test('rule 18 — a short distance is corrected until a window added during the 
   act(() => { controls.set([...keys(303, 305), ...keys(300, 303), ...keys(0, 300)]); });
   act(() => { vi.advanceTimersByTime(160); });
   expect(topOf('k3')).toBe(0);
+});
+
+test('rule 18 — a short distance is corrected when a window is released during the scroll', () => {
+  scrollY = 500;
+  render(<Harness initial={keys(0, 300)} />);
+  act(() => { controls.scrollToAnchor('k5', { behavior: 'smooth' }); });
+  expect(window.scrollTo).toHaveBeenCalledWith(expect.objectContaining({ behavior: 'smooth' }));
+  // the smooth scroll rests at 500...
+  act(() => { controls.set(keys(2, 300)); }); // ...while a window above is released (k5 moves up by 2 items)
+  expect(topOf('k5')).toBe(-ITEM * 2);
+  act(() => { vi.advanceTimersByTime(160); });
+  expect(topOf('k5')).toBe(0);
 });
