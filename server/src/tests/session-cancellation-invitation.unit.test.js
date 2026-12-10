@@ -1,7 +1,9 @@
 // specs/emails/stay-confirmation-calendar-invitation.md rules 2 and 9, specs/plugins/plugins-phase-1-sdk.md rule 71 — `sendTemplate({ invitation: { …, cancel: true, confirmationMailKey } })` takes the confirmation's event back: same UID,
-// METHOD:CANCEL, a SEQUENCE above every request sent (= the confirmations sent), and `ctx.mail.sentCount` tells whether one was. Also the session builder's `cancel` mode.
+// METHOD:CANCEL, a SEQUENCE above every request sent (the larger of the confirmations sent and the seconds since 2026-01-01, the clock of
+// session-confirmation-warm-and-calendar rule 9 — loop 2 round 3, emails-d1), and `ctx.mail.sentCount` tells whether one was. Also the session builder's `cancel` mode.
 process.env.DB_PATH = ':memory:';
 const test = require('node:test');
+const { mock } = require('node:test');
 const assert = require('node:assert/strict');
 
 const { createContext } = require('../plugins/sdk/createContext');
@@ -46,16 +48,24 @@ const cancel = (ctx, ref) => ctx.mail.sendTemplate({
 });
 const lines = (message) => message.icalEvent.content.replace(/\r\n /g, '').split('\r\n');
 
-test('rule 9 — after two confirmations the cancel is SEQUENCE:2 on the same UID, METHOD:CANCEL, no reminder', async () => {
+const sequenceOf = (message) => Number(lines(message).find((l) => l.startsWith('SEQUENCE:')).slice('SEQUENCE:'.length));
+
+test('rule 9 — after two confirmations the cancel carries a SEQUENCE above both, on the same UID, METHOD:CANCEL, no reminder', async () => {
   const { ctx, messages } = harness();
-  await confirm(ctx, 'A1');
-  await confirm(ctx, 'A1');
-  const done = await cancel(ctx, 'A1');
-  assert.equal(done.sent, true);
+  mock.timers.enable({ apis: ['Date'], now: Date.UTC(2026, 11, 7, 14, 0, 0) }); // date-literal-ok: a pinned clock, nothing compares it with today
+  try {
+    await confirm(ctx, 'A1');
+    mock.timers.tick(5000);
+    await confirm(ctx, 'A1');
+    mock.timers.tick(5000);
+    const done = await cancel(ctx, 'A1');
+    assert.equal(done.sent, true);
+  } finally { mock.timers.reset(); }
   const message = messages[2];
   assert.equal(message.icalEvent.method, 'CANCEL');
   const ics = lines(message);
-  assert.ok(ics.includes('METHOD:CANCEL') && ics.includes('STATUS:CANCELLED') && ics.includes('SEQUENCE:2'));
+  assert.ok(ics.includes('METHOD:CANCEL') && ics.includes('STATUS:CANCELLED'));
+  assert.ok(sequenceOf(message) > sequenceOf(messages[1]) && sequenceOf(messages[1]) > sequenceOf(messages[0]), 'the cancel outranks every request sent');
   assert.equal(ics.find((l) => l.startsWith('UID:')), lines(messages[0]).find((l) => l.startsWith('UID:')));
   assert.ok(ics.includes('UID:session-A1@guestflow'));
   assert.equal(ics.includes('BEGIN:VALARM'), false);
@@ -73,10 +83,16 @@ test('rule 9 — the mail text says nothing of the calendar, and the part is the
 
 test('rule 9 — a request still counts only sent rows of its own mail key: the cancel\'s own key never moves the SEQUENCE', async () => {
   const { ctx, messages } = harness();
-  await confirm(ctx, 'C1');
-  await cancel(ctx, 'C1');
-  await cancel(ctx, 'C1');
-  assert.deepEqual(messages.slice(1).map((m) => lines(m).find((l) => l.startsWith('SEQUENCE:'))), ['SEQUENCE:1', 'SEQUENCE:1'], 'one confirmation sent: the cancel is 1, however often it is re-sent');
+  mock.timers.enable({ apis: ['Date'], now: Date.UTC(2026, 11, 7, 14, 0, 0) }); // date-literal-ok: a pinned clock, nothing compares it with today
+  try {
+    await confirm(ctx, 'C1');
+    mock.timers.tick(5000);
+    await cancel(ctx, 'C1');
+    await cancel(ctx, 'C1');
+  } finally { mock.timers.reset(); }
+  // The clock is frozen between the two cancels: only the confirmations' count could move the figure, and the cancel's own sent rows (1, then 2) do not.
+  assert.equal(sequenceOf(messages[2]), sequenceOf(messages[1]), 'one confirmation sent: the cancel keeps its SEQUENCE however often it is re-sent');
+  assert.ok(sequenceOf(messages[1]) > sequenceOf(messages[0]));
 });
 
 test('rule 10 — ctx.mail.sentCount says how many times a recorded message was sent; a failed attempt is not one', async () => {
