@@ -94,12 +94,15 @@ function createConversion({ db, model, resourceBookings = () => sdk.core.resourc
 
   // The stored composition's properties over the row's own dates: the devis conversion, and (rule 29) a reservation a path other than the fiche save brings
   // to `kind='reservation'`. `alsoExcludeId` is a stay the row may legitimately stand beside (the keeper a set-aside copy returns to).
-  function refuse(devisRow, { alsoExcludeId = null } = {}) {
+  // `channelOnly` — multi-property-stays rule 4 (amended 2026-12-10): a composed devis stored on a named channel (before the server refused it) is not converted as it is.
+  // Only the conversion asks for it; every other reader of `refuse` reads dates and holds, and a channel is never « dates taken ».
+  function refuse(devisRow, { alsoExcludeId = null, channelOnly = false } = {}) {
     const stored = model.stored(devisRow.id);
     if (!stored) return null;
-    // Multi-property-stays rule 4 (amended 2026-12-09) — a composed devis stored on a named channel (before the server refused it) is not accepted as it is.
-    const [channelProblem] = channelRefusal(devisRow.platform);
-    if (channelProblem) return { status: 400, code: channelProblem.code, error: channelProblem.message };
+    if (channelOnly) {
+      const [channelProblem] = channelRefusal(devisRow.platform);
+      return channelProblem ? { status: 400, code: channelProblem.code, error: channelProblem.message } : null;
+    }
     return judge(
       { ...devisRow, mode: stored.mode, excludeId: devisRow.id, alsoExcludeId },
       stored.properties.map((row) => row.propertyId),
