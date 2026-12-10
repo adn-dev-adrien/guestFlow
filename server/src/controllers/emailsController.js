@@ -59,6 +59,7 @@ const { sequenceContextFor, nextSeasonDate } = require('../utils/sequenceRenderC
 const { resolveEmailIdentity } = require('../utils/emailIdentity');
 const { buildDraftPreview } = require('../utils/emailDraftPreview');
 const { guestEmailMessage, guestEmailPreviewHtml } = require('../utils/guestEmailHtml');
+const { stayCalendarPartFor } = require('../utils/stayInvitation');
 const { warmEmailLogos } = require('../utils/emailLogo');
 const { displayNameOf } = require('../utils/emailTimeline');
 const { validityOf, lapsesAtArrival } = require('../utils/paymentLinkLifecycle');
@@ -340,6 +341,7 @@ function buildController({ database, templatesModel, logModel, settingsModel, em
       body,
       html,
       mail,
+      vars: context.vars,
       missingVariables,
       lang: useLang,
       // specs/emails/site-quote-email.md rule 12 — the quote's language comes from the request, not the client's record.
@@ -552,7 +554,10 @@ function buildController({ database, templatesModel, logModel, settingsModel, em
     try {
       const svc = buildEmailService();
       const attachments = isSiteQuote ? [await siteQuote.pdfOf(Number(reservationId))].filter(Boolean) : [];
-      await svc.send(await guestEmailMessage({ to: recipient, ...result.mail, attachments }));
+      const icalEvent = stayCalendarPartFor({
+        database, logModel, stableKey: result.template.stableKey, reservationId: Number(reservationId), lang: result.lang, vars: result.vars, settings: result.mail.settings, to: recipient,
+      });
+      await svc.send(await guestEmailMessage({ to: recipient, ...result.mail, attachments, icalEvent }));
       // The send succeeded with an operator-typed address → save it on the client so the
       // next email finds it on file.
       if (!clientHadEmail) persistClientEmailIfEmpty(result.clientId, recipient);

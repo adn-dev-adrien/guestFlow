@@ -33,6 +33,7 @@ const FIXED = Object.freeze({
   site_quote: '15 minutes après une demande du site',
   session_booking_confirmation: 'à la réservation en ligne',
   voucher_use_confirmation: 'à la réservation en ligne',
+  session_cancellation_notice: 'à la suppression de la séance',
   voucher_receipt: 'à l’achat du bon',
   voucher_payment_link: 'à la demande',
   visit_payment_request: 'à la demande',

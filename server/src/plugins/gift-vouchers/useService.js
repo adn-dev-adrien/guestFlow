@@ -646,6 +646,61 @@ function createUseService({
     if (done && done.skipped === 'disabled') throw refusedByOwner('Le modèle de l’e-mail est désactivé.');
   }
 
+  const CANCEL_KIND = 'voucher-use-cancellation';
+  const CANCEL_LABEL = 'Annulation de séance';
+  const CANCEL_KEY_PREFIX = 'gift-voucher-use-cancellation:';
+
+  /**
+   * The notice of a cancelled session booked with a gift voucher (rule 9 of specs/emails/stay-confirmation-calendar-invitation.md): the stored template `session_cancellation_notice`, with the
+   * cancellation of the calendar event of the confirmation (same `uid`). `slot` is the session as the booking stood when it was deleted; without it, as the use recorded it. → what `sendTemplate` answers.
+   */
+  function deliverCancellation(stored, voucher, contents, { to = stored.email, slot = null } = {}) {
+    const use = slot ? { ...stored, ...slot } : stored;
+    const name = use.name || [voucher.recipientFirstName, voucher.recipientLastName].filter(Boolean).join(' ');
+    const mailKey = `${CANCEL_KEY_PREFIX}${use.id}`;
+    return sendTemplate({
+      stableKey: 'session_cancellation_notice',
+      to,
+      lang: use.language === 'en' ? 'en' : 'fr',
+      vars: (lang) => {
+        const warm = sdk.coreModule('sessionMailFacts').sessionMailFacts({
+          lang, resourceName: resourceNameIn(contents, lang), date: use.date, start: use.startTime, end: use.endTime, firstName: firstNameOfUse(use, voucher),
+        });
+        return { vars: warm.vars, flags: warm.flags };
+      },
+      invitation: (usedLang) => ({
+        uid: `voucher-use-${use.id}`,
+        date: use.date,
+        start: use.startTime,
+        end: use.endTime,
+        attendee: { name: name || to, email: to },
+        summaryName: resourceNameIn(contents, usedLang),
+        cancel: true,
+        confirmationMailKey: `gift-voucher-use:${use.id}`,
+      }),
+      key: mailKey,
+      record: {
+        kind: CANCEL_KIND,
+        label: CANCEL_LABEL,
+        mailKey,
+        saleId: use.saleId,
+        clientLabel: name,
+        placeLabel: `Passage du ${frDay(use.date)}`,
+      },
+    });
+  }
+
+  /** The notice, from the delete of the booking (`slot`: the session as it stood) and from « Renvoyer » (the use as recorded). Refused when the use or its voucher is gone, or the template is switched off. */
+  async function sendCancellation({ mailKey, to, slot = null }) {
+    const use = uses.find(Number(String(mailKey || '').replace(CANCEL_KEY_PREFIX, '')));
+    if (!use || use.state !== 'booked') throw refusedByOwner('La réservation n’existe plus.');
+    const voucher = vouchers.find(use.voucherId);
+    const contents = voucher ? rules.contentsOf(voucher) : null;
+    if (!voucher || contents.kind !== 'resource' || !contents.resource) throw refusedByOwner('Le bon n’existe plus.');
+    const done = await deliverCancellation(use, voucher, contents, { to, slot });
+    if (done && done.skipped === 'disabled') throw refusedByOwner('Le modèle de l’e-mail est désactivé.');
+  }
+
   /** Rule 16 — what a cheaper slot left of the voucher's value is traced on the voucher (nothing is kept as a balance): « Écart de créneau ». */
   function traceGap(voucher, composed) {
     if (composed.leftoverCents > 0) unused.record({ voucherId: voucher.id, label: GAP_LABEL, valueCents: composed.leftoverCents });
@@ -880,7 +935,7 @@ function createUseService({
   }
 
   return {
-    open, slots, quote, confirm, paid, status, lapseDue, lapseVoucher, traceUnused, resendConfirmation,
+    open, slots, quote, confirm, paid, status, lapseDue, lapseVoucher, traceUnused, resendConfirmation, sendCancellation,
   };
 }
 

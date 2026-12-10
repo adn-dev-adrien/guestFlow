@@ -99,7 +99,7 @@ test('rule 9 — « Supprimer » asks, deletes, then returns to the origin', asy
   await opened();
   fireEvent.click(screen.getByRole('button', { name: 'Supprimer' }));
   fireEvent.click(await screen.findByRole('button', { name: 'Supprimer', hidden: false, exact: true }, { timeout: 3000 }).then((b) => b).catch(() => screen.getAllByRole('button', { name: 'Supprimer' }).pop()));
-  await waitFor(() => expect(apiMock.deleteResourceBooking).toHaveBeenCalledWith(12));
+  await waitFor(() => expect(apiMock.deleteResourceBooking).toHaveBeenCalledWith(12, { notifyClient: false }));
   await waitFor(() => expect(where()).toBe(FROM));
 });
 

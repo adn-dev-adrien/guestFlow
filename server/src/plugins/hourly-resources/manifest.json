@@ -1,7 +1,7 @@
 {
   "id": "hourly-resources",
   "name": "Ressources à l’heure",
-  "version": "1.36.0",
+  "version": "1.37.0",
   "description": "Louer un équipement par créneau : bain nordique, sauna.",
   "icon": "hot-tub",
   "surfaces": [
@@ -17,10 +17,20 @@
   ],
   "requires": [],
   "guestflow": ">=3.18.0",
-  "sdk": "^2.73.0",
+  "sdk": "^2.74.0",
   "changelog": {
-    "1.36.0": [
+    "1.37.0": [
       "Le sas d’arrivée d’une séance accueille l’étape « QR Code de l’application « Mon bain » » proposée par l’application clients, et l’e-mail « Lien de l’application » d’une séance entre dans l’historique avec son « Renvoyer ».",
+      "« Envoyer la confirmation » de la fiche d’une séance laisse la place à « Envoyer par e-mail » : le lien de l’application, avec la date et l’heure de la séance ; une ancienne confirmation envoyée depuis la fiche se renvoie depuis l’historique sous cette forme.",
+      "Demande le SDK 2.74.0 de GuestFlow."
+    ],
+    "1.36.1": [
+      "La confirmation d’une séance réservée sur le site part de nouveau, et « Envoyer la confirmation » de la fiche d’une séance aussi : les deux échouaient avant l’envoi.",
+      "Demande le SDK 2.73.0 de GuestFlow."
+    ],
+    "1.36.0": [
+      "Supprimer une séance confirmée propose « Prévenir le client par email » (décoché par défaut) : le client reçoit l’annulation de sa séance, et son agenda la retire.",
+      "Un nouveau mail « Annulation de séance » est modifiable dans Mails et son envoi, comme son renvoi, figure à l’historique des emails.",
       "Demande le SDK 2.73.0 de GuestFlow."
     ],
     "1.35.0": [

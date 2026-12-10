@@ -58,7 +58,8 @@ const defaultAppUrlOf = (bookingId) => {
 };
 
 function createPublicSessionService({
-  db, offer, orders, terms, payments, engine, suggest, notify, sendTemplate, address, companyName, basketSource, appUrlOf = defaultAppUrlOf, names = (lang) => sdk.coreModule('translationResolver').forLang(lang), money = (cents) => sdk.coreModule('emailMoney').emailAmount(cents / 100, 'en'), now = () => new Date(), transaction = (fn) => db.transaction(fn)(),
+  db, offer, orders, terms, payments, engine, suggest, notify, sendTemplate, sentCount = () => 0, address, companyName, basketSource, appUrlOf = defaultAppUrlOf, names = (lang) => sdk.coreModule('translationResolver').forLang(lang), money = (cents) => sdk.coreModule('emailMoney').emailAmount(cents / 100, 'en'), now = () => new Date(), transaction = (fn) => db.transaction(fn)(),
+  resendOwnerOf = (kind) => { const registry = require('../sdk/registry'); const found = registry.all().find((p) => p.resendHandlers && p.resendHandlers.has(kind) && registry.isLive(p.id)); return found ? found.resendHandlers.get(kind) : null; },
 }) {
   const addOnPricing = sdk.coreModule('addOnPricing').createAddOnPricing({ engine });
   const resourceOf = (id) => db.prepare('SELECT * FROM resources WHERE id = ?').get(Number(id)) || null;
@@ -551,6 +552,85 @@ function createPublicSessionService({
     if (done && done.skipped === 'disabled') throw refusedByOwner('Le modèle de l’e-mail est désactivé.');
   }
 
+  // ── the cancellation notice (specs/emails/stay-confirmation-calendar-invitation.md rules 9-11) ────────────────────────────────────────────
+
+  const CANCEL_KIND = 'session-cancellation';
+  const CANCEL_LABEL = 'Annulation de séance';
+  const VOUCHER_CANCEL_KIND = 'voucher-use-cancellation';
+
+  /** What the cancellation says — the day, the hours, the resource — in the language the mail leaves in. Nothing is a sentence: the stored template `session_cancellation_notice` owns the words. */
+  function cancellationFacts(order, lang) {
+    const warm = sdk.coreModule('sessionMailFacts').sessionMailFacts({
+      lang, resourceName: resourceNameIn(order, lang), date: order.date, start: order.startTime, end: order.endTime, firstName: order.firstName,
+    });
+    return { vars: warm.vars, flags: warm.flags };
+  }
+
+  /** The notice of a session of the website, with the cancellation of its calendar event (same `uid` as its confirmation). → what `sendTemplate` answers. */
+  function deliverCancellation(order, { to = order.email } = {}) {
+    const mailKey = `${CANCEL_KIND}:${order.ref}`;
+    return sendTemplate({
+      stableKey: 'session_cancellation_notice',
+      to,
+      lang: order.language === 'en' ? 'en' : 'fr',
+      vars: (usedLang) => cancellationFacts(order, usedLang),
+      invitation: (usedLang) => ({
+        uid: `session-${order.ref}`,
+        date: order.date,
+        start: order.startTime,
+        end: order.endTime,
+        attendee: { name: nameOf(order), email: to },
+        summaryName: resourceNameIn(order, usedLang),
+        cancel: true,
+        confirmationMailKey: `${MAIL_KIND}:${order.ref}`,
+      }),
+      key: mailKey,
+      record: {
+        kind: CANCEL_KIND,
+        label: CANCEL_LABEL,
+        mailKey,
+        saleId: order.saleId,
+        clientLabel: nameOf(order),
+        placeLabel: `Passage du ${frDate(order.date)}`,
+      },
+    });
+  }
+
+  /**
+   * Rules 10-11 — what the delete confirmation of a session fiche may offer: the notice, when a confirmation of that session was sent (the website order's, or the gift voucher use's through its
+   * plugin) and the client has an address. → `{ to, send() }` | null. The facts are read NOW, before the booking is deleted; `send()` runs after and answers what `sendTemplate` answers
+   * (or throws, the core having recorded the failure).
+   */
+  function cancellationOf(bookingId) {
+    const slot = offer.sessionOf(bookingId);
+    if (!slot) return null;
+    const row = db.prepare("SELECT ref FROM resource_session_orders WHERE bookingId = ? AND state = 'booked' ORDER BY id DESC").get(Number(bookingId));
+    const order = row ? orders.find(row.ref) : null;
+    if (order) {
+      const to = String(order.email || '').trim();
+      if (!to || !sentCount(`${MAIL_KIND}:${order.ref}`)) return null;
+      const snapshot = live(order);
+      return { to, send: () => deliverCancellation(snapshot, { to }) };
+    }
+    const use = voucherUseOf(bookingId);
+    const owner = use ? resendOwnerOf(VOUCHER_CANCEL_KIND) : null;
+    if (!use || !owner) return null;
+    const stored = db.prepare('SELECT email FROM gift_voucher_uses WHERE id = ?').get(use.id);
+    const to = String((stored && stored.email) || '').trim();
+    if (!to || !sentCount(`gift-voucher-use:${use.id}`)) return null;
+    const when = { date: slot.date, startTime: slot.start, endTime: slot.end, people: slot.people };
+    return { to, send: () => owner({ mailKey: `gift-voucher-use-cancellation:${use.id}`, to, slot: when }) };
+  }
+
+  /** « Renvoyer » of a cancellation (rule 9): the session as its order recorded it — the booking itself is gone. */
+  async function resendCancellation({ mailKey, to }) {
+    const ref = String(mailKey || '').replace(`${CANCEL_KIND}:`, '');
+    const order = /^[0-9a-f]{32}$/.test(ref) ? orders.find(ref) : null;
+    if (!order) throw refusedByOwner('La commande n’existe plus.');
+    const done = await deliverCancellation(order, { to });
+    if (done && done.skipped === 'disabled') throw refusedByOwner('Le modèle de l’e-mail est désactivé.');
+  }
+
   // The window an order was priced with (rule 8); an order made before the column has none: the resource's own then prices it, as it always did.
   const windowOfOrderRow = (order) => {
     try { return order.weekendWindow ? JSON.parse(order.weekendWindow) : null; } catch { return null; }
@@ -642,7 +722,7 @@ function createPublicSessionService({
   }
 
   return {
-    resources, slots, quote, confirm, paid, status, lapseDue, resendConfirmation, sendAppLink, resendAppLink,
+    resources, slots, quote, confirm, paid, status, lapseDue, resendConfirmation, sendAppLink, resendAppLink, cancellationOf, resendCancellation,
   };
 }
 
