@@ -3,7 +3,8 @@
 // (`scaleEntry`) AND in « Encaissé » (`comptaCollected`): the client account debit equals Encaissé.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { comptaCollected } = require('../../../utils/reservationSettlement');
+const { comptaCollected, remainingToPay } = require('../../../utils/reservationSettlement');
+const financeModel = require('../../../models/financeModel');
 
 const row = (over = {}) => ({
   depositPaid: 0, balancePaid: 1, balancePaidCash: 0, balanceAmount: 654.8, platformCommissionAmount: 97.5,
@@ -35,4 +36,11 @@ test('rule 18 — caisse 30,01 + card + geste 30,01 : the commission is off the 
 test('rule 18 — a reste à percevoir alone takes its share of the commission off the books', () => {
   // 654,80 − 100 due = 554,80 on the books; commission 97,50 × 554,80/654,80 = 82,61 ; 654,80 − 82,61 − 100.
   assert.equal(comptaCollected(row({ splitShortfallDue: 100 })), 472.19);
+});
+
+test('rule 18 — comptaCollected + remainingToPay === totalSejour on every split shape (Synthèse and Encaissé agree)', () => {
+  for (const over of [{ splitOffBooksAmount: 30.01 }, { splitWaivedAmount: 30.01 }, { splitOffBooksAmount: 30.01, splitWaivedAmount: 30.01 }, { splitShortfallDue: 30.01 }]) {
+    const r = row({ balanceAmount: 654.8, ...over });
+    assert.equal(Math.round((comptaCollected(r) + remainingToPay(r)) * 100) / 100, financeModel.helpers.totalSejour(r), JSON.stringify(over));
+  }
 });
