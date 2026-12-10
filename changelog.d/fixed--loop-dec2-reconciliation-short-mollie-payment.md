@@ -1,2 +1,0 @@
-- Bank reconciliation: a Mollie payment smaller than the row it is linked to no longer marks the whole row received; the row stays due with its remainder expected, and the preview no longer says « couvert ». A bank credit and a Mollie credit on the same row in one batch are previewed together, whatever the order of the pairs.
-- Bank reconciliation: a bank credit and a Mollie credit ticked together on a balance due inside the period now read the same in the preview as the write does: both « couvert » when the row is paid, and the real remainder otherwise.

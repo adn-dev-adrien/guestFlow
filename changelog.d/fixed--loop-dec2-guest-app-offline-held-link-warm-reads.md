@@ -1,1 +1,0 @@
-- Guest app: the page hands the service worker `/me`, `/lodging` and `/booklet` by name (a read in flight when the worker takes the page is no longer lost), a held link reopened offline opens the cached home, and the worker never resolves `undefined`.

@@ -1,1 +1,0 @@
-- Outside session fiche: the start and end time lists always include and enable the stored times, even when the opening hours or the minimum duration changed since (end-after-start still applies).

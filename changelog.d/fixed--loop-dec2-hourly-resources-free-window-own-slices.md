@@ -1,1 +1,0 @@
-- Hourly stay line: the free minutes of a lodging are valued on the first session's own slices, so a free window ending off the step grid inside the slot holding the evening start no longer under-prices the line (19:00-21:00, 30 min free, evening 19:15: 75 €, was 67.50 €).

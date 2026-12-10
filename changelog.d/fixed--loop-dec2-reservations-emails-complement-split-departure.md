@@ -1,1 +1,0 @@
-- An arrival complement taken in one piece no longer files money on a line collected at departure: a line moved to the end of stay, or sold during the stay on a platform stay, keeps its coverage « none » until the end of stay is collected.

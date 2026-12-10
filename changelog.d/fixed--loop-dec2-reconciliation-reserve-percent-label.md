@@ -1,1 +1,0 @@
-- The invoice block names the reserve share the server read from the payment's split (« retenue de 15 % ») instead of a hard-coded 20 %.

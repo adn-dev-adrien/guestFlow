@@ -1,1 +1,0 @@
-- New column `stayDiscountShareCents INTEGER NOT NULL DEFAULT 0` on the three booking line tables (added idempotently at startup, default 0, no backfill): a stay saved before the fix carries its paid lines' share of the stay discount from its first save after the update.

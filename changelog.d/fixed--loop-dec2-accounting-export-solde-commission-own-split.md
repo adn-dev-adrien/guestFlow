@@ -1,1 +1,0 @@
-- The solde's commission in « Encaissé », the Synthèse and the Canaux figures follows the solde's own split: a complement paid partly in the caisse interne no longer lowers it.

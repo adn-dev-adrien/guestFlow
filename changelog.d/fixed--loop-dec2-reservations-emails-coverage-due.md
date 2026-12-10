@@ -1,1 +1,0 @@
-- A paid stay no longer shows a line « 80,00 € sur 100,00 € » when the line carries its own discount or a « Réduction % » on the extras: the line is judged against what is due on it, on the live and the stored summary (and the stored « Prix hébergement » no longer absorbs the line's discount).

@@ -1,1 +1,0 @@
-- Guest app: every `tel:` and WhatsApp link comes from one helper — a trunk 0 typed after the country code (`+33 (0)6 …`, `+33 06 …`) is dropped, short numbers (15, 112) are kept; Pratique places use it too.

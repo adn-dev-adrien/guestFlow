@@ -1,1 +1,0 @@
-- Migration: `reservations.touristTaxDeclaredRow` and `reservations.touristTaxModeSnapshot` (idempotent); the stays already paid on a platform get the platform's mode of today, so nothing declared today moves.

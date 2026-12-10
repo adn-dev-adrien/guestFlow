@@ -1,1 +1,0 @@
-- **Daily purge of site requests** no longer names the client history table itself (the core removes it with the client): on an older core that lacks the table the job stopped at the first request each day. website-booking 1.13.2.

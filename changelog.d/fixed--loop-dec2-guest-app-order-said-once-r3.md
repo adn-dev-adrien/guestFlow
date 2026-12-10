@@ -1,1 +1,0 @@
-- Guest app, orders: the order page no longer says the delivery time twice (the promise suffices) nor « Paiement par carte en attente » twice (timeline only).

@@ -1,1 +1,0 @@
-- A reversing platform stay with a brut whose party changed after the payout shows, when reopened, the "Versement" and the total it stored and was paid; a party that shrank in adults after the sale no longer asks a 0,06 € « Complément de taxe de séjour ».

@@ -1,1 +1,0 @@
-- The calendar invitation of a re-sent session confirmation now carries a rising `SEQUENCE` (0, then 1, 2…), so a calendar that follows RFC 5546 moves the event to the new hour instead of keeping the old one.

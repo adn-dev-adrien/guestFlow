@@ -1,1 +1,0 @@
-- A composed stay (reservation or devis, create / update / conversion) on any channel other than « direct » is refused by the server with COMPOSED_STAY_DIRECT_ONLY.

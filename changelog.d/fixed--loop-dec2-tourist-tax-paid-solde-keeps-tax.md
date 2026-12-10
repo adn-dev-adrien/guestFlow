@@ -1,1 +1,0 @@
-- A platform solde already received keeps the tourist tax it collected: a party change after the payout no longer rewrites the paid solde nor its exported entry, and the added guests' tax is asked in the arrival complement, with or without a brut typed.

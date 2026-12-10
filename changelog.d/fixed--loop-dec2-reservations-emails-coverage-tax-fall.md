@@ -1,1 +1,0 @@
-- After a tourist tax fell, the payment chip under "Reste à payer" states the money actually collected, and the accommodation reads paid (not "partiel") when nothing is left to pay.

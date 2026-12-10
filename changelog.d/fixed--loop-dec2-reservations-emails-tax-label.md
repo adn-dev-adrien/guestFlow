@@ -1,1 +1,0 @@
-- The « Taxe de séjour en complément » switch reads « … complément (31,80 €) » with its space.

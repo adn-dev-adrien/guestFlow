@@ -1,1 +1,0 @@
-- Tourist tax: the tax of the party a platform sold is frozen with the sale, so a party that shrank still shows the platform's part (preview, report, CSV) and the payout check at the tax sold, not recomputed on the new base; a « Taxe de séjour » refund in the caisse interne now absorbs the over-collection whichever means paid the solde.

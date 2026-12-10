@@ -1,1 +1,0 @@
-- A paid stay can no longer be moved between a platform that remits the tourist tax itself and one that does not (or a direct sale): 409 PLATFORM_CHANGE_MOVES_PAID_MONEY.

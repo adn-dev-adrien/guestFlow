@@ -1,1 +1,0 @@
-- **Console under a hidden folder**: the customer's export download, the plugin registry an instance reads and the console page itself answered 404 when the console was installed (or kept its data) under a folder whose name starts with a dot; the files are now sent through a root, like the application's.
