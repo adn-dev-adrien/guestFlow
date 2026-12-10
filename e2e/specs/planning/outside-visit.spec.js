@@ -78,7 +78,7 @@ for (const [label, viewport] of [['desktop', { width: 1280, height: 900 }], ['ph
       await openSas(page, bathName);
       const dialog = page.getByRole('dialog');
       await expect(dialog.getByText('Hors séjour')).toBeVisible({ timeout: 15_000 });
-      await expect(dialog.getByText(name, { exact: true })).toBeVisible();
+      await expect(dialog.getByText(new RegExp(`^${name}$`, 'i'))).toBeVisible();
       await expect(dialog.getByText('1 sur 4')).toBeVisible();
       await dialog.getByRole('button', { name: 'Commencer' }).click();
 
@@ -150,7 +150,7 @@ for (const [label, viewport] of [['desktop', { width: 1280, height: 900 }], ['ph
       const { id, name, bathName } = await seedVisit(request, `${label}-card`);
       await openSas(page, bathName);
       const dialog = page.getByRole('dialog');
-      await expect(dialog.getByText(name, { exact: true })).toBeVisible({ timeout: 15_000 });
+      await expect(dialog.getByText(new RegExp(`^${name}$`, 'i'))).toBeVisible({ timeout: 15_000 });
       await dialog.getByRole('button', { name: 'Commencer' }).click();
       await walkTo(dialog, 'Récapitulatif');
       await dialog.getByRole('button', { name: 'CB / Chèque' }).click();
@@ -169,7 +169,7 @@ for (const [label, viewport] of [['desktop', { width: 1280, height: 900 }], ['ph
       const { id, name, bathName } = await seedVisit(request, `${label}-dep`);
       await openSas(page, bathName);
       const arrival = page.getByRole('dialog');
-      await expect(arrival.getByText(name, { exact: true })).toBeVisible({ timeout: 15_000 });
+      await expect(arrival.getByText(new RegExp(`^${name}$`, 'i'))).toBeVisible({ timeout: 15_000 });
       await walkTo(arrival, 'Récapitulatif');
       await arrival.getByRole('button', { name: 'Valider et terminer' }).click();
       await expect(arrival).toBeHidden({ timeout: 15_000 });

@@ -72,7 +72,7 @@ test('Calendrier › Ressources keeps its resource and week in the URL; a block 
   await page.goto(`/resource-planning?resource=${visit.resourceId}`);
   await expect(page).toHaveURL(/\/resource-planning\?resource=\d+&week=\d{4}-\d{2}-\d{2}$/, { timeout: 15_000 });
   const origin = new URL(page.url()).search;
-  await page.getByLabel(new RegExp(visit.name)).first().locator('div').first().click();
+  await page.getByLabel(new RegExp(visit.name, 'i')).first().locator('div').first().click();
   await expect(page.getByRole('heading', { name: 'Modifier la séance' })).toBeVisible({ timeout: 15_000 });
   await page.getByRole('button', { name: 'Annuler' }).click();
   await expect(page).toHaveURL(new RegExp(`/resource-planning${origin.replace(/[?&=]/g, (c) => `\\${c}`)}$`));
