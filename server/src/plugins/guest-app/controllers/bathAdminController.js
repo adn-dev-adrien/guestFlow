@@ -14,6 +14,7 @@ const { modulesInputError, readModules, MODULES } = require('../bathModules');
 const { isUrl } = require('../models/bathSpacesModel');
 const { sessionLinkUrl } = require('../qrPoster');
 const { MISSING: MISSING_APP_ADDRESS } = require('../appAddress');
+const { answers, sendFailed, isTransportFailure } = require('../appLinkSend');
 
 const isObject = (v) => v && typeof v === 'object' && !Array.isArray(v);
 const idOf = (value) => (/^\d+$/.test(String(value)) && Number(value) > 0 ? Number(value) : null);
@@ -106,21 +107,22 @@ function buildBathAdminController({
     return eligible.error ? '' : sessionLinkUrl(eligible.host, sessionLinks().ensure(bookingId, now()).token);
   }
 
-  /** specs/guest-app/guest-app-link-email.md rule 4 — « Envoyer par e-mail »: the template « Lien de l’application » with the session link, to the booking's client. */
+  /** specs/guest-app/guest-app-link-email.md rules 4, 6 — « Envoyer par e-mail »: the template « Lien de l’application » with the session link, to the booking's client; the refusals answer the stay route's codes. */
   async function sendLinkRoute(req, res, next) {
     const id = idOf(req.params.id);
     if (!id) return res.status(400).json({ error: 'Identifiant invalide' });
     const eligible = eligibility(id);
-    if (eligible.error) return res.status(eligible.status).json({ error: eligible.error, code: eligible.code });
+    if (eligible.error) return res.status(eligible.status).json({ error: eligible.error, code: 'LINK_REFUSED' });
     const to = eligible.booking.clientEmail;
-    if (!to) return res.status(409).json({ error: 'Ce client n’a pas d’adresse e-mail.', code: 'NO_EMAIL' });
+    if (!to) return res.status(409).json(answers.noEmail);
     try {
       const done = await sendAppLink({ bookingId: id, to });
-      if (done && done.skipped === 'disabled') return res.status(409).json({ error: 'Le modèle « Lien de l’application » est désactivé.', code: 'TEMPLATE_DISABLED' });
+      if (done && done.skipped === 'disabled') return res.status(409).json(answers.templateDisabled);
       return res.json({ email: to });
     } catch (error) {
       if (error && error.refused === true) return res.status(409).json({ error: error.message, code: 'LINK_REFUSED' });
-      if (error && error.code === 'EMAIL_NOT_CONFIGURED') return res.status(502).json({ error: 'L’e-mail n’a pas pu partir : le serveur d’e-mails n’est pas configuré.', code: 'SEND_FAILED' });
+      if (error && error.code === 'ENGLISH_VERSION_MISSING') return res.status(409).json(answers.englishMissing);
+      if (isTransportFailure(error)) return res.status(502).json(sendFailed(error.code === 'EMAIL_NOT_CONFIGURED'));
       return next(error);
     }
   }

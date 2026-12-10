@@ -338,6 +338,13 @@ const outsideScope = (entry, stableKey) => OUTSIDE_HOUSE.includes(entry.name)
   || (OUTSIDE_SUPPLIED[stableKey] || []).includes(entry.name)
   || (Array.isArray(entry.in) && entry.in.includes('outside') && (!entry.templates || !stableKey || entry.templates.includes(stableKey)));
 
+// specs/guest-app/guest-app-link-email.md rule 2 — « Lien de l'application » leaves from a stay AND from a bath session, so it reads only what both sends supply: the guest's first name,
+// the link, what it is for, the house's name and the house's contact (OUTSIDE_HOUSE). Chips and validator alike; every other name renders empty on one of the two sides.
+const SHARED_LINK_TEMPLATES = Object.freeze({
+  guest_app_link: ['clientFirstName', 'companyName', 'appUrl', 'appOccasion', ...OUTSIDE_HOUSE],
+});
+const inSharedLink = (entry, stableKey) => SHARED_LINK_TEMPLATES[stableKey].includes(entry.name);
+
 const inScope = (entry, section, stableKey = null) => (section === 'outside'
   ? outsideScope(entry, stableKey)
   : (!entry.in || !section || entry.in.includes(section)));
@@ -367,6 +374,12 @@ function templateAllowed(stableKey = null) {
     const own = (list) => list.filter((entry) => inScope(entry, OUTSIDE_SECTION, stableKey)).map((entry) => entry.name);
     return { tokens: [...own(VARIABLES), ...own(plugins.variables)], flags: [...own(FLAGS), ...own(plugins.conditions)] };
   }
+  if (SHARED_LINK_TEMPLATES[stableKey]) {
+    return {
+      tokens: VARIABLES.filter((v) => inSharedLink(v, stableKey)).map((v) => v.name),
+      flags: FLAGS.filter((f) => inSharedLink(f, stableKey)).map((f) => f.name),
+    };
+  }
   return {
     tokens: [...VARIABLES.map((v) => v.name), ...plugins.variables.map((v) => v.name)],
     flags: [...FLAGS.map((f) => f.name), ...plugins.conditions.map((f) => f.name)],
@@ -391,8 +404,10 @@ function chipsForTemplate(template) {
   if (template) {
     for (const field of ['subject', 'body', 'subjectEn', 'bodyEn']) namesUsed(template[field]).forEach((n) => used.add(n));
   }
-  const pick = (list) => list.filter((e) => inScope(e, section, template && template.stableKey) || used.has(e.name)).map(({ name, label }) => ({ name, label }));
-  const plugins = pluginNames();
+  const stableKey = template && template.stableKey;
+  const shared = Boolean(stableKey && SHARED_LINK_TEMPLATES[stableKey]);
+  const pick = (list) => list.filter((e) => (shared ? inSharedLink(e, stableKey) : inScope(e, section, stableKey)) || used.has(e.name)).map(({ name, label }) => ({ name, label }));
+  const plugins = shared ? { variables: [], conditions: [] } : pluginNames();
   return {
     variables: [...pick(VARIABLES), ...plugins.variables.filter((v) => (v.live && inScope(v, section)) || used.has(v.name)).map(({ name, label }) => ({ name, label }))],
     conditions: [...pick(FLAGS), ...plugins.conditions.filter((f) => (f.live && inScope(f, section)) || used.has(f.name)).map(({ name, label }) => ({ name, label }))],

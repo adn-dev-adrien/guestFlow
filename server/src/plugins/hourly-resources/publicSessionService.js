@@ -9,7 +9,10 @@
  *   paid({ ref, linkId, amountCents })                  the bank confirmed: book the session, or flag the money « à rembourser » (rule 13)
  *   status(ref)                                         → { state, resourceName, date, start, end, people, recap } for the return page (rule 16)
  *   lapseDue()                                          the job: 15 minutes ended unpaid, the slot is free again
- *   resendConfirmation({ mailKey, to })                 « Renvoyer » of the history (specs/emails/outside-stay-email-log.md rule 9): the confirmation again, in the order's language, to the same address
+ *   resendConfirmation({ mailKey, to })                 « Renvoyer » of the history (specs/emails/outside-stay-email-log.md rule 9): the confirmation again, in the order's language, to the same address;
+ *                                                       an old row of a team-made booking (`session-booking:booking-<id>`) goes out as the link mail (`sendAppLink`)
+ *   sendAppLink({ bookingId, to })                      « Envoyer par e-mail » of the « Mon bain » QR (specs/guest-app/guest-app-link-email.md rules 4, 7): the template `guest_app_link` with the session's link, its day and hours
+ *   resendAppLink({ mailKey, to })                      « Renvoyer » of such a row (`guest-app-link:<bookingId>`): the link mail again, with the link as it stands
  *
  * Every price is the engine's (the booking offer's quote, then the core's sale quote): the visitor's browser computes nothing. The one place that books is `bookOutside`.
  */
@@ -501,7 +504,8 @@ function createPublicSessionService({
       stableKey: 'guest_app_link',
       to,
       lang: booking.language,
-      vars: (usedLang) => ({ vars: { clientFirstName: booking.firstName, appUrl: url, appOccasion: sdk.coreModule('guestAppLinkMail').sessionOccasion(booking.date, booking.start, booking.end, usedLang) } }),
+      onEnglishMissing: 'refuse',
+      vars: (usedLang) => ({ vars: { clientFirstName: booking.firstName, companyName: companyName(), appUrl: url, appOccasion: sdk.coreModule('guestAppLinkMail').sessionOccasion(booking.date, booking.start, booking.end, usedLang) } }),
       key: `${APP_LINK_KIND}:${Number(bookingId)}`,
       record: {
         kind: APP_LINK_KIND,
@@ -518,7 +522,9 @@ function createPublicSessionService({
   /** « Renvoyer » of the history: the link mail again, to the same address, with the link as it stands. */
   async function resendAppLink({ mailKey, to }) {
     const bookingId = Number(String(mailKey || '').replace(`${APP_LINK_KIND}:`, ''));
-    const done = await sendAppLink({ bookingId, to });
+    const done = await sendAppLink({ bookingId, to }).catch((error) => {
+      throw error && error.code === 'ENGLISH_VERSION_MISSING' ? refusedByOwner('La version anglaise du modèle de l’e-mail est manquante.') : error;
+    });
     if (done && done.skipped === 'disabled') throw refusedByOwner('Le modèle de l’e-mail est désactivé.');
   }
 
@@ -534,6 +540,9 @@ function createPublicSessionService({
   /** « Renvoyer » (rule 9): the order as it stands, in its language. Refused when the session no longer exists, or the template is switched off. */
   async function resendConfirmation({ mailKey, to }) {
     const ref = String(mailKey || '').replace(`${MAIL_KIND}:`, '');
+    // A team-made booking logged `session-booking:booking-<id>` before the link mail existed: it goes out again as the link mail, which carries the session's date and hours (rule 7).
+    const legacy = /^booking-(\d+)$/.exec(ref);
+    if (legacy) return resendAppLink({ mailKey: `${APP_LINK_KIND}:${legacy[1]}`, to });
     const order = /^[0-9a-f]{32}$/.test(ref) ? orders.find(ref) : null;
     if (!order || order.state !== 'booked') throw refusedByOwner('La commande n’existe plus.');
     const sale = order.saleId ? db.prepare('SELECT cancelledAt FROM standalone_sales WHERE id = ?').get(order.saleId) : null;

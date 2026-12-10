@@ -9,12 +9,11 @@
 
 const { sendReservationTemplateEmail } = require('./reservationEmailSender');
 const { normaliseLang } = require('./emailTemplateLanguage');
-const { dayLabel, dateLong } = require('./sessionMailFacts');
+const { dayLabel, dateLong, clockLabel } = require('./sessionMailFacts');
 
 const STABLE_KEY = 'guest_app_link';
 
 const words = (label) => label.split(/\s+/);
-const clock = (hhmm) => String(hhmm).slice(0, 5);
 
 /**
  * Rule 2bis — `{{appOccasion}}` of a stay: « votre séjour du samedi 12 au mardi 15 décembre » / « your stay from Saturday 12 to Tuesday 15 December ».
@@ -30,11 +29,14 @@ function stayOccasion(startDate, endDate, lang = 'fr') {
   return lang === 'en' ? `your stay from ${start} to ${to}` : `votre séjour du ${start} au ${to}`;
 }
 
-/** Rule 2bis — `{{appOccasion}}` of a bath session: « votre séance du samedi 12 décembre, de 18:00 à 20:00 » / « your session on Saturday 12 December, 18:00 to 20:00 ». */
+/**
+ * Rule 2bis — `{{appOccasion}}` of a bath session, the hours written like the other guest mails (`clockLabel`): « votre séance du samedi 12 décembre, de 18 h à 20 h » /
+ * « your session on Saturday 12 December, from 6 pm to 8 pm » (« 18 h 30 » / « 6:30 pm » off the hour).
+ */
 function sessionOccasion(date, start, end, lang = 'fr') {
   return lang === 'en'
-    ? `your session on ${dayLabel(date, lang)}, ${clock(start)} to ${clock(end)}`
-    : `votre séance du ${dayLabel(date, lang)}, de ${clock(start)} à ${clock(end)}`;
+    ? `your session on ${dayLabel(date, lang)}, from ${clockLabel(start, lang)} to ${clockLabel(end, lang)}`
+    : `votre séance du ${dayLabel(date, lang)}, de ${clockLabel(start, lang)} à ${clockLabel(end, lang)}`;
 }
 
 function sendStayAppLink({ database, reservationId, appUrl, deps = {} }) {

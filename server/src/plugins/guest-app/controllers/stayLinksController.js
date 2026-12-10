@@ -3,7 +3,7 @@
  * fiche read it (created the first time it is needed) and regenerate it; the SAS payload and the J-7 / J-1
  * e-mails ask for it through `available` and `emailUrl`.
  *
- * `POST /api/reservations/:id/stay-link/send` — « Envoyer par e-mail » (specs/guest-app/guest-app-link-email.md rules 3, 5-7): `{ email }`, or 409 `NO_EMAIL` / `TEMPLATE_DISABLED` / `LINK_REFUSED`, 502 `SEND_FAILED`.
+ * `POST /api/reservations/:id/stay-link/send` — « Envoyer par e-mail » (specs/guest-app/guest-app-link-email.md rules 3, 5-7): `{ email }`, or 409 `NO_EMAIL` / `TEMPLATE_DISABLED` / `LINK_REFUSED` / `ENGLISH_MISSING`, 502 `SEND_FAILED` (the same codes as the bath's).
  *
  * `GET /api/guest-app/reservations/:id/stay-link` · `POST …/stay-link/regenerate` — admin and reception (the
  * reception runs the SAS). The link exists only for a live reservation of a lodging in the app, once the
@@ -16,6 +16,7 @@ const { isLiveStay } = require('../currentStay');
 const { timeLabel } = require('../homeHighlight');
 const { stayLinkUrl } = require('../qrPoster');
 const { MISSING: MISSING_APP_ADDRESS } = require('../appAddress');
+const { answers, sendFailed } = require('../appLinkSend');
 
 const { computeWindow } = sdk.coreModule('stayWindow');
 
@@ -85,16 +86,15 @@ function buildStayLinksController({
     const eligible = eligibility(id);
     if (eligible.error) return res.status(eligible.status).json({ error: eligible.error, code: 'LINK_REFUSED' });
     const to = stayLinks().clientEmail(id);
-    if (!to) return res.status(409).json({ error: 'Ce client n’a pas d’adresse e-mail.', code: 'NO_EMAIL' });
+    if (!to) return res.status(409).json(answers.noEmail);
     try {
       const appUrl = stayLinkUrl(eligible.host, stayLinks().ensure(id, now()).token);
       const done = await sendAppLink({ reservationId: id, appUrl });
       if (done.sent) return res.json({ email: to });
-      if (done.reason === 'no-template') return res.status(409).json({ error: 'Le modèle « Lien de l’application » est désactivé.', code: 'TEMPLATE_DISABLED' });
-      if (done.reason === 'ENGLISH_VERSION_MISSING') return res.status(409).json({ error: 'La version anglaise du modèle « Lien de l’application » est manquante.', code: 'LINK_REFUSED' });
-      if (done.reason === 'no-email') return res.status(409).json({ error: 'Ce client n’a pas d’adresse e-mail.', code: 'NO_EMAIL' });
-      const message = done.reason === 'EMAIL_NOT_CONFIGURED' ? 'le serveur d’e-mails n’est pas configuré.' : 'le serveur d’e-mails a refusé le message.';
-      return res.status(502).json({ error: `L’e-mail n’a pas pu partir : ${message}`, code: 'SEND_FAILED' });
+      if (done.reason === 'no-template') return res.status(409).json(answers.templateDisabled);
+      if (done.reason === 'ENGLISH_VERSION_MISSING') return res.status(409).json(answers.englishMissing);
+      if (done.reason === 'no-email') return res.status(409).json(answers.noEmail);
+      return res.status(502).json(sendFailed(done.reason === 'EMAIL_NOT_CONFIGURED'));
     } catch (error) {
       return next(error);
     }
