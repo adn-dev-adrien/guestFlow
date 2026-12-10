@@ -36,7 +36,7 @@ test('rule 43: what is typed is refused in words, under the number', () => {
 });
 
 // A stay seeded from today crosses the year boundary from 26 December and the product then prints its year (loop 2 round 4 suites-ci-e3): the clock sits mid-year.
-const MID_YEAR = new Date(2026, 5, 10, 12).getTime();
+const MID_YEAR = new Date(2026, 5, 10, 12).getTime(); // date-literal-ok: the instant the clock is pinned to
 
 test('rule 43: POST /when answers the offset, the sentence and the day for the next stay', async () => {
   mock.timers.enable({ apis: ['Date'], now: MID_YEAR });

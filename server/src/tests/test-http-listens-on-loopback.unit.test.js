@@ -12,9 +12,10 @@ const EXEMPT = new Set(['start-shadow.unit.test.js', path.basename(__filename)])
 // 2026-12-10 (loop 2 round 4 suites-ci-e7): every folder that holds test code — the core tests, each plugin's, the control-plane's — and every spelling
 // of a listener on a free port: `listen(0, cb)`, `listen(0, onReady)`, `listen(0)` then `once('listening')`, `listen({ port: 0 })`.
 const SERVER = path.join(__dirname, '..');
+const PLUGIN_DIRS = path.join(SERVER, 'plugins');
 const dirsWithTests = () => [
   __dirname,
-  ...fs.readdirSync(path.join(SERVER, 'plugins')).map((id) => path.join(SERVER, 'plugins', id, 'tests')),
+  ...fs.readdirSync(PLUGIN_DIRS).map((folder) => path.join(PLUGIN_DIRS, folder, 'tests')),
   path.join(SERVER, '..', '..', 'control-plane', 'server', 'src', 'tests'),
   path.join(SERVER, '..', '..', 'control-plane', 'server', 'src', 'plugins'),
 ].filter((dir) => fs.existsSync(dir));

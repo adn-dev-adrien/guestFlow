@@ -36,7 +36,7 @@ test('rule 30: a pin left on by the helper and reset by the test still covers th
     "const freeze = () => { mock.timers.enable({ apis: ['Date'], now: 0 }); };",
     "test('a', () => { freeze(); createStay({ startDate: '2027-02-02' }); mock.timers.reset(); });", // date-literal-ok: guard input
   ].join('\n');
-  assert.deepEqual(findDateBombs({ files: [asAdded('server/src/tests/y.unit.test.js', content)], today: '2026-12-10' }), []);
+  assert.deepEqual(findDateBombs({ files: [asAdded('server/src/tests/y.unit.test.js', content)], today: '2026-12-10' }), []); // date-literal-ok: guard input
 });
 
 const SHIFT = path.join(__dirname, 'setup', 'shiftClock.cjs');
