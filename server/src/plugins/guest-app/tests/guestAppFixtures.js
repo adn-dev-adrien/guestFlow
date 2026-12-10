@@ -78,7 +78,7 @@ function fakeCommit(collection = 'departure') {
 
 /** The plugin's real routers on an in-memory database, with a clock the test moves. */
 async function startApi(db, {
-  soliomapUrl = 'https://soliomap.example.test', limiters = {}, soliomapFeed = NO_FEED, uploadsDir = null, guestHost = null, commit = fakeCommit(), ...more
+  soliomapUrl = 'https://soliomap.example.test', limiters = {}, soliomapFeed = NO_FEED, uploadsDir = null, guestHost = null, commit = fakeCommit(), appName = 'Domaine Solio', ...more
 } = {}) {
   const clock = { now: paris('2099-07-07', '12:00') };
   const api = buildGuestApi({
@@ -87,7 +87,7 @@ async function startApi(db, {
     db: () => db,
     soliomapUrl: () => soliomapUrl,
     soliomapFeed,
-    appName: () => 'Domaine Solio',
+    appName: () => appName,
     guestHost: () => guestHost,
     uploadsDir: () => uploadsDir,
     now: () => clock.now,

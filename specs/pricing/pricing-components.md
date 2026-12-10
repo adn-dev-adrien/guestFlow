@@ -365,6 +365,7 @@ detail in the fiche and in both SAS — without ever re-pricing the nights.
     > by the accommodation share of the allocation: that share is already taken on the nights alone, so it comes off the base WHOLE — never prorated by the extra-guest surcharge, which is never discounted and never in the base; 2026-12-10, round 3 pass 4) and the legacy « Remise € » on the nights
     > (`discountFixedAmount`), like the new stay discount (devis-discount-line rule 2). `steps/touristTax.js` `taxBaseBeforeDeduction` reads them. A per-person
     > tax has no base; a paid stay keeps its frozen tax (freeze rules unchanged). Test `legacy-fixed-discount-tax-base.unit.test.js`.
+    > A composed stay follows the same rule (2026-12-10, round 4, privatization-e2): the legacy « Remise € » on the nights or at Tout joins the nights share the composer spreads, so its tax is the sum of its single fiches' (composed-stay-solo-parity rule 13). Test `composed-stay-legacy-amount-tax-base.unit.test.js`.
     > **Delivered by `devis-discount-line`** (the operator's stay discount as a line of its own): `{ percent | amount }` on the base `all` (accommodation after « Prix
     > ajusté » and the legacy percentage, the extra-guest supplement, the paid not offered lines sold with the stay; never the tourist tax, never a shop or SAS sale),
     > typed on the fiche beside the legacy « Réduction (%) » and judged by `discounts.validateStayDiscount` (percent `0 < v ≤ 100`, amount `0 < v ≤ base`, two decimals,

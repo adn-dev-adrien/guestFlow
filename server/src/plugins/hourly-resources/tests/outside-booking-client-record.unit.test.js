@@ -136,11 +136,11 @@ test('rules 11, 13 — a booking from the site makes the client from what was ty
   assert.deepEqual([entry.eventType, entry.source], ['create', 'Réservation en ligne · Bain nordique · site']);
 });
 
-test('rule 11 — a single `name` is split on its first space; a single word is the last name', () => {
+test('rule 11 — a single `name` is split on its first space; a single word is the first name (rule 23)', () => {
   const two = bookOnline({ name: 'Jean Pierre Martin', email: 'jean.martin@example.test' });
   assert.deepEqual([clientRow(fx.bookings.rawById(two.bookingId).clientId).firstName, clientRow(fx.bookings.rawById(two.bookingId).clientId).lastName], ['Jean', 'Pierre Martin']);
   const one = bookOnline({ name: 'Madonna', email: 'madonna@example.test' });
-  assert.deepEqual([clientRow(fx.bookings.rawById(one.bookingId).clientId).firstName, clientRow(fx.bookings.rawById(one.bookingId).clientId).lastName], ['', 'Madonna']);
+  assert.deepEqual([clientRow(fx.bookings.rawById(one.bookingId).clientId).firstName, clientRow(fx.bookings.rawById(one.bookingId).clientId).lastName], ['Madonna', '']);
 });
 
 test('rule 11 — an e-mail missing or invalid is refused before anything is written', () => {

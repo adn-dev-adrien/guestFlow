@@ -11,7 +11,7 @@
 
 const {
   carriesMoney, historyBlocker, idsOfOwner, withConvertedDevis, bookingMoneyBlocker, CLIENT_MONEY_MESSAGE,
-  cautionBlocker, noResourceBookingSql, standaloneSaleBlocker,
+  cautionBlocker, noResourceBookingSql, standaloneSaleBlocker, outsideSessionClientBlocker,
 } = require('../utils/deletionGuard');
 const { todayIso: localTodayIso, stayHasEnded } = require('../utils/localDate');
 const db = require('../database');
@@ -478,7 +478,7 @@ function createModel(database) {
   function deletionBlocker(id) {
     const ids = idsOfOwner(database, 'clientId', id);
     if (carriesMoney(database, ids)) return CLIENT_MONEY_MESSAGE;
-    return standaloneSaleBlocker(database, id) || cautionBlocker(database, ids, 'client') || bookingMoneyBlocker(database, 'clientId', id) || historyBlocker(database, ids, 'client');
+    return standaloneSaleBlocker(database, id) || cautionBlocker(database, ids, 'client') || bookingMoneyBlocker(database, 'clientId', id) || outsideSessionClientBlocker(database, id) || historyBlocker(database, ids, 'client');
   }
 
   function rowIdsToDelete(id) {

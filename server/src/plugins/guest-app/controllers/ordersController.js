@@ -797,16 +797,14 @@ function buildOrdersController({
   const basketLines = (lines) => lines.filter((l) => l.total > 0).map((l) => ({ title: l.title, amountCents: Math.round(l.total * 100) }));
 
   /**
-   * Rule 76 — where an order collected at the departure stands: `collected` once every sale line it wrote is settled in a mid-stay note (the
-   * guest's « Régler ma note »), or the end-of-stay complement is collected; else null (still on the note).
+   * Rule 76 — where an order collected at the departure stands: `collected` once a « Régler ma note » link of the stay was paid after the order was
+   * created (any sale withdraws the open link, so a paid link covers what was sold before it — a breakfast joining an existing line included),
+   * or the end-of-stay complement is collected; else null (still on the note). The ORDER is judged, never its sale lines.
    */
   function departureStateOf(order) {
     if (!['confirmed', 'paid', 'delivered'].includes(order.status)) return null;
     if (stays().departureComplementCollected(order.reservationId)) return 'collected';
-    const refs = stays().orderSaleRefs(order.reservationId, order.id);
-    if (!refs.length) return null;
-    const lines = (sale().saleDetailOf(order.reservationId, now()) || {}).lines || [];
-    return refs.every((ref) => lines.some((l) => l.ref === ref && l.status === 'paid')) ? 'collected' : null;
+    return stays().noteSettledAfter(order.reservationId, order.createdAt) ? 'collected' : null;
   }
 
   /** Rules 38, 41ter — what a guest reads of an order. */

@@ -109,6 +109,17 @@ function standaloneSaleBlocker(database, clientId) {
   return null;
 }
 
+const OUTSIDE_SESSION_CLIENT_MESSAGE = 'Ce client a une séance hors séjour : changez d’abord son client.';
+
+/**
+ * specs/resources/outside-booking-client-record.md rule 1 — the refusal when a session outside a stay (plugin `hourly-resources`) names the client, paid or not: the
+ * booking's clientId is SET NULL on delete and a session without a client is refused at every later write. Null when the table is absent.
+ */
+function outsideSessionClientBlocker(database, clientId) {
+  if (!hasTable(database, 'resource_bookings') || !hasColumn(database, 'resource_bookings', 'reservationId')) return null;
+  return database.prepare('SELECT 1 FROM resource_bookings WHERE clientId = ? AND reservationId IS NULL LIMIT 1').get(Number(clientId)) ? OUTSIDE_SESSION_CLIENT_MESSAGE : null;
+}
+
 /**
  * Rule 34 — the refusal when a resource booking pointing at `column = id` is paid or carries a live Qonto invoice, or
  * null. The table and its invoice columns belong to the plugin: read only when present.
@@ -163,4 +174,5 @@ module.exports = {
   MONEY_MESSAGE, CLIENT_MONEY_MESSAGE, PROPERTY_MONEY_MESSAGE, HISTORY_MESSAGES, isHistoryMessage,
   BOOKING_MONEY_MESSAGES, withConvertedDevis, carriesMoney, historyBlocker, idsOfOwner, bookingMoneyBlocker,
   CAUTION_MESSAGES, cautionBlocker, noResourceBookingSql, standaloneSaleBlocker,
+  OUTSIDE_SESSION_CLIENT_MESSAGE, outsideSessionClientBlocker,
 };

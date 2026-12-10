@@ -9,9 +9,9 @@
  * Props:
  *   source:      the adapter of what the panel serves, stable between renders (`stayLinkSource`, `bathLinkSource`):
  *                  load() → Promise<link>, regenerate() → Promise<link>, send() → Promise<{ email }>,
- *                  lead, shareTitle, shareText, qrAlt, loadingText, regenerateMessage: strings,
+ *                  lead, shareTitle, qrAlt, loadingText, regenerateMessage: strings,
  *                  errorText(error) → the sentence shown while the link cannot be read
- *                a link is `{ url, qrDataUri, email }`.
+ *                a link is `{ url, qrDataUri, email, shareText }` — the « Partager » text is the server's (it names the establishment)
  *   initialLink: a link the caller already read (skips the first load)
  * A new `source` starts over (the old link is dropped while the new one loads) and an answer that arrives after a change of source, or after a newer read, is ignored; hosts also pass `key={id}`.
  *   fallback:    ({ unavailable }) => ReactNode — what the host keeps under the block (the arrival SAS's « QR du portail seul »)
@@ -188,7 +188,7 @@ export default function AppLinkPanel({ source, initialLink = null, fallback = nu
         useFlexGap
         sx={{ width: { xs: '100%', sm: 'auto' }, flexWrap: 'wrap', justifyContent: 'center', '& .MuiButton-root': { whiteSpace: 'nowrap' } }}
       >
-        <ShareLink url={link.url} title={source.shareTitle} text={source.shareText} />
+        <ShareLink url={link.url} title={source.shareTitle} text={link.shareText} />
         <Button
           variant="outlined"
           component="a"

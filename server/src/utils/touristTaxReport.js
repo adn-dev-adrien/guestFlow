@@ -126,13 +126,69 @@ function scaleToShares(totalCents, parts) {
   });
 }
 
+/**
+ * specs/reservations/domain-privatization.md rule 19bis (privatization-e1) — what a ticked property part changed since its tick: the part's share
+ * of the tax as the tick kept it (`part.declared`, cents) against its share now. A part ticked before the figures were kept has no change to read.
+ * The rise is a row of its own once COLLECTED — a complement (or the end-of-stay one) paid on or after the tick day, the test of
+ * tourist-tax-declared-checkbox rule 11 — and « told » is what its own tick already told.
+ * @returns {{ kept: boolean, changed: boolean, diffCents: number, collectedDay: string|null, toldCents: number, shownCents: number, declaredWhole: boolean, addedAt: string|null }}
+ */
+function splitChangeOf(part, stay = {}) {
+  const kept = part && part.declaredAt && part.declared && Number.isFinite(Number(part.declared.shareCents)) ? part.declared : null;
+  if (!kept) return { kept: false, changed: false, diffCents: 0, collectedDay: null, toldCents: 0, shownCents: 0, declaredWhole: false, addedAt: null };
+  const diffCents = cents(part.share) - Number(kept.shareCents);
+  const tickDay = String(part.declaredAt).slice(0, 10);
+  const lastNight = addDays(String(stay.endDate).slice(0, 10), -1);
+  const paidDay = (paid, date) => (Number(paid) === 1 ? String(date || lastNight).slice(0, 10) : null);
+  const endOfStay = paidDay(stay.endOfStayComplementPaid, stay.endOfStayComplementPaidDate);
+  const complement = paidDay(stay.complementPaid, stay.complementPaidDate);
+  const collectedDay = endOfStay && endOfStay >= tickDay ? endOfStay : complement && complement >= tickDay ? complement : null;
+  const toldCents = Math.max(0, Number(kept.told) || 0);
+  const declaredWhole = diffCents > 0 && diffCents <= toldCents;
+  return {
+    kept: true,
+    changed: diffCents !== 0,
+    diffCents,
+    collectedDay,
+    toldCents,
+    shownCents: declaredWhole ? diffCents : diffCents - toldCents,
+    declaredWhole,
+    addedAt: declaredWhole ? kept.addedAt || null : null,
+  };
+}
+
+/** Rule 19bis — « Complément de taxe de séjour » of one property: the rise since its tick, collected since, as the row of its own the single fiche lists (rule 11). */
+function splitComplementRow(part, stay, { nightsCount, declarable, reservationName }) {
+  const change = splitChangeOf(part, stay);
+  const row = ourStayRow({
+    reservationId: stay.id,
+    propertyId: part.propertyId,
+    propertyName: part.propertyName,
+    reservationName,
+    startDate: stay.startDate,
+    endDate: stay.endDate,
+    addedGuestsRow: true,
+    noGuestAdded: true,
+    nightsCount,
+    adults: 0,
+    adultNights: 0,
+    taxAmount: change.shownCents / 100,
+    touristTaxDeclaredAt: change.addedAt,
+    declarable,
+    accommodationAmount: 0,
+  });
+  return { ...row, key: `${stay.id}-added-${part.propertyId}`, splitPropertyId: part.propertyId };
+}
+
 function splitRows(row, parts, { platform = false } = {}) {
   const amounts = scaleToShares(cents(row.taxAmount), parts);
   const refunds = scaleToShares(cents(row.refundedTaxAmount), parts);
   const accommodation = row.accommodationAmount == null ? parts.map(() => null) : scaleToShares(cents(row.accommodationAmount), parts);
   return parts.map((part, i) => {
-    const taxedPersons = count(part.adults);
-    const exemptPersons = count(part.children) + count(part.teens) + count(part.babies);
+    // Rule 19bis — a ticked part whose share moved since keeps what it declared: its figures, never the new ones.
+    const keptFigures = !platform && part.declaredAt && part.declared && cents(part.share) !== Number(part.declared.shareCents) ? part.declared : null;
+    const taxedPersons = keptFigures ? count(keptFigures.adults) : count(part.adults);
+    const exemptPersons = keptFigures ? count(keptFigures.children) + count(keptFigures.babies) : count(part.children) + count(part.teens) + count(part.babies);
     const declaredAt = platform ? null : (part.declaredAt || null);
     return {
       ...row,
@@ -145,7 +201,7 @@ function splitRows(row, parts, { platform = false } = {}) {
       exemptPersons,
       taxedPersonNights: personNights(taxedPersons, row.nightsCount),
       exemptPersonNights: personNights(exemptPersons, row.nightsCount),
-      taxAmount: euros(amounts[i]),
+      taxAmount: euros(keptFigures ? Number(keptFigures.shareCents) : amounts[i]),
       refundedTaxAmount: euros(refunds[i]),
       accommodationAmount: accommodation[i] == null ? null : euros(accommodation[i]),
       // One rate per property: the stay's single « night price per occupant » means nothing across them.
@@ -265,5 +321,5 @@ function buildTouristTaxReport({ ourRows, platformRows, declaration = 'all' }) {
 }
 
 module.exports = {
-  buildTouristTaxReport, ourStayRow, platformStayRow, nightRegister, reportTotals, propertyTotals, distribute, declaredOnOf, splitRows, DECLARATION_FILTERS,
+  buildTouristTaxReport, ourStayRow, platformStayRow, nightRegister, reportTotals, propertyTotals, distribute, declaredOnOf, splitRows, splitChangeOf, splitComplementRow, DECLARATION_FILTERS,
 };

@@ -104,7 +104,7 @@ the gate; the owner edits the template (rule 1).
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
 | `plugins/guest-app/` | `AppLinkPanel.jsx` | C | The shared block (lead, QR, Partager/Copier, Ouvrir, Régénérer, Envoyer par e-mail) driven by a link `source` |
-| `plugins/guest-app/` | `appLinkSources.js` | C | `stayLinkSource(reservationId)`, `bathLinkSource(bookingId)`: load / regenerate / send + their words |
+| `plugins/guest-app/` | `appLinkSources.js` | C | `stayLinkSource(reservationId)`, `bathLinkSource(bookingId)`: load / regenerate / send + their words. The native « Partager » text is not one of them: it is the link read's `shareText`, built server-side from the establishment name (`appLinkSend.shareTextOf`; round 4, guest-app-stay-e2; test `guest-app-link-share-text.unit.test.js` (2)) |
 | `plugins/guest-app/` | `StayAppQrDialog.jsx`, `SasStayAppStep.jsx` | T | Render `AppLinkPanel` with the stay source (SAS keeps « QR du portail seul ») |
 | `plugins/guest-app/` | `BathLinkDialog.jsx` | T | A `FormDialog` around `AppLinkPanel` with the bath source |
 | `plugins/guest-app/` | `index.js` | T | Fills the bath arrival SAS slot with the « Mon bain » step |

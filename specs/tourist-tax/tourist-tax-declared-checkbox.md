@@ -80,6 +80,7 @@ Two problems surface in real use:
     ticked before this column reads as it always did. The difference is listed once COLLECTED: a complement (or the end-of-stay one) paid on or after the
     tick day; a complement paid before the change proves nothing (owner mode, tax forced to the complement). The kept row reads the mode snapshot the tax
     was collected under (D-L2-9), never the platform's live mode. Test: `tourist-tax-declared-change`.
+    A composed stay (domain-privatization rule 19bis) reads the same rule per property row: each ticked part keeps its share and people, the rise collected since is its own « Complément de taxe de séjour » row per property (test `composed-stay-tax-declared-change`).
 12. **A tax refund made after the tick is a change of the tax too: a signed row of its own** _(round 4 loop 2, tourist-tax-e6, Adrien, 2026-12-10; completes rule 11)_. The kept row compares
     what was told to the commune with the tax NET of the refunds made after the tick, not only with its gross: a stay ticked « Déclarée » for 7,20 whose night of tax (3,60) is refunded
     afterwards keeps the declared row at 7,20 « Déclarée » (never a lower amount shown as declared) and the refunded part is a SEPARATE row to declare, negative (−3,60, same shape

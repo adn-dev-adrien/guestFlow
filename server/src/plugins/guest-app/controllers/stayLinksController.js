@@ -16,7 +16,7 @@ const { isLiveStay } = require('../currentStay');
 const { timeLabel } = require('../homeHighlight');
 const { stayLinkUrl } = require('../qrPoster');
 const { MISSING: MISSING_APP_ADDRESS } = require('../appAddress');
-const { answers, sendFailed } = require('../appLinkSend');
+const { answers, sendFailed, shareTextOf } = require('../appLinkSend');
 
 const { computeWindow } = sdk.coreModule('stayWindow');
 
@@ -28,7 +28,7 @@ const DAY = new Intl.DateTimeFormat('fr-FR', {
 const validUntilLabel = (end) => `Le lien vaut jusqu’au ${DAY.format(end)}, ${timeLabel(end, 'fr')}.`;
 
 function buildStayLinksController({
-  stayLinks, stays, lodgings, sessions, guestHost, now, sendAppLink,
+  stayLinks, stays, lodgings, sessions, guestHost, now, sendAppLink, appName = () => null,
 }) {
   /** → { stay, host } or { status, error }: why this reservation has no link. */
   function eligibility(reservationId) {
@@ -53,6 +53,7 @@ function buildStayLinksController({
       url,
       qrDataUri: await QRCode.toDataURL(url, { margin: 1, width: 440, errorCorrectionLevel: 'M' }),
       createdAt: link.createdAt,
+      shareText: shareTextOf('stay', appName),
       email: stayLinks().clientEmail(stay.id) || null,
       ...(window ? { validUntil: window.end.toISOString(), validUntilLabel: validUntilLabel(window.end) } : {}),
     };

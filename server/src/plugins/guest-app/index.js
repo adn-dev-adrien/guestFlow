@@ -279,7 +279,7 @@ function buildGuestApi({
     ...(readGateStart ? { readGateStart } : {}),
   });
   const bathAdmin = buildBathAdminController({
-    bathSpaces, sessionLinks, access: bookingAccess, guestHost, now, mediaPath: (mediaId) => lodgings().mediaPath(mediaId), mediaExists: (mediaId) => items().mediaExists(mediaId),
+    bathSpaces, sessionLinks, access: bookingAccess, guestHost, now, appName, mediaPath: (mediaId) => lodgings().mediaPath(mediaId), mediaExists: (mediaId) => items().mediaExists(mediaId),
     sendAppLink: (args) => {
       const offer = bookingAccess();
       if (!offer || typeof offer.sendAppLink !== 'function') throw new Error('hourly-resources cannot send the app link');
@@ -299,7 +299,7 @@ function buildGuestApi({
     db, orders, stays, stayLines, shop, stock, alertStock, sale, now, bookingOf: (bookingId) => { const offer = bookingAccess(); return offer ? offer.sessionOf(bookingId) : null; },
   });
   const links = buildStayLinksController({
-    stayLinks, stays, lodgings, sessions, guestHost, now,
+    stayLinks, stays, lodgings, sessions, guestHost, now, appName,
     sendAppLink: (args) => sendStayAppLink({ database: db(), ...args }),
   });
   const orderBook = buildOrdersController({

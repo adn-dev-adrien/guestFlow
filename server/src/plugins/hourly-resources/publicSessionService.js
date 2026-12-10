@@ -385,7 +385,7 @@ function createPublicSessionService({
 
   // ── the bank's word ───────────────────────────────────────────────────────────────────────────────────────────────────
 
-  const nameOf = (order) => `${order.firstName} ${order.lastName}`;
+  const nameOf = (order) => `${order.firstName} ${order.lastName}`.trim();
 
   /** The money the plugin keeps nothing for: the core flags it « à rembourser » on its link, and the operator is told. */
   function unhonoured(order, reason) {
@@ -605,6 +605,21 @@ function createPublicSessionService({
   }
 
   /**
+   * Rule 13 — a team-made session (no order, no voucher use) whose old confirmation button (removed with the link mail) sent a calendar invitation, recorded on the booking (`invitationSentAt`, copied by migration from the `session-booking:booking-<id>` log rows, which the retention purge deletes):
+   * the notice cancels that event (uid `session-booking-<id>`). The slot is read now, before the deletion.
+   */
+  function teamMadeCancellationOf(slot, bookingId) {
+    const to = String(slot.clientEmail || '').trim();
+    const row = db.prepare('SELECT saleRef, resourceId, invitationSentAt FROM resource_bookings WHERE id = ?').get(Number(bookingId));
+    if (!to || !row || !row.invitationSentAt) return null;
+    const saleId = row && /^standalone:(\d+)$/.test(String(row.saleRef || '')) ? Number(String(row.saleRef).split(':')[1]) : null;
+    const snapshot = {
+      ref: `booking-${Number(bookingId)}`, resourceId: slot.resourceId, saleId, firstName: slot.firstName, lastName: '', language: slot.language, date: slot.date, startTime: slot.start, endTime: slot.end,
+    };
+    return { to, send: () => deliverCancellation(snapshot, { to }) };
+  }
+
+  /**
    * Rules 10-11 — what the delete confirmation of a session fiche may offer: the notice, when a confirmation of that session was sent (the website order's, or the gift voucher use's through its
    * plugin) and the client has an address. → `{ to, send() }` | null. The facts are read NOW, before the booking is deleted; `send()` runs after and answers what `sendTemplate` answers
    * (or throws, the core having recorded the failure).
@@ -618,14 +633,22 @@ function createPublicSessionService({
       const to = String(order.email || '').trim();
       if (!to || !sentCount(`${MAIL_KIND}:${order.ref}`)) return null;
       const snapshot = live(order);
-      return { to, send: () => deliverCancellation(snapshot, { to }) };
+      // « Renvoyer » reads the order once the booking is gone: the slot the notice cancels is written on it first.
+      const send = () => {
+        db.prepare('UPDATE resource_session_orders SET date = ?, startTime = ?, endTime = ?, people = ? WHERE ref = ?')
+          .run(snapshot.date, snapshot.startTime, snapshot.endTime, snapshot.people, order.ref);
+        return deliverCancellation(snapshot, { to });
+      };
+      return { to, send };
     }
     const use = voucherUseOf(bookingId);
-    const owner = use ? resendOwnerOf(VOUCHER_CANCEL_KIND) : null;
-    if (!use || !owner) return null;
+    if (!use) return teamMadeCancellationOf(slot, bookingId);
+    // A use whose plugin owner is not live, or whose own confirmation was never sent, may still carry this plugin's old invitation (same uid).
+    const owner = resendOwnerOf(VOUCHER_CANCEL_KIND);
+    if (!owner) return teamMadeCancellationOf(slot, bookingId);
     const stored = db.prepare('SELECT email FROM gift_voucher_uses WHERE id = ?').get(use.id);
     const to = String((stored && stored.email) || '').trim();
-    if (!to || !sentCount(`gift-voucher-use:${use.id}`)) return null;
+    if (!to || !sentCount(`gift-voucher-use:${use.id}`)) return teamMadeCancellationOf(slot, bookingId);
     const when = { date: slot.date, startTime: slot.start, endTime: slot.end, people: slot.people };
     return { to, send: () => owner({ mailKey: `gift-voucher-use-cancellation:${use.id}`, to, slot: when }) };
   }

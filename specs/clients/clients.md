@@ -166,6 +166,7 @@ list.
     shows no toast. *Why: after rule 17 a deletion that failed once the operator had moved on was
     reported nowhere, and A was still listed with nothing saying the deletion had failed; a late
     preview reopened a popup the operator had just closed.*
+19. **A client named by an outside session is not deletable (2026-12-10, loop 2 r4).** `deletionBlocker` refuses, with « Ce client a une séance hors séjour : changez d’abord son client. », a client that a session outside a stay (plugin `hourly-resources`, `resource_bookings.clientId`, no stay) names, paid or not: the delete would blank the session's client, which every later write of the session refuses (outside-booking-client-record rule 21). The impact dialog shows it as any blocker.
 
 **Edge cases:**
 - Client with only devis (no reservations) → `409` now also triggers (was silently deleted); impact shows

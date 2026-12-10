@@ -590,8 +590,9 @@ function createContext(id, {
       if (other) throw new Error(`${prefix} a stay save is already declared by ${other.id}`);
       record.staySave = hooks;
     },
-    // `(reservationId) → [{ propertyId, propertyName, adults, children, teens, babies, share, declaredAt? }] | null`: the tourist tax of a stay split per property.
-    // Optional `{ markDeclared(reservationId, propertyId, declared) → declaredAt|null }`: « Déclaré » is then kept per property row, by the plugin.
+    // `(reservationId) → [{ propertyId, propertyName, adults, children, teens, babies, share, declaredAt?, declared? }] | null`: the tourist tax of a stay split per property; `declared`
+    // is what the property row's tick told (`{ shareCents, adults, children, babies, told, addedAt }`).
+    // Optional `{ markDeclared(reservationId, propertyId, declared, { added?, toldCents? }) → declaredAt|null }`: « Déclaré » is then kept per property row, by the plugin.
     touristTaxSplit(split, hooks = {}) {
       if (typeof split !== 'function') throw new Error(`${prefix} touristTaxSplit needs a function`);
       if (hooks.markDeclared != null && typeof hooks.markDeclared !== 'function') throw new Error(`${prefix} touristTaxSplit markDeclared needs a function`);

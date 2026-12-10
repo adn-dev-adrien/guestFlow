@@ -1,0 +1,1 @@
+- A legacy « Remise € » on the nights or on Tout now lowers the percentage tourist tax of a composed stay like it lowers each single fiche's (composed = sum of the single fiches).
