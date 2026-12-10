@@ -1,5 +1,5 @@
 /**
- * Calendar day of a stored date (specs/qonto-bank-reconciliation.md rule 40).
+ * Calendar day of a stored date (specs/accounting/qonto-bank-reconciliation.md rule 40).
  *
  * Qonto settles credits at an instant in UTC (`2026-10-22T22:30:00.000Z`); the operator lives on
  * Paris time, where that credit is the 23rd. Instants are read in Europe/Paris, plain `YYYY-MM-DD`

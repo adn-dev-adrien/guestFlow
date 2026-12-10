@@ -2,6 +2,11 @@
 // Fictional data only. The frozen contract (`fixtures/accounting-receipts-contract-v1.json`) is a byte copy of the tool's own.
 
 const test = require('node:test');
+
+// The whole file lives on 2026-12-10: the contract's months (November and December 2026, the Kieffer credit of 01/12)
+// are facts, not offsets from today. Pinning the clock keeps the stays and sales the fixtures write inside the
+// date window of the write paths, and « the month after » stays January 2027, whatever the real calendar says.
+test.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-12-10T09:00:00.000Z') });
 const { requirePlugins } = require('../plugins/sdk/testing');
 
 if (!requirePlugins(['online-payment', 'gate-access'])) return;
