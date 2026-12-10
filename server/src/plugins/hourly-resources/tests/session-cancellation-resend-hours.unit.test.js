@@ -10,7 +10,6 @@ const fx = require('./outsideBookingFixture');
 const { renderLikeCore } = require('../../../tests/outsideMailFixtures');
 const { createSessionOrdersModel } = require('../sessionOrdersModel');
 const { createPublicSessionService } = require('../publicSessionService');
-const { createController } = require('../controller');
 
 const bath = fx.newResource({ name: 'Bain nordique', hourlyEveningStart: '20:00', sessionMaxPeople: 8 });
 const version = fx.publishTerms();
