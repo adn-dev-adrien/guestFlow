@@ -57,7 +57,7 @@ export default function ExtendSheet({ open, onClose, onDone }) {
       if (err.code !== 'NETWORK' && err.code !== 'ORDER_IN_PROGRESS') attempt.current = null;
       if (err.code === 'CARD_UNAVAILABLE') { setQuote((q) => ({ ...q, canPayCard: false })); setPayment('note'); }
       // The session changed since the quote: the guest is told, and shown the server's new proposal.
-      if (err.code === 'EXTENSION_STALE') api.extendQuote().then((q) => { setQuote(q); setPayment(q.canPayCard ? 'card' : 'note'); }).catch(() => {});
+      if (err.code === 'EXTENSION_STALE') api.extendQuote().then((q) => { setQuote(q); setPayment((p) => (p === 'card' && !q.canPayCard ? 'note' : p)); }).catch(() => {});
       setError(err);
     } finally {
       setBusy(false);

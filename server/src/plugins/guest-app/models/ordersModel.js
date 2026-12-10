@@ -73,9 +73,12 @@ function createOrdersModel(db) {
       return findById(info.lastInsertRowid);
     },
 
-    /** specs/guest-app/guest-app-bath-session-access.md rules 15, 21 — the orders of an outside booking, newest first (like a stay's). */
+    /**
+     * specs/guest-app/guest-app-bath-session-access.md rules 15, 19, 21 — the orders of an outside booking, newest first (like a stay's).
+     * A withdrawn non-card order (an ask refused while writing) never existed for the guest: it is not listed.
+     */
     listForBooking(bookingId) {
-      return db.prepare('SELECT * FROM guest_orders WHERE resourceBookingId = ? ORDER BY id DESC').all(Number(bookingId)).map(toOrder);
+      return db.prepare("SELECT * FROM guest_orders WHERE resourceBookingId = ? AND NOT (status = 'cancelled' AND payment <> 'card') ORDER BY id DESC").all(Number(bookingId)).map(toOrder);
     },
 
     /** Rule 21 — the orders of a window's outside bookings the staff still prepares, with the booking each belongs to. */
