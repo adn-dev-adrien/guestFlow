@@ -93,7 +93,7 @@ test('a new session: « Nouveau client » refuses an empty e-mail, accepts one, 
   await dialog.getByLabel(/^Nom/).fill(`Nouveau ${TAG}`);
   await dialog.getByLabel(/^Prénom/).fill('Client');
   await expect(dialog.getByRole('button', { name: 'Enregistrer' })).toBeDisabled();
-  await dialog.getByLabel(/^Email \*/).fill('client.nouveau@example.test');
+  await dialog.getByLabel(/^Email \*/).fill(`client.nouveau.${TAG}@example.test`);
   await dialog.getByRole('button', { name: 'Enregistrer' }).click();
   await expect(dialog).toBeHidden();
 
@@ -102,10 +102,11 @@ test('a new session: « Nouveau client » refuses an empty e-mail, accepts one, 
   await save.click();
   await expect(page).toHaveURL(/\/planning$/, { timeout: 15_000 });
 
-  const booked = await (await request.get(`/api/resource-bookings?date=${day}`)).json().catch(() => null);
-  const created = Array.isArray(booked) ? booked.find((b) => b.resourceId === visit.resourceId && b.date === day) : null;
-  if (created) {
-    const client = await (await request.get(`/api/clients/${created.clientId}`)).json();
-    expect([client.firstName, client.lastName, client.email]).toEqual(['Client', `Nouveau ${TAG}`, 'client.nouveau@example.test']);
-  }
+  // The list answers 400 without a resource: the check below must run, never be swallowed.
+  const listed = await request.get(`/api/resource-bookings?resourceId=${visit.resourceId}&date=${day}`);
+  expect(listed.ok(), await listed.text()).toBe(true);
+  const created = (await listed.json()).find((b) => b.resourceId === visit.resourceId && b.date === day && b.lastName === `Nouveau ${TAG}`);
+  expect(created, 'the session was stored').toBeTruthy();
+  const client = await (await request.get(`/api/clients/${created.clientId}`)).json();
+  expect([client.firstName, client.lastName, client.email]).toEqual(['Client', `Nouveau ${TAG}`, `client.nouveau.${TAG}@example.test`]);
 });
