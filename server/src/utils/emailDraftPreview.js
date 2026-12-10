@@ -288,12 +288,12 @@ function buildDraftPreview({ database, templatesModel, buildPreview, readSetting
         const toTranslate = emailTextsModel.countToTranslate(emailTextsModel.buildModel(database).list({ propertyId: propertyId || stayProperty }));
         const notice = lang === 'en' ? englishNotice(template, stayProperty) : null;
         // The email as it is sent, rendered before any tag: what `body` carries, always.
-        const preview = buildPreview(id, template.id, {}, lang, { settings });
+        const preview = buildPreview(id, template.id, {}, lang, { settings, sample: true });
         if (preview.error) { outcome = { error: preview.error, status: preview.status }; throw new Rollback(); }
         // Rule 45 — the same email with every text tagged; its segments are kept only when they read
         // exactly as the email sent, else the email is shown whole, not clickable.
         tagStoredTexts();
-        const tagged = split(buildPreview(id, template.id, {}, lang, { settings }).body || '');
+        const tagged = split(buildPreview(id, template.id, {}, lang, { settings, sample: true }).body || '');
         const segments = tagged.plain === preview.body ? tagged.segments : [{ text: preview.body, key: null }];
         outcome = {
           // What the test send builds its message from (never in the payload: it holds the settings).

@@ -132,6 +132,8 @@ function buildGuestApi({
   homeData = coreHomeData, pending = corePending, bookingAccess = coreBookingAccess, suggestions = undefined,
   // specs/guest-app/guest-app-studio-subject-interface.md rule 1 — the Studio's subjects whose owner is live; a suite hands the ones it declares.
   subjects = () => sdk.core.studioSubjects.list(),
+  // specs/guest-app/guest-app-link-email.md rule 5 — the core's stay mail « Lien de l’application »; a suite hands a stand-in.
+  sendStayAppLink = (args) => sdk.coreModule('guestAppLinkMail').sendStayAppLink(args),
 }) {
   const lodgings = once(() => createLodgingsModel(db()));
   const sessions = once(() => createSessionsModel(db()));
@@ -278,10 +280,10 @@ function buildGuestApi({
   });
   const bathAdmin = buildBathAdminController({
     bathSpaces, sessionLinks, access: bookingAccess, guestHost, now, mediaPath: (mediaId) => lodgings().mediaPath(mediaId), mediaExists: (mediaId) => items().mediaExists(mediaId),
-    sendConfirmation: (args) => {
+    sendAppLink: (args) => {
       const offer = bookingAccess();
-      if (!offer || typeof offer.sendConfirmation !== 'function') throw new Error('hourly-resources cannot send the confirmation');
-      return offer.sendConfirmation(args);
+      if (!offer || typeof offer.sendAppLink !== 'function') throw new Error('hourly-resources cannot send the app link');
+      return offer.sendAppLink(args);
     },
   });
   /** Rule 13 — the outside sessions whose bath space shows the gate, in [from, to]: what the gate keys list. */
@@ -298,6 +300,7 @@ function buildGuestApi({
   });
   const links = buildStayLinksController({
     stayLinks, stays, lodgings, sessions, guestHost, now,
+    sendAppLink: (args) => sendStayAppLink({ database: db(), ...args }),
   });
   const orderBook = buildOrdersController({
     db, orders, stays, lodgings, shop, scheduler, serviceHours, sale, payments, push, maxOrderTotal, guestHost, now, stock, alertStock, fulfilment, translator,
@@ -376,6 +379,7 @@ function buildGuestApi({
     // Rule 9bis — where the stay link is given: the SAS step and the reminder e-mails.
     stayLinkAvailable: links.available,
     stayAppUrl: links.emailUrl,
+    stayLinks: links,
     shownKeysOf: controller.shownKeysOf,
     serviceHoursConfigured: () => serviceHours().isConfigured(),
     // Rules 35-36 — the order's side of its paid card link, and the expiry of the unpaid ones.
@@ -476,7 +480,9 @@ function register(ctx) {
   // specs/guest-app/guest-app-bath-session-access.md rule 4 — the fiche « Passage »'s « Lien Mon bain », under the bookings' own path.
   ctx.route('get', '/api/resource-bookings/:id/guest-link', (req, res, next) => api.bathAdmin.read(req, res, next));
   ctx.route('post', '/api/resource-bookings/:id/guest-link', (req, res, next) => api.bathAdmin.regenerate(req, res, next));
-  ctx.route('post', '/api/resource-bookings/:id/guest-link/send-confirmation', (req, res, next) => api.bathAdmin.send(req, res, next));
+  // specs/guest-app/guest-app-link-email.md rule 3 — « Envoyer par e-mail » of the stay's QR, under the reservations' own path.
+  ctx.route('post', '/api/reservations/:id/stay-link/send', (req, res, next) => api.stayLinks.send(req, res, next));
+  ctx.route('post', '/api/resource-bookings/:id/guest-link/send', (req, res, next) => api.bathAdmin.send(req, res, next));
   // Rules 3, 13 — what the confirmation e-mails and the gate keys ask of the app.
   ctx.outsideSessionApp({ urlOf: (bookingId) => api.sessionAppUrl(bookingId), gateSessions: (range) => api.gateSessions(range) });
   // Rule 9bis (a) — the reception runs the arrival SAS, where the stay link is shown and regenerated; rules 43, 45 —
@@ -485,6 +491,10 @@ function register(ctx) {
   ctx.reception([
     { method: 'GET', re: /^\/guest-app\/reservations\/\d+\/stay-link$/ },
     { method: 'POST', re: /^\/guest-app\/reservations\/\d+\/stay-link\/regenerate$/ },
+    // specs/guest-app/guest-app-link-email.md rules 3-4 — the same QR block, with « Envoyer par e-mail », in both arrival SAS (stay and outside bath session).
+    { method: 'POST', re: /^\/reservations\/\d+\/stay-link\/send$/ },
+    { method: 'GET', re: /^\/resource-bookings\/\d+\/guest-link$/ },
+    { method: 'POST', re: /^\/resource-bookings\/\d+\/guest-link(\/send)?$/ },
     { method: 'POST', re: /^\/guest-app\/orders\/\d+\/delivered$/ },
     // Rule 87 — the arrival SAS changes an unpaid order; the reception only on its arrival day (judged by the handler).
     { method: 'POST', re: /^\/guest-app\/orders\/\d+\/amend$/ },

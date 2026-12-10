@@ -628,6 +628,19 @@
       "version": "2.73.0",
       "modules": [],
       "names": {}
+    },
+    {
+      "version": "2.74.0",
+      "modules": [
+        "guestAppLinkMail"
+      ],
+      "names": {
+        "guestAppLinkMail": [
+          "sendStayAppLink",
+          "sessionOccasion",
+          "stayOccasion"
+        ]
+      }
     }
   ]
 }

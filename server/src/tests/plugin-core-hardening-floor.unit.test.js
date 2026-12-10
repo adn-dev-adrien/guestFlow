@@ -87,6 +87,8 @@ const HARDENINGS = [
   { feature: 'a reused client completed by findOrCreate', sdk: '2.72.0', pattern: /\bfillEmpty:\s*true\b/ },
   // specs/emails/stay-confirmation-calendar-invitation.md rules 9-10 — `ctx.mail.sentCount` and the cancel of a session's calendar event (`cancel: true` on `sendTemplate`'s invitation): an older core has neither.
   { feature: 'sent count of a mail and the calendar cancel of a session', sdk: '2.73.0', pattern: /\bmail\.sentCount\(|\bsentCount:\s*\(mailKey\)\s*=>\s*ctx\.mail\.sentCount|\bcancel:\s*true,\s*\n\s*confirmationMailKey/ },
+  // specs/guest-app/guest-app-link-email.md rules 1-2, 7 — the stay's « Lien de l’application » e-mail, sent and logged by the core.
+  { feature: 'stay app-link e-mail', sdk: '2.74.0', pattern: /coreModule\(\s*['"`]guestAppLinkMail['"`]/ },
   // specs/planning/dashboard-events-fiche-and-sas.md rule 5 — a home event carries the `sas` state of its tile's button.
   { feature: 'sas state of a home event', sdk: '2.68.0', pattern: /\bsas:\s*\{\s*side:/ },
   // specs/plugins/plugins-phase-1-sdk.md rule 53 (specs/pricing/pricing-components.md rule 38) — the shared money helpers.

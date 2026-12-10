@@ -37,6 +37,7 @@ const NAMES = Object.freeze({
   voucher_receipt: 'Bon cadeau',
   voucher_payment_link: 'Lien de paiement du bon',
   visit_payment_request: 'Lien de paiement d’un passage',
+  guest_app_link: 'Lien de l’application',
   outside_invoice: 'Facture',
 });
 
@@ -55,7 +56,7 @@ const MOMENTS = Object.freeze([
 const ORDER = Object.freeze([
   'site_quote', 'reservation_confirmation', 'deposit_request', 'full_request', 'deposit_reminder', 'dates_unavailable_notice', 'balance_request', 'balance_reminder', 'balance_received',
   'installment_request', 'arrival_reminder_7d', 'arrival_reminder_1d', 'guest_thanks_j1', 'season_gift_vouchers', 'season_new_year', 'cancellation_notice',
-  'session_booking_confirmation', 'voucher_use_confirmation', 'voucher_receipt', 'voucher_payment_link', 'visit_payment_request', 'outside_invoice',
+  'session_booking_confirmation', 'voucher_use_confirmation', 'voucher_receipt', 'voucher_payment_link', 'visit_payment_request', 'outside_invoice', 'guest_app_link',
 ]);
 
 function displayNameOf(template) {

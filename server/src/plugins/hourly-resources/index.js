@@ -204,7 +204,7 @@ function register(ctx) {
     addLines: (args) => sessionAccess().addLines(args),
     extendQuote: (args) => sessionAccess().extendQuote(args),
     extend: (args) => sessionAccess().extend(args),
-    sendConfirmation: (args) => publicSessions().sendBookingConfirmation(args),
+    sendAppLink: (args) => publicSessions().sendAppLink(args),
     freeSlots: (args) => outsideOffer().freeSlots(args),
     quote: (args) => outsideOffer().quote(args),
     hold: (args) => outsideOffer().hold(args),
@@ -224,7 +224,7 @@ function register(ctx) {
   const sessionOrders = lazy(() => createSessionOrdersModel(ctx.db));
   const publicSessions = lazy(() => createPublicSessionService({
     db: ctx.db,
-    // The outside offer does not read a live booking: `sessionOf` is the session access's (the confirmation's live slot, « Envoyer la confirmation »).
+    // The outside offer does not read a live booking: `sessionOf` is the session access's (the mail's live slot, « Envoyer par e-mail »).
     offer: { ...outsideOffer(), sessionOf: (id) => sessionAccess().sessionOf(id) },
     orders: sessionOrders(),
     terms: ctx.terms,
@@ -244,6 +244,7 @@ function register(ctx) {
   }));
   // specs/emails/outside-stay-email-log.md rules 9-10 — « Renvoyer » of the e-mail history: this plugin sends its own confirmation again.
   ctx.mail.onResend('session-booking', (args) => publicSessions().resendConfirmation(args));
+  ctx.mail.onResend('guest-app-link', (args) => publicSessions().resendAppLink(args));
   ctx.mail.onResend('session-cancellation', (args) => publicSessions().resendCancellation(args));
   ctx.mail.onResend(INVOICE_MAIL_KIND, (args) => invoiceMail().resend(args));
   // specs/accounting/online-sale-invoices.md rule 14 — the invoice of the session a payment link paid, so the provider joins its PDF to the credits.

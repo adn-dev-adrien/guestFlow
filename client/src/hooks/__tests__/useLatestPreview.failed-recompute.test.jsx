@@ -37,6 +37,8 @@ import {
   campaign as giftCampaign, CATALOGUE as GIFT_CATALOGUE, OFFER as GIFT_OFFER, PRICE as GIFT_PRICE, renderWithShell, visual as giftVisual,
 } from '../../plugins/gift-vouchers/__tests__/giftVoucherFixtures';
 
+// The arrival dialog reads the plugins' arrival steps (`useSlot`); with no AuthProvider here, no plugin contributes.
+vi.mock('../usePlugins', () => ({ usePlugin: () => false }));
 vi.mock('../../api', () => ({
   __esModule: true,
   default: {
