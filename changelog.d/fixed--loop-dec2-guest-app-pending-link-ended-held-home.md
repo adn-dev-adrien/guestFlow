@@ -1,0 +1,1 @@
+- Guest app: a stay or "Mon bain" link re-exchanged once online now remembers that it has ended, and a link already opened on the device still opens its cached home offline while another link is waiting to be exchanged.

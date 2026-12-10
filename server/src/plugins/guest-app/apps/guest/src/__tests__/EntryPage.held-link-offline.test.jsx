@@ -15,7 +15,7 @@ const open = (path) => render(<MemoryRouter initialEntries={[path]}><App /></Mem
 const hold = (entries) => window.localStorage.setItem('gf-guest', JSON.stringify(entries));
 
 beforeEach(() => { Element.prototype.scrollIntoView = vi.fn(); });
-afterEach(() => { delete Element.prototype.scrollIntoView; vi.unstubAllGlobals(); window.localStorage.clear(); });
+afterEach(() => { window.history.pushState({}, '', '/'); delete Element.prototype.scrollIntoView; vi.unstubAllGlobals(); window.localStorage.clear(); });
 
 describe('a link the device already opened, offline', () => {
   it('rule 19: the stay link opens the cached home on the card', async () => {
@@ -75,5 +75,21 @@ describe('a link the device already opened, offline', () => {
     stubApi(baseRoutes({ 'POST /sessions': OFFLINE, 'GET /me': ME }));
     open('/s/tok-2');
     expect(await screen.findByRole('button', { name: /Réessayer/ })).toBeInTheDocument();
+  });
+  it('rule 19: a pending stay link answered « ended » once online leaves the device marked ended', async () => {
+    hold({ stayToken: 'tok-2', openedLink: 'stay:tok-1', pendingLink: 'stay:tok-2' });
+    stubApi(baseRoutes({ 'POST /sessions': { ended: true }, 'GET /me': ME_STAY }));
+    open('/');
+    await screen.findByRole('heading', { name: 'Bonjour Marie' });
+    expect(JSON.parse(window.localStorage.getItem('gf-guest')).ended).toBe(true);
+  });
+  it('rule 19: a held link reopened offline goes home even while another link is pending', async () => {
+    hold({ stayToken: 'tok-1', openedLink: 'stay:tok-1', pendingLink: 'lodging:POSTER', lodgingCode: 'POSTER' });
+    const { calls } = stubApi(baseRoutes({ 'POST /sessions': OFFLINE, 'GET /me': ME }));
+    window.history.pushState({}, '', '/s/tok-1');
+    open('/s/tok-1');
+    expect(await screen.findByRole('heading', { name: 'Bonjour Marie' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Réessayer/ })).toBeNull();
+    expect(calls.filter((c) => c.path === '/sessions').map((c) => JSON.stringify(c.body))).toEqual([JSON.stringify({ stayToken: 'tok-1' })]);
   });
 });

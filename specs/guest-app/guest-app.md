@@ -1837,7 +1837,7 @@ le nom et le numéro. »
 - [x] `session.reexchange.test.jsx` (5) — rules 1, 4, 9, 22: the stay link kept, a dead session reopened once, a stale
   link forgotten, the poster's visitor fallback, « Application indisponible »
 - [x] `sw.first-visit.test.js` (3) and `api.warm-reads.test.js` (2) — rule 117: the page hands the worker `/me`, `/lodging`, `/booklet` by name, so a first visit already opens offline at any API latency
-- [x] `EntryPage.held-link-offline.test.jsx` (6) — come-to-estate rule 19: a link the device already opened reopens the cached home offline; a stored-but-unopened one keeps « Réessayer » and is exchanged once online
+- [x] `EntryPage.held-link-offline.test.jsx` (10) — come-to-estate rule 19: a link the device already opened reopens the cached home offline, even while another link is pending; a link whose open failed offline keeps « Réessayer » and only that link (`pendingLink`) is exchanged once online, its « ended » answer kept
 - [x] `guest-app-order-note-settled.unit.test.js` (2) — rule 76: a departure-collected order reads « Réglée » once its note is paid; `guest-app-conflict-wording.unit.test.js` (2) — rules 35, 36, arrival-time rule 47: the reason-free conflict sentence, the true reason to the staff
 - [x] `sw.offline.test.js` (11) — rule 21: the service worker run without network: the booklet, `/me` and `/lodging`
   from the cache, the photos stale-while-revalidate, the shell offline; the shop, orders, gate and sessions never cached; the data cache purged on `purge` (shell kept) and capped at 200 photos

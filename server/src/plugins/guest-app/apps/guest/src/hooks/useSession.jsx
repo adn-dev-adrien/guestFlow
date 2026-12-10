@@ -119,9 +119,18 @@ async function reopenPending(link) {
   const token = link.slice(at + 1);
   const names = { demo: 'demoToken', session: 'sessionToken', stay: 'stayToken', lodging: 'lodgingCode' };
   try {
-    if (kind === 'demo') device.set('ended', Boolean((await api.openDemo(token)) || {}).ended);
-    else if (kind === 'session') device.set('ended', Boolean((await api.openSession(token)) || {}).ended);
-    else if (kind === 'stay') device.set('ended', Boolean((await api.openStay(token)) || {}).ended);
+    if (kind === 'demo') {
+      const opened = await api.openDemo(token);
+      device.set('ended', Boolean(opened && opened.ended));
+    }
+    else if (kind === 'session') {
+      const opened = await api.openSession(token);
+      device.set('ended', Boolean(opened && opened.ended));
+    }
+    else if (kind === 'stay') {
+      const opened = await api.openStay(token);
+      device.set('ended', Boolean(opened && opened.ended));
+    }
     else {
       await api.openLodging(token);
       device.set('ended', false);
@@ -186,13 +195,13 @@ export function SessionProvider({ children }) {
     return () => mq.removeEventListener?.('change', onChange);
   }, []);
 
-  const load = useCallback(async (options) => {
+  const load = useCallback(async ({ skipPending, ...options } = {}) => {
     setLanguage(langChoice);
     loads.current += 1;
     lastRead.current = Date.now();
     try {
       // A link whose open failed offline is exchanged first: the cookie still belongs to the other session.
-      const pending = device.get('pendingLink');
+      const pending = skipPending ? null : device.get('pendingLink');
       if (pending && !(await reopenPending(pending))) {
         setState({ status: 'unknown', me: null, lodging: null, error: null });
         return false;
@@ -255,7 +264,7 @@ export function SessionProvider({ children }) {
       }
       if (link) markOpened(link);
     } catch (err) {
-      if (err.code === 'NETWORK' && held && await load()) return { opened: true, error: null };
+      if (err.code === 'NETWORK' && held && await load({ skipPending: true })) return { opened: true, error: null };
       if (err.code === 'NETWORK' && link) device.set('pendingLink', link);
       if (err.code === 'PLUGIN_INACTIVE' || err.code === 'NO_LODGING') {
         setState({ status: 'inactive', me: null, lodging: null, error: err });
