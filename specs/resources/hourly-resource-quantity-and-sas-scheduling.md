@@ -386,7 +386,7 @@ a placed block can be removed or moved. The dialog also clears its blocks when i
     (« `freeValue`: the offered hour, at its own band's rate ») and the case of `resource-hourly-pricing.unit.test.js`
     that pins an evening free hour at the evening rate (19:00-21:00, 25 / 35 €, 60 free minutes: `freeValue` 35 → 25,
     `totalPrice` 35 → 45); a free hour on the day band (`resource-booking-preview` rule 1) is unchanged. Outside bookings
-    priced with a logement's free minutes follow the same reading.
+    priced with a logement's free minutes follow the same reading. _(Amended 2026-12-10, loop dec2 r3 hourly-resources-d1:)_ the free window is valued on the slices the first session's gross is priced in (`hourly-free-window-own-slices.unit.test.js`), so an off-grid free window never charges evening minutes the gross bills at day rate.
 38. **An app order's evening supplement is not billed again.** An order of the guest app writes the evening supplement
     of its sessions as its own line of the stay, under the supplement's own words (« <resource> — supplément soirée », a
     custom line tagged with its order: `reservation_custom_options.orderRef = 'order:<id>:<n>'`, `guest-app.md` rule 83;

@@ -124,7 +124,7 @@ like a stay's SAS: the same icon on the planning card, the same day lock for rec
 12. Every rule of the editor is kept as it is today, only moved: the price is the server's preview, the minimum
     duration and the overlap refusals, payment « À l'arrivée » / « Maintenant » with tender lines, the invoice block, a
     paid or frozen booking cannot be deleted, « Client absent » and « Retirer le paiement » keep their confirms. The
-    server stays the only authority (no new client computation).
+    server stays the only authority (no new client computation). _(Amended 2026-12-10, loop dec2 r3 hourly-resources-d2:)_ the « Heure de début » / « Heure de fin » lists always include the stored start and end and never grey them for today's opening hours, minimum or own-slot availability; end-after-start still applies to them (`OutsideBookingPage.stored-hours.test.jsx`).
 13. A session of a stay (`kind: 'session'`) still opens its reservation fiche, with `from`.
 14. Reception keeps no access to `/passages` (calendar items without `path`, planning card not openable).
 
