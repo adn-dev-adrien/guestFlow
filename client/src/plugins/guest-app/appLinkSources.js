@@ -18,7 +18,7 @@ export const stayLinkSource = (reservationId) => ({
   qrAlt: 'QR du lien Mon séjour',
   loadingText: 'Lecture du lien Mon séjour…',
   regenerateMessage: STAY_APP_TEXT.regenerateMessage,
-  errorText: () => 'Le lien « Mon séjour » est indisponible pour ce séjour.',
+  errorText: (error) => (error && error.message) || 'Le lien « Mon séjour » est indisponible pour ce séjour.',
 });
 
 export const bathLinkSource = (bookingId) => ({

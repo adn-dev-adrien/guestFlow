@@ -13,9 +13,12 @@
  *                  errorText(error) → the sentence shown while the link cannot be read
  *                a link is `{ url, qrDataUri, email }`.
  *   initialLink: a link the caller already read (skips the first load)
+ * A new `source` starts over (the old link is dropped while the new one loads) and an answer that arrives after a change of source, or after a newer read, is ignored; hosts also pass `key={id}`.
  *   fallback:    ({ unavailable }) => ReactNode — what the host keeps under the block (the arrival SAS's « QR du portail seul »)
  */
-import React, { useCallback, useEffect, useState } from 'react';
+import React, {
+  useCallback, useEffect, useId, useRef, useState,
+} from 'react';
 import {
   Alert, Box, Button, CircularProgress, Stack, Typography,
 } from '@mui/material';
@@ -65,6 +68,7 @@ function ShareLink({ url, title, text }) {
 
 function SendLinkButton({ email, send, resetKey }) {
   const { confirm } = useAppDialogs();
+  const reasonId = useId();
   const [state, setState] = useState({ busy: false, sentTo: null, error: null });
   useEffect(() => { setState({ busy: false, sentTo: null, error: null }); }, [resetKey]);
 
@@ -93,13 +97,14 @@ function SendLinkButton({ email, send, resetKey }) {
         startIcon={state.busy ? <CircularProgress size={18} color="inherit" /> : <MailOutlineIcon />}
         onClick={click}
         aria-disabled={!email || state.busy}
+        aria-describedby={email ? undefined : reasonId}
         sx={{
           minHeight: 44, width: { xs: '100%', sm: 'auto' }, ...(!email || state.busy ? { opacity: 0.6, cursor: 'default' } : {}),
         }}
       >
         {APP_LINK_TEXT.sendLabel}
       </Button>
-      {email ? null : <Typography variant="caption" color="text.secondary">{APP_LINK_TEXT.noEmail}</Typography>}
+      {email ? null : <Typography id={reasonId} variant="caption" color="text.secondary">{APP_LINK_TEXT.noEmail}</Typography>}
       {state.sentTo ? <Alert severity="success" sx={{ width: '100%', textAlign: 'left' }}>{APP_LINK_TEXT.sent(state.sentTo)}</Alert> : null}
       {state.error ? <Alert severity="warning" sx={{ width: '100%', textAlign: 'left' }}>{state.error}</Alert> : null}
     </Stack>
@@ -114,22 +119,35 @@ export default function AppLinkPanel({ source, initialLink = null, fallback = nu
   const [busy, setBusy] = useState(false);
   const [version, setVersion] = useState(0);
 
+  const latest = useRef(0);
   const run = useCallback(async (regenerate) => {
+    latest.current += 1;
+    const mine = latest.current;
     setBusy(true);
     try {
-      setLink(await (regenerate ? source.regenerate() : source.load()));
+      const next = await (regenerate ? source.regenerate() : source.load());
+      if (mine !== latest.current) return;
+      setLink(next);
       setError(null);
       setRegenerateError(false);
       setVersion((n) => n + 1);
     } catch (err) {
+      if (mine !== latest.current) return;
       if (regenerate) setRegenerateError(true);
       else { setLink(null); setError(err); }
     } finally {
-      setBusy(false);
+      if (mine === latest.current) setBusy(false);
     }
   }, [source]);
 
-  useEffect(() => { if (!initialLink) run(false); }, [run]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    setLink(initialLink);
+    setError(null);
+    setRegenerateError(false);
+    setVersion((n) => n + 1);
+    if (!initialLink) run(false);
+    return () => { latest.current += 1; };
+  }, [run]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const regenerate = async () => {
     const ok = await confirm({ title: APP_LINK_TEXT.regenerateTitle, message: source.regenerateMessage, confirmLabel: 'Régénérer' });

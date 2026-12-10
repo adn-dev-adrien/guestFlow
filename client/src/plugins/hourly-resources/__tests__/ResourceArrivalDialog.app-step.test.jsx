@@ -63,7 +63,7 @@ test.skipIf(lacksPlugins(['guest-app']))('rule 3 — the server refuses the link
   guestAppApi.getBathLink.mockRejectedValue(Object.assign(new Error('Cette ressource n’est pas dans l’application Mon bain.'), { status: 409 }));
   renderDialog();
   await screen.findByRole('button', { name: 'Commencer' });
-  await waitFor(() => expect(guestAppApi.getBathLink).toHaveBeenCalled());
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Commencer' })).toBeEnabled());
   expect(screen.getByText('1 sur 4')).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Commencer' }));
   await waitFor(() => expect(stepTitle()).toBe('Prestations'));

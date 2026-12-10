@@ -31,5 +31,5 @@ function GateFallback({ gateStep }) {
 export default function SasStayAppStep({ reservationId, gateStep = null }) {
   const source = useMemo(() => stayLinkSource(reservationId), [reservationId]);
   const fallback = gateStep ? ({ unavailable }) => (unavailable ? gateStep : <GateFallback gateStep={gateStep} />) : null;
-  return <AppLinkPanel source={source} fallback={fallback} />;
+  return <AppLinkPanel key={reservationId} source={source} fallback={fallback} />;
 }

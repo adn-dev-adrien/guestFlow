@@ -15,7 +15,7 @@ export default function StayAppQrDialog({ open, onClose, reservationId }) {
   const source = useMemo(() => stayLinkSource(reservationId), [reservationId]);
   return (
     <FormDialog open={open} onClose={onClose} title="QR Code de l’application « Mon Séjour »" hideSubmit cancelLabel="Fermer" maxWidth="xs">
-      <AppLinkPanel source={source} />
+      <AppLinkPanel key={reservationId} source={source} />
     </FormDialog>
   );
 }

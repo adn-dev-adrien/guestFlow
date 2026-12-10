@@ -474,28 +474,33 @@ export default function ResourceArrivalDialog({ open, bookingId, onClose, onDone
     />
   );
 
-  const pluginStepKeys = pluginSteps.map((c) => `${c.pluginId}:${c.key}`).join(',');
+  const stepId = (step) => `${step.pluginId}:${step.key}`;
+  const pluginStepKeys = pluginSteps.map(stepId).join(',');
+  // « Commencer » waits for every probe: a plugin step that answers after the operator left the intro would jump into the list under their feet.
+  const [probed, setProbed] = useState(false);
   useEffect(() => {
     setPluginStepData({});
+    setProbed(false);
     if (!open || !bookingId) return undefined;
     let cancelled = false;
-    pluginSteps.forEach((step) => {
-      Promise.resolve().then(() => step.load(bookingId)).then((data) => { if (!cancelled) setPluginStepData((prev) => ({ ...prev, [step.key]: data })); }).catch(() => {});
-    });
+    Promise.all(pluginSteps.map((step) => Promise.resolve().then(() => step.load(bookingId))
+      .then((data) => { if (!cancelled) setPluginStepData((prev) => ({ ...prev, [stepId(step)]: data })); })
+      .catch(() => {}))).then(() => { if (!cancelled) setProbed(true); });
     return () => { cancelled = true; };
   }, [open, bookingId, pluginStepKeys]); // eslint-disable-line react-hooks/exhaustive-deps
-  const shownPluginSteps = pluginSteps.filter((step) => pluginStepData[step.key] !== undefined);
+  const shownPluginSteps = pluginSteps.filter((step) => pluginStepData[stepId(step)] !== undefined);
+  const probing = pluginSteps.length > 0 && !probed;
 
   // One settlement summary: the recap. What the session owes is settled there, never on a page of its own.
   const activeKeys = useMemo(
-    () => ['intro', ...shownPluginSteps.map((step) => step.key), 'booked', ...(readOnly ? [] : ['options']), 'recap'],
-    [readOnly, shownPluginSteps.map((step) => step.key).join(',')], // eslint-disable-line react-hooks/exhaustive-deps
+    () => ['intro', ...shownPluginSteps.map(stepId), 'booked', ...(readOnly ? [] : ['options']), 'recap'],
+    [readOnly, shownPluginSteps.map(stepId).join(',')], // eslint-disable-line react-hooks/exhaustive-deps
   );
   const current = activeKeys.includes(stepKey) ? stepKey : activeKeys[activeKeys.length - 1];
   const at = activeKeys.indexOf(current);
   const goNext = () => setStepKey(activeKeys[Math.min(at + 1, activeKeys.length - 1)]);
   const goBack = () => setStepKey(activeKeys[Math.max(at - 1, 0)]);
-  const pluginStep = shownPluginSteps.find((step) => step.key === current) || null;
+  const pluginStep = shownPluginSteps.find((step) => stepId(step) === current) || null;
   const meta = pluginStep ? { title: pluginStep.title, Icon: pluginStep.Icon } : STEP_META[current];
   const modeColor = theme.palette.warning.main;
 
@@ -750,7 +755,7 @@ export default function ResourceArrivalDialog({ open, bookingId, onClose, onDone
     const { Component } = step;
     return (
       <Contribution pluginId={step.pluginId}>
-        <Component bookingId={bookingId} data={pluginStepData[step.key]} />
+        <Component bookingId={bookingId} data={pluginStepData[stepId(step)]} />
       </Contribution>
     );
   }
@@ -781,7 +786,7 @@ export default function ResourceArrivalDialog({ open, bookingId, onClose, onDone
   function renderActions() {
     if (loadError) return <Button variant="contained" onClick={onClose}>{TEXTS.close}</Button>;
     if (!visit || !salesReady) return null;
-    if (current === 'intro') return <Button variant="contained" onClick={goNext}>{TEXTS.start}</Button>;
+    if (current === 'intro') return <Button variant="contained" onClick={goNext} disabled={probing} aria-busy={probing || undefined}>{TEXTS.start}</Button>;
     if (current !== 'recap') return <Button variant="contained" onClick={goNext}>{TEXTS.next}</Button>;
     const label = busy ? TEXTS.saving : (invoiceOutcome ? TEXTS.makeInvoice : (commitMode ? TEXTS.finish : (invoiceStored ? TEXTS.makeInvoice : TEXTS.close)));
     return (

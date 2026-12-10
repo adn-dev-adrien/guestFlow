@@ -33,7 +33,7 @@ test('rules 3, 5 — « Envoyer par e-mail » asks, shows the spinner while send
   const send = await screen.findByRole('button', { name: 'Envoyer par e-mail' });
   expect(guestAppApi.sendStayLink).not.toHaveBeenCalled();
   fireEvent.click(send);
-  expect(confirm).toHaveBeenCalledWith({ title: 'Envoyer le lien ?', message: 'Le lien de l’application part à lina@example.test.', confirmLabel: 'Envoyer' });
+  expect(confirm).toHaveBeenCalledWith({ title: 'Envoyer le lien ?', message: 'Le lien de l’application part à lina@example.test.', confirmLabel: 'Envoyer', confirmColor: 'primary' });
   await waitFor(() => expect(guestAppApi.sendStayLink).toHaveBeenCalledWith(42));
   expect(screen.getByRole('progressbar')).toBeInTheDocument();
   release({ email: 'lina@example.test' });
@@ -69,6 +69,6 @@ test('rule 6 — no address: focusable, reasoned, silent on click; SMTP refusal 
 test('rule 6 — a link the server refuses offers no send', async () => {
   guestAppApi.getStayLink.mockRejectedValue(new Error('Ce séjour n’est pas une réservation en cours.'));
   render(<StayAppQrDialog open onClose={() => {}} reservationId={42} />);
-  expect(await screen.findByText('Le lien « Mon séjour » est indisponible pour ce séjour.')).toBeInTheDocument();
+  expect(await screen.findByText('Ce séjour n’est pas une réservation en cours.')).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Envoyer par e-mail' })).toBeNull();
 });

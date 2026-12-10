@@ -115,9 +115,9 @@ test.skipIf(lacksPlugins(NEEDS))('rule 9bis (a): a lodging out of the app keeps 
 
 test.skipIf(lacksPlugins(NEEDS))('rule 9bis (a): the link unreadable → a warning, a retry, and the gate step as the way in', async () => {
   enabled.add('guest-app').add('gate-access');
-  guestAppApi.getStayLink.mockRejectedValue(new Error('boom'));
+  guestAppApi.getStayLink.mockRejectedValue(new Error('Ce logement n’est pas dans l’application clients.'));
   await openPortalStep({ portalCode: '4719', pluginData: both });
-  expect(await screen.findByText('Le lien « Mon séjour » est indisponible pour ce séjour.')).toBeTruthy();
+  expect(await screen.findByText('Ce logement n’est pas dans l’application clients.')).toBeTruthy();
   // A second read may still be running (« Lecture… »): wait for the button to settle.
   expect(await screen.findByRole('button', { name: 'Réessayer' })).toBeTruthy();
   expect(await screen.findByText('4K7M-9QT2')).toBeTruthy();

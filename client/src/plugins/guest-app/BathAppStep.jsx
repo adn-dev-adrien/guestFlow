@@ -11,5 +11,5 @@ import { bathLinkSource } from './appLinkSources';
 
 export default function BathAppStep({ bookingId, data = null }) {
   const source = useMemo(() => bathLinkSource(bookingId), [bookingId]);
-  return <AppLinkPanel source={source} initialLink={data} />;
+  return <AppLinkPanel key={bookingId} source={source} initialLink={data} />;
 }

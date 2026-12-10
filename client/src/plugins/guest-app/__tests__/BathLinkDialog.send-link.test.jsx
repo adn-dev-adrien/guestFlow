@@ -30,7 +30,7 @@ test('rules 4-5 — the click asks « Envoyer le lien ? » naming the address, t
   guestAppApi.sendBathLink.mockResolvedValue({ email: 'marie@example.test' });
   render(<BathLinkDialog open onClose={() => {}} bookingId={7} />);
   fireEvent.click(await screen.findByRole('button', { name: 'Envoyer par e-mail' }));
-  expect(confirm).toHaveBeenCalledWith({ title: 'Envoyer le lien ?', message: 'Le lien de l’application part à marie@example.test.', confirmLabel: 'Envoyer' });
+  expect(confirm).toHaveBeenCalledWith({ title: 'Envoyer le lien ?', message: 'Le lien de l’application part à marie@example.test.', confirmLabel: 'Envoyer', confirmColor: 'primary' });
   expect(await screen.findByText('Lien envoyé à marie@example.test.')).toBeInTheDocument();
   expect(guestAppApi.sendBathLink).toHaveBeenCalledWith(7);
 });

@@ -15,7 +15,7 @@ export default function BathLinkDialog({ open, onClose, bookingId }) {
   const source = useMemo(() => bathLinkSource(bookingId), [bookingId]);
   return (
     <FormDialog open={open} onClose={onClose} title="Lien Mon bain" hideSubmit cancelLabel="Fermer" maxWidth="xs">
-      {open && bookingId ? <AppLinkPanel source={source} /> : null}
+      {open && bookingId ? <AppLinkPanel key={bookingId} source={source} /> : null}
     </FormDialog>
   );
 }
