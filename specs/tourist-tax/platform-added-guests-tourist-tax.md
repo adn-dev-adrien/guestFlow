@@ -232,6 +232,14 @@ is declared to the commune. The accommodation no longer pays for it.
     by accounting-books-the-money-collected rule 21, never asked of the guest. Unchanged: a child removed with the adults unchanged still asks its gap (rule 5, D12: 2a+1c → 2a, 10,88 €),
     and an adult really added asks his tax. Test: `plugins/accounting-export/tests/tourist-tax-sold-party-shrunk`.
 
+34. **The figures read from the sold party are the tax SOLD, frozen with the sale** _(round 4 loop 2 second pass, tourist-tax-e8, Adrien, 2026-12-10; completes rule 33)_. The guard of rule 33
+    removed the 0,06 € complement but the platform's part (preview `touristTaxPlatformEstimate`, the report's platform row, the CSV) and the payout check still recomputed the sold party on
+    the LIVE base (3 → 2 adults, remitting percentage, brut 650: 32,46 instead of the 30,48 sold). The tax of the sold party is stamped with the sale (`reservations.touristTaxSoldParty`, JSON
+    `{ total, adults, occupants, brut }`) by every save that still holds the sold party, and read as it is once the party moved (`touristTaxSoldPartyTotal`, read by `platformPartEstimateOf` and
+    the report). A record of another sold party or another brut is not this sale's and is replaced. A stay with no record (saved before this rule, party already moved) reads the figure as before.
+    A party that SHRANK in adults and whose solde is unpaid expects at the payout the tax the platform sold (680,48 for the reversing percentage case), exactly as its paid twin reads it from the
+    captured solde (`soldeHeldAsBox`); a party that grew keeps reading the live party (rule 7). Test: `tourist-tax-sold-party-shrunk.unit.test.js`.
+
 **Edge cases:**
 - iCal import with 1 default adult, composition set to 4, then the brut → paid = 4, no added tax.
 - Intake saves 4 adults and the brut together → no added tax.

@@ -1,11 +1,13 @@
-// specs/tourist-tax/platform-added-guests-tourist-tax.md rule 33 (round 4 loop 2, 2026-12-10: tourist-tax-e8; completes rules 4 and 5) — a party that SHRANK in adults after
+// specs/tourist-tax/platform-added-guests-tourist-tax.md rules 33 and 34 (round 4 loop 2, 2026-12-10: tourist-tax-e8; completes rules 4 and 5) — a party that SHRANK in adults after
 // the sale owes no « Complément de taxe de séjour »: the sold party's tax is the tax sold, and the cents a percentage unit rounds to when the head count moves are not a
 // sale (3 adults → 2 on a reversing percentage stay with a brut asked 0,06 €). The child removed on a percentage property (rule 5, D12, 10,88 €) is unchanged.
 process.env.DB_PATH = ':memory:';
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { PCT, preview, r2 } = require('../../../tests/touristTaxLoopFixture');
+const {
+  PCT, preview, r2, reportOf,
+} = require('../../../tests/touristTaxLoopFixture');
 const {
   PLATFORM, S, fiche, put, pay, rowOf,
 } = require('./journalFixture');
@@ -39,4 +41,28 @@ test('e8 — an adult really added still asks his tax', async () => {
   const stay = fiche(PCT, PLATFORM.reversed, { adults: 2, platformGrossAmount: 650 });
   await put(stay, { adults: 3 });
   assert.equal(r2((await preview(stay)).touristTaxAddedGuestsAmount), r2(rowOf(stay.id).touristTaxAddedGuestsAmount));
+});
+
+// Second pass — the figures read from the sold party are the tax SOLD, frozen on the base it was sold on, never the sold party recomputed on the live base.
+for (const paid of [false, true]) {
+  test(`e8 — remitting platform, brut 650, 3 adults sold (30,48), then 2 adults${paid ? ', solde paid' : ''}: the platform's part stays the tax sold`, async () => {
+    const stay = fiche(PCT, PLATFORM.remitted, { adults: 3, platformGrossAmount: 650 });
+    const sold = r2((await preview(stay)).touristTaxPlatformEstimate);
+    assert.equal(sold, 30.48);
+    if (paid) pay(stay.id, S);
+    await put(stay, { adults: 2 });
+    assert.equal(r2((await preview(stay, { adults: 2 })).touristTaxPlatformEstimate), sold, 'preview');
+    assert.equal(reportOf(stay.id).platform, sold, 'report row');
+  });
+}
+
+test('e8 — reversing platform, brut 650, 3 adults sold, unpaid, then 2 adults: the payout check expects the tax sold, as the paid twin does', async () => {
+  const unpaid = fiche(PCT, PLATFORM.reversed, { adults: 3, platformGrossAmount: 650 });
+  const soldBalance = r2(rowOf(unpaid.id).balanceAmount);
+  await put(unpaid, { adults: 2 });
+  const paidTwin = fiche(PCT, PLATFORM.reversed, { adults: 3, platformGrossAmount: 650 });
+  pay(paidTwin.id, S);
+  await put(paidTwin, { adults: 2 });
+  assert.equal(r2(rowOf(unpaid.id).balanceAmount), r2(rowOf(paidTwin.id).balanceAmount));
+  assert.equal(r2(rowOf(unpaid.id).balanceAmount), soldBalance, 'the Versement is the one of the sale: 30,48 reversed');
 });

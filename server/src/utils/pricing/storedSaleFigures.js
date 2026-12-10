@@ -32,7 +32,7 @@ const TOURIST_TAX_KEYS = Object.freeze([
   'resolvedPlatformPaidOccupants', 'reversedTouristTaxInBrut', 'taxAccommodationPaid', 'taxBaseAccommodation',
   'taxBaseBeforeDeduction', 'touristTaxAddedGuestsAdults', 'touristTaxAddedGuestsAmount', 'touristTaxBreakdown',
   'touristTaxBrutInconsistent', 'touristTaxGap', 'touristTaxIncludedInRateDeduction', 'touristTaxReversedByPlatform',
-  'touristTaxTotal', 'withheldTouristTaxEntered', 'withheldTouristTaxInBrut',
+  'touristTaxSoldParty', 'touristTaxTotal', 'withheldTouristTaxEntered', 'withheldTouristTaxInBrut',
 ]);
 
 const orNull = (value) => (value === undefined ? null : value);

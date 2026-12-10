@@ -445,12 +445,15 @@ function createReservationsModel(database, { arrivalComplementEngine = null } = 
     if (!HAS_EXTRA_GUEST_COMPLEMENT || !quote) return;
     if (HAS_ADDED_GUESTS_TAX) {
       database.prepare(`UPDATE reservations SET platformPaidAdults = ?, platformPaidOccupants = ?,
-          touristTaxAddedGuestsAmount = ?, touristTaxAddedGuestsAdults = ? WHERE id = ?`)
+          touristTaxAddedGuestsAmount = ?, touristTaxAddedGuestsAdults = ?,
+          touristTaxSoldParty = CASE WHEN ? IS NULL THEN touristTaxSoldParty ELSE ? END WHERE id = ?`)
         .run(
           quote.platformPaidAdults ?? null,
           quote.platformPaidOccupants ?? null,
           Number(quote.touristTaxAddedGuestsAmount || 0),
           Number(quote.touristTaxAddedGuestsAdults || 0),
+          quote.touristTaxSoldParty == null ? null : JSON.stringify(quote.touristTaxSoldParty),
+          quote.touristTaxSoldParty == null ? null : JSON.stringify(quote.touristTaxSoldParty),
           reservationId,
         );
     }

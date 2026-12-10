@@ -1586,6 +1586,7 @@ async function calculatePrice(req, res) {
     platformPaidAdults: resolvePlatformPaidAdults(reservationId > 0 ? model.getRow(reservationId) : null, req.body),
     platformPaidOccupants: resolvePlatformPaidOccupants(reservationId > 0 ? model.getRow(reservationId) : null, req.body),
     storedTouristTaxAddedGuests: reservationId > 0 ? (model.getRow(reservationId) || {}).touristTaxAddedGuestsAmount : 0,
+    storedTouristTaxSoldParty: reservationId > 0 ? (model.getRow(reservationId) || {}).touristTaxSoldParty : null,
     // specs/tourist-tax/platform-tourist-tax-out-of-the-commission.md rule 6 — the tourist tax the platform kept,
     // which comes back out of the brut. Forwarded on the SAVE paths too, not just the preview: the
     // fiche and the books have to price identically (the divergence platform-payment-entry had to fix).
@@ -2811,6 +2812,7 @@ function applyUpdate(req, res, pastUnlocked, {
     platformPaidOccupants: resolvePlatformPaidOccupants(storedPaymentForQuote, req.body),
     storedTouristTaxAddedGuests: storedPaymentForQuote.touristTaxAddedGuestsAmount,
     storedTouristTaxAddedGuestsAdults: storedPaymentForQuote.touristTaxAddedGuestsAdults,
+    storedTouristTaxSoldParty: storedPaymentForQuote.touristTaxSoldParty,
     // specs/tourist-tax/platform-tourist-tax-out-of-the-commission.md rule 6 — the tourist tax the platform kept,
     // which comes back out of the brut. Forwarded on the SAVE paths too, not just the preview: the
     // fiche and the books have to price identically (the divergence platform-payment-entry had to fix).

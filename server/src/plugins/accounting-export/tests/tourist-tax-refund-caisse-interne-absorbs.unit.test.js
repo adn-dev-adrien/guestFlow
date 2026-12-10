@@ -54,3 +54,32 @@ test('e5 — a second caisse interne refund of the same tax line finds no over-c
   assert.deepEqual(absorbed(stay.id), [240, 0]);
   assert.equal(reportOf(stay.id).us, 2.4, 'the second refund is a real one: a night is freed');
 });
+
+// Second pass — the over-collection is read in the commune scope on both sides: a solde paid (wholly or partly) in the caisse interne still absorbs it.
+const dueCents = (id) => Math.round(Number(db.prepare('SELECT balanceAmount FROM reservations WHERE id = ?').get(id).balanceAmount) * 100);
+const paidWith = (id, tendersOf) => {
+  const due = dueCents(id);
+  pay(id, { balancePaid: true, balancePaidDate: new Date().toISOString().slice(0, 10), expectedAmountCents: due, tenders: tendersOf(due) });
+};
+
+test('e5 — solde wholly in the caisse interne, 3 → 2 adults, 2,40 given back in the caisse interne: absorbed, declared 4,80, one fall only', async () => {
+  const stay = fiche(NO_ACOMPTE, 'direct', { adults: 3 });
+  paidWith(stay.id, (due) => [{ method: 'cash', amountCents: due, internal: true }]);
+  await put(stay, { adults: 2 });
+  const before = falls(stay.id).length;
+  assert.equal(refund(stay.id, [{ key: taxLine(stay.id).key, amountTtc: 2.4 }], 'internal').statusCode, 201);
+  assert.deepEqual(absorbed(stay.id), [240]);
+  assert.equal(reportOf(stay.id).us, 4.8);
+  assert.equal(falls(stay.id).length, before);
+});
+
+test('e5 — 4 → 2 adults, solde split 600 € caisse interne + card, 4,80 given back in the caisse interne: absorbed whole, one fall only', async () => {
+  const stay = fiche(NO_ACOMPTE, 'direct', { adults: 4 });
+  paidWith(stay.id, (due) => [{ method: 'cash', amountCents: 60000, internal: true }, { method: 'card', amountCents: due - 60000 }]);
+  await put(stay, { adults: 2 });
+  const before = falls(stay.id).length;
+  assert.equal(refund(stay.id, [{ key: taxLine(stay.id).key, amountTtc: 4.8 }], 'internal').statusCode, 201);
+  assert.deepEqual(absorbed(stay.id), [480]);
+  assert.equal(reportOf(stay.id).us, 4.8);
+  assert.equal(falls(stay.id).length, before, 'the refund writes no further fall');
+});

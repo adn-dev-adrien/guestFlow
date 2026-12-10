@@ -33,6 +33,7 @@ function settledRiseOf(db, row) {
  * adjusted complement, a solde whose contribs were never captured, a paid installment with no frozen split): nothing is settled for it.
  *   held      what the BOOKS hold: the tax a paid solde captured times the share of it on the books (round 4 tourist-tax-e3: none for a solde paid in the
  *             caisse interne, the book share of a split), plus the tax part of the collected complement (signed: a fall netted there is negative)
+ *   all       the tax those collections captured in every means, the caisse interne too (the commune's reading, signed like `held`)
  *   nominal   the tax those collections captured, positive parts only, books or not: what the declared tax is scaled against
  *   ratioHeld the part of `nominal` the books hold
  *   settled   everything pre-arrival is collected (the solde paid, or every installment of the plan): only then can a tax that rose have no money to come
@@ -42,6 +43,7 @@ function collectedReading(db, row) {
   let held = 0;
   let nominal = 0;
   let ratioHeld = 0;
+  let all = 0;
   let settled = false;
   const plan = (() => {
     try { return db.prepare('SELECT paid, paidSplit FROM reservation_installments WHERE reservationId = ?').all(Number(row.id)); } catch { return []; }
@@ -53,6 +55,7 @@ function collectedReading(db, row) {
       const split = parsePaidSplit(installment.paidSplit);
       if (!split) return null;
       held += split.taxCents;
+      all += split.taxCents;
       nominal += split.taxCents;
       ratioHeld += split.taxCents;
     }
@@ -63,6 +66,7 @@ function collectedReading(db, row) {
     if (captured == null && !cashSolde) return null;
     const onBooks = soldeTaxOnBooksCents(captured || 0, soldeBooksShare(db, row));
     held += onBooks;
+    all += captured || 0;
     nominal += captured || 0;
     ratioHeld += onBooks;
   }
@@ -73,6 +77,7 @@ function collectedReading(db, row) {
     const tax = split ? split.taxCents : 0;
     const onBooks = cashComplement ? 0 : tax;
     held += onBooks;
+    all += tax;
     if (tax > 0) { nominal += tax; ratioHeld += onBooks; }
   }
   // Round 4 tourist-tax-e2 — the tax part of the end-of-stay complement: held once collected, carried (not settled now) while it is still to collect.
@@ -81,10 +86,11 @@ function collectedReading(db, row) {
   if (eosPaid && eosTax > 0) {
     const onBooks = Number(row.endOfStayComplementPaidCash || 0) === 1 ? 0 : eosTax;
     held += onBooks;
+    all += eosTax;
     nominal += eosTax;
     ratioHeld += onBooks;
   }
-  return { held, nominal, ratioHeld, settled };
+  return { held, all, nominal, ratioHeld, settled };
 }
 
 /** The tax the books are to hold of what the stay declares, in cents: the declared tax scaled to the share of what was collected that reached them. */
@@ -107,8 +113,8 @@ function fallRidesALaterEntry(row) {
 }
 
 /**
- * The over-collection a refund « Taxe de séjour » made now can give back, in cents: what the entries hold (refunds already made counted, in every
- * means, the caisse interne too; falls settled by a zero-money entry NOT counted: the refund undoes those) above the tax the stay declares.
+ * The over-collection a refund « Taxe de séjour » made now can give back, in cents: what the stay collected in every means, the caisse interne too (refunds already made counted in every
+ * means too; falls settled by a zero-money entry NOT counted: the refund undoes those) above the tax the stay declares.
  */
 function overCollectionCents(db, reservationId) {
   const row = one(db, 'SELECT * FROM reservations WHERE id = ?', reservationId);
@@ -117,7 +123,8 @@ function overCollectionCents(db, reservationId) {
   if (!reading) return 0;
   const collected = collectedReading(db, row);
   if (collected == null) return 0;
-  return Math.max(0, collected.held - reading.refundedAllCents - booksDeclaredOf(reading, collected));
+  // Commune scope on both sides (round 4 second pass, tourist-tax-e5): what was collected in every means above what is declared, refunds of every means counted.
+  return Math.max(0, collected.all - reading.refundedAllCents - reading.declaredCents);
 }
 
 /**
