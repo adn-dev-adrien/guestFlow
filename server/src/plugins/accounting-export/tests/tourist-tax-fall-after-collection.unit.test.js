@@ -9,7 +9,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { PCT, reportOf, r2 } = require('../../../tests/touristTaxLoopFixture');
 const {
-  NO_ACOMPTE, PLATFORM, S, C, fiche, put, pay, rowOf, entriesOf, entry, storedEndOfStayPaid, mark,
+  NO_ACOMPTE, PLATFORM, S, C, fiche, put, pay, rowOf, entriesOf, entry, storedEndOfStayPaid, cancel, giveAll, net,
 } = require('./journalFixture');
 
 const TAX = '46710000';
@@ -83,4 +83,15 @@ test('d1 — reversing platform with the withheld box typed (32,52), a child add
   assert.equal(taxBooked(stay.id), 22.76);
   assert.equal(taxBooked(stay.id), reportOf(stay.id).us);
   assert.ok(balanced(stay.id));
+});
+
+test('d1 — a stay whose fall was netted, then cancelled and everything given back: every account of the stay is back at 0', async () => {
+  const stay = fiche(PCT, 'direct', { adults: 2 });
+  pay(stay.id, S);
+  await put(stay, { children: 1 });
+  pay(stay.id, C);
+  assert.equal(taxBooked(stay.id), 20.04);
+  await cancel(stay.id);
+  giveAll(stay.id);
+  assert.deepEqual(net(stay.id), {});
 });
