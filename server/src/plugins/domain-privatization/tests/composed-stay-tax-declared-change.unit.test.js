@@ -85,6 +85,8 @@ if (requirePlugins(['domain-privatization'])) {
     assert.deepEqual(due(stay.id), []);
     const refused = atDay(stay.id, 40, () => finance.setTouristTaxDeclared({ reservationId: stay.id, declared: true, addedGuests: true, propertyId: NO_ACOMPTE }));
     assert.deepEqual([refused.ok, refused.status], [false, 409]);
+    const unknown = atDay(stay.id, 40, () => finance.setTouristTaxDeclared({ reservationId: stay.id, declared: true, addedGuests: true, propertyId: 987654 }));
+    assert.deepEqual([unknown.ok, unknown.status, unknown.error], [false, 404, 'Ligne de déclaration introuvable.'], 'a property outside the split is no declaration row');
   });
 
   test('rule 19bis — a tax that FELL: the declared row stays what it declared, no negative row, nothing to remind', async () => {

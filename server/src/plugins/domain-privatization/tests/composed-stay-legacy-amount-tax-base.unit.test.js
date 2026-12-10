@@ -41,6 +41,24 @@ if (requirePlugins(['domain-privatization'])) {
 
   for (const mode of ['multi', 'privatization']) {
     for (const target of ['nights', 'all']) {
+      test(`rule 13 — ${mode}, legacy « Réduction % » 10 AND « Remise € » 50 on ${target}: the amount wins as on a single fiche, the tax is 24.93, the sum of the single fiches`, () => {
+        const db = fx.seed();
+        db.prepare("UPDATE properties SET basePriceIncludedGuests = 3, extraGuestPrice = 25, extraGuestPriceUnit = 'per_night', touristTaxMode = 'percentage_accommodation', touristTaxPercentage = 5").run();
+        fx.register(db);
+        const both = (value) => ({ discountPercent: 10, discountAmountCents: Math.round(value * 100), discountFixedAmount: value, discountTarget: target });
+        const quote = fx.quoteOf(db, comp(mode), { adults: 9, kind: 'reservation', ...both(50) });
+        const nights = [[fx.GRANJA, 5], [fx.AVENTURA, 4]].map(([pid, n]) => alone(db, pid, n, {}).nightlyBreakdown.reduce((sum, night) => sum + night.price, 0));
+        const first = Math.round((50 * 100 * nights[0]) / (nights[0] + nights[1])) / 100;
+        const singles = [[fx.GRANJA, 5], [fx.AVENTURA, 4]].map(([pid, n], i) => alone(db, pid, n, both([first, r2(50 - first)][i])));
+        assert.equal(quote.touristTaxTotal, 24.93);
+        assert.equal(quote.touristTaxTotal, r2(singles[0].touristTaxTotal + singles[1].touristTaxTotal), 'composed == Σ single fiches');
+        assert.equal(quote.finalPrice, r2(singles[0].finalPrice + singles[1].finalPrice), 'the price follows the sum too');
+      });
+    }
+  }
+
+  for (const mode of ['multi', 'privatization']) {
+    for (const target of ['nights', 'all']) {
       for (const pct of [10, 30]) {
         test(`rule 13 — ${mode}, legacy « Réduction % » ${pct} on ${target}: the percentage tax is the sum of the single fiches (a percentage is never counted twice)`, () => {
           const db = fx.seed();

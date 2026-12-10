@@ -27,7 +27,7 @@ const step = {
     'paidSoldeTaxTtc', 'soldPartyAdults', 'soldPartyOccupants', 'platformPaidOccupants', 'platformTouristTaxAmountInput', 'preArrivalOptionsResources',
     'resolvedPlatformPaidGuests', 'settings', 'storedTouristTaxAddedGuests', 'storedTouristTaxAddedGuestsAdults',
     'teens', 'touristTaxInComplement', 'vatRate',
-    'accommodationBaseTotal', 'accommodationDiscountShareCents', 'extraGuestSurcharge', 'lineFacts', 'nightsFixedAmount', 'resourceLines', 'stayDiscountRequest', 'typedDiscountPercent',
+    'accommodationBaseTotal', 'accommodationDiscountShareCents', 'discountFixedAmount', 'extraGuestSurcharge', 'lineFacts', 'nightsFixedAmount', 'resourceLines', 'stayDiscountRequest',
   ],
   provides: [
     'isTouristTaxCollectedOnArrival', 'isTouristTaxOfferedByPlatform', 'isTouristTaxRemittedByOwnerFlag',
@@ -46,7 +46,7 @@ const step = {
       paidSoldeTaxTtc, soldPartyAdults, soldPartyOccupants, platformPaidOccupants, platformTouristTaxAmountInput, preArrivalOptionsResources,
       resolvedPlatformPaidGuests, settings, storedTouristTaxAddedGuests,
       storedTouristTaxAddedGuestsAdults, teens, touristTaxInComplement, vatRate,
-      accommodationBaseTotal, accommodationDiscountShareCents, extraGuestSurcharge, lineFacts, nightsFixedAmount, resourceLines, stayDiscountRequest, typedDiscountPercent,
+      accommodationBaseTotal, accommodationDiscountShareCents, discountFixedAmount, extraGuestSurcharge, lineFacts, nightsFixedAmount, resourceLines, stayDiscountRequest,
     } = ctx;
     const taxSettings = settings.touristTax;
 
@@ -187,12 +187,17 @@ const step = {
     // Composed-stay-solo-parity rule 13 (amended 2026-12-10, privatization-e2) and D-L2-6 — the legacy « Remise € » follows too: its effect on the nights (capped at them) and the accommodation
     // share of a legacy amount aimed at Tout / Articles join the share the composer spreads over the properties' nights, so the stay's tax is the sum of its single fiches'.
     // A legacy percentage needs nothing (its Tout share is left out: each part already carries it): it reaches each property's own quote.
+    // When BOTH a legacy percentage and a legacy amount are stored, the engine applies the amount and ignores the percentage (allocateDiscount); the composer's
+    // parts are quoted with percent 0 in that case (domain-privatization pricing.partInput), so the amount's share is judged with percent 0 here too.
+    const legacyAmount = discountFixedAmount === undefined || discountFixedAmount === null || discountFixedAmount === '' ? null : Number(discountFixedAmount);
+    const hasLegacyAmount = Number.isFinite(legacyAmount) && legacyAmount > 0;
+    const legacyPercent = hasLegacyAmount ? 0 : normalizedDiscountPercent;
     const legacyAmountShareCents = composedStay
       ? toCents(allocateDiscount({
-        discount: { percent: normalizedDiscountPercent, amount: null, customPrice: customFinalPrice, target: 'nights' }, accommodation: baseAccommodationPrice,
+        discount: { percent: legacyPercent, amount: null, customPrice: customFinalPrice, target: 'nights' }, accommodation: baseAccommodationPrice,
       }).accommodation - allocateDiscount({
-        discount: { percent: normalizedDiscountPercent, amount: nightsFixedAmount, customPrice: customFinalPrice, target: 'nights' }, accommodation: baseAccommodationPrice,
-      }).accommodation) + (typedDiscountPercent > 0 ? 0 : accommodationDiscountShareCents) : 0;
+        discount: { percent: legacyPercent, amount: nightsFixedAmount, customPrice: customFinalPrice, target: 'nights' }, accommodation: baseAccommodationPrice,
+      }).accommodation) + (hasLegacyAmount && nightsFixedAmount == null ? accommodationDiscountShareCents : 0) : 0;
     const composedTax = composedStay && typeof composedStay.taxAfterStayDiscount === 'function'
       ? composedStay.taxAfterStayDiscount(stayDiscountLodgingShareCents + legacyAmountShareCents, freezeTouristTax ? roundMoney(Number(frozenTouristTaxTotal || 0)) : null) : null;
     if (composedStay && !freezeTouristTax) {

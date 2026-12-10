@@ -204,7 +204,8 @@ function createComposer({ db, model, schedule }) {
       platform: 'direct',
       kind: input.kind || 'reservation',
       bookingDate: input.bookingDate || null,
-      discountPercent: input.discountPercent,
+      // Composed-stay-solo-parity rule 13 — when a legacy amount is stored too, the engine applies the amount and ignores the percentage: the part does the same.
+      discountPercent: input.discountFixedAmount === undefined || input.discountFixedAmount === null || input.discountFixedAmount === '' || !Number.isFinite(Number(input.discountFixedAmount)) || Number(input.discountFixedAmount) <= 0 ? input.discountPercent : 0,
       discountTarget: input.discountTarget,
       stayCompositionPart: true,
       ...extra,
