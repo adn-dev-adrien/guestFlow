@@ -643,7 +643,7 @@ function createPublicSessionService({
     }
     const use = voucherUseOf(bookingId);
     if (!use) return teamMadeCancellationOf(slot, bookingId);
-    // A use whose plugin owner is not live, or whose own confirmation was never sent, may still carry this plugin's old invitation (same uid).
+    // A use whose plugin owner is not live, or whose client has no address, falls back to the booking's own invitation fact (rule 13, same uid).
     const owner = resendOwnerOf(VOUCHER_CANCEL_KIND);
     if (!owner) return teamMadeCancellationOf(slot, bookingId);
     const stored = db.prepare('SELECT email FROM gift_voucher_uses WHERE id = ?').get(use.id);
