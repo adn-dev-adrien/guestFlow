@@ -127,7 +127,7 @@ withShop('rule 41ter: a self-service order carries no time; the bath keeps its o
   assert.deepEqual(order.extraPromises, [`Bain nordique — ${labels.dayLabel(tomorrow)}, 20 h, il sera chaud`]);
 }, { skip: !hasHourly });
 
-withShop('rule 41ter: a time moved at payment is stated once, by the « Livraison décalée au … » notice', async ({ call, card, clock }) => {
+withShop('rule 41ter: a time moved at payment is stated once, by the card chip; the « Livraison décalée » notice says only that it moved', async ({ call, card, clock }) => {
   const { at } = await firstSlot(call, [{ kind: 'option', id: WOOD }]);
   const { orderId } = (await call('POST', '/public/v1/guest/orders', { lines: [{ kind: 'option', id: WOOD, quantity: 1 }], deliverAt: at, payment: 'card' })).body.data;
   const waiting = (await call('GET', `/public/v1/guest/orders/${orderId}`)).body.data;
@@ -141,6 +141,7 @@ withShop('rule 41ter: a time moved at payment is stated once, by the « Livraiso
   assert.equal('movedNotice' in paid, false);
   assert.equal(paid.promise, null, 'the move is stated once, by the notice');
   const { time } = labels.parisMoment(paid.deliverAt);
-  assert.ok(paid.notices.some((n) => n.startsWith('Livraison décalée') && n.includes(labels.timeLabel(time))), JSON.stringify(paid.notices));
+  assert.deepEqual(paid.notices, ['Livraison décalée']);
+  assert.ok(paid.deliveryLabel.includes(labels.timeLabel(time)), paid.deliveryLabel);
   assert.notEqual(paid.deliverAt, at);
 }, { card: true });

@@ -175,9 +175,7 @@ export default function HomeBlocksField({
     <Fragment>
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap' }}>
         <StatusBadge status={props.channelBadges[channel.state] || 'neutral'} label={channel.message} wrap />
-        {channel.state === 'off' || channel.state === 'never' ? (
-          <Button href={props.integrationsLink.to} variant="text" size="small">{props.integrationsLink.label}</Button>
-        ) : null}
+        {channel.link ? <Button href={channel.link.to} variant="text" size="small">{channel.link.label}</Button> : null}
       </Box>
       {section ? <Section id={section.key} title={section.title} description={section.description}>{body}</Section> : body}
     </Fragment>

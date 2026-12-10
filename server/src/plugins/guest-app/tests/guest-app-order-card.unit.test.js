@@ -141,7 +141,7 @@ withCard('rule 35: a `deliverAt` earlier than payment + lead moves to the next d
   const moved = orderRow(orderId);
   assert.equal(moved.deliverMoved, 1);
   assert.ok(Date.parse(moved.deliverAt) >= clock.now.getTime() + 30 * 60 * 1000, 'payment + lead');
-  assert.match(page.notices[0], /^Livraison décalée (au|à) /);
+  assert.equal(page.notices[0], 'Livraison décalée');
 });
 
 withCard('rule 33: « Payer maintenant » is refused while no card provider is connected — the note stays', async ({ call }) => {

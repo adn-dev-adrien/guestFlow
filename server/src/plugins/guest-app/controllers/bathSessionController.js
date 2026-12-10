@@ -470,6 +470,8 @@ function buildBathSessionController({
   }
 
   function replay(res, order) {
+    // An on-site order withdrawn after its commit was refused is not an answer to confirm: the same key cannot buy it again.
+    if (order.payment !== 'card' && order.status === 'cancelled') return fail(res, refusal(409, 'ORDER_KEY_SPENT', 'orderKeySpent'));
     if (order.payment === 'card') {
       const waiting = order.status === 'awaiting_payment';
       const live = waiting && order.heldUntil && new Date(order.heldUntil) > now();
@@ -596,7 +598,7 @@ function buildBathSessionController({
     const notices = [];
     if (order.status === 'awaiting_payment') notices.push(T.awaitingCard);
     if (order.status === 'paid_conflict') notices.push(order.lines.some((l) => l.kind === EXTENSION_KIND) ? T.extensionConflict : T.conflict);
-    if (order.deliverMoved && ['paid', 'confirmed'].includes(order.status)) notices.push(order.deliverAt ? labels.movedNotice(order.deliverAt, now(), lang) : T.movedNone);
+    if (order.deliverMoved && ['paid', 'confirmed'].includes(order.status)) notices.push(order.deliverAt ? T.movedOnly : T.movedNone);
     return {
       id: order.id,
       ...(order.demo ? { demo: true } : {}),
@@ -714,7 +716,7 @@ function buildBathSessionController({
   // ---------------------------------------------------------------- « Prolonger d'une heure » (rule 19)
   const extendRefusal = (code) => {
     const keys = {
-      NEXT_HOUR_TAKEN: ['nextHourTaken', 409], CLOSED: ['closedHour', 409], TOO_LATE: ['tooLate', 409], ENDED: ['sessionEnded', 409],
+      NEXT_HOUR_TAKEN: ['nextHourTaken', 409], EXTENSION_STALE: ['extensionStale', 409], CLOSED: ['closedHour', 409], TOO_LATE: ['tooLate', 409], ENDED: ['sessionEnded', 409],
     };
     const [key, status] = keys[code] || ['extendFailed', 409];
     return refusal(status, code in keys ? code : 'EXTEND_FAILED', key);
@@ -737,7 +739,7 @@ function buildBathSessionController({
 
   const extend = guarded(async (req, res) => {
     const body = req.body;
-    if (!isObject(body) || Object.keys(body).some((k) => k !== 'payment') || !['card', 'note'].includes(body.payment)) return fail(res, invalid('invalidPayment'));
+    if (!isObject(body) || Object.keys(body).some((k) => !['payment', 'endTime'].includes(k)) || !['card', 'note'].includes(body.payment)) return fail(res, invalid('invalidPayment'));
     const rawKey = req.get('Idempotency-Key');
     if (rawKey !== undefined && !CLIENT_KEY.test(rawKey)) return fail(res, invalid('invalidRequest'));
     const { guest } = req;
@@ -750,6 +752,8 @@ function buildBathSessionController({
     if (earlier) return replay(res, earlier);
     const quoted = quoteExtension(guest);
     if (!quoted.ok) return fail(res, extendRefusal(quoted.code));
+    // Rule 19 — the ask carries the end the guest was shown: the session moved since (a second phone, the desk) → refused, the sheet asks again. A body without it (an old cached bundle) is refused alike.
+    if (body.endTime !== quoted.endTime) return fail(res, extendRefusal('EXTENSION_STALE'));
     if (body.payment === 'card' && quoted.totalCents > 0 && !extendCardOn(guest)) return fail(res, refusal(409, 'CARD_UNAVAILABLE', 'cardToOnSite'));
     const total = quoted.totalCents / 100;
     const title = (EXTEND_WORDS[lang] || EXTEND_WORDS.fr).action;

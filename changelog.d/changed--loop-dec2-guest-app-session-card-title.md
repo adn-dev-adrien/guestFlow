@@ -1,0 +1,1 @@
+- Guest app: « Mon bain » home card is titled « Ma séance » (the bath name is said once, in the hero).

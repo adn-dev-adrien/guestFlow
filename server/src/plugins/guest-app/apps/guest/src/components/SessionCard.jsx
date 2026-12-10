@@ -1,7 +1,9 @@
 /**
- * SessionCard — « Ma séance », the home's card of « Mon bain » (specs/guest-app/guest-app-bath-session-access.md rule 10): the resource, the day, the hours and the party, the bath's state, the
+ * SessionCard — « Ma séance », the home's card of « Mon bain » (specs/guest-app/guest-app-bath-session-access.md rule 10): the day, the hours and the party, the bath's state, the
  * countdown before the start, « Prolonger d'une heure ». Every word, state and number is the server's (`/me` → `session`): the app only draws it and
  * lets the countdown run between two reads (`card.countdown.seconds` was true at `card.serverNow`).
+ *
+ * The card is titled « Ma séance »: the bath's name is the hero's eyebrow above it (rule 10, guest-app-bath-demo-c3 — said once).
  *
  * Props: `card` (`/me.session`), `onExtend` (opens the extension's sheet).
  */
@@ -31,7 +33,7 @@ export default function SessionCard({ card, onExtend }) {
   return (
     <section className="stay session" aria-label={t('session.title')}>
       <div className="stay-top">
-        <b>{card.resourceName}</b>
+        <b>{t('session.title')}</b>
         <StatusChip tone={TONE[card.state] || 'mut'}>{card.stateLabel}</StatusChip>
       </div>
       <span>{`${card.dayLabel} · ${card.timeLabel}`}{card.people ? ` · ${t('session.people', { n: card.people })}` : ''}</span>

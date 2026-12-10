@@ -141,12 +141,11 @@ describe('shopItems', () => {
 describe('homeBlocks', () => {
   const texts = Object.fromEntries(['outdoor', 'rooms', 'lights', 'rain', 'energy', 'grid'].map((k) => [k, { title: k === 'rain' ? 'Pluie' : k, description: `d-${k}`, picker: 'Pluviomètre', add: 'Ajouter', max: 8 }]));
   const props = {
-    channel: { state: 'never', message: 'Sowel n’a encore rien envoyé.' },
+    channel: { state: 'never', message: 'Sowel n’a encore rien envoyé.', link: { label: 'Paramètres › Intégrations', to: '/settings/integrations?tab=gate-access' } },
     pickers: { rain: [{ id: 'eq-1', label: 'Pluviomètre jardin' }] },
     texts,
     listKinds: ['rooms', 'lights'],
     channelBadges: { never: 'neutral' },
-    integrationsLink: { label: 'Paramètres › Intégrations', to: '/settings/integrations?tab=gate-access' },
     offHint: 'Coupé pour ce logement.',
     itemLabel: 'Nom affiché',
     heatingLabel: 'Chauffage',

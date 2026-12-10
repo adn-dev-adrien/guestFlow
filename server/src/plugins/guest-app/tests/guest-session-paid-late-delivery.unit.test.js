@@ -24,7 +24,8 @@ test('rule 23: a card order paid after its delivery time moves to the next time,
     assert.ok((order.notices || []).some((n) => /décalée/.test(n)), 'the guest is told it moved, once');
     assert.equal(order.promise, null, 'the moved notice states the new time: no second sentence');
     assert.equal('movedNotice' in order, false);
-    assert.ok((order.notices || []).some((n) => /20 h/.test(n.replace(/\s/g, ' '))), JSON.stringify(order.notices));
+    assert.deepEqual(order.notices, ['Livraison décalée']);
+    assert.match(order.deliveryLabel.replace(/\s/g, ' '), /20 h/);
   } finally {
     restore();
     await ctx.close();

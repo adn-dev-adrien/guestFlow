@@ -1,4 +1,4 @@
-// specs/guest-app/guest-app-bath-session-access.md rules 9, 10, 11, 19 — « Ma séance » in the server's words: the resource, the hours, the state and its tone, the countdown, « Prolonger
+// specs/guest-app/guest-app-bath-session-access.md rules 9, 10, 11, 19 — « Ma séance » in the server's words: the hours, the state and its tone, the countdown, « Prolonger
 // d'une heure » only while the server offers it ; the home of « Mon bain » shows the card and the tiles, then the thank-you with its two actions once the window has closed.
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
@@ -19,7 +19,8 @@ const CARD = {
 describe('SessionCard', () => {
   it('rule 10: the resource, the day, the hours, the party, the state and the countdown are the server’s', () => {
     render(<SessionCard card={CARD} onExtend={() => {}} />);
-    expect(screen.getByText('Bain nordique')).toBeInTheDocument();
+    expect(screen.getByText('Ma séance', { selector: 'b' })).toBeInTheDocument();
+    expect(screen.queryByText('Bain nordique')).toBeNull();
     expect(screen.getByText('mar. 7 juil. · 19 h–21 h · 2 pers.')).toBeInTheDocument();
     expect(screen.getByText('À venir')).toBeInTheDocument();
     expect(screen.getByRole('timer')).toHaveTextContent('Dans 2 h 15');
@@ -58,7 +59,8 @@ describe('the home of « Mon bain »', () => {
   it('rule 9: « Ma séance » and the tiles of the space — no wifi, no stay card, and « Commandes » rather than « Ma note »', async () => {
     stubApi(baseRoutes({ 'GET /me': ME_SESSION, 'GET /lodging': SESSION_LODGING, 'GET /me/session': ME_SESSION.session }));
     renderApp('/');
-    expect(await screen.findByText('Bain nordique', { selector: 'b' })).toBeInTheDocument();
+    expect(await screen.findByText('Ma séance', { selector: 'b' })).toBeInTheDocument();
+    expect(screen.getAllByText('Bain nordique'), 'the bath\'s name is said once: the hero\'s eyebrow').toHaveLength(1);
     expect(screen.getByText('En cours')).toBeInTheDocument();
     expect(screen.getByText('Bonjour Marie')).toBeInTheDocument();
     expect(screen.getAllByRole('button', { name: 'Boutique' }).length).toBeGreaterThan(0);

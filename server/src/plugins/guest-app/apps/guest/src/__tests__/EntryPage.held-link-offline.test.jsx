@@ -1,0 +1,46 @@
+// specs/guest-app/guest-app-come-to-estate.md rule 19 (loop December 2 round 2, guest-app-maps-sw-c2) — a link the device already holds, reopened without network, opens the home from
+// the worker's cached /me (the J-2 e-mail's « Venir au domaine » card included); a link the device does not hold keeps « Réessayer ».
+import { render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import App from '../App';
+import { ME_STAY, OFFLINE, baseRoutes, stubApi } from './guestFixtures';
+
+const ESTATE = {
+  eyebrow: 'Itinéraire', title: 'Venir au domaine', detail: 'Domaine Solio, Satillieu', action: 'Ouvrir l’itinéraire',
+  links: { google: 'https://www.google.com/maps/dir/?api=1&destination=45.1,4.6&travelmode=driving', googleApp: 'comgooglemaps://?daddr=45.1,4.6', appleApp: 'maps://?daddr=45.1,4.6' },
+};
+const ME = { ...ME_STAY, comeToEstate: ESTATE };
+const open = (path) => render(<MemoryRouter initialEntries={[path]}><App /></MemoryRouter>);
+const hold = (entries) => window.localStorage.setItem('gf-guest', JSON.stringify(entries));
+
+beforeEach(() => { Element.prototype.scrollIntoView = vi.fn(); });
+afterEach(() => { delete Element.prototype.scrollIntoView; vi.unstubAllGlobals(); window.localStorage.clear(); });
+
+describe('a link the device already holds, offline', () => {
+  it('rule 19: the stay link opens the cached home on the card', async () => {
+    hold({ stayToken: 'tok-1' });
+    stubApi(baseRoutes({ 'POST /sessions': OFFLINE, 'GET /me': ME }));
+    open('/s/tok-1?ouvrir=venir');
+    expect(await screen.findByRole('link', { name: 'Ouvrir l’itinéraire' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Réessayer/ })).toBeNull();
+  });
+  it('rule 19: the « Mon bain » and demo links of the device do the same', async () => {
+    hold({ sessionToken: 'bain-1' });
+    stubApi(baseRoutes({ 'POST /sessions': OFFLINE, 'GET /me': ME_STAY }));
+    open('/b/bain-1');
+    expect(await screen.findByRole('heading', { name: 'Bonjour Marie' })).toBeInTheDocument();
+  });
+  it('rule 19: another stay link keeps « Réessayer »', async () => {
+    hold({ stayToken: 'tok-1' });
+    stubApi(baseRoutes({ 'POST /sessions': OFFLINE, 'GET /me': ME }));
+    open('/s/other-token');
+    expect(await screen.findByRole('button', { name: /Réessayer/ })).toBeInTheDocument();
+  });
+  it('rule 19: a held link with nothing cached keeps « Réessayer »', async () => {
+    hold({ stayToken: 'tok-1' });
+    stubApi(baseRoutes({ 'POST /sessions': OFFLINE, 'GET /me': OFFLINE }));
+    open('/s/tok-1');
+    expect(await screen.findByRole('button', { name: /Réessayer/ })).toBeInTheDocument();
+  });
+});

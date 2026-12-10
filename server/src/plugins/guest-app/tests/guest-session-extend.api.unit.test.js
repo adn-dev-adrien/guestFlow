@@ -4,6 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { livePlugins } = require('./guestAppFixtures');
 const { DAY, move, startBath } = require('./bathSessionFixtures');
+const { askExtend } = require('./sessionExtendAsk');
 
 async function withBath(fn, options) {
   const ctx = await startBath(options);
@@ -41,14 +42,14 @@ test('rule 19: the quote is the engine’s, and the refusals read as the spec sa
 test('rule 19: on the spot — the booking ends an hour later, the staff are told, and the extension can be repeated', () => withBath(async (ctx) => {
   move(ctx, DAY, '19:30');
   await ctx.open();
-  const done = await ctx.call('POST', `${GUEST}/session/extend`, { payment: 'note' });
+  const done = await askExtend(ctx.call, GUEST, 'note');
   assert.equal(done.status, 200, JSON.stringify(done.body));
   assert.equal(done.body.data.status, 'confirmed');
   assert.equal(ctx.state.extended.length, 1);
   assert.equal(ctx.state.booking.end, '22:00');
   assert.equal(ctx.pushes.length, 1);
   ctx.state.extend = { ok: true, minutes: 60, endTime: '23:00', totalCents: 5000 };
-  assert.equal((await ctx.call('POST', `${GUEST}/session/extend`, { payment: 'note' })).status, 200);
+  assert.equal((await askExtend(ctx.call, GUEST, 'note')).status, 200);
   assert.equal(ctx.state.booking.end, '23:00', 'an extended session can be extended again');
   const orders = (await ctx.call('GET', `${GUEST}/orders`)).body.data.orders;
   assert.deepEqual(orders.map((o) => [o.total, o.lines[0].title]), [[50, 'Prolonger d’une heure'], [45, 'Prolonger d’une heure']]);
@@ -58,7 +59,7 @@ test('rule 19: by card — a link for the quoted price; the payment extends the 
   const restore = livePlugins({ hourly: false, payment: 'ready' });
   move(ctx, DAY, '19:30');
   await ctx.open();
-  const started = await ctx.call('POST', `${GUEST}/session/extend`, { payment: 'card' });
+  const started = await askExtend(ctx.call, GUEST, 'card');
   assert.equal(started.status, 200, JSON.stringify(started.body));
   assert.equal(ctx.minted[0].sale.amountCents, 4500);
   assert.deepEqual(ctx.minted[0].sale.items.map((i) => i.vatRatePercent), [20], 'the extension hour carries the booking’s VAT');
@@ -67,7 +68,7 @@ test('rule 19: by card — a link for the quoted price; the payment extends the 
   assert.equal(paid.effect, 'guest-order-paid');
   assert.equal(ctx.state.extended[0].paid.amountCents, 4500);
   ctx.state.extend = { ok: true, minutes: 60, endTime: '23:00', totalCents: 5000 };
-  const second = await ctx.call('POST', `${GUEST}/session/extend`, { payment: 'card' });
+  const second = await askExtend(ctx.call, GUEST, 'card');
   ctx.state.extend = { ok: false, code: 'NEXT_HOUR_TAKEN', message: 'x' };
   const conflict = ctx.api.orderPaid({ reservationId: null, ref: String(second.body.data.orderId), linkId: 2, amountCents: 5000, paidDate: DAY, paidAt: `${DAY}T17:40:00Z`, providerPaymentId: 'p2' });
   assert.notEqual(conflict.effect, 'guest-order-paid');
@@ -86,11 +87,11 @@ test('rule 19: a card extension remembers the end it was asked from — once an 
   const restore = livePlugins({ hourly: false, payment: 'ready' });
   move(ctx, DAY, '19:30');
   await ctx.open();
-  const started = await ctx.call('POST', `${GUEST}/session/extend`, { payment: 'card' });
+  const started = await askExtend(ctx.call, GUEST, 'card');
   assert.equal(started.status, 200, JSON.stringify(started.body));
   const stored = JSON.parse(ctx.db.prepare('SELECT linesJson FROM guest_orders WHERE id = ?').get(started.body.data.orderId).linesJson)[0];
   assert.deepEqual([stored.fromEnd, stored.endTime], ['21:00', '22:00']);
-  assert.equal((await ctx.call('POST', `${GUEST}/session/extend`, { payment: 'note' })).status, 200, 'the guest then takes the hour on the spot');
+  assert.equal((await askExtend(ctx.call, GUEST, 'note')).status, 200, 'the guest then takes the hour on the spot');
   assert.equal(ctx.state.booking.end, '22:00');
   const landed = ctx.api.orderPaid({ reservationId: null, ref: String(started.body.data.orderId), linkId: 1, amountCents: 4500, paidDate: DAY, paidAt: `${DAY}T17:35:00Z`, providerPaymentId: 'p1' });
   assert.notEqual(landed.effect, 'guest-order-paid');

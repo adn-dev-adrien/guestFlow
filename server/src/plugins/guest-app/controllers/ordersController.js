@@ -809,7 +809,7 @@ function buildOrdersController({
     const notices = [];
     if (order.status === 'awaiting_payment') notices.push(T.awaitingCard);
     if (order.status === 'paid_conflict') notices.push(T.conflict);
-    if (order.deliverMoved && ['paid', 'confirmed'].includes(order.status)) notices.push(order.deliverAt ? labels.movedNotice(order.deliverAt, now(), lang) : T.movedNone);
+    if (order.deliverMoved && ['paid', 'confirmed'].includes(order.status)) notices.push(order.deliverAt ? T.movedOnly : T.movedNone);
     // Rule 73 — a stay moved under its order: the time is no longer inside the dates, the team replans it.
     if (!demoStay && ['paid', 'confirmed'].includes(order.status) && outsideStay(order, stay)) notices.push(T.reviewTime);
     // Edge case — the planning is the truth: a session of the order the operator moved or removed.
@@ -831,6 +831,8 @@ function buildOrdersController({
       // Rule 38bis — the home's « Commandes en cours » row shows only these.
       inProgress: isInProgress(order, now()),
       statusLabel: labels.statusLabel(order, lang, { arrival }),
+      // Rule 119 — the timeline's payment step wears the chip's wording (« À régler à l'arrivée », « Sur votre note », « Réglée »).
+      ...(order.payment === 'note' && ['confirmed', 'paid', 'delivered'].includes(order.status) ? { onSiteLabel: labels.statusLabel(order, lang, { arrival }) } : {}),
       collectAt: order.collectAt === 'arrival' ? 'arrival' : 'departure',
       // Rules 76, 87 — an order the team changed at the arrival says so, with its new lines and total above.
       ...(order.amendmentsJson && order.amendmentsJson !== '[]' ? { amendedLabel: T.amended } : {}),

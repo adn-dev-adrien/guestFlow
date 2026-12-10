@@ -1,5 +1,5 @@
-// specs/guest-app/guest-app.md rule 118 (loop December 2, guest-app-stay-b5) — the « Livraison décalée » notice says the day the way the delivery chip does:
-// « aujourd'hui » / « demain » when the new time falls then, the dated form for any other day.
+// specs/guest-app/guest-app.md rule 118 (loop December 2, guest-app-stay-b5, c1) — the arrival-hour move notes say the day relatively (« aujourd'hui » / « demain », dated otherwise);
+// an order's own notice says only that the delivery moved, its chip carrying the time.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const labels = require('../orderLabels');
@@ -14,4 +14,9 @@ test('rule 118: a delivery moved to today says « à 20 h aujourd’hui », to t
 
 test('rule 118: any other day keeps the dated sentence', () => {
   assert.equal(labels.movedNotice('2099-07-09T18:00:00Z', NOW, 'fr'), `Livraison décalée au ${labels.momentLabel('2099-07-09T18:00:00Z', 'fr')}`);
+});
+
+test('rule 118: an order card\'s notice says the delivery moved, never the time (the chip carries it)', () => {
+  assert.equal(labels.textOf('fr').movedOnly, 'Livraison décalée');
+  assert.equal(labels.textOf('en').movedOnly, 'Delivery moved');
 });

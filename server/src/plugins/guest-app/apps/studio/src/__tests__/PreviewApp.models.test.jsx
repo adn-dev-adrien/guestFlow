@@ -54,7 +54,9 @@ describe('PreviewApp — the home model (rules 18-22)', () => {
     render(<PreviewApp />);
     send(home(SESSION, { brand: { title: 'Domaine Solio', sub: 'Mon bain' }, eyebrow: 'Bain nordique' }));
     const card = screen.getByRole('region', { name: 'Ma séance' });
-    expect(card).toHaveTextContent('Bain nordique');
+    expect(card).toHaveTextContent('Ma séance');
+    expect(card).not.toHaveTextContent('Bain nordique');
+    expect(screen.getAllByText('Bain nordique'), 'the bath name is the hero eyebrow, said once').toHaveLength(1);
     expect(card).toHaveTextContent('sam. 13 déc. · 19:00–21:00 · 4 pers.');
     expect(card).toHaveTextContent('À venir');
     expect(card).toHaveTextContent('Dans 2 h 15');

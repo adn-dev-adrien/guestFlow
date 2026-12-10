@@ -90,4 +90,10 @@ describe('service worker — what the first visit leaves offline (rule 117)', ()
     const shell = (await sw.stores.get('mon-sejour-v1-shell')).map((e) => e.url);
     expect(shell).toEqual([`${ORIGIN}/assets/index-abc.js`]);
   });
+
+  it('rule 117: the reads handed over by name are stored in the data cache', async () => {
+    const reads = ['/me', '/lodging', '/booklet'].map((p) => `${ORIGIN}/public/v1/guest${p}`);
+    await sw.post({ type: 'warm', urls: reads });
+    expect((await sw.stores.get('mon-sejour-v1-data')).map((e) => e.url)).toEqual(reads);
+  });
 });
