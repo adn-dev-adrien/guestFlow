@@ -122,8 +122,13 @@ month's sales credited later. With that statement, the accountant no longer has 
       - otherwise `null`, and always `null` for an on-site card payment. The Qonto terminal's payment id
         (`PGMJ…`) is exposed by no Qonto API: it is only in the credit's PDF receipt, which the zip already holds
         (decision 2026-12-10).
-    - `invoice`: `{ number, date }` of the sale's live Qonto invoice (date = the invoice's date, Paris day), else
-      `null`. GuestFlow issues no stay invoices, so it is always `null` for a stay.
+    - `invoice`: `{ number, date }` of the sale's live Qonto invoice, else `null`. GuestFlow issues no stay invoices, so it
+      is always `null` for a stay.
+      - A session sold on the website keeps its invoice on its booking, not on its sale document
+        (`journal-on-bank-credit-day.md` rule 10): the document's own invoice, else the booking's.
+      - `date` is the date printed on the invoice: GuestFlow issues it on the sale's last payment day, the Paris day of
+        that payment. It is never `invoiceIssuedAt`, which records when GuestFlow created it (F-2026-020: created
+        09/12, dated 30/11). Review 2026-12-10.
     - `saleDate`: the stay's start date for a stay, the sale's Paris day for a sale. It lets the accountant spot a
       credit of the month paying a sale of an earlier month.
 20. **Breakdown (`breakdown[]`), from the accounting journal of the same payment.** The journal entry of the receipt
@@ -134,6 +139,9 @@ month's sales credited later. With that statement, the accountant no longer has 
     - the tourist-tax pass-through account → `tourist_tax` « Taxe de séjour »;
     - the platform commission charge plus its deductible VAT → `commission` « Commission <platform> », negative.
     Amounts are integer cents, VAT included. Zero kinds are omitted.
+    The journal dates a reconciled payment on its bank credit day (`journal-on-bank-credit-day.md`, from November
+    2026), and other payments on their payment day. The entry is therefore looked for in the credit's month first,
+    then in the payment's month. Review 2026-12-10.
 21. **Never an invented figure.** The breakdown is published **only if** its sum equals the allocation's
     `amountCents` to the cent, and every credit line of the entry maps to a known kind. Otherwise `breakdown: []`
     (decision 2026-12-10). In practice it stays empty for:
@@ -148,6 +156,9 @@ month's sales credited later. With that statement, the accountant no longer has 
 22. **Anchor = the sale's date, never the journal month** (decision 2026-12-10). A sale belongs to the month when:
     - a sale outside a stay: its live invoice is dated in the month, or, without an invoice, it was paid in the
       month (Paris day of the payment);
+    - a session paid on its own booking (no sale document): paid in the month, and listed **only when a reconciliation
+      line names the credit that carries it**. An on-site card payment of such a session leaves no trace of its batch,
+      so « not credited yet » cannot be asserted for it. Review 2026-12-10.
     - a stay: one of its bank-reaching receipts is recorded **paid** on a Paris day of the month (`paidDate`).
       Cash and « caisse interne » never reach the bank and are never listed.
     The anchor does not move when the journal later dates an entry on its bank credit day (journal spec of
@@ -261,7 +272,7 @@ None.
 Server unit tests in `server/src/tests/accounting-receipts-connector.unit.test.js` (one file for this subject):
 
 - **Frozen vectors:** the two signatures of rule 9.
-  (38 tests in the file in all, listed below.)
+  (42 tests in the file in all, listed below.)
 - **Authentication:**
   - a valid signature passes;
   - a stale timestamp, a missing key, a wrong key, a wrong signature, and an altered query are refused (`401`);
@@ -311,6 +322,6 @@ Resolved on 2026-12-10:
 - [x] SDK `/connector/` public prefix + JSON 404
 - [x] Reader + builder + breakdown
 - [x] Route mounted, plugin and SDK bumped
-- [x] Tests (§7): 38 in `accounting-receipts-connector.unit.test.js`, plus the existing gate-access and SDK floor suites unchanged
+- [x] Tests (§7): 42 in `accounting-receipts-connector.unit.test.js`, plus the existing gate-access and SDK floor suites unchanged
 - [x] README + `server/.env.example`
 - [x] Changelog fragment

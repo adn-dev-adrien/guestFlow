@@ -16,6 +16,7 @@ const { entryOf } = require('./receiptsBreakdown');
 const BANK_METHODS = new Set(['card', 'cheque', 'transfer']);
 const SALE_KEY = /^sale:((?:standalone|resource-booking):\d+)(?::(\d{4}-\d{2}-\d{2}))?(?::link-(\d+))?$/;
 const CHUNK = 400;
+const shiftDay = (iso, days) => new Date(Date.parse(`${iso}T12:00:00Z`) + days * 86400000).toISOString().slice(0, 10);
 
 const hasTable = (db, name) => Boolean(db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(name));
 const parseJson = (raw, fallback) => { try { return raw ? JSON.parse(raw) : fallback; } catch { return fallback; } };
@@ -109,6 +110,14 @@ function createReceiptsExportReader({ db, settings, core, journal }) {
   // ---- the sales outside a stay ---------------------------------------------------------------------------------
 
   const saleCache = new Map();
+  // Rule 19 — a session sold on the website keeps its invoice on its booking, not on its document (journal-on-bank-credit-day rule 10).
+  function websiteSessionInvoiceOf(originRef) {
+    const booking = /^resource-booking:(\d+)$/.exec(String(originRef || ''));
+    if (!booking || !hasBookings()) return null;
+    const row = db.prepare('SELECT invoiceNumber FROM resource_bookings WHERE id = ? AND qontoInvoiceId IS NOT NULL AND invoiceCancelledAt IS NULL').get(Number(booking[1]));
+    return row && row.invoiceNumber ? String(row.invoiceNumber) : null;
+  }
+
   /** One sale (`standalone:<id>` or `resource-booking:<id>`): who, what, its live invoice, what it brought to the bank. */
   function saleOf(ref) {
     if (saleCache.has(ref)) return saleCache.get(ref);
@@ -123,12 +132,13 @@ function createReceiptsExportReader({ db, settings, core, journal }) {
           .map((p) => ({ id: p.id, day: day(p.paidAt), bankCents: bankCentsOfTenders(p.tendersJson) }));
         const labels = db.prepare('SELECT label FROM standalone_sale_lines WHERE saleId = ? AND cancelledAt IS NULL AND totalCents > 0 ORDER BY id').all(id)
           .map((l) => String(l.label || '').trim()).filter(Boolean);
-        const live = row.invoiceNumber && !row.invoiceCancelledAt;
+        const number = row.invoiceNumber && !row.invoiceCancelledAt ? String(row.invoiceNumber) : websiteSessionInvoiceOf(row.originRef);
+        const lastPaid = payments.map((p) => p.day).filter(Boolean).sort().pop() || null;
         sale = {
           ref, ledgerKey: `standalone-${id}`, cancelled: row.status === 'cancelled', payments,
           client: row.firstName !== null && !Number(row.isPassage) && (row.firstName || row.lastName) ? fullName(row.firstName, row.lastName) : String(row.customerName || '').trim(),
           labels: [...new Set(labels)],
-          invoice: live ? { number: String(row.invoiceNumber), date: day(row.invoiceIssuedAt) } : null,
+          invoice: number ? { number, date: lastPaid || day(row.invoiceIssuedAt) } : null,
         };
       }
     } else if (type === 'resource-booking' && hasBookings()) {
@@ -142,7 +152,7 @@ function createReceiptsExportReader({ db, settings, core, journal }) {
           payments: paidDay && Number(row.paid) === 1 ? [{ id: null, day: paidDay, bankCents: bankCentsOfTenders(row.paymentTenders) }] : [],
           client: fullName(row.firstName, row.lastName) || String(row.clientName || '').trim(),
           labels: [`${row.resourceName || 'Ressource'} du ${frDay(day(row.date) || '0000-00-00', true)}`],
-          invoice: live ? { number: String(row.invoiceNumber), date: day(row.invoiceIssuedAt) } : null,
+          invoice: live ? { number: String(row.invoiceNumber), date: paidDay || day(row.invoiceIssuedAt) } : null,
         };
       }
     }
@@ -181,15 +191,20 @@ function createReceiptsExportReader({ db, settings, core, journal }) {
     }
     return journalMonths.get(month);
   }
-  const journalOf = (target, month) => {
-    const entry = entryOf(journalEntries(month), target);
-    return entry ? { lines: entry.lines } : null;
+  // The journal dates a reconciled payment on its bank credit day (specs/accounting, journal on the bank credit day), an
+  // unreconciled one on its payment day: the entry is looked for in the credit's month first, then the payment's.
+  const journalOf = (target, months) => {
+    for (const month of [...new Set(months.filter(Boolean))]) {
+      const entry = entryOf(journalEntries(month), target);
+      if (entry) return { lines: entry.lines };
+    }
+    return null;
   };
 
   // ---- the credits ----------------------------------------------------------------------------------------------
 
   /** The draft of one confirmed line of a credit (rule 18-19). */
-  function lineDraft(line) {
+  function lineDraft(line, creditMonth) {
     const base = baseKeyOf(line.ledgerKey);
     if (Number(line.reservationId) > 0) {
       const row = stayRow(Number(line.reservationId));
@@ -200,7 +215,7 @@ function createReceiptsExportReader({ db, settings, core, journal }) {
         client: row ? fullName(row.firstName, row.lastName) : '',
         object: row ? stayObject(row.startDate, row.endDate, row.propertyName) : '',
         paymentId: stayPaymentId(line.reservationId, base), invoice: null, saleDate: row ? day(row.startDate) : null,
-        journal: row && receipt ? journalOf({ reservationId: Number(line.reservationId), baseKey: base }, parisMonthOf(receipt.paidDate)) : null,
+        journal: row && receipt ? journalOf({ reservationId: Number(line.reservationId), baseKey: base }, [creditMonth, parisMonthOf(receipt.paidDate)]) : null,
         commissionLabel: `Commission ${platform}`, standalone: false,
       };
     }
@@ -215,20 +230,20 @@ function createReceiptsExportReader({ db, settings, core, journal }) {
     const saleDate = found[2] || (sale.payments[0] && sale.payments[0].day) || null;
     const saleKey = found[2] ? `${found[1]}:${found[2]}` : found[1];
     return {
-      mergeKey: `sale|${sale.ref}|${found[3] || ''}`, kind: 'standalone_sale', ledgerKey: sale.ledgerKey, reservationId: null, amountCents: line.amountCents,
+      mergeKey: `sale|${base}`, kind: 'standalone_sale', ledgerKey: sale.ledgerKey, reservationId: null, amountCents: line.amountCents,
       client: sale.client, object: saleObject(sale, saleDate), paymentId: salePaymentId(base, found[3]), invoice: saleInvoice(sale, saleDate), saleDate,
-      journal: saleDate ? journalOf({ saleKey }, parisMonthOf(saleDate)) : null, commissionLabel: 'Commission', standalone: true,
+      journal: saleDate ? journalOf({ saleKey }, [creditMonth, parisMonthOf(saleDate)]) : null, commissionLabel: 'Commission', standalone: true,
     };
   }
 
   /** The draft of one payment of a sale a confirmed card batch covered (rule 18): one per payment, never merged. */
-  function salePaymentDraft(row) {
+  function salePaymentDraft(row, creditMonth) {
     const sale = saleOf(`standalone:${row.saleId}`);
     const saleDate = day(row.paidAt);
     return {
       mergeKey: `payment|${row.salePaymentId}`, kind: 'standalone_sale', ledgerKey: sale ? sale.ledgerKey : `standalone-${row.saleId}`, reservationId: null, amountCents: row.amountCents,
       client: sale ? sale.client : '', object: sale ? saleObject(sale, saleDate) : '', paymentId: null, invoice: sale ? saleInvoice(sale, saleDate) : null, saleDate,
-      journal: sale && saleDate ? journalOf({ saleKey: `standalone:${row.saleId}:${saleDate}` }, parisMonthOf(saleDate)) : null, commissionLabel: 'Commission', standalone: true,
+      journal: sale && saleDate ? journalOf({ saleKey: `standalone:${row.saleId}:${saleDate}` }, [creditMonth, parisMonthOf(saleDate)]) : null, commissionLabel: 'Commission', standalone: true,
     };
   }
 
@@ -255,8 +270,8 @@ function createReceiptsExportReader({ db, settings, core, journal }) {
       transactionId: String(t.id), settledAt: t.settledAt, amountCents: Number(t.amountCents), label: t.label || t.counterpartyName || '', reference: t.reference || '',
       operationType: t.operationType || '', outside: outside.has(String(t.id)),
       drafts: outside.has(String(t.id)) ? [] : [
-        ...lines.filter((l) => l.transactionId === String(t.id)).map(lineDraft),
-        ...payments.filter((p) => p.transactionId === String(t.id)).map(salePaymentDraft),
+        ...lines.filter((l) => l.transactionId === String(t.id)).map((l) => lineDraft(l, month)),
+        ...payments.filter((p) => p.transactionId === String(t.id)).map((p) => salePaymentDraft(p, month)),
       ],
     }));
   }
@@ -284,19 +299,13 @@ function createReceiptsExportReader({ db, settings, core, journal }) {
 
     // The sales outside a stay (rule 22): a live invoice dated in the month, else a payment of the month.
     if (hasTable(db, 'standalone_sales')) {
-      const near = (shift) => new Date(Date.parse(`${shift < 0 ? firstDay : lastDay}T12:00:00Z`) + shift * 86400000).toISOString().slice(0, 7);
-      const ids = new Set(db.prepare(`SELECT id, invoiceIssuedAt FROM standalone_sales WHERE invoiceNumber IS NOT NULL AND invoiceCancelledAt IS NULL
-        AND invoiceIssuedAt IS NOT NULL AND substr(invoiceIssuedAt, 1, 7) BETWEEN ? AND ?`).all(near(-3), near(3))
-        .filter((s) => { const issued = day(s.invoiceIssuedAt); return issued && issued >= firstDay && issued <= lastDay; }).map((s) => s.id));
-      db.prepare('SELECT DISTINCT saleId FROM standalone_sale_payments WHERE paidAt BETWEEN ? AND ?').all(firstDay, lastDay).forEach((p) => {
-        const sale = saleOf(`standalone:${p.saleId}`);
-        if (sale && !sale.invoice) ids.add(p.saleId);
-      });
+      const ids = new Set(db.prepare('SELECT saleId, paidAt FROM standalone_sale_payments WHERE substr(paidAt, 1, 10) BETWEEN ? AND ?').all(shiftDay(firstDay, -1), shiftDay(lastDay, 1))
+        .filter((p) => { const paid = day(p.paidAt); return paid && paid >= firstDay && paid <= lastDay; }).map((p) => Number(p.saleId)));
       [...ids].sort((a, b) => a - b).forEach((id) => {
         const sale = saleOf(`standalone:${id}`);
         if (!sale || sale.cancelled) return;
         const date = sale.invoice ? sale.invoice.date : (sale.payments[0] && sale.payments[0].day);
-        if (!date || date < startDate) return;
+        if (!date || date < firstDay || date > lastDay || date < startDate) return;
         const bankCents = sale.payments.reduce((sum, p) => sum + p.bankCents, 0);
         if (!(bankCents > 0)) return;
         const prefix = `sale:standalone:${id}:`;
@@ -316,6 +325,22 @@ function createReceiptsExportReader({ db, settings, core, journal }) {
         const plainCredited = carrying.reduce((sum, c) => sum + c.amountCents, 0) - splitCredited;
         const openCents = tranchesOpen + Math.max(0, bankCents - splitGross - plainCredited);
         out.push({ date, client: sale.client, object: saleObject(sale, date), kind: 'standalone_sale', invoice: saleInvoice(sale, date), openCents, credits: carrying });
+      });
+    }
+
+    // The sessions paid on their booking (no sale document, rule 22): listed only when a reconciliation line shows which credit carries them —
+    // an on-site card payment of such a session leaves no trace of its batch, so « not credited yet » could not be asserted.
+    if (hasBookings()) {
+      db.prepare(`SELECT id, paidAt FROM resource_bookings WHERE reservationId IS NULL AND paid = 1 AND paymentRecordedAt IS NOT NULL
+        AND substr(paidAt, 1, 10) BETWEEN ? AND ? ORDER BY id`).all(shiftDay(firstDay, -1), shiftDay(lastDay, 1)).forEach((b) => {
+        const paidDay = day(b.paidAt);
+        if (!paidDay || paidDay < firstDay || paidDay > lastDay || paidDay < startDate) return;
+        const sale = saleOf(`resource-booking:${b.id}`);
+        const key = `sale:resource-booking:${b.id}`;
+        const carrying = lines.filter((l) => Number(l.reservationId) === 0 && [key, `${key}:`, `${key}#`].some((p) => String(l.ledgerKey) === key || String(l.ledgerKey).startsWith(p)))
+          .map((l) => credit(l.transactionId, l.amountCents));
+        if (!sale || carrying.length === 0) return;
+        out.push({ date: sale.invoice ? sale.invoice.date : paidDay, client: sale.client, object: saleObject(sale, paidDay), kind: 'standalone_sale', invoice: saleInvoice(sale, paidDay), openCents: 0, credits: carrying });
       });
     }
 

@@ -220,7 +220,7 @@ const role = (r, side, amountCents, extra = {}) => ({ role: r, side, amountCents
 
 function exportOf(month, { journal = [], settings = settingsOf(), now = new Date('2026-12-10T09:00:00Z') } = {}) {
   const asked = [];
-  const provider = { roleLinesOfMonth: (m) => { asked.push(m); return journal; } };
+  const provider = { roleLinesOfMonth: (m) => { asked.push(m); return typeof journal === 'function' ? journal(m) : journal; } };
   const reader = createReceiptsExportReader({ db, settings, core: coreOf(), journal: () => provider });
   return { body: buildReceiptsExport(reader.read(month), now), asked };
 }
@@ -627,4 +627,67 @@ test('the accounting journal is declared by one plugin only, with its member', (
   first.accountingJournal({ roleLinesOfMonth: () => [] });
   assert.throws(() => createContext('fixture-journal-b', { db }).accountingJournal({ roleLinesOfMonth: () => [] }), /already declared by fixture-journal-a/);
   registry.reset();
+});
+
+// ---- review fixes (2026-12-10) -----------------------------------------------------------------------------------
+
+test('rule 20 — the journal dates a reconciled payment on its bank credit day: the breakdown is found in the credit\'s month', () => {
+  stay(1020, { clientId: 1, startDate: '2026-11-28', endDate: '2026-11-30', balancePaidDate: '2026-11-30', finalPrice: 120, balanceAmount: 120 });
+  tx('tx-dec', 12000, '2026-12-01T06:00:00.000Z');
+  line('tx-dec', 1020, 'balance', 12000);
+  const december = [entry({ reservationId: 1020, paidDate: '2026-12-01' }, [
+    role('customer', 'debit', 12000), role('revenue:accommodation', 'credit', 10909, { vatRate: 10, vatCents: 1091 }), role('vat:10', 'credit', 1091, { vatRate: 10 }),
+  ])];
+  const { body, asked } = exportOf('2026-12', { journal: (m) => (m.month === 12 ? december : []) });
+  assert.deepEqual(body.credits[0].allocations[0].breakdown, [{ kind: 'lodging', label: 'Hébergement', amountCents: 12000 }]);
+  assert.deepEqual(asked[0], { year: 2026, month: 12 });
+});
+
+test('rule 18 — two payments of one sale on two days carried by one credit stay two allocations', () => {
+  sale({ id: 85, name: 'Exemple Client', label: 'Séance' });
+  tx('tx-two', 7000, '2026-11-12T06:00:00.000Z', { label: 'Mollie' });
+  line('tx-two', 0, 'sale:standalone:85:2026-11-08#immediat', 3000);
+  line('tx-two', 0, 'sale:standalone:85:2026-11-09#immediat', 4000);
+  const [credit] = exportOf('2026-11').body.credits;
+  assert.deepEqual(credit.allocations.map((x) => [x.ledgerKey, x.amountCents, x.saleDate]), [
+    ['standalone-85', 3000, '2026-11-08'], ['standalone-85', 4000, '2026-11-09'],
+  ]);
+});
+
+function bookingsTable() {
+  db.exec(`CREATE TABLE IF NOT EXISTS resource_bookings (id INTEGER PRIMARY KEY, reservationId INTEGER, resourceId INTEGER, clientId INTEGER, clientName TEXT, date TEXT,
+    paid INTEGER NOT NULL DEFAULT 0, paidAt TEXT, paymentRecordedAt TEXT, paymentTenders TEXT, qontoInvoiceId TEXT, invoiceNumber TEXT, invoiceIssuedAt TEXT, invoiceCancelledAt TEXT)`);
+  db.prepare("INSERT OR IGNORE INTO resources (id, name) VALUES (900, 'Bain nordique')").run();
+  return () => { db.exec('DROP TABLE resource_bookings'); db.prepare('DELETE FROM resources WHERE id = 900').run(); };
+}
+
+test('rule 19 — a website session keeps its invoice on its booking: the sale reads it, dated on the payment day, never on the day GuestFlow created it', () => {
+  const drop = bookingsTable();
+  const restore = setAcquiringSinceForTests('2026-10-27');
+  try {
+    db.prepare("INSERT INTO resource_bookings (id, resourceId, clientName, date, qontoInvoiceId, invoiceNumber, invoiceIssuedAt) VALUES (7, 900, 'Charlotte Kieffer', '2026-12-23', 'q-7', 'F-2026-020', '2026-12-09 10:00:00')").run();
+    sale({ id: 86, name: 'Charlotte Kieffer', label: 'Bain nordique · Jour · 17:00–18:00, 23/12/2026' });
+    db.prepare("UPDATE standalone_sales SET originRef = 'resource-booking:7' WHERE id = 86").run();
+    salePayment({ id: 95, saleId: 86, paidAt: '2026-11-30T19:00:00.000Z', cents: 5000, source: 'payment-link:56' });
+    tx(KIEFFER_TX, 5000, '2026-12-01T06:00:50.000Z', { label: 'Paiements en ligne', operationType: 'card_acquirer_online_payout' });
+    line(KIEFFER_TX, 0, 'sale:standalone:86:2026-11-30:link-56', 5000);
+    const [later] = exportOf('2026-11').body.paidLater;
+    assert.deepEqual([later.invoice, later.amountCents, later.transactionId], [{ number: 'F-2026-020', date: '2026-11-30' }, 5000, KIEFFER_TX]);
+    assert.deepEqual(exportOf('2026-12').body.paidLater, []);
+  } finally { restore(); drop(); }
+});
+
+test('rule 22 — a session paid on its booking is in paidLater when a line shows its later credit, and left out without one', () => {
+  const drop = bookingsTable();
+  try {
+    const tenders = JSON.stringify([{ method: 'card', amountCents: 4000 }]);
+    db.prepare(`INSERT INTO resource_bookings (id, resourceId, clientName, date, paid, paidAt, paymentRecordedAt, paymentTenders) VALUES
+      (8, 900, 'Avec Ligne', '2026-11-30', 1, '2026-11-30', '2026-11-30 18:00:00', ?), (9, 900, 'Sans Ligne', '2026-11-30', 1, '2026-11-30', '2026-11-30 18:00:00', ?)`).run(tenders, tenders);
+    tx('tx-session', 3900, '2026-12-02T06:00:00.000Z', { label: 'Mollie' });
+    line('tx-session', 0, 'sale:resource-booking:8#immediat', 3900);
+    const paidLater = exportOf('2026-11').body.paidLater;
+    assert.deepEqual(paidLater.map((p) => [p.client, p.kind, p.amountCents, p.transactionId, p.object]), [
+      ['Avec Ligne', 'standalone_sale', 3900, 'tx-session', 'Bain nordique du 30/11/2026'],
+    ]);
+  } finally { drop(); }
 });
