@@ -71,7 +71,7 @@ const REASONS = Object.freeze({
 
 // specs/resources/outside-booking-client-record.md rules 11-12 — the e-mail of an outside booking, and the phone as a client record keeps it
 // (a number that does not read as one is dropped: the money is already taken, the booking must not fail on it).
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const { isValidEmailAddress } = sdk.coreModule('emailAddress');
 const phoneOf = (value) => {
   const trimmed = String(value || '').trim();
   const normalized = trimmed.replace(/[\s().-]/g, '');
@@ -444,7 +444,7 @@ function createOutsideOffer({
     const email = String(typed.email || '').trim();
     const customer = { ...typed, email, name: String(typed.name || '').trim() || [typed.firstName, typed.lastName].filter(Boolean).join(' ').trim() };
     if (!email) return refuse('EMAIL_REQUIRED', 'Adresse e-mail obligatoire.');
-    if (email.length > 254 || !EMAIL.test(email)) return refuse('EMAIL_INVALID', 'Adresse e-mail invalide.');
+    if (!isValidEmailAddress(email)) return refuse('EMAIL_INVALID', 'Adresse e-mail invalide.');
     const clock = clockOf(at);
     const day = todayOf(clock);
     const nested = db.inTransaction;
@@ -456,10 +456,12 @@ function createOutsideOffer({
         if (blocked) stop(blocked);
         const held = holdRef ? holds.find(holdRef) : null;
         // Rules 11-12 — the booking's client: the one of that e-mail (completed, renamed by what was typed), or a new one.
+        // A fallback name (« Bénéficiaire du bon cadeau ») names a new record at most: it never renames a client already known.
+        const names = customer.nameIsFallback ? { firstName: '', lastName: customer.name } : namesOf(customer);
         const client = clients().findOrCreate({
-          ...namesOf(customer), email, phone: phoneOf(customer.phone), emailLanguage: customer.language === 'en' ? 'en' : 'fr',
+          ...names, email, phone: phoneOf(customer.phone), emailLanguage: customer.language === 'en' ? 'en' : 'fr',
         }, {
-          reuseByEmail: true, fillEmpty: true, rename: true, source: { type: 'online', resource: resource.name, channel: CHANNELS[channel] || channel },
+          reuseByEmail: true, fillEmpty: true, rename: customer.nameIsFallback !== true, source: { type: 'online', resource: resource.name, channel: CHANNELS[channel] || channel },
         });
         const created = bookings().createBooking({
           resourceId: resource.id, date, startTime: start, endTime: end, clientId: client.id, notes: '',
@@ -487,6 +489,7 @@ function createOutsideOffer({
         outcome = { ok: true, bookingId, saleId };
       })();
     } catch (err) {
+      if (err && err.code === 'INVALID_CLIENT') return refuse('EMAIL_INVALID', 'Adresse e-mail invalide.');
       if (!err || !err.refusal) throw err;
       return err.refusal;
     }

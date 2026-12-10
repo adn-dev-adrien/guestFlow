@@ -99,6 +99,8 @@ data already stored.
     name / last name typed (a single `name` is split on the first space, as the fiche does), the e-mail,
     the phone, and the channel's language as `emailLanguage`. An e-mail missing or invalid is refused
     (`400 EMAIL_REQUIRED` / `EMAIL_INVALID`) before anything is written.
+11a. **One e-mail check for every front door.** `bookOutside`, the site's session service and the voucher use judge the address with the check `clients.findOrCreate` uses (`utils/emailAddress`, exposed to plugins as the core module `emailAddress`): `a,b@x.fr` is `EMAIL_INVALID` up front, never a paid order without a session. An `INVALID_CLIENT` thrown by `findOrCreate` inside the transaction is answered as the same `EMAIL_INVALID`, the transaction rolled back.
+11b. **A voucher use carries who typed it.** The use stores the first and last name as typed apart (`gift_voucher_uses.firstName` / `lastName`) and its language; `bookOutside` receives them like the site flow does. A use with no name at all is booked under the fallback « Bénéficiaire du bon cadeau » (`customer.nameIsFallback`): it names a new record, and **never renames** a client already known.
 12. **A reused client takes the name typed and is completed.** Empty fields of the existing record
     (phone, language) are filled from the booking; no other field is overwritten, except the name: when
     the first name / last name typed differ from the record's (compared case- and accent-insensitively),
@@ -280,7 +282,7 @@ Implemented 2026-12-10 on `feature/outside-booking-client-record`.
 
 - [x] Rules 1-4: `bookingsModel` (`clientRefusal`, judged after the slot and price checks), `clientName` / `clientPhone` / `billing` no longer written.
 - [x] Rules 5-10: `ClientCard`, `ClientDialog` (`emailRequired`, `autoFocusEmail`), refusal shown on the card; fiche payload carries the client's `language` and `originLabel`.
-- [x] Rules 11-13: `bookOutside` through `clients.findOrCreate`.
+- [x] Rules 11-13: `bookOutside` through `clients.findOrCreate`; 11a-11b: shared e-mail check (core module `emailAddress`), voucher use names and language.
 - [x] Rules 14, 14b, 15a: migration `resource_bookings_client_record_v22` (`visitorsToClients`).
 - [ ] Rule 15: production one-off, deliberately not built (a merge writer is not needed; `merge` is accepted as an event type).
 - [x] Rules 17-19: `client_history`, `clientAudit`, `GET /api/clients/:id/history`, generic `HistoryPanel`, `ClientHistorySection`.
