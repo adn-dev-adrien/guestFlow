@@ -400,6 +400,14 @@ function createPublicSessionService({
 
   const MAIL_LABEL = 'Confirmation de séance';
   const MAIL_KIND = 'session-booking';
+  /** The booked use of a gift voucher that made this booking, when the voucher plugin has its table here. */
+  function voucherUseOf(bookingId) {
+    try {
+      return db.prepare("SELECT id FROM gift_voucher_uses WHERE bookingId = ? AND state = 'booked' ORDER BY id DESC").get(Number(bookingId)) || null;
+    } catch {
+      return null;
+    }
+  }
   /** The resource's name in the mail's language: the catalogue's English name where it has one, else the French (rule 19). */
   function resourceNameIn(order, lang) {
     const resource = resourceOf(order.resourceId);
