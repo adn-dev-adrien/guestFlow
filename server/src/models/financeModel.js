@@ -1151,7 +1151,7 @@ function createFinanceModel(database) {
         ORDER BY p.name, r.startDate, c.lastName, c.firstName
       `).all(start, endExclusive);
 
-      // specs/tourist-tax/tourist-tax-declared-checkbox.md rule 26 (D-L2-8) — a stay ticked « Déclarée » whose tax moved afterwards (a party
+      // specs/tourist-tax/tourist-tax-declared-checkbox.md rule 11 (D-L2-8) — a stay ticked « Déclarée » whose tax moved afterwards (a party
       // correction, « Recalculer ») keeps the row it declared; what was collected since is a row of its own, like the added guests' one.
       const changedRows = !hasDeclaredRowColumn ? [] : database.prepare(`
         ${selectRows}

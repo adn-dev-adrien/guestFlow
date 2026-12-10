@@ -1,4 +1,4 @@
-// specs/tourist-tax/tourist-tax-declared-checkbox.md rule 26 (round 3 loop 2, D-L2-8, 2026-12-10: tourist-tax-d4) — a stay ticked « Déclarée » whose tax
+// specs/tourist-tax/tourist-tax-declared-checkbox.md rule 11 (round 3 loop 2, D-L2-8, 2026-12-10: tourist-tax-d4) — a stay ticked « Déclarée » whose tax
 // changes afterwards (a party correction, « Recalculer la taxe ») keeps the part it declared: the difference collected since is a ROW OF ITS OWN
 // (« Complément de taxe de séjour », like the added guests of a platform, platform-added-guests-tourist-tax rule 12) to declare, with its reminder.
 // The new amount is never shown as declared.

@@ -101,8 +101,10 @@ the quote, the *Suivi taxe de séjour* report, and the *Comptabilité* export:
    Cases 2 / 3 / direct accounting are **unchanged** (case 2 has no tax in the books; case 3 + direct
    already carry their tax on `46710000` via `touristTaxTotal`).
 6. **No retroactive recompute** of stored `touristTaxTotal` / `touristTaxRate` on past reservations.
-   The live engine + the report/export queries resolve the new flag; historical stored amounts are
-   left alone. The migration backfills the new column so existing behaviour is byte-identical until a
+   The live engine + the report/export queries resolve the new flag **for the stays not yet paid**; a
+   stay already collected keeps the mode its tax was collected under (rule 8, D-L2-9), so its stored
+   amount, its declaration row and its exported lines are not re-read under another mode. The migration
+   backfills the new column so existing behaviour is byte-identical until a
    source is explicitly switched to `platform_reversed`.
 7. **SAS arrival recap (case 3 itemisation):** the tourist tax collected at arrival already sits
    inside `complementAmount` (so the SAS total is right), but it is **not itemised**. The reservation
@@ -110,6 +112,14 @@ the quote, the *Suivi taxe de séjour* report, and the *Comptabilité* export:
    the complement); the SAS arrival « complément à percevoir » detail renders a **« Taxe de séjour :
    X € »** line when it is `> 0`. This also fixes the case where option/resource complement lines were
    itemised but the tax was not, so the listed lines summed to less than the displayed total.
+
+8. **A stay keeps the tourist-tax mode its tax was collected under** _(round 3 loop 2, tourist-tax-d5, D-L2-9, Adrien, 2026-12-10)_. Switching a platform's
+   mode in Réglages applies to the stays not yet paid. `reservations.touristTaxModeSnapshot` (`owner` | `platform` | `platform_reversed`; none on a direct
+   stay) is stamped by a trigger the moment the solde or the complement is marked paid, or the tax is frozen or declared, on every path that writes them.
+   Every reader resolves the snapshot before the platform's live mode: the engine (fiche, preview, report replays), the « we remit » and « on arrival »
+   SQL predicates (`weRemitSql`, `taxOnArrivalSql`), `platformRemitsTax`, the stored summary, the data checks and the accounting export's routing. The
+   startup migration (`utils/touristTaxModeSnapshot.js`, idempotent) gives the stays already paid the mode of today, so nothing declared today moves.
+   Tests: `platform-tax-mode-snapshot`, `plugins/accounting-export/tests/platform-tax-mode-snapshot-books`.
 
 ### Edge cases
 

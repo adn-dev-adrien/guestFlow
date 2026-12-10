@@ -1,0 +1,1 @@
+- A tourist tax that falls after it was collected (a party corrected after the solde, a surcharge added in the same save) is now booked on the stay's next entry as a debit of the tax account, so the accounting export's tax account equals the declared tax.

@@ -1,4 +1,4 @@
-// specs/tourist-tax/platform-added-guests-tourist-tax.md rules 7 and 3 (round 3, finance loop 2, 2026-12-10, tourist-tax-d3 + d6) — a
+// specs/tourist-tax/platform-added-guests-tourist-tax.md rules 7, 3 and 30 (round 3, finance loop 2, 2026-12-10, tourist-tax-d3 + d6) — a
 // reversing platform sold 2 adults, 2 children are added, the arrival complement is collected BEFORE the payout (the normal order):
 // only the ADDED tax is pinned once the complement is paid (rule 7), the rest of the tax stays the live party's. So the quote, the fiche
 // and the stored row say the same figure, and an unrelated save never decides what is declared. The platform's own part (struck amount,

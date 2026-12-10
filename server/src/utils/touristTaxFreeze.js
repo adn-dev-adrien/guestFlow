@@ -65,7 +65,7 @@ function taxOnArrivalSql(database) {
   if (!hasModeSnapshot(database)) return TAX_ON_ARRIVAL_SQL;
   return `(
   r.touristTaxInComplement = 1
-  OR r.touristTaxModeSnapshot = 'owner'
+  OR COALESCE(r.touristTaxModeSnapshot, '') = 'owner'
   OR (r.touristTaxModeSnapshot IS NULL AND (${TAX_ON_ARRIVAL_PLATFORM_SQL}))
 )`;
 }
@@ -84,7 +84,7 @@ function weRemitSql(database) {
   if (!hasModeSnapshot(database)) return WE_REMIT_SQL;
   return `(
   lower(COALESCE(NULLIF(TRIM(r.platform), ''), 'direct')) = 'direct'
-  OR r.touristTaxModeSnapshot IN ('owner', 'platform_reversed')
+  OR COALESCE(r.touristTaxModeSnapshot, '') IN ('owner', 'platform_reversed')
   OR (r.touristTaxModeSnapshot IS NULL AND (${WE_REMIT_PLATFORM_SQL}))
 )`;
 }

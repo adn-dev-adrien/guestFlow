@@ -726,6 +726,12 @@ and the monthly accounting export carries a **reversed journal entry (avoir)** d
     message and stays open (`RefundDialog.before-payment`). *Why:* the refund that closes a stay's books (mixed-method-payments
     rules 56, 58) reads the encaissements up to its own date; a split solde paid on the 12th and refunded « on the 9th »
     skipped that encaissement and left 70600000 −10,68 / 70900000 +10,68 open. Test: `reservation-refunds-before-last-payment`.
+54. **A paid platform solde follows the statement's figures, never its tax part** _(round 3 loop 2, tourist-tax-d2 and accounting-export-d1, 2026-12-10; clarifies
+    rules 38 and 40)_. « The paid solde follows the platform amount the operator corrects » means the amounts of the statement: brut, options, commission.
+    The tourist tax the solde carries stays what the solde collected (`paidSoldeTaxTtc`): a party change after the payout never rewrites the paid solde nor
+    its exported entry, whether a brut is typed (the empty withheld box reads as what the solde collected) or not (the added guests' tax is asked in the
+    arrival complement). See accounting-books-the-money-collected rule 19. Test: `plugins/accounting-export/tests/paid-solde-tax-follows-complement`.
+
 
 > **Amendment 2026-11-12 — PR B of the pricing refonte** ([pricing-components.md](../pricing/pricing-components.md) §9 Q16, rules 72
 > and 75-79; the rules live there, in the spec that delivers them). Not renumbered here: it describes what changes

@@ -1,4 +1,4 @@
-// specs/tourist-tax/per-platform-tourist-tax-three-way.md rule 6 (round 3 loop 2, D-L2-9: tourist-tax-d5) — an exported month never moves when a platform's
+// specs/tourist-tax/per-platform-tourist-tax-three-way.md rules 6 and 8 (round 3 loop 2, D-L2-9: tourist-tax-d5) — an exported month never moves when a platform's
 // tourist-tax mode is switched in Réglages: the stay keeps the mode its tax was collected under, so its 46710000 lines stay where they were booked.
 process.env.DB_PATH = ':memory:';
 

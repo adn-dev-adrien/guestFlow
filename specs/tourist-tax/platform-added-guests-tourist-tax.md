@@ -203,6 +203,19 @@ is declared to the commune. The accommodation no longer pays for it.
     signal, recorded here as known and left to Adrien. *Accepted (A3, 2026-11-05, declaration wording only):* declared,
     complement unticked, nights extended after the stay ended, re-collected: the row is the same split, its own row
     flagged « aucun voyageur ajouté ».
+30. **Once the complement is collected only the ADDED tax is pinned; the platform's own part is the SOLD party's tax** _(round 3 loop 2, tourist-tax-d3 and
+    d6, 2026-12-10; completes rules 3 and 7)_. Rule 7 pins what the complement collected. The engine used to replace the whole tax by the sold party's tax
+    plus the stored addition, so a complement collected before the payout (the normal order) made the fiche's live quote jump to a figure nobody stored
+    (reversing platform, percentage, 2 adults sold, 2 children added: stored 16,24, live quote 32,52) and an unrelated re-pricing save decide what is
+    declared. It is now `live party tax − added + stored addition`, as rule 7bis does on a frozen stay: 16,24 stays 16,24 whatever the next save does.
+    The platform's own part (the amount struck on the fiche, the report's platform row, the CSV's platform column) is the tax of the party the platform
+    SOLD (`touristTaxSoldPartyTotal`) whenever the added-guests block ran, collected complement or not: 32,52 before and after. Tests:
+    `platform-added-guests-complement-first`.
+31. **A platform sale with no brut asks the added guests' tax in the complement** _(tourist-tax-d2 and accounting-export-d1, 2026-12-10)_. With no brut there
+    is no sold party to compare with, but a paid solde holds the tax it collected (`paidSoldeTaxTtc`): what the live party owes beyond it is the added tax,
+    collected in the complement, and the solde keeps its tax part (schedule: `paidSoldeHoldsItsTax`). Reversing platform, no brut, 2 → 3 adults after the
+    payout: the solde and its entry stay, the complement asks 2,40 €. A remitting platform with no brut has no sold party recorded and is left as it was.
+    Test: `plugins/accounting-export/tests/paid-solde-tax-follows-complement`.
 
 **Edge cases:**
 - iCal import with 1 default adult, composition set to 4, then the brut → paid = 4, no added tax.

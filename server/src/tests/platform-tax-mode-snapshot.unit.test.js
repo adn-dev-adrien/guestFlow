@@ -1,4 +1,4 @@
-// specs/tourist-tax/per-platform-tourist-tax-three-way.md rule 6 (round 3 loop 2, D-L2-9, 2026-12-10: tourist-tax-d5) — each stay keeps the tourist-tax mode
+// specs/tourist-tax/per-platform-tourist-tax-three-way.md rules 6 and 8 (round 3 loop 2, D-L2-9, 2026-12-10: tourist-tax-d5) — each stay keeps the tourist-tax mode
 // under which its tax was collected: a platform's mode switched in Réglages applies to the stays not yet paid; a paid stay keeps its mode in the fiche,
 // the declaration and the report. The mode is a snapshot frozen on the reservation when its solde or complement is marked paid, resolved before the
 // platform's live mode; the migration gives the stays already paid the mode of today, so nothing declared today moves.
