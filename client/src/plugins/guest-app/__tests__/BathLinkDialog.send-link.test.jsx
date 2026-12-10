@@ -6,6 +6,7 @@ import { vi } from 'vitest';
 
 import BathLinkDialog from '../BathLinkDialog';
 import guestAppApi from '../guestAppApi';
+import { clickSendWhenReady } from './appLinkFixtures';
 
 vi.mock('../guestAppApi', () => ({
   default: {
@@ -29,7 +30,7 @@ beforeEach(() => {
 test('rules 4-5 — the click asks « Envoyer le lien ? » naming the address, then sends through the booking route and confirms', async () => {
   guestAppApi.sendBathLink.mockResolvedValue({ email: 'marie@example.test' });
   render(<BathLinkDialog open onClose={() => {}} bookingId={7} />);
-  fireEvent.click(await screen.findByRole('button', { name: 'Envoyer par e-mail' }));
+  await clickSendWhenReady();
   expect(confirm).toHaveBeenCalledWith({ title: 'Envoyer le lien ?', message: 'Le lien de l’application part à marie@example.test.', confirmLabel: 'Envoyer', confirmColor: 'primary' });
   expect(await screen.findByText('Lien envoyé à marie@example.test.')).toBeInTheDocument();
   expect(guestAppApi.sendBathLink).toHaveBeenCalledWith(7);
@@ -38,7 +39,7 @@ test('rules 4-5 — the click asks « Envoyer le lien ? » naming the address, t
 test('rule 5 — nothing is sent while the confirmation is refused', async () => {
   confirm.mockResolvedValue(false);
   render(<BathLinkDialog open onClose={() => {}} bookingId={7} />);
-  fireEvent.click(await screen.findByRole('button', { name: 'Envoyer par e-mail' }));
+  await clickSendWhenReady();
   await waitFor(() => expect(confirm).toHaveBeenCalled());
   expect(guestAppApi.sendBathLink).not.toHaveBeenCalled();
 });
@@ -57,7 +58,7 @@ test('rule 6 — without an address the button stays focusable with its reason, 
 test('rule 6 — a refusal of the server (template off) is printed under the button', async () => {
   guestAppApi.sendBathLink.mockRejectedValue(Object.assign(new Error('Le modèle « Lien de l’application » est désactivé.'), { status: 409 }));
   render(<BathLinkDialog open onClose={() => {}} bookingId={7} />);
-  fireEvent.click(await screen.findByRole('button', { name: 'Envoyer par e-mail' }));
+  await clickSendWhenReady();
   expect(await screen.findByText('Le modèle « Lien de l’application » est désactivé.')).toBeInTheDocument();
   expect(screen.queryByText(/Lien envoyé/)).toBeNull();
 });

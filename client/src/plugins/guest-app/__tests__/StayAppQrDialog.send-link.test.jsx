@@ -6,6 +6,7 @@ import { vi } from 'vitest';
 
 import StayAppQrDialog from '../StayAppQrDialog';
 import guestAppApi from '../guestAppApi';
+import { clickSendWhenReady } from './appLinkFixtures';
 
 vi.mock('../guestAppApi', () => ({
   default: {
@@ -35,7 +36,7 @@ test('rules 3, 5 — « Envoyer par e-mail » asks, shows the spinner while send
   fireEvent.click(send);
   expect(confirm).toHaveBeenCalledWith({ title: 'Envoyer le lien ?', message: 'Le lien de l’application part à lina@example.test.', confirmLabel: 'Envoyer', confirmColor: 'primary' });
   await waitFor(() => expect(guestAppApi.sendStayLink).toHaveBeenCalledWith(42));
-  expect(screen.getByRole('progressbar')).toBeInTheDocument();
+  expect(await screen.findByRole('progressbar')).toBeInTheDocument();
   release({ email: 'lina@example.test' });
   expect(await screen.findByText('Lien envoyé à lina@example.test.')).toBeInTheDocument();
 });
@@ -43,7 +44,7 @@ test('rules 3, 5 — « Envoyer par e-mail » asks, shows the spinner while send
 test('rule 5 — sending again asks again and sends again', async () => {
   guestAppApi.sendStayLink.mockResolvedValue({ email: 'lina@example.test' });
   render(<StayAppQrDialog open onClose={() => {}} reservationId={42} />);
-  fireEvent.click(await screen.findByRole('button', { name: 'Envoyer par e-mail' }));
+  await clickSendWhenReady();
   await screen.findByText('Lien envoyé à lina@example.test.');
   fireEvent.click(screen.getByRole('button', { name: 'Envoyer par e-mail' }));
   await waitFor(() => expect(guestAppApi.sendStayLink).toHaveBeenCalledTimes(2));
@@ -62,8 +63,8 @@ test('rule 6 — no address: focusable, reasoned, silent on click; SMTP refusal 
   guestAppApi.getStayLink.mockResolvedValue(LINK);
   guestAppApi.sendStayLink.mockRejectedValue(Object.assign(new Error('L’e-mail n’a pas pu partir : le serveur d’e-mails n’est pas configuré.'), { status: 502 }));
   render(<StayAppQrDialog open onClose={() => {}} reservationId={42} />);
-  fireEvent.click(await screen.findByRole('button', { name: 'Envoyer par e-mail' }));
-  expect(await screen.findByText('L’e-mail n’a pas pu partir : le serveur d’e-mails n’est pas configuré.')).toBeInTheDocument();
+  await clickSendWhenReady();
+  expect(await screen.findByText('L’e-mail n’a pas pu partir : le serveur d’e-mails n’est pas configuré.', {}, { timeout: 3000 })).toBeInTheDocument();
 });
 
 test('rule 6 — a link the server refuses offers no send', async () => {

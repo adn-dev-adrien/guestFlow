@@ -2,7 +2,6 @@
 import { lazy } from 'react';
 import RoomServiceOutlinedIcon from '@mui/icons-material/RoomServiceOutlined';
 import QrCode2Icon from '@mui/icons-material/QrCode2';
-import guestAppApi from './guestAppApi';
 import { countOrderTasks } from './planningOrderTasks';
 
 const itemFields = (key) => ({
@@ -47,7 +46,8 @@ export default {
       order: 10,
       title: 'QR Code de l’application « Mon bain »',
       Icon: QrCode2Icon,
-      load: (bookingId) => guestAppApi.getBathLink(bookingId),
+      // Imported on use: the registry loads this file before the SDK is ready (a test mocking `../sdk` too).
+      load: async (bookingId) => (await import('./guestAppApi')).default.getBathLink(bookingId),
       Component: lazy(() => import('./BathAppStep')),
     }],
     // specs/guest-app/guest-app-bath-session-access.md rule 4 — the outside booking's « Mon bain » link: its QR and its buttons (the shared AppLinkPanel), one icon of the fiche « Passage »'s bar.

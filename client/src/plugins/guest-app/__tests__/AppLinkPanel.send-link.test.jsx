@@ -5,6 +5,7 @@ import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import { vi } from 'vitest';
 
 import AppLinkPanel from '../AppLinkPanel';
+import { clickSendWhenReady } from './appLinkFixtures';
 
 const confirm = vi.fn();
 vi.mock('../../sdk', () => ({ useAppDialogs: () => ({ confirm }) }));
@@ -31,7 +32,7 @@ beforeEach(() => {
 test('rule 5 — one click, one send, then the success line', async () => {
   const s = source();
   render(<AppLinkPanel source={s} />);
-  fireEvent.click(await screen.findByRole('button', { name: 'Envoyer par e-mail' }));
+  await clickSendWhenReady();
   expect(await screen.findByText('Lien envoyé à c@example.test.')).toBeInTheDocument();
   expect(s.send).toHaveBeenCalledTimes(1);
 });
@@ -53,14 +54,14 @@ test('rule 5 — the button is inert while the send is under way', async () => {
 test('rule 6 — a refusal shows the words of the source and no success line', async () => {
   const s = source({ send: vi.fn().mockRejectedValue(new Error('Cette séance est annulée.')) });
   render(<AppLinkPanel source={s} />);
-  fireEvent.click(await screen.findByRole('button', { name: 'Envoyer par e-mail' }));
+  await clickSendWhenReady();
   expect(await screen.findByText('Cette séance est annulée.')).toBeInTheDocument();
   expect(screen.queryByText(/Lien envoyé/)).toBeNull();
 });
 
 test('rule 5 — a regenerated link starts a clean answer', async () => {
   render(<AppLinkPanel source={source()} />);
-  fireEvent.click(await screen.findByRole('button', { name: 'Envoyer par e-mail' }));
+  await clickSendWhenReady();
   await screen.findByText('Lien envoyé à c@example.test.');
   fireEvent.click(screen.getByRole('button', { name: 'Régénérer le lien' }));
   await waitFor(() => expect(screen.queryByText('Lien envoyé à c@example.test.')).toBeNull());
