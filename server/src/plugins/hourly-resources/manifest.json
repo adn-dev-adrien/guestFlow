@@ -1,7 +1,7 @@
 {
   "id": "hourly-resources",
   "name": "Ressources à l’heure",
-  "version": "1.37.2",
+  "version": "1.37.3",
   "description": "Louer un équipement par créneau : bain nordique, sauna.",
   "icon": "hot-tub",
   "surfaces": [
@@ -19,6 +19,10 @@
   "guestflow": ">=3.18.0",
   "sdk": "^2.74.0",
   "changelog": {
+    "1.37.3": [
+      "La case « Prévenir le client par email » reste proposée à la suppression d’une séance commandée sur le site, ou réservée avec un bon cadeau actif, même plus de 30 jours après l’envoi de sa confirmation.",
+      "Demande le SDK 2.74.0 de GuestFlow."
+    ],
     "1.37.2": [
       "Un client qui a une séance hors séjour ne peut plus être supprimé depuis la page Clients : il faut d’abord changer le client de la séance.",
       "L’e-mail du client d’une séance est jugé comme partout ailleurs dans GuestFlow : « a@b.c » est accepté, « a<b@x.fr » est refusé, à l’enregistrement comme à la reprise des anciens visiteurs.",
