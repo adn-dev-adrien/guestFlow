@@ -86,8 +86,15 @@ month's sales credited later. With that statement, the accountant no longer has 
     in it: 01/12 06:00 UTC is in December, and 30/11 23:30 Paris (22:30 UTC) is in November.
 14. **Which credits.** These are the positive credits (`amountCents > 0`) of the reconciliation's bank account
     (`reconciliationBankAccountId`) that fall in the month, whatever their state. Ordered by `settledAt`, then id.
-15. **Credit fields.** `transactionId` (the stored id), `settledAt` (ISO 8601 with the Paris offset),
-    `amountCents`, `label`, `reference`, `operationType`, all read from `bank_transactions`.
+15. **Credit fields.** `transactionId`, `settledAt` (ISO 8601 with the Paris offset), `amountCents`, `label`,
+    `reference`, `operationType`, all read from `bank_transactions`.
+    - `transactionId` is **Qonto's API id** (the UUID the tool reads, `bank_transactions.qontoId`). GuestFlow keys its
+      rows on Qonto's readable `transaction_id` (`solio-…-transaction-…`), which the tool never sees. Same id in
+      `knownTransactionIds` and `paidLater`.
+    - A credit read before the Qonto client kept the UUID (before 2026-12-09) gets it from **one** full read of the
+      window, at the next reconciliation read after the upgrade (setting `reconciliationFullReadAt`; any full read
+      counts, so it never repeats). Until then the readable id stands in. Found on the first production call,
+      2026-12-10: 96 of 99 credits had no UUID.
 16. **State.**
     - `outside`: marked « hors activité » (`bank_transactions_outside`). Its `allocations` is `[]`.
     - Otherwise, *allocated* = sum of the credit's `bank_reconciliation_lines` + its `bank_reconciliation_sale_payments`.
@@ -112,6 +119,10 @@ month's sales credited later. With that statement, the accountant no longer has 
       - for a stay, `Séjour du DD au DD/MM/YYYY — <property>` (`Séjour du DD/MM au DD/MM/YYYY — …` across two months,
         `… /YYYY au DD/MM/YYYY` across two years);
       - for a sale, the sale's own label (`Bain nordique · Jour · 17:00–18:00, 23/12/2026`, `Prestation sur place, 08/11`).
+    - A sale paid by a payment link whose `saleRef` names no document (a session booked on the website:
+      `sale:outsideSession:<token>:<day>:link-<id>`) is read through the payment the link recorded
+      (`standalone_sale_payments.source = payment-link:<id>`). Its client, invoice and sale date are that sale's.
+      Found on the first production call, 2026-12-10 (F-2026-019, F-2026-020).
     - `ledgerKey`, in the contract's form:
       - for a stay, the receipt's ledger key without its tranche suffix (`deposit`, `balance`, `group`,
         `installment-2`, `settlement-7`, `basket-12`, `complement`…);
@@ -165,7 +176,10 @@ month's sales credited later. With that statement, the accountant no longer has 
       Cash and « caisse interne » never reach the bank and are never listed.
     The anchor does not move when the journal later dates an entry on its bank credit day (journal spec of
     2026-12-10).
-23. **Credited later.** Such a sale is listed when its money is not wholly credited on or before the last day of
+23. **Credited later.** A Mollie split left on the day of a card payment taken by a payment link Qonto acquired is no
+    money to wait for: Qonto credits the link whole the next day (`qonto-online-payouts.md`). It is ignored here
+    (seen in production on 2026-12-10).
+    Such a sale is listed when its money is not wholly credited on or before the last day of
     the month: either its reconciled credit(s) settle after the month, or no credit carries it yet.
 24. **Fields.**
     - `client`, `object`, `kind`, `invoice`: as rule 19.
@@ -274,7 +288,7 @@ None.
 Server unit tests in `server/src/tests/accounting-receipts-connector.unit.test.js` (one file for this subject):
 
 - **Frozen vectors:** the two signatures of rule 9.
-  (42 tests in the file in all, listed below.)
+  (44 tests in the file in all, listed below.)
 - **Authentication:**
   - a valid signature passes;
   - a stale timestamp, a missing key, a wrong key, a wrong signature, and an altered query are refused (`401`);
@@ -324,6 +338,6 @@ Resolved on 2026-12-10:
 - [x] SDK `/connector/` public prefix + JSON 404
 - [x] Reader + builder + breakdown
 - [x] Route mounted, plugin and SDK bumped
-- [x] Tests (§7): 42 in `accounting-receipts-connector.unit.test.js`, plus the existing gate-access and SDK floor suites unchanged
+- [x] Tests (§7): 44 in `accounting-receipts-connector.unit.test.js`, plus the existing gate-access and SDK floor suites unchanged
 - [x] README + `server/.env.example`
 - [x] Changelog fragment

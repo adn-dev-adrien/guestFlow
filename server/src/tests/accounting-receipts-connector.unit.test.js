@@ -696,3 +696,51 @@ test('rule 22 — a session paid on its booking is in paidLater when a line show
     ]);
   } finally { drop(); }
 });
+
+// ---- the production read of 2026-12-10 ---------------------------------------------------------------------------
+// The first signed call on production named credits by GuestFlow's readable id, and left the sessions booked on the website
+// (`sale:outsideSession:<token>:<day>:link-<id>`) without client, invoice or credit. Fictional data, real shapes.
+
+const READABLE = 'solio-0000-1-transaction-01a23031-0a08-7b7a-8b54-bc6ab9-098d5c';
+
+function websiteSession() {
+  const drop = bookingsTable();
+  const restore = setAcquiringSinceForTests('2026-10-27');
+  db.prepare("INSERT INTO resource_bookings (id, resourceId, clientName, date, qontoInvoiceId, invoiceNumber, invoiceIssuedAt) VALUES (7, 900, 'Charlotte Kieffer', '2026-12-23', 'q-7', 'F-2026-020', '2026-12-09 19:17:46')").run();
+  sale({ id: 1, name: 'Charlotte Kieffer', label: 'Bain nordique · Jour · 17:00–18:00, 23/12/2026' });
+  db.prepare("UPDATE standalone_sales SET originRef = 'resource-booking:7' WHERE id = 1").run();
+  salePayment({ id: 1, saleId: 1, paidAt: '2026-11-30', cents: 5000, source: 'payment-link:28' });
+  tx(READABLE, 5000, '2026-12-01T06:00:50.000Z', { label: 'Paiements en ligne', operationType: 'card_acquirer_online_payout', reference: 'Paiements-En-Ligne-01-12-2026', qontoId: KIEFFER_TX });
+  line(READABLE, 0, 'sale:outsideSession:a3f16d36d0738cc5dd74891b8f715888:2026-11-30:link-28', 5000);
+  model.addSalePayments({ transactionId: READABLE, payments: [{ id: 1, cents: 5000 }] });
+  db.prepare(`INSERT INTO payment_links (id, reservationId, saleRef, type, provider, providerLinkId, url, amountCents, currency, status, createdAt, paidAt)
+    VALUES (28, NULL, 'outsideSession:a3f16d36d0738cc5dd74891b8f715888', 'complement', 'qonto', 'L28', 'u', 5000, 'EUR', 'paid', '2026-11-30T18:00:00Z', '2026-11-30T19:00:00Z')`).run();
+  // Seen in production: a Mollie 80/20 split left on the card tender a Qonto-acquired link recorded — no Mollie money will ever come for it.
+  db.prepare(`INSERT INTO mollie_payment_splits (sourceType, sourceKey, reservationId, ledgerKey, grossCents, immediateCents, reserveCents, ratePercent, holdDays, paidAt, createdAt)
+    VALUES ('tender', 'sale:standalone:1:2026-11-30', 0, 'sale:standalone:1:2026-11-30', 5000, 4000, 1000, 20, 90, '2026-11-30', '2026-11-30')`).run();
+  return () => { db.prepare('DELETE FROM mollie_payment_splits').run(); restore(); drop(); };
+}
+
+test('rule 15 — a credit is named by Qonto\'s UUID, the readable id only while the UUID is unknown', () => {
+  tx('solio-0000-1-transaction-aaaa', 1000, '2026-11-05T06:00:00.000Z', { qontoId: '01a1aa00-0000-7000-8000-000000000001' });
+  tx('solio-0000-1-transaction-bbbb', 2000, '2026-11-06T06:00:00.000Z');
+  const body = exportOf('2026-11').body;
+  assert.deepEqual(body.credits.map((c) => c.transactionId), ['01a1aa00-0000-7000-8000-000000000001', 'solio-0000-1-transaction-bbbb']);
+  assert.deepEqual(body.knownTransactionIds, ['01a1aa00-0000-7000-8000-000000000001', 'solio-0000-1-transaction-bbbb']);
+});
+
+test('rules 15, 19, 22, 23, 25 — a session booked on the website and paid by link: client, invoice and credit, by its UUID', () => {
+  const restore = websiteSession();
+  try {
+    const [credit] = exportOf('2026-12').body.credits;
+    assert.equal(credit.transactionId, KIEFFER_TX);
+    assert.equal(credit.state, 'reconciled');
+    assert.deepEqual(credit.allocations.map((a) => [a.kind, a.ledgerKey, a.reservationId, a.amountCents, a.client, a.invoice, a.saleDate]), [
+      ['standalone_sale', 'standalone-1', null, 5000, 'Charlotte Kieffer', { number: 'F-2026-020', date: '2026-11-30' }, '2026-11-30'],
+    ]);
+    assert.deepEqual(exportOf('2026-11').body.paidLater.map((p) => [p.client, p.invoice, p.amountCents, p.settledAt, p.transactionId, p.label]), [
+      ['Charlotte Kieffer', { number: 'F-2026-020', date: '2026-11-30' }, 5000, '2026-12-01T07:00:50+01:00', KIEFFER_TX, 'Paiements en ligne'],
+    ]);
+    assert.deepEqual(exportOf('2026-12').body.paidLater, []);
+  } finally { restore(); }
+});

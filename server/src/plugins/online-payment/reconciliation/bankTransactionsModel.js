@@ -74,6 +74,12 @@ function createBankTransactionsModel(db) {
       return row ? row.at : null;
     },
 
+    /** Whether a credit of the account settled since `since` still lacks Qonto's UUID (read before the client kept it). */
+    lacksQontoId(bankAccountId, since) {
+      return Boolean(db.prepare("SELECT 1 FROM bank_transactions WHERE bankAccountId = ? AND qontoId IS NULL AND source = 'qonto' AND settledAt >= ? LIMIT 1")
+        .get(String(bankAccountId), String(since)));
+    },
+
     count() {
       return db.prepare('SELECT COUNT(*) AS n FROM bank_transactions').get().n;
     },

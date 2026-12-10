@@ -98,6 +98,7 @@ const reconciliationDeclared = (settings) => [
   { key: 'reconciliationAutoConfirm', validate: (v) => (['', '0', '1'].includes(String(v)) ? null : 'Réglage invalide.') },
   { key: 'reconciliationAutoConfirmed', validate: () => 'Réglé par la lecture du compte.' },
   { key: 'reconciliationLastReadAt', validate: () => 'Réglé par la lecture du compte.' },
+  { key: 'reconciliationFullReadAt', validate: () => 'Réglé par la lecture du compte.' },
   { key: 'reconciliationLastError', validate: () => 'Réglé par la lecture du compte.' },
 ];
 
