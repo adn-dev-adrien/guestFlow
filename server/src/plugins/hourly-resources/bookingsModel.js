@@ -68,7 +68,7 @@ function shapeRefusal(payload, stored = null) {
     if (payload[field] !== undefined && !kept(field) && !isClockTime(payload[field])) return refused('Heure invalide.');
   }
   if (payload.date !== undefined && typeof payload.date !== 'string') return refused('Date invalide.');
-  for (const field of ['clientName', 'clientPhone', 'notes']) {
+  for (const field of ['notes']) {
     if (!isText(payload[field])) return refused('Texte attendu.');
   }
   if (payload.paid !== undefined && !isFlag(payload.paid)) return refused('Valeur invalide.');
@@ -95,7 +95,7 @@ const isPaid = (row) => Number(row && row.paid) === 1;
 function enrichBooking(b) {
   b.displayName = (b.firstName || b.lastName)
     ? [b.firstName, b.lastName].filter(Boolean).join(' ')
-    : (b.clientName || 'Client externe');
+    : 'Client externe';
   const tenders = parseTenders(b.paymentTenders);
   b.paid = isPaid(b);
   b.payment = b.paid ? paymentView(tenders, b.paidAt) : null;
@@ -112,7 +112,6 @@ function enrichBooking(b) {
   b.invoiceAuto = b.invoiceAutoState && !b.qontoInvoiceId ? { state: b.invoiceAutoState, error: b.invoiceAutoError || null } : null;
   b.external = !b.reservationId;
   b.arrived = Boolean(b.arrivedAt);
-  b.billing = { street: b.billingStreet || '', postcode: b.billingPostcode || '', city: b.billingCity || '' };
   return b;
 }
 
@@ -130,25 +129,14 @@ function paymentView(tenders, paidAt) {
   };
 }
 
-// Rules 25-26 — the billing address of a guest with no client record: every part optional, the postcode 5 digits.
-const POSTCODE = /^\d{5}$/;
-function billingRefusal(billing) {
-  if (billing === undefined || billing === null) return null;
-  if (typeof billing !== 'object' || Array.isArray(billing)) return refused('Adresse invalide.');
-  for (const field of ['street', 'postcode', 'city']) {
-    if (!isText(billing[field])) return refused('Texte attendu.');
-  }
-  const postcode = String(billing.postcode || '').trim();
-  if (postcode && !POSTCODE.test(postcode)) return refused('Code postal : 5 chiffres.');
-  return null;
-}
-function billingOf(billing) {
-  const clean = (value) => (typeof value === 'string' && value.trim() ? value.trim().slice(0, 200) : null);
-  return { street: clean(billing && billing.street), postcode: clean(billing && billing.postcode), city: clean(billing && billing.city) };
-}
+// specs/resources/outside-booking-client-record.md rules 1, 3 — an outside booking has a client record, and that client an e-mail (the guest is only reached
+// through it). A session dated before today (Europe/Paris) may be saved without one, so an old visit can be corrected without finding the address.
+const EMAIL_SHAPE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const CLIENT_REQUIRED_MESSAGE = 'Choisissez ou créez le client de la séance.';
+const CLIENT_EMAIL_MESSAGE = 'Ajoutez l\'e-mail du client : il est obligatoire pour une séance hors séjour.';
 
 // Rule 15 — what an issued invoice states. A cancelled invoice (A2) frees the booking again.
-const FROZEN_FIELDS = ['date', 'startTime', 'endTime', 'offeredMinutes', 'clientId', 'clientName', 'propertyId', 'reservationId'];
+const FROZEN_FIELDS = ['date', 'startTime', 'endTime', 'offeredMinutes', 'clientId', 'propertyId', 'reservationId'];
 const FROZEN_MESSAGE = 'Facturée : à annuler dans Qonto avant de modifier.';
 const isFrozen = (row) => Boolean(row && row.qontoInvoiceId) && !row.invoiceCancelledAt;
 
@@ -422,6 +410,18 @@ function createModel(database, { standaloneVatRate = () => 20, now = () => new D
     ['clientId', 'clients', 'Client non trouvé'],
     ['propertyId', 'properties', 'Logement non trouvé'],
   ];
+  // Rules 1, 3 — judged where the booking is written: the client is the server's to demand, the fiche only says it earlier.
+  function clientRefusal({ reservationId, clientId, date }) {
+    if (!notSent(reservationId)) return null;
+    const id = positiveId(clientId);
+    const client = id === null ? null : database.prepare('SELECT email FROM clients WHERE id = ?').get(id);
+    if (!client) return { error: CLIENT_REQUIRED_MESSAGE, status: 400, code: 'CLIENT_REQUIRED', field: 'client' };
+    const past = typeof date === 'string' && date < todayInParis(now());
+    const email = String(client.email || '').trim();
+    if (!past && !(EMAIL_SHAPE.test(email) && email.length <= 254)) return { error: CLIENT_EMAIL_MESSAGE, status: 400, code: 'CLIENT_EMAIL_REQUIRED', field: 'client.email' };
+    return null;
+  }
+
   function linkRefusal(payload, stored = null) {
     // Rule 46 (R36-DB-L2) — a booking is a sale outside any stay: no screen links one to a stay, and money taken on such a
     // link would be booked nowhere. A stored link sent back unchanged passes.
@@ -450,7 +450,7 @@ function createModel(database, { standaloneVatRate = () => 20, now = () => new D
 
   function getOccupiedSlots(resourceId, date) {
     const bookings = database.prepare(`
-      SELECT rb.id, rb.startTime, rb.endTime, rb.clientName, r.turnoverMinutes, c.firstName, c.lastName
+      SELECT rb.id, rb.startTime, rb.endTime, r.turnoverMinutes, c.firstName, c.lastName
       FROM resource_bookings rb
       LEFT JOIN resources r ON rb.resourceId = r.id
       LEFT JOIN clients c ON rb.clientId = c.id
@@ -465,7 +465,7 @@ function createModel(database, { standaloneVatRate = () => 20, now = () => new D
         startTime: b.startTime,
         endTime: b.endTime,
         turnover: Number(b.turnoverMinutes || 0),
-        description: [b.firstName, b.lastName].filter(Boolean).join(' ') || b.clientName || 'Client externe',
+        description: [b.firstName, b.lastName].filter(Boolean).join(' ') || 'Client externe',
       })),
       ...held.map((h) => ({
         id: null, startTime: h.start, endTime: h.end, turnover, description: h.label || HELD_SLOT,
@@ -573,13 +573,13 @@ function createModel(database, { standaloneVatRate = () => 20, now = () => new D
 
   // `excludeHoldRef` (specs/gift-vouchers/gift-voucher-campaigns.md rule 29): the hold this booking consumes does not block it. Never read from a request body.
   function createBooking(payload, { excludeHoldRef = null, weekendWindow = null } = {}) {
-    const { resourceId, reservationId, clientId, clientName, clientPhone, propertyId, date, startTime, endTime, notes } = payload;
+    const { resourceId, reservationId, clientId, propertyId, date, startTime, endTime, notes } = payload;
     const offeredMinutes = Number(payload.offeredMinutes) || 0;
     if (!resourceId || !date || !startTime || !endTime) {
       return { error: 'resourceId, date, startTime, endTime sont requis', status: 400 };
     }
     if (positiveId(resourceId) === null) return refused('Identifiant invalide.');
-    const shape = shapeRefusal(payload) || linkRefusal(payload) || billingRefusal(payload.billing);
+    const shape = shapeRefusal(payload) || linkRefusal(payload);
     if (shape) return shape;
     const resource = getResourceForBooking(positiveId(resourceId));
     if (!resource) return { error: 'Ressource non trouvée', status: 404 };
@@ -593,13 +593,14 @@ function createModel(database, { standaloneVatRate = () => 20, now = () => new D
     const priced = breakdownOf({ resource: sellingResource, startTime, endTime, propertyId, reservationId, offeredMinutes, date });
     if (priced.refusal) return notSold(priced);
     const totalPrice = priced.total;
-    const billing = billingOf(payload.billing);
+    const clientIssue = clientRefusal({ reservationId, clientId, date });
+    if (clientIssue) return clientIssue;
     // Rule 5 of specs/resources/per-person-equipment.md — a booking made with no stay declares its people: they price its equipment.
     const people = reservationId || notSent(payload.people) ? null : peopleOf(payload.people);
     if (!reservationId && !notSent(payload.people) && people === null) return { ...refused('Nombre de personnes invalide.'), code: 'PEOPLE_INVALID' };
     const result = database.prepare(
-      'INSERT INTO resource_bookings (resourceId, reservationId, clientId, clientName, clientPhone, propertyId, date, startTime, endTime, notes, totalPrice, paid, offeredMinutes, billingStreet, billingPostcode, billingCity, freeHourAtDayRate, engineRated) VALUES (?,?,?,?,?,?,?,?,?,?,?,0,?,?,?,?,1,1)'
-    ).run(resource.id, reservationId || null, clientId || null, clientName || null, clientPhone || null, propertyId || null, date, startTime, endTime, notes || '', totalPrice, offeredMinutes, billing.street, billing.postcode, billing.city);
+      'INSERT INTO resource_bookings (resourceId, reservationId, clientId, propertyId, date, startTime, endTime, notes, totalPrice, paid, offeredMinutes, freeHourAtDayRate, engineRated) VALUES (?,?,?,?,?,?,?,?,?,0,?,1,1)'
+    ).run(resource.id, reservationId || null, clientId || null, propertyId || null, date, startTime, endTime, notes || '', totalPrice, offeredMinutes);
     if (people !== null) database.prepare('UPDATE resource_bookings SET people = ? WHERE id = ?').run(people, result.lastInsertRowid);
     if (hasWindowColumn() && resource.priceType === 'per_hour') database.prepare('UPDATE resource_bookings SET weekendWindow = ? WHERE id = ?').run(snapshotOf(resource, weekendWindow), result.lastInsertRowid);
     return { ok: true, id: result.lastInsertRowid, totalPrice, warning: totalWarning(payload.displayedTotal, totalPrice) };
@@ -622,7 +623,7 @@ function createModel(database, { standaloneVatRate = () => 20, now = () => new D
   function update(id, payload) {
     const existing = database.prepare('SELECT * FROM resource_bookings WHERE id = ?').get(id);
     if (!existing) return { error: 'Réservation non trouvée', status: 404 };
-    const shape = shapeRefusal(payload, existing) || linkRefusal(payload, existing) || billingRefusal(payload.billing);
+    const shape = shapeRefusal(payload, existing) || linkRefusal(payload, existing);
     if (shape) return shape;
     // Rule 15 — an invoiced booking keeps everything its invoice states; only the notes move.
     if (isFrozen(existing)) {
@@ -634,7 +635,7 @@ function createModel(database, { standaloneVatRate = () => 20, now = () => new D
       return { ok: true, totalPrice: existing.totalPrice, warning: null };
     }
 
-    const { reservationId, clientId, clientName, clientPhone, propertyId, date, startTime, endTime, notes } = payload;
+    const { reservationId, clientId, propertyId, date, startTime, endTime, notes } = payload;
     const newDate = date !== undefined ? date : existing.date;
     const newStart = startTime !== undefined ? startTime : existing.startTime;
     const newEnd = endTime !== undefined ? endTime : existing.endTime;
@@ -681,7 +682,9 @@ function createModel(database, { standaloneVatRate = () => 20, now = () => new D
         return { error: 'Le prix change : retirer d’abord le paiement enregistré.', status: 409, code: 'BOOKING_PAID' };
       }
     }
-    const billing = payload.billing !== undefined ? billingOf(payload.billing) : { street: existing.billingStreet, postcode: existing.billingPostcode, city: existing.billingCity };
+
+    const clientIssue = clientRefusal({ reservationId: nextReservationId, clientId: clientId !== undefined ? clientId : existing.clientId, date: newDate });
+    if (clientIssue) return clientIssue;
 
     // Loop t1 AV-2 (outside-visit rule 8) — the visit's document names the booking's client: a client changed on the booking is the document's too
     // (the « Passage » client when the booking names none), until it is invoiced.
@@ -703,18 +706,15 @@ function createModel(database, { standaloneVatRate = () => 20, now = () => new D
     };
     const writeRow = () => { writeRowSql(); writeWindow(); clearTick(); };
     const writeRowSql = () => database.prepare(
-      "UPDATE resource_bookings SET reservationId=?,clientId=?,clientName=?,clientPhone=?,propertyId=?,date=?,startTime=?,endTime=?,notes=?,totalPrice=?,offeredMinutes=?,billingStreet=?,billingPostcode=?,billingCity=?,freeHourAtDayRate=?,engineRated=?,updatedAt=datetime('now') WHERE id=?"
+      "UPDATE resource_bookings SET reservationId=?,clientId=?,propertyId=?,date=?,startTime=?,endTime=?,notes=?,totalPrice=?,offeredMinutes=?,freeHourAtDayRate=?,engineRated=?,updatedAt=datetime('now') WHERE id=?"
     ).run(
       reservationId !== undefined ? (reservationId || null) : existing.reservationId,
       clientId !== undefined ? (clientId || null) : existing.clientId,
-      clientName !== undefined ? (clientName || null) : existing.clientName,
-      clientPhone !== undefined ? (clientPhone || null) : existing.clientPhone,
       propertyId !== undefined ? (propertyId || null) : existing.propertyId,
       newDate, newStart, newEnd,
       notes !== undefined ? (notes ?? '') : existing.notes,
       totalPrice,
       Number(nextOffered) || 0,
-      billing.street || null, billing.postcode || null, billing.city || null,
       freeHourAtDayRate,
       engineRated,
       id,
@@ -849,16 +849,6 @@ function createModel(database, { standaloneVatRate = () => 20, now = () => new D
     return { ok: true };
   }
 
-  // Rule 25 — the address typed after Qonto asked for it: allowed on a frozen-to-be booking, never moves the price.
-  function recordArrivalBilling(id, billing) {
-    if (!rawById(id)) return { error: 'Réservation non trouvée', status: 404 };
-    const shape = billingRefusal(billing);
-    if (shape) return shape;
-    const b = billingOf(billing);
-    database.prepare('UPDATE resource_bookings SET billingStreet = ?, billingPostcode = ?, billingCity = ? WHERE id = ?').run(b.street, b.postcode, b.city, id);
-    return { ok: true };
-  }
-
   /** The frozen breakdown an invoice copies (rule 14): the stored booking, priced as stored. */
   function invoiceBasis(id) {
     const row = rawById(id);
@@ -871,19 +861,16 @@ function createModel(database, { standaloneVatRate = () => 20, now = () => new D
       offeredMinutes: row.offeredMinutes, date: row.date, frozenVat: frozenVatOf(row), stored: row,
     });
     const client = row.clientId ? database.prepare('SELECT * FROM clients WHERE id = ?').get(row.clientId) : null;
-    const [first, ...rest] = String(row.clientName || '').trim().split(/\s+/);
     const text = (value) => (typeof value === 'string' ? value.trim() : (value === null || value === undefined ? '' : String(value).trim()));
-    // Rule 14 — a registered client's address is his record's; an « extérieur » has the one typed on the booking.
+    // Rule 14, outside-booking-client-record rule 20 — the invoice's address is the client record's, as a stay's.
     const address = client
       ? {
         street: [text(client.streetNumber), text(client.street)].filter(Boolean).join(' ') || text(client.address),
         postcode: text(client.postalCode),
         city: text(client.city),
       }
-      : { street: text(row.billingStreet), postcode: text(row.billingPostcode), city: text(row.billingCity) };
-    const person = client
-      ? { firstName: client.firstName || '', lastName: client.lastName || client.firstName || 'Client' }
-      : { firstName: rest.length ? first : '', lastName: rest.length ? rest.join(' ') : (first || 'Client') };
+      : { street: '', postcode: '', city: '' };
+    const person = { firstName: (client && client.firstName) || '', lastName: (client && (client.lastName || client.firstName)) || 'Client' };
     // Rule 50 — a Qonto client is reused only for the identity it was created with: this booking's own (a re-issue),
     // else, for a guest of the clients directory, the one an earlier invoice of his made.
     const clientIdentity = qontoClientIdentity({ ...person, ...address });
@@ -929,8 +916,9 @@ function createModel(database, { standaloneVatRate = () => 20, now = () => new D
   // The bookings whose invoice at payment is still to make: `pending` ones, and the ones that asked for an address once a whole one is on the booking.
   // `since` (ISO day) bounds it to the sessions of the last 60 days, the window `invoicedToWatch` keeps.
   function autoInvoicesToRetry({ since = null } = {}) {
-    return database.prepare(`SELECT id FROM resource_bookings WHERE qontoInvoiceId IS NULL AND date >= COALESCE(?, date('now', '-60 days')) AND (invoiceAutoState = 'pending'
-      OR (invoiceAutoState = 'needs-address' AND COALESCE(billingStreet, '') <> '' AND COALESCE(billingPostcode, '') <> '' AND COALESCE(billingCity, '') <> '')) ORDER BY id`).all(since).map((r) => r.id);
+    return database.prepare(`SELECT rb.id FROM resource_bookings rb LEFT JOIN clients c ON c.id = rb.clientId
+      WHERE rb.qontoInvoiceId IS NULL AND rb.date >= COALESCE(?, date('now', '-60 days')) AND (rb.invoiceAutoState = 'pending'
+      OR (rb.invoiceAutoState = 'needs-address' AND COALESCE(NULLIF(c.street, ''), NULLIF(c.address, '')) IS NOT NULL AND COALESCE(c.postalCode, '') <> '' AND COALESCE(c.city, '') <> '')) ORDER BY rb.id`).all(since).map((r) => r.id);
   }
 
   function markInvoiceCancelled(id) {
@@ -959,7 +947,6 @@ function createModel(database, { standaloneVatRate = () => 20, now = () => new D
       const totalCents = Math.round(Number(row.totalPrice || 0) * 100);
       const internalCents = tenders.filter((t) => t.internal).reduce((sum, t) => sum + Number(t.amountCents || 0), 0);
       const cardCents = tenders.filter((t) => t.method === 'card').reduce((sum, t) => sum + Number(t.amountCents || 0), 0);
-      const [first, ...rest] = String(row.clientName || '').trim().split(/\s+/);
       const vat = frozenVatOf(row).rate;
       return {
         key: `resource-booking:${row.id}`,
@@ -968,7 +955,7 @@ function createModel(database, { standaloneVatRate = () => 20, now = () => new D
         booksCents: Math.max(0, totalCents - internalCents),
         cardCents,
         label: `${row.resourceName || 'Ressource'} du ${row.date.split('-').reverse().join('/')}`,
-        client: row.clientId ? { firstName: row.firstName || '', lastName: row.lastName || '' } : { firstName: rest.length ? first : '', lastName: rest.length ? rest.join(' ') : (first || '') },
+        client: { firstName: row.firstName || '', lastName: row.lastName || '' },
         vatRate: vat,
         invoiceNumber: row.qontoInvoiceId && !row.invoiceCancelledAt ? row.invoiceNumber : null,
       };
@@ -978,7 +965,6 @@ function createModel(database, { standaloneVatRate = () => 20, now = () => new D
   return {
     vatFor,
     settleInvoiceMark,
-    recordArrivalBilling,
     recordPayment,
     clearPayment,
     invoiceBasis,

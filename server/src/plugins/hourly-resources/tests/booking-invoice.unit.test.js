@@ -2,7 +2,7 @@
 // issuer: what it is asked, what is frozen, what a refusal keeps.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { seed, book, card } = require('./standaloneBookingFixture');
+const { seed, book, card, clientOf } = require('./standaloneBookingFixture');
 const { createInvoicing } = require('../invoicing');
 const { FAR_YEAR: Y } = require('../../../tests/farYearFixture');
 
@@ -40,8 +40,8 @@ test('rule 13 — no invoice before a payment, nor on a caisse-interne payment, 
 });
 
 test('rule 14 — one item per money line, the deductions as one discount, the total guarded, the payment day as issue day', async () => {
-  const { model, resourceId, invoicing, issuer } = setup();
-  const id = book(model, resourceId, { offeredMinutes: 30, billing: { street: '3 rue des Lilas', postcode: '07000', city: 'Privas' } });
+  const { model, resourceId, invoicing, issuer, db } = setup();
+  const id = book(model, resourceId, { offeredMinutes: 30, clientId: clientOf(db, { street: '3 rue des Lilas', postalCode: '07000', city: 'Privas' }) });
   model.recordPayment(id, { tenders: card(9500), paidAt: `${Y}-11-09` });
   const out = await invoicing.issue(id);
   assert.equal(out.ok, true);

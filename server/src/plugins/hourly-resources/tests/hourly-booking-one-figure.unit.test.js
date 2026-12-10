@@ -53,7 +53,7 @@ const agree = (figures, label) => {
 };
 
 const make = (kind, date, startTime, endTime) => {
-  const body = { resourceId, date, startTime, endTime, clientName: 'Dehors' };
+  const body = { resourceId, date, startTime, endTime, clientId: v.clientOf() };
   if (kind === 'lodging no stay') body.propertyId = propertyId;
   const made = bookings.createBooking(body);
   assert.ok(made.ok, JSON.stringify(made));
@@ -95,8 +95,8 @@ for (const kind of KINDS) {
 
 test('an outside booking of before keeps its stored figure, off the grid, through a notes-only save (production booking #6: 45 €)', () => {
   const date = DAYS.sunday;
-  const id = Number(db.prepare(`INSERT INTO resource_bookings (resourceId, clientName, date, startTime, endTime, totalPrice, paid, offeredMinutes, freeHourAtDayRate)
-    VALUES (?, 'Legacy', ?, '13:00', '14:30', 45, 0, 0, NULL)`).run(resourceId, date).lastInsertRowid);
+  const id = Number(db.prepare(`INSERT INTO resource_bookings (resourceId, clientId, date, startTime, endTime, totalPrice, paid, offeredMinutes, freeHourAtDayRate)
+    VALUES (?, ?, ?, '13:00', '14:30', 45, 0, 0, NULL)`).run(resourceId, v.clientOf(), date).lastInsertRowid);
   assert.equal(bookings.priceBooking({ resourceId, bookingId: id, date, startTime: '13:00', endTime: '14:30' }).total, 45);
   assert.ok(bookings.update(id, { notes: 'x' }).ok);
   assert.equal(row(id).totalPrice, 45);
@@ -106,8 +106,8 @@ test('an outside booking of before keeps its stored figure, off the grid, throug
 test('a stored pair whose end does not follow its start prices 0 € and never throws, on the preview and the save (rule 23 exemption)', () => {
   db.prepare('UPDATE resources SET minimumUsageMinutes = 0 WHERE id = ?').run(resourceId);
   try {
-    const id = Number(db.prepare(`INSERT INTO resource_bookings (resourceId, clientName, date, startTime, endTime, totalPrice, paid, offeredMinutes, freeHourAtDayRate, engineRated)
-      VALUES (?, 'Odd', ?, '15:00', '15:00', 0, 0, 0, 1, 1)`).run(resourceId, DAYS.week).lastInsertRowid);
+    const id = Number(db.prepare(`INSERT INTO resource_bookings (resourceId, clientId, date, startTime, endTime, totalPrice, paid, offeredMinutes, freeHourAtDayRate, engineRated)
+      VALUES (?, ?, ?, '15:00', '15:00', 0, 0, 0, 1, 1)`).run(resourceId, v.clientOf(), DAYS.week).lastInsertRowid);
     const preview = bookings.priceBooking({ resourceId, bookingId: id, date: DAYS.week, startTime: '15:00', endTime: '15:00' });
     assert.equal(preview.total, 0);
     assert.ok(bookings.update(id, { notes: 'x' }).ok);

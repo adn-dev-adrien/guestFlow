@@ -16,8 +16,8 @@
  *   limits({ resourceId }) → { ok: true, stepMinutes, minMinutes, maxMinutes, maxPeople, equipment: { articleRef, label, included } | null } | { ok: false, code, message }   what a session of the resource may ask: the step and the shortest of its grid, the longest the opening hours hold, the party (20 when none is set), the equipment per person (specs/resources/per-person-equipment.md rule 1)
  *   weekendWindow({ resourceId }) → the weekend window in force on the resource, `{ startDay, startTime, endDay, endTime, holidays }` | null; `weekendText({ resourceId, band?, period?, lang? })` → the sentence that says it (specs/resources/hourly-weekend-window.md rule 12), optional members
  *   equipmentFor({ resourceId, people?, count?, customer?, fulfilmentRef?, propertyId? }) → { ok: true, units, label, line } | { ok: false, code, message }   the equipment a party owes (rules 5-7): `line` is the priced fulfilment the booking carries under `role: 'equipment'`, null when nothing is billed
- *   bookOutside({ resourceId, date, start, end, customer, people?, peopleLocked?, fulfilments, lines, tenders, holdRef?, channel, terms?, actor?, acceptedTotalCents?, atPayment?, weekendWindow?, now? })
- *       → { ok: true, bookingId, saleId } | { ok: false, code, message }   everything in one transaction, or nothing; `people` is the party declared, for information
+ *   bookOutside({ resourceId, date, start, end, customer: { firstName?, lastName?, name?, email (required), phone?, language? }, people?, peopleLocked?, fulfilments, lines, tenders, holdRef?, channel, terms?, actor?, acceptedTotalCents?, atPayment?, weekendWindow?, now? })
+ *       → { ok: true, bookingId, saleId } | { ok: false, code, message }   everything in one transaction, or nothing; the customer becomes the booking's client record (the one of that e-mail, completed and renamed by what was typed, or a new one: specs/resources/outside-booking-client-record.md rules 11-13), `EMAIL_REQUIRED` / `EMAIL_INVALID` before anything is written; `people` is the party declared, for information
  *       (specs/site/site-outside-resource-booking.md rule 26); a booking of the channel `site` or `mon-bain` tells the operator once it is written (rule 23) — called
  *       inside the caller's own transaction it tells nobody, and returns `announce()` for the caller to run after its outermost transaction has committed (it also issues the invoice
  *       of a session paid through a payment link: online-sale-invoices rule 1)
@@ -43,6 +43,7 @@ const { horizonUntil } = require('./horizon');
 const { HOLD_MINUTES } = require('./holdsModel');
 const { bookedNotice } = require('./sessionNotices');
 const { createEquipment, billedUnits, EXTRA_PERSON_LABEL } = require('./equipment');
+const { namesOf } = require('./clientNames');
 
 const { toParisIso } = sdk.coreModule('stayWindow');
 
@@ -68,8 +69,18 @@ const REASONS = Object.freeze({
   duration: 'Durée ou heure de début invalide pour cette ressource.', staff: SLOT_TAKEN,
 });
 
+// specs/resources/outside-booking-client-record.md rules 11-12 — the e-mail of an outside booking, and the phone as a client record keeps it
+// (a number that does not read as one is dropped: the money is already taken, the booking must not fail on it).
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const phoneOf = (value) => {
+  const trimmed = String(value || '').trim();
+  const normalized = trimmed.replace(/[\s().-]/g, '');
+  if (!trimmed) return '';
+  return (normalized.startsWith('+') ? /^\+[0-9]{8,15}$/ : /^[0-9]{10,15}$/).test(normalized) ? trimmed : '';
+};
+
 function createOutsideOffer({
-  db, bookings, occupancy, holds, standaloneSale = () => sdk.coreModule('standaloneSale'), terms = null, notify = () => {}, invoiceAtPayment = null, now = () => new Date(),
+  db, bookings, occupancy, holds, standaloneSale = () => sdk.coreModule('standaloneSale'), clients = () => sdk.core.clients, terms = null, notify = () => {}, invoiceAtPayment = null, now = () => new Date(),
 }) {
   const resourceOf = (resourceId) => db.prepare('SELECT * FROM resources WHERE id = ?').get(Number(resourceId)) || null;
   const equipment = createEquipment({ db, standaloneSale });
@@ -392,12 +403,12 @@ function createOutsideOffer({
 
   // The sale of the booking, priced lines first (the session under the name the visit model reads it by), then the options.
   function saleRequestOf({
-    bookingId, customer, fulfilments, lines, acceptedTotalCents,
+    bookingId, customer, clientId, fulfilments, lines, acceptedTotalCents,
   }) {
     return {
       fulfilments: fulfilments.map(({ role, ...line }) => ({ ...line, fulfilmentRef: (FULFILMENT_REFS[role] || sessionRefOf)(bookingId) })),
       lines,
-      customer: { name: customer.name, email: customer.email },
+      customer: { clientId, name: customer.name, email: customer.email },
       originRef: `resource-booking:${bookingId}`,
       source: 'visit',
       acceptedTotalCents,
@@ -425,11 +436,15 @@ function createOutsideOffer({
   }
 
   function bookOutside({
-    resourceId, date, start, end, customer = {}, people = null, peopleLocked = false, fulfilments = [], lines = [], tenders = [], holdRef = null, channel = 'mon-bain', terms: termsRequest = null, actor = 'public',
+    resourceId, date, start, end, customer: typed = {}, people = null, peopleLocked = false, fulfilments = [], lines = [], tenders = [], holdRef = null, channel = 'mon-bain', terms: termsRequest = null, actor = 'public',
     acceptedTotalCents, atPayment = false, weekendWindow = null, now: at,
   }) {
     const resource = offerable(resourceId);
     if (!resource) return refuse('RESOURCE_UNAVAILABLE', 'Cette ressource ne se réserve pas à l’heure.');
+    const email = String(typed.email || '').trim();
+    const customer = { ...typed, email, name: String(typed.name || '').trim() || [typed.firstName, typed.lastName].filter(Boolean).join(' ').trim() };
+    if (!email) return refuse('EMAIL_REQUIRED', 'Adresse e-mail obligatoire.');
+    if (email.length > 254 || !EMAIL.test(email)) return refuse('EMAIL_INVALID', 'Adresse e-mail invalide.');
     const clock = clockOf(at);
     const day = todayOf(clock);
     const nested = db.inTransaction;
@@ -440,8 +455,14 @@ function createOutsideOffer({
         const blocked = blockRefusal(resource, { date, start, end }, { holdRef, at: clock, judgeHeat: !atPayment });
         if (blocked) stop(blocked);
         const held = holdRef ? holds.find(holdRef) : null;
+        // Rules 11-12 — the booking's client: the one of that e-mail (completed, renamed by what was typed), or a new one.
+        const client = clients().findOrCreate({
+          ...namesOf(customer), email, phone: phoneOf(customer.phone), emailLanguage: customer.language === 'en' ? 'en' : 'fr',
+        }, {
+          reuseByEmail: true, fillEmpty: true, rename: true, source: { type: 'online', resource: resource.name, channel: CHANNELS[channel] || channel },
+        });
         const created = bookings().createBooking({
-          resourceId: resource.id, date, startTime: start, endTime: end, clientName: customer.name || null, clientPhone: customer.phone || null, notes: '',
+          resourceId: resource.id, date, startTime: start, endTime: end, clientId: client.id, notes: '',
         }, { excludeHoldRef: holdRef, weekendWindow });
         // A booking refused for a reason of its own (an outside band with no price) says so; only a capacity refusal is « slot taken ».
         if (created.error) stop(created.code ? refuse(created.code, created.error) : (created.status === 409 ? refuse('SLOT_TAKEN', SLOT_TAKEN) : refuse('BOOKING_REFUSED', created.error)));
@@ -449,7 +470,7 @@ function createOutsideOffer({
         if (people) db.prepare('UPDATE resource_bookings SET people = ?, peopleLocked = ? WHERE id = ?').run(Number(people), peopleLocked ? 1 : 0, bookingId);
         const core = standaloneSale();
         const sold = core.sell(saleRequestOf({
-          bookingId, customer, fulfilments, lines, acceptedTotalCents,
+          bookingId, customer, clientId: client.id, fulfilments, lines, acceptedTotalCents,
         }), { actor, now: clock });
         if (sold.status !== 200) stop(refuse(sold.body && sold.body.code === 'PRICE_CHANGED' ? 'PRICE_CHANGED' : 'SALE_REFUSED', sold.body && sold.body.error ? sold.body.error : 'Vente refusée.'));
         const saleId = Number(sold.document.document.id);
@@ -494,8 +515,9 @@ function createOutsideOffer({
   }) {
     if (!ISO_DATE.test(String(from)) || !ISO_DATE.test(String(to))) return [];
     const rows = db.prepare(`
-      SELECT b.id AS bookingId, b.resourceId, r.name AS resourceName, b.date, b.startTime AS start, b.endTime AS end, b.clientName
-        FROM resource_bookings b JOIN resources r ON r.id = b.resourceId
+      SELECT b.id AS bookingId, b.resourceId, r.name AS resourceName, b.date, b.startTime AS start, b.endTime AS end,
+             TRIM(COALESCE(c.firstName, '') || ' ' || COALESCE(c.lastName, '')) AS clientName
+        FROM resource_bookings b JOIN resources r ON r.id = b.resourceId LEFT JOIN clients c ON c.id = b.clientId
        WHERE b.reservationId IS NULL AND b.date >= ? AND b.date <= ?
        ORDER BY b.date, b.startTime, b.id
     `).all(String(from), String(to));

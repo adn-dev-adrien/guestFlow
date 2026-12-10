@@ -15,6 +15,7 @@ const hasColumn = (db, table, column) => hasTable(db, table)
   && db.prepare(`PRAGMA table_info(${table})`).all().some((c) => c.name === column);
 
 const { roundMoneyOrZero } = require('../sdk').coreModule('money');
+const { namesOf } = require('./clientNames');
 
 const SUPPLEMENT_SUFFIX = ' — supplément soirée';
 
@@ -407,6 +408,79 @@ const bookingsBuckets = (db) => {
   }
 };
 
+// specs/resources/outside-booking-client-record.md rules 14, 14b — an outside booking that still holds a « visitor » (a name and a phone, no client record) gets one.
+// The e-mail is the one of its sale; an existing client is reused by e-mail (exactly one), else by phone AND last name (exactly one), never by a name alone;
+// otherwise a client is created. The booking's sale moves to that client when it is still on « Passage » and not invoiced (an issued invoice is never touched).
+// Idempotent: a booking that has a client is not looked at again. The columns `clientName` / `clientPhone` stay, read by nothing.
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const foldName = (value) => String(value || '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/\s+/g, ' ').trim();
+// « +33 6 12 34 56 78 » and « 06 12 34 56 78 » are the same number.
+const phoneDigits = (value) => {
+  const digits = String(value || '').replace(/\D/g, '');
+  return digits.startsWith('33') && digits.length === 11 ? `0${digits.slice(2)}` : digits;
+};
+
+function visitorsToClients(db) {
+  if (!hasColumn(db, 'resource_bookings', 'clientName') || !hasTable(db, 'clients')) return;
+  const rows = db.prepare(`SELECT id, clientName, clientPhone, saleRef, billingStreet, billingPostcode, billingCity
+    FROM resource_bookings WHERE reservationId IS NULL AND clientId IS NULL ORDER BY id`).all();
+  if (rows.length === 0) return;
+  const clientsModel = require('../sdk').coreModule('clientsModel').create(db);
+  const hasSales = hasTable(db, 'standalone_sales');
+  const hasPassage = hasColumn(db, 'clients', 'isPassage');
+  const notPassage = hasPassage ? 'AND COALESCE(isPassage, 0) = 0' : '';
+  const ordersLanguage = hasColumn(db, 'resource_session_orders', 'bookingId');
+  const everyone = db.prepare(`SELECT id, firstName, lastName, email, phone FROM clients WHERE 1 = 1 ${notPassage}`);
+  const linkBooking = db.prepare('UPDATE resource_bookings SET clientId = ? WHERE id = ?');
+
+  db.transaction(() => {
+    for (const row of rows) {
+      const saleId = /^standalone:\d+$/.test(String(row.saleRef || '')) ? Number(String(row.saleRef).split(':')[1]) : null;
+      const sale = hasSales && saleId ? db.prepare('SELECT id, clientId, customerEmail, invoiceNumber FROM standalone_sales WHERE id = ?').get(saleId) : null;
+      const typedEmail = String((sale && sale.customerEmail) || '').trim();
+      const email = EMAIL.test(typedEmail) ? typedEmail : '';
+      const { firstName, lastName } = namesOf({ name: row.clientName });
+      const phone = phoneDigits(row.clientPhone);
+      const candidates = everyone.all();
+
+      let clientId = null;
+      if (email) {
+        const byEmail = candidates.filter((c) => String(c.email || '').trim().toLowerCase() === email.toLowerCase());
+        if (byEmail.length === 1) clientId = byEmail[0].id;
+      }
+      if (!clientId && !email && phone && lastName) {
+        const byPhone = candidates.filter((c) => phoneDigits(c.phone) === phone && foldName(c.lastName) === foldName(lastName));
+        if (byPhone.length === 1) clientId = byPhone[0].id;
+      }
+      if (!clientId) {
+        const language = ordersLanguage ? (db.prepare('SELECT language FROM resource_session_orders WHERE bookingId = ?').get(row.id) || {}).language : null;
+        const created = clientsModel.insert({
+          firstName,
+          lastName: lastName || `Client séance n° ${row.id}`,
+          email,
+          phone: String(row.clientPhone || '').trim(),
+          street: String(row.billingStreet || '').trim(),
+          postalCode: String(row.billingPostcode || '').trim(),
+          city: String(row.billingCity || '').trim(),
+          emailLanguage: language === 'en' ? 'en' : 'fr',
+        }, { source: { type: 'migration' } });
+        clientId = created.id;
+      }
+      linkBooking.run(clientId, row.id);
+
+      if (!sale) continue;
+      const onPassage = hasPassage ? db.prepare('SELECT COALESCE(isPassage, 0) AS passage FROM clients WHERE id = ?').get(sale.clientId) : null;
+      if ((!sale.clientId || (onPassage && onPassage.passage === 1)) && !sale.invoiceNumber) {
+        db.prepare('UPDATE standalone_sales SET clientId = ?, version = version + 1 WHERE id = ? AND invoiceNumber IS NULL').run(clientId, sale.id);
+        if (hasTable(db, 'standalone_sale_history')) {
+          db.prepare('INSERT INTO standalone_sale_history (saleId, at, text, actor) VALUES (?, ?, ?, ?)')
+            .run(sale.id, new Date().toISOString(), 'Fiche client créée à partir de la séance (ancien client sans fiche)', 'migration');
+        }
+      }
+    }
+  })();
+}
+
 function migrationsFor(rateOf) {
   return [
     { name: 'tables_v1', up: createTables },
@@ -431,9 +505,10 @@ function migrationsFor(rateOf) {
     { name: 'resource_bookings_buckets_v19', up: bookingsBuckets },
     { name: 'hourly_weekend_window_v20', up: weekendWindowMigration },
     { name: 'resource_bookings_auto_invoice_v21', up: bookingsV2 },
+    { name: 'resource_bookings_client_record_v22', up: visitorsToClients },
   ];
 }
 
 module.exports = {
-  migrationsFor, BOOKING_COLUMNS_V2, BOOKING_COLUMNS_V3, BOOKING_COLUMNS_V4, BOOKING_COLUMNS_V5, BOOKING_COLUMNS_V6, bookingsV2, bookingsV3, bookingsV4, bookingsV5, bookingsV6, bookingsV7, bookingsFichePricing, bookingsBuckets, weekendWindowMigration, createTables, hasColumn, nextHourRates, explicitHourlyRates, tagEveningSupplements, resetHourlyColumns, countHourlySettings, hasTable, SUPPLEMENT_SUFFIX,
+  migrationsFor, BOOKING_COLUMNS_V2, BOOKING_COLUMNS_V3, BOOKING_COLUMNS_V4, BOOKING_COLUMNS_V5, BOOKING_COLUMNS_V6, bookingsV2, bookingsV3, bookingsV4, bookingsV5, bookingsV6, bookingsV7, bookingsFichePricing, bookingsBuckets, weekendWindowMigration, visitorsToClients, createTables, hasColumn, nextHourRates, explicitHourlyRates, tagEveningSupplements, resetHourlyColumns, countHourlySettings, hasTable, SUPPLEMENT_SUFFIX,
 };

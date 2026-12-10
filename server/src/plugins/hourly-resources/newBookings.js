@@ -17,7 +17,7 @@ function createNewBookings(db) {
     const withOrders = hasTable(db, 'resource_session_orders');
     const withTerms = hasTable(db, 'terms_acceptances') && hasColumn(db, 'terms_acceptances', 'subjectType');
     const rows = db.prepare(`
-      SELECT rb.id, rb.date, rb.startTime, rb.endTime, rb.people, rb.createdAt, rb.clientName,
+      SELECT rb.id, rb.date, rb.startTime, rb.endTime, rb.people, rb.createdAt,
              c.firstName, c.lastName, r.name AS resourceName,
              ${withOrders
     ? "EXISTS (SELECT 1 FROM resource_session_orders o WHERE o.bookingId = rb.id AND o.state = 'booked')"
@@ -38,7 +38,7 @@ function createNewBookings(db) {
         kind: 'session',
         key: `hourly-resources:${row.id}`,
         to: `/passages/${row.id}`,
-        clientName: client || String(row.clientName || '').trim() || `#${row.id}`,
+        clientName: client || `#${row.id}`,
         propertyName: row.resourceName || '',
         date: row.date,
         startTime: row.startTime,

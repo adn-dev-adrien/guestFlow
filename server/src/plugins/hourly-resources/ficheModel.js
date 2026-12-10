@@ -40,9 +40,9 @@ function createFicheModel({
     const clientRow = stored || (linked ? db.prepare('SELECT id, firstName, lastName, email, phone FROM clients WHERE id = ?').get(linked.id) : null);
     const name = clientRow ? `${clientRow.firstName || ''} ${clientRow.lastName || ''}`.trim() : '';
     return {
-      name: name || row.clientName || (document && document.document.customerName) || 'Client',
-      email: (document && document.document.customerEmail) || (clientRow && clientRow.email) || null,
-      phone: row.clientPhone || (clientRow && clientRow.phone) || null,
+      name: name || (document && document.document.customerName) || 'Client',
+      email: (clientRow && clientRow.email) || (document && document.document.customerEmail) || null,
+      phone: (clientRow && clientRow.phone) || null,
       clientId: clientRow ? clientRow.id : null,
     };
   }

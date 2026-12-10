@@ -598,7 +598,7 @@ function createPublicSessionService({
           start: order.startTime,
           end: order.endTime,
           customer: {
-            name: nameOf(order), email: order.email, phone: order.phone,
+            name: nameOf(order), firstName: order.firstName, lastName: order.lastName, email: order.email, phone: order.phone, language: order.language,
           },
           people: order.people,
           fulfilments: composed.fulfilments,

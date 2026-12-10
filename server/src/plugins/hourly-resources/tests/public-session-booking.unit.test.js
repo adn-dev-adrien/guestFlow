@@ -168,7 +168,8 @@ test('rules 12, 16, 17, 26, 27 — the bank’s word books the session on the ch
   const outcome = service.paid({ ref: order.ref, linkId: 1, amountCents: order.dueCents });
   assert.deepEqual(outcome, { effect: 'session-booked' });
   const booking = fx.db.prepare('SELECT * FROM resource_bookings WHERE date = ? AND startTime = ?').get(fx.DAY, '19:00');
-  assert.deepEqual([booking.people, booking.clientName, booking.endTime], [3, 'Marie Dupont', '21:00']);
+  const who = fx.db.prepare('SELECT firstName, lastName, email FROM clients WHERE id = ?').get(booking.clientId);
+  assert.deepEqual([booking.people, who.firstName, who.lastName, booking.endTime], [3, 'Marie', 'Dupont', '21:00']);
   const sale = fx.visits.documentOf(fx.bookings.rawById(booking.id));
   assert.equal(sale.totals.paidCents, 11300);
   assert.equal(sale.totals.remainingCents, 0);
@@ -204,7 +205,7 @@ test('rule 13 — paid after the 15 minutes lapsed: booked when the slot is stil
   lapseOrder(lostRef);
   service.lapseDue();
   fx.bookings.createBooking({
-    resourceId: bath, date: SECOND_DAY, startTime: '14:00', endTime: '16:00', clientName: 'Passant',
+    resourceId: bath, date: SECOND_DAY, startTime: '14:00', endTime: '16:00', clientId: fx.newClient(),
   });
   notices.length = 0;
   const outcome = service.paid({ ref: lostRef, linkId: 6, amountCents: lost.data.dueCents });
@@ -241,7 +242,7 @@ test('rule 8 — the confirmation asks for the proof of work and answers its ref
 
 test('rule 26 — the people of a session may be corrected on its fiche, as a whole number from 1 to 100, without touching its price', () => {
   const made = fx.bookings.createBooking({
-    resourceId: bath, date: '2026-11-18', startTime: '10:00', endTime: '11:00', clientName: 'Passant', // date-literal-ok: the suite runs on its own clock, never the real today
+    resourceId: bath, date: '2026-11-18', startTime: '10:00', endTime: '11:00', clientId: fx.newClient(), // date-literal-ok: the suite runs on its own clock, never the real today
   });
   const price = fx.bookings.rawById(made.id).totalPrice;
   assert.deepEqual(fx.bookings.setPeople(made.id, 5), { ok: true, people: 5 });
@@ -374,7 +375,7 @@ test('rule 23 — nothing is announced from inside a transaction: an outer rollb
       date: '2026-11-20', // date-literal-ok: the suite runs on its own clock, never the real today
       start,
       end: quote.endTime,
-      customer: { name: 'Léa Martin' },
+      customer: { name: 'Léa Martin', email: 'lea@example.test' },
       people: 2,
       fulfilments: [{ role: 'session', ...quote.session.line }],
       tenders: [{ method: 'card', amountCents: quote.session.totalCents, source: 'payment-link:9' }],

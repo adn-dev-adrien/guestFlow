@@ -41,7 +41,7 @@ function createController({
     : {});
   const withActions = (booking, req) => (booking && booking.kind === 'booking' ? { ...booking, actions: actionsOf(booking, req), ...sasOf(booking, req) } : booking);
   const withReady = (booking, req = null) => (booking ? { ...(invoicing ? invoicing().decorate(booking) : booking), invoiceReady: invoiceReady(), actions: actionsOf(booking, req), ...sasOf(booking, req) } : booking);
-  const fail = (res, result) => res.status(result.status).json({ error: result.error, ...(result.code ? { code: result.code } : {}) });
+  const fail = (res, result) => res.status(result.status).json({ error: result.error, ...(result.code ? { code: result.code } : {}), ...(result.field ? { field: result.field } : {}) });
 
   function planningEvents(req, res) {
     const { from, to } = req.query;
@@ -209,13 +209,8 @@ function createController({
     return res.json(withReady(model().findById(req.params.id), req));
   }
 
-  // Rules 13-16 — POST /:id/invoice `{ billing? }`: the address typed after a refusal goes with the retry.
+  // Rules 13-16 — POST /:id/invoice: the address is the client record's (specs/resources/outside-booking-client-record.md rule 20).
   async function issueInvoice(req, res) {
-    const body = req.body || {};
-    if (body.billing !== undefined) {
-      const stored = model().recordArrivalBilling(req.params.id, body.billing);
-      if (stored && stored.error) return fail(res, stored);
-    }
     const result = await invoicing().issue(req.params.id);
     if (result.error) return fail(res, result);
     return res.json(withReady(model().findById(req.params.id), req));

@@ -92,7 +92,6 @@ function buildModel(database) {
           ${THERMAL_SELECT}
           COALESCE(cli.firstName, '') AS firstName,
           COALESCE(cli.lastName,  '') AS lastName,
-          ${has('clientName') ? "COALESCE(rb.clientName, '')" : "''"} AS bookingClientName,
           COALESCE(prop.name, '') AS propertyName
         FROM resource_bookings rb
         JOIN resources rs ON rs.id = rb.resourceId
@@ -317,7 +316,7 @@ function buildModel(database) {
           resourceId: b.resourceId,
           lineId: null,
           name: b.name || 'Ressource',
-          clientName: name || String(b.bookingClientName || '').trim() || `Séance #${b.bookingId}`,
+          clientName: name || `Séance #${b.bookingId}`,
           propertyName: b.propertyName || '',
           kind: 'ignition',
           date: s.date,

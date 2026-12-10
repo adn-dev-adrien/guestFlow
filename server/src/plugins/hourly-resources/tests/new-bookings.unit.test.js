@@ -9,7 +9,7 @@ const DDL = `
   CREATE TABLE clients (id INTEGER PRIMARY KEY AUTOINCREMENT, firstName TEXT, lastName TEXT);
   CREATE TABLE resources (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT);
   CREATE TABLE resource_bookings (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, resourceId INTEGER NOT NULL, reservationId INTEGER, clientId INTEGER, clientName TEXT,
+    id INTEGER PRIMARY KEY AUTOINCREMENT, resourceId INTEGER NOT NULL, reservationId INTEGER, clientId INTEGER,
     date TEXT NOT NULL, startTime TEXT NOT NULL, endTime TEXT NOT NULL, people INTEGER, createdAt TEXT
   );
   CREATE TABLE resource_session_orders (id INTEGER PRIMARY KEY AUTOINCREMENT, state TEXT NOT NULL, bookingId INTEGER);
@@ -28,9 +28,9 @@ function fresh() {
   return db;
 }
 
-function add(db, { age = '+0 seconds', reservationId = null, clientId = 1, clientName = null, people = 2 } = {}) {
-  return Number(db.prepare(`INSERT INTO resource_bookings (resourceId, reservationId, clientId, clientName, date, startTime, endTime, people, createdAt)
-    VALUES (1, ?, ?, ?, ?, '18:00', '20:00', ?, datetime('now', ?))`).run(reservationId, clientId, clientName, day, people, age).lastInsertRowid);
+function add(db, { age = '+0 seconds', reservationId = null, clientId = 1, people = 2 } = {}) {
+  return Number(db.prepare(`INSERT INTO resource_bookings (resourceId, reservationId, clientId, date, startTime, endTime, people, createdAt)
+    VALUES (1, ?, ?, ?, '18:00', '20:00', ?, datetime('now', ?))`).run(reservationId, clientId, day, people, age).lastInsertRowid);
 }
 
 test('rule 11 — lists an outside-stay session of the window, shaped for the card', () => {
@@ -80,12 +80,12 @@ test('rule 13 — a session booked with a voucher reads its origin from the chan
   assert.deepEqual(labels, { [`hourly-resources:${site}`]: 'Site', [`hourly-resources:${monBain}`]: 'Mon bain', [`hourly-resources:${appli}`]: 'Direct' });
 });
 
-test('rule 13 — the client name falls back to the stored name, then to #id; people may be null', () => {
+test('rule 13 — the client name is the record\'s, a row stored with none reads #id; people may be null', () => {
   const db = fresh();
-  const named = add(db, { clientId: null, clientName: 'Paul Durand', people: null, age: '-1 hours' });
+  const named = add(db, { people: null, age: '-1 hours' });
   const anonymous = add(db, { clientId: null, age: '-2 hours' });
   const rows = createNewBookings(db).list({ since: since() });
-  assert.equal(rows[0].clientName, 'Paul Durand');
+  assert.equal(rows[0].clientName, 'Claire Martin');
   assert.equal(rows[0].people, null);
   assert.equal(rows[1].clientName, `#${anonymous}`);
   assert.equal(named < anonymous, true);
