@@ -442,6 +442,7 @@ width; print dialog full screen with the preview under the fields.
   weekend, public holiday), guests untouched, required fields and refusals, migration of rule 4.
 - `server/src/plugins/hourly-resources/tests/hourly-offered-session-move.unit.test.js` — a session offered at the visit is one figure (0 €) on the booking, the preview, the invoice basis and the document, through the offer, a notes-only save and a move, and back to the slot's price when the offer is taken back.
 - `server/src/plugins/gift-vouchers/tests/gift-voucher-back-room.unit.test.js` — the back's contents: with several lines the options are listed in order as far as they fit (the last line ending « … »), with one line the first item keeps its detail and period.
+- `server/src/plugins/gift-vouchers/tests/gift-voucher-back-room.sweep-{no-logo,logo,long-name}.unit.test.js` — the 243 realistic backs of rule 20 (G7), 81 per company mark so that no file runs past the suite's per-file cap on a loaded runner (shared fixture `backRoomFixtures.js`).
 - `server/src/tests/hourly-public-holidays.unit.test.js` — holidays of 2026 and 2027, the eve of a holiday.
 - `server/src/plugins/gift-vouchers/tests/gift-voucher-period-redemption.unit.test.js` — offer per period, frozen period,
   tags in every direction, supplement labels, drink line and trace, 2 h + drink (free, not free,
