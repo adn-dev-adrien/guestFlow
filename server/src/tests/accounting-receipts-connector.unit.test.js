@@ -2,6 +2,11 @@
 // Fictional data only. The frozen contract (`fixtures/accounting-receipts-contract-v1.json`) is a byte copy of the tool's own.
 
 const test = require('node:test');
+const { requirePlugins } = require('../plugins/sdk/testing');
+
+if (!requirePlugins(['online-payment', 'gate-access'])) return;
+
+
 const assert = require('node:assert/strict');
 const crypto = require('crypto');
 const express = require('express');

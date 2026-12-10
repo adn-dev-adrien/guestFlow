@@ -193,22 +193,41 @@ month's sales credited later. With that statement, the accountant no longer has 
 |---|---|---|---|
 | `middleware/` | `requireSignedConnector.js` | C | Generic signed-connector guard: key + HMAC over `canonicalString` + freshness. Built with the env names and header names, fail closed. `canonicalString` moves here unchanged. |
 | `plugins/gate-access/` | `requireConnector.js` | T | Becomes a thin binding of the generic guard (`GATE_*`, `X-Gate-*`); same exports, its pinned vectors unchanged |
-| `plugins/sdk/` | `createContext.js` | T | `mount(path, router, { public: true })` also accepts `/connector/` prefixes |
-| `plugins/sdk/` | `version.js` | T | SDK minor bump (new public prefix) |
+| `plugins/sdk/` | `createContext.js` | T | `mount(path, router, { public: true })` also accepts `/connector/` prefixes; new `ctx.accountingJournal(provider)` |
+| `plugins/sdk/` | `index.js`, `coreServices.js`, `registry.js` | T | `sdk.middleware.signedConnector` (the generic guard, reachable by plugins), `ctx.core.accountingJournal()` (the live provider or null) |
+| `plugins/sdk/` | `version.js` | T | SDK minor bump 2.75.0 (new public prefix, signed-connector guard, accounting journal) |
+| `plugins/accounting-export/` | `index.js`, `manifest.json` | T | Declares the accounting journal provider: `roleLinesOfMonth({ year, month })` → the month's entries with the neutral role lines of the core's `journalLines`. Read-only. Version 1.5.0 |
+| `plugins/gate-access/` | `manifest.json` | T | Version 1.8.3, SDK `^2.75.0` (its guard now comes from `sdk.middleware.signedConnector`) |
 | `index.js` | `index.js` | T | JSON 404 for an unowned `/connector` path, mounted next to the `/public/v1` one, before the SPA |
 | `plugins/online-payment/reconciliation/` | `receiptsExport.js` | C | Pure builder: stored credits, lines, sale payments, receipts, journal entries in → contract v1 body out (rules 13-28) |
 | `plugins/online-payment/reconciliation/` | `receiptsExportReader.js` | C | Read-only data access for the builder: credits of the month, lines, sale payments, outside ids, links, sales, invoices, journal entries. Never writes |
 | `plugins/online-payment/reconciliation/` | `receiptsBreakdown.js` | C | Pure: a journal entry + an amount → the breakdown, or `[]` (rules 20-21) |
-| `plugins/online-payment/reconciliation/` | `connectorRoutes.js` | C | `GET /receipts`: month validation, calls reader + builder |
-| `plugins/online-payment/` | `index.js` | T | Mounts `/connector/accounting/v1` (public, guard `ACCOUNTING_*`, public limiter) |
-| `plugins/online-payment/` | `manifest.json` | T | Plugin version bump, changelog line (« Demande le SDK x.y. ») |
-| `utils/` | Paris date helpers (existing `dates.js` of the reconciliation, or the core's) | T | Paris month bounds and ISO with Paris offset |
+| `plugins/online-payment/reconciliation/` | `connectorRoutes.js` | C | `GET /receipts`: month validation, calls reader + builder; `buildReceiptsConnector` assembles the router (guard `ACCOUNTING_*`, public limiter, one reader per call) |
+| `plugins/online-payment/` | `index.js` | T | Mounts `/connector/accounting/v1` (public) |
+| `plugins/online-payment/` | `manifest.json` | T | Version 1.15.0, SDK `^2.75.0`, changelog line (« Demande le SDK 2.75.0 ») |
+| `plugins/online-payment/reconciliation/` | `dates.js` | T | Paris month bounds, ISO with the Paris offset (DST-correct), Paris month of an instant |
 
 **Notes:**
 - No schema change, no migration.
 - No new dependency.
 - The journal is read through the core accounting output the accounting export already uses (`sdk.coreModule`),
-  never re-implemented.
+  never re-implemented. Its model and account plan belong to the `accounting-export` plugin, which an `online-payment`
+  package cannot require: the plugin hands the month's role lines over `ctx.accountingJournal` (SDK 2.75.0). While
+  `accounting-export` is off, every `breakdown` is `[]`.
+- **Implementation choices the rules left open** (2026-12-10):
+  - the breakdown matches an entry for the ledger rows `deposit`, `balance`, `complement`, `endOfStayComplement`,
+    `installment-N`, and for a sale's document entry; any other row (`group`, `settlement-N`, `basket-N`, mid-stay
+    notes…) and any ambiguous match (several entries) answers `[]`. The entry is looked up in the month of the
+    receipt's `paidDate` (a sale: the sale's day);
+  - the commission label reads `Commission <platform name as stored>`;
+  - a sale's `object` is its active paid lines' labels joined by ` + `, else `Prestation sur place, DD/MM`; a sale
+    paid on a booking (`resource_bookings` without a document) reads `<resource> du DD/MM/YYYY` and its `ledgerKey`
+    is `standalone-resource-booking-<id>`;
+  - `invoice.date` falls back to the sale's day when an old invoice has no issue date;
+  - `paidLater` is empty while the reconciliation has no start date, and counts only what is on or after it. A card
+    payment Mollie acquired is credited as soon as a line carries each of its tranches (the credit is net of fees);
+    its reserve tranche, held 90 days, is therefore listed « pas encore encaissé » until its credit is read;
+  - the cash and caisse-interne tenders are left out of what a sale brought to the bank (card, cheque, transfer count).
 
 ### 4.2 Client side (`client/src/`)
 
@@ -242,6 +261,7 @@ None.
 Server unit tests in `server/src/tests/accounting-receipts-connector.unit.test.js` (one file for this subject):
 
 - **Frozen vectors:** the two signatures of rule 9.
+  (38 tests in the file in all, listed below.)
 - **Authentication:**
   - a valid signature passes;
   - a stale timestamp, a missing key, a wrong key, a wrong signature, and an altered query are refused (`401`);
@@ -287,10 +307,10 @@ Resolved on 2026-12-10:
 
 ## 10. Implementation progress
 
-- [ ] Signed-connector guard extracted, gate-access unchanged
-- [ ] SDK `/connector/` public prefix + JSON 404
-- [ ] Reader + builder + breakdown
-- [ ] Route mounted, plugin and SDK bumped
-- [ ] Tests (§7)
-- [ ] README + `server/.env.example`
-- [ ] Changelog fragment
+- [x] Signed-connector guard extracted, gate-access unchanged
+- [x] SDK `/connector/` public prefix + JSON 404
+- [x] Reader + builder + breakdown
+- [x] Route mounted, plugin and SDK bumped
+- [x] Tests (§7): 38 in `accounting-receipts-connector.unit.test.js`, plus the existing gate-access and SDK floor suites unchanged
+- [x] README + `server/.env.example`
+- [x] Changelog fragment
