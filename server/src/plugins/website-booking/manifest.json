@@ -207,7 +207,8 @@
       "Demande le SDK 2.56.0 de GuestFlow."
     ],
     "1.13.1": [
-      "Le nettoyage quotidien des demandes du site supprime de nouveau le client créé avec elles, malgré l’historique que la fiche client garde désormais.",
+      "Le nettoyage quotidien des demandes du site supprime de nouveau le client créé avec elles, malgré l’historique que la fiche client garde désormais, et emporte cet historique avec lui.",
+      "Le client créé par une demande du site a pour origine « Demande de réservation sur le site » dans son historique.",
       "Demande le SDK 2.56.0 de GuestFlow."
     ]
   }

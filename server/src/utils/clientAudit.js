@@ -66,16 +66,23 @@ function diffClient(before, after) {
   return rows;
 }
 
-/** The origin line of an entry — « À la main · <user> », « Réservation en ligne · <resource> · <channel> »… */
+/** The origin line of an entry — « À la main · <user> », « Réservation en ligne · <resource> · <channel> », or a ready-made label (`{ type: 'label', label }`: « Calendrier iCal », « Demande de réservation sur le site »…) */
 function sourceLabel(source = {}) {
   if (source.type === 'online') return ['Réservation en ligne', text(source.resource), text(source.channel)].filter(Boolean).join(' · ');
+  if (source.type === 'label') return text(source.label) || 'À la main';
   if (source.type === 'migration') return 'Migration des séances sans fiche';
   if (source.type === 'merge') return `Fusion avec la fiche n° ${Number(source.withId)}`;
   return ['À la main', text(source.actor)].filter(Boolean).join(' · ');
 }
 
+/** Who typed it, as the history prints it (« À la main · Prénom Nom »): the acting user of a request. */
+function sourceOfRequest(req) {
+  const user = (req && req.user) || {};
+  return { type: 'manual', actor: [user.firstName, user.lastName].filter(Boolean).join(' ').trim() || user.email || '' };
+}
+
 const titleOf = (eventType) => EVENT_TITLES[eventType] || EVENT_TITLES.update;
 
 module.exports = {
-  FIELD_LABELS, diffClient, sourceLabel, titleOf, sameName, fullName, valueText,
+  FIELD_LABELS, diffClient, sourceLabel, sourceOfRequest, titleOf, sameName, fullName, valueText,
 };

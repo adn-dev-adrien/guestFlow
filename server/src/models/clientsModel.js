@@ -22,6 +22,7 @@ const { dayReached, dayPassed } = require('../utils/pricing/stayClock');
 const { isRealIsoDay } = require('../utils/stayDates');
 const { normalizeSearchText } = require('../utils/searchText');
 const clientAudit = require('../utils/clientAudit');
+const clientHistory = require('../utils/clientHistory');
 
 const MS_PER_DAY = 86400000;
 
@@ -369,10 +370,7 @@ function createModel(database) {
 
   function logChange(clientId, before, after, eventType, source = {}) {
     if (!HAS_HISTORY) return;
-    const changes = clientAudit.diffClient(before, after);
-    if (changes.length === 0) return;
-    database.prepare('INSERT INTO client_history (clientId, eventType, source, actor, changesJson) VALUES (?,?,?,?,?)')
-      .run(Number(clientId), eventType, clientAudit.sourceLabel(source), source.actor ? String(source.actor) : null, JSON.stringify(changes));
+    clientHistory.record(database, clientId, before, after, eventType, source);
   }
 
   // The entries of a client, newest first, ready to print (rule 18).
@@ -430,6 +428,18 @@ function createModel(database) {
       writePostStayFlag(id, payload);
       const after = findById(id);
       if (before) logChange(id, before, after, source.type === 'online' ? 'online' : 'update', source);
+      return after;
+    })();
+  }
+
+  // The address an operator typed when sending an e-mail, kept on a client who had none (specs/emails/email-automation.md §3 rule 10). Nothing else is written, an existing address is never overwritten.
+  function setEmailIfEmpty(id, email, { source = { type: 'manual' } } = {}) {
+    return database.transaction(() => {
+      const before = findById(id);
+      if (!before || String(before.email || '').trim()) return before || null;
+      database.prepare("UPDATE clients SET email = ?, updatedAt = datetime('now') WHERE id = ? AND COALESCE(email, '') = ''").run(storedEmail(email), Number(id));
+      const after = findById(id);
+      logChange(id, before, after, 'update', source);
       return after;
     })();
   }
@@ -618,6 +628,7 @@ function createModel(database) {
     insert,
     update,
     fillEmpty,
+    setEmailIfEmpty,
     historyOf,
     remove,
     deletionBlocker,

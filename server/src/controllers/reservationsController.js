@@ -2120,6 +2120,7 @@ function create(req, res) {
     db,
     clientsModel: require('../models/clientsModel'),
     body: req.body,
+    source: require('../utils/clientAudit').sourceOfRequest(req),
     run: (body) => {
       const recorder = createResultRecorder();
       createStay({ ...req, body }, recorder);

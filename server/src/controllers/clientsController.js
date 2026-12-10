@@ -11,6 +11,7 @@ const { parseAddressBlock, extractEmail, extractPhone, MAX_RAW_LENGTH } = requir
 const { clientExistsRefusal } = require('../utils/clientDuplicates');
 const { deactivateOpenLinksBeforeDelete } = require('../utils/paymentLinkDeactivation');
 const { isHistoryMessage } = require('../utils/deletionGuard');
+const { sourceOfRequest } = require('../utils/clientAudit');
 
 const clientBlockerCode = (message) => (isHistoryMessage(message) ? 'CLIENT_KEEPS_HISTORY' : 'CLIENT_CARRIES_MONEY');
 
@@ -21,12 +22,6 @@ const CONTACT_PARSERS = {
   email: (raw) => extractEmail(raw) || String(raw || '').trim(),
   phone: (raw) => extractPhone(raw) || String(raw || '').trim(),
 };
-
-// Who typed it, as the history prints it (« À la main · Prénom Nom »).
-function sourceOf(req) {
-  const user = (req && req.user) || {};
-  return { type: 'manual', actor: [user.firstName, user.lastName].filter(Boolean).join(' ').trim() || user.email || '' };
-}
 
 function createController(model) {
   function list(req, res) {
@@ -84,7 +79,7 @@ function createController(model) {
       const existing = model.findDuplicate(body);
       if (existing) return res.status(409).json(clientExistsRefusal(existing));
     }
-    return res.json(model.insert(body, { source: sourceOf(req) }));
+    return res.json(model.insert(body, { source: sourceOfRequest(req) }));
   }
 
   function update(req, res) {
@@ -93,7 +88,7 @@ function createController(model) {
     const body = cleanClientText(req.body, stored);
     const error = validateClientPayload(body);
     if (error) return res.status(400).json({ error });
-    return res.json(model.update(req.params.id, body, { source: sourceOf(req) }));
+    return res.json(model.update(req.params.id, body, { source: sourceOfRequest(req) }));
   }
 
   async function remove(req, res) {

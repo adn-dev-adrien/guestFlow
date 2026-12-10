@@ -77,12 +77,13 @@ function assertValidClient(payload) {
 // notes and the lines with the moment each is collected. `update` is the same save fed with a patch.
 // `reuseByEmail: false` — the mail the client comes from is not proven (specs/platforms/gites-de-france-mail-intake.md
 // rule 26): an address typed by an unverified sender never attaches a stay to a client who already holds it.
+const PLATFORM_ORIGIN = 'Saisie depuis une plateforme';
 function fromPlatform(id, intake, { label, client, reuseByEmail = true } = {}) {
   if (!client) return savePlatformIntake(id, intake, label);
   let result = null;
   try {
     database().transaction(() => {
-      const own = findOrCreateClient(client, { reuseByEmail });
+      const own = findOrCreateClient(client, { reuseByEmail, source: { type: 'label', label: label || PLATFORM_ORIGIN } });
       result = { ...savePlatformIntake(id, { ...intake, rest: { ...(intake && intake.rest), clientId: own.id } }, label), clientId: own.id };
       if (result.status !== 200) throw ROLLBACK;
     })();
@@ -121,11 +122,13 @@ function findOrCreateClient(payload, {
 
 // specs/platforms/booking-extranet-intake.md §4.1 — a patch on a client, through the same normalisation as the
 // client dialog: the stored fields underneath, the patch on top (an update writes every field).
-function updateClient(id, patch) {
+// Rule 17 of specs/resources/outside-booking-client-record.md — `source` is the origin the client's history prints (`{ type: 'label', label }`); a platform intake
+// that gives none is « Saisie depuis une plateforme ».
+function updateClient(id, patch, { source = { type: 'label', label: PLATFORM_ORIGIN } } = {}) {
   const current = clients().findById(Number(id));
   if (!current) return null;
   assertValidClient(patch);
-  return clients().update(Number(id), { ...current, ...patch });
+  return clients().update(Number(id), { ...current, ...patch }, { source });
 }
 
 // SDK 2.26.0 (specs/guest-app/guest-app.md rules 28-31) — the scheduler a live plugin declared, or null: without it nothing
