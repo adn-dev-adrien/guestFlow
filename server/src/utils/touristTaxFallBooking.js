@@ -25,7 +25,7 @@ const one = (db, sql, id) => { try { return db.prepare(sql).get(Number(id)); } c
 // What a zero-money entry settled already of a RISE of the tax, in cents.
 function settledRiseOf(db, row) {
   const reading = readingOf(db, row.id);
-  return reading ? Math.max(0, -reading.fallBookedCents) : 0;
+  return reading ? reading.riseSettledCents : 0;
 }
 
 /**
@@ -148,7 +148,9 @@ function settleTaxFall(db, reservationId, { today = todayIso(), rises = true } =
   let amount = 0;
   if (excess > 0 && !fallRidesALaterEntry(row)) amount = excess;
   else if (excess < 0) {
-    const undo = Math.min(-excess, Math.max(0, reading.fallBookedCents));
+    // What can be undone: a fall settled before, and the sub-night part of the refunds (D-L2-13) not mirrored yet (the negative total is taken to book it first).
+    const undoable = Math.max(0, reading.fallBookedCents) + Math.max(0, reading.noNightBookCents - Math.max(0, -reading.fallBookedCents));
+    const undo = Math.min(-excess, undoable);
     // A rise is the tax of the stay that grew beyond what the books hold: a refund that freed a night lowers what is declared, never what the stay owes.
     const riseOfTotal = Math.max(0, -(collected.held - reading.fallBookedCents - booksOfDeclared(reading.totalCents, collected.nominal, collected.ratioHeld)));
     const rise = Math.min(-excess - undo, riseOfTotal);

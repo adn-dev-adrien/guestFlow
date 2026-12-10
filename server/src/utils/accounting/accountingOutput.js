@@ -17,6 +17,7 @@ const { isDirectChannel } = require('../platformNameFormat');
 const { commissionRegimeOf, periodAt } = require('../commissionRegime');
 const { targetReader, bookedFigures, bookedShareOf } = require('./settlementBookShare');
 const { soldeBooksShareOf } = require('../touristTaxBooksHeld');
+const { riseSettledOf } = require('./taxFall');
 const { endOfStayTaxCents, excessLineCents } = require('../touristTaxEndOfStay');
 const { readComplementPaidSplit } = require('../complementPaidSplit');
 const { netFirst, ttcFromNet } = require('../pricing/vat');
@@ -684,7 +685,7 @@ function createAccountingOutput({ accountPlan }) {
     if (ttc <= 0) return null;
     // Round 4 tourist-tax-e2 — the excess line « Ajouté après l'encaissement du complément d'arrivée » is made of the tax that rose (the tax account) and of the
     // supplement of the guests added (the accommodation); the rest of the entry is split by its detail lines as before.
-    const settledRise = row.taxReading ? Math.max(0, -Math.round(row.taxReading.fallBookedTtc * 100)) : 0;
+    const settledRise = row.taxReading ? Math.round(riseSettledOf(row.taxReading) * 100) : 0;
     const taxCents = endOfStayTaxCents(row, settledRise);
     const lineCents = excessLineCents(row.endOfStayComplementDetail);
     const centsOf = (euros) => Math.round(nz(euros) * 100);

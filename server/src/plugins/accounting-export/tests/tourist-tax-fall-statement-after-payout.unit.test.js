@@ -1,4 +1,4 @@
-// specs/accounting/accounting-books-the-money-collected.md rule 26 (round 4 third pass of loop 2, 2026-12-10: accounting-export-e1) and
+// specs/accounting/accounting-books-the-money-collected.md rule 25 (round 4 third pass of loop 2, 2026-12-10: accounting-export-e1) and
 // specs/platforms/platform-statement-after-payout.md rule 9 — ONE reading of « the tax the paid solde entry books »: the contribs it captured at its payment,
 // whether the statement is typed after the payout or a pre-arrival line is re-priced. The re-split re-cuts brut, commission and revenue only; the June entry
 // never follows a party change, and the dated fall is the only carrier of the fall (Σ 46710000 = the declaration, never twice).

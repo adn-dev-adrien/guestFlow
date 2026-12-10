@@ -31,16 +31,21 @@ function hasColumn(db, table, column) {
   return known.get(key);
 }
 
+// Under a euro: the cents of a tax that moved, never the over-collection of a party corrected (D-L2-13).
+const SLACK_LIMIT_CENTS = 100;
+
 const hasFallTable = (db) => hasColumn(db, 'tourist_tax_fall_entries', 'amountCents');
 
 // specs/payments/reservation-refunds.md rules 30-31 — the nights a refunded tax frees, read from the refunded AMOUNT: the quantities stored on
 // the refund lines are rounded (unit price to the cent, quantity to 4 decimals), so a full refund of 11,00 € over 3 nights reads 2.9973. A night
 // is freed once its share of the tax is wholly refunded; a full refund frees every night. The tolerance is that rounding, never half a night.
-function wholeNightsFreed(freedQuantity, freedAmount, nights) {
+// Round 4 third pass (accounting-export-e4, owner decision D-L2-13) — `slack` is the cents of over-collection a refund line absorbed (under a euro): they were taken
+// back already (a settled fall), so they never retain a night: a refund of one night's tax frees it though 6 cents of it were absorbed.
+function wholeNightsFreed(freedQuantity, freedAmount, nights, slack = 0) {
   const quantity = Number(freedQuantity || 0);
   const amount = Number(freedAmount || 0);
   if (!(nights > 0) || !(quantity > 0)) return 0;
-  const tolerance = amount > 0 ? (nights * 0.005 * quantity) / amount : 0;
+  const tolerance = amount > 0 ? (nights * 0.005 * quantity + Number(slack || 0) * quantity) / amount : 0;
   return Math.min(nights, Math.floor(quantity + tolerance + 1e-9));
 }
 
@@ -60,21 +65,24 @@ function freedReading(db, reservationId) {
     rows = db.prepare(`SELECT COALESCE(rl.quantity, 0) AS quantity, rl.amountTtc AS amountTtc, ${absorbed} AS absorbed
         FROM reservation_refund_lines rl JOIN reservation_refunds rf ON rf.id = rl.refundId
        WHERE rf.reservationId = ? AND rl.lineKey = 'touristTax' AND ${scopeSql('commune', 'withCash', 'rf.method')}`).all(Number(reservationId));
-  } catch { return { quantity: 0, amount: 0 }; }
+  } catch { return { quantity: 0, amount: 0, slack: 0 }; }
   let quantity = 0;
   let amountCents = 0;
+  let slackCents = 0;
   for (const row of rows) {
     const lineCents = cents(row.amountTtc);
-    const kept = Math.max(0, lineCents - Number(row.absorbed || 0));
+    const absorbed = Number(row.absorbed || 0);
+    const kept = Math.max(0, lineCents - absorbed);
     quantity += lineCents > 0 ? Number(row.quantity) * (kept / lineCents) : Number(row.quantity);
     amountCents += kept;
+    if (kept > 0 && absorbed > 0 && absorbed < SLACK_LIMIT_CENTS) slackCents += absorbed;
   }
-  return { quantity, amount: amountCents / 100 };
+  return { quantity, amount: amountCents / 100, slack: slackCents / 100 };
 }
 
 /** The tax a stay declares: its total over the nights no refund freed, to the cent (the declaration's own pro rata). */
 function declaredCents(totalCents, nights, freed) {
-  const free = wholeNightsFreed(freed.quantity, freed.amount, nights);
+  const free = wholeNightsFreed(freed.quantity, freed.amount, nights, freed.slack);
   return nights > 0 ? Math.round(totalCents * ((nights - free) / nights)) : totalCents;
 }
 
@@ -105,7 +113,26 @@ function readingOf(db, reservationId) {
   const totalCents = cents(stay.touristTaxTotal);
   const nights = nightsOf(stay.startDate, stay.endDate);
   const freed = freedReading(db, reservationId);
-  return { totalCents, nights, freed, ...booksReading(db, reservationId), declaredCents: declaredCents(totalCents, nights, freed) };
+  const books = booksReading(db, reservationId);
+  const declared = declaredCents(totalCents, nights, freed);
+  const noNightCents = noNightOf(freed, totalCents, declared, nights);
+  const noNightBookCents = Math.min(noNightCents, Math.max(0, books.refundedBookCents));
+  return {
+    totalCents, nights, freed, ...books, declaredCents: declared, noNightCents, noNightBookCents,
+    // What a zero-money entry settled of a RISE of the tax: the negative total, once the part of it that books the sub-night refunds (noNightBookCents) is taken out.
+    riseSettledCents: Math.max(0, -(books.fallBookedCents + noNightBookCents)),
+  };
+}
+
+/**
+ * Round 4 third pass (accounting-export-e4, owner decision D-L2-13) — the part of the refunded tax that freed no whole night, in cents: the refunds' kept amount above
+ * the value of the nights they freed (never pro rata of nights). The commune is declared the nights not freed, so the books are to hold exactly that: this part
+ * is a reduction of revenue, not of the tax account. A cent per night of rounding is no part of it.
+ */
+function noNightOf(freed, totalCents, declared, nights) {
+  const freedCents = Math.round(Number(freed.amount || 0) * 100);
+  const left = freedCents - (totalCents - declared);
+  return left > Math.max(0, nights) ? left : 0;
 }
 
 /**

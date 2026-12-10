@@ -285,7 +285,7 @@ function createFinanceModel(database) {
   // the over-collection (utils/touristTaxFall, the ONE definition the journal reads too).
   const freedNightsOf = (reservationId, nights) => {
     const freed = freedReading(database, reservationId);
-    return wholeNightsFreed(freed.quantity, freed.amount, nights);
+    return wholeNightsFreed(freed.quantity, freed.amount, nights, freed.slack);
   };
   // What the refunds took off the tax of the stay so far, in euros: the live total over the nights they freed (the declaration's own prorata).
   const refundedTaxNow = (stored, quote) => {

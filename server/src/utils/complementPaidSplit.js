@@ -59,7 +59,7 @@ function fallOf(db, row, collectedCents, nominalCents = null) {
 // What a zero-money entry already settled of a RISE of the tax (accounting rule 19, round 4 tourist-tax-e1): the complement does not carry it a second time.
 function settledRiseCents(db, row) {
   const reading = readingOf(db, row.id);
-  return reading ? Math.max(0, -reading.fallBookedCents) : 0;
+  return reading ? reading.riseSettledCents : 0;
 }
 
 function complementTaxCents(db, row, lines, amountCents) {
