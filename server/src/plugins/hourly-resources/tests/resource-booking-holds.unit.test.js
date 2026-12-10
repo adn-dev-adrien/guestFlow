@@ -47,7 +47,7 @@ test('a hold blocks its slot in every availability read — free slots, the plan
   assert.deepEqual(fx.bookings.getOccupiedSlots(bath, fx.DAY).map((s) => [s.startTime, s.endTime]), [['14:00', '16:00']]);
   assert.deepEqual(fx.occupancy.listForStay({ resourceId: bath, startDate: fx.DAY, endDate: fx.DAY }).filter((o) => o.kind === 'hold').map((o) => [o.start, o.end]), [['14:00', '16:00']]);
   const refused = fx.bookings.createBooking({
-    resourceId: bath, date: fx.DAY, startTime: '15:00', endTime: '16:00', clientName: 'Un autre',
+    resourceId: bath, date: fx.DAY, startTime: '15:00', endTime: '16:00', clientId: fx.newClient(),
   });
   assert.equal(refused.status, 409);
   assert.equal(fx.offer.hold({
@@ -106,7 +106,7 @@ test('the booking that consumes a hold is not blocked by it, and the hold is rel
   assert.equal(done.ok, true);
   assert.equal(fx.holdRows('own:1')[0].releasedAt !== null, true);
   const row = fx.db.prepare('SELECT * FROM resource_bookings WHERE id = ?').get(done.bookingId);
-  assert.deepEqual([row.reservationId, row.saleRef, row.clientName], [null, `standalone:${done.saleId}`, 'Léa']);
+  assert.deepEqual([row.reservationId, row.saleRef, fx.db.prepare('SELECT lastName FROM clients WHERE id = ?').get(row.clientId).lastName], [null, `standalone:${done.saleId}`, 'Léa']);
   assert.equal(book('own:1').code, 'SLOT_TAKEN', 'booked once: the second ask finds the slot taken');
 });
 

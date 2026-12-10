@@ -1,7 +1,7 @@
 {
   "id": "gift-vouchers",
   "name": "Bons cadeaux",
-  "version": "1.21.4",
+  "version": "1.21.5",
   "description": "Des bons cadeaux vendus en ligne, au téléphone ou par carte commerçant : un montant pour un séjour, ou un contenu composé (bain nordique et options) réservé en ligne par le bénéficiaire.",
   "icon": "gift",
   "surfaces": [
@@ -17,8 +17,13 @@
   ],
   "requires": [],
   "guestflow": ">=3.10.0",
-  "sdk": "^2.71.0",
+  "sdk": "^2.72.0",
   "changelog": {
+    "1.21.5": [
+      "Une séance réservée avec un bon garde le prénom et le nom du bénéficiaire tels qu’il les a saisis, et la langue de la page, sur sa fiche client ; sans nom saisi, une fiche déjà connue n’est jamais renommée « Bénéficiaire du bon cadeau ».",
+      "Une adresse e-mail que la fiche client refuserait (virgule, espace) est refusée dès la confirmation, avant toute retenue.",
+      "Demande le SDK 2.72.0 de GuestFlow."
+    ],
     "1.21.4": [
       "Dans le mail de confirmation « Mon bain », l’adresse du domaine tient sur une ligne même quand une virgule est déjà saisie en fin de ligne : plus de « , » doublée ni de virgule finale.",
       "Demande le SDK 2.71.0 de GuestFlow."

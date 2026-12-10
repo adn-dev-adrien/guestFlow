@@ -107,7 +107,6 @@ const toMinutes = (t) => { const [h, m] = String(t || '0:0').split(':').map(Numb
 const dayLabel = (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
 const dayMonth = (iso) => (iso ? iso.split('-').reverse().slice(0, 2).join('/') : '');
 const NO_REFUSALS = [];
-const EMPTY_BILLING = { street: '', postcode: '', city: '' };
 const STATUS_TONE = { paid: 'success', due: 'warning', offered: 'neutral', cancelled: 'neutral' };
 
 // `unknown` — the draft's quote failed (loop t23 S23-1): the stored line keeps its place, its amounts read « — ».
@@ -201,7 +200,6 @@ export default function ResourceArrivalDialog({ open, bookingId, onClose, onDone
   const [settle, setSettle] = useState('defer');
   const [note, setNote] = useState('');
   const [invoiceChecked, setInvoiceChecked] = useState(false);
-  const [billing, setBilling] = useState(EMPTY_BILLING);
   const [busy, setBusy] = useState(false);
   const [busyLine, setBusyLine] = useState(null);
   const [error, setError] = useState(null);
@@ -219,7 +217,6 @@ export default function ResourceArrivalDialog({ open, bookingId, onClose, onDone
     return api.getResourceVisit(bookingId).then((v) => {
       setVisit(v);
       setOfferedMinutes(Number(v.session.offeredMinutes || 0));
-      setBilling(v.booking.billing || EMPTY_BILLING);
       setNote(v.booking.notes || '');
       return v;
     }).catch((e) => setLoadError(e.message || TEXTS.notFound));
@@ -354,7 +351,7 @@ export default function ResourceArrivalDialog({ open, bookingId, onClose, onDone
     setError(null);
     try {
       if (invoiceOutcome || (!commitMode && invoiceStored)) {
-        await api.issueResourceBookingInvoice(booking.id, booking.external ? { billing } : {});
+        await api.issueResourceBookingInvoice(booking.id);
         setInvoiceOutcome(null);
         onDone();
         return;
@@ -366,7 +363,6 @@ export default function ResourceArrivalDialog({ open, bookingId, onClose, onDone
         ...(visit.document.id ? { version: visit.document.version } : {}),
         payment: payNow ? paymentBody(paymentNow) : null,
         invoice: wantsInvoice || (issue && invoiceStored),
-        billing: booking.external ? billing : undefined,
       });
       adopt(res.visit);
       setExtras([]);
@@ -466,7 +462,8 @@ export default function ResourceArrivalDialog({ open, bookingId, onClose, onDone
       actionLabel={TEXTS.linkAction}
       waitingNote={TEXTS.linkWaiting}
       hint={dirty && view.paymentLink && view.paymentLink.available ? (extras.length > 0 ? TEXTS.linkAfterSave : TEXTS.rowsAfterSave) : null}
-      onMint={(email) => linkAction(() => api.mintVisitPaymentLink(booking.id, email ? { email } : {}))}
+      emailTypable={false}
+      onMint={() => linkAction(() => api.mintVisitPaymentLink(booking.id))}
       onSendEmail={(openLink) => linkAction(() => api.emailVisitPaymentLink(booking.id, openLink.id))}
       onWithdraw={(openLink) => linkAction(() => api.withdrawVisitPaymentLink(booking.id, openLink.id))}
     />
@@ -711,8 +708,6 @@ export default function ResourceArrivalDialog({ open, bookingId, onClose, onDone
               offered={invoiceOffered || Boolean(invoiceOutcome) || invoiceStored}
               checked={invoiceChecked || invoiceStored || Boolean(invoiceOutcome) || (invoicePending && !payment)}
               onCheck={setInvoiceChecked}
-              billing={billing}
-              onBilling={setBilling}
               addressAsked={Boolean(invoiceOutcome && invoiceOutcome.code === 'QONTO_NEEDS_ADDRESS')}
               internalCash={draftInternalCash || Boolean(booking.payment && !booking.payment.onTheBooks)}
               reason={draftRefusal}
@@ -722,7 +717,6 @@ export default function ResourceArrivalDialog({ open, bookingId, onClose, onDone
               onIssue={() => validate({ issue: true })}
               onAttach={() => attachWith({})}
               onPickTransaction={(transactionId) => attachWith({ transactionId })}
-              showAddress={booking.external && !booking.clientId}
               busy={busy}
             />
           </Box>

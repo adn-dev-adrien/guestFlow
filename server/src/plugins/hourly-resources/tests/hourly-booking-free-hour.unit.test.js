@@ -6,7 +6,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { priceBookingLines } = require('../bookingPricing');
 const { bookingDeductions, slotPrice, priceRange } = require('../hourlyPricing');
-const { seed, DAY } = require('./standaloneBookingFixture');
+const { seed, clientOf, DAY } = require('./standaloneBookingFixture');
 
 const resource = {
   priceType: 'per_hour', showsPlanningCard: 1, price: 50, hourlyEveningRate: 70, hourlyEveningStart: '19:00', slotDuration: 30,
@@ -50,10 +50,10 @@ test('rule 24 — an external booking values its free hour at the external day r
 });
 
 // An outside rental 21:00-22:00 at the lodging's 60 free minutes: gross 70 (one evening hour), the free hour is 50 on the day rate, 70 on its band.
-const EVENING = { resourceId: null, date: DAY, startTime: '21:00', endTime: '22:00', propertyId: 2, clientName: 'Claire Martin' };
+const EVENING = { resourceId: null, date: DAY, startTime: '21:00', endTime: '22:00', propertyId: 2 };
 function storedBeforeTheRule() {
   const { db, model, resourceId } = seed();
-  const out = model.createBooking({ ...EVENING, resourceId });
+  const out = model.createBooking({ ...EVENING, resourceId, clientId: clientOf(db) });
   db.prepare('UPDATE resource_bookings SET totalPrice = 0, freeHourAtDayRate = NULL WHERE id = ?').run(out.id);
   return { db, model, resourceId, id: Number(out.id) };
 }
@@ -61,7 +61,7 @@ const draft = (resourceId, id, extra = {}) => ({ resourceId, bookingId: id, date
 
 test('rule 83 — a NEW booking is priced on the one grid: the evening free hour is worth the day rate, and the row says so', () => {
   const { db, model, resourceId } = seed();
-  const out = model.createBooking({ ...EVENING, resourceId });
+  const out = model.createBooking({ ...EVENING, resourceId, clientId: clientOf(db) });
   assert.equal(out.totalPrice, 20);
   assert.equal(db.prepare('SELECT freeHourAtDayRate AS g FROM resource_bookings WHERE id = ?').get(out.id).g, 1);
   const shown = model.priceBooking(draft(resourceId, out.id));

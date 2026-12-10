@@ -14,12 +14,12 @@ function createUsesModel(db, { now = () => new Date() } = {}) {
   const findByRef = (ref) => db.prepare('SELECT * FROM gift_voucher_uses WHERE ref = ?').get(String(ref)) || null;
 
   function insert({
-    voucherId, resourceId, date, startTime, endTime, extraMinutes, addOns, name, people, recap, email, phone, termsVersionId, userAgent, ip, dueCents, heldUntil, language = 'fr',
+    voucherId, resourceId, date, startTime, endTime, extraMinutes, addOns, name, firstName = '', lastName = '', people, recap, email, phone, termsVersionId, userAgent, ip, dueCents, heldUntil, language = 'fr',
   }) {
     const id = Number(db.prepare(`INSERT INTO gift_voucher_uses (voucherId, state, resourceId, date, startTime, endTime, extraMinutes, addOns, name, people, email, phone, termsVersionId,
-      userAgent, ip, holdRef, dueCents, heldUntil, createdAt, language) VALUES (?, 'held', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '', ?, ?, ?, ?)`)
+      userAgent, ip, holdRef, dueCents, heldUntil, createdAt, language, firstName, lastName) VALUES (?, 'held', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '', ?, ?, ?, ?, ?, ?)`)
       .run(Number(voucherId), Number(resourceId), date, startTime, endTime, extraMinutes, JSON.stringify(addOns || []), name || '', people || null, email, phone || '', termsVersionId || null,
-        userAgent || null, ip || null, dueCents, iso(heldUntil), iso(now()), language === 'en' ? 'en' : 'fr').lastInsertRowid);
+        userAgent || null, ip || null, dueCents, iso(heldUntil), iso(now()), language === 'en' ? 'en' : 'fr', firstName || '', lastName || '').lastInsertRowid);
     db.prepare('UPDATE gift_voucher_uses SET holdRef = ?, ref = ?, recap = ? WHERE id = ?').run(`voucher-use:${id}`, crypto.randomBytes(16).toString('hex'), JSON.stringify(recap || {}), id);
     return find(id);
   }

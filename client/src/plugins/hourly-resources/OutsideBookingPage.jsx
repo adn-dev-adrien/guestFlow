@@ -62,6 +62,8 @@ function FicheScreen({
   } = form;
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState((location.state && location.state.error) || null);
+  // specs/resources/outside-booking-client-record.md rules 3, 8 — the server's refusal about the booking's client is said on the Client card, not above the page.
+  const [clientError, setClientError] = useState(null);
   const [savedWarning, setSavedWarning] = useState((location.state && location.state.savedWarning) || null);
   const [confirming, setConfirming] = useState(null);
   const [refundAsk, setRefundAsk] = useState(null);
@@ -111,6 +113,7 @@ function FicheScreen({
     savingRef.current = true;
     setSaving(true);
     setError(null);
+    setClientError(null);
     setSavedWarning(null);
     let wrote = false;
     let id = ownId;
@@ -130,9 +133,7 @@ function FicheScreen({
         offeredMinutes: values.offeredMinutes,
         propertyId: values.propertyId || null,
         displayedTotal: preview.price ? preview.price.total : undefined,
-        ...(client
-          ? { clientId: client.id, clientName: null, clientPhone: null }
-          : { clientId: null, clientName: values.clientName.trim() || null, clientPhone: values.clientPhone.trim() || null, billing: values.billing }),
+        clientId: client ? client.id : null,
       };
       let warning;
       if (isNew) {
@@ -177,7 +178,8 @@ function FicheScreen({
         return false;
       }
       const reason = err && err.message ? err.message : 'Séance non enregistrée.';
-      setError(reason);
+      if (err && (err.code === 'CLIENT_EMAIL_REQUIRED' || err.code === 'CLIENT_REQUIRED')) setClientError(reason);
+      else setError(reason);
       if (wrote && !isNew) await refresh().catch(() => {});
       else if (wrote && isNew) navigate({ pathname: `/passages/${id}`, search: location.search }, { replace: true, state: { error: `Séance créée, mais ${reason.charAt(0).toLowerCase()}${reason.slice(1)}` } });
       return false;
@@ -211,7 +213,7 @@ function FicheScreen({
   const takeBackPayment = () => act(() => api.clearResourceBookingPayment(ownId), 'Action impossible.');
   const markNoShow = () => act(() => api.markResourceNoShow(ownId), 'Action impossible.');
   const issueInvoice = () => act(async () => {
-    try { await api.issueResourceBookingInvoice(ownId, values.client ? {} : { billing: values.billing }); setInvoiceOutcome(null); } catch (err) {
+    try { await api.issueResourceBookingInvoice(ownId); setInvoiceOutcome(null); } catch (err) {
       setInvoiceOutcome({ code: err.code || null, message: err.message });
       throw err;
     }
@@ -261,7 +263,7 @@ function FicheScreen({
   const priceError = Boolean(form.draft && preview.error);
   const subtitle = [resource.name, values.date ? dayMonth(values.date) : null, values.startTime && values.endTime ? `${values.startTime}–${values.endTime}` : null].filter(Boolean).join(' · ');
   const namedClient = values.client || values.pendingClient;
-  const clientLabel = namedClient ? `${namedClient.firstName || ''} ${namedClient.lastName || ''}`.trim() : values.clientName.trim();
+  const clientLabel = namedClient ? `${namedClient.firstName || ''} ${namedClient.lastName || ''}`.trim() : '';
   const cardState = booking && booking.cardState;
 
   // specs/guest-app/guest-app-bath-session-access.md rule 4 — icons a plugin puts in the page bar, each opening a dialog of its own (the booking's « Mon bain » link).
@@ -382,7 +384,7 @@ function FicheScreen({
           {error && <Alert severity="error">{error}</Alert>}
 
           <SeanceCard form={form} resource={resource} editable={editable} />
-          <ClientCard form={form} fiche={fiche} editable={editable} isNew={isNew} />
+          <ClientCard form={form} fiche={fiche} editable={editable} isNew={isNew} error={clientError} onClientChange={() => setClientError(null)} />
           <ParticipantsCard form={form} resource={resource} editable={editable && !(booking && booking.paid)} />
           <OptionsCard form={form} options={isNew ? form.proposedOptions : fiche.options} lines={isNew ? null : fiche.lines} summary={summary} editable={editable} />
           {!isNew && fiche && (

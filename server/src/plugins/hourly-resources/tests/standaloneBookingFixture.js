@@ -11,7 +11,7 @@ const { farDay } = require('../../../tests/farYearFixture');
 const DDL = `
   CREATE TABLE properties (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT);
   CREATE TABLE clients (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, firstName TEXT, lastName TEXT, address TEXT, streetNumber TEXT, street TEXT, postalCode TEXT, city TEXT
+    id INTEGER PRIMARY KEY AUTOINCREMENT, firstName TEXT, lastName TEXT, email TEXT, phone TEXT, address TEXT, streetNumber TEXT, street TEXT, postalCode TEXT, city TEXT
   );
   CREATE TABLE resources (
     id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, quantity INTEGER DEFAULT 1, price REAL DEFAULT 0,
@@ -34,6 +34,7 @@ const DDL = `
 `;
 
 const DAY = farDay();
+const databases = new WeakMap();
 
 function seed({ resource = {}, vatRate = 20, now } = {}) {
   const db = new Database(':memory:');
@@ -56,16 +57,26 @@ function seed({ resource = {}, vatRate = 20, now } = {}) {
   db.prepare("INSERT INTO properties (id, name) VALUES (2, 'Cabane fictive')").run();
   db.prepare('INSERT INTO property_resource_prices (propertyId, resourceId, price, freeMinutes) VALUES (2, ?, 25, 60)').run(resourceId);
   const model = bookingsModel.create(db, { standaloneVatRate: () => vatRate, ...(now ? { now } : {}) });
+  databases.set(model, db);
   return { db, model, resourceId };
+}
+
+// The client record every outside booking has (specs/resources/outside-booking-client-record.md rule 1): one per database and e-mail.
+function clientOf(db, { firstName = 'Claire', lastName = 'Martin', email = 'claire.martin@example.test', ...rest } = {}) {
+  const known = db.prepare('SELECT id FROM clients WHERE email = ? AND lastName = ?').get(email, lastName);
+  if (known) return known.id;
+  const columns = ['firstName', 'lastName', 'email', ...Object.keys(rest)];
+  return Number(db.prepare(`INSERT INTO clients (${columns.join(', ')}) VALUES (${columns.map(() => '?').join(', ')})`).run(firstName, lastName, email, ...Object.values(rest)).lastInsertRowid);
 }
 
 // A walk-in guest 18:00-20:00 (one day hour 50 €, one evening hour 70 € from 19:00: 120 €), offered minutes as given.
 function book(model, resourceId, extra = {}) {
-  const out = model.createBooking({ resourceId, date: DAY, startTime: '18:00', endTime: '20:00', clientName: 'Claire Martin', ...extra });
+  const clientId = extra.clientId || clientOf(databases.get(model));
+  const out = model.createBooking({ resourceId, date: DAY, startTime: '18:00', endTime: '20:00', clientId, ...extra });
   if (!out.ok) throw new Error(`book: ${out.error}`);
   return Number(out.id);
 }
 
 const card = (amountCents) => [{ method: 'card', amountCents, internal: false }];
 
-module.exports = { seed, book, card, DAY };
+module.exports = { seed, book, card, clientOf, DAY };

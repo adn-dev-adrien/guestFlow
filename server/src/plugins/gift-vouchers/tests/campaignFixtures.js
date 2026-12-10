@@ -55,6 +55,8 @@ function seedCatalogue() {
     hidden: option({ title: 'Bougie', price: 3, sellableExternally: 0 }),
     sauna: resource({ name: 'Sauna sans carte', showsPlanningCard: 0 }),
     lodgingResource: resource({ name: 'Vélo', priceType: 'per_stay', showsPlanningCard: 0 }),
+    // The client record every outside booking has (specs/resources/outside-booking-client-record.md rule 1).
+    client: Number(db.prepare("INSERT INTO clients (firstName, lastName, email) VALUES ('Camille', 'Passant', 'camille.passant@example.test')").run().lastInsertRowid),
   };
 }
 

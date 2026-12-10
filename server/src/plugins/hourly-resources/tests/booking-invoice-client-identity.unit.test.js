@@ -46,7 +46,7 @@ if (requirePlugins(['online-payment'])) {
     const { db, model, resourceId } = seed();
     const { issuer, state } = fakeQonto();
     const invoicing = createInvoicing({ bookings: () => model, issuers: () => issuer, logger: quiet });
-    const clientId = Number(db.prepare("INSERT INTO clients (firstName, lastName) VALUES ('Claire', 'Martin')").run().lastInsertRowid);
+    const clientId = Number(db.prepare("INSERT INTO clients (firstName, lastName, email) VALUES ('Claire', 'Martin', 'claire.martin@example.test')").run().lastInsertRowid);
     const first = book(model, resourceId, { clientId });
     model.recordPayment(first, { tenders: card(12000) });
     assert.equal((await invoicing.issue(first)).ok, true);
@@ -71,7 +71,7 @@ if (requirePlugins(['online-payment'])) {
     const { db, model, resourceId } = seed();
     const { issuer, state } = fakeQonto();
     const invoicing = createInvoicing({ bookings: () => model, issuers: () => issuer, logger: quiet });
-    const clientId = Number(db.prepare("INSERT INTO clients (firstName, lastName) VALUES ('Claire', 'Matrin')").run().lastInsertRowid);
+    const clientId = Number(db.prepare("INSERT INTO clients (firstName, lastName, email) VALUES ('Claire', 'Matrin', 'claire.matrin@example.test')").run().lastInsertRowid);
     const first = book(model, resourceId, { clientId });
     model.recordPayment(first, { tenders: card(12000) });
     await invoicing.issue(first);
@@ -83,15 +83,15 @@ if (requirePlugins(['online-payment'])) {
     assert.match(JSON.stringify(state.clients[1].body), /Martin/);
   });
 
-  test('rule 50: an outside guest re-invoiced after Qonto cancelled the first invoice keeps the corrected address', async () => {
-    const { model, resourceId } = seed();
+  test('rule 50: a guest re-invoiced after Qonto cancelled the first invoice takes the address now on his record', async () => {
+    const { model, resourceId, db } = seed();
     const { issuer, state } = fakeQonto();
     const invoicing = createInvoicing({ bookings: () => model, issuers: () => issuer, logger: quiet });
     const id = book(model, resourceId);
     model.recordPayment(id, { tenders: card(12000) });
     await invoicing.issue(id);
     model.markInvoiceCancelled(id);
-    assert.equal(model.recordArrivalBilling(id, { street: '3 rue des Lilas', postcode: '20000', city: 'Ajaccio' }).ok, true);
+    db.prepare("UPDATE clients SET street = '3 rue des Lilas', postalCode = '20000', city = 'Ajaccio' WHERE id = ?").run(model.rawById(id).clientId);
     assert.equal((await invoicing.issue(id)).ok, true, 'issued again');
     assert.equal(state.clients.length, 2);
     assert.equal(addressOf(state.clients[1]), true);

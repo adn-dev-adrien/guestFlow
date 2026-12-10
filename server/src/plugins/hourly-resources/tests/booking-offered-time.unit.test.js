@@ -1,7 +1,7 @@
 // specs/resources/resource-booking-pricing-and-invoicing.md rules 7-10 — offered time, by steps of 15 minutes.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { seed, book, DAY } = require('./standaloneBookingFixture');
+const { seed, book, clientOf, DAY } = require('./standaloneBookingFixture');
 
 const draft = (resourceId, extra = {}) => ({ resourceId, date: DAY, startTime: '18:00', endTime: '20:00', ...extra });
 
@@ -23,23 +23,23 @@ test('rule 7 — offered time moves only by steps of 15 minutes', () => {
 });
 
 test('rule 8 — offered time never grows the slot: occupancy is the booked range', () => {
-  const { model, resourceId } = seed();
+  const { db, model, resourceId } = seed();
   const id = book(model, resourceId, { offeredMinutes: 60 });
   const row = model.findById(id);
   assert.equal(row.startTime, '18:00');
   assert.equal(row.endTime, '20:00');
-  const next = model.createBooking({ resourceId, date: DAY, startTime: '20:00', endTime: '21:00', clientName: 'Paul' });
+  const next = model.createBooking({ resourceId, date: DAY, startTime: '20:00', endTime: '21:00', clientId: clientOf(db) });
   assert.equal(next.ok, true);
 });
 
 test('rule 9 — the refusals, the same from the preview and the commit', () => {
-  const { model, resourceId } = seed();
+  const { db, model, resourceId } = seed();
   for (const bad of [-15, 'abc', 7.5, { n: 1 }]) {
     assert.equal(model.priceBooking(draft(resourceId, { offeredMinutes: bad })).error, 'Temps offert invalide : par tranche de 15 min.');
   }
   assert.equal(model.priceBooking(draft(resourceId, { offeredMinutes: 135 })).error, 'Le temps offert dépasse la durée réservée.');
   assert.equal(model.priceBooking(draft(resourceId, { propertyId: 2, offeredMinutes: 75 })).error, 'Le temps offert dépasse la durée réservée.');
-  const refused = model.createBooking({ resourceId, date: DAY, startTime: '18:00', endTime: '20:00', clientName: 'X', offeredMinutes: 135 });
+  const refused = model.createBooking({ resourceId, date: DAY, startTime: '18:00', endTime: '20:00', clientId: clientOf(db), offeredMinutes: 135 });
   assert.equal(refused.status, 400);
 });
 

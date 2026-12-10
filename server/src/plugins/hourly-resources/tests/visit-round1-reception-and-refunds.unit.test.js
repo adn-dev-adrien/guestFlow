@@ -25,21 +25,10 @@ test('AV-1 — a paid beer offered with the confirmation opens a `lineLowered` r
   assert.equal(issued.length, 0);
 });
 
-test('AV-3 — the reception cannot ask the invoice nor type its billing address (403)', async () => {
+test('AV-3 — the reception cannot ask the invoice (403)', async () => {
   const id = f.book();
-  for (const body of [{ invoice: true }, { billing: { street: '1 rue', postcode: '07000', city: 'Privas' } }]) {
-    const out = await f.call('commit', { id, body, user: f.RECEPTION });
-    assert.deepEqual([out.code, out.body.code], [403, 'ADMIN_ONLY'], JSON.stringify(body));
-  }
-  assert.equal(f.row(id).billingStreet || null, null);
-});
-
-test('AV-4 — a commit refused on a stale version writes no billing address', async () => {
-  const id = f.book();
-  const first = (await f.call('commit', { id, body: { extras: [f.extra(f.beer, 1)] } })).body.visit;
-  const stale = await f.call('commit', { id, body: { version: first.document.version - 1, billing: { street: '9 rue', postcode: '07000', city: 'Privas' } } });
-  assert.equal(stale.code, 409);
-  assert.equal(f.row(id).billingStreet || null, null);
+  const out = await f.call('commit', { id, body: { invoice: true }, user: f.RECEPTION });
+  assert.deepEqual([out.code, out.body.code], [403, 'ADMIN_ONLY']);
 });
 
 test('AV-5, AV-7 — the reception reads whether an address is known, never the address, and no invoiceability; the administrator may withdraw a link on any day', async () => {
@@ -61,16 +50,6 @@ test('AV-2 — a client changed on the booking is the document\'s client too', a
   assert.equal(f.sales.findSale(visit.document.id).clientId, b);
 });
 
-test('AV-6 — a typed address that matches a client answers the reception « match » without the name', async () => {
-  f.db.prepare("INSERT INTO clients (firstName, lastName, email) VALUES ('Cleo', 'Trois', 'trois@example.test')").run();
-  const id = f.book();
-  const reception = (await f.call('quote', { id, body: { customer: { email: 'trois@example.test' } }, user: f.RECEPTION })).body;
-  assert.deepEqual(reception.document.client, { kind: 'match' });
-  const admin = (await f.call('quote', { id, body: { customer: { email: 'trois@example.test' } } })).body;
-  assert.equal(admin.document.client.kind, 'match');
-  assert.match(JSON.stringify(admin.document.client), /Trois/);
-});
-
 test('AV-10 — every line of the visit carries its own VAT rate', async () => {
   const id = f.book();
   const visit = (await f.call('quote', { id, body: { extras: [f.extra(f.beer, 1)] } })).body;
@@ -80,7 +59,7 @@ test('AV-10 — every line of the visit carries its own VAT rate', async () => {
 
 test('AV-8 — an invoiced visit serves `newSale.client`, the document\'s client the counter dialog opens on', async () => {
   const id = f.book();
-  const out = (await f.call('commit', { id, body: { extras: [f.extra(f.beer, 1)], payment: { tenders: f.card(5650) }, invoice: true, billing: { street: '1 rue', postcode: '07000', city: 'Privas' } } })).body;
+  const out = (await f.call('commit', { id, body: { extras: [f.extra(f.beer, 1)], payment: { tenders: f.card(5650) }, invoice: true } })).body;
   assert.equal(out.invoice.ok, true, JSON.stringify(out.invoice));
   assert.deepEqual(out.visit.newSale, { client: out.visit.document.client });
   assert.equal(out.visit.invoiceable.code, 'BOOKING_INVOICED');

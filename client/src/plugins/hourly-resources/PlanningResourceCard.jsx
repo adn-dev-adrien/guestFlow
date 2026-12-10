@@ -145,7 +145,6 @@ function BookingCard({ booking, openable, reload }) {
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mb: 0.5 }}>
             <PersonIcon sx={{ fontSize: 16, color: 'text.secondary', flexShrink: 0 }} />
             <Typography variant="body1" sx={{ fontWeight: 600 }}>{booking.displayName}</Typography>
-            {booking.clientPhone && <Typography variant="body2" color="text.secondary">· {booking.clientPhone}</Typography>}
           </Box>
           {(booking.badges || []).length > 0 && (
             <Box sx={{ display: 'flex', gap: 0.5, flexWrap: 'wrap', mb: 0.5 }}>

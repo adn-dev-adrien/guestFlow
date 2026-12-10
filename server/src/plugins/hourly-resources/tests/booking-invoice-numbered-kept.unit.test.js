@@ -62,14 +62,14 @@ if (requirePlugins(['online-payment'])) {
 
   test('rule 41 — a registered client goes to Qonto with his record\'s address', async () => {
     const { model, resourceId, db } = seed();
-    const clientId = Number(db.prepare("INSERT INTO clients (firstName, lastName, streetNumber, street, postalCode, city) VALUES ('Ana', 'Lune', '3', 'rue des Lilas', '07000', 'Privas')").run().lastInsertRowid);
+    const clientId = Number(db.prepare("INSERT INTO clients (firstName, lastName, email, streetNumber, street, postalCode, city) VALUES ('Ana', 'Lune', 'ana.lune@example.test', '3', 'rue des Lilas', '07000', 'Privas')").run().lastInsertRowid);
     let asked = null;
     const invoicing = createInvoicing({
       bookings: () => model,
       issuers: () => ({ isReady: () => true, async issue(r) { asked = r; return { invoiceId: 'i', number: 'F-1', clientId: 'c', markedPaid: true }; }, async findCardBatch() { return null; } }),
       logger: quiet,
     });
-    const id = book(model, resourceId, { clientId, clientName: null, billing: { street: 'ailleurs', postcode: '75001', city: 'Paris' } });
+    const id = book(model, resourceId, { clientId });
     model.recordPayment(id, { tenders: [{ method: 'cheque', amountCents: 12000 }], paidAt: DAY });
     assert.equal((await invoicing.issue(id)).ok, true);
     assert.deepEqual(

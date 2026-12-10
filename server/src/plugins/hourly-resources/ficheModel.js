@@ -34,16 +34,28 @@ function createFicheModel({
 
   const resourceNameOf = (row) => (db.prepare('SELECT name FROM resources WHERE id = ?').get(row.resourceId) || {}).name || 'Ressource';
 
+  // specs/resources/outside-booking-client-record.md rule 6 — where the session came from, as the card's badge says it: the site, « Mon bain », the guest app; nothing for a session typed on the fiche.
+  const ORIGIN_LABELS = Object.freeze({ site: 'Site internet', 'mon-bain': 'Mon bain', 'guest-app': 'Appli du séjour' });
+  function originLabelOf(row) {
+    const booked = db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'resource_session_orders'").get()
+      && db.prepare("SELECT 1 FROM resource_session_orders WHERE bookingId = ? AND state = 'booked'").get(row.id);
+    if (booked) return ORIGIN_LABELS.site;
+    const accepted = termsModel().findAcceptanceBySubject({ activity: 'resource', subjectType: 'outsideBooking', subjectRef: String(row.id) });
+    return (accepted && ORIGIN_LABELS[accepted.channel]) || null;
+  }
+
   function clientOf(row, document) {
-    const stored = row.clientId ? db.prepare('SELECT id, firstName, lastName, email, phone FROM clients WHERE id = ?').get(row.clientId) : null;
+    const stored = row.clientId ? db.prepare('SELECT id, firstName, lastName, email, phone, emailLanguage FROM clients WHERE id = ?').get(row.clientId) : null;
     const linked = document && document.document.client && document.document.client.id && document.document.client.kind !== 'passage' ? document.document.client : null;
-    const clientRow = stored || (linked ? db.prepare('SELECT id, firstName, lastName, email, phone FROM clients WHERE id = ?').get(linked.id) : null);
+    const clientRow = stored || (linked ? db.prepare('SELECT id, firstName, lastName, email, phone, emailLanguage FROM clients WHERE id = ?').get(linked.id) : null);
     const name = clientRow ? `${clientRow.firstName || ''} ${clientRow.lastName || ''}`.trim() : '';
     return {
-      name: name || row.clientName || (document && document.document.customerName) || 'Client',
-      email: (document && document.document.customerEmail) || (clientRow && clientRow.email) || null,
-      phone: row.clientPhone || (clientRow && clientRow.phone) || null,
+      name: name || (document && document.document.customerName) || 'Client',
+      email: (clientRow && clientRow.email) || (document && document.document.customerEmail) || null,
+      phone: (clientRow && clientRow.phone) || null,
       clientId: clientRow ? clientRow.id : null,
+      language: clientRow && clientRow.emailLanguage === 'en' ? 'en' : 'fr',
+      originLabel: originLabelOf(row),
     };
   }
 

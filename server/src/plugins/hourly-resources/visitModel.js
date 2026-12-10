@@ -245,13 +245,9 @@ function createVisitModel({
     });
   }
 
-  // Rule 8 — the client of the visit: the booking's registered client, else the typed e-mail (exact match) or « Passage »; the typed name kept for the receipt.
-  function customerOf(row, draft = {}) {
-    const typed = draft.customer && typeof draft.customer === 'object' ? draft.customer : {};
-    if (row.clientId) return { clientId: row.clientId, email: typed.email };
-    return {
-      name: row.clientName || typed.name || '', email: typed.email, registerAsClient: typed.registerAsClient === true,
-    };
+  // Rule 8 — the client of the visit is the booking's client record (specs/resources/outside-booking-client-record.md rules 1, 20): nothing typed at the SAS.
+  function customerOf(row) {
+    return { clientId: row.clientId };
   }
 
   // Rule 5 — the day window of the stay SAS: D 00:00 → D+1 04:00 (Europe/Paris), through the core's clock.
@@ -276,10 +272,10 @@ function createVisitModel({
   }
 
   // Rules 39-42 — the link block, read from the server: on the document once it exists, else what minting would answer.
-  function linkOf(row, document, draft) {
+  function linkOf(row, document) {
     const saleId = saleIdOf(row);
     if (saleId) return links().linkOf(saleId, { now: now() });
-    const email = (draft && draft.customer && draft.customer.email) || (row.clientId ? (db.prepare('SELECT email FROM clients WHERE id = ?').get(row.clientId) || {}).email : '');
+    const email = row.clientId ? (db.prepare('SELECT email FROM clients WHERE id = ?').get(row.clientId) || {}).email : '';
     return links().draftLinkOf({ remainingCents: document ? document.totals.remainingCents : 0, email });
   }
 
@@ -330,7 +326,7 @@ function createVisitModel({
       lines: extrasOf(draft),
       fulfilments: [...(session.line ? [session.line] : []), ...(equipmentLine ? [equipmentLine] : [])],
       paidElsewhere: legacySession(row),
-      customer: saleId ? undefined : customerOf(row, draft || {}),
+      customer: saleId ? undefined : customerOf(row),
     });
     return { saleId, session, quoted };
   }
@@ -422,7 +418,7 @@ function createVisitModel({
       totals,
       vatByRate: document.vatByRate,
       suggestions: suggestionsOf(row),
-      paymentLink: linkOf(row, document, draft),
+      paymentLink: linkOf(row, document),
       window: windowOf(row),
       invoice: row.qontoInvoiceId ? { number: row.invoiceNumber || null, cancelled: Boolean(row.invoiceCancelledAt) } : null,
       // Whether an invoice can be made now (invoicing rule 2): the server's answer, never guessed by the screen.
@@ -470,7 +466,7 @@ function createVisitModel({
     if (session.refusal) return stop(session.refusal);
     const equipmentLine = pendingEquipment(row, null);
     const sold = core().sell({
-      fulfilments: [session.line, ...(equipmentLine ? [equipmentLine] : [])], customer: customerOf(row, draft), originRef: originRefOf(row.id), source: buckets.SOURCES.seance,
+      fulfilments: [session.line, ...(equipmentLine ? [equipmentLine] : [])], customer: customerOf(row), originRef: originRefOf(row.id), source: buckets.SOURCES.seance,
     }, { actor, now: now() });
     if (sold.status !== 200) return stop(fromCore(sold));
     setSaleRef(row, sold.document.document.id);
@@ -534,7 +530,7 @@ function createVisitModel({
         const sold = core().sell({
           saleId: target || undefined,
           paidElsewhere: legacySession(row),
-          customer: target ? undefined : customerOf(row, body),
+          customer: target ? undefined : customerOf(row),
           originRef: originRefOf(row.id),
           ...request,
         }, { actor, now: now() });
@@ -621,7 +617,7 @@ function createVisitModel({
     const refusals = [];
     if (saleId || selling) {
       const quoted = core().quote({
-        saleId: saleId || undefined, lines: inputs.options, fulfilments: inputs.missing, paidElsewhere: legacySession(row), customer: saleId ? undefined : customerOf(row, {}),
+        saleId: saleId || undefined, lines: inputs.options, fulfilments: inputs.missing, paidElsewhere: legacySession(row), customer: saleId ? undefined : customerOf(row),
       });
       if (quoted.status !== 200) return { status: quoted.status, body: quoted.body };
       refusals.push(...quoted.refusals.map((r) => ({ field: r.articleRef, code: r.code, error: r.message })));
@@ -651,7 +647,7 @@ function createVisitModel({
       collect: {
         sessionCents: remainingOf('seance'), arrivalCents: remainingOf('arrival'), endCents: remainingOf('end'), totalCents: remainingOf('seance') + remainingOf('arrival') + remainingOf('end'),
       },
-      paymentLink: linkOf(row, document, null),
+      paymentLink: linkOf(row, document),
       invoice: row.qontoInvoiceId ? { number: row.invoiceNumber || null, cancelled: Boolean(row.invoiceCancelledAt) } : null,
       history: reception || !document ? [] : (document.history || []),
     };
@@ -682,7 +678,7 @@ function createVisitModel({
           lines: inputs.options,
           fulfilments: inputs.missing,
           paidElsewhere: legacySession(row),
-          customer: saleId ? undefined : customerOf(row, {}),
+          customer: saleId ? undefined : customerOf(row),
           originRef: originRefOf(row.id),
           source: buckets.SOURCES.end,
         }, { actor, now: now() });
@@ -1003,7 +999,7 @@ function createVisitModel({
         saleId: saleId || undefined,
         lines: [{ articleRef: option.articleRef, quantity: option.quantity, offered: option.offered }],
         paidElsewhere: legacySession(row),
-        customer: saleId ? undefined : customerOf(row, {}),
+        customer: saleId ? undefined : customerOf(row),
         originRef: originRefOf(row.id),
         source: momentSource,
       }, { actor, now: now() });
@@ -1083,7 +1079,7 @@ function createVisitModel({
         lines,
         fulfilments,
         paidElsewhere: saleId ? undefined : legacySession(fresh),
-        customer: saleId ? undefined : customerOf(fresh, {}),
+        customer: saleId ? undefined : customerOf(fresh),
         originRef: originRefOf(row.id),
         source: buckets.SOURCES.end,
       }, { actor, now: now() });

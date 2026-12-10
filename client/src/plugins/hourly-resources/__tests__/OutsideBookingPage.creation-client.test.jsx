@@ -1,6 +1,6 @@
 // specs/resources/outside-booking-fiche-page.md rules 22-23, 26 — the fiche of a booking to create looks like the reservation fiche: the « Options » card is there and what is switched on is
 // written through the sale route right after the booking (one save); a refusal of the sale keeps the created booking open with the reason. « Nouveau client » and the chip of a registered
-// client open the reservation fiche's client dialog; a visitor without a record keeps its typed name and prefills the dialog.
+// client open the reservation fiche's client dialog (the visitor of before is gone: specs/resources/outside-booking-client-record.md rule 5).
 import React from 'react';
 import { vi } from 'vitest';
 import { screen, waitFor, fireEvent } from '@testing-library/react';
@@ -39,6 +39,7 @@ async function fillAndSave() {
   fireEvent.click(screen.getByRole('button', { name: 'Nouveau client' }));
   fireEvent.change(await screen.findByLabelText(/^Nom/), { target: { value: 'Test' } });
   fireEvent.change(screen.getByLabelText(/^Prénom/), { target: { value: 'Visiteur' } });
+  fireEvent.change(screen.getByLabelText(/^Email \*/), { target: { value: 'visiteur@example.test' } });
   apiMock.createClient.mockResolvedValue({ id: 41, firstName: 'Visiteur', lastName: 'Test' });
   fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
   await waitFor(() => expect(screen.queryByLabelText(/^Prénom/)).toBeNull(), { timeout: 4000 });
@@ -73,16 +74,6 @@ test('rule 8 — a sale refusal keeps the created booking open at /passages/<id>
   await fillAndSave();
   expect(await screen.findByText(/Séance créée, mais option inconnue pour cette ressource\./, {}, { timeout: 4000 })).toBeInTheDocument();
   expect(screen.getByText('Modifier la séance')).toBeInTheDocument();
-});
-
-test('rule 23 — a visitor without a record shows its typed name; « Nouveau client » opens the client dialog prefilled from it', async () => {
-  renderFiche(OutsideBookingPage, `/passages/12?from=${encodeURIComponent(FROM)}`);
-  await screen.findByText('Modifier la séance', {}, { timeout: 5000 });
-  expect(screen.getAllByText('Claire Martin').length).toBeGreaterThan(0);
-  fireEvent.click(screen.getByRole('button', { name: 'Nouveau client' }));
-  expect(await screen.findByLabelText(/^Prénom/)).toHaveValue('Claire');
-  expect(screen.getByLabelText(/^Nom/)).toHaveValue('Martin');
-  expect(screen.getByLabelText(/^Téléphone/)).toHaveValue('0600000000');
 });
 
 test('rule 23 — the chip of a registered client opens the client dialog (no trip to the Clients page)', async () => {

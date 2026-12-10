@@ -60,7 +60,7 @@ test('B5-2 — the booking-only request names the booking group: what the issuer
       async invoiceStatus() { return 'paid'; },
     };
     const invoicing = createInvoicing({ bookings: () => model, issuers: () => issuer, logger: { error() {}, warn() {} } });
-    const id = book(model, resourceId, { offeredMinutes: 30, billing: { street: '3 rue des Lilas', postcode: '07000', city: 'Privas' } });
+    const id = book(model, resourceId, { offeredMinutes: 30 });
     model.recordPayment(id, { tenders: card(9500), paidAt: `${Y}-11-09` });
     assert.equal((await invoicing.issue(id)).ok, true);
     assert.ok(request.items.every((item) => item.vatGroup === `booking:session|${vatRate}`));

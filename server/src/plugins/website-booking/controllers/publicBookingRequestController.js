@@ -303,7 +303,7 @@ function create(req, res) {
         firstName: g.value.firstName, lastName: g.value.lastName,
         email: g.value.email, phone: g.value.phone,
         emailLanguage: lang,
-      });
+      }, { source: { type: 'label', label: 'Demande de réservation sur le site' } });
       createdClientId = client.id;
     } else {
       identityNote = submittedIdentityNote(client, g.value, langWasStated ? lang : null);

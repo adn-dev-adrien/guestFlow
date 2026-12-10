@@ -97,13 +97,12 @@ async function baselines(app, admin, active) {
     ['PUT', url.option, option],
     ['POST', '/api/resources', { name: 'Velo', quantity: 1, price: 5, priceType: 'per_stay', propertyIds: [s.property], propertyPricing: {}, note: 'Note', emailBookedText: '', emailBookedTextEn: '', openTime: '08:00', closeTime: '22:00', openDays: '[0,1,2]', hourlyEveningStart: null }],
     ['PUT', url.resource, resource],
-    ['POST', '/api/resource-bookings', (n) => ({ resourceId: s.resource, date: bookingDays(n), startTime: '10:00', endTime: '11:00', propertyId: String(s.property), notes: 'Note', paid: false, clientId: s.client, clientName: null, clientPhone: null, displayedTotal: 30 }), hourly],
-    ['POST', '/api/resource-bookings', (n) => ({ resourceId: s.resource, date: bookingDays(n), startTime: '12:00', endTime: '13:00', propertyId: null, notes: 'Note', paid: true, clientId: null, clientName: 'Marie', clientPhone: '0600000000' }), hourly],
+    ['POST', '/api/resource-bookings', (n) => ({ resourceId: s.resource, date: bookingDays(n), startTime: '10:00', endTime: '11:00', propertyId: String(s.property), notes: 'Note', paid: false, clientId: s.client, displayedTotal: 30 }), hourly],
     ['POST', '/api/resource-bookings/preview', { resourceId: s.resource, bookingId: s.booking, date: dayAt(80), startTime: '10:00', endTime: '11:00', propertyId: String(s.property) }, hourly],
-    ['PUT', `/api/resource-bookings/${s.booking}`, { date: dayAt(80), startTime: '10:00', endTime: '11:00', propertyId: String(s.property), notes: 'Note', paid: false, clientId: s.client, clientName: null, clientPhone: null, displayedTotal: 30, reservationId: null }, hourly],
+    ['PUT', `/api/resource-bookings/${s.booking}`, { date: dayAt(80), startTime: '10:00', endTime: '11:00', propertyId: String(s.property), notes: 'Note', paid: false, clientId: s.client, displayedTotal: 30, reservationId: null }, hourly],
     ['POST', `/api/resource-bookings/${s.booking}/payment`, { tenders: [{ method: 'card', amountCents: 3000, internal: false }], paidAt: dayAt(0) }, hourly],
     // specs/resources/resource-booking-pricing-and-invoicing.md §4.3 — no Qonto here: the invoice stops at « not connected ».
-    ['POST', `/api/resource-bookings/${s.booking}/invoice`, { billing: { street: '1 rue', postcode: '07000', city: 'Privas' } }, { ...hourly, ok: [409] }],
+    ['POST', `/api/resource-bookings/${s.booking}/invoice`, {}, { ...hourly, ok: [409] }],
     ['POST', `/api/resource-bookings/${s.booking}/invoice/attach`, { transactionId: 'tx-1' }, { ...hourly, ok: [400] }],
     // specs/accounting/online-sale-invoices.md rules 26-27 — no invoice here: the mail stops at « pas de facture ».
     ['POST', `/api/resource-bookings/${s.booking}/invoice/mail/preview`, { to: 'client@example.test', lang: 'fr' }, { ...hourly, ok: [404] }],
