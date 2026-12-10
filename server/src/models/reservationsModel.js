@@ -1829,7 +1829,7 @@ function createReservationsModel(database, { arrivalComplementEngine = null } = 
       const taxPlatform = String(reservation.platform || 'direct').toLowerCase();
       const weCollectAtArrival = isNamedChannel(taxPlatform)
         && Number(reservation.touristTaxTotal || 0) > 0
-        && !isPlatformCollectingTouristTax(database, reservation.propertyId, taxPlatform);
+        && !isPlatformCollectingTouristTax(database, reservation.propertyId, taxPlatform, reservation.touristTaxModeSnapshot);
       // specs/tourist-tax/platform-added-guests-tourist-tax.md rule 15 — a reversing platform's added guests pay
       // their share here; every surface that itemises the complement reads this one figure.
       reservation.touristTaxInComplementAmount = (

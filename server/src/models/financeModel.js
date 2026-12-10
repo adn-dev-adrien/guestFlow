@@ -3,7 +3,9 @@
 
 const { addDays } = require('../utils/dateDays');
 const { todayIso: localTodayIso } = require('../utils/localDate');
-const { isTouristTaxDeclarable, isTouristTaxFrozen } = require('../utils/touristTaxFreeze');
+const {
+  isTouristTaxDeclarable, isTouristTaxFrozen, TAX_ON_ARRIVAL_SQL, WE_REMIT_SQL, taxOnArrivalSql, weRemitSql,
+} = require('../utils/touristTaxFreeze');
 const { isCheckoutDone } = require('../utils/endOfStayCheckout');
 const {
   scopeSql: refundScopeSql, refundsTotalSql, refundLinesTotalSql,
@@ -107,48 +109,6 @@ const attributionDateSql = ({ withPlan }) => `(
   END
 )`;
 
-// specs/tourist-tax/tourist-tax-on-solde.md — SQL predicate: is a reservation's tourist tax COLLECTED ON ARRIVAL
-// (→ it rides on the complement, paid at check-in) rather than on the solde? True when the operator
-// forced it to the complement (`touristTaxInComplement = 1`) OR the GLOBAL platform mode is « we collect
-// at arrival » (`collectsTouristTax = 0` on a non-direct platform — matches the engine's
-// `isTouristTaxCollectedOnArrival = !collectsFromGuest && platform != 'direct'`). Else the tax is on the
-// solde. Referenced inside the getTouristTaxExtraction query (aliased `r` for the reservations table).
-const TAX_ON_ARRIVAL_SQL = `(
-  r.touristTaxInComplement = 1
-  OR EXISTS (
-    SELECT 1 FROM platforms pl
-    WHERE lower(pl.name) = lower(r.platform) AND pl.collectsTouristTax = 0
-  )
-  OR EXISTS (
-    SELECT 1 FROM ical_sources s JOIN platforms pl ON lower(pl.name) = lower(s.platformLabel)
-    WHERE (lower(s.platformKey) = lower(r.platform) OR lower(s.platformLabel) = lower(r.platform))
-      AND pl.collectsTouristTax = 0
-  )
-)`;
-
-// specs/tourist-tax/per-platform-tourist-tax-three-way.md — the « Taxe de séjour » page lists every stay WE must remit
-// to the commune: direct, "platform collects then reverses it to us" (case 1), and "we collect at arrival"
-// (case 3) — i.e. everything whose GLOBAL platform mode has touristTaxRemittedByPlatform = 0. Only "platform
-// collects + remits to the commune itself" (case 2) is excluded. Manual reservations store the concatenated
-// label (= platforms.name) → direct match; iCal imports store the hyphenated platformKey → bridge to the
-// canonical label via any ical_sources row, then read the global mode (the key→label map is platform-wide).
-// specs/tourist-tax/tourist-tax-report-v2.md rule 6 — its negation is the set of stays a platform remits itself.
-// Rule 35 — `direct` in any case, and an empty or NULL platform (the app's « direct », migration
-// platform-empty-to-direct), are ours: never « reversée par Direct », never in neither list.
-const WE_REMIT_SQL = `(
-  lower(COALESCE(NULLIF(TRIM(r.platform), ''), 'direct')) = 'direct'
-  OR EXISTS (
-    SELECT 1 FROM platforms pl
-    WHERE lower(pl.name) = lower(r.platform)
-      AND pl.touristTaxRemittedByPlatform = 0
-  )
-  OR EXISTS (
-    SELECT 1 FROM ical_sources s
-    JOIN platforms pl ON lower(pl.name) = lower(s.platformLabel)
-    WHERE (lower(s.platformKey) = lower(r.platform) OR lower(s.platformLabel) = lower(r.platform))
-      AND pl.touristTaxRemittedByPlatform = 0
-  )
-)`;
 function todayIso() {
   return localTodayIso();
 }
@@ -218,6 +178,9 @@ function htAmount(r, ttcPortion, vatRate) {
 const TAX_FACTS_CHUNK = 500;
 
 function createFinanceModel(database) {
+  // D-L2-9 — the snapshot of the mode a stay was collected under comes first on a database that has the column.
+  const WE_REMIT = weRemitSql(database);
+  const TAX_ON_ARRIVAL = taxOnArrivalSql(database);
   const hasReservationColumn = (name) => {
     try { return database.prepare('PRAGMA table_info(reservations)').all().some((c) => c.name === name); }
     catch { return false; }
@@ -309,7 +272,7 @@ function createFinanceModel(database) {
   // Platform-added-guests-tourist-tax rule 3 (amended 2026-12-09) — a stay a platform remits itself still owes the tax of the guests added since, collected in the complement:
   // once collected, the stay joins the declaration for that addition alone (the platform's own part is not ours).
   const REMITTED_ADDED_SQL = hasAddedGuestsTax
-    ? `(NOT ${WE_REMIT_SQL} AND COALESCE(r.touristTaxAddedGuestsAmount, 0) > 0 AND r.complementPaid = 1)`
+    ? `(NOT ${WE_REMIT} AND COALESCE(r.touristTaxAddedGuestsAmount, 0) > 0 AND r.complementPaid = 1)`
     : '(0)';
   const remittedAddedOnly = (stored) => hasAddedGuestsTax && Number(stored.touristTaxAddedGuestsAmount || 0) > 0
     && Number(stored.complementPaid || 0) === 1 && remittedByPlatform(stored.id);
@@ -317,7 +280,7 @@ function createFinanceModel(database) {
   // without the platform tables has no platform to remit anything: the stay is ours.
   const remittedByPlatform = (id) => {
     try {
-      return Boolean(database.prepare(`SELECT NOT ${WE_REMIT_SQL} AS theirs FROM reservations r WHERE r.id = ?`).get(id).theirs);
+      return Boolean(database.prepare(`SELECT NOT ${WE_REMIT} AS theirs FROM reservations r WHERE r.id = ?`).get(id).theirs);
     } catch { return false; }
   };
   // specs/tourist-tax/tourist-tax-declared-checkbox.md rule 10 — the same « frozen at 0 € » reading as the extraction (D-HC10).
@@ -453,7 +416,7 @@ function createFinanceModel(database) {
       if (ids.length) {
         const tableExists = (name) => database.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(name) != null;
         const onArrival = tableExists('platforms') && tableExists('ical_sources') && hasReservationColumn('touristTaxInComplement')
-          ? TAX_ON_ARRIVAL_SQL
+          ? TAX_ON_ARRIVAL
           : (hasReservationColumn('touristTaxInComplement') ? '(r.touristTaxInComplement = 1)' : '(0)');
         const plan = tableExists('reservation_installments')
           ? '(EXISTS (SELECT 1 FROM reservation_installments i WHERE i.reservationId = r.id))'
@@ -1133,7 +1096,7 @@ function createFinanceModel(database) {
           CASE
             WHEN ${HAS_PLAN_SQL} THEN DATE(r.endDate, '-1 day')
             WHEN ${REMITTED_ADDED_SQL} THEN MAX(DATE(r.endDate, '-1 day'), COALESCE(DATE(r.complementPaidDate), DATE(r.endDate, '-1 day')))
-            WHEN NOT ${TAX_ON_ARRIVAL_SQL} THEN MAX(DATE(r.endDate, '-1 day'), COALESCE(DATE(r.balancePaidDate), DATE(r.endDate, '-1 day')))
+            WHEN NOT ${TAX_ON_ARRIVAL} THEN MAX(DATE(r.endDate, '-1 day'), COALESCE(DATE(r.balancePaidDate), DATE(r.endDate, '-1 day')))
             ELSE MAX(DATE(r.endDate, '-1 day'), COALESCE(DATE(r.complementPaidDate), DATE(r.endDate, '-1 day')))
           END as declarationDay,
           MAX(DATE(r.endDate, '-1 day'), COALESCE(DATE(r.complementPaidDate), DATE(r.endDate, '-1 day'))) as addedGuestsDeclarationDay
@@ -1160,15 +1123,15 @@ function createFinanceModel(database) {
               AND DATE(r.endDate, '-1 day') >= ?
               AND DATE(r.endDate, '-1 day') < ? )
             OR
-            ( NOT ${HAS_PLAN_SQL} AND NOT ${TAX_ON_ARRIVAL_SQL} AND NOT ${REMITTED_ADDED_SQL} AND r.balancePaid = 1
+            ( NOT ${HAS_PLAN_SQL} AND NOT ${TAX_ON_ARRIVAL} AND NOT ${REMITTED_ADDED_SQL} AND r.balancePaid = 1
               AND MAX(DATE(r.endDate, '-1 day'), COALESCE(DATE(r.balancePaidDate), DATE(r.endDate, '-1 day'))) >= ?
               AND MAX(DATE(r.endDate, '-1 day'), COALESCE(DATE(r.balancePaidDate), DATE(r.endDate, '-1 day'))) < ? )
             OR
-            ( NOT ${HAS_PLAN_SQL} AND (${TAX_ON_ARRIVAL_SQL} OR ${REMITTED_ADDED_SQL}) AND r.complementPaid = 1
+            ( NOT ${HAS_PLAN_SQL} AND (${TAX_ON_ARRIVAL} OR ${REMITTED_ADDED_SQL}) AND r.complementPaid = 1
               AND MAX(DATE(r.endDate, '-1 day'), COALESCE(DATE(r.complementPaidDate), DATE(r.endDate, '-1 day'))) >= ?
               AND MAX(DATE(r.endDate, '-1 day'), COALESCE(DATE(r.complementPaidDate), DATE(r.endDate, '-1 day'))) < ? )
           )
-          AND (${WE_REMIT_SQL} OR ${REMITTED_ADDED_SQL})
+          AND (${WE_REMIT} OR ${REMITTED_ADDED_SQL})
         ORDER BY p.name, r.startDate, c.lastName, c.firstName
       `).all(start, endExclusive, start, endExclusive, start, endExclusive);
 
@@ -1198,7 +1161,7 @@ function createFinanceModel(database) {
           AND r.touristTaxDeclaredRow IS NOT NULL
           AND r.complementPaid = 1
           AND COALESCE(r.touristTaxAddedGuestsAmount, 0) = 0
-          AND ${WE_REMIT_SQL}
+          AND ${WE_REMIT}
           AND MAX(DATE(r.endDate, '-1 day'), COALESCE(DATE(r.complementPaidDate), DATE(r.endDate, '-1 day'))) >= ?
           AND MAX(DATE(r.endDate, '-1 day'), COALESCE(DATE(r.complementPaidDate), DATE(r.endDate, '-1 day'))) < ?
         ORDER BY p.name, r.startDate, c.lastName, c.firstName
@@ -1535,6 +1498,6 @@ const defaultModel = createFinanceModel(db);
 defaultModel.buildModel = createFinanceModel;
 // Shared with the dashboard model (specs/accounting/finance-dashboard-redesign.md §4.1), which composes this one
 // and must never re-derive a stay's revenue or nights on its own.
-defaultModel.helpers = { totalSejour, nightsBetween, getFiscalYearEndMonth, htAmount, todayIso, TAX_ON_ARRIVAL_SQL, WE_REMIT_SQL };
+defaultModel.helpers = { totalSejour, nightsBetween, getFiscalYearEndMonth, htAmount, todayIso, TAX_ON_ARRIVAL_SQL, WE_REMIT_SQL, taxOnArrivalSql, weRemitSql };
 
 module.exports = defaultModel;

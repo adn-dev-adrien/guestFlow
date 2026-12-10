@@ -87,7 +87,7 @@ function createDataChecksModel(database, finance) {
       if (round2(Number(stay.touristTaxTotal || 0)) !== 0) continue;
       const platform = String(stay.platform || 'direct').toLowerCase();
       if (isPlatformStay(stay) && isTouristTaxFrozen(database, stay)) continue;
-      if (!isTouristTaxRemittedByOwner(database, stay.propertyId, platform)) continue;
+      if (!isTouristTaxRemittedByOwner(database, stay.propertyId, platform, stay.touristTaxModeSnapshot)) continue;
       const quote = quoteStoredReservation(database, stay, { freezeTouristTax: false });
       if (!quote || quote.error || !quote.touristTaxRemittedByOwner) continue;
       const expected = round2(Number(quote.touristTaxTotal || 0));

@@ -12,7 +12,7 @@ const { resolveTaxPeriod, periodChoices } = require('../utils/touristTaxPeriod')
 const { touristTaxSplitOf } = require('../utils/staySeams');
 const { buildTouristTaxReport, ourStayRow, platformStayRow, splitRows, DECLARATION_FILTERS } = require('../utils/touristTaxReport');
 
-const { WE_REMIT_SQL, TAX_ON_ARRIVAL_SQL, todayIso, nightsBetween } = financeModel.helpers;
+const { taxOnArrivalSql, weRemitSql, todayIso, nightsBetween } = financeModel.helpers;
 
 const MESSAGES = {
   unknownProperty: 'Logement inconnu.',
@@ -102,7 +102,7 @@ function createTouristTaxReportModel(database, finance) {
       JOIN properties p ON p.id = r.propertyId
       JOIN clients c ON c.id = r.clientId
       WHERE r.kind = 'reservation'
-        AND NOT ${WE_REMIT_SQL}
+        AND NOT ${weRemitSql(database)}
         AND DATE(r.endDate, '-1 day') >= ?
         AND DATE(r.endDate, '-1 day') < ?
     `).all(start, endExclusive);
@@ -150,11 +150,11 @@ function createTouristTaxReportModel(database, finance) {
       JOIN properties p ON p.id = r.propertyId
       JOIN clients c ON c.id = r.clientId
       WHERE r.kind = 'reservation'
-        AND ${WE_REMIT_SQL}
+        AND ${weRemitSql(database)}
         AND ${PLATFORM_COLLECTS_SQL}
         -- Rule 50 (D-HC21) — a tax WE collected at arrival (the fiche's « en complément », or the platform's mode)
         -- never went through the platform: the stay stays hidden. The tax page's own at-arrival reading.
-        AND NOT ${TAX_ON_ARRIVAL_SQL}
+        AND NOT ${taxOnArrivalSql(database)}
         AND DATE(r.endDate, '-1 day') >= ?
         AND DATE(r.endDate, '-1 day') < ?
     `).all(start, endExclusive);

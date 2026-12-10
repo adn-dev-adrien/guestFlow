@@ -100,7 +100,7 @@ const ADAPTERS = {
       };
       if (scope.platform) {
         const { resolveGlobalPlatformTaxRow } = require('../pricingInputModel');
-        const row = resolveGlobalPlatformTaxRow(db, scope.platform);
+        const row = require('../../utils/platformTaxMode').modeRowOfSnapshot(scope.touristTaxModeSnapshot) || resolveGlobalPlatformTaxRow(db, scope.platform);
         values.collector = {
           chargedByPlatform: platformCollectsTouristTax(scope.platform, row),
           remittedByOwner: touristTaxRemittedByOwner(scope.platform, row),

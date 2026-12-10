@@ -35,7 +35,7 @@ function withoutStoredLines(summary) {
 const VOLATILE = new Set(['createdAt', 'updatedAt', 'cancelledAt', 'vatRegime', 'vatPeriodId', 'showHt',
   'platformPenaltyAmount', 'supersededAt', 'supersededByReservationId', 'supersededReason',
   'platformPaidAdults', 'platformPaidOccupants', 'touristTaxAddedGuestsAmount', 'touristTaxAddedGuestsAdults',
-  'touristTaxAddedGuestsDeclaredAt', 'touristTaxDeclaredWithAddedAmount', 'touristTaxDeclaredRow',
+  'touristTaxAddedGuestsDeclaredAt', 'touristTaxDeclaredWithAddedAmount', 'touristTaxDeclaredRow', 'touristTaxModeSnapshot',
   'complementPaidSplit', 'removedLineContribs', 'availableTtc', 'sharedBucketTtc',
   // Additive, no VAT, and `declarable` reads today (specs/tourist-tax/tourist-tax-declared-checkbox.md rule 8).
   'declarable', 'touristTaxInComplementLockedReason',

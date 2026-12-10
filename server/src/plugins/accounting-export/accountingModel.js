@@ -84,6 +84,10 @@ function createAccountingModel(database, { settings = createAccountSettings(data
   const addedGuestsTaxCol = hasReservationColumn('touristTaxAddedGuestsAmount')
     ? 'r.touristTaxAddedGuestsAmount'
     : '0 AS touristTaxAddedGuestsAmount';
+  // specs/tourist-tax/per-platform-tourist-tax-three-way.md rule 6 (D-L2-9) — the mode a platform stay's tax was collected under.
+  const taxModeCol = hasReservationColumn('touristTaxModeSnapshot')
+    ? 'r.touristTaxModeSnapshot'
+    : 'NULL AS touristTaxModeSnapshot';
   const platformGrossCol = hasReservationColumn('platformGrossAmount')
     ? 'r.platformGrossAmount'
     : 'NULL AS platformGrossAmount';
@@ -157,7 +161,7 @@ function createAccountingModel(database, { settings = createAccountSettings(data
   const taxContextOf = (row) => ({
     collectedOnArrival: String(row.platform || 'direct').toLowerCase() !== 'direct'
       && Number(row.touristTaxTotal || 0) > 0
-      && !isPlatformCollectingTouristTax(database, row.propertyId, row.platform),
+      && !isPlatformCollectingTouristTax(database, row.propertyId, row.platform, row.touristTaxModeSnapshot),
   });
 
   // specs/payments/payment-schedule-and-cancellation.md rule 55 — what the stay's paid acompte or solde credited per
@@ -212,7 +216,7 @@ function createAccountingModel(database, { settings = createAccountSettings(data
                  r.finalPrice, r.clientGrossAmount, r.platformCommissionAmount, r.acompteCommissionAmount,
                  r.totalPrice, r.touristTaxTotal,
                  r.touristTaxInComplement,
-                 ${addedGuestsTaxCol}, ${surchargeCol}, ${platformGrossCol}, ${bookedEntryCols}, ${readsSaleLinesCol},
+                 ${addedGuestsTaxCol}, ${taxModeCol}, ${surchargeCol}, ${platformGrossCol}, ${bookedEntryCols}, ${readsSaleLinesCol},
                  r.accommodationAcompteContribTtc, r.accommodationSoldeContribTtc,
                  r.touristTaxAcompteContribTtc, r.touristTaxSoldeContribTtc,
                  ${installmentCols},

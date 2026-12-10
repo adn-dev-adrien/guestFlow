@@ -1,7 +1,7 @@
 {
   "id": "accounting-export",
   "name": "Export comptable",
-  "version": "1.4.7",
+  "version": "1.4.8",
   "description": "Écritures, plan comptable et export pour le cabinet comptable.",
   "icon": "book",
   "surfaces": [
@@ -207,6 +207,12 @@
     ],
     "1.4.7": [
       "Paquet reconstruit ; rien ne change à l’usage.",
+      "Demande le SDK 2.48.0 de GuestFlow."
+    ],
+    "1.4.8": [
+      "Une taxe de séjour qui baisse après l’encaissement est reprise sur l’écriture suivante du séjour : le compte de taxe reste égal à la déclaration.",
+      "Un solde de plateforme déjà perçu garde la taxe qu’il a encaissée : un changement de voyageurs après le virement ne réécrit plus son écriture.",
+      "Un séjour déjà encaissé garde le mode de taxe de séjour de sa plateforme tel qu’il était à l’encaissement.",
       "Demande le SDK 2.48.0 de GuestFlow."
     ]
   }

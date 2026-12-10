@@ -2480,6 +2480,12 @@ db.prepare("UPDATE repair_amounts SET label = 'Plomb manquant' WHERE repairKey =
   // specs/tourist-tax/tourist-tax-declared-checkbox.md rule 26 (D-L2-8) — the row the tick told the commune (JSON: persons, nights, rate, amount, and the
   // gross tax of the stay at that moment), so a tax that changes afterwards never reads as declared. NULL: ticked before, read as it always was.
   if (!rcols.includes('touristTaxDeclaredRow')) db.exec('ALTER TABLE reservations ADD COLUMN touristTaxDeclaredRow TEXT');
+  // specs/tourist-tax/per-platform-tourist-tax-three-way.md rule 6 (D-L2-9) — the tourist-tax mode a platform stay's tax was collected under
+  // ('owner' | 'platform' | 'platform_reversed'), frozen the moment its solde or complement is marked paid, or its tax is frozen or declared: a platform's
+  // mode changed in Réglages applies to the stays not yet paid only. Stamped by the trigger below on every path; the backfill gives the stays already
+  // paid the platform's mode of today, so nothing declared today moves. A direct stay has none (its tax is always ours).
+  if (!rcols.includes('touristTaxModeSnapshot')) db.exec('ALTER TABLE reservations ADD COLUMN touristTaxModeSnapshot TEXT');
+  require('./utils/touristTaxModeSnapshot').runModeSnapshotMigration(db);
   // Rule 22 — stamped in the statement that flips complementPaid, whatever the payment path.
   db.exec(`
     CREATE TRIGGER IF NOT EXISTS reservations_clear_added_guests_declared

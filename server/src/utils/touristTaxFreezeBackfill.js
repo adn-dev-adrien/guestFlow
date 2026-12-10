@@ -18,7 +18,7 @@
  * columns, and only on rows where `touristTaxFrozenAt` is still NULL, so a re-run is a no-op.
  */
 
-const { TAX_ON_ARRIVAL_SQL, reconstructFrozenBase } = require('./touristTaxFreeze');
+const { taxOnArrivalSql, reconstructFrozenBase } = require('./touristTaxFreeze');
 
 function runTouristTaxFreezeBackfill(db, { frozenAt } = {}) {
   const stamp = frozenAt || new Date().toISOString().replace('T', ' ').slice(0, 19);
@@ -31,7 +31,7 @@ function runTouristTaxFreezeBackfill(db, { frozenAt } = {}) {
       r.touristTaxDeclaredAt,
       COALESCE(r.balancePaid, 0) AS balancePaid,
       COALESCE(r.complementPaid, 0) AS complementPaid,
-      ${TAX_ON_ARRIVAL_SQL} AS taxOnArrival,
+      ${taxOnArrivalSql(db)} AS taxOnArrival,
       MAX(0, CAST(JULIANDAY(r.endDate) - JULIANDAY(r.startDate) AS INTEGER)) AS nightsCount,
       COALESCE(p.touristTaxPercentage, 0) AS touristTaxPercentage,
       COALESCE(p.touristTaxDepartmentPercentage, 0) AS touristTaxDepartmentPercentage,

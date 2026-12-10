@@ -141,7 +141,7 @@ function storedReservationComponents(id, type, db = database) {
   let row = null;
   try {
     row = db.prepare(`
-      SELECT r.*, ${financeModel.helpers.TAX_ON_ARRIVAL_SQL} AS taxOnArrival
+      SELECT r.*, ${require('../utils/touristTaxFreeze').taxOnArrivalSql(db)} AS taxOnArrival
         FROM reservations r WHERE r.id = ? AND r.kind = 'reservation'`).get(id);
   } catch { row = null; }
   if (!row) return null;
@@ -168,7 +168,7 @@ function resolveInstallmentComponents(id, installment, plan, db = database) {
   let row = null;
   try {
     row = db.prepare(`
-      SELECT r.*, ${financeModel.helpers.TAX_ON_ARRIVAL_SQL} AS taxOnArrival
+      SELECT r.*, ${require('../utils/touristTaxFreeze').taxOnArrivalSql(db)} AS taxOnArrival
         FROM reservations r WHERE r.id = ? AND r.kind = 'reservation'`).get(id);
   } catch { row = null; }
   if (!row) return null;
