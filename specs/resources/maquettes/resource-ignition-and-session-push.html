@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bain nordique — notifications d'allumage et de début de séance</title>
+<meta name="claude:search" content="Résumé de spec pour deux notifications d'un bain nordique : l'heure d'allumage du feu et le début de séance. Un simulateur permet de saisir l'heure de séance, la montée en chauffe et le rappel de la veille pour voir les notifications sur un écran verrouillé. Des questions à choix génèrent un résumé à copier.">
+<meta name="color-scheme" content="light">
+<style>
+  :root{--fir:#2F5D46;--fir-d:#214131;--honey:#C99038;--paper:#F8F5EF;--white:#fff;--ink:#27251F;--muted:#6E6A5E;
+    --ok:#3E7D54;--warn:#8F6A1D;--err:#A8433A;--info:#31556E;--line:#E4DFD4;--r:14px}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+  main{max-width:880px;margin:0 auto;padding:20px 16px 80px}
+  h1{font-size:1.5rem;line-height:1.25;margin:.2em 0 .3em}
+  h2{font-size:1.1rem;margin:0 0 .6em}
+  .sub{color:var(--muted);margin:0 0 20px}
+  .card{background:var(--white);border:1px solid var(--line);border-radius:var(--r);padding:18px;margin:0 0 16px}
+  ul{margin:.2em 0;padding-left:1.2em} li{margin:.25em 0}
+  .grid{display:grid;gap:12px;grid-template-columns:1fr}
+  @media(min-width:700px){.grid.two{grid-template-columns:1fr 1fr}}
+  label.f{display:flex;flex-direction:column;gap:4px;font-size:.9rem;color:var(--muted)}
+  input[type=time],input[type=number],select{font:inherit;font-size:16px;color:var(--ink);padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;min-height:44px;width:100%}
+  input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--fir);outline-offset:2px}
+  input.bad{border-color:var(--err);background:#FBF1EF}
+  .err{color:var(--err);font-size:.85rem;min-height:1.2em}
+  .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .chk{display:flex;gap:10px;align-items:center;min-height:44px;font-size:.95rem}
+  .chk input{width:20px;height:20px;accent-color:var(--fir)}
+  .seg{display:flex;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  .seg button{flex:1;font:inherit;border:0;background:#fff;color:var(--muted);padding:10px;min-height:44px;cursor:pointer}
+  .seg button[aria-pressed=true]{background:var(--fir);color:#fff}
+  .phone{background:#1d1f22;border-radius:26px;padding:16px 12px;min-height:180px}
+  .phone .clock{color:#fff;text-align:center;font-size:.8rem;opacity:.7;margin-bottom:10px}
+  .notif{background:rgba(255,255,255,.92);border-radius:16px;padding:10px 12px;margin:0 0 8px;animation:in .28s cubic-bezier(.2,.8,.2,1)}
+  .notif .h{display:flex;justify-content:space-between;font-size:.72rem;color:var(--muted)}
+  .notif .t{font-weight:600;font-size:.95rem}
+  .notif .b{font-size:.88rem}
+  .notif .go{font-size:.75rem;color:var(--info);margin-top:2px}
+  .none{color:#cfcfcf;font-size:.9rem;text-align:center;padding:30px 8px}
+  @keyframes in{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+  @media (prefers-reduced-motion:reduce){.notif{animation:none}}
+  .plan{border-left:4px solid var(--honey);background:#FBF6EC;border-radius:10px;padding:10px 12px;font-size:.92rem}
+  .tag{display:inline-block;font-size:.75rem;border-radius:999px;padding:2px 8px;background:#EAF1EC;color:var(--ok)}
+  .tag.w{background:#F6EEDC;color:var(--warn)}
+  .q{margin:0 0 18px} .q p{margin:0 0 8px;font-weight:600}
+  .opt{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:12px;margin:0 0 8px;cursor:pointer;min-height:44px}
+  .opt input{margin-top:4px;width:18px;height:18px;accent-color:var(--fir);flex:none}
+  .opt small{display:block;color:var(--muted)}
+  .opt:has(input:checked){border-color:var(--fir);background:#F2F6F3}
+  pre{white-space:pre-wrap;background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:12px;font-size:.88rem}
+  .btn{font:inherit;background:var(--fir);color:#fff;border:0;border-radius:12px;padding:12px 18px;min-height:44px;cursor:pointer}
+  .btn:active{transform:scale(.98)}
+  .muted{color:var(--muted);font-size:.9rem}
+</style>
+</head>
+<body>
+<main>
+  <h1>Bain nordique : une notification pour allumer le feu, une au début de la séance</h1>
+  <p class="sub">Résumé de la spec <code>specs/resources/resource-ignition-and-session-push.md</code> — 11/12/2026</p>
+
+  <section class="card">
+    <h2>Le constat</h2>
+    <ul>
+      <li>Rien n'est cassé : GuestFlow ne notifie aujourd'hui que l'arrivée et le départ d'un logement, et le petit-déjeuner. <strong>Aucune séance de bain ne notifie</strong>, pendant un séjour ou hors séjour.</li>
+      <li>L'heure d'allumage est déjà calculée (début − montée en chauffe réglée sur la ressource : 240 min), mais elle ne sert qu'à une carte du planning, <strong>seulement si l'allumage tombe avant 08:00</strong>. Séance à 18:00 → allumage à 14:00 → rien.</li>
+      <li>Les séances <strong>hors séjour</strong> n'ont même pas cette carte, et ne comptent pas pour « le bain est encore chaud ».</li>
+    </ul>
+  </section>
+
+  <section class="card">
+    <h2>Ce qu'on propose (dans le plugin « Ressources à l'heure »)</h2>
+    <ul>
+      <li><strong>Allumage</strong> : notification à l'heure d'allumage. Si elle tombe la nuit (avant 08:00), elle part <strong>la veille à l'heure du rappel</strong> (réglable, 20:00 par défaut). Pas de notification si le bain est encore chaud ou si l'allumage est déjà coché.</li>
+      <li><strong>Début de séance</strong> : notification à l'heure de début ; un clic ouvre la fiche.</li>
+      <li>Deux interrupteurs par utilisateur dans Réglages › Notifications : « Allumage des ressources » et « Début des séances » (actifs par défaut).</li>
+      <li>Les séances hors séjour ont la carte « Démarrer » du planning et comptent pour le maintien en chaleur.</li>
+    </ul>
+    <h2 style="margin-top:14px">Ce qu'on ne fait pas</h2>
+    <ul><li>Pas de notification de fin de séance, aucune notification au client, 08:00 reste une constante.</li></ul>
+    <h2 style="margin-top:14px">Le risque</h2>
+    <ul><li>Un redémarrage (installation d'une mise à jour) pile à l'heure d'allumage : comme pour les logements, ce qui est déjà dû au redémarrage est noté sans être envoyé (choix du 11/12).</li></ul>
+  </section>
+
+  <section class="card" aria-labelledby="sim-t">
+    <h2 id="sim-t">Essayez : quelles notifications, et quand ?</h2>
+    <div class="grid two">
+      <div>
+        <div class="seg" role="group" aria-label="Type de séance" style="margin-bottom:12px">
+          <button type="button" data-src="stay" aria-pressed="false">Pendant un séjour</button>
+          <button type="button" data-src="outside" aria-pressed="true">Hors séjour</button>
+        </div>
+        <div class="grid two">
+          <label class="f">Début de la séance<input id="start" type="time" value="18:00"></label>
+          <label class="f">Montée en chauffe (min)<input id="heat" type="number" min="0" step="15" value="240"></label>
+          <label class="f">Reste chaud (min)<input id="ret" type="number" min="0" step="30" value="480"></label>
+          <label class="f">Rappel de la veille<input id="rem" type="time" value="20:00"></label>
+        </div>
+        <div class="err" id="remErr" role="alert"></div>
+        <label class="chk"><input id="prev" type="checkbox"> Une séance précédente finit à <input id="prevEnd" type="time" value="13:00" style="width:auto;min-height:36px;padding:4px 8px"></label>
+        <label class="chk"><input id="done" type="checkbox"> Allumage déjà coché au planning</label>
+        <label class="chk"><input id="chIgn" type="checkbox" checked> Interrupteur « Allumage des ressources »</label>
+        <label class="chk"><input id="chStart" type="checkbox" checked> Interrupteur « Début des séances »</label>
+      </div>
+      <div>
+        <div class="phone" aria-live="polite"><div class="clock">Écran verrouillé</div><div id="out"></div></div>
+        <div id="plan" style="margin-top:12px"></div>
+      </div>
+    </div>
+    <p class="muted" style="margin:10px 0 0">Essais utiles : 18:00 (allumage 14:00) · 09:00 (allumage la nuit → rappel la veille) · 03:00 (allumage 23:00 la veille) · une séance précédente à 13:00 (bain encore chaud).</p>
+  </section>
+
+  <section class="card" aria-labelledby="q-t">
+    <h2 id="q-t">Ce qu'il reste à trancher</h2>
+    <div class="q">
+      <p>1. Un clic sur « Début de séance » ouvre :</p>
+      <label class="opt"><input type="radio" name="q1" value="La fiche de la séance (Recommandé)" checked><span>La fiche de la séance (Recommandé)<small>Hors séjour : la fiche du passage ; pendant un séjour : la réservation. Le sas d'arrivée est à un clic.</small></span></label>
+      <label class="opt"><input type="radio" name="q1" value="Le sas d'arrivée directement"><span>Le sas d'arrivée directement<small>Comme l'arrivée d'un logement ; seulement pour une séance hors séjour.</small></span></label>
+    </div>
+    <div class="q">
+      <p>2. Après un redémarrage, on rattrape les notifications en retard de :</p>
+      <label class="opt"><input type="radio" name="q2" value="10 min (Recommandé)" checked><span>10 min (Recommandé)<small>Une mise à jour installée à 13:58 ne fait pas perdre l'allumage de 14:00.</small></span></label>
+      <label class="opt"><input type="radio" name="q2" value="0 min (comme l'arrivée logement)"><span>0 min (comme l'arrivée logement)<small>Ce qui tombe pendant le redémarrage est perdu.</small></span></label>
+      <label class="opt"><input type="radio" name="q2" value="30 min"><span>30 min<small>Plus de marge, au risque d'un rappel tardif.</small></span></label>
+    </div>
+    <div class="q">
+      <p>3. La spec :</p>
+      <label class="opt"><input type="radio" name="q3" value="Validée, on code" checked><span>Validée, on code</span></label>
+      <label class="opt"><input type="radio" name="q3" value="À modifier (voir mon message)"><span>À modifier (voir mon message)</span></label>
+    </div>
+    <pre id="sum"></pre>
+    <button class="btn" id="copy" type="button">Copier</button> <span id="copied" class="muted" role="status"></span>
+  </section>
+</main>
+<script>
+(function(){
+  const $=id=>document.getElementById(id);
+  let src='outside';
+  const toMin=v=>{const m=/^(\d{2}):(\d{2})$/.exec(v||'');return m?(+m[1])*60+(+m[2]):null};
+  const hhmm=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+  const dayLbl=d=>d===0?'le jour de la séance':d===-1?'la veille':`${-d} jours avant`;
+  function notif(time,day,title,body,go){return `<div class="notif"><div class="h"><span>GuestFlow</span><span>${dayLbl(day)} · ${time}</span></div><div class="t">${title}</div><div class="b">${body}</div><div class="go">→ ${go}</div></div>`}
+  function render(){
+    const S=toMin($('start').value), H=Math.max(0,+$('heat').value||0), R=Math.max(0,+$('ret').value||0);
+    const remV=$('rem').value, rem=toMin(remV);
+    const remOk=rem!=null&&rem>=480;
+    $('rem').classList.toggle('bad',!remOk);
+    $('rem').setAttribute('aria-invalid',String(!remOk));
+    $('remErr').textContent=remOk?'':'Heure du rappel : entre 08:00 et 23:59. Réglage refusé.';
+    const place=src==='stay'?'Dupont · La Granja':'Dupont · hors séjour';
+    const go=src==='stay'?'ouvre la réservation':'ouvre la fiche du passage';
+    let out=[], plan='';
+    if(S==null){$('out').innerHTML='<div class="none">Heure de début invalide</div>';$('plan').innerHTML='';return}
+    const prevEnd=$('prev').checked?toMin($('prevEnd').value):null;
+    const hot=prevEnd!=null&&R>0&&prevEnd<=S&&S-prevEnd<=R;
+    if(H===0){plan='<span class="tag w">Pas de montée en chauffe : ni notification ni carte d’allumage.</span>'}
+    else if(hot){plan='<span class="tag">Bain encore chaud ('+hhmm(prevEnd)+' + '+R+' min) : rien à allumer.</span>'}
+    else{
+      const ig=S-H; let igDay=0, igTime=ig;
+      if(ig<0){igDay=-Math.ceil(-ig/1440);igTime=((ig%1440)+1440)%1440}
+      let pDay, pTime;
+      if(igTime>=480){pDay=igDay;pTime=igTime}else{pDay=igDay-1;pTime=rem}
+      const night=igTime<480;
+      if($('done').checked){plan+='<span class="tag">Allumage déjà coché : la notification ne part pas.</span><br>'}
+      else if(!$('chIgn').checked){plan+='<span class="tag w">Interrupteur coupé : rien sur vos téléphones pour l’allumage.</span><br>'}
+      else if(night&&!remOk){plan+='<span class="tag w">Rappel refusé : l’ancienne heure reste en place.</span><br>'}
+      else{
+        const sess=S>=0?'Séance '+(igDay===0&&!night?'aujourd’hui':'demain')+' '+hhmm(S):'';
+        out.push({k:pDay*1440+pTime,h:notif(hhmm(pTime),pDay,'Allumer Bain nordique à '+hhmm(igTime),sess+' — '+place,'ouvre le planning du jour')});
+      }
+      const card=(ig<480);
+      plan+=card?`<div class="plan">Planning, ${dayLbl(ig>=0?-1:igDay)}${ig>=0?' (fin de journée)':' à '+hhmm(igTime)} : <strong>Démarrer Bain nordique</strong> — Dupont, pour ${hhmm(S)} ☐</div>`
+                :'<span class="muted">Allumage dans la journée : pas de carte au planning, la notification suffit.</span>';
+    }
+    if($('chStart').checked) out.push({k:S,h:notif(hhmm(S),0,'Bain nordique '+hhmm(S),place,go)});
+    out.sort((a,b)=>a.k-b.k);
+    $('out').innerHTML=out.length?out.map(o=>o.h).join(''):'<div class="none">Aucune notification</div>';
+    $('plan').innerHTML=plan;
+  }
+  document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>{src=b.dataset.src;document.querySelectorAll('.seg button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));render()}));
+  ['start','heat','ret','rem','prev','prevEnd','done','chIgn','chStart'].forEach(id=>$(id).addEventListener('input',render));
+  function sum(){const v=n=>document.querySelector(`input[name=${n}]:checked`).value;
+    $('sum').textContent=`Notifs bain — choix d'Adrien\n1. Clic « Début de séance » : ${v('q1')}\n2. Rattrapage après redémarrage : ${v('q2')}\n3. Spec : ${v('q3')}`}
+  document.querySelectorAll('input[type=radio]').forEach(r=>r.addEventListener('change',sum));
+  $('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('sum').textContent);$('copied').textContent='Copié'}catch(e){const r=document.createRange();r.selectNodeContents($('sum'));getSelection().removeAllRanges();getSelection().addRange(r);$('copied').textContent='Sélectionné : ⌘C'}});
+  render();sum();
+})();
+</script>
+</body>
+</html>
