@@ -112,7 +112,7 @@ function register(ctx) {
   // Rules 20-21 — the sales made outside any stay, for the journal and the card batch.
   ctx.standaloneSales((window) => (hasTable(ctx.db, 'resource_bookings') ? bookings().standaloneSales(window) : []));
   // specs/accounting/finance-internal-cash-and-plugin-activity.md rules 14-22 — the bath as a card of the Suivi financier, beside the logements.
-  const financeActivity = lazy(() => createFinanceActivity({ db: ctx.db, occupancy: occupancyModel.create(ctx.db) }));
+  const financeActivity = lazy(() => createFinanceActivity({ db: ctx.db, occupancy: occupancyModel.create(ctx.db), vatRateFor: (row) => bookings().vatFor(row).rate }));
   ctx.financeActivity((window) => financeActivity()(window));
   // Dashboard « Nouvelles réservations » (specs/planning/dashboard-ical-new-reservations.md rule 11) — the sessions booked outside any stay.
   ctx.newBookings((window) => createNewBookings(ctx.db).list(window));

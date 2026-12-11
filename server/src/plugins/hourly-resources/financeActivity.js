@@ -5,10 +5,11 @@
  * Revenue is the sessions OUTSIDE a stay only (rule 15): a session taken during a stay keeps its money in the stay's total, hence in its logement's
  * revenue; the card counts its hours and says so in a note. A session's money is read where it lives (rule 16): the core sale document of the visit
  * (`saleRef`, its payments and refunds) and the legacy columns of the booking (`paid`, `paidAt`, `paymentTenders`, `paidVatRate`), both added without
- * counting a payment twice. What a voucher paid (`prepaid` tenders) is off the books — the voucher's own sale counted it (rule 18) — and what went
+ * counting a payment twice. A session counts like a stay (rule 16, amended 2026-12-11): its revenue is its price on the books, paid or still owed —
+ * `collected` is what was paid on the books, `toCollect` what is still owed. What a voucher paid (`prepaid` tenders) is off the books — the voucher's own sale counted it (rule 18) — and what went
  * to the caisse interne is the card's caisse, never its revenue (rule 17).
  *
- *   createFinanceActivity({ db, occupancy }) → ({ from, to, today }) → [card]
+ *   createFinanceActivity({ db, occupancy, vatRateFor }) — `vatRateFor(row)` is the rate in force for a session with no frozen rate (percent or null) → ({ from, to, today }) → [card]
  */
 
 const sdk = require('../sdk');
@@ -50,7 +51,7 @@ const minutesOf = (slot) => {
   return raw > 0 ? raw : raw + 1440;
 };
 
-function createFinanceActivity({ db, occupancy }) {
+function createFinanceActivity({ db, occupancy, vatRateFor }) {
   const hasTable = (name) => {
     try { return db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(name) != null; } catch { return false; }
   };
@@ -73,14 +74,17 @@ function createFinanceActivity({ db, occupancy }) {
       // nothing and brings no revenue; its hours still count (rule 20, review of 2026-12-07).
       remainingCents = Number(row.paid) === 1 ? 0 : totalCents;
     }
+    let hasDocument = false;
     const saleId = (SALE_REF.exec(String(row.saleRef || '')) || [])[1];
     if (saleId) {
       const document = standaloneSale().documentOf(Number(saleId));
       if (document) {
+        hasDocument = true;
         cancelled = document.document.status === 'cancelled';
         const documentTotal = document.totals.totalCents;
         // The session paid on the booking is the legacy part of the visit: the document then holds the extras only.
         totalCents = (paidOnBooking ? totalCents : 0) + documentTotal;
+        // A refund only ever settles an obligation, and the document's remaining already nets what was given back (SETTLEMENT).
         remainingCents = cancelled ? 0 : document.totals.remainingCents;
         const documentVat = document.vatByRate.reduce((n, r) => n + r.vatCents, 0);
         vatCents += documentVat;
@@ -88,6 +92,8 @@ function createFinanceActivity({ db, occupancy }) {
         standaloneSale().refundsOf(Number(saleId)).forEach((r) => refunds.push(r));
       }
     }
+    // A session not yet validated has no document and no frozen rate: what it owes carries the rate in force for it.
+    if (!hasDocument && !paidOnBooking && remainingCents > 0) vatCents += totalCents - htOf(totalCents, vatRateFor(row));
     if (cancelled) remainingCents = 0;
     const booksCents = payments.reduce((n, p) => n + p.books, 0);
     const internalCents = payments.reduce((n, p) => n + p.internal, 0);
@@ -99,8 +105,9 @@ function createFinanceActivity({ db, occupancy }) {
     const settled = remainingCents === 0 && received > 0;
     const date = (settled && payments.map((p) => p.day).filter(Boolean).sort().pop()) || row.date;
     const vatShare = totalCents > 0 ? Math.round((vatCents * booksCents) / totalCents) : 0;
+    const owedVat = totalCents > 0 ? Math.round((vatCents * remainingCents) / totalCents) : 0;
     return {
-      date, booksCents, internalCents, prepaidCents, remainingCents, htCents: booksCents - vatShare, vatShare,
+      date, booksCents, internalCents, prepaidCents, remainingCents, htCents: booksCents + remainingCents - vatShare - owedVat, vatShare,
       vatRatio: totalCents > 0 ? vatCents / totalCents : 0, refunds, label: `${resourceName} du ${frDate(row.date)}`,
     };
   }
@@ -112,7 +119,7 @@ function createFinanceActivity({ db, occupancy }) {
     const inWindow = money.date >= from && money.date <= to;
     if (inWindow && (money.booksCents || money.internalCents || money.remainingCents)) {
       out.push({
-        date: money.date, revenue: euros(money.booksCents), revenueHt: euros(money.htCents), internalCash: euros(money.internalCents),
+        date: money.date, revenue: euros(money.booksCents + money.remainingCents), revenueHt: euros(money.htCents), internalCash: euros(money.internalCents),
         collected: euros(money.booksCents), toCollect: euros(money.remainingCents), ref, label: money.label, nature: NATURE,
       });
     }

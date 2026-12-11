@@ -1,7 +1,7 @@
 {
   "id": "hourly-resources",
   "name": "Ressources à l’heure",
-  "version": "1.38.0",
+  "version": "1.39.0",
   "description": "Louer un équipement par créneau : bain nordique, sauna.",
   "icon": "hot-tub",
   "surfaces": [
@@ -20,6 +20,10 @@
   "guestflow": ">=3.18.0",
   "sdk": "^2.76.0",
   "changelog": {
+    "1.39.0": [
+      "Suivi financier : une séance compte dans le chiffre d’affaires dès sa réservation, payée ou non, comme un séjour ; la part réglée avec un bon ou gardée en caisse interne n’y est toujours pas. Une séance pas encore validée est comptée hors taxe au taux en vigueur, et un remboursement n’efface plus ce qui reste dû ensuite.",
+      "Demande le SDK 2.76.0 de GuestFlow."
+    ],
     "1.38.0": [
       "Une notification « Allumer le bain nordique à 14:00 » part à l’heure où la ressource doit être allumée, pour chaque séance, en séjour ou hors séjour : à l’heure d’allumage dès 08:00, la veille au soir sinon (20:00 par défaut). Elle n’est pas envoyée si la ressource est encore chaude, ou si la tâche « Démarrer » est déjà cochée.",
       "Une notification « Bain nordique 18:00 » part au début de chaque séance ; pour une séance hors séjour, elle ouvre directement son accueil.",
