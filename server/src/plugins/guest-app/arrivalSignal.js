@@ -117,5 +117,5 @@ function staffView(signalledAt) {
 }
 
 module.exports = {
-  PUSH_CHANNEL, hourLabel, parisOf, pushOf, pushUrl, sentAnswer, sessionWindow, stateOf, staffView, stayWindow, view, wordsOf,
+  PUSH_CHANNEL, parisOf, pushOf, pushUrl, sentAnswer, sessionWindow, stateOf, staffView, stayWindow, view,
 };
