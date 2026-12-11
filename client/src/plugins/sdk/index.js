@@ -121,6 +121,8 @@ export { default as usePaymentLedgerPanels } from '../../hooks/usePaymentLedgerP
 export { ReservationFormProvider } from '../../components/reservation/ReservationFormContext';
 export { default as useUnsavedGuard } from '../../hooks/useUnsavedGuard';
 export { getFromParam, navigateBack, navigateBackWithFrom } from '../../utils/navigation';
+// hourly-resources — a push notification's deep link opens a SAS, then clears its params; the same hook as the planning's (specs/resources/resource-ignition-and-session-push.md rule 8) — SDK 2.76.0.
+export { default as useSasDeepLink } from '../../hooks/useSasDeepLink';
 // hourly-resources — `CoverageFrame` and `PaymentCoverageChips` say which payment settled which line of a summary (specs/payments/fiche-payment-coverage.md) — SDK 2.69.0.
 export { LazyCoverageFrame as CoverageFrame, LazyPaymentCoverageChips as PaymentCoverageChips } from '../../components/LazyFicheComponents';
 // The fiche and SAS components load on demand like the sale blocks (components/LazyFicheComponents.jsx, specs/plugins/plugins-phase-1-sdk.md rule 54, reading 2026-12-01); the helpers, hooks and the two light list parts stay eager.
