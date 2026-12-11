@@ -57,24 +57,35 @@ the window's HT revenue split into « encaissé » and « reste à encaisser » 
    « net de commissions · N séjours ».
 7. The band follows the **selected window**, like the rest of the hero card (choice 4): the
    exercise by default, a month or a custom range when chosen, the selected logement when one is.
-   The window is named once, by the card's title: the band's first label is « CA HT des séjours »
-   (2026-12-11, review: « CA HT · Exercice 2026-2027 » repeated the title just above, and in the
-   all-domain view « des séjours » says why it can differ from the big figure, rule 13).
+   The window is named once, by the card's title: the band's first label is « CA HT »
+   (2026-12-11, review: « CA HT · Exercice 2026-2027 » repeated the title just above). It was
+   « CA HT des séjours » until rule 13 made the band cover the whole domain (2026-12-11).
 8. All three amounts are computed by the server, **per stay** of the window:
    `remainingHt = max(0, stayHt − collectedHt)`, `collectedHt = stayHt − remainingHt`. Summed over
    the window, `total = collected + remaining` holds exactly (to the cent). An overpaid stay counts
    as fully collected; its excess never reduces another stay's remainder.
 9. `ratio = collected / total` (null when total is 0), drives the bar; the client draws it as is.
 10. The band is shown even when no stay is under VAT (`showHt` false), but its labels drop « HT »:
-    « CA des séjours », « encaissé », « reste à encaisser » — specs/accounting/vat-optional-mode.md
+    « CA », « encaissé », « reste à encaisser » — specs/accounting/vat-optional-mode.md
     rule 12 (d) (no HT figure for an operator without VAT). Adrien, 2026-12-11, superseding the mock-up's
     « the label HT stays ».
 11. Total 0 (empty window) → the band shows three « 0 € » and an empty bar, no division error.
 12. The tiles « Déjà payé » and « À encaisser » are unchanged (TTC; « À encaisser » stays all
     exercises).
 
-13. The band is the stays' own: with a plugin card selected (`hero.activity`) it is not drawn, and in the
-    all-domain view it covers the stays only (plugin revenue has no collection state), as the server sends it.
+13. **The band covers the same scope as the big figure** (Adrien, 2026-12-11: « dans le CA Tout le domaine, il
+    faut que tu inclues les ventes annexes, notamment le bain nordique, tu le traites comme les logements »):
+    - « Tout le domaine »: the stays' split (rule 8) **plus** every plugin card's entries in scope, the
+      rule-11b prepaid adjustment included; `htCollection.total` then equals `hero.revenueHt`.
+    - A plugin card selected (`hero.activity`): the band is drawn, from that card's entries only.
+    - A logement selected: the stays of that logement only, as before.
+    - A plugin entry's split, computed by the core, never by the plugin:
+      `collectedHt = revenue ≠ 0 ? revenueHt × collected / revenue : 0` (the entry's own HT/TTC ratio);
+      `remainingHt = max(0, revenueHt − max(0, collectedHt))`; `collected` adds `revenueHt − remainingHt`.
+      A refund entry (negative revenue and collected) lowers both the total and the collected; it never
+      raises the remainder. `total = collected + remaining` still holds to the cent.
+    - The bath counts like a logement for this (specs/accounting/finance-internal-cash-and-plugin-activity.md
+      rule 16 as amended): a session's revenue is its full price on the books, paid or still owed.
 
 **Edge cases:**
 - A refund larger than what was collected on a stay → that stay is all remaining (its `collectedHt`
@@ -91,7 +102,9 @@ the window's HT revenue split into « encaissé » and « reste à encaisser » 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
 | `models/` | `financeModel.js` | T | In the summary loop, accumulates per stay `collectedHtCapped` and `remainingHt` (rule 8); returns `htCollection: { total, collected, remaining }` |
-| `models/` | `financeDashboardModel.js` | T | Puts `hero.htCollection = { total, collected, remaining, ratio }` in the payload (rules 6-11) |
+| `models/` | `financeDashboardModel.js` | T | Puts `hero.htCollection = { total, collected, remaining, ratio }` in the payload (rules 6-11); `withActivity` adds the plugin entries' split (rule 13) |
+| `utils/` | `financeActivityFigures.js` | T | `htCollectionOf(entries)` — the per-entry HT split of the plugin cards (rule 13) |
+| `tests/` | `finance-ht-collection-domain.unit.test.js` | C | Rule 13: domain / card / logement scopes, refund, identity to the cent |
 | `tests/` | `finance-ht-collection.unit.test.js` | C | Rules 8, 9, 11 and the refund/overpaid edge cases |
 
 No route, migration or new dependency. `hero.revenueHt` stays in the payload (other consumers).
@@ -101,7 +114,7 @@ No route, migration or new dependency. `hero.revenueHt` stays in the payload (ot
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
 | `components/` | `MonthlyRevenueChart.jsx` | T | `BarChart` → `ComposedChart`; sand `Bar` removed; dashed `Line` on `previous` drawn after the bars, `connectNulls={false}` (rules 1-5) |
-| `components/` | `FinanceHero.jsx` | T | Renders `hero.htCollection` as the band (rule 6); drops the « … € HT · » mention |
+| `components/` | `FinanceHero.jsx` | T | Renders `hero.htCollection` as the band, on a plugin card too (rules 6, 13); drops the « … € HT · » mention |
 | `components/__tests__/` | `MonthlyRevenueChart.last-year-line.test.jsx` | C | Line present / absent, legend |
 | `components/__tests__/` | `FinanceHero.ht-collection.test.jsx` | C | Three amounts, window label, empty window |
 
@@ -132,9 +145,10 @@ max 560 px wide. Phone: same order, full width. Colours and type from `theme.js`
 - Server: `finance-ht-collection.unit.test.js` (8 tests) — total = collected + remaining on a mixed window
   (paid, partly paid, upcoming unpaid, overpaid, refunded stay), VAT and non-VAT stays, empty window, and the
   dashboard hero payload (`ratio`, null on an empty window).
+- Server, rule 13: `finance-ht-collection-domain.unit.test.js` (9 tests) — the per-entry split, overpaid entry, « Tout le domaine » = stays + cards with total = `hero.revenueHt`, identity to the cent, a card selected, a refund, an empty card, a logement selected; the bath's side in `hourly-resources/tests/finance-revenue-like-stays.unit.test.js` (7 tests).
 - Client: `MonthlyRevenueChart.last-year-line.test.jsx` (4 tests: line style and order, hollow dots and gap,
   dashed legend, no comparable month) and `FinanceHero.ht-collection.test.jsx` (7 tests: amounts and captions,
-  mention gone, window not repeated, `showHt` false without « HT », empty window, no band on a plugin card,
+  mention gone, window not repeated, `showHt` false without « HT », empty window, band on a plugin card too,
   payload without `htCollection`). `PricingSummary.not-subject.test.jsx` rule 12 (d) now renders a hero
   with `htCollection`.
 - The chart stays a `BarChart` with a `Line` child: Recharts 3 draws the month-wide hover band only for
@@ -151,3 +165,7 @@ max 560 px wide. Phone: same order, full width. Colours and type from `theme.js`
 
 Resolved 2026-12-11 (mock-up choices): line over the columns; sand columns removed; band in the hero
 card replacing the « € HT » mention; band follows the selected window.
+
+Resolved 2026-12-11 (rule 13): the band covers the same scope as the big figure — « Tout le domaine » includes the
+plugin cards (the bath counts like a logement: its sessions' full price, paid or owed), a card selected draws the
+band from its own entries; the per-entry split is computed by the core. First label « CA HT » / « CA ».

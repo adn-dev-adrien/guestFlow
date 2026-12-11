@@ -1,0 +1,2 @@
+- **Suivi financier — the nordic bath counts like a logement.** In « Tout le domaine », a session's revenue is its full price on the books, paid or still owed (the share paid by a voucher or kept in the caisse interne stays out); « encaissé » and « reste à encaisser » split it. The HT collection band under the big figure now covers the same scope as that figure (stays plus plugin cards) and is drawn on a plugin card too; its first label is « CA HT » (« CA » without VAT).
+- **Bath refunds** no longer reopen the session as « à encaisser »: money given back is not owed again.
