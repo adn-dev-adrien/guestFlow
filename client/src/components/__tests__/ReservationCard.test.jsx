@@ -5,6 +5,9 @@ import { vi } from 'vitest';
 import ReservationCard from '../ReservationCard';
 import { PLATFORM_COLORS } from '../../constants/platforms';
 
+// The plugins' slots need the auth context: this card renders none of them here.
+vi.mock('../../plugins/sdk/Slot', () => ({ default: () => null, Contribution: ({ children }) => children }));
+
 // Coverage for the PR #129 + PR #130 sweep:
 //   - time pill on the top row with AccessTimeIcon + bold rounded chip
 //   - FlightLand badge on the ARRIVÉE chip

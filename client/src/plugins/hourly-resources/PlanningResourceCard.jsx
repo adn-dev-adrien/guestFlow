@@ -15,7 +15,7 @@ import HomeWorkIcon from '@mui/icons-material/HomeWork';
 import PersonIcon from '@mui/icons-material/Person';
 import EuroIcon from '@mui/icons-material/Euro';
 import {
-  api, OptionDayCard, useToast, formatCurrency, StatusBadge, withFrom, sasLockTooltip,
+  api, OptionDayCard, useToast, formatCurrency, StatusBadge, withFrom, sasLockTooltip, Slot,
 } from '../sdk';
 import ResourceArrivalDialog from './ResourceArrivalDialog';
 import ResourceDepartureDialog from './ResourceDepartureDialog';
@@ -109,6 +109,8 @@ function BookingCard({ booking, openable, reload }) {
             size="small"
             sx={[softChip(tone), { height: 22, fontSize: 13, fontWeight: 800, borderRadius: 1.5, '& .MuiChip-icon': { ml: 0.5, mr: -0.25 } }]}
           />
+          {/* specs/guest-app/guest-app-arrival-signal.md rule 15 — « Arrivé 18 h 42 » while the guest has said they are here and the arrival is not marked. */}
+          {booking.external && <Slot name="planning.arrivalChip" bookingId={booking.id} />}
           <Box sx={{ flexGrow: 1 }} />
           {booking.external && (
             <Tooltip title={sasLabel}>

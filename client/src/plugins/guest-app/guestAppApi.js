@@ -40,6 +40,9 @@ const guestAppApi = {
   // specs/sas/arrival-sas-rework.md rule 11 — the operator cancels any standing order; a card one without refund.
   cancelOrder: (id) => call(`/orders/${id}/cancel`, { method: 'POST' }),
   markDelivered: (id) => call(`/orders/${id}/delivered`, { method: 'POST' }),
+  // specs/guest-app/guest-app-arrival-signal.md rule 15 — « Arrivé à 16 h 42 (signalé par le client) » on the fiches (`{ signal }`), and the planning's chips (`{ signals }`).
+  getArrivalSignal: (kind, id) => call(`/${kind === 'booking' ? 'resource-bookings' : 'reservations'}/${id}/arrival-signal`),
+  getPendingArrivalSignals: () => call('/arrival-signals/pending'),
   getOrderCards: (from, to) => call(`/planning/order-cards?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`),
 };
 
