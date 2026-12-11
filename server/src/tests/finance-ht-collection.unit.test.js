@@ -13,7 +13,18 @@ const refundsModel = require('../models/refundsModel');
 const { freshDb: dashboardDb, insert, THIS_YEAR } = require('./financeDashboardFixture');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');
-const PERIOD = { from: '2026-08-01', to: '2026-08-31' };
+// The split reads only what was paid, never today: these past dates are compared with nothing but each other.
+const JUL_01 = '2026-07-01'; // date-literal-ok: a fixed past window, no comparison with today
+const AUG_01 = '2026-08-01'; // date-literal-ok: a fixed past window, no comparison with today
+const AUG_02 = '2026-08-02'; // date-literal-ok: a fixed past window, no comparison with today
+const AUG_09 = '2026-08-09'; // date-literal-ok: a fixed past window, no comparison with today
+const AUG_10 = '2026-08-10'; // date-literal-ok: a fixed past window, no comparison with today
+const AUG_14 = '2026-08-14'; // date-literal-ok: a fixed past window, no comparison with today
+const AUG_18 = '2026-08-18'; // date-literal-ok: a fixed past window, no comparison with today
+const AUG_20 = '2026-08-20'; // date-literal-ok: a fixed past window, no comparison with today
+const AUG_25 = '2026-08-25'; // date-literal-ok: a fixed past window, no comparison with today
+const AUG_31 = '2026-08-31'; // date-literal-ok: a fixed past window, no comparison with today
+const PERIOD = { from: AUG_01, to: AUG_31 };
 const cents = (n) => Math.round(n * 100);
 
 function freshDb() {
@@ -33,7 +44,7 @@ function addStay(db, { start, end, price, deposit = 0, depositPaid = 0, balance 
     INSERT INTO reservations (id, propertyId, clientId, startDate, endDate, platform, finalPrice,
       depositAmount, depositPaid, depositPaidDate, balanceAmount, balancePaid, balancePaidDate)
     VALUES (?, 1, 1, ?, ?, 'direct', ?, ?, ?, ?, ?, ?, ?)
-  `).run(id, start, end, price, deposit, depositPaid, depositPaid ? '2026-07-01' : null, balance, balancePaid, balancePaid ? '2026-08-01' : null);
+  `).run(id, start, end, price, deposit, depositPaid, depositPaid ? JUL_01 : null, balance, balancePaid, balancePaid ? AUG_01 : null);
   return id;
 }
 
@@ -41,13 +52,13 @@ const identity = (c) => assert.equal(cents(c.collected) + cents(c.remaining), ce
 
 test('rule 8 — a fully paid stay is all collected, an unpaid one all remaining', () => {
   const db = freshDb();
-  addStay(db, { start: '2026-08-02', end: '2026-08-09', price: 480, deposit: 144, depositPaid: 1, balance: 336, balancePaid: 1 });
+  addStay(db, { start: AUG_02, end: AUG_09, price: 480, deposit: 144, depositPaid: 1, balance: 336, balancePaid: 1 });
   const paid = financeModel.buildModel(db).getSummary(PERIOD).htCollection;
   assert.equal(paid.remaining, 0);
   assert.equal(paid.collected, paid.total);
 
   const db2 = freshDb();
-  addStay(db2, { start: '2026-08-02', end: '2026-08-09', price: 480, deposit: 144, balance: 336 });
+  addStay(db2, { start: AUG_02, end: AUG_09, price: 480, deposit: 144, balance: 336 });
   const unpaid = financeModel.buildModel(db2).getSummary(PERIOD).htCollection;
   assert.equal(unpaid.collected, 0);
   assert.equal(unpaid.remaining, unpaid.total);
@@ -56,9 +67,9 @@ test('rule 8 — a fully paid stay is all collected, an unpaid one all remaining
 
 test('rule 8 — mixed window: paid, partly paid and unpaid stays add up to the cent', () => {
   const db = freshDb();
-  addStay(db, { start: '2026-08-02', end: '2026-08-09', price: 480, deposit: 144, depositPaid: 1, balance: 336, balancePaid: 1 });
-  addStay(db, { start: '2026-08-10', end: '2026-08-14', price: 333.33, deposit: 100, depositPaid: 1, balance: 233.33 });
-  addStay(db, { start: '2026-08-20', end: '2026-08-25', price: 250, deposit: 75, balance: 175 });
+  addStay(db, { start: AUG_02, end: AUG_09, price: 480, deposit: 144, depositPaid: 1, balance: 336, balancePaid: 1 });
+  addStay(db, { start: AUG_10, end: AUG_14, price: 333.33, deposit: 100, depositPaid: 1, balance: 233.33 });
+  addStay(db, { start: AUG_20, end: AUG_25, price: 250, deposit: 75, balance: 175 });
   const c = financeModel.buildModel(db).getSummary(PERIOD).htCollection;
   assert.ok(c.collected > 0 && c.remaining > 0);
   assert.ok(c.collected < c.total);
@@ -69,8 +80,8 @@ test('rule 8 — mixed window: paid, partly paid and unpaid stays add up to the 
 test('rule 8 — an overpaid stay counts as fully collected and never reduces another stay\'s remainder', () => {
   const db = freshDb();
   // A deposit of 500 collected against a −300 balance: 500 in the bank for a 200 stay.
-  addStay(db, { start: '2026-08-02', end: '2026-08-09', price: 200, deposit: 500, depositPaid: 1, balance: -300 });
-  addStay(db, { start: '2026-08-20', end: '2026-08-25', price: 250, deposit: 75, balance: 175 });
+  addStay(db, { start: AUG_02, end: AUG_09, price: 200, deposit: 500, depositPaid: 1, balance: -300 });
+  addStay(db, { start: AUG_20, end: AUG_25, price: 250, deposit: 75, balance: 175 });
   const model = financeModel.buildModel(db);
   const summary = model.getSummary(PERIOD);
   const c = summary.htCollection;
@@ -84,11 +95,11 @@ test('rule 8 — an overpaid stay counts as fully collected and never reduces an
 
 test('rule 8 (edge) — a refund larger than what was collected leaves that stay all remaining, the other stay untouched', () => {
   const db = freshDb();
-  const id = addStay(db, { start: '2026-08-02', end: '2026-08-09', price: 400, deposit: 120, depositPaid: 1, balance: 280 });
-  addStay(db, { start: '2026-08-20', end: '2026-08-25', price: 250, deposit: 75, depositPaid: 1, balance: 175, balancePaid: 1 });
+  const id = addStay(db, { start: AUG_02, end: AUG_09, price: 400, deposit: 120, depositPaid: 1, balance: 280 });
+  addStay(db, { start: AUG_20, end: AUG_25, price: 250, deposit: 75, depositPaid: 1, balance: 175, balancePaid: 1 });
   const refunds = refundsModel.createModel(db);
   refunds.create(id, {
-    refundDate: '2026-08-18', method: 'transfer', reason: 'Annulation', totalTtc: 300,
+    refundDate: AUG_18, method: 'transfer', reason: 'Annulation', totalTtc: 300,
     lines: [{ lineKey: 'opt:7', label: 'Remboursement', bucket: 'options', quantity: 1, unitPrice: 300, amountTtc: 300, vatRate: 10 }],
   });
   const model = financeModel.buildModel(db);
@@ -103,7 +114,7 @@ test('rule 8 (edge) — a refund larger than what was collected leaves that stay
 test('rule 8, 10 — a stay without VAT: HT = TTC, the split holds the same', () => {
   const db = freshDb();
   db.prepare('UPDATE app_settings SET vatRate = 0').run();
-  addStay(db, { start: '2026-08-02', end: '2026-08-09', price: 480, deposit: 144, depositPaid: 1, balance: 336 });
+  addStay(db, { start: AUG_02, end: AUG_09, price: 480, deposit: 144, depositPaid: 1, balance: 336 });
   const summary = financeModel.buildModel(db).getSummary(PERIOD);
   const c = summary.htCollection;
   assert.equal(c.total, summary.revenueTotalHt);
@@ -115,7 +126,7 @@ test('rule 8, 10 — a stay without VAT: HT = TTC, the split holds the same', ()
 
 test('rule 8 — under VAT the same stay splits on HT amounts, smaller than the TTC', () => {
   const db = freshDb();
-  addStay(db, { start: '2026-08-02', end: '2026-08-09', price: 480, deposit: 144, depositPaid: 1, balance: 336 });
+  addStay(db, { start: AUG_02, end: AUG_09, price: 480, deposit: 144, depositPaid: 1, balance: 336 });
   const c = financeModel.buildModel(db).getSummary(PERIOD).htCollection;
   assert.ok(c.total < 480);
   assert.equal(c.collected, Math.round(144 / 1.1 * 100) / 100);
