@@ -1,1 +1,0 @@
-- Tests: three tests that failed once in CI no longer depend on the runner's speed or on the calendar (#1302) — the stay-link send test holds the send open and reads the button it clicked, the client-picker E2E opens the new-session fiche of its own resource by URL, and the reconciliation E2E reads every date from today and gives each run its own client names.
