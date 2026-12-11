@@ -99,12 +99,18 @@ same list.)_
 11. **No flood after a restart — same rule as the lodging:** the first pass after boot records without
     sending every push already due (pwa-push-notifications rule 12). It is the shared engine's `firstRun`,
     not a copy of it. _(Decided 2026-12-11, Q2: 0 minute of catch-up, lodging parity.)_
+    The same holds after **a gap of more than 3 minutes between two passes** — the plugin turned off then on,
+    a lapsed licence, a stalled process: the plugin's ticks were skipped, and reactivating it at 18:00 must
+    not fire the whole day at once. _(Added 2026-12-11 after review.)_
 12. **Once per session and kind**, guarded by `hourly_resource_push_log` (rule 5 of §5): moving a session to
     another time makes it a new key, so it pushes at its new time; a session moved after its push does not
-    push twice for the same time.
+    push twice for the same time. Two lines of one resource at the same hour of one stay make one push.
 13. A session created after its push time has passed is notified at the next pass, like a lodging
     reservation whose check-in time has passed today and is not stamped (pwa-push-notifications rule 9):
-    the due check is « time reached today and not stamped », identical for both.
+    the due check is « time reached today and not stamped », identical for both — **bounded by the
+    session itself**: no ignition push once the session has begun (nothing left to light), no start push once
+    it is over (a session entered or moved after the fact). A session past midnight ends the next day.
+    _(Added 2026-12-11 after review.)_
 
 ### 3.6 Planning — outside-stay ignition card
 
@@ -190,7 +196,7 @@ session identity serves both sources and makes a moved session a new key (rule 1
 - `scheduled-push-pass.unit.test.js` (6 tests) — the engine: send + stamp, firstRun stamps only, a throwing event or
   stamp doesn't stop the others, and the lodging and breakfast runners go through it. The existing arrival/departure
   and breakfast push tests stay green unchanged.
-- `resource-session-push.unit.test.js` (21 tests) — rule 5 (day, night → evening, previous-day ignition, 08:00 edge,
+- `resource-session-push.unit.test.js` (26 tests) — rule 5 (day, night → evening, previous-day ignition, 08:00 edge,
   heat-up over a day), the reminder setting, rules 3 / 7 / 8 (texts, targets, channels), rule 4 both ways and a shared
   fire, rule 6 (stay and outside), rule 9, rule 11, rule 12 (move → new push, no double), rule 13, the 60-day log, the
   job's first-run flag and overlap guard, the channel / job wiring.

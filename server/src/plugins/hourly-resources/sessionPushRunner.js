@@ -15,13 +15,18 @@
  */
 
 const sdk = require('../sdk');
-const { ignitionPushAt, stillHot, shiftDate } = require('./ignition');
+const {
+  ignitionMoment, ignitionPushAt, stillHot, shiftDate, absoluteMinutes,
+} = require('./ignition');
 
 const { localIsoDate, localHourMinute } = sdk.coreModule('localDate');
 
 const IGNITION_PREF = 'resource-ignition';
 const START_PREF = 'resource-session-start';
 const PRUNE_AFTER_DAYS = 60;
+// A gap longer than this between two passes (plugin turned off then on, licence lapsed, event loop stalled) is treated like a restart:
+// the next pass records without sending (rule 11), so reactivating the plugin at 18:00 doesn't fire the whole day at once.
+const RESUME_GAP_MS = 3 * 60 * 1000;
 
 const CLOCK = /^\d{2}:\d{2}$/;
 const dayMonth = (iso) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
@@ -56,7 +61,16 @@ async function runSessionPush({
     list.push(s);
     siblings.set(Number(s.resourceId), list);
   });
+  const nowAt = absoluteMinutes(today, nowHHMM);
   const sentAt = now.toISOString();
+  const queued = new Set();
+  // Rule 12: once per key — two lines of the same resource at the same hour of one stay make one push, not two in one pass.
+  const fresh = (key) => {
+    const id = tagOf(key);
+    if (queued.has(id) || log.has(key)) return false;
+    queued.add(id);
+    return true;
+  };
   const eventOf = (key, pref, payload, label) => ({
     pref,
     label,
@@ -67,20 +81,24 @@ async function runSessionPush({
   const events = [];
   for (const s of sessions) {
     const at = s.ignitionDone ? null : ignitionPushAt(s, s, reminderTime());
-    if (at && at.date === today && at.time <= nowHHMM
+    const startAt = absoluteMinutes(s.date, s.start);
+    // Rule 13: nothing to light once the session has begun, no start push once it is over (entered or moved after the fact).
+    if (at && at.date === today && at.time <= nowHHMM && startAt != null && nowAt < startAt
       && !stillHot({ session: s, siblings: siblings.get(Number(s.resourceId)), heatRetentionMinutes: s.heatRetentionMinutes })) {
       const key = keyOf('ignition', s);
-      if (!log.has(key)) {
+      if (fresh(key)) {
         events.push(eventOf(key, IGNITION_PREF, {
           title: `Allumer ${s.resourceName} à ${at.lightAt}`,
           body: `Séance ${dayWord(s.date, today)} ${s.start} — ${whoOf(s)}`,
-          url: `/planning?date=${at.date}`,
+          url: `/planning?date=${(ignitionMoment(s, Number(s.heatUpMinutes) || 0) || at).date}`,
         }, `ignition ${s.source} ${s.sourceId}`));
       }
     }
-    if (s.date === today && CLOCK.test(s.start) && s.start <= nowHHMM) {
+    const endOnDay = CLOCK.test(s.end || '') ? absoluteMinutes(s.date, s.end) : startAt;
+    const endAt = endOnDay != null && startAt != null && endOnDay < startAt ? endOnDay + 24 * 60 : endOnDay; // a session past midnight
+    if (s.date === today && CLOCK.test(s.start) && s.start <= nowHHMM && endAt != null && nowAt <= endAt) {
       const key = keyOf('start', s);
-      if (!log.has(key)) {
+      if (fresh(key)) {
         events.push(eventOf(key, START_PREF, {
           title: `${s.resourceName} ${s.start}`,
           body: whoOf(s),
@@ -98,19 +116,21 @@ async function runSessionPush({
 }
 
 /**
- * The per-minute job. The first pass after boot is the `firstRun` one, as the core's runners flag it, and a pass still running when the next
- * tick arrives is skipped.
+ * The per-minute job. The first pass after boot is the `firstRun` one, as the core's runners flag it — and so is the first pass
+ * after a gap (the plugin was off: its ticks were skipped), and a pass still running when the next tick arrives is skipped.
  */
 function createSessionPushJob(deps) {
-  let first = true;
+  const clock = deps.clock || (() => new Date());
+  let lastPassAt = null;
   let inProgress = false;
   return async function job() {
     if (inProgress) return null;
     inProgress = true;
-    const firstRun = first;
-    first = false;
+    const now = clock();
+    const firstRun = lastPassAt == null || now.getTime() - lastPassAt > RESUME_GAP_MS;
+    lastPassAt = now.getTime();
     try {
-      return await runSessionPush({ ...deps, firstRun });
+      return await runSessionPush({ ...deps, now, firstRun });
     } finally {
       inProgress = false;
     }
@@ -118,5 +138,5 @@ function createSessionPushJob(deps) {
 }
 
 module.exports = {
-  runSessionPush, createSessionPushJob, IGNITION_PREF, START_PREF, startUrl,
+  runSessionPush, createSessionPushJob, IGNITION_PREF, START_PREF, startUrl, RESUME_GAP_MS,
 };

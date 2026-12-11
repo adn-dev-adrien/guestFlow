@@ -11,7 +11,7 @@ const { migrationsFor } = require('../migrations');
 const { buildModel } = require('../planningCardsModel');
 const { createSessionList } = require('../sessionList');
 const { createPushLogModel } = require('../pushLogModel');
-const { runSessionPush, createSessionPushJob } = require('../sessionPushRunner');
+const { runSessionPush, createSessionPushJob, RESUME_GAP_MS } = require('../sessionPushRunner');
 const { ignitionPushAt } = require('../ignition');
 const { runScheduledPushPass } = require('../../../utils/scheduledPushPass');
 
@@ -228,7 +228,7 @@ test('rule 14 — the planning card and the push read the same list: one card th
 
 test('rule 11 — the first pass after boot records what is due without sending, later passes send only what comes due', async () => {
   const db = makeDb({ heatUpMinutes: 0 });
-  stay(db, [{ date: DAY, start: '09:00', end: '10:00' }, { date: DAY, start: '18:00', end: '19:00' }]);
+  stay(db, [{ date: DAY, start: '09:00', end: '13:00' }, { date: DAY, start: '18:00', end: '19:00' }]);
   const h = harness(db);
   const first = await h.pass(at(12, 0), { firstRun: true });
   assert.equal(first.sent, 0);
@@ -267,6 +267,61 @@ test('rule 13 — a session created after its push time is notified at the next 
   assert.deepEqual(titles(h.calls), ['Allumer Bain nordique à 14:00']);
 });
 
+test('rule 13 — nothing to light once the session has begun, no start push once it is over', async () => {
+  const db = makeDb();
+  const h = harness(db);
+  await h.pass(at(17, 0));
+  outside(db, DAY, '14:00', '16:00');
+  await h.pass(at(17, 1));
+  assert.deepEqual(h.calls, [], 'entered after the fact: neither push');
+  outside(db, DAY, '16:30', '18:00');
+  await h.pass(at(17, 2));
+  assert.deepEqual(titles(h.calls), ['Bain nordique 16:30'], 'begun: the start push, not the ignition');
+});
+
+test('rule 13 — a session running past midnight still has its start push before its end', async () => {
+  const db = makeDb({ heatUpMinutes: 0 });
+  const h = harness(db);
+  outside(db, DAY, '23:00', '01:00');
+  await h.pass(at(23, 30));
+  assert.deepEqual(titles(h.calls), ['Bain nordique 23:00']);
+});
+
+test('rule 12 — two lines of one resource at the same hour of one stay push once', async () => {
+  const db = makeDb({ heatUpMinutes: 0 });
+  stay(db, [{ date: DAY, start: '18:00', end: '19:00' }]);
+  stay(db, [{ date: DAY, start: '18:00', end: '19:00' }]);
+  const h = harness(db);
+  const result = await h.pass(at(18, 0));
+  assert.equal(h.calls.length, 1);
+  assert.equal(result.sent, 1);
+});
+
+test('rule 7 — the ignition push opens the planning on the day of its card', async () => {
+  const db = makeDb({ heatUpMinutes: 24 * 60 });
+  stay(db, [{ date: NEXT, start: '05:00', end: '06:00' }]);
+  const h = harness(db);
+  await h.pass(at(19, 59, 10));
+  await h.pass(at(20, 0, 10));
+  assert.equal(h.calls[0].payload.url, `/planning?date=${DAY}`);
+});
+
+test('rule 11 — after a gap (the plugin was off) the next pass records without sending, like a restart', async () => {
+  const db = makeDb({ heatUpMinutes: 0 });
+  outside(db, DAY, '15:00', '19:00');
+  const h = harness(db);
+  const clock = [at(10, 0)];
+  const job = createSessionPushJob({ ...h.deps, clock: () => clock[0] });
+  await job();
+  clock[0] = at(16, 0);
+  const resumed = await job();
+  assert.ok(at(16, 0) - at(10, 0) > RESUME_GAP_MS);
+  assert.equal(resumed.firstRun, true);
+  assert.deepEqual(h.calls, []);
+  clock[0] = at(16, 1);
+  assert.equal((await job()).firstRun, false);
+});
+
 test('the log keeps 60 days', async () => {
   const db = makeDb();
   const log = createPushLogModel(db);
@@ -285,7 +340,7 @@ test('the job flags its first pass, as the core runners do, and skips a pass sti
   const clock = [at(12, 0), at(12, 1)];
   const job = createSessionPushJob({
     ...h.deps,
-    get now() { return clock[0]; },
+    clock: () => clock[0],
     runPass: async (args) => { await gate; return runScheduledPushPass(args); },
   });
   const running = job();
