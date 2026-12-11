@@ -1,7 +1,9 @@
 // specs/guest-app/guest-app-link-email.md rules 3, 5-6 — « Envoyer par e-mail » of the fiche's « QR Mon séjour » dialog: the confirmation names the address, the send goes through the stay route,
 // the success line and the refusals are said under the button, and a new link starts a fresh answer.
 import React from 'react';
-import { render, screen, waitFor, fireEvent } from '@testing-library/react';
+import {
+  render, screen, waitFor, fireEvent, within,
+} from '@testing-library/react';
 import { vi } from 'vitest';
 
 import StayAppQrDialog from '../StayAppQrDialog';
@@ -27,26 +29,37 @@ beforeEach(() => {
   confirm.mockResolvedValue(true);
 });
 
+// The send is held open by the test, so « while sending » is a state the test controls rather than a race against the
+// runner's clock. Every assertion on that state reads the send button itself (already held) — its aria-disabled and the
+// spinner inside it — never a role query over the whole MUI dialog, which is what used to time out on a slow runner.
 test('rules 3, 5 — « Envoyer par e-mail » asks, shows the spinner while sending, then says to whom', async () => {
   let release;
   guestAppApi.sendStayLink.mockReturnValue(new Promise((resolve) => { release = resolve; }));
   render(<StayAppQrDialog open onClose={() => {}} reservationId={42} />);
-  const send = await screen.findByRole('button', { name: 'Envoyer par e-mail' });
   expect(guestAppApi.sendStayLink).not.toHaveBeenCalled();
-  fireEvent.click(send);
+
+  const send = await clickSendWhenReady();
   expect(confirm).toHaveBeenCalledWith({ title: 'Envoyer le lien ?', message: 'Le lien de l’application part à lina@example.test.', confirmLabel: 'Envoyer', confirmColor: 'primary' });
   await waitFor(() => expect(guestAppApi.sendStayLink).toHaveBeenCalledWith(42));
-  expect(await screen.findByRole('progressbar')).toBeInTheDocument();
+
+  await waitFor(() => expect(send).toHaveAttribute('aria-disabled', 'true'));
+  expect(within(send).getByRole('progressbar')).toBeInTheDocument();
+  fireEvent.click(send);
+  expect(confirm).toHaveBeenCalledTimes(1);
+  expect(guestAppApi.sendStayLink).toHaveBeenCalledTimes(1);
+
   release({ email: 'lina@example.test' });
   expect(await screen.findByText('Lien envoyé à lina@example.test.')).toBeInTheDocument();
+  expect(send).toHaveAttribute('aria-disabled', 'false');
+  expect(within(send).queryByRole('progressbar')).toBeNull();
 });
 
 test('rule 5 — sending again asks again and sends again', async () => {
   guestAppApi.sendStayLink.mockResolvedValue({ email: 'lina@example.test' });
   render(<StayAppQrDialog open onClose={() => {}} reservationId={42} />);
-  await clickSendWhenReady();
+  const send = await clickSendWhenReady();
   await screen.findByText('Lien envoyé à lina@example.test.');
-  fireEvent.click(screen.getByRole('button', { name: 'Envoyer par e-mail' }));
+  fireEvent.click(send);
   await waitFor(() => expect(guestAppApi.sendStayLink).toHaveBeenCalledTimes(2));
   expect(confirm).toHaveBeenCalledTimes(2);
 });
