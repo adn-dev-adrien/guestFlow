@@ -1,0 +1,200 @@
+# Guest app — the guest tells the staff they have arrived
+
+| Field | Value |
+|---|---|
+| **Status** | Draft |
+| **Branch** | `feature/guest-arrival-signal` |
+| **Created** | 2026-12-11 |
+| **Author** | Adrien |
+| **Related PR** | (link once opened) |
+| **Summary for decision** | [`docs/specs/2026-12-11-guest-app-arrival-signal.html`](../../docs/specs/2026-12-11-guest-app-arrival-signal.html) — interactive mock-up and the open choices of §9 |
+
+---
+
+## 1. Context
+
+- The staff learns that a guest is on the estate only by seeing them. The push « Arrivée aujourd'hui à 16 h »
+  (`pwa-push-notifications.md` rule 7, `utils/arrivalDeparturePushRunner.js`) fires at the **planned** hour, whether
+  the guest is there or not; the bath's « Séance à 18 h » push (`plugins/hourly-resources/sessionPushRunner.js`) is the same.
+- The guest app already has, on the home of a stay, the arrival card (`guest-app-arrival-time.md` rules 1-4,
+  `ArrivalTimeCard.jsx`): from J-2 until the arrival SAS is validated, « À quelle heure pensez-vous arriver ? » /
+  « Arrivée prévue à 18 h ». « Mon bain » (`guest-app-bath-session-access.md`) shows « Ma séance » (`SessionCard.jsx`)
+  and has no arrival card (rule 9 of that spec).
+- Staff pushes are per channel and per user (`utils/pushChannels.js`, `ctx.pushChannel`, Réglages › Notifications).
+  The guest app has no push of its own: nothing here is sent to the guest.
+
+## 2. Goal
+
+On the day of the arrival, the guest (lodging or « Mon bain ») taps one button to tell the staff they are on the
+estate; every staff phone that wants it rings, and the fiche shows the hour they said it.
+
+## 3. Functional rules
+
+### 3.A When the button shows
+
+1. **Window.** The button shows from the planned arrival **− 3 h** (Europe/Paris) — the gate key's margin
+   (`utils/stayWindow.js`) — until the arrival is validated or the day ends:
+   - a **stay** (`preArrival` / `stay` session): from `startDate` + `checkInTime` − 3 h; the arrival hour the guest
+     chose in the app (`guest-app-arrival-time.md`) moves it, being the fiche's `checkInTime`;
+   - a **bath session** (« Mon bain », outside a stay): from the booking's `date` + `startTime` − 3 h.
+2. **Gone** as soon as: the guest has signalled (rule 6 shows the « sent » state instead, until the end of the day);
+   the arrival SAS is validated (`isArrivalValidated`: `arrivalSasDoneAt` or `checkInDone`; a bath:
+   `resource_bookings.arrivedAt`); the reservation / booking is cancelled; the arrival day (session day) is over
+   (Europe/Paris midnight). A bath session also drops it at its end (state « Terminée »).
+3. **The server decides.** `/me` carries `arrivalSignal` (stay) or `/me/session` carries it (bath) only inside the
+   window; the app never computes the window. A request outside it is refused (rule 9).
+4. **Where.** A stay: inside the arrival card, which on the arrival day from the window's opening reads
+   « Vous êtes arrivé ? » with the button « Signaler mon arrivée » first and « Changer l'heure » as the
+   secondary action (open choice Q1). A bath: in « Ma séance », under the hours, the same button. No new card: the
+   information is said once (`jamais-deux-fois-la-meme-info`).
+
+### 3.B Confirmation and sending
+
+5. **Confirm first** _(Adrien 2026-12-11: « il faut demander confirmation à l'utilisateur avant d'envoyer »)_. A tap
+   opens a `BottomSheet`: « Prévenir l'équipe de votre arrivée ? » / « Let the team know you have arrived? », the
+   line « L'équipe reçoit une notification sur son téléphone. », then « Confirmer » and « Annuler ». Nothing is sent
+   before « Confirmer ».
+6. **Sent.** After « Confirmer », the button is replaced by « L'équipe est prévenue · 16 h 42 » / « The team has been
+   told · 4:42 pm » (the hour the server stored). No undo: a second signal is never sent for the same arrival.
+7. **Once per arrival.** `POST` is idempotent: a second call (double tap, two phones of the same party, a replayed
+   request) answers the first stored hour and pushes nothing (`ALREADY_SIGNALLED` is not an error for the app: it
+   shows the sent state).
+8. **No network.** The sheet keeps « Confirmer » and shows « Pas de réseau. Réessayez dans un instant. »; nothing is
+   queued for later (an arrival signalled one hour late misleads more than no signal).
+9. **Refusals** (409, the guest's language): `SIGNAL_CLOSED` (« Ce signal s'ouvre 3 h avant votre arrivée. » / after
+   the day: « Ce signal n'est plus disponible. »), `ARRIVAL_DONE` (« Votre arrivée est déjà enregistrée. »). The app
+   reloads `/me` on a refusal so the card shows the true state.
+10. **Demo** (`guest-app-demo-mode.md`): the button shows in the arrival moment, the confirmation works, the sent
+    state shows; nothing is stored, no push.
+
+### 3.C What the staff receives
+
+11. **Push channel** _(Adrien 2026-12-11)_: its own channel **« Client arrivé »** (`guest-arrived`), declared by the
+    guest-app plugin with `ctx.pushChannel`, **on by default**, switched off per user in Réglages › Notifications like
+    the others. Independent of « Arrivées » (the planned-hour push).
+12. **Content.** Title « Client arrivé — {logement} » (a composed stay: its name, `stayName`); a bath « Client arrivé —
+    {bain} ». Body « {client} · {16 h 42} (prévu {16 h}) »; a bath « {client} · séance {18 h – 20 h} ».
+13. **Opens** the arrival SAS: a stay → `/planning?sas=arrival&reservationId=:id` (the fiche `/reservations/:id` when
+    the SAS plugin is off, as `arrivalDeparturePushRunner.pushUrl`); a bath → `/passages/:id?sas=arrival` (as
+    `sessionPushRunner.startUrl`).
+14. The push is sent after the write is committed, in a contained `try/catch`: a push failure never fails the
+    guest's request (`pwa-push-notifications.md` §3.4).
+
+### 3.D What GuestFlow keeps
+
+15. **The hour on the fiche** _(Adrien 2026-12-11)_. The signal's instant is stored. It shows:
+    - on the reservation fiche (and the « Passage » fiche of a bath), under the arrival hour: « Arrivé à 16 h 42
+      (signalé par le client) »;
+    - on the planning, on the reservation's / booking's card of the arrival day: a chip « Arrivé 16 h 42 ».
+16. **It validates nothing.** The arrival SAS, `checkInDone`, the gate, the planning's arrival alerts and the
+    reservation's status are unchanged: the staff still does the SAS. Once the SAS is validated, the fiche keeps the
+    line (it is the history), the planning chip goes (the card's own « arrivé » state takes over).
+17. The arrival-time push (`guest-app-arrival-time.md` rule 23) and this one never merge: different events.
+
+**Edge cases:**
+- Guest arrives earlier than planned − 3 h → no button (the window is the gate's); they call, as today.
+- The operator changes `checkInTime` after the window opened → the window follows on the next `/me`; a signal already
+  sent stays.
+- A bath of a lodging guest (inside the stay) → no button on it: the stay's arrival is the one that counts.
+- A stay and an outside bath the same day for the same person → two apps, two signals, two pushes: different visits.
+- Reservation deleted after the signal → the row goes with it (foreign key cascade), nothing to show.
+
+---
+
+## 4. Architecture
+
+### 4.1 Server side (`server/src/`)
+
+| Layer | File | T/C | Responsibility |
+|---|---|---|---|
+| plugins/guest-app | `arrivalSignal.js` | C | Pure: the window (rules 1-3), the card's state and FR/EN words, the push's title/body/url (rules 12-13) |
+| plugins/guest-app | `controllers/arrivalSignalController.js` | C | `POST /arrival-signal`: judge the window, store once, push after commit; demo branch |
+| plugins/guest-app | `models/arrivalSignalsModel.js` | C | `guest_arrival_signals` read / insert-once |
+| plugins/guest-app | `controllers/sessionController.js`, `controllers/bathSessionController.js` | T | `/me.arrivalSignal` (stay), `/me/session.arrivalSignal` (bath) |
+| plugins/guest-app | `routes/public.js`, `rateLimiters.js` | T | The route, under the existing guest limiter |
+| plugins/guest-app | `index.js`, `migrations.js`, `manifest.json` | T | `ctx.pushChannel({ key: 'guest-arrived', label: 'Client arrivé' })`; the table; minor bump |
+| plugins/guest-app | fiche / planning reader (`index.js` slot providers) | T | Exposes `arrivalSignalledAt` to the fiche, the « Passage » fiche and the planning cards |
+
+No core table changes: the signal belongs to the guest app (switching the plugin off hides it everywhere).
+
+### 4.2 Client side
+
+Guest app (`server/src/plugins/guest-app/apps/guest/src/`):
+
+| File | T/C | Responsibility |
+|---|---|---|
+| `components/ArrivalSignalSheet.jsx` | C, specific | The confirmation sheet (rule 5), its no-network and refusal lines (rules 8-9); shared by the stay and the bath |
+| `components/ArrivalTimeCard.jsx` | T | The « Vous êtes arrivé ? » state: « Signaler mon arrivée » first, « Changer l'heure » second; the sent line |
+| `components/SessionCard.jsx` | T | The same button and sent line in « Ma séance » |
+| `pages/HomePage.jsx` | T | Opens the sheet, reloads `/me` after a send or a refusal |
+| `services/api.js`, `i18n/fr.json`, `i18n/en.json`, `styles.css` | T | The call, the chrome words, the sent line's style |
+
+Admin client (`client/src/plugins/guest-app/`): a fiche line component and a planning chip, plugged through the
+existing plugin slots (`reservation.*` / `planning.days` card decorations — the implementer names the exact slot).
+
+**Component reuse declaration:** reuses `BottomSheet`, `.btn`, `StatusChip` (planning chip on the admin side: the
+existing chip of the planning card). Creates `ArrivalSignalSheet` (specific: one confirmation, used twice).
+
+### 4.3 API contract
+
+All under `/public/v1/guest`, cookie session (`stay`, `preArrival`, or a bath session).
+
+```
+GET  /me          → { …, arrivalSignal?: { state: 'open'|'sent', label, sentAt?, sentLabel? } }      (stay)
+GET  /me/session  → { …, arrivalSignal?: { … same … } }                                             (bath)
+POST /arrival-signal   (Idempotency-Key)  → 200 { sentAt, sentLabel } | 200 { sentAt, sentLabel, demo: true }
+     errors 409: SIGNAL_CLOSED, ARRIVAL_DONE   — a second call answers the first stored instant (rule 7)
+```
+
+Admin: the fiche / planning payloads gain `arrivalSignalledAt` (ISO, UTC) and its label, computed on the server.
+
+## 5. Data model
+
+New plugin table `guest_arrival_signals (id PK, reservationId INTEGER NULL, resourceBookingId INTEGER NULL,
+signalledAt TEXT NOT NULL, createdAt)`, `UNIQUE(reservationId)`, `UNIQUE(resourceBookingId)`, exactly one of the two
+set, `ON DELETE CASCADE`. Idempotent migration in `plugins/guest-app/migrations.js`. **No existing row changes.**
+
+## 6. UI / UX
+
+The mock-up is the reference. The stay's arrival card keeps its dawn ground; on the arrival day, from the window,
+its main button becomes « Signaler mon arrivée ». The bath: one more button in « Ma séance ». Confirmation:
+bottom sheet on a phone, centred dialog ≥ 900 px (`BottomSheet`). Sent: a line with the gold check, no button.
+44 px targets, reduced motion honoured, day and night registers, FR and EN. Admin: one line on the fiche, one chip
+on the planning card, mobile and desktop alike.
+
+## 7. Test plan
+
+Server (`node --test`, one file per subject):
+- `guest-arrival-signal-window.unit.test.js` — rules 1-3: before − 3 h, inside, after validation, day over, cancelled,
+  moved `checkInTime`, bath start / end.
+- `guest-arrival-signal-routes.unit.test.js` — rules 6-9: stored once, second call answers the first instant and
+  pushes nothing, refusals, demo stores nothing.
+- `guest-arrival-signal-push.unit.test.js` — rules 11-14: channel `guest-arrived`, title/body/url for a stay, a
+  composed stay, a bath; SAS off → fiche; push failure does not fail the request.
+
+Guest app (Vitest): `ArrivalTimeCard.arrival-signal.test.jsx`, `ArrivalSignalSheet.confirm.test.jsx` (confirm,
+cancel, no network, refusal), `SessionCard.arrival-signal.test.jsx`.
+
+Manual: stay and bath at 390 px and 1280 px, day and night; the push received on an iPhone and opening the SAS;
+the fiche line and the planning chip.
+
+## 8. Out of scope
+
+- Any push or message to the guest.
+- Validating the arrival from the guest's tap (rule 16).
+- Location / geofencing (« arrived » detected automatically).
+- A « departure » signal.
+
+## 9. Open questions
+
+Open — to be settled in the summary page:
+- **Q1** The stay's button: inside the arrival card (recommended) or a card of its own.
+- **Q2** The button's words: « Signaler mon arrivée » (recommended), « Je suis arrivé », « Nous sommes arrivés ».
+- **Q3** The planning chip: shown (recommended) or fiche only.
+- **Q4** Until when the button stays: the end of the arrival day (recommended) or until the SAS whatever the day.
+
+### Resolved (2026-12-11, Adrien)
+- The button opens 3 h before the planned arrival — rule 1.
+- A confirmation before sending — rule 5.
+- The hour is kept on the fiche, nothing else is validated — rules 15-16.
+- Its own push channel « Client arrivé », on by default — rule 11.
