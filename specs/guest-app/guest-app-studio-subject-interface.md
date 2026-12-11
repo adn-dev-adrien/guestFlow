@@ -188,7 +188,10 @@ phone preview from the information GuestFlow returns. The Studio holds no subjec
     this spec (rule 7's discipline).
 23. **The preview page is versioned with the Studio.** `preview.html` is revalidated on every load (#1262), and
     the Studio's message carries the Studio build's id: a frame from another build reloads itself before
-    drawing.
+    drawing. The id is the guest-app plugin's version (`STUDIO_BUILD_ID` overrides it), never the build time:
+    the same sources must build the same package, or the release refuses the plugin as changed under an
+    unchanged version (`plugins-phase-4-registry.md` rule 27). A changed Studio always ships under a new version,
+    so two builds that differ never share an id.
 
 ### E. Storage and migration
 
@@ -506,6 +509,11 @@ consecutive (wifi network and password) — a lone short field and every `url` f
 Remaining layout differences, accepted: Application lays « Adresse de Soliomap » on its own row and « Intégrer dans
 l'app » beside the order limit; the QR posters are one card; the demo link without a guest host shows its notice
 without « Réessayer ».
+
+### 11.z Release fix (2026-12-11)
+- Rule 23: the build id was `Date.now()`, so every build of unchanged sources gave a different `guest-app`
+  package and the 4.25.1 pre-flight refused 1.24.2 as changed under the same version. It is now the plugin's
+  version; `studio-build-id.unit.test.js` (2) holds it.
 
 ### 11.y Review fixes (2026-12-09)
 - Rule 23: the Studio posts the model on every « ready » of the frame (a counter, not a flag) — a frame of another build
