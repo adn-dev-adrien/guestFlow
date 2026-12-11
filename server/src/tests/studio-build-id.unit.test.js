@@ -4,9 +4,10 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const { skipWithout } = require('../plugins/sdk/testing');
 
 const studio = path.join(__dirname, '..', 'plugins', 'guest-app', 'apps', 'studio');
-const skip = !fs.existsSync(path.join(studio, 'vite.config.js'));
+const skip = skipWithout(['guest-app']);
 
 test('rule 23: the Studio build id never comes from the clock', { skip }, () => {
   const config = fs.readFileSync(path.join(studio, 'vite.config.js'), 'utf8');
