@@ -71,6 +71,7 @@ const PLUGIN_ROUTES = {
     'POST /api/resource-bookings/:id/guest-link',
     'POST /api/resource-bookings/:id/guest-link/send',
     'POST /public/v1/guest/arrival-time',
+    'POST /public/v1/guest/arrival-signal',
     'POST /public/v1/guest/arrival-time/quote',
     'POST /public/v1/guest/home/heating/:roomId',
     'POST /public/v1/guest/home/lights/:lightId',
