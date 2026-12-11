@@ -17,7 +17,7 @@ export default function ArrivalTimeCard({
   const t = useT();
   if (signal) {
     return (
-      <section className={`bathcard arrivalcard signal ${signal.state}`} aria-label={card.eyebrow}>
+      <section className={`bathcard arrivalcard signal-${signal.state}`} aria-label={card.eyebrow}>
         <div className="bg" aria-hidden="true" />
         <div className="in">
           <em>{card.eyebrow}</em>
