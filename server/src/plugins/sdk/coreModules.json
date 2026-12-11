@@ -1281,5 +1281,8 @@
   ],
   "emailAddress": [
     "isValidEmailAddress"
+  ],
+  "scheduledPushPass": [
+    "runScheduledPushPass"
   ]
 }

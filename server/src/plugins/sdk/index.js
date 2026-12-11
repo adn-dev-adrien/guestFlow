@@ -133,6 +133,7 @@ const CORE_MODULES = Object.freeze({
   // hourly-resources — the resources, the stays and their sessions stay core tables (phase 3c rule 16)
   invoiceMail: '../../utils/invoiceMail', // `isValidEmail` / `attachmentName` / `factsOf` / `preview`: the manual `outside_invoice` e-mail of an invoice (online-sale-invoices rules 26-28, SDK 2.60.0)
   emailAddress: '../../utils/emailAddress', // `isValidEmailAddress`: the one e-mail check a client record is written with, so a front door refuses what `clients.findOrCreate` would throw on (outside-booking-client-record rule 11, SDK 2.72.0)
+  scheduledPushPass: '../../utils/scheduledPushPass', // `runScheduledPushPass({ pushService, events, firstRun })`: the send-once, stamp, no-flood-after-restart pass the lodging, breakfast and resource pushes share (resource-ignition-and-session-push rules 10-13, SDK 2.76.0)
   emailMoney: '../../utils/emailMoney', // an amount as a guest e-mail writes it, in the mail's language: `emailAmount(amount, lang)` (outside-stay-email-log rule 19, SDK 2.51.0)
   dateFr: '../../utils/dateFr', // the planning cards' and the occupancy strip's French times
   // linen, school-holidays, hourly-resources — the date window of every entered date (reservations-backend-mvc rule 13)

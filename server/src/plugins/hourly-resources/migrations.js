@@ -225,6 +225,8 @@ const createSessionOrdersTable = (db) => db.exec(require('./sessionOrdersModel')
 const createHoldsTable = (db) => db.exec(require('./holdsModel').CREATE_SQL);
 // Rule 36 — the elements a prepaid instrument paid that the client did not take.
 const createLineMarksTable = (db) => db.exec(require('./lineMarksModel').CREATE_SQL);
+// specs/resources/resource-ignition-and-session-push.md §5 — which ignition / session-start pushes have left.
+const createPushLogTable = (db) => db.exec(require('./pushLogModel').CREATE_SQL);
 
 // specs/resources/hourly-extra-hour-rates.md rules 1, 7 — the price of the following hours, per audience and band (NULL = same as the first hour). The percent
 // table (`hourlyDegressiveTiers`) is withdrawn: a resource that had one gets the rate its 2nd hour was worth, rounded to the cent; the later
@@ -522,6 +524,7 @@ function migrationsFor(rateOf) {
     { name: 'resource_bookings_auto_invoice_v21', up: bookingsV2 },
     { name: 'resource_bookings_client_record_v22', up: visitorsToClients },
     { name: 'resource_bookings_invitation_sent_v23', up: bookingsInvitationSent },
+    { name: 'hourly_resource_push_log_v24', up: createPushLogTable },
   ];
 }
 
