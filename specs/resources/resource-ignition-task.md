@@ -196,7 +196,7 @@ avec le client et le logement, et sa coche. Rien d'autre ne bouge.
 ## 8. Out of scope
 
 - Une tâche d'allumage **le jour même** (l'issue dit explicitement que ce n'est pas nécessaire).
-- Une notification push pour l'allumage (le planning suffit pour l'instant).
+- ~~Une notification push pour l'allumage~~ — levée le 2026-12-11 : voir [resource-ignition-and-session-push.md](resource-ignition-and-session-push.md) (push à l'heure d'allumage et au début de chaque séance).
 
 ## 9. Open questions
 

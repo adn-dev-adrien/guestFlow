@@ -12,7 +12,8 @@ import ReservationCard from '../components/ReservationCard';
 import DepartureMiniRow from '../components/DepartureMiniRow';
 import PlanningDayHeader from '../components/PlanningDayHeader';
 import Slot from '../plugins/sdk/Slot';
-import { readSasDeepLink, readBreakfastDeepLink } from '../utils/sasDeepLink';
+import { readBreakfastDeepLink } from '../utils/sasDeepLink';
+import useSasDeepLink from '../hooks/useSasDeepLink';
 import { orderDayEntries } from '../utils/planningDayOrder';
 import { buildTimeline } from '../utils/planningTimeline';
 import { withFrom } from '../utils/navigation';
@@ -243,16 +244,11 @@ export default function PlanningPage() {
   // cleared (history replace) so a refresh / back doesn't reopen it. The dialog loads the reservation
   // by id, independent of the days shown.
   const [searchParams, setSearchParams] = useSearchParams();
-  useEffect(() => {
-    const link = readSasDeepLink(searchParams);
-    if (!link) return;
-    if (sasOn && link.mode === 'arrival') openArrivalSas(link.reservationId);
-    else if (sasOn) openDepartureSas(link.reservationId);
-    const next = new URLSearchParams(searchParams);
-    next.delete('sas');
-    next.delete('reservationId');
-    setSearchParams(next, { replace: true });
-  }, [searchParams, setSearchParams, openArrivalSas, openDepartureSas, sasOn]);
+  const openSasFromLink = useCallback((link) => {
+    if (link.mode === 'arrival') openArrivalSas(link.reservationId);
+    else openDepartureSas(link.reservationId);
+  }, [openArrivalSas, openDepartureSas]);
+  useSasDeepLink({ onLink: openSasFromLink, enabled: sasOn });
   const openClient = useCallback((clientId) => { if (clientId && !receptionMode) navigate(withFrom(`/clients?clientId=${clientId}`, '/planning')); }, [navigate, receptionMode]);
 
   // specs/planning/planning-breakfast-prep-popup.md — the breakfast card item whose preparation popup

@@ -25,7 +25,7 @@ test('rule 37 — the resources sold by the hour and placed on a planning are th
 });
 
 test('rule 37 — no per-resource article list in the plugin\'s settings', () => {
-  assert.deepEqual(SETTINGS.map((s) => s.key), ['standaloneVatRate']);
+  assert.deepEqual(SETTINGS.map((s) => s.key), ['standaloneVatRate', 'ignitionReminderTime']);
 });
 
 test('rule 37 — a database without the resources table lists nothing, never fails', () => {

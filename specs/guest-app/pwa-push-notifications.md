@@ -140,6 +140,7 @@ reservation's **check-out time** is reached (departure) — only to the users (a
     whose time is **already in the past today** are stamped as notified **without** sending (so a restart at
     14:00 doesn't blast every morning arrival). Only events crossing their time **while the server is
     running** notify. (Decision — avoids a restart spamming the day's past events.)
+    _(2026-12-11: the send / stamp / first-run / per-event isolation is now `utils/scheduledPushPass`, shared by the arrival / departure runner, the breakfast runner and the resources' ignition and session-start pushes — [resource-ignition-and-session-push.md](../resources/resource-ignition-and-session-push.md). Behaviour unchanged.)_
 13. **A device receives guest data only while its owner is an active, non-support administrator** (added
     2026-10-29, audit R2 finding N1). The fan-out (`subscriptionsForPref`, `sendToUser`) joins `users` and
     `user_roles` and keeps only devices whose owner is `isActive = 1`, `isSupportAccount = 0` and holds the

@@ -1,20 +1,24 @@
 /**
- * SAS deep-link parsing for push notifications (specs/guest-app/pwa-push-notifications.md §3.3 rule 10).
+ * SAS deep-link parsing for push notifications (specs/guest-app/pwa-push-notifications.md §3.3 rule 10,
+ * specs/resources/resource-ignition-and-session-push.md rule 8).
  *
- * An arrival/departure push targets `/planning?sas=arrival|departure&reservationId=:id`. The Planning
- * page reads these params on mount and opens the matching SAS. This helper validates + extracts them.
+ * An arrival/departure push targets `/planning?sas=arrival|departure&reservationId=:id`; a session-start push
+ * targets `/passages/:id?sas=arrival`, whose id is the page's own (path). The page reads these params on mount and
+ * opens the matching SAS. This helper validates + extracts them.
  *
  * @param {URLSearchParams} searchParams
- * @returns {{ mode: 'arrival'|'departure', reservationId: number } | null} null when absent/invalid.
+ * @param {{ idParam?: string|null, modes?: string[] }} [options]
+ *   idParam: the query param naming the record (default `reservationId`); null when the page already knows it.
+ *   modes: the SAS modes the page opens (default arrival + departure).
+ * @returns {{ mode: string, [idParam]: number } | null} null when absent/invalid.
  */
-export function readSasDeepLink(searchParams) {
+export function readSasDeepLink(searchParams, { idParam = 'reservationId', modes = ['arrival', 'departure'] } = {}) {
   if (!searchParams || typeof searchParams.get !== 'function') return null;
   const mode = searchParams.get('sas');
-  const reservationId = Number(searchParams.get('reservationId'));
-  if ((mode === 'arrival' || mode === 'departure') && Number.isFinite(reservationId) && reservationId > 0) {
-    return { mode, reservationId };
-  }
-  return null;
+  if (!modes.includes(mode)) return null;
+  if (idParam === null) return { mode };
+  const id = Number(searchParams.get(idParam));
+  return Number.isFinite(id) && id > 0 ? { mode, [idParam]: id } : null;
 }
 
 /**

@@ -1281,5 +1281,12 @@
   ],
   "emailAddress": [
     "isValidEmailAddress"
+  ],
+  "scheduledPushPass": [
+    "runScheduledPushPass"
+  ],
+  "localDate": [
+    "localHourMinute",
+    "localIsoDate"
   ]
 }
