@@ -162,8 +162,9 @@ export default function FinanceHero({ hero, showHt = true, windowLabel, asOf, pr
             {/* specs/accounting/finance-dashboard-redesign.md rule 58 (D-HC20) — the span is said once, by the notice under the card. */}
             {hero.yoy && <YearOverYearBadge change={hero.yoy.change} />}
             <Box component="span" sx={{ color: 'text.secondary' }}>
+              {/* specs/accounting/finance-ht-collection-and-last-year-line.md rule 13 — the band says the HT figure; never twice. */}
               {hero.activity
-                ? (showHt ? `${format.amount(hero.revenueHt)} HT` : '')
+                ? (showHt && !hero.htCollection ? `${format.amount(hero.revenueHt)} HT` : '')
                 : `net de commissions · ${hero.stays} séjour${hero.stays > 1 ? 's' : ''}`}
             </Box>
           </Box>

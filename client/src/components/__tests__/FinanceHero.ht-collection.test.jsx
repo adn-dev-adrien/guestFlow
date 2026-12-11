@@ -60,6 +60,7 @@ test('rule 13 — a plugin card (hero.activity) draws the band too, as the serve
   renderHero({ ...HERO, activity: { name: 'Bain nordique', notes: [] } });
   expect(screen.getByTestId('ht-collection-band')).toHaveTextContent('27868 €');
   expect(screen.getByTestId('ht-collection-band')).toHaveTextContent('CA HT');
+  expect(screen.getAllByText(/27868 €/)).toHaveLength(1);
 });
 
 test('rule 11 — an empty window shows three zeros and an empty bar', () => {
