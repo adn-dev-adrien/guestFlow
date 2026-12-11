@@ -130,6 +130,8 @@ export const api = {
   arrivalTime: () => request('GET', '/arrival-time'),
   quoteArrival: (body) => request('POST', '/arrival-time/quote', { body }),
   saveArrival: (body, { key } = {}) => request('POST', '/arrival-time', { body, ...(key ? { headers: { 'Idempotency-Key': key } } : {}) }),
+  // specs/guest-app/guest-app-arrival-signal.md §4.3 — « Signaler mon arrivée »: the one call, a stay's or a bath session's.
+  signalArrival: () => request('POST', '/arrival-signal', { body: {} }),
   shifts: (resourceId, query) => request('GET', `/shop/resources/${encodeURIComponent(resourceId)}/shifts`, { query }),
   saveShift: (resourceId, body, { key } = {}) => request('POST', `/shop/resources/${encodeURIComponent(resourceId)}/shifts`, { body, ...(key ? { headers: { 'Idempotency-Key': key } } : {}) }),
   // specs/guest-app/guest-app-local-amenities.md §4.3 — the « Pratique » places, cached by the service worker.

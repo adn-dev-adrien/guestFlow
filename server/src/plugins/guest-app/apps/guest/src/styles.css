@@ -855,3 +855,10 @@ div.slot.own{cursor:default}
 .stay.session .countdown b{font:700 22px var(--body);color:var(--ink)}
 .stay.session .btn{margin-top:4px}
 .stay.session .btn small{font:500 12px var(--body);letter-spacing:.02em;text-transform:none;opacity:.85}
+
+/* specs/guest-app/guest-app-arrival-signal.md rule 6 — « L'équipe est prévenue · 16 h 42 »: the gold check and the hour, no button; on the arrival card's dawn ground and in « Ma séance ». */
+.sent{display:flex;align-items:center;gap:8px;margin:4px 0 0;font:700 15px/1.3 var(--body);color:var(--ink);font-variant-numeric:tabular-nums}
+.sent svg{width:20px;height:20px;flex:none;color:var(--ocre)}
+.stay .sent span{font:700 15px/1.3 var(--body);color:var(--ink)}
+.bathcard .sent{color:#F5F0E6}
+.bathcard .sent svg{color:#E8C286}

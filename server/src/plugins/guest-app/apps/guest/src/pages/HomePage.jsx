@@ -21,6 +21,7 @@ import BathPlanCard from '../components/BathPlanCard';
 import ArrivalTimeCard from '../components/ArrivalTimeCard';
 import ComeToEstateCard from '../components/ComeToEstateCard';
 import ArrivalTimeSheet from '../components/ArrivalTimeSheet';
+import ArrivalSignalSheet from '../components/ArrivalSignalSheet';
 import BathShiftSheet from '../components/BathShiftSheet';
 import LodgingContacts from '../components/LodgingContacts';
 import PhotoCard from '../components/PhotoCard';
@@ -149,7 +150,7 @@ export default function HomePage() {
       progressLabel={me.stay.nights ? t('home.nights', me.stay.nights) : undefined}
     />
   ) : isSession ? (
-    sessionCard.current ? <SessionCard card={sessionCard.current} onExtend={() => setSheet('extend')} /> : null
+    sessionCard.current ? <SessionCard card={sessionCard.current} onExtend={() => setSheet('extend')} onSignal={() => setSheet('signal')} /> : null
   ) : (
     <div className="visit">
       <p>{t('home.visitorText')}</p>
@@ -247,7 +248,7 @@ export default function HomePage() {
     if (key === 'resume' && arrival.pending && arrival.pending.paymentUrl) window.location.assign(arrival.pending.paymentUrl);
     else setSheet('arrival');
   };
-  const arrivalCard = me.arrivalTime && stay ? <ArrivalTimeCard card={me.arrivalTime} onAction={arrivalAction} /> : null;
+  const arrivalCard = me.arrivalTime && stay ? <ArrivalTimeCard card={me.arrivalTime} onAction={arrivalAction} signal={me.arrivalSignal} onSignal={() => setSheet('signal')} /> : null;
   // specs/guest-app/guest-app-bath-home-scheduling.md rules 4-6, Q2 — hours to schedule sit right under the stay card; once scheduled, or as an
   // offer, the card comes after the tiles.
   const bathAction = (key, bathCard) => {
@@ -328,6 +329,7 @@ export default function HomePage() {
       </BottomSheet>
       <ComplementSheet notice={complementNotice} open={sheet === 'notice:complement'} onClose={() => setSheet(null)} />
       <ArrivalTimeSheet open={sheet === 'arrival'} onClose={() => setSheet(null)} onDone={reload} />
+      <ArrivalSignalSheet open={sheet === 'signal'} onClose={() => setSheet(null)} onDone={async () => { await reload(); if (isSession) sessionCard.refresh(); }} />
       <BathShiftSheet open={Boolean(shiftCard)} card={shiftCard} onClose={() => setShiftCard(null)} onDone={reload} />
       {isSession ? <ExtendSheet open={sheet === 'extend'} onClose={() => setSheet(null)} onDone={async () => { await reload(); sessionCard.refresh(); }} /> : null}
     </div>

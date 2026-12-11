@@ -386,5 +386,9 @@
  "session.extend.title": "Add one more hour",
  "session.extend.text": "Your session would run until {end}.",
  "cart.onSiteText": "Paid on site, during your session.",
- "cart.cardTextOnSite": "Secure payment, nothing to pay on site."
+ "cart.cardTextOnSite": "Secure payment, nothing to pay on site.",
+ "signal.title": "Let the team know you have arrived?",
+ "signal.text": "The team gets a notification on their phone.",
+ "signal.confirm": "Confirm",
+ "signal.cancel": "Cancel"
 }

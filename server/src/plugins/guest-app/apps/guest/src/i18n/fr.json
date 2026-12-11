@@ -388,5 +388,9 @@
  "session.extend.title": "Prolonger d’une heure",
  "session.extend.text": "Votre séance se prolongerait jusqu’à {end}.",
  "cart.onSiteText": "À régler sur place, pendant votre séance.",
- "cart.cardTextOnSite": "Paiement sécurisé, rien à régler sur place."
+ "cart.cardTextOnSite": "Paiement sécurisé, rien à régler sur place.",
+ "signal.title": "Prévenir l’équipe de votre arrivée ?",
+ "signal.text": "L’équipe reçoit une notification sur son téléphone.",
+ "signal.confirm": "Confirmer",
+ "signal.cancel": "Annuler"
 }

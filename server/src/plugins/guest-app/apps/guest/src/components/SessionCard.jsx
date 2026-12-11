@@ -5,10 +5,13 @@
  *
  * The card is titled « Ma séance »: the bath's name is the hero's eyebrow above it (rule 10, guest-app-bath-demo-c3 — said once).
  *
- * Props: `card` (`/me.session`), `onExtend` (opens the extension's sheet).
+ * On the day of the session the server adds `card.arrivalSignal` (specs/guest-app/guest-app-arrival-signal.md rules 3-4, 6): « Signaler mon arrivée » under the hours, then the sent line.
+ *
+ * Props: `card` (`/me.session`), `onExtend` (opens the extension's sheet), `onSignal` (opens the arrival signal's confirmation).
  */
 import { useEffect, useState } from 'react';
 import StatusChip from './StatusChip';
+import { ArrivalSignalSent } from './ArrivalSignalSheet';
 import { useT } from '../i18n';
 
 const TONE = Object.freeze({
@@ -26,10 +29,11 @@ function useCountdown(card) {
   return card.countdown ? card.countdown.label : null;
 }
 
-export default function SessionCard({ card, onExtend }) {
+export default function SessionCard({ card, onExtend, onSignal = () => {} }) {
   const t = useT();
   const countdown = useCountdown(card);
   const extend = card.extend && card.extend.offered ? card.extend : null;
+  const signal = card.arrivalSignal || null;
   return (
     <section className="stay session" aria-label={t('session.title')}>
       <div className="stay-top">
@@ -38,6 +42,8 @@ export default function SessionCard({ card, onExtend }) {
       </div>
       <span>{`${card.dayLabel} · ${card.timeLabel}`}{card.people ? ` · ${t('session.people', { n: card.people })}` : ''}</span>
       {countdown ? <p className="countdown" role="timer" aria-live="off"><b className="fig">{countdown}</b></p> : null}
+      {signal && signal.state === 'open' ? <button type="button" className="btn block" onClick={onSignal}>{signal.label}</button> : null}
+      {signal && signal.state === 'sent' ? <ArrivalSignalSent label={signal.label} /> : null}
       {extend ? (
         <button type="button" className="btn block" onClick={onExtend}>
           {extend.label}
