@@ -114,3 +114,16 @@ test('rule 14 — a push service that throws at once (not a rejected promise) is
     await flush();
   } finally { await ctx.close(); }
 });
+
+test('rule 14 — a failure while writing the push’s words (the stay’s name unreadable) is contained too: stored, answered, no push', async () => {
+  db.prepare('DELETE FROM guest_arrival_signals').run();
+  const ctx = await openArrival({ daysAhead: 0, now: at('16:42') });
+  const original = signal.pushOf;
+  signal.pushOf = () => { throw new Error('words unreadable'); };
+  try {
+    assert.equal((await post(ctx)).status, 200);
+    await flush();
+    assert.equal(db.prepare('SELECT COUNT(*) AS n FROM guest_arrival_signals').get().n, 1);
+    assert.equal(arrivals(ctx).length, 0);
+  } finally { signal.pushOf = original; await ctx.close(); }
+});

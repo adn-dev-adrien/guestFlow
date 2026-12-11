@@ -138,7 +138,7 @@ pages; they are slot **names** only (`<Slot>` and `useSlot` are already SDK expo
 |---|---|---|
 | `reservation.arrivalLine` (prop `reservationId`) | `components/reservation/StaySection.jsx`, under the arrival hour, on a saved reservation | `plugins/guest-app/ArrivalSignalLine.jsx` |
 | `outsideBooking.arrivalLine` (prop `bookingId`) | `plugins/hourly-resources/OutsideBookingPage.jsx`, right under « Séance » | `plugins/guest-app/ArrivalSignalLine.jsx` |
-| `planning.arrivalChip` (prop `reservationId` or `bookingId`) | `components/ReservationCard.jsx` (top row, after the time pill) and `plugins/hourly-resources/PlanningResourceCard.jsx` (outside bookings only) | `plugins/guest-app/ArrivalSignalChip.jsx` (one read of `/arrival-signals/pending` serves every card, kept 15 s) |
+| `planning.arrivalChip` (prop `reservationId` or `bookingId`) | `components/ReservationCard.jsx` (top row, after the time pill) and `plugins/hourly-resources/PlanningResourceCard.jsx` (outside bookings only) | `plugins/guest-app/ArrivalSignalChip.jsx` (one read of `/arrival-signals/pending` serves every card, kept 15 s, read again every minute so a signal sent while the planning is open shows; the cards render the slot only while their arrival SAS is not validated) |
 
 `plugins/guest-app/guestAppApi.js` gains `getArrivalSignal` and `getPendingArrivalSignals`.
 
@@ -189,17 +189,17 @@ on the planning card, mobile and desktop alike.
 Server (`node --test`, `server/src/plugins/guest-app/tests/`, one file per subject):
 - `guest-arrival-signal-window.unit.test.js` (9) — rules 1-3: before − 3 h, inside, after validation, day over,
   moved `checkInTime`, bath start / end. A cancelled stay has no live session, so it is not a case of its own.
-- `guest-arrival-signal-routes.unit.test.js` (9) — rules 6-10: stored once, second call and two taps at once answer the
-  first instant and push nothing, refusals, a replay after validation, bath, visitor, demo stores nothing.
-- `guest-arrival-signal-push.unit.test.js` (9) — rules 11-14, 17: channel `guest-arrived`, title/body/url for a stay, a
-  composed stay, a bath; SAS off → fiche; push failure (rejected or thrown) does not fail the request.
+- `guest-arrival-signal-routes.unit.test.js` (10) — rules 6-10: stored once, second call and two taps at once answer the
+  first instant and push nothing, refusals, a replay after validation, bath, visitor (no cookie: 401; a lodging QR session through the real limiter: 403 `STAY_REQUIRED`), demo stores nothing.
+- `guest-arrival-signal-push.unit.test.js` (10) — rules 11-14, 17: channel `guest-arrived`, title/body/url for a stay, a
+  composed stay, a bath; SAS off → fiche; push failure (rejected, thrown, or while writing its words) does not fail the request.
 - `guest-arrival-signal-staff.unit.test.js` (4) — rules 15-16: the fiche's line, the planning's chip until the SAS is
   validated, the bath's passage, a signal validates nothing.
 
 Guest app (Vitest, `apps/guest/src/__tests__/`): `ArrivalTimeCard.arrival-signal.test.jsx` (5), `ArrivalSignalSheet.confirm.test.jsx`
 (5: ask, cancel, confirm, no network, refusal), `SessionCard.arrival-signal.test.jsx` (4); fixtures in `arrivalSignalFixtures.jsx`.
 
-Admin client (Vitest, `client/src/plugins/guest-app/__tests__/`): `ArrivalSignalLine.fiche.test.jsx` (3), `ArrivalSignalChip.planning.test.jsx` (2).
+Admin client (Vitest, `client/src/plugins/guest-app/__tests__/`): `ArrivalSignalLine.fiche.test.jsx` (3), `ArrivalSignalChip.planning.test.jsx` (3); `client/src/components/__tests__/ReservationCard.arrival-signal.test.jsx` (2, rule 16).
 
 Manual: stay and bath at 390 px and 1280 px, day and night; the push received on an iPhone and opening the SAS;
 the fiche line and the planning chip.

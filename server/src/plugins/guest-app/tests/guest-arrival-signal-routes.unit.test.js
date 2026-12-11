@@ -3,7 +3,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fx = require('./guestArrivalFixtures');
 const bathFx = require('./bathSessionFixtures');
-const { startApi } = require('./guestAppFixtures');
+const { startApi, enable } = require('./guestAppFixtures');
+const { createGuestLimiters } = require('../rateLimiters');
 const createDemoLinkModel = require('../models/demoLinkModel');
 const createLodgingsModel = require('../models/lodgingsModel');
 
@@ -136,6 +137,22 @@ test('a visitor, who has no stay and no session of an outside bath, is refused',
   try {
     const refused = await ctx.call('POST', `${API}/arrival-signal`, {});
     assert.equal(refused.status, 401);
+  } finally { await ctx.close(); }
+});
+
+test('a visitor session (the lodging’s QR, no stay link) is refused with STAY_REQUIRED, never a server error, and stores nothing', async () => {
+  forget();
+  // The real limiter of the route: its key must not read a visitor's missing stay.
+  const ctx = await bathFx.startBath({ api: { limiters: { arrivalTime: createGuestLimiters().arrivalTime } } });
+  try {
+    const code = enable(null, ctx.db, 1);
+    const visitor = await ctx.call('POST', `${API}/sessions`, { lodgingCode: code });
+    assert.equal(visitor.status, 200, JSON.stringify(visitor.body));
+    assert.equal(visitor.body.data.mode, 'visitor', JSON.stringify(visitor.body));
+    const refused = await post(ctx);
+    assert.equal(refused.status, 403, JSON.stringify(refused.body));
+    assert.equal(refused.body.error.code, 'STAY_REQUIRED');
+    assert.equal(signals().length, 0);
   } finally { await ctx.close(); }
 });
 

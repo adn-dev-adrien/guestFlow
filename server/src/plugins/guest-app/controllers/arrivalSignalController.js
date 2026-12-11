@@ -83,15 +83,16 @@ function buildArrivalSignalController({
 
   /** Rules 11-14 — the staff's push, once the row is committed. Best effort: a failure never reaches the guest. */
   function notify(ctx, signalledAt) {
-    const bath = ctx.kind === 'bath';
-    const text = arrivalSignal.pushOf(bath ? {
-      kind: 'bath', lodging: ctx.booking.resourceName, name: ctx.booking.firstName, signalledAt, start: ctx.booking.start, end: ctx.booking.end,
-    } : {
-      kind: 'stay', lodging: lodgingNameOf(ctx.stay), name: personOf(ctx.stay), signalledAt, planned: ctx.planned,
-    });
-    const url = arrivalSignal.pushUrl({ kind: ctx.kind, id: ctx.id, isSasLive });
     Promise.resolve()
-      .then(() => push().sendToPref(arrivalSignal.PUSH_CHANNEL, { ...text, url }))
+      .then(() => {
+        const text = arrivalSignal.pushOf(ctx.kind === 'bath' ? {
+          kind: 'bath', lodging: ctx.booking.resourceName, name: ctx.booking.firstName, signalledAt, start: ctx.booking.start, end: ctx.booking.end,
+        } : {
+          kind: 'stay', lodging: lodgingNameOf(ctx.stay), name: personOf(ctx.stay), signalledAt, planned: ctx.planned,
+        });
+        const url = arrivalSignal.pushUrl({ kind: ctx.kind, id: ctx.id, isSasLive });
+        return push().sendToPref(arrivalSignal.PUSH_CHANNEL, { ...text, url });
+      })
       .catch(() => {});
   }
 

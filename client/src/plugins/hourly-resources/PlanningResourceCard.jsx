@@ -110,7 +110,7 @@ function BookingCard({ booking, openable, reload }) {
             sx={[softChip(tone), { height: 22, fontSize: 13, fontWeight: 800, borderRadius: 1.5, '& .MuiChip-icon': { ml: 0.5, mr: -0.25 } }]}
           />
           {/* specs/guest-app/guest-app-arrival-signal.md rule 15 — « Arrivé 18 h 42 » while the guest has said they are here and the arrival is not marked. */}
-          {booking.external && <Slot name="planning.arrivalChip" bookingId={booking.id} />}
+          {booking.external && !booking.arrivalSasDone && <Slot name="planning.arrivalChip" bookingId={booking.id} />}
           <Box sx={{ flexGrow: 1 }} />
           {booking.external && (
             <Tooltip title={sasLabel}>

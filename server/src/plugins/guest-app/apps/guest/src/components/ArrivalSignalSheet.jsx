@@ -37,14 +37,15 @@ export default function ArrivalSignalSheet({ open, onClose, onDone }) {
     setError(null);
     try {
       await api.signalArrival();
-      await onDone();
-      onClose();
     } catch (err) {
       setError(err);
-      if (REFUSALS.has(err.code)) await onDone();
-    } finally {
+      if (REFUSALS.has(err.code)) await Promise.resolve(onDone()).catch(() => {});
       setBusy(false);
+      return;
     }
+    await Promise.resolve(onDone()).catch(() => {});
+    setBusy(false);
+    onClose();
   };
 
   const refused = Boolean(error) && REFUSALS.has(error.code);

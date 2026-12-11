@@ -199,7 +199,7 @@ export default function ReservationCard({ reservation, onToggleReady, alertInfo,
           />
           {done && <Chip label="Prêt" size="small" sx={[softChipSx('success'), { height: 20, fontSize: 11, fontWeight: 600 }]} />}
           {/* specs/guest-app/guest-app-arrival-signal.md rule 15 — « Arrivé 16 h 42 » while the guest has said they are here and the SAS is not done. */}
-          <Slot name="planning.arrivalChip" reservationId={r.id} />
+          {!sasDone && <Slot name="planning.arrivalChip" reservationId={r.id} />}
           <Box sx={{ flexGrow: 1 }} />
           {/* Actions top-right on tablet/desktop; on mobile they move to the bottom row below. */}
           {!isMobile && (

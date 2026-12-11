@@ -31,3 +31,15 @@ test('rule 15 — a card the server does not name, or a failed read, shows nothi
   await waitFor(() => expect(guestAppApi.getPendingArrivalSignals).toHaveBeenCalledTimes(2));
   expect(failed.container).toBeEmptyDOMElement();
 });
+
+test('rule 15 — a signal sent while the planning is open shows within a minute', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  try {
+    guestAppApi.getPendingArrivalSignals.mockResolvedValueOnce({ signals: [] });
+    renderChip({ reservationId: 12 });
+    await waitFor(() => expect(guestAppApi.getPendingArrivalSignals).toHaveBeenCalledTimes(1));
+    expect(screen.queryByText('Arrivé 16 h 42')).not.toBeInTheDocument();
+    await vi.advanceTimersByTimeAsync(61 * 1000);
+    expect(await screen.findByText('Arrivé 16 h 42')).toBeInTheDocument();
+  } finally { vi.useRealTimers(); }
+});
