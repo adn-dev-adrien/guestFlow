@@ -185,7 +185,7 @@ No schema change. Two read queries per call (clients; real stays joined with pro
 - a phone typed with separators matches on its digits; a lone separator is ignored.
 - Existing dialog suites: their `api` mocks gain `getClientPicker` (fixtures only, no behaviour change).
 
-**E2E — `e2e/specs/plugins/hourly-resources-client-picker.spec.js`** (new, 2 tests): the past stays are seeded ahead then moved with `setReservationDates` (the API refuses a stay in the past).
+**E2E — `e2e/specs/plugins/hourly-resources-client-picker.spec.js`** (new, 2 tests): the past stays are seeded ahead then moved with `setReservationDates` (the API refuses a stay in the past). Each test opens the new-session fiche of the suite's own resource by its address (`/passages/nouveau?resource=…&date=<today>`, the URL the planning's « Nouvelle réservation » opens) — not through the planning, whose first resource may belong to another suite and whose button could be clicked while the page was still settling (flake on PR #1302's CI, 2026-12-11).
 
 **Manual:** run `npm run test:e2e`; in the browser, Ressources → Bain nordique → add a session on
 a day with a guest on site: the guest is first; type part of a property name; repeat at 390 px.
