@@ -32,7 +32,9 @@ test('switching logement does not carry the previous logement\'s offered default
   });
   expect(res.ok()).toBeTruthy();
 
-  await page.goto(`/reservations/new?mode=devis&propertyId=${offering.id}`);
+  // Dated from the URL: typing the dates after the switch started a second wave of reads (availability, occupancy, welcome
+  // pack, quote) that the tick then raced; the stay is now quoted once, inside the switch the test waits for.
+  await page.goto(`/reservations/new?mode=devis&propertyId=${offering.id}&startDate=${FAR_YEAR}-11-04&endDate=${FAR_YEAR}-11-07`);
   await expect(page.getByRole('heading', { name: 'Nouveau devis' })).toBeVisible({ timeout: 15_000 });
   await expect(extras(page).getByText(title, { exact: true })).toBeVisible();
   const card = extras(page).locator('.MuiCard-root').filter({ hasText: title }).last();
@@ -41,11 +43,11 @@ test('switching logement does not carry the previous logement\'s offered default
   await logementSelect(page).click();
   await page.getByRole('option', { name: billingName, exact: true }).click();
   await expect(logementSelect(page)).toHaveText(billingName);
-  // The switch empties the options only once the new logement's context, quote and occupancy are all read, after the select
-  // already shows it: under a loaded parallel run, ticking before that reset lost the tick (loop sync of 2026-11-17). Wait for it.
+  // The switch empties the options once the new logement's context, quote and occupancy are read, then reads its defaults; the
+  // fiche is aria-busy (and inert) until all of it is done. Ticking before lost the tick (loop sync of 2026-11-17); ticking
+  // while it still ran timed out under load. Wait for the fiche to be idle, then for the emptied option.
+  await expect(page.locator('fieldset[aria-busy="true"]')).toHaveCount(0, { timeout: 15_000 });
   await expect(card.locator(ACTIVATION_SWITCH)).not.toBeChecked();
-  await page.locator('input[type=date]').first().fill(`${FAR_YEAR}-11-04`);
-  await page.locator('input[type=date]').nth(1).fill(`${FAR_YEAR}-11-07`);
 
   await card.locator(ACTIVATION_SWITCH).check();
 
