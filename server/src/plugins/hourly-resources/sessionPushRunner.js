@@ -14,8 +14,10 @@
  * Pure + injectable: `now`, `firstRun`, `pushService`, `runPass`, the log and the reminder time are arguments.
  */
 
-const { localIsoDate, localHourMinute } = require('../../utils/localDate');
+const sdk = require('../sdk');
 const { ignitionPushAt, stillHot, shiftDate } = require('./ignition');
+
+const { localIsoDate, localHourMinute } = sdk.coreModule('localDate');
 
 const IGNITION_PREF = 'resource-ignition';
 const START_PREF = 'resource-session-start';

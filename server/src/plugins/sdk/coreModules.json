@@ -1284,5 +1284,9 @@
   ],
   "scheduledPushPass": [
     "runScheduledPushPass"
+  ],
+  "localDate": [
+    "localHourMinute",
+    "localIsoDate"
   ]
 }

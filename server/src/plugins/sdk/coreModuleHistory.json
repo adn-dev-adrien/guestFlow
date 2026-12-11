@@ -645,11 +645,16 @@
     {
       "version": "2.76.0",
       "modules": [
-        "scheduledPushPass"
+        "scheduledPushPass",
+        "localDate"
       ],
       "names": {
         "scheduledPushPass": [
           "runScheduledPushPass"
+        ],
+        "localDate": [
+          "localHourMinute",
+          "localIsoDate"
         ]
       }
     }
