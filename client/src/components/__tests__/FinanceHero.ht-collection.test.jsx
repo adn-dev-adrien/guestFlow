@@ -1,5 +1,6 @@
-// specs/finance-ht-collection-and-last-year-line.md rules 6, 7, 10, 11 — the HT collection band under the big figure: CA HT, encaissé HT and
-// reste à encaisser HT as the server wrote them, the window named, shown without VAT too, an empty window at zero, and the old « € HT · » mention gone.
+// specs/accounting/finance-ht-collection-and-last-year-line.md rules 6, 7, 10, 11, 13 — the HT collection band under the big figure: CA HT, encaissé HT and
+// reste à encaisser HT as the server wrote them, « HT » dropped without VAT, an empty window at zero, no band on a plugin card, and the old
+// « € HT · » mention gone.
 import React from 'react';
 import { render, screen } from '@testing-library/react';
 import { ThemeProvider } from '@mui/material/styles';
@@ -22,11 +23,11 @@ const renderHero = (hero = HERO, props = {}) => render(
   </ThemeProvider>,
 );
 
-test('rules 6, 7 — three amounts with their captions, the window named in the CA HT label', () => {
+test('rule 6 — three amounts with their captions', () => {
   renderHero();
   const band = screen.getByTestId('ht-collection-band');
   expect(band).toHaveTextContent('27868 €');
-  expect(band).toHaveTextContent('CA HT · Exercice 2026');
+  expect(band).toHaveTextContent('CA HT des séjours');
   expect(band).toHaveTextContent('25980 €');
   expect(band).toHaveTextContent('encaissé HT');
   expect(band).toHaveTextContent('1888 €');
@@ -40,14 +41,23 @@ test('rule 6 — the « € HT · » mention is gone from the line under the fig
   expect(screen.queryByText(/27868 € HT/)).not.toBeInTheDocument();
 });
 
-test('rule 7 — the label follows the window', () => {
+test('rule 7 — the window is named once, by the card title, never again in the band', () => {
   renderHero(HERO, { windowLabel: 'septembre 2026' });
-  expect(screen.getByTestId('ht-collection-band')).toHaveTextContent('CA HT · septembre 2026');
+  expect(screen.getByTestId('ht-collection-band')).not.toHaveTextContent('septembre 2026');
 });
 
-test('rule 10 — the band is shown when no stay is under VAT (showHt false)', () => {
+test('rule 10 — without VAT (showHt false) the band stays and its labels drop « HT »', () => {
   renderHero(HERO, { showHt: false });
-  expect(screen.getByTestId('ht-collection-band')).toBeInTheDocument();
+  const band = screen.getByTestId('ht-collection-band');
+  expect(band).toHaveTextContent('CA des séjours');
+  expect(band).toHaveTextContent('encaissé');
+  expect(band).toHaveTextContent('reste à encaisser');
+  expect(band).not.toHaveTextContent(/HT/);
+});
+
+test('rule 13 — a plugin card (hero.activity) shows no band', () => {
+  renderHero({ ...HERO, activity: { key: 'bath', label: 'Bain nordique', notes: [] } });
+  expect(screen.queryByTestId('ht-collection-band')).not.toBeInTheDocument();
 });
 
 test('rule 11 — an empty window shows three zeros and an empty bar', () => {

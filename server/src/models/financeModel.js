@@ -543,9 +543,8 @@ function createFinanceModel(database) {
       let totalCollected = 0;
       let revenueTotalHt = 0;
       let totalCollectedHt = 0;
-      // specs/finance-ht-collection-and-last-year-line.md rule 8 — per stay, so an overpaid or refunded stay never moves another's remainder.
+      // specs/accounting/finance-ht-collection-and-last-year-line.md rule 8 — per stay, so an overpaid or refunded stay never moves another's remainder.
       let htCollectedCapped = 0;
-      let htRemaining = 0;
       // specs/accounting/finance-internal-cash-and-plugin-activity.md rule 3 — the caisse interne rides on the same loops, attributed like the revenue.
       let internalCashTotal = 0;
       // The three per-logement aggregates are seeded from the properties table so every logement is in
@@ -657,7 +656,6 @@ function createFinanceModel(database) {
         const collectedHt = htOf(r, collected, vatOf(r));
         totalCollectedHt += collectedHt;
         const remainingHt = Math.max(0, stayHt - Math.max(0, collectedHt));
-        htRemaining += remainingHt;
         htCollectedCapped += stayHt - remainingHt;
         const internalCash = internalCashOf(r);
         internalCashTotal += internalCash;

@@ -60,7 +60,7 @@ test('rule 12 (a): the stored summary under VAT keeps its HT and VAT rows', () =
 const FORMAT = { amount: (n) => `${n} €`, date: (d) => d, percent: (n) => `${n}` };
 const HERO = { revenue: 1000, revenueHt: 900, stays: 3, nights: 12, occupancy: 0.5, revenuePerNight: 80, directShare: 0.4, curveCompact: true, cumulative: [], axis: [], yoy: null, goal: null };
 
-// specs/finance-ht-collection-and-last-year-line.md rule 6 — the HT figure now lives in the collection band, no longer in the « € HT · » mention.
+// specs/accounting/finance-ht-collection-and-last-year-line.md rule 6 — the HT figure now lives in the collection band, no longer in the « € HT · » mention.
 test('rule 12 (d): the finance hero shows its HT figure while the server says it means something', () => {
   const hero = { ...HERO, htCollection: { total: 900, collected: 600, remaining: 300, ratio: 0.6667 } };
   render(<FinanceHero hero={hero} showHt windowLabel="2027" fiscalYearLabel="2027" format={FORMAT} />);
@@ -69,7 +69,8 @@ test('rule 12 (d): the finance hero shows its HT figure while the server says it
 });
 
 test('rule 12 (d): the finance hero drops the HT figure when showHt is false', () => {
-  render(<FinanceHero hero={HERO} showHt={false} windowLabel="2027" fiscalYearLabel="2027" format={FORMAT} />);
+  const hero = { ...HERO, htCollection: { total: 900, collected: 600, remaining: 300, ratio: 0.6667 } };
+  render(<FinanceHero hero={hero} showHt={false} windowLabel="2027" fiscalYearLabel="2027" format={FORMAT} />);
   expect(screen.queryByText(/HT/)).not.toBeInTheDocument();
   expect(screen.getByText(/net de commissions · 3 séjours/)).toBeInTheDocument();
 });

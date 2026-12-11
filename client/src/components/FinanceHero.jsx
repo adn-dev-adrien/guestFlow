@@ -18,9 +18,10 @@
  *                  (`utils/comparisonPill`), drawn under its figure (specs/accounting/finance-revpar-year-over-year.md rule 16)
  *   definitions?:  { nights, occupancy, revenuePerNight, revPar, openNights } — the « i » of each figure
  *
- * Under the figure, the HT collection band (specs/finance-ht-collection-and-last-year-line.md rules 6-11) draws `hero.htCollection`
- * as the server wrote it: a two-segment bar (encaissé sapin, reste miel) and « CA HT · window », « encaissé HT », « reste à encaisser HT ».
- * It follows the window, shows even when `showHt` is false (HT = TTC), and is absent on a plugin card or without `htCollection`.
+ * Under the figure, the HT collection band (specs/accounting/finance-ht-collection-and-last-year-line.md rules 6-11) draws `hero.htCollection`
+ * as the server wrote it: a two-segment bar (encaissé sapin, reste miel) and « CA HT des séjours », « encaissé HT », « reste à encaisser HT ».
+ * It follows the window (named once, by the card's title); when `showHt` is false the labels drop « HT » (rule 10,
+ * specs/accounting/vat-optional-mode.md rule 12 d). Absent on a plugin card or without `htCollection`.
  *
  * The caisse interne (specs/accounting/finance-internal-cash-and-plugin-activity.md rule 6) is written under the CA, apart (« + 1 860 € en caisse interne, hors compta »),
  * and hidden at 0 €. With a plugin card selected (`hero.activity`, rule 12) the six night figures give way to the card's own measure — « séances · heures »,
@@ -48,8 +49,9 @@ function BandFigure({ amount, caption, dot }) {
   );
 }
 
-function HtCollectionBand({ htCollection, windowLabel, format }) {
+function HtCollectionBand({ htCollection, showHt, format }) {
   const { total, collected, remaining, ratio } = htCollection;
+  const ht = showHt ? ' HT' : '';
   const share = ratio == null ? 0 : Math.min(1, Math.max(0, ratio));
   return (
     <Box data-testid="ht-collection-band" sx={{ mt: 1.75, maxWidth: 560 }}>
@@ -62,9 +64,9 @@ function HtCollectionBand({ htCollection, windowLabel, format }) {
         {total > 0 && remaining > 0 && <Box data-testid="ht-collection-remaining" sx={{ width: `${(1 - share) * 100}%`, bgcolor: chart.upcoming }} />}
       </Box>
       <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: { xs: 1, sm: 2 }, mt: 1 }}>
-        <BandFigure amount={format.amount(total)} caption={`CA HT · ${windowLabel}`} />
-        <BandFigure amount={format.amount(collected)} caption="encaissé HT" dot="primary.main" />
-        <BandFigure amount={format.amount(remaining)} caption="reste à encaisser HT" dot={chart.upcoming} />
+        <BandFigure amount={format.amount(total)} caption={`CA${ht} des séjours`} />
+        <BandFigure amount={format.amount(collected)} caption={`encaissé${ht}`} dot="primary.main" />
+        <BandFigure amount={format.amount(remaining)} caption={`reste à encaisser${ht}`} dot={chart.upcoming} />
       </Box>
     </Box>
   );
@@ -173,7 +175,7 @@ export default function FinanceHero({ hero, showHt = true, windowLabel, asOf, pr
           {hero.activity && hero.activity.notes.map((note) => (
             <Typography key={note} variant="caption" component="p" sx={{ color: 'text.secondary', mt: 0.25 }}>{note}</Typography>
           ))}
-          {hero.htCollection && !hero.activity && <HtCollectionBand htCollection={hero.htCollection} windowLabel={windowLabel} format={format} />}
+          {hero.htCollection && !hero.activity && <HtCollectionBand htCollection={hero.htCollection} showHt={showHt} format={format} />}
           {hero.goal && (
             <Box sx={{ mt: 1.75, maxWidth: 520 }}>
               <LinearProgress

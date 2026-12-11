@@ -1,4 +1,4 @@
-// specs/finance-ht-collection-and-last-year-line.md rules 8, 9, 11 and the refund / overpaid edge cases — the HT revenue of the
+// specs/accounting/finance-ht-collection-and-last-year-line.md rules 8, 9, 11 and the refund / overpaid edge cases — the HT revenue of the
 // window split per stay into « encaissé » and « reste à encaisser », and its payload in the dashboard hero.
 
 const test = require('node:test');
@@ -71,17 +71,18 @@ test('rule 8 — an overpaid stay counts as fully collected and never reduces an
   // A deposit of 500 collected against a −300 balance: 500 in the bank for a 200 stay.
   addStay(db, { start: '2026-08-02', end: '2026-08-09', price: 200, deposit: 500, depositPaid: 1, balance: -300 });
   addStay(db, { start: '2026-08-20', end: '2026-08-25', price: 250, deposit: 75, balance: 175 });
-  const summary = financeModel.buildModel(db).getSummary(PERIOD);
+  const model = financeModel.buildModel(db);
+  const summary = model.getSummary(PERIOD);
   const c = summary.htCollection;
+  const overpaidHt = 181.82; // 200 / 1.1
+  const unpaidHt = 227.27; // 250 / 1.1
   assert.ok(summary.totalCollectedHt > c.collected, 'the raw collected HT exceeds the capped one');
-  assert.ok(c.remaining > 0);
-  assert.ok(c.collected <= c.total);
+  assert.equal(c.collected, overpaidHt, 'the overpaid stay counts for its own HT, not for what was paid');
+  assert.equal(c.remaining, unpaidHt, 'the unpaid stay keeps its whole HT remainder');
   identity(c);
-  const second = financeModel.buildModel(db).getSummary({ from: '2026-08-20', to: '2026-08-25' }).htCollection;
-  assert.equal(second.remaining, second.total);
 });
 
-test('rule 8 (edge) — a refund leaving a stay\'s collected amount negative floors it at 0, remaining capped at the stay HT', () => {
+test('rule 8 (edge) — a refund larger than what was collected leaves that stay all remaining, the other stay untouched', () => {
   const db = freshDb();
   const id = addStay(db, { start: '2026-08-02', end: '2026-08-09', price: 400, deposit: 120, depositPaid: 1, balance: 280 });
   addStay(db, { start: '2026-08-20', end: '2026-08-25', price: 250, deposit: 75, depositPaid: 1, balance: 175, balancePaid: 1 });
@@ -90,9 +91,12 @@ test('rule 8 (edge) — a refund leaving a stay\'s collected amount negative flo
     refundDate: '2026-08-18', method: 'transfer', reason: 'Annulation', totalTtc: 300,
     lines: [{ lineKey: 'opt:7', label: 'Remboursement', bucket: 'options', quantity: 1, unitPrice: 300, amountTtc: 300, vatRate: 10 }],
   });
-  const c = financeModel.buildModel(db).getSummary(PERIOD).htCollection;
-  assert.ok(c.collected >= 0 && c.remaining >= 0);
-  assert.ok(c.collected <= c.total);
+  const model = financeModel.buildModel(db);
+  const c = model.getSummary(PERIOD).htCollection;
+  const refundedHt = 90.91; // (400 − 300) / 1.1
+  const paidHt = 227.27; // 250 / 1.1
+  assert.equal(c.collected, paidHt, 'only the paid stay counts as collected');
+  assert.equal(c.remaining, refundedHt, 'the refunded stay is all remaining, capped at its own HT');
   identity(c);
 });
 

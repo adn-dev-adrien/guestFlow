@@ -7,7 +7,7 @@
 | **Created** | 2026-12-11 |
 | **Author** | Adrien |
 | **Related PR** | (link once opened) |
-| **Mock-up** | `specs/finance-ht-collection-and-last-year-line-maquette.html` |
+| **Mock-up** | `specs/accounting/finance-ht-collection-and-last-year-line-maquette.html` |
 
 ---
 
@@ -57,14 +57,18 @@ the window's HT revenue split into « encaissé » and « reste à encaisser » 
    « net de commissions · N séjours ».
 7. The band follows the **selected window**, like the rest of the hero card (choice 4): the
    exercise by default, a month or a custom range when chosen, the selected logement when one is.
-   The CA HT label names the window (« CA HT · Exercice 2026 », « CA HT · septembre 2026 »).
+   The window is named once, by the card's title: the band's first label is « CA HT des séjours »
+   (2026-12-11, review: « CA HT · Exercice 2026-2027 » repeated the title just above, and in the
+   all-domain view « des séjours » says why it can differ from the big figure, rule 13).
 8. All three amounts are computed by the server, **per stay** of the window:
    `remainingHt = max(0, stayHt − collectedHt)`, `collectedHt = stayHt − remainingHt`. Summed over
    the window, `total = collected + remaining` holds exactly (to the cent). An overpaid stay counts
    as fully collected; its excess never reduces another stay's remainder.
 9. `ratio = collected / total` (null when total is 0), drives the bar; the client draws it as is.
-10. The band is shown even when no stay is under VAT (`showHt` false): HT then equals TTC and the
-    label « HT » stays true.
+10. The band is shown even when no stay is under VAT (`showHt` false), but its labels drop « HT »:
+    « CA des séjours », « encaissé », « reste à encaisser » — specs/accounting/vat-optional-mode.md
+    rule 12 (d) (no HT figure for an operator without VAT). Adrien, 2026-12-11, superseding the mock-up's
+    « the label HT stays ».
 11. Total 0 (empty window) → the band shows three « 0 € » and an empty bar, no division error.
 12. The tiles « Déjà payé » and « À encaisser » are unchanged (TTC; « À encaisser » stays all
     exercises).
@@ -73,8 +77,8 @@ the window's HT revenue split into « encaissé » and « reste à encaisser » 
     all-domain view it covers the stays only (plugin revenue has no collection state), as the server sends it.
 
 **Edge cases:**
-- A refund leaving a stay's collected amount negative → `collectedHt` floor is 0 for that stay
-  (`remainingHt` capped at `stayHt`).
+- A refund larger than what was collected on a stay → that stay is all remaining (its `collectedHt`
+  floored at 0, `remainingHt` capped at its own `stayHt`); the other stays are untouched.
 - Phone (`xs`): the three amounts stay in one row of three columns (labels may wrap to two lines,
   amounts never wrap); the chart keeps its month initials and draws the line the same way.
 
@@ -129,8 +133,12 @@ max 560 px wide. Phone: same order, full width. Colours and type from `theme.js`
   (paid, partly paid, upcoming unpaid, overpaid, refunded stay), VAT and non-VAT stays, empty window, and the
   dashboard hero payload (`ratio`, null on an empty window).
 - Client: `MonthlyRevenueChart.last-year-line.test.jsx` (4 tests: line style and order, hollow dots and gap,
-  dashed legend, no comparable month) and `FinanceHero.ht-collection.test.jsx` (6 tests: amounts and captions,
-  mention gone, window label, `showHt` false, empty window, payload without `htCollection`).
+  dashed legend, no comparable month) and `FinanceHero.ht-collection.test.jsx` (7 tests: amounts and captions,
+  mention gone, window not repeated, `showHt` false without « HT », empty window, no band on a plugin card,
+  payload without `htCollection`). `PricingSummary.not-subject.test.jsx` rule 12 (d) now renders a hero
+  with `htCollection`.
+- The chart stays a `BarChart` with a `Line` child: Recharts 3 draws the month-wide hover band only for
+  `BarChart` (a `ComposedChart` turns it into a 1 px vertical line).
 - Manual: `/finance` at 390 / 900 / 1280 px, exercise and month windows, one logement selected; a
   dev base without last year (no line, notice shown).
 

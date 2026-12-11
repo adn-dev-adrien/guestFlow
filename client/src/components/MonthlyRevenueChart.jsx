@@ -2,7 +2,7 @@
  * MonthlyRevenueChart — « Revenu par mois » of the Suivi financier (specs/accounting/finance-dashboard-redesign.md
  * rules 22 and 44): each month of the exercise, this year's column stacked « payé ou passé » (rule 54's word)
  * (sapin) / « à venir » (miel profond), and last year drawn over the columns as a thin dashed line with a
- * hollow dot per month (specs/finance-ht-collection-and-last-year-line.md rules 1-5) — a month without a comparable
+ * hollow dot per month (specs/accounting/finance-ht-collection-and-last-year-line.md rules 1-5) — a month without a comparable
  * previous value is a gap in the line; the window's months highlighted when the window is not the whole exercise. Readable without
  * hover: the month's total (`totalLabel`, chosen and written by the server) sits above its column,
  * the current month is marked (bold sapin, underlined), months are abbreviated from `sm` up
@@ -23,7 +23,7 @@
 import React from 'react';
 import { Box, useMediaQuery } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
-import { ComposedChart, Bar, Line, XAxis, Tooltip, ResponsiveContainer, ReferenceArea, CartesianGrid, LabelList } from 'recharts';
+import { BarChart, Bar, Line, XAxis, Tooltip, ResponsiveContainer, ReferenceArea, CartesianGrid, LabelList } from 'recharts';
 import { chart as c } from '../utils/chartColors';
 
 const capitalise = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
@@ -110,7 +110,7 @@ export default function MonthlyRevenueChart({ months, highlightWindow, previousY
         }}
       >
         <ResponsiveContainer width="100%" height={isXs ? 200 : 240}>
-          <ComposedChart data={data} margin={{ top: 20, right: 4, bottom: 0, left: 4 }} barGap={2} barCategoryGap={isXs ? '12%' : '20%'}>
+          <BarChart data={data} margin={{ top: 20, right: 4, bottom: 0, left: 4 }} barGap={2} barCategoryGap={isXs ? '12%' : '20%'}>
             {hasCash && (
               <defs>
                 <pattern id="cash-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
@@ -141,7 +141,7 @@ export default function MonthlyRevenueChart({ months, highlightWindow, previousY
                 connectNulls={false} isAnimationActive={false}
               />
             )}
-          </ComposedChart>
+          </BarChart>
         </ResponsiveContainer>
       </Box>
       {!hasPrevious && <Box sx={{ fontSize: 12, color: 'text.secondary', mt: 0.5 }}>Pas encore d'an dernier à comparer.</Box>}

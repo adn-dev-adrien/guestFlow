@@ -1,4 +1,4 @@
-// specs/finance-ht-collection-and-last-year-line.md rules 1-5 — « Revenu par mois »: last year is a thin dashed line with a hollow dot per
+// specs/accounting/finance-ht-collection-and-last-year-line.md rules 1-5 — « Revenu par mois »: last year is a thin dashed line with a hollow dot per
 // comparable month drawn over the columns, the sand column is gone, a month without a previous value is a gap, and the legend carries a dashed swatch.
 import React from 'react';
 import { vi } from 'vitest';
