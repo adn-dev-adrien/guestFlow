@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Draft |
+| **Status** | Approved (2026-12-11) |
 | **Branch** | `feature/guest-arrival-signal` |
 | **Created** | 2026-12-11 |
 | **Author** | Adrien |
@@ -40,12 +40,12 @@ estate; every staff phone that wants it rings, and the fiche shows the hour they
 2. **Gone** as soon as: the guest has signalled (rule 6 shows the « sent » state instead, until the end of the day);
    the arrival SAS is validated (`isArrivalValidated`: `arrivalSasDoneAt` or `checkInDone`; a bath:
    `resource_bookings.arrivedAt`); the reservation / booking is cancelled; the arrival day (session day) is over
-   (Europe/Paris midnight). A bath session also drops it at its end (state « Terminée »).
+   (Europe/Paris midnight) _(Q4, Adrien 2026-12-11)_. A bath session also drops it at its end (state « Terminée »).
 3. **The server decides.** `/me` carries `arrivalSignal` (stay) or `/me/session` carries it (bath) only inside the
    window; the app never computes the window. A request outside it is refused (rule 9).
-4. **Where.** A stay: inside the arrival card, which on the arrival day from the window's opening reads
+4. **Where.** The button reads « Signaler mon arrivée » / « Let us know you're here » _(Q2)_. A stay: inside the arrival card, which on the arrival day from the window's opening reads
    « Vous êtes arrivé ? » with the button « Signaler mon arrivée » first and « Changer l'heure » as the
-   secondary action (open choice Q1). A bath: in « Ma séance », under the hours, the same button. No new card: the
+   secondary action _(Q1, Adrien 2026-12-11)_. A bath: in « Ma séance », under the hours, the same button. No new card: the
    information is said once (`jamais-deux-fois-la-meme-info`).
 
 ### 3.B Confirmation and sending
@@ -85,7 +85,7 @@ estate; every staff phone that wants it rings, and the fiche shows the hour they
 15. **The hour on the fiche** _(Adrien 2026-12-11)_. The signal's instant is stored. It shows:
     - on the reservation fiche (and the « Passage » fiche of a bath), under the arrival hour: « Arrivé à 16 h 42
       (signalé par le client) »;
-    - on the planning, on the reservation's / booking's card of the arrival day: a chip « Arrivé 16 h 42 ».
+    - on the planning, on the reservation's / booking's card of the arrival day: a chip « Arrivé 16 h 42 » _(Q3, Adrien 2026-12-11)_.
 16. **It validates nothing.** The arrival SAS, `checkInDone`, the gate, the planning's arrival alerts and the
     reservation's status are unchanged: the staff still does the SAS. Once the SAS is validated, the fiche keeps the
     line (it is the history), the planning chip goes (the card's own « arrivé » state takes over).
@@ -187,13 +187,13 @@ the fiche line and the planning chip.
 
 ## 9. Open questions
 
-Open — to be settled in the summary page:
-- **Q1** The stay's button: inside the arrival card (recommended) or a card of its own.
-- **Q2** The button's words: « Signaler mon arrivée » (recommended), « Je suis arrivé », « Nous sommes arrivés ».
-- **Q3** The planning chip: shown (recommended) or fiche only.
-- **Q4** Until when the button stays: the end of the arrival day (recommended) or until the SAS whatever the day.
+None.
 
 ### Resolved (2026-12-11, Adrien)
+- **Q1** The stay's button lives inside the existing arrival card, not a card of its own — rule 4.
+- **Q2** The button reads « Signaler mon arrivée » / « Let us know you're here » (no gender, no plural) — rules 4-5.
+- **Q3** The planning card shows the chip « Arrivé 16 h 42 » until the SAS is validated — rule 15.
+- **Q4** The button stays until the end of the arrival day (or the SAS, whichever comes first) — rule 2.
 - The button opens 3 h before the planned arrival — rule 1.
 - A confirmation before sending — rule 5.
 - The hour is kept on the fiche, nothing else is validated — rules 15-16.
