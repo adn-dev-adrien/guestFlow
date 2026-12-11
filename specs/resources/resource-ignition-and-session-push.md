@@ -190,7 +190,7 @@ session identity serves both sources and makes a moved session a new key (rule 1
 - `scheduled-push-pass.unit.test.js` (6 tests) — the engine: send + stamp, firstRun stamps only, a throwing event or
   stamp doesn't stop the others, and the lodging and breakfast runners go through it. The existing arrival/departure
   and breakfast push tests stay green unchanged.
-- `resource-session-push.unit.test.js` (20 tests) — rule 5 (day, night → evening, previous-day ignition, 08:00 edge,
+- `resource-session-push.unit.test.js` (21 tests) — rule 5 (day, night → evening, previous-day ignition, 08:00 edge,
   heat-up over a day), the reminder setting, rules 3 / 7 / 8 (texts, targets, channels), rule 4 both ways and a shared
   fire, rule 6 (stay and outside), rule 9, rule 11, rule 12 (move → new push, no double), rule 13, the 60-day log, the
   job's first-run flag and overlap guard, the channel / job wiring.

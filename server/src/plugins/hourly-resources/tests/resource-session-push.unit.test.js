@@ -8,6 +8,7 @@ const path = require('path');
 const Database = require('better-sqlite3');
 
 const { migrationsFor } = require('../migrations');
+const { buildModel } = require('../planningCardsModel');
 const { createSessionList } = require('../sessionList');
 const { createPushLogModel } = require('../pushLogModel');
 const { runSessionPush, createSessionPushJob } = require('../sessionPushRunner');
@@ -195,11 +196,34 @@ test('rule 9 — a no-show outside session is pushed neither at ignition nor at 
   assert.equal(h.calls.length, 0);
 });
 
-test('a session of a devis is not in the list', () => {
+test('rule 2 — one list of stay and outside sessions: a devis\'s session and a no-show booking are not in it', () => {
   const db = makeDb();
+  stay(db, [{ date: DAY, start: '18:00', end: '19:00' }]);
+  const kept = outside(db, DAY, '10:00', '11:00');
+  outside(db, DAY, '12:00', '13:00', { noShowAt: '2026-12-11T09:00:00.000Z' }); // date-literal-ok: a stored no-show
   db.prepare("INSERT INTO reservations (id, kind, clientId) VALUES (9, 'devis', 1)").run();
-  db.prepare('INSERT INTO reservation_resources (reservationId, resourceId, sessions) VALUES (9, ?, ?)').run(BATH, JSON.stringify([{ date: DAY, start: '18:00', end: '19:00' }]));
-  assert.equal(createSessionList(db).all().length, 0);
+  db.prepare('INSERT INTO reservation_resources (reservationId, resourceId, sessions) VALUES (9, ?, ?)').run(BATH, JSON.stringify([{ date: DAY, start: '15:00', end: '16:00' }]));
+  const list = createSessionList(db).all();
+  assert.deepEqual(list.map((s) => `${s.source}:${s.sourceId}:${s.start}`).sort(), ['outside:' + kept + ':10:00', 'stay:1:18:00']);
+});
+
+test('rule 14 — the planning card and the push read the same list: one card the evening before, one push that evening, none once ticked', async () => {
+  const db = makeDb();
+  const id = outside(db, NEXT, '09:00', '10:00');
+  const cards = buildModel(db).cardsInRange({ from: DAY, to: NEXT }); // date-literal-ok: the window around DAY
+  const card = cards[DAY].items.find((item) => item.kind === 'ignition');
+  assert.equal(card.bookingId, id);
+  assert.equal(card.ignitionAt, '05:00');
+  const h = harness(db);
+  await h.pass(at(20, 0));
+  assert.equal(h.calls.length, 1, 'the push leaves the day of the card');
+  assert.equal(h.calls[0].payload.url, `/planning?date=${card.cardDate}`);
+  const other = makeDb();
+  const ticked = outside(other, NEXT, '09:00', '10:00');
+  assert.deepEqual(buildModel(other).setBookingIgnitionDone({ bookingId: ticked, done: true }), { ok: true, done: true });
+  const h2 = harness(other);
+  await h2.pass(at(20, 0));
+  assert.equal(h2.calls.length, 0, 'the tick on the card cancels the push (rule 6)');
 });
 
 test('rule 11 — the first pass after boot records what is due without sending, later passes send only what comes due', async () => {
@@ -275,7 +299,7 @@ test('the job flags its first pass, as the core runners do, and skips a pass sti
   assert.equal(second.firstRun, false);
 });
 
-test('the plugin declares both channels and the per-minute job', () => {
+test('rule 1 — the plugin declares both channels (default ON: the core\'s per-user default) and the per-minute job', () => {
   const source = fs.readFileSync(path.join(__dirname, '..', 'index.js'), 'utf8');
   assert.match(source, /ctx\.pushChannel\(\{ key: IGNITION_PREF, label: 'Allumage des ressources' \}\)/);
   assert.match(source, /ctx\.pushChannel\(\{ key: START_PREF, label: 'Début des séances' \}\)/);
