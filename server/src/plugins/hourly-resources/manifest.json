@@ -20,7 +20,7 @@
   "sdk": "^2.74.0",
   "changelog": {
     "1.37.4": [
-      "Suivi financier : une séance compte dans le chiffre d’affaires dès sa réservation, payée ou non, comme un séjour ; la part réglée avec un bon ou gardée en caisse interne n’y est toujours pas.",
+      "Suivi financier : une séance compte dans le chiffre d’affaires dès sa réservation, payée ou non, comme un séjour ; la part réglée avec un bon ou gardée en caisse interne n’y est toujours pas. Une séance pas encore validée est comptée hors taxe au taux en vigueur, et un remboursement n’efface plus ce qui reste dû ensuite.",
       "Demande le SDK 2.74.0 de GuestFlow."
     ],
     "1.37.3": [

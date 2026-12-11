@@ -6,10 +6,11 @@ const assert = require('node:assert/strict');
 const f = require('./visitFixture');
 const standalonePayments = require('../../../models/standalonePaymentsModel');
 const standaloneSale = require('../../../utils/standaloneSale');
+const { closeObligation } = require('../../../utils/standaloneSaleLinks');
 const occupancyModel = require('../occupancyModel');
 const { createFinanceActivity } = require('../financeActivity');
 
-const activity = createFinanceActivity({ db: f.db, occupancy: occupancyModel.create(f.db) });
+const activity = createFinanceActivity({ db: f.db, occupancy: occupancyModel.create(f.db), vatRateFor: (row) => f.bookings.vatFor(row).rate });
 const window = { from: f.DAY, to: f.DAY };
 const cardOf = (resourceId, win = window) => activity({ ...win, today: f.DAY }).find((c) => c.key === `bath-${resourceId}`);
 const newBath = () => f.newResource();
@@ -89,17 +90,14 @@ test('rule 18 — the part a voucher paid is no revenue (its sale counted it), t
 test('rule 19 — a refund reduces the revenue on its own day; one paid from the caisse reduces the caisse', async () => {
   const resourceId = newBath();
   const id = bookOn(resourceId);
-  await f.call('commit', { id, body: { payment: { tenders: [...f.card(8000), ...f.cash(4000, true)], paidAt: f.DAY } } });
-  const saleId = saleIdOf(id);
-  const day = (n) => f.NEXT_DAY.replace(/\d\d$/, String(Number(f.NEXT_DAY.slice(8)) + n).padStart(2, '0'));
-  standalonePayments.recordRefund({ saleId, obligationId: 1, at: day(0), rows: [{ lineRef: lineRefOf(saleId), amountCents: 3000, internal: false }] });
-  standalonePayments.recordRefund({ saleId, obligationId: 2, at: day(0), rows: [{ lineRef: lineRefOf(saleId), amountCents: 1000, internal: true }] });
-  const later = cardOf(resourceId, { from: day(0), to: day(0) });
-  assert.deepEqual(later.entries.map((e) => [e.nature, e.revenue, e.internalCash, e.collected]), [
-    ['Remboursement de séance', -30, 0, -30],
-    ['Remboursement de séance', 0, -10, 0],
-  ]);
-  assert.equal(summed(cardOf(resourceId), 'revenue'), 80, 'the sale itself stays on its own day');
+  const visit = (await f.call('commit', { id, body: { extras: [f.extra(f.beer, 2)], payment: { tenders: [...f.card(9300), ...f.cash(4000, true)], paidAt: f.DAY } } })).body.visit;
+  const lowered = (await f.call('patchLine', { id, lineId: visit.lines.find((l) => l.label === 'Bière locale').id, body: { offered: true, confirmRefund: true } })).body.visit;
+  assert.equal(closeObligation(saleIdOf(id), lowered.refundObligations[0].id, 'settled').status, 200);
+  const later = cardOf(resourceId, { from: '2000-01-01', to: '2099-12-31' });
+  const refunds = later.entries.filter((e) => e.nature === 'Remboursement de séance');
+  // The 13 € given back leave the caisse interne tender (it was the money allocated to the beer), not the books.
+  assert.deepEqual(refunds.map((e) => [e.revenue, e.internalCash, e.collected]), [[0, -13, 0]]);
+  assert.equal(summed(later, 'revenue'), 93, 'the caisse refund does not reduce the revenue');
 });
 
 test('rule 19 — a session settled later is attributed to the day it was settled, an unsettled one to its own day (rule 16: its whole price, paid or owed)', async () => {

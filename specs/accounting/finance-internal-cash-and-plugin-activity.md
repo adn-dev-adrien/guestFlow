@@ -135,9 +135,11 @@ sees the nordic bath and the gift vouchers as cards of their own beside the loge
     without double counting (`bookingsModel.js` l.909-913). **Revenue TTC = the session's price on the books, paid or still
     owed** — what was paid on the books plus `toCollect` (rule 20), like a stay's « total de séjour » (Adrien, 2026-12-11:
     « tu le traites comme les logements »; until then it was the money paid only). What went to the caisse interne (rule 17)
-    and what a voucher paid (rule 18) stay out. HT from the frozen VAT, the owed part at the document's own VAT share.
+    and what a voucher paid (rule 18) stay out. HT from the frozen VAT, the owed part at the document's own VAT share — or, for a session not yet validated (no
+    document, no frozen rate: it is created on the planning and only gets its rate on payment), at the rate in force for it
+    (`bookingsModel.vatFor`), never left equal to the TTC.
     `collected` = what was paid on the books, `toCollect` = what is still owed, so `revenue = collected + toCollect` for a
-    session entry. A cancelled session and a no-show with nothing paid owe nothing (rule 20), so they add no revenue. Money given back by a refund reopens the document but is not owed again: `toCollect` is the document's remainder minus what was refunded.
+    session entry. A cancelled session and a no-show with nothing paid owe nothing (rule 20), so they add no revenue. A refund only ever settles an obligation (a lowered or offered line, a link surplus), and the sale document's remaining already nets what was given back (`remaining = total − (received − refunded)`): `toCollect` is that remaining as it is, with no second subtraction — a line added after a refund is owed in full.
 17. **Caisse interne of a session** = its tenders/allocations flagged internal; never in the revenue (rule 1's logic).
 18. **Session paid by a gift voucher** (decision B4): counted in hours and sessions, **not** in the revenue (the money was
     counted when the voucher was sold — the `:prepaid` allocations are off books, as in the journal). Only the remainder paid by

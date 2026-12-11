@@ -9,7 +9,7 @@
  * `collected` is what was paid on the books, `toCollect` what is still owed. What a voucher paid (`prepaid` tenders) is off the books — the voucher's own sale counted it (rule 18) — and what went
  * to the caisse interne is the card's caisse, never its revenue (rule 17).
  *
- *   createFinanceActivity({ db, occupancy }) → ({ from, to, today }) → [card]
+ *   createFinanceActivity({ db, occupancy, vatRateFor }) — `vatRateFor(row)` is the rate in force for a session with no frozen rate (percent or null) → ({ from, to, today }) → [card]
  */
 
 const sdk = require('../sdk');
@@ -51,7 +51,7 @@ const minutesOf = (slot) => {
   return raw > 0 ? raw : raw + 1440;
 };
 
-function createFinanceActivity({ db, occupancy }) {
+function createFinanceActivity({ db, occupancy, vatRateFor }) {
   const hasTable = (name) => {
     try { return db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(name) != null; } catch { return false; }
   };
@@ -73,25 +73,27 @@ function createFinanceActivity({ db, occupancy }) {
       // A session ticked « Payé » before the V2 payment record (paid = 1, paymentRecordedAt NULL) never reached the journal: it owes
       // nothing and brings no revenue; its hours still count (rule 20, review of 2026-12-07).
       remainingCents = Number(row.paid) === 1 ? 0 : totalCents;
-      if (remainingCents > 0 && rate !== null) vatCents += totalCents - htOf(totalCents, rate);
     }
+    let hasDocument = false;
     const saleId = (SALE_REF.exec(String(row.saleRef || '')) || [])[1];
     if (saleId) {
       const document = standaloneSale().documentOf(Number(saleId));
       if (document) {
+        hasDocument = true;
         cancelled = document.document.status === 'cancelled';
         const documentTotal = document.totals.totalCents;
         // The session paid on the booking is the legacy part of the visit: the document then holds the extras only.
         totalCents = (paidOnBooking ? totalCents : 0) + documentTotal;
-        // Money given back reopens the document without the client owing it again: only what was never paid is owed.
-        const refundedCents = standaloneSale().refundsOf(Number(saleId)).reduce((n, r) => n + Number(r.amountCents || 0), 0);
-        remainingCents = cancelled ? 0 : Math.max(0, document.totals.remainingCents - refundedCents);
+        // A refund only ever settles an obligation, and the document's remaining already nets what was given back (SETTLEMENT).
+        remainingCents = cancelled ? 0 : document.totals.remainingCents;
         const documentVat = document.vatByRate.reduce((n, r) => n + r.vatCents, 0);
         vatCents += documentVat;
         standaloneSale().paymentsOf(Number(saleId)).forEach((p) => payments.push({ day: p.paidAt, ...split(p.tenders || []) }));
         standaloneSale().refundsOf(Number(saleId)).forEach((r) => refunds.push(r));
       }
     }
+    // A session not yet validated has no document and no frozen rate: what it owes carries the rate in force for it.
+    if (!hasDocument && !paidOnBooking && remainingCents > 0) vatCents += totalCents - htOf(totalCents, vatRateFor(row));
     if (cancelled) remainingCents = 0;
     const booksCents = payments.reduce((n, p) => n + p.books, 0);
     const internalCents = payments.reduce((n, p) => n + p.internal, 0);
