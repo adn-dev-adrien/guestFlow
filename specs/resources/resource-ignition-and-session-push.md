@@ -2,12 +2,12 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved |
+| **Status** | Implemented |
 | **Branch** | `feature/resource-ignition-and-session-push` |
 | **Created** | 2026-12-11 |
 | **Author** | Adrien |
 | **Related PR** | (link once opened) |
-| **Extends** | [resource-ignition-task.md](resource-ignition-task.md) (its Out of scope « une notification push pour l'allumage » is lifted here), [../pwa-push-notifications.md](../pwa-push-notifications.md) |
+| **Extends** | [resource-ignition-task.md](resource-ignition-task.md) (its Out of scope « une notification push pour l'allumage » is lifted here), [../guest-app/pwa-push-notifications.md](../guest-app/pwa-push-notifications.md) |
 
 ---
 
@@ -22,8 +22,10 @@ The moment that matters most is not the session itself but **when the fire must 
 `heatUpMinutes` (240 in production) to be ready. The plugin already computes that moment
 (`planningCardsModel.ignitionMoment`, [resource-ignition-task.md](resource-ignition-task.md) §3), but only to
 draw a planning card when the lighting falls before 08:00 (the evening before). An 18:00 session lights at
-14:00: no card, no reminder. And sessions booked **outside a stay** get no ignition card at all, nor count in
-the « still hot » check — a gap against the « bain = logement » rule.
+14:00: no card, no reminder. _(Sessions booked outside a stay already carry that card and count in the « still hot »
+check — [resource-ignition-task.md](resource-ignition-task.md) rule 8, `resource_bookings.ignitionDoneAt`. The first
+draft of this spec said they did not; the code showed otherwise, so rule 14 below only records that the push reads the
+same list.)_
 
 ## 2. Goal
 
@@ -35,7 +37,8 @@ the « still hot » check — a gap against the « bain = logement » rule.
   after a restart »; that engine is extracted from `arrivalDeparturePushRunner` into a generic core pass
   that the lodging, breakfast and resource pushes all use (§4). Likewise the outside visit's arrival SAS is
   opened from a push by the same deep-link helper as the lodging SAS.
-- Outside-stay sessions get the planning's ignition card too, and count for the « still hot » check.
+- The planning's ignition cards and the pushes read **one** session list (stay and outside-stay sessions), so a
+  session is never counted by one and missed by the other.
 
 ## 3. Functional rules
 
@@ -105,9 +108,10 @@ the « still hot » check — a gap against the « bain = logement » rule.
 
 ### 3.6 Planning — outside-stay ignition card
 
-14. The planning's « Démarrer <ressource> » card (resource-ignition-task rules 2-7) now also comes from
-    outside-stay sessions. Its tick is stored on the booking (`resource_bookings.ignitionDone`, rule 6 there:
-    the tick follows the session). Same look, same counter.
+14. The planning's « Démarrer <ressource> » card (resource-ignition-task rules 2-8) already comes from outside-stay
+    sessions, its tick stored on the booking (`resource_bookings.ignitionDoneAt`, rule 6 there: the tick follows the
+    session). _(Corrected on implementation: nothing is added here, no column, no endpoint.)_ What changes is the
+    source: card and push read the same `sessionList` (rule 2), and rule 6 of this spec reads that tick.
 
 ### 3.7 Setting
 
@@ -136,11 +140,12 @@ maths exist once and feed both the planning and the pushes.
 | plugin sdk | `plugins/sdk/coreModules.json` + `coreModuleHistory.json` + `version.js` | T | Exposes `scheduledPushPass` to plugins (`sdk.coreModule('scheduledPushPass')`), SDK MINOR bump. |
 | plugin | `plugins/hourly-resources/sessionList.js` | N | Pure: the single session list of rule 2 — stay sessions (today's `planningCardsModel` query, moved here) + outside-stay bookings → `{ source: 'stay'\|'outside', sourceId, resourceId, resourceName, date, start, end, ignitionDone, client, place, reservationId?, bookingId? }`. |
 | plugin | `plugins/hourly-resources/ignition.js` | N | Pure: `ignitionMoment` + `stillHot` moved out of `planningCardsModel` (no behaviour change) + `ignitionPushAt(session, resource, reminderTime)` (rule 5). |
-| plugin | `plugins/hourly-resources/planningCardsModel.js` | T | Reads `sessionList` + `ignition`; outside-stay ignition cards; the existing `kind: 'ignition'` toggle also writes `resource_bookings.ignitionDone` (rule 14). |
-| plugin | `plugins/hourly-resources/sessionPushRunner.js` | N | Due ignition + start events of today (rules 3-13) handed to `scheduledPushPass`; stamps in `hourly_resource_push_log`. |
-| plugin | `plugins/hourly-resources/index.js` | T | `ctx.pushChannel` ×2; `ctx.jobs.every({ name: 'resource-session-push', intervalMs: 60 000 })` with the first run flagged as the core runner does. |
+| plugin | `plugins/hourly-resources/planningCardsModel.js` | T | Reads `sessionList` + `ignition` instead of its own queries; same cards as before (outside-stay ones included), same toggles. |
+| plugin | `plugins/hourly-resources/pushLogModel.js` | N | `hourly_resource_push_log`: `has` / `record` / `prune` of the once-per-session-and-kind guard. |
+| plugin | `plugins/hourly-resources/sessionPushRunner.js` | N | Due ignition + start events of today (rules 3-13) handed to `scheduledPushPass`; stamps in `hourly_resource_push_log`; `createSessionPushJob` holds the first-run and in-progress flags. |
+| plugin | `plugins/hourly-resources/index.js` | T | `ctx.pushChannel` ×2; `ctx.jobs.every({ name: 'resource-session-push', intervalMs: 60 000 })` running `createSessionPushJob`, whose first pass is flagged `firstRun` and which skips an overlapping pass, as the core runners do. The log table joins `ctx.data.tables`. |
 | plugin | `plugins/hourly-resources/settings.js` | T | `ignitionReminderTime` + validator (rule 15). |
-| plugin | `plugins/hourly-resources/migrations.js` | T | `hourly_resource_push_log`, `resource_bookings.ignitionDone`. |
+| plugin | `plugins/hourly-resources/migrations.js` | T | `hourly_resource_push_log_v24` (the outside-stay tick column `ignitionDoneAt` exists since v15). |
 | plugin | `plugins/hourly-resources/manifest.json` | T | Version bump (Y), French changelog + « Demande le SDK … », `sdk` range raised. |
 
 Why a log table and not a stamp column like `reservations.arrivalNotifiedAt`: a stay's sessions live in a
@@ -153,15 +158,15 @@ session identity serves both sources and makes a moved session a new key (rule 1
 |---|---|---|---|
 | utils | `utils/sasDeepLink.js` | T | `readSasDeepLink` generalised to any page (mode + id param name), so the outside fiche reads `?sas=arrival` with the same helper. |
 | hooks | `hooks/useSasDeepLink.js` | N | The read → open → clear-params effect now inline in `PlanningPage`, extracted and used by `PlanningPage` and `OutsideBookingPage`. |
+| plugin sdk | `plugins/sdk/index.js` | T | Exports `useSasDeepLink` to plugins (client SDK 2.76.0, with the server SDK's `scheduledPushPass`). |
 | plugin page | `plugins/hourly-resources/OutsideBookingPage.jsx` | T | Opens `ResourceArrivalDialog` from `?sas=arrival` through the hook (rule 8). |
-| plugin settings | the hourly-resources settings view | T | One `HH:MM` field (rule 15) through the existing settings form. |
+| plugin settings | `plugins/hourly-resources/SettingsSection.jsx` | T | One `HH:MM` field (`TimeField`, rule 15) beside the VAT rate, saved through the same bar; refusal under the field. |
 | — | push settings card, planning ignition card | — | Unchanged: plugin channels are already listed; the card component already renders ignition cards. |
 
 ### 4.3 API contract
 
-- The planning ignition toggle accepts an outside-stay session (its booking id) beside the existing
-  stay-session key; same endpoint.
-- No new endpoint.
+- No new endpoint, no change: the planning ignition toggle already accepts an outside-stay session (its booking id,
+  resource-ignition-task rule 8).
 
 ## 5. Data model
 
@@ -169,32 +174,37 @@ session identity serves both sources and makes a moved session a new key (rule 1
   start TEXT, sentAt TEXT, delivered INTEGER)` — `UNIQUE(kind, source, sourceId, resourceId, date, start)`;
   `kind ∈ ignition|start`, `source ∈ stay|outside`, `delivered = 0` for first-run records (rule 11).
   Rows older than 60 days are pruned by the job.
-- `resource_bookings.ignitionDone INTEGER NOT NULL DEFAULT 0`.
-- Plugin setting `ignitionReminderTime`, default `20:00`. No existing data changes.
+- Plugin setting `ignitionReminderTime`, default `20:00`. No existing data changes (the outside-stay tick stays
+  `resource_bookings.ignitionDoneAt`).
 
 ## 6. UI / UX
 
 - Two toggles in Réglages › Notifications (core card, plugin channels).
-- Planning: outside-stay sessions now show their « Démarrer » card when lit the evening before; identical on
-  mobile and desktop (existing card).
+- Planning: unchanged (the « Démarrer » cards, outside-stay ones included, already exist).
 - Plugin settings: one time field, full width on `xs`.
 - The notification itself is the main surface (phone lock screen): texts in rule 7 and 8.
 
 ## 7. Test plan
 
 ### Server unit tests
-- `scheduled-push-pass.unit.test.js` — the engine: send + stamp, firstRun stamps only, a throwing event
-  doesn't stop the others. Existing arrival/departure and breakfast push tests stay green unchanged.
-- `resource-session-push.unit.test.js` — rule 5 (day, night → evening, previous-day ignition), rule 4 with a
-  stay session warming an outside one and vice versa, rule 6, rules 8-9 (targets), rule 11, rule 12 (move →
-  new push, no double), rule 13, channel routing.
-- `resource-ignition-outside-card.unit.test.js` — rule 14: outside-stay card, tick stored on the booking.
-- `ignition-reminder-setting.unit.test.js` — rule 15 accepted / refused values.
-- Existing `resource-ignition-task` tests stay green (helpers moved, behaviour unchanged).
+- `scheduled-push-pass.unit.test.js` (6 tests) — the engine: send + stamp, firstRun stamps only, a throwing event or
+  stamp doesn't stop the others, and the lodging and breakfast runners go through it. The existing arrival/departure
+  and breakfast push tests stay green unchanged.
+- `resource-session-push.unit.test.js` (20 tests) — rule 5 (day, night → evening, previous-day ignition, 08:00 edge,
+  heat-up over a day), the reminder setting, rules 3 / 7 / 8 (texts, targets, channels), rule 4 both ways and a shared
+  fire, rule 6 (stay and outside), rule 9, rule 11, rule 12 (move → new push, no double), rule 13, the 60-day log, the
+  job's first-run flag and overlap guard, the channel / job wiring.
+- `ignition-reminder-setting.unit.test.js` (4 tests) — rule 15 accepted / refused values, default.
+- ~~`resource-ignition-outside-card.unit.test.js`~~ — dropped: the outside-stay card and its tick already have
+  `resource-ignition-outside-booking.unit.test.js` (resource-ignition-task rule 8), which stays green after the move
+  to `sessionList` / `ignition`, as do the other `resource-ignition-task` suites.
+- `plugin-client-sdk-floor` and `plugin-core-hardening-floor` carry the 2.76.0 rows.
 
 ### Client tests
-- `utils/__tests__/sasDeepLink.test.js` — extended for the generalised reader.
-- `OutsideBookingPage.sas-deep-link.test.jsx` — `?sas=arrival` opens the arrival dialog and clears the param.
+- `utils/__tests__/sasDeepLink.test.js` — extended for the generalised reader (+2 tests).
+- `OutsideBookingPage.sas-deep-link.test.jsx` (3 tests) — `?sas=arrival` opens the arrival dialog and clears the
+  param, no param / `?sas=departure` leave it closed.
+- `SettingsSection.ignition-reminder.test.jsx` (4 tests) — the field, its save with both settings, the refusal, reset.
 
 ### Manual UI verification
 - Réglages › Notifications: both toggles listed, off for one user → no push for them.
@@ -203,6 +213,8 @@ session identity serves both sources and makes a moved session a new key (rule 1
 
 ## 8. Out of scope
 
+- Suppressing a push whose session already began or ended (a session entered after its start still pushes at the
+  next pass, rule 13, lodging parity).
 - An end-of-session push (not asked).
 - A push to guests (memory: no guest push).
 - Making 08:00 a setting (resource-ignition-task keeps it a constant).

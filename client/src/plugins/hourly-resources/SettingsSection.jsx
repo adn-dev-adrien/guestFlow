@@ -1,6 +1,6 @@
 /**
  * SettingsSection — the « Ressources à l'heure » card of Paramètres › Intégrations
- * (specs/resource-booking-pricing-and-invoicing.md rule 5, A1): the VAT rate of a resource sold to a guest with no lodging
+ * (specs/resources/resource-booking-pricing-and-invoicing.md rule 5, A1): the VAT rate of a resource sold to a guest with no lodging
  * reservation. 20 % by default; a setting because the rate may change. An invoice already issued keeps its own rate.
  * And (specs/resources/resource-ignition-and-session-push.md rule 15) the evening time the ignition push leaves when a resource
  * must be lit before 08:00 the next morning.

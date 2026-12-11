@@ -1,5 +1,5 @@
 /**
- * The `hourly-resources` settings (specs/resource-booking-pricing-and-invoicing.md rule 5, A1).
+ * The `hourly-resources` settings (specs/resources/resource-booking-pricing-and-invoicing.md rule 5, A1).
  *
  * `standaloneVatRate` — the VAT rate of a resource sold to a guest with no lodging reservation, in percent: 20 by
  * default, and a setting because the rate may change. An issued invoice keeps the rate it was issued with.
