@@ -35,7 +35,8 @@ function pinnedDashboard() {
 const ADDED = { hero: ['revPar', 'openNights', 'occupiedNights'], data: ['occupancyAll', 'comparison', 'cashProjection'] };
 // specs/accounting/finance-internal-cash-and-plugin-activity.md §4.3 — what that spec adds to the payload after the pin was taken: the scope kind and the activity cards, the
 // caisse interne (hero, tile, months, comparison). The pin stays the stays' own figures.
-const ADDED_BY_CASH = { hero: ['internalCash'], data: ['scopeKind', 'activityId', 'allLabel', 'activities'] };
+// specs/finance-ht-collection-and-last-year-line.md rule 8 — `hero.htCollection`, a new field next to `revenueHt`.
+const ADDED_BY_CASH = { hero: ['internalCash', 'htCollection'], data: ['scopeKind', 'activityId', 'allLabel', 'activities'] };
 
 // specs/accounting/finance-dashboard-redesign.md rule 53 (D-HC9, 2026-11-06) — revenue per night and RevPAR moved to the
 // revenue of the nights: those fields left the pin on purpose; finance-nights-revenue.unit.test.js pins them.
