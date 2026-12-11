@@ -70,6 +70,10 @@
               "priceCents": 4500,
               "priceLabel": "45 €",
               "endTime": "22:00"
+            },
+            "arrivalSignal": {
+              "state": "open",
+              "label": "Signaler mon arrivée"
             }
           },
           "opensAt": "2099-07-07T14:00:00.000Z"
@@ -133,6 +137,10 @@
             "priceCents": 4500,
             "priceLabel": "45 €",
             "endTime": "22:00"
+          },
+          "arrivalSignal": {
+            "state": "open",
+            "label": "Signaler mon arrivée"
           }
         }
       }
@@ -231,6 +239,10 @@
               "priceCents": 4500,
               "priceLabel": "45 €",
               "endTime": "18:00"
+            },
+            "arrivalSignal": {
+              "state": "open",
+              "label": "Signaler mon arrivée"
             }
           }
         }
@@ -289,6 +301,10 @@
             "priceCents": 4500,
             "priceLabel": "45 €",
             "endTime": "18:00"
+          },
+          "arrivalSignal": {
+            "state": "open",
+            "label": "Signaler mon arrivée"
           }
         }
       }

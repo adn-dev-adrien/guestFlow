@@ -20,7 +20,9 @@ const callerKey = (req) => ipKeyGenerator(req.ip);
 // A session of an outside booking (specs/guest-app/guest-app-bath-session-access.md) counts per booking, as a stay's counts per stay.
 const stayKey = (req) => {
   if (req.guest.demo) return `guest-demo:${req.guest.session.id}`;
-  return req.guest.kind === 'session' ? `guest-booking:${req.guest.booking.bookingId}` : `guest-stay:${req.guest.stay.id}`;
+  if (req.guest.kind === 'session') return `guest-booking:${req.guest.booking.bookingId}`;
+  // A visitor (the lodging's QR, no stay link) reaches a stay route only to be refused by it: counted per session, never a 500.
+  return req.guest.stay ? `guest-stay:${req.guest.stay.id}` : `guest-visitor:${req.guest.session.id}`;
 };
 // Rule 56 — in the guest's language, like every other refusal of the guest API.
 const tooMany = (key) => (req) => ({ error: { code: 'TOO_MANY_REQUESTS', message: textOf(key, languageOf(req, req.guest && req.guest.stay)) } });

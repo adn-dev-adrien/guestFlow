@@ -67,6 +67,12 @@
               "key": "say",
               "label": "Indiquer l’heure"
             }
+          },
+          "arrivalSignal": {
+            "state": "open",
+            "label": "Signaler mon arrivée",
+            "title": "Vous êtes arrivé ?",
+            "detail": "Arrivée prévue à 15 h"
           }
         }
       }

@@ -3,7 +3,7 @@
 const express = require('express');
 
 function buildAdminRouter({
-  lodgings, items, serviceHours, studio, studioSettings, stayLinks, orders, home, places, arrivalTime, bathAdmin, subjects,
+  lodgings, items, serviceHours, studio, studioSettings, stayLinks, orders, home, places, arrivalTime, arrivalSignal, bathAdmin, subjects,
 }) {
   const router = express.Router();
   router.get('/lodgings/:propertyId', lodgings.read);
@@ -20,6 +20,10 @@ function buildAdminRouter({
   router.get('/reservations/:id/bath/shifts', arrivalTime.adminShifts);
   router.post('/reservations/:id/bath/move/quote', arrivalTime.adminQuote);
   router.post('/reservations/:id/bath/move', arrivalTime.adminMove);
+  // specs/guest-app/guest-app-arrival-signal.md rule 15 — « Arrivé à 16 h 42 » on the fiches, the chips of the planning cards.
+  router.get('/reservations/:id/arrival-signal', arrivalSignal.reservationRead);
+  router.get('/resource-bookings/:id/arrival-signal', arrivalSignal.bookingRead);
+  router.get('/arrival-signals/pending', arrivalSignal.pending);
   router.get('/items', items.list);
   router.get('/items/:kind/:id', items.read);
   router.put('/items/:kind/:id', items.write);

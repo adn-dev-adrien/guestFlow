@@ -265,11 +265,24 @@ const ARRIVAL_SAVES_SQL = `
   );
 `;
 
+// specs/guest-app/guest-app-arrival-signal.md §5 — the instant a guest told the staff they had arrived: one per stay, one per outside bath booking (a plugin's table, so no foreign key to it).
+const ARRIVAL_SIGNALS_SQL = `
+  CREATE TABLE IF NOT EXISTS guest_arrival_signals (
+    id                INTEGER PRIMARY KEY AUTOINCREMENT,
+    reservationId     INTEGER UNIQUE REFERENCES reservations(id) ON DELETE CASCADE,
+    resourceBookingId INTEGER UNIQUE,
+    signalledAt       TEXT NOT NULL,
+    createdAt         TEXT NOT NULL,
+    CHECK ((reservationId IS NULL) <> (resourceBookingId IS NULL))
+  );
+`;
+
 const TABLES = Object.freeze([
   'guest_app_lodgings', 'guest_app_items', 'guest_app_stock_counts', 'guest_app_service_hours', 'guest_app_service_exceptions',
   'guest_sessions', 'guest_stay_links', 'guest_booklet_pages', 'guest_booklet_placements', 'guest_booklet_blocks',
   'guest_booklet_versions', 'guest_media', 'guest_orders', 'guest_home_blocks', 'guest_app_places', 'guest_demo_links',
   'guest_arrival_times', 'guest_bath_shifts', 'guest_arrival_saves', 'guest_session_links', 'guest_app_bath_spaces', 'guest_app_subject_values',
+  'guest_arrival_signals',
 ]);
 
 // Rule 66 — where an order is collected: the arrival complement (taken before the arrival is marked) or the departure
@@ -658,6 +671,7 @@ const MIGRATIONS = Object.freeze([
   { name: 'guest_demo_bath_v11', up: addDemoResource },
   { name: 'guest_app_subject_values_v12', up: (db) => { db.exec(SUBJECT_VALUES_SQL); copyLegacyValues(db); } },
   { name: 'establishment_shared_facts_v1', up: (db) => shareEstateFacts(db) },
+  { name: 'guest_arrival_signals_v2', up: (db) => db.exec(ARRIVAL_SIGNALS_SQL) },
 ]);
 
 module.exports = {

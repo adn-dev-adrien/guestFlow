@@ -6,6 +6,9 @@ import ReservationCard from '../ReservationCard';
 import DepartureMiniRow from '../DepartureMiniRow';
 import theme from '../../theme';
 
+// The plugins' slots need the auth context: this card renders none of them here.
+vi.mock('../../plugins/sdk/Slot', () => ({ default: () => null, Contribution: ({ children }) => children }));
+
 // specs/design-system/design-system.md §3.1 (2026-10-27 audit) — « never filled semantic Chips for statuses »:
 // ARRIVÉE / DÉPART pills, « Linge de lit non pris », « Caution à percevoir » rendered white on a
 // solid warning colour. They now use the soft background + dark text tokens.

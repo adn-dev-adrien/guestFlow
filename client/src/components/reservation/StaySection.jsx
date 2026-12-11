@@ -6,6 +6,7 @@ import {
 import MiniPlanningStrip from '../MiniPlanningStrip';
 import DateField from '../DateField';
 import { TIME_OPTIONS } from '../../constants/timeOptions';
+import Slot from '../../plugins/sdk/Slot';
 import { useReservationForm } from './ReservationFormContext';
 
 /**
@@ -159,6 +160,9 @@ export default function StaySection() {
               </FormControl>
             </Box>
           </Box>
+
+          {/* specs/guest-app/guest-app-arrival-signal.md rule 15 — what a plugin says of the arrival, under the arrival hour (« Arrivé à 16 h 42 (signalé par le client) »). */}
+          {editingReservationId && <Slot name="reservation.arrivalLine" reservationId={editingReservationId} />}
 
           {/* specs/reservations/platform-stays-always-saveable.md rules 5, 6 — what the platform's stay breaks, worded by the server: it informs, never asks. */}
           {stayRuleNotes.length > 0 && (

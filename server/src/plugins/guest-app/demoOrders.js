@@ -13,7 +13,7 @@ function createDemoOrders({ cap = DEFAULT_CAP, maxSessions = DEFAULT_MAX_SESSION
 
   function bookOf(sessionId) {
     const key = Number(sessionId);
-    const book = sessions.get(key) || { next: 1, orders: [], arrival: null, saves: new Map() };
+    const book = sessions.get(key) || { next: 1, orders: [], arrival: null, signal: null, saves: new Map() };
     sessions.delete(key);
     sessions.set(key, book);
     while (sessions.size > maxSessions) sessions.delete(sessions.keys().next().value);
@@ -50,6 +50,14 @@ function createDemoOrders({ cap = DEFAULT_CAP, maxSessions = DEFAULT_MAX_SESSION
     answerOf: (sessionId) => bookOf(sessionId).arrival,
     answer(sessionId, time) {
       bookOf(sessionId).arrival = { time };
+    },
+
+    /** The instant a demo session « signalled its arrival » (specs/guest-app/guest-app-arrival-signal.md rule 10): kept in memory like the hour, the first one stays. */
+    signalOf: (sessionId) => bookOf(sessionId).signal,
+    signal(sessionId, at) {
+      const book = bookOf(sessionId);
+      book.signal = book.signal || at;
+      return book.signal;
     },
 
     /** A saved answer a replayed `Idempotency-Key` gets back (a change that is no order). */

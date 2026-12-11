@@ -58,7 +58,7 @@ const DEFAULT_APP_NAME = 'Domaine Solio';
 function buildSessionController({
   lodgings, sessions, stays, stayLinks, orders, guestSession, soliomapUrl, soliomapFeed, now, readGateUrl = gate.keyUrlOf, readGateStart = gate.keyStartOf,
   demoLinks = () => ({ findLiveByToken: () => null }),
-  appName = () => null, soliomapEmbed = () => false, bathCards = () => [], arrivalCard = () => null, estateCard = () => null, homeReady = () => false, destinationSet = () => false, publishedPlaces = () => 0,
+  appName = () => null, soliomapEmbed = () => false, bathCards = () => [], arrivalCard = () => null, arrivalSignalOf = () => null, estateCard = () => null, homeReady = () => false, destinationSet = () => false, publishedPlaces = () => 0,
   pending = () => null, shareUrl = () => null, visitKeys = () => [], visitMe = () => null, demoBlock = () => ({}), bathSpaces = () => ({ findEnabled: () => null }),
 }) {
   function factsOf(lodging) {
@@ -301,6 +301,7 @@ function buildSessionController({
       lang,
     }) : null;
     const arrival = arrivalCard(req.guest, at, lang);
+    const signal = arrivalSignalOf(req.guest, at, lang);
     // specs/sas/arrival-sas-rework.md rule 13 — what the guest still owes the desk; a demo stay owes nothing, a visitor never gets here.
     const notices = !req.guest.demo && stay.kind === 'reservation' ? noticesOf(pending(stay.id), lang) : [];
     const toEstate = estateCard(req.guest, at, lang);
@@ -323,6 +324,7 @@ function buildSessionController({
       ...(bath.length ? { bath } : {}),
       ...(notices.length ? { notices } : {}),
       ...(arrival ? { arrivalTime: arrival } : {}),
+      ...(signal ? { arrivalSignal: signal } : {}),
       ...(toEstate ? { comeToEstate: toEstate } : {}),
     });
   }

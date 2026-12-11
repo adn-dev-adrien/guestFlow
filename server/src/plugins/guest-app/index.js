@@ -5,6 +5,7 @@
  */
 
 const sdk = require('../sdk');
+const registry = require('../sdk/registry');
 const { MIGRATIONS, TABLES } = require('./migrations');
 const settings = require('./settings');
 const createLodgingsModel = require('./models/lodgingsModel');
@@ -14,6 +15,7 @@ const createOrdersModel = require('./models/ordersModel');
 const comeToEstate = require('./comeToEstate');
 const establishmentFacts = require('./establishmentFacts');
 const createArrivalTimesModel = require('./models/arrivalTimesModel');
+const createArrivalSignalsModel = require('./models/arrivalSignalsModel');
 const createItemsModel = require('./models/itemsModel');
 const createStayLinesModel = require('./models/stayLinesModel');
 const createStayLinksModel = require('./models/stayLinksModel');
@@ -45,6 +47,8 @@ const { buildItemsController } = require('./controllers/itemsController');
 const { buildShopController } = require('./controllers/shopController');
 const { buildOrdersController, ORDER_SOURCE, ORDER_REFUND_LABELS } = require('./controllers/ordersController');
 const { buildArrivalTimeController, PUSH_CHANNEL } = require('./controllers/arrivalTimeController');
+const { buildArrivalSignalController } = require('./controllers/arrivalSignalController');
+const arrivalSignalWords = require('./arrivalSignal');
 const { buildOrdersAdminController } = require('./controllers/ordersAdminController');
 const { buildArrivalOrdersController } = require('./controllers/arrivalOrdersController');
 const { buildNoteController, NOTE_SOURCE, NOTE_REFUND_LABELS } = require('./controllers/noteController');
@@ -140,6 +144,7 @@ function buildGuestApi({
   const stays = once(() => createStaysModel(db()));
   const orders = once(() => createOrdersModel(db()));
   const arrivals = once(() => createArrivalTimesModel(db()));
+  const arrivalSignals = once(() => createArrivalSignalsModel(db()));
   const items = once(() => createItemsModel(db()));
   const stayLines = once(() => createStayLinesModel(db()));
   const stayLinks = once(() => createStayLinksModel(db()));
@@ -216,10 +221,16 @@ function buildGuestApi({
     demoExtraHours: (sessionId, key) => demoCommands().extraHours(sessionId, key),
     sessionLinks, bathSpaces: shownBathSpaces, bookingOf: (bookingId) => { const offer = bookingAccess(); return offer ? offer.sessionOf(bookingId) : null; },
   });
+  // specs/guest-app/guest-app-arrival-signal.md — « Signaler mon arrivée »: the card's field of `/me` and « Ma séance », the guest's tap, and the staff's reads.
+  const arrivalSignal = buildArrivalSignalController({
+    signals: arrivalSignals, arrivals, stays, lodgings, demoOrders, push, now,
+    bookingOf: (bookingId) => { const offer = bookingAccess(); return offer ? offer.sessionOf(bookingId) : null; },
+    isSasLive: () => registry.isLive('sas'),
+  });
   const bath = buildBathSessionController({
     sessions, sessionLinks, bathSpaces, orders, items, serviceHours, guestSession, access: bookingAccess, payments, push, guestHost, maxOrderTotal, settingsStore, now, appName,
     mediaPath: (mediaId) => lodgings().mediaPath(mediaId), translator, db, ...(suggestions ? { suggestions } : {}),
-    demoOrders, demoCommands, demoBlock, destination: destinationNow,
+    demoOrders, demoCommands, demoBlock, destination: destinationNow, arrivalSignalOf: arrivalSignal.viewOf,
   });
   const shop = buildShopController({
     items, stayLines, orders, serviceHours, stock, scheduler, translator, now, fulfilment, orderCollection: collectionOf, demoPricing,
@@ -265,6 +276,7 @@ function buildGuestApi({
     lodgings, sessions, stays, stayLinks, orders, guestSession, soliomapUrl, soliomapFeed, now, appName, soliomapEmbed, demoLinks,
     bathCards: shop.bathCards,
     arrivalCard: (guest, at, lang) => arrivalTime.cardOf(guest, at, lang),
+    arrivalSignalOf: arrivalSignal.viewOf,
     estateCard: (guest, at, lang) => estateCardOf(guest, at, lang),
     homeReady: home.ready,
     destinationSet: () => Boolean(destinationNow()),
@@ -355,7 +367,7 @@ function buildGuestApi({
   return {
     publicRouter: buildPublicRouter({
       controller, shop, orders: orderBook, arrivalTime, booklet: buildBookletController({ resolver, guestSession, lodgings }), guestSession, limiters, appName,
-      home, places, note, bath,
+      home, places, note, bath, arrivalSignal,
     }),
     adminRouter: buildAdminRouter({
       lodgings: lodgingsController,
@@ -366,7 +378,7 @@ function buildGuestApi({
       bathAdmin,
       stayLinks: links,
       orders: { ...buildOrdersAdminController({ orders, stays, lodgings, now, settleGoneSessions: cancelOrdersOfGoneSessions, bookingOf: (bookingId) => { const offer = bookingAccess(); return offer ? offer.sessionOf(bookingId) : null; } }), amend: arrivalOrders.amend, cancel: arrivalOrders.cancel },
-      home, places, arrivalTime,
+      home, places, arrivalTime, arrivalSignal,
       subjects: buildStudioSubjectsController({ engine: studioEngine }),
     }),
     // specs/guest-app/guest-app-home-automation.md rule 4 — what the house is asked to send.
@@ -417,6 +429,8 @@ function register(ctx) {
   ctx.pushChannel({ key: 'guest-orders', label: 'Commandes clients' });
   // specs/guest-app/guest-app-arrival-time.md rule 26 — the hour a guest gives or changes, on its own switch.
   ctx.pushChannel({ key: PUSH_CHANNEL, label: 'Arrivées et séances' });
+  // specs/guest-app/guest-app-arrival-signal.md rule 11 — « Signaler mon arrivée » rings the staff on its own switch, on by default.
+  ctx.pushChannel({ key: arrivalSignalWords.PUSH_CHANNEL, label: 'Client arrivé' });
 
   // Rule 58 — a stored guest host equal to GuestFlow's own address is ignored: no link, no QR, no app on it.
   const guestHost = () => settings.effectiveGuestHost(ctx.settings.get('guestHost'), corePublicUrl());
@@ -495,6 +509,10 @@ function register(ctx) {
     { method: 'POST', re: /^\/reservations\/\d+\/stay-link\/send$/ },
     { method: 'GET', re: /^\/resource-bookings\/\d+\/guest-link$/ },
     { method: 'POST', re: /^\/resource-bookings\/\d+\/guest-link(\/send)?$/ },
+    // specs/guest-app/guest-app-arrival-signal.md rule 15 — the hour the guest told the team they had arrived, on the fiches and the planning cards.
+    { method: 'GET', re: /^\/guest-app\/reservations\/\d+\/arrival-signal$/ },
+    { method: 'GET', re: /^\/guest-app\/resource-bookings\/\d+\/arrival-signal$/ },
+    { method: 'GET', re: /^\/guest-app\/arrival-signals\/pending$/ },
     { method: 'POST', re: /^\/guest-app\/orders\/\d+\/delivered$/ },
     // Rule 87 — the arrival SAS changes an unpaid order; the reception only on its arrival day (judged by the handler).
     { method: 'POST', re: /^\/guest-app\/orders\/\d+\/amend$/ },

@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>« Signaler mon arrivée », appli séjour et Mon bain</title>
+<meta name="claude:search" content="Interactive mock-up of a guest-app button that lets a guest tell the team they have arrived. A phone screen with the arrival card and a confirmation sheet sits beside the team's lock screen, reservation record and planning card, which react when the button is pressed. Multiple-choice design decisions below produce a summary to copy.">
+<style>
+/* Domaine Solio guest-app tokens (theme.js, styles.css). Local fonts only: the page opens offline. */
+:root{color-scheme:light;--paper:#F5F0E6;--card:#FDFAF3;--ink:#22271F;--soft:#5C6153;--sapin:#2E3B2A;--action:#9A6318;--ocre:#8A5816;--line:#DCD4C2;--ctl:#857D6B;--chip:#EDE5D4;--ok:#2F6A43;--okSoft:#E4EFE6;--warn:#6F5112;--warnSoft:#F6EDD7;--bad:#A8433A;--badSoft:#F7E8E5;--gold:#E8C286;--d:Marcellus,Georgia,serif;--b:Karla,Helvetica,Arial,sans-serif;--ease:cubic-bezier(.32,.72,0,1)}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 var(--b);-webkit-text-size-adjust:100%}
+main{max-width:1160px;margin:auto;padding:36px 20px 90px}h1,h2,h3{font-family:var(--d);font-weight:400;color:var(--sapin);line-height:1.15;text-wrap:balance}h1{font-size:clamp(28px,5vw,42px);margin:0 0 12px}h2{font-size:26px;margin:48px 0 12px}h3{margin:0 0 8px;font-size:20px}
+.lead{font-size:18px;color:var(--soft);max-width:760px;margin:0}button{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}:focus-visible{outline:3px solid #b87b2a;outline-offset:2px}
+small{font-size:13px;color:var(--soft)}
+.facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:24px}.fact{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:14px 16px}.fact em{display:block;font:700 11px var(--b);letter-spacing:.24em;text-transform:uppercase;color:var(--ocre);margin-bottom:6px}.fact p{margin:0;font-size:15px}
+.demo{display:grid;grid-template-columns:minmax(0,1fr) 380px minmax(0,1fr);gap:24px;margin-top:22px;align-items:start}
+.box{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:14px 16px;margin-bottom:12px}.box b.t{display:block;margin-bottom:6px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}.seg button{min-height:44px;padding:0 12px;border:1px solid var(--ctl);border-radius:2px;background:var(--card);color:var(--ink);font-size:14px}.seg button[aria-pressed=true]{background:var(--sapin);color:var(--paper);border-color:var(--sapin)}
+.opt{display:flex;gap:10px;align-items:flex-start;padding:8px 0;min-height:44px;cursor:pointer}.opt input{margin-top:4px;width:18px;height:18px;flex:none;accent-color:var(--action)}
+/* Phone */
+.phone{width:100%;max-width:380px;height:740px;margin:auto;border:9px solid #1d211b;border-radius:42px;overflow:hidden;position:relative;background:var(--paper);box-shadow:0 24px 50px #161c1640}
+.scr{position:absolute;inset:0;overflow:auto;scrollbar-width:none}
+.hero{height:200px;padding:20px;color:#fff;display:flex;flex-direction:column;justify-content:flex-end;gap:2px;background:linear-gradient(#161c1622,#161c16b8),linear-gradient(160deg,#a7a879,#4d6040 55%,#1e291c)}.hero.b{background:linear-gradient(#161c1622,#161c16c0),linear-gradient(160deg,#4a5a6e,#1e2a33 60%,#11161b)}.hero b{font:400 28px/1.1 var(--d)}
+.eb{font:700 11px var(--b);letter-spacing:.28em;text-transform:uppercase;color:var(--gold)}
+.stay{position:relative;margin:-16px 16px 0;padding:13px 16px;background:var(--card);border:1px solid var(--line);border-radius:4px;display:grid;gap:3px}.stay b{font:400 20px/1.2 var(--d);color:var(--sapin)}.stay-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:99px;font-size:12.5px;font-weight:700;background:var(--chip);color:var(--soft);white-space:nowrap}.chip.ok{background:var(--okSoft);color:var(--ok)}.chip.warn{background:var(--warnSoft);color:var(--warn)}
+.ac{margin:14px 16px 0;padding:18px 16px 16px;border-radius:4px;color:#F5F0E6;display:grid;gap:6px;background:linear-gradient(165deg,#161c1633,#161c16c0),linear-gradient(170deg,#c08a52,#5d5140 48%,#27331f)}.ac b{font:400 23px/1.15 var(--d)}.ac p{margin:0;font-size:14px}
+.btn{width:100%;min-height:50px;padding:0 14px;border-radius:2px;border:1px solid transparent;background:var(--action);color:#fff;font:700 13px/1.15 var(--b);letter-spacing:.14em;text-transform:uppercase;transition:transform .12s var(--ease)}.btn:active{transform:scale(.98)}.btn:disabled{opacity:.45;cursor:not-allowed}.btn.g{background:transparent;color:var(--sapin);border-color:var(--sapin)}
+.ac .btn{background:var(--gold);color:#161C16;margin-top:8px}.ac .btn.l{background:none;color:var(--gold);border-color:var(--gold);margin-top:4px}
+.sent{display:flex;gap:10px;align-items:center;margin-top:8px;padding:11px 12px;border:1px solid #E8C28666;border-radius:2px;font-weight:700;font-size:14px}.stay .sent{border-color:var(--line);color:var(--ok);background:var(--okSoft)}
+.sent svg{flex:none}.sent path{stroke-dasharray:24;stroke-dashoffset:0;animation:draw .5s var(--ease)}@keyframes draw{from{stroke-dashoffset:24}}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:9px;padding:14px 16px 30px}.tiles span{padding:18px 12px;background:var(--card);border:1px solid var(--line);border-radius:4px;font-weight:600;font-size:14px}
+.veil{position:absolute;inset:0;background:#161c1680;display:flex;align-items:flex-end;z-index:5;animation:fade .2s}@keyframes fade{from{opacity:0}}
+.sheet{width:100%;background:var(--card);border-radius:16px 16px 0 0;padding:10px 20px 24px;display:grid;gap:12px;animation:up .32s var(--ease)}@keyframes up{from{transform:translateY(100%)}}.sheet .grab{width:38px;height:5px;border-radius:3px;background:var(--line);justify-self:center}.sheet h3{font-size:22px;margin:4px 0 0}.sheet p{margin:0;font-size:14.5px;color:var(--soft)}
+.msg{padding:11px 13px;border-radius:4px;background:var(--warnSoft);color:var(--warn);font-size:14px}.msg.bad{background:var(--badSoft);color:var(--bad)}
+/* Staff side */
+.lock{background:linear-gradient(170deg,#2b3340,#11151b);border-radius:22px;padding:18px 14px;min-height:170px;color:#fff;display:grid;align-content:start;gap:8px}.lock .clock{font:300 40px/1 var(--b);text-align:center;margin:4px 0 8px;font-variant-numeric:tabular-nums}
+.ps{background:#ffffffe6;color:#111;border-radius:14px;padding:10px 12px;font-size:14px;animation:drop .4s var(--ease)}@keyframes drop{from{transform:translateY(-10px);opacity:0}}.ps .h{display:flex;justify-content:space-between;font-size:12px;color:#555;margin-bottom:2px}.ps b{display:block}
+.empty{color:#c9cbd4;font-size:13.5px;text-align:center;padding:12px 4px}
+.fiche{border:1px solid var(--line);border-radius:4px;background:#fff;padding:12px 14px;font:14px/1.5 system-ui,-apple-system,sans-serif;color:#1d1d1f}.fiche .row{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid #eee}.fiche .row:last-child{border:0}.fiche .lbl{color:#6e6e73}.fiche .new{color:#1b6b3a;font-weight:600}
+.plan{border:1px solid var(--line);border-radius:4px;background:#fff;padding:10px;font:13.5px/1.4 system-ui,-apple-system,sans-serif}.pcard{border-left:4px solid #3a6ea5;background:#f1f5fb;border-radius:4px;padding:8px 10px;display:grid;gap:4px}.pcard .mchip{justify-self:start;background:#e3f1e7;color:#1b6b3a;border-radius:99px;padding:2px 9px;font-weight:600;font-size:12.5px}
+.tg{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:44px;font:14px system-ui,-apple-system,sans-serif}.sw{width:46px;height:28px;border-radius:99px;background:#ccc;border:0;position:relative;flex:none;transition:background .2s}.sw::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0003;transition:transform .2s var(--ease)}.sw[aria-checked=true]{background:#34c759}.sw[aria-checked=true]::after{transform:translateX(18px)}.tg.newc{font-weight:600}
+/* Choices */
+fieldset{border:1px solid var(--line);background:var(--card);border-radius:4px;margin:0 0 14px;padding:8px 18px 12px}legend{font-weight:700;padding:0 6px}.rec{color:var(--ok);font-weight:700;font-size:13px}
+.copy{display:grid;gap:10px}pre{white-space:pre-wrap;background:var(--card);border:1px solid var(--line);padding:14px;font:14px/1.5 ui-monospace,monospace;margin:0}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:16px}ul{margin:6px 0;padding-left:20px}li{margin:5px 0}
+@media(max-width:1100px){.demo{grid-template-columns:minmax(0,1fr) 380px}.staff{grid-column:1/-1}}
+@media(max-width:820px){.demo,.cols{grid-template-columns:minmax(0,1fr)}.demo .pw{order:-1}.facts{grid-template-columns:1fr 1fr}.phone{height:680px;border-width:6px;border-radius:32px}main{padding:24px 14px 60px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body><main>
+<h1>« Signaler mon arrivée », dans l'appli séjour et Mon bain</h1>
+<p class="lead">Le jour J, 3 h avant l'heure prévue, le client voit un bouton. Il confirme, et vos téléphones sonnent : « Client arrivé ». L'heure est notée sur la fiche. Rien d'autre ne change : le SAS d'arrivée reste à faire.</p>
+
+<div class="facts">
+<div class="fact"><em>Constat</em><p>La notification « Arrivée aujourd'hui à 16 h » part à l'heure <b>prévue</b>, que le client soit là ou non.</p></div>
+<div class="fact"><em>Proposé</em><p>Un bouton côté client, une confirmation, une notification « Client arrivé » sur son propre interrupteur.</p></div>
+<div class="fact"><em>Pas fait</em><p>Aucun message au client, pas de validation automatique de l'arrivée, pas de géolocalisation.</p></div>
+<div class="fact"><em>Risque</em><p>Faible : une table nouvelle dans le plugin, aucune donnée existante touchée. Un client peut signaler trop tôt, sans autre effet que la notification.</p></div>
+</div>
+
+<h2>À manipuler</h2>
+<p class="lead" style="font-size:16px">Choisissez le moment, appuyez sur le bouton dans le téléphone, puis regardez ce que vous recevez à droite.</p>
+<div class="demo">
+<div>
+<div class="box"><b class="t">Appli</b><div class="seg" id="kind"></div></div>
+<div class="box"><b class="t">Moment (arrivée prévue à 16 h, séance à 18 h)</b><div class="seg" id="moments"></div><small id="momentNote"></small></div>
+<div class="box"><b class="t">Simuler</b>
+<label class="opt"><input type="checkbox" id="offline"><span>Pas de réseau au moment de confirmer</span></label>
+<label class="opt"><input type="checkbox" id="sasDone"><span>Vous validez le SAS pendant que le client confirme<br><small>Le serveur refuse, l'appli se remet à jour</small></span></label>
+<label class="opt"><input type="checkbox" id="lang"><span>Client anglophone</span></label>
+</div>
+<div class="box"><b class="t">Vos réglages › Notifications</b><div id="prefs"></div></div>
+<button type="button" class="btn g" id="reset">Recommencer</button>
+</div>
+<div class="pw"><div class="phone"><div class="scr" id="scr"></div><div id="layer"></div></div></div>
+<div class="staff">
+<h3>Votre téléphone</h3><div class="lock"><div class="clock" id="clock">13:10</div><div id="pushes"><div class="empty">Aucune notification</div></div></div>
+<h3 style="margin-top:18px" id="ficheTitle">Fiche</h3><div class="fiche" id="fiche"></div>
+<h3 style="margin-top:18px" id="planTitle">Planning</h3><div class="plan" id="plan"></div>
+</div>
+</div>
+
+<h2>Arbitrages</h2>
+<p class="lead" style="font-size:16px">Chaque réponse change la maquette ci-dessus.</p>
+<div class="cols" id="qs"></div>
+<div class="copy"><pre id="summary"></pre><button type="button" class="btn" id="copy" style="max-width:320px">Copier</button></div>
+
+<h2>Déjà tranché le 11/12</h2>
+<ul>
+<li>Bouton visible <b>3 h avant</b> l'arrivée prévue (même marge que le portail).</li>
+<li><b>Confirmation</b> avant l'envoi, pas de retour en arrière ensuite.</li>
+<li>L'heure est <b>notée sur la fiche</b> ; le SAS, la clé du portail et le statut ne bougent pas.</li>
+<li>Interrupteur <b>« Client arrivé »</b>, à part de « Arrivées », activé par défaut.</li>
+</ul>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const Q = [
+  { id: 'q1', title: 'Q1 — Où se place le bouton (logement) ?', opts: [['merge', 'Dans la carte d\'arrivée existante', 'Le jour J, son bouton principal devient « Signaler mon arrivée », « Changer l\'heure » passe en second. Une seule carte.'], ['own', 'Une carte à part', 'Une carte de plus sous la carte d\'arrivée.']] },
+  { id: 'q2', title: 'Q2 — Les mots du bouton', opts: [['signal', '« Signaler mon arrivée »', 'Neutre, sans accord au féminin ni au pluriel.'], ['je', '« Je suis arrivé »', 'Plus direct, mais genré.'], ['nous', '« Nous sommes arrivés »', 'Collectif, faux pour un client seul.']] },
+  { id: 'q3', title: 'Q3 — Une pastille sur le planning ?', opts: [['yes', 'Oui, « Arrivé 16 h 42 » sur la carte', 'Visible d\'un coup d\'œil, disparaît une fois le SAS validé.'], ['no', 'Non, sur la fiche seulement', 'Planning inchangé.']] },
+  { id: 'q4', title: 'Q4 — Jusqu\'à quand le bouton reste ?', opts: [['day', 'Jusqu\'à la fin du jour d\'arrivée', 'Ou la validation du SAS, si elle vient avant. Le lendemain, il n\'a plus de sens.'], ['sas', 'Jusqu\'au SAS, quel que soit le jour', 'Un client arrivé à 1 h du matin peut encore signaler.']] },
+];
+const ans = { q1: 'merge', q2: 'signal', q3: 'yes', q4: 'day' };
+const MOMENTS = {
+  stay: [['before', 'J-1, 18 h'], ['early', 'Jour J, 11 h'], ['open', 'Jour J, 13 h 10'], ['late', 'Jour J, 23 h 30'], ['next', 'J+1, 1 h (pas de SAS)'], ['done', 'SAS validé']],
+  bath: [['before', 'Veille'], ['early', 'Jour J, 14 h'], ['open', 'Jour J, 15 h 20'], ['over', 'Séance terminée'], ['done', 'SAS validé']],
+};
+const st = { kind: 'stay', moment: 'open', sent: null, sheet: false, error: null, pref: true, sasDone: false };
+const words = (en) => en ? {
+  sig: { signal: 'Let us know you\'re here', je: 'I have arrived', nous: 'We have arrived' }, ask: 'Have you arrived?', sheetT: 'Let the team know you have arrived?', sheetP: 'The team gets a notification on their phone.', ok: 'Confirm', no: 'Cancel', sent: (h) => `The team has been told · ${h}`, net: 'No connection. Try again in a moment.', done: 'Your arrival is already recorded.', change: 'Change the time', planned: 'Expected arrival at 4 pm', hello: 'Hello Claire', session: 'My session',
+} : {
+  sig: { signal: 'Signaler mon arrivée', je: 'Je suis arrivé', nous: 'Nous sommes arrivés' }, ask: 'Vous êtes arrivé ?', sheetT: 'Prévenir l\'équipe de votre arrivée ?', sheetP: 'L\'équipe reçoit une notification sur son téléphone.', ok: 'Confirmer', no: 'Annuler', sent: (h) => `L'équipe est prévenue · ${h}`, net: 'Pas de réseau. Réessayez dans un instant.', done: 'Votre arrivée est déjà enregistrée.', change: 'Changer l\'heure', planned: 'Arrivée prévue à 16 h', hello: 'Bonjour Claire', session: 'Ma séance',
+};
+const CLOCK = { stay: { before: '18:00', early: '11:00', open: '13:10', late: '23:30', next: '01:00', done: '16:20' }, bath: { before: '18:00', early: '14:00', open: '15:20', over: '20:30', done: '17:55' } };
+function open() {
+  const m = st.moment;
+  if (m === 'done' || st.sasDone) return false;
+  if (m === 'open' || m === 'late') return true;
+  if (m === 'next') return ans.q4 === 'sas';
+  return false;
+}
+function sentLabel(en) { const t = st.sentClock || CLOCK[st.kind][st.moment]; const [h, mm] = t.split(':').map(Number); if (en) { const s = h < 12 ? 'am' : 'pm'; return `${h % 12 || 12}:${String(mm).padStart(2, '0')} ${s}`; } return mm ? `${h} h ${String(mm).padStart(2, '0')}` : `${h} h`; }
+const check = '<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="none" stroke="currentColor" stroke-width="1.5" opacity=".5"/><path d="M5.5 10.5l3 3 6-6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+function renderPhone() {
+  const en = $('lang').checked; const w = words(en); const isOpen = open();
+  const sig = w.sig[ans.q2];
+  const sentHtml = st.sent ? `<div class="sent" role="status">${check}<span>${esc(w.sent(st.sent))}</span></div>` : '';
+  let body = '';
+  if (st.kind === 'stay') {
+    const dayLine = st.moment === 'before' ? (en ? 'Arriving tomorrow from 4 pm' : 'Arrivée demain à partir de 16 h') : st.moment === 'next' || st.moment === 'done' ? (en ? 'Day 2 of 3' : 'Jour 2 sur 3') : (en ? 'Arriving today from 4 pm' : 'Arrivée aujourd’hui à partir de 16 h');
+    body += `<div class="hero"><span class="eb">L'Estiva</span><b>${w.hello}</b></div><section class="stay"><b>${en ? '12 – 14 Dec · 2 nights' : '12 – 14 déc. · 2 nuits'}</b><small>${dayLine}</small></section>`;
+    const cardShown = st.moment !== 'done' && !st.sasDone && st.moment !== 'next' || (st.moment === 'next' && isOpen);
+    const showSignal = isOpen || st.sent;
+    if (cardShown) {
+      if (ans.q1 === 'merge') {
+        const title = showSignal ? w.ask : w.planned;
+        const acts = st.sent ? sentHtml : isOpen ? `<button class="btn" data-act="signal">${esc(sig)}</button><button class="btn l" data-act="noop">${w.change}</button>` : `<button class="btn" data-act="noop">${w.change}</button>`;
+        body += `<section class="ac"><span class="eb">${en ? 'Your arrival' : 'Votre arrivée'}</span><b>${title}</b>${showSignal ? `<p>${w.planned}</p>` : ''}${acts}</section>`;
+      } else {
+        body += `<section class="ac"><span class="eb">${en ? 'Your arrival' : 'Votre arrivée'}</span><b>${w.planned}</b><button class="btn" data-act="noop">${w.change}</button></section>`;
+        if (showSignal) body += `<section class="ac"><span class="eb">${en ? 'On site' : 'Sur place'}</span><b>${w.ask}</b>${st.sent ? sentHtml : `<button class="btn" data-act="signal">${esc(sig)}</button>`}</section>`;
+      }
+    }
+  } else {
+    const state = st.moment === 'over' ? ['Terminée', 'mut'] : st.moment === 'done' || st.sasDone ? ['En cours', 'ok'] : st.moment === 'open' ? ['En chauffe', 'warn'] : ['À venir', 'mut'];
+    body += `<div class="hero b"><span class="eb">Bain nordique</span><b>Mon bain</b></div><section class="stay"><div class="stay-top"><b>${w.session}</b><span class="chip ${state[1]}">${state[0]}</span></div><small>${en ? 'Sat 12 Dec · 6 – 8 pm · 4 people' : 'sam. 12 déc. · 18 h – 20 h · 4 personnes'}</small>${st.moment === 'open' && !st.sasDone ? `<small><b style="font:700 15px var(--b);color:var(--ink)">${en ? 'In 2 h 40' : 'Dans 2 h 40'}</b></small>` : ''}${st.sent ? sentHtml : isOpen ? `<button class="btn" style="margin-top:8px" data-act="signal">${esc(sig)}</button>` : ''}</section>`;
+  }
+  body += `<div class="tiles"><span>${en ? 'Gate' : 'Portail'}</span><span>${en ? 'Shop' : 'Boutique'}</span><span>${en ? 'Booklet' : 'Livret'}</span><span>Contacts</span></div>`;
+  $('scr').innerHTML = body;
+  $('layer').innerHTML = st.sheet ? `<div class="veil" data-act="close"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sht"><span class="grab"></span><h3 id="sht">${w.sheetT}</h3><p>${w.sheetP}</p>${st.error ? `<p class="msg ${st.error === 'done' ? 'bad' : ''}" role="alert">${st.error === 'net' ? w.net : w.done}</p>` : ''}${st.error === 'done' ? '' : `<button class="btn" data-act="confirm">${w.ok}</button>`}<button class="btn g" data-act="cancel">${w.no}</button></div></div>` : '';
+  const notes = { before: 'Trop tôt : rien ne s\'affiche.', early: 'Avant la fenêtre de 3 h : pas de bouton.', open: 'Fenêtre ouverte : le bouton est là.', late: 'Toujours le jour J : le bouton reste.', next: ans.q4 === 'day' ? 'Le lendemain, sans SAS : le bouton a disparu (Q4).' : 'Le lendemain, sans SAS : le bouton reste (Q4).', over: 'Séance finie : plus de bouton.', done: 'SAS validé : plus de bouton.' };
+  $('momentNote').textContent = notes[st.moment];
+}
+function renderStaff() {
+  const t = CLOCK[st.kind][st.moment]; $('clock').textContent = t;
+  const bath = st.kind === 'bath';
+  const hour = st.sent ? sentLabel(false) : null;
+  $('pushes').innerHTML = st.sent && st.pref ? `<div class="ps"><div class="h"><span>GUESTFLOW</span><span>${t}</span></div><b>${bath ? 'Client arrivé — Bain nordique' : 'Client arrivé — L\'Estiva'}</b>${bath ? 'Claire Morel · séance 18 h – 20 h' : `Claire Morel · ${hour} (prévu 16 h)`}<br><small style="color:#666">Touchez pour ouvrir le SAS d'arrivée</small></div>` : st.sent ? '<div class="empty">Interrupteur « Client arrivé » coupé : rien ne sonne, l\'heure est quand même notée.</div>' : '<div class="empty">Aucune notification</div>';
+  $('ficheTitle').textContent = bath ? 'Fiche « Passage »' : 'Fiche réservation';
+  $('fiche').innerHTML = (bath ? '<div class="row"><span class="lbl">Séance</span><span>sam. 12/12 · 18:00 – 20:00</span></div>' : '<div class="row"><span class="lbl">Arrivée</span><span>12/12/2026 · 16:00</span></div>') + (st.sent ? `<div class="row"><span class="lbl"></span><span class="new">Arrivé à ${hour} (signalé par le client)</span></div>` : '') + '<div class="row"><span class="lbl">SAS d\'arrivée</span><span>' + (st.moment === 'done' || st.sasDone ? 'Validé' : 'À faire') + '</span></div>';
+  const chip = st.sent && ans.q3 === 'yes' && !(st.moment === 'done' || st.sasDone) ? `<span class="mchip">Arrivé ${hour}</span>` : '';
+  $('planTitle').style.display = ''; $('plan').innerHTML = `<div class="pcard"><b>${bath ? 'Bain nordique · 18 h – 20 h' : 'L\'Estiva · arrivée 16 h'}</b><span>Claire Morel · 4 pers.</span>${chip}${ans.q3 === 'no' && st.sent ? '<small>(pas de pastille : Q3 = fiche seulement)</small>' : ''}</div>`;
+  $('prefs').innerHTML = [['Nouvelle réservation', true], ['Arrivées (à l\'heure prévue)', true], ['Client arrivé', st.pref, true], ['Départs', true], ['Commandes clients', true]].map(([l, on, mine]) => `<div class="tg${mine ? ' newc' : ''}"><span>${l}${mine ? ' <span class="chip ok">nouveau</span>' : ''}</span><button class="sw" role="switch" aria-checked="${on}" aria-label="${l}" ${mine ? 'data-act="pref"' : 'disabled style="opacity:.55"'}></button></div>`).join('');
+}
+function renderControls() {
+  $('kind').innerHTML = [['stay', 'Logement (Mon séjour)'], ['bath', 'Bain hors séjour (Mon bain)']].map(([k, l]) => `<button aria-pressed="${st.kind === k}" data-kind="${k}">${l}</button>`).join('');
+  $('moments').innerHTML = MOMENTS[st.kind].map(([k, l]) => `<button aria-pressed="${st.moment === k}" data-moment="${k}">${l}</button>`).join('');
+}
+function renderQs() {
+  $('qs').innerHTML = Q.map((q) => `<fieldset><legend>${q.title}</legend>${q.opts.map(([v, l, d], i) => `<label class="opt"><input type="radio" name="${q.id}" value="${v}" ${ans[q.id] === v ? 'checked' : ''}><span><b>${l}</b>${i === 0 ? ' <span class="rec">(recommandé)</span>' : ''}<br><small>${d}</small></span></label>`).join('')}</fieldset>`).join('');
+  $('summary').textContent = 'Signaler mon arrivée — mes choix :\n' + Q.map((q) => `${q.title.split(' — ')[0]} : ${q.opts.find((o) => o[0] === ans[q.id])[1]}`).join('\n');
+}
+function render() { renderControls(); renderPhone(); renderStaff(); renderQs(); }
+document.addEventListener('click', (e) => {
+  const k = e.target.closest('[data-kind]'); if (k) { st.kind = k.dataset.kind; st.moment = 'open'; st.sent = null; st.sentClock = null; st.sheet = false; st.error = null; return render(); }
+  const m = e.target.closest('[data-moment]'); if (m) { st.moment = m.dataset.moment; st.sheet = false; st.error = null; if (['before', 'early'].includes(st.moment)) { st.sent = null; st.sentClock = null; } return render(); }
+  const a = e.target.closest('[data-act]'); if (!a) return;
+  const act = a.dataset.act;
+  if (act === 'close' && e.target !== a) return;
+  if (act === 'signal') { st.sheet = true; st.error = null; }
+  else if (act === 'cancel' || act === 'close') { if (st.error === 'done') st.sasDone = true; st.sheet = false; st.error = null; }
+  else if (act === 'confirm') {
+    if ($('offline').checked) st.error = 'net';
+    else if ($('sasDone').checked) { st.error = 'done'; }
+    else { st.sentClock = CLOCK[st.kind][st.moment]; st.sent = sentLabel($('lang').checked); st.sheet = false; st.error = null; }
+  } else if (act === 'pref') st.pref = !st.pref;
+  render();
+});
+document.addEventListener('change', (e) => {
+  if (e.target.name && ans[e.target.name] !== undefined) { ans[e.target.name] = e.target.value; render(); }
+  if (e.target.id === 'lang') { if (st.sent) st.sent = sentLabel(e.target.checked); render(); }
+  if (e.target.id === 'sasDone' && !e.target.checked) { st.sasDone = false; render(); }
+});
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && st.sheet) { st.sheet = false; st.error = null; render(); } });
+$('reset').onclick = () => { Object.assign(st, { moment: 'open', sent: null, sentClock: null, sheet: false, error: null, sasDone: false }); $('offline').checked = false; $('sasDone').checked = false; render(); };
+$('copy').onclick = async () => { const txt = $('summary').textContent; try { await navigator.clipboard.writeText(txt); } catch { const r = document.createRange(); r.selectNodeContents($('summary')); getSelection().removeAllRanges(); getSelection().addRange(r); document.execCommand('copy'); } $('copy').textContent = 'Copié'; setTimeout(() => { $('copy').textContent = 'Copier'; }, 1600); };
+render();
+</script>
+</body></html>

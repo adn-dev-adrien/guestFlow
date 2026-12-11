@@ -77,7 +77,7 @@ function stateOf(booking, window, at) {
 function buildBathSessionController({
   sessions, sessionLinks, bathSpaces, orders, items, serviceHours, guestSession, access, payments, push, guestHost, maxOrderTotal, settingsStore, now,
   appName = () => null, readGateUrl = gate.keyUrlOf, mediaPath = () => null, translator = null, db,
-  demoOrders = () => null, demoCommands = () => null, demoBlock = () => ({}), destination: destinationOf = () => null,
+  demoOrders = () => null, demoCommands = () => null, demoBlock = () => ({}), destination: destinationOf = () => null, arrivalSignalOf = () => null,
   suggestions = (resourceId) => sdk.coreModule('suggestedArticles').resolve({ context: { kind: 'resource', id: resourceId }, customerContext: 'external' }),
 }) {
   const unknownCode = (res) => fail(res, refusal(404, 'CODE_NOT_FOUND', 'unknownCode'));
@@ -163,6 +163,7 @@ function buildBathSessionController({
     const toStart = Math.round((window.sessionStart.getTime() - at.getTime()) / 1000);
     const space = guest.lodging;
     const W = STATE_LABELS[lang] || STATE_LABELS.fr;
+    const signal = arrivalSignalOf(guest, at, lang);
     return {
       resourceName: booking.resourceName,
       date: booking.date,
@@ -177,6 +178,7 @@ function buildBathSessionController({
       ...(state === 'upcoming' || state === 'heating' ? { countdown: { seconds: toStart, label: countdownLabel(toStart, lang) } } : {}),
       extend: guest.mode === 'ended' || state === 'over' ? { offered: false, reason: 'ENDED' } : extendOffer(guest, lang),
       ...withEstate(estateCardOf(guest, state, at, lang)),
+      ...(signal ? { arrivalSignal: signal } : {}),
     };
   }
 

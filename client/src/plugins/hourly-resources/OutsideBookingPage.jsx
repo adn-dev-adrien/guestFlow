@@ -22,7 +22,7 @@ import DeleteIcon from '@mui/icons-material/Delete';
 import PersonOffIcon from '@mui/icons-material/PersonOff';
 import {
   api, ConfirmDialog, ErrorAlert, FicheLayout, HistoryPanel, LoadingState, PageActionBar, StatusBadge, formatCurrency, getFromParam, navigateBackWithFrom,
-  useToast, useUnsavedGuard, useSlot, Contribution, useSasDeepLink,
+  useToast, useUnsavedGuard, useSlot, Contribution, useSasDeepLink, Slot,
 } from '../sdk';
 import ResourceArrivalDialog from './ResourceArrivalDialog';
 import ResourceDepartureDialog from './ResourceDepartureDialog';
@@ -398,6 +398,8 @@ function FicheScreen({
           {error && <Alert severity="error">{error}</Alert>}
 
           <SeanceCard form={form} resource={resource} editable={editable} />
+          {/* specs/guest-app/guest-app-arrival-signal.md rule 15 — « Arrivé à 18 h 42 (signalé par le client) », right under the session’s hours. */}
+          {!isNew && ownId && <Slot name="outsideBooking.arrivalLine" bookingId={ownId} />}
           <ClientCard form={form} fiche={fiche} editable={editable} isNew={isNew} error={clientError} onClientChange={() => setClientError(null)} />
           <ParticipantsCard form={form} resource={resource} editable={editable && !(booking && booking.paid)} />
           <OptionsCard form={form} options={isNew ? form.proposedOptions : fiche.options} lines={isNew ? null : fiche.lines} summary={summary} editable={editable} />
