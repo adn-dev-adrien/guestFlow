@@ -48,7 +48,10 @@ const { createFinanceActivity } = require('./financeActivity');
 const occupancyModel = require('./occupancyModel');
 const { createInvoicing } = require('./invoicing');
 const { createInvoiceMail, KIND: INVOICE_MAIL_KIND } = require('./invoiceMail');
-const { SETTINGS, standaloneVatRateOf, outsideVatRateOf } = require('./settings');
+const { SETTINGS, standaloneVatRateOf, outsideVatRateOf, ignitionReminderTimeOf } = require('./settings');
+const { createSessionList } = require('./sessionList');
+const { createPushLogModel } = require('./pushLogModel');
+const { createSessionPushJob, IGNITION_PREF, START_PREF } = require('./sessionPushRunner');
 const termsSeed = require('./termsSeed');
 
 const id = 'hourly-resources';
@@ -219,6 +222,19 @@ function register(ctx) {
   ctx.jobs.every({ name: 'resource-holds-expire', intervalMs: 60 * 1000, bootDelayMs: 90 * 1000, run: () => holds().expire() });
   ctx.pushChannel({ key: ONLINE_SALES_CHANNEL, label: ONLINE_SALES_LABEL, shared: true });
 
+  // specs/resources/resource-ignition-and-session-push.md — the push at the moment a resource must be lit and at the start of each session, stay or outside, through
+  // the core's one scheduled-push pass (the lodging's arrival / departure and the breakfast use it too).
+  ctx.pushChannel({ key: IGNITION_PREF, label: 'Allumage des ressources' });
+  ctx.pushChannel({ key: START_PREF, label: 'Début des séances' });
+  const sessionPushJob = lazy(() => createSessionPushJob({
+    sessionList: createSessionList(ctx.db),
+    log: createPushLogModel(ctx.db),
+    pushService: sdk.coreModule('pushService'),
+    runPass: sdk.coreModule('scheduledPushPass').runScheduledPushPass,
+    reminderTime: () => ignitionReminderTimeOf(ctx.settings),
+  }));
+  ctx.jobs.every({ name: 'resource-session-push', intervalMs: 60 * 1000, run: () => sessionPushJob()() });
+
   // specs/site/site-outside-resource-booking.md — the website's booking of a session, paid online in full: `/public/v1/sessions/**`, its paid callback and its lapse job.
   const settingsModel = () => sdk.coreModule('settingsModel');
   const sessionOrders = lazy(() => createSessionOrdersModel(ctx.db));
@@ -283,7 +299,7 @@ function register(ctx) {
 
   // Rule 17 (P16) — warn, then erase: the external bookings hold money, journaled or not.
   ctx.data({
-    tables: ['resource_bookings', 'resource_booking_holds', 'resource_visit_line_marks', 'resource_session_orders'],
+    tables: ['resource_bookings', 'resource_booking_holds', 'resource_visit_line_marks', 'resource_session_orders', 'hourly_resource_push_log'],
     describe: (db) => {
       const lines = [];
       if (hasTable(db, 'resource_bookings')) {
@@ -356,6 +372,7 @@ function register(ctx) {
       outsideOffer.reset();
       scheduling.reset();
       planningCards.reset();
+      sessionPushJob.reset();
       scheduler.reset();
       controller.reset();
       dayEvents.reset();

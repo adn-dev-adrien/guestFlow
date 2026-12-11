@@ -22,7 +22,7 @@ import DeleteIcon from '@mui/icons-material/Delete';
 import PersonOffIcon from '@mui/icons-material/PersonOff';
 import {
   api, ConfirmDialog, ErrorAlert, FicheLayout, HistoryPanel, LoadingState, PageActionBar, StatusBadge, formatCurrency, getFromParam, navigateBackWithFrom,
-  useToast, useUnsavedGuard, useSlot, Contribution,
+  useToast, useUnsavedGuard, useSlot, Contribution, useSasDeepLink,
 } from '../sdk';
 import ResourceArrivalDialog from './ResourceArrivalDialog';
 import ResourceDepartureDialog from './ResourceDepartureDialog';
@@ -46,6 +46,8 @@ const historyEntriesOf = (history) => history.map((entry, index) => ({
   }],
   derived: [],
 }));
+
+const ARRIVAL_ONLY = ['arrival'];
 
 function FicheScreen({
   fiche: loaded, resource, initial, isNew, bookingId,
@@ -77,6 +79,11 @@ function FicheScreen({
   const confirmHeatingRef = useRef(false);
   const heatingAfterRef = useRef(null);
   const [arrivalOpen, setArrivalOpen] = useState(false);
+  // specs/resources/resource-ignition-and-session-push.md rule 8 — the session-start push opens the visit's arrival SAS (`/passages/:id?sas=arrival`); on a new session there is none to open.
+  const openArrivalFromLink = useCallback(() => setArrivalOpen(true), []);
+  useSasDeepLink({
+    onLink: openArrivalFromLink, idParam: null, modes: ARRIVAL_ONLY, enabled: !isNew,
+  });
   const [departureOpen, setDepartureOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [invoiceOutcome, setInvoiceOutcome] = useState(null);

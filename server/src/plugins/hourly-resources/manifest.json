@@ -1,7 +1,7 @@
 {
   "id": "hourly-resources",
   "name": "Ressources à l’heure",
-  "version": "1.37.3",
+  "version": "1.38.0",
   "description": "Louer un équipement par créneau : bain nordique, sauna.",
   "icon": "hot-tub",
   "surfaces": [
@@ -13,12 +13,21 @@
     "La page « Bain nordique » du sas d’arrivée",
     "Le type de prix « à l’heure »",
     "L’API publique de réservation d’une séance : les activités proposées, les créneaux, le prix, la confirmation et le suivi du paiement",
-    "La notification push « Bons cadeaux et séances en ligne »"
+    "La notification push « Bons cadeaux et séances en ligne »",
+    "Les notifications push « Allumage des ressources » et « Début des séances »"
   ],
   "requires": [],
   "guestflow": ">=3.18.0",
-  "sdk": "^2.74.0",
+  "sdk": "^2.76.0",
   "changelog": {
+    "1.38.0": [
+      "Une notification « Allumer le bain nordique à 14:00 » part à l’heure où la ressource doit être allumée, pour chaque séance, en séjour ou hors séjour : à l’heure d’allumage dès 08:00, la veille au soir sinon (20:00 par défaut). Elle n’est pas envoyée si la ressource est encore chaude, ou si la tâche « Démarrer » est déjà cochée.",
+      "Une notification « Bain nordique 18:00 » part au début de chaque séance ; pour une séance hors séjour, elle ouvre directement son accueil.",
+      "Deux interrupteurs dans Réglages › Notifications : « Allumage des ressources » et « Début des séances ».",
+      "Un réglage « Heure du rappel d’allumage la veille » (entre 08:00 et 23:59) dans les réglages des ressources à l’heure.",
+      "Après un redémarrage de GuestFlow, rien n’est rattrapé : seules les notifications qui arrivent à leur heure sont envoyées.",
+      "Demande le SDK 2.76.0 de GuestFlow."
+    ],
     "1.37.3": [
       "La case « Prévenir le client par email » reste proposée à la suppression d’une séance commandée sur le site, ou réservée avec un bon cadeau actif, même plus de 30 jours après l’envoi de sa confirmation.",
       "Demande le SDK 2.74.0 de GuestFlow."

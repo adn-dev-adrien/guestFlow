@@ -36,6 +36,19 @@ test('is defensive against a bad argument', () => {
   expect(readSasDeepLink({})).toBeNull();
 });
 
+// specs/resources/resource-ignition-and-session-push.md rule 8 — the same reader serves a page whose record is in its path
+// (`/passages/:id?sas=arrival`) and any param name.
+test('generalised: no id param → the mode alone, restricted to the modes the page opens', () => {
+  expect(readSasDeepLink(sp('sas=arrival'), { idParam: null, modes: ['arrival'] })).toEqual({ mode: 'arrival' });
+  expect(readSasDeepLink(sp('sas=departure'), { idParam: null, modes: ['arrival'] })).toBeNull();
+  expect(readSasDeepLink(sp(''), { idParam: null, modes: ['arrival'] })).toBeNull();
+});
+
+test('generalised: another id param name', () => {
+  expect(readSasDeepLink(sp('sas=arrival&bookingId=9'), { idParam: 'bookingId' })).toEqual({ mode: 'arrival', bookingId: 9 });
+  expect(readSasDeepLink(sp('sas=arrival&reservationId=9'), { idParam: 'bookingId' })).toBeNull();
+});
+
 // specs/sas/sas-breakfast-bread-and-push.md rule 10 — the breakfast push deep-link
 // `/planning?breakfast=:id&date=YYYY-MM-DD` opens the preparation popup.
 

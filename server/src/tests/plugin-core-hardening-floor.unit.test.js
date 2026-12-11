@@ -91,6 +91,8 @@ const HARDENINGS = [
   { feature: 'stay app-link e-mail', sdk: '2.74.0', pattern: /coreModule\(\s*['"`]guestAppLinkMail['"`]/ },
   // specs/accounting/accounting-receipts-connector.md rules 3, 20 — the signed-connector guard, the accounting journal handed out by `ctx.core.accountingJournal()`, and a public mount under /connector/.
   { feature: 'signed connector guard and accounting journal', sdk: '2.75.0', pattern: /\.middleware\.signedConnector\b|\bctx\.accountingJournal\(|\bctx\.core\.accountingJournal\(|ctx\.mount\(\s*['"`]\/connector\// },
+  // specs/resources/resource-ignition-and-session-push.md rules 10-13 — the core's scheduled-push pass (send once, no flood after a restart) handed to plugins.
+  { feature: 'scheduled push pass', sdk: '2.76.0', pattern: /coreModule\(\s*['"`]scheduledPushPass['"`]/ },
   // specs/planning/dashboard-events-fiche-and-sas.md rule 5 — a home event carries the `sas` state of its tile's button.
   { feature: 'sas state of a home event', sdk: '2.68.0', pattern: /\bsas:\s*\{\s*side:/ },
   // specs/plugins/plugins-phase-1-sdk.md rule 53 (specs/pricing/pricing-components.md rule 38) — the shared money helpers.

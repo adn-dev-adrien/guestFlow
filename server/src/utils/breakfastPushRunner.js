@@ -6,16 +6,12 @@
  * `serving time − lead` has been reached and that haven't been notified today, sends one push per
  * reservation (pref `breakfast`) and stamps `breakfastNotifiedDate` so it fires once per day.
  *
- * `firstRun = true` (first pass after boot) stamps without sending — a restart doesn't blast the
- * morning's already-due breakfasts. pushService.sendToPref never throws; each item is additionally
- * try/caught, and the reservation is stamped regardless (a missed push isn't retried forever).
+ * The send / stamp / `firstRun` (first pass after boot stamps without sending) / per-event isolation is the shared
+ * `scheduledPushPass`; this file only says which breakfasts are due and what the push reads.
  */
 
-const { localIsoDate } = require('./localDate');
-
-function hhmm(date) {
-  return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
-}
+const { localIsoDate, localHourMinute } = require('./localDate');
+const { runScheduledPushPass } = require('./scheduledPushPass');
 
 // '09:00' − 30 → '08:30'; clamped at '00:00' (no previous-day sends). Invalid time → null.
 function subtractMinutes(time, minutes) {
@@ -27,35 +23,27 @@ function subtractMinutes(time, minutes) {
 
 async function runBreakfastPush({ breakfastModel, reservationsModel, pushService, now = new Date(), firstRun = false, logger = console } = {}) {
   const today = localIsoDate(now);
-  const nowHHMM = hhmm(now);
+  const nowHHMM = localHourMinute(now);
   const lead = breakfastModel.notifyLeadMinutes();
-  let sent = 0;
-  let stamped = 0;
 
   const day = breakfastModel.breakfastByDate({ from: today, to: today })[today];
-  const items = (day && day.items) || [];
-  for (const item of items) {
-    try {
-      if (item.notifiedDate === today) continue;
-      const sendAt = subtractMinutes(item.breakfastTime, lead);
-      if (!sendAt || sendAt > nowHHMM) continue;
+  const events = ((day && day.items) || []).filter((item) => {
+    if (item.notifiedDate === today) return false;
+    const sendAt = subtractMinutes(item.breakfastTime, lead);
+    return Boolean(sendAt) && sendAt <= nowHHMM;
+  }).map((item) => ({
+    pref: 'breakfast',
+    label: item && item.reservationId,
+    payload: {
+      title: `Petit déjeuner ${item.breakfastTime}`,
+      body: `${item.clientName}${item.propertyName ? ` · ${item.propertyName}` : ''} — ${item.persons} petit${item.persons > 1 ? 's' : ''} déjeuner${item.persons > 1 ? 's' : ''}`,
+      url: `/planning?breakfast=${Number(item.reservationId)}&date=${today}`,
+      tag: `guestflow-breakfast-${Number(item.reservationId)}-${today}`,
+    },
+    stamp: () => reservationsModel.stampBreakfastNotified(item.reservationId, today),
+  }));
 
-      if (!firstRun) {
-        await pushService.sendToPref('breakfast', {
-          title: `Petit déjeuner ${item.breakfastTime}`,
-          body: `${item.clientName}${item.propertyName ? ` · ${item.propertyName}` : ''} — ${item.persons} petit${item.persons > 1 ? 's' : ''} déjeuner${item.persons > 1 ? 's' : ''}`,
-          url: `/planning?breakfast=${Number(item.reservationId)}&date=${today}`,
-          tag: `guestflow-breakfast-${Number(item.reservationId)}-${today}`,
-        });
-        sent += 1;
-      }
-      reservationsModel.stampBreakfastNotified(item.reservationId, today);
-      stamped += 1;
-    } catch (err) {
-      logger.warn('[breakfastPush]', item && item.reservationId, err && err.message ? err.message : err);
-    }
-  }
-
+  const { sent, stamped } = await runScheduledPushPass({ pushService, events, firstRun, logger, logPrefix: '[breakfastPush]' });
   return { sent, stamped, firstRun, lead };
 }
 

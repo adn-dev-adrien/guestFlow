@@ -57,6 +57,8 @@ const CLIENT_EXPORTS = [
   { names: ['SasAnswerButtons', 'SasIntroDateRow', 'SasQtyRow'], sdk: '2.53.0' },
   // specs/resources/outside-booking-client-record.md rule 6 — the badges of the stay's client card, worn by the session fiche's.
   { names: ['LanguageBadge', 'OriginBadge'], sdk: '2.72.0' },
+  // specs/resources/resource-ignition-and-session-push.md rule 8 — a session-start push opens the arrival SAS of the session's page.
+  { names: ['useSasDeepLink'], sdk: '2.76.0' },
 ];
 
 const floorOf = (text) => CLIENT_EXPORTS
