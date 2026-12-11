@@ -73,6 +73,8 @@ export async function goToStep(title) {
     const here = stepTitle();
     if (here === title || STEP_ORDER.indexOf(here) > STEP_ORDER.indexOf(title)) break;
     const forward = await screen.findByRole('button', { name: /^(Commencer|Suivant)$/ });
+    // « Commencer » waits for the plugin steps' probe (a dynamic import on a cold runner): a click on it disabled is lost.
+    await waitFor(() => expect(forward).toBeEnabled(), { timeout: 5000 });
     fireEvent.click(forward);
     await waitFor(() => expect(stepTitle()).not.toBe(here));
   }
