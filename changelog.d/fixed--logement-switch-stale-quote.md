@@ -1,1 +1,0 @@
-- Reservation / devis fiche: switching the logement while the previous logement's price was still being computed could keep that logement's default options ticked on the new one (billed at its price); the switch now drops that late quote, so the option list is really emptied (`per-property-default-options` rule 11).

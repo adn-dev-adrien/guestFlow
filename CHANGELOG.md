@@ -4,6 +4,29 @@ All notable changes to GuestFlow are documented in this file. Format: [Keep a Ch
 
 ## [Unreleased]
 
+## [4.27.0] - 2026-12-11
+
+### Summary
+- Bain nordique : une notification indique quand l'allumer (la veille à 20:00 si c'est avant 8 h), puis une autre au début de chaque séance.
+- Ces deux notifications s'activent par téléphone dans Réglages › Notifications : « Allumage des ressources » et « Début des séances ».
+- Suivi financier : le bain compte comme un logement, les séances réservées mais pas encore payées entrent dans le CA de l'exercice.
+- Suivi financier : un bandeau « CA HT · encaissé · reste à encaisser » s'affiche sous le grand chiffre, et sur la carte du bain.
+- « Revenu par mois » montre l'an dernier en ligne pointillée au lieu d'une seconde colonne.
+- Devis : changer de logement juste après l'ouverture ne garde plus les options par défaut de l'ancien logement.
+
+### Added
+- **Push notifications for lighting a resource and for the start of its sessions** (spec `resource-ignition-and-session-push.md`, 2026-12-11). The `hourly-resources` plugin sends « Allumer <resource> à HH:MM » at the moment a resource must be lit (its own heat-up setting; from 08:00 at that moment, otherwise the evening before at `ignitionReminderTime`, default 20:00) and « <resource> HH:MM » at the start of every session, stay or outside a stay (an outside session opens its arrival SAS from the push, `/passages/:id?sas=arrival`). Two per-user toggles in Réglages › Notifications (« Allumage des ressources », « Début des séances »), once per session in `hourly_resource_push_log`, nothing caught up after a restart. New setting « Heure du rappel d'allumage la veille ». `hourly-resources` 1.38.0.
+
+### Changed
+- **Suivi financier — the nordic bath counts like a logement.** In « Tout le domaine », a session's revenue is its full price on the books, paid or still owed (the share paid by a voucher or kept in the caisse interne stays out); « encaissé » and « reste à encaisser » split it. The HT collection band under the big figure now covers the same scope as that figure (stays plus plugin cards) and is drawn on a plugin card too; its first label is « CA HT » (« CA » without VAT).
+- **Bath refunds** no longer reopen the session as « à encaisser »: money given back is not owed again.
+- **Suivi financier — HT revenue split and last year as a line** (spec `finance-ht-collection-and-last-year-line.md`, 2026-12-11). The hero card shows the window's HT revenue as « CA HT », « encaissé HT » and « reste à encaisser HT » (computed per stay by the server, `hero.htCollection`), replacing the « € HT · » mention; « Revenu par mois » draws last year as a dashed line over the columns instead of a second sand column.
+- The send-once / stamp / no-flood-after-restart engine of the lodging arrival and departure push is extracted into `utils/scheduledPushPass`, and the arrival / departure and breakfast runners go through it (no behaviour change; their private clock helper is gone). SDK 2.76.0 exposes it to plugins as the `scheduledPushPass` core module and the client SDK exports `useSasDeepLink`, extracted from the planning page.
+- Tests: the session fiche suites (`OutsideBookingPage.*`, among them `stored-hours`) wait for the fiche itself, not for its title shown while it still loads; `stored-minimum` asserts the Save button disabled rather than its name; the arrival and departure SAS walks wait for « Commencer » to be live; the E2E `devis-property-switch-offered` opens the devis dated by its URL and ticks once the fiche is idle — none of them depends on the runner's speed any more.
+
+### Fixed
+- Reservation / devis fiche: switching the logement while the previous logement's price was still being computed could keep that logement's default options ticked on the new one (billed at its price); the switch now drops that late quote, so the option list is really emptied (`per-property-default-options` rule 11).
+
 ## [4.26.0] - 2026-12-11
 
 ### Summary
