@@ -5,7 +5,7 @@ import { vi } from 'vitest';
 import { screen, waitFor, within, fireEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {
-  apiMock, resetApi, renderFiche, mockMatchMedia, FICHE, SUMMARY, PRICE,
+  apiMock, resetApi, renderFiche, ficheShown, mockMatchMedia, FICHE, SUMMARY, PRICE,
 } from './outsideBookingFixtures';
 
 vi.mock('../../../api', async () => ({ __esModule: true, default: (await import('./outsideBookingFixtures')).apiMock }));
@@ -43,7 +43,7 @@ const STORED = { ...FICHE, booking: { ...FICHE.booking, paid: true, cardState: {
 async function open() {
   apiMock.getResourceBookingFiche.mockResolvedValue({ fiche: STORED });
   renderFiche(OutsideBookingPage, `/passages/12?from=${encodeURIComponent('/planning')}`);
-  await screen.findByText('Modifier la séance', {}, { timeout: 5000 });
+  await ficheShown();
 }
 const summaryCard = () => screen.getByText('Résumé tarifaire').closest('.MuiCard-root');
 
@@ -77,7 +77,7 @@ test('rule 11 — a fiche being edited shows no coverage and no chips', async ()
 test('rule 4 — a session with no payment has green nowhere and no chips', async () => {
   apiMock.getResourceBookingFiche.mockResolvedValue({ fiche: { ...FICHE, summary: { ...SUMMARY, payments: [], session: { ...SUMMARY.session, coverage: coverage(1, 'none', 0, 6000, []) } } } });
   renderFiche(OutsideBookingPage, '/passages/12?from=%2Fplanning');
-  await screen.findByText('Modifier la séance', {}, { timeout: 5000 });
+  await ficheShown();
   expect(summaryCard().querySelector('[data-coverage="paid"]')).toBeNull();
   expect(within(summaryCard()).queryByText('Paiements')).toBeNull();
 });

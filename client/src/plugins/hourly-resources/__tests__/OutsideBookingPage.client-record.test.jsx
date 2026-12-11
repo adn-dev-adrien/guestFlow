@@ -4,7 +4,7 @@ import React from 'react';
 import { vi } from 'vitest';
 import { screen, waitFor, fireEvent, within } from '@testing-library/react';
 import {
-  apiMock, FICHE, CLIENT, resetApi, renderFiche, mockMatchMedia,
+  apiMock, FICHE, CLIENT, resetApi, renderFiche, ficheShown, mockMatchMedia,
 } from './outsideBookingFixtures';
 
 vi.mock('../../../api', async () => ({ __esModule: true, default: (await import('./outsideBookingFixtures')).apiMock }));
@@ -22,7 +22,7 @@ afterEach(() => { delete window.matchMedia; });
 async function opened(fiche = FICHE) {
   apiMock.getResourceBookingFiche.mockResolvedValue({ fiche });
   renderFiche(OutsideBookingPage, URL);
-  await screen.findByText('Modifier la séance', {}, { timeout: 5000 });
+  await ficheShown();
   await screen.findByRole('button', { name: 'Changer le client' }, { timeout: 5000 });
 }
 

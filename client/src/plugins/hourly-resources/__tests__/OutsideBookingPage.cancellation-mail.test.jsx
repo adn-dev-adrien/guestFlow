@@ -4,7 +4,7 @@ import React from 'react';
 import { vi } from 'vitest';
 import { screen, waitFor, fireEvent, within } from '@testing-library/react';
 import {
-  apiMock, FICHE, resetApi, renderFiche, mockMatchMedia,
+  apiMock, FICHE, resetApi, renderFiche, ficheShown, mockMatchMedia,
 } from './outsideBookingFixtures';
 
 vi.mock('../../../api', async () => ({ __esModule: true, default: (await import('./outsideBookingFixtures')).apiMock }));
@@ -24,7 +24,7 @@ beforeEach(() => { resetApi(); mockMatchMedia(); });
 afterEach(() => { delete window.matchMedia; });
 
 async function openDelete() {
-  await screen.findByText('Modifier la séance', {}, { timeout: 5000 });
+  await ficheShown();
   await waitFor(() => expect(apiMock.previewResourceBooking).toHaveBeenCalled());
   fireEvent.click(screen.getByRole('button', { name: 'Supprimer' }));
   return screen.findByRole('dialog');

@@ -84,6 +84,10 @@ per-property defaults table (`property_option_defaults`) backs it, so the proper
    read-only and `inert` (the re-read pattern), so an option ticked while the context, the quote and the
    occupancy are being read cannot be cleared by the switch's own reset; it is released even when a read
    fails. *(Reading of 2026-11-17, loop t11 UI11-1:* « Enregistrer » is disabled and busy, and `handleSaveClick` returns, for the whole switch, so a save cannot take the new logement with the old one's options. Reading of loop t12 UI12-1: the guard sits at the top of `handleSaveReservation`, so every save-first action — « Télécharger PDF », the payment and balance requests, status « Accepté », the unsaved-changes dialog — is refused during the switch too.) Covered by `ReservationPage.property-switch-inert.test.jsx` (2, the first one also calls the shared save entry point mid-switch).
+   Reading 2026-12-11 (flaky E2E, `guestflow-flaky-test`): a quote of the previous logement still in flight when the switch clears
+   the list answered after the reset and wrote its option lines back, so the option stayed ticked on the new logement (at
+   its price, not offered); the switch now drops that quote when it clears the list, and the emptied offered set asks the
+   new logement's quote. Covered by `ReservationPage.property-switch-stale-quote.test.jsx` (1).
 
 **Edge cases:**
 - Removing a property from the option's applicable list (`propertyIds`) → its default row is cleared too
@@ -160,8 +164,15 @@ until the operator sets a default; all writes are idempotent upserts/deletes on 
 ### Client (vitest → 460 green)
 - [x] `PropertyDefaultOptionsCard` — lists a **non-linen** applicable option (linen-only filter dropped);
       excludes auto-timed options + options applicable only to another property; keeps global options.
+- [x] `ReservationPage.property-switch-stale-quote.test.jsx` (2026-12-11) — rule 11: a previous logement's quote answering
+      right after the switch reset does not bring its options back (run outside `act`, as React renders in the browser).
 - [ ] `OptionsPage` per-property defaults section — covered by build + the model tests; a form-level vitest
       is impractical (rendered through the DataPageScaffold). Manual check below.
+
+### E2E
+- [x] `devis-property-switch-offered.spec.js` — reading 2026-12-11: the devis opens dated by its URL and the test waits
+      for the fiche to be idle (`fieldset[aria-busy]` gone) before ticking; typing the dates after the switch started a second
+      wave of reads the tick raced, and its click timed out under load.
 
 ### Manual UI verification
 - [ ] Option used by 2 properties: set « Inclus par défaut » on property A only → a new reservation on A

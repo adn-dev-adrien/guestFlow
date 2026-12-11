@@ -436,6 +436,10 @@ Historique — with the identity line under the bar and the total bar at the bot
   - `ResourcePlanningPage.url-state.test.jsx` — resource/week read from and written to the URL; block and empty slot
     navigate to the fiche.
   - Former `ResourceBookingDialog.*` suites move to `ResourceBookingForm.*` unchanged in substance.
+  - _(2026-12-11)_ every `OutsideBookingPage.*` suite waits for the fiche with `ficheShown()` (shared fixtures): the page
+    renders its bar and title while the fiche is still read, so the title alone does not say the fiche is shown; the
+    helper also waits for the loading spinner to be gone. `stored-minimum` asserts the Save button disabled, not its name
+    (the name follows the price preview).
 - **Server:** `outside-booking-fiche-page.unit.test.js` — visit ledger rows in the reservation-ledger contract; mark paid / modify / adjusted amount / adjusted price; options written as sale lines; **reconciliation**: a visit paid by card on the fiche (adjusted amount) is in `standaloneSales` with the received amount and counted by the day's card batch, a payment-link payment keeps its Mollie source (rule 28).
 - **Reservation fiche non-regression:** its full Vitest and E2E suites pass unchanged after the extraction (rule 22).
 - **E2E:** the existing outside-booking scenarios open the fiche instead of the dialog; one new scenario: Planning →

@@ -2,7 +2,7 @@
 import React from 'react';
 import { vi } from 'vitest';
 import { screen, within } from '@testing-library/react';
-import { resetApi, renderFiche, mockMatchMedia } from './outsideBookingFixtures';
+import { resetApi, renderFiche, ficheShown, mockMatchMedia } from './outsideBookingFixtures';
 
 vi.mock('../../../api', async () => ({ __esModule: true, default: (await import('./outsideBookingFixtures')).apiMock }));
 vi.mock('../../../hooks/useAuth', () => ({ __esModule: true, useAuth: () => ({ user: { roles: ['admin'], enabledPlugins: [] } }) }));
@@ -15,7 +15,7 @@ afterEach(() => { delete window.matchMedia; });
 
 test('the label and the stepper share one non-wrapping row, vertically centred', async () => {
   renderFiche(OutsideBookingPage, '/passages/12');
-  await screen.findByText('Modifier la séance', {}, { timeout: 5000 });
+  await ficheShown();
   const label = (await screen.findAllByText('Temps offert')).find((node) => node.tagName === 'P' || node.tagName === 'SPAN');
   const row = label.parentElement;
   const stepper = within(row).getByRole('group', { name: 'Temps offert' });

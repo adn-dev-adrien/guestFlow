@@ -3,7 +3,7 @@
 import React from 'react';
 import { vi } from 'vitest';
 import { screen, waitFor, fireEvent } from '@testing-library/react';
-import { apiMock, FICHE, PRICE, resetApi, renderFiche, mockMatchMedia } from './outsideBookingFixtures';
+import { apiMock, FICHE, PRICE, resetApi, renderFiche, ficheShown, mockMatchMedia } from './outsideBookingFixtures';
 
 vi.mock('../../../api', async () => ({ __esModule: true, default: (await import('./outsideBookingFixtures')).apiMock }));
 vi.mock('../../../hooks/useAuth', () => ({ __esModule: true, useAuth: () => ({ user: { roles: ['admin'], enabledPlugins: [] } }) }));
@@ -19,7 +19,7 @@ beforeEach(() => { resetApi(); mockMatchMedia(); });
 afterEach(() => { delete window.matchMedia; });
 
 async function opened() {
-  await screen.findByText('Modifier la séance', {}, { timeout: 5000 });
+  await ficheShown();
   await waitFor(() => expect(apiMock.previewResourceBooking).toHaveBeenCalled());
 }
 

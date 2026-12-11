@@ -3,7 +3,7 @@ import React from 'react';
 import { vi } from 'vitest';
 import { screen, fireEvent, waitFor } from '@testing-library/react';
 import {
-  apiMock, resetApi, renderFiche, mockMatchMedia, FICHE,
+  apiMock, resetApi, renderFiche, ficheShown, mockMatchMedia, FICHE,
 } from './outsideBookingFixtures';
 
 vi.mock('../../../api', async () => ({ __esModule: true, default: (await import('./outsideBookingFixtures')).apiMock }));
@@ -22,7 +22,7 @@ afterEach(() => { delete window.matchMedia; });
 const load = async (booking) => {
   apiMock.getResourceBookingFiche.mockResolvedValue({ fiche: { ...FICHE, booking: { ...FICHE.booking, ...booking } } });
   renderFiche(OutsideBookingPage, `/passages/12?from=${encodeURIComponent('/planning')}`);
-  await screen.findByText('Modifier la séance', {}, { timeout: 5000 });
+  await ficheShown();
 };
 
 test('rule 40 — before the arrival the bar has « Accueil » and no « Départ »', async () => {

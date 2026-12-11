@@ -4,7 +4,7 @@ import React from 'react';
 import { vi } from 'vitest';
 import { screen } from '@testing-library/react';
 import {
-  apiMock, resetApi, renderFiche, mockMatchMedia, FICHE, SUMMARY,
+  apiMock, resetApi, renderFiche, ficheShown, mockMatchMedia, FICHE, SUMMARY,
 } from './outsideBookingFixtures';
 
 vi.mock('../../../api', async () => ({ __esModule: true, default: (await import('./outsideBookingFixtures')).apiMock }));
@@ -32,7 +32,7 @@ const salePaid = (invoice) => ({
 async function open(fiche) {
   apiMock.getResourceBookingFiche.mockResolvedValue({ fiche });
   renderFiche(OutsideBookingPage, `/passages/12?from=${encodeURIComponent('/planning')}`);
-  await screen.findByText('Modifier la séance', {}, { timeout: 5000 });
+  await ficheShown();
 }
 
 test('a session paid by its sale and not invoiced offers « Créer la facture »', async () => {

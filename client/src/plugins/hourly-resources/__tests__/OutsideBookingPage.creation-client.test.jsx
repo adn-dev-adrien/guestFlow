@@ -4,7 +4,7 @@
 import React from 'react';
 import { vi } from 'vitest';
 import { screen, waitFor, fireEvent } from '@testing-library/react';
-import { apiMock, FICHE, PRICE, resetApi, renderFiche, mockMatchMedia } from './outsideBookingFixtures';
+import { apiMock, FICHE, PRICE, resetApi, renderFiche, ficheShown, mockMatchMedia } from './outsideBookingFixtures';
 
 vi.mock('../../../api', async () => ({ __esModule: true, default: (await import('./outsideBookingFixtures')).apiMock }));
 vi.mock('../../../hooks/useAuth', () => ({ __esModule: true, useAuth: () => ({ user: { roles: ['admin'], enabledPlugins: [] } }) }));
@@ -81,7 +81,7 @@ test('rule 23 — the chip of a registered client opens the client dialog (no tr
   apiMock.getResourceBookingFiche.mockResolvedValue({ fiche: registered });
   apiMock.getClient.mockResolvedValue({ id: 5, firstName: 'Anne', lastName: 'Durand', email: '', phone: '0611111111' });
   renderFiche(OutsideBookingPage, `/passages/12?from=${encodeURIComponent(FROM)}`);
-  await screen.findByText('Modifier la séance', {}, { timeout: 5000 });
+  await ficheShown();
   fireEvent.click(screen.getByRole('button', { name: /Anne Durand/ }));
   expect(await screen.findByLabelText(/^Prénom/)).toHaveValue('Anne');
   expect(apiMock.getClient).toHaveBeenCalledWith(5);

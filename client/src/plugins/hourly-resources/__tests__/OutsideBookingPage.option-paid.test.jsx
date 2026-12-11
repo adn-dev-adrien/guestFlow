@@ -3,7 +3,7 @@
 import React from 'react';
 import { vi } from 'vitest';
 import { screen, waitFor, fireEvent } from '@testing-library/react';
-import { apiMock, resetApi, renderFiche, mockMatchMedia } from './outsideBookingFixtures';
+import { apiMock, resetApi, renderFiche, ficheShown, mockMatchMedia } from './outsideBookingFixtures';
 
 vi.mock('../../../api', async () => ({ __esModule: true, default: (await import('./outsideBookingFixtures')).apiMock }));
 vi.mock('../../../hooks/useAuth', () => ({ __esModule: true, useAuth: () => ({ user: { roles: ['admin'], enabledPlugins: [] } }) }));
@@ -18,7 +18,7 @@ const refusal = (code, message) => Object.assign(new Error(message), { code });
 
 async function saveTea() {
   renderFiche(OutsideBookingPage, `/passages/12?from=${encodeURIComponent('/planning')}`);
-  await screen.findByText('Modifier la séance', {}, { timeout: 5000 });
+  await ficheShown();
   fireEvent.click(screen.getByRole('switch', { name: 'Thé' }));
   await waitFor(() => expect(screen.getByRole('button', { name: 'Enregistrer' })).toBeEnabled());
   fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));

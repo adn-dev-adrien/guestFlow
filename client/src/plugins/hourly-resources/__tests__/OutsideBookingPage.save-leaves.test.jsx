@@ -3,7 +3,7 @@
 import React from 'react';
 import { vi } from 'vitest';
 import { screen, waitFor, fireEvent } from '@testing-library/react';
-import { apiMock, resetApi, renderFiche, mockMatchMedia } from './outsideBookingFixtures';
+import { apiMock, resetApi, renderFiche, ficheShown, mockMatchMedia } from './outsideBookingFixtures';
 
 vi.mock('../../../api', async () => ({ __esModule: true, default: (await import('./outsideBookingFixtures')).apiMock }));
 vi.mock('../../../hooks/useAuth', () => ({ __esModule: true, useAuth: () => ({ user: { roles: ['admin'], enabledPlugins: [] } }) }));
@@ -16,7 +16,7 @@ afterEach(() => { delete window.matchMedia; });
 
 test('rule 10 — saving a fiche opened without `from` is not an unsaved leaving', async () => {
   renderFiche(OutsideBookingPage, '/passages/12');
-  await screen.findByText('Modifier la séance', {}, { timeout: 5000 });
+  await ficheShown();
   fireEvent.change(screen.getByLabelText('Notes'), { target: { value: 'modifié' } });
   await waitFor(() => expect(screen.getByRole('button', { name: 'Enregistrer' })).toBeEnabled());
   const beforeBack = window.__guestflowBeforeBack;

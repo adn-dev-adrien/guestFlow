@@ -2658,6 +2658,9 @@ export default function ReservationPage() {
       setPricingQuote(calc);
       applyQuoteMinNights(calc);
       setUseCurrentPricing(false);
+      // A quote of the previous logement still in flight would write its option lines back into the list cleared here
+      // (rule 11): it is dropped, and the emptied offered set below asks the new logement's quote.
+      pricingQuoteRequestRef.current += 1;
       setForm(prev => ({
         ...prev,
         selectedOptions: [],
