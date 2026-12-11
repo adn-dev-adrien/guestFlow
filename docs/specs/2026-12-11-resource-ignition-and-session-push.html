@@ -63,7 +63,7 @@
     <h2>Le constat</h2>
     <ul>
       <li>Rien n'est cassé : GuestFlow ne notifie aujourd'hui que l'arrivée et le départ d'un logement, et le petit-déjeuner. <strong>Aucune séance de bain ne notifie</strong>, pendant un séjour ou hors séjour.</li>
-      <li>L'heure d'allumage est déjà calculée (début − montée en chauffe réglée sur la ressource : 240 min), mais elle ne sert qu'à une carte du planning, <strong>seulement si l'allumage tombe avant 08:00</strong>. Séance à 18:00 → allumage à 14:00 → rien.</li>
+      <li>L'heure d'allumage est déjà calculée (début − montée en chauffe réglée sur la ressource : 8 h, soit 480 min), mais elle ne sert qu'à une carte du planning, <strong>seulement si l'allumage tombe avant 08:00</strong>. Séance à 18:00 → allumage à 10:00 → rien.</li>
       <li>Les séances <strong>hors séjour</strong> n'ont même pas cette carte, et ne comptent pas pour « le bain est encore chaud ».</li>
     </ul>
   </section>
@@ -92,7 +92,7 @@
         </div>
         <div class="grid two">
           <label class="f">Début de la séance<input id="start" type="time" value="18:00"></label>
-          <label class="f">Montée en chauffe (min)<input id="heat" type="number" min="0" step="15" value="240"></label>
+          <label class="f">Montée en chauffe (min)<input id="heat" type="number" min="0" step="15" value="480"></label>
           <label class="f">Reste chaud (min)<input id="ret" type="number" min="0" step="30" value="480"></label>
           <label class="f">Rappel de la veille<input id="rem" type="time" value="20:00"></label>
         </div>
@@ -107,7 +107,7 @@
         <div id="plan" style="margin-top:12px"></div>
       </div>
     </div>
-    <p class="muted" style="margin:10px 0 0">Essais utiles : 18:00 (allumage 14:00) · 09:00 (allumage la nuit → rappel la veille) · 03:00 (allumage 23:00 la veille) · une séance précédente à 13:00 (bain encore chaud).</p>
+    <p class="muted" style="margin:10px 0 0">Essais utiles : 18:00 (allumage 10:00) · 09:00 (allumage la nuit → rappel la veille) · 03:00 (allumage 19:00 la veille) · une séance précédente à 13:00 (bain encore chaud).</p>
   </section>
 
   <section class="card" aria-labelledby="q-t">

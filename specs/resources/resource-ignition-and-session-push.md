@@ -19,10 +19,11 @@ broken: GuestFlow pushes at a scheduled time only for a lodging arrival / depart
 during a stay (`reservation_resources.sessions`) or outside one (`resource_bookings`) — never notifies.
 
 The moment that matters most is not the session itself but **when the fire must be lit**: the bath needs
-`heatUpMinutes` (240 in production) to be ready. The plugin already computes that moment
+`heatUpMinutes` (**480 = 8 h in production** — the same setting is the booking notice for a cold bath, when no
+earlier session has heated it; corrected 2026-12-11, it was wrongly given as 240) to be ready. The plugin already computes that moment
 (`planningCardsModel.ignitionMoment`, [resource-ignition-task.md](resource-ignition-task.md) §3), but only to
 draw a planning card when the lighting falls before 08:00 (the evening before). An 18:00 session lights at
-14:00: no card, no reminder. _(Sessions booked outside a stay already carry that card and count in the « still hot »
+10:00: no card, no reminder. _(Sessions booked outside a stay already carry that card and count in the « still hot »
 check — [resource-ignition-task.md](resource-ignition-task.md) rule 8, `resource_bookings.ignitionDoneAt`. The first
 draft of this spec said they did not; the code showed otherwise, so rule 14 below only records that the push reads the
 same list.)_
@@ -68,10 +69,10 @@ same list.)_
    now fed by the full list of rule 2).
 5. **When the push leaves:**
    - ignition moment at or after **08:00** of its day (the operator's day, resource-ignition-task rule 2)
-     → the push leaves **at the ignition moment**. _Example: 18:00 session, 240 min → 14:00._
+     → the push leaves **at the ignition moment**. _Example (production, 480 min): 18:00 session → 10:00._
    - ignition moment **before 08:00** → the push leaves **the evening before at the reminder time**
-     (new plugin setting `ignitionReminderTime`, default `20:00`). _Example: 09:00 session, 240 min →
-     ignition 05:00 → push the day before at 20:00._
+     (new plugin setting `ignitionReminderTime`, default `20:00`). _Example (480 min): 09:00 session →
+     ignition 01:00 → push the day before at 20:00._
    - ignition moment the previous day or earlier at or after 08:00 (heat-up longer than the start's hour,
      e.g. 03:00 session → 23:00 the day before) → at the ignition moment, like the first case.
 6. **Already lit → no push.** An ignition card ticked « fait » (`ignitionDone`) before its push time
@@ -215,7 +216,7 @@ session identity serves both sources and makes a moved session a new key (rule 1
 ### Manual UI verification
 - Réglages › Notifications: both toggles listed, off for one user → no push for them.
 - « Envoyer une notification de test » still reaches both phones.
-- Outside-stay 09:00 session with 240 min: card the evening before on the planning, tick it, mobile check.
+- Outside-stay 09:00 session with 480 min: card the evening before on the planning, tick it, mobile check.
 
 ## 8. Out of scope
 
