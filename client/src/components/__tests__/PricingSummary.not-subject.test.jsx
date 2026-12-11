@@ -60,9 +60,12 @@ test('rule 12 (a): the stored summary under VAT keeps its HT and VAT rows', () =
 const FORMAT = { amount: (n) => `${n} €`, date: (d) => d, percent: (n) => `${n}` };
 const HERO = { revenue: 1000, revenueHt: 900, stays: 3, nights: 12, occupancy: 0.5, revenuePerNight: 80, directShare: 0.4, curveCompact: true, cumulative: [], axis: [], yoy: null, goal: null };
 
+// specs/finance-ht-collection-and-last-year-line.md rule 6 — the HT figure now lives in the collection band, no longer in the « € HT · » mention.
 test('rule 12 (d): the finance hero shows its HT figure while the server says it means something', () => {
-  render(<FinanceHero hero={HERO} showHt windowLabel="2027" fiscalYearLabel="2027" format={FORMAT} />);
-  expect(screen.getByText(/900 € HT/)).toBeInTheDocument();
+  const hero = { ...HERO, htCollection: { total: 900, collected: 600, remaining: 300, ratio: 0.6667 } };
+  render(<FinanceHero hero={hero} showHt windowLabel="2027" fiscalYearLabel="2027" format={FORMAT} />);
+  expect(screen.getByTestId('ht-collection-band')).toHaveTextContent('900 €');
+  expect(screen.queryByText(/900 € HT ·/)).not.toBeInTheDocument();
 });
 
 test('rule 12 (d): the finance hero drops the HT figure when showHt is false', () => {
