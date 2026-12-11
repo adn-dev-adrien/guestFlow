@@ -3,7 +3,7 @@
 import React from 'react';
 import { vi } from 'vitest';
 import { screen, waitFor, fireEvent } from '@testing-library/react';
-import { apiMock, resetApi, renderFiche, mockMatchMedia } from './outsideBookingFixtures';
+import { apiMock, resetApi, renderFiche, ficheShown, mockMatchMedia } from './outsideBookingFixtures';
 
 vi.mock('../../../api', async () => ({ __esModule: true, default: (await import('./outsideBookingFixtures')).apiMock }));
 vi.mock('../../../hooks/useAuth', () => ({ __esModule: true, useAuth: () => ({ user: { roles: ['admin'], enabledPlugins: [] } }) }));
@@ -17,7 +17,7 @@ afterEach(() => { delete window.matchMedia; });
 const locked = () => Object.assign(new Error('Le bain est déjà en chauffe : l’heure ne peut plus être changée.'), { code: 'SESSION_MOVE_LOCKED', status: 409 });
 async function edit() {
   renderFiche(OutsideBookingPage, '/passages/12');
-  await screen.findByText('Modifier la séance', {}, { timeout: 5000 });
+  await ficheShown();
   fireEvent.change(screen.getByLabelText('Notes'), { target: { value: 'modifié' } });
   await waitFor(() => expect(screen.getByRole('button', { name: 'Enregistrer' })).toBeEnabled());
   fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
@@ -44,7 +44,7 @@ test('cancelled: nothing more is sent, the typed note stays', async () => {
 test('« Enregistrer et quitter » refused then confirmed still leaves afterwards', async () => {
   apiMock.updateResourceBooking.mockRejectedValueOnce(locked());
   renderFiche(OutsideBookingPage, `/passages/12?from=${encodeURIComponent('/resource-planning')}`);
-  await screen.findByText('Modifier la séance', {}, { timeout: 5000 });
+  await ficheShown();
   fireEvent.change(screen.getByLabelText('Notes'), { target: { value: 'modifié' } });
   await waitFor(() => expect(screen.getByRole('button', { name: 'Enregistrer' })).toBeEnabled());
   fireEvent.click(screen.getByRole('button', { name: 'Annuler' }));

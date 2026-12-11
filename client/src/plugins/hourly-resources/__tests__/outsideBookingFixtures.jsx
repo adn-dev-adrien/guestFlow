@@ -1,7 +1,7 @@
 // Shared fixtures of the session fiche's suites (specs/resources/outside-booking-fiche-page.md): the server's fiche payload, the api mock and the render helper.
 import React from 'react';
-import { render } from '@testing-library/react';
-import { vi } from 'vitest';
+import { render, screen, waitFor } from '@testing-library/react';
+import { vi, expect } from 'vitest';
 import { MemoryRouter, Routes, Route, useLocation } from 'react-router';
 import { ThemeProvider } from '@mui/material/styles';
 import theme from '../../../theme';
@@ -132,4 +132,11 @@ export function renderFiche(Page, url, { start = '/planning' } = {}) {
       </ThemeProvider>
     </MemoryRouter>,
   );
+}
+
+// The page renders its bar, title included, while the fiche is still being read (a spinner under it): the title alone
+// does not say the fiche is on screen. Wait for the title, then for the loading spinner to be gone.
+export async function ficheShown(title = 'Modifier la séance') {
+  await screen.findByText(title, {}, { timeout: 5000 });
+  await waitFor(() => expect(screen.queryByRole('progressbar')).toBeNull(), { timeout: 5000 });
 }

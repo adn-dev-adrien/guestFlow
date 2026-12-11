@@ -4,7 +4,7 @@ import React from 'react';
 import { vi } from 'vitest';
 import { screen, waitFor, within, fireEvent } from '@testing-library/react';
 import {
-  apiMock, resetApi, renderFiche, mockMatchMedia, FICHE,
+  apiMock, resetApi, renderFiche, ficheShown, mockMatchMedia, FICHE,
 } from './outsideBookingFixtures';
 
 vi.mock('../../../api', async () => ({ __esModule: true, default: (await import('./outsideBookingFixtures')).apiMock }));
@@ -29,7 +29,7 @@ const with_ = (booking, payments = ON_BOOKING) => ({ ...FICHE, booking: { ...FIC
 async function open(booking) {
   apiMock.getResourceBookingFiche.mockResolvedValue({ fiche: with_(booking) });
   renderFiche(OutsideBookingPage, `/passages/12?from=${encodeURIComponent('/planning')}`);
-  await screen.findByText('Modifier la séance', {}, { timeout: 5000 });
+  await ficheShown();
 }
 
 // The Finance card's invoice block says « Facturée, donc à annuler… » itself (the line the banner repeated): what must be gone is the copy outside that card.
@@ -82,7 +82,7 @@ test('rule 3 — an invoiced booking cannot take its payment back: the row stays
 test('rule 3 — a payment of the sale is not the booking\'s: no such row', async () => {
   apiMock.getResourceBookingFiche.mockResolvedValue({ fiche: with_(paid, [{ ...ON_BOOKING[0], paymentKey: 'standalone-payment:3' }]) });
   renderFiche(OutsideBookingPage, `/passages/12?from=${encodeURIComponent('/planning')}`);
-  await screen.findByText('Modifier la séance', {}, { timeout: 5000 });
+  await ficheShown();
   expect(screen.queryByTestId('legacy-payment')).toBeNull();
 });
 

@@ -4,7 +4,7 @@
 import React from 'react';
 import { vi } from 'vitest';
 import { screen, waitFor, fireEvent } from '@testing-library/react';
-import { apiMock, FICHE, PRICE, resetApi, renderFiche, mockMatchMedia } from './outsideBookingFixtures';
+import { apiMock, FICHE, PRICE, resetApi, renderFiche, ficheShown, mockMatchMedia } from './outsideBookingFixtures';
 
 vi.mock('../../../api', async () => ({ __esModule: true, default: (await import('./outsideBookingFixtures')).apiMock }));
 vi.mock('../../../hooks/useAuth', () => ({ __esModule: true, useAuth: () => ({ user: { roles: ['admin'], enabledPlugins: [] } }) }));
@@ -17,7 +17,7 @@ afterEach(() => { delete window.matchMedia; });
 const open = async (fiche = FICHE) => {
   apiMock.getResourceBookingFiche.mockResolvedValue({ fiche });
   renderFiche(OutsideBookingPage, '/passages/12?from=%2Fplanning');
-  await screen.findByText('Modifier la séance', {}, { timeout: 5000 });
+  await ficheShown();
 };
 
 test('rule 11 — « Accueil » opens the visit\'s mini SAS on top of the fiche; « Revoir l\'accueil » once arrived', async () => {
