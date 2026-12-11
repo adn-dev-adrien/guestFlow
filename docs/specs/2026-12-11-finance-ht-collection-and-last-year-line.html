@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Suivi financier HT et N-1</title>
+<meta name="claude:search" content="Maquette interactive d'un tableau de bord financier : graphique de revenu mensuel en colonnes avec l'an dernier en ligne pointillée, et tuiles de chiffre d'affaires hors taxes encaissé et restant à encaisser. On change les variantes par des questions à choix et on copie le résumé des choix.">
+<style>
+/* VOICE work: a decision page for one operator, calm and exact
+   IDEA the real Suivi financier card, drawn with the app's own tokens, switching live with each answer
+   PICTURE the « Revenu par mois » chart and the CA HT band, as they would ship
+   COLOUR GuestFlow tokens: paper #F8F5EF, fir #2F5D46, honey #B07F2E, sand #D9CFBA / #8E8470
+   TYPE system serif for titles (as Source Serif 4), system sans for figures (as Inter)
+   LAYOUT summary on top, mock-ups below, questions beside on desktop, stacked on a phone */
+:root{color-scheme:light;--bg:#F8F5EF;--paper:#fff;--ink:#27251F;--muted:#6E6A5E;--fir:#2F5D46;--honey:#B07F2E;--sand:#D9CFBA;--edge:#8E8470;--grid:#EFEBE3;--band:#F3EFE6;--div:#E4DED2;--err:#A8433A;--soft:#EAF1EC}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Inter","Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Iowan Old Style",Charter,Georgia,serif;font-weight:600;line-height:1.15;margin:0}
+h1{font-size:clamp(28px,4vw,40px);letter-spacing:-.02em;text-wrap:balance}
+h2{font-size:1.05rem;margin-bottom:.4rem}
+.wrap{max-width:1240px;margin:0 auto;padding:24px max(4vw,16px) 64px}
+.lede{max-width:70ch;color:var(--muted);margin:.6rem 0 1.4rem}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px;margin-bottom:28px}
+.fact{background:var(--paper);border:1px solid var(--div);border-radius:14px;padding:14px 16px;font-size:14.5px}
+.fact b{display:block;font-size:13px;color:var(--fir);margin-bottom:2px}
+.main{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:24px;align-items:start}
+@media(max-width:1000px){.main{grid-template-columns:minmax(0,1fr)}}
+.stage{display:flex;flex-direction:column;gap:16px;margin-inline:auto;width:100%;transition:max-width .25s ease}
+.stage.phone{max-width:390px}
+@media(prefers-reduced-motion:reduce){.stage{transition:none}}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:14px}
+.seg{display:inline-flex;border:1px solid var(--div);border-radius:10px;overflow:hidden;background:var(--paper)}
+.seg button{font:inherit;font-size:13.5px;border:0;background:none;padding:0 12px;min-height:40px;cursor:pointer;color:var(--muted)}
+.seg button[aria-pressed=true]{background:var(--fir);color:#fff}
+.seg button:focus-visible,.opt:focus-within,.btn:focus-visible,input:focus-visible{outline:2px solid var(--fir);outline-offset:2px}
+.card{background:var(--paper);border:1px solid var(--div);border-radius:14px;padding:18px 20px}
+.hero{box-shadow:inset 0 3px 0 var(--fir)}
+.eyebrow{font-family:"Iowan Old Style",Charter,Georgia,serif;font-weight:600;color:var(--fir);font-size:1.02rem}
+.big{font-weight:700;font-size:clamp(34px,6vw,48px);letter-spacing:-.02em;line-height:1.05;margin:6px 0;font-variant-numeric:tabular-nums}
+.sub{font-size:13px;color:var(--muted);display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.pill{background:var(--soft);color:var(--fir);font-weight:600;border-radius:99px;padding:1px 8px;font-size:12.5px}
+.ht{margin-top:16px;max-width:560px}
+.stack{display:flex;height:10px;border-radius:99px;overflow:hidden;background:var(--grid)}
+.stack span{display:block;height:100%}
+.trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.trio div{font-size:12.5px;color:var(--muted)}
+.trio strong{display:block;font-size:1.15rem;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+.dot{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:5px;vertical-align:baseline}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px}
+.tile{background:var(--paper);border-radius:14px;padding:12px 14px;box-shadow:0 3px 16px rgba(60,54,36,.09);font-size:12.5px;color:var(--muted)}
+.tile.new{outline:2px solid var(--honey);outline-offset:-2px}
+.tile.ghost{opacity:.45}
+.tile b{display:block;color:var(--ink);font-size:1.2rem;font-variant-numeric:tabular-nums;white-space:nowrap;margin:2px 0}
+.tile .l{font-weight:600;font-size:11.5px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin:8px 0 4px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.legend i.dash{width:18px;height:0;border-top:2px dashed var(--edge);border-radius:0;vertical-align:3px}
+.fig{position:relative;height:240px}
+.fig svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:#fff;border-radius:6px;padding:6px 10px;font-size:12px;line-height:1.6;white-space:nowrap;font-variant-numeric:tabular-nums;display:none;z-index:2}
+.note{font-size:12px;color:var(--muted);margin-top:4px}
+.sim{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start;margin-top:14px;font-size:13.5px}
+.sim label{width:100%;color:var(--muted)}
+.sim input{font:inherit;font-size:16px;width:150px;min-height:44px;padding:0 10px;border:1px solid var(--div);border-radius:10px}
+.sim input[aria-invalid=true]{border-color:var(--err)}
+.btn{font:inherit;font-size:14px;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--div);background:var(--paper);cursor:pointer}
+.btn.primary{background:var(--fir);border-color:var(--fir);color:#fff}
+.err{width:100%;color:var(--err);font-size:13px;min-height:1.2em}
+aside{position:sticky;top:16px;display:flex;flex-direction:column;gap:14px}
+@media(max-width:1000px){aside{position:static}}
+fieldset{border:1px solid var(--div);border-radius:14px;background:var(--paper);padding:14px 16px;margin:0}
+legend{font-weight:600;font-size:14.5px;padding:0 4px}
+.opt{display:flex;gap:10px;align-items:flex-start;padding:8px 6px;border-radius:10px;cursor:pointer;font-size:14px}
+.opt:hover{background:var(--bg)}
+.opt input{margin-top:4px;accent-color:var(--fir);width:18px;height:18px;flex:none}
+.opt small{display:block;color:var(--muted);font-size:12.5px}
+.rec{color:var(--fir);font-weight:600}
+textarea{width:100%;font:13px/1.5 ui-monospace,Menlo,monospace;border:1px solid var(--div);border-radius:10px;padding:10px;min-height:150px;resize:vertical;background:var(--paper);color:var(--ink)}
+.copyrow{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--fir)}
+.out ul{margin:.3rem 0 0;padding-left:1.1rem;font-size:14.5px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Suivi financier : l'an dernier en pointillé, le CA HT découpé en encaissé et reste à encaisser</h1>
+  <p class="lede">Deux retouches de la page « Suivi financier », sans nouvelle donnée : le serveur calcule déjà le CA HT, l'encaissé HT et les mois de l'an dernier. Les maquettes ci-dessous suivent vos réponses à droite ; les montants sont des exemples.</p>
+
+  <div class="facts">
+    <div class="fact"><b>Constat</b>L'an dernier est déjà là, en colonnes sable à côté de chaque mois : le graphique double ses colonnes et se lit mal. Le CA HT n'apparaît qu'en petit sous le grand chiffre, et « Déjà payé / À encaisser » sont en TTC, « À encaisser » tous exercices confondus.</div>
+    <div class="fact"><b>Ce qu'on propose</b>Une ligne pointillée N-1 sur « Revenu par mois ». Un bandeau CA HT de l'exercice = encaissé HT + reste à encaisser HT, avec sa barre de progression.</div>
+    <div class="fact"><b>Ce qu'on ne fait pas</b>Ni l'objectif en HT, ni l'export comptable, ni la tuile « À encaisser » tous exercices (elle reste, c'est l'outil de relance). Aucun calcul côté écran : tout vient de l'API.</div>
+    <div class="fact"><b>Risque</b>Faible. Sans séjour soumis à TVA, HT = TTC : le bandeau garde le mot « HT », juste. Pas d'historique N-1 : pas de ligne, la mention actuelle reste.</div>
+  </div>
+
+  <div class="main">
+    <div class="stage" id="stage">
+      <div class="bar">
+        <span class="seg" role="group" aria-label="Données N-1"><button data-k="prev" data-v="full" aria-pressed="true">N-1 complet</button><button data-k="prev" data-v="part" aria-pressed="false">N-1 depuis juillet</button><button data-k="prev" data-v="none" aria-pressed="false">Pas de N-1</button></span>
+        <span class="seg" role="group" aria-label="Période"><button data-k="win" data-v="fy" aria-pressed="true">Exercice 2026</button><button data-k="win" data-v="dec" aria-pressed="false">Décembre</button></span>
+        <span class="seg" role="group" aria-label="Largeur"><button data-k="phone" data-v="0" aria-pressed="true">Ordinateur</button><button data-k="phone" data-v="1" aria-pressed="false">Téléphone</button></span>
+      </div>
+
+      <section class="card hero" aria-label="Chiffre d'affaires">
+        <div class="eyebrow" id="heroLabel"></div>
+        <div class="big" id="heroBig"></div>
+        <div class="sub"><span class="pill">+8 % vs 2025</span><span id="heroSub"></span></div>
+        <div class="ht" id="htBand"></div>
+      </section>
+
+      <div class="tiles" id="tiles"></div>
+
+      <section class="card">
+        <h2>Revenu par mois</h2>
+        <div class="note" id="chartCap"></div>
+        <div class="legend" id="legend"></div>
+        <div class="fig" id="fig"><svg id="svg" role="img" aria-label="Revenu par mois, exercice 2026, avec 2025 en pointillé"></svg><div class="tip" id="tip"></div></div>
+        <div class="note" id="noPrev"></div>
+      </section>
+
+      <section class="card">
+        <h2>Essayer : un paiement arrive</h2>
+        <form class="sim" id="sim" novalidate>
+          <label for="pay">Montant reçu, en € HT — le bandeau et les tuiles se mettent à jour</label>
+          <input id="pay" inputmode="decimal" placeholder="ex. 850" aria-describedby="payErr">
+          <button class="btn primary" type="submit">Encaisser</button>
+          <button class="btn" type="button" id="reset">Revenir à l'exemple</button>
+          <div class="err" id="payErr" role="alert"></div>
+        </form>
+      </section>
+    </div>
+
+    <aside>
+      <fieldset><legend>1. Forme de l'an dernier sur le graphique</legend>
+        <label class="opt"><input type="radio" name="q1" value="front" checked><span><span class="rec">Ligne pointillée fine, par-dessus les colonnes (recommandé)</span><small>Claire et discrète, elle reste visible même là où N-1 est sous la colonne de l'année.</small></span></label>
+        <label class="opt"><input type="radio" name="q1" value="behind"><span>Ligne pointillée derrière les colonnes<small>Comme demandé à la lettre, mais cachée dans chaque mois où l'année dépasse N-1.</small></span></label>
+        <label class="opt"><input type="radio" name="q1" value="step"><span>Un trait pointillé par mois, à la hauteur N-1<small>Comparaison mois par mois très nette, sans relier les mois.</small></span></label>
+      </fieldset>
+      <fieldset><legend>2. Les colonnes sable actuelles</legend>
+        <label class="opt"><input type="radio" name="q2" value="drop" checked><span><span class="rec">Remplacées par la ligne (recommandé)</span><small>L'an dernier une seule fois à l'écran ; les colonnes de l'année s'élargissent.</small></span></label>
+        <label class="opt"><input type="radio" name="q2" value="keep"><span>Gardées en plus de la ligne<small>Deux marques pour la même valeur.</small></span></label>
+      </fieldset>
+      <fieldset><legend>3. Où placer CA HT, encaissé, reste à encaisser</legend>
+        <label class="opt"><input type="radio" name="q3" value="hero" checked><span><span class="rec">Bandeau dans la carte du haut (recommandé)</span><small>Sous le grand chiffre, à la place de la mention « … € HT » : barre encaissé / reste et trois montants.</small></span></label>
+        <label class="opt"><input type="radio" name="q3" value="row"><span>Une rangée de trois tuiles au-dessus des six<small>Plus visible, mais la page s'allonge d'une rangée.</small></span></label>
+        <label class="opt"><input type="radio" name="q3" value="swap"><span>Passer « Déjà payé » en HT et ajouter « CA HT »<small>« À encaisser » tous exercices reste ; le reste de l'exercice n'a pas de tuile à lui.</small></span></label>
+      </fieldset>
+      <fieldset><legend>4. Sur quelle période</legend>
+        <label class="opt"><input type="radio" name="q4" value="window" checked><span><span class="rec">La période choisie, comme le reste de la carte (recommandé)</span><small>Exercice par défaut ; « Décembre » donne le CA HT de décembre.</small></span></label>
+        <label class="opt"><input type="radio" name="q4" value="fy"><span>Toujours l'exercice entier<small>Le CA HT de l'année reste affiché quelle que soit la période.</small></span></label>
+      </fieldset>
+      <div class="out card">
+        <h2>Résumé des choix</h2>
+        <ul id="sumList"></ul>
+        <textarea id="sumText" readonly aria-label="Résumé à copier"></textarea>
+        <div class="copyrow"><button class="btn primary" id="copy" type="button">Copier</button><span id="copied" aria-live="polite"></span></div>
+      </div>
+    </aside>
+  </div>
+</div>
+<script>
+{
+const MONTHS = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
+const SHORT = ['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'];
+const REV = [2100,1800,2400,4100,5200,7800,11938,12900,6400,4300,2600,5100];
+const UPCOMING_DEC = 3200;
+const PREV_FULL = [1500,1400,2000,3600,4800,7200,12257,11800,5900,3900,2100,4400];
+const HT_RATE = 0.92;
+const BASE_REMAINING = { fy: 4120, dec: 2950 };
+const state = { prev: 'full', win: 'fy', phone: '0', q1: 'front', q2: 'drop', q3: 'hero', q4: 'window', paid: { fy: 0, dec: 0 } };
+const $ = (id) => document.getElementById(id);
+const eur = (n) => Math.round(n).toLocaleString('fr-FR') + ' €';
+const kLabel = (n) => (n / 1000).toLocaleString('fr-FR', { maximumFractionDigits: 1 }) + ' k';
+const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+
+const prevValues = () => state.prev === 'none' ? REV.map(() => null) : PREV_FULL.map((v, i) => (state.prev === 'part' && i < 6 ? null : v));
+const htScope = () => (state.q4 === 'fy' ? 'fy' : state.win);
+const htFigures = (scope) => {
+  const ttc = scope === 'fy' ? REV.reduce((a, b) => a + b, 0) : REV[11];
+  const total = Math.round(ttc * HT_RATE);
+  const remaining = BASE_REMAINING[scope] - state.paid[scope];
+  return { total, remaining, collected: total - remaining };
+};
+
+function renderHero() {
+  const ttc = state.win === 'fy' ? REV.reduce((a, b) => a + b, 0) : REV[11];
+  $('heroLabel').textContent = "Chiffre d'affaires · " + (state.win === 'fy' ? 'Exercice 2026' : 'décembre 2026') + ' · au 11 déc. 2026';
+  $('heroBig').textContent = eur(ttc);
+  $('heroSub').textContent = 'net de commissions · ' + (state.win === 'fy' ? '48 séjours' : '4 séjours');
+  const f = htFigures(htScope());
+  const scopeName = htScope() === 'fy' ? 'Exercice 2026' : 'décembre';
+  if (state.q3 !== 'hero') { $('htBand').innerHTML = ''; return; }
+  const pc = (f.collected / f.total) * 100;
+  $('htBand').innerHTML =
+    '<div class="stack" role="img" aria-label="' + Math.round(pc) + ' % encaissé"><span style="width:' + pc + '%;background:var(--fir)"></span><span style="width:' + (100 - pc) + '%;background:var(--honey)"></span></div>' +
+    '<div class="trio"><div><strong>' + eur(f.total) + '</strong>CA HT · ' + scopeName + '</div>' +
+    '<div><strong>' + eur(f.collected) + '</strong><i class="dot" style="background:var(--fir)"></i>encaissé HT</div>' +
+    '<div><strong>' + eur(f.remaining) + '</strong><i class="dot" style="background:var(--honey)"></i>reste à encaisser HT</div></div>';
+}
+
+function renderTiles() {
+  const f = htFigures(htScope());
+  const scopeName = htScope() === 'fy' ? 'exercice 2026' : 'décembre';
+  const tile = (l, v, c, cls) => '<div class="tile ' + (cls || '') + '"><div class="l">' + l + '</div><b>' + v + '</b>' + c + '</div>';
+  const others = [
+    tile('En retard', '640 €', '1 séjour · tous exercices', 'ghost'),
+    tile('Réservations', '48 séjours', '6 à venir', 'ghost'),
+    tile('Logements', '3 logements', 'en tête : Estiva', 'ghost'),
+    tile('Canaux', '5 210 €', 'de commissions', 'ghost'),
+  ];
+  const paidTtc = tile('Déjà payé', eur(f.collected / HT_RATE), '94 % du chiffre d’affaires', 'ghost');
+  const toCollect = tile('À encaisser', '5 890 €', '9 séjours · tous exercices', 'ghost');
+  let html;
+  if (state.q3 === 'row') {
+    html = tile('CA HT', eur(f.total), scopeName, 'new') + tile('Encaissé HT', eur(f.collected), Math.round(f.collected / f.total * 100) + ' % du CA HT', 'new') + tile('Reste à encaisser HT', eur(f.remaining), scopeName, 'new') + paidTtc + toCollect + others.join('');
+  } else if (state.q3 === 'swap') {
+    html = tile('CA HT', eur(f.total), scopeName, 'new') + tile('Encaissé HT', eur(f.collected), Math.round(f.collected / f.total * 100) + ' % du CA HT', 'new') + toCollect + others.join('');
+  } else {
+    html = paidTtc + toCollect + others.join('');
+  }
+  $('tiles').innerHTML = html;
+}
+
+function renderLegend() {
+  const prev = prevValues();
+  const has = prev.some((v) => v != null);
+  let l = '<span><i style="background:var(--fir)"></i>Payé ou passé</span><span><i style="background:var(--honey)"></i>À venir</span>';
+  if (has) l += state.q2 === 'keep'
+    ? '<span><i style="background:var(--sand);outline:1px solid var(--edge);outline-offset:-1px"></i>2025</span><span><i class="dash"></i>2025</span>'
+    : '<span><i class="dash"></i>2025</span>';
+  $('legend').innerHTML = l;
+  $('noPrev').textContent = has ? '' : "Pas encore d'an dernier à comparer.";
+  $('chartCap').textContent = 'Exercice 2026' + (state.win === 'fy' ? '' : ' · la période choisie est surlignée');
+}
+
+const svg = $('svg');
+const fig = $('fig');
+function drawChart() {
+  const W = svg.clientWidth, H = svg.clientHeight;
+  if (!W) return;
+  const compact = W < 520;
+  fig.style.height = compact ? '200px' : '240px';
+  const prev = prevValues();
+  const keep = state.q2 === 'keep' && prev.some((v) => v != null);
+  const top = 22, bottom = 28, plotH = H - top - bottom;
+  const band = (W - 8) / 12;
+  const max = Math.max(...REV, ...prev.filter((v) => v != null)) * 1.08;
+  const y = (v) => top + plotH * (1 - v / max);
+  const cx = (i) => 4 + band * i + band / 2;
+  const barW = keep ? (band * 0.8 - 2) / 2 : band * (compact ? 0.66 : 0.56);
+  const curX = (i) => keep ? cx(i) + 1 : cx(i) - barW / 2;
+  let s = '';
+  for (let g = 0; g <= 4; g++) { const gy = top + (plotH * g) / 4; s += '<line x1="4" x2="' + (W - 4) + '" y1="' + gy + '" y2="' + gy + '" stroke="#EFEBE3"/>'; }
+  if (state.win === 'dec') s += '<rect x="' + (4 + band * 11) + '" y="' + top + '" width="' + band + '" height="' + plotH + '" fill="#F3EFE6"/>';
+  const linePath = () => {
+    let d = '', pen = false;
+    prev.forEach((v, i) => { if (v == null) { pen = false; return; } d += (pen ? 'L' : 'M') + cx(i).toFixed(1) + ' ' + y(v).toFixed(1); pen = true; });
+    return d;
+  };
+  const dots = () => prev.map((v, i) => (v == null ? '' : '<circle cx="' + cx(i) + '" cy="' + y(v) + '" r="2.6" fill="#fff" stroke="#8E8470" stroke-width="1.5"/>')).join('');
+  if (state.q1 === 'behind') s += '<path d="' + linePath() + '" fill="none" stroke="#8E8470" stroke-width="2" stroke-dasharray="5 4"/>';
+  REV.forEach((v, i) => {
+    if (keep && prev[i] != null) s += '<rect x="' + (cx(i) - 1 - barW) + '" y="' + y(prev[i]) + '" width="' + barW + '" height="' + (top + plotH - y(prev[i])) + '" rx="3" fill="#D9CFBA" stroke="#8E8470"/>';
+    const up = i === 11 ? UPCOMING_DEC : 0, past = v - up;
+    s += '<rect x="' + curX(i) + '" y="' + y(past) + '" width="' + barW + '" height="' + (top + plotH - y(past)) + '" fill="#2F5D46"/>';
+    if (up) s += '<rect x="' + curX(i) + '" y="' + y(v) + '" width="' + barW + '" height="' + (y(past) - y(v)) + '" rx="3" fill="#B07F2E" stroke="#fff"/>';
+    if (!compact || i === 11) s += '<text x="' + (curX(i) + barW / 2) + '" y="' + (y(v) - 5) + '" text-anchor="middle" font-size="11" font-weight="600" fill="#27251F" style="paint-order:stroke;stroke:#fff;stroke-width:3px">' + kLabel(v) + '</text>';
+    const cur = i === 11;
+    s += '<text x="' + cx(i) + '" y="' + (top + plotH + 14) + '" text-anchor="middle" font-size="11" font-weight="' + (cur ? 700 : 400) + '" fill="' + (cur ? '#2F5D46' : '#6E6A5E') + '">' + (compact ? MONTHS[i][0].toUpperCase() : SHORT[i]) + '</text>';
+    if (cur) s += '<rect x="' + (cx(i) - 9) + '" y="' + (top + plotH + 19) + '" width="18" height="2" rx="1" fill="#2F5D46"/>';
+  });
+  if (state.q1 === 'front') s += '<path d="' + linePath() + '" fill="none" stroke="#8E8470" stroke-width="1.5" stroke-dasharray="4 3"/>' + dots();
+  if (state.q1 === 'step') prev.forEach((v, i) => { if (v != null) s += '<line x1="' + (curX(i) - 3) + '" x2="' + (curX(i) + barW + 3) + '" y1="' + y(v) + '" y2="' + y(v) + '" stroke="#27251F" stroke-width="2" stroke-dasharray="4 3"/>'; });
+  REV.forEach((v, i) => { s += '<rect data-i="' + i + '" x="' + (4 + band * i) + '" y="' + top + '" width="' + band + '" height="' + plotH + '" fill="transparent" style="cursor:pointer"/>'; });
+  svg.innerHTML = s;
+}
+const ro = new ResizeObserver(drawChart);
+ro.observe(svg);
+
+const tip = $('tip');
+function showTip(e) {
+  const r = e.target.closest('rect[data-i]');
+  if (!r) { tip.style.display = 'none'; return; }
+  const i = +r.dataset.i, p = prevValues()[i];
+  tip.innerHTML = '<b>' + cap(MONTHS[i]) + ' 2026 : ' + eur(REV[i]) + '</b>' + (i === 11 ? ' (dont ' + eur(UPCOMING_DEC) + ' à venir)' : '') + (p != null ? '<br>' + cap(MONTHS[i]) + ' 2025 : ' + eur(p) : '');
+  tip.style.display = 'block';
+  const W = fig.clientWidth, bx = +r.getAttribute('x') + +r.getAttribute('width') / 2;
+  tip.style.left = Math.max(0, Math.min(W - tip.offsetWidth, bx - tip.offsetWidth / 2)) + 'px';
+  tip.style.top = '-6px';
+}
+svg.addEventListener('pointermove', showTip);
+svg.addEventListener('click', showTip);
+svg.addEventListener('pointerleave', () => { tip.style.display = 'none'; });
+
+const LABELS = {
+  q1: { front: 'ligne pointillée fine par-dessus les colonnes', behind: 'ligne pointillée derrière les colonnes', step: 'un trait pointillé par mois à la hauteur N-1' },
+  q2: { drop: 'colonnes sable remplacées par la ligne', keep: 'colonnes sable gardées en plus de la ligne' },
+  q3: { hero: 'bandeau CA HT / encaissé / reste dans la carte du haut, à la place de « … € HT »', row: 'rangée de trois tuiles au-dessus des six', swap: '« Déjà payé » passé en HT + tuile « CA HT »' },
+  q4: { window: 'suit la période choisie', fy: "toujours l'exercice entier" },
+};
+const QTITLE = { q1: "Forme N-1", q2: 'Colonnes sable', q3: 'CA HT', q4: 'Période' };
+function renderSummary() {
+  const lines = ['q1', 'q2', 'q3', 'q4'].map((k) => QTITLE[k] + ' : ' + LABELS[k][state[k]]);
+  $('sumList').innerHTML = lines.map((l) => '<li>' + l + '</li>').join('');
+  $('sumText').value = 'Choix — Suivi financier (N-1 pointillé + CA HT)\n' + lines.map((l, i) => (i + 1) + '. ' + l).join('\n');
+}
+
+function render() {
+  document.querySelectorAll('.seg button').forEach((b) => b.setAttribute('aria-pressed', String(state[b.dataset.k] === b.dataset.v)));
+  $('stage').classList.toggle('phone', state.phone === '1');
+  renderHero(); renderTiles(); renderLegend(); drawChart(); renderSummary();
+}
+
+document.querySelectorAll('.seg button').forEach((b) => b.addEventListener('click', () => { state[b.dataset.k] = b.dataset.v; render(); }));
+document.querySelectorAll('aside input[type=radio]').forEach((r) => r.addEventListener('change', () => { state[r.name] = r.value; render(); }));
+
+$('sim').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const raw = $('pay').value.trim().replace(/\s/g, '').replace(',', '.');
+  const n = Number(raw);
+  const scope = htScope();
+  const rem = htFigures(scope).remaining;
+  let msg = '';
+  if (!raw || !/^\d+(\.\d{1,2})?$/.test(raw)) msg = 'Un montant en euros, au centime près (ex. 850 ou 850,50).';
+  else if (n <= 0) msg = 'Le montant doit être supérieur à 0 €.';
+  else if (n > rem) msg = 'Plus que le reste à encaisser (' + eur(rem) + ') : le paiement serait refusé.';
+  $('payErr').textContent = msg;
+  $('pay').setAttribute('aria-invalid', msg ? 'true' : 'false');
+  if (msg) return;
+  state.paid[scope] += n;
+  if (scope === 'dec') state.paid.fy += n; else if (n <= BASE_REMAINING.dec - state.paid.dec) state.paid.dec += n;
+  $('pay').value = '';
+  render();
+});
+$('reset').addEventListener('click', () => { state.paid = { fy: 0, dec: 0 }; $('payErr').textContent = ''; $('pay').value = ''; $('pay').setAttribute('aria-invalid', 'false'); render(); });
+
+$('copy').addEventListener('click', async () => {
+  const t = $('sumText');
+  try { await navigator.clipboard.writeText(t.value); $('copied').textContent = 'Copié'; }
+  catch { t.select(); try { document.execCommand('copy'); $('copied').textContent = 'Copié'; } catch { $('copied').textContent = 'Sélectionné : ⌘C pour copier'; } }
+  setTimeout(() => { $('copied').textContent = ''; }, 2500);
+});
+
+render();
+}
+</script>
+</body>
+</html>

@@ -616,6 +616,8 @@ function createDashboardModel(database, finance) {
       showHt: summary.showHt,
       hero: {
         revenue, revenueHt: summary.revenueTotalHt, stays: summary.reservations.length, nights: windowNights.nights,
+        // specs/accounting/finance-ht-collection-and-last-year-line.md rules 8-9, 11.
+        htCollection: { ...summary.htCollection, ratio: ratio(summary.htCollection.collected, summary.htCollection.total) },
         occupancy: scopeOcc ? scopeOcc.rate : null,
         revenuePerNight: occupancy.revenuePerNight(scopeNights.revenue, scopeNights.pricedNights),
         directShare: ratio(direct, revenue),

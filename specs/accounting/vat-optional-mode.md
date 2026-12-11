@@ -198,7 +198,8 @@ warned before and when it crosses it.
       `vat_rate "0"`; the charged total is unchanged to the cent (payment-links-vat rule 1).
     - d. **Finance dashboard**: each reservation's HT uses its own period's rate. The payload carries
       `showHt`: false when the period in force is `not_subject` and no reservation of the view is
-      `subject`; the client then drops the « HT » figures and columns.
+      `subject`; the client then drops the « HT » figures and columns. The hero's collection band
+      (specs/accounting/finance-ht-collection-and-last-year-line.md rule 10) stays, its labels without « HT ».
     - e. **Settings summary**: « Sans TVA · exercice clos fin <mois> ».
     - f. **Logement › Tarifs** caption: « Prix payés par le client. » instead of the TTC / VAT-rate link.
     - g. **Accounting export** (when the plugin is active): no 4457x line — the revenue lines take the

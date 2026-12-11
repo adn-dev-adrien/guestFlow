@@ -1,8 +1,9 @@
 /**
  * MonthlyRevenueChart — « Revenu par mois » of the Suivi financier (specs/accounting/finance-dashboard-redesign.md
  * rules 22 and 44): each month of the exercise, this year's column stacked « payé ou passé » (rule 54's word)
- * (sapin) / « à venir » (miel profond), last year's column beside it (sable, outlined) on comparable
- * months; the window's months highlighted when the window is not the whole exercise. Readable without
+ * (sapin) / « à venir » (miel profond), and last year drawn over the columns as a thin dashed line with a
+ * hollow dot per month (specs/accounting/finance-ht-collection-and-last-year-line.md rules 1-5) — a month without a comparable
+ * previous value is a gap in the line; the window's months highlighted when the window is not the whole exercise. Readable without
  * hover: the month's total (`totalLabel`, chosen and written by the server) sits above its column,
  * the current month is marked (bold sapin, underlined), months are abbreviated from `sm` up
  * (« janv. ») and initials on a phone. Colours are the theme's chart tokens (rule 45). Feature-local: it renders `dashboard.revenueMonths` as is.
@@ -16,13 +17,13 @@
  * Props:
  *   months:          dashboard.revenueMonths
  *   highlightWindow: boolean
- *   previousYear:    string   legend of last year's column (e.g. « 2025 »)
+ *   previousYear:    string   legend of last year's line (e.g. « 2025 »)
  *   formatAmount:    (n) => string
  */
 import React from 'react';
 import { Box, useMediaQuery } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
-import { BarChart, Bar, XAxis, Tooltip, ResponsiveContainer, ReferenceArea, CartesianGrid, LabelList } from 'recharts';
+import { BarChart, Bar, Line, XAxis, Tooltip, ResponsiveContainer, ReferenceArea, CartesianGrid, LabelList } from 'recharts';
 import { chart as c } from '../utils/chartColors';
 
 const capitalise = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
@@ -86,7 +87,7 @@ export default function MonthlyRevenueChart({ months, highlightWindow, previousY
     ...m,
     pastBar: Math.max(0, m.past),
     upcomingBar: Math.max(0, m.upcoming),
-    previousBar: m.previous == null ? null : Math.max(0, m.previous),
+    previousLine: m.previous == null ? null : Math.max(0, m.previous),
     cashBar: Math.max(0, m.internalCash || 0),
     totalOnCash: m.labelOn === 'cash' ? m.totalLabel : '',
     totalOnPast: m.labelOn === 'past' ? m.totalLabel : '',
@@ -99,7 +100,7 @@ export default function MonthlyRevenueChart({ months, highlightWindow, previousY
       <Legend items={[
         [{ bgcolor: c.current }, 'Payé ou passé'],
         [{ bgcolor: c.upcoming }, 'À venir'],
-        ...(hasPrevious ? [[{ bgcolor: c.lastYear, outline: `1px solid ${c.lastYearEdge}`, outlineOffset: '-1px' }, previousYear]] : []),
+        ...(hasPrevious ? [[{ width: 14, height: 0, borderRadius: 0, borderTop: `1.5px dashed ${c.lastYearEdge}` }, previousYear]] : []),
         ...(hasCash ? [[{ background: `repeating-linear-gradient(45deg, ${c.cash.stroke} 0 2px, ${c.cash.fill} 2px 5px)`, border: `1px solid ${c.cash.stroke}` }, 'Caisse interne (hors compta)']] : []),
       ]} />
       <Box
@@ -122,7 +123,6 @@ export default function MonthlyRevenueChart({ months, highlightWindow, previousY
             {windowMonths.length > 0 && <ReferenceArea x1={windowMonths[0].month} x2={windowMonths[windowMonths.length - 1].month} fill={c.band} fillOpacity={1} ifOverflow="extendDomain" />}
             <XAxis dataKey="month" interval={0} height={26} tickLine={false} axisLine={{ stroke: theme.palette.divider }} tick={<MonthTick months={months} compact={isXs} />} />
             <Tooltip content={<MonthTooltip formatAmount={formatAmount} />} cursor={{ fill: c.cursor }} />
-            {hasPrevious && <Bar dataKey="previousBar" stackId="previous" fill={c.lastYear} stroke={c.lastYearEdge} strokeWidth={1} radius={[4, 4, 0, 0]} isAnimationActive={false} />}
             <Bar dataKey="pastBar" stackId="current" fill={c.current} isAnimationActive={false}>
               <LabelList dataKey="totalOnPast" content={<TotalLabel />} />
             </Bar>
@@ -133,6 +133,13 @@ export default function MonthlyRevenueChart({ months, highlightWindow, previousY
               <Bar dataKey="cashBar" stackId="current" fill="url(#cash-hatch)" stroke={c.cash.stroke} strokeWidth={1} radius={[4, 4, 0, 0]} isAnimationActive={false}>
                 <LabelList dataKey="totalOnCash" content={<TotalLabel />} />
               </Bar>
+            )}
+            {hasPrevious && (
+              <Line
+                type="linear" dataKey="previousLine" stroke={c.lastYearEdge} strokeWidth={1.5} strokeDasharray="4 3"
+                dot={{ r: 2.6, fill: '#fff', stroke: c.lastYearEdge, strokeWidth: 1.5 }} activeDot={false}
+                connectNulls={false} isAnimationActive={false}
+              />
             )}
           </BarChart>
         </ResponsiveContainer>
