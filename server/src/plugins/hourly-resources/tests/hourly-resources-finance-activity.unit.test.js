@@ -102,11 +102,11 @@ test('rule 19 — a refund reduces the revenue on its own day; one paid from the
   assert.equal(summed(cardOf(resourceId), 'revenue'), 80, 'the sale itself stays on its own day');
 });
 
-test('rule 19 — a session settled later is attributed to the day it was settled, an unsettled one to its own day', async () => {
+test('rule 19 — a session settled later is attributed to the day it was settled, an unsettled one to its own day (rule 16: its whole price, paid or owed)', async () => {
   const resourceId = newBath();
   const id = bookOn(resourceId);
   await f.call('commit', { id, body: { payment: { tenders: f.card(5000), paidAt: f.DAY, shortfall: { kind: 'due' } } } });
-  assert.deepEqual(cardOf(resourceId).entries.map((e) => [e.date, e.revenue, e.toCollect]), [[f.DAY, 50, 70]]);
+  assert.deepEqual(cardOf(resourceId).entries.map((e) => [e.date, e.revenue, e.toCollect]), [[f.DAY, 120, 70]]);
   f.setNow(`${f.NEXT_DAY}T15:00:00Z`);
   const paid = await f.call('pay', { id, body: { tenders: f.card(7000), paidAt: f.NEXT_DAY } });
   f.setNow(`${f.DAY}T15:00:00Z`);

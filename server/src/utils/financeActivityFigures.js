@@ -5,6 +5,7 @@
  *
  *   entriesOf(cards, { from, to })        → the entries of these cards dated within [from, to]
  *   totalsOf(entries)                     → { revenue, revenueHt, internalCash, collected, toCollect, toCollectCount }
+ *   htCollectionOf(entries)               → { total, collected } HT of these entries, per entry (specs/accounting/finance-ht-collection-and-last-year-line.md rule 13)
  *   monthsOf(entries, today)              → Map('YYYY-MM' → { revenue, revenueHt, internalCash, past, upcoming })
  *   cumulativeAt(entries, day)            → Σ revenue of the entries dated on or before `day`
  *   rowsOf(cards, field, { from, to })    → the detail table lines of one figure (`internalCash`, `collected`, `toCollect`, or every entry)
@@ -29,6 +30,20 @@ function totalsOf(entries) {
     toCollect: sum('toCollect'),
     toCollectCount: entries.filter((e) => e.toCollect > 0).length,
   };
+}
+
+// Rule 13 — an entry's HT collected is its HT in the proportion of what was collected; an entry never leaves a negative remainder (an overpayment is
+// fully collected, a refund lowers the total and the collected, never raises what remains).
+function htCollectionOf(entries) {
+  let total = 0;
+  let collected = 0;
+  for (const e of entries) {
+    const collectedHt = e.revenue !== 0 ? (e.revenueHt * e.collected) / e.revenue : 0;
+    const remainingHt = Math.max(0, e.revenueHt - Math.max(0, collectedHt));
+    total += e.revenueHt;
+    collected += e.revenueHt - remainingHt;
+  }
+  return { total: round2(total), collected: round2(collected) };
 }
 
 function monthsOf(entries, today) {
@@ -69,4 +84,4 @@ function rowsOf(cards, tile, { from, to }) {
     .sort((a, b) => b.date.localeCompare(a.date));
 }
 
-module.exports = { entriesOf, totalsOf, monthsOf, cumulativeAt, rowsOf };
+module.exports = { entriesOf, totalsOf, htCollectionOf, monthsOf, cumulativeAt, rowsOf };

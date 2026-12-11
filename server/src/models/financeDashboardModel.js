@@ -30,7 +30,7 @@ const { expectedPayments } = require('../utils/expectedPayments');
 const { buildCashProjection, dateLabel } = require('../utils/cashProjection');
 const incomingPaymentsModel = require('./incomingPaymentsModel');
 const pluginFinanceActivity = require('../utils/pluginFinanceActivity');
-const { entriesOf, totalsOf, monthsOf, cumulativeAt, rowsOf } = require('../utils/financeActivityFigures');
+const { entriesOf, totalsOf, htCollectionOf, monthsOf, cumulativeAt, rowsOf } = require('../utils/financeActivityFigures');
 const { internalCashMovements } = require('../utils/internalCash');
 const prepaidSources = require('../utils/prepaidSources');
 
@@ -530,11 +530,17 @@ function createDashboardModel(database, finance) {
       out.totalRevenue = round2(everywhere.revenueTotal + totalsOf(entriesOf(withDomainAdjustment(windowCards, win.from, win.to), win)).revenue);
 
       const heroOwn = { ...data.hero };
+      // Rule 13 of finance-ht-collection-and-last-year-line.md — the band covers the big figure's scope: the stays' split plus the cards' entries.
+      const pluginHt = htCollectionOf(windowEntries);
+      const htTotal = round2(keep(summary.htCollection.total) + pluginHt.total);
+      const htCollected = round2(keep(summary.htCollection.collected) + pluginHt.collected);
+      const htBand = { total: htTotal, collected: htCollected, remaining: round2(htTotal - htCollected), ratio: ratio(htCollected, htTotal) };
       out.hero = {
         ...heroOwn,
         revenue: domainRevenue,
         revenueHt: round2(keep(summary.revenueTotalHt) + plugin.revenueHt),
         stays: keep(heroOwn.stays),
+        htCollection: htBand,
         internalCash: domainCash,
         goal: goalAmount && !activityId ? { amount: goalAmount, ratio: ratio(domainRevenue, goalAmount), remaining: round2(Math.max(0, goalAmount - domainRevenue)) } : null,
         yoy: comparable ? {

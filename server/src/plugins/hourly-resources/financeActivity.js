@@ -5,7 +5,8 @@
  * Revenue is the sessions OUTSIDE a stay only (rule 15): a session taken during a stay keeps its money in the stay's total, hence in its logement's
  * revenue; the card counts its hours and says so in a note. A session's money is read where it lives (rule 16): the core sale document of the visit
  * (`saleRef`, its payments and refunds) and the legacy columns of the booking (`paid`, `paidAt`, `paymentTenders`, `paidVatRate`), both added without
- * counting a payment twice. What a voucher paid (`prepaid` tenders) is off the books — the voucher's own sale counted it (rule 18) — and what went
+ * counting a payment twice. A session counts like a stay (rule 16, amended 2026-12-11): its revenue is its price on the books, paid or still owed —
+ * `collected` is what was paid on the books, `toCollect` what is still owed. What a voucher paid (`prepaid` tenders) is off the books — the voucher's own sale counted it (rule 18) — and what went
  * to the caisse interne is the card's caisse, never its revenue (rule 17).
  *
  *   createFinanceActivity({ db, occupancy }) → ({ from, to, today }) → [card]
@@ -72,6 +73,7 @@ function createFinanceActivity({ db, occupancy }) {
       // A session ticked « Payé » before the V2 payment record (paid = 1, paymentRecordedAt NULL) never reached the journal: it owes
       // nothing and brings no revenue; its hours still count (rule 20, review of 2026-12-07).
       remainingCents = Number(row.paid) === 1 ? 0 : totalCents;
+      if (remainingCents > 0 && rate !== null) vatCents += totalCents - htOf(totalCents, rate);
     }
     const saleId = (SALE_REF.exec(String(row.saleRef || '')) || [])[1];
     if (saleId) {
@@ -81,7 +83,9 @@ function createFinanceActivity({ db, occupancy }) {
         const documentTotal = document.totals.totalCents;
         // The session paid on the booking is the legacy part of the visit: the document then holds the extras only.
         totalCents = (paidOnBooking ? totalCents : 0) + documentTotal;
-        remainingCents = cancelled ? 0 : document.totals.remainingCents;
+        // Money given back reopens the document without the client owing it again: only what was never paid is owed.
+        const refundedCents = standaloneSale().refundsOf(Number(saleId)).reduce((n, r) => n + Number(r.amountCents || 0), 0);
+        remainingCents = cancelled ? 0 : Math.max(0, document.totals.remainingCents - refundedCents);
         const documentVat = document.vatByRate.reduce((n, r) => n + r.vatCents, 0);
         vatCents += documentVat;
         standaloneSale().paymentsOf(Number(saleId)).forEach((p) => payments.push({ day: p.paidAt, ...split(p.tenders || []) }));
@@ -99,8 +103,9 @@ function createFinanceActivity({ db, occupancy }) {
     const settled = remainingCents === 0 && received > 0;
     const date = (settled && payments.map((p) => p.day).filter(Boolean).sort().pop()) || row.date;
     const vatShare = totalCents > 0 ? Math.round((vatCents * booksCents) / totalCents) : 0;
+    const owedVat = totalCents > 0 ? Math.round((vatCents * remainingCents) / totalCents) : 0;
     return {
-      date, booksCents, internalCents, prepaidCents, remainingCents, htCents: booksCents - vatShare, vatShare,
+      date, booksCents, internalCents, prepaidCents, remainingCents, htCents: booksCents + remainingCents - vatShare - owedVat, vatShare,
       vatRatio: totalCents > 0 ? vatCents / totalCents : 0, refunds, label: `${resourceName} du ${frDate(row.date)}`,
     };
   }
@@ -112,7 +117,7 @@ function createFinanceActivity({ db, occupancy }) {
     const inWindow = money.date >= from && money.date <= to;
     if (inWindow && (money.booksCents || money.internalCents || money.remainingCents)) {
       out.push({
-        date: money.date, revenue: euros(money.booksCents), revenueHt: euros(money.htCents), internalCash: euros(money.internalCents),
+        date: money.date, revenue: euros(money.booksCents + money.remainingCents), revenueHt: euros(money.htCents), internalCash: euros(money.internalCents),
         collected: euros(money.booksCents), toCollect: euros(money.remainingCents), ref, label: money.label, nature: NATURE,
       });
     }

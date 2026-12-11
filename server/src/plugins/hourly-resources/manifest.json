@@ -1,7 +1,7 @@
 {
   "id": "hourly-resources",
   "name": "Ressources à l’heure",
-  "version": "1.37.3",
+  "version": "1.37.4",
   "description": "Louer un équipement par créneau : bain nordique, sauna.",
   "icon": "hot-tub",
   "surfaces": [
@@ -19,6 +19,10 @@
   "guestflow": ">=3.18.0",
   "sdk": "^2.74.0",
   "changelog": {
+    "1.37.4": [
+      "Suivi financier : une séance compte dans le chiffre d’affaires dès sa réservation, payée ou non, comme un séjour ; la part réglée avec un bon ou gardée en caisse interne n’y est toujours pas.",
+      "Demande le SDK 2.74.0 de GuestFlow."
+    ],
     "1.37.3": [
       "La case « Prévenir le client par email » reste proposée à la suppression d’une séance commandée sur le site, ou réservée avec un bon cadeau actif, même plus de 30 jours après l’envoi de sa confirmation.",
       "Demande le SDK 2.74.0 de GuestFlow."
