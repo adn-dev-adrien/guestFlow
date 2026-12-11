@@ -4,6 +4,23 @@ All notable changes to GuestFlow are documented in this file. Format: [Keep a Ch
 
 ## [Unreleased]
 
+## [4.26.0] - 2026-12-11
+
+### Summary
+- Les encaissements transmis à l'outil comptable portent l'identifiant Qonto du crédit ; la première lecture Qonto relit tout le compte une fois.
+- Une séance réservée sur le site et payée par lien apparaît avec son client, sa facture et son crédit dans les encaissements du mois.
+- Un paiement par lien encaissé par Qonto n'est plus compté comme de l'argent à venir.
+
+### Added
+- Repository skill `guestflow-flaky-test`: the method for a test that fails in CI without the change at fault — the cause read from the CI log and Playwright trace, the test rebuilt on a state it controls (no race against the clock, no path through another page, no shared record, no literal date), proved by mutation, CPU load and a dirty base, shipped and merged on green CI, every further red test of that CI treated the same way in the same PR.
+
+### Changed
+- Tests: three tests that failed once in CI no longer depend on the runner's speed or on the calendar (#1302) — the stay-link send test holds the send open and reads the button it clicked, the client-picker E2E opens the new-session fiche of its own resource by URL, and the reconciliation E2E reads every date from today and gives each run its own client names.
+
+### Fixed
+- **Accounting receipts connector on real data** (spec `accounting-receipts-connector.md` rules 15, 19, 23). Found by the first signed call in production: credits are named by Qonto's API id (UUID), which the Qonto tool reads, and the credits read before 2026-12-09 get it from one full read of the account; a session booked on the website and paid by link carries its client, invoice and credit (F-2026-020 now in November's `paidLater` with its 01/12 credit); a Mollie split left on a Qonto-acquired link payment no longer counts as money to come. `online-payment` 1.15.1.
+- **The Studio's build id is the guest-app version, not the build time** (spec `guest-app-studio-subject-interface.md` rule 23). Two builds of the same sources now give the same plugin package, so a release no longer refuses an unchanged `guest-app` as « changed under the same version ». `guest-app` 1.24.3.
+
 ## [4.25.0] - 2026-12-10
 
 ### Summary
