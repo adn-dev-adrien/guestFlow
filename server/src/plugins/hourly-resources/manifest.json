@@ -1,7 +1,7 @@
 {
   "id": "hourly-resources",
   "name": "Ressources à l’heure",
-  "version": "1.39.0",
+  "version": "1.39.1",
   "description": "Louer un équipement par créneau : bain nordique, sauna.",
   "icon": "hot-tub",
   "surfaces": [
@@ -20,6 +20,10 @@
   "guestflow": ">=3.18.0",
   "sdk": "^2.76.0",
   "changelog": {
+    "1.39.1": [
+      "La fiche « Passage » et la carte du planning d’une séance hors séjour laissent la place à l’heure d’arrivée signalée par le client (« Arrivé à 18 h 42 »), quand l’application clients est active.",
+      "Demande le SDK 2.76.0 de GuestFlow."
+    ],
     "1.39.0": [
       "Suivi financier : une séance compte dans le chiffre d’affaires dès sa réservation, payée ou non, comme un séjour ; la part réglée avec un bon ou gardée en caisse interne n’y est toujours pas. Une séance pas encore validée est comptée hors taxe au taux en vigueur, et un remboursement n’efface plus ce qui reste dû ensuite.",
       "Demande le SDK 2.76.0 de GuestFlow."

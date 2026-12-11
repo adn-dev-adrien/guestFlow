@@ -1,13 +1,14 @@
 {
   "id": "guest-app",
   "name": "Application clients",
-  "version": "1.24.3",
+  "version": "1.25.0",
   "description": "L’application « Mon séjour » des clients : livret d’accueil, portail, Soliomap et boutique du séjour.",
   "icon": "door",
   "surfaces": [
     "Intégrations › Application clients",
     "La notification push « Commandes clients »",
     "La notification push « Arrivées et séances »",
+    "La notification push « Client arrivé » et le bouton « Signaler mon arrivée » de l’application (arrivée du séjour, « Ma séance »)",
     "La carte « Votre arrivée » de l’accueil et sa fenêtre de choix de l’heure",
     "La carte « Venir au domaine » de l’accueil",
     "La page « Commandes clients » et ses cartes du planning",
@@ -23,6 +24,12 @@
   "guestflow": ">=3.10.0",
   "sdk": "^2.74.0",
   "changelog": {
+    "1.25.0": [
+      "Le jour de l’arrivée, dès 3 h avant l’heure prévue, le client peut toucher « Signaler mon arrivée » dans sa carte d’arrivée (« Vous êtes arrivé ? ») ou dans « Ma séance » de Mon bain ; une confirmation est demandée avant l’envoi.",
+      "Nouvelle notification push « Client arrivé » (activée par défaut, à régler dans Réglages › Notifications) : elle ouvre le sas d’arrivée du séjour ou du passage.",
+      "La fiche de la réservation et la fiche « Passage » disent « Arrivé à 16 h 42 (signalé par le client) » ; la carte du planning porte la pastille « Arrivé 16 h 42 » jusqu’à la validation du sas. Le signal ne valide rien.",
+      "Demande le SDK 2.74.0 de GuestFlow."
+    ],
     "1.24.3": [
       "Le Studio et son aperçu portent la version de l’application clients au lieu de l’heure de leur construction : deux constructions des mêmes sources donnent le même paquet.",
       "Demande le SDK 2.74.0 de GuestFlow."

@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved (2026-12-11) |
+| **Status** | Implemented (2026-12-11) |
 | **Branch** | `feature/guest-arrival-signal` |
 | **Created** | 2026-12-11 |
 | **Author** | Adrien |
@@ -97,7 +97,8 @@ estate; every staff phone that wants it rings, and the fiche shows the hour they
   sent stays.
 - A bath of a lodging guest (inside the stay) → no button on it: the stay's arrival is the one that counts.
 - A stay and an outside bath the same day for the same person → two apps, two signals, two pushes: different visits.
-- Reservation deleted after the signal → the row goes with it (foreign key cascade), nothing to show.
+- Reservation deleted after the signal → the row goes with it (foreign key cascade), nothing to show. A deleted bath booking leaves an unread row (no foreign key across plugins).
+- A bath's push names the guest by the first name `sessionOf` gives (the greeting name), not the full name.
 
 ---
 
@@ -107,13 +108,14 @@ estate; every staff phone that wants it rings, and the fiche shows the hour they
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| plugins/guest-app | `arrivalSignal.js` | C | Pure: the window (rules 1-3), the card's state and FR/EN words, the push's title/body/url (rules 12-13) |
-| plugins/guest-app | `controllers/arrivalSignalController.js` | C | `POST /arrival-signal`: judge the window, store once, push after commit; demo branch |
-| plugins/guest-app | `models/arrivalSignalsModel.js` | C | `guest_arrival_signals` read / insert-once |
-| plugins/guest-app | `controllers/sessionController.js`, `controllers/bathSessionController.js` | T | `/me.arrivalSignal` (stay), `/me/session.arrivalSignal` (bath) |
-| plugins/guest-app | `routes/public.js`, `rateLimiters.js` | T | The route, under the existing guest limiter |
-| plugins/guest-app | `index.js`, `migrations.js`, `manifest.json` | T | `ctx.pushChannel({ key: 'guest-arrived', label: 'Client arrivé' })`; the table; minor bump |
-| plugins/guest-app | fiche / planning reader (`index.js` slot providers) | T | Exposes `arrivalSignalledAt` to the fiche, the « Passage » fiche and the planning cards |
+| plugins/guest-app | `arrivalSignal.js` | C | Pure: the window (rules 1-3: `stayWindow`, `sessionWindow`), the state (`stateOf`), the card's field and its FR/EN words (`view`), the POST's answer (`sentAnswer`), the push's title / body / url (`pushOf`, `pushUrl`), the staff's line and chip (`staffView`); `PUSH_CHANNEL = 'guest-arrived'` |
+| plugins/guest-app | `controllers/arrivalSignalController.js` | C | `POST /arrival-signal` (judge the window, insert once, push after commit; demo branch), `viewOf` (the field `/me` and « Ma séance » carry), the staff's reads (`reservationRead`, `bookingRead`, `pending`) |
+| plugins/guest-app | `models/arrivalSignalsModel.js` | C | `guest_arrival_signals`: `ofReservation`, `ofBooking`, `insertOnce`, `since` |
+| plugins/guest-app | `demoOrders.js` | T | `signalOf` / `signal`: a demo session's simulated signal, in memory (rule 10) |
+| plugins/guest-app | `controllers/sessionController.js`, `controllers/bathSessionController.js` | T | `/me.arrivalSignal` (stay); `arrivalSignal` inside the « Ma séance » card, so `/me.session` and `/me/session` both carry it (bath) |
+| plugins/guest-app | `routes/public.js`, `routes/admin.js`, `refusals.js` | T | `POST /arrival-signal` under `limiters.arrivalTime` (the existing per-stay / per-booking guest limiter, 20 an hour, a refusal is free); the three admin reads; the words of `SIGNAL_CLOSED` (`signalNotYet`, `signalClosed`) |
+| plugins/guest-app | `index.js`, `migrations.js`, `manifest.json` | T | `ctx.pushChannel({ key: 'guest-arrived', label: 'Client arrivé' })`; migration `guest_arrival_signals_v2`; the reception's allowlist for the three reads; minor bump 1.25.0 |
+| plugins/hourly-resources | `manifest.json` | T | patch bump 1.39.1 (two slots below render inside its pages) |
 
 No core table changes: the signal belongs to the guest app (switching the plugin off hides it everywhere).
 
@@ -123,36 +125,56 @@ Guest app (`server/src/plugins/guest-app/apps/guest/src/`):
 
 | File | T/C | Responsibility |
 |---|---|---|
-| `components/ArrivalSignalSheet.jsx` | C, specific | The confirmation sheet (rule 5), its no-network and refusal lines (rules 8-9); shared by the stay and the bath |
-| `components/ArrivalTimeCard.jsx` | T | The « Vous êtes arrivé ? » state: « Signaler mon arrivée » first, « Changer l'heure » second; the sent line |
-| `components/SessionCard.jsx` | T | The same button and sent line in « Ma séance » |
-| `pages/HomePage.jsx` | T | Opens the sheet, reloads `/me` after a send or a refusal |
-| `services/api.js`, `i18n/fr.json`, `i18n/en.json`, `styles.css` | T | The call, the chrome words, the sent line's style |
+| `components/ArrivalSignalSheet.jsx` | C, specific | The confirmation sheet (rule 5), its no-network and refusal lines (rules 8-9); shared by the stay and the bath. Also exports `ArrivalSignalSent`, the sent line (rule 6) both cards show |
+| `components/ArrivalTimeCard.jsx` | T | The « Vous êtes arrivé ? » state (new props `signal`, `onSignal`): « Signaler mon arrivée » first, « Changer l'heure » second (« Reprendre le paiement » kept while a payment is awaited); once sent, the line and no button |
+| `components/SessionCard.jsx` | T | The same button and sent line in « Ma séance » (new prop `onSignal`) |
+| `pages/HomePage.jsx` | T | Opens the sheet; reloads `/me` (and « Ma séance ») after a send or a refusal |
+| `services/api.js`, `i18n/fr.json`, `i18n/en.json`, `styles.css` | T | `signalArrival`; the four sheet words (`signal.*`); the `.sent` line's style |
 
-Admin client (`client/src/plugins/guest-app/`): a fiche line component and a planning chip, plugged through the
-existing plugin slots (`reservation.*` / `planning.days` card decorations — the implementer names the exact slot).
+Admin client (`client/src/`). No existing slot fitted a fiche line or a planning chip, so three slots are added to the core and to `hourly-resources`
+pages; they are slot **names** only (`<Slot>` and `useSlot` are already SDK exports), so the SDK version does not move:
 
-**Component reuse declaration:** reuses `BottomSheet`, `.btn`, `StatusChip` (planning chip on the admin side: the
-existing chip of the planning card). Creates `ArrivalSignalSheet` (specific: one confirmation, used twice).
+| Slot | Rendered by | Contributed by `guest-app` |
+|---|---|---|
+| `reservation.arrivalLine` (prop `reservationId`) | `components/reservation/StaySection.jsx`, under the arrival hour, on a saved reservation | `plugins/guest-app/ArrivalSignalLine.jsx` |
+| `outsideBooking.arrivalLine` (prop `bookingId`) | `plugins/hourly-resources/OutsideBookingPage.jsx`, right under « Séance » | `plugins/guest-app/ArrivalSignalLine.jsx` |
+| `planning.arrivalChip` (prop `reservationId` or `bookingId`) | `components/ReservationCard.jsx` (top row, after the time pill) and `plugins/hourly-resources/PlanningResourceCard.jsx` (outside bookings only) | `plugins/guest-app/ArrivalSignalChip.jsx` (one read of `/arrival-signals/pending` serves every card, kept 15 s) |
+
+`plugins/guest-app/guestAppApi.js` gains `getArrivalSignal` and `getPendingArrivalSignals`.
+
+**Component reuse declaration:** reuses `BottomSheet`, `.btn`, `ErrorAlert`, `Icon` (guest app) and MUI `Chip` with the planning's soft success palette (admin).
+Creates `ArrivalSignalSheet` (specific: one confirmation, used twice).
 
 ### 4.3 API contract
 
 All under `/public/v1/guest`, cookie session (`stay`, `preArrival`, or a bath session).
 
 ```
-GET  /me          → { …, arrivalSignal?: { state: 'open'|'sent', label, sentAt?, sentLabel? } }      (stay)
-GET  /me/session  → { …, arrivalSignal?: { … same … } }                                             (bath)
-POST /arrival-signal   (Idempotency-Key)  → 200 { sentAt, sentLabel } | 200 { sentAt, sentLabel, demo: true }
-     errors 409: SIGNAL_CLOSED, ARRIVAL_DONE   — a second call answers the first stored instant (rule 7)
+GET  /me          → { …, arrivalSignal?: { state: 'open'|'sent', label, title, detail, sentAt?, sentLabel? } }   (stay: `title` « Vous êtes arrivé ? », `detail` « Arrivée prévue à 16 h »)
+GET  /me          → { …, session: { …, arrivalSignal?: { state, label, sentAt?, sentLabel? } } }               (bath; `/me/session` answers the same card)
+POST /arrival-signal   → 200 { sentAt, sentLabel } | 200 { sentAt, sentLabel, demo: true }
+     errors 409: SIGNAL_CLOSED, ARRIVAL_DONE   — a second call answers the first stored instant, even once the arrival is validated (rule 7)
+     403 STAY_REQUIRED for a session with nothing to signal; 401 for a visitor without a session
 ```
 
-Admin: the fiche / planning payloads gain `arrivalSignalledAt` (ISO, UTC) and its label, computed on the server.
+No `Idempotency-Key` is needed: the write is insert-once on `UNIQUE(reservationId)` / `UNIQUE(resourceBookingId)`, so a replay is naturally the same answer.
+
+Admin (`/api/guest-app`, admin and reception — the reception's allowlist carries them):
+
+```
+GET /reservations/:id/arrival-signal       → { signal: { at, line: 'Arrivé à 16 h 42 (signalé par le client)', chip: 'Arrivé 16 h 42' } | null }
+GET /resource-bookings/:id/arrival-signal  → the same for the « Passage » fiche
+GET /arrival-signals/pending               → { signals: [{ reservationId | resourceBookingId, chip }] }   signalled in the last 36 h, arrival not validated
+```
 
 ## 5. Data model
 
 New plugin table `guest_arrival_signals (id PK, reservationId INTEGER NULL, resourceBookingId INTEGER NULL,
 signalledAt TEXT NOT NULL, createdAt)`, `UNIQUE(reservationId)`, `UNIQUE(resourceBookingId)`, exactly one of the two
-set, `ON DELETE CASCADE`. Idempotent migration in `plugins/guest-app/migrations.js`. **No existing row changes.**
+set (`CHECK`). `reservationId` references `reservations(id) ON DELETE CASCADE`. `resourceBookingId` has **no foreign key**:
+`resource_bookings` belongs to `hourly-resources`, which may be switched off, and a plugin's table never references another
+plugin's (a booking deleted leaves an orphan row that nothing reads). Idempotent migration `guest_arrival_signals_v2` in
+`plugins/guest-app/migrations.js`. **No existing row changes.**
 
 ## 6. UI / UX
 
@@ -164,16 +186,20 @@ on the planning card, mobile and desktop alike.
 
 ## 7. Test plan
 
-Server (`node --test`, one file per subject):
-- `guest-arrival-signal-window.unit.test.js` — rules 1-3: before − 3 h, inside, after validation, day over, cancelled,
-  moved `checkInTime`, bath start / end.
-- `guest-arrival-signal-routes.unit.test.js` — rules 6-9: stored once, second call answers the first instant and
-  pushes nothing, refusals, demo stores nothing.
-- `guest-arrival-signal-push.unit.test.js` — rules 11-14: channel `guest-arrived`, title/body/url for a stay, a
-  composed stay, a bath; SAS off → fiche; push failure does not fail the request.
+Server (`node --test`, `server/src/plugins/guest-app/tests/`, one file per subject):
+- `guest-arrival-signal-window.unit.test.js` (9) — rules 1-3: before − 3 h, inside, after validation, day over,
+  moved `checkInTime`, bath start / end. A cancelled stay has no live session, so it is not a case of its own.
+- `guest-arrival-signal-routes.unit.test.js` (9) — rules 6-10: stored once, second call and two taps at once answer the
+  first instant and push nothing, refusals, a replay after validation, bath, visitor, demo stores nothing.
+- `guest-arrival-signal-push.unit.test.js` (9) — rules 11-14, 17: channel `guest-arrived`, title/body/url for a stay, a
+  composed stay, a bath; SAS off → fiche; push failure (rejected or thrown) does not fail the request.
+- `guest-arrival-signal-staff.unit.test.js` (4) — rules 15-16: the fiche's line, the planning's chip until the SAS is
+  validated, the bath's passage, a signal validates nothing.
 
-Guest app (Vitest): `ArrivalTimeCard.arrival-signal.test.jsx`, `ArrivalSignalSheet.confirm.test.jsx` (confirm,
-cancel, no network, refusal), `SessionCard.arrival-signal.test.jsx`.
+Guest app (Vitest, `apps/guest/src/__tests__/`): `ArrivalTimeCard.arrival-signal.test.jsx` (5), `ArrivalSignalSheet.confirm.test.jsx`
+(5: ask, cancel, confirm, no network, refusal), `SessionCard.arrival-signal.test.jsx` (4); fixtures in `arrivalSignalFixtures.jsx`.
+
+Admin client (Vitest, `client/src/plugins/guest-app/__tests__/`): `ArrivalSignalLine.fiche.test.jsx` (3), `ArrivalSignalChip.planning.test.jsx` (2).
 
 Manual: stay and bath at 390 px and 1280 px, day and night; the push received on an iPhone and opening the SAS;
 the fiche line and the planning chip.
