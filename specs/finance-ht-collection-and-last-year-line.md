@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved |
+| **Status** | Implemented |
 | **Branch** | `feature/finance-ht-collection-and-last-year-line` |
 | **Created** | 2026-12-11 |
 | **Author** | Adrien |
@@ -69,6 +69,9 @@ the window's HT revenue split into « encaissé » and « reste à encaisser » 
 12. The tiles « Déjà payé » and « À encaisser » are unchanged (TTC; « À encaisser » stays all
     exercises).
 
+13. The band is the stays' own: with a plugin card selected (`hero.activity`) it is not drawn, and in the
+    all-domain view it covers the stays only (plugin revenue has no collection state), as the server sends it.
+
 **Edge cases:**
 - A refund leaving a stay's collected amount negative → `collectedHt` floor is 0 for that stay
   (`remainingHt` capped at `stayHt`).
@@ -122,9 +125,12 @@ max 560 px wide. Phone: same order, full width. Colours and type from `theme.js`
 
 ## 7. Test plan
 
-- Server: `finance-ht-collection.unit.test.js` — total = collected + remaining on a mixed window
-  (paid, partly paid, upcoming unpaid, overpaid, refunded stay), VAT and non-VAT stays, empty window.
-- Client: the two Vitest files above.
+- Server: `finance-ht-collection.unit.test.js` (8 tests) — total = collected + remaining on a mixed window
+  (paid, partly paid, upcoming unpaid, overpaid, refunded stay), VAT and non-VAT stays, empty window, and the
+  dashboard hero payload (`ratio`, null on an empty window).
+- Client: `MonthlyRevenueChart.last-year-line.test.jsx` (4 tests: line style and order, hollow dots and gap,
+  dashed legend, no comparable month) and `FinanceHero.ht-collection.test.jsx` (6 tests: amounts and captions,
+  mention gone, window label, `showHt` false, empty window, payload without `htCollection`).
 - Manual: `/finance` at 390 / 900 / 1280 px, exercise and month windows, one logement selected; a
   dev base without last year (no line, notice shown).
 
