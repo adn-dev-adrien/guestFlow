@@ -579,6 +579,10 @@ The interactive mock-ups of the summary page are the reference.
 - [x] `e2e/specs/plugins/reconciliation-assisted-matching.spec.js` (one serial file, own Playwright project `bank-reconciliation`, after the others) — fiche → dialog → search « 12/03 » → tick two credits → « Rattacher »
       → ledger « Perçu le 20/03 »; 390 px run with the full-screen dialog.
 - [x] same file — counter filter on/off, « Tout confirmer », count matches.
+- [x] same file, 2026-12-11 — every date is read from today (stays ahead, due dates and credits a few days behind, the
+      searched credit months behind: rule 2 measures a credit against the due date, so only the gaps matter), and every
+      client name is the run's own (rule 2 finds a last name *inside* a counterparty, so a name another run left open could
+      contain these). The stay was literally 2026-12-10, refused as past from that day on (PR #1302's CI).
 
 ### Recette on the shadow (CSV export, never the real Qonto)
 - [x] Before / after on the 2026-10-22 copy: fiche dialog lists (plausible count per fiche, no fiche without its

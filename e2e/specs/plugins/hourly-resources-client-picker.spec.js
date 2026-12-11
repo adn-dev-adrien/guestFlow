@@ -23,9 +23,11 @@ const NAMES = {
   none: `Sansejour ${TAG}`,
 };
 
+let resourceId;
+
 test.beforeAll(async () => {
   const property = await createProperty({ name: `Gîte picker ${TAG}` });
-  await createHourlyResource({ name: `Bain picker ${TAG}`, propertyIds: [property.id] });
+  ({ id: resourceId } = await createHourlyResource({ name: `Bain picker ${TAG}`, propertyIds: [property.id] }));
   const stay = async (key, start, end) => {
     const [firstName, lastName] = NAMES[key].split(' ');
     const client = await createClient({ firstName, lastName });
@@ -42,16 +44,13 @@ test.beforeAll(async () => {
   await stay('onSite', -1, 2);
 });
 
+// The new session's fiche of this suite's own resource, today, opened by its address (specs/resources/outside-booking-fiche-page.md
+// rule 6) — the planning's « Nouvelle réservation » button opens this very URL. Going through the planning made the suite depend on a
+// click landing on a page still settling, and on whichever resource the planning shows first (another suite's, on a shared base).
 async function openPicker(page) {
-  await page.goto('/resource-planning');
-  // The page shows its empty state until the resources arrive; the first visit also builds the route.
-  const create = page.getByRole('button', { name: 'Nouvelle réservation' }).first();
-  await expect(create).toBeVisible({ timeout: 15_000 });
-  // The fiche is a lazily loaded route that asks the picker's list when it opens: the click is judged by that answer, not by a fixed wait for the field.
-  const pickerAnswered = page.waitForResponse((res) => /\/api\/clients\/picker/.test(res.url()));
-  await create.click();
-  await expect(page).toHaveURL(/\/passages\/nouveau/);
-  expect((await pickerAnswered).ok()).toBe(true);
+  const query = new URLSearchParams({ resource: String(resourceId), date: localDay(0), time: '11:00' });
+  await page.goto(`/passages/nouveau?${query}`);
+  await expect(page.getByRole('heading', { name: 'Nouvelle séance' })).toBeVisible({ timeout: 15_000 });
   // The session's fiche (specs/resources/outside-booking-fiche-page.md rule 2): with no client yet, the client card opens on the picker.
   const input = page.getByRole('combobox', { name: 'Rechercher un client' });
   await expect(input).toBeVisible({ timeout: 15_000 });
