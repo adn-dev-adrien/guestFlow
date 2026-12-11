@@ -128,8 +128,8 @@ test('rules 8, 9, 11 — the dashboard hero carries htCollection with its ratio,
   const { db, dashboard } = dashboardDb();
   const Y = THIS_YEAR - 1;
   const early = `${Y - 1}-06-01 10:00:00`;
-  insert(db, { startDate: `${Y}-03-10`, endDate: `${Y}-03-13`, depositAmount: 100, depositPaid: 1, balanceAmount: 300, balancePaid: 1, createdAt: early });
-  insert(db, { startDate: `${Y}-07-01`, endDate: `${Y}-07-05`, balanceAmount: 400, createdAt: early });
+  insert(db, { startDate: `${Y}-03-10`, endDate: `${Y}-03-13`, finalPrice: 400, depositAmount: 100, depositPaid: 1, balanceAmount: 300, balancePaid: 1, createdAt: early });
+  insert(db, { startDate: `${Y}-07-01`, endDate: `${Y}-07-05`, finalPrice: 400, balanceAmount: 400, createdAt: early });
   const hero = dashboard.getDashboard({ fiscalYear: Y }).data.hero;
   assert.equal(hero.htCollection.total, hero.revenueHt);
   identity(hero.htCollection);
