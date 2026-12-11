@@ -1,0 +1,1 @@
+- **The Studio's build id is the guest-app version, not the build time** (spec `guest-app-studio-subject-interface.md` rule 23). Two builds of the same sources now give the same plugin package, so a release no longer refuses an unchanged `guest-app` as « changed under the same version ». `guest-app` 1.24.3.

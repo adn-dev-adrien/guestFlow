@@ -3,6 +3,7 @@
 //
 // Two pages: `index.html` (the studio, GuestFlow « Maison ») and `preview.html` (the phone preview, the guest app's
 // own components and styles, isolated in an iframe so neither app's CSS reaches the other — rule 49).
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
@@ -20,7 +21,10 @@ const SHARED = ['react', 'react-dom', 'react-router', '@mui/material', '@mui/sys
 
 // Rule 23 — the id of this build: `index.html` and `preview.html` are built together, so they carry the same one; a preview frame whose id differs from the
 // message's reloads itself (the Studio and its frame must be one build, even when a cache served one of them stale).
-const BUILD_ID = process.env.STUDIO_BUILD_ID || Date.now().toString(36);
+// It is the plugin's version, never a clock: the same sources must build the same package, or the release refuses a
+// plugin whose package changed under an unchanged version (plugins-phase-4-registry rule 27).
+const BUILD_ID = process.env.STUDIO_BUILD_ID
+  || JSON.parse(readFileSync(new URL('../../manifest.json', import.meta.url), 'utf8')).version;
 
 export default defineConfig({
   base: '/studio/',

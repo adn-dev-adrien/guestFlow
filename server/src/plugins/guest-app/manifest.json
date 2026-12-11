@@ -1,7 +1,7 @@
 {
   "id": "guest-app",
   "name": "Application clients",
-  "version": "1.24.2",
+  "version": "1.24.3",
   "description": "L’application « Mon séjour » des clients : livret d’accueil, portail, Soliomap et boutique du séjour.",
   "icon": "door",
   "surfaces": [
@@ -23,6 +23,10 @@
   "guestflow": ">=3.10.0",
   "sdk": "^2.74.0",
   "changelog": {
+    "1.24.3": [
+      "Le Studio et son aperçu portent la version de l’application clients au lieu de l’heure de leur construction : deux constructions des mêmes sources donnent le même paquet.",
+      "Demande le SDK 2.74.0 de GuestFlow."
+    ],
     "1.24.2": [
       "Hors connexion : un appareil qui avait déjà ouvert son lien de séjour avant la mise à jour retrouve son accueil (carte « Venir au domaine » comprise) au lieu d’un « Pas de réseau ».",
       "Hors connexion, après « Retrouver mon séjour » d’un autre séjour : le lien du premier séjour demande « Réessayer » au lieu d’afficher l’accueil de l’autre.",
