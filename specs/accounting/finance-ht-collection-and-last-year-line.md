@@ -7,7 +7,7 @@
 | **Created** | 2026-12-11 |
 | **Author** | Adrien |
 | **Related PR** | (link once opened) |
-| **Mock-up** | `specs/accounting/finance-ht-collection-and-last-year-line-maquette.html` |
+| **Mock-up** | `docs/specs/2026-12-11-finance-ht-collection-and-last-year-line.html` |
 
 ---
 
@@ -16,7 +16,7 @@
 On « Suivi financier » (`client/src/pages/FinancePage.jsx`):
 
 - « Revenu par mois » (`MonthlyRevenueChart`) draws last year beside each month as a second, sand
-  column (specs/finance-dashboard-redesign.md rule 22). Two columns per month halve the width of
+  column (specs/accounting/finance-dashboard-redesign.md rule 22). Two columns per month halve the width of
   this year's column and make the chart hard to read.
 - The hero card (`FinanceHero`) gives the HT revenue only as a small « … € HT · » mention under the
   big figure. The tiles « Déjà payé » / « À encaisser » are TTC, and « À encaisser » spans every
@@ -42,7 +42,7 @@ the window's HT revenue split into « encaissé » and « reste à encaisser » 
 2. The sand columns are **removed**: last year appears once (choice 2). This year's stacked column
    (« Payé ou passé » + « À venir ») takes the freed width.
 3. The line uses the same values and the same comparability rule as today's `previous`
-   (rule 22 of specs/finance-dashboard-redesign.md): a month without a comparable previous value
+   (rule 22 of specs/accounting/finance-dashboard-redesign.md): a month without a comparable previous value
    is a **gap** in the line (no zero, no interpolation across it).
 4. No comparable month at all → no line, no legend entry, and the existing « Pas encore d'an
    dernier à comparer. » stays.
