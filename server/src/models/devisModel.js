@@ -1470,6 +1470,8 @@ function createModel(database) {
       tables.forEach((name) => database.prepare(`DELETE FROM "${name}" WHERE reservationId = ?`).run(numId));
       database.prepare("DELETE FROM reservations WHERE id = ? AND kind = 'devis'").run(numId);
       require('../utils/prepaidSources').releaseFor(numId, 'deleted');
+      // specs/site/promo-codes.md rule 9 — a promo code's held use goes back with the request nobody acted on.
+      require('../utils/promoCodes').release(`lodging:${numId}`, 'deleted');
       return { deleted: true, clientId: row.clientId, devisNumber: row.devisNumber };
     });
     return tx();
@@ -1526,6 +1528,8 @@ function createModel(database) {
     database.prepare("DELETE FROM reservations WHERE id = ? AND kind = 'devis'").run(Number(id));
     // SDK 2.33.0 — what a plugin's prepaid instrument held for this quote goes back to it.
     require('../utils/prepaidSources').releaseFor(Number(id), 'deleted');
+    // specs/site/promo-codes.md rule 9 — deleted or refused: the promo code's held use is given back.
+    require('../utils/promoCodes').release(`lodging:${Number(id)}`, 'deleted');
     return { ok: true, data: { success: true } };
   }
 
@@ -1727,6 +1731,9 @@ function createModel(database) {
       return reservationId;
     });
     const reservationId = tx();
+    // specs/site/promo-codes.md rule 9 — the quote became a stay: the promo code's held use becomes a confirmed one, now naming the reservation.
+    const stayNumber = hasReservationColumn('reservationNumber') ? (database.prepare('SELECT reservationNumber FROM reservations WHERE id = ?').get(reservationId) || {}).reservationNumber : null;
+    require('../utils/promoCodes').confirm(`lodging:${numId}`, { label: `Réservation ${stayNumber || reservationId}`, path: `/reservations/${reservationId}` });
     return { ok: true, data: { success: true, reservationId } };
   }
 

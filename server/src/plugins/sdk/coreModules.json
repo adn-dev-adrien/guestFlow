@@ -1294,7 +1294,10 @@
     "declaredTargets",
     "hold",
     "judge",
+    "projectionOf",
+    "refusalOf",
     "release",
-    "targets"
+    "targets",
+    "unavailable"
   ]
 }

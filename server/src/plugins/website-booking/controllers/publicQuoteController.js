@@ -30,6 +30,8 @@ const paymentProviders = sdk.coreModule('paymentProviders');
 const quotePostProcessors = sdk.coreModule('quotePostProcessors');
 const { ok, failT, langOf } = sdk.coreModule('publicHttp');
 const publicPrepaid = require('../publicPrepaid');
+const publicPromo = require('../publicPromo');
+const promoCodes = sdk.coreModule('promoCodes');
 const prepaidSources = sdk.coreModule('prepaidSources');
 const translationResolver = sdk.coreModule('translationResolver');
 const { isPerPersonCardOption } = sdk.coreModule('mealPortions');
@@ -193,6 +195,22 @@ async function quote(req, res) {
     engineQuote = buildEngineQuote({ ...v.value, cancellationInsurancePriceOverride: insurancePrice });
   }
 
+  // specs/site/promo-codes.md rules 5-8, 12 — a typed code is judged on this stay's discountable base and fills the stay's discount line; a refused code never fails the quote:
+  // the stay stays priced without it and the refusal travels in `promoRefusal`, for the field to say.
+  const promoInput = { ...v.value, ...(insurancePrice !== null ? { cancellationInsurancePriceOverride: insurancePrice } : {}) };
+  const judgedPromo = publicPromo.judge({
+    code: publicPromo.read(req.body), engineInput: promoInput, buildEngineQuote, visitor: req.visitor, lang,
+  });
+  if (judgedPromo.stayDiscount) {
+    const discounted = buildEngineQuote({ ...promoInput, stayDiscount: judgedPromo.stayDiscount });
+    if (!discounted.error && !discounted.stayDiscountError && discounted.stayDiscount) {
+      engineQuote = discounted;
+      judgedPromo.answer.discountCents = Math.round(Number(discounted.stayDiscount.amount) * 100);
+    } else {
+      judgedPromo.answer = promoCodes.unavailable(lang);
+    }
+  }
+
   const blocked = computeBlockedDates(v.value.propertyId, v.value.startDate, v.value.endDate);
   // A night no season prices is not for sale (specs/site/booking-drawer-friction.md rule 10), whatever the
   // engine's fallback rate would make of it (`unpricedNights`, fixed at the 2026-10-27 audit).
@@ -235,6 +253,9 @@ async function quote(req, res) {
     translate,
   });
   publicQuote.babyBeds = { available: babyBedsAvailable };
+  Object.assign(publicQuote, publicPromo.projection(judgedPromo));
+  // Rule 10 — the target kinds a code is active for: the page shows its « Code promo » field only while its own kind is among them.
+  publicQuote.promoCodeTargets = promoCodes.targets();
   if (prepaid) publicQuote.payment.prepaid = prepaid;
   // The means of payment a plugin lets the page offer beside the card, while it is live (the field the page shows).
   const kinds = prepaidSources.liveSources().map((source) => ({ kind: source.source, label: source.label }));

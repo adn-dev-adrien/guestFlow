@@ -88,6 +88,8 @@ function createDirectQuote({
       planningCardAsQuantity: true,
       // The insurance price a plugin sets (specs/plugins/plugins-phase-3b-neat.md rule 2) — absent on the first run.
       cancellationInsurancePriceOverride: input.cancellationInsurancePriceOverride,
+      // specs/site/promo-codes.md rule 12 — a judged promo code fills the stay discount line (`{ mode, value, label }`); absent for every other caller.
+      stayDiscount: input.stayDiscount,
     });
   }
 

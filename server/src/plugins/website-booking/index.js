@@ -121,6 +121,13 @@ function register(ctx) {
     },
   });
 
+  // specs/site/promo-codes.md rules 2, 12, 19 (SDK 2.77.0) — what a promo code may discount here: the stays, per property (read live: a new property is in the form by itself).
+  ctx.promoTarget({
+    kind: 'lodging',
+    label: 'Séjours',
+    items: () => sdk.coreModule('propertiesModel').list().map((property) => ({ id: Number(property.id), label: String(property.name || `Logement ${property.id}`) })),
+  });
+
   ctx.route('get', '/api/terms/online-booking', enforcement.get);
   ctx.route('put', '/api/terms/enforcement', enforcement.update);
 

@@ -8,6 +8,7 @@
  *   confirm(ref, subject?) / release(ref, reason)                   the held use of `ref` was converted, issued or paid / was refused, deleted or lapsed
  *   targets()                                                       → ['lodging', …] the target kinds with at least one active code (the public catalogue's `promoCodeTargets`)
  *   declaredTargets()                                               → [{ kind, label, items() }] what the live sellers declared (the code form)
+ *   unavailable(lang) / projectionOf(answer) / refusalOf(answer)    the words a seller answers its page with
  */
 
 const registry = require('../plugins/sdk/registry');
@@ -41,6 +42,19 @@ function targets() {
   return p.activeKinds().filter((kind) => declared.has(kind));
 }
 
+/** The refusal of a code typed while nobody judges the codes any more (a page left open after the plugin went off). */
+function unavailable(lang = 'fr') {
+  return {
+    ok: false, status: 422, code: 'PROMO_UNAVAILABLE', message: lang === 'en' ? 'This code is no longer available.' : 'Ce code n’est plus disponible.',
+  };
+}
+
+/** What a seller says of a typed code: `{ code, label, discountCents }` for the page's recap line, or null. */
+const projectionOf = (answer) => (answer && answer.ok ? { code: answer.code, label: answer.displayLabel, discountCents: answer.discountCents } : null);
+
+/** What a seller says of a refused code: `{ code, message }`, or null. */
+const refusalOf = (answer) => (answer && answer.ok === false ? { code: answer.code, message: answer.message } : null);
+
 module.exports = {
-  judge, hold, confirm, release, targets, declaredTargets,
+  judge, hold, confirm, release, targets, declaredTargets, unavailable, projectionOf, refusalOf,
 };

@@ -40,7 +40,9 @@ const { labels } = sdk.coreModule('publicLabels');
 const requestStore = require('../requestStore');
 const quoteMail = require('../quoteMail');
 const publicPrepaid = require('../publicPrepaid');
+const publicPromo = require('../publicPromo');
 const prepaidSources = sdk.coreModule('prepaidSources');
+const promoCodes = sdk.coreModule('promoCodes');
 
 // specs/site/public-request-abuse-and-grouping.md rule 7 — new quotes per e-mail address per 24 h.
 const NEW_DEVIS_PER_EMAIL_PER_DAY = 3;
@@ -99,7 +101,7 @@ function newDevisLastDay(email, now = Date.now()) {
  * What a request asks for, beyond who and when: two requests with the same fingerprint are the same
  * request (a double click, edge case of rule 13), and the second changes nothing.
  */
-function requestFingerprint(value, message, prepaid = null) {
+function requestFingerprint(value, message, prepaid = null, promoCode = null) {
   const lines = (list, key) => (list || []).map((l) => [Number(l[key]), Number(l.quantity || 1)]).sort((a, b) => a[0] - b[0]);
   return require('crypto').createHash('sha256').update(JSON.stringify({
     adults: value.adults, teens: value.teens, children: value.children, babies: value.babies, babyBeds: value.babyBeds,
@@ -107,6 +109,7 @@ function requestFingerprint(value, message, prepaid = null) {
     options: lines(value.options, 'optionId'), resources: lines(value.resources, 'resourceId'),
     message: String(message || '').trim(),
     prepaid: prepaid ? `${prepaid.kind}:${String(prepaid.code || '').replace(/[\s-]/g, '').toUpperCase()}` : null,
+    ...(promoCode ? { promo: String(promoCode).trim().toUpperCase() } : {}),
   })).digest('hex');
 }
 
@@ -266,13 +269,21 @@ function create(req, res) {
     return failT(res, req, 422, 'VALIDATION_FAILED', 'messageTooLong',
       [{ field: 'message', issue: `at most ${MAX_MESSAGE_LENGTH} characters` }]);
   }
-  const fingerprint = requestFingerprint(v.value, message, prepaidInput);
+  // specs/site/promo-codes.md rules 5-8 — the typed code judged on this stay, now (the authoritative judgement of the request, outside the transaction below: a refusal raised
+  // inside it would roll back the try the visitor's counter just took). The use itself is held inside it. A refused code refuses the request on the code only, nothing is created.
+  const promoCode = publicPromo.read(body);
+  const lang = langOf(req);
+  const promoJudged = publicPromo.judge({
+    code: promoCode, engineInput: v.value, buildEngineQuote, visitor, lang,
+  });
+  if (promoCode && !promoJudged.stayDiscount) return refusePromo(res, promoJudged.answer || promoCodes.unavailable(lang));
+  const fingerprint = requestFingerprint(v.value, message, prepaidInput, promoCode);
 
   // Rules 12-16 — the same stay as an open website quote updates that quote instead of creating one.
   const sameStay = findOpenSameStay(g.value.email, v.value);
   if (sameStay) {
     return updateSameStay(req, res, {
-      sameStay, value: v.value, guest: g.value, message, fingerprint, terms, visitor, prepaidInput,
+      sameStay, value: v.value, guest: g.value, message, fingerprint, terms, visitor, prepaidInput, promoCode, promoJudged,
     });
   }
   // Rule 7 — a per-address cap on NEW quotes; never shared with any other visitor (rule 8).
@@ -283,7 +294,6 @@ function create(req, res) {
   // The language the guest was actually reading when they asked (specs/site/site-english-version.md
   // rules 11-13). Two columns need it, not one: a guest email resolves from the CLIENT and the
   // quote PDF from the DEVIS, so setting one alone ships an English email with a French PDF.
-  const lang = langOf(req);
   const langWasStated = langStated(req);
   // Where the visitor came from (specs/site/site-traffic-analytics.md rules 15-17). Never a reason to
   // refuse: an invalid record is already reduced to `null` by its validator.
@@ -335,6 +345,7 @@ function create(req, res) {
       // The quote PDF reads this column and no other (utils/devisPdf.js), and it becomes the
       // reservation's language at conversion (devisModel.convertToReservation).
       pdfLanguage: lang,
+      ...stayDiscountFieldsOf(promoJudged),
     });
     // Throwing rolls the client creation back with it; the error is answered below.
     if (result.error) throw Object.assign(new Error(result.error), { devisError: result });
@@ -363,15 +374,19 @@ function create(req, res) {
     }
     requestStore.recordStay(devis.id, fingerprint, { createdClientId });
     const prepaid = prepaidInput ? holdPrepaid(devis.id, prepaidInput, visitor) : null;
-    return { devis, publicToken, prepaid };
+    const promo = promoJudged.stayDiscount ? holdPromo({
+      devis, client, code: promoCode, judged: promoJudged, propertyId: v.value.propertyId, visitor, lang,
+    }) : null;
+    return { devis, publicToken, prepaid, promo };
   });
 
   let persisted;
   try {
     // A hold and the quote are one transaction: two requests for the same code cannot both take its last cents.
-    persisted = prepaidInput ? persist.immediate() : persist();
+    persisted = prepaidInput || promoJudged.stayDiscount ? persist.immediate() : persist();
   } catch (e) {
     if (e.prepaidRefusal) return refusePrepaid(res, req, e.prepaidRefusal);
+    if (e.promoRefusal) return refusePromo(res, e.promoRefusal);
     if (e.devisError) {
       // Same reasoning as the engine above: the model's French wording is a diagnostic.
       return failT(res, req, e.devisError.status || 400, 'BOOKING_REQUEST_FAILED', 'quoteRefused',
@@ -379,7 +394,7 @@ function create(req, res) {
     }
     throw e;
   }
-  const { devis, publicToken, prepaid } = persisted;
+  const { devis, publicToken, prepaid, promo } = persisted;
   if (visitor.pluginVersion) settings.recordPluginVersion(visitor.pluginVersion);
 
   // Best-effort admin notification (specs/site/site-booking-notifications.md §3 rule 6). Fire-and-forget:
@@ -403,7 +418,43 @@ function create(req, res) {
     updated: false,
     requestedOn: String(devis.createdAt || '').slice(0, 10) || null,
     ...(prepaid ? { prepaid } : {}),
+    ...(promo ? { promo } : {}),
   }, 201);
+}
+
+/** The stay discount columns a judged code fills on the devis (rule 12): the code's label, a percentage as typed, an amount already capped at the base; none for a stay with no code. */
+function stayDiscountFieldsOf(judged) {
+  if (!judged.stayDiscount) return {};
+  return { stayDiscountMode: judged.stayDiscount.mode, stayDiscountValue: judged.stayDiscount.value, stayDiscountLabel: judged.stayDiscount.label };
+}
+
+/**
+ * Rule 9 — the code's use, held inside the request's transaction, re-judged there (two visitors cannot both take the last use, a window that closed since the quote refuses the
+ * request). A refusal rolls the whole request back. → the block the page shows.
+ */
+function holdPromo({
+  devis, client, code, judged, propertyId, visitor, lang,
+}) {
+  const answer = promoCodes.hold({
+    kind: publicPromo.KIND,
+    itemIds: [propertyId],
+    code,
+    baseCents: judged.baseCents,
+    ref: `lodging:${devis.id}`,
+    subject: {
+      label: `Devis ${devis.devisNumber || devis.id}`,
+      clientName: `${client.firstName || ''} ${client.lastName || ''}`.trim(),
+      path: `/reservations/new?mode=devis&devisId=${devis.id}`,
+    },
+    visitor,
+    lang,
+  });
+  if (!answer.ok) throw Object.assign(new Error(answer.code || 'PROMO_UNAVAILABLE'), { promoRefusal: answer.none ? promoCodes.unavailable(lang) : answer });
+  return promoCodes.projectionOf({ ...answer, discountCents: Math.round(Number(devis.stayDiscountAmount || 0) * 100) || answer.discountCents });
+}
+
+function refusePromo(res, answer) {
+  return fail(res, answer.status || 422, answer.code, answer.message, [{ field: 'promoCode', issue: answer.code, message: answer.message }]);
 }
 
 /**
@@ -439,11 +490,11 @@ function refusePrepaid(res, req, answer) {
  *   current token (rule 20): knowing a guest's e-mail and dates must never hand anyone their quote.
  */
 function updateSameStay(req, res, {
-  sameStay, value, guest, message, fingerprint, terms, visitor, prepaidInput,
+  sameStay, value, guest, message, fingerprint, terms, visitor, prepaidInput, promoCode, promoJudged,
 }) {
   const holdsToken = Boolean(sameStay.publicToken) && tokensMatch(sameStay.publicToken, req.body.publicToken);
   const respond = ({
-    updated, messageAdded = false, messageOnly = false, finalPrice = sameStay.finalPrice, prepaid = null,
+    updated, messageAdded = false, messageOnly = false, finalPrice = sameStay.finalPrice, prepaid = null, promo = null,
   }) => ok(res, {
     status: 'pending',
     propertyId: value.propertyId,
@@ -462,6 +513,7 @@ function updateSameStay(req, res, {
       finalPrice: Number(finalPrice || 0),
       currency: 'EUR',
       ...(prepaid ? { prepaid } : {}),
+      ...(promo ? { promo } : {}),
     } : {}),
   }, 201);
 
@@ -495,6 +547,8 @@ function updateSameStay(req, res, {
         selectedOptions: siteLines(value.propertyId, value.options),
         selectedResources: (value.resources || []).map((r) => ({ resourceId: r.resourceId, quantity: r.quantity })),
         planningCardAsQuantity: true,
+        // The untouched quote carries no discount of the operator's: it is the code's, replaced by the one typed now (or cleared).
+        ...(promoJudged.stayDiscount ? stayDiscountFieldsOf(promoJudged) : { stayDiscountMode: null, stayDiscountValue: null, stayDiscountLabel: null }),
       }, { note: appendsLeft ? note : '' });
     }
     if (result.error) throw Object.assign(new Error(result.error), { devisError: result });
@@ -514,16 +568,24 @@ function updateSameStay(req, res, {
     if (!messageOnly) {
       prepaidSources.releaseFor(sameStay.id, 'replaced');
       if (prepaidInput) prepaid = holdPrepaid(sameStay.id, prepaidInput, visitor);
+      promoCodes.release(`lodging:${sameStay.id}`, 'replaced');
+      if (promoJudged.stayDiscount) {
+        promo = holdPromo({
+          devis: result.data, client, code: promoCode, judged: promoJudged, propertyId: value.propertyId, visitor, lang: langOf(req),
+        });
+      }
     }
     return result.data;
   });
 
   let devis;
   let prepaid = null;
+  let promo = null;
   try {
-    devis = prepaidInput && !messageOnly ? persist.immediate() : persist();
+    devis = (prepaidInput || promoCode || promoJudged.stayDiscount) && !messageOnly ? persist.immediate() : persist();
   } catch (e) {
     if (e.prepaidRefusal) return refusePrepaid(res, req, e.prepaidRefusal);
+    if (e.promoRefusal) return refusePromo(res, e.promoRefusal);
     if (e.devisError) {
       return failT(res, req, e.devisError.status || 400, 'BOOKING_REQUEST_FAILED', 'quoteRefused',
         [{ field: 'devis', issue: String(e.devisError.error || '') }]);
@@ -546,7 +608,9 @@ function updateSameStay(req, res, {
   // « message ajouté » would be true. `messageAdded: false` still marks the answer message-only, so the
   // drawer never pays it (rule 27).
   if (messageOnly) return respond({ updated: !messageDropped, messageAdded: !messageDropped, messageOnly: true });
-  return respond({ updated: true, finalPrice: devis && devis.finalPrice, prepaid });
+  return respond({
+    updated: true, finalPrice: devis && devis.finalPrice, prepaid, promo,
+  });
 }
 
 /**
