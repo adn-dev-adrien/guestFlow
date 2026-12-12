@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plateformes par mois — nuits et montants, comparés à l'exercice précédent</title>
+<style>
+/* GuestFlow « Maison » tokens: paper, fir, honey, sand; platform colours from constants/platforms.js */
+:root{color-scheme:light;--bg:#F8F5EF;--paper:#fff;--ink:#27251F;--muted:#6E6A5E;--fir:#2F5D46;--honey:#B07F2E;--sand:#D9CFBA;--edge:#8E8470;--grid:#EFEBE3;--div:#E4DED2;--err:#A8433A;--soft:#EAF1EC;--up:#3E7D54;--down:#A8433A;--upsoft:#E6F0E9;--downsoft:#F6E7E5}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Inter","Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Iowan Old Style",Charter,Georgia,serif;font-weight:600;line-height:1.2;margin:0}
+h1{font-size:clamp(26px,3.6vw,38px);letter-spacing:-.015em;text-wrap:balance}
+h2{font-size:1.15rem}
+.wrap{max-width:1240px;margin:0 auto;padding:24px max(4vw,16px) 64px}
+.lede{max-width:72ch;color:var(--muted);margin:.6rem 0 1.4rem}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px;margin-bottom:28px}
+.fact{background:var(--paper);border:1px solid var(--div);border-radius:14px;padding:14px 16px;font-size:14.5px}
+.fact b{display:block;font-size:13px;color:var(--fir);margin-bottom:2px}
+.main{display:grid;grid-template-columns:minmax(0,1fr) 370px;gap:24px;align-items:start}
+@media(max-width:1040px){.main{grid-template-columns:minmax(0,1fr)}}
+.stage{display:flex;flex-direction:column;gap:16px;margin-inline:auto;width:100%;transition:max-width .25s cubic-bezier(.2,0,0,1)}
+.stage.phone{max-width:390px}
+@media(prefers-reduced-motion:reduce){.stage{transition:none}}
+.devbar{display:flex;justify-content:flex-end}
+.pagebar{background:var(--paper);border:1px solid var(--div);border-radius:14px;padding:10px 14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.pagebar h2{font-size:1.25rem;margin-right:auto}
+.stage.phone .pagebar h2{width:100%}
+select{font:inherit;font-size:15px;min-height:44px;padding:0 10px;border:1px solid var(--div);border-radius:10px;background:var(--paper);color:var(--ink)}
+.stage.phone select,.stage.phone .pagebar .seg{flex:1 1 100%}
+.stage.phone .pagebar .seg button{flex:1}
+.seg{display:inline-flex;border:1px solid var(--div);border-radius:10px;overflow:hidden;background:var(--paper)}
+.seg button{font:inherit;font-size:13.5px;border:0;background:none;padding:0 14px;min-height:40px;cursor:pointer;color:var(--muted)}
+.seg button[aria-pressed=true]{background:var(--fir);color:#fff;font-weight:600}
+.seg button:focus-visible,.opt:focus-within,.btn:focus-visible,input:focus-visible,select:focus-visible,td button:focus-visible,.mcard button:focus-visible{outline:2px solid var(--fir);outline-offset:2px}
+.panel{background:var(--paper);border:1px solid var(--div);border-radius:14px;padding:16px 18px;box-shadow:0 1px 2px rgba(39,37,31,.04)}
+.plabel{font-weight:600;font-size:.74rem;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px}
+.kpi{background:var(--paper);border-radius:14px;padding:12px 14px;box-shadow:0 3px 16px rgba(60,54,36,.09)}
+.kpi .l{font-weight:600;font-size:.72rem;color:var(--muted)}
+.kpi b{display:block;font-size:1.45rem;font-variant-numeric:tabular-nums;white-space:nowrap;margin:2px 0}
+.kpi small{font-size:12.5px;color:var(--muted)}
+.badge{display:inline-block;border-radius:99px;padding:0 8px;font-size:12px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.badge.up{background:var(--upsoft);color:var(--up)}.badge.down{background:var(--downsoft);color:var(--down)}.badge.stable{background:var(--grid);color:var(--muted)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);margin:0 0 6px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.legend i.dash{width:18px;height:0;border-top:2px dashed var(--edge);border-radius:0;vertical-align:3px}
+.fig{position:relative;height:250px}
+.fig svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.multi{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:14px}
+.multi .fig{height:130px}
+.multi h3{font:600 13.5px/1.3 -apple-system,BlinkMacSystemFont,"Inter",sans-serif;margin-bottom:4px;display:flex;gap:6px;align-items:center}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:#fff;border-radius:6px;padding:6px 10px;font-size:12px;line-height:1.6;white-space:nowrap;font-variant-numeric:tabular-nums;display:none;z-index:3}
+.note{font-size:12.5px;color:var(--muted);margin-top:6px}
+.notice{font-size:13px;color:#31556E;background:#E7EEF3;border-radius:10px;padding:8px 12px;margin-top:8px}
+.tablewrap{overflow-x:auto;border:1px solid var(--div);border-radius:12px}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{padding:7px 10px;border-bottom:1px solid var(--div);white-space:nowrap}
+th{font-weight:600;color:var(--muted);font-size:12.5px;text-align:right;background:#FBFAF7}
+th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:var(--paper)}
+th:first-child{background:#FBFAF7}
+td{text-align:right;font-variant-numeric:tabular-nums}
+tr.tot td{font-weight:700;background:#FBFAF7}
+tr.tot td:first-child{background:#FBFAF7}
+td.colTot{font-weight:700}
+td.prev{color:var(--muted)}
+td.future td{color:var(--muted)}
+td button{font:inherit;border:0;background:none;padding:4px 6px;margin:-4px -6px;border-radius:6px;cursor:pointer;color:inherit;min-width:44px;text-align:right}
+td button:hover{background:var(--soft)}
+td button[aria-pressed=true]{background:var(--fir);color:#fff}
+td .sub{display:block;font-size:11.5px;color:var(--muted);font-weight:400}
+td button[aria-pressed=true] .sub{color:#E6EFE9}
+.chipdot{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:6px;vertical-align:0}
+.cards{display:flex;flex-direction:column;gap:10px}
+.mcard{border:1px solid var(--div);border-radius:12px;padding:10px 12px}
+.mcard header{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-weight:600;margin-bottom:4px}
+.mcard header span{font-variant-numeric:tabular-nums}
+.mcard button{display:flex;width:100%;justify-content:space-between;gap:8px;align-items:center;font:inherit;font-size:14px;border:0;background:none;min-height:44px;padding:0 4px;border-radius:8px;cursor:pointer;color:inherit;text-align:left}
+.mcard button:hover{background:var(--soft)}
+.mcard button[aria-pressed=true]{background:var(--soft)}
+.mcard .fig2{font-variant-numeric:tabular-nums;text-align:right}
+.mcard .fig2 small{display:block;color:var(--muted);font-size:11.5px}
+.detail{margin-top:12px;border:1px solid var(--div);border-radius:12px;padding:12px 14px;background:#FBFAF7;font-size:14px}
+.detail h3{font-size:1rem;margin-bottom:6px}
+.detail table{font-size:13.5px}
+.detail td:first-child,.detail th:first-child{background:transparent;position:static}
+.sim{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px;align-items:end;font-size:13.5px}
+.sim label{display:flex;flex-direction:column;gap:4px;color:var(--muted)}
+.sim input{font:inherit;font-size:16px;min-height:44px;padding:0 10px;border:1px solid var(--div);border-radius:10px;background:var(--paper);color:var(--ink)}
+.sim input[aria-invalid=true],.sim select[aria-invalid=true]{border-color:var(--err)}
+.btn{font:inherit;font-size:14px;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--div);background:var(--paper);cursor:pointer;color:var(--ink)}
+.btn.primary{background:var(--fir);border-color:var(--fir);color:#fff}
+.err{color:var(--err);font-size:13px;min-height:1.2em;margin-top:6px}
+.split{font-size:13.5px;margin-top:6px}
+.split li{font-variant-numeric:tabular-nums}
+.empty{text-align:center;color:var(--muted);padding:28px 12px}
+aside{position:sticky;top:16px;display:flex;flex-direction:column;gap:14px}
+@media(max-width:1040px){aside{position:static}}
+@media(max-width:700px){.devbar{display:none}.tojump{display:block!important}}
+.tojump{display:none;margin:0 0 16px;font-size:14px;color:var(--fir);font-weight:600}
+fieldset{border:1px solid var(--div);border-radius:14px;background:var(--paper);padding:14px 16px;margin:0}
+legend{font-weight:600;font-size:14.5px;padding:0 4px}
+.opt{display:flex;gap:10px;align-items:flex-start;padding:8px 6px;border-radius:10px;cursor:pointer;font-size:14px}
+.opt:hover{background:var(--bg)}
+.opt input{margin-top:4px;accent-color:var(--fir);width:18px;height:18px;flex:none}
+.opt small{display:block;color:var(--muted);font-size:12.5px}
+.rec{color:var(--fir);font-weight:600}
+textarea{width:100%;font:13px/1.5 ui-monospace,Menlo,monospace;border:1px solid var(--div);border-radius:10px;padding:10px;min-height:170px;resize:vertical;background:var(--paper);color:var(--ink)}
+.copyrow{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--fir);margin-top:8px}
+.out ul{margin:.4rem 0 .6rem;padding-left:1.1rem;font-size:14px}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Plateformes par mois : nuits vendues et montant, exercice par exercice</h1>
+  <p class="lede">Une nouvelle page sous « Suivi financier ». Elle reprend vos quatre choix (nuit rattachée au mois où on dort, net avec brut et commission au détail, exercice comptable, page à part). Les maquettes suivent vos réponses à droite ; les chiffres sont des exemples. Aujourd'hui = 12 décembre 2026, exercice d'octobre à septembre.</p>
+
+  <div class="facts">
+    <div class="fact"><b>Constat</b>La tuile « Canaux » et « Profil des séjours » donnent chaque plateforme en un seul total sur la période. Impossible de voir qu'Airbnb pèse en juillet mais pas en octobre, ni si c'est mieux qu'il y a un an.</div>
+    <div class="fact"><b>Ce qu'on propose</b>Page « Plateformes par mois » : sélecteur d'exercice (passés compris) et de logement, bascule Nuits / Montant, un graphique et un tableau mois × plateforme, comparés à l'exercice précédent. Tout est calculé par le serveur.</div>
+    <div class="fact"><b>Ce qu'on ne fait pas</b>Ni rythme des ventes (date de réservation), ni bain nordique ou bons cadeaux, ni export CSV. Le montant d'un séjour à cheval sur deux mois est réparti au prorata des nuits, au centime.</div>
+    <div class="fact"><b>Risque</b>Faible : lecture seule, aucune donnée modifiée. Limite : l'historique commence en 2026, donc peu de mois comparables avant 2027 — la page le dit au lieu d'afficher des zéros.</div>
+  </div>
+
+  <a class="tojump" href="#choix">↓ Aller aux 6 questions</a>
+  <div class="main">
+    <div class="stage" id="stage">
+      <div class="devbar"><span class="seg" role="group" aria-label="Largeur d'écran"><button data-k="phone" data-v="0" aria-pressed="true">Ordinateur</button><button data-k="phone" data-v="1" aria-pressed="false">Téléphone</button></span></div>
+
+      <div class="pagebar">
+        <h2>Plateformes par mois</h2>
+        <select id="ex" aria-label="Exercice"></select>
+        <select id="cmp" aria-label="Comparer à" class="hidden"></select>
+        <select id="lg" aria-label="Logement"><option value="all">Tous les logements</option><option value="gite">Le gîte</option><option value="estiva">L'Estiva</option></select>
+        <span class="seg" role="group" aria-label="Mesure"><button data-k="measure" data-v="nights" aria-pressed="true">Nuits</button><button data-k="measure" data-v="net" aria-pressed="false">Montant</button></span>
+      </div>
+      <div class="err" id="cmpErr" role="alert"></div>
+
+      <div class="kpis" id="kpis"></div>
+
+      <section class="panel" id="chartPanel">
+        <div class="plabel"><span>Par mois</span><span id="chartUnit" style="text-transform:none;letter-spacing:0;font-weight:500"></span></div>
+        <div class="legend" id="legend"></div>
+        <div id="chartHost"></div>
+        <div id="noticeChart"></div>
+      </section>
+
+      <section class="panel">
+        <div class="plabel"><span>Détail par plateforme</span></div>
+        <div id="tableHost"></div>
+        <div id="detail"></div>
+        <div class="note" id="caption"></div>
+      </section>
+
+      <section class="panel">
+        <div class="plabel"><span>Essayer : ajouter un séjour</span></div>
+        <form class="sim" id="sim" novalidate>
+          <label>Plateforme<select id="sPf"></select></label>
+          <label>Arrivée<input id="sFrom" type="date" value="2027-07-30"></label>
+          <label>Départ<input id="sTo" type="date" value="2027-08-03"></label>
+          <label>Montant net (€)<input id="sAmt" inputmode="decimal" value="1000"></label>
+          <button class="btn primary" type="submit">Ajouter</button>
+          <button class="btn" type="button" id="sReset">Revenir à l'exemple</button>
+        </form>
+        <div class="err" id="sErr" role="alert"></div>
+        <div class="split" id="sSplit" aria-live="polite"></div>
+      </section>
+    </div>
+
+    <aside id="choix">
+      <fieldset><legend>1. Forme du graphique</legend>
+        <label class="opt"><input type="radio" name="q1" value="stack" checked><span><span class="rec">Colonnes empilées par plateforme + exercice précédent en pointillé (recommandé)</span><small>La part de chaque plateforme et le total du mois d'un coup d'œil ; même grammaire que « Revenu par mois ».</small></span></label>
+        <label class="opt"><input type="radio" name="q1" value="multi"><span>Un petit graphique par plateforme<small>Chaque plateforme contre elle-même l'an dernier ; on perd le total du mois.</small></span></label>
+        <label class="opt"><input type="radio" name="q1" value="none"><span>Pas de graphique, le tableau seul<small>Plus court, mais la saisonnalité ne se voit plus.</small></span></label>
+      </fieldset>
+      <fieldset><legend>2. Sens du tableau</legend>
+        <label class="opt"><input type="radio" name="q2" value="months" checked><span><span class="rec">Mois en lignes, plateformes en colonnes (recommandé)</span><small>Se lit dans le sens du temps ; sur téléphone, une carte par mois.</small></span></label>
+        <label class="opt"><input type="radio" name="q2" value="platforms"><span>Plateformes en lignes, mois en colonnes<small>Comme un tableur ; 12 colonnes, défilement horizontal sur ordinateur, une carte par plateforme sur téléphone.</small></span></label>
+      </fieldset>
+      <fieldset><legend>3. Vos ventes directes</legend>
+        <label class="opt"><input type="radio" name="q3" value="one" checked><span><span class="rec">Une ligne « Direct » (recommandé)</span><small>Site web + saisie à la main + plateformes « comptées comme vente directe », comme « Profil des séjours ».</small></span></label>
+        <label class="opt"><input type="radio" name="q3" value="split"><span>« Site web » et « Direct (saisie) » séparés<small>Comme la tuile « Canaux » ; montre ce que le site apporte seul.</small></span></label>
+      </fieldset>
+      <fieldset><legend>4. Exercice comparé</legend>
+        <label class="opt"><input type="radio" name="q4" value="prev" checked><span><span class="rec">Toujours l'exercice précédent (recommandé)</span><small>Un seul sélecteur : on choisit l'exercice affiché, il se compare au précédent.</small></span></label>
+        <label class="opt"><input type="radio" name="q4" value="free"><span>Un second sélecteur « Comparer à »<small>N'importe quel exercice antérieur ; un exercice égal ou postérieur est refusé.</small></span></label>
+      </fieldset>
+      <fieldset><legend>5. Taxe de séjour dans le montant</legend>
+        <label class="opt"><input type="radio" name="q5" value="excl" checked><span><span class="rec">Hors taxe de séjour (recommandé)</span><small>Airbnb la collecte lui-même : avec la taxe, les autres plateformes paraîtraient plus rentables qu'elles ne le sont.</small></span></label>
+        <label class="opt"><input type="radio" name="q5" value="incl"><span>Taxe comprise, comme la Vue générale<small>Le total de l'exercice égale celui de la Vue générale, à la répartition par mois près.</small></span></label>
+      </fieldset>
+      <fieldset><legend>6. Mois pas encore terminé</legend>
+        <label class="opt"><input type="radio" name="q6" value="asof" checked><span><span class="rec">Comparé à l'an dernier à la même date (recommandé)</span><small>Juillet 2027 réservé aujourd'hui face à juillet 2026 tel qu'il était réservé le 12/12/2025. Règle déjà utilisée par la Vue générale.</small></span></label>
+        <label class="opt"><input type="radio" name="q6" value="final"><span>Comparé au chiffre final de l'an dernier<small>Montre ce qu'il reste à vendre, mais tous les mois à venir paraissent en forte baisse.</small></span></label>
+      </fieldset>
+      <div class="panel out">
+        <h2>Résumé des choix</h2>
+        <ul id="sumList"></ul>
+        <textarea id="sumText" readonly aria-label="Résumé à copier"></textarea>
+        <div class="copyrow"><button class="btn primary" id="copy" type="button">Copier</button><span id="copied" aria-live="polite"></span></div>
+      </div>
+    </aside>
+  </div>
+</div>
+<script>
+const $ = (id) => document.getElementById(id);
+const TODAY = '2026-12-12';
+const EXERCISES = [
+  { key: 2027, label: 'Exercice 2026-2027', start: [2026, 10] },
+  { key: 2026, label: 'Exercice 2025-2026', start: [2025, 10] },
+  { key: 2025, label: 'Exercice 2024-2025', start: [2024, 10] },
+];
+const COVERAGE = '2024-10';
+const CH = {
+  airbnb: { label: 'Airbnb', color: '#C93848', rate: 0.155, tax: 0 },
+  booking: { label: 'Booking.com', color: '#1B3F8B', rate: 0.17, tax: 0.045 },
+  gdf: { label: 'Gîtes de France', color: '#E0B520', rate: 0.12, tax: 0.045 },
+  site: { label: 'Site web', color: '#2F5D46', rate: 0, tax: 0.045 },
+  saisie: { label: 'Direct (saisie)', color: '#7FA58C', rate: 0, tax: 0.045 },
+};
+const MONTH_LONG = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+const MONTH_SHORT = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+const SEASON = [0.35, 0.3, 0.4, 0.55, 0.65, 0.8, 1, 1, 0.7, 0.5, 0.3, 0.55];
+const MIX = { airbnb: [0.3, 0.45], booking: [0.25, 0.2], gdf: [0.2, 0.1], site: [0.15, 0.15], saisie: [0.1, 0.1] };
+const LOGE = { gite: { cap: 31, price: 148 }, estiva: { cap: 31, price: 112 } };
+const GROWTH = { 2025: 0.78, 2026: 0.92, 2027: 1.04 };
+
+let seed = 7;
+const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+const ymOf = (y, m) => y + '-' + String(m).padStart(2, '0');
+function monthsOfExercise(key) {
+  const ex = EXERCISES.find((e) => e.key === key) || { start: [key - 1, 10] };
+  const out = []; let [y, m] = ex.start;
+  for (let i = 0; i < 12; i++) { out.push({ ym: ymOf(y, m), y, m }); m++; if (m > 12) { m = 1; y++; } }
+  return out;
+}
+// Base data: final figures, and the share already booked one year before each month (for the « à date » reading).
+const BASE = {}; // BASE[ym][logement][channel] = { nights, net }
+[2025, 2026, 2027, 2028].forEach((k) => monthsOfExercise(k).forEach(({ ym, m }) => {
+  BASE[ym] = {};
+  Object.keys(LOGE).forEach((lg) => {
+    BASE[ym][lg] = {};
+    const total = Math.round(LOGE[lg].cap * SEASON[m - 1] * (GROWTH[k] || 1) * (0.85 + rnd() * 0.25));
+    Object.keys(CH).forEach((c) => {
+      const share = MIX[c][lg === 'gite' ? 0 : 1] * (0.75 + rnd() * 0.5) * (c === 'site' ? (k - 2024) * 0.6 : 1);
+      const nights = Math.max(0, Math.round(total * share));
+      const price = LOGE[lg].price * (0.8 + SEASON[m - 1] * 0.4) * (1 - CH[c].rate);
+      BASE[ym][lg][c] = { nights, net: Math.round(nights * price * 100) };
+    });
+  });
+}));
+const monthIndex = (ym) => { const [y, m] = ym.split('-').map(Number); return y * 12 + m; };
+const TODAY_IDX = monthIndex(TODAY.slice(0, 7));
+// Share of a month already on the books N months ahead (pace curve).
+const bookedShare = (ahead) => (ahead <= 0 ? 1 : Math.max(0.12, 1 - ahead * 0.085));
+
+let ADDED = [];
+const state = { phone: window.matchMedia('(max-width:700px)').matches ? '1' : '0', measure: 'nights', ex: 2027, cmp: 2026, lg: 'all', q1: 'stack', q2: 'months', q3: 'one', q4: 'prev', q5: 'excl', q6: 'asof', sel: null };
+
+function chanKeys() { return state.q3 === 'one' ? ['airbnb', 'booking', 'gdf', 'direct'] : ['airbnb', 'booking', 'gdf', 'site', 'saisie']; }
+function chanInfo(k) { return k === 'direct' ? { label: 'Direct', color: '#2F5D46' } : CH[k]; }
+function srcKeys(k) { return k === 'direct' ? ['site', 'saisie'] : [k]; }
+function rate(c) { return CH[c].rate; }
+
+// One cell: nights + net/gross/commission in cents, for a month, as read now or as it stood one year earlier.
+function cell(ym, k, asOfShift) {
+  const lgs = state.lg === 'all' ? Object.keys(LOGE) : [state.lg];
+  let nights = 0, net = 0, gross = 0;
+  const idx = monthIndex(ym);
+  if (idx < monthIndex(COVERAGE)) return null;
+  // current exercise: months ahead are only partly booked today
+  const aheadNow = idx - TODAY_IDX;
+  srcKeys(k).forEach((c) => lgs.forEach((lg) => {
+    const b = BASE[ym] && BASE[ym][lg] && BASE[ym][lg][c]; if (!b) return;
+    let f = bookedShare(aheadNow);
+    if (asOfShift) f = bookedShare(aheadNow); // same distance ahead, one year earlier
+    const n = Math.round(b.nights * f);
+    let v = Math.round(b.net * f);
+    if (state.q5 === 'incl') v = Math.round(v * (1 + CH[c].tax));
+    nights += n; net += v; gross += Math.round(v / (1 - rate(c)));
+  }));
+  ADDED.forEach((a) => {
+    if (!srcKeys(k).includes(a.ch) || (state.lg !== 'all' && state.lg !== a.lg)) return;
+    const p = a.parts.find((x) => x.ym === ym); if (!p || asOfShift !== undefined) return;
+    nights += p.nights; net += p.cents; gross += Math.round(p.cents / (1 - rate(a.ch)));
+  });
+  return { nights, net, gross, commission: gross - net };
+}
+function prevCell(ym, k) {
+  const [y, m] = ym.split('-').map(Number);
+  const shift = state.q4 === 'free' ? state.ex - state.cmp : 1;
+  const pym = ymOf(y - shift, m);
+  if (monthIndex(pym) < monthIndex(COVERAGE)) return null;
+  const over = monthIndex(ym) < TODAY_IDX;
+  if (over || state.q6 === 'final' || shift !== 1) {
+    // final figure of last year
+    const lgs = state.lg === 'all' ? Object.keys(LOGE) : [state.lg];
+    let nights = 0, net = 0, gross = 0;
+    srcKeys(k).forEach((c) => lgs.forEach((lg) => {
+      const b = BASE[pym] && BASE[pym][lg] && BASE[pym][lg][c]; if (!b) return;
+      let v = b.net; if (state.q5 === 'incl') v = Math.round(v * (1 + CH[c].tax));
+      nights += b.nights; net += v; gross += Math.round(v / (1 - rate(c)));
+    }));
+    return { nights, net, gross, commission: gross - net };
+  }
+  // as it stood one year ago: same distance ahead
+  const ahead = monthIndex(ym) - TODAY_IDX;
+  const lgs = state.lg === 'all' ? Object.keys(LOGE) : [state.lg];
+  let nights = 0, net = 0, gross = 0;
+  srcKeys(k).forEach((c) => lgs.forEach((lg) => {
+    const b = BASE[pym] && BASE[pym][lg] && BASE[pym][lg][c]; if (!b) return;
+    const f = bookedShare(ahead) * (0.9 + ((monthIndex(pym) * 7 + c.length) % 5) * 0.04);
+    let v = Math.round(b.net * f); if (state.q5 === 'incl') v = Math.round(v * (1 + CH[c].tax));
+    nights += Math.round(b.nights * f); net += v; gross += Math.round(v / (1 - rate(c)));
+  }));
+  return { nights, net, gross, commission: gross - net };
+}
+const sum = (cells) => cells.reduce((a, c) => (c ? { nights: a.nights + c.nights, net: a.net + c.net, gross: a.gross + c.gross, commission: a.commission + c.commission } : a), { nights: 0, net: 0, gross: 0, commission: 0 });
+
+function model() {
+  const months = monthsOfExercise(state.ex).map(({ ym, y, m }) => {
+    const cells = {}; const prev = {};
+    chanKeys().forEach((k) => { cells[k] = cell(ym, k); prev[k] = prevCell(ym, k); });
+    const comparable = Object.values(prev).some((p) => p !== null);
+    return { ym, y, m, label: MONTH_LONG[m - 1] + ' ' + y, short: MONTH_SHORT[m - 1], cells, prev, comparable, over: monthIndex(ym) < TODAY_IDX,
+      total: sum(Object.values(cells)), prevTotal: comparable ? sum(Object.values(prev)) : null };
+  });
+  const totals = {}; const prevTotals = {};
+  chanKeys().forEach((k) => {
+    totals[k] = sum(months.map((mo) => mo.cells[k]));
+    const comp = months.filter((mo) => mo.prev[k] !== null);
+    prevTotals[k] = comp.length ? sum(comp.map((mo) => mo.prev[k])) : null;
+  });
+  const all = sum(months.map((mo) => mo.total));
+  const comp = months.filter((mo) => mo.comparable);
+  const prevAll = comp.length ? sum(comp.map((mo) => mo.prevTotal)) : null;
+  const curComp = comp.length ? sum(comp.map((mo) => mo.total)) : null;
+  let keys = chanKeys().filter((k) => totals[k].nights > 0 || (prevTotals[k] && prevTotals[k].nights > 0));
+  keys.sort((a, b) => totals[b].net - totals[a].net || totals[b].nights - totals[a].nights);
+  return { months, totals, prevTotals, all, prevAll, curComp, keys, comparable: comp.length > 0, compCount: comp.length };
+}
+
+const nf = new Intl.NumberFormat('fr-FR');
+const eur = (cents) => new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(cents / 100);
+const eurExact = (cents) => new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' }).format(cents / 100);
+const fmt = (c) => (c == null ? '—' : state.measure === 'nights' ? nf.format(c.nights) : eur(c.net));
+const val = (c) => (c == null ? null : state.measure === 'nights' ? c.nights : c.net);
+function badge(cur, prev, key) {
+  const k = key || state.measure;
+  if (!cur || !prev || !prev[k]) return '<span class="badge stable">— vs N-1</span>';
+  const ch = Math.round(((cur[k] - prev[k]) / Math.abs(prev[k])) * 1000) / 10;
+  const t = Math.abs(ch) < 1 ? 'stable' : ch > 0 ? 'up' : 'down';
+  const arrow = t === 'up' ? '↑' : t === 'down' ? '↓' : '→';
+  return '<span class="badge ' + t + '">' + arrow + ' ' + (ch > 0 ? '+' : '') + nf.format(ch) + ' %</span>';
+}
+const exLabel = (k) => (EXERCISES.find((e) => e.key === k) || { label: 'Exercice ' + (k - 1) + '-' + k }).label;
+const prevKey = () => (state.q4 === 'free' ? state.cmp : state.ex - 1);
+const prevShort = () => { const k = prevKey(); return (k - 1) + '-' + String(k).slice(2); };
+const curShort = () => (state.ex - 1) + '-' + String(state.ex).slice(2);
+
+function renderSelectors() {
+  $('ex').innerHTML = EXERCISES.map((e) => '<option value="' + e.key + '"' + (e.key === state.ex ? ' selected' : '') + '>' + e.label + (e.key === 2027 ? ' (en cours)' : '') + '</option>').join('');
+  const cmpOpts = [...EXERCISES, { key: 2024, label: 'Exercice 2023-2024' }];
+  $('cmp').innerHTML = cmpOpts.map((e) => '<option value="' + e.key + '"' + (e.key === state.cmp ? ' selected' : '') + '>Comparer à ' + e.label.replace('Exercice ', '') + '</option>').join('');
+  $('cmp').classList.toggle('hidden', state.q4 !== 'free');
+  $('lg').value = state.lg;
+}
+
+function renderKpis(M) {
+  const nightsBadge = M.comparable ? badge(M.curComp, M.prevAll, 'nights') : '';
+  const netBadge = M.comparable ? badge(M.curComp, M.prevAll, 'net') : '';
+  const lead = M.keys[0] ? chanInfo(M.keys[0]).label : '—';
+  const leadShare = M.keys[0] && M.all.nights ? Math.round((M.totals[M.keys[0]].nights / M.all.nights) * 100) : 0;
+  $('kpis').innerHTML =
+    '<div class="kpi"><div class="l">Nuits vendues</div><b>' + nf.format(M.all.nights) + '</b><small>' + nightsBadge + '</small></div>' +
+    '<div class="kpi"><div class="l">Montant net</div><b>' + eur(M.all.net) + '</b><small>' + netBadge + '</small></div>' +
+    '<div class="kpi"><div class="l">En tête</div><b>' + lead + '</b><small>' + leadShare + ' % des nuits</small></div>';
+}
+
+function renderLegend(M) {
+  const items = state.q1 === 'stack' ? M.keys.map((k) => '<span><i style="background:' + chanInfo(k).color + '"></i>' + chanInfo(k).label + '</span>') : [];
+  items.push('<span><i class="dash"></i>' + exLabel(prevKey()) + '</span>');
+  if (state.ex === 2027) items.push('<span><i style="background:repeating-linear-gradient(45deg,#ccc 0 2px,#fff 2px 4px)"></i>À venir (déjà réservé)</span>');
+  $('legend').innerHTML = items.join('');
+  $('chartUnit').textContent = state.measure === 'nights' ? 'nuits' : 'montant net';
+}
+
+function axisMax(v) { if (v <= 0) return 1; const p = Math.pow(10, Math.floor(Math.log10(v))); const n = v / p; return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10) * p; }
+
+function drawStack(svg, M, opts) {
+  const W = svg.clientWidth || 600, H = svg.clientHeight || 250;
+  const L = opts.small ? 34 : 48, R = 8, T = 10, B = 24;
+  const keys = opts.keys;
+  const tot = (mo) => keys.reduce((a, k) => a + (val(mo.cells[k]) || 0), 0);
+  const ptot = (mo) => (keys.some((k) => mo.prev[k] !== null) ? keys.reduce((a, k) => a + (val(mo.prev[k]) || 0), 0) : null);
+  const max = axisMax(Math.max(1, ...M.months.map((mo) => Math.max(tot(mo), ptot(mo) || 0))));
+  const step = (W - L - R) / 12, bw = Math.min(opts.small ? 14 : 30, step * 0.62);
+  const y = (v) => T + (H - T - B) * (1 - v / max);
+  let s = '';
+  for (let i = 0; i <= 4; i++) {
+    const v = (max / 4) * i, yy = y(v);
+    s += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + yy + '" y2="' + yy + '" stroke="#EFEBE3"/>';
+    if (!opts.small || i % 2 === 0) s += '<text x="' + (L - 6) + '" y="' + (yy + 4) + '" font-size="11" fill="#6E6A5E" text-anchor="end">' + (state.measure === 'nights' ? nf.format(v) : nf.format(Math.round(v / 100000)) + ' k€') + '</text>';
+  }
+  s += '<defs><pattern id="hatch' + opts.id + '" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="5" height="5" fill="#fff" fill-opacity=".45"/><line x1="0" y1="0" x2="0" y2="5" stroke="#fff" stroke-width="2"/></pattern></defs>';
+  const pts = [];
+  M.months.forEach((mo, i) => {
+    const cx = L + step * i + step / 2; let acc = 0;
+    keys.forEach((k) => {
+      const v = val(mo.cells[k]) || 0; if (v <= 0) return;
+      const y1 = y(acc + v), y0 = y(acc);
+      s += '<rect x="' + (cx - bw / 2) + '" y="' + y1 + '" width="' + bw + '" height="' + Math.max(0, y0 - y1) + '" fill="' + chanInfo(k).color + '"/>';
+      if (!mo.over) s += '<rect x="' + (cx - bw / 2) + '" y="' + y1 + '" width="' + bw + '" height="' + Math.max(0, y0 - y1) + '" fill="url(#hatch' + opts.id + ')"/>';
+      acc += v;
+    });
+    const p = ptot(mo); if (p !== null) pts.push([cx, y(p)]); else pts.push(null);
+    if (!opts.small || i % 3 === 0) s += '<text x="' + cx + '" y="' + (H - 6) + '" font-size="11" fill="#6E6A5E" text-anchor="middle">' + (state.phone === '1' && !opts.small && i % 3 ? '' : mo.short) + '</text>';
+  });
+  let d = ''; pts.forEach((p, i) => { if (!p) return; d += (i && pts[i - 1] ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1); });
+  if (d) s += '<path d="' + d + '" fill="none" stroke="#8E8470" stroke-width="2" stroke-dasharray="5 4"/>';
+  pts.forEach((p) => { if (p) s += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="2.6" fill="#8E8470"/>'; });
+  M.months.forEach((mo, i) => { s += '<rect data-i="' + i + '" x="' + (L + step * i) + '" y="' + T + '" width="' + step + '" height="' + (H - T - B) + '" fill="transparent"/>'; });
+  svg.innerHTML = s;
+  svg.onmousemove = (e) => {
+    const r = e.target.closest('rect[data-i]'); const tip = svg.parentNode.querySelector('.tip');
+    if (!r) { tip.style.display = 'none'; return; }
+    const mo = M.months[+r.dataset.i];
+    let h = '<b>' + mo.label.charAt(0).toUpperCase() + mo.label.slice(1) + '</b>' + (mo.over ? '' : ' · en cours de réservation') + '<br>';
+    keys.forEach((k) => { const c = mo.cells[k]; if (c && val(c)) h += chanInfo(k).label + ' : ' + fmt(c) + '<br>'; });
+    const p = ptot(mo);
+    h += 'Total : ' + (state.measure === 'nights' ? nf.format(tot(mo)) : eur(tot(mo)));
+    h += p !== null ? '<br>' + mo.short + ' ' + (mo.y - (state.q4 === 'free' ? state.ex - state.cmp : 1)) + ' : ' + (state.measure === 'nights' ? nf.format(p) : eur(p)) : '<br>Pas d\'an dernier à comparer';
+    tip.innerHTML = h; tip.style.display = 'block';
+    const box = svg.parentNode.getBoundingClientRect();
+    let x = e.clientX - box.left + 12; if (x + tip.offsetWidth > box.width) x = e.clientX - box.left - tip.offsetWidth - 12;
+    tip.style.left = Math.max(0, x) + 'px'; tip.style.top = Math.max(0, e.clientY - box.top - 20) + 'px';
+  };
+  svg.onmouseleave = () => { svg.parentNode.querySelector('.tip').style.display = 'none'; };
+}
+
+function renderChart(M) {
+  const host = $('chartHost');
+  $('chartPanel').classList.toggle('hidden', state.q1 === 'none');
+  if (state.q1 === 'none') return;
+  if (state.q1 === 'stack') {
+    host.innerHTML = '<div class="fig"><svg role="img" aria-label="Nuits ou montant par mois et par plateforme, avec l\'exercice précédent en pointillé"></svg><div class="tip"></div></div>';
+    requestAnimationFrame(() => drawStack(host.querySelector('svg'), M, { keys: M.keys, id: 's' }));
+  } else {
+    host.innerHTML = '<div class="multi">' + M.keys.map((k, i) => '<div><h3><span class="chipdot" style="background:' + chanInfo(k).color + '"></span>' + chanInfo(k).label + ' ' + badge(M.totals[k], M.prevTotals[k]) + '</h3><div class="fig"><svg data-k="' + k + '" role="img" aria-label="' + chanInfo(k).label + ' par mois"></svg><div class="tip"></div></div></div>').join('') + '</div>';
+    requestAnimationFrame(() => host.querySelectorAll('svg').forEach((svg, i) => drawStack(svg, M, { keys: [svg.dataset.k], small: true, id: 'm' + i })));
+  }
+  $('noticeChart').innerHTML = M.comparable ? '' : '<div class="notice">Historique depuis octobre 2024 : pas encore d\'an dernier à comparer.</div>';
+}
+
+function cellBtn(mo, k, c) {
+  const id = mo.ym + '|' + k; const pressed = state.sel === id;
+  const p = k === 'total' ? mo.prevTotal : mo.prev[k];
+  return '<button type="button" data-sel="' + id + '" aria-pressed="' + pressed + '" aria-label="' + chanLabel(k) + ', ' + mo.label + ' : détail">' + fmt(c) + (p ? '<span class="sub">' + fmt(p) + '</span>' : '') + '</button>';
+}
+const chanLabel = (k) => (k === 'total' ? 'Total' : chanInfo(k).label);
+
+function renderTable(M) {
+  const host = $('tableHost');
+  if (M.all.nights === 0) { host.innerHTML = '<div class="empty">Aucune nuit vendue sur l\'exercice.</div>'; $('caption').textContent = ''; return; }
+  const phone = state.phone === '1';
+  const cur = curShort(), prv = prevShort();
+  if (!phone && state.q2 === 'months') {
+    let h = '<div class="tablewrap"><table><thead><tr><th scope="col">Mois</th>' + M.keys.map((k) => '<th scope="col"><span class="chipdot" style="background:' + chanInfo(k).color + '"></span>' + chanInfo(k).label + '</th>').join('') + '<th scope="col">Total ' + cur + '</th><th scope="col">Total ' + prv + '</th><th scope="col">Écart</th></tr></thead><tbody>';
+    M.months.forEach((mo) => {
+      h += '<tr><td>' + mo.label.charAt(0).toUpperCase() + mo.label.slice(1) + (mo.over ? '' : ' <span class="badge stable">à venir</span>') + '</td>' + M.keys.map((k) => '<td>' + cellBtn(mo, k, mo.cells[k]) + '</td>').join('');
+      h += '<td class="colTot">' + fmt(mo.total) + '</td><td class="prev">' + fmt(mo.prevTotal) + '</td><td>' + (mo.comparable ? badge(mo.total, mo.prevTotal) : '—') + '</td></tr>';
+    });
+    h += '<tr class="tot"><td>Exercice</td>' + M.keys.map((k) => '<td>' + fmt(M.totals[k]) + '</td>').join('') + '<td>' + fmt(M.all) + '</td><td>' + fmt(M.prevAll) + '</td><td>' + (M.comparable ? badge(M.curComp, M.prevAll) : '—') + '</td></tr>';
+    host.innerHTML = h + '</tbody></table></div>';
+  } else if (!phone) {
+    let h = '<div class="tablewrap"><table><thead><tr><th scope="col">Plateforme</th>' + M.months.map((mo) => '<th scope="col" title="' + mo.label + '">' + mo.short + '</th>').join('') + '<th scope="col">' + cur + '</th><th scope="col">' + prv + '</th><th scope="col">Écart</th></tr></thead><tbody>';
+    M.keys.forEach((k) => {
+      h += '<tr><td><span class="chipdot" style="background:' + chanInfo(k).color + '"></span>' + chanInfo(k).label + '</td>' + M.months.map((mo) => '<td>' + cellBtn(mo, k, mo.cells[k]) + '</td>').join('');
+      h += '<td class="colTot">' + fmt(M.totals[k]) + '</td><td class="prev">' + fmt(M.prevTotals[k]) + '</td><td>' + (M.prevTotals[k] ? badge(M.totals[k], M.prevTotals[k]) : '—') + '</td></tr>';
+    });
+    h += '<tr class="tot"><td>Total</td>' + M.months.map((mo) => '<td>' + fmt(mo.total) + '</td>').join('') + '<td>' + fmt(M.all) + '</td><td>' + fmt(M.prevAll) + '</td><td>' + (M.comparable ? badge(M.curComp, M.prevAll) : '—') + '</td></tr>';
+    host.innerHTML = h + '</tbody></table></div>';
+  } else if (state.q2 === 'months') {
+    host.innerHTML = '<div class="cards">' + M.months.map((mo) => '<div class="mcard"><header><span>' + mo.label.charAt(0).toUpperCase() + mo.label.slice(1) + '</span><span>' + fmt(mo.total) + ' ' + (mo.comparable ? badge(mo.total, mo.prevTotal) : '') + '</span></header>' +
+      M.keys.map((k) => { const c = mo.cells[k], p = mo.prev[k], id = mo.ym + '|' + k; return '<button type="button" data-sel="' + id + '" aria-pressed="' + (state.sel === id) + '"><span><span class="chipdot" style="background:' + chanInfo(k).color + '"></span>' + chanInfo(k).label + '</span><span class="fig2">' + fmt(c) + '<small>' + (p ? prv + ' : ' + fmt(p) : '—') + '</small></span></button>'; }).join('') + '</div>').join('') + '</div>';
+  } else {
+    host.innerHTML = '<div class="cards">' + M.keys.map((k) => '<div class="mcard"><header><span><span class="chipdot" style="background:' + chanInfo(k).color + '"></span>' + chanInfo(k).label + '</span><span>' + fmt(M.totals[k]) + ' ' + (M.prevTotals[k] ? badge(M.totals[k], M.prevTotals[k]) : '') + '</span></header>' +
+      M.months.map((mo) => { const c = mo.cells[k], p = mo.prev[k], id = mo.ym + '|' + k; return '<button type="button" data-sel="' + id + '" aria-pressed="' + (state.sel === id) + '"><span>' + mo.label.charAt(0).toUpperCase() + mo.label.slice(1) + '</span><span class="fig2">' + fmt(c) + '<small>' + (p ? prv + ' : ' + fmt(p) : '—') + '</small></span></button>'; }).join('') + '</div>').join('') + '</div>';
+  }
+  host.querySelectorAll('[data-sel]').forEach((b) => b.addEventListener('click', () => { state.sel = state.sel === b.dataset.sel ? null : b.dataset.sel; render(); }));
+  $('caption').textContent = 'Nuits rattachées au mois où elles sont dormies ; montant net de commission' + (state.q5 === 'excl' ? ', hors taxe de séjour' : ', taxe de séjour comprise') + ', réparti au prorata des nuits. Séjours non annulés. Chiffre du dessous : ' + exLabel(prevKey()).toLowerCase() + (state.q6 === 'asof' ? ' (mois à venir : tel qu\'il était réservé il y a un an)' : '') + '.';
+}
+
+function renderDetail(M) {
+  const host = $('detail');
+  if (!state.sel) { host.innerHTML = ''; return; }
+  const [ym, k] = state.sel.split('|');
+  const mo = M.months.find((x) => x.ym === ym);
+  if (!mo || !M.keys.includes(k)) { state.sel = null; host.innerHTML = ''; return; }
+  const c = mo.cells[k], p = mo.prev[k];
+  const row = (l, key, money) => '<tr><td>' + l + '</td><td>' + (c ? (money ? eurExact(c[key]) : nf.format(c[key])) : '—') + '</td><td class="prev">' + (p ? (money ? eurExact(p[key]) : nf.format(p[key])) : '—') + '</td><td>' + (p ? badge(c, p, key) : '—') + '</td></tr>';
+  host.innerHTML = '<div class="detail"><h3>' + chanInfo(k).label + ' · ' + mo.label + '</h3><table><thead><tr><th scope="col"></th><th scope="col">' + curShort() + '</th><th scope="col">' + prevShort() + '</th><th scope="col">Écart</th></tr></thead><tbody>' +
+    row('Nuits', 'nights') + row('Brut (payé par le voyageur)', 'gross', true) + row('Commission', 'commission', true) + row('Net', 'net', true) + '</tbody></table>' +
+    (c && c.nights ? '<div class="note">Net par nuit : ' + eurExact(Math.round(c.net / c.nights)) + '</div>' : '') + '</div>';
+}
+
+function renderSummary() {
+  const L = {
+    q1: { stack: 'graphique en colonnes empilées par plateforme + exercice précédent en pointillé', multi: 'un petit graphique par plateforme', none: 'pas de graphique, tableau seul' },
+    q2: { months: 'tableau : mois en lignes, plateformes en colonnes (une carte par mois sur téléphone)', platforms: 'tableau : plateformes en lignes, mois en colonnes (une carte par plateforme sur téléphone)' },
+    q3: { one: 'une ligne « Direct » (site + saisie + comptées comme vente directe)', split: '« Site web » et « Direct (saisie) » séparés' },
+    q4: { prev: "toujours comparé à l'exercice précédent", free: 'second sélecteur « Comparer à » (exercice antérieur)' },
+    q5: { excl: 'montants hors taxe de séjour', incl: 'montants taxe de séjour comprise' },
+    q6: { asof: "mois à venir comparés à l'an dernier à la même date", final: "mois à venir comparés au chiffre final de l'an dernier" },
+  };
+  const T = { q1: 'Graphique', q2: 'Tableau', q3: 'Direct', q4: 'Comparaison', q5: 'Taxe de séjour', q6: 'Mois à venir' };
+  const lines = Object.keys(L).map((k) => T[k] + ' : ' + L[k][state[k]]);
+  $('sumList').innerHTML = lines.map((l) => '<li>' + l + '</li>').join('');
+  $('sumText').value = 'Choix — Plateformes par mois (spec platform-monthly-nights-and-revenue)\n' + lines.map((l, i) => (i + 1) + '. ' + l).join('\n');
+}
+
+function render() {
+  document.querySelectorAll('.seg button').forEach((b) => b.setAttribute('aria-pressed', String(state[b.dataset.k] === b.dataset.v)));
+  $('stage').classList.toggle('phone', state.phone === '1');
+  renderSelectors();
+  const M = model();
+  renderKpis(M); renderLegend(M); renderChart(M); renderTable(M); renderDetail(M); renderSummary();
+  $('sPf').innerHTML = chanKeys().map((k) => '<option value="' + k + '">' + chanInfo(k).label + '</option>').join('');
+}
+
+document.querySelectorAll('.seg button').forEach((b) => b.addEventListener('click', () => { state[b.dataset.k] = b.dataset.v; render(); }));
+document.querySelectorAll('aside input[type=radio]').forEach((r) => r.addEventListener('change', () => {
+  state[r.name] = r.value;
+  if (r.name === 'q4') { state.cmp = state.ex - 1; $('cmpErr').textContent = ''; }
+  render();
+}));
+$('ex').addEventListener('change', (e) => { state.ex = +e.target.value; state.cmp = state.ex - 1; state.sel = null; $('cmpErr').textContent = ''; render(); });
+$('lg').addEventListener('change', (e) => { state.lg = e.target.value; render(); });
+$('cmp').addEventListener('change', (e) => {
+  const v = +e.target.value;
+  if (v >= state.ex) { $('cmpErr').textContent = "L'exercice comparé doit précéder l'exercice affiché."; e.target.value = state.cmp; return; }
+  $('cmpErr').textContent = ''; state.cmp = v; render();
+});
+
+// Simulated stay: nights split by month, cents spread with the remainder on the month holding the most nights.
+function splitStay(from, to, cents) {
+  const days = []; for (let t = Date.parse(from + 'T00:00:00Z'); t < Date.parse(to + 'T00:00:00Z'); t += 86400000) days.push(new Date(t).toISOString().slice(0, 7));
+  const parts = []; days.forEach((ym) => { const p = parts.find((x) => x.ym === ym); if (p) p.nights++; else parts.push({ ym, nights: 1 }); });
+  let given = 0; parts.forEach((p) => { p.cents = Math.floor((cents * p.nights) / days.length); given += p.cents; });
+  const best = parts.reduce((a, p) => (p.nights > a.nights ? p : a), parts[0]); best.cents += cents - given;
+  return parts;
+}
+$('sim').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const from = $('sFrom').value, to = $('sTo').value, raw = $('sAmt').value.trim().replace(/\s/g, '').replace(',', '.');
+  let msg = '', field = null;
+  if (!from || !to) { msg = 'Deux dates à choisir.'; field = !from ? 'sFrom' : 'sTo'; }
+  else if (to <= from) { msg = "La date de départ doit suivre la date d'arrivée."; field = 'sTo'; }
+  else if ((Date.parse(to) - Date.parse(from)) / 86400000 > 60) { msg = 'Séjour trop long pour cet essai : 60 nuits au plus.'; field = 'sTo'; }
+  else if (!/^-?\d+(\.\d{1,2})?$/.test(raw)) { msg = 'Un montant en euros, au centime près (ex. 1000 ou 412,50).'; field = 'sAmt'; }
+  ['sFrom', 'sTo', 'sAmt'].forEach((id) => $(id).setAttribute('aria-invalid', String(id === field)));
+  $('sErr').textContent = msg;
+  if (msg) { $('sSplit').innerHTML = ''; return; }
+  const cents = Math.round(Number(raw) * 100);
+  const parts = splitStay(from, to, cents);
+  const lg = state.lg === 'all' ? 'gite' : state.lg;
+  ADDED.push({ ch: $('sPf').value === 'direct' ? 'site' : $('sPf').value, lg, parts });
+  const months = monthsOfExercise(state.ex).map((m) => m.ym);
+  $('sSplit').innerHTML = 'Réparti : <ul>' + parts.map((p) => { const [y, m] = p.ym.split('-').map(Number); return '<li>' + MONTH_LONG[m - 1] + ' ' + y + ' : ' + p.nights + ' nuit' + (p.nights > 1 ? 's' : '') + ' · ' + eurExact(p.cents) + (months.includes(p.ym) ? '' : ' — hors de l\'exercice affiché') + '</li>'; }).join('') + '</ul>';
+  render();
+});
+$('sReset').addEventListener('click', () => { ADDED = []; $('sErr').textContent = ''; $('sSplit').innerHTML = ''; ['sFrom', 'sTo', 'sAmt'].forEach((id) => $(id).setAttribute('aria-invalid', 'false')); render(); });
+$('copy').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText($('sumText').value); } catch (_) { $('sumText').select(); document.execCommand('copy'); }
+  $('copied').textContent = 'Copié'; setTimeout(() => { $('copied').textContent = ''; }, 2000);
+});
+let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(render, 120); });
+render();
+</script>
+</body>
+</html>
