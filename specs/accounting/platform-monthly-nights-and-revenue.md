@@ -91,29 +91,41 @@ the nights sold and the amount earned by each platform in each month, next to th
 13. **Menu and route.** « Plateformes par mois », third entry of « Suivi financier » (after « Profil
     des séjours », `order: 17`), route `/finance/plateformes`, admin only (the dashboard's roles).
     `exercice` and `logement` live in the URL.
-14. **Measure switch** « Nuits · Montant » (default Nuits) drives the chart and the table's figures.
-15. **Chart** « Par mois » (Q1, 2026-12-12): stacked columns, one segment per channel, the months not
-    yet over hatched (« à venir, déjà réservé »), the previous exercise's monthly total as a dashed line
-    on comparable months — see §6; the server sends the series ready (one per channel, platform
-    colour from `constants/`), the previous exercise's monthly total as its own series.
-16. **Table** « Détail par plateforme » (Q2, 2026-12-12) — months as rows × channels as columns, a total column and row, the previous
-    exercise and the change (§6). A month's cell opens its detail: nights, net, gross, commission, this
-    exercise and the previous one.
-17. **Percentages in the detail.** A cell's detail also gives, this exercise and the previous one, the
-    channel's **share of the month** in nights and in net (`nights ÷ month nights`, `net ÷ month net`),
-    and its **commission rate** (`commission ÷ gross`), each to one decimal, with the change in points
-    (`+16 pt`). `null` when the month's total is not positive (« — »). *(Open question Q7: also under each
-    table cell.)*
-18. **Ranking of the platforms.** Panel « Classement des plateformes »: each channel's cumulative total
-    over the whole exercise in the selected measure (nights or net) and its **share** — whole percents
-    adding up to exactly 100 (largest remainder, `stay-profile.md` rule 9) — ranked by the selected
-    exercise, with the change of share in points against the previous exercise.
-19. **Several exercises in the ranking.** A switch « 1 exercice · 2 · Tous » shows the selected exercise
-    and the ones before it (down to the earliest exercise holding a stay), one column per exercise,
-    newest first; the selected exercise drives the rank. The current exercise is labelled « (en cours) »
-    and counts only what is already sold: its shares are comparable, its totals are not, and the
-    caption says so. Past exercises are read at their final figure. *(Open questions Q8 form, Q9
-    default.)*
+14. **One figure, one place** (Adrien, 2026-12-12): no figure appears twice on the page. Hence no
+    key-figure tiles (the ranking carries the exercise's total and its leader), no « Exercice » total
+    row in the table (the ranking carries each channel's exercise total), no figure written on the
+    chart and no tooltip (the table carries them), and a detail that lists only what its cell does not
+    show. The page has **one** chart.
+15. **Measure switch** « Nuits · Montant » (default Nuits) drives the ranking, the chart and the table's
+    cells; the detail gives the other measure.
+16. **Ranking first — « Classement par exercice »** (Q8, Q9, 2026-12-12). Grouped **by exercise**, the
+    platforms inside each group:
+    - group header: the exercise's label (« · en cours » for the current one), its total in the
+      measure, and its change against the previous exercise — for the current exercise on the months
+      already comparable, last year read as it stood a year ago (rule 10), labelled « vs 2025-26 à la
+      même date »; « pas d'an dernier » without a comparable month;
+    - one row per channel with a stay, ranked by the exercise's total in the measure: rank, channel,
+      total, **share** (a bar in the channel's colour and its whole percent; the shares of a group add
+      up to exactly 100, largest remainder as `stay-profile.md` rule 9), and the change of share in
+      points against the previous exercise's final shares (« +7 pt »; none for the oldest exercise);
+    - a switch « 1 exercice · 2 · Tous » (default 2): the selected exercise, then the ones before it,
+      down to the earliest exercise holding a stay, newest first;
+    - caption: the measure, « parts arrondies pour faire 100 % », and, when the current exercise is
+      shown, that it counts only what is already sold.
+17. **Chart « Par mois »** (Q1, 2026-12-12): stacked columns, one segment per channel in the ranking's
+    order, the months not yet over hatched (« Déjà vendu, à venir »), the previous exercise's monthly
+    total as a dashed line on comparable months. Axis and legend only; its `aria-label` points to the
+    table for the figures.
+18. **Table « Détail par mois »** (Q2, Q7, 2026-12-12): months as rows × channels as columns (ranking's
+    order); each cell shows the value in the measure and, under it, the channel's **share of the
+    month** (whole percent); then the month's total, the previous exercise's same month (rule 10) and
+    the change. A month not yet over carries « à venir ». No total row.
+19. **Detail of a cell** (tap or click, one open at a time, the cell marked open; on desktop under the
+    table, on a phone inside the month's card under the tapped line). It shows only what the cell does
+    not: the other measure, the gross paid by the guest, the commission and its rate, the net per
+    night; then « Face à <mois N-1> » (« , à la même date » for a month not yet over): nights, net,
+    share of the month in nights and in net, commission rate — each with its change (percent for
+    figures, points for shares and rate). « Pas de <mois N-1> à comparer. » when not comparable.
 20. **Empty exercise** → `EmptyState` « Aucune nuit vendue sur l'exercice. », the selectors stay.
 
 **Edge cases:**
@@ -184,7 +196,8 @@ the nights sold and the amount earned by each platform in each month, next to th
   }],
   "totals": { "airbnb": { … }, "all": { … } },
   "ranking": {
-    "exercises": [{ "key": 2027, "label": "2026-27", "current": true }, { "key": 2026, "label": "2025-26", "current": false }],
+    "exercises": [{ "key": 2027, "label": "Exercice 2026-2027", "current": true,
+                   "total": { "nights": 289, "net": 37174.00 }, "change": { "nights": 25.1, "net": 26.0, "asOf": true } }],
     "rows": [{ "key": "direct", "label": "Direct", "rank": 1,
                "values": { "2027": { "nights": 104, "net": 13812.00, "nightsShare": 37, "netShare": 37 }, "2026": { … } },
                "shareChange": { "nights": 6, "net": 6 } }]
@@ -204,20 +217,25 @@ None. Read-only over existing columns.
 
 ## 6. UI / UX
 
-To be fixed by the mock-up's answers (Q1, Q2). Responsive:
-- **lg / md**: chart panel full width, then the table in `TableCard` (months as rows, channels as
-  columns, total and N-1 columns on the right); horizontal scroll inside the card only.
-- **xs**: chart full width (12 thin columns, labels every 3 months); the table becomes one card per
-  month (channels as lines: figure, N-1, change), the month's total in the card header.
-- `PageActionBar` title « Plateformes par mois », no Save / Cancel (read-only page); the exercise
-  selector and the logement filter in the bar's centre slot, like « Profil des séjours ».
+Reference: `docs/specs/2026-12-12-platform-monthly-nights-and-revenue.html` (third version, approved).
+Order of the page: page bar → « Classement par exercice » → « Par mois » → « Détail par mois ».
+- **lg / md**: panels full width (`max-width: 1240`). Ranking rows on one line (rank, channel, total,
+  share bar + %, change). Table in `TableCard`, horizontal scroll inside the card only, month column
+  sticky.
+- **xs**: page bar controls stacked full width; ranking rows on two lines (rank, channel, total,
+  change / share bar + %); chart 200 px high, month labels every 3 months; the table becomes one card
+  per month (header: month, total, change; one 44 px line per channel: value + share; the detail opens
+  inside the card).
+- `PageActionBar` title « Plateformes par mois », no Save / Cancel (read-only page); exercise, logement
+  and the « Nuits · Montant » switch in the bar's centre slot, like « Profil des séjours ».
+- Loading: skeletons per panel; load error: `ErrorAlert` with retry, selectors kept.
 
 ## 7. Test plan
 
 ### Server unit tests
 - [ ] `tests/platformMonthly.unit.test.js` — rules 3–4 (straddling stay, remainder in cents, 0-night stay), 6 (direct grouping, ranking), 7 (totals exact)
 - [ ] `tests/platformMonthly.comparison.unit.test.js` — rules 8–12 (coverage, as-of-a-year-ago, null vs 0, notice)
-- [ ] `tests/platformMonthly.ranking.unit.test.js` — rules 17–19 (shares to 100, change in points, exercises back to the earliest, current exercise flag, tourist tax excluded)
+- [ ] `tests/platformMonthly.ranking.unit.test.js` — rules 16, 18–19 (shares to 100, change in points, group change « à la même date », exercises back to the earliest, current exercise flag, cell share and detail figures, tourist tax excluded)
 - [ ] `tests/platformMonthly.route.unit.test.js` — rule 1 refusals, rule 2 exclusions, admin only
 
 ### Client tests
@@ -237,9 +255,13 @@ To be fixed by the mock-up's answers (Q1, Q2). Responsive:
 
 ## 9. Open questions
 
-- Q7: percentages — in the cell's detail only, or also under each table cell?
-- Q8: ranking — share bars per exercise above the table, or the table alone?
-- Q9: ranking on opening — the selected exercise and the previous one, or every exercise?
+None.
+
+**Resolved (2026-12-12, mock-up round 2):**
+- Q7 percentages: under each table cell (share of the month) and in the detail against last year (rules 18–19).
+- Q8 ranking: one share bar per platform inside each exercise group (rule 16), replacing the stacked bar + table that showed the same shares twice.
+- Q9 ranking on opening: the selected exercise and the previous one, switch « 1 exercice · 2 · Tous » (rule 16).
+- Added by Adrien: ranking grouped by exercise with the platforms inside; one chart; no figure shown twice (rule 14).
 
 **Resolved (2026-12-12, mock-up round 1):**
 - Q1 chart: stacked columns per platform + previous exercise as a dashed line (rule 15).
@@ -248,4 +270,4 @@ To be fixed by the mock-up's answers (Q1, Q2). Responsive:
 - Q4 comparison: always the previous exercise (rule 8).
 - Q5 amounts: tourist tax excluded (rule 5).
 - Q6 month not yet over: compared with last year as it stood a year ago (rule 10).
-- Added by Adrien: a percentage in the detail (rule 17) and a cumulative platform ranking with each one's share, over several exercises (rules 18–19).
+- Added by Adrien: a percentage in the detail and a cumulative platform ranking with each one's share, over several exercises (now rules 16, 18–19).
