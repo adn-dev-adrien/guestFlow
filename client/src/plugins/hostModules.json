@@ -35,6 +35,7 @@
     "ListItemButton",
     "ListItemText",
     "ListSubheader",
+    "Menu",
     "MenuItem",
     "Paper",
     "Radio",
