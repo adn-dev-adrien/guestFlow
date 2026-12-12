@@ -1,1 +1,0 @@
-- `resources.bookingNoticeHours INTEGER NOT NULL DEFAULT 0` added on startup (database.js); existing rows get 0, so nothing changes until an operator sets a notice.

@@ -1,1 +1,0 @@
-- Fiche: choosing another logement on a devis or a reservation now gives the stay that logement's default arrival and departure times (a « Nouveau devis » opened on the first logement used to keep its arrival time); a time chosen by hand is kept.
