@@ -81,6 +81,8 @@ td button[aria-pressed=true] .sub{color:#E6EFE9}
 .mcard .fig2{font-variant-numeric:tabular-nums;text-align:right}
 .mcard .fig2 small{display:block;color:var(--muted);font-size:11.5px}
 .detail{margin-top:12px;border:1px solid var(--div);border-radius:12px;padding:12px 14px;background:#FBFAF7;font-size:14px}
+.stage.phone .detail{padding:10px 8px}.stage.phone .detail table{font-size:12.5px}.stage.phone .detail .badge{padding:0 5px}
+.stage.phone .detail th,.stage.phone .detail td{padding:6px 4px;white-space:normal}
 .detail h3{font-size:1rem;margin-bottom:6px}
 .detail table{font-size:13.5px}
 .detail td:first-child,.detail th:first-child{background:transparent;position:static}
@@ -114,7 +116,7 @@ textarea{width:100%;font:13px/1.5 ui-monospace,Menlo,monospace;border:1px solid 
 <body>
 <div class="wrap">
   <h1>Plateformes par mois : nuits vendues et montant, exercice par exercice</h1>
-  <p class="lede">Une nouvelle page sous « Suivi financier ». Elle reprend vos quatre choix (nuit rattachée au mois où on dort, net avec brut et commission au détail, exercice comptable, page à part). Les maquettes suivent vos réponses à droite ; les chiffres sont des exemples. Aujourd'hui = 12 décembre 2026, exercice d'octobre à septembre.</p>
+  <p class="lede">Deuxième tour. Vos six réponses sont appliquées (colonnes empilées + pointillé, mois en lignes, une ligne « Direct », exercice précédent, hors taxe de séjour, mois à venir comparés à la même date). Nouveau : le pourcentage dans le détail et le classement cumulé des plateformes, sur un ou plusieurs exercices. Restent 3 questions. Chiffres fictifs ; aujourd'hui = 12 décembre 2026, exercice d'octobre à septembre.</p>
 
   <div class="facts">
     <div class="fact"><b>Constat</b>La tuile « Canaux » et « Profil des séjours » donnent chaque plateforme en un seul total sur la période. Impossible de voir qu'Airbnb pèse en juillet mais pas en octobre, ni si c'est mieux qu'il y a un an.</div>
@@ -154,6 +156,12 @@ textarea{width:100%;font:13px/1.5 ui-monospace,Menlo,monospace;border:1px solid 
       </section>
 
       <section class="panel">
+        <div class="plabel"><span>Classement des plateformes</span><span class="seg" role="group" aria-label="Exercices affichés" style="text-transform:none;letter-spacing:0"><button data-k="rankN" data-v="1" aria-pressed="false">1 exercice</button><button data-k="rankN" data-v="2" aria-pressed="true">2</button><button data-k="rankN" data-v="all" aria-pressed="false">Tous</button></span></div>
+        <div id="rankHost"></div>
+        <div class="note" id="rankCap"></div>
+      </section>
+
+      <section class="panel">
         <div class="plabel"><span>Essayer : ajouter un séjour</span></div>
         <form class="sim" id="sim" novalidate>
           <label>Plateforme<select id="sPf"></select></label>
@@ -169,30 +177,17 @@ textarea{width:100%;font:13px/1.5 ui-monospace,Menlo,monospace;border:1px solid 
     </div>
 
     <aside id="choix">
-      <fieldset><legend>1. Forme du graphique</legend>
-        <label class="opt"><input type="radio" name="q1" value="stack" checked><span><span class="rec">Colonnes empilées par plateforme + exercice précédent en pointillé (recommandé)</span><small>La part de chaque plateforme et le total du mois d'un coup d'œil ; même grammaire que « Revenu par mois ».</small></span></label>
-        <label class="opt"><input type="radio" name="q1" value="multi"><span>Un petit graphique par plateforme<small>Chaque plateforme contre elle-même l'an dernier ; on perd le total du mois.</small></span></label>
-        <label class="opt"><input type="radio" name="q1" value="none"><span>Pas de graphique, le tableau seul<small>Plus court, mais la saisonnalité ne se voit plus.</small></span></label>
+      <fieldset><legend>7. Le pourcentage</legend>
+        <label class="opt"><input type="radio" name="q7" value="detail" checked><span><span class="rec">Dans le détail d'une case (recommandé)</span><small>Part de la plateforme dans le mois, en nuits et en montant, et taux de commission, chacun face à l'an dernier (écart en points).</small></span></label>
+        <label class="opt"><input type="radio" name="q7" value="cells"><span>Aussi sous chaque case du tableau<small>On lit les parts sans cliquer, mais chaque case porte trois chiffres.</small></span></label>
       </fieldset>
-      <fieldset><legend>2. Sens du tableau</legend>
-        <label class="opt"><input type="radio" name="q2" value="months" checked><span><span class="rec">Mois en lignes, plateformes en colonnes (recommandé)</span><small>Se lit dans le sens du temps ; sur téléphone, une carte par mois.</small></span></label>
-        <label class="opt"><input type="radio" name="q2" value="platforms"><span>Plateformes en lignes, mois en colonnes<small>Comme un tableur ; 12 colonnes, défilement horizontal sur ordinateur, une carte par plateforme sur téléphone.</small></span></label>
+      <fieldset><legend>8. Forme du classement</legend>
+        <label class="opt"><input type="radio" name="q8" value="bars" checked><span><span class="rec">Une barre de parts par exercice + le tableau (recommandé)</span><small>L'évolution des parts d'un exercice à l'autre se voit d'un coup d'œil.</small></span></label>
+        <label class="opt"><input type="radio" name="q8" value="table"><span>Le tableau seul<small>Plus court ; les parts restent en chiffres dans chaque colonne d'exercice.</small></span></label>
       </fieldset>
-      <fieldset><legend>3. Vos ventes directes</legend>
-        <label class="opt"><input type="radio" name="q3" value="one" checked><span><span class="rec">Une ligne « Direct » (recommandé)</span><small>Site web + saisie à la main + plateformes « comptées comme vente directe », comme « Profil des séjours ».</small></span></label>
-        <label class="opt"><input type="radio" name="q3" value="split"><span>« Site web » et « Direct (saisie) » séparés<small>Comme la tuile « Canaux » ; montre ce que le site apporte seul.</small></span></label>
-      </fieldset>
-      <fieldset><legend>4. Exercice comparé</legend>
-        <label class="opt"><input type="radio" name="q4" value="prev" checked><span><span class="rec">Toujours l'exercice précédent (recommandé)</span><small>Un seul sélecteur : on choisit l'exercice affiché, il se compare au précédent.</small></span></label>
-        <label class="opt"><input type="radio" name="q4" value="free"><span>Un second sélecteur « Comparer à »<small>N'importe quel exercice antérieur ; un exercice égal ou postérieur est refusé.</small></span></label>
-      </fieldset>
-      <fieldset><legend>5. Taxe de séjour dans le montant</legend>
-        <label class="opt"><input type="radio" name="q5" value="excl" checked><span><span class="rec">Hors taxe de séjour (recommandé)</span><small>Airbnb la collecte lui-même : avec la taxe, les autres plateformes paraîtraient plus rentables qu'elles ne le sont.</small></span></label>
-        <label class="opt"><input type="radio" name="q5" value="incl"><span>Taxe comprise, comme la Vue générale<small>Le total de l'exercice égale celui de la Vue générale, à la répartition par mois près.</small></span></label>
-      </fieldset>
-      <fieldset><legend>6. Mois pas encore terminé</legend>
-        <label class="opt"><input type="radio" name="q6" value="asof" checked><span><span class="rec">Comparé à l'an dernier à la même date (recommandé)</span><small>Juillet 2027 réservé aujourd'hui face à juillet 2026 tel qu'il était réservé le 12/12/2025. Règle déjà utilisée par la Vue générale.</small></span></label>
-        <label class="opt"><input type="radio" name="q6" value="final"><span>Comparé au chiffre final de l'an dernier<small>Montre ce qu'il reste à vendre, mais tous les mois à venir paraissent en forte baisse.</small></span></label>
+      <fieldset><legend>9. Exercices affichés à l'ouverture</legend>
+        <label class="opt"><input type="radio" name="q9" value="2" checked><span><span class="rec">L'exercice choisi et le précédent (recommandé)</span><small>Le sélecteur « 1 exercice · 2 · Tous » du panneau en affiche plus.</small></span></label>
+        <label class="opt"><input type="radio" name="q9" value="all"><span>Tous les exercices<small>Tout l'historique d'emblée ; sur téléphone, la carte de chaque plateforme s'allonge d'une ligne par exercice.</small></span></label>
       </fieldset>
       <div class="panel out">
         <h2>Résumé des choix</h2>
@@ -256,7 +251,7 @@ const TODAY_IDX = monthIndex(TODAY.slice(0, 7));
 const bookedShare = (ahead) => (ahead <= 0 ? 1 : Math.max(0.12, 1 - ahead * 0.085));
 
 let ADDED = [];
-const state = { phone: window.matchMedia('(max-width:700px)').matches ? '1' : '0', measure: 'nights', ex: 2027, cmp: 2026, lg: 'all', q1: 'stack', q2: 'months', q3: 'one', q4: 'prev', q5: 'excl', q6: 'asof', sel: null };
+const state = { phone: window.matchMedia('(max-width:700px)').matches ? '1' : '0', measure: 'nights', ex: 2027, cmp: 2026, lg: 'all', q1: 'stack', q2: 'months', q3: 'one', q4: 'prev', q5: 'excl', q6: 'asof', q7: 'detail', q8: 'bars', q9: '2', rankN: '2', sel: null };
 
 function chanKeys() { return state.q3 === 'one' ? ['airbnb', 'booking', 'gdf', 'direct'] : ['airbnb', 'booking', 'gdf', 'site', 'saisie']; }
 function chanInfo(k) { return k === 'direct' ? { label: 'Direct', color: '#2F5D46' } : CH[k]; }
@@ -456,7 +451,8 @@ function renderChart(M) {
 function cellBtn(mo, k, c) {
   const id = mo.ym + '|' + k; const pressed = state.sel === id;
   const p = k === 'total' ? mo.prevTotal : mo.prev[k];
-  return '<button type="button" data-sel="' + id + '" aria-pressed="' + pressed + '" aria-label="' + chanLabel(k) + ', ' + mo.label + ' : détail">' + fmt(c) + (p ? '<span class="sub">' + fmt(p) + '</span>' : '') + '</button>';
+  const sh = state.q7 === 'cells' && c && val(mo.total) ? Math.round((val(c) / val(mo.total)) * 100) + ' % · ' : '';
+  return '<button type="button" data-sel="' + id + '" aria-pressed="' + pressed + '" aria-label="' + chanLabel(k) + ', ' + mo.label + ' : détail">' + fmt(c) + (p || sh ? '<span class="sub">' + sh + (p ? fmt(p) : '—') + '</span>' : '') + '</button>';
 }
 const chanLabel = (k) => (k === 'total' ? 'Total' : chanInfo(k).label);
 
@@ -499,25 +495,63 @@ function renderDetail(M) {
   const mo = M.months.find((x) => x.ym === ym);
   if (!mo || !M.keys.includes(k)) { state.sel = null; host.innerHTML = ''; return; }
   const c = mo.cells[k], p = mo.prev[k];
+  const pf = (x) => (x == null ? '—' : nf.format(Math.round(x * 1000) / 10) + ' %');
+  const pct = (l, a, b) => { let d = '—'; if (a != null && b != null) { const pts = Math.round((a - b) * 1000) / 10; const t = Math.abs(pts) < 0.5 ? 'stable' : pts > 0 ? 'up' : 'down'; d = '<span class="badge ' + t + '">' + (pts > 0 ? '+' : '') + nf.format(pts) + ' pt</span>'; } return '<tr><td>' + l + '</td><td>' + pf(a) + '</td><td class="prev">' + pf(b) + '</td><td>' + d + '</td></tr>'; };
   const row = (l, key, money) => '<tr><td>' + l + '</td><td>' + (c ? (money ? eurExact(c[key]) : nf.format(c[key])) : '—') + '</td><td class="prev">' + (p ? (money ? eurExact(p[key]) : nf.format(p[key])) : '—') + '</td><td>' + (p ? badge(c, p, key) : '—') + '</td></tr>';
   host.innerHTML = '<div class="detail"><h3>' + chanInfo(k).label + ' · ' + mo.label + '</h3><table><thead><tr><th scope="col"></th><th scope="col">' + curShort() + '</th><th scope="col">' + prevShort() + '</th><th scope="col">Écart</th></tr></thead><tbody>' +
-    row('Nuits', 'nights') + row('Brut (payé par le voyageur)', 'gross', true) + row('Commission', 'commission', true) + row('Net', 'net', true) + '</tbody></table>' +
+    row('Nuits', 'nights') + row('Brut (payé par le voyageur)', 'gross', true) + row('Commission', 'commission', true) + row('Net', 'net', true) +
+    pct('Part du mois — nuits', c && mo.total.nights ? c.nights / mo.total.nights : null, p && mo.prevTotal && mo.prevTotal.nights ? p.nights / mo.prevTotal.nights : null) +
+    pct('Part du mois — montant', c && mo.total.net ? c.net / mo.total.net : null, p && mo.prevTotal && mo.prevTotal.net ? p.net / mo.prevTotal.net : null) +
+    pct('Taux de commission', c && c.gross ? c.commission / c.gross : null, p && p.gross ? p.commission / p.gross : null) + '</tbody></table>' +
     (c && c.nights ? '<div class="note">Net par nuit : ' + eurExact(Math.round(c.net / c.nights)) + '</div>' : '') + '</div>';
 }
 
 function renderSummary() {
   const L = {
-    q1: { stack: 'graphique en colonnes empilées par plateforme + exercice précédent en pointillé', multi: 'un petit graphique par plateforme', none: 'pas de graphique, tableau seul' },
-    q2: { months: 'tableau : mois en lignes, plateformes en colonnes (une carte par mois sur téléphone)', platforms: 'tableau : plateformes en lignes, mois en colonnes (une carte par plateforme sur téléphone)' },
-    q3: { one: 'une ligne « Direct » (site + saisie + comptées comme vente directe)', split: '« Site web » et « Direct (saisie) » séparés' },
-    q4: { prev: "toujours comparé à l'exercice précédent", free: 'second sélecteur « Comparer à » (exercice antérieur)' },
-    q5: { excl: 'montants hors taxe de séjour', incl: 'montants taxe de séjour comprise' },
-    q6: { asof: "mois à venir comparés à l'an dernier à la même date", final: "mois à venir comparés au chiffre final de l'an dernier" },
+    q7: { detail: 'pourcentage dans le détail (part du mois en nuits et en montant, taux de commission, écart en points)', cells: 'pourcentage dans le détail et sous chaque case du tableau' },
+    q8: { bars: 'classement : une barre de parts par exercice + tableau', table: 'classement : tableau seul' },
+    q9: { '2': "classement : l'exercice choisi et le précédent à l'ouverture, sélecteur 1 · 2 · Tous", all: 'classement : tous les exercices à l\'ouverture' },
   };
-  const T = { q1: 'Graphique', q2: 'Tableau', q3: 'Direct', q4: 'Comparaison', q5: 'Taxe de séjour', q6: 'Mois à venir' };
+  const T = { q7: 'Pourcentage', q8: 'Forme du classement', q9: 'Exercices du classement' };
   const lines = Object.keys(L).map((k) => T[k] + ' : ' + L[k][state[k]]);
   $('sumList').innerHTML = lines.map((l) => '<li>' + l + '</li>').join('');
-  $('sumText').value = 'Choix — Plateformes par mois (spec platform-monthly-nights-and-revenue)\n' + lines.map((l, i) => (i + 1) + '. ' + l).join('\n');
+  $('sumText').value = 'Choix — Plateformes par mois, 2e tour (spec platform-monthly-nights-and-revenue)\n' + lines.map((l, i) => (i + 7) + '. ' + l).join('\n');
+}
+
+function shares(vals) {
+  const t = vals.reduce((a, b) => a + b, 0);
+  if (t <= 0 || vals.some((v) => v < 0)) return vals.map(() => null);
+  const raw = vals.map((v) => (v * 100) / t), fl = raw.map(Math.floor);
+  const miss = 100 - fl.reduce((a, b) => a + b, 0);
+  raw.map((r, i) => [r - fl[i], i]).sort((a, b) => b[0] - a[0] || a[1] - b[1]).slice(0, miss).forEach(([, i]) => { fl[i]++; });
+  return fl;
+}
+function renderRanking() {
+  const avail = EXERCISES.map((e) => e.key).filter((k) => k <= state.ex);
+  const n = state.rankN === 'all' ? avail.length : Math.min(+state.rankN, avail.length);
+  const exs = avail.slice(0, n);
+  const keys = chanKeys();
+  const data = exs.map((k) => { const tot = {}; keys.forEach((c) => { tot[c] = sum(monthsOfExercise(k).map((m) => cell(m.ym, c))); }); const sh = shares(keys.map((c) => val(tot[c]))); const share = {}; keys.forEach((c, i) => { share[c] = sh[i]; }); return { k, tot, share }; });
+  const order = keys.filter((c) => data.some((d) => val(d.tot[c]) > 0)).sort((a, b) => val(data[0].tot[b]) - val(data[0].tot[a]));
+  const exName = (k) => (k - 1) + '-' + String(k).slice(2) + (k === 2027 ? ' (en cours)' : '');
+  const fv = (c) => (state.measure === 'nights' ? nf.format(c.nights) + ' nuits' : eur(c.net));
+  let h = '';
+  if (state.q8 === 'bars') {
+    h += '<div style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px">' + data.map((d) => '<div style="display:grid;grid-template-columns:' + (state.phone === '1' ? '72px' : '120px') + ' 1fr;gap:10px;align-items:center;font-size:12.5px;color:var(--muted)"><span>' + exName(d.k) + '</span><div style="display:flex;height:22px;border-radius:6px;overflow:hidden;background:var(--grid)">' +
+      order.map((c) => (d.share[c] ? '<span title="' + chanInfo(c).label + ' : ' + d.share[c] + ' %" style="width:' + d.share[c] + '%;background:' + chanInfo(c).color + ';color:' + (c === 'gdf' ? '#27251F' : '#fff') + ';font-size:11.5px;font-weight:600;display:flex;align-items:center;justify-content:center;white-space:nowrap;overflow:hidden">' + (d.share[c] >= 9 ? d.share[c] + ' %' : '') + '</span>' : '')).join('') + '</div></div>').join('') + '</div>';
+  }
+  const prevD = data[1];
+  if (state.phone === '1') {
+    h += '<div class="cards">' + order.map((c, i) => '<div class="mcard"><header><span>' + (i + 1) + '. <span class="chipdot" style="background:' + chanInfo(c).color + '"></span>' + chanInfo(c).label + '</span><span>' + (data[0].share[c] ?? '—') + ' %</span></header>' +
+      data.map((d) => '<div style="display:flex;justify-content:space-between;gap:8px;font-size:14px;min-height:32px;align-items:center"><span style="color:var(--muted)">' + exName(d.k) + '</span><span style="font-variant-numeric:tabular-nums">' + fv(d.tot[c]) + ' · <b>' + (d.share[c] ?? '—') + ' %</b></span></div>').join('') + '</div>').join('') + '</div>';
+  } else {
+    h += '<div class="tablewrap"><table><thead><tr><th scope="col">Plateforme</th>' + data.map((d) => '<th scope="col">' + exName(d.k) + '</th>').join('') + (prevD ? '<th scope="col">Part vs ' + exName(prevD.k).slice(0, 7) + '</th>' : '') + '</tr></thead><tbody>' +
+      order.map((c, i) => '<tr><td>' + (i + 1) + '. <span class="chipdot" style="background:' + chanInfo(c).color + '"></span>' + chanInfo(c).label + '</td>' + data.map((d) => '<td>' + fv(d.tot[c]) + '<span class="sub" style="display:block;font-size:12px;color:var(--ink);font-weight:600">' + (d.share[c] ?? '—') + ' %</span></td>').join('') +
+        (prevD ? '<td>' + (data[0].share[c] != null && prevD.share[c] != null ? (() => { const pts = data[0].share[c] - prevD.share[c]; const t = pts === 0 ? 'stable' : pts > 0 ? 'up' : 'down'; return '<span class="badge ' + t + '">' + (pts > 0 ? '+' : '') + pts + ' pt</span>'; })() : '—') + '</td>' : '') + '</tr>').join('') +
+      '<tr class="tot"><td>Total</td>' + data.map((d) => '<td>' + fv(sum(keys.map((c) => d.tot[c]))) + '<span class="sub" style="display:block;font-size:12px">100 %</span></td>').join('') + (prevD ? '<td></td>' : '') + '</tr></tbody></table></div>';
+  }
+  $('rankHost').innerHTML = h;
+  $('rankCap').textContent = 'Cumul de chaque exercice, ' + (state.measure === 'nights' ? 'en nuits' : 'en montant net') + ' ; parts arrondies à 100 %. ' + (exs.includes(2027) ? "L'exercice en cours ne compte que ce qui est déjà vendu : comparez ses parts, pas ses totaux. " : '') + 'Rangées selon l\'exercice ' + exName(exs[0]) + '.';
 }
 
 function render() {
@@ -525,13 +559,14 @@ function render() {
   $('stage').classList.toggle('phone', state.phone === '1');
   renderSelectors();
   const M = model();
-  renderKpis(M); renderLegend(M); renderChart(M); renderTable(M); renderDetail(M); renderSummary();
+  renderKpis(M); renderLegend(M); renderChart(M); renderTable(M); renderDetail(M); renderRanking(); renderSummary();
   $('sPf').innerHTML = chanKeys().map((k) => '<option value="' + k + '">' + chanInfo(k).label + '</option>').join('');
 }
 
 document.querySelectorAll('.seg button').forEach((b) => b.addEventListener('click', () => { state[b.dataset.k] = b.dataset.v; render(); }));
 document.querySelectorAll('aside input[type=radio]').forEach((r) => r.addEventListener('change', () => {
   state[r.name] = r.value;
+  if (r.name === 'q9') state.rankN = r.value;
   if (r.name === 'q4') { state.cmp = state.ex - 1; $('cmpErr').textContent = ''; }
   render();
 }));
