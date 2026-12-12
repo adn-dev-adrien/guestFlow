@@ -94,6 +94,15 @@ function createFicheModel({
     }));
   }
 
+  // specs/site/promo-codes.md rule 17 — the promo code a session of the site was ordered with: « Code promo NOEL25 : −12,00 € », worded by the server.
+  function promoOf(row) {
+    const hasTable = db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'resource_session_orders'").get();
+    const order = hasTable ? db.prepare('SELECT promoCode, discountCents FROM resource_session_orders WHERE bookingId = ? AND promoCode IS NOT NULL').get(row.id) : null;
+    if (!order || !(Number(order.discountCents) > 0)) return null;
+    const { frenchEuros } = sdk.coreModule('money');
+    return { code: order.promoCode, discountCents: Number(order.discountCents), label: `Code promo ${order.promoCode} : −${frenchEuros(Number(order.discountCents) / 100)}` };
+  }
+
   function arrivalOf(row) {
     if (row.noShowAt) return { state: 'noShow', at: row.noShowAt };
     if (row.arrivedAt) return { state: 'arrived', at: row.arrivedAt, departedAt: row.departedAt || null };
@@ -113,6 +122,7 @@ function createFicheModel({
       sessions: [{ date: row.date, start: row.startTime, end: row.endTime, resourceName: resourceNameOf(row) }],
       lines: document ? linesOf(document, paidBy, marked, Number(row.arrivalDeferred) === 1) : [],
       totals: document ? document.totals : null,
+      promo: promoOf(row),
       payments: saleId ? core().paymentsOf(saleId).map((payment) => ({
         id: payment.id, paidAt: payment.paidAt, receivedCents: payment.receivedCents, tenders: payment.tenders.map((tender) => ({ label: lineLabel(tender), amountCents: tender.amountCents })),
       })) : [],

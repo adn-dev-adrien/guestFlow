@@ -139,6 +139,9 @@ test('rules 6, 14 — the bank\'s payment books the session: the sale carries th
   assert.deepEqual(document.vatByRate.map((v) => [v.rate, v.vatCents]), [[20, 1425]], 'the VAT is cut on the net');
   assert.equal(model.usesOf(id)[0].state, 'confirmed');
   assert.equal(model.usesOf(id)[0].subject.path, `/passages/${order.bookingId}`);
+  // Rule 17 — the fiche of the session names the code and what it took off, worded by the server.
+  const fiche = fx.fiche.ficheOf(fx.bookings.rawById(order.bookingId));
+  assert.deepEqual(fiche.promo, { code: 'NOEL25', discountCents: 950, label: 'Code promo NOEL25 : −9,50\u00a0€' });
 });
 
 test('rule 8, 14 — a code worth more than the session makes it free: no link, booked at once with no tender, the sale at 0 with its line discounts, the use confirmed', async () => {

@@ -103,7 +103,7 @@ test('rule 13 — an amount voucher never takes a code: refused for the product,
   assert.equal(db.prepare('SELECT COUNT(*) AS n FROM gift_voucher_orders').get().n, before, 'no order');
 }));
 
-test('rules 6, 9, 13 — the order stores the discount and holds the use; the link asks what is due, item by item at each VAT rate; the payment issues the voucher with the face value and confirms the use', () => withServer(async ({ site, place }) => {
+test('rules 6, 9, 13 — the order stores the discount and holds the use; the link asks what is due, item by item at each VAT rate; the payment issues the voucher with the face value and confirms the use', () => withServer(async ({ server, site, place }) => {
   reset();
   const id = code({ maxUses: 3 });
   const placed = await place({ promoCode: 'noel25' });
@@ -129,6 +129,9 @@ test('rules 6, 9, 13 — the order stores the discount and holds the use; the li
   assert.equal(use.state, 'confirmed');
   assert.equal(use.subject.label, `Bon ${voucher.number}`);
   assert.equal(use.subject.path, `/bons-cadeaux?bon=${voucher.id}`);
+  // Rule 17 — the fiche of the voucher says what was paid and the code behind it.
+  const read = (await server.call('GET', `/api/gift-vouchers/${voucher.id}`)).body;
+  assert.deepEqual([read.amountCents, read.paidCents, read.promo], [10900, 9810, { code: 'NOEL25', discountCents: 1090, label: 'Code promo NOEL25 : −10,90 €' }]);
   await api.receipt.idle();
 }));
 
