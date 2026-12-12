@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved |
+| **Status** | Implemented |
 | **Branch** | `feature/property-display-order` |
 | **Created** | 2026-12-12 |
 | **Author** | Adrien |
@@ -59,11 +59,11 @@ The operator sets once, on the « Logements » page, the order of the logements;
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
 | `database.js` / `schema.sql` | both | T | `properties.sortOrder INTEGER NOT NULL DEFAULT 0`; idempotent migration seeding ranks from `name COLLATE NOCASE` (rule 2) |
-| `models/` | `propertiesModel.js` | T | `list()` and every display list sort `sortOrder, name COLLATE NOCASE, id`; `create` appends (`MAX(sortOrder)+1`); `saveOrder(ids)` validates and writes (rule 6) |
-| `controllers/` | `propertiesController.js` | T | `saveOrder` handler → 200 `{ properties }` or 400 |
+| `models/` | `propertiesModel.js` | T | `list()` and every display list sort `sortOrder, name COLLATE NOCASE, id`; `create` appends (`MAX(sortOrder)+1`) |
+| `controllers/` | `propertiesController.js` | T | `saveOrder` handler (calls `propertyOrder.saveOrder`) → 200 `{ properties }` or 400 |
 | `routes/` | `properties.js` | T | `PUT /order` (admin), declared before `/:id` |
-| `models/` `controllers/` `utils/` `studio/` `plugins/` | `financeDashboardModel.js`, `touristTaxReportModel.js`, `emailTextsModel.js`, `emailTextsController.js`, `emailReadinessController.js`, `onboardingController.js`, `termsController.js`, `studio/lodgingSubject.js`, `plugins/guest-app/models/lodgingsModel.js`, `plugins/google-vacation-rentals/index.js` | T | Their `ORDER BY id` / `ORDER BY name` becomes the display order (rule 1). Plugin files touched → plugin version bumped |
-| `utils/` | `propertyOrder.js` | C | `PROPERTY_ORDER_SQL` (one `ORDER BY` fragment shared by every reader) + `validateOrder(ids, knownIds)` |
+| `models/` `controllers/` `utils/` `studio/` `plugins/` | `financeDashboardModel.js`, `touristTaxReportModel.js`, `emailTextsModel.js`, `emailTextsController.js`, `emailReadinessController.js`, `onboardingController.js`, `termsController.js`, `studio/lodgingSubject.js`, `plugins/guest-app/models/lodgingsModel.js`, `plugins/google-vacation-rentals/index.js` | T | Their `ORDER BY id` / `ORDER BY name` becomes the display order (rule 1). Plugin files touched → plugin version bumped (guest-app 1.25.1, google-vacation-rentals 1.0.9; a packaged plugin cannot `require` the core, so both inline the same `ORDER BY` text) |
+| `utils/` | `propertyOrder.js` | C | `PROPERTY_ORDER_SQL` (one `ORDER BY` fragment shared by every reader), `validateOrder(ids, knownIds)`, `saveOrder(db, ids)` (rule 6; kept out of `propertiesModel` so the plugin SDK's core surface does not grow), the migration seed |
 | `tests/` | `property-display-order.unit.test.js` | C | Migration seeding, append on create, `saveOrder` accept/refuse, readers follow the order |
 
 ### 4.2 Client side (`client/src/`)
@@ -103,12 +103,12 @@ column is added) seeds `ROW_NUMBER() OVER (ORDER BY name COLLATE NOCASE, id) - 1
 ## 7. Test plan
 
 ### Server (`cd server && npm test`)
-- [ ] `property-display-order.unit.test.js` — rule 2 seeding (3 names → ranks 0..2 alphabetical), rule 3 append, rule 6 refusals
-      (missing id, duplicate, unknown id) and accepted write, rule 1 `list()` and the finance/tourist-tax readers follow the order.
+- [x] `property-display-order.unit.test.js` (7 tests) — rule 2 seeding (ranks 0..3 alphabetical, case-insensitive, ties by id), rule 3 append, rule 4 gap, rule 6 refusals
+      (missing id, duplicate, unknown id, non-list) and accepted write, rule 1 `list()` and `listEmailHooks()` follow the order, every other core reader (finance, tourist tax, e-mail texts, onboarding, CGV, Studio) carries the shared fragment.
 
 ### Client (`cd client && npx vitest run`)
-- [ ] `components/__tests__/ReorderableList.test.jsx` — moves, first/last disabled, focus kept.
-- [ ] `pages/__tests__/PropertiesPage.order.test.jsx` — Save sends the ids in order, Cancel restores, mode hidden with one logement.
+- [x] `components/__tests__/ReorderableList.test.jsx` (5 tests) — moves, first/last disabled, focus kept.
+- [x] `pages/__tests__/PropertiesPage.order.test.jsx` (4 tests) — Save sends the ids in order, Cancel restores, mode hidden with one logement, the server's refusal shown above the list.
 
 ### E2E
 - [ ] `e2e/specs/properties/property-order.spec.js` — reorder, save, the fiche « Logement » dropdown and the new devis follow.
