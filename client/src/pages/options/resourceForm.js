@@ -15,7 +15,7 @@ export const emptyResource = {
   propertyPricing: {},
   isComplex: false, slotDuration: 5, minimumUsageMinutes: 0, openTime: '08:00', closeTime: '22:00', openDays: ALL_DAYS, turnoverMinutes: 0,
   showsPlanningCard: false, hourlyEveningStart: '',
-  heatUpMinutes: 0, heatRetentionMinutes: 0, bookingHorizonMonths: 3, sessionMaxPeople: '',
+  heatUpMinutes: 0, heatRetentionMinutes: 0, bookingNoticeHours: 0, bookingHorizonMonths: 3, sessionMaxPeople: '',
   equipmentArticleRef: '', equipmentIncludedExternal: '0',
   emailBookedText: '', emailBookedTextEn: '',
   ...emptyExternalSale,
@@ -28,7 +28,7 @@ const DEFAULT_HOURLY_SETTINGS = {
   isComplex: 0, slotDuration: 5, minimumUsageMinutes: 0, openTime: '08:00', closeTime: '22:00',
   openDays: JSON.stringify(ALL_DAYS), turnoverMinutes: 0, showsPlanningCard: 0,
   hourlyEveningStart: null,
-  heatUpMinutes: 0, heatRetentionMinutes: 0, bookingHorizonMonths: 3, sessionMaxPeople: null,
+  heatUpMinutes: 0, heatRetentionMinutes: 0, bookingNoticeHours: 0, bookingHorizonMonths: 3, sessionMaxPeople: null,
   equipmentArticleRef: null, equipmentIncludedExternal: 0,
 };
 
@@ -48,6 +48,8 @@ function hourlySettings(form) {
     hourlyEveningStart: card && form.hourlyEveningStart ? form.hourlyEveningStart : null,
     heatUpMinutes: Math.max(0, Number(form.heatUpMinutes) || 0),
     heatRetentionMinutes: Math.max(0, Number(form.heatRetentionMinutes) || 0),
+    // Sent as typed: the server alone judges the range (whole hours, 0 to 48).
+    bookingNoticeHours: Number(form.bookingNoticeHours) || 0,
     bookingHorizonMonths: slotted ? (Number(form.bookingHorizonMonths) || 3) : 3,
     sessionMaxPeople: card && !isBlank(form.sessionMaxPeople) ? Number(form.sessionMaxPeople) : null,
     // specs/resources/per-person-equipment.md rule 1 — the equipment per person of a resource on the planning, and the units an outside price includes.
@@ -144,6 +146,7 @@ export function formFromResource(item, forms = []) {
     turnoverMinutes: Number(item.turnoverMinutes || 0),
     heatUpMinutes: Number(item.heatUpMinutes || 0),
     heatRetentionMinutes: Number(item.heatRetentionMinutes || 0),
+    bookingNoticeHours: Number(item.bookingNoticeHours || 0),
     bookingHorizonMonths: Number(item.bookingHorizonMonths || 3),
     sessionMaxPeople: toText(item.sessionMaxPeople),
     equipmentArticleRef: item.equipmentArticleRef || '',

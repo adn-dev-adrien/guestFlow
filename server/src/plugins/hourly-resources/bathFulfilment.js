@@ -29,6 +29,7 @@ function createBathFulfilment({ slotAvailability }) {
     const verdict = slotAvailability.validate({
       resourceId: draft.resourceId, propertyId: draft.propertyId, stay: draft.stay, sessions: draft.sessions || [], now: draft.now,
       ...(draft.heatFrom ? { heatFrom: draft.heatFrom } : {}),
+      ...(draft.customerChannel ? { customerChannel: true } : {}),
     });
     if (!verdict) return { ok: true, unmanaged: true };
     return verdict.ok ? { ok: true } : { ok: false, results: verdict.results };

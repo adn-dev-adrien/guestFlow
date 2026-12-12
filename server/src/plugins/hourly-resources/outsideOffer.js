@@ -96,12 +96,17 @@ function createOutsideOffer({
   const todayOf = (at) => (toParisIso(at) || '').slice(0, 10);
 
   // The bounds every read and the commit judge a block by: not before now, never past the resource's horizon.
-  const boundsOf = (resource, at) => ({ notBefore: absNow(at), notAfter: toAbsMinutes(horizonUntil(resource, at), '00:00') + MINUTES_PER_DAY });
+  // `customerChannel` opts into the resource's booking notice (specs/resources/hourly-resource-booking-notice.md rule 2): counted from now.
+  const boundsOf = (resource, at, customerChannel = false) => ({
+    notBefore: absNow(at),
+    notAfter: toAbsMinutes(horizonUntil(resource, at), '00:00') + MINUTES_PER_DAY,
+    ...(customerChannel ? { noticeFrom: absNow(at) } : {}),
+  });
 
   const eveningStartOf = (resource) => (resource.hourlyEveningStart ? toMinutes(resource.hourlyEveningStart) : null);
 
   function freeSlots({
-    resourceId, from, to, minutes, band = null, includeTaken = false, excludeHoldRef = null, now: at,
+    resourceId, from, to, minutes, band = null, includeTaken = false, excludeHoldRef = null, customerChannel = false, now: at,
   }) {
     const resource = offerable(resourceId);
     if (!resource) return refuse('RESOURCE_UNAVAILABLE', 'Cette ressource ne se réserve pas à l’heure.');
@@ -115,7 +120,7 @@ function createOutsideOffer({
     const taken = occupancy.listForStay({
       resourceId: resource.id, startDate: lo, endDate: dates[dates.length - 1], excludeHoldRef,
     });
-    const bounds = boundsOf(resource, clock);
+    const bounds = boundsOf(resource, clock, customerChannel);
     const evening = eveningStartOf(resource);
     const days = buildDays({
       resource, dayRate: resource.price, stayDates: dates, occupancy: taken, sessionMinutes: minutes, ...bounds,
@@ -263,7 +268,7 @@ function createOutsideOffer({
   }
 
   function quote({
-    resourceId, date, start, coveredBand, coveredMinutes, coveredPeriod = 'week', extraMinutes = 0, excludeHoldRef = null, offeredHour = null, memo = null, judgeHeat = true, weekendWindow = null, now: at,
+    resourceId, date, start, coveredBand, coveredMinutes, coveredPeriod = 'week', extraMinutes = 0, excludeHoldRef = null, offeredHour = null, memo = null, judgeHeat = true, weekendWindow = null, customerChannel = false, now: at,
   }) {
     const offered = offerable(resourceId);
     // Rules 8-9 — a prepaid sale or an order is judged with the weekend window it was sold with, whatever the resource's window is now.
@@ -317,7 +322,7 @@ function createOutsideOffer({
       });
       // `judgeHeat: false` is the confirmation of a payment: the hour offered at confirm is judged by what is booked and by the past, not by the heating, which « now » has moved past since.
       return validateBlock({
-        resource, block: { date, start, end: timeOf(endsAt) }, occupancy: taken, ...boundsOf(resource, clock), ...(judgeHeat ? {} : { heatFrom: -Infinity }),
+        resource, block: { date, start, end: timeOf(endsAt) }, occupancy: taken, ...boundsOf(resource, clock, customerChannel && judgeHeat), ...(judgeHeat ? {} : { heatFrom: -Infinity }),
       }).ok;
     };
     if (coveredBand === 'evening' && period === 'weekend' && startBand === 'day' && startPeriod === 'week') {
@@ -354,24 +359,24 @@ function createOutsideOffer({
   }
 
   // The commit's own check of a block, the slot walk the reads use: a hold of `holdRef` is the buyer's own and does not count.
-  function blockRefusal(resource, { date, start, end }, { holdRef = null, at, judgeHeat = true }) {
+  function blockRefusal(resource, { date, start, end }, { holdRef = null, at, judgeHeat = true, customerChannel = false }) {
     const taken = occupancy.listForStay({
       resourceId: resource.id, startDate: date, endDate: date, excludeHoldRef: holdRef,
     });
     const heldStart = isOwnHold(resource, { date, start, end }, holdRef);
     const verdict = validateBlock({
-      resource, block: { date, start, end }, occupancy: taken, ...boundsOf(resource, at), heldStart, ...(judgeHeat ? {} : { heatFrom: -Infinity }),
+      resource, block: { date, start, end }, occupancy: taken, ...boundsOf(resource, at, customerChannel && judgeHeat), heldStart, ...(judgeHeat ? {} : { heatFrom: -Infinity }),
     });
     return verdict.ok ? null : refuse(verdict.reason === 'taken' || verdict.reason === 'staff' ? 'SLOT_TAKEN' : 'SLOT_UNAVAILABLE', REASONS[verdict.reason] || SLOT_TAKEN);
   }
 
   function hold({
-    resourceId, date, start, end, ref, minutes = HOLD_MINUTES, now: at,
+    resourceId, date, start, end, ref, minutes = HOLD_MINUTES, customerChannel = false, now: at,
   }) {
     const resource = offerable(resourceId);
     if (!resource) return refuse('RESOURCE_UNAVAILABLE', 'Cette ressource ne se réserve pas à l’heure.');
     const clock = clockOf(at);
-    const refusal = blockRefusal(resource, { date, start, end }, { holdRef: ref, at: clock });
+    const refusal = blockRefusal(resource, { date, start, end }, { holdRef: ref, at: clock, customerChannel });
     if (refusal) return refusal;
     return { ok: true, ...holds.hold({ resourceId: resource.id, date, start, end, ref, minutes }) };
   }
@@ -437,7 +442,7 @@ function createOutsideOffer({
 
   function bookOutside({
     resourceId, date, start, end, customer: typed = {}, people = null, peopleLocked = false, fulfilments = [], lines = [], tenders = [], holdRef = null, channel = 'mon-bain', terms: termsRequest = null, actor = 'public',
-    acceptedTotalCents, atPayment = false, weekendWindow = null, now: at,
+    acceptedTotalCents, atPayment = false, weekendWindow = null, customerChannel = false, now: at,
   }) {
     const resource = offerable(resourceId);
     if (!resource) return refuse('RESOURCE_UNAVAILABLE', 'Cette ressource ne se réserve pas à l’heure.');
@@ -452,7 +457,7 @@ function createOutsideOffer({
     const stop = (refusal) => { outcome = refusal; throw Object.assign(new Error(refusal.code), { refusal }); };
     try {
       db.transaction(() => {
-        const blocked = blockRefusal(resource, { date, start, end }, { holdRef, at: clock, judgeHeat: !atPayment });
+        const blocked = blockRefusal(resource, { date, start, end }, { holdRef, at: clock, judgeHeat: !atPayment, customerChannel });
         if (blocked) stop(blocked);
         const held = holdRef ? holds.find(holdRef) : null;
         // Rules 11-12 — the booking's client: the one of that e-mail (completed, renamed by what was typed), or a new one.

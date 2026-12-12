@@ -133,7 +133,7 @@ function fulfilmentDrafts(reservationId, lines, now, { heatFromNow = false } = {
     const id = resource ? fulfilment.fulfilmentOf(makeArticle(resource, { kind: 'resource' })) : null;
     return id ? {
       fulfilmentId: id, articleRef: `resource:${line.id}`, draft: {
-        resourceId: line.id, propertyId: row.propertyId, stay, sessions: line.sessions, now, ...(heatFromNow ? { heatFrom: now } : {}),
+        resourceId: line.id, propertyId: row.propertyId, stay, sessions: line.sessions, now, ...(heatFromNow ? { heatFrom: now, customerChannel: true } : {}),
       },
     } : null;
   }).filter(Boolean);

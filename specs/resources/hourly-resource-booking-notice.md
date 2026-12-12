@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved |
+| **Status** | Implemented |
 | **Branch** | `feature/hourly-resource-booking-notice` |
 | **Created** | 2026-12-12 |
 | **Author** | Adrien |
@@ -66,11 +66,13 @@ own screens are not bound by it.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `plugins/hourly-resources/` | `migrations.js` | T | Rule 1: `resources.bookingNoticeHours INTEGER NOT NULL DEFAULT 0`, in the existing guarded-column list. |
-| `models/` | `resourcesModel.js` | T | Rules 1, 8: read/write and validate `bookingNoticeHours` next to `heatUpMinutes`. |
-| `plugins/hourly-resources/` | `availability.js` | T | Rules 3-5: `normalizeResource` reads the notice and turns it into minutes; `classifyBlock`/`buildDays` take an optional `noticeFrom` (absolute minutes); a cold block before `noticeFrom + notice` is `heating`. Absent `noticeFrom` → no notice. |
-| `plugins/hourly-resources/` | `scheduler.js` | T | Rules 2, 6: passes `noticeFrom` when the caller says the chooser is a customer; drops it with `alreadyHeating`. |
-| `plugins/hourly-resources/` | `outsideOffer.js` | T | Rules 2, 6: `freeSlots` / block checks take `customer: true` from the site, vouchers and « Mon bain »; none when `judgeHeat` is false. |
+| `plugins/hourly-resources/` | `migrations.js` | T | Rule 1: `bookingNoticeHours` joins the erasure's reset list (`HOURLY_COLUMN_RESETS`). |
+| `models/` | `resourcesModel.js` | T | Rule 1: read/write `bookingNoticeHours` (own guarded column group; clamped 0-48 on write). |
+| `controllers/` | `resourcesController.js` | T | Rule 8: `validateResourcePayload` refuses a negative, fractional, non-numeric or > 48 value (422 `details`, like every field of the form). |
+| `database.js` | | T | Rule 1: guarded `ALTER TABLE` adding the column on startup. |
+| `plugins/hourly-resources/` | `availability.js` | T | Rules 3-5: `normalizeResource` reads the notice and turns it into minutes; `classifyBlock`/`buildDays`/`validateBlock` take an optional `noticeFrom` (absolute minutes); a cold block before `noticeFrom + notice` is `heating`; a `heldStart` block drops it. Absent `noticeFrom` → no notice. |
+| `plugins/hourly-resources/` | `scheduler.js` | T | Rules 2, 6: `slotsForStay` / `validateSessions` take `customerChannel: true` (the opt-in) and set `noticeFrom` to now; `alreadyHeating` drops it. The guest app's shop and orders and `extraSale` (shop drafts, through `bathFulfilment`) pass it; the arrival-time controller does not. |
+| `plugins/hourly-resources/` | `outsideOffer.js` | T | Rules 2, 6: `freeSlots`, `quote`, `hold` and `bookOutside` take `customerChannel: true` (opt-in, default false) from the site, vouchers and « Mon bain »; none when `judgeHeat` is false (a payment's reading) or for the buyer's own hold. |
 | `plugins/hourly-resources/` | `publicSessionService.js` | T | Rule 2: the website and « Mon bain » call the offer as a customer. |
 | `plugins/gift-vouchers/` | `useService.js` | T | Rule 2: voucher redemption calls the offer as a customer. |
 | `plugins/guest-app/controllers/` | `shopController.js`, `ordersController.js` | T | Rule 2: guest-app slot reads and order checks pass the customer flag. |
@@ -90,7 +92,7 @@ own screens are not bound by it.
 
 | Method | Path | Body / Query | Response | Notes |
 |---|---|---|---|---|
-| PUT/POST | `/api/resources/:id` | `{ …, bookingNoticeHours }` | resource | Additive; 400 on an invalid value (rule 8). |
+| PUT/POST | `/api/resources/:id` | `{ …, bookingNoticeHours }` | resource | Additive; 422 `{ details: [{ field, message }] }` on an invalid value (rule 8), as for every other field. |
 
 ---
 
@@ -118,14 +120,14 @@ No customer-facing wording changes (rule 5).
 
 ### Server — new unit tests (`server/src/tests/hourly-resource-booking-notice.unit.test.js`)
 
-- [ ] Notice 0 → slots identical to today on every channel.
-- [ ] Customer, cold, notice 5 h > heat-up 0 → slots before now + 5 h are `heating`.
-- [ ] Customer, cold, heat-up 480 min > notice 5 h → heat-up wins.
-- [ ] Customer, warm slot (retention, or after a reset) → offered despite the notice.
-- [ ] Operator (SAS / outside-booking dialog) → notice ignored.
-- [ ] Held/paid block (`judgeHeat` false) and `alreadyHeating` → never refused by the notice.
-- [ ] Ignition moment and staff check unchanged by the notice.
-- [ ] Resource save refuses −1, 2.5, 49, « abc »; accepts 0 and 5.
+- [x] Notice 0 → slots identical to today on every channel.
+- [x] Customer, cold, notice 5 h > heat-up 0 → slots before now + 5 h are `heating`.
+- [x] Customer, cold, heat-up 480 min > notice 5 h → heat-up wins.
+- [x] Customer, warm slot (retention, or after a reset) → offered despite the notice.
+- [x] Operator (SAS / outside-booking dialog) → notice ignored.
+- [x] Held/paid block (`judgeHeat` false) and `alreadyHeating` → never refused by the notice.
+- [x] Ignition moment and staff check unchanged by the notice.
+- [x] Resource save refuses −1, 2.5, 49, « abc »; accepts 0 and 5.
 
 ### Manual
 

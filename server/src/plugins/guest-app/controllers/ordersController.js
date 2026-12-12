@@ -211,7 +211,7 @@ function buildOrdersController({
       if (item.hourly) {
         if (!asked.sessions) throw invalid('chooseSlot');
         const verdict = scheduler() && scheduler().validateSessions({
-          resourceId: Number(asked.id), propertyId: lodging.propertyId, stay, sessions: asked.sessions, now: at, heatFrom: at, canIgnite,
+          resourceId: Number(asked.id), propertyId: lodging.propertyId, stay, sessions: asked.sessions, now: at, heatFrom: at, customerChannel: true, canIgnite,
         });
         if (!verdict) return { ...base, asked, item, unavailable: true, unavailableReason: T.unavailable };
         // A start before the check-in is not « passé »: it lies outside the stay (a crafted request, the day before).
@@ -985,7 +985,7 @@ function buildOrdersController({
     const canIgnite = ignitionInHours(shop.scheduleOf(lodging, at));
     return order.lines.filter((l) => l.kind === 'resource' && Array.isArray(l.sessions) && l.sessions.length).every((line) => {
       const verdict = scheduler() && scheduler().validateSessions({
-        resourceId: Number(line.id), propertyId: stay.propertyId, stay, sessions: line.sessions, now: at, heatFrom: at, canIgnite,
+        resourceId: Number(line.id), propertyId: stay.propertyId, stay, sessions: line.sessions, now: at, heatFrom: at, customerChannel: true, canIgnite,
       });
       return Boolean(verdict && verdict.ok);
     });

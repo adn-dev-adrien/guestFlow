@@ -1,7 +1,7 @@
 {
   "id": "gift-vouchers",
   "name": "Bons cadeaux",
-  "version": "1.22.0",
+  "version": "1.23.0",
   "description": "Des bons cadeaux vendus en ligne, au téléphone ou par carte commerçant : un montant pour un séjour, ou un contenu composé (bain nordique et options) réservé en ligne par le bénéficiaire.",
   "icon": "gift",
   "surfaces": [
@@ -19,6 +19,10 @@
   "guestflow": ">=3.10.0",
   "sdk": "^2.73.0",
   "changelog": {
+    "1.23.0": [
+      "Réserver la séance d’un bon cadeau respecte la prévenance client de la ressource (réglage « Prévenance client (h) »), pour les créneaux à froid.",
+      "Demande le SDK 2.73.0 de GuestFlow."
+    ],
     "1.22.0": [
       "Supprimer la séance « Mon bain » d’un bon cadeau confirmée propose de prévenir le client : le mail « Annulation de séance » part avec le retrait de l’événement de son agenda, et se renvoie depuis l’historique des emails.",
       "Demande le SDK 2.73.0 de GuestFlow."

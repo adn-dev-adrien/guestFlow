@@ -86,6 +86,9 @@ function validateResourcePayload(body, stored = null, knownPropertyIds = null) {
   if (numberRefused(payload.bookingHorizonMonths, (n) => Number.isInteger(n) && n >= 1 && n <= 24, stored?.bookingHorizonMonths)) {
     details.push({ field: 'bookingHorizonMonths', message: 'Nombre entier de mois entre 1 et 24' });
   }
+  if (numberRefused(payload.bookingNoticeHours, (n) => Number.isInteger(n) && n >= 0 && n <= 48, stored?.bookingNoticeHours)) {
+    details.push({ field: 'bookingNoticeHours', message: 'Nombre entier d’heures entre 0 et 48' });
+  }
   if (numberRefused(payload.sessionMaxPeople, (n) => Number.isInteger(n) && n >= 1 && n <= 100, stored?.sessionMaxPeople)) {
     details.push({ field: 'sessionMaxPeople', message: 'Nombre entier de personnes entre 1 et 100' });
   }

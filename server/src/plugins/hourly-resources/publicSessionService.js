@@ -125,7 +125,7 @@ function createPublicSessionService({
     if (Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`) > (MAX_SPAN_DAYS - 1) * 86400000) return refuse('PERIOD_TOO_LONG', `Période trop longue : ${MAX_SPAN_DAYS} jours au plus.`);
     const { resource } = found;
     const free = offer.freeSlots({
-      resourceId: resource.id, from, to, minutes: found.minutes, includeTaken: true, now: now(),
+      resourceId: resource.id, from, to, minutes: found.minutes, includeTaken: true, customerChannel: true, now: now(),
     });
     if (!free.ok) return refuse(free.code, free.message, 409);
     if (from > free.horizonUntil) return refuse('BEYOND_HORIZON', `Réservable jusqu’au ${longDate(free.horizonUntil)}.`, 409, { horizonUntil: free.horizonUntil });
@@ -136,7 +136,7 @@ function createPublicSessionService({
       const key = `${date}T${start}`;
       if (!priced.has(key)) {
         const answer = offer.quote({
-          resourceId: resource.id, date, start, coveredBand: bandAt(resource, start), coveredMinutes: found.minutes, coveredPeriod: null, extraMinutes: 0, memo,
+          resourceId: resource.id, date, start, coveredBand: bandAt(resource, start), coveredMinutes: found.minutes, coveredPeriod: null, extraMinutes: 0, memo, customerChannel: true,
         });
         if (!answer.ok) return null;
         priced.set(key, { dueCents: answer.session.totalCents, evening: crossesEvening(answer.session.line) });
@@ -210,12 +210,12 @@ function createPublicSessionService({
     // Rule 8 of specs/resources/hourly-weekend-window.md — an order is priced with the weekend window in force when it was made, and carries it until it is paid.
     const windowOfOrder = weekendWindow || offer.weekendWindow({ resourceId: resource.id });
     const priced = offer.quote({
-      resourceId: resource.id, date, start: time, coveredBand: bandAt(resource, time), coveredMinutes: minutes, coveredPeriod: null, extraMinutes: 0, weekendWindow: windowOfOrder, excludeHoldRef: holdRef,
+      resourceId: resource.id, date, start: time, coveredBand: bandAt(resource, time), coveredMinutes: minutes, coveredPeriod: null, extraMinutes: 0, weekendWindow: windowOfOrder, excludeHoldRef: holdRef, customerChannel: true,
     });
     if (!priced.ok) return refuse(priced.code, priced.message, 409);
     if (checkSlot) {
       const free = offer.freeSlots({
-        resourceId: resource.id, from: date, to: date, minutes, now: now(),
+        resourceId: resource.id, from: date, to: date, minutes, customerChannel: true, now: now(),
       });
       if (date > free.horizonUntil) return refuse('BEYOND_HORIZON', `Réservable jusqu’au ${longDate(free.horizonUntil)}.`, 409, { horizonUntil: free.horizonUntil });
       if (!free.days.some((day) => day.date === date && day.slots.some((slot) => slot.start === time))) return refuse('SLOT_TAKEN', 'Ce créneau n’est plus libre.', 409);
@@ -355,7 +355,7 @@ function createPublicSessionService({
           heldUntil,
         });
         const slot = offer.hold({
-          resourceId: resource.id, date: order.date, start: order.startTime, end: order.endTime, ref: holdRefOf(order), minutes: HOLD_MINUTES, now: now(),
+          resourceId: resource.id, date: order.date, start: order.startTime, end: order.endTime, ref: holdRefOf(order), minutes: HOLD_MINUTES, customerChannel: true, now: now(),
         });
         if (!slot.ok) throw Object.assign(new Error(slot.code), { refusal: refuse(slot.code, slot.message, 409) });
         return order;
@@ -696,6 +696,7 @@ function createPublicSessionService({
           tenders: [{ method: 'card', amountCents: order.dueCents, source: `payment-link:${linkId}` }],
           holdRef: stillHeld ? holdRefOf(order) : null,
           channel: 'site',
+          customerChannel: true,
           terms: order.termsVersionId ? { versionId: order.termsVersionId, ip: order.ip, userAgent: order.userAgent } : null,
           acceptedTotalCents: composed.totalCents,
           weekendWindow: composed.weekendWindow,
