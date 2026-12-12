@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Draft |
+| **Status** | Approved |
 | **Branch** | `feature/promo-codes` _(Claude-managed)_ |
 | **Created** | 2026-12-12 |
 | **Author** | Adrien |
@@ -72,15 +72,16 @@ to pay less. Adding a property, a resource or, later, a new thing sold on the si
    (« Ce code sera valable à partir du 20/12 à 9 h ») ; ended ; « plus disponible » (exhausted or disabled) ; not for
    this product (« Ce code ne s'applique pas à ce logement / à ce bon / à cette séance »). A refused code never blocks
    the purchase: the visitor removes it or carries on without it.
-8. **Amount.** `percent`: `round(base × value / 100)` to the cent, half up. `amount`: the value, **capped** so the
-   visitor still pays at least **1,00 €** (open decision A1). The discount is shown as its own negative line
+8. **Amount.** `percent`: `round(base × value / 100)` to the cent, half up. `amount`: the value, **capped at the
+   base** (decision A1, 2026-12-12): a code worth more than the purchase makes it **free** and the code is **spent** —
+   the remainder is lost, never kept as a credit. The tourist tax is never in the base, so a free stay still asks it. The discount is shown as its own negative line
    « Code NOEL25 (−15 %) » / « Code NOEL25 » just above the total, on the site recap, the devis PDF and the invoice.
 9. **Counting uses** (`maxUses`). A use is **held** when the devis / order is created (in its transaction, so two
    visitors cannot both take the last use), and **released** when that devis is refused, deleted or lapses unpaid, or
    the order is abandoned or expires unpaid. A held use becomes **confirmed** when the stay is converted, the voucher
-   issued or the session paid. The counter shows confirmed + held (open decision A2).
+   issued or the session paid. The counter shows confirmed + held (decision A2, 2026-12-12).
 10. **Field on the site.** A « Code promo » link opening a field, on the booking drawer's recap, the gift voucher form
-    and the session form, shown only while at least one code is « Actif » for that target kind (open decision A3).
+    and the session form, shown only while at least one code is « Actif » for that target kind (decision A3, 2026-12-12).
     The public catalogue exposes `promoCodeTargets: ['lodging', …]`, never the codes themselves.
 11. **Abuse.** Code checks share the public per-visitor limits (`public-request-abuse-and-grouping`): after 10
     refused codes in 10 minutes the visitor gets « Trop d'essais, réessayez dans quelques minutes » for that field only.
@@ -98,16 +99,19 @@ to pay less. Adding a property, a resource or, later, a new thing sold on the si
     The voucher keeps its **full content and face value**; only the price paid falls. The order stores
     `discountCents` + `promoCode`; the paid amount = face value − discount. Books, VAT at the sale and the Qonto invoice
     use the **paid** amount (the discount shared over the order's VAT lines, largest remainder); the redemption ledger
-    and the « Mon bain » use page keep the face value and contents.
+    and the « Mon bain » use page keep the face value and contents. **Paid 0 €** (rule 8): no payment link; the voucher
+    is issued at once when the order is created, books and VAT at 0, no Qonto invoice (an invoice is refused at 0), the
+    use confirmed.
 14. **Bath session (`session`).** The discount is applied in `compose()` on the session's lines (base: every line the
     visitor pays, equipment included), stored on the order (`promoCode`, `discountCents`) and **re-applied from the
     order** in `paid()` without re-judging the window (rule 6). The standalone sale carries it as line discounts
     (`standalone_sale_lines.discountCents`, today always 0), the Qonto invoice as its `discount`, the journal on the net.
-    A session paid with a gift voucher takes no code.
+    A session paid with a gift voucher takes no code. **Due 0 €** (rule 8): no payment link; `confirm()` books the
+    session at once (no tender), the sale at 0 with its line discounts, no Qonto invoice, the use confirmed.
 
 ### Back office
 
-15. **Page « Codes promo »** (nav entry while the plugin is live): one card per code — code, value, window, targets in
+15. **Page « Codes promo »** (main nav entry « Codes promo » while the plugin is live, decision A4, 2026-12-12): one card per code — code, value, window, targets in
     words (« Séjours : Gîte · Bains »), state chip, « 12 / 50 utilisations », total discount granted; finished codes
     behind « Afficher les terminés (n) » like the vouchers page. Create / edit in a `FormDialog` (full-screen on
     mobile), field refusals from the server on type.
@@ -138,7 +142,7 @@ to pay less. Adding a property, a resource or, later, a new thing sold on the si
 - Code typed in lower case with spaces → accepted (normalised).
 - Window ends between the quote and the request → the request is refused on the code only (rule 7), price shown again without it.
 - `maxUses` reached by another visitor between quote and request → same.
-- Fixed amount larger than the purchase → capped (rule 8); the line shows the capped amount.
+- Fixed amount larger than the purchase → capped at the base, purchase free, remainder lost (rule 8); the line shows the capped amount.
 - Stay request refused by the operator → use released; same code still usable by others.
 - Operator removes the « Code » line on the fiche → price without discount; the use stays confirmed/held with its original amount (statistics show what was granted at the time).
 - Composed stay with one property outside the selection → refused « ne s'applique pas à ce logement ».
@@ -229,7 +233,12 @@ field + « Appliquer » (44 px), success shows the negative line and « Retirer 
 
 ## 9. Open questions
 
-- A1. Fixed amount above the purchase: capped so 1 € is still paid (recommended) or refused?
-- A2. When a use counts against `maxUses`: held at the request and released if abandoned (recommended) or only once paid?
-- A3. Site field: only while a code is active for that product (recommended) or always?
-- A4. Menu placement: main nav « Codes promo » (recommended) or under Réglages?
+None.
+
+### Resolved
+
+- A1 (2026-12-12): a fixed amount above the purchase makes it free and the code is spent (no credit kept); the tourist tax stays due.
+- A2 (2026-12-12): a use is held at the request / order and released when abandoned or refused.
+- A3 (2026-12-12): the site field shows only while a code is active for that product.
+- A4 (2026-12-12): main nav entry « Codes promo ».
+- Earlier the same day: content vouchers keep their full content (amount vouchers excluded); one code per transaction, optional cap; the code fills the existing stay discount line; targets by kind then all / selection.
