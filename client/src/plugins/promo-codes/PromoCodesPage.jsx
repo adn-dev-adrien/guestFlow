@@ -5,10 +5,9 @@
  */
 import React, { useCallback, useEffect, useState } from 'react';
 import {
-  Box, Button, Card, CardContent, IconButton, Menu, MenuItem, Stack, Typography,
+  Box, Button, Card, CardContent, Stack, Typography,
 } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
-import MoreVertIcon from '@mui/icons-material/MoreVert';
 import {
   ConfirmDialog, DataPageScaffold, EmptyState, StatusBadge, useToast,
 } from '../sdk';
@@ -20,8 +19,7 @@ import {
 } from './promoCodesTexts';
 
 function CodeCard({ code, onAction }) {
-  const [anchor, setAnchor] = useState(null);
-  const pick = (action) => { setAnchor(null); onAction(action, code); };
+  const action = (sx = {}) => ({ size: 'small', sx: { minHeight: 44, px: 1.5, ...sx } });
   return (
     <Card variant="outlined">
       <CardContent sx={{ p: 2, '&:last-child': { pb: 2 } }}>
@@ -33,15 +31,6 @@ function CodeCard({ code, onAction }) {
             </Stack>
             <Typography variant="body1" sx={{ fontWeight: 600 }}>{valueText(code)}</Typography>
           </Box>
-          <IconButton aria-label={`Actions du code ${code.code}`} onClick={(e) => setAnchor(e.currentTarget)} sx={{ width: 44, height: 44 }}>
-            <MoreVertIcon />
-          </IconButton>
-          <Menu anchorEl={anchor} open={Boolean(anchor)} onClose={() => setAnchor(null)}>
-            <MenuItem sx={{ minHeight: 44 }} onClick={() => pick('edit')}>{TEXTS.menu.edit}</MenuItem>
-            <MenuItem sx={{ minHeight: 44 }} onClick={() => pick('uses')}>{TEXTS.menu.uses}</MenuItem>
-            <MenuItem sx={{ minHeight: 44 }} onClick={() => pick('toggle')}>{code.disabled ? TEXTS.menu.enable : TEXTS.menu.disable}</MenuItem>
-            {code.deletable ? <MenuItem sx={{ minHeight: 44, color: 'error.main' }} onClick={() => pick('remove')}>{TEXTS.menu.remove}</MenuItem> : null}
-          </Menu>
         </Stack>
         <Typography variant="body2" color="text.secondary">{windowText(code)}</Typography>
         <Typography variant="body2" sx={{ overflowWrap: 'anywhere' }}>{code.targetWords.join(' — ')}</Typography>
@@ -50,6 +39,12 @@ function CodeCard({ code, onAction }) {
           <Typography variant="body2" color="text.secondary">{TEXTS.granted(code.discountCents)}</Typography>
         </Stack>
         {code.note ? <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, overflowWrap: 'anywhere' }}>{code.note}</Typography> : null}
+        <Stack direction="row" sx={{ mt: 1, ml: -1.5, flexWrap: 'wrap', columnGap: 0.5 }}>
+          <Button {...action()} onClick={() => onAction('edit', code)}>{TEXTS.menu.edit}</Button>
+          <Button {...action()} onClick={() => onAction('uses', code)}>{TEXTS.menu.uses}</Button>
+          <Button {...action()} onClick={() => onAction('toggle', code)}>{code.disabled ? TEXTS.menu.enable : TEXTS.menu.disable}</Button>
+          {code.deletable ? <Button {...action()} color="error" onClick={() => onAction('remove', code)}>{TEXTS.menu.remove}</Button> : null}
+        </Stack>
       </CardContent>
     </Card>
   );

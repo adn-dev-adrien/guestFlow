@@ -39,13 +39,11 @@ for (const width of [1280, 390]) {
     await expect(card.getByText('0 utilisation')).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 
-    await card.getByRole('button', { name: `Actions du code ${code}` }).click();
-    await page.getByRole('menuitem', { name: 'Désactiver' }).click();
+    await card.getByRole('button', { name: 'Désactiver' }).click();
     await expect(card.getByText('Désactivé')).toBeVisible();
 
     // Rule 4 — a code that never served is deleted.
-    await card.getByRole('button', { name: `Actions du code ${code}` }).click();
-    await page.getByRole('menuitem', { name: 'Supprimer' }).click();
+    await card.getByRole('button', { name: 'Supprimer', exact: true }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Supprimer', exact: true }).click();
     await expect(page.locator('div.MuiCard-root', { hasText: code })).toHaveCount(0);
   });

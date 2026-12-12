@@ -224,7 +224,7 @@ No existing data changes. CHANGELOG `migration` fragment for the new columns.
 
 ## 6. UI / UX
 
-See the interactive summary. Back office: list of cards (mobile: one column, actions in the card menu), dialog
+See the interactive summary. Back office: list of cards (mobile: one column; actions as text buttons on the card, wrapping), dialog
 full-screen on `xs`, date and time side by side on `sm+`, stacked on `xs`. Site: a discreet « Code promo » link →
 field + « Appliquer » (44 px), success shows the negative line and « Retirer » ; refusal inline in `error` colour.
 

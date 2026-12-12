@@ -61,12 +61,12 @@ test('« Désactiver » flips the switch; « Supprimer » is offered only to a c
   promoCodesApi.update.mockResolvedValue({ code: code() });
   promoCodesApi.remove.mockResolvedValue({ success: true });
   renderWithShell(<PromoCodesPage />);
-  await userEvent.click(await screen.findByRole('button', { name: 'Actions du code NOEL25' }));
-  expect(screen.queryByRole('menuitem', { name: 'Supprimer' })).not.toBeInTheDocument();
-  await userEvent.click(screen.getByRole('menuitem', { name: 'Désactiver' }));
+  const cardOf = async (text) => within((await screen.findByText(text)).closest('.MuiCard-root'));
+  const used = await cardOf('NOEL25');
+  expect(used.queryByRole('button', { name: 'Supprimer' })).not.toBeInTheDocument();
+  await userEvent.click(used.getByRole('button', { name: 'Désactiver' }));
   await waitFor(() => expect(promoCodesApi.update).toHaveBeenCalledWith(1, { disabled: true }));
-  await userEvent.click(screen.getByRole('button', { name: 'Actions du code FRESH' }));
-  await userEvent.click(screen.getByRole('menuitem', { name: 'Supprimer' }));
+  await userEvent.click((await cardOf('FRESH')).getByRole('button', { name: 'Supprimer' }));
   const dialog = await screen.findByRole('dialog');
   expect(within(dialog).getByText('Supprimer le code FRESH ? Il n’a jamais servi.')).toBeInTheDocument();
   await userEvent.click(within(dialog).getByRole('button', { name: 'Supprimer' }));
