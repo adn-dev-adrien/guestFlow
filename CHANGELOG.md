@@ -4,6 +4,20 @@ All notable changes to GuestFlow are documented in this file. Format: [Keep a Ch
 
 ## [Unreleased]
 
+## [4.29.0] - 2026-12-12
+
+### Summary
+- Nouveau plugin « Codes promo » (inactif à l'installation) : un code en pourcentage ou en montant, valable entre deux dates et heures, plafond facultatif.
+- Il s'applique aux séjours, aux bons cadeaux de contenu et aux séances de bain réservés sur le site, tous ou une sélection.
+- Sur le site, un champ « Code promo » n'apparaît que lorsqu'un code est actif pour ce produit ; il demande le connecteur WordPress 1.35.0.
+- Un bon ou une séance rendu gratuit par un code est émis ou réservé aussitôt, sans lien de paiement.
+
+### Added
+- **Plugin `promo-codes`** — **Codes promo** (spec `promo-codes.md`, 2026-12-12). The operator creates a code — a percentage (up to 90 %) or an amount, from a date and time to a date and time (Paris), with an optional cap of uses — for stays, content gift vouchers and/or bath sessions outside a stay, all of them or a chosen few (a new property or resource is included by itself); a visitor types it in a « Code promo » field of the site (booking drawer, gift voucher form, session form), shown only while a code is active for that product. A stay carries it on its existing discount line (« Code NOEL25 »); a content voucher keeps its full contents and face value and only the price paid falls (books, VAT, Qonto invoice and refund follow what was paid); a session carries it as line discounts of its sale. A fixed amount above the purchase makes it free and the code is spent; a free voucher or session is issued or booked at once with no payment link. A use is held with the request or order, confirmed on conversion, issue or payment, released when the request is refused or deleted, the order lapses or is abandoned. New page « Codes promo » (cards, uses of a code), new plugin tables `promo_codes`, `promo_code_targets`, `promo_code_uses`, SDK 2.78.0 (`ctx.promoTarget`, `ctx.promoCodes`, core module `promoCodes`), connector `guestflow-booking` 1.35.0.
+
+### Migration
+- **Promo codes** (spec `promo-codes.md`, 2026-12-12): `gift_voucher_orders`, `gift_vouchers` and `resource_session_orders` gain `promoCode TEXT` and `discountCents INTEGER NOT NULL DEFAULT 0` (added by the plugins' own migrations; existing rows carry 0, `amountCents` stays the face value). The three `promo_*` tables belong to the new plugin and are created when it is installed. No existing data changes.
+
 ## [4.28.0] - 2026-12-12
 
 ### Summary
