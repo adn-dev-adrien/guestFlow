@@ -56,6 +56,7 @@ const CORE_ROUTE_ROLES = Object.freeze({
   '/finance':                [ADMIN],
   '/finance/tourist-tax':    [ADMIN],
   '/finance/profil':         [ADMIN],
+  '/finance/plateformes':    [ADMIN],
   // specs/plugins/plugins-phase-2-hosts.md rule 21 — core; read-only for the accountant. Comptabilité and
   // Plan comptable are pages of the accounting-export module (MODULE_ROUTE_ROLES below).
   '/finance/indemnites':     [ADMIN, ACCOUNTANT],
