@@ -26,7 +26,7 @@ function live(ids) {
 function engineDb() {
   const db = new Database(':memory:');
   db.exec(`CREATE TABLE options (id INTEGER PRIMARY KEY, isCancellationInsurance INTEGER DEFAULT 0);
-    CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT);
+    CREATE TABLE properties (id INTEGER PRIMARY KEY, name TEXT);
     INSERT INTO options VALUES (10, 1); INSERT INTO properties VALUES (1, 'Gîte');`);
   return db;
 }

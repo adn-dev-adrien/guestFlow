@@ -105,7 +105,7 @@ test('rule 48 — lockedTariff: the row\'s own snapshot, else the stored one, nu
 
 test('rule 48 — StayRepository.phaseInputs hands the stay clock its inputs', () => {
   const db = stayDb();
-  db.exec('CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, defaultCheckIn TEXT, defaultCheckOut TEXT); INSERT INTO properties VALUES (7, \'16:00\', \'11:00\');');
+  db.exec('CREATE TABLE properties (id INTEGER PRIMARY KEY, defaultCheckIn TEXT, defaultCheckOut TEXT); INSERT INTO properties VALUES (7, \'16:00\', \'11:00\');');
   db.exec('ALTER TABLE reservations ADD COLUMN checkInTime TEXT; ALTER TABLE reservations ADD COLUMN checkOutTime TEXT');
   assert.deepEqual(stayRepository.create(db).phaseInputs(1), { arrivalDate: '2027-06-10', departureDate: '2027-06-12', checkInTime: '16:00', checkOutTime: '11:00' }); // date-literal-ok: expected seeded stay
 });

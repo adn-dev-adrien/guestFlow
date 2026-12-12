@@ -13,7 +13,7 @@ const stayClock = require('../utils/pricing/stayClock');
 function seeded() {
   const db = new Database(':memory:');
   db.exec(`
-    CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, 
+    CREATE TABLE properties (
       id INTEGER PRIMARY KEY, name TEXT, defaultCheckIn TEXT, defaultCheckOut TEXT,
       touristTaxMode TEXT, touristTaxPerDayPerPerson REAL, touristTaxPercentage REAL, touristTaxDepartmentPercentage REAL,
       touristTaxFixedAmount REAL, basePriceIncludedGuests INTEGER, extraGuestPrice REAL, extraGuestPriceUnit TEXT, extraGuestTiers TEXT
@@ -206,10 +206,10 @@ test('rule 50 — parity: a property row with every column NULL, or a schema wit
   };
   const names = [...new Set(Object.values(columns).map(([, column]) => column))];
   const nullDb = new Database(':memory:');
-  nullDb.exec(`CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, ${names.map((name) => `${name} ${name.includes('Mode') || name.includes('Unit') || name.includes('Check') ? 'TEXT' : 'REAL'}`).join(', ')})`);
+  nullDb.exec(`CREATE TABLE properties (id INTEGER PRIMARY KEY, ${names.map((name) => `${name} ${name.includes('Mode') || name.includes('Unit') || name.includes('Check') ? 'TEXT' : 'REAL'}`).join(', ')})`);
   nullDb.prepare('INSERT INTO properties (id) VALUES (1)').run();
   const bareDb = new Database(':memory:');
-  bareDb.exec('CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY)');
+  bareDb.exec('CREATE TABLE properties (id INTEGER PRIMARY KEY)');
   bareDb.prepare('INSERT INTO properties (id) VALUES (1)').run();
   for (const [key, [component, column]] of Object.entries(columns)) {
     const fromNullRow = settingsProvider.create(nullDb).for(component, { propertyId: 1 })[key];
