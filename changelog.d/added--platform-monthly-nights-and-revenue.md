@@ -1,0 +1,1 @@
+- « Plateformes par mois » under « Suivi financier »: for any exercise and logement, the nights sold and the net amount (tourist tax excluded) of each platform month by month, against the previous exercise, with a ranking by exercise (shares, change in points, year view), a monthly chart and a months × platforms table whose cells open their detail.

@@ -35,6 +35,7 @@ const { internalCashOf } = require('../utils/internalCash');
 const installmentPlan = require('../utils/installmentPlan');
 const vatRegimeModel = require('./vatRegimeModel');
 const { bookingDayOf } = require('../utils/vatRegime');
+const { paceStartOf } = require('../utils/bookingPace');
 const { touristTaxInTotal } = require('../utils/stayTouristTaxInTotal');
 const { touristTaxSplitOf, markSplitDeclared } = require('../utils/staySeams');
 const { splitChangeOf } = require('../utils/touristTaxReport');
@@ -495,6 +496,27 @@ function createFinanceModel(database) {
           }));
       }
       return stays;
+    },
+
+    /**
+     * The booking pace's tracking start (`paceStartOf` of `getPaceStays`) from the creation days alone: the same
+     * stays (cancelled ones and the cancellation ledger included), without pricing a single one.
+     */
+    getPaceStart({ propertyId } = {}) {
+      const scope = scopeSql({ propertyId });
+      const hasCancelledAt = hasReservationColumn('cancelledAt');
+      const days = database.prepare(`
+        SELECT r.createdAt AS createdAt FROM reservations r
+        WHERE r.kind ${hasCancelledAt ? "IN ('reservation', 'cancelled')" : "= 'reservation'"}${scope.sql}
+      `).all(...scope.params).map((r) => ({ bookedOn: bookingDayOf(r.createdAt) }));
+      const hasLedger = database.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'booking_pace_cancellations'").get();
+      if (hasLedger) {
+        const ledgerScope = scopeSql({ propertyId }, 'l');
+        database.prepare(`SELECT l.reservationCreatedAt AS createdAt FROM booking_pace_cancellations l WHERE 1 = 1${ledgerScope.sql}`)
+          .all(...ledgerScope.params)
+          .forEach((l) => days.push({ bookedOn: bookingDayOf(l.createdAt) }));
+      }
+      return paceStartOf(days);
     },
 
     getSummary({ from, to, fiscalYear, propertyId, knownAt } = {}) {

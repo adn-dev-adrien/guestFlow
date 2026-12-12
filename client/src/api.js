@@ -588,6 +588,8 @@ const api = {
   getFinanceDashboardDetail: (tile, params = {}) => request(`/finance/dashboard/detail/${encodeURIComponent(tile)}?${financeQuery(params)}`),
   // specs/accounting/stay-profile.md §4.3 — the « Profil des séjours »: same window and logement parameters as the dashboard.
   getFinanceStayProfile: (params = {}) => request(`/finance/stay-profile?${financeQuery(params)}`),
+  // specs/accounting/platform-monthly-nights-and-revenue.md §4.3 — « Plateformes par mois »: `{ exercice, logement, rang }` (rang: 1 | 2 | all).
+  getPlatformsMonthly: (params = {}) => request(`/finance/platforms-monthly?${financeQuery(params)}`),
   // specs/accounting/finance-data-checks.md §4.3 — « À vérifier » of the exercise: `{ fiscalYear, propertyId }`.
   getFinanceDataChecks: (params = {}) => request(`/finance/data-checks?${financeQuery(params)}`),
   // specs/accounting/finance-data-checks.md rule 24 — accept (or restore) the missing tourist tax of one stay.

@@ -58,6 +58,7 @@ import { withPluginEntries } from './constants/navMenu';
 import { isPluginEnabled, isRouteEnabled, SAS } from './constants/plugins';
 import { FINANCE_MENU, COMPENSATIONS_PATH, canSeeFinanceEntry, isFinancePath } from './constants/financeMenu';
 import { STAY_PROFILE_PATH } from './constants/stayProfile';
+import { PLATFORM_MONTHLY_PATH } from './constants/platformMonthly';
 import { allContributions } from './plugins/sdk/registry';
 import { DATA_CHANGED_EVENT } from './constants/appEvents';
 import ScrollToTop from './components/ScrollToTop';
@@ -85,6 +86,7 @@ const ReservationsUpcomingPage = lazyPage(() => import('./pages/ReservationsUpco
 const FinancePage = lazyPage(() => import('./pages/FinancePage'));
 const TouristTaxPage = lazyPage(() => import('./pages/TouristTaxPage'));
 const StayProfilePage = lazyPage(() => import('./pages/StayProfilePage'));
+const PlatformMonthlyPage = lazyPage(() => import('./pages/PlatformMonthlyPage'));
 const PlanningPage = lazyPage(() => import('./pages/PlanningPage'));
 const EstablishmentSettingsPage = lazyPage(() => import('./pages/settings/EstablishmentSettingsPage'));
 const PlatformsSettingsPage = lazyPage(() => import('./pages/settings/PlatformsSettingsPage'));
@@ -118,6 +120,7 @@ const PAGE_ROUTES = [
   ['/finance', FinancePage],
   ['/finance/tourist-tax', TouristTaxPage],
   [STAY_PROFILE_PATH, StayProfilePage],
+  [PLATFORM_MONTHLY_PATH, PlatformMonthlyPage],
   ['/planning', PlanningPage],
   ['/establishment-closures', EstablishmentClosuresPage],
   ['/settings', SettingsHomePage],
@@ -869,6 +872,7 @@ function AppShell() {
           <Route path="/finance" element={<FinancePage />} />
           <Route path="/finance/tourist-tax" element={<TouristTaxPage />} />
           <Route path={STAY_PROFILE_PATH} element={<StayProfilePage />} />
+          <Route path={PLATFORM_MONTHLY_PATH} element={<PlatformMonthlyPage />} />
           <Route path={COMPENSATIONS_PATH} element={<CompensationsPage />} />
           <Route path="/planning" element={<PlanningPage />} />
           <Route path="/establishment-closures" element={<EstablishmentClosuresPage />} />

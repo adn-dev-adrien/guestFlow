@@ -118,5 +118,5 @@ const revenuePerNight = (revenue, nights) => (nights > 0 ? roundMoneyStrict(reve
 const revPar = (revenue, sellable) => (sellable > 0 ? roundMoneyStrict(revenue / sellable) : null);
 
 module.exports = {
-  sellableNights, nightsSold, nightKeys, stayNights, occupancyOver, rate, revenuePerNight, revPar, addDays,
+  sellableNights, nightsSold, nightKeys, stayNights, occupancyOver, rate, revenuePerNight, revPar, addDays, nightsOf,
 };
