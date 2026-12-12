@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prévenance client du bain nordique — résumé</title>
+<style>
+  :root { --fir:#2F5D46; --fir-d:#214131; --honey:#C99038; --paper:#F8F5EF; --ink:#27251F; --muted:#6E6A5E;
+    --rule:rgba(60,54,36,.1); --err:#A8433A; --err-soft:#F6E3E0; --ok:#3E7D54; --ok-soft:#E3F0E7; --warn:#8F6A1D; --warn-soft:#F5ECD8; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--paper); color:var(--ink); font:16px/1.5 -apple-system, "Inter", system-ui, sans-serif; }
+  main { max-width:900px; margin:0 auto; padding:24px 16px 64px; }
+  h1, h2 { font-family:"Source Serif 4", Georgia, serif; font-weight:600; }
+  h1 { font-size:1.35rem; margin:0 0 4px; }
+  h2 { font-size:1.2rem; margin:32px 0 12px; }
+  .muted { color:var(--muted); font-size:.875rem; }
+  .card { background:#fff; border-radius:14px; box-shadow:0 3px 16px rgba(60,54,36,.09); padding:20px; margin:12px 0; }
+  ul { padding-left:20px; margin:8px 0; } li { margin:4px 0; }
+  .label { font-size:.74rem; font-weight:600; letter-spacing:.09em; text-transform:uppercase; color:var(--muted); margin-bottom:8px; }
+  .fields { display:flex; gap:16px; flex-direction:column; }
+  @media (min-width:600px) { .fields { flex-direction:row; } }
+  .field { flex:1; display:flex; flex-direction:column; gap:4px; }
+  .field label { font-size:.8rem; color:var(--muted); }
+  .field input { font:inherit; font-variant-numeric:tabular-nums; padding:8px 10px; border:1px solid rgba(60,54,36,.25); border-radius:8px; min-height:44px; }
+  .field input:focus { outline:2px solid var(--fir); outline-offset:0; border-color:var(--fir); }
+  .field.new input { border-color:var(--honey); }
+  .field .help { font-size:.75rem; color:var(--muted); }
+  .field.bad input { border-color:var(--err); }
+  .field.bad .help { color:var(--err); }
+  .tag { display:inline-block; font-size:.7rem; font-weight:600; background:var(--warn-soft); color:var(--warn); border-radius:99px; padding:1px 8px; margin-left:6px; vertical-align:middle; }
+  .controls { display:flex; flex-wrap:wrap; gap:12px; align-items:center; margin:12px 0; }
+  .seg { display:inline-flex; border:1px solid var(--rule); border-radius:99px; overflow:hidden; }
+  .seg button { font:inherit; font-size:.875rem; border:0; background:#fff; padding:8px 14px; min-height:44px; cursor:pointer; color:var(--ink); }
+  .seg button[aria-pressed="true"] { background:var(--fir); color:#fff; font-weight:600; }
+  select { font:inherit; padding:8px; min-height:44px; border-radius:8px; border:1px solid rgba(60,54,36,.25); background:#fff; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(68px, 1fr)); gap:6px; margin-top:12px; }
+  .slot { border-radius:10px; padding:8px 4px; text-align:center; font-variant-numeric:tabular-nums; font-size:.9rem; border:1px solid var(--rule); }
+  .slot small { display:block; font-size:.68rem; }
+  .free { background:var(--ok-soft); color:var(--ok); }
+  .heating { background:var(--warn-soft); color:var(--warn); }
+  .past { background:#EFECE5; color:var(--muted); }
+  .why { margin-top:10px; font-size:.875rem; }
+  .q { margin:14px 0; } .q p { margin:0 0 6px; font-weight:600; }
+  .q label { display:flex; gap:8px; align-items:flex-start; padding:6px 0; cursor:pointer; }
+  .q input { margin-top:5px; accent-color:var(--fir); }
+  pre { background:#F3F0E8; border-radius:8px; padding:12px; white-space:pre-wrap; font-size:.85rem; }
+  .btn { font:inherit; font-weight:600; background:var(--fir); color:#fff; border:0; border-radius:99px; padding:10px 20px; min-height:44px; cursor:pointer; }
+  .btn:active { transform:scale(.98); }
+  @media (prefers-reduced-motion:no-preference) { .slot { transition:background-color .15s, color .15s; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Prévenance client du bain nordique</h1>
+  <div class="muted">Spec <code>specs/resources/hourly-resource-booking-notice.md</code> · 12/12/2026 · statut : à valider</div>
+
+  <h2>Constat</h2>
+  <div class="card">
+    Aujourd'hui, le délai pour réserver un bain froid, c'est la <b>montée en chauffe</b> (480 min en prod). Ce même réglage fixe aussi l'heure de la notification « Allumer » et la carte d'allumage. Impossible de régler l'un sans l'autre.
+  </div>
+
+  <h2>Ce qu'on propose</h2>
+  <div class="card">
+    <ul>
+      <li>Un nouveau réglage par ressource, <b>« Prévenance client »</b>, 0 par défaut (rien ne change tant qu'il est à 0).</li>
+      <li>Il ne s'applique <b>qu'aux clients</b> : site, bons cadeaux, « Mon bain », appli séjour. Le sas, la fiche, le planning restent libres.</li>
+      <li>Il ne s'applique <b>qu'à un bain froid</b>. Un bain encore chaud (séance juste avant) se réserve comme aujourd'hui.</li>
+      <li>Le plus strict des deux délais l'emporte (chauffe ou prévenance). L'allumage, lui, ne lit que la chauffe.</li>
+      <li>Côté client, aucun nouveau message : un créneau trop proche se lit comme « en chauffe », comme aujourd'hui.</li>
+    </ul>
+    Et de ton côté, sans code : saisir <b>300</b> dans « Montée en chauffe » si le bain chauffe en 5 h.
+  </div>
+
+  <h2>Essayer</h2>
+  <div class="card">
+    <div class="label">Options › Bain nordique</div>
+    <div class="fields">
+      <div class="field" id="f-heat"><label for="heat">Montée en chauffe (min)</label>
+        <input id="heat" type="number" min="0" step="15" value="300"><span class="help">Temps pour rendre la ressource utilisable à froid</span></div>
+      <div class="field"><label for="ret">Reste chaude (min)</label>
+        <input id="ret" type="number" min="0" step="30" value="480" disabled><span class="help">Inchangé</span></div>
+      <div class="field new" id="f-notice"><label for="notice">Prévenance client (h) <span class="tag">nouveau</span></label>
+        <input id="notice" type="number" min="0" max="48" step="1" value="5"><span class="help" id="notice-help">Délai minimum pour réserver en ligne un créneau à froid</span></div>
+    </div>
+
+    <div class="controls">
+      <span class="seg" role="group" aria-label="Qui réserve">
+        <button type="button" data-who="client" aria-pressed="true">Client</button>
+        <button type="button" data-who="op" aria-pressed="false">Toi (sas, fiche)</button>
+      </span>
+      <label class="muted">Il est
+        <select id="now"></select></label>
+      <label class="muted"><input type="checkbox" id="warm"> séance jusqu'à 11:00 ce jour (bain chaud après)</label>
+    </div>
+    <div class="grid" id="grid" aria-live="polite"></div>
+    <div class="why muted" id="why"></div>
+  </div>
+
+  <h2>Ce qu'on ne fait pas</h2>
+  <div class="card"><ul>
+    <li>Pas de prévenance sur un bain déjà chaud, ni sur tes écrans de gestion.</li>
+    <li>Pas de changement de la chauffe en prod par le code : c'est toi, dans Options.</li>
+  </ul></div>
+
+  <h2>Risque</h2>
+  <div class="card">Faible : réglage à 0 par défaut, une seule règle ajoutée au calcul des créneaux. Le point à tenir : ne jamais refuser un créneau déjà payé ou une séance déplacée par l'heure d'arrivée (couvert par les tests).</div>
+
+  <h2>Arbitrage</h2>
+  <div class="card">
+    <div class="q"><p>Unité du champ « Prévenance client »</p>
+      <label><input type="radio" name="unit" value="Minutes, comme les deux champs voisins (recommandé)" checked> Minutes, comme les deux champs voisins (recommandé)</label>
+      <label><input type="radio" name="unit" value="Heures (5 = 5 h)"> Heures (5 = 5 h)</label>
+    </div>
+    <div class="q"><p>La spec</p>
+      <label><input type="radio" name="ok" value="Spec validée, on code" checked> Validée, on code</label>
+      <label><input type="radio" name="ok" value="À reprendre (je précise)"> À reprendre (je précise)</label>
+    </div>
+    <pre id="summary"></pre>
+    <button class="btn" id="copy" type="button">Copier</button>
+  </div>
+</main>
+<script>
+  const $ = (id) => document.getElementById(id);
+  let who = 'client';
+  const nowSel = $('now');
+  for (let h = 7; h <= 20; h++) { const o = document.createElement('option'); o.value = h * 60; o.textContent = `${String(h).padStart(2, '0')}:00`; if (h === 10) o.selected = true; nowSel.append(o); }
+  const hhmm = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+
+  function read(id, max) {
+    const raw = $(id).value.trim();
+    const n = Number(raw);
+    if (raw === '' || !Number.isInteger(n) || n < 0 || (max != null && n > max)) return null;
+    return n;
+  }
+
+  function render() {
+    const heat = read('heat');
+    const noticeH = read('notice', 48); const notice = noticeH === null ? null : noticeH * 60;
+    $('f-heat').classList.toggle('bad', heat === null);
+    $('f-notice').classList.toggle('bad', notice === null);
+    $('notice-help').textContent = notice === null
+      ? 'Nombre entier d’heures, de 0 à 48.'
+      : 'Délai minimum pour réserver en ligne un créneau à froid';
+    const grid = $('grid'); grid.innerHTML = '';
+    if (heat === null || notice === null) { $('why').textContent = 'Valeur refusée : rien n’est enregistré.'; return; }
+    const now = Number(nowSel.value);
+    const warmOn = $('warm').checked;
+    const sessionEnd = 11 * 60, reset = 30, retention = 480;
+    let first = null;
+    for (let s = 10 * 60; s <= 21 * 60; s += 60) {
+      const el = document.createElement('div');
+      let state, note = '';
+      const warm = warmOn && s >= sessionEnd + reset && s <= sessionEnd + retention;
+      if (warmOn && s < sessionEnd + reset && s + 60 > 9 * 60) { state = 'past'; note = 'pris'; }
+      else if (s < now) { state = 'past'; note = 'passé'; }
+      else if (!warm && s < now + heat) { state = 'heating'; note = 'chauffe'; }
+      else if (!warm && who === 'client' && s < now + notice) { state = 'heating'; note = 'prévenance'; }
+      else { state = 'free'; note = warm ? 'chaud' : 'libre'; if (first === null) first = s; }
+      el.className = `slot ${state}`;
+      el.innerHTML = `${hhmm(s)}<small>${note}</small>`;
+      grid.append(el);
+    }
+    const whoTxt = who === 'client' ? 'Un client' : 'Toi, depuis le sas';
+    $('why').textContent = first === null ? `${whoTxt} ne trouve aucun créneau ce jour.` : `${whoTxt} peut réserver à partir de ${hhmm(first)}.`;
+    summary();
+  }
+
+  function summary() {
+    const unit = document.querySelector('input[name=unit]:checked').value;
+    const ok = document.querySelector('input[name=ok]:checked').value;
+    $('summary').textContent = `Prévenance client du bain nordique\n- Unité : ${unit}\n- ${ok}`;
+  }
+
+  document.querySelectorAll('.seg button').forEach((b) => b.addEventListener('click', () => {
+    who = b.dataset.who;
+    document.querySelectorAll('.seg button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    render();
+  }));
+  ['heat', 'notice'].forEach((id) => $(id).addEventListener('input', render));
+  nowSel.addEventListener('change', render);
+  $('warm').addEventListener('change', render);
+  document.querySelectorAll('input[type=radio]').forEach((r) => r.addEventListener('change', summary));
+  $('copy').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText($('summary').textContent); $('copy').textContent = 'Copié'; }
+    catch { const r = document.createRange(); r.selectNodeContents($('summary')); getSelection().removeAllRanges(); getSelection().addRange(r); $('copy').textContent = 'Sélectionné, ⌘C'; }
+    setTimeout(() => { $('copy').textContent = 'Copier'; }, 1600);
+  });
+  render();
+</script>
+</body>
+</html>
