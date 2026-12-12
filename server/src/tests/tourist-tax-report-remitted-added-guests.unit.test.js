@@ -12,12 +12,21 @@ const { quoteStoredReservation } = require('../utils/storedReservationQuote');
 const pad2 = (n) => String(n).padStart(2, '0');
 
 function monthOf(id) {
-  const stay = db.prepare('SELECT endDate FROM reservations WHERE id = ?').get(id);
-  return String(stay.endDate).slice(0, 7);
+  const stay = db.prepare('SELECT startDate FROM reservations WHERE id = ?').get(id);
+  return String(stay.startDate).slice(0, 7);
+}
+
+// The fixture dates each stay from today (400 days ahead, a week apart): some days its two nights straddle a month end and the
+// month read would split the stay. Such a stay moves two days earlier (still clear of the previous one), before anything reads it.
+function remittedStay() {
+  const stay = fiche(NO_ACOMPTE, PLATFORM.remitted, {});
+  db.prepare(`UPDATE reservations SET startDate = date(startDate, '-2 days'), endDate = date(endDate, '-2 days')
+               WHERE id = ? AND substr(startDate, 1, 7) != substr(date(endDate, '-1 day'), 1, 7)`).run(stay.id);
+  return stay;
 }
 
 test('rule 3 — the platform row of a remitted stay with added guests carries the sold party and its own part of the tax', (t) => {
-  const stay = fiche(NO_ACOMPTE, PLATFORM.remitted, {});
+  const stay = remittedStay();
   const before = db.prepare('SELECT * FROM reservations WHERE id = ?').get(stay.id);
   const soldAdults = Number(before.adults);
   const whole = quoteStoredReservation(db, before).touristTaxOriginalTotal;
@@ -40,7 +49,7 @@ test('rule 3 — the platform row of a remitted stay with added guests carries t
 });
 
 test('rule 3 — minors and babies of a remitted stay are on the platform row only, never on our added-guests declaration row', (t) => {
-  const stay = fiche(NO_ACOMPTE, PLATFORM.remitted, {});
+  const stay = remittedStay();
   const before = db.prepare('SELECT * FROM reservations WHERE id = ?').get(stay.id);
   const soldAdults = Number(before.adults);
   const added = Math.round((quoteStoredReservation(db, before).touristTaxOriginalTotal / soldAdults) * 100) / 100;
@@ -69,7 +78,7 @@ test('rule 3 — minors and babies of a remitted stay are on the platform row on
 });
 
 function seedAddedOnly(t) {
-  const stay = fiche(NO_ACOMPTE, PLATFORM.remitted, {});
+  const stay = remittedStay();
   db.prepare('DELETE FROM reservations WHERE id != ?').run(stay.id);
   const before = db.prepare('SELECT * FROM reservations WHERE id = ?').get(stay.id);
   const soldAdults = Number(before.adults);

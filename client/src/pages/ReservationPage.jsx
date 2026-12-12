@@ -2613,6 +2613,8 @@ export default function ReservationPage() {
   const handleReservationPropertyChange = async (propertyId) => {
     const nextPropertyId = Number(propertyId);
     if (!nextPropertyId) return;
+    const previousDefaultCheckIn = stayDefaultCheckIn;
+    const previousDefaultCheckOut = stayDefaultCheckOut;
     if (stayComposed && !(await confirmStayChange())) return;
     if (stayComposed) {
       setPluginDrafts({});
@@ -2671,8 +2673,11 @@ export default function ReservationPage() {
         babyBeds: '',
         totalPrice: Number(calc?.totalPrice || 0),
         cautionAmount: prop?.defaultCautionAmount ?? 0,
-        checkInTime: prev.checkInTime || calc?.defaultCheckIn || prop?.defaultCheckIn || '15:00',
-        checkOutTime: prev.checkOutTime || calc?.defaultCheckOut || prop?.defaultCheckOut || '10:00',
+        // specs/devis/devis-extras-parity-and-price-lock.md rule 3 — a time still at the previous logement's default takes the new one's; a time the operator chose stays.
+        checkInTime: prev.checkInTime && prev.checkInTime !== previousDefaultCheckIn
+          ? prev.checkInTime : (calc?.defaultCheckIn || prop?.defaultCheckIn || '15:00'),
+        checkOutTime: prev.checkOutTime && prev.checkOutTime !== previousDefaultCheckOut
+          ? prev.checkOutTime : (calc?.defaultCheckOut || prop?.defaultCheckOut || '10:00'),
       }));
       // specs/options/per-property-default-options.md rule 11 — the offered set belongs to the option list just
       // cleared: kept, the previous logement's « offert » defaults would make the same option free here.
