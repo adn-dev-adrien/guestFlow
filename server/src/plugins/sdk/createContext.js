@@ -22,6 +22,7 @@ const SCHEDULER_MEMBERS = ['slotsForStay', 'validateSessions'];
 const SLOT_AVAILABILITY_MEMBERS = ['slots', 'validate'];
 const OUTSIDE_SESSION_APP_MEMBERS = ['urlOf', 'gateSessions'];
 const ACCOUNTING_JOURNAL_MEMBERS = ['roleLinesOfMonth'];
+const PROMO_CODES_MEMBERS = ['judge', 'hold', 'confirm', 'release', 'activeKinds'];
 const RESOURCE_BOOKING_OFFER_MEMBERS = ['freeSlots', 'quote', 'hold', 'release', 'bookOutside', 'limits'];
 const HOME_DATA_MEMBERS = ['channel', 'catalog', 'readings', 'series', 'queueCommand', 'command', 'confirmed'];
 const ISSUER_MEMBERS = ['id', 'isReady', 'issue', 'findCardBatch', 'attach', 'invoiceStatus'];
@@ -397,6 +398,31 @@ function createContext(id, {
         includedTitle: includedTitle ? includedTitle.trim() : `Compris dans : ${label.trim()}`,
         paidMark: paidMark ? paidMark.trim() : `Réglé par : ${label.trim()}`,
       });
+    },
+    // SDK 2.77.0 (specs/site/promo-codes.md rule 19) — `{ kind, label, items() }`: a thing this seller plugin sells on the site and a promo code may discount.
+    // `kind` names it (`lodging`, `voucher`, `session`), `label` heads it in the code form, `items() → [{ id, label }]` reads the live catalogue (a new property or
+    // resource appears in the form by itself). The seller asks the core module `promoCodes`, never the plugin that judges the codes.
+    promoTarget({ kind, label, items } = {}) {
+      if (!/^[a-z][a-zA-Z0-9-]{0,39}$/.test(String(kind || ''))) throw new Error(`${prefix} a promo target needs a kind like "session"`);
+      if (typeof label !== 'string' || !label.trim()) throw new Error(`${prefix} promo target "${kind}" needs a label`);
+      if (typeof items !== 'function') throw new Error(`${prefix} promo target "${kind}" needs an items function`);
+      const other = registry.all().find((r) => r.id !== id && (r.promoTargets || []).some((t) => t.kind === kind));
+      if (other) throw new Error(`${prefix} the promo target "${kind}" is already declared by ${other.id}`);
+      if ((record.promoTargets || []).some((t) => t.kind === kind)) throw new Error(`${prefix} the promo target "${kind}" is already declared`);
+      record.promoTargets.push({ kind, label: label.trim(), items });
+    },
+    // SDK 2.77.0 (specs/site/promo-codes.md rule 19) — the plugin that judges the promo codes, one per instance; the core module `promoCodes` calls it for the sellers:
+    //   judge({ kind, itemIds, code, baseCents, visitor?, lang? }) → { ok: true, code, mode, value, discountCents, label, displayLabel } | { ok: false, status, code, message };
+    //   hold({ kind, itemIds, code, baseCents, ref, subject?, visitor?, lang? }) → the same answer, with the use held inside the seller's transaction (a refusal never throws);
+    //   confirm(ref, subject?) / release(ref, reason) — the held use of `ref` became real, or is given back;
+    //   activeKinds() → ['lodging', …]: the target kinds with at least one active code, for the public catalogue.
+    promoCodes(provider) {
+      PROMO_CODES_MEMBERS.forEach((m) => {
+        if (provider == null || typeof provider[m] !== 'function') throw new Error(`${prefix} promo codes lack "${m}"`);
+      });
+      const other = registry.all().find((r) => r.id !== id && r.promoCodes);
+      if (other) throw new Error(`${prefix} promo codes are already declared by ${other.id}`);
+      record.promoCodes = provider;
     },
     // `{ key, label, seed? }` — an activity whose core terms (CGV) the plugin declares (core terms per activity, rule 37 of the campaigns spec, SDK 2.33.0): one draft, one
     // versioned publication and one tab of Réglages → Conditions générales, stored exactly like the lodging's. `seed: { fr, en }` is the first draft, written

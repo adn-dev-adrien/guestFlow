@@ -23,4 +23,5 @@ module.exports = [
   require('./guest-app'),
   require('./gift-vouchers'),
   require('./domain-privatization'),
+  require('./promo-codes'),
 ];

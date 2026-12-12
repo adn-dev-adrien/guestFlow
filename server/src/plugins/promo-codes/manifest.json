@@ -1,0 +1,21 @@
+{
+  "id": "promo-codes",
+  "name": "Codes promo",
+  "version": "1.0.0",
+  "description": "Des codes de réduction, en pourcentage ou en montant, que les visiteurs saisissent sur le site pour un séjour, un bon cadeau ou une séance.",
+  "icon": "sell",
+  "surfaces": [
+    "La page Codes promo",
+    "Le champ « Code promo » du site"
+  ],
+  "requires": [],
+  "guestflow": ">=3.18.0",
+  "sdk": "^2.77.0",
+  "changelog": {
+    "1.0.0": [
+      "Première version : des codes promo en pourcentage ou en montant, valables du jour et de l’heure de début à ceux de fin, pour les séjours, les bons cadeaux de contenu et les séances de bain, tous ou une sélection.",
+      "Un nombre d’utilisations maximal facultatif, la remise affichée sur sa propre ligne du devis, de la commande et de la facture.",
+      "Demande le SDK 2.77.0 de GuestFlow."
+    ]
+  }
+}

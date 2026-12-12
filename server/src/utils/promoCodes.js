@@ -1,0 +1,46 @@
+/**
+ * The promo codes, as a seller asks for them (specs/site/promo-codes.md rule 19, SDK 2.77.0). A seller plugin (a stay, a gift voucher, a bath session) declares
+ * what can be discounted with `ctx.promoTarget(...)` and calls the five functions below; the plugin that judges the codes declared `ctx.promoCodes(...)`.
+ * Neither names the other. With no provider live — the plugin is off, or never installed — `judge` answers `{ none: true }` and the seller prices as it always did.
+ *
+ *   judge({ kind, itemIds, code, baseCents, visitor?, lang? })      → { ok: true, code, mode, value, discountCents, label, displayLabel } | { ok: false, status, code, message } | { none: true }
+ *   hold({ kind, itemIds, code, baseCents, ref, subject?, … })      → the same, the use held inside the caller's transaction | { none: true }
+ *   confirm(ref, subject?) / release(ref, reason)                   the held use of `ref` was converted, issued or paid / was refused, deleted or lapsed
+ *   targets()                                                       → ['lodging', …] the target kinds with at least one active code (the public catalogue's `promoCodeTargets`)
+ *   declaredTargets()                                               → [{ kind, label, items() }] what the live sellers declared (the code form)
+ */
+
+const registry = require('../plugins/sdk/registry');
+
+const live = () => registry.all().filter((r) => registry.isLive(r.id));
+const providerOf = () => (live().find((r) => r.promoCodes) || {}).promoCodes || null;
+
+const NONE = Object.freeze({ none: true });
+
+function declaredTargets() {
+  return live().flatMap((r) => (r.promoTargets || []).map((t) => ({ ...t, pluginId: r.id })));
+}
+
+const judge = (args) => { const p = providerOf(); return p ? p.judge(args) : NONE; };
+const hold = (args) => { const p = providerOf(); return p ? p.hold(args) : NONE; };
+
+function confirm(ref, subject) {
+  const p = providerOf();
+  if (p) p.confirm(ref, subject);
+}
+
+function release(ref, reason) {
+  const p = providerOf();
+  if (p) p.release(ref, reason);
+}
+
+function targets() {
+  const p = providerOf();
+  if (!p) return [];
+  const declared = new Set(declaredTargets().map((t) => t.kind));
+  return p.activeKinds().filter((kind) => declared.has(kind));
+}
+
+module.exports = {
+  judge, hold, confirm, release, targets, declaredTargets,
+};

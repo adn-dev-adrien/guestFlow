@@ -83,6 +83,9 @@ function emptyRecord(id) {
     paymentBaskets: [],
     // specs/gift-vouchers/gift-vouchers.md rules 36-42 (SDK 2.33.0) — [{ source, label, apply, held, settle, release }]: the prepaid instruments a plugin keeps the balance of.
     prepaidSources: [],
+    // specs/site/promo-codes.md rule 19 (SDK 2.77.0) — [{ kind, label, items }]: what a seller plugin lets a promo code discount, and `{ judge, hold, confirm, release, activeKinds }`: the one plugin that judges the codes.
+    promoTargets: [],
+    promoCodes: null,
     // specs/plugins/plugins-phase-1-sdk.md rule 48, specs/guest-app/guest-app.md rules 47, 52 (SDK 2.26.0) — [{ key, path, host, handler }]:
     // a web app the plugin serves itself, at a path of its own or on a host of its own.
     webApps: [],

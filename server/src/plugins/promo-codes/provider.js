@@ -1,0 +1,113 @@
+/**
+ * What the promo codes answer a seller (specs/site/promo-codes.md rules 5-9, 11, 19): `judge` prices a typed code on a purchase, `hold` takes the use inside the seller's
+ * transaction, `confirm` / `release` settle it, `activeKinds` says which products a visitor may type a code for. A refusal is an answer, never an exception.
+ */
+
+const rules = require('./rules');
+
+const TRIES_LIMIT = 10;
+const TRIES_WINDOW_MS = 10 * 60 * 1000;
+
+function createProvider({
+  model, clock, declared, now = () => Date.now(),
+}) {
+  // Rule 11 — refused codes per visitor, in memory: a restart gives a visitor their tries back, which only ever costs the visitor's patience.
+  const refused = new Map();
+  const visitorKey = (visitor) => (visitor && visitor.ip ? String(visitor.ip) : null);
+  const recent = (key) => {
+    const kept = (refused.get(key) || []).filter((at) => now() - at < TRIES_WINDOW_MS);
+    if (kept.length) refused.set(key, kept); else refused.delete(key);
+    return kept;
+  };
+  const blocked = (visitor) => { const key = visitorKey(visitor); return key !== null && recent(key).length >= TRIES_LIMIT; };
+  const noteRefusal = (visitor) => {
+    const key = visitorKey(visitor);
+    if (key !== null) refused.set(key, [...recent(key), now()]);
+  };
+
+  /** The items a seller offers for `kind` now, or null when no live seller declares it. */
+  function liveItems(kind) {
+    const target = declared().find((t) => t.kind === kind);
+    if (!target) return null;
+    try { return new Set(target.items().map((item) => Number(item.id))); } catch { return null; }
+  }
+
+  /** Rule 2 and the edge case « property deleted » — the targets of a code, a selection cut to the items that still exist; a kind left with nothing is lost. */
+  function effectiveTargets(code) {
+    return code.targets.map((t) => {
+      if (t.items === 'all') return t;
+      const live = liveItems(t.kind);
+      return live ? { ...t, items: t.items.filter((id) => live.has(Number(id))) } : t;
+    }).filter((t) => t.items === 'all' || t.items.length > 0);
+  }
+
+  const covers = (code, kind, itemIds) => {
+    const target = effectiveTargets(code).find((t) => t.kind === kind);
+    if (!target) return false;
+    return target.items === 'all' || (itemIds || []).every((id) => target.items.includes(Number(id)));
+  };
+
+  function refuse(reason, ctx, extra = {}) {
+    noteRefusal(ctx.visitor);
+    return { ok: false, ...rules.refusalOf(reason, { lang: ctx.lang, kind: ctx.kind, ...extra }) };
+  }
+
+  /** The code, judged now on `baseCents`. → `{ ok: true, row, answer }` | a refusal. */
+  function evaluate(args) {
+    const ctx = { kind: args.kind, lang: args.lang === 'en' ? 'en' : 'fr', visitor: args.visitor };
+    if (blocked(args.visitor)) return { ok: false, ...rules.refusalOf('tries', ctx) };
+    const row = model.findByCode(rules.normaliseCode(args.code));
+    if (!row) return refuse('unknown', ctx);
+    const state = rules.stateOf(row, clock(), model.usedOf(row.id));
+    if (state === 'upcoming') return refuse('upcoming', ctx, { startsAt: row.startsAt });
+    if (state === 'ended') return refuse('ended', ctx);
+    if (state !== 'active') return refuse('unavailable', ctx);
+    if (!covers(row, args.kind, args.itemIds)) return refuse('product', ctx);
+    const discountCents = rules.discountOf(row, args.baseCents);
+    return {
+      ok: true,
+      row,
+      answer: {
+        ok: true,
+        code: row.code,
+        mode: row.mode,
+        value: row.value,
+        discountCents,
+        label: rules.labelOf(row),
+        displayLabel: rules.displayLabelOf(row, ctx.lang),
+      },
+    };
+  }
+
+  const judge = (args) => {
+    const judged = evaluate(args);
+    return judged.ok ? judged.answer : judged;
+  };
+
+  /** Rule 9 — the use, held now; run it inside the seller's transaction. A discount of 0 € (a zero base) holds nothing and says so. */
+  function hold(args) {
+    const judged = evaluate(args);
+    if (!judged.ok) return judged;
+    model.addUse({
+      codeId: judged.row.id, kind: args.kind, ref: args.ref, discountCents: judged.answer.discountCents, subject: args.subject || null,
+    });
+    return judged.answer;
+  }
+
+  const confirm = (ref, subject) => { model.confirm(ref, subject); };
+  const release = (ref) => { model.release(ref); };
+
+  /** The kinds a visitor may type a code for now (rule 10): those an active code covers, a selection counting only the items that still exist. */
+  function activeKinds() {
+    const at = clock();
+    const kinds = new Set();
+    model.activeCodes(`${at.today} ${at.nowTime}`).forEach((code) => effectiveTargets(code).forEach((t) => kinds.add(t.kind)));
+    return [...kinds];
+  }
+
+  return {
+    judge, hold, confirm, release, activeKinds, effectiveTargets,
+  };
+}
+
+module.exports = { createProvider, TRIES_LIMIT, TRIES_WINDOW_MS };

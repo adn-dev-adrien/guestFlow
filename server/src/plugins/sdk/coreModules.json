@@ -1288,5 +1288,13 @@
   "localDate": [
     "localHourMinute",
     "localIsoDate"
+  ],
+  "promoCodes": [
+    "confirm",
+    "declaredTargets",
+    "hold",
+    "judge",
+    "release",
+    "targets"
   ]
 }
