@@ -449,7 +449,7 @@ function buildShopController({
     const state = shopState(collectionOf(stay));
     if (sold && !state.open) return publicHttp.ok(res, { open: false, closedReason: L[state.closedReason], days: [] });
     const found = sold && scheduler().slotsForStay({
-      resourceId, propertyId: lodging.propertyId, stay, now: at, heatFrom: at, canIgnite: ignitionInHours(scheduleOf(lodging, at)),
+      resourceId, propertyId: lodging.propertyId, stay, now: at, heatFrom: at, customerChannel: true, canIgnite: ignitionInHours(scheduleOf(lodging, at)),
     });
     if (!found) return fail(res, refusal(404, 'ITEM_NOT_FOUND', 'itemNotFound'));
     const freeLabel = sold.included ? null : freeLeftLabel(sold, L, lang);
@@ -527,7 +527,7 @@ function buildShopController({
   function bookableDays(guest, resourceId, at) {
     const { stay, lodging } = guest;
     const found = scheduler().slotsForStay({
-      resourceId, propertyId: lodging.propertyId, stay, now: at, heatFrom: at, canIgnite: ignitionInHours(scheduleOf(lodging, at)),
+      resourceId, propertyId: lodging.propertyId, stay, now: at, heatFrom: at, customerChannel: true, canIgnite: ignitionInHours(scheduleOf(lodging, at)),
     });
     if (!found) return null;
     return found.days.map((day) => ({ date: day.date, slots: day.slots.filter((slot) => BOOKABLE.has(slot.state)) }));
@@ -606,7 +606,7 @@ function buildShopController({
       label: morningLabel(day.date, lang),
       starts: day.starts.filter((block) => {
         const verdict = scheduler().validateSessions({
-          resourceId, propertyId: lodging.propertyId, stay, sessions: [{ date: day.date, start: block.start, end: block.end }], now: at, heatFrom: at, canIgnite,
+          resourceId, propertyId: lodging.propertyId, stay, sessions: [{ date: day.date, start: block.start, end: block.end }], now: at, heatFrom: at, customerChannel: true, canIgnite,
         });
         return Boolean(verdict && verdict.ok);
       }),

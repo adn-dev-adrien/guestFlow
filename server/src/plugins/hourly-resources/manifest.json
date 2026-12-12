@@ -1,7 +1,7 @@
 {
   "id": "hourly-resources",
   "name": "Ressources à l’heure",
-  "version": "1.39.1",
+  "version": "1.40.0",
   "description": "Louer un équipement par créneau : bain nordique, sauna.",
   "icon": "hot-tub",
   "surfaces": [
@@ -20,6 +20,10 @@
   "guestflow": ">=3.18.0",
   "sdk": "^2.76.0",
   "changelog": {
+    "1.40.0": [
+      "Nouveau réglage « Prévenance client (h) » sur une ressource à l’heure : le délai minimum, en heures entières, pour qu’un client réserve en ligne un créneau à froid (site, « Mon bain », bons cadeaux, application clients). Il se combine avec la montée en chauffe, la plus stricte l’emporte, et ne change ni l’allumage ni les écrans de l’équipe. À 0, rien ne change.",
+      "Demande le SDK 2.76.0 de GuestFlow."
+    ],
     "1.39.1": [
       "La fiche « Passage » et la carte du planning d’une séance hors séjour laissent la place à l’heure d’arrivée signalée par le client (« Arrivé à 18 h 42 »), quand l’application clients est active.",
       "Demande le SDK 2.76.0 de GuestFlow."

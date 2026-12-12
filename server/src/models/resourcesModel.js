@@ -78,6 +78,15 @@ function createModel(database) {
     } catch { return false; }
   })();
 
+  // specs/resources/hourly-resource-booking-notice.md rule 1 — the customer's booking notice in whole hours. Its own group, guarded like the others.
+  const NOTICE_COLUMNS = ['bookingNoticeHours'];
+  const HAS_NOTICE_COLUMNS = (() => {
+    try {
+      const cols = database.prepare('PRAGMA table_info(resources)').all().map((c) => c.name);
+      return NOTICE_COLUMNS.every((c) => cols.includes(c));
+    } catch { return false; }
+  })();
+
   // How far ahead the public may book a resource, in months (specs/gift-vouchers/gift-voucher-campaigns.md rule 51). Its own group,
   // guarded like the others.
   const HORIZON_COLUMNS = ['bookingHorizonMonths'];
@@ -180,6 +189,7 @@ function createModel(database) {
       heatRetentionMinutes: Math.max(0, Number(resource.heatRetentionMinutes || 0)),
       ...Object.fromEntries([...NEXT_RATE_COLUMNS, ...WEEKEND_COLUMNS].filter((c) => resource[c] !== undefined).map((c) => [c, nextRateOf(resource[c])])),
       ...(resource.hourlyWeekendWindow === undefined ? {} : { hourlyWeekendWindow: windowOfRow(resource.hourlyWeekendWindow) }),
+      ...(resource.bookingNoticeHours === undefined ? {} : { bookingNoticeHours: Math.max(0, Math.trunc(Number(resource.bookingNoticeHours) || 0)) }),
       ...(resource.bookingHorizonMonths === undefined ? {} : { bookingHorizonMonths: Number(resource.bookingHorizonMonths) || DEFAULT_RESOURCE_HORIZON_MONTHS }),
       ...(resource.sessionMaxPeople === undefined ? {} : { sessionMaxPeople: Number(resource.sessionMaxPeople) > 0 ? Number(resource.sessionMaxPeople) : null }),
       ...(resource.equipmentArticleRef === undefined ? {} : { equipmentArticleRef: resource.equipmentArticleRef || null, equipmentIncludedExternal: Math.max(0, Number(resource.equipmentIncludedExternal) || 0) }),
@@ -348,6 +358,7 @@ function createModel(database) {
       // Negatives would invert the slot algebra (a negative warm-up would open past slots), so clamp.
       heatUpMinutes: Math.max(0, Number(payload.heatUpMinutes) || 0),
       heatRetentionMinutes: Math.max(0, Number(payload.heatRetentionMinutes) || 0),
+      bookingNoticeHours: Math.min(48, Math.max(0, Math.trunc(Number(payload.bookingNoticeHours) || 0))),
       bookingHorizonMonths: Number(payload.bookingHorizonMonths) || DEFAULT_RESOURCE_HORIZON_MONTHS,
       sessionMaxPeople: Number(payload.sessionMaxPeople) > 0 ? Math.trunc(Number(payload.sessionMaxPeople)) : null,
       equipmentArticleRef: payload.priceType === 'per_hour' && typeof payload.equipmentArticleRef === 'string' && payload.equipmentArticleRef ? payload.equipmentArticleRef : null,
@@ -365,6 +376,7 @@ function createModel(database) {
   const WEEKEND_WINDOW_SET = optionalSet(HAS_WEEKEND_WINDOW_COLUMNS, WEEKEND_WINDOW_COLUMNS);
   const THERMAL_SET = optionalSet(HAS_THERMAL_COLUMNS, THERMAL_COLUMNS);
   const SENTENCE_SET = optionalSet(HAS_SENTENCE_COLUMNS, SENTENCE_COLUMNS);
+  const NOTICE_SET = optionalSet(HAS_NOTICE_COLUMNS, NOTICE_COLUMNS);
   const HORIZON_SET = optionalSet(HAS_HORIZON_COLUMNS, HORIZON_COLUMNS);
   const PEOPLE_SET = optionalSet(HAS_PEOPLE_COLUMNS, PEOPLE_COLUMNS);
   const EQUIPMENT_SET = optionalSet(HAS_EQUIPMENT_COLUMNS, EQUIPMENT_COLUMNS);
@@ -375,6 +387,7 @@ function createModel(database) {
     ...(HAS_WEEKEND_WINDOW_COLUMNS ? WEEKEND_WINDOW_COLUMNS : []),
     ...(HAS_THERMAL_COLUMNS ? THERMAL_COLUMNS : []),
     ...(HAS_SENTENCE_COLUMNS ? SENTENCE_COLUMNS : []),
+    ...(HAS_NOTICE_COLUMNS ? NOTICE_COLUMNS : []),
     ...(HAS_HORIZON_COLUMNS ? HORIZON_COLUMNS : []),
     ...(HAS_PEOPLE_COLUMNS ? PEOPLE_COLUMNS : []),
     ...(HAS_EQUIPMENT_COLUMNS ? EQUIPMENT_COLUMNS : []),
@@ -407,7 +420,7 @@ function createModel(database) {
     const propertyIds = payload.propertyIds === undefined ? null : normalizePropertyIds(payload);
     const pricing = payload.propertyPricing === undefined && payload.propertyPrices === undefined ? null : normalizePricing(payload);
     const tx = database.transaction(() => {
-      const hourlySet = [HOURLY_SET, NEXT_RATE_SET, WEEKEND_SET, WEEKEND_WINDOW_SET, THERMAL_SET, SENTENCE_SET, HORIZON_SET, PEOPLE_SET, EQUIPMENT_SET].filter(Boolean).map((s) => `, ${s}`).join('');
+      const hourlySet = [HOURLY_SET, NEXT_RATE_SET, WEEKEND_SET, WEEKEND_WINDOW_SET, THERMAL_SET, SENTENCE_SET, NOTICE_SET, HORIZON_SET, PEOPLE_SET, EQUIPMENT_SET].filter(Boolean).map((s) => `, ${s}`).join('');
       const updateSql = `UPDATE resources
            SET name=@name, quantity=@quantity, price=@price, priceType=@priceType, note=@note,
                isComplex=@isComplex, slotDuration=@slotDuration, minimumUsageMinutes=@minimumUsageMinutes,

@@ -1,7 +1,7 @@
 {
   "id": "guest-app",
   "name": "Application clients",
-  "version": "1.25.1",
+  "version": "1.26.0",
   "description": "L’application « Mon séjour » des clients : livret d’accueil, portail, Soliomap et boutique du séjour.",
   "icon": "door",
   "surfaces": [
@@ -24,6 +24,10 @@
   "guestflow": ">=3.10.0",
   "sdk": "^2.77.0",
   "changelog": {
+    "1.26.0": [
+      "La boutique du séjour et les commandes respectent la prévenance client de la ressource à l’heure (réglage « Prévenance client (h) ») pour les créneaux à froid ; le changement d’heure d’arrivée n’est jamais refusé pour cette raison.",
+      "Demande le SDK 2.77.0 de GuestFlow."
+    ],
     "1.25.1": [
       "Les logements de l’application suivent l’ordre choisi dans la page « Logements » de GuestFlow.",
       "Demande le SDK 2.77.0 de GuestFlow."

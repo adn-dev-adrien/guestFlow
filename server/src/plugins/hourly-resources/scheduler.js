@@ -40,13 +40,15 @@ const dateOfAbsolute = (minutes) => new Date(Math.floor(minutes / MINUTES_PER_DA
  * from somewhere other than `notBefore`: the guest app passes the present moment. The resource's booking horizon ends
  * the window early (specs/gift-vouchers/gift-voucher-campaigns.md rule 51): a slot past it reads `closed`.
  */
-function boundsOf(stay, now, heatFrom = null, resource = null) {
+function boundsOf(stay, now, heatFrom = null, resource = null, customerChannel = false) {
   const paris = toParisIso(now) || '';
   const nowAbs = toAbsMinutes(paris.slice(0, 10), paris.slice(11, 16));
   const checkIn = toAbsMinutes(stay.startDate, stay.checkInTime || '15:00');
   const checkOut = toAbsMinutes(stay.endDate || stay.startDate, stay.checkOutTime || '10:00');
   const horizonEnd = resource ? toAbsMinutes(horizonUntil(resource, now), '00:00') + MINUTES_PER_DAY : Infinity;
   const bounds = { notBefore: Math.max(checkIn, nowAbs), notAfter: Math.min(checkOut, horizonEnd) };
+  // `customerChannel` (hourly-resource-booking-notice.md rule 2): the chooser is a customer, who gives the resource's booking notice from now.
+  if (customerChannel) bounds.noticeFrom = nowAbs;
   if (heatFrom) {
     const heat = toParisIso(heatFrom) || '';
     bounds.heatFrom = toAbsMinutes(heat.slice(0, 10), heat.slice(11, 16));
@@ -91,7 +93,7 @@ function createScheduler(database) {
    * staff | past`; `evening` is a free slot that reaches the evening rate; `price` is the slot's gross price.
    */
   function slotsForStay({
-    resourceId, propertyId, stay, now = new Date(), canIgnite = null, heatFrom = null, ignoreSessions = [],
+    resourceId, propertyId, stay, now = new Date(), canIgnite = null, heatFrom = null, ignoreSessions = [], customerChannel = false,
   }) {
     const resource = hourlyResource(resourceId, propertyId);
     if (!resource) return null;
@@ -102,7 +104,7 @@ function createScheduler(database) {
       dayRate: resource.price,
       stayDates: eachDate(stay.startDate, stay.endDate),
       occupancy: occupancyOf(resource, stay, ignoreSessions),
-      ...boundsOf(stay, now, heatFrom, resource),
+      ...boundsOf(stay, now, heatFrom, resource, customerChannel),
       canIgnite: igniterOf(canIgnite),
     });
     return {
@@ -135,15 +137,19 @@ function createScheduler(database) {
    * `reason ∈ duration | closed | past | taken | heating | staff`.
    * `ignoreSessions` = `[{ date, start }]`: stored sessions of the stay itself that the request moves — they hold the bath no longer
    * (guest-app-arrival-time rule 33: a session moved later is not its own neighbour). `alreadyHeating` (guest-bath-session-move rule 2): the
-   * resource is heating for the session being moved — the heat-up is not asked again and nobody has to light it; every other judgement stands.
+   * resource is heating for the session being moved — the heat-up (and the customer's booking notice) is not asked again and nobody has to light it; every other judgement stands.
+   * `customerChannel`: the sessions are a customer's choice, so the resource's `bookingNoticeHours` applies to a cold one (hourly-resource-booking-notice.md).
    */
   function validateSessions({
-    resourceId, propertyId, stay, sessions = [], now = new Date(), canIgnite = null, heatFrom = null, ignoreSessions = [], alreadyHeating = false,
+    resourceId, propertyId, stay, sessions = [], now = new Date(), canIgnite = null, heatFrom = null, ignoreSessions = [], alreadyHeating = false, customerChannel = false,
   }) {
     const resource = hourlyResource(resourceId, propertyId);
     if (!resource) return null;
-    const bounds = boundsOf(stay, now, heatFrom, resource);
-    if (alreadyHeating) bounds.heatFrom = -Infinity;
+    const bounds = boundsOf(stay, now, heatFrom, resource, customerChannel);
+    if (alreadyHeating) {
+      bounds.heatFrom = -Infinity;
+      delete bounds.noticeFrom;
+    }
     const stored = occupancyOf(resource, stay, ignoreSessions);
     const ignite = alreadyHeating ? null : igniterOf(canIgnite);
     const asked = (Array.isArray(sessions) ? sessions : []).map(asSession);
