@@ -123,17 +123,17 @@ export default function HourlyResourceFields({ draft, onChange, errors = {} }) {
               fullWidth
               slotProps={{ htmlInput: { min: 0, step: 30 } }}
             />
-            <TextField
-              label="Prévenance client (h)"
-              type="number"
-              size="small"
-              value={draft.bookingNoticeHours || 0}
-              onChange={(e) => onChange({ bookingNoticeHours: Number(e.target.value) || 0 })}
-              helperText="Délai minimum pour réserver en ligne un créneau à froid"
-              fullWidth
-              slotProps={{ htmlInput: { min: 0, max: 48, step: 1 } }}
-            />
           </Box>
+          <TextField
+            label="Prévenance client (h)"
+            type="number"
+            size="small"
+            value={draft.bookingNoticeHours || 0}
+            onChange={(e) => onChange({ bookingNoticeHours: Number(e.target.value) || 0 })}
+            helperText="Délai minimum pour réserver en ligne un créneau à froid"
+            fullWidth
+            slotProps={{ htmlInput: { min: 0, max: 48, step: 1 } }}
+          />
           <Box>
             <Typography variant="caption" color="text.secondary" gutterBottom display="block">Jours d'ouverture</Typography>
             <FormGroup row>

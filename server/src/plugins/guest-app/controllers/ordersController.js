@@ -364,7 +364,7 @@ function buildOrdersController({
   function price(stay, judged, at) {
     const lines = commitLines(judged.lines, stay.propertyId);
     if (!lines.length) return { lines: [], byKey: {}, total: 0 };
-    let priced = quoteSale(stay, lines.flatMap(requestsOf), { now: at, source: ORDER_SALE_SOURCE });
+    let priced = quoteSale(stay, lines.flatMap(requestsOf), { now: at, source: ORDER_SALE_SOURCE, customerChannel: true });
     if (priced.status !== 200) return { refusal: engineRefusal(priced, judged) };
     const taken = (priced.refusals || []).find((r) => r.code === 'SLOT_TAKEN');
     if (taken) return { refusal: refusal(409, 'SLOT_TAKEN', 'slotJustTaken') };
@@ -397,7 +397,7 @@ function buildOrdersController({
       judged.lines.find((j) => j.kind === 'resource' && j.id === line.id).supplement = line.supplement;
     });
     if (supplemented.some((line) => line.supplement > 0)) {
-      priced = quoteSale(stay, lines.flatMap(requestsOf), { now: at, source: ORDER_SALE_SOURCE });
+      priced = quoteSale(stay, lines.flatMap(requestsOf), { now: at, source: ORDER_SALE_SOURCE, customerChannel: true });
       if (priced.status !== 200) return { refusal: engineRefusal(priced, judged) };
       byKey = keyed(priced);
     }
@@ -741,6 +741,7 @@ function buildOrdersController({
         written = sale().sell(stay.id, priced.lines.flatMap(requestsOf), {
           source: ORDER_SALE_SOURCE,
           now: at,
+          customerChannel: true,
           acceptedTotalCents: Math.round(priced.total * 100),
           orderRef: () => {
             order = orders().create({
@@ -985,7 +986,7 @@ function buildOrdersController({
     const canIgnite = ignitionInHours(shop.scheduleOf(lodging, at));
     return order.lines.filter((l) => l.kind === 'resource' && Array.isArray(l.sessions) && l.sessions.length).every((line) => {
       const verdict = scheduler() && scheduler().validateSessions({
-        resourceId: Number(line.id), propertyId: stay.propertyId, stay, sessions: line.sessions, now: at, heatFrom: at, customerChannel: true, canIgnite,
+        resourceId: Number(line.id), propertyId: stay.propertyId, stay, sessions: line.sessions, now: at, heatFrom: at, canIgnite,
       });
       return Boolean(verdict && verdict.ok);
     });

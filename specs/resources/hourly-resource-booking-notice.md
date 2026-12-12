@@ -71,19 +71,19 @@ own screens are not bound by it.
 | `controllers/` | `resourcesController.js` | T | Rule 8: `validateResourcePayload` refuses a negative, fractional, non-numeric or > 48 value (422 `details`, like every field of the form). |
 | `database.js` | | T | Rule 1: guarded `ALTER TABLE` adding the column on startup. |
 | `plugins/hourly-resources/` | `availability.js` | T | Rules 3-5: `normalizeResource` reads the notice and turns it into minutes; `classifyBlock`/`buildDays`/`validateBlock` take an optional `noticeFrom` (absolute minutes); a cold block before `noticeFrom + notice` is `heating`; a `heldStart` block drops it. Absent `noticeFrom` → no notice. |
-| `plugins/hourly-resources/` | `scheduler.js` | T | Rules 2, 6: `slotsForStay` / `validateSessions` take `customerChannel: true` (the opt-in) and set `noticeFrom` to now; `alreadyHeating` drops it. The guest app's shop and orders and `extraSale` (shop drafts, through `bathFulfilment`) pass it; the arrival-time controller does not. |
+| `plugins/hourly-resources/` | `scheduler.js` | T | Rules 2, 6: `slotsForStay` / `validateSessions` take `customerChannel: true` (the opt-in) and set `noticeFrom` to now; `alreadyHeating` drops it. The guest app's shop and order checks and `extraSale` (when its caller says so, through `bathFulfilment`) pass it; the arrival-time controller and the order's payment check (`sessionsStillFree`) do not. |
 | `plugins/hourly-resources/` | `outsideOffer.js` | T | Rules 2, 6: `freeSlots`, `quote`, `hold` and `bookOutside` take `customerChannel: true` (opt-in, default false) from the site, vouchers and « Mon bain »; none when `judgeHeat` is false (a payment's reading) or for the buyer's own hold. |
 | `plugins/hourly-resources/` | `publicSessionService.js` | T | Rule 2: the website and « Mon bain » call the offer as a customer. |
 | `plugins/gift-vouchers/` | `useService.js` | T | Rule 2: voucher redemption calls the offer as a customer. |
 | `plugins/guest-app/controllers/` | `shopController.js`, `ordersController.js` | T | Rule 2: guest-app slot reads and order checks pass the customer flag. |
 | `plugins/guest-app/controllers/` | `arrivalTimeController.js` | — | Rule 6: unchanged (shifts are never refused by the notice). |
-| `utils/` | `extraSale.js` | T | Rule 2: drafts from the shop (`heatFromNow`) are judged as a customer's. |
+| `utils/` | `extraSale.js` | T | Rules 2, 6: `quote`/`sell` take an explicit `customerChannel` (default false), passed only by the guest's own cart quote and order (`guest-app/ordersController`); never by the staff's amend of an order nor applied to a paid sale. |
 
 ### 4.2 Client side (`client/src/`)
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `plugins/hourly-resources/` | `HourlyResourceFields.jsx` | T | « Prévenance client (h) » beside « Montée en chauffe » and « Reste chaude ». |
+| `plugins/hourly-resources/` | `HourlyResourceFields.jsx` | T | « Prévenance client (h) », full width, right under the « Montée en chauffe » / « Reste chaude » row. |
 | `pages/options/` | `resourceForm.js` | T | Default 0, payload and load of `bookingNoticeHours`. |
 
 **Component reuse declaration:** reuses the existing MUI `TextField` row of the thermal settings; no new component.
@@ -108,9 +108,10 @@ Existing rows get 0: nothing changes until the operator sets a value.
 
 ## 6. UI / UX
 
-Options › a resource › hourly settings: the thermal row becomes three fields — « Montée en chauffe (min) »,
-« Reste chaude (min) », « Prévenance client (h) » (helper: « Délai minimum pour réserver en ligne un créneau
-à froid »). Same `TextField` size, step 1, min 0, max 48. On xs the row stacks in a column, like today.
+Options › a resource › hourly settings: « Prévenance client (h) » (helper: « Délai minimum pour réserver en
+ligne un créneau à froid ») is a full-width field of its own, right under the thermal row « Montée en chauffe
+(min) » / « Reste chaude (min) » — a third field in that row truncated its labels in the editor drawer
+(2026-12-12 review). Same `TextField` size, step 1, min 0, max 48.
 
 No customer-facing wording changes (rule 5).
 
@@ -129,13 +130,18 @@ No customer-facing wording changes (rule 5).
 - [x] Ignition moment and staff check unchanged by the notice.
 - [x] Resource save refuses −1, 2.5, 49, « abc »; accepts 0 and 5.
 
+### Server — the sale service (`server/src/tests/hourly-resource-booking-notice-sale.unit.test.js`, 2026-12-12 review)
+
+- [x] The guest's quote and order (`customerChannel`) are held within the notice; the staff's re-sale of an order (`source: 'shop'`, no flag) is not.
+- [x] A paid sale is never refused by the notice, even with the flag.
+
 ### Client — new test (`client/src/plugins/hourly-resources/__tests__/HourlyResourceFields.booking-notice.test.jsx`)
 
 - [x] The field reads and patches the hours (min 0, max 48, step 1); the form defaults to 0, loads and sends the value.
 
 ### Manual
 
-- [ ] Options › Bain nordique: set 5, save, reload → 5 kept (desktop and mobile ≤ 600 px).
+- [x] Options › Bain nordique: set 5, save, reload → 5 kept; 49 refused (desktop and mobile ≤ 600 px, 2026-12-12).
 - [ ] Site: a cold day's first slot is ≥ now + 5 h; SAS on the same day still offers earlier slots.
 
 ---
