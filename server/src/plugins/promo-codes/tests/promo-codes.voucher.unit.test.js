@@ -47,6 +47,7 @@ createContext('promo-codes', {}).promoCodes({
 });
 
 const code = (over = {}) => model.insert({
+  // date-literal-ok: the suite runs on its own injected clock, never the real today
   code: 'NOEL25', mode: 'percent', value: 10, startsAt: '2026-11-01 00:00', endsAt: '2027-12-31 23:59', maxUses: null, note: '', targets: [{ kind: 'voucher', items: 'all' }], ...over,
 });
 const reset = () => {
@@ -143,6 +144,7 @@ test('rule 13 — the books, the VAT and the Qonto invoice use what was paid, th
   const { orderId } = (await place({ promoCode: 'NOEL25' })).body.data;
   paid(orderId, 51, 9810);
   const voucher = voucherOf(orderId);
+  // date-literal-ok: the suite runs on its own injected clock, never the real today
   const sales = api.salesBetween({ from: '2026-11-15', to: '2026-11-15' }).filter((s) => s.key.startsWith(`giftVoucher:${voucher.id}`));
   assert.deepEqual(sales.map((s) => s.vatRate).sort(), [10, 20]);
   assert.equal(sales.reduce((sum, s) => sum + s.booksCents, 0), 9810);
@@ -173,6 +175,7 @@ test('rule 8, 13 — a code worth more than the voucher makes it free: no link, 
   assert.deepEqual([voucher.amountCents, voucher.discountCents], [10900, 10900], 'the remainder of the code is lost, never kept');
   assert.equal(api.vouchers.find(voucher.id).balanceCents, 10900, 'the voucher is worth its full contents');
   assert.deepEqual(model.usesOf(id).map((u) => [u.state, u.discountCents]), [['confirmed', 10900]]);
+  // date-literal-ok: the suite runs on its own injected clock, never the real today
   assert.deepEqual(api.salesBetween({ from: '2026-11-15', to: '2026-11-15' }).filter((s) => s.key.startsWith(`giftVoucher:${voucher.id}`)), [], 'no sale, no VAT');
   const refused = await api.invoicing.issue(voucher.id);
   assert.equal(refused.code, 'NOTHING_TO_INVOICE');

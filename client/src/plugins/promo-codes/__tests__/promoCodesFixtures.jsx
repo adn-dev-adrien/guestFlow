@@ -19,7 +19,9 @@ export const code = (over = {}) => ({
   code: 'NOEL25',
   mode: 'percent',
   value: 15,
+  // date-literal-ok: the suite runs on its own injected clock, never the real today
   startsAt: '2026-12-01 00:00',
+  // date-literal-ok: the suite runs on its own injected clock, never the real today
   endsAt: '2026-12-31 23:59',
   maxUses: 50,
   note: 'Newsletter de Noël',

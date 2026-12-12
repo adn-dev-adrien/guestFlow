@@ -4,6 +4,7 @@ const { MIGRATIONS } = require('../migrations');
 const { create: createModel } = require('../model');
 const { createProvider } = require('../provider');
 
+// date-literal-ok: the suite runs on its own injected clock, never the real today
 function build({ today = '2026-12-12', nowTime = '10:00', targets = [{ kind: 'lodging', label: 'Séjours', items: () => [{ id: 1, label: 'Gîte' }, { id: 2, label: 'Bains' }] }] } = {}) {
   const db = new Database(':memory:');
   MIGRATIONS.forEach((m) => m.up(db));
@@ -17,6 +18,7 @@ function build({ today = '2026-12-12', nowTime = '10:00', targets = [{ kind: 'lo
 }
 
 const sample = (over = {}) => ({
+  // date-literal-ok: the suite runs on its own injected clock, never the real today
   code: 'NOEL25', mode: 'percent', value: 15, startsAt: '2026-12-01 00:00', endsAt: '2026-12-31 23:59', maxUses: null, note: '', targets: [{ kind: 'lodging', items: 'all' }], ...over,
 });
 

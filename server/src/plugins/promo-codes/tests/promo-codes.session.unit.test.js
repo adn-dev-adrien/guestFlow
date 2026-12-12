@@ -23,6 +23,7 @@ const board = fx.newOption();
 const version = fx.publishTerms();
 MIGRATIONS.forEach((m) => m.up(fx.db));
 const model = createModel(fx.db);
+// date-literal-ok: the suite runs on its own injected clock, never the real today
 const clock = { today: '2026-11-15', nowTime: '10:00' };
 const provider = createProvider({ model, clock: () => ({ ...clock }), declared: () => promoCodes.declaredTargets() });
 createContext('promo-codes', {}).promoCodes({
@@ -68,6 +69,7 @@ const asked = (over = {}) => ({
 });
 const confirm = (over = {}) => service.confirm({ ...asked(over), ...contact, ...over });
 const code = (over = {}) => model.insert({
+  // date-literal-ok: the suite runs on its own injected clock, never the real today
   code: 'NOEL25', mode: 'percent', value: 10, startsAt: '2026-11-01 00:00', endsAt: '2027-12-31 23:59', maxUses: null, note: '', targets: [{ kind: 'session', items: 'all' }], ...over,
 });
 const reset = () => ['promo_code_uses', 'promo_code_targets', 'promo_codes'].forEach((t) => fx.db.prepare(`DELETE FROM ${t}`).run());
@@ -120,12 +122,14 @@ test('rules 6, 14 — the bank\'s payment books the session: the sale carries th
   const [use] = model.usesOf(id);
   const ref = use.ref.replace('session:', '');
   model.setDisabled(id, true);
+  // date-literal-ok: the suite runs on its own injected clock, never the real today
   clock.today = '2028-01-01';
   try {
     const gross = service.paid({ ref, linkId: 1, amountCents: 9500 });
     assert.deepEqual([gross.refundOwed, gross.reason], [true, 'montant payé différent du prix de la séance'], 'the gross price is not what the order asks');
     assert.deepEqual(service.paid({ ref, linkId: 1, amountCents: 8550 }), { effect: 'session-booked' });
   } finally {
+    // date-literal-ok: the suite runs on its own injected clock, never the real today
     clock.today = '2026-11-15';
   }
   const order = orderOf(ref);

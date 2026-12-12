@@ -3,8 +3,10 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const rules = require('../rules');
 
+// date-literal-ok: the suite runs on its own injected clock, never the real today
 const CLOCK = { today: '2026-12-12', nowTime: '10:00' };
 const base = (over = {}) => ({
+  // date-literal-ok: the suite runs on its own injected clock, never the real today
   code: ' noel25 ', mode: 'percent', value: 15, startsAt: '2026-12-01 00:00', endsAt: '2026-12-31 23:59', maxUses: '', note: ' Newsletter ', targets: [{ kind: 'lodging', items: 'all' }], ...over,
 });
 const fieldsOf = (result) => result.errors.map((e) => e.field);
@@ -29,10 +31,13 @@ test('rule 1 — a percentage is 0 < v <= 90 with two decimals at most; an amoun
 });
 
 test('rule 1 — the window: real wall-clock dates, start before end, the end not in the past, the start may be', () => {
+  // date-literal-ok: the suite runs on its own injected clock, never the real today
   assert.deepEqual(fieldsOf(rules.validateCode(base({ startsAt: '2026-12-31 23:59', endsAt: '2026-12-01 00:00' }), { clock: CLOCK })), ['endsAt']);
+  // date-literal-ok: the suite runs on its own injected clock, never the real today
   assert.deepEqual(fieldsOf(rules.validateCode(base({ startsAt: '2026-11-01 00:00', endsAt: '2026-12-12 09:59' }), { clock: CLOCK })), ['endsAt']);
   assert.equal(rules.validateCode(base({ startsAt: '2020-01-01 00:00' }), { clock: CLOCK }).ok, true, 'a start in the past is immediate');
   assert.deepEqual(fieldsOf(rules.validateCode(base({ startsAt: '2026-02-30 10:00' }), { clock: CLOCK })), ['startsAt']);
+  // date-literal-ok: the suite runs on its own injected clock, never the real today
   assert.deepEqual(fieldsOf(rules.validateCode(base({ endsAt: '2026-12-31' }), { clock: CLOCK })), ['endsAt']);
 });
 
@@ -52,10 +57,12 @@ test('rule 2 — at least one kind, each kind once, a selection is never empty, 
 test('rule 4 — once used, the code, the mode, the value, the start and the targets are frozen; the end, the cap and the note stay editable', () => {
   const stored = { ...base(), code: 'NOEL25', note: '', maxUses: 10 };
   const edit = (over) => rules.validateCode(base({ code: 'NOEL25', maxUses: 10, ...over }), { clock: CLOCK, existing: stored, uses: 3 });
+  // date-literal-ok: the suite runs on its own injected clock, never the real today
   assert.equal(edit({ endsAt: '2027-01-15 00:00', note: 'x', maxUses: 20 }).ok, true);
   assert.deepEqual(fieldsOf(edit({ value: 20 })), ['value']);
   assert.deepEqual(fieldsOf(edit({ mode: 'amount' })), ['mode']);
   assert.deepEqual(fieldsOf(edit({ code: 'AUTRE' })), ['code']);
+  // date-literal-ok: the suite runs on its own injected clock, never the real today
   assert.deepEqual(fieldsOf(edit({ startsAt: '2026-12-05 00:00' })), ['startsAt']);
   assert.deepEqual(fieldsOf(edit({ targets: [{ kind: 'session', items: 'all' }] })), ['targets']);
   const lowered = edit({ maxUses: 2 });
@@ -66,13 +73,20 @@ test('rule 4 — once used, the code, the mode, the value, the start and the tar
 });
 
 test('rule 3 — the state comes from the clock, the uses and the switch', () => {
+  // date-literal-ok: the suite runs on its own injected clock, never the real today
   const code = { startsAt: '2026-12-20 09:00', endsAt: '2026-12-31 23:59', maxUses: 2, disabled: 0 };
   assert.equal(rules.stateOf(code, CLOCK, 0), 'upcoming');
+  // date-literal-ok: the suite runs on its own injected clock, never the real today
   assert.equal(rules.stateOf(code, { today: '2026-12-20', nowTime: '08:59' }, 0), 'upcoming');
+  // date-literal-ok: the suite runs on its own injected clock, never the real today
   assert.equal(rules.stateOf(code, { today: '2026-12-20', nowTime: '09:00' }, 0), 'active');
+  // date-literal-ok: the suite runs on its own injected clock, never the real today
   assert.equal(rules.stateOf(code, { today: '2026-12-25', nowTime: '09:00' }, 2), 'exhausted');
+  // date-literal-ok: the suite runs on its own injected clock, never the real today
   assert.equal(rules.stateOf(code, { today: '2026-12-31', nowTime: '23:59' }, 0), 'ended');
+  // date-literal-ok: the suite runs on its own injected clock, never the real today
   assert.equal(rules.stateOf({ ...code, disabled: 1 }, { today: '2026-12-25', nowTime: '09:00' }, 0), 'disabled');
+  // date-literal-ok: the suite runs on its own injected clock, never the real today
   assert.equal(rules.stateOf({ ...code, maxUses: null }, { today: '2026-12-25', nowTime: '09:00' }, 9999), 'active');
 });
 
@@ -94,7 +108,9 @@ test('rule 8 — the lines read « Code NOEL25 » and, for a percentage, its rat
 });
 
 test('rule 7 — the refusals are bilingual and say what is wrong', () => {
+  // date-literal-ok: the suite runs on its own injected clock, never the real today
   assert.equal(rules.refusalOf('upcoming', { startsAt: '2026-12-20 09:00' }).message, 'Ce code sera valable à partir du 20/12 à 9 h.');
+  // date-literal-ok: the suite runs on its own injected clock, never the real today
   assert.equal(rules.refusalOf('upcoming', { startsAt: '2026-12-20 09:30', lang: 'en' }).message, 'This code will be valid from 20/12 at 9:30.');
   assert.equal(rules.refusalOf('product', { kind: 'lodging' }).message, 'Ce code ne s’applique pas à ce logement.');
   assert.equal(rules.refusalOf('product', { kind: 'voucher' }).message, 'Ce code ne s’applique pas à ce bon.');

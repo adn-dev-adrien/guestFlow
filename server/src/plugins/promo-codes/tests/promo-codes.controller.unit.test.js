@@ -58,6 +58,7 @@ test('rule 4 — once used the frozen fields are refused with the field named; t
   assert.equal(frozen.status, 400);
   assert.deepEqual(frozen.body.errors.map((e) => e.field), ['value']);
   assert.match(frozen.body.errors[0].message, /ne change plus/);
+  // date-literal-ok: the suite runs on its own injected clock, never the real today
   const fine = call('update', { params: { id: code.id }, body: sample({ value: 20, endsAt: '2027-01-31 23:59', maxUses: 9, note: 'Prolongé' }) });
   assert.equal(fine.status, 200);
   assert.equal(fine.body.code.maxUses, 9);

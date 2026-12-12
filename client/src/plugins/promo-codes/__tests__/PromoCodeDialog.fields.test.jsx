@@ -35,7 +35,9 @@ test('a kind is chosen with all its items, or with a selection of them', async (
   open({ onSaved });
   await userEvent.type(screen.getByLabelText('Code'), 'noel25');
   await userEvent.type(screen.getByLabelText('Pourcentage de remise'), '15');
+  // date-literal-ok: the suite runs on its own injected clock, never the real today
   await userEvent.type(screen.getByLabelText('Début'), '2026-12-01');
+  // date-literal-ok: the suite runs on its own injected clock, never the real today
   await userEvent.type(screen.getByLabelText('Fin'), '2026-12-31');
   await userEvent.click(await screen.findByRole('checkbox', { name: 'Séjours' }));
   expect(screen.getByRole('radio', { name: 'Tous, y compris les futurs' })).toBeChecked();
@@ -45,7 +47,9 @@ test('a kind is chosen with all its items, or with a selection of them', async (
   await waitFor(() => expect(promoCodesApi.create).toHaveBeenCalled());
   const sent = promoCodesApi.create.mock.calls[0][0];
   expect(sent.targets).toEqual([{ kind: 'lodging', items: [1, 2] }]);
+  // date-literal-ok: the suite runs on its own injected clock, never the real today
   expect(sent.startsAt).toBe('2026-12-01 00:00');
+  // date-literal-ok: the suite runs on its own injected clock, never the real today
   expect(sent.endsAt).toBe('2026-12-31 23:59');
   await waitFor(() => expect(onSaved).toHaveBeenCalled());
 });

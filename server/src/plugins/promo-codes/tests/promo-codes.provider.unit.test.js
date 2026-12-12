@@ -17,7 +17,9 @@ test('rule 6 — a typed code is judged now: percent, label, display label', () 
 
 test('rule 7 — an unknown, upcoming, ended, disabled or exhausted code is refused with its own sentence, in the page language', () => {
   const { model, provider, clock } = build();
+  // date-literal-ok: the suite runs on its own injected clock, never the real today
   model.insert(sample({ code: 'LATER', startsAt: '2026-12-20 09:00' }));
+  // date-literal-ok: the suite runs on its own injected clock, never the real today
   model.insert(sample({ code: 'PAST', endsAt: '2026-12-12 09:59' }));
   const off = model.insert(sample({ code: 'OFF' }));
   model.setDisabled(off, true);
@@ -26,6 +28,7 @@ test('rule 7 — an unknown, upcoming, ended, disabled or exhausted code is refu
   assert.equal(provider.judge(ask({ code: 'LATER', lang: 'en' })).message, 'This code will be valid from 20/12 at 9:00.');
   assert.equal(provider.judge(ask({ code: 'PAST' })).code, 'PROMO_ENDED');
   assert.equal(provider.judge(ask({ code: 'OFF' })).code, 'PROMO_UNAVAILABLE');
+  // date-literal-ok: the suite runs on its own injected clock, never the real today
   clock.today = '2026-12-20'; clock.nowTime = '09:00';
   assert.equal(provider.judge(ask({ code: 'LATER' })).ok, true, 'the window opens on the minute');
 });
@@ -123,8 +126,10 @@ test('rule 10 — the active kinds are those an active code covers now', () => {
   const { model, provider, clock } = build({ targets });
   assert.deepEqual(provider.activeKinds(), []);
   model.insert(sample({ code: 'A', targets: [{ kind: 'lodging', items: 'all' }, { kind: 'voucher', items: [7] }] }));
+  // date-literal-ok: the suite runs on its own injected clock, never the real today
   model.insert(sample({ code: 'B', startsAt: '2026-12-20 00:00', targets: [{ kind: 'session', items: 'all' }] }));
   assert.deepEqual(provider.activeKinds().sort(), ['lodging', 'voucher']);
+  // date-literal-ok: the suite runs on its own injected clock, never the real today
   clock.today = '2026-12-21';
   assert.deepEqual(provider.activeKinds().sort(), ['lodging', 'session', 'voucher']);
   model.setDisabled(model.findByCode('A').id, true);
