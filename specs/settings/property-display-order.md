@@ -44,6 +44,7 @@ The operator sets once, on the « Logements » page, the order of the logements;
    `0..n-1` in one transaction. Admin only, like the other property writes.
 7. A blank new fiche (devis or reservation) preselects the **first** logement of that order. A
    privatization still opens on the largest property (`largestProperty`, unchanged).
+   > **Sans test** — no code of its own: the fiche keeps preselecting `props[0]` of `GET /api/properties`, whose order rule 1 tests.
 8. Only one logement: the « Ordre » entry is hidden (nothing to order).
 
 **Edge cases:**
