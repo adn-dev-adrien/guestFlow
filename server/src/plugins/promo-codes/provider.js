@@ -56,6 +56,8 @@ function createProvider({
   function evaluate(args) {
     const ctx = { kind: args.kind, lang: args.lang === 'en' ? 'en' : 'fr', visitor: args.visitor };
     if (blocked(args.visitor)) return { ok: false, ...rules.refusalOf('tries', ctx) };
+    // A seller that knows its product takes no code (an amount voucher) says so: the sentence is the same as for a code that does not cover it.
+    if (args.applicable === false) return refuse('product', ctx);
     const row = model.findByCode(rules.normaliseCode(args.code));
     if (!row) return refuse('unknown', ctx);
     const state = rules.stateOf(row, clock(), model.usedOf(row.id));
@@ -94,7 +96,19 @@ function createProvider({
     return judged.answer;
   }
 
-  const confirm = (ref, subject) => { model.confirm(ref, subject); };
+  /**
+   * Rule 9 — the held use of `ref` becomes confirmed. A use that is no longer held (an order lapsed, then paid late) is counted again, as confirmed, from what the transaction
+   * stored — `counted: { kind, code, discountCents }` — without judging the code again (rule 6: the transaction keeps its discount).
+   */
+  function confirm(ref, subject, counted) {
+    if (model.confirm(ref, subject) || !counted) return;
+    const row = model.findByCode(rules.normaliseCode(counted.code));
+    if (!row) return;
+    model.addUse({
+      codeId: row.id, kind: counted.kind, ref, discountCents: counted.discountCents, subject: subject || null,
+    });
+    model.confirm(ref, subject);
+  }
   const release = (ref) => { model.release(ref); };
 
   /** The kinds a visitor may type a code for now (rule 10): those an active code covers, a selection counting only the items that still exist. */

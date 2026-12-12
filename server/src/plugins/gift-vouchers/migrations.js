@@ -362,6 +362,17 @@ const vouchersInvoice = (db) => {
   ['qontoInvoiceId', 'invoiceNumber', 'invoiceIssuedAt', 'invoiceState', 'invoiceError', 'invoiceCancelledAt', 'invoiceBilling'].forEach((column) => addColumn(db, 'gift_vouchers', column, 'TEXT'));
 };
 
+/**
+ * specs/site/promo-codes.md §5 — the promo code a content voucher was bought with: `promoCode` and `discountCents` on the order and on the voucher. `amountCents` stays the face value
+ * (the contents and the ledger keep it); what the buyer paid is `amountCents - discountCents`. Existing rows carry 0.
+ */
+const vouchersPromo = (db) => {
+  ['gift_voucher_orders', 'gift_vouchers'].forEach((table) => {
+    addColumn(db, table, 'promoCode', 'TEXT');
+    addColumn(db, table, 'discountCents', 'INTEGER NOT NULL DEFAULT 0');
+  });
+};
+
 const MIGRATIONS = Object.freeze([
   { name: 'gift_vouchers_tables_v1', up: (db) => db.exec(TABLES_SQL) },
   { name: 'gift_vouchers_vat_v1', up: (db) => db.exec(VAT_SQL) },
@@ -378,6 +389,7 @@ const MIGRATIONS = Object.freeze([
   { name: 'gift_vouchers_weekend_window_v8', up: vouchersWeekendWindow },
   { name: 'gift_vouchers_invoice_v9', up: vouchersInvoice },
   { name: 'gift_voucher_uses_names_v10', up: usesNames },
+  { name: 'gift_vouchers_promo_v11', up: vouchersPromo },
 ]);
 
 module.exports = { MIGRATIONS, TABLES: Object.freeze([...TABLES, 'gift_voucher_campaigns', 'gift_voucher_visuals', 'gift_voucher_visual_versions', 'gift_voucher_refunds', 'gift_voucher_uses', 'gift_voucher_unused']) };

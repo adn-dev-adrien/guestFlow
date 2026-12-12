@@ -12,6 +12,9 @@ const { statusOf, activityOfCampaign } = require('../offerService');
 const { contentLines } = require('../contentsText');
 const texts = require('../publicTextsEn');
 const { campaignTitleKey } = require('../translationKeys');
+const sdk = require('../../sdk');
+
+const promoCodes = sdk.coreModule('promoCodes');
 
 const MAX_RETURN_PATH = 200;
 const ORDERS_PER_HOUR = 5;
@@ -68,7 +71,7 @@ const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v)
 
 function buildPublicOrdersController({
   offerService, terms, available, brand, respond, orders, vouchers, proof, pepper, ipOf, payments, siteOrigin,
-  decrypt, documents, campaigns, siteVisual = null, cardBack = null, pageUrl = () => '', now = () => new Date(),
+  decrypt, documents, campaigns, siteVisual = null, cardBack = null, pageUrl = () => '', now = () => new Date(), onFreeIssued = () => {},
   names = (lang) => require('../../sdk').coreModule('translationResolver').forLang(lang),
 }) {
   const langOf = (req) => {
@@ -94,6 +97,12 @@ function buildPublicOrdersController({
     }
   };
   const requestOf = (body) => Object.fromEntries(REQUEST_KEYS.filter((k) => body[k] !== undefined).map((k) => [k, body[k]]));
+  // Promo codes rules 5-7 (SDK 2.77.0) — the optional `promoCode` of a price or an order: text only, judged by the sale service through the core module, in the page's language.
+  const MAX_PROMO = 60;
+  const promoOf = (req) => {
+    const typed = req.body && typeof req.body.promoCode === 'string' ? req.body.promoCode.trim().slice(0, MAX_PROMO) : '';
+    return typed ? { code: typed, visitor: req.visitor || {}, lang: langOf(req) } : null;
+  };
 
   const idOf = (req) => { const n = Number(req.params.id); return Number.isInteger(n) && n > 0 ? n : null; };
   const orderOf = (req, token) => {
@@ -151,6 +160,8 @@ function buildPublicOrdersController({
       ...(back ? { back } : {}),
       termsVersionId: lodging ? lodging.id : null,
       termsVersion: lodging ? lodging.version : null,
+      // Promo codes rule 10 — the product kinds a code is active for: the form shows its « Code promo » field only while « voucher » is among them.
+      promoCodeTargets: promoCodes.targets(),
     });
   }
 
@@ -190,14 +201,21 @@ function buildPublicOrdersController({
   /** Rule 17 — the price of what the giver composed: the engine's lines, the total incl. VAT and the VAT per rate. The page renders it and computes nothing. */
   const price = guarded((req, res) => {
     if (!isObject(req.body)) throw new Refusal('BODY_INVALID');
-    const answered = offerService.price(requestOf(req.body));
+    const answered = offerService.price(requestOf(req.body), { promo: promoOf(req) });
     if (!answered.ok) throw new Refusal(answered.code, answered.message);
     // Rule 7 — the amount line of a lodging voucher is the campaign's title: named like the offer names it.
     const campaign = langOf(req) === 'en' && typeof req.body.slug === 'string' ? campaigns.findBySlug(req.body.slug) : null;
     const titled = campaign ? titleOf(req, names('en')) : null;
     const lines = titled ? answered.lines.map((l) => (l.kind === 'amount' ? { ...l, label: titled(campaign.id, l.label) } : l)) : answered.lines;
     return respond.ok(res, localized({
-      lines, totalCents: answered.totalCents, extrasCents: answered.extrasCents, vat: answered.vat,
+      lines,
+      totalCents: answered.totalCents,
+      extrasCents: answered.extrasCents,
+      vat: answered.vat,
+      // Promo codes rule 13 — the face value stays `totalCents`; what the giver pays is `dueCents`, the code's line is `promo`, a refused code `promoRefusal`.
+      ...(answered.promo || answered.promoRefusal ? { discountCents: answered.discountCents, dueCents: answered.dueCents } : {}),
+      ...(answered.promo ? { promo: answered.promo } : {}),
+      ...(answered.promoRefusal ? { promoRefusal: answered.promoRefusal } : {}),
     }, req));
   });
 
@@ -218,6 +236,7 @@ function buildPublicOrdersController({
       parties: parties.value,
       source: 'site',
       visitorHash,
+      promo: promoOf(req),
       afterInsert: (order) => {
         if (!current) return;
         terms.accept({
@@ -232,9 +251,16 @@ function buildPublicOrdersController({
         });
       },
     });
-    if (!created.ok) throw new Refusal(created.code, created.message);
+    if (!created.ok) throw new Refusal(created.code, created.message, created.field);
     const { order } = created;
-    return respond.ok(res, { orderId: order.id, token: order.token }, 201);
+    // Promo codes rule 13 — a voucher a code made free is already issued: nothing to pay, the page goes straight to the voucher.
+    if (created.issued) onFreeIssued(created.issued.voucherId);
+    return respond.ok(res, {
+      orderId: order.id,
+      token: order.token,
+      ...(created.price.discountCents ? { discountCents: created.price.discountCents, dueCents: created.price.dueCents } : {}),
+      ...(created.issued ? { free: true } : {}),
+    }, 201);
   });
 
   /** The page the visitor left, back with the order's id and token: same site, a path only (never an address of the request's own). */
@@ -296,6 +322,7 @@ function buildPublicOrdersController({
         contentLines: contentLines(voucher),
         brand: brand(),
         amountCents: voucher.amountCents,
+        ...(Number(voucher.discountCents) > 0 ? { paidCents: rules.paidCentsOf(voucher) } : {}),
         balanceCents: voucher.balanceCents,
         expiresOn: voucher.expiresOn,
         recipientName: voucher.recipientName,

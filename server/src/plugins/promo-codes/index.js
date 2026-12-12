@@ -36,7 +36,7 @@ function register(ctx) {
   ctx.promoCodes({
     judge: (args) => api().provider.judge(args),
     hold: (args) => api().provider.hold(args),
-    confirm: (ref, subject) => api().provider.confirm(ref, subject),
+    confirm: (ref, subject, counted) => api().provider.confirm(ref, subject, counted),
     release: (ref, reason) => api().provider.release(ref, reason),
     activeKinds: () => api().provider.activeKinds(),
   });

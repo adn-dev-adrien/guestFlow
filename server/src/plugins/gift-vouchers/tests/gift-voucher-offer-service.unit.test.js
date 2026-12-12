@@ -79,8 +79,9 @@ test('public and admin routes return the same payload and the same price for the
     const { omitted, paymentMethods, ...adminPayload } = adminOffer;
     assert.deepEqual(paymentMethods.map((m) => m.value), ['card', 'cash', 'transfer'], 'what only the operator needs: the means of « Payé »');
     const {
-      available, brand, termsVersionId, termsVersion, back: _back, ...publicPayload
+      available, brand, termsVersionId, termsVersion, back: _back, promoCodeTargets, ...publicPayload
     } = publicOffer;
+    assert.deepEqual(promoCodeTargets, [], 'what only the site needs: the product kinds a promo code is active for (none here)');
     assert.deepEqual([available, brand, termsVersionId, termsVersion], [true, 'Domaine Solio', 4, 1], 'what only the site needs: the terms id it sends back and the number its link shows');
     assert.deepEqual(publicPayload.campaigns.map((c) => [c.slug, c.termsVersionId]), [['sejour', 4], ['bain-jour', 9], ['bain-soir', 9]], 'each campaign names the terms its purchase accepts (rule 37)');
     assert.deepEqual(publicPayload.campaigns.map((c) => [c.slug, c.visual ? c.visual.width : null]), [['sejour', null], ['bain-jour', 720], ['bain-soir', 720]], 'and the front the site shows, when the campaign has one (rule 62)');

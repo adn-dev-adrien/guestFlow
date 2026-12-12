@@ -144,6 +144,7 @@ test('rule 14: GET /offer answers the bounds, the validity, the priced ideas and
     }],
     termsVersionId: 4,
     termsVersion: 1,
+    promoCodeTargets: [],
   });
 }));
 

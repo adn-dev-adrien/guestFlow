@@ -5,8 +5,11 @@
  * The code is shown by the caller once; only its hash and its encrypted copy are stored.
  */
 
+const sdk = require('../sdk');
 const code = require('./code');
 const rules = require('./voucherRules');
+
+const promoCodes = sdk.coreModule('promoCodes');
 
 const OFFERED_NOTE = 'Offert par l’établissement';
 
@@ -46,9 +49,10 @@ function createIssuance({
     const issuedAt = issueDate && issueDate !== rules.parisDate(now()) ? new Date(`${issueDate}T12:00:00Z`) : now();
     let normalised = code.generate(randomBytes);
     while (vouchers.findByCodeHash(code.hashCode(pepper(), normalised))) normalised = code.generate(randomBytes);
+    const number = vouchers.nextNumber(today.slice(0, 4));
     const voucherId = vouchers.insert({
       orderId,
-      number: vouchers.nextNumber(today.slice(0, 4)),
+      number,
       codeHash: code.hashCode(pepper(), normalised),
       codeEncrypted: encrypt(normalised),
       amountCents: order.amountCents,
@@ -59,11 +63,17 @@ function createIssuance({
       contents,
       vatLines: rules.parseJson(order.vatLines, null),
       visualVersions: visualVersionsOf(campaign),
+      promoCode: order.promoCode || null,
+      discountCents: Number(order.discountCents) || 0,
     });
     movements.append({
       voucherId, kind: 'issue', amountCents: order.amountCents, actor, idempotencyKey, note,
     });
     orders.markIssued(orderId);
+    // Promo codes rule 9 — the code's held use becomes a confirmed one; a use given back meanwhile (a late payment) is counted again from what the order stored.
+    if (order.promoCode) {
+      promoCodes.confirm(`voucher:${orderId}`, { label: `Bon ${number}`, path: `/bons-cadeaux?bon=${voucherId}` }, { kind: 'voucher', code: order.promoCode, discountCents: Number(order.discountCents) || 0 });
+    }
     return { voucherId, code: normalised, replayed: false };
   });
 

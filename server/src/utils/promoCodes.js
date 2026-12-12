@@ -5,7 +5,8 @@
  *
  *   judge({ kind, itemIds, code, baseCents, visitor?, lang? })      → { ok: true, code, mode, value, discountCents, label, displayLabel } | { ok: false, status, code, message } | { none: true }
  *   hold({ kind, itemIds, code, baseCents, ref, subject?, … })      → the same, the use held inside the caller's transaction | { none: true }
- *   confirm(ref, subject?) / release(ref, reason)                   the held use of `ref` was converted, issued or paid / was refused, deleted or lapsed
+ *   confirm(ref, subject?, counted?) / release(ref, reason)        the held use of `ref` was converted, issued or paid / was refused, deleted or lapsed; `counted: { kind, code, discountCents }`
+ *                                                                   counts the use again when it was given back meanwhile (a payment that came after the lapse)
  *   targets()                                                       → ['lodging', …] the target kinds with at least one active code (the public catalogue's `promoCodeTargets`)
  *   declaredTargets()                                               → [{ kind, label, items() }] what the live sellers declared (the code form)
  *   unavailable(lang) / projectionOf(answer) / refusalOf(answer)    the words a seller answers its page with
@@ -25,9 +26,9 @@ function declaredTargets() {
 const judge = (args) => { const p = providerOf(); return p ? p.judge(args) : NONE; };
 const hold = (args) => { const p = providerOf(); return p ? p.hold(args) : NONE; };
 
-function confirm(ref, subject) {
+function confirm(ref, subject, counted) {
   const p = providerOf();
-  if (p) p.confirm(ref, subject);
+  if (p) p.confirm(ref, subject, counted);
 }
 
 function release(ref, reason) {

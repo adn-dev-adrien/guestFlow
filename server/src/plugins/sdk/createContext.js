@@ -400,7 +400,7 @@ function createContext(id, {
       });
     },
     // SDK 2.77.0 (specs/site/promo-codes.md rule 19) — `{ kind, label, items() }`: a thing this seller plugin sells on the site and a promo code may discount.
-    // `kind` names it (`lodging`, `voucher`, `session`), `label` heads it in the code form, `items() → [{ id, label }]` reads the live catalogue (a new property or
+    // `kind` names it (`lodging`, `session`…), `label` heads it in the code form, `items() → [{ id, label }]` reads the live catalogue (a new property or
     // resource appears in the form by itself). The seller asks the core module `promoCodes`, never the plugin that judges the codes.
     promoTarget({ kind, label, items } = {}) {
       if (!/^[a-z][a-zA-Z0-9-]{0,39}$/.test(String(kind || ''))) throw new Error(`${prefix} a promo target needs a kind like "session"`);
@@ -414,7 +414,7 @@ function createContext(id, {
     // SDK 2.77.0 (specs/site/promo-codes.md rule 19) — the plugin that judges the promo codes, one per instance; the core module `promoCodes` calls it for the sellers:
     //   judge({ kind, itemIds, code, baseCents, visitor?, lang? }) → { ok: true, code, mode, value, discountCents, label, displayLabel } | { ok: false, status, code, message };
     //   hold({ kind, itemIds, code, baseCents, ref, subject?, visitor?, lang? }) → the same answer, with the use held inside the seller's transaction (a refusal never throws);
-    //   confirm(ref, subject?) / release(ref, reason) — the held use of `ref` became real, or is given back;
+    //   confirm(ref, subject?, counted?) / release(ref, reason) — the held use of `ref` became real (counted again from `counted: { kind, code, discountCents }` when it was given back meanwhile), or is given back;
     //   activeKinds() → ['lodging', …]: the target kinds with at least one active code, for the public catalogue.
     promoCodes(provider) {
       PROMO_CODES_MEMBERS.forEach((m) => {

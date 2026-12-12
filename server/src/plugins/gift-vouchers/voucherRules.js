@@ -99,8 +99,31 @@ function vatSplit(amountCents, percent) {
  */
 function vatLinesOf(voucher) {
   const stored = parseJson(voucher.vatLines, null);
-  if (Array.isArray(stored) && stored.length) return stored;
-  return [vatSplit(voucher.amountCents, voucher.vatRatePercent)];
+  const gross = Array.isArray(stored) && stored.length ? stored : [vatSplit(voucher.amountCents, voucher.vatRatePercent)];
+  return netOfDiscount(gross, Number(voucher.discountCents) || 0);
+}
+
+/** What the buyer paid: the face value less the promo code's discount (specs/site/promo-codes.md rule 13); an order or a voucher with no code pays its face value. */
+const paidCentsOf = (row) => Number(row.amountCents) - (Number(row.discountCents) || 0);
+
+/** `total` cents shared over `weights` in proportion, the cents left going to the largest remainders (specs/pricing/pricing-components.md rule 40). */
+function allocate(total, weights) {
+  const sum = weights.reduce((a, b) => a + b, 0);
+  if (!(total > 0) || !(sum > 0)) return weights.map(() => 0);
+  const exact = weights.map((w) => (total * w) / sum);
+  const shares = exact.map(Math.floor);
+  let left = total - shares.reduce((a, b) => a + b, 0);
+  exact.map((value, index) => ({ index, rest: value - Math.floor(value) })).sort((a, b) => b.rest - a.rest || a.index - b.index)
+    .forEach(({ index }) => { if (left > 0) { shares[index] += 1; left -= 1; } });
+  return shares;
+}
+
+/** Rule 13 of the promo codes — the promo code's discount shared over the VAT lines in proportion to what each holds, each line then cut again at its rate on what is left. */
+function netOfDiscount(lines, discountCents) {
+  if (!(discountCents > 0)) return lines;
+  const gross = lines.map((line) => line.htCents + line.vatCents);
+  const shares = allocate(Math.min(discountCents, gross.reduce((a, b) => a + b, 0)), gross);
+  return lines.map((line, index) => vatSplit(gross[index] - shares[index], line.ratePercent));
 }
 
 /** Rule 11 — the frozen contents of a voucher or an order: `{ kind: 'lodging' }` or a composed resource; an unreadable value reads as the lodging kind it started as. */
@@ -219,6 +242,8 @@ module.exports = {
   formatPercent,
   OFFERED_METHOD,
   vatLinesOf,
+  paidCentsOf,
+  allocate,
   contentsOf,
   parseJson,
   addMonths,

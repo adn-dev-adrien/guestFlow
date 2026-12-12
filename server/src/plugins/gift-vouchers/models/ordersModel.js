@@ -18,16 +18,16 @@ const iso = (date) => (date instanceof Date ? date.toISOString() : date);
 function createOrdersModel(db, { now = () => new Date() } = {}) {
   /** → `{ id, token }`. */
   function create({
-    amountCents, recipientFirstName = '', recipientLastName = '', senderName = '', message = '', email = '', language = 'fr', visitorHash = null, source, paymentMethod = null, createdBy = 'public', campaignId = null, contents = { kind: 'lodging' }, vatLines = null,
+    amountCents, recipientFirstName = '', recipientLastName = '', senderName = '', message = '', email = '', language = 'fr', visitorHash = null, source, paymentMethod = null, createdBy = 'public', campaignId = null, contents = { kind: 'lodging' }, vatLines = null, promoCode = null, discountCents = 0,
   }) {
     const token = crypto.randomBytes(TOKEN_BYTES).toString('base64url');
     const { lastInsertRowid } = db.prepare(`
       INSERT INTO gift_voucher_orders (publicTokenHash, publicTokenEncrypted, amountCents, recipientName, recipientFirstName, recipientLastName, senderName, message, email,
-        language, visitorHash, source, paymentMethod, state, createdAt, createdBy, campaignId, contents, vatLines)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, COALESCE(?, (SELECT id FROM gift_voucher_campaigns WHERE kind = 'lodging' AND oneShot = 0 ORDER BY id LIMIT 1)), ?, ?)
+        language, visitorHash, source, paymentMethod, state, createdAt, createdBy, campaignId, contents, vatLines, promoCode, discountCents)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, COALESCE(?, (SELECT id FROM gift_voucher_campaigns WHERE kind = 'lodging' AND oneShot = 0 ORDER BY id LIMIT 1)), ?, ?, ?, ?)
     `).run(hashToken(token), encrypt(token), amountCents, recipientFirstName, recipientFirstName, recipientLastName, senderName, message, email, language,
       visitorHash, source, paymentMethod, iso(now()), String(createdBy), campaignId, JSON.stringify(contents),
-      vatLines ? JSON.stringify(vatLines) : null);
+      vatLines ? JSON.stringify(vatLines) : null, promoCode, discountCents);
     return { id: Number(lastInsertRowid), token };
   }
 
@@ -49,8 +49,10 @@ function createOrdersModel(db, { now = () => new Date() } = {}) {
     .get(String(visitorHash), new Date(now().getTime() - windowMs).toISOString()).n;
 
   /** Rule 19 — the order priced again at the moment of its payment link: the amount, the frozen contents and the VAT lines it will issue with. */
-  const reprice = (id, { amountCents, contents, vatLines }) => db.prepare('UPDATE gift_voucher_orders SET amountCents = ?, contents = ?, vatLines = ? WHERE id = ? AND state = \'pending\'')
-    .run(amountCents, JSON.stringify(contents), vatLines ? JSON.stringify(vatLines) : null, Number(id));
+  const reprice = (id, {
+    amountCents, contents, vatLines, discountCents,
+  }) => db.prepare('UPDATE gift_voucher_orders SET amountCents = ?, contents = ?, vatLines = ?, discountCents = COALESCE(?, discountCents) WHERE id = ? AND state = \'pending\'')
+    .run(amountCents, JSON.stringify(contents), vatLines ? JSON.stringify(vatLines) : null, discountCents === undefined ? null : discountCents, Number(id));
 
   const markIssued = (id) => db.prepare("UPDATE gift_voucher_orders SET state = 'issued' WHERE id = ?").run(Number(id));
 
@@ -64,7 +66,10 @@ function createOrdersModel(db, { now = () => new Date() } = {}) {
   /** Rule 18 — an order never paid goes after 7 days. → the number deleted. */
   function purgeStalePending() {
     const cutoff = new Date(now().getTime() - PENDING_KEPT_DAYS * 24 * 60 * 60 * 1000).toISOString();
+    // Promo codes rule 9 — an order abandoned for good gives its held use back.
+    const abandoned = db.prepare("SELECT id FROM gift_voucher_orders WHERE state = 'pending' AND createdAt < ? AND promoCode IS NOT NULL").all(cutoff);
     const purged = db.prepare("DELETE FROM gift_voucher_orders WHERE state = 'pending' AND createdAt < ?").run(cutoff).changes;
+    abandoned.forEach(({ id }) => sdk.coreModule('promoCodes').release(`voucher:${id}`, 'abandoned'));
     // A one-shot campaign is bound to its voucher (rule 46): the one of an order that never came to be goes with it.
     db.prepare(`DELETE FROM gift_voucher_campaigns WHERE oneShot = 1 AND id NOT IN (SELECT campaignId FROM gift_voucher_orders WHERE campaignId IS NOT NULL)
       AND id NOT IN (SELECT campaignId FROM gift_vouchers WHERE campaignId IS NOT NULL)`).run();

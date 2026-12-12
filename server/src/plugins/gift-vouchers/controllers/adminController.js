@@ -125,6 +125,9 @@ function buildAdminController({
     offered: v.paymentMethod === rules.OFFERED_METHOD,
     state: stateOf(v),
     amountCents: v.amountCents,
+    // Promo codes rule 17 — what the buyer paid and the code behind it; the contents and the balance keep the face value.
+    paidCents: rules.paidCentsOf(v),
+    promo: v.promoCode ? { code: v.promoCode, discountCents: Number(v.discountCents) || 0 } : null,
     balanceCents: v.balanceCents,
     issuedAt: v.issuedAt,
     expiresOn: v.expiresOn,
@@ -425,7 +428,8 @@ function buildAdminController({
         voucherId: v.id, kind: 'cancel', amountCents: -owed, actor: actorOf(req), note: reason || null, idempotencyKey: `cancel:${v.id}`,
       });
       vouchers.setCancelled(v.id, now().toISOString(), { reason: reason || null, forced: late });
-      if (!offered && owed > 0) refunds.open({ voucherId: v.id, amountCents: owed });
+      // The refund is money given back: never above what the buyer paid (a voucher bought with a promo code).
+      if (!offered && owed > 0) refunds.open({ voucherId: v.id, amountCents: Math.min(owed, rules.paidCentsOf(v)) });
     });
     return res.json(detail(vouchers.find(v.id)));
   });
