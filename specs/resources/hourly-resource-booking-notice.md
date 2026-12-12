@@ -129,6 +129,10 @@ No customer-facing wording changes (rule 5).
 - [x] Ignition moment and staff check unchanged by the notice.
 - [x] Resource save refuses −1, 2.5, 49, « abc »; accepts 0 and 5.
 
+### Client — new test (`client/src/plugins/hourly-resources/__tests__/HourlyResourceFields.booking-notice.test.jsx`)
+
+- [x] The field reads and patches the hours (min 0, max 48, step 1); the form defaults to 0, loads and sends the value.
+
 ### Manual
 
 - [ ] Options › Bain nordique: set 5, save, reload → 5 kept (desktop and mobile ≤ 600 px).
