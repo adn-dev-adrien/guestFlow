@@ -22,11 +22,11 @@
   ],
   "requires": [],
   "guestflow": ">=3.10.0",
-  "sdk": "^2.74.0",
+  "sdk": "^2.77.0",
   "changelog": {
     "1.25.1": [
       "Les logements de l’application suivent l’ordre choisi dans la page « Logements » de GuestFlow.",
-      "Demande le SDK 2.74.0 de GuestFlow."
+      "Demande le SDK 2.77.0 de GuestFlow."
     ],
     "1.25.0": [
       "Le jour de l’arrivée, dès 3 h avant l’heure prévue, le client peut toucher « Signaler mon arrivée » dans sa carte d’arrivée (« Vous êtes arrivé ? ») ou dans « Ma séance » de Mon bain ; une confirmation est demandée avant l’envoi.",

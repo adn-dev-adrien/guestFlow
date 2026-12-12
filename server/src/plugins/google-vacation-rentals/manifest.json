@@ -14,7 +14,7 @@
     }
   ],
   "guestflow": ">=3.10.0",
-  "sdk": "^2.33.0",
+  "sdk": "^2.77.0",
   "changelog": {
     "1.0.0": [
       "Première version : prix des séjours, disponibilités et restrictions calculés par le moteur du site, en simulation tant que Google n’a pas ouvert le compte (SDK 2.4)."
@@ -52,7 +52,7 @@
     ],
     "1.0.9": [
       "Les logements sont envoyés dans l’ordre choisi dans la page « Logements » de GuestFlow.",
-      "Demande le SDK 2.33.0 de GuestFlow."
+      "Demande le SDK 2.77.0 de GuestFlow."
     ]
   }
 }

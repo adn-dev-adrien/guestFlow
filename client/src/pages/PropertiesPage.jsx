@@ -53,16 +53,17 @@ export default function PropertiesPage() {
     setOrderError('');
     try {
       await api.savePropertyOrder(draft.map((p) => p.id));
-      await reload();
-      setDraft(null);
-      showSuccess('Ordre des logements enregistré');
-      return true;
     } catch (e) {
       setOrderError(e.message || "Impossible d'enregistrer l'ordre des logements.");
-      return false;
-    } finally {
       setSaving(false);
+      return false;
     }
+    // The order is written: a failed re-read shows the page's own load error, never a failed save.
+    await reload().catch(() => {});
+    setDraft(null);
+    setSaving(false);
+    showSuccess('Ordre des logements enregistré');
+    return true;
   };
 
   const saveAndLeave = async () => {

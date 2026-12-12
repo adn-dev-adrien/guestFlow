@@ -33,7 +33,10 @@ The operator sets once, on the « Logements » page, the order of the logements;
 
 1. Each property has a display rank `sortOrder`. Every server read that **lists** properties for display returns them by
    `sortOrder`, then name (case-insensitive) as a tie-break.
-2. Migration: existing properties get the rank of their **current alphabetical order**, so nothing moves on install.
+2. Migration: existing properties get the rank of their **current alphabetical order**, so the dropdowns do not move on install.
+   The lists that sorted by creation order (finance dashboard, tourist-tax report, e-mail texts, onboarding) become alphabetical
+   too: one order everywhere (Q2). A logement's **colour** on the finance charts stays tied to the logement (its id rank), never
+   to its place in the order: reordering recolours nothing (review 2026-12-12).
 3. A new property (page or onboarding) is appended **last**.
 4. Deleting a property leaves a gap; ranks are never renumbered on read (the order stays the same).
 5. The « Logements » page offers an « Ordre » mode: a compact list of the logements, one row each, with
@@ -63,7 +66,7 @@ The operator sets once, on the « Logements » page, the order of the logements;
 | `models/` | `propertiesModel.js` | T | `list()` and every display list sort `sortOrder, name COLLATE NOCASE, id`; `create` appends (`MAX(sortOrder)+1`) |
 | `controllers/` | `propertiesController.js` | T | `saveOrder` handler (calls `propertyOrder.saveOrder`) → 200 `{ properties }` or 400 |
 | `routes/` | `properties.js` | T | `PUT /order` (admin), declared before `/:id` |
-| `models/` `controllers/` `utils/` `studio/` `plugins/` | `financeDashboardModel.js`, `touristTaxReportModel.js`, `emailTextsModel.js`, `emailTextsController.js`, `emailReadinessController.js`, `onboardingController.js`, `termsController.js`, `studio/lodgingSubject.js`, `plugins/guest-app/models/lodgingsModel.js`, `plugins/google-vacation-rentals/index.js` | T | Their `ORDER BY id` / `ORDER BY name` becomes the display order (rule 1). Plugin files touched → plugin version bumped (guest-app 1.25.1, google-vacation-rentals 1.0.9; a packaged plugin cannot `require` the core, so both inline the same `ORDER BY` text) |
+| `models/` `controllers/` `utils/` `studio/` `plugins/` | `financeDashboardModel.js`, `touristTaxReportModel.js`, `emailTextsModel.js`, `emailTextsController.js`, `emailReadinessController.js`, `onboardingController.js`, `termsController.js`, `studio/lodgingSubject.js`, `propertyOptionDefaultsModel.js` (the logements of an option), `plugins/guest-app/models/lodgingsModel.js`, `plugins/google-vacation-rentals/index.js` | T | Their `ORDER BY id` / `ORDER BY name` becomes the display order (rule 1). Plugin files touched → plugin version bumped (guest-app 1.25.1, google-vacation-rentals 1.0.9, both requiring SDK 2.77.0, the first core with the column — floor row in `plugin-core-hardening-floor.unit.test.js`; a packaged plugin cannot `require` the core, so both inline the same `ORDER BY` text) |
 | `utils/` | `propertyOrder.js` | C | `PROPERTY_ORDER_SQL` (one `ORDER BY` fragment shared by every reader), `validateOrder(ids, knownIds)`, `saveOrder(db, ids)` (rule 6; kept out of `propertiesModel` so the plugin SDK's core surface does not grow), the migration seed |
 | `tests/` | `property-display-order.unit.test.js` | C | Migration seeding, append on create, `saveOrder` accept/refuse, readers follow the order |
 

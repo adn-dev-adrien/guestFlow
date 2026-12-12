@@ -99,10 +99,13 @@ function createDashboardModel(database, finance) {
     catch { return false; }
   };
 
-  const properties = () => database.prepare(`SELECT id, name FROM properties ${PROPERTY_ORDER_SQL}`).all()
-    // One colour slot per logement, in id order, so a logement keeps its colour on every chart; the
-    // colour itself is a theme token (rule 45).
-    .map((p, i) => ({ id: p.id, name: p.name, colorIndex: i }));
+  // One colour slot per logement, by id rank, so a logement keeps its colour on every chart and when the operator
+  // reorders the list (specs/settings/property-display-order.md); the colour itself is a theme token (rule 45).
+  const properties = () => {
+    const rows = database.prepare(`SELECT id, name FROM properties ${PROPERTY_ORDER_SQL}`).all();
+    const colorOf = new Map(rows.map((p) => p.id).sort((a, b) => a - b).map((id, i) => [id, i]));
+    return rows.map((p) => ({ id: p.id, name: p.name, colorIndex: colorOf.get(p.id) }));
+  };
 
   // The delay a platform takes to pay out, read once per channel (specs/platforms/platform-payout-due-date.md).
   const payoutDaysReader = () => {

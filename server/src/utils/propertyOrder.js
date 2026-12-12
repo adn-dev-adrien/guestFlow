@@ -9,7 +9,7 @@ const ORDER_CHANGED = 'La liste des logements a changé, rechargez la page.';
 // The ids must name every known property exactly once. Returns { ids } (numbers) or { error, status }.
 function validateOrder(ids, knownIds) {
   if (!Array.isArray(ids)) return { error: ORDER_CHANGED, status: 400 };
-  const wanted = ids.map(Number);
+  const wanted = ids.map((id) => ((typeof id === 'number' || (typeof id === 'string' && /^\d+$/.test(id))) ? Number(id) : NaN));
   const known = new Set(knownIds.map(Number));
   const seen = new Set();
   for (const id of wanted) {
