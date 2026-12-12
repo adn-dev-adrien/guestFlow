@@ -132,6 +132,17 @@ function register(ctx) {
   });
   // specs/gift-vouchers/gift-voucher-campaigns.md rule 37 — the bath's own general terms: a draft, versions and a tab of Réglages → Conditions générales, kept like the lodging's. The first draft is seeded, never published.
   ctx.termsActivity({ key: 'resource', label: 'Bain nordique et activités', seed: termsSeed });
+  // specs/site/promo-codes.md rules 2, 14, 19 (SDK 2.78.0) — what a promo code may discount here: the bath sessions outside a stay, per hourly resource (read live: a new resource is in the code form by itself).
+  ctx.promoTarget({
+    kind: 'session',
+    label: 'Séances de bain',
+    items: () => ctx.db.prepare("SELECT id, name FROM resources WHERE priceType = 'per_hour' AND showsPlanningCard = 1 ORDER BY name, id").all().map((row) => ({ id: Number(row.id), label: String(row.name) })),
+    // Rule 9 — a session's use is held while its order holds the slot or is booked; a lapsed order, or one whose money is owed back, gives it back.
+    stillHeld: (ref) => {
+      const order = ctx.db.prepare('SELECT state FROM resource_session_orders WHERE ref = ?').get(String(ref).replace(/^session:/, ''));
+      return Boolean(order) && (order.state === 'held' || order.state === 'booked');
+    },
+  });
   // Rules 18, A2 — the attachments still to join, the invoices cancelled by hand in Qonto.
   ctx.jobs.every({ name: 'resource-invoices-watch', intervalMs: 60 * 60 * 1000, bootDelayMs: 5 * 60 * 1000, run: () => invoicing().watch() });
 

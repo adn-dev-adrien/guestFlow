@@ -55,7 +55,14 @@ function buildPublicSessionController({
     const body = bodyOf(req);
     if (typeof body.start !== 'string') return invalid(req, res);
     return answer(req, res, service.quote({
-      resourceId: body.resourceId, start: body.start, minutes: body.minutes, people: body.people, addOns: body.addOns,
+      resourceId: body.resourceId,
+      start: body.start,
+      minutes: body.minutes,
+      people: body.people,
+      addOns: body.addOns,
+      promoCode: body.promoCode,
+      visitor: req.visitor || {},
+      language: texts.languageOf(req),
     }));
   };
 
@@ -68,6 +75,7 @@ function buildPublicSessionController({
       start: body.start,
       minutes: body.minutes,
       addOns: body.addOns,
+      promoCode: body.promoCode,
       people: body.people,
       firstName: body.firstName,
       lastName: body.lastName,

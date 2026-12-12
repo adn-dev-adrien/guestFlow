@@ -117,6 +117,8 @@ export default function GiftVoucherDetail({
         <SummaryItem label={T.contents} value={(voucher.contentLines || []).join(' · ')} />
         {voucher.contents && voucher.contents.equipment ? <SummaryItem label={T.equipment} value={`${voucher.contents.equipment.label} × ${voucher.contents.equipment.units}`} /> : null}
         <SummaryItem label={T.balance} value={`${formatCents(voucher.balanceCents)} / ${formatCents(voucher.amountCents)}`} />
+        {/* Promo codes rule 17 — what the buyer paid and the code behind it, worded by the server. */}
+        {voucher.promo ? <SummaryItem label={T.paid} value={`${formatCents(voucher.paidCents)} · ${voucher.promo.label}`} /> : null}
         <SummaryItem label={T.expiry} value={formatDay(voucher.expiresOn)} />
         {voucher.vat ? <SummaryItem label={T.vat} value={`${String(voucher.vat.ratePercent).replace('.', ',')} % · ${formatCents(voucher.vat.vatCents)} (HT ${formatCents(voucher.vat.htCents)})`} /> : null}
         <SummaryItem label={T.from} value={voucher.senderName || '—'} />

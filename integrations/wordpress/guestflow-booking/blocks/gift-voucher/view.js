@@ -406,6 +406,7 @@
     var partyBox = isResource ? campaign.people : null;
     var people = 2;
     if (partyBox && partyBox.max) people = Math.min(people, partyBox.max);
+    var promo = null;
     var priced = null;
     var pricedError = '';
     var priceSeq = 0;
@@ -432,6 +433,9 @@
         onAddOn: function (ref, n) { addOnQty[ref] = n; turnToBack(); changed(); },
       });
       recap = GF.el('div', { class: 'gf-gv-recap', 'aria-live': 'polite' });
+      // « Code promo » (GuestFlow specs/site/promo-codes.md rules 10, 13): offered only while a code is active for a voucher; a content voucher only.
+      promo = GF.promoField({ kind: 'voucher', onChange: function () { turnToBack(); changed(); } });
+      promo.outcome({ promoCodeTargets: offer.promoCodeTargets });
       var peopleControl = partyBox ? GF.el('div', { class: 'gf-gv-people' },
         GF.el('div', { class: 'gf-gv-group-label' }, GF.t('gvPeople')),
         GF.voucherStepper({
@@ -472,7 +476,7 @@
         peopleControl,
         periodControl ? GF.el('div', { class: 'gf-gv-group-label' }, GF.t('gvPeriod')) : null, periodControl, periodHint,
         campaign.band ? GF.el('p', { class: 'gf-gv-hint' }, sentenceCase(GF.t('gvBand', campaign.band.label, campaign.band.from, campaign.band.to))) : null,
-        extrasFold, recap);
+        extrasFold, recap, promo.el);
     }
 
     function composeRequest() {
@@ -480,6 +484,7 @@
       if (period) req.period = period;
       if (partyBox) req.people = people;
       Object.keys(addOnQty).forEach(function (ref) { if (addOnQty[ref] > 0) req.addOns.push({ articleRef: ref, qty: addOnQty[ref] }); });
+      if (promo && promo.code()) req.promoCode = promo.code();
       return req;
     }
 
@@ -495,7 +500,9 @@
           GF.el('span', {}, (line.qty > 1 ? line.qty + ' × ' : '') + line.label, line.detail ? GF.el('small', {}, line.detail) : null),
           GF.el('b', {}, GF.euro(line.totalCents / 100))));
       });
-      recap.appendChild(GF.el('div', { class: 'gf-gv-recap-line gf-gv-recap-total' }, GF.el('span', {}, GF.t('gvTotalTtc')), GF.el('b', {}, GF.euro(priced.totalCents / 100))));
+      // « Code NOEL25 (−10 %) − 10,90 € » then what is paid: the voucher keeps its value, only the price falls — both are GuestFlow's figures.
+      if (priced.promo) recap.appendChild(GF.el('div', { class: 'gf-gv-recap-line gf-gv-recap-promo' }, GF.el('span', {}, priced.promo.label), GF.el('b', {}, '− ' + GF.euro(priced.promo.discountCents / 100))));
+      recap.appendChild(GF.el('div', { class: 'gf-gv-recap-line gf-gv-recap-total' }, GF.el('span', {}, GF.t('gvTotalTtc')), GF.el('b', {}, GF.euro((priced.dueCents != null ? priced.dueCents : priced.totalCents) / 100))));
       (priced.vat || []).forEach(function (row) {
         recap.appendChild(GF.el('div', { class: 'gf-gv-recap-line gf-gv-recap-vat' },
           GF.el('span', {}, GF.t('gvVat', String(row.rate).replace('.', ','))), GF.el('span', {}, GF.euro(row.cents / 100))));
@@ -509,6 +516,7 @@
         if (mine !== priceSeq) return;
         var data = res.status >= 200 && res.status < 300 && res.body && res.body.data;
         priced = data || null;
+        if (promo) promo.outcome({ promo: data && data.promo, promoRefusal: data && data.promoRefusal, promoCodeTargets: offer.promoCodeTargets });
         pricedError = data ? '' : (res.body && res.body.error && res.body.error.message) || GF.errorMessage(res);
         drawRecap();
         sync();
@@ -605,7 +613,9 @@
       amountHint.hidden = !!shown;
       chips.forEach(function (c) { c.node.setAttribute('aria-pressed', a.cents != null && c.cents === a.cents ? 'true' : 'false'); });
       counter.textContent = messageInput.value.length + ' / ' + MESSAGE_MAX;
-      if (payBtn && !busy) payBtn.textContent = a.cents != null ? GF.t('gvPay', GF.euro(a.cents / 100)) : GF.t('gvPayBare');
+      // The price paid is GuestFlow's `dueCents` (the voucher's value less a promo code); a voucher a code makes free is simply received.
+      var dueNow = isResource && priced && priced.dueCents != null ? priced.dueCents : a.cents;
+      if (payBtn && !busy) payBtn.textContent = dueNow === 0 ? GF.t('gvGetFree') : (dueNow != null ? GF.t('gvPay', GF.euro(dueNow / 100)) : GF.t('gvPayBare'));
       if (card && back) {
         card.set({
           title: (campaign.back.titles && campaign.back.titles[period]) || campaign.back.title || campaign.title,
@@ -728,10 +738,14 @@
         var data = res.status >= 200 && res.status < 300 && res.body && res.body.data;
         if (!data || !data.orderId || !data.token) {
           setBusy(false);
+          // A code refused with the order (its window closed since the price, its last use taken): said on the field, the price shown again without it.
+          if (err && /^PROMO_/.test(err.code || '') && promo) { promo.refuse(err.message || GF.errorMessage(res)); changed(); return; }
           refuse(res);
           return;
         }
         pending = { fp: fingerprint, orderId: data.orderId, token: data.token };
+        // A voucher a promo code made free is already issued: nothing to pay, the page goes straight to the voucher.
+        if (data.free) { if (campaign) rememberCampaign(campaign.slug); feed({ type: 'done' }); renderReturn(container, data.orderId, data.token); return; }
         startPayment(pending.orderId, pending.token);
       });
     }

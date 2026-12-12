@@ -17,6 +17,7 @@
  * payment but the order (rule 19).
  */
 
+const sdk = require('../sdk');
 const rules = require('./voucherRules');
 const campaignRules = require('./campaignRules');
 const { createIdeas } = require('./ideas');
@@ -24,6 +25,7 @@ const { createExtrasPricing } = require('./extrasPricing');
 const { OFFERED_NOTE } = require('./issuance');
 
 const { EXTRA_PERSON_LABEL } = rules;
+const promoCodes = sdk.coreModule('promoCodes');
 
 const MAX_NAME = 40;
 const MAX_MESSAGE = 200;
@@ -34,6 +36,7 @@ const BAND_WORDS = Object.freeze({ day: 'journée', evening: 'soirée' });
 // The HTTP status a refusal of this service is answered with; any other code is a 400.
 const REFUSAL_STATUS = Object.freeze({
   CAMPAIGN_UNKNOWN: 404, CAMPAIGN_CLOSED: 409, ONLINE_SALE_UNAVAILABLE: 409, PAYMENT_PENDING: 409, PAYMENT_PROVIDER_ERROR: 502,
+  PROMO_UNKNOWN: 422, PROMO_NOT_YET: 422, PROMO_ENDED: 422, PROMO_UNAVAILABLE: 422, PROMO_NOT_FOR_PRODUCT: 422, PROMO_TOO_MANY_TRIES: 429,
 });
 const statusOf = (code) => REFUSAL_STATUS[code] || 400;
 
@@ -329,15 +332,38 @@ function createOfferService({
     return priced.ok ? { ...priced, contents: { ...contents.contents, ...validityOf(campaign), lines: frozenLines(priced.lines) } } : priced;
   }
 
-  /** Rules 5, 17, 26 — the price of a request, for the site and the back-office alike. */
-  function price(request, { admin = false } = {}) {
+  /**
+   * Promo codes rules 5-8, 13 — the code typed with a site order, judged on the face value of the contents. Only a content voucher takes one: an amount voucher (a free amount of
+   * lodging) never does, a one-shot of the back-office neither. → the provider's answer (`ok` with the discount, or a refusal).
+   */
+  function judgePromo(campaign, baseCents, promo) {
+    const applicable = campaign.kind === 'resource' && !campaign.oneShot;
+    const answer = promoCodes.judge({
+      kind: 'voucher', itemIds: [campaign.id], code: promo.code, baseCents, visitor: promo.visitor, lang: promo.lang, applicable,
+    });
+    return answer.none ? promoCodes.unavailable(promo.lang) : answer;
+  }
+
+  /** Rules 5, 17, 26 — the price of a request, for the site and the back-office alike. `promo` (`{ code, visitor, lang }`, the site's only) is judged here and shown, never held. */
+  function price(request, { admin = false, promo = null } = {}) {
     const body = request && typeof request === 'object' ? request : {};
     const found = campaignOf(body, { admin });
     if (!found.ok) return found;
     const priced = priceRequest(found.campaign, body, { admin });
     // Rule 13 — the end of the voucher is the server's to compute: the recap says « Valable jusqu'au … » from it.
     const validUntil = rules.expiryFor(rules.parisDate(now()), found.campaign.validityMonths);
-    return priced.ok ? { ...priced, kind: found.campaign.kind, title: found.campaign.title, validUntil } : priced;
+    if (!priced.ok) return priced;
+    const answered = {
+      ...priced, kind: found.campaign.kind, title: found.campaign.title, validUntil, discountCents: 0, dueCents: priced.totalCents,
+    };
+    if (!promo || !promo.code || admin) return answered;
+    const judged = judgePromo(found.campaign, priced.totalCents, promo);
+    if (!judged.ok) return { ...answered, promoRefusal: promoCodes.refusalOf(judged) };
+    // The VAT of what is paid, not of the face value: the discount shared over the VAT lines like the books and the invoice will.
+    const net = priced.vatLines ? rules.vatLinesOf({ vatLines: JSON.stringify(priced.vatLines), discountCents: judged.discountCents }).map((line) => ({ rate: line.ratePercent, cents: line.vatCents })) : answered.vat;
+    return {
+      ...answered, vat: net, promo: promoCodes.projectionOf(judged), discountCents: judged.discountCents, dueCents: priced.totalCents - judged.discountCents,
+    };
   }
 
   /**
@@ -522,7 +548,7 @@ function createOfferService({
    * `afterInsert(order, campaign)` runs in the transaction that writes the order, so what must exist with it (the buyer's acceptance of the terms) exists with it or not at all.
    */
   function createOrder({
-    request, parties, source, createdBy = 'public', paymentMethod = null, visitorHash = null, afterInsert = null, admin = false, vatOverride,
+    request, parties, source, createdBy = 'public', paymentMethod = null, visitorHash = null, afterInsert = null, admin = false, vatOverride, promo = null,
   }) {
     const body = request && typeof request === 'object' ? request : {};
     const found = campaignOf(body, { admin });
@@ -530,31 +556,69 @@ function createOfferService({
     const priced = priceRequest(found.campaign, body, { admin });
     if (!priced.ok) return priced;
     const vatLines = vatOverride === undefined ? priced.vatLines : vatOverride;
-    const order = transaction(() => {
-      const campaignId = found.campaign.id === undefined ? campaigns.insert(found.campaign) : found.campaign.id;
-      const created = orders.create({
-        amountCents: priced.totalCents,
-        ...parties,
-        visitorHash,
-        source,
-        paymentMethod,
-        createdBy,
-        campaignId,
-        contents: priced.contents,
-        vatLines,
+    // Promo codes rule 6 — judged here once more, authoritatively; the use itself is held inside the transaction below.
+    const typed = promo && promo.code && !admin ? promo : null;
+    const judged = typed ? judgePromo(found.campaign, priced.totalCents, typed) : null;
+    if (judged && !(judged.ok && judged.discountCents > 0)) {
+      return refuse(judged.code || 'PROMO_UNAVAILABLE', judged.message || promoCodes.unavailable(typed.lang).message, { field: 'promoCode' });
+    }
+    const discountCents = judged ? judged.discountCents : 0;
+    let issued = null;
+    let order;
+    try {
+      order = transaction(() => {
+        const campaignId = found.campaign.id === undefined ? campaigns.insert(found.campaign) : found.campaign.id;
+        const created = orders.create({
+          amountCents: priced.totalCents,
+          ...parties,
+          visitorHash,
+          source,
+          paymentMethod,
+          createdBy,
+          campaignId,
+          contents: priced.contents,
+          vatLines,
+          promoCode: judged ? judged.code : null,
+          discountCents,
+        });
+        if (afterInsert) afterInsert(created, { ...found.campaign, id: campaignId });
+        if (judged) {
+          const held = promoCodes.hold({
+            kind: 'voucher',
+            itemIds: [campaignId],
+            code: typed.code,
+            baseCents: priced.totalCents,
+            ref: `voucher:${created.id}`,
+            subject: { label: `Commande de bon n° ${created.id}`, clientName: String(parties.senderName || '').trim(), path: '/bons-cadeaux' },
+            visitor: typed.visitor,
+            lang: typed.lang,
+          });
+          if (!held.ok) throw Object.assign(new Error(held.code), { promoRefusal: held.none ? promoCodes.unavailable(typed.lang) : held });
+          // Rule 13 — a voucher paid 0 €: no payment link, issued at once, its use confirmed with it.
+          if (discountCents >= priced.totalCents) issued = issuance.issue({ orderId: created.id, actor: 'public', idempotencyKey: `issue:free:${created.id}` });
+        }
+        return created;
       });
-      if (afterInsert) afterInsert(created, { ...found.campaign, id: campaignId });
-      return created;
-    });
+    } catch (error) {
+      if (!error || !error.promoRefusal) throw error;
+      return refuse(error.promoRefusal.code, error.promoRefusal.message, { field: 'promoCode' });
+    }
     return {
-      ok: true, order, price: { ...priced, kind: found.campaign.kind, title: found.campaign.title },
+      ok: true,
+      order,
+      price: {
+        ...priced, kind: found.campaign.kind, title: found.campaign.title, discountCents, dueCents: priced.totalCents - discountCents,
+      },
+      ...(issued ? { issued } : {}),
     };
   }
 
   /** Rule 29 — one payment-link item per priced line of the voucher (the session, « Personne supplémentaire », the options, the add-ons): the total is the order's, or the link keeps its single item. */
-  function linkItemsOf(lines, totalCents) {
-    const items = lines.filter((line) => line.totalCents > 0).map((line) => ({
-      title: line.label, quantity: line.qty, totalCents: line.totalCents, vatRatePercent: Number(line.vatRate) || 0,
+  function linkItemsOf(lines, totalCents, discountCents = 0) {
+    // A promo code's discount is shared over the priced lines in proportion, so the link still carries one item per line, at the VAT rate of each, and adds up to what is asked.
+    const shares = rules.allocate(discountCents, lines.map((line) => line.totalCents));
+    const items = lines.map((line, index) => ({ line, net: line.totalCents - shares[index] })).filter(({ net }) => net > 0).map(({ line, net }) => ({
+      title: line.label, quantity: line.qty, totalCents: net, vatRatePercent: Number(line.vatRate) || 0,
     }));
     return items.length && items.reduce((sum, item) => sum + item.totalCents, 0) === totalCents ? items : null;
   }
@@ -568,14 +632,19 @@ function createOfferService({
     const priced = held.kind === 'lodging' ? priceLodging(campaign, order.amountCents) : priceContents(held);
     if (!priced.ok) return priced;
     const contents = held.kind === 'lodging' ? held : { ...held, lines: frozenLines(priced.lines) };
-    if (priced.totalCents !== order.amountCents || JSON.stringify(contents) !== order.contents || (priced.vatLines && JSON.stringify(priced.vatLines) !== order.vatLines)) {
-      orders.reprice(order.id, { amountCents: priced.totalCents, contents, vatLines: priced.vatLines });
+    // Promo codes rule 6 — the order keeps the discount it was made with, whatever the code has become since; it is never above the contents' price now.
+    const discountCents = Math.min(Number(order.discountCents) || 0, priced.totalCents);
+    if (priced.totalCents !== order.amountCents || discountCents !== (Number(order.discountCents) || 0) || JSON.stringify(contents) !== order.contents || (priced.vatLines && JSON.stringify(priced.vatLines) !== order.vatLines)) {
+      orders.reprice(order.id, {
+        amountCents: priced.totalCents, contents, vatLines: priced.vatLines, discountCents,
+      });
     }
+    const dueCents = priced.totalCents - discountCents;
     return {
       ok: true,
-      totalCents: priced.totalCents,
-      items: contents.kind === 'resource' ? linkItemsOf(priced.lines, priced.totalCents) : null,
-      label: contents.kind === 'resource' ? `${contents.title} · ${rules.formatEuros(priced.totalCents)}` : `Bon cadeau de ${rules.formatEuros(priced.totalCents)}`,
+      totalCents: dueCents,
+      items: contents.kind === 'resource' ? linkItemsOf(priced.lines, dueCents, discountCents) : null,
+      label: contents.kind === 'resource' ? `${contents.title} · ${rules.formatEuros(dueCents)}` : `Bon cadeau de ${rules.formatEuros(dueCents)}`,
     };
   }
 
@@ -586,6 +655,11 @@ function createOfferService({
     if (order.state === 'issued') return refuse('VOUCHER_ORDER_PAID', 'Le bon est déjà payé.');
     const repriced = repriceOrder(order);
     if (!repriced.ok) return repriced;
+    // Promo codes rule 13 — the contents now cost no more than the order's discount: nothing to pay, the voucher is issued at once rather than a 0 € link asked.
+    if (repriced.totalCents <= 0) {
+      const issued = issuance.issue({ orderId: order.id, actor: 'public', idempotencyKey: `issue:free:${order.id}` });
+      return { ok: true, free: true, issued };
+    }
     let link;
     try {
       link = await payments.saleLink({

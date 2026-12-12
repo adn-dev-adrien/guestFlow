@@ -657,6 +657,25 @@
           "localIsoDate"
         ]
       }
+    },
+    {
+      "version": "2.78.0",
+      "modules": [
+        "promoCodes"
+      ],
+      "names": {
+        "promoCodes": [
+          "confirm",
+          "declaredTargets",
+          "hold",
+          "judge",
+          "projectionOf",
+          "refusalOf",
+          "release",
+          "targets",
+          "unavailable"
+        ]
+      }
     }
   ]
 }

@@ -16,14 +16,16 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 function salesOf(v, date) {
   // « Offert » is no sale (rule 41); a cash sale kept in the caisse interne is out of the books (online-sale-invoices rules 5, 7).
   if (v.paymentMethod === rules.OFFERED_METHOD || Number(v.internalCash) === 1) return [];
+  // A voucher a promo code made free (paid 0 €) is no sale: books and VAT at 0 (specs/site/promo-codes.md rule 13).
+  if (!(rules.paidCentsOf(v) > 0)) return [];
   const lines = rules.vatLinesOf(v);
   const invoiceNumber = v.invoiceState === 'issued' && v.invoiceNumber ? v.invoiceNumber : null;
   return lines.map((line) => ({
     key: lines.length === 1 ? `giftVoucher:${v.id}` : `giftVoucher:${v.id}:${line.ratePercent}`,
     date,
-    totalCents: lines.length === 1 ? v.amountCents : line.htCents + line.vatCents,
-    booksCents: lines.length === 1 ? v.amountCents : line.htCents + line.vatCents,
-    cardCents: v.source === 'manual' && v.paymentMethod === 'card' ? (lines.length === 1 ? v.amountCents : line.htCents + line.vatCents) : 0,
+    totalCents: lines.length === 1 ? rules.paidCentsOf(v) : line.htCents + line.vatCents,
+    booksCents: lines.length === 1 ? rules.paidCentsOf(v) : line.htCents + line.vatCents,
+    cardCents: v.source === 'manual' && v.paymentMethod === 'card' ? (lines.length === 1 ? rules.paidCentsOf(v) : line.htCents + line.vatCents) : 0,
     label: `Bon cadeau ${v.number}`,
     client: { firstName: '', lastName: v.senderName || '' },
     vatRate: line.ratePercent,
@@ -89,7 +91,7 @@ function createBooks({ vouchers, refunds }) {
     const before = new Date(Date.parse(`${to}T00:00:00Z`) + 2 * DAY_MS).toISOString();
     const sold = vouchers.issuedBetween({ since, before })
       .filter((v) => Number(v.internalCash) === 1)
-      .map((v) => ({ voucherId: v.id, date: rules.parisDate(new Date(v.issuedAt)), cents: v.amountCents, label: `Bon cadeau ${v.number}` }));
+      .map((v) => ({ voucherId: v.id, date: rules.parisDate(new Date(v.issuedAt)), cents: rules.paidCentsOf(v), label: `Bon cadeau ${v.number}` }));
     const givenBack = refunds.openedBetween({ since, before })
       .map((refund) => ({ refund, v: vouchers.find(refund.voucherId) }))
       .filter(({ v }) => v && Number(v.internalCash) === 1)

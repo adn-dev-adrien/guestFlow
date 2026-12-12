@@ -17,6 +17,10 @@
  *   documentOf(saleId, { paidElsewhere })                → the saleDetail payload of the document, or null
  *   paymentsOf(saleId)                                   → `[{ id, paidAt, receivedCents, tenders, source }]`, oldest first
  *
+ * `discount: { cents, label }` (specs/site/promo-codes.md rule 14) — a promo code's discount, shared over the new lines in proportion (largest remainder): each line is stored at what it costs once
+ * discounted (`totalCents` = `catalogueCents`), its share in `discountCents` and as a negative part of its components, so the totals, the VAT and the journal are cut on the net. `acceptedTotalCents`
+ * stays the total BEFORE the discount, the price the discount was judged on.
+ *
  * A request is `{ saleId?, lines: [{ articleRef: 'option:<id>' | 'resource:<id>', quantity, offered?, confirmed? }], customer?: { firstName, lastName, name, email,
  * registerAsClient }, payment?: { tenders, shortfall, paidAt }, acceptedTotalCents?, version?, originRef?, fulfilments?, paidElsewhere? }`. Lines are priced by the `externalSale` pipeline
  * (the same families, the external VAT, SETTLEMENT's remaining amount); a line already stored is never re-priced (rule 74) and a new line of the same article is
@@ -35,7 +39,7 @@
  * Who the sale belongs to (rule 8a of the outside-visit spec): the registered client the request names, else the one client whose e-mail is exactly the typed one
  * (case-insensitive, trimmed), else the shared « Passage » client; a client record is created only when `registerAsClient` is set and a name is given.
  */
-const { toCents } = require('./pricing/money');
+const { toCents, allocateCents } = require('./pricing/money');
 const { externalSale } = require('./pricing/pipelines');
 const { allocateDocumentPayment, refileDocumentExcess, unallocatedOf } = require('./pricing/settlement');
 const { owedOnDocument, documentRowsInStep, refundRowsOfDocument } = require('./pricing/refunds/owed');
@@ -216,6 +220,19 @@ function storedOf(saleId, { paidElsewhere = [] } = {}) {
     stored: [...before.lines, ...(sale ? sales.linesOf(saleId).map(storedLine).sort((a, b) => bucketRankOf(a) - bucketRankOf(b)) : [])],
     allocations: [...before.allocations, ...(sale ? payments.allocationsOf(saleId) : [])],
   };
+}
+
+// Promo codes rule 14 — a code's discount over the new lines that cost something, each share going off its line; never more than they cost.
+function discountSharesOf(discount, fresh) {
+  const weights = fresh.map((line) => (line.offered || line.cancelled ? 0 : line.totalCents));
+  const cents = discount && Number(discount.cents) > 0 ? Math.min(Math.round(Number(discount.cents)), weights.reduce((a, b) => a + b, 0)) : 0;
+  return { shares: allocateCents(cents, weights), label: discount && discount.label ? String(discount.label) : 'Réduction' };
+}
+
+// The parts of a discounted line: what it was made of, then the code's share as a deduction, so an invoice shows the line at its price and the discount apart.
+function discountedComponents(line, share, label) {
+  const parts = line.components && line.components.length ? line.components : [{ label: line.label, detail: null, amountCents: line.totalCents }];
+  return [...parts, { label, detail: null, amountCents: -share }];
 }
 
 // Runs the `externalSale` pipeline over the document's frozen lines and the new requests.
@@ -506,7 +523,10 @@ function sell(request = {}, { actor = null, now = new Date() } = {}) {
         originRef: body.originRef || null,
         createdBy: actor,
       });
-      for (const line of ctx.lines.filter((l) => l.isNew)) {
+      const fresh = ctx.lines.filter((l) => l.isNew);
+      const discount = discountSharesOf(body.discount, fresh);
+      for (const [index, line] of fresh.entries()) {
+        const share = discount.shares[index];
         sales.insertLine(saleId, {
           articleRef: line.articleRef,
           kind: line.kind,
@@ -514,13 +534,13 @@ function sell(request = {}, { actor = null, now = new Date() } = {}) {
           label: line.label,
           quantity: line.quantity,
           unitPrice: line.unitCents / 100,
-          totalCents: line.totalCents,
-          catalogueCents: line.catalogueCents,
+          totalCents: line.totalCents - share,
+          catalogueCents: share > 0 ? line.totalCents - share : line.catalogueCents,
           offered: line.offered ? 1 : 0,
-          discountCents: 0,
+          discountCents: share,
           vatClass: line.vatClass,
           vatRate: line.vatRate,
-          components: JSON.stringify(line.components),
+          components: JSON.stringify(share > 0 ? discountedComponents(line, share, discount.label) : line.components),
           fulfilmentRef: line.fulfilmentRef || null,
           soldAt,
           source: body.source || 'counter',

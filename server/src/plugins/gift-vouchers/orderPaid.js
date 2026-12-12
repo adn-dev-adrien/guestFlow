@@ -44,22 +44,29 @@ function createOrderPaid({
     notify(soldNotice({ voucher, title: rules.contentsOf(voucher).title || (campaign && campaign.title) || 'Bon cadeau' }));
   }
 
+  /** What follows a voucher's issue whatever paid for it: the receipt leaves, the operator is told. A voucher a promo code made free (specs/site/promo-codes.md rule 13) comes here directly. */
+  function afterIssued(voucherId) {
+    receipt.deliverReceipt(voucherId).catch(() => {});
+    announce(voucherId);
+  }
+
   /** `{ ref, linkId, amountCents }` → `{ effect }`, or `{ refundOwed, reason }`. */
-  return function paid({ ref, linkId, amountCents }) {
+  function paid({ ref, linkId, amountCents }) {
     const order = orders.find(ref);
     if (!order) return unhonoured('commande de bon cadeau introuvable');
     const idempotencyKey = `issue:link:${linkId}`;
     if (movements.byKey(idempotencyKey)) return { effect: 'voucher-already-issued' };
     if (order.state === 'issued') return unhonoured('bon cadeau déjà émis par un autre paiement');
-    if (Number(amountCents) !== order.amountCents) return unhonoured('montant payé différent de celui du bon cadeau');
+    if (Number(amountCents) !== rules.paidCentsOf(order)) return unhonoured('montant payé différent de celui du bon cadeau');
     const issued = issuance.issue({ orderId: order.id, actor: 'public', idempotencyKey });
     recordLinkAcceptance(order);
-    receipt.deliverReceipt(issued.voucherId).catch(() => {});
-    announce(issued.voucherId);
+    afterIssued(issued.voucherId);
     // Online-sale-invoices rule 6 — invoiced right after the voucher is issued; never awaited, never able to fail the payment (the hourly job retries).
     if (invoicing) invoicing.issueAtSale(issued.voucherId).catch(() => {});
     return { effect: 'voucher-issued' };
-  };
+  }
+  paid.afterIssued = afterIssued;
+  return paid;
 }
 
 module.exports = { createOrderPaid, SOURCE, USE_SOURCE };

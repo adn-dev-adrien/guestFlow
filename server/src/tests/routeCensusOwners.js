@@ -174,6 +174,11 @@ const PLUGIN_ROUTES = {
     'POST /api/plugins/online-payment/mollie/test',
     'PUT /api/payments/qonto/credentials',
   ],
+  'promo-codes': [
+    'DELETE /api/plugins/promo-codes/:id',
+    'POST /api/plugins/promo-codes',
+    'PUT /api/plugins/promo-codes/:id',
+  ],
   'sas': [
     'POST /api/reservations/:id/pending/settle',
     'POST /api/reservations/:id/sas/arrival',

@@ -23,6 +23,7 @@ const GOOGLE_VACATION_RENTALS = 'google-vacation-rentals';
 const GUEST_APP = 'guest-app';
 const GIFT_VOUCHERS = 'gift-vouchers';
 const DOMAIN_PRIVATIZATION = 'domain-privatization';
+const PROMO_CODES = 'promo-codes';
 
 // specs/plugins/plugins-phase-4-registry.md rule 2 — each plugin's manifest is its single description; this
 // list only fixes the order the Plugins page shows them in. A version installed from the registry
@@ -31,7 +32,7 @@ const CATALOG_ORDER = [
   HOURLY_RESOURCES, LINEN, WEBSITE_BOOKING, GATE_ACCESS, NEAT, ONLINE_PAYMENT,
   GOOGLE_CALENDAR, ACCOUNTING_EXPORT, SAS, TARIFF_RECIPES, SCHOOL_HOLIDAYS, WEATHER_ALERTS,
   GITES_DE_FRANCE_INTAKE, BOOKING_INTAKE, AIRBNB_INTAKE, GOOGLE_VACATION_RENTALS, GUEST_APP, GIFT_VOUCHERS,
-  DOMAIN_PRIVATIZATION,
+  DOMAIN_PRIVATIZATION, PROMO_CODES,
 ];
 
 // specs/plugins/plugin-removal-resilience.md rule 1 — the catalogue is the manifests that exist: a plugin whose
@@ -75,6 +76,7 @@ const PLUGIN_PAGES = Object.freeze({
   '/commandes-app': [GUEST_APP],
   '/bons-cadeaux': [GIFT_VOUCHERS],
   '/parametres/bons-cadeaux': [GIFT_VOUCHERS],
+  '/codes-promo': [PROMO_CODES],
   '/settings/integrations': [WEBSITE_BOOKING, GOOGLE_CALENDAR, NEAT, WEATHER_ALERTS, GATE_ACCESS, GITES_DE_FRANCE_INTAKE, BOOKING_INTAKE, AIRBNB_INTAKE, GOOGLE_VACATION_RENTALS, GUEST_APP, DOMAIN_PRIVATIZATION],
 });
 
@@ -105,6 +107,7 @@ const PLUGIN_SETTINGS_PLACES = Object.freeze({
   [GUEST_APP]: `${INTEGRATIONS}?tab=${GUEST_APP}`,
   [GIFT_VOUCHERS]: '/parametres/bons-cadeaux',
   [DOMAIN_PRIVATIZATION]: `${INTEGRATIONS}?tab=${DOMAIN_PRIVATIZATION}`,
+  [PROMO_CODES]: '/codes-promo',
 });
 
 // specs/plugins/plugin-removal-resilience.md rule 1 — what a page says of the plugin it depends on when this
@@ -125,6 +128,7 @@ const PLUGIN_DISPLAY_NAMES = Object.freeze({
   linen: 'Linge et blanchisserie',
   neat: 'Assurance annulation Neat',
   'online-payment': 'Paiement en ligne (Qonto)',
+  'promo-codes': 'Codes promo',
   sas: 'Arrivée et départ guidés',
   'school-holidays': 'Vacances scolaires',
   'tariff-recipes': 'Recettes tarifaires',

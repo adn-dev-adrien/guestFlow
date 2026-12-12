@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Codes promo — résumé de spec</title>
+<style>
+/* GuestFlow « Maison » tokens (DESIGN.md) for the back office, Solio site tokens for the site. Local fonts only. */
+:root{color-scheme:light;--fir:#2F5D46;--firD:#214131;--honey:#C99038;--paper:#F8F5EF;--white:#fff;--ink:#27251F;--muted:#6E6A5E;--line:#E2DCCF;--ok:#3E7D54;--okS:#E5F0E8;--warn:#8F6A1D;--warnS:#F6EDD7;--bad:#A8433A;--badS:#F7E8E5;--info:#31556E;--infoS:#E4ECF2;
+--sPaper:#F5F0E6;--sCard:#FDFAF3;--sInk:#22271F;--sSoft:#5C6153;--sapin:#2E3B2A;--action:#9A6318;--sLine:#DCD4C2;--d:Georgia,serif;--b:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;--ease:cubic-bezier(.32,.72,0,1)}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 var(--b);-webkit-text-size-adjust:100%}
+main{max-width:1200px;margin:auto;padding:32px 20px 90px}h1,h2,h3{line-height:1.2;text-wrap:balance;margin:0}h1{font-size:clamp(26px,4.5vw,36px);margin-bottom:10px}h2{font-size:23px;margin:44px 0 10px}h3{font-size:17px;margin-bottom:8px}
+.lead{font-size:17px;color:var(--muted);max-width:780px;margin:0}small,.mut{color:var(--muted);font-size:13px}
+button,input,select{font:inherit}button{cursor:pointer;-webkit-tap-highlight-color:transparent}:focus-visible{outline:3px solid var(--honey);outline-offset:2px}
+.facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:22px}.fact{background:var(--white);border:1px solid var(--line);border-radius:12px;padding:14px 16px}.fact em{display:block;font:700 11px var(--b);letter-spacing:.16em;text-transform:uppercase;color:var(--fir);margin-bottom:6px}.fact p{margin:0}
+.demo{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:22px;margin-top:18px;align-items:start}
+.panel{background:var(--white);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.bar{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line);min-height:56px}.bar b{flex:1;font-size:17px}
+.ib{min-width:44px;min-height:44px;border-radius:10px;border:0;background:transparent;color:var(--fir);font-size:20px}.ib:hover{background:var(--okS)}
+.pbody{padding:14px}
+.clock{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--infoS);color:var(--info);padding:10px 14px;font-size:14px}.clock input{min-height:40px;border:1px solid #b8c6d2;border-radius:8px;padding:0 8px;background:#fff}
+.card{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px;display:grid;gap:4px}.card .top{display:flex;justify-content:space-between;gap:8px;align-items:center}.card code{font:700 16px ui-monospace,monospace;letter-spacing:.04em}
+.chip{display:inline-flex;align-items:center;padding:2px 10px;border-radius:99px;font-size:12.5px;font-weight:600;white-space:nowrap;background:#EEEAE1;color:var(--muted)}.chip.ok{background:var(--okS);color:var(--ok)}.chip.warn{background:var(--warnS);color:var(--warn)}.chip.info{background:var(--infoS);color:var(--info)}
+.meter{height:6px;border-radius:3px;background:#EEEAE1;overflow:hidden;margin-top:4px}.meter i{display:block;height:100%;background:var(--fir);transition:width .3s var(--ease)}
+.link{background:none;border:0;color:var(--fir);font-weight:600;padding:8px 0;min-height:44px}
+/* Dialog */
+.dlg{border-top:1px solid var(--line);padding:14px;display:grid;gap:12px;background:#FCFBF8}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.f{display:grid;gap:4px}.f label{font-size:13px;color:var(--muted);font-weight:600}
+.f input,.f select{min-height:44px;border:1px solid #C9C2B2;border-radius:8px;padding:0 10px;background:#fff;width:100%}.f input.err{border-color:var(--bad)}
+.ferr{color:var(--bad);font-size:13px;min-height:0}
+.seg{display:inline-flex;border:1px solid #C9C2B2;border-radius:9px;overflow:hidden}.seg button{min-height:42px;min-width:52px;border:0;background:#fff;color:var(--ink);padding:0 12px}.seg button[aria-pressed=true]{background:var(--fir);color:#fff}
+.tg{border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:#fff}.tg .h{display:flex;align-items:center;gap:10px;min-height:40px}.tg input[type=checkbox]{width:18px;height:18px;accent-color:var(--fir)}
+.items{display:flex;flex-wrap:wrap;gap:6px;padding:4px 0 6px 28px}.it{min-height:36px;border:1px solid #C9C2B2;border-radius:99px;background:#fff;padding:0 12px;font-size:13.5px}.it[aria-pressed=true]{background:var(--okS);border-color:var(--fir);color:var(--firD);font-weight:600}
+.btn{min-height:44px;border:0;border-radius:10px;background:var(--fir);color:#fff;font-weight:600;padding:0 18px}.btn.g{background:transparent;color:var(--fir);border:1px solid var(--fir)}.btn:disabled{opacity:.45;cursor:not-allowed}
+.actions{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+/* Site */
+.site{background:var(--sPaper);color:var(--sInk);border:1px solid var(--sLine);border-radius:14px;overflow:hidden}
+.tabs{display:flex;border-bottom:1px solid var(--sLine)}.tabs button{flex:1;min-height:48px;border:0;background:transparent;color:var(--sSoft);font-weight:600;border-bottom:3px solid transparent}.tabs button[aria-selected=true]{color:var(--sapin);border-color:var(--action)}
+.sbody{padding:16px;display:grid;gap:12px}.sbody h3{font:400 22px var(--d);color:var(--sapin)}
+.sbody select{min-height:44px;border:1px solid var(--sLine);border-radius:2px;background:var(--sCard);padding:0 10px;width:100%}
+.recap{background:var(--sCard);border:1px solid var(--sLine);border-radius:4px;padding:12px 14px}.recap .l{display:flex;justify-content:space-between;gap:10px;padding:5px 0;font-size:14.5px}.recap .l.neg{color:var(--ok);font-weight:600}.recap .l.tot{border-top:1px solid var(--sLine);margin-top:6px;padding-top:10px;font-weight:700;font-size:16px}
+.recap .l span:last-child{font-variant-numeric:tabular-nums;white-space:nowrap}
+.promo{display:grid;gap:6px}.pf{display:flex;gap:8px}.pf input{flex:1;min-height:46px;border:1px solid var(--sLine);border-radius:2px;padding:0 12px;background:#fff;text-transform:uppercase;letter-spacing:.05em}
+.sbtn{min-height:46px;border:0;border-radius:2px;background:var(--action);color:#fff;font-weight:700;font-size:12.5px;letter-spacing:.12em;text-transform:uppercase;padding:0 16px}.sbtn.g{background:transparent;border:1px solid var(--sapin);color:var(--sapin)}
+.slink{background:none;border:0;color:var(--action);text-decoration:underline;text-underline-offset:3px;padding:10px 0;min-height:44px;justify-self:start}
+.refuse{color:var(--bad);font-size:14px;animation:in .2s var(--ease)}.okmsg{color:var(--ok);font-size:14px;font-weight:600}@keyframes in{from{opacity:0;transform:translateY(-3px)}}
+.note{font-size:13px;color:var(--sSoft)}
+/* Choices */
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+fieldset{border:1px solid var(--line);background:var(--white);border-radius:12px;margin:0;padding:8px 16px 12px}legend{font-weight:700;padding:0 6px}
+.opt{display:flex;gap:10px;align-items:flex-start;padding:7px 0;min-height:44px;cursor:pointer}.opt input{margin-top:4px;width:18px;height:18px;flex:none;accent-color:var(--fir)}.rec{color:var(--ok);font-weight:700;font-size:12.5px}
+pre{white-space:pre-wrap;background:var(--white);border:1px solid var(--line);border-radius:10px;padding:14px;font:13.5px/1.5 ui-monospace,monospace;margin:16px 0 10px}
+ul{margin:6px 0;padding-left:20px}li{margin:4px 0}
+.nav{display:flex;gap:6px;flex-wrap:wrap;padding:8px 14px;border-bottom:1px solid var(--line);font-size:13px;color:var(--muted)}.nav span{padding:3px 9px;border-radius:99px}.nav span.on{background:var(--okS);color:var(--firD);font-weight:600}
+@media(max-width:900px){.demo,.cols{grid-template-columns:minmax(0,1fr)}.facts{grid-template-columns:1fr 1fr}main{padding:22px 12px 60px}}
+@media(max-width:520px){.row{grid-template-columns:1fr}.facts{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body><main>
+<h1>Codes promo éphémères, du GuestFlow au site</h1>
+<p class="lead">Vous créez un code dans GuestFlow — un pourcentage ou un montant, valable d'une date et heure à une autre, pour des séjours, des bons cadeaux et/ou des séances de bain. Le visiteur le tape sur le site et paie moins.</p>
+<div class="facts">
+<div class="fact"><em>Constat</em><p>Aucun code promo aujourd'hui : une offre « −15 % ce week-end » ne peut pas passer par le site.</p></div>
+<div class="fact"><em>Proposé</em><p>Un plugin « Codes promo ». Chaque vente du site (séjour, bon, bain) déclare ce qu'on peut remiser ; un logement ou une ressource ajoutés apparaissent d'eux-mêmes.</p></div>
+<div class="fact"><em>Pas fait</em><p>Bons « montant libre », code saisi sur une fiche ou dans l'appli séjour, restriction aux dates du séjour, minimum d'achat, 1 par e-mail.</p></div>
+<div class="fact"><em>Risque</em><p>Moyen : on touche les trois tunnels de paiement et la compta des bons et des bains. Le séjour, lui, réutilise la remise existante (rien de neuf en aval).</p></div>
+</div>
+
+<h2>À manipuler</h2>
+<p class="lead" style="font-size:15.5px">À gauche, créez ou modifiez un code (les refus s'affichent comme dans GuestFlow). Réglez l'horloge pour voir l'état changer. À droite, tapez le code sur le site.</p>
+<div class="demo">
+<section class="panel" aria-label="GuestFlow">
+<div class="nav" id="nav"></div>
+<div class="bar"><b>Codes promo</b><button class="ib" id="add" title="Nouveau code" aria-label="Nouveau code">＋</button></div>
+<div class="clock"><span>🕒 Maintenant :</span><input type="date" id="nowD" value="2026-12-19"><input type="time" id="nowT" value="10:00" step="1800"></div>
+<div class="pbody" id="list"></div>
+<div class="dlg" id="dlg" hidden></div>
+</section>
+
+<section class="site" aria-label="Site">
+<div class="tabs" role="tablist" id="tabs"></div>
+<div class="sbody" id="sbody"></div>
+</section>
+</div>
+
+<h2>Déjà tranché le 12/12</h2>
+<ul>
+<li><b>Bon cadeau</b> : le bon garde tout son contenu (2 h de bain restent 2 h), seul le prix payé baisse. Les bons « montant libre » ne prennent pas de code.</li>
+<li><b>Un seul code par transaction</b>, plafond d'utilisations optionnel.</li>
+<li><b>Séjour</b> : le code remplit la remise existante du séjour (« Code NOEL25 ») — PDF, acompte, TVA, taxe de séjour et export comptable suivent sans changement. Vous pouvez la retoucher sur la fiche.</li>
+<li><b>Ciblage</b> : type (séjours / bons / bains) puis « tous » (y compris ceux ajoutés plus tard) ou une sélection.</li>
+<li>Le code est jugé <b>au moment de la demande</b> : une demande faite pendant la fenêtre garde sa remise jusqu'au paiement, même si le code a pris fin entre-temps.</li>
+</ul>
+
+<h2>Arbitrages</h2>
+<p class="lead" style="font-size:15.5px">Chaque réponse change la maquette ci-dessus.</p>
+<div class="cols" id="qs"></div>
+<pre id="summary"></pre><button type="button" class="btn" id="copy">Copier</button>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const eur = (c) => (c / 100).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+const fmtDT = (d, t) => d.slice(8, 10) + '/' + d.slice(5, 7) + ' ' + t.replace(':00', ' h').replace(':', ' h ');
+
+const KINDS = {
+  lodging: { label: 'Séjours', one: 'ce logement', items: ['Gîte', 'Lodge', "L'Estiva"] },
+  voucher: { label: 'Bons cadeaux', one: 'ce bon', items: ['Bain nordique en journée', 'Bain nordique en soirée'] },
+  session: { label: 'Bains nordiques', one: 'cette séance', items: ['Bain nordique'] },
+};
+const Q = [
+  { id: 'A1', t: 'Montant fixe plus grand que l’achat', o: [['cap', 'Plafonné : le visiteur paie au moins 1 €', 1], ['refuse', 'Code refusé « supérieur au montant »']] },
+  { id: 'A2', t: 'Quand une utilisation compte dans le plafond', o: [['hold', 'À la demande, rendue si abandonnée ou refusée', 1], ['paid', 'Seulement une fois payée (le plafond peut être dépassé par des demandes en cours)']] },
+  { id: 'A3', t: 'Champ « Code promo » sur le site', o: [['active', 'Seulement quand un code est actif pour ce produit', 1], ['always', 'Toujours affiché']] },
+  { id: 'A4', t: 'Place dans GuestFlow', o: [['nav', 'Menu principal, « Codes promo »', 1], ['settings', 'Dans Réglages']] },
+];
+const ans = Object.fromEntries(Q.map((q) => [q.id, q.o[0][0]]));
+
+let codes = [
+  { id: 1, code: 'NOEL25', mode: 'percent', value: 15, sD: '2026-12-18', sT: '09:00', eD: '2026-12-25', eT: '23:59', max: 50, uses: 12, held: 2, granted: 41850, off: false,
+    targets: { lodging: { all: false, sel: ['Gîte'] }, session: { all: true, sel: [] } }, note: 'Newsletter de Noël' },
+  { id: 2, code: 'BAIN10', mode: 'amount', value: 10, sD: '2026-11-01', sT: '00:00', eD: '2026-11-30', eT: '23:59', max: null, uses: 31, held: 0, granted: 31000, off: false,
+    targets: { voucher: { all: true, sel: [] } }, note: '' },
+];
+let editing = null, showDone = false;
+
+const now = () => $('nowD').value + ' ' + $('nowT').value;
+function stateOf(c) {
+  const n = now(), s = c.sD + ' ' + c.sT, e = c.eD + ' ' + c.eT;
+  if (c.off) return ['Désactivé', ''];
+  if (n < s) return ['À venir', 'info'];
+  if (n > e) return ['Terminé', ''];
+  if (c.max && c.uses + (ans.A2 === 'hold' ? c.held : 0) >= c.max) return ['Épuisé', 'warn'];
+  return ['Actif', 'ok'];
+}
+const valueTxt = (c) => c.mode === 'percent' ? '−' + String(c.value).replace('.', ',') + ' %' : '−' + eur(Math.round(c.value * 100));
+const targetsTxt = (c) => Object.entries(c.targets).map(([k, t]) => KINDS[k].label + (t.all ? '' : ' : ' + t.sel.join(' · '))).join(' — ');
+
+function renderNav() {
+  const items = ['Accueil', 'Planning', 'Réservations', 'Bons cadeaux'];
+  if (ans.A4 === 'nav') items.push('Codes promo');
+  items.push(ans.A4 === 'settings' ? 'Réglages › Codes promo' : 'Réglages');
+  $('nav').innerHTML = items.map((i) => `<span class="${/Codes promo/.test(i) ? 'on' : ''}">${esc(i)}</span>`).join('');
+}
+function renderList() {
+  const done = (c) => ['Terminé', 'Désactivé'].includes(stateOf(c)[0]);
+  const live = codes.filter((c) => !done(c)), fin = codes.filter(done);
+  const card = (c) => {
+    const [st, cls] = stateOf(c), counted = c.uses + (ans.A2 === 'hold' ? c.held : 0);
+    return `<div class="card"><div class="top"><code>${esc(c.code)}</code><span class="chip ${cls}">${st}</span></div>
+      <div><b>${valueTxt(c)}</b> · du ${fmtDT(c.sD, c.sT)} au ${fmtDT(c.eD, c.eT)}</div>
+      <div class="mut">${esc(targetsTxt(c))}${c.note ? ' · ' + esc(c.note) : ''}</div>
+      <div class="mut">${counted}${c.max ? ' / ' + c.max : ''} utilisation${counted > 1 ? 's' : ''}${ans.A2 === 'hold' && c.held ? ` (dont ${c.held} en attente de paiement)` : ''} · ${eur(c.granted)} accordés</div>
+      ${c.max ? `<div class="meter"><i style="width:${Math.min(100, counted / c.max * 100)}%"></i></div>` : ''}
+      <div><button class="link" data-edit="${c.id}">Modifier</button> <button class="link" data-off="${c.id}">${c.off ? 'Réactiver' : 'Désactiver'}</button></div></div>`;
+  };
+  $('list').innerHTML = (live.map(card).join('') || '<p class="mut">Aucun code en cours.</p>')
+    + (fin.length ? `<button class="link" id="tgDone">${showDone ? 'Masquer' : 'Afficher'} les terminés (${fin.length})</button>${showDone ? fin.map(card).join('') : ''}` : '');
+  $('list').querySelectorAll('[data-edit]').forEach((b) => b.onclick = () => openDlg(codes.find((c) => c.id === +b.dataset.edit)));
+  $('list').querySelectorAll('[data-off]').forEach((b) => b.onclick = () => { const c = codes.find((x) => x.id === +b.dataset.off); c.off = !c.off; renderAll(); });
+  if ($('tgDone')) $('tgDone').onclick = () => { showDone = !showDone; renderList(); };
+}
+
+function openDlg(c) {
+  editing = c ? JSON.parse(JSON.stringify(c)) : { id: null, code: '', mode: 'percent', value: '', sD: $('nowD').value, sT: '09:00', eD: '2026-12-31', eT: '23:59', max: '', uses: 0, held: 0, granted: 0, off: false, targets: {}, note: '' };
+  editing.used = c ? c.uses + c.held > 0 : false;
+  renderDlg(); $('dlg').hidden = false; $('dlg').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+}
+function errors(e) {
+  const r = {};
+  const code = String(e.code).trim().toUpperCase();
+  if (!/^[A-Z0-9-]{3,20}$/.test(code)) r.code = '3 à 20 caractères : lettres, chiffres ou tiret.';
+  else if (codes.some((c) => c.code === code && c.id !== e.id)) r.code = 'Ce code existe déjà.';
+  const v = Number(String(e.value).replace(',', '.'));
+  if (!(v > 0)) r.value = 'Saisissez un nombre positif.';
+  else if (e.mode === 'percent' && v > 90) r.value = 'Au plus 90 %.';
+  else if (e.mode === 'amount' && v > 10000) r.value = 'Au plus 10 000 €.';
+  if (e.sD + ' ' + e.sT >= e.eD + ' ' + e.eT) r.end = 'La fin doit être après le début.';
+  else if (e.eD + ' ' + e.eT < now()) r.end = 'La fin est déjà passée.';
+  if (e.max !== '' && e.max !== null && !(Number.isInteger(+e.max) && +e.max >= 1)) r.max = 'Un nombre entier, au moins 1 — ou vide pour illimité.';
+  else if (e.max && +e.max < e.uses + e.held) r.max = `Déjà ${e.uses + e.held} utilisations : pas moins.`;
+  const ks = Object.entries(e.targets);
+  if (!ks.length) r.targets = 'Choisissez au moins un type de vente.';
+  else if (ks.some(([, t]) => !t.all && !t.sel.length)) r.targets = 'Sélectionnez au moins un élément, ou « Tous ».';
+  return r;
+}
+function renderDlg() {
+  const e = editing, er = errors(e), lock = e.used;
+  const lockNote = lock ? '<div class="chip warn" style="justify-self:start">Déjà utilisé : code, valeur et cibles sont figés</div>' : '';
+  $('dlg').innerHTML = `<h3>${e.id ? 'Modifier ' + esc(e.code) : 'Nouveau code promo'}</h3>${lockNote}
+  <div class="f"><label for="fc">Code</label><div style="display:flex;gap:8px"><input id="fc" value="${esc(e.code)}" ${lock ? 'disabled' : ''} class="${er.code && e.code ? 'err' : ''}" autocapitalize="characters" style="text-transform:uppercase"><button class="btn g" id="gen" ${lock ? 'disabled' : ''}>Générer</button></div><div class="ferr">${e.code ? er.code || '' : ''}</div></div>
+  <div class="row"><div class="f"><label>Type</label><div class="seg"><button data-m="percent" aria-pressed="${e.mode === 'percent'}" ${lock ? 'disabled' : ''}>%</button><button data-m="amount" aria-pressed="${e.mode === 'amount'}" ${lock ? 'disabled' : ''}>€</button></div></div>
+  <div class="f"><label for="fv">${e.mode === 'percent' ? 'Pourcentage' : 'Montant (€)'}</label><input id="fv" inputmode="decimal" value="${esc(e.value)}" ${lock ? 'disabled' : ''} class="${er.value && e.value !== '' ? 'err' : ''}"><div class="ferr">${e.value !== '' ? er.value || '' : ''}</div></div></div>
+  <div class="row"><div class="f"><label>Début</label><div style="display:flex;gap:6px"><input type="date" id="fsD" value="${e.sD}" ${lock ? 'disabled' : ''}><input type="time" id="fsT" value="${e.sT}" ${lock ? 'disabled' : ''}></div></div>
+  <div class="f"><label>Fin</label><div style="display:flex;gap:6px"><input type="date" id="feD" value="${e.eD}" class="${er.end ? 'err' : ''}"><input type="time" id="feT" value="${e.eT}" class="${er.end ? 'err' : ''}"></div><div class="ferr">${er.end || ''}</div></div></div>
+  <div class="row"><div class="f"><label for="fm">Utilisations max.</label><input id="fm" inputmode="numeric" placeholder="Illimité" value="${esc(e.max ?? '')}" class="${er.max ? 'err' : ''}"><div class="ferr">${er.max || ''}</div></div>
+  <div class="f"><label for="fn">Note interne</label><input id="fn" value="${esc(e.note)}" placeholder="Jamais montrée sur le site"></div></div>
+  <div class="f"><label>S'applique à</label>${Object.entries(KINDS).map(([k, K]) => {
+    const t = e.targets[k];
+    return `<div class="tg"><label class="h"><input type="checkbox" data-k="${k}" ${t ? 'checked' : ''} ${lock ? 'disabled' : ''}>${K.label}${k === 'voucher' ? ' <small>(bons de bain ; pas les bons « montant »)</small>' : ''}</label>
+      ${t ? `<div class="items"><button class="it" data-all="${k}" aria-pressed="${t.all}" ${lock ? 'disabled' : ''}>Tous</button>${K.items.map((i) => `<button class="it" data-k2="${k}" data-i="${esc(i)}" aria-pressed="${!t.all && t.sel.includes(i)}" ${lock ? 'disabled' : ''}>${esc(i)}</button>`).join('')}</div>` : ''}</div>`;
+  }).join('')}<div class="ferr">${er.targets || ''}</div></div>
+  <div class="actions"><button class="btn g" id="cancel">Annuler</button><button class="btn" id="save" ${Object.keys(er).length ? 'disabled' : ''}>Enregistrer</button></div>`;
+  const keep = (id, fn) => { const el = $(id); if (el) el.oninput = () => { fn(el.value); const p = el.selectionStart; renderDlg(); const n = $(id); n.focus(); try { n.setSelectionRange(p, p); } catch (_) {} }; };
+  keep('fc', (v) => e.code = v.toUpperCase()); keep('fv', (v) => e.value = v); keep('fm', (v) => e.max = v); keep('fn', (v) => e.note = v);
+  ['fsD', 'fsT', 'feD', 'feT'].forEach((id) => $(id).onchange = () => { e[id.slice(1)] = $(id).value; renderDlg(); });
+  $('gen').onclick = () => { const a = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; e.code = Array.from({ length: 8 }, () => a[Math.floor(Math.random() * a.length)]).join(''); renderDlg(); };
+  $('dlg').querySelectorAll('[data-m]').forEach((b) => b.onclick = () => { e.mode = b.dataset.m; renderDlg(); });
+  $('dlg').querySelectorAll('[data-k]').forEach((b) => b.onchange = () => { if (b.checked) e.targets[b.dataset.k] = { all: true, sel: [] }; else delete e.targets[b.dataset.k]; renderDlg(); });
+  $('dlg').querySelectorAll('[data-all]').forEach((b) => b.onclick = () => { const t = e.targets[b.dataset.all]; t.all = !t.all; if (t.all) t.sel = []; renderDlg(); });
+  $('dlg').querySelectorAll('[data-k2]').forEach((b) => b.onclick = () => { const t = e.targets[b.dataset.k2]; t.all = false; const i = b.dataset.i; t.sel = t.sel.includes(i) ? t.sel.filter((x) => x !== i) : [...t.sel, i]; renderDlg(); });
+  $('cancel').onclick = () => { $('dlg').hidden = true; editing = null; };
+  $('save').onclick = () => {
+    const c = { ...e, code: e.code.trim(), value: Number(String(e.value).replace(',', '.')), max: e.max === '' || e.max === null ? null : +e.max };
+    delete c.used;
+    if (c.id) codes = codes.map((x) => x.id === c.id ? c : x); else codes.push({ ...c, id: Date.now() });
+    $('dlg').hidden = true; editing = null; renderAll();
+  };
+}
+
+/* Site */
+const PRODUCTS = {
+  lodging: { tab: 'Séjour', title: 'Votre séjour', pick: KINDS.lodging.items, lines: (p) => [[`${p} · 3 nuits`, p === 'Gîte' ? 54000 : p === 'Lodge' ? 39000 : 27000], ['Petit-déjeuner × 6', 7200], ['Ménage', 6000]], tax: 690 },
+  voucher: { tab: 'Bon cadeau', title: 'Offrir un bon', pick: [...KINDS.voucher.items, 'Bon montant libre (100 €)'], lines: (p) => p.startsWith('Bon montant') ? [['Bon cadeau 100 €', 10000]] : [[p + ' · 2 h · 2 pers.', p.includes('soirée') ? 9000 : 7000], ['Peignoirs × 2', 1000]], tax: 0 },
+  session: { tab: 'Bain nordique', title: 'Réserver une séance', pick: ['Bain nordique'], lines: () => [['Bain nordique · 21/12 · 18 h–20 h', 9000], ['Peignoirs × 2', 1000]], tax: 0 },
+};
+let kind = 'lodging', pick = { lodging: 'Gîte', voucher: 'Bain nordique en journée', session: 'Bain nordique' }, open = false, typed = '', applied = null, refusal = '';
+
+function judge(raw) {
+  const code = raw.trim().toUpperCase(), c = codes.find((x) => x.code === code);
+  if (!code) return { err: 'Saisissez un code.' };
+  if (!c) return { err: 'Ce code n’existe pas.' };
+  const [st] = stateOf(c);
+  if (st === 'À venir') return { err: `Ce code sera valable à partir du ${fmtDT(c.sD, c.sT)}.` };
+  if (st === 'Terminé') return { err: 'Ce code a expiré.' };
+  if (st === 'Épuisé' || st === 'Désactivé') return { err: 'Ce code n’est plus disponible.' };
+  const t = c.targets[kind], p = pick[kind];
+  if (kind === 'voucher' && p.startsWith('Bon montant')) return { err: 'Les codes promo ne s’appliquent pas aux bons d’un montant libre.' };
+  if (!t || (!t.all && !t.sel.includes(p))) return { err: `Ce code ne s’applique pas à ${KINDS[kind].one}.` };
+  const base = PRODUCTS[kind].lines(p).reduce((s, l) => s + l[1], 0);
+  let d = c.mode === 'percent' ? Math.round(base * c.value / 100) : Math.round(c.value * 100);
+  if (d > base - 100) { if (ans.A1 === 'refuse') return { err: `Ce code dépasse le montant de votre achat (${eur(base)}).` }; d = base - 100; }
+  return { c, d, label: `Code ${c.code}${c.mode === 'percent' ? ' (−' + String(c.value).replace('.', ',') + ' %)' : ''}` };
+}
+function fieldVisible() {
+  if (ans.A3 === 'always') return true;
+  return codes.some((c) => stateOf(c)[0] === 'Actif' && c.targets[kind]);
+}
+function renderSite() {
+  $('tabs').innerHTML = Object.entries(PRODUCTS).map(([k, P]) => `<button role="tab" aria-selected="${k === kind}" data-t="${k}">${P.tab}</button>`).join('');
+  $('tabs').querySelectorAll('[data-t]').forEach((b) => b.onclick = () => { kind = b.dataset.t; applied = null; refusal = ''; typed = ''; open = false; renderSite(); });
+  const P = PRODUCTS[kind], lines = P.lines(pick[kind]), base = lines.reduce((s, l) => s + l[1], 0);
+  if (applied) { const j = judge(applied.c.code); if (j.err) { applied = null; } else applied = j; }
+  const total = base - (applied ? applied.d : 0) + P.tax, vis = fieldVisible();
+  $('sbody').innerHTML = `<h3>${P.title}</h3>
+  ${P.pick.length > 1 ? `<select id="pick">${P.pick.map((p) => `<option ${p === pick[kind] ? 'selected' : ''}>${esc(p)}</option>`).join('')}</select>` : ''}
+  <div class="recap">${lines.map((l) => `<div class="l"><span>${esc(l[0])}</span><span>${eur(l[1])}</span></div>`).join('')}
+  ${applied ? `<div class="l neg"><span>${esc(applied.label)}</span><span>−${eur(applied.d)}</span></div>` : ''}
+  ${P.tax ? `<div class="l"><span>Taxe de séjour</span><span>${eur(P.tax)}</span></div>` : ''}
+  <div class="l tot"><span>Total</span><span>${eur(total)}</span></div></div>
+  ${!vis ? '<p class="note">Aucun code actif pour ce produit en ce moment : le champ n’apparaît pas.</p>'
+    : applied ? `<div class="promo"><span class="okmsg">✓ ${esc(applied.label)} appliqué</span><button class="slink" id="rm">Retirer le code</button></div>`
+    : !open ? '<button class="slink" id="openP">J’ai un code promo</button>'
+    : `<div class="promo"><div class="pf"><input id="pc" placeholder="Code promo" value="${esc(typed)}" aria-label="Code promo" autocapitalize="characters"><button class="sbtn" id="ap">Appliquer</button></div>${refusal ? `<div class="refuse" role="alert">${esc(refusal)}</div>` : ''}</div>`}
+  ${kind === 'voucher' && applied ? '<p class="note">Le bon reçu garde tout son contenu : ' + esc(lines[0][0]) + '.</p>' : ''}
+  ${kind === 'lodging' && applied ? '<p class="note">Sur le devis reçu dans GuestFlow, la remise du séjour est déjà remplie : « ' + esc(applied.label) + ' ».</p>' : ''}
+  <button class="sbtn">${kind === 'lodging' ? 'Envoyer ma demande' : 'Payer ' + eur(total)}</button>`;
+  if ($('pick')) $('pick').onchange = () => { pick[kind] = $('pick').value; refusal = ''; renderSite(); };
+  if ($('openP')) $('openP').onclick = () => { open = true; renderSite(); $('pc').focus(); };
+  if ($('rm')) $('rm').onclick = () => { applied = null; renderSite(); };
+  if ($('pc')) { $('pc').oninput = () => { typed = $('pc').value; }; $('pc').onkeydown = (ev) => { if (ev.key === 'Enter') $('ap').click(); }; }
+  if ($('ap')) $('ap').onclick = () => { const j = judge(typed); if (j.err) { refusal = j.err; } else { applied = j; refusal = ''; } renderSite(); };
+}
+
+function renderQs() {
+  $('qs').innerHTML = Q.map((q) => `<fieldset><legend>${q.id}. ${esc(q.t)}</legend>${q.o.map(([v, l, r]) => `<label class="opt"><input type="radio" name="${q.id}" value="${v}" ${ans[q.id] === v ? 'checked' : ''}><span>${esc(l)}${r ? ' <span class="rec">Recommandé</span>' : ''}</span></label>`).join('')}</fieldset>`).join('');
+  $('qs').querySelectorAll('input').forEach((i) => i.onchange = () => { ans[i.name] = i.value; renderAll(); });
+}
+function renderSummary() {
+  $('summary').textContent = 'Codes promo — mes choix :\n' + Q.map((q) => `${q.id}. ${q.t} → ${q.o.find((o) => o[0] === ans[q.id])[1]}`).join('\n');
+}
+function renderAll() { renderNav(); renderList(); renderSite(); renderSummary(); }
+$('add').onclick = () => openDlg(null);
+['nowD', 'nowT'].forEach((id) => $(id).onchange = renderAll);
+$('copy').onclick = async () => { try { await navigator.clipboard.writeText($('summary').textContent); $('copy').textContent = 'Copié ✓'; } catch (_) { const r = document.createRange(); r.selectNode($('summary')); getSelection().removeAllRanges(); getSelection().addRange(r); $('copy').textContent = 'Sélectionné — ⌘C'; } setTimeout(() => $('copy').textContent = 'Copier', 1800); };
+renderQs(); renderAll();
+</script>
+</body></html>

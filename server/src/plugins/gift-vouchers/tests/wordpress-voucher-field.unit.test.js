@@ -29,7 +29,8 @@ test('a mistyped code is refused inline before any call: length, then the check 
 });
 
 test('the code travels with the quote (to be priced) and with a PAYING request only (to be held); a plain request holds nothing', () => {
-  assert.match(view, /GF\.api\('POST', '\/quote', voucherPrepaid\(\) \? Object\.assign\(\{\}, stay, \{ prepaid: voucherPrepaid\(\) \}\) : stay\)/);
+  assert.match(view, /var asked = Object\.assign\(\{\}, stay, voucherPrepaid\(\) \? \{ prepaid: voucherPrepaid\(\) \} : \{\}/);
+  assert.match(view, /GF\.api\('POST', '\/quote', asked\)/);
   assert.match(view, /if \(mode !== 'request' && paysNow\(\) && voucherPrepaid\(\)\) body\.prepaid = voucherPrepaid\(\);/);
   assert.equal((view.match(/body\.prepaid/g) || []).length, 1);
 });

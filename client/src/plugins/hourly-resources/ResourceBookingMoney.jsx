@@ -170,6 +170,8 @@ export function FinanceCard({
       data-testid="card-finance"
     >
       <Stack spacing={2}>
+        {/* Promo codes rule 17 — the code the session of the site was ordered with, worded by the server. */}
+        {fiche.promo ? <Typography variant="body2" data-testid="fiche-promo">{fiche.promo.label}</Typography> : null}
         <AdjustedPriceBlock
           grossLabel="Prix séance brut"
           grossValue={sessionCents == null ? null : euros(sessionCents)}

@@ -1,7 +1,7 @@
 {
   "id": "website-booking",
   "name": "Réservation depuis le site",
-  "version": "1.13.2",
+  "version": "1.14.0",
   "description": "Le moteur de réservation du site WordPress.",
   "icon": "language",
   "surfaces": [
@@ -13,7 +13,7 @@
   ],
   "requires": [],
   "guestflow": ">=3.10.0",
-  "sdk": "^2.56.0",
+  "sdk": "^2.78.0",
   "changelog": {
     "1.0.0": [
       "Première version publiée en paquet."
@@ -214,6 +214,12 @@
     "1.13.2": [
       "Le nettoyage quotidien des demandes du site ne s’interrompt plus sur une version de GuestFlow qui n’a pas encore l’historique des clients.",
       "Demande le SDK 2.56.0 de GuestFlow."
+    ],
+    "1.14.0": [
+      "Un code promo se saisit sur le devis et la demande de réservation du site : il remplit la ligne de réduction du séjour (« Code NOEL25 »), sur la même base que la réduction de l’opérateur, avec le même effet sur la TVA, la taxe de séjour, l’acompte et le solde.",
+      "Le devis répond la remise ou le refus du code, sans jamais échouer ; la demande juge le code de nouveau et retient son utilisation avec le devis, la rend si le devis est refusé, supprimé ou périmé, la confirme à la conversion en séjour.",
+      "Les séjours sont proposés aux codes promo (par logement).",
+      "Demande le SDK 2.78.0 de GuestFlow."
     ]
   }
 }

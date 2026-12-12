@@ -46,7 +46,7 @@ export const TEXTS = Object.freeze({
   },
   openBooking: 'Ouvrir la fiche',
   detail: {
-    code: 'Code', reveal: 'Afficher le code', hide: 'Masquer le code', expiry: 'Valable jusqu’au', balance: 'Solde',
+    code: 'Code', reveal: 'Afficher le code', hide: 'Masquer le code', expiry: 'Valable jusqu’au', balance: 'Solde', paid: 'Payé',
     from: 'De la part de', to: 'Pour', email: 'E-mail', vat: 'TVA', message: 'Message', movements: 'Mouvements', close: 'Fermer',
     resend: 'Renvoyer le mail', pdf: 'Télécharger le bon', print: 'Imprimer…', printTitle: 'Imprimer le bon', extend: 'Prolonger', cancel: 'Annuler le bon', delete: 'Supprimer le bon', adjust: 'Corriger le solde',
     campaign: 'Campagne', contents: 'Contenu', equipment: 'Équipement', oneShot: 'Bon sur mesure', unused: 'Part non utilisée', usedOn: 'Utilisé le', booking: 'Fiche du passage',

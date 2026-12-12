@@ -30,7 +30,7 @@ function createVoucherInvoicing({
     if (v.paymentMethod === rules.OFFERED_METHOD) return refusal(400, 'OFFERED', 'Offert : pas de facture.');
     if (Number(v.internalCash) === 1) return refusal(400, 'INTERNAL_CASH', 'Caisse interne : pas de facture.');
     if (v.cancelledAt && !v.qontoInvoiceId) return refusal(409, 'VOUCHER_CANCELLED', 'Bon annulé : pas de facture.');
-    if (!(Number(v.amountCents) > 0)) return refusal(400, 'NOTHING_TO_INVOICE', 'Total à 0 € : pas de facture.');
+    if (!(rules.paidCentsOf(v) > 0)) return refusal(400, 'NOTHING_TO_INVOICE', 'Total à 0 € : pas de facture.');
     return null;
   }
 
@@ -71,12 +71,12 @@ function createVoucherInvoicing({
       performanceDate: paidOn(v),
       items: lines.map((line) => ({
         title: `Bon cadeau ${v.number}${title ? ` · ${title}` : ''}`,
-        amountCents: lines.length === 1 ? v.amountCents : line.htCents + line.vatCents,
+        amountCents: lines.length === 1 ? rules.paidCentsOf(v) : line.htCents + line.vatCents,
         vatRate: Number(line.ratePercent),
         vatGroup: `voucher:${line.ratePercent}`,
       })),
       discount: null,
-      expectedTotalCents: v.amountCents,
+      expectedTotalCents: rules.paidCentsOf(v),
       paid: true,
     };
   }

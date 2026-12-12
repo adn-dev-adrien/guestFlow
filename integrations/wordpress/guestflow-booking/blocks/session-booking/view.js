@@ -476,6 +476,9 @@
     // ── What is added to the session (rule 2) ──
     var addHost = GF.el('div', { class: 'gf-sb-sec' });
     main.appendChild(addHost);
+    // « Code promo » (GuestFlow specs/site/promo-codes.md rules 10, 14): offered only while a code is active for a session; a session a gift voucher covers takes none.
+    var promo = GF.promoField({ kind: 'session', onChange: function () { requote(); } });
+    main.appendChild(promo.el);
     var fold = null;
 
     function addOnsOffered() { return st.voucher ? st.voucher.addOns : (st.res ? st.res.addOns : []); }
@@ -506,11 +509,13 @@
       paintAll();
       var call = st.voucher
         ? GF.api('POST', '/gift-vouchers/use/quote', { code: st.code, start: startOf(), extraMinutes: extraMinutes(), addOns: addOnsRequest(), people: st.people })
-        : GF.api('POST', '/sessions/quote', { resourceId: st.res.id, start: startOf(), minutes: st.minutes, addOns: addOnsRequest(), people: st.people });
+        : GF.api('POST', '/sessions/quote', Object.assign({ resourceId: st.res.id, start: startOf(), minutes: st.minutes, addOns: addOnsRequest(), people: st.people }, promo.code() ? { promoCode: promo.code() } : {}));
       call.then(function (res) {
         if (mine !== quoteSeq) return;
         var data = ok(res);
         st.quote = data || null;
+        // The field follows what GuestFlow answers: shown while a code is active for a session, not for a voucher's own session.
+        if (st.voucher) promo.outcome({}); else if (data) promo.outcome(data);
         paintSummary(data ? '' : refusalText(res));
         paintBar();
         if (!data) {
@@ -618,6 +623,8 @@
           });
         } else {
           recapLines(q.parts, q.extras).forEach(function (line) { summary.appendChild(line); });
+          // « Code NOEL25 (−10 %) − 9,50 € » above what is paid: GuestFlow's line and amount.
+          if (q.promo) summary.appendChild(GF.el('div', { class: 'gf-sb-summary-line gf-summary-promo' }, GF.el('span', {}, q.promo.label), GF.el('span', {}, '− ' + GF.euro(q.promo.discountCents / 100))));
         }
         summary.appendChild(GF.el('div', { class: 'gf-summary-line gf-summary-total' }, GF.el('span', {}, dueOf(q) > 0 ? GF.t('sbToPay') : GF.t('sbNothing')), GF.el('span', {}, GF.euro(dueOf(q) / 100))));
         if (dueOf(q) > 0) vatLines(q.vat).forEach(function (line) { summary.appendChild(line); });
@@ -720,6 +727,7 @@
         firstName: firstInput.value.trim(), lastName: lastInput.value.trim(), email: emailInput.value.trim(), phone: phoneInput.value.trim(),
         termsVersionId: termsVersion() || 0, returnPath: window.location.pathname,
       };
+      if (!st.voucher && promo.code()) body.promoCode = promo.code();
       proof.attach(body, {
         solving: function () { setBusy(true, GF.t('verifying')); },
         sending: function () { setBusy(true, GF.t('sending')); },
@@ -730,7 +738,13 @@
         var err = error(res);
         if (!retried && err && (err.code === 'CHALLENGE_INVALID' || err.code === 'PROOF_INVALID')) { confirm(true); return; }
         var data = ok(res);
-        if (!data) { setBusy(false); refuse(res); return; }
+        if (!data) {
+          setBusy(false);
+          // A code refused with the confirmation (its window closed since the quote, its last use taken): said on the field, the price shown again without it.
+          if (err && /^PROMO_/.test(err.code || '')) { promo.refuse(err.message || refusalText(res)); requote(); return; }
+          refuse(res);
+          return;
+        }
         if (data.booked) { bookedHere(data); return; }
         var safe = false;
         try { safe = !!data.payUrl && new URL(data.payUrl).protocol === 'https:'; } catch (e) { safe = false; }

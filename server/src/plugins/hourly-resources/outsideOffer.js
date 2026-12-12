@@ -16,7 +16,8 @@
  *   limits({ resourceId }) → { ok: true, stepMinutes, minMinutes, maxMinutes, maxPeople, equipment: { articleRef, label, included } | null } | { ok: false, code, message }   what a session of the resource may ask: the step and the shortest of its grid, the longest the opening hours hold, the party (20 when none is set), the equipment per person (specs/resources/per-person-equipment.md rule 1)
  *   weekendWindow({ resourceId }) → the weekend window in force on the resource, `{ startDay, startTime, endDay, endTime, holidays }` | null; `weekendText({ resourceId, band?, period?, lang? })` → the sentence that says it (specs/resources/hourly-weekend-window.md rule 12), optional members
  *   equipmentFor({ resourceId, people?, count?, customer?, fulfilmentRef?, propertyId? }) → { ok: true, units, label, line } | { ok: false, code, message }   the equipment a party owes (rules 5-7): `line` is the priced fulfilment the booking carries under `role: 'equipment'`, null when nothing is billed
- *   bookOutside({ resourceId, date, start, end, customer: { firstName?, lastName?, name?, email (required), phone?, language? }, people?, peopleLocked?, fulfilments, lines, tenders, holdRef?, channel, terms?, actor?, acceptedTotalCents?, atPayment?, weekendWindow?, now? })
+ *   bookOutside({ resourceId, date, start, end, customer: { firstName?, lastName?, name?, email (required), phone?, language? }, people?, peopleLocked?, fulfilments, lines, tenders, holdRef?, channel, terms?, actor?, acceptedTotalCents?, discount?, atPayment?, weekendWindow?, now? })
+ *     `discount: { cents, label }` is a promo code's discount, judged by the caller on `acceptedTotalCents` (the total before it): the sale stores each line at its discounted price (specs/site/promo-codes.md rule 14)
  *       → { ok: true, bookingId, saleId } | { ok: false, code, message }   everything in one transaction, or nothing; the customer becomes the booking's client record (the one of that e-mail, completed and renamed by what was typed, or a new one: specs/resources/outside-booking-client-record.md rules 11-13), `EMAIL_REQUIRED` / `EMAIL_INVALID` before anything is written; `people` is the party declared, for information
  *       (specs/site/site-outside-resource-booking.md rule 26); a booking of the channel `site` or `mon-bain` tells the operator once it is written (rule 23) — called
  *       inside the caller's own transaction it tells nobody, and returns `announce()` for the caller to run after its outermost transaction has committed (it also issues the invoice
@@ -408,7 +409,7 @@ function createOutsideOffer({
 
   // The sale of the booking, priced lines first (the session under the name the visit model reads it by), then the options.
   function saleRequestOf({
-    bookingId, customer, clientId, fulfilments, lines, acceptedTotalCents,
+    bookingId, customer, clientId, fulfilments, lines, acceptedTotalCents, discount,
   }) {
     return {
       fulfilments: fulfilments.map(({ role, ...line }) => ({ ...line, fulfilmentRef: (FULFILMENT_REFS[role] || sessionRefOf)(bookingId) })),
@@ -417,6 +418,7 @@ function createOutsideOffer({
       originRef: `resource-booking:${bookingId}`,
       source: 'visit',
       acceptedTotalCents,
+      ...(discount ? { discount } : {}),
     };
   }
 
@@ -442,7 +444,7 @@ function createOutsideOffer({
 
   function bookOutside({
     resourceId, date, start, end, customer: typed = {}, people = null, peopleLocked = false, fulfilments = [], lines = [], tenders = [], holdRef = null, channel = 'mon-bain', terms: termsRequest = null, actor = 'public',
-    acceptedTotalCents, atPayment = false, weekendWindow = null, customerChannel = false, now: at,
+    acceptedTotalCents, discount = null, atPayment = false, weekendWindow = null, customerChannel = false, now: at,
   }) {
     const resource = offerable(resourceId);
     if (!resource) return refuse('RESOURCE_UNAVAILABLE', 'Cette ressource ne se réserve pas à l’heure.');
@@ -477,7 +479,7 @@ function createOutsideOffer({
         if (people) db.prepare('UPDATE resource_bookings SET people = ?, peopleLocked = ? WHERE id = ?').run(Number(people), peopleLocked ? 1 : 0, bookingId);
         const core = standaloneSale();
         const sold = core.sell(saleRequestOf({
-          bookingId, customer, clientId: client.id, fulfilments, lines, acceptedTotalCents,
+          bookingId, customer, clientId: client.id, fulfilments, lines, acceptedTotalCents, discount,
         }), { actor, now: clock });
         if (sold.status !== 200) stop(refuse(sold.body && sold.body.code === 'PRICE_CHANGED' ? 'PRICE_CHANGED' : 'SALE_REFUSED', sold.body && sold.body.error ? sold.body.error : 'Vente refusée.'));
         const saleId = Number(sold.document.document.id);

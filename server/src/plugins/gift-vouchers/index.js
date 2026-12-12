@@ -192,7 +192,11 @@ function buildGiftVouchersApi({
   const stays = buildStayController({
     vouchers, movements, redemption, pepper, transaction, stayOf, collectedCents, receipts, now,
   });
+  const orderPaid = createOrderPaid({
+    orders, movements, issuance, receipt, terms, vouchers, campaigns, notify, invoicing,
+  });
   const offer = buildPublicOrdersController({
+    onFreeIssued: (voucherId) => orderPaid.afterIssued(voucherId),
     offerService, terms, available: onlineSaleAvailable, brand: companyName, respond, orders, vouchers, proof, pepper, ipOf, payments, siteOrigin,
     decrypt, documents, campaigns, siteVisual: createSiteVisual({ campaigns, visuals, filesDir }),
     cardBack: createCardBack({
@@ -221,9 +225,7 @@ function buildGiftVouchersApi({
     catalogue,
     issuance,
     receipt,
-    orderPaid: createOrderPaid({
-      orders, movements, issuance, receipt, terms, vouchers, campaigns, notify, invoicing,
-    }),
+    orderPaid,
     invoicing,
     invoiceMail,
     checkLimits,
@@ -365,6 +367,14 @@ function register(ctx) {
   ctx.mail.onResend(INVOICE_MAIL_KIND, (args) => api().invoiceMail.resend(args));
   // specs/accounting/online-sale-invoices.md rule 14 — the invoice of the voucher a payment link paid, so the provider joins its PDF to the credits.
   ctx.saleInvoices((args) => (tableHasRows(ctx.db) ? api().invoicing.invoiceOfLink(args) : null));
+  // specs/site/promo-codes.md rules 2, 13, 19 (SDK 2.78.0) — what a promo code may discount here: the content vouchers, per campaign (read live). An amount voucher never takes a code.
+  ctx.promoTarget({
+    kind: 'voucher',
+    label: 'Bons cadeaux',
+    items: () => createCampaignsModel(ctx.db).list().filter((campaign) => campaign.kind === 'resource').map((campaign) => ({ id: campaign.id, label: campaign.name || campaign.title })),
+    // Rule 9 — an order holds its use while it exists: an unpaid one is purged after 7 days (rule 18), and an order gone while this plugin's peer was off gives it back too.
+    stillHeld: (ref) => Boolean(ctx.db.prepare('SELECT 1 FROM gift_voucher_orders WHERE id = ?').get(Number(String(ref).replace(/^voucher:/, '')))),
+  });
   ctx.paymentBasket({ source: SOURCE, paid: (event) => api().orderPaid(event) });
   // Rule 29 — the remainder of a session booked with a voucher: on the bank's word, the slot is booked and the voucher settled, or the money is flagged « à rembourser » on its link.
   ctx.paymentBasket({

@@ -18,7 +18,7 @@ function createVoucherInvoiceMail({ vouchers, campaigns, invoicing, sendTemplate
     return {
       cancelled: v.invoiceState === 'cancelled',
       number: v.invoiceNumber,
-      amountCents: Number(v.amountCents),
+      amountCents: rules.paidCentsOf(v),
       firstName: buyer.split(/\s+/)[0] || '',
       to: v.email || '',
       lang: v.language === 'en' ? 'en' : 'fr',

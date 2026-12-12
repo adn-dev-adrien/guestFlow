@@ -237,6 +237,17 @@ button.gf-cal-day.gf-shake { animation: gf-shake .32s cubic-bezier(.36, .07, .19
 .gf-voucher-remove[hidden] { display: none; }
 .gf-summary-voucher span:last-child { color: var(--gfb-fill); }
 @media (max-width: 600px) { .gf-voucher-row .gf-voucher-apply { flex: 1 1 100%; } }
+/* « Code promo » — a discreet link, the field only once opened; every control a 44 px target. */
+.gf-promo { margin: .75rem 0; }
+.gf-promo[hidden], .gf-promo-row[hidden], .gf-promo-msg[hidden], .gf-promo-remove[hidden] { display: none; }
+.gf-promo-msg { color: var(--gfb-warn); background: var(--gfb-warn-soft); border: 1px solid var(--gfb-warn-soft); border-radius: 6px; padding: .5rem .75rem; margin: .5rem 0; }
+.gf-promo-toggle, .gf-promo-remove { background: none; border: 0; padding: .5rem 0; min-height: 44px; cursor: pointer; color: inherit; text-decoration: underline; }
+.gf-promo-row { display: flex; gap: .5rem; align-items: stretch; flex-wrap: wrap; }
+.gf-promo-row .gf-promo-input { flex: 1 1 14rem; min-width: 0; min-height: 44px; font: inherit; padding: .5rem .75rem; border: 1.5px solid currentColor; border-radius: 8px; background: #fff; color: inherit; text-transform: uppercase; letter-spacing: .04em; }
+/* Never `.gf-btn`: the drawer reads that class as « the engine's submit ». */
+.gf-block .gf-promo-apply { background: #fff; color: inherit; border: 1.5px solid currentColor; border-radius: 8px; padding: .7rem 1.2rem; font: inherit; font-weight: 600; cursor: pointer; min-height: 44px; }
+.gf-summary-promo { color: inherit; }
+@media (max-width: 600px) { .gf-promo-row .gf-promo-apply { flex: 1 1 100%; } }
 .gf-inline-warn { color: var(--gfb-warn); background: var(--gfb-warn-soft); border: 1px solid var(--gfb-warn-soft); border-radius: 6px; padding: .5rem .75rem; margin: .5rem 0; }
 .gf-success { color: var(--gfb-ok); background: var(--gfb-ok-soft); border: 1px solid var(--gfb-ok-soft); border-radius: 8px; padding: 1rem; }
 /* The primary action. `.gf-btn` is never styled bare: the Solio site has its own `.gf-btn`

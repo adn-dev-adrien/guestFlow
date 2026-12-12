@@ -19,7 +19,8 @@ import googleVacationRentals from './google-vacation-rentals';
 import guestApp from './guest-app';
 import giftVouchers from './gift-vouchers';
 import domainPrivatization from './domain-privatization';
+import promoCodes from './promo-codes';
 
-const PLUGIN_MODULES = [weatherAlerts, schoolHolidays, googleCalendar, tariffRecipes, gateAccess, sas, websiteBooking, accountingExport, linen, onlinePayment, neat, hourlyResources, gitesDeFranceIntake, bookingIntake, airbnbIntake, googleVacationRentals, guestApp, giftVouchers, domainPrivatization];
+const PLUGIN_MODULES = [weatherAlerts, schoolHolidays, googleCalendar, tariffRecipes, gateAccess, sas, websiteBooking, accountingExport, linen, onlinePayment, neat, hourlyResources, gitesDeFranceIntake, bookingIntake, airbnbIntake, googleVacationRentals, guestApp, giftVouchers, domainPrivatization, promoCodes];
 
 export default PLUGIN_MODULES;

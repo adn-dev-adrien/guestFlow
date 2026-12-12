@@ -410,6 +410,7 @@ final class GF_Rest_Proxy
             'email'           => 'string',
             'termsVersionId'  => 'int',
             'language'        => 'string',
+            'promoCode'       => 'string',
         ]);
         return $this->relay(GF_Api_Client::instance()->post('/gift-vouchers/orders', $forward));
     }
@@ -417,7 +418,7 @@ final class GF_Rest_Proxy
     public function post_voucher_price(WP_REST_Request $request): WP_REST_Response
     {
         $body = (array) $request->get_json_params();
-        $forward = $this->voucher_fields($body, ['slug' => 'string', 'period' => 'string', 'amountCents' => 'int', 'extraMinutes' => 'int', 'addOns' => 'addons', 'people' => 'int']);
+        $forward = $this->voucher_fields($body, ['slug' => 'string', 'period' => 'string', 'amountCents' => 'int', 'extraMinutes' => 'int', 'addOns' => 'addons', 'people' => 'int', 'promoCode' => 'string']);
         return $this->relay(GF_Api_Client::instance()->post('/gift-vouchers/offer/price', $forward));
     }
 
@@ -471,7 +472,7 @@ final class GF_Rest_Proxy
     {
         $body = (array) $request->get_json_params();
         return $this->relay(GF_Api_Client::instance()->post('/sessions/quote', $this->voucher_fields($body, [
-            'resourceId' => 'int', 'start' => 'string', 'minutes' => 'int', 'addOns' => 'addons', 'people' => 'int',
+            'resourceId' => 'int', 'start' => 'string', 'minutes' => 'int', 'addOns' => 'addons', 'people' => 'int', 'promoCode' => 'string',
         ])));
     }
 
@@ -480,7 +481,7 @@ final class GF_Rest_Proxy
         $body = (array) $request->get_json_params();
         return $this->relay(GF_Api_Client::instance()->post('/sessions/confirm', $this->voucher_fields($body, [
             'resourceId' => 'int', 'start' => 'string', 'minutes' => 'int', 'addOns' => 'addons', 'people' => 'int',
-            'firstName' => 'string', 'lastName' => 'string', 'email' => 'string', 'phone' => 'string', 'termsVersionId' => 'int', 'returnPath' => 'path',
+            'firstName' => 'string', 'lastName' => 'string', 'email' => 'string', 'phone' => 'string', 'termsVersionId' => 'int', 'returnPath' => 'path', 'promoCode' => 'string',
         ])));
     }
 

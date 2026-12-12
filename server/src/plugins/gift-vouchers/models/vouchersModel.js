@@ -25,12 +25,12 @@ function createVouchersModel(db) {
   }
 
   const insert = ({
-    orderId, number, codeHash, codeEncrypted, amountCents, issuedAt, expiresOn, vatRatePercent, campaignId = null, contents = { kind: 'lodging' }, vatLines = null, visualVersions = null,
+    orderId, number, codeHash, codeEncrypted, amountCents, issuedAt, expiresOn, vatRatePercent, campaignId = null, contents = { kind: 'lodging' }, vatLines = null, visualVersions = null, promoCode = null, discountCents = 0,
   }) => Number(db.prepare(`
-    INSERT INTO gift_vouchers (orderId, number, codeHash, codeEncrypted, amountCents, issuedAt, expiresOn, vatRatePercent, campaignId, contents, vatLines, visualVersions)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    INSERT INTO gift_vouchers (orderId, number, codeHash, codeEncrypted, amountCents, issuedAt, expiresOn, vatRatePercent, campaignId, contents, vatLines, visualVersions, promoCode, discountCents)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `).run(orderId, number, codeHash, codeEncrypted, amountCents, issuedAt, expiresOn, vatRatePercent, campaignId, JSON.stringify(contents),
-    vatLines ? JSON.stringify(vatLines) : null, visualVersions ? JSON.stringify(visualVersions) : null).lastInsertRowid);
+    vatLines ? JSON.stringify(vatLines) : null, visualVersions ? JSON.stringify(visualVersions) : null, promoCode, discountCents).lastInsertRowid);
 
   const find = (id) => db.prepare(`${SELECT} WHERE v.id = ?`).get(Number(id)) || null;
   const findByCodeHash = (hash) => db.prepare(`${SELECT} WHERE v.codeHash = ?`).get(String(hash)) || null;

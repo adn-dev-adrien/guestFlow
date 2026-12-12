@@ -4,7 +4,7 @@
  *
  *   resources()                                         → [{ id, name, blurb, fromCents, minMinutes, stepMinutes, maxMinutes, maxPeople, horizonUntil, termsVersionId, addOns: [{ articleRef, label, maxQty, unitLabel, linear, prices }] }]
  *   slots({ resourceId, from, to, minutes })            → { horizonUntil, days: [{ date, slots: [{ start, end, dueCents, evening } | { start, end, taken: true }] }] }, the days with a free start only (rules 5, 6)
- *   quote({ resourceId, start, minutes, people?, addOns? }) → { date, start, end, parts, extras, dueCents, vat }   `people` re-prices the equipment per person (specs/resources/per-person-equipment.md rules 8-9), merged into `parts`
+ *   quote({ resourceId, start, minutes, people?, addOns?, promoCode?, visitor?, language? }) → { date, start, end, parts, extras, dueCents, vat, promoCodeTargets, promo?, promoRefusal? }   `promoCode` is judged on what the session costs (specs/site/promo-codes.md rule 14); a refused one never fails the quote   `people` re-prices the equipment per person (specs/resources/per-person-equipment.md rules 8-9), merged into `parts`
  *   confirm({ resourceId, start, minutes, addOns?, people, firstName, lastName, email, phone, termsVersionId, visitor, returnUrl?, language? }) → { payUrl, heldUntil, dueCents }   `language` (`fr` | `en`) is stored on the order: its confirmation leaves in it
  *   paid({ ref, linkId, amountCents })                  the bank confirmed: book the session, or flag the money « à rembourser » (rule 13)
  *   status(ref)                                         → { state, resourceName, date, start, end, people, recap } for the return page (rule 16)
@@ -26,6 +26,11 @@ const { horizonUntil } = require('./horizon');
 const { HOLD_MINUTES } = require('./holdsModel');
 const { refundNotice, mailFailedNotice } = require('./sessionNotices');
 const { sessionFacts, frDate } = require('./sessionFacts');
+const { withDiscount } = require('./promoDiscount');
+
+const promoCodes = sdk.coreModule('promoCodes');
+const PROMO_KIND = 'session';
+const MAX_PROMO = 60;
 
 const MAX_SPAN_DAYS = 62;
 const DEFAULT_MAX_PEOPLE = 20;
@@ -276,20 +281,49 @@ function createPublicSessionService({
     };
   }
 
+  /** The code typed with a quote or a confirmation: text only, in the page's language; null when there is none. */
+  function promoOf(request) {
+    const code = typeof request.promoCode === 'string' ? request.promoCode.trim().slice(0, MAX_PROMO) : '';
+    return code ? { code, visitor: request.visitor || {}, lang: request.language === 'en' ? 'en' : 'fr' } : null;
+  }
+
+  /** Promo codes rules 5-8, 14 — the code judged on what the session costs; a session bought with a gift voucher takes none. → the provider's answer. */
+  function judgePromo(typed, resourceId, baseCents) {
+    const answer = promoCodes.judge({
+      kind: PROMO_KIND, itemIds: [Number(resourceId)], code: typed.code, baseCents, visitor: typed.visitor, lang: typed.lang,
+    });
+    return answer.none ? promoCodes.unavailable(typed.lang) : answer;
+  }
+
+  /** The composition at its discounted price, from a judged answer. */
+  const discounted = (composed, answer) => withDiscount(composed, {
+    code: answer.code, label: answer.label, displayLabel: answer.displayLabel, cents: answer.discountCents,
+  });
+
   function quote(request) {
     const composed = compose(request);
-    return composed.ok ? { ok: true, data: composed.view } : composed;
+    if (!composed.ok) return composed;
+    const typed = promoOf(request);
+    const targets = { promoCodeTargets: promoCodes.targets() };
+    if (!typed) return { ok: true, data: { ...composed.view, ...targets } };
+    // The code is judged on the price; a refused one never fails the quote, the session stays priced and the refusal travels for the field to say.
+    const answer = judgePromo(typed, composed.resource.id, composed.totalCents);
+    if (!answer.ok || !(answer.discountCents > 0)) return { ok: true, data: { ...composed.view, ...targets, promoRefusal: promoCodes.refusalOf(answer) } };
+    return { ok: true, data: { ...discounted(composed, answer).view, ...targets } };
   }
 
   // ── holding and linking ──────────────────────────────────────────────────────────────────────────────────────────────
 
   const holdRefOf = (order) => `site-session:${order.ref}`;
+  const promoRefOf = (order) => `session:${order.ref}`;
 
   /** The 15 minutes ended (or the link could not be made): the slot is free again; an order already booked is never touched. */
   function lapse(order, reason) {
     transaction(() => {
       if (!orders.setState(order.ref, 'lapsed', reason)) return;
       offer.release(holdRefOf(order));
+      // Promo codes rule 9 — an order that lapsed unpaid gives its held use back.
+      if (order.promoCode) promoCodes.release(promoRefOf(order), reason);
     });
     if (order.linkId && payments.withdrawLink) payments.withdrawLink(order.linkId).catch(() => {});
   }
@@ -325,12 +359,22 @@ function createPublicSessionService({
     if (!Number.isInteger(who.people) || who.people < 1 || who.people > maxPeopleOf(resource)) {
       return refuse('PEOPLE_INVALID', `Nombre de personnes : de 1 à ${maxPeopleOf(resource)}.`, 400, { field: 'people' });
     }
-    const composed = compose(request);
-    if (!composed.ok) return composed;
-    if (composed.dueCents <= 0) return refuse('PRICE_UNAVAILABLE', 'Prix indisponible.', 409);
+    const gross = compose(request);
+    if (!gross.ok) return gross;
+    if (gross.totalCents <= 0) return refuse('PRICE_UNAVAILABLE', 'Prix indisponible.', 409);
+    // Promo codes rule 6 — the code judged once more, authoritatively, on what the session costs now; the use itself is held inside the transaction below.
+    const typed = promoOf(request);
+    let composed = gross;
+    let answer = null;
+    if (typed) {
+      answer = judgePromo(typed, resource.id, gross.totalCents);
+      if (!answer.ok || !(answer.discountCents > 0)) return refuse(answer.code || 'PROMO_UNAVAILABLE', answer.message, answer.status || 422, { field: 'promoCode' });
+      composed = discounted(gross, answer);
+    }
     const visitor = request.visitor || {};
     const heldUntil = new Date(now().getTime() + HOLD_MINUTES * 60 * 1000);
     let created;
+    let announce = null;
     try {
       created = transaction(() => {
         const order = orders.insert({
@@ -353,16 +397,41 @@ function createPublicSessionService({
           ip: visitor.ip || null,
           dueCents: composed.dueCents,
           heldUntil,
+          promoCode: answer ? answer.code : null,
+          discountCents: answer ? composed.discount.cents : 0,
         });
         const slot = offer.hold({
           resourceId: resource.id, date: order.date, start: order.startTime, end: order.endTime, ref: holdRefOf(order), minutes: HOLD_MINUTES, customerChannel: true, now: now(),
         });
         if (!slot.ok) throw Object.assign(new Error(slot.code), { refusal: refuse(slot.code, slot.message, 409) });
+        if (answer) {
+          const held = promoCodes.hold({
+            kind: PROMO_KIND,
+            itemIds: [resource.id],
+            code: typed.code,
+            baseCents: gross.totalCents,
+            ref: promoRefOf(order),
+            subject: { label: `Séance du ${frDate(order.date)}`, clientName: nameOf(order), path: null },
+            visitor: typed.visitor,
+            lang: typed.lang,
+          });
+          if (!held.ok) throw Object.assign(new Error(held.code), { refusal: refuse(held.code || 'PROMO_UNAVAILABLE', held.none ? promoCodes.unavailable(typed.lang).message : held.message, held.status || 422, { field: 'promoCode' }) });
+        }
+        // Promo codes rule 14 — a session a code made free (0 € due): no payment link, booked at once, no tender; the sale at 0 carries the discount on its lines.
+        if (composed.dueCents === 0) announce = bookOrder(order, composed, { tenders: [], stillHeld: true });
         return order;
       });
     } catch (error) {
       if (error && error.refusal) return error.refusal;
       throw error;
+    }
+    if (composed.dueCents === 0) {
+      if (announce) announce();
+      sendConfirmation(orders.find(created.ref), composed.view);
+      const booked = orders.find(created.ref);
+      return {
+        ok: true, data: { booked: true, free: true, ref: created.ref, dueCents: 0, date: booked.date, start: booked.startTime, end: booked.endTime },
+      };
     }
     let link;
     try {
@@ -391,6 +460,7 @@ function createPublicSessionService({
   function unhonoured(order, reason) {
     orders.setState(order.ref, 'refund_owed', reason);
     offer.release(holdRefOf(order));
+    if (order.promoCode) promoCodes.release(promoRefOf(order), 'refund-owed');
     const resource = resourceOf(order.resourceId);
     notify(refundNotice({
       resourceName: resource ? resource.name : 'Séance', date: order.date, start: order.startTime, end: order.endTime, name: nameOf(order), amountCents: order.dueCents, reason,
@@ -667,6 +737,45 @@ function createPublicSessionService({
     try { return order.weekendWindow ? JSON.parse(order.weekendWindow) : null; } catch { return null; }
   };
 
+  /**
+   * Books the session of `order` from its composition, inside the caller's transaction (specs/site/promo-codes.md rule 14: a free session is booked the moment it is ordered, a paid one when the bank
+   * says so). The sale carries the order's discount on its lines; the order's use is confirmed with the booking. Throws `{ refusal }` when the slot or the price no longer stands.
+   * → `announce()` for the caller to run once its outermost transaction has committed.
+   */
+  function bookOrder(order, composed, { tenders, stillHeld, linkId = null }) {
+    const booked = offer.bookOutside({
+      resourceId: order.resourceId,
+      date: order.date,
+      start: order.startTime,
+      end: order.endTime,
+      customer: {
+        name: nameOf(order), firstName: order.firstName, lastName: order.lastName, email: order.email, phone: order.phone, language: order.language,
+      },
+      people: order.people,
+      fulfilments: composed.fulfilments,
+      lines: composed.lines,
+      tenders: tenders.map((tender) => ({ ...tender, source: tender.source || `payment-link:${linkId}` })),
+      holdRef: stillHeld ? holdRefOf(order) : null,
+      channel: 'site',
+      customerChannel: true,
+      terms: order.termsVersionId ? { versionId: order.termsVersionId, ip: order.ip, userAgent: order.userAgent } : null,
+      acceptedTotalCents: composed.totalCents,
+      ...(composed.discount ? { discount: { cents: composed.discount.cents, label: composed.discount.label } } : {}),
+      weekendWindow: composed.weekendWindow,
+      actor: 'public',
+      atPayment: true,
+      now: now(),
+    });
+    if (!booked.ok) throw Object.assign(new Error(booked.code), { refusal: booked });
+    orders.setBooked(order.ref, { bookingId: booked.bookingId, saleId: booked.saleId });
+    if (order.promoCode) {
+      promoCodes.confirm(promoRefOf(order), {
+        label: `Séance du ${frDate(order.date)}`, clientName: nameOf(order), path: `/passages/${booked.bookingId}`,
+      }, { kind: PROMO_KIND, code: order.promoCode, discountCents: Number(order.discountCents) || 0 });
+    }
+    return booked.announce || null;
+  }
+
   /** The payment arrived — on time or late. Books the session in one transaction, or says the money is owed back (rule 13). */
   function paid({ ref, linkId, amountCents }) {
     const order = orders.find(ref);
@@ -674,40 +783,18 @@ function createPublicSessionService({
     if (order.state === 'booked') return { effect: 'session-already-booked' };
     if (Number(amountCents) !== order.dueCents) return unhonoured(order, 'montant payé différent du prix de la séance');
     const stillHeld = order.state === 'held';
-    const composed = compose({
+    const gross = compose({
       resourceId: order.resourceId, start: `${order.date}T${order.startTime}`, minutes: order.minutes, people: order.people, addOns: JSON.parse(order.addOns || '[]'),
     }, { checkSlot: false, weekendWindow: windowOfOrderRow(order), holdRef: stillHeld ? holdRefOf(order) : null });
-    if (!composed.ok) return unhonoured(order, composed.message);
+    if (!gross.ok) return unhonoured(order, gross.message);
+    // Promo codes rule 6 — the discount the order was made with is re-applied from the order, the code's window never judged again.
+    const composed = order.promoCode && Number(order.discountCents) > 0
+      ? withDiscount(gross, { code: order.promoCode, label: `Code ${order.promoCode}`, cents: order.discountCents })
+      : gross;
     if (composed.dueCents !== order.dueCents) return unhonoured(order, 'prix modifié depuis la commande');
-    let done;
+    let announce;
     try {
-      done = transaction(() => {
-        const booked = offer.bookOutside({
-          resourceId: order.resourceId,
-          date: order.date,
-          start: order.startTime,
-          end: order.endTime,
-          customer: {
-            name: nameOf(order), firstName: order.firstName, lastName: order.lastName, email: order.email, phone: order.phone, language: order.language,
-          },
-          people: order.people,
-          fulfilments: composed.fulfilments,
-          lines: composed.lines,
-          tenders: [{ method: 'card', amountCents: order.dueCents, source: `payment-link:${linkId}` }],
-          holdRef: stillHeld ? holdRefOf(order) : null,
-          channel: 'site',
-          customerChannel: true,
-          terms: order.termsVersionId ? { versionId: order.termsVersionId, ip: order.ip, userAgent: order.userAgent } : null,
-          acceptedTotalCents: composed.totalCents,
-          weekendWindow: composed.weekendWindow,
-          actor: 'public',
-          atPayment: true,
-          now: now(),
-        });
-        if (!booked.ok) throw Object.assign(new Error(booked.code), { refusal: booked });
-        orders.setBooked(order.ref, { bookingId: booked.bookingId, saleId: booked.saleId });
-        return booked;
-      });
+      announce = transaction(() => bookOrder(order, composed, { tenders: [{ method: 'card', amountCents: order.dueCents }], stillHeld, linkId }));
     } catch (error) {
       if (!error || !error.refusal) {
         const failure = unhonoured(order, 'réservation impossible');
@@ -717,7 +804,7 @@ function createPublicSessionService({
       return unhonoured(order, error.refusal.code === 'SLOT_TAKEN' ? 'créneau pris entre-temps' : error.refusal.message);
     }
     // The operator is told once the booking is committed, never from inside the transaction.
-    if (done.announce) done.announce();
+    if (announce) announce();
     sendConfirmation(orders.find(order.ref), composed.view);
     return { effect: 'session-booked' };
   }
