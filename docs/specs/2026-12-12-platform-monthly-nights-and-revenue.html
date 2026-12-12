@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plateformes par mois — maquette à valider</title>
+<style>
+/* GuestFlow « Maison » tokens (DESIGN.md); platform colours from client/src/constants/platforms.js */
+:root{color-scheme:light;--bg:#F8F5EF;--paper:#fff;--ink:#27251F;--muted:#6E6A5E;--fir:#2F5D46;--edge:#8E8470;--grid:#EFEBE3;--div:#E4DED2;--err:#A8433A;--soft:#EAF1EC;--up:#3E7D54;--down:#A8433A;--upsoft:#E6F0E9;--downsoft:#F6E7E5;--head:#FBFAF7}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Inter","Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Iowan Old Style",Charter,Georgia,serif;font-weight:600;line-height:1.2;margin:0}
+h1{font-size:1.9rem;letter-spacing:-.01em;text-wrap:balance}
+@media(max-width:600px){h1{font-size:1.5rem}}
+.wrap{max-width:1240px;margin:0 auto;padding:24px 16px 64px}
+@media(min-width:900px){.wrap{padding:32px 32px 64px}}
+.lede{max-width:72ch;color:var(--muted);margin:.6rem 0 1.4rem}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px;margin-bottom:28px}
+.fact{background:var(--paper);border:1px solid var(--div);border-radius:14px;padding:14px 16px;font-size:14.5px}
+.fact b{display:block;font-size:13px;color:var(--fir);margin-bottom:2px}
+.main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:24px;align-items:start}
+@media(max-width:1040px){.main{grid-template-columns:minmax(0,1fr)}}
+.stage{display:flex;flex-direction:column;gap:16px;margin-inline:auto;width:100%;transition:max-width .25s cubic-bezier(.2,0,0,1)}
+.stage.phone{max-width:390px}
+@media(prefers-reduced-motion:reduce){.stage{transition:none}}
+.devbar{display:flex;justify-content:flex-end}
+@media(max-width:700px){.devbar{display:none}}
+.pagebar{background:var(--paper);border:1px solid var(--div);border-radius:14px;padding:12px 16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.pagebar h2{font-size:1.3rem;margin-right:auto}
+.stage.phone .pagebar h2{width:100%}
+.stage.phone .pagebar select,.stage.phone .pagebar .seg{flex:1 1 100%}
+.stage.phone .seg button{flex:1}
+select{font:inherit;font-size:15px;min-height:44px;padding:0 10px;border:1px solid var(--div);border-radius:10px;background:var(--paper);color:var(--ink)}
+.seg{display:inline-flex;border:1px solid var(--div);border-radius:10px;overflow:hidden;background:var(--paper)}
+.seg button{font:inherit;font-size:14px;border:0;background:none;padding:0 14px;min-height:44px;cursor:pointer;color:var(--muted)}
+.seg button[aria-pressed=true]{background:var(--fir);color:#fff;font-weight:600}
+:is(.seg button,.btn,input,select,.cellbtn):focus-visible{outline:2px solid var(--fir);outline-offset:2px}
+.panel{background:var(--paper);border:1px solid var(--div);border-radius:14px;padding:16px 18px;box-shadow:0 1px 2px rgba(39,37,31,.04)}
+.stage.phone .panel{padding:14px 12px}
+.phead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.plabel{font-weight:600;font-size:.74rem;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+.stage.phone .phead .seg{flex:1 1 100%}
+.badge{display:inline-block;border-radius:99px;padding:1px 8px;font-size:12px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.badge.up{background:var(--upsoft);color:var(--up)}.badge.down{background:var(--downsoft);color:var(--down)}.badge.stable{background:var(--grid);color:var(--muted)}
+.dot{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:7px;flex:none}
+.num{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.muted{color:var(--muted)}
+.note{font-size:12.5px;color:var(--muted);margin-top:10px}
+.notice{font-size:13px;color:#31556E;background:#E7EEF3;border-radius:10px;padding:8px 12px;margin-top:10px}
+.year{border:1px solid var(--div);border-radius:12px;overflow:hidden}
+.year+.year{margin-top:12px}
+.yhead{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;background:var(--head);padding:10px 14px;border-bottom:1px solid var(--div)}
+.yhead h3{font-size:1rem;font-family:inherit;font-weight:600}
+.yhead .tot{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.yhead .tot b{font-variant-numeric:tabular-nums;font-size:1.05rem}
+.rrow{display:grid;grid-template-columns:22px minmax(120px,1.1fr) minmax(70px,.7fr) minmax(120px,1.6fr) 80px;gap:10px;align-items:center;padding:8px 14px;font-size:14px}
+.rrow+.rrow{border-top:1px solid var(--grid)}
+.rrow .rank{color:var(--muted);font-variant-numeric:tabular-nums}
+.rrow .name{display:flex;align-items:center}
+.share{display:flex;align-items:center;gap:8px}
+.share .track{flex:1;height:8px;border-radius:99px;background:var(--grid);overflow:hidden}
+.share .track span{display:block;height:100%;border-radius:99px}
+.share b{font-variant-numeric:tabular-nums;font-size:13.5px;width:40px;text-align:right}
+.rhead{font-size:11.5px;color:var(--muted);font-weight:600;padding-top:6px;padding-bottom:4px}
+.stage.phone .rrow{grid-template-columns:18px 1fr auto auto;row-gap:4px;padding:10px 12px}
+.stage.phone .rrow .share{grid-column:2/5;grid-row:2}
+.stage.phone .rrow .delta{grid-column:4;grid-row:1}
+.stage.phone .rhead{display:none}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);margin-bottom:6px}
+.legend span{display:inline-flex;align-items:center}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
+.legend i.dash{width:18px;height:0;border-top:2px dashed var(--edge);border-radius:0}
+.legend i.hatch{background:repeating-linear-gradient(45deg,#BDB5A4 0 2px,#fff 2px 4px)}
+.fig{position:relative;height:240px}
+.stage.phone .fig{height:200px}
+.fig.yfig{height:170px;margin-bottom:14px}
+.stage.phone .fig.yfig{height:150px}
+.fig svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.tablewrap{overflow-x:auto;border:1px solid var(--div);border-radius:12px}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{padding:7px 8px;border-bottom:1px solid var(--div);white-space:nowrap}
+tbody tr:last-child td{border-bottom:0}
+th{font-weight:600;color:var(--muted);font-size:12.5px;text-align:right;background:var(--head)}
+th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:var(--paper);z-index:1}
+th:first-child{background:var(--head)}
+td{text-align:right;font-variant-numeric:tabular-nums}
+td.tot{font-weight:700}
+.cellbtn{font:inherit;border:0;background:none;padding:4px 8px;margin:-4px -8px;border-radius:8px;cursor:pointer;color:inherit;text-align:right;min-width:44px;min-height:40px}
+.cellbtn:hover{background:var(--soft)}
+.cellbtn[aria-expanded=true]{background:var(--fir);color:#fff}
+.cellbtn small{display:block;font-size:11.5px;color:var(--muted)}
+.cellbtn[aria-expanded=true] small{color:#DCE8E0}
+.soon{display:inline-block;margin-left:6px;font-size:11px;font-weight:600;color:var(--muted);background:var(--grid);border-radius:99px;padding:0 7px}
+.mcard{border:1px solid var(--div);border-radius:12px;overflow:hidden}
+.mcard+.mcard{margin-top:10px}
+.mcard header{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--head);padding:8px 12px;font-weight:600;font-size:14.5px;border-bottom:1px solid var(--div)}
+.mcard header .num{display:flex;gap:6px;align-items:center}
+.mcard .cellbtn{display:flex;width:100%;margin:0;padding:0 12px;justify-content:space-between;align-items:center;border-radius:0;min-height:44px;text-align:left;font-size:14px}
+.mcard .cellbtn+.cellbtn,.mcard .detail+.cellbtn{border-top:1px solid var(--grid)}
+.mcard .cellbtn[aria-expanded=true]{background:var(--soft);color:var(--ink)}
+.mcard .cellbtn small{display:inline;margin-left:8px}
+.mcard .cellbtn[aria-expanded=true] small{color:var(--muted)}
+.detail{background:var(--head);border:1px solid var(--div);border-radius:12px;padding:12px 14px;margin-top:12px;font-size:14px}
+.mcard .detail{border:0;border-top:1px solid var(--div);border-radius:0;margin:0}
+.detail h3{font-size:1rem;margin-bottom:8px}
+.dl{display:grid;grid-template-columns:1fr auto auto;gap:6px 14px;align-items:center}
+.dl .k{color:var(--muted)}
+.dsec{font-weight:600;font-size:12.5px;color:var(--muted);margin:12px 0 4px}
+.sim{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px;align-items:end;font-size:13.5px}
+.sim label{display:flex;flex-direction:column;gap:4px;color:var(--muted)}
+.sim input{font:inherit;font-size:16px;min-height:44px;padding:0 10px;border:1px solid var(--div);border-radius:10px;background:var(--paper);color:var(--ink)}
+.sim [aria-invalid=true]{border-color:var(--err)}
+.btn{font:inherit;font-size:14px;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--div);background:var(--paper);cursor:pointer;color:var(--ink)}
+.btn.primary{background:var(--fir);border-color:var(--fir);color:#fff}
+.err{color:var(--err);font-size:13px;min-height:1.2em;margin-top:6px}
+.split ul{margin:.3rem 0 0;padding-left:1.1rem;font-size:13.5px;font-variant-numeric:tabular-nums}
+aside{position:sticky;top:16px;display:flex;flex-direction:column;gap:14px}
+@media(max-width:1040px){aside{position:static}}
+aside .panel h2{font-size:1.1rem;margin-bottom:6px}
+aside ol,aside ul{margin:.3rem 0 0;padding-left:1.15rem;font-size:14px}
+aside li+li{margin-top:4px}
+.empty{text-align:center;color:var(--muted);padding:28px 12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Plateformes par mois — maquette à valider</h1>
+  <p class="lede">Version validée le 12/12/2026, avec la vue par année. Le classement est regroupé par exercice, avec les plateformes à l'intérieur ; la page n'a plus qu'un graphique, et chaque chiffre n'apparaît qu'à un endroit (détail en bas de page). Chiffres fictifs ; aujourd'hui = 12 décembre 2026, exercice d'octobre à septembre.</p>
+
+  <div class="facts">
+    <div class="fact"><b>Constat</b>La tuile « Canaux » et « Profil des séjours » donnent chaque plateforme en un total sur la période : ni le mois par mois, ni l'évolution d'un exercice à l'autre.</div>
+    <div class="fact"><b>Ce qu'on propose</b>Page « Plateformes par mois » : le classement des plateformes par exercice, le graphique des mois, le tableau mois × plateforme et son détail. Tout est calculé par le serveur.</div>
+    <div class="fact"><b>Ce qu'on ne fait pas</b>Ni rythme des ventes, ni bain nordique ou bons cadeaux, ni export CSV. Pas de tuiles de chiffres clés : le classement les porte déjà.</div>
+    <div class="fact"><b>Risque</b>Faible : lecture seule. L'historique commence en 2026 : avant 2027, la page dit qu'il n'y a pas d'an dernier au lieu d'afficher des zéros.</div>
+  </div>
+
+  <div class="main">
+    <div class="stage" id="stage">
+      <div class="devbar"><span class="seg" role="group" aria-label="Largeur d'écran"><button data-k="phone" data-v="0">Ordinateur</button><button data-k="phone" data-v="1">Téléphone</button></span></div>
+
+      <div class="pagebar">
+        <h2>Plateformes par mois</h2>
+        <select id="ex" aria-label="Exercice"></select>
+        <select id="lg" aria-label="Logement"><option value="all">Tous les logements</option><option value="gite">Le gîte</option><option value="estiva">L'Estiva</option></select>
+        <span class="seg" role="group" aria-label="Mesure"><button data-k="measure" data-v="nights">Nuits</button><button data-k="measure" data-v="net">Montant</button></span>
+      </div>
+
+      <section class="panel" aria-labelledby="rkT">
+        <div class="phead"><span class="plabel" id="rkT">Classement par exercice</span>
+          <span class="seg" role="group" aria-label="Exercices affichés"><button data-k="rankN" data-v="1">1 exercice</button><button data-k="rankN" data-v="2">2</button><button data-k="rankN" data-v="all">Tous</button></span></div>
+        <div class="fig yfig"><svg id="yearChart" role="img"></svg></div>
+        <div id="rank"></div>
+        <div class="note" id="rankNote"></div>
+      </section>
+
+      <section class="panel" aria-labelledby="chT">
+        <div class="phead"><span class="plabel" id="chT">Par mois</span></div>
+        <div class="legend" id="legend"></div>
+        <div class="fig"><svg id="chart" role="img"></svg></div>
+        <div id="chartNotice"></div>
+      </section>
+
+      <section class="panel" aria-labelledby="tbT">
+        <div class="phead"><span class="plabel" id="tbT">Détail par mois</span></div>
+        <div id="table"></div>
+        <div id="detailDesk"></div>
+        <div class="note" id="tableNote"></div>
+      </section>
+
+      <section class="panel" aria-labelledby="smT">
+        <div class="phead"><span class="plabel" id="smT">Essayer : un séjour à cheval sur deux mois</span></div>
+        <form class="sim" id="sim" novalidate>
+          <label>Plateforme<select id="sPf"></select></label>
+          <label>Arrivée<input id="sFrom" type="date" value="2027-07-30"></label>
+          <label>Départ<input id="sTo" type="date" value="2027-08-03"></label>
+          <label>Montant net (€)<input id="sAmt" inputmode="decimal" value="1000"></label>
+          <button class="btn primary" type="submit">Ajouter</button>
+          <button class="btn" type="button" id="sReset">Revenir à l'exemple</button>
+        </form>
+        <div class="err" id="sErr" role="alert"></div>
+        <div class="split" id="sSplit" aria-live="polite"></div>
+      </section>
+    </div>
+
+    <aside>
+      <div class="panel">
+        <h2>Chaque chiffre, un seul endroit</h2>
+        <ul>
+          <li><b>Classement</b> : total de l'exercice et sa variation ; par plateforme, son cumul, sa part, l'écart de part. Plus de tuiles « Nuits / Montant / En tête » : c'étaient les mêmes chiffres.</li>
+          <li><b>Vue par année</b> : une colonne empilée par exercice, le cumul de chaque plateforme, sans chiffre écrit (ils sont dans le classement juste en dessous) ; la partie hachurée de l'exercice en cours est déjà vendue mais pas encore passée.</li>
+          <li><b>Graphique</b> : la forme de l'année (saisonnalité, poids des plateformes, pointillé de l'exercice précédent). Ni chiffre écrit dessus, ni infobulle : ils sont dans le tableau.</li>
+          <li><b>Tableau</b> : chaque case = valeur + part du mois ; à droite, le total du mois, celui de l'an dernier et l'écart. Plus de ligne « Exercice » : c'est le classement.</li>
+          <li><b>Détail d'une case</b> : seulement ce que la case ne montre pas — l'autre mesure, brut, commission, et la comparaison avec le même mois l'an dernier.</li>
+          <li><b>Parts</b> : une barre par plateforme dans chaque exercice, avec son pourcentage, au lieu d'une barre empilée + un tableau qui répétaient les mêmes parts.</li>
+        </ul>
+      </div>
+      <div class="panel">
+        <h2>Vos décisions</h2>
+        <ol>
+          <li>Nuit rattachée au mois où on dort, montant au prorata des nuits.</li>
+          <li>Net (brut et commission dans le détail), hors taxe de séjour.</li>
+          <li>Exercice comptable, passés compris ; comparé à l'exercice précédent, mois à venir « à la même date ».</li>
+          <li>Une ligne « Direct ».</li>
+          <li>Colonnes empilées + pointillé ; mois en lignes, une carte par mois sur téléphone.</li>
+          <li>Part du mois dans chaque case ; l'an dernier dans le détail.</li>
+          <li>Classement groupé par exercice, 2 exercices à l'ouverture, sélecteur 1 · 2 · Tous.</li>
+        </ol>
+      </div>
+    </aside>
+  </div>
+</div>
+<script>
+const $ = (id) => document.getElementById(id);
+const TODAY = '2026-12-12';
+const EXERCISES = [2027, 2026, 2025];
+const CURRENT = 2027;
+const COVERAGE = '2024-10';
+const CH = {
+  direct: { label: 'Direct', color: '#2F5D46', rate: 0 },
+  airbnb: { label: 'Airbnb', color: '#C93848', rate: 0.155 },
+  booking: { label: 'Booking.com', color: '#1B3F8B', rate: 0.17 },
+  gdf: { label: 'Gîtes de France', color: '#E0B520', rate: 0.12 },
+};
+const KEYS = Object.keys(CH);
+const MONTH_LONG = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+const MONTH_SHORT = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+const SEASON = [0.35, 0.3, 0.4, 0.55, 0.65, 0.8, 1, 1, 0.7, 0.5, 0.3, 0.55];
+const MIX = { direct: [0.25, 0.22], airbnb: [0.3, 0.45], booking: [0.25, 0.2], gdf: [0.2, 0.13] };
+const DIRECT_GROWTH = { 2025: 0.7, 2026: 1, 2027: 1.45 };
+const LOGE = { gite: { cap: 31, price: 148 }, estiva: { cap: 31, price: 112 } };
+const GROWTH = { 2025: 0.8, 2026: 0.92, 2027: 1.02 };
+
+let seed = 11;
+const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+const pad = (n) => String(n).padStart(2, '0');
+const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+const exLabel = (k) => (k - 1) + '-' + String(k).slice(2);
+const exLong = (k) => 'Exercice ' + (k - 1) + '-' + k;
+function monthsOf(k) {
+  const out = []; let y = k - 1, m = 10;
+  for (let i = 0; i < 12; i++) { out.push({ ym: y + '-' + pad(m), y, m }); m++; if (m > 12) { m = 1; y++; } }
+  return out;
+}
+const idx = (ym) => { const [y, m] = ym.split('-').map(Number); return y * 12 + m; };
+const NOW = idx(TODAY.slice(0, 7));
+const booked = (ahead) => (ahead <= 0 ? 1 : Math.max(0.12, 1 - ahead * 0.085));
+
+const BASE = {};
+[2025, 2026, 2027].forEach((k) => monthsOf(k).forEach(({ ym, m }) => {
+  BASE[ym] = {};
+  Object.keys(LOGE).forEach((lg) => {
+    BASE[ym][lg] = {};
+    const total = Math.round(LOGE[lg].cap * SEASON[m - 1] * GROWTH[k] * (0.85 + rnd() * 0.25));
+    KEYS.forEach((c) => {
+      const share = MIX[c][lg === 'gite' ? 0 : 1] * (0.8 + rnd() * 0.4) * (c === 'direct' ? DIRECT_GROWTH[k] : 1);
+      const nights = Math.max(0, Math.round(total * share));
+      const price = LOGE[lg].price * (0.8 + SEASON[m - 1] * 0.4) * (1 - CH[c].rate);
+      BASE[ym][lg][c] = { nights, net: Math.round(nights * price) * 100 };
+    });
+  });
+}));
+
+let ADDED = [];
+const state = { phone: matchMedia('(max-width:700px)').matches ? '1' : '0', measure: 'nights', ex: CURRENT, lg: 'all', rankN: '2', sel: null };
+const lgs = () => (state.lg === 'all' ? Object.keys(LOGE) : [state.lg]);
+const ZERO = () => ({ nights: 0, net: 0, gross: 0, commission: 0 });
+const add = (a, c) => { if (c) { a.nights += c.nights; a.net += c.net; a.gross += c.gross; a.commission += c.commission; } return a; };
+const sum = (cells) => cells.reduce((a, c) => add(a, c), ZERO());
+function fill(o, c, nights, net) { o.nights += nights; o.net += net; const g = Math.round(net / (1 - CH[c].rate)); o.gross += g; o.commission += g - net; }
+
+// As read today: months ahead are only partly sold.
+function now(ym, c) {
+  if (idx(ym) < idx(COVERAGE) || !BASE[ym]) return null;
+  const o = ZERO(), f = booked(idx(ym) - NOW);
+  lgs().forEach((lg) => { const b = BASE[ym][lg][c]; fill(o, c, Math.round(b.nights * f), Math.round(b.net * f)); });
+  ADDED.forEach((a) => { if (a.ch !== c || !lgs().includes(a.lg)) return; const p = a.parts.find((x) => x.ym === ym); if (p) fill(o, c, p.nights, p.cents); });
+  return o;
+}
+// Same month one exercise earlier: final when the month is over, else as it stood one year ago.
+function before(ym, c) {
+  const [y, m] = ym.split('-').map(Number); const pym = (y - 1) + '-' + pad(m);
+  if (idx(pym) < idx(COVERAGE) || !BASE[pym]) return null;
+  const ahead = idx(ym) - NOW, o = ZERO();
+  lgs().forEach((lg) => { const b = BASE[pym][lg][c]; const f = ahead <= 0 ? 1 : booked(ahead) * 0.94; fill(o, c, Math.round(b.nights * f), Math.round(b.net * f)); });
+  return o;
+}
+function exercise(k) {
+  const months = monthsOf(k).map((mo) => {
+    const cells = {}, prev = {};
+    KEYS.forEach((c) => { cells[c] = now(mo.ym, c); prev[c] = before(mo.ym, c); });
+    const comparable = KEYS.some((c) => prev[c]);
+    return { ...mo, label: cap(MONTH_LONG[mo.m - 1]) + ' ' + mo.y, short: MONTH_SHORT[mo.m - 1], over: idx(mo.ym) < NOW, cells, prev, comparable,
+      total: sum(KEYS.map((c) => cells[c])), prevTotal: comparable ? sum(KEYS.map((c) => prev[c])) : null };
+  });
+  const tot = {}; KEYS.forEach((c) => { tot[c] = sum(months.map((mo) => mo.cells[c])); });
+  const comp = months.filter((mo) => mo.comparable);
+  return { k, months, tot, all: sum(KEYS.map((c) => tot[c])),
+    compNow: comp.length ? sum(comp.map((mo) => mo.total)) : null, compBefore: comp.length ? sum(comp.map((mo) => mo.prevTotal)) : null };
+}
+
+const nf = new Intl.NumberFormat('fr-FR');
+const eur0 = (c) => new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(c / 100);
+const eur = (c) => new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' }).format(c / 100);
+const v = (c) => (c ? c[state.measure] : 0);
+const fv = (c) => (!c ? '—' : state.measure === 'nights' ? nf.format(c.nights) : eur0(c.net));
+const nightsWord = (n) => nf.format(n) + ' nuit' + (n > 1 ? 's' : '');
+const pct1 = (x) => (x == null ? '—' : nf.format(Math.round(x * 1000) / 10) + ' %');
+function changeBadge(cur, prev, m) {
+  const k = m || state.measure;
+  if (!cur || !prev || !prev[k]) return '';
+  const ch = Math.round(((cur[k] - prev[k]) / Math.abs(prev[k])) * 1000) / 10;
+  const t = Math.abs(ch) < 1 ? 'stable' : ch > 0 ? 'up' : 'down';
+  return '<span class="badge ' + t + '">' + (t === 'up' ? '↑ +' : t === 'down' ? '↓ ' : '→ ') + nf.format(ch) + ' %</span>';
+}
+function pointsBadge(a, b) {
+  if (a == null || b == null || Number.isNaN(a) || Number.isNaN(b)) return '<span class="muted">—</span>';
+  const p = Math.round((a - b) * 10) / 10; const t = Math.abs(p) < 0.5 ? 'stable' : p > 0 ? 'up' : 'down';
+  return '<span class="badge ' + t + '">' + (p > 0 ? '+' : '') + nf.format(p) + ' pt</span>';
+}
+function shares(vals) {
+  const t = vals.reduce((a, b) => a + b, 0);
+  if (t <= 0 || vals.some((x) => x < 0)) return vals.map(() => null);
+  const raw = vals.map((x) => (x * 100) / t), fl = raw.map(Math.floor);
+  const miss = 100 - fl.reduce((a, b) => a + b, 0);
+  raw.map((r, i) => [r - fl[i], i]).sort((a, b) => b[0] - a[0] || a[1] - b[1]).slice(0, miss).forEach(([, i]) => { fl[i]++; });
+  return fl;
+}
+const orderOf = (E) => KEYS.filter((c) => v(E.tot[c]) > 0).sort((a, b) => v(E.tot[b]) - v(E.tot[a]));
+
+function renderRanking() {
+  const avail = EXERCISES.filter((k) => k <= state.ex);
+  const n = state.rankN === 'all' ? avail.length : Math.min(+state.rankN, avail.length);
+  const list = avail.map(exercise);
+  const sh = list.map((E) => { const s = shares(KEYS.map((c) => v(E.tot[c]))); const o = {}; KEYS.forEach((c, i) => { o[c] = s[i]; }); return o; });
+  let h = '';
+  list.slice(0, n).forEach((E, i) => {
+    const prevS = sh[i + 1];
+    const vs = E.compBefore ? changeBadge(E.compNow, E.compBefore) + ' <span class="muted" style="font-size:12px">vs ' + exLabel(E.k - 1) + (E.k === CURRENT ? ' à la même date' : '') + '</span>' : '<span class="muted" style="font-size:12px">pas d\'an dernier</span>';
+    h += '<div class="year"><div class="yhead"><h3>' + exLong(E.k) + (E.k === CURRENT ? ' · en cours' : '') + '</h3><span class="tot"><b>' + (state.measure === 'nights' ? nightsWord(E.all.nights) : eur0(E.all.net)) + '</b>' + vs + '</span></div>';
+    h += '<div class="rrow rhead"><span></span><span>Plateforme</span><span class="num">' + (state.measure === 'nights' ? 'Nuits' : 'Net') + '</span><span>Part</span><span class="num">' + (prevS ? 'vs ' + exLabel(E.k - 1) : '') + '</span></div>';
+    orderOf(E).forEach((c, r) => {
+      h += '<div class="rrow"><span class="rank">' + (r + 1) + '</span><span class="name"><span class="dot" style="background:' + CH[c].color + '"></span>' + CH[c].label + '</span>' +
+        '<span class="num">' + fv(E.tot[c]) + '</span>' +
+        '<span class="share"><span class="track" aria-hidden="true"><span style="width:' + sh[i][c] + '%;background:' + CH[c].color + '"></span></span><b>' + sh[i][c] + ' %</b></span>' +
+        '<span class="num delta">' + (prevS ? pointsBadge(sh[i][c], prevS[c]) : '') + '</span></div>';
+    });
+    h += '</div>';
+  });
+  $('rank').innerHTML = h;
+  requestAnimationFrame(() => renderYearChart(list.slice(0, n).reverse()));
+  $('rankNote').textContent = (state.measure === 'nights' ? 'Nuits vendues' : 'Montant net, hors taxe de séjour') + ' sur l\'exercice entier ; parts arrondies pour faire 100 %, écart de part en points.' + (avail.slice(0, n).includes(CURRENT) ? ' L\'exercice en cours ne compte que ce qui est déjà vendu (hachuré : pas encore passé) ; sa variation se lit face à l\'an dernier à la même date.' : '');
+}
+
+function renderYearChart(list) {
+  const svg = $('yearChart'); const W = svg.clientWidth || 600, H = svg.clientHeight || 170;
+  const L = state.phone === '1' ? 36 : 48, R = 6, T = 8, B = 22;
+  const max = axisMax(Math.max(1, ...list.map((E) => v(E.all))));
+  const step = (W - L - R) / list.length, bw = Math.min(64, step * 0.5), y = (x) => T + (H - T - B) * (1 - x / max);
+  const tick = (x) => (state.measure === 'nights' ? nf.format(x) : nf.format(Math.round(x / 100000)) + ' k€');
+  const order = orderOf(list[list.length - 1]);
+  let s = '<defs><pattern id="yhatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="5" stroke="#fff" stroke-width="2.2"/></pattern></defs>';
+  for (let i = 0; i <= 2; i++) { const yy = y((max / 2) * i); s += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + yy + '" y2="' + yy + '" stroke="#EFEBE3"/><text x="' + (L - 6) + '" y="' + (yy + 4) + '" font-size="11" fill="#6E6A5E" text-anchor="end">' + tick((max / 2) * i) + '</text>'; }
+  list.forEach((E, i) => {
+    const cx = L + step * i + step / 2; let acc = 0;
+    order.forEach((c) => {
+      const sold = E.months.filter((mo) => mo.over).reduce((a, mo) => a + v(mo.cells[c]), 0), all = v(E.tot[c]);
+      [[sold, false], [all - sold, true]].forEach(([x, ahead]) => { if (x <= 0) return; const y1 = y(acc + x), hh = y(acc) - y1; s += '<rect x="' + (cx - bw / 2) + '" y="' + y1 + '" width="' + bw + '" height="' + hh + '" fill="' + CH[c].color + '"/>'; if (ahead) s += '<rect x="' + (cx - bw / 2) + '" y="' + y1 + '" width="' + bw + '" height="' + hh + '" fill="url(#yhatch)"/>'; acc += x; });
+    });
+    s += '<text x="' + cx + '" y="' + (H - 5) + '" font-size="11" fill="#6E6A5E" text-anchor="middle">' + exLabel(E.k) + (E.k === CURRENT ? ' (en cours)' : '') + '</text>';
+  });
+  svg.innerHTML = s;
+  svg.setAttribute('aria-label', 'Cumul par plateforme de chaque exercice affiché, ' + (state.measure === 'nights' ? 'en nuits' : 'en montant net') + '. Les chiffres sont dans le classement ci-dessous.');
+}
+const axisMax = (x) => { if (x <= 0) return 1; const p = Math.pow(10, Math.floor(Math.log10(x))); const n = x / p; return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * p; };
+function renderChart(E) {
+  const svg = $('chart'); const W = svg.clientWidth || 600, H = svg.clientHeight || 240;
+  const phone = state.phone === '1', L = phone ? 36 : 48, R = 6, T = 8, B = 24;
+  const order = orderOf(E);
+  const max = axisMax(Math.max(1, ...E.months.map((mo) => Math.max(v(mo.total), mo.prevTotal ? v(mo.prevTotal) : 0))));
+  const step = (W - L - R) / 12, bw = Math.min(30, step * 0.62), y = (x) => T + (H - T - B) * (1 - x / max);
+  const tick = (x) => (state.measure === 'nights' ? nf.format(x) : nf.format(Math.round(x / 100000)) + ' k€');
+  let s = '<defs><pattern id="hatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="5" stroke="#fff" stroke-width="2.2"/></pattern></defs>';
+  for (let i = 0; i <= 4; i++) { const yy = y((max / 4) * i); s += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + yy + '" y2="' + yy + '" stroke="#EFEBE3"/>'; if (i % 2 === 0) s += '<text x="' + (L - 6) + '" y="' + (yy + 4) + '" font-size="11" fill="#6E6A5E" text-anchor="end">' + tick((max / 4) * i) + '</text>'; }
+  const pts = [];
+  E.months.forEach((mo, i) => {
+    const cx = L + step * i + step / 2; let acc = 0;
+    order.forEach((c) => { const x = v(mo.cells[c]); if (x <= 0) return; const y1 = y(acc + x), hh = y(acc) - y1; s += '<rect x="' + (cx - bw / 2) + '" y="' + y1 + '" width="' + bw + '" height="' + hh + '" fill="' + CH[c].color + '"/>'; if (!mo.over) s += '<rect x="' + (cx - bw / 2) + '" y="' + y1 + '" width="' + bw + '" height="' + hh + '" fill="url(#hatch)"/>'; acc += x; });
+    pts.push(mo.prevTotal ? [cx, y(v(mo.prevTotal))] : null);
+    if (!phone || i % 3 === 0) s += '<text x="' + cx + '" y="' + (H - 6) + '" font-size="11" fill="#6E6A5E" text-anchor="middle">' + mo.short + '</text>';
+  });
+  let d = ''; pts.forEach((p, i) => { if (p) d += (pts[i - 1] ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1); });
+  if (d) s += '<path d="' + d + '" fill="none" stroke="#8E8470" stroke-width="2" stroke-dasharray="5 4"/>';
+  svg.innerHTML = s;
+  svg.setAttribute('aria-label', (state.measure === 'nights' ? 'Nuits' : 'Montant net') + ' par mois et par plateforme, ' + exLong(E.k) + ', avec ' + exLong(E.k - 1) + ' en pointillé. Les chiffres sont dans le tableau « Détail par mois ».');
+  $('legend').innerHTML = order.map((c) => '<span><i style="background:' + CH[c].color + '"></i>' + CH[c].label + '</span>').join('') +
+    (E.compBefore ? '<span><i class="dash"></i>' + exLong(E.k - 1) + '</span>' : '') + (E.months.some((mo) => !mo.over) ? '<span><i class="hatch"></i>Déjà vendu, à venir</span>' : '');
+  $('chartNotice').innerHTML = E.compBefore ? '' : '<div class="notice">Historique depuis octobre 2024 : pas encore d\'an dernier à comparer.</div>';
+}
+
+function detailHtml(mo, c) {
+  const cell = mo.cells[c], prev = mo.prev[c];
+  const shareN = (x, T) => (x && T && T.nights ? x.nights / T.nights : null);
+  const shareM = (x, T) => (x && T && T.net ? x.net / T.net : null);
+  const rate = (x) => (x && x.gross ? x.commission / x.gross : null);
+  const x100 = (x) => (x == null ? null : x * 100);
+  let h = '<h3>' + CH[c].label + ' · ' + mo.label.toLowerCase() + '</h3><div class="dl">';
+  h += state.measure === 'nights'
+    ? '<span class="k">Montant net</span><span class="num">' + (cell ? eur(cell.net) : '—') + '</span><span></span>'
+    : '<span class="k">Nuits</span><span class="num">' + (cell ? nf.format(cell.nights) : '—') + '</span><span></span>';
+  h += '<span class="k">Brut payé par le voyageur</span><span class="num">' + (cell ? eur(cell.gross) : '—') + '</span><span></span>';
+  h += '<span class="k">Commission</span><span class="num">' + (cell ? eur(cell.commission) : '—') + '</span><span class="num muted">' + pct1(rate(cell)) + '</span>';
+  if (cell && cell.nights) h += '<span class="k">Net par nuit</span><span class="num">' + eur(Math.round(cell.net / cell.nights)) + '</span><span></span>';
+  h += '</div>';
+  const ref = MONTH_LONG[mo.m - 1] + ' ' + (mo.y - 1);
+  if (!prev) return h + '<div class="note">Pas de ' + ref + ' à comparer.</div>';
+  h += '<div class="dsec">Face à ' + ref + (mo.over ? '' : ', à la même date') + '</div><div class="dl">';
+  h += '<span class="k">Nuits</span><span class="num">' + nf.format(prev.nights) + '</span><span class="num">' + (changeBadge(cell, prev, 'nights') || '—') + '</span>';
+  h += '<span class="k">Montant net</span><span class="num">' + eur(prev.net) + '</span><span class="num">' + (changeBadge(cell, prev, 'net') || '—') + '</span>';
+  h += '<span class="k">Part du mois en nuits</span><span class="num">' + pct1(shareN(prev, mo.prevTotal)) + '</span><span class="num">' + pointsBadge(x100(shareN(cell, mo.total)), x100(shareN(prev, mo.prevTotal))) + '</span>';
+  h += '<span class="k">Part du mois en montant</span><span class="num">' + pct1(shareM(prev, mo.prevTotal)) + '</span><span class="num">' + pointsBadge(x100(shareM(cell, mo.total)), x100(shareM(prev, mo.prevTotal))) + '</span>';
+  h += '<span class="k">Taux de commission</span><span class="num">' + pct1(rate(prev)) + '</span><span class="num">' + pointsBadge(x100(rate(cell)), x100(rate(prev))) + '</span>';
+  return h + '</div>';
+}
+function renderTable(E) {
+  const order = orderOf(E);
+  if (E.all.nights === 0) { $('table').innerHTML = '<div class="empty">Aucune nuit vendue sur l\'exercice.</div>'; $('detailDesk').innerHTML = ''; $('tableNote').textContent = ''; return; }
+  const share = (mo, c) => { const t = v(mo.total); return mo.cells[c] && t > 0 ? Math.round((v(mo.cells[c]) / t) * 100) + ' %' : '—'; };
+  const btn = (mo, c, inCard) => {
+    const id = mo.ym + '|' + c, open = state.sel === id, val = fv(mo.cells[c]), sh = share(mo, c);
+    return '<button type="button" class="cellbtn" data-sel="' + id + '" aria-expanded="' + open + '" aria-label="' + CH[c].label + ', ' + mo.label + ' : ' + val + ', ' + sh + ' du mois. Détail">' +
+      (inCard ? '<span style="display:flex;align-items:center"><span class="dot" style="background:' + CH[c].color + '"></span>' + CH[c].label + '</span><span class="num">' + val + '<small>' + sh + '</small></span>' : val + '<small>' + sh + '</small>') + '</button>';
+  };
+  if (state.phone === '1') {
+    $('table').innerHTML = E.months.map((mo) => '<div class="mcard"><header><span>' + mo.label + (mo.over ? '' : '<span class="soon">à venir</span>') + '</span><span class="num">' + fv(mo.total) + ' ' + (mo.comparable ? changeBadge(mo.total, mo.prevTotal) : '') + '</span></header>' +
+      order.map((c) => btn(mo, c, true) + (state.sel === mo.ym + '|' + c ? '<div class="detail">' + detailHtml(mo, c) + '</div>' : '')).join('') + '</div>').join('');
+    $('detailDesk').innerHTML = '';
+  } else {
+    $('table').innerHTML = '<div class="tablewrap"><table><thead><tr><th scope="col">Mois</th>' + order.map((c) => '<th scope="col"><span class="dot" style="background:' + CH[c].color + '"></span>' + CH[c].label + '</th>').join('') +
+      '<th scope="col">Total</th><th scope="col">' + exLabel(E.k - 1) + '</th><th scope="col">Écart</th></tr></thead><tbody>' +
+      E.months.map((mo) => '<tr><td>' + mo.label + (mo.over ? '' : '<span class="soon">à venir</span>') + '</td>' + order.map((c) => '<td>' + btn(mo, c) + '</td>').join('') +
+        '<td class="tot">' + fv(mo.total) + '</td><td class="muted">' + (mo.prevTotal ? fv(mo.prevTotal) : '—') + '</td><td>' + ((mo.comparable && changeBadge(mo.total, mo.prevTotal)) || '—') + '</td></tr>').join('') + '</tbody></table></div>';
+    const sel = state.sel && state.sel.split('|'), mo = sel && E.months.find((x) => x.ym === sel[0]);
+    $('detailDesk').innerHTML = mo ? '<div class="detail">' + detailHtml(mo, sel[1]) + '</div>' : '';
+  }
+  document.querySelectorAll('[data-sel]').forEach((b) => b.addEventListener('click', () => {
+    state.sel = state.sel === b.dataset.sel ? null : b.dataset.sel; renderTable(E);
+    const again = document.querySelector('[data-sel="' + b.dataset.sel + '"]'); if (again) again.focus();
+  }));
+  $('tableNote').textContent = 'Sous chaque valeur, la part de la plateforme dans le mois. Nuits comptées dans le mois où elles sont dormies ; montant net hors taxe de séjour, réparti au prorata des nuits ; mois à venir comparés à l\'an dernier à la même date. Touchez une case pour son détail.';
+}
+
+function render() {
+  document.querySelectorAll('.seg button').forEach((b) => b.setAttribute('aria-pressed', String(state[b.dataset.k] === b.dataset.v)));
+  $('stage').classList.toggle('phone', state.phone === '1');
+  $('ex').innerHTML = EXERCISES.map((k) => '<option value="' + k + '"' + (k === state.ex ? ' selected' : '') + '>' + exLong(k) + (k === CURRENT ? ' (en cours)' : '') + '</option>').join('');
+  const E = exercise(state.ex);
+  renderRanking();
+  requestAnimationFrame(() => renderChart(E));
+  renderTable(E);
+}
+document.querySelectorAll('.seg button').forEach((b) => b.addEventListener('click', () => { state[b.dataset.k] = b.dataset.v; render(); }));
+$('ex').addEventListener('change', (e) => { state.ex = +e.target.value; state.sel = null; render(); });
+$('lg').addEventListener('change', (e) => { state.lg = e.target.value; render(); });
+
+$('sPf').innerHTML = KEYS.map((c) => '<option value="' + c + '">' + CH[c].label + '</option>').join('');
+function splitStay(from, to, cents) {
+  const days = []; for (let t = Date.parse(from + 'T00:00:00Z'); t < Date.parse(to + 'T00:00:00Z'); t += 86400000) days.push(new Date(t).toISOString().slice(0, 7));
+  const parts = []; days.forEach((ym) => { const p = parts.find((x) => x.ym === ym); if (p) p.nights++; else parts.push({ ym, nights: 1 }); });
+  let given = 0; parts.forEach((p) => { p.cents = Math.floor((cents * p.nights) / days.length); given += p.cents; });
+  parts.reduce((a, p) => (p.nights > a.nights ? p : a), parts[0]).cents += cents - given;
+  return parts;
+}
+$('sim').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const from = $('sFrom').value, to = $('sTo').value, raw = $('sAmt').value.trim().replace(/\s/g, '').replace(',', '.');
+  let msg = '', field = null;
+  if (!from || !to) { msg = 'Deux dates à choisir.'; field = !from ? 'sFrom' : 'sTo'; }
+  else if (to <= from) { msg = 'La date de départ doit suivre la date d\'arrivée.'; field = 'sTo'; }
+  else if ((Date.parse(to) - Date.parse(from)) / 86400000 > 60) { msg = 'Séjour trop long pour cet essai : 60 nuits au plus.'; field = 'sTo'; }
+  else if (!/^\d+(\.\d{1,2})?$/.test(raw)) { msg = 'Un montant en euros, au centime près (ex. 1000 ou 412,50).'; field = 'sAmt'; }
+  ['sFrom', 'sTo', 'sAmt'].forEach((id) => $(id).setAttribute('aria-invalid', String(id === field)));
+  $('sErr').textContent = msg;
+  if (msg) { $('sSplit').innerHTML = ''; return; }
+  const parts = splitStay(from, to, Math.round(Number(raw) * 100));
+  ADDED.push({ ch: $('sPf').value, lg: state.lg === 'all' ? 'gite' : state.lg, parts });
+  const inEx = monthsOf(state.ex).map((m) => m.ym);
+  $('sSplit').innerHTML = 'Réparti :<ul>' + parts.map((p) => { const [y, m] = p.ym.split('-').map(Number); return '<li>' + cap(MONTH_LONG[m - 1]) + ' ' + y + ' : ' + nightsWord(p.nights) + ' · ' + eur(p.cents) + (inEx.includes(p.ym) ? '' : ' — hors de l\'exercice affiché') + '</li>'; }).join('') + '</ul>';
+  render();
+});
+$('sReset').addEventListener('click', () => { ADDED = []; $('sErr').textContent = ''; $('sSplit').innerHTML = ''; ['sFrom', 'sTo', 'sAmt'].forEach((id) => $(id).setAttribute('aria-invalid', 'false')); render(); });
+let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(render, 120); });
+render();
+</script>
+</body>
+</html>

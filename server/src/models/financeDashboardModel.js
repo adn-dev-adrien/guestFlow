@@ -975,5 +975,6 @@ defaultModel.buildModel = (database) => createDashboardModel(database, financeMo
 defaultModel.bestMonthOf = bestMonthOf;
 defaultModel.withServedExercise = withServedExercise;
 defaultModel.isPlatformStay = isPlatformStay;
+defaultModel.commissionOf = commissionOf;
 
 module.exports = defaultModel;
