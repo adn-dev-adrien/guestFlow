@@ -98,7 +98,9 @@ guest was quoted holds for as long as the quote is valid.
    `propertyId + startDate + endDate` triple — `/reservations/new`, `/reservations/new?startDate=…`
    (Dashboard, Calendar « + »), `/reservations/new?mode=devis` — through one shared code path, not three.
 3. Changing the Logement select keeps its current behaviour: lines reset, the new property's context loads,
-   its option defaults re-apply.
+   its option defaults re-apply. Its default check-in / check-out times replace the stay's times when those
+   are still the previous property's defaults; a time the operator chose stays (fix 2026-12-12: « Nouveau
+   devis » opens on the first property, so a devis for another one kept the first one's arrival time).
 4. Per-property option defaults (bed linen…) are visible on the fiche from the start of a new devis, exactly
    as on a new reservation. (The server already re-merges them at save; the fiche stops lying about it.)
 5. **The welcome pack applies to a blank new devis** exactly as it does to a blank new reservation:
@@ -379,11 +381,13 @@ supprimer, Enregistrer/Annuler). This spec only adds the `subtitle` chip — no 
       Paris (30/10 23:30 UTC), a devis valid until 30/10 reads expired and extendable on the fiche and the
       list, « prolonger » accepts it, and a save re-issues its window from 31/10
 
-### Client tests (`cd client && npx vitest run`) — **17 added, suite green at 912**
+### Client tests (`cd client && npx vitest run`) — **19 added**
 
 - [x] `utils/__tests__/bookingFormHydration.test.js` (13) — rule 12, the pure mappers
 - [x] `components/reservation/__tests__/ExtrasSection.devis-complement.test.jsx` (4) — rule 17, including
       the reservation counter-case (the platform default still applies there)
+- [x] `pages/__tests__/ReservationPage.property-switch-default-times.test.jsx` (2) — rule 3: a new devis
+      switched to another property takes its default times; a time the operator chose survives the switch
 
 ### E2E (`npm run test:e2e`)
 
