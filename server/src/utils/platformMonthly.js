@@ -332,6 +332,7 @@ function buildPlatformMonthly({ exercise, previousExercise, history, options, st
       key: ex.key,
       label: ex.label,
       current: Boolean(ex.isCurrent),
+      ahead: exerciseMonths(ex.from, ex.to).some((m) => !yoy.isMonthOver(m.month, today)),
       previousLabel: ex.previousLabel,
       total: { nights: all.nights, net: euros(all.net) },
       change: exerciseChange(ex),

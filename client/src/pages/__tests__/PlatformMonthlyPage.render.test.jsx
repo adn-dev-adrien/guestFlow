@@ -55,7 +55,7 @@ test('rule 16 — one group per exercise, newest first, the current one flagged 
   expect(text(now)).toContain('vs 2025-26 à la même date');
   const direct = within(now).getByTestId('ranking-row-2027-direct');
   expect(text(direct)).toContain('37 %');
-  expect(text(direct)).toContain('+6,0 pt');
+  expect(text(direct)).toContain('+6 pt');
   expect(text(screen.getByTestId('ranking-row-2027-platform:airbnb'))).toContain('63 %');
   const before = screen.getByTestId('ranking-group-2026');
   expect(text(before)).toContain("pas d'an dernier");
@@ -120,7 +120,7 @@ test('rule 19 — a cell opens its detail under the table, one at a time, marked
   fireEvent.click(direct);
   expect(direct).toHaveAttribute('aria-expanded', 'true');
   const detail = screen.getByTestId('cell-detail');
-  expect(text(detail)).toContain('Airbnb · octobre 2026');
+  expect(text(detail)).toContain('Airbnb · Octobre 2026');
   expect(text(detail)).toMatch(/Montant net.*430,00\s€/);
   expect(text(detail)).toMatch(/Brut payé par le voyageur.*500,00\s€/);
   expect(text(detail)).toMatch(/Commission.*70,00\s€/);
@@ -131,7 +131,7 @@ test('rule 19 — a cell opens its detail under the table, one at a time, marked
   fireEvent.click(screen.getByTestId('cell-2026-10-direct'));
   expect(screen.getAllByTestId('cell-detail')).toHaveLength(1);
   expect(direct).toHaveAttribute('aria-expanded', 'false');
-  expect(text(screen.getByTestId('cell-detail'))).toContain('Direct · octobre 2026');
+  expect(text(screen.getByTestId('cell-detail'))).toContain('Direct · Octobre 2026');
   fireEvent.click(screen.getByTestId('cell-2026-10-direct'));
   expect(screen.queryByTestId('cell-detail')).toBeNull();
 });
@@ -173,7 +173,7 @@ test('rule 19 — on a phone the table is one card per month and the detail open
   renderAt();
   const card = await screen.findByTestId('month-card-2026-10');
   expect(screen.queryByRole('table')).toBeNull();
-  expect(text(card)).toContain('octobre 2026');
+  expect(text(card)).toContain('Octobre 2026');
   fireEvent.click(within(card).getByTestId('cell-2026-10-platform:airbnb'));
   expect(within(card).getByTestId('cell-detail')).toBeInTheDocument();
   expect(screen.getAllByTestId('cell-detail')).toHaveLength(1);

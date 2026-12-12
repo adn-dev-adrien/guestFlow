@@ -14,6 +14,7 @@
  *   measure:  'nights' | 'net'
  *   shown:    '1' | '2' | 'all'                 the switch's value
  *   onShown:  (value) => void
+ *   loading?: boolean                       the panels' figures are being reloaded: a skeleton stands in
  */
 import React from 'react';
 import { Box, Typography, useMediaQuery } from '@mui/material';
@@ -22,6 +23,7 @@ import {
   BarChart, Bar, XAxis, YAxis, ResponsiveContainer, CartesianGrid, Rectangle,
 } from 'recharts';
 import Panel from './Panel';
+import LoadingState from './LoadingState';
 import SegmentedSelect from './SegmentedSelect';
 import YearOverYearBadge from './YearOverYearBadge';
 import { HatchDefs, Legend, hatchSwatch } from './PlatformMonthlyChart';
@@ -48,7 +50,7 @@ function YearView({ ranking, measure }) {
   const subject = measure === 'net' ? 'en montant net' : 'en nuits';
   return (
     <Box sx={{ mb: 1.5 }}>
-      <Legend items={[...series.map((s) => [{ bgcolor: s.color }, s.label]), ...(hasAhead ? [[hatchSwatch, T.alreadySold]] : [])]} />
+      {hasAhead && <Legend items={[[hatchSwatch, T.alreadySold]]} />}
       <Box
         role="img"
         aria-label={`Cumul par plateforme de chaque exercice affiché, ${subject}. Les chiffres sont dans le classement ci-dessous.`}
@@ -78,8 +80,11 @@ function YearView({ ranking, measure }) {
   );
 }
 
+const ROW_COLUMNS = { xs: '24px minmax(0, 1fr) auto auto', sm: '24px minmax(0, 1.2fr) 110px minmax(0, 1.6fr) 110px' };
+
 function Group({ group, measure }) {
   const rows = group.rows[measure];
+  const compared = rows.some((r) => r.shareChange != null);
   const vs = group.change
     ? (
       <>
@@ -89,7 +94,7 @@ function Group({ group, measure }) {
         </Typography>
       </>
     )
-    : <Typography component="span" variant="caption" color="text.secondary">{T.noLastYear}</Typography>;
+    : <Typography component="span" variant="caption" color="text.secondary">{group.changeNote}</Typography>;
   return (
     <Box component="section" aria-label={longExercise(group.label)} data-testid={`ranking-group-${group.key}`} sx={{ mt: 2 }}>
       <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', gap: 1, mb: 0.5 }}>
@@ -100,6 +105,19 @@ function Group({ group, measure }) {
           <Typography component="b" sx={{ fontVariantNumeric: 'tabular-nums' }}>{formatMeasure(measure, group.total[measure], { withUnit: true })}</Typography>
           <Box component="span">{vs}</Box>
         </Box>
+      </Box>
+      <Box
+        aria-hidden="true"
+        sx={{
+          display: { xs: 'none', sm: 'grid' }, gridTemplateColumns: ROW_COLUMNS, gap: 1.5, py: 0.5,
+          fontSize: 11, fontWeight: 600, letterSpacing: '.04em', textTransform: 'uppercase', color: 'text.secondary',
+        }}
+      >
+        <span />
+        <span>{T.platform}</span>
+        <Box component="span" sx={{ textAlign: 'right' }}>{measure === 'net' ? T.netShort : T.nights}</Box>
+        <span>{T.share}</span>
+        <Box component="span" sx={{ textAlign: 'right' }}>{compared ? `vs ${shortExercise(group.previousLabel)}` : ''}</Box>
       </Box>
       <Box component="ol" sx={{ listStyle: 'none', m: 0, p: 0 }}>
         {rows.map((r) => (
@@ -115,8 +133,8 @@ function Group({ group, measure }) {
               py: 0.5,
               borderTop: 1,
               borderColor: 'divider',
-              gridTemplateColumns: { xs: '24px minmax(0, 1fr) auto', sm: '24px minmax(0, 1.2fr) 110px minmax(0, 1.6fr) 110px' },
-              gridTemplateAreas: { xs: '"rank name total" ". share change"', sm: 'none' },
+              gridTemplateColumns: ROW_COLUMNS,
+              gridTemplateAreas: { xs: '"rank name total change" ". share share share"', sm: 'none' },
             }}
           >
             <Typography component="span" color="text.secondary" sx={{ gridArea: { xs: 'rank', sm: 'auto' } }}>{r.rank}</Typography>
@@ -136,7 +154,7 @@ function Group({ group, measure }) {
               </Typography>
             </Box>
             <Box component="span" sx={{ textAlign: 'right', gridArea: { xs: 'change', sm: 'auto' } }}>
-              {r.shareChange == null ? null : <YearOverYearBadge change={r.shareChange} unit="points" showEmpty />}
+              {r.shareChange == null ? null : <YearOverYearBadge change={r.shareChange} unit="points" showEmpty whole />}
             </Box>
           </Box>
         ))}
@@ -145,17 +163,21 @@ function Group({ group, measure }) {
   );
 }
 
-export default function PlatformRanking({ ranking, measure, shown, onShown }) {
+export default function PlatformRanking({ ranking, measure, shown, onShown, loading = false }) {
   return (
     <Panel
       label={T.rankingPanel}
       action={<SegmentedSelect label={T.rankShownLabel} options={RANK_SHOWN} value={shown} onChange={onShown} />}
     >
-      <YearView ranking={ranking} measure={measure} />
-      {ranking.exercises.map((g) => <Group key={g.key} group={g} measure={measure} />)}
+      {loading ? <LoadingState variant="skeleton" rows={4} /> : (
+        <>
+          <YearView ranking={ranking} measure={measure} />
+          {ranking.exercises.map((g) => <Group key={g.key} group={g} measure={measure} />)}
+        </>
+      )}
       <Typography variant="caption" component="p" color="text.secondary" sx={{ mt: 1.5, mb: 0 }}>
         {measure === 'net' ? 'Montant net, hors taxe de séjour' : 'Nuits vendues'} sur l'exercice entier ; parts arrondies pour faire 100 %, écart de part en points.
-        {ranking.exercises.some((g) => g.current) && ` ${T.currentCaption}`}
+        {ranking.exercises.some((g) => g.ahead) && ` ${T.currentCaption}`}
       </Typography>
     </Panel>
   );

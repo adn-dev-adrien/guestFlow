@@ -56,7 +56,7 @@ the nights sold and the amount earned by each platform in each month, next to th
    of 0 night (same-day, should not exist) gives its whole amount to its arrival month and 0 night.
 5. **Net, gross, commission.** Net = « total de séjour » (`finance-overview-rework.md` §3.1: TTC, net
    of the platform commission, caisse interne excluded). Commission = the dashboard's `commissionOf`.
-   Gross = net + commission. All three are spread by rule 4. **Tourist tax excluded** (Q5, 2026-12-12):
+   Gross = net + commission. Net and commission are spread by rule 4 in cents and each month part's gross is the sum of its two parts, so a month's gross is always its net plus its commission to the cent. **Tourist tax excluded** (Q5, 2026-12-12):
    a stay's net and gross lose the tourist tax actually inside its total (`stayTouristTaxInTotal`, the
    basket's rule of `stay-profile.md` rule 22), so a platform that collects the tax itself (Airbnb) and
    one that does not are compared on the same footing.
@@ -110,12 +110,22 @@ the nights sold and the amount earned by each platform in each month, next to th
       points against the previous exercise's final shares (« +7 pt »; none for the oldest exercise);
     - a switch « 1 exercice · 2 · Tous » (default 2): the selected exercise, then the ones before it,
       down to the earliest exercise holding a stay, newest first;
-    - caption: the measure, « parts arrondies pour faire 100 % », and, when the current exercise is
-      shown, that it counts only what is already sold.
+    - caption: the measure, « parts arrondies pour faire 100 % », and, when a shown exercise has months not
+      yet over, that it counts only what is already sold;
+    - a header row under each group's title: « Plateforme · Nuits|Net · Part · vs <exercice précédent> » (the
+      last only when a row carries a change of share), hidden on a phone;
+    - the change of share is in whole points (« +7 pt ») since the shares are whole percents;
+    - a group with no change in its header says why, from the server: « pas de mois comparable » when the
+      previous exercise exists in the data but no month compares, « pas d'an dernier » only when there is no
+      previous exercise in the data;
+    - sub-precision (negative total): a channel whose exercise total in the measure is negative (a refund)
+      has no share (« — »); the shares are computed over the other channels of the group and still add up
+      to exactly 100.
 16b. **Year view** (Adrien, 2026-12-12): at the top of the ranking panel, a small chart with **one
     stacked column per exercise shown** (oldest left), each segment a channel's cumulative total over
-    the exercise in the measure, in the ranking's order; the current exercise's part from months not
-    yet over is hatched. Axis only, no figure on it (the groups below carry them, rule 14); it follows
+    the exercise in the measure, stacked in the monthly chart's order (the selected exercise's ranking); the part
+    from months not yet over is hatched, whichever exercise it belongs to. Its legend only carries the hatch
+    item (« Déjà vendu, à venir ») when hatching is present: the channels' colours are the monthly chart's legend. Axis only, no figure on it (the groups below carry them, rule 14); it follows
     the « 1 exercice · 2 · Tous » switch.
 17. **Chart « Par mois »** (Q1, 2026-12-12): stacked columns, one segment per channel in the ranking's
     order, the months not yet over hatched (« Déjà vendu, à venir »), the previous exercise's monthly
@@ -124,13 +134,18 @@ the nights sold and the amount earned by each platform in each month, next to th
 18. **Table « Détail par mois »** (Q2, Q7, 2026-12-12): months as rows × channels as columns (ranking's
     order); each cell shows the value in the measure and, under it, the channel's **share of the
     month** (whole percent); then the month's total, the previous exercise's same month (rule 10) and
-    the change. A month not yet over carries « à venir ». No total row.
+    the change. A month not yet over carries « à venir ». No total row. Month labels leave the server
+    capitalised (« Octobre 2026 »). A cell whose value is 0 reads « — » with no share line; on a phone a
+    month's card lists only the channels with a value that month, or « Aucune nuit » / « Aucun montant » (by
+    measure) when it has none.
 19. **Detail of a cell** (tap or click, one open at a time, the cell marked open; on desktop under the
     table, on a phone inside the month's card under the tapped line). It shows only what the cell does
     not: the other measure, the gross paid by the guest, the commission and its rate, the net per
     night; then « Face à <mois N-1> » (« , à la même date » for a month not yet over): nights, net,
     share of the month in nights and in net, commission rate — each with its change (percent for
-    figures, points for shares and rate). « Pas de <mois N-1> à comparer. » when not comparable.
+    figures, points for shares and rate). « Pas de <mois N-1> à comparer. » when not comparable. The open
+    cell carries `aria-controls` = the detail's id; the focus moves to the detail's heading when it opens, and
+    Escape (or the cell again) closes it, Escape returning the focus to the cell.
 20. **Empty exercise** → `EmptyState` « Aucune nuit vendue sur l'exercice. », the selectors stay.
 
 **Edge cases:**
@@ -195,7 +210,7 @@ the nights sold and the amount earned by each platform in each month, next to th
   "comparable": true, "notice": null, "empty": false,
   "channels": [{ "key": "airbnb", "label": "Airbnb", "color": "#…" }],
   "months": [{
-    "month": "2025-10", "label": "octobre 2025", "short": "oct.", "comparable": true, "over": true,
+    "month": "2025-10", "label": "Octobre 2025", "short": "oct.", "comparable": true, "over": true,
     "cells": { "airbnb": { "nights": 12, "net": 1043.50, "gross": 1210.00, "commission": 166.50,
                             "previous": { "nights": 9, "net": 820.00, "gross": 950.00, "commission": 130.00 },
                             "change": { "nights": { "change": 33.3, "trend": "up" }, "net": { "change": 27.3, "trend": "up" } } } },
@@ -218,13 +233,13 @@ the nights sold and the amount earned by each platform in each month, next to th
 client relies on):
 - channel keys are the « Canaux » tile's (`direct`, `platform:airbnb`), not bare slugs;
 - the payload also carries `propertyId` and `properties` (the logement selector), and each month carries
-  `previousLabel` (« octobre 2025 »), `asOf` (read as it stood a year ago) and `over`;
+  `previousLabel` (« octobre 2025 », lowercase: it sits inside a sentence), `asOf` (read as it stood a year ago) and `over`;
 - a cell carries `commissionRate`, `netPerNight`, `share`, `previous` (same figures plus its `share`) and
   `change`: `{ nights, net }` as `{ previous, change, trend }` and `points: { shareNights, shareNet,
   commissionRate }`; a month's `total` has the same shape without `share`; `totals` is keyed by channel and
   `all`;
 - `ranking` is `{ series, exercises, yearView }`: `series` the channels of the ranking with their colour;
-  `exercises[]` one group per exercise shown, newest first — `{ key, label, current, previousLabel, total:
+  `exercises[]` one group per exercise shown, newest first — `{ key, label, current, ahead (a month of it is not yet over), changeNote (why `change` is null), previousLabel, total:
   { nights, net }, change: { nights, net, asOf } | null, rows: { nights: [...], net: [...] } }`, each row
   `{ key, label, color, rank, nights, net, share, shareChange }` already ranked for its measure (the client
   never sorts); `yearView[]` one column per exercise, oldest first, `segments[channelKey][measure] =
@@ -252,7 +267,8 @@ Order of the page: page bar → « Classement par exercice » (year view, then t
 - `PageActionBar` title « Plateformes par mois », no Save / Cancel (read-only page). Exercise, logement and
   the « Nuits · Montant » switch sit in a toolbar right under the bar (the bar's centre slot is hidden on a
   phone), like « Profil des séjours ».
-- Loading: skeletons per panel; load error: `ErrorAlert` with retry, selectors kept.
+- Loading: a skeleton per panel (also on every reload — exercise, logement, ranking range — never the previous figures); load error: `ErrorAlert` with retry under the toolbar, which is kept (Exercice, Logement, Nuits · Montant) from the last answer.
+- Ranking row on xs: line 1 = rank, platform, total, change of share; line 2 = share bar and percent.
 
 ## 7. Test plan
 
@@ -261,9 +277,11 @@ Order of the page: page bar → « Classement par exercice » (year view, then t
 - [x] `tests/platformMonthly.comparison.unit.test.js` (6) — rules 8–12 (coverage, as-of-a-year-ago, null vs 0, notice)
 - [x] `tests/platformMonthly.ranking.unit.test.js` (9) — rules 16, 16b, 18–19 (shares to 100, change in points, group change « à la même date », exercises back to the earliest, current exercise flag, year view, cell share and detail figures, one colour per channel)
 - [x] `tests/platformMonthly.route.unit.test.js` (5) — rule 1 refusals, rule 2 exclusions, rule 13 admin only, rule 20 empty exercise
+- [x] `tests/platformMonthly.precision.unit.test.js` (9) — rule 4 gross to the cent, rule 3 exercise boundary, rule 2 bath sessions, rule 16 negative share and group header note, rule 16b hatch on any exercise, rule 18 labels, rule 10 tracking start
 
 ### Client tests
 - [x] `pages/__tests__/PlatformMonthlyPage.render.test.jsx` (12) — rules 1, 12, 14–20: measure switch, ranking groups and switch, year view, chart, table, cell detail, empty, error, xs cards
+- [x] `pages/__tests__/PlatformMonthlyPage.precision.test.jsx` (9) — §6 toolbar kept on error and skeleton on reload, rule 16 header row / whole points / group note / xs layout, rule 16b legend and caption, rules 18–19 empty cells, phone cards, detail focus
 - [x] `constants/__tests__/financeMenu.platform-monthly.test.js` (1) — rule 13; `__tests__/api.platform-monthly.test.js` (1) — query parameters
 
 ### Manual UI verification

@@ -90,6 +90,10 @@ test('specs/accounting/platform-monthly-nights-and-revenue.md rule 16b — the y
   const column = data.ranking.yearView.find((c) => c.key === THIS_YEAR + 1);
   const seg = column.segments['platform:airbnb'];
   assert.deepEqual([seg.nights.done, seg.nights.pending, seg.net.done, seg.net.pending], [0, 2, 0, 100]);
+  // The caption « ne compte que ce qui est déjà vendu » follows the months not over, not the current flag.
+  assert.equal(group(data, THIS_YEAR + 1).ahead, true);
+  assert.equal(group(data, THIS_YEAR + 1).current, false);
+  assert.equal(group(setup().read(), Y).ahead, false);
 });
 
 test('specs/accounting/platform-monthly-nights-and-revenue.md rule 18 — month labels leave the server capitalised', () => {
