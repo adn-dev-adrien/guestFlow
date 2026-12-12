@@ -193,7 +193,7 @@ export default function PlatformMonthlyTable({ channels, months, measure, previo
               <Typography component="h4" variant="subsectionHeader">{m.label}{soon(m)}</Typography>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, ...NUM_SX }}>
                 <b>{formatMeasure(measure, m.total[measure])}</b>
-                <Delta change={m.comparable ? changeOf(m.total, measure) : null} />
+                {m.comparable && changeOf(m.total, measure) != null && <Delta change={changeOf(m.total, measure)} />}
               </Box>
             </Box>
             {channels.filter((ch) => m.cells[ch.key][measure] !== 0).map((ch) => (
