@@ -6,6 +6,7 @@
  */
 
 const registry = require('../plugins/sdk/registry');
+const { PROPERTY_ORDER_SQL } = require('../utils/propertyOrder');
 
 const MODULES = Object.freeze(['gate', 'wifi', 'shop', 'bath', 'soliomap', 'places', 'comeToEstate', 'booklet', 'orders', 'contacts', 'home']);
 const NOT_TILES = ['orders', 'comeToEstate'];
@@ -23,7 +24,7 @@ function createLodgingSubject({ db }) {
     icon: 'home',
     group: 'places',
     order: 10,
-    instances: () => db().prepare('SELECT id, name FROM properties ORDER BY name').all().map((p) => ({ id: String(p.id), name: p.name })),
+    instances: () => db().prepare(`SELECT id, name FROM properties ${PROPERTY_ORDER_SQL}`).all().map((p) => ({ id: String(p.id), name: p.name })),
     facts: () => ({ gateAccess: registry.isLive('gate-access') }),
     card: {
       kind: 'stay',

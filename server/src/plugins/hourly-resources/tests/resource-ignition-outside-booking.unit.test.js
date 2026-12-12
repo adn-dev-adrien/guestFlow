@@ -24,7 +24,7 @@ function makeDb({ withBookings = true, heatUpMinutes = 360, heatRetentionMinutes
     CREATE TABLE reservations (id INTEGER PRIMARY KEY, kind TEXT DEFAULT 'reservation', clientId INTEGER, propertyId INTEGER, icalOriginalSummary TEXT);
     CREATE TABLE clients (id INTEGER PRIMARY KEY, firstName TEXT, lastName TEXT);
     INSERT INTO clients (id, firstName, lastName) VALUES (2, 'Alice', 'Martin');
-    CREATE TABLE properties (id INTEGER PRIMARY KEY, name TEXT);
+    CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT);
   `);
   if (withBookings) {
     db.exec(`CREATE TABLE resource_bookings (id INTEGER PRIMARY KEY AUTOINCREMENT, resourceId INTEGER NOT NULL, reservationId INTEGER,

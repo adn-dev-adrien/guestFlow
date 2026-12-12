@@ -8,7 +8,7 @@ const { applyHygiene, FK_INDEXES, UNIQUE_INDEXES } = require('../utils/dbHygiene
 // Mirrors the columns/types from server/src/database.js so unique constraints
 // + drop column behave identically against an in-memory DB.
 const DDL = `
-  CREATE TABLE properties (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT);
+  CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT);
   CREATE TABLE clients (id INTEGER PRIMARY KEY AUTOINCREMENT);
   CREATE TABLE options (id INTEGER PRIMARY KEY AUTOINCREMENT);
 
@@ -206,7 +206,7 @@ test('applyHygiene: when propertyId is FK-defined (real schema), drop is refused
   // emit a noise log on every boot.
   const db = new Database(':memory:');
   db.exec(`
-    CREATE TABLE properties (id INTEGER PRIMARY KEY);
+    CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY);
     CREATE TABLE resources (
       id INTEGER PRIMARY KEY,
       name TEXT,

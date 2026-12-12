@@ -38,6 +38,7 @@ const {
   carriesMoney, historyBlocker, idsOfOwner, withConvertedDevis, bookingMoneyBlocker, PROPERTY_MONEY_MESSAGE,
   cautionBlocker, noResourceBookingSql,
 } = require('../utils/deletionGuard');
+const { PROPERTY_ORDER_SQL } = require('../utils/propertyOrder');
 
 // Multipart/FormData sends every field as a string, and "false"/"0" are truthy — so booleans must be
 // coerced explicitly to a 0/1 bit for INTEGER columns.
@@ -369,7 +370,7 @@ function createPropertiesModel(database) {
     findPricingRuleOverlap,
 
     list() {
-      return database.prepare('SELECT * FROM properties ORDER BY name').all();
+      return database.prepare(`SELECT * FROM properties ${PROPERTY_ORDER_SQL}`).all();
     },
 
     // specs/hosting/control-plane-plans-and-access.md rule 13 — the rental units the plan quota counts.
@@ -383,7 +384,7 @@ function createPropertiesModel(database) {
       if (!propertyCols.has('emailHook')) return [];
       return database.prepare(`
         SELECT id AS propertyId, name, COALESCE(emailHook, '') AS emailHook, COALESCE(emailHookEn, '') AS emailHookEn
-          FROM properties ORDER BY name COLLATE NOCASE
+          FROM properties ${PROPERTY_ORDER_SQL}
       `).all();
     },
 
@@ -596,8 +597,8 @@ function createPropertiesModel(database) {
     async create(body = {}, photoFile = null) {
       const photo = photoFile ? await saveOptimizedPhoto(photoFile) : '';
       const result = database.prepare(`
-        INSERT INTO properties (name, nameArticle, photo, maxGuests, maxBabies, basePriceIncludedGuests, extraGuestPrice, extraGuestPriceUnit, welcomePackCost, singleBeds, doubleBeds, depositPercent, depositDueDays, balanceDaysBefore, cancelAfterBalanceDueDays, defaultCheckIn, defaultCheckOut, latestCheckIn, cleaningHours, defaultCautionAmount, touristTaxPerDayPerPerson, touristTaxMode, touristTaxPercentage, touristTaxDepartmentPercentage, touristTaxFixedAmount, depositEnabled)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        INSERT INTO properties (name, nameArticle, photo, maxGuests, maxBabies, basePriceIncludedGuests, extraGuestPrice, extraGuestPriceUnit, welcomePackCost, singleBeds, doubleBeds, depositPercent, depositDueDays, balanceDaysBefore, cancelAfterBalanceDueDays, defaultCheckIn, defaultCheckOut, latestCheckIn, cleaningHours, defaultCautionAmount, touristTaxPerDayPerPerson, touristTaxMode, touristTaxPercentage, touristTaxDepartmentPercentage, touristTaxFixedAmount, depositEnabled, sortOrder)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, (SELECT COALESCE(MAX(sortOrder) + 1, 0) FROM properties))
       `).run(
         propertyName(body.name),
         normalizeNameArticle(sent(body, 'nameArticle') ? body.nameArticle : propertyArticle.derive(body.name).article),

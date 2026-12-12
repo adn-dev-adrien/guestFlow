@@ -76,7 +76,7 @@ function createLodgingsModel(db) {
     const rows = new Map(db.prepare('SELECT * FROM guest_app_lodgings').all().map((row) => [Number(row.propertyId), row]));
     const values = subjectValues.all(TYPE);
     const contacts = guestContactsOf(db);
-    return db.prepare('SELECT id, name FROM properties ORDER BY name').all()
+    return db.prepare('SELECT id, name FROM properties ORDER BY sortOrder, name COLLATE NOCASE, id').all()
       .map((property) => toLodging(property, rows.get(Number(property.id)) || null, values.get(String(property.id)) || {}, contacts));
   }
 

@@ -66,7 +66,7 @@ test('rule 50 — settingsSchema: a global commission rate below 100, no mode (i
 function engineDb() {
   const db = new Database(':memory:');
   db.exec(`
-    CREATE TABLE properties (id INTEGER PRIMARY KEY, name TEXT NOT NULL, depositPercent REAL DEFAULT 30, depositDaysBefore INTEGER DEFAULT 30,
+    CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT NOT NULL, depositPercent REAL DEFAULT 30, depositDaysBefore INTEGER DEFAULT 30,
       balanceDaysBefore INTEGER DEFAULT 7, defaultCheckIn TEXT DEFAULT '15:00', defaultCheckOut TEXT DEFAULT '10:00',
       touristTaxPerDayPerPerson REAL DEFAULT 1.20, touristTaxMode TEXT DEFAULT 'per_day_per_person', touristTaxPercentage REAL DEFAULT 0,
       touristTaxDepartmentPercentage REAL DEFAULT 0, touristTaxFixedAmount REAL DEFAULT 0, basePriceIncludedGuests INTEGER DEFAULT 0, extraGuestPrice REAL DEFAULT 0);

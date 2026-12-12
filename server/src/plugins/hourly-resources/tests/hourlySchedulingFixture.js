@@ -9,7 +9,7 @@ const resourceSchedulingModel = require('../schedulingModel');
 const { create: createReservationsModel } = require('../../../models/reservationsModel');
 
 const DDL = `
-  CREATE TABLE properties (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, defaultCautionAmount REAL DEFAULT 0);
+  CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, defaultCautionAmount REAL DEFAULT 0);
   CREATE TABLE clients (id INTEGER PRIMARY KEY AUTOINCREMENT, firstName TEXT, lastName TEXT);
   CREATE TABLE resources (
     id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, nameEn TEXT DEFAULT '', quantity INTEGER DEFAULT 1,

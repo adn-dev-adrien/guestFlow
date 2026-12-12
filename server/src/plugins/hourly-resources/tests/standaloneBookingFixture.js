@@ -9,7 +9,7 @@ const bookingsModel = require('../bookingsModel');
 const { farDay } = require('../../../tests/farYearFixture');
 
 const DDL = `
-  CREATE TABLE properties (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT);
+  CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT);
   CREATE TABLE clients (
     id INTEGER PRIMARY KEY AUTOINCREMENT, firstName TEXT, lastName TEXT, email TEXT, phone TEXT, address TEXT, streetNumber TEXT, street TEXT, postalCode TEXT, city TEXT
   );

@@ -14,6 +14,7 @@ const { templateAllowed, sectionOfStableKey, sectionOf, namesUsedBy, namesUsedOu
 const { unknownToken, structureError } = require('../utils/emailTemplateRenderer');
 const { pendingFactsOf } = require('../utils/propertyFacts');
 const { buildCgvUrl } = require('../utils/emailContextBuilder');
+const { PROPERTY_ORDER_SQL } = require('../utils/propertyOrder');
 
 const HORIZON_DAYS = 14;
 const TEXTS_PAGE = '/settings/emails/textes';
@@ -75,7 +76,7 @@ function buildController({ database, settingsModel }) {
       push({ id: 'company.sender', check: 'company', label: 'Nom d’expéditeur', target: { path: '/settings/emails' }, soon: anySoon });
     }
 
-    const properties = database.prepare('SELECT * FROM properties ORDER BY id').all();
+    const properties = database.prepare(`SELECT * FROM properties ${PROPERTY_ORDER_SQL}`).all();
     const facts = new Map(database.prepare('SELECT propertyId, address, accessFr, accessCodeEncrypted, wifiName FROM property_arrival_facts').all()
       .map((f) => [f.propertyId, f]));
     // The company's address stands in for a property's (rule 3, 2026-10-17).

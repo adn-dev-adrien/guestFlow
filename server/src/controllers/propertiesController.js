@@ -102,6 +102,10 @@ function saveEmailHooks(req, res) {
   return respond(res, model.saveEmailHooks(req.body && req.body.hooks));
 }
 
+function saveOrder(req, res) {
+  return respond(res, require('../utils/propertyOrder').saveOrder(db, req.body && req.body.ids));
+}
+
 function progressivePreview(req, res) {
   const refusal = progressivePreviewRefusal(req.body);
   if (refusal) return respond(res, refusal);
@@ -246,7 +250,7 @@ function setOptions(req, res) {
 }
 
 module.exports = {
-  list, getOne, limits, minNights, articleLabels, platformColors, emailHooks, saveEmailHooks, progressivePreview,
+  list, getOne, limits, minNights, articleLabels, platformColors, emailHooks, saveEmailHooks, saveOrder, progressivePreview,
   create, update, remove,
   addPricing, updatePricing, deletePricing, applyPricing, assignPricingDateRange, platformPrices,
   addDocument, deleteDocument, downloadDocument, setOptions,

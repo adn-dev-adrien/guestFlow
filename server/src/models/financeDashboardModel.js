@@ -38,6 +38,7 @@ const H = financeModel.helpers;
 
 // The settings' own wording for an exercise that does not exist, with the data checks' code (D-HC16).
 const UNKNOWN_EXERCISE = require('../utils/revenueGoals').MESSAGES.badExercise;
+const { PROPERTY_ORDER_SQL } = require('../utils/propertyOrder');
 
 /**
  * Rule 57 (V5-11) — the selector's options always hold the exercise the page serves, so the select never
@@ -98,7 +99,7 @@ function createDashboardModel(database, finance) {
     catch { return false; }
   };
 
-  const properties = () => database.prepare('SELECT id, name FROM properties ORDER BY id').all()
+  const properties = () => database.prepare(`SELECT id, name FROM properties ${PROPERTY_ORDER_SQL}`).all()
     // One colour slot per logement, in id order, so a logement keeps its colour on every chart; the
     // colour itself is a theme token (rule 45).
     .map((p, i) => ({ id: p.id, name: p.name, colorIndex: i }));

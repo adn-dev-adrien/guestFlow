@@ -21,7 +21,7 @@ const FICHE = {
 function days() {
   const db = new Database(':memory:');
   db.exec(`CREATE TABLE clients (id INTEGER PRIMARY KEY, firstName TEXT, lastName TEXT);
-    CREATE TABLE properties (id INTEGER PRIMARY KEY, name TEXT);
+    CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT);
     CREATE TABLE reservations (id INTEGER PRIMARY KEY, kind TEXT NOT NULL DEFAULT 'reservation', propertyId INTEGER, clientId INTEGER, startDate TEXT, endDate TEXT, checkInTime TEXT, checkOutTime TEXT);`);
   db.prepare("INSERT INTO clients VALUES (1, 'Jean', 'Dupont')").run();
   db.prepare("INSERT INTO properties VALUES (1, 'Gite')").run();

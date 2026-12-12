@@ -51,7 +51,7 @@ test('without property defaults the app-wide 15:00 / 10:00 still apply', () => {
 test('the model hands the properties default times to the computation', () => {
   const db = new Database(':memory:');
   db.exec(`
-    CREATE TABLE properties (id INTEGER PRIMARY KEY, cleaningHours REAL, defaultCheckIn TEXT, defaultCheckOut TEXT);
+    CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, cleaningHours REAL, defaultCheckIn TEXT, defaultCheckOut TEXT);
     CREATE TABLE clients (id INTEGER PRIMARY KEY, firstName TEXT, lastName TEXT);
     CREATE TABLE reservations (id INTEGER PRIMARY KEY, kind TEXT, propertyId INTEGER, clientId INTEGER, startDate TEXT, endDate TEXT,
       checkInTime TEXT, checkOutTime TEXT, icalOriginalSummary TEXT);

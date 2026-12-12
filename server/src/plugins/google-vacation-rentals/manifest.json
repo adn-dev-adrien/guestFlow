@@ -1,7 +1,7 @@
 {
   "id": "google-vacation-rentals",
   "name": "Google Vacation Rentals",
-  "version": "1.0.8",
+  "version": "1.0.9",
   "description": "Envoie à Google les prix du site et les disponibilités de chaque logement.",
   "icon": "travel-explore",
   "surfaces": [
@@ -49,6 +49,10 @@
     "1.0.8": [
       "Aucun changement visible : GuestFlow sait désormais qu'une part d'un paiement peut avoir été reçue d'avance (un bon cadeau), ce que ce module lit sans le compter à part.",
       "Compatible avec GuestFlow 4 (SDK 2.33)."
+    ],
+    "1.0.9": [
+      "Les logements sont envoyés dans l’ordre choisi dans la page « Logements » de GuestFlow.",
+      "Demande le SDK 2.33.0 de GuestFlow."
     ]
   }
 }

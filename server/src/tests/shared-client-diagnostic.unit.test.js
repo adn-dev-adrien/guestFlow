@@ -13,7 +13,7 @@ const { findOverwrittenClients, formatReport } = require('../../scripts/diagnose
 function fixtureDb(file = ':memory:') {
   const db = new Database(file);
   db.exec(`
-    CREATE TABLE properties (id INTEGER PRIMARY KEY, name TEXT);
+    CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT);
     CREATE TABLE clients (id INTEGER PRIMARY KEY, firstName TEXT, lastName TEXT, email TEXT, phone TEXT);
     CREATE TABLE reservations (id INTEGER PRIMARY KEY, kind TEXT DEFAULT 'reservation', propertyId INTEGER, clientId INTEGER,
       startDate TEXT, endDate TEXT, platform TEXT, sourceType TEXT, reservationNumber TEXT, platformGrossAmount REAL);

@@ -10,7 +10,7 @@ const { TABLE_SQL } = require('../intakesModel');
 function build(rows) {
   const db = new Database(':memory:');
   db.exec(TABLE_SQL);
-  db.exec(`CREATE TABLE properties (id INTEGER PRIMARY KEY, name TEXT);
+  db.exec(`CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT);
     CREATE TABLE ical_sources (id INTEGER PRIMARY KEY, platformKey TEXT, isActive INTEGER);
     CREATE TABLE reservations (id INTEGER PRIMARY KEY, propertyId INTEGER, kind TEXT, startDate TEXT, endDate TEXT, platform TEXT,
       sourceType TEXT, sourcePlatformKey TEXT, sourceIcalSourceId INTEGER, platformGrossAmount REAL);

@@ -22,7 +22,7 @@ function seed() {
   const db = new Database(':memory:');
   db.exec(`
     CREATE TABLE clients (id INTEGER PRIMARY KEY, firstName TEXT, lastName TEXT);
-    CREATE TABLE properties (id INTEGER PRIMARY KEY, name TEXT);
+    CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT);
     CREATE TABLE resources (id INTEGER PRIMARY KEY, name TEXT, showsPlanningCard INTEGER DEFAULT 0);
     CREATE TABLE reservations (id INTEGER PRIMARY KEY, kind TEXT, clientId INTEGER, propertyId INTEGER, startDate TEXT, endDate TEXT);
     CREATE TABLE reservation_resources (id INTEGER PRIMARY KEY, reservationId INTEGER, resourceId INTEGER, sessions TEXT);

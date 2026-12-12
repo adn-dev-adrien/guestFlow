@@ -13,7 +13,7 @@ const { displayCountOf } = require('../../../utils/typedCounts');
 function seededDb(start, end) {
   const db = new Database(':memory:');
   db.exec(`
-    CREATE TABLE properties (id INTEGER PRIMARY KEY, name TEXT);
+    CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT);
     CREATE TABLE clients (id INTEGER PRIMARY KEY, firstName TEXT, lastName TEXT);
     CREATE TABLE reservations (id INTEGER PRIMARY KEY, propertyId INTEGER, clientId INTEGER, kind TEXT, startDate TEXT, endDate TEXT,
       checkInTime TEXT, checkOutTime TEXT, adults INTEGER, children INTEGER, teens INTEGER, babies INTEGER,

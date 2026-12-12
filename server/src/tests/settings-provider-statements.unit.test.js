@@ -9,7 +9,7 @@ const catalogueProvider = require('../models/ports/catalogueProvider');
 function counted() {
   const db = new Database(':memory:');
   db.exec(`
-    CREATE TABLE properties (id INTEGER PRIMARY KEY, maxGuests INTEGER);
+    CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, maxGuests INTEGER);
     CREATE TABLE options (id INTEGER PRIMARY KEY, title TEXT, price REAL);
     CREATE TABLE property_options (optionId INTEGER, propertyId INTEGER);
     CREATE TABLE resources (id INTEGER PRIMARY KEY, name TEXT, price REAL);
@@ -56,7 +56,7 @@ test('rule 48 — a statement the schema cannot prepare is not kept: the layer s
   const scope = { propertyId: 1, articleRef: { kind: 'option', id: 1 } };
   assert.equal(provider.for('articles', scope).price, 7);
   db.exec('CREATE TABLE property_option_prices (optionId INTEGER, propertyId INTEGER, price REAL, freeUnits REAL); INSERT INTO property_option_prices VALUES (1, 1, 3, 2);');
-  db.exec('CREATE TABLE properties (id INTEGER PRIMARY KEY, maxGuests INTEGER); INSERT INTO properties VALUES (1, 5);');
+  db.exec('CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, maxGuests INTEGER); INSERT INTO properties VALUES (1, 5);');
   const after = provider.for('articles', scope);
   assert.deepEqual([after.price, after.freeUnits, after.maxGuests], [3, 2, 5]);
 });

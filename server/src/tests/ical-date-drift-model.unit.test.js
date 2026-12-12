@@ -12,7 +12,7 @@ const inDays = (days) => addDaysToIsoDate(todayIso(), days);
 // Locks the contract of the iCal date-drift approval model (specs/platforms/ical-sync-override-locked-dates.md §3, §4, §5).
 
 const DDL = `
-  CREATE TABLE properties (id INTEGER PRIMARY KEY, name TEXT);
+  CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT);
   CREATE TABLE clients (id INTEGER PRIMARY KEY AUTOINCREMENT, firstName TEXT, lastName TEXT);
   CREATE TABLE reservations (
     id INTEGER PRIMARY KEY AUTOINCREMENT, propertyId INTEGER, clientId INTEGER,

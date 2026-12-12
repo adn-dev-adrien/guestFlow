@@ -20,6 +20,7 @@ const textTranslator = require('../utils/textTranslator');
 const { SECTIONS } = require('../utils/templateTokens');
 const { isOptionalText } = require('../utils/bodyText');
 const { displayNameOf } = require('../utils/emailTimeline');
+const { PROPERTY_ORDER_SQL } = require('../utils/propertyOrder');
 
 const publicItem = ({ allowed, ...item }) => item;
 
@@ -27,7 +28,7 @@ function buildController({ database, translator = textTranslator }) {
   const model = () => emailTextsModel.buildModel(database);
 
   function list(req, res) {
-    const properties = database.prepare('SELECT id, name FROM properties ORDER BY id').all();
+    const properties = database.prepare(`SELECT id, name FROM properties ${PROPERTY_ORDER_SQL}`).all();
     const requested = Number(req.query && req.query.propertyId);
     const propertyId = (properties.find((p) => p.id === requested) || properties[0] || {}).id || null;
     const items = model().list({ propertyId });

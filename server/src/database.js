@@ -3350,6 +3350,18 @@ if (process.env.SKIP_MIGRATIONS !== 'true') {
   }
 }
 
+// ---------- PROPERTY DISPLAY ORDER (specs/settings/property-display-order.md) ----------
+// The column is added once; the ranks are seeded from the alphabetical order the lists had, so nothing moves on install.
+{
+  const propCols = db.prepare('PRAGMA table_info(properties)').all().map((c) => c.name);
+  if (!propCols.includes('sortOrder')) {
+    db.transaction(() => {
+      db.exec('ALTER TABLE properties ADD COLUMN sortOrder INTEGER NOT NULL DEFAULT 0');
+      require('./utils/propertyOrder').seedFromAlphabeticalOrder(db);
+    })();
+  }
+}
+
 // ---------- DB HYGIENE — Bloc 0 ----------
 // See specs/tech/db-hygiene-quick-wins.md and utils/dbHygiene.js for the contract.
 require('./utils/dbHygiene').applyHygiene(db);
