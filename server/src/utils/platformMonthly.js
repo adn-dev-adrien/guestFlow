@@ -14,7 +14,12 @@ const { KNOWN_PLATFORM_COLORS } = require('../constants/platformColors');
 
 const FALLBACK_COLORS = ['#0E7C86', '#7A5C99', '#B5651D', '#4A6FA5', '#8C8C3A', '#B0487A'];
 const round1 = (n) => Math.round(n * 10) / 10;
+const NO_LAST_YEAR = "pas d'an dernier";
+const NO_COMPARABLE_MONTH = 'pas de mois comparable';
 const AMOUNTS = ['net', 'gross', 'commission'];
+// Rule 4 spreads these two in cents; the gross of a month part is their sum, so it never drifts by a cent.
+const SPREAD = ['net', 'commission'];
+const capitalised = (text) => text.charAt(0).toUpperCase() + text.slice(1);
 
 const zero = () => ({ nights: 0, net: 0, gross: 0, commission: 0 });
 function addTo(target, cell) {
@@ -37,7 +42,7 @@ function spreadStay(stay, seen = null) {
   const end = String(stay.endDate).slice(0, 10);
   const net = toCents(stay.net);
   const commission = toCents(stay.commission);
-  const totals = { net, gross: net + commission, commission };
+  const totals = { net, commission };
   const weights = new Map();
   const counted = new Map();
   for (const night of nightsOf(start, end)) {
@@ -50,7 +55,7 @@ function spreadStay(stay, seen = null) {
     }
   }
   const nights = Array.from(weights.values()).reduce((n, v) => n + v, 0);
-  if (nights === 0) return [{ month: start.slice(0, 7), nights: 0, ...totals }];
+  if (nights === 0) return [{ month: start.slice(0, 7), nights: 0, ...totals, gross: net + commission }];
   let main = null;
   weights.forEach((count, month) => { if (main == null || count > weights.get(main)) main = month; });
   const out = [];
@@ -58,10 +63,11 @@ function spreadStay(stay, seen = null) {
   weights.forEach((count, month) => {
     if (month === main) return;
     const part = { month, nights: counted.get(month) || 0 };
-    AMOUNTS.forEach((k) => { part[k] = Math.round((totals[k] * count) / nights); rest[k] -= part[k]; });
+    SPREAD.forEach((k) => { part[k] = Math.round((totals[k] * count) / nights); rest[k] -= part[k]; });
+    part.gross = part.net + part.commission;
     out.push(part);
   });
-  out.push({ month: main, nights: counted.get(main) || 0, ...rest });
+  out.push({ month: main, nights: counted.get(main) || 0, ...rest, gross: rest.net + rest.commission });
   return out;
 }
 
@@ -233,7 +239,7 @@ function buildPlatformMonthly({ exercise, previousExercise, history, options, st
     });
     return {
       month: m.month,
-      label: m.label,
+      label: capitalised(m.label),
       short: m.short,
       previousLabel: previousMonths[i].label,
       comparable: Boolean(reading),
@@ -283,9 +289,11 @@ function buildPlatformMonthly({ exercise, previousExercise, history, options, st
       Array.from(totalsOfEx.entries()).filter(([, cell]) => touched(cell)).map(([k, cell]) => ({ key: k, label: labels.get(k), cell })),
       measure,
     );
-    const values = entries.map((e) => (measure === 'nights' ? e.cell.nights : e.cell.net));
-    const shares = percentShares(values);
-    return entries.map((e, i) => ({ ...e, share: shares[i] }));
+    const valueOf = (e) => (measure === 'nights' ? e.cell.nights : e.cell.net);
+    // Rule 16 — a negative total (a refund) has no share; the others still add up to 100.
+    const sharing = entries.filter((e) => valueOf(e) >= 0);
+    const shares = new Map(sharing.map((e, i) => [e.key, percentShares(sharing.map(valueOf))[i]]));
+    return entries.map((e) => ({ ...e, share: shares.has(e.key) ? shares.get(e.key) : null }));
   };
   const exerciseChange = (ex) => {
     let any = false;
@@ -316,7 +324,7 @@ function buildPlatformMonthly({ exercise, previousExercise, history, options, st
         nights: e.cell.nights,
         net: euros(e.cell.net),
         share: e.share,
-        shareChange: before && e.share != null && before.every((b) => b.share != null) ? e.share - (beforeShare.get(e.key) || 0) : null,
+        shareChange: before && e.share != null && !(beforeShare.has(e.key) && beforeShare.get(e.key) == null) ? e.share - (beforeShare.get(e.key) || 0) : null,
       }));
     });
     const all = sumCells(Array.from(totalsByExercise.get(ex.key).values()));
@@ -327,17 +335,16 @@ function buildPlatformMonthly({ exercise, previousExercise, history, options, st
       previousLabel: ex.previousLabel,
       total: { nights: all.nights, net: euros(all.net) },
       change: exerciseChange(ex),
+      changeNote: ex.key > earliestKey ? NO_COMPARABLE_MONTH : NO_LAST_YEAR,
       rows,
     };
   });
   const yearView = [...shownHistory].reverse().map((ex) => {
     const totalsOfEx = totalsByExercise.get(ex.key);
     const pending = {};
-    if (ex.isCurrent) {
-      exerciseMonths(ex.from, ex.to).filter((m) => !yoy.isMonthOver(m.month, today)).forEach((m) => {
-        seriesKeys.forEach((k) => { pending[k] = addTo(pending[k] || zero(), cellOf(ledger, m.month, k)); });
-      });
-    }
+    exerciseMonths(ex.from, ex.to).filter((m) => !yoy.isMonthOver(m.month, today)).forEach((m) => {
+      seriesKeys.forEach((k) => { pending[k] = addTo(pending[k] || zero(), cellOf(ledger, m.month, k)); });
+    });
     const segments = {};
     seriesKeys.forEach((k) => {
       const total = totalsOfEx.get(k) || zero();

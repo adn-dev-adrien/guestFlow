@@ -59,7 +59,8 @@ function createModel(finance, dashboard, database) {
     if (!options.some((o) => o.key === exercise.key)) options.push({ key: exercise.key, label: exercise.label, isCurrent: Boolean(exercise.isCurrent) });
 
     const cover = dashboard.coverage(propertyId);
-    const paceStart = dashboard.trackingStart(propertyId);
+    // The tracking start from the creation days alone: no second pricing pass over every stay.
+    const paceStart = finance.getPaceStart({ propertyId });
     const knownAt = yoy.lastYearSnapshotKnown(today, paceStart) ? yoy.shiftYear(today, -1) : null;
     const built = buildPlatformMonthly({
       exercise,

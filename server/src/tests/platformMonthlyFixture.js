@@ -7,8 +7,8 @@ const platformMonthlyModel = require('../models/platformMonthlyModel');
 
 const Y = THIS_YEAR - 1;
 
-function setup({ imported = true } = {}) {
-  const env = freshDb();
+function setup({ imported = true, closingMonth = 12 } = {}) {
+  const env = freshDb({ closingMonth });
   env.model = platformMonthlyModel.buildModel(env.db);
   // The initial import, long before: its creation day is the tracking start's reference.
   if (imported) insert(env.db, { platform: 'Booking', startDate: `${Y - 2}-01-10`, endDate: `${Y - 2}-01-12`, createdAt: `${Y - 2}-01-02 10:00:00`, balanceAmount: 100 });
