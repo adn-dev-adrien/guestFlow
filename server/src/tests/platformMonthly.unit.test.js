@@ -35,9 +35,11 @@ test('specs/accounting/platform-monthly-nights-and-revenue.md rule 3 — a night
 });
 
 test('specs/accounting/platform-monthly-nights-and-revenue.md rule 4 — the rounding remainder goes to the month with most nights, the months add up to the stay', () => {
+  // date-literal-ok: pure spreading of a fixed stay, nothing is compared with today
   const parts = spreadStay(stay({ startDate: '2026-01-30', endDate: '2026-02-02', net: 100 }));
   assert.deepEqual(parts.map((p) => [p.month, p.nights, p.net]), [['2026-02', 1, 3333], ['2026-01', 2, 6667]]);
   assert.equal(sum(parts, 'net'), 10000);
+  // date-literal-ok: pure spreading of a fixed stay, nothing is compared with today
   const odd = spreadStay(stay({ startDate: '2026-01-31', endDate: '2026-02-02', net: 100.01, commission: 0.01 }));
   // Tie on nights: the earlier month takes the remainder.
   assert.deepEqual(odd.map((p) => [p.month, p.net]), [['2026-02', 5001], ['2026-01', 5000]]);
@@ -47,7 +49,9 @@ test('specs/accounting/platform-monthly-nights-and-revenue.md rule 4 — the rou
 });
 
 test('specs/accounting/platform-monthly-nights-and-revenue.md rule 4 — a stay of 0 night gives its whole amount to its arrival month, a negative total is spread like any other', () => {
+  // date-literal-ok: pure spreading of a fixed stay, nothing is compared with today
   assert.deepEqual(spreadStay(stay({ startDate: '2026-03-31', endDate: '2026-03-31', net: 80 })).map((p) => [p.month, p.nights, p.net]), [['2026-03', 0, 8000]]);
+  // date-literal-ok: pure spreading of a fixed stay, nothing is compared with today
   const refunded = spreadStay(stay({ startDate: '2026-01-30', endDate: '2026-02-02', net: -100 }));
   assert.equal(sum(refunded, 'net'), -10000);
   assert.equal(sum(refunded, 'nights'), 3);
