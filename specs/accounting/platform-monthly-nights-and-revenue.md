@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved |
+| **Status** | Implemented |
 | **Branch** | `feature/platform-monthly-nights-and-revenue` |
 | **Created** | 2026-12-12 |
 | **Author** | Adrien |
@@ -162,12 +162,14 @@ the nights sold and the amount earned by each platform in each month, next to th
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `pages/` | `PlatformMonthlyPage.jsx` | C | Selectors, measure switch, chart panel, table panel, URL state |
-| `components/` | `PlatformMonthlyChart.jsx` | C | Stacked monthly columns per channel + previous exercise line (Recharts) |
+| `pages/` | `PlatformMonthlyPage.jsx` | C | Selectors, measure switch, ranking / chart / table panels, URL state (`exercice`, `logement`) |
+| `components/` | `PlatformMonthlyChart.jsx` | C | Stacked monthly columns per channel + previous exercise line (Recharts); also exports the legend and hatch helpers the ranking's year view reuses |
 | `components/` | `PlatformMonthlyTable.jsx` | C | Months × channels table (`TableCard` from md), month cards on xs, cell detail |
 | `components/` | `PlatformRanking.jsx` | C | Ranking panel: year view chart (rule 16b), exercise groups with share bars, « 1 exercice · 2 · Tous » switch |
 | `constants/` | `financeMenu.js` | T | Menu entry (rule 13) |
 | `constants/` | `platformMonthly.js` | C | Path and French strings |
+| `constants/` | `roles.js` | T | `ROUTE_ROLES['/finance/plateformes']` = admin |
+| `utils/` | `platformMonthlyFormat.js` | C | Display formatting only (measure values, whole-percent share, axis ticks, short exercise label) |
 | `api.js` | `api.js` | T | `getPlatformsMonthly({ exercice, logement })` |
 | `App.jsx` | `App.jsx` | T | Route |
 
@@ -175,7 +177,7 @@ the nights sold and the amount earned by each platform in each month, next to th
 
 | Category | Components | Notes |
 |---|---|---|
-| **Consumed (existing generic)** | `PageActionBar`, `PeriodSelector` (exercise), `Panel`, `TableCard`, `ResponsiveTable`, `YearOverYearBadge`, `NoComparisonNotice`, `EmptyState`, `LoadingState`, `ErrorAlert`, `PlatformChip`, `ChartDataTable` | Same look as « Profil des séjours ». |
+| **Consumed (existing generic)** | `PageActionBar`, `SegmentedSelect`, `Panel`, `TableCard`, `ResponsiveTable`, `YearOverYearBadge`, `NoComparisonNotice`, `EmptyState`, `LoadingState`, `ErrorAlert`, `PlatformChip`, `ChartDataTable` | Same look as « Profil des séjours ». |
 | **Created (new generic)** | — | |
 | **Specific (kept feature-local)** | `PlatformMonthlyChart`, `PlatformMonthlyTable`, `PlatformRanking` | Their shape (stacked channels + N-1 line, months × channels matrix) exists nowhere else. |
 
@@ -210,7 +212,23 @@ the nights sold and the amount earned by each platform in each month, next to th
 }
 ```
 
-`&rang=1|2|all` sets how many exercises the ranking carries. Each cell also carries its `share`
+`&rang=1|2|all` sets how many exercises the ranking carries (default `2`; anything else is refused with `Classement inconnu.`, 400).
+
+**As built** (the sketch above is indicative; the payload the code serves differs on these points, which the
+client relies on):
+- channel keys are the « Canaux » tile's (`direct`, `platform:airbnb`), not bare slugs;
+- the payload also carries `propertyId` and `properties` (the logement selector), and each month carries
+  `previousLabel` (« octobre 2025 »), `asOf` (read as it stood a year ago) and `over`;
+- a cell carries `commissionRate`, `netPerNight`, `share`, `previous` (same figures plus its `share`) and
+  `change`: `{ nights, net }` as `{ previous, change, trend }` and `points: { shareNights, shareNet,
+  commissionRate }`; a month's `total` has the same shape without `share`; `totals` is keyed by channel and
+  `all`;
+- `ranking` is `{ series, exercises, yearView }`: `series` the channels of the ranking with their colour;
+  `exercises[]` one group per exercise shown, newest first — `{ key, label, current, previousLabel, total:
+  { nights, net }, change: { nights, net, asOf } | null, rows: { nights: [...], net: [...] } }`, each row
+  `{ key, label, color, rank, nights, net, share, shareChange }` already ranked for its measure (the client
+  never sorts); `yearView[]` one column per exercise, oldest first, `segments[channelKey][measure] =
+  { done, pending }`. Each cell also carries its `share`
 (`{ nights, net }` of the month, one decimal) and `commissionRate`, previous exercise included, so the
 client never divides.
 
@@ -231,20 +249,22 @@ Order of the page: page bar → « Classement par exercice » (year view, then t
   change / share bar + %); chart 200 px high, month labels every 3 months; the table becomes one card
   per month (header: month, total, change; one 44 px line per channel: value + share; the detail opens
   inside the card).
-- `PageActionBar` title « Plateformes par mois », no Save / Cancel (read-only page); exercise, logement
-  and the « Nuits · Montant » switch in the bar's centre slot, like « Profil des séjours ».
+- `PageActionBar` title « Plateformes par mois », no Save / Cancel (read-only page). Exercise, logement and
+  the « Nuits · Montant » switch sit in a toolbar right under the bar (the bar's centre slot is hidden on a
+  phone), like « Profil des séjours ».
 - Loading: skeletons per panel; load error: `ErrorAlert` with retry, selectors kept.
 
 ## 7. Test plan
 
 ### Server unit tests
-- [ ] `tests/platformMonthly.unit.test.js` — rules 3–4 (straddling stay, remainder in cents, 0-night stay), 6 (direct grouping, ranking), 7 (totals exact)
-- [ ] `tests/platformMonthly.comparison.unit.test.js` — rules 8–12 (coverage, as-of-a-year-ago, null vs 0, notice)
-- [ ] `tests/platformMonthly.ranking.unit.test.js` — rules 16, 18–19 (shares to 100, change in points, group change « à la même date », exercises back to the earliest, current exercise flag, cell share and detail figures, tourist tax excluded)
-- [ ] `tests/platformMonthly.route.unit.test.js` — rule 1 refusals, rule 2 exclusions, admin only
+- [x] `tests/platformMonthly.unit.test.js` (8) — rules 3–7 (straddling stay, remainder in cents, 0-night stay, tourist tax, direct grouping, ranking, totals exact)
+- [x] `tests/platformMonthly.comparison.unit.test.js` (6) — rules 8–12 (coverage, as-of-a-year-ago, null vs 0, notice)
+- [x] `tests/platformMonthly.ranking.unit.test.js` (9) — rules 16, 16b, 18–19 (shares to 100, change in points, group change « à la même date », exercises back to the earliest, current exercise flag, year view, cell share and detail figures, one colour per channel)
+- [x] `tests/platformMonthly.route.unit.test.js` (5) — rule 1 refusals, rule 2 exclusions, rule 13 admin only, rule 20 empty exercise
 
 ### Client tests
-- [ ] `__tests__/PlatformMonthlyPage.render.test.jsx` — measure switch, empty, error, xs cards
+- [x] `pages/__tests__/PlatformMonthlyPage.render.test.jsx` (12) — rules 1, 12, 14–20: measure switch, ranking groups and switch, year view, chart, table, cell detail, empty, error, xs cards
+- [x] `constants/__tests__/financeMenu.platform-monthly.test.js` (1) — rule 13; `__tests__/api.platform-monthly.test.js` (1) — query parameters
 
 ### Manual UI verification
 - [ ] Happy path on a copy of the production database: exercise 2026-2027, Nuits then Montant, a cell's detail
@@ -261,6 +281,14 @@ Order of the page: page bar → « Classement par exercice » (year view, then t
 ## 9. Open questions
 
 None.
+
+**Resolved (2026-12-12, implementation):**
+- Two stays on the same night of a logement (an iCal duplicate) count one night, as the occupancy chart does
+  (rule 3's equality with that chart); the amount of the duplicated stay is still spread over its own nights.
+- A channel has a row when it sold a night **or** carries an amount in either exercise, so a 0-night stay's
+  amount (rule 4) is never dropped from the totals.
+- A month not over reads last year as it stood a year ago only when that snapshot is known (tracking start
+  reached); otherwise it has no comparison (`previous: null`), as the dashboard does.
 
 **Resolved (2026-12-12, mock-up round 2):**
 - Q7 percentages: under each table cell (share of the month) and in the detail against last year (rules 18–19).

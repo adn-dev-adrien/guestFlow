@@ -10,6 +10,7 @@ import PLUGIN_MODULES from '../plugins';
 import { ADMIN, userHasRole, canSeeRoute } from './roles';
 import { ACCOUNTING_EXPORT, isPluginEnabled } from './plugins';
 import { STAY_PROFILE_PATH } from './stayProfile';
+import { PLATFORM_MONTHLY_PATH } from './platformMonthly';
 
 export const COMPENSATIONS_PATH = '/finance/indemnites';
 
@@ -17,6 +18,8 @@ const CORE_ENTRIES = [
   { key: 'overview', path: '/finance', label: 'Vue générale', order: 10 },
   // specs/accounting/stay-profile.md rule 17 — right after « Vue générale ».
   { key: 'stay-profile', path: STAY_PROFILE_PATH, label: 'Profil des séjours', order: 15 },
+  // specs/accounting/platform-monthly-nights-and-revenue.md rule 13 — third entry, after « Profil des séjours ».
+  { key: 'platform-monthly', path: PLATFORM_MONTHLY_PATH, label: 'Plateformes par mois', order: 17 },
   { key: 'tourist-tax', path: '/finance/tourist-tax', label: 'Taxe de séjour', order: 20 },
   // specs/plugins/plugins-phase-2-hosts.md rule 21 — core, after « Taxe de séjour ».
   { key: 'compensations', path: COMPENSATIONS_PATH, label: "Indemnités d'annulation", order: 30 },

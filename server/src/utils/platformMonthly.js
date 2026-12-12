@@ -235,6 +235,7 @@ function buildPlatformMonthly({ exercise, previousExercise, history, options, st
       month: m.month,
       label: m.label,
       short: m.short,
+      previousLabel: previousMonths[i].label,
       comparable: Boolean(reading),
       asOf: reading === 'knownAt',
       over: yoy.isMonthOver(m.month, today),

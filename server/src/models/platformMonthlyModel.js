@@ -61,23 +61,24 @@ function createModel(finance, dashboard, database) {
     const cover = dashboard.coverage(propertyId);
     const paceStart = dashboard.trackingStart(propertyId);
     const knownAt = yoy.lastYearSnapshotKnown(today, paceStart) ? yoy.shiftYear(today, -1) : null;
+    const built = buildPlatformMonthly({
+      exercise,
+      previousExercise: { key: exercise.key - 1, label: exercise.previousLabel },
+      history,
+      options,
+      stays,
+      knownAt,
+      coverage: cover,
+      today,
+      shown: SHOWN[shownKey],
+      // The dashboard's notice (rule 24 of the stay profile): nothing to wait for before the history starts.
+      notice: cover && exercise.to >= `${cover}-01`
+        ? `Historique depuis ${monthLabel(cover)} : pas encore d'an dernier à comparer.`
+        : null,
+    });
     return {
       ok: true,
-      data: buildPlatformMonthly({
-        exercise,
-        previousExercise: { key: exercise.key - 1, label: exercise.previousLabel },
-        history,
-        options,
-        stays,
-        knownAt,
-        coverage: cover,
-        today,
-        shown: SHOWN[shownKey],
-        // The dashboard's notice (rule 24 of the stay profile): nothing to wait for before the history starts.
-        notice: cover && exercise.to >= `${cover}-01`
-          ? `Historique depuis ${monthLabel(cover)} : pas encore d'an dernier à comparer.`
-          : null,
-      }),
+      data: { ...built, propertyId, properties: ctx.allProperties.map((p) => ({ id: p.id, name: p.name })) },
     };
   }
   return { getPlatformsMonthly };
