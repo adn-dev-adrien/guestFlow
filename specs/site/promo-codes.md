@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved |
+| **Status** | Implemented |
 | **Branch** | `feature/promo-codes` _(Claude-managed)_ |
 | **Created** | 2026-12-12 |
 | **Author** | Adrien |
@@ -80,9 +80,12 @@ to pay less. Adding a property, a resource or, later, a new thing sold on the si
    visitors cannot both take the last use), and **released** when that devis is refused, deleted or lapses unpaid, or
    the order is abandoned or expires unpaid. A held use becomes **confirmed** when the stay is converted, the voucher
    issued or the session paid. The counter shows confirmed + held (decision A2, 2026-12-12).
+   _Implementation notes (2026-12-12)._ « Abandoned » is the order's own life: a voucher order unpaid after 7 days (the purge of stale orders) or a session order whose 15 minutes ended (`lapse`); the voucher's
+   payment link may be renewed within those 7 days (rule 6), so its use is held for them. A payment that comes after the use was given back counts it again, as confirmed, from the discount the order stored — the
+   code is never judged a second time (`confirm(ref, subject, counted)`).
 10. **Field on the site.** A « Code promo » link opening a field, on the booking drawer's recap, the gift voucher form
     and the session form, shown only while at least one code is « Actif » for that target kind (decision A3, 2026-12-12).
-    The public catalogue exposes `promoCodeTargets: ['lodging', …]`, never the codes themselves.
+    The public catalogue exposes `promoCodeTargets: ['lodging', …]`, never the codes themselves — in the answers the field sits beside: the stay's quote, the voucher offer, the session quote.
 11. **Abuse.** Code checks share the public per-visitor limits (`public-request-abuse-and-grouping`): after 10
     refused codes in 10 minutes the visitor gets « Trop d'essais, réessayez dans quelques minutes » for that field only.
 
@@ -130,11 +133,13 @@ to pay less. Adding a property, a resource or, later, a new thing sold on the si
     - `ctx.promoTarget({ kind, label, items() })` — declared by `website-booking` (`lodging`, properties),
       `gift-vouchers` (`voucher`, content campaigns), `hourly-resources` (`session`, hourly resources). `items()` reads
       the live catalogue, so a new property or resource appears in the code form by itself.
-    - `ctx.promoCodes({ judge, hold, confirm, release })` — declared once, by `promo-codes`.
+    - `ctx.promoCodes({ judge, hold, confirm, release, activeKinds })` — declared once, by `promo-codes` (`activeKinds()` feeds the catalogue's `promoCodeTargets`).
     - Core module `coreModule('promoCodes')` (`utils/promoCodes.js`), what sellers call:
       `judge({ kind, itemIds, code, baseCents })` → `{ ok, code, mode, value, discountCents, label }` | `{ ok:false, status, code, message }`;
-      `hold({ … , ref })` inside the seller's transaction; `confirm(ref)`; `release(ref, reason)`; `targets()` for the
-      catalogue. With no provider live, `judge` answers `{ none: true }` and the seller prices as today.
+      `hold({ … , ref })` inside the seller's transaction; `confirm(ref, subject?, counted?)`; `release(ref, reason)`; `targets()` for the
+      catalogue; `declaredTargets()` for the code form; `unavailable(lang)`, `projectionOf(answer)`, `refusalOf(answer)` for the seller's answer. `judge` also takes `applicable: false` — the seller knows its
+      product takes no code (an amount voucher): the code is refused as « ne s'applique pas à ce bon ». With no provider live, `judge` answers `{ none: true }` and the seller prices as today (a typed code is then said
+      « plus disponible »).
     A future seller (another activity, a shop) declares one `promoTarget` and calls the core module: no change to the
     promo plugin.
 
@@ -162,17 +167,17 @@ to pay less. Adding a property, a resource or, later, a new thing sold on the si
 | `plugins/sdk/` | `index.js` | T | Allows `coreModule('promoCodes')` |
 | `utils/` | `promoCodes.js` | C | Core registry: targets of live sellers, delegates judge/hold/confirm/release to the live provider, `{ none: true }` when absent |
 | `utils/` | `directQuote.js` | T | `buildEngineQuote` takes an optional `stayDiscount` (from a judged code) |
-| `utils/` | `standaloneSale.js` | T | Writes a line discount (shared, largest remainder) instead of the hard 0; net totals and VAT on the net |
+| `utils/` | `standaloneSale.js` | T | `sell({ discount })` writes a line discount (shared, largest remainder) instead of the hard 0, as a deduction of the line's components too; net totals and VAT on the net |
 | `plugins/promo-codes/` | `index.js`, `manifest.json` | C | Registers migrations, routes, provider, nav; changelog FR |
 | `plugins/promo-codes/` | `migrations.js` | C | Tables `promo_codes`, `promo_code_targets (codeId, kind, itemId NULL=all)`, `promo_code_uses (codeId, kind, ref, discountCents, state held/confirmed/released, at)` |
 | `plugins/promo-codes/` | `model.js` | C | CRUD, uses counters, frozen-field checks |
-| `plugins/promo-codes/` | `rules.js` | C | Pure: normalise, validate a code, state from clock, amount (percent/amount, floor 1 €), refusal texts FR/EN |
+| `plugins/promo-codes/` | `rules.js` | C | Pure: normalise, validate a code, state from clock, amount (percent half up, amount capped at the base), refusal texts FR/EN |
 | `plugins/promo-codes/` | `provider.js` | C | judge / hold (transactional cap check) / confirm / release |
 | `plugins/promo-codes/` | `controller.js`, `routes.js` | C | Admin API `/api/plugins/promo-codes` (list, create, update, delete, disable, uses, generate) |
 | `plugins/website-booking/` | `controllers/publicQuoteController.js`, `controllers/publicBookingRequestController.js`, `publicInputValidation.js`, `publicProjections.js`, `index.js` | T | Accepts `promoCode`, judges, fills the stay discount, holds in the devis transaction; refusal; quote line; `promoTarget('lodging')`; catalogue `promoCodeTargets` |
 | `models/` | `devisModel.js` (or the devis lifecycle hooks used by `prepaid`) | T | Confirm on conversion, release on refusal/deletion/lapse — same call sites as `prepaid` settle/release |
 | `plugins/gift-vouchers/` | `offerService.js`, `issuance.js`, `books.js`, `invoicing.js`, `migrations.js`, `index.js` | T | `promoCode` on price/order (content campaigns only), order + voucher `discountCents`/`promoCode`, paid amount in books/invoice, face value in ledger; confirm at issue, release on abandon; `promoTarget('voucher')` |
-| `plugins/hourly-resources/` | `publicSessionService.js`, `invoicing.js`, `migrations` (order columns), `index.js` | T | Discount in `compose`, stored on order, re-applied in `paid`, invoice discount; `promoTarget('session')` |
+| `plugins/hourly-resources/` | `publicSessionService.js`, `promoDiscount.js`, `outsideOffer.js`, `ficheModel.js`, `invoicing.js`, `migrations.js` (order columns), `index.js` | T/C | Discount applied on the composition (`promoDiscount.withDiscount`), stored on the order, re-applied in `paid`, `bookOutside({ discount })`, the fiche's code line, invoice discount accumulated per VAT group; `promoTarget('session')` |
 
 ### 4.2 Client side (`client/src/`)
 
@@ -193,7 +198,8 @@ to pay less. Adding a property, a resource or, later, a new thing sold on the si
 - Admin: `GET/POST /api/plugins/promo-codes`, `PUT/DELETE /api/plugins/promo-codes/:id`,
   `GET /api/plugins/promo-codes/:id/uses`, `GET /api/plugins/promo-codes/generate`, `GET /api/plugins/promo-codes/targets`.
 - Public (`/public/v1`, all optional field `promoCode`): `POST /quote`, `POST /booking-requests`, voucher price / order,
-  session quote / confirm. Answers add `promo: { code, label, discountCents }` or `promoRefusal: { code, message }`.
+  session quote / confirm. Answers add `promo: { code, label, discountCents }` or `promoRefusal: { code, message }`; a voucher price also answers `discountCents` and `dueCents` (the face value stays `totalCents`); a voucher or a
+  session made free answers `free: true` (a session also `booked: true`, its day and hours) instead of a payment address; a code refused with the request is a 422 `PROMO_*` with `details[0].field = 'promoCode'`.
 - WordPress connector `guestflow-booking` **1.35.0**: field in `blocks/booking`, `blocks/gift-voucher`,
   `blocks/session-booking`; `promoCode` added to the proxy whitelists (`voucher_fields`, session routes); FR changelog;
   version bumped in the three places.
@@ -215,6 +221,7 @@ field + « Appliquer » (44 px), success shows the negative line and « Retirer 
 
 ## 7. Test plan
 
+- _Delivered 2026-12-12 — server: 7 files, 61 tests (`rules`, `provider`, `controller`, `lodging`, `voucher`, `session` in `plugins/promo-codes/tests/`, `promo-codes-sdk-seam` in `tests/`); client Vitest: 4 files, 16 tests (page, dialog, voucher detail, connector); the API-level E2E is the removal matrix (the plugin's `removalSeed`) — no browser spec of its own._
 - Server unit (`promo-codes.*.unit.test.js`, one file per subject): rules (normalise, validation, state from clock,
   amounts and 1 € floor, frozen fields), provider (cap held in transaction, release, confirm), lodging (quote = devis =
   deposit = PDF line, refusals, composed stay), voucher (face value kept, books/invoice on paid, amount campaigns

@@ -23,7 +23,7 @@
   // Amounts stay in the French convention in BOTH languages, on purpose: the quote PDF attached to
   // the confirmation e-mail already writes « 1 234,56 € » to English guests, and one convention
   // across the site, the e-mail and the PDF is worth more than local elegance on one of the three
-  // (specs/site-english-version.md rule 10). Formatting a euro amount in en-GB would print
+  // (specs/site/site-english-version.md rule 10). Formatting a euro amount in en-GB would print
   // « €1,234.56 » and disagree with the document the guest receives minutes later.
   GF.euro = function (n) {
     var v = Number(n || 0);
@@ -46,7 +46,7 @@
   };
 
   // Weekday headings Monday → Sunday in the page's language (« Lun » / « Mon »), shared by the booking
-  // and calendar blocks (specs/wordpress-plugin.md rule 19). Built from a week that really starts on
+  // and calendar blocks (specs/site/wordpress-plugin.md rule 19). Built from a week that really starts on
   // a Monday (2024-01-01 was one), so the order matches the grids rather than the locale's first day.
   GF.weekdays = function () {
     try {
@@ -63,13 +63,13 @@
   };
 
   // A calendar day read in full by a screen reader: « vendredi 6 novembre 2026 », and «, indisponible »
-  // when it cannot be booked (specs/wordpress-plugin.md rule 15).
+  // when it cannot be booked (specs/site/wordpress-plugin.md rule 15).
   GF.dayLabel = function (year, month, day, blocked) {
     var label = GF.date(new Date(year, month, day), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
     return blocked ? label + ', ' + GF.t('blocked').toLowerCase() : label;
   };
 
-  // A unique id for a label's `for` (specs/wordpress-plugin.md rule 15): several blocks may share a page.
+  // A unique id for a label's `for` (specs/site/wordpress-plugin.md rule 15): several blocks may share a page.
   var uid = 0;
   GF.uid = function (prefix) { uid += 1; return (prefix || 'gf') + '-' + uid; };
 
@@ -101,7 +101,7 @@
   // which language the visitor is reading — it would resolve the site default and ask GuestFlow in
   // French, then cache the answer under that key. That is how an English page ended up listing its
   // options, its price units and its refusals in French while the rest of the drawer was translated
-  // (specs/site-english-version.md rule 56).
+  // (specs/site/site-english-version.md rule 56).
   GF.api = function (method, path, body) {
     var opts = {
       method: method,
@@ -198,7 +198,7 @@
     };
   };
 
-  // Funnel events (specs/site-traffic-analytics.md rules 9-11): a DOM event the site listens to with
+  // Funnel events (specs/site/site-traffic-analytics.md rules 9-11): a DOM event the site listens to with
   // whatever audience tool it runs, or not at all. The plugin knows nothing about that tool, and an
   // analytics failure can never break a booking.
   GF.track = function (name, detail) {
@@ -225,7 +225,7 @@
 
   // A plain string error (`{"error":"PLUGIN_INACTIVE"}`) is GuestFlow saying the website booking is
   // switched off: the site shows its « unavailable » state, not a generic failure
-  // (specs/wordpress-plugin.md rule 18).
+  // (specs/site/wordpress-plugin.md rule 18).
   GF.errorMessage = function (res) {
     if (res && res.body && typeof res.body.error === 'string') return GF.t('unavailable');
     if (res && res.body && res.body.error && res.body.error.message) return res.body.error.message;

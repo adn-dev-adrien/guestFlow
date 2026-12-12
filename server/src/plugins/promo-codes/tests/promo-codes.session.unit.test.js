@@ -205,7 +205,7 @@ test('rule 18 — with the plugin off a typed code is said unavailable and an or
   }
 });
 
-// The invoice of the booking (specs/resources/outside-booking-sas.md rule 31): a code's share is a deduction of its line, sent to Qonto as the one discount when the lines share a VAT group, and each line at its net price otherwise.
+// The invoice of the booking (specs/sas/outside-booking-sas.md rule 31): a code's share is a deduction of its line, sent to Qonto as the one discount when the lines share a VAT group, and each line at its net price otherwise.
 const { createInvoicing } = require('../../hourly-resources/invoicing');
 
 const sent = [];
