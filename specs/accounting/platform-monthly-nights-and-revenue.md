@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Draft |
+| **Status** | Approved |
 | **Branch** | `feature/platform-monthly-nights-and-revenue` |
 | **Created** | 2026-12-12 |
 | **Author** | Adrien |
@@ -95,7 +95,7 @@ the nights sold and the amount earned by each platform in each month, next to th
     key-figure tiles (the ranking carries the exercise's total and its leader), no « Exercice » total
     row in the table (the ranking carries each channel's exercise total), no figure written on the
     chart and no tooltip (the table carries them), and a detail that lists only what its cell does not
-    show. The page has **one** chart.
+    show. The page has one monthly chart, plus the year view of rule 16b.
 15. **Measure switch** « Nuits · Montant » (default Nuits) drives the ranking, the chart and the table's
     cells; the detail gives the other measure.
 16. **Ranking first — « Classement par exercice »** (Q8, Q9, 2026-12-12). Grouped **by exercise**, the
@@ -112,6 +112,11 @@ the nights sold and the amount earned by each platform in each month, next to th
       down to the earliest exercise holding a stay, newest first;
     - caption: the measure, « parts arrondies pour faire 100 % », and, when the current exercise is
       shown, that it counts only what is already sold.
+16b. **Year view** (Adrien, 2026-12-12): at the top of the ranking panel, a small chart with **one
+    stacked column per exercise shown** (oldest left), each segment a channel's cumulative total over
+    the exercise in the measure, in the ranking's order; the current exercise's part from months not
+    yet over is hatched. Axis only, no figure on it (the groups below carry them, rule 14); it follows
+    the « 1 exercice · 2 · Tous » switch.
 17. **Chart « Par mois »** (Q1, 2026-12-12): stacked columns, one segment per channel in the ranking's
     order, the months not yet over hatched (« Déjà vendu, à venir »), the previous exercise's monthly
     total as a dashed line on comparable months. Axis and legend only; its `aria-label` points to the
@@ -160,7 +165,7 @@ the nights sold and the amount earned by each platform in each month, next to th
 | `pages/` | `PlatformMonthlyPage.jsx` | C | Selectors, measure switch, chart panel, table panel, URL state |
 | `components/` | `PlatformMonthlyChart.jsx` | C | Stacked monthly columns per channel + previous exercise line (Recharts) |
 | `components/` | `PlatformMonthlyTable.jsx` | C | Months × channels table (`TableCard` from md), month cards on xs, cell detail |
-| `components/` | `PlatformRanking.jsx` | C | Ranking panel: share bars per exercise, ranking table, platform cards on xs, « 1 exercice · 2 · Tous » switch |
+| `components/` | `PlatformRanking.jsx` | C | Ranking panel: year view chart (rule 16b), exercise groups with share bars, « 1 exercice · 2 · Tous » switch |
 | `constants/` | `financeMenu.js` | T | Menu entry (rule 13) |
 | `constants/` | `platformMonthly.js` | C | Path and French strings |
 | `api.js` | `api.js` | T | `getPlatformsMonthly({ exercice, logement })` |
@@ -217,8 +222,8 @@ None. Read-only over existing columns.
 
 ## 6. UI / UX
 
-Reference: `docs/specs/2026-12-12-platform-monthly-nights-and-revenue.html` (third version, approved).
-Order of the page: page bar → « Classement par exercice » → « Par mois » → « Détail par mois ».
+Reference: `docs/specs/2026-12-12-platform-monthly-nights-and-revenue.html` (approved 2026-12-12).
+Order of the page: page bar → « Classement par exercice » (year view, then the exercise groups) → « Par mois » → « Détail par mois ».
 - **lg / md**: panels full width (`max-width: 1240`). Ranking rows on one line (rank, channel, total,
   share bar + %, change). Table in `TableCard`, horizontal scroll inside the card only, month column
   sticky.
@@ -261,7 +266,8 @@ None.
 - Q7 percentages: under each table cell (share of the month) and in the detail against last year (rules 18–19).
 - Q8 ranking: one share bar per platform inside each exercise group (rule 16), replacing the stacked bar + table that showed the same shares twice.
 - Q9 ranking on opening: the selected exercise and the previous one, switch « 1 exercice · 2 · Tous » (rule 16).
-- Added by Adrien: ranking grouped by exercise with the platforms inside; one chart; no figure shown twice (rule 14).
+- Added by Adrien: ranking grouped by exercise with the platforms inside; one monthly chart; no figure shown twice (rule 14).
+- Added by Adrien at approval: a small year view, one stacked column per exercise (rule 16b).
 
 **Resolved (2026-12-12, mock-up round 1):**
 - Q1 chart: stacked columns per platform + previous exercise as a dashed line (rule 15).
