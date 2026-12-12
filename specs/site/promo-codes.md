@@ -55,8 +55,9 @@ to pay less. Adding a property, a resource or, later, a new thing sold on the si
    those created later — or a **selection** of items. At least one kind is required.
 3. **State**, computed by the server from the clock: « À venir » (before `startsAt`), « Actif », « Terminé »
    (after `endsAt` or `maxUses` reached — then « Épuisé »), « Désactivé » (operator switch, reversible).
-4. **Editing.** While a code has **no use**, everything is editable. Once used, only `endsAt`, `maxUses` (not below the
-   uses already counted), `note` and the switch stay editable: the code, mode, value and targets that sold are frozen
+4. **Editing.** While a code has **never been used** (no use held, confirmed or released), everything is editable. Once used, only `endsAt`, `maxUses` (not below the
+   uses already counted), `note` and the switch stay editable — even once every use was given back, so a late payment still
+   finds its code: the code, mode, value and targets that sold are frozen
    (the server refuses with a French message naming the field). A code is **deleted** only while it has no use;
    otherwise « Désactiver ».
 
@@ -79,15 +80,21 @@ to pay less. Adding a property, a resource or, later, a new thing sold on the si
 9. **Counting uses** (`maxUses`). A use is **held** when the devis / order is created (in its transaction, so two
    visitors cannot both take the last use), and **released** when that devis is refused, deleted or lapses unpaid, or
    the order is abandoned or expires unpaid. A held use becomes **confirmed** when the stay is converted, the voucher
-   issued or the session paid. The counter shows confirmed + held (decision A2, 2026-12-12).
+   issued or the session paid. The counter shows confirmed + held (decision A2, 2026-12-12). Before counting, each held use
+   is checked with its seller (`stillHeld`, rule 19): a devis deleted or past its validity and not converted, a voucher order
+   gone (unpaid orders are purged after 7 days), a session order lapsed or owed back gives its use back — this also covers what
+   happened while the plugin was off. A use given back and then converted, issued or paid late is counted again, confirmed,
+   with its original discount.
    _Implementation notes (2026-12-12)._ « Abandoned » is the order's own life: a voucher order unpaid after 7 days (the purge of stale orders) or a session order whose 15 minutes ended (`lapse`); the voucher's
    payment link may be renewed within those 7 days (rule 6), so its use is held for them. A payment that comes after the use was given back counts it again, as confirmed, from the discount the order stored — the
    code is never judged a second time (`confirm(ref, subject, counted)`).
 10. **Field on the site.** A « Code promo » link opening a field, on the booking drawer's recap, the gift voucher form
     and the session form, shown only while at least one code is « Actif » for that target kind (decision A3, 2026-12-12).
     The public catalogue exposes `promoCodeTargets: ['lodging', …]`, never the codes themselves — in the answers the field sits beside: the stay's quote, the voucher offer, the session quote.
-11. **Abuse.** Code checks share the public per-visitor limits (`public-request-abuse-and-grouping`): after 10
-    refused codes in 10 minutes the visitor gets « Trop d'essais, réessayez dans quelques minutes » for that field only.
+11. **Abuse.** The plugin counts refused codes per visitor (by IP, in memory — a restart only gives a visitor their tries
+    back): after 10 refused codes in 10 minutes the visitor gets « Trop d'essais, réessayez dans quelques minutes » for that
+    field only. The request itself stays under the public per-visitor limits (`public-request-abuse-and-grouping`).
+    A purchase with nothing to discount (a zero base) is refused like a code that does not cover it.
 
 ### Per target
 
@@ -95,7 +102,8 @@ to pay less. Adding a property, a resource or, later, a new thing sold on the si
     [devis-discount-line.md](../devis/devis-discount-line.md)) with the label « Code NOEL25 »: same base (accommodation,
     extra-guest surcharge, options and resources sold with the stay), same VAT split, same tourist-tax effect, same PDF
     line, same accounting, same deposit and balance — nothing new downstream. The operator may still edit or remove that
-    line on the fiche afterwards (the use stays counted and traced with its original amount). Item check: the stay's
+    line on the fiche afterwards (the use stays counted and traced with its original amount). An amount code that takes the
+    whole base is stored as 100 %, so the stay stays free when the operator edits it later. Item check: the stay's
     property (a composed stay: every property of it must be allowed).
 13. **Gift voucher (`voucher`).** Only **content** vouchers (campaign kind `resource`, e.g. a bath) take a code; **amount**
     vouchers (`lodging` kind) never do (decision 2026-12-12: a 100 € voucher paid 80 € would book 100 € never received).
@@ -104,7 +112,8 @@ to pay less. Adding a property, a resource or, later, a new thing sold on the si
     use the **paid** amount (the discount shared over the order's VAT lines, largest remainder); the redemption ledger
     and the « Mon bain » use page keep the face value and contents. **Paid 0 €** (rule 8): no payment link; the voucher
     is issued at once when the order is created, books and VAT at 0, no Qonto invoice (an invoice is refused at 0), the
-    use confirmed.
+    use confirmed. An order whose contents became cheaper than its discount before payment is issued at once in the same way
+    rather than given a 0 € link; cancelling a voucher paid 0 € owes no refund.
 14. **Bath session (`session`).** The discount is applied in `compose()` on the session's lines (base: every line the
     visitor pays, equipment included), stored on the order (`promoCode`, `discountCents`) and **re-applied from the
     order** in `paid()` without re-judging the window (rule 6). The standalone sale carries it as line discounts
@@ -130,7 +139,7 @@ to pay less. Adding a property, a resource or, later, a new thing sold on the si
     [plugin-removal-resilience.md](../plugins/plugin-removal-resilience.md): its tables go, the stored discounts stay.
 19. **Generic seam (SDK 2.77.0).** Each **seller** plugin declares what can be discounted, the promo plugin decides —
     neither names the other:
-    - `ctx.promoTarget({ kind, label, items() })` — declared by `website-booking` (`lodging`, properties),
+    - `ctx.promoTarget({ kind, label, items(), stillHeld?(ref) })` — declared by `website-booking` (`lodging`, properties),
       `gift-vouchers` (`voucher`, content campaigns), `hourly-resources` (`session`, hourly resources). `items()` reads
       the live catalogue, so a new property or resource appears in the code form by itself.
     - `ctx.promoCodes({ judge, hold, confirm, release, activeKinds })` — declared once, by `promo-codes` (`activeKinds()` feeds the catalogue's `promoCodeTargets`).
@@ -221,7 +230,7 @@ field + « Appliquer » (44 px), success shows the negative line and « Retirer 
 
 ## 7. Test plan
 
-- _Delivered 2026-12-12 — server: 7 files, 61 tests (`rules`, `provider`, `controller`, `lodging`, `voucher`, `session` in `plugins/promo-codes/tests/`, `promo-codes-sdk-seam` in `tests/`); client Vitest: 4 files, 16 tests (page, dialog, voucher detail, connector); the API-level E2E is the removal matrix (the plugin's `removalSeed`) — no browser spec of its own._
+- _Delivered 2026-12-12 — server: 8 files, 70 tests (`rules`, `provider`, `reconcile`, `controller`, `lodging`, `voucher`, `session` in `plugins/promo-codes/tests/`, `promo-codes-sdk-seam` in `tests/`); client Vitest: 4 files, 16 tests (page, dialog, voucher detail, connector); the API-level E2E is the removal matrix (the plugin's `removalSeed`) — no browser spec of its own._
 - Server unit (`promo-codes.*.unit.test.js`, one file per subject): rules (normalise, validation, state from clock,
   amounts and 1 € floor, frozen fields), provider (cap held in transaction, release, confirm), lodging (quote = devis =
   deposit = PDF line, refusals, composed stay), voucher (face value kept, books/invoice on paid, amount campaigns

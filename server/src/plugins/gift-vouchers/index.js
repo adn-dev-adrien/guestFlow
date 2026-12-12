@@ -372,6 +372,8 @@ function register(ctx) {
     kind: 'voucher',
     label: 'Bons cadeaux',
     items: () => createCampaignsModel(ctx.db).list().filter((campaign) => campaign.kind === 'resource').map((campaign) => ({ id: campaign.id, label: campaign.name || campaign.title })),
+    // Rule 9 — an order holds its use while it exists: an unpaid one is purged after 7 days (rule 18), and an order gone while this plugin's peer was off gives it back too.
+    stillHeld: (ref) => Boolean(ctx.db.prepare('SELECT 1 FROM gift_voucher_orders WHERE id = ?').get(Number(String(ref).replace(/^voucher:/, '')))),
   });
   ctx.paymentBasket({ source: SOURCE, paid: (event) => api().orderPaid(event) });
   // Rule 29 — the remainder of a session booked with a voucher: on the bank's word, the slot is booked and the voucher settled, or the money is flagged « à rembourser » on its link.

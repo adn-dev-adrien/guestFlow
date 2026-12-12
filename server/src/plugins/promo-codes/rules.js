@@ -59,10 +59,13 @@ const canonicalTargets = (targets) => (targets || []).map((t) => ({ kind: t.kind
   .sort((a, b) => a.kind.localeCompare(b.kind));
 
 /**
- * Rules 1, 4 — the typed code, checked. `existing` is the stored code being edited (null on a creation), `uses` the count of its uses held or confirmed.
+ * Rules 1, 4 — the typed code, checked. `existing` is the stored code being edited (null on a creation), `uses` the count of its uses held or confirmed, `everUsed`
+ * whether it ever took one (released included): a code that sold stays frozen even once every use was given back, so a late payment still finds it by its code.
  * → `{ ok: true, value }` | `{ ok: false, errors: [{ field, message }] }`; a frozen field of a used code is refused with a message naming it.
  */
-function validateCode(body, { clock, existing = null, uses = 0 } = {}) {
+function validateCode(body, {
+  clock, existing = null, uses = 0, everUsed = uses > 0,
+} = {}) {
   const errors = [];
   const source = body && typeof body === 'object' ? body : {};
   const value = {};
@@ -108,7 +111,7 @@ function validateCode(body, { clock, existing = null, uses = 0 } = {}) {
   if (targets.error) refuse('targets', targets.error);
   value.targets = targets.value;
 
-  if (existing && uses > 0) {
+  if (existing && everUsed) {
     if (existing.code !== value.code) refuse('code', 'Le code ne change plus : il a déjà servi.');
     if (existing.mode !== value.mode) refuse('mode', 'Le type de remise ne change plus : le code a déjà servi.');
     if (Number(existing.value) !== Number(value.value)) refuse('value', 'La valeur ne change plus : le code a déjà servi.');

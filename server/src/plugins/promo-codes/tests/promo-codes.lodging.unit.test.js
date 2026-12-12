@@ -4,6 +4,9 @@ process.env.DB_PATH = ':memory:';
 process.env.TZ = 'Europe/Paris';
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const { requirePlugins } = require('../../sdk/testing');
+
+if (!requirePlugins(['website-booking'])) return;
 
 const db = require('../../../database');
 const registry = require('../../sdk/registry');
@@ -20,6 +23,7 @@ const { addDaysToIsoDate } = require('../../../utils/devisHelpers');
 const devisModel = require('../../../models/devisModel');
 const quoteController = require('../../website-booking/controllers/publicQuoteController');
 const requestController = require('../../website-booking/controllers/publicBookingRequestController');
+const publicPromo = require('../../website-booking/publicPromo');
 
 // The CGV are out of this suite's scope: the request needs none.
 websiteSettings.termsSettings = () => ({ requireTermsAcceptance: false, lastSeenPluginVersion: '' });
@@ -103,6 +107,28 @@ test('rule 8 — an amount above the base makes the stay free and is spent: the 
   const { body: { data } } = await quote({ ...stay(), promoCode: 'NOEL25' });
   assert.equal(data.promo.discountCents, 20000);
   assert.equal(data.finalPrice, 0);
+});
+
+test('rules 8, 12 — an amount that takes the whole stay is stored as 100 %, so later edits of the fiche keep the stay free', async () => {
+  reset();
+  code({ mode: 'amount', value: 500 });
+  const res = await request({ ...stay(), ...guest(7), promoCode: 'NOEL25' });
+  assert.equal(res.statusCode, 201, JSON.stringify(res.body));
+  const row = db.prepare('SELECT * FROM reservations WHERE id = ?').get(res.body.data.requestId);
+  assert.deepEqual([row.stayDiscountMode, row.stayDiscountValue, row.stayDiscountLabel, row.finalPrice], ['percent', 100, 'Code NOEL25', 0]);
+});
+
+test('rule 9 — a devis holds its use while it lives: deleted, or past its validity and not converted, it does not', async () => {
+  reset();
+  code();
+  const res = await request({ ...stay(), ...guest(8), promoCode: 'NOEL25' });
+  const ref = `lodging:${res.body.data.requestId}`;
+  const { validUntil } = db.prepare('SELECT validUntil FROM reservations WHERE id = ?').get(res.body.data.requestId);
+  assert.equal(publicPromo.stillHeld(db, ref, todayIso()), true);
+  assert.equal(publicPromo.stillHeld(db, ref, addDaysToIsoDate(String(validUntil).slice(0, 10), 1)), false, 'past its validity');
+  db.prepare('UPDATE reservations SET convertedReservationId = 1 WHERE id = ?').run(res.body.data.requestId);
+  assert.equal(publicPromo.stillHeld(db, ref, addDaysToIsoDate(String(validUntil).slice(0, 10), 1)), true, 'converted: kept');
+  assert.equal(publicPromo.stillHeld(db, 'lodging:999999', todayIso()), false, 'gone');
 });
 
 test('rule 7 — a refused code never fails the quote: the stay stays priced and the refusal travels, in the page language', async () => {

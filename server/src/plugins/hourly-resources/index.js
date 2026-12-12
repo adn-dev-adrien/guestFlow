@@ -137,6 +137,11 @@ function register(ctx) {
     kind: 'session',
     label: 'Séances de bain',
     items: () => ctx.db.prepare("SELECT id, name FROM resources WHERE priceType = 'per_hour' AND showsPlanningCard = 1 ORDER BY name, id").all().map((row) => ({ id: Number(row.id), label: String(row.name) })),
+    // Rule 9 — a session's use is held while its order holds the slot or is booked; a lapsed order, or one whose money is owed back, gives it back.
+    stillHeld: (ref) => {
+      const order = ctx.db.prepare('SELECT state FROM resource_session_orders WHERE ref = ?').get(String(ref).replace(/^session:/, ''));
+      return Boolean(order) && (order.state === 'held' || order.state === 'booked');
+    },
   });
   // Rules 18, A2 — the attachments still to join, the invoices cancelled by hand in Qonto.
   ctx.jobs.every({ name: 'resource-invoices-watch', intervalMs: 60 * 60 * 1000, bootDelayMs: 5 * 60 * 1000, run: () => invoicing().watch() });

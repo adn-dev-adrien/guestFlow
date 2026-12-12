@@ -284,6 +284,10 @@ function buildPublicOrdersController({
     }
     const started = await offerService.startPayment(order.id, { returnUrl: returnUrlOf(order, body.token, body.returnPath) });
     if (!started.ok) throw new Refusal(started.code, started.message);
+    if (started.free) {
+      onFreeIssued(started.issued.voucherId);
+      throw new Refusal('VOUCHER_ALREADY_ISSUED');
+    }
     return respond.ok(res, { paymentUrl: started.url });
   });
 

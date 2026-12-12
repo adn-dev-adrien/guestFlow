@@ -23,10 +23,13 @@ function register(ctx) {
       const clock = () => { const now = new Date(); return { today: localIsoDate(now), nowTime: localHourMinute(now) }; };
       const model = createModel(ctx.db);
       const declared = () => sdk.coreModule('promoCodes').declaredTargets();
+      const provider = createProvider({ model, clock, declared });
       built = {
         model,
-        provider: createProvider({ model, clock, declared }),
-        controller: createController({ model, clock, declared }),
+        provider,
+        controller: createController({
+          model, clock, declared, reconcile: provider.reconcile,
+        }),
       };
     }
     return built;

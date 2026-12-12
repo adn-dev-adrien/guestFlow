@@ -19,10 +19,15 @@ function read(body) {
   return code ? code.slice(0, MAX_TYPED) : null;
 }
 
-/** → the stay discount a judged answer asks of the engine: a percentage as typed, an amount already capped at the base (rule 8). */
-const discountOf = (answer) => ({
-  mode: answer.mode, value: answer.mode === 'percent' ? answer.value : answer.discountCents / 100, label: answer.label,
-});
+/**
+ * → the stay discount a judged answer asks of the engine: a percentage as typed, an amount already capped at the base (rule 8). An amount that takes the whole base
+ * is kept as 100 %: the stay stays free when the operator later edits the fiche, where a stored amount above a smaller base would be refused.
+ */
+const discountOf = (answer, baseCents = null) => {
+  if (answer.mode === 'percent') return { mode: 'percent', value: answer.value, label: answer.label };
+  if (baseCents !== null && answer.discountCents >= baseCents) return { mode: 'percent', value: 100, label: answer.label };
+  return { mode: 'amount', value: answer.discountCents / 100, label: answer.label };
+};
 
 /**
  * The code, judged on this stay now. `engineInput` is the validated stay (with the insurance price a plugin set, when there is one); `buildEngineQuote` the engine.
@@ -40,7 +45,15 @@ function judge({
   });
   if (answer.none) return { answer: promoCodes.unavailable(lang) };
   if (!answer.ok || !(answer.discountCents > 0)) return { answer };
-  return { answer, stayDiscount: discountOf(answer), baseCents };
+  return { answer, stayDiscount: discountOf(answer, baseCents), baseCents };
+}
+
+/** Rule 9 — whether the devis behind `lodging:<id>` still holds its use on `today`: gone, or past its validity and not converted, it does not. */
+function stillHeld(db, ref, today) {
+  const row = db.prepare('SELECT devisStatus, convertedReservationId, validUntil FROM reservations WHERE id = ?').get(Number(String(ref).replace(/^lodging:/, '')));
+  if (!row) return false;
+  if (row.convertedReservationId || row.devisStatus === 'converted' || !row.validUntil) return true;
+  return String(row.validUntil).slice(0, 10) >= today;
 }
 
 /** The page's block: `promo` on a code that applies, `promoRefusal` on one that does not. */
@@ -52,5 +65,5 @@ function projection(judged) {
 }
 
 module.exports = {
-  KIND, read, judge, projection, discountOf,
+  KIND, read, judge, projection, discountOf, stillHeld,
 };

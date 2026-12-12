@@ -183,7 +183,7 @@ test('rule 9 — the cap holds for the last order; a lapsed order gives its use 
   assert.equal(service.lapseDue() >= 1, true);
   assert.deepEqual(model.usesOf(id).map((u) => u.state), ['released']);
   assert.equal(service.paid({ ref, linkId: 3, amountCents: 8550 }).effect, 'session-booked', 'a late payment still books the session');
-  assert.deepEqual(model.usesOf(id).map((u) => u.state).sort(), ['confirmed', 'released']);
+  assert.deepEqual(model.usesOf(id).map((u) => u.state), ['confirmed'], 'the same use, counted again');
 });
 
 test('rule 7 — a code for another product is refused on the code only, nothing is held and no order is made', async () => {

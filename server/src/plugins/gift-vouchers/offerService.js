@@ -655,6 +655,11 @@ function createOfferService({
     if (order.state === 'issued') return refuse('VOUCHER_ORDER_PAID', 'Le bon est déjà payé.');
     const repriced = repriceOrder(order);
     if (!repriced.ok) return repriced;
+    // Promo codes rule 13 — the contents now cost no more than the order's discount: nothing to pay, the voucher is issued at once rather than a 0 € link asked.
+    if (repriced.totalCents <= 0) {
+      const issued = issuance.issue({ orderId: order.id, actor: 'public', idempotencyKey: `issue:free:${order.id}` });
+      return { ok: true, free: true, issued };
+    }
     let link;
     try {
       link = await payments.saleLink({

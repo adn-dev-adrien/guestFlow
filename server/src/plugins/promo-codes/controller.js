@@ -10,7 +10,7 @@ const STATE_LABELS = {
 };
 
 function createController({
-  model, clock, declared,
+  model, clock, declared, reconcile = () => {},
 }) {
   const kindsOf = () => declared().map((t) => ({
     kind: t.kind,
@@ -52,6 +52,7 @@ function createController({
   }
 
   function list(req, res) {
+    reconcile();
     const kinds = kindsOf();
     res.json({ codes: model.list().map((code) => view(code, kinds)), states: STATE_LABELS });
   }
@@ -78,6 +79,7 @@ function createController({
   function update(req, res) {
     const existing = model.find(req.params.id);
     if (!existing) return res.status(404).json({ error: 'Code introuvable.', code: 'PROMO_CODE_NOT_FOUND' });
+    reconcile(existing.id);
     const stats = model.stats(existing.id);
     const body = req.body || {};
     // Rule 3 — the switch is its own gesture: `{ disabled }` alone flips it, whatever the code has done.
@@ -85,7 +87,9 @@ function createController({
       model.setDisabled(existing.id, body.disabled);
       return res.json({ code: view(model.find(existing.id), kindsOf()) });
     }
-    const checked = rules.validateCode(body, { clock: clock(), existing, uses: stats.used });
+    const checked = rules.validateCode(body, {
+      clock: clock(), existing, uses: stats.used, everUsed: model.everUsed(existing.id),
+    });
     if (!checked.ok) return refusal(res, checked.errors);
     const unknown = unknownKind(checked.value);
     if (unknown) return refusal(res, unknown);
@@ -107,6 +111,7 @@ function createController({
   function uses(req, res) {
     const existing = model.find(req.params.id);
     if (!existing) return res.status(404).json({ error: 'Code introuvable.', code: 'PROMO_CODE_NOT_FOUND' });
+    reconcile(existing.id);
     return res.json({
       code: existing.code,
       uses: model.usesOf(existing.id).map((use) => ({

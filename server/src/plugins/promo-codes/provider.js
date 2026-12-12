@@ -41,6 +41,21 @@ function createProvider({
     }).filter((t) => t.items === 'all' || t.items.length > 0);
   }
 
+  /**
+   * Rule 9 — the held uses whose transaction is gone (a quote lapsed or deleted, an order abandoned or lapsed, even while this plugin was off) are given back before the
+   * codes are counted. Each seller says through its target's `stillHeld(ref)`; a seller that cannot say keeps the use held.
+   */
+  function reconcile(codeId = null) {
+    const targets = new Map(declared().map((t) => [t.kind, t]));
+    model.heldUses(codeId).forEach((use) => {
+      const target = targets.get(use.kind);
+      if (!target || typeof target.stillHeld !== 'function') return;
+      let held = true;
+      try { held = target.stillHeld(use.ref) !== false; } catch { held = true; }
+      if (!held) model.release(use.ref);
+    });
+  }
+
   const covers = (code, kind, itemIds) => {
     const target = effectiveTargets(code).find((t) => t.kind === kind);
     if (!target) return false;
@@ -60,12 +75,15 @@ function createProvider({
     if (args.applicable === false) return refuse('product', ctx);
     const row = model.findByCode(rules.normaliseCode(args.code));
     if (!row) return refuse('unknown', ctx);
+    reconcile(row.id);
     const state = rules.stateOf(row, clock(), model.usedOf(row.id));
     if (state === 'upcoming') return refuse('upcoming', ctx, { startsAt: row.startsAt });
     if (state === 'ended') return refuse('ended', ctx);
     if (state !== 'active') return refuse('unavailable', ctx);
     if (!covers(row, args.kind, args.itemIds)) return refuse('product', ctx);
     const discountCents = rules.discountOf(row, args.baseCents);
+    // A purchase with nothing to discount (a zero base) is not one the code is for: a refusal the page can word, never an `ok` that takes nothing.
+    if (!(discountCents > 0)) return refuse('product', ctx);
     return {
       ok: true,
       row,
@@ -113,6 +131,7 @@ function createProvider({
 
   /** The kinds a visitor may type a code for now (rule 10): those an active code covers, a selection counting only the items that still exist. */
   function activeKinds() {
+    reconcile();
     const at = clock();
     const kinds = new Set();
     model.activeCodes(`${at.today} ${at.nowTime}`).forEach((code) => effectiveTargets(code).forEach((t) => kinds.add(t.kind)));
@@ -120,7 +139,7 @@ function createProvider({
   }
 
   return {
-    judge, hold, confirm, release, activeKinds, effectiveTargets,
+    judge, hold, confirm, release, activeKinds, effectiveTargets, reconcile,
   };
 }
 

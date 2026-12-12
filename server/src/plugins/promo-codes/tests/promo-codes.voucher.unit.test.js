@@ -221,7 +221,32 @@ test('rule 6 — a payment that comes after the use was given back counts the us
   provider.release(`voucher:${orderId}`, 'lapsed');
   assert.deepEqual(model.usesOf(id).map((u) => u.state), ['released']);
   assert.deepEqual(paid(orderId, 71, 9810), { effect: 'voucher-issued' });
-  assert.deepEqual(model.usesOf(id).map((u) => u.state).sort(), ['confirmed', 'released']);
+  assert.deepEqual(model.usesOf(id).map((u) => [u.state, u.discountCents]), [['confirmed', 1090]], 'the same use, counted again');
+}));
+
+test('rule 13 — an order whose contents fell to its discount before payment is issued at once, never given a 0 € link', () => withServer(async ({ site, place }) => {
+  reset();
+  const id = code();
+  const { orderId, token } = (await place({ promoCode: 'NOEL25' })).body.data;
+  db.prepare('UPDATE gift_voucher_orders SET discountCents = amountCents WHERE id = ?').run(orderId);
+  const linksBefore = shop.links.length;
+  const answer = await site('POST', `/orders/${orderId}/pay`, { token });
+  assert.equal(answer.body.error.code, 'VOUCHER_ALREADY_ISSUED');
+  assert.equal(order(orderId).state, 'issued');
+  assert.equal(shop.links.length, linksBefore, 'no payment link');
+  assert.equal(model.usesOf(id)[0].state, 'confirmed');
+  await api.receipt.idle();
+}));
+
+test('rule 13 — cancelling a voucher a code made free owes no refund', () => withServer(async ({ server, place }) => {
+  reset();
+  code({ mode: 'amount', value: 500 });
+  const { orderId } = (await place({ promoCode: 'NOEL25' })).body.data;
+  const voucher = voucherOf(orderId);
+  const cancelled = await server.call('POST', `/api/gift-vouchers/${voucher.id}/cancel`, {});
+  assert.equal(cancelled.status, 200, JSON.stringify(cancelled.body));
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM gift_voucher_refunds WHERE voucherId = ?').get(voucher.id).n, 0);
+  await api.receipt.idle();
 }));
 
 test('rule 13 — cancelling the voucher refunds what was paid, never the face value', () => withServer(async ({ server, place }) => {

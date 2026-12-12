@@ -66,9 +66,17 @@ function create(db, { now = () => new Date() } = {}) {
 
   const liveUse = (ref) => db.prepare("SELECT * FROM promo_code_uses WHERE ref = ? AND state != 'released'").get(String(ref)) || null;
 
-  /** → whether a held use of `ref` became confirmed (a confirmed one stays so). `subject` completes what the use says of what was bought. */
+  /** The uses still held, of one code or of all: what `reconcile` asks each seller about. */
+  const heldUses = (codeId = null) => (codeId === null
+    ? db.prepare("SELECT id, codeId, kind, ref FROM promo_code_uses WHERE state = 'held'").all()
+    : db.prepare("SELECT id, codeId, kind, ref FROM promo_code_uses WHERE state = 'held' AND codeId = ?").all(Number(codeId)));
+
+  /**
+   * → whether the use of `ref` is now confirmed (a confirmed one stays so). A use given back meanwhile — a quote lapsed, then converted; an order abandoned, then paid —
+   * is counted again from its own row, with the code and discount it was taken with. `subject` completes what the use says of what was bought.
+   */
   function confirm(ref, subject = null) {
-    const use = liveUse(ref);
+    const use = liveUse(ref) || db.prepare("SELECT * FROM promo_code_uses WHERE ref = ? AND state = 'released' ORDER BY id DESC LIMIT 1").get(String(ref)) || null;
     if (!use) return false;
     const merged = subject ? { ...(parse(use.subject) || {}), ...subject } : parse(use.subject);
     db.prepare("UPDATE promo_code_uses SET state = 'confirmed', subject = ?, settledAt = ? WHERE id = ?").run(merged ? JSON.stringify(merged) : null, iso(now()), use.id);
@@ -86,7 +94,7 @@ function create(db, { now = () => new Date() } = {}) {
     .filter((row) => row.maxUses === null || usedOf(row.id) < row.maxUses).map(withTargets);
 
   return {
-    find, findByCode, list, insert, update, setDisabled, remove, addUse, liveUse, confirm, release, usesOf, usedOf, stats, everUsed, activeCodes,
+    find, findByCode, list, insert, update, setDisabled, remove, addUse, liveUse, heldUses, confirm, release, usesOf, usedOf, stats, everUsed, activeCodes,
   };
 }
 

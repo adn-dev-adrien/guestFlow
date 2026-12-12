@@ -429,7 +429,8 @@ function buildAdminController({
       });
       vouchers.setCancelled(v.id, now().toISOString(), { reason: reason || null, forced: late });
       // The refund is money given back: never above what the buyer paid (a voucher bought with a promo code).
-      if (!offered && owed > 0) refunds.open({ voucherId: v.id, amountCents: Math.min(owed, rules.paidCentsOf(v)) });
+      const refundCents = offered ? 0 : Math.min(owed, rules.paidCentsOf(v));
+      if (refundCents > 0) refunds.open({ voucherId: v.id, amountCents: refundCents });
     });
     return res.json(detail(vouchers.find(v.id)));
   });
@@ -565,6 +566,8 @@ function buildAdminController({
     if (!Number.isInteger(orderId) || orderId < 1) throw ownerRefusal('La commande n’existe plus.');
     const started = await offerService.startPayment(orderId);
     if (!started.ok) throw ownerRefusal(started.code === 'VOUCHER_ORDER_NOT_FOUND' ? 'La commande n’existe plus.' : started.message);
+    // Promo codes rule 13 — the order had nothing left to pay: the voucher was just issued, no link to send.
+    if (started.free) throw ownerRefusal('Le bon est émis : il ne restait rien à payer.');
     try {
       await sendLink({
         orderId, email: to, language: started.language, url: started.url, label: started.label, termsUrl: termsUrlOfActivity(started.activity), clientLabel: started.clientLabel,
