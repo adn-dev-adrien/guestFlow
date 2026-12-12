@@ -7,11 +7,11 @@ const platformMonthlyModel = require('../models/platformMonthlyModel');
 
 const Y = THIS_YEAR - 1;
 
-function setup() {
+function setup({ imported = true } = {}) {
   const env = freshDb();
   env.model = platformMonthlyModel.buildModel(env.db);
   // The initial import, long before: its creation day is the tracking start's reference.
-  insert(env.db, { platform: 'Booking', startDate: `${Y - 2}-01-10`, endDate: `${Y - 2}-01-12`, createdAt: `${Y - 2}-01-02 10:00:00`, balanceAmount: 100 });
+  if (imported) insert(env.db, { platform: 'Booking', startDate: `${Y - 2}-01-10`, endDate: `${Y - 2}-01-12`, createdAt: `${Y - 2}-01-02 10:00:00`, balanceAmount: 100 });
   env.read = (params = {}) => {
     const out = env.model.getPlatformsMonthly({ exercice: Y, ...params });
     if (!out.ok) throw new Error(`refused: ${out.error}`);
