@@ -121,6 +121,83 @@
     });
   };
 
+  // « Code promo » (GuestFlow specs/site/promo-codes.md rules 5-7, 10). A discreet link opening a field and « Appliquer »; once GuestFlow accepts the code the field offers « Retirer »,
+  // a refusal is said under the field in GuestFlow's own words (in the page's language) and the rest of the form stays untouched. The field exists only while GuestFlow says a code
+  // is active for this kind of purchase (`promoCodeTargets`). This helper judges nothing, prices nothing: the discount line and the amounts are GuestFlow's.
+  //   var promo = GF.promoField({ kind: 'lodging', onChange: recompute });
+  //   promo.el                       the node to place once in the form
+  //   promo.code()                   the code to send (`promoCode`), '' when none
+  //   promo.outcome(answer)          { promo, promoRefusal, promoCodeTargets } of a quote / price answer: shows or hides the field, says the refusal, offers « Retirer »
+  //   promo.refuse(message)          a refusal that came with a request (the field says it, nothing is sent again)
+  GF.promoField = function (opts) {
+    var kind = opts.kind;
+    var applied = '';
+    var allowed = false;
+    var id = GF.uid('gf-promo');
+    var notice = GF.el('div', { class: 'gf-promo-msg', 'aria-live': 'polite', hidden: 'hidden' });
+    var input = GF.el('input', {
+      type: 'text', class: 'gf-promo-input', id: id, 'aria-label': GF.t('promoLink'), autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false', maxlength: '40',
+      onKeydown: function (e) { if (e.key === 'Enter') { e.preventDefault(); apply(); } },
+    });
+    var removeBtn = GF.el('button', { type: 'button', class: 'gf-link gf-promo-remove', hidden: 'hidden', onClick: remove }, GF.t('promoRemove'));
+    var applyBtn = GF.el('button', { type: 'button', class: 'gf-promo-apply', onClick: apply }, GF.t('promoApply'));
+    var row = GF.el('div', { class: 'gf-promo-row', hidden: 'hidden' }, input, applyBtn, removeBtn);
+    var toggle = GF.el('button', {
+      type: 'button', class: 'gf-link gf-promo-toggle', 'aria-expanded': 'false', 'aria-controls': id,
+      onClick: function () { open(row.hidden); },
+    }, GF.t('promoLink'));
+    var el = GF.el('div', { class: 'gf-promo', hidden: 'hidden' }, toggle, row, notice);
+
+    function open(show) {
+      row.hidden = !show;
+      toggle.setAttribute('aria-expanded', show ? 'true' : 'false');
+      if (show) input.focus();
+    }
+    function say(text) {
+      notice.textContent = text || '';
+      notice.hidden = !text;
+    }
+    function apply() {
+      var typed = input.value.trim();
+      if (!typed) { remove(); return; }
+      say('');
+      applied = typed;
+      if (opts.onChange) opts.onChange();
+    }
+    function remove() {
+      applied = '';
+      input.value = '';
+      say('');
+      removeBtn.hidden = true;
+      if (opts.onChange) opts.onChange();
+    }
+    return {
+      el: el,
+      code: function () { return applied; },
+      outcome: function (answer) {
+        var targets = (answer && answer.promoCodeTargets) || [];
+        allowed = targets.indexOf(kind) !== -1;
+        var accepted = Boolean(answer && answer.promo);
+        el.hidden = !(allowed || applied || accepted);
+        removeBtn.hidden = !accepted;
+        if (answer && answer.promoRefusal) {
+          // Said on the field; the refused code is not sent again until the visitor types another.
+          applied = '';
+          open(true);
+          say(answer.promoRefusal.message);
+        } else if (accepted) {
+          say('');
+        }
+      },
+      refuse: function (message) {
+        applied = '';
+        el.hidden = false;
+        open(true);
+        say(message);
+      },
+    };
+  };
+
   // Funnel events (specs/site-traffic-analytics.md rules 9-11): a DOM event the site listens to with
   // whatever audience tool it runs, or not at all. The plugin knows nothing about that tool, and an
   // analytics failure can never break a booking.

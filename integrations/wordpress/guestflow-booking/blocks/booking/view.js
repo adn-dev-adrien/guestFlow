@@ -1098,6 +1098,10 @@
       if (!known) voucherNotice.appendChild(GF.el('div', { class: 'gf-inline-warn gf-voucher-msg' }, r.message || GF.t('genericError')));
     }
 
+    // ---- « Code promo » (GuestFlow specs/site/promo-codes.md rules 5-10) ----
+    // Offered only while the quote says a code is active for a stay (`promoCodeTargets`); GuestFlow judges it, prices the discount and says every refusal.
+    var promo = GF.promoField({ kind: 'lodging', onChange: function () { recompute(); } });
+
     // Contact + message + honeypot. The keyboard each field opens, and what autofill puts in it.
     f.firstName = GF.el('input', { 'data-gf-field': 'firstName', type: 'text', autocomplete: 'given-name', enterkeyhint: 'next', maxlength: '100' });
     f.lastName = GF.el('input', { 'data-gf-field': 'lastName', type: 'text', autocomplete: 'family-name', enterkeyhint: 'next', maxlength: '100' });
@@ -1281,7 +1285,7 @@
       GF.el('h3', { class: 'gf-booking-name' }, detail.name || ''),
       // The party decides the price and the capacity, so it is asked before the dates
       // (specs/site/booking-drawer-friction.md rule 7).
-      guestsBox, calBox, datesRow, timesRow, supplementsBox, insuranceBox, summary, voucherBox, warn, contact, cgvBox, altHint, f.submit, f.submitAlt, feedback, barAnchor, bar
+      guestsBox, calBox, datesRow, timesRow, supplementsBox, insuranceBox, summary, voucherBox, promo.el, warn, contact, cgvBox, altHint, f.submit, f.submitAlt, feedback, barAnchor, bar
     );
     // Every direct child is an engine element (specs/site/wordpress-plugin.md rule 29): it carries the
     // colour tokens wherever the Solio drawer moves it, and the stylesheet never reaches the site's
@@ -1387,7 +1391,8 @@
       }
       summary.innerHTML = '';
       summary.appendChild(GF.el('div', { class: 'gf-loading' }, GF.t('loading')));
-      GF.api('POST', '/quote', voucherPrepaid() ? Object.assign({}, stay, { prepaid: voucherPrepaid() }) : stay).then(function (res) {
+      var asked = Object.assign({}, stay, voucherPrepaid() ? { prepaid: voucherPrepaid() } : {}, promo.code() ? { promoCode: promo.code() } : {});
+      GF.api('POST', '/quote', asked).then(function (res) {
         var datesKey = stay.startDate + '|' + stay.endDate;
         if (res.status < 200 || res.status >= 300 || !res.body || !res.body.data) {
           trackOnce('booking-unavailable', datesKey + '|error', Object.assign({ reason: 'error' }, whenOf(stay.startDate)));
@@ -1502,6 +1507,7 @@
       applyOptionLimits(q);
       paintVoucher(q.payment && q.payment.prepaidKinds);
       if (voucher.kind) voucherOutcome(q);
+      promo.outcome(q);
       summary.innerHTML = '';
       function sline(label, value, cls) { return GF.el('div', { class: 'gf-summary-line ' + (cls || '') }, GF.el('span', {}, label), GF.el('span', {}, value)); }
       // Shown only when the summary is the card of a wide block (rule 33).
@@ -1522,6 +1528,8 @@
         summary.appendChild(sline(label, (r.offered || !r.total) ? GF.t('offered') : GF.euro(r.total)));
       });
       if (q.touristTax && q.touristTax.total) summary.appendChild(sline(GF.t('touristTax'), GF.euro(q.touristTax.total)));
+      // « Code NOEL25 (−15 %) − 30,00 € », just above the total: GuestFlow's line and amount (the total below is already net).
+      if (q.promo) summary.appendChild(sline(q.promo.label, '− ' + GF.euro(q.promo.discountCents / 100), 'gf-summary-promo'));
       // Headline total = totalStayPrice (tax-INCLUSIVE) — what the guest actually pays online.
       // finalPrice is tax-exclusive; showing it as "Total" under a tax line understated the charge.
       summary.appendChild(sline(GF.t('total'), GF.euro(q.totalStayPrice != null ? q.totalStayPrice : q.finalPrice), 'gf-summary-total'));
@@ -1719,6 +1727,8 @@
         _hp: f.hp.value,
       });
       if (terms) body.termsVersion = terms.version;
+      // The code travels with the request, paying or not: the devis carries its discount (GuestFlow judges it again, authoritatively).
+      if (promo.code()) body.promoCode = promo.code();
       // Only a payment uses the voucher: a request sent without paying holds nothing.
       if (mode !== 'request' && paysNow() && voucherPrepaid()) body.prepaid = voucherPrepaid();
       // The quote this drawer already created: only its token lets GuestFlow answer with that quote's
@@ -1726,7 +1736,7 @@
       if (pendingRequest && pendingRequest.token) body.publicToken = pendingRequest.token;
       var paying = mode !== 'request' && paysNow();
       // The stay alone decides a retry (rule 27): a corrected message or phone keeps the same devis.
-      var requestKey = JSON.stringify(stay);
+      var requestKey = JSON.stringify(Object.assign({}, stay, { promoCode: promo.code() }));
       if (paying && pendingRequest && pendingRequest.key === requestKey) {
         setSubmit(true, GF.t('preparingPayment'));
         startPayment(pendingRequest.requestId, pendingRequest.token);
@@ -1811,6 +1821,12 @@
           paintCgv();
           cgvNotice.appendChild(GF.el('div', { class: 'gf-inline-warn' }, GF.errorMessage(res)));
           reveal(cgvBox, f.cgv, 'terms');
+          return;
+        }
+        // A code refused with the request (its window closed since the quote, its last use taken): said on the field, the price shown again without it; the rest of the form stays.
+        if (err && /^PROMO_/.test(err.code || '')) {
+          promo.refuse(err.message || GF.errorMessage(res));
+          recompute();
           return;
         }
         if (err && err.code === 'VALIDATION_FAILED' && refuseFromServer(err)) return;

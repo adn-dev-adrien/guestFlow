@@ -428,7 +428,10 @@ function createPublicSessionService({
     if (composed.dueCents === 0) {
       if (announce) announce();
       sendConfirmation(orders.find(created.ref), composed.view);
-      return { ok: true, data: { free: true, ref: created.ref, dueCents: 0 } };
+      const booked = orders.find(created.ref);
+      return {
+        ok: true, data: { booked: true, free: true, ref: created.ref, dueCents: 0, date: booked.date, start: booked.startTime, end: booked.endTime },
+      };
     }
     let link;
     try {

@@ -80,6 +80,8 @@ test('rule 13 — the price keeps the face value and says what is paid: the code
   assert.equal(priced.discountCents, 1090);
   assert.equal(priced.dueCents, 9810);
   assert.deepEqual(priced.promo, { code: 'NOEL25', label: 'Code NOEL25 (−10 %)', discountCents: 1090 });
+  const vatOf = (answer) => answer.vat.reduce((sum, row) => sum + row.cents, 0);
+  assert.ok(vatOf(priced) < vatOf(plain) && vatOf(priced) > 0, 'the VAT shown is the VAT of what is paid');
   const refused = (await site('POST', '/offer/price', { slug: bath.slug, promoCode: 'NOPE' })).body.data;
   assert.equal(refused.dueCents, 10900);
   assert.equal(refused.discountCents, 0);

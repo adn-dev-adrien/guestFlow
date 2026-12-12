@@ -3,7 +3,7 @@ Contributors: adrien
 Tags: booking, availability, quote, gutenberg
 Requires at least: 6.4
 Requires PHP: 8.0
-Stable tag: 1.34.1
+Stable tag: 1.35.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -37,6 +37,9 @@ Non. Elle est lue uniquement côté serveur (constante `wp-config` ou option mas
 Non. Elle crée un devis « brouillon » côté GuestFlow, que l'administrateur revoit puis convertit éventuellement en réservation.
 
 == Changelog ==
+
+= 1.35.0 =
+* Code promo : un lien « Code promo » ouvre un champ sur le panneau de réservation, sur le formulaire des bons cadeaux et sur celui des séances de bain, tant que GuestFlow a un code actif pour ce produit. Le prix, la ligne de remise (« Code NOEL25 (−15 %) ») et chaque refus viennent de GuestFlow, dans la langue de la page ; un bon payé 0 € ou une séance à 0 € se reçoit sans passer par le paiement.
 
 = 1.34.1 =
 * Bons cadeaux : le formulaire « Montant au choix » n'affiche plus d'erreur avant la saisie ; formulaire de contact : « Entre 1 et 99 personnes. » au lieu de « au moins une personne » pour un nombre trop grand.

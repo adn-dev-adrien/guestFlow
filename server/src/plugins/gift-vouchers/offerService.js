@@ -359,8 +359,10 @@ function createOfferService({
     if (!promo || !promo.code || admin) return answered;
     const judged = judgePromo(found.campaign, priced.totalCents, promo);
     if (!judged.ok) return { ...answered, promoRefusal: promoCodes.refusalOf(judged) };
+    // The VAT of what is paid, not of the face value: the discount shared over the VAT lines like the books and the invoice will.
+    const net = priced.vatLines ? rules.vatLinesOf({ vatLines: JSON.stringify(priced.vatLines), discountCents: judged.discountCents }).map((line) => ({ rate: line.ratePercent, cents: line.vatCents })) : answered.vat;
     return {
-      ...answered, promo: promoCodes.projectionOf(judged), discountCents: judged.discountCents, dueCents: priced.totalCents - judged.discountCents,
+      ...answered, vat: net, promo: promoCodes.projectionOf(judged), discountCents: judged.discountCents, dueCents: priced.totalCents - judged.discountCents,
     };
   }
 

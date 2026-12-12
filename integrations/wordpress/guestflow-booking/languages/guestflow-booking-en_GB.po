@@ -870,6 +870,22 @@ msgstr "GuestFlow gift voucher"
 msgid "Le formulaire d’achat s’affiche ici sur le site."
 msgstr "The purchase form appears here on the site."
 
+#: includes/class-gf-blocks.php:300
+msgid "Code promo"
+msgstr "Promo code"
+
+#: includes/class-gf-blocks.php:393
+msgid "Recevoir le bon"
+msgstr "Get the voucher"
+
+#: includes/class-gf-blocks.php:300
+msgid "Appliquer le code"
+msgstr "Apply code"
+
+#: includes/class-gf-blocks.php:301
+msgid "Retirer le code"
+msgstr "Remove code"
+
 #: includes/class-gf-blocks.php
 msgid "Appliquer"
 msgstr "Apply"

@@ -305,6 +305,10 @@ final class GF_Blocks
                 'voucherExpired'  => __('Ce bon a expiré le %s.', 'guestflow-booking'),
                 'voucherExhausted' => __('Ce bon est entièrement utilisé.', 'guestflow-booking'),
                 'voucherTooMany'  => __('Trop d’essais. Nouvelle saisie possible dans 15 minutes.', 'guestflow-booking'),
+                // « Code promo » (GuestFlow specs/site/promo-codes.md rule 10): the field is GuestFlow's to offer, its refusals come in the page's language.
+                'promoLink'       => __('Code promo', 'guestflow-booking'),
+                'promoApply'      => __('Appliquer le code', 'guestflow-booking'),
+                'promoRemove'     => __('Retirer le code', 'guestflow-booking'),
                 'payToday'        => __('À payer aujourd’hui', 'guestflow-booking'),
                 'confirmBooking'  => __('Confirmer la réservation', 'guestflow-booking'),
                 // Gift voucher tunnel (specs/gift-vouchers/gift-vouchers.md §6).
@@ -387,6 +391,7 @@ final class GF_Blocks
                 'gvExtraTimeUnit' => __('par tranche de %s', 'guestflow-booking'),
                 'gvRecap'         => __('Récapitulatif', 'guestflow-booking'),
                 'gvTotalTtc'      => __('Total TTC', 'guestflow-booking'),
+                'gvGetFree'       => __('Recevoir le bon', 'guestflow-booking'),
                 'gvVat'           => __('dont TVA %s %', 'guestflow-booking'),
                 'gvHourShort'     => __('h', 'guestflow-booking'),
                 'gvMinShort'      => __('min', 'guestflow-booking'),

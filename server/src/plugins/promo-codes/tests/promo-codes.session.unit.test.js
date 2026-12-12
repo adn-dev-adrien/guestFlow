@@ -150,7 +150,8 @@ test('rule 8, 14 — a code worth more than the session makes it free: no link, 
   minted.length = 0;
   const placed = await confirm({ promoCode: 'NOEL25' });
   assert.equal(placed.ok, true, JSON.stringify(placed));
-  assert.deepEqual([placed.data.free, placed.data.dueCents, placed.data.payUrl], [true, 0, undefined]);
+  assert.deepEqual([placed.data.free, placed.data.booked, placed.data.dueCents, placed.data.payUrl], [true, true, 0, undefined]);
+  assert.deepEqual([placed.data.date, placed.data.start, placed.data.end], [orderOf(placed.data.ref).date, '10:00', '12:00'], 'the page says the day and the hours at once');
   assert.equal(minted.length, 0, 'no payment link');
   const order = orderOf(placed.data.ref);
   assert.equal(order.state, 'booked');
