@@ -1,12 +1,14 @@
 const router = require('express').Router();
 const ctrl = require('../controllers/financeController');
 const stayProfile = require('../controllers/stayProfileController');
+const platformMonthly = require('../controllers/platformMonthlyController');
 const touristTaxReport = require('../controllers/touristTaxReportController');
 
 router.get('/dashboard', ctrl.getDashboard);
 router.get('/dashboard/detail/:tile', ctrl.getDashboardDetail);
 router.get('/incoming', ctrl.getIncoming);
 router.get('/stay-profile', stayProfile.getStayProfile);
+router.get('/platforms-monthly', platformMonthly.getPlatformsMonthly);
 // specs/accounting/finance-data-checks.md — the « À vérifier » panel of the exercise.
 router.get('/data-checks', require('../controllers/financeDataChecksController').getDataChecks);
 router.patch('/data-checks/tourist-tax-missing/:reservationId', require('../controllers/financeDataChecksController').setTouristTaxMissingAccepted);
