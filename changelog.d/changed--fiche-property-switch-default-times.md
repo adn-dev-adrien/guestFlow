@@ -1,1 +1,0 @@
-- Tests: the tourist-tax report suite for remitted stays with added guests no longer depends on today — a stay the fixture dates across a month end is moved inside one month.

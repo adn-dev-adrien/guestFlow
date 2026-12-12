@@ -1,1 +1,0 @@
-- `properties.sortOrder INTEGER NOT NULL DEFAULT 0` is added on startup and seeded from the current alphabetical order (`name` case-insensitive, then `id`), so no list moves on install. No data is lost; a logement created later goes last.
