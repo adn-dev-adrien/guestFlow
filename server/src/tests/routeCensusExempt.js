@@ -16,6 +16,7 @@ const EXEMPT = {
     'DELETE /api/payments/reconciliation/links/:transactionId',
     'DELETE /api/payments/reconciliation/transactions/:id/outside',
     'DELETE /api/plugins/:id',
+    'DELETE /api/plugins/promo-codes/:id',
     'DELETE /api/properties/:id',
     'DELETE /api/properties/:id/documents/:docId',
     'DELETE /api/properties/:id/ical-sources/:sourceId',
@@ -244,6 +245,10 @@ const EXEMPT = {
   'Judged by domain-privatization-quote-routes (specs/reservations/domain-privatization.md §4.3): two reads that write nothing — the dates refused with a code, a stay with no night, every refusal of the placement answered together.': [
     'POST /api/privatizations/placement',
     'POST /api/privatizations/quote',
+  ],
+  'Judged by promo-codes.rules and promo-codes.controller of promo-codes (specs/site/promo-codes.md rules 1-4: every field refused with a French message naming it, the frozen fields of a used code, 404 on an unknown code).': [
+    'POST /api/plugins/promo-codes',
+    'PUT /api/plugins/promo-codes/:id',
   ],
   'Reads a body or delegates; not in the table yet, no defect known, no fix this round (2026-11-05).': [
     'PATCH /api/devis/:id/status',

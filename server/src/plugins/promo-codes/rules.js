@@ -85,7 +85,8 @@ function validateCode(body, {
   } else if (source.mode === 'amount' && Math.round(number * 100) > MAX_AMOUNT_CENTS) {
     refuse('value', `Au plus ${frenchEuros(MAX_AMOUNT_CENTS)}.`);
   }
-  value.value = typeof number === 'number' && Number.isFinite(number) ? Math.round(number * 100) / 100 : number;
+  // Kept as typed: a value with more than two decimals is refused above, never rounded.
+  value.value = number;
 
   value.startsAt = source.startsAt;
   value.endsAt = source.endsAt;
