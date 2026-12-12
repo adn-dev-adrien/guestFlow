@@ -91,6 +91,7 @@ export default function PlatformMonthlyPage() {
                 value={data.propertyId == null ? '' : data.propertyId}
                 onChange={(e) => setParams({ logement: e.target.value })}
                 sx={SELECT_SX}
+                // displayEmpty: the empty choice text is always shown, so the title stays raised.
                 slotProps={{ select: { displayEmpty: true }, inputLabel: { shrink: true } }}
               >
                 <MenuItem value="">{T.allProperties}</MenuItem>
