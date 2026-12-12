@@ -88,6 +88,8 @@ function normalizeResource(resource = {}) {
     capacity: Math.max(1, Number(resource.quantity) || 1),
     heatUp: Math.max(0, Number(resource.heatUpMinutes) || 0),
     retention: Math.max(0, Number(resource.heatRetentionMinutes) || 0),
+    // Whole hours in the column, minutes here: the customer's minimum notice, applied only when a caller passes `noticeFrom`.
+    notice: Math.max(0, Number(resource.bookingNoticeHours) || 0) * 60,
   };
 }
 
@@ -178,6 +180,7 @@ function candidateStarts({ norm, ranges, dayStart, sessionMinutes = norm.minDura
  */
 function classifyBlock({
   norm, ranges, dayClosed, start, end, notBefore, notAfter = Infinity, canIgnite = null, heatFrom = notBefore,
+  noticeFrom = null,
 }) {
   const warm = isWarmAt(ranges, start, norm.retention);
   if (dayClosed) return { state: 'closed', warm };
@@ -195,6 +198,8 @@ function classifyBlock({
   // `heatFrom` is when the heating can begin: `notBefore` unless the caller knows better (the guest app counts it
   // from now, a week before the arrival — specs/guest-app/guest-app.md rule 79).
   if (!warm && start < heatFrom + norm.heatUp) return { state: 'heating', warm };
+  // A customer's notice (opt-in: `noticeFrom` is the absolute minute the customer chooses at): same refusal as the heat-up.
+  if (!warm && noticeFrom != null && norm.notice > 0 && start < noticeFrom + norm.notice) return { state: 'heating', warm };
   if (!warm && norm.heatUp > 0 && canIgnite && !canIgnite(start - norm.heatUp)) return { state: 'staff', warm };
   return { state: 'free', warm };
 }
@@ -211,13 +216,15 @@ function classifyBlock({
  * @param {number}   args.notBefore     absolute minutes: `max(now, check-in)`
  * @param {number}   args.notAfter      absolute minutes: the check-out
  * @param {number}   [args.heatFrom]    absolute minutes the heating can start from (default `notBefore`)
+ * @param {number}   [args.noticeFrom]  absolute minutes a customer chooses at: set → a cold slot before it + the resource's
+ *   booking notice is `heating`; absent → no notice (operator screens)
  * @param {Function} [args.canIgnite]   absolute minutes → whether someone can light the resource then
  * @param {number}   [args.sessionMinutes] session length the slots are built for (default the resource's minimum)
  * @returns {object[]} `[{ date, weekdayLabel, closed, occupancy, slots }]`
  */
 function buildDays({
   resource, dayRate = 0, stayDates = [], occupancy = [], pending = [], notBefore = -Infinity, notAfter = Infinity, canIgnite = null,
-  heatFrom = notBefore, sessionMinutes = null,
+  heatFrom = notBefore, sessionMinutes = null, noticeFrom = null,
 }) {
   const norm = normalizeResource(resource);
   const length = Math.max(norm.minDuration, Number(sessionMinutes) || 0);
@@ -241,7 +248,7 @@ function buildDays({
     for (const { start, offGrid } of candidateStarts({ norm, ranges, dayStart, sessionMinutes: length })) {
       const end = start + length;
       const { state, warm } = classifyBlock({
-        norm, ranges, dayClosed, start, end, notBefore, notAfter, canIgnite, heatFrom,
+        norm, ranges, dayClosed, start, end, notBefore, notAfter, canIgnite, heatFrom, noticeFrom,
       });
       // The grid is shown whole — a blocked slot has to say WHY. An off-grid start exists only to
       // chain a session to another use, so it earns its place only when it is actually bookable;
@@ -301,7 +308,7 @@ function isAllowedStart({ resource, block, occupancy = [] }) {
  */
 function validateBlock({
   resource, block, occupancy = [], notBefore = -Infinity, notAfter = Infinity, remainingMinutes = Infinity, canIgnite = null,
-  heatFrom = notBefore, heldStart = false, neighbours = [],
+  heatFrom = notBefore, heldStart = false, neighbours = [], noticeFrom = null,
 }) {
   const norm = normalizeResource(resource);
   const ranges = toRanges(occupancy);
@@ -321,7 +328,7 @@ function validateBlock({
 
   const dayClosed = !norm.openDays.includes(weekdayOf(block.date)) || norm.closedDays.includes(String(block.date));
   const { state } = classifyBlock({
-    norm, ranges, dayClosed, start, end, notBefore, notAfter, canIgnite, heatFrom,
+    norm, ranges, dayClosed, start, end, notBefore, notAfter, canIgnite, heatFrom, noticeFrom: heldStart ? null : noticeFrom,
   });
   return state === 'free' ? { ok: true } : { ok: false, reason: state };
 }

@@ -12,7 +12,7 @@ const { buildController } = require('../controllers/upcomingReservationsControll
 
 const DDL = `
   CREATE TABLE clients (id INTEGER PRIMARY KEY, firstName TEXT, lastName TEXT);
-  CREATE TABLE properties (id INTEGER PRIMARY KEY, name TEXT);
+  CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT);
   CREATE TABLE reservations (
     id INTEGER PRIMARY KEY, kind TEXT NOT NULL DEFAULT 'reservation', propertyId INTEGER, clientId INTEGER,
     startDate TEXT, endDate TEXT, checkInTime TEXT

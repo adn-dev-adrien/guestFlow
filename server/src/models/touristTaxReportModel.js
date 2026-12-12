@@ -38,6 +38,7 @@ const PLATFORM_COLLECTS_SQL = `(
 )`;
 
 const { roundMoney: round2 } = require('../utils/pricing/money');
+const { PROPERTY_ORDER_SQL } = require('../utils/propertyOrder');
 
 // specs/tourist-tax/tourist-tax-declaration-due-alert.md rule 2 — an older month never raises the reminder.
 const DECLARATION_MONTHS_READ = 6;
@@ -125,7 +126,7 @@ function createTouristTaxReportModel(database, finance) {
     });
   }
 
-  const properties = () => database.prepare('SELECT id, name FROM properties ORDER BY id').all();
+  const properties = () => database.prepare(`SELECT id, name FROM properties ${PROPERTY_ORDER_SQL}`).all();
   // Rule 15 — the first month a stay could be declared in: its last night's.
   const firstStayMonth = () => {
     const row = database.prepare("SELECT MIN(DATE(endDate, '-1 day')) AS d FROM reservations WHERE kind = 'reservation'").get();

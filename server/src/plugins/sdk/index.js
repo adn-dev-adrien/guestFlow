@@ -133,7 +133,7 @@ const CORE_MODULES = Object.freeze({
   // hourly-resources — the resources, the stays and their sessions stay core tables (phase 3c rule 16)
   invoiceMail: '../../utils/invoiceMail', // `isValidEmail` / `attachmentName` / `factsOf` / `preview`: the manual `outside_invoice` e-mail of an invoice (online-sale-invoices rules 26-28, SDK 2.60.0)
   emailAddress: '../../utils/emailAddress', // `isValidEmailAddress`: the one e-mail check a client record is written with, so a front door refuses what `clients.findOrCreate` would throw on (outside-booking-client-record rule 11, SDK 2.72.0)
-  promoCodes: '../../utils/promoCodes', // `judge` / `hold` / `confirm` / `release` / `targets`: what a seller plugin asks to discount a sale with a promo code, whichever plugin judges the codes (promo-codes rule 19, SDK 2.77.0)
+  promoCodes: '../../utils/promoCodes', // `judge` / `hold` / `confirm` / `release` / `targets`: what a seller plugin asks to discount a sale with a promo code, whichever plugin judges the codes (promo-codes rule 19, SDK 2.78.0)
   localDate: '../../utils/localDate', // `localIsoDate` / `localHourMinute`: the day and the time of day on the server's clock, the operator's own (resource-ignition-and-session-push rule 10, SDK 2.76.0)
   scheduledPushPass: '../../utils/scheduledPushPass', // `runScheduledPushPass({ pushService, events, firstRun })`: the send-once, stamp, no-flood-after-restart pass the lodging, breakfast and resource pushes share (resource-ignition-and-session-push rules 10-13, SDK 2.76.0)
   emailMoney: '../../utils/emailMoney', // an amount as a guest e-mail writes it, in the mail's language: `emailAmount(amount, lang)` (outside-stay-email-log rule 19, SDK 2.51.0)

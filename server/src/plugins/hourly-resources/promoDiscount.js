@@ -1,5 +1,5 @@
 /**
- * A promo code's discount on a composed session of the site (specs/site/promo-codes.md rule 14, SDK 2.77.0). Pure: it takes the composition of `publicSessionService.compose` (the lines the visitor
+ * A promo code's discount on a composed session of the site (specs/site/promo-codes.md rule 14, SDK 2.78.0). Pure: it takes the composition of `publicSessionService.compose` (the lines the visitor
  * pays, equipment and add-ons included) and a discount already judged, and answers the same composition at what is due — the pay items cut in proportion (largest remainder), the VAT of the
  * recap cut on the net, the recap saying the code's line. The sale itself is written by the core (`standaloneSale.sell({ discount })`) from the same amount.
  */

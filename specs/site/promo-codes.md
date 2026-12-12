@@ -137,7 +137,7 @@ to pay less. Adding a property, a resource or, later, a new thing sold on the si
 18. **Plugin `promo-codes`** (off by default). Off → no field on the site, no page, no code judged; transactions already
     made keep their discounts (they are stored on the devis / order / sale, not read from the plugin). Removal follows
     [plugin-removal-resilience.md](../plugins/plugin-removal-resilience.md): its tables go, the stored discounts stay.
-19. **Generic seam (SDK 2.77.0).** Each **seller** plugin declares what can be discounted, the promo plugin decides —
+19. **Generic seam (SDK 2.78.0).** Each **seller** plugin declares what can be discounted, the promo plugin decides —
     neither names the other:
     - `ctx.promoTarget({ kind, label, items(), stillHeld?(ref) })` — declared by `website-booking` (`lodging`, properties),
       `gift-vouchers` (`voucher`, content campaigns), `hourly-resources` (`session`, hourly resources). `items()` reads
@@ -172,7 +172,7 @@ to pay less. Adding a property, a resource or, later, a new thing sold on the si
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `plugins/sdk/` | `createContext.js`, `version.js` | T | `ctx.promoTarget`, `ctx.promoCodes` (validation, one provider), SDK 2.77.0 |
+| `plugins/sdk/` | `createContext.js`, `version.js` | T | `ctx.promoTarget`, `ctx.promoCodes` (validation, one provider), SDK 2.78.0 |
 | `plugins/sdk/` | `index.js` | T | Allows `coreModule('promoCodes')` |
 | `utils/` | `promoCodes.js` | C | Core registry: targets of live sellers, delegates judge/hold/confirm/release to the live provider, `{ none: true }` when absent |
 | `utils/` | `directQuote.js` | T | `buildEngineQuote` takes an optional `stayDiscount` (from a judged code) |

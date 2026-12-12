@@ -93,9 +93,11 @@ const HARDENINGS = [
   { feature: 'signed connector guard and accounting journal', sdk: '2.75.0', pattern: /\.middleware\.signedConnector\b|\bctx\.accountingJournal\(|\bctx\.core\.accountingJournal\(|ctx\.mount\(\s*['"`]\/connector\// },
   // specs/resources/resource-ignition-and-session-push.md rules 10-13 — the core's scheduled-push pass (send once, no flood after a restart) handed to plugins.
   { feature: 'scheduled push pass', sdk: '2.76.0', pattern: /coreModule\(\s*['"`]scheduledPushPass['"`]/ },
+  // specs/settings/property-display-order.md rule 1 — the logements' display rank, `properties.sortOrder`: an older core has no such column.
+  { feature: 'display order of the logements', sdk: '2.77.0', pattern: /ORDER BY sortOrder\b/ },
   // specs/site/promo-codes.md rule 19 — the promo codes a seller asks for (judge, hold, confirm, release), whichever plugin judges them.
-  { feature: 'promo codes seam', sdk: '2.77.0', pattern: /coreModule\(\s*['"`]promoCodes['"`]/ },
-  { feature: 'promo target / promo codes declaration', sdk: '2.77.0', pattern: /ctx\.promo(?:Target|Codes)\(/ },
+  { feature: 'promo codes seam', sdk: '2.78.0', pattern: /coreModule\(\s*['"`]promoCodes['"`]/ },
+  { feature: 'promo target / promo codes declaration', sdk: '2.78.0', pattern: /ctx\.promo(?:Target|Codes)\(/ },
   // specs/planning/dashboard-events-fiche-and-sas.md rule 5 — a home event carries the `sas` state of its tile's button.
   { feature: 'sas state of a home event', sdk: '2.68.0', pattern: /\bsas:\s*\{\s*side:/ },
   // specs/plugins/plugins-phase-1-sdk.md rule 53 (specs/pricing/pricing-components.md rule 38) — the shared money helpers.

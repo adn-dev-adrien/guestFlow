@@ -38,6 +38,7 @@ const H = financeModel.helpers;
 
 // The settings' own wording for an exercise that does not exist, with the data checks' code (D-HC16).
 const UNKNOWN_EXERCISE = require('../utils/revenueGoals').MESSAGES.badExercise;
+const { PROPERTY_ORDER_SQL } = require('../utils/propertyOrder');
 
 /**
  * Rule 57 (V5-11) — the selector's options always hold the exercise the page serves, so the select never
@@ -98,10 +99,13 @@ function createDashboardModel(database, finance) {
     catch { return false; }
   };
 
-  const properties = () => database.prepare('SELECT id, name FROM properties ORDER BY id').all()
-    // One colour slot per logement, in id order, so a logement keeps its colour on every chart; the
-    // colour itself is a theme token (rule 45).
-    .map((p, i) => ({ id: p.id, name: p.name, colorIndex: i }));
+  // One colour slot per logement, by id rank, so a logement keeps its colour on every chart and when the operator
+  // reorders the list (specs/settings/property-display-order.md); the colour itself is a theme token (rule 45).
+  const properties = () => {
+    const rows = database.prepare(`SELECT id, name FROM properties ${PROPERTY_ORDER_SQL}`).all();
+    const colorOf = new Map(rows.map((p) => p.id).sort((a, b) => a - b).map((id, i) => [id, i]));
+    return rows.map((p) => ({ id: p.id, name: p.name, colorIndex: colorOf.get(p.id) }));
+  };
 
   // The delay a platform takes to pay out, read once per channel (specs/platforms/platform-payout-due-date.md).
   const payoutDaysReader = () => {

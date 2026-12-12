@@ -132,7 +132,7 @@ function register(ctx) {
   });
   // specs/gift-vouchers/gift-voucher-campaigns.md rule 37 — the bath's own general terms: a draft, versions and a tab of Réglages → Conditions générales, kept like the lodging's. The first draft is seeded, never published.
   ctx.termsActivity({ key: 'resource', label: 'Bain nordique et activités', seed: termsSeed });
-  // specs/site/promo-codes.md rules 2, 14, 19 (SDK 2.77.0) — what a promo code may discount here: the bath sessions outside a stay, per hourly resource (read live: a new resource is in the code form by itself).
+  // specs/site/promo-codes.md rules 2, 14, 19 (SDK 2.78.0) — what a promo code may discount here: the bath sessions outside a stay, per hourly resource (read live: a new resource is in the code form by itself).
   ctx.promoTarget({
     kind: 'session',
     label: 'Séances de bain',

@@ -307,7 +307,7 @@ function createContext(id, {
     //   limits({ resourceId }) → `{ ok: true, stepMinutes, minMinutes, maxMinutes, maxPeople }` | `{ ok: false, code, message }`: what a session of the resource may ask (SDK 2.35.0);
     //   bookingsIn({ from, to, fromTime?, toTime? }) → `[{ bookingId, resourceId, resourceName, date, start, end, clientName }]`: the outside bookings (no stay) whose day is in [from, to] (with `fromTime` / `toTime`, HH:MM, only those overlapping check-in on `from` → check-out on `to`) — an optional member (SDK 2.41.0);
     //   equipmentFor({ resourceId, people?, count?, customer?, fulfilmentRef?, propertyId? }) → `{ ok: true, units, label, line }` | `{ ok: false, code, message }`: the equipment per person a party owes and its priced fulfilled line (specs/resources/per-person-equipment.md rules 5-7), an optional member (SDK 2.44.0);
-    //   `bookOutside` takes `discount?: { cents, label }` (SDK 2.77.0, specs/site/promo-codes.md rule 14): a promo code's discount judged by the caller on `acceptedTotalCents`, shared over the sale's lines;
+    //   `bookOutside` takes `discount?: { cents, label }` (SDK 2.78.0, specs/site/promo-codes.md rule 14): a promo code's discount judged by the caller on `acceptedTotalCents`, shared over the sale's lines;
     //   `limits` also answers `equipment: { label, included } | null`, and `bookOutside` takes the equipment as a fulfilment `{ role: 'equipment', ... }` (a prepaid cover names `role: 'equipment'` too).
     // SDK 2.63.0 (specs/guest-app/guest-app-bath-session-access.md rules 3, 13) — the « Mon bain » app of an outside bath session, handed out as `ctx.core.outsideSessionApp()`; one per instance:
     //   urlOf(bookingId) → the guest link of the booking (created on first need), or '' while the app is off for its resource (the confirmation e-mails' `{{sessionAppUrl}}`);
@@ -400,7 +400,7 @@ function createContext(id, {
         paidMark: paidMark ? paidMark.trim() : `Réglé par : ${label.trim()}`,
       });
     },
-    // SDK 2.77.0 (specs/site/promo-codes.md rule 19) — `{ kind, label, items() }`: a thing this seller plugin sells on the site and a promo code may discount.
+    // SDK 2.78.0 (specs/site/promo-codes.md rule 19) — `{ kind, label, items() }`: a thing this seller plugin sells on the site and a promo code may discount.
     // `kind` names it (`lodging`, `session`…), `label` heads it in the code form, `items() → [{ id, label }]` reads the live catalogue (a new property or
     // resource appears in the form by itself). The seller asks the core module `promoCodes`, never the plugin that judges the codes.
     // `stillHeld(ref) → boolean` (optional): whether the seller's transaction `ref` still holds its use — a quote not lapsed, an order not abandoned. A use whose
@@ -419,7 +419,7 @@ function createContext(id, {
         kind, label: label.trim(), items, stillHeld: stillHeld || null,
       });
     },
-    // SDK 2.77.0 (specs/site/promo-codes.md rule 19) — the plugin that judges the promo codes, one per instance; the core module `promoCodes` calls it for the sellers:
+    // SDK 2.78.0 (specs/site/promo-codes.md rule 19) — the plugin that judges the promo codes, one per instance; the core module `promoCodes` calls it for the sellers:
     //   judge({ kind, itemIds, code, baseCents, visitor?, lang? }) → { ok: true, code, mode, value, discountCents, label, displayLabel } | { ok: false, status, code, message };
     //   hold({ kind, itemIds, code, baseCents, ref, subject?, visitor?, lang? }) → the same answer, with the use held inside the seller's transaction (a refusal never throws);
     //   confirm(ref, subject?, counted?) / release(ref, reason) — the held use of `ref` became real (counted again from `counted: { kind, code, discountCents }` when it was given back meanwhile), or is given back;

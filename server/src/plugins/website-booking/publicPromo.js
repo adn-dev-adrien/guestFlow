@@ -1,5 +1,5 @@
 /**
- * The optional `promoCode` of the public quote and booking request (specs/site/promo-codes.md rules 5-8, 12, SDK 2.77.0). This plugin knows nothing of the codes: it asks the core
+ * The optional `promoCode` of the public quote and booking request (specs/site/promo-codes.md rules 5-8, 12, SDK 2.78.0). This plugin knows nothing of the codes: it asks the core
  * module `promoCodes` to judge the typed code on the stay's discountable base, and fills the stay's own discount line (`stayDiscountMode/Value/Label`) with the answer — the same
  * base, VAT split, tourist-tax effect, PDF line and accounting as the operator's discount (devis-discount-line.md). Priced here and held by nothing: the request holds.
  */

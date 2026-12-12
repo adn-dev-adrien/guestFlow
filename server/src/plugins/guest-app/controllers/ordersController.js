@@ -211,7 +211,7 @@ function buildOrdersController({
       if (item.hourly) {
         if (!asked.sessions) throw invalid('chooseSlot');
         const verdict = scheduler() && scheduler().validateSessions({
-          resourceId: Number(asked.id), propertyId: lodging.propertyId, stay, sessions: asked.sessions, now: at, heatFrom: at, canIgnite,
+          resourceId: Number(asked.id), propertyId: lodging.propertyId, stay, sessions: asked.sessions, now: at, heatFrom: at, customerChannel: true, canIgnite,
         });
         if (!verdict) return { ...base, asked, item, unavailable: true, unavailableReason: T.unavailable };
         // A start before the check-in is not « passé »: it lies outside the stay (a crafted request, the day before).
@@ -364,7 +364,7 @@ function buildOrdersController({
   function price(stay, judged, at) {
     const lines = commitLines(judged.lines, stay.propertyId);
     if (!lines.length) return { lines: [], byKey: {}, total: 0 };
-    let priced = quoteSale(stay, lines.flatMap(requestsOf), { now: at, source: ORDER_SALE_SOURCE });
+    let priced = quoteSale(stay, lines.flatMap(requestsOf), { now: at, source: ORDER_SALE_SOURCE, customerChannel: true });
     if (priced.status !== 200) return { refusal: engineRefusal(priced, judged) };
     const taken = (priced.refusals || []).find((r) => r.code === 'SLOT_TAKEN');
     if (taken) return { refusal: refusal(409, 'SLOT_TAKEN', 'slotJustTaken') };
@@ -397,7 +397,7 @@ function buildOrdersController({
       judged.lines.find((j) => j.kind === 'resource' && j.id === line.id).supplement = line.supplement;
     });
     if (supplemented.some((line) => line.supplement > 0)) {
-      priced = quoteSale(stay, lines.flatMap(requestsOf), { now: at, source: ORDER_SALE_SOURCE });
+      priced = quoteSale(stay, lines.flatMap(requestsOf), { now: at, source: ORDER_SALE_SOURCE, customerChannel: true });
       if (priced.status !== 200) return { refusal: engineRefusal(priced, judged) };
       byKey = keyed(priced);
     }
@@ -741,6 +741,7 @@ function buildOrdersController({
         written = sale().sell(stay.id, priced.lines.flatMap(requestsOf), {
           source: ORDER_SALE_SOURCE,
           now: at,
+          customerChannel: true,
           acceptedTotalCents: Math.round(priced.total * 100),
           orderRef: () => {
             order = orders().create({

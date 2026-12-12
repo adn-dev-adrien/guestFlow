@@ -10,12 +10,12 @@
   ],
   "requires": [],
   "guestflow": ">=3.18.0",
-  "sdk": "^2.77.0",
+  "sdk": "^2.78.0",
   "changelog": {
     "1.0.0": [
       "Première version : des codes promo en pourcentage ou en montant, valables du jour et de l’heure de début à ceux de fin, pour les séjours, les bons cadeaux de contenu et les séances de bain, tous ou une sélection.",
       "Un nombre d’utilisations maximal facultatif, la remise affichée sur sa propre ligne du devis, de la commande et de la facture.",
-      "Demande le SDK 2.77.0 de GuestFlow."
+      "Demande le SDK 2.78.0 de GuestFlow."
     ]
   }
 }

@@ -1,4 +1,4 @@
-// specs/site/promo-codes.md rule 19 (SDK 2.77.0) — the generic seam: sellers declare what can be discounted, one plugin judges, the core module relays and says
+// specs/site/promo-codes.md rule 19 (SDK 2.78.0) — the generic seam: sellers declare what can be discounted, one plugin judges, the core module relays and says
 // `{ none: true }` when nobody judges. Neither side names the other.
 process.env.DB_PATH = ':memory:';
 const test = require('node:test');
@@ -21,9 +21,9 @@ const provider = (calls = []) => ({
   activeKinds: () => ['lodging', 'ghost'],
 });
 
-test('the SDK is at 2.77.0 or later', () => {
+test('the SDK is at 2.78.0 or later', () => {
   const [major, minor] = SDK_VERSION.split('.').map(Number);
-  assert.ok(major > 2 || (major === 2 && minor >= 77));
+  assert.ok(major > 2 || (major === 2 && minor >= 78));
 });
 
 test('a seller declares its target: a kind, a label, a live items() — a wrong declaration is refused, a kind has one seller', () => {

@@ -60,7 +60,7 @@ const CLIENT_EXPORTS = [
   // specs/resources/resource-ignition-and-session-push.md rule 8 — a session-start push opens the arrival SAS of the session's page.
   { names: ['useSasDeepLink'], sdk: '2.76.0' },
   // specs/site/promo-codes.md §4.2 — the standard list page (bar, states, cards) the « Codes promo » page renders with.
-  { names: ['DataPageScaffold'], sdk: '2.77.0' },
+  { names: ['DataPageScaffold'], sdk: '2.78.0' },
 ];
 
 const floorOf = (text) => CLIENT_EXPORTS

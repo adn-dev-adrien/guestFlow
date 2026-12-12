@@ -1,8 +1,9 @@
 /**
  * extraSale — the one write path for an extra on a stay that exists (specs/pricing/pricing-components.md §3 rules 27-30, 39, 37, 23).
  *
- *   quote(reservationId, requests, { payment, now, source })  → { status: 200, lines, buckets, totalCents, refusals } | { status, body }   writes nothing
- *   sell(reservationId, requests, { source, payment, actor, now, acceptedTotalCents, atArrival })  → { status: 200, saleDetail } | { status, body }
+ *   quote(reservationId, requests, { payment, now, source, customerChannel })  → { status: 200, lines, buckets, totalCents, refusals } | { status, body }   writes nothing
+ *   sell(reservationId, requests, { source, payment, actor, now, acceptedTotalCents, atArrival, customerChannel })  → { status: 200, saleDetail } | { status, body }
+ *        `customerChannel`: the guest chose the slot (booking notice, specs/resources/hourly-resource-booking-notice.md rule 2); never applied to a paid sale (rule 6)
  *        `atArrival`: an unpaid re-sale routed to the arrival complement whatever the clock (guest-app rule 110 a, the SAS's change of an order)
  *   changeLine(reservationId, ref, patch, { now, forceOverpayment })  → { status: 200, saleDetail } | { status, body }
  *   removeLine(reservationId, ref, { now, actor })  → { status: 200, saleDetail } | { status, body }   an unpaid line taken off the stay
@@ -124,7 +125,7 @@ function withArrivalRouting(body) {
 
 // Rule 49 — a resource line placed on a planning names a fulfilment adapter: its draft is the stay, the resource and the sessions asked.
 // The app counts the bath's heat-up from the present moment (guest-app rule 79); the arrival SAS and the fiche keep the check-in.
-function fulfilmentDrafts(reservationId, lines, now, { heatFromNow = false } = {}) {
+function fulfilmentDrafts(reservationId, lines, now, { heatFromNow = false, customerChannel = false } = {}) {
   const row = database().prepare('SELECT propertyId, startDate, endDate, checkInTime, checkOutTime FROM reservations WHERE id = ?').get(Number(reservationId));
   if (!row) return [];
   const stay = { startDate: row.startDate, endDate: row.endDate, checkInTime: row.checkInTime, checkOutTime: row.checkOutTime };
@@ -133,7 +134,7 @@ function fulfilmentDrafts(reservationId, lines, now, { heatFromNow = false } = {
     const id = resource ? fulfilment.fulfilmentOf(makeArticle(resource, { kind: 'resource' })) : null;
     return id ? {
       fulfilmentId: id, articleRef: `resource:${line.id}`, draft: {
-        resourceId: line.id, propertyId: row.propertyId, stay, sessions: line.sessions, now, ...(heatFromNow ? { heatFrom: now } : {}),
+        resourceId: line.id, propertyId: row.propertyId, stay, sessions: line.sessions, now, ...(heatFromNow ? { heatFrom: now } : {}), ...(customerChannel ? { customerChannel: true } : {}),
       },
     } : null;
   }).filter(Boolean);
@@ -295,7 +296,7 @@ function quotedBuckets(result, payment) {
 }
 
 function quoteAt(reservationId, requests, {
-  payment = 'later', now = new Date(), source = 'fiche', atArrival = false,
+  payment = 'later', now = new Date(), source = 'fiche', atArrival = false, customerChannel = false,
 } = {}) {
   if (!(payment in PAYMENTS)) return refuse(400, 'PAYMENT_MODE_UNSUPPORTED', 'Mode de paiement inconnu.');
   const parsed = parseRequests(requests);
@@ -315,7 +316,7 @@ function quoteAt(reservationId, requests, {
   if (PAYMENTS[payment] && departureCollected(Number(reservationId))) return refuse(409, 'STAY_SETTLED', 'Séjour soldé : vente séparée.');
   if (PAYMENTS[payment] && !result.clockStarted) return refuse(409, 'PAYMENT_BEFORE_ARRIVAL', 'Avant l’arrivée, le paiement se prend au SAS.');
   const moment = result.started ? 'departure' : 'arrival';
-  const refusals = fulfilmentDrafts(reservationId, parsed.lines, now, { heatFromNow: source === 'shop' })
+  const refusals = fulfilmentDrafts(reservationId, parsed.lines, now, { heatFromNow: source === 'shop', customerChannel })
     .map(({ fulfilmentId, articleRef, draft }) => ({ articleRef, outcome: fulfilment.reserve(fulfilmentId, draft) }))
     .filter(({ outcome }) => outcome.refusal)
     .map(({ articleRef, outcome }) => refusalOf(articleRef, outcome.refusal));
@@ -334,7 +335,7 @@ function quoteAt(reservationId, requests, {
 
 function sellAt(reservationId, requests, {
   source = 'fiche', payment = 'later', actor = null, now = new Date(), acceptedTotalCents = null, orderRef = null, paid = null, within = null, history = null,
-  atArrival = false,
+  atArrival = false, customerChannel = false,
 } = {}) {
   if (!SOURCES.includes(source)) return refuse(400, 'INVALID_SOURCE', 'Origine de vente inconnue.');
   if (!(payment in PAYMENTS)) return refuse(400, 'PAYMENT_MODE_UNSUPPORTED', 'Mode de paiement inconnu.');
@@ -364,7 +365,7 @@ function sellAt(reservationId, requests, {
         throw ROLLBACK;
       }
       // Rule 49 — the booking the line needs is confirmed in this transaction, before the line exists: a taken slot refuses the sale.
-      for (const { fulfilmentId, articleRef, draft } of fulfilmentDrafts(id, parsed.lines, now, { heatFromNow: source === 'shop' })) {
+      for (const { fulfilmentId, articleRef, draft } of fulfilmentDrafts(id, parsed.lines, now, { heatFromNow: source === 'shop', customerChannel: customerChannel && !paid })) {
         const held = fulfilment.reserve(fulfilmentId, draft);
         const confirmed = held.refusal ? held : fulfilment.confirm(fulfilmentId, held.hold, draft, null);
         if (confirmed.refusal) {

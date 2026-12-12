@@ -1,6 +1,6 @@
 /**
  * Codes promo (specs/site/promo-codes.md). The operator creates a code — a percentage or an amount, from a date and time to a date and time, for stays, gift vouchers and/or bath
- * sessions — and a visitor types it on the site to pay less. The plugin judges the codes for the sellers through the core module `promoCodes` (SDK 2.77.0); it names none of them.
+ * sessions — and a visitor types it on the site to pay less. The plugin judges the codes for the sellers through the core module `promoCodes` (SDK 2.78.0); it names none of them.
  */
 
 const sdk = require('../sdk');

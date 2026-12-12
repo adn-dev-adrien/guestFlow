@@ -5,7 +5,7 @@ const Database = require('better-sqlite3');
 const icalModel = require('../models/icalModel');
 
 const DDL = `
-  CREATE TABLE properties (id INTEGER PRIMARY KEY, name TEXT);
+  CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT);
   CREATE TABLE clients (id INTEGER PRIMARY KEY, firstName TEXT, lastName TEXT, email TEXT);
   CREATE TABLE reservations (
     id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL DEFAULT 'reservation',

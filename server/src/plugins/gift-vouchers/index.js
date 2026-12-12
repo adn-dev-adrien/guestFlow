@@ -367,7 +367,7 @@ function register(ctx) {
   ctx.mail.onResend(INVOICE_MAIL_KIND, (args) => api().invoiceMail.resend(args));
   // specs/accounting/online-sale-invoices.md rule 14 — the invoice of the voucher a payment link paid, so the provider joins its PDF to the credits.
   ctx.saleInvoices((args) => (tableHasRows(ctx.db) ? api().invoicing.invoiceOfLink(args) : null));
-  // specs/site/promo-codes.md rules 2, 13, 19 (SDK 2.77.0) — what a promo code may discount here: the content vouchers, per campaign (read live). An amount voucher never takes a code.
+  // specs/site/promo-codes.md rules 2, 13, 19 (SDK 2.78.0) — what a promo code may discount here: the content vouchers, per campaign (read live). An amount voucher never takes a code.
   ctx.promoTarget({
     kind: 'voucher',
     label: 'Bons cadeaux',

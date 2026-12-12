@@ -1,7 +1,7 @@
 {
   "id": "hourly-resources",
   "name": "Ressources à l’heure",
-  "version": "1.40.0",
+  "version": "1.41.0",
   "description": "Louer un équipement par créneau : bain nordique, sauna.",
   "icon": "hot-tub",
   "surfaces": [
@@ -18,8 +18,18 @@
   ],
   "requires": [],
   "guestflow": ">=3.18.0",
-  "sdk": "^2.77.0",
+  "sdk": "^2.78.0",
   "changelog": {
+    "1.41.0": [
+      "Une séance de bain commandée sur le site s’achète avec un code promo : la remise est répartie sur les lignes de la vente (séance, personnes en plus, options), la TVA et le journal sont calculés sur le net, la facture Qonto porte le code comme remise, et la fiche de la séance dit « Code promo NOEL25 : −12,00 € ».",
+      "Le code est jugé à la commande, puis la remise suit la commande jusqu’au paiement, même si le code a pris fin entre-temps. Une séance rendue gratuite par un code est réservée aussitôt, sans paiement.",
+      "Les séances de bain sont proposées aux codes promo (par ressource).",
+      "Demande le SDK 2.78.0 de GuestFlow."
+    ],
+    "1.40.0": [
+      "Nouveau réglage « Prévenance client (h) » sur une ressource à l’heure : le délai minimum, en heures entières, pour qu’un client réserve en ligne un créneau à froid (site, « Mon bain », bons cadeaux, application clients). Il se combine avec la montée en chauffe, la plus stricte l’emporte, et ne change ni l’allumage ni les écrans de l’équipe. À 0, rien ne change.",
+      "Demande le SDK 2.76.0 de GuestFlow."
+    ],
     "1.39.1": [
       "La fiche « Passage » et la carte du planning d’une séance hors séjour laissent la place à l’heure d’arrivée signalée par le client (« Arrivé à 18 h 42 »), quand l’application clients est active.",
       "Demande le SDK 2.76.0 de GuestFlow."
@@ -512,12 +522,6 @@
     ],
     "1.0.0": [
       "Première version publiée en paquet."
-    ],
-    "1.40.0": [
-      "Une séance de bain commandée sur le site s’achète avec un code promo : la remise est répartie sur les lignes de la vente (séance, personnes en plus, options), la TVA et le journal sont calculés sur le net, la facture Qonto porte le code comme remise, et la fiche de la séance dit « Code promo NOEL25 : −12,00 € ».",
-      "Le code est jugé à la commande, puis la remise suit la commande jusqu’au paiement, même si le code a pris fin entre-temps. Une séance rendue gratuite par un code est réservée aussitôt, sans paiement.",
-      "Les séances de bain sont proposées aux codes promo (par ressource).",
-      "Demande le SDK 2.77.0 de GuestFlow."
     ]
   }
 }

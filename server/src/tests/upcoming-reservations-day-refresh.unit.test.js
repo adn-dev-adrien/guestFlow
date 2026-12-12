@@ -12,7 +12,7 @@ function freshModel() {
   const db = new Database(':memory:');
   db.exec(`
     CREATE TABLE clients (id INTEGER PRIMARY KEY);
-    CREATE TABLE properties (id INTEGER PRIMARY KEY);
+    CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY);
     CREATE TABLE reservations (id INTEGER PRIMARY KEY, kind TEXT, propertyId INTEGER, clientId INTEGER, startDate TEXT, checkInTime TEXT);
     INSERT INTO clients (id) VALUES (1);
     INSERT INTO properties (id) VALUES (1);

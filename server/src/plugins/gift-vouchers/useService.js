@@ -177,11 +177,11 @@ function createUseService({
     const prices = [];
     for (let minutes = stepMinutes; ; minutes += stepMinutes) {
       const free = hook().freeSlots({
-        resourceId: resource.id, from: date, to: date, minutes: resource.minutes + minutes, excludeHoldRef: holdRef, now: now(),
+        resourceId: resource.id, from: date, to: date, minutes: resource.minutes + minutes, excludeHoldRef: holdRef, customerChannel: true, now: now(),
       });
       if (!free.days.some((day) => day.date === date && day.slots.some((slot) => slot.start === time))) break;
       const priced = hook().quote({
-        resourceId: resource.id, date, start: time, coveredBand: resource.band, coveredMinutes: resource.minutes, coveredPeriod: periodOf(contents), weekendWindow: windowOf(contents), extraMinutes: minutes, excludeHoldRef: holdRef, now: now(),
+        resourceId: resource.id, date, start: time, coveredBand: resource.band, coveredMinutes: resource.minutes, coveredPeriod: periodOf(contents), weekendWindow: windowOf(contents), extraMinutes: minutes, excludeHoldRef: holdRef, customerChannel: true, now: now(),
       });
       if (!priced.ok || !priced.extra) break;
       const answer = engine.quote({ lines: [], fulfilments: [{ ...priced.extra.line, fulfilmentRef: 'use:extra' }] });
@@ -200,7 +200,7 @@ function createUseService({
     if (contents.kind === 'lodging') return { ok: true, data: { kind: 'lodging' } };
     const mode = modeOf(contents);
     const probe = hook() && hook().freeSlots({
-      resourceId: contents.resource.id, from: rules.parisDate(now()), to: rules.parisDate(now()), minutes: contents.resource.minutes, now: now(),
+      resourceId: contents.resource.id, from: rules.parisDate(now()), to: rules.parisDate(now()), minutes: contents.resource.minutes, customerChannel: true, now: now(),
     });
     const used = uses.bookedOf(voucher.id);
     return {
@@ -247,7 +247,7 @@ function createUseService({
     const holdRef = own ? own.holdRef : null;
     // Rule 15 — every slot is offered, in every direction: no band filter, each tagged by what it costs against the voucher's reference.
     const free = hook().freeSlots({
-      resourceId: resource.id, from, to, minutes: resource.minutes + extra, excludeHoldRef: holdRef, now: now(),
+      resourceId: resource.id, from, to, minutes: resource.minutes + extra, excludeHoldRef: holdRef, customerChannel: true, now: now(),
     });
     if (!free.ok) return refuse(free.code, free.message, 409);
     if (from > free.horizonUntil) return refuse('BEYOND_HORIZON', `Réservable jusqu’au ${longDate(free.horizonUntil)}.`, 409, { horizonUntil: free.horizonUntil });
@@ -258,7 +258,7 @@ function createUseService({
       const key = `${date}T${start}`;
       if (!priced.has(key)) {
         const answer = hook().quote({
-          resourceId: resource.id, date, start, coveredBand: resource.band, coveredMinutes: resource.minutes, coveredPeriod: periodOf(contents), weekendWindow: windowOf(contents), extraMinutes: extra, excludeHoldRef: holdRef, memo, now: now(),
+          resourceId: resource.id, date, start, coveredBand: resource.band, coveredMinutes: resource.minutes, coveredPeriod: periodOf(contents), weekendWindow: windowOf(contents), extraMinutes: extra, excludeHoldRef: holdRef, memo, customerChannel: true, now: now(),
         });
         // A start the engine refuses (a band with no price, a slot past closing) is not offered: it is never tagged « in » at 0 €.
         priced.set(key, answer.ok ? tagOf(answer) : null);
@@ -358,12 +358,12 @@ function createUseService({
     const party = partyOf(contents, request.people);
     if (party.problem) return party.problem;
     const priced = hook().quote({
-      resourceId: resource.id, date, start: time, coveredBand: resource.band, coveredMinutes: resource.minutes, coveredPeriod: periodOf(contents), weekendWindow: windowOf(contents), extraMinutes: extra, excludeHoldRef: holdRef, offeredHour: frozenHour, judgeHeat: checkSlot, now: now(),
+      resourceId: resource.id, date, start: time, coveredBand: resource.band, coveredMinutes: resource.minutes, coveredPeriod: periodOf(contents), weekendWindow: windowOf(contents), extraMinutes: extra, excludeHoldRef: holdRef, offeredHour: frozenHour, judgeHeat: checkSlot, customerChannel: true, now: now(),
     });
     if (!priced.ok) return refuse(priced.code, priced.message, 409);
     if (checkSlot) {
       const free = hook().freeSlots({
-        resourceId: resource.id, from: date, to: date, minutes: resource.minutes + extra, excludeHoldRef: holdRef, now: now(),
+        resourceId: resource.id, from: date, to: date, minutes: resource.minutes + extra, excludeHoldRef: holdRef, customerChannel: true, now: now(),
       });
       if (date > free.horizonUntil) return refuse('BEYOND_HORIZON', `Réservable jusqu’au ${longDate(free.horizonUntil)}.`, 409, { horizonUntil: free.horizonUntil });
       if (!free.days.some((day) => day.date === date && day.slots.some((slot) => slot.start === time))) return refuse('SLOT_TAKEN', 'Ce créneau n’est plus libre.', 409);
@@ -516,6 +516,7 @@ function createUseService({
       holdRef,
       weekendWindow: windowOf(rules.contentsOf(voucher)),
       channel,
+      customerChannel: true,
       terms: use.termsVersionId ? { versionId: use.termsVersionId, ip: use.ip, userAgent: use.userAgent } : null,
       acceptedTotalCents: composed.totalCents,
       atPayment: linkId !== null,
@@ -730,7 +731,7 @@ function createUseService({
     const created = attempt(() => {
       const use = uses.insert({ ...fields, dueCents: composed.dueCents, heldUntil });
       const slot = hook().hold({
-        resourceId: use.resourceId, date: use.date, start: use.startTime, end: use.endTime, ref: use.holdRef, minutes: HOLD_MINUTES, now: now(),
+        resourceId: use.resourceId, date: use.date, start: use.startTime, end: use.endTime, ref: use.holdRef, minutes: HOLD_MINUTES, customerChannel: true, now: now(),
       });
       if (!slot.ok) orThrow(refuse(slot.code, slot.message, 409));
       const held = redemption.holdForUse({ useId: use.id, voucherId: voucher.id });

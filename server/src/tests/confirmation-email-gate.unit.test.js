@@ -21,7 +21,7 @@ const DDL = `
     startDate TEXT, endDate TEXT, emailLanguage TEXT, platform TEXT DEFAULT 'direct', createdAt TEXT
   );
   CREATE TABLE clients (id INTEGER PRIMARY KEY, firstName TEXT, lastName TEXT, email TEXT, emailLanguage TEXT);
-  CREATE TABLE properties (id INTEGER PRIMARY KEY, name TEXT);
+  CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT);
   CREATE TABLE reservation_options (reservationId INTEGER, optionId INTEGER, quantity INTEGER);
   CREATE TABLE options (id INTEGER PRIMARY KEY, title TEXT, titleEn TEXT, autoOptionType TEXT, displayToClient INTEGER DEFAULT 1);
   CREATE TABLE reservation_resources (reservationId INTEGER, resourceId INTEGER);

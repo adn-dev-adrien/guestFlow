@@ -12,7 +12,7 @@ const END = '2027-06-12'; // date-literal-ok: pure function input, nothing compa
 function fresh() {
   const db = new Database(':memory:');
   db.exec(`
-    CREATE TABLE properties (id INTEGER PRIMARY KEY, defaultCheckIn TEXT, defaultCheckOut TEXT);
+    CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, defaultCheckIn TEXT, defaultCheckOut TEXT);
     CREATE TABLE reservations (id INTEGER PRIMARY KEY, propertyId INTEGER, startDate TEXT, endDate TEXT, checkInTime TEXT, checkOutTime TEXT);
   `);
   return db;

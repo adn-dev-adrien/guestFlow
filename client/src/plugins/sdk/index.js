@@ -129,5 +129,5 @@ export { LazyCoverageFrame as CoverageFrame, LazyPaymentCoverageChips as Payment
 // sas, hourly-resources — the arrival SAS wizard's shared parts: shell, step body, settlement buttons, payment step, toggle list, recap frame (specs/resources/outside-booking-fiche-page.md rules 31, 35) — SDK 2.53.0.
 export { LazySasWizardShell as SasWizardShell, LazySasStepBody as SasStepBody, LazySasSettlementButtons as SasSettlementButtons, LazySasAnswerButtons as SasAnswerButtons, LazySasIntroDateRow as SasIntroDateRow, LazySasQtyRow as SasQtyRow, LazySasRecapFrame as SasRecapFrame } from '../../components/LazyFicheComponents';
 export { sasLockTooltip } from '../../constants/receptionSasLock';
-// promo-codes (specs/site/promo-codes.md §4.2) — the standard list page: the bar with its create action, the states, the cards — SDK 2.77.0.
+// promo-codes (specs/site/promo-codes.md §4.2) — the standard list page: the bar with its create action, the states, the cards — SDK 2.78.0.
 export { default as DataPageScaffold } from '../../components/DataPageScaffold';

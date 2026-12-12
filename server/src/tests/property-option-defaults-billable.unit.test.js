@@ -20,7 +20,7 @@ function createDb() {
     CREATE TABLE property_options (propertyId INTEGER, optionId INTEGER, PRIMARY KEY (propertyId, optionId));
     CREATE TABLE property_option_defaults (propertyId INTEGER, optionId INTEGER, offered INTEGER DEFAULT 0,
       PRIMARY KEY (propertyId, optionId));
-    CREATE TABLE properties (id INTEGER PRIMARY KEY, name TEXT);
+    CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT);
   `);
   db.prepare("INSERT INTO options (id, title) VALUES (1, 'Ménage')").run();
   db.prepare("INSERT INTO options (id, title, archivedAt) VALUES (2, 'Ménage', '2026-06-15 19:48:47')").run();
@@ -66,7 +66,7 @@ test('a minimal schema without archivedAt / displayToClient still lists every de
     CREATE TABLE property_options (propertyId INTEGER, optionId INTEGER, PRIMARY KEY (propertyId, optionId));
     CREATE TABLE property_option_defaults (propertyId INTEGER, optionId INTEGER, offered INTEGER DEFAULT 0,
       PRIMARY KEY (propertyId, optionId));
-    CREATE TABLE properties (id INTEGER PRIMARY KEY, name TEXT);
+    CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT);
   `);
   db.prepare("INSERT INTO options (id, title) VALUES (1, 'Ménage'), (2, 'Linge')").run();
   db.prepare('INSERT INTO property_option_defaults (propertyId, optionId, offered) VALUES (2, 1, 1), (2, 2, 0)').run();

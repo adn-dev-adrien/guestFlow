@@ -702,6 +702,8 @@ if (process.env.SKIP_MIGRATIONS !== 'true') {
   const rcols = db.prepare('PRAGMA table_info(resources)').all().map((c) => c.name);
   if (!rcols.includes('heatUpMinutes')) db.exec('ALTER TABLE resources ADD COLUMN heatUpMinutes INTEGER NOT NULL DEFAULT 0');
   if (!rcols.includes('heatRetentionMinutes')) db.exec('ALTER TABLE resources ADD COLUMN heatRetentionMinutes INTEGER NOT NULL DEFAULT 0');
+  // specs/resources/hourly-resource-booking-notice.md rule 1 — the notice a customer gives to book the resource cold, in whole hours; 0 = none.
+  if (!rcols.includes('bookingNoticeHours')) db.exec('ALTER TABLE resources ADD COLUMN bookingNoticeHours INTEGER NOT NULL DEFAULT 0');
 }
 
 // Seed default resource: baby bed (global = no resource_properties rows).
@@ -3347,6 +3349,18 @@ if (process.env.SKIP_MIGRATIONS !== 'true') {
       return count;
     })();
     console.log(`[migration:${migrationName}] ${updated} balance receipt field(s) now name the amount received`);
+  }
+}
+
+// ---------- PROPERTY DISPLAY ORDER (specs/settings/property-display-order.md) ----------
+// The column is added once; the ranks are seeded from the alphabetical order the lists had, so nothing moves on install.
+{
+  const propCols = db.prepare('PRAGMA table_info(properties)').all().map((c) => c.name);
+  if (!propCols.includes('sortOrder')) {
+    db.transaction(() => {
+      db.exec('ALTER TABLE properties ADD COLUMN sortOrder INTEGER NOT NULL DEFAULT 0');
+      require('./utils/propertyOrder').seedFromAlphabeticalOrder(db);
+    })();
   }
 }
 

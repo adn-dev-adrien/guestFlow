@@ -14,6 +14,7 @@ router.get('/limits', ctrl.limits);
 router.get('/min-nights', ctrl.minNights);
 router.get('/email-hooks', ctrl.emailHooks);
 router.put('/email-hooks', ctrl.saveEmailHooks);
+router.put('/order', ctrl.saveOrder);
 router.get('/:id', ctrl.getOne);
 router.post('/:id/pricing/progressive-preview', ctrl.progressivePreview);
 router.post('/', handlePhotoUpload, ctrl.create);

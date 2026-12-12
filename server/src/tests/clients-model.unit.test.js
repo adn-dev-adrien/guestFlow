@@ -5,7 +5,7 @@ const Database = require('better-sqlite3');
 const clientsModel = require('../models/clientsModel');
 
 const DDL = `
-  CREATE TABLE properties (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT);
+  CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT);
   CREATE TABLE clients (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     lastName TEXT NOT NULL,

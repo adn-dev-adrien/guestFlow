@@ -1,5 +1,5 @@
 /**
- * The promo codes, as a seller asks for them (specs/site/promo-codes.md rule 19, SDK 2.77.0). A seller plugin (a stay, a gift voucher, a bath session) declares
+ * The promo codes, as a seller asks for them (specs/site/promo-codes.md rule 19, SDK 2.78.0). A seller plugin (a stay, a gift voucher, a bath session) declares
  * what can be discounted with `ctx.promoTarget(...)` and calls the five functions below; the plugin that judges the codes declared `ctx.promoCodes(...)`.
  * Neither names the other. With no provider live — the plugin is off, or never installed — `judge` answers `{ none: true }` and the seller prices as it always did.
  *

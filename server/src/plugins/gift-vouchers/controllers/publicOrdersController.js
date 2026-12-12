@@ -97,7 +97,7 @@ function buildPublicOrdersController({
     }
   };
   const requestOf = (body) => Object.fromEntries(REQUEST_KEYS.filter((k) => body[k] !== undefined).map((k) => [k, body[k]]));
-  // Promo codes rules 5-7 (SDK 2.77.0) — the optional `promoCode` of a price or an order: text only, judged by the sale service through the core module, in the page's language.
+  // Promo codes rules 5-7 (SDK 2.78.0) — the optional `promoCode` of a price or an order: text only, judged by the sale service through the core module, in the page's language.
   const MAX_PROMO = 60;
   const promoOf = (req) => {
     const typed = req.body && typeof req.body.promoCode === 'string' ? req.body.promoCode.trim().slice(0, MAX_PROMO) : '';

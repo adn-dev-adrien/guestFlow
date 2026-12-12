@@ -22,7 +22,7 @@ const DDL = `
     breakfastNote TEXT, icalOriginalSummary TEXT
   );
   CREATE TABLE clients (id INTEGER PRIMARY KEY AUTOINCREMENT, firstName TEXT, lastName TEXT);
-  CREATE TABLE properties (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT);
+  CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT);
   CREATE TABLE options (
     id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT, autoOptionType TEXT, breakfastTime TEXT,
     showsPlanningCard INTEGER NOT NULL DEFAULT 0, cardRepeat TEXT NOT NULL DEFAULT 'once',

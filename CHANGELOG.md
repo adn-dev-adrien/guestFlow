@@ -4,6 +4,28 @@ All notable changes to GuestFlow are documented in this file. Format: [Keep a Ch
 
 ## [Unreleased]
 
+## [4.28.0] - 2026-12-12
+
+### Summary
+- Le client peut signaler son arrivée depuis l'appli séjour ou « Mon bain » : notification « Client arrivé », heure sur la fiche et pastille sur le planning.
+- Bain nordique : nouveau réglage « Prévenance client (h) », délai minimum pour réserver en ligne, distinct de la montée en chauffe (0 par défaut).
+- Suivi financier : nouvel onglet « Plateformes par mois », nuits et montants de chaque plateforme mois par mois, comparés à l'exercice précédent.
+- Logements : un mode « Ordre » fixe l'ordre d'affichage partout ; à l'installation, les finances passent à l'ordre alphabétique.
+- Devis et fiche : changer de logement applique ses heures d'arrivée et de départ par défaut, sauf une heure choisie à la main.
+
+### Added
+- **Plugin `guest-app`** — **« Signaler mon arrivée »** (spec `guest-app-arrival-signal.md`, 2026-12-11). The day of the arrival, from 3 h before the planned hour until the SAS is validated or the day ends, the guest taps one button in the arrival card of « Mon séjour » (« Vous êtes arrivé ? ») or in « Ma séance » of « Mon bain »; a confirmation comes first. The team gets the new push « Client arrivé » (on by default), which opens the arrival SAS; the fiche and the « Passage » fiche read « Arrivé à 16 h 42 (signalé par le client) » and the planning card carries the chip « Arrivé 16 h 42 » until the SAS is validated. The signal validates nothing. New plugin table `guest_arrival_signals`, new `/public/v1/guest/arrival-signal` and three admin reads.
+- **Plugin `hourly-resources`** — **Customer booking notice** (spec `hourly-resource-booking-notice.md`, 2026-12-12). A new setting « Prévenance client (h) » on an hourly resource (whole hours, 0 to 48, default 0) sets the minimum notice a customer gives to book a cold slot online, apart from the heat-up: website, « Mon bain », gift-voucher redemption, guest app shop and orders, extras sold from the shop. The stricter of the notice and the heat-up wins; warm slots, held or paid blocks, arrival-time shifts and every operator screen ignore it, and the ignition (push, « allumage » card) still reads the heat-up only. New column `resources.bookingNoticeHours`.
+- « Plateformes par mois » under « Suivi financier »: for any exercise and logement, the nights sold and the net amount (tourist tax excluded) of each platform month by month, against the previous exercise, with a ranking by exercise (shares, change in points, year view), a monthly chart and a months × platforms table whose cells open their detail.
+- **Logements order** (spec `property-display-order.md`, 2026-12-12). The « Logements » page gets an « Ordre » mode (Monter / Descendre, Save / Cancel) that sets one display order for the whole establishment; every list of logements follows it (dropdowns, planning and finance filters, finance dashboard, tourist-tax report, e-mail texts, the guest app and Google Vacation Rentals lists), a new logement goes last, and a blank devis or reservation preselects the first one. New `PUT /api/properties/order`, `properties.sortOrder`, plugins guest-app 1.25.1 and google-vacation-rentals 1.0.9.
+
+### Fixed
+- Fiche: choosing another logement on a devis or a reservation now gives the stay that logement's default arrival and departure times (a « Nouveau devis » opened on the first logement used to keep its arrival time); a time chosen by hand is kept.
+
+### Migration
+- `resources.bookingNoticeHours INTEGER NOT NULL DEFAULT 0` added on startup (database.js); existing rows get 0, so nothing changes until an operator sets a notice.
+- `properties.sortOrder INTEGER NOT NULL DEFAULT 0` is added on startup and seeded from the current alphabetical order (`name` case-insensitive, then `id`), so no list moves on install, except the finance screens, which used the creation order and now follow it too. No data is lost; a logement created later goes last.
+
 ## [4.27.0] - 2026-12-11
 
 ### Summary

@@ -80,7 +80,7 @@ test('rules 26 + 28 — the goal context names the current and next exercise and
   const db = new Database(':memory:');
   db.exec(`
     CREATE TABLE app_settings (id INTEGER PRIMARY KEY, vatRate REAL DEFAULT 10, fiscalYearEndMonth INTEGER NOT NULL DEFAULT 9);
-    CREATE TABLE properties (id INTEGER PRIMARY KEY, name TEXT NOT NULL);
+    CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT NOT NULL);
     CREATE TABLE clients (id INTEGER PRIMARY KEY, firstName TEXT, lastName TEXT, email TEXT, phone TEXT);
     CREATE TABLE reservations (
       id INTEGER PRIMARY KEY, kind TEXT NOT NULL DEFAULT 'reservation', clientId INTEGER, propertyId INTEGER,

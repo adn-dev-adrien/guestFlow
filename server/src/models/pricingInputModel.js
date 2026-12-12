@@ -254,8 +254,9 @@ function load(input) {
     bookingDate = null,
     kind: quoteKind = 'reservation',
   } = input;
-  const property = db.prepare('SELECT * FROM properties WHERE id = ?').get(propertyId);
-  if (!property) {
+  // The display rank is no pricing fact: the quote echoes the logement without it (specs/settings/property-display-order.md).
+  const { sortOrder: displayRank, ...property } = db.prepare('SELECT * FROM properties WHERE id = ?').get(propertyId) || {};
+  if (!property.id) {
     return { error: 'Logement non trouvé', status: 404 };
   }
 
