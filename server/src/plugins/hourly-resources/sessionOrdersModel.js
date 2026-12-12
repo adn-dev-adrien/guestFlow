@@ -47,13 +47,13 @@ function createSessionOrdersModel(db, { now = () => new Date(), token = () => cr
   const find = (ref) => db.prepare('SELECT * FROM resource_session_orders WHERE ref = ?').get(String(ref)) || null;
 
   function insert({
-    resourceId, date, startTime, endTime, minutes, people, addOns, recap, firstName, lastName, email, phone, termsVersionId, userAgent, ip, dueCents, heldUntil, language = 'fr', weekendWindow = null,
+    resourceId, date, startTime, endTime, minutes, people, addOns, recap, firstName, lastName, email, phone, termsVersionId, userAgent, ip, dueCents, heldUntil, language = 'fr', weekendWindow = null, promoCode = null, discountCents = 0,
   }) {
     const ref = token();
     db.prepare(`INSERT INTO resource_session_orders (ref, state, resourceId, date, startTime, endTime, minutes, people, addOns, recap, firstName, lastName, email, phone, termsVersionId,
-      userAgent, ip, dueCents, heldUntil, createdAt, language, weekendWindow) VALUES (?, 'held', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+      userAgent, ip, dueCents, heldUntil, createdAt, language, weekendWindow, promoCode, discountCents) VALUES (?, 'held', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
       .run(ref, Number(resourceId), date, startTime, endTime, minutes, people, JSON.stringify(addOns || []), JSON.stringify(recap || {}), firstName, lastName, email, phone, termsVersionId || null,
-        userAgent || null, ip || null, dueCents, iso(heldUntil), iso(now()), language === 'en' ? 'en' : 'fr', weekendWindow ? JSON.stringify(weekendWindow) : null);
+        userAgent || null, ip || null, dueCents, iso(heldUntil), iso(now()), language === 'en' ? 'en' : 'fr', weekendWindow ? JSON.stringify(weekendWindow) : null, promoCode, discountCents);
     return find(ref);
   }
 

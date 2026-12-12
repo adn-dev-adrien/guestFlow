@@ -117,7 +117,11 @@ function createInvoicing({ bookings, visits = null, issuers = () => sdk.coreModu
     const lines = money.document.lines.filter((line) => line.status === 'paid' && line.totalCents > 0);
     const prepaid = prepaidByLineOf(money);
     const items = [];
-    let discount = null;
+    const discounts = new Map();
+    // Promo codes rule 14 — the deductions of the lines (the offered hour, a promo code's share) go to Qonto as ONE discount, which carries one VAT group: when the deducted lines belong to
+    // several, each is sent at its net price instead, so every group's VAT is cut on what was really charged.
+    const deductedGroups = new Set(lines.filter((line) => (line.components || []).some((part) => part.amountCents < 0)).map((line) => `${line.vatClass}|${Number(line.vatRate || 0)}`));
+    const netOnly = deductedGroups.size > 1;
     for (const line of lines) {
       const vatRate = Number(line.vatRate || 0);
       const vatGroup = `${line.source === 'paidElsewhere' ? 'booking:' : ''}${line.vatClass}|${vatRate}`;
@@ -132,7 +136,7 @@ function createInvoicing({ bookings, visits = null, issuers = () => sdk.coreModu
         }
         continue;
       }
-      if (!parts) {
+      if (!parts || (netOnly && parts.some((part) => part.amountCents < 0))) {
         items.push({
           title: line.label, description: line.detail || '', amountCents: line.totalCents, vatRate, vatGroup,
         });
@@ -143,11 +147,14 @@ function createInvoicing({ bookings, visits = null, issuers = () => sdk.coreModu
       }));
       const deductions = parts.filter((part) => part.amountCents < 0);
       if (deductions.length) {
-        discount = {
-          title: deductions.map((part) => part.label).join(' + '), amountCents: -deductions.reduce((sum, part) => sum + part.amountCents, 0), vatRate, vatGroup,
-        };
+        const known = discounts.get(vatGroup) || { titles: [], amountCents: 0 };
+        deductions.forEach((part) => { if (!known.titles.includes(part.label)) known.titles.push(part.label); });
+        discounts.set(vatGroup, { ...known, amountCents: known.amountCents - deductions.reduce((sum, part) => sum + part.amountCents, 0), vatRate, vatGroup });
       }
     }
+    const [discount = null] = [...discounts.values()].map((d) => ({
+      title: d.titles.join(' + '), amountCents: d.amountCents, vatRate: d.vatRate, vatGroup: d.vatGroup,
+    }));
     // The invoice is issued once everything is settled: on the last payment day, the booking's own payment of a session paid before included.
     const days = money.payments.map((payment) => payment.paidAt);
     if (paidElsewhereLine(money) && row.payment && row.payment.paidAt) days.push(row.payment.paidAt);

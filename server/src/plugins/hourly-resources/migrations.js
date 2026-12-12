@@ -385,6 +385,13 @@ const sessionOrdersLanguage = (db) => {
   }
 };
 
+// specs/site/promo-codes.md §5 — the promo code a session ordered on the site was bought with: `promoCode` and `discountCents` (what the code took off `dueCents`' gross); 0 for every existing order.
+const sessionOrdersPromo = (db) => {
+  if (!hasTable(db, 'resource_session_orders')) return;
+  if (!hasColumn(db, 'resource_session_orders', 'promoCode')) db.exec('ALTER TABLE resource_session_orders ADD COLUMN promoCode TEXT');
+  if (!hasColumn(db, 'resource_session_orders', 'discountCents')) db.exec('ALTER TABLE resource_session_orders ADD COLUMN discountCents INTEGER NOT NULL DEFAULT 0');
+};
+
 // specs/resources/outside-booking-fiche-page.md rule 27 — what the operator typed on the fiche's Finance: the adjusted session price, the reduction and the ledger's frozen amount. NULL for every existing row.
 const BOOKING_PRICING_COLUMNS = [['sessionAdjustCents', 'INTEGER'], ['sessionReductionPercent', 'REAL'], ['ledgerAmountCents', 'INTEGER']];
 const bookingsFichePricing = (db) => {
@@ -525,6 +532,7 @@ function migrationsFor(rateOf) {
     { name: 'resource_bookings_client_record_v22', up: visitorsToClients },
     { name: 'resource_bookings_invitation_sent_v23', up: bookingsInvitationSent },
     { name: 'hourly_resource_push_log_v24', up: createPushLogTable },
+    { name: 'resource_session_orders_promo_v25', up: sessionOrdersPromo },
   ];
 }
 
