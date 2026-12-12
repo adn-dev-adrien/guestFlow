@@ -94,7 +94,7 @@ test('setCommissionPercent stores the validated rate; direct is editable (bookin
 function gridDb() {
   const db = platformsDb();
   db.exec(`
-    CREATE TABLE properties (id INTEGER PRIMARY KEY, name TEXT, extraGuestPrice REAL DEFAULT 0,
+    CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT, extraGuestPrice REAL DEFAULT 0,
       extraGuestPriceUnit TEXT DEFAULT 'per_stay', welcomePackCost REAL DEFAULT 0, platformCleaningFees TEXT DEFAULT '[]');
     CREATE TABLE pricing_rules (
       id INTEGER PRIMARY KEY AUTOINCREMENT, propertyId INTEGER NOT NULL, label TEXT,

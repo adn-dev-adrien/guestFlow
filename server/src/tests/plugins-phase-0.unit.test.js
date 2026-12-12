@@ -22,7 +22,7 @@ function freshDb() {
   const db = new Database(':memory:');
   db.exec(`
     CREATE TABLE migrations (name TEXT PRIMARY KEY, ran_at TEXT DEFAULT (datetime('now')));
-    CREATE TABLE properties (id INTEGER PRIMARY KEY);
+    CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY);
     CREATE TABLE reservations (id INTEGER PRIMARY KEY);
     CREATE TABLE payment_links (id INTEGER PRIMARY KEY, status TEXT NOT NULL);
     CREATE TABLE users (id INTEGER PRIMARY KEY, isActive INTEGER DEFAULT 1);

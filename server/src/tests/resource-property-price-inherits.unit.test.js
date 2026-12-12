@@ -8,7 +8,7 @@ const resourcesModel = require('../models/resourcesModel');
 const { makeResourcePriceNullable, priceIsNotNull } = require('../utils/resourcePriceNullableMigration');
 
 const BASE_DDL = `
-  CREATE TABLE properties (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT);
+  CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT);
   CREATE TABLE resources (
     id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, quantity INTEGER NOT NULL DEFAULT 0,
     price REAL NOT NULL DEFAULT 0, priceType TEXT NOT NULL DEFAULT 'per_stay', note TEXT DEFAULT '',

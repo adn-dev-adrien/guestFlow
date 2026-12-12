@@ -41,6 +41,7 @@ const { touristTaxSplitOf, markSplitDeclared } = require('../utils/staySeams');
 const { splitChangeOf } = require('../utils/touristTaxReport');
 const { touristTaxModeOf, modeRowOfSnapshot } = require('../utils/platformTaxMode');
 const { freedReading, wholeNightsFreed, nightsOf } = require('../utils/touristTaxFall');
+const { PROPERTY_ORDER_SQL } = require('../utils/propertyOrder');
 
 /**
  * The payment flags « Tout solder » ticks on an operational row (specs/accounting/finance-dashboard-redesign.md rule 15): every bucket
@@ -575,7 +576,7 @@ function createFinanceModel(database) {
       const emptyAgg = (p) => ({ propertyId: p.id, propertyName: p.name, revenue: 0, revenueHt: 0, nights: 0 });
       const allProperties = propertyId != null && propertyId !== ''
         ? database.prepare('SELECT id, name FROM properties WHERE id = ?').all(Number(propertyId))
-        : database.prepare('SELECT id, name FROM properties').all();
+        : database.prepare(`SELECT id, name FROM properties ${PROPERTY_ORDER_SQL}`).all();
       const byProperty = new Map(allProperties.map((p) => [p.id, emptyAgg(p)]));
       const yearByProperty = new Map(allProperties.map((p) => [p.id, emptyAgg(p)]));
       const yearTotalByProperty = new Map(allProperties.map((p) => [p.id, emptyAgg(p)]));

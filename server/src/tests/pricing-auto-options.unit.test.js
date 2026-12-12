@@ -15,7 +15,7 @@ function createPricingTestDb() {
   const db = new Database(':memory:');
 
   db.exec(`
-    CREATE TABLE properties (
+    CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, 
       id INTEGER PRIMARY KEY,
       name TEXT NOT NULL,
       depositPercent REAL DEFAULT 30,

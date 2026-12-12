@@ -14,7 +14,7 @@ test.afterEach(() => registry.reset());
 function freshDb() {
   const db = new Database(':memory:');
   db.exec(`
-    CREATE TABLE properties (id INTEGER PRIMARY KEY);
+    CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY);
     CREATE TABLE clients (id INTEGER PRIMARY KEY);
     CREATE TABLE reservations (id INTEGER PRIMARY KEY);
     CREATE TABLE resources (

@@ -15,7 +15,7 @@ const inDays = (days) => addDaysToIsoDate(todayIso(), days);
 // client ships (specs/devis/devis-pdf-and-tourist-tax-fixes.md §3.3).
 
 const DDL = `
-  CREATE TABLE properties (id INTEGER PRIMARY KEY, name TEXT, defaultCheckIn TEXT, defaultCheckOut TEXT, defaultCautionAmount REAL, depositPercent REAL, depositDaysBefore INTEGER, balanceDaysBefore INTEGER, minNights INTEGER, basePrice REAL);
+  CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT, defaultCheckIn TEXT, defaultCheckOut TEXT, defaultCautionAmount REAL, depositPercent REAL, depositDaysBefore INTEGER, balanceDaysBefore INTEGER, minNights INTEGER, basePrice REAL);
   CREATE TABLE pricing_rules (id INTEGER PRIMARY KEY, propertyId INTEGER, pricePerNight REAL, minNights INTEGER, startDate TEXT, endDate TEXT);
   CREATE TABLE options (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT, priceType TEXT, price REAL, autoOptionType TEXT, autoFullNightThreshold TEXT);
   CREATE TABLE property_options (propertyId INTEGER, optionId INTEGER, PRIMARY KEY(propertyId, optionId));

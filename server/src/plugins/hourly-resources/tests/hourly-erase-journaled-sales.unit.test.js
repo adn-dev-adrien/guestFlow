@@ -16,7 +16,7 @@ test.afterEach(() => registry.reset());
 test('rule 21 — journaled sales are announced as leaving the accounting export, the rest as outside the books', () => {
   const db = new Database(':memory:');
   db.exec(`
-    CREATE TABLE properties (id INTEGER PRIMARY KEY); CREATE TABLE clients (id INTEGER PRIMARY KEY); CREATE TABLE reservations (id INTEGER PRIMARY KEY);
+    CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY); CREATE TABLE clients (id INTEGER PRIMARY KEY); CREATE TABLE reservations (id INTEGER PRIMARY KEY);
     CREATE TABLE resources (id INTEGER PRIMARY KEY, name TEXT, priceType TEXT, price REAL DEFAULT 0, isComplex INTEGER DEFAULT 0);
   `);
   db.prepare("INSERT INTO resources (id, name, priceType) VALUES (2, 'Bain fictif', 'per_hour')").run();

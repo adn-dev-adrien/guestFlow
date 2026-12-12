@@ -293,6 +293,7 @@ const api = {
 
   // Properties
   getProperties: () => request('/properties'),
+  savePropertyOrder: (ids) => request('/properties/order', { method: 'PUT', body: { ids } }),
   getProperty: (id, view) => request(`/properties/${id}${view ? `?view=${view}` : ''}`),
   getPlatformColors: () => request('/properties/platform-colors'),
   getPropertyLimits: () => request('/properties/limits'),

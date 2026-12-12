@@ -18,7 +18,7 @@ function onboarding(db, row = { companyName: 'Les Prés', companyPhone: '06 12 3
 
 test('rule 21: the step is pre-filled from what is known, for every property', async () => {
   const { db } = setup();
-  db.prepare("INSERT INTO properties (id, name, nameArticle, hasWifi) VALUES (2, 'La Cabane', 'à la', 0)").run();
+  db.prepare("INSERT INTO properties (id, name, nameArticle, hasWifi, sortOrder) VALUES (2, 'La Cabane', 'à la', 0, 1)").run();
   const { controller } = onboarding(db, { companyName: 'Les Prés', companyPhone: '06 12 34 56 78', companyAddress: '12 chemin des Prés' });
   const res = await call(controller.get);
   const { emails } = res.body;

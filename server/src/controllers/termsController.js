@@ -9,6 +9,7 @@ const termsModel = require('../models/termsModel');
 const termsActivities = require('../utils/termsActivities');
 const settingsModel = require('../models/settingsModel');
 const { TERMS_VARIABLES, buildTermsVariables, renderVersion } = require('../utils/termsRenderer');
+const { PROPERTY_ORDER_SQL } = require('../utils/propertyOrder');
 
 const MAX_MARKDOWN_LENGTH = 200000;
 
@@ -37,7 +38,7 @@ function parisDateLabel(iso) {
 function currentVariables(deps = {}) {
   const settings = (deps.settingsModel || settingsModel).read();
   const database = deps.db || db;
-  const properties = database.prepare('SELECT name, defaultCautionAmount FROM properties ORDER BY name COLLATE NOCASE').all();
+  const properties = database.prepare(`SELECT name, defaultCautionAmount FROM properties ${PROPERTY_ORDER_SQL}`).all();
   return buildTermsVariables(settings, properties);
 }
 

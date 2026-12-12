@@ -17,7 +17,7 @@ function freshDb() {
       checkInTime TEXT, checkOutTime TEXT, arrivalNotifiedAt TEXT, departureNotifiedAt TEXT
     );
     CREATE TABLE clients (id INTEGER PRIMARY KEY, firstName TEXT, lastName TEXT);
-    CREATE TABLE properties (id INTEGER PRIMARY KEY, name TEXT);
+    CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT);
   `);
   db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (1, 'Jean', 'Dupont')").run();
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Gîte')").run();

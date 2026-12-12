@@ -61,7 +61,7 @@ function buildModel(database) {
       FROM property_option_defaults d
       LEFT JOIN properties p ON p.id = d.propertyId
      WHERE d.optionId = ?
-     ORDER BY p.name COLLATE NOCASE, d.propertyId
+     ORDER BY p.sortOrder, p.name COLLATE NOCASE, d.propertyId
   `);
 
   return {

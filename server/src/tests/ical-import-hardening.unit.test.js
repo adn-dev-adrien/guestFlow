@@ -20,7 +20,7 @@ const { describeIcalSync } = require('../utils/icalSyncStatus');
 const { splitSharedIcalPlaceholderClients } = require('../utils/icalPlaceholderClientsMigration');
 
 const DDL = `
-  CREATE TABLE properties (id INTEGER PRIMARY KEY, name TEXT, defaultCheckIn TEXT, defaultCheckOut TEXT, defaultCautionAmount REAL);
+  CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT, defaultCheckIn TEXT, defaultCheckOut TEXT, defaultCautionAmount REAL);
   CREATE TABLE clients (
     id INTEGER PRIMARY KEY AUTOINCREMENT, firstName TEXT, lastName TEXT, email TEXT DEFAULT '', phone TEXT DEFAULT '',
     notes TEXT DEFAULT '', address TEXT DEFAULT '', street TEXT DEFAULT '', streetNumber TEXT DEFAULT '',

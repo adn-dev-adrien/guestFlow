@@ -102,7 +102,7 @@ test('rule 30: an unmanaged space is unchanged — the audit still refuses deact
 
 test('rule 35: the Paramètres summary has no plugins line on an operator-managed space, and keeps it elsewhere', () => {
   const db = new Database(':memory:');
-  db.exec('CREATE TABLE properties (id INTEGER); CREATE TABLE platforms (id INTEGER); CREATE TABLE terms_versions (version INTEGER); CREATE TABLE options (archivedAt TEXT); CREATE TABLE resources (id INTEGER); CREATE TABLE establishment_closures (endDate TEXT); CREATE TABLE users (isActive INTEGER)');
+  db.exec('CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER); CREATE TABLE platforms (id INTEGER); CREATE TABLE terms_versions (version INTEGER); CREATE TABLE options (archivedAt TEXT); CREATE TABLE resources (id INTEGER); CREATE TABLE establishment_closures (endDate TEXT); CREATE TABLE users (isActive INTEGER)');
   const deps = (manageable) => ({
     db, settings: () => ({}), platformAvailable: () => false, plugins: () => [{ id: 'linen', state: 'active', setup: { needed: false } }],
     appVersion: () => '1.0.0', twoFactorEnabled: () => false, today: () => '2026-10-28', pluginsManageable: () => manageable,

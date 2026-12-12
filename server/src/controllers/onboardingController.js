@@ -43,6 +43,7 @@ const RECOMMENDED = new Set(ONBOARDING_QUESTIONS.filter((q) => q.recommended).fl
 const { defaultCapacity: capacityFor, MAX_CAPACITY } = require('../utils/defaultCapacity');
 
 const { capture } = require('../utils/captureHandler');
+const { PROPERTY_ORDER_SQL } = require('../utils/propertyOrder');
 
 // Rule 37 — the reason a plugin was not activated, in the words the step prints.
 const PLUGIN_FAILURES = Object.freeze({
@@ -137,7 +138,7 @@ function buildController({
   // 2026-10-17): the address typed at step 1 is not asked twice.
   function emailsOf(row) {
     const arrival = arrivalFactsModel.buildModel(database);
-    const properties = database.prepare('SELECT * FROM properties ORDER BY id').all().map((p) => {
+    const properties = database.prepare(`SELECT * FROM properties ${PROPERTY_ORDER_SQL}`).all().map((p) => {
       const facts = arrival.forForm(p.id);
       const pending = pendingFactsOf(p);
       return {

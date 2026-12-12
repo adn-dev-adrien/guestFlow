@@ -17,7 +17,7 @@ function seedDb() {
       startDate TEXT, endDate TEXT, adults INTEGER, children INTEGER, teens INTEGER, babies INTEGER,
       finalPrice REAL, touristTaxTotal REAL, icalOriginalSummary TEXT, platform TEXT, sourcePlatformKey TEXT, sourceIcalSourceId INTEGER);
     CREATE TABLE clients (id INTEGER PRIMARY KEY, firstName TEXT, lastName TEXT, email TEXT, phone TEXT);
-    CREATE TABLE properties (id INTEGER PRIMARY KEY, name TEXT);
+    CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT);
     CREATE TABLE options (id INTEGER PRIMARY KEY, title TEXT, showsPlanningCard INTEGER DEFAULT 0);
     CREATE TABLE reservation_options (reservationId INTEGER, optionId INTEGER, quantity REAL, totalPrice REAL, offered INTEGER);
     CREATE TABLE resources (id INTEGER PRIMARY KEY, name TEXT);

@@ -84,7 +84,7 @@ test('rule 14 — a stay row carries kind, key and the path of its fiche', () =>
   const Database = require('better-sqlite3');
   const db = new Database(':memory:');
   db.exec(`CREATE TABLE clients (id INTEGER PRIMARY KEY, firstName TEXT, lastName TEXT);
-    CREATE TABLE properties (id INTEGER PRIMARY KEY, name TEXT);
+    CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT);
     CREATE TABLE ical_sources (id INTEGER PRIMARY KEY, name TEXT);
     CREATE TABLE reservations (id INTEGER PRIMARY KEY, kind TEXT, propertyId INTEGER, clientId INTEGER, startDate TEXT, endDate TEXT, platform TEXT,
       sourceType TEXT, sourcePlatformKey TEXT, sourceIcalSourceId INTEGER, requestOrigin TEXT, convertedReservationId INTEGER, createdAt TEXT);`);

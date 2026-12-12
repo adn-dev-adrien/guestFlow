@@ -1,7 +1,8 @@
 // specs/accounting/vat-optional-mode.md rule 23 — a VAT-registered install sees no difference. Every artefact a
 // VAT reader feeds (quotes, fiche payloads, devis PDF, payment-link baskets, accounting journal, finance
 // payloads, tourist-tax page, cancellation) on the Solio-shaped fixture, byte for byte as captured on
-// the code before the regime existed (regenerated on 2026-12-10, loop 2 round 4: every stay row of `finance/summary/*` gained `splitSoldeBooksShare`,
+// the code before the regime existed (regenerated on 2026-12-12 for the eight `finance/dashboard/*` and `finance/detail/*/properties`: their logement rows follow
+// the display order, specs/settings/property-display-order.md rule 1, colours and figures unchanged; and on 2026-12-10, loop 2 round 4: every stay row of `finance/summary/*` gained `splitSoldeBooksShare`,
 // the balance settlement's own off-books share, null on the fixture — no figure moved) — except the `quote/*` family, regenerated on 2026-10-28 when the replay of
 // a stored stay became the fiche's own (specs/reservations/reservation-save-keeps-pricing.md rule 3), and on 2026-11-01 for `fiche/*` (each
 // refundable line gained `requalifiedTtc`, specs/payments/reservation-refunds.md rule 46, nothing else moved) and `cancel/106` (its unfrozen

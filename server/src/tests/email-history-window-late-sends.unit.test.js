@@ -22,7 +22,7 @@ const DDL = `
   );
   CREATE TABLE email_templates (id INTEGER PRIMARY KEY, name TEXT, stableKey TEXT);
   CREATE TABLE clients (id INTEGER PRIMARY KEY, firstName TEXT, lastName TEXT);
-  CREATE TABLE properties (id INTEGER PRIMARY KEY, name TEXT);
+  CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT);
 `;
 
 function setup() {

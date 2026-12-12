@@ -162,7 +162,7 @@ function notifier({ publicUrl = 'https://app.example.test' } = {}) {
   db.exec(`
     CREATE TABLE reservations (id INTEGER PRIMARY KEY, kind TEXT, devisNumber TEXT, clientId INTEGER, propertyId INTEGER, startDate TEXT, endDate TEXT, sourceIcalSourceId INTEGER);
     CREATE TABLE clients (id INTEGER PRIMARY KEY, firstName TEXT, lastName TEXT);
-    CREATE TABLE properties (id INTEGER PRIMARY KEY, name TEXT);
+    CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT);
     CREATE TABLE ical_sources (id INTEGER PRIMARY KEY, name TEXT);
   `);
   const sent = [];
@@ -225,7 +225,7 @@ test('rule 4 — the type is worded acompte / solde / séjour / échéance', () 
 
 test('rule 4 — best-effort: notifications off still pushes, never throws', async () => {
   const db = new Database(':memory:');
-  db.exec('CREATE TABLE reservations (id INTEGER PRIMARY KEY, clientId INTEGER, propertyId INTEGER, sourceIcalSourceId INTEGER); CREATE TABLE clients (id INTEGER PRIMARY KEY, firstName TEXT, lastName TEXT); CREATE TABLE properties (id INTEGER PRIMARY KEY, name TEXT); CREATE TABLE ical_sources (id INTEGER PRIMARY KEY, name TEXT);');
+  db.exec('CREATE TABLE reservations (id INTEGER PRIMARY KEY, clientId INTEGER, propertyId INTEGER, sourceIcalSourceId INTEGER); CREATE TABLE clients (id INTEGER PRIMARY KEY, firstName TEXT, lastName TEXT); CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT); CREATE TABLE ical_sources (id INTEGER PRIMARY KEY, name TEXT);');
   const pushes = [];
   const svc = buildNotificationService({
     db,

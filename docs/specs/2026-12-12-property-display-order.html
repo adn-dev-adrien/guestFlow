@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ordre d'affichage des logements</title>
+<meta name="claude:search" content="Interactive mock-up for choosing the display order of the logements in GuestFlow: an « Ordre » mode on the Logements page with up/down buttons, Save/Cancel, and the lists that follow the order (fiche dropdown, new devis preselection, planning, finance). Decisions as multiple-choice questions with a copy button.">
+<style>
+/* GuestFlow « Maison » tokens (client/src/theme.js). System fonts only: the page opens offline. */
+:root{color-scheme:light;--fir:#2F5D46;--firD:#214131;--honey:#C99038;--paper:#F8F5EF;--white:#fff;--ink:#27251F;--muted:#6E6A5E;--line:rgba(60,54,36,.1);--lineS:rgba(60,54,36,.22);--err:#A8433A;--errSoft:#F6E4E1;--ok:#3E7D54;--okSoft:#E3EFE6;--info:#31556E;--infoSoft:#E3ECF2;--neutralSoft:#EEEBE4;--sh:0 3px 16px rgba(60,54,36,.09);--ease:cubic-bezier(0.2,0,0,1);--serif:"Source Serif 4","Iowan Old Style",Georgia,serif;--sans:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 var(--sans);-webkit-text-size-adjust:100%}
+main{max-width:1240px;margin:auto;padding:32px 20px 90px}
+h1,h2{font-family:var(--serif);font-weight:600;line-height:1.25;margin:0}h1{font-size:1.8rem;margin-bottom:10px}h2{font-size:1.3rem;margin:36px 0 12px}h3{font-size:1rem;font-weight:600;margin:0 0 8px}
+.lead{color:var(--muted);max-width:760px;margin:0}small,.mut{color:var(--muted);font-size:.875rem}
+button,select{font:inherit;-webkit-tap-highlight-color:transparent}:focus-visible{outline:2px solid var(--fir);outline-offset:2px}
+.facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:22px}
+.fact{background:var(--white);border:1px solid var(--line);border-radius:14px;padding:14px 16px;box-shadow:0 1px 2px rgba(39,37,31,.04)}.fact em{display:block;font:600 .74rem var(--sans);letter-spacing:.09em;text-transform:uppercase;color:var(--muted);font-style:normal;margin-bottom:4px}.fact p{margin:0;font-size:.95rem}
+.demo{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:20px;align-items:start}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.seg{display:inline-flex;border:1px solid var(--lineS);border-radius:99px;overflow:hidden;background:var(--white)}.seg button{border:0;background:none;padding:0 14px;min-height:40px;color:var(--muted);cursor:pointer}.seg button[aria-pressed=true]{background:rgba(47,93,70,.1);color:var(--fir);font-weight:600}
+label.chk{display:inline-flex;gap:8px;align-items:center;min-height:44px;font-size:.9rem;cursor:pointer}label.chk input{width:18px;height:18px;accent-color:var(--fir)}
+/* App frame */
+.app{background:var(--paper);border:1px solid var(--lineS);border-radius:14px;overflow:hidden;transition:max-width .25s var(--ease);margin:0 auto;max-width:100%}.app.xs{max-width:390px}
+.top{height:52px;background:var(--white);border-bottom:1px solid var(--line);display:flex;align-items:center;padding:0 16px;font:700 1.05rem var(--serif);color:var(--fir)}
+.bar{position:sticky;top:0;background:var(--white);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px;padding:8px 16px;min-height:60px;flex-wrap:wrap}
+.bar .t{font:600 1.35rem var(--serif);margin-right:auto}.app.xs .bar .t{font-size:1.2rem}
+.btn{min-height:40px;padding:0 14px;border-radius:14px;border:1px solid transparent;background:none;color:var(--fir);font-weight:500;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:background-color .15s ease-out}
+.btn:hover{background:rgba(47,93,70,.07)}.btn.fill{background:var(--fir);color:#fff}.btn.fill:hover{background:var(--firD)}.btn.out{border-color:var(--lineS);color:var(--ink)}
+.ib{width:44px;height:44px;border-radius:50%;border:0;background:none;color:var(--fir);display:inline-grid;place-items:center;cursor:pointer;transition:background-color .15s ease-out}.ib:hover:not(:disabled){background:rgba(47,93,70,.08)}.ib:disabled{color:rgba(60,54,36,.28);cursor:default}.ib.mut{color:var(--muted)}
+.ib svg,.btn svg{width:20px;height:20px;fill:currentColor}
+.body{padding:20px 16px 24px}.app.xs .body{padding:16px 12px 20px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}.app.xs .grid{grid-template-columns:1fr}
+.card{background:var(--white);border-radius:14px;box-shadow:var(--sh);overflow:hidden}
+.ph{height:92px}.card .cc{padding:12px 14px 4px}.card .nm{font:600 1.15rem var(--serif)}.card .ca{display:flex;align-items:center;gap:2px;padding:4px 6px 8px}.card .ca .sp{flex:1}
+.card .ca .lnk{font-size:.85rem;padding:0 8px;min-height:36px}.card .ca .del{color:var(--err)}
+.list{background:var(--white);border-radius:14px;box-shadow:var(--sh);padding:4px 0}
+.row{display:flex;align-items:center;gap:10px;padding:6px 8px 6px 16px;border-bottom:1px solid var(--line);background:var(--white);position:relative}.row:last-child{border-bottom:0}
+.row .rk{font-variant-numeric:tabular-nums;color:var(--muted);width:1.4em;text-align:right;font-size:.875rem}.row .tx{flex:1}.row .tx b{font-weight:600;display:block}.row .tx span{font-size:.85rem;color:var(--muted)}
+.row.moved{animation:nudge .15s var(--ease)}@keyframes nudge{from{background:rgba(201,144,56,.14)}}
+.row.drag{opacity:.45}.row.over{box-shadow:inset 0 2px 0 var(--fir)}
+.handle{cursor:grab;touch-action:none}
+.alert{display:flex;gap:10px;align-items:flex-start;background:var(--errSoft);color:var(--err);border-radius:14px;padding:12px 14px;margin-bottom:14px;font-size:.92rem}
+.toast{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);background:var(--okSoft);color:var(--ok);padding:10px 16px;border-radius:14px;font-weight:600;font-size:.9rem;box-shadow:var(--sh);animation:tin .2s var(--ease);white-space:nowrap}@keyframes tin{from{opacity:0;transform:translate(-50%,8px)}}
+.frame{position:relative}
+.hint{font-size:.85rem;color:var(--muted);margin:0 0 12px}
+.settings{display:grid;grid-template-columns:200px 1fr;gap:16px}.app.xs .settings{grid-template-columns:1fr}.nav{display:grid;gap:2px;align-content:start}.nav span{padding:10px 14px;border-radius:28px;font-size:.9rem}.nav span.on{background:rgba(47,93,70,.08);color:var(--fir);font-weight:600}
+/* Followers */
+.side{display:grid;gap:14px}
+.panel{background:var(--white);border:1px solid var(--line);border-radius:14px;padding:12px 14px 14px;box-shadow:0 1px 2px rgba(39,37,31,.04)}
+.pl{font:600 .74rem var(--sans);letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin-bottom:8px;display:flex;justify-content:space-between;gap:8px}
+.chip{font:600 .72rem var(--sans);letter-spacing:0;text-transform:none;padding:2px 9px;border-radius:99px;background:var(--okSoft);color:var(--ok)}.chip.no{background:var(--neutralSoft);color:var(--muted)}
+.fld{position:relative;margin-top:8px}.fld label{position:absolute;top:-8px;left:10px;background:var(--white);padding:0 4px;font-size:.75rem;color:var(--muted)}.fld select{width:100%;min-height:48px;border:1px solid var(--lineS);border-radius:14px;padding:0 12px;background:var(--white);color:var(--ink)}
+.plan{display:grid;gap:4px;font-size:.85rem}.plan div{display:grid;grid-template-columns:110px repeat(7,1fr);gap:3px;align-items:center}.plan i{height:18px;border-radius:5px;background:var(--neutralSoft)}.plan i.b{background:rgba(47,93,70,.35)}
+table{width:100%;border-collapse:collapse;font-size:.88rem}td{padding:6px 4px;border-bottom:1px solid var(--line)}td.n{text-align:right;font-variant-numeric:tabular-nums}tr:last-child td{border-bottom:0}
+/* Questions */
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+fieldset{border:1px solid var(--line);background:var(--white);border-radius:14px;margin:0;padding:8px 18px 12px}legend{font-weight:600;padding:0 6px}
+.opt{display:flex;gap:10px;align-items:flex-start;padding:7px 0;min-height:44px;cursor:pointer}.opt input{margin-top:4px;width:18px;height:18px;flex:none;accent-color:var(--fir)}.rec{color:var(--ok);font-weight:600;font-size:.8rem}
+.copy{display:grid;gap:10px;margin-top:16px}pre{white-space:pre-wrap;background:var(--white);border:1px solid var(--line);border-radius:14px;padding:14px;font:.88rem/1.5 ui-monospace,Menlo,monospace;margin:0}
+ul{margin:6px 0;padding-left:20px}li{margin:5px 0}
+@media(max-width:980px){.demo,.cols{grid-template-columns:1fr}.facts{grid-template-columns:1fr 1fr}}
+@media(max-width:560px){.facts{grid-template-columns:1fr}main{padding:22px 12px 60px}}
+@media(prefers-reduced-motion:reduce){.row.moved,.toast{animation:none}.app{transition:none}}
+</style></head><body><main>
+<h1>Ordre d'affichage des logements</h1>
+<p class="lead">Vous rangez les logements une fois, sur la page « Logements ». Les listes déroulantes, le planning, les finances et le logement présélectionné d'un nouveau devis suivent ensuite cet ordre.</p>
+
+<div class="facts">
+<div class="fact"><em>Constat</em><p>Les listes déroulantes trient par nom, les finances et la taxe de séjour par date de création. Un nouveau devis s'ouvre sur le premier par ordre alphabétique.</p></div>
+<div class="fact"><em>Proposé</em><p>Un mode « Ordre » sur la page Logements : boutons Monter / Descendre, puis Enregistrer. Le même ordre s'applique partout.</p></div>
+<div class="fact"><em>Pas fait</em><p>Pas d'ordre par utilisateur, pas de logement masqué, pas d'effet sur le site internet.</p></div>
+<div class="fact"><em>Risque</em><p>Faible : une colonne ajoutée, remplie dans l'ordre alphabétique actuel. Rien ne bouge à l'installation.</p></div>
+</div>
+
+<h2>À manipuler</h2>
+<p class="lead" style="margin-bottom:14px">Passez en mode « Ordre », montez un logement, enregistrez : regardez la colonne de droite suivre. Les arbitrages plus bas changent la maquette.</p>
+<div class="ctl">
+  <div class="seg" id="width" role="group" aria-label="Largeur"><button type="button" data-w="lg" aria-pressed="true">Ordinateur</button><button type="button" data-w="xs" aria-pressed="false">Téléphone</button></div>
+  <label class="chk"><input type="checkbox" id="race"> Un autre poste a ajouté un logement entre-temps</label>
+  <button type="button" class="btn out" id="reset">Recommencer</button>
+</div>
+<div class="demo">
+  <div class="frame"><div class="app" id="app"></div><div id="toastHost"></div></div>
+  <div class="side">
+    <div class="panel"><div class="pl"><span>Fiche · Nouveau devis</span><span class="chip" id="chipFiche">Suit l'ordre</span></div>
+      <div class="fld"><label for="ficheSel">Logement</label><select id="ficheSel"></select></div>
+      <small id="ficheNote"></small></div>
+    <div class="panel"><div class="pl"><span>Planning</span><span class="chip" id="chipPlan">Suit l'ordre</span></div><div class="plan" id="plan"></div></div>
+    <div class="panel"><div class="pl"><span>Finances · par logement</span><span class="chip" id="chipFin">Suit l'ordre</span></div><table id="fin"></table></div>
+  </div>
+</div>
+
+<h2>Arbitrages</h2>
+<p class="lead" style="margin-bottom:14px">Chaque réponse change la maquette. Copiez le résumé et collez-le dans la conversation.</p>
+<div class="cols" id="qs"></div>
+<div class="copy"><pre id="summary"></pre><button type="button" class="btn fill" id="copy" style="max-width:240px;justify-content:center">Copier</button></div>
+
+<h2>Ce qui est déjà fixé</h2>
+<ul>
+<li>À l'installation, l'ordre est l'<b>ordre alphabétique actuel</b> : rien ne bouge tant que vous ne touchez à rien.</li>
+<li>Un nouveau logement arrive <b>en dernier</b>.</li>
+<li>Un seul ordre pour tout l'établissement, pas un par utilisateur.</li>
+<li>Une privatisation s'ouvre toujours sur le plus grand logement (inchangé).</li>
+<li>Si la liste a changé entre-temps (logement ajouté ou supprimé ailleurs), l'enregistrement est <b>refusé</b> avec un message clair : cochez la case au-dessus de la maquette pour le voir.</li>
+</ul>
+</main>
+<script>
+const SEED=[{id:1,name:'Aventura Lodge',cap:'6 voyageurs · 1 bébé',col:'#7d8f6a',rev:18420},{id:2,name:'Granja',cap:'10 voyageurs · 2 bébés',col:'#a5845a',rev:31250},{id:3,name:"L'Estiva",cap:'4 voyageurs · 1 bébé',col:'#6f8796',rev:9870},{id:4,name:'Le Fournil',cap:'2 voyageurs · 0 bébé',col:'#9a7f8f',rev:7410}];
+const BYID={1:'Aventura Lodge',2:'Granja',3:"L'Estiva",4:'Le Fournil'};
+const Q=[
+ {k:'where',t:'Q1 · Où ranger les logements ?',o:[['mode','Un mode « Ordre » sur la page Logements',true,'La page reste une grille de cartes ; le rangement est un geste à part, avec Enregistrer / Annuler.'],['cards','Des flèches toujours visibles sur chaque carte',false,'Chaque clic enregistre tout de suite, sans Enregistrer.'],['settings','Une section dans Paramètres',false,'Loin de la page où l\'on voit les logements.']]},
+ {k:'scope',t:'Q2 · Quelles listes suivent l\'ordre ?',o:[['all','Toutes les listes de logements',true,'Listes déroulantes, planning, finances, taxe de séjour, e-mails, Studio, appli séjour.'],['dropdowns','Seulement les listes déroulantes',false,'Finances et taxe de séjour gardent l\'ordre de création.']]},
+ {k:'drag',t:'Q3 · Comment déplacer un logement ?',o:[['buttons','Boutons Monter / Descendre',true,'Même geste que les autres listes ordonnées de GuestFlow, fiable au doigt.'],['both','Une poignée à glisser, en plus des boutons',false,'Plus direct à la souris ; les boutons restent pour le clavier et le téléphone.']]},
+ {k:'pre',t:'Q4 · Un nouveau devis ou une nouvelle réservation…',o:[['first','présélectionne le premier logement de l\'ordre',true,'Mettez en tête celui que vous louez le plus.'],['none','ne présélectionne aucun logement',false,'Il faut le choisir à chaque fois avant les dates.']]},
+];
+const ans={where:'mode',scope:'all',drag:'buttons',pre:'first'};
+let saved=SEED.map(p=>p.id),draft=null,toast='',error='',movedId=null,w='lg',dragId=null;
+const $=s=>document.querySelector(s);
+const ic={up:'<svg viewBox="0 0 24 24"><path d="M4 12l1.41 1.41L11 7.83V20h2V7.83l5.58 5.59L20 12l-8-8z"/></svg>',down:'<svg viewBox="0 0 24 24"><path d="M20 12l-1.41-1.41L13 16.17V4h-2v12.17l-5.58-5.59L4 12l8 8z"/></svg>',swap:'<svg viewBox="0 0 24 24"><path d="M16 17.01V10h-2v7.01h-3L15 21l4-3.99zM9 3L5 6.99h3V14h2V6.99h3z"/></svg>',add:'<svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6z"/></svg>',save:'<svg viewBox="0 0 24 24"><path d="M17 3H5a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2V7zm-5 16a3 3 0 110-6 3 3 0 010 6zm3-10H5V5h10z"/></svg>',close:'<svg viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>',drag:'<svg viewBox="0 0 24 24"><path d="M11 18a2 2 0 11-4 0 2 2 0 014 0zm-2-8a2 2 0 100 4 2 2 0 000-4zm0-6a2 2 0 100 4 2 2 0 000-4zm6 4a2 2 0 100-4 2 2 0 000 4zm0 2a2 2 0 100 4 2 2 0 000-4zm0 6a2 2 0 100 4 2 2 0 000-4z"/></svg>',err:'<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M12 2a10 10 0 100 20 10 10 0 000-20zm1 15h-2v-2h2zm0-4h-2V7h2z"/></svg>'};
+const P=id=>SEED.find(p=>p.id===id);
+function move(list,id,d){const i=list.indexOf(id),j=i+d;if(j<0||j>=list.length)return list;const n=list.slice();[n[i],n[j]]=[n[j],n[i]];return n}
+function showToast(t){toast=t;render();clearTimeout(showToast.h);showToast.h=setTimeout(()=>{toast='';renderToast()},2600)}
+function rowsHtml(list){return list.map((id,i)=>{const p=P(id);return `<div class="row${movedId===id?' moved':''}" data-id="${id}" ${ans.drag==='both'?'draggable="true"':''}>${ans.drag==='both'?`<span class="ib mut handle" aria-hidden="true">${ic.drag}</span>`:`<span class="rk">${i+1}</span>`}<div class="tx"><b>${p.name}</b><span>${p.cap}</span></div><button type="button" class="ib" data-mv="-1" data-id="${id}" aria-label="Monter · ${p.name}" ${i===0?'disabled':''}>${ic.up}</button><button type="button" class="ib" data-mv="1" data-id="${id}" aria-label="Descendre · ${p.name}" ${i===list.length-1?'disabled':''}>${ic.down}</button></div>`}).join('')}
+function cardsHtml(list,arrows){return `<div class="grid">${list.map((id,i)=>{const p=P(id);return `<div class="card${movedId===id?' moved':''}"><div class="ph" style="background:linear-gradient(160deg,${p.col},#3a4a38)"></div><div class="cc"><div class="nm">${p.name}</div><small>${p.cap}</small></div><div class="ca"><button class="btn lnk" type="button" tabindex="-1">Configurer</button><button class="btn lnk del" type="button" tabindex="-1">Supprimer</button><span class="sp"></span>${arrows?`<button type="button" class="ib" data-mv="-1" data-id="${id}" data-now="1" aria-label="Monter · ${p.name}" ${i===0?'disabled':''}>${ic.up}</button><button type="button" class="ib" data-mv="1" data-id="${id}" data-now="1" aria-label="Descendre · ${p.name}" ${i===list.length-1?'disabled':''}>${ic.down}</button>`:''}</div></div>`}).join('')}</div>`}
+function render(){
+ const a=$('#app');a.className='app'+(w==='xs'?' xs':'');
+ const editing=draft!==null,errHtml=error?`<div class="alert" role="alert">${ic.err}<span>${error}</span></div>`:'';
+ const saveBar=`<button type="button" class="ib" id="cancel" aria-label="Annuler" title="Annuler">${ic.close}</button><button type="button" class="btn fill" id="save" title="Enregistrer">${ic.save}${w==='xs'?'':'Enregistrer'}</button>`;
+ let html='<div class="top">GuestFlow</div>';
+ if(ans.where==='settings'){
+  html+=`<div class="bar"><span class="t">Paramètres</span>${editing?saveBar:''}</div><div class="body"><div class="settings"><div class="nav">${w==='xs'?'':'<span>Établissement</span><span class="on">Logements</span><span>Plateformes</span><span>E-mails</span>'}</div><div><h3 style="font:600 1.3rem var(--serif);margin-bottom:6px">Ordre des logements</h3><p class="hint">Les logements apparaissent dans cet ordre partout dans GuestFlow.</p>${errHtml}<div class="list" id="list">${rowsHtml(draft||saved)}</div></div></div></div>`;
+ }else if(ans.where==='cards'){
+  html+=`<div class="bar"><span class="t">Logements</span><button type="button" class="btn fill">${ic.add}${w==='xs'?'':'Nouveau logement'}</button></div><div class="body">${errHtml}${cardsHtml(saved,true)}</div>`;
+ }else if(editing){
+  html+=`<div class="bar"><span class="t">Ordre des logements</span>${saveBar}</div><div class="body"><p class="hint">Les logements apparaissent dans cet ordre partout dans GuestFlow.</p>${errHtml}<div class="list" id="list">${rowsHtml(draft)}</div></div>`;
+ }else{
+  html+=`<div class="bar"><span class="t">Logements</span><button type="button" class="btn" id="enter">${ic.swap}${w==='xs'?'':'Ordre'}</button><button type="button" class="btn fill">${ic.add}${w==='xs'?'':'Nouveau logement'}</button></div><div class="body">${cardsHtml(saved,false)}</div>`;
+ }
+ a.innerHTML=html;renderToast();renderSide();summary();movedId=null;
+}
+function renderToast(){$('#toastHost').innerHTML=toast?`<div class="toast" role="status">${toast}</div>`:''}
+function renderSide(){
+ const alpha=SEED.map(p=>p.id).sort((x,y)=>BYID[x].localeCompare(BYID[y],'fr')),created=SEED.map(p=>p.id);
+ const fiche=saved,fin=ans.scope==='all'?saved:created;
+ const sel=$('#ficheSel');sel.innerHTML=(ans.pre==='none'?'<option value="">Choisir un logement</option>':'')+fiche.map(id=>`<option value="${id}">${BYID[id]}</option>`).join('');sel.value=ans.pre==='none'?'':String(fiche[0]);
+ $('#ficheNote').textContent=ans.pre==='first'?`Présélectionné : ${BYID[fiche[0]]}, premier de l'ordre.`:'Aucun logement présélectionné.';
+ const plan=ans.scope==='all'?saved:alpha;
+ $('#plan').innerHTML=plan.map(id=>`<div><span>${BYID[id]}</span>${[0,1,2,3,4,5,6].map(d=>`<i class="${(id*3+d)%4<2?'b':''}"></i>`).join('')}</div>`).join('');
+ $('#fin').innerHTML=fin.map(id=>`<tr><td>${BYID[id]}</td><td class="n">${P(id).rev.toLocaleString('fr-FR')} €</td></tr>`).join('');
+ const set=(el,on,txt)=>{el.textContent=txt;el.className='chip'+(on?'':' no')};
+ set($('#chipFiche'),true,"Suit l'ordre");set($('#chipPlan'),ans.scope==='all',ans.scope==='all'?"Suit l'ordre":'Par nom');set($('#chipFin'),ans.scope==='all',ans.scope==='all'?"Suit l'ordre":'Par création');
+}
+function focusBtn(id,d){const b=document.querySelector(`[data-id="${id}"][data-mv="${d}"]`);if(b&&!b.disabled)b.focus();else{const o=document.querySelector(`[data-id="${id}"][data-mv="${-d}"]`);o&&o.focus()}}
+$('#app').addEventListener('click',e=>{
+ const t=e.target.closest('button');if(!t)return;
+ if(t.id==='enter'){draft=saved.slice();error='';render();$('#list .ib:not(:disabled)')?.focus();return}
+ if(t.id==='cancel'){draft=null;error='';render();return}
+ if(t.id==='save'){if($('#race').checked){error='La liste des logements a changé, rechargez la page.';render();return}saved=draft;draft=ans.where==='settings'?null:null;error='';showToast('Ordre des logements enregistré');return}
+ if(t.dataset.mv){const id=+t.dataset.id,d=+t.dataset.mv;movedId=id;
+  if(t.dataset.now){if($('#race').checked){error='La liste des logements a changé, rechargez la page.';render();return}saved=move(saved,id,d);error='';showToast('Ordre des logements enregistré')}
+  else{if(ans.where==='settings'&&draft===null)draft=saved.slice();draft=move(draft,id,d);render()}
+  focusBtn(id,d)}
+});
+$('#app').addEventListener('dragstart',e=>{const r=e.target.closest('.row');if(!r)return;dragId=+r.dataset.id;r.classList.add('drag');e.dataTransfer.effectAllowed='move'});
+$('#app').addEventListener('dragover',e=>{const r=e.target.closest('.row');if(!r||dragId===null)return;e.preventDefault();document.querySelectorAll('.row.over').forEach(x=>x.classList.remove('over'));r.classList.add('over')});
+$('#app').addEventListener('drop',e=>{const r=e.target.closest('.row');if(!r||dragId===null)return;e.preventDefault();const to=+r.dataset.id;let l=(draft||saved).slice();if(ans.where==='settings'&&draft===null)draft=saved.slice();l=l.filter(x=>x!==dragId);l.splice(l.indexOf(to),0,dragId);draft=l;movedId=dragId;dragId=null;render()});
+$('#app').addEventListener('dragend',()=>{dragId=null;document.querySelectorAll('.row').forEach(x=>x.classList.remove('drag','over'))});
+$('#width').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;w=b.dataset.w;[...$('#width').children].forEach(x=>x.setAttribute('aria-pressed',x===b));render()});
+$('#reset').addEventListener('click',()=>{saved=SEED.map(p=>p.id);draft=null;error='';toast='';$('#race').checked=false;render()});
+$('#race').addEventListener('change',()=>{error='';render()});
+$('#qs').innerHTML=Q.map(q=>`<fieldset><legend>${q.t}</legend>${q.o.map(([v,l,r,d])=>`<label class="opt"><input type="radio" name="${q.k}" value="${v}" ${ans[q.k]===v?'checked':''}><span>${l}${r?' <span class="rec">(recommandé)</span>':''}<br><small>${d}</small></span></label>`).join('')}</fieldset>`).join('');
+$('#qs').addEventListener('change',e=>{ans[e.target.name]=e.target.value;draft=null;error='';render()});
+function summary(){$('#summary').textContent='Ordre des logements — mes choix :\n'+Q.map(q=>{const o=q.o.find(x=>x[0]===ans[q.k]);return `- ${q.t.replace(/^Q\d · /,'')} → ${o[1]}${o[2]?' (recommandé)':''}`}).join('\n')}
+$('#copy').addEventListener('click',async()=>{const t=$('#summary').textContent;try{await navigator.clipboard.writeText(t)}catch(_){const r=document.createRange();r.selectNodeContents($('#summary'));const s=getSelection();s.removeAllRanges();s.addRange(r);document.execCommand('copy')}$('#copy').textContent='Copié';setTimeout(()=>$('#copy').textContent='Copier',1800)});
+render();
+</script>
+</body></html>

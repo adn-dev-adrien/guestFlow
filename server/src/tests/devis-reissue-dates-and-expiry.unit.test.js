@@ -11,7 +11,7 @@ const devisModel = require('../models/devisModel');
 const { FR, EN } = require('../utils/devisPdfLabels');
 
 const DDL = `
-  CREATE TABLE properties (
+  CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, 
     id INTEGER PRIMARY KEY, name TEXT,
     defaultCheckIn TEXT, defaultCheckOut TEXT, defaultCautionAmount REAL,
     depositPercent REAL, depositDaysBefore INTEGER, balanceDaysBefore INTEGER,

@@ -15,7 +15,7 @@ const settingsResponse = require('../utils/settingsResponse');
 function legacyDb(season) {
   const db = new Database(':memory:');
   db.exec(`
-    CREATE TABLE properties (id INTEGER PRIMARY KEY, name TEXT);
+    CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT);
     CREATE TABLE app_settings (id INTEGER PRIMARY KEY, poolSeasonStart TEXT DEFAULT '', poolSeasonEnd TEXT DEFAULT '');
     INSERT INTO properties (id, name) VALUES (1, 'La Granja'), (2, 'L''Estiva');
   `);

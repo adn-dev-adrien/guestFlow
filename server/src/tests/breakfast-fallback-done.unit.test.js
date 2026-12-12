@@ -41,7 +41,7 @@ const DDL = `
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     firstName TEXT, lastName TEXT
   );
-  CREATE TABLE properties (
+  CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, 
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     name TEXT
   );

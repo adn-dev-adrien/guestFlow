@@ -8,7 +8,7 @@ const icalCancellationModel = require('../models/icalCancellationModel');
 // (specs/platforms/ical-cancellation-approval.md §3, §4, §5).
 
 const DDL = `
-  CREATE TABLE properties (id INTEGER PRIMARY KEY, name TEXT);
+  CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT);
   CREATE TABLE clients (id INTEGER PRIMARY KEY AUTOINCREMENT, firstName TEXT, lastName TEXT);
   CREATE TABLE ical_sources (id INTEGER PRIMARY KEY, name TEXT, emptyFeedStreak INTEGER NOT NULL DEFAULT 0);
   CREATE TABLE ical_import_events (

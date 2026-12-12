@@ -23,7 +23,7 @@ const DDL = `
   );
   CREATE TABLE reservations (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL DEFAULT 'reservation', clientId INTEGER, propertyId INTEGER, startDate TEXT, endDate TEXT);
   CREATE TABLE clients (id INTEGER PRIMARY KEY, firstName TEXT, lastName TEXT);
-  CREATE TABLE properties (id INTEGER PRIMARY KEY, name TEXT);
+  CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT);
   CREATE TABLE standalone_sales (id INTEGER PRIMARY KEY AUTOINCREMENT, soldAt TEXT NOT NULL, customerName TEXT);
 `;
 

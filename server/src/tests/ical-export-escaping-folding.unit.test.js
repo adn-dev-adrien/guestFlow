@@ -49,7 +49,7 @@ test('folding never cuts a multi-byte character', () => {
 test('the exported feed of a closure with a hostile label is well formed and reads back', () => {
   const db = new Database(':memory:');
   db.exec(`
-    CREATE TABLE properties (id INTEGER PRIMARY KEY, name TEXT);
+    CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT);
     CREATE TABLE reservations (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT DEFAULT 'reservation', propertyId INTEGER, startDate TEXT, endDate TEXT);
     CREATE TABLE ical_tokens (propertyId INTEGER, token TEXT);
     CREATE TABLE establishment_closures (id INTEGER PRIMARY KEY AUTOINCREMENT, propertyId INTEGER, label TEXT, startDate TEXT, endDate TEXT, createdAt TEXT, updatedAt TEXT);
@@ -67,7 +67,7 @@ test('the exported feed of a closure with a hostile label is well formed and rea
 test('rule 13 — the feed ends with a CRLF after END:VCALENDAR', () => {
   const db = new Database(':memory:');
   db.exec(`
-    CREATE TABLE properties (id INTEGER PRIMARY KEY, name TEXT);
+    CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT);
     CREATE TABLE reservations (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT DEFAULT 'reservation', propertyId INTEGER, startDate TEXT, endDate TEXT);
     CREATE TABLE ical_tokens (propertyId INTEGER, token TEXT);
     CREATE TABLE establishment_closures (id INTEGER PRIMARY KEY AUTOINCREMENT, propertyId INTEGER, label TEXT, startDate TEXT, endDate TEXT, createdAt TEXT, updatedAt TEXT);

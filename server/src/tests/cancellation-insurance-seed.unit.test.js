@@ -13,7 +13,7 @@ const SILENT = { logger: { log() {}, warn() {} } };
 function freshDb({ properties = [1, 2] } = {}) {
   const db = new Database(':memory:');
   db.exec(`
-    CREATE TABLE properties (id INTEGER PRIMARY KEY, name TEXT);
+    CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT);
     CREATE TABLE options (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       title TEXT, description TEXT,
@@ -128,7 +128,7 @@ test('an archived insurance counts as present — archiving retires it for good'
 
 test('a schema without the column is skipped silently — the next boot catches up', () => {
   const db = new Database(':memory:');
-  db.exec('CREATE TABLE options (id INTEGER PRIMARY KEY, title TEXT); CREATE TABLE properties (id INTEGER PRIMARY KEY)');
+  db.exec('CREATE TABLE options (id INTEGER PRIMARY KEY, title TEXT); CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY)');
   assert.equal(ensureCancellationInsuranceOption(db, SILENT).action, 'skipped-schema');
   db.close();
 });
