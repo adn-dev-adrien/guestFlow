@@ -10,7 +10,7 @@ const { computePlanningAlerts } = require('../utils/planningArrivalAlerts');
 // kind. Reproduces the 2026-10-27 spec-review findings F1–F4.
 
 const DDL = `
-  CREATE TABLE properties (id INTEGER PRIMARY KEY, name TEXT, cleaningHours REAL DEFAULT 3, defaultCheckIn TEXT, defaultCheckOut TEXT);
+  CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT, cleaningHours REAL DEFAULT 3, defaultCheckIn TEXT, defaultCheckOut TEXT);
   CREATE TABLE clients (id INTEGER PRIMARY KEY, firstName TEXT, lastName TEXT);
   CREATE TABLE reservations (
     id INTEGER PRIMARY KEY, kind TEXT NOT NULL DEFAULT 'reservation', propertyId INTEGER, clientId INTEGER,

@@ -1,5 +1,5 @@
 /**
- * Google Vacation Rentals (specs/google-vacation-rentals-feed.md). Pushes to Google the website's
+ * Google Vacation Rentals (specs/site/google-vacation-rentals-feed.md). Pushes to Google the website's
  * price of every stay of the horizon, and each night's availability and restrictions, for the
  * properties switched on. Simulation by default: nothing leaves the server until Google opens the
  * partner account and the operator switches to Envoi.
@@ -23,11 +23,11 @@ const id = 'google-vacation-rentals';
 function register(ctx) {
   ctx.migrations(MIGRATIONS);
 
-  const listProperties = () => ctx.db.prepare('SELECT id, name FROM properties ORDER BY id').all();
+  const listProperties = () => ctx.db.prepare('SELECT id, name FROM properties ORDER BY sortOrder, name COLLATE NOCASE, id').all();
   ctx.settings.declare(declared(ctx.settings, { listProperties }));
   const settings = createSettings({ store: ctx.settings, listProperties });
 
-  // Built on first use: register() only declares (specs/plugins-phase-1-sdk.md §3.B).
+  // Built on first use: register() only declares (specs/plugins/plugins-phase-1-sdk.md §3.B).
   let parts = null;
   const get = () => {
     if (parts) return parts;
@@ -82,7 +82,7 @@ function register(ctx) {
     run: () => get().pushService.nightlyTick(),
   });
 
-  // Rule 17 of specs/plugin-removal-resilience.md — what changed while it was off reaches Google now.
+  // Rule 17 of specs/plugins/plugin-removal-resilience.md — what changed while it was off reaches Google now.
   ctx.onActivate(() => get().pushService.catchUp());
 
   ctx.data({

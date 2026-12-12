@@ -10,7 +10,7 @@ const devisModel = require('../models/devisModel');
 // (specs/devis/devis-pdf-and-tourist-tax-fixes.md §3.1 + §3.2).
 
 const DDL = `
-  CREATE TABLE properties (
+  CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, 
     id INTEGER PRIMARY KEY, name TEXT,
     defaultCheckIn TEXT, defaultCheckOut TEXT, defaultCautionAmount REAL,
     depositPercent REAL, depositDaysBefore INTEGER, balanceDaysBefore INTEGER,

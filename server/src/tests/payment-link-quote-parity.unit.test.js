@@ -22,7 +22,7 @@ const { calculateReservationQuote } = require('../utils/pricing');
 const { __test: { resolveAmountCents, resolveVatComponents } } = require('../controllers/paymentsController');
 
 const DDL = `
-  CREATE TABLE properties (
+  CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, 
     id INTEGER PRIMARY KEY, name TEXT NOT NULL,
     depositPercent REAL DEFAULT 30, depositDaysBefore INTEGER DEFAULT 30, balanceDaysBefore INTEGER DEFAULT 7,
     defaultCheckIn TEXT DEFAULT '15:00', defaultCheckOut TEXT DEFAULT '10:00', defaultCautionAmount REAL DEFAULT 500,

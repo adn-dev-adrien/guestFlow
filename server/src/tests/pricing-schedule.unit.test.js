@@ -198,7 +198,7 @@ test('rule 50 — SettingsProvider.for("schedule") reads today\'s property colum
   const Database = require('better-sqlite3');
   const settingsProvider = require('../models/ports/settingsProvider');
   const db = new Database(':memory:');
-  db.exec('CREATE TABLE properties (id INTEGER PRIMARY KEY, depositPercent REAL, depositEnabled INTEGER, depositDueDays INTEGER, balanceDaysBefore INTEGER, cancelAfterBalanceDueDays INTEGER)');
+  db.exec('CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, depositPercent REAL, depositEnabled INTEGER, depositDueDays INTEGER, balanceDaysBefore INTEGER, cancelAfterBalanceDueDays INTEGER)');
   db.prepare('INSERT INTO properties (id, depositPercent, depositEnabled, depositDueDays, balanceDaysBefore, cancelAfterBalanceDueDays) VALUES (1, 25, 1, 5, 21, NULL)').run();
   const settings = settingsProvider.create(db).for('schedule', { propertyId: 1 });
   assert.deepEqual(settings, {

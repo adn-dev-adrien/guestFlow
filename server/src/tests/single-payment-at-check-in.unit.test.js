@@ -20,7 +20,7 @@ const TODAY = localTodayIso();
 function makeDb() {
   const db = new Database(':memory:');
   db.exec(`
-    CREATE TABLE properties (
+    CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, 
       id INTEGER PRIMARY KEY, name TEXT NOT NULL DEFAULT 'Logement', defaultCautionAmount REAL DEFAULT 0,
       depositPercent REAL DEFAULT 30, depositDaysBefore INTEGER DEFAULT 30, balanceDaysBefore INTEGER DEFAULT 7,
       defaultCheckIn TEXT DEFAULT '15:00', defaultCheckOut TEXT DEFAULT '10:00',

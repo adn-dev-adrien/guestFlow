@@ -20,7 +20,7 @@ function makeModel({ heatUpMinutes = 480, heatRetentionMinutes = 0, sessions = [
     CREATE TABLE reservation_resources (reservationId INTEGER, resourceId INTEGER, sessions TEXT);
     CREATE TABLE reservations (id INTEGER PRIMARY KEY, kind TEXT DEFAULT 'reservation', clientId INTEGER, propertyId INTEGER, icalOriginalSummary TEXT);
     CREATE TABLE clients (id INTEGER PRIMARY KEY, firstName TEXT, lastName TEXT);
-    CREATE TABLE properties (id INTEGER PRIMARY KEY, name TEXT);
+    CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT);
   `);
   db.prepare('INSERT INTO resources (id, name, showsPlanningCard, heatUpMinutes, heatRetentionMinutes) VALUES (?, ?, 1, ?, ?)')
     .run(HOT_TUB, 'Bain nordique', heatUpMinutes, heatRetentionMinutes);

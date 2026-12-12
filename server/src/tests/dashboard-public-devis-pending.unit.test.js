@@ -20,7 +20,7 @@ function seedDb() {
       convertedReservationId INTEGER, requestOrigin TEXT DEFAULT '', clientId INTEGER, propertyId INTEGER,
       startDate TEXT, endDate TEXT, finalPrice REAL, createdAt TEXT, validUntil TEXT);
     CREATE TABLE clients (id INTEGER PRIMARY KEY, firstName TEXT, lastName TEXT);
-    CREATE TABLE properties (id INTEGER PRIMARY KEY, name TEXT);
+    CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT);
   `);
   db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (1, 'Marie', 'Durand')").run();
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Le Gîte')").run();
@@ -64,7 +64,7 @@ test('empty when nothing pending', () => {
       convertedReservationId INTEGER, requestOrigin TEXT DEFAULT '', clientId INTEGER, propertyId INTEGER,
       startDate TEXT, endDate TEXT, finalPrice REAL, createdAt TEXT, validUntil TEXT);
     CREATE TABLE clients (id INTEGER PRIMARY KEY, firstName TEXT, lastName TEXT);
-    CREATE TABLE properties (id INTEGER PRIMARY KEY, name TEXT);
+    CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT);
   `);
   const model = reservationsModel.create(db);
   assert.deepEqual(model.listPendingPublicDevis(), []);

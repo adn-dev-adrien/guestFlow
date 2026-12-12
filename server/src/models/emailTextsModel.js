@@ -33,6 +33,7 @@ const { templateWhen } = require('../utils/templateWhen');
 const stayTextsModel = require('./stayTextsModel');
 const emailMentionsModel = require('./emailMentionsModel');
 const arrivalFactsModel = require('./propertyArrivalFactsModel');
+const { PROPERTY_ORDER_SQL } = require('../utils/propertyOrder');
 
 const HOOK_MAX_LENGTH = 300;
 const SECTION_ORDER = SECTIONS.map((s) => s.id);
@@ -60,7 +61,7 @@ function buildModel(database) {
   const mentionsModel = emailMentionsModel.buildModel(database);
   const arrival = arrivalFactsModel.buildModel(database);
 
-  const properties = () => database.prepare('SELECT id, name, emailHook, emailHookEn FROM properties ORDER BY id').all();
+  const properties = () => database.prepare(`SELECT id, name, emailHook, emailHookEn FROM properties ${PROPERTY_ORDER_SQL}`).all();
   const optionTitles = () => new Map(database.prepare('SELECT id, title FROM options').all().map((o) => [Number(o.id), o.title]));
   const templates = () => database.prepare('SELECT * FROM email_templates WHERE stableKey IS NOT NULL').all()
     .filter((t) => sectionOfStableKey(t.stableKey))

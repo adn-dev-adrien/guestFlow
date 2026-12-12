@@ -121,6 +121,7 @@ async function baselines(app, admin, active) {
     ['POST', `${url.property}/pricing/progressive-preview`, { pricePerNight: 100, maxNights: 3, progressiveTiers: [{ nightNumber: 2, extraNightPrice: 90 }] }],
     ['POST', `${url.property}/pricing/assign-dates`, (n) => ({ startDate: dayAt(1500 + n * 2), endDate: dayAt(1501 + n * 2), minNights: 1, target: { mode: 'existing', ruleId: s.season } })],
     ['POST', `${url.property}/pricing/apply-to`, { targetPropertyId: s.other, replaceExisting: false }],
+    ['PUT', '/api/properties/order', { ids: [s.property, s.other] }, { ok: [400] }],
     ['PUT', '/api/properties/email-hooks', { hooks: [{ propertyId: s.property, emailHook: 'Texte', emailHookEn: 'Text' }] }],
     ['PUT', '/api/email-texts', { changes: { 'subject:reservation_confirmation': { fr: 'Sujet', en: 'Subject' } } }],
     ['POST', '/api/establishment-closures', (n) => ({ propertyId: s.property, ...closureDays(n), label: 'Travaux' })],

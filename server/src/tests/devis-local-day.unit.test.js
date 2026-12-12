@@ -19,7 +19,7 @@ const { __test: { resolveDevisDates } } = require('../utils/devisPdf');
 const { todayIso } = require('../utils/localDate');
 
 const DDL = `
-  CREATE TABLE properties (
+  CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, 
     id INTEGER PRIMARY KEY, name TEXT,
     defaultCheckIn TEXT, defaultCheckOut TEXT, defaultCautionAmount REAL,
     depositPercent REAL, depositDaysBefore INTEGER, balanceDaysBefore INTEGER,
