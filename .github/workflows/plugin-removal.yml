@@ -2,7 +2,7 @@ name: Plugin removal matrix
 
 # specs/plugins/plugin-removal-resilience.md rules 7, 13, 15, 18.
 #
-# Nightly and on demand — never a pull-request check (decision of 2026-10-28). One cell per plugin: the
+# Weekly (Friday night) and on demand — never a pull-request check (decision of 2026-10-28). One cell per plugin: the
 # plugin, and the ones requiring it, are taken out of the code; the server suite, the build, the
 # production server on a database that still holds its data and the removal E2E must all pass. One sweep
 # per shard: every plugin is deactivated, reactivated, uninstalled, purged and reinstalled on a running
@@ -12,7 +12,7 @@ name: Plugin removal matrix
 
 on:
   schedule:
-    - cron: '17 2 * * *'
+    - cron: '17 2 * * 5'
   workflow_dispatch:
 
 concurrency:
@@ -170,7 +170,7 @@ jobs:
           found=$(gh issue list --state all --search "\"${title}\" in:title" --json number,state --jq 'sort_by(.state != "OPEN") | .[0] // empty | "\(.number) \(.state)"')
           read -r number state <<< "$found"
           if [[ " $RESULTS " == *" failure "* ]]; then
-            body="The nightly plugin removal matrix failed: ${RUN_URL}"
+            body="The weekly plugin removal matrix failed: ${RUN_URL}"
             if [ -z "$number" ]; then
               gh issue create --title "$title" --body "$body"
             else
@@ -178,5 +178,5 @@ jobs:
               gh issue comment "$number" --body "$body"
             fi
           elif [ "$RESULTS" = "success success success" ] && [ "$state" = "OPEN" ]; then
-            gh issue close "$number" --comment "The nightly plugin removal matrix is green again: ${RUN_URL}"
+            gh issue close "$number" --comment "The weekly plugin removal matrix is green again: ${RUN_URL}"
           fi

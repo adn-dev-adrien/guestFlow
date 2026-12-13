@@ -1,0 +1,281 @@
+#!/usr/bin/env node
+/**
+ * `npm run verify` — the one command run before every push (specs/tech/ci-lite-local-proof.md rules 1-9).
+ * The full suites run here; GitHub only re-checks the fast gates and the proof this command publishes
+ * (commit status `local/verify`, read by `ci lite`).
+ *
+ *   npm run verify                       # against origin/master
+ *   npm run verify -- --base origin/inte/plugins
+ *   npm run verify -- --full-e2e         # the whole E2E suite even when a pull request is open
+ *   npm run verify -- --no-push          # run, publish only when the SHA is already on GitHub
+ *   npm run verify -- --dry-run          # print the plan, run and publish nothing
+ *
+ * In order, fast first; every step runs even after a red one so the summary is complete:
+ *   1. everything `npm run prepush` runs (gates, lockfile, meta tests, burn-in), minus its touched-E2E step
+ *   2. the full server (2 shards), client (3 shards + bundle budget), guest app, studio and control-plane suites
+ *   3. E2E, as e2e.yml ran it: smoke, bare install, production build (rule 2); the burn-in of the E2E specs the branch adds
+ * Then, green and HEAD different from the remote branch → push; the proof is published on the tested SHA, and a red
+ * `ci lite` run is re-run once the proof is green (rule 6).
+ *
+ * The plan, the refusals, the status text and the exit code are pure and exported; `main` does the I/O.
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import { spawn, spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { buildPlan, changedFiles, e2eSpecsOf, metaTestsFor, pluginTestsFor, readPluginTests, readServerTests } from './prepush.mjs';
+import { addedFiles, classifyAdded } from './test-runner/burn-in.mjs';
+
+const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
+const GUEST = 'server/src/plugins/guest-app/apps/guest';
+const STUDIO = 'server/src/plugins/guest-app/apps/studio';
+export const CONTEXT = 'local/verify';
+export const DESCRIPTION_MAX = 140;
+
+/** Rule 1.2: the full suites, as the `unit-tests.yml` jobs ran them. */
+export function fullSuiteSteps() {
+  const shards = (n, make) => Array.from({ length: n }, (_, i) => make(i + 1));
+  return [
+    ...shards(2, (n) => ({ name: `server suite, shard ${n}/2`, cmd: `node ../scripts/test-runner/run-test-shard.mjs ${n}/2`, cwd: 'server', counts: true })),
+    ...shards(3, (n) => ({ name: `client suite, shard ${n}/3`, cmd: `npm test -- --shard=${n}/3`, cwd: 'client', counts: true })),
+    { name: 'client build + initial JavaScript budget', cmd: 'npm run build && cd .. && node scripts/check-bundle-budget.mjs', cwd: 'client' },
+    { name: 'guest app suite', cmd: 'npm test', cwd: GUEST, counts: true },
+    { name: 'guest app build + 200 kB first-load budget', cmd: `npm run build && cd ${path.posix.relative(GUEST, '.')} && node scripts/check-bundle-budget.mjs --dist ${GUEST}/dist --budget 200000`, cwd: GUEST },
+    { name: 'studio app suite', cmd: 'npm test', cwd: STUDIO, counts: true },
+    { name: 'studio app build', cmd: 'npm run build', cwd: STUDIO },
+    { name: 'control-plane server suite', cmd: 'npm test', cwd: 'control-plane/server', counts: true },
+    { name: 'control-plane client suite', cmd: 'npm test', cwd: 'control-plane/client', counts: true },
+    { name: 'control-plane client build', cmd: 'npm run build', cwd: 'control-plane/client' },
+  ];
+}
+
+const E2E_ENV = { CI: 'true' };
+
+/** Rule 2: files that make the `bare` job relevant when the scope is « touched ». */
+const BARE_AREA = /^(?:e2e\/(?:bare|fixtures)\/|e2e\/(?:global-setup|wipe-db|projects|clientUrl)\.js$|playwright\.bare\.config\.js$)/;
+/** Rule 2: files that make the `production-build` job relevant when the scope is « touched ». */
+const PROD_AREA = /^(?:e2e\/prod\/|playwright\.prod\.config\.js$|scripts\/build-plugin-packages\.mjs$|server\/src\/plugins\/[^/]+\/(?:manifest\.json|package\.json)$)/;
+
+/**
+ * Rule 2: the three E2E jobs `e2e.yml` ran, all with `CI=true` (one worker, as on the runner).
+ * No pull request yet (or `--full-e2e`) → the whole smoke suite, the bare install and the production build.
+ * Otherwise smoke runs the specs the branch touches; bare and production-build run only when the branch touches what they exercise.
+ * `scope` is what the status description reports.
+ */
+export function e2eSteps({ hasPr, fullE2e, changed }) {
+  const full = fullE2e || !hasPr;
+  const specs = e2eSpecsOf(changed);
+  let smoke;
+  if (full) smoke = { name: 'E2E smoke, the whole suite', cmd: 'npm run test:e2e', e2e: true, scope: 'full', env: E2E_ENV };
+  else if (!specs.length) smoke = { name: 'E2E smoke, no spec touched by the branch', noop: true, e2e: true, scope: 'touched' };
+  else smoke = { name: `E2E smoke, specs the branch touches (${specs.length})`, cmd: `node e2e/wipe-db.js && npx playwright test ${specs.join(' ')}`, e2e: true, scope: 'touched', env: E2E_ENV };
+  const scope = full ? 'full' : 'touched';
+  const bare = { name: 'E2E bare install (no plugin)', cmd: 'npm run test:e2e:bare', e2e: true, scope, env: E2E_ENV };
+  const prod = { name: 'E2E production build (plugin packages)', cmd: '(cd client && npm run build) && node scripts/build-plugin-packages.mjs && npm run test:e2e:prod', e2e: true, scope, env: E2E_ENV };
+  return [
+    smoke,
+    full || changed.some((f) => BARE_AREA.test(f)) ? bare : { ...bare, name: 'E2E bare install, nothing it exercises is touched', cmd: undefined, noop: true },
+    full || changed.some((f) => PROD_AREA.test(f)) ? prod : { ...prod, name: 'E2E production build, nothing it exercises is touched', cmd: undefined, noop: true },
+  ];
+}
+
+/** Rule 1: the ordered plan (prepush's steps, the full suites, then E2E and the burn-in of the added E2E specs). */
+export function buildVerifyPlan({ base, changed, metaTests, pluginTests = [], hasPr, fullE2e = false, added = [] }) {
+  const fast = buildPlan({ base, changed: changed.filter((f) => !e2eSpecsOf([f]).length), metaTests, pluginTests, e2e: false });
+  const [smoke, ...rest] = e2eSteps({ hasPr, fullE2e, changed });
+  const burnIn = classifyAdded(added).e2e.length
+    ? [{ name: 'burn-in of the added E2E specs (rule 18)', cmd: `node scripts/test-runner/burn-in.mjs --base ${base} --suite e2e`, env: E2E_ENV }]
+    : [];
+  return [...fast, ...fullSuiteSteps(), smoke, ...burnIn, ...rest];
+}
+
+/** `24.23.1` matches `24.23.0` (major and minor, rule 4). */
+export function nodeMatches(version, nvmrc) {
+  const [a, b] = String(version).replace(/^v/, '').split('.');
+  const [c, d] = String(nvmrc).trim().replace(/^v/, '').split('.');
+  return a === c && b === d;
+}
+
+/** Rules 2-4: why `verify` refuses to start. An empty list means it may. */
+export function refusals({ argv, dirtyFiles, nodeVersion, nvmrc }) {
+  const out = [];
+  if (argv.includes('--no-e2e')) out.push('--no-e2e est refusé : une preuve inclut toujours le E2E.');
+  if (dirtyFiles.length) out.push(`des fichiers sont modifiés, indexés ou non suivis (${dirtyFiles.slice(0, 5).join(', ')}${dirtyFiles.length > 5 ? ', …' : ''}) : la preuve décrit HEAD et rien d'autre, commit (ou ignore) d'abord.`);
+  if (!nodeMatches(nodeVersion, nvmrc)) out.push(`Node ${String(nodeVersion).replace(/^v/, '')} ne correspond pas à .nvmrc (${String(nvmrc).trim()}) : \`nvm use\`.`);
+  return out;
+}
+
+const stripAnsi = (text) => text.replace(/\u001b\[[0-9;]*[A-Za-z]/g, '');
+
+/** The test total a suite printed: node's `ℹ tests N` or Vitest's `Tests  … (N)`; null when neither shows. */
+export function parseTestCount(output) {
+  const text = stripAnsi(output);
+  const node = text.match(/^ℹ tests (\d+)/m);
+  if (node) return Number(node[1]);
+  const vitest = text.match(/^\s*Tests\s+.*\((\d+)\)/m);
+  return vitest ? Number(vitest[1]) : null;
+}
+
+const group = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+
+/** Rule 6: the status description, ≤ 140 characters. */
+export function statusDescription({ tests, scope, ms, nodeVersion, red = [] }) {
+  const [major, minor] = String(nodeVersion).replace(/^v/, '').split('.');
+  const parts = [`${group(tests)} tests`, `e2e ${scope}`, `${Math.max(1, Math.round(ms / 60000))} min`, `Node ${major}.${minor}`];
+  const text = (red.length ? [`RED: ${red.join(', ')}`, ...parts] : parts).join(' · ');
+  return text.length > DESCRIPTION_MAX ? `${text.slice(0, DESCRIPTION_MAX - 1)}…` : text;
+}
+
+/** `git ls-remote origin refs/heads/<branch>` → the SHA of the remote branch, or null when it does not exist. */
+export const parseLsRemote = (output) => (String(output).split('\n').find(Boolean) || '').split(/\s+/)[0] || null;
+
+/** `git@github.com:owner/repo.git` | `https://github.com/owner/repo` → `owner/repo`; null when it is not a GitHub remote. */
+export function repoSlug(url) {
+  const m = /github\.com[:/]([^/\s]+\/[^/\s]+?)(?:\.git)?\/?$/.exec(String(url).trim());
+  return m ? m[1] : null;
+}
+
+/** `origin/master` → `master`, `origin/inte/plugins` → `inte/plugins`. */
+export const baseBranch = (base) => String(base).replace(/^origin\//, '');
+
+/** Rule 3: the paths `git status --porcelain` lists (modified, staged, untracked and not ignored). */
+export const dirtyFilesOf = (porcelain) => String(porcelain).split('\n').filter(Boolean).map((l) => l.slice(3));
+
+/**
+ * Rules 5, 6, 8: what happens after the steps. On a branch, `HEAD` is pushed (never forced) whenever it differs from the remote
+ * branch, and only on green; a red run is published only when the remote branch already holds `HEAD`, so the pull request shows it.
+ * A detached HEAD (rule 8) publishes when GitHub already knows the SHA.
+ */
+export function publication({ ghAuthenticated, sha, remoteSha, onGitHub, branch, noPush, allGreen, moved = false }) {
+  if (moved) return { push: false, publish: false, reason: 'preuve non publiée : HEAD a bougé pendant l\'exécution' };
+  if (!ghAuthenticated) return { push: false, publish: false, reason: 'preuve non publiée : gh non authentifié' };
+  if (!branch) {
+    return onGitHub ? { push: false, publish: true, reason: null } : { push: false, publish: false, reason: 'preuve non publiée : HEAD détaché et absent de GitHub' };
+  }
+  if (remoteSha === sha) return { push: false, publish: true, reason: null };
+  if (noPush) return { push: false, publish: false, reason: 'preuve non publiée : --no-push et origin/' + branch + ' ne porte pas HEAD' };
+  if (!allGreen) return { push: false, publish: false, reason: 'preuve non publiée : étape rouge, rien n\'est poussé' };
+  return { push: true, publish: true, reason: null };
+}
+
+/** Rule 5: the one push `verify` ever does — upstream set, never forced. */
+export const pushArgs = (branch) => ['push', '-u', 'origin', branch];
+
+/**
+ * Rule 6: after a green proof, the `ci lite` run that failed for want of it is re-run, so the pull request turns green without a new push.
+ * Needed when the previous proof on this SHA was red, or whenever the SHA is the head of an open pull request.
+ */
+export function shouldRerunCiLite({ newState, previousState, hasOpenPr }) {
+  return newState === 'success' && (hasOpenPr || previousState === 'failure' || previousState === 'error');
+}
+
+/** The id of the latest failed run in `gh run list --json databaseId,conclusion` (newest first), or null. */
+export function failedRunId(runs) {
+  const failed = (runs || []).find((r) => r.conclusion === 'failure');
+  return failed ? failed.databaseId : null;
+}
+
+export const statusState = (results) => (results.some((r) => r.status === 'red') ? 'failure' : 'success');
+
+/** Rule 9: the summary lines and the exit code (0 only when every step is green and the proof is published). */
+export function summarise(results, { sha, published, reason }) {
+  const mark = { ok: '✓', red: '✗' };
+  const lines = results.map((r) => `  ${mark[r.status]} ${r.name} (${formatDuration(r.ms)})`);
+  lines.push(published ? `\nproof published on ${sha}` : `\n${reason || 'preuve non publiée'}`);
+  return { text: lines.join('\n'), code: results.every((r) => r.status === 'ok') && published ? 0 : 1 };
+}
+
+export const formatDuration = (ms = 0) => (ms < 60000 ? `${Math.round(ms / 1000)} s` : `${Math.floor(ms / 60000)} min ${Math.round((ms % 60000) / 1000)} s`);
+
+const run = (cmd, args, opts = {}) => spawnSync(cmd, args, { cwd: ROOT, encoding: 'utf8', ...opts });
+
+/** Runs one step, mirroring its output and keeping the tail to read the test total from. */
+function runStep(step) {
+  return new Promise((resolve) => {
+    const started = Date.now();
+    let tail = '';
+    const keep = (chunk) => { tail = (tail + chunk).slice(-200_000); };
+    const child = spawn(step.cmd, { shell: true, cwd: path.join(ROOT, step.cwd || '.'), stdio: ['inherit', 'pipe', 'pipe'], env: { ...process.env, ...step.env } });
+    child.stdout.on('data', (c) => { process.stdout.write(c); keep(c); });
+    child.stderr.on('data', (c) => { process.stderr.write(c); keep(c); });
+    child.on('close', (code) => resolve({ name: step.name, status: code === 0 ? 'ok' : 'red', ms: Date.now() - started, tests: step.counts ? parseTestCount(tail) : null }));
+  });
+}
+
+async function main() {
+  const argv = process.argv.slice(2);
+  const at = (flag) => { const i = argv.indexOf(flag); return i === -1 ? null : argv[i + 1]; };
+  const base = at('--base') || 'origin/master';
+  const dryRun = argv.includes('--dry-run');
+  const nvmrc = fs.readFileSync(path.join(ROOT, '.nvmrc'), 'utf8');
+
+  if (!dryRun) {
+    const refused = refusals({ argv, dirtyFiles: dirtyFilesOf(run('git', ['status', '--porcelain']).stdout), nodeVersion: process.version, nvmrc });
+    if (refused.length) { console.error(`verify refusé :\n${refused.map((r) => `  - ${r}`).join('\n')}`); return 1; }
+  }
+
+  const fetched = run('git', ['fetch', '--no-tags', 'origin', baseBranch(base)]);
+  if (fetched.status !== 0) {
+    console.error(`git fetch origin ${baseBranch(base)} a échoué : ${(fetched.stderr || '').trim()}`);
+    if (!dryRun) return 1;
+  }
+
+  const sha = run('git', ['rev-parse', 'HEAD']).stdout.trim();
+  const branch = run('git', ['symbolic-ref', '--short', '-q', 'HEAD']).stdout.trim();
+  const repo = repoSlug(run('git', ['remote', 'get-url', 'origin']).stdout);
+  const ghAuthenticated = run('gh', ['auth', 'status']).status === 0 && Boolean(repo);
+  const prState = () => (ghAuthenticated && branch ? run('gh', ['pr', 'view', branch, '--repo', repo, '--json', 'state', '-q', '.state']).stdout.trim() : '');
+  const hasPr = prState() === 'OPEN';
+  const changed = changedFiles(base);
+  const plan = buildVerifyPlan({ base, changed, added: addedFiles(base), metaTests: metaTestsFor(changed, readServerTests()), pluginTests: pluginTestsFor(changed, readPluginTests()), hasPr, fullE2e: argv.includes('--full-e2e') });
+  const e2e = plan.find((s) => s.e2e);
+  console.log(`verify ${sha.slice(0, 9)} against ${base}: ${changed.length} file(s) touched, ${plan.length} step(s), e2e ${e2e.scope}, Node ${process.version}.\n`);
+
+  if (dryRun) {
+    plan.forEach((s) => console.log(`── ${s.name}\n   ${s.noop ? '(nothing to run)' : `$ ${s.env ? `CI=true ` : ''}${s.cmd}${s.cwd ? `   [${s.cwd}]` : ''}`}`));
+    console.log('\ndry run: nothing was run, nothing was published.');
+    return 0;
+  }
+
+  const started = Date.now();
+  const results = [];
+  for (const step of plan) {
+    if (step.noop) { results.push({ name: step.name, status: 'ok', ms: 0, tests: null }); continue; }
+    console.log(`\n── ${step.name}\n   $ ${step.cmd}`);
+    results.push(await runStep(step));
+  }
+
+  const moved = run('git', ['rev-parse', 'HEAD']).stdout.trim() !== sha;
+  const allGreen = results.every((r) => r.status === 'ok');
+  const remoteSha = branch && ghAuthenticated ? parseLsRemote(run('git', ['ls-remote', 'origin', `refs/heads/${branch}`]).stdout) : null;
+  const onGitHub = ghAuthenticated && run('gh', ['api', `repos/${repo}/commits/${sha}`, '--silent']).status === 0;
+  let plannedPublication = publication({ ghAuthenticated, sha, remoteSha, onGitHub, branch, noPush: argv.includes('--no-push'), allGreen, moved });
+
+  if (plannedPublication.push) {
+    const pushed = run('git', pushArgs(branch), { stdio: 'inherit' });
+    if (pushed.status !== 0) plannedPublication = { push: false, publish: false, reason: 'preuve non publiée : le push a été refusé' };
+  }
+
+  let published = false;
+  if (plannedPublication.publish) {
+    const red = results.filter((r) => r.status === 'red').map((r) => r.name.split(',')[0]);
+    const description = statusDescription({ tests: results.reduce((n, r) => n + (r.tests || 0), 0), scope: e2e.scope, ms: Date.now() - started, nodeVersion: process.version, red });
+    const previous = run('gh', ['api', `repos/${repo}/commits/${sha}/status`, '-q', `.statuses[] | select(.context == "${CONTEXT}") | .state`]).stdout.trim();
+    const newState = statusState(results);
+    const posted = run('gh', ['api', `repos/${repo}/statuses/${sha}`, '-f', `state=${newState}`, '-f', `context=${CONTEXT}`, '-f', `description=${description}`, '--silent']);
+    published = posted.status === 0;
+    if (!published) plannedPublication.reason = `preuve non publiée : ${(posted.stderr || 'échec de gh api').trim()}`;
+    else if (shouldRerunCiLite({ newState, previousState: previous, hasOpenPr: prState() === 'OPEN' })) {
+      const listed = run('gh', ['run', 'list', '--repo', repo, '--workflow', 'ci-lite.yml', '--commit', sha, '--json', 'databaseId,conclusion']);
+      const id = listed.status === 0 ? failedRunId(JSON.parse(listed.stdout || '[]')) : null;
+      if (id === null) console.log('ci lite : aucun run en échec sur ce SHA, rien à relancer.');
+      else console.log(run('gh', ['run', 'rerun', String(id), '--repo', repo, '--failed']).status === 0 ? `ci lite : run ${id} relancé (étapes en échec).` : `ci lite : le run ${id} n'a pas pu être relancé.`);
+    }
+  }
+
+  const { text, code } = summarise(results, { sha, published, reason: plannedPublication.reason });
+  console.log(`\nverify summary\n${text}`);
+  return code;
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main().then((code) => process.exit(code));

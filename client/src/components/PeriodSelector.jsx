@@ -25,30 +25,13 @@
  */
 import React, { useEffect, useState } from 'react';
 import { Box, MenuItem, TextField, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
-import { HORIZON_MESSAGE, PAST_HORIZON_MESSAGE } from '../constants/dateHorizon';
-import { dateWindowMessage } from '../utils/dateHorizon';
-import { isRealIsoDay, localIsoToday } from '../utils/isoDay';
+import { customWindowError } from '../utils/periodWindow';
+import { localIsoToday } from '../utils/isoDay';
 
 import DateField from './DateField';
 const DEFAULT_LABELS = { fy: 'Exercice', month: 'Mois', custom: 'Personnalisée' };
 const DEFAULT_KINDS = ['fy', 'month', 'custom'];
-export const MAX_CUSTOM_WINDOW_DAYS = 750;
-export const PERIOD_MESSAGES = {
-  missingDates: 'Deux dates à choisir.',
-  reversed: 'La date de début doit précéder la date de fin.',
-  tooWide: `Période trop longue : ${MAX_CUSTOM_WINDOW_DAYS} jours au plus.`,
-  tooFar: HORIZON_MESSAGE,
-  tooOld: PAST_HORIZON_MESSAGE,
-};
-
-const DAY_MS = 86400000;
-
-export function customWindowError(from, to, today = localIsoToday()) {
-  if (!isRealIsoDay(from) || !isRealIsoDay(to)) return PERIOD_MESSAGES.missingDates;
-  if (from > to) return PERIOD_MESSAGES.reversed;
-  if ((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / DAY_MS > MAX_CUSTOM_WINDOW_DAYS) return PERIOD_MESSAGES.tooWide;
-  return dateWindowMessage(from, today) || dateWindowMessage(to, today);
-}
+export { MAX_CUSTOM_WINDOW_DAYS, PERIOD_MESSAGES, customWindowError } from '../utils/periodWindow';
 
 export default function PeriodSelector({
   kind, month, from, to, months = [], onChange, labels = DEFAULT_LABELS, today = localIsoToday(),

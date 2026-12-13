@@ -1,6 +1,8 @@
 // What a plugin's client files may import from the core (specs/plugins/plugins-phase-1-sdk.md rule 16).
 // A plugin file imports its own folder, this module or an npm package — nothing else (rule 3).
 
+import { lazy } from 'react';
+
 export { default as api } from '../../api';
 export { useAuth } from '../../hooks/useAuth';
 export { usePlugin } from '../../hooks/usePlugins';
@@ -66,7 +68,7 @@ export { default as Panel } from '../../components/Panel';
 export { LazyTrendChart as TrendChart, LazyAlignedDailyCumulativeCharts as AlignedDailyCumulativeCharts } from '../../components/LazyReportCharts';
 export { default as ShareTable } from '../../components/ShareTable';
 export { default as useServerToday } from '../../hooks/useServerToday';
-export { customWindowError } from '../../components/PeriodSelector';
+export { customWindowError } from '../../utils/periodWindow';
 export { formatCurrencyRounded } from '../../utils/formatters';
 // linen (specs/plugins/plugins-phase-2-hosts.md §3.D)
 export { default as DateField } from '../../components/DateField';
@@ -130,4 +132,5 @@ export { LazyCoverageFrame as CoverageFrame, LazyPaymentCoverageChips as Payment
 export { LazySasWizardShell as SasWizardShell, LazySasStepBody as SasStepBody, LazySasSettlementButtons as SasSettlementButtons, LazySasAnswerButtons as SasAnswerButtons, LazySasIntroDateRow as SasIntroDateRow, LazySasQtyRow as SasQtyRow, LazySasRecapFrame as SasRecapFrame } from '../../components/LazyFicheComponents';
 export { sasLockTooltip } from '../../constants/receptionSasLock';
 // promo-codes (specs/site/promo-codes.md §4.2) — the standard list page: the bar with its create action, the states, the cards — SDK 2.78.0.
-export { default as DataPageScaffold } from '../../components/DataPageScaffold';
+// Loaded on demand (specs/tech/inte-performance.md rule 4): a static re-export put its ~1.7 kB gzip in every first load. Plugin pages are lazy routes, so their boundary covers it.
+export const DataPageScaffold = lazy(() => import('../../components/DataPageScaffold'));

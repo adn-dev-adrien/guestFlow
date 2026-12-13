@@ -7,7 +7,8 @@
  * Rules 24–27 (UI/UX review 2026-10-18, proposal 20 and decision 12): the four families are the four
  * named groups of SETTINGS_GROUPS, in order — the sidebar shows the groups and unfolds the one of the
  * open page; the summary page (`/settings`) lists every group with its pages, and its search reads
- * SETTINGS_KEYWORDS (rule 29: the emails by their names, constants/emailNames.js). A plugin entry belongs to the group of the entry it is placed next to.
+ * SETTINGS_KEYWORDS (constants/settingsKeywords.js, kept apart so the shell does not load them; rule 29: the emails by
+ * their names, constants/emailNames.js). A plugin entry belongs to the group of the entry it is placed next to.
  *
  * Entry: { path, label, Icon, matches? } — `matches` lists the other paths that open the submenu on
  * this entry (legacy or detail routes).
@@ -31,7 +32,6 @@ import ManageAccountsIcon from '@mui/icons-material/ManageAccounts';
 import NotesIcon from '@mui/icons-material/Notes';
 import AccountCircleIcon from '@mui/icons-material/AccountCircle';
 import PLUGIN_MODULES from '../plugins';
-import { EMAIL_DISPLAY_NAMES } from './emailNames';
 
 export const PROPERTIES_PATH = '/properties';
 // The summary page (rule 24). Its `#<group id>` opens the summary on that group.
@@ -111,43 +111,6 @@ const SUMMARY_EXTRAS = Object.freeze([
  * plugin's `settings.integrations` contribution (specs/plugins/integrations-tab-per-plugin.md rule 8).
  */
 export const INTEGRATIONS_PATH = '/settings/integrations';
-
-/**
- * Rule 27 — what the summary's search also understands, page by page: the words an owner types
- * (« wifi », « iban », « smtp », « 2fa »), written as the row then shows them (« Contient : Wi-Fi »).
- * The core's pages only: a plugin page brings its words on its `settings.menu` entry (`keywords`), and a
- * plugin adds words to a core page through `settings.keywords` — `{ key, path, keywords }`
- * (specs/platforms/platform-settings-relay-and-review.md rule 10), so the core names no plugin feature.
- */
-export const SETTINGS_KEYWORDS = Object.freeze({
-  '/settings/etablissement': ['IBAN', 'BIC', 'Banque', 'SIRET', 'TVA intracommunautaire', 'Logo', 'Adresse', 'Téléphone', 'Raison sociale', 'Pied de devis', 'Horizon de réservation', 'Réservation en ligne'],
-  [PROPERTIES_PATH]: ['Wi-Fi', 'Adresse du logement', 'Code de la boîte à clés', 'Accès', 'Caution', 'Ménage', 'Linge de lit', 'Serviettes', 'Tarifs', 'Saisons', 'Taxe de séjour', 'Acompte', 'Calendrier iCal', 'Photos', 'Lits'],
-  '/settings/plateformes': ['Airbnb', 'Booking', 'Abritel', 'Gîtes de France', 'Commission', 'iCal'],
-  '/parametres/conditions-generales': ['CGV', 'CGL', 'Conditions de vente', 'Annulation'],
-  '/parametres/options-ressources': ['Options', 'Repas', 'Petit-déjeuner', 'Ressources', 'Traductions', 'Options proposées', 'Proposés à l’arrivée', 'Ajouter à la séance'],
-  '/parametres/vacances-fermetures': ['Vacances scolaires', 'Zone A', 'Zone B', 'Zone C', 'Fermeture', 'Congés'],
-  '/settings/tva-exercice': ['TVA', 'Taux', 'Exercice comptable', 'Clôture', 'Objectif de chiffre d’affaires', 'Seuil de franchise', 'Franchise en base'],
-  '/settings/emails': ['SMTP', 'Serveur d’envoi', 'Mot de passe d’application', 'Gmail', 'Expéditeur', 'Adresse d’envoi', 'Notifications', 'Push', 'Mail de test'],
-  // Rule 29 — the emails by the names every page gives them (« Accès et arrivée », « Rappel de solde »).
-  '/settings/emails/textes': [...new Set([...Object.values(EMAIL_DISPLAY_NAMES), 'Message', 'Phrase', 'Traduction', 'Anglais', 'Variables', 'Modèle'])],
-  '/settings/utilisateurs': ['Compte', 'Rôle', 'Comptable', 'Accueil', 'Administrateur', 'Invitation'],
-  '/parametres/acces-support': ['Support', 'Assistance', 'Accès temporaire'],
-  '/settings/systeme': ['Mise à jour', 'Version', 'URL publique', 'Adresse de l’application', 'Traductions', 'Sauvegarde'],
-  '/parametres/plugins': ['Plugin', 'Extension', 'Module', 'Activer', 'Désactiver'],
-  '/mon-compte': ['Mot de passe', 'Validation en deux étapes', 'Second code', '2FA', 'Double authentification', 'Code par email', 'Appli d’authentification', 'Prénom', 'Email de connexion'],
-});
-
-/**
- * The words a summary row is found by: the core's (SETTINGS_KEYWORDS), its plugin entry's own, and those
- * the live plugins add to that page (`contributed` = the `settings.keywords` slot).
- */
-export function settingsKeywordsOf(entry, contributed = []) {
-  return [...new Set([
-    ...(SETTINGS_KEYWORDS[entry.path] || []),
-    ...(entry.keywords || []),
-    ...contributed.filter((c) => c.path === entry.path).flatMap((c) => c.keywords || []),
-  ])];
-}
 
 // The group of each entry of SETTINGS_MENU: the index of its family (the dividers before it).
 function groupIds(menu) {

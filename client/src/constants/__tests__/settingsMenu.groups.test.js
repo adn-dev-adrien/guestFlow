@@ -4,8 +4,9 @@
 // becomes four groups, the families of SETTINGS_MENU; every entry (plugins' included) belongs to one;
 // the group of the open page is the one the sidebar unfolds.
 import {
-  SETTINGS_MENU, SETTINGS_GROUPS, visibleSettingsGroups, settingsGroupOf, isSettingsPath, settingsKeywordsOf, INTEGRATIONS_PATH,
+  SETTINGS_MENU, SETTINGS_GROUPS, visibleSettingsGroups, settingsGroupOf, isSettingsPath, INTEGRATIONS_PATH,
 } from '../settingsMenu';
+import { settingsKeywordsOf } from '../settingsKeywords';
 
 const all = () => true;
 

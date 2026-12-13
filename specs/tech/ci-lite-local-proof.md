@@ -1,0 +1,207 @@
+# CI lite — the full suites run locally, GitHub checks the proof
+
+| Field | Value |
+|---|---|
+| **Status** | Implemented |
+| **Branch** | `feature/ci-lite-local-proof` |
+| **Created** | 2026-12-13 |
+| **Author** | Adrien |
+| **Related PR** | (link once opened) |
+
+---
+
+## 1. Context
+
+On 2026-12-12 at 10:24 UTC GitHub flagged the `computingify` account: every Actions run was cancelled with the
+annotation « owner marked spammy » and every later run stayed queued with no job created. The repository is hidden from
+anonymous visitors (404). A support ticket is open.
+
+The most likely trigger is the volume of Actions we consume, the « Excessive Service Use » clause of GitHub's
+Acceptable Use Policies (section 9) and community reports of the same disable after heavy CI usage (discussion #184661,
+2026). Measured on the repository:
+
+| Month | Workflow runs |
+|---|---|
+| 2026-10 | 1 652 |
+| 2026-11 | 1 640 |
+| 2026-12-01 → 12 | 814 (58 on 12-11) |
+
+One pull-request push runs 14 jobs, about 65 job-minutes (`Unit tests`: 11 jobs ≈ 45 min; `E2E smoke`: 3 jobs
+≈ 20 min); the squash-merge reruns both workflows on `master`; `node-canary.yml` and `plugin-removal.yml` (19 cells of
+13-18 min) run every night. Order of magnitude: 50 000 job-minutes a month.
+
+Most of that work is already replayed locally: `npm run prepush` (`test-suite-overhaul` rule 28) runs the gates, the
+meta tests, the burn-in and the touched E2E specs before every push.
+
+## 2. Goal
+
+The full test suites run on the developer's machine; GitHub only runs a short « CI lite » that re-checks the fast gates
+and refuses a pull request whose last commit carries no green local proof. Actions consumption drops by about 90 %.
+
+## 3. Functional rules
+
+### 3.1 Local verification — `npm run verify`
+
+1. `npm run verify` (`scripts/verify.mjs`) is the one command run before every push. It first fetches the base
+   (`git fetch --no-tags origin <base-branch>`) so the changed files are computed against it, then runs, in order, fast
+   first, and every step runs even after a red one so the summary is complete. Every `gh` call carries
+   `--repo <owner/repo>` taken from `git remote get-url origin`:
+   1. everything `npm run prepush` runs today (gates, lockfile, meta tests, burn-in of added tests);
+   2. the full server suite (both shards, as CI ran them), the full client suite (the three shards), the guest app
+      (Vitest + bundle budget), the studio app (Vitest + build), the control-plane server and client;
+   3. the E2E jobs `e2e.yml` ran — smoke, bare install, production build — per rule 2, then the burn-in of the E2E specs
+      the branch adds (`node scripts/test-runner/burn-in.mjs --base <base> --suite e2e`, only when it adds some).
+   `npm run prepush` stays as the fast subset (no full suites) for intermediate local checks; it publishes nothing.
+2. **E2E scope.** Three jobs, as `e2e.yml` ran them, each with `CI=true` (one worker): `smoke` (`npm run test:e2e`),
+   `bare` (`npm run test:e2e:bare`) and `production-build` (`cd client && npm run build`,
+   `node scripts/build-plugin-packages.mjs`, `npm run test:e2e:prod`). When the branch has no open pull request yet
+   (`gh pr view --json state -q .state` is not `OPEN`), or with `--full-e2e`, all three run **whole**. Once a pull request
+   is open, `smoke` runs only the specs the branch adds or modifies (the `prepush` selection), `bare` runs (whole) only
+   when the branch touches `e2e/bare/`, `e2e/fixtures/`, `e2e/global-setup.js`, `e2e/wipe-db.js`, `e2e/projects.js`,
+   `e2e/clientUrl.js` or `playwright.bare.config.js`, and `production-build` runs (whole) only when it touches `e2e/prod/`,
+   `playwright.prod.config.js`, `scripts/build-plugin-packages.mjs` or a plugin's `manifest.json` / `package.json`; a job
+   not selected is a green no-op named as such. `--no-e2e` is refused by `verify` (a proof always includes E2E).
+3. **Exact commit.** `verify` refuses to start when tracked files are modified or staged, or when untracked files exist
+   that `.gitignore` does not cover: the proof describes `HEAD` and nothing else. It records the tested SHA at start and refuses to publish if `HEAD` moved during the run.
+4. **Node version.** `verify` refuses to start when `process.version` does not match `.nvmrc` (major and minor), so
+   the local run uses the Node CI used.
+5. **Push.** On a branch, `verify` compares `HEAD` with the remote branch (`git ls-remote origin refs/heads/<branch>`):
+   when they differ and every step is green, it pushes the branch (`git push -u origin <branch>`, never `--force`). The
+   decision never relies on a SHA being known to GitHub through another branch. `--no-push` skips the push (and therefore
+   the publication when the remote branch does not hold `HEAD`). A rejected push stops the script with the git message;
+   nothing is published.
+6. **Proof.** Once `origin/<branch>` holds `HEAD`, `verify` publishes a commit status through the REST API
+   (`POST /repos/{owner}/{repo}/statuses/{sha}`, via `gh api`): context `local/verify`, state `success` when all
+   steps are green, `failure` otherwise (a red run on a SHA the remote branch already holds is published too, so the
+   pull request shows it). The description (≤ 140 characters) gives the test totals, the E2E scope (`e2e full` /
+   `e2e touched`), the duration and the Node version. A commit status costs no Actions minute. **Red proof, then green:**
+   when `verify` publishes `success` on a SHA whose previous `local/verify` was `failure`, or whenever that SHA is the
+   head of an open pull request, it re-runs the failed `ci lite` run (`gh run list --workflow ci-lite.yml --commit <sha>
+   --json databaseId,conclusion`, then `gh run rerun <id> --failed`) and prints what it did, so the pull request turns
+   green without a new commit.
+7. A proof belongs to one SHA: a new commit has no proof until `verify` runs on it. Re-running `verify` on the same SHA
+   overwrites the status (same context).
+8. **Existing SHAs** (a detached HEAD on a SHA GitHub already knows, e.g. a Dependabot or release commit): `verify` on a
+   clean checkout runs the suites and publishes on that SHA without pushing. This is the only case where « the SHA is on
+   GitHub » decides; on a branch, rule 5 does.
+9. The summary printed at the end lists every step with its result and duration, then `proof published on <sha>` or
+   why nothing was published. Exit code 0 only when every step is green and the proof is published.
+
+### 3.2 CI lite on GitHub
+
+10. A new workflow `ci-lite.yml` runs on `pull_request` to `master` and `inte/**`: **one** job `ci lite` on
+    `ubuntu-latest`, timeout 15 minutes, which:
+    1. runs the spec-rules gate (`check-spec-coverage --changed`, against the base, as the current `spec rules` job);
+    2. runs `check-plugin-versions`, `check-test-dates --strict` and the release lockfile test;
+    3. checks the local proof: reads the combined statuses of the pull request's head SHA and passes only when
+       `local/verify` is `success`. Because `verify` publishes right after pushing, the step waits for the status:
+       it polls every 20 s for at most 10 minutes, fails at once on `failure`, and fails on timeout with the message
+       « Aucune preuve locale : lancer `npm run verify` sur <sha> ».
+11. `ci-lite.yml` installs only what those gates need (no client or E2E dependencies, no Playwright).
+12. `unit-tests.yml` and `e2e.yml` no longer run on `pull_request` nor on `push`. They run on `workflow_dispatch`
+    (as today) and on a **weekly** schedule on `master` (Monday night), which catches what differs between the
+    developer's Mac and Linux. Their `spec rules` and `burn-in` jobs are removed (moved to `ci-lite.yml` and to
+    `verify`).
+13. `node-canary.yml` and `plugin-removal.yml` go from daily to **weekly**, on different nights from rule 12's runs.
+14. `release.yml` is unchanged (it runs only on a release tag).
+
+### 3.3 Merge rule
+
+15. A pull request is merged (squash, CLAUDE.md §5.1) when `ci lite` passes and `local/verify` is `success` on its
+    head SHA; `gh pr checks` lists both (a commit status shows there as a check).
+16. **Temporary exception while Actions is blocked (from 2026-12-12 until GitHub lifts the flag):** a pull request
+    whose `ci lite` run stays queued with no job may be merged when `local/verify` is `success` on its head SHA. The
+    exception is written in CLAUDE.md with its start date and is removed by the PR that follows the first green
+    `ci lite` run.
+17. CLAUDE.md §5.1 (steps 2, 5, 7), `docs/agent/` pages that name `prepush` or the CI checks, and
+    `test-suite-overhaul` rule 28 and the skills under `.claude/skills/` (`guestflow-release`, `guestflow-flaky-test`,
+    `guestflow-verification-loop`) are updated in the same PR: `npm run verify` replaces `npm run prepush` and a bare
+    `git push` before a push; the expected checks are `ci lite` + `local/verify`; the canary is weekly.
+
+**Edge cases:**
+- `gh` not authenticated → `verify` runs the suites, prints « preuve non publiée : gh non authentifié », exits 1.
+- A machine that cannot run a browser → `verify` cannot produce a proof; the step is red, not skipped.
+- Two sessions verifying at once on the same Mac → allowed but slow; the agent rule stays « one heavy suite at a time ».
+- A pull request opened from a branch pushed before this change → no proof; `ci lite` fails until `verify` runs.
+- `local/verify` posted on a SHA that is not the head any more (a later push) → ignored; the head SHA needs its own.
+
+---
+
+## 4. Architecture
+
+### 4.1 Server side (`server/src/`)
+
+| Layer | File | T/C | Responsibility in this change |
+|---|---|---|---|
+| `tests/` | `verify-plan.unit.test.js` | C | `verify`'s pure parts: step plan, E2E jobs and scope (rule 2), refusals (rules 3-4), push decision (rule 5), status description and `ci lite` re-run (rule 6), exit code |
+| `tests/` | `ci-lite-workflow.unit.test.js` | C | `ci-lite.yml` shape (rules 10-11) and the triggers of the other workflows (rules 12-14) |
+| `tests/` | `ci-workflow-hardening.unit.test.js` | T | canary assertion daily → weekly; `spec rules` / `burn-in` job assertions moved to the new test |
+| `tests/` | `prepush-selection.unit.test.js` | T | only if `prepush.mjs`'s exports change |
+
+No route, controller, model or migration.
+
+### 4.2 Client side (`client/src/`)
+
+None.
+
+### 4.3 Scripts, workflows, docs
+
+| Area | File | T/C | Responsibility |
+|---|---|---|---|
+| scripts | `scripts/verify.mjs` | C | The CLI of rules 1-9; pure plan/description helpers exported, I/O in `main` |
+| scripts | `scripts/prepush.mjs` | T | Export what `verify` reuses (selection, steps); behaviour unchanged |
+| scripts | `scripts/check-local-proof.mjs` | C | Rule 10.3: polls the combined status of a SHA through the REST API (`GITHUB_TOKEN`), exit 0 / 1 with the message |
+| root | `package.json` | T | `"verify": "node scripts/verify.mjs"` |
+| workflows | `.github/workflows/ci-lite.yml` | C | Rules 10-11 |
+| workflows | `.github/workflows/unit-tests.yml` | T | Rule 12: triggers, `spec-rules` and `burn-in` jobs removed |
+| workflows | `.github/workflows/e2e.yml` | T | Rule 12: triggers, burn-in step removed |
+| workflows | `.github/workflows/node-canary.yml`, `plugin-removal.yml` | T | Rule 13: weekly |
+| docs | `CLAUDE.md`, `docs/agent/*.md` naming prepush / CI checks | T | Rules 16-17 |
+| specs | `specs/tech/test-suite-overhaul.md` rule 28, `specs/tech/INDEX.md` | T | Rule 17, index line |
+| changelog | `changelog.d/changed--ci-lite-local-proof.md` | C | One bullet |
+
+### 4.4 API contract
+
+GitHub REST only: `POST /repos/{owner}/{repo}/statuses/{sha}` (write, from `verify` with the developer's `gh` token)
+and `GET /repos/{owner}/{repo}/commits/{sha}/status` (read, from `ci-lite.yml` with `GITHUB_TOKEN`,
+`permissions: statuses: read, contents: read`).
+
+---
+
+## 5. Data model
+
+None.
+
+## 6. UI / UX
+
+No app screen. The pull request shows two checks, `ci lite` and `local/verify`, the latter with its description
+(e.g. `22 950 tests · e2e full · 24 min · Node 24.11`).
+
+## 7. Test plan
+
+### Server unit tests
+- [x] `verify-plan.unit.test.js` — rules 1-9 (pure parts)
+- [x] `ci-lite-workflow.unit.test.js` — rules 10-14
+- [x] `ci-workflow-hardening.unit.test.js` — updated for rules 12-13
+
+### Manual verification
+- [ ] `npm run verify` on this branch: every step runs, the summary prints, the branch is pushed and `local/verify`
+      shows on the commit (`gh api repos/{owner}/{repo}/commits/<sha>/status`).
+- [ ] Dirty tree → refused before any step; wrong Node → refused.
+- [ ] `check-local-proof.mjs` against a SHA with and without the status (locally with a token).
+- [ ] When Actions is back: `ci lite` green on a PR in ≤ 5 minutes.
+
+## 8. Out of scope
+
+- Making the repository private (planned separately; private repos have a paid minutes quota).
+- Self-hosted runners (forbidden, CLAUDE.md §5.6).
+- Changing the release workflow.
+- Lifting the account flag (GitHub support ticket, outside the code).
+
+## 9. Open questions
+
+Resolved 2026-12-13 (Adrien):
+- What stays on GitHub? → the fast gates + the proof check only.
+- How is the proof carried? → a commit status `local/verify`.
+- Which E2E locally? → the whole suite before the PR opens, touched specs afterwards.
+- While Actions is blocked? → merge on a green local proof (rule 16), temporary.

@@ -1,6 +1,6 @@
 // specs/settings/settings-rationalization.md rule 29 — the settings search finds « Textes des emails » by the
 // names the emails carry everywhere since guest-email-texts-made-simple, never by « J-2 ».
-import { SETTINGS_KEYWORDS } from '../settingsMenu';
+import { SETTINGS_KEYWORDS } from '../settingsKeywords';
 import { EMAIL_DISPLAY_NAMES } from '../emailNames';
 import { matchSettingsRow } from '../../utils/settingsSearch';
 

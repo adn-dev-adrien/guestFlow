@@ -3,7 +3,7 @@ name: Node canary
 # specs/tech/test-suite-overhaul.md rule 28 (decided 2026-12-09, reverses the 2026-08-07 `check-latest` on pull requests).
 #
 # Every other workflow runs the Node pinned in `.nvmrc`, so a red pull request is the pull request's own. Freshness is
-# tested HERE, once a day, off the critical path: the server and client suites on the latest 24.x. On 2026-12-01 Node
+# tested HERE, once a week (Wednesday night), off the critical path: the server and client suites on the latest 24.x. On 2026-12-01 Node
 # 24.23.0 turned four runs red at once (master and three open PRs) while nothing in them had changed; on 2026-08-06
 # 24.19.0 crashed every test process. A red canary opens — or comments on — one issue, the way plugin-removal.yml does
 # for its matrix; moving `.nvmrc` forward stays a deliberate change made once the canary is green.
@@ -12,7 +12,7 @@ name: Node canary
 
 on:
   schedule:
-    - cron: '41 3 * * *'
+    - cron: '41 3 * * 3'
   workflow_dispatch:
 
 concurrency:
@@ -114,7 +114,7 @@ jobs:
           found=$(gh issue list --state all --search "\"${title}\" in:title" --json number,state --jq 'sort_by(.state != "OPEN") | .[0] // empty | "\(.number) \(.state)"')
           read -r number state <<< "$found"
           if [[ " $RESULTS " == *" failure "* ]]; then
-            body="The daily Node canary failed on the latest 24.x (the version is printed in the run's « Node under test » step): ${RUN_URL}"
+            body="The weekly Node canary failed on the latest 24.x (the version is printed in the run's « Node under test » step): ${RUN_URL}"
             if [ -z "$number" ]; then
               gh issue create --title "$title" --body "$body"
             else

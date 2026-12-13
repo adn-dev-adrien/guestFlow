@@ -265,14 +265,16 @@ git checkout -b release/vX.Y.Z
 git add package.json server/package.json client/package.json package-lock.json server/package-lock.json client/package-lock.json CHANGELOG.md changelog.d
 # plus the WordPress plugin files if it was bumped
 git commit -m "release: vX.Y.Z"
-git push -u origin release/vX.Y.Z
+npm run verify -- --full-e2e   # full suites + E2E, pushes the branch and publishes the `local/verify` proof on the SHA
 gh pr create --base master --title "release: vX.Y.Z" --body "..."
 ```
 
 Stage explicit paths only, never `git add -A` (CLAUDE.md §5.1). The PR body carries what ships, the
 digest **verbatim as the operator will read it**, and the four suite results from step 2.
 
-Then wait for the PR's own CI before handing it over — a PR you know is red is not ready to review:
+`npm run verify` replaces the bare `git push` (CLAUDE.md §5.1 step 5): it pushes the branch itself once green. The PR
+carries two checks, `ci lite` and `local/verify`; both must be `pass`. Then wait for them before handing the PR over — a PR
+you know is red is not ready to review:
 
 ```bash
 gh pr checks <n> --watch --interval 20

@@ -144,28 +144,7 @@ test('test-suite-overhaul rule 14: the studio app suite has the client\'s harnes
     .forEach((file) => assert.doesNotMatch(read(file), /dangerouslyIgnoreUnhandledErrors/, file));
 });
 
-// specs/tech/test-suite-overhaul.md rules 18 and 28 — the burn-in of added tests, the Node pin and its canary, the Dependabot batches.
-const stepsOf = (lines) => lines.join('\n').split(/\n      - name: /).slice(1);
-
-test('test-suite-overhaul rule 18: a pull request job replays the ADDED test files twice, blocking, and skips cleanly when none is added', () => {
-  const burnIn = jobsOf('unit-tests.yml')['burn-in'];
-  assert.ok(burnIn, 'unit-tests.yml has a burn-in job');
-  const code = burnIn.join('\n');
-  assert.match(code, /if: github\.event_name == 'pull_request'/, 'a pull request job, never a push');
-  assert.match(code, /fetch-depth: 0/, 'the merge base needs the history');
-  assert.doesNotMatch(code, /continue-on-error/, 'blocking: a red replay fails the job');
-  const suites = [...code.matchAll(/burn-in\.mjs --base "[^"]+" --suite (\w+)/g)].map((m) => m[1]);
-  assert.deepEqual(suites, ['server', 'client', 'guest', 'studio']);
-  for (const step of stepsOf(burnIn).filter((s) => /--suite|npm ci|rebuild better-sqlite3/.test(s))) {
-    assert.match(step, /if: steps\.added\.outputs\.\w+ == 'true'/, `no added file, no step: ${step.split('\n')[0]}`);
-  }
-  assert.match(code, /burn-in\.mjs --base "origin\/\$\{\{ github\.base_ref \}\}" --list --github-output/);
-  const e2e = stepsOf(jobsOf('e2e.yml').smoke).find((s) => /burn-in\.mjs/.test(s));
-  assert.ok(e2e, 'e2e.yml replays the added specs');
-  assert.match(e2e, /if: github\.event_name == 'pull_request'/);
-  assert.match(e2e, /--suite e2e/);
-});
-
+// specs/tech/test-suite-overhaul.md rules 18 and 28 — the burn-in of added tests (its workflow steps moved to `npm run verify`, ci-lite-local-proof.md rule 1), the Node pin and its canary, the Dependabot batches.
 test('test-suite-overhaul rule 18: burn-in.mjs reads the files the diff ADDS, never a modified one', async () => {
   const { addedFiles } = await import(pathToFileURL(path.join(ROOT, 'scripts', 'test-runner', 'burn-in.mjs')).href);
   let seen;
@@ -188,9 +167,9 @@ test('test-suite-overhaul rule 28: every workflow but the canary takes Node from
   assert.ok(steps >= 15, `only ${steps} setup-node steps checked`);
 });
 
-test('test-suite-overhaul rule 28: node-canary.yml runs daily the server and client suites on the latest 24.x, and keeps one issue', () => {
+test('test-suite-overhaul rule 28: node-canary.yml runs weekly the server and client suites on the latest 24.x, and keeps one issue', () => {
   const code = codeOf('node-canary.yml').join('\n');
-  assert.match(code, /schedule:\n\s+- cron: '[^']+ \* \* \*'/, 'daily');
+  assert.match(code, /schedule:\n\s+- cron: '[^']+ \* \* [0-6]'/, 'weekly (ci-lite-local-proof rule 13)');
   assert.match(code, /workflow_dispatch:/);
   assert.equal((code.match(/node-version: '24'/g) || []).length, 2);
   assert.equal((code.match(/check-latest: true/g) || []).length, 2, 'the canary is the one place that wants the freshest 24.x');
