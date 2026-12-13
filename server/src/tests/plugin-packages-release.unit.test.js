@@ -119,7 +119,7 @@ test('rule 28: a changed plugin is bumped in its own PR, with its French changel
   };
   assert.deepEqual(missingChangelog({ changed: new Set(['linen', 'neat']), baseVersions: { linen: '1.0.0', neat: '1.0.0' }, headManifests }),
     [{ id: 'neat', version: '1.0.1' }]);
-  const workflow = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'unit-tests.yml'), 'utf8');
+  const workflow = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'ci-lite.yml'), 'utf8');
   assert.match(workflow, /node scripts\/check-plugin-versions\.mjs --base "origin\/\$\{\{ github\.base_ref \}\}"/);
   const skill = fs.readFileSync(path.join(ROOT, '.claude', 'skills', 'guestflow-release', 'SKILL.md'), 'utf8');
   assert.doesNotMatch(skill, /git add server\/src\/plugins/);

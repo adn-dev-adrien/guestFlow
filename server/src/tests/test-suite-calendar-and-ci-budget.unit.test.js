@@ -434,14 +434,14 @@ test('rule 9: an integration or sync PR is not blocked by lines merged on the ot
 });
 
 test('rule 7: the PR job fails on a literal date in the lines it adds', () => {
-  const workflow = read('.github/workflows/unit-tests.yml');
-  const job = workflow.slice(workflow.indexOf('  spec-rules:'), workflow.indexOf('  server:'));
+  // The PR job is `ci lite` since ci-lite-local-proof.md rule 10.
+  const job = read('.github/workflows/ci-lite.yml');
   assert.match(job, /node scripts\/check-test-dates\.mjs --base "origin\/\$\{\{ github\.base_ref \}\}" --known origin\/master,origin\/inte\/plugins --strict\n/);
 });
 
 test('rule 9: the PR job fetches the long-lived branches it checks against', () => {
-  const workflow = read('.github/workflows/unit-tests.yml');
-  const job = workflow.slice(workflow.indexOf('  spec-rules:'), workflow.indexOf('  server:'));
+  // The PR job is `ci lite` since ci-lite-local-proof.md rule 10.
+  const job = read('.github/workflows/ci-lite.yml');
   const step = job.slice(job.indexOf('check-test-dates') - 600, job.indexOf('check-test-dates'));
   assert.match(step, /for branch in master inte\/plugins; do\n\s+git fetch --no-tags origin "\$branch"/);
 });
