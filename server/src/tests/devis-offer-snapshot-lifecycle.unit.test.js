@@ -62,7 +62,7 @@ test('rule 16 — a stale printed Acompte date: amounts kept, dates drawn again 
 });
 
 test('rule 16 — a printed plan still in the future keeps its dates', () => {
-  assert.deepEqual(datesAtConversion({ printedDates: ['2026-12-20', '2027-01-10', '2027-02-01'], startDate: '2027-03-01', today: '2026-12-13' }), ['2026-12-20', '2027-01-10', '2027-02-01']);
-  assert.deepEqual(datesAtConversion({ printedDates: ['2026-12-13', '2027-01-10', '2027-02-01'], startDate: '2027-03-01', today: '2026-12-13' }), ['2026-12-13', '2027-01-10', '2027-02-01']);
-  assert.deepEqual(datesAtConversion({ printedDates: ['2026-12-01', '2027-01-01', '2027-02-01'], startDate: '2027-03-14', today: '2026-12-13' }), ['2026-12-13', '2027-01-12', '2027-02-12']);
+  assert.deepEqual(datesAtConversion({ printedDates: ['2026-12-20', '2027-01-10', '2027-02-01'], startDate: '2027-03-01', today: '2026-12-13' }), ['2026-12-20', '2027-01-10', '2027-02-01']); // date-literal-ok: pure date arithmetic, nothing compares with today
+  assert.deepEqual(datesAtConversion({ printedDates: ['2026-12-13', '2027-01-10', '2027-02-01'], startDate: '2027-03-01', today: '2026-12-13' }), ['2026-12-13', '2027-01-10', '2027-02-01']); // date-literal-ok: pure date arithmetic, nothing compares with today
+  assert.deepEqual(datesAtConversion({ printedDates: ['2026-12-01', '2027-01-01', '2027-02-01'], startDate: '2027-03-14', today: '2026-12-13' }), ['2026-12-13', '2027-01-12', '2027-02-12']); // date-literal-ok: pure date arithmetic, nothing compares with today
 });

@@ -952,7 +952,7 @@ function createModel(database) {
       database.prepare("UPDATE reservations SET publicUpdatedAfterSendAt = NULL WHERE id = ? AND kind = 'devis'").run(Number(id));
     }
     // The operator marking a devis « sent » is the sending the guest's offer is frozen at.
-    if (next === 'sent') recordOfferSnapshot(id);
+    if (next === 'sent' && hasReservationColumn('quoteOfferSnapshot')) recordOfferSnapshot(id);
     const after = snapshotFromDb(Number(id));
     const changes = computeAuditChanges(before, after);
     if (changes.length > 0) addHistoryEntry(Number(id), 'update', changes);
