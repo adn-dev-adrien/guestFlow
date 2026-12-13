@@ -10,7 +10,9 @@ const { FLAGS, VARIABLES } = require('../utils/templateTokens');
 
 const TODAY = '2026-12-13'; // date-literal-ok: the clock is injected
 const BANK = { companyName: 'Domaine Solio', companyIban: 'FR76 1234 5678', companyBic: 'QNTOFRP1XXX', companyBankName: 'Domaine Solio SARL' };
+// date-literal-ok: fixed dates of a pure schedule computation, nothing compares with today
 const devis = { id: 0, kind: 'devis', devisNumber: '2026-12-004', startDate: '2027-03-20', endDate: '2027-03-23', validUntil: '2026-12-20', depositAmount: 0, balanceAmount: 1240, finalPrice: 1240, platform: 'direct', adults: 2 };
+// date-literal-ok: fixed dates of a pure schedule computation, nothing compares with today
 const stay = { id: 0, kind: 'reservation', reservationNumber: '202612007', startDate: '2027-03-20', endDate: '2027-03-23', depositAmount: 300, balanceAmount: 940, finalPrice: 1240, platform: 'direct', adults: 2 };
 
 const build = (reservation, settings, extra = {}) => buildContext({
@@ -33,6 +35,7 @@ test('rule 13 — with an IBAN the context carries the bank block; the reference
 test('rule 13 — the default reference follows what is asked: acompte, solde, paiement intégral, an installment', () => {
   assert.equal(build({ ...stay, depositPaid: 1 }, BANK).vars.transferReference, '202612007 SOLDE');
   assert.equal(build({ ...stay, depositAmount: 0, balanceAmount: 1240 }, BANK).vars.transferReference, '202612007 INTEGRAL');
+  // date-literal-ok: fixed dates of a pure schedule computation, nothing compares with today
   const installment = { number: 3, count: 3, amount: 414, dueDate: '2027-02-18', schedule: [{ number: 3, dueDate: '2027-02-18', amount: 414, paid: false }] };
   assert.equal(build(stay, BANK, { installment }).vars.transferReference, '202612007 ECH3');
 });

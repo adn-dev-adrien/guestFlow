@@ -5,24 +5,31 @@ const { offerInstallments, buildPaymentOffer, anchorOf, MIN_DAYS_TO_ARRIVAL } = 
 
 const TODAY = '2026-12-13'; // date-literal-ok: pure date arithmetic, the clock is injected
 const facts = (over = {}) => ({
+  // date-literal-ok: fixed dates of a pure schedule computation, nothing compares with today
   enabled: true, direct: true, open: true, startDate: '2027-03-20', validUntil: '2026-12-20', today: TODAY, totalAmount: 1240, referenceNumber: '2026-12-004', ...over,
 }); // date-literal-ok
 
 test('rule 5 — the anchor is the validity date, never before today', () => {
+  // date-literal-ok: fixed dates of a pure schedule computation, nothing compares with today
   assert.equal(anchorOf({ validUntil: '2026-12-20', today: TODAY }), '2026-12-20');
+  // date-literal-ok: fixed dates of a pure schedule computation, nothing compares with today
   assert.equal(anchorOf({ validUntil: '2026-12-01', today: TODAY }), TODAY, 'an expired devis is anchored on today');
   assert.equal(anchorOf({ validUntil: null, today: TODAY }), TODAY);
 });
 
 test('rule 6 — dates A, A + round(T/3), A + round(2T/3); T = arrival − A', () => {
   const offer = offerInstallments(facts());
+  // date-literal-ok: fixed dates of a pure schedule computation, nothing compares with today
   assert.equal(offer.anchor, '2026-12-20');
   assert.equal(offer.daysToArrival, 90);
+  // date-literal-ok: fixed dates of a pure schedule computation, nothing compares with today
   assert.deepEqual(offer.installments.map((i) => i.dueDate), ['2026-12-20', '2027-01-19', '2027-02-18']);
 });
 
 test('rule 6 — T not divisible by 3 rounds each offset on its own', () => {
+  // date-literal-ok: fixed dates of a pure schedule computation, nothing compares with today
   const offer = offerInstallments(facts({ startDate: '2027-03-21' })); // T = 91
+  // date-literal-ok: fixed dates of a pure schedule computation, nothing compares with today
   assert.deepEqual(offer.installments.map((i) => i.dueDate), ['2026-12-20', '2027-01-19', '2027-02-19']);
 });
 
@@ -45,9 +52,13 @@ test('rule 14 — each installment carries its reference', () => {
 
 test('rule 5 — the room rule: offered from 30 days after the anchor, not below', () => {
   assert.equal(MIN_DAYS_TO_ARRIVAL, 30);
+  // date-literal-ok: fixed dates of a pure schedule computation, nothing compares with today
   assert.ok(offerInstallments(facts({ startDate: '2027-01-19' })), 'T = 30');
+  // date-literal-ok: fixed dates of a pure schedule computation, nothing compares with today
   assert.equal(offerInstallments(facts({ startDate: '2027-01-18' })), null, 'T = 29');
+  // date-literal-ok: fixed dates of a pure schedule computation, nothing compares with today
   assert.equal(offerInstallments(facts({ validUntil: '2026-12-01', startDate: '2027-01-11' })), null, 'an expired devis counts from today: 29 days');
+  // date-literal-ok: fixed dates of a pure schedule computation, nothing compares with today
   assert.ok(offerInstallments(facts({ validUntil: '2026-12-01', startDate: '2027-01-12' })), 'an expired devis counts from today: 30 days');
 });
 
@@ -63,8 +74,10 @@ test('rule 7 — a total too small to give each part a euro is not split', () =>
 
 test('the whole offer: the paiement intégral is always there, the installments only when offered', () => {
   const full = buildPaymentOffer(facts());
+  // date-literal-ok: fixed dates of a pure schedule computation, nothing compares with today
   assert.deepEqual(full.full, { amount: 1240, dueDate: '2026-12-20', reference: '2026-12-004 INTEGRAL' });
   assert.equal(full.installments.length, 3);
+  // date-literal-ok: fixed dates of a pure schedule computation, nothing compares with today
   const alone = buildPaymentOffer(facts({ enabled: false, validUntil: '2026-12-01' }));
   assert.equal(alone.installments, null);
   assert.equal(alone.full.dueDate, TODAY, 'due today for an expired devis');

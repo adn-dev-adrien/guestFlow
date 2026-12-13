@@ -40,14 +40,17 @@ test('rule 9 — first on the anchor (today), the k-th of N at today + round(k·
 test('rule 9 — a stay close to the arrival still gets one installment a day at most', () => {
   const context = { ...CONTEXT, startDate: '2026-11-10' };
   assert.equal(plan.maxCountFor(context), 12, '14 days to go, capped at 12');
+  // date-literal-ok: fixed dates of a pure schedule computation, nothing compares with today
   const one = { ...CONTEXT, startDate: '2026-10-28' };
   assert.equal(plan.maxCountFor(one), 1, 'one day to go, one installment: no plan');
 });
 
 test('rule 3 — never more installments than days to the arrival, nor more than 12', () => {
   assert.equal(plan.maxCountFor(CONTEXT), 12);
+  // date-literal-ok: fixed dates of a pure schedule computation, nothing compares with today
   const tight = { ...CONTEXT, startDate: '2026-11-04' };
   assert.equal(plan.maxCountFor(tight), 8, '27/10 to 04/11 is 8 days');
+  // date-literal-ok: fixed dates of a pure schedule computation, nothing compares with today
   const dates = plan.defaultDates({ ...tight, startDate: '2026-10-31' }, 4);
   assert.deepEqual(dates, ['2026-10-27', '2026-10-28', '2026-10-29', '2026-10-30'], 'a day each, no two on the same day');
 });
@@ -208,6 +211,7 @@ test('rule 12 — changing the count recomputes the default dates, edited dates 
   assert.equal(four.body.installmentPlan.count, 4);
   assert.deepEqual(four.body.installmentPlan.installments.map((i) => i.amount), [250, 250, 250, 251.5]);
   assert.equal(four.body.installmentPlan.installments[0].dueDate, TODAY);
+  // date-literal-ok: fixed dates of a pure schedule computation, nothing compares with today
   assert.equal(four.body.installmentPlan.installments[3].dueDate, '2027-04-18', 'today + round(3 × 230 / 4) days (rule 9 of quote-full-or-installments)');
 });
 
@@ -255,6 +259,7 @@ test('rules 2, 30, 60 — a collected solde refuses the plan (eligible, canCreat
 });
 
 test('rule 2 — a stay too close to the arrival cannot be split', async () => {
+  // date-literal-ok: fixed dates of a pure schedule computation, nothing compares with today
   const h = createHarness({ stay: { startDate: '2026-10-28' } });
   const payload = h.controller.planFor(h.reservationId);
   assert.equal(payload.canCreate, false);
@@ -342,6 +347,7 @@ test('rule 13 — a stay moved earlier brings the unpaid dates back to the arriv
   h.db.prepare("UPDATE reservations SET startDate = '2027-03-01' WHERE id = ?").run(h.reservationId);
   h.controller.syncAfterSave(h.reservationId, { preArrivalAmount: 1001.5 });
   const dates = h.installmentsModel.listFor(h.reservationId).map((r) => r.dueDate);
+  // date-literal-ok: fixed dates of a pure schedule computation, nothing compares with today
   assert.deepEqual(dates, [TODAY, '2027-01-12', '2027-03-01']);
   assert.ok(dates[0] < dates[1] && dates[1] < dates[2], 'strictly ordered');
   assert.equal(h.controller.planFor(h.reservationId).installments[2].clamped, true, 'flagged for the ledger');

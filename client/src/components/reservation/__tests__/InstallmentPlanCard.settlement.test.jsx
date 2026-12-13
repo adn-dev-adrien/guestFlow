@@ -16,11 +16,13 @@ const installment = (number, extra = {}) => ({
 });
 const plan = (over = {}) => ({
   eligible: true, canCreate: false, reason: null, countLocked: false, frozen: false, total: 1240, paid: 0, remaining: 1240, gap: 0, minCount: 2, maxCount: 12, count: 3,
+  // date-literal-ok: fixed dates of a pure schedule computation, nothing compares with today
   canRequest: true, arrivalDate: '2027-06-14', settlement: { kind: 'installments', label: 'En 3 fois' },
   installments: [installment(1), installment(2), installment(3)], ...over,
 });
 const renderCard = (value) => render(
   <DialogProvider>
+    // date-literal-ok: fixed dates of a pure schedule computation, nothing compares with today
     <InstallmentPlanCard reservationId={7} plan={value} today="2026-12-13" disabled={false} onPlanChange={() => {}} onMoneyChanged={() => {}} />
   </DialogProvider>,
 );

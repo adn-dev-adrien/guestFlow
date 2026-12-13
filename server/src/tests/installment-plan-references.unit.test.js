@@ -9,6 +9,7 @@ const { referenceNumberOfStay, stayReference } = require('../utils/stayTransferR
 const TODAY = '2026-12-13'; // date-literal-ok: the clock is injected
 const row = (number, cents, extra = {}) => ({ id: number, number, dueDate: `2027-0${number}-10`, amountCents: cents, paid: 0, amountEdited: 0, dateEdited: 0, ...extra });
 const payload = (rows, extra = {}) => buildPlanPayload({
+  // date-literal-ok: fixed dates of a pure schedule computation, nothing compares with today
   eligibility: { eligible: true, canCreate: rows.length === 0 }, rows, targetCents: 124000, today: TODAY, startDate: '2027-06-20', ...extra,
 });
 
@@ -25,6 +26,7 @@ test('rule 8 — the first installment is the Acompte, the others Échéance n',
 });
 
 test('rule 8 — an acompte collected before the plan keeps the name for itself: the plan\'s first row is an Échéance', () => {
+  // date-literal-ok: fixed dates of a pure schedule computation, nothing compares with today
   const rows = payload([row(1, 41300), row(2, 41300)], { deposit: { amount: 300, paidDate: '2026-12-01', method: null } }).installments;
   assert.equal(rows[0].label, 'Échéance 1');
 });

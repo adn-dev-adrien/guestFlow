@@ -11,17 +11,24 @@ const { labels } = require('../utils/devisPdfLabels');
 const { resolvePaymentBlocks } = __test;
 
 const INSTALLMENTS = [
+  // date-literal-ok: fixed dates of a pure schedule computation, nothing compares with today
   { number: 1, label: 'Acompte', amount: 413, dueDate: '2026-12-13', suffix: 'ACOMPTE', reference: '2026-12-004 ACOMPTE' },
+  // date-literal-ok: fixed dates of a pure schedule computation, nothing compares with today
   { number: 2, label: 'Échéance 2', amount: 413, dueDate: '2027-01-12', suffix: 'ECH2', reference: '2026-12-004 ECH2' },
+  // date-literal-ok: fixed dates of a pure schedule computation, nothing compares with today
   { number: 3, label: 'Échéance 3', amount: 414, dueDate: '2027-02-11', suffix: 'ECH3', reference: '2026-12-004 ECH3' },
 ];
+// date-literal-ok: fixed dates of a pure schedule computation, nothing compares with today
 const OFFER = { full: { amount: 1240, dueDate: '2026-12-13', reference: '2026-12-004 INTEGRAL' }, installments: INSTALLMENTS };
 
 const devis = (over = {}) => ({
+  // date-literal-ok: fixed dates of a pure schedule computation, nothing compares with today
   devisNumber: '2026-12-004', startDate: '2027-03-20', endDate: '2027-03-23', checkInTime: '15:00', checkOutTime: '10:00',
   adults: 2, children: 0, teens: 0, babies: 0, platform: 'direct', totalPrice: 1240, finalPrice: 1240, touristTaxTotal: 0,
+  // date-literal-ok: fixed dates of a pure schedule computation, nothing compares with today
   depositAmount: 0, depositDueDate: null, balanceAmount: 1240, balanceDueDate: '2026-12-13', pdfLanguage: 'fr', paymentOffer: { ...OFFER },
   property: { id: 1, name: 'Villa A' }, client: { id: 1, firstName: 'Jane', lastName: 'Smith' }, options: [], resources: [],
+  // date-literal-ok: fixed dates of a pure schedule computation, nothing compares with today
   nights: [{ date: '2027-03-20', seasonLabel: 'Standard', pricingMode: 'fixed', price: 100 }],
   ...over,
 });
@@ -39,8 +46,11 @@ test('installments offered, no acompte: Option 1 — Paiement intégral, then Op
   assert.equal(blocks[0].rows[0].note, 'Ce règlement bloque vos dates.');
   assert.equal(blocks[1].heading, 'Option 2 — En 3 fois');
   assert.deepEqual(blocks[1].rows.map((r) => [r.label, r.amount, r.dueDate, r.reference]), [
+    // date-literal-ok: fixed dates of a pure schedule computation, nothing compares with today
     ['Acompte :', 413, '2026-12-13', '2026-12-004 ACOMPTE'],
+    // date-literal-ok: fixed dates of a pure schedule computation, nothing compares with today
     ['2e échéance :', 413, '2027-01-12', '2026-12-004 ECH2'],
+    // date-literal-ok: fixed dates of a pure schedule computation, nothing compares with today
     ['3e échéance :', 414, '2027-02-11', '2026-12-004 ECH3'],
   ]);
   assert.deepEqual(blocks[1].notes, [
@@ -60,6 +70,7 @@ test('no installments offered: Option 1 alone, no heading, no mention of install
 });
 
 test('a devis with a stored acompte keeps its acompte and solde rows, each with its reference, and adds the installments as a plain option', () => {
+  // date-literal-ok: fixed dates of a pure schedule computation, nothing compares with today
   const blocks = resolvePaymentBlocks(devis({ depositAmount: 372, depositDueDate: '2026-12-13', balanceAmount: 868, balanceDueDate: '2027-02-18' }), FR);
   assert.equal(blocks[0].heading, null);
   assert.deepEqual(blocks[0].rows.map((r) => [r.label, r.reference]), [['Acompte :', '2026-12-004 ACOMPTE'], ['Solde :', '2026-12-004 SOLDE']]);

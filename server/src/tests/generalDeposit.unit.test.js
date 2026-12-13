@@ -32,6 +32,7 @@ function input(patch = {}) {
       bookingId: 0,
       depositDisabled: false,
       existingBalanceDueDate: null,
+      // date-literal-ok: fixed dates of a pure schedule computation, nothing compares with today
       today: '2027-01-04',
     },
     planLines: {
