@@ -13,6 +13,7 @@ const eventsModel = require('../models/devisPaymentEventsModel');
 
 const { db } = f;
 f.seed();
+// date-literal-ok: the stay dates of a stub devis row, compared with nothing
 const devisRow = (n) => Number(db.prepare(`INSERT INTO reservations (kind, propertyId, clientId, startDate, endDate, adults, devisNumber, devisStatus) VALUES ('devis', 1, 1, '2030-07-01', '2030-07-04', 2, ?, 'sent')`).run(n).lastInsertRowid);
 test.beforeEach(() => { db.prepare('DELETE FROM devis_payment_events').run(); });
 

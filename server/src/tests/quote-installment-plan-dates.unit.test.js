@@ -3,21 +3,26 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { defaultDates, maxCountFor, MIN_COUNT, MAX_COUNT } = require('../utils/installmentPlan');
+const { todayIso } = require('../utils/localDate');
+const { addDaysToIsoDate } = require('../utils/devisHelpers');
+
+const TODAY = todayIso();
+const plus = (days) => addDaysToIsoDate(TODAY, days);
 
 test('rule 9 — three installments over 90 days: today, +30, +60', () => {
-  assert.deepEqual(defaultDates({ today: '2027-01-01', startDate: '2027-04-01' }, 3), ['2027-01-01', '2027-01-31', '2027-03-02']);
+  assert.deepEqual(defaultDates({ today: TODAY, startDate: plus(90) }, 3), [TODAY, plus(30), plus(60)]);
 });
 
 test('rule 9 — the k-th of N is `round(k·T/N)` days after the anchor, whatever N', () => {
-  const context = { today: '2027-01-01', startDate: '2027-01-11' };
-  assert.deepEqual(defaultDates(context, 4), ['2027-01-01', '2027-01-04', '2027-01-06', '2027-01-09']);
-  assert.equal(defaultDates(context, 2)[0], '2027-01-01');
+  const context = { today: TODAY, startDate: plus(10) };
+  assert.deepEqual(defaultDates(context, 4), [TODAY, plus(3), plus(5), plus(8)]);
+  assert.equal(defaultDates(context, 2)[0], TODAY);
 });
 
 test('rule 9 — the count is editable from 2 to 12, and never above the days left before the arrival', () => {
   assert.equal(MIN_COUNT, 2);
   assert.equal(MAX_COUNT, 12);
-  assert.equal(maxCountFor({ today: '2027-01-01', startDate: '2027-06-01' }), 12);
-  assert.equal(maxCountFor({ today: '2027-01-01', startDate: '2027-01-06' }), 5);
-  assert.equal(maxCountFor({ today: '2027-01-01', startDate: '2027-01-01' }), 0);
+  assert.equal(maxCountFor({ today: TODAY, startDate: plus(150) }), 12);
+  assert.equal(maxCountFor({ today: TODAY, startDate: plus(5) }), 5);
+  assert.equal(maxCountFor({ today: TODAY, startDate: TODAY }), 0);
 });

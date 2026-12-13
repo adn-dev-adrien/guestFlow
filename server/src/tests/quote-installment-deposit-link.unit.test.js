@@ -119,6 +119,7 @@ test('rule 12 — the quote mail fills the two link slots: the full link and the
   const id = sentDevis();
   const extras = contextExtras({
     devisId: id, lang: 'fr', isUpdate: false,
+    // date-literal-ok: a link expiry only read back, compared with nothing
     link: { url: 'https://pay.example.test/full', expiresAt: '2030-01-01T10:00:00Z', amountCents: 123400, type: 'full', installmentDeposit: { url: 'https://pay.example.test/acompte', type: 'installment-deposit' } },
   });
   assert.equal(extras.vars.fullPaymentLink, 'https://pay.example.test/full');
@@ -126,6 +127,7 @@ test('rule 12 — the quote mail fills the two link slots: the full link and the
   assert.equal(extras.flags.hasFullPaymentLink, true);
   assert.equal(extras.flags.hasDepositInstallmentLink, true);
   assert.equal(extras.flags.hasFullLink, false, 'the choices block carries the link: no second sentence');
+  // date-literal-ok: a link expiry only read back, compared with nothing
   const alone = contextExtras({ devisId: id, lang: 'fr', isUpdate: false, link: { url: 'https://pay.example.test/full', expiresAt: '2030-01-01T10:00:00Z', amountCents: 123400, type: 'full' } });
   assert.equal(alone.flags.hasFullLink, true, 'without the installments the single sentence stays');
   assert.equal(alone.flags.hasDepositInstallmentLink, false);

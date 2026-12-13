@@ -148,6 +148,7 @@ test('rules 24, 25, 28 — the mail carries the card link made at the send AND t
   const minted = [];
   const send = defaultSendNotice({
     database: db, templatesModel: emailTemplatesModel, logModel: emailLogModel, settingsModel, emailServiceFactory,
+    // date-literal-ok: a link expiry only printed in the mail, compared with nothing
     ensureLink: async (reservationId, installmentId) => { minted.push([reservationId, installmentId]); return { url: 'https://pay.example.test/ech2', amountCents: plan[1].amountCents, expiresAt: '2030-01-01T10:00:00Z' }; },
   });
   const entry = (stableKey) => ({ stableKey, reservationId: stayId, installmentId: plan[1].id, number: 2, dueDate: plan[1].dueDate, occurrenceKey: `installment:${plan[1].id}` });

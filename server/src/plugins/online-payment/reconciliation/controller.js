@@ -865,7 +865,7 @@ function createReconciliationController({ db, settings, transactions, model, wri
    */
   function devisPass() {
     const events = quoteTransfers.events(db);
-    if (quoteTransfers.candidatesOf(db).length === 0) { settleTransfers(compute(), events); return; }
+    if (quoteTransfers.candidatesOf(db).length === 0) { if (events.listTransfers().length > 0) settleTransfers(compute(), events); return; }
     const first = compute();
     const windowStart = addDays(first.startDate, -CREDIT_WINDOW_DAYS);
     const cfg = matcherSettings();
