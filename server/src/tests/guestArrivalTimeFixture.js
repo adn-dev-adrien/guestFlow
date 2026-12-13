@@ -6,6 +6,8 @@ const { addDaysToIsoDate } = require('../utils/devisHelpers');
 
 // `extraLodgings`: more lodgings with the same settings (ids 9702…), for the suites that need the same day twice.
 function seed({ extraLodgings = 3 } = {}) {
+  // The general « Acompte » switch is ON: the logements' own switches decide (quote-full-or-installments rule 1).
+  db.prepare('UPDATE app_settings SET directDepositEnabled = 1 WHERE id = 1').run();
   db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (9701, 'Claire', 'Morel')").run();
   const earlyId = Number(db.prepare(`INSERT INTO options (title, priceType, price, autoOptionType, autoEnabled, autoPricingMode, autoFullNightThreshold)
     VALUES ('Arrivée anticipée', 'per_stay', 0, 'early_check_in', 1, 'proportional', '10:00')`).run().lastInsertRowid);

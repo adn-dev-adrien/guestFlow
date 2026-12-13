@@ -14,6 +14,7 @@
 const db = require('../database');
 const { withComposedPropertyLabel, composes } = require('../utils/stayComposers');
 const vatRegimeModel = require('./vatRegimeModel');
+const { isGeneralDepositOff } = require('../utils/directPaymentPolicy');
 const { calculateReservationQuote } = require('../utils/pricing');
 const { stayDatesRefusal, entryDateMessage, stayItemDatesRefusal } = require('../utils/stayDates');
 const { lineInputRefusal } = require('../utils/lineInputBounds');
@@ -192,9 +193,11 @@ function createModel(database) {
     const totalStayPrice = roundMoney(Number(row.finalPrice || 0) + Number(row.touristTaxTotal || 0));
     // specs/payments/property-deposit-switch.md rule 8 — a logement whose « Acompte » switch is OFF derives no
     // acompte at all. Undefined (a property read without the column) counts as ON, like the engine.
-    const propertyDepositOff = property?.depositEnabled !== undefined
+    // specs/payments/quote-full-or-installments.md rule 3 — the establishment's general « Acompte » switch reads as the logement's: no acompte.
+    const generalDepositOff = isGeneralDepositOff(database);
+    const propertyDepositOff = generalDepositOff || (property?.depositEnabled !== undefined
       && property?.depositEnabled !== null
-      && Number(property.depositEnabled) !== 1;
+      && Number(property.depositEnabled) !== 1);
     const depositPercent = propertyDepositOff ? 0 : Number(property?.depositPercent || 0);
     // The acompte/solde SPLIT belongs to the pricing engine (specs/tourist-tax/tourist-tax-on-solde.md rule 1: the
     // acompte is computed on the accommodation alone, the whole tourist tax rides on the solde), and
@@ -208,7 +211,7 @@ function createModel(database) {
     // D23 (specs/payments/deposit-blocks-the-dates.md rule 19) — a devis whose solde falls on or before its validity
     // date carries no acompte, as the engine decides: a row stored with one (before the rule, or copied
     // from a reservation) reads as the single payment the engine, the link and the conversion use.
-    const singlePayment = owesSinglePaymentByValidity({
+    const singlePayment = generalDepositOff || owesSinglePaymentByValidity({
       startDate: row.startDate, validUntil: row.validUntil, balanceDaysBefore: property?.balanceDaysBefore,
     });
     const storedDeposit = hasStoredSplit
@@ -233,7 +236,7 @@ function createModel(database) {
       // specs/payments/deposit-blocks-the-dates.md rule 7 — a direct devis with no acompte owes a single payment,
       // due on its validity date; the fiche and its PDF must read the same date as the engine.
       dueOnValidUntil: depositAmount === 0 && isDirectChannel(devisChannelOf(row.platform)),
-      validUntil: row.validUntil,
+      validUntil: generalDepositOff && isDirectChannel(devisChannelOf(row.platform)) ? devisPromiseDueDate({ validUntil: row.validUntil, bookingDate: todayIso() }) : row.validUntil,
     });
     return { depositAmount, balanceAmount, depositDueDate, balanceDueDate, totalStayPrice };
   }
@@ -603,6 +606,8 @@ function createModel(database) {
       // a solde deadline free to land in the past, and (specs/payments/deposit-blocks-the-dates.md rule 5) an
       // acompte on a stay too close to collect one, contradicting the fiche's own live recompute.
       bookingDate: existing?.createdAt || getTodayIsoDate(),
+      // specs/payments/quote-full-or-installments.md rule 4 — a devis owes its single payment « never before today ».
+      today: getTodayIsoDate(),
     };
     // specs/plugins/plugins-phase-3b-neat.md rule 5 — while no plugin offers the insurance, a devis keeps the
     // line it carries exactly as quoted, even past its validity, and cannot gain one.
@@ -1600,10 +1605,10 @@ function createModel(database) {
       balanceAmount: devisRow.balanceAmount, balanceDueDate: devisRow.balanceDueDate,
     };
     if (paidLinkType === 'deposit' && Number(devisRow.depositAmount) > 0) return stored;
-    const single = isDirectChannel(devisChannelOf(devisRow.platform)) && devisPromisesOnePayment({
+    const single = isDirectChannel(devisChannelOf(devisRow.platform)) && (isGeneralDepositOff(database) || devisPromisesOnePayment({
       startDate: devisRow.startDate, validUntil: devisRow.validUntil, balanceDaysBefore: property.balanceDaysBefore,
       depositAmount: devisRow.balanceAmount == null ? null : devisRow.depositAmount,
-    });
+    }));
     if (!single) return stored;
     const read = resolvePaymentSchedule(devisRow, property);
     return {

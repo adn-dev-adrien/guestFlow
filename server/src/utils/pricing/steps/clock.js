@@ -27,8 +27,12 @@ const step = {
       // The acompte deadline ALREADY stored on the reservation. Present → it wins, always: the date was
       // promised on the booking day and no later edit may push it around (rule 4).
       existingDepositDueDate = null,
+      // specs/payments/quote-full-or-installments.md rule 4 — the single payment already stored on a stay keeps its date, and a devis owes it « never
+      // before today »: both are read by the caller (the engine has no clock).
+      existingBalanceDueDate = null,
+      today = null,
     } = ctx.input;
-    const clock = Object.freeze({ bookingDate, existingDepositDueDate, arrivalExtrasBaseline });
+    const clock = Object.freeze({ bookingDate, existingDepositDueDate, existingBalanceDueDate, today, arrivalExtrasBaseline });
 
     return { ...ctx, clock };
   },

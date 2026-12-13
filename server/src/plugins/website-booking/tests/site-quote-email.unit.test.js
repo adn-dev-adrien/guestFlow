@@ -29,6 +29,7 @@ const MINUTE = 60 * 1000;
 const HOUR = 60 * MINUTE;
 const day = (n) => new Date(Date.parse(`${todayIso()}T12:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
 
+db.prepare('UPDATE app_settings SET directDepositEnabled = 1 WHERE id = 1').run();
 const pid = Number(db.prepare("INSERT INTO properties (name, nameArticle, maxGuests, depositEnabled, balanceDaysBefore, defaultCheckIn, defaultCheckOut) VALUES ('Gîte', 'au', 6, 1, 30, '16:00', '10:00')").run().lastInsertRowid);
 db.prepare('INSERT INTO pricing_rules (propertyId, label, pricePerNight, dateRanges, minNights) VALUES (?, ?, 100, ?, 1)')
   .run(pid, 'An', JSON.stringify([{ startDate: day(-1), endDate: day(400) }]));

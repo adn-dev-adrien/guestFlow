@@ -148,9 +148,15 @@ const BOOKING_FIELDS = [
   { input: 'horizonMonths', column: 'bookingHorizonMonths', validator: validation.validateBookingHorizonMonths },
 ];
 
+// Direct-stay payment policy group (specs/payments/quote-full-or-installments.md rules 1-2): two Switches, stored 0/1.
+const DIRECT_PAYMENT_FIELDS = [
+  { input: 'depositEnabled', column: 'directDepositEnabled' },
+  { input: 'quoteInstallmentsEnabled', column: 'quoteInstallmentsEnabled' },
+];
+
 // Boolean-shaped columns stored as INTEGER 0/1 in SQLite. Listed once so applyGroup can
 // coerce them consistently — any new BOOL column should go in here.
-const BOOLEAN_INT_COLUMNS = new Set(['smtpSecure', 'notificationsEnabled', 'notifyIcalReservationEnabled']);
+const BOOLEAN_INT_COLUMNS = new Set(['smtpSecure', 'notificationsEnabled', 'notifyIcalReservationEnabled', 'directDepositEnabled', 'quoteInstallmentsEnabled']);
 
 // Everything else in the groups is text: a wrong type is refused, it used to land as « [object Object] »
 // (specs/hosting/hosting-h2-account-security.md rule 68, reading of 2026-11-05).
@@ -231,6 +237,7 @@ async function updateSettings(req, res) {
   const vat = pickGroup(body, 'vat');
   const accounting = pickGroup(body, 'accounting');
   const booking = pickGroup(body, 'booking');
+  const directPayment = pickGroup(body, 'directPayment');
   const smtp = pickGroup(body, 'smtp');
   const notifications = pickGroup(body, 'notifications');
   const emails = pickGroup(body, 'emails');
@@ -277,6 +284,7 @@ async function updateSettings(req, res) {
   applySocialLinks(emails, payload, errors);
   applyGroup(accounting, ACCOUNTING_FIELDS);
   applyGroup(booking, BOOKING_FIELDS);
+  applyGroup(directPayment, DIRECT_PAYMENT_FIELDS);
 
   // `fiscalYearEndMonth` is NOT NULL: an empty/null value (a Select cleared client-side) must
   // preserve the stored month rather than write 0. A valid one is coerced to a plain integer.

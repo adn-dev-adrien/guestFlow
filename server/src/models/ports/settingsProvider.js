@@ -117,6 +117,10 @@ const ADAPTERS = {
     },
   },
   schedule: {
+    global(db) {
+      const row = rowOrUndefined(db, 'SELECT directDepositEnabled FROM app_settings WHERE id = 1');
+      return row ? { directDepositEnabled: row.directDepositEnabled } : undefined;
+    },
     property(db, scope) {
       const property = propertyRow(db, scope.propertyId);
       if (!property) return undefined;

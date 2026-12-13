@@ -96,6 +96,11 @@ function shapeResponse(row, env = process.env, vat = null) {
     booking: {
       horizonMonths: Number(row.bookingHorizonMonths) || 12,
     },
+    // The direct-stay payment policy (specs/payments/quote-full-or-installments.md rules 1-2).
+    directPayment: {
+      depositEnabled: Number(row.directDepositEnabled) === 1,
+      quoteInstallmentsEnabled: Number(row.quoteInstallmentsEnabled) === 1,
+    },
     // SMTP block. The password is masked: the row comes from settingsModel.read(), which
     // substitutes smtpPasswordEncrypted with the boolean smtpPasswordSet. `fromEmail`, `username` and
     // `fromName` are the operator's OVERRIDES ('' = derived); `derived` is what each one falls back to

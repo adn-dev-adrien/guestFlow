@@ -455,6 +455,21 @@ if (!appSettingsCols.includes('vatRateAccommodation')) {
   }
 }
 
+// specs/payments/quote-full-or-installments.md rules 1-2 — the direct-stay payment policy, one place for the whole establishment:
+// `directDepositEnabled` is the general « Acompte » switch (off: no stay, devis or website booking carries an acompte),
+// `quoteInstallmentsEnabled` offers the three-installment choice on a devis. An install where a logement already asks an acompte
+// starts with the general switch ON, any other with it OFF: nothing changes on the day it is installed.
+{
+  const settingsCols = db.prepare('PRAGMA table_info(app_settings)').all().map((c) => c.name);
+  if (!settingsCols.includes('directDepositEnabled')) {
+    db.exec('ALTER TABLE app_settings ADD COLUMN directDepositEnabled INTEGER NOT NULL DEFAULT 0');
+    db.exec('UPDATE app_settings SET directDepositEnabled = CASE WHEN EXISTS (SELECT 1 FROM properties WHERE depositEnabled = 1) THEN 1 ELSE 0 END');
+  }
+  if (!settingsCols.includes('quoteInstallmentsEnabled')) {
+    db.exec('ALTER TABLE app_settings ADD COLUMN quoteInstallmentsEnabled INTEGER NOT NULL DEFAULT 0');
+  }
+}
+
 // ---------- TARIFF RECIPES (specs/tariff-recipes/) ----------
 // Every default reproduces the pre-recipe behaviour byte-for-byte: no recipe, per-stay extra guest,
 // no welcome-pack add-on, untagged seasons (never touched by an apply), unrestricted changeover,
@@ -2512,6 +2527,8 @@ db.prepare("UPDATE repair_amounts SET label = 'Plomb manquant' WHERE repairKey =
   // specs/tourist-tax/platform-added-guests-tourist-tax.md rule 34 (round 4 second pass, tourist-tax-e8) — the tax of the party the platform SOLD, frozen on the base
   // it was sold on (JSON `{ total, adults, occupants, brut }`), refreshed by every save that still holds the sold party and read once the party moved.
   if (!rcols.includes('touristTaxSoldParty')) db.exec('ALTER TABLE reservations ADD COLUMN touristTaxSoldParty TEXT');
+  // specs/payments/quote-full-or-installments.md rule 8 — the payment offer last printed or sent on a devis (JSON), so a re-priced devis is told apart from the one the guest holds.
+  if (!rcols.includes('quoteOfferSnapshot')) db.exec('ALTER TABLE reservations ADD COLUMN quoteOfferSnapshot TEXT');
   require('./utils/touristTaxModeSnapshot').runModeSnapshotMigration(db);
   // Rule 22 — stamped in the statement that flips complementPaid, whatever the payment path.
   db.exec(`

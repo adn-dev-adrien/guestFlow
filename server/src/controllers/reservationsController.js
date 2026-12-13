@@ -2132,13 +2132,16 @@ function create(req, res) {
   return res.status(result.status).json(result.body);
 }
 
+const { isGeneralDepositOff } = require('../utils/directPaymentPolicy');
 const formatEurosFr = (n) => require('../utils/reservationLedger').formatEuros(n);
 
 // Loop r1 prod-data-3 — with the property's acompte switched off the engine ignores a typed acompte (schedule.js, rule 5).
 function acompteOffRefusal(propertyId) {
   const property = db.prepare('SELECT depositEnabled FROM properties WHERE id = ?').get(Number(propertyId));
-  return property && property.depositEnabled != null && Number(property.depositEnabled) !== 1
-    ? 'Le logement n’a pas d’acompte : aucun acompte ne peut être saisi.' : null;
+  if (property && property.depositEnabled != null && Number(property.depositEnabled) !== 1) {
+    return 'Le logement n’a pas d’acompte : aucun acompte ne peut être saisi.';
+  }
+  return isGeneralDepositOff(db) ? 'L’établissement ne demande pas d’acompte : aucun acompte ne peut être saisi.' : null;
 }
 
 // specs/payments/reservation-payment-ledger.md rules 16, 18, 21 — the save-side twin of the row editor.

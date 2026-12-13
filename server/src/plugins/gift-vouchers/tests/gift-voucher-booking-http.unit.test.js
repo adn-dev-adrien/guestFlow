@@ -31,6 +31,7 @@ const {
 } = fx;
 const quotes = devisModel.buildModel(db);
 
+db.prepare('UPDATE app_settings SET directDepositEnabled = 1 WHERE id = 1').run();
 const propertyId = Number(db.prepare("INSERT INTO properties (name, maxGuests, depositEnabled, depositPercent) VALUES ('Gîte', 6, 1, 30)").run().lastInsertRowid);
 db.prepare('INSERT INTO pricing_rules (propertyId, label, pricePerNight, dateRanges, minNights) VALUES (?, \'An\', 67, ?, 2)')
   .run(propertyId, JSON.stringify([{ startDate: '2027-01-01', endDate: '2027-12-31' }]));

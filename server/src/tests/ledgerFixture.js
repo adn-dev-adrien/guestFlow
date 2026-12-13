@@ -22,6 +22,8 @@ let seeded = false;
  * and a 4 % cancellation insurance (option 10, priced on the stay).
  */
 function seed() {
+  // The general « Acompte » switch is ON: the logements' own switches decide (quote-full-or-installments rule 1).
+  db.prepare('UPDATE app_settings SET directDepositEnabled = 1 WHERE id = 1').run();
   if (seeded) return;
   seeded = true;
   db.prepare(`INSERT INTO properties (id, name, maxGuests, touristTaxMode, touristTaxPerDayPerPerson, depositEnabled,
