@@ -105,9 +105,10 @@ its due date, after the operator validates it.
 
 **Dates**
 
-10. Default dates: installment 1 = the day the plan is created; installment N =
-    `max(today, startDate − balanceDaysBefore)`; installments 2 … N−1 evenly spaced between them,
-    rounded to the day. If that leaves fewer days than installments, rule 3 refuses.
+10. ~~Default dates: first = today, last = J-30.~~ **Replaced by [quote-full-or-installments.md](quote-full-or-installments.md) rule 9 (2026-12-13):** installment 1 = the day the plan
+    is created (the anchor A); installment k of N = `A + round(k·T/N)`, T being the days from A to the arrival. Rule 3's room is now « at most T installments, at most 12 »
+    (two installments never share a day); `maxCountFor` reads the arrival only. The first installment is named **« Acompte »** everywhere (rule 8 of that spec), and the card
+    header reads « Règlement : Paiement intégral / En N fois » with each row's transfer reference (rules 22-23).
 11. The date of an **unpaid** installment is editable. The server refuses (`400`, French message
     naming the installment) a date in the past, a date after the arrival day, or a date that breaks
     the strict order of the installments.
@@ -497,7 +498,7 @@ acompte the plan splits what is left and the acompte stays apart.
 | `controllers/` | `paymentsController.js` | T | `payment-emails` accepts `{ type: 'installment', installmentId }`; the link's VAT basket (rule 39); the link for a queue entry |
 | `models/` | `installmentsModel.js` | C | CRUD on `reservation_installments` (prepared statements), keeps the stay's aggregates (rule 23) |
 | `models/` | `paymentLinksModel.js` | T | `type 'installment'` + `installmentId`; one open link per installment |
-| `utils/` | `installmentPlan.js` | C | Pure: default dates (rule 10), euro split (rule 6), recompute / frozen spread / pins (rules 7–9a), date and amount validation, statuses (rule 14), the payload |
+| `utils/` | `installmentPlan.js` | C | Pure: default dates (rule 9 of quote-full-or-installments, which replaced rule 10), euro split (rule 6), recompute / frozen spread / pins (rules 7–9a), date and amount validation, statuses (rule 14), the payload |
 | `utils/` | `reservationPaymentMark.js`, `autoSendPolicy.js`, `emailTemplatesController` (T) | T | The mark routes an installment body to the plan (rule 38); money templates never auto (rule 43) |
 | `utils/` | `reservationSettlement.js`, `models/financeModel.js`, `models/reservationsModel.js` | T | `stayDueAtArrival` and `attributionDate` know the plan (rules 36–37); the SAS commit settles installments |
 | `plugins/` | `sas/controller.js`, `online-payment/reconciliation/*`, `accounting-export/accountingModel.js`, `sdk/` | T | SAS stay payload; installment receipts; tax shares from the core (`installmentPlan.taxShares` exposed to plugins) |
@@ -684,7 +685,7 @@ fiche's Save button.
 ### Server unit tests
 Baseline 6 264 → **6 373** (+109 net, all green; 5 cron tests of money templates replaced by one, rule 43).
 - [x] `tests/direct-installments.unit.test.js` (44) — rule 6 split (1 001,50 / 3; 1 000 / 3; total < N refused)
-- [x] same file — rule 10 default dates (even spacing, last at J-30, short stay refused)
+- [x] same file — default dates (quote-full-or-installments rule 9: first today, k-th at today + round(k·T/N), short stay refused; replaced rule 10)
 - [x] same file — rule 7 recompute before payment; rule 8 rise spread on unpaid, drop spread over the unpaid floating ones like a rise (rule 71, R5-8), all paid → complement
 - [x] same file — rule 9a pinned amount (rest spread, last adjusts, refusals, pins kept on recompute and rise, cleared on count change)
 - [x] same file — rule 14 « En retard » at due date + 3 days

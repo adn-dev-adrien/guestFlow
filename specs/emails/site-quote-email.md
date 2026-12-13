@@ -174,14 +174,12 @@ question or extra request.
     Only the clock's own mail and link leave a quote « untouched »:
     a quote the operator sent from « Emails à envoyer », marked as sent there (« Marquer comme envoyé ») or dismissed (« Ignorer »)
     stamps `operatorSeenAt` like opening it, so the next request only adds its message and the purge keeps it.
-14e. **Three instalments, on request**: when — and only when — a three-instalment plan would be
-    possible for this stay, the mail adds « Vous préférez régler en trois fois ? Contactez-nous,
-    nous mettons en place un échéancier. » « Possible » is decided by the server with the rules of
-    [direct-installments.md](../payments/direct-installments.md): direct channel (always true for the
-    site), nothing collected, and at least three distinct due days between today and the solde
-    due date (rule 3 of that spec). A flag `canOfferInstallments` in the e-mail context; no
-    échéancier is created by the mail — the operator creates it on the reservation when the guest
-    asks (a devis cannot carry one, rule 1 of that spec).
+14e. **Two ways to pay** *(replaced 2026-12-13 by [quote-full-or-installments.md](../payments/quote-full-or-installments.md) rules 5-13; the « Contactez-nous » line is gone)*: when the
+    devis offers three instalments (`offersInstallments`: setting on, direct channel, devis open, at least 30 days from `max(validUntil, today)` to the arrival — decided by
+    `utils/quoteInstallmentOffer.js`), the mail prints **Option 1 — Paiement intégral** and **Option 2 — En 3 fois** (the first instalment, « Acompte », holds the dates),
+    each with its due date and its transfer reference (`<devis n°> INTEGRAL | ACOMPTE | ECH2 | ECH3`); the two Qonto link slots (`fullPaymentLink`, `depositInstallmentLink`,
+    flags `hasFullPaymentLink`, `hasDepositInstallmentLink`) are filled by the send (lot 2). Every site quote also carries the bank-transfer block (`bankTransfer`:
+    IBAN, BIC, reference), absent without an IBAN in Établissement. The flag `canOfferInstallments` no longer exists.
 14f. **Payment-request exception**: this is the one automatic e-mail that carries a payment link
     without the operator's click. It is recorded as a named exception in
     [no-automatic-email-without-approval.md](no-automatic-email-without-approval.md): the visitor
@@ -302,8 +300,8 @@ question or extra request.
 | `utils/` | `siteQuoteMail.js` | C | Core, so the operator's manual send does not depend on the plugin: `ineligibleReason` (rule 5), `pdfOf` (rule 11), `resolveLink` / `canMint` (rules 14-14c), `contextExtras` (the link and the flags of the template), `deliver` (auto send), `dispatch` (send, queue or drop; rules 5, 8, 20) and `pruneQueue`. |
 | `utils/` | `publicDevisPaymentLink.js` | C | The pieces of the site's « Payer » that the quote mail shares with `POST /public/v1/booking-requests/:id/pay` — `payRefusal`, `planFor` (acompte or single payment, prepaid money), `retireOtherPublicLink`, `ensureLink`, `returnUrlFor`. The `pay` handler of `controllers/public/publicPaymentController.js` now calls them: one rule, not two. |
 | `utils/` | `publicPaymentMode.js` | T | `modeOf(depositEnabled, depositCents)`: the decision, for a caller that holds the property row (the e-mail context). |
-| `utils/` | `installmentPlan.js` | T | `canOfferInstallments(stay, { count = 3, today })`, rule 3 of direct-installments (rule 14e). |
-| `utils/` | `emailContextBuilder.js` | T | `quoteNumber`, `partyLabel`, and the flags `isSinglePayment`, `canOfferInstallments` for a devis row (`hasPaymentLink` already existed; `hasDepositLink`, `hasFullLink`, `isQuoteUpdate` and the link itself come with the send). |
+| `utils/` | `quoteInstallmentOffer.js` | C | The offer of rule 14e: anchor, room rule (30 days), three dates and whole-euro parts, references (replaces `installmentPlan.canOfferInstallments`). |
+| `utils/` | `emailContextBuilder.js` | T | `quoteNumber`, `partyLabel`, the flags `isSinglePayment`, `offersInstallments`, `bankTransfer` and the quote offer variables for a devis row (`hasPaymentLink` already existed; `hasDepositLink`, `hasFullLink`, `isQuoteUpdate` and the link itself come with the send). |
 | `utils/` | `defaultEmailTemplatesRegistry.js`, `templateTokens.js`, `templateWhen.js`, `emailTimeline.js` | T | Template `site_quote` FR + EN (`sendMode: 'auto'`, `EVENT_TRIGGERED_STABLE_KEYS`, `PLUGIN_OF_TEMPLATE` = website-booking), the section « Devis du site » of « Textes des emails » with its names, its « Quand » and its place in the timeline. |
 | `utils/` | `reservationEmailSender.js`, `guestEmailHtml.js` | T | `sendReservationTemplateEmail` and `guestEmailMessage` carry `attachments` (after the logos). |
 | `utils/` | `autoSendPolicy.js` | T | Doc comment only: the fourth named exception. Behaviour unchanged (`site_quote` is a real `auto` mode, like `balance_received`). |
@@ -374,8 +372,8 @@ Server unit tests in `server/src/plugins/website-booking/tests/site-quote-email.
   open link with ≥ 24 h reused, younger than that retired and re-minted; no provider → fallback
   sentence, mail still sent; `manual` mode mints nothing at queue time (rules 14–14f);
 - the request is recorded as sent (rule 14d);
-- `canOfferInstallments`: true with enough days, false for a stay too close or a single payment
-  (rule 14e);
+- `offersInstallments`: true with the setting on and 30 days or more after the anchor, false for a stay too close or with the setting off (rule 14e; `quote-payment-offer`,
+  `email-context-bank-transfer` and `quoteInstallmentOffer` unit tests);
 - the public receipt is unchanged (rule 22);
 - template seeded, FR + EN, in `EVENT_TRIGGERED_STABLE_KEYS` (rules 7, 10).
 

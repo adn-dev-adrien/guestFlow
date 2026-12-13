@@ -181,21 +181,23 @@ needed, chases each remaining installment by itself.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `database.js` / `schema.sql` | | T | `app_settings.directDepositEnabled`, `quoteInstallmentsEnabled`; `payment_links` type `installment-deposit` |
-| `utils/` | `quoteInstallmentOffer.js` | C | Pure: anchor, room rule, the three dates and amounts, references (rules 5–9, 14) |
-| `utils/` | `transferReference.js` | C | Build and tolerantly parse references (rules 14–15) |
-| `utils/` | `pricing.js` | T | General acompte step; full payment due on `validUntil` / booking day (rules 3–4) |
-| `utils/` | `installmentPlan.js` | T | Default dates from the anchor rule (rule 9) |
-| `utils/` | `devisPdf.js`, `devisPdfLabels.js` | T | Two-choice payment block (rules 10–11) |
-| `utils/` | `emailContextBuilder.js` | T | `bankTransfer` block, references, quote offer variables (rules 12–13) |
-| `utils/` | `defaultEmailTemplatesRegistry.js` | T | Two new templates; transfer block added to money templates; `site_quote` copy |
+| `database.js` / `utils/directPaymentMigration.js` | | T / C | `app_settings.directDepositEnabled`, `quoteInstallmentsEnabled`, `reservations.quoteOfferSnapshot`; the general switch starts ON where a logement already asks an acompte (lot 1). `payment_links` type `installment-deposit` is lot 2. |
+| `utils/` | `quoteInstallmentOffer.js` | C | Pure: anchor, room rule, the three dates and amounts, the whole offer `{ full, installments }` (rules 5–9; lot 1) |
+| `utils/` | `transferReference.js`, `stayTransferReference.js` | C | Build and tolerantly parse references (rules 14–15); the number of a stay (devis number when born from a devis) (lot 1) |
+| `utils/` | `directPaymentPolicy.js` | C | `isGeneralDepositOff(db)`, `areQuoteInstallmentsEnabled(db)`: the one reader of the two settings (lot 1) |
+| `utils/pricing/` | `schedule.js`, `steps/clock.js`, `steps/schedule.js`; `models/ports/settingsProvider.js` | T | General acompte step (below sold schedule and paid acompte), paiement intégral due on `validUntil` (never before today) / booking day, stored date kept; the setting read as the schedule component's global key `directDepositEnabled` (rules 3–4; lot 1) |
+| `utils/` | `publicPaymentMode.js`, `models/devisModel.js` (`resolvePaymentSchedule`, `convertedSchedule`, `paymentOfferOf`, `recordOfferSnapshot`) | T | The website, the devis read and the conversion agree with the engine; `paymentOffer` on `GET /api/devis/:id`; the snapshot of the offer printed (lot 1) |
+| `utils/` | `installmentPlan.js`, `controllers/installmentsController.js` | T | Default dates from the anchor rule, `maxCountFor` = days to arrival (rule 9); `settlement`, `label`, `reference` on the card payload (rules 8, 22–23) |
+| `utils/` | `devisPdf.js`, `devisPdfLabels.js` | T | Two-choice payment block, references (rules 10–11) |
+| `utils/` | `emailContextBuilder.js`, `templateTokens.js` | T | `bankTransfer` block, references, quote offer variables, two link slots (rules 12–13) |
+| `utils/` | `defaultEmailTemplatesRegistry.js`, `migrateTransferBlocks.js` | T / C | Transfer block added to the six money templates; `site_quote` copy (two choices); boot migration rewrites only a template still equal to the previous default. Two new templates are lot 2. |
 | `utils/` | `autoSendPolicy.js` | T | Two named exceptions (rule 26) |
 | `utils/` | `installmentNoticeRunner.js` | C | 08:00 pass for upcoming / overdue (rules 24–28) |
 | `utils/` | `devisPaymentConfirmation.js` | C | One entry point: convert + full or plan + mark paid + notify (rules 16–20), used by link poll and reconciliation |
 | `utils/` | `paymentPollRunner.js`, `paymentRequestService.js` | T | `installment-deposit` link on a devis; route paid devis links to the entry point |
 | `plugins/online-payment/reconciliation/` | `expectedReceipts.js`, `matcher.js`, `autoConfirm.js` | T | Open devis as candidates; reference matching; certain devis match → entry point |
 | `utils/` | `dashboardAttention.js` + `routes/dashboard.js` | T | Home subjects « Devis confirmés », « Virement à rattacher à un devis » |
-| `controllers/` | `settingsController.js` | T | Validate the two switches |
+| `controllers/` | `settingsController.js`, `utils/settingsResponse.js`, `models/settingsModel.js`; `propertiesController.js`, `reservationsController.js` | T | The `directPayment` settings group (two switches); `generalDepositOff` on the property and reservation payloads and on the live quote (lot 1) |
 | `scheduledTasks.js` | | T | Order: bank sync → auto-reconcile → installment notices |
 
 ### 4.2 Client side (`client/src/`)
@@ -231,12 +233,17 @@ in the installment card header. Mobile: the card stacks; switches full width; PD
 
 ## 7. Test plan
 
-- Server unit: `quoteInstallmentOffer.unit.test.js` (anchor, room rule, rounding, dates), `transferReference.unit.test.js`
-  (tolerant parse), `devisPaymentConfirmation.unit.test.js` (full / acompte / wrong amount / dates taken / expired),
-  `installmentNoticeRunner.unit.test.js` (once, skipped when paid, re-arm), `generalDeposit.unit.test.js` (precedence, sold schedule kept), PDF block snapshot.
-- Client: settings section, hidden « Sans acompte », card header.
-- E2E: devis PDF with two options; simulated credit → devis converted + home row.
+- Server unit, **lot 1 (done, 63 tests)**: `quoteInstallmentOffer.unit.test.js` (10: anchor, room rule, rounding, dates), `transferReference.unit.test.js` (6: tolerant parse),
+  `generalDeposit.unit.test.js` (11: precedence, sold schedule kept, paid acompte kept, due dates), `quote-payment-offer.unit.test.js` (7: stored devis, offer, conversion, snapshot),
+  `settings-direct-payment.unit.test.js` (5: group, response, migration), `email-context-bank-transfer.unit.test.js` (7: transfer block, offer variables, link slots),
+  `transfer-blocks-migration.unit.test.js` (4), `installment-plan-references.unit.test.js` (5: settlement, Acompte, references), `devis-pdf-payment-block.unit.test.js` (8: block shapes FR/EN, render).
+  Existing suites amended: `direct-installments*.unit.test.js` (rule 9 dates), `pricing-schedule`, `pricing-input-loader`, `payment-link-valid-until-*`, `site-quote-email` (rule 14e), the VAT golden.
+- Server unit, **lot 2 (to do)**: `devisPaymentConfirmation.unit.test.js` (full / acompte / wrong amount / dates taken / expired), `installmentNoticeRunner.unit.test.js` (once, skipped when paid, re-arm).
+- Client, **lot 1 (done, 18 tests)**: `SettingsDirectPaymentSection.test.jsx` (7), `PropertyPaymentTab.general-deposit.test.jsx` (3), `FinanceSection.general-deposit.test.jsx` (3), `InstallmentPlanCard.settlement.test.jsx` (5).
+- E2E: devis PDF with two options; simulated credit → devis converted + home row (lot 2).
 - Manual: mobile fiche card; real Qonto link of type `installment-deposit` after release.
+
+---
 
 ## 8. Out of scope
 
@@ -246,6 +253,13 @@ devis; a guest-facing page to pick the option; card payment split by Qonto.
 ## 9. Open questions
 
 None open.
+
+**Resolved while implementing lot 1 (2026-12-13, Claude, within the approved rules):**
+11. « Open » devis (rule 5) means not converted: an expired devis still offers the installments, anchored on today (as the approved summary page does); the guest who pays a devis shown with them is served by rule 19.
+12. A real acompte collected before a plan keeps the name « Acompte »: that plan's first row reads « Échéance 1 » (rule 8 would otherwise name two rows « Acompte »).
+13. With the general acompte **on** and a logement acompte, the devis keeps acompte + solde and the installments appear as a plain « Option — En 3 fois » under them (the summary page's behaviour).
+14. A reservation already stored keeps its stored `balanceDueDate` (rule 4); the price-gate copy captured before the switch is replayed with the general switch ON (its figures are the baseline).
+15. Existing stored templates move to the new copy only when equal to the previous default (migration `quote_transfer_blocks_v1`); an edited template keeps its text.
 
 **Resolved (2026-12-13, Adrien, summary page):**
 1. General acompte: one switch; off hides the logement's acompte block and the fiche's « Sans acompte » (rules 1–2).

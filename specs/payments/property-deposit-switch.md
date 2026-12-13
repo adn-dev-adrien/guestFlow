@@ -9,6 +9,13 @@
 | **Related PR** | (link once opened) |
 | **Related** | [public-online-deposit.md](../site/public-online-deposit.md) (creates the toggle — this spec widens it), [disable-deposit-per-reservation.md](disable-deposit-per-reservation.md) (the per-reservation opt-out this reuses), [platform-deposit-toggle.md](../platforms/platform-deposit-toggle.md) (the per-platform flag), [payment-schedule-and-cancellation.md](payment-schedule-and-cancellation.md) (the due dates), [editable-deposit-amount.md](editable-deposit-amount.md) (the manual override) |
 
+> **Amended 2026-12-13 ([quote-full-or-installments.md](quote-full-or-installments.md) rules 1-3).** The establishment now has a **general « Acompte » switch**
+> (`app_settings.directDepositEnabled`, Paramètres › Établissement › « Règlement des séjours directs »), above the logement's. Off, no stay, devis or website
+> booking carries an acompte: rule 5's chain gains a step « general acompte off → 0 » at the same place as the logement's gate (below a stored schedule already
+> sold and a paid acompte, above the override and the last-minute rule); the public payment mode answers `full`; and the logement's « Demander un acompte » card
+> (rules 9-10) is **not drawn** (`generalDepositOff` in the property payload). On, everything below applies as written. Engine: `utils/pricing/schedule.js`
+> (`generalDepositOff`), the setting read through the schedule component's global layer (`models/ports/settingsProvider.js`, `utils/directPaymentPolicy.js`).
+
 > **Reviewed 2026-11-26 (rule-by-rule money audit).** Rule 5 annotated with the branches the engine gained above the property gate.
 
 > **Updated 2026-10-27 (spec review — copy drift, no behaviour change).** The property page has since
