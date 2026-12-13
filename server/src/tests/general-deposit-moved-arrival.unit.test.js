@@ -6,7 +6,7 @@ const { planSchedule } = require('../utils/pricing/schedule');
 
 // date-literal-ok: fixed dates of a pure schedule computation, nothing compares with today
 const BOOKING = '2027-01-04';
-const STORED_DUE = '2027-02-01';
+const STORED_DUE = '2027-02-01'; // date-literal-ok: pure date arithmetic
 const input = (policy = {}) => ({
   totals: {
     finalPrice: 1000, totalStayPrice: 1040, touristTaxTotal: 40, touristTaxAddedGuestsAmount: 0, touristTaxInComplement: false,
@@ -16,8 +16,8 @@ const input = (policy = {}) => ({
     settings: { depositPercent: 30, depositEnabled: 1, depositDueDays: 7, balanceDaysBefore: 30, directDepositEnabled: 0 },
     channel: { platformSale: false, ownChannel: true, namedChannel: false },
     platform: 'direct', platformTakesDeposit: false, quoteKind: 'reservation', devisPromise: null, validUntil: null,
-    bookingDate: BOOKING, startDate: '2027-04-10', endDate: '2027-04-14', bookingId: 22300, depositDisabled: false,
-    existingBalanceDueDate: STORED_DUE, today: '2027-01-04',
+    bookingDate: BOOKING, startDate: '2027-04-10', endDate: '2027-04-14', bookingId: 22300, depositDisabled: false, // date-literal-ok: pure date arithmetic
+    existingBalanceDueDate: STORED_DUE, today: '2027-01-04', // date-literal-ok: pure date arithmetic
     ...policy,
   },
   planLines: {
@@ -33,10 +33,10 @@ const input = (policy = {}) => ({
 });
 
 test('rule 4 — the arrival unchanged since the row was stored: the stored date stays', () => {
-  assert.equal(planSchedule(input({ existingStartDate: '2027-04-10' })).balanceDueDate, STORED_DUE);
+  assert.equal(planSchedule(input({ existingStartDate: '2027-04-10' })).balanceDueDate, STORED_DUE); // date-literal-ok: pure date arithmetic
   assert.equal(planSchedule(input()).balanceDueDate, STORED_DUE, 'no stored arrival known: the stored date stays');
 });
 
 test('rule 4 — the arrival moved since the row was stored: the rule gives the date again (the booking day)', () => {
-  assert.equal(planSchedule(input({ existingStartDate: '2027-03-20' })).balanceDueDate, BOOKING);
+  assert.equal(planSchedule(input({ existingStartDate: '2027-03-20' })).balanceDueDate, BOOKING); // date-literal-ok: pure date arithmetic
 });
