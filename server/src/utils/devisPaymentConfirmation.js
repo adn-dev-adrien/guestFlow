@@ -134,8 +134,15 @@ function confirmDevisPayment(db, opts, deps = null) {
     const rows = offer.installments.map((i, index) => ({ number: Number(i.number || index + 1), dueDate: String(i.dueDate).slice(0, 10), amountCents: amounts.installments[index] }));
     require('../controllers/installmentsController').createFromSchedule(reservationId, rows, amounts.installments.reduce((sum, c) => sum + c, 0));
     out.ledgerKey = 'installment-1';
+    out.ledgerPairs = [{ ledgerKey: 'installment-1', amountCents: paidCents }];
   } else {
+    // The full payment settles every bucket of the stay (the `recordPaid` 'full' path): an acompte kept on the converted fiche takes its own stored share.
+    const stay = db.prepare('SELECT depositAmount FROM reservations WHERE id = ?').get(reservationId) || {};
+    const depositCents = Math.min(cents(stay.depositAmount || 0), paidCents);
     out.ledgerKey = 'balance';
+    out.ledgerPairs = depositCents > 0
+      ? [{ ledgerKey: 'deposit', amountCents: depositCents }, { ledgerKey: 'balance', amountCents: paidCents - depositCents }].filter((p) => p.amountCents > 0)
+      : [{ ledgerKey: 'balance', amountCents: paidCents }];
   }
   if (markPaid) recordPaid(db, out, { paidDate, method, paidAmountCents }, wiring);
   // The links of the devis that can no longer be paid (the other choice's, the acompte's) leave now, not at the next poll.

@@ -892,7 +892,8 @@ function createReconciliationController({ db, settings, transactions, model, wri
 
   /** The credit onto the new row of the converted devis; a refusal of the writer never loses the payment: the fiche is marked paid by the entry point itself. */
   function linkDevisCredit({ tx, done, user, auto }) {
-    const linked = linkPairs({ pairs: [{ transactionId: tx.id, reservationId: done.reservationId, ledgerKey: done.ledgerKey, amountCents: tx.amountCents }], user, auto });
+    const rows = done.ledgerPairs || [{ ledgerKey: done.ledgerKey, amountCents: tx.amountCents }];
+    const linked = linkPairs({ pairs: rows.map((r) => ({ transactionId: tx.id, reservationId: done.reservationId, ledgerKey: r.ledgerKey, amountCents: r.amountCents })), user, auto });
     if (linked.status >= 400) quoteTransfers.recordPaid(db, done, { paidDate: day(tx.settledAt), method: 'transfer' });
     quoteTransfers.events(db).resolveTransfersOfCredit(tx.id);
     Promise.resolve(quoteTransfers.announce(quoteTransfers.defaultDeps(db), done)).catch(() => {});
