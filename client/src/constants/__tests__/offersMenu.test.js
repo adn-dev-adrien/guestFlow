@@ -1,5 +1,8 @@
-// The « Offres » slot (specs/plugins/offers-menu.md rules 3, 5, 6): contributions merged and ranked, selection by path.
+// The « Offres » slot (specs/plugins/offers-menu.md rules 3, 4, 5, 6, 8, 9): contributions merged and ranked, selection by path.
 import { offersMenu, isOffersPath, OFFERS_MENU } from '../offersMenu';
+import PLUGIN_MODULES from '../../plugins';
+import giftVouchers from '../../plugins/gift-vouchers';
+import settingsMenuHost from '../settingsMenu';
 
 const modules = [
   { id: 'promo-codes', contributes: { 'offers.menu': [{ key: 'promo-codes', path: '/codes-promo', label: 'Codes promo', order: 20 }] } },
@@ -26,4 +29,18 @@ test('isOffersPath: an entry path and every path below it, nothing else', () => 
   expect(isOffersPath('/codes-promo')).toBe(true);
   expect(isOffersPath('/bons-cadeaux-x')).toBe(false);
   expect(isOffersPath('/settings')).toBe(false);
+});
+
+test('rule 4: neither commercial plugin keeps a top-level nav.items entry', () => {
+  ['gift-vouchers', 'promo-codes'].forEach((id) => {
+    expect(PLUGIN_MODULES.find((m) => m.id === id).contributes['nav.items']).toBeUndefined();
+  });
+});
+
+test('rule 8: Paramètres › Bons cadeaux stays in settings.menu', () => {
+  expect(giftVouchers.contributes['settings.menu'][0].path).toBe('/parametres/bons-cadeaux');
+});
+
+test('rule 9: the slot is generic — a module of any plugin contributes to it', () => {
+  expect(offersMenu([{ id: 'later', contributes: { 'offers.menu': [{ key: 'later', path: '/later', label: 'Later', order: 5 }] } }])[0].path).toBe('/later');
 });

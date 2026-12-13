@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved |
+| **Status** | Implemented |
 | **Branch** | `feature/offers-menu` |
 | **Created** | 2026-12-13 |
 | **Author** | Adrien |
@@ -112,11 +112,11 @@ Paramètres             ⌄
 
 ## 7. Test plan
 
-- **Unit (Vitest, 4 tests)** — `constants/__tests__/offersMenu.test.js`: contributions merged and ranked by `order`;
+- **Unit (Vitest, 7 tests)** — `constants/__tests__/offersMenu.test.js`: contributions merged and ranked by `order`;
   `isOffersPath` true on `/bons-cadeaux/campagnes/3`, false on `/bons-cadeaux-x` and `/settings`.
-- **Unit (Vitest, 5 tests)** — `__tests__/App.offersMenu.test.jsx`: group hidden with neither plugin, shown with one entry
-  when only promo codes is active, two entries with both, hidden for the reception role; no « Bons cadeaux »
-  top-level row any more.
+- **Unit (Vitest, 6 tests)** — `__tests__/App.offersMenu.test.jsx`: group hidden with neither plugin, shown with one entry
+  when only promo codes is active, two entries with both (right after « Devis »), hidden for the reception role;
+  no « Bons cadeaux » top-level row any more; the opening rules (rule 7).
 - **E2E** — unchanged: the gift-voucher specs reach their pages by URL, none clicks the menu.
 - **Manual** — desktop and phone (≤ 600 px): fold/unfold, highlight on `/bons-cadeaux/visuels`, drawer stays open
   on « Offres », closes on an entry.

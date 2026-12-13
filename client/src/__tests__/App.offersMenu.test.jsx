@@ -1,4 +1,4 @@
-// specs/plugins/offers-menu.md — the « Offres » group of the side menu: born with its first visible entry,
+// specs/plugins/offers-menu.md rules 1, 2, 4, 6, 7 — the « Offres » group of the side menu: born with its first visible entry,
 // no top-level « Bons cadeaux » row any more, a parent that only unfolds.
 import React from 'react';
 import { render, screen, waitFor } from '@testing-library/react';
@@ -42,13 +42,13 @@ afterEach(() => {
 });
 
 
-test('no commercial plugin active → no « Offres » row', async () => {
+test('rule 2: no commercial plugin active → no « Offres » row', async () => {
   render(<App />);
   await screen.findAllByRole('link', { name: /Clients/ });
   expect(screen.queryByText('Offres')).toBeNull();
 });
 
-test('only promo codes active → the group holds one entry, not flattened', async () => {
+test('rule 2: only promo codes active → the group holds one entry, not flattened', async () => {
   mockAuth.user = { id: 1, roles: ['admin'], enabledPlugins: ['promo-codes'] };
   window.history.pushState({}, '', '/codes-promo');
   render(<App />);
@@ -58,7 +58,7 @@ test('only promo codes active → the group holds one entry, not flattened', asy
   expect(screen.queryByRole('link', { name: 'Bons cadeaux' })).toBeNull();
 });
 
-test('both plugins active → two entries, highlighted on a page below their path, no top-level row', async () => {
+test('rules 1, 4: both plugins active → two entries, highlighted on a page below their path, no top-level row', async () => {
   mockAuth.user = { id: 1, roles: ['admin'], enabledPlugins: ['gift-vouchers', 'promo-codes'] };
   window.history.pushState({}, '', '/bons-cadeaux/campagnes/3');
   render(<App />);
@@ -66,9 +66,25 @@ test('both plugins active → two entries, highlighted on a page below their pat
   expect(gift).toHaveClass('Mui-selected');
   expect(screen.getByRole('link', { name: 'Codes promo' })).not.toHaveClass('Mui-selected');
   expect(screen.getAllByRole('link', { name: 'Bons cadeaux' })).toHaveLength(1);
+  const labels = screen.getAllByRole('link').map((a) => a.textContent);
+  expect(labels.indexOf('Devis')).toBeGreaterThan(-1);
+  const rows = Array.from(document.querySelectorAll('.MuiListItemText-root')).map((n) => n.textContent);
+  expect(rows.indexOf('Offres')).toBe(rows.indexOf('Devis') + 1);
 });
 
-test('the parent has no page: clicking it unfolds the entries without navigating', async () => {
+test('rule 7: on an Offres page the other groups fold; opening another group folds Offres', async () => {
+  mockAuth.user = { id: 1, roles: ['admin'], enabledPlugins: ['gift-vouchers'] };
+  window.history.pushState({}, '', '/bons-cadeaux');
+  render(<App />);
+  await screen.findByRole('link', { name: 'Bons cadeaux' });
+  expect(screen.getByRole('button', { name: 'Replier Offres' })).toHaveAttribute('aria-expanded', 'true');
+  expect(screen.getByRole('button', { name: 'Déplier Suivi financier' })).toHaveAttribute('aria-expanded', 'false');
+  await userEvent.click(screen.getByRole('button', { name: 'Déplier Suivi financier' }));
+  await userEvent.click(screen.getByText('Suivi financier'));
+  await waitFor(() => expect(screen.queryByRole('link', { name: 'Bons cadeaux' })).toBeNull());
+});
+
+test('rule 6: the parent has no page: clicking it unfolds the entries without navigating', async () => {
   mockAuth.user = { id: 1, roles: ['admin'], enabledPlugins: ['gift-vouchers', 'promo-codes'] };
   render(<App />);
   const parent = await screen.findByText('Offres');
@@ -79,7 +95,7 @@ test('the parent has no page: clicking it unfolds the entries without navigating
   expect(window.location.pathname).toBe('/');
 });
 
-test('reception role sees no « Offres » group', async () => {
+test('rule 2: reception role sees no « Offres » group', async () => {
   mockAuth.user = { id: 1, roles: ['reception'], enabledPlugins: ['gift-vouchers', 'promo-codes'] };
   render(<App />);
   await waitFor(() => expect(screen.getAllByRole('link').length).toBeGreaterThan(0));
