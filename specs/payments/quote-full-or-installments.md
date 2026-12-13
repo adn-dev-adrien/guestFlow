@@ -123,7 +123,12 @@ needed, chases each remaining installment by itself.
       converted stay keeps an acompte, the credit is linked to two rows, deposit then balance, split on the
       stored amounts (like the paid « full » link), both marked paid;
     - acompte → convert, create the three-installment plan of rule 6 (dates and amounts **as printed**),
-      record installment 1 paid.
+      record installment 1 paid. The printed offer (`quoteOfferSnapshot`) is recorded when the devis is
+      **sent** (the site-quote mail, the status set to « sent »); a PDF download only records a first
+      snapshot when none exists, never rewrites the one the guest holds. When the printed Acompte date is
+      before the conversion day, the amounts stay as printed and the dates are drawn again from the
+      conversion day with the same rule (anchor today, A + round(T/3), A + round(2T/3)), so no
+      installment is born overdue.
     The credit is reconciled on that row (`auto = 1`). **« Défaire »** takes the credit link and the paid mark
     back (installment 1 or the solde returns to unpaid, the line is discarded so it is never confirmed again);
     the reservation and its plan stay — a conversion is a real stay, the operator cancels or deletes it from its
@@ -186,7 +191,7 @@ needed, chases each remaining installment by itself.
 - Guest pays the full amount after the acompte → plan stays; extra money follows `direct-installments`
   rule 33 (plan covered).
 - Devis re-priced after sending (rule 7 of `direct-installments`): the plan created at conversion uses the
-  amounts **printed on the PDF last sent**; if the devis total changed since, the match is not certain.
+  amounts **printed on the offer last sent** (dates drawn again if already past, rule 16); if the devis total changed since, the match is not certain.
 - English devis: references are language-neutral; labels in English.
 
 ---
@@ -275,7 +280,8 @@ in the installment card header. Mobile: the card stacks; switches full width; PD
   `devis-payment-home-subjects.unit.test.js` (5), `property-limits-general-deposit.unit.test.js` (1), `quote-installment-plan-dates.unit.test.js` (rule 9).
 - Server unit, **review fixes**: `transferReference.tokens.unit.test.js` (4: compact devis number never matches, reservation number compact, separators, neighbouring digits),
   `reconciliation-devis-compact-number.unit.test.js` (2: `202612004 ECH2` neither proposes nor converts; separated and printed forms still do),
-  `reconciliation-devis-full-with-deposit.unit.test.js` (1: a full credit on a stay keeping an acompte links deposit + balance), `quote-transfer-name-match.unit.test.js` (2: whole-word name).
+  `reconciliation-devis-full-with-deposit.unit.test.js` (1: a full credit on a stay keeping an acompte links deposit + balance), `quote-transfer-name-match.unit.test.js` (2: whole-word name),
+  `devis-offer-snapshot-lifecycle.unit.test.js` (4: first snapshot kept on download, recorded on « sent », stale dates redrawn, dates kept when still future).
 - Client lot 2: `DevisConfirmedAlert.card.test.jsx` (2), `DevisTransferToLinkAlert.card.test.jsx` (4), `PropertyPaymentTab.general-deposit.test.jsx` (+1, new-logement form).
 - Client, **lot 1 (done, 18 tests)**: `SettingsDirectPaymentSection.test.jsx` (7), `PropertyPaymentTab.general-deposit.test.jsx` (3), `FinanceSection.general-deposit.test.jsx` (3), `InstallmentPlanCard.settlement.test.jsx` (5).
 - E2E: not added — the reconciliation, the entry point and the runner are covered end to end by the server suites above on the real schema; the cards by the client suites (a simulated bank credit needs the Qonto connection, absent from the E2E server).

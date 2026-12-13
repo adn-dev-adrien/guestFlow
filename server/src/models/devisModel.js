@@ -367,6 +367,12 @@ function createModel(database) {
     return snapshot;
   }
 
+  // A download of the PDF is not a sending: it only guarantees that the conversion has a printed offer to read.
+  function ensureOfferSnapshot(id) {
+    const row = database.prepare("SELECT quoteOfferSnapshot FROM reservations WHERE id = ? AND kind = 'devis'").get(Number(id));
+    return row && !row.quoteOfferSnapshot ? recordOfferSnapshot(id) : null;
+  }
+
   function enrichDevis(row) {
     if (!row) return null;
     // `titleEn` lets the PDF renderer swap to the English option name when the devis carries
@@ -945,6 +951,8 @@ function createModel(database) {
     if (hasReservationColumn('publicUpdatedAfterSendAt')) {
       database.prepare("UPDATE reservations SET publicUpdatedAfterSendAt = NULL WHERE id = ? AND kind = 'devis'").run(Number(id));
     }
+    // The operator marking a devis « sent » is the sending the guest's offer is frozen at.
+    if (next === 'sent') recordOfferSnapshot(id);
     const after = snapshotFromDb(Number(id));
     const changes = computeAuditChanges(before, after);
     if (changes.length > 0) addHistoryEntry(Number(id), 'update', changes);
@@ -1872,6 +1880,7 @@ function createModel(database) {
     purgePublicRequest,
     findById,
     recordOfferSnapshot,
+    ensureOfferSnapshot,
     storedVersion,
     recomputeQuote,
     getHistory,

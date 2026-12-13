@@ -21,6 +21,7 @@ const INSTALLMENT_COUNT = 3;
 
 const parse = (raw) => { try { return raw ? JSON.parse(raw) : null; } catch { return null; } };
 const { toCents: cents } = require('./pricing/money');
+const { datesAtConversion } = require('./quoteInstallmentOffer');
 const refuse = (reason, extra = {}) => ({ ok: false, reason, ...extra });
 
 /** What the guest was shown: the snapshot of the offer last printed or sent, else the live offer of the devis. */
@@ -131,7 +132,8 @@ function confirmDevisPayment(db, opts, deps = null) {
   };
 
   if (judged.choice === 'installments') {
-    const rows = offer.installments.map((i, index) => ({ number: Number(i.number || index + 1), dueDate: String(i.dueDate).slice(0, 10), amountCents: amounts.installments[index] }));
+    const dates = datesAtConversion({ printedDates: offer.installments.map((i) => i.dueDate), startDate: row.startDate, today: require('./localDate').todayIso() });
+    const rows = offer.installments.map((i, index) => ({ number: Number(i.number || index + 1), dueDate: dates[index], amountCents: amounts.installments[index] }));
     require('../controllers/installmentsController').createFromSchedule(reservationId, rows, amounts.installments.reduce((sum, c) => sum + c, 0));
     out.ledgerKey = 'installment-1';
     out.ledgerPairs = [{ ledgerKey: 'installment-1', amountCents: paidCents }];

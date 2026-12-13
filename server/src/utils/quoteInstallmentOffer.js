@@ -88,4 +88,18 @@ function buildPaymentOffer(facts) {
   };
 }
 
-module.exports = { COUNT, MIN_DAYS_TO_ARRIVAL, anchorOf, offerInstallments, buildPaymentOffer };
+/**
+ * Rule 16 — the due dates of a printed plan at the day it is converted. The amounts stay as printed; when the printed Acompte date is already past, the dates
+ * are drawn again from the conversion day with the same rule (anchor today, A + round(T/3), A + round(2T/3)) so no installment is born overdue.
+ * Returns the three ISO dates; the printed ones when they still hold or the arrival leaves no room.
+ */
+function datesAtConversion({ printedDates, startDate, today }) {
+  const printed = (printedDates || []).map(day);
+  const now = day(today);
+  if (!now || !printed[0] || printed[0] >= now) return printed;
+  const span = daysBetween(now, day(startDate));
+  if (span === null || span <= 0) return printed;
+  return [0, Math.round(span / COUNT), Math.round((2 * span) / COUNT)].map((offset) => addDaysToIsoDate(now, offset));
+}
+
+module.exports = { COUNT, MIN_DAYS_TO_ARRIVAL, anchorOf, offerInstallments, buildPaymentOffer, datesAtConversion };
