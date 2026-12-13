@@ -88,6 +88,7 @@ function scheduleQuoteInputs(db, bookingId, { editedStartDate, newDevis = false 
     bookingDate: row.createdAt || fallback.bookingDate,
     existingDepositDueDate: row.depositDueDate || null,
     existingBalanceDueDate: row.balanceDueDate || null,
+    existingStartDate: row.startDate || null,
     today: fallback.today,
     kind: row.kind || 'reservation',
     validUntil: (editedStartDate && row.kind === 'devis' ? editedDevisValidUntil(db, row, editedStartDate) : row.validUntil) || null,

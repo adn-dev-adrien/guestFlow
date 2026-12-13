@@ -61,7 +61,9 @@ needed, chases each remaining installment by itself.
 4. **Paiement intégral is due when the dates are taken:** with no acompte, the single payment is due
    on the devis's `validUntil` (never before today) for a devis, and on the booking day for a stay
    created directly or on the website. It is no longer pushed to J-30. A direct stay already sold keeps
-   its stored due date (rule 3).
+   its stored due date (rule 3) — unless its arrival moved since that date was stored (`existingStartDate`
+   from the stored row differs from the new `startDate`): the stored date was the promise of the old arrival,
+   so the rule above gives the date again.
 
 ### 3.2 The three-installment schedule
 
@@ -280,7 +282,7 @@ in the installment card header. Mobile: the card stacks; switches full width; PD
   `devis-payment-home-subjects.unit.test.js` (5), `property-limits-general-deposit.unit.test.js` (1), `quote-installment-plan-dates.unit.test.js` (rule 9).
 - Server unit, **review fixes**: `transferReference.tokens.unit.test.js` (4: compact devis number never matches, reservation number compact, separators, neighbouring digits),
   `reconciliation-devis-compact-number.unit.test.js` (2: `202612004 ECH2` neither proposes nor converts; separated and printed forms still do),
-  `reconciliation-devis-full-with-deposit.unit.test.js` (1: a full credit on a stay keeping an acompte links deposit + balance), `quote-transfer-name-match.unit.test.js` (2: whole-word name),
+  `reconciliation-devis-full-with-deposit.unit.test.js` (1: a full credit on a stay keeping an acompte links deposit + balance), `quote-transfer-name-match.unit.test.js` (2: whole-word name), `general-deposit-moved-arrival.unit.test.js` (2: stored date kept, arrival moved),
   `devis-offer-snapshot-lifecycle.unit.test.js` (4: first snapshot kept on download, recorded on « sent », stale dates redrawn, dates kept when still future).
 - Client lot 2: `DevisConfirmedAlert.card.test.jsx` (2), `DevisTransferToLinkAlert.card.test.jsx` (4), `PropertyPaymentTab.general-deposit.test.jsx` (+1, new-logement form).
 - Client, **lot 1 (done, 18 tests)**: `SettingsDirectPaymentSection.test.jsx` (7), `PropertyPaymentTab.general-deposit.test.jsx` (3), `FinanceSection.general-deposit.test.jsx` (3), `InstallmentPlanCard.settlement.test.jsx` (5).

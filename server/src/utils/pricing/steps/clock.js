@@ -30,9 +30,11 @@ const step = {
       // specs/payments/quote-full-or-installments.md rule 4 — the single payment already stored on a stay keeps its date, and a devis owes it « never
       // before today »: both are read by the caller (the engine has no clock).
       existingBalanceDueDate = null,
+      // The arrival day the stored row was priced for: a stored single-payment date is the promise of THAT arrival.
+      existingStartDate = null,
       today = null,
     } = ctx.input;
-    const clock = Object.freeze({ bookingDate, existingDepositDueDate, existingBalanceDueDate, today, arrivalExtrasBaseline });
+    const clock = Object.freeze({ bookingDate, existingDepositDueDate, existingBalanceDueDate, existingStartDate, today, arrivalExtrasBaseline });
 
     return { ...ctx, clock };
   },

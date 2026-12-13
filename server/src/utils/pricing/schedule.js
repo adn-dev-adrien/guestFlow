@@ -42,7 +42,7 @@ function planSchedule({
   },
   policy: {
     settings, channel, platform, platformTakesDeposit, platformPayoutDueDays, quoteKind, devisPromise, validUntil,
-    bookingDate, startDate, endDate, bookingId, depositDisabled, existingBalanceDueDate = null, today = null,
+    bookingDate, startDate, endDate, bookingId, depositDisabled, existingBalanceDueDate = null, existingStartDate = null, today = null,
   },
   planLines: {
     midStayExtras, midStayTotal, midStayUnforced, midStaySettledTotal, midStayRemainingTotal, midStaySettledNotes,
@@ -307,7 +307,9 @@ function planSchedule({
       const until = toIsoDay(validUntil);
       if (until) balanceDueDate = [until, toIsoDay(today)].filter(Boolean).sort().pop();
     } else {
-      balanceDueDate = toIsoDay(existingBalanceDueDate) || toIsoDay(bookingDate) || balanceDueDate;
+      // The stored date is the promise of the arrival it was stored with: a stay whose arrival moved falls back to the rule (the booking day).
+      const startMoved = Boolean(toIsoDay(existingStartDate)) && toIsoDay(existingStartDate) !== toIsoDay(startDate);
+      balanceDueDate = (startMoved ? null : toIsoDay(existingBalanceDueDate)) || toIsoDay(bookingDate) || balanceDueDate;
     }
   }
   const depositDueDate = resolveDepositDueDate({
