@@ -20,7 +20,7 @@ const DEVIS_REFUSED = new Set(['refused', 'declined', 'rejected', 'cancelled']);
 const INSTALLMENT_COUNT = 3;
 
 const parse = (raw) => { try { return raw ? JSON.parse(raw) : null; } catch { return null; } };
-const cents = (euros) => Math.round(Number(euros || 0) * 100);
+const { toCents: cents } = require('./pricing/money');
 const refuse = (reason, extra = {}) => ({ ok: false, reason, ...extra });
 
 /** What the guest was shown: the snapshot of the offer last printed or sent, else the live offer of the devis. */
