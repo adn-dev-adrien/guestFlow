@@ -1,0 +1,87 @@
+// specs/plugins/offers-menu.md — the « Offres » group of the side menu: born with its first visible entry,
+// no top-level « Bons cadeaux » row any more, a parent that only unfolds.
+import React from 'react';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { vi } from 'vitest';
+
+const { mockAuth } = vi.hoisted(() => ({
+  mockAuth: { user: { id: 1, roles: ['admin'], enabledPlugins: [] }, loading: false, logout: () => {} },
+}));
+vi.mock('../hooks/useAuth', () => ({ __esModule: true, AuthProvider: ({ children }) => children, useAuth: () => mockAuth }));
+vi.mock('../api', () => {
+  const answers = {
+    getSystemVersion: { current: '3.10.0', latest: '3.10.0', updateAvailable: false, updateInProgress: false },
+    getAttention: { pinned: [], items: [], total: 0 },
+    getToday: { today: '2026-10-19' },
+    getPlatformColors: { customColors: {} },
+    getProperties: [{ id: 1, name: 'Gite' }],
+  };
+  const api = new Proxy({}, {
+    get: (target, name) => {
+      if (!target[name]) target[name] = vi.fn(() => Promise.resolve(name in answers ? answers[name] : []));
+      return target[name];
+    },
+  });
+  return { __esModule: true, default: api };
+});
+vi.mock('../components/CumulativeMonthCalendar', () => ({ __esModule: true, default: () => null }));
+
+import App from '../App';
+
+const original = window.matchMedia;
+beforeEach(() => {
+  window.matchMedia = vi.fn((query) => ({
+    matches: false, media: query, onchange: null, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {}, dispatchEvent() { return false; },
+  }));
+});
+afterEach(() => {
+  window.matchMedia = original;
+  window.history.pushState({}, '', '/');
+  mockAuth.user = { id: 1, roles: ['admin'], enabledPlugins: [] };
+});
+
+
+test('no commercial plugin active → no « Offres » row', async () => {
+  render(<App />);
+  await screen.findAllByRole('link', { name: /Clients/ });
+  expect(screen.queryByText('Offres')).toBeNull();
+});
+
+test('only promo codes active → the group holds one entry, not flattened', async () => {
+  mockAuth.user = { id: 1, roles: ['admin'], enabledPlugins: ['promo-codes'] };
+  window.history.pushState({}, '', '/codes-promo');
+  render(<App />);
+  expect(await screen.findByText('Offres')).toBeInTheDocument();
+  const entry = await screen.findByRole('link', { name: 'Codes promo' });
+  expect(entry).toHaveAttribute('href', '/codes-promo');
+  expect(screen.queryByRole('link', { name: 'Bons cadeaux' })).toBeNull();
+});
+
+test('both plugins active → two entries, highlighted on a page below their path, no top-level row', async () => {
+  mockAuth.user = { id: 1, roles: ['admin'], enabledPlugins: ['gift-vouchers', 'promo-codes'] };
+  window.history.pushState({}, '', '/bons-cadeaux/campagnes/3');
+  render(<App />);
+  const gift = await screen.findByRole('link', { name: 'Bons cadeaux' });
+  expect(gift).toHaveClass('Mui-selected');
+  expect(screen.getByRole('link', { name: 'Codes promo' })).not.toHaveClass('Mui-selected');
+  expect(screen.getAllByRole('link', { name: 'Bons cadeaux' })).toHaveLength(1);
+});
+
+test('the parent has no page: clicking it unfolds the entries without navigating', async () => {
+  mockAuth.user = { id: 1, roles: ['admin'], enabledPlugins: ['gift-vouchers', 'promo-codes'] };
+  render(<App />);
+  const parent = await screen.findByText('Offres');
+  expect(screen.queryByRole('link', { name: 'Bons cadeaux' })).toBeNull();
+  expect(parent.closest('a')).toBeNull();
+  await userEvent.click(parent);
+  expect(await screen.findByRole('link', { name: 'Bons cadeaux' })).toBeInTheDocument();
+  expect(window.location.pathname).toBe('/');
+});
+
+test('reception role sees no « Offres » group', async () => {
+  mockAuth.user = { id: 1, roles: ['reception'], enabledPlugins: ['gift-vouchers', 'promo-codes'] };
+  render(<App />);
+  await waitFor(() => expect(screen.getAllByRole('link').length).toBeGreaterThan(0));
+  expect(screen.queryByText('Offres')).toBeNull();
+});

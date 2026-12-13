@@ -31,6 +31,7 @@ import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
 import DescriptionIcon from '@mui/icons-material/Description';
 import MailOutlineIcon from '@mui/icons-material/MailOutlined';
 import SettingsIcon from '@mui/icons-material/Settings';
+import LocalOfferOutlinedIcon from '@mui/icons-material/LocalOfferOutlined';
 import MenuIcon from '@mui/icons-material/Menu';
 import SearchIcon from '@mui/icons-material/Search';
 import CloseIcon from '@mui/icons-material/Close';
@@ -57,6 +58,7 @@ import { CALENDAR_ENTRIES, CALENDAR_PATHS, isCalendarPath } from './constants/ca
 import { withPluginEntries } from './constants/navMenu';
 import { isPluginEnabled, isRouteEnabled, SAS } from './constants/plugins';
 import { FINANCE_MENU, COMPENSATIONS_PATH, canSeeFinanceEntry, isFinancePath } from './constants/financeMenu';
+import { OFFERS_MENU, OFFERS_PATH, isOffersPath } from './constants/offersMenu';
 import { STAY_PROFILE_PATH } from './constants/stayProfile';
 import { PLATFORM_MONTHLY_PATH } from './constants/platformMonthly';
 import { allContributions } from './plugins/sdk/registry';
@@ -156,6 +158,8 @@ const coreNavItems = [
   { label: 'Calendrier', path: '/calendar', icon: <EventIcon /> },
   { label: 'Suivi financier', path: '/finance', icon: <AccountBalanceIcon /> },
   { label: 'Devis', path: '/devis', icon: <DescriptionIcon /> },
+  // Parent without a page: the commercial plugins' entries (slot `offers.menu`, constants/offersMenu.js).
+  { label: 'Offres', path: OFFERS_PATH, icon: <LocalOfferOutlinedIcon /> },
   { label: 'Emails', path: '/emails', icon: <MailOutlineIcon /> },
   // « Clients » is the guest directory, not a setting (specs/settings/settings-rationalization.md rule 5).
   { label: 'Clients', path: '/clients', icon: <PeopleIcon /> },
@@ -203,12 +207,15 @@ function NavContent({ onItemClick }) {
   const showCalendar = canAnyOf(CALENDAR_CHILDREN);
   const financeEntries = FINANCE_MENU.filter((entry) => canSeeFinanceEntry(user, entry));
   const showFinance  = financeEntries.length > 0;
+  const offersEntries = OFFERS_MENU.filter((entry) => can(entry.path));
+  const showOffers = offersEntries.length > 0;
   const showSettings = canAnyOf(SETTINGS_CHILDREN);
 
   const [properties, setProperties] = useState([]);
   const [calendarMenuOpen, setCalendarMenuOpen] = useState(false);
   const [emailsMenuOpen, setEmailsMenuOpen] = useState(false);
   const [financeMenuOpen, setFinanceMenuOpen] = useState(false);
+  const [offersMenuOpen, setOffersMenuOpen] = useState(false);
   const [settingsMenuOpen, setSettingsMenuOpen] = useState(false);
   const [settingsPropertiesMenuOpen, setSettingsPropertiesMenuOpen] = useState(false);
   // A settings group's chevron folds or unfolds it without leaving the page (specs/settings-
@@ -243,6 +250,7 @@ function NavContent({ onItemClick }) {
       setCalendarMenuOpen(false);
       setEmailsMenuOpen(false);
       setFinanceMenuOpen(false);
+      setOffersMenuOpen(false);
       setSettingsMenuOpen(true);
       setSettingsPropertiesMenuOpen(true);
     }
@@ -250,6 +258,7 @@ function NavContent({ onItemClick }) {
       setCalendarMenuOpen(true);
       setEmailsMenuOpen(false);
       setFinanceMenuOpen(false);
+      setOffersMenuOpen(false);
       setSettingsMenuOpen(false);
       setSettingsPropertiesMenuOpen(false);
     }
@@ -257,6 +266,7 @@ function NavContent({ onItemClick }) {
       setCalendarMenuOpen(true);
       setEmailsMenuOpen(false);
       setFinanceMenuOpen(false);
+      setOffersMenuOpen(false);
       setSettingsMenuOpen(false);
       setSettingsPropertiesMenuOpen(false);
     }
@@ -264,13 +274,23 @@ function NavContent({ onItemClick }) {
       setEmailsMenuOpen(true);
       setCalendarMenuOpen(false);
       setFinanceMenuOpen(false);
+      setOffersMenuOpen(false);
       setSettingsMenuOpen(false);
       setSettingsPropertiesMenuOpen(false);
     }
     if (isFinancePath(location.pathname)) {
       setFinanceMenuOpen(true);
+      setOffersMenuOpen(false);
       setCalendarMenuOpen(false);
       setEmailsMenuOpen(false);
+      setSettingsMenuOpen(false);
+      setSettingsPropertiesMenuOpen(false);
+    }
+    if (isOffersPath(location.pathname)) {
+      setOffersMenuOpen(true);
+      setCalendarMenuOpen(false);
+      setEmailsMenuOpen(false);
+      setFinanceMenuOpen(false);
       setSettingsMenuOpen(false);
       setSettingsPropertiesMenuOpen(false);
     }
@@ -279,6 +299,7 @@ function NavContent({ onItemClick }) {
       setCalendarMenuOpen(false);
       setEmailsMenuOpen(false);
       setFinanceMenuOpen(false);
+      setOffersMenuOpen(false);
       setSettingsPropertiesMenuOpen(false);
     }
   }, [location.pathname]);
@@ -288,6 +309,7 @@ function NavContent({ onItemClick }) {
   const visibleNavItems = navItems.filter((item) => {
     if (item.path === '/calendar') return showCalendar;
     if (item.path === '/finance') return showFinance;
+    if (item.path === OFFERS_PATH) return showOffers;
     if (item.path === '/settings') return showSettings;
     return can(item.path);
   });
@@ -300,7 +322,7 @@ function NavContent({ onItemClick }) {
         // their authorised child. Drawer auto-close is also suppressed for these rows so the menu
         // stays expanded on mobile.
         const isParentReachable = can(item.path);
-        const isSubmenuParent = item.path === '/calendar' || item.path === '/emails' || item.path === '/finance' || item.path === '/settings';
+        const isSubmenuParent = item.path === '/calendar' || item.path === '/emails' || item.path === '/finance' || item.path === OFFERS_PATH || item.path === '/settings';
         const linkProps = isParentReachable ? { component: Link, to: item.path } : {};
         return (
           <Box key={item.path}>
@@ -312,27 +334,38 @@ function NavContent({ onItemClick }) {
                     setCalendarMenuOpen(isCalendarPath(location.pathname) ? true : (prev) => !prev);
                     setEmailsMenuOpen(false);
                     setFinanceMenuOpen(false);
+                    setOffersMenuOpen(false);
                     setSettingsMenuOpen(false);
                   } else if (item.path === '/emails') {
                     setEmailsMenuOpen(location.pathname.startsWith('/emails') ? true : (prev) => !prev);
                     setCalendarMenuOpen(false);
                     setFinanceMenuOpen(false);
+                    setOffersMenuOpen(false);
                     setSettingsMenuOpen(false);
                   } else if (item.path === '/finance') {
                     setFinanceMenuOpen(isFinancePath(location.pathname) ? true : (prev) => !prev);
+                    setOffersMenuOpen(false);
                     setCalendarMenuOpen(false);
                     setEmailsMenuOpen(false);
+                    setSettingsMenuOpen(false);
+                  } else if (item.path === OFFERS_PATH) {
+                    setOffersMenuOpen(isOffersPath(location.pathname) ? true : (prev) => !prev);
+                    setCalendarMenuOpen(false);
+                    setEmailsMenuOpen(false);
+                    setFinanceMenuOpen(false);
                     setSettingsMenuOpen(false);
                   } else if (item.path === '/settings') {
                     setSettingsMenuOpen(isSettingsPath(location.pathname) ? true : (prev) => !prev);
                     setCalendarMenuOpen(false);
                     setEmailsMenuOpen(false);
                     setFinanceMenuOpen(false);
+                    setOffersMenuOpen(false);
                     setSettingsPropertiesMenuOpen(location.pathname.startsWith('/properties'));
                   } else {
                     setCalendarMenuOpen(false);
                     setEmailsMenuOpen(false);
                     setFinanceMenuOpen(false);
+                    setOffersMenuOpen(false);
                     setSettingsMenuOpen(false);
                     setSettingsPropertiesMenuOpen(false);
                   }
@@ -346,6 +379,8 @@ function NavContent({ onItemClick }) {
                       ? location.pathname.startsWith('/emails')
                     : item.path === '/finance'
                       ? isFinancePath(location.pathname)
+                      : item.path === OFFERS_PATH
+                        ? isOffersPath(location.pathname)
                       : item.path === '/settings'
                         ? isSettingsPath(location.pathname)
                         : location.pathname === item.path
@@ -358,11 +393,12 @@ function NavContent({ onItemClick }) {
               {isSubmenuParent && (
                 <NavChevron
                   label={item.label}
-                  open={{ '/calendar': calendarMenuOpen, '/emails': emailsMenuOpen, '/finance': financeMenuOpen, '/settings': settingsMenuOpen }[item.path]}
+                  open={{ '/calendar': calendarMenuOpen, '/emails': emailsMenuOpen, '/finance': financeMenuOpen, [OFFERS_PATH]: offersMenuOpen, '/settings': settingsMenuOpen }[item.path]}
                   onToggle={{
                     '/calendar': () => setCalendarMenuOpen((prev) => !prev),
                     '/emails': () => setEmailsMenuOpen((prev) => !prev),
                     '/finance': () => setFinanceMenuOpen((prev) => !prev),
+                    [OFFERS_PATH]: () => setOffersMenuOpen((prev) => !prev),
                     '/settings': () => setSettingsMenuOpen((prev) => !prev),
                   }[item.path]}
                 />
@@ -452,6 +488,27 @@ function NavContent({ onItemClick }) {
                     to={entry.path}
                     onClick={(e) => onItemClick && onItemClick(e, entry.path)}
                     selected={location.pathname === entry.path}
+                    sx={{ pl: 6, py: 0.75, borderRadius: 2, mb: 0.25 }}
+                  >
+                    <ListItemText primary={entry.label} slotProps={{
+                      primary: { variant: 'body2', sx: WRAP }
+                    }} />
+                  </ListItemButton>
+                  ))}
+                </List>
+              </Collapse>
+            )}
+            {item.path === OFFERS_PATH && (
+              <Collapse in={offersMenuOpen} timeout="auto" unmountOnExit>
+                <List disablePadding sx={{ px: 1, pb: 0.5 }}>
+                  {/* Entries of the `offers.menu` slot; an entry stays selected on every page below its path. */}
+                  {offersEntries.map((entry) => (
+                  <ListItemButton
+                    key={entry.key}
+                    component={Link}
+                    to={entry.path}
+                    onClick={(e) => onItemClick && onItemClick(e, entry.path)}
+                    selected={isOffersPath(location.pathname, [entry])}
                     sx={{ pl: 6, py: 0.75, borderRadius: 2, mb: 0.25 }}
                   >
                     <ListItemText primary={entry.label} slotProps={{

@@ -1,7 +1,7 @@
 {
   "id": "gift-vouchers",
   "name": "Bons cadeaux",
-  "version": "1.24.0",
+  "version": "1.25.0",
   "description": "Des bons cadeaux vendus en ligne, au téléphone ou par carte commerçant : un montant pour un séjour, ou un contenu composé (bain nordique et options) réservé en ligne par le bénéficiaire.",
   "icon": "gift",
   "surfaces": [
@@ -19,6 +19,10 @@
   "guestflow": ">=3.10.0",
   "sdk": "^2.78.0",
   "changelog": {
+    "1.25.0": [
+      "Rangé dans le nouveau groupe « Offres » du menu latéral.",
+      "Demande le SDK 2.78.0 de GuestFlow."
+    ],
     "1.24.0": [
       "Un bon de contenu (bain nordique…) s’achète avec un code promo : le bon garde tout son contenu et sa valeur, seul le prix payé baisse. La commande, le lien de paiement, les écritures comptables, la TVA, la facture Qonto et le remboursement d’une annulation suivent le montant payé ; la page d’un bon dit le montant payé et le code.",
       "Un bon rendu gratuit par un code est émis aussitôt : pas de lien de paiement, ni écriture ni facture. Les bons au montant libre n’acceptent aucun code.",

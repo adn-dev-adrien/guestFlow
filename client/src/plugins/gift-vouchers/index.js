@@ -16,7 +16,8 @@ export default {
     ],
     // Rules 40-41 — « Payer par bon cadeau » on a confirmed stay, « Recréditer le bon » on a cancelled one.
     'reservation.cards': [{ key: 'voucher', order: 20, Component: lazy(() => import('./ReservationVoucherCard')) }],
-    'nav.items': [{ path: '/bons-cadeaux', label: 'Bons cadeaux', Icon: CardGiftcardOutlinedIcon, after: '/planning' }],
+    // specs/plugins/offers-menu.md — an entry of the « Offres » group, not a top-level row.
+    'offers.menu': [{ key: 'gift-vouchers', path: '/bons-cadeaux', label: 'Bons cadeaux', order: 10 }],
     'settings.menu': [{
       path: '/parametres/bons-cadeaux', label: 'Bons cadeaux', Icon: CardGiftcardOutlinedIcon, after: '/settings/emails',
       keywords: ['Bon cadeau', 'Liens permanents', 'Base des liens'],
