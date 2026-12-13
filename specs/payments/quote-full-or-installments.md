@@ -132,7 +132,7 @@ needed, chases each remaining installment by itself.
     l'acompte » link (`payment_links.type = 'installment-deposit'`) → convert + plan + installment 1 paid.
 18. The amount decides the choice; the suffix only confirms it. A credit with the devis number but another amount, or with the right amount and the guest's name but no
     number → **not** converted; a home row « Virement à rattacher à un devis » proposes it (one click
-    « Confirmer », which runs rule 16).
+    « Confirmer », which runs rule 16). The guest's name is matched as **whole words** (« Martin » never matches « MARTINEZ »).
 19. A certain match is not converted, and goes to the same home row with its reason, when: the dates are
     no longer free, the devis was refused or deleted. An **expired** devis whose dates are still free
     **is** converted (the guest paid what they were shown).
@@ -275,7 +275,7 @@ in the installment card header. Mobile: the card stacks; switches full width; PD
   `devis-payment-home-subjects.unit.test.js` (5), `property-limits-general-deposit.unit.test.js` (1), `quote-installment-plan-dates.unit.test.js` (rule 9).
 - Server unit, **review fixes**: `transferReference.tokens.unit.test.js` (4: compact devis number never matches, reservation number compact, separators, neighbouring digits),
   `reconciliation-devis-compact-number.unit.test.js` (2: `202612004 ECH2` neither proposes nor converts; separated and printed forms still do),
-  `reconciliation-devis-full-with-deposit.unit.test.js` (1: a full credit on a stay keeping an acompte links deposit + balance).
+  `reconciliation-devis-full-with-deposit.unit.test.js` (1: a full credit on a stay keeping an acompte links deposit + balance), `quote-transfer-name-match.unit.test.js` (2: whole-word name).
 - Client lot 2: `DevisConfirmedAlert.card.test.jsx` (2), `DevisTransferToLinkAlert.card.test.jsx` (4), `PropertyPaymentTab.general-deposit.test.jsx` (+1, new-logement form).
 - Client, **lot 1 (done, 18 tests)**: `SettingsDirectPaymentSection.test.jsx` (7), `PropertyPaymentTab.general-deposit.test.jsx` (3), `FinanceSection.general-deposit.test.jsx` (3), `InstallmentPlanCard.settlement.test.jsx` (5).
 - E2E: not added — the reconciliation, the entry point and the runner are covered end to end by the server suites above on the real schema; the cards by the client suites (a simulated bank credit needs the Qonto connection, absent from the E2E server).

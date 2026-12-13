@@ -34,11 +34,11 @@ const reasonText = (reason) => REASONS[reason] || REASONS['convert-failed'];
 
 const tokens = (text) => String(text == null ? '' : text).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 
-/** The guest's name, as the matcher reads it: every word of 3 letters or more of the last name appears in the credit's text. */
+/** The guest's name, as the matcher reads it: every word of 3 letters or more of the last name appears in the credit's text as a whole word (« Martin » is not in « MARTINEZ »). */
 function nameInTexts(lastName, texts) {
   const words = tokens(lastName).split(' ').filter((w) => w.length >= 3);
   const haystack = ` ${tokens((texts || []).join(' '))} `;
-  return words.length > 0 && words.every((w) => haystack.includes(` ${w} `) || haystack.includes(w));
+  return words.length > 0 && words.every((w) => haystack.includes(` ${w} `));
 }
 
 function candidatesOf(db) {
