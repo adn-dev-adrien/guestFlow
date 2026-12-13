@@ -98,6 +98,7 @@ async function pdfOf(devisId) {
   if (!full) return null;
   const { generateDevisPdf } = require('./devisPdf');
   const content = await generateDevisPdf(full, require('../models/settingsModel').read(), devisModel.recomputeQuote(devisId));
+  devisModel.recordOfferSnapshot(devisId);
   const english = String(full.pdfLanguage || 'fr').toLowerCase() === 'en';
   return { filename: `${english ? 'Quote' : 'Devis'}-${full.devisNumber}.pdf`, content, contentType: 'application/pdf' };
 }

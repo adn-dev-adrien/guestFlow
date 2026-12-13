@@ -10,7 +10,6 @@
  */
 
 const { ADDED_GUESTS_TAX_LABEL } = require('./platformPaidGuests');
-const { stayScheduleSettings } = require('./stayComposers');
 const propertyArticle = require('./propertyArticle');
 const { pendingFactsOf } = require('./propertyFacts');
 const { formatDateLong, formatTimeShort } = require('./dateFr');
@@ -26,7 +25,8 @@ const { resolveEmailIdentity } = require('./emailIdentity');
 const { isPlaceholderClient } = require('./placeholderClient');
 const { roundMoneyOrZero, roundMoneyOrZero: round2c } = require('./pricing/money');
 const { modeOf: publicPaymentModeOf } = require('./publicPaymentMode');
-const { canOfferInstallments: installmentsPossible } = require('./installmentPlan');
+const { buildPaymentOffer } = require('./quoteInstallmentOffer');
+const { installmentSuffix, buildReference } = require('./transferReference');
 const reservationHelpers = require('./reservationHelpers');
 
 function safeStr(v) {
@@ -126,6 +126,13 @@ function formatParty(reservation, lang) {
     .filter(([n]) => n > 0)
     .map(([n, one, many]) => `${n} ${n > 1 ? many : one}`)
     .join(', ');
+}
+
+// The number a payment reference carries (rule 14): a devis' own, a converted stay's devis number, else the reservation number.
+function referenceNumberOfRow(row) {
+  try {
+    return require('./stayTransferReference').referenceNumberOfStay(require('../database'), row);
+  } catch { return ''; }
 }
 
 function buildContext({ reservation, client, property, options = [], resources = [], customOptions = [], settings = {}, bedLinenProvidedByDefault = false, lang = 'fr', arrivalComplementDetail = null, stayFacts = null, sequence = null, termsVersion = null, pluginContext = null, installment = null, cancellationKept = 0, today = null }) {
@@ -444,11 +451,42 @@ function buildContext({ reservation, client, property, options = [], resources =
   const isQuote = r.kind === 'devis';
   const isSinglePayment = isQuote && publicPaymentModeOf(p.depositEnabled, Math.round(Number(r.depositAmount || 0) * 100)) === 'full';
   // Rule 20 of domain-privatization — a composed stay owes its plugin's schedule (a composer reads its own database: this builder has none to give).
-  const scheduled = stayScheduleSettings(null, r, p);
-  const canOfferInstallments = isQuote && !isSinglePayment && installmentsPossible(
-    { startDate: r.startDate, balanceDaysBefore: Number.isFinite(Number(scheduled.balanceDaysBefore)) ? Number(scheduled.balanceDaysBefore) : 30 },
-    { today: today || reservationHelpers.getTodayIsoDate() },
-  );
+  // specs/payments/quote-full-or-installments.md rules 12-14 — what a mail that asks for money says of the other way to pay, and what a devis offers.
+  // The bank details come from Établissement (absent without an IBAN); the reference is the one of THIS payment — the sender overrides it per send
+  // like `paymentAmount`; this default keeps the previews and the plain sends right.
+  const bankIban = safeStr(settings.companyIban).trim();
+  const bankTransfer = bankIban.length > 0;
+  const referenceNumber = referenceNumberOfRow(r);
+  const asksDeposit = Number(r.depositAmount || 0) > 0 && Number(r.depositPaid || 0) !== 1;
+  const defaultSuffix = installment ? installmentSuffix(installment.number)
+    : (asksDeposit ? 'ACOMPTE' : (Number(r.depositAmount || 0) > 0 ? 'SOLDE' : 'INTEGRAL'));
+  const offer = isQuote ? buildPaymentOffer({
+    enabled: Number(settings.quoteInstallmentsEnabled) === 1,
+    direct: true, // a devis is read as a direct sale (devis-single-payment rule 23)
+    open: !r.convertedReservationId && String(r.devisStatus || 'draft') !== 'converted',
+    startDate: r.startDate,
+    validUntil: r.validUntil,
+    today: today || reservationHelpers.getTodayIsoDate(),
+    totalAmount: roundMoneyOrZero(Number(r.depositAmount || 0) + Number(r.balanceAmount || 0)),
+    referenceNumber,
+  }) : null;
+  const offersInstallments = Boolean(offer && offer.installments);
+  const quoteOfferVars = {
+    quoteFullAmount: '', quoteFullDueDate: '', quoteFullReference: '',
+    quoteInstallment1Amount: '', quoteInstallment1DueDate: '', quoteInstallment1Reference: '',
+    quoteInstallment2Amount: '', quoteInstallment2DueDate: '', quoteInstallment2Reference: '',
+    quoteInstallment3Amount: '', quoteInstallment3DueDate: '', quoteInstallment3Reference: '',
+  };
+  if (offer) {
+    quoteOfferVars.quoteFullAmount = money(offer.full.amount);
+    quoteOfferVars.quoteFullDueDate = formatDateLong(offer.full.dueDate, L);
+    quoteOfferVars.quoteFullReference = safeStr(offer.full.reference);
+    (offer.installments || []).forEach((item) => {
+      quoteOfferVars[`quoteInstallment${item.number}Amount`] = money(item.amount);
+      quoteOfferVars[`quoteInstallment${item.number}DueDate`] = formatDateLong(item.dueDate, L);
+      quoteOfferVars[`quoteInstallment${item.number}Reference`] = safeStr(item.reference);
+    });
+  }
 
   return {
     vars: {
@@ -505,6 +543,15 @@ function buildContext({ reservation, client, property, options = [], resources =
       // specs/payments/payment-link-lifecycle.md rule 36 — the end of validity of that link, filled with it.
       paymentLinkValidUntil: '',
       paymentLinkAmount: '',
+      // The quote's two payment links (rule 12) — filled by the send, like `paymentLink`.
+      fullPaymentLink: '',
+      depositInstallmentLink: '',
+      // The bank-transfer block (rules 12-13): IBAN, BIC, account holder and the reference of this payment; empty without an IBAN.
+      bankIban,
+      bankBic: safeStr(settings.companyBic).trim(),
+      bankAccountName: safeStr(settings.companyBankName).trim(),
+      transferReference: bankTransfer && referenceNumber ? buildReference(referenceNumber, offersInstallments ? 'INTEGRAL' : defaultSuffix) : '',
+      ...quoteOfferVars,
       // specs/payments/deposit-blocks-the-dates.md rule 11 — what THIS request asks the guest to pay: the
       // acompte when there is one, the solde otherwise (a last-minute stay owes a single payment, tourist
       // tax included and arrival complement excluded — rule 18). The sender overrides it per-send with the
@@ -518,8 +565,9 @@ function buildContext({ reservation, client, property, options = [], resources =
       installmentDueDate:  installment ? formatDateLong(installment.dueDate, L) : '',
       installmentSchedule: installment ? installment.schedule.map((line) => {
         const state = line.paid ? (isEn ? 'paid' : 'réglée') : '';
-        const label = isEn ? 'Instalment' : 'Échéance';
-        return `${label} ${line.number} · ${formatDateLong(line.dueDate, L)} · ${money(line.amount)}${state ? ` · ${state}` : ''}`;
+        // Rule 8 — the first installment is the « Acompte » that holds the dates.
+        const label = line.number === 1 ? (isEn ? 'Deposit' : 'Acompte') : `${isEn ? 'Instalment' : 'Échéance'} ${line.number}`;
+        return `${label} · ${formatDateLong(line.dueDate, L)} · ${money(line.amount)}${state ? ` · ${state}` : ''}`;
       }).join('\n') : '',
       // Lists
       optionsList,
@@ -571,7 +619,11 @@ function buildContext({ reservation, client, property, options = [], resources =
       hasPaymentLink: false, // overridden per-send via extraContext when a payment link is attached
       hasPaymentLinkValidUntil: false, // with it, when the link's end is known (specs/payments/payment-link-lifecycle.md rule 59)
       isSinglePayment,
-      canOfferInstallments,
+      offersInstallments,
+      bankTransfer,
+      // The two link slots of the quote's choices — the send fills the link and turns the flag on (lot 2); empty-safe until then.
+      hasFullPaymentLink: false,
+      hasDepositInstallmentLink: false,
       // The quote e-mail's own flags (specs/emails/site-quote-email.md rules 4, 14): the send turns them on with the link.
       hasDepositLink: false,
       hasFullLink: false,

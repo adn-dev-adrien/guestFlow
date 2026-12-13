@@ -1,0 +1,91 @@
+/**
+ * The payment offer of a devis — one payment in full, or three installments (specs/payments/quote-full-or-installments.md rules 5-9, 14).
+ *
+ * Pure: no DB, no clock — `today` is injected, the amounts travel in euros and are split in cents. The devis model reads the facts and calls
+ * `buildPaymentOffer`; the PDF, the quote e-mail and the fiche only print what it answers.
+ *
+ *   anchor        `A = max(validUntil, today)`: the day the first payment is asked
+ *   room          `T = startDate − A`, the days left before the arrival
+ *   offered iff   the setting is on, the channel is direct, the devis is open, `T ≥ MIN_DAYS_TO_ARRIVAL` and each part is at least one euro
+ *   dates         `A`, `A + round(T/3)`, `A + round(2T/3)`
+ *   amounts       the pre-arrival amount split in three whole-euro parts, the last one absorbing the rest (`installmentPlan.splitEuros`)
+ */
+const { daysBetween } = require('./paymentSchedule');
+const { addDaysToIsoDate } = require('./devisHelpers');
+const { splitEuros } = require('./installmentPlan');
+const { buildReference, installmentSuffix } = require('./transferReference');
+const { roundMoney } = require('./pricing/money');
+
+const COUNT = 3;
+const MIN_DAYS_TO_ARRIVAL = 30;
+
+const day = (value) => String(value || '').slice(0, 10);
+
+/** Rule 5 — the day the first payment is asked: the validity date, never before today. */
+function anchorOf({ validUntil, today }) {
+  const until = day(validUntil);
+  const now = day(today);
+  if (!until) return now || null;
+  return now && now > until ? now : until;
+}
+
+/**
+ * Rules 5-7 — the three installments of a devis, or `null` when it does not offer them.
+ * @param {object} p
+ * @param {boolean} p.enabled        `app_settings.quoteInstallmentsEnabled`
+ * @param {boolean} p.direct         the devis is on a direct channel
+ * @param {boolean} p.open           not converted
+ * @param {string}  p.startDate      ISO arrival day
+ * @param {string}  p.validUntil     ISO validity day
+ * @param {string}  p.today          ISO day
+ * @param {number}  p.totalAmount    the pre-arrival amount, euros
+ * @param {string}  p.referenceNumber the number the transfer references carry ('' → no reference)
+ * @returns {null | { anchor: string, daysToArrival: number, installments: Array<{ number, label, amount, dueDate, suffix, reference }> }}
+ */
+function offerInstallments({ enabled, direct, open, startDate, validUntil, today, totalAmount, referenceNumber = '' }) {
+  if (!enabled || !direct || !open) return null;
+  const anchor = anchorOf({ validUntil, today });
+  const span = daysBetween(anchor, day(startDate));
+  if (anchor === null || span === null || span < MIN_DAYS_TO_ARRIVAL) return null;
+  const cents = Math.round(Number(totalAmount || 0) * 100);
+  const shares = splitEuros(cents, COUNT);
+  if (!shares) return null;
+  const offsets = [0, Math.round(span / COUNT), Math.round((2 * span) / COUNT)];
+  return {
+    anchor,
+    daysToArrival: span,
+    installments: shares.map((share, index) => {
+      const number = index + 1;
+      const suffix = installmentSuffix(number);
+      return {
+        number,
+        label: number === 1 ? 'Acompte' : `Échéance ${number}`,
+        amount: share / 100,
+        dueDate: addDaysToIsoDate(anchor, offsets[index]),
+        suffix,
+        reference: referenceNumber ? buildReference(referenceNumber, suffix) : null,
+      };
+    }),
+  };
+}
+
+/**
+ * Rule 4 + § 4.3 — the whole offer of a devis, as `GET /api/devis/:id` exposes it:
+ * `{ full: { amount, dueDate, reference }, installments: null | [...] }`. `full.dueDate` is the anchor (a devis owes its single payment
+ * on its validity date, never before today).
+ */
+function buildPaymentOffer(facts) {
+  const { totalAmount, validUntil, today, referenceNumber = '' } = facts;
+  const anchor = anchorOf({ validUntil, today });
+  const offer = offerInstallments(facts);
+  return {
+    full: {
+      amount: roundMoney(Number(totalAmount || 0)),
+      dueDate: anchor,
+      reference: referenceNumber ? buildReference(referenceNumber, 'INTEGRAL') : null,
+    },
+    installments: offer ? offer.installments : null,
+  };
+}
+
+module.exports = { COUNT, MIN_DAYS_TO_ARRIVAL, anchorOf, offerInstallments, buildPaymentOffer };

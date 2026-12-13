@@ -14,7 +14,9 @@
 const db = require('../database');
 const { withComposedPropertyLabel, composes } = require('../utils/stayComposers');
 const vatRegimeModel = require('./vatRegimeModel');
-const { isGeneralDepositOff } = require('../utils/directPaymentPolicy');
+const { isGeneralDepositOff, areQuoteInstallmentsEnabled } = require('../utils/directPaymentPolicy');
+const { buildPaymentOffer } = require('../utils/quoteInstallmentOffer');
+const { referenceNumberOf } = require('../utils/transferReference');
 const { calculateReservationQuote } = require('../utils/pricing');
 const { stayDatesRefusal, entryDateMessage, stayItemDatesRefusal } = require('../utils/stayDates');
 const { lineInputRefusal } = require('../utils/lineInputBounds');
@@ -340,6 +342,31 @@ function createModel(database) {
   }
 
   // ---- enrich (full devis with lines, client, property, schedule) ----
+  // specs/payments/quote-full-or-installments.md §4.3 — what the guest is offered to pay: the whole amount, or three installments. The facts
+  // are read here (setting, channel, state, schedule); the rules are `quoteInstallmentOffer`'s.
+  function paymentOfferOf(row, schedule, validUntil, today) {
+    return buildPaymentOffer({
+      enabled: areQuoteInstallmentsEnabled(database),
+      direct: isDirectChannel(devisChannelOf(row.platform)),
+      open: !row.convertedReservationId && (row.devisStatus || 'draft') !== 'converted',
+      startDate: row.startDate,
+      validUntil,
+      today,
+      totalAmount: roundMoney(Number(schedule.depositAmount || 0) + Number(schedule.balanceAmount || 0)),
+      referenceNumber: referenceNumberOf({ devisNumber: row.devisNumber }),
+    });
+  }
+
+  // Rule 8 of the spec (« devis re-priced ») — the offer last printed or sent is kept as the guest holds it: the conversion on a payment
+  // reads the dates and amounts « as printed », and a re-priced devis is told apart from the quote the guest paid for.
+  function recordOfferSnapshot(id) {
+    const devis = findById(id);
+    if (!devis) return null;
+    const snapshot = { ...devis.paymentOffer, total: roundMoney(Number(devis.depositAmount || 0) + Number(devis.balanceAmount || 0)), printedAt: new Date().toISOString() };
+    database.prepare("UPDATE reservations SET quoteOfferSnapshot = ? WHERE id = ? AND kind = 'devis'").run(JSON.stringify(snapshot), Number(id));
+    return snapshot;
+  }
+
   function enrichDevis(row) {
     if (!row) return null;
     // `titleEn` lets the PDF renderer swap to the English option name when the devis carries
@@ -398,6 +425,7 @@ function createModel(database) {
       pricingLocked: !expired,
       vatRegime: vatRegimeModel.forRow(database, row),
       ...schedule,
+      paymentOffer: paymentOfferOf(row, schedule, resolvedValidUntil, today),
       options: [...options, ...customOptions],
       resources,
       nights,
@@ -1843,6 +1871,7 @@ function createModel(database) {
     markOperatorSeen,
     purgePublicRequest,
     findById,
+    recordOfferSnapshot,
     storedVersion,
     recomputeQuote,
     getHistory,

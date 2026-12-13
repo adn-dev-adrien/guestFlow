@@ -17,7 +17,6 @@
  */
 
 const plan = require('../utils/installmentPlan');
-const { stayScheduleSettings } = require('../utils/stayComposers');
 const { isDirectChannel } = require('../utils/platformNameFormat');
 const { syncAfterTotalChange } = require('../utils/installmentSync');
 const { recordInstallmentPayment } = require('../utils/installmentPayment');
@@ -26,6 +25,7 @@ const { addDaysToIsoDate } = require('../utils/devisHelpers');
 const { unsettledWithdrawnRefusal } = require('../utils/withdrawnPayments');
 const overrideGuard = require('../utils/installmentOverrideGuard');
 const staySeams = require('../utils/staySeams');
+const { referenceNumberOfStay } = require('../utils/stayTransferReference');
 
 const MANUAL_METHODS = ['transfer', 'cash', 'cheque', 'card', 'other'];
 const BUCKET_LINK_TYPES = ['deposit', 'balance', 'full'];
@@ -53,13 +53,7 @@ function buildController({
 }) {
   const stay = (reservationId) => database.prepare('SELECT * FROM reservations WHERE id = ?').get(Number(reservationId));
 
-  const balanceDaysOf = (row) => {
-    // Rule 20 of domain-privatization — a composed stay owes its plugin's schedule, not its lead property's.
-    const property = stayScheduleSettings(database, row, database.prepare('SELECT balanceDaysBefore FROM properties WHERE id = ?').get(Number(row.propertyId)));
-    return property && property.balanceDaysBefore != null ? Number(property.balanceDaysBefore) : 30;
-  };
-
-  const contextOf = (row) => ({ today: todayOf(), startDate: row.startDate, balanceDaysBefore: balanceDaysOf(row) });
+  const contextOf = (row) => ({ today: todayOf(), startDate: row.startDate });
 
   // Rule 60 — the acompte collected beside a plan is fine; a collected solde (or a full payment, which collects both) leaves
   // nothing to split.
@@ -145,6 +139,7 @@ function buildController({
       canRequest: providerReady(),
       deposit: depositOf(row),
       restCollected: collectedRestCents(row, rows) > 0,
+      referenceNumber: referenceNumberOfStay(database, row),
     });
   }
 

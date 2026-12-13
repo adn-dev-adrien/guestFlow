@@ -2170,6 +2170,22 @@ db.prepare(`
   }
 }
 
+// specs/payments/quote-full-or-installments.md rules 12-13 — the money templates gain the bank-transfer block, the site quote its two choices; only
+// a stored body still equal to the previous shipped copy is rewritten (the seed is insert-only).
+{
+  const migrationName = 'quote_transfer_blocks_v1';
+  const ran = db.prepare('SELECT 1 FROM migrations WHERE name = ?').get(migrationName);
+  if (!ran) {
+    const { runTransferBlocksMigration } = require('./utils/migrateTransferBlocks');
+    const tx = db.transaction(() => {
+      const { action, updated } = runTransferBlocksMigration(db);
+      db.prepare('INSERT INTO migrations (name) VALUES (?)').run(migrationName);
+      console.log(`[migration:quote-transfer-blocks] ${action} (${updated.join(', ') || 'none'})`);
+    });
+    tx();
+  }
+}
+
 // Content migration (specs/reservations/reservation-number-and-search.md §4): the J-7 and J-2 reminders now recall
 // the reservation number in the stay recap. The seed is insert-only and the J-2 force-overwrite already
 // ran (guarded), so reach already-seeded rows with a targeted, idempotent REPLACE — insert the gated
