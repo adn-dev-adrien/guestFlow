@@ -53,7 +53,7 @@ function enrichStayComponent(database, id, type, components) {
 // The stored columns a link of each type charges. A full payment is the acompte plus the solde — what
 // its payment marks paid (specs/payments/deposit-blocks-the-dates.md rule 18).
 const LINK_TYPES   = { deposit: ['depositAmount'], balance: ['balanceAmount'], full: ['depositAmount', 'balanceAmount'] };
-const LINK_TITLES  = { deposit: 'Acompte séjour', balance: 'Solde séjour', full: 'Paiement séjour', installment: 'Échéance séjour', complement: 'Prestations du séjour' };
+const LINK_TITLES  = { deposit: 'Acompte séjour', balance: 'Solde séjour', full: 'Paiement séjour', installment: 'Échéance séjour', 'installment-deposit': 'Acompte séjour (en 3 fois)', complement: 'Prestations du séjour' };
 // Template per request type. Deposit (use case 1), balance (online-deposit solde,
 // specs/site/public-online-deposit.md) and full (a last-minute stay owes one payment,
 // specs/payments/deposit-blocks-the-dates.md rule 11).
@@ -574,6 +574,70 @@ async function mintInstallmentLink(deps, id, installmentId) {
   return { id: row.id, type: 'installment', amountCents, url: link.url, status: link.status, providerLinkId: link.id, expiresAt: row.expiresAt, reused: false };
 }
 
+// specs/payments/quote-full-or-installments.md rule 17 — the « Payer l'acompte » link of a devis: type `installment-deposit`, charging installment 1 of its
+// offer (`deps.installmentDepositOf(id) → { amountCents }`, VAT basket from `deps.resolveInstallmentDepositItems(id)`). Reused while it has 24 hours left
+// and still bills the offer; a devis that no longer offers the installments gets none. The stay lock is the devis's own, shared with `full`.
+function ensureInstallmentDepositLink(deps, id) {
+  return withLinkLock(stayLockKey(deps.database, id), () => mintInstallmentDepositLink(deps, id));
+}
+
+async function mintInstallmentDepositLink(deps, id) {
+  const { database, paymentLinksModel, provider } = deps;
+  const deactivateLinks = deps.deactivateLinks
+    || ((links) => require('./paymentLinkDeactivation').deactivateAbandonedLinks(links, { paymentLinksModel, providerFor: () => provider }));
+  const r = database.prepare('SELECT id, kind, convertedReservationId FROM reservations WHERE id = ?').get(Number(id));
+  if (!r || r.kind !== 'devis') throw { httpStatus: 404, error: 'RESERVATION_NOT_FOUND', message: 'Devis introuvable.' };
+  if (r.convertedReservationId) throw { httpStatus: 409, error: 'ALREADY_PAID', message: 'Ce devis est devenu une réservation : aucun lien à créer.' };
+  const refusal = platformStayRefusal(database, id) || closedDatesRefusal(database, id) || datesTakenRefusal(database, id);
+  if (refusal) throw refusal;
+  assertNoUnsettledPayment(database, id);
+  const offer = deps.installmentDepositOf(Number(id));
+  if (!offer || !(offer.amountCents > 0)) throw { httpStatus: 409, error: 'NO_INSTALLMENT_OFFER', message: 'Ce devis ne propose pas le paiement en 3 fois.' };
+  const amountCents = Number(offer.amountCents);
+
+  const now = mintClock(deps);
+  const existing = paymentLinksModel.findOpenForStay(id, 'installment-deposit');
+  if (existing && existing.url) {
+    const sameAmount = Number(existing.amountCents) === amountCents;
+    const validity = validityOf(existing, now);
+    const arrived = lapsesAtArrival(database, existing, now);
+    if (sameAmount && validity.reusable && !arrived) {
+      return { id: existing.id, type: 'installment-deposit', amountCents, url: existing.url, status: existing.status, providerLinkId: existing.providerLinkId, expiresAt: validity.expiresAt, reused: true };
+    }
+    await retireOrBook(deps, existing, { paymentLinksModel, provider, deactivate: deactivateLinks, now, ...lapseReason(sameAmount, arrived) });
+  } else {
+    await bookOwedLapsedPayment(deps, "reservationId = ? AND type = 'installment-deposit'", [Number(id)]);
+    assertNoUnsettledPayment(database, id);
+  }
+
+  const title = LINK_TITLES['installment-deposit'];
+  const linkArgs = { title, amountCents };
+  let built = null;
+  if (typeof deps.resolveInstallmentDepositItems === 'function') {
+    try { built = deps.resolveInstallmentDepositItems(Number(id)); } catch { built = null; }
+  }
+  if (built && Array.isArray(built.components)) {
+    enrichStayComponent(database, id, 'installment-deposit', built.components);
+    const { items, expectedTotalCents } = buildVatItems(built);
+    if (expectedTotalCents === amountCents && items.length) {
+      linkArgs.items = items;
+      linkArgs.expectedTotalCents = expectedTotalCents;
+    }
+  }
+  if (!linkArgs.items) {
+    const single = [{ title }];
+    enrichStayComponent(database, id, 'installment-deposit', single);
+    linkArgs.title = single[0].title;
+  }
+  if (deps.redirectUrl) linkArgs.redirectUrl = deps.redirectUrl;
+  const link = await provider.createLink(linkArgs, { origin: deps.origin || 'manual-link' });
+  const row = await storeUnlessNightsLost(deps, id, {
+    reservationId: Number(id), type: 'installment-deposit', amountCents,
+    provider: provider.id, providerLinkId: link.id, url: link.url, status: link.status, ...validityStamps(mintClock(deps)),
+  }, deactivateLinks);
+  return { id: row.id, type: 'installment-deposit', amountCents, url: link.url, status: link.status, providerLinkId: link.id, expiresAt: row.expiresAt, reused: false };
+}
+
 // Create/reuse the installment's link AND email the `installment_request` template with it (rule 20: the
 // click on the fiche is the validation). `sendTemplate` also receives the installment and its occurrence key.
 async function sendInstallmentRequest(deps, id, installmentId) {
@@ -655,7 +719,7 @@ async function sendPaymentRequest(deps, id, requestedType) {
 }
 
 module.exports = {
-  ensurePaymentLink, ensureSaleLink, withStayLinkLock, sendPaymentRequest, ensureInstallmentLink, sendInstallmentRequest, resolveRequestType, LINK_TYPES, LINK_TITLES, REQUEST_TEMPLATES,
+  ensurePaymentLink, ensureSaleLink, withStayLinkLock, sendPaymentRequest, ensureInstallmentLink, ensureInstallmentDepositLink, sendInstallmentRequest, resolveRequestType, LINK_TYPES, LINK_TITLES, REQUEST_TEMPLATES,
   BASKET_LINK_MINUTES,
   __test: { storeUnlessNightsLost },
 };

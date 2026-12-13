@@ -477,7 +477,15 @@ function buildController({
     return installmentsModel.listLate({ cutoff: addDaysToIsoDate(today, -plan.LATE_AFTER_DAYS), today });
   }
 
-  return { eligibilityOf, planFor, put, remove, markPaid, syncAfterSave, planClaimOf, platformChangeRefusal, retireChangedLinks, lateInstallments };
+  // specs/payments/quote-full-or-installments.md rules 16-17 — the plan a guest chose by paying the Acompte of a devis: the dates and amounts
+  // are the ones PRINTED on the devis, not today's defaults. The stay is brand new (no money, no link of its own): the guards of a
+  // creation from the fiche have nothing to judge.
+  function createFromSchedule(reservationId, rows, targetCents) {
+    installmentsModel.replacePlan(reservationId, rows, targetCents);
+    restampBuckets(reservationId);
+  }
+
+  return { eligibilityOf, planFor, put, remove, markPaid, syncAfterSave, planClaimOf, platformChangeRefusal, retireChangedLinks, lateInstallments, createFromSchedule };
 }
 
 // The controller bound to the application's database, built on first use so that requiring this module
@@ -518,4 +526,5 @@ module.exports = {
   platformChangeRefusal: delegate('platformChangeRefusal'),
   retireChangedLinks: delegate('retireChangedLinks'),
   lateInstallments: delegate('lateInstallments'),
+  createFromSchedule: delegate('createFromSchedule'),
 };

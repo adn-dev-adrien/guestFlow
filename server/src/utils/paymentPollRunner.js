@@ -95,6 +95,10 @@ function applyPaidEffect({ database, devisModel, link, checkConflict, paidDate =
     return { effect: 'installment-marked' };
   }
 
+  // specs/payments/quote-full-or-installments.md rule 17 — the « Payer l'acompte » link of a devis: the guest chose the three installments.
+  // The entry point converts the devis, creates the plan as printed and marks installment 1 paid.
+  if (link.type === 'installment-deposit') return applyInstallmentDepositEffect({ database, link, row, convertedRow, checkConflict, paidDate });
+
   const isDeposit = link.type === 'deposit';
   const isFull = link.type === 'full';
 
@@ -107,6 +111,11 @@ function applyPaidEffect({ database, devisModel, link, checkConflict, paidDate =
       if (conv && conv.error) return { effect: 'convert-failed', error: conv.error };
       reservationId = conv.data.reservationId;
       effect = 'converted';
+      try {
+        require('./devisPaymentConfirmation').recordConfirmedByLink(database, {
+          devisId: link.reservationId, reservationId, linkType: link.type, amountCents: Number(link.amountCents),
+        });
+      } catch { /* the home row is a courtesy: the conversion stands */ }
     }
     if (effect === 'already-converted') {
       const second = secondPaidLink(database, link, reservationId, isFull);
@@ -178,6 +187,28 @@ function applyPaidEffect({ database, devisModel, link, checkConflict, paidDate =
     return { effect: 'balance-marked' };
   }
   return { effect: 'noop' };
+}
+
+// Rule 17 — a paid `installment-deposit` link. On a devis: converted by the one entry point (the money is in, so a clash is flagged, never refused).
+// On a stay whose plan still waits for its Acompte: that installment is marked. Anything else is money without a row to land on.
+function applyInstallmentDepositEffect({ database, link, row, convertedRow, checkConflict, paidDate }) {
+  const { confirmDevisPayment } = require('./devisPaymentConfirmation');
+  if (row.kind === 'devis' && !row.convertedReservationId) {
+    const done = confirmDevisPayment(database, {
+      devisId: row.id, choice: 'installments', paidDate, method: 'link', source: 'link', allowConflict: true, announce: false, emitCreated: false, paidAmountCents: Number(link.amountCents),
+    });
+    if (!done.ok) return { effect: 'convert-failed', error: done.message || done.reason };
+    const conflict = flagConflictIfAny({ database, checkConflict, reservationId: done.reservationId });
+    return { effect: 'converted', reservationId: done.reservationId, conflict, closed: closedNightsOf(database, done.reservationId) };
+  }
+  const stay = convertedRow || row;
+  const first = stay && stay.kind === 'reservation' ? require('../models/installmentsModel').listFor(stay.id)[0] : null;
+  if (!first || Number(first.paid) === 1) return { effect: 'installment-unallocated', reservationId: stay ? stay.id : null };
+  const { recordInstallmentPayment } = require('./installmentPayment');
+  const booked = recordInstallmentPayment({ db: database, emit: require('../plugins/sdk/eventBus').emit }, {
+    installmentId: first.id, paidDate, method: 'link', amountCents: Number(link.amountCents),
+  });
+  return booked.flipped ? { effect: 'already-converted', reservationId: stay.id, conflict: false } : { effect: 'installment-unallocated', reservationId: stay.id };
 }
 
 // What the prepaid money held for the link's quote takes off the link's own amount (`publicPaymentController.pay` minted it so).
@@ -421,7 +452,7 @@ const orphanAlert = (pay, paidAt) => ({ orphan: true, paidAt: paidAt || (pay && 
 
 // A paid link confirms the stay (→ confirmation email) for the deposit (use case 1) and full-payment
 // (use case 2) flows; a balance payment is a later top-up, not the initial confirmation.
-const CONFIRMING_TYPES = new Set(['deposit', 'full']);
+const CONFIRMING_TYPES = new Set(['deposit', 'full', 'installment-deposit']);
 // The effects of an ordinary online payment: the bucket was ticked, nothing else needs the operator.
 // specs/sas/arrival-sas-rework.md rule 36 — a guest's « Régler ma note » payment is announced too.
 const ANNOUNCED_EFFECTS = new Set(['converted', 'already-converted', 'deposit-marked', 'balance-marked', 'installment-marked', 'guest-note-paid']);

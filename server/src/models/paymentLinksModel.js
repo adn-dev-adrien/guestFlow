@@ -58,7 +58,7 @@
 
 const { LINK_REASONS: { VALIDITY } } = require('../constants/paymentLinks');
 
-const VALID_TYPES = new Set(['deposit', 'balance', 'full', 'complement', 'installment']);
+const VALID_TYPES = new Set(['deposit', 'balance', 'full', 'complement', 'installment', 'installment-deposit']);
 const VALID_STATUSES = new Set(['open', 'paid', 'expired', 'cancelled']);
 
 const MINUTE_MS = 60 * 1000;
@@ -222,6 +222,8 @@ function buildModel(database) {
            (l.type = 'deposit' AND COALESCE(c.depositPaid, r.depositPaid, 0) = 1)
            OR (l.type IN ('balance', 'full') AND COALESCE(c.balancePaid, r.balancePaid, 0) = 1)
            OR (l.type = 'full' AND COALESCE(c.depositPaid, r.depositPaid, 0) = 1 AND COALESCE(c.depositAmount, r.depositAmount, 0) > 0)
+           OR (l.type = 'installment-deposit' AND (COALESCE(c.installmentsTarget, r.installmentsTarget, 0) > 0 OR COALESCE(c.balancePaid, r.balancePaid, 0) = 1 OR COALESCE(c.depositPaid, r.depositPaid, 0) = 1))
+           OR (l.type IN ('deposit', 'balance', 'full') AND c.id IS NOT NULL AND COALESCE(c.installmentsTarget, 0) > 0)
            OR (l.type = 'complement' AND COALESCE(c.complementPaid, r.complementPaid, 0) = 1${HAS_BASKET ? ' AND l.basketJson IS NULL' : ''})
            OR (l.type = 'installment' AND EXISTS (
              SELECT 1 FROM reservation_installments i WHERE i.id = l.installmentId AND i.paid = 1

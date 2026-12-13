@@ -1,0 +1,189 @@
+/**
+ * The one entry point of « a guest paid a devis » (specs/payments/quote-full-or-installments.md rules 16-20): the reconciliation of a bank credit and
+ * the poll of a paid link both end here, so a devis becomes a reservation the same way whichever road the money took.
+ *
+ *   confirmDevisPayment(db, { devisId, choice, amountCents?, paidDate?, method?, source, markPaid?, allowConflict?, announce? }, deps?)
+ *     → { ok: true, reservationId, choice, installmentId?, announced }  |  { ok: false, reason, message? }
+ *
+ * `choice` is `'full'` (the paiement intégral) or `'installments'` (the Acompte: the three-installment plan of the devis, dates and amounts as PRINTED —
+ * `reservations.quoteOfferSnapshot` — then installment 1 paid). `amountCents`, when given, must equal to the cent what that choice asks: the amount
+ * decides, never the suffix (rule 18). A refusal converts nothing (rule 19): `deleted`, `refused`, `converted`, `amount`, `no-offer`, `dates-taken`,
+ * `convert-failed`. An expired devis whose dates are still free IS converted.
+ *
+ * `markPaid: false` is the reconciliation's: the money is written by its own fiche writer (flag, date, « Défaire »), the entry point converts and builds the plan only.
+ * `paidAmountCents` is the money a paid link really charged when it differs from the printed Acompte (the installment then takes it, pinned).
+ * `allowConflict` is the paid link's: the money is in, the stay is made anyway and the caller flags the clash (it announces and emits `reservation.created`
+ * itself: `announce: false`, `emitCreated: false`).
+ */
+
+const DEVIS_REFUSED = new Set(['refused', 'declined', 'rejected', 'cancelled']);
+const INSTALLMENT_COUNT = 3;
+
+const parse = (raw) => { try { return raw ? JSON.parse(raw) : null; } catch { return null; } };
+const cents = (euros) => Math.round(Number(euros || 0) * 100);
+const refuse = (reason, extra = {}) => ({ ok: false, reason, ...extra });
+
+/** What the guest was shown: the snapshot of the offer last printed or sent, else the live offer of the devis. */
+function offerOf(db, row) {
+  const snapshot = parse(row.quoteOfferSnapshot);
+  if (snapshot && snapshot.full) return { ...snapshot, fromSnapshot: true };
+  const live = require('../models/devisModel').findById(row.id);
+  if (!live || !live.paymentOffer) return null;
+  return { ...live.paymentOffer, total: live.paymentOffer.full.amount, fromSnapshot: false };
+}
+
+/** The cents a choice asks, from an offer: `{ full: cents, installments: [cents, cents, cents] | null }`. */
+function amountsOf(offer) {
+  if (!offer) return null;
+  return {
+    full: cents(offer.total != null ? offer.total : offer.full.amount),
+    installments: Array.isArray(offer.installments) && offer.installments.length === INSTALLMENT_COUNT ? offer.installments.map((i) => cents(i.amount)) : null,
+  };
+}
+
+/** Is that devis, as it stands now, still the one the guest was shown? A devis re-priced after sending is not certain (edge case of the spec). */
+function offerStillHolds(db, row, offer) {
+  if (!offer || !offer.fromSnapshot) return true;
+  const live = require('../models/devisModel').findById(row.id);
+  if (!live) return false;
+  const total = cents(Number(live.depositAmount || 0) + Number(live.balanceAmount || 0));
+  return total === cents(offer.total);
+}
+
+/** The rules 16-19 judgement alone — nothing converted: what a credit of `amountCents` naming this devis would confirm. */
+function judge(db, devisId, { amountCents = null, choice = null, allowRefused = false } = {}) {
+  const row = db.prepare('SELECT * FROM reservations WHERE id = ?').get(Number(devisId));
+  if (!row || row.kind !== 'devis') return refuse('deleted');
+  if (row.convertedReservationId || row.devisStatus === 'converted') return refuse('converted', { reservationId: row.convertedReservationId || null });
+  const offer = offerOf(db, row);
+  const amounts = amountsOf(offer);
+  if (!amounts) return refuse('no-offer', { row });
+  let chosen = choice;
+  if (amountCents != null) {
+    if (Number(amountCents) === amounts.full) chosen = 'full';
+    else if (amounts.installments && Number(amountCents) === amounts.installments[0]) chosen = 'installments';
+    else return refuse('amount', { row, amounts });
+    if (choice && choice !== chosen) return refuse('amount', { row, amounts });
+  }
+  if (!chosen || (chosen === 'installments' && !amounts.installments)) return refuse(chosen ? 'no-offer' : 'amount', { row, amounts });
+  // Rule 19 — a devis refused after sending is not converted, however sure the credit is.
+  if (!allowRefused && DEVIS_REFUSED.has(String(row.devisStatus || ''))) return refuse('refused', { row, amounts, choice: chosen });
+  if (amountCents != null && !offerStillHolds(db, row, offer)) return refuse('repriced', { row, amounts, choice: chosen });
+  return { ok: true, row, offer, amounts, choice: chosen };
+}
+
+const defaultDeps = (db) => {
+  const appDb = require('../database');
+  const onApp = !db || db === appDb;
+  return {
+    emit: require('../plugins/sdk/eventBus').emit,
+    notifyOperator: onApp ? (notice) => require('./notificationService').notifyOperator(notice) : null,
+    sendConfirmation: onApp ? (reservationId) => require('./paymentEffectDeps').buildPaymentEffectDeps().sendConfirmation(reservationId) : null,
+  };
+};
+
+function clientNameOf(db, stayId) {
+  const row = db.prepare('SELECT c.firstName, c.lastName FROM reservations r LEFT JOIN clients c ON c.id = r.clientId WHERE r.id = ?').get(Number(stayId)) || {};
+  return [row.firstName, row.lastName].filter(Boolean).join(' ').trim();
+}
+
+/** Rule 20 — the words of the operator's push and e-mail, and of the home row. Pure. */
+function confirmedWords({ devisNumber, clientName, choice }) {
+  const how = choice === 'installments' ? 'confirmé par l’acompte (3 fois)' : 'confirmé par le paiement intégral';
+  const who = clientName ? ` — ${clientName}` : '';
+  const sentence = `Devis ${devisNumber || ''}${who} — ${how}`.replace(/\s+/g, ' ').trim();
+  return { sentence, how };
+}
+
+function operatorNotice({ devisNumber, clientName, choice, reservationId, amountCents }) {
+  const { sentence } = confirmedWords({ devisNumber, clientName, choice });
+  const { emailAmount } = require('./emailMoney');
+  const amount = emailAmount(Number(amountCents || 0) / 100);
+  return {
+    channel: 'stay-payments',
+    title: choice === 'installments' ? `Acompte reçu · ${amount}` : `Paiement total reçu · ${amount}`,
+    body: sentence,
+    url: `/reservations/${Number(reservationId)}`,
+    subject: `${sentence} : ${amount}`,
+    lines: [sentence, '', `Montant : ${amount}`],
+  };
+}
+
+function confirmDevisPayment(db, opts, deps = null) {
+  const {
+    devisId, choice = null, amountCents = null, paidDate = null, method = 'transfer', source = 'transfer', markPaid = true, allowConflict = false, announce = true,
+    paidAmountCents = null, emitCreated = true,
+  } = opts;
+  const judged = judge(db, devisId, { amountCents, choice, allowRefused: source === 'link' });
+  if (!judged.ok) return judged;
+  const { row, amounts, offer } = judged;
+  const wiring = deps || defaultDeps(db);
+
+  const conversion = require('../models/devisModel').convertToReservation(devisId, { allowConflict });
+  if (conversion.error) {
+    const taken = conversion.code === 'DATES_UNAVAILABLE' || conversion.code === 'DATES_HELD' || Number(conversion.status) === 409;
+    return refuse(taken ? 'dates-taken' : 'convert-failed', { message: conversion.error, row });
+  }
+  const reservationId = Number(conversion.data.reservationId);
+  const paidCents = judged.choice === 'installments' ? amounts.installments[0] : amounts.full;
+  const out = {
+    ok: true, devisId: Number(devisId), reservationId, choice: judged.choice, source, amountCents: paidCents, devisNumber: row.devisNumber || '', clientName: clientNameOf(db, reservationId),
+  };
+
+  if (judged.choice === 'installments') {
+    const rows = offer.installments.map((i, index) => ({ number: Number(i.number || index + 1), dueDate: String(i.dueDate).slice(0, 10), amountCents: amounts.installments[index] }));
+    require('../controllers/installmentsController').createFromSchedule(reservationId, rows, amounts.installments.reduce((sum, c) => sum + c, 0));
+    out.ledgerKey = 'installment-1';
+  } else {
+    out.ledgerKey = 'balance';
+  }
+  if (markPaid) recordPaid(db, out, { paidDate, method, paidAmountCents }, wiring);
+  // The links of the devis that can no longer be paid (the other choice's, the acompte's) leave now, not at the next poll.
+  try { require('../models/paymentLinksModel').retireSettled(); } catch { /* the poll retires them */ }
+  if (emitCreated && wiring.emit) wiring.emit('reservation.created', { reservationId });
+
+  require('../models/devisPaymentEventsModel').buildModel(db).recordConfirmed({
+    devisId, reservationId, choice: judged.choice, amountCents: paidCents, detail: { devisNumber: out.devisNumber, clientName: out.clientName, source },
+  });
+  out.announced = announce ? announceConfirmation(wiring, out) : Promise.resolve();
+  return out;
+}
+
+/** The money of a converted devis, recorded once: the paiement intégral, or installment 1 of the plan. The reconciliation does it through its own writer instead (`markPaid: false`). */
+function recordPaid(db, out, { paidDate = null, method = 'transfer', paidAmountCents = null } = {}, wiring = null) {
+  const day = paidDate || require('./localDate').todayIso();
+  const emit = (wiring || defaultDeps(db)).emit;
+  if (out.choice === 'installments') {
+    const first = require('../models/installmentsModel').listFor(out.reservationId)[0];
+    if (first) require('./installmentPayment').recordInstallmentPayment({ db, emit }, { installmentId: first.id, paidDate: day, method, amountCents: paidAmountCents });
+    return;
+  }
+  const stay = db.prepare('SELECT depositAmount FROM reservations WHERE id = ?').get(out.reservationId) || {};
+  const { recordStayPayment, depsFor } = require('./stayPaymentRecorder');
+  recordStayPayment(depsFor(db), { reservationId: out.reservationId, bucket: Number(stay.depositAmount || 0) > 0 ? 'full' : 'balance', paidDate: day, keepPaymentOnCaptureFailure: true });
+}
+
+/** Rule 20 — one push and one e-mail on `stay-payments`; the guest's confirmation follows `reservation_confirmation`'s send mode. Best effort, never throws. */
+async function announceConfirmation(wiring, { devisNumber, reservationId, clientName, choice, amountCents }) {
+  if (wiring.notifyOperator) {
+    try {
+      await wiring.notifyOperator(operatorNotice({ devisNumber, clientName, choice, reservationId, amountCents }));
+    } catch (err) { console.warn('[devis-payment] operator notice failed:', (err && err.message) || err); } // eslint-disable-line no-console
+  }
+  if (wiring.sendConfirmation) {
+    try { await wiring.sendConfirmation(reservationId); } catch (err) { console.warn('[devis-payment] confirmation failed:', (err && err.message) || err); } // eslint-disable-line no-console
+  }
+}
+
+/** The paid-link road: a conversion by a deposit / full link records its home row too (rule 20); the link path keeps its own notice and confirmation. */
+function recordConfirmedByLink(db, { devisId, reservationId, linkType, amountCents }) {
+  const row = db.prepare('SELECT devisNumber FROM reservations WHERE id = ?').get(Number(devisId)) || {};
+  require('../models/devisPaymentEventsModel').buildModel(db).recordConfirmed({
+    devisId, reservationId, choice: linkType === 'installment-deposit' ? 'installments' : 'full', amountCents,
+    detail: { devisNumber: row.devisNumber || '', clientName: clientNameOf(db, reservationId), source: 'link', linkType },
+  });
+}
+
+module.exports = {
+  confirmDevisPayment, recordPaid, judge, offerOf, amountsOf, confirmedWords, operatorNotice, recordConfirmedByLink, announceConfirmation, defaultDeps, DEVIS_REFUSED,
+};

@@ -137,4 +137,18 @@ function ensureLink({ row, plan, provider, redirectUrl }) {
   }, id, linkType);
 }
 
-module.exports = { returnUrlFor, payRefusal, planFor, amountCentsFor, retireOtherPublicLink, isPublicLink, mismatchedPublicLinks, ensureLink };
+// specs/payments/quote-full-or-installments.md rule 17 — the « Payer l'acompte » link of the quote mail (installment 1 of the offer), reused while it has 24 h left.
+function ensureInstallmentDepositLink({ row, provider, redirectUrl }) {
+  const quoteDeposit = require('./quoteInstallmentDeposit');
+  return require('./paymentRequestService').ensureInstallmentDepositLink({
+    database: db,
+    paymentLinksModel,
+    installmentDepositOf: (id) => quoteDeposit.installmentDepositOf(db, id),
+    resolveInstallmentDepositItems: (id) => quoteDeposit.installmentDepositComponents(db, id),
+    provider,
+    redirectUrl: redirectUrl || undefined,
+    origin: 'public-payment',
+  }, Number(row.id));
+}
+
+module.exports = { returnUrlFor, payRefusal, planFor, amountCentsFor, retireOtherPublicLink, isPublicLink, mismatchedPublicLinks, ensureLink, ensureInstallmentDepositLink };

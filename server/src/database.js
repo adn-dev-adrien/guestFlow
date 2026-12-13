@@ -1886,6 +1886,9 @@ require('./utils/paymentLinksProviderMigration').migratePaymentLinksToProviders(
 // installmentId, the manual queue's occurrence key, the stay's installment aggregates.
 require('./utils/installmentsMigration').migrateInstallmentsSchema(db);
 
+// specs/payments/quote-full-or-installments.md § 5 (lot 2): the `installment-deposit` link type and the home's devis payment events.
+require('./utils/devisPaymentsMigration').runDevisPaymentsMigration(db);
+
 // One payment, several methods (specs/payments/mixed-method-payments.md §5): settlements, their tender lines, and
 // the stay's four split aggregates.
 require('./utils/paymentSettlementsMigration').migratePaymentSettlementsSchema(db);
