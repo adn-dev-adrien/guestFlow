@@ -24,6 +24,7 @@
       "Un virement qui nomme un devis sans le confirmer (autre montant, nom sans numéro, dates prises, devis refusé) devient une ligne « Virement à rattacher à un devis » sur l’accueil, avec « Confirmer » en un clic quand le montant désigne un choix.",
       "Un séjour né d’un devis garde le numéro du devis dans ses libellés : « <numéro> ECH2 » plus le montant exact de l’échéance 2 est un rapprochement sûr.",
       "Le rapprochement du matin se fait avant l’envoi des rappels d’échéance : un virement arrivé pendant la nuit n’est jamais relancé.",
+      "Un numéro de devis écrit sans séparateur (202612004) n’est plus pris pour celui du devis 2026-12-004 ; un virement du paiement intégral sur un séjour qui garde un acompte règle l’acompte puis le solde.",
       "Demande le SDK 2.80.0 de GuestFlow."
     ],
     "1.14.6": [
