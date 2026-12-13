@@ -151,3 +151,15 @@ test('§ 5 — the `payment_links` type CHECK is widened from its own definition
   assert.ok(old.prepare("SELECT 1 FROM sqlite_master WHERE type = 'index' AND name = 'idx_payment_links_reservation'").get());
   assert.equal(allowInstallmentDepositLinks(old), false, 'idempotent');
 });
+
+// specs/payments/online-payment-notices.md rule 4b — the Acompte of a devis paid in three installments is announced and listed like any online payment.
+test('rule 4b — a paid `installment-deposit` link is announced « Acompte reçu (en 3 fois) » and listed in « Paiements reçus »', async () => {
+  const { paymentNotice } = require('../utils/paymentNotices');
+  const { listReceived } = require('../utils/paymentsReceived');
+  const id = sentDevis();
+  const link = await ensureInstallmentDepositLink(depsOf(provider()), id);
+  const notice = paymentNotice({ type: 'installment-deposit', amountCents: link.amountCents, stay: { id: 5, firstName: 'Camille', lastName: 'Registre', propertyName: 'Gîte', startDate: inDays(200), endDate: inDays(203) } });
+  assert.match(notice.title, /^Acompte reçu \(en 3 fois\) · /);
+  await processPaidLink({ database: db, devisModel, paymentLinksModel, link: paymentLinksModel.findById(link.id), paidPayment: { paid: true, paymentId: 'pay_4b', paidAt: new Date().toISOString() }, checkConflict: () => false });
+  assert.ok(listReceived(db).some((line) => line.bucketLabel === 'Acompte (en 3 fois)'));
+});

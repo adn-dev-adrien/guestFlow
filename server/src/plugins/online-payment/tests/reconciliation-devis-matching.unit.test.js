@@ -1,6 +1,7 @@
 // specs/payments/quote-full-or-installments.md rules 16, 18, 19, 21 — the open devis are candidates of the bank reconciliation: a credit that names ONE devis for the
 // exact printed amount converts it and reconciles on the new row (auto, undoable); every other credit that names a devis is a proposal of the home; a stay born
 // from a devis keeps the devis number in its references (`ECHn` + the exact amount is certain). Fictional data only.
+// specs/accounting/reconciliation-assisted-matching.md rule 47 (the open devis are candidates) and rule 48 (a stay born from a devis keeps its number in its references).
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { db, USER, credit, build, reset, row, dayAt } = require('./reconciliationFixture');
