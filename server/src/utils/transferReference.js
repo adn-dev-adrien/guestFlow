@@ -4,7 +4,7 @@
  * A reference is `<number> <SUFFIX>`: the number is the devis number for a stay born from a devis (kept after the conversion — the guest already
  * has it), the reservation number otherwise. Suffixes: `INTEGRAL`, `ACOMPTE`, `ECH2` … `ECHn`, `SOLDE`.
  *
- * The matcher reads a reference tolerantly: case, spaces, hyphens, accents and any punctuation are ignored, and the reference may sit anywhere
+ * The matcher reads a reference tolerantly: case and accents are ignored, a devis number may be split by any separators (never glued), and the reference may sit anywhere
  * in the counterparty, the label, the reference or the note of a bank credit. Pure: no DB, no clock.
  */
 
@@ -36,25 +36,52 @@ function normalize(text) {
 
 const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
+const strip = (text) => String(text == null ? '' : text).normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase();
+const SEP = '[\\s\\-./_]+';
+
+function readSuffix(word, digits) {
+  if (word === 'INTEGRAL') return { kind: KINDS.INTEGRAL, installment: null };
+  if (word === 'ACOMPTE') return { kind: KINDS.ACOMPTE, installment: 1 };
+  if (word === 'SOLDE') return { kind: KINDS.SOLDE, installment: null };
+  if (digits) return { kind: KINDS.INSTALLMENT, installment: Number(digits) };
+  return { kind: null, installment: null };
+}
+
+/**
+ * A devis number `AAAA-MM-###` restarts every month, exactly like the compact reservation number `AAAAMM###`: written without separators the two collide.
+ * So a devis number only matches when its three blocks are split by at least one separator (hyphen, space, dot, slash, underscore); its suffix then
+ * is read from the same tokenised text, each block bounded, so neighbouring digits (« VIR 12 », « 450,00 », « 1500EUR ») never glue onto it.
+ */
+function parseDevisNumber(texts, [year, month, seq]) {
+  const pattern = new RegExp(`(?<![0-9])${year}${SEP}${month}${SEP}${seq}(?![0-9])(?:[^A-Z0-9]*(?:(INTEGRAL|ACOMPTE|SOLDE)(?![A-Z0-9])|ECH[ \\-._]?([0-9]{1,2})(?![0-9])))?`);
+  let found = null;
+  for (const text of texts) {
+    const match = pattern.exec(strip(text));
+    if (!match) continue;
+    const result = readSuffix(match[1], match[2]);
+    if (!found || (found.kind === null && result.kind !== null)) found = result;
+  }
+  return found;
+}
+
 /**
  * What a bank text says about `number`: `null` when the number is not in it (a longer number that merely contains it does not count),
  * otherwise `{ kind, installment }` — `kind` one of `integral`, `acompte`, `installment` (`installment` = n ≥ 2), `solde`, or `null` when the
- * number stands without a suffix.
+ * number stands without a suffix. A devis number needs its separators; any other number (a reservation number) is read compactly.
  */
 function parseReference(texts, number) {
+  const list = Array.isArray(texts) ? texts : [texts];
+  const devis = /^\s*([0-9]{4})[^0-9]+([0-9]{2})[^0-9]+([0-9]+)\s*$/.exec(String(number == null ? '' : number));
+  if (devis) return parseDevisNumber(list, devis.slice(1));
   const wanted = normalize(number);
   if (!wanted) return null;
-  const haystack = (Array.isArray(texts) ? texts : [texts]).map(normalize).filter(Boolean);
+  const haystack = list.map(normalize).filter(Boolean);
   const pattern = new RegExp(`(?<![0-9])${escapeRegExp(wanted)}(?![0-9])(INTEGRAL|ACOMPTE|SOLDE|ECH([0-9]{1,2}))?`);
   let found = null;
   for (const text of haystack) {
     const match = pattern.exec(text);
     if (!match) continue;
-    let result = { kind: null, installment: null };
-    if (match[1] === 'INTEGRAL') result = { kind: KINDS.INTEGRAL, installment: null };
-    else if (match[1] === 'ACOMPTE') result = { kind: KINDS.ACOMPTE, installment: 1 };
-    else if (match[1] === 'SOLDE') result = { kind: KINDS.SOLDE, installment: null };
-    else if (match[2]) result = { kind: KINDS.INSTALLMENT, installment: Number(match[2]) };
+    const result = readSuffix(match[1], match[2]);
     // A suffix wins over a bare number found in another field.
     if (!found || (found.kind === null && result.kind !== null)) found = result;
   }

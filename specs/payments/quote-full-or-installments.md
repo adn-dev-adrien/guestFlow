@@ -106,14 +106,22 @@ needed, chases each remaining installment by itself.
 14. A reference is `<number> <SUFFIX>`, number = the devis number for a stay born from a devis (kept after
     conversion: the guest already has it), otherwise the reservation number. Suffixes: `INTEGRAL`,
     `ACOMPTE`, `ECH2` … `ECHn`, `SOLDE`.
-15. The matcher reads a reference **tolerantly**: case, spaces, hyphens and accents ignored
-    (`2026 12 004 ech 2` matches), anywhere in counterparty, label, reference or note.
+15. The matcher reads a reference **tolerantly**: case and accents ignored, the blocks of a **devis number**
+    split by one or more separators (hyphen, space, dot, slash, underscore: `2026 12 004 ech 2` matches),
+    anywhere in counterparty, label, reference or note. A devis number `AAAA-MM-###` restarts every month
+    like the reservation number `AAAAMM###`, so the **compact digit form never matches a devis number**
+    (`202612004 ECH2` is a reservation number, not the devis). The text is read tokenised: the number and the
+    suffix are each bounded, a neighbouring digit block (`VIR 12 2026-12-004 ACOMPTE`, `2026-12-004 450,00`,
+    `2026-12-004 ECH2 1500EUR`) never glues onto either, and `ECHn` takes one or two digits. A reservation
+    number keeps its compact match.
 
 ### 3.5 Recognising the guest's choice
 
 16. A Qonto credit whose text carries the number of an **open devis** and whose amount equals, to the
     cent, either the devis total or its Acompte, is **certain**:
-    - total → convert the devis (`devisModel.convertToReservation`), record the paiement intégral;
+    - total → convert the devis (`devisModel.convertToReservation`), record the paiement intégral; when the
+      converted stay keeps an acompte, the credit is linked to two rows, deposit then balance, split on the
+      stored amounts (like the paid « full » link), both marked paid;
     - acompte → convert, create the three-installment plan of rule 6 (dates and amounts **as printed**),
       record installment 1 paid.
     The credit is reconciled on that row (`auto = 1`). **« Défaire »** takes the credit link and the paid mark
@@ -265,6 +273,9 @@ in the installment card header. Mobile: the card stacks; switches full width; PD
   `reconciliation-devis-matching.unit.test.js` (13: certain full / Acompte, tolerant read, amount decides, suffix mismatch, name-only + « Confirmer », wrong choice, dates taken, refused / expired, « Défaire », `ECHn` certain, next unpaid probable, two devis),
   `installment-notice-runner.unit.test.js` (8: policy, plan of the day, once, exclusions, re-arm, manual queue, content FR / EN with link and transfer block, no provider),
   `devis-payment-home-subjects.unit.test.js` (5), `property-limits-general-deposit.unit.test.js` (1), `quote-installment-plan-dates.unit.test.js` (rule 9).
+- Server unit, **review fixes**: `transferReference.tokens.unit.test.js` (4: compact devis number never matches, reservation number compact, separators, neighbouring digits),
+  `reconciliation-devis-compact-number.unit.test.js` (2: `202612004 ECH2` neither proposes nor converts; separated and printed forms still do),
+  `reconciliation-devis-full-with-deposit.unit.test.js` (1: a full credit on a stay keeping an acompte links deposit + balance).
 - Client lot 2: `DevisConfirmedAlert.card.test.jsx` (2), `DevisTransferToLinkAlert.card.test.jsx` (4), `PropertyPaymentTab.general-deposit.test.jsx` (+1, new-logement form).
 - Client, **lot 1 (done, 18 tests)**: `SettingsDirectPaymentSection.test.jsx` (7), `PropertyPaymentTab.general-deposit.test.jsx` (3), `FinanceSection.general-deposit.test.jsx` (3), `InstallmentPlanCard.settlement.test.jsx` (5).
 - E2E: not added — the reconciliation, the entry point and the runner are covered end to end by the server suites above on the real schema; the cards by the client suites (a simulated bank credit needs the Qonto connection, absent from the E2E server).

@@ -20,7 +20,7 @@ test('rule 14 — the number is the devis number of a stay born from a devis, th
 
 test('rule 15 — case, spaces, hyphens and accents are ignored', () => {
   assert.equal(normalize('2026 12 004 éch 2'), '202612004ECH2');
-  for (const text of ['2026-12-004 ECH2', '2026 12 004 ech 2', '2026-12-004-ECH-2', 'VIR M. MARTIN 2026-12-004 éch2 merci', '202612004ech2']) {
+  for (const text of ['2026-12-004 ECH2', '2026 12 004 ech 2', '2026-12-004-ECH-2', 'VIR M. MARTIN 2026-12-004 éch2 merci']) {
     assert.deepEqual(parseReference(text, '2026-12-004'), { kind: KINDS.INSTALLMENT, installment: 2 }, text);
   }
 });
