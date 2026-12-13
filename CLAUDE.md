@@ -104,16 +104,18 @@ For every spec retro-implementation:
    git fetch origin
    git worktree add -b feature/<short-kebab-name> ../worktrees/<short-kebab-name> origin/master
    ```
-2. **Implement** the spec on that branch (§3.1 step 4), then replay locally every job the PR's CI runs (`.github/workflows/*.yml`) before the first push.
+2. **Implement** the spec on that branch (§3.1 step 4). The full suites run **locally** (step 5), not on GitHub (`specs/tech/ci-lite-local-proof.md`).
 3. **Stage explicit files only** — never `git add -A` or `git add .`. List each file by path so secrets and accidental binaries can't slip in.
 4. **Commit** with a Conventional Commit message in English (`feat:`, `fix:`, `chore:`, `docs:`, `refactor:`, `test:`), scoped (`feat(settings):`, `feat(db):`) and bodied with bullet points describing what + why. Commits carry the user's identity only: no `Co-Authored-By` trailer and no « Generated with » line, in commits or PR bodies.
-5. **Run `npm run prepush`** (commit first; `-- --base <ref>` when the PR base is not `origin/master`): the CI gates, the lockfile check, the meta tests and the touched E2E specs, in one summary. Red = fix before pushing. Then **push** to `origin`: `git push -u origin feature/<short-kebab-name>`.
+5. **Run `npm run verify`** (commit first, clean tree, Node = `.nvmrc`; `-- --base <ref>` when the PR base is not `origin/master`): everything `prepush` runs, then the full server, client, guest app, studio and control-plane suites, then E2E — the **whole** suite while the branch has no pull request, only the touched specs once one is open (`--full-e2e` forces the whole). Green → it pushes the branch itself and publishes the commit status `local/verify` on the tested SHA; red = fix, commit, run it again (a new commit has no proof). `npm run prepush` stays the fast subset (no full suites, publishes nothing) for intermediate checks.
 6. **Create the pull request** with `gh pr create --base master` — English title (Conventional-Commit style) + a body summarizing what/why, the spec link, the review outcome and the test/verification status. One PR per repository per turn: branches of the same turn are merged into one before opening it.
-7. **Watch the CI and merge in one background command** — never "wait for the notification, then merge":
+7. **Watch the checks and merge in one background command** — never "wait for the notification, then merge". The pull request carries two checks: `ci lite` (the fast gates + the proof check, the only workflow a PR runs) and `local/verify` (the proof from step 5):
    ```bash
    gh pr checks <PR> --watch --fail-fast && gh pr merge <PR> --squash --delete-branch
    ```
-   Green → merged. Red → read `gh run view --log-failed`, fix, push, rerun the command. A failure that is not the code's (infrastructure, missing secret, persistent flake) → stop and tell the user rather than work around it. Never `--admin`.
+   Green → merged. Red → read `gh run view --log-failed` (`ci lite`) or rerun `npm run verify` (`local/verify`), fix, push, rerun the command. A failure that is not the code's (infrastructure, missing secret, persistent flake) → stop and tell the user rather than work around it. Never `--admin`.
+
+   **Temporary exception (from 2026-12-12, while GitHub Actions is blocked on the account):** a PR whose `ci lite` run stays queued with no job may be squash-merged once `local/verify` is `success` on its head SHA (re-read it just before merging). The PR that follows the first green `ci lite` run removes this paragraph.
 8. **After the merge**, return to an up-to-date `master` (`git checkout master && git pull`, or `git worktree remove` + `git worktree prune` for a worktree) and delete the merged local branch. A merge is **not** a release (§5.6).
 
 ### 5.2 What Claude does NOT do
@@ -130,6 +132,7 @@ For every spec retro-implementation:
 - **Branches:** `feature/<short-kebab-name>` for features, `fix/<short-kebab-name>` for bug fixes.
 - **Target branch:** `master`.
 - **Merge strategy:** **squash merge** (`gh pr merge --squash`). Keeps `master` history one-commit-per-feature.
+- **Weekly full runs:** `unit-tests.yml` and `e2e.yml` (Monday), `node-canary.yml` (Wednesday), `plugin-removal.yml` (Friday) run on `master` only; none runs on a PR or a push. They catch what differs between the Mac and Linux.
 - **Release trigger:** the tag `vX.Y.Z` on `master` (see §5.6). There is no deployment branch any more.
 
 ### 5.4 Conflict / safety rules
@@ -358,5 +361,7 @@ Concise by default: 2–3 sentences after a task (what changed, what's next), on
 | Prod logs | `pm2 logs guestflow` |
 | Cut a release | `/guestflow-release X.Y.Z` (skill) |
 | Preview the changelog | `node scripts/build-changelog.mjs` |
+| Verify before a push (full suites, publishes the proof) | `npm run verify` |
+| Fast pre-push subset | `npm run prepush` |
 | Update log (prod) | `~/guestflow/logs/update-<version>-<ts>.log` |
 | Prod status | `pm2 status` / `pm2 describe guestflow` |

@@ -2,21 +2,17 @@ name: E2E smoke (Playwright)
 
 # specs/tech/e2e-playwright-smoke-suite.md §3.2.
 #
-# Auto-runs on:
-#   - pull_request to master → fires on open, every subsequent push to the PR branch,
-#     and on re-open. Pull_request (not pull_request_target) keeps secrets safe even
-#     when the PR comes from a fork.
-#   - push to master → post-merge guard against squash-merge slipping in regressions
-#     undetected by direct PR checks.
+# Runs weekly on master (Monday night) and on demand — no longer on pull requests nor on pushes
+# (specs/tech/ci-lite-local-proof.md rule 12): `npm run verify` runs the E2E suite on the developer's machine and a pull
+# request only runs ci-lite.yml. This weekly run catches what differs between the Mac and Linux.
 #
 # Runs on ubuntu-latest (GitHub-hosted) — free for public repos, no Pi runner queue.
 
 on:
-  # `inte/**` — integration branches that collect a chain of PRs before master (e.g. inte/plugins).
-  pull_request:
-    branches: [master, 'inte/**']
-  push:
-    branches: [master, 'inte/**']
+  schedule:
+    # Monday 02:07 UTC, after unit-tests.yml; node-canary.yml and plugin-removal.yml run on other nights (rule 13).
+    - cron: '7 2 * * 1'
+  workflow_dispatch:
 
 # Cancel in-progress runs on the same ref when a newer commit lands.
 concurrency:
@@ -32,9 +28,6 @@ jobs:
     steps:
       - name: 📥 Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          # The burn-in step diffs against the merge base with the pull request's base.
-          fetch-depth: 0
       - name: 📦 Setup Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -69,15 +62,6 @@ jobs:
         env:
           CI: 'true'
         run: npm run test:e2e
-
-      - name: 🔥 Burn-in of the E2E specs the pull request adds (2 replays)
-        # specs/tech/test-suite-overhaul.md rule 18 — new specs only, `--repeat-each=2`; no added spec = nothing to run.
-        if: github.event_name == 'pull_request'
-        env:
-          CI: 'true'
-        run: |
-          git fetch --no-tags origin "${{ github.base_ref }}"
-          node scripts/test-runner/burn-in.mjs --base "origin/${{ github.base_ref }}" --suite e2e
 
       - name: 📤 Upload Playwright HTML report (on failure)
         if: failure()

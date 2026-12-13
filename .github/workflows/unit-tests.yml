@@ -4,10 +4,9 @@ name: Unit tests
 # coverage (auth, projections, validation/price-immutability, read-only GET, quote + booking
 # flows, and the HTTP integration test for router wiring + rate limiters).
 #
-# Auto-runs on:
-#   - pull_request to master → fires on open, every subsequent push to the PR branch, and re-open.
-#     Plain pull_request (not pull_request_target) keeps secrets safe even for fork PRs.
-#   - push to master → post-merge guard so a squash-merge can't slip a regression past PR checks.
+# Runs weekly on master (Monday night) and on demand — no longer on pull requests nor on pushes
+# (specs/tech/ci-lite-local-proof.md rule 12): `npm run verify` runs these suites on the developer's machine and a pull request
+# only runs ci-lite.yml. This weekly run catches what differs between the Mac and Linux.
 #
 # Manually runnable too (`workflow_dispatch`, optional `ref` input): on 2026-08-06 the
 # `client (vitest)` job never got a GitHub-hosted runner on three consecutive attempts (empty
@@ -20,11 +19,9 @@ name: Unit tests
 # conventions of e2e.yml (checkout@v6, setup-node@v7.1.0, Node from .nvmrc, better-sqlite3 rebuilt from source).
 
 on:
-  # `inte/**` — integration branches that collect a chain of PRs before master (e.g. inte/plugins).
-  pull_request:
-    branches: [master, 'inte/**']
-  push:
-    branches: [master, 'inte/**']
+  schedule:
+    # Monday 01:23 UTC; node-canary.yml and plugin-removal.yml run on other nights (rule 13).
+    - cron: '23 1 * * 1'
   workflow_dispatch:
     inputs:
       ref:
@@ -38,123 +35,6 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # specs/tech/spec-rule-coverage.md §3.2 — la barrière : une règle AJOUTÉE à une spec doit être citée par
-  # un test. Uniquement sur les PR, et uniquement sur le diff : les 2 500 règles existantes ne
-  # bloquent personne (règle 10). Le 2026-09-01, trois règles écrites en v2.9.0 dormaient sur le
-  # papier pendant que 5 000 tests étaient verts ; ce job est ce qui empêche la quatrième.
-  spec-rules:
-    name: spec rules
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-
-    steps:
-      - name: 📥 Checkout code
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          # Le contrôle compare les specs à la base de la PR : il faut donc l'historique, pas un
-          # checkout superficiel.
-          fetch-depth: 0
-
-      - name: 📦 Setup Node.js
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: .nvmrc
-
-      - name: 📏 Une règle ajoutée est-elle citée par un test ?
-        run: |
-          git fetch --no-tags --depth=200 origin "${{ github.base_ref }}"
-          node scripts/check-spec-coverage.mjs --changed --base "origin/${{ github.base_ref }}"
-
-      - name: 🔌 Un plugin modifié porte une nouvelle version et ses lignes de journal
-        # specs/plugins/plugins-phase-4-registry.md rule 28 — the plugin a PR changes is bumped in that PR, so the
-        # release PR only touches the three package.json files and the changelog fold.
-        run: node scripts/check-plugin-versions.mjs --base "origin/${{ github.base_ref }}"
-
-      - name: 📅 Une date écrite en dur dans un test ajouté ?
-        # specs/tech/server-test-isolation.md rule 7 — a literal date the calendar will pass, on a test line the PR
-        # adds, fails the job with the line named. A date nothing compares with today (a pure function's
-        # input) carries `// date-literal-ok: <why>`. Rule 9 — a line already on master or inte/plugins was
-        # checked there: the integration PR and the syncs only carry it over. A branch that is gone sets
-        # nothing aside, and the check still runs.
-        run: |
-          for branch in master inte/plugins; do
-            git fetch --no-tags origin "$branch" || echo "::warning::origin/$branch introuvable : ses lignes ne sont pas écartées."
-          done
-          node scripts/check-test-dates.mjs --base "origin/${{ github.base_ref }}" --known origin/master,origin/inte/plugins --strict
-
-  # specs/tech/test-suite-overhaul.md rule 18 — burn-in. The test files THIS pull request adds are replayed twice more,
-  # each pass with its own seed (server: its own process per file; client, guest app, studio: Vitest shuffled on one
-  # worker). A red replay fails the job and prints its seed. Modified files are never replayed; no added file = every
-  # step below is skipped and the job ends green in seconds. The normal run is the `server` / `client` jobs below.
-  burn-in:
-    name: burn-in (added tests, 2 replays)
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-
-    steps:
-      - name: 📥 Checkout code
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          # `git diff base...HEAD` needs the merge base: the whole history, not a shallow checkout.
-          fetch-depth: 0
-
-      - name: 📦 Setup Node.js
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          cache: npm
-          cache-dependency-path: |
-            client/package-lock.json
-            server/package-lock.json
-            server/src/plugins/guest-app/apps/guest/package-lock.json
-            server/src/plugins/guest-app/apps/studio/package-lock.json
-          node-version-file: .nvmrc
-
-      - name: 🔎 Which test files does the pull request add?
-        id: added
-        run: |
-          git fetch --no-tags origin "${{ github.base_ref }}"
-          node scripts/test-runner/burn-in.mjs --base "origin/${{ github.base_ref }}" --list --github-output
-
-      - name: 📚 Install server deps
-        if: steps.added.outputs.server == 'true'
-        run: cd server && "$GITHUB_WORKSPACE/scripts/ci-retry.sh" npm ci
-
-      - name: ⚛️ Build native modules against the runtime Node
-        if: steps.added.outputs.server == 'true'
-        run: |
-          cd server
-          env npm_config_build_from_source=true npm rebuild better-sqlite3
-
-      - name: 🔥 Replay the added server tests twice
-        if: steps.added.outputs.server == 'true'
-        run: node scripts/test-runner/burn-in.mjs --base "origin/${{ github.base_ref }}" --suite server
-
-      - name: 📚 Install client deps
-        if: steps.added.outputs.client == 'true'
-        run: cd client && "$GITHUB_WORKSPACE/scripts/ci-retry.sh" npm ci
-
-      - name: 🔥 Replay the added client tests twice
-        if: steps.added.outputs.client == 'true'
-        run: node scripts/test-runner/burn-in.mjs --base "origin/${{ github.base_ref }}" --suite client
-
-      - name: 📚 Install guest app deps
-        if: steps.added.outputs.guest == 'true'
-        run: cd server/src/plugins/guest-app/apps/guest && "$GITHUB_WORKSPACE/scripts/ci-retry.sh" npm ci
-
-      - name: 🔥 Replay the added guest app tests twice
-        if: steps.added.outputs.guest == 'true'
-        run: node scripts/test-runner/burn-in.mjs --base "origin/${{ github.base_ref }}" --suite guest
-
-      - name: 📚 Install studio deps
-        if: steps.added.outputs.studio == 'true'
-        run: cd server/src/plugins/guest-app/apps/studio && "$GITHUB_WORKSPACE/scripts/ci-retry.sh" npm ci
-
-      - name: 🔥 Replay the added studio tests twice
-        if: steps.added.outputs.studio == 'true'
-        run: node scripts/test-runner/burn-in.mjs --base "origin/${{ github.base_ref }}" --suite studio
-
   # specs/tech/server-test-isolation.md rule 19 — two shards. One process per test file, run one after another: the suite
   # reached 13.8 min of its 15-minute cap, and 802b17ac was cancelled at it (audit R37-S1). `--test-shard` splits the
   # FILES, so each shard keeps rule 10's completeness reporter and rule 15's per-file cap; `npm test` stays the one

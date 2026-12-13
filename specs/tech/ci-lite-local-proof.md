@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved |
+| **Status** | Implemented |
 | **Branch** | `feature/ci-lite-local-proof` |
 | **Created** | 2026-12-13 |
 | **Author** | Adrien |
@@ -163,9 +163,9 @@ No app screen. The pull request shows two checks, `ci lite` and `local/verify`, 
 ## 7. Test plan
 
 ### Server unit tests
-- [ ] `verify-plan.unit.test.js` — rules 1-9 (pure parts)
-- [ ] `ci-lite-workflow.unit.test.js` — rules 10-14
-- [ ] `ci-workflow-hardening.unit.test.js` — updated for rules 12-13
+- [x] `verify-plan.unit.test.js` — rules 1-9 (pure parts)
+- [x] `ci-lite-workflow.unit.test.js` — rules 10-14
+- [x] `ci-workflow-hardening.unit.test.js` — updated for rules 12-13
 
 ### Manual verification
 - [ ] `npm run verify` on this branch: every step runs, the summary prints, the branch is pushed and `local/verify`

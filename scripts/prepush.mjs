@@ -17,7 +17,8 @@
  *   5. the E2E specs whose files the branch adds or modifies, and only those
  * The gates read commits: commit first. Exit 0 only when every step ran green (a SKIPPED E2E is named and exits 0).
  *
- * The selection is pure and exported; the CLI only does I/O.
+ * The selection is pure and exported; the CLI only does I/O. `npm run verify` (scripts/verify.mjs, specs/tech/ci-lite-local-proof.md)
+ * reuses it and adds the full suites; prepush stays the fast subset and publishes nothing.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -123,7 +124,7 @@ export function changedFiles(base) {
   return r.stdout.split('\n').filter(Boolean);
 }
 
-function readServerTests() {
+export function readServerTests() {
   const out = {};
   const walk = (dir) => {
     for (const e of fs.readdirSync(path.join(ROOT, dir), { withFileTypes: true })) {
@@ -136,7 +137,7 @@ function readServerTests() {
   return out;
 }
 
-function readPluginTests() {
+export function readPluginTests() {
   const root = path.join(ROOT, 'server/src/plugins');
   return fs.readdirSync(root, { withFileTypes: true }).filter((e) => e.isDirectory()).flatMap((e) => {
     const dir = path.join(root, e.name, 'tests');
