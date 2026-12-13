@@ -1,8 +1,7 @@
 // specs/accounting/platform-monthly-nights-and-revenue.md rule 13 — « Plateformes par mois » is the third entry of
 // « Suivi financier », after « Profil des séjours », admin only, route `/finance/plateformes`.
-import { financeMenu } from '../financeMenu';
+import { financeMenu, PLATFORM_MONTHLY_PATH } from '../financeMenu';
 import { ROUTE_ROLES } from '../roles';
-import { PLATFORM_MONTHLY_PATH } from '../platformMonthly';
 
 test('rule 13 — the menu entry follows « Profil des séjours », its route is the dashboard\'s roles', () => {
   const entries = financeMenu([]);

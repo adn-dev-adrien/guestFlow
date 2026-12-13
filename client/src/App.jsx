@@ -31,6 +31,7 @@ import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
 import DescriptionIcon from '@mui/icons-material/Description';
 import MailOutlineIcon from '@mui/icons-material/MailOutlined';
 import SettingsIcon from '@mui/icons-material/Settings';
+import LocalOfferOutlinedIcon from '@mui/icons-material/LocalOfferOutlined';
 import MenuIcon from '@mui/icons-material/Menu';
 import SearchIcon from '@mui/icons-material/Search';
 import CloseIcon from '@mui/icons-material/Close';
@@ -56,9 +57,8 @@ import {
 import { CALENDAR_ENTRIES, CALENDAR_PATHS, isCalendarPath } from './constants/calendarMenu';
 import { withPluginEntries } from './constants/navMenu';
 import { isPluginEnabled, isRouteEnabled, SAS } from './constants/plugins';
-import { FINANCE_MENU, COMPENSATIONS_PATH, canSeeFinanceEntry, isFinancePath } from './constants/financeMenu';
-import { STAY_PROFILE_PATH } from './constants/stayProfile';
-import { PLATFORM_MONTHLY_PATH } from './constants/platformMonthly';
+import { FINANCE_MENU, COMPENSATIONS_PATH, STAY_PROFILE_PATH, PLATFORM_MONTHLY_PATH, canSeeFinanceEntry, isFinancePath } from './constants/financeMenu';
+import { OFFERS_MENU, OFFERS_PATH, isOffersPath } from './constants/offersMenu';
 import { allContributions } from './plugins/sdk/registry';
 import { DATA_CHANGED_EVENT } from './constants/appEvents';
 import ScrollToTop from './components/ScrollToTop';
@@ -156,6 +156,8 @@ const coreNavItems = [
   { label: 'Calendrier', path: '/calendar', icon: <EventIcon /> },
   { label: 'Suivi financier', path: '/finance', icon: <AccountBalanceIcon /> },
   { label: 'Devis', path: '/devis', icon: <DescriptionIcon /> },
+  // Parent without a page: the commercial plugins' entries (slot `offers.menu`, constants/offersMenu.js).
+  { label: 'Offres', path: OFFERS_PATH, icon: <LocalOfferOutlinedIcon /> },
   { label: 'Emails', path: '/emails', icon: <MailOutlineIcon /> },
   // « Clients » is the guest directory, not a setting (specs/settings/settings-rationalization.md rule 5).
   { label: 'Clients', path: '/clients', icon: <PeopleIcon /> },
@@ -170,6 +172,16 @@ const navItems = withPluginEntries(coreNavItems);
 const CALENDAR_CHILDREN  = ['/calendar', ...CALENDAR_PATHS];
 const EMAILS_CHILDREN    = ['/emails', '/emails/historique'];
 const SETTINGS_CHILDREN  = ['/settings', ...SETTINGS_PATHS];
+
+// The side menu's groups, by parent path, and « is this page one of the group's »: the open page unfolds its group.
+const GROUP_PAGES = {
+  '/calendar': isCalendarPath,
+  '/emails': (pathname) => pathname.startsWith('/emails'),
+  '/finance': isFinancePath,
+  [OFFERS_PATH]: isOffersPath,
+  '/settings': isSettingsPath,
+};
+const MENU_GROUPS = Object.keys(GROUP_PAGES);
 
 // A group's chevron: its own button, beside the row, reachable with the keyboard and saying whether the
 // group is open (specs/planning/shell-and-home-day-first.md rule 18).
@@ -203,13 +215,13 @@ function NavContent({ onItemClick }) {
   const showCalendar = canAnyOf(CALENDAR_CHILDREN);
   const financeEntries = FINANCE_MENU.filter((entry) => canSeeFinanceEntry(user, entry));
   const showFinance  = financeEntries.length > 0;
+  const offersEntries = OFFERS_MENU.filter((entry) => can(entry.path));
+  const showOffers = offersEntries.length > 0;
   const showSettings = canAnyOf(SETTINGS_CHILDREN);
 
   const [properties, setProperties] = useState([]);
-  const [calendarMenuOpen, setCalendarMenuOpen] = useState(false);
-  const [emailsMenuOpen, setEmailsMenuOpen] = useState(false);
-  const [financeMenuOpen, setFinanceMenuOpen] = useState(false);
-  const [settingsMenuOpen, setSettingsMenuOpen] = useState(false);
+  // Unfolded groups, by parent path: a chevron toggles its own group, the rest unfolds one group at a time.
+  const [openGroups, setOpenGroups] = useState({});
   const [settingsPropertiesMenuOpen, setSettingsPropertiesMenuOpen] = useState(false);
   // A settings group's chevron folds or unfolds it without leaving the page (specs/settings-
   // rationalization.md rule 30); the next page opened goes back to « the group of the open page ».
@@ -238,49 +250,13 @@ function NavContent({ onItemClick }) {
     };
   }, [readsProperties]);
 
+  // The open page unfolds its group and folds the others (« Paramètres › Logements » too under /properties).
   useEffect(() => {
-    if (location.pathname.startsWith('/properties')) {
-      setCalendarMenuOpen(false);
-      setEmailsMenuOpen(false);
-      setFinanceMenuOpen(false);
-      setSettingsMenuOpen(true);
-      setSettingsPropertiesMenuOpen(true);
-    }
-    if (location.pathname.startsWith('/calendar')) {
-      setCalendarMenuOpen(true);
-      setEmailsMenuOpen(false);
-      setFinanceMenuOpen(false);
-      setSettingsMenuOpen(false);
-      setSettingsPropertiesMenuOpen(false);
-    }
-    if (CALENDAR_PATHS.includes(location.pathname)) {
-      setCalendarMenuOpen(true);
-      setEmailsMenuOpen(false);
-      setFinanceMenuOpen(false);
-      setSettingsMenuOpen(false);
-      setSettingsPropertiesMenuOpen(false);
-    }
-    if (location.pathname.startsWith('/emails')) {
-      setEmailsMenuOpen(true);
-      setCalendarMenuOpen(false);
-      setFinanceMenuOpen(false);
-      setSettingsMenuOpen(false);
-      setSettingsPropertiesMenuOpen(false);
-    }
-    if (isFinancePath(location.pathname)) {
-      setFinanceMenuOpen(true);
-      setCalendarMenuOpen(false);
-      setEmailsMenuOpen(false);
-      setSettingsMenuOpen(false);
-      setSettingsPropertiesMenuOpen(false);
-    }
-    if (isSettingsPath(location.pathname) && !location.pathname.startsWith('/properties')) {
-      setSettingsMenuOpen(true);
-      setCalendarMenuOpen(false);
-      setEmailsMenuOpen(false);
-      setFinanceMenuOpen(false);
-      setSettingsPropertiesMenuOpen(false);
-    }
+    const { pathname } = location;
+    const group = pathname.startsWith('/properties') ? '/settings' : MENU_GROUPS.find((path) => GROUP_PAGES[path](pathname));
+    if (!group) return;
+    setOpenGroups({ [group]: true });
+    setSettingsPropertiesMenuOpen(pathname.startsWith('/properties'));
   }, [location.pathname]);
 
   // Top-level visibility: each item gets a "show if this path or any of its children visible" rule.
@@ -288,6 +264,7 @@ function NavContent({ onItemClick }) {
   const visibleNavItems = navItems.filter((item) => {
     if (item.path === '/calendar') return showCalendar;
     if (item.path === '/finance') return showFinance;
+    if (item.path === OFFERS_PATH) return showOffers;
     if (item.path === '/settings') return showSettings;
     return can(item.path);
   });
@@ -300,7 +277,7 @@ function NavContent({ onItemClick }) {
         // their authorised child. Drawer auto-close is also suppressed for these rows so the menu
         // stays expanded on mobile.
         const isParentReachable = can(item.path);
-        const isSubmenuParent = item.path === '/calendar' || item.path === '/emails' || item.path === '/finance' || item.path === '/settings';
+        const isSubmenuParent = Boolean(GROUP_PAGES[item.path]);
         const linkProps = isParentReachable ? { component: Link, to: item.path } : {};
         return (
           <Box key={item.path}>
@@ -308,48 +285,18 @@ function NavContent({ onItemClick }) {
               <ListItemButton
                 {...linkProps}
                 onClick={(e) => {
-                  if (item.path === '/calendar') {
-                    setCalendarMenuOpen(isCalendarPath(location.pathname) ? true : (prev) => !prev);
-                    setEmailsMenuOpen(false);
-                    setFinanceMenuOpen(false);
-                    setSettingsMenuOpen(false);
-                  } else if (item.path === '/emails') {
-                    setEmailsMenuOpen(location.pathname.startsWith('/emails') ? true : (prev) => !prev);
-                    setCalendarMenuOpen(false);
-                    setFinanceMenuOpen(false);
-                    setSettingsMenuOpen(false);
-                  } else if (item.path === '/finance') {
-                    setFinanceMenuOpen(isFinancePath(location.pathname) ? true : (prev) => !prev);
-                    setCalendarMenuOpen(false);
-                    setEmailsMenuOpen(false);
-                    setSettingsMenuOpen(false);
-                  } else if (item.path === '/settings') {
-                    setSettingsMenuOpen(isSettingsPath(location.pathname) ? true : (prev) => !prev);
-                    setCalendarMenuOpen(false);
-                    setEmailsMenuOpen(false);
-                    setFinanceMenuOpen(false);
-                    setSettingsPropertiesMenuOpen(location.pathname.startsWith('/properties'));
+                  if (isSubmenuParent) {
+                    setOpenGroups((prev) => ({ [item.path]: GROUP_PAGES[item.path](location.pathname) || !prev[item.path] }));
+                    if (item.path === '/settings') setSettingsPropertiesMenuOpen(location.pathname.startsWith('/properties'));
                   } else {
-                    setCalendarMenuOpen(false);
-                    setEmailsMenuOpen(false);
-                    setFinanceMenuOpen(false);
-                    setSettingsMenuOpen(false);
+                    setOpenGroups({});
                     setSettingsPropertiesMenuOpen(false);
                   }
                   // Suppress the drawer-close on toggle-only parents so the user can pick their child.
                   if (onItemClick && (isParentReachable || !isSubmenuParent)) onItemClick(e, item.path);
                 }}
-                selected={
-                  item.path === '/properties'
-                    ? location.pathname.startsWith('/properties')
-                    : item.path === '/emails'
-                      ? location.pathname.startsWith('/emails')
-                    : item.path === '/finance'
-                      ? isFinancePath(location.pathname)
-                      : item.path === '/settings'
-                        ? isSettingsPath(location.pathname)
-                        : location.pathname === item.path
-                }
+                // « Calendrier » is highlighted on its own page only: a property's calendar highlights its entry.
+                selected={item.path !== '/calendar' && GROUP_PAGES[item.path] ? GROUP_PAGES[item.path](location.pathname) : location.pathname === item.path}
                 sx={{ flex: 1, minWidth: 0, borderRadius: 2 }}
               >
                 <ListItemIcon sx={{ minWidth: 40 }}>{item.icon}</ListItemIcon>
@@ -358,18 +305,13 @@ function NavContent({ onItemClick }) {
               {isSubmenuParent && (
                 <NavChevron
                   label={item.label}
-                  open={{ '/calendar': calendarMenuOpen, '/emails': emailsMenuOpen, '/finance': financeMenuOpen, '/settings': settingsMenuOpen }[item.path]}
-                  onToggle={{
-                    '/calendar': () => setCalendarMenuOpen((prev) => !prev),
-                    '/emails': () => setEmailsMenuOpen((prev) => !prev),
-                    '/finance': () => setFinanceMenuOpen((prev) => !prev),
-                    '/settings': () => setSettingsMenuOpen((prev) => !prev),
-                  }[item.path]}
+                  open={Boolean(openGroups[item.path])}
+                  onToggle={() => setOpenGroups((prev) => ({ ...prev, [item.path]: !prev[item.path] }))}
                 />
               )}
             </Box>
             {item.path === '/calendar' && (
-              <Collapse in={calendarMenuOpen} timeout="auto" unmountOnExit>
+              <Collapse in={Boolean(openGroups['/calendar'])} timeout="auto" unmountOnExit>
                 <List disablePadding sx={{ px: 1, pb: 0.5 }}>
                   {/* Entries of plugin modules (slot `calendar.menu`), e.g. Calendrier › Ressources. */}
                   {CALENDAR_ENTRIES.filter((entry) => can(entry.path)).map((entry) => (
@@ -410,7 +352,7 @@ function NavContent({ onItemClick }) {
               </Collapse>
             )}
             {item.path === '/emails' && (
-              <Collapse in={emailsMenuOpen} timeout="auto" unmountOnExit>
+              <Collapse in={Boolean(openGroups['/emails'])} timeout="auto" unmountOnExit>
                 <List disablePadding sx={{ px: 1, pb: 0.5 }}>
                   {can('/emails') && (
                   <ListItemButton
@@ -442,7 +384,7 @@ function NavContent({ onItemClick }) {
               </Collapse>
             )}
             {item.path === '/finance' && (
-              <Collapse in={financeMenuOpen} timeout="auto" unmountOnExit>
+              <Collapse in={Boolean(openGroups['/finance'])} timeout="auto" unmountOnExit>
                 <List disablePadding sx={{ px: 1, pb: 0.5 }}>
                   {/* Core entries and the `finance.menu` slot (specs/plugins/plugins-phase-2-hosts.md rule 19). */}
                   {financeEntries.map((entry) => (
@@ -462,8 +404,29 @@ function NavContent({ onItemClick }) {
                 </List>
               </Collapse>
             )}
+            {item.path === OFFERS_PATH && (
+              <Collapse in={Boolean(openGroups[OFFERS_PATH])} timeout="auto" unmountOnExit>
+                <List disablePadding sx={{ px: 1, pb: 0.5 }}>
+                  {/* Entries of the `offers.menu` slot; an entry stays selected on every page below its path. */}
+                  {offersEntries.map((entry) => (
+                  <ListItemButton
+                    key={entry.key}
+                    component={Link}
+                    to={entry.path}
+                    onClick={(e) => onItemClick && onItemClick(e, entry.path)}
+                    selected={isOffersPath(location.pathname, [entry])}
+                    sx={{ pl: 6, py: 0.75, borderRadius: 2, mb: 0.25 }}
+                  >
+                    <ListItemText primary={entry.label} slotProps={{
+                      primary: { variant: 'body2', sx: WRAP }
+                    }} />
+                  </ListItemButton>
+                  ))}
+                </List>
+              </Collapse>
+            )}
             {item.path === '/settings' && (
-              <Collapse in={settingsMenuOpen} timeout="auto" unmountOnExit>
+              <Collapse in={Boolean(openGroups['/settings'])} timeout="auto" unmountOnExit>
                 <List disablePadding sx={{ px: 1, pb: 0.5 }}>
                   {/* specs/settings/settings-rationalization.md rule 26 — the four groups; the one of the open
                       page (or of the summary's #group) unfolds its pages. constants/settingsMenu.js. */}

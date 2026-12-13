@@ -459,7 +459,7 @@ one place.
 | `constants/` | `settingsMenu.js` | C | The ordered submenu entries and their family breaks, read by the sidebar |
 | routing | `App.jsx`, `constants/roles.js` | T | Settings routes, redirects, reordered submenu with dividers, Clients + Mon compte entries; favicon read fixed |
 | `pages/` | `settings/SettingsHomePage.jsx` | C | Rules 24–27 — the summary: groups, rows with state lines, search, `#group` |
-| `constants/` | `settingsMenu.js` | T | Rules 26–27 — `SETTINGS_GROUPS`, `visibleSettingsGroups`, `settingsGroupOf`, `SETTINGS_KEYWORDS`, summary-only rows |
+| `constants/` | `settingsMenu.js` | T | Rules 26–27 — `SETTINGS_GROUPS`, `visibleSettingsGroups`, `settingsGroupOf`, summary-only rows; `SETTINGS_KEYWORDS` moved to `constants/settingsKeywords.js` (2026-12-13, specs/tech/inte-performance.md rule 4) |
 | `utils/` | `settingsSearch.js` | C | Rule 27 — accent-insensitive word match, the keyword that matched |
 | `hooks/` | `useSmtpDetection.js` | C | Rule 28 — asks the server what it proposes for the address, debounced, while no host is saved |
 | `components/` | `SettingsSmtpSection.jsx`, `SettingsFormPage.jsx` | T | Rule 28 — address + password first, the found server said, manual fields under « Réglages avancés », test button reasons; back arrow to the summary (rule 24) |

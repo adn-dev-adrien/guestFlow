@@ -360,7 +360,7 @@ lets a voucher fill the form (§3.G).
 | page | `pages/OptionsResourcesPage.jsx` | T | §3.H rule 34: tab label « Options proposées » (value `suggested` kept, so old links still open it) |
 | page | `pages/settings/SettingsSuggestedArticlesSection.jsx` | T | §3.H rules 34-36: intro, `StatusBadge` per context from `shownOn`, unit price per row, the warning row and the refused save, the picker below |
 | component | `components/ArticleChecklistPicker.jsx` | C | §3.H rule 36: generic search + grouped checklist that stays open, greyed rows with their reason, a limit; consumes the server's catalogue (`StatusBadge`, existing fields) — generic because the campaign add-ons and any future list can use it |
-| constants | `constants/settingsMenu.js` (`SETTINGS_KEYWORDS`) | T | « Options proposées », « Proposés à l’arrivée » and « Ajouter à la séance » find Options et ressources |
+| constants | `constants/settingsKeywords.js` (`SETTINGS_KEYWORDS`) | T | « Options proposées », « Proposés à l’arrivée » and « Ajouter à la séance » find Options et ressources |
 | plugin page | `hourly-resources/OutsideBookingPage.jsx` (« Passage ») | T | Shows `people` in the session block and corrects it in place |
 | plugin page | `hourly-resources/ResourcePlanningPage.jsx` | T | The booking tooltip names the people |
 | plugin page | `gift-vouchers/NewVoucherPage.jsx`, `giftVoucherTexts.js` | T | « Pour » becomes « Prénom » and « Nom », required, each refusal on its field (rule 32) |

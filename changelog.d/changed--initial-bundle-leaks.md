@@ -1,0 +1,1 @@
+- **Lighter first load** — the app shell no longer loads the texts of « Profil des séjours » and « Plateformes par mois », the Paramètres search words or the period selector component: 3.2 kB less JavaScript gzip at boot (317.3 → 314.1 kB), back under the budget.

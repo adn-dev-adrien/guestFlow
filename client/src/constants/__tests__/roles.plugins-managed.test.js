@@ -2,7 +2,8 @@
 // exist: no menu entry, no route, no search words. The server says so in `/auth/me` (`pluginsManageable`).
 import { describe, expect, test } from 'vitest';
 import { canSeeRoute } from '../roles';
-import { visibleSettingsGroups, visibleSettingsMenu, settingsKeywordsOf } from '../settingsMenu';
+import { visibleSettingsGroups, visibleSettingsMenu } from '../settingsMenu';
+import { settingsKeywordsOf } from '../settingsKeywords';
 
 const PATH = '/parametres/plugins';
 const admin = (pluginsManageable) => ({ roles: ['admin'], enabledPlugins: [], pluginsManageable });
