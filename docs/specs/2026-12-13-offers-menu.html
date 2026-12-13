@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Menu « Offres » — bons cadeaux et codes promo</title>
+<meta name="claude:search" content="Interactive mock-up of the GuestFlow side menu with a new « Offres » group holding the gift vouchers and promo codes plugin entries; plugin toggles, role, phone width; decisions as multiple-choice questions with a copy button.">
+<style>
+/* GuestFlow « Maison » tokens (client/src/theme.js). System fonts only: the page opens offline. */
+:root{color-scheme:light;--fir:#2F5D46;--firD:#214131;--honey:#C99038;--paper:#F8F5EF;--white:#fff;--ink:#27251F;--muted:#6E6A5E;--line:rgba(60,54,36,.1);--lineS:rgba(60,54,36,.22);--ok:#3E7D54;--okSoft:#E3EFE6;--neutralSoft:#EEEBE4;--sh:0 3px 16px rgba(60,54,36,.09);--ease:cubic-bezier(0.2,0,0,1);--serif:"Source Serif 4","Iowan Old Style",Georgia,serif;--sans:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 var(--sans);-webkit-text-size-adjust:100%}
+main{max-width:1180px;margin:auto;padding:32px 20px 90px}
+h1,h2{font-family:var(--serif);font-weight:600;line-height:1.25;margin:0}h1{font-size:1.8rem;margin-bottom:10px}h2{font-size:1.3rem;margin:36px 0 12px}
+.lead{color:var(--muted);max-width:760px;margin:0}.mut{color:var(--muted);font-size:.875rem}
+button{font:inherit;-webkit-tap-highlight-color:transparent}:focus-visible{outline:2px solid var(--fir);outline-offset:2px}
+.facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:22px}
+.fact{background:var(--white);border:1px solid var(--line);border-radius:14px;padding:14px 16px}.fact em{display:block;font:600 .74rem var(--sans);letter-spacing:.09em;text-transform:uppercase;color:var(--muted);font-style:normal;margin-bottom:4px}.fact p{margin:0;font-size:.95rem}
+.ctl{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;margin-bottom:12px}
+.seg{display:inline-flex;border:1px solid var(--lineS);border-radius:99px;overflow:hidden;background:var(--white)}.seg button{border:0;background:none;padding:0 14px;min-height:40px;color:var(--muted);cursor:pointer}.seg button[aria-pressed=true]{background:rgba(47,93,70,.1);color:var(--fir);font-weight:600}
+label.chk{display:inline-flex;gap:8px;align-items:center;min-height:44px;font-size:.9rem;cursor:pointer}label.chk input{width:18px;height:18px;accent-color:var(--fir)}
+.demo{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:20px;align-items:start}
+.app{display:grid;grid-template-columns:256px 1fr;background:var(--paper);border:1px solid var(--lineS);border-radius:14px;overflow:hidden;min-height:560px;margin:0 auto;max-width:100%;position:relative}
+.app.xs{max-width:390px;grid-template-columns:1fr}
+.drawer{background:var(--white);border-right:1px solid var(--line);padding:12px 0}
+.app.xs .drawer{position:absolute;inset:52px 64px 0 0;z-index:2;box-shadow:var(--sh);transform:translateX(-105%);transition:transform .25s var(--ease)}.app.xs.open .drawer{transform:none}
+.app.xs .scrim{position:absolute;inset:52px 0 0;background:rgba(39,37,31,.32);opacity:0;pointer-events:none;transition:opacity .2s}.app.xs.open .scrim{opacity:1;pointer-events:auto}
+.top{display:none;height:52px;background:var(--white);border-bottom:1px solid var(--line);align-items:center;gap:6px;padding:0 6px;font:700 1.05rem var(--serif);color:var(--fir)}.app.xs .top{display:flex}
+.row{display:flex;align-items:center;margin:0 8px 4px}
+.it{flex:1;display:flex;align-items:center;gap:14px;min-height:44px;padding:6px 14px;border:0;border-radius:14px;background:none;color:var(--ink);cursor:pointer;text-align:left;transition:background-color .15s ease-out}
+.it:hover{background:rgba(47,93,70,.06)}.it[aria-current=true]{background:rgba(47,93,70,.1);color:var(--fir);font-weight:600}
+.it svg{width:22px;height:22px;fill:currentColor;flex:none;color:var(--muted)}.it[aria-current=true] svg{color:var(--fir)}
+.it.new{box-shadow:inset 3px 0 0 var(--honey)}
+.chev{width:40px;height:40px;border:0;border-radius:50%;background:none;color:var(--muted);cursor:pointer;display:grid;place-items:center}.chev:hover{background:rgba(47,93,70,.07)}.chev svg{width:20px;height:20px;fill:currentColor;transition:transform .2s var(--ease)}.chev[aria-expanded=true] svg{transform:rotate(180deg)}
+.sub{display:grid;grid-template-rows:0fr;transition:grid-template-rows .22s var(--ease)}.sub.on{grid-template-rows:1fr}.sub>div{overflow:hidden;padding:0 8px}
+.ch{display:block;width:100%;min-height:38px;padding:6px 14px 6px 56px;border:0;border-radius:14px;background:none;color:var(--ink);font-size:.9rem;text-align:left;cursor:pointer;margin-bottom:2px}.ch:hover{background:rgba(47,93,70,.06)}.ch[aria-current=true]{background:rgba(47,93,70,.1);color:var(--fir);font-weight:600}
+.page{padding:22px 20px}.page .t{font:600 1.35rem var(--serif);margin-bottom:6px}
+.tabs{display:flex;gap:4px;margin:12px 0}.tabs button{border:0;background:none;padding:8px 12px;border-radius:99px;color:var(--muted);cursor:pointer;min-height:40px}.tabs button[aria-pressed=true]{background:rgba(47,93,70,.1);color:var(--fir);font-weight:600}
+.empty{background:var(--white);border-radius:14px;box-shadow:var(--sh);padding:18px;color:var(--muted);font-size:.92rem}
+.side{display:grid;gap:14px}.panel{background:var(--white);border:1px solid var(--line);border-radius:14px;padding:14px 16px}.panel h3{margin:0 0 6px;font-size:1rem}.panel ul{margin:0;padding-left:18px}.panel li{margin:4px 0;font-size:.92rem}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+fieldset{border:1px solid var(--line);background:var(--white);border-radius:14px;margin:0;padding:8px 18px 12px}legend{font-weight:600;padding:0 6px}
+.opt{display:flex;gap:10px;align-items:flex-start;padding:7px 0;min-height:44px;cursor:pointer}.opt input{margin-top:4px;width:18px;height:18px;flex:none;accent-color:var(--fir)}.rec{color:var(--ok);font-weight:600;font-size:.8rem}
+.copy{display:grid;gap:10px;margin-top:16px}pre{white-space:pre-wrap;background:var(--white);border:1px solid var(--line);border-radius:14px;padding:14px;font:.88rem/1.5 ui-monospace,Menlo,monospace;margin:0}
+.btn{justify-self:start;min-height:44px;padding:0 18px;border-radius:14px;border:0;background:var(--fir);color:#fff;font-weight:600;cursor:pointer}.btn:hover{background:var(--firD)}
+@media(max-width:980px){.demo,.cols{grid-template-columns:1fr}.facts{grid-template-columns:1fr 1fr}}
+@media(max-width:640px){.app:not(.xs){grid-template-columns:1fr}.app:not(.xs) .drawer{border-right:0;border-bottom:1px solid var(--line)}.facts{grid-template-columns:1fr}main{padding:22px 12px 60px}}
+@media(prefers-reduced-motion:reduce){.sub,.chev svg,.app.xs .drawer,.scrim{transition:none}}
+</style></head>
+<body><main>
+<h1>Un groupe « Offres » dans le menu latéral</h1>
+<p class="lead">Bons cadeaux et codes promo quittent le haut du menu pour un groupe à eux. Le groupe naît avec le premier de ces plugins activé et disparaît avec le dernier ; tout plugin commercial à venir s'y range.</p>
+<div class="facts">
+<div class="fact"><em>Constat</em><p>Deux lignes commerciales au milieu des pages du quotidien, une de plus par plugin futur.</p></div>
+<div class="fact"><em>Proposé</em><p>Un groupe repliable, comme « Suivi financier », que les plugins remplissent.</p></div>
+<div class="fact"><em>Pas fait</em><p>Devis et Commandes clients ne bougent pas ; pas de page « Offres » ; réglages restent dans Paramètres.</p></div>
+<div class="fact"><em>Risque</em><p>Faible : navigation seule, aucune donnée. Un clic de plus pour ouvrir un bon.</p></div>
+</div>
+
+<h2>Le menu, à manipuler</h2>
+<div class="ctl">
+<label class="chk"><input type="checkbox" id="pGv" checked> Plugin Bons cadeaux actif</label>
+<label class="chk"><input type="checkbox" id="pPc" checked> Plugin Codes promo actif</label>
+<label class="chk"><input type="checkbox" id="pGa" checked> Appli séjour (Commandes clients)</label>
+<span class="seg" role="group" aria-label="Rôle"><button data-role="admin" aria-pressed="true">Admin</button><button data-role="reception" aria-pressed="false">Réception</button></span>
+<span class="seg" role="group" aria-label="Largeur"><button data-w="lg" aria-pressed="true">Ordinateur</button><button data-w="xs" aria-pressed="false">Téléphone</button></span>
+</div>
+<div class="demo">
+<div class="app" id="app">
+<div class="top"><button class="chev" id="burger" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg></button>GuestFlow</div>
+<div class="scrim" id="scrim"></div>
+<nav class="drawer" id="drawer" aria-label="Menu latéral"></nav>
+<section class="page" id="page"></section>
+</div>
+<div class="side">
+<div class="panel"><h3>À essayer</h3><ul>
+<li>Décocher les deux plugins : « Offres » disparaît. En recocher un : le groupe revient avec une seule entrée.</li>
+<li>Rôle Réception : aucun des deux plugins n'est visible, donc pas de groupe.</li>
+<li>Ouvrir Bons cadeaux puis l'onglet Campagnes : l'entrée reste en surbrillance.</li>
+<li>Téléphone : le tiroir reste ouvert sur « Offres », se ferme sur une entrée.</li>
+</ul></div>
+<div class="panel"><h3>Ce qui change dans le code</h3><ul>
+<li>Nouveau point d'extension <code>offers.menu</code> ; les deux plugins y passent et quittent le haut du menu.</li>
+<li>Paramètres › Bons cadeaux inchangé.</li>
+<li>Versions des deux plugins et du SDK relevées.</li>
+</ul></div>
+</div>
+</div>
+
+<h2>Arbitrages</h2>
+<div class="cols" id="qs"></div>
+<div class="copy"><pre id="sum"></pre><button class="btn" id="copyBtn">Copier</button></div>
+</main>
+<script>
+const I={dash:'M3 13h8V3H3zm0 8h8v-6H3zm10 0h8V11h-8zm0-18v6h8V3z',plan:'M19 4h-1V2h-2v2H8V2H6v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2m0 16H5V10h14z',cal:'M17 12h-5v5h5zM16 1v2H8V1H6v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2h-1V1zm3 18H5V8h14z',fin:'M4 10h3v7H4zm6.5 0h3v7h-3zM2 19h20v3H2zm15-9h3v7h-3zm-5-9L2 6v2h20V6z',devis:'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zm2 16H8v-2h8zm0-4H8v-2h8zm-3-5V3.5L18.5 9z',mail:'M22 6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2zm-2 0-8 5-8-5zm0 12H4V8l8 5 8-5z',people:'M16 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6m-8 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6m0 2c-2.3 0-7 1.2-7 3.5V19h14v-2.5C15 14.2 10.3 13 8 13m8 0c-.3 0-.6 0-1 .1 1.2.8 2 1.9 2 3.4V19h6v-2.5c0-2.3-4.7-3.5-7-3.5',set:'M19.1 12.9a7 7 0 0 0 0-1.8l2-1.6-2-3.4-2.4 1a7 7 0 0 0-1.6-.9L14.8 3h-4l-.4 2.6a7 7 0 0 0-1.5.9l-2.5-1-2 3.4 2.1 1.6a7 7 0 0 0 0 1.8l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 1.5.9l.4 2.6h4l.4-2.6a7 7 0 0 0 1.5-.9l2.5 1 2-3.4zM12.8 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7',room:'M2 17h20v2H2zm11.8-9.8A2 2 0 0 0 14 6a2 2 0 1 0-4 0c0 .4.1.8.3 1.2A8 8 0 0 0 4 15h16a8 8 0 0 0-6.2-7.8',offer:'M21.4 11.6l-9-9A2 2 0 0 0 11 2H4a2 2 0 0 0-2 2v7c0 .6.2 1.1.6 1.4l9 9a2 2 0 0 0 2.8 0l7-7a2 2 0 0 0 0-2.8M13 20l-9-9V4h7l9 9zM6.5 5A1.5 1.5 0 1 0 6.5 8 1.5 1.5 0 0 0 6.5 5',gift:'M20 6h-2.2A3 3 0 0 0 12 3a3 3 0 0 0-5.8 3H4a2 2 0 0 0-2 2v3a1 1 0 0 0 1 1h1v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8h1a1 1 0 0 0 1-1V8a2 2 0 0 0-2-2m-5-1a1 1 0 1 1 0 2h-2a1 1 0 0 1 1-2m-6 0a1 1 0 0 1 1 1v1H9a1 1 0 0 1 0-2m2 15H6v-8h5zm0-10H4V8h7zm7 10h-5v-8h5zm2-10h-7V8h7z',sell:'M21.4 11.6l-9-9A2 2 0 0 0 11 2H4a2 2 0 0 0-2 2v7c0 .6.2 1.1.6 1.4l9 9a2 2 0 0 0 2.8 0l7-7a2 2 0 0 0 0-2.8M6.5 8A1.5 1.5 0 1 1 6.5 5a1.5 1.5 0 0 1 0 3',chev:'M7.4 8.6 12 13.2l4.6-4.6L18 10l-6 6-6-6z'};
+const svg=p=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${p}"/></svg>`;
+const Q=[
+{id:'label',t:'Nom du groupe',o:[['Offres','« Offres » — court, couvre bons et réductions',1],['Ventes','« Ventes » — proche de « Suivi financier »'],['Commercial','« Commercial »'],['Promotions','« Promotions » — colle mal aux bons cadeaux']]},
+{id:'pos',t:'Place dans le menu',o:[['devis','Juste après « Devis » (bloc commercial)',1],['planning','Juste après « Planning » (là où sont les entrées aujourd\'hui)'],['clients','Juste avant « Paramètres »']]},
+{id:'subs',t:'Vues des bons cadeaux',o:[['tabs','Une entrée « Bons cadeaux », Campagnes et Visuels restent des onglets',1],['menu','Bons, Campagnes, Visuels comme entrées du menu']]},
+{id:'parent',t:'Clic sur « Offres »',o:[['toggle','Déplie seulement (pas de page « Offres »)',1],['first','Déplie et ouvre la première entrée']]}];
+const A={label:'Offres',pos:'devis',subs:'tabs',parent:'toggle'};
+const S={role:'admin',w:'lg',path:'/',open:null,drawer:false};
+const $=id=>document.getElementById(id);
+const gv=()=>$('pGv').checked&&S.role==='admin', pc=()=>$('pPc').checked&&S.role==='admin', ga=()=>$('pGa').checked&&S.role==='admin';
+function offers(){const e=[];if(gv()){if(A.subs==='menu')e.push(['/bons-cadeaux','Bons cadeaux · Bons'],['/bons-cadeaux/campagnes','Campagnes'],['/bons-cadeaux/visuels','Visuels']);else e.push(['/bons-cadeaux','Bons cadeaux']);}if(pc())e.push(['/codes-promo','Codes promo']);return e;}
+function items(){const core=[['/','Tableau de bord','dash'],['/planning','Planning','plan']];if(ga())core.push(['/commandes-app','Commandes clients','room']);
+core.push(['/calendar','Calendrier','cal',1]);if(S.role==='admin')core.push(['/finance','Suivi financier','fin',1]);core.push(['/devis','Devis','devis'],['/emails','Emails','mail',1],['/clients','Clients','people'],['/settings','Paramètres','set',1]);
+if(offers().length){const g=['/offres',A.label,'offer',1,1];const at={devis:'/devis',planning:'/planning',clients:'/clients'}[A.pos];const i=core.findIndex(c=>c[0]===at);core.splice(i+1,0,g);}return core;}
+const inOffers=p=>p.startsWith('/bons-cadeaux')||p.startsWith('/codes-promo');
+function sel(entry,p){if(A.subs==='menu')return p===entry||(entry==='/bons-cadeaux/campagnes'&&p.startsWith(entry));return p===entry||p.startsWith(entry+'/');}
+function render(){if(inOffers(S.path)&&!offers().some(([p])=>S.path.startsWith(p.split('/').slice(0,2).join('/'))))S.path='/';const app=$('app');app.className='app'+(S.w==='xs'?' xs':'')+(S.drawer?' open':'');
+const list=items();let h='';
+list.forEach(([path,label,ic,group,isNew])=>{const isOff=path==='/offres';const open=isOff?S.open==='/offres':S.open===path;
+const cur=isOff?inOffers(S.path):(path==='/'?S.path==='/':S.path===path||S.path.startsWith(path+'/'));
+h+=`<div class="row"><button class="it${isNew?' new':''}" data-go="${path}" aria-current="${cur}">${svg(I[ic])}<span>${label}</span></button>${group?`<button class="chev" data-tg="${path}" aria-expanded="${open}" aria-label="${open?'Replier':'Déplier'} ${label}">${svg(I.chev)}</button>`:''}</div>`;
+if(isOff)h+=`<div class="sub${open?' on':''}"><div>${offers().map(([p,l])=>`<button class="ch" data-go="${p}" aria-current="${sel(p,S.path)}">${l}</button>`).join('')}</div></div>`;});
+$('drawer').innerHTML=h;
+$('page').innerHTML=page();summary();}
+function page(){const p=S.path;if(p.startsWith('/bons-cadeaux')){const v=p.endsWith('campagnes')?'campaigns':p.endsWith('visuels')?'visuals':'vouchers';
+return `<div class="t">Bons cadeaux</div>${A.subs==='tabs'?`<div class="tabs">${[['vouchers','Bons','/bons-cadeaux'],['campaigns','Campagnes','/bons-cadeaux/campagnes'],['visuals','Visuels','/bons-cadeaux/visuels']].map(([k,l,to])=>`<button data-go="${to}" aria-pressed="${k===v}">${l}</button>`).join('')}</div>`:''}<div class="empty">${{vouchers:'Liste des bons vendus.',campaigns:'Campagnes en vente sur le site.',visuals:'Bibliothèque de visuels.'}[v]}</div>`;}
+if(p==='/codes-promo')return '<div class="t">Codes promo</div><div class="empty">Codes en cours, à venir, expirés.</div>';
+const names={'/':'Tableau de bord','/planning':'Planning','/commandes-app':'Commandes clients','/calendar':'Calendrier','/finance':'Suivi financier','/devis':'Devis','/emails':'Emails','/clients':'Clients','/settings':'Paramètres'};
+return `<div class="t">${names[p]||''}</div><div class="empty">Ouvrez « ${A.label} » dans le menu.</div>`;}
+document.addEventListener('click',e=>{const tg=e.target.closest('[data-tg]');const go=e.target.closest('[data-go]');
+if(tg){S.open=S.open===tg.dataset.tg?null:tg.dataset.tg;render();return;}
+if(go){const p=go.dataset.go;if(p==='/offres'){S.open='/offres';if(A.parent==='first'){S.path=offers()[0][0];S.drawer=false;}render();return;}
+const grp=['/calendar','/emails','/finance','/settings'].includes(p);S.path=p;S.open=inOffers(p)?'/offres':grp?p:null;if(!grp)S.drawer=false;render();}});
+$('burger').onclick=()=>{S.drawer=!S.drawer;render();};$('scrim').onclick=()=>{S.drawer=false;render();};
+['pGv','pPc','pGa'].forEach(id=>$(id).onchange=render);
+document.querySelectorAll('[data-role]').forEach(b=>b.onclick=()=>{S.role=b.dataset.role;document.querySelectorAll('[data-role]').forEach(x=>x.setAttribute('aria-pressed',x===b));render();});
+document.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{S.w=b.dataset.w;S.drawer=S.w==='xs';document.querySelectorAll('[data-w]').forEach(x=>x.setAttribute('aria-pressed',x===b));render();});
+$('qs').innerHTML=Q.map(q=>`<fieldset><legend>${q.t}</legend>${q.o.map(([v,l,r])=>`<label class="opt"><input type="radio" name="${q.id}" value="${v}" ${A[q.id]===v?'checked':''}><span>${l}${r?' <span class="rec">(recommandé)</span>':''}</span></label>`).join('')}</fieldset>`).join('');
+$('qs').addEventListener('change',e=>{A[e.target.name]=e.target.value;render();});
+function summary(){$('sum').textContent='Menu « Offres » — mes choix :\n'+Q.map(q=>`- ${q.t} : ${q.o.find(o=>o[0]===A[q.id])[1]}`).join('\n');}
+$('copyBtn').onclick=()=>{navigator.clipboard.writeText($('sum').textContent).then(()=>{$('copyBtn').textContent='Copié';setTimeout(()=>$('copyBtn').textContent='Copier',1500);});};
+S.open='/offres';S.path='/bons-cadeaux';render();
+</script>
+</body></html>
