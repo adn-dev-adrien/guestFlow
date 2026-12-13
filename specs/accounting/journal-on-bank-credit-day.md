@@ -76,6 +76,11 @@ the Qonto statement, with the invoice number beside it.
     and whose origin is a resource booking (`originRef = resource-booking:<id>`) carries that booking's live (not
     cancelled) invoice number. The core reads it without requiring the plugin.
 11. **Paris day only** (fixes bug 2): a link's payment day is always `paidDayOf(paidAt)`; the UTC slice is removed.
+12. **A stay born from a devis keeps its devis's links.** The paid link of a devis (« Payer la totalité » = `full`, « Payer l'acompte » =
+    `installment-deposit`) stays on the devis row after the conversion; rule 5 reads it through `convertedReservationId`, and an
+    `installment-deposit` link is installment 1 of the plan it created. Unreconciled, that money is dated on the Paris day after the payment
+    like any Qonto-acquired link (`quote-full-or-installments.md` rule 17); before this rule it sat on the payment day and jumped a month when
+    the credit crossed the month end.
 
 ## 4. Architecture
 
@@ -119,6 +124,7 @@ Server unit tests, `server/src/tests/journal-on-bank-credit-day.unit.test.js` (o
 6. Payment on 31/10, credit 02/11 → stays in October (rule 6).
 7. VAT cut unchanged by the move (rule 8).
 8. Website session: `Pièce` = `resource_bookings.invoiceNumber`; cancelled invoice → empty.
+9. Devis paid by its `installment-deposit` link, not yet credited → installment 1 dated the day after the payment, like the same Acompte paid by a reconciled credit (rule 12; `online-payment/tests/quote-payment-accounting.e2e.unit.test.js`).
 
 Existing suites (`accounting-export/tests`, `online-payment/tests`, `platform-statement-after-payout`) stay green.
 Manual: replay November and December 2026 on a production copy — Kieffer in December (01/12, F-2026-020), Romero on 08/12.
