@@ -5,6 +5,8 @@ const { deactivateOpenLinksBeforeDelete } = require('../utils/paymentLinkDeactiv
 const { isHistoryMessage } = require('../utils/deletionGuard');
 const { buildProgressivePreview } = require('../utils/pricing');
 const { ADMIN, RECEPTION, userHasRole } = require('../constants/roles');
+const { isGeneralDepositOff } = require('../utils/directPaymentPolicy');
+const database = require('../database');
 const { toReceptionPropertyList } = require('../utils/receptionView');
 const { validatePropertyInput, cleanPropertyText, seasonInputRefusal, progressivePreviewRefusal } = require('../utils/propertyValidation');
 const { positiveId } = require('../utils/bodyText');
@@ -55,13 +57,15 @@ function referenceOptionGroups(groups) {
 function getOne(req, res) {
   const property = model.getByIdWithDetails(req.params.id);
   if (!property) return res.status(404).json({ error: 'Logement non trouvé' });
+  // specs/payments/quote-full-or-installments.md rule 2 — the establishment asks no acompte: the page hides the logement's acompte block.
+  const generalDepositOff = isGeneralDepositOff(database);
   // `?view=stay` — what a reservation fiche reads: the property without its pricing seasons, which only
   // the tariff pages render (the bulk of the payload; specs/tech/inte-performance.md rule 14).
   if (req.query && req.query.view === 'stay') {
     const { pricingRules, ...stay } = property; // eslint-disable-line no-unused-vars
-    return res.json({ ...stay, optionGroups: referenceOptionGroups(stay.optionGroups) });
+    return res.json({ ...stay, optionGroups: referenceOptionGroups(stay.optionGroups), generalDepositOff });
   }
-  return res.json(property);
+  return res.json({ ...property, generalDepositOff });
 }
 
 // GET /api/properties/limits — the bounds of the property form's numbers, for a new property too

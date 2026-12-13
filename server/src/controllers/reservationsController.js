@@ -1245,6 +1245,8 @@ function getById(req, res) {
     storedSummary: storedSummaryOf(model.getRow(reservation.id)),
     // specs/payments/disable-deposit-per-reservation.md rule 13 — null while « Sans acompte » can be ticked.
     depositDisabledLockedReason: depositDisabledLockedReasonOf(reservation.id),
+    // specs/payments/quote-full-or-installments.md rule 2 — the establishment asks no acompte: the fiche does not offer « Sans acompte ».
+    generalDepositOff: isGeneralDepositOff(db),
     // guest-app rule 113 a (loop t6 A6-2) — the notes the fiche can neither adjust nor put back to the departure: { [noteId]: reason }.
     midStayNoteLocks: midStayNoteLocks(reservation.midStaySettledNotes),
     // specs/pricing/pricing-components.md rule 108 (loop t7 D7-1) — the offered paid lines whose money a refund gave back: the fiche does not offer to put them back.
@@ -1669,6 +1671,7 @@ async function calculatePrice(req, res) {
     }
     quote.notices = pricingNoticesOf({ quote, body: req.body, storedRow });
     quote.depositDisabledLockedReason = depositDisabledLockedReasonOf(reservationId);
+    quote.generalDepositOff = isGeneralDepositOff(db);
     quote.touristTaxInComplementLockedReason = taxInComplementLockedReason(db, storedRow);
     quote.platformStatement = platformStatementOf({ body: req.body, quote, statementOptions, storedRow });
     quote.platformPriceCheck = platformPriceCheckOf({

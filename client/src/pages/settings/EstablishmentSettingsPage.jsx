@@ -2,7 +2,7 @@
  * EstablishmentSettingsPage — Paramètres → Établissement (specs/settings/settings-rationalization.md rule 2).
  *
  * Identity, logo, contact, bank details, gate code, the destination and the contacts of the guest app, the devis settings (validity, FR / EN
- * footers) and the online booking horizon. The contact email is also the source every sending address falls back to (rule 12).
+ * footers), the payment policy of direct stays (general acompte, installments on a devis) and the online booking horizon. The contact email is also the source every sending address falls back to (rule 12).
  * The logos (day, and the night one of the guest emails) are written through their own endpoints, never through the page Save.
  */
 import React, { useState } from 'react';
@@ -16,10 +16,11 @@ import SettingsArrivalSection from '../../components/SettingsArrivalSection';
 import SettingsGuestContactsSection from '../../components/SettingsGuestContactsSection';
 import SettingsQuoteSection from '../../components/SettingsQuoteSection';
 import SettingsBookingSection from '../../components/SettingsBookingSection';
+import SettingsDirectPaymentSection from '../../components/SettingsDirectPaymentSection';
 
 export default function EstablishmentSettingsPage() {
   const navigate = useNavigate();
-  const form = useSettingsForm({ groups: ['company', 'quote', 'booking'], navigate });
+  const form = useSettingsForm({ groups: ['company', 'quote', 'booking', 'directPayment'], navigate });
   const disabled = form.loading || form.saving;
   // Rule 18 (R25-C4) — a new file of the same format keeps the same path: the preview asks for the new bytes.
   const [logoVersion, setLogoVersion] = useState('');
@@ -93,6 +94,11 @@ export default function EstablishmentSettingsPage() {
         values={form.draft.quote}
         errors={form.errors}
         onChange={(key, value) => form.setField('quote', key, value)}
+        disabled={disabled}
+      />
+      <SettingsDirectPaymentSection
+        values={form.draft.directPayment}
+        onChange={(key, value) => form.setField('directPayment', key, value)}
         disabled={disabled}
       />
       <SettingsBookingSection

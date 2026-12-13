@@ -4,6 +4,8 @@
  */
 
 export const PLAN_TITLE = 'Échéancier';
+export const SETTLEMENT_LABEL = 'Règlement :';
+export const REFERENCE_PREFIX = 'Libellé du virement : ';
 export const PLAN_EMPTY_LABEL = 'Paiement en plusieurs fois';
 export const PLAN_CREATE = 'Créer un échéancier';
 export const PLAN_DELETE = 'Supprimer l’échéancier';
