@@ -31,6 +31,10 @@ router.get('/new-reservations', controller.newReservations);
 // specs/payments/online-payment-notices.md rule 5 — read-only card listing the last 24 hours' online payments.
 router.get('/payments-received', controller.paymentsReceived);
 
+// specs/payments/quote-full-or-installments.md rules 18-20 — the devis a payment confirmed, and the transfers to attach to a devis.
+router.get('/devis-confirmed', controller.devisConfirmed);
+router.get('/devis-transfer-to-link', controller.devisTransferToLink);
+
 // specs/reservations/reservation-number-and-search.md rule 15 — stays numbered by the boot repair, until checked.
 router.get('/repaired-reservation-numbers', controller.repairedReservationNumbers);
 router.post('/repaired-reservation-numbers/:id/acknowledge', controller.acknowledgeRepairedReservationNumber);
@@ -83,6 +87,8 @@ function coreAttentionSources() {
     { key: 'email-readiness', rank: 80, handler: require('./emailReadiness').controller.get },
     { key: 'new-reservations', rank: 10, handler: controller.newReservations },
     { key: 'payments-received', rank: 12, handler: controller.paymentsReceived },
+    { key: 'devis-confirmed', rank: 11, handler: controller.devisConfirmed },
+    { key: 'devis-transfer-to-link', rank: 14, handler: controller.devisTransferToLink },
     { key: 'email-pending', rank: 30, handler: require('./emails').controller.pending },
     {
       key: 'update-failed',

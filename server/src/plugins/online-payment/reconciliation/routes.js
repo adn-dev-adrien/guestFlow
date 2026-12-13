@@ -20,6 +20,10 @@ function buildRouter(controller, statements) {
     transactionId: req.body && req.body.transactionId, allocations: req.body && req.body.allocations, user: req.user,
   })));
   router.delete('/links/:transactionId', wrap((req) => controller.undo({ transactionId: req.params.transactionId, user: req.user })));
+  // specs/payments/quote-full-or-installments.md rules 18-19 — « Confirmer » on a credit that names an open devis.
+  router.post('/devis-match/:creditId/confirm', wrap((req) => controller.confirmDevisMatch({
+    creditId: req.params.creditId, devisId: req.body && req.body.devisId, choice: req.body && req.body.choice, user: req.user,
+  })));
   router.post('/discards', wrap((req) => controller.discard({
     transactionId: req.body && req.body.transactionId, reservationId: req.body && req.body.reservationId, ledgerKey: req.body && req.body.ledgerKey,
   })));

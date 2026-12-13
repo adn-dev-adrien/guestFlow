@@ -34,6 +34,9 @@ const EVENTS = Object.freeze([
   'extraSale.refundOwed',
   // specs/pricing-components.md rule 55 (SDK 2.32.0) — `{ saleId, ref, clientId, totalCents, lines: [{ ref, label, totalCents }] }` after a sale with no stay committed.
   'standaloneSale.sold',
+  // specs/payments/quote-full-or-installments.md rule 27 (SDK 2.79.0) — `{}`, awaited by the 08:00 pass before the installment mails: the bank reconciliation reads
+  // the account and confirms its certain matches, so a transfer that arrived overnight is never chased.
+  'morning.before-notices',
 ]);
 
 // The events a plugin may emit itself through `ctx.events.emit` (tariff-recipes announces a recipe

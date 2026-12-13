@@ -594,6 +594,71 @@ const QUOTE_CHOICES_EN = [
   BANK_TRANSFER_BLOCK.en.replace(/\n\n\{\{\/if\}\}$/, '\n{{/if}}'),
 ].join('\n');
 
+// specs/payments/quote-full-or-installments.md rules 24-26, 28 — the two mails of the installments: the notice 7 days before each unpaid installment (the tone of the J-7 mail)
+// and the reminder 3 days after. Each carries the card link when the plugin is connected AND the transfer block with the reference of THAT installment.
+const INSTALLMENT_WAYS_FR = [
+  '{{#if hasPaymentLink}}- Par carte : {{paymentLink}}',
+  '{{/if}}{{#if bankTransfer}}- Par virement : IBAN {{bankIban}} · BIC {{bankBic}}, libellé « {{transferReference}} »',
+  '{{/if}}',
+].join('\n');
+const INSTALLMENT_WAYS_EN = [
+  '{{#if hasPaymentLink}}- By card: {{paymentLink}}',
+  '{{/if}}{{#if bankTransfer}}- By bank transfer: IBAN {{bankIban}} · BIC {{bankBic}}, reference "{{transferReference}}"',
+  '{{/if}}',
+].join('\n');
+
+const INSTALLMENT_UPCOMING_SUBJECT = 'Votre prochaine échéance pour votre séjour {{propertyWithArticle}}';
+const INSTALLMENT_UPCOMING_SUBJECT_EN = 'Your next instalment for your stay at {{propertyWithArticle}}';
+const INSTALLMENT_UPCOMING_BODY = [
+  'Bonjour {{clientFirstName}},',
+  '',
+  'Votre séjour approche à grands pas ! Comme convenu, votre {{installmentLabel}} de {{installmentAmount}} arrive le {{installmentDueDate}}.',
+  '',
+  'Vous pouvez la régler comme vous préférez :',
+  INSTALLMENT_WAYS_FR,
+  'Une question ? Répondez simplement à ce mail{{#if hasCompanyPhone}}, ou appelez-nous au {{companyPhone}}{{/if}}.',
+  '',
+  'Merci, et à très bientôt,',
+  '{{senderName}}',
+].join('\n');
+const INSTALLMENT_UPCOMING_BODY_EN = [
+  'Hello {{clientFirstName}},',
+  '',
+  'Your stay is getting close! As agreed, your {{installmentLabel}} of {{installmentAmount}} is due on {{installmentDueDate}}.',
+  '',
+  'You can pay it whichever way suits you:',
+  INSTALLMENT_WAYS_EN,
+  'Any question? Simply reply to this email{{#if hasCompanyPhone}}, or call us on {{companyPhone}}{{/if}}.',
+  '',
+  'Thank you, and see you soon,',
+  '{{senderName}}',
+].join('\n');
+
+const INSTALLMENT_OVERDUE_SUBJECT = 'Rappel : votre {{installmentLabel}} du {{installmentDueDate}}';
+const INSTALLMENT_OVERDUE_SUBJECT_EN = 'Reminder: your {{installmentLabel}} due on {{installmentDueDate}}';
+const INSTALLMENT_OVERDUE_BODY = [
+  'Bonjour {{clientFirstName}},',
+  '',
+  'Sauf erreur de notre part, nous n\'avons pas encore reçu votre {{installmentLabel}} de {{installmentAmount}}, prévue le {{installmentDueDate}}.',
+  '',
+  INSTALLMENT_WAYS_FR,
+  'Si votre virement est parti entre-temps, ne tenez pas compte de ce message. Une question ? Répondez simplement à ce mail{{#if hasCompanyPhone}}, ou appelez-nous au {{companyPhone}}{{/if}}.',
+  '',
+  'Belle journée,',
+  '{{senderName}}',
+].join('\n');
+const INSTALLMENT_OVERDUE_BODY_EN = [
+  'Hello {{clientFirstName}},',
+  '',
+  'Unless we have missed it, we have not yet received your {{installmentLabel}} of {{installmentAmount}}, due on {{installmentDueDate}}.',
+  '',
+  INSTALLMENT_WAYS_EN,
+  'If your transfer has already left, please disregard this message. Any question? Simply reply to this email{{#if hasCompanyPhone}}, or call us on {{companyPhone}}{{/if}}.',
+  '',
+  'Have a nice day,',
+  '{{senderName}}',
+].join('\n');
+
 // Site quote — sent by the website-booking plugin 15 minutes after a visitor's request, with the devis PDF attached
 // (specs/emails/site-quote-email.md rules 13-14f). The order of the paragraphs is the spec's. The link and the flags of its
 // sentence (`hasDepositLink`, `hasFullLink`, `asksToReply`, `isQuoteUpdate`) come with the send; blocks are single-level, so the three
@@ -1071,6 +1136,30 @@ const DEFAULT_TEMPLATES = Object.freeze([
     sendMode:  'auto',      // the receipt of a request the visitor just made: a named exception of no-automatic-email-without-approval.md rule 11
     enabled:   true,
   }),
+  Object.freeze({
+    stableKey: 'installment_upcoming',
+    name:      'Votre prochaine échéance',
+    subject:   INSTALLMENT_UPCOMING_SUBJECT,
+    body:      INSTALLMENT_UPCOMING_BODY,
+    subjectEn: INSTALLMENT_UPCOMING_SUBJECT_EN,
+    bodyEn:    INSTALLMENT_UPCOMING_BODY_EN,
+    anchor:    'installmentDueDate', // never 'start': a rollback's date-driven queue would offer this row for every arriving stay
+    dayOffset: -7,                   // informational — sent 7 days before each unpaid installment but the Acompte (utils/installmentNoticeRunner)
+    sendMode:  'auto',               // a named exception of no-automatic-email-without-approval.md rule 11: the guest agreed to the dates and amounts
+    enabled:   true,
+  }),
+  Object.freeze({
+    stableKey: 'installment_overdue',
+    name:      "Rappel d'échéance",
+    subject:   INSTALLMENT_OVERDUE_SUBJECT,
+    body:      INSTALLMENT_OVERDUE_BODY,
+    subjectEn: INSTALLMENT_OVERDUE_SUBJECT_EN,
+    bodyEn:    INSTALLMENT_OVERDUE_BODY_EN,
+    anchor:    'installmentDueDate',
+    dayOffset: 3,                    // informational — sent 3 days after the due date of an installment still unpaid
+    sendMode:  'auto',               // a named exception of no-automatic-email-without-approval.md rule 11
+    enabled:   true,
+  }),
   // ───────────────────────────────────────────────────────────────────────────────
   // Add new default templates below. One object per template; follow the contract
   // documented at the top of this file. Re-uses any of the variables / flags listed in
@@ -1082,7 +1171,7 @@ const DEFAULT_TEMPLATES = Object.freeze([
 // Templates sent programmatically (on a payment event) or by an explicit host action — NOT by the
 // date-driven manual queue (emailLogModel.listPending) nor the `auto` cron. Single source of truth so
 // the model's exclusion and the senders stay in sync.
-const EVENT_TRIGGERED_STABLE_KEYS = Object.freeze(['reservation_confirmation', 'deposit_request', 'balance_request', 'full_request', 'installment_request', 'cancellation_notice', 'dates_unavailable_notice', 'visit_payment_request', 'guest_app_link', 'balance_received', 'site_quote', 'session_booking_confirmation', 'voucher_use_confirmation', 'session_cancellation_notice', 'voucher_receipt', 'voucher_payment_link', 'outside_invoice']);
+const EVENT_TRIGGERED_STABLE_KEYS = Object.freeze(['reservation_confirmation', 'deposit_request', 'balance_request', 'full_request', 'installment_request', 'installment_upcoming', 'installment_overdue', 'cancellation_notice', 'dates_unavailable_notice', 'visit_payment_request', 'guest_app_link', 'balance_received', 'site_quote', 'session_booking_confirmation', 'voucher_use_confirmation', 'session_cancellation_notice', 'voucher_receipt', 'voucher_payment_link', 'outside_invoice']);
 
 // Every template that asks a guest for money (specs/payments/payment-schedule-and-cancellation.md §1 amendment,
 // rule 44). None of them may ever carry `sendMode: 'auto'`: a dunning email is a commercial act the
@@ -1091,12 +1180,16 @@ const EVENT_TRIGGERED_STABLE_KEYS = Object.freeze(['reservation_confirmation', '
 // waits in the manual queue. A new money template joins this list, and the seed test enforces the rule.
 const PAYMENT_STABLE_KEYS = Object.freeze(['deposit_request', 'deposit_reminder', 'balance_request', 'balance_reminder', 'full_request', 'installment_request', 'visit_payment_request', 'voucher_payment_link']);
 
+// specs/payments/quote-full-or-installments.md rules 24-27 — the two installment mails, sent by their own runner at the 08:00 pass (never by the date-driven pass nor the
+// manual queue's SQL); named exceptions of the automatic-send policy, so NOT in PAYMENT_STABLE_KEYS.
+const INSTALLMENT_NOTICE_KEYS = Object.freeze(['installment_upcoming', 'installment_overdue']);
+
 // The templates only a plugin can send: without it, the editor does not list them. A value may name several plugins (a template two plugins send): it is listed while any is live.
 const PLUGIN_OF_TEMPLATE = Object.freeze({
   outside_invoice: Object.freeze(['hourly-resources', 'gift-vouchers']),
   site_quote: 'website-booking',
   guest_app_link: Object.freeze(['guest-app', 'hourly-resources']),
-  deposit_request: 'online-payment', balance_request: 'online-payment', full_request: 'online-payment', installment_request: 'online-payment', visit_payment_request: 'online-payment',
+  deposit_request: 'online-payment', balance_request: 'online-payment', full_request: 'online-payment', installment_request: 'online-payment', installment_upcoming: 'online-payment', installment_overdue: 'online-payment', visit_payment_request: 'online-payment',
   session_cancellation_notice: Object.freeze(['hourly-resources', 'gift-vouchers']),
   session_booking_confirmation: 'hourly-resources', voucher_use_confirmation: 'gift-vouchers', voucher_receipt: 'gift-vouchers', voucher_payment_link: 'gift-vouchers',
 });
@@ -1131,6 +1224,7 @@ module.exports = {
   PLUGIN_OF_TEMPLATE,
   pluginsOfTemplate,
   EVENT_TRIGGERED_STABLE_KEYS,
+  INSTALLMENT_NOTICE_KEYS,
   PAYMENT_STABLE_KEYS,
   VALID_UNTIL_SENTENCE,
   VALID_UNTIL_FLAG,

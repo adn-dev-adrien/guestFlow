@@ -1299,5 +1299,18 @@
     "release",
     "targets",
     "unavailable"
+  ],
+  "quoteTransferMatching": [
+    "announce",
+    "candidatesOf",
+    "confirm",
+    "decide",
+    "defaultDeps",
+    "events",
+    "judge",
+    "parseReference",
+    "reasonText",
+    "recordPaid",
+    "referenceNumberOfStay"
   ]
 }

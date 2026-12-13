@@ -38,6 +38,8 @@ const reservationBrief = (row) => ({
   endDate: day(row.endDate),
   platform: row.platform || 'direct',
   reservationNumber: row.reservationNumber ? String(row.reservationNumber) : '',
+  // specs/payments/quote-full-or-installments.md rule 14 — a stay born from a devis keeps the devis number in its transfer references.
+  devisNumber: row.sourceDevisNumber ? String(row.sourceDevisNumber) : '',
   createdAt: day(row.createdAt),
 });
 
@@ -258,7 +260,8 @@ function settlementsReader(db) {
 }
 
 const RESERVATION_SQL = `
-  SELECT r.*, c.firstName AS firstName, c.lastName AS lastName, p.name AS propertyName
+  SELECT r.*, c.firstName AS firstName, c.lastName AS lastName, p.name AS propertyName,
+    (SELECT d.devisNumber FROM reservations d WHERE d.kind = 'devis' AND d.convertedReservationId = r.id ORDER BY d.id LIMIT 1) AS sourceDevisNumber
   FROM reservations r
   LEFT JOIN clients c ON c.id = r.clientId
   LEFT JOIN properties p ON p.id = r.propertyId
@@ -266,7 +269,8 @@ const RESERVATION_SQL = `
 
 // Every fiche, whatever its dates (specs/accounting/reconciliation-link-any-fiche.md rule 1): the search and the rows a link rests on.
 const RESERVATION_ANY_SQL = `
-  SELECT r.*, c.firstName AS firstName, c.lastName AS lastName, p.name AS propertyName
+  SELECT r.*, c.firstName AS firstName, c.lastName AS lastName, p.name AS propertyName,
+    (SELECT d.devisNumber FROM reservations d WHERE d.kind = 'devis' AND d.convertedReservationId = r.id ORDER BY d.id LIMIT 1) AS sourceDevisNumber
   FROM reservations r
   LEFT JOIN clients c ON c.id = r.clientId
   LEFT JOIN properties p ON p.id = r.propertyId

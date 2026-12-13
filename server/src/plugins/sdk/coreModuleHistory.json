@@ -676,6 +676,27 @@
           "unavailable"
         ]
       }
+    },
+    {
+      "version": "2.79.0",
+      "modules": [
+        "quoteTransferMatching"
+      ],
+      "names": {
+        "quoteTransferMatching": [
+          "announce",
+          "candidatesOf",
+          "confirm",
+          "decide",
+          "defaultDeps",
+          "events",
+          "judge",
+          "parseReference",
+          "reasonText",
+          "recordPaid",
+          "referenceNumberOfStay"
+        ]
+      }
     }
   ]
 }

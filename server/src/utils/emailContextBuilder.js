@@ -561,6 +561,8 @@ function buildContext({ reservation, client, property, options = [], resources =
       // Empty outside an installment request (the plan is read by the sender, never derived here).
       installmentNumber:   installment ? String(installment.number) : '',
       installmentCount:    installment ? String(installment.count) : '',
+      // specs/payments/quote-full-or-installments.md rule 8 — the first installment is the « acompte », the others « échéance N », in the guest's language.
+      installmentLabel:    installment ? (installment.number === 1 ? (isEn ? 'deposit' : 'acompte') : `${isEn ? 'instalment' : 'échéance'} ${installment.number}`) : '',
       installmentAmount:   installment ? money(installment.amount) : '',
       installmentDueDate:  installment ? formatDateLong(installment.dueDate, L) : '',
       installmentSchedule: installment ? installment.schedule.map((line) => {
