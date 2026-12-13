@@ -14,7 +14,6 @@ on:
     - cron: '7 2 * * 1'
   workflow_dispatch:
 
-# Cancel in-progress runs on the same ref when a newer commit lands.
 concurrency:
   group: e2e-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true

@@ -135,3 +135,17 @@ test('ci-lite-local-proof rules 15-17: CLAUDE.md names `npm run verify`, the two
   const overhaul = read('specs', 'tech', 'test-suite-overhaul.md');
   assert.match(overhaul, /28\. \*\*Process and tooling decisions[\s\S]*?npm run verify/);
 });
+
+// specs/tech/ci-lite-local-proof.md rule 17
+test('ci-lite-local-proof rule 17: the skills that push or watch CI go through `npm run verify` and name the checks `ci lite` + `local/verify`', () => {
+  const skill = (name) => read('.claude', 'skills', name, 'SKILL.md');
+  const release = skill('guestflow-release');
+  assert.match(release, /npm run verify/);
+  assert.doesNotMatch(release, /^git push -u origin release\//m, 'the release PR is pushed by verify, not by a bare git push');
+  assert.match(release, /`ci lite`[\s\S]*`local\/verify`/);
+  assert.match(skill('guestflow-flaky-test'), /npm run verify[\s\S]*`ci lite`, `local\/verify`/);
+  const loop = skill('guestflow-verification-loop');
+  assert.match(loop, /npm run verify -- --base origin\/master/);
+  assert.match(loop, /`ci lite` \+ `local\/verify`/);
+  assert.match(read('CLAUDE.md'), /re-runs that failed `ci lite` run/, '§5.1 step 7 mentions the automatic re-run');
+});

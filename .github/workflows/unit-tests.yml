@@ -29,7 +29,6 @@ on:
         required: false
         type: string
 
-# Cancel in-progress runs on the same ref when a newer commit lands.
 concurrency:
   group: unit-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true

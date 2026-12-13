@@ -30,8 +30,8 @@ test('ci-lite-local-proof rule 1: the plan runs prepush\'s steps first, then eve
     assert.ok(at(re) !== -1, String(re));
     assert.ok(at(re) < at(/^E2E/), `${re} runs before E2E`);
   }
-  assert.equal(at(/^E2E/), names.length - 1);
-  assert.equal(steps.filter((s) => s.e2e).length, 1, 'one E2E step: prepush\'s touched-spec step is replaced, not duplicated');
+  assert.equal(at(/^E2E production build/), names.length - 1);
+  assert.equal(steps.filter((s) => s.e2e).length, 3, 'smoke, bare, production build: prepush\'s touched-spec step is replaced, not duplicated');
 });
 
 // specs/tech/ci-lite-local-proof.md rule 1
@@ -46,26 +46,65 @@ test('ci-lite-local-proof rule 1: the suites run as CI ran them (shards, budgets
 });
 
 // specs/tech/ci-lite-local-proof.md rule 2
-test('ci-lite-local-proof rule 2: no pull request yet → the whole E2E suite, whatever the branch touches', async () => {
-  const steps = await plan({ hasPr: false, changed: ['e2e/specs/a/one.spec.js'] });
-  const e2e = steps.find((s) => s.e2e);
-  assert.equal(e2e.scope, 'full');
-  assert.equal(e2e.cmd, 'node e2e/wipe-db.js && npx playwright test');
+test('ci-lite-local-proof rule 2: no open pull request → smoke, bare and production build all run whole, with CI=true, as e2e.yml ran them', async () => {
+  const steps = (await plan({ hasPr: false, changed: ['e2e/specs/a/one.spec.js'] })).filter((s) => s.e2e);
+  assert.deepEqual(steps.map((s) => s.cmd), [
+    'npm run test:e2e',
+    'npm run test:e2e:bare',
+    '(cd client && npm run build) && node scripts/build-plugin-packages.mjs && npm run test:e2e:prod',
+  ]);
+  for (const s of steps) { assert.equal(s.scope, 'full'); assert.deepEqual(s.env, { CI: 'true' }); }
+  const workflow = fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8');
+  for (const script of ['test:e2e', 'test:e2e:bare', 'test:e2e:prod']) assert.match(workflow, new RegExp(`"${script}":`));
 });
 
 // specs/tech/ci-lite-local-proof.md rule 2
-test('ci-lite-local-proof rule 2: a pull request is open → only the specs the branch touches, and none is a green no-op', async () => {
-  const touched = (await plan({ hasPr: true, changed: ['e2e/specs/a/one.spec.js', 'server/src/x.js'] })).find((s) => s.e2e);
-  assert.equal(touched.scope, 'touched');
-  assert.equal(touched.cmd, 'node e2e/wipe-db.js && npx playwright test e2e/specs/a/one.spec.js');
-  const none = (await plan({ hasPr: true, changed: ['server/src/x.js'] })).find((s) => s.e2e);
-  assert.equal(none.scope, 'touched');
-  assert.equal(none.noop, true);
+test('ci-lite-local-proof rule 2: a pull request is open → smoke runs the touched specs only (none is a green no-op); bare and production build run only when their area is touched', async () => {
+  const e2e = async (changed) => Object.fromEntries((await plan({ hasPr: true, changed })).filter((s) => s.e2e).map((s) => [s.name.split(/[ ,]+/).slice(0, 3).join(' '), s]));
+  const touched = await e2e(['e2e/specs/a/one.spec.js', 'server/src/x.js']);
+  assert.equal(touched['E2E smoke specs'].scope, 'touched');
+  assert.equal(touched['E2E smoke specs'].cmd, 'node e2e/wipe-db.js && npx playwright test e2e/specs/a/one.spec.js');
+  assert.equal(touched['E2E bare install'].noop, true);
+  assert.equal(touched['E2E production build'].noop, true);
+  const none = await e2e(['server/src/x.js']);
+  assert.equal(none['E2E smoke no'].noop, true);
+  assert.equal(none['E2E smoke no'].scope, 'touched');
+  const bare = await e2e(['e2e/bare/a.spec.js']);
+  assert.equal(bare['E2E bare install'].cmd, 'npm run test:e2e:bare');
+  assert.equal(bare['E2E production build'].noop, true);
+  const prod = await e2e(['scripts/build-plugin-packages.mjs']);
+  assert.match(prod['E2E production build'].cmd, /npm run test:e2e:prod$/);
+  assert.equal(prod['E2E bare install'].noop, true);
 });
 
 // specs/tech/ci-lite-local-proof.md rule 2
-test('ci-lite-local-proof rule 2: --full-e2e forces the whole suite even with a pull request open', async () => {
-  assert.equal((await plan({ hasPr: true, fullE2e: true, changed: [] })).find((s) => s.e2e).scope, 'full');
+test('ci-lite-local-proof rule 2: --full-e2e forces the three jobs whole even with a pull request open', async () => {
+  const e2e = (await plan({ hasPr: true, fullE2e: true, changed: [] })).filter((s) => s.e2e);
+  assert.equal(e2e.length, 3);
+  assert.ok(e2e.every((s) => s.scope === 'full' && !s.noop));
+});
+
+// specs/tech/ci-lite-local-proof.md rule 1
+test('ci-lite-local-proof rule 1: the E2E burn-in runs right after smoke when the branch adds an E2E spec, and only then', async () => {
+  const withAdded = await plan({ hasPr: true, changed: ['e2e/specs/a/new.spec.js'], added: ['e2e/specs/a/new.spec.js', 'server/src/tests/x.unit.test.js'] });
+  const names = withAdded.map((s) => s.name);
+  const burn = withAdded.find((s) => /burn-in of the added E2E/.test(s.name));
+  assert.equal(burn.cmd, 'node scripts/test-runner/burn-in.mjs --base origin/master --suite e2e');
+  assert.equal(burn.env.CI, 'true');
+  assert.equal(names.indexOf(burn.name), names.findIndex((n) => /^E2E smoke/.test(n)) + 1);
+  const without = await plan({ hasPr: true, changed: ['e2e/specs/a/old.spec.js'], added: ['server/src/tests/x.unit.test.js'] });
+  assert.ok(!without.some((s) => /burn-in of the added E2E/.test(s.name)));
+});
+
+// specs/tech/ci-lite-local-proof.md rule 1
+test('ci-lite-local-proof rule 1: the base is fetched by branch name and every gh call targets the repo of origin', async () => {
+  const { baseBranch, repoSlug } = await load();
+  assert.equal(baseBranch('origin/master'), 'master');
+  assert.equal(baseBranch('origin/inte/plugins'), 'inte/plugins');
+  assert.equal(repoSlug('git@github.com:computingify/guestFlow.git\n'), 'computingify/guestFlow');
+  assert.equal(repoSlug('https://github.com/computingify/guestFlow'), 'computingify/guestFlow');
+  assert.equal(repoSlug('https://github.com/computingify/guestFlow.git'), 'computingify/guestFlow');
+  assert.equal(repoSlug('https://example.com/a/b.git'), null);
 });
 
 // specs/tech/ci-lite-local-proof.md rules 2-4
@@ -79,34 +118,65 @@ test('ci-lite-local-proof rules 2-4: --no-e2e, a dirty tree and another Node are
   assert.equal(refusals({ argv: ['--no-e2e'], dirtyFiles: ['a'], nodeVersion: 'v22.1.0', nvmrc: '24.23.0' }).length, 3);
 });
 
+// specs/tech/ci-lite-local-proof.md rule 3
+test('ci-lite-local-proof rule 3: a modified, staged or untracked-and-not-ignored file makes the tree dirty; an ignored one does not', async () => {
+  const { dirtyFilesOf, refusals } = await load();
+  assert.deepEqual(dirtyFilesOf(' M a.js\nA  b.js\n?? c.js\n'), ['a.js', 'b.js', 'c.js']);
+  const dir = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'verify-dirty-'));
+  try {
+    const git = (...args) => require('node:child_process').execFileSync('git', args, { cwd: dir, encoding: 'utf8' });
+    git('init', '-q');
+    fs.writeFileSync(path.join(dir, '.gitignore'), 'ignored.log\n');
+    fs.writeFileSync(path.join(dir, 'tracked.txt'), 'x');
+    git('add', '.gitignore', 'tracked.txt');
+    git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '-m', 'init');
+    assert.deepEqual(dirtyFilesOf(git('status', '--porcelain')), []);
+    fs.writeFileSync(path.join(dir, 'ignored.log'), 'x');
+    assert.deepEqual(dirtyFilesOf(git('status', '--porcelain')), [], 'an ignored file is not dirt');
+    fs.writeFileSync(path.join(dir, 'new.txt'), 'x');
+    const dirty = dirtyFilesOf(git('status', '--porcelain'));
+    assert.deepEqual(dirty, ['new.txt']);
+    assert.match(refusals({ argv: [], dirtyFiles: dirty, nodeVersion: 'v24.23.0', nvmrc: '24.23.0' })[0], /non suivis[\s\S]*new\.txt/);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
 // specs/tech/ci-lite-local-proof.md rule 4
 test('ci-lite-local-proof rule 4: Node matches on major and minor, not on the patch', async () => {
   const { nodeMatches } = await load();
   assert.equal(nodeMatches('v24.23.5', '24.23.0'), true);
   assert.equal(nodeMatches('v24.22.0', '24.23.0'), false);
   assert.equal(nodeMatches('v25.23.0', '24.23.0'), false);
-  assert.equal(nodeMatches(process.version, fs.readFileSync(path.join(ROOT, '.nvmrc'), 'utf8')), nodeMatches(process.version, fs.readFileSync(path.join(ROOT, '.nvmrc'), 'utf8')));
+  const nvmrc = fs.readFileSync(path.join(ROOT, '.nvmrc'), 'utf8');
+  const [major, minor] = nvmrc.trim().replace(/^v/, '').split('.');
+  assert.equal(nodeMatches(`v${major}.${minor}.99`, nvmrc), true, 'the repo\'s own .nvmrc, another patch');
+  assert.equal(nodeMatches(`v${major}.${Number(minor) + 1}.0`, nvmrc), false);
 });
 
 // specs/tech/ci-lite-local-proof.md rules 5, 6, 8
-test('ci-lite-local-proof rules 5, 6, 8: push only when green and not on GitHub; a red run on a SHA already there is still published', async () => {
-  const { publication } = await load();
-  const base = { ghAuthenticated: true, onGitHub: false, branch: 'feature/x', noPush: false, allGreen: true };
+test('ci-lite-local-proof rules 5, 6, 8: on a branch, HEAD is pushed when it differs from the remote branch (green only); a red run is published only when the remote already holds HEAD', async () => {
+  const { publication, parseLsRemote } = await load();
+  const base = { ghAuthenticated: true, sha: 'aaa', remoteSha: 'bbb', onGitHub: false, branch: 'feature/x', noPush: false, allGreen: true };
   assert.deepEqual(publication(base), { push: true, publish: true, reason: null });
-  assert.deepEqual(publication({ ...base, onGitHub: true }), { push: false, publish: true, reason: null });
-  assert.deepEqual(publication({ ...base, onGitHub: true, allGreen: false }), { push: false, publish: true, reason: null });
+  assert.deepEqual(publication({ ...base, remoteSha: null }), { push: true, publish: true, reason: null }, 'a branch not on the remote yet');
+  assert.equal(publication({ ...base, onGitHub: true }).push, true, 'a SHA known to GitHub through another branch does not stop the push');
+  assert.deepEqual(publication({ ...base, remoteSha: 'aaa' }), { push: false, publish: true, reason: null });
+  assert.deepEqual(publication({ ...base, remoteSha: 'aaa', allGreen: false }), { push: false, publish: true, reason: null });
   assert.equal(publication({ ...base, allGreen: false }).push, false, 'nothing is pushed on red');
   assert.equal(publication({ ...base, allGreen: false }).publish, false);
-  assert.equal(publication({ ...base, noPush: true }).publish, false, '--no-push on a SHA GitHub does not know publishes nothing');
-  assert.equal(publication({ ...base, branch: '' }).publish, false, 'a detached HEAD is never pushed');
-  assert.equal(publication({ ...base, noPush: true, onGitHub: true }).publish, true);
+  assert.equal(publication({ ...base, noPush: true }).publish, false, '--no-push with a remote branch that lacks HEAD publishes nothing');
+  assert.equal(publication({ ...base, noPush: true, remoteSha: 'aaa' }).publish, true);
+  assert.equal(publication({ ...base, ghAuthenticated: false }).publish, false);
+  assert.deepEqual(publication({ ...base, branch: '', onGitHub: true }), { push: false, publish: true, reason: null }, 'rule 8: a detached HEAD on a known SHA');
+  assert.equal(publication({ ...base, branch: '' }).publish, false, 'a detached HEAD unknown to GitHub is never pushed');
+  assert.equal(parseLsRemote('0123abc\trefs/heads/feature/x\n'), '0123abc');
+  assert.equal(parseLsRemote(''), null);
 });
 
 // specs/tech/ci-lite-local-proof.md rule 5
-test('ci-lite-local-proof rule 5: verify never force-pushes', () => {
-  const source = fs.readFileSync(path.join(ROOT, 'scripts', 'verify.mjs'), 'utf8');
-  assert.match(source, /\['push', '-u', 'origin', branch\]/);
-  assert.doesNotMatch(source, /--force|\+refs|-f origin/);
+test('ci-lite-local-proof rule 5: the only push is `push -u origin <branch>`, never forced', async () => {
+  const { pushArgs } = await load();
+  assert.deepEqual(pushArgs('feature/x'), ['push', '-u', 'origin', 'feature/x']);
+  assert.ok(!pushArgs('feature/x').some((a) => /^--?f|force|^\+/.test(a)));
 });
 
 // specs/tech/ci-lite-local-proof.md rule 6
@@ -130,11 +200,27 @@ test('ci-lite-local-proof rule 6: the description gives totals, E2E scope, durat
   assert.equal(parseTestCount('nothing here'), null);
 });
 
+// specs/tech/ci-lite-local-proof.md rule 6
+test('ci-lite-local-proof rule 6: a green proof after a red one, or on the head of an open pull request, re-runs the failed ci lite run', async () => {
+  const { shouldRerunCiLite, failedRunId } = await load();
+  assert.equal(shouldRerunCiLite({ newState: 'success', previousState: 'failure', hasOpenPr: false }), true);
+  assert.equal(shouldRerunCiLite({ newState: 'success', previousState: '', hasOpenPr: true }), true);
+  assert.equal(shouldRerunCiLite({ newState: 'success', previousState: '', hasOpenPr: false }), false, 'nothing waits for this SHA');
+  assert.equal(shouldRerunCiLite({ newState: 'failure', previousState: 'failure', hasOpenPr: true }), false, 'a red proof never re-runs anything');
+  assert.equal(failedRunId([{ databaseId: 9, conclusion: 'success' }, { databaseId: 8, conclusion: 'failure' }, { databaseId: 7, conclusion: 'failure' }]), 8);
+  assert.equal(failedRunId([{ databaseId: 9, conclusion: null }]), null);
+  assert.equal(failedRunId([]), null);
+});
+
 // specs/tech/ci-lite-local-proof.md rule 7
-test('ci-lite-local-proof rule 7: a proof belongs to one SHA — verify posts on the SHA it tested, and a HEAD that moved publishes nothing', () => {
-  const source = fs.readFileSync(path.join(ROOT, 'scripts', 'verify.mjs'), 'utf8');
-  assert.match(source, /statuses\/\$\{sha\}/);
-  assert.match(source, /HEAD a bougé pendant/);
+test('ci-lite-local-proof rule 7: a proof belongs to the SHA it tested — a HEAD that moved during the run publishes nothing, even when everything is green', async () => {
+  const { publication } = await load();
+  const ok = { ghAuthenticated: true, sha: 'aaa', remoteSha: 'aaa', onGitHub: true, branch: 'feature/x', noPush: false, allGreen: true };
+  assert.equal(publication(ok).publish, true);
+  const moved = publication({ ...ok, moved: true });
+  assert.equal(moved.publish, false);
+  assert.equal(moved.push, false);
+  assert.match(moved.reason, /HEAD a bougé pendant/);
 });
 
 // specs/tech/ci-lite-local-proof.md rule 9

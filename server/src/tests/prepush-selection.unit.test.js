@@ -46,7 +46,7 @@ test('rule 28: the plan runs the three gates against the base, then the lockfile
   ]);
   assert.match(plan[0].cmd, /--changed --base origin\/loop\/integration$/);
   assert.match(plan[1].cmd, /--base origin\/loop\/integration$/);
-  assert.match(plan[2].cmd, /--base origin\/loop\/integration --known origin\/loop\/integration,origin\/master --strict$/);
+  assert.match(plan[2].cmd, /--base origin\/loop\/integration --known origin\/loop\/integration,origin\/master,origin\/inte\/plugins --strict$/);
   assert.match(plan[3].cmd, /release-lockfile-root-versions\.unit\.test\.js$/);
   assert.match(plan[4].cmd, /burn-in\.mjs --base origin\/loop\/integration$/);
 });
