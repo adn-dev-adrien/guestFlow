@@ -79,9 +79,18 @@ test('rule 7: on an Offres page the other groups fold; opening another group fol
   await screen.findByRole('link', { name: 'Bons cadeaux' });
   expect(screen.getByRole('button', { name: 'Replier Offres' })).toHaveAttribute('aria-expanded', 'true');
   expect(screen.getByRole('button', { name: 'Déplier Suivi financier' })).toHaveAttribute('aria-expanded', 'false');
-  await userEvent.click(screen.getByRole('button', { name: 'Déplier Suivi financier' }));
   await userEvent.click(screen.getByText('Suivi financier'));
   await waitFor(() => expect(screen.queryByRole('link', { name: 'Bons cadeaux' })).toBeNull());
+});
+
+test('rule 7: a click on another row folds Offres, even when no route rule fires for its page', async () => {
+  mockAuth.user = { id: 1, roles: ['admin'], enabledPlugins: ['gift-vouchers'] };
+  render(<App />);
+  await userEvent.click(await screen.findByText('Offres'));
+  expect(await screen.findByRole('link', { name: 'Bons cadeaux' })).toBeInTheDocument();
+  await userEvent.click(screen.getByText('Devis'));
+  await waitFor(() => expect(screen.queryByRole('link', { name: 'Bons cadeaux' })).toBeNull());
+  expect(window.location.pathname).toBe('/devis');
 });
 
 test('rule 6: the parent has no page: clicking it unfolds the entries without navigating', async () => {

@@ -64,8 +64,9 @@ Pure client navigation: no server, API or data change.
 | — | — | — | (none) |
 
 Plugin versions: `gift-vouchers` 1.25.0 and `promo-codes` 1.1.0 (their client module changes), each with its French
-changelog line. The SDK version stays 2.78.0: a slot adds no entry point to `ctx`, `guestflow/sdk` or the client SDK
-(earlier slots, `calendar.menu`, `finance.menu`, `nav.items`, never bumped it).
+changelog line. The SDK goes to **2.79.0** and both plugins ask for `^2.79.0`: their entries move from `nav.items` to
+`offers.menu`, a slot no core before 2.79.0 reads, so an older core must refuse the update rather than load a plugin
+that would vanish from its menu (review of 2026-12-13).
 
 ### 4.2 Client side (`client/src/`)
 
@@ -75,7 +76,7 @@ changelog line. The SDK version stays 2.78.0: a slot adds no entry point to `ctx
 | `App.jsx` | `App.jsx` | T | Core item « Offres » after « Devis », its visibility (rule 2), its `Collapse` and open/fold state (rules 6-7) |
 | `plugins/gift-vouchers/` | `index.js` | T | `nav.items` → `offers.menu` (order 10) |
 | `plugins/promo-codes/` | `index.js` | T | `nav.items` → `offers.menu` (order 20) |
-| `plugins/sdk/` | — | — | No change: client slots are read by their host, not listed in the SDK; `offers.menu` is documented in the slot table of plugins-phase-1-sdk.md rule 13 |
+| `server/src/plugins/sdk/` | `version.js` | T | SDK 2.79.0 — the core that reads `offers.menu`; the slot is documented in the slot table of plugins-phase-1-sdk.md rule 13 |
 | `constants/` | `navMenu.js` | — | Unchanged (guest-app keeps « Commandes clients » at the top level) |
 
 **Component reuse declaration:** the group reuses the side menu's existing pieces (`NavChevron`, `Collapse`,
@@ -114,7 +115,7 @@ Paramètres             ⌄
 
 - **Unit (Vitest, 7 tests)** — `constants/__tests__/offersMenu.test.js`: contributions merged and ranked by `order`;
   `isOffersPath` true on `/bons-cadeaux/campagnes/3`, false on `/bons-cadeaux-x` and `/settings`.
-- **Unit (Vitest, 6 tests)** — `__tests__/App.offersMenu.test.jsx`: group hidden with neither plugin, shown with one entry
+- **Unit (Vitest, 7 tests)** — `__tests__/App.offersMenu.test.jsx`: group hidden with neither plugin, shown with one entry
   when only promo codes is active, two entries with both (right after « Devis »), hidden for the reception role;
   no « Bons cadeaux » top-level row any more; the opening rules (rule 7).
 - **E2E** — unchanged: the gift-voucher specs reach their pages by URL, none clicks the menu.

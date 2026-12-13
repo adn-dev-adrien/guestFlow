@@ -17,11 +17,11 @@
   ],
   "requires": [],
   "guestflow": ">=3.10.0",
-  "sdk": "^2.78.0",
+  "sdk": "^2.79.0",
   "changelog": {
     "1.25.0": [
       "Rangé dans le nouveau groupe « Offres » du menu latéral.",
-      "Demande le SDK 2.78.0 de GuestFlow."
+      "Demande le SDK 2.79.0 de GuestFlow."
     ],
     "1.24.0": [
       "Un bon de contenu (bain nordique…) s’achète avec un code promo : le bon garde tout son contenu et sa valeur, seul le prix payé baisse. La commande, le lien de paiement, les écritures comptables, la TVA, la facture Qonto et le remboursement d’une annulation suivent le montant payé ; la page d’un bon dit le montant payé et le code.",
