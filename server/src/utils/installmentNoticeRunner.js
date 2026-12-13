@@ -78,7 +78,7 @@ function syncQueue({ database, templatesModel, logModel, queueModel }, { today =
 
 /**
  * @param {object} deps { database, templatesModel, logModel, ledger, queueModel, sendNotice }
- *   `sendNotice(entry) → Promise<{ sent, reason?, emailLogId?, recipientEmail? }>` makes the link and sends the template (default: `defaultSendNotice`)
+ *   `sendNotice(entry) → Promise<{ sent, reason?, emailLogId?, recipientEmail? }>` makes the link and sends the template (default: `defaultSendNotice`, whose `ensureLink` is injectable)
  */
 async function runInstallmentNotices(deps, { today = todayIso() } = {}) {
   const { database, templatesModel, ledger } = deps;
@@ -108,15 +108,16 @@ async function runInstallmentNotices(deps, { today = todayIso() } = {}) {
 }
 
 /** The link of the installment (reused or minted: rule 28), then the template with its transfer block. A refused link never holds the mail back. */
-function defaultSendNotice({ database, templatesModel, logModel, settingsModel, emailServiceFactory }) {
+function defaultSendNotice({ database, templatesModel, logModel, settingsModel, emailServiceFactory, ensureLink = null }) {
   return async (entry) => {
     const { sendReservationTemplateEmail } = require('./reservationEmailSender');
     const { requestContext } = require('./installmentPlan');
     const installmentsModel = require('../models/installmentsModel');
     let link = null;
     try {
-      link = require('./paymentProviders').active()
-        ? await require('../controllers/paymentsController').ensureInstallmentLinkFor(entry.reservationId, entry.installmentId) : null;
+      const mint = ensureLink || (require('./paymentProviders').active()
+        ? (reservationId, installmentId) => require('../controllers/paymentsController').ensureInstallmentLinkFor(reservationId, installmentId) : null);
+      link = mint ? await mint(entry.reservationId, entry.installmentId) : null;
     } catch (err) {
       console.warn(`[installment-notice] no link for installment ${entry.installmentId}:`, (err && (err.message || err.error)) || err); // eslint-disable-line no-console
     }

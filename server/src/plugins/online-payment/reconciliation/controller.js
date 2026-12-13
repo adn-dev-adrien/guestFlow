@@ -905,7 +905,8 @@ function createReconciliationController({ db, settings, transactions, model, wri
       const tx = data.txById.get(row.creditId);
       const gone = !tx || (data.allocatedOf.get(tx.id) || 0) > 0 || model.outsideIds().has(tx.id);
       const devis = db.prepare("SELECT kind, convertedReservationId FROM reservations WHERE id = ?").get(row.devisId);
-      if (gone || !devis || devis.kind !== 'devis' || devis.convertedReservationId) events.resolveTransfersOfCredit(row.creditId);
+      if (gone) events.resolveTransfersOfCredit(row.creditId);
+      else if (!devis || devis.kind !== 'devis' || devis.convertedReservationId) events.resolveTransfer(row.creditId, row.devisId);
     });
   }
 

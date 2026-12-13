@@ -45,6 +45,10 @@ function buildModel(db) {
       return hydrate(db.prepare("SELECT * FROM devis_payment_events WHERE kind = 'transfer-to-link' AND creditId = ? AND devisId = ?").get(String(creditId), Number(devisId)));
     },
 
+    resolveTransfer(creditId, devisId) {
+      return db.prepare("UPDATE devis_payment_events SET resolvedAt = datetime('now') WHERE kind = 'transfer-to-link' AND creditId = ? AND devisId = ? AND resolvedAt IS NULL").run(String(creditId), Number(devisId)).changes;
+    },
+
     resolveTransfersOfCredit(creditId) {
       return db.prepare("UPDATE devis_payment_events SET resolvedAt = datetime('now') WHERE kind = 'transfer-to-link' AND creditId = ? AND resolvedAt IS NULL").run(String(creditId)).changes;
     },
@@ -58,4 +62,4 @@ function buildModel(db) {
 let bound = null;
 const defaultModel = () => { if (!bound) bound = buildModel(require('../database')); return bound; };
 
-module.exports = { buildModel, CONFIRMED_DAYS, ...Object.fromEntries(['recordConfirmed', 'listConfirmed', 'upsertTransfer', 'listTransfers', 'findTransfer', 'resolveTransfersOfCredit', 'resolveTransfersOfDevis'].map((name) => [name, (...args) => defaultModel()[name](...args)])) };
+module.exports = { buildModel, CONFIRMED_DAYS, ...Object.fromEntries(['recordConfirmed', 'listConfirmed', 'upsertTransfer', 'listTransfers', 'findTransfer', 'resolveTransfer', 'resolveTransfersOfCredit', 'resolveTransfersOfDevis'].map((name) => [name, (...args) => defaultModel()[name](...args)])) };
