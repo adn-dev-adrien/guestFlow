@@ -13,7 +13,7 @@ vi.mock('../api', () => {
   const answers = {
     getSystemVersion: { current: '3.10.0', latest: '3.10.0', updateAvailable: false, updateInProgress: false },
     getAttention: { pinned: [], items: [], total: 0 },
-    getToday: { today: '2026-10-19' },
+    getToday: { today: new Date().toISOString().slice(0, 10) },
     getPlatformColors: { customColors: {} },
     getProperties: [{ id: 1, name: 'Gite' }],
   };

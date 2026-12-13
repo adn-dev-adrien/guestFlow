@@ -1,4 +1,4 @@
-// Bons cadeaux — client module (specs/gift-vouchers.md §4.2, specs/gift-voucher-campaigns.md §4.2). The vouchers, the campaigns, the visual library, « Nouveau bon » and the settings contribute here.
+// Bons cadeaux — client module (specs/gift-vouchers/gift-vouchers.md §4.2, specs/gift-vouchers/gift-voucher-campaigns.md §4.2). The vouchers, the campaigns, the visual library, « Nouveau bon » and the settings contribute here.
 import { lazy } from 'react';
 import CardGiftcardOutlinedIcon from '@mui/icons-material/CardGiftcardOutlined';
 
