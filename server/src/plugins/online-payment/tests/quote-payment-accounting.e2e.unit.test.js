@@ -189,8 +189,8 @@ function taxPage(month) {
   return res.body;
 }
 
-// specs/payments/direct-installments.md rule 51 + specs/tourist-tax/tourist-tax-declaration-month-stay-end.md rule 7 — the tax of a plan born from a devis is on the page of the stay month with only installment 1 paid.
-test('rule 51 — a plan stay born from a devis, installments 2 and 3 unpaid: its tourist tax is declared at the stay month, for its whole amount', NEEDS_BOOKS, async (t) => {
+// specs/payments/direct-installments.md rule 51, and specs/tourist-tax/tourist-tax-declaration-month-stay-end.md rule 7 — the tax of a plan born from a devis is on the page of the stay month with only installment 1 paid.
+test('specs/payments/direct-installments.md rule 51 — a plan stay born from a devis, installments 2 and 3 unpaid: its tourist tax is declared at the stay month, for its whole amount', NEEDS_BOOKS, async (t) => {
   const d = sentDevis();
   const { controller, transactions } = build({ startDate: dayAt(-90) });
   transactions.upsertMany([wire('t1', d.parts[0], dayAt(-5), `${d.number} ACOMPTE`)], { bankAccountId: 'acc-1' });
@@ -243,8 +243,8 @@ test('rule 16 — « Défaire » on the Acompte credit: installment 1 leaves the
   assert.equal(row(stay).kind, 'reservation');
 });
 
-// specs/payments/quote-full-or-installments.md rule 17 + specs/accounting/journal-on-bank-credit-day.md rules 5, 12 — the Qonto « Payer l'acompte » link, paid and not yet credited, is the first installment dated the next day.
-test('rule 17 — an installment-deposit link paid on a devis: installment 1 in the journal like the Acompte credit, dated the day after the payment while unreconciled', NEEDS_BOOKS, async () => {
+// specs/accounting/journal-on-bank-credit-day.md rules 5, 12 (and specs/payments/quote-full-or-installments.md rule 17) — the Qonto « Payer l'acompte » link, paid and not yet credited, is the first installment dated the next day.
+test('specs/accounting/journal-on-bank-credit-day.md rule 12 — an installment-deposit link paid on a devis: installment 1 in the journal like the Acompte credit, dated the day after the payment while unreconciled', NEEDS_BOOKS, async () => {
   const paymentLinksModel = require('../../../models/paymentLinksModel');
   const { ensureInstallmentDepositLink } = require('../../../utils/paymentRequestService');
   const { installmentDepositOf, installmentDepositComponents } = require('../../../utils/quoteInstallmentDeposit');
