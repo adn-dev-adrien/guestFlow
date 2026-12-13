@@ -1,0 +1,69 @@
+name: CI lite
+
+# specs/tech/ci-lite-local-proof.md rules 10-11.
+#
+# The only workflow a pull request runs. The full suites run on the developer's machine (`npm run verify`), which publishes
+# the commit status `local/verify` on the tested SHA; this job re-checks the fast gates and refuses a pull request whose
+# head SHA carries no green proof. It installs nothing: the three gates and the lockfile test need Node only.
+# A commit status costs no Actions minute. The weekly full runs are unit-tests.yml, e2e.yml, node-canary.yml and plugin-removal.yml.
+
+on:
+  # `inte/**` — integration branches that collect a chain of PRs before master (e.g. inte/plugins).
+  pull_request:
+    branches: [master, 'inte/**']
+
+# A newer push replaces the run of the previous head.
+concurrency:
+  group: ci-lite-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  statuses: read
+
+jobs:
+  ci-lite:
+    name: ci lite
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: 📥 Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The gates compare the branch to the pull request's base: they need the history, not a shallow checkout.
+          fetch-depth: 0
+
+      - name: 📦 Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+
+      - name: 📏 Une règle ajoutée est-elle citée par un test ?
+        # specs/tech/spec-rule-coverage.md §3.2 — a rule ADDED to a spec must be cited by a test; the existing ones block nobody.
+        run: |
+          git fetch --no-tags --depth=200 origin "${{ github.base_ref }}"
+          node scripts/check-spec-coverage.mjs --changed --base "origin/${{ github.base_ref }}"
+
+      - name: 🔌 Un plugin modifié porte une nouvelle version et ses lignes de journal
+        # specs/plugins/plugins-phase-4-registry.md rule 28.
+        run: node scripts/check-plugin-versions.mjs --base "origin/${{ github.base_ref }}"
+
+      - name: 📅 Une date écrite en dur dans un test ajouté ?
+        # specs/tech/server-test-isolation.md rules 7 and 9: a line already on master or inte/plugins was checked there.
+        run: |
+          for branch in master inte/plugins; do
+            git fetch --no-tags origin "$branch" || echo "::warning::origin/$branch introuvable : ses lignes ne sont pas écartées."
+          done
+          node scripts/check-test-dates.mjs --base "origin/${{ github.base_ref }}" --known origin/master,origin/inte/plugins --strict
+
+      - name: 🔒 Les versions du lockfile racine suivent la release
+        # specs/hosting/self-update-and-releases.md rule 58.
+        run: node --test --test-reporter=dot server/src/tests/release-lockfile-root-versions.unit.test.js
+
+      - name: 🧾 La preuve locale `local/verify` est-elle verte sur le dernier commit ?
+        # specs/tech/ci-lite-local-proof.md rule 10.3 — `npm run verify` publishes the status right after pushing: the
+        # script polls for up to 10 minutes. The head SHA, not the merge commit GitHub builds for this event.
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node scripts/check-local-proof.mjs "${{ github.event.pull_request.head.sha }}"

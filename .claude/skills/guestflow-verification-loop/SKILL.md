@@ -78,7 +78,7 @@ Arguments: $ARGUMENTS
   (re-runs every repro, hunts regressions) → at most one refix pass → verdict. `ids` carries the exact findings and
   the fix the triage chose (one place, failing-first test, spec rule, plugin bump); findings that wait for the owner
   are named as NOT yours. Group small slices into one fixer when they share files (e.g. `r2-guest-app`).
-- Every fixer brief ends with « Run `npm run prepush -- --base origin/loop/integration` before hand-back » (in
+- Every fixer brief ends with « Run `npm run prepush -- --base origin/loop/integration` before hand-back (the fast subset; the full proof is `npm run verify`, run once on the integration branch) » (in
   FIX-BRIEF): it catches the plugin bump, the SDK line and the meta tests before the verifier does.
 - Not ok after two passes? Launch `scripts/loop-refix.js` (same branch, « do not recreate », the verifier's precise
   list as `issues`), or fix the two-line leftovers yourself. When a fixer REBASED its branch and the harness refused
@@ -95,12 +95,11 @@ Arguments: $ARGUMENTS
   `INVARIANTS.md`.
 
 ## 4. Close a round
-1. `npm run prepush -- --base origin/master` on the integration worktree (own E2E ports), fix what it refuses.
+1. `npm run verify -- --base origin/master` on the integration worktree (own E2E ports; it pushes and publishes the `local/verify` proof), fix what it refuses.
 2. Write `r<n>-summary.md` (`references/summary-table-example.md`) and post it to the owner.
 3. `gh pr create --base master --head loop/integration` with a per-slice table body; then in ONE background command:
    `gh pr checks <PR> --watch --fail-fast && gh pr merge <PR> --squash --subject "…(#PR)"` (**no `--delete-branch`**:
-   the integration branch lives on). Red → `gh api repos/…/actions/jobs/<id>/logs --allow-escape-sequences | sed
-   's/\x1b\[[0-9;]*[a-zA-Z]//g'`, grep `✖ |failing tests:`, fix on the integration worktree, push, re-arm the watch.
+   the integration branch lives on). The checks are `ci lite` + `local/verify`. Red `ci lite` → its log (`gh run view --log-failed`); red `local/verify` → the failing step of `npm run verify`. Fix on the integration worktree, commit, `npm run verify` (it pushes and re-runs a red `ci lite`), re-arm the watch.
    « merge conflicts » → merge master in (resolve-manifest for manifests), push, re-arm.
 4. After the merge: merge master back into `loop/integration` (identical content), detach the audit worktree on the
    new master, remove the round's fix worktrees and `fix/loop-*` branches (local + origin).

@@ -198,6 +198,7 @@ to pay less. Adding a property, a resource or, later, a new thing sold on the si
 | `plugins/promo-codes/` | `PromoCodeUsesDialog.jsx` | C | Uses list with links |
 | `plugins/gift-vouchers/`, `plugins/hourly-resources/` | voucher detail, `OutsideBookingPage.jsx` | T | « Code promo NOEL25 : −x € » row in the price block |
 | `plugins/` | `index.js` | T | Registers the client module |
+| `plugins/sdk/` | `index.js` | T | Exports `DataPageScaffold` lazily (`inte-performance` rule 4: the SDK is in the initial bundle, a static re-export cost 1.7 kB gzip on every first load) |
 
 **Component reuse declaration:** consumes `PageActionBar`, `DataPageScaffold`, `FormDialog`, `ConfirmDialog`,
 `StatusBadge`, the existing date and time fields; creates none shared (the target picker stays local until a second user).

@@ -22,7 +22,8 @@
     "test:e2e:report": "playwright show-report",
     "test:e2e:prod": "playwright test -c playwright.prod.config.js",
     "test:e2e:bare": "export GUESTFLOW_E2E_DB_PATH=${GUESTFLOW_E2E_DB_PATH:-/tmp/guestflow-e2e-bare.db} && node e2e/wipe-db.js && playwright test -c playwright.bare.config.js",
-    "prepush": "node scripts/prepush.mjs"
+    "prepush": "node scripts/prepush.mjs",
+    "verify": "node scripts/verify.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.2",
