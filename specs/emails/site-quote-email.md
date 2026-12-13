@@ -180,6 +180,10 @@ question or extra request.
     each with its due date and its transfer reference (`<devis n°> INTEGRAL | ACOMPTE | ECH2 | ECH3`); the two Qonto link slots (`fullPaymentLink`, `depositInstallmentLink`,
     flags `hasFullPaymentLink`, `hasDepositInstallmentLink`) are filled by the send (lot 2). Every site quote also carries the bank-transfer block (`bankTransfer`:
     IBAN, BIC, reference), absent without an IBAN in Établissement. The flag `canOfferInstallments` no longer exists.
+14e-bis. **The two links of the choices** *(added 2026-12-13, [quote-full-or-installments.md](../payments/quote-full-or-installments.md) rules 12, 17)*: when the devis offers the three installments, the send mints (or reuses) the
+    full link AND a « Payer l'acompte » link (`payment_links.type = 'installment-deposit'`, installment 1 of the offer, VAT basket of its share) and fills `fullPaymentLink` / `depositInstallmentLink`
+    with their flags; the single-link sentence of rule 14 then gives way to the choices block. Plugin not connected or a link that cannot be minted: the choices keep their transfer block, nothing is
+    promised. The operator's preview shows a placeholder for each link, replaced at the send.
 14f. **Payment-request exception**: this is the one automatic e-mail that carries a payment link
     without the operator's click. It is recorded as a named exception in
     [no-automatic-email-without-approval.md](no-automatic-email-without-approval.md): the visitor

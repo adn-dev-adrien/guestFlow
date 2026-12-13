@@ -2,11 +2,11 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved |
+| **Status** | Implemented |
 | **Branch** | `feature/quote-full-or-installments` |
 | **Created** | 2026-12-13 |
 | **Author** | Adrien |
-| **Related PR** | — |
+| **Related PR** | Lots 1-2 on `feature/quote-full-or-installments` |
 | **Summary** | [docs/specs/2026-12-13-quote-full-or-installments.html](../../docs/specs/2026-12-13-quote-full-or-installments.html) |
 
 Amends: `property-deposit-switch`, `disable-deposit-per-reservation`, `deposit-blocks-the-dates`,
@@ -66,9 +66,10 @@ needed, chases each remaining installment by itself.
 ### 3.2 The three-installment schedule
 
 5. A devis **offers** three installments when: the setting is on, the channel is direct, the devis is not
-   converted/refused/expired, and the room rule holds: `T = startDate − A ≥ 30` days, where the anchor
+   converted, and the room rule holds: `T = startDate − A ≥ 30` days, where the anchor
    `A = max(validUntil, today)`. Otherwise the devis shows the paiement intégral only, with no mention of
-   installments.
+   installments. *(Amended 2026-12-13, lot 2: an **expired**, non-converted devis still offers them, anchored on
+   today — what lot 1 built and what rule 19 needs: the guest who pays a devis shown with them is served.)*
 6. Dates: installment 1 « **Acompte** » on `A`; installment 2 on `A + round(T/3)`; installment 3 on
    `A + round(2T/3)`.
 7. Amounts: the pre-arrival amount (`direct-installments` rule 4) split in three equal parts, whole euros,
@@ -115,7 +116,10 @@ needed, chases each remaining installment by itself.
     - total → convert the devis (`devisModel.convertToReservation`), record the paiement intégral;
     - acompte → convert, create the three-installment plan of rule 6 (dates and amounts **as printed**),
       record installment 1 paid.
-    The credit is reconciled on that row (`auto = 1`, « Défaire » available).
+    The credit is reconciled on that row (`auto = 1`). **« Défaire »** takes the credit link and the paid mark
+    back (installment 1 or the solde returns to unpaid, the line is discarded so it is never confirmed again);
+    the reservation and its plan stay — a conversion is a real stay, the operator cancels or deletes it from its
+    fiche if the credit was a mistake. The home row « Devis confirmés » stays its 7 days.
 17. A paid Qonto link on a devis does the same: the « Payer la totalité » link → full; the « Payer
     l'acompte » link (`payment_links.type = 'installment-deposit'`) → convert + plan + installment 1 paid.
 18. The amount decides the choice; the suffix only confirms it. A credit with the devis number but another amount, or with the right amount and the guest's name but no
@@ -130,6 +134,8 @@ needed, chases each remaining installment by itself.
     the guest follows `reservation_confirmation`'s send mode (unchanged).
 21. On a reservation with a plan, a credit carrying `ECHn` (or the amount of the next unpaid installment
     and the guest's name) is matched to installment n; `ECHn` + exact amount is certain and auto-confirmed.
+    The stay keeps the number of its devis (rule 14): the matcher reads the reference of a converted stay with
+    that number, tolerantly (rule 15).
 
 ### 3.6 The fiche
 
@@ -163,6 +169,8 @@ needed, chases each remaining installment by itself.
 30. Set general « Acompte » off and « Proposer le paiement en 3 fois » on through the API. The per-logement
     `depositEnabled` stays as is. The three upcoming direct stays keep their sold J-30 due dates (rule 3).
 
+    > **Sans test** — production setup done through the settings API after the release, with Adrien's go: no code.
+
 **Edge cases:**
 - Stay < 30 days after the anchor → only paiement intégral (rule 5).
 - Two devis for the same guest and amount, no number in the transfer → never certain (rule 18).
@@ -181,7 +189,7 @@ needed, chases each remaining installment by itself.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `database.js` / `utils/directPaymentMigration.js` | | T / C | `app_settings.directDepositEnabled`, `quoteInstallmentsEnabled`, `reservations.quoteOfferSnapshot`; the general switch starts ON where a logement already asks an acompte (lot 1). `payment_links` type `installment-deposit` is lot 2. |
+| `database.js` / `utils/directPaymentMigration.js` | | T / C | `app_settings.directDepositEnabled`, `quoteInstallmentsEnabled`, `reservations.quoteOfferSnapshot`; the general switch starts ON where a logement already asks an acompte (lot 1). `payment_links` type `installment-deposit` and the `devis_payment_events` table (lot 2). |
 | `utils/` | `quoteInstallmentOffer.js` | C | Pure: anchor, room rule, the three dates and amounts, the whole offer `{ full, installments }` (rules 5–9; lot 1) |
 | `utils/` | `transferReference.js`, `stayTransferReference.js` | C | Build and tolerantly parse references (rules 14–15); the number of a stay (devis number when born from a devis) (lot 1) |
 | `utils/` | `directPaymentPolicy.js` | C | `isGeneralDepositOff(db)`, `areQuoteInstallmentsEnabled(db)`: the one reader of the two settings (lot 1) |
@@ -190,15 +198,19 @@ needed, chases each remaining installment by itself.
 | `utils/` | `installmentPlan.js`, `controllers/installmentsController.js` | T | Default dates from the anchor rule, `maxCountFor` = days to arrival (rule 9); `settlement`, `label`, `reference` on the card payload (rules 8, 22–23) |
 | `utils/` | `devisPdf.js`, `devisPdfLabels.js` | T | Two-choice payment block, references (rules 10–11) |
 | `utils/` | `emailContextBuilder.js`, `templateTokens.js` | T | `bankTransfer` block, references, quote offer variables, two link slots (rules 12–13) |
-| `utils/` | `defaultEmailTemplatesRegistry.js`, `migrateTransferBlocks.js` | T / C | Transfer block added to the six money templates; `site_quote` copy (two choices); boot migration rewrites only a template still equal to the previous default. Two new templates are lot 2. |
-| `utils/` | `autoSendPolicy.js` | T | Two named exceptions (rule 26) |
-| `utils/` | `installmentNoticeRunner.js` | C | 08:00 pass for upcoming / overdue (rules 24–28) |
-| `utils/` | `devisPaymentConfirmation.js` | C | One entry point: convert + full or plan + mark paid + notify (rules 16–20), used by link poll and reconciliation |
-| `utils/` | `paymentPollRunner.js`, `paymentRequestService.js` | T | `installment-deposit` link on a devis; route paid devis links to the entry point |
-| `plugins/online-payment/reconciliation/` | `expectedReceipts.js`, `matcher.js`, `autoConfirm.js` | T | Open devis as candidates; reference matching; certain devis match → entry point |
-| `utils/` | `dashboardAttention.js` + `routes/dashboard.js` | T | Home subjects « Devis confirmés », « Virement à rattacher à un devis » |
+| `utils/` | `defaultEmailTemplatesRegistry.js`, `migrateTransferBlocks.js` | T / C | Transfer block added to the six money templates; `site_quote` copy (two choices); boot migration rewrites only a template still equal to the previous default. The two installment templates (lot 2) are `installment_upcoming` and `installment_overdue`. |
+| `utils/` | `autoSendPolicy.js`, `defaultEmailTemplatesRegistry.js` | T | Two named exceptions (rule 26): `installment_upcoming` / `installment_overdue` shipped `auto`, event-triggered for the date-driven pass, arming the 08:00 pass; `installmentLabel` chip |
+| `utils/` | `installmentNoticeRunner.js`, `emailAutoSendScheduler.js`; `controllers/emailsController.js` | C / T | 08:00 pass for upcoming / overdue (rules 24–28): plan of the day, ledger key `installment-<id>:<template>:<due date>` (a moved date re-arms), `auto` sends with the link made at the send, `manual` fills the « à valider » queue (also on every read of the pending list); the controller treats the two like `installment_request` (installment, link, reference) |
+| `utils/` | `devisPaymentConfirmation.js` | C | One entry point: judge (amount decides, refused, repriced), convert, full or plan as printed, mark paid (or leave it to the reconciliation's writer), `devis-confirmed` event, operator notice and guest confirmation (rules 16–20) |
+| `utils/` | `quoteTransferMatching.js` (SDK core module) | C | What a credit says about the open devis: `decide` → certain / proposals with reasons (rules 16, 18–19); the plugin's door to the entry point |
+| `utils/`, `models/` | `quoteInstallmentDeposit.js`, `paymentRequestService.js` (`ensureInstallmentDepositLink`), `publicDevisPaymentLink.js`, `siteQuoteMail.js`, `controllers/emailsController.js` | T / C | The `installment-deposit` link of a devis (installment 1 of the offer, VAT basket of its share), minted with the quote mail beside the full link; `fullPaymentLink` / `depositInstallmentLink` slots and their flags; own placeholder in the operator's preview |
+| `utils/`, `models/` | `paymentPollRunner.js`, `paymentLinksModel.js`, `paymentNotices.js`, `paymentsReceived.js` | T | A paid `installment-deposit` link goes through the entry point; deposit / full conversions record their home row; `retireSettled` withdraws the links a plan or a paid choice makes unpayable |
+| `plugins/online-payment/reconciliation/` | `expectedReceipts.js`, `matcher.js`, `controller.js`, `routes.js` | T | Stays carry the devis number in their brief; `ECHn` points at the n-th row; after each read the devis pass confirms certain credits and stores the proposals; `POST /devis-match/:creditId/confirm`; `morning.before-notices` answered by the morning read |
+| `utils/`, `models/`, `controllers/`, `routes/` | `devisPaymentsHome.js`, `devisPaymentEventsModel.js`, `dashboardAttention.js`, `dashboardController.js`, `routes/dashboard.js` | C / T | Home subjects `devis-confirmed`, `devis-transfer-to-link` (every word server-side) |
+| `plugins/sdk/` | `index.js`, `coreModules.json`, `coreModuleHistory.json`, `eventBus.js`, `version.js` | T | SDK 2.80.0: core module `quoteTransferMatching`, event `morning.before-notices`; online-payment 1.16.0 |
+| `utils/`, `controllers/` | `devisPaymentsMigration.js`; `propertiesController.js` | C / T | Boot: `payment_links.type` CHECK widened from its own definition, `devis_payment_events`; `GET /api/properties/limits` carries `generalDepositOff` for the new-logement form |
 | `controllers/` | `settingsController.js`, `utils/settingsResponse.js`, `models/settingsModel.js`; `propertiesController.js`, `reservationsController.js` | T | The `directPayment` settings group (two switches); `generalDepositOff` on the property and reservation payloads and on the live quote (lot 1) |
-| `scheduledTasks.js` | | T | Order: bank sync → auto-reconcile → installment notices |
+| `utils/emailAutoSendScheduler.js` | | T | Order of the 08:00 pass: `morning.before-notices` (the plugin's bank read and automatic reconciliation, awaited) → installment notices |
 
 ### 4.2 Client side (`client/src/`)
 
@@ -208,7 +220,8 @@ needed, chases each remaining installment by itself.
 | `components/property/` | `PropertyPaymentTab.jsx` | T | Hide acompte block when general acompte off |
 | `components/reservation/` | `FinanceSection.jsx` | T | Hide « Sans acompte » when general acompte off |
 | `components/reservation/` | `InstallmentPlanCard.jsx` | T | « Règlement : Paiement intégral / En 3 fois » header; « Acompte » label; references |
-| `components/` | `attentionSubjects.js` | T | Two home subjects |
+| `components/` | `attentionSubjects.js`, `DevisConfirmedAlert.jsx`, `DevisTransferToLinkAlert.jsx` | T / C | Two home subjects: lines as the server writes them, « Confirmer » / « Ouvrir le devis » (44 px targets, stacked on mobile) |
+| `components/property/` | `PropertyPaymentTab.jsx` | T | The new-logement form reads `limits.generalDepositOff` (follow-up of lot 1) |
 
 Consumes `ToggleRow`-style settings rows, `StatusBadge`, existing card components. No computation on the client.
 
@@ -217,13 +230,22 @@ Consumes `ToggleRow`-style settings rows, `StatusBadge`, existing card component
 - `GET/PUT /api/settings`: `directDepositEnabled`, `quoteInstallmentsEnabled` (booleans).
 - `GET /api/devis/:id`: `paymentOffer { full: {amount, dueDate, reference}, installments: null | [{label, amount, dueDate, reference}] }`.
 - `GET /api/dashboard/attention`: subjects `devis-confirmed`, `devis-transfer-to-link`.
-- `POST /api/reconciliation/devis-match/:creditId/confirm` `{ devisId, choice: 'full'|'installments' }`.
+- `GET /api/dashboard/devis-confirmed`, `GET /api/dashboard/devis-transfer-to-link`: `{ alerts: [...] }`, every word written by the server.
+- `POST /api/payments/reconciliation/devis-match/:creditId/confirm` `{ devisId, choice: 'full'|'installments' }` (the plugin's own mount; the spec first wrote
+  `/api/reconciliation/…`): 200 `{ ok, reservationId, choice }`; 422 `DEVIS_NOT_CONFIRMED` with `reason` when the amount is not the one of that choice, the dates
+  are taken, the devis is refused or gone; 409 when the credit is already reconciled.
+- `GET /api/properties/limits` also carries `generalDepositOff`.
 
 ## 5. Data model
 
 - `app_settings.directDepositEnabled INTEGER NOT NULL DEFAULT 0`, `quoteInstallmentsEnabled INTEGER NOT NULL DEFAULT 0`.
   Migration: `directDepositEnabled = 1` if any property has `depositEnabled = 1`, else 0 (no behaviour change on install).
 - `reservations.quoteOfferSnapshot TEXT` (JSON of the offer last printed/sent, rule « devis re-priced »).
+- `payment_links.type` accepts `'installment-deposit'` (CHECK rebuilt from the stored definition at boot; indexes and triggers kept; a superset: the previous release still runs).
+- `devis_payment_events (id, devisId, kind 'confirmed'|'transfer-to-link', reservationId, creditId, choice, amountCents, reason, detail JSON, createdAt, resolvedAt, UNIQUE(kind, devisId, creditId))`
+  — the smallest persistence of the two home subjects. `confirmed`: one per devis, shown 7 days. `transfer-to-link`: one per (credit, devis), open until the credit is reconciled
+  or set aside, or the devis is converted or gone. No FK: a deleted devis keeps its row (reason `deleted`), without buttons.
+- Ledger of the notices: `guest_email_sends.dedupKey = installment-<id>:<template>:<due date>`; `email_manual_queue` rows keyed `installment:<id>` (the key of `installment_request`).
 - No new installment table; `reservation_installments` unchanged.
 
 ## 6. UI / UX
@@ -238,9 +260,14 @@ in the installment card header. Mobile: the card stacks; switches full width; PD
   `settings-direct-payment.unit.test.js` (5: group, response, migration), `email-context-bank-transfer.unit.test.js` (7: transfer block, offer variables, link slots),
   `transfer-blocks-migration.unit.test.js` (4), `installment-plan-references.unit.test.js` (5: settlement, Acompte, references), `devis-pdf-payment-block.unit.test.js` (8: block shapes FR/EN, render).
   Existing suites amended: `direct-installments*.unit.test.js` (rule 9 dates), `pricing-schedule`, `pricing-input-loader`, `payment-link-valid-until-*`, `site-quote-email` (rule 14e), the VAT golden.
-- Server unit, **lot 2 (to do)**: `devisPaymentConfirmation.unit.test.js` (full / acompte / wrong amount / dates taken / expired), `installmentNoticeRunner.unit.test.js` (once, skipped when paid, re-arm).
+- Server unit, **lot 2 (done)**: `devis-payment-confirmation.unit.test.js` (9: full, Acompte as printed, wrong amount, dates taken, link over a clash, expired, refused / deleted / converted, repriced, markPaid false),
+  `quote-installment-deposit-link.unit.test.js` (6: mint with VAT basket, reuse / no offer, paid by the poll, paid twice, quote slots, CHECK migration),
+  `reconciliation-devis-matching.unit.test.js` (13: certain full / Acompte, tolerant read, amount decides, suffix mismatch, name-only + « Confirmer », wrong choice, dates taken, refused / expired, « Défaire », `ECHn` certain, next unpaid probable, two devis),
+  `installment-notice-runner.unit.test.js` (8: policy, plan of the day, once, exclusions, re-arm, manual queue, content FR / EN with link and transfer block, no provider),
+  `devis-payment-home-subjects.unit.test.js` (5), `property-limits-general-deposit.unit.test.js` (1), `quote-installment-plan-dates.unit.test.js` (rule 9).
+- Client lot 2: `DevisConfirmedAlert.card.test.jsx` (2), `DevisTransferToLinkAlert.card.test.jsx` (4), `PropertyPaymentTab.general-deposit.test.jsx` (+1, new-logement form).
 - Client, **lot 1 (done, 18 tests)**: `SettingsDirectPaymentSection.test.jsx` (7), `PropertyPaymentTab.general-deposit.test.jsx` (3), `FinanceSection.general-deposit.test.jsx` (3), `InstallmentPlanCard.settlement.test.jsx` (5).
-- E2E: devis PDF with two options; simulated credit → devis converted + home row (lot 2).
+- E2E: not added — the reconciliation, the entry point and the runner are covered end to end by the server suites above on the real schema; the cards by the client suites (a simulated bank credit needs the Qonto connection, absent from the E2E server).
 - Manual: mobile fiche card; real Qonto link of type `installment-deposit` after release.
 
 ---
@@ -260,6 +287,17 @@ None open.
 13. With the general acompte **on** and a logement acompte, the devis keeps acompte + solde and the installments appear as a plain « Option — En 3 fois » under them (the summary page's behaviour).
 14. A reservation already stored keeps its stored `balanceDueDate` (rule 4); the price-gate copy captured before the switch is replayed with the general switch ON (its figures are the baseline).
 15. Existing stored templates move to the new copy only when equal to the previous default (migration `quote_transfer_blocks_v1`); an edited template keeps its text.
+
+**Resolved while implementing lot 2 (2026-12-13, Claude, within the approved rules):**
+16. « Refused » is any `devisStatus` in `refused | declined | rejected | cancelled` (the codebase has none yet, the guard is ready); a devis deleted between the match and the conversion answers `deleted`.
+17. A devis with no printed snapshot is judged on its live offer; one whose total moved since the snapshot answers `repriced` (never certain, goes to the home).
+18. A credit that names several devis by number is never certain (`ambiguous`); a suffix that contradicts the amount (`INTEGRAL` on the Acompte, `ACOMPTE` on the total, `SOLDE`, `ECHn`) is a proposal (`suffix`).
+19. « Confirmer » is offered only when the amount makes a choice and nothing blocks (not for `amount`, `dates-taken`, `refused`, `deleted`); the operator's confirmation refuses a choice the amount does not make.
+20. The paid-link road keeps its own confirmation and notice (the poll's); the full / deposit links keep their existing effect (conversion allowed over a clash, the clash flagged) and only record the home row — the entry point is the one door for `installment-deposit` links and for transfers.
+21. The reminder is sent for the 3 days that follow the 3rd day (catch-up) — never for an older plan; the notice from 7 days before the due date up to the day before. Ledger key = installment + template + due date.
+22. The 08:00 pass awaits the plugin event `morning.before-notices` (the plugin reads the account and confirms its certain matches) before the installment runner; without the plugin the runner just runs.
+23. The two templates are `EVENT_TRIGGERED` for the date-driven pass and queue; a « Manuel » one is queued explicitly (`email_manual_queue`, key `installment:<id>`) by the pass and on every read of the pending list.
+24. The route is the plugin's own: `POST /api/payments/reconciliation/devis-match/:creditId/confirm`.
 
 **Resolved (2026-12-13, Adrien, summary page):**
 1. General acompte: one switch; off hides the logement's acompte block and the fiche's « Sans acompte » (rules 1–2).

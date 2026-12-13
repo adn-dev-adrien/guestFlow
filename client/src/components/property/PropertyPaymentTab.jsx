@@ -7,7 +7,7 @@
  * The four numbers are bounded fields fed by the server's limits (specs/settings/settings-input-guards.md
  * rules 9-14): a refusal shows under the field, in red.
  *
- * `form.generalDepositOff` (from the server): the establishment asks no acompte (Paramètres → Établissement), so the acompte card is not drawn.
+ * `form.generalDepositOff` (from the server; `limits.generalDepositOff` for a new logement): the establishment asks no acompte (Paramètres → Établissement), so the acompte card is not drawn.
  *
  * Props: form, errors, updateField(field, value), onZeroFocus(event), limits (the server's
  * descriptors, by field)
@@ -45,7 +45,8 @@ export default function PropertyPaymentTab({ form, errors = {}, updateField, onZ
     />
   );
   // specs/payments/quote-full-or-installments.md rule 2 — while the establishment asks no acompte (the server says so), the logement has nothing to ask: one switch, one place.
-  const generalDepositOff = Boolean(form.generalDepositOff);
+  // A saved logement carries the flag in its payload; the form of a new one has none, so the limits (read for every logement) say it.
+  const generalDepositOff = Boolean(form.generalDepositOff ?? limits.generalDepositOff);
   const deposit = !generalDepositOff && Boolean(form.depositEnabled);
 
   return (

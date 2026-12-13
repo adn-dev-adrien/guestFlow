@@ -70,7 +70,8 @@ function getOne(req, res) {
 // GET /api/properties/limits — the bounds of the property form's numbers, for a new property too
 // (specs/settings/settings-input-guards.md rule 8).
 function limits(req, res) {
-  res.json(PROPERTY_LIMITS);
+  // specs/payments/quote-full-or-installments.md rule 2 — a new logement has no payload of its own: the establishment's « Acompte » switch rides here, so its form hides the acompte block too.
+  res.json({ ...PROPERTY_LIMITS, generalDepositOff: isGeneralDepositOff(database) });
 }
 
 // GET /api/properties/article-labels?name= — the five articles as the guest emails write them

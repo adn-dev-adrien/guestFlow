@@ -327,6 +327,17 @@ on the right account, on the fiche, in the finance pages and in the accounting e
 41. **« Actualiser » keeps the page's filter**, and « Voir » after automatic confirmations filters on the lines
     confirmed alone (`filter=auto`); the information line can be closed.
 
+### 3.5b Devis as candidates (appended 2026-12-13, [quote-full-or-installments.md](../payments/quote-full-or-installments.md) rules 15-21)
+
+47. **The open devis are candidates.** A credit no fiche claims, whose texts carry the number of ONE open devis (read tolerantly: case, spaces, hyphens, accents ignored) and whose
+    amount equals, to the cent, what the guest was shown (the printed total, or the printed Acompte) is « sûr »: after each read the server converts the devis through the one entry point
+    (`utils/devisPaymentConfirmation`) and reconciles the credit on the new row (`auto = 1`; « Défaire » takes the link and the paid mark back, the stay and its plan stay). The amount decides, the
+    suffix only confirms: another amount, a suffix that contradicts the amount, several devis named, a devis repriced since it was sent, dates no longer free, a refused or deleted devis → nothing
+    is converted and the credit becomes a row of the home's « Virement à rattacher à un devis » (`devis_payment_events`), with « Confirmer » when the amount names a choice.
+    The exact amount and the guest's name, without the number, is such a row too.
+48. **A stay born from a devis keeps its number in its references.** `ECHn` + the exact amount of installment n is « sûr » (auto-confirmed); the amount of the next unpaid installment and the
+    guest's name is « probable ». `POST /api/payments/reconciliation/devis-match/:creditId/confirm` is the operator's « Confirmer ».
+
 ### 3.6 Verification round of 2026-10-28 (appended)
 
 42. **The early side of a payout window is the stay.** The expected date is a due date (checkout + the platform's

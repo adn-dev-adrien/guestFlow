@@ -1,5 +1,5 @@
 /**
- * Core → plugin calls (specs/plugins-phase-1-sdk.md rules 9, 10, 17).
+ * Core → plugin calls (specs/plugins/plugins-phase-1-sdk.md rules 9, 10, 17).
  *
  * `emit` replaces the direct calls the core used to make after a reservation write. It returns at
  * once; handlers run on the next turn of the event loop, only for live plugins, each isolated — a
@@ -18,13 +18,13 @@ const EVENTS = Object.freeze([
   'reservation.cancelled',
   'reservation.deleted',
   'ical.imported',
-  // specs/google-vacation-rentals-feed.md rule 12 — { propertyId | null, source } after a write that can
+  // specs/site/google-vacation-rentals-feed.md rule 12 — { propertyId | null, source } after a write that can
   // move a price, a minimum stay, a changeover day or a closed night. `null` = every property.
   'pricing.changed',
-  // specs/reconciliation-assisted-matching.md rule 31 — { reservationId } after a platform penalty is declared or
+  // specs/accounting/reconciliation-assisted-matching.md rule 31 — { reservationId } after a platform penalty is declared or
   // removed: the bank reconciliation completes a receipt the declaration now covers (SDK 2.9.0).
   'platform-penalty.changed',
-  // specs/pricing-components.md rule 55 (SDK 2.30.0) — published by the sale service after its transaction commits; a handler's failure
+  // specs/pricing/pricing-components.md rule 55 (SDK 2.30.0) — published by the sale service after its transaction commits; a handler's failure
   // is logged and never undoes a sale. `{ reservationId, source, lines: [{ ref, label, totalCents, collectAt }] }` after a sale,
   // `{ reservationId, ref, from, to }` after a line's moment moved, `{ reservationId, refs }` after a save removed lines,
   // `{ reservationId, ref, cents }` when lowering a paid line opened a refund owed.
@@ -32,7 +32,7 @@ const EVENTS = Object.freeze([
   'extraSale.lineMoved',
   'extraSale.lineCancelled',
   'extraSale.refundOwed',
-  // specs/pricing-components.md rule 55 (SDK 2.32.0) — `{ saleId, ref, clientId, totalCents, lines: [{ ref, label, totalCents }] }` after a sale with no stay committed.
+  // specs/pricing/pricing-components.md rule 55 (SDK 2.32.0) — `{ saleId, ref, clientId, totalCents, lines: [{ ref, label, totalCents }] }` after a sale with no stay committed.
   'standaloneSale.sold',
   // specs/payments/quote-full-or-installments.md rule 27 (SDK 2.80.0) — `{}`, awaited by the 08:00 pass before the installment mails: the bank reconciliation reads
   // the account and confirms its certain matches, so a transfer that arrived overnight is never chased.

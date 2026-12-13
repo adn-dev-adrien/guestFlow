@@ -31,3 +31,12 @@ test('a payload without the flag keeps the block (an older server)', () => {
   renderTab({ depositEnabled: 0 });
   expect(screen.getByRole('switch', { name: 'Demander un acompte' })).not.toBeChecked();
 });
+
+test('a new logement (no payload, so no flag on the form): the limits the server sends say the establishment asks no acompte', () => {
+  render(
+    <ThemeProvider theme={theme}>
+      <PropertyPaymentTab form={{ cancelAfterBalanceDueDays: 7 }} updateField={vi.fn()} onZeroFocus={vi.fn()} limits={{ ...LIMITS, generalDepositOff: true }} />
+    </ThemeProvider>,
+  );
+  expect(screen.queryByRole('switch', { name: 'Demander un acompte' })).not.toBeInTheDocument();
+});

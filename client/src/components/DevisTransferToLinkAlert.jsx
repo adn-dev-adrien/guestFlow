@@ -60,7 +60,7 @@ export default function DevisTransferToLinkAlert({ attention }) {
               {alert.reason}
               {alert.counterparty ? ` · ${alert.counterparty}` : ''}
             </Typography>
-            {alert.choiceLabel && <Typography variant="caption" color="text.secondary">{`Ce montant correspond au ${alert.choiceLabel}`}</Typography>}
+            {alert.choiceLabel && <Typography variant="caption" color="text.secondary">{alert.choiceLabel}</Typography>}
             {errors[rowKey(alert)] && <Alert severity="warning" sx={{ mt: 1 }}>{errors[rowKey(alert)]}</Alert>}
             <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ mt: 1 }}>
               {alert.canConfirm && (

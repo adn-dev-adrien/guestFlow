@@ -104,6 +104,11 @@ in one click.
    as a PDF 15 minutes after the visitor's request. It is a real mode too (`auto` by default, `manual` queues it in
    « Emails à envoyer »), and the only automatic e-mail that carries a payment link: the visitor asked for this stay and was
    offered the same link on the site a quarter of an hour earlier. In `manual` mode the link is minted only by the operator's send.
+   *Amended 2026-12-13 (`specs/payments/quote-full-or-installments.md` rules 24-27):* two more named exceptions, granted by Adrien on the approved summary page: `installment_upcoming`
+   (« Votre prochaine échéance », 7 days before each unpaid installment but the Acompte) and `installment_overdue` (« Rappel d'échéance », 3 days after one still unpaid). Real modes: they ship `auto`,
+   the operator can set either to `manual` (they then wait in « Emails à envoyer »), they are event-triggered for the date-driven pass and sent by the 08:00 pass's own runner
+   (`utils/installmentNoticeRunner`, once per installment and due date, after the morning bank read), never listed by the date-driven queue, and NOT in `PAYMENT_STABLE_KEYS`: the guest agreed to
+   these dates and amounts, and the pass runs after the reconciliation so a transfer that arrived is never chased. « Exactly four » above is now six grants.
    A new exception needs Adrien's explicit grant and its own spec rule.
    *Reading, 2026-11-28 (loop R17):* the gift-voucher exception covers its whole family, so two more plugin mails also leave by themselves, each granted in its own spec: the « Mon bain »
    booking mail (`specs/gift-vouchers/gift-voucher-campaigns.md` rule 31) and the confirmation of a bath session booked from the site

@@ -151,8 +151,10 @@ its due date, after the operator validates it.
 21. Variables: `installmentNumber`, `installmentCount`, `installmentAmount`, `installmentDueDate`,
     `paymentLink`, `installmentSchedule` (the whole plan as a short list: number, date, amount,
     paid or not), plus the usual reservation variables.
-22. No automatic reminder and no cancellation for non-payment in this spec (§8). An « En retard »
-    installment is visible in the ledger and in the dashboard's collection alert.
+22. No automatic cancellation for non-payment in this spec (§8). An « En retard »
+    installment is visible in the ledger and in the dashboard's collection alert. *(Amended 2026-12-13: the automatic
+    reminder now exists — [quote-full-or-installments.md](quote-full-or-installments.md) rules 24-28: a notice 7 days before each
+    unpaid installment but the Acompte, a reminder 3 days after one still unpaid, sent by the 08:00 pass; no cancellation either way.)*
 
 **Implementation rules** (added 2026-10-27, while building — nothing above is renumbered)
 
