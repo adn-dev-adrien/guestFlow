@@ -1,7 +1,5 @@
-// « Plateformes par mois » (specs/accounting/platform-monthly-nights-and-revenue.md §6) — the page's route and French
-// strings. Every figure, share, rank and caption of a panel comes from the server; these are the page's own words.
-
-export const PLATFORM_MONTHLY_PATH = '/finance/plateformes';
+// « Plateformes par mois » (specs/accounting/platform-monthly-nights-and-revenue.md §6) — the page's French strings (its
+// route lives in financeMenu.js, so the shell does not load them). Every figure, share, rank and caption of a panel comes from the server; these are the page's own words.
 
 export const PLATFORM_MONTHLY_TEXT = {
   title: 'Plateformes par mois',

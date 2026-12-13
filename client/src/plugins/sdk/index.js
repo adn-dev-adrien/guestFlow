@@ -66,7 +66,7 @@ export { default as Panel } from '../../components/Panel';
 export { LazyTrendChart as TrendChart, LazyAlignedDailyCumulativeCharts as AlignedDailyCumulativeCharts } from '../../components/LazyReportCharts';
 export { default as ShareTable } from '../../components/ShareTable';
 export { default as useServerToday } from '../../hooks/useServerToday';
-export { customWindowError } from '../../components/PeriodSelector';
+export { customWindowError } from '../../utils/periodWindow';
 export { formatCurrencyRounded } from '../../utils/formatters';
 // linen (specs/plugins/plugins-phase-2-hosts.md §3.D)
 export { default as DateField } from '../../components/DateField';

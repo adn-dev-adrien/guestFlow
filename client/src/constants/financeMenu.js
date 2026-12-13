@@ -9,10 +9,12 @@
 import PLUGIN_MODULES from '../plugins';
 import { ADMIN, userHasRole, canSeeRoute } from './roles';
 import { ACCOUNTING_EXPORT, isPluginEnabled } from './plugins';
-import { STAY_PROFILE_PATH } from './stayProfile';
-import { PLATFORM_MONTHLY_PATH } from './platformMonthly';
 
 export const COMPENSATIONS_PATH = '/finance/indemnites';
+// The pages' paths live here, not beside their texts: the shell imports this module, and a path next to a page's
+// texts would load every string of the page at boot.
+export const STAY_PROFILE_PATH = '/finance/profil';
+export const PLATFORM_MONTHLY_PATH = '/finance/plateformes';
 
 const CORE_ENTRIES = [
   { key: 'overview', path: '/finance', label: 'Vue générale', order: 10 },

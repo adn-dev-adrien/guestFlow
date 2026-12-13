@@ -132,6 +132,13 @@ the same kind fails CI instead of reaching Adrien.
    (master b6bfe24e5: 314.3 kB on CI, 313.6 kB local), so a local check cannot predict the CI verdict and the margin on CI had shrunk to
    under 90 bytes. The budget is raised by a further 1 000 bytes to **315 336** (`DELIBERATE_RAISES` = 2 000), for that measurement gap
    and not for new weight: a PR that adds weight still raises it deliberately, by what it adds.
+   _Reading of 2026-12-13 (feature/offers-menu, CI replayed locally while the GitHub runners were blocked):_ master had
+   gone 1.6 kB over the budget (316.9 kB) through three leaks of page code into the shell, now fixed rather than budgeted.
+   A module the shell imports holds no page's data: the paths of « Profil des séjours » and « Plateformes par mois » live in
+   `constants/financeMenu.js`, not beside their page texts; the Paramètres search words (`SETTINGS_KEYWORDS`,
+   `settingsKeywordsOf`, with every email name) live in `constants/settingsKeywords.js`, read by the summary page only; and the
+   SDK exports `customWindowError` from `utils/periodWindow.js`, not from the `PeriodSelector` component. Measured 314.1 kB
+   gzip with the « Offres » group, 1.2 kB under the budget, which stays at 315 336.
 5. **The heavy endpoints do not grow with the data.** On a fixture of 2 000 reservations and 1 500
    clients, `GET /api/email-texts`, `POST /api/emails/preview`, `GET /api/dashboard/attention`,
    `GET /api/platforms/settings`, `GET /api/email-templates?view=timeline` and `GET /api/emails/pending`

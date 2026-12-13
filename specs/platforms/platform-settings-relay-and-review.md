@@ -142,7 +142,7 @@ display name, so a GreenGo guest's J+1 reads « GreenGo » (the brand's spelling
 |---|---|---|---|
 | `pages/settings/` | `PlatformsSettingsPage.jsx` | T | « E-mails aux voyageurs » table / card fields (rule 5) |
 | `pages/settings/` | `SettingsHomePage.jsx` | T | Search words from plugin entries and `settings.keywords` (rule 10) |
-| `constants/` | `settingsMenu.js` | T | Core words only; `settingsKeywordsOf(entry, contributed)` (rule 10) |
+| `constants/` | `settingsKeywords.js` (was `settingsMenu.js`) | T | Core words only; `settingsKeywordsOf(entry, contributed)` (rule 10) |
 | `components/` | `SettingsCompanySection.jsx` | T | `settings.etablissement` slot instead of the portal field (rule 11) |
 | `components/` | `SettingsPushNotificationsSection.jsx` | T | Renders the server's `channels` (rule 8) |
 | `constants/` | `platforms.js` | T | Display names map + subscription; `formatPlatformLabel` reads it (rule 12) |
