@@ -764,7 +764,7 @@ Operators are created with `npm run create-operator -- --email … --name …` (
 | utils | `lifecycle.js` | Pure state machine on Paris days: `(endsAt, trialEndsAt, billing, forceActiveUntil, archivedAt, today) → state`; the renewal (rules 14, 15, 19). |
 | utils | `licenceIssuer.js` | Builds the rule 9 payload, signs it with GuestFlow's own `signLicence`, writes it atomically to the instance. |
 | utils | `instances.js` | Where an instance lives; reads its `plugins` table read-only. |
-| utils | `firstAdmin.js` | Runs the instance's `scripts/create-first-admin.js` against its database (rule 7). |
+| utils | `firstAdmin.js` | Runs the instance's `server/scripts/create-first-admin.js` against its database (rule 7). |
 | utils | `exporter.js`, `eraser.js` | The deprovisioning export; the erasure that only ever removes `<root>/<slug>` (rule 20). |
 | utils | `totp.js`, `secrets.js`, `mailer.js`, `slug.js`, `days.js`, `clock.js`, `gf.js` | RFC 6238; AES-256-GCM for the TOTP seeds; SMTP; rule 21; Paris days; `CP_NOW`; the GuestFlow modules shared by path. |
 | models | `qontoSettingsModel.js` (C2b) | The settings interface GuestFlow's Qonto module expects (`qontoCredentials`, `qontoTokens`, `recordQontoHealth`…), on the console's own table, secrets encrypted (rule 32). |
@@ -798,7 +798,7 @@ Operators are created with `npm run create-operator -- --email … --name …` (
 | utils | `qontoClient.js` (C2b) | Gains the invoicing calls: client, client invoice, invoice payment link, cancel, link deactivation; `getAuthorizeUrl` already takes the scopes. |
 | utils | `qontoWebhookSignature.js` (new, C2b) | `verifySignature` and `extractPaymentLinkId`, out of the webhook controller. |
 | utils | `qontoService.js`, `qontoWebhookRegistrar.js` (C2b) | Load GuestFlow's settings model only when no `settings` is passed, so the console can require them without opening an instance database. |
-| utils, scripts | `firstAdmin.js` + `scripts/create-first-admin.js` (new, C2a) | The first administrator of a hosted instance, created through the instance's own `usersModel`; prints the temporary password for the console's invitation; removes the unused bootstrap account (rule 7). |
+| utils, scripts | `firstAdmin.js` + `server/scripts/create-first-admin.js` (new, C2a) | The first administrator of a hosted instance, created through the instance's own `usersModel`; prints the temporary password for the console's invitation; removes the unused bootstrap account (rule 7). |
 
 ### 4.2 Client side
 

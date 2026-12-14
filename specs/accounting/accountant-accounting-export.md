@@ -390,7 +390,7 @@ standard).
 | `middleware/requireAuth.js` | `requireAuth.js` | T | Keep auth gate; expose `req.user.role` for the role guards mounted per-router in `index.js`. |
 | `index.js` | `index.js` | T | Mount accounting/self routes for any authenticated user; wrap all other business routers in `requireRole('admin')` (fail-closed for `accountant`). |
 | `constants/accounting.js` | — | C | Account numbers (`70600000`…, `44571100/200`), bucket→account map, client-account format params. Single source of truth. |
-| `scripts/create-accountant.js` | — | C | _(if CLI chosen in §9)_ seed/reset the accountant account. |
+| _(none)_ | — | — | A `create-accountant` CLI was not built: the Settings section was chosen (§9). |
 | `tests/` | `accounting-export.unit.test.js`, `csv.unit.test.js`, `pricing-vat-two-rates.unit.test.js`, `accounting-model.unit.test.js`, `require-role.unit.test.js`, `users-model.unit.test.js` (extend) | C/T | Cover §7. |
 
 ### 4.2 Client side (`client/src/`)

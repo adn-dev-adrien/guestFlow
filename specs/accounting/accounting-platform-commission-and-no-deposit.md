@@ -470,7 +470,7 @@ Make every monthly CSV match the écriture model the accountant validated:
 | PUT | `/api/accounting/platform-accounts` | admin **or** accountant | `{ defaultAccount, defaultHasVat, platforms: [{ id, account, hasVat, ratePercent }, …] }` (writes targeting `isDirect=true` row are silently ignored) | updated `{ … }` |
 | GET | `/api/settings` | admin | — | unchanged externally (defaults are read via the dedicated endpoint above) |
 | GET | `/api/accounting/sales.csv` | admin **or** accountant | — | CSV now includes commission debit lines on non-direct entries |
-| GET | `/api/accounting/sales` | admin **or** accountant | — | JSON mirror — `entries[i].lines[]` includes lines with `type='commission_charge' / 'commission_vat'`; existing `client/revenue/vat/tax_pass_through` types unchanged |
+| GET | `/api/accounting/sales` | admin **or** accountant | — | JSON mirror — `entries[i].lines[]` includes lines with `type='commission_charge' / 'commission_vat'`; existing revenue / vat / tax_pass_through line types unchanged |
 
 The `/api/accounting/platform-accounts` endpoints are gated by the existing
 `enforceRoleAccess` middleware extension: the accountant allow-list grows by

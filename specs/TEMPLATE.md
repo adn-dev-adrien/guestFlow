@@ -45,6 +45,8 @@ Goal: a reader should be able to picture the full code map of the change before 
 > The client only renders ready-to-use payloads and handles local UI state.
 > If a piece of logic in this spec ends up in `client/`, justify it explicitly here.
 
+> **Architecture map.** Every path cited in this section must exist once the spec is `Approved` or `Implemented` (`npm run docs:check` fails otherwise). When the change adds, moves or removes a file, component or container, say here that `docs/architecture/model.mjs` is updated (`specs/tech/architecture-docs-site.md` rule 14).
+
 ### 4.1 Server side (`server/src/`)
 
 For each layer, list files **touched** (T) or **created** (C) and one-line responsibility.

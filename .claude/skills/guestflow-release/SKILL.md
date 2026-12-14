@@ -258,11 +258,24 @@ names the connector's version, that is the user's choice: use it.
 
 ---
 
+## Step 4b — Refresh the architecture snapshot
+
+`docs/architecture/index.html` is the committed release snapshot of the architecture site; it shows the version and date it was built from
+(`specs/tech/architecture-docs-site.md` rule 8). Rebuild it AFTER the version bump so the header reads X.Y.Z:
+
+```bash
+npm run docs:check && node scripts/architecture/build.mjs --snapshot
+```
+
+> **CHECK**: `docs:check` passes and `git diff --stat docs/architecture/index.html` shows the file rebuilt; it is staged in step 5.
+
+---
+
 ## Step 5 — Release PR
 
 ```bash
 git checkout -b release/vX.Y.Z
-git add package.json server/package.json client/package.json package-lock.json server/package-lock.json client/package-lock.json CHANGELOG.md changelog.d
+git add package.json server/package.json client/package.json package-lock.json server/package-lock.json client/package-lock.json CHANGELOG.md changelog.d docs/architecture/index.html
 # plus the WordPress plugin files if it was bumped
 git commit -m "release: vX.Y.Z"
 npm run verify -- --full-e2e   # full suites + E2E, pushes the branch and publishes the `local/verify` proof on the SHA
@@ -295,7 +308,7 @@ this step is it.
 **What the authorisation covers**, and nothing beyond:
 
 - the `release: vX.Y.Z` PR **this run** opened, on its `release/vX.Y.Z` branch,
-- containing nothing but the three version bumps (with their lockfile root versions) and the changelog fold,
+- containing nothing but the three version bumps (with their lockfile root versions), the changelog fold and the rebuilt `docs/architecture/index.html` snapshot,
 - merged with `--squash`,
 - **only once every check reports `pass`**.
 

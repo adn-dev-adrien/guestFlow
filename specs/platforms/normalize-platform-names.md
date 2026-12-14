@@ -222,7 +222,7 @@ branch):**
   input) resolves to the same yellow as the typo-style singular
   `gitedefrance` slug.
 - Replace the 4 direct `PLATFORM_COLORS[…]` lookups in
-  `client/src/components/MiniPlanningStrip.js` with calls to
+  `client/src/components/MiniPlanningStrip.jsx` with calls to
   `getPlatformColor(…)` — the slug normalisation flows through.
 - Normalize keys when merging the API's `customColors` payload in
   `App.js` (the server slug uses dashes, the client slug strips
