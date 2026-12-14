@@ -101,7 +101,9 @@ test('rules 17-21 — last year is compared month by month, only where it has da
   assert.equal(partial.hero.yoy.months, 6);
   assert.equal(partial.revenueMonths[0].previous, null);
   assert.equal(partial.revenueMonths[6].previous, 100);
-  assert.ok(partial.hero.cumulative.every((p) => p.previous == null), 'no curve until the whole window is comparable');
+  // specs/accounting/finance-last-year-whole-exercise.md rule 4 — the curve is drawn from the first comparable day on, gaps before.
+  assert.equal(partial.hero.cumulative[0].previous, null);
+  assert.ok(partial.hero.cumulative.some((p) => p.previous != null), 'last year\'s curve is drawn once a month compares');
 
   // No history at all: no comparison anywhere.
   const fresh = freshDb();

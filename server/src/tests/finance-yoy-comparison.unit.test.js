@@ -112,22 +112,22 @@ test('rule 5 — no data a year back: every figure « not comparable », one rea
   }
 });
 
-test('rule 6 — the month in progress without last year\'s snapshot: « notYetKnown » and the day it comes', () => {
+test('rule 6 — the month in progress without last year\'s snapshot compares on last year\'s final figure', () => {
+  // specs/accounting/finance-last-year-whole-exercise.md rules 6-8 — no more « notYetKnown »: the window is compared whole.
   const { db, dashboard } = freshDb();
   const recent = `${TODAY} 08:00:00`;
   insert(db, { propertyId: 1, startDate: `${ym(Y - 1, MONTH)}-05`, endDate: `${ym(Y - 1, MONTH)}-08`, balanceAmount: 900, createdAt: recent });
   insert(db, { propertyId: 1, startDate: `${ym(Y, MONTH)}-01`, endDate: `${ym(Y, MONTH)}-03`, balanceAmount: 200, createdAt: recent });
   const c = dashboard.getDashboard({ fiscalYear: Y, period: 'month', month: ym(Y, MONTH) }).data.comparison;
-  assert.equal(c.comparable, false);
-  assert.equal(c.reason, 'notYetKnown');
-  const nextMonth = MONTH === 12 ? `${Y + 1}-01-01` : `${ym(Y, MONTH + 1)}-01`;
-  assert.equal(c.comparableFrom, nextMonth);
-  assert.match(c.notice, /^Comparaison avec l'an dernier une fois le premier mois terminé, à partir du /);
-  assert.equal(c.metrics.occupancy.reason, 'notYetKnown');
-  assert.equal(c.metrics.revenue.current, null);
+  assert.equal(c.comparable, true);
+  assert.equal(c.reason, null);
+  assert.equal(c.comparableFrom, null);
+  assert.match(c.notice, /^Période en cours : les jours à venir/);
+  assert.equal(c.metrics.revenue.previous, 900);
+  assert.equal(c.metrics.revenue.current, 200);
 });
 
-test('rule 10 — « Encaissé » a year ago as it stood: a payment received after that day is left out', () => {
+test('rule 10 — « Encaissé » a year ago is final: a payment received after the same day last year counts', () => {
   const { db, dashboard } = freshDb();
   const knownN1 = yoy.shiftYear(TODAY, -1);
   const longAgo = `${Y - 3}-06-01 10:00:00`;
@@ -143,7 +143,8 @@ test('rule 10 — « Encaissé » a year ago as it stood: a payment received aft
   const d = dashboard.getDashboard({ fiscalYear: Y }).data;
   const m = d.comparison.metrics.collected;
   assert.equal(d.comparison.complete, true);
-  assert.equal(m.previous, 400, 'the 100 € acompte came in after the same day last year');
+  // specs/accounting/finance-last-year-whole-exercise.md rule 9 — last year's « Encaissé » is final: the late acompte counts.
+  assert.equal(m.previous, 500, 'last year\'s whole collected amount over the shifted window');
   assert.equal(m.current, d.tiles.collected.amount);
   assert.equal(d.comparison.metrics.revenue.previous, 500, 'the revenue of a stay known then counts whole, as on the hero badge');
 });

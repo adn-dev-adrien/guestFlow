@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Suivi financier — l'an dernier sur toute l'année</title>
+<meta name="claude:search" content="Page de décision pour un changement du tableau de bord financier : l'année précédente affichée sur tous les mois. On bascule entre l'affichage actuel et la proposition, on survole les courbes de revenu cumulé, de revenu par mois et de taux d'occupation, puis on tranche une question et on copie le résumé des choix. Maquette interactive de graphiques en vert sapin, miel et sable.">
+
+<style>
+  :root {
+    --fir: #2F5D46; --fir-dark: #214131; --honey: #C99038; --upcoming: #B07F2E;
+    --paper: #F8F5EF; --white: #FFF; --ink: #27251F; --muted: #6E6A5E;
+    --sand: #D9CFBA; --sand-edge: #8E8470; --grid: #EFEBE3; --line: #E4DED2;
+    --info-soft: #E6EDF2; --info: #31556E; --warn-soft: #F5EBD6; --warn: #8F6A1D;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink);
+    font: 400 1rem/1.5 Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 24px 20px 64px; }
+  h1, h2 { font-family: "Source Serif 4", Georgia, "Times New Roman", serif; font-weight: 600; }
+  h1 { font-size: 1.6rem; line-height: 1.2; margin: 0 0 6px; }
+  h2 { font-size: 1.3rem; line-height: 1.25; margin: 0 0 12px; }
+  h3 { font-size: 1rem; font-weight: 600; margin: 18px 0 6px; }
+  .sub { color: var(--muted); margin: 0 0 24px; }
+  .card { background: var(--white); border: 1px solid var(--line); border-radius: 12px; padding: 20px; margin: 0 0 20px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .label { font-size: .74rem; font-weight: 600; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+  ul { margin: 4px 0 0; padding-left: 20px; } li { margin: 3px 0; }
+  .num { font-variant-numeric: tabular-nums; }
+  .seg { display: inline-flex; background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 3px; gap: 2px; }
+  .seg button { font: inherit; font-size: .9rem; border: 0; background: transparent; color: var(--muted); padding: 8px 14px; min-height: 40px; border-radius: 8px; cursor: pointer; }
+  .seg button[aria-pressed="true"] { background: var(--white); color: var(--fir); font-weight: 600; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+  .seg button:focus-visible, .opt:focus-within, .copy:focus-visible { outline: 2px solid var(--fir); outline-offset: 2px; }
+  .toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+  .sticky { position: sticky; top: 0; z-index: 5; background: var(--paper); padding: 10px 0; margin-bottom: 8px; border-bottom: 1px solid var(--line); }
+  .hero-top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px 16px; }
+  .kpi { font-size: 1.6rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .badge { display: inline-flex; align-items: center; gap: 6px; font-size: .85rem; font-weight: 600; padding: 3px 10px; border-radius: 999px; font-variant-numeric: tabular-nums; }
+  .badge.up { background: #E3EFE6; color: #2D6040; } .badge.down { background: #F6E3E0; color: #8C372F; }
+  .badge small { font-weight: 500; color: inherit; opacity: .85; }
+  .notice { font-size: .85rem; color: var(--info); background: var(--info-soft); border-radius: 8px; padding: 8px 12px; margin: 10px 0 0; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: .8rem; color: var(--muted); margin: 8px 0 0; }
+  .legend i { display: inline-block; width: 14px; height: 10px; margin-right: 6px; vertical-align: middle; border-radius: 2px; }
+  .legend i.dash { height: 0; border-top: 2px dashed var(--sand-edge); border-radius: 0; }
+  .legend i.dash-up { height: 0; border-top: 2px dashed var(--upcoming); border-radius: 0; }
+  svg { display: block; width: 100%; height: auto; overflow: visible; }
+  svg text { font: 500 11px Inter, -apple-system, system-ui, sans-serif; fill: var(--muted); font-variant-numeric: tabular-nums; }
+  .chart { position: relative; }
+  .tip { position: absolute; pointer-events: none; background: var(--ink); color: #fff; font-size: .8rem; line-height: 1.4; padding: 6px 10px; border-radius: 8px; white-space: nowrap; transform: translate(-50%, -110%); opacity: 0; transition: opacity .12s; font-variant-numeric: tabular-nums; }
+  .tip.on { opacity: 1; }
+  .q { border: 1px solid var(--line); border-radius: 12px; padding: 16px; background: var(--white); }
+  .q p { margin: 0 0 10px; font-weight: 600; }
+  .opt { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; margin: 8px 0; cursor: pointer; min-height: 44px; }
+  .opt:has(input:checked) { border-color: var(--fir); background: #F1F6F2; }
+  .opt input { margin-top: 4px; accent-color: var(--fir); }
+  .opt span small { display: block; color: var(--muted); }
+  .copy { font: inherit; font-weight: 600; color: #fff; background: var(--fir); border: 0; border-radius: 10px; padding: 10px 18px; min-height: 44px; cursor: pointer; }
+  .copy:hover { background: var(--fir-dark); }
+  pre { white-space: pre-wrap; background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 12px; font: .85rem/1.5 ui-monospace, Menlo, monospace; margin: 12px 0 0; }
+  .muted { color: var(--muted); font-size: .9rem; }
+  @media (max-width: 640px) {
+    .wrap { padding: 16px 12px 48px; } .grid2 { grid-template-columns: 1fr; }
+    .card { padding: 14px; } .seg button { padding: 8px 10px; } .kpi { font-size: 1.4rem; }
+  }
+  @media (prefers-reduced-motion: reduce) { .tip { transition: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Suivi financier : l'an dernier sur toute l'année</h1>
+  <p class="sub">Spec <code>specs/accounting/finance-last-year-whole-exercise.md</code> · 14/12/2026 · exercice 2026-2027, chiffres réels de la prod.</p>
+
+  <div class="grid2">
+    <div class="card">
+      <div class="label">Constat</div>
+      L'an dernier ne s'affiche que sur les mois terminés : octobre et novembre. La courbe cumulée n'a pas de ligne « an dernier », et celle de cette année s'arrête à aujourd'hui. Le profil des séjours et « Plateformes par mois » sont coupés de la même façon.
+    </div>
+    <div class="card">
+      <div class="label">Ce qu'on propose</div>
+      <ul>
+        <li>L'an dernier dessiné sur les 12 mois, à son chiffre final.</li>
+        <li>La courbe cumulée de l'an dernier en entier.</li>
+        <li>Les pourcentages calculés sur l'année entière (ton choix).</li>
+      </ul>
+    </div>
+    <div class="card">
+      <div class="label">Ce qu'on ne fait pas</div>
+      Le rythme de réservation garde sa comparaison « à date ». Aucune prévision au-delà des séjours déjà réservés. Aucune donnée modifiée.
+    </div>
+    <div class="card">
+      <div class="label">Risque</div>
+      En cours d'année, le pourcentage compare une année pas finie à une année complète : il sera très négatif jusqu'à l'été (−58 % aujourd'hui). Une phrase sous le chiffre le rappelle.
+    </div>
+  </div>
+
+  <div class="sticky">
+    <div class="toolbar">
+      <div class="seg" role="group" aria-label="Version affichée">
+        <button type="button" data-view="now" aria-pressed="false">Aujourd'hui</button>
+        <button type="button" data-view="new" aria-pressed="true">Proposé</button>
+      </div>
+      <span class="muted" id="viewHint">Version proposée</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Revenu de l'exercice</h2>
+    <div class="hero-top">
+      <span class="kpi" id="heroRevenue"></span>
+      <span class="badge" id="heroBadge"></span>
+    </div>
+    <div class="chart" id="cumChart"></div>
+    <div class="legend" id="cumLegend"></div>
+    <p class="notice" id="heroNotice"></p>
+  </div>
+
+  <div class="card">
+    <div class="toolbar">
+      <h2 style="margin:0">Revenu par mois</h2>
+      <div class="seg" role="group" aria-label="Mois compté">
+        <button type="button" data-mode="cash" aria-pressed="true">Mois du paiement</button>
+        <button type="button" data-mode="night" aria-pressed="false">Mois du séjour</button>
+      </div>
+    </div>
+    <div class="chart" id="monthChart"></div>
+    <div class="legend">
+      <span><i style="background:var(--fir)"></i>2026-2027 passé</span>
+      <span><i style="background:var(--upcoming)"></i>À venir</span>
+      <span><i style="background:var(--sand);outline:1px solid var(--sand-edge)"></i>2025-2026</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Taux d'occupation, tous les logements</h2>
+    <div class="chart" id="occChart"></div>
+    <div class="legend">
+      <span><i style="background:var(--fir)"></i>2026-2027</span>
+      <span><i class="dash"></i>2025-2026</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>À trancher</h2>
+    <div class="q">
+      <p>A. Après aujourd'hui, la courbe cumulée de cette année…</p>
+      <label class="opt"><input type="radio" name="qa" value="continue" checked>
+        <span>continue avec les séjours déjà réservés (recommandé)<small>En pointillés couleur miel après le repère « aujourd'hui » ; elle arrive au revenu affiché en haut.</small></span></label>
+      <label class="opt"><input type="radio" name="qa" value="stop">
+        <span>s'arrête à aujourd'hui, comme maintenant<small>Seule la ligne de l'an dernier va jusqu'au bout.</small></span></label>
+    </div>
+    <h3>Déjà décidé</h3>
+    <p class="muted" style="margin:0">Pourcentages sur l'année entière (14/12/2026).</p>
+    <div style="margin-top:16px; display:flex; gap:12px; align-items:center; flex-wrap:wrap">
+      <button type="button" class="copy" id="copyBtn">Copier</button>
+      <span class="muted" id="copyState" aria-live="polite"></span>
+    </div>
+    <pre id="summary"></pre>
+  </div>
+</div>
+
+<script>
+const D = {"months":[{"m":"2026-10","s":"oct.","past":3502.28,"upcoming":0},{"m":"2026-11","s":"nov.","past":2973.18,"upcoming":0},{"m":"2026-12","s":"déc.","past":120,"upcoming":1038.44},{"m":"2027-01","s":"janv.","past":0,"upcoming":0},{"m":"2027-02","s":"févr.","past":0,"upcoming":0},{"m":"2027-03","s":"mars","past":0,"upcoming":0},{"m":"2027-04","s":"avr.","past":0,"upcoming":0},{"m":"2027-05","s":"mai","past":0,"upcoming":835.43},{"m":"2027-06","s":"juin","past":0,"upcoming":1044.36},{"m":"2027-07","s":"juil.","past":0,"upcoming":888.47},{"m":"2027-08","s":"août","past":0,"upcoming":1711.49},{"m":"2027-09","s":"sept.","past":0,"upcoming":0}],"nightMonths":[1690.02,1154.18,5266.55,189.89,0,0,525.36,817.43,1014.11,2544.76,0,0],"prevMonths":[444.34,750.6,2158,3672.07,1264.55,2738.54,1802,3543.82,1455.46,5278.77,7510.81,2505.3],"prevNight":[444.34,1313,2669.81,1639.96,3170.05,670.93,2862.01,3293.08,1740,4316.24,9319.39,2086.3],"occ":[0.1395,0.1333,0.3226,0.0323,0,0,0.0667,0.0484,0.0667,0.1613,0,0],"prevOcc":[0.0645,0.1667,0.2258,0.129,0.3929,0.0645,0.3333,0.2258,0.15,0.36,0.7097,0.1333],"cum":[786,1321,2025.22,2025.22,3502.28,5294.88,5891.46,6425.46,6425.46,6475.46,6525.46],"prevCum":[0,0,0,0,444.34,444.34,1194.94,1194.94,1194.94,1194.94,1194.94,1778.94,3352.94,3352.94,4536.88,5412.88,5412.88,6185.21,7025.01,7025.01,7720.56,7720.56,8289.56,9297.16,10357.17,10357.17,11028.1,11028.1,11627.1,12204.1,12830.1,12830.1,13456.1,14317.18,15470.92,16373.92,16620.92,17213.98,17480.81,17829.38,18734.59,18980.53,20212.14,21398.74,23573.31,24244.77,24550.17,28791.98,30618.96,31823.96,31823.96,32942.33,33124.26]};
+const HERO = { revenue: 13947.85, prev: 33124.26, nowYoy: { change: 441.9, months: 2 } };
+const TODAY_X = 74; // 14/12/2026 = day 74 of the exercise
+const euro = (n) => new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(n);
+const pct = (n) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${Math.abs(n).toLocaleString('fr-FR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} %`;
+const state = { view: 'new', mode: 'cash', qa: 'continue' };
+const NS = 'http://www.w3.org/2000/svg';
+const el = (tag, attrs = {}, parent) => { const n = document.createElementNS(NS, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); if (parent) parent.appendChild(n); return n; };
+const comparable = (i) => state.view === 'new' || i < 2; // today: only October and November are over
+
+// This year's cumulative after today: booked stays, spread over the weeks of each month, ending at the hero's revenue.
+function upcomingCurve() {
+  const xs = D.prevCum.map((_, i) => Math.min(i * 7, 364));
+  const start = D.cum[D.cum.length - 1];
+  const weights = D.months.map((m) => m.upcoming);
+  const total = weights.reduce((a, b) => a + b, 0);
+  const remaining = HERO.revenue - start;
+  const monthStart = [0, 31, 61, 92, 123, 151, 182, 212, 243, 273, 304, 335, 365];
+  return xs.map((x) => {
+    if (x < TODAY_X - 4) return null;
+    let v = start;
+    for (let i = 0; i < 12; i++) {
+      const a = Math.max(monthStart[i], TODAY_X), b = monthStart[i + 1];
+      if (b <= a) continue;
+      const share = Math.min(1, Math.max(0, (x - a) / (b - a)));
+      v += remaining * (weights[i] / total) * share;
+    }
+    return v;
+  });
+}
+
+function tooltip(container) {
+  let t = container.querySelector('.tip');
+  if (!t) { t = document.createElement('div'); t.className = 'tip'; container.appendChild(t); }
+  return t;
+}
+
+function drawCumulative() {
+  const box = document.getElementById('cumChart'); box.innerHTML = '';
+  const W = 900, H = 230, L = 52, R = 12, T = 12, B = 26;
+  const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'Revenu cumulé de l\'exercice' }, box);
+  const max = 35000, sx = (x) => L + (x / 364) * (W - L - R), sy = (v) => T + (1 - v / max) * (H - T - B);
+  [0, 10000, 20000, 30000].forEach((v) => { el('line', { x1: L, x2: W - R, y1: sy(v), y2: sy(v), stroke: 'var(--grid)' }, svg); el('text', { x: L - 8, y: sy(v) + 4, 'text-anchor': 'end' }, svg).textContent = v ? `${v / 1000} k€` : '0'; });
+  ['oct.', 'nov.', 'déc.', 'janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.'].forEach((m, i) => { el('text', { x: sx(i * 30.4 + 15), y: H - 6, 'text-anchor': 'middle' }, svg).textContent = m; });
+  const xs = D.prevCum.map((_, i) => Math.min(i * 7, 364));
+  const path = (vals, xsArr) => vals.map((v, i) => (v == null ? null : `${sx(xsArr[i])},${sy(v)}`)).filter(Boolean).join(' L');
+  const showPrev = state.view === 'new';
+  if (showPrev) el('path', { d: `M${path(D.prevCum, xs)}`, fill: 'none', stroke: 'var(--sand-edge)', 'stroke-width': 2, 'stroke-dasharray': '6 4' }, svg);
+  const curXs = D.cum.map((_, i) => i * 7);
+  const pts = path(D.cum, curXs);
+  el('path', { d: `M${sx(0)},${sy(0)} L${pts} L${sx(curXs[curXs.length - 1])},${sy(0)} Z`, fill: 'rgba(47,93,70,.10)' }, svg);
+  el('path', { d: `M${pts}`, fill: 'none', stroke: 'var(--fir)', 'stroke-width': 2.5 }, svg);
+  const up = state.view === 'new' && state.qa === 'continue' ? upcomingCurve() : null;
+  if (up) {
+    const firstUp = [`${sx(curXs[curXs.length - 1])},${sy(D.cum[D.cum.length - 1])}`];
+    const rest = up.map((v, i) => (v == null || xs[i] <= curXs[curXs.length - 1] ? null : `${sx(xs[i])},${sy(v)}`)).filter(Boolean);
+    el('path', { d: `M${firstUp.concat(rest).join(' L')}`, fill: 'none', stroke: 'var(--upcoming)', 'stroke-width': 2.5, 'stroke-dasharray': '6 4' }, svg);
+  }
+  el('line', { x1: sx(TODAY_X), x2: sx(TODAY_X), y1: T, y2: H - B, stroke: 'var(--upcoming)', 'stroke-width': 1 }, svg);
+  el('text', { x: sx(TODAY_X) + 4, y: T + 10, style: 'fill:var(--upcoming)' }, svg).textContent = "aujourd'hui";
+  const cursor = el('line', { y1: T, y2: H - B, stroke: 'var(--muted)', 'stroke-width': 1, opacity: 0 }, svg);
+  const tip = tooltip(box);
+  const hit = el('rect', { x: L, y: T, width: W - L - R, height: H - T - B, fill: 'transparent' }, svg);
+  const move = (evt) => {
+    const r = svg.getBoundingClientRect();
+    const px = ((evt.touches ? evt.touches[0].clientX : evt.clientX) - r.left) * (W / r.width);
+    const i = Math.max(0, Math.min(52, Math.round(((px - L) / (W - L - R)) * 52)));
+    const x = xs[i];
+    const day = new Date(Date.UTC(2026, 9, 1) + x * 86400000).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', timeZone: 'UTC' });
+    const lines = [`<b>${day}</b>`];
+    if (D.cum[i] != null) lines.push(`2026-2027 : ${euro(D.cum[i])}`);
+    else if (up && up[i] != null) lines.push(`2026-2027 : ${euro(up[i])} <span style="opacity:.8">(dont ${euro(up[i] - D.cum[D.cum.length - 1])} à venir)</span>`);
+    if (showPrev) lines.push(`2025-2026 : ${euro(D.prevCum[i])}`);
+    tip.innerHTML = lines.join('<br>');
+    cursor.setAttribute('x1', sx(x)); cursor.setAttribute('x2', sx(x)); cursor.setAttribute('opacity', .4);
+    tip.style.left = `${(sx(x) / W) * 100}%`; tip.style.top = `${(T / H) * 100 + 8}%`; tip.classList.add('on');
+  };
+  hit.addEventListener('mousemove', move); hit.addEventListener('touchstart', move, { passive: true }); hit.addEventListener('touchmove', move, { passive: true });
+  hit.addEventListener('mouseleave', () => { tip.classList.remove('on'); cursor.setAttribute('opacity', 0); });
+  const legend = document.getElementById('cumLegend');
+  legend.innerHTML = `<span><i style="background:var(--fir)"></i>2026-2027</span>`
+    + (up ? `<span><i class="dash-up"></i>À venir (réservé)</span>` : '')
+    + (showPrev ? `<span><i class="dash"></i>2025-2026</span>` : '');
+}
+
+function drawMonths() {
+  const box = document.getElementById('monthChart'); box.innerHTML = '';
+  const W = 900, H = 250, L = 52, R = 12, T = 12, B = 26;
+  const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'Revenu par mois' }, box);
+  const cur = state.mode === 'cash' ? D.months.map((m) => ({ past: m.past, up: m.upcoming })) : D.nightMonths.map((v, i) => (i < 2 ? { past: v, up: 0 } : i === 2 ? { past: v * 0.45, up: v * 0.55 } : { past: 0, up: v }));
+  const prev = state.mode === 'cash' ? D.prevMonths : D.prevNight;
+  const max = 10000, sy = (v) => T + (1 - v / max) * (H - T - B), band = (W - L - R) / 12;
+  [0, 2500, 5000, 7500, 10000].forEach((v) => { el('line', { x1: L, x2: W - R, y1: sy(v), y2: sy(v), stroke: 'var(--grid)' }, svg); el('text', { x: L - 8, y: sy(v) + 4, 'text-anchor': 'end' }, svg).textContent = v ? `${(v / 1000).toLocaleString('fr-FR')} k€` : '0'; });
+  const tip = tooltip(box);
+  const linePts = [];
+  D.months.forEach((m, i) => {
+    const x0 = L + i * band, bw = band * 0.32;
+    const g = el('g', {}, svg);
+    const c = cur[i];
+    if (c.past > 0) el('rect', { x: x0 + band * 0.16, y: sy(c.past), width: bw, height: sy(0) - sy(c.past), fill: 'var(--fir)', rx: 2 }, g);
+    if (c.up > 0) el('rect', { x: x0 + band * 0.16, y: sy(c.past + c.up), width: bw, height: sy(c.past) - sy(c.past + c.up), fill: 'var(--upcoming)', rx: 2 }, g);
+    const showPrev = comparable(i);
+    if (showPrev) {
+      el('rect', { x: x0 + band * 0.52, y: sy(prev[i]), width: bw, height: sy(0) - sy(prev[i]), fill: 'var(--sand)', stroke: 'var(--sand-edge)', 'stroke-width': 1, rx: 2 }, g);
+      linePts.push(`${x0 + band * 0.68},${sy(prev[i])}`);
+    }
+    el('text', { x: x0 + band / 2, y: H - 6, 'text-anchor': 'middle' }, svg).textContent = m.s;
+    const hit = el('rect', { x: x0, y: T, width: band, height: H - T - B, fill: 'transparent' }, svg);
+    const show = () => {
+      const y1 = m.m.slice(0, 4), name = m.s.replace('.', '');
+      const prevYear = String(Number(y1) - 1);
+      const lines = [`${name} ${y1} : ${euro(c.past + c.up)}${c.up > 0 ? ` (dont ${euro(c.up)} à venir)` : ''}`];
+      if (showPrev) lines.push(`${name} ${prevYear} : ${euro(prev[i])}`);
+      tip.innerHTML = lines.join('<br>');
+      tip.style.left = `${((x0 + band / 2) / W) * 100}%`; tip.style.top = `${(sy(Math.max(c.past + c.up, showPrev ? prev[i] : 0)) / H) * 100}%`; tip.classList.add('on');
+    };
+    hit.addEventListener('mouseenter', show); hit.addEventListener('touchstart', show, { passive: true });
+    hit.addEventListener('mouseleave', () => tip.classList.remove('on'));
+  });
+  if (linePts.length > 1) el('path', { d: `M${linePts.join(' L')}`, fill: 'none', stroke: 'var(--sand-edge)', 'stroke-width': 1.5, 'stroke-dasharray': '4 3' }, svg);
+}
+
+function drawOcc() {
+  const box = document.getElementById('occChart'); box.innerHTML = '';
+  const W = 900, H = 200, L = 52, R = 12, T = 12, B = 26;
+  const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'Taux d\'occupation par mois' }, box);
+  const band = (W - L - R) / 12, sy = (v) => T + (1 - v / 0.8) * (H - T - B), cx = (i) => L + i * band + band / 2;
+  [0, 0.2, 0.4, 0.6, 0.8].forEach((v) => { el('line', { x1: L, x2: W - R, y1: sy(v), y2: sy(v), stroke: 'var(--grid)' }, svg); el('text', { x: L - 8, y: sy(v) + 4, 'text-anchor': 'end' }, svg).textContent = `${Math.round(v * 100)} %`; });
+  D.months.forEach((m, i) => { el('text', { x: cx(i), y: H - 6, 'text-anchor': 'middle' }, svg).textContent = m.s; });
+  const prevPts = D.prevOcc.map((v, i) => (comparable(i) ? `${cx(i)},${sy(v)}` : null)).filter(Boolean);
+  if (prevPts.length > 1) el('path', { d: `M${prevPts.join(' L')}`, fill: 'none', stroke: 'var(--sand-edge)', 'stroke-width': 1.5, 'stroke-dasharray': '4 3' }, svg);
+  el('path', { d: `M${D.occ.map((v, i) => `${cx(i)},${sy(v)}`).join(' L')}`, fill: 'none', stroke: 'var(--fir)', 'stroke-width': 2 }, svg);
+  const tip = tooltip(box);
+  D.occ.forEach((v, i) => {
+    el('circle', { cx: cx(i), cy: sy(v), r: 3.5, fill: 'var(--fir)' }, svg);
+    const hit = el('rect', { x: L + i * band, y: T, width: band, height: H - T - B, fill: 'transparent' }, svg);
+    const show = () => {
+      const lines = [`${D.months[i].s.replace('.', '')} ${D.months[i].m.slice(0, 4)} : ${Math.round(v * 100)} %`];
+      if (comparable(i)) lines.push(`${D.months[i].s.replace('.', '')} ${Number(D.months[i].m.slice(0, 4)) - 1} : ${Math.round(D.prevOcc[i] * 100)} %`);
+      tip.innerHTML = lines.join('<br>'); tip.style.left = `${(cx(i) / W) * 100}%`; tip.style.top = `${(sy(Math.max(v, comparable(i) ? D.prevOcc[i] : 0)) / H) * 100}%`; tip.classList.add('on');
+    };
+    hit.addEventListener('mouseenter', show); hit.addEventListener('touchstart', show, { passive: true });
+    hit.addEventListener('mouseleave', () => tip.classList.remove('on'));
+  });
+}
+
+function drawHero() {
+  document.getElementById('heroRevenue').textContent = euro(HERO.revenue);
+  const badge = document.getElementById('heroBadge');
+  const notice = document.getElementById('heroNotice');
+  if (state.view === 'now') {
+    badge.className = 'badge up';
+    badge.innerHTML = `${pct(HERO.nowYoy.change)} <small>sur oct.-nov.</small>`;
+    notice.textContent = "Comparé à l'an dernier sur 2 mois sur 12 : un mois en cours se compare une fois terminé.";
+  } else {
+    const change = Math.round(((HERO.revenue - HERO.prev) / HERO.prev) * 1000) / 10;
+    badge.className = `badge ${change >= 0 ? 'up' : 'down'}`;
+    badge.innerHTML = `${pct(change)} <small>contre ${euro(HERO.prev)}</small>`;
+    notice.textContent = 'Année en cours : les mois à venir ne comptent que les séjours déjà réservés.';
+  }
+}
+
+function summary() {
+  const a = state.qa === 'continue' ? 'continue avec les séjours déjà réservés' : "s'arrête à aujourd'hui";
+  return [
+    'Spec finance-last-year-whole-exercise — choix :',
+    "- L'an dernier sur les 12 mois, chiffre final : OK",
+    "- Pourcentages sur l'année entière : OK (déjà décidé le 14/12)",
+    `- A. Courbe cumulée de cette année après aujourd'hui : ${a}`,
+  ].join('\n');
+}
+
+function render() {
+  document.querySelectorAll('[data-view]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.view === state.view)));
+  document.querySelectorAll('[data-mode]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === state.mode)));
+  document.getElementById('viewHint').textContent = state.view === 'new' ? 'Version proposée' : 'Ce que la page affiche le 14/12/2026';
+  drawHero(); drawCumulative(); drawMonths(); drawOcc();
+  document.getElementById('summary').textContent = summary();
+}
+
+document.querySelectorAll('[data-view]').forEach((b) => b.addEventListener('click', () => { state.view = b.dataset.view; render(); }));
+document.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => { state.mode = b.dataset.mode; render(); }));
+document.querySelectorAll('input[name="qa"]').forEach((r) => r.addEventListener('change', () => { state.qa = r.value; if (state.view !== 'new') state.view = 'new'; render(); }));
+document.getElementById('copyBtn').addEventListener('click', async () => {
+  const text = summary(); const out = document.getElementById('copyState');
+  try { await navigator.clipboard.writeText(text); out.textContent = 'Copié. Colle-le dans la conversation.'; }
+  catch { const r = document.createRange(); r.selectNodeContents(document.getElementById('summary')); const s = getSelection(); s.removeAllRanges(); s.addRange(r); out.textContent = 'Texte sélectionné : ⌘C pour copier.'; }
+});
+render();
+</script>
+</body>
+</html>

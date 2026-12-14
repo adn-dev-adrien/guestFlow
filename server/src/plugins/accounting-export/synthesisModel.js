@@ -117,7 +117,7 @@ function createSynthesisModel(database, deps = {}) {
 
     /** Rule 9 — the comparable part of the window and its twin a year earlier (D-HC7). */
     lastYearRange(window, today) {
-      return dashboard.lastYearRange({ window, today, propertyId: null });
+      return dashboard.lastYearRange({ window, today, propertyId: null, asItStood: true });
     },
 
     lastCsvExport: () => readLastCsvExport(database),

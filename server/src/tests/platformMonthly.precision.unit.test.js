@@ -69,14 +69,14 @@ test('specs/accounting/platform-monthly-nights-and-revenue.md rule 16 — a chan
   assert.equal(rows.reduce((n, r) => n + (r.share || 0), 0), 100);
 });
 
-test('specs/accounting/platform-monthly-nights-and-revenue.md rule 16 — the group header says « pas de mois comparable » when a previous exercise exists but no month compares, « pas d\'an dernier » for the oldest', () => {
+test('specs/accounting/platform-monthly-nights-and-revenue.md rule 16 — the group header compares December on last year\'s final figure, « pas d\'an dernier » for the oldest', () => {
   const env = setup({ imported: false });
   insert(env.db, { platform: 'Airbnb', startDate: `${THIS_YEAR - 1}-12-10`, endDate: `${THIS_YEAR - 1}-12-12`, createdAt: `${TODAY} 08:00:00`, balanceAmount: 100 });
   insert(env.db, { platform: 'Airbnb', startDate: `${THIS_YEAR}-01-10`, endDate: `${THIS_YEAR}-01-12`, createdAt: `${TODAY} 08:00:00`, balanceAmount: 100 });
   const data = env.model.getPlatformsMonthly({ exercice: THIS_YEAR }).data;
   const now = group(data, THIS_YEAR);
-  assert.equal(now.change, null);
-  assert.equal(now.changeNote, 'pas de mois comparable');
+  // specs/accounting/finance-last-year-whole-exercise.md rule 1 — December of this exercise is not over, yet it compares on last December's final figure: the group has a change (both measures down 100 %: nothing sold this December).
+  assert.deepEqual(now.change, { nights: -100, net: -100 });
   assert.equal(group(data, THIS_YEAR - 1).changeNote, "pas d'an dernier");
 });
 

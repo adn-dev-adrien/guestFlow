@@ -98,6 +98,7 @@ and the average basket per stay for each month of the exercise against last year
     (stays created on or before today − 1 year) when that snapshot is known, else the month's final
     figure once the month is over, else none. Both pages read it through
     `yearOverYear.lastYearReading`. Otherwise `previous: null`, never a 0.
+    > 2026-12-14: amended by specs/accounting/finance-last-year-whole-exercise.md rule 1 — the basket of last year is read final on every comparable month; no « as it stood » reading, no months-over clamp.
 13. **Delta.** `{ amount, change, trend }`: the difference of the two averages, its change in percent
     (one decimal, `yearOverYear.change`), and `up` / `down` / `stable`. `null` when either average is
     missing. When no month of the exercise is comparable, `comparable: false` and ONE notice: « Historique

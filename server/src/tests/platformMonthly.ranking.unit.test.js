@@ -67,7 +67,7 @@ test('specs/accounting/platform-monthly-nights-and-revenue.md rule 16 — « 1 �
   assert.equal(env.model.getPlatformsMonthly({ exercice: Y, rang: '5' }).ok, false);
 });
 
-test('specs/accounting/platform-monthly-nights-and-revenue.md rule 16 — the group change reads last year at the same date for the current exercise, in full for a past one', () => {
+test('specs/accounting/platform-monthly-nights-and-revenue.md rule 16 — the group change reads last year final, for the current exercise as for a past one', () => {
   const env = history();
   const ym = TODAY.slice(0, 7);
   add(env, 'Airbnb', THIS_YEAR - 1, ym.slice(5), 2, 100);
@@ -77,9 +77,9 @@ test('specs/accounting/platform-monthly-nights-and-revenue.md rule 16 — the gr
   const data = env.read({ exercice: THIS_YEAR });
   const now = data.ranking.exercises[0];
   assert.equal(now.current, true);
-  assert.equal(now.change.asOf, true);
+  // specs/accounting/finance-last-year-whole-exercise.md rule 1 — no « as it stood » flag any more: last year is read final, and the change is pinned.
+  assert.deepEqual(now.change, { nights: -50, net: -62.5 });
   assert.equal(now.previousLabel, data.ranking.exercises[1].label);
-  assert.equal(env.read().ranking.exercises[0].change.asOf, false);
   assert.equal(typeof env.read().ranking.exercises[0].change.net, 'number');
 });
 

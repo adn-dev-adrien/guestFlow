@@ -60,6 +60,7 @@ gives each month the revenue of its own nights, at the price the engine gave eac
 9. Last year: the dashed line of `finance-ht-collection-and-last-year-line.md`, computed the same way
    on last year's stays, with the same comparability rules (rule 33's « as it stood » / « final »). No
    comparable month → gap in the line.
+   > 2026-12-14: amended by specs/accounting/finance-last-year-whole-exercise.md rule 1 — last year is read « final » on every comparable month; the « as it stood » reading is gone from the dashboard.
 10. Tooltip: « Août 2026 : 11 938 € (dont 3 120 € à venir) », then « Août 2025 : 10 410 € ». Month
     totals above the columns from the same `labelRevenueMonths` as the cash view.
 11. The caisse interne hatched segment is drawn in « Date de paiement » only.

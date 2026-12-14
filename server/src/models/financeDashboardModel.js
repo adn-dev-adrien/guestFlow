@@ -220,17 +220,26 @@ function createDashboardModel(database, finance) {
     ? paceStays.filter((s) => !propertyId || Number(s.propertyId) === Number(propertyId))
     : finance.getPaceStays({ propertyId }));
 
-  // Rules 17-20, 33 — the comparable part of a window and its twin a year earlier: the one reading of
+  // Rules 17-20 — the comparable part of a window and its twin a year earlier: the one reading of
   // « comparable with last year », shared with the accounting synthesis (specs/accounting/accounting-synthesis.md rule 9).
-  // A year ago GuestFlow may not have existed yet: last year « as it stood » is then unknown, and only the
-  // months already over (both sides final) can be compared. The range and its status come from one place
+  // The dashboard reads last year at its final figure (specs/accounting/finance-last-year-whole-exercise.md rule 1);
+  // the synthesis still reads `snapshotKnown` / `knownN1`. The range and its status come from one place
   // (specs/accounting/finance-revpar-year-over-year.md rules 4-7).
-  function lastYearRange({ window: win, today, propertyId = null, paceStays = null }) {
+  // `asItStood` is the synthesis's opt-in (finance-last-year-whole-exercise rule 8): last year as it stood, months-over clamp included.
+  function lastYearRange({ window: win, today, propertyId = null, paceStays = null, asItStood = false }) {
     const cover = coverage(propertyId);
     const { range, snapshotKnown, knownAt, status } = comparisonWindow({
-      window: win, coverage: cover, today, trackingStart: trackingStart(propertyId, paceStays),
+      window: win, coverage: cover, today, trackingStart: asItStood ? trackingStart(propertyId, paceStays) : null, asItStood,
     });
     return { cover, range, snapshotKnown, knownN1: knownAt, status };
+  }
+
+  // Each point after today carries `toCome`: this year's booked stays still to come, i.e. its `upcoming` minus
+  // the curve's figure on `asOf` (null up to today).
+  function withToCome(points, asOf) {
+    const atAsOf = points.find((p) => p.day === asOf && p.current != null);
+    const base = atAsOf ? atAsOf.current : 0;
+    return points.map((p) => ({ ...p, toCome: p.upcoming == null ? null : round2(p.upcoming - base) }));
   }
 
   // The figures every part of the page shares — computed once per request.
@@ -240,27 +249,25 @@ function createDashboardModel(database, finance) {
     // One read of the stays with their nights' amounts: the tracking start (rule 33) and the revenue of the
     // nights (rule 53) both come from it.
     const paceStays = finance.getPaceStays({ withTax: true });
-    const { cover, range, snapshotKnown, knownN1, status } = lastYearRange({ window: win, today, propertyId, paceStays });
+    const { cover, range, status } = lastYearRange({ window: win, today, propertyId, paceStays });
     let comparable = null;
     if (range) {
       const cur = range.complete ? summary : finance.getSummary({ from: range.current.from, to: range.current.to, fiscalYear: exercise.key, propertyId });
-      const prev = finance.getSummary({ from: range.previous.from, to: range.previous.to, fiscalYear: exercise.key, propertyId, knownAt: snapshotKnown ? knownN1 : null });
+      const prev = finance.getSummary({ from: range.previous.from, to: range.previous.to, fiscalYear: exercise.key, propertyId });
       comparable = { range, cur, prev };
     }
-    return { summary, cover, comparable, knownN1, snapshotKnown, status, paceStays };
+    return { summary, cover, comparable, status, paceStays };
   }
 
   /**
    * Rule 53 (D-HC9) — the revenue of the NIGHTS of [from, to]: each live stay's « total de séjour » without
    * its tourist tax (stay profile's `withoutTouristTax`), spread evenly over its nights by the booking
    * pace's split (`revenueOfNights`), the share of the nights in the window; and the distinct nights of the
-   * priced stays there (rule 35). Per logement and in total. `knownAt` keeps the stays booked by then
-   * (rule 21's « as it stood »).
+   * priced stays there (rule 35). Per logement and in total.
    */
-  function nightsRevenue(paceStays, props, from, to, { knownAt = null } = {}) {
+  function nightsRevenue(paceStays, props, from, to) {
     const ids = new Set(props.map((p) => Number(p.id)));
     const priced = paceStays.filter((s) => !s.cancelledOn && ids.has(Number(s.propertyId))
-      && (!knownAt || (s.bookedOn && s.bookedOn <= knownAt))
       && Math.round(Number(s.totalSejour || 0) * 100) !== 0);
     const byProperty = new Map();
     let revenue = 0;
@@ -295,10 +302,7 @@ function createDashboardModel(database, finance) {
     const ctx = context(params);
     if (!ctx.ok) return ctx;
     const { window: win, exercise, propertyId, today, allProperties, scopeProperties } = ctx;
-    const { summary, cover, comparable, knownN1, snapshotKnown, status, paceStays } = figures(ctx);
-    // Rule 33 — which N-1 reading a month gets: as it stood a year ago when that is known, its final
-    // value when the month is over, nothing otherwise.
-    const previousReading = (ym) => yoy.lastYearReading(ym, { today, snapshotKnown });
+    const { summary, cover, comparable, status, paceStays } = figures(ctx);
     const operational = finance.getOperational({ propertyId });
     const everywhere = propertyId ? finance.getSummary({ from: win.from, to: win.to, fiscalYear: exercise.key }) : summary;
     const allClosures = closures();
@@ -309,103 +313,97 @@ function createDashboardModel(database, finance) {
     // year back, which a custom window may start before last exercise.
     const earliestRead = [win.from, prevExercise.from, ...(comparable ? [comparable.range.previous.from] : [])].sort()[0];
     const stays = stayNights(earliestRead, win.to > exercise.to ? win.to : exercise.to, null);
-    const staysKnownN1 = stays.filter((s) => !s.createdDay || s.createdDay <= knownN1);
     const startOf = coverageStarts();
     const windowOcc = occupancy.occupancyOver(allProperties, stays, allClosures, win.from, win.to, { startOf });
     const scopeOcc = propertyId ? windowOcc.byProperty.get(propertyId) : windowOcc;
     const months = exerciseMonths(exercise.from, exercise.to);
 
     // specs/accounting/finance-revpar-year-over-year.md rule 12 — the occupancy of a month for a set of logements,
-    // this year and last year, on rules 23-24 and 33 of the dashboard.
-    const monthlyOccupancy = (props, own, ownN1, monthCover) => months.map((m) => {
+    // this year and last year, on rules 23-24 of the dashboard; last year is final on every comparable month
+    // (specs/accounting/finance-last-year-whole-exercise.md rule 1).
+    const monthlyOccupancy = (props, own, monthCover) => months.map((m) => {
       const prevMonth = yoy.shiftMonth(m.month, -1);
       return {
         month: m.month, label: m.label, initial: m.initial,
         current: occupancy.occupancyOver(props, own, allClosures, `${m.month}-01`, lastDay(m.month), { startOf }).rate,
-        previous: yoy.isComparableMonth(m.month, monthCover) && previousReading(m.month)
-          ? occupancy.occupancyOver(props, previousReading(m.month) === 'final' ? own : ownN1, allClosures, `${prevMonth}-01`, lastDay(prevMonth), { startOf }).rate
+        previous: yoy.isComparableMonth(m.month, monthCover)
+          ? occupancy.occupancyOver(props, own, allClosures, `${prevMonth}-01`, lastDay(prevMonth), { startOf }).rate
           : null,
       };
     });
 
     const occupancySeries = scopeProperties.map((p) => {
       const own = stays.filter((s) => s.propertyId === p.id);
-      const ownN1 = staysKnownN1.filter((s) => s.propertyId === p.id);
       const pCover = coverage(p.id);
       return {
         propertyId: p.id, name: p.name, colorIndex: p.colorIndex,
         average: occupancy.occupancyOver([p], own, allClosures, exercise.from, exercise.to, { startOf }).rate,
-        months: monthlyOccupancy([p], own, ownN1, pCover),
+        months: monthlyOccupancy([p], own, pCover),
       };
     });
     // Rule 12 — « Tous les logements » (or the selected one): the scope's nights over its open nights.
     const scopeIds = new Set(scopeProperties.map((p) => p.id));
     const occupancyAll = {
       average: occupancy.occupancyOver(scopeProperties, stays, allClosures, exercise.from, exercise.to, { startOf }).rate,
-      months: monthlyOccupancy(
-        scopeProperties,
-        stays.filter((s) => scopeIds.has(s.propertyId)),
-        staysKnownN1.filter((s) => scopeIds.has(s.propertyId)),
-        cover,
-      ),
+      months: monthlyOccupancy(scopeProperties, stays.filter((s) => scopeIds.has(s.propertyId)), cover),
     };
 
     // Revenue per month of the exercise, with last year's month beside it when comparable (rule 22).
     const anyComparable = months.some((m) => yoy.isComparableMonth(m.month, cover));
     const exerciseSummary = win.kind === 'fy' ? summary : finance.getSummary({ from: exercise.from, to: exercise.to, fiscalYear: exercise.key, propertyId });
-    const prevMonthsOf = (knownAt) => finance.getSummary({ from: prevExercise.from, to: prevExercise.to, fiscalYear: exercise.key - 1, propertyId, knownAt }).exerciseMonths;
-    const prevMonths = {
-      knownAt: anyComparable && snapshotKnown ? prevMonthsOf(knownN1) : [],
-      final: anyComparable && !snapshotKnown ? prevMonthsOf(null) : [],
-    };
+    const prevMonths = anyComparable
+      ? finance.getSummary({ from: prevExercise.from, to: prevExercise.to, fiscalYear: exercise.key - 1, propertyId }).exerciseMonths
+      : [];
     const revenueMonths = labelRevenueMonths(exerciseSummary.exerciseMonths.map((m, i) => ({
       month: m.month, label: m.label, initial: m.initial, short: m.short,
       isCurrent: m.month === today.slice(0, 7),
       past: m.past, upcoming: m.upcoming, revenue: m.revenue, revenueHt: m.revenueHt, nights: m.nights, internalCash: m.internalCash,
-      previous: yoy.isComparableMonth(m.month, cover) && previousReading(m.month) && prevMonths[previousReading(m.month)][i]
-        ? prevMonths[previousReading(m.month)][i].revenue
-        : null,
+      previous: yoy.isComparableMonth(m.month, cover) && prevMonths[i] ? prevMonths[i].revenue : null,
       previousLabel: monthLabel(yoy.shiftMonth(m.month, -1)),
       inWindow: m.month >= win.from.slice(0, 7) && m.month <= win.to.slice(0, 7),
     })));
 
     // Rules 1-10 of specs/accounting/finance-revenue-by-stay-night.md — the same months by the nights of the stays.
     const nightStays = ctx.activityId ? [] : paceStays.filter((s) => scopeIds.has(Number(s.propertyId)));
-    const nightMonths = (list, shift) => nightRevenueMonths(list, months.map((m) => yoy.shiftMonth(m.month, shift)), today, withoutTouristTax);
     const nightsNow = nightRevenueMonths(nightStays, months.map((m) => m.month), today, withoutTouristTax);
-    const nightsPrev = {
-      knownAt: anyComparable && snapshotKnown ? nightMonths(nightStays.filter((s) => s.bookedOn && s.bookedOn <= knownN1), -1) : null,
-      final: anyComparable && !snapshotKnown ? nightMonths(nightStays, -1) : null,
-    };
+    const nightsPrev = anyComparable ? nightRevenueMonths(nightStays, months.map((m) => yoy.shiftMonth(m.month, -1)), today, withoutTouristTax) : null;
     const revenueMonthsByNight = labelRevenueMonths(months.map((m) => {
       const own = nightsNow.get(m.month);
-      const reading = yoy.isComparableMonth(m.month, cover) && previousReading(m.month);
       return {
         month: m.month, label: m.label, initial: m.initial, short: m.short,
         isCurrent: m.month === today.slice(0, 7),
         past: own.past, upcoming: own.upcoming, revenue: own.revenue, internalCash: 0,
-        previous: reading && nightsPrev[reading] ? nightsPrev[reading].get(yoy.shiftMonth(m.month, -1)).revenue : null,
+        previous: nightsPrev && yoy.isComparableMonth(m.month, cover) ? nightsPrev.get(yoy.shiftMonth(m.month, -1)).revenue : null,
         previousLabel: monthLabel(yoy.shiftMonth(m.month, -1)),
         inWindow: m.month >= win.from.slice(0, 7) && m.month <= win.to.slice(0, 7),
       };
     }));
 
-    // Cumulative curve (rule 9) — last year only when the whole window is comparable.
+    // Cumulative curve (rule 9) — last year over the whole window from the first comparable day; this year's
+    // `upcoming` goes on after today with the stays already booked (specs/accounting/finance-last-year-whole-exercise.md rules 4-5).
     const width = daysBetween(win.from, win.to);
     const daily = width <= CUMULATIVE_DAILY_UP_TO;
     const step = daily ? 1 : 7;
-    const prevStays = comparable && comparable.range.complete ? comparable.prev.reservations : null;
-    const cumulative = [];
+    const prevStays = comparable ? comparable.prev.reservations : null;
+    const prevFrom = comparable ? comparable.range.previous.from : null;
+    // Every 7 days on a wide window, plus a point on today itself so the « aujourd'hui » marker and the share still
+    // to come read the real day (specs/accounting/finance-last-year-whole-exercise.md rule 4).
+    const days = [];
     for (let offset = 0; ; offset += step) {
-      const d = offset >= width ? win.to : addDays(win.from, offset);
-      cumulative.push({
-        day: d,
-        x: dayOffset(win.from, d),
-        current: d <= win.asOf ? round2(summary.reservations.filter((r) => r.attributionDate <= d).reduce((n, r) => n + r.totalSejour, 0)) : null,
-        previous: prevStays ? round2(prevStays.filter((r) => r.attributionDate <= yoy.shiftYear(d, -1)).reduce((n, r) => n + r.totalSejour, 0)) : null,
-      });
+      days.push(offset >= width ? win.to : addDays(win.from, offset));
       if (offset >= width) break;
     }
+    if (!daily && win.asOf > win.from && win.asOf < win.to && !days.includes(win.asOf)) {
+      days.push(win.asOf);
+      days.sort();
+    }
+    const cumulative = withToCome(days.map((d) => ({
+      day: d,
+      x: dayOffset(win.from, d),
+      current: d <= win.asOf ? round2(summary.reservations.filter((r) => r.attributionDate <= d).reduce((n, r) => n + r.totalSejour, 0)) : null,
+      upcoming: d > win.asOf ? round2(summary.reservations.filter((r) => r.attributionDate <= d).reduce((n, r) => n + r.totalSejour, 0)) : null,
+      previous: prevStays && yoy.shiftYear(d, -1) >= prevFrom ? round2(prevStays.filter((r) => r.attributionDate <= yoy.shiftYear(d, -1)).reduce((n, r) => n + r.totalSejour, 0)) : null,
+    })), win.asOf);
 
     const revenue = summary.revenueTotal;
     // Rule 35 — nights sold are distinct per logement; revenue per night only counts priced stays.
@@ -425,10 +423,10 @@ function createDashboardModel(database, finance) {
 
     // specs/accounting/finance-revpar-year-over-year.md rules 8-11 — each headline figure against the comparable
     // part of the window a year back, read by the very functions that compute the figure itself.
-    const figuresOver = (s, stayList, from, to, knownAt = null) => {
+    const figuresOver = (s, stayList, from, to) => {
       const n = occupancy.stayNights(s.reservations);
       const occ = occupancy.occupancyOver(scopeProperties, stayList, allClosures, from, to, { startOf });
-      const nr = nightsRevenue(paceStays, scopeProperties, from, to, { knownAt });
+      const nr = nightsRevenue(paceStays, scopeProperties, from, to);
       return {
         revenue: s.revenueTotal,
         stays: s.reservations.length,
@@ -444,19 +442,10 @@ function createDashboardModel(database, finance) {
     if (comparable) {
       const { range } = comparable;
       cur = figuresOver(comparable.cur, stays, range.current.from, range.current.to);
-      prev = figuresOver(comparable.prev, snapshotKnown ? staysKnownN1 : stays, range.previous.from, range.previous.to, snapshotKnown ? knownN1 : null);
-      // Rule 10 — « Encaissé » a year ago as it stood: the payments received by then only.
-      const prevCollected = snapshotKnown
-        ? round2(paymentsLedger(comparable.prev.reservations).filter((p) => p.date <= knownN1).reduce((n, p) => n + p.amount, 0))
-        : comparable.prev.totalCollected;
+      prev = figuresOver(comparable.prev, stays, range.previous.from, range.previous.to);
+      // specs/accounting/finance-last-year-whole-exercise.md rule 9 — « Encaissé » and the caisse of last year are final: everything received for the shifted window.
       cur.collected = comparable.cur.totalCollected;
-      prev.collected = prevCollected;
-      // specs/accounting/finance-internal-cash-and-plugin-activity.md rule 3 — the caisse a year ago as it stood, like « Encaissé »: the movements dated by then only.
-      if (snapshotKnown) {
-        prev.internalCash = round2(internalCashRows(comparable.prev.reservations)
-          .filter((m) => m.date && m.date <= knownN1)
-          .reduce((n, m) => n + m.amount, 0));
-      }
+      prev.collected = comparable.prev.totalCollected;
     }
     // specs/accounting/finance-internal-cash-and-plugin-activity.md — the plugins' activity cards (rules 8-13) and the caisse interne (rules 1-7)
     // ride on the figures above. A plugin gives dated entries and the core adds them up here; the stays' own figures are never altered by them,
@@ -574,12 +563,13 @@ function createDashboardModel(database, finance) {
         } : null,
       };
       // Rule 9 — the cumulative curve adds the entries' own, last year's from the previous range's entries.
-      const prevEntries = comparable && comparable.range.complete ? entriesOf(pick(cardsOver(comparable.range.previous.from, comparable.range.previous.to), comparable.range.previous.from, comparable.range.previous.to), comparable.range.previous) : null;
-      out.hero.cumulative = heroOwn.cumulative.map((point) => ({
+      const prevEntries = comparable ? entriesOf(pick(cardsOver(comparable.range.previous.from, comparable.range.previous.to), comparable.range.previous.from, comparable.range.previous.to), comparable.range.previous) : null;
+      out.hero.cumulative = withToCome(heroOwn.cumulative.map((point) => ({
         ...point,
         current: point.current == null ? null : round2(keep(point.current) + cumulativeAt(windowEntries, point.day)),
+        upcoming: point.upcoming == null ? null : round2(keep(point.upcoming) + cumulativeAt(windowEntries, point.day)),
         previous: point.previous == null || !prevEntries ? point.previous : round2(keep(point.previous) + cumulativeAt(prevEntries, yoy.shiftYear(point.day, -1))),
-      }));
+      })), win.asOf);
 
       // « Revenu par mois » — the entries by month beside the stays' (rule 11), last year's final value (rule 9).
       const zero = { revenue: 0, revenueHt: 0, internalCash: 0, past: 0, upcoming: 0 };
