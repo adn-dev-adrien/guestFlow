@@ -214,26 +214,26 @@ commission) stays exactly as correct as it is today.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `controllers/` | `controllers/sasController.js` | T | `commitArrival` accepts the unified mode (`arrivalPaymentMode` + `arrivalPaymentSplit`), drops it for a reception-only user, and passes it down. |
-| `controllers/` | `controllers/reservationsController.js` | T | `updatePayment` and the full save clear `arrivalPaymentGroup` when they un-settle a bucket the group names (rule 8). |
-| `models/` | `models/reservationsModel.js` | T | `commitArrivalSas`: settle the stay buckets and the complement in one pass when the mode is unified, write `arrivalPaymentGroup` + `complementPaidAtArrival`, revert them together on « Plus tard ». New `releaseArrivalPaymentGroup(reservationId, bucket)`. |
-| `models/` | `models/accountingModel.js` | T | `encaissementsByMonth` selects `arrivalPaymentGroup` (behind the usual column guard) and attaches `paymentGroup` to the entries the group names. **No change to which entries are emitted, nor to their content.** |
-| `utils/` | `utils/accountingExport.js` | T | `entryToStructured` carries `paymentGroup` through. Found only in the browser: the page reads the **mapped** entry, which rebuilds the object from an explicit field list, so a field not listed there never reaches the UI. Covered by a test. |
-| `utils/` | `utils/arrivalPaymentGroup.js` | C | Pure: parse / build / validate the group JSON, and answer « does this bucket belong to the group? ». Unit-testable, no DB. |
-| `utils/` | `utils/sasAudit.js` | T | The « Encaissé à l'arrivée — paiement unique » history line (rule 10). |
-| `utils/` | `utils/receptionView.js` | T | Drop the unified-mode fields from a reception commit, fail-closed. |
-| `database.js` | `database.js` | T | Idempotent migration: `arrivalPaymentGroup` TEXT NULL, `complementPaidAtArrival` INTEGER NOT NULL DEFAULT 0. |
-| `schema.sql` | `schema.sql` | T | The same two columns on the baseline table. |
+| `server/src/controllers/` | `server/src/plugins/sas/controller.js` | T | `commitArrival` accepts the unified mode (`arrivalPaymentMode` + `arrivalPaymentSplit`), drops it for a reception-only user, and passes it down. |
+| `server/src/controllers/` | `server/src/controllers/reservationsController.js` | T | `updatePayment` and the full save clear `arrivalPaymentGroup` when they un-settle a bucket the group names (rule 8). |
+| `server/src/models/` | `server/src/models/reservationsModel.js` | T | `commitArrivalSas`: settle the stay buckets and the complement in one pass when the mode is unified, write `arrivalPaymentGroup` + `complementPaidAtArrival`, revert them together on « Plus tard ». New `releaseArrivalPaymentGroup(reservationId, bucket)`. |
+| `server/src/models/` | `server/src/plugins/accounting-export/accountingModel.js` | T | `encaissementsByMonth` selects `arrivalPaymentGroup` (behind the usual column guard) and attaches `paymentGroup` to the entries the group names. **No change to which entries are emitted, nor to their content.** |
+| `server/src/utils/` | `server/src/plugins/accounting-export/accountingExport.js` | T | `entryToStructured` carries `paymentGroup` through. Found only in the browser: the page reads the **mapped** entry, which rebuilds the object from an explicit field list, so a field not listed there never reaches the UI. Covered by a test. |
+| `server/src/utils/` | `server/src/utils/arrivalPaymentGroup.js` | C | Pure: parse / build / validate the group JSON, and answer « does this bucket belong to the group? ». Unit-testable, no DB. |
+| `server/src/utils/` | `server/src/plugins/sas/sasAudit.js` | T | The « Encaissé à l'arrivée — paiement unique » history line (rule 10). |
+| `server/src/utils/` | `server/src/utils/receptionView.js` | T | Drop the unified-mode fields from a reception commit, fail-closed. |
+| `server/src/database.js` | `server/src/database.js` | T | Idempotent migration: `arrivalPaymentGroup` TEXT NULL, `complementPaidAtArrival` INTEGER NOT NULL DEFAULT 0. |
+| `server/src/schema.sql` | `server/src/schema.sql` | T | The same two columns on the baseline table. |
 
 ### 4.2 Client side (`client/src/`)
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `components/` | `components/sas/ReservationSasDialog.jsx` | T | The unified settlement block on the arrival recap, the « Régler séparément » escape hatch, and the commit payload. Its tests go in `ReservationSasDialog.recap-payment.test.jsx` (CLAUDE.md §9). |
-| `components/` | `components/reservation/FinanceSection.jsx` | T | The « Encaissé à l'arrivée » line above the buckets (rule 16). |
-| `pages/` | `pages/AccountingPage.jsx` | T | Exported pure `groupEntries(entries)` folds the entries of one collection into one block; the journal renders a framed card per group — header « Encaissé le … — … € » + a « Paiement unique » chip — holding the per-bucket `JournalEntryCard`s untouched. A group left with a single entry falls back to a plain card. |
-| `pages/` | `pages/ReservationPage.jsx` | T | Carries the server-shaped `arrivalPayment` into the fiche form (and clears it on a blank form), like `midStaySettledNotes`. |
-| `components/` | `components/PaymentModeButtons` _(existing)_ | — | Reused as-is — the unified block is the same control with a different label. |
+| `client/src/components/` | `client/src/plugins/sas/ReservationSasDialog.jsx` | T | The unified settlement block on the arrival recap, the « Régler séparément » escape hatch, and the commit payload. Its tests go in `client/src/plugins/sas/__tests__/ReservationSasDialog.recap-payment.test.jsx` (CLAUDE.md §9). |
+| `client/src/components/` | `client/src/components/reservation/FinanceSection.jsx` | T | The « Encaissé à l'arrivée » line above the buckets (rule 16). |
+| `client/src/pages/` | `client/src/plugins/accounting-export/AccountingPage.jsx` | T | Exported pure `groupEntries(entries)` folds the entries of one collection into one block; the journal renders a framed card per group — header « Encaissé le … — … € » + a « Paiement unique » chip — holding the per-bucket `JournalEntryCard`s untouched. A group left with a single entry falls back to a plain card. |
+| `client/src/pages/` | `client/src/pages/ReservationPage.jsx` | T | Carries the server-shaped `arrivalPayment` into the fiche form (and clears it on a blank form), like `midStaySettledNotes`. |
+| `client/src/components/` | `components/PaymentModeButtons` _(existing)_ | — | Reused as-is — the unified block is the same control with a different label. |
 
 ### 4.3 API contract
 

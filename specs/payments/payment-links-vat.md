@@ -132,13 +132,13 @@ the cent. If Qonto's API cannot represent that exactly, fall back to the current
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `utils/` | `qontoClient.js` | T | `createPaymentLink` accepts an `items[]` param (title/amountCents/vatRate each); keeps the single-item signature as sugar; stringifies `vat_rate`. |
-| `utils/` | `paymentLinkItems.js` | C | Pure builder: `(type, { amountCents, taxCents, vatRate })` → items array per rule 2 + HT/adjustment math per rule 3. Unit-tested exhaustively (rounding table). |
-| `utils/` | `paymentRequestService.js` | T | `ensurePaymentLink` resolves the tax component alongside the amount (new optional `resolveTaxCents` dep) and passes the built items to `createLink`. |
-| `controllers/` | `paymentsController.js` | T | Wire vatRate (settingsModel) + tax component into the createLink dep (admin flows). Rule 10: `full` split like `balance`. |
-| `utils/` | `storedLinkComponents.js`, `devisQuote.js` | T | Rule 10: the reservation and public `full` baskets = (acompte + solde − tax) taxable + tax at 0 %. |
-| `controllers/public/` | `publicPaymentController.js` | T | Ditto for the public flow (full: finalPrice vs touristTaxTotal split — data already at hand in `fullPaymentCents`'s row). |
-| `models/` | `settingsModel.js` | — | (none — `vatRate` already exposed) |
+| `server/src/utils/` | `server/src/utils/qonto/qontoClient.js` | T | `createPaymentLink` accepts an `items[]` param (title/amountCents/vatRate each); keeps the single-item signature as sugar; stringifies `vat_rate`. |
+| `server/src/utils/` | `server/src/utils/paymentLinkItems.js` | C | Pure builder: `(type, { amountCents, taxCents, vatRate })` → items array per rule 2 + HT/adjustment math per rule 3. Unit-tested exhaustively (rounding table). |
+| `server/src/utils/` | `server/src/utils/paymentRequestService.js` | T | `ensurePaymentLink` resolves the tax component alongside the amount (new optional `resolveTaxCents` dep) and passes the built items to `createLink`. |
+| `server/src/controllers/` | `server/src/controllers/paymentsController.js` | T | Wire vatRate (settingsModel) + tax component into the createLink dep (admin flows). Rule 10: `full` split like `balance`. |
+| `server/src/utils/` | `server/src/utils/storedLinkComponents.js`, `server/src/utils/devisQuote.js` | T | Rule 10: the reservation and public `full` baskets = (acompte + solde − tax) taxable + tax at 0 %. |
+| `server/src/controllers/public/` | `server/src/controllers/public/publicPaymentController.js` | T | Ditto for the public flow (full: finalPrice vs touristTaxTotal split — data already at hand in `fullPaymentCents`'s row). |
+| `server/src/models/` | `server/src/models/settingsModel.js` | — | (none — `vatRate` already exposed) |
 
 ### 4.2 Client side (`client/src/`)
 
