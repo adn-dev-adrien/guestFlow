@@ -807,7 +807,7 @@ Errors follow the existing shape (`{ error: 'CODE', message: '…' }`), messages
 | File | T/C | Responsibility |
 |---|---|---|
 | `.github/workflows/release.yml` | C | Tag-triggered, GitHub-hosted: `verify` → (`server-tests` ‖ `client-tests` ×3 ‖ `e2e`) → `package` → `publish` (rule 52) |
-| `.github/workflows/deploy.yml` | **D** | Deleted with the self-hosted runner |
+| ~~`.github/workflows/deploy.yml`~~ | **D** | Deleted with the self-hosted runner |
 | `release.sh` | T | Produces `guestflow-X.Y.Z.tar.gz` (was `.zip`), plus the SHA-256; drops the CRA-era `dist`→`build` rename? **no** — keeps it (the PM2 layout still expects `client/build`) |
 | `scripts/build-changelog.mjs` | T | `--release X.Y.Z` now scaffolds the `### Summary` digest as a TODO; the new `--check-digest X.Y.Z` judges it (present, non-empty, no leftover TODO, at most 6 lines of at most 160 characters) and is what the workflow's verify job runs |
 | `scripts/bootstrap-vm.sh` | C | One-shot VM migration: `current/` directory → `releases/<v>` + `current` symlink, writes `ecosystem.config.js`, keeps `data/` untouched |

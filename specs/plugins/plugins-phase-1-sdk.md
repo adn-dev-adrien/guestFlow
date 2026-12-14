@@ -1091,7 +1091,7 @@ Optional: a plugin that declares nothing reads « Actif ».
 | `scheduledTasks.js`, `index.js` | | T | The 4 plugin jobs, their mounts and the connector secrets move to the modules; the loader is called |
 | `database.js`, `schema.sql` | | T | Tables of the five and the 15-period seed out of the baseline; `plugin_settings` in |
 | `package.json` | | T | Test glob adds `src/plugins/**/tests/*.test.js` |
-| `scripts/seed-e2e.js` | | T | Creates the modules' tables of the seeded plugins |
+| `server/scripts/seed-e2e.js` | | T | Creates the modules' tables of the seeded plugins |
 
 No new npm dependency. `googleapis` and `qrcode` stay in `server/package.json`.
 
