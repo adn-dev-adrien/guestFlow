@@ -158,13 +158,15 @@ blue, externals grey, modules blue outline, tables amber outline), detail panel 
 ## 7. Test plan
 ### Unit tests (`server/src/tests/architecture-docs-*.unit.test.js`)
 - Extraction on fixtures: CommonJS and ESM exports, Express routes, SQL tables, PHP classes, schema foreign keys.
-- Rule 2: unmapped file and doubly-mapped file fail with their path.
-- Rules 3–4: spec linked through §4 and through `INDEX.md`; dead path fails for `Implemented`, warns for `Draft`.
-- Rule 5: unknown participant, missing file, function no longer exported each fail.
-- Rule 6: built HTML holds no `http(s)://` resource reference (`src=`, `href=` for stylesheets, `@import`, `url(`).
+- Rule 2: unmapped file and doubly-mapped file fail with their path; no catch-all (a brand-new util, page, plugin folder, route is unmapped on the real model); precedence resolves inside one container only; mailers, plugin guards and migrations land in their true domain; `a/**/b.js` does not match `a/xb.js`.
+- Rules 3–4: spec linked through §4 and through `INDEX.md`; dead path fails for `Implemented`, warns for `Draft`; a root path resolves exactly (no suffix fallback onto another layer); gone-markers are clause-local; `changelog.d/` fragments are exempt while `build.mjs` is not.
+- Rule 5: unknown participant, missing file, function no longer declared, caller file that never references the function each fail; an `http: true` hop is exempt; the extraction records what a file references.
+- Rule 6: built HTML holds no `http(s)://` resource reference (`src=`, `href=` for stylesheets, `@import`, `url(`). A spec title holding `</script><b>` and U+2028 round-trips through the embedded JSON with a single closing data script tag.
+- Rule 10: the Pages workflow's triggers, `cancel-in-progress: false`, write permissions on the deploy job only.
+- A tracked file missing on disk is skipped with a warning, not a crash.
 - `docs:check` passes on the real repository.
 
-Implemented: 5 files, 37 tests (`architecture-docs-extraction` 9, `-mapping` 6, `-specs` 7, `-sequences` 6, `-render` 10 — the counts of the last run are in the PR).
+Implemented: 5 files, 48 tests (`architecture-docs-extraction` 10, `-mapping` 10, `-specs` 9, `-sequences` 9, `-render` 10 — the counts of the last run are in the PR).
 
 ### Manual verification
 Build, open from disk offline in Safari at desktop and 390 px widths: drill L1 → L4 on three
