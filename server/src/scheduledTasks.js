@@ -3,6 +3,7 @@ const db = require('./db/bootstrap').bootstrap(require('./database'));
 // Canonical anti-overbooking sync engine (+ source status recording) lives in the iCal model.
 const propertyIcalModel = require('./domains/calendar/models/propertyIcalModel');
 const icalExportRangesModel = require('./domains/calendar/models/icalExportRangesModel');
+const activeIcalSourcesModel = require('./domains/calendar/models/activeIcalSourcesModel');
 
 
 // Email automation (specs/emails/email-automation.md §3 rule 7). The 08:00 auto-send pass owns its own
@@ -40,11 +41,7 @@ async function performAutoSync() {
 
   try {
     // Get all active iCal sources
-    const sources = db.prepare(`
-      SELECT * FROM ical_sources
-      WHERE isActive = 1
-      ORDER BY id
-    `).all();
+    const sources = activeIcalSourcesModel.listActiveIcalSources(db);
 
     if (!sources.length) {
       syncInProgress = false;

@@ -9,6 +9,7 @@
  */
 
 const { SEEDED_ON_EXISTING_IDS } = require('./plugins');
+const migrationLedger = require('../../db/migrationLedger');
 
 const SEED_MIGRATION = 'plugins_builtin_seed_v1';
 const SETTINGS_COPY_MIGRATION = 'plugin_settings_from_app_settings_v1';
@@ -91,13 +92,13 @@ function ensureProvisioningTables(db) {
 }
 
 function seedBuiltinPlugins(db) {
-  if (db.prepare('SELECT 1 FROM migrations WHERE name = ?').get(SEED_MIGRATION)) return false;
+  if (migrationLedger.isRecorded(db, SEED_MIGRATION)) return false;
   const existing = db.prepare('SELECT 1 FROM properties LIMIT 1').get()
     || db.prepare('SELECT 1 FROM reservations LIMIT 1').get();
   const insert = db.prepare("INSERT OR IGNORE INTO plugins (id, enabled, source) VALUES (?, 1, 'bundled')");
   db.transaction(() => {
     if (existing) SEEDED_ON_EXISTING_IDS.forEach((id) => insert.run(id));
-    db.prepare('INSERT INTO migrations (name) VALUES (?)').run(SEED_MIGRATION);
+    migrationLedger.record(db, SEED_MIGRATION);
   })();
   return Boolean(existing);
 }
@@ -118,7 +119,7 @@ function ensurePluginSettingsTable(db) {
 // they hold at the copy is remembered, so `resyncAfterRollback` can tell a value a rollback wrote.
 function copyAppSettingsToPlugins(db) {
   ensureLegacySeenTable(db);
-  if (db.prepare('SELECT 1 FROM migrations WHERE name = ?').get(SETTINGS_COPY_MIGRATION)) return 0;
+  if (migrationLedger.isRecorded(db, SETTINGS_COPY_MIGRATION)) return 0;
   const cols = new Set(db.prepare('PRAGMA table_info(app_settings)').all().map((c) => c.name));
   const row = db.prepare('SELECT * FROM app_settings WHERE id = 1').get() || {};
   const insert = db.prepare('INSERT OR IGNORE INTO plugin_settings (plugin_id, key, value) VALUES (?, ?, ?)');
@@ -131,7 +132,7 @@ function copyAppSettingsToPlugins(db) {
       if (value === null || value === undefined || value === '') return;
       copied += insert.run(pluginId, key, String(value)).changes;
     });
-    db.prepare('INSERT INTO migrations (name) VALUES (?)').run(SETTINGS_COPY_MIGRATION);
+    migrationLedger.record(db, SETTINGS_COPY_MIGRATION);
   })();
   return copied;
 }
@@ -152,7 +153,7 @@ function remember(db, col, value) {
 // copied, so a plugin's own erasure stays erased.
 function resyncAfterRollback(db) {
   ensureLegacySeenTable(db);
-  if (!db.prepare('SELECT 1 FROM migrations WHERE name = ?').get(SETTINGS_COPY_MIGRATION)) return 0;
+  if (!migrationLedger.isRecorded(db, SETTINGS_COPY_MIGRATION)) return 0;
   const cols = new Set(db.prepare('PRAGMA table_info(app_settings)').all().map((c) => c.name));
   const row = db.prepare('SELECT * FROM app_settings WHERE id = 1').get() || {};
   const seenStmt = db.prepare('SELECT value FROM legacy_settings_seen WHERE col = ?');

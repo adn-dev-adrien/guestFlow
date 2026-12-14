@@ -31,6 +31,7 @@ const { buildServer } = require('./domains/settings/utils/httpsBootstrap');
 loadLocalEnv();
 const SqliteStore = require('better-sqlite3-session-store')(session);
 const db = require('./database');
+const migrationLedger = require('./db/migrationLedger');
 // specs/plugins/plugins-phase-1-sdk.md — plugin modules declare their routes, tables, jobs and handlers here;
 // a module that throws is marked failed and the boot goes on (rule 4).
 const pluginLoader = require('./plugins/loader');
@@ -217,11 +218,11 @@ if (process.env.SKIP_MIGRATIONS !== 'true') {
 if (process.env.SKIP_MIGRATIONS !== 'true') {
   try {
     const name = 'platform_host_statement_brut_v1';
-    if (!db.prepare('SELECT 1 FROM migrations WHERE name = ?').get(name)) {
+    if (!migrationLedger.isRecorded(db, name)) {
       const { runHostStatementBrutMigration, reversedTaxOfStoredStay, frozenAtZeroOfStoredStay } = require('./migrations/hostStatementBrutMigration');
       const migrated = db.transaction(() => {
         const { migrated: ids } = runHostStatementBrutMigration(db, { reversedTaxOf: reversedTaxOfStoredStay(db), frozenAtZero: frozenAtZeroOfStoredStay(db) });
-        db.prepare('INSERT INTO migrations (name) VALUES (?)').run(name);
+        migrationLedger.record(db, name);
         return ids;
       })();
       console.log(`[migration:platform-host-statement] re-based the brut of ${migrated.length} platform stay(s) on the host amount`);
@@ -263,11 +264,11 @@ if (process.env.SKIP_MIGRATIONS !== 'true') {
 if (process.env.SKIP_MIGRATIONS !== 'true') {
   try {
     const name = 'solde_tax_recapture_v1';
-    if (!db.prepare('SELECT 1 FROM migrations WHERE name = ?').get(name)) {
+    if (!migrationLedger.isRecorded(db, name)) {
       const { runSoldeTaxRecaptureMigration } = require('./migrations/soldeTaxRecaptureMigration');
       const migrated = db.transaction(() => {
         const { migrated: ids } = runSoldeTaxRecaptureMigration(db);
-        db.prepare('INSERT INTO migrations (name) VALUES (?)').run(name);
+        migrationLedger.record(db, name);
         return ids;
       })();
       if (migrated.length > 0) console.log(`[migration:solde-tax-recapture] ${migrated.length} paid solde(s) keep the tax their entry booked`);

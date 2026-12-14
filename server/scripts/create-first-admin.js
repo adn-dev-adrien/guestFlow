@@ -28,14 +28,15 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 const { parseArgs } = require('util');
 const Database = require('better-sqlite3');
+const createFirstAdminModel = require('../src/domains/settings/models/createFirstAdminModel');
 
 function schemaOf(file) {
   const db = new Database(file, { readonly: true, fileMustExist: true });
   try {
-    const hasMigrations = db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'migrations'").get();
+    const hasMigrations = createFirstAdminModel.findSqliteMasterByTypeAndName(db);
     return {
-      objects: db.prepare("SELECT type, name, sql FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' ORDER BY type, name").all(),
-      migrations: hasMigrations ? db.prepare('SELECT name FROM migrations ORDER BY name').all().map((r) => r.name) : [],
+      objects: createFirstAdminModel.listSqliteMaster(db),
+      migrations: hasMigrations ? createFirstAdminModel.listMigrations(db).map((r) => r.name) : [],
     };
   } finally {
     db.close();
@@ -49,7 +50,7 @@ function pendingChanges(dbPath) {
     const copy = path.join(dir, 'probe.db');
     const src = new Database(dbPath, { readonly: true, fileMustExist: true });
     try {
-      src.prepare('VACUUM INTO ?').run(copy);
+      createFirstAdminModel.runVacuum(src, copy);
     } finally {
       src.close();
     }
