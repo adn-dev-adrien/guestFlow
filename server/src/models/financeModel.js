@@ -1019,7 +1019,9 @@ function createFinanceModel(database) {
         return { ok: false, status: 400, error: 'Les mois futurs ne sont pas autorisés.' };
       }
 
-      const reservations = model.getTouristTaxRows({ start: bounds.start, endExclusive: bounds.endExclusive });
+      // The monthly extraction's payload is unchanged (tourist-tax-report-v2 rule 1): `stayAmount` is the report's own column.
+      // eslint-disable-next-line no-unused-vars
+      const reservations = model.getTouristTaxRows({ start: bounds.start, endExclusive: bounds.endExclusive }).map(({ stayAmount, ...rest }) => rest);
 
       const byPropertyMap = new Map();
       for (const row of reservations) {
@@ -1347,6 +1349,12 @@ function createFinanceModel(database) {
             accommodationAmount: addedOnly ? 0 : isPercentageMode
               ? round2(Number(quote.touristTaxBaseHt || 0))
               : netFirst(Number(quote.totalPrice || 0), Number(quote.vatPercentageAccommodation || 0)).net,
+            // specs/tourist-tax/tourist-tax-list-readable-columns.md rule 5 — what the stay's nights cost the guest, HT, without options nor
+            // extra-guest supplement: the tax base before its deductions, net of the accommodation VAT, pro-rated on the declared nights.
+            stayAmount: addedOnly ? null : round2(
+              netFirst(Number(quote.stayAccommodationPaid || 0), Number(quote.vatPercentageAccommodation || 0)).net
+                * (nightsCount > 0 ? declaredNights / nightsCount : 1),
+            ),
             // What the rate covered and therefore left the BASE. Zero outside percentage mode, where
             // there is no base for it to leave: the engine still computes it, it just plays no part.
             includedServicesDeduction: isPercentageMode && !addedOnly
@@ -1575,11 +1583,11 @@ function createFinanceModel(database) {
           const main = model.getTouristTaxRows({ start: '0000-01-01', endExclusive: '9999-12-31', onlyReservationId: id }).find((r) => !r.addedGuestsRow);
           if (main) {
             const { adults, children, nightsCount, adultNights, taxRate, taxAmount, accommodationAmount, includedServicesDeduction,
-              nightPricePerOccupantHt, refundedTaxNights, refundedTaxAmount } = main;
+              nightPricePerOccupantHt, refundedTaxNights, refundedTaxAmount, stayAmount } = main;
             const gross = round2(Number(quoteStoredReservation(database, stored).touristTaxTotal || 0));
             database.prepare('UPDATE reservations SET touristTaxDeclaredRow = ? WHERE id = ?').run(JSON.stringify({
               gross, told: 0,
-              row: { adults, children, nightsCount, adultNights, taxRate, taxAmount, accommodationAmount, includedServicesDeduction, nightPricePerOccupantHt, refundedTaxNights, refundedTaxAmount },
+              row: { adults, children, nightsCount, adultNights, taxRate, taxAmount, accommodationAmount, includedServicesDeduction, nightPricePerOccupantHt, refundedTaxNights, refundedTaxAmount, stayAmount },
             }), id);
           }
         }

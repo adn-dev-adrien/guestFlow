@@ -34,11 +34,17 @@ export const TAX_PAGE = {
   remittedByTooltip: 'La plateforme reverse elle-même cette taxe à la commune.',
 };
 
-// specs/tourist-tax/tourist-tax-report-v2.md rule 62 — a « nuitée » is not a night: the hint shown on hover wherever it is counted.
+// specs/tourist-tax/tourist-tax-list-readable-columns.md rule 10 (narrows tourist-tax-report-v2 rule 62) — a « nuitée » is not a night:
+// the hint shown on hover on the logement card tile and the banner pill, the only places person-nights are still counted.
 export const PERSON_NIGHT_HINTS = {
-  all: '1 nuitée = 1 personne pendant 1 nuit.',
   taxed: '1 nuitée = 1 personne pendant 1 nuit. Taxées : adultes × nuits.',
-  exempt: '1 nuitée = 1 personne pendant 1 nuit. Exonérées : mineurs × nuits.',
+};
+
+// specs/tourist-tax/tourist-tax-list-readable-columns.md rules 3, 5 — what the table's column headers mean, on hover.
+export const COLUMN_HINTS = {
+  adults: 'Majeurs : soumis à la taxe.',
+  minors: 'Mineurs : exonérés.',
+  stayAmount: 'Prix des nuits payé, HT, hors options et suppléments.',
 };
 
 export const TAX_COLUMNS = {
@@ -48,15 +54,16 @@ export const TAX_COLUMNS = {
   persons: 'Total',
   taxed: 'Taxées',
   exempt: 'Exonérées',
-  taxedNights: 'Nuitées taxées',
-  exemptNights: 'Nuitées exonérées',
+  adults: 'Majeurs',
+  minors: 'Mineurs',
+  stayAmount: 'Hébergement HT',
   nightPrice: 'Nuit HT / occupant',
-  accommodation: 'Montant du séjour HT',
+  accommodation: 'Base taxée HT',
+  tax: 'Taxe',
   amount: 'Montant',
   night: 'Nuit du',
   stays: 'Séjours',
   personsLong: 'Personnes',
-  personNights: 'Nuitées',
 };
 
 export const TAX_TOTALS = {
@@ -93,6 +100,9 @@ export const TAX_PROPERTY = {
   declare: (name) => `Marquer ${name} déclaré`,
   export: (name) => `Exporter ${name}`,
   stay: (name) => `Séjour ${name}`,
+  adultsCount: (n) => `${n} majeur${n > 1 ? 's' : ''}`,
+  minorsCount: (n) => `${n} mineur${n > 1 ? 's' : ''}`,
+  nightsCount: (n) => `${n} nuit${n > 1 ? 's' : ''}`,
   total: (name) => `Total ${name}`,
   legend: 'Les séjours dont la taxe est reversée par la plateforme restent listés en gris : ils ne comptent pas dans le montant à déclarer.',
   byProperty: 'Par logement',

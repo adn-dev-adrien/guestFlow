@@ -295,8 +295,8 @@ declared and what remains, and, apart, what the platforms remit themselves. The 
     logement's OWN table of stays (never one grouped table), ending with a « Total {logement} » row read from its `byProperty`
     entry. A platform-remitted stay stays listed, greyed, with no tick, and counts for nothing. The « Logement » filter keeps
     working: one section is shown. « Par nuit » keeps its register.
-    **Mobile:** the sections stack; below `lg` (1200 px, the table not fitting next to the drawer) each table becomes a list of rows (tick, name, « dates · plateforme · nuits ·
-    nuitées taxées », the amount on one line) ending with the « Total {logement} » line; the buttons stack full width; every
+    **Mobile:** the sections stack; below `lg` (1200 px, the table not fitting next to the drawer) each table becomes a list of rows (tick, dates and the tax amount on the first line, the name, then « n majeur(s) · n mineur(s) · n nuit(s) · hébergement HT », the platform;
+    amended by [tourist-tax-list-readable-columns.md](tourist-tax-list-readable-columns.md) rules 1, 9) ending with the « Total {logement} » line; the buttons stack full width; every
     target is ≥ 44 px; no sideways scroll.
 59. **The bottom banner is redesigned** (`TouristTaxDock`, replacing `StickyTotalsBar` on this page): « À reverser · {période} »
     in large type = what remains (`remainingAmount`) with « sur … au total » (or « tout est déclaré »), « Déjà déclaré »,
@@ -320,8 +320,8 @@ declared and what remains, and, apart, what the platforms remit themselves. The 
     > **Sans test** — layout only, measured headless at 375 / 900 / 1280 px (the banner is 82 px high at 375).
 62. **A « nuitée » says what it is on hover** (2026-11-16, operator feedback on 202605014: 1 night, 2 adults → « 2 nuitées
     taxées » read as a bug). A tooltip — « 1 nuitée = 1 personne pendant 1 nuit. » plus « Taxées : adultes × nuits. » or
-    « Exonérées : mineurs × nuits. » (`PERSON_NIGHT_HINTS`) — sits on the « Nuitées » group header and its two « Taxées » /
-    « Exonérées » headers, on the card's « nuitées taxées » tile and on the banner's « nuitées taxées » pill; the cursor
+    « Exonérées : mineurs × nuits. » (`PERSON_NIGHT_HINTS`) — sits on the card's « nuitées taxées » tile and on the banner's
+    « nuitées taxées » pill only (narrowed by [tourist-tax-list-readable-columns.md](tourist-tax-list-readable-columns.md) rule 10: the table no longer has person-night columns); the cursor
     reads `help` there. The banner's inner padding grows to `px: { xs: 2, sm: 3 }, py: { xs: 1.25, sm: 2 }` so « À
     reverser » no longer brushes the rounded corner; below `sm` its caption may wrap (the left column shrinks, `minWidth: 0`), as
     « rien à déclarer sur cette période » kept on one line pushed the right column 20 px past the banner at 375 px.
