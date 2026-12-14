@@ -91,16 +91,23 @@ function langOf(devisId) {
   return languageOf(row, loadClient(row));
 }
 
-/** Rule 11 — the PDF « Télécharger le PDF » gives for this devis right now (same loader as GET /api/devis/:id/pdf). */
+/**
+ * Rule 11 — the PDF « Télécharger le PDF » gives for this devis right now (same loader as GET /api/devis/:id/pdf). It records nothing: the offer the
+ * guest holds is frozen by `recordSent` once the mail was accepted (quote-full-or-installments rule 16), never by a send that may fail.
+ */
 async function pdfOf(devisId) {
   const devisModel = require('../models/devisModel');
   const full = devisModel.findById(devisId);
   if (!full) return null;
   const { generateDevisPdf } = require('./devisPdf');
   const content = await generateDevisPdf(full, require('../models/settingsModel').read(), devisModel.recomputeQuote(devisId));
-  devisModel.recordOfferSnapshot(devisId);
   const english = String(full.pdfLanguage || 'fr').toLowerCase() === 'en';
   return { filename: `${english ? 'Quote' : 'Devis'}-${full.devisNumber}.pdf`, content, contentType: 'application/pdf' };
+}
+
+/** Rule 16 — the mail left: the offer it printed is the one the guest now holds. */
+function recordSent(devisId) {
+  return require('../models/devisModel').recordOfferSnapshot(Number(devisId));
 }
 
 // The plan of the site's « Payer » for this devis, or null when no link can be had right now: no provider, a stay that can
@@ -279,9 +286,11 @@ async function deliver(devisId, deps = defaultDeps()) {
   const extraContext = contextExtras({
     devisId, lang, link, isUpdate: alreadySent(devisId, deps),
   });
-  return sendReservationTemplateEmail({
+  const result = await sendReservationTemplateEmail({
     ...deps, reservationId: Number(devisId), stableKey: STABLE_KEY, extraContext, attachments: [pdf], lang,
   });
+  if (result && result.sent) recordSent(devisId);
+  return result;
 }
 
 // Rule 23 — what the establishment's automatic quote mail sends to one address in 24 h: one, whatever the number of requests.
@@ -370,5 +379,5 @@ function pruneQueue(deps = {}) {
 }
 
 module.exports = {
-  STABLE_KEY, AUTO_MAILS_PER_ADDRESS_PER_DAY, ineligibleReason, siteQuoteRefusal, textCarriesLink, loadRow, loadClient, languageOf, langOf, pdfOf, canMint, canMintInstallmentDeposit, resolveLink, retireMismatchedLinks, alreadySent, contextExtras, deliver, defaultDeps, dispatch, pruneQueue, sendable, autoSends,
+  STABLE_KEY, AUTO_MAILS_PER_ADDRESS_PER_DAY, ineligibleReason, siteQuoteRefusal, textCarriesLink, loadRow, loadClient, languageOf, langOf, pdfOf, recordSent, canMint, canMintInstallmentDeposit, resolveLink, retireMismatchedLinks, alreadySent, contextExtras, deliver, defaultDeps, dispatch, pruneQueue, sendable, autoSends,
 };

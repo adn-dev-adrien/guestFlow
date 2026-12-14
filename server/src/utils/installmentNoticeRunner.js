@@ -4,12 +4,13 @@
  * reconciliation (a transfer that arrived overnight must not be chased).
  *
  *   planNotices({ database, today })        pure-ish: what is due today, from the plan's rows — no send, no write
- *   runInstallmentNotices(deps, { today })  `auto` template: sends once per installment and due date (ledger), the Qonto link made at the send
+ *   runInstallmentNotices(deps, { today })  `auto` template: sends once per installment (the reminder: per due date) (ledger), the Qonto link made at the send
  *                                           (`ensureInstallmentLink`) beside the transfer block; `manual` template: the entry waits in « à valider »
  *   syncQueue(deps, { today })              the « Manuel » half alone (the pending list calls it, so the queue fills without the 08:00 timer)
  *
- * Not sent: the installment is paid, the stay cancelled or not direct, the guest has arrived, the plan was removed. The ledger key carries the
- * due date, so an installment whose date the operator moved is announced again for its new date. A moved date past today+7 is not yet due.
+ * Not sent: the installment is paid, the stay cancelled or not direct, the guest has arrived, the plan was removed. The notice is sent once per installment
+ * whatever becomes of its date (a moved date past today+7 is simply not yet due); the reminder is armed again by a new due date. A mail the operator sent by hand
+ * from « à valider » counts as sent, in the pass and in the queue.
  */
 
 const { INSTALLMENT_NOTICE_KEYS } = require('./defaultEmailTemplatesRegistry');
@@ -24,7 +25,21 @@ const OVERDUE_DAYS = 3;
 const OVERDUE_CATCH_UP_DAYS = 3;
 
 const occurrenceKeyOf = (installmentId) => `installment:${installmentId}`;
-const dedupKeyOf = (stableKey, installmentId, dueDate) => `installment-${installmentId}:${stableKey}:${dueDate}`;
+// Rule 27 — the notice is once per installment, whatever becomes of its date; the reminder re-arms on a new due date.
+const dedupKeyOf = (stableKey, installmentId, dueDate) => (stableKey === 'installment_upcoming'
+  ? `installment-${installmentId}:${stableKey}`
+  : `installment-${installmentId}:${stableKey}:${dueDate}`);
+
+/**
+ * Was this entry already mailed — by the pass or by hand from « à valider » (an `email_log` row of the same template and installment)? The notice: ever.
+ * The reminder: since its day (`due + 3`), so a due date moved later asks for a new one while the one already sent stays sent.
+ */
+function alreadyMailed(database, template, entry) {
+  const since = entry.stableKey === 'installment_overdue' ? addDaysToIsoDate(entry.dueDate, OVERDUE_DAYS) : null;
+  return Boolean(database.prepare(
+    `SELECT 1 FROM email_log WHERE templateId = ? AND reservationId = ? AND occurrenceKey = ? AND status IN ('sent', 'acknowledged-skip')${since ? ' AND date(sentAt) >= date(?)' : ''} LIMIT 1`,
+  ).get(...[template.id, entry.reservationId, entry.occurrenceKey, ...(since ? [since] : [])]));
+}
 
 /** @returns {Array<{ stableKey, reservationId, installmentId, number, dueDate, dedupKey, occurrenceKey }>} */
 function planNotices({ database, today }) {
@@ -59,7 +74,7 @@ function syncQueue({ database, templatesModel, logModel, queueModel }, { today =
   let queued = 0;
   manual.forEach((template) => {
     planned.filter((e) => e.stableKey === template.stableKey).forEach((entry) => {
-      if (logModel.existsFor(template.id, entry.reservationId, ['sent', 'acknowledged-skip'], entry.occurrenceKey)) return;
+      if (alreadyMailed(database, template, entry)) return;
       if (queueModel.add(template.id, entry.reservationId, entry.occurrenceKey)) queued += 1;
     });
   });
@@ -92,6 +107,7 @@ async function runInstallmentNotices(deps, { today = todayIso() } = {}) {
   let sent = 0;
   let failed = 0;
   for (const entry of planNotices({ database, today }).filter((e) => auto.has(e.stableKey))) {
+    if (alreadyMailed(database, templatesModel.findByStableKey(entry.stableKey), entry)) continue;
     if (!ledger.claim({ dedupKey: entry.dedupKey, stableKey: entry.stableKey, reservationId: entry.reservationId })) continue;
     let outcome;
     try { outcome = await sendNotice(entry); } catch (err) { outcome = { sent: false, reason: String((err && (err.message || err.error)) || 'unknown') }; }

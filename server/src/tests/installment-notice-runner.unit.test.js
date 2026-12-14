@@ -109,7 +109,7 @@ test('rule 27 — not sent when the installment is paid, the stay cancelled, the
   });
 });
 
-test('rule 27 — a moved due date re-arms the notice on the new date', async () => {
+test('rule 27 — a moved due date does not announce the notice a second time', async () => {
   const { plan } = stayWithPlan();
   const sender = stubSender();
   const today = addDaysToIsoDate(plan[1].dueDate, -7);
@@ -119,7 +119,7 @@ test('rule 27 — a moved due date re-arms the notice on the new date', async ()
   await runInstallmentNotices(depsWith(sender.send), { today });
   assert.equal(sender.sent.length, before, 'moved past today+7: not due yet');
   await runInstallmentNotices(depsWith(sender.send), { today: addDaysToIsoDate(today, 10) });
-  assert.ok(sender.sent.length > before, 'announced again for its new date');
+  assert.equal(sender.sent.filter((e) => e.stableKey === 'installment_upcoming' && e.installmentId === plan[1].id).length, 1, 'once per installment, whatever its date');
 });
 
 test('rule 26 — « Manuel »: the entries wait in « à valider », leave it once paid, and are not queued again after a send', async () => {

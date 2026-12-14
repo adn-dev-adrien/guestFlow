@@ -599,7 +599,10 @@ function buildController({ database, templatesModel, logModel, settingsModel, em
       // A manually-queued pair leaves the queue once sent (specs/emails/manual-email-from-template.md §3 rule 7).
       if (manualQueueModel) manualQueueModel.remove(Number(templateId), Number(reservationId), sentKey);
       // Rule 14d — a quote the operator sent is an operator act: the request is no longer « untouched » (not rewritten by a later request, not purged).
-      if (isSiteQuote) require('../models/devisModel').markOperatorSeen(Number(reservationId));
+      if (isSiteQuote) {
+        require('../models/devisModel').markOperatorSeen(Number(reservationId));
+        siteQuote.recordSent(Number(reservationId));
+      }
       return res.json({ ok: true, emailLogId: row.id, sentAt: row.sentAt });
     } catch (err) {
       const failed = logModel.insert({
