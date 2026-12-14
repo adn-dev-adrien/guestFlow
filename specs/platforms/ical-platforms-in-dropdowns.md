@@ -63,12 +63,12 @@ form's platform selector and the iCal-source form's platform selector — withou
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `routes/` | `platforms.js` | C | `GET /api/platforms` → controller. Thin. |
-| `controllers/` | `platformsController.js` | C | `listNames` → `{ platforms: model.listNames() }`. |
-| `models/` | `platformsModel.js` | T | New `listNames()`: union of built-in names + table names, deduped/sorted; built-in names derived from `KNOWN_PLATFORM_COLORS`. |
-| `constants/` | `platformColors.js` | — | Reused (source of the built-in slugs). |
-| `index.js` | `index.js` | T | Mount `/api/platforms`. |
-| `tests/` | `platforms-list-names.unit.test.js` | C | Unit tests for rules 2–3 + the iCal-added-platform regression. |
+| `server/src/routes/` | `server/src/routes/platforms.js` | C | `GET /api/platforms` → controller. Thin. |
+| `server/src/controllers/` | `server/src/controllers/platformsController.js` | C | `listNames` → `{ platforms: model.listNames() }`. |
+| `server/src/models/` | `server/src/models/platformsModel.js` | T | New `listNames()`: union of built-in names + table names, deduped/sorted; built-in names derived from `KNOWN_PLATFORM_COLORS`. |
+| `server/src/constants/` | `server/src/constants/platformColors.js` | — | Reused (source of the built-in slugs). |
+| `server/src/index.js` | `server/src/index.js` | T | Mount `/api/platforms`. |
+| `server/src/tests/` | `server/src/tests/platforms-list-names.unit.test.js` | C | Unit tests for rules 2–3 + the iCal-added-platform regression. |
 
 No role-guard change: the route lives under `/api` (auth required); `admin` is unrestricted and is the
 only role that edits reservations / properties. The accountant role doesn't need it.
@@ -77,11 +77,11 @@ only role that edits reservations / properties. The accountant role doesn't need
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `hooks/` | `usePlatforms.js` | C | Fetches `GET /api/platforms`; returns `string[]` with the static `PLATFORMS` fallback. |
-| `pages/` | `ReservationPage.js` | T | Consume the hook for the platform `<Select>`; union the current value (rule 6). Drops the `PLATFORMS` import. |
-| `pages/` | `PropertyDetail.js` | T | Build the iCal platform options from the hook + the "autre" item; drops the module-level `ICAL_PLATFORM_OPTIONS`/`PLATFORMS` import. |
-| `constants/` | `platforms.js` | — | Unchanged — still the static fallback + colour helpers. |
-| `api.js` | `api.js` | T | `getPlatforms()`. |
+| `client/src/hooks/` | `client/src/hooks/usePlatforms.js` | C | Fetches `GET /api/platforms`; returns `string[]` with the static `PLATFORMS` fallback. |
+| `client/src/pages/` | `client/src/pages/ReservationPage.jsx` | T | Consume the hook for the platform `<Select>`; union the current value (rule 6). Drops the `PLATFORMS` import. |
+| `client/src/pages/` | `client/src/pages/PropertyDetail.jsx` | T | Build the iCal platform options from the hook + the "autre" item; drops the module-level `ICAL_PLATFORM_OPTIONS`/`PLATFORMS` import. |
+| `client/src/constants/` | `client/src/constants/platforms.js` | — | Unchanged — still the static fallback + colour helpers. |
+| `client/src/api.js` | `client/src/api.js` | T | `getPlatforms()`. |
 
 **Component reuse declaration:**
 

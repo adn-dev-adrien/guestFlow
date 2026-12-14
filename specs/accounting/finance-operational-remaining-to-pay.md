@@ -95,15 +95,15 @@ fiche.
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `models/` | `financeModel.js` | T | Add a pure `remainingToPay(r)` helper (sum of still-owed buckets, §3 rule 3); include it on each enriched reservation; add `remainingToPay` + `complementAmount` + `endOfStayComplementAmount` to `pending.totals`. |
+| `server/src/models/` | `server/src/models/financeModel.js` | T | Add a pure `remainingToPay(r)` helper (sum of still-owed buckets, §3 rule 3); include it on each enriched reservation; add `remainingToPay` + `complementAmount` + `endOfStayComplementAmount` to `pending.totals`. |
 
-No change to `paymentStatus.js`, accounting, or the API route shape (additive fields).
+No change to `server/src/utils/paymentStatus.js`, accounting, or the API route shape (additive fields).
 
 ### 4.2 Client (`client/src/`)
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `pages/` | `FinancePage.js` | T | Pending table: add **Complément** + **Complément de fin de séjour** columns; colour all four bucket cells green/red (muted « — » when 0); « Reste à payer » column + header chip + footer use `remainingToPay`; footer gains the two complement totals. |
+| `client/src/pages/` | `client/src/pages/FinancePage.jsx` | T | Pending table: add **Complément** + **Complément de fin de séjour** columns; colour all four bucket cells green/red (muted « — » when 0); « Reste à payer » column + header chip + footer use `remainingToPay`; footer gains the two complement totals. |
 
 **Component reuse:** no new component — reuses the existing table + `Chip`/`Typography` colouring (`success.main` / `error.main`). A small inline `BucketCell` helper inside FinancePage keeps the four cells DRY.
 

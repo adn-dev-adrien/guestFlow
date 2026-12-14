@@ -1274,60 +1274,60 @@ plugins only through the functions they export to other plugins (no direct table
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `plugins/guest-app/` | `manifest.json`, `index.js` | C | Declares the plugin, push channel `guest-orders`, settings, migrations, public + admin mounts, its jobs (`ctx.jobs`: the order expiry every minute, rule 36; the stock's arrival sweep, rule 37ter; the session purge) |
-| `plugins/guest-app/routes/` | `public.js` | C | `/public/v1/guest/**` — thin: parse → controller → JSON |
-| `plugins/guest-app/routes/` | `admin.js` | C | `/api/guest-app/**` — items, studio, service hours, orders list; admin session guard |
-| `plugins/guest-app/middleware/` | `guestSession.js` | C | Reads `gf_guest`, loads the session, re-derives the window, 401 when dead |
-| `plugins/guest-app/controllers/` | `sessionController.js` | C | Stay link → stay / pre-arrival / visitor, lodging poster → visitor only, fallback lookup, `/me` payload |
-| `plugins/guest-app/controllers/` | `stayLinksController.js` | C | `GET …/reservations/:id/stay-link` (created on first need) and `POST …/regenerate` for the SAS and the fiche; `available` (the SAS payload's switch) and `emailUrl` (the `{{stayAppUrl}}` variable) (rules 1, 9bis) |
-| `plugins/guest-app/controllers/` | `bookletController.js` | C | Resolved booklet + search for a session / visitor |
-| `plugins/guest-app/controllers/` | `shopController.js` | C | Sellable catalogue for the stay's lodging, slots, delivery slots, quote, create order |
-| `plugins/guest-app/controllers/` | `itemsController.js` | C | Read/write `guest_app_items` (the switch + fields shown in GuestFlow's editors and the studio) |
-| `plugins/guest-app/controllers/` | `studioController.js` | C | CRUD pages / blocks / media / settings / service hours, publish, QR poster |
-| `plugins/guest-app/controllers/` | `ordersController.js` | C | Quote, order, follow-up, abandon (rules 24-38, 41); the order's side of its paid card link (`paid`, rules 35-36) and the expiry pass |
-| `plugins/guest-app/controllers/` | `ordersAdminController.js` | C | Orders list, mark delivered, the planning's « Commande client » cards — the `planning.days` server feed (rules 43, 45) |
-| `plugins/guest-app/` | `orderLabels.js` | C | Pure: the chips, notices, line labels and the staff push text (rules 38, 44) |
-| `plugins/guest-app/controllers/` | `lodgingsController.js` | C | Read/write the per-lodging configuration, validated at the boundary (rules 11bis-11quater) |
-| `plugins/guest-app/models/` | `lodgingsModel.js`, `sessionsModel.js`, `staysModel.js`, `itemsModel.js`, `bookletModel.js`, `ordersModel.js`, `mediaModel.js`, `serviceHoursModel.js` | C | DB access (prepared statements). `staysModel.js` holds the only SELECT of a reservation on the session path: rule 8's minimisation is its column list |
-| `plugins/guest-app/` | `modules.js` | C | Pure: the modules a lodging shows, from its configuration, the facts and the session's mode (rule 11bis) |
-| `plugins/guest-app/` | `settings.js` | C | The declared settings and their checks (§5) |
-| `plugins/guest-app/` | `currentStay.js` | C | Pure: lodging + instant → current stay (rules 2, 3, 5, 6) |
-| `plugins/guest-app/` | `nameMatch.js` | C | Pure: normalisation + comparison, for the fallback lookup only (rule 7) |
-| `plugins/guest-app/models/` | `stayLinksModel.js` | C | The stay links: create on first need, read back for the SAS / e-mails / fiche, regenerate (rule 1); a token that no longer decrypts is replaced like a regeneration |
-| `plugins/guest-app/` | `emailContext.js` | C | The plugin's own e-mail variable `{{stayAppUrl}}` « Lien Mon séjour » and condition `hasStayApp` (J-7, J-2): the stay link, else the gate key's link (rule 9bis b) |
-| `plugins/guest-app/` | `rateLimiters.js` | C | The plugin's own limits, built with the core's `express-rate-limit`: sessions 30/h/IP, lookup 5/15 min/IP, orders 10/h/session, each `GUEST_*_RATELIMIT_*`-overridable |
-| `utils/` | `templateTokens.js` | T | Generic: a plugin's e-mail variable or condition may name its e-mails (`in`), honoured by the editor's chips like the catalogue's (`plugins-phase-1-sdk.md` rule 13) |
-| `plugins/guest-app/` | `sellable.js` | C | Pure: which items a lodging's shop shows and their free / included state (rules 23, 25) |
-| `plugins/guest-app/` | `serviceHours.js` | C | Pure: open ranges for a date, next opening, delivery slots from now + lead time to check-out, ignition-in-hours check (rules 31, 40-42) |
-| `plugins/guest-app/` | `homeHighlight.js` | C | Pure: status line + the single highlight (rules 10, 11) |
-| `plugins/guest-app/` | `soliomapFeed.js` | C | Reads Soliomap's `GET /api/activities` (outbound HTTPS, 1 h cache, 5 s timeout; a failure → no card) and picks the stay's suggestion (rule 15bis) |
-| `utils/paymentPollRunner.js` · `utils/reservationLedger.js` | — | T | A basket link goes to its owner before the cancelled / missing-stay exits; `refundCents` flags part of a payment « à rembourser » (rules 35, 36) |
-| `models/resourceOtherUsesModel.js` | — | T | The fiche save's conflict check reads the live plugins' holds (`coreServices.resourceHolds`) for another stay (rule 35), and the hourly-resources plugin's own unreleased, unexpired `resource_booking_holds` (a site visitor or a « Mon bain » recipient paying; loop round 2 RR2-4) |
-| `middleware/requireAuth.js` · `plugins/sdk/index.js` | — | T | `requireAuth.revalidate` (generic, the session's user re-read) and the `requireAuth` / `securityConfig` core modules (rules 4, 47) |
-| `plugins/online-payment/reconciliation/` | `expectedReceipts.js` | T | A paid basket link is one expected receipt for its whole amount (online-payment 1.7.3) |
-| `plugins/guest-app/` | `migrations.js` | C | Tables of §5 |
-| `plugins/guest-app/models/` | `stockModel.js` | C | The stock of rules 37bis-37ter: held units of the unpaid card orders, a reservation's counts brought to date (idempotent), the restock, the arrival sweep's reads, the low / out alerts due |
-| `plugins/guest-app/` | `stock.js` | C | Pure: the editor's « Stock » view and restock line, the shop's `stock`, the quote's `outOfStock`, the editor warning, the push texts (rule 37quater) |
-| `plugins/guest-app/controllers/` | `studioSettingsController.js` | C | The studio's lodging switcher read live, the app settings judged together (« À retirer » needs its place), « Synchroniser » (rules 41bis, 48) |
-| `plugins/guest-app/` | `gate.js` | C | The gate tile's state and URL, read from `gate-access`'s own e-mail context (rules 12-14) |
-| `plugins/guest-app/` | `sun.js` | C | Pure: sunrise / sunset at the estate, `isNight` (§6.1) |
-| `plugins/guest-app/` | `webManifest.js` | C | The install manifest (rule 52) |
-| `plugins/guest-app/` | `appHosting.js` | C | Serves the guest build on the guest host and the studio build at `/studio` for an admin (caching, SPA fallback, CSP, 503 without a build) — plan step 50 |
-| `plugins/sdk/createContext.js` · `registry.js` · `plugins/loader.js` | — | T | `ctx.webApp({ key, path?, host?, handler })` and `mountWebApps` (`plugins-phase-1-sdk.md` rule 48): a web app on the plugin's own host or path, the core's trees kept |
-| `utils/` | `publicCatalogProjection.js` | C | `toPublicOption` / `toPublicResource` moved out of `website-booking/publicProjections.js` (which imports them back) so the guest app does not depend on the website plugin |
-| `plugins/sdk/createContext.js` · `coreServices.js` | — | T | Three generic SDK hooks: `ctx.resourceScheduler(provider)` (one provider app-wide, like `paymentProvider`), `ctx.resourceHolds(fn)` (a hold may carry the planning's `label`) and `ctx.paymentBasket({ source, paid, labels })` (rules 35-36; `labels` = the owner's refund words); the core exposes `coreServices.resourceScheduler()` and `coreServices.payments` — plugins never `require` each other |
-| `plugins/hourly-resources/` | `index.js` | T | Declares the scheduler: `slotsForStay` (occupancy + `buildDays` + `priceSessions`, rule 28), `validateSessions`; reads every holds source as pending occupancy in **every** consumer (planning page, SAS picker, outside bookings) |
-| `plugins/gate-access/` | `index.js` | T | `window.js` moves to core `utils/stayWindow.js`; no new hook: the guest app reads the stay's key link from the e-mail context this plugin already declares (`gateAccessUrl`, rules 12-13) |
-| `utils/paymentRequestService.js` | — | T | `complement` link type with explicit basket and 30-min lifetime (rule 35) |
-| `utils/` | `basketPayments.js` | C | `ctx.core.payments`: mint, read on demand and withdraw a basket's link (rules 33, 35) |
-| `models/paymentLinksModel.js` · `utils/ledgerLinks.js` · `utils/reservationLedger.js` | — | T | `basketJson` read and written; a basket link is no bucket's link (stale, settled, the complement row); the ledger row of a basket to refund, in the owner's words (« Commande client à rembourser », else the core's neutral « Paiement en ligne à rembourser », rule 36) |
-| `utils/paymentPollRunner.js` | — | T | `applyPaidEffect` `complement` branch → the basket owner's `paid` (`ctx.paymentBasket`) |
-| `utils/` | `midStayOrderCommit.js` | C → removed (C30) | **Removed 2026-11-13**: `extraSale` + `utils/stayOrderLines.js` carry it; `coreModule('midStayOrderCommit')` stays a thin SDK alias (`plugins/sdk/midStayOrderCommit.js`). Was: commits a plugin's order lines (options + resource sessions) as mid-stay extras, records a card payment as a settled note `{ source, ref }`, the history entry in the caller's words — one transaction (rules 30, 34, 35). The guest app names its orders « Commande client #N » |
-| `utils/` | `extraSale.js` | T | `sell(…, { atArrival: true })` re-sells an unpaid order line into the arrival complement whatever the clock — the arrival SAS's change of an order before the arrival is validated (rule 110 a) |
-| `utils/` | `stayWindow.js` | C | The stay window, moved from `gate-access/window.js` (rule 2) |
-| `plugins/sdk/index.js` | — | T | Add `stayWindow`, `encryption` (SDK 2.26.0), `midStayOrderCommit`, `pricing` free-units helper, `midStayExtrasWindow` to `CORE_MODULES` (one reviewed line each) |
-| `index.js` | — | T | `pluginLoader.mountWebApps(app)` before the favicon and the client: the plugin serves its guest app on the guest host and its studio at `/studio`, only while it is live |
-| `database.js` | — | T | `payment_links.basketJson` (nullable), through `utils/paymentLinksProviderMigration.js`: the only core column, the link's own basket (rule 35); everything else is in plugin migrations |
+| `server/src/plugins/guest-app/` | `server/src/plugins/guest-app/manifest.json`, `server/src/plugins/guest-app/index.js` | C | Declares the plugin, push channel `guest-orders`, settings, migrations, public + admin mounts, its jobs (`ctx.jobs`: the order expiry every minute, rule 36; the stock's arrival sweep, rule 37ter; the session purge) |
+| `server/src/plugins/guest-app/routes/` | `server/src/plugins/guest-app/routes/public.js` | C | `/public/v1/guest/**` — thin: parse → controller → JSON |
+| `server/src/plugins/guest-app/routes/` | `server/src/plugins/guest-app/routes/admin.js` | C | `/api/guest-app/**` — items, studio, service hours, orders list; admin session guard |
+| `server/src/plugins/guest-app/middleware/` | `server/src/plugins/guest-app/middleware/guestSession.js` | C | Reads `gf_guest`, loads the session, re-derives the window, 401 when dead |
+| `server/src/plugins/guest-app/controllers/` | `server/src/plugins/guest-app/controllers/sessionController.js` | C | Stay link → stay / pre-arrival / visitor, lodging poster → visitor only, fallback lookup, `/me` payload |
+| `server/src/plugins/guest-app/controllers/` | `server/src/plugins/guest-app/controllers/stayLinksController.js` | C | `GET …/reservations/:id/stay-link` (created on first need) and `POST …/regenerate` for the SAS and the fiche; `available` (the SAS payload's switch) and `emailUrl` (the `{{stayAppUrl}}` variable) (rules 1, 9bis) |
+| `server/src/plugins/guest-app/controllers/` | `server/src/plugins/guest-app/controllers/bookletController.js` | C | Resolved booklet + search for a session / visitor |
+| `server/src/plugins/guest-app/controllers/` | `server/src/plugins/guest-app/controllers/shopController.js` | C | Sellable catalogue for the stay's lodging, slots, delivery slots, quote, create order |
+| `server/src/plugins/guest-app/controllers/` | `server/src/plugins/guest-app/controllers/itemsController.js` | C | Read/write `guest_app_items` (the switch + fields shown in GuestFlow's editors and the studio) |
+| `server/src/plugins/guest-app/controllers/` | `server/src/plugins/guest-app/controllers/studioController.js` | C | CRUD pages / blocks / media / settings / service hours, publish, QR poster |
+| `server/src/plugins/guest-app/controllers/` | `server/src/plugins/guest-app/controllers/ordersController.js` | C | Quote, order, follow-up, abandon (rules 24-38, 41); the order's side of its paid card link (`paid`, rules 35-36) and the expiry pass |
+| `server/src/plugins/guest-app/controllers/` | `server/src/plugins/guest-app/controllers/ordersAdminController.js` | C | Orders list, mark delivered, the planning's « Commande client » cards — the `planning.days` server feed (rules 43, 45) |
+| `server/src/plugins/guest-app/` | `server/src/plugins/guest-app/orderLabels.js` | C | Pure: the chips, notices, line labels and the staff push text (rules 38, 44) |
+| `server/src/plugins/guest-app/controllers/` | `server/src/plugins/guest-app/controllers/lodgingsController.js` | C | Read/write the per-lodging configuration, validated at the boundary (rules 11bis-11quater) |
+| `server/src/plugins/guest-app/models/` | `server/src/plugins/guest-app/models/lodgingsModel.js`, `server/src/plugins/guest-app/models/sessionsModel.js`, `server/src/plugins/guest-app/models/staysModel.js`, `server/src/plugins/guest-app/models/itemsModel.js`, `server/src/plugins/guest-app/models/bookletModel.js`, `server/src/plugins/guest-app/models/ordersModel.js`, `server/src/plugins/guest-app/models/mediaModel.js`, `server/src/plugins/guest-app/models/serviceHoursModel.js` | C | DB access (prepared statements). `server/src/plugins/guest-app/models/staysModel.js` holds the only SELECT of a reservation on the session path: rule 8's minimisation is its column list |
+| `server/src/plugins/guest-app/` | `server/src/plugins/guest-app/modules.js` | C | Pure: the modules a lodging shows, from its configuration, the facts and the session's mode (rule 11bis) |
+| `server/src/plugins/guest-app/` | `server/src/plugins/guest-app/settings.js` | C | The declared settings and their checks (§5) |
+| `server/src/plugins/guest-app/` | `server/src/plugins/guest-app/currentStay.js` | C | Pure: lodging + instant → current stay (rules 2, 3, 5, 6) |
+| `server/src/plugins/guest-app/` | `server/src/plugins/guest-app/nameMatch.js` | C | Pure: normalisation + comparison, for the fallback lookup only (rule 7) |
+| `server/src/plugins/guest-app/models/` | `server/src/plugins/guest-app/models/stayLinksModel.js` | C | The stay links: create on first need, read back for the SAS / e-mails / fiche, regenerate (rule 1); a token that no longer decrypts is replaced like a regeneration |
+| `server/src/plugins/guest-app/` | `server/src/plugins/guest-app/emailContext.js` | C | The plugin's own e-mail variable `{{stayAppUrl}}` « Lien Mon séjour » and condition `hasStayApp` (J-7, J-2): the stay link, else the gate key's link (rule 9bis b) |
+| `server/src/plugins/guest-app/` | `server/src/plugins/guest-app/rateLimiters.js` | C | The plugin's own limits, built with the core's `express-rate-limit`: sessions 30/h/IP, lookup 5/15 min/IP, orders 10/h/session, each `GUEST_*_RATELIMIT_*`-overridable |
+| `server/src/utils/` | `server/src/utils/templateTokens.js` | T | Generic: a plugin's e-mail variable or condition may name its e-mails (`in`), honoured by the editor's chips like the catalogue's (`specs/plugins/plugins-phase-1-sdk.md` rule 13) |
+| `server/src/plugins/guest-app/` | `server/src/plugins/guest-app/sellable.js` | C | Pure: which items a lodging's shop shows and their free / included state (rules 23, 25) |
+| `server/src/plugins/guest-app/` | `server/src/plugins/guest-app/serviceHours.js` | C | Pure: open ranges for a date, next opening, delivery slots from now + lead time to check-out, ignition-in-hours check (rules 31, 40-42) |
+| `server/src/plugins/guest-app/` | `server/src/plugins/guest-app/homeHighlight.js` | C | Pure: status line + the single highlight (rules 10, 11) |
+| `server/src/plugins/guest-app/` | `server/src/plugins/guest-app/soliomapFeed.js` | C | Reads Soliomap's `GET /api/activities` (outbound HTTPS, 1 h cache, 5 s timeout; a failure → no card) and picks the stay's suggestion (rule 15bis) |
+| `server/src/utils/paymentPollRunner.js` · `server/src/utils/reservationLedger.js` | — | T | A basket link goes to its owner before the cancelled / missing-stay exits; `refundCents` flags part of a payment « à rembourser » (rules 35, 36) |
+| `server/src/models/resourceOtherUsesModel.js` | — | T | The fiche save's conflict check reads the live plugins' holds (`coreServices.resourceHolds`) for another stay (rule 35), and the hourly-resources plugin's own unreleased, unexpired `resource_booking_holds` (a site visitor or a « Mon bain » recipient paying; loop round 2 RR2-4) |
+| `server/src/middleware/requireAuth.js` · `server/src/plugins/sdk/index.js` | — | T | `requireAuth.revalidate` (generic, the session's user re-read) and the `requireAuth` / `securityConfig` core modules (rules 4, 47) |
+| `server/src/plugins/online-payment/reconciliation/` | `server/src/plugins/online-payment/reconciliation/expectedReceipts.js` | T | A paid basket link is one expected receipt for its whole amount (online-payment 1.7.3) |
+| `server/src/plugins/guest-app/` | `server/src/plugins/guest-app/migrations.js` | C | Tables of §5 |
+| `server/src/plugins/guest-app/models/` | `server/src/plugins/guest-app/models/stockModel.js` | C | The stock of rules 37bis-37ter: held units of the unpaid card orders, a reservation's counts brought to date (idempotent), the restock, the arrival sweep's reads, the low / out alerts due |
+| `server/src/plugins/guest-app/` | `server/src/plugins/guest-app/stock.js` | C | Pure: the editor's « Stock » view and restock line, the shop's `stock`, the quote's `outOfStock`, the editor warning, the push texts (rule 37quater) |
+| `server/src/plugins/guest-app/controllers/` | `server/src/plugins/guest-app/controllers/studioSettingsController.js` | C | The studio's lodging switcher read live, the app settings judged together (« À retirer » needs its place), « Synchroniser » (rules 41bis, 48) |
+| `server/src/plugins/guest-app/` | `server/src/plugins/guest-app/gate.js` | C | The gate tile's state and URL, read from `gate-access`'s own e-mail context (rules 12-14) |
+| `server/src/plugins/guest-app/` | `server/src/plugins/guest-app/sun.js` | C | Pure: sunrise / sunset at the estate, `isNight` (§6.1) |
+| `server/src/plugins/guest-app/` | `server/src/plugins/guest-app/webManifest.js` | C | The install manifest (rule 52) |
+| `server/src/plugins/guest-app/` | `server/src/plugins/guest-app/appHosting.js` | C | Serves the guest build on the guest host and the studio build at `/studio` for an admin (caching, SPA fallback, CSP, 503 without a build) — plan step 50 |
+| `server/src/plugins/sdk/createContext.js` · `server/src/plugins/sdk/registry.js` · `server/src/plugins/loader.js` | — | T | `ctx.webApp({ key, path?, host?, handler })` and `mountWebApps` (`specs/plugins/plugins-phase-1-sdk.md` rule 48): a web app on the plugin's own host or path, the core's trees kept |
+| `server/src/utils/` | `server/src/utils/publicCatalogProjection.js` | C | `toPublicOption` / `toPublicResource` moved out of `server/src/plugins/website-booking/publicProjections.js` (which imports them back) so the guest app does not depend on the website plugin |
+| `server/src/plugins/sdk/createContext.js` · `server/src/plugins/sdk/coreServices.js` | — | T | Three generic SDK hooks: `ctx.resourceScheduler(provider)` (one provider app-wide, like `paymentProvider`), `ctx.resourceHolds(fn)` (a hold may carry the planning's `label`) and `ctx.paymentBasket({ source, paid, labels })` (rules 35-36; `labels` = the owner's refund words); the core exposes `coreServices.resourceScheduler()` and `coreServices.payments` — plugins never `require` each other |
+| `server/src/plugins/hourly-resources/` | `server/src/plugins/hourly-resources/index.js` | T | Declares the scheduler: `slotsForStay` (occupancy + `buildDays` + `priceSessions`, rule 28), `validateSessions`; reads every holds source as pending occupancy in **every** consumer (planning page, SAS picker, outside bookings) |
+| `server/src/plugins/gate-access/` | `server/src/plugins/gate-access/index.js` | T | `server/src/utils/stayWindow.js` moves to core `server/src/utils/stayWindow.js`; no new hook: the guest app reads the stay's key link from the e-mail context this plugin already declares (`gateAccessUrl`, rules 12-13) |
+| `server/src/utils/paymentRequestService.js` | — | T | `complement` link type with explicit basket and 30-min lifetime (rule 35) |
+| `server/src/utils/` | `server/src/utils/basketPayments.js` | C | `ctx.core.payments`: mint, read on demand and withdraw a basket's link (rules 33, 35) |
+| `server/src/models/paymentLinksModel.js` · `server/src/utils/ledgerLinks.js` · `server/src/utils/reservationLedger.js` | — | T | `basketJson` read and written; a basket link is no bucket's link (stale, settled, the complement row); the ledger row of a basket to refund, in the owner's words (« Commande client à rembourser », else the core's neutral « Paiement en ligne à rembourser », rule 36) |
+| `server/src/utils/paymentPollRunner.js` | — | T | `applyPaidEffect` `complement` branch → the basket owner's `paid` (`ctx.paymentBasket`) |
+| `server/src/utils/` | `server/src/plugins/sdk/midStayOrderCommit.js` | C → removed (C30) | **Removed 2026-11-13**: `extraSale` + `utils/stayOrderLines.js` carry it; `coreModule('midStayOrderCommit')` stays a thin SDK alias (`server/src/plugins/sdk/midStayOrderCommit.js`). Was: commits a plugin's order lines (options + resource sessions) as mid-stay extras, records a card payment as a settled note `{ source, ref }`, the history entry in the caller's words — one transaction (rules 30, 34, 35). The guest app names its orders « Commande client #N » |
+| `server/src/utils/` | `server/src/utils/extraSale.js` | T | `sell(…, { atArrival: true })` re-sells an unpaid order line into the arrival complement whatever the clock — the arrival SAS's change of an order before the arrival is validated (rule 110 a) |
+| `server/src/utils/` | `server/src/utils/stayWindow.js` | C | The stay window, moved from ~~`server/src/plugins/gate-access/window.js`~~ (rule 2) |
+| `server/src/plugins/sdk/index.js` | — | T | Add `stayWindow`, `encryption` (SDK 2.26.0), `midStayOrderCommit`, `pricing` free-units helper, `midStayExtrasWindow` to `CORE_MODULES` (one reviewed line each) |
+| `server/src/index.js` | — | T | `pluginLoader.mountWebApps(app)` before the favicon and the client: the plugin serves its guest app on the guest host and its studio at `/studio`, only while it is live |
+| `server/src/database.js` | — | T | `payment_links.basketJson` (nullable), through `server/src/utils/paymentLinksProviderMigration.js`: the only core column, the link's own basket (rule 35); everything else is in plugin migrations |
 
 New dependency: `qrcode` (server, QR poster + wifi QR) if not already present; `pdfkit` already serves the
 devis PDF.
@@ -1336,62 +1336,62 @@ devis PDF.
 
 Two new Vite apps, kept in the plugin's own folder (`server/src/plugins/guest-app/apps/guest/` and `…/apps/studio/`,
 2026-11-09: everything the feature needs lives in its plugin). `scripts/build-plugin-packages.mjs` finds any plugin's
-`apps/<name>/` (its own `package.json`), never ships its sources, and copies its `dist/` into the package's
+`apps/<name>/` (its own `package.json`), never ships its sources, and copies its build output (the `dist` folder) into the package's
 `server/assets/<name>` (`specs/plugins/plugins-phase-1-sdk.md` rule 48); a build not made is skipped with a warning and that
 app answers 503. The release builds every plugin app first. Below, `apps/<name>` is short for that folder. Plus plugin
 contributions to the GuestFlow admin client.
 
-**`apps/guest/` — the guest PWA** (React 19, MUI 9 for the modal layer of the sheets only, React Router 8; its own
-package and lockfile; `src/theme.js` is the single source of the §6.1 tokens, written as CSS custom properties on the
-`.app` root and as the MUI theme; the look itself is `src/styles.css`, the validated review boards v5 ported to a real
+**`server/src/plugins/guest-app/apps/guest/` — the guest PWA** (React 19, MUI 9 for the modal layer of the sheets only, React Router 8; its own
+package and lockfile; `server/src/plugins/guest-app/apps/guest/src/theme.js` is the single source of the §6.1 tokens, written as CSS custom properties on the
+`.app` root and as the MUI theme; the look itself is `server/src/plugins/guest-app/apps/guest/src/styles.css`, the validated review boards v5 ported to a real
 viewport — safe areas, `46dvh` hero, rail and two panes from 900 px, content capped at 1200 px from 1200 px; fonts: the
-site's own Marcellus 400 and Karla variable woff2 in `public/fonts/` (OFL), preloaded, no request to Google; icons
+site's own Marcellus 400 and Karla variable woff2 in `server/src/plugins/guest-app/apps/guest/public/fonts/` (OFL), preloaded, no request to Google; icons
 `lucide-react`, tree-shaken, 1.75 px stroke):
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `src/` | `main.jsx`, `App.jsx` | C | Mount, routes, the `.app` root (register tokens, `wide` / `desk` layout classes, `lang`), the service worker registration and its warm-up |
-| `src/` | `theme.js`, `styles.css` | C | Tokens (day / night) and the look |
-| `pages/` | `HomePage`, `BookletPages` (index + search + page, two panes from 900 px), `ShopPage`, `SlotPickerPage` (`/boutique/bain/:id`), `CartPage`, `OrdersPages` (`OrdersPage`, `OrderPage` — confirmation, detail, the Qonto return `/commande/:id`), `SoliomapPage` (`/activites`), `LookupPage` (`/retrouver`), `EntryPage` (`/s/:token`, `/l/:code`), `GateScreens` (unknown code, app unavailable) | C | Route-level views |
-| `components/` | `AppShell` (tab bar / rail, cart bar, offline pill), `AppBar`, `HeroHeader` (+ the language / day-night pill), `StayCard`, `QuickTile`, `MomentCard`, `PhotoCard`, `Photo`, `BlockRenderer` + `blocks/*` (one renderer per block type, props only), `ProductCard`, `ProductSheet`, `BreakfastSheet`, `QuantityStepper`, `SlotGrid`, `DeliveryTimeChips`, `ServiceHoursBanner`, `CartBar`, `CartBody` (phone page and tablet panel), `PaymentChoice`, `OrderCard`, `OrderTimeline`, `StatusChip`, `Banner`, `EmptyState`, `ErrorAlert`, `Skeleton`, `BottomSheet` (sheet on a phone, centred dialog from 900 px, pull-to-dismiss), `Toast`, `InstallPrompt`, `OfflineBanner`, `Icon` | C | Rendering only — anatomy in §6.4 |
-| `services/` | `api.js`, `device.js` | C | `fetch` with the cookie, the envelope → `ApiError`, `?lang=`, one re-exchange on `SESSION_EXPIRED`; what the device keeps (stay link, poster code, language, register, visits, the cart) |
-| `hooks/` | `useSession`, `useCart`, `useLineQuote`, `useOrderStatus`, `useLoad`, `useLayout`, `useOnline`, `useActions` | C | UI state: the session and its re-exchange (rules 4, 9), the cart and its quotes (rule 32), the price of one prospective line (§6.5 rule 4), the order poll, the layout of rule 51, the network, what a tile / button opens |
-| `utils/` | `format.js` | C | Presentational only: a clock time `HH:MM` or an instant as the guest reads it, the stay card's « 6 → 9 nov. », copy to the clipboard |
-| `i18n/` | `index.js`, `fr.json`, `en.json` | C | App chrome strings (booklet content, titles, prices and order words come from the server) |
-| `public/` | `sw.js`, `icons/`, `fonts/`, `img/hero-domaine.jpg` | C | Offline shell + booklet (rule 21; same-name fonts/img/icons revalidated, `/assets/*` cache-first), install icons (sapin ground, the site's Marcellus « S »), the default lodging photo (the site's home hero). The manifest is the server's `GET /public/v1/guest/manifest.webmanifest` |
+| `client/src/` | `server/src/plugins/guest-app/apps/guest/src/main.jsx`, `server/src/plugins/guest-app/apps/guest/src/App.jsx` | C | Mount, routes, the `.app` root (register tokens, `wide` / `desk` layout classes, `lang`), the service worker registration and its warm-up |
+| `client/src/` | `server/src/plugins/guest-app/apps/guest/src/theme.js`, `server/src/plugins/guest-app/apps/guest/src/styles.css` | C | Tokens (day / night) and the look |
+| `client/src/pages/` | `HomePage`, `BookletPages` (index + search + page, two panes from 900 px), `ShopPage`, `SlotPickerPage` (`/boutique/bain/:id`), `CartPage`, `OrdersPages` (`OrdersPage`, `OrderPage` — confirmation, detail, the Qonto return `/commande/:id`), `SoliomapPage` (`/activites`), `LookupPage` (`/retrouver`), `EntryPage` (`/s/:token`, `/l/:code`), `GateScreens` (unknown code, app unavailable) | C | Route-level views |
+| `client/src/components/` | `AppShell` (tab bar / rail, cart bar, offline pill), `AppBar`, `HeroHeader` (+ the language / day-night pill), `StayCard`, `QuickTile`, `MomentCard`, `PhotoCard`, `Photo`, `BlockRenderer` + `blocks/*` (one renderer per block type, props only), `ProductCard`, `ProductSheet`, `BreakfastSheet`, `QuantityStepper`, `SlotGrid`, `DeliveryTimeChips`, `ServiceHoursBanner`, `CartBar`, `CartBody` (phone page and tablet panel), `PaymentChoice`, `OrderCard`, `OrderTimeline`, `StatusChip`, `Banner`, `EmptyState`, `ErrorAlert`, `Skeleton`, `BottomSheet` (sheet on a phone, centred dialog from 900 px, pull-to-dismiss), `Toast`, `InstallPrompt`, `OfflineBanner`, `Icon` | C | Rendering only — anatomy in §6.4 |
+| `services/` | `server/src/plugins/guest-app/apps/guest/src/services/api.js`, `server/src/plugins/guest-app/apps/guest/src/services/device.js` | C | `fetch` with the cookie, the envelope → `ApiError`, `?lang=`, one re-exchange on `SESSION_EXPIRED`; what the device keeps (stay link, poster code, language, register, visits, the cart) |
+| `client/src/hooks/` | `useSession`, `useCart`, `useLineQuote`, `useOrderStatus`, `useLoad`, `useLayout`, `useOnline`, `useActions` | C | UI state: the session and its re-exchange (rules 4, 9), the cart and its quotes (rule 32), the price of one prospective line (§6.5 rule 4), the order poll, the layout of rule 51, the network, what a tile / button opens |
+| `client/src/utils/` | `server/src/plugins/guest-app/apps/guest/src/utils/format.js` | C | Presentational only: a clock time `HH:MM` or an instant as the guest reads it, the stay card's « 6 → 9 nov. », copy to the clipboard |
+| `server/src/plugins/guest-app/apps/guest/src/i18n/` | `server/src/plugins/guest-app/apps/guest/src/i18n/index.js`, `server/src/plugins/guest-app/apps/guest/src/i18n/fr.json`, `server/src/plugins/guest-app/apps/guest/src/i18n/en.json` | C | App chrome strings (booklet content, titles, prices and order words come from the server) |
+| `client/public/` | `server/src/plugins/guest-app/apps/guest/public/sw.js`, `server/src/plugins/guest-app/apps/guest/public/icons/`, `server/src/plugins/guest-app/apps/guest/public/fonts/`, `server/src/plugins/guest-app/apps/guest/public/img/hero-domaine.jpg` | C | Offline shell + booklet (rule 21; same-name fonts/img/icons revalidated, `/assets/*` cache-first), install icons (sapin ground, the site's Marcellus « S »), the default lodging photo (the site's home hero). The manifest is the server's `GET /public/v1/guest/manifest.webmanifest` |
 
 Built to `apps/guest/dist` (`npm run build`), checked by `node scripts/check-bundle-budget.mjs --dist
 server/src/plugins/guest-app/apps/guest/dist --budget 200000` (151 kB gzip on 2026-11-09). Development: `cd
 server/src/plugins/guest-app/apps/guest && GUEST_API=http://localhost:4000 npm start`
 (port 5175, `/public/v1/guest` and `/uploads` proxied).
 
-**`apps/studio/` — the booklet studio** (React, MUI using GuestFlow's `client/src/theme.js` and shared components,
+**`server/src/plugins/guest-app/apps/studio/` — the booklet studio** (React, MUI using GuestFlow's `client/src/theme.js` and shared components,
 read-only through the `@guestflow` alias; the guest app's renderers and styles through `@guest` / `@guest-public`; its
 dependencies deduplicated to its own copy, so it tests and builds with its own install only). Base `/studio/`, two
-pages: `index.html` (the studio) and `preview.html` (the phone preview, isolated in an iframe so neither app's CSS
+pages: `server/src/plugins/guest-app/apps/studio/index.html` (the studio) and `server/src/plugins/guest-app/apps/studio/preview.html` (the phone preview, isolated in an iframe so neither app's CSS
 reaches the other, rule 49). Development: `STUDIO_API=http://localhost:4000 npm start` (port 5176).
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `pages/` | `ModulesPage`, `LodgingInfoPage`, `BookletPage` (pages list + page editor), `ShopItemsPage` (per lodging); `ServicePage`, `SettingsPage`, `MediaLibraryPage` (shared) | C | Studio screens (rules 47-50) |
-| `components/` | `StudioShell`, `StudioPage`, `LodgingSwitcher` (« Hors application » greyed, still selectable), `PagesList`, `PageEditor`, `BlockEditor` + `blockEditors/*` (one per type), `BilingualField`, `MediaDialog`, `MediaPicker`, `PhonePreview`, `RangesEditor`, `SortableList`, `Section`, `ModuleIcon` | C | Editing UI; every screen saves through `PageActionBar` |
-| `preview/` | the phone preview entry | C | Draws the guest app's own components from what the studio posts (home, a booklet page, the shop); fetches nothing itself, shows the saved draft and says so |
-| `hooks/`, `utils/`, `services/` | `useDirtyGuard`, `useLoad`, `usePreviewLang`; `pageDraft` (only what changed is written; a partial refusal keeps the draft and never creates a block twice), `previewViews`, `richText`; `api.js` (a 401 opens `/login?next=…`) | C | State, drafts, the API |
+| `client/src/pages/` | `ModulesPage`, `LodgingInfoPage`, `BookletPage` (pages list + page editor), `ShopItemsPage` (per lodging); `ServicePage`, `SettingsPage`, `MediaLibraryPage` (shared) | C | Studio screens (rules 47-50) |
+| `client/src/components/` | `StudioShell`, `StudioPage`, `LodgingSwitcher` (« Hors application » greyed, still selectable), `PagesList`, `PageEditor`, `BlockEditor` + `blockEditors/*` (one per type), `BilingualField`, `MediaDialog`, `MediaPicker`, `PhonePreview`, `RangesEditor`, `SortableList`, `Section`, `ModuleIcon` | C | Editing UI; every screen saves through `PageActionBar` |
+| `server/src/plugins/guest-app/apps/studio/src/preview/` | the phone preview entry | C | Draws the guest app's own components from what the studio posts (home, a booklet page, the shop); fetches nothing itself, shows the saved draft and says so |
+| `client/src/hooks/`, `client/src/utils/`, `services/` | `useDirtyGuard`, `useLoad`, `usePreviewLang`; `pageDraft` (only what changed is written; a partial refusal keeps the draft and never creates a block twice), `previewViews`, `richText`; `server/src/plugins/guest-app/apps/studio/src/services/api.js` (a 401 opens `/login?next=…`) | C | State, drafts, the API |
 
 **`client/` (GuestFlow admin) — only through the plugin's client module `client/src/plugins/guest-app/`:**
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `plugins/guest-app/` | `index.js` | C | Contributions: `options.fields`, `resources.fields` (with `section`), `routes` (`/commandes-app`, admin only), `nav.items`, `planning.days` card, `reservation.cards` (« Lien Mon séjour »), `reservation.optionLine` / `resourceLine` (« Stock : épuisé »), `sas.portal`, `settings.integrations` card |
-| `plugins/guest-app/` | `guestAppApi.js` | C | Every `/api/guest-app/**` call, the stay link included, through the core's generic `api.pluginRequest` |
-| `plugins/guest-app/` | `StayLinkCard.jsx`, `StockLineWarning.jsx` | C | The fiche's « Lien Mon séjour » card (rule 9bis c); the never-blocking stock warning under a line (rule 37quater) |
-| `plugins/guest-app/` | `SasStayAppStep.jsx` | C | The SAS « Mon séjour » step (rule 9bis a): the stay link's QR and validity line, the keypad code, Partager / Copier le lien, Régénérer le lien (confirmed first), « QR du portail seul » unfolding the gate step. Contributed to `sas.portal` with `leadsStep: { title: 'Mon séjour' }` |
-| `plugins/sas/` | `ReservationSasDialog.jsx` | T | A `sas.portal` contribution with `leadsStep` takes the « Portail » step (and its title) while its plugin's SAS data says `available`; the other contributions are handed to it as `gateStep` (without the keypad code, shown once). Otherwise today's step |
-| `plugins/guest-app/` | `SettingsGuestAppSection.jsx` | C | « Application clients » card of Paramètres › Intégrations: the guest host, saved by the page's bar through `PUT /api/guest-app/studio/settings` (rule 58), and « Ouvrir le Studio » |
-| `plugins/guest-app/` | `GuestAppItemFields.jsx`, `itemDraft.js`, `GuestAppMediaPicker.jsx` | C | « Application clients » section of the option / resource editor (rule 22) with its Stock group (rule 37bis); a new article shows « Enregistrez d'abord… » so the core row is never created twice |
-| `plugins/guest-app/` | `GuestOrdersPage.jsx`, `PlanningOrderCard.jsx`, `planningOrders.js`, `planningOrderTasks.js` | C | Orders list (rule 45, the push deep-link `?order=`) and planning card (rule 43) |
-| `pages/options/` | `OptionEditorPanel.jsx`, `ResourceEditorPanel.jsx`, `usePluginFields.js` | T | New contribution point `options.fields`, rendered like `resources.fields`; a `*.fields` contribution with `section: { title }` saves its own rows after the core row, counted by « Enregistrer » and the unsaved guard (an editor with only plugin changes no longer rewrites the core row) — empty when no live plugin contributes |
-| `constants/`, `App.jsx`, `api.js`, `utils/navigation.js` | `navMenu.js`, `App.jsx`, `api.js`, `navigation.js` | T | Generic points: `nav.items` (a plugin page at the top level of the side menu), `api.pluginRequest(path, options)`, `/login?next=` (same-origin paths only: no `//`, scheme, backslash or control character, never `/login`) |
+| `client/src/plugins/guest-app/` | `client/src/plugins/guest-app/index.js` | C | Contributions: `options.fields`, `resources.fields` (with `section`), `routes` (`/commandes-app`, admin only), `nav.items`, `planning.days` card, `reservation.cards` (« Lien Mon séjour »), `reservation.optionLine` / `resourceLine` (« Stock : épuisé »), `sas.portal`, `settings.integrations` card |
+| `client/src/plugins/guest-app/` | `client/src/plugins/guest-app/guestAppApi.js` | C | Every `/api/guest-app/**` call, the stay link included, through the core's generic `api.pluginRequest` |
+| `client/src/plugins/guest-app/` | ~~`client/src/plugins/guest-app/StayLinkCard.jsx`~~, `client/src/plugins/guest-app/StockLineWarning.jsx` | C | The fiche's « Lien Mon séjour » card (rule 9bis c); the never-blocking stock warning under a line (rule 37quater) |
+| `client/src/plugins/guest-app/` | `client/src/plugins/guest-app/SasStayAppStep.jsx` | C | The SAS « Mon séjour » step (rule 9bis a): the stay link's QR and validity line, the keypad code, Partager / Copier le lien, Régénérer le lien (confirmed first), « QR du portail seul » unfolding the gate step. Contributed to `sas.portal` with `leadsStep: { title: 'Mon séjour' }` |
+| `client/src/plugins/sas/` | `client/src/plugins/sas/ReservationSasDialog.jsx` | T | A `sas.portal` contribution with `leadsStep` takes the « Portail » step (and its title) while its plugin's SAS data says `available`; the other contributions are handed to it as `gateStep` (without the keypad code, shown once). Otherwise today's step |
+| `client/src/plugins/guest-app/` | `client/src/plugins/guest-app/SettingsGuestAppSection.jsx` | C | « Application clients » card of Paramètres › Intégrations: the guest host, saved by the page's bar through `PUT /api/guest-app/studio/settings` (rule 58), and « Ouvrir le Studio » |
+| `client/src/plugins/guest-app/` | `client/src/plugins/guest-app/GuestAppItemFields.jsx`, `client/src/plugins/guest-app/itemDraft.js`, `client/src/plugins/guest-app/GuestAppMediaPicker.jsx` | C | « Application clients » section of the option / resource editor (rule 22) with its Stock group (rule 37bis); a new article shows « Enregistrez d'abord… » so the core row is never created twice |
+| `client/src/plugins/guest-app/` | `client/src/plugins/guest-app/GuestOrdersPage.jsx`, `client/src/plugins/guest-app/PlanningOrderCard.jsx`, `client/src/plugins/guest-app/planningOrders.js`, `client/src/plugins/guest-app/planningOrderTasks.js` | C | Orders list (rule 45, the push deep-link `?order=`) and planning card (rule 43) |
+| `client/src/pages/options/` | `client/src/pages/options/OptionEditorPanel.jsx`, `client/src/pages/options/ResourceEditorPanel.jsx`, `client/src/pages/options/usePluginFields.js` | T | New contribution point `options.fields`, rendered like `resources.fields`; a `*.fields` contribution with `section: { title }` saves its own rows after the core row, counted by « Enregistrer » and the unsaved guard (an editor with only plugin changes no longer rewrites the core row) — empty when no live plugin contributes |
+| `client/src/constants/`, `client/src/App.jsx`, `client/src/api.js`, `client/src/utils/navigation.js` | `client/src/constants/navMenu.js`, `client/src/App.jsx`, `client/src/api.js`, `client/src/utils/navigation.js` | T | Generic points: `nav.items` (a plugin page at the top level of the side menu), `api.pluginRequest(path, options)`, `/login?next=` (same-origin paths only: no `//`, scheme, backslash or control character, never `/login`) |
 
 **Component reuse declaration:**
 
@@ -1406,7 +1406,7 @@ app must load fast on 3G and be cacheable offline; the admin bundle is several M
 
 ### 4.3 API contract
 
-Envelope as `public-api.md` §4.3: `{ data }`, and `{ error: { code, message, details? } }`. All guest routes are
+Envelope as `specs/site/public-api.md` §4.3: `{ data }`, and `{ error: { code, message, details? } }`. All guest routes are
 same-origin with the guest app (served by GuestFlow on the guest host — no CORS), cookie-authenticated,
 never accept the site's shared key. Plugin inactive → every route 404 `PLUGIN_INACTIVE`, in the loader's
 shape for every plugin: `{ error: 'PLUGIN_INACTIVE', plugin }`.
@@ -1463,10 +1463,10 @@ Rate limits: sessions 30/h/IP, lookup 5/15 min/IP, orders 10/h/session, card ord
 reads under the existing `publicApiLimiter` budget. Every refusal answers in the request's language (rule 56).
 
 **The two apps' pages** (plan step 50, through `ctx.webApp`): on the guest host, every path but `/api`, `/public`,
-`/uploads` and `/plugin-assets` is the guest app — a file of its build, else its `index.html` (`/`, `/s/<token>`,
+`/uploads` and `/plugin-assets` is the guest app — a file of its build, else its `server/src/plugins/guest-app/apps/guest/index.html` (`/`, `/s/<token>`,
 `/l/<code>`, `/retrouver`, `/commande/<id>`, `/livret/…`); a missing file with an extension is a 404. `/assets/*` is
-`Cache-Control: public, max-age=31536000, immutable`, every `.html` page of a build (`index.html`, the studio's
-`preview.html`), `sw.js` and `manifest.webmanifest` `no-cache`, the rest a day _(2026-12-08: a day-cached `preview.html`
+`Cache-Control: public, max-age=31536000, immutable`, every `.html` page of a build (`server/src/plugins/guest-app/apps/guest/index.html`, the studio's
+`server/src/plugins/guest-app/apps/studio/preview.html`), `server/src/plugins/guest-app/apps/guest/public/sw.js` and `client/public/manifest.webmanifest` `no-cache`, the rest a day _(2026-12-08: a day-cached `server/src/plugins/guest-app/apps/studio/preview.html`
 kept the 4.21 preview after 4.22.0, and the bath's Studio preview drew an empty phone)_. Policy: `default-src 'self'`, styles `'self' 'unsafe-inline'` (MUI), images `'self' data: blob:`,
 `frame-src` the Soliomap origin only while « Intégrer dans l'app » is on, else `'none'`, `frame-ancestors 'none'`. The
 studio is the same at `/studio` on any other host, for an admin session: none → 302 `/login?next=/studio…`, another role

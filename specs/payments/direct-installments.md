@@ -494,50 +494,50 @@ acompte the plan splits what is left and the acompte stays apart.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `routes/` | `reservations.js` | T | `PUT /:id/installments`, `DELETE /:id/installments`, `POST /:id/installments/:n/payment` |
-| `controllers/` | `installmentsController.js` | C | Validates eligibility (rules 1–3), applies count / dates / amounts, manual marks, `planFor`, `syncAfterSave` (rules 7, 8, 13), retires stale links, late installments for the alert |
-| `controllers/` | `reservationsController.js` | T | Exposes `installmentPlan` in the fiche payload; recompute after every save |
-| `controllers/` | `paymentsController.js` | T | `payment-emails` accepts `{ type: 'installment', installmentId }`; the link's VAT basket (rule 39); the link for a queue entry |
-| `models/` | `installmentsModel.js` | C | CRUD on `reservation_installments` (prepared statements), keeps the stay's aggregates (rule 23) |
-| `models/` | `paymentLinksModel.js` | T | `type 'installment'` + `installmentId`; one open link per installment |
-| `utils/` | `installmentPlan.js` | C | Pure: default dates (rule 9 of quote-full-or-installments, which replaced rule 10), euro split (rule 6), recompute / frozen spread / pins (rules 7–9a), date and amount validation, statuses (rule 14), the payload |
-| `utils/` | `reservationPaymentMark.js`, `autoSendPolicy.js`, `emailTemplatesController` (T) | T | The mark routes an installment body to the plan (rule 38); money templates never auto (rule 43) |
-| `utils/` | `reservationSettlement.js`, `models/financeModel.js`, `models/reservationsModel.js` | T | `stayDueAtArrival` and `attributionDate` know the plan (rules 36–37); the SAS commit settles installments |
-| `plugins/` | `sas/controller.js`, `online-payment/reconciliation/*`, `accounting-export/accountingModel.js`, `sdk/` | T | SAS stay payload; installment receipts; tax shares from the core (`installmentPlan.taxShares` exposed to plugins) |
-| `utils/` | `installmentSync.js`, `installmentPayment.js`, `installmentSummary.js` | C | Persisting the rebalance after a total change; the one way an installment is recorded paid; the engine's read of the plan |
-| `utils/` | `installmentRequests.js` | C | What the emails controller knows of installments: which one an entry names, its variables, its link |
-| `utils/` | `installmentsMigration.js` | C | The idempotent rebuilds of `payment_links` and `email_manual_queue` and the additive columns (§5) |
-| `utils/` | `reservationSettlement.js`, `paymentStatus.js`, `paymentDeadlines.js` | T | `installments` bucket, collected installments, the `installment_overdue` row |
-| `utils/` | `pricing.js` | T | With a plan: acompte / solde = 0, pre-arrival amount handed to the plan (rules 4–5) |
-| `utils/` | `reservationLedger.js` | T | Installment rows replace acompte / solde rows; gap row (rule 8); clamped-date warning (rule 13) |
-| `utils/` | `stayPaymentRecorder.js` | T | Records an installment payment, emits `reservation.paid` |
-| `utils/` | `paymentPollRunner.js` | T | `applyPaidEffect` for `installment` links |
-| `utils/` | `paymentRequestService.js` | T | `ensurePaymentLink` / `sendPaymentRequest` for one installment; deactivates the replaced link at the provider (rule 17) |
-| `utils/` | `defaultEmailTemplatesRegistry.js` | T | `installment_request` (FR/EN, manual, gated by `online-payment`) |
-| `utils/` | `emailContextBuilder.js`, `templateTokens.js`, `reservationEmailSender.js` | T | Installment variables (rule 21), their catalogue entries, the sender passing the plan and the occurrence key |
-| `models/` | `emailLogModel.js`, `emailManualQueueModel.js` | T | `listPending` branch per due installment; dedupe per (template, reservation, occurrence) |
-| `controllers/` | `emailsController.js`, `routes/emails.js` | T | Preview / send / ignore / mark-sent carry the occurrence key; sending mints the link first |
-| `utils/` | `autoSendPolicy.js` | — | Unchanged; the template is manual and money templates stay out of the cron |
-| `plugins/accounting-export/` | `accountingModel.js` | T | Books each paid installment as an encaissement on its paid date |
-| `controllers/` | `dashboardController.js` | T | Late installments feed the collection alert |
-| `models/` | `financeModel.js`, `financeDashboardModel.js`; `utils/paymentStatus.js` | T | Rule 45: `totalSejour` counts the plan, one « Encaissé » row per paid installment, `remainingDue` = `remainingToPay` |
-| `utils/` | `cancelReservation.js`, `cancellationRequalification.js`; `controllers/reservationCancellationController.js` | T | Rule 46: the paid installments (and their tax shares) feed the retained avoir + indemnity |
-| `database.js` | `database.js`, `schema.sql` | T | Table, `payment_links` CHECK + column, queue/log occurrence key, stay aggregates (§5) |
-| `utils/` | `installmentPaidSplit.js` (C), `installmentPayment.js`, `installmentsMigration.js`; `models/installmentsModel.js` | C/T | Rule 47: the split computed and stored at payment (`setPaidSplit` / `paidSplitOf`), read by the export and the cancellation |
-| `models/` | `financeModel.js` (`overdueOf`, `lateInstallmentsOf`); `installmentsModel.listLate` (+ `count`) | T | Rule 48: late installments in « En retard » |
-| `utils/` | `installmentOverrideGuard.js` (C), `storedReservationQuote.js` (T), `controllers/reservationsController.js` (T) | C/T | Rules 62, 67, 69: the hand-set-complement guard (typed installment, fiche save after the pin, `clearOverrideBesideRest`); the pin keeps the stored plan bucket |
+| `routes/` | `server/src/routes/reservations.js` | T | `PUT /:id/installments`, `DELETE /:id/installments`, `POST /:id/installments/:n/payment` |
+| `controllers/` | `server/src/controllers/installmentsController.js` | C | Validates eligibility (rules 1–3), applies count / dates / amounts, manual marks, `planFor`, `syncAfterSave` (rules 7, 8, 13), retires stale links, late installments for the alert |
+| `controllers/` | `server/src/controllers/reservationsController.js` | T | Exposes `installmentPlan` in the fiche payload; recompute after every save |
+| `controllers/` | `server/src/controllers/paymentsController.js` | T | `payment-emails` accepts `{ type: 'installment', installmentId }`; the link's VAT basket (rule 39); the link for a queue entry |
+| `models/` | `server/src/models/installmentsModel.js` | C | CRUD on `reservation_installments` (prepared statements), keeps the stay's aggregates (rule 23) |
+| `models/` | `server/src/models/paymentLinksModel.js` | T | `type 'installment'` + `installmentId`; one open link per installment |
+| `utils/` | `server/src/utils/installmentPlan.js` | C | Pure: default dates (rule 9 of quote-full-or-installments, which replaced rule 10), euro split (rule 6), recompute / frozen spread / pins (rules 7–9a), date and amount validation, statuses (rule 14), the payload |
+| `utils/` | `server/src/utils/reservationPaymentMark.js`, `server/src/utils/autoSendPolicy.js`, `emailTemplatesController` (T) | T | The mark routes an installment body to the plan (rule 38); money templates never auto (rule 43) |
+| `utils/` | `server/src/utils/reservationSettlement.js`, `server/src/models/financeModel.js`, `server/src/models/reservationsModel.js` | T | `stayDueAtArrival` and `attributionDate` know the plan (rules 36–37); the SAS commit settles installments |
+| `server/src/plugins/` | `server/src/plugins/sas/controller.js`, `online-payment/reconciliation/*`, `server/src/plugins/accounting-export/accountingModel.js`, `server/src/plugins/sdk/` | T | SAS stay payload; installment receipts; tax shares from the core (`installmentPlan.taxShares` exposed to plugins) |
+| `utils/` | `server/src/utils/installmentSync.js`, `server/src/utils/installmentPayment.js`, `server/src/utils/installmentSummary.js` | C | Persisting the rebalance after a total change; the one way an installment is recorded paid; the engine's read of the plan |
+| `utils/` | `server/src/utils/installmentRequests.js` | C | What the emails controller knows of installments: which one an entry names, its variables, its link |
+| `utils/` | `server/src/utils/installmentsMigration.js` | C | The idempotent rebuilds of `payment_links` and `email_manual_queue` and the additive columns (§5) |
+| `utils/` | `server/src/utils/reservationSettlement.js`, `server/src/utils/paymentStatus.js`, `server/src/utils/paymentDeadlines.js` | T | `installments` bucket, collected installments, the `installment_overdue` row |
+| `utils/` | `server/src/utils/pricing.js` | T | With a plan: acompte / solde = 0, pre-arrival amount handed to the plan (rules 4–5) |
+| `utils/` | `server/src/utils/reservationLedger.js` | T | Installment rows replace acompte / solde rows; gap row (rule 8); clamped-date warning (rule 13) |
+| `utils/` | `server/src/utils/stayPaymentRecorder.js` | T | Records an installment payment, emits `reservation.paid` |
+| `utils/` | `server/src/utils/paymentPollRunner.js` | T | `applyPaidEffect` for `installment` links |
+| `utils/` | `server/src/utils/paymentRequestService.js` | T | `ensurePaymentLink` / `sendPaymentRequest` for one installment; deactivates the replaced link at the provider (rule 17) |
+| `utils/` | `server/src/utils/defaultEmailTemplatesRegistry.js` | T | `installment_request` (FR/EN, manual, gated by `online-payment`) |
+| `utils/` | `server/src/utils/emailContextBuilder.js`, `server/src/utils/templateTokens.js`, `server/src/utils/reservationEmailSender.js` | T | Installment variables (rule 21), their catalogue entries, the sender passing the plan and the occurrence key |
+| `models/` | `server/src/models/emailLogModel.js`, `server/src/models/emailManualQueueModel.js` | T | `listPending` branch per due installment; dedupe per (template, reservation, occurrence) |
+| `controllers/` | `server/src/controllers/emailsController.js`, `server/src/routes/emails.js` | T | Preview / send / ignore / mark-sent carry the occurrence key; sending mints the link first |
+| `utils/` | `server/src/utils/autoSendPolicy.js` | — | Unchanged; the template is manual and money templates stay out of the cron |
+| `server/src/plugins/accounting-export/` | `server/src/plugins/accounting-export/accountingModel.js` | T | Books each paid installment as an encaissement on its paid date |
+| `controllers/` | `server/src/controllers/dashboardController.js` | T | Late installments feed the collection alert |
+| `models/` | `server/src/models/financeModel.js`, `server/src/models/financeDashboardModel.js`; `server/src/utils/paymentStatus.js` | T | Rule 45: `totalSejour` counts the plan, one « Encaissé » row per paid installment, `remainingDue` = `remainingToPay` |
+| `utils/` | `server/src/utils/cancelReservation.js`, `server/src/utils/cancellationRequalification.js`; `server/src/controllers/reservationCancellationController.js` | T | Rule 46: the paid installments (and their tax shares) feed the retained avoir + indemnity |
+| `server/src/database.js` | `server/src/database.js`, `server/src/schema.sql` | T | Table, `payment_links` CHECK + column, queue/log occurrence key, stay aggregates (§5) |
+| `utils/` | `server/src/utils/installmentPaidSplit.js` (C), `server/src/utils/installmentPayment.js`, `server/src/utils/installmentsMigration.js`; `server/src/models/installmentsModel.js` | C/T | Rule 47: the split computed and stored at payment (`setPaidSplit` / `paidSplitOf`), read by the export and the cancellation |
+| `models/` | `server/src/models/financeModel.js` (`overdueOf`, `lateInstallmentsOf`); `installmentsModel.listLate` (+ `count`) | T | Rule 48: late installments in « En retard » |
+| `utils/` | `server/src/utils/installmentOverrideGuard.js` (C), `server/src/utils/storedReservationQuote.js` (T), `server/src/controllers/reservationsController.js` (T) | C/T | Rules 62, 67, 69: the hand-set-complement guard (typed installment, fiche save after the pin, `clearOverrideBesideRest`); the pin keeps the stored plan bucket |
 
 ### 4.2 Client side (`client/src/`)
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `components/reservation/` | `InstallmentPlanCard.jsx` | C | « Échéancier » block inside the Finance section: count stepper, one row per installment |
-| `components/reservation/` | `FinanceSection.jsx`, `PaymentMarkForm.jsx` | T | Renders the card for eligible fiches; the mark form optionally asks the payment mode |
-| `components/` | `EmailPendingList.jsx`, `EmailManualSendDialog.jsx`; `pages/EmailTemplatesPage.jsx`, `ReservationPage.jsx` | T | The « à valider » rows and actions carry the occurrence key; the page holds the plan |
-| `components/` | `LedgerList.jsx` | — | Unchanged: the ledger rows (installments, gap) are shaped by the server |
-| `services/` | `api.js` | T | The installment calls, and the occurrence key on the pending-email calls |
-| `constants/` | `installmentStrings.js` | C | French labels and statuses |
-| `constants/` | `paymentDeadlines.js` | T | Label, badge and headline of an `installment_overdue` row |
+| `client/src/components/reservation/` | `client/src/components/reservation/InstallmentPlanCard.jsx` | C | « Échéancier » block inside the Finance section: count stepper, one row per installment |
+| `client/src/components/reservation/` | `client/src/components/reservation/FinanceSection.jsx`, `client/src/components/reservation/PaymentMarkForm.jsx` | T | Renders the card for eligible fiches; the mark form optionally asks the payment mode |
+| `components/` | `client/src/components/EmailPendingList.jsx`, `client/src/components/EmailManualSendDialog.jsx`; `client/src/pages/EmailTemplatesPage.jsx`, `client/src/pages/ReservationPage.jsx` | T | The « à valider » rows and actions carry the occurrence key; the page holds the plan |
+| `components/` | `client/src/components/LedgerList.jsx` | — | Unchanged: the ledger rows (installments, gap) are shaped by the server |
+| `services/` | `client/src/api.js` | T | The installment calls, and the occurrence key on the pending-email calls |
+| `constants/` | `client/src/constants/installmentStrings.js` | C | French labels and statuses |
+| `constants/` | `client/src/constants/paymentDeadlines.js` | T | Label, badge and headline of an `installment_overdue` row |
 
 **Component reuse declaration:**
 
@@ -589,7 +589,7 @@ acompte the plan splits what is left and the acompte stays apart.
 
 ## 5. Data model
 
-New table, created idempotently in `database.js`:
+New table, created idempotently in `server/src/database.js`:
 
 ```sql
 CREATE TABLE IF NOT EXISTS reservation_installments (

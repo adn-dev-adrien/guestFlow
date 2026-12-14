@@ -172,20 +172,20 @@ that what the operator announces at the door is what the commit bills.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `utils/` | `sasOptionSale.js` | T | `buildSasSaleOffers` adds `perMorning` to the breakfast block, priced by `priceOptionSale` on one candidate morning (rules 1-3). No new export. |
-| `models/` | `reservationsModel.js` | T | `planArrivalSas` keeps `cardOccurrences.length` and `servedPersons` on each planned sold line (today only `qty`/`unitPrice`/`total`, `:2408-2409`). |
-| `plugins/sas/` | `arrivalRecap.js` | T | `salesBlock` answers `{ optionId, moments, servedPersons, units, unitPrice, amount }` for the breakfast (rule 5); unsold → `moments` 0 and `servedPersons` null (the draft carries no covers to answer for). |
-| `plugins/sas/` | `controller.js` | — | Unchanged: `saleOffersFor` already serves `buildSasSaleOffers`. |
-| `plugins/sas/` | `manifest.json` | T | `1.3.0 → 1.4.0`, changelog line « Le prix du petit déjeuner proposé à l'arrivée vient du serveur. » |
-| `database.js` | — | — | (none) |
+| `server/src/utils/` | `server/src/utils/sasOptionSale.js` | T | `buildSasSaleOffers` adds `perMorning` to the breakfast block, priced by `priceOptionSale` on one candidate morning (rules 1-3). No new export. |
+| `server/src/models/` | `server/src/models/reservationsModel.js` | T | `planArrivalSas` keeps `cardOccurrences.length` and `servedPersons` on each planned sold line (today only `qty`/`unitPrice`/`total`, `:2408-2409`). |
+| `server/src/plugins/sas/` | `server/src/plugins/sas/arrivalRecap.js` | T | `salesBlock` answers `{ optionId, moments, servedPersons, units, unitPrice, amount }` for the breakfast (rule 5); unsold → `moments` 0 and `servedPersons` null (the draft carries no covers to answer for). |
+| `server/src/plugins/sas/` | `server/src/plugins/sas/controller.js` | — | Unchanged: `saleOffersFor` already serves `buildSasSaleOffers`. |
+| `server/src/plugins/sas/` | `server/src/plugins/sas/manifest.json` | T | `1.3.0 → 1.4.0`, changelog line « Le prix du petit déjeuner proposé à l'arrivée vient du serveur. » |
+| `server/src/database.js` | — | — | (none) |
 
 ### 4.2 Client side (`client/src/`)
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `plugins/sas/` | `ReservationSasDialog.jsx` | T | Remove C1 (`:1308`) and C2 (`:1326-1327`), drop `units` from the breakfast `soldSelections` entry (C4); render `bf.perMorning` and `recap.sales.breakfast` (quantity line, total line, dimmed / « — » / « Montant indisponible » states); reset the stepper to a clamped `servedPersons` (rule 11). |
-| `plugins/sas/` | `useArrivalRecapPreview.js` | — | Unchanged: it already debounces, aborts and keeps the latest answer. |
-| `plugins/sas/` | `arrivalDraft.js` | — | Unchanged: card options already send intent only. |
+| `client/src/plugins/sas/` | `client/src/plugins/sas/ReservationSasDialog.jsx` | T | Remove C1 (`:1308`) and C2 (`:1326-1327`), drop `units` from the breakfast `soldSelections` entry (C4); render `bf.perMorning` and `recap.sales.breakfast` (quantity line, total line, dimmed / « — » / « Montant indisponible » states); reset the stepper to a clamped `servedPersons` (rule 11). |
+| `client/src/plugins/sas/` | `client/src/plugins/sas/useSasRecapPreview.js` | — | Unchanged: it already debounces, aborts and keeps the latest answer. |
+| `client/src/plugins/sas/` | `client/src/plugins/sas/arrivalDraft.js` | — | Unchanged: card options already send intent only. |
 
 **Component reuse declaration:**
 

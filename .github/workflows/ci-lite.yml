@@ -57,6 +57,11 @@ jobs:
           done
           node scripts/check-test-dates.mjs --base "origin/${{ github.base_ref }}" --known origin/master,origin/inte/plugins --strict
 
+      - name: 🗺️ La carte d'architecture est-elle vraie ?
+        # specs/tech/architecture-docs-site.md rule 7 — every analysed file in exactly one component, no dead §4 path in an Approved or
+        # Implemented spec, sequences true to the code. Node only, nothing installed.
+        run: node scripts/architecture/build.mjs --check
+
       - name: 🔒 Les versions du lockfile racine suivent la release
         # specs/hosting/self-update-and-releases.md rule 58.
         run: node --test --test-reporter=dot server/src/tests/release-lockfile-root-versions.unit.test.js

@@ -469,6 +469,19 @@ function createFinanceModel(database) {
         WHERE r.kind ${hasCancelledAt ? "IN ('reservation', 'cancelled')" : "= 'reservation'"}${scope.sql}
       `).all(...scope.params);
       const taxed = withTax ? new Map(model.withTouristTaxInTotal(rows).map((r) => [r.id, r.taxInTotal])) : null;
+      // The engine's price of each night, one grouped read (specs/accounting/finance-revenue-by-stay-night.md rule 2).
+      const weights = new Map();
+      if (database.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'reservation_nights'").get()) {
+        database.prepare(`
+          SELECT rn.reservationId AS id, rn.date AS date, rn.price AS price
+          FROM reservation_nights rn JOIN reservations r ON r.id = rn.reservationId
+          WHERE r.kind ${hasCancelledAt ? "IN ('reservation', 'cancelled')" : "= 'reservation'"}${scope.sql}
+          ORDER BY rn.reservationId, rn.date
+        `).all(...scope.params).forEach((n) => {
+          if (!weights.has(n.id)) weights.set(n.id, []);
+          weights.get(n.id).push({ date: n.date, price: n.price });
+        });
+      }
       const stays = rows.map((r) => {
         const cancelledOn = hasCancelledAt && r.kind === 'cancelled' ? bookingDayOf(r.cancelledAt) : null;
         return {
@@ -478,6 +491,7 @@ function createFinanceModel(database) {
           totalSejour: totalSejour(cancelledOn ? { ...r, refundsBookTtc: 0 } : r),
           bookedOn: bookingDayOf(r.createdAt),
           cancelledOn,
+          nightWeights: weights.get(r.id) || null,
           ...(taxed ? { taxInTotal: taxed.get(r.id) } : {}),
         };
       });

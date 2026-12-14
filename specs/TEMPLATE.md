@@ -45,19 +45,21 @@ Goal: a reader should be able to picture the full code map of the change before 
 > The client only renders ready-to-use payloads and handles local UI state.
 > If a piece of logic in this spec ends up in `client/`, justify it explicitly here.
 
+> **Architecture map.** Every path cited in this section must exist once the spec is `Approved` or `Implemented` (`npm run docs:check` fails otherwise). Write each path from the repository root (`server/src/utils/x.js`, never `utils/x.js` or `x.js`): `docs:check` fails on an abbreviated path too; the layer names in the first column are labels, not paths. A file a later phase will create is written `` `server/src/utils/x.js` (planned) `` (accepted while the file is missing, fails once it exists: drop the marker then); a deleted one is struck through. When the change adds, moves or removes a file, component or container, say here that `docs/architecture/model.mjs` is updated (`specs/tech/architecture-docs-site.md` rule 14).
+
 ### 4.1 Server side (`server/src/`)
 
 For each layer, list files **touched** (T) or **created** (C) and one-line responsibility.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `routes/` | e.g. `clients.js` | T | Adds POST/PUT validation for new field |
-| `controllers/` | e.g. `clientsController.js` | T | Orchestrates create/update flow |
-| `models/` | e.g. `clientsModel.js` | T | Reads/writes new column |
+| `routes/` | e.g. `server/src/routes/clients.js` | T | Adds POST/PUT validation for new field |
+| `controllers/` | e.g. `server/src/controllers/clientsController.js` | T | Orchestrates create/update flow |
+| `models/` | e.g. `server/src/models/clientsModel.js` | T | Reads/writes new column |
 | `middleware/` | — | — | (none) |
-| `utils/` | e.g. `dateUtils.js` | C | New helper for ISO date validation |
+| `utils/` | e.g. `server/src/utils/dateUtils.js` | C | New helper for ISO date validation |
 | `scheduledTasks.js` | — | — | (none) |
-| `database.js` | `database.js` | T | Idempotent migration block |
+| `database.js` | `server/src/database.js` | T | Idempotent migration block |
 
 **Notes:**
 - Keep routes thin; logic in controllers/models.
@@ -68,14 +70,14 @@ For each layer, list files **touched** (T) or **created** (C) and one-line respo
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `pages/` | e.g. `ClientsPage.js` | T | Adds form field + display |
-| `components/` | e.g. `BirthdateField.js` | C | Reusable date input wrapper |
+| `pages/` | e.g. `client/src/pages/ClientsPage.js` | T | Adds form field + display |
+| `components/` | e.g. `client/src/components/BirthdateField.js` | C | Reusable date input wrapper |
 | `hooks/` | — | — | (none) |
-| `services/` | e.g. `clientsService.js` | T | Adds new field to payload |
+| `services/` | e.g. `client/src/api.js` | T | Adds new field to payload |
 | `utils/` | — | — | (none) |
 | `constants/` | — | — | (none) |
 | `styles/` | — | — | (none) |
-| `api.js` | `api.js` | T/— | Passes new field through |
+| `api.js` | `client/src/api.js` | T/— | Passes new field through |
 
 **Component reuse declaration (mandatory):**
 

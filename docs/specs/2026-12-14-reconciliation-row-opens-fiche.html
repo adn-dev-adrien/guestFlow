@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rapprochement : ligne cliquable et vente attendue deux fois</title>
+<meta name="claude:search" content="Résumé de spec GuestFlow pour la page Rapprochement bancaire : chaque ligne ouvre sa fiche et affiche le numéro de réservation, et une vente hors séjour payée par lien n'est plus attendue deux fois. Maquette interactive de la liste (ordinateur et téléphone), questions à choix et bouton pour copier les choix.">
+<style>
+:root{color-scheme:light;--fir:#2F5D46;--fir-d:#214131;--paper:#F8F5EF;--white:#fff;--ink:#27251F;--muted:#6E6A5E;--rule:rgba(60,54,36,.1);
+--err:#A8433A;--err-s:#F6E4E1;--err-t:#7E2E27;--warn:#8F6A1D;--warn-s:#F5ECD6;--warn-t:#6A4E14;--info:#31556E;--info-s:#E1EAF0;--info-t:#25425A;--ok:#3E7D54;--ok-s:#E2EFE6;--ok-t:#2C5C3D;--neu-s:#ECEAE4;
+--shadow:0 3px 16px rgba(60,54,36,.09)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:0 auto;padding:24px 16px 64px}
+h1,h2{font-family:"Source Serif 4",Georgia,serif;font-weight:600;line-height:1.2;margin:0}
+h1{font-size:30px;margin-bottom:6px}h2{font-size:21px;margin:0 0 10px}
+h3{font-size:16px;margin:0 0 6px}
+p{margin:0 0 10px;max-width:75ch}
+.muted{color:var(--muted)}.small{font-size:13px}
+.card{background:var(--white);border-radius:14px;box-shadow:var(--shadow);padding:16px;margin-top:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:12px}
+.grid .card{margin:0}
+.num{font-variant-numeric:tabular-nums}
+.badge{display:inline-block;font-size:12.5px;font-weight:600;padding:2px 9px;border-radius:99px;white-space:nowrap}
+.b-error{background:var(--err-s);color:var(--err-t)}.b-info{background:var(--info-s);color:var(--info-t)}.b-ok{background:var(--ok-s);color:var(--ok-t)}.b-warn{background:var(--warn-s);color:var(--warn-t)}.b-neu{background:var(--neu-s);color:var(--muted)}
+.chip{display:inline-block;font-size:11.5px;font-weight:600;padding:1px 7px;border-radius:99px;border:1px solid var(--rule);color:var(--muted);margin-left:6px;vertical-align:1px}
+button{font:inherit;cursor:pointer}
+.btn{min-height:36px;padding:4px 12px;border-radius:10px;border:1px solid var(--rule);background:var(--white);color:var(--ink);font-size:14px;font-weight:500}
+.btn.primary{background:var(--fir);border-color:var(--fir);color:#fff}
+.btn.out{border-color:var(--fir);color:var(--fir)}
+.btn:focus-visible,.row:focus-visible,.mcard:focus-visible,.seg button:focus-visible,.opt:focus-within{outline:2px solid var(--fir);outline-offset:2px}
+.seg{display:inline-flex;border:1px solid var(--rule);border-radius:12px;overflow:hidden;background:var(--white)}
+.seg button{border:0;background:none;padding:8px 14px;min-height:44px;color:var(--muted);font-weight:500}
+.seg button[aria-pressed=true]{background:rgba(47,93,70,.1);color:var(--fir);font-weight:600}
+.stage{display:flex;gap:16px;align-items:flex-start;margin-top:12px}
+.screen{flex:1;background:var(--paper);border:1px solid var(--rule);border-radius:14px;padding:12px;transition:max-width .2s cubic-bezier(.2,0,0,1)}
+.screen.phone{max-width:390px;flex:none;width:100%}
+.bar{display:flex;align-items:center;justify-content:space-between;background:var(--white);border:1px solid var(--rule);border-radius:10px;padding:8px 12px;margin-bottom:10px}
+.bar b{font-family:"Source Serif 4",Georgia,serif;font-size:18px}
+table{width:100%;border-collapse:collapse;background:var(--white);border-radius:12px;overflow:hidden;font-size:14px}
+th{text-align:left;font-size:12.5px;color:var(--muted);font-weight:600;padding:9px 10px;border-bottom:1px solid var(--rule)}
+td{padding:10px;border-bottom:1px solid var(--rule);vertical-align:top}
+th.r,td.r{text-align:right}
+.row{transition:background-color .15s ease-out}
+.row.click{cursor:pointer}
+.row.click:hover,.mcard.click:hover{background:rgba(47,93,70,.05)}
+.row.click:active,.mcard.click:active{background:rgba(47,93,70,.1)}
+.sub{font-size:12.5px;color:var(--muted)}
+.mlist{background:var(--white);border-radius:12px;padding:0 12px}
+.mcard{padding:12px 4px;border-top:1px solid var(--rule)}
+.mcard:first-child{border-top:0}
+.mcard.click{cursor:pointer}
+.mhead{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.mact{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.mact .btn{min-height:44px;width:100%}
+.fix{margin-top:8px;padding:8px 10px;border-radius:10px;font-size:13px;background:var(--err-s);color:var(--err-t)}
+.opened{width:300px;flex:none;background:var(--white);border-radius:14px;box-shadow:var(--shadow);padding:14px;position:sticky;top:12px}
+.screen.phone + .opened{width:300px}
+.opened h3{font-family:"Source Serif 4",Georgia,serif;font-size:18px;font-weight:600}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ok-s);color:var(--ok-t);padding:10px 16px;border-radius:12px;font-size:14px;font-weight:500;opacity:0;transition:opacity .2s ease-out;pointer-events:none;box-shadow:var(--shadow)}
+.toast.on{opacity:1}
+.q{border-top:1px solid var(--rule);padding:14px 0}
+.q:first-of-type{border-top:0}
+.opt{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border-radius:10px;cursor:pointer;min-height:44px}
+.opt:hover{background:rgba(47,93,70,.05)}
+.opt input{margin-top:5px;accent-color:var(--fir);width:18px;height:18px;flex:none}
+.rec{font-size:12px;font-weight:600;color:var(--fir);margin-left:6px}
+pre{white-space:pre-wrap;background:var(--paper);border:1px solid var(--rule);border-radius:10px;padding:12px;font-size:13.5px;margin:10px 0}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px;margin-top:8px}
+.step{border-top:1px solid var(--rule);padding:10px 0 0}
+.step .amt{font-size:22px;font-weight:700}
+.x{text-decoration:line-through;color:var(--muted)}
+ul{margin:0;padding-left:20px}li{margin:3px 0;max-width:75ch}
+@media(max-width:900px){.stage{flex-direction:column}.opened{width:100%;position:static}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<h1>Rapprochement : ouvrir la fiche d'un clic, et une vente attendue une seule fois</h1>
+<p class="muted">Résumé de spec · 14/12/2026 · deux changements dans une même PR</p>
+
+<section class="card">
+<h2>Constat : d'où vient l'alerte de 40 € de Charlotte</h2>
+<p>Le bain du 23/12 (50 €, payé par lien le 30/11) est arrivé en entier sur le compte le 01/12 et il est <b>déjà rapproché</b>. Mais la même vente est aussi attendue une deuxième fois, comme un paiement par carte sur place, découpé en 40 € « versement immédiat » + 10 € « retenue Mollie ». Ces 40 € n'arriveront jamais, d'où l'écart « En retard ».</p>
+<div class="steps">
+  <div class="step"><div class="small muted">Lien n°28 · arrivé le 01/12</div><div class="amt num">50,00 €</div><span class="badge b-ok">Rapproché</span></div>
+  <div class="step"><div class="small muted">Même vente, vue comme une carte sur place</div><div class="amt num">40,00 €</div><span class="badge b-error">En retard</span> <span class="small muted">+ 10 € attendus le 04/03</span></div>
+  <div class="step"><div class="small muted">Bain du 07/12 (lien n°30)</div><div class="amt num">40,00 €</div><span class="badge b-warn">En retard demain, 15/12</span></div>
+</div>
+<p class="small muted" style="margin-top:10px">Cause : le montant « carte » d'une vente hors séjour compte aussi ce qui a été payé par lien. Le code qui le lit ne devrait prendre que la carte passée sans lien (Tap to Pay, facture Qonto payée par carte).</p>
+</section>
+
+<section class="grid" style="margin-top:16px">
+  <div class="card"><h3>Ce qu'on propose</h3><ul>
+    <li>Une vente payée par lien n'est attendue qu'une fois : par son lien.</li>
+    <li>Les deux attentes en trop (bains du 23/12 et du 07/12) disparaissent d'elles-mêmes au prochain calcul.</li>
+    <li>Dans la liste, toute la ligne ouvre sa fiche, et elle affiche le numéro de réservation.</li>
+  </ul></div>
+  <div class="card"><h3>Ce qu'on ne fait pas</h3><ul>
+    <li>On ne touche ni au journal comptable ni à l'export : seul le rapprochement change.</li>
+    <li>Aucune écriture en prod à la main : le correctif se fait par une release.</li>
+  </ul></div>
+  <div class="card"><h3>Risque</h3><ul>
+    <li>Faible. Une vente payée en partie par lien et en partie par carte sur place garde l'attente de sa part carte, et seulement celle-là. Un test serveur couvre ce cas.</li>
+    <li>Autre écart en prod, sans lien avec Charlotte : Aline Olivry, solde de 732,40 € coché reçu sans virement en face. À regarder sur sa fiche (n° 202610005).</li>
+  </ul></div>
+</section>
+
+<section class="card">
+<h2>Maquette : la liste « À traiter »</h2>
+<p class="small muted">Clique sur une ligne : l'écran qui s'ouvre apparaît à droite. Les boutons Confirmer et Écarter font leur action sans ouvrir la fiche. Au clavier : Tab, puis Entrée. La ligne d'Aline Olivry est réelle, les autres sont des exemples.</p>
+<div class="seg" role="group" aria-label="Taille d'écran">
+  <button type="button" id="dDesk" aria-pressed="true">Ordinateur</button>
+  <button type="button" id="dPhone" aria-pressed="false">Téléphone</button>
+</div>
+<div class="stage">
+  <div class="screen" id="screen">
+    <div class="bar"><b>Rapprochement bancaire</b><span class="small muted">Lu à 07:21</span></div>
+    <div id="list"></div>
+  </div>
+  <aside class="opened" id="opened" aria-live="polite">
+    <h3>Écran ouvert</h3>
+    <p class="small muted" id="openedText">Aucun : clique sur une ligne.</p>
+  </aside>
+</div>
+</section>
+
+<section class="card">
+<h2>Arbitrages</h2>
+<div id="qs"></div>
+<h3 style="margin-top:8px">Résumé de tes choix</h3>
+<pre id="summary"></pre>
+<button type="button" class="btn primary" id="copy" style="min-height:44px">Copier</button>
+<span class="small muted" id="copied" style="margin-left:8px"></span>
+</section>
+</main>
+<div class="toast" id="toast"></div>
+
+<script>
+{
+const ROWS = [
+  { id: 'olivry', kind: 'stay', num: '202610005', name: 'Aline Olivry', where: 'Granja', plat: 'Direct', label: 'Solde', exp: '732,40 €', bank: '—', badge: ['error', 'Saisi, rien sur le compte'], fix: 'Coché reçu sur la fiche, mais aucun virement correspondant sur le compte.', gap: true, opens: 'Fiche de réservation n° 202610005 · Aline Olivry' },
+  { id: 'prop', kind: 'stay', num: '202611012', name: 'Marc Lefèvre', where: 'Estiva', plat: 'Direct', label: 'Acompte', exp: '210,00 €', bank: 'proposé · 12/12 · 210,00 €', badge: ['info', 'À confirmer'], proposal: true, opens: 'Fiche de réservation n° 202611012 · Marc Lefèvre' },
+  { id: 'booking', kind: 'stay', num: '5873120456', name: 'Julia Weber', where: 'Granja', plat: 'Booking', label: 'Versement plateforme', exp: '388,15 €', bank: '—', badge: ['error', 'Écart de 12,40 €'], fix: 'Le virement est plus bas que le versement saisi.', gap: true, opens: 'Fiche de réservation n° 5873120456 · Julia Weber' },
+  { id: 'sale', kind: 'sale', invoice: 'F-2026-021', passage: 9, name: 'Paul Martin', where: 'Bain nordique · 02/12', plat: 'Direct', label: 'Vente hors séjour (lien 33)', exp: '60,00 €', bank: '—', badge: ['error', 'En retard'], fix: 'Rien sur le compte depuis le paiement.', gap: true },
+  { id: 'gift', kind: 'gift', invoice: 'F-2026-024', name: 'Bon cadeau · Sophie Roux', where: 'Bon « Bain en soirée »', plat: 'Direct', label: 'Vente hors séjour (lien 35)', exp: '70,00 €', bank: '—', badge: ['error', 'En retard'], fix: 'Rien sur le compte depuis le paiement.', gap: true },
+];
+
+const QS = [
+  { id: 'scope', q: 'Quelles lignes ouvrent leur fiche au clic ?', opts: [
+    ['all', 'Toutes les lignes qui ont une fiche', 'Écart, à confirmer, rapproché, attendu : partout le même geste.', true],
+    ['gaps', 'Seulement les écarts', 'Les autres lignes restent inertes.'] ] },
+  { id: 'place', q: 'Où afficher le numéro de réservation ?', opts: [
+    ['col', 'Une colonne « N° » en premier', 'Scannable d\'un coup d\'œil ; sur téléphone, en tête de la carte.', true],
+    ['under', 'Sous le nom du client', 'Ligne grise sous le nom, à côté du logement.'] ] },
+  { id: 'saleNum', q: 'Une vente hors séjour n\'a pas de numéro de réservation. Qu\'afficher à la place ?', opts: [
+    ['invoice', 'Son numéro de facture (F-2026-…)', 'Le numéro qu\'on retrouve dans Qonto et chez la comptable.', true],
+    ['dash', 'Un tiret', 'La colonne reste vide pour une vente.'] ] },
+  { id: 'gift', q: 'Une vente de bon cadeau n\'a pas de passage. Que fait le clic ?', opts: [
+    ['vouchers', 'Ouvre la page Bons cadeaux, sur ce bon', 'Même geste que pour les autres lignes.', true],
+    ['none', 'Rien : ligne non cliquable', 'Seules les lignes avec une fiche s\'ouvrent.'] ] },
+  { id: 'button', q: 'Garder le bouton « Ouvrir la fiche » sur les écarts ?', opts: [
+    ['drop', 'Non, le clic sur la ligne suffit', 'Un seul chemin, pas deux boutons pour la même chose.', true],
+    ['keep', 'Oui, en plus du clic', 'Plus visible pour qui ne pense pas à cliquer la ligne.'] ] },
+];
+
+const choice = {};
+QS.forEach((q) => { choice[q.id] = q.opts[0][0]; });
+let phone = false;
+
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const numOf = (r) => (r.kind === 'stay' ? r.num : (choice.saleNum === 'invoice' ? r.invoice : '—'));
+const target = (r) => {
+  if (r.kind === 'stay') return r.opens;
+  if (r.kind === 'sale') return `Fiche du passage n° ${r.passage} · ${r.name} · ${r.where}`;
+  return choice.gift === 'vouchers' ? `Page Bons cadeaux, ouverte sur le bon de ${r.name.replace('Bon cadeau · ', '')}` : null;
+};
+const clickable = (r) => Boolean(target(r)) && (choice.scope === 'all' || r.gap);
+
+function actions(r, mobile) {
+  const b = [];
+  if (r.proposal) b.push('<button type="button" class="btn primary" data-act="Confirmé">Confirmer</button>', '<button type="button" class="btn" data-act="Écarté">Écarter</button>');
+  if (r.gap && choice.button === 'keep' && target(r)) b.push('<button type="button" class="btn out" data-open="1">Ouvrir la fiche</button>');
+  return b.length ? (mobile ? `<div class="mact">${b.join('')}</div>` : b.join(' ')) : '';
+}
+
+function desk() {
+  const col = choice.place === 'col';
+  const head = `<tr>${col ? '<th>N°</th>' : ''}<th>Fiche</th><th>Échéance</th><th class="r">Attendu</th><th>Sur le compte</th><th>État</th><th></th></tr>`;
+  const body = ROWS.map((r) => {
+    const c = clickable(r);
+    const n = numOf(r);
+    const under = col ? '' : `<div class="sub num">${esc(n)}</div>`;
+    return `<tr class="row${c ? ' click' : ''}" data-id="${r.id}"${c ? ` tabindex="0" role="link" aria-label="Ouvrir : ${esc(target(r))}"` : ''}>
+      ${col ? `<td class="num">${esc(n)}</td>` : ''}
+      <td>${esc(r.name)}<span class="chip">${esc(r.plat)}</span>${under}<div class="sub">${esc(r.where)}</div></td>
+      <td>${esc(r.label)}</td><td class="r num">${esc(r.exp)}</td><td class="sub">${esc(r.bank)}</td>
+      <td><span class="badge b-${r.badge[0]}">${esc(r.badge[1])}</span>${r.fix ? `<div class="sub" style="max-width:240px">${esc(r.fix)}</div>` : ''}</td>
+      <td class="r" style="white-space:nowrap">${actions(r, false)}</td></tr>`;
+  }).join('');
+  return `<div style="overflow-x:auto"><table>${head}${body}</table></div>`;
+}
+
+function mob() {
+  return `<div class="mlist">${ROWS.map((r) => {
+    const c = clickable(r);
+    const n = numOf(r);
+    return `<div class="mcard${c ? ' click' : ''}" data-id="${r.id}"${c ? ` tabindex="0" role="link" aria-label="Ouvrir : ${esc(target(r))}"` : ''}>
+      <div class="mhead"><div><div style="font-weight:600;font-size:14px">${n !== '—' ? `<span class="num">${esc(n)}</span> · ` : ''}${esc(r.name)} · ${esc(r.label)}</div>
+      <div class="sub">La fiche attend <span class="num">${esc(r.exp)}</span> · ${esc(r.where)}</div></div>
+      <span class="badge b-${r.badge[0]}">${esc(r.badge[1])}</span></div>
+      ${r.fix ? `<div class="fix">${esc(r.fix)}</div>` : ''}${actions(r, true)}</div>`;
+  }).join('')}</div>`;
+}
+
+const list = document.getElementById('list');
+const openedText = document.getElementById('openedText');
+const toast = document.getElementById('toast');
+let tt;
+function flash(msg) { toast.textContent = msg; toast.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => toast.classList.remove('on'), 1800); }
+
+function render() {
+  list.innerHTML = phone ? mob() : desk();
+  document.getElementById('screen').classList.toggle('phone', phone);
+  renderSummary();
+}
+
+function open(id) {
+  const r = ROWS.find((x) => x.id === id);
+  openedText.textContent = target(r);
+  openedText.classList.remove('muted');
+}
+
+list.addEventListener('click', (e) => {
+  const act = e.target.closest('[data-act]');
+  if (act) { e.stopPropagation(); flash(act.dataset.act); return; }
+  const host = e.target.closest('[data-id]');
+  if (!host) return;
+  const r = ROWS.find((x) => x.id === host.dataset.id);
+  if (e.target.closest('[data-open]')) { open(r.id); return; }
+  if (clickable(r)) open(r.id);
+  else flash('Cette ligne ne s\'ouvre pas avec ce choix');
+});
+list.addEventListener('keydown', (e) => {
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-id].click')) { e.preventDefault(); open(e.target.dataset.id); }
+});
+
+const dDesk = document.getElementById('dDesk');
+const dPhone = document.getElementById('dPhone');
+dDesk.addEventListener('click', () => { phone = false; dDesk.setAttribute('aria-pressed', 'true'); dPhone.setAttribute('aria-pressed', 'false'); render(); });
+dPhone.addEventListener('click', () => { phone = true; dPhone.setAttribute('aria-pressed', 'true'); dDesk.setAttribute('aria-pressed', 'false'); render(); });
+
+document.getElementById('qs').innerHTML = QS.map((q, i) => `<div class="q"><div style="font-weight:600;margin-bottom:4px">${i + 1}. ${esc(q.q)}</div>${
+  q.opts.map(([v, l, d, rec]) => `<label class="opt"><input type="radio" name="${q.id}" value="${v}"${choice[q.id] === v ? ' checked' : ''}><span><span>${esc(l)}</span>${rec ? '<span class="rec">Recommandé</span>' : ''}<br><span class="small muted">${esc(d)}</span></span></label>`).join('')
+}</div>`).join('');
+document.getElementById('qs').addEventListener('change', (e) => {
+  if (e.target.name) { choice[e.target.name] = e.target.value; openedText.textContent = 'Aucun : clique sur une ligne.'; openedText.classList.add('muted'); render(); }
+});
+
+const summary = document.getElementById('summary');
+function renderSummary() {
+  const lines = QS.map((q, i) => {
+    const o = q.opts.find((x) => x[0] === choice[q.id]);
+    return `${i + 1}. ${q.q} → ${o[1]}${o[3] ? ' (recommandé)' : ''}`;
+  });
+  summary.textContent = ['Rapprochement : ligne cliquable + vente attendue une fois — mes choix', 'Correctif vente payée par lien : validé', ...lines].join('\n');
+}
+document.getElementById('copy').addEventListener('click', async () => {
+  const out = document.getElementById('copied');
+  try { await navigator.clipboard.writeText(summary.textContent); out.textContent = 'Copié'; }
+  catch { out.textContent = 'Copie refusée : sélectionne le texte ci-dessus'; }
+});
+
+render();
+}
+</script>
+</body>
+</html>

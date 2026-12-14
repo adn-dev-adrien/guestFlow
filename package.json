@@ -1,6 +1,6 @@
 {
   "name": "guestflow",
-  "version": "4.29.0",
+  "version": "4.30.0",
   "license": "UNLICENSED",
   "description": "Gestion d'accueils touristiques - Réservation et suivi financier",
   "private": true,
@@ -22,6 +22,9 @@
     "test:e2e:report": "playwright show-report",
     "test:e2e:prod": "playwright test -c playwright.prod.config.js",
     "test:e2e:bare": "export GUESTFLOW_E2E_DB_PATH=${GUESTFLOW_E2E_DB_PATH:-/tmp/guestflow-e2e-bare.db} && node e2e/wipe-db.js && playwright test -c playwright.bare.config.js",
+    "docs:check": "node scripts/architecture/build.mjs --check",
+    "docs:build": "node scripts/architecture/build.mjs",
+    "docs:open": "node scripts/architecture/build.mjs --open",
     "prepush": "node scripts/prepush.mjs",
     "verify": "node scripts/verify.mjs"
   },

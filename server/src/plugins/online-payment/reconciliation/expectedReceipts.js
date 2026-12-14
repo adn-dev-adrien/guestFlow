@@ -404,7 +404,7 @@ function installmentsReader(db, listInstallments) {
 }
 
 /** Rule 2 — every in-scope reservation with its receipts. */
-function expectedReceipts({ db, startDate, today, buildLedger, parseGroup, listLinks, listInstallments, splitFor, sourceSplit, sales = [], saleLinks = [] }) {
+function expectedReceipts({ db, startDate, today, buildLedger, parseGroup, listLinks, listInstallments, splitFor, sourceSplit, sales = [], saleLinks = [], lines = [] }) {
   const rows = db.prepare(`${RESERVATION_SQL} ORDER BY r.endDate, r.id`).all(startDate);
   const installmentsOf = installmentsReader(db, listInstallments);
   const { settlementsOf, settlementFigures } = settlementsReader(db);
@@ -413,7 +413,7 @@ function expectedReceipts({ db, startDate, today, buildLedger, parseGroup, listL
     receiptsOfReservation(row, { buildLedger, parseGroup, links: listLinks(row.id), installments: installmentsOf(row.id), settlements: settlementsOf(row.id), settlementFigures, splitFor, sourceSplit, today })
       .forEach((rc) => receipts.push(rc));
   });
-  return [...receipts, ...saleReceipts(sales, sourceSplit, { saleLinks, splitFor })];
+  return [...receipts, ...saleReceipts(sales, sourceSplit, { saleLinks, splitFor, lines })];
 }
 
 /** The brief of a sale outside a stay: no stay, the sale named by its key, its client when it has one. */
@@ -421,7 +421,7 @@ function saleBrief(sale) {
   const client = [sale.client && sale.client.firstName, sale.client && sale.client.lastName].filter(Boolean).join(' ').trim();
   return {
     id: null, saleKey: String(sale.key), clientName: client || sale.label, lastName: (sale.client && sale.client.lastName) || '', hasClient: Boolean(client),
-    propertyName: '', startDate: null, endDate: null, platform: 'direct', reservationNumber: '', createdAt: null, saleLabel: sale.label,
+    propertyName: '', startDate: null, endDate: null, platform: 'direct', reservationNumber: '', createdAt: null, saleLabel: sale.label, saleDate: sale.date || null,
   };
 }
 
@@ -434,18 +434,21 @@ const SALE_LABEL = 'Vente hors séjour';
  * tranches (`splitFor(link)`: the stored split, else the provisional one), keyed `sale:<sale key>:link-<id>`, the sale key being
  * `<saleRef>:<Paris day paid>` — named by the sale of that day when it is listed, else by the link alone.
  */
-function saleReceipts(sales, sourceSplit = () => null, { saleLinks = [], splitFor = () => null } = {}) {
+function saleReceipts(sales, sourceSplit = () => null, { saleLinks = [], splitFor = () => null, lines = [] } = {}) {
+  const saleLineKeys = new Set(lines.filter((l) => Number(l.reservationId || 0) === 0).map((l) => String(l.ledgerKey)));
+  const restsOnLine = (ledgerKey) => saleLineKeys.has(trancheKey(ledgerKey, 'immediat')) || saleLineKeys.has(trancheKey(ledgerKey, 'retenue'));
   const card = sales.flatMap(({ sale, sourceType, sourceKey }) => {
     const split = sourceSplit(sourceType, sourceKey);
-    // A card amount that is gone from the sale leaves nothing to expect, unless Mollie's own payment is the proof of it.
-    if (!split || (!split.molliePaymentId && !(Number(sale.cardCents) > 0))) return [];
+    // A card amount that is gone from the sale leaves nothing to expect, unless Mollie's own payment is the proof of it, or a bank line
+    // already rests on one of its tranches (the split was kept for it, rule 3 of reconciliation-row-opens-fiche): it stays shown and undoable.
+    if (!split || (!split.molliePaymentId && !(Number(sale.cardCents) > 0) && !restsOnLine(`sale:${sale.key}`))) return [];
     return trancheReceipts({ split, ledgerKey: `sale:${sale.key}`, label: sale.label, brief: saleBrief(sale), platform: 'direct', reservationId: 0, ledgerRow: null });
   });
   const byKey = new Map(sales.filter(({ sale }) => !sale.role).map(({ sale }) => [String(sale.key), sale]));
   const links = saleLinks.filter((l) => l.status === 'paid' && l.saleRef && l.paidAt && Number(l.amountCents) > 0).flatMap((l) => {
     const split = splitFor(l);
     const saleKey = `${l.saleRef}:${day(l.paidAt)}`;
-    const sale = byKey.get(saleKey) || { key: saleKey, label: SALE_LABEL, client: null };
+    const sale = byKey.get(saleKey) || { key: saleKey, label: SALE_LABEL, client: null, date: day(l.paidAt) };
     if (!split) {
       if (!isQontoAcquired(l)) return [];
       const paidDay = day(l.paidAt);

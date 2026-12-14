@@ -335,41 +335,41 @@ These are the recommended options, taken under the owner's instruction to run th
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `utils/drivers/` | `index.js`, `process-systemd.js`, `process-local.js`, `proxy-caddy.js`, `proxy-none.js`, `backup-litestream.js`, `backup-local.js` | C | H-D6 |
-| `utils/` | `provisioner.js` | C | Idempotent step runner (rules 1–7) |
-| `utils/` | `releases.js` | C | Download, verify, unpack, list (rule 8) |
-| `utils/` | `fleetUpdater.js` | C | One-by-one update with snapshot, health, rollback (rules 10–11) |
-| `utils/` | `restoreVerifier.js` | C | Weekly restore check, point-in-time restore (rules 13–14) |
-| `tasks/` | `probe.js`, `weeklyRestore.js` | C | Rules 15–17 and 13 |
-| `controllers/` | `customersController.js` | T | Steps become `auto`, resume, restore |
-| `controllers/` | `fleetController.js` | C | Versions, fleet update, monitoring values |
-| `routes/` | `fleet.js` | C | Thin |
-| `database.js` | — | T | `instances` (port, version, unit state), `fleet_updates`, `backup_checks`, `mail_counters`, `host_redirects`, `host_alerts` — in their own block |
-| `utils/drivers/` | `mail-platform.js`, `exec.js` | C | The `platform` / `local` mail drivers; the one injectable way to run a host command |
-| `utils/` | `instanceEnv.js`, `health.js`, `sqliteBackup.js`, `hostAlerts.js`, `hostView.js` | C | Env file build/parse (mode 600); health polling; SQLite online backup and integrity check; alerts sent once then every 24 h; ready-to-render fleet columns |
-| `models/` | `hostingModel.js` | C | The tables above |
-| `scripts/` | `dev-release.js` | C | A release directory built from the checkout, for development and the integration test |
-| `controllers/` | `customersController.js`, `customerModulesController.js`, `supportController.js`, `loginController.js`, `catalogueController.js` | T | Rules 48–51: `spaceSlug` / `spaceFacts`, the one way into a customer's space; `renamePending` exported for the fleet and the restore |
-| `utils/` | `pluginInstaller.js` | C | Rule 11: the registry's published versions, and the instance's own switch script run on a package (install, `--sync` after a rollback) |
-| `controllers/` | `customersController.js` | T | Rules 24, 25, 29: re-sent invitation, « Renvoyer l'invitation », « Réinitialiser l'accès », the establishment seed, « Redémarrer » |
-| `controllers/` | `fleetController.js`, `alertsController.js` | T | Rule 28: failed releases and the default target; rule 11: the plugin block, newer versions only and failed ones marked (rules 30–31); rule 29: alert links |
-| `utils/` | `instanceEnv.js`, `provisioner.js`, `drivers/index.js`, `drivers/backup-litestream.js`, `drivers/process-systemd.js`, `health.js` | T | Rules 25, 27, 29, 11: public and registry URLs in the env, the derived rclone remote, `reset-failed`, the plugin health check |
+| `control-plane/server/src/utils/drivers/` | `control-plane/server/src/utils/drivers/index.js`, `control-plane/server/src/utils/drivers/process-systemd.js`, `control-plane/server/src/utils/drivers/process-local.js`, `control-plane/server/src/utils/drivers/proxy-caddy.js`, `control-plane/server/src/utils/drivers/proxy-none.js`, `control-plane/server/src/utils/drivers/backup-litestream.js`, `control-plane/server/src/utils/drivers/backup-local.js` | C | H-D6 |
+| `control-plane/server/src/utils/` | `control-plane/server/src/utils/provisioner.js` | C | Idempotent step runner (rules 1–7) |
+| `control-plane/server/src/utils/` | `control-plane/server/src/utils/releases.js` | C | Download, verify, unpack, list (rule 8) |
+| `control-plane/server/src/utils/` | `control-plane/server/src/utils/fleetUpdater.js` | C | One-by-one update with snapshot, health, rollback (rules 10–11) |
+| `control-plane/server/src/utils/` | `control-plane/server/src/utils/restoreVerifier.js` | C | Weekly restore check, point-in-time restore (rules 13–14) |
+| `control-plane/server/src/tasks/` | `control-plane/server/src/tasks/probe.js`, `control-plane/server/src/tasks/weeklyRestore.js` | C | Rules 15–17 and 13 |
+| `control-plane/server/src/controllers/` | `control-plane/server/src/controllers/customersController.js` | T | Steps become `auto`, resume, restore |
+| `control-plane/server/src/controllers/` | `control-plane/server/src/controllers/fleetController.js` | C | Versions, fleet update, monitoring values |
+| `control-plane/server/src/routes/` | `control-plane/server/src/routes/fleet.js` | C | Thin |
+| `control-plane/server/src/database.js` | — | T | `instances` (port, version, unit state), `fleet_updates`, `backup_checks`, `mail_counters`, `host_redirects`, `host_alerts` — in their own block |
+| `control-plane/server/src/utils/drivers/` | `control-plane/server/src/utils/drivers/mail-platform.js`, `control-plane/server/src/utils/drivers/exec.js` | C | The `platform` / `local` mail drivers; the one injectable way to run a host command |
+| `control-plane/server/src/utils/` | `control-plane/server/src/utils/instanceEnv.js`, `control-plane/server/src/utils/health.js`, `control-plane/server/src/utils/sqliteBackup.js`, `control-plane/server/src/utils/hostAlerts.js`, `control-plane/server/src/utils/hostView.js` | C | Env file build/parse (mode 600); health polling; SQLite online backup and integrity check; alerts sent once then every 24 h; ready-to-render fleet columns |
+| `control-plane/server/src/models/` | `control-plane/server/src/models/hostingModel.js` | C | The tables above |
+| `scripts/` | `control-plane/server/scripts/dev-release.js` | C | A release directory built from the checkout, for development and the integration test |
+| `control-plane/server/src/controllers/` | `control-plane/server/src/controllers/customersController.js`, `control-plane/server/src/controllers/customerModulesController.js`, `control-plane/server/src/controllers/supportController.js`, `control-plane/server/src/controllers/loginController.js`, `control-plane/server/src/controllers/catalogueController.js` | T | Rules 48–51: `spaceSlug` / `spaceFacts`, the one way into a customer's space; `renamePending` exported for the fleet and the restore |
+| `control-plane/server/src/utils/` | `control-plane/server/src/utils/pluginInstaller.js` | C | Rule 11: the registry's published versions, and the instance's own switch script run on a package (install, `--sync` after a rollback) |
+| `control-plane/server/src/controllers/` | `control-plane/server/src/controllers/customersController.js` | T | Rules 24, 25, 29: re-sent invitation, « Renvoyer l'invitation », « Réinitialiser l'accès », the establishment seed, « Redémarrer » |
+| `control-plane/server/src/controllers/` | `control-plane/server/src/controllers/fleetController.js`, `control-plane/server/src/controllers/alertsController.js` | T | Rule 28: failed releases and the default target; rule 11: the plugin block, newer versions only and failed ones marked (rules 30–31); rule 29: alert links |
+| `control-plane/server/src/utils/` | `control-plane/server/src/utils/instanceEnv.js`, `control-plane/server/src/utils/provisioner.js`, `control-plane/server/src/utils/drivers/index.js`, `control-plane/server/src/utils/drivers/backup-litestream.js`, `control-plane/server/src/utils/drivers/process-systemd.js`, `control-plane/server/src/utils/health.js` | T | Rules 25, 27, 29, 11: public and registry URLs in the env, the derived rclone remote, `reset-failed`, the plugin health check |
 
 ### 4.2 Instance (`server/src/`)
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `controllers/` | `systemController.js` | T | 403 on a managed instance; status says « gérées par l'hébergeur » (rule 9) |
-| `utils/` | `emailService.js` | T | Platform transport fallback, From/Reply-To, daily counter (rules 18, 20) |
-| `utils/` | `platformMail.js` | C | The platform sender's settings, the day's counter file `<data>/platform-mail.json`, the local outbox |
-| `utils/` | `instancePaths.js` | C | `GUESTFLOW_UPLOADS_DIR`, `GUESTFLOW_LOCAL_ENV`: an instance's own files live outside the shared release (H-D4) |
-| `utils/` | `settingsResponse.js`, `models/settingsModel.js` | T | The `smtp.platform` block (rule 19); `smtpConfigured()` true when the platform sends |
-| `index.js` | — | T | `GUESTFLOW_TLS_UPSTREAM`, `GUESTFLOW_LISTEN_HOST` behind Caddy; mounts `/api/version` |
-| `controllers/` | `versionController.js` (C) | C | `/api/version` carries `version` (rule 10's check); `?plugin=<id>` adds that plugin's loaded version (rule 11), only for the console (rule 33) |
-| `scripts/` | `create-first-admin.js`, `switch-plugin-package.js` (C) | T | `--company`, `--establishment`, `--reissue` (rules 24–25), sessions revoked on a reissue (rule 32); the pushed package switched, never downgraded (rule 30), or `current` synced (rule 11) |
-| `utils/` | `firstAdmin.js` | T | `reissue` and `seedEstablishment` (rules 24–25) |
-| `plugins/` | `packageStore.js`, `host.js` | T | `installFile` (a package handed over on disk), `pluginHealth` (rule 11) |
-| `models/` | `settingsModel.js`; `utils/settingsResponse.js` | T | `publicUrl()` falls back to `GUESTFLOW_PUBLIC_URL`; `smtp.derived.publicUrl` (rule 25) |
+| `server/src/controllers/` | `server/src/controllers/systemController.js` | T | 403 on a managed instance; status says « gérées par l'hébergeur » (rule 9) |
+| `server/src/utils/` | `server/src/utils/emailService.js` | T | Platform transport fallback, From/Reply-To, daily counter (rules 18, 20) |
+| `server/src/utils/` | `server/src/utils/platformMail.js` | C | The platform sender's settings, the day's counter file `<data>/platform-mail.json`, the local outbox |
+| `server/src/utils/` | `server/src/utils/instancePaths.js` | C | `GUESTFLOW_UPLOADS_DIR`, `GUESTFLOW_LOCAL_ENV`: an instance's own files live outside the shared release (H-D4) |
+| `server/src/utils/` | `server/src/utils/settingsResponse.js`, `server/src/models/settingsModel.js` | T | The `smtp.platform` block (rule 19); `smtpConfigured()` true when the platform sends |
+| `server/src/index.js` | — | T | `GUESTFLOW_TLS_UPSTREAM`, `GUESTFLOW_LISTEN_HOST` behind Caddy; mounts `/api/version` |
+| `server/src/controllers/` | `server/src/controllers/versionController.js` (C) | C | `/api/version` carries `version` (rule 10's check); `?plugin=<id>` adds that plugin's loaded version (rule 11), only for the console (rule 33) |
+| `scripts/` | `server/scripts/create-first-admin.js`, `server/scripts/switch-plugin-package.js` (C) | T | `--company`, `--establishment`, `--reissue` (rules 24–25), sessions revoked on a reissue (rule 32); the pushed package switched, never downgraded (rule 30), or `current` synced (rule 11) |
+| `server/src/utils/` | `server/src/utils/firstAdmin.js` | T | `reissue` and `seedEstablishment` (rules 24–25) |
+| `server/src/plugins/` | `server/src/plugins/packageStore.js`, `server/src/plugins/host.js` | T | `installFile` (a package handed over on disk), `pluginHealth` (rule 11) |
+| `server/src/models/` | `server/src/models/settingsModel.js`; `server/src/utils/settingsResponse.js` | T | `publicUrl()` falls back to `GUESTFLOW_PUBLIC_URL`; `smtp.derived.publicUrl` (rule 25) |
 
 ### 4.3 Client
 
@@ -391,13 +391,13 @@ These are the recommended options, taken under the owner's instruction to run th
 `deploy/hosting/` (C) holds:
 - `guestflow@.service`;
 - `Caddyfile` with its `sites/` import and the closed-space page;
-- `litestream.yml` template;
+- `deploy/hosting/litestream.yml` template;
 - `guestflow-systemctl`, `guestflow-litestream-apply` + `guestflow.sudoers`: the only root commands
   the console may run — the instance units, and Litestream's configuration from checked entries;
 - `litestream.override.conf`, `caddy.override.conf`: Litestream as `guestflow-app`, Caddy's admin
   socket directory;
 - `guestflow-console.service` and `console.env.example`;
-- `bootstrap-host.sh` (one-time host setup);
+- `deploy/hosting/bootstrap-host.sh` (one-time host setup);
 - `README.md`: the host runbook, which lists the owner's actions of §8.
 
 ## 5. Data model

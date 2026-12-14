@@ -1,5 +1,5 @@
 /**
- * The card payments that go through Mollie WITHOUT a GuestFlow payment link (specs/mollie-rolling-reserve-and-incoming-payments.md
+ * The card payments that go through Mollie WITHOUT a GuestFlow payment link (specs/payments/mollie-rolling-reserve-and-incoming-payments.md
  * rule 1, second half): a payment taken with the Qonto app (Tap to Pay) or a Qonto invoice paid by card is acquired by Mollie
  * like a link, so it reaches the account in two credits as well.
  *
@@ -30,12 +30,26 @@ function settlementLedgerRow(settlement, installments) {
 }
 
 /**
+ * Rule 1 (reconciliation-row-opens-fiche) — the card cents of a sale day taken on site: the card tenders minus those a payment link
+ * recorded (`linkCardCents`), which the link's own receipt expects. A sale with no such field keeps its whole `cardCents`.
+ */
+const onSiteCardCents = (sale) => Math.max(0, (Number(sale.cardCents) || 0) - (Number(sale.linkCardCents) || 0));
+
+/** The sale as the reconciliation reads it: its card amount and card payments reduced to what was taken on site. */
+function onSiteSale(sale) {
+  if (!(Number(sale.linkCardCents) > 0)) return sale;
+  const viaLink = new Set((sale.salePayments || []).filter((p) => p.linkId).map((p) => p.id));
+  return { ...sale, cardCents: onSiteCardCents(sale), cardPayments: (sale.cardPayments || []).filter((p) => !viaLink.has(p.id)) };
+}
+
+/**
  * What a sale outside a stay is, as a Mollie source. Loop t10 D10-1 (rule 33): a document paid on several days lists one sale per day, each
  * carrying the same invoice number; only ONE of them is the `invoice` source (`owners`: invoice number → the key of that sale, see
  * `invoiceOwners`), every other day is a `tender` source of its own — two card payments are two splits, never one. Without `owners` the
  * sale keeps its number (a plugin's booking is one sale per invoice).
  */
-function saleSource(sale, owners = null) {
+function saleSource(rawSale, owners = null) {
+  const sale = onSiteSale(rawSale);
   const numbered = sale.invoiceNumber ? String(sale.invoiceNumber) : null;
   const invoiceNumber = numbered && (!owners || !owners.has(numbered) || owners.get(numbered) === String(sale.key)) ? numbered : null;
   return {
@@ -65,7 +79,7 @@ function invoiceOwners(sales, to) {
   });
   const owners = new Map();
   days.forEach((list, number) => {
-    const owner = list.find((sale) => Number(sale.cardCents) > 0) || list[0];
+    const owner = list.find((sale) => onSiteCardCents(sale) > 0) || list[0];
     owners.set(number, String(owner.key));
   });
   return owners;

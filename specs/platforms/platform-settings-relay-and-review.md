@@ -115,42 +115,42 @@ display name, so a GreenGo guest's J+1 reads « GreenGo » (the brand's spelling
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `utils/` | `platformGuestContactMigration.js` | C | Columns + one-shot `platform_guest_contact_v1` (rule 6) |
-| `utils/` | `platformNameFormat.js` | T | `isRelayChannel`, `platformReviewWhere`, their setters, `refreshGuestContactChannels` (rules 2, 4) |
-| `utils/` | `guestEmailSequence.js` | T | Reads `isRelayChannel`; neutral reason label (rule 2) |
-| `utils/` | `stayContentContext.js` | T | J+1 wording from the platform setting, display name fallback (rule 4) |
-| `utils/` | `platformSlugDedupMigration.js` | T | Merges the three new columns (rule 6) |
-| `models/` | `platformsModel.js` | T | Serves and writes the two settings; refresh after save (rules 1, 3, 5) |
-| `controllers/` | `platformsController.js` | T | Validates and saves them; never on an own channel (rule 5) |
-| `utils/` | `pushChannels.js` | C | Core channels + live plugin channels with labels (rule 8) |
-| `utils/` | `pushChannelPrefsMigration.js` | C | `user_push_channel_prefs` + `push_channel_prefs_v1` (rule 8) |
-| `models/` | `pushSubscriptionsModel.js` | T | Plugin channel toggles in their own table; sends only to declared channels (rule 8) |
-| `controllers/` | `pushController.js` | T | Serves `channels` / `available` without naming a plugin (rule 8) |
-| `plugins/sdk/` | `createContext.js`, `registry.js`, `version.js`, `coreModules.json` | T | `ctx.pushChannel`, SDK 2.6.0, new core exports (rule 8) |
-| `plugins/neat/` | `index.js`, `manifest.json` | T | Declares « Souscriptions Neat » (1.3.0, SDK ^2.6.0) |
-| `utils/` | `paymentProviders.js` | T | Optional `describeError` in the provider contract (rule 9) |
-| `controllers/` | `paymentsController.js` | T | Answers a provider-described error as is; no Qonto code (rule 9) |
-| `plugins/online-payment/` | `provider.js`, `manifest.json` | T | Words `QONTO_NOT_CONNECTED` itself (1.3.0) |
-| `controllers/` / `utils/` | `optionsController.js`, `insuranceOffer.js` | T | Neutral insurance wording (rule 9) |
-| `constants/` | `onboardingQuestions.js` | T | Neutral examples (rule 10) |
-| `models/` | `propertiesModel.js` | T | `displayNames` in the platform colours payload (rule 12) |
-| `database.js` | `database.js` | T | Wires both migrations and the cache refresh |
+| `server/src/utils/` | `server/src/utils/platformGuestContactMigration.js` | C | Columns + one-shot `platform_guest_contact_v1` (rule 6) |
+| `server/src/utils/` | `server/src/utils/platformNameFormat.js` | T | `isRelayChannel`, `platformReviewWhere`, their setters, `refreshGuestContactChannels` (rules 2, 4) |
+| `server/src/utils/` | `server/src/utils/guestEmailSequence.js` | T | Reads `isRelayChannel`; neutral reason label (rule 2) |
+| `server/src/utils/` | `server/src/utils/stayContentContext.js` | T | J+1 wording from the platform setting, display name fallback (rule 4) |
+| `server/src/utils/` | `server/src/utils/platformSlugDedupMigration.js` | T | Merges the three new columns (rule 6) |
+| `server/src/models/` | `server/src/models/platformsModel.js` | T | Serves and writes the two settings; refresh after save (rules 1, 3, 5) |
+| `server/src/controllers/` | `server/src/controllers/platformsController.js` | T | Validates and saves them; never on an own channel (rule 5) |
+| `server/src/utils/` | `server/src/utils/pushChannels.js` | C | Core channels + live plugin channels with labels (rule 8) |
+| `server/src/utils/` | `server/src/utils/pushChannelPrefsMigration.js` | C | `user_push_channel_prefs` + `push_channel_prefs_v1` (rule 8) |
+| `server/src/models/` | `server/src/models/pushSubscriptionsModel.js` | T | Plugin channel toggles in their own table; sends only to declared channels (rule 8) |
+| `server/src/controllers/` | `server/src/controllers/pushController.js` | T | Serves `channels` / `available` without naming a plugin (rule 8) |
+| `server/src/plugins/sdk/` | `server/src/plugins/sdk/createContext.js`, `server/src/plugins/sdk/registry.js`, `server/src/plugins/sdk/version.js`, `server/src/plugins/sdk/coreModules.json` | T | `ctx.pushChannel`, SDK 2.6.0, new core exports (rule 8) |
+| `server/src/plugins/neat/` | `server/src/plugins/neat/index.js`, `server/src/plugins/neat/manifest.json` | T | Declares « Souscriptions Neat » (1.3.0, SDK ^2.6.0) |
+| `server/src/utils/` | `server/src/utils/paymentProviders.js` | T | Optional `describeError` in the provider contract (rule 9) |
+| `server/src/controllers/` | `server/src/controllers/paymentsController.js` | T | Answers a provider-described error as is; no Qonto code (rule 9) |
+| `server/src/plugins/online-payment/` | `server/src/plugins/online-payment/provider.js`, `server/src/plugins/online-payment/manifest.json` | T | Words `QONTO_NOT_CONNECTED` itself (1.3.0) |
+| `server/src/controllers/` / `server/src/utils/` | `server/src/controllers/optionsController.js`, `server/src/utils/insuranceOffer.js` | T | Neutral insurance wording (rule 9) |
+| `server/src/constants/` | `server/src/constants/onboardingQuestions.js` | T | Neutral examples (rule 10) |
+| `server/src/models/` | `server/src/models/propertiesModel.js` | T | `displayNames` in the platform colours payload (rule 12) |
+| `server/src/database.js` | `server/src/database.js` | T | Wires both migrations and the cache refresh |
 
 ### 4.2 Client side (`client/src/`)
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `pages/settings/` | `PlatformsSettingsPage.jsx` | T | « E-mails aux voyageurs » table / card fields (rule 5) |
-| `pages/settings/` | `SettingsHomePage.jsx` | T | Search words from plugin entries and `settings.keywords` (rule 10) |
-| `constants/` | `settingsKeywords.js` (was `settingsMenu.js`) | T | Core words only; `settingsKeywordsOf(entry, contributed)` (rule 10) |
-| `components/` | `SettingsCompanySection.jsx` | T | `settings.etablissement` slot instead of the portal field (rule 11) |
-| `components/` | `SettingsPushNotificationsSection.jsx` | T | Renders the server's `channels` (rule 8) |
-| `constants/` | `platforms.js` | T | Display names map + subscription; `formatPlatformLabel` reads it (rule 12) |
-| `components/` | `PlatformChip.jsx` | T | Re-renders when the names arrive (rule 12) |
-| `App.jsx` | `App.jsx` | T | Loads the names with the colours (rule 12) |
-| `components/` / `pages/` | `FinanceDetailPanel.jsx`, `ReservationPage.jsx` | T | « Plateforme » (rule 13) |
-| `plugins/sas/` | `SettingsPortalCodeField.jsx`, `index.js` | C/T | The portal field and its search word (rule 11) |
-| `plugins/hourly-resources/`, `tariff-recipes/`, `linen/`, `online-payment/` | `index.js` | T | Their search words (rule 10) |
+| `client/src/pages/settings/` | `client/src/pages/settings/PlatformsSettingsPage.jsx` | T | « E-mails aux voyageurs » table / card fields (rule 5) |
+| `client/src/pages/settings/` | `client/src/pages/settings/SettingsHomePage.jsx` | T | Search words from plugin entries and `settings.keywords` (rule 10) |
+| `client/src/constants/` | `client/src/constants/settingsKeywords.js` (was `client/src/constants/settingsMenu.js`) | T | Core words only; `settingsKeywordsOf(entry, contributed)` (rule 10) |
+| `client/src/components/` | `client/src/components/SettingsCompanySection.jsx` | T | `settings.etablissement` slot instead of the portal field (rule 11) |
+| `client/src/components/` | `client/src/components/SettingsPushNotificationsSection.jsx` | T | Renders the server's `channels` (rule 8) |
+| `client/src/constants/` | `client/src/constants/platforms.js` | T | Display names map + subscription; `formatPlatformLabel` reads it (rule 12) |
+| `client/src/components/` | `client/src/components/PlatformChip.jsx` | T | Re-renders when the names arrive (rule 12) |
+| `client/src/App.jsx` | `client/src/App.jsx` | T | Loads the names with the colours (rule 12) |
+| `client/src/components/` / `client/src/pages/` | `client/src/components/FinanceDetailPanel.jsx`, `client/src/pages/ReservationPage.jsx` | T | « Plateforme » (rule 13) |
+| `client/src/plugins/sas/` | `client/src/plugins/sas/SettingsPortalCodeField.jsx`, `client/src/plugins/sas/index.js` | C/T | The portal field and its search word (rule 11) |
+| `client/src/plugins/hourly-resources/`, `server/src/plugins/tariff-recipes/`, `server/src/plugins/linen/`, `server/src/plugins/online-payment/` | `server/src/plugins/online-payment/index.js` | T | Their search words (rule 10) |
 
 **Component reuse declaration:**
 

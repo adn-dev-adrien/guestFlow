@@ -85,15 +85,15 @@ Decision (AskUserQuestion, 2026-07-17): amount = **restant dû** (`remainingToPa
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `models/` | `financeModel.js` | T | `getSummary`: `totalPending`/`totalPendingHt` computed from a global past-unsettled query (Σ `remainingToPay`), decoupled from the `[from,to]` loop. `getBreakdown`: `totalPending` predicate/amount mirrored + period-free row source for that metric. |
-| `controllers/` | `financeController.js` | — | (pass-through, unchanged) |
+| `server/src/models/` | `server/src/models/financeModel.js` | T | `getSummary`: `totalPending`/`totalPendingHt` computed from a global past-unsettled query (Σ `remainingToPay`), decoupled from the `[from,to]` loop. `getBreakdown`: `totalPending` predicate/amount mirrored + period-free row source for that metric. |
+| `server/src/controllers/` | `server/src/controllers/financeController.js` | — | (pass-through, unchanged) |
 
 ### 4.2 Client (`client/src/`)
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `pages/` | `FinancePage.js` | T | Card caption « sur la période » → « séjours terminés » on the `totalPending` card only. |
-| `pages/__tests__/` | `FinancePage.test.js` | T | Caption assertion updated. |
+| `client/src/pages/` | `client/src/pages/FinancePage.jsx` | T | Card caption « sur la période » → « séjours terminés » on the `totalPending` card only. |
+| `client/src/pages/__tests__/` | ~~`client/src/pages/__tests__/FinancePage.test.jsx`~~ | T | Caption assertion updated. |
 
 ### 4.3 API — shapes unchanged; only the semantics/values of `totalPending`, `totalPendingHt`, and the `totalPending` breakdown rows change.
 

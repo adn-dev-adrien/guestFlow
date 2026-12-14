@@ -37,7 +37,7 @@ The default loop is **spec-driven, user-validated, implemented and reviewed by a
 1. **Discuss the need** in chat (French). Every question goes through `AskUserQuestion` (§3.4).
 2. **Write the spec** (main Opus session) in `/specs/<domain>/<feature-name>.md` using `/specs/TEMPLATE.md`, and add its line to `/specs/<domain>/INDEX.md`. Present it for decision as a **summary**: an interactive, self-contained HTML page in `docs/specs/` when the UI/UX moves (its open decisions as multiple-choice questions, with a « Copier » button producing the summary of the choices), otherwise a summary in the chat.
 3. **User validates the spec** (Status → `Approved`). No line of code before that. The spec's Architecture section is the implementation plan; no separate `ExitPlanMode` step.
-4. **Implement — with Sonnet.** Delegate to an agent `model: "sonnet"` in an isolated worktree, briefed with the approved spec, the files to read, the decisions taken, what is excluded, the repo rules (tests, changelog fragment, plugin version) and the validation to replay (§5.1).
+4. **Implement — with Sonnet.** Delegate to an agent `model: "sonnet"` in an isolated worktree, briefed with the approved spec, the files to read, the decisions taken, what is excluded, the repo rules (tests, changelog fragment, plugin version, architecture map — §10) and the validation to replay (§5.1).
 5. **Review — with a fresh Opus agent**, given the diff and the spec, not our conclusions (or `/code-review`). Real problems are fixed before going further; when the UI moves, `DESIGN.md` « Before the PR » applies here.
 6. **Pull request, CI, merge** (§5.1): Claude opens the PR, watches the CI, and squash-merges it once green; red → fix, push, repeat.
 7. **Clean up** everything the session created (worktrees, servers, browsers, scratch files, merged local branch), then a one- or two-line recap to the user.
@@ -75,6 +75,7 @@ After spec validation, drive the implementation end-to-end without checking in f
 - **Index maintenance:** every commit that creates, deletes, renames or changes what a spec governs updates its line in the domain `INDEX.md` in the same commit. A spec replaced by a later one is deleted (git keeps it) and its citations redirected; one only amended is updated in place. After moving a spec or merging master into an old branch, `node scripts/rewrite-spec-paths.mjs <files>` fixes the stale paths in the files named (the `spec rules` job refuses a citation to a path that does not exist).
 - **Template:** every spec uses `/specs/TEMPLATE.md`. Mandatory sections: Context, Goal, Functional Rules, **Architecture (Server / Client / API)**, Data Model, UI / UX, Test Plan, Out of Scope, Open Questions.
 - **Architecture section is non-negotiable:** every spec must list explicitly which server layers (routes/controllers/models/middleware/utils/tasks/database) and which client layers (pages/components/hooks/services/utils/constants) are touched or created, with a one-line responsibility each. A reader should be able to picture the full code map before reading any code.
+- **Write every code path in §4 from the repository root** (`server/src/utils/x.js`, not `utils/x.js` or `x.js`); `npm run docs:check` fails on an abbreviated path in an `Approved` or `Implemented` spec (`specs/tech/architecture-docs-site.md` rule 4).
 - **Status field:** `Draft` → `Approved` → `Implemented`. Keep it up to date.
 - **The spec is the source of truth for *why*** a feature exists. Code answers *what*; the spec answers *why*.
 
@@ -150,7 +151,7 @@ Full detail: [docs/agent/git-squash-merge-check.md](docs/agent/git-squash-merge-
 ### 5.6 Releases and production updates
 
 - Production runs **published releases** (tag `vX.Y.Z` on `master`), cut with the **`/guestflow-release` skill** only; X is always the user's call.
-- The release PR is squash-merged like any other (§5.1 step 7), **only** once every check is `pass`; but cutting a release stays the user's decision unless explicitly asked.
+- The release PR (three version bumps, the changelog fold and the rebuilt `docs/architecture/index.html` snapshot) is squash-merged like any other (§5.1 step 7), **only** once every check is `pass`; but cutting a release stays the user's decision unless explicitly asked.
 - Release notes are mandatory; the French `### Summary` digest (≤ 6 lines × 160 chars) is the one exception to §2.
 - **Publishing is not deploying**: never trigger an install, never SSH into production to finish a release.
 - **A release queue feeds the skill**: each session that merges a change appends its plugins to publish and its post-install checks (Claude's / the user's) to `release-a-venir.md` in Claude's auto-memory; the skill takes and empties it at step 0 and runs it once the user has installed the release (step 9b).
@@ -329,6 +330,10 @@ If visual testing is impossible (no browser available, blocked port, etc.), **sa
 ### Changelog (required for every merged change) — use fragments, NOT direct edits
 
 **Never edit `## [Unreleased]` in `CHANGELOG.md`.** Each change adds one fragment `changelog.d/<category>--<branch-unique-slug>.md` (bullets only, no heading; `<category>` ∈ `added | changed | fixed | removed | migration`), so parallel branches never conflict. Convention: `changelog.d/README.md`; preview: `node scripts/build-changelog.mjs`. No `summary` fragment: the operator digest (§5.6) is written at release time.
+
+### Architecture map (required when a file, component or container is added, moved or removed)
+
+`docs/architecture/model.mjs` maps every analysed file to exactly one component and holds the hand-written C4 levels and sequence diagrams (`specs/tech/architecture-docs-site.md`). In the same PR as the change: update the model, then run `npm run docs:check` — it is a gate of `npm run prepush`/`verify` and of `ci lite`. A spec's §4 must also cite paths that exist. `npm run docs:open` shows the map built from the working tree; the committed `docs/architecture/index.html` is refreshed by the release skill, never by hand.
 
 ### README.md (major changes only)
 

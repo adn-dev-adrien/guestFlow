@@ -143,7 +143,7 @@ in one click.
 > _Superseded by settings-rationalization rule 17b: the switch, its column and its UI were removed on 2026-09-21._
 
 > **Fat backend, thin frontend.** The decision « may this email leave? » is a single server-side
-> predicate (`utils/autoSendPolicy`). The client only renders the flag's consequences: a switch, a
+> predicate (`server/src/utils/autoSendPolicy.js`). The client only renders the flag's consequences: a switch, a
 > banner, a chip. The `autoSendBlocked` badge shipped to the Emails page is computed on the server,
 > not recombined in React from two payloads.
 
@@ -151,21 +151,21 @@ in one click.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `routes/` | `emails.js` | — | (none — controller wiring already passes `settingsModel`) |
-| `controllers/` | `settingsController.js` | T | New `emails` group (`autoSendEnabled` → `emailAutoSendEnabled`); adds the column to `BOOLEAN_INT_COLUMNS`; re-syncs the scheduler whenever that column is written, so the switch needs no restart (rule 2b) |
-| `controllers/` | `emailsController.js` | T | `pending()` passes `includeAutoTemplates: !autoSendAllowed()` to the model and returns `autoSendEnabled` in the payload |
-| `controllers/` | `emailTemplatesController.js` | T | `list()` decorates each row with `autoSendBlocked` (enabled + `sendMode = 'auto'` + flag OFF) |
-| `models/` | `settingsModel.js` | T | New non-secret column + default `0` + `emailAutoSendEnabled()` accessor + `autoSendEnabled` in the `emails` group of `read()` |
-| `models/` | `emailLogModel.js` | T | `listPending({ includeAutoTemplates })` — the four UNION branches switch `t.sendMode = 'manual'` to `t.sendMode IN ('manual', 'auto')` |
-| `middleware/` | — | — | (none) |
-| `utils/` | `autoSendPolicy.js` | C | Single source of truth: `autoSendAllowed(settingsModel)`. Pure, injectable, unit-tested |
-| `utils/` | `settingsResponse.js` | T | New `emails: { autoSendEnabled }` block in the settings payload |
-| `utils/` | `emailAutoSendRunner.js` | T | Guard at the top of `performAutoEmailPass` → `{ blocked: true, … }` when the flag is OFF |
-| `utils/` | `emailAutoSendScheduler.js` | C | Owns the 08:00 timer and its whole lifecycle (`syncWithSettings` / `start` / `stop` / `tick` / `runPass`). The timer exists only while the flag is ON (rule 2b) |
-| `utils/` | `reservationEmailSender.js` | T | New `buildGatedConfirmationSender` — sends or queues depending on the flag. Lives here, next to `buildConfirmationSender`, because this module injects every dependency and is therefore unit-testable |
-| `utils/` | `paymentEffectDeps.js` | T | Wires the real models into the gated sender (no logic of its own) |
-| `scheduledTasks.js` | `scheduledTasks.js` | T | Hands the 08:00 pass to `emailAutoSendScheduler`: a single `syncWithSettings({ boot: true })` replaces the unconditional `setInterval`, and the pass, its day-guard and its in-progress lock move out with it |
-| `database.js` | `database.js` | T | Idempotent `tryAddAppSettingsCol('emailAutoSendEnabled', … NOT NULL DEFAULT 0)` |
+| `server/src/routes/` | `server/src/routes/emails.js` | — | (none — controller wiring already passes `settingsModel`) |
+| `server/src/controllers/` | `server/src/controllers/settingsController.js` | T | New `emails` group (`autoSendEnabled` → `emailAutoSendEnabled`); adds the column to `BOOLEAN_INT_COLUMNS`; re-syncs the scheduler whenever that column is written, so the switch needs no restart (rule 2b) |
+| `server/src/controllers/` | `server/src/controllers/emailsController.js` | T | `pending()` passes `includeAutoTemplates: !autoSendAllowed()` to the model and returns `autoSendEnabled` in the payload |
+| `server/src/controllers/` | `server/src/controllers/emailTemplatesController.js` | T | `list()` decorates each row with `autoSendBlocked` (enabled + `sendMode = 'auto'` + flag OFF) |
+| `server/src/models/` | `server/src/models/settingsModel.js` | T | New non-secret column + default `0` + `emailAutoSendEnabled()` accessor + `autoSendEnabled` in the `emails` group of `read()` |
+| `server/src/models/` | `server/src/models/emailLogModel.js` | T | `listPending({ includeAutoTemplates })` — the four UNION branches switch `t.sendMode = 'manual'` to `t.sendMode IN ('manual', 'auto')` |
+| `server/src/middleware/` | — | — | (none) |
+| `server/src/utils/` | `server/src/utils/autoSendPolicy.js` | C | Single source of truth: `autoSendAllowed(settingsModel)`. Pure, injectable, unit-tested |
+| `server/src/utils/` | `server/src/utils/settingsResponse.js` | T | New `emails: { autoSendEnabled }` block in the settings payload |
+| `server/src/utils/` | `server/src/utils/emailAutoSendRunner.js` | T | Guard at the top of `performAutoEmailPass` → `{ blocked: true, … }` when the flag is OFF |
+| `server/src/utils/` | `server/src/utils/emailAutoSendScheduler.js` | C | Owns the 08:00 timer and its whole lifecycle (`syncWithSettings` / `start` / `stop` / `tick` / `runPass`). The timer exists only while the flag is ON (rule 2b) |
+| `server/src/utils/` | `server/src/utils/reservationEmailSender.js` | T | New `buildGatedConfirmationSender` — sends or queues depending on the flag. Lives here, next to `buildConfirmationSender`, because this module injects every dependency and is therefore unit-testable |
+| `server/src/utils/` | `server/src/utils/paymentEffectDeps.js` | T | Wires the real models into the gated sender (no logic of its own) |
+| `server/src/scheduledTasks.js` | `server/src/scheduledTasks.js` | T | Hands the 08:00 pass to `emailAutoSendScheduler`: a single `syncWithSettings({ boot: true })` replaces the unconditional `setInterval`, and the pass, its day-guard and its in-progress lock move out with it |
+| `server/src/database.js` | `server/src/database.js` | T | Idempotent `tryAddAppSettingsCol('emailAutoSendEnabled', … NOT NULL DEFAULT 0)` |
 
 **Notes:**
 - `autoSendPolicy` is deliberately one small module rather than an inline `settings.emailAutoSendEnabled`
@@ -180,15 +180,15 @@ in one click.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `pages/` | `SettingsPage.jsx` | T | New `emails` group in the draft/dirty/save plumbing; renders the new section |
-| `pages/` | `EmailTemplatesPage.jsx` | T | Warning banner while automatic sending is off; warning chip on each `autoSendBlocked` row; helper text on the mode selector |
-| `components/` | `SettingsEmailAutomationSection.jsx` | C | « Envoi automatique des emails » card: master switch + explanation of what OFF means |
-| `hooks/` | — | — | (none) |
+| `client/src/pages/` | ~~`client/src/pages/SettingsPage.jsx`~~ | T | New `emails` group in the draft/dirty/save plumbing; renders the new section |
+| `client/src/pages/` | `client/src/pages/EmailTemplatesPage.jsx` | T | Warning banner while automatic sending is off; warning chip on each `autoSendBlocked` row; helper text on the mode selector |
+| `client/src/components/` | ~~`client/src/components/SettingsEmailAutomationSection.jsx`~~ | C | « Envoi automatique des emails » card: master switch + explanation of what OFF means |
+| `client/src/hooks/` | — | — | (none) |
 | `services/` | — | — | (none) |
-| `utils/` | — | — | (none) |
-| `constants/` | — | — | (none) |
+| `client/src/utils/` | — | — | (none) |
+| `client/src/constants/` | — | — | (none) |
 | `styles/` | — | — | (none) |
-| `api.js` | — | — | (none — existing `/settings` and `/email-templates` calls) |
+| `client/src/api.js` | — | — | (none — existing `/settings` and `/email-templates` calls) |
 
 **Component reuse declaration:**
 

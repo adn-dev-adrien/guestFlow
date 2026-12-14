@@ -106,14 +106,14 @@ property can host.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `routes/` | — | — | (none) |
-| `controllers/` | `public/` quote + booking-request controllers | T | Apply the public cap fallback (rule 6) before `checkGuestCapacity` |
-| `models/` | — | — | (none) |
-| `middleware/` | — | — | (none) |
-| `utils/` | `publicProjections.js` | T | `toPublicQuote` adds `extraGuests` via `resolveExtraGuestPdfRow`; `toPublicProperty` exposes the effective cap (rule 7) |
-| `utils/` | `capacity.js` | T | `publicGuestCap(property)` — pure helper returning the effective public cap (rule 6) |
-| `scheduledTasks.js` | — | — | (none) |
-| `database.js` | — | — | (none) |
+| `server/src/routes/` | — | — | (none) |
+| `server/src/controllers/` | `client/public/` quote + booking-request controllers | T | Apply the public cap fallback (rule 6) before `checkGuestCapacity` |
+| `server/src/models/` | — | — | (none) |
+| `server/src/middleware/` | — | — | (none) |
+| `server/src/utils/` | `server/src/plugins/website-booking/publicProjections.js` | T | `toPublicQuote` adds `extraGuests` via `resolveExtraGuestPdfRow`; `toPublicProperty` exposes the effective cap (rule 7) |
+| `server/src/utils/` | `server/src/utils/capacity.js` | T | `publicGuestCap(property)` — pure helper returning the effective public cap (rule 6) |
+| `server/src/scheduledTasks.js` | — | — | (none) |
+| `server/src/database.js` | — | — | (none) |
 
 ### 4.2 Client side
 
@@ -122,9 +122,9 @@ GuestFlow `client/` is not touched. The consumer is the WordPress plugin
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| block | `blocks/booking/view.js` | T | Summary line (rule 3), included-guests note (rule 4), drop the `99` fallback (rule 7) |
-| i18n | `includes/class-gf-blocks.php`, `languages/guestflow-booking-en_GB.po/.mo` | T | Two new strings (rule 5) |
-| plugin | `guestflow-booking.php` | T | Version bump (minor) |
+| block | `integrations/wordpress/guestflow-booking/blocks/booking/view.js` | T | Summary line (rule 3), included-guests note (rule 4), drop the `99` fallback (rule 7) |
+| i18n | `integrations/wordpress/guestflow-booking/includes/class-gf-blocks.php`, `languages/guestflow-booking-en_GB.po/.mo` | T | Two new strings (rule 5) |
+| plugin | `integrations/wordpress/guestflow-booking/guestflow-booking.php` | T | Version bump (minor) |
 
 **Component reuse declaration:** reuses the summary's existing `sline` helper and the stepper `line`
 helper; no new component.

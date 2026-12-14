@@ -53,27 +53,27 @@ The breakfast step pre-fills sensible quantities (viennoiseries = persons, bread
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `database.js` | `database.js` (+ `schema.sql`) | T | `reservations.breakfastBread` REAL NOT NULL DEFAULT 0 + `reservations.breakfastNotifiedDate` TEXT; `options.breakfastNotifyLeadMinutes` INTEGER NOT NULL DEFAULT 30 in the `NEEDED` options array — **and backfill the missing `breakfastTime` entry there** (schema.sql-only today, gap found 2026-07-19); `user_push_prefs.breakfast` INTEGER NOT NULL DEFAULT 1 |
-| `models/` | `reservationsModel.js` | T | `commitArrivalSas` writes `breakfastBread` (clamp ≥ 0 to 0.5 multiples); `stampBreakfastNotified(id, dateIso)` |
-| `models/` | `breakfastModel.js` | T | SELECTs + items + `getForReservation` gain `bread`; `getForReservation` gains the smart defaults (needs `arrivalSasDoneAt` in its SELECT); `notifyLeadMinutes()` helper reading the breakfast option (default 30) |
-| `models/` | `optionsModel.js` | T | `persistBreakfastNotifyLeadMinutes` (guarded persist, clamp int 0–240, default 30) wired in create/update |
-| `models/` | `pushSubscriptionsModel.js` | T | `breakfast` joins `PREF_KEYS`/`DEFAULT_PREFS` |
-| `controllers/` | `sasController.js` | T | Forward `breakfastBread` |
-| `utils/` | `breakfastPushRunner.js` | C | The pass: today's items (`breakfastByDate`), due when `now ≥ time − lead`, per-(reservation, day) guard, firstRun stamping, payload building, `pushService.sendToPref('breakfast', …)` |
-| `scheduledTasks.js` | `scheduledTasks.js` | T | Per-minute tick + boot pass (105 s stagger), in-progress guard, exported |
+| `server/src/database.js` | `server/src/database.js` (+ `server/src/schema.sql`) | T | `reservations.breakfastBread` REAL NOT NULL DEFAULT 0 + `reservations.breakfastNotifiedDate` TEXT; `options.breakfastNotifyLeadMinutes` INTEGER NOT NULL DEFAULT 30 in the `NEEDED` options array — **and backfill the missing `breakfastTime` entry there** (schema.sql-only today, gap found 2026-07-19); `user_push_prefs.breakfast` INTEGER NOT NULL DEFAULT 1 |
+| `server/src/models/` | `server/src/models/reservationsModel.js` | T | `commitArrivalSas` writes `breakfastBread` (clamp ≥ 0 to 0.5 multiples); `stampBreakfastNotified(id, dateIso)` |
+| `server/src/models/` | `server/src/models/breakfastModel.js` | T | SELECTs + items + `getForReservation` gain `bread`; `getForReservation` gains the smart defaults (needs `arrivalSasDoneAt` in its SELECT); `notifyLeadMinutes()` helper reading the breakfast option (default 30) |
+| `server/src/models/` | `server/src/models/optionsModel.js` | T | `persistBreakfastNotifyLeadMinutes` (guarded persist, clamp int 0–240, default 30) wired in create/update |
+| `server/src/models/` | `server/src/models/pushSubscriptionsModel.js` | T | `breakfast` joins `PREF_KEYS`/`DEFAULT_PREFS` |
+| `server/src/controllers/` | `server/src/plugins/sas/controller.js` | T | Forward `breakfastBread` |
+| `server/src/utils/` | `server/src/utils/breakfastPushRunner.js` | C | The pass: today's items (`breakfastByDate`), due when `now ≥ time − lead`, per-(reservation, day) guard, firstRun stamping, payload building, `pushService.sendToPref('breakfast', …)` |
+| `server/src/scheduledTasks.js` | `server/src/scheduledTasks.js` | T | Per-minute tick + boot pass (105 s stagger), in-progress guard, exported |
 
 ### 4.2 Client side (`client/src/`)
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `components/` | `BaguetteIcon.js` | C | mdi « baguette » glyph via `createSvgIcon` (same as `WheatIcon`) |
-| `components/sas/` | `ReservationSasDialog.js` | T | Heading removed → strong divider; « Pain (baguette) » 0.5-step counter (CountStepper gains an optional `step`/decimal display); state/payload `breakfastBread`; defaults come from the GET payload |
-| `components/` | `BreakfastPrepDialog.js` | T | « Pain × 1,5 » line (BaguetteIcon) |
-| `components/` | `OptionDayCard.js` | T | « Pain 1,5 » chip |
-| `pages/` | `PlanningPage.js` | T | `?breakfast=&date=` deep-link effect → fetch day summary → open popup → clean params; breakfast item mapping gains `bread` |
-| `pages/` | `OptionsPage.js` | T | « Préavis de notification (minutes) » number field next to the default-time field (breakfast option only) |
-| `components/` | `SettingsPushNotificationsSection.js` | T | « Petit déjeuner » switch (`breakfast` pref) |
-| `utils/` | `sasDeepLink.js` | T | `readBreakfastDeepLink(searchParams)` alongside `readSasDeepLink` |
+| `client/src/components/` | `client/src/components/BaguetteIcon.jsx` | C | mdi « baguette » glyph via `createSvgIcon` (same as `WheatIcon`) |
+| `client/src/components/sas/` | `client/src/plugins/sas/ReservationSasDialog.jsx` | T | Heading removed → strong divider; « Pain (baguette) » 0.5-step counter (CountStepper gains an optional `step`/decimal display); state/payload `breakfastBread`; defaults come from the GET payload |
+| `client/src/components/` | `client/src/components/BreakfastPrepDialog.jsx` | T | « Pain × 1,5 » line (BaguetteIcon) |
+| `client/src/components/` | `client/src/components/OptionDayCard.jsx` | T | « Pain 1,5 » chip |
+| `client/src/pages/` | `client/src/pages/PlanningPage.jsx` | T | `?breakfast=&date=` deep-link effect → fetch day summary → open popup → clean params; breakfast item mapping gains `bread` |
+| `client/src/pages/` | `client/src/pages/OptionsPage.jsx` | T | « Préavis de notification (minutes) » number field next to the default-time field (breakfast option only) |
+| `client/src/components/` | `client/src/components/SettingsPushNotificationsSection.jsx` | T | « Petit déjeuner » switch (`breakfast` pref) |
+| `client/src/utils/` | `client/src/utils/sasDeepLink.js` | T | `readBreakfastDeepLink(searchParams)` alongside `readSasDeepLink` |
 
 **Component reuse:** `CountStepper` extended (optional step), `BaguetteIcon` new generic icon (same rationale as `WheatIcon`), everything else touched in place. No new endpoint: the deep-link reuses `GET /api/planning/breakfast`.
 

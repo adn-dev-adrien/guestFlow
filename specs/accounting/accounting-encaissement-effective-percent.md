@@ -145,18 +145,18 @@ Decisions taken with Adrien on 2026-07-15 (AskUserQuestion):
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `models/` | `accountingModel.js` | T | `buildEntry` rework: ratio per rule 1, CA/net per rules 2–4, buckets from stored line totals (rules 6–8), remove quote-bucket reads in the legacy path, remove grossRatio scaling in the contrib path. `computeQuoteForReservation` kept only for the tax-routing flag (`touristTaxCollectedOnArrival`) — or replaced by a direct platform-settings read if simpler. |
-| `utils/` | `accountingExport.js` | T | `entryToStructured` exposes `stayShare` (rule 11); row building + residue absorption unchanged. |
-| `controllers/` | `accountingController.js` | — | (none — passthrough) |
-| `routes/` | `accounting.js` | — | (none) |
-| `database.js` | — | — | (none — no schema change) |
+| `server/src/models/` | `server/src/plugins/accounting-export/accountingModel.js` | T | `buildEntry` rework: ratio per rule 1, CA/net per rules 2–4, buckets from stored line totals (rules 6–8), remove quote-bucket reads in the legacy path, remove grossRatio scaling in the contrib path. `computeQuoteForReservation` kept only for the tax-routing flag (`touristTaxCollectedOnArrival`) — or replaced by a direct platform-settings read if simpler. |
+| `server/src/utils/` | `server/src/plugins/accounting-export/accountingExport.js` | T | `entryToStructured` exposes `stayShare` (rule 11); row building + residue absorption unchanged. |
+| `server/src/controllers/` | `server/src/plugins/accounting-export/controller.js` | — | (none — passthrough) |
+| `server/src/routes/` | `server/src/routes/accounting.js` | — | (none) |
+| `server/src/database.js` | — | — | (none — no schema change) |
 
 ### 4.2 Client side (`client/src/`)
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `pages/` | `AccountingPage.js` | T | Card caption reads `entry.stayShare ?? entry.fraction` (one line). |
-| `pages/__tests__/` | `AccountingPage.*.test.js` | — | Unchanged — fixtures without `stayShare` fall back to `fraction`. |
+| `client/src/pages/` | `client/src/plugins/accounting-export/AccountingPage.jsx` | T | Card caption reads `entry.stayShare ?? entry.fraction` (one line). |
+| `client/src/pages/__tests__/` | `AccountingPage.*.test.js` | — | Unchanged — fixtures without `stayShare` fall back to `fraction`. |
 
 **Component reuse declaration:** none — no UI change.
 

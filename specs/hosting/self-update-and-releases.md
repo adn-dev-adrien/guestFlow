@@ -721,27 +721,27 @@ signed-off releases over HTTPS, when the operator asks for it.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `routes/` | `system.js` | C | Thin `/api/system` router: version, update status/check/start/dismiss |
-| `index.js` (entry) | `index.js` | T | Mounts `/api/system`; calls `initOnBoot()` in the listen callback |
-| `controllers/` | `systemController.js` | C | Orchestrates: eligibility, check-now, start update (staging → spawn helper), status assembly, history, boot hook, and the **installed → target span** the dialog reads (rule 20d) |
-| `models/` | `updateStateModel.js` | C | Reads/writes the four state files (state, status, lock, runtime); history ring buffer |
-| `middleware/` | `enforceRoleAccess.js` | — | **(none)** — `/api/system/*` inherits the deny-by-default guard, so the whole surface is admin-only without touching the security middleware |
-| `constants/` | `updatePhases.js` | C | Phase → French label, terminal phases, helper error code → French message |
-| `utils/` | `appVersion.js` | C | Reads the deployed root `package.json` once; memoised, `0.0.0-dev` fallback |
-| `utils/` | `deploymentPaths.js` | C | Resolves the on-disk layout and answers whether this deployment can update itself, with a reason |
-| `utils/` | `semver.js` | C | Pure `parseVersion` / `isNewerVersion` / `isValidVersion` — unit-tested |
-| `utils/` | `releaseClient.js` | C | GitHub Releases API client: **release list** → target release + the notes of every other published version (rules 12b, 20d), asset lookup, `SHA256SUMS` parsing, changelog-body → structured sections keyed by canonical heading, and `splitSummary` — the operator digest on one side, the rest on the other (rule 20c). Injectable `fetch` for tests |
-| `utils/` | `updateStaging.js` | C | Download (host allowlist on every redirect hop + size cap) → SHA-256 verify → hardened extract → persistent links → `npm ci` + native rebuild + smoke test → promote staging dir; release pruning |
-| `utils/` | `releaseLinks.js` | C | Points a staged release at the secrets, uploads and certificates that must survive the swap (rule 25b) |
-| `utils/` | `updateHelper.js` | C | Builds the helper command line and spawns it detached; pure builder exported for tests |
-| `utils/` | `dbBackup.js` | C | WAL-safe `better-sqlite3` `.backup()` + rotation (keep 5) — reused by the pre-update backup |
-| `scheduledTasks.js` | `scheduledTasks.js` | T | Registers the update check (boot + 60 min) |
-| `database.js` | — | — | (none — no schema change, settings keys only) |
-| `scripts/` | `apply-update.sh` | C | The detached helper: symlink swap, PM2 restart, health verification, auto-rollback, logging |
+| `server/src/routes/` | `server/src/routes/system.js` | C | Thin `/api/system` router: version, update status/check/start/dismiss |
+| `server/src/index.js` (entry) | `server/src/index.js` | T | Mounts `/api/system`; calls `initOnBoot()` in the listen callback |
+| `server/src/controllers/` | `server/src/controllers/systemController.js` | C | Orchestrates: eligibility, check-now, start update (staging → spawn helper), status assembly, history, boot hook, and the **installed → target span** the dialog reads (rule 20d) |
+| `server/src/models/` | `server/src/models/updateStateModel.js` | C | Reads/writes the four state files (state, status, lock, runtime); history ring buffer |
+| `server/src/middleware/` | `server/src/middleware/enforceRoleAccess.js` | — | **(none)** — `/api/system/*` inherits the deny-by-default guard, so the whole surface is admin-only without touching the security middleware |
+| `server/src/constants/` | `server/src/constants/updatePhases.js` | C | Phase → French label, terminal phases, helper error code → French message |
+| `server/src/utils/` | `server/src/utils/appVersion.js` | C | Reads the deployed root `package.json` once; memoised, `0.0.0-dev` fallback |
+| `server/src/utils/` | `server/src/utils/deploymentPaths.js` | C | Resolves the on-disk layout and answers whether this deployment can update itself, with a reason |
+| `server/src/utils/` | `server/src/utils/semver.js` | C | Pure `parseVersion` / `isNewerVersion` / `isValidVersion` — unit-tested |
+| `server/src/utils/` | `server/src/utils/releaseClient.js` | C | GitHub Releases API client: **release list** → target release + the notes of every other published version (rules 12b, 20d), asset lookup, `SHA256SUMS` parsing, changelog-body → structured sections keyed by canonical heading, and `splitSummary` — the operator digest on one side, the rest on the other (rule 20c). Injectable `fetch` for tests |
+| `server/src/utils/` | `server/src/utils/updateStaging.js` | C | Download (host allowlist on every redirect hop + size cap) → SHA-256 verify → hardened extract → persistent links → `npm ci` + native rebuild + smoke test → promote staging dir; release pruning |
+| `server/src/utils/` | `server/src/utils/releaseLinks.js` | C | Points a staged release at the secrets, uploads and certificates that must survive the swap (rule 25b) |
+| `server/src/utils/` | `server/src/utils/updateHelper.js` | C | Builds the helper command line and spawns it detached; pure builder exported for tests |
+| `server/src/utils/` | `server/src/utils/dbBackup.js` | C | WAL-safe `better-sqlite3` `.backup()` + rotation (keep 5) — reused by the pre-update backup |
+| `server/src/scheduledTasks.js` | `server/src/scheduledTasks.js` | T | Registers the update check (boot + 60 min) |
+| `server/src/database.js` | — | — | (none — no schema change, settings keys only) |
+| `scripts/` | `server/scripts/apply-update.sh` | C | The detached helper: symlink swap, PM2 restart, health verification, auto-rollback, logging |
 
 **New dependency:** none. `node:child_process`, `node:crypto`, `node:zlib` and `tar` (system) cover
 it; `better-sqlite3` already provides the WAL-safe backup. This is the first use of
-`child_process` in the codebase — the only command it ever builds is `apply-update.sh` with
+`child_process` in the codebase — the only command it ever builds is `server/scripts/apply-update.sh` with
 argument-array spawning (never a shell string), and every interpolated value is a
 `^\d+\.\d+\.\d+$`-validated version.
 
@@ -749,18 +749,18 @@ argument-array spawning (never a shell string), and every interpolated value is 
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `pages/` | `Dashboard.jsx` | T | Renders `<UpdateAvailableAlert />` in the existing alert stack |
-| `pages/` | `SettingsPage.jsx` | T | Renders `<SettingsSystemUpdateSection />` |
-| `App.jsx` (shell) | `App.jsx` | T | Renders `<AppVersionBadge />` at the right end of the top bar, in place of the former `prod <sha>` pill |
-| `components/` | `AppVersionBadge.jsx` | C | Top-bar installed version + update pill opening `UpdateDialog` |
-| `components/` | `HeaderPill.jsx` | C | Generic tinted, tappable top-bar indicator: icon + optional count/label, semantic tone, French tooltip |
-| `components/` | `UpdateAvailableAlert.jsx` | C | Admin-only dashboard alert: "GuestFlow X.Y.Z est disponible" + actions |
-| `components/` | `UpdateDialog.jsx` | C | One digest **per version crossed** (rule 20d) + confirm, with every version's full changelog behind a « Tout le changelog » toggle (rule 20c); starts the update |
-| `components/` | `UpdateProgressOverlay.jsx` | C | Full-screen progress, polls the status, reloads on `done`, shows `failed`/`rolled_back` |
-| `components/` | `SettingsSystemUpdateSection.jsx` | C | Settings card: version, last check, "Vérifier maintenant", update action, history |
-| `hooks/` | `useAppUpdate.js` | C | Single source of update state for the client: fetch status, poll while active, expose actions |
-| `api.js` | `api.js` | T | `/api/system/*` calls |
-| `constants/` | — | — | (none — every label comes from the server) |
+| `client/src/pages/` | `client/src/pages/Dashboard.jsx` | T | Renders `<UpdateAvailableAlert />` in the existing alert stack |
+| `client/src/pages/` | ~~`client/src/pages/SettingsPage.jsx`~~ | T | Renders `<SettingsSystemUpdateSection />` |
+| `client/src/App.jsx` (shell) | `client/src/App.jsx` | T | Renders `<AppVersionBadge />` at the right end of the top bar, in place of the former `prod <sha>` pill |
+| `client/src/components/` | `client/src/components/AppVersionBadge.jsx` | C | Top-bar installed version + update pill opening `UpdateDialog` |
+| `client/src/components/` | `client/src/components/HeaderPill.jsx` | C | Generic tinted, tappable top-bar indicator: icon + optional count/label, semantic tone, French tooltip |
+| `client/src/components/` | `client/src/components/UpdateAvailableAlert.jsx` | C | Admin-only dashboard alert: "GuestFlow X.Y.Z est disponible" + actions |
+| `client/src/components/` | `client/src/components/UpdateDialog.jsx` | C | One digest **per version crossed** (rule 20d) + confirm, with every version's full changelog behind a « Tout le changelog » toggle (rule 20c); starts the update |
+| `client/src/components/` | `client/src/components/UpdateProgressOverlay.jsx` | C | Full-screen progress, polls the status, reloads on `done`, shows `failed`/`rolled_back` |
+| `client/src/components/` | `client/src/components/SettingsSystemUpdateSection.jsx` | C | Settings card: version, last check, "Vérifier maintenant", update action, history |
+| `client/src/hooks/` | `client/src/hooks/useAppUpdate.js` | C | Single source of update state for the client: fetch status, poll while active, expose actions |
+| `client/src/api.js` | `client/src/api.js` | T | `/api/system/*` calls |
+| `client/src/constants/` | — | — | (none — every label comes from the server) |
 
 **Component reuse declaration**
 
@@ -807,7 +807,7 @@ Errors follow the existing shape (`{ error: 'CODE', message: '…' }`), messages
 | File | T/C | Responsibility |
 |---|---|---|
 | `.github/workflows/release.yml` | C | Tag-triggered, GitHub-hosted: `verify` → (`server-tests` ‖ `client-tests` ×3 ‖ `e2e`) → `package` → `publish` (rule 52) |
-| `.github/workflows/deploy.yml` | **D** | Deleted with the self-hosted runner |
+| ~~`.github/workflows/deploy.yml`~~ | **D** | Deleted with the self-hosted runner |
 | `release.sh` | T | Produces `guestflow-X.Y.Z.tar.gz` (was `.zip`), plus the SHA-256; drops the CRA-era `dist`→`build` rename? **no** — keeps it (the PM2 layout still expects `client/build`) |
 | `scripts/build-changelog.mjs` | T | `--release X.Y.Z` now scaffolds the `### Summary` digest as a TODO; the new `--check-digest X.Y.Z` judges it (present, non-empty, no leftover TODO, at most 6 lines of at most 160 characters) and is what the workflow's verify job runs |
 | `scripts/bootstrap-vm.sh` | C | One-shot VM migration: `current/` directory → `releases/<v>` + `current` symlink, writes `ecosystem.config.js`, keeps `data/` untouched |

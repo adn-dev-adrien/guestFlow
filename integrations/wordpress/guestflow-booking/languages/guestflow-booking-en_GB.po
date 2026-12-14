@@ -1593,3 +1593,43 @@ msgstr "Number of bathrobes"
 #: specs/linen/bathrobe-stay-option.md rules 6-7
 msgid "Nombre de personnes servies"
 msgstr "Number of people served"
+
+#: includes/class-gf-blocks.php (specs/gift-vouchers/gift-voucher-night-at-the-domain.md rule 2)
+msgid "Un montant libre, à valoir sur une nuit ou plus, dans le logement et aux dates de son choix. Valable %d mois, en une ou plusieurs fois."
+msgstr "A free amount, to spend on one night or more, in the lodging and on the dates of your choice. Valid for %d months, in one or several goes."
+
+#: includes/class-gf-blocks.php (specs/gift-vouchers/gift-voucher-night-at-the-domain.md rule 8)
+msgid "Montant libre · à partir de %s"
+msgstr "Free amount · from %s"
+
+#: includes/class-gf-blocks.php (specs/gift-vouchers/gift-voucher-night-at-the-domain.md rule 5)
+msgid "la nuit"
+msgstr "1 night"
+
+#: includes/class-gf-blocks.php (specs/gift-vouchers/gift-voucher-night-at-the-domain.md rule 5)
+msgid "%d nuits"
+msgstr "%d nights"
+
+#: includes/class-gf-blocks.php (specs/gift-vouchers/gift-voucher-night-at-the-domain.md rule 5)
+msgid "à partir de %s"
+msgstr "from %s"
+
+#: blocks/gift-voucher/editor.js (specs/gift-vouchers/gift-voucher-night-at-the-domain.md rule 6)
+msgid "Photos des logements"
+msgstr "Lodging photos"
+
+#: blocks/gift-voucher/editor.js
+msgid "Une photo par logement, affichée sous « Pour se repérer » sur le bon « Séjour »."
+msgstr "One photo per lodging, shown under “Pour se repérer” on the lodging voucher."
+
+#: blocks/gift-voucher/editor.js
+msgid "Aucun logement GuestFlow à afficher."
+msgstr "No GuestFlow lodging to show."
+
+#: blocks/gift-voucher/editor.js
+msgid "Choisir une photo"
+msgstr "Choose a photo"
+
+#: blocks/gift-voucher/editor.js
+msgid "Changer la photo"
+msgstr "Change the photo"

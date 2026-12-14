@@ -141,19 +141,19 @@ maths exist once and feed both the planning and the pushes.
 
 | Layer | File | New / Touched | Responsibility |
 |---|---|---|---|
-| utils | `utils/scheduledPushPass.js` | N | The generic pass extracted from `arrivalDeparturePushRunner`: for each due event `{ pref, payload, stamp }` send through `pushService.sendToPref` unless `firstRun`, then `stamp()`; one bad event never aborts the pass; returns `{ sent, stamped }`. |
-| utils | `utils/arrivalDeparturePushRunner.js` | T | Builds its arrival / departure events and calls the pass. Behaviour unchanged (its tests stay green). |
-| utils | `utils/breakfastPushRunner.js` | T | Same: events + pass. Its private `hhmm` goes; `localHourMinute` of `utils/localDate.js` serves all three. |
-| plugin sdk | `plugins/sdk/coreModules.json` + `coreModuleHistory.json` + `version.js` | T | Exposes `scheduledPushPass` to plugins (`sdk.coreModule('scheduledPushPass')`) and `localDate` (`localIsoDate`, `localHourMinute` — a plugin may not import the core's utils directly), SDK MINOR bump 2.76.0. |
-| plugin | `plugins/hourly-resources/sessionList.js` | N | Pure: the single session list of rule 2 — stay sessions (today's `planningCardsModel` query, moved here) + outside-stay bookings → `{ source: 'stay'\|'outside', sourceId, resourceId, resourceName, date, start, end, ignitionDone, client, place, reservationId?, bookingId? }`. |
-| plugin | `plugins/hourly-resources/ignition.js` | N | Pure: `ignitionMoment` + `stillHot` moved out of `planningCardsModel` (no behaviour change) + `ignitionPushAt(session, resource, reminderTime)` (rule 5). |
-| plugin | `plugins/hourly-resources/planningCardsModel.js` | T | Reads `sessionList` + `ignition` instead of its own queries; same cards as before (outside-stay ones included), same toggles. |
-| plugin | `plugins/hourly-resources/pushLogModel.js` | N | `hourly_resource_push_log`: `has` / `record` / `prune` of the once-per-session-and-kind guard. |
-| plugin | `plugins/hourly-resources/sessionPushRunner.js` | N | Due ignition + start events of today (rules 3-13) handed to `scheduledPushPass`; stamps in `hourly_resource_push_log`; `createSessionPushJob` holds the first-run and in-progress flags. |
-| plugin | `plugins/hourly-resources/index.js` | T | `ctx.pushChannel` ×2; `ctx.jobs.every({ name: 'resource-session-push', intervalMs: 60 000 })` running `createSessionPushJob`, whose first pass is flagged `firstRun` and which skips an overlapping pass, as the core runners do. The log table joins `ctx.data.tables`. |
-| plugin | `plugins/hourly-resources/settings.js` | T | `ignitionReminderTime` + validator (rule 15). |
-| plugin | `plugins/hourly-resources/migrations.js` | T | `hourly_resource_push_log_v24` (the outside-stay tick column `ignitionDoneAt` exists since v15). |
-| plugin | `plugins/hourly-resources/manifest.json` | T | Version bump (Y), French changelog + « Demande le SDK … », `sdk` range raised. |
+| utils | `server/src/utils/scheduledPushPass.js` | N | The generic pass extracted from `arrivalDeparturePushRunner`: for each due event `{ pref, payload, stamp }` send through `pushService.sendToPref` unless `firstRun`, then `stamp()`; one bad event never aborts the pass; returns `{ sent, stamped }`. |
+| utils | `server/src/utils/arrivalDeparturePushRunner.js` | T | Builds its arrival / departure events and calls the pass. Behaviour unchanged (its tests stay green). |
+| utils | `server/src/utils/breakfastPushRunner.js` | T | Same: events + pass. Its private `hhmm` goes; `localHourMinute` of `server/src/utils/localDate.js` serves all three. |
+| plugin sdk | `server/src/plugins/sdk/coreModules.json` + `server/src/plugins/sdk/coreModuleHistory.json` + `server/src/plugins/sdk/version.js` | T | Exposes `scheduledPushPass` to plugins (`sdk.coreModule('scheduledPushPass')`) and `localDate` (`localIsoDate`, `localHourMinute` — a plugin may not import the core's utils directly), SDK MINOR bump 2.76.0. |
+| plugin | `server/src/plugins/hourly-resources/sessionList.js` | N | Pure: the single session list of rule 2 — stay sessions (today's `planningCardsModel` query, moved here) + outside-stay bookings → `{ source: 'stay'\|'outside', sourceId, resourceId, resourceName, date, start, end, ignitionDone, client, place, reservationId?, bookingId? }`. |
+| plugin | `server/src/plugins/hourly-resources/ignition.js` | N | Pure: `ignitionMoment` + `stillHot` moved out of `planningCardsModel` (no behaviour change) + `ignitionPushAt(session, resource, reminderTime)` (rule 5). |
+| plugin | `server/src/plugins/hourly-resources/planningCardsModel.js` | T | Reads `sessionList` + `ignition` instead of its own queries; same cards as before (outside-stay ones included), same toggles. |
+| plugin | `server/src/plugins/hourly-resources/pushLogModel.js` | N | `hourly_resource_push_log`: `has` / `record` / `prune` of the once-per-session-and-kind guard. |
+| plugin | `server/src/plugins/hourly-resources/sessionPushRunner.js` | N | Due ignition + start events of today (rules 3-13) handed to `scheduledPushPass`; stamps in `hourly_resource_push_log`; `createSessionPushJob` holds the first-run and in-progress flags. |
+| plugin | `server/src/plugins/hourly-resources/index.js` | T | `ctx.pushChannel` ×2; `ctx.jobs.every({ name: 'resource-session-push', intervalMs: 60 000 })` running `createSessionPushJob`, whose first pass is flagged `firstRun` and which skips an overlapping pass, as the core runners do. The log table joins `ctx.data.tables`. |
+| plugin | `server/src/plugins/hourly-resources/settings.js` | T | `ignitionReminderTime` + validator (rule 15). |
+| plugin | `server/src/plugins/hourly-resources/migrations.js` | T | `hourly_resource_push_log_v24` (the outside-stay tick column `ignitionDoneAt` exists since v15). |
+| plugin | `server/src/plugins/hourly-resources/manifest.json` | T | Version bump (Y), French changelog + « Demande le SDK … », `sdk` range raised. |
 
 Why a log table and not a stamp column like `reservations.arrivalNotifiedAt`: a stay's sessions live in a
 JSON column the SAS rewrites; stamping it from a per-minute job would race those writes. One table keyed by
@@ -163,11 +163,11 @@ session identity serves both sources and makes a moved session a new key (rule 1
 
 | Layer | File | New / Touched | Responsibility |
 |---|---|---|---|
-| utils | `utils/sasDeepLink.js` | T | `readSasDeepLink` generalised to any page (mode + id param name), so the outside fiche reads `?sas=arrival` with the same helper. |
-| hooks | `hooks/useSasDeepLink.js` | N | The read → open → clear-params effect now inline in `PlanningPage`, extracted and used by `PlanningPage` and `OutsideBookingPage`. |
-| plugin sdk | `plugins/sdk/index.js` | T | Exports `useSasDeepLink` to plugins (client SDK 2.76.0, with the server SDK's `scheduledPushPass`). |
-| plugin page | `plugins/hourly-resources/OutsideBookingPage.jsx` | T | Opens `ResourceArrivalDialog` from `?sas=arrival` through the hook (rule 8). |
-| plugin settings | `plugins/hourly-resources/SettingsSection.jsx` | T | One `HH:MM` field (`TimeField`, rule 15) beside the VAT rate, saved through the same bar; refusal under the field. |
+| utils | `client/src/utils/sasDeepLink.js` | T | `readSasDeepLink` generalised to any page (mode + id param name), so the outside fiche reads `?sas=arrival` with the same helper. |
+| hooks | `client/src/hooks/useSasDeepLink.js` | N | The read → open → clear-params effect now inline in `PlanningPage`, extracted and used by `PlanningPage` and `OutsideBookingPage`. |
+| plugin sdk | `client/src/plugins/sdk/index.js` | T | Exports `useSasDeepLink` to plugins (client SDK 2.76.0, with the server SDK's `scheduledPushPass`). |
+| plugin page | `client/src/plugins/hourly-resources/OutsideBookingPage.jsx` | T | Opens `ResourceArrivalDialog` from `?sas=arrival` through the hook (rule 8). |
+| plugin settings | `client/src/plugins/hourly-resources/SettingsSection.jsx` | T | One `HH:MM` field (`TimeField`, rule 15) beside the VAT rate, saved through the same bar; refusal under the field. |
 | — | push settings card, planning ignition card | — | Unchanged: plugin channels are already listed; the card component already renders ignition cards. |
 
 ### 4.3 API contract

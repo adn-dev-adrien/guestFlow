@@ -113,17 +113,17 @@ reservation editor.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `routes/` | `devis.js` | — | `POST /:id/convert-to-reservation` unchanged — already creates the reservation, marks the devis converted, returns `reservationId`. |
+| `server/src/routes/` | `server/src/routes/devis.js` | — | `POST /:id/convert-to-reservation` unchanged — already creates the reservation, marks the devis converted, returns `reservationId`. |
 
-No server change at the time of this spec. No new dependency. *Since 2026-10-28:* `models/devisModel.js` `convertToReservation` judges the dates (rule 9). *Since 2026-11-05:* it judges the stock through `models/reservationsModel.js` `heldStockRefusal` (rule 10).
+No server change at the time of this spec. No new dependency. *Since 2026-10-28:* `server/src/models/devisModel.js` `convertToReservation` judges the dates (rule 9). *Since 2026-11-05:* it judges the stock through `server/src/models/reservationsModel.js` `heldStockRefusal` (rule 10).
 
 ### 4.2 Client side (`client/src/`)
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `pages/` | `ReservationPage.jsx` | T | Remove the "Passer en réservation" action + its icon import; add `handleDevisStatusChange` (confirm → save → convert → navigate with `?from=/calendar`); wire the status `Select` to it; make `refreshToCurrentPricing` work in devis mode. **Rework the unsaved-changes baseline effect** (rule 8): for an existing record, set `initialSnapshot` only after the first `pricingQuote` has applied. |
-| `components/reservation/` | `FinanceSection.jsx` | T | Show "Actualiser tarifs" when `isDevisMode || reservationId`. |
-| `utils/` | `navigation.js` | — | Reused (`getFromParam`, `navigateBackWithFrom`). |
+| `client/src/pages/` | `client/src/pages/ReservationPage.jsx` | T | Remove the "Passer en réservation" action + its icon import; add `handleDevisStatusChange` (confirm → save → convert → navigate with `?from=/calendar`); wire the status `Select` to it; make `refreshToCurrentPricing` work in devis mode. **Rework the unsaved-changes baseline effect** (rule 8): for an existing record, set `initialSnapshot` only after the first `pricingQuote` has applied. |
+| `client/src/components/reservation/` | `client/src/components/reservation/FinanceSection.jsx` | T | Show "Actualiser tarifs" when `isDevisMode || reservationId`. |
+| `client/src/utils/` | `client/src/utils/navigation.js` | — | Reused (`getFromParam`, `navigateBackWithFrom`). |
 
 **Component reuse declaration:**
 

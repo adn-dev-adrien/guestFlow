@@ -132,10 +132,10 @@ rule); the spec keeps its file name so existing links still resolve.
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `routes/` | `routes/dashboard.js` | T | `GET /api/dashboard/new-reservations` → `dashboardController.newReservations` (replaces `/ical-new-today`). |
-| `controllers/` | `controllers/dashboardController.js` | T | Thin handler `newReservations` (renamed from `icalNewReservationsToday`): calls the model, returns `{ alerts }`. |
-| `models/` | `models/reservationsModel.js` | T | `listNewReservations()` (renamed from `listNewIcalReservationsToday`) — the single SQL query + row shaping (joins clients / properties / ical_sources / the originating devis; computes `clientName`, `platformLabel` per rule 9). |
-| `utils/` | `utils/platformNameFormat.js`, `utils/attributionChannel.js` | REUSE | `formatPlatformName` for the iCal platform key, `platformDisplayName` for the channel set on the reservation. |
+| `server/src/routes/` | `server/src/routes/dashboard.js` | T | `GET /api/dashboard/new-reservations` → `dashboardController.newReservations` (replaces `/ical-new-today`). |
+| `server/src/controllers/` | `server/src/controllers/dashboardController.js` | T | Thin handler `newReservations` (renamed from `icalNewReservationsToday`): calls the model, returns `{ alerts }`. |
+| `server/src/models/` | `server/src/models/reservationsModel.js` | T | `listNewReservations()` (renamed from `listNewIcalReservationsToday`) — the single SQL query + row shaping (joins clients / properties / ical_sources / the originating devis; computes `clientName`, `platformLabel` per rule 9). |
+| `server/src/utils/` | `server/src/utils/platformNameFormat.js`, `server/src/utils/attributionChannel.js` | REUSE | `formatPlatformName` for the iCal platform key, `platformDisplayName` for the channel set on the reservation. |
 
 **Query (model):**
 ```sql
@@ -166,23 +166,23 @@ Row shaping: `clientName = "${firstName} ${lastName}".trim() || '#'+reservationI
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| plugin SDK | `plugins/sdk/createContext.js`, `plugins/sdk/registry.js`, `plugins/sdk/version.js` | T | New entry point `ctx.newBookings(list)` — `list({ since })` returns the plugin's bookings made outside any stay since `since` (UTC `YYYY-MM-DD HH:MM:SS`), already shaped as `NewBookingRow` (§4.3). One per plugin. SDK **2.52.0** (MINOR: an added entry point). |
-| `utils/` | `utils/newBookings.js` | C | Reads the contributors of every **live** plugin (`registry.isLive`, as `utils/standaloneSales.js` does), catches and logs a throwing one (rule 15). |
-| `controllers/` | `controllers/dashboardController.js` | T | `newReservations` merges the stays (`reservationsModel.listNewReservations`) and the plugin rows, sorts them (rule 12), returns `{ alerts }`. |
-| `models/` | `models/reservationsModel.js` | T | Each stay row gains `kind: 'stay'`, `key: 'reservation:<id>'`, `to: '/reservations/<id>'`. |
-| plugin | `plugins/hourly-resources/newBookings.js` | C | The query of rule 11 (joins `resources` for the name, `clients` / `clientName` for the client, `resource_session_orders` for `Site`), shaped as `NewBookingRow`. |
-| plugin | `plugins/hourly-resources/index.js`, `manifest.json` | T | Declares `ctx.newBookings`; plugin **1.18.0**, `sdk: ^2.52.0`, French changelog line. |
+| plugin SDK | `server/src/plugins/sdk/createContext.js`, `server/src/plugins/sdk/registry.js`, `server/src/plugins/sdk/version.js` | T | New entry point `ctx.newBookings(list)` — `list({ since })` returns the plugin's bookings made outside any stay since `since` (UTC `YYYY-MM-DD HH:MM:SS`), already shaped as `NewBookingRow` (§4.3). One per plugin. SDK **2.52.0** (MINOR: an added entry point). |
+| `server/src/utils/` | `server/src/utils/newBookings.js` | C | Reads the contributors of every **live** plugin (`registry.isLive`, as `server/src/utils/standaloneSales.js` does), catches and logs a throwing one (rule 15). |
+| `server/src/controllers/` | `server/src/controllers/dashboardController.js` | T | `newReservations` merges the stays (`reservationsModel.listNewReservations`) and the plugin rows, sorts them (rule 12), returns `{ alerts }`. |
+| `server/src/models/` | `server/src/models/reservationsModel.js` | T | Each stay row gains `kind: 'stay'`, `key: 'reservation:<id>'`, `to: '/reservations/<id>'`. |
+| plugin | `server/src/plugins/hourly-resources/newBookings.js` | C | The query of rule 11 (joins `resources` for the name, `clients` / `clientName` for the client, `resource_session_orders` for `Site`), shaped as `NewBookingRow`. |
+| plugin | `server/src/plugins/hourly-resources/index.js`, `server/src/plugins/hourly-resources/manifest.json` | T | Declares `ctx.newBookings`; plugin **1.18.0**, `sdk: ^2.52.0`, French changelog line. |
 
 ### 4.2 Client side (`client/src/`)
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `components/` | `components/NewReservationsAlert.jsx` | T (renamed from `IcalNewReservationsAlert.jsx`) | Self-contained card: fetches `api.getNewReservations()` on mount and every 5 minutes (rule 10), renders an `info` `<Alert>` with one clickable row per reservation, navigates to `/reservations/:id`. Returns `null` when empty. New title and caption (§6). |
-| `pages/` | `pages/Dashboard.jsx` | T | Imports the renamed component, same place in the alert stack. |
-| `services/` | `api.js` | T | `getNewReservations: () => request('/dashboard/new-reservations')` (replaces `getIcalNewReservationsToday`). |
-| comments | `components/UpdateAvailableAlert.jsx`, `components/TariffRecipeRunsAlert.jsx` | T | Their header comments cite the card by name; follow the rename. |
+| `client/src/components/` | `client/src/components/NewReservationsAlert.jsx` | T (renamed from `IcalNewReservationsAlert.jsx`) | Self-contained card: fetches `api.getNewReservations()` on mount and every 5 minutes (rule 10), renders an `info` `<Alert>` with one clickable row per reservation, navigates to `/reservations/:id`. Returns `null` when empty. New title and caption (§6). |
+| `client/src/pages/` | `client/src/pages/Dashboard.jsx` | T | Imports the renamed component, same place in the alert stack. |
+| `services/` | `client/src/api.js` | T | `getNewReservations: () => request('/dashboard/new-reservations')` (replaces `getIcalNewReservationsToday`). |
+| comments | `client/src/components/UpdateAvailableAlert.jsx`, `client/src/plugins/tariff-recipes/TariffRecipeRunsAlert.jsx` | T | Their header comments cite the card by name; follow the rename. |
 
-*(Amendment 2026-12-01.)* `components/NewReservationsAlert.jsx` (T) keys rows by `key`, links each
+*(Amendment 2026-12-01.)* `client/src/components/NewReservationsAlert.jsx` (T) keys rows by `key`, links each
 through `ReservationLinkLine`'s `to` prop (the server's path), and draws the second line of a
 `kind: 'session'` row as « {day} · {start} → {end} · {n} pers. · Source : {platformLabel} » (rule 13).
 No new component.

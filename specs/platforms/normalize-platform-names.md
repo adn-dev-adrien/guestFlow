@@ -177,13 +177,13 @@ Worked examples (from the prod-copy DB and probable future inputs):
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `utils/` | `utils/platformNameFormat.js` | C | NEW — `formatPlatformName(input)` implementing rules 1–7. Pure function. |
-| `models/` | `models/propertyIcalModel.js` | T | Format `platformLabel` before INSERT / UPDATE. |
-| `models/` | `models/reservationsModel.js` | T | Format `platform` before INSERT / UPDATE. |
-| `models/` | `models/platformsModel.js` | T | `upsertByName` formats input. |
-| `database.js` | `database.js` | T | One-shot `platform_names_normalized_v1` migration (rules 11–17). |
-| `tests/` | `tests/platform-name-format.unit.test.js` | C | 12-ish cases on the formatter (every row of the §3.1 table + a few edge cases). |
-| `tests/` | `tests/platforms-model-normalization.unit.test.js` | C | Migration: conflict merge with non-NULL account winning, all 3 tables updated in lockstep, idempotency. |
+| `server/src/utils/` | `server/src/utils/platformNameFormat.js` | C | NEW — `formatPlatformName(input)` implementing rules 1–7. Pure function. |
+| `server/src/models/` | `server/src/models/propertyIcalModel.js` | T | Format `platformLabel` before INSERT / UPDATE. |
+| `server/src/models/` | `server/src/models/reservationsModel.js` | T | Format `platform` before INSERT / UPDATE. |
+| `server/src/models/` | `server/src/models/platformsModel.js` | T | `upsertByName` formats input. |
+| `server/src/database.js` | `server/src/database.js` | T | One-shot `platform_names_normalized_v1` migration (rules 11–17). |
+| `server/src/tests/` | `server/src/tests/platform-name-format.unit.test.js` | C | 12-ish cases on the formatter (every row of the §3.1 table + a few edge cases). |
+| `server/src/tests/` | `server/src/tests/platforms-model-normalization.unit.test.js` | C | Migration: conflict merge with non-NULL account winning, all 3 tables updated in lockstep, idempotency. |
 
 ### 4.2 Client side
 
@@ -222,14 +222,14 @@ branch):**
   input) resolves to the same yellow as the typo-style singular
   `gitedefrance` slug.
 - Replace the 4 direct `PLATFORM_COLORS[…]` lookups in
-  `client/src/components/MiniPlanningStrip.js` with calls to
+  `client/src/components/MiniPlanningStrip.jsx` with calls to
   `getPlatformColor(…)` — the slug normalisation flows through.
 - Normalize keys when merging the API's `customColors` payload in
-  `App.js` (the server slug uses dashes, the client slug strips
+  `client/src/App.jsx` (the server slug uses dashes, the client slug strips
   them — without re-normalising the merged entries would never
   match a client-side lookup).
 
-`PropertyDetail.js`'s `PLATFORM_COLORS[source.platformKey]` lookups
+`client/src/pages/PropertyDetail.jsx`'s `PLATFORM_COLORS[source.platformKey]` lookups
 are unchanged — they read `ical_sources.platformKey`, which is
 already the lowercase slug by construction (the server's
 `normalizePlatformKey` lives at the iCal write site).
@@ -243,21 +243,21 @@ invariant test.** Adrien asked for full coverage on all the
 calendars. The audit found 3 more affected files (the initial fix
 only patched MiniPlanningStrip):
 
-- `SyncedPropertyMiniCalendars.js` + `PropertyCalendarOverview.js`
+- ~~`client/src/components/SyncedPropertyMiniCalendars.js`~~ + ~~`client/src/components/PropertyCalendarOverview.js`~~
   (dashboard + simplified calendar) — direct
   `platformColors[platform]` lookups in their day-cell gradient
   functions. The `platformColors` prop was killed; both now import
   `getPlatformColor` directly, and `CalendarPage` + `Dashboard`
   dropped the now-dead `platformColors={PLATFORM_COLORS}` prop they
   used to pass.
-- `pages/FinancePage.js` — 2
+- `client/src/pages/FinancePage.jsx` — 2
   `<Chip sx={{ bgcolor: PLATFORM_COLORS[r.platform] }}>` on the
   reservation tables. Same regression shape, same fix.
-- `pages/PropertyDetail.js` — 5 lookups against
+- `client/src/pages/PropertyDetail.jsx` — 5 lookups against
   `source.platformKey` (lowercase slug, so chips were correct
   today but the access shape was fragile). Refactored to
   `getPlatformColor` + the new `isKnownPlatformKey(platform)`
-  predicate (added to `constants/platforms.js`).
+  predicate (added to `client/src/constants/platforms.js`).
 
 Two extra refactors land for testability:
 
@@ -273,7 +273,7 @@ cases — pure-function coverage on `getReservationColor` +
 `buildMiniStripDayGradient` + `buildDayGradient` (synced), plus
 the filesystem invariant) walks every `.js` file under
 `client/src/` and fails on any direct `PLATFORM_COLORS[dynamic]`
-READ. Writes (the customColors merge in `App.js`:
+READ. Writes (the customColors merge in `client/src/App.jsx`:
 `PLATFORM_COLORS[key] = color`) are explicitly allowed via a
 negative lookahead because the key is normalised before assignment.
 A future drift back to the regression shape now breaks the suite

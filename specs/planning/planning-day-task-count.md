@@ -66,8 +66,8 @@ None.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `utils/` | `utils/planningDayTasks.js` | C | `countDayTasks({ arrivals, departures, resourceCards })` → `{ done, total, allDone }`. Pure. |
-| `pages/` | `pages/PlanningPage.jsx` | T | The header chip and the green state read the helper instead of counting arrivals inline. |
+| `client/src/utils/` | `client/src/utils/planningDayTasks.js` | C | `countDayTasks({ arrivals, departures, resourceCards })` → `{ done, total, allDone }`. Pure. |
+| `client/src/pages/` | `client/src/pages/PlanningPage.jsx` | T | The header chip and the green state read the helper instead of counting arrivals inline. |
 
 **Component reuse declaration:** no new component; the chip and the header are unchanged apart from the numbers they show.
 

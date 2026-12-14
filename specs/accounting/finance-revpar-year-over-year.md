@@ -242,18 +242,18 @@ server.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `utils/` | `financeComparison.js` | C | Pure: `comparisonWindow` (the range of rules 17-20 + 33, its status, reason, notice, `comparableFrom`), `compare` (percent / points, reasons), `pointsChange` |
-| `models/` | `financeDashboardModel.js` | T | `figures()` reads its range from `comparisonWindow` (unchanged values); `getDashboard` adds `hero.revPar` / `openNights` / `occupiedNights`, `comparison`, `occupancyAll`; the stays read starts early enough for the range (rule 11); per-month occupancy factored into one helper shared by the per-logement and all-logements series |
-| `utils/` | `yearOverYear.js`, `financeOccupancy.js`, `bookingPace.js` | — | Reused as is |
-| `models/` | `financeDashboardModel.js` | T | 2026-11-06: `nightsRevenue` (dashboard rule 53) — per-night figures on the revenue of the nights, read from one `getPaceStays({ withTax: true })` per request that also gives the tracking start; `collected` source `stays` (rule 54) |
-| `models/` | `financeModel.js` | T | 2026-11-06: `getPaceStays({ withTax })` adds `taxInTotal` (`withTouristTaxInTotal`, the stay profile's own reading, dashboard rule 56) when asked; the pace's own read is unchanged |
-| `utils/` | `bookingPace.js` | T | 2026-11-06: `spreadOverNights` / `revenueOfNights`, the one night split (pace month values identical); `comparableFrom` via `snapshotKnownFrom`, notice dates via `formatDateLongFr` |
-| `utils/` | `yearOverYear.js` | T | 2026-11-06: `snapshotKnownFrom` (rule 22) |
-| `utils/` | `dateFr.js` | T | 2026-11-06: `formatDateLongFr` — « 1er janvier 2027 » (rule 23) |
-| `utils/` | `financeComparison.js` | T | 2026-11-06: notices of rules 21-23 |
-| `utils/` | `stayProfile.js` | — | `withoutTouristTax` reused (rule 53 of the dashboard) |
-| `routes/`, `controllers/` | — | — | None: the existing `GET /api/finance/dashboard` carries the new fields |
-| `database.js` | — | — | None |
+| `server/src/utils/` | `server/src/utils/financeComparison.js` | C | Pure: `comparisonWindow` (the range of rules 17-20 + 33, its status, reason, notice, `comparableFrom`), `compare` (percent / points, reasons), `pointsChange` |
+| `server/src/models/` | `server/src/models/financeDashboardModel.js` | T | `figures()` reads its range from `comparisonWindow` (unchanged values); `getDashboard` adds `hero.revPar` / `openNights` / `occupiedNights`, `comparison`, `occupancyAll`; the stays read starts early enough for the range (rule 11); per-month occupancy factored into one helper shared by the per-logement and all-logements series |
+| `server/src/utils/` | `server/src/utils/yearOverYear.js`, `server/src/utils/financeOccupancy.js`, `server/src/utils/bookingPace.js` | — | Reused as is |
+| `server/src/models/` | `server/src/models/financeDashboardModel.js` | T | 2026-11-06: `nightsRevenue` (dashboard rule 53) — per-night figures on the revenue of the nights, read from one `getPaceStays({ withTax: true })` per request that also gives the tracking start; `collected` source `stays` (rule 54) |
+| `server/src/models/` | `server/src/models/financeModel.js` | T | 2026-11-06: `getPaceStays({ withTax })` adds `taxInTotal` (`withTouristTaxInTotal`, the stay profile's own reading, dashboard rule 56) when asked; the pace's own read is unchanged |
+| `server/src/utils/` | `server/src/utils/bookingPace.js` | T | 2026-11-06: `spreadOverNights` / `revenueOfNights`, the one night split (pace month values identical); `comparableFrom` via `snapshotKnownFrom`, notice dates via `formatDateLongFr` |
+| `server/src/utils/` | `server/src/utils/yearOverYear.js` | T | 2026-11-06: `snapshotKnownFrom` (rule 22) |
+| `server/src/utils/` | `server/src/utils/dateFr.js` | T | 2026-11-06: `formatDateLongFr` — « 1er janvier 2027 » (rule 23) |
+| `server/src/utils/` | `server/src/utils/financeComparison.js` | T | 2026-11-06: notices of rules 21-23 |
+| `server/src/utils/` | `server/src/utils/stayProfile.js` | — | `withoutTouristTax` reused (rule 53 of the dashboard) |
+| `server/src/routes/`, `server/src/controllers/` | — | — | None: the existing `GET /api/finance/dashboard` carries the new fields |
+| `server/src/database.js` | — | — | None |
 
 ### 4.2 Client side (`client/src/`)
 
@@ -262,14 +262,14 @@ The UI round (2026-11-05, rules 15-18) renders the fields with lot 0's report gr
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `pages/` | `FinancePage.jsx` | T | Tiles get `info` + `comparison` (rules 15-16), the hero its pills and definitions, one `NoComparisonNotice` (rule 17), « Taux d'occupation » draws `occupancyAll` as a `TrendChart` and keeps the small multiples only for several logements (rule 18) |
-| `components/` | `FinanceHero.jsx` | T | Optional `comparisons` / `definitions`; each figure may carry its « i » and its pill; « RevPAR · par nuit ouverte » and « nuits ouvertes » when the payload has them |
-| `utils/` | `comparisonPill.js` | C | Presentational: a server metric → the pill's props (last year formatted, change null when not comparable); `rateOneDecimal` |
-| `constants/` | `financeDefinitions.js` | C | The French definitions of the tiles and hero figures, with their source (D-HC8) |
-| `components/` | `FinanceDetailPanel.jsx` | T | 2026-11-06: « Déjà payé » title, RevPAR basis in the « Logements » subtitle |
-| `utils/` | `comparisonPill.js` | T | 2026-11-06: `perNightAmount` (rule 24); round 2: no span in the pill (rule 27) |
-| `components/` | `MonthlyRevenueChart.jsx` | T | 2026-11-06 round 2: legend « Payé ou passé » (rule 30) |
-| `api.js` | — | — | None: `getFinanceDashboard` already returns the whole payload |
+| `client/src/pages/` | `client/src/pages/FinancePage.jsx` | T | Tiles get `info` + `comparison` (rules 15-16), the hero its pills and definitions, one `NoComparisonNotice` (rule 17), « Taux d'occupation » draws `occupancyAll` as a `TrendChart` and keeps the small multiples only for several logements (rule 18) |
+| `client/src/components/` | `client/src/components/FinanceHero.jsx` | T | Optional `comparisons` / `definitions`; each figure may carry its « i » and its pill; « RevPAR · par nuit ouverte » and « nuits ouvertes » when the payload has them |
+| `client/src/utils/` | `client/src/utils/comparisonPill.js` | C | Presentational: a server metric → the pill's props (last year formatted, change null when not comparable); `rateOneDecimal` |
+| `client/src/constants/` | `client/src/constants/financeDefinitions.js` | C | The French definitions of the tiles and hero figures, with their source (D-HC8) |
+| `client/src/components/` | `client/src/components/FinanceDetailPanel.jsx` | T | 2026-11-06: « Déjà payé » title, RevPAR basis in the « Logements » subtitle |
+| `client/src/utils/` | `client/src/utils/comparisonPill.js` | T | 2026-11-06: `perNightAmount` (rule 24); round 2: no span in the pill (rule 27) |
+| `client/src/components/` | `client/src/components/MonthlyRevenueChart.jsx` | T | 2026-11-06 round 2: legend « Payé ou passé » (rule 30) |
+| `client/src/api.js` | — | — | None: `getFinanceDashboard` already returns the whole payload |
 
 **Component reuse declaration:**
 

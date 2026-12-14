@@ -127,18 +127,18 @@ flags follow the checkbox faithfully. A SAS never reverts to "not done".
 
 | Layer | File | C(reate)/T(ouch) | Responsibility |
 |---|---|---|---|
-| database | `database.js` | T | Idempotent migration: `ALTER TABLE reservation_custom_options ADD COLUMN sasArrivalOrigin INTEGER NOT NULL DEFAULT 0` (PRAGMA-guarded). Existing rows default 0 → never touched by the SAS replace pass. |
-| models | `models/reservationsModel.js` | T | `commitArrivalSas`: replace-semantics for the complement (sum+delete tagged rows → recompute `complementAmount` unless paid → insert new tagged rows); faithful caution (set **or** clear flag+date). `commitDepartureSas`: faithful caution (set **or** clear). `getByIdWithDetails`: surface `sasArrivalOrigin` on each custom-option line so the client can pick SAS-origin complement lines. |
-| controllers | `controllers/sasController.js` | (no change) | `getSas` already returns `reservation` (incl. custom options), `breakfast`, `cleaning`, `linenItems`, `repairAmounts`. Commit handlers already forward the needed fields. |
+| database | `server/src/database.js` | T | Idempotent migration: `ALTER TABLE reservation_custom_options ADD COLUMN sasArrivalOrigin INTEGER NOT NULL DEFAULT 0` (PRAGMA-guarded). Existing rows default 0 → never touched by the SAS replace pass. |
+| models | `server/src/models/reservationsModel.js` | T | `commitArrivalSas`: replace-semantics for the complement (sum+delete tagged rows → recompute `complementAmount` unless paid → insert new tagged rows); faithful caution (set **or** clear flag+date). `commitDepartureSas`: faithful caution (set **or** clear). `getByIdWithDetails`: surface `sasArrivalOrigin` on each custom-option line so the client can pick SAS-origin complement lines. |
+| controllers | `server/src/plugins/sas/controller.js` | (no change) | `getSas` already returns `reservation` (incl. custom options), `breakfast`, `cleaning`, `linenItems`, `repairAmounts`. Commit handlers already forward the needed fields. |
 
 ### 4.2 Client side (`client/src/`)
 
 | Layer | File | C/T | Responsibility |
 |---|---|---|---|
-| components | `components/ReservationCard.js` | T | Arrival SAS button: when `arrivalSasDoneAt`, keep green ✓ but drop `disabled`; tooltip → « Revoir / modifier le check-in ». |
-| components | `components/DepartureMiniRow.js` | T | Departure SAS button: when `departureSasDoneAt`, keep green ✓ but drop `disabled`; tooltip → « Revoir / modifier le check-out ». |
-| components | `components/sas/ReservationSasDialog.js` | T | Pre-fill all decisions from `data.reservation` (rule 2); reconstruct the arrival complement (rule 5) + departure end-of-stay from `endOfStayComplementDetail`; show caution steps in edit mode (rule 3); carry preserved unmatched lines into the commit payload. |
-| services | `services/`/`api.js` | (no change) | Reuses `getReservationSas` + `commitArrivalSas` / `commitDepartureSas`. |
+| components | `client/src/components/ReservationCard.jsx` | T | Arrival SAS button: when `arrivalSasDoneAt`, keep green ✓ but drop `disabled`; tooltip → « Revoir / modifier le check-in ». |
+| components | `client/src/components/DepartureMiniRow.jsx` | T | Departure SAS button: when `departureSasDoneAt`, keep green ✓ but drop `disabled`; tooltip → « Revoir / modifier le check-out ». |
+| components | `client/src/plugins/sas/ReservationSasDialog.jsx` | T | Pre-fill all decisions from `data.reservation` (rule 2); reconstruct the arrival complement (rule 5) + departure end-of-stay from `endOfStayComplementDetail`; show caution steps in edit mode (rule 3); carry preserved unmatched lines into the commit payload. |
+| services | `services/`/`client/src/api.js` | (no change) | Reuses `getReservationSas` + `commitArrivalSas` / `commitDepartureSas`. |
 
 No new generic component (this is a behavioral change to existing wizard + two planning cards).
 

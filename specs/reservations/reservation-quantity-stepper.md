@@ -114,10 +114,10 @@ state" exactly.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `components/` | `QuantityField.js` | C | Generic controlled number input: local draft, commit-on-blur/Enter, `−`/`＋` steppers, clamp to `[min,max]`, `allowEmpty`. Forwards MUI `TextField` props. |
-| `components/reservation/` | `ExtrasSection.js` | T | Replace the option « Qté », resource « Qté/Heures », and `BedLinenInputsBlock` lits doubles/simples `TextField`s with `QuantityField`. |
-| `components/reservation/` | `GuestsBedsSection.js` | T | Replace the « Lits bébé » `TextField` with `QuantityField`. |
-| `pages/` | `ReservationPage.js` | — | **Not touched** — the form setters already normalize; commit semantics unchanged. |
+| `client/src/components/` | `client/src/components/QuantityField.jsx` | C | Generic controlled number input: local draft, commit-on-blur/Enter, `−`/`＋` steppers, clamp to `[min,max]`, `allowEmpty`. Forwards MUI `TextField` props. |
+| `client/src/components/reservation/` | `client/src/components/reservation/ExtrasSection.jsx` | T | Replace the option « Qté », resource « Qté/Heures », and `BedLinenInputsBlock` lits doubles/simples `TextField`s with `QuantityField`. |
+| `client/src/components/reservation/` | `client/src/components/reservation/GuestsBedsSection.jsx` | T | Replace the « Lits bébé » `TextField` with `QuantityField`. |
+| `client/src/pages/` | `client/src/pages/ReservationPage.jsx` | — | **Not touched** — the form setters already normalize; commit semantics unchanged. |
 
 **Component reuse declaration (mandatory):**
 

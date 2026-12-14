@@ -149,16 +149,16 @@ website — and the property page stops asking for acompte settings that mean no
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `database.js` | `database.js` | T | Idempotent rename: when `publicDepositEnabled` is present and `depositEnabled` is not, `ALTER TABLE properties RENAME COLUMN publicDepositEnabled TO depositEnabled`; when neither exists, `ADD COLUMN depositEnabled INTEGER NOT NULL DEFAULT 0` (fresh DB path). |
-| `schema.sql` | `schema.sql` | T | Baseline column renamed in the `properties` definition (migrations-baseline convention). |
-| `utils/pricing.js` | `pricing.js` | T | Reads `property.depositEnabled` and applies rules 5–6 — one new branch in each of the two deposit chains, placed after the paid branches. |
-| `utils/publicPaymentMode.js` | `publicPaymentMode.js` | T | Same query, renamed column (rule 7). |
-| `models/devisModel.js` | `devisModel.js` | T | `resolvePaymentSchedule` zeroes the legacy derivation when the property is disabled (rule 8); its narrow `SELECT` gains the column. |
-| `models/propertiesModel.js` | `propertiesModel.js` | T | `create`/`update` read `body.depositEnabled` through the existing `toBit` coercion. |
-| `controllers/` | — | — | (none — the property routes pass the body through) |
-| `routes/` | — | — | (none) |
-| `middleware/` | — | — | (none) |
-| `scheduledTasks.js` | — | — | (none) |
+| `server/src/database.js` | `server/src/database.js` | T | Idempotent rename: when `publicDepositEnabled` is present and `depositEnabled` is not, `ALTER TABLE properties RENAME COLUMN publicDepositEnabled TO depositEnabled`; when neither exists, `ADD COLUMN depositEnabled INTEGER NOT NULL DEFAULT 0` (fresh DB path). |
+| `server/src/schema.sql` | `server/src/schema.sql` | T | Baseline column renamed in the `properties` definition (migrations-baseline convention). |
+| `server/src/utils/pricing.js` | `server/src/utils/pricing.js` | T | Reads `property.depositEnabled` and applies rules 5–6 — one new branch in each of the two deposit chains, placed after the paid branches. |
+| `server/src/utils/publicPaymentMode.js` | `server/src/utils/publicPaymentMode.js` | T | Same query, renamed column (rule 7). |
+| `server/src/models/devisModel.js` | `server/src/models/devisModel.js` | T | `resolvePaymentSchedule` zeroes the legacy derivation when the property is disabled (rule 8); its narrow `SELECT` gains the column. |
+| `server/src/models/propertiesModel.js` | `server/src/models/propertiesModel.js` | T | `create`/`update` read `body.depositEnabled` through the existing `toBit` coercion. |
+| `server/src/controllers/` | — | — | (none — the property routes pass the body through) |
+| `server/src/routes/` | — | — | (none) |
+| `server/src/middleware/` | — | — | (none) |
+| `server/src/scheduledTasks.js` | — | — | (none) |
 
 No new dependency. No route signature changes.
 
@@ -166,12 +166,12 @@ No new dependency. No route signature changes.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `pages/` | `PropertyDetail.jsx` | T | `publicDepositEnabled` → `depositEnabled` in `NEW_DEFAULTS` and the load mapping; the « Acompte & Solde » card split into « Acompte » (switch first, fields revealed when ON) and « Paiement & Caution ». |
-| `components/` | — | — | (none) |
-| `hooks/` | — | — | (none) |
-| `services/` / `api.js` | — | — | (none — the property form is posted as a generic `FormData` built from `form`) |
-| `utils/` | — | — | (none) |
-| `constants/` | — | — | (none) |
+| `client/src/pages/` | `client/src/pages/PropertyDetail.jsx` | T | `publicDepositEnabled` → `depositEnabled` in `NEW_DEFAULTS` and the load mapping; the « Acompte & Solde » card split into « Acompte » (switch first, fields revealed when ON) and « Paiement & Caution ». |
+| `client/src/components/` | — | — | (none) |
+| `client/src/hooks/` | — | — | (none) |
+| `services/` / `client/src/api.js` | — | — | (none — the property form is posted as a generic `FormData` built from `form`) |
+| `client/src/utils/` | — | — | (none) |
+| `client/src/constants/` | — | — | (none) |
 | `styles/` | — | — | (none) |
 
 **Component reuse declaration:**

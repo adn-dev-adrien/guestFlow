@@ -423,6 +423,16 @@ button.gf-cal-day.gf-shake { animation: gf-shake .32s cubic-bezier(.36, .07, .19
 .gf-gv-chip:active { transform: scale(.96); }
 .gf-gv-chip[aria-pressed="true"] { background: var(--gfb-fill); border-color: var(--gfb-fill); color: var(--gfb-on-accent); }
 .gf-gv-chip:focus-visible, .gf-block .gf-gv .gf-btn:focus-visible { outline: 2px solid var(--gfb-fill); outline-offset: 2px; }
+/* « Pour se repérer » cards of the lodging voucher (specs/gift-vouchers/gift-voucher-night-at-the-domain.md rules 5-7): two small columns, also on a phone. */
+.gf-gv-thumbs { display: grid; grid-template-columns: repeat(2, minmax(0, 148px)); gap: .75rem; }
+.gf-gv-thumb { display: flex; flex-direction: column; gap: .35rem; box-sizing: border-box; min-height: 44px; padding: .4rem; border-radius: 10px; border: 1px solid transparent; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; transition: transform .12s ease-out, background-color .15s ease, border-color .15s ease; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.gf-gv-thumb img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 7px; display: block; }
+.gf-gv-thumb-name { font-weight: 600; font-size: .95rem; overflow-wrap: anywhere; }
+.gf-gv-thumb-meta { font-size: .85rem; color: var(--gfb-muted); line-height: 1.3; font-variant-numeric: tabular-nums; }
+.gf-gv-thumb-meta b { color: inherit; font-weight: 600; }
+.gf-gv-thumb:active { transform: scale(.97); }
+.gf-gv-thumb[aria-pressed="true"] { background: #fff; border-color: var(--gfb-fill); }
+.gf-gv-thumb:focus-visible { outline: 2px solid var(--gfb-fill); outline-offset: 2px; }
 .gf-gv .gf-cgv-accept { margin: 0; }
 .gf-gv .gf-cgv-accept input { width: 24px; height: 24px; }
 .gf-gv-alert { padding: .7rem .9rem; border-radius: 8px; background: var(--gfb-error-soft); color: var(--gfb-error); font-size: .95rem; }
@@ -440,10 +450,13 @@ button.gf-cal-day.gf-shake { animation: gf-shake .32s cubic-bezier(.36, .07, .19
 @media (hover: hover) and (pointer: fine) {
   .gf-gv-chip:hover { background: var(--gfb-tint); }
   .gf-gv-chip[aria-pressed="true"]:hover { background: var(--gfb-fill-strong); }
+  .gf-gv-thumb:hover { background: #fff; border-color: var(--gfb-border); }
 }
 @media (prefers-reduced-motion: reduce) {
   .gf-gv-chip { transition: background-color .15s ease; }
   .gf-gv-chip:active { transform: none; }
+  .gf-gv-thumb { transition: background-color .15s ease, border-color .15s ease; }
+  .gf-gv-thumb:active { transform: none; }
 }
 /* « Bon cadeau » link-button of the shortcode, to sit next to « Réserver »: it borrows the site's colour
    and type; the site restyles it through the class. */

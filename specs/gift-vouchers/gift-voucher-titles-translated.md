@@ -85,20 +85,20 @@ other label — by giving plugins a way to declare their own translatable labels
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `plugins/sdk/` | `createContext.js` | T | `ctx.translationSource({ kind, label, collect })`: validates the kind prefix, records it on the plugin's record (rule 1–2). |
-| `plugins/sdk/` | `registry.js` | T | Empty `translationSources: []` on each record. |
-| `plugins/sdk/` | `version.js` | T | SDK 2.57.0 → **2.58.0**. |
-| `utils/` | `translationCollector.js` | T | `collectAll`: after the core sources, asks every registered plugin's sources (rule 3); refuses keys outside the plugin prefix (rule 2); `keep` protects every plugin entry whose plugin did not answer in full (rule 4). `pluginKinds()` for the CSV. |
-| `controllers/` | `translationsController.js` | T | Refreshes with `collectAll`, passes `pluginKinds()` to the CSV. |
-| `database.js` | — | T | The boot pass runs before plugins register: it keeps every non-core entry. |
-| `models/` | `translationsModel.js` | T | `collect(sources, { keep })`: never removes an entry for which `keep(entryKey)` is true (rule 4). |
-| `utils/` | `translationCsv.js` | T | `serialise(entries, languages, pluginKinds)` — « Type » column: core labels, then the plugin labels; plugin kinds sorted after the core kinds (rule 5). |
-| `utils/` | `translationResolver.js` | T | `forLang(lang)` gains `label(entryKey, french)`: the translation or the French, never empty (rule 7). |
-| `plugins/gift-vouchers/` | `index.js` | T | Declares the campaign-title source (rule 6). |
-| `plugins/gift-vouchers/` | `translationKeys.js` | C | `campaignTitleKey(id)`, `KIND`, `KIND_LABEL` — the one place that spells the key, shared by the source and the controller. |
-| `plugins/gift-vouchers/models/` | `campaignsModel.js` | T | `titles()` — `id, title` of the non-one-shot campaigns, for the source. |
-| `plugins/gift-vouchers/controllers/` | `publicOrdersController.js` | T | English answers: campaign titles through `names('en').label(...)` (rule 7). |
-| `plugins/gift-vouchers/` | `manifest.json` | T | Version 1.16.0, `"sdk": "^2.58.0"`, French changelog line + « Demande le SDK 2.58.0 de GuestFlow. ». |
+| `server/src/plugins/sdk/` | `server/src/plugins/sdk/createContext.js` | T | `ctx.translationSource({ kind, label, collect })`: validates the kind prefix, records it on the plugin's record (rule 1–2). |
+| `server/src/plugins/sdk/` | `server/src/plugins/sdk/registry.js` | T | Empty `translationSources: []` on each record. |
+| `server/src/plugins/sdk/` | `server/src/plugins/sdk/version.js` | T | SDK 2.57.0 → **2.58.0**. |
+| `server/src/utils/` | `server/src/utils/translationCollector.js` | T | `collectAll`: after the core sources, asks every registered plugin's sources (rule 3); refuses keys outside the plugin prefix (rule 2); `keep` protects every plugin entry whose plugin did not answer in full (rule 4). `pluginKinds()` for the CSV. |
+| `server/src/controllers/` | `server/src/controllers/translationsController.js` | T | Refreshes with `collectAll`, passes `pluginKinds()` to the CSV. |
+| `server/src/database.js` | — | T | The boot pass runs before plugins register: it keeps every non-core entry. |
+| `server/src/models/` | `server/src/models/translationsModel.js` | T | `collect(sources, { keep })`: never removes an entry for which `keep(entryKey)` is true (rule 4). |
+| `server/src/utils/` | `server/src/utils/translationCsv.js` | T | `serialise(entries, languages, pluginKinds)` — « Type » column: core labels, then the plugin labels; plugin kinds sorted after the core kinds (rule 5). |
+| `server/src/utils/` | `server/src/utils/translationResolver.js` | T | `forLang(lang)` gains `label(entryKey, french)`: the translation or the French, never empty (rule 7). |
+| `server/src/plugins/gift-vouchers/` | `server/src/plugins/gift-vouchers/index.js` | T | Declares the campaign-title source (rule 6). |
+| `server/src/plugins/gift-vouchers/` | `server/src/plugins/gift-vouchers/translationKeys.js` | C | `campaignTitleKey(id)`, `KIND`, `KIND_LABEL` — the one place that spells the key, shared by the source and the controller. |
+| `server/src/plugins/gift-vouchers/models/` | `server/src/plugins/gift-vouchers/models/campaignsModel.js` | T | `titles()` — `id, title` of the non-one-shot campaigns, for the source. |
+| `server/src/plugins/gift-vouchers/controllers/` | `server/src/plugins/gift-vouchers/controllers/publicOrdersController.js` | T | English answers: campaign titles through `names('en').label(...)` (rule 7). |
+| `server/src/plugins/gift-vouchers/` | `server/src/plugins/gift-vouchers/manifest.json` | T | Version 1.16.0, `"sdk": "^2.58.0"`, French changelog line + « Demande le SDK 2.58.0 de GuestFlow. ». |
 
 ### 4.2 Client side (`client/src/`)
 

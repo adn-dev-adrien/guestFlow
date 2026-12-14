@@ -59,7 +59,7 @@ test('rules 17, 21, 66 — the WordPress block picks the session wording for a b
   const blocks = read('includes/class-gf-blocks.php');
   const view = read('blocks/gift-voucher/view.js');
   assert.match(blocks, /'gvIntroSession'\s*=> __\('Valable %d mois à compter du paiement, pour une séance à réserver en ligne\.'/);
-  assert.match(view, /GF\.t\(isResource \? 'gvIntroSession' : 'gvIntro', months\)/);
+  assert.match(view, /GF\.t\(isResource \? 'gvIntroSession' : \(campaign \? 'gvIntroLodging' : 'gvIntro'\), months\)/);
   assert.match(view, /var lines = \(\(b\.linesByPeriod && b\.linesByPeriod\[period\]\) \|\| b\.lines \|\| \[\]\)\.slice\(\)/);
   assert.match(view, /lines: voucherBack\.lines/);
   const po = read('languages/guestflow-booking-en_GB.po');

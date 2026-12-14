@@ -110,33 +110,33 @@ cots still free for the stay, as long as the party includes a baby or a child.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `routes/` | — | — | (none) |
-| `controllers/` | `reservationsController.js` | T | `checkBabyBeds`: drop the `babies + children` cap, refuse cots on a party with no baby and no child (rule 4) |
-| `models/` | `resourcesModel.js` | — | (none — `getBabyBedAvailability` is the bound as is) |
-| `utils/` | `publicCatalogProjection.js` | T | The cot resource carries `stock` (its quantity for that property) — the widget's bound before dates (rule 6) |
-| `plugins/website-booking/` | `publicInputValidation.js` | T | Stops clamping to `babies`; clamps to 0 on a party with no baby and no child |
-| `plugins/website-booking/` | `controllers/publicQuoteController.js` | T | Computes `available` for the property + dates, clamps `babyBeds` to it, returns `babyBeds: { available }` |
-| `plugins/website-booking/` | `controllers/publicBookingRequestController.js` | T | Same clamp before the devis is written |
-| `plugins/website-booking/` | `manifest.json` | T | Version bump + French changelog line |
-| `plugins/domain-privatization/` | `placement.js` | T | `cotBound` = free cots of the pool (passed in) instead of `min(maxBabies, babies + children)`; `cotLimitText` says « N lits bébé libres » |
-| `plugins/domain-privatization/` | `placementView.js` / `privatizationController.js` | T | Pass the pool's free cots to the placement |
-| `plugins/domain-privatization/` | `manifest.json` | T | Version bump + French changelog line |
-| `middleware/` · `scheduledTasks.js` · `database.js` | — | — | (none — no schema change) |
+| `server/src/routes/` | — | — | (none) |
+| `server/src/controllers/` | `server/src/controllers/reservationsController.js` | T | `checkBabyBeds`: drop the `babies + children` cap, refuse cots on a party with no baby and no child (rule 4) |
+| `server/src/models/` | `server/src/models/resourcesModel.js` | — | (none — `getBabyBedAvailability` is the bound as is) |
+| `server/src/utils/` | `server/src/utils/publicCatalogProjection.js` | T | The cot resource carries `stock` (its quantity for that property) — the widget's bound before dates (rule 6) |
+| `server/src/plugins/website-booking/` | `server/src/plugins/website-booking/publicInputValidation.js` | T | Stops clamping to `babies`; clamps to 0 on a party with no baby and no child |
+| `server/src/plugins/website-booking/` | `server/src/plugins/website-booking/controllers/publicQuoteController.js` | T | Computes `available` for the property + dates, clamps `babyBeds` to it, returns `babyBeds: { available }` |
+| `server/src/plugins/website-booking/` | `server/src/plugins/website-booking/controllers/publicBookingRequestController.js` | T | Same clamp before the devis is written |
+| `server/src/plugins/website-booking/` | `server/src/plugins/website-booking/manifest.json` | T | Version bump + French changelog line |
+| `server/src/plugins/domain-privatization/` | `server/src/plugins/domain-privatization/placement.js` | T | `cotBound` = free cots of the pool (passed in) instead of `min(maxBabies, babies + children)`; `cotLimitText` says « N lits bébé libres » |
+| `server/src/plugins/domain-privatization/` | `server/src/plugins/domain-privatization/placementView.js` / `server/src/plugins/domain-privatization/privatizationController.js` | T | Pass the pool's free cots to the placement |
+| `server/src/plugins/domain-privatization/` | `server/src/plugins/domain-privatization/manifest.json` | T | Version bump + French changelog line |
+| `server/src/middleware/` · `server/src/scheduledTasks.js` · `server/src/database.js` | — | — | (none — no schema change) |
 
 ### 4.2 Client side (`client/src/`)
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `pages/` | `ReservationPage.jsx` | T | `maxBabyBedsByRule` = free cots (no party term); the clamp effect puts the count to 0 when `babies + children` drops to 0 |
-| `components/` | `reservation/GuestsBedsSection.jsx` | T | Gate the counter on `babies + children > 0` |
-| `plugins/domain-privatization/` | `CompositionCard.jsx` | — | (none — renders the bound and note the server sends) |
+| `client/src/pages/` | `client/src/pages/ReservationPage.jsx` | T | `maxBabyBedsByRule` = free cots (no party term); the clamp effect puts the count to 0 when `babies + children` drops to 0 |
+| `client/src/components/` | `client/src/components/reservation/GuestsBedsSection.jsx` | T | Gate the counter on `babies + children > 0` |
+| `client/src/plugins/domain-privatization/` | `client/src/plugins/domain-privatization/CompositionCard.jsx` | — | (none — renders the bound and note the server sends) |
 
 ### 4.3 WordPress plugin (`integrations/wordpress/guestflow-booking/`)
 
 | File | T/C | Responsibility |
 |---|---|---|
-| `blocks/booking/view.js` | T | Stepper shown when `babies + children > 0`; bound = last quote's `babyBeds.available`, else the cot's `stock`; reset to 0 when the party empties; lowered when a quote answers below the current count |
-| `guestflow-booking.php` · `readme.txt` | T | Version 1.34.0 + French changelog |
+| `integrations/wordpress/guestflow-booking/blocks/booking/view.js` | T | Stepper shown when `babies + children > 0`; bound = last quote's `babyBeds.available`, else the cot's `stock`; reset to 0 when the party empties; lowered when a quote answers below the current count |
+| `integrations/wordpress/guestflow-booking/guestflow-booking.php` · `integrations/wordpress/guestflow-booking/readme.txt` | T | Version 1.34.0 + French changelog |
 
 **Component reuse:** consumes `QuantityField` (fiche) and the widget's existing `stepper`. Creates nothing.
 

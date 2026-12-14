@@ -85,26 +85,26 @@ The operator sees when each devis was created, and opens a website request strai
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `utils/` | `parisDateTime.js` | T | Gains `parisLocalIso(utcTimestamp)` (local `YYYY-MM-DDTHH:MM`, Europe/Paris) beside the existing `parisDateTimeLabel`; both share one `toInstant` normalisation. |
-| `models/` | `devisModel.js` | T | `list` rows carry `createdAtParis` (rule 3), through `parisLocalIso`. |
-| `plugins/sdk/` | `version.js` | T | SDK 2.39.0: the plugin client reaches `displayDateShort`, `relativeFromNow` and `devisPath`. |
-| `plugins/website-booking/` | `manifest.json` | T | 1.10.0, `sdk ^2.39.0`, changelog lines. |
-| `models/` | `reservationsModel.js` | — | `listPendingPublicDevis` already returns `id`, `devisNumber`, `clientName`, `propertyName`, `startDate`, `endDate`, `createdAt`; unchanged unless a field is missing. |
-| `tests/` | `devis-created-date-and-home-rows.unit.test.js` | C | Rule 3 (Paris day across midnight UTC, DST), rule 4. |
+| `server/src/utils/` | `server/src/utils/parisDateTime.js` | T | Gains `parisLocalIso(utcTimestamp)` (local `YYYY-MM-DDTHH:MM`, Europe/Paris) beside the existing `parisDateTimeLabel`; both share one `toInstant` normalisation. |
+| `server/src/models/` | `server/src/models/devisModel.js` | T | `list` rows carry `createdAtParis` (rule 3), through `parisLocalIso`. |
+| `server/src/plugins/sdk/` | `server/src/plugins/sdk/version.js` | T | SDK 2.39.0: the plugin client reaches `displayDateShort`, `relativeFromNow` and `devisPath`. |
+| `server/src/plugins/website-booking/` | `server/src/plugins/website-booking/manifest.json` | T | 1.10.0, `sdk ^2.39.0`, changelog lines. |
+| `server/src/models/` | `server/src/models/reservationsModel.js` | — | `listPendingPublicDevis` already returns `id`, `devisNumber`, `clientName`, `propertyName`, `startDate`, `endDate`, `createdAt`; unchanged unless a field is missing. |
+| `server/src/tests/` | `server/src/tests/devis-created-date-and-home-rows.unit.test.js` | C | Rule 3 (Paris day across midnight UTC, DST), rule 4. |
 
 ### 4.2 Client side (`client/src/`)
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `pages/` | `DevisPage.jsx` | T | « Créé le » column on two lines + card line (rules 1–2, 4), wrapping client / lodging / badge cells; reads `?origin=` (plugin on only) to pre-select the Origine filter and writes it back (rule 8). |
-| `plugins/website-booking/` | `DevisPublicRequestAlert.jsx` | T | Fetches the pending list, one `ReservationLinkLine` row per request (rules 5–7, 9), « Voir les devis » → `/devis?origin=public`. |
-| `components/` | `DataPageScaffold.jsx` | T | Forwards `cardsWhenOverflow` to `ResponsiveTable` (the Devis table is wider with the new column). |
-| `components/` | `ReservationLinkLine.jsx` | T | Optional `to` / `ariaLabel` props so a line can open a devis, not only a reservation fiche (generic). |
-| `utils/` | `formatters.js` | T | `displayLocalDate` / `displayLocalTime` (split the server's local ISO, rule 3); `relativeFromNow` extracted from the three alert cards that copy it (`NewReservationsAlert`, `IcalCancellationAlert`, `IcalDateDriftAlert`), now shared. |
-| `utils/` | `devisPath.js` | C | `devisPath(devis)` shared by `DevisPage` and the alert (was `editPathOf` inside `DevisPage`); exported by the client SDK. |
-| `plugins/sdk/` | `index.js` | T | Exports `displayDateShort`, `relativeFromNow`, `devisPath`. |
-| `api.js` | — | T | `getPublicDevisPending` (the endpoint already existed, no client function did). |
-| tests | `plugins/website-booking/__tests__/DevisPublicRequestAlert.rows.test.jsx`, `pages/__tests__/DevisPage.created-date.test.jsx`, `utils/__tests__/formatters.relative-from-now.test.js` | C | Rows, click target, empty, filter pre-selection; column and card line; the shared formatter. |
+| `client/src/pages/` | `client/src/pages/DevisPage.jsx` | T | « Créé le » column on two lines + card line (rules 1–2, 4), wrapping client / lodging / badge cells; reads `?origin=` (plugin on only) to pre-select the Origine filter and writes it back (rule 8). |
+| `client/src/plugins/website-booking/` | `client/src/plugins/website-booking/DevisPublicRequestAlert.jsx` | T | Fetches the pending list, one `ReservationLinkLine` row per request (rules 5–7, 9), « Voir les devis » → `/devis?origin=public`. |
+| `client/src/components/` | `client/src/components/DataPageScaffold.jsx` | T | Forwards `cardsWhenOverflow` to `ResponsiveTable` (the Devis table is wider with the new column). |
+| `client/src/components/` | `client/src/components/ReservationLinkLine.jsx` | T | Optional `to` / `ariaLabel` props so a line can open a devis, not only a reservation fiche (generic). |
+| `client/src/utils/` | `client/src/utils/formatters.js` | T | `displayLocalDate` / `displayLocalTime` (split the server's local ISO, rule 3); `relativeFromNow` extracted from the three alert cards that copy it (`NewReservationsAlert`, `IcalCancellationAlert`, `IcalDateDriftAlert`), now shared. |
+| `client/src/utils/` | `client/src/utils/devisPath.js` | C | `devisPath(devis)` shared by `DevisPage` and the alert (was `editPathOf` inside `DevisPage`); exported by the client SDK. |
+| `client/src/plugins/sdk/` | `client/src/plugins/sdk/index.js` | T | Exports `displayDateShort`, `relativeFromNow`, `devisPath`. |
+| `client/src/api.js` | — | T | `getPublicDevisPending` (the endpoint already existed, no client function did). |
+| tests | `client/src/plugins/website-booking/__tests__/DevisPublicRequestAlert.rows.test.jsx`, `client/src/pages/__tests__/DevisPage.created-date.test.jsx`, `client/src/utils/__tests__/formatters.relative-from-now.test.js` | C | Rows, click target, empty, filter pre-selection; column and card line; the shared formatter. |
 
 **Component reuse:** consumes `AttentionCard`, `ReservationLinkLine`, `DataPageScaffold`; no new
 component — `ReservationLinkLine` is widened (generic props), `relativeFromNow` de-duplicated.

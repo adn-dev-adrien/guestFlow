@@ -118,20 +118,20 @@ operator chooses: keep the manual price, keep the same gap to the new tariff, or
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `utils/` | `manualPriceReview.js` | C | Pure: `buildManualPriceReview({ reference, placement, customPrice, quote, evaluate })` → review or `null`. Trigger rules 1-3, gap, choices with their prices and totals (via `evaluate(customPrice)`), season grouping of both breakdowns, rule 10. |
-| `controllers/` | `reservationsController.js` | T | Live quote: reads `customPriceReference`, prices the reference placement (with the stored snapshot when it is the stored placement), attaches `quote.manualPriceReview`; totals per choice via the existing `evaluate(customPrice)` pattern and `stayGross`. Started-stay and platform exclusions use the existing helpers (`hasStayStarted`, `isPlatform`). |
-| `routes/` | — | — | (none — same quote endpoint) |
-| `models/` | — | — | (none — `getPricingSnapshot` already exposes the stored breakdown) |
-| `middleware/`, `database.js`, `scheduledTasks.js` | — | — | (none) |
+| `server/src/utils/` | `server/src/utils/manualPriceReview.js` | C | Pure: `buildManualPriceReview({ reference, placement, customPrice, quote, evaluate })` → review or `null`. Trigger rules 1-3, gap, choices with their prices and totals (via `evaluate(customPrice)`), season grouping of both breakdowns, rule 10. |
+| `server/src/controllers/` | `server/src/controllers/reservationsController.js` | T | Live quote: reads `customPriceReference`, prices the reference placement (with the stored snapshot when it is the stored placement), attaches `quote.manualPriceReview`; totals per choice via the existing `evaluate(customPrice)` pattern and `stayGross`. Started-stay and platform exclusions use the existing helpers (`hasStayStarted`, `isPlatform`). |
+| `server/src/routes/` | — | — | (none — same quote endpoint) |
+| `server/src/models/` | — | — | (none — `getPricingSnapshot` already exposes the stored breakdown) |
+| `server/src/middleware/`, `server/src/database.js`, `server/src/scheduledTasks.js` | — | — | (none) |
 
 ### 4.2 Client side (`client/src/`)
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `pages/` | `ReservationPage.jsx` | T | Holds the reference (rule 4) and the previous placement; sends `customPriceReference` with the quote; opens the dialog when `manualPriceReview` comes back; applies the choice or restores the placement. |
-| `components/` | `ChoiceDialog.jsx` | C | **Generic**: a modal « pick one of N » with an intro slot, radio cards (label, figure, caption, disabled reason) and confirm / cancel. Built on `FormDialog`. |
-| `components/reservation/` | `ManualPriceReviewContent.jsx` | C | **Specific**: renders the review's explanation (tariff change, nights, season groups, current gap). |
-| `utils/` | `applyQuoteToForm.js` | — | (unchanged: it keeps preserving `customPrice`; the review decides what that value is) |
+| `client/src/pages/` | `client/src/pages/ReservationPage.jsx` | T | Holds the reference (rule 4) and the previous placement; sends `customPriceReference` with the quote; opens the dialog when `manualPriceReview` comes back; applies the choice or restores the placement. |
+| `client/src/components/` | `client/src/components/ChoiceDialog.jsx` | C | **Generic**: a modal « pick one of N » with an intro slot, radio cards (label, figure, caption, disabled reason) and confirm / cancel. Built on `FormDialog`. |
+| `client/src/components/reservation/` | `client/src/components/reservation/ManualPriceReviewContent.jsx` | C | **Specific**: renders the review's explanation (tariff change, nights, season groups, current gap). |
+| `client/src/utils/` | `client/src/utils/applyQuoteToForm.js` | — | (unchanged: it keeps preserving `customPrice`; the review decides what that value is) |
 
 **Component reuse declaration:**
 

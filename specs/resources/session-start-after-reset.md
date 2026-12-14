@@ -114,19 +114,19 @@ session starts — at the same price the booking will carry once stored. The ope
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| plugin | `plugins/hourly-resources/availability.js` | T | `candidateStarts` takes the session length and adds the before start of each use next to the after start (rules 1-3); `buildDays` takes an optional `sessionMinutes` (default the resource's minimum) used for the candidates and the classification; the slot flag `afterReset` becomes `chained`. `validateBlock` accepts a block whose end + reset is a use's start (rule 7), also a use given as `neighbours` (another block of the same request, not counted against capacity) and takes `heldStart` (boolean): the caller vouches the block is the buyer's own hold, so the chained-or-grid test is skipped (rule 8). |
-| plugin | `plugins/hourly-resources/outsideOffer.js` | T | `freeSlots` passes `minutes` to `buildDays` as `sessionMinutes` and drops the chained-start filter; a chained start that cannot be booked for that length is dropped, never returned `taken` (rule 4); `chained` is not in the payload (rule 10). `blockRefusal` and `quote` treat a block as the buyer's own hold only when `holdRef`'s live hold is on the same resource with the same date, start and end (`isOwnHold`, rule 8). |
-| plugin | `plugins/hourly-resources/sessionQuote.js` | T | `quoteSession` prices a placed off-grid start with `anyStart: true` — same slicing as `bookingPricing` — instead of refusing `SESSION_OFF_GRID`; `unsoldSliceOf` judges it with `anyStart: true` too (rules 6-7). |
-| plugin | `plugins/sdk/createContext.js` | T | Comment of `resourceBookingOffer().freeSlots`: starts are the grid plus reset-ends. |
-| plugin | `plugins/hourly-resources/publicSessionService.js` | T | `compose` takes the order's `holdRef` and passes it to `quote` as `excludeHoldRef`; `paid` hands it in while the order is still held, so the payment's re-pricing recognises the visitor's own hold (rule 8). |
-| plugin | `plugins/hourly-resources/scheduler.js`, `schedulingModel.js` | T | `validateSessions` (stay sessions) and `validateBlocks` (SAS) pass the request's other blocks as `neighbours`: a before start chained to a later block of the same request is legitimate whatever the order they are judged in (rule 7). |
-| — | `gift-vouchers/useService.js`, `guest-app/controllers/shopController.js` | — | No change: they consume `freeSlots` and `quote` (the voucher payment already passes its hold). Covered by their suites. |
-| `database.js` / migrations | — | — | None. |
+| plugin | `server/src/plugins/hourly-resources/availability.js` | T | `candidateStarts` takes the session length and adds the before start of each use next to the after start (rules 1-3); `buildDays` takes an optional `sessionMinutes` (default the resource's minimum) used for the candidates and the classification; the slot flag `afterReset` becomes `chained`. `validateBlock` accepts a block whose end + reset is a use's start (rule 7), also a use given as `neighbours` (another block of the same request, not counted against capacity) and takes `heldStart` (boolean): the caller vouches the block is the buyer's own hold, so the chained-or-grid test is skipped (rule 8). |
+| plugin | `server/src/plugins/hourly-resources/outsideOffer.js` | T | `freeSlots` passes `minutes` to `buildDays` as `sessionMinutes` and drops the chained-start filter; a chained start that cannot be booked for that length is dropped, never returned `taken` (rule 4); `chained` is not in the payload (rule 10). `blockRefusal` and `quote` treat a block as the buyer's own hold only when `holdRef`'s live hold is on the same resource with the same date, start and end (`isOwnHold`, rule 8). |
+| plugin | `server/src/plugins/hourly-resources/sessionQuote.js` | T | `quoteSession` prices a placed off-grid start with `anyStart: true` — same slicing as `bookingPricing` — instead of refusing `SESSION_OFF_GRID`; `unsoldSliceOf` judges it with `anyStart: true` too (rules 6-7). |
+| plugin | `server/src/plugins/sdk/createContext.js` | T | Comment of `resourceBookingOffer().freeSlots`: starts are the grid plus reset-ends. |
+| plugin | `server/src/plugins/hourly-resources/publicSessionService.js` | T | `compose` takes the order's `holdRef` and passes it to `quote` as `excludeHoldRef`; `paid` hands it in while the order is still held, so the payment's re-pricing recognises the visitor's own hold (rule 8). |
+| plugin | `server/src/plugins/hourly-resources/scheduler.js`, `server/src/plugins/hourly-resources/schedulingModel.js` | T | `validateSessions` (stay sessions) and `validateBlocks` (SAS) pass the request's other blocks as `neighbours`: a before start chained to a later block of the same request is legitimate whatever the order they are judged in (rule 7). |
+| — | `server/src/plugins/gift-vouchers/useService.js`, `server/src/plugins/guest-app/controllers/shopController.js` | — | No change: they consume `freeSlots` and `quote` (the voucher payment already passes its hold). Covered by their suites. |
+| `server/src/database.js` / migrations | — | — | None. |
 
 ### 4.2 Client side
 
 `client/src/components/SlotPickerGrid.jsx` (T): reads `slot.chained` instead of `slot.afterReset` for its
-« enchaîne » label (rule 10). Nothing else. The WordPress block (`blocks/session-booking/view.js`), « Mon bain » and the guest app shop
+« enchaîne » label (rule 10). Nothing else. The WordPress block (`integrations/wordpress/guestflow-booking/blocks/session-booking/view.js`), « Mon bain » and the guest app shop
 render `start – end` as the server sends it; the time order is the server's. No plugin version bump.
 
 **Component reuse declaration:** nothing consumed or created.

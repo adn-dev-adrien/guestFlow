@@ -166,7 +166,7 @@ _Demo mode (`guest-app-demo-mode.md` rules 21-23, 2026-12-08)_: a demo stay in t
 ## 4. Architecture
 
 > **Fat backend, thin frontend.** Pilotability, states, labels, the setpoint's formatting and the curve's scaling are
-> computed in `homeView.js`. The room page renders `points` (0-1), `setpointY` (0-1), the `ticks` and the `readings`
+> computed in `server/src/plugins/guest-app/homeView.js`. The room page renders `points` (0-1), `setpointY` (0-1), the `ticks` and the `readings`
 > as given — which marks, which step, every label and every hour are the server's (rules 19, 21); the 1 s debounce
 > and the field's refusal text are UX only — the server refuses the same values (rule 8).
 
@@ -174,19 +174,19 @@ _Demo mode (`guest-app-demo-mode.md` rules 21-23, 2026-12-08)_: a demo stay in t
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| utils | `plugins/gate-access/homePayloads.js` | T | Catalogue entries accept `guestHeatable` (a « Thermostat voyageur », Sowel type `sensor`); series bucket values may be negative when the category is `temperature`; command results unchanged. |
-| models | `plugins/gate-access/homeModel.js` | T | Commands carry `kind` (`light` \| `heating`) and `payloadJson`; 2 s dedupe per `(stay, equipment, payload)`; `GET /commands` returns `kind` and `payload`. |
-| controllers | `plugins/gate-access/homeController.js` | T | `homeData.queueCommand({ kind, … })`. |
-| database | `plugins/gate-access/index.js` | T | Migration `home_commands_kind_v1`: `kind TEXT NOT NULL DEFAULT 'light'`, `payloadJson TEXT` (existing rows stay lights). |
-| plugin | `plugins/gate-access/manifest.json` | T | Version bump, changelog line, `sdk` requirement if the extension point's shape changes. |
-| utils | `plugins/guest-app/homeHeating.js` | C | Pure: per room, from catalogue + readings + series + stay → `{ pilotable, on, setpoint, state, stateLabel, curve }` (rules 1-3, 15-17, 19); lodging-wide opening. 2026-12-08: the curve gains `readings`, `ticks` and `setpointLabel` (rules 19, 21). |
-| utils | `plugins/guest-app/homeView.js` | T | Rooms gain `heating` (from `homeHeating`); pilotable rooms first. |
-| utils | `plugins/guest-app/homeRoles.js` | T | Roles of a « Thermostat voyageur » (`guestHeatable`) (`mode`, `setpoint`, `heating`, `preheated`, `cut`, `ownerMode`); the selection adds them and the room sensor's 10-hour `temperature` series. |
-| utils | `plugins/guest-app/homeBlocksValidation.js` | T | Rule 13. |
-| controllers | `plugins/guest-app/controllers/homeController.js` | T | `POST /home/heating/:roomId`: pilotable check, rule 8 validation, queue, `202`. |
-| middleware | `plugins/guest-app/rateLimiters.js` | T | `homeHeating`: 12 / 10 min / stay (rule 10). |
-| routes | `plugins/guest-app/routes/public.js` | T | The heating route. |
-| plugin | `plugins/guest-app/manifest.json` | T | Version bump, changelog line. |
+| utils | `server/src/plugins/gate-access/homePayloads.js` | T | Catalogue entries accept `guestHeatable` (a « Thermostat voyageur », Sowel type `sensor`); series bucket values may be negative when the category is `temperature`; command results unchanged. |
+| models | `server/src/plugins/gate-access/homeModel.js` | T | Commands carry `kind` (`light` \| `heating`) and `payloadJson`; 2 s dedupe per `(stay, equipment, payload)`; `GET /commands` returns `kind` and `payload`. |
+| controllers | `server/src/plugins/gate-access/homeController.js` | T | `homeData.queueCommand({ kind, … })`. |
+| database | `server/src/plugins/gate-access/index.js` | T | Migration `home_commands_kind_v1`: `kind TEXT NOT NULL DEFAULT 'light'`, `payloadJson TEXT` (existing rows stay lights). |
+| plugin | `server/src/plugins/gate-access/manifest.json` | T | Version bump, changelog line, `sdk` requirement if the extension point's shape changes. |
+| utils | `server/src/plugins/guest-app/homeHeating.js` | C | Pure: per room, from catalogue + readings + series + stay → `{ pilotable, on, setpoint, state, stateLabel, curve }` (rules 1-3, 15-17, 19); lodging-wide opening. 2026-12-08: the curve gains `readings`, `ticks` and `setpointLabel` (rules 19, 21). |
+| utils | `server/src/plugins/guest-app/homeView.js` | T | Rooms gain `heating` (from `homeHeating`); pilotable rooms first. |
+| utils | `server/src/plugins/guest-app/homeRoles.js` | T | Roles of a « Thermostat voyageur » (`guestHeatable`) (`mode`, `setpoint`, `heating`, `preheated`, `cut`, `ownerMode`); the selection adds them and the room sensor's 10-hour `temperature` series. |
+| utils | `server/src/plugins/guest-app/homeBlocksValidation.js` | T | Rule 13. |
+| controllers | `server/src/plugins/guest-app/controllers/homeController.js` | T | `POST /home/heating/:roomId`: pilotable check, rule 8 validation, queue, `202`. |
+| middleware | `server/src/plugins/guest-app/rateLimiters.js` | T | `homeHeating`: 12 / 10 min / stay (rule 10). |
+| routes | `server/src/plugins/guest-app/routes/public.js` | T | The heating route. |
+| plugin | `server/src/plugins/guest-app/manifest.json` | T | Version bump, changelog line. |
 
 No schema change in guest-app: `heatingId` lives in the rooms block's `itemsJson`.
 
@@ -194,14 +194,14 @@ No schema change in guest-app: `heatingId` lives in the rooms block's `itemsJson
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| guest `pages/` | `HomeAutomationPage.jsx` (`SmartHomeBody`) | T | Enriched room tile (a button) when `room.heating?.pilotable`. |
-| guest `pages/` | `HeatingRoomPage.jsx` | C | Route `/domotique/:roomId`, `Guard module="home"`: header with curve, switch row, setpoint card. 2026-12-08: shows the reading the curve reports (rule 22), the axis row loses the setpoint (rule 16). |
-| guest `components/` | `CurveChart.jsx` (replaces `TemperatureCurve.jsx`, 2026-12-08) | C | Generic, drawing and touch only: `series: [{ id, points }]` (0-1, sharing x positions), `levels: [{ y, label }]` (dashed, labelled in the gutter), `ticks: [{ y, label }]`, `label`, `top` / `bottom`, `onInspect(index \| null)` (absent → not touchable). Owns the reading's state: nearest point, slide, outside touch / Escape / blur closes, ← / →. Colours from CSS variables (`--cc-line`, `--cc-fill`, `--cc-level`, `--cc-text`, `--cc-guide`), gradient id from `useId`; sized by `ResizeObserver`. |
-| guest `components/` | `SetpointStepper.jsx` | C | Generic: − / value / + with min, max, step, tap-to-type and the three refusals; `onChange` after 1 s idle. |
-| guest `components/` | `LightSwitch.jsx` → switch part reused | T | The switch extracted as `Switch` if the heating row needs it unchanged. |
-| guest `hooks/` | `useHeatingCommand.js` | C | Sends, then follows the command every second until the house answers (as `useLightSwitch`). |
-| guest `App.jsx`, `i18n/fr.json`, `i18n/en.json`, `styles.css`, `Icon.jsx` | | T | Route, strings (FR and EN), the tile / header / stepper styles from the maquette, `radiator` and `snowflake` icons. |
-| studio `pages/` | `HomeAutomationPage.jsx` | T | The « Chauffage » picker per room, its disabled entries and inline errors. |
+| guest `client/src/pages/` | `server/src/plugins/guest-app/apps/guest/src/pages/HomeAutomationPage.jsx` (`SmartHomeBody`) | T | Enriched room tile (a button) when `room.heating?.pilotable`. |
+| guest `client/src/pages/` | `server/src/plugins/guest-app/apps/guest/src/pages/HeatingRoomPage.jsx` | C | Route `/domotique/:roomId`, `Guard module="home"`: header with curve, switch row, setpoint card. 2026-12-08: shows the reading the curve reports (rule 22), the axis row loses the setpoint (rule 16). |
+| guest `client/src/components/` | `server/src/plugins/guest-app/apps/guest/src/components/CurveChart.jsx` (replaces ~~`server/src/plugins/guest-app/apps/guest/src/components/TemperatureCurve.jsx`~~, 2026-12-08) | C | Generic, drawing and touch only: `series: [{ id, points }]` (0-1, sharing x positions), `levels: [{ y, label }]` (dashed, labelled in the gutter), `ticks: [{ y, label }]`, `label`, `top` / `bottom`, `onInspect(index \| null)` (absent → not touchable). Owns the reading's state: nearest point, slide, outside touch / Escape / blur closes, ← / →. Colours from CSS variables (`--cc-line`, `--cc-fill`, `--cc-level`, `--cc-text`, `--cc-guide`), gradient id from `useId`; sized by `ResizeObserver`. |
+| guest `client/src/components/` | `server/src/plugins/guest-app/apps/guest/src/components/SetpointStepper.jsx` | C | Generic: − / value / + with min, max, step, tap-to-type and the three refusals; `onChange` after 1 s idle. |
+| guest `client/src/components/` | `server/src/plugins/guest-app/apps/guest/src/components/LightSwitch.jsx` → switch part reused | T | The switch extracted as `Switch` if the heating row needs it unchanged. |
+| guest `client/src/hooks/` | `server/src/plugins/guest-app/apps/guest/src/hooks/useHeatingCommand.js` | C | Sends, then follows the command every second until the house answers (as `useLightSwitch`). |
+| guest `server/src/plugins/guest-app/apps/guest/src/App.jsx`, `server/src/plugins/guest-app/apps/guest/src/i18n/fr.json`, `server/src/plugins/guest-app/apps/guest/src/i18n/en.json`, `server/src/plugins/guest-app/apps/guest/src/styles.css`, `server/src/plugins/guest-app/apps/guest/src/components/Icon.jsx` | | T | Route, strings (FR and EN), the tile / header / stepper styles from the maquette, `radiator` and `snowflake` icons. |
+| studio `client/src/pages/` | `server/src/plugins/guest-app/apps/guest/src/pages/HomeAutomationPage.jsx` | T | The « Chauffage » picker per room, its disabled entries and inline errors. |
 
 **Component reuse declaration:**
 

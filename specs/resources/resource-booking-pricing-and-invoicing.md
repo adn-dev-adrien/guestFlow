@@ -392,41 +392,41 @@ Rules are numbered once and never renumbered (new rules go at the end).
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| plugin | `plugins/hourly-resources/migrations.js` | T | `resource_bookings_v2`: `offeredMinutes`, `paymentTenders`, `paidAt`, invoice and attachment columns, client billing address of an external booking; backfill `paidAt` from `paid = 1` (`updatedAt` date). |
-| plugin | `plugins/hourly-resources/bookingPricing.js` | C | Pure: lines, offered time, VAT of a booking (extracted from `breakdownOf`). |
-| plugin | `plugins/hourly-resources/bookingsModel.js` | T | Calls `bookingPricing`; offered time refusals; payment through `sdk.coreModule('paymentTenders').validateSettlement`; freeze; delete guard. |
-| plugin | `plugins/hourly-resources/invoicing.js` | C | Builds the invoice request from a frozen breakdown; asks the issuer; stores the result. |
-| plugin | `plugins/hourly-resources/controller.js`, `routes.js` | T | `POST /:id/payment`, `DELETE /:id/payment`, `POST /:id/invoice`, `POST /:id/invoice/attach` (`POST /:id/arrival` removed in C38; the arrival is `POST /:id/visit`, outside-booking-sas §4.3). |
-| plugin | `plugins/hourly-resources/settings.js` | C | « TVA des ventes hors séjour » (default 20 %), validated 0–100. |
-| plugin | `plugins/hourly-resources/index.js` | T | Registers `standaloneSales`; erase warning counts invoices. |
-| plugin | `plugins/online-payment/invoiceIssuer.js` | C | Implements the `invoiceIssuer` contract on Qonto: client, invoice, mark paid, PDF, attachment. |
-| plugin | `plugins/online-payment/reconciliation/matcher.js` | T | Rule 20: batch candidates include standalone card sales. |
-| plugin | `plugins/hourly-resources/index.js` (job) | T | Rule 18, A2: an hourly `resource-invoices-watch` job retries pending attachments and frees bookings whose invoice was cancelled in Qonto. |
-| plugin | `plugins/accounting-export/accountingModel.js`, `controller.js`, `accountingExport.js` | T | Rules 21–23: `standaloneSalesByMonth`, the month stream, `standaloneEntryToRows` (synthesis unchanged: it reads the stream). |
-| core | `plugins/sdk/index.js`, `utils/invoiceIssuers.js`, `utils/standaloneSales.js` | T/C | Two contracts: `ctx.invoiceIssuer(issuer)` (at most one, live only) and `ctx.standaloneSales(provider)`. Inert without plugins. SDK minor bump. |
-| core | `utils/qonto/qontoClient.js` | T | `INVOICING_SCOPES` + `uploadTransactionAttachment` (multipart), `markClientInvoicePaid` (404 → unsupported, Q4), `getClientInvoicePdf`, `createIndividualClient`. |
-| core | `utils/qonto/qontoService.js` | T | Origin label « facture d'une vente hors séjour » (`invoicing`). |
-| plugin | `plugins/online-payment/index.js` | T | Declares the issuer; the consent asks `INVOICING_SCOPES` too. |
-| plugin | `plugins/online-payment/reconciliation/controller.js` | T | Hands `standaloneSales` to the matcher (rule 20). |
+| plugin | `server/src/plugins/hourly-resources/migrations.js` | T | `resource_bookings_v2`: `offeredMinutes`, `paymentTenders`, `paidAt`, invoice and attachment columns, client billing address of an external booking; backfill `paidAt` from `paid = 1` (`updatedAt` date). |
+| plugin | `server/src/plugins/hourly-resources/bookingPricing.js` | C | Pure: lines, offered time, VAT of a booking (extracted from `breakdownOf`). |
+| plugin | `server/src/plugins/hourly-resources/bookingsModel.js` | T | Calls `bookingPricing`; offered time refusals; payment through `sdk.coreModule('paymentTenders').validateSettlement`; freeze; delete guard. |
+| plugin | `server/src/plugins/hourly-resources/invoicing.js` | C | Builds the invoice request from a frozen breakdown; asks the issuer; stores the result. |
+| plugin | `server/src/plugins/hourly-resources/controller.js`, `server/src/plugins/hourly-resources/routes.js` | T | `POST /:id/payment`, `DELETE /:id/payment`, `POST /:id/invoice`, `POST /:id/invoice/attach` (`POST /:id/arrival` removed in C38; the arrival is `POST /:id/visit`, outside-booking-sas §4.3). |
+| plugin | `server/src/plugins/hourly-resources/settings.js` | C | « TVA des ventes hors séjour » (default 20 %), validated 0–100. |
+| plugin | `server/src/plugins/hourly-resources/index.js` | T | Registers `standaloneSales`; erase warning counts invoices. |
+| plugin | `server/src/plugins/online-payment/invoiceIssuer.js` | C | Implements the `invoiceIssuer` contract on Qonto: client, invoice, mark paid, PDF, attachment. |
+| plugin | `server/src/plugins/online-payment/reconciliation/matcher.js` | T | Rule 20: batch candidates include standalone card sales. |
+| plugin | `server/src/plugins/hourly-resources/index.js` (job) | T | Rule 18, A2: an hourly `resource-invoices-watch` job retries pending attachments and frees bookings whose invoice was cancelled in Qonto. |
+| plugin | `server/src/plugins/accounting-export/accountingModel.js`, `server/src/plugins/accounting-export/controller.js`, `server/src/plugins/accounting-export/accountingExport.js` | T | Rules 21–23: `standaloneSalesByMonth`, the month stream, `standaloneEntryToRows` (synthesis unchanged: it reads the stream). |
+| core | `server/src/plugins/sdk/index.js`, `server/src/utils/invoiceIssuers.js`, `server/src/utils/standaloneSales.js` | T/C | Two contracts: `ctx.invoiceIssuer(issuer)` (at most one, live only) and `ctx.standaloneSales(provider)`. Inert without plugins. SDK minor bump. |
+| core | `server/src/utils/qonto/qontoClient.js` | T | `INVOICING_SCOPES` + `uploadTransactionAttachment` (multipart), `markClientInvoicePaid` (404 → unsupported, Q4), `getClientInvoicePdf`, `createIndividualClient`. |
+| core | `server/src/utils/qonto/qontoService.js` | T | Origin label « facture d'une vente hors séjour » (`invoicing`). |
+| plugin | `server/src/plugins/online-payment/index.js` | T | Declares the issuer; the consent asks `INVOICING_SCOPES` too. |
+| plugin | `server/src/plugins/online-payment/reconciliation/controller.js` | T | Hands `standaloneSales` to the matcher (rule 20). |
 
 ### 4.2 Client side (`client/src/`)
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| plugin | `plugins/hourly-resources/ResourceBookingDialog.jsx` | T | Two-column layout kept; the summary becomes `ResourceBookingSummary`; adds offered time, payment and invoice blocks. |
-| plugin | `plugins/hourly-resources/ResourceBookingSummary.jsx` | C | Renders `lines`, VAT and total of the preview. Specific: tied to the booking payload. |
-| plugin | `plugins/hourly-resources/OfferedTimeField.jsx` | C | Stepper by 15 min; shows the server's refusal. |
-| plugin | `plugins/hourly-resources/BookingPaymentFields.jsx` | C | `TenderLines` (one CB line of the total by default) + payment date; reports the `dueCents` the lines were typed against (loop t24, outside-booking-sas rule 54 reading). |
-| plugin | `plugins/hourly-resources/SettingsSection.jsx` | C | « TVA des ventes hors séjour » card of Réglages › Intégrations. |
-| plugin | `plugins/hourly-resources/PlanningResourceCard.jsx` | T | « À encaisser » chip and « Arrivée » button on a booking outside a stay. |
-| plugin | `plugins/hourly-resources/BookingInvoiceBlock.jsx` | C | Invoice state, number, attachment state, retry; before issue, the server's refusal `reason` for the payment typed (`reason`, outside-booking-sas rule 54 reading 2026-11-16). |
-| component | `components/TenderLines` (via client SDK) | — | Consumed as is for the payment (rule 11); no fork. |
-| plugin | `plugins/hourly-resources/ResourcePlanningPage.jsx` | T | Card of a booking shows « Payé CB · F-2026-0142 » / « À encaisser » and « Arrivée ». |
-| plugin | `plugins/hourly-resources/ResourceArrivalDialog.jsx` | C | Rules 28–33: the one-screen arrival SAS (recap, offered time, payment, invoice) — since C38 the mini SAS of the visit (`outside-booking-sas.md` §4.2), on the `/visit` routes. |
-| plugin | `plugins/hourly-resources/BillingAddressFields.jsx` | C | Optional street / postcode (digits) / city picked from the list. |
-| hook | `hooks/usePostalCodeCities.js` | C | Generic: communes of a postcode (debounced, abortable). Replaces the two copies in `ClientsPage` and `ReservationPage`; exported by the client SDK. |
-| page | `pages/ClientsPage.jsx`, `pages/ReservationPage.jsx` | T | Use the hook; no behaviour change. |
-| component | `components/StatusBadge` | — | Consumed for invoice and attachment states. |
+| plugin | ~~`client/src/plugins/hourly-resources/ResourceBookingDialog.jsx`~~ | T | Two-column layout kept; the summary becomes `ResourceBookingSummary`; adds offered time, payment and invoice blocks. |
+| plugin | ~~`client/src/plugins/hourly-resources/ResourceBookingSummary.jsx`~~ | C | Renders `lines`, VAT and total of the preview. Specific: tied to the booking payload. |
+| plugin | `client/src/plugins/hourly-resources/OfferedTimeField.jsx` | C | Stepper by 15 min; shows the server's refusal. |
+| plugin | `client/src/plugins/hourly-resources/BookingPaymentFields.jsx` | C | `TenderLines` (one CB line of the total by default) + payment date; reports the `dueCents` the lines were typed against (loop t24, outside-booking-sas rule 54 reading). |
+| plugin | `client/src/plugins/hourly-resources/SettingsSection.jsx` | C | « TVA des ventes hors séjour » card of Réglages › Intégrations. |
+| plugin | `client/src/plugins/hourly-resources/PlanningResourceCard.jsx` | T | « À encaisser » chip and « Arrivée » button on a booking outside a stay. |
+| plugin | `client/src/plugins/hourly-resources/BookingInvoiceBlock.jsx` | C | Invoice state, number, attachment state, retry; before issue, the server's refusal `reason` for the payment typed (`reason`, outside-booking-sas rule 54 reading 2026-11-16). |
+| component | `client/src/components/TenderLines.jsx` (via client SDK) | — | Consumed as is for the payment (rule 11); no fork. |
+| plugin | `client/src/plugins/hourly-resources/ResourcePlanningPage.jsx` | T | Card of a booking shows « Payé CB · F-2026-0142 » / « À encaisser » and « Arrivée ». |
+| plugin | `client/src/plugins/hourly-resources/ResourceArrivalDialog.jsx` | C | Rules 28–33: the one-screen arrival SAS (recap, offered time, payment, invoice) — since C38 the mini SAS of the visit (`specs/sas/outside-booking-sas.md` §4.2), on the `/visit` routes. |
+| plugin | ~~`client/src/plugins/hourly-resources/BillingAddressFields.jsx`~~ | C | Optional street / postcode (digits) / city picked from the list. |
+| hook | `client/src/hooks/usePostalCodeCities.js` | C | Generic: communes of a postcode (debounced, abortable). Replaces the two copies in `ClientsPage` and `ReservationPage`; exported by the client SDK. |
+| page | `client/src/pages/ClientsPage.jsx`, `client/src/pages/ReservationPage.jsx` | T | Use the hook; no behaviour change. |
+| component | `client/src/components/StatusBadge.jsx` | — | Consumed for invoice and attachment states. |
 
 **Component reuse:** consumed `FormDialog` conventions, `StatusBadge`, `ConfirmDialog`, the quantity
 stepper of the fiche (`reservation-quantity-stepper`). Created specific: the three plugin components

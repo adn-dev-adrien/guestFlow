@@ -102,18 +102,18 @@ The net perçu (= solde) and the accounting are unchanged downstream — only th
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `database.js` + `schema.sql` | — | T | Two new nullable columns on `reservations`: `platformGrossAmount REAL`, `platformPayoutAmount REAL` (idempotent ADD COLUMN + base schema). |
-| `utils/pricing.js` | `pricing.js` | T | `calculateReservationQuote` accepts `platformGrossAmount`. When set + non-direct: derive the accommodation price so `finalPrice = platformGrossAmount` (= brut − billed options − billed resources, ≥ 0); bypass the `customPrice`/`discountPercent` accommodation path. Returns `platformGrossAmount` echoed + the usual `platformCommissionAmount`/`platformNetReceivedAmount`. |
-| `models/reservationsModel.js` | `reservationsModel.js` | T | Persist `platformGrossAmount` + `platformPayoutAmount` (NULL on direct) on insert/update; expose them from `getReservationById`. |
-| `controllers/reservationsController.js` | `reservationsController.js` | T | Validate both (money) on create/update; forward `platformGrossAmount` (+ `platform` + `platformCommissionAmount`) to the engine in **`calculatePrice` AND `create`/`update`** — **bugfix 2026-06-22:** create/update previously didn't pass them (nor `platform` on create), so the persisted finalPrice ignored the brut pin and the solde wasn't reduced to the net (fiche showed 994/903, books stored 983/892). The live preview and the books must price identically. |
+| `server/src/database.js` + `server/src/schema.sql` | — | T | Two new nullable columns on `reservations`: `platformGrossAmount REAL`, `platformPayoutAmount REAL` (idempotent ADD COLUMN + base schema). |
+| `server/src/utils/pricing.js` | `server/src/utils/pricing.js` | T | `calculateReservationQuote` accepts `platformGrossAmount`. When set + non-direct: derive the accommodation price so `finalPrice = platformGrossAmount` (= brut − billed options − billed resources, ≥ 0); bypass the `customPrice`/`discountPercent` accommodation path. Returns `platformGrossAmount` echoed + the usual `platformCommissionAmount`/`platformNetReceivedAmount`. |
+| `server/src/models/reservationsModel.js` | `server/src/models/reservationsModel.js` | T | Persist `platformGrossAmount` + `platformPayoutAmount` (NULL on direct) on insert/update; expose them from `getReservationById`. |
+| `server/src/controllers/reservationsController.js` | `server/src/controllers/reservationsController.js` | T | Validate both (money) on create/update; forward `platformGrossAmount` (+ `platform` + `platformCommissionAmount`) to the engine in **`calculatePrice` AND `create`/`update`** — **bugfix 2026-06-22:** create/update previously didn't pass them (nor `platform` on create), so the persisted finalPrice ignored the brut pin and the solde wasn't reduced to the net (fiche showed 994/903, books stored 983/892). The live preview and the books must price identically. |
 
 ### 4.2 Client (`client/src/`)
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `components/reservation/FinanceSection.js` | `FinanceSection.js` | T | New « Paiement plateforme » block (platform only): `Montant total payé par le client` (→ `platformGrossAmount`), `Commission plateforme` (→ `platformCommissionAmount`), `Virement reçu` (→ `platformPayoutAmount`) + the computed « Net perçu » with a ✓/✗ chip vs the virement. Hide « Prix ajusté »/« Réduction » for platform reservations (the brut drives the price). |
-| `pages/ReservationPage.js` | `ReservationPage.js` | T | Form fields + defaults; thread `platformGrossAmount` (in the quote signature + calc/save payloads) and `platformPayoutAmount` (save only — no recompute). Load them from the reservation. |
-| `components/PricingSummary.js` | `PricingSummary.js` | — | No change — the summary already reads `totalStayPrice`/commission/net from the quote. |
+| `client/src/components/reservation/FinanceSection.jsx` | `client/src/components/reservation/FinanceSection.jsx` | T | New « Paiement plateforme » block (platform only): `Montant total payé par le client` (→ `platformGrossAmount`), `Commission plateforme` (→ `platformCommissionAmount`), `Virement reçu` (→ `platformPayoutAmount`) + the computed « Net perçu » with a ✓/✗ chip vs the virement. Hide « Prix ajusté »/« Réduction » for platform reservations (the brut drives the price). |
+| `client/src/pages/ReservationPage.jsx` | `client/src/pages/ReservationPage.jsx` | T | Form fields + defaults; thread `platformGrossAmount` (in the quote signature + calc/save payloads) and `platformPayoutAmount` (save only — no recompute). Load them from the reservation. |
+| `client/src/components/PricingSummary.jsx` | `client/src/components/PricingSummary.jsx` | — | No change — the summary already reads `totalStayPrice`/commission/net from the quote. |
 
 ### 4.3 API
 

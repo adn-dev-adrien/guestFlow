@@ -101,10 +101,10 @@ that threshold are **automatically deleted**. The history is reachable from the 
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `models/` | `models/emailLogModel.js` | T | `history()` gains the window predicate (`date(r.startDate,'+3 days') >= date('now')`) on both the COUNT and the SELECT. New `purgeRealizedStays()` → `DELETE FROM email_log WHERE NOT EXISTS (current reservation)`; returns the deleted count. A shared `STAY_RETENTION_DAYS = 3` constant. |
-| `controllers/` | `controllers/emailsController.js` | — | No signature change — `history` already delegates to the model; the window is applied there. |
-| `scheduledTasks.js` | `scheduledTasks.js` | T | Register a **daily purge tick** (once/day guard, mirrors the email-auto-send tick) + a one-shot purge at `startScheduledTasks()`. Calls `emailLogModel.purgeRealizedStays()`, logs the count when > 0. |
-| `database.js` | `database.js` | — | No schema change (reuses `email_log` + `reservations.startDate`). The `idx_email_log_reservation` index already supports the purge join. |
+| `server/src/models/` | `server/src/models/emailLogModel.js` | T | `history()` gains the window predicate (`date(r.startDate,'+3 days') >= date('now')`) on both the COUNT and the SELECT. New `purgeRealizedStays()` → `DELETE FROM email_log WHERE NOT EXISTS (current reservation)`; returns the deleted count. A shared `STAY_RETENTION_DAYS = 3` constant. |
+| `server/src/controllers/` | `server/src/controllers/emailsController.js` | — | No signature change — `history` already delegates to the model; the window is applied there. |
+| `server/src/scheduledTasks.js` | `server/src/scheduledTasks.js` | T | Register a **daily purge tick** (once/day guard, mirrors the email-auto-send tick) + a one-shot purge at `startScheduledTasks()`. Calls `emailLogModel.purgeRealizedStays()`, logs the count when > 0. |
+| `server/src/database.js` | `server/src/database.js` | — | No schema change (reuses `email_log` + `reservations.startDate`). The `idx_email_log_reservation` index already supports the purge join. |
 
 **Notes:**
 - Window + purge share one SQL predicate (kept DRY via the model). No new dependency.
@@ -114,12 +114,12 @@ that threshold are **automatically deleted**. The history is reachable from the 
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `App.js` | `App.js` | T | Make "Emails" a collapsible parent: `EMAILS_CHILDREN = ['/emails', '/emails/historique']`, an `emailsMenuOpen` state, and the parent + sub-items JSX (Modèles / Historique), mirroring the Calendrier group. |
-| `pages/` | `pages/EmailHistoryPage.js` | T | Copy tweak only: title/subtitle clarifies it's the **current-stays** history (e.g. caption *« Séjours en cours et à venir — les envois sont retirés 3 jours après l'arrivée. »*). No structural change; the server returns the scoped set. |
-| `pages/` | `pages/EmailHistoryPage.jsx` | T | **2026-10-27:** cards below `md` or whenever the 920 px table would be clipped (rule 10); the caption of rule 9. |
-| `components/` | `components/DataPageScaffold.jsx` | T | **2026-10-27:** passes `cardsBelowWidth` through to `ResponsiveTable`. |
-| `models/` (server) | `models/emailLogModel.js` | T | **2026-10-27:** the window counts from the later of the arrival and `sentAt` (rule 9), in `history()` and `purgeRealizedStays()`. |
-| `api.js` | `api.js` | — | `getEmailHistory()` already exists; unchanged. |
+| `client/src/App.jsx` | `client/src/App.jsx` | T | Make "Emails" a collapsible parent: `EMAILS_CHILDREN = ['/emails', '/emails/historique']`, an `emailsMenuOpen` state, and the parent + sub-items JSX (Modèles / Historique), mirroring the Calendrier group. |
+| `client/src/pages/` | `client/src/pages/EmailHistoryPage.jsx` | T | Copy tweak only: title/subtitle clarifies it's the **current-stays** history (e.g. caption *« Séjours en cours et à venir — les envois sont retirés 3 jours après l'arrivée. »*). No structural change; the server returns the scoped set. |
+| `client/src/pages/` | `client/src/pages/EmailHistoryPage.jsx` | T | **2026-10-27:** cards below `md` or whenever the 920 px table would be clipped (rule 10); the caption of rule 9. |
+| `client/src/components/` | `client/src/components/DataPageScaffold.jsx` | T | **2026-10-27:** passes `cardsBelowWidth` through to `ResponsiveTable`. |
+| `server/src/models/` (server) | `server/src/models/emailLogModel.js` | T | **2026-10-27:** the window counts from the later of the arrival and `sentAt` (rule 9), in `history()` and `purgeRealizedStays()`. |
+| `client/src/api.js` | `client/src/api.js` | — | `getEmailHistory()` already exists; unchanged. |
 
 **Component reuse declaration:**
 

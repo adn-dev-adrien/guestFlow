@@ -113,31 +113,31 @@ Numbered rules keep their numbers. This spec's rules are cited as « composed-st
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `database.js` | — | T | `options.stayWide INTEGER NOT NULL DEFAULT 0`; `reservation_options.stayWide INTEGER NOT NULL DEFAULT 0` (existing rows 0 = a property line); one-shot `option_stay_wide_v1` seed (rule 2) |
-| `models/optionsModel.js` (or the options model in place) | — | T | Read/write `stayWide`; `stayWideCategories` in the list payload (rule 2) |
-| `models/pricingInputModel.js` | — | T | `composedStayOptions` builds the stay-wide catalogue: offering properties, max price (rule 4), type matching for early/late (rule 3), summed free units + « Comprise » free units (rules 6, 7), stay-wide pre-selection (rule 8) |
-| `utils/pricing/steps/extras.js`, `utils/pricing/allowances.js` | — | T | A stay-wide line counts the whole party (rule 5); its ledger is `stay:<optionId>` (rule 6) |
-| `utils/composedIncludedServices.js` | — | T | The included-service guard restores a stay-wide line pre-selected by a « Comprise » (rule 7) |
-| `utils/lineInputBounds.js` | — | T | A line is (article, property or stay): one stay-wide line per article |
-| `models/reservationsModel.js`, `models/devisModel.js` | — | T | Store `stayWide` on option lines; a new line of a stay-wide article on a composed stay is stored stay-wide (rule 10) |
-| `plugins/domain-privatization/migrations.js` | — | T | `linen_beds_v1`: `privatization_properties.doubleBeds / singleBeds INTEGER NULL` (rule 14) |
-| `plugins/domain-privatization/pricing.js`, `placement.js` | — | T | Per-property bed suggestion via `suggestBedDistribution`, typed numbers kept / lowered / reset (rule 13), bounds and refusals (rule 12); the composition preview answers `beds: { doubleBeds, singleBeds, suggested, maxDoubleBeds, maxSingleBeds }` per property |
-| `plugins/domain-privatization/save.js` | — | T | `reservations.doubleBeds / singleBeds` = sum over properties whose linen line is on (rule 15) |
-| `utils/devisPdf.js` | — | T | Stay-wide lines in the « Séjour » group (rule 10) |
+| `server/src/database.js` | — | T | `options.stayWide INTEGER NOT NULL DEFAULT 0`; `reservation_options.stayWide INTEGER NOT NULL DEFAULT 0` (existing rows 0 = a property line); one-shot `option_stay_wide_v1` seed (rule 2) |
+| `server/src/models/optionsModel.js` (or the options model in place) | — | T | Read/write `stayWide`; `stayWideCategories` in the list payload (rule 2) |
+| `server/src/models/pricingInputModel.js` | — | T | `composedStayOptions` builds the stay-wide catalogue: offering properties, max price (rule 4), type matching for early/late (rule 3), summed free units + « Comprise » free units (rules 6, 7), stay-wide pre-selection (rule 8) |
+| `server/src/utils/pricing/steps/extras.js`, `server/src/utils/pricing/allowances.js` | — | T | A stay-wide line counts the whole party (rule 5); its ledger is `stay:<optionId>` (rule 6) |
+| `server/src/utils/composedIncludedServices.js` | — | T | The included-service guard restores a stay-wide line pre-selected by a « Comprise » (rule 7) |
+| `server/src/utils/lineInputBounds.js` | — | T | A line is (article, property or stay): one stay-wide line per article |
+| `server/src/models/reservationsModel.js`, `server/src/models/devisModel.js` | — | T | Store `stayWide` on option lines; a new line of a stay-wide article on a composed stay is stored stay-wide (rule 10) |
+| `server/src/plugins/domain-privatization/migrations.js` | — | T | `linen_beds_v1`: `privatization_properties.doubleBeds / singleBeds INTEGER NULL` (rule 14) |
+| `server/src/plugins/domain-privatization/pricing.js`, `server/src/plugins/domain-privatization/placement.js` | — | T | Per-property bed suggestion via `suggestBedDistribution`, typed numbers kept / lowered / reset (rule 13), bounds and refusals (rule 12); the composition preview answers `beds: { doubleBeds, singleBeds, suggested, maxDoubleBeds, maxSingleBeds }` per property |
+| `server/src/plugins/domain-privatization/save.js` | — | T | `reservations.doubleBeds / singleBeds` = sum over properties whose linen line is on (rule 15) |
+| `server/src/utils/devisPdf.js` | — | T | Stay-wide lines in the « Séjour » group (rule 10) |
 
 ### 4.2 Client side (`client/src/`)
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `theme.js` | — | T | `sectionHeader` 1.3 / 1.2 rem; new `subsectionHeader` mapped to `h3` (rules 17, 18) |
-| `components/reservation/ExtrasSection.jsx` | — | T | On a composed fiche, renders sibling cards: `PropertyOptionsCard` per property, then `StayOptionsCard`; drops the inline property headings and local title sizes (rules 9, 19) |
-| `components/reservation/OptionRow.jsx` | — | T | The linen line of a property card shows the doubles/singles counters bound to that property (rule 12); the cot counter as third counter, or on the « Lit bébé » row of a property with no linen option (rule 16) |
-| `components/reservation/OptionCategorySection.jsx`, `FinanceSection.jsx`, other reservation cards | — | T | Sub-titles → `subsectionHeader`; no local `fontSize` (rule 19) |
-| `components/PricingSummary.jsx` | — | T | Stay-wide line without property suffix (rule 11) |
+| `client/src/theme.js` | — | T | `sectionHeader` 1.3 / 1.2 rem; new `subsectionHeader` mapped to `h3` (rules 17, 18) |
+| `client/src/components/reservation/ExtrasSection.jsx` | — | T | On a composed fiche, renders sibling cards: `PropertyOptionsCard` per property, then `StayOptionsCard`; drops the inline property headings and local title sizes (rules 9, 19) |
+| `client/src/components/reservation/OptionRow.jsx` | — | T | The linen line of a property card shows the doubles/singles counters bound to that property (rule 12); the cot counter as third counter, or on the « Lit bébé » row of a property with no linen option (rule 16) |
+| `client/src/components/reservation/OptionCategorySection.jsx`, `client/src/components/reservation/FinanceSection.jsx`, other reservation cards | — | T | Sub-titles → `subsectionHeader`; no local `fontSize` (rule 19) |
+| `client/src/components/PricingSummary.jsx` | — | T | Stay-wide line without property suffix (rule 11) |
 | `pages/options/…` (the option form) | — | T | « Commune à tout le séjour » checkbox, default from `stayWideCategories` (rules 1, 2) |
-| `plugins/domain-privatization/CompositionCard.jsx` | — | T | The tile loses its cot counter (rule 16) and « Ajuster » / « Personnes ici » (rule 22); the typed beds re-place the party (rule 21), « Répartir automatiquement » sends `resetBeds` |
+| `client/src/plugins/domain-privatization/CompositionCard.jsx` | — | T | The tile loses its cot counter (rule 16) and « Ajuster » / « Personnes ici » (rule 22); the typed beds re-place the party (rule 21), « Répartir automatiquement » sends `resetBeds` |
 
-**Component reuse:** consumes `QuantityField`/the steppers in place, `OptionRow`, `OptionCategorySection`, `StatusBadge`. `PropertyOptionsCard` and `StayOptionsCard` stay inside `ExtrasSection.jsx` (specific to the fiche). No new generic component.
+**Component reuse:** consumes `QuantityField`/the steppers in place, `OptionRow`, `OptionCategorySection`, `StatusBadge`. `PropertyOptionsCard` and `StayOptionsCard` stay inside `client/src/components/reservation/ExtrasSection.jsx` (specific to the fiche). No new generic component.
 
 ### 4.3 API contract
 

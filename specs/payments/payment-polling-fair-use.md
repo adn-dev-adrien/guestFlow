@@ -165,23 +165,23 @@ double-processing a payment.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `routes/` | — | — | (none — no endpoint changes) |
-| `controllers/` | `paymentsController.js` | T | Manual poll passes `force: true` (rule 10) |
-| `controllers/` | `public/publicPaymentController.js` | T | `/status` reconciliation stamps `lastPolledAt` and is exempt from the cadence (rule 10) |
-| `controllers/` | `plugins/online-payment/webhookController.js` | T | Accepts an `expired` link as well as an `open` one before re-reading its payments, so rule 2 is reachable (the model alone was not enough: the controller filtered on `open`) |
-| `models/` | `paymentLinksModel.js` | T | `retireExpired({ now })` (rule 1), `listPollable({ now, force, cadence })` (rules 3–4), `touchPolled(id, at)` (rule 4), `hasKnownExpiry(link)` (rule 5, zero-date aware), `markPaid` widened to `expired` (rule 2); statics `resolvePollCadence(env)`, `isPollDue`, `knownExpiryMs` (rule 9) |
-| `middleware/` | — | — | (none) |
-| `utils/` | `httpRetry.js` | C | Pure `withRetry(fn, opts)` — exponential back-off, `Retry-After`, caps, retryable-status predicate — plus `resolveRetryOptions(env)` (rules 6, 9). No network, no timers of its own beyond an injectable `sleep` |
-| `utils/` | `qontoClient.js` | T | Wraps every request in `withRetry`; sends `X-Qonto-Idempotency-Key` on link creation (rule 8); rethrows a surviving `429` with `code: 'RATE_LIMITED'` for rule 7; `config.retry` overrides the env options |
-| `utils/` | `paymentPollRunner.js` | T | Calls `retireExpired()`, iterates `listPollable()`, stamps `touchPolled()`, skips the second call per rule 5, aborts the pass on `RATE_LIMITED` (rule 7); summary gains `retired` and `stoppedBy` |
-| `utils/` | `paymentRequestService.js` | — | (none — it already stores `expiresAt`; the zero date is interpreted on read, so existing rows are covered too) |
-| `utils/` | `paymentPollSchedule.js` | C | `resolvePaymentPollTickMs(env)` — the 8-hour tick of rule 11 and its env override, pure and unit-tested |
-| `scheduledTasks.js` | — | T | Takes its tick from `paymentPollSchedule` (rule 11); logs the retired count and warns when a pass was stopped by a rate limit |
-| `database.js` | `database.js` | T | Idempotent `ALTER TABLE payment_links ADD COLUMN lastPolledAt TEXT` (column-presence check) |
-| `schema.sql` | `schema.sql` | T | Test fixture schema gains `lastPolledAt` |
+| `server/src/routes/` | — | — | (none — no endpoint changes) |
+| `server/src/controllers/` | `server/src/controllers/paymentsController.js` | T | Manual poll passes `force: true` (rule 10) |
+| `server/src/controllers/` | `server/src/controllers/public/publicPaymentController.js` | T | `/status` reconciliation stamps `lastPolledAt` and is exempt from the cadence (rule 10) |
+| `server/src/controllers/` | `server/src/plugins/online-payment/webhookController.js` | T | Accepts an `expired` link as well as an `open` one before re-reading its payments, so rule 2 is reachable (the model alone was not enough: the controller filtered on `open`) |
+| `server/src/models/` | `server/src/models/paymentLinksModel.js` | T | `retireExpired({ now })` (rule 1), `listPollable({ now, force, cadence })` (rules 3–4), `touchPolled(id, at)` (rule 4), `hasKnownExpiry(link)` (rule 5, zero-date aware), `markPaid` widened to `expired` (rule 2); statics `resolvePollCadence(env)`, `isPollDue`, `knownExpiryMs` (rule 9) |
+| `server/src/middleware/` | — | — | (none) |
+| `server/src/utils/` | `server/src/utils/qonto/httpRetry.js` | C | Pure `withRetry(fn, opts)` — exponential back-off, `Retry-After`, caps, retryable-status predicate — plus `resolveRetryOptions(env)` (rules 6, 9). No network, no timers of its own beyond an injectable `sleep` |
+| `server/src/utils/` | `server/src/utils/qonto/qontoClient.js` | T | Wraps every request in `withRetry`; sends `X-Qonto-Idempotency-Key` on link creation (rule 8); rethrows a surviving `429` with `code: 'RATE_LIMITED'` for rule 7; `config.retry` overrides the env options |
+| `server/src/utils/` | `server/src/utils/paymentPollRunner.js` | T | Calls `retireExpired()`, iterates `listPollable()`, stamps `touchPolled()`, skips the second call per rule 5, aborts the pass on `RATE_LIMITED` (rule 7); summary gains `retired` and `stoppedBy` |
+| `server/src/utils/` | `server/src/utils/paymentRequestService.js` | — | (none — it already stores `expiresAt`; the zero date is interpreted on read, so existing rows are covered too) |
+| `server/src/utils/` | `server/src/plugins/online-payment/paymentPollSchedule.js` | C | `resolvePaymentPollTickMs(env)` — the 8-hour tick of rule 11 and its env override, pure and unit-tested |
+| `server/src/scheduledTasks.js` | — | T | Takes its tick from `paymentPollSchedule` (rule 11); logs the retired count and warns when a pass was stopped by a rate limit |
+| `server/src/database.js` | `server/src/database.js` | T | Idempotent `ALTER TABLE payment_links ADD COLUMN lastPolledAt TEXT` (column-presence check) |
+| `server/src/schema.sql` | `server/src/schema.sql` | T | Test fixture schema gains `lastPolledAt` |
 
 **Notes:**
-- `utils/httpRetry.js` is a pure function taking an injectable `sleep`, so its tests run instantly with
+- `server/src/utils/qonto/httpRetry.js` is a pure function taking an injectable `sleep`, so its tests run instantly with
   no real waiting.
 - No new dependency: `crypto.randomUUID()` (Node built-in) generates the idempotency key.
 - The retry wrapper sits in `qontoClient` rather than in the poll runner, so link creation, the manual
@@ -194,14 +194,14 @@ payload shape, the settings page or the reservation view changes.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `pages/` | — | — | (none) |
-| `components/` | — | — | (none) |
-| `hooks/` | — | — | (none) |
+| `client/src/pages/` | — | — | (none) |
+| `client/src/components/` | — | — | (none) |
+| `client/src/hooks/` | — | — | (none) |
 | `services/` | — | — | (none) |
-| `utils/` | — | — | (none) |
-| `constants/` | — | — | (none) |
+| `client/src/utils/` | — | — | (none) |
+| `client/src/constants/` | — | — | (none) |
 | `styles/` | — | — | (none) |
-| `api.js` | — | — | (none) |
+| `client/src/api.js` | — | — | (none) |
 
 **Component reuse declaration (mandatory):**
 

@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>GuestFlow — architecture</title>
+<meta name="description" content="C4 architecture documentation of GuestFlow, generated from the code and coupled with the specs (v__VERSION__).">
+<link rel="icon" href="data:,">
+<style>/*__STYLE__*/</style>
+</head>
+<body>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="#/" aria-label="GuestFlow architecture, home">GuestFlow <span>architecture</span></a>
+    <nav class="top-nav" aria-label="Sections"><a href="#/">Map</a><a href="#/specs">Specs</a></nav>
+    <span class="stamp" id="stamp">v__VERSION__ · built __DATE__ · __COMMIT__</span>
+  </div>
+</header>
+<main>
+  <div class="toolbar">
+    <div class="levels-nav" id="levelsNav" role="tablist" aria-label="Level"></div>
+    <div class="search">
+      <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5.5" fill="none" stroke="currentColor" stroke-width="1.6" opacity=".55"/><path d="M11 11l4 4" stroke="currentColor" stroke-width="1.6" opacity=".55"/></svg>
+      <input id="q" type="search" placeholder="Box, module, function, table, spec…" autocomplete="off" aria-label="Search the architecture" aria-controls="results" aria-expanded="false" role="combobox">
+      <kbd id="kbd">⌘K</kbd>
+      <div class="results" id="results" role="listbox"></div>
+    </div>
+  </div>
+  <div class="crumbs" id="crumbs" aria-label="Breadcrumb"></div>
+  <div class="tabs" id="tabs" role="tablist" aria-label="Views of this component"></div>
+  <div class="explorer" id="explorer">
+    <div class="main-col">
+      <div class="stage" id="stage">
+        <div class="scroll"><svg id="svg" viewBox="0 0 1000 640" role="img" aria-label="Architecture diagram"></svg></div>
+        <div class="legend" id="legend"></div>
+      </div>
+      <article class="page" id="page" hidden></article>
+    </div>
+    <aside class="panel" id="panel" aria-live="polite"></aside>
+  </div>
+</main>
+<script id="data" type="application/json">__DATA__</script>
+<script>/*__SCRIPT__*/</script>
+</body>
+</html>

@@ -49,18 +49,18 @@ The old implicit rule « no rows = all » is **removed everywhere**.
 ### 4.1 Server (`server/src/`)
 | Layer | File | Responsibility |
 |---|---|---|
-| database | `database.js` | One-time migration: add marker `options.scopeMigratedV2`; for every option with no `property_options` row, insert a row per current property. |
-| models | `models/optionsModel.js` | `listForProperty`: drop the `NOT EXISTS (…) = global` clause → only options **linked to this property**. (create/update already replace the links from `propertyIds`.) |
-| pricing | `utils/pricing.js` | `getApplicableOptions`: drop `propertyIds.length === 0 ||` → keep only `propertyIds.includes(pid)`. |
+| database | `server/src/database.js` | One-time migration: add marker `options.scopeMigratedV2`; for every option with no `property_options` row, insert a row per current property. |
+| models | `server/src/models/optionsModel.js` | `listForProperty`: drop the `NOT EXISTS (…) = global` clause → only options **linked to this property**. (create/update already replace the links from `propertyIds`.) |
+| pricing | `server/src/utils/pricing.js` | `getApplicableOptions`: drop `propertyIds.length === 0 ||` → keep only `propertyIds.includes(pid)`. |
 
 ### 4.2 Client (`client/src/`)
 | Layer | File | Responsibility |
 |---|---|---|
-| components | `components/PropertiesMultiSelect.js` | New `emptyMeansNone` prop: « Tous les logements » selects all current ids (stored explicitly); no `-1` sentinel; empty = none; renderValue shows « Tous les logements » when all ids present, the names when some, « Aucun logement » when empty. Default (resources) keeps the legacy contract. |
-| pages | `pages/OptionsPage.js` | Pass `emptyMeansNone`; `OptionPriceSection`/`OptionDefaultsSection` use the selected ids (no empty→all fallback). |
-| components | `components/PricedItemsPage.js` | Options list: show « Tous les logements » only when linked to every property, else the names, else « Aucun logement ». (Resources keep « empty = all ».) |
-| pages | `pages/ReservationPage.js` | The 5 `availableOpts` filters drop `!propertyIds || length === 0 ||` → keep `propertyIds.includes(pid)`. |
-| pages | `pages/PropertyDetail.js` | Option scope display reflects the explicit links. |
+| components | `client/src/components/PropertiesMultiSelect.jsx` | New `emptyMeansNone` prop: « Tous les logements » selects all current ids (stored explicitly); no `-1` sentinel; empty = none; renderValue shows « Tous les logements » when all ids present, the names when some, « Aucun logement » when empty. Default (resources) keeps the legacy contract. |
+| pages | `client/src/pages/OptionsPage.jsx` | Pass `emptyMeansNone`; `OptionPriceSection`/`OptionDefaultsSection` use the selected ids (no empty→all fallback). |
+| components | ~~`client/src/components/PricedItemsPage.jsx`~~ | Options list: show « Tous les logements » only when linked to every property, else the names, else « Aucun logement ». (Resources keep « empty = all ».) |
+| pages | `client/src/pages/ReservationPage.jsx` | The 5 `availableOpts` filters drop `!propertyIds || length === 0 ||` → keep `propertyIds.includes(pid)`. |
+| pages | `client/src/pages/PropertyDetail.jsx` | Option scope display reflects the explicit links. |
 
 ## 5. Data model
 No new tables. `property_options` now fully encodes scope (a row per covered property). `options.scopeMigratedV2`

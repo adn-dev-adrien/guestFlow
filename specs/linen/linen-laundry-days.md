@@ -238,7 +238,7 @@ core is touched in four small, generic places: the SDK `api` of `client/src/api.
 `getLaundrySchedule` / `saveLaundrySchedule` / `previewLaundrySchedule` / `getLaundryPlanningDays` (the two old
 wrappers `getLaundryPlanningSummary` / `getLinenInventory` stay, thin, for a `linen` 1.1.x still installable from
 the registry); `client/src/plugins/hostModules.*` exports three more MUI components (`InputBase`,
-`ToggleButton`, `ToggleButtonGroup`); `utils/planningDateRange.js` rejects non-calendar dates
+`ToggleButton`, `ToggleButtonGroup`); `server/src/utils/planningDateRange.js` rejects non-calendar dates
 (`9999-99-99` used to slip under the cap); and the manifest's `guestflow` range is `>=3.18.0 <4.0.0` (the core this repository is at) — the
 release that ships these host names and api methods.
 _(2026-11-09: the ceiling is gone; registry rule 62 (D24) has `guestflow` written as a floor only, `>=3.18.0`, and the `sdk` range judges compatibility.)_
@@ -247,34 +247,34 @@ _(2026-11-09: the ceiling is gone; registry rule 62 (D24) has `guestflow` writte
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| utils (pure) | `laundrySchedule.js` | C | The schedule as a value: `createSchedule(versions)` → `versionOn(date)`, `isRegularDay(date)`, `readyFrom(dropDate)`, `regularDaysInRange(from, to)`; `validateSchedule(input)` (rule 3); `describeCycle(schedule)` (rule 7). No DB. |
-| utils (pure) | `laundryWindow.js` | T | One day-by-day walk (`previousMatchingDay(date, matches, lookback)`) replaces the 7-day jumps; the single-weekday helpers go. |
-| utils (pure) | `laundryBatches.js` | C | The linen at the laundry as batches `{ dropDate, readyFrom, counts }`: `addBatch`, `collectBatches` (all ready / partial oldest first), `totalOf`. Shared by the ledger (`singleBeds`… keys) and the engine (`single`… keys). |
-| utils (pure) | `laundryTripLedger.js` | T | Takes a `schedule` instead of a `weekday`; the pool becomes a batch list with `readyFrom` (rules 10-11), replayed from the last non-skipped regular trip before the date (that trip collected everything ready), or from 42 days back when there is none; emits `pickUp.fromTrips` and `stillAtLaundry`. |
-| utils (pure) | `linenInventory.js` | T | `atLaundry` as batches (rule 15); warm-up replay from `today − REPLAY_DAYS` (28 + 14 = 42) replacing the seed logic (rule 16); `lastShortageDate` / `laterShortage` per type (rule 18); the days it emits also carry `dropped`, `pickedUp` and `batches`. Takes `schedule` instead of `laundryWeekday`. |
-| models | `laundryScheduleModel.js` | C | `laundry_schedule_versions`: `listAll()`, `upsert(effectiveFrom, schedule)`, `remove(effectiveFrom)`. |
-| models | `linenInventoryModel.js` | T | Reads the schedule model; fetch lookback 35 → 42 days. |
-| controllers | `laundryScheduleController.js` | C | `GET` (current + pending), `PUT` (validate → upsert or delete the pending version), `POST preview` (validate → `describeCycle`). |
-| controllers | `planningController.js` | T | New `laundryDays(req, res)` composing ledger + engine + skips + manual lines + extra trips into the per-day cards and the `shown` decision (rule 13). `laundrySummary` and `linenInventory` are removed with their last consumer. |
-| controllers | `extraTripsController.js` | T | « Regular day » check through the schedule of the trip's date (rule 12). |
-| controllers | `shortageController.js` | T | `lastShortageDate`, `laterShortage`, bath-mat label (rule 18). |
-| routes | `routes.js` | T | `GET/PUT /schedule`, `POST /schedule/preview` under `/api/laundry`. |
-| plugin entry | `index.js` | T | Wires the model/controller; `ctx.route('get', '/api/planning/laundry/days', …)`; data table + describe line (rule 24); drops the two removed routes. |
-| settings | `settings.js` | T | `laundryWeekday` stays declared (rollback to 1.1.x reads it) but is no longer read nor written: `read()` returns the stock only, the Linge page stops sending it. |
-| database | `migrations.js` | T | `laundry_schedule_v1`: create the table, seed one version from `laundryWeekday` (rule 4). |
-| manifest | `manifest.json` | T | 1.2.0 + changelog (rule 25). |
-| middleware / tasks / core `database.js` | — | — | None. |
+| utils (pure) | `server/src/plugins/linen/laundrySchedule.js` | C | The schedule as a value: `createSchedule(versions)` → `versionOn(date)`, `isRegularDay(date)`, `readyFrom(dropDate)`, `regularDaysInRange(from, to)`; `validateSchedule(input)` (rule 3); `describeCycle(schedule)` (rule 7). No DB. |
+| utils (pure) | `server/src/plugins/linen/laundryWindow.js` | T | One day-by-day walk (`previousMatchingDay(date, matches, lookback)`) replaces the 7-day jumps; the single-weekday helpers go. |
+| utils (pure) | `server/src/plugins/linen/laundryBatches.js` | C | The linen at the laundry as batches `{ dropDate, readyFrom, counts }`: `addBatch`, `collectBatches` (all ready / partial oldest first), `totalOf`. Shared by the ledger (`singleBeds`… keys) and the engine (`single`… keys). |
+| utils (pure) | `server/src/plugins/linen/laundryTripLedger.js` | T | Takes a `schedule` instead of a `weekday`; the pool becomes a batch list with `readyFrom` (rules 10-11), replayed from the last non-skipped regular trip before the date (that trip collected everything ready), or from 42 days back when there is none; emits `pickUp.fromTrips` and `stillAtLaundry`. |
+| utils (pure) | `server/src/plugins/linen/linenInventory.js` | T | `atLaundry` as batches (rule 15); warm-up replay from `today − REPLAY_DAYS` (28 + 14 = 42) replacing the seed logic (rule 16); `lastShortageDate` / `laterShortage` per type (rule 18); the days it emits also carry `dropped`, `pickedUp` and `batches`. Takes `schedule` instead of `laundryWeekday`. |
+| models | `server/src/plugins/linen/laundryScheduleModel.js` | C | `laundry_schedule_versions`: `listAll()`, `upsert(effectiveFrom, schedule)`, `remove(effectiveFrom)`. |
+| models | `server/src/plugins/linen/linenInventoryModel.js` | T | Reads the schedule model; fetch lookback 35 → 42 days. |
+| controllers | `server/src/plugins/linen/laundryScheduleController.js` | C | `GET` (current + pending), `PUT` (validate → upsert or delete the pending version), `POST preview` (validate → `describeCycle`). |
+| controllers | `server/src/plugins/linen/planningController.js` | T | New `laundryDays(req, res)` composing ledger + engine + skips + manual lines + extra trips into the per-day cards and the `shown` decision (rule 13). `laundrySummary` and `linenInventory` are removed with their last consumer. |
+| controllers | `server/src/plugins/linen/extraTripsController.js` | T | « Regular day » check through the schedule of the trip's date (rule 12). |
+| controllers | `server/src/plugins/linen/shortageController.js` | T | `lastShortageDate`, `laterShortage`, bath-mat label (rule 18). |
+| routes | `server/src/plugins/linen/routes.js` | T | `GET/PUT /schedule`, `POST /schedule/preview` under `/api/laundry`. |
+| plugin entry | `server/src/plugins/linen/index.js` | T | Wires the model/controller; `ctx.route('get', '/api/planning/laundry/days', …)`; data table + describe line (rule 24); drops the two removed routes. |
+| settings | `server/src/plugins/linen/settings.js` | T | `laundryWeekday` stays declared (rollback to 1.1.x reads it) but is no longer read nor written: `read()` returns the stock only, the Linge page stops sending it. |
+| database | `server/src/plugins/linen/migrations.js` | T | `laundry_schedule_v1`: create the table, seed one version from `laundryWeekday` (rule 4). |
+| manifest | `server/src/plugins/linen/manifest.json` | T | 1.2.0 + changelog (rule 25). |
+| middleware / tasks / core `server/src/database.js` | — | — | None. |
 
 ### 4.2 Client side (`client/src/plugins/linen/`)
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| page | `LinenStockPage.jsx` | T | Loads `GET /api/laundry/schedule`; tracks the schedule draft in the dirty guard; saves both (rule 21). |
-| component | `LaundryScheduleSection.jsx` | C | Replaces `SettingsLaundrySection.jsx`: day toggles, turnaround stepper, server cycle, refusals (rules 19-20, 22). |
-| component | `SettingsLaundrySection.jsx`, `weekdays.js` | T | The section is deleted; `weekdays.js` keeps the labels (short + long). |
-| component | `LaundryDayCard.jsx` | T | Renders `pickUp.fromTrips` and `stillAtLaundry`; drops its own « hide when empty » computation (the server decides). |
-| component | `LinenShortageAlert.jsx` | T | « du … au … » from `firstShortageDate` / `lastShortageDate`, « puis d'autres périodes ». |
-| loader | `planningDays.js` | T | One call to `/api/planning/laundry/days`; no `sum`, no `isShown`. |
+| page | `client/src/plugins/linen/LinenStockPage.jsx` | T | Loads `GET /api/laundry/schedule`; tracks the schedule draft in the dirty guard; saves both (rule 21). |
+| component | `client/src/plugins/linen/LaundryScheduleSection.jsx` | C | Replaces ~~`client/src/plugins/linen/SettingsLaundrySection.jsx`~~: day toggles, turnaround stepper, server cycle, refusals (rules 19-20, 22). |
+| component | ~~`client/src/plugins/linen/SettingsLaundrySection.jsx`~~, `client/src/plugins/linen/weekdays.js` | T | The section is deleted; `client/src/plugins/linen/weekdays.js` keeps the labels (short + long). |
+| component | `client/src/plugins/linen/LaundryDayCard.jsx` | T | Renders `pickUp.fromTrips` and `stillAtLaundry`; drops its own « hide when empty » computation (the server decides). |
+| component | `client/src/plugins/linen/LinenShortageAlert.jsx` | T | « du … au … » from `firstShortageDate` / `lastShortageDate`, « puis d'autres périodes ». |
+| loader | `client/src/plugins/linen/planningDays.js` | T | One call to `/api/planning/laundry/days`; no `sum`, no `isShown`. |
 | services | `client/src/api.js` | T | `getLaundrySchedule`, `saveLaundrySchedule`, `previewLaundrySchedule`, `getLaundryPlanningDays`; removes `getLaundryPlanningSummary` / `getLinenInventory` (no consumer left). |
 | core pages / hooks / constants | — | — | None. |
 
@@ -312,7 +312,7 @@ Card = {
 ```
 
 Removed: `GET /api/planning/laundry` and `GET /api/planning/linen-inventory` (their only consumers are
-`planningDays.js` and two E2E specs, migrated in the same lot).
+`client/src/plugins/linen/planningDays.js` and two E2E specs, migrated in the same lot).
 
 ---
 

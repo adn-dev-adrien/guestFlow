@@ -96,18 +96,18 @@ Both the commission and the net are **engine-authoritative** (`quote.platformCom
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `database.js` + `schema.sql` | — | T | New nullable column `reservations.platformCommissionAmount REAL` (idempotent `ADD COLUMN` + base schema). |
-| `utils/pricing.js` | `pricing.js` | T | `calculateReservationQuote` accepts `platformCommissionAmount`; returns it clamped (≥ 0, 0 on direct) + `platformNetReceivedAmount = totalStayPrice − commission` (null when 0). The old `clientGrossAmount`-derived commission was removed from the engine. |
-| `models/reservationsModel.js` | `reservationsModel.js` | T | Persist `platformCommissionAmount` (clamped ≥ 0, NULL on direct) on insert/update; expose it from `getReservationById` (`''` when unset). |
-| `controllers/reservationsController.js` | `reservationsController.js` | T | Validate `platformCommissionAmount` (money) on create/update; forward it to the engine in `calculatePrice`. |
+| `server/src/database.js` + `server/src/schema.sql` | — | T | New nullable column `reservations.platformCommissionAmount REAL` (idempotent `ADD COLUMN` + base schema). |
+| `server/src/utils/pricing.js` | `server/src/utils/pricing.js` | T | `calculateReservationQuote` accepts `platformCommissionAmount`; returns it clamped (≥ 0, 0 on direct) + `platformNetReceivedAmount = totalStayPrice − commission` (null when 0). The old `clientGrossAmount`-derived commission was removed from the engine. |
+| `server/src/models/reservationsModel.js` | `server/src/models/reservationsModel.js` | T | Persist `platformCommissionAmount` (clamped ≥ 0, NULL on direct) on insert/update; expose it from `getReservationById` (`''` when unset). |
+| `server/src/controllers/reservationsController.js` | `server/src/controllers/reservationsController.js` | T | Validate `platformCommissionAmount` (money) on create/update; forward it to the engine in `calculatePrice`. |
 
 ### 4.2 Client (`client/src/`)
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `pages/ReservationPage.js` | `ReservationPage.js` | T | New form field `platformCommissionAmount`; send it in the `calculate-price` + save payloads; add it (and `clientGrossAmount`) to the quote signature for live recompute. |
-| `components/reservation/FinanceSection.js` | `FinanceSection.js` | T | Replace the read-only « Commission plateforme » readout with an **editable** `ArithmeticTextField` bound to `platformCommissionAmount` (platform-only). « Prix payé par le client » kept as-is. |
-| `components/PricingSummary.js` | `PricingSummary.js` | T | When `platformCommissionAmount > 0`, render brut = `totalStayPrice` / `− commission` / net = `platformNetReceivedAmount`; else the single total line. |
+| `client/src/pages/ReservationPage.jsx` | `client/src/pages/ReservationPage.jsx` | T | New form field `platformCommissionAmount`; send it in the `calculate-price` + save payloads; add it (and `clientGrossAmount`) to the quote signature for live recompute. |
+| `client/src/components/reservation/FinanceSection.jsx` | `client/src/components/reservation/FinanceSection.jsx` | T | Replace the read-only « Commission plateforme » readout with an **editable** `ArithmeticTextField` bound to `platformCommissionAmount` (platform-only). « Prix payé par le client » kept as-is. |
+| `client/src/components/PricingSummary.jsx` | `client/src/components/PricingSummary.jsx` | T | When `platformCommissionAmount > 0`, render brut = `totalStayPrice` / `− commission` / net = `platformNetReceivedAmount`; else the single total line. |
 
 ### 4.3 API
 

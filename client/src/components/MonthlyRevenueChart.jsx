@@ -12,10 +12,14 @@
  * (`chart.cash`), with its own legend entry: the revenue bar stays one plain bar, the caisse never inside it. The month's total, when written, stands above the
  * whole stack (`labelOn: 'cash'`).
  *
+ * `mode="nights"` (specs/accounting/finance-revenue-by-stay-night.md rule 8, 10, 11) reads `dashboard.revenueMonthsByNight`: the legend says « Nuits passées » / « Nuits à venir »
+ * and the tooltip « (dont … à venir) » as in cash mode; no caisse segment (the list carries none).
+ *
  * Tooltip: one line per year — « Juillet 2026 : 11 938 € », then « Juillet 2025 : 12 257 € », and « Caisse interne : 85 € » when the month has some.
  *
  * Props:
- *   months:          dashboard.revenueMonths
+ *   months:          dashboard.revenueMonths, or dashboard.revenueMonthsByNight in nights mode
+ *   mode?:           'cash' (default) | 'nights'
  *   highlightWindow: boolean
  *   previousYear:    string   legend of last year's line (e.g. « 2025 »)
  *   formatAmount:    (n) => string
@@ -77,7 +81,7 @@ function Legend({ items }) {
   );
 }
 
-export default function MonthlyRevenueChart({ months, highlightWindow, previousYear, formatAmount }) {
+export default function MonthlyRevenueChart({ months, mode = 'cash', highlightWindow, previousYear, formatAmount }) {
   const theme = useTheme();
   const isXs = useMediaQuery(theme.breakpoints.down('sm'));
   const hasPrevious = months.some((m) => m.previous != null);
@@ -98,8 +102,8 @@ export default function MonthlyRevenueChart({ months, highlightWindow, previousY
   return (
     <Box>
       <Legend items={[
-        [{ bgcolor: c.current }, 'Payé ou passé'],
-        [{ bgcolor: c.upcoming }, 'À venir'],
+        [{ bgcolor: c.current }, mode === 'nights' ? 'Nuits passées' : 'Payé ou passé'],
+        [{ bgcolor: c.upcoming }, mode === 'nights' ? 'Nuits à venir' : 'À venir'],
         ...(hasPrevious ? [[{ width: 14, height: 0, borderRadius: 0, borderTop: `1.5px dashed ${c.lastYearEdge}` }, previousYear]] : []),
         ...(hasCash ? [[{ background: `repeating-linear-gradient(45deg, ${c.cash.stroke} 0 2px, ${c.cash.fill} 2px 5px)`, border: `1px solid ${c.cash.stroke}` }, 'Caisse interne (hors compta)']] : []),
       ]} />

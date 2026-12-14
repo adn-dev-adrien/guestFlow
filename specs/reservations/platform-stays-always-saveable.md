@@ -98,17 +98,17 @@ say. A rule it breaks is shown on the fiche as information, so the platform's se
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `utils/` | `stayRuleJudgement.js` | C | Pure: `stayMovement(stored, posted)` says what a save moves against the STORED row (dates, property, party); `judgeStayRules` says, from the quote's breaches, the channel and that movement, which breaches still block and words the notes (rules 2, 3, 5, 8); `quoteWithJudgement` reports a non-blocking breach as none |
-| `controllers/` | `reservationsController.js` | T | `calculatePrice`, `create`, `update` and `checkCapacity` read the judgement instead of the raw breaches; the quote carries `capacityJudged` and `stayRuleNotes` |
-| `models/` | — | — | (none) |
-| `database.js` | — | — | (none: no schema change) |
+| `server/src/utils/` | `server/src/utils/stayRuleJudgement.js` | C | Pure: `stayMovement(stored, posted)` says what a save moves against the STORED row (dates, property, party); `judgeStayRules` says, from the quote's breaches, the channel and that movement, which breaches still block and words the notes (rules 2, 3, 5, 8); `quoteWithJudgement` reports a non-blocking breach as none |
+| `server/src/controllers/` | `server/src/controllers/reservationsController.js` | T | `calculatePrice`, `create`, `update` and `checkCapacity` read the judgement instead of the raw breaches; the quote carries `capacityJudged` and `stayRuleNotes` |
+| `server/src/models/` | — | — | (none) |
+| `server/src/database.js` | — | — | (none: no schema change) |
 
 ### 4.2 Client side (`client/src/`)
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `pages/` | `ReservationPage.jsx` | T | The capacity confirm follows `quote.capacityJudged`; the stay-shape confirms are unchanged (they already follow the quote's breaches, which the server now clears) |
-| `components/` | `reservation/StaySection.jsx` | T | Renders `quote.stayRuleNotes` as info lines under the dates |
+| `client/src/pages/` | `client/src/pages/ReservationPage.jsx` | T | The capacity confirm follows `quote.capacityJudged`; the stay-shape confirms are unchanged (they already follow the quote's breaches, which the server now clears) |
+| `client/src/components/` | `client/src/components/reservation/StaySection.jsx` | T | Renders `quote.stayRuleNotes` as info lines under the dates |
 
 **Component reuse declaration:** the note is an MUI `Alert severity="info"`, the pattern the fiche
 already uses for its server lines. No new generic component.

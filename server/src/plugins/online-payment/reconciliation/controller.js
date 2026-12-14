@@ -13,6 +13,7 @@ const {
 } = require('./expectedReceipts');
 const { searchFiches, exactAmountFiches, needlesOf, filtersOf, rowView, SCAN_CAP } = require('./fichesSearch');
 const { cardCandidates, salesSince, sourcesOfSales } = require('./mollieCardSources');
+const { createRowTarget } = require('./rowTarget');
 const { ficheCredits, creditReceipts, receiptMatches, anchorOf, parseSearch } = require('./ficheCredits');
 const { allocateFifo, summarize, validatePairs } = require('./allocation');
 const { runAutoConfirm } = require('./autoConfirm');
@@ -101,6 +102,7 @@ const unknownTransaction = () => ({ status: 404, body: { error: 'Virement introu
 
 function createReconciliationController({ db, settings, transactions, model, writer, read, connected, qontoConfigured, withQonto, core, splits = null, mollieSettlements = null, mollie = null, mollieStatements = null }) {
   let lastAttemptAt = 0;
+  const rowTargets = createRowTarget(db);
   // specs/accounting/mollie-settlement-receipts.md rule 11 — the statement of a Mollie credit rides on its bank side.
   const bankSide = (t, molliePayment = null) => ({ ...baseBankSide(t, molliePayment), statement: mollieStatements && isMollieCredit(t) ? mollieStatements.lineOf(t) : null });
   // One computed pass serves the journal of every month of a request (the synthesis asks month after month); any write drops it.
@@ -262,7 +264,7 @@ function createReconciliationController({ db, settings, transactions, model, wri
     // Rule 32 (loop t10 D10-2) — the paid links of sales outside a stay (no stay to list them under), from the reconciliation start.
     const saleLinks = splits ? paidSaleLinks(startDate) : [];
     const periodReceipts = expectedReceipts({
-      db, startDate, today, buildLedger: core.buildLedger, parseGroup: core.parseGroup, listLinks: core.listLinks, listInstallments: core.listInstallments, splitFor, sourceSplit, sales, saleLinks,
+      db, startDate, today, buildLedger: core.buildLedger, parseGroup: core.parseGroup, listLinks: core.listLinks, listInstallments: core.listInstallments, splitFor, sourceSplit, sales, saleLinks, lines: lineRows,
     });
     // Rule 9 of link-any-fiche — a fiche row that carries a bank line or a Mollie payment attached by hand is a receipt, out of the period too.
     const linked = linkedRowReceipts({
@@ -336,7 +338,7 @@ function createReconciliationController({ db, settings, transactions, model, wri
       const showProposal = primary && lines.length === 0;
       return {
         key: k,
-        reservation: { ...r.reservation, platformDisplay: core.platformDisplay(r.reservation.platform) },
+        reservation: { ...r.reservation, platformDisplay: core.platformDisplay(r.reservation.platform), ...rowTargets.ofBrief(r.reservation) },
         ledgerKey: r.ledgerKey, label: r.label, channel: r.channel,
         // A sale outside a stay has no fiche to wait on and, without a client, no name besides its label (loop t11 UI11-2).
         expectedWording: r.reservation.saleKey ? 'Attendu' : 'La fiche attend',

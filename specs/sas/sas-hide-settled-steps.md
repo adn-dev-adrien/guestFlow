@@ -94,8 +94,8 @@ lost.
 ## 4. Architecture
 
 > **Fat backend, thin frontend.** No business logic moves to the client. The server already computes
-> `cleaning.included` ([`sasController.js:33`](../../server/src/plugins/sas/controller.js#L33)) and
-> exposes `cautionReceived` ([`reservationsModel.js:524`](../../server/src/models/reservationsModel.js#L524)).
+> `cleaning.included` ([`server/src/plugins/sas/controller.js:33`](../../server/src/plugins/sas/controller.js#L33)) and
+> exposes `cautionReceived` ([`server/src/models/reservationsModel.js:524`](../../server/src/models/reservationsModel.js#L524)).
 > This change only adjusts which server-provided flags gate a page — pure rendering/UX. No new
 > calculation on the client.
 
@@ -104,15 +104,15 @@ lost.
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
 | — | — | — | Original change: no server change — `getSas` already returned `cleaning.included` and `reservation.cautionReceived`. |
-| controllers | `controllers/sasController.js` | T | **2026-08-01 fix.** `getSas` computes `cleaning.included` via the shared `isCleaningOption` helper (tag or name « ménage »), replacing the tag-only `some(o => o.autoOptionType === 'cleaning')`. |
-| utils | `utils/cleaningOption.js` | C | **2026-08-01 fix.** New shared helper — single source of truth for "is this option the cleaning?", consumed by both `sasController` and `emailContextBuilder`. |
-| utils | `utils/cleaningOptionSeed.js` | T | **2026-08-01 fix.** Dropped the `alreadyTagged` early-return so a duplicate untyped « Ménage » is promoted too (idempotent UPDATE). |
+| controllers | `server/src/plugins/sas/controller.js` | T | **2026-08-01 fix.** `getSas` computes `cleaning.included` via the shared `isCleaningOption` helper (tag or name « ménage »), replacing the tag-only `some(o => o.autoOptionType === 'cleaning')`. |
+| utils | `server/src/utils/cleaningOption.js` | C | **2026-08-01 fix.** New shared helper — single source of truth for "is this option the cleaning?", consumed by both `sasController` and `emailContextBuilder`. |
+| utils | `server/src/utils/cleaningOptionSeed.js` | T | **2026-08-01 fix.** Dropped the `alreadyTagged` early-return so a duplicate untyped « Ménage » is promoted too (idempotent UPDATE). |
 
 ### 4.2 Client side (`client/src/`)
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `components/` | `components/sas/ReservationSasDialog.js` | T | `activeKeys`: drop the `isEditing` exception for the arrival `caution` step; drop the `cleaning` step when `data.cleaning.included`. Arrival `recap`: render the vaisselle/poubelles reminder when `cleaning.included`. |
+| `client/src/components/` | `client/src/plugins/sas/ReservationSasDialog.jsx` | T | `activeKeys`: drop the `isEditing` exception for the arrival `caution` step; drop the `cleaning` step when `data.cleaning.included`. Arrival `recap`: render the vaisselle/poubelles reminder when `cleaning.included`. |
 
 **Component reuse declaration:**
 

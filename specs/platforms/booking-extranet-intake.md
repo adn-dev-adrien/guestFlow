@@ -309,42 +309,42 @@ Targets **`master`**, on top of `specs/plugins/plugins-phase-1-sdk.md`.
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `utils/` | `platformCommission.js` | C | Pure: `(gross, payout, touristTax, acompteCommission)` → commission, rounded to the cent (rule 15). |
-| `controllers/` | `reservationsController.js` | T | `POST /api/reservations/platform-commission` → the util; « Calculer la commission » calls it. |
-| `plugins/sdk/` | `coreServices.js` | T | `ctx.core.clients.update(id, patch)` (through `clientsModel`, same normalisation as the client dialog); `ctx.core.reservations.platformCommission(...)`; `ctx.core.reservations.platformWithholdsTouristTax(propertyId, platformKey)` (rule 31, through `pricing.isPlatformCollectingTouristTax` / `isTouristTaxRemittedByOwner`). **Also cherry-picked identically onto `inte/plugins`**, so the same file does not diverge. |
-| `client/src/components/reservation/` | `FinanceSection.jsx` | T | « Calculer la commission » calls the endpoint; `computeCommissionFromPayout` is deleted (CLAUDE.md §6.0). |
-| `client/src/` | `api.js` | T | `computePlatformCommission`. |
-| `server/scripts/` | `diagnose-shared-clients.js` | C | Rule 28: opens a database `readonly`, finds the clients shared by stays and carrying a guest's coordinates, prints the French report (`--json` for the raw result). Outside `src/` because it reads the plugin's table, which no core file names (rule 1). |
+| `server/src/utils/` | `server/src/utils/platformCommission.js` | C | Pure: `(gross, payout, touristTax, acompteCommission)` → commission, rounded to the cent (rule 15). |
+| `server/src/controllers/` | `server/src/controllers/reservationsController.js` | T | `POST /api/reservations/platform-commission` → the util; « Calculer la commission » calls it. |
+| `server/src/plugins/sdk/` | `server/src/plugins/sdk/coreServices.js` | T | `ctx.core.clients.update(id, patch)` (through `clientsModel`, same normalisation as the client dialog); `ctx.core.reservations.platformCommission(...)`; `ctx.core.reservations.platformWithholdsTouristTax(propertyId, platformKey)` (rule 31, through `pricing.isPlatformCollectingTouristTax` / `isTouristTaxRemittedByOwner`). **Also cherry-picked identically onto `inte/plugins`**, so the same file does not diverge. |
+| `client/src/components/reservation/` | `client/src/components/reservation/FinanceSection.jsx` | T | « Calculer la commission » calls the endpoint; `computeCommissionFromPayout` is deleted (CLAUDE.md §6.0). |
+| `client/src/` | `client/src/api.js` | T | `computePlatformCommission`. |
+| `server/scripts/` | `server/scripts/diagnose-shared-clients.js` | C | Rule 28: opens a database `readonly`, finds the clients shared by stays and carrying a guest's coordinates, prints the French report (`--json` for the raw result). Outside `server/src/` because it reads the plugin's table, which no core file names (rule 1). |
 
 ### 4.2 The plugin — server (`server/src/plugins/booking-intake/`)
 
 | File | T/C | Responsibility |
 |---|---|---|
-| `index.js` | C | `register(ctx)`: migrations, settings (`hotelIds`, secret `key`), routes, data; `clientShared` (rule 27) reads `reservations` through `ctx.db`. |
-| `pageParser.js` | C | Pure: page text → structured booking or typed error (rules 8–11). |
-| `userscript.js` | C | Pure: `(publicUrl, secret)` → the `.user.js` source (rules 2–6). |
-| `intakeService.js` | C | Rules 12–20 and 25: match, plan the writes, apply or propose, onto the guest's own client. |
-| `pendingFiches.js` | C | Rules 21–24: read-only query through `ctx.db`. |
-| `intakesModel.js` | C | CRUD on the plugin tables through `ctx.db`. |
-| `routes.js` | C | `/api/booking-intake` (admin) and `/public/booking-intake` (secret). |
-| `tests/*.unit.test.js` | C | §7. |
+| `server/src/plugins/booking-intake/index.js` | C | `register(ctx)`: migrations, settings (`hotelIds`, secret `key`), routes, data; `clientShared` (rule 27) reads `reservations` through `ctx.db`. |
+| `server/src/plugins/booking-intake/pageParser.js` | C | Pure: page text → structured booking or typed error (rules 8–11). |
+| `server/src/plugins/booking-intake/userscript.js` | C | Pure: `(publicUrl, secret)` → the `.user.js` source (rules 2–6). |
+| `server/src/plugins/booking-intake/intakeService.js` | C | Rules 12–20 and 25: match, plan the writes, apply or propose, onto the guest's own client. |
+| `server/src/plugins/booking-intake/pendingFiches.js` | C | Rules 21–24: read-only query through `ctx.db`. |
+| `server/src/plugins/booking-intake/intakesModel.js` | C | CRUD on the plugin tables through `ctx.db`. |
+| `server/src/plugins/booking-intake/routes.js` | C | `/api/booking-intake` (admin) and `/public/booking-intake` (secret). |
+| `server/src/tests/*.unit.test.js` | C | §7. |
 | `server/src/constants/plugins.js`, `server/src/plugins/index.js` | T | Catalogue and registration. |
 
-> 2026-10-18 — `index.js` no longer declares `sourceKeys`; `pendingFiches.js` joins `ical_sources` to
+> 2026-10-18 — `server/src/plugins/booking-intake/index.js` no longer declares `sourceKeys`; `server/src/plugins/booking-intake/pendingFiches.js` joins `ical_sources` to
 > decide which feeds count (rule 21 amendment).
 
 ### 4.3 The plugin — client (`client/src/plugins/booking-intake/`)
 
 | File / slot | Responsibility |
 |---|---|
-| `IntakeBanner.jsx` → `reservation.banners` | Rules 17–18: applied / proposal with « Appliquer » / « Ignorer ». |
-| `PendingAlert.jsx` → `dashboard.alerts` / `dashboard.alerts.urgent` | Rules 22–24. |
-| `SettingsSection.jsx` → `settings.integrations` | Install link, « Régénérer le secret », property → Booking establishment id map, last 10 intakes with status (the counted iCal sources field was removed 2026-10-18, rule 21). |
-| `client/src/plugins/index.js`, `constants/plugins.js` | Registration. |
+| `client/src/plugins/booking-intake/IntakeBanner.jsx` → `reservation.banners` | Rules 17–18: applied / proposal with « Appliquer » / « Ignorer ». |
+| `client/src/plugins/booking-intake/PendingAlert.jsx` → `dashboard.alerts` / `dashboard.alerts.urgent` | Rules 22–24. |
+| `client/src/plugins/booking-intake/SettingsSection.jsx` → `settings.integrations` | Install link, « Régénérer le secret », property → Booking establishment id map, last 10 intakes with status (the counted iCal sources field was removed 2026-10-18, rule 21). |
+| `client/src/plugins/index.js`, `client/src/constants/plugins.js` | Registration. |
 
 No page and no route: the operator never leaves the fiche. **Component reuse:** `StatusCard`,
 `SummaryItem`, `ErrorAlert`, `HelpedTextField`; the banner stays plugin-local (its states differ from
-the Gîtes de France one); a shared `IntakeBanner` is extracted into `components/` when a third intake
+the Gîtes de France one); a shared `IntakeBanner` is extracted into `client/src/components/` when a third intake
 plugin appears.
 
 ### 4.4 API contract

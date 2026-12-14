@@ -130,26 +130,26 @@ Changing the platform before saving takes it back off.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `routes/` | `properties.js` | T | `GET /:id/welcome-pack` → `welcomePackController.forProperty` |
-| `controllers/` | `welcomePackController.js` | C | Parses/validates the query context, calls the model + the builder, returns the payload |
-| `models/` | `propertiesModel.js` | T | `listWelcomePackOptions(propertyId)` — the options with `freeUnits > 0` for this property, with their priceType / card config / unit price |
-| `middleware/` | — | — | (none) |
-| `utils/` | `welcomePack.js` | C | Pure builder: `buildWelcomePackLines({ packOptions, platform, startDate, endDate, checkInTime, adults, children, teens })` → the lines to apply. Owns rules 3, 7, 8, 9 |
-| `utils/` | `platformNameFormat.js` | — | Consumed (`isDirectChannel`) — unchanged |
-| `scheduledTasks.js` | — | — | (none) |
-| `database.js` | — | — | (none — `freeUnits` already exists) |
+| `server/src/routes/` | `server/src/routes/properties.js` | T | `GET /:id/welcome-pack` → `welcomePackController.forProperty` |
+| `server/src/controllers/` | `server/src/controllers/welcomePackController.js` | C | Parses/validates the query context, calls the model + the builder, returns the payload |
+| `server/src/models/` | `server/src/models/propertiesModel.js` | T | `listWelcomePackOptions(propertyId)` — the options with `freeUnits > 0` for this property, with their priceType / card config / unit price |
+| `server/src/middleware/` | — | — | (none) |
+| `server/src/utils/` | `server/src/utils/welcomePack.js` | C | Pure builder: `buildWelcomePackLines({ packOptions, platform, startDate, endDate, checkInTime, adults, children, teens })` → the lines to apply. Owns rules 3, 7, 8, 9 |
+| `server/src/utils/` | `server/src/utils/platformNameFormat.js` | — | Consumed (`isDirectChannel`) — unchanged |
+| `server/src/scheduledTasks.js` | — | — | (none) |
+| `server/src/database.js` | — | — | (none — `freeUnits` already exists) |
 
 ### 4.2 Client side (`client/src/`)
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `pages/` | `ReservationPage.jsx` | T | One effect: fetch the pack for the current context (unsaved bookings only — `isBlankNewBooking`, reservation or devis, amended 2026-08-14) and reconcile it into `form.selectedOptions`; drops the tag + records the opt-out in `setOptionQuantity` / `setOptionCardOccurrences` (rule 11); clears the opt-out on a logement change |
-| `utils/` | `applyQuoteToForm.js` | T | Carries the pack tag across a pricing recompute, like `inComplement` / `cardOccurrences` (rule 10) |
-| `components/` | `reservation/OptionRow.jsx` | T | Renders a « Pack de bienvenue » chip on a tagged line so the operator knows why the option appeared by itself |
-| `hooks/` | `useWelcomePack.js` | C | Fetches the ready-to-apply lines for `{ propertyId, platform, dates, guests }`, soft-failing; returns `{ lines }` |
-| `utils/` | `welcomePackApply.js` | C | Pure reconcile: `(selectedOptions, packLines, catalogue) → selectedOptions` (add tagged lines, uncheck/drop the ones no longer granted, never touch an untagged line). Presentation plumbing over a server decision, not business logic |
-| `utils/` | `cardOccurrences.js` | — | Consumed (`buildInitialGrid`) to seed the grid before checking the single pack occurrence |
-| `api.js` | `api.js` | T | `getWelcomePack(propertyId, params)` |
+| `client/src/pages/` | `client/src/pages/ReservationPage.jsx` | T | One effect: fetch the pack for the current context (unsaved bookings only — `isBlankNewBooking`, reservation or devis, amended 2026-08-14) and reconcile it into `form.selectedOptions`; drops the tag + records the opt-out in `setOptionQuantity` / `setOptionCardOccurrences` (rule 11); clears the opt-out on a logement change |
+| `client/src/utils/` | `client/src/utils/applyQuoteToForm.js` | T | Carries the pack tag across a pricing recompute, like `inComplement` / `cardOccurrences` (rule 10) |
+| `client/src/components/` | `client/src/components/reservation/OptionRow.jsx` | T | Renders a « Pack de bienvenue » chip on a tagged line so the operator knows why the option appeared by itself |
+| `client/src/hooks/` | `client/src/hooks/useWelcomePack.js` | C | Fetches the ready-to-apply lines for `{ propertyId, platform, dates, guests }`, soft-failing; returns `{ lines }` |
+| `client/src/utils/` | `client/src/utils/welcomePackApply.js` | C | Pure reconcile: `(selectedOptions, packLines, catalogue) → selectedOptions` (add tagged lines, uncheck/drop the ones no longer granted, never touch an untagged line). Presentation plumbing over a server decision, not business logic |
+| `client/src/utils/` | `client/src/utils/cardOccurrences.js` | — | Consumed (`buildInitialGrid`) to seed the grid before checking the single pack occurrence |
+| `client/src/api.js` | `client/src/api.js` | T | `getWelcomePack(propertyId, params)` |
 
 **Component reuse declaration:**
 

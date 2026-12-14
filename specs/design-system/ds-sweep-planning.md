@@ -262,22 +262,22 @@ business behavior, figure, or calendar geometry**.
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| shell | `App.js` | T | AppBar tokens (§3.10); wordmark per §9. |
-| pages | `Dashboard.js` | T | Bar+date center, KPI « Maison » tiles, states, toasts, ResponsiveTable, formatCurrency, tokens. |
-| pages | `PlanningPage.js` | T | Bar+date center, window scroll + infinite-scroll rebind, states, failure toasts, alert rgba→alpha, sectionHeader. |
-| pages | `CalendarPage.js` | T | Bar (toolbar split), loading/error surfacing, note toasts. |
-| pages | `ResourcePlanningPage.js` | T | Bar + CTA « Nouvelle réservation », scroll fix, states, toasts, grid colors→tokens. |
-| pages | `ReservationsUpcomingPage.js` | T | Bar, states, failure toast, tokens, sectionHeader. |
-| components | `CalendarToolbar.js` | T | Controls migrate into the bar/center; legend stays. |
-| components | `CalendarDayCell.js` | T | ~27 color literals → tokens/`alpha` (geometry untouched). |
-| components | `CalendarMonthGrid.js` | T | `common.white`; contained scroll documented. |
-| components | `CalendarWeekView.js` | T | `primary.lighter` bugfix, `#d32f2f`/`#bdbdbd` → tokens. |
-| components | `CalendarNoteDialog.js` | T | → `FormDialog`. |
-| components | `CumulativeMonthCalendar.js` | T | CLOSURE_COLOR + rgba → tokens; LoadingState/EmptyState; sectionHeader label. |
-| components | `MiniDayPlanner.js` | T | Occupied/turnover reds → tokens/`alpha` (selection path already ✓). |
-| components | `MiniPlanningStrip.js` | T | Constants imported (not re-declared), `#fff`/shadows → tokens. |
-| components | `ReservationCard.js` | T | Bed-chips/ARRIVAL_BG/alerts → soft tokens; `formatCurrency`. |
-| components | `sas/ReservationSasDialog.js` | T | Colors→tokens, commit `showError`, inline errors → `ErrorAlert`, `LoadingState`; typography per §9. |
+| shell | `client/src/App.jsx` | T | AppBar tokens (§3.10); wordmark per §9. |
+| pages | `client/src/pages/Dashboard.jsx` | T | Bar+date center, KPI « Maison » tiles, states, toasts, ResponsiveTable, formatCurrency, tokens. |
+| pages | `client/src/pages/PlanningPage.jsx` | T | Bar+date center, window scroll + infinite-scroll rebind, states, failure toasts, alert rgba→alpha, sectionHeader. |
+| pages | `client/src/pages/CalendarPage.jsx` | T | Bar (toolbar split), loading/error surfacing, note toasts. |
+| pages | `client/src/plugins/hourly-resources/ResourcePlanningPage.jsx` | T | Bar + CTA « Nouvelle réservation », scroll fix, states, toasts, grid colors→tokens. |
+| pages | `client/src/pages/ReservationsUpcomingPage.jsx` | T | Bar, states, failure toast, tokens, sectionHeader. |
+| components | ~~`client/src/components/CalendarToolbar.js`~~ | T | Controls migrate into the bar/center; legend stays. |
+| components | `client/src/components/CalendarDayCell.jsx` | T | ~27 color literals → tokens/`alpha` (geometry untouched). |
+| components | `client/src/components/CalendarMonthGrid.jsx` | T | `common.white`; contained scroll documented. |
+| components | ~~`client/src/components/CalendarWeekView.jsx`~~ | T | `primary.lighter` bugfix, `#d32f2f`/`#bdbdbd` → tokens. |
+| components | `client/src/components/CalendarNoteDialog.jsx` | T | → `FormDialog`. |
+| components | `client/src/components/CumulativeMonthCalendar.jsx` | T | CLOSURE_COLOR + rgba → tokens; LoadingState/EmptyState; sectionHeader label. |
+| components | ~~`client/src/plugins/hourly-resources/MiniDayPlanner.jsx`~~ | T | Occupied/turnover reds → tokens/`alpha` (selection path already ✓). |
+| components | `client/src/components/MiniPlanningStrip.jsx` | T | Constants imported (not re-declared), `#fff`/shadows → tokens. |
+| components | `client/src/components/ReservationCard.jsx` | T | Bed-chips/ARRIVAL_BG/alerts → soft tokens; `formatCurrency`. |
+| components | `client/src/plugins/sas/ReservationSasDialog.jsx` | T | Colors→tokens, commit `showError`, inline errors → `ErrorAlert`, `LoadingState`; typography per §9. |
 
 **Component reuse declaration:** consumes phase-1/2 generics only (`PageActionBar`, `LoadingState`,
 `EmptyState`, `ErrorAlert`, `ResponsiveTable`, `FormDialog`, `useToast`, variants, `formatCurrency*`,

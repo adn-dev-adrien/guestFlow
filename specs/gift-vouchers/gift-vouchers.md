@@ -108,6 +108,7 @@ code types it while booking dates, and the voucher's balance pays for the stay, 
     « Prix indicatifs, susceptibles d'évoluer. » (Adrien, 2026-11-15): an idea is a hint at today's
     tariff, never a promise that the amount will pay for that stay. With no idea configured, neither
     the list nor the sentence is shown.
+    *Amended 2026-12-14 by `specs/gift-vouchers/gift-voucher-night-at-the-domain.md` rules 3-8: each idea also carries `propertyId`, `nights` and one `fromCents`; the site draws one photo card per idea instead of the per-season chips.*
 15. The order is created by `POST /public/v1/gift-vouchers/orders` behind the public API key, the
     visitor context, a solved proof-of-work and a rate limit (5 orders per visitor per hour). The server
     validates every field again and answers the order id and a public token.
@@ -311,41 +312,41 @@ code types it while booking dates, and the voucher's balance pays for the stay, 
 
 | Layer | File | Responsibility |
 |---|---|---|
-| entry | `index.js`, `manifest.json` | `register(ctx)`: migrations, settings, mounts, jobs, events, hooks |
-| schema | `migrations.js` | The four tables of §5, then `gift_vouchers_vat_v1` (the frozen VAT rate) |
-| routes | `routes/public.js` | `/public/v1/gift-vouchers/*` behind key, visitor context, limiters |
-| routes | `routes/admin.js` | `/api/gift-vouchers/*` (admin role) |
-| controllers | `controllers/publicOrdersController.js` | Offer, order, pay, status (voucher view), PDF |
-| utils | `orderPaid.js` | The plugin's `paymentBasket` effect: issue on a paid link, idempotent, refund flags |
-| utils | `receipt.js` | The e-mail of a voucher: automatic receipt at issuance, the operator's « Renvoyer », the retry job |
-| utils | `visitorHash.js` | HMAC of the visitor's address, for the order and check limits |
-| controllers | `controllers/publicCheckController.js` | Code check (rules 33-35) |
-| controllers | `controllers/adminController.js` | List, detail, manual issue, extend, cancel, adjust, reveal, resend |
-| utils | `movementView.js` | Shapes a ledger row for the screen: French label, Paris day, author name |
-| models | `models/vouchersModel.js`, `models/ordersModel.js`, `models/movementsModel.js`, `models/checksModel.js` | DB access; `movementsModel` is the only writer of balances |
-| utils | `code.js` | Draw, normalise, check character, HMAC, encrypt/decrypt — pure, injected randomness |
-| utils | `voucherRules.js` | Amount bounds, expiry, derived state, what a redeem may take, the VAT rate check and the HT / VAT cut — pure |
-| utils | `books.js` | The vouchers sold, as the standalone sales the journal reads (rule 44); declared with `ctx.standaloneSales` in `index.js` |
-| utils | `ideas.js` | Price guidance from the quote engine, cached (rule 14) |
-| utils | `voucherPdf.js` | pdfkit A4 voucher + QR |
-| utils | `rateLimiters.js` | Per-visitor limits and the global breaker |
-| utils | `redemption.js` | The plugin's side of `ctx.prepaid` (`apply` holds, `held`, `settle` releases then redeems, `release`), the lapsed-hold job, and `refund` (re-credit, +3 months on an expired voucher) |
-| controllers | `controllers/stayController.js` | The fiche's payload, « Payer par bon cadeau », its undo and « Recréditer le bon » |
-| jobs | in `index.js` | Purge pending orders (daily), retry receipts (15 min), release lapsed holds (hourly), purge checks (daily) |
+| entry | `server/src/plugins/gift-vouchers/index.js`, `server/src/plugins/gift-vouchers/manifest.json` | `register(ctx)`: migrations, settings, mounts, jobs, events, hooks |
+| schema | `server/src/plugins/gift-vouchers/migrations.js` | The four tables of §5, then `gift_vouchers_vat_v1` (the frozen VAT rate) |
+| routes | `server/src/plugins/gift-vouchers/routes/public.js` | `/public/v1/gift-vouchers/*` behind key, visitor context, limiters |
+| routes | `server/src/plugins/gift-vouchers/routes/admin.js` | `/api/gift-vouchers/*` (admin role) |
+| controllers | `server/src/plugins/gift-vouchers/controllers/publicOrdersController.js` | Offer, order, pay, status (voucher view), PDF |
+| utils | `server/src/plugins/gift-vouchers/orderPaid.js` | The plugin's `paymentBasket` effect: issue on a paid link, idempotent, refund flags |
+| utils | `server/src/plugins/gift-vouchers/receipt.js` | The e-mail of a voucher: automatic receipt at issuance, the operator's « Renvoyer », the retry job |
+| utils | `server/src/plugins/gift-vouchers/visitorHash.js` | HMAC of the visitor's address, for the order and check limits |
+| controllers | `server/src/plugins/gift-vouchers/controllers/publicCheckController.js` | Code check (rules 33-35) |
+| controllers | `server/src/plugins/gift-vouchers/controllers/adminController.js` | List, detail, manual issue, extend, cancel, adjust, reveal, resend |
+| utils | `server/src/plugins/gift-vouchers/movementView.js` | Shapes a ledger row for the screen: French label, Paris day, author name |
+| models | `server/src/plugins/gift-vouchers/models/vouchersModel.js`, `server/src/plugins/gift-vouchers/models/ordersModel.js`, `server/src/plugins/gift-vouchers/models/movementsModel.js`, `server/src/plugins/gift-vouchers/models/checksModel.js` | DB access; `movementsModel` is the only writer of balances |
+| utils | `server/src/plugins/gift-vouchers/code.js` | Draw, normalise, check character, HMAC, encrypt/decrypt — pure, injected randomness |
+| utils | `server/src/plugins/gift-vouchers/voucherRules.js` | Amount bounds, expiry, derived state, what a redeem may take, the VAT rate check and the HT / VAT cut — pure |
+| utils | `server/src/plugins/gift-vouchers/books.js` | The vouchers sold, as the standalone sales the journal reads (rule 44); declared with `ctx.standaloneSales` in `server/src/plugins/gift-vouchers/index.js` |
+| utils | `server/src/plugins/gift-vouchers/ideas.js` | Price guidance from the quote engine, cached (rule 14) |
+| utils | `server/src/plugins/gift-vouchers/voucherPdf.js` | pdfkit A4 voucher + QR |
+| utils | `server/src/plugins/gift-vouchers/rateLimiters.js` | Per-visitor limits and the global breaker |
+| utils | `server/src/plugins/gift-vouchers/redemption.js` | The plugin's side of `ctx.prepaid` (`apply` holds, `held`, `settle` releases then redeems, `release`), the lapsed-hold job, and `refund` (re-credit, +3 months on an expired voucher) |
+| controllers | `server/src/plugins/gift-vouchers/controllers/stayController.js` | The fiche's payload, « Payer par bon cadeau », its undo and « Recréditer le bon » |
+| jobs | in `server/src/plugins/gift-vouchers/index.js` | Purge pending orders (daily), retry receipts (15 min), release lapsed holds (hourly), purge checks (daily) |
 
 **Core additions — generic, none names vouchers:**
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `plugins/sdk/` | `index.js`, `createContext.js` | T | Export the public API guard chain (`middleware.publicApi`), moved out of `website-booking`; `ctx.mail.send({ to, subject, text, html, key })` for an e-mail not tied to a stay, logged in the e-mail history; SDK minor recorded in `coreModuleHistory.json` |
-| `plugins/website-booking/` | `requirePublicApiKey.js`, `visitorContext` | T | Re-exported from the SDK; behaviour unchanged |
-| `utils/`, `controllers/` | `paymentRequestService.js` (`ensureSaleLink`: the `validityMinutes` of the link, a hard bound when stated), `basketPayments.js` (`saleLink`; `refreshBasketLink` lapses a sale link past its end), `paymentsController.js`, `plugins/sdk/coreServices.js` | C/T | `core.payments.saleLink({ source, ref, title, amountCents }, { redirectUrl })` (SDK 2.33.0): the link of a plugin's basket with no stay, billed to `<source>:<ref>` in the existing `payment_links.saleRef`; PR C's `saleRef` column and no-orphan rules are consumed as delivered |
-| `utils/` | `paymentPollRunner.js` (`applyPaidEffect`) | T | A paid link whose `saleRef` is a plugin's basket source goes to `ctx.paymentBasket`'s `paid` with `reservationId: null` (stays and `standalone-sale` links unchanged) |
-| `utils/`, `models/`, `schema.sql` | `paymentTenders.js`, `paymentSettlementsModel.js`, `paymentSettlementsMigration.js` | T | The received-in-advance amount is a tender line of the method `prepaid` with its `source`, `ref` and `label`: the CHECK of `payment_tenders.method` is widened and the three columns added by an idempotent table rebuild (`changelog.d/migration--gift-vouchers-tender-method.md`); `settlementFigures` gains `prepaidCents` and `collectedCents` (mixed-method-payments rules 60-61) |
-| `utils/` | `prepaidSources.js`, `prepaidReceipts.js` (SDK modules) | C | What a quote holds, what it takes off the public payment, the settlements written at conversion and by the fiche, the confirmation without a link (rules 59-62) |
-| `utils/`, `controllers/`, `models/` | `paymentPollRunner.js`, `publicPaymentController.js`, `devisModel.js`, `reservationLedger.js`, `accountingOutput.js`, `financeDashboardModel.js` | T | The reduced amount and the conversion hook, the pay route's reduction and no-link path, the release on delete, the ledger line « Bon cadeau » (no « Modifier »), the journals reading `collectedCents` |
-| `plugins/sdk/` | `createContext.js`, `registry.js`, `index.js`, `coreModules.json`, `coreModuleHistory.json` | T | `ctx.prepaid({ source, label, apply, held, settle, release })` and the two modules, all at the 2.33.0 entry (no new minor) |
-| `plugins/website-booking/` | `publicPrepaid.js`, `publicBookingRequestController.js`, `publicQuoteController.js` | T | Passes the opaque `prepaid` field of the request and of the quote to the live source, in the request's own transaction; knows nothing of vouchers; the quote lists `payment.prepaidKinds` while a plugin takes one |
+| `server/src/plugins/sdk/` | `server/src/plugins/sdk/index.js`, `server/src/plugins/sdk/createContext.js` | T | Export the public API guard chain (`middleware.publicApi`), moved out of `website-booking`; `ctx.mail.send({ to, subject, text, html, key })` for an e-mail not tied to a stay, logged in the e-mail history; SDK minor recorded in `server/src/plugins/sdk/coreModuleHistory.json` |
+| `server/src/plugins/website-booking/` | `server/src/plugins/website-booking/requirePublicApiKey.js`, `visitorContext` | T | Re-exported from the SDK; behaviour unchanged |
+| `server/src/utils/`, `server/src/controllers/` | `server/src/utils/paymentRequestService.js` (`ensureSaleLink`: the `validityMinutes` of the link, a hard bound when stated), `server/src/utils/basketPayments.js` (`saleLink`; `refreshBasketLink` lapses a sale link past its end), `server/src/controllers/paymentsController.js`, `server/src/plugins/sdk/coreServices.js` | C/T | `core.payments.saleLink({ source, ref, title, amountCents }, { redirectUrl })` (SDK 2.33.0): the link of a plugin's basket with no stay, billed to `<source>:<ref>` in the existing `payment_links.saleRef`; PR C's `saleRef` column and no-orphan rules are consumed as delivered |
+| `server/src/utils/` | `server/src/utils/paymentPollRunner.js` (`applyPaidEffect`) | T | A paid link whose `saleRef` is a plugin's basket source goes to `ctx.paymentBasket`'s `paid` with `reservationId: null` (stays and `standalone-sale` links unchanged) |
+| `server/src/utils/`, `server/src/models/`, `server/src/schema.sql` | `server/src/utils/paymentTenders.js`, `server/src/models/paymentSettlementsModel.js`, `server/src/utils/paymentSettlementsMigration.js` | T | The received-in-advance amount is a tender line of the method `prepaid` with its `source`, `ref` and `label`: the CHECK of `payment_tenders.method` is widened and the three columns added by an idempotent table rebuild (`changelog.d/migration--gift-vouchers-tender-method.md`); `settlementFigures` gains `prepaidCents` and `collectedCents` (mixed-method-payments rules 60-61) |
+| `server/src/utils/` | `server/src/utils/prepaidSources.js`, `server/src/utils/prepaidReceipts.js` (SDK modules) | C | What a quote holds, what it takes off the public payment, the settlements written at conversion and by the fiche, the confirmation without a link (rules 59-62) |
+| `server/src/utils/`, `server/src/controllers/`, `server/src/models/` | `server/src/utils/paymentPollRunner.js`, `server/src/controllers/public/publicPaymentController.js`, `server/src/models/devisModel.js`, `server/src/utils/reservationLedger.js`, `server/src/utils/accounting/accountingOutput.js`, `server/src/models/financeDashboardModel.js` | T | The reduced amount and the conversion hook, the pay route's reduction and no-link path, the release on delete, the ledger line « Bon cadeau » (no « Modifier »), the journals reading `collectedCents` |
+| `server/src/plugins/sdk/` | `server/src/plugins/sdk/createContext.js`, `server/src/plugins/sdk/registry.js`, `server/src/plugins/sdk/index.js`, `server/src/plugins/sdk/coreModules.json`, `server/src/plugins/sdk/coreModuleHistory.json` | T | `ctx.prepaid({ source, label, apply, held, settle, release })` and the two modules, all at the 2.33.0 entry (no new minor) |
+| `server/src/plugins/website-booking/` | `server/src/plugins/website-booking/publicPrepaid.js`, `server/src/plugins/website-booking/controllers/publicBookingRequestController.js`, `server/src/plugins/website-booking/controllers/publicQuoteController.js` | T | Passes the opaque `prepaid` field of the request and of the quote to the live source, in the request's own transaction; knows nothing of vouchers; the quote lists `payment.prepaidKinds` while a plugin takes one |
 
 **Notes:**
 - Depends on pricing-components **PR C merged** (link without reservation, standalone sale). Building
@@ -356,14 +357,14 @@ code types it while booking dates, and the voucher's balance pays for the stay, 
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| plugin | `plugins/gift-vouchers/index.js` | C | `routes`, `nav.items`, `settings.menu` contributions |
-| plugin | `plugins/gift-vouchers/GiftVouchersPage.jsx` | C | List + detail, `PageActionBar` |
-| plugin | `plugins/gift-vouchers/NewVoucherPage.jsx` | C | « Nouveau bon » (`/bons-cadeaux/nouveau`, a page since `specs/gift-vouchers/gift-voucher-campaigns.md` rule 41); the detail's actions are in `GiftVoucherActionDialogs.jsx`. `CampaignsPage`, `CampaignEditor` and `VisualsPage` sit beside it (campaigns spec) |
-| plugin | `plugins/gift-vouchers/GiftVoucherSettings.jsx` | C | Settings route `/parametres/bons-cadeaux` (`settings.menu`, after « Emails & notifications »): today only the site page address `pageUrl` and the permanent-link base `linkBase`; validity, bounds, VAT rate (four refusals shown while typing, the server judging again) and ideas are the `lodging` campaign's fields, and there is no e-mail template (campaigns rules 3, 56) |
-| plugin | `plugins/gift-vouchers/GiftVoucherDetail.jsx`, `GiftVoucherActionDialogs.jsx` | C | The detail (side panel on `lg`, dialog below) and its « Prolonger » / « Corriger le solde » dialogs |
-| plugin | `plugins/gift-vouchers/giftVouchersApi.js`, `giftVoucherTexts.js`, `giftVoucherFormat.js` | C | `/api/gift-vouchers/*` calls, French copy and state maps, cents ↔ euros display |
-| core (client) | `constants/plugins.js`, `plugins/sdk/index.js` | M | `GIFT_VOUCHERS` id; no payment-method list on the client: the admin list payload carries `paymentMethods` |
-| plugin | `plugins/gift-vouchers/ReservationVoucherCard.jsx` | C | « Payer par bon cadeau », its undo and « Recréditer le bon » in the `reservation.cards` slot; renders what `GET /api/gift-vouchers/stays/:id` shapes |
+| plugin | `client/src/plugins/gift-vouchers/index.js` | C | `routes`, `nav.items`, `settings.menu` contributions |
+| plugin | `client/src/plugins/gift-vouchers/GiftVouchersPage.jsx` | C | List + detail, `PageActionBar` |
+| plugin | `client/src/plugins/gift-vouchers/NewVoucherPage.jsx` | C | « Nouveau bon » (`/bons-cadeaux/nouveau`, a page since `specs/gift-vouchers/gift-voucher-campaigns.md` rule 41); the detail's actions are in `client/src/plugins/gift-vouchers/GiftVoucherActionDialogs.jsx`. `CampaignsPage`, `CampaignEditor` and `VisualsPage` sit beside it (campaigns spec) |
+| plugin | `client/src/plugins/gift-vouchers/GiftVoucherSettings.jsx` | C | Settings route `/parametres/bons-cadeaux` (`settings.menu`, after « Emails & notifications »): today only the site page address `pageUrl` and the permanent-link base `linkBase`; validity, bounds, VAT rate (four refusals shown while typing, the server judging again) and ideas are the `lodging` campaign's fields, and there is no e-mail template (campaigns rules 3, 56) |
+| plugin | `client/src/plugins/gift-vouchers/GiftVoucherDetail.jsx`, `client/src/plugins/gift-vouchers/GiftVoucherActionDialogs.jsx` | C | The detail (side panel on `lg`, dialog below) and its « Prolonger » / « Corriger le solde » dialogs |
+| plugin | `client/src/plugins/gift-vouchers/giftVouchersApi.js`, `client/src/plugins/gift-vouchers/giftVoucherTexts.js`, `client/src/plugins/gift-vouchers/giftVoucherFormat.js` | C | `/api/gift-vouchers/*` calls, French copy and state maps, cents ↔ euros display |
+| core (client) | `client/src/constants/plugins.js`, `client/src/plugins/sdk/index.js` | M | `GIFT_VOUCHERS` id; no payment-method list on the client: the admin list payload carries `paymentMethods` |
+| plugin | `client/src/plugins/gift-vouchers/ReservationVoucherCard.jsx` | C | « Payer par bon cadeau », its undo and « Recréditer le bon » in the `reservation.cards` slot; renders what `GET /api/gift-vouchers/stays/:id` shapes |
 
 | Category | Components | Notes |
 |---|---|---|
@@ -375,12 +376,12 @@ code types it while booking dates, and the voucher's balance pays for the stay, 
 
 | File | T/C | Responsibility |
 |---|---|---|
-| `blocks/gift-voucher/{block.json,render.php,view.js}` | C | The purchase tunnel and the voucher page; its own state machine |
-| `includes/class-gf-rest-proxy.php` | T | Proxy routes for `gift-vouchers/{offer,orders,orders/:id/pay,orders/:id,check}` and the PDF stream; the pay route forwards the token and a same-site `returnPath` only |
-| `includes/class-gf-shortcodes.php`, `class-gf-blocks.php` | T | `[guestflow_gift_voucher]`, `[guestflow_gift_voucher_button]`, block registration |
-| `assets/voucher-code.js` | C | Normalise, group and pre-check a code — used by both blocks |
-| `blocks/booking/view.js` | T | One « Bon cadeau » field at the payment step (code normalised and check-verified by `GF.voucherCode`, `#bon=` of the QR prefilled), sent as `prepaid` with the quote and with a paying request; rendered only while the quote lists `payment.prepaidKinds`; shows the server's `− applied` and « À payer aujourd'hui » |
-| `assets/style.css` | T | Voucher card and code field, on the existing `--gfb-*` tokens |
+| `integrations/wordpress/guestflow-booking/blocks/gift-voucher/{block.json,render.php,view.js}` | C | The purchase tunnel and the voucher page; its own state machine |
+| `integrations/wordpress/guestflow-booking/includes/class-gf-rest-proxy.php` | T | Proxy routes for `gift-vouchers/{offer,orders,orders/:id/pay,orders/:id,check}` and the PDF stream; the pay route forwards the token and a same-site `returnPath` only |
+| `integrations/wordpress/guestflow-booking/includes/class-gf-shortcodes.php`, `integrations/wordpress/guestflow-booking/includes/class-gf-blocks.php` | T | `[guestflow_gift_voucher]`, `[guestflow_gift_voucher_button]`, block registration |
+| `integrations/wordpress/guestflow-booking/assets/voucher-code.js` | C | Normalise, group and pre-check a code — used by both blocks |
+| `integrations/wordpress/guestflow-booking/blocks/booking/view.js` | T | One « Bon cadeau » field at the payment step (code normalised and check-verified by `GF.voucherCode`, `#bon=` of the QR prefilled), sent as `prepaid` with the quote and with a paying request; rendered only while the quote lists `payment.prepaidKinds`; shows the server's `− applied` and « À payer aujourd'hui » |
+| `integrations/wordpress/guestflow-booking/assets/style.css` | T | Voucher card and code field, on the existing `--gfb-*` tokens |
 
 The Solio header button and the « Bon cadeau » page are site content (WordPress on the site host), not
 part of this repository.

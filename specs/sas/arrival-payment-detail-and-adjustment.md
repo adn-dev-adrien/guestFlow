@@ -212,28 +212,28 @@ computed total records a **« Réduction accordée »** on the accommodation; mo
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `utils/` | `arrivalPaymentDetail.js` | C | **Pure.** From a reservation + its per-line contributions + the group's buckets → the ordered lines, the accommodation share and the buckets' total. Used by the fiche payload AND by the floor, so they can never disagree. |
-| `utils/` | `arrivalPaymentAdjustment.js` | C | **Pure.** `{ bucketsTotal, accommodation, target } → { reduction, tip, floor, floored }`. The floor rule of rule 11 lives here and nowhere else. |
-| `utils/` | `arrivalPaymentGroup.js` | — | **Untouched.** The model re-serialises the group with its new total through the existing `serialiseGroup`; the group's own contract does not change. |
-| `utils/` | `reservationSettlement.js` | T | `comptaCollected` − réduction + pourboire (rule 20). |
-| `utils/` | `pricing.js` | T | `sejourNetTotal` − réduction + pourboire, and both echoed in the quote so the summary can print their rows (rule 21). **No other change: the engine prices nothing differently.** |
-| `utils/` | `accountingExport.js` | T | `discountEntryToRows` (crédit client / débit 709 + TVA) and `tipEntryToRows` (débit client / crédit 758). |
-| `utils/` | `receptionView.js` | — | **Untouched.** `toReceptionReservationView` picks an allow-list, so the two columns and the whole `arrivalPayment` payload are excluded by construction. |
-| `constants/` | `accounting.js` | T | `DISCOUNT_ACCOUNT = '70900000'`, `TIP_ACCOUNT` (the cancellation-compensation constant reused) and the `Rabais accordé` label. The pourboire shares its account with the indemnité d'annulation, so `entryToStructured` gained a per-entry label override rather than renaming a shared account. |
-| `models/` | `reservationsModel.js` | T | `setArrivalPaymentAdjustment(id, { target })`: clamps, stores, re-totals the group, writes the history line. Clears both amounts wherever the group is released. |
-| `models/` | `accountingModel.js` | T | Emits the two entries when the group's date falls in the month and the group is not cash; stamps them with the group. |
-| `controllers/` | `reservationsController.js` | T | `buildArrivalPaymentView` gains `lines`, `accommodation`, `floor`, `reduction`, `tip`; `settleArrivalPayment` gains the `adjust` mode. |
-| `routes/` | `reservations.js` | — | No new route: the block's existing `POST /:id/arrival-payment` carries the new mode. |
-| `database.js` | `database.js` | T | Two idempotent `ALTER TABLE` blocks + `schema.sql`. |
+| `server/src/utils/` | `server/src/utils/arrivalPaymentDetail.js` | C | **Pure.** From a reservation + its per-line contributions + the group's buckets → the ordered lines, the accommodation share and the buckets' total. Used by the fiche payload AND by the floor, so they can never disagree. |
+| `server/src/utils/` | `server/src/utils/arrivalPaymentAdjustment.js` | C | **Pure.** `{ bucketsTotal, accommodation, target } → { reduction, tip, floor, floored }`. The floor rule of rule 11 lives here and nowhere else. |
+| `server/src/utils/` | `server/src/utils/arrivalPaymentGroup.js` | — | **Untouched.** The model re-serialises the group with its new total through the existing `serialiseGroup`; the group's own contract does not change. |
+| `server/src/utils/` | `server/src/utils/reservationSettlement.js` | T | `comptaCollected` − réduction + pourboire (rule 20). |
+| `server/src/utils/` | `server/src/utils/pricing.js` | T | `sejourNetTotal` − réduction + pourboire, and both echoed in the quote so the summary can print their rows (rule 21). **No other change: the engine prices nothing differently.** |
+| `server/src/utils/` | `server/src/plugins/accounting-export/accountingExport.js` | T | `discountEntryToRows` (crédit client / débit 709 + TVA) and `tipEntryToRows` (débit client / crédit 758). |
+| `server/src/utils/` | `server/src/utils/receptionView.js` | — | **Untouched.** `toReceptionReservationView` picks an allow-list, so the two columns and the whole `arrivalPayment` payload are excluded by construction. |
+| `server/src/constants/` | `server/src/routes/accounting.js` | T | `DISCOUNT_ACCOUNT = '70900000'`, `TIP_ACCOUNT` (the cancellation-compensation constant reused) and the `Rabais accordé` label. The pourboire shares its account with the indemnité d'annulation, so `entryToStructured` gained a per-entry label override rather than renaming a shared account. |
+| `server/src/models/` | `server/src/models/reservationsModel.js` | T | `setArrivalPaymentAdjustment(id, { target })`: clamps, stores, re-totals the group, writes the history line. Clears both amounts wherever the group is released. |
+| `server/src/models/` | `server/src/plugins/accounting-export/accountingModel.js` | T | Emits the two entries when the group's date falls in the month and the group is not cash; stamps them with the group. |
+| `server/src/controllers/` | `server/src/controllers/reservationsController.js` | T | `buildArrivalPaymentView` gains `lines`, `accommodation`, `floor`, `reduction`, `tip`; `settleArrivalPayment` gains the `adjust` mode. |
+| `server/src/routes/` | `server/src/routes/reservations.js` | — | No new route: the block's existing `POST /:id/arrival-payment` carries the new mode. |
+| `server/src/database.js` | `server/src/database.js` | T | Two idempotent `ALTER TABLE` blocks + `server/src/schema.sql`. |
 
 ### 4.2 Client side (`client/src/`)
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `components/reservation/` | `FinanceSection.jsx` | T | The group block renders the lines + the « Total encaissé » field, and posts the target. |
-| `components/` | `PricingSummary.jsx` | T | Two rows in the cascade: « Réduction accordée » and « Pourboire ». |
-| `pages/` | `AccountingPage.jsx` | T | Renders the two new entry kinds inside the « Paiement unique » card (labels, badge, and the « % du séjour » caption they must NOT carry). |
-| `services/` | `api.js` | T | `adjustArrivalPayment(id, total)` on the existing endpoint. |
+| `client/src/components/reservation/` | `client/src/components/reservation/FinanceSection.jsx` | T | The group block renders the lines + the « Total encaissé » field, and posts the target. |
+| `client/src/components/` | `client/src/components/PricingSummary.jsx` | T | Two rows in the cascade: « Réduction accordée » and « Pourboire ». |
+| `client/src/pages/` | `client/src/plugins/accounting-export/AccountingPage.jsx` | T | Renders the two new entry kinds inside the « Paiement unique » card (labels, badge, and the « % du séjour » caption they must NOT carry). |
+| `services/` | `client/src/api.js` | T | `adjustArrivalPayment(id, total)` on the existing endpoint. |
 
 **Component reuse declaration (mandatory):**
 

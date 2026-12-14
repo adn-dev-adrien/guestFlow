@@ -121,26 +121,26 @@ switched.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `routes/` | `devis.js` | — | Endpoint unchanged. |
-| `routes/` | `options.js` | T | Accept `titleEn` / `descriptionEn` in POST/PUT body. |
-| `routes/` | `resources.js` | T | Accept `nameEn` in POST/PUT body. |
-| `routes/` | `settings.js` | T | Accept `quoteFooterTextEn` (alongside `quoteFooterText`). |
-| `controllers/` | `devisController.js` | T | Read `pdfLanguage` from the devis row + pass it to `generateDevisPdf`. Default to `'fr'` when null/unknown. |
-| `controllers/` | `optionsController.js` (if present, else inline route) | T | Write `titleEn`/`descriptionEn` on create/update. |
-| `controllers/` | `resourcesController.js` (if present, else inline) | T | Write `nameEn` on create/update. |
-| `models/` | — | — | (no new model; existing CRUD reads the new columns through `SELECT *` already). |
-| `utils/` | `devisPdf.js` | T | Accept `language` arg; replace every hard-coded French literal with `labels(language).<key>`; route option/resource label through a small fallback helper. |
-| `utils/` | `devisPdfLabels.js` | C | NEW. Exports `{ fr: {...}, en: {...} }` for every PDF string + a `labels(language)` accessor that throws on unknown language (fail-loud). |
-| `utils/` | `devisHelpers.js` | T | Add `formatDateEN(isoDate)` (English month names). Keep `formatDateFR`. |
-| `utils/` | `bedLinenSeed.js` | T | Seed/insert `titleEn = 'Bed linen'`. Promotion path also sets `titleEn` if currently empty. |
-| `utils/` | `bathroomLinenSeed.js` | T | Same for `titleEn = 'Bath linen'`. |
-| `utils/` | `breakfastSeed.js` | T | Same for `titleEn = 'Breakfast'`. |
-| `database.js` | `database.js` | T | Idempotent migration: add `pdfLanguage TEXT NOT NULL DEFAULT 'fr'` to reservations; `titleEn TEXT DEFAULT ''` to options; `nameEn TEXT DEFAULT ''` to resources. Seed the "Lit bébé" default resource with `nameEn = 'Baby bed'`. The per-property `ensureDefaultTimedOptionsForProperty` seeds `Early check-in` / `Late check-out` + backfills existing rows. |
+| `server/src/routes/` | `server/src/routes/devis.js` | — | Endpoint unchanged. |
+| `server/src/routes/` | `server/src/routes/options.js` | T | Accept `titleEn` / `descriptionEn` in POST/PUT body. |
+| `server/src/routes/` | `server/src/routes/resources.js` | T | Accept `nameEn` in POST/PUT body. |
+| `server/src/routes/` | `server/src/routes/settings.js` | T | Accept `quoteFooterTextEn` (alongside `quoteFooterText`). |
+| `server/src/controllers/` | `server/src/controllers/devisController.js` | T | Read `pdfLanguage` from the devis row + pass it to `generateDevisPdf`. Default to `'fr'` when null/unknown. |
+| `server/src/controllers/` | `server/src/controllers/optionsController.js` (if present, else inline route) | T | Write `titleEn`/`descriptionEn` on create/update. |
+| `server/src/controllers/` | `server/src/controllers/resourcesController.js` (if present, else inline) | T | Write `nameEn` on create/update. |
+| `server/src/models/` | — | — | (no new model; existing CRUD reads the new columns through `SELECT *` already). |
+| `server/src/utils/` | `server/src/utils/devisPdf.js` | T | Accept `language` arg; replace every hard-coded French literal with `labels(language).<key>`; route option/resource label through a small fallback helper. |
+| `server/src/utils/` | `server/src/utils/devisPdfLabels.js` | C | NEW. Exports `{ fr: {...}, en: {...} }` for every PDF string + a `labels(language)` accessor that throws on unknown language (fail-loud). |
+| `server/src/utils/` | `server/src/utils/devisHelpers.js` | T | Add `formatDateEN(isoDate)` (English month names). Keep `formatDateFR`. |
+| `server/src/utils/` | `server/src/utils/bedLinenSeed.js` | T | Seed/insert `titleEn = 'Bed linen'`. Promotion path also sets `titleEn` if currently empty. |
+| `server/src/utils/` | `server/src/utils/bathroomLinenSeed.js` | T | Same for `titleEn = 'Bath linen'`. |
+| `server/src/utils/` | `server/src/utils/breakfastSeed.js` | T | Same for `titleEn = 'Breakfast'`. |
+| `server/src/database.js` | `server/src/database.js` | T | Idempotent migration: add `pdfLanguage TEXT NOT NULL DEFAULT 'fr'` to reservations; `titleEn TEXT DEFAULT ''` to options; `nameEn TEXT DEFAULT ''` to resources. Seed the "Lit bébé" default resource with `nameEn = 'Baby bed'`. The per-property `ensureDefaultTimedOptionsForProperty` seeds `Early check-in` / `Late check-out` + backfills existing rows. |
 
 **Notes:**
-- `devisPdfLabels.js` is pure data + a tiny accessor — fully unit-testable.
+- `server/src/utils/devisPdfLabels.js` is pure data + a tiny accessor — fully unit-testable.
 - Reuse the existing `tryAddOptionColumn` helper pattern that already lives in
-  `database.js` to add the new option columns idempotently.
+  `server/src/database.js` to add the new option columns idempotently.
 - The settings table is single-row key/value style — no migration needed beyond accepting
   the new `quoteFooterTextEn` key.
 
@@ -148,11 +148,11 @@ switched.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `pages/` | `ReservationPage.js` | T | When `isDevisMode`, show a FR/EN segmented toggle next to the devis number; bind to `form.pdfLanguage`; default `'fr'` for new devis. Include in payload on save. |
-| `pages/` | `OptionsPage.js` | T | In the option create/edit dialog, add `Titre (anglais)` `TextField` + `Description (anglais)` `TextField` below the FR equivalents. |
-| `pages/` | `ResourcesPage.js` | T | In the resource create/edit dialog, add `Nom (anglais)` `TextField` below the FR field. |
-| `pages/` | `SettingsPage.js` | T | Add the `quoteFooterTextEn` field below `quoteFooterText`. |
-| `api.js` | `api.js` | — | No change — the PDF endpoint signature is unchanged. |
+| `client/src/pages/` | `client/src/pages/ReservationPage.jsx` | T | When `isDevisMode`, show a FR/EN segmented toggle next to the devis number; bind to `form.pdfLanguage`; default `'fr'` for new devis. Include in payload on save. |
+| `client/src/pages/` | `client/src/pages/OptionsPage.jsx` | T | In the option create/edit dialog, add `Titre (anglais)` `TextField` + `Description (anglais)` `TextField` below the FR equivalents. |
+| `client/src/pages/` | `client/src/pages/ResourcesPage.jsx` | T | In the resource create/edit dialog, add `Nom (anglais)` `TextField` below the FR field. |
+| `client/src/pages/` | ~~`client/src/pages/SettingsPage.jsx`~~ | T | Add the `quoteFooterTextEn` field below `quoteFooterText`. |
+| `client/src/api.js` | `client/src/api.js` | — | No change — the PDF endpoint signature is unchanged. |
 
 **Component reuse declaration:**
 

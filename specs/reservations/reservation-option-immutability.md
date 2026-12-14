@@ -117,20 +117,20 @@ defaults are still configured from the Options page.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `controllers/` | `reservationsController.js` | T | Remove the update re-merge block; `reservationOptions = rawUpdateOptions`; keep the rule-7 bed-count invariant operating on the submitted options. Update the comments. |
-| `models/` | — | — | No change (`reservationsModel`, `financeModel`, `accountingModel` already read snapshots). |
-| `database.js` | — | — | No schema change. |
+| `server/src/controllers/` | `server/src/controllers/reservationsController.js` | T | Remove the update re-merge block; `reservationOptions = rawUpdateOptions`; keep the rule-7 bed-count invariant operating on the submitted options. Update the comments. |
+| `server/src/models/` | — | — | No change (`reservationsModel`, `financeModel`, `accountingModel` already read snapshots). |
+| `server/src/database.js` | — | — | No schema change. |
 
 ### 4.2 Client side (`client/src/`)
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `pages/` | `ReservationPage.js` | T | Gate `bedLinenForcedOptionIds` to creation only — empty `Set` when `editingReservationId` is set. |
-| `pages/` | `PropertyDetail.js` | T | Remove the `<PropertyDefaultOptionsCard>` section (incl. the wrapping `<Box>`) + its import. |
-| `components/` | `PropertyDefaultOptionsCard.js` | **Removed** | Dead once the property-page card is gone. |
-| `components/__tests__/` | `PropertyDefaultOptionsCard.test.js` | **Removed** | Tests the removed component. |
-| `components/reservation/` | `ExtrasSection.js` | — | No change — it receives an empty forced set in edit mode and renders accordingly. |
-| `api.js` | `api.js` | T | Remove `setPropertyOptionDefault` + `unsetPropertyOptionDefault` (dead). Keep `getPropertyOptionDefaults`. |
+| `client/src/pages/` | `client/src/pages/ReservationPage.jsx` | T | Gate `bedLinenForcedOptionIds` to creation only — empty `Set` when `editingReservationId` is set. |
+| `client/src/pages/` | `client/src/pages/PropertyDetail.jsx` | T | Remove the `<PropertyDefaultOptionsCard>` section (incl. the wrapping `<Box>`) + its import. |
+| `client/src/components/` | ~~`client/src/components/PropertyDefaultOptionsCard.js`~~ | **Removed** | Dead once the property-page card is gone. |
+| `client/src/components/__tests__/` | ~~`client/src/components/__tests__/PropertyDefaultOptionsCard.test.js`~~ | **Removed** | Tests the removed component. |
+| `client/src/components/reservation/` | `client/src/components/reservation/ExtrasSection.jsx` | — | No change — it receives an empty forced set in edit mode and renders accordingly. |
+| `client/src/api.js` | `client/src/api.js` | T | Remove `setPropertyOptionDefault` + `unsetPropertyOptionDefault` (dead). Keep `getPropertyOptionDefaults`. |
 
 **Component reuse declaration:**
 

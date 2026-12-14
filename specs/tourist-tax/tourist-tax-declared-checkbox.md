@@ -100,19 +100,19 @@ Two problems surface in real use:
 ### 4.1 Server (`server/src/`)
 | Layer | File | Role |
 |---|---|---|
-| `database.js` | `database.js` | NEW idempotent migration: `reservations.touristTaxDeclaredAt TEXT` (nullable). |
-| `models/` | `models/financeModel.js` | `getTouristTaxExtraction` also SELECTs + returns `touristTaxDeclaredAt` per reservation. NEW `setTouristTaxDeclared({ reservationId, declared })` → sets the column to `datetime('now')` or `NULL`, returns the new value. |
-| `controllers/` | `controllers/financeController.js` | NEW thin handler `setTouristTaxDeclared` — parse `:reservationId` + `{ declared }`, call the model, respond `{ ok, declaredAt }`. |
-| `routes/` | `routes/finance.js` | NEW `PATCH /finance/tourist-tax/:reservationId/declared`. |
-| `utils/` | `utils/touristTaxFreeze.js` | Rule 8: `isTouristTaxDeclarable`, read by the tick and by each row's `declarable`. |
-| `controllers/` + `models/` | `financeController.js`, `financeModel.js` | Rule 9: the body's booleans, the platform's stay refused. |
+| `server/src/database.js` | `server/src/database.js` | NEW idempotent migration: `reservations.touristTaxDeclaredAt TEXT` (nullable). |
+| `server/src/models/` | `server/src/models/financeModel.js` | `getTouristTaxExtraction` also SELECTs + returns `touristTaxDeclaredAt` per reservation. NEW `setTouristTaxDeclared({ reservationId, declared })` → sets the column to `datetime('now')` or `NULL`, returns the new value. |
+| `server/src/controllers/` | `server/src/controllers/financeController.js` | NEW thin handler `setTouristTaxDeclared` — parse `:reservationId` + `{ declared }`, call the model, respond `{ ok, declaredAt }`. |
+| `server/src/routes/` | `server/src/routes/finance.js` | NEW `PATCH /finance/tourist-tax/:reservationId/declared`. |
+| `server/src/utils/` | `server/src/utils/touristTaxFreeze.js` | Rule 8: `isTouristTaxDeclarable`, read by the tick and by each row's `declarable`. |
+| `server/src/controllers/` + `server/src/models/` | `server/src/controllers/financeController.js`, `server/src/models/financeModel.js` | Rule 9: the body's booleans, the platform's stay refused. |
 
 ### 4.2 Client (`client/src/`)
 | Layer | File | Role |
 |---|---|---|
-| `pages/` | `pages/TouristTaxPage.js` | Fix `formatReservationDates` (no −1 day). Add a first « Déclarée » column: a `Checkbox` bound to `row.touristTaxDeclaredAt`, wrapped in a `Tooltip`, with a cell-level `stopPropagation`. Optimistic local update on toggle. Empty-row `colSpan` 7 → 8. |
-| `pages/` | `pages/TouristTaxPage.jsx` | Rule 8: renders `declarable`: disabled box, tooltip and caption, desktop and mobile; no new component. |
-| `api.js` | `api.js` | NEW `setTouristTaxDeclared(reservationId, declared)` → `PATCH /finance/tourist-tax/:id/declared`. |
+| `client/src/pages/` | `client/src/pages/TouristTaxPage.jsx` | Fix `formatReservationDates` (no −1 day). Add a first « Déclarée » column: a `Checkbox` bound to `row.touristTaxDeclaredAt`, wrapped in a `Tooltip`, with a cell-level `stopPropagation`. Optimistic local update on toggle. Empty-row `colSpan` 7 → 8. |
+| `client/src/pages/` | `client/src/pages/TouristTaxPage.jsx` | Rule 8: renders `declarable`: disabled box, tooltip and caption, desktop and mobile; no new component. |
+| `client/src/api.js` | `client/src/api.js` | NEW `setTouristTaxDeclared(reservationId, declared)` → `PATCH /finance/tourist-tax/:id/declared`. |
 
 No new generic component: a single MUI `Checkbox` + `Tooltip` in the existing table is the minimal fit
 (the page has no other checkbox to share with). Reuse is revisited if a second "declared/verified" table

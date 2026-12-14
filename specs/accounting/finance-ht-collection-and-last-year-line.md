@@ -101,11 +101,11 @@ the window's HT revenue split into « encaissé » and « reste à encaisser » 
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `models/` | `financeModel.js` | T | In the summary loop, accumulates per stay `collectedHtCapped` and `remainingHt` (rule 8); returns `htCollection: { total, collected, remaining }` |
-| `models/` | `financeDashboardModel.js` | T | Puts `hero.htCollection = { total, collected, remaining, ratio }` in the payload (rules 6-11); `withActivity` adds the plugin entries' split (rule 13) |
-| `utils/` | `financeActivityFigures.js` | T | `htCollectionOf(entries)` — the per-entry HT split of the plugin cards (rule 13) |
-| `tests/` | `finance-ht-collection-domain.unit.test.js` | C | Rule 13: domain / card / logement scopes, refund, identity to the cent |
-| `tests/` | `finance-ht-collection.unit.test.js` | C | Rules 8, 9, 11 and the refund/overpaid edge cases |
+| `server/src/models/` | `server/src/models/financeModel.js` | T | In the summary loop, accumulates per stay `collectedHtCapped` and `remainingHt` (rule 8); returns `htCollection: { total, collected, remaining }` |
+| `server/src/models/` | `server/src/models/financeDashboardModel.js` | T | Puts `hero.htCollection = { total, collected, remaining, ratio }` in the payload (rules 6-11); `withActivity` adds the plugin entries' split (rule 13) |
+| `server/src/utils/` | `server/src/utils/financeActivityFigures.js` | T | `htCollectionOf(entries)` — the per-entry HT split of the plugin cards (rule 13) |
+| `server/src/tests/` | `server/src/tests/finance-ht-collection-domain.unit.test.js` | C | Rule 13: domain / card / logement scopes, refund, identity to the cent |
+| `server/src/tests/` | `server/src/tests/finance-ht-collection.unit.test.js` | C | Rules 8, 9, 11 and the refund/overpaid edge cases |
 
 No route, migration or new dependency. `hero.revenueHt` stays in the payload (other consumers).
 
@@ -113,10 +113,10 @@ No route, migration or new dependency. `hero.revenueHt` stays in the payload (ot
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `components/` | `MonthlyRevenueChart.jsx` | T | `BarChart` → `ComposedChart`; sand `Bar` removed; dashed `Line` on `previous` drawn after the bars, `connectNulls={false}` (rules 1-5) |
-| `components/` | `FinanceHero.jsx` | T | Renders `hero.htCollection` as the band, on a plugin card too (rules 6, 13); drops the « … € HT · » mention |
-| `components/__tests__/` | `MonthlyRevenueChart.last-year-line.test.jsx` | C | Line present / absent, legend |
-| `components/__tests__/` | `FinanceHero.ht-collection.test.jsx` | C | Three amounts, window label, empty window |
+| `client/src/components/` | `client/src/components/MonthlyRevenueChart.jsx` | T | `BarChart` → `ComposedChart`; sand `Bar` removed; dashed `Line` on `previous` drawn after the bars, `connectNulls={false}` (rules 1-5) |
+| `client/src/components/` | `client/src/components/FinanceHero.jsx` | T | Renders `hero.htCollection` as the band, on a plugin card too (rules 6, 13); drops the « … € HT · » mention |
+| `client/src/components/__tests__/` | `client/src/components/__tests__/MonthlyRevenueChart.last-year-line.test.jsx` | C | Line present / absent, legend |
+| `client/src/components/__tests__/` | `client/src/components/__tests__/FinanceHero.ht-collection.test.jsx` | C | Three amounts, window label, empty window |
 
 **Component reuse declaration:** both components are feature-local (they render one payload as is);
 the band is a part of `FinanceHero`, not a new generic component. No computation on the client.

@@ -106,18 +106,18 @@ per-property defaults table (`property_option_defaults`) backs it, so the proper
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `models/` | `optionsModel.js` | T | `get()` / `list()`: include a `propertyDefaults` map `{ [propertyId]: { default: true, offered: bool } }` (read `property_option_defaults` for the option). `create()` / `update()`: persist the `propertyDefaults` payload — upsert/delete `property_option_defaults` rows (offered flag), scoped to the option's applicable properties; clear rows for de-scoped properties (rule edge). Reuse `propertyOptionDefaultsModel` semantics (set implies `property_options`). |
-| `models/` | `propertyOptionDefaultsModel.js` | — | Reused (`set`/`unset`). Possibly a small `listForOption` already exists (read mirror). |
-| `controllers/` | `optionsController.js` | — | Passes the new payload field through (thin). |
-| `database.js` | — | — | No schema change (`property_option_defaults` already exists). |
+| `server/src/models/` | `server/src/models/optionsModel.js` | T | `get()` / `list()`: include a `propertyDefaults` map `{ [propertyId]: { default: true, offered: bool } }` (read `property_option_defaults` for the option). `create()` / `update()`: persist the `propertyDefaults` payload — upsert/delete `property_option_defaults` rows (offered flag), scoped to the option's applicable properties; clear rows for de-scoped properties (rule edge). Reuse `propertyOptionDefaultsModel` semantics (set implies `property_options`). |
+| `server/src/models/` | `server/src/models/propertyOptionDefaultsModel.js` | — | Reused (`set`/`unset`). Possibly a small `listForOption` already exists (read mirror). |
+| `server/src/controllers/` | `server/src/controllers/optionsController.js` | — | Passes the new payload field through (thin). |
+| `server/src/database.js` | — | — | No schema change (`property_option_defaults` already exists). |
 
 ### 4.2 Client side (`client/src/`)
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `pages/` | `OptionsPage.js` | T | In `OptionPriceSection` (or a sibling per-property block), add per-applicable-property **« Inclus par défaut »** + **« Offert »** toggles beside the price input. Load from `option.propertyDefaults`; include the map in the save payload (`toPayload`). Hide the toggles for auto-timed options. |
-| `components/` | `PropertyDefaultOptionsCard.js` | T | Drop the `isLinenOption` filter → list the **applicable** options for the property (exclude auto-timed). Same Inclure/Offert toggles + same API. |
-| `api.js` | `api.js` | — | Option create/update already send the form payload; the new `propertyDefaults` map rides along. |
+| `client/src/pages/` | `client/src/pages/OptionsPage.jsx` | T | In `OptionPriceSection` (or a sibling per-property block), add per-applicable-property **« Inclus par défaut »** + **« Offert »** toggles beside the price input. Load from `option.propertyDefaults`; include the map in the save payload (`toPayload`). Hide the toggles for auto-timed options. |
+| `client/src/components/` | ~~`client/src/components/PropertyDefaultOptionsCard.js`~~ | T | Drop the `isLinenOption` filter → list the **applicable** options for the property (exclude auto-timed). Same Inclure/Offert toggles + same API. |
+| `client/src/api.js` | `client/src/api.js` | — | Option create/update already send the form payload; the new `propertyDefaults` map rides along. |
 
 **Component reuse declaration:** reuses the existing per-property rows pattern in `OptionPriceSection` and
 the existing toggles in `PropertyDefaultOptionsCard`; no new generic component.

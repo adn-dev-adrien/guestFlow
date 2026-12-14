@@ -75,18 +75,18 @@ becomes empty). The bed-linen option is named « Linge de lit » (singular) on e
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `controllers/` | `controllers/emailsController.js` | T | `loadReservationGraph` computes `bedLinenProvidedByDefault` for the reservation's property (query `property_option_defaults` × `options` for `bed_linen`, `offered=1`); passes it into every `buildContext` (preview/acknowledge). |
-| `utils/` | `utils/emailContextBuilder.js` | T | Accept `bedLinenProvidedByDefault` input; expose `vars.reservedOptionsList` (options minus the bed-linen option when provided by default), `flags.hasReservedOptions`, `flags.bedLinenProvidedByDefault`, `flags.bedLinenBringYourOwn`. |
-| `utils/` | `utils/emailAutoSendRunner.js` | T | Compute the same property flag per reservation; pass to `buildContext` (cron parity). |
-| `utils/` | `utils/defaultEmailTemplatesRegistry.js` | T | Update the J-1 default body: rename label, use `{{reservedOptionsList}}`/`hasReservedOptions`, add the "beds made" block, switch the bring-your-own block to `{{#if bedLinenBringYourOwn}}`. |
-| `utils/` | `utils/bedLinenSeed.js` | T | Normalise the bed-linen option title to « Linge de lit » (singular) at boot when it's the plural alias. |
-| `database.js` | `database.js` | T | Idempotent content migration: update the in-place J-1 template body to the new default **iff** the row still holds the previously-shipped body (never overwrite an operator-edited template). |
+| `server/src/controllers/` | `server/src/controllers/emailsController.js` | T | `loadReservationGraph` computes `bedLinenProvidedByDefault` for the reservation's property (query `property_option_defaults` × `options` for `bed_linen`, `offered=1`); passes it into every `buildContext` (preview/acknowledge). |
+| `server/src/utils/` | `server/src/utils/emailContextBuilder.js` | T | Accept `bedLinenProvidedByDefault` input; expose `vars.reservedOptionsList` (options minus the bed-linen option when provided by default), `flags.hasReservedOptions`, `flags.bedLinenProvidedByDefault`, `flags.bedLinenBringYourOwn`. |
+| `server/src/utils/` | `server/src/utils/emailAutoSendRunner.js` | T | Compute the same property flag per reservation; pass to `buildContext` (cron parity). |
+| `server/src/utils/` | `server/src/utils/defaultEmailTemplatesRegistry.js` | T | Update the J-1 default body: rename label, use `{{reservedOptionsList}}`/`hasReservedOptions`, add the "beds made" block, switch the bring-your-own block to `{{#if bedLinenBringYourOwn}}`. |
+| `server/src/utils/` | `server/src/utils/bedLinenSeed.js` | T | Normalise the bed-linen option title to « Linge de lit » (singular) at boot when it's the plural alias. |
+| `server/src/database.js` | `server/src/database.js` | T | Idempotent content migration: update the in-place J-1 template body to the new default **iff** the row still holds the previously-shipped body (never overwrite an operator-edited template). |
 
 ### 4.2 Client side (`client/src/`)
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `pages/` | `pages/EmailTemplatesPage.js` | T | Add picker chips for the new token/flags (`{{reservedOptionsList}}`, `{{#if hasReservedOptions}}`, `{{#if bedLinenProvidedByDefault}}`, `{{#if bedLinenBringYourOwn}}`). |
+| `client/src/pages/` | `client/src/pages/EmailTemplatesPage.jsx` | T | Add picker chips for the new token/flags (`{{reservedOptionsList}}`, `{{#if hasReservedOptions}}`, `{{#if bedLinenProvidedByDefault}}`, `{{#if bedLinenBringYourOwn}}`). |
 
 **Component reuse declaration:** none created; existing editor reused.
 

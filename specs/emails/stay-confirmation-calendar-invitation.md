@@ -124,18 +124,18 @@ mechanics and the review fixes of #1243.
 
 | Layer | File | Responsibility |
 |---|---|---|
-| utils | `utils/calendarInvitation.js` (new) | Rules 1–2: pure generic builder (request or cancel) — described event → `{ method, filename, content }`. Takes over `foldLine`, `escapeText`, `parisToUtc`, `VTIMEZONE`. |
-| utils | `utils/sessionInvitation.js` (edit) | Rule 3: session words only, delegates; same exports; `cancel` mode for rule 9. |
-| utils | `utils/stayInvitation.js` (new) | Rules 4–8: pure stay event from the rendered facts; `stayCalendarPartFor({ database, stableKey, reservationId, lang, vars, settings })` → request for the confirmation, cancel for the notice (rule 8), null otherwise. |
-| utils | `utils/guestEmailHtml.js` (edit) | `guestEmailMessage` passes `icalEvent` through to `emailService.send`. |
-| utils | `utils/guestEmailSequenceRunner.js`, `utils/reservationEmailSender.js` (edit) | Ask `stayCalendarPartFor` and send its part. |
-| controllers | `controllers/emailsController.js` (edit) | Manual send / « Emails à envoyer » / « Renvoyer »: same. |
-| models | `models/emailLogModel.js` (edit) | `sentCountFor(templateId, reservationId)` → SEQUENCE and « was a confirmation sent ». |
-| utils | `utils/defaultEmailTemplatesRegistry.js`, `utils/templateTokens.js`, `utils/templateWhen.js`, `utils/outsideMailSamples.js` (edit) | Rule 9: the new template, its plugin owner (`hourly-resources`, `gift-vouchers`), chips, « À la suppression de la séance », sample. Seeded by the existing registry seed. |
-| plugins/sdk | `plugins/sdk/createContext.js` (edit) | `sendTemplate({ invitation: { …, cancel: true } })` builds the cancel; SDK MINOR bump. |
-| plugins | `plugins/hourly-resources/bookingsModel.js`, `controller.js` (edit) | `DELETE /:id` body `{ notifyClient }`; the booking payload gains `cancellationMail: { offered, to }` (rule 10). Facts captured before the delete, mail sent after. |
-| plugins | `plugins/hourly-resources/publicSessionService.js` (edit) | `sendCancellation(order)` and its « Renvoyer » handler (site orders). |
-| plugins | `plugins/gift-vouchers/useService.js`, `index.js` (edit) | Same for « Mon bain » uses, reached through the existing `voucherOwner` hand-off. |
+| utils | `server/src/utils/calendarInvitation.js` (new) | Rules 1–2: pure generic builder (request or cancel) — described event → `{ method, filename, content }`. Takes over `foldLine`, `escapeText`, `parisToUtc`, `VTIMEZONE`. |
+| utils | `server/src/utils/sessionInvitation.js` (edit) | Rule 3: session words only, delegates; same exports; `cancel` mode for rule 9. |
+| utils | `server/src/utils/stayInvitation.js` (new) | Rules 4–8: pure stay event from the rendered facts; `stayCalendarPartFor({ database, stableKey, reservationId, lang, vars, settings })` → request for the confirmation, cancel for the notice (rule 8), null otherwise. |
+| utils | `server/src/utils/guestEmailHtml.js` (edit) | `guestEmailMessage` passes `icalEvent` through to `emailService.send`. |
+| utils | `server/src/utils/guestEmailSequenceRunner.js`, `server/src/utils/reservationEmailSender.js` (edit) | Ask `stayCalendarPartFor` and send its part. |
+| controllers | `server/src/controllers/emailsController.js` (edit) | Manual send / « Emails à envoyer » / « Renvoyer »: same. |
+| models | `server/src/models/emailLogModel.js` (edit) | `sentCountFor(templateId, reservationId)` → SEQUENCE and « was a confirmation sent ». |
+| utils | `server/src/utils/defaultEmailTemplatesRegistry.js`, `server/src/utils/templateTokens.js`, `server/src/utils/templateWhen.js`, `server/src/utils/outsideMailSamples.js` (edit) | Rule 9: the new template, its plugin owner (`hourly-resources`, `gift-vouchers`), chips, « À la suppression de la séance », sample. Seeded by the existing registry seed. |
+| plugins/sdk | `server/src/plugins/sdk/createContext.js` (edit) | `sendTemplate({ invitation: { …, cancel: true } })` builds the cancel; SDK MINOR bump. |
+| plugins | `server/src/plugins/hourly-resources/bookingsModel.js`, `controller.js` (edit) | `DELETE /:id` body `{ notifyClient }`; the booking payload gains `cancellationMail: { offered, to }` (rule 10). Facts captured before the delete, mail sent after. |
+| plugins | `server/src/plugins/hourly-resources/publicSessionService.js` (edit) | `sendCancellation(order)` and its « Renvoyer » handler (site orders). |
+| plugins | `server/src/plugins/gift-vouchers/useService.js`, `index.js` (edit) | Same for « Mon bain » uses, reached through the existing `voucherOwner` hand-off. |
 | plugins | both `manifest.json` (edit) | Version bump, SDK range, FR changelog. |
 
 No schema change, no setting.
@@ -144,7 +144,7 @@ No schema change, no setting.
 
 | Layer | File | Responsibility |
 |---|---|---|
-| plugins | `plugins/hourly-resources/OutsideBookingPage.jsx` (edit) | Delete confirmation: the « Prévenir le client par email » box in the existing `ConfirmDialog` `details` slot, shown per `booking.cancellationMail.offered`; sends `notifyClient`; reports a failed mail. |
+| plugins | `client/src/plugins/hourly-resources/OutsideBookingPage.jsx` (edit) | Delete confirmation: the « Prévenir le client par email » box in the existing `ConfirmDialog` `details` slot, shown per `booking.cancellationMail.offered`; sends `notifyClient`; reports a failed mail. |
 | — | `api.js` (edit) | `deleteResourceBooking(id, { notifyClient })`. |
 
 No new component: the box is the same `FormControlLabel` + `Checkbox` as the stay's cancel dialog.

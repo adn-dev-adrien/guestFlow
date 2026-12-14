@@ -84,13 +84,13 @@ while its **planning rendering remains the rich BreakfastDayCard**, now fed by t
 
 | Layer | File | Responsibility |
 |---|---|---|
-| seed | `utils/breakfastSeed.js` | On create/promote/ensure, set `showsPlanningCard=1`, `cardRepeat='once_per_day'`, `planningCardTimes=[breakfastTime]` on the breakfast option. |
-| models | `models/breakfastModel.js` | `breakfastByDate`: emit a card per breakfast `cardOccurrence` (date ∈ window, occurrence hour) + drinks; fallback to the served-morning window when no occurrences. `getForReservation`: hour from the first occurrence. |
-| models | `models/planningOptionCardsModel.js` | Exclude `o.autoOptionType='breakfast'` from the generic cards (no double). |
-| components | `components/reservation/ExtrasSection.js` | Hide the legacy single « Heure souhaitée » field for breakfast (the occurrence checklist drives the hour). |
-| database | `database.js` | One-time guarded migration (`migrations` table): seed `cardOccurrences` on existing breakfast reservations (served mornings × breakfastTime). Since 2026-10-27: `breakfast_fallback_done` table (rule 8). |
-| models | `models/breakfastModel.js` | (2026-10-27) `setFallbackDone({ reservationId, optionId, date, done })` — rule 8; `breakfastByDate` reads the fallback cards' `done` from `breakfast_fallback_done`. |
-| controllers | `controllers/planningController.js` | (2026-10-27) `setOptionCardDone` falls back to `breakfastModel.setFallbackDone` when no stored occurrence matches. |
+| seed | `server/src/utils/breakfastSeed.js` | On create/promote/ensure, set `showsPlanningCard=1`, `cardRepeat='once_per_day'`, `planningCardTimes=[breakfastTime]` on the breakfast option. |
+| models | `server/src/models/breakfastModel.js` | `breakfastByDate`: emit a card per breakfast `cardOccurrence` (date ∈ window, occurrence hour) + drinks; fallback to the served-morning window when no occurrences. `getForReservation`: hour from the first occurrence. |
+| models | `server/src/models/planningOptionCardsModel.js` | Exclude `o.autoOptionType='breakfast'` from the generic cards (no double). |
+| components | `client/src/components/reservation/ExtrasSection.jsx` | Hide the legacy single « Heure souhaitée » field for breakfast (the occurrence checklist drives the hour). |
+| database | `server/src/database.js` | One-time guarded migration (`migrations` table): seed `cardOccurrences` on existing breakfast reservations (served mornings × breakfastTime). Since 2026-10-27: `breakfast_fallback_done` table (rule 8). |
+| models | `server/src/models/breakfastModel.js` | (2026-10-27) `setFallbackDone({ reservationId, optionId, date, done })` — rule 8; `breakfastByDate` reads the fallback cards' `done` from `breakfast_fallback_done`. |
+| controllers | `server/src/controllers/planningController.js` | (2026-10-27) `setOptionCardDone` falls back to `breakfastModel.setFallbackDone` when no stored occurrence matches. |
 | pages | `client/src/pages/PlanningPage.jsx` | (2026-10-27) The toggles' failure toasts are fixed French sentences, never `e.message`. |
 
 ## 5. Data model

@@ -82,16 +82,16 @@ Applies to direct **and** platform reservations with an acompte.
 ### 4.1 Server
 | Layer | File | Responsibility |
 |---|---|---|
-| `utils/pricing.js` | T | `accommodationPreArrival` base for the deposit; solde = remainder + `taxInPreArrival`; expose `accommodationPreArrival` in the quote for the contribs. |
-| `utils/forceItemContribsCapture.js` | T | Deposit flip: tax contrib = 0, deposit fraction computed on `accommodationPreArrival` (so options/resources/accommodation split correctly, tax 0). Balance flip already takes `taxFull − taxAcompte` = full. |
-| `models/financeModel.js` | T | `getTouristTaxExtraction`: filter/attribute by `balancePaidDate` (solde) — or `complementPaidDate` for on-arrival — instead of last-night date; only paid soldes appear. |
-| `models/accountingModel.js` | T | `computeTaxTtcForKind` / `computeBucketTtcsFromContribs` / legacy fallback: force tax 0 on the deposit + full on the balance regardless of stored contribs; reclass the legacy acompte tax share into the deposit's accommodation bucket so each entry stays bank-matched. |
-| `tests/` | C | Engine (tax on solde, override clamp, no-acompte unchanged); contribs (tax acompte = 0, balance = full, conservation); accounting (deposit tax 0 / balance full on both contrib + legacy paths, incl. a stale-acompte-share reservation, bank-matched); finance (tax appears in the solde-paid month only). |
+| `server/src/utils/pricing.js` | T | `accommodationPreArrival` base for the deposit; solde = remainder + `taxInPreArrival`; expose `accommodationPreArrival` in the quote for the contribs. |
+| `server/src/utils/forceItemContribsCapture.js` | T | Deposit flip: tax contrib = 0, deposit fraction computed on `accommodationPreArrival` (so options/resources/accommodation split correctly, tax 0). Balance flip already takes `taxFull − taxAcompte` = full. |
+| `server/src/models/financeModel.js` | T | `getTouristTaxExtraction`: filter/attribute by `balancePaidDate` (solde) — or `complementPaidDate` for on-arrival — instead of last-night date; only paid soldes appear. |
+| `server/src/plugins/accounting-export/accountingModel.js` | T | `computeTaxTtcForKind` / `computeBucketTtcsFromContribs` / legacy fallback: force tax 0 on the deposit + full on the balance regardless of stored contribs; reclass the legacy acompte tax share into the deposit's accommodation bucket so each entry stays bank-matched. |
+| `server/src/tests/` | C | Engine (tax on solde, override clamp, no-acompte unchanged); contribs (tax acompte = 0, balance = full, conservation); accounting (deposit tax 0 / balance full on both contrib + legacy paths, incl. a stale-acompte-share reservation, bank-matched); finance (tax appears in the solde-paid month only). |
 
 ### 4.2 Client
 | Layer | File | Responsibility |
 |---|---|---|
-| `pages/FinancePage.js` (or the Taxe-de-séjour view) | T (if needed) | Likely no change — the server reshapes the month set. Verify the column labels still make sense (the page is « stays whose tax we collected this month »). |
+| `client/src/pages/FinancePage.jsx` (or the Taxe-de-séjour view) | T (if needed) | Likely no change — the server reshapes the month set. Verify the column labels still make sense (the page is « stays whose tax we collected this month »). |
 
 No schema change (uses existing `balancePaidDate` / `complementPaidDate` / contrib columns).
 

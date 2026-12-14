@@ -97,19 +97,19 @@ stay everywhere, with its own caution and a clean option list in every e-mail.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `utils/` | `emailContextBuilder.js` | T | Rule 6: the caution not yet received is `cautionOfStay` on a composed stay; rules 8-9: the option lists skip the fee (`isListedInEmail`); rule 10: the article comes from the composer's `nameArticle` |
-| `utils/` | `stayContentContext.js` | T | Rules 8-9: `bookedTitles` (« Option(s) réservée(s) » of the sequence templates, the path the captured mail took) de-duplicated by title, the fee left out |
-| `utils/` | `optionVisibility.js` | T | `isListedInEmail`: client-visible and not the privatization fee |
-| `utils/` | `stayComposers.js` | T | `cautionOfStay(reservationId)` (the e-mail context holds no database); comment fix: the event clock is the LATEST default check-in |
-| `utils/` | `arrivalTimeChange.js` | T | `composedStayName(id, lang)` → `{ name, to }` (rule 2); `stayName` now capitalised (« Le domaine »); `stayWidePrices(id)` → `{ optionId: price }` of the engine's stay-wide catalogue (rule 4); `withRequests` scoped (rule 4) |
-| `utils/` | `stayOrderLines.js`, `extraSale.js` | T | Rules 3-4: `composedScope`, scoped lines (`stayWide` / lead `propertyId`), the breakfast line of a composed stay (stay-wide, else lead, else new), its persons cap at the party, its billed persons raised to the order, its mornings held by one line |
-| `utils/` | `pricing/steps/extras.js` | T | Rules 3-4: a property-scoped line's person ceiling is the whole party (`stayOf`) |
-| `models/` | `reservationsModel.js` | T | Rule 7: `settleCaution` and `commitArrivalSas` freeze `cautionDefaultOf` (the composed sum) before the lead's default |
-| plugin domain-privatization | `pricing.js` (`displayFor`) | T | Rule 10: the display carries `nameArticle` (« au » for the estate, « à » for a multi stay) |
-| plugin guest-app | `stayNaming.js` | C | `composedNameOf`, `stayLodgingName`: the stay's name where the lodging's would be printed |
-| plugin guest-app | `controllers/sessionController.js`, `ordersController.js`, `ordersAdminController.js`, `orderLabels.js` | T | Rule 2: header, `/me`, `/lodging`, staff notification and list, delivery promise (« Livrée au domaine ») |
-| plugin guest-app | `sellable.js`, `controllers/shopController.js`, `models/stayLinesModel.js` | T | Rules 3, 4, 5: the shop and the quote read the stay-wide price; mornings from every breakfast line; free units read `<leadId>:<optionId>` / `stay:<optionId>`, only the lead's and the stay-wide lines are spent |
-| plugin guest-app, domain-privatization | `manifest.json` | T | Versions 1.22.1 (SDK ^2.67.0) and 1.6.1 (French operator changelog); `sdk/version.js` 2.67.0, `coreModules.json` lists `composedStayName` and `stayWidePrices` |
+| `server/src/utils/` | `server/src/utils/emailContextBuilder.js` | T | Rule 6: the caution not yet received is `cautionOfStay` on a composed stay; rules 8-9: the option lists skip the fee (`isListedInEmail`); rule 10: the article comes from the composer's `nameArticle` |
+| `server/src/utils/` | `server/src/utils/stayContentContext.js` | T | Rules 8-9: `bookedTitles` (« Option(s) réservée(s) » of the sequence templates, the path the captured mail took) de-duplicated by title, the fee left out |
+| `server/src/utils/` | `server/src/utils/optionVisibility.js` | T | `isListedInEmail`: client-visible and not the privatization fee |
+| `server/src/utils/` | `server/src/utils/stayComposers.js` | T | `cautionOfStay(reservationId)` (the e-mail context holds no database); comment fix: the event clock is the LATEST default check-in |
+| `server/src/utils/` | `server/src/utils/arrivalTimeChange.js` | T | `composedStayName(id, lang)` → `{ name, to }` (rule 2); `stayName` now capitalised (« Le domaine »); `stayWidePrices(id)` → `{ optionId: price }` of the engine's stay-wide catalogue (rule 4); `withRequests` scoped (rule 4) |
+| `server/src/utils/` | `server/src/utils/stayOrderLines.js`, `server/src/utils/extraSale.js` | T | Rules 3-4: `composedScope`, scoped lines (`stayWide` / lead `propertyId`), the breakfast line of a composed stay (stay-wide, else lead, else new), its persons cap at the party, its billed persons raised to the order, its mornings held by one line |
+| `server/src/utils/` | `server/src/utils/pricing/steps/extras.js` | T | Rules 3-4: a property-scoped line's person ceiling is the whole party (`stayOf`) |
+| `server/src/models/` | `server/src/models/reservationsModel.js` | T | Rule 7: `settleCaution` and `commitArrivalSas` freeze `cautionDefaultOf` (the composed sum) before the lead's default |
+| plugin domain-privatization | `server/src/plugins/domain-privatization/pricing.js` (`displayFor`) | T | Rule 10: the display carries `nameArticle` (« au » for the estate, « à » for a multi stay) |
+| plugin guest-app | `server/src/plugins/guest-app/stayNaming.js` | C | `composedNameOf`, `stayLodgingName`: the stay's name where the lodging's would be printed |
+| plugin guest-app | `server/src/plugins/guest-app/controllers/sessionController.js`, `server/src/plugins/guest-app/controllers/ordersController.js`, `server/src/plugins/guest-app/controllers/ordersAdminController.js`, `server/src/plugins/guest-app/orderLabels.js` | T | Rule 2: header, `/me`, `/lodging`, staff notification and list, delivery promise (« Livrée au domaine ») |
+| plugin guest-app | `server/src/plugins/guest-app/sellable.js`, `server/src/plugins/guest-app/controllers/shopController.js`, `server/src/plugins/guest-app/models/stayLinesModel.js` | T | Rules 3, 4, 5: the shop and the quote read the stay-wide price; mornings from every breakfast line; free units read `<leadId>:<optionId>` / `stay:<optionId>`, only the lead's and the stay-wide lines are spent |
+| plugin guest-app, domain-privatization | `server/src/plugins/guest-app/manifest.json`, `server/src/plugins/domain-privatization/manifest.json` | T | Versions 1.22.1 (SDK ^2.67.0) and 1.6.1 (French operator changelog); `server/src/plugins/sdk/version.js` 2.67.0, `server/src/plugins/sdk/coreModules.json` lists `composedStayName` and `stayWidePrices` |
 
 ## 5. Data model
 

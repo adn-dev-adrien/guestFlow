@@ -142,26 +142,26 @@ label + the client + the property. Clicking the card opens the reservation fiche
 ### 4.1 Server (`server/src/`)
 | Layer | File | C/T | Responsibility |
 |---|---|---|---|
-| database | `database.js` | T | Idempotent migrations: `options` += `showsPlanningCard INTEGER DEFAULT 0`, `cardRepeat TEXT DEFAULT 'once'`, `planningCardDate TEXT`, `planningCardTimes TEXT`; `reservation_options` += `cardOccurrences TEXT`. (The `cardRepeat` default is harmless — new options always write `once_per_day`/`multiple_per_day`.) |
+| database | `server/src/database.js` | T | Idempotent migrations: `options` += `showsPlanningCard INTEGER DEFAULT 0`, `cardRepeat TEXT DEFAULT 'once'`, `planningCardDate TEXT`, `planningCardTimes TEXT`; `reservation_options` += `cardOccurrences TEXT`. (The `cardRepeat` default is harmless — new options always write `once_per_day`/`multiple_per_day`.) |
 | models | options model (where options are read/written) | T | Round-trip the new option columns; normalize `cardRepeat` to the two day-modes, clamp `once_per_day` to 1 slot, parse/serialise `planningCardTimes` JSON. |
-| models | `models/reservationsModel.js` | T | On save, persist each card-option's `cardOccurrences` (JSON, incl. `done`). Return it parsed with the reservation's options. |
-| pricing | `utils/pricing.js` (where `billedUnits` is derived) | T | For a card-option, **derive `billedUnits` from `cardOccurrences`** (§3.4): `count × (guests if per-person else 1)`, replacing nights/days. `normalizeCardOccurrences` preserves `{date,time,done}`. Authoritative server-side. |
-| models | `models/planningOptionCardsModel.js` | C | `cardsInRange(from,to)` → emit one card per stored occurrence (with family + `done`) whose `date` ∈ [from,to]; `'reservation'` only. **`setOccurrenceDone({reservationId,optionId,date,time,done})`** flips one occurrence's `done`. Factory `buildModel(db)`. |
-| controllers | `controllers/planningController.js` | T | `optionCards` → `GET /api/planning/option-cards?from&to` (removed 2026-10-28: each day's `optionCards` ride in `GET /api/planning/days`, dashboard-planning-scroll.md rule 10); **`setOptionCardDone` → `POST /api/planning/option-cards/done`** (validates + toggles). |
-| routes | `routes/planning.js` | T | Wire both routes. |
+| models | `server/src/models/reservationsModel.js` | T | On save, persist each card-option's `cardOccurrences` (JSON, incl. `done`). Return it parsed with the reservation's options. |
+| pricing | `server/src/utils/pricing.js` (where `billedUnits` is derived) | T | For a card-option, **derive `billedUnits` from `cardOccurrences`** (§3.4): `count × (guests if per-person else 1)`, replacing nights/days. `normalizeCardOccurrences` preserves `{date,time,done}`. Authoritative server-side. |
+| models | `server/src/models/planningOptionCardsModel.js` | C | `cardsInRange(from,to)` → emit one card per stored occurrence (with family + `done`) whose `date` ∈ [from,to]; `'reservation'` only. **`setOccurrenceDone({reservationId,optionId,date,time,done})`** flips one occurrence's `done`. Factory `buildModel(db)`. |
+| controllers | `server/src/controllers/planningController.js` | T | `optionCards` → `GET /api/planning/option-cards?from&to` (removed 2026-10-28: each day's `optionCards` ride in `GET /api/planning/days`, dashboard-planning-scroll.md rule 10); **`setOptionCardDone` → `POST /api/planning/option-cards/done`** (validates + toggles). |
+| routes | `server/src/routes/planning.js` | T | Wire both routes. |
 
 No change to accounting (the flag + occurrences drive only this option's `billedUnits`; `done` is metadata).
 
 ### 4.2 Client (`client/src/`)
 | Layer | File | C/T | Responsibility |
 |---|---|---|---|
-| pages | `pages/OptionsPage.js` | T | The « carte planning » toggle + the **mode** select (« Une fois par jour » → one heure / « Plusieurs fois par jour » → time-slot list with add/remove) on the option form; `fromItem`/`toPayload` carry them. |
-| components | `components/reservation/ExtrasSection.js` | T | For a selected `showsPlanningCard` option, render the **editable heure(s)** (shared) + the **per-day selection** (one row per day with a **chip per présent créneau**, both modes), and thread the selected `cardOccurrences` into the save payload. Reflect the resulting **quantity** (count × guest-factor). Re-filter presence + recompute occurrences when stay dates / heures change. |
-| components | `components/OptionDayCard.js` | C | New presentational card — **one card per occurrence** in the arrival/departure format: a **« fait » circle** + option title + time pill, then property, then person + client + family chips (vertically aligned, indented under the title); own deep-purple bg, more compact; green when done; click → fiche. |
-| pages | `pages/PlanningPage.js` | T | Fetch `api.getPlanningOptionCards`; render `OptionDayCard`s under each day; `handleToggleOptionCardDone` persists the « fait » flag (optimistic). |
-| services | `api.js` | T | `getPlanningOptionCards({from,to})` + `setPlanningOptionCardDone({reservationId,optionId,date,time,done})`. |
-| utils | `utils/cardOccurrences.js` (new) | C | Occurrence-grid helpers: `buildInitialGrid` (all pre-checked, first enable), `buildGridFromStored` (edit-load), `reconcileGrid` (stay-date / heure change), `isPresent` (boundary-day check-in/out filter, §6.bis), `toWireOccurrences` (checked → `{date,time,done}`). UTC-based date math (no TZ drift). |
-| utils | `utils/applyQuoteToForm.js` | T | **Preserve each card-option's working occurrence grid across live recomputes** (like `inComplement`). Without it, the next recompute sends no occurrences → the server returns no line → the option vanishes (regression found + fixed during implementation, 2026-06-17). |
+| pages | `client/src/pages/OptionsPage.jsx` | T | The « carte planning » toggle + the **mode** select (« Une fois par jour » → one heure / « Plusieurs fois par jour » → time-slot list with add/remove) on the option form; `fromItem`/`toPayload` carry them. |
+| components | `client/src/components/reservation/ExtrasSection.jsx` | T | For a selected `showsPlanningCard` option, render the **editable heure(s)** (shared) + the **per-day selection** (one row per day with a **chip per présent créneau**, both modes), and thread the selected `cardOccurrences` into the save payload. Reflect the resulting **quantity** (count × guest-factor). Re-filter presence + recompute occurrences when stay dates / heures change. |
+| components | `client/src/components/OptionDayCard.jsx` | C | New presentational card — **one card per occurrence** in the arrival/departure format: a **« fait » circle** + option title + time pill, then property, then person + client + family chips (vertically aligned, indented under the title); own deep-purple bg, more compact; green when done; click → fiche. |
+| pages | `client/src/pages/PlanningPage.jsx` | T | Fetch `api.getPlanningOptionCards`; render `OptionDayCard`s under each day; `handleToggleOptionCardDone` persists the « fait » flag (optimistic). |
+| services | `client/src/api.js` | T | `getPlanningOptionCards({from,to})` + `setPlanningOptionCardDone({reservationId,optionId,date,time,done})`. |
+| utils | `client/src/utils/cardOccurrences.js` (new) | C | Occurrence-grid helpers: `buildInitialGrid` (all pre-checked, first enable), `buildGridFromStored` (edit-load), `reconcileGrid` (stay-date / heure change), `isPresent` (boundary-day check-in/out filter, §6.bis), `toWireOccurrences` (checked → `{date,time,done}`). UTC-based date math (no TZ drift). |
+| utils | `client/src/utils/applyQuoteToForm.js` | T | **Preserve each card-option's working occurrence grid across live recomputes** (like `inComplement`). Without it, the next recompute sends no occurrences → the server returns no line → the option vanishes (regression found + fixed during implementation, 2026-06-17). |
 
 ## 5. Data model
 
