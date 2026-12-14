@@ -18,7 +18,7 @@ function setMention(database, prefix, fr, en, id) {
 }
 
 function setArrivalAccess(database, propertyId, fr, en) {
-  database.prepare('UPDATE property_arrival_facts SET accessFr = ?, accessEn = ? WHERE propertyId = ?').run(fr, en, Number(propertyId));
+  require('../../reservations/models/propertyArrivalFactsModel').buildModel(database).setAccessTexts(propertyId, fr, en);
 }
 
 function candidateRows(database, where, order, params) {

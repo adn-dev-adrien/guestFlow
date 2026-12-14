@@ -1,89 +1,46 @@
 /**
- * The database bootstrap: replays `schema.sql`, then runs every boot migration in the order the inline blocks of
- * `database.js` ran, once per handle (specs/tech/architecture-boundaries.md rule 8). `database.js` only opens the
- * handle; every entry point (`index.js`, the scheduled-passes runner, `server/scripts/`, the test preload) calls
- * `bootstrap(db)` before any other work, so a module that prepares a statement at load time finds its tables.
+ * The database bootstrap: replays `schema.sql`, the whole schema, then runs the seeds and the boot migrations of the changes
+ * made since the last release the instance has installed, once per handle (specs/tech/architecture-boundaries.md rule 8,
+ * specs/tech/migrations-baseline.md). `database.js` only opens the handle; every entry point (`index.js`, the scheduled-passes
+ * runner, `server/scripts/`, the test preload) calls `bootstrap(db)` before any other work, so a module that prepares a
+ * statement at load time finds its tables.
  *
- * Migration identities do not change: the names recorded in `migrations` and every guard live in the files of
- * `server/src/migrations/`, and a database already at the current schema runs none of them.
+ * The only GuestFlow database that exists is production, so a boot migration is pruned once production has run it: this
+ * version carries none of the releases up to v4.30.0, and refuses a database older than that (`refuseOlderDatabase`).
  */
 const fs = require('fs');
 const path = require('path');
+const { raiseSchemaFloor } = require('./schemaFloor');
 
-const coreTablesAndUsers = require('../migrations/steps/coreTablesAndUsers');
-const tariffRecipes = require('../migrations/steps/tariffRecipes');
-const devisReservationFusion = require('../migrations/steps/devisReservationFusion');
-const platformCommissionAccounting = require('../migrations/steps/platformCommissionAccounting');
-const paymentScheduleAndSasLines = require('../migrations/steps/paymentScheduleAndSasLines');
-const platformDataNormalisation = require('../migrations/steps/platformDataNormalisation');
-const defaultOptionSeeds = require('../migrations/steps/defaultOptionSeeds');
-const emailAutomation = require('../migrations/steps/emailAutomation');
-const arrivalDepartureSas = require('../migrations/steps/arrivalDepartureSas');
-const guestEmailSequence = require('../migrations/steps/guestEmailSequence');
-const settingsCleanupAndTerms = require('../migrations/steps/settingsCleanupAndTerms');
-const pluginsAndChannels = require('../migrations/steps/pluginsAndChannels');
-const translationsAndPace = require('../migrations/steps/translationsAndPace');
-const accountSecurityAndPaymentLinks = require('../migrations/steps/accountSecurityAndPaymentLinks');
-const clientHistoryAndPricingLines = require('../migrations/steps/clientHistoryAndPricingLines');
-const lateTextMigrations = require('../migrations/steps/lateTextMigrations');
+const baselineSeeds = require('../migrations/steps/baselineSeeds');
+const sinceV4300 = require('../migrations/steps/sinceV4300');
 
-/** The steps that run between the first pass of `schema.sql` and its replay, in this order. */
-const STEPS_BEFORE_REPLAY = [
-  coreTablesAndUsers,
-  tariffRecipes,
-  devisReservationFusion,
-  platformCommissionAccounting,
-  paymentScheduleAndSasLines,
-  platformDataNormalisation,
-  defaultOptionSeeds,
-  emailAutomation,
-  arrivalDepartureSas,
-  guestEmailSequence,
-  settingsCleanupAndTerms,
-  pluginsAndChannels,
-  translationsAndPace,
-  accountSecurityAndPaymentLinks,
-  clientHistoryAndPricingLines,
-];
-
-/** The steps that run once the baseline is whole. */
-const STEPS_AFTER_REPLAY = [lateTextMigrations];
+/** The seeds first (they make the rows the migrations of the later releases read), then those migrations, oldest first. */
+const STEPS = [baselineSeeds, sinceV4300];
 
 const SCHEMA_SQL = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');
 
-const bootstrapped = new WeakSet();
-
-/*
- * schema.sql reproduces the production schema exactly and is the single source of truth for a fresh DB. It runs
- * first so it is authoritative; the guarded seeds/migrations are then no-ops on an up-to-date database
- * (specs/tech/migrations-baseline.md).
- *
- * On an EXISTING database the baseline can legitimately fail part-way, and that is not an anomaly: `CREATE TABLE IF
- * NOT EXISTS` is a no-op on a table already there, so a column added by a guarded migration is still absent when
- * schema.sql reaches the index that names it. exec() then stops the WHOLE script, and the migrations that would have
- * added the column never run (seen in production on 2026-08-19 with `idx_reservations_cancelled` on `cancelledAt`).
- * The partial baseline is therefore tolerated here, the guarded migrations run, and the baseline is replayed after
- * them: every statement is `IF NOT EXISTS`, so the replay creates exactly what the first pass could not. A replay
- * that still fails is a real schema problem and propagates.
+/**
+ * The last migration recorded by v4.30.0 (the ledger of every database that release left behind holds it, and it is the
+ * last text migration it ran). A database born by this version records it too, so it is the mark of « at least v4.30.0 ».
  */
-function applyBaseline(db) {
-  // The columns schema.sql indexes that an older release's tables lack are added first, so a clean upgrade replays
-  // the baseline whole and boots without the partial-baseline warning (payment_links.provider, 3.21.0 -> 4.0.0).
-  require('../migrations/paymentLinksProviderMigration').migratePaymentLinksToProviders(db);
-  try {
-    db.exec(SCHEMA_SQL);
-    return null;
-  } catch (err) {
-    console.warn(
-      `[schema] baseline applique partiellement (${err.message}) — rejeu prevu apres les migrations gardees.`
-    );
-    return err;
-  }
-}
+const V4_30_0_MARKER = 'balance_received_amount_v1';
 
-function replayBaseline(db) {
-  db.exec(SCHEMA_SQL);
-  console.log('[schema] baseline rejoue avec succes apres les migrations gardees.');
+const OLDER_DATABASE_MESSAGE = 'Database older than v4.30.0: install v4.30.0 first, then this version.';
+
+const hasTable = (db, name) => Boolean(db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(name));
+
+/** True when the file holds no GuestFlow table yet: its first boot. */
+const isFreshDatabase = (db) => !hasTable(db, 'reservations');
+
+/**
+ * A database that has core tables but never recorded v4.30.0 was left by an older release: none of the migrations that
+ * would bring it up to date ships any more, so booting it would run on a schema this code does not expect.
+ */
+function refuseOlderDatabase(db) {
+  if (isFreshDatabase(db)) return;
+  const recorded = hasTable(db, 'migrations') && db.prepare('SELECT 1 FROM migrations WHERE name = ?').get(V4_30_0_MARKER);
+  if (!recorded) throw new Error(OLDER_DATABASE_MESSAGE);
 }
 
 /**
@@ -92,14 +49,21 @@ function replayBaseline(db) {
  * @param {import('better-sqlite3').Database} db
  * @returns {import('better-sqlite3').Database} the same handle
  */
+const bootstrapped = new WeakSet();
+
 function bootstrap(db) {
   if (bootstrapped.has(db)) return db;
   bootstrapped.add(db);
   try {
-    const baselineDeferredError = applyBaseline(db);
-    for (const step of STEPS_BEFORE_REPLAY) step.run(db);
-    if (baselineDeferredError) replayBaseline(db);
-    for (const step of STEPS_AFTER_REPLAY) step.run(db);
+    refuseOlderDatabase(db);
+    const fresh = isFreshDatabase(db);
+    db.exec(SCHEMA_SQL);
+    if (fresh) {
+      // A database born here starts at the schema floor and the v4.30.0 mark of the releases it never ran.
+      db.prepare('INSERT OR IGNORE INTO migrations (name) VALUES (?)').run(V4_30_0_MARKER);
+      raiseSchemaFloor(db, '4.2.0');
+    }
+    for (const step of STEPS) step.run(db, { fresh });
 
     // See specs/tech/db-hygiene-quick-wins.md and utils/dbHygiene.js for the contract.
     require('./dbHygiene').applyHygiene(db);
@@ -114,4 +78,4 @@ function bootstrap(db) {
   return db;
 }
 
-module.exports = { bootstrap, STEPS: [...STEPS_BEFORE_REPLAY, ...STEPS_AFTER_REPLAY] };
+module.exports = { bootstrap, STEPS, V4_30_0_MARKER, OLDER_DATABASE_MESSAGE };

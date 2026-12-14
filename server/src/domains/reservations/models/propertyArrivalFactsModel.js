@@ -11,6 +11,7 @@
  *   forEmail(propertyId)         same with `accessCode` and `wifiPassword` in clear, or null
  *   save(propertyId, patch)      a field absent from `patch` is kept; '' clears it
  *   all()                        [{ propertyId, address, accessFr, accessEn, … }] without secrets
+ *   setAccessTexts(propertyId, fr, en)   the two « how to get in » sentences of an existing row, the e-mail texts page's write
  * }
  */
 
@@ -70,7 +71,11 @@ function buildModel(database) {
     return database.prepare('SELECT propertyId, address, mapUrl, accessFr, accessEn, wifiName FROM property_arrival_facts').all();
   }
 
-  return { forForm, forEmail, save, all };
+  function setAccessTexts(propertyId, fr, en) {
+    database.prepare('UPDATE property_arrival_facts SET accessFr = ?, accessEn = ? WHERE propertyId = ?').run(fr, en, Number(propertyId));
+  }
+
+  return { forForm, forEmail, save, all, setAccessTexts };
 }
 
 module.exports = { buildModel, MAX_LENGTH };

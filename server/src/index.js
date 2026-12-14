@@ -31,7 +31,6 @@ const { buildServer } = require('./domains/settings/utils/httpsBootstrap');
 loadLocalEnv();
 const SqliteStore = require('better-sqlite3-session-store')(session);
 const db = require('./database');
-const migrationLedger = require('./db/migrationLedger');
 // specs/plugins/plugins-phase-1-sdk.md — plugin modules declare their routes, tables, jobs and handlers here;
 // a module that throws is marked failed and the boot goes on (rule 4).
 const pluginLoader = require('./plugins/loader');
@@ -169,112 +168,6 @@ if (process.env.SKIP_MIGRATIONS !== 'true') {
     if (dropped > 0) console.log(`[migration:payment-settlements] ${dropped} split payment(s) dropped: their payment was taken back`);
   } catch (err) {
     logErrorMarker(`Payment settlements sync failed: ${err.message}`);
-  }
-}
-
-// specs/pricing/pricing-components.md rule 78 — once, after the models can load: the refunds each requalification avoir netted.
-if (process.env.SKIP_MIGRATIONS !== 'true') {
-  try {
-    const nettings = require('./domains/pricing/models/pricingLinesMigration').backfillRefundNettings(db);
-    if (nettings > 0) console.log(`[migration:refund-nettings] ${nettings} netting(s) recorded`);
-  } catch (err) {
-    logErrorMarker(`Refund nettings backfill failed: ${err.message}`);
-  }
-}
-
-// Self-update rule 31, pricing-components rule 85 (end review R1-2) — the true lines (T10) wait until the update helper has verified this
-// release: until then a rollback lands on a database the previous release runs unchanged. Checked now, then every 3 s until it ran.
-if (process.env.SKIP_MIGRATIONS !== 'true') {
-  const { runTrueLinesWhenVerified } = require('./migrations/pricingSalesMigration');
-  const settleTrueLines = () => {
-    try {
-      const outcome = runTrueLinesWhenVerified(db);
-      if (outcome.state === 'ran') console.log(`[migration:true-lines] ${outcome.tables} table(s) keyed by line, schema floor raised (update verified)`);
-      return outcome.state !== 'awaiting';
-    } catch (err) {
-      logErrorMarker(`True lines migration failed: ${err.message}`);
-      return true;
-    }
-  };
-  if (!settleTrueLines()) {
-    console.log('[migration:true-lines] waiting for the update to be verified');
-    const timer = setInterval(() => { if (settleTrueLines()) clearInterval(timer); }, 3000);
-    if (typeof timer.unref === 'function') timer.unref();
-  }
-}
-
-// Rule 36 — once the guest app's table exists: the order each line came from, where a line names exactly one.
-if (process.env.SKIP_MIGRATIONS !== 'true') {
-  try {
-    const orderRefs = require('./migrations/pricingSalesMigration').backfillOrderRefsOnce(db);
-    if (orderRefs > 0) console.log(`[migration:order-refs] ${orderRefs} line(s) linked to their order`);
-  } catch (err) {
-    logErrorMarker(`Order refs backfill failed: ${err.message}`);
-  }
-}
-
-// specs/platforms/platform-host-statement-and-commission-vat.md rule 4 — once, after the engine can load: the brut of every platform stay becomes the
-// host amount of the statement (tourist tax out of it), so that every stored price, schedule, tax and entry stays to the cent.
-if (process.env.SKIP_MIGRATIONS !== 'true') {
-  try {
-    const name = 'platform_host_statement_brut_v1';
-    if (!migrationLedger.isRecorded(db, name)) {
-      const { runHostStatementBrutMigration, reversedTaxOfStoredStay, frozenAtZeroOfStoredStay } = require('./migrations/hostStatementBrutMigration');
-      const migrated = db.transaction(() => {
-        const { migrated: ids } = runHostStatementBrutMigration(db, { reversedTaxOf: reversedTaxOfStoredStay(db), frozenAtZero: frozenAtZeroOfStoredStay(db) });
-        migrationLedger.record(db, name);
-        return ids;
-      })();
-      console.log(`[migration:platform-host-statement] re-based the brut of ${migrated.length} platform stay(s) on the host amount`);
-      // Their stored sale figures were computed on the old brut: written again, so that a sale on them reads them as stored.
-      const { backfillSaleFigures } = require('./migrations/pricingStoredFiguresMigration');
-      if (migrated.length > 0) backfillSaleFigures(db, { force: true, ids: migrated });
-    }
-  } catch (err) {
-    // The new semantics on old data would misprice every platform stay: the server does not start (the transaction rolled back).
-    logErrorMarker(`Platform host statement brut migration failed: ${err.message}`);
-    throw err;
-  }
-}
-
-// Rule 8 — once, after the controller can load: the extra guests and the tax each live stay's sale reads as stored.
-if (process.env.SKIP_MIGRATIONS !== 'true') {
-  try {
-    const { written, refused } = require('./migrations/pricingStoredFiguresMigration').backfillSaleFiguresOnce(db);
-    if (written.length > 0 || refused.length > 0) {
-      console.log(`[migration:stored-sale-figures] ${written.length} stay(s) recorded; ${refused.length} left to the units (${refused.join(', ') || 'none'})`);
-    }
-  } catch (err) {
-    logErrorMarker(`Stored sale figures backfill failed: ${err.message}`);
-  }
-}
-
-// Rule 74 — the stay-level allocation of every paid bucket no per-line truth describes (needs the platform's tax mode).
-if (process.env.SKIP_MIGRATIONS !== 'true') {
-  try {
-    const stayLevel = require('./domains/pricing/models/pricingLinesMigration').backfillStayLevelAllocations(db);
-    if (stayLevel > 0) console.log(`[migration:stay-level-allocations] ${stayLevel} allocation(s) recorded`);
-  } catch (err) {
-    logErrorMarker(`Stay-level allocations backfill failed: ${err.message}`);
-  }
-}
-
-// accounting-books-the-money-collected rule 29 — once: the tax a paid solde that grew after its payment froze is the tax its entry booked, so the catch-up of the
-// tourist-tax fall writes nothing on a stay that was already right and the exported month does not move.
-if (process.env.SKIP_MIGRATIONS !== 'true') {
-  try {
-    const name = 'solde_tax_recapture_v1';
-    if (!migrationLedger.isRecorded(db, name)) {
-      const { runSoldeTaxRecaptureMigration } = require('./migrations/soldeTaxRecaptureMigration');
-      const migrated = db.transaction(() => {
-        const { migrated: ids } = runSoldeTaxRecaptureMigration(db);
-        migrationLedger.record(db, name);
-        return ids;
-      })();
-      if (migrated.length > 0) console.log(`[migration:solde-tax-recapture] ${migrated.length} paid solde(s) keep the tax their entry booked`);
-    }
-  } catch (err) {
-    logErrorMarker(`Solde tax recapture failed: ${err.message}`);
   }
 }
 

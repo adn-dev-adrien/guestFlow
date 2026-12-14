@@ -377,6 +377,17 @@ export const tableOwners = Object.fromEntries([
   ...owners('emails', ['email_log', 'email_manual_queue', 'email_templates', 'translation_entries', 'translation_values', 'push_subscriptions', 'user_push_prefs']),
   ...owners('calendar', ['calendar_notes', 'establishment_closures', 'platforms', 'dates_taken_notices', 'ical_cancellation_alerts', 'ical_date_drift_alerts', 'ical_import_events', 'ical_export_ranges', 'ical_export_tombstones', 'ical_superseded_events', 'ical_sources', 'ical_tokens']),
   ...owners('persistence', ['migrations']),
+  // The tables that the boot migrations used to create, now part of schema.sql (specs/tech/migrations-baseline.md).
+  ...owners('settings', ['password_reset_tokens', 'user_backup_codes', 'user_security_events', 'user_two_factor', 'support_access', 'support_access_links', 'support_access_log']),
+  ...owners('calendar', ['booking_pace_cancellations']),
+  ...owners('catalogue', ['breakfast_fallback_done']),
+  ...owners('clients', ['client_history']),
+  ...owners('reservations', ['departure_line_deletes', 'line_id_sequence', 'refund_nettings', 'property_arrival_facts', 'reservation_number_retired']),
+  ...owners('pricing', ['tariff_change_events', 'reservation_stay_lines']),
+  ...owners('devis', ['devis_payment_events', 'devis_number_retired']),
+  ...owners('payments', ['payment_allocations', 'payment_allocations_dirty', 'vat_external_rates']),
+  ...owners('finance', ['receipt_line_splits', 'refund_obligations', 'reservation_platform_penalties', 'vat_periods']),
+  ...owners('emails', ['email_mentions', 'email_mention_options', 'guest_email_sends', 'notification_digest_items', 'notification_digest_windows', 'stay_texts', 'stay_text_flags', 'suggested_articles', 'user_push_channel_prefs']),
 ]);
 
 /**

@@ -73,20 +73,19 @@ function loadInputs(db, inputs) {
   })();
   // `isDirectChannel` reads a set cached at boot, when this database still held the seeded platforms.
   app('domains/calendar/utils/platformNameFormat.js').refreshDirectChannels(db);
-  // specs/platforms/platform-host-statement-and-commission-vat.md rule 4 — the brut of every platform stay becomes the host amount, as the boot of a
-  // real database does it: this is what keeps the stays of the copy at their price.
-  const brut = app('migrations/hostStatementBrutMigration.js');
+  // The boot of v4.30.0 migrated an EMPTY database: the backfills it ran on a real one run again on the rows just loaded
+  // (specs/platforms/platform-host-statement-and-commission-vat.md rule 4, specs/pricing/pricing-components.md rule 36) — kept
+  // under `legacyBackfills/`, because the captured copies are older than v4.30.0 and the pruned migrations no longer ship.
+  const brut = require('./legacyBackfills/hostStatementBrutMigration');
   brut.runHostStatementBrutMigration(db, { reversedTaxOf: brut.reversedTaxOfStoredStay(db) });
-  // The boot migrated an EMPTY database: the backfills of the stored columns run again on the rows just loaded, as the
-  // boot of a real database runs them (specs/pricing/pricing-components.md rule 36).
-  const lines = app('domains/pricing/models/pricingLinesMigration.js');
+  const lines = require('./legacyBackfills/pricingLinesMigration');
   lines.runPricingLinesMigration(db);
   lines.backfillRefundNettings(db, { force: true });
   lines.backfillStayLevelAllocations(db);
-  const sales = app('migrations/pricingSalesMigration.js');
+  const sales = require('./legacyBackfills/pricingSalesMigration');
   sales.runPricingSalesMigration(db);
   sales.backfillOrderRefsOnce(db);
-  const figures = app('migrations/pricingStoredFiguresMigration.js');
+  const figures = require('./legacyBackfills/pricingStoredFiguresMigration');
   figures.runPricingStoredFiguresMigration(db);
   figures.backfillSaleFiguresOnce(db, { force: true });
   // The hourly plugin's own migration that makes every price of its resources explicit (the weekend grid copies the week grid where it is empty, a per-lodging price on a planning bath is

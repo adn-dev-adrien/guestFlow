@@ -160,7 +160,7 @@ async function update(req, res) {
     // Loop t1 D-2 — a line the operator added on the fiche is stamped as it is written (its sale date is today, never the booking's at the next boot);
     // loop t2 D2-1 — a line the stay already held keeps the booking's date.
     // Loop t3 T3-4 — …and where the save put its money (`rowBefore`: the buckets it started from).
-    if (result.status === 200) require('../../pricing/models/pricingLinesMigration').stampFicheLines(db, id, new Date().toISOString(), linesBefore, { rowBefore });
+    if (result.status === 200) require('../../pricing/models/pricingStayLines').stampFicheLines(db, id, new Date().toISOString(), linesBefore, { rowBefore });
     if (result.status === 200 && stale.length > 0) await retireStaleLinks(id);
     return res.status(result.status).json(result.body);
   } catch (err) {
