@@ -110,20 +110,20 @@ about accents.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `routes/` | `clients.js` | T | `GET /clients/picker`, declared before `/:id`. |
-| `controllers/` | `clientsController.js` | T | `picker(req, res)` — hands `req.query.date` to the model and returns its payload (the model judges the day: `isRealIsoDay`, else today). |
-| `models/` | `clientsModel.js` | T | `picker({ date, today })` — two reads (clients, real stays), group + order + `detail` + `searchText`. Reuses `stayDatesLabel`, `addDays`, `compareNames` (French collator), `isRealIsoDay`. |
-| `utils/` | `searchText.js` | C | Pure `normalizeSearchText(...parts)` — joins the non-empty parts, lower-case, NFD accent strip, collapse spaces. Shared by the model; mirrored by one tiny client helper (rule 7). |
-| `database.js` | — | — | (none) |
+| `server/src/routes/` | `server/src/routes/clients.js` | T | `GET /clients/picker`, declared before `/:id`. |
+| `server/src/controllers/` | `server/src/controllers/clientsController.js` | T | `picker(req, res)` — hands `req.query.date` to the model and returns its payload (the model judges the day: `isRealIsoDay`, else today). |
+| `server/src/models/` | `server/src/models/clientsModel.js` | T | `picker({ date, today })` — two reads (clients, real stays), group + order + `detail` + `searchText`. Reuses `stayDatesLabel`, `addDays`, `compareNames` (French collator), `isRealIsoDay`. |
+| `server/src/utils/` | `server/src/utils/searchText.js` | C | Pure `normalizeSearchText(...parts)` — joins the non-empty parts, lower-case, NFD accent strip, collapse spaces. Shared by the model; mirrored by one tiny client helper (rule 7). |
+| `server/src/database.js` | — | — | (none) |
 
 ### 4.2 Client side (`client/src/`)
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `plugins/hourly-resources/` | `ResourceBookingDialog.jsx` | T | Loads `api.getClientPicker(date)` once the dialog has its date and again when `date` changes (the latest answer wins); renders `ClientPickerField` from the SDK. Plugin **1.6.0**, `sdk ^2.27.0`, French changelog lines in `manifest.json`. |
-| `components/` | `ClientPickerField.jsx` | C | Generic grouped, searchable client `Autocomplete` (props: `options`, `value`, `onChange`, `disabled`, `label`). Generic because ReservationPage and the devis client field are the next candidates (out of scope here). |
-| `utils/` | `searchMatch.js` | C | `matchesSearch(searchText, query)` — normalise the query, every word must be included. No business rule: the server decides what is searchable. |
-| `api.js` | `api.js` | T | `getClientPicker(date)`. |
+| `server/src/plugins/hourly-resources/` | ~~`client/src/plugins/hourly-resources/ResourceBookingDialog.jsx`~~ | T | Loads `api.getClientPicker(date)` once the dialog has its date and again when `date` changes (the latest answer wins); renders `ClientPickerField` from the SDK. Plugin **1.6.0**, `sdk ^2.27.0`, French changelog lines in `server/src/plugins/hourly-resources/manifest.json`. |
+| `client/src/components/` | `client/src/components/ClientPickerField.jsx` | C | Generic grouped, searchable client `Autocomplete` (props: `options`, `value`, `onChange`, `disabled`, `label`). Generic because ReservationPage and the devis client field are the next candidates (out of scope here). |
+| `client/src/utils/` | `client/src/utils/searchMatch.js` | C | `matchesSearch(searchText, query)` — normalise the query, every word must be included. No business rule: the server decides what is searchable. |
+| `client/src/api.js` | `client/src/api.js` | T | `getClientPicker(date)`. |
 | `plugins/sdk/` | `index.js` | T | Exports `ClientPickerField` to plugins — an added client SDK entry point, so **SDK 2.27.0** (MINOR, `server/src/plugins/sdk/version.js`). |
 
 **Component reuse declaration:**

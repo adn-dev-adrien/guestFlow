@@ -229,41 +229,41 @@ Rules 1-8, 10-26 are unchanged: the engine, the counts and the hosted guests' «
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| core schema | `database.js` | T | `resources.equipmentArticleRef TEXT`, `resources.equipmentIncludedExternal INTEGER NOT NULL DEFAULT 0` next to `sessionMaxPeople` (the resource columns live in the core) |
-| plugin migration | `plugins/hourly-resources/migrations.js` | T | `resource_bookings.peopleLocked` (rule 16); the two resource columns join the plugin's erasure list |
-| model | `models/resourcesModel.js` | T | Reads/writes the two columns (same optional group as `sessionMaxPeople`) |
-| plugin | `plugins/hourly-resources/equipment.js` | C | `billedUnits` (rules 5-6, the single place), `createEquipment`: `of(resource)`, `line(resource, units, ref)` (the engine's priced fulfilled line, `confirmed: true` so the article's own « sellable outside a stay » switch is not needed, rule 4), `validate` (rule 1 and edge cases, wired as a resource validator) |
-| plugin | `plugins/hourly-resources/outsideOffer.js` | T | `limits()` answers `equipment: { articleRef, label, included }`; `equipmentFor({ resourceId, people?, count?, customer?, fulfilmentRef? })` (optional member of the offer, SDK 2.44.0); `bookOutside` takes the `equipment` fulfilment role and `peopleLocked` |
-| plugin | `plugins/hourly-resources/publicSessionService.js`, `publicSessionController.js` | T | `quote`/`confirm`/`paid` take `people` (rule 8), the equipment is a line of the engine's quote folded into `parts` (rule 9); no `people` = the party the price includes |
-| plugin | `plugins/hourly-resources/visitModel.js` | T | The visit's equipment line (`hourly-slot:<id>:equipment`): added at the first write for the declared people, `syncEquipment`/`applyPeople` follow the people (paid units kept, `PEOPLE_PAID`; voucher people `PEOPLE_LOCKED`) — rule 24 |
-| plugin | `plugins/hourly-resources/bookingsModel.js`, `controller.js` | T | Team booking declares `people` (`PEOPLE_REQUIRED`), `preview` returns `equipment`, `PATCH /:id/people` re-prices, bookings carry `equipment: { label, count }` (rule 22), `GET /api/resources/:id/equipment-price?count=N` (rule 19) |
-| plugin | `plugins/hourly-resources/planningCardsModel.js` | T | Stay session cards carry `equipment` (rule 22) |
-| plugin | `plugins/hourly-resources/sasStep.js` | T | A SAS commit keeps the count typed on a session when the picker moves nothing |
-| core | `utils/sessionEquipment.js` | C | Rule 20: `managedLines` rewrites `body.options` from the sessions' counts before the fiche's quote (create and update), `storedTotal` |
-| core | `controllers/reservationsController.js` | T | Calls `sessionEquipment.managedLines` on create and update (`400 EQUIPMENT_INVALID`) |
-| plugin | `plugins/gift-vouchers/offerService.js` | T | `people` in price/order requests, `contents.people` + `contents.equipment`, the equipment line of the price (`kind: 'equipment'`), `foldEquipment` for every outside view, `people: { max }` on the offer view |
-| plugin | `plugins/gift-vouchers/useService.js` | T | `open` returns `people`/`peopleLocked`; `quote`/`confirm` lock the people (`PEOPLE_LOCKED`), the voucher covers its equipment, the overage is a « Supplément personnes » of the recap |
-| plugin | `plugins/gift-vouchers/contentsText.js` | T | « pour N personnes » in `contentLines` (rule 14); `voucherPdf`, `mailTemplate`, `cardBack`, `useMail` read it, no own wording |
-| plugin | `plugins/gift-vouchers/controllers/*` | T | Pass `people` (public price/orders, admin price, use quote) |
-| core | `utils/extraSale.js`, `utils/sasCommitHooks.js`, `plugins/sas/controller.js` | T | `extraSale.restateStay` (the fiche's own save, only when the equipment line is stale); the SAS commit's optional `after(reservation)` hook, run once the arrival commit is written |
-| core | `utils/stayOrderLines.js` | T | An order's sessions keep their `equipment` |
-| plugin | `plugins/guest-app/controllers/ordersController.js`, `arrivalOrdersController.js`, `shopController.js`, `refusals.js` | T | Order lines whitelist `{ date, start, end, equipment }` (`invalidEquipment`); the shop item carries `equipment: { label, max, unitLabel }` |
-| plugin | `plugins/hourly-resources/sasStep.js` | T | Blocks carry the count; `validate` holds the arrival floor, `soldOptions` sells the raised units, `after` moves the managed row by the difference |
-| SDK | `plugins/sdk/version.js`, `createContext.js`, `coreModules.json`, `coreModuleHistory.json` | T | 2.44.0: optional `equipmentFor` on the resource booking offer, `extraSale.restateStay` |
+| core schema | `server/src/database.js` | T | `resources.equipmentArticleRef TEXT`, `resources.equipmentIncludedExternal INTEGER NOT NULL DEFAULT 0` next to `sessionMaxPeople` (the resource columns live in the core) |
+| plugin migration | `server/src/plugins/hourly-resources/migrations.js` | T | `resource_bookings.peopleLocked` (rule 16); the two resource columns join the plugin's erasure list |
+| model | `server/src/models/resourcesModel.js` | T | Reads/writes the two columns (same optional group as `sessionMaxPeople`) |
+| plugin | `server/src/plugins/hourly-resources/equipment.js` | C | `billedUnits` (rules 5-6, the single place), `createEquipment`: `of(resource)`, `line(resource, units, ref)` (the engine's priced fulfilled line, `confirmed: true` so the article's own « sellable outside a stay » switch is not needed, rule 4), `validate` (rule 1 and edge cases, wired as a resource validator) |
+| plugin | `server/src/plugins/hourly-resources/outsideOffer.js` | T | `limits()` answers `equipment: { articleRef, label, included }`; `equipmentFor({ resourceId, people?, count?, customer?, fulfilmentRef? })` (optional member of the offer, SDK 2.44.0); `bookOutside` takes the `equipment` fulfilment role and `peopleLocked` |
+| plugin | `server/src/plugins/hourly-resources/publicSessionService.js`, `server/src/plugins/hourly-resources/publicSessionController.js` | T | `quote`/`confirm`/`paid` take `people` (rule 8), the equipment is a line of the engine's quote folded into `parts` (rule 9); no `people` = the party the price includes |
+| plugin | `server/src/plugins/hourly-resources/visitModel.js` | T | The visit's equipment line (`hourly-slot:<id>:equipment`): added at the first write for the declared people, `syncEquipment`/`applyPeople` follow the people (paid units kept, `PEOPLE_PAID`; voucher people `PEOPLE_LOCKED`) — rule 24 |
+| plugin | `server/src/plugins/hourly-resources/bookingsModel.js`, `server/src/plugins/hourly-resources/controller.js` | T | Team booking declares `people` (`PEOPLE_REQUIRED`), `preview` returns `equipment`, `PATCH /:id/people` re-prices, bookings carry `equipment: { label, count }` (rule 22), `GET /api/resources/:id/equipment-price?count=N` (rule 19) |
+| plugin | `server/src/plugins/hourly-resources/planningCardsModel.js` | T | Stay session cards carry `equipment` (rule 22) |
+| plugin | `server/src/plugins/hourly-resources/sasStep.js` | T | A SAS commit keeps the count typed on a session when the picker moves nothing |
+| core | `server/src/utils/sessionEquipment.js` | C | Rule 20: `managedLines` rewrites `body.options` from the sessions' counts before the fiche's quote (create and update), `storedTotal` |
+| core | `server/src/controllers/reservationsController.js` | T | Calls `sessionEquipment.managedLines` on create and update (`400 EQUIPMENT_INVALID`) |
+| plugin | `server/src/plugins/gift-vouchers/offerService.js` | T | `people` in price/order requests, `contents.people` + `contents.equipment`, the equipment line of the price (`kind: 'equipment'`), `foldEquipment` for every outside view, `people: { max }` on the offer view |
+| plugin | `server/src/plugins/gift-vouchers/useService.js` | T | `open` returns `people`/`peopleLocked`; `quote`/`confirm` lock the people (`PEOPLE_LOCKED`), the voucher covers its equipment, the overage is a « Supplément personnes » of the recap |
+| plugin | `server/src/plugins/gift-vouchers/contentsText.js` | T | « pour N personnes » in `contentLines` (rule 14); `voucherPdf`, `mailTemplate`, `cardBack`, `useMail` read it, no own wording |
+| plugin | `server/src/plugins/gift-vouchers/controllers/*` | T | Pass `people` (public price/orders, admin price, use quote) |
+| core | `server/src/utils/extraSale.js`, `server/src/utils/sasCommitHooks.js`, `server/src/plugins/sas/controller.js` | T | `extraSale.restateStay` (the fiche's own save, only when the equipment line is stale); the SAS commit's optional `after(reservation)` hook, run once the arrival commit is written |
+| core | `server/src/utils/stayOrderLines.js` | T | An order's sessions keep their `equipment` |
+| plugin | `server/src/plugins/guest-app/controllers/ordersController.js`, `server/src/plugins/guest-app/controllers/arrivalOrdersController.js`, `server/src/plugins/guest-app/controllers/shopController.js`, `server/src/plugins/guest-app/refusals.js` | T | Order lines whitelist `{ date, start, end, equipment }` (`invalidEquipment`); the shop item carries `equipment: { label, max, unitLabel }` |
+| plugin | `server/src/plugins/hourly-resources/sasStep.js` | T | Blocks carry the count; `validate` holds the arrival floor, `soldOptions` sells the raised units, `after` moves the managed row by the difference |
+| SDK | `server/src/plugins/sdk/version.js`, `server/src/plugins/sdk/createContext.js`, `server/src/plugins/sdk/coreModules.json`, `server/src/plugins/sdk/coreModuleHistory.json` | T | 2.44.0: optional `equipmentFor` on the resource booking offer, `extraSale.restateStay` |
 | manifests | `hourly-resources` 1.14.0, `gift-vouchers` 1.11.0, `guest-app` 1.9.0, `sas` 1.12.0 | T | Version + French changelog (registry rule 28) |
-| tests | `plugins/hourly-resources/tests/per-person-equipment.unit.test.js`, `…/per-person-equipment.stay.unit.test.js`, `plugins/sas/tests/per-person-equipment.sas.unit.test.js`, `plugins/gift-vouchers/tests/per-person-equipment.unit.test.js`, `plugins/guest-app/tests/per-person-equipment.unit.test.js` | C | Rules 1, 2, 3, 5-9, 12-17, 20, 22-24 and the edge cases |
+| tests | `server/src/plugins/hourly-resources/tests/per-person-equipment.unit.test.js`, `…/per-person-equipment.stay.unit.test.js`, `server/src/plugins/sas/tests/per-person-equipment.sas.unit.test.js`, `server/src/plugins/gift-vouchers/tests/per-person-equipment.unit.test.js`, `server/src/plugins/guest-app/tests/per-person-equipment.unit.test.js` | C | Rules 1, 2, 3, 5-9, 12-17, 20, 22-24 and the edge cases |
 
 ### 4.2 Client side (`client/src/`)
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| page | `pages/options/ResourceEquipmentFields.jsx`, `ResourceEditorPanel.jsx`, `resourceForm.js` | C/T | « Équipement par personne » (article picker) + « Inclus pour les extérieurs » (`BoundedNumberField`) in « Prix » (rule 1) |
-| plugin | `plugins/hourly-resources/ResourceSessionsPicker.jsx` | T | The count (`QuantityField`, the article's name) per session with the server's price text (rule 19) |
-| component | `components/reservation/OptionRow.jsx` | T | The managed equipment line read-only, « Réglé par les séances » (rule 20) |
-| plugin | `plugins/hourly-resources/PeopleField.jsx` (+ `OutsideBookingPage.jsx`, `ResourceArrivalDialog.jsx`) | C/T | The people of a visit, refusals under the field (rule 24) |
-| plugin | `plugins/hourly-resources/ResourceBookingDialog.jsx`, `ResourceBookingSummary.jsx`, `resourceBookingDraft.js` | T | « Personnes » field, re-quote, the preview's equipment line (rule 23) |
-| plugin | `plugins/hourly-resources/PlanningResourceCard.jsx`, `ResourcePlanningPage.jsx`, `equipmentWords.js` | T/C | « 3 peignoirs » (the label's neutral plural) (rule 22) |
-| plugin | `plugins/gift-vouchers/NewVoucherPage.jsx, `GiftVoucherDetail.jsx`, `giftVoucherTexts.js` | T | « Personnes » stepper, the distinct equipment line in the fiche |
+| page | `client/src/pages/options/ResourceEquipmentFields.jsx`, `client/src/pages/options/ResourceEditorPanel.jsx`, `client/src/pages/options/resourceForm.js` | C/T | « Équipement par personne » (article picker) + « Inclus pour les extérieurs » (`BoundedNumberField`) in « Prix » (rule 1) |
+| plugin | `client/src/plugins/hourly-resources/ResourceSessionsPicker.jsx` | T | The count (`QuantityField`, the article's name) per session with the server's price text (rule 19) |
+| component | `client/src/components/reservation/OptionRow.jsx` | T | The managed equipment line read-only, « Réglé par les séances » (rule 20) |
+| plugin | `client/src/plugins/hourly-resources/PeopleField.jsx` (+ `client/src/plugins/hourly-resources/OutsideBookingPage.jsx`, `client/src/plugins/hourly-resources/ResourceArrivalDialog.jsx`) | C/T | The people of a visit, refusals under the field (rule 24) |
+| plugin | ~~`client/src/plugins/hourly-resources/ResourceBookingDialog.jsx`~~, ~~`client/src/plugins/hourly-resources/ResourceBookingSummary.jsx`~~, `client/src/plugins/hourly-resources/resourceBookingDraft.js` | T | « Personnes » field, re-quote, the preview's equipment line (rule 23) |
+| plugin | `client/src/plugins/hourly-resources/PlanningResourceCard.jsx`, `client/src/plugins/hourly-resources/ResourcePlanningPage.jsx`, `client/src/plugins/hourly-resources/equipmentWords.js` | T/C | « 3 peignoirs » (the label's neutral plural) (rule 22) |
+| plugin | `client/src/plugins/gift-vouchers/NewVoucherPage.jsx, `GiftVoucherDetail.jsx`, `giftVoucherTexts.js` | T | « Personnes » stepper, the distinct equipment line in the fiche |
 
 **Component reuse:** consumed — `QuantityField`, `BoundedNumberField`. Created — `PeopleField` (the people of a visit, used by the fiche and the arrival dialog), `ResourceEquipmentFields`.
 
@@ -271,10 +271,10 @@ Rules 1-8, 10-26 are unchanged: the engine, the counts and the hosted guests' «
 
 | File | Change |
 |---|---|
-| `blocks/session-booking/view.js` | People stepper re-quotes (rule 8), default 2; `prefill` sets the voucher's people and locks the stepper (rules 15-16) |
-| `blocks/gift-voucher/view.js` | « Personnes » stepper in the purchase form (only when the offer carries `people`), sent in `composeRequest`; card back reads the server's « pour N personnes » (`back.people`, written by `cardBack.campaign`, never composed by the page) |
-| `includes/class-gf-rest-proxy.php` | `people` whitelisted on `offer/price`, voucher order, `use/quote`, `sessions/quote` |
-| `includes/class-gf-blocks.php`, `languages/` | i18n strings (FR/EN) |
+| `integrations/wordpress/guestflow-booking/blocks/session-booking/view.js` | People stepper re-quotes (rule 8), default 2; `prefill` sets the voucher's people and locks the stepper (rules 15-16) |
+| `integrations/wordpress/guestflow-booking/blocks/gift-voucher/view.js` | « Personnes » stepper in the purchase form (only when the offer carries `people`), sent in `composeRequest`; card back reads the server's « pour N personnes » (`back.people`, written by `cardBack.campaign`, never composed by the page) |
+| `integrations/wordpress/guestflow-booking/includes/class-gf-rest-proxy.php` | `people` whitelisted on `offer/price`, voucher order, `use/quote`, `sessions/quote` |
+| `integrations/wordpress/guestflow-booking/includes/class-gf-blocks.php`, `integrations/wordpress/guestflow-booking/languages/` | i18n strings (FR/EN) |
 | version × 3 + readme changelog | 1.28.0 |
 
 ### 4.4 API contract
@@ -312,16 +312,16 @@ No schema change, no new endpoint, no connector release (the connector already d
 
 | Side | File | Change |
 |---|---|---|
-| plugin | `plugins/hourly-resources/publicSessionService.js` | `mergedParts` goes; `compose` puts the equipment row first in `view.extras` (label « Personne supplémentaire », quantity, unit, total, detail); `slots` already prices the session alone (rule 30); `confirm` passes the recap's lines to the payment link (rule 29) |
-| plugin | `plugins/hourly-resources/sessionMail.js` | the mail lists the line through `extras` |
-| plugin | `plugins/hourly-resources/equipment.js` | `line()` takes a label: « Personne supplémentaire » for an outside customer, the article's name for the hosted count |
-| plugin | `plugins/hourly-resources/visitModel.js`, `invoicing.js` | the visit's equipment line and the invoice item carry that label (rule 32) |
-| plugin | `plugins/gift-vouchers/offerService.js` | `foldEquipment` goes: the outside views get the equipment as its own line labelled « Personne supplémentaire »; `startPayment` sends one item per line |
-| plugin | `plugins/gift-vouchers/useService.js`, `useMail.js` | « Supplément personnes » splits: covered extra people (« compris dans le bon ») and owed extra people as their own lines (rule 31) |
-| plugin | `plugins/gift-vouchers/mailTemplate.js` | the purchase mail lists the line (frozen contents lines) |
-| plugin | `plugins/gift-vouchers` `partiesOf` | the frozen equipment label of a new voucher is « Personne supplémentaire » |
-| core | `utils/basketPayments.js` | `saleLink` accepts a list of items (title, quantity, unit cents, VAT) besides the single total |
-| client | `plugins/gift-vouchers/GiftVoucherDetail.jsx`, `NewVoucherPage.jsx`, `plugins/hourly-resources/ResourceBookingSummary.jsx` | render the server's label; nothing computed |
+| plugin | `server/src/plugins/hourly-resources/publicSessionService.js` | `mergedParts` goes; `compose` puts the equipment row first in `view.extras` (label « Personne supplémentaire », quantity, unit, total, detail); `slots` already prices the session alone (rule 30); `confirm` passes the recap's lines to the payment link (rule 29) |
+| plugin | ~~`server/src/plugins/hourly-resources/sessionMail.js`~~ | the mail lists the line through `extras` |
+| plugin | `server/src/plugins/hourly-resources/equipment.js` | `line()` takes a label: « Personne supplémentaire » for an outside customer, the article's name for the hosted count |
+| plugin | `server/src/plugins/hourly-resources/visitModel.js`, `server/src/plugins/hourly-resources/invoicing.js` | the visit's equipment line and the invoice item carry that label (rule 32) |
+| plugin | `server/src/plugins/gift-vouchers/offerService.js` | `foldEquipment` goes: the outside views get the equipment as its own line labelled « Personne supplémentaire »; `startPayment` sends one item per line |
+| plugin | `server/src/plugins/gift-vouchers/useService.js`, ~~`server/src/plugins/gift-vouchers/useMail.js`~~ | « Supplément personnes » splits: covered extra people (« compris dans le bon ») and owed extra people as their own lines (rule 31) |
+| plugin | `server/src/plugins/gift-vouchers/mailTemplate.js` | the purchase mail lists the line (frozen contents lines) |
+| plugin | `server/src/plugins/gift-vouchers` `partiesOf` | the frozen equipment label of a new voucher is « Personne supplémentaire » |
+| core | `server/src/utils/basketPayments.js` | `saleLink` accepts a list of items (title, quantity, unit cents, VAT) besides the single total |
+| client | `client/src/plugins/gift-vouchers/GiftVoucherDetail.jsx`, `client/src/plugins/gift-vouchers/NewVoucherPage.jsx`, ~~`client/src/plugins/hourly-resources/ResourceBookingSummary.jsx`~~ | render the server's label; nothing computed |
 
 Delivered (2026-11-29): the table above, plus `core payments.saleLink` `items` (SDK 2.46.0 — `{ title, quantity, totalCents, vatRatePercent, description? }`, refused with `SALE_ITEMS_INVALID` when they do not sum to `amountCents`; a plugin falls back to the single item when its lines do not sum), `outsideOffer.equipmentFor` answering the label of the customer (`EXTRA_PERSON_LABEL` for an outside party, the article's name for `customer: 'hosted'`), `publicTextsEn` saying « Extra person » for an `equipment` line, `hourly-resources` 1.15.0 and `gift-vouchers` 1.12.0. The use page's covered extra people are an `included` entry (« compris dans le bon »), the owed ones the first `extras` entry; `supplement` is the slot's alone. No client file changed: the screens render the server's label.
 

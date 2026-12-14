@@ -118,27 +118,27 @@ séance qui ne peut pas être chauffée le jour même.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `models/` | `plugins/hourly-resources/planningCardsModel.js` | T | Lit `heatUpMinutes` / `heatRetentionMinutes` (colonnes gardées) ; émet, en plus de la carte de séance, une carte `kind: 'ignition'` sur le jour d'allumage quand il est antérieur et que la ressource est froide ; `setSessionDone` accepte la coche `ignitionDone`. |
-| `controllers/` | `controllers/planningController.js` | T | Le toggle transporte le `kind` pour viser la bonne coche. |
-| `routes/` | — | — | (aucune — même endpoint) |
-| plugin `hourly-resources` | `plugins/hourly-resources/planningCardsModel.js` | T | `bookingRows` ; cartes d'allumage et voisines des réservations hors séjour ; `setBookingIgnitionDone` (règle 8). |
-| plugin `hourly-resources` | `plugins/hourly-resources/controller.js` | T | Branche `bookingId` de `setResourceCardDone` (validation, 404). |
-| plugin `hourly-resources` | `plugins/hourly-resources/migrations.js` | T | v15 : colonne `resource_bookings.ignitionDoneAt`. |
-| `utils/` | `utils/sessionMoveLock.js` | C | Règle 9, pure : `isLocked` (heure d'allumage passée ou coche posée), `firstLockedMove` / `firstLockedMoveOfLines` (la première séance verrouillée qu'une sauvegarde déplacerait), `refusalBody`. Module `sessionMoveLock` du SDK 2.42.0. |
-| `controllers/` | `controllers/reservationsController.js` | T | `refuseLockedSessionMove` : la sauvegarde de la fiche (409 `SESSION_MOVE_LOCKED`), après le contrôle des conflits. |
-| plugin `hourly-resources` | `plugins/hourly-resources/bookingsModel.js` | T | `update` : refuse un nouveau jour ou un nouveau début d'une réservation hors séjour verrouillée (règle 9). |
-| plugin `hourly-resources` | `plugins/hourly-resources/schedulingModel.js`, `sasStep.js` | T | `lockedMove` ; `validate` du sas refuse le déplacement (409 `SESSION_MOVE_LOCKED`) ; `write` garde les coches d'une séance laissée à sa place. |
-| plugin `guest-app` | `bathPlan.js`, `controllers/shopController.js`, `routes/public.js` | T | `movable` (pure) et `GET /shop/resources/:id/move-check` (règle 23 de `guest-app-bath-home-scheduling.md`). |
+| `server/src/models/` | `server/src/plugins/hourly-resources/planningCardsModel.js` | T | Lit `heatUpMinutes` / `heatRetentionMinutes` (colonnes gardées) ; émet, en plus de la carte de séance, une carte `kind: 'ignition'` sur le jour d'allumage quand il est antérieur et que la ressource est froide ; `setSessionDone` accepte la coche `ignitionDone`. |
+| `server/src/controllers/` | `server/src/controllers/planningController.js` | T | Le toggle transporte le `kind` pour viser la bonne coche. |
+| `server/src/routes/` | — | — | (aucune — même endpoint) |
+| plugin `hourly-resources` | `server/src/plugins/hourly-resources/planningCardsModel.js` | T | `bookingRows` ; cartes d'allumage et voisines des réservations hors séjour ; `setBookingIgnitionDone` (règle 8). |
+| plugin `hourly-resources` | `server/src/plugins/hourly-resources/controller.js` | T | Branche `bookingId` de `setResourceCardDone` (validation, 404). |
+| plugin `hourly-resources` | `server/src/plugins/hourly-resources/migrations.js` | T | v15 : colonne `resource_bookings.ignitionDoneAt`. |
+| `server/src/utils/` | `server/src/utils/sessionMoveLock.js` | C | Règle 9, pure : `isLocked` (heure d'allumage passée ou coche posée), `firstLockedMove` / `firstLockedMoveOfLines` (la première séance verrouillée qu'une sauvegarde déplacerait), `refusalBody`. Module `sessionMoveLock` du SDK 2.42.0. |
+| `server/src/controllers/` | `server/src/controllers/reservationsController.js` | T | `refuseLockedSessionMove` : la sauvegarde de la fiche (409 `SESSION_MOVE_LOCKED`), après le contrôle des conflits. |
+| plugin `hourly-resources` | `server/src/plugins/hourly-resources/bookingsModel.js` | T | `update` : refuse un nouveau jour ou un nouveau début d'une réservation hors séjour verrouillée (règle 9). |
+| plugin `hourly-resources` | `server/src/plugins/hourly-resources/schedulingModel.js`, `server/src/plugins/hourly-resources/sasStep.js` | T | `lockedMove` ; `validate` du sas refuse le déplacement (409 `SESSION_MOVE_LOCKED`) ; `write` garde les coches d'une séance laissée à sa place. |
+| plugin `guest-app` | `server/src/plugins/guest-app/bathPlan.js`, `server/src/plugins/guest-app/controllers/shopController.js`, `control-plane/server/src/routes/public.js` | T | `movable` (pure) et `GET /shop/resources/:id/move-check` (règle 23 de `specs/guest-app/guest-app-bath-home-scheduling.md`). |
 
 ### 4.2 Client side (`client/src/`)
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `pages/` | `pages/PlanningPage.jsx` | T | Rend la carte d'allumage dans le fil du jour (thème ressource, libellé « Démarrer … »), et transmet le `kind` au toggle. |
-| plugin `hourly-resources` | `plugins/hourly-resources/planningDays.js` | T | Clé de carte `ign-b<bookingId>-<start>` pour une réservation hors séjour. |
-| plugin `hourly-resources` | `plugins/hourly-resources/PlanningResourceCard.jsx` | T | Coche par `bookingId` ; le clic d'une carte hors séjour ouvre la réservation (jamais « ouvrir la fiche null »), inerte sans droit d'ouverture. |
-| `api.js` | `api.js` | T | `setPlanningResourceCardDone` transmet `bookingId`, et désormais `lineId` (règle 85). |
-| appli séjour | `apps/guest/src/pages/HomePage.jsx`, `services/api.js` | T | « Changer une séance » interroge `moveCheck` avant d'ouvrir les contacts ; refus dans `ErrorAlert`. |
+| `client/src/pages/` | `client/src/pages/PlanningPage.jsx` | T | Rend la carte d'allumage dans le fil du jour (thème ressource, libellé « Démarrer … »), et transmet le `kind` au toggle. |
+| plugin `hourly-resources` | `client/src/plugins/hourly-resources/planningDays.js` | T | Clé de carte `ign-b<bookingId>-<start>` pour une réservation hors séjour. |
+| plugin `hourly-resources` | `client/src/plugins/hourly-resources/PlanningResourceCard.jsx` | T | Coche par `bookingId` ; le clic d'une carte hors séjour ouvre la réservation (jamais « ouvrir la fiche null »), inerte sans droit d'ouverture. |
+| `client/src/api.js` | `client/src/api.js` | T | `setPlanningResourceCardDone` transmet `bookingId`, et désormais `lineId` (règle 85). |
+| appli séjour | `server/src/plugins/guest-app/apps/guest/src/pages/HomePage.jsx`, `server/src/plugins/guest-app/apps/guest/src/services/api.js` | T | « Changer une séance » interroge `moveCheck` avant d'ouvrir les contacts ; refus dans `ErrorAlert`. |
 
 ### 4.3 API contract
 

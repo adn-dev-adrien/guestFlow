@@ -122,28 +122,28 @@ booked are not touched**.
 
 | Layer | File | Responsibility |
 |---|---|---|
-| database | `database.js` | Adds `hourlyWeekendWindow TEXT` to `resources`, next to the weekend rate columns (rule 1). |
-| plugin migrations | `plugins/hourly-resources/migrations.js` | v20 `hourly_weekend_window_v20`: fills each hourly resource's window from its evening switch, adds `resource_bookings.weekendWindow` and `resource_session_orders.weekendWindow` and fills the existing rows (rule 10). |
-| plugin migrations | `plugins/gift-vouchers/migrations.js` | v8 `gift_vouchers_weekend_window_v8`: writes the legacy window into `contents.resource` of every sold resource voucher and order (rule 10). |
-| plugin pure module (new) | `plugins/hourly-resources/weekendWindow.js` | `normalizeWindow`, `validateWindow`, `legacyWindow(eveningStart)`, `windowOf(resource)`, `periodOf(date, t, window)`, `weekendWindowText(window, { lang, band, period, eveningStart })`, `describeWindow` / `describeRequest` (the editor's call) — rules 1–3, 12. Holds the French public holidays helpers (`isPublicHoliday`, `isEveOfPublicHoliday`) moved from `hourlyPricing.js`, which re-reads them from here. |
-| plugin pricing | `plugins/hourly-resources/hourlyPricing.js` | `normalizeConfig` takes `weekendWindow` (none → the legacy window of the evening switch); `gridAt` calls the new `periodOf`; an off-grid session is also cut at the window's start and end. The old `periodOf` is gone. |
-| plugin pricing | `plugins/hourly-resources/bookingPricing.js`, `sessionQuote.js`, `outsideOffer.js` | `rateConfigOf` hands the resource's window (`windowOf`) to the engine; `quoteSession` prices a session carrying `weekendWindow`; `outsideOffer.quote` / `bookOutside` take the voucher's or order's `weekendWindow`, and the offer answers `weekendWindow({ resourceId })` / `weekendText({ resourceId, band, period, lang })` (optional members, no SDK change). |
-| plugin model | `plugins/hourly-resources/bookingsModel.js` | Writes `weekendWindow` when a booking is made or moved (same moment as `engineRated`), reads it in `breakdownOf` (rules 6–8). |
-| plugin model | `plugins/hourly-resources/sessionOrdersModel.js`, `publicSessionService.js` | The order stores the window it was priced with; `paid()` re-composes and books with it (rule 8). |
-| plugin validation | `plugins/hourly-resources/resourceRates.js` | Validates the window a save carries (rule 2), error pinned on `hourlyWeekendWindow`. |
-| plugin route | `plugins/hourly-resources/index.js` | `POST /api/resources/weekend-window` (read-only): the sentence and the refusal of a window, as the editor is typed in (rules 11–12). |
-| plugin vouchers | `plugins/gift-vouchers/offerService.js`, `useService.js`, `publicTextsEn.js` | Snapshot at sale; use with the voucher's window; hints from the offer's `weekendText` (FR in `hint`, EN riding non-enumerably on the period for `localize`) — rules 9, 12. |
-| model | `models/resourcesModel.js` | Reads/writes `hourlyWeekendWindow` (JSON ⇄ object) in its own guarded group. |
-| manifest | `plugins/hourly-resources/manifest.json` (1.23.0), `plugins/gift-vouchers/manifest.json` (1.17.0) | Version bumps, French changelog, required SDK unchanged. |
+| database | `server/src/database.js` | Adds `hourlyWeekendWindow TEXT` to `resources`, next to the weekend rate columns (rule 1). |
+| plugin migrations | `server/src/plugins/hourly-resources/migrations.js` | v20 `hourly_weekend_window_v20`: fills each hourly resource's window from its evening switch, adds `resource_bookings.weekendWindow` and `resource_session_orders.weekendWindow` and fills the existing rows (rule 10). |
+| plugin migrations | `server/src/plugins/gift-vouchers/migrations.js` | v8 `gift_vouchers_weekend_window_v8`: writes the legacy window into `contents.resource` of every sold resource voucher and order (rule 10). |
+| plugin pure module (new) | `server/src/plugins/hourly-resources/weekendWindow.js` | `normalizeWindow`, `validateWindow`, `legacyWindow(eveningStart)`, `windowOf(resource)`, `periodOf(date, t, window)`, `weekendWindowText(window, { lang, band, period, eveningStart })`, `describeWindow` / `describeRequest` (the editor's call) — rules 1–3, 12. Holds the French public holidays helpers (`isPublicHoliday`, `isEveOfPublicHoliday`) moved from `hourlyPricing.js`, which re-reads them from here. |
+| plugin pricing | `server/src/plugins/hourly-resources/hourlyPricing.js` | `normalizeConfig` takes `weekendWindow` (none → the legacy window of the evening switch); `gridAt` calls the new `periodOf`; an off-grid session is also cut at the window's start and end. The old `periodOf` is gone. |
+| plugin pricing | `server/src/plugins/hourly-resources/bookingPricing.js`, `server/src/plugins/hourly-resources/sessionQuote.js`, `server/src/plugins/hourly-resources/outsideOffer.js` | `rateConfigOf` hands the resource's window (`windowOf`) to the engine; `quoteSession` prices a session carrying `weekendWindow`; `outsideOffer.quote` / `bookOutside` take the voucher's or order's `weekendWindow`, and the offer answers `weekendWindow({ resourceId })` / `weekendText({ resourceId, band, period, lang })` (optional members, no SDK change). |
+| plugin model | `server/src/plugins/hourly-resources/bookingsModel.js` | Writes `weekendWindow` when a booking is made or moved (same moment as `engineRated`), reads it in `breakdownOf` (rules 6–8). |
+| plugin model | `server/src/plugins/hourly-resources/sessionOrdersModel.js`, `server/src/plugins/hourly-resources/publicSessionService.js` | The order stores the window it was priced with; `paid()` re-composes and books with it (rule 8). |
+| plugin validation | `server/src/plugins/hourly-resources/resourceRates.js` | Validates the window a save carries (rule 2), error pinned on `hourlyWeekendWindow`. |
+| plugin route | `server/src/plugins/hourly-resources/index.js` | `POST /api/resources/weekend-window` (read-only): the sentence and the refusal of a window, as the editor is typed in (rules 11–12). |
+| plugin vouchers | `server/src/plugins/gift-vouchers/offerService.js`, `server/src/plugins/gift-vouchers/useService.js`, `server/src/plugins/gift-vouchers/publicTextsEn.js` | Snapshot at sale; use with the voucher's window; hints from the offer's `weekendText` (FR in `hint`, EN riding non-enumerably on the period for `localize`) — rules 9, 12. |
+| model | `server/src/models/resourcesModel.js` | Reads/writes `hourlyWeekendWindow` (JSON ⇄ object) in its own guarded group. |
+| manifest | `server/src/plugins/hourly-resources/manifest.json` (1.23.0), `server/src/plugins/gift-vouchers/manifest.json` (1.17.0) | Version bumps, French changelog, required SDK unchanged. |
 
 ### 4.2 Client side (`client/src/`)
 
 | Layer | File | Responsibility |
 |---|---|---|
-| plugin component (new, generic) | `plugins/hourly-resources/WeekendWindowField.jsx` | Day selects + time fields + holidays checkbox + server sentence + note (rules 11, 13). Generic within the plugin: any hourly resource. |
-| plugin component | `plugins/hourly-resources/HourlyPriceGrids.jsx` | Drops `WEEKEND_RULE`, renders `WeekendWindowField` under the outside grid. |
-| plugin form | `plugins/hourly-resources/hourlyPriceForm.js` | Carries `hourlyWeekendWindow` through `fromItem` / `payload` (sent only once the editor holds one). |
-| service | `api.js` | `describeResourceWeekendWindow(body)` → `POST /api/resources/weekend-window`. |
+| plugin component (new, generic) | `client/src/plugins/hourly-resources/WeekendWindowField.jsx` | Day selects + time fields + holidays checkbox + server sentence + note (rules 11, 13). Generic within the plugin: any hourly resource. |
+| plugin component | `client/src/plugins/hourly-resources/HourlyPriceGrids.jsx` | Drops `WEEKEND_RULE`, renders `WeekendWindowField` under the outside grid. |
+| plugin form | `client/src/plugins/hourly-resources/hourlyPriceForm.js` | Carries `hourlyWeekendWindow` through `fromItem` / `payload` (sent only once the editor holds one). |
+| service | `client/src/api.js` | `describeResourceWeekendWindow(body)` → `POST /api/resources/weekend-window`. |
 
 Uses no new SDK export (`api`, `FieldNote` are already there). No business rule on the client: the
 sentence and the refusal come from the server on every change.

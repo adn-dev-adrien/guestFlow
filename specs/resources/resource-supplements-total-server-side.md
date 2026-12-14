@@ -217,31 +217,31 @@ will store or bill, answered live while the operator draws a range or places a b
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `plugins/hourly-resources/` | `bookingsModel.js` | T | `priceBooking(draft)` replaces `computeBookingTotalPrice` and returns the breakdown; `checkBookable(draft)` extracts the min-duration and capacity checks shared by preview and commit; `createBooking` / `update` use both and compare `displayedTotal` (rule 15). |
-| `plugins/hourly-resources/` | `hourlyPricing.js` | T | `priceSessions` also returns `bands` (`[{ band, from, to, minutes, rate, amount }]`, slices merged per band) and `freeMinutesApplied`; the arithmetic is unchanged. |
-| `plugins/hourly-resources/` | `controller.js` | T | New `preview` handler (maps `{ error, status }` like `create`); `create` / `update` answer `{ id?, totalPrice, warning }`. |
-| `plugins/hourly-resources/` | `routes.js` | T | `router.post('/preview', …)` before the `/:id` routes. |
-| `plugins/hourly-resources/` | `schedulingModel.js` | T | `getFreeSlots` also answers `hoursRemaining` (rule 19bis); `supplementOf` is unchanged — already the right figure. |
-| `plugins/hourly-resources/` | `manifest.json` | T | `1.2.0`, `sdk ^2.2.0`, changelog (rule 22). |
-| `plugins/sdk/` | `version.js` | T | `SDK_VERSION = '2.2.0'` (rule 21). |
-| `plugins/sas/` | `manifest.json` | T | `1.5.0`: its client hook now runs on `useLatestPreview` (changed file ⇒ version bump, CI rule). |
-| `tests/` | `sdk-v2-plugin-ranges`, `plugins-phase-4-registry` | T | The SDK is asserted « 2.x », the plugins' range `^2.N.0`. |
-| `database.js` | — | — | (none) |
+| `server/src/plugins/hourly-resources/` | `server/src/plugins/hourly-resources/bookingsModel.js` | T | `priceBooking(draft)` replaces `computeBookingTotalPrice` and returns the breakdown; `checkBookable(draft)` extracts the min-duration and capacity checks shared by preview and commit; `createBooking` / `update` use both and compare `displayedTotal` (rule 15). |
+| `server/src/plugins/hourly-resources/` | `server/src/plugins/hourly-resources/hourlyPricing.js` | T | `priceSessions` also returns `bands` (`[{ band, from, to, minutes, rate, amount }]`, slices merged per band) and `freeMinutesApplied`; the arithmetic is unchanged. |
+| `server/src/plugins/hourly-resources/` | `server/src/plugins/hourly-resources/controller.js` | T | New `preview` handler (maps `{ error, status }` like `create`); `create` / `update` answer `{ id?, totalPrice, warning }`. |
+| `server/src/plugins/hourly-resources/` | `server/src/plugins/hourly-resources/routes.js` | T | `router.post('/preview', …)` before the `/:id` routes. |
+| `server/src/plugins/hourly-resources/` | `server/src/plugins/hourly-resources/schedulingModel.js` | T | `getFreeSlots` also answers `hoursRemaining` (rule 19bis); `supplementOf` is unchanged — already the right figure. |
+| `server/src/plugins/hourly-resources/` | `server/src/plugins/hourly-resources/manifest.json` | T | `1.2.0`, `sdk ^2.2.0`, changelog (rule 22). |
+| `server/src/plugins/sdk/` | `server/src/plugins/sdk/version.js` | T | `SDK_VERSION = '2.2.0'` (rule 21). |
+| `server/src/plugins/sas/` | `server/src/plugins/sas/manifest.json` | T | `1.5.0`: its client hook now runs on `useLatestPreview` (changed file ⇒ version bump, CI rule). |
+| `server/src/tests/` | `sdk-v2-plugin-ranges`, `plugins-phase-4-registry` | T | The SDK is asserted « 2.x », the plugins' range `^2.N.0`. |
+| `server/src/database.js` | — | — | (none) |
 
 ### 4.2 Client side (`client/src/`)
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `plugins/hourly-resources/` | `ResourceBookingDialog.jsx` | T | Delete C1-C7; build the draft; render the preview (amount, offered/billed minutes, bands); pending / error / refusal states; the commit warning panel (rule 15). |
-| `hooks/` | `useLatestPreview.js` | C | Generic (Q5): debounced (200 ms; the first request leaves at once), latest-wins, abortable preview; `{ data, last, pending, error, failed, fresh, retry }` — `data` null, `failed` true and `error` kept from a failed request until a new answer (through a pending retry), `last` the last answer for a layout drawn with « — » (reading of 2026-11-18, loop t23 S23-1, plugins-phase-1-sdk rule 54); the failure belongs to its draft and scope — an edit, a new scope or the draft enabled again ends it, only `retry` keeps it (loop t24 UI24-2). Exported by the SDK. |
-| `plugins/sas/` | `useSasRecapPreview.js` | T | Now a thin wrapper of `useLatestPreview`; exposes `{ recap, pending, error, failed, fresh, retry }`, `recap` being the hook's `last` (the recap pages draw their layout from it with every amount « — » and every settlement control disabled while `failed`, loop t23 S23-1). |
-| `plugins/sdk/` | `index.js` | T | Exports `useLatestPreview`. |
-| `plugins/hourly-resources/` | `useResourceBookingPreview.js` | C | `useLatestPreview` bound to `api.previewResourceBooking`; exposes `{ price, last, pending, failed, error, refusal, fresh, retry }` (a 400/409 is a `refusal`, anything else an `error`; `price` null and `failed` true after a failed request until a new answer, `last` the last price for the summary's layout drawn with « — », loop t23 S23-1). |
-| `plugins/hourly-resources/` | `resourceBookingDraft.js` | C | Pure: dialog state → draft (rule 9). Shared by preview and commit. |
-| `plugins/hourly-resources/` | `resourceSessions.js` | T | Remove `normalizeConfig`, `priceMinutes`, `previewRangeTotal`, `previewSessionsTotal`, `round2` (C8, C9). |
-| `plugins/hourly-resources/` | `ResourcePlanningPage.jsx` | T | `handleSave` returns the commit response to the dialog, which closes itself unless `warning` is set. |
-| `plugins/hourly-resources/` | `SasResourceSchedulingPage.jsx` | T | Delete C10-C11; each `ResourceCard` keeps the `supplement` of the payload / of each refresh and renders it (rule 17). |
-| `api.js` | `api.js` | T | `previewResourceBooking(draft, { signal })`, `readOnly: true`. |
+| `client/src/plugins/hourly-resources/` | ~~`client/src/plugins/hourly-resources/ResourceBookingDialog.jsx`~~ | T | Delete C1-C7; build the draft; render the preview (amount, offered/billed minutes, bands); pending / error / refusal states; the commit warning panel (rule 15). |
+| `client/src/hooks/` | `client/src/hooks/useLatestPreview.js` | C | Generic (Q5): debounced (200 ms; the first request leaves at once), latest-wins, abortable preview; `{ data, last, pending, error, failed, fresh, retry }` — `data` null, `failed` true and `error` kept from a failed request until a new answer (through a pending retry), `last` the last answer for a layout drawn with « — » (reading of 2026-11-18, loop t23 S23-1, plugins-phase-1-sdk rule 54); the failure belongs to its draft and scope — an edit, a new scope or the draft enabled again ends it, only `retry` keeps it (loop t24 UI24-2). Exported by the SDK. |
+| `client/src/plugins/sas/` | `client/src/plugins/sas/useSasRecapPreview.js` | T | Now a thin wrapper of `useLatestPreview`; exposes `{ recap, pending, error, failed, fresh, retry }`, `recap` being the hook's `last` (the recap pages draw their layout from it with every amount « — » and every settlement control disabled while `failed`, loop t23 S23-1). |
+| `client/src/plugins/sdk/` | `client/src/plugins/sdk/index.js` | T | Exports `useLatestPreview`. |
+| `client/src/plugins/hourly-resources/` | `client/src/plugins/hourly-resources/useResourceBookingPreview.js` | C | `useLatestPreview` bound to `api.previewResourceBooking`; exposes `{ price, last, pending, failed, error, refusal, fresh, retry }` (a 400/409 is a `refusal`, anything else an `error`; `price` null and `failed` true after a failed request until a new answer, `last` the last price for the summary's layout drawn with « — », loop t23 S23-1). |
+| `client/src/plugins/hourly-resources/` | `client/src/plugins/hourly-resources/resourceBookingDraft.js` | C | Pure: dialog state → draft (rule 9). Shared by preview and commit. |
+| `client/src/plugins/hourly-resources/` | `client/src/plugins/hourly-resources/resourceSessions.js` | T | Remove `normalizeConfig`, `priceMinutes`, `previewRangeTotal`, `previewSessionsTotal`, `round2` (C8, C9). |
+| `client/src/plugins/hourly-resources/` | `client/src/plugins/hourly-resources/ResourcePlanningPage.jsx` | T | `handleSave` returns the commit response to the dialog, which closes itself unless `warning` is set. |
+| `client/src/plugins/hourly-resources/` | ~~`client/src/plugins/hourly-resources/SasResourceSchedulingPage.jsx`~~ | T | Delete C10-C11; each `ResourceCard` keeps the `supplement` of the payload / of each refresh and renders it (rule 17). |
+| `client/src/api.js` | `client/src/api.js` | T | `previewResourceBooking(draft, { signal })`, `readOnly: true`. |
 
 **Component reuse declaration:**
 

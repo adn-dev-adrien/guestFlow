@@ -472,26 +472,26 @@ a placed block can be removed or moved. The dialog also clears its blocks when i
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `utils/` | `utils/pricing.js` | T | Rules 1-3, 6-7: hourly-scheduled resources fall back to quantity pricing when no valid session; `planningCardAsQuantity` no longer gates it. |
-| `utils/` | `utils/resourceHourlyPricing.js` | T | Rule 22: `eveningSupplement(blocks, cfg)` — pure, pro-rata over the evening band, never negative. |
-| `utils/` | `utils/resourceAvailability.js` | C | Rules 12-16, 20-21, 25: **the** slot algebra. Pure, no DB, no `Date.now()` (the clock is injected). Builds each day's grid, classifies every slot `free`/`taken`/`heating`/`past`/`closed`, flags `warm`, and validates an arbitrary block. |
-| `utils/` | `utils/devisQuote.js` | T | Rule 10: pass `sessions` through `selectedResources`. |
-| `models/` | `models/resourceOccupancyModel.js` | C | Rules 12, 15, 19, 28-29: the single « what occupies this resource » reader — unions `resource_bookings` and `reservation_resources.sessions` over a date range, tagged by kind, with the look-back day needed for retention. |
-| `models/` | `models/resourceBookingsModel.js` | T | Rule 28: `countConflicts` delegates to `resourceOccupancyModel`; `listForResource` returns the unified occupancy. |
-| `models/` | `models/resourcesModel.js` | T | Rule 11: read/write `heatUpMinutes` + `heatRetentionMinutes` (joins the existing `HOURLY_COLUMNS` guarded-column pattern). |
-| `models/` | `models/propertiesModel.js` | T | Rule 8: `getByIdWithDetails` returns `resources` (applicable catalogue + resolved `price` / `freeMinutes`). |
-| `models/` | `models/reservationsModel.js` | T | Rule 24: `commitArrivalSas` persists the placed blocks into `reservation_resources.sessions` and folds the evening supplement into the arrival complement. |
-| `models/` | `models/bookingLinesModel.js` | T | Rule 7: keep `quantity` (hours sold) alongside `billedUnits` on the scheduled path — today the scheduled branch overwrites `quantity` with the session count. |
-| `controllers/` | `plugins/sas/controller.js` | T | Rules 17-19, 23, 27: assemble the new page payload (per-resource remaining hours + per-day classified slots + occupancy strip); accept, re-validate and commit the placed blocks. |
-| `controllers/` | `controllers/resourcesController.js` | T | Rule 25: availability endpoint for the picker's live refresh. |
-| `routes/` | `routes/resources.js` | T | `GET /api/resources/:id/free-slots`. |
-| `database.js` | `database.js` | T | Rule 11: idempotent `ADD COLUMN` for `resources.heatUpMinutes` + `resources.heatRetentionMinutes` (both `INTEGER NOT NULL DEFAULT 0`). |
-| `utils/` | `utils/resourceSessionConflicts.js` | T | (2026-10-27) Rule 34: `firstSessionConflict` also counts what `occupiedOn(resourceId, date)` returns, turnover-aware, skipping the sessions already stored unchanged; `conflictError` answers `RESOURCE_SLOT_TAKEN` for those. Rule 35: the peak of simultaneous uses (`peakConcurrency`), never their count. |
-| `models/` | `models/resourceOtherUsesModel.js` | C | (2026-10-27) Rule 34, core side: external bookings + other stays' sessions of a resource on a date, `turnoverOf`, the stay's stored sessions. Guarded: `resource_bookings` and `turnoverMinutes` exist only once the plugin is installed. |
-| `controllers/` | `controllers/reservationsController.js` | T | (2026-10-27) Rule 34: `refuseSessionConflict(res, resources, reservationId)` on create and update. |
+| `server/src/utils/` | `server/src/utils/pricing.js` | T | Rules 1-3, 6-7: hourly-scheduled resources fall back to quantity pricing when no valid session; `planningCardAsQuantity` no longer gates it. |
+| `server/src/utils/` | `server/src/plugins/hourly-resources/hourlyPricing.js` | T | Rule 22: `eveningSupplement(blocks, cfg)` — pure, pro-rata over the evening band, never negative. |
+| `server/src/utils/` | `server/src/plugins/hourly-resources/availability.js` | C | Rules 12-16, 20-21, 25: **the** slot algebra. Pure, no DB, no `Date.now()` (the clock is injected). Builds each day's grid, classifies every slot `free`/`taken`/`heating`/`past`/`closed`, flags `warm`, and validates an arbitrary block. |
+| `server/src/utils/` | `server/src/utils/devisQuote.js` | T | Rule 10: pass `sessions` through `selectedResources`. |
+| `server/src/models/` | `server/src/plugins/hourly-resources/occupancyModel.js` | C | Rules 12, 15, 19, 28-29: the single « what occupies this resource » reader — unions `resource_bookings` and `reservation_resources.sessions` over a date range, tagged by kind, with the look-back day needed for retention. |
+| `server/src/models/` | `server/src/plugins/hourly-resources/bookingsModel.js` | T | Rule 28: `countConflicts` delegates to `resourceOccupancyModel`; `listForResource` returns the unified occupancy. |
+| `server/src/models/` | `server/src/models/resourcesModel.js` | T | Rule 11: read/write `heatUpMinutes` + `heatRetentionMinutes` (joins the existing `HOURLY_COLUMNS` guarded-column pattern). |
+| `server/src/models/` | `server/src/models/propertiesModel.js` | T | Rule 8: `getByIdWithDetails` returns `resources` (applicable catalogue + resolved `price` / `freeMinutes`). |
+| `server/src/models/` | `server/src/models/reservationsModel.js` | T | Rule 24: `commitArrivalSas` persists the placed blocks into `reservation_resources.sessions` and folds the evening supplement into the arrival complement. |
+| `server/src/models/` | `server/src/models/bookingLinesModel.js` | T | Rule 7: keep `quantity` (hours sold) alongside `billedUnits` on the scheduled path — today the scheduled branch overwrites `quantity` with the session count. |
+| `server/src/controllers/` | `server/src/plugins/sas/controller.js` | T | Rules 17-19, 23, 27: assemble the new page payload (per-resource remaining hours + per-day classified slots + occupancy strip); accept, re-validate and commit the placed blocks. |
+| `server/src/controllers/` | `server/src/controllers/resourcesController.js` | T | Rule 25: availability endpoint for the picker's live refresh. |
+| `server/src/routes/` | `server/src/routes/resources.js` | T | `GET /api/resources/:id/free-slots`. |
+| `server/src/database.js` | `server/src/database.js` | T | Rule 11: idempotent `ADD COLUMN` for `resources.heatUpMinutes` + `resources.heatRetentionMinutes` (both `INTEGER NOT NULL DEFAULT 0`). |
+| `server/src/utils/` | `server/src/utils/resourceSessionConflicts.js` | T | (2026-10-27) Rule 34: `firstSessionConflict` also counts what `occupiedOn(resourceId, date)` returns, turnover-aware, skipping the sessions already stored unchanged; `conflictError` answers `RESOURCE_SLOT_TAKEN` for those. Rule 35: the peak of simultaneous uses (`peakConcurrency`), never their count. |
+| `server/src/models/` | `server/src/models/resourceOtherUsesModel.js` | C | (2026-10-27) Rule 34, core side: external bookings + other stays' sessions of a resource on a date, `turnoverOf`, the stay's stored sessions. Guarded: `resource_bookings` and `turnoverMinutes` exist only once the plugin is installed. |
+| `server/src/controllers/` | `server/src/controllers/reservationsController.js` | T | (2026-10-27) Rule 34: `refuseSessionConflict(res, resources, reservationId)` on create and update. |
 
 **Notes:**
-- `resourceAvailability.js` is the only place time arithmetic lives; it takes `{ now }` as an argument
+- `server/src/plugins/hourly-resources/availability.js` is the only place time arithmetic lives; it takes `{ now }` as an argument
   so it is deterministic under test (project rule: no `Date.now()` in workflow-visible logic).
 - `resourceOccupancyModel` is the seam that fixes defect 4 once for all three consumers (planning view,
   standalone booking write, SAS picker).
@@ -500,15 +500,15 @@ a placed block can be removed or moved. The dialog also clears its blocks when i
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `components/` | `plugins/hourly-resources/SasResourceSchedulingPage.jsx` | C | Rules 17-21, 23, 25: the new SAS page — resource sub-cards, day chips, occupancy strip, slot grid, placed-block list, « Planifier plus tard ». |
-| `components/` | `plugins/sas/ReservationSasDialog.jsx` | T | Registers the new step + its icon; carries the placed blocks into the commit payload. |
-| `components/` | `components/SlotPickerGrid.jsx` | C | Generic, reusable: renders a day's server-classified slots as large tappable chips with their state, warmth and supplement badges. |
-| `components/` | `components/reservation/ExtrasSection.jsx` | T | Rules 4-5: restore the « Heures » field for hourly-scheduled resources; keep the session editor below. |
-| `components/` | `components/PricingSummary.jsx` | T | Rule 5: « à planifier » / « 1 h sur 3 planifiées » chip on a resource line. |
-| `pages/` | `pages/ReservationPage.jsx` | T | Rule 9: effect re-running `loadResourcesAvailability` when both dates are set. |
-| `pages/` | `pages/ResourcesPage.jsx` | T | Rule 11: « Montée en chauffe (min) » + « Reste chaude (min) » fields for `per_hour` resources, wired through `resourceToPayload`. |
-| `pages/` | `pages/ResourcePlanningPage.jsx` | T | Rules 29 / 29.bis: drop the client-side merge and the second fetch, read `kind` for the read-only + colour branches, draw the turnover band after a session too. |
-| `api.js` | `api.js` | T | `getResourceFreeSlots`; `commitArrivalSas` carries `resourceBlocks`. |
+| `client/src/components/` | ~~`client/src/plugins/hourly-resources/SasResourceSchedulingPage.jsx`~~ | C | Rules 17-21, 23, 25: the new SAS page — resource sub-cards, day chips, occupancy strip, slot grid, placed-block list, « Planifier plus tard ». |
+| `client/src/components/` | `client/src/plugins/sas/ReservationSasDialog.jsx` | T | Registers the new step + its icon; carries the placed blocks into the commit payload. |
+| `client/src/components/` | `client/src/components/SlotPickerGrid.jsx` | C | Generic, reusable: renders a day's server-classified slots as large tappable chips with their state, warmth and supplement badges. |
+| `client/src/components/` | `client/src/components/reservation/ExtrasSection.jsx` | T | Rules 4-5: restore the « Heures » field for hourly-scheduled resources; keep the session editor below. |
+| `client/src/components/` | `client/src/components/PricingSummary.jsx` | T | Rule 5: « à planifier » / « 1 h sur 3 planifiées » chip on a resource line. |
+| `client/src/pages/` | `client/src/pages/ReservationPage.jsx` | T | Rule 9: effect re-running `loadResourcesAvailability` when both dates are set. |
+| `client/src/pages/` | `client/src/pages/ResourcesPage.jsx` | T | Rule 11: « Montée en chauffe (min) » + « Reste chaude (min) » fields for `per_hour` resources, wired through `resourceToPayload`. |
+| `client/src/pages/` | `client/src/plugins/hourly-resources/ResourcePlanningPage.jsx` | T | Rules 29 / 29.bis: drop the client-side merge and the second fetch, read `kind` for the read-only + colour branches, draw the turnover band after a session too. |
+| `client/src/api.js` | `client/src/api.js` | T | `getResourceFreeSlots`; `commitArrivalSas` carries `resourceBlocks`. |
 
 **Component reuse declaration (mandatory):**
 
