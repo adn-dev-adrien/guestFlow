@@ -223,7 +223,7 @@ reservation's **check-out time** is reached (departure) — only to the users (a
 | `components/` | `SettingsPushNotificationsSection.js` | C | « Notifications push » card: device enable/disable button + 3 preference switches (nouvelle réservation / arrivées / départs). Mirrors `SettingsNotificationsSection`. |
 | `pages/` | `SettingsPage.js` | T | Mount the new section; load/save per-user prefs via the push API (separate from the global settings payload). |
 | `api.js` | `api.js` | T | `getPushPublicKey`, `subscribePush`, `unsubscribePush`, `getPushPreferences`, `updatePushPreferences`. |
-| `index.html` / `main` | `client/index.html`, `client/src/index.js` | T | Link the manifest; register the service worker on load. |
+| `index.html` / `main` | `client/index.html`, `client/src/index.jsx` | T | Link the manifest; register the service worker on load. |
 | `pages/` | `PlanningPage.js` | T | On mount, read `?sas=arrival\|departure&reservationId=:id` and open the matching SAS (`ReservationSasDialog`); clear the params after (history replace). The SAS open handlers already exist. |
 
 **No vite-plugin-pwa / workbox** — a hand-written minimal service worker + manifest is enough for

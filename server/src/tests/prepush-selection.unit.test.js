@@ -34,21 +34,23 @@ test('rule 28: a touched workflow, script or pin selects the meta tests that nam
   assert.deepEqual(metaTestsFor(['server/src/utils/pricing.js', 'client/src/App.jsx', 'package.json'], sources), ['server/src/tests/ci-workflow-hardening.unit.test.js']);
 });
 
-test('rule 28: the plan runs the three gates against the base, then the lockfile test, in order', async () => {
+test('rule 28: the plan runs the three gates against the base, then the architecture docs check (architecture-docs-site.md rule 7), then the lockfile test, in order', async () => {
   const { buildPlan } = await load();
   const plan = buildPlan({ base: 'origin/loop/integration', changed: [], metaTests: [] });
   assert.deepEqual(plan.map((s) => s.cmd.split(' ').slice(0, 2).join(' ')), [
     'node scripts/check-spec-coverage.mjs',
     'node scripts/check-plugin-versions.mjs',
     'node scripts/check-test-dates.mjs',
+    'node scripts/architecture/build.mjs',
     'node --test',
     'node scripts/test-runner/burn-in.mjs',
   ]);
   assert.match(plan[0].cmd, /--changed --base origin\/loop\/integration$/);
   assert.match(plan[1].cmd, /--base origin\/loop\/integration$/);
   assert.match(plan[2].cmd, /--base origin\/loop\/integration --known origin\/loop\/integration,origin\/master,origin\/inte\/plugins --strict$/);
-  assert.match(plan[3].cmd, /release-lockfile-root-versions\.unit\.test\.js$/);
-  assert.match(plan[4].cmd, /burn-in\.mjs --base origin\/loop\/integration$/);
+  assert.match(plan[3].cmd, /architecture\/build\.mjs --check$/);
+  assert.match(plan[4].cmd, /release-lockfile-root-versions\.unit\.test\.js$/);
+  assert.match(plan[5].cmd, /burn-in\.mjs --base origin\/loop\/integration$/);
 });
 
 test('rule 28: meta tests and touched E2E specs join the plan; --no-e2e marks the E2E step skipped, never silently dropped', async () => {
