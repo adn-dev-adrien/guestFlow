@@ -81,7 +81,7 @@ refuses a change that leaves the hand-written part wrong.
    the prose, never in a backticked token, a capital HTTP `DELETE` is not one, and neither are a bare « was »,
    « replaces », « migrated » or « moved »), a table row of another repository (`| solio-site | … |`),
    runtime or build output (`e2e/.auth/`, `playwright-report*/`, and `build/` / `dist/` only under `client/`,
-   `control-plane/client/` and the guest and studio apps, a whole segment only, never `build.mjs`) and
+   `control-plane/client/` and a plugin app (`server/src/plugins/<id>/apps/<app>/`), a whole segment only, never `build.mjs`) and
    `changelog.d/` fragments (the release folds and deletes them). **Exemptions**, each narrow and tested:
    (a) a bare name that is a tracked file at the repository root (`README.md`, `package.json`,
    `release.sh`) counts as anchored; (b) a single-segment folder equal to a layer label of

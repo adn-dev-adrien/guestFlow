@@ -250,7 +250,7 @@ test('specs/tech/architecture-docs-site.md rule 4 exemption — solio-site and S
 });
 
 test('specs/tech/architecture-docs-site.md rule 4 exemption — build/ and dist/ are exempt only under the folders that produce them', async () => {
-  const guestAppDist = ['server', 'src', 'plugins', ['guest', 'app'].join('-'), 'apps', 'guest', 'dist', 'index.html'].join('/'); // composed: the plugin-removal guard reads literal plugin folder names
+  const guestAppDist = 'server/src/plugins/example-plugin/apps/web/dist/index.html';
   const { parseSpec, buildTree, checkSpecs } = await fx();
   const tree = buildTree(TREE);
   for (const token of ['server/src/build/x.js', 'scripts/dist/x.js', 'e2e/build/x.js']) assert.equal(failures(checkSpecs, parseSpec, tree, `\`${token}\``), 1, token);

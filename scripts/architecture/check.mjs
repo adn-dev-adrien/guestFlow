@@ -17,7 +17,7 @@ const NOT_TRACKED = new RegExp(
   '^changelog\\.d\\/'
   + '|^integrations\\/wordpress\\/solio-site\\/'
   + '|(?:^|\\/)(?:node_modules|\\.build|\\.auth|test-results|playwright-report(?:-[\\w-]+)?)(?:\\/|$)'
-  + '|^(?:client|control-plane\\/client|server\\/src\\/plugins\\/guest-app\\/apps\\/[\\w-]+)\\/(?:build|dist)(?:\\/|$)'
+  + '|^(?:client|control-plane\\/client|server\\/src\\/plugins\\/[\\w-]+\\/apps\\/[\\w-]+)\\/(?:build|dist)(?:\\/|$)'
   + '|(?:^|\\/)\\.last-run\\.json$',
 );
 
