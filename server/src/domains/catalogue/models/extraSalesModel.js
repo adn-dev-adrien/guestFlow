@@ -25,6 +25,7 @@ const { extraLineKey } = require('../../pricing/utils/pricing/storedLines');
 const { keyLines } = require('../../pricing/utils/pricing/lineKeys');
 const { VAT_CLASSES } = require('../../pricing/utils/pricing/vat/settingsSchema');
 const { isDepartureChargeRow } = require('../../reservations/utils/departureChargeLines');
+const stayExtrasWrites = require('../../reservations/models/stayExtrasWritesModel');
 
 const database = () => require('../../../database');
 
@@ -130,7 +131,7 @@ function writeCardNote(reservationId, { items }) {
   const note = {
     id: nextNoteId(notes), paidDate: require('../../../shared/localDate').localIsoDate(require('../../reservations/models/stayClockModel').gestureNow()), paidCash: 0, total: roundMoney(lines.reduce((sum, line) => sum + Number(line.amount || 0), 0)), lines, beforeArrival: true,
   };
-  db.prepare("UPDATE reservations SET midStaySettledNotes = ?, updatedAt = datetime('now') WHERE id = ?").run(JSON.stringify([...notes, note]), Number(reservationId));
+  stayExtrasWrites.setMidStaySettledNotes(db, reservationId, JSON.stringify([...notes, note]));
   return note;
 }
 
@@ -186,7 +187,7 @@ function moveLine(reservationId, line, to, { started = true } = {}) {
     const total = Math.max(0, line.totalCents - Number((line.row && line.row.discountCents) || 0)) / 100;
     if (to === 'departure') baseline[line.key] = Math.max(0, roundMoney((baseline[line.key] || 0) - total));
     else if (to === 'arrival') baseline[line.key] = roundMoney((baseline[line.key] || 0) + total);
-    db.prepare("UPDATE reservations SET arrivalExtrasBaseline = ?, updatedAt = datetime('now') WHERE id = ?").run(JSON.stringify(baseline), Number(reservationId));
+    stayExtrasWrites.setArrivalExtrasBaseline(db, reservationId, JSON.stringify(baseline));
   }
   const was = line.collectAt || 'arrival';
   // A line moved to the arrival is routed into the arrival complement, as a new line of a stay not started is (rule 19): the moment the line
@@ -265,9 +266,9 @@ function stampCustomQuantities(reservationId, added, requests) {
   const columns = new Set(db.prepare('PRAGMA table_info(reservation_custom_options)').all().map((c) => c.name));
   customs.forEach((line, index) => {
     const request = requests[index];
-    if (columns.has('quantity') && request && request.quantity > 1) db.prepare('UPDATE reservation_custom_options SET quantity = ? WHERE reservationId = ? AND lineId = ?').run(request.quantity, Number(reservationId), line.lineId);
+    if (columns.has('quantity') && request && request.quantity > 1) stayExtrasWrites.setCustomOptionQuantity(db, reservationId, line.lineId, request.quantity);
     // Loop t2 N-6 — the seller's stable key of the line.
-    if (columns.has('fulfilmentRef') && request && request.fulfilmentRef) db.prepare('UPDATE reservation_custom_options SET fulfilmentRef = ? WHERE reservationId = ? AND lineId = ?').run(request.fulfilmentRef, Number(reservationId), line.lineId);
+    if (columns.has('fulfilmentRef') && request && request.fulfilmentRef) stayExtrasWrites.setCustomOptionFulfilmentRef(db, reservationId, line.lineId, request.fulfilmentRef);
   });
 }
 
@@ -300,7 +301,7 @@ function fitArrivalBaseline(line, cents, arrivalOpen) {
   const fitted = worth < held ? worth : (held >= before && arrivalOpen ? Math.max(held, worth) : held);
   if (fitted === held) return;
   baseline[line.key] = fitted;
-  db.prepare("UPDATE reservations SET arrivalExtrasBaseline = ?, updatedAt = datetime('now') WHERE id = ?").run(JSON.stringify(baseline), Number(line.row.reservationId));
+  stayExtrasWrites.setArrivalExtrasBaseline(db, line.row.reservationId, JSON.stringify(baseline));
 }
 
 // What the stay owes back for lowered lines, still open (the sale service compares it before and after a confirmed lowering).

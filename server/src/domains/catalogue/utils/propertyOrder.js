@@ -2,6 +2,8 @@
 // `properties.sortOrder`, set on the « Logements » page. Every read that lists properties for display
 // ends with PROPERTY_ORDER_SQL so they all agree.
 
+const propertyOrderModel = require('../models/propertyOrderModel');
+
 const PROPERTY_ORDER_SQL = 'ORDER BY sortOrder, name COLLATE NOCASE, id';
 
 const ORDER_CHANGED = 'La liste des logements a changé, rechargez la page.';
@@ -21,24 +23,15 @@ function validateOrder(ids, knownIds) {
 }
 
 // Seeds the ranks from the alphabetical order the lists had before the column existed.
-function seedFromAlphabeticalOrder(db) {
-  db.exec(`
-    UPDATE properties SET sortOrder = (
-      SELECT COUNT(*) FROM properties q
-       WHERE q.name COLLATE NOCASE < properties.name COLLATE NOCASE
-          OR (q.name COLLATE NOCASE = properties.name COLLATE NOCASE AND q.id < properties.id)
-    )
-  `);
-}
+const seedFromAlphabeticalOrder = propertyOrderModel.seedFromAlphabeticalOrder;
 
 // Rule 6 — the whole order, written 0..n-1 in one transaction. Lives here, not in propertiesModel, so the plugin SDK's
 // view of the model does not grow.
 function saveOrder(db, ids) {
-  const checked = validateOrder(ids, db.prepare('SELECT id FROM properties').all().map((r) => r.id));
+  const checked = validateOrder(ids, propertyOrderModel.listIds(db));
   if (checked.error) return checked;
-  const write = db.prepare('UPDATE properties SET sortOrder = ? WHERE id = ?');
-  db.transaction(() => checked.ids.forEach((id, rank) => write.run(rank, id)))();
-  return { data: { properties: db.prepare(`SELECT * FROM properties ${PROPERTY_ORDER_SQL}`).all() } };
+  propertyOrderModel.writeRanks(db, checked.ids);
+  return { data: { properties: propertyOrderModel.listOrdered(db, PROPERTY_ORDER_SQL) } };
 }
 
 module.exports = { saveOrder, PROPERTY_ORDER_SQL, ORDER_CHANGED, validateOrder, seedFromAlphabeticalOrder };

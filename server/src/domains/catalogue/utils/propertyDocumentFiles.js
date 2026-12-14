@@ -11,6 +11,7 @@
  * `documents.filePath` stores `private/<name>` for those; a row written before the audit still holds
  * `/uploads/<name>` until `moveLegacyDocumentsToPrivate` moves its file at boot.
  */
+const documentFilesModel = require('../models/documentFilesModel');
 const fs = require('fs');
 const path = require('path');
 const instancePaths = require('../../../db/instancePaths');
@@ -65,7 +66,7 @@ function downloadName(docName, file) {
  * production instance holds no document).
  */
 function moveLegacyDocumentsToPrivate(db, log = console) {
-  const rows = db.prepare("SELECT id, filePath FROM documents WHERE filePath LIKE '/uploads/%'").all();
+  const rows = documentFilesModel.listLegacyPublic(db);
   let moved = 0;
   for (const row of rows) {
     const name = path.basename(row.filePath);
@@ -86,7 +87,7 @@ function moveLegacyDocumentsToPrivate(db, log = console) {
       if (!fs.existsSync(to)) fs.copyFileSync(from, to, fs.constants.COPYFILE_EXCL);
     }
     if (sourceExists) fs.unlinkSync(from);
-    db.prepare('UPDATE documents SET filePath = ? WHERE id = ?').run(`${PRIVATE_PREFIX}${path.basename(to)}`, row.id);
+    documentFilesModel.setFilePath(db, `${PRIVATE_PREFIX}${path.basename(to)}`, row.id);
     moved += 1;
   }
   return moved;

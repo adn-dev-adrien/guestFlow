@@ -17,6 +17,7 @@
 
 const { formatTimeShort } = require('../../../shared/dateFr');
 const { hasLineId } = require('../../reservations/utils/lineRowTarget');
+const stayExtrasWrites = require('../../reservations/models/stayExtrasWritesModel');
 
 function buildModel(database) {
   // Card-options on real reservations, with their stored occurrences. Guarded by the column's
@@ -106,8 +107,7 @@ function buildModel(database) {
         return o;
       });
       if (!matched) continue;
-      database.prepare(`UPDATE reservation_options SET cardOccurrences = ? WHERE ${row.lineId != null ? 'lineId = ?' : 'reservationId = ? AND optionId = ?'}`)
-        .run(JSON.stringify(next), ...(row.lineId != null ? [row.lineId] : [Number(reservationId), Number(optionId)]));
+      stayExtrasWrites.setCardOccurrences(database, row, reservationId, optionId, JSON.stringify(next));
       return { ok: true, done: Boolean(done) };
     }
     return { error: 'OCCURRENCE_NOT_FOUND' };

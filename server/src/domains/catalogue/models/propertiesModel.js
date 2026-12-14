@@ -36,8 +36,9 @@ const { resolvePoolSeason, poolSeasonModeOf } = require('../../pricing/utils/poo
 const { PROPERTY_LIMITS, parseBoundedNumber } = require('../../settings/utils/inputLimits');
 const {
   carriesMoney, historyBlocker, idsOfOwner, withConvertedDevis, bookingMoneyBlocker, PROPERTY_MONEY_MESSAGE,
-  cautionBlocker, noResourceBookingSql,
+  cautionBlocker,
 } = require('../../clients/utils/deletionGuard');
+const orphanClientsModel = require('../../clients/models/orphanClientsModel');
 const { PROPERTY_ORDER_SQL } = require('../utils/propertyOrder');
 
 // Multipart/FormData sends every field as a string, and "false"/"0" are truthy — so booleans must be
@@ -761,12 +762,7 @@ function createPropertiesModel(database) {
         database.prepare('DELETE FROM properties WHERE id = ?').run(id);
 
         if (affectedClientIds.length > 0) {
-          const placeholders = affectedClientIds.map(() => '?').join(',');
-          database.prepare(`
-            DELETE FROM clients
-            WHERE id IN (${placeholders})
-              AND NOT EXISTS (SELECT 1 FROM reservations WHERE clientId = clients.id)${noResourceBookingSql(database, 'clients')}
-          `).run(...affectedClientIds);
+          orphanClientsModel.deleteOrphans(database, affectedClientIds);
         }
       })();
 

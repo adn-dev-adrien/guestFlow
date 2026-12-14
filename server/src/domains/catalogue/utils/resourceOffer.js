@@ -8,6 +8,7 @@
  *     devis price lock has expired.
  */
 
+const resourceOfferModel = require('../models/resourceOfferModel');
 const { offered } = require('../../pricing/utils/priceLineContributors');
 const bookingLinesModel = require('../../reservations/models/bookingLinesModel');
 
@@ -29,7 +30,7 @@ function hideUnoffered(resources) {
 // The ids of the resources nothing offers today. A partial schema has none to gate.
 function unofferedIds(db) {
   try {
-    return new Set(db.prepare('SELECT id, priceType FROM resources').all()
+    return new Set(resourceOfferModel.listPriceTypes(db)
       .filter((r) => !isOffered(r)).map((r) => Number(r.id)));
   } catch {
     return new Set();
@@ -38,7 +39,7 @@ function unofferedIds(db) {
 
 function storedLines(db, bookingId, ids) {
   if (!bookingId || ids.size === 0) return [];
-  return db.prepare('SELECT * FROM reservation_resources WHERE reservationId = ?').all(Number(bookingId))
+  return resourceOfferModel.storedLines(db, bookingId)
     .filter((line) => ids.has(Number(line.resourceId)));
 }
 
@@ -89,7 +90,7 @@ function gateResources({ db, bookingId, selectedResources, lockedResourceLines }
 function frozenResources(db, bookingId) {
   const ids = unofferedIds(db);
   return storedLines(db, bookingId, ids)
-    .map((line) => db.prepare('SELECT * FROM resources WHERE id = ?').get(Number(line.resourceId)))
+    .map((line) => resourceOfferModel.byId(db, line.resourceId))
     .filter(Boolean)
     .map((resource) => ({ ...resource, readOnly: true, readOnlyReason: READ_ONLY_REASON }));
 }
