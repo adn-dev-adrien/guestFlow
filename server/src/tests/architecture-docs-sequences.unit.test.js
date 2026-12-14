@@ -57,3 +57,40 @@ test('rule 5 — the four first flows exist and verify against the real code', a
   assert.deepEqual(checkSequences(data.model, data.analysis, data.tree), []);
   assert.ok(m.sequences.every((s) => s.steps.some((st) => st.fn)), 'each flow names real functions');
 });
+
+test('rule 5 — when the caller is a file, it must reference the function (call or import) or define it; an HTTP hop is exempt', async () => {
+  const { checkSequences } = await load('scripts/architecture/check.mjs');
+  const files = new Set(['server/src/a.js', 'server/src/caller.js']);
+  const two = (refs, extra = {}) => ({
+    tree: { fileSet: files },
+    analysis: { files: { 'server/src/a.js': { exports: ['go'], functions: ['go'], refs: [] }, 'server/src/caller.js': { exports: [], functions: ['own'], refs } } },
+    m: model([{ from: 'server/src/caller.js', to: 'server/src/a.js', text: 'calls it', fn: 'go', ...extra }], ['server/src/caller.js', 'server/src/a.js']),
+  });
+  const bad = two(['other']);
+  const errors = checkSequences(bad.m, bad.analysis, bad.tree);
+  assert.equal(errors.length, 1);
+  assert.match(errors[0], /server\/src\/caller\.js never calls or imports go\(\)/);
+  const good = two(['go']);
+  assert.deepEqual(checkSequences(good.m, good.analysis, good.tree), []);
+  const http = two(['other'], { http: true });
+  assert.deepEqual(checkSequences(http.m, http.analysis, http.tree), []);
+});
+
+test('rule 5 — the extraction records what a file references: calls, property reads and destructured imports', async () => {
+  const { analyseSource } = await load('scripts/architecture/extract.mjs');
+  const a = analyseSource('server/src/c.js', "const { alpha, beta: renamed } = require('./x');\nconst y = require('./y');\nfunction own() { return y.gamma() + other.delta + alpha(); }\n// commented()\nmodule.exports = { own };\n");
+  for (const n of ['alpha', 'beta', 'gamma', 'delta', 'own']) assert.ok(a.refs.includes(n), n);
+  assert.ok(!a.refs.includes('commented'));
+});
+
+test('rule 5 — the iCal flow parses with parseIcsEvents and judges with heldStays and classifyBookingEvent, not withdrawForStay', async () => {
+  const m = await load('docs/architecture/model.mjs');
+  const seq = m.sequences.find((s) => s.id === 'ical-import');
+  const fns = seq.steps.map((st) => st.fn);
+  for (const fn of ['parseIcsEvents', 'heldStays', 'classifyBookingEvent']) assert.ok(fns.includes(fn), fn);
+  assert.ok(!fns.includes('parseIcalDate'));
+  const judge = seq.steps.find((st) => st.fn === 'classifyBookingEvent');
+  assert.match(judge.text, /Judges/);
+  const withdraw = seq.steps.find((st) => st.fn === 'withdrawForStay');
+  assert.match(withdraw.text, /payment links/);
+});

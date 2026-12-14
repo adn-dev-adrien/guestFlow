@@ -104,7 +104,11 @@ export function checkSpecs(specs, tree) {
   return { errors, warnings, dead };
 }
 
-/** Rule 5 — participants are known ids or existing files; a called function is still declared by its file. */
+/**
+ * Rule 5 — participants are known ids or existing files; a called function is declared in the target file and, when the
+ * caller is a file, referenced (called or imported) by the caller file or defined in it. Declared-but-not-exported counts
+ * (factory methods are never exported by name).
+ */
 export function checkSequences(model, analysis, tree) {
   const errors = [];
   const known = new Set([...model.people, ...model.externals, ...model.containers].map((x) => x.id).concat(model.components.map(componentKey)));
@@ -127,6 +131,11 @@ export function checkSequences(model, analysis, tree) {
       const a = analysis.files[file];
       if (!a) { errors.push(`✗ ${at}: ${file} is not an analysed source file, so ${st.fn}() cannot be verified.`); return; }
       if (!a.exports.includes(st.fn) && !a.functions.includes(st.fn)) errors.push(`✗ ${at}: ${file} no longer exports or declares ${st.fn}().\n  → update the message to the function that does the work now`);
+      if (!st.http && resolve(st.from)?.kind === 'file' && st.from !== file) {
+        const caller = analysis.files[st.from];
+        if (!caller) errors.push(`✗ ${at}: ${st.from} is not an analysed source file, so its call to ${st.fn}() cannot be verified.`);
+        else if (!(caller.refs || []).includes(st.fn) && !caller.functions.includes(st.fn)) errors.push(`✗ ${at}: ${st.from} never calls or imports ${st.fn}().\n  → name the file that really calls it, or the function ${st.from} calls`);
+      }
     });
   }
   return errors;

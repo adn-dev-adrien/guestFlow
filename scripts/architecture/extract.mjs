@@ -363,6 +363,17 @@ export function phpIncludes(code) {
  * @param {string} src
  * @param {Set<string>} [tables]  table names to look for in SQL
  */
+/** Names a file calls (`name(`, `.name(`, `->name(`), reads as a property (`.name`) or imports (`{ a, b: c } = require(…)`, `import { a } from …`): what it « references ». */
+function references(code) {
+  const names = new Set();
+  for (const m of code.matchAll(/([A-Za-z_$][\w$]*)\s*\(/g)) names.add(m[1]);
+  for (const m of code.matchAll(/(?:\b(?:const|let|var)\s*|\bimport\s*(?:\w+\s*,\s*)?)\{([^}]*)\}\s*(?:=\s*require|from)\b/g)) {
+    for (const part of m[1].split(',')) { const n = part.split(/\s*(?::|\bas\b)\s*/)[0].trim(); if (/^[A-Za-z_$][\w$]*$/.test(n)) names.add(n); }
+  }
+  for (const m of code.matchAll(/\.([A-Za-z_$][\w$]*)/g)) names.add(m[1]);
+  return [...names].sort();
+}
+
 export function analyseSource(file, src, tables = new Set()) {
   const php = file.endsWith('.php');
   const code = stripComments(src, { php });
@@ -379,7 +390,9 @@ export function analyseSource(file, src, tables = new Set()) {
     tables: { read: [], write: [] },
     classes: [],
     classUses: [],
+    refs: [],
   };
+  out.refs = references(code);
   if (php) {
     out.classes = phpClasses(code);
     out.classUses = phpClassUses(code);

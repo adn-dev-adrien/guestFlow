@@ -59,10 +59,14 @@ refuses a change that leaves the hand-written part wrong.
    more than 40 files links no box (too broad to say anything).
 5. **Sequence diagrams are checked, not trusted.** Each sequence in `model.mjs` names its
    participants by model id (person, external system, container, component) or by file path, and
-   each message by the function it calls when there is one. An unknown id, a missing file or a
-   function no longer exported by that file fails the check. First four sequences: direct booking
-   from the website, online payment of a link, iCal import with the anti-overbooking guard, self-update
-   from a GitHub release.
+   each message by the function it calls when there is one. An unknown id, a missing file, a function
+   not declared in the target file, or — when the sender is a file — a function the sender file neither
+   calls, imports, reads as a property nor defines, fails the check. « Declared in the target file and
+   referenced by the caller file » (not « exported »): factory methods are declared, never exported by
+   name. A message that crosses HTTP (a WordPress proxy to the public API) carries `http: true`: it is
+   not a call, so only the target is verified. First four sequences: direct booking from the website,
+   online payment of a link, iCal import with the anti-overbooking guard (parse with `parseIcsEvents`,
+   judge with `heldStays` and `classifyBookingEvent`), self-update from a GitHub release.
 6. **Output is one self-contained HTML file**: no font, script, style or image fetched from the
    network; it opens from disk, offline, in Safari, Chrome and Firefox.
 7. **The check is blocking.** `npm run docs:check` (rules 2–5) runs as a gate of `npm run prepush`
