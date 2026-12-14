@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved |
+| **Status** | Implemented |
 | **Branch** | `feature/gift-voucher-night-at-the-domain` |
 | **Created** | 2026-12-14 |
 | **Author** | Adrien |
@@ -37,6 +37,8 @@ Decisions taken by Adrien on 2026-12-14 from the mock-up.
 
 1. **Title.** The `lodging` campaign is renamed « Une nuit au domaine » in the campaign editor (data, no
    code). Its English title comes from the translation catalogue (`gift-voucher-titles-translated`).
+
+    > **Sans test** — operator data in production, no code.
 2. **Explanation.** The intro under the title of a `lodging` campaign reads « Un montant libre, à valoir
    sur une nuit ou plus, dans le logement et aux dates de son choix. Valable %d mois, en une ou plusieurs
    fois. » It replaces « Un montant au choix, valable %d mois, à utiliser en une ou plusieurs fois. ». The
@@ -69,6 +71,8 @@ Decisions taken by Adrien on 2026-12-14 from the mock-up.
 10. **GuestFlow back-office.** No visual change: the ideas editor keeps its fields
     (label, property, nights, guests).
 
+    > **Sans test** — rule of absence: no back-office file changes.
+
 ## 4. Architecture
 
 ### 4.1 Server (`server/src/plugins/gift-vouchers/`)
@@ -77,7 +81,7 @@ Decisions taken by Adrien on 2026-12-14 from the mock-up.
 |---|---|
 | `ideas.js` | `priceIdea` returns `{ label, propertyId, nights, amounts, fromCents }`. |
 | `offerService.js` | `describeLodging` adds the campaign's `fromCents` (lowest of its ideas, or null). |
-| `manifest.json` | Version bump (minor). |
+| `manifest.json` | Version bump (minor, 1.26.0) + French changelog. |
 | `tests/gift-voucher-night-at-the-domain.unit.test.js` | Rules 3, 4 and 8. |
 
 ### 4.2 WordPress plugin (`integrations/wordpress/guestflow-booking/`)
@@ -89,9 +93,10 @@ Decisions taken by Adrien on 2026-12-14 from the mock-up.
 | `blocks/gift-voucher/render.php` | Passes `ideaImages` to the view as a `data-` attribute, URLs escaped. |
 | `blocks/gift-voucher/view.js` | Rules 5, 7, 8, 9: thumbnail cards, from-price in the chooser and switcher, session link only on `resource`. |
 | `assets/style.css` | Thumbnail card styles (2 columns, small, also on a phone). |
-| `includes/class-gf-blocks.php` | New strings (`gvIntroLodging`, `gvNight`, `gvNights`, `gvFromPrice`). |
+| `includes/class-gf-blocks.php` | New strings (`gvIntroLodging`, `gvNight`, `gvNights`, `gvFromPrice`, `gvFreeFrom`). |
 | `languages/guestflow-booking-en_GB.po` / `.mo` | English for the new strings. |
-| `guestflow-booking.php`, `readme.txt` | Version bump + French changelog entry. |
+| `guestflow-booking.php`, `readme.txt` | Version bump (1.36.0) + French changelog entry. |
+| `includes/class-gf-blocks.php` (script deps) | The editor script depends on `wp-api-fetch`. |
 
 ### 4.3 Client (`client/src/`)
 
@@ -119,11 +124,10 @@ and `aria-pressed`. No other part of the form moves.
 
 ## 7. Test plan
 
-- Server unit tests (`gift-voucher-night-at-the-domain.unit.test.js`): `fromCents` is the lowest
+- Server unit tests (`gift-voucher-night-at-the-domain.unit.test.js`, 6 tests; the two existing suites that deep-compare the offer follow the new fields): `fromCents` is the lowest
   season amount; an idea with only out-of-bounds amounts is dropped; a 1-night idea on a 2-night-minimum
   property is dropped; the campaign's `fromCents` is the lowest of its ideas, null with none.
-- WordPress: `npm test` for the client suites that load the block (`wordpress-gift-voucher-*`), extended
-  with the lodging thumbnails, the click filling the amount, the session link shown only for `resource`.
+- WordPress: `client/src/__tests__/wordpress-gift-voucher-night.test.js` (9 tests: intro, cards, photos, click, legacy chips, chooser/switcher from-price, session link only for `resource`, block attribute, styles); the rule 19 test of `wordpress-session-booking.site.test.js` now asserts no link under a lodging voucher.
 - Manual check on the local site: desktop and 390 px; amount 10 or « abc » still refused; English page.
 
 ## 8. Out of scope

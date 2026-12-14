@@ -1,6 +1,6 @@
 <?php
 /**
- * Server-rendered container for the gift voucher tunnel (specs/gift-vouchers.md rule 12). Everything
+ * Server-rendered container for the gift voucher tunnel (specs/gift-vouchers/gift-vouchers.md rule 12). Everything
  * else — the offer, the form, the payment, the voucher page — is drawn by view.js from the plugin's
  * REST proxy; this file only provides the mount point.
  *

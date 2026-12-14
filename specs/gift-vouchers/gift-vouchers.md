@@ -108,6 +108,7 @@ code types it while booking dates, and the voucher's balance pays for the stay, 
     « Prix indicatifs, susceptibles d'évoluer. » (Adrien, 2026-11-15): an idea is a hint at today's
     tariff, never a promise that the amount will pay for that stay. With no idea configured, neither
     the list nor the sentence is shown.
+    *Amended 2026-12-14 by `specs/gift-vouchers/gift-voucher-night-at-the-domain.md` rules 3-8: each idea also carries `propertyId`, `nights` and one `fromCents`; the site draws one photo card per idea instead of the per-season chips.*
 15. The order is created by `POST /public/v1/gift-vouchers/orders` behind the public API key, the
     visitor context, a solved proof-of-work and a rate limit (5 orders per visitor per hour). The server
     validates every field again and answers the order id and a public token.

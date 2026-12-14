@@ -1,5 +1,5 @@
 /**
- * Price guidance (specs/gift-vouchers.md rule 14): each idea is a stay `{ label, propertyId, nights, guests }`, priced
+ * Price guidance (specs/gift-vouchers/gift-vouchers.md rule 14): each idea is a stay `{ label, propertyId, nights, guests }`, priced
  * by the website's own quote engine over the next 12 months. The answer is one lowest amount per tariff season the stay
  * falls in, or a single « à partir de » amount when the property has no named season. Computed at most once a day and
  * again after `pricing.changed`; the scan yields to the event loop so the first reader never freezes the server.
