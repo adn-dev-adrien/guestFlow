@@ -85,6 +85,14 @@ test('rule 10 — the Pages workflow is gated on ARCH_DOCS_PAGES, triggered by m
   for (const p of ['server/src/**', 'client/src/**', 'docs/architecture/**', 'specs/**']) assert.ok(code.includes(`'${p}'`), p);
   for (const a of ['configure-pages', 'upload-pages-artifact', 'deploy-pages']) assert.match(code, new RegExp(`uses: actions/${a}@[0-9a-f]{40} # v`), a);
   assert.match(code, /node-version-file: \.nvmrc/);
+  for (const p of ['server/scripts/**', 'package.json']) assert.ok(code.includes(`'${p}'`), p);
+  assert.match(code, /cancel-in-progress: false/);
+  const [top, jobs] = code.split(/^jobs:/m);
+  assert.match(top, /permissions:\n  contents: read\n/);
+  assert.doesNotMatch(top, /pages: write|id-token: write/, 'the write permissions are not workflow-wide');
+  const deploy = jobs.slice(jobs.indexOf('  deploy:'));
+  assert.match(deploy, /permissions:[\s\S]*pages: write[\s\S]*id-token: write/);
+  assert.doesNotMatch(jobs.slice(0, jobs.indexOf('  deploy:')), /pages: write|id-token: write/, 'the build job holds no write permission');
   assert.doesNotMatch(code, /api\.github\.com|gh api|enablement|runs-on: self-hosted/);
 });
 

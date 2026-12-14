@@ -150,7 +150,7 @@ Full detail: [docs/agent/git-squash-merge-check.md](docs/agent/git-squash-merge-
 ### 5.6 Releases and production updates
 
 - Production runs **published releases** (tag `vX.Y.Z` on `master`), cut with the **`/guestflow-release` skill** only; X is always the user's call.
-- The release PR is squash-merged like any other (§5.1 step 7), **only** once every check is `pass`; but cutting a release stays the user's decision unless explicitly asked.
+- The release PR (three version bumps, the changelog fold and the rebuilt `docs/architecture/index.html` snapshot) is squash-merged like any other (§5.1 step 7), **only** once every check is `pass`; but cutting a release stays the user's decision unless explicitly asked.
 - Release notes are mandatory; the French `### Summary` digest (≤ 6 lines × 160 chars) is the one exception to §2.
 - **Publishing is not deploying**: never trigger an install, never SSH into production to finish a release.
 - **A release queue feeds the skill**: each session that merges a change appends its plugins to publish and its post-install checks (Claude's / the user's) to `release-a-venir.md` in Claude's auto-memory; the skill takes and empties it at step 0 and runs it once the user has installed the release (step 9b).

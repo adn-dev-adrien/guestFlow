@@ -14,7 +14,7 @@ Production runs **published releases**, never a branch. The full model lives in
 - **Claude squash-merges the release PR, and only the release PR** (granted 2026-08-22). The
   authorisation is narrow on purpose: it covers a `release: vX.Y.Z` PR that the release skill itself
   opened in the current run, on a `release/vX.Y.Z` branch, containing nothing but the three version
-  bumps and the changelog fold. Since 2026-11-27 Claude also squash-merges every other PR on a green CI
+  bumps, the changelog fold and the rebuilt `docs/architecture/index.html` snapshot (widened 2026-12-14). Since 2026-11-27 Claude also squash-merges every other PR on a green CI
   (`CLAUDE.md` §5.1); cutting a release stays the user's decision unless explicitly asked. The
   merge is **squash**, and it happens **only once every check reports `pass`** — re-read immediately
   before merging, never trusted from an earlier look. `--admin` is forbidden: bypassing a pending or

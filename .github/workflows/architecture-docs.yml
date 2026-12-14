@@ -12,31 +12,28 @@ on:
     paths:
       - 'server/src/**'
       - 'client/src/**'
+      - 'server/scripts/**'
       - 'control-plane/**'
       - 'integrations/wordpress/**'
       - 'docs/architecture/**'
       - 'scripts/architecture/**'
       - 'specs/**'
+      - 'package.json'
       - '.github/workflows/architecture-docs.yml'
 
 concurrency:
   group: architecture-docs
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 jobs:
-  publish:
-    name: publish architecture site
+  build:
+    name: build architecture site
     if: vars.ARCH_DOCS_PAGES == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - name: 📥 Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -51,13 +48,27 @@ jobs:
           node scripts/architecture/build.mjs --check
           node scripts/architecture/build.mjs --out _site/index.html
 
-      - name: ⚙️ Configure Pages
-        uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5.0.0
-
       - name: 📤 Upload the site
         uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3.0.1
         with:
           path: _site
+
+  deploy:
+    name: deploy to GitHub Pages
+    needs: build
+    if: vars.ARCH_DOCS_PAGES == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: ⚙️ Configure Pages
+        uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5.0.0
 
       - name: 🚀 Deploy to GitHub Pages
         id: deployment

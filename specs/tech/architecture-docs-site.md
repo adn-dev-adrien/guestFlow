@@ -61,12 +61,20 @@ refuses a change that leaves the hand-written part wrong.
    section (or its domain `INDEX.md` line's `Code:` paths) cites a file of that component.
 4. **A dead spec path fails the check** when the spec's status is `Approved` or `Implemented` and a
    path it cites in §4, written from the repository root (`server/src/…`), matches no file and no
-   directory. Specs in `Draft`, `Superseded` or other statuses only show a warning in the site, and so
-   does an abbreviated path (`routes/x.js`, a bare `x.js`): specs written before the layer folders were
-   renamed abbreviate hundreds of them, and resolving one without guessing is impossible. A line that
-   says the file is gone (« removed », « renamed »…), a table row of another repository
-   (`| solio-site | … |`) and runtime output (`e2e/.auth/`) are not citations. A folder that resolves to
-   more than 40 files links no box (too broad to say anything).
+   directory. A root-anchored path resolves **exactly** (a file, a directory or a glob from the root):
+   no layer folder is prepended and no suffix is tried, so `server/src/routes/fleet.js` stays dead
+   even though `control-plane/server/src/routes/fleet.js` exists. Specs in `Draft`, `Superseded` or
+   other statuses only show a warning in the site, and so does an abbreviated path (`routes/x.js`, a
+   bare `x.js`): specs written before the layer folders were renamed abbreviate hundreds of them
+   (~850), and those alone are resolved by layer and suffix, which is also what couples a spec to a
+   box. **Owner decision 2026-12-14**: they stay warnings in this PR; a separate follow-up PR rewrites
+   them as root-anchored paths, after which rule 4 becomes blocking for every cited path. Not
+   citations: a path in the same table cell or clause as an explicit gone-marker (« removed »,
+   « deleted », « renamed », « no longer », « legacy »…, or struck through `~~`x`~~`; a bare « was »,
+   « replaces » or « migrated » is not one), a table row of another repository
+   (`| solio-site | … |`), runtime or build output (`e2e/.auth/`, `build/`, `dist/`, a whole segment
+   only, never `build.mjs`) and `changelog.d/` fragments (the release folds and deletes them). A folder
+   that resolves to more than 40 files links no box (too broad to say anything).
 5. **Sequence diagrams are checked, not trusted.** Each sequence in `model.mjs` names its
    participants by model id (person, external system, container, component) or by file path, and
    each message by the function it calls when there is one. An unknown id, a missing file, a function
@@ -92,7 +100,11 @@ refuses a change that leaves the hand-written part wrong.
 10. **GitHub Pages publication is ready but dormant.** A workflow publishes the site built from
     `master` on pushes to `master` that touch analysed files, `docs/architecture/` or `specs/`. It is
     gated on the repository variable `ARCH_DOCS_PAGES == 'true'`, so it never runs (and costs no
-    Actions minutes) until Pages is enabled after the GitHub ticket is resolved.
+    Actions minutes) until Pages is enabled after the GitHub ticket is resolved. Also triggered by
+    `server/scripts/**` (analysed) and `package.json` (the version stamp). Runs never cancel one
+    another (`cancel-in-progress: false`: a publication in flight finishes). The workflow holds
+    `contents: read`; `pages: write` and `id-token: write` are granted to the deploy job only, the
+    build job has no write permission.
 11. **Navigation.** Click a box → animated zoom into its level; breadcrumb and level pills to go
     back; `⌘K`/`Ctrl+K` search across boxes, modules, functions, tables, sequences and specs; deep
     links in the URL hash (`#/api/reservations`) restored on load and on `hashchange`; spec pages
@@ -165,6 +177,11 @@ search, a deep link, a sequence diagram, a spec page.
 - Enabling GitHub Pages (after the GitHub ticket).
 
 ## 9. Open questions
+Resolved 2026-12-14 (owner decisions after the first review):
+- Abbreviated spec paths (~850: `utils/x.js`, bare names) → stay warnings in this PR; a separate follow-up PR rewrites them as root-anchored paths, then rule 4 blocks for all (rule 4).
+- Release PR merge authorisation → widened to include the rebuilt `docs/architecture/index.html` snapshot (the release skill already folds it in); `CLAUDE.md` §5.6 aligned.
+- Rule 2 catch-alls → removed (`shared-utils`, `ui-kit`, `cp-core` were `**`); precedence is a declared list per container (rule 2).
+
 Resolved 2026-12-14 (mock-up choices + follow-up):
 - Rule 4 scope (at implementation) → root-anchored paths block (6 dead ones found and fixed in 5 specs), abbreviated ones (~850) warn; see rule 4.
 - Hosting → GitHub Pages + committed file; Pages workflow ready, enabled later; local `docs:open`.
