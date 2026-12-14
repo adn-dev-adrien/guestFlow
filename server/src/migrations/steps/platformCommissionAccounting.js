@@ -168,7 +168,7 @@ function runPlatformCommissionAccounting(db) {
   // into the canonical plural "Gîtes de France" ("GitesDeFrance"). Same brand, must show as one. Slug-based
   // + idempotent (no-op once merged); safe (relabels, drops only empty-URL placeholder duplicates).
   try {
-    const { mergePlatformDuplicates } = require('../../domains/calendar/utils/platformMerge');
+    const { mergePlatformDuplicates } = require('../../domains/calendar/models/platformMerge');
     mergePlatformDuplicates(db, { slugs: ['gitedefrance', 'gitesdefrance'], targetName: 'GitesDeFrance' });
   } catch (e) {
     console.error('[platform-merge] Gîtes-de-France fold failed (non-fatal):', e && e.message);

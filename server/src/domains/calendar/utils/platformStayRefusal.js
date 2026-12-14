@@ -9,14 +9,15 @@
  * became. A missing row is no refusal here (the callers answer their own 404).
  */
 
+const platformStayModel = require('../models/platformStayModel');
 const { isDirectChannel } = require('./platformNameFormat');
 const { linkAllowed, PLATFORM_RESERVATION } = require('../../pricing/utils/pricing/settlement');
 
 function platformStayRefusal(database, stayId) {
-  const row = database.prepare('SELECT platform, convertedReservationId FROM reservations WHERE id = ?').get(Number(stayId));
+  const row = platformStayModel.platformRow(database, stayId);
   if (!row) return null;
   const stay = row.convertedReservationId
-    ? database.prepare('SELECT platform FROM reservations WHERE id = ?').get(Number(row.convertedReservationId))
+    ? platformStayModel.platformOf(database, row.convertedReservationId)
     : null;
   return linkAllowed({ ownChannel: isDirectChannel(row.platform), convertedOwnChannel: !stay || isDirectChannel(stay.platform) });
 }

@@ -16,7 +16,8 @@
  */
 
 const { parseGuestName, resolveIcalClientIdentity } = require('../utils/icalParser');
-const { noResourceBookingSql } = require('../../clients/utils/deletionGuard');
+const icalClientsModel = require('../../clients/models/icalClientsModel');
+const icalSyncWrites = require('../../reservations/models/icalSyncWritesModel');
 const clientHistory = require('../../clients/utils/clientHistory');
 
 const CONTACT_COLUMNS = ['email', 'phone', 'notes', 'address', 'street', 'streetNumber', 'postalCode', 'city'];
@@ -51,7 +52,7 @@ function splitSharedIcalPlaceholderClients(db) {
   // (Not through the clients model: this pass runs from database.js, before the model can be loaded.)
   const source = { type: 'label', label: 'Calendrier iCal' };
   const readClient = db.prepare('SELECT * FROM clients WHERE id = ?');
-  const renameSql = db.prepare("UPDATE clients SET firstName = ?, lastName = ?, updatedAt = datetime('now') WHERE id = ?");
+  const renameSql = icalClientsModel.renameStatement(db);
   const rename = {
     run: (firstName, lastName, id) => {
       const before = readClient.get(id);
@@ -59,7 +60,7 @@ function splitSharedIcalPlaceholderClients(db) {
       clientHistory.record(db, id, before, readClient.get(id), 'update', source);
     },
   };
-  const insertSql = db.prepare("INSERT INTO clients (lastName, firstName, notes) VALUES (?, ?, '')");
+  const insertSql = icalClientsModel.insertPlaceholderStatement(db);
   const insertClient = {
     run: (lastName, firstName) => {
       const info = insertSql.run(lastName, firstName);
@@ -67,10 +68,10 @@ function splitSharedIcalPlaceholderClients(db) {
       return info;
     },
   };
-  const relink = db.prepare("UPDATE reservations SET clientId = ?, updatedAt = datetime('now') WHERE id = ?");
+  const relink = icalSyncWrites.relinkClientStatement(db);
   const hasHistory = Boolean(db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'reservation_history'").get());
   const history = hasHistory
-    ? db.prepare("INSERT INTO reservation_history (reservationId, eventType, changedFields) VALUES (?, 'update', ?)")
+    ? icalSyncWrites.insertClientChangeHistory(db)
     : null;
   const label = (c) => `${c.firstName || ''} ${c.lastName || ''}`.trim();
 
@@ -110,12 +111,7 @@ function removeOrphanIcalPlaceholders(db) {
   const clientCols = new Set(db.prepare('PRAGMA table_info(clients)').all().map((c) => c.name));
   if (!clientCols.has('firstName')) return 0;
   const empty = CONTACT_COLUMNS.filter((c) => clientCols.has(c)).map((c) => `trim(ifnull(${c}, '')) = ''`);
-  return db.prepare(`
-    DELETE FROM clients
-    WHERE firstName = 'Ical'
-      ${empty.length ? `AND ${empty.join(' AND ')}` : ''}
-      AND NOT EXISTS (SELECT 1 FROM reservations r WHERE r.clientId = clients.id)${noResourceBookingSql(db, 'clients')}
-  `).run().changes;
+  return icalClientsModel.deleteOrphanPlaceholders(db, empty);
 }
 
 /**
@@ -126,11 +122,7 @@ function removeOrphanIcalPlaceholders(db) {
  * @returns {number} deleted clients
  */
 function removeOrphanIcalImportClients(db) {
-  return db.prepare(`
-    DELETE FROM clients
-    WHERE NOT EXISTS (SELECT 1 FROM reservations WHERE reservations.clientId = clients.id)
-      AND notes LIKE 'iCal {%'${noResourceBookingSql(db, 'clients')}
-  `).run().changes;
+  return icalClientsModel.deleteOrphanImportClients(db);
 }
 
 module.exports = { splitSharedIcalPlaceholderClients, removeOrphanIcalPlaceholders, removeOrphanIcalImportClients };

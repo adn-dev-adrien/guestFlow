@@ -9,6 +9,7 @@ const breakfastModel = require('../../catalogue/models/breakfastModel');
 const planningOptionCardsModel = require('../../catalogue/models/planningOptionCardsModel');
 const planningAlertsModel = require('../models/planningAlertsModel');
 const planningDaysModel = require('../models/planningDaysModel');
+const propertyLookupModel = require('../../catalogue/models/propertyLookupModel');
 const reservationsModel = require('../../reservations/models/reservationsModel');
 const { asText, isOptionalText, numeric, isFlag } = require('../../emails/utils/bodyText');
 const { getTodayIsoDate } = require('../../reservations/utils/reservationHelpers');
@@ -43,7 +44,7 @@ function buildController({
   isSasLive = () => { try { return require('../../../plugins/sdk/registry').isLive('sas'); } catch { return false; } },
   composed = {
     displayOf: (ids) => stayComposers.displayOf(require('../../../database'), ids),
-    nameOf: (id) => (require('../../../database').prepare('SELECT name FROM properties WHERE id = ?').get(Number(id)) || { name: `#${id}` }).name,
+    nameOf: (id) => (propertyLookupModel.nameRow(require('../../../database'), id) || { name: `#${id}` }).name,
   },
 } = {}) {
   // The stay as the requester may read it: the detailed model shape, finance-free for reception.

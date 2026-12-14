@@ -10,6 +10,7 @@
 const { localIsoDate } = require('../../../shared/localDate');
 const { addMonthsIso } = require('../../../shared/dateDays');
 const { formatDateLong, formatDateLongFr } = require('../../../shared/dateFr');
+const bookingHorizonModel = require('../../settings/models/bookingHorizonModel');
 const { errorMessage } = require('../../devis/utils/publicLabels');
 
 const DEFAULT_LODGING_MONTHS = 12;
@@ -22,8 +23,7 @@ function horizonUntil(months, now = new Date()) {
 /** The lodging's horizon in months: the setting, 12 when it is unset or unreadable. */
 function lodgingMonths(database = require('../../../database')) {
   try {
-    const row = database.prepare('SELECT bookingHorizonMonths FROM app_settings WHERE id = 1').get();
-    const months = Number(row && row.bookingHorizonMonths);
+    const months = Number(bookingHorizonModel.rawMonths(database));
     return Number.isInteger(months) && months >= 1 ? months : DEFAULT_LODGING_MONTHS;
   } catch { return DEFAULT_LODGING_MONTHS; }
 }

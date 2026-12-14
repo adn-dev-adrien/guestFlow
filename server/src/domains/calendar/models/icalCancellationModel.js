@@ -35,6 +35,7 @@
 
 const { totalSejour } = require('../../finance/models/financeModel').helpers;
 const { carriesMoney, cautionBlocker, withConvertedDevis } = require('../../clients/utils/deletionGuard');
+const icalSyncWrites = require('../../reservations/models/icalSyncWritesModel');
 
 function buildModel(database) {
   // Bound to the SAME database so a test factory gets a matching pair. Its statements are
@@ -164,14 +165,11 @@ function buildModel(database) {
     }
     return snapshotStmt;
   };
-  const insertHistoryStmt = database.prepare(`
-    INSERT INTO reservation_history (reservationId, eventType, changedFields)
-    VALUES (?, 'delete', ?)
-  `);
+  const insertHistoryStmt = icalSyncWrites.insertDeleteHistory(database);
   const deleteImportEvents = database.prepare(
     'DELETE FROM ical_import_events WHERE reservationId = ?',
   );
-  const deleteReservation = database.prepare('DELETE FROM reservations WHERE id = ?');
+  const deleteReservation = icalSyncWrites.deleteById(database);
   // Open payment links of the stay (and of the devis converted into it): abandoned in the transaction, with
   // the marker that keeps them on the poll's retry list; the caller deactivates them after the commit
   // (specs/plugins/plugins-phase-3a-online-payment.md rule 7), as utils/cancelReservation does.

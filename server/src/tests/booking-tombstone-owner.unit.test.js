@@ -10,7 +10,7 @@ const propertyIcalModel = require('../domains/calendar/models/propertyIcalModel'
 const { globalFetch } = require('./icalFetchFixture');
 const icalExportRangesModel = require('../domains/calendar/models/icalExportRangesModel');
 const icalCancellationModel = require('../domains/calendar/models/icalCancellationModel');
-const { mergePlatformDuplicates } = require('../domains/calendar/utils/platformMerge');
+const { mergePlatformDuplicates } = require('../domains/calendar/models/platformMerge');
 const { localIsoDate } = require('../shared/localDate');
 
 // Every date is relative to the clock: a cancellation alert is only raised for a stay still to come,

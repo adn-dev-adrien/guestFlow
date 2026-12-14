@@ -10,6 +10,7 @@
  */
 
 const { validateRange } = require('../utils/establishmentClosuresValidation');
+const propertyLookupModel = require('../../catalogue/models/propertyLookupModel');
 const { sentenceCase } = require('../../emails/utils/textFormatters');
 const { emitPricingChanged } = require('../../pricing/utils/pricingChanged');
 const { closureConflicts, MESSAGES } = require('../../reservations/utils/closureConflicts');
@@ -28,7 +29,7 @@ const isEveryProperty = (raw) => raw == null || raw === '' || raw === 'null';
 function buildController({ database, model, onPricingChanged = emitPricingChanged }) {
   function propertyExists(id) {
     if (id == null) return true;
-    return Boolean(database.prepare('SELECT id FROM properties WHERE id = ?').get(id));
+    return propertyLookupModel.exists(database, id);
   }
 
   // The refusal of a write, or null when the closure can be saved.
