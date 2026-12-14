@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved |
+| **Status** | Implemented |
 | **Branch** | `feature/finance-last-year-whole-exercise` |
 | **Created** | 2026-12-14 |
 | **Author** | Adrien |

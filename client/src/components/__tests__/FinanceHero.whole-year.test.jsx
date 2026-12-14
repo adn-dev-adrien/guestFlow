@@ -11,15 +11,16 @@ import FinanceHero, { CurveTooltip, withUpcoming } from '../FinanceHero';
 
 const format = { amount: (v) => `${v} €`, percent: (v) => `${v * 100} %`, date: (d) => d };
 const cumulative = [
-  { day: '2026-10-01', x: 0, current: 0, upcoming: null, previous: 0 },
-  { day: '2026-10-19', x: 18, current: 1200, upcoming: null, previous: 900 },
-  { day: '2026-12-20', x: 80, current: null, upcoming: 1700, previous: 1500 },
-  { day: '2027-09-30', x: 364, current: null, upcoming: 1700, previous: 3000 },
+  { day: '2026-10-01', x: 0, current: 0, upcoming: null, previous: 0 }, // date-literal-ok: a fixture payload
+  { day: '2026-10-19', x: 18, current: 1200, upcoming: null, previous: 900 }, // date-literal-ok: a fixture payload
+  { day: '2026-12-20', x: 80, current: null, upcoming: 1700, previous: 1500 }, // date-literal-ok: a fixture payload
+  { day: '2027-09-30', x: 364, current: null, upcoming: 1700, previous: 3000 }, // date-literal-ok: a fixture payload
 ];
 const hero = (o) => ({
   revenue: 1700, revenueHt: 1500, stays: 3, nights: 9, occupancy: 0.1, revenuePerNight: 150, directShare: 0.3,
   yoy: null, goal: null, cumulative, axis: [{ x: 0, label: 'oct.' }], curveCompact: false, ...o,
 });
+// date-literal-ok: a prop shown as « au <date> », compared with nothing
 const renderHero = (h) => render(<ThemeProvider theme={theme}><FinanceHero hero={h} windowLabel="Exercice 2026-2027" asOf="2026-10-19" fiscalYearLabel="2026-2027" format={format} /></ThemeProvider>);
 
 test('rule 5 — the legend names « À venir » when the booked stays go on after today, and the last-year line', () => {
