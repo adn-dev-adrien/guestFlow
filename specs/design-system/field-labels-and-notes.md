@@ -86,15 +86,15 @@ None — display only.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `theme` | `theme.js` | T | `MuiOutlinedInput.styleOverrides.notchedOutline`: legend `transition: none` (rule 1) |
-| `components/` | `DateField.jsx` | T | Forces the raised title (rule 2) |
-| `components/` | `TimeField.jsx` | C | Native time / datetime-local field with raised title (rule 2) — generic: 8 call sites |
-| `components/` | `FieldNote.jsx` | C | Note under a group of fields or a switch (rule 6) — generic: ~10 call sites |
-| `components/reservation/` | `StaySection.jsx` | T | Departure note becomes the departure field's `helperText` (rule 5) |
-| `components/`, `pages/`, `plugins/` | ~10 files listed in §1 | T | Negative-margin notes → `helperText` or `FieldNote` (rules 5–7) |
-| `components/`, `pages/`, `plugins/` | 37 date/time sites | T | `TextField type=date/time` → `DateField` / `TimeField`; local `shrink: true` dropped (rule 2) |
-| `__tests__/` | `field-labels-and-notes.guard.test.js` | C | Source scan — rule 8 |
-| `components/__tests__/` | `FieldNote.test.jsx`, `TimeField.test.jsx`, `DateField.shrink.test.jsx` | C | Text + `id` forwarding; raised title |
+| `theme` | `client/src/theme.js` | T | `MuiOutlinedInput.styleOverrides.notchedOutline`: legend `transition: none` (rule 1) |
+| `client/src/components/` | `client/src/components/DateField.jsx` | T | Forces the raised title (rule 2) |
+| `client/src/components/` | `client/src/components/TimeField.jsx` | C | Native time / datetime-local field with raised title (rule 2) — generic: 8 call sites |
+| `client/src/components/` | `client/src/components/FieldNote.jsx` | C | Note under a group of fields or a switch (rule 6) — generic: ~10 call sites |
+| `client/src/components/reservation/` | `client/src/components/reservation/StaySection.jsx` | T | Departure note becomes the departure field's `helperText` (rule 5) |
+| `client/src/components/`, `client/src/pages/`, `client/src/plugins/` | ~10 files listed in §1 | T | Negative-margin notes → `helperText` or `FieldNote` (rules 5–7) |
+| `client/src/components/`, `client/src/pages/`, `client/src/plugins/` | 37 date/time sites | T | `TextField type=date/time` → `DateField` / `TimeField`; local `shrink: true` dropped (rule 2) |
+| `client/src/__tests__/` | `client/src/__tests__/field-labels-and-notes.guard.test.js` | C | Source scan — rule 8 |
+| `client/src/components/__tests__/` | `client/src/components/__tests__/FieldNote.test.jsx`, `client/src/components/__tests__/TimeField.test.jsx`, `client/src/components/__tests__/DateField.shrink.test.jsx` | C | Text + `id` forwarding; raised title |
 
 ### 4.3 API contract
 

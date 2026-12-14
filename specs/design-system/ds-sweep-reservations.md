@@ -184,20 +184,20 @@ screens — **with no change to any computed figure, pricing, or validation rule
 
 | Layer | File | Responsibility |
 |---|---|---|
-| pages | `ReservationPage.js` | saveDisabled/Busy, states, tokens, sectionHeader, displayDateTime, useDirtyFormGuard, toasts, dead-import cleanup. |
-| pages | `PropertyDetail.js` | Header → PageActionBar, states + showError, tokens, sectionHeader, TableCard, useDirtyFormGuard. |
-| pages | `PropertiesPage.js` | PageHeader → PageActionBar, EmptyState + loading/error from useCrudResource, hover token. |
-| pages | `ClientsPage.js` | Scaffold states, formatCurrency, PlatformChip + StatusBadge, xs cards, ConfirmDialog. |
-| pages | `PropertyPricingSeasonsPage.js` | PageActionBar, states, useToast, FormDialog, UnsavedChangesDialog, TableCard, tokens, dead-code. |
-| pages | `SchoolHolidaysPage.js` | load states; FormDialog secondaryAction for delete/unlock. |
-| pages | `EstablishmentClosuresPage.js` | load states, EmptyState, labeled create node. |
-| pages | `LoginPage.js` + `App.js` (ForcedPasswordChange) | serif « Maison » title, spacing. |
-| components | `PricingSummary.js` | tokens, sectionHeader, formatCurrency, displayDate, StatusBadge. |
-| components | `PlatformPriceCard.js` | LoadingState/EmptyState, sectionHeader, TableCard. |
-| components | `reservation/StaySection.js`, `GuestsBedsSection.js` | sectionHeader, spacing. |
-| components | `reservation/ExtrasSection.js` | tokens, sectionHeader, formatCurrency, spacing. |
-| components | `reservation/FinanceSection.js` | tokens, formatCurrency, kpiValue, sectionHeader, StatusBadge, spacing. |
-| components | `ReservationConflictBadge.js` | → StatusBadge. |
+| pages | `client/src/pages/ReservationPage.jsx` | saveDisabled/Busy, states, tokens, sectionHeader, displayDateTime, useDirtyFormGuard, toasts, dead-import cleanup. |
+| pages | `client/src/pages/PropertyDetail.jsx` | Header → PageActionBar, states + showError, tokens, sectionHeader, TableCard, useDirtyFormGuard. |
+| pages | `client/src/pages/PropertiesPage.jsx` | PageHeader → PageActionBar, EmptyState + loading/error from useCrudResource, hover token. |
+| pages | `client/src/pages/ClientsPage.jsx` | Scaffold states, formatCurrency, PlatformChip + StatusBadge, xs cards, ConfirmDialog. |
+| pages | `client/src/pages/PropertyPricingSeasonsPage.jsx` | PageActionBar, states, useToast, FormDialog, UnsavedChangesDialog, TableCard, tokens, dead-code. |
+| pages | `client/src/plugins/school-holidays/SchoolHolidaysPage.jsx` | load states; FormDialog secondaryAction for delete/unlock. |
+| pages | `client/src/pages/EstablishmentClosuresPage.jsx` | load states, EmptyState, labeled create node. |
+| pages | `client/src/pages/LoginPage.jsx` + `client/src/App.jsx` (ForcedPasswordChange) | serif « Maison » title, spacing. |
+| components | `client/src/components/PricingSummary.jsx` | tokens, sectionHeader, formatCurrency, displayDate, StatusBadge. |
+| components | `client/src/components/PlatformPriceCard.jsx` | LoadingState/EmptyState, sectionHeader, TableCard. |
+| components | `client/src/components/reservation/StaySection.jsx`, `client/src/components/reservation/GuestsBedsSection.jsx` | sectionHeader, spacing. |
+| components | `client/src/components/reservation/ExtrasSection.jsx` | tokens, sectionHeader, formatCurrency, spacing. |
+| components | `client/src/components/reservation/FinanceSection.jsx` | tokens, formatCurrency, kpiValue, sectionHeader, StatusBadge, spacing. |
+| components | `client/src/components/ReservationConflictBadge.jsx` | → StatusBadge. |
 
 **Component reuse declaration:** consumes phase-1/2/5 generics only (`PageActionBar` incl.
 `titleOnXs`, `FormDialog` incl. `secondaryAction`, `ConfirmDialog`, `UnsavedChangesDialog`,

@@ -244,39 +244,39 @@ n-3, n-4, m-5 and the systemic touch targets) left these rules. They hold for ev
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| components | `LoadingState.js`, `EmptyState.js`, `ErrorAlert.js`, `PlatformChip.js`, `UnsavedChangesDialog.js`, `ResponsiveTable.js`, `ErrorBoundary.js` | C | §3.1 + §3.4 generics (JSDoc each). |
-| components | `DialogProvider.js` | T | `useToast` (Snackbar) + fullScreen alert dialog. |
-| components | `FormDialog.js`, `ConfirmDialog.js` | T | fullScreen on xs. `FormDialog` prop `sheet` (2026-11-18, loop t22 UI22-2, specs/plugins/plugins-phase-1-sdk.md rule 54): from `sm` up the dialog hangs from the top at the screen's full height, for a form an answer grows — nothing drawn nor the actions move. `ConfirmDialog` prop `onExited` (2026-11-18, loop t22): called once the dialog has left; given, the focus is not put back where it was, the caller places it (specs/sas/arrival-departure-sas.md §3.0 reading). |
-| components | `DataPageScaffold.js` | T | PageActionBar + EmptyState. |
-| components | `StatusBadge.js` | T | Soft-bg DS restyle + JSDoc. |
-| components | `TableCard.js` | T | JSDoc (ResponsiveTable composes it). |
+| components | `client/src/components/LoadingState.jsx`, `client/src/components/EmptyState.jsx`, `client/src/components/ErrorAlert.jsx`, `client/src/components/PlatformChip.jsx`, `client/src/components/UnsavedChangesDialog.jsx`, `client/src/components/ResponsiveTable.jsx`, `client/src/components/ErrorBoundary.jsx` | C | §3.1 + §3.4 generics (JSDoc each). |
+| components | `client/src/components/DialogProvider.jsx` | T | `useToast` (Snackbar) + fullScreen alert dialog. |
+| components | `client/src/components/FormDialog.jsx`, `client/src/components/ConfirmDialog.jsx` | T | fullScreen on xs. `FormDialog` prop `sheet` (2026-11-18, loop t22 UI22-2, specs/plugins/plugins-phase-1-sdk.md rule 54): from `sm` up the dialog hangs from the top at the screen's full height, for a form an answer grows — nothing drawn nor the actions move. `ConfirmDialog` prop `onExited` (2026-11-18, loop t22): called once the dialog has left; given, the focus is not put back where it was, the caller places it (specs/sas/arrival-departure-sas.md §3.0 reading). |
+| components | `client/src/components/DataPageScaffold.jsx` | T | PageActionBar + EmptyState. |
+| components | `client/src/components/StatusBadge.jsx` | T | Soft-bg DS restyle + JSDoc. |
+| components | `client/src/components/TableCard.jsx` | T | JSDoc (ResponsiveTable composes it). |
 | pages | `LinenStockPage`, `UserManagementPage`, `SettingsPage`, `PlatformAccountsPage`, `PaymentsSettingsPage`, `ReservationPage`, `PlanningPage`, `PropertyDetail` | T | Feedback migration → `useToast` (§3.2); `PropertyDetail` + `ReservationPage` → `UnsavedChangesDialog`; `PlatformAccountsPage` table wrap. |
-| pages | `EmailHistoryPage.js` | T | Local StatusBadge deleted → shared. |
-| pages | `DesignPage.js` | T | v2 « Composants » catalogue. |
-| `App.js` | shell | T | ErrorBoundary wrap + `path="*"` NotFound. |
+| pages | `client/src/pages/EmailHistoryPage.jsx` | T | Local StatusBadge deleted → shared. |
+| pages | ~~`client/src/pages/DesignPage.jsx`~~ | T | v2 « Composants » catalogue. |
+| `client/src/App.jsx` | shell | T | ErrorBoundary wrap + `path="*"` NotFound. |
 | docs | `specs/design-system/design-system-reference.md` | C | Reference doc (§3.6). |
 
 **Component reuse declaration:** creates the 7 generics above (all designed for app-wide reuse — the
 whole point of the phase); consumes phase-1 tokens; no page-specific component created.
 
-**2026-10-18 — review #8 (§3.8).** `components/PageActionBar.jsx` (T, rules 19-20),
-`theme.js` + `components/CollapsibleSection.jsx` + `components/PlatformColorPicker.jsx` (T, rule 21),
-`components/EmailManualSendDialog.jsx` +
-`plugins/hourly-resources/ResourceBookingDialog.jsx` (T, rule 22),
-`plugins/accounting-export/AccountingPage.jsx` (T, rule 23: `JournalLinesCompact`, page-specific),
-`plugins/hourly-resources/ResourcePlanningPage.jsx` (T, rule 24), and the texts of rule 25 in
+**2026-10-18 — review #8 (§3.8).** `client/src/components/PageActionBar.jsx` (T, rules 19-20),
+`client/src/theme.js` + `client/src/components/CollapsibleSection.jsx` + `client/src/components/PlatformColorPicker.jsx` (T, rule 21),
+`client/src/components/EmailManualSendDialog.jsx` +
+~~`client/src/plugins/hourly-resources/ResourceBookingDialog.jsx`~~ (T, rule 22),
+`client/src/plugins/accounting-export/AccountingPage.jsx` (T, rule 23: `JournalLinesCompact`, page-specific),
+`client/src/plugins/hourly-resources/ResourcePlanningPage.jsx` (T, rule 24), and the texts of rule 25 in
 `ClientsPage`, `ReservationCard`, `DepartureMiniRow`, `TranslationCatalogueCard`,
 `CollectionStatusCell`, `Dashboard`, `CompensationsPage`, `CancellationCompensationsSection` (client)
-and `utils/deploymentPaths.js` (server). No new generic component: the fixes live in the shared ones.
+and `server/src/utils/deploymentPaths.js` (server). No new generic component: the fixes live in the shared ones.
 
 ### 4.3 API contract
 
 Unchanged.
 
-- **2026-10-27 audit (rules 26-28):** `components/ResponsiveTable.jsx` (`cardsBelowWidth`),
-  `components/StatusBadge.jsx` (`softChipSx`), `theme.js` (Button touch width), and their consumers
-  `pages/Dashboard.jsx`, `components/ReservationCard.jsx`, `components/DepartureMiniRow.jsx`,
-  `pages/ReservationPage.jsx` (client chip).
+- **2026-10-27 audit (rules 26-28):** `client/src/components/ResponsiveTable.jsx` (`cardsBelowWidth`),
+  `client/src/components/StatusBadge.jsx` (`softChipSx`), `client/src/theme.js` (Button touch width), and their consumers
+  `client/src/pages/Dashboard.jsx`, `client/src/components/ReservationCard.jsx`, `client/src/components/DepartureMiniRow.jsx`,
+  `client/src/pages/ReservationPage.jsx` (client chip).
 
 ---
 

@@ -89,21 +89,21 @@ The reservation screens say what they mean, on a phone, a tablet and a desktop.
 
 | Layer | File | Change |
 |---|---|---|
-| utils | `utils/pricing.js` | `withQuantityUnit` tags breakfast lines counting mornings (rule 5). |
-| utils | `utils/devisPdf.js` | `showsStruckOriginal`: strike only above (rule 2); `forceOriginal` removed. |
-| utils | `utils/qonto/qontoSettingsController.js` | Message (rule 4). Core code since specs/plugins/plugins-phase-3a-online-payment.md rule 22, so no plugin bump. |
+| utils | `server/src/utils/pricing.js` | `withQuantityUnit` tags breakfast lines counting mornings (rule 5). |
+| utils | `server/src/utils/devisPdf.js` | `showsStruckOriginal`: strike only above (rule 2); `forceOriginal` removed. |
+| utils | `server/src/utils/qonto/qontoSettingsController.js` | Message (rule 4). Core code since specs/plugins/plugins-phase-3a-online-payment.md rule 22, so no plugin bump. |
 
 ### 4.2 Client side (`client/src/`)
 
 | Layer | File | Change |
 |---|---|---|
-| components | `PricingSummary.jsx` | Server night count; « · N matins »; sticky from `lg`; name wraps (rules 1, 5, 6, 7). |
-| components | `PageActionBar.jsx` | Generic prop `centerFrom` (rule 6). |
-| components | `reservation/StaySection.jsx` | Bounded property select (rule 7). |
-| components | `ClientFormFields.jsx`, `reservation/OptionRow.jsx` | Texts (rule 4). |
-| pages | `ReservationPage.jsx` | One column below `lg`, `centerFrom="lg"` (rule 6). |
-| pages | `CalendarPage.jsx` | Bounded property select (rule 7). |
-| plugins | `sas/ReservationSasDialog.jsx` | « Étape N » (rule 3); plugin 1.0.1. |
+| components | `client/src/components/PricingSummary.jsx` | Server night count; « · N matins »; sticky from `lg`; name wraps (rules 1, 5, 6, 7). |
+| components | `client/src/components/PageActionBar.jsx` | Generic prop `centerFrom` (rule 6). |
+| components | `client/src/components/reservation/StaySection.jsx` | Bounded property select (rule 7). |
+| components | `client/src/components/ClientFormFields.jsx`, `client/src/components/reservation/OptionRow.jsx` | Texts (rule 4). |
+| pages | `client/src/pages/ReservationPage.jsx` | One column below `lg`, `centerFrom="lg"` (rule 6). |
+| pages | `client/src/pages/CalendarPage.jsx` | Bounded property select (rule 7). |
+| plugins | `client/src/plugins/sas/ReservationSasDialog.jsx` | « Étape N » (rule 3); plugin 1.0.1. |
 
 ### 4.3 API contract
 

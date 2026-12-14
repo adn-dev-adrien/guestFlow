@@ -156,12 +156,12 @@ flows — and the `/settings` console error and double-header tab pages are gone
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| components | `PageActionBar.js` | T | (only if needed) ensure `center` suits a Tabs node. |
-| components | `DataPageScaffold.js` | T | `barCenter` passthrough. |
+| components | `client/src/components/PageActionBar.jsx` | T | (only if needed) ensure `center` suits a Tabs node. |
+| components | `client/src/components/DataPageScaffold.jsx` | T | `barCenter` passthrough. |
 | components | `Settings*Section.js` ×11 | T | `sectionHeader` + spacing 2. |
-| components | `SettingsBillableAmountsSection.js` | T | Remove content save rows; expose save/dirty to the page. |
-| components | `LogoUpload.js` | T | alignItems→sx (console error), hex→tokens, spacing. |
-| components | `PricedItemsPage.js` | T | States + §3.5 table + ResponsiveTable + formatCurrency. |
+| components | `client/src/plugins/sas/SettingsBillableAmountsSection.jsx` | T | Remove content save rows; expose save/dirty to the page. |
+| components | `client/src/components/LogoUpload.jsx` | T | alignItems→sx (console error), hex→tokens, spacing. |
+| components | ~~`client/src/components/PricedItemsPage.jsx`~~ | T | States + §3.5 table + ResponsiveTable + formatCurrency. |
 | pages | `BillableAmountsPage`, `EmailTemplatesPage`, `UserManagementPage`, `PlatformAccountsPage`, `PaymentsSettingsPage` | T | Rules above (bar, states, guards, typography). |
 | pages | `OptionsResourcesPage`, `SeasonsClosuresPage` | T | Tabs → `barCenter` of the active child. |
 | pages | `OptionsPage`, `ResourcesPage`, `SchoolHolidaysPage`, `EstablishmentClosuresPage` | T | `barCenter` prop; price cells; rgba fix. |
