@@ -96,5 +96,5 @@ test('finance-dashboard-redesign rule 55 — one logement: the « Logements » t
 test('finance-dashboard-redesign rule 53 — the per-night definitions state their basis: the nights, without the tourist tax', async () => {
   renderPage();
   fireEvent.click(await screen.findByRole('button', { name: 'Définition : revenu moyen / nuit' }));
-  expect(screen.getByRole('tooltip')).toHaveTextContent('revenu des nuits de la période (chaque séjour réparti sur ses nuits, options comprises, hors taxe de séjour) ÷ nuits vendues');
+  expect(screen.getByRole('tooltip')).toHaveTextContent('revenu des nuits de la période (chaque séjour réparti sur ses nuits, au prix de chaque nuit, options comprises, hors taxe de séjour) ÷ nuits vendues');
 });
