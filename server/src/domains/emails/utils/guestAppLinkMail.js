@@ -7,6 +7,7 @@
  *     `{ sent: true, recipientEmail }` | `{ sent: false, reason: 'no-template' | 'no-email' | 'no-reservation' | 'ENGLISH_VERSION_MISSING' | <SMTP error> }`
  */
 
+const emailLookupsModel = require('../models/emailLookupsModel');
 const { sendReservationTemplateEmail } = require('../../reservations/utils/reservationEmailSender');
 const { normaliseLang } = require('./emailTemplateLanguage');
 const { dayLabel, dateLong, clockLabel } = require('./sessionMailFacts');
@@ -40,7 +41,7 @@ function sessionOccasion(date, start, end, lang = 'fr') {
 }
 
 function sendStayAppLink({ database, reservationId, appUrl, deps = {} }) {
-  const stay = database.prepare('SELECT r.startDate, r.endDate, r.emailLanguage AS reservationLanguage, c.emailLanguage AS clientLanguage FROM reservations r LEFT JOIN clients c ON c.id = r.clientId WHERE r.id = ?').get(Number(reservationId));
+  const stay = emailLookupsModel.stayLanguages(database, reservationId);
   const lang = stay ? normaliseLang(stay.clientLanguage || stay.reservationLanguage) : 'fr';
   return sendReservationTemplateEmail({
     database,

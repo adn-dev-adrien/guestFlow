@@ -13,7 +13,7 @@ const {
 } = require('./touristTaxLoopFixture');
 const finance = require('../domains/finance/models/financeModel');
 const { refreshDirectChannels } = require('../domains/calendar/utils/platformNameFormat');
-const { runModeSnapshotMigration } = require('../domains/pricing/utils/touristTaxModeSnapshot');
+const { runModeSnapshotMigration } = require('../migrations/steps/touristTaxModeSnapshot');
 
 const FLAGS = { platform: [1, 1], platform_reversed: [1, 0], owner: [0, 0] };
 let counter = 0;

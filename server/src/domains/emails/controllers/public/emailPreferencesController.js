@@ -11,6 +11,7 @@
 
 // The house speaks under its own name (specs/plugins/plugins-phase-p-productisation.md rule 17): `{name}` is
 // the company name, « GuestFlow » while none is set.
+const emailLookupsModel = require('../../models/emailLookupsModel');
 const { asText } = require('../../utils/bodyText');
 
 const COPY = {
@@ -45,14 +46,14 @@ function page(copy, inner) {
 function buildController({ preferences, database }) {
   function copyFor(lang) {
     let name = '';
-    try { name = String((database.prepare('SELECT companyName FROM app_settings LIMIT 1').get() || {}).companyName || '').trim(); } catch { name = ''; }
+    try { name = String(emailLookupsModel.companyName(database) || '').trim(); } catch { name = ''; }
     const base = COPY[lang];
     return { ...base, lang, title: base.title.replace('{name}', name || 'GuestFlow') };
   }
 
   function languageOf(clientId) {
     try {
-      const row = database.prepare('SELECT emailLanguage FROM clients WHERE id = ?').get(Number(clientId));
+      const row = emailLookupsModel.clientEmailLanguage(database, clientId);
       return row && String(row.emailLanguage).toLowerCase() === 'en' ? 'en' : 'fr';
     } catch {
       return 'fr';

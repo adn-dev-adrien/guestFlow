@@ -21,7 +21,7 @@ didn't include it: the « Ménage » page shows the property cleaning price and,
 adds a line to the **arrival complement** ([reservationsModel.commitArrivalSas](../../server/src/domains/reservations/models/reservationsModel.js#L1111)).
 
 **Bath linen** (« Linge de toilette ») is a catalogue option seeded with `autoOptionType = 'bathroom_linen'`
-([bathroomLinenSeed.js](../../server/src/domains/catalogue/utils/bathroomLinenSeed.js)); Adrien prices it **`per_person`**. When a
+([bathroomLinenSeed.js](../../server/src/domains/catalogue/models/bathroomLinenSeed.js)); Adrien prices it **`per_person`**. When a
 guest books it, the reservation pricing engine bills `persons × unitPrice`
 ([pricing.js](../../server/src/domains/pricing/utils/pricing.js#L226) `getTypeMultiplier`, `per_person → persons`), with the
 per-property price override applied ([property_option_prices](../options/per-property-option-prices.md)).

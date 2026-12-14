@@ -14,8 +14,8 @@
  */
 
 const crypto = require('crypto');
-const { hashPassword } = require('./passwordHash');
-const { SUPPORT_USER_EMAIL } = require('./supportAccess');
+const { hashPassword } = require('../../domains/settings/utils/passwordHash');
+const { SUPPORT_USER_EMAIL } = require('../../domains/settings/utils/supportAccess');
 
 function applyAccountSecuritySchema(db) {
   db.exec(`

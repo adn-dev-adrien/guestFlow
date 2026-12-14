@@ -16,6 +16,10 @@
  *   properties { [propertyId]: { nameArticle?, caution?, cleaningIncluded?, towelsProvided?, bedLinenProvided? } }
  */
 
+const emailDraftPreviewModel = require('../models/emailDraftPreviewModel');
+const draftPreviewWrites = require('../../catalogue/models/draftPreviewWritesModel');
+const clientSampleModel = require('../../clients/models/draftPreviewSampleModel');
+const reservationSampleModel = require('../../reservations/models/draftPreviewSampleModel');
 const emailTextsModel = require('../models/emailTextsModel');
 const arrivalFactsModel = require('../../reservations/models/propertyArrivalFactsModel');
 const { answeredFlag, withoutPending, FLAG_FACTS } = require('../../catalogue/utils/propertyFacts');
@@ -49,7 +53,7 @@ const frDate = (iso) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.sli
 function buildDraftPreview({ database, templatesModel, buildPreview, readSettings = () => require('../../settings/models/settingsModel').read() }) {
   const findTemplate = (body) => {
     if (body.templateId) return templatesModel.findById(Number(body.templateId)) || null;
-    if (body.stableKey) return database.prepare('SELECT * FROM email_templates WHERE stableKey = ?').get(String(body.stableKey)) || null;
+    if (body.stableKey) return emailDraftPreviewModel.templateByStableKey(database, body.stableKey) || null;
     return null;
   };
 
@@ -78,15 +82,7 @@ function buildDraftPreview({ database, templatesModel, buildPreview, readSetting
     if (propertyId) where += ' AND r.propertyId = @propertyId';
     let rows;
     try {
-      rows = database.prepare(`
-        SELECT r.id, r.startDate, c.firstName, c.lastName, p.name AS propertyName
-          FROM reservations r
-          LEFT JOIN clients c ON c.id = r.clientId
-          LEFT JOIN properties p ON p.id = r.propertyId
-         WHERE ${where}
-         ORDER BY ${order}
-         LIMIT 20
-      `).all({ today, propertyId: Number(propertyId) || 0 });
+      rows = emailDraftPreviewModel.candidateRows(database, where, order, { today, propertyId: Number(propertyId) || 0 });
     } catch {
       rows = [];
     }
@@ -97,25 +93,20 @@ function buildDraftPreview({ database, templatesModel, buildPreview, readSetting
   }
 
   function insertSample(propertyId, lang) {
-    let pid = Number(propertyId) || (database.prepare('SELECT id FROM properties ORDER BY id LIMIT 1').get() || {}).id;
-    if (!pid) pid = database.prepare("INSERT INTO properties (name) VALUES ('Le logement')").run().lastInsertRowid;
-    const clientId = database.prepare("INSERT INTO clients (firstName, lastName, email) VALUES ('Camille', 'Exemple', 'camille@example.com')")
-      .run().lastInsertRowid;
-    const price = (database.prepare('SELECT MIN(pricePerNight) AS p FROM pricing_rules WHERE propertyId = ? AND pricePerNight > 0').get(pid) || {}).p || 0;
-    const id = database.prepare(`
-      INSERT INTO reservations (propertyId, clientId, startDate, endDate, adults, children, doubleBeds, singleBeds, finalPrice, totalPrice, createdAt)
-      VALUES (?, ?, ?, ?, 2, 0, 1, 0, ?, ?, datetime('now'))
-    `).run(pid, clientId, isoDay(SAMPLE_LEAD_DAYS), isoDay(SAMPLE_LEAD_DAYS + SAMPLE_NIGHTS), price * SAMPLE_NIGHTS, price * SAMPLE_NIGHTS).lastInsertRowid;
+    let pid = Number(propertyId) || draftPreviewWrites.firstPropertyId(database);
+    if (!pid) pid = draftPreviewWrites.insertDefaultProperty(database);
+    const clientId = clientSampleModel.insertSample(database);
+    const price = draftPreviewWrites.cheapestNightlyPrice(database, pid);
+    const id = reservationSampleModel.insertSample(database, {
+      propertyId: pid, clientId, startDate: isoDay(SAMPLE_LEAD_DAYS), endDate: isoDay(SAMPLE_LEAD_DAYS + SAMPLE_NIGHTS), price: price * SAMPLE_NIGHTS,
+    });
     // Rule 30 — the sample arrives and leaves at the property's own times, as a real stay would.
-    const times = database.prepare('SELECT defaultCheckIn, defaultCheckOut FROM properties WHERE id = ?').get(pid) || {};
-    const resCols = new Set(database.prepare('PRAGMA table_info(reservations)').all().map((c) => c.name));
-    if (resCols.has('checkInTime') && times.defaultCheckIn) database.prepare('UPDATE reservations SET checkInTime = ? WHERE id = ?').run(times.defaultCheckIn, id);
-    if (resCols.has('checkOutTime') && times.defaultCheckOut) database.prepare('UPDATE reservations SET checkOutTime = ? WHERE id = ?').run(times.defaultCheckOut, id);
-    for (const table of ['clients', 'reservations']) {
-      if (database.prepare(`PRAGMA table_info(${table})`).all().some((c) => c.name === 'emailLanguage')) {
-        database.prepare(`UPDATE ${table} SET emailLanguage = ? WHERE id = ?`).run(lang, table === 'clients' ? clientId : id);
-      }
-    }
+    const times = draftPreviewWrites.defaultTimes(database, pid);
+    const resCols = reservationSampleModel.columnNames(database);
+    if (resCols.has('checkInTime') && times.defaultCheckIn) reservationSampleModel.setCheckInTime(database, id, times.defaultCheckIn);
+    if (resCols.has('checkOutTime') && times.defaultCheckOut) reservationSampleModel.setCheckOutTime(database, id, times.defaultCheckOut);
+    if (emailDraftPreviewModel.hasEmailLanguageColumn(database, 'clients')) clientSampleModel.setEmailLanguage(database, clientId, lang);
+    if (emailDraftPreviewModel.hasEmailLanguageColumn(database, 'reservations')) reservationSampleModel.setEmailLanguage(database, id, lang);
     return id;
   }
 
@@ -137,30 +128,30 @@ function buildDraftPreview({ database, templatesModel, buildPreview, readSetting
         if (value === undefined) continue;
         const error = tokenError(field, String(value), allowed);
         if (error) return error;
-        database.prepare(`UPDATE email_templates SET ${field} = ? WHERE id = ?`).run(String(value), template.id);
+        emailDraftPreviewModel.setTemplateField(database, field, value, template.id);
       }
     }
     const arrival = arrivalFactsModel.buildModel(database);
     for (const [pid, facts] of Object.entries(draft.arrival || {})) arrival.save(Number(pid), facts || {});
     for (const [pid, props] of Object.entries(draft.properties || {})) {
       if (props && NAME_ARTICLES.includes(props.nameArticle)) {
-        database.prepare('UPDATE properties SET nameArticle = ? WHERE id = ?').run(props.nameArticle, Number(pid));
+        draftPreviewWrites.setNameArticle(database, pid, props.nameArticle);
       }
       // Rule 27 — the deposit, cleaning, towels and bed linen being answered in the assistant.
       const answered = [];
       if (props && props.caution != null && String(props.caution).trim() !== '' && Number.isFinite(Number(String(props.caution).replace(',', '.')))) {
-        database.prepare('UPDATE properties SET defaultCautionAmount = ? WHERE id = ?').run(Number(String(props.caution).replace(',', '.')), Number(pid));
+        draftPreviewWrites.setDefaultCaution(database, pid, Number(String(props.caution).replace(',', '.')));
         answered.push('caution');
       }
       for (const [field, fact] of FLAG_FACTS) {
         const flag = props ? answeredFlag(props[field]) : null;
         if (flag === null) continue;
-        database.prepare(`UPDATE properties SET ${field} = ? WHERE id = ?`).run(Number(flag), Number(pid));
+        draftPreviewWrites.setFactFlag(database, field, pid, Number(flag));
         answered.push(fact);
       }
       if (answered.length) {
-        const row = database.prepare('SELECT pendingFacts FROM properties WHERE id = ?').get(Number(pid));
-        if (row) database.prepare('UPDATE properties SET pendingFacts = ? WHERE id = ?').run(withoutPending(row.pendingFacts, answered), Number(pid));
+        const row = draftPreviewWrites.pendingFactsOf(database, pid);
+        if (row) draftPreviewWrites.setPendingFacts(database, pid, withoutPending(row.pendingFacts, answered));
       }
     }
     return null;
@@ -185,13 +176,13 @@ function buildDraftPreview({ database, templatesModel, buildPreview, readSetting
       } else if (item.kind === 'mention') {
         const [id, side] = rest.split(':');
         const prefix = side === 'booked' ? 'booked' : 'offer';
-        database.prepare(`UPDATE email_mentions SET ${prefix}Fr = ?, ${prefix}En = ? WHERE id = ?`).run(fr, en, Number(id));
+        emailDraftPreviewModel.setMention(database, prefix, fr, en, id);
       } else if (item.kind === 'hook') {
-        database.prepare('UPDATE properties SET emailHook = ?, emailHookEn = ? WHERE id = ?').run(fr, en, Number(rest));
+        draftPreviewWrites.setEmailHook(database, rest, fr, en);
       } else if (item.kind === 'resource') {
-        database.prepare('UPDATE resources SET emailBookedText = ?, emailBookedTextEn = ? WHERE id = ?').run(fr, en, Number(rest));
+        draftPreviewWrites.setResourceBookedText(database, rest, fr, en);
       } else if (item.kind === 'access') {
-        database.prepare('UPDATE property_arrival_facts SET accessFr = ?, accessEn = ? WHERE propertyId = ?').run(fr, en, Number(rest));
+        emailDraftPreviewModel.setArrivalAccess(database, rest, fr, en);
       }
     }
   }
@@ -202,7 +193,7 @@ function buildDraftPreview({ database, templatesModel, buildPreview, readSetting
    * (that is how stored texts have always rendered, and Solio's emails must not move).
    */
   function englishNotice(template, propertyId) {
-    const fresh = database.prepare('SELECT * FROM email_templates WHERE id = ?').get(template.id) || template;
+    const fresh = emailDraftPreviewModel.templateById(database, template.id) || template;
     const section = sectionOf(template);
     const gaps = emailTextsModel.buildModel(database).list({ propertyId })
       .filter((item) => item.section === section && String(item.fr).trim() && !String(item.en).trim());
@@ -283,7 +274,7 @@ function buildDraftPreview({ database, templatesModel, buildPreview, readSetting
         const refusal = applyDraft(template, draft);
         if (refusal) { outcome = { error: 'INVALID_TEXT', status: 422, body: refusal }; throw new Rollback(); }
         const id = reservationId || insertSample(propertyId, lang);
-        const stayProperty = (database.prepare('SELECT propertyId FROM reservations WHERE id = ?').get(id) || {}).propertyId;
+        const stayProperty = reservationSampleModel.propertyIdOf(database, id);
         // Rule 42 — the count follows what is typed: it is read on the draft, before the tags.
         const toTranslate = emailTextsModel.countToTranslate(emailTextsModel.buildModel(database).list({ propertyId: propertyId || stayProperty }));
         const notice = lang === 'en' ? englishNotice(template, stayProperty) : null;

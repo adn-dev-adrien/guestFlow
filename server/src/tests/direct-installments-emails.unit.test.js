@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { DEFAULT_TEMPLATES, EVENT_TRIGGERED_STABLE_KEYS, PAYMENT_STABLE_KEYS, PLUGIN_OF_TEMPLATE } = require('../domains/emails/utils/defaultEmailTemplatesRegistry');
-const { ensureDefaultEmailTemplates } = require('../domains/emails/utils/defaultEmailTemplatesSeed');
+const { ensureDefaultEmailTemplates } = require('../domains/emails/models/defaultEmailTemplatesSeed');
 const { buildContext } = require('../domains/emails/utils/emailContextBuilder');
 const { requestContext } = require('../domains/payments/utils/installmentPlan');
 const { createInstallmentRequests } = require('../domains/payments/utils/installmentRequests');

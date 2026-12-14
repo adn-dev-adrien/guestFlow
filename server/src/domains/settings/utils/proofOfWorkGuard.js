@@ -10,7 +10,7 @@
 const HOUR_MS = 60 * 60 * 1000;
 
 function createProofGuard({
-  pow = require('./proofOfWork'), secret = () => require('./localEnv').getOrCreateSecret(pow.SECRET_NAME, 32), store = require('./proofOfWorkStore'), now = () => Date.now(),
+  pow = require('./proofOfWork'), secret = () => require('./localEnv').getOrCreateSecret(pow.SECRET_NAME, 32), store = require('../models/proofOfWorkStore'), now = () => Date.now(),
 } = {}) {
   function check({ body, ip }) {
     const sent = body && typeof body === 'object' ? body : {};
@@ -34,4 +34,4 @@ function createProofGuard({
 }
 
 // `store` is the one memory of the proofs (spent challenges, the request log), handed to the plugins that keep their own tables around it.
-module.exports = { createProofGuard, store: require('./proofOfWorkStore') };
+module.exports = { createProofGuard, store: require('../models/proofOfWorkStore') };

@@ -10,6 +10,7 @@
  *     un-offered or raised) absorbs the freed note money first (rule 104), so a mixed save — cash freed on one line, an unpaid line added, a booked
  *     trop-perçu elsewhere — never defaults that booked money to « Caisse interne ». Read-only.
  */
+const financeReadsModel = require('../models/financeReadsModel');
 const { toCents } = require('../../../shared/money');
 const { settledByKey, extraLineKey } = require('../../pricing/utils/pricing/storedLines');
 const { parseNotes } = require('../../reservations/utils/midStayExtras');
@@ -39,17 +40,15 @@ function growthCents(charged, facts) {
 // Loop t9 D9-1 — read as `refundedClaimedCents` reads: on a platform stay no trop-perçu opens a lowered row, so every settled cent is claimed
 // money (a note or the arrival complement) and counts whole; there the note part alone would miss the complement's cash already given back.
 function cashReturnedCents(db, row) {
-  const ready = db.prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE type = 'table' AND name IN ('refund_obligations', 'reservation_refunds')").get().n === 2;
+  const ready = financeReadsModel.refundTablesReady(db);
   if (!ready) return 0;
   const column = isDirectChannel(row.platform) ? 'o.noteCents' : 'o.amountCents';
-  return Number(db.prepare(`SELECT COALESCE(SUM(${column}), 0) AS cents FROM refund_obligations o
-    JOIN reservation_refunds r ON o.settledBy = 'refund:' || r.id
-    WHERE o.reservationId = ? AND o.origin = 'lineLowered' AND o.status = 'settled' AND r.method = 'internal'`).get(row.id).cents);
+  return financeReadsModel.cashReturned(db, column, row.id);
 }
 
 function cashNoteExcessCents(db, reservationId, { quote = null } = {}) {
   const id = Number(reservationId);
-  const row = db.prepare('SELECT * FROM reservations WHERE id = ?').get(id);
+  const row = financeReadsModel.stayRow(db, id);
   if (!row) return 0;
   const paidByKey = {};
   const cashByKey = {};

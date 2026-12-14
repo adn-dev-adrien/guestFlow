@@ -11,8 +11,8 @@ const { spawn } = require('node:child_process');
 const Database = require('better-sqlite3');
 
 const { seedProperty, seedClient, seedReservation } = require('./guestEmailSequenceFixtures');
-const { ensureDefaultEmailTemplates } = require('../domains/emails/utils/defaultEmailTemplatesSeed');
-const { applyGuestEmailSequenceSchema } = require('../domains/emails/utils/guestEmailSequenceSchema');
+const { ensureDefaultEmailTemplates } = require('../domains/emails/models/defaultEmailTemplatesSeed');
+const { applyGuestEmailSequenceSchema } = require('../migrations/steps/guestEmailSequenceSchema');
 const { buildController: buildEmails } = require('../domains/emails/controllers/emailsController');
 const emailTemplatesModel = require('../domains/emails/models/emailTemplatesModel');
 const emailLogModel = require('../domains/emails/models/emailLogModel');

@@ -7,6 +7,7 @@
  *                                        class, sent or already set (`EXTERNAL_RATE_REQUIRED`)
  *   persist(kind, id, body)            writes what the payload carries (`sellableExternally`, `vatClass`, the class's external rate); a key the save does not send keeps the stored value
  */
+const externalArticleModel = require('../models/externalArticleModel');
 const articles = require('../../pricing/utils/pricing/articles');
 const { ARTICLE_VAT_CLASSES } = require('../../pricing/utils/pricing/vat/settingsSchema');
 const settingsProvider = require('../../reservations/ports/settingsProvider');
@@ -58,10 +59,10 @@ function validate(body, { kind, stored = null } = {}) {
 function persist(kind, id, body) {
   const payload = body || {};
   const table = TABLE[kind];
-  if (sent(payload.sellableExternally)) database().prepare(`UPDATE ${table} SET sellableExternally = ? WHERE id = ?`).run(truthy(payload.sellableExternally) ? 1 : 0, Number(id));
-  if (sent(payload.vatClass)) database().prepare(`UPDATE ${table} SET vatClass = ? WHERE id = ?`).run(payload.vatClass, Number(id));
+  if (sent(payload.sellableExternally)) externalArticleModel.setSellableExternally(database(), table, id, truthy(payload.sellableExternally) ? 1 : 0);
+  if (sent(payload.vatClass)) externalArticleModel.setVatClass(database(), table, id, payload.vatClass);
   if (sent(payload.externalVatRate)) {
-    const stored = database().prepare(`SELECT vatClass FROM ${table} WHERE id = ?`).get(Number(id));
+    const stored = externalArticleModel.storedVatClass(database(), table, id);
     sales.setExternalRate(classOf(kind, payload, stored), Number(payload.externalVatRate));
   }
 }

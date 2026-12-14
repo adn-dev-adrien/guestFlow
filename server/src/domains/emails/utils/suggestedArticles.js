@@ -19,6 +19,7 @@
  *                                              no repeat (400 `ARTICLE_DUPLICATE`), the context listed by a live provider (404 `CONTEXT_UNKNOWN`); for an external kind an article the engine does not sell
  *                                              outside a stay is refused (400 `ARTICLE_NEEDS_STAY`, its reason + « Retirer pour enregistrer. », the `articleRef` in the body) — rule 36
  */
+const emailLookupsModel = require('../models/emailLookupsModel');
 const registry = require('../../../plugins/sdk/registry');
 const articles = require('../../pricing/utils/pricing/articles');
 const { toCents } = require('../../../shared/money');
@@ -135,8 +136,8 @@ function catalogue({ customerContext = 'external', q = '', all = false } = {}) {
   const families = articles.liveFamilies();
   const wanted = String(q || '').trim().toLowerCase();
   const refs = [
-    ...database.prepare('SELECT * FROM options').all().filter((row) => !row.archivedAt).map((row) => `option:${row.id}`),
-    ...database.prepare('SELECT * FROM resources').all().filter((row) => !row.archivedAt).map((row) => `resource:${row.id}`),
+    ...emailLookupsModel.allOptions(database).filter((row) => !row.archivedAt).map((row) => `option:${row.id}`),
+    ...emailLookupsModel.allResources(database).filter((row) => !row.archivedAt).map((row) => `resource:${row.id}`),
   ];
   const out = [];
   for (const articleRef of refs) {

@@ -12,6 +12,7 @@
  *   unsubscribe(clientId) → true when this call changed the state
  */
 
+const emailPreferencesWrites = require('../../clients/models/emailPreferencesWritesModel');
 const { generateToken, tokensMatch } = require('../../devis/utils/publicDevisToken');
 
 function buildModel(database) {
@@ -20,8 +21,7 @@ function buildModel(database) {
     if (!row) return '';
     if (row.emailPreferencesToken) return row.emailPreferencesToken;
     const token = generateToken();
-    database.prepare("UPDATE clients SET emailPreferencesToken = ? WHERE id = ? AND COALESCE(emailPreferencesToken, '') = ''")
-      .run(token, Number(clientId));
+    emailPreferencesWrites.setToken(database, token, clientId);
     return database.prepare('SELECT emailPreferencesToken FROM clients WHERE id = ?').get(Number(clientId)).emailPreferencesToken;
   }
 
@@ -36,9 +36,7 @@ function buildModel(database) {
   }
 
   function unsubscribe(clientId) {
-    const info = database.prepare(
-      "UPDATE clients SET marketingUnsubscribedAt = datetime('now') WHERE id = ? AND marketingUnsubscribedAt IS NULL"
-    ).run(Number(clientId));
+    const info = emailPreferencesWrites.markUnsubscribed(database, clientId);
     return info.changes > 0;
   }
 

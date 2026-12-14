@@ -14,6 +14,7 @@
  * as proposed to a stay with nothing booked, and the J-2 confirmations as if every mention were booked.
  */
 
+const emailLookupsModel = require('../models/emailLookupsModel');
 const { todayIso: localTodayIso } = require('../../../shared/localDate');
 const { isRealIsoDay, dateWindowMessage } = require('../../reservations/utils/stayDates');
 const emailMentionsModel = require('../models/emailMentionsModel');
@@ -68,7 +69,7 @@ function previewStartDate(value, today = localTodayIso()) {
 
 function buildController({ database }) {
   const model = () => emailMentionsModel.buildModel(database);
-  const optionExists = (id) => Boolean(database.prepare('SELECT 1 FROM options WHERE id = ?').get(Number(id)));
+  const optionExists = (id) => emailLookupsModel.optionExists(database, id);
 
   function list(req, res) {
     const m = model();
@@ -117,7 +118,7 @@ function buildController({ database }) {
   function preview(req, res) {
     const body = req.body || {};
     const propertyId = Number(body.propertyId);
-    const property = database.prepare('SELECT * FROM properties WHERE id = ?').get(propertyId);
+    const property = emailLookupsModel.propertyById(database, propertyId);
     if (!property) return res.status(404).json({ error: 'PROPERTY_NOT_FOUND' });
     const startDate = previewStartDate(body.startDate);
     const endDate = new Date(Date.parse(`${startDate}T00:00:00Z`) + 3 * 86400000).toISOString().slice(0, 10);

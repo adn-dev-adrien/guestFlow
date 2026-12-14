@@ -11,7 +11,7 @@ const crypto = require('crypto');
 const { spawnSync } = require('child_process');
 const Database = require('better-sqlite3');
 
-const { applyGuestEmailSequenceSchema } = require('../domains/emails/utils/guestEmailSequenceSchema');
+const { applyGuestEmailSequenceSchema } = require('../migrations/steps/guestEmailSequenceSchema');
 
 const CLI = path.join(__dirname, '..', '..', '..', 'scripts', 'simulate-guest-email-sequence.mjs');
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');

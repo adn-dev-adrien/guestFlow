@@ -17,6 +17,8 @@
  *   pruneQueue()                                  drops the queued quotes of devis that were converted or expired (rule 5)
  */
 
+const siteQuoteMailModel = require('../models/siteQuoteMailModel');
+const siteQuoteLinksModel = require('../../payments/models/siteQuoteLinksModel');
 const { isDevisExpired } = require('../../devis/utils/devisValidity');
 const { normaliseLang } = require('./emailTemplateLanguage');
 const { formatMomentLong } = require('../../../shared/dateFr');
@@ -73,11 +75,11 @@ function textCarriesLink(body, stayLinks = [], placeholders = []) {
 const database = () => require('../../../database');
 
 function loadRow(devisId) {
-  return database().prepare('SELECT * FROM reservations WHERE id = ?').get(Number(devisId)) || null;
+  return siteQuoteMailModel.devisRow(database(), devisId) || null;
 }
 
 function loadClient(row) {
-  return row && row.clientId ? database().prepare('SELECT * FROM clients WHERE id = ?').get(row.clientId) : null;
+  return row && row.clientId ? siteQuoteMailModel.clientRow(database(), row.clientId) : null;
 }
 
 // Rule 12 — the language the mail is written in is the one of the request, as the PDF it carries (the devis's `pdfLanguage`);
@@ -140,7 +142,7 @@ async function resolveInstallmentDepositLink(row, provider, pay) {
   try {
     if (!require('../../pricing/utils/quoteInstallmentDeposit').installmentDepositOf(database(), row.id)) return null;
     const link = await pay.ensureInstallmentDepositLink({ row, provider, redirectUrl: pay.returnUrlFor('/') });
-    if (!link.reused) database().prepare("UPDATE payment_links SET origin = 'site-quote-mail' WHERE id = ?").run(link.id);
+    if (!link.reused) siteQuoteLinksModel.markOrigin(database(), link.id);
     return { url: link.url, expiresAt: link.expiresAt, amountCents: link.amountCents, type: 'installment-deposit' };
   } catch (err) {
     console.warn(`[site-quote] no installment link for devis ${row.id}:`, (err && (err.message || err.error)) || err);
@@ -161,7 +163,7 @@ async function resolveLink(devisId) {
     await pay.retireOtherPublicLink(row.id, plan.linkType, provider);
     const link = await pay.ensureLink({ row, plan, provider, redirectUrl: pay.returnUrlFor('/') });
     // Rule 14d — a link this mail created is no sign that the visitor acted; one the visitor opened on the site (reused) stays theirs.
-    if (!link.reused) database().prepare("UPDATE payment_links SET origin = 'site-quote-mail' WHERE id = ?").run(link.id);
+    if (!link.reused) siteQuoteLinksModel.markOrigin(database(), link.id);
     const installmentDeposit = await resolveInstallmentDepositLink(row, provider, pay);
     return { url: link.url, expiresAt: link.expiresAt, amountCents: link.amountCents, type: plan.linkType, installmentDeposit };
   } catch (err) {
@@ -181,7 +183,7 @@ async function retireMismatchedLinks(devisId) {
     const row = loadRow(devisId);
     if (!row || row.kind !== 'devis') return [];
     const pay = require('../../payments/utils/publicDevisPaymentLink');
-    const open = require('../../../database').prepare("SELECT * FROM payment_links WHERE reservationId = ? AND status = 'open' ORDER BY id").all(row.id);
+    const open = siteQuoteLinksModel.openLinksOf(require('../../../database'), row.id);
     const offer = require('../../pricing/utils/quoteInstallmentDeposit').installmentDepositOf(database(), row.id);
     // Rule 17 — the Acompte link follows the offer: no offer left, or another amount, and it is withdrawn like a stale full link.
     const staleDeposit = open.filter((l) => l.type === 'installment-deposit' && (!offer || Number(l.amountCents) !== offer.amountCents));
@@ -299,10 +301,7 @@ const AUTO_MAILS_PER_ADDRESS_PER_DAY = 1;
 
 function sentToAddressLastDay(deps, email) {
   const address = String(email || '').trim().toLowerCase();
-  return Number(deps.database.prepare(`
-    SELECT COUNT(*) AS n FROM email_log l JOIN email_templates t ON t.id = l.templateId
-     WHERE t.stableKey = ? AND l.status = 'sent' AND l.channel = 'smtp' AND lower(trim(l.recipientEmail)) = ? AND l.sentAt >= datetime('now', '-1 day')
-  `).get(STABLE_KEY, address).n);
+  return siteQuoteMailModel.sentToAddressLastDay(deps.database, STABLE_KEY, address);
 }
 
 /**
@@ -365,16 +364,11 @@ function pruneQueue(deps = {}) {
   const template = templatesModel.findByStableKey(STABLE_KEY);
   if (!template) return 0;
   const db = database();
-  const gone = db.prepare(`
-    DELETE FROM email_manual_queue WHERE templateId = ? AND reservationId IN (
-      SELECT id FROM reservations WHERE kind = 'devis'
-         AND (convertedReservationId IS NOT NULL OR validUntil IS NULL OR date(validUntil) < date(?)
-              OR COALESCE(devisStatus, 'draft') IN ('sent', 'accepted')))
-  `).run(template.id, require('../../reservations/utils/reservationHelpers').getTodayIsoDate()).changes;
+  const gone = siteQuoteMailModel.pruneGoneDevis(db, template.id, require('../../reservations/utils/reservationHelpers').getTodayIsoDate());
   // Rule 5 — a queued quote whose dates can no longer be booked leaves the queue too.
   const { payRefusal } = require('../../payments/utils/publicDevisPaymentLink');
-  const remove = db.prepare('DELETE FROM email_manual_queue WHERE templateId = ? AND reservationId = ?');
-  const queued = db.prepare("SELECT r.* FROM email_manual_queue q JOIN reservations r ON r.id = q.reservationId WHERE q.templateId = ? AND r.kind = 'devis'").all(template.id);
+  const remove = siteQuoteMailModel.removeFromQueueStatement(db);
+  const queued = siteQuoteMailModel.queuedDevis(db, template.id);
   return gone + queued.filter((row) => payRefusal(row) && remove.run(template.id, row.id).changes).length;
 }
 

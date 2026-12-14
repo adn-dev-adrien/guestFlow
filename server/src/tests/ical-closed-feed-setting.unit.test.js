@@ -12,7 +12,8 @@ const db = require('../database');
 const { globalFetch } = require('./icalFetchFixture');
 const model = require('../domains/calendar/models/propertyIcalModel').buildModel(require('../database'), { fetchImpl: globalFetch });
 const platformsModel = require('../domains/calendar/models/platformsModel');
-const { runClosedFeedMigration, defaultMarksStaysClosed } = require('../domains/calendar/utils/icalClosedFeed');
+const { defaultMarksStaysClosed } = require('../domains/calendar/utils/icalClosedFeed');
+const { runClosedFeedMigration } = require('../domains/calendar/models/icalClosedFeedMigration');
 
 function ics(events) {
   const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0'];

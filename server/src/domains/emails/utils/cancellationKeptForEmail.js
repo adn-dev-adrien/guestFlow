@@ -9,6 +9,7 @@
  *   - anything else (a devis, a platform booking the cancel refuses): 0.
  */
 
+const emailLookupsModel = require('../models/emailLookupsModel');
 const { cancellationPreview } = require('../../reservations/utils/cancelReservation');
 const { givenBackSinceCancelOf } = require('../../pricing/utils/pricing/refunds/cancellation');
 const { isDirectChannel } = require('../../calendar/utils/platformNameFormat');
@@ -20,19 +21,14 @@ const { roundMoneyOrZero: round2 } = require('../../../shared/money');
 function storedKeptOf(database, reservationId) {
   let column = null;
   try {
-    column = database.prepare('SELECT cancellationKeptCents AS kept FROM reservations WHERE id = ?').get(Number(reservationId));
+    column = emailLookupsModel.storedKeptColumn(database, reservationId);
   } catch { column = null; }
   if (column && column.kept != null) {
     // Whether the figure holds the caisse-interne acompte (rule 61): a cancel entry written before it names none.
-    const withCash = Boolean(database.prepare(`SELECT 1 FROM reservation_history WHERE reservationId = ? AND eventType = 'cancel'
-      AND changedFields LIKE '%"keptFromGuest"%' LIMIT 1`).get(Number(reservationId)));
+    const withCash = emailLookupsModel.hasKeptFromGuestEntry(database, reservationId);
     return { kept: Math.max(0, round2(Number(column.kept) / 100)), withCash };
   }
-  const entry = database.prepare(`
-    SELECT changedFields FROM reservation_history
-     WHERE reservationId = ? AND eventType = 'cancel'
-     ORDER BY id DESC LIMIT 1
-  `).get(Number(reservationId));
+  const entry = emailLookupsModel.lastCancelEntry(database, reservationId);
   if (!entry) return { kept: 0, withCash: false };
   let changes = [];
   try { changes = JSON.parse(entry.changedFields || '[]'); } catch { return { kept: 0, withCash: false }; }

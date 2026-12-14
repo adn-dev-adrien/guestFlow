@@ -11,6 +11,7 @@
  * Any other stay (booked before 4.2.0, a devis, a cancelled stay, a database without the flag) answers null, and the page keeps
  * today's figure. Memoised per instance: create one per page read.
  */
+const financeReadsModel = require('../models/financeReadsModel');
 const { htOfLines } = require('../../pricing/utils/pricing/vat');
 const { readsSaleLines, hasFlagColumn } = require('../../catalogue/utils/saleLinesReaders');
 
@@ -20,7 +21,7 @@ function create(database, { detailOf = null } = {}) {
   const stayOf = (id) => {
     if (!stays.has(id)) {
       let view = null;
-      const row = database.prepare('SELECT * FROM reservations WHERE id = ?').get(Number(id));
+      const row = financeReadsModel.stayRow(database, id);
       if (row && row.kind === 'reservation' && readsSaleLines(row)) {
         let detail = null;
         try { detail = (detailOf || require('../../pricing/utils/extraSale').saleDetailOf)(row.id); } catch { detail = null; }

@@ -4,6 +4,7 @@
 // of the finance dashboard (isPlatformStay), the iCal placeholder client (isPlaceholderClient) — and only
 // decides which stays of the exercise it lists.
 
+const financeWrites = require('../../reservations/models/financeWritesModel');
 const db = require('../../../database');
 const financeModel = require('./financeModel');
 const fiscalYearUtil = require('../utils/fiscalYear');
@@ -104,7 +105,7 @@ function createDataChecksModel(database, finance) {
     const id = Number(reservationId);
     const stay = Number.isInteger(id) && database.prepare("SELECT id FROM reservations WHERE id = ? AND kind = 'reservation'").get(id);
     if (!stay) return { ok: false, status: 404, error: 'Réservation non trouvée' };
-    database.prepare('UPDATE reservations SET touristTaxMissingAcknowledgedAt = ? WHERE id = ?').run(accepted ? new Date().toISOString() : null, id);
+    financeWrites.setTouristTaxMissingAcknowledgedAt(database, accepted ? new Date().toISOString() : null, id);
     return { ok: true, data: { accepted: Boolean(accepted) } };
   }
 

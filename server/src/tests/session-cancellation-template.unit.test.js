@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
 const registry = require('../domains/emails/utils/defaultEmailTemplatesRegistry');
-const { ensureDefaultEmailTemplates } = require('../domains/emails/utils/defaultEmailTemplatesSeed');
+const { ensureDefaultEmailTemplates } = require('../domains/emails/models/defaultEmailTemplatesSeed');
 const tokens = require('../domains/emails/utils/templateTokens');
 const { sampleFacts } = require('../domains/emails/utils/outsideMailSamples');
 const { OUTSIDE_STAY_TEMPLATE_KEYS, AUTOMATIC_KEYS, renderOutsideMail } = require('../domains/emails/utils/outsideMailTemplates');

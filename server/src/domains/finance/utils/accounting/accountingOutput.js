@@ -26,7 +26,7 @@ const { isResourceKey } = require('../../../pricing/utils/pricing/lineKeys');
 const { readsSaleLines } = require('../../../catalogue/utils/saleLinesReaders');
 const { cutReceipt, cutRefund } = require('./receiptLineCut');
 const { localIsoDate } = require('../../../../shared/localDate');
-const bankCreditDays = require('./bankCreditDays');
+const bankCreditDays = require('../../models/bankCreditDays');
 const {
   computeBucketTtcsFromContribs, computeTaxTtcForKind, soldeCaptureMatches, legacyGrossUp, parseComplementPaidSplit,
   parsePaidSplit, bucketFromTtc, netOfTtc, nz, round2, CONTRIB_RESIDUE_TOLERANCE_TTC,

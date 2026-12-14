@@ -47,6 +47,8 @@ const { removeOrphanIcalPlaceholders, removeOrphanIcalImportClients } = require(
 const establishmentClosuresModel = require('./establishmentClosuresModel');
 const { hasLineId } = require('../../reservations/utils/lineRowTarget');
 const { markReadsSaleLines } = require('../../catalogue/utils/saleLinesReaders');
+const icalSyncWrites = require('../../reservations/models/icalSyncWritesModel');
+const icalClientsModel = require('../../clients/models/icalClientsModel');
 
 // specs/platforms/ical-import-hardening.md rule 4 — a platform that accepts the connection and never answers
 // used to hold the sync for Node's 5-minute default, and every source queued behind it.
@@ -117,8 +119,8 @@ function createPropertyIcalModel(database, { fetchTimeoutMs = FETCH_TIMEOUT_MS, 
   // Rule 17 of specs/resources/outside-booking-client-record.md — the placeholder client's creation leaves its line in the history, origin « Calendrier iCal ».
   const ICAL_SOURCE = { type: 'label', label: 'Calendrier iCal' };
   const insertIcalClient = (lastName, firstName) => {
-    const id = Number(database.prepare("INSERT INTO clients (lastName, firstName, notes) VALUES (?, ?, '')").run(lastName, firstName).lastInsertRowid);
-    clientHistory.record(database, id, null, database.prepare('SELECT * FROM clients WHERE id = ?').get(id), 'create', ICAL_SOURCE);
+    const id = icalClientsModel.insertPlaceholder(database, lastName, firstName);
+    clientHistory.record(database, id, null, icalClientsModel.byId(database, id), 'create', ICAL_SOURCE);
     return id;
   };
   function getOrCreateIcalClient(guestName, platformLabel) {
@@ -138,8 +140,7 @@ function createPropertyIcalModel(database, { fetchTimeoutMs = FETCH_TIMEOUT_MS, 
   }
 
   function addReservationHistoryEntry(reservationId, eventType, changes) {
-    database.prepare('INSERT INTO reservation_history (reservationId, eventType, changedFields) VALUES (?, ?, ?)')
-      .run(reservationId, eventType, JSON.stringify(changes || []));
+    icalSyncWrites.addHistory(database, reservationId, eventType, changes);
   }
 
   function resolveSourceInput(body, existing = null) {
@@ -483,10 +484,7 @@ function createPropertyIcalModel(database, { fetchTimeoutMs = FETCH_TIMEOUT_MS, 
         // Rule 5 — self-healing backfill: any matched reservation with an empty
         // icalOriginalSummary (imported before the column existed) gets it filled from the feed,
         // so the legacy content fallback works for it on the next incident.
-        const backfillOriginalSummary = database.prepare(`
-          UPDATE reservations SET icalOriginalSummary = ?
-          WHERE id = ? AND ifnull(icalOriginalSummary, '') = ''
-        `);
+        const backfillOriginalSummary = icalSyncWrites.backfillOriginalSummary(database);
         const listSourceReservationsByDates = database.prepare(`
           SELECT id, sourceType, icalSyncLocked, sourceIcalEventUid, notes, icalOriginalSummary
           FROM reservations
@@ -496,22 +494,8 @@ function createPropertyIcalModel(database, { fetchTimeoutMs = FETCH_TIMEOUT_MS, 
             AND endDate = ?
           ORDER BY id DESC
         `);
-        const markReservationUid = database.prepare(`
-          UPDATE reservations
-          SET sourceIcalEventUid = ?, updatedAt = datetime('now')
-          WHERE id = ? AND ifnull(sourceIcalEventUid, '') != ?
-        `);
-        const insertReservation = database.prepare(`
-          INSERT INTO reservations (
-            propertyId, clientId, startDate, endDate, adults, children, teens, babies,
-            singleBeds, doubleBeds, babyBeds, checkInTime, checkOutTime,
-            platform, totalPrice, discountPercent, finalPrice,
-            depositAmount, depositDueDate, depositPaid,
-            balanceAmount, balanceDueDate, balancePaid,
-            sourceType, sourcePlatformKey, sourceIcalSourceId, sourceIcalEventUid, icalSyncLocked,
-            notes, cautionAmount, icalOriginalSummary
-          ) VALUES (?, ?, ?, ?, ?, 0, 0, 0, NULL, NULL, NULL, ?, ?, ?, 0, 0, 0, 0, NULL, 0, 0, ?, 0, 'ical', ?, ?, ?, 0, ?, ?, ?)
-        `);
+        const markReservationUid = icalSyncWrites.markReservationUid(database);
+        const insertReservation = icalSyncWrites.insertImported(database);
         // specs/platforms/platform-payout-due-date.md §3.1 rule 9 — the platform's payout deadline, known the
         // moment the booking lands: `endDate + payoutDueDays`. Written even though the imported row
         // carries `balanceAmount = 0` (the amount arrives later, when the operator enters the
@@ -572,19 +556,13 @@ function createPropertyIcalModel(database, { fetchTimeoutMs = FETCH_TIMEOUT_MS, 
             JOIN options o ON o.id = d.optionId
             WHERE d.propertyId = ?
           `);
-          const insertReservationOption = database.prepare(`
-            INSERT INTO reservation_options (reservationId, optionId, quantity, unitPrice, billedUnits, priceType, totalPrice, offered${hasFollowsColumn ? ', countFollowsParty' : ''})
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?${hasFollowsColumn ? ', ?' : ''})
-          `);
+          const insertReservationOption = icalSyncWrites.insertOption(database, hasFollowsColumn);
           // Rule 85: each stored line is repriced on its own row, never the article's rows together.
           const optionRowsHaveLineId = hasLineId(database, 'reservation_options');
           // `quantity` and the bathrobe flag ride along: a stored bathrobe row that does not follow the party is re-priced at its own count, never at a typed 1.
           const listReservationOptionRows = database.prepare(`SELECT ${optionRowsHaveLineId ? 'ro.lineId, ' : ''}ro.optionId, ro.offered, ro.quantity${hasFollowsColumn ? ', ro.countFollowsParty' : ''}${hasBathrobe ? ', o.countsAsBathrobe' : ''}
             FROM reservation_options ro JOIN options o ON o.id = ro.optionId WHERE ro.reservationId = ?`);
-          const updateReservationOptionAmount = database.prepare(`
-            UPDATE reservation_options SET quantity = ?, unitPrice = ?, billedUnits = ?, totalPrice = ?
-            WHERE ${optionRowsHaveLineId ? 'lineId = ?' : 'reservationId = ? AND optionId = ?'}
-          `);
+          const updateReservationOptionAmount = icalSyncWrites.updateOptionAmount(database, optionRowsHaveLineId);
           const isInternalLinen = (d) => hasDisplayToClient
             && Number(d.displayToClient) === 0
             && linenCols.some((c) => Number(d[c]) === 1);
@@ -655,12 +633,7 @@ function createPropertyIcalModel(database, { fetchTimeoutMs = FETCH_TIMEOUT_MS, 
             }
           };
         } catch { /* minimal test schema without these tables — skip defaults / reprice */ }
-        const updateReservation = database.prepare(`
-          UPDATE reservations
-          SET startDate = ?, endDate = ?, adults = ?, checkInTime = ?, checkOutTime = ?, platform = ?, sourceIcalEventUid = ?,
-              balanceDueDate = ?, updatedAt = datetime('now')
-          WHERE id = ?
-        `);
+        const updateReservation = icalSyncWrites.updateImported(database);
 
         // specs/platforms/lodgify-decommission.md §3 rules 1-4 — a channel's native feed takes over the stays
         // that another source (the Lodgify relay) imported for it. Guarded: a minimal test schema
@@ -675,11 +648,7 @@ function createPropertyIcalModel(database, { fetchTimeoutMs = FETCH_TIMEOUT_MS, 
                 AND ifnull(sourceIcalSourceId, -1) != ?
                 AND lower(trim(platform)) = lower(trim(?))
             `),
-            moveSource: database.prepare(`
-              UPDATE reservations
-              SET sourceIcalSourceId = ?, sourcePlatformKey = ?, sourceIcalEventUid = ?, updatedAt = datetime('now')
-              WHERE id = ?
-            `),
+            moveSource: icalSyncWrites.moveSource(database),
             listOtherMappings: database.prepare('SELECT sourceId, eventUid FROM ical_import_events WHERE reservationId = ? AND sourceId != ?'),
             supersede: database.prepare(`
               INSERT OR REPLACE INTO ical_superseded_events (sourceId, eventUid, reservationId, supersededBySourceId)
@@ -728,8 +697,8 @@ function createPropertyIcalModel(database, { fetchTimeoutMs = FETCH_TIMEOUT_MS, 
               WHERE propertyId = ? AND kind = 'reservation' AND ifnull(sourceIcalSourceId, -1) != ?
             `).all(source.propertyId, source.id).map((r) => ({ id: r.id, ...effectiveRange(r) }));
             otherStays.push(...heldStays({ propertyId: source.propertyId, ...EVER }).map((r) => ({ id: r.id, ...effectiveRange(r) })));
-            markConflict = database.prepare('UPDATE reservations SET bookingConflictAt = ? WHERE id = ?');
-            clearConflict = database.prepare('UPDATE reservations SET bookingConflictAt = NULL WHERE id = ?');
+            markConflict = icalSyncWrites.markConflict(database);
+            clearConflict = icalSyncWrites.clearConflict(database);
             isFlagged = database.prepare("SELECT 1 FROM reservations WHERE id = ? AND ifnull(bookingConflictAt, '') != ''");
           }
         } catch { otherStays = null; }

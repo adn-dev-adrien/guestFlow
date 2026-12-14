@@ -8,6 +8,7 @@
  * `lineLowered` row never closes here (409 `OBLIGATION_REFUND_ONLY`, rule 120): a refund on the trop-perçu settles it.
  * Admin-only through the standard role guard, like the refunds.
  */
+const linkBasketModel = require('../../payments/models/linkBasketModel');
 const obligationsModel = require('../models/refundObligationsModel');
 const reservationsModel = require('../../reservations/models/reservationsModel');
 const database = require('../../../database');
@@ -45,13 +46,13 @@ function closeObligation(req, res) {
 
 // The link's basket keeps its legacy flag in step with the register: once closed, it claims nothing.
 function clearBasketFlag(linkId) {
-  const link = database.prepare('SELECT basketJson FROM payment_links WHERE id = ?').get(Number(linkId));
+  const link = linkBasketModel.basketOf(database, linkId);
   if (!link || !link.basketJson) return;
   let basket;
   try { basket = JSON.parse(link.basketJson); } catch { return; }
   if (!basket || basket.refundOwed !== true) return;
   const { refundOwed, refundCents, ...rest } = basket; // eslint-disable-line no-unused-vars
-  database.prepare('UPDATE payment_links SET basketJson = ? WHERE id = ?').run(JSON.stringify(rest), Number(linkId));
+  linkBasketModel.setBasket(database, linkId, JSON.stringify(rest));
 }
 
 module.exports = { closeObligation };

@@ -12,6 +12,7 @@
  * Exports a `buildController({ database, translator })` factory; the route binds production.
  */
 
+const emailLookupsModel = require('../models/emailLookupsModel');
 const { todayIso: localTodayIso } = require('../../../shared/localDate');
 const emailTextsModel = require('../models/emailTextsModel');
 const emailTextsCsv = require('../utils/emailTextsCsv');
@@ -28,11 +29,11 @@ function buildController({ database, translator = textTranslator }) {
   const model = () => emailTextsModel.buildModel(database);
 
   function list(req, res) {
-    const properties = database.prepare(`SELECT id, name FROM properties ${PROPERTY_ORDER_SQL}`).all();
+    const properties = emailLookupsModel.propertyNamesOrdered(database, PROPERTY_ORDER_SQL);
     const requested = Number(req.query && req.query.propertyId);
     const propertyId = (properties.find((p) => p.id === requested) || properties[0] || {}).id || null;
     const items = model().list({ propertyId });
-    const templates = database.prepare('SELECT id, stableKey, name FROM email_templates WHERE stableKey IS NOT NULL').all();
+    const templates = emailLookupsModel.keyedTemplateNames(database);
     const sections = SECTIONS.map((s) => ({
       id: s.id,
       title: s.title,

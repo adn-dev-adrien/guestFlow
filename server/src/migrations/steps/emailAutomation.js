@@ -137,7 +137,7 @@ function runEmailAutomation(db) {
     if (!etCols.includes('anchor'))    db.exec("ALTER TABLE email_templates ADD COLUMN anchor TEXT NOT NULL DEFAULT 'start'");
   }
 
-  const { ensureDefaultEmailTemplates } = require('../../domains/emails/utils/defaultEmailTemplatesSeed');
+  const { ensureDefaultEmailTemplates } = require('../../domains/emails/models/defaultEmailTemplatesSeed');
   ensureDefaultEmailTemplates(db);
   db.ensureDefaultEmailTemplates = ensureDefaultEmailTemplates;
 

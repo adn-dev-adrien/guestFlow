@@ -11,6 +11,8 @@
  * call the pricing engine.
  */
 
+const financeWrites = require('../../reservations/models/financeWritesModel');
+const linkRetire = require('../../payments/models/linkRetireModel');
 const vatRegimeModel = require('./vatRegimeModel');
 const rules = require('../utils/vatRegime');
 const { isTouristTaxFrozen, isTouristTaxFrozenAsidePlan } = require('../../pricing/utils/touristTaxFreeze');
@@ -145,9 +147,8 @@ function planReprice(db, row, quoteBefore) {
 function writePlan(db, plan) {
   const columns = Object.keys(plan.after);
   if (!columns.length) return;
-  db.prepare(`UPDATE reservations SET ${columns.map((c) => `${c} = ?`).join(', ')}, updatedAt = datetime('now') WHERE id = ?`)
-    .run(...columns.map((c) => plan.after[c]), plan.id);
-  db.prepare('INSERT INTO reservation_history (reservationId, eventType, changedFields) VALUES (?, ?, ?)').run(plan.id, 'update', JSON.stringify(
+  financeWrites.writeColumns(db, columns, columns.map((c) => plan.after[c]), plan.id);
+  financeWrites.addHistory(db, plan.id, 'update', JSON.stringify(
     columns.map((c) => ({ field: c, label: c === 'touristTaxTotal' ? 'Taxe de séjour' : (c === 'balanceAmount' ? 'Solde' : 'Complément'), from: plan.before[c], to: plan.after[c] })),
   ));
 }
@@ -175,7 +176,7 @@ function linksOutOfDate(db, plans) {
 
 /** Rule 32 — retires those links (inside the transaction); the provider is told after the commit. */
 function retireLinks(db, links) {
-  const retire = db.prepare("UPDATE payment_links SET status = 'cancelled', remoteCancelPendingAt = ?, cancelReason = 'amount-changed' WHERE id = ? AND status = 'open'");
+  const retire = linkRetire.retireStatement(db);
   const at = new Date().toISOString();
   return links.filter((link) => retire.run(link.providerLinkId ? at : null, link.id).changes > 0)
     .map((link) => ({ ...link, status: 'cancelled', remoteCancelPendingAt: link.providerLinkId ? at : null, cancelReason: 'amount-changed' }));
@@ -255,7 +256,7 @@ function previewSwitch(db, input, { today = todayIso() } = {}) {
   try {
     const periodId = Number(db.prepare(`INSERT INTO vat_periods (regime, rate, legalMention, basis, effectiveFrom)
       VALUES (@regime, @rate, @legalMention, @basis, @effectiveFrom)`).run(candidate).lastInsertRowid);
-    if (changed.length) db.prepare(`UPDATE reservations SET vatPeriodId = ? WHERE id IN (${placeholders(changed.map((r) => r.id))})`).run(periodId, ...changed.map((r) => r.id));
+    if (changed.length) financeWrites.setVatPeriodOfIds(db, placeholders(changed.map((r) => r.id)), periodId, changed.map((r) => r.id));
     plans = movable.map((row) => planReprice(db, row, before.get(row.id)));
     for (const plan of plans) {
       if (plan.reason === 'plan') { planStays += 1; continue; }
@@ -334,11 +335,11 @@ function applySwitch(db, input, { userId = null, fingerprint, acknowledged = fal
       .run({ ...candidate, createdBy: userId, movedFrom: JSON.stringify(Object.fromEntries(previousOf)) }).lastInsertRowid);
     const period = { id: periodId, ...candidate };
 
-    if (preview.ids.length) db.prepare(`UPDATE reservations SET vatPeriodId = ? WHERE id IN (${placeholders(preview.ids)})`).run(periodId, ...preview.ids);
+    if (preview.ids.length) financeWrites.setVatPeriodOfIds(db, placeholders(preview.ids), periodId, preview.ids);
 
     const dated = candidate.basis === rules.BASES.ALL ? today : candidate.effectiveFrom;
     const label = candidate.basis === rules.BASES.ALL ? 'correction' : 'changement';
-    const insertHistory = db.prepare('INSERT INTO reservation_history (reservationId, eventType, changedFields) VALUES (?, ?, ?)');
+    const insertHistory = financeWrites.insertHistoryStatement(db);
     for (const id of preview.changedIds) {
       const before = periods.find((p) => p.id === previousOf.get(id));
       insertHistory.run(id, 'update', JSON.stringify([{
@@ -449,8 +450,8 @@ function deletePeriod(db, id, { today = todayIso() } = {}) {
     // back to by the same targeted write, with the same refusals (frozen, paid, plan: reported, not written).
     const bornRows = repriceable(db, rows.filter((r) => movedFrom[r.id] == null));
     const bornBefore = quotesBefore(db, bornRows);
-    const put = db.prepare('UPDATE reservations SET vatPeriodId = ? WHERE id = ?');
-    const insertHistory = db.prepare('INSERT INTO reservation_history (reservationId, eventType, changedFields) VALUES (?, ?, ?)');
+    const put = financeWrites.putVatPeriodStatement(db);
+    const insertHistory = financeWrites.insertHistoryStatement(db);
     for (const row of rows) {
       const before = movedFrom[row.id] != null && remaining.some((p) => p.id === Number(movedFrom[row.id]))
         ? remaining.find((p) => p.id === Number(movedFrom[row.id]))
@@ -470,7 +471,7 @@ function deletePeriod(db, id, { today = todayIso() } = {}) {
       }
     }
     const previous = remaining[remaining.length - 1];
-    db.prepare("UPDATE reservations SET vatPeriodId = ? WHERE vatPeriodId = ? AND kind = 'devis'").run(previous.id, target.id);
+    financeWrites.moveDevisVatPeriod(db, previous.id, target.id);
     db.prepare('DELETE FROM vat_periods WHERE id = ?').run(target.id);
     // Rule 26 — exactly the stays the switch re-priced get their figures back (what they hold now, less what the
     // switch added); a stay it skipped is not touched.

@@ -147,8 +147,8 @@ regular catalogue options, editable afterwards like any other.
     price × operator-entered quantity), `displayToClient = 1`, linked to **both** properties,
     `category` = `Boissons` or `Restauration`.
 22. They are **structural boot-time seeds**, with the exact semantics of the linen and breakfast
-    seeds ([bedLinenSeed.js](../../server/src/domains/catalogue/utils/bedLinenSeed.js),
-    [breakfastSeed.js](../../server/src/domains/catalogue/utils/breakfastSeed.js)): idempotent, non-destructive, re-run on
+    seeds ([bedLinenSeed.js](../../server/src/domains/catalogue/models/bedLinenSeed.js),
+    [breakfastSeed.js](../../server/src/domains/catalogue/models/breakfastSeed.js)): idempotent, non-destructive, re-run on
     every server start, re-creating any row that has gone missing.
 23. Identity is carried by a new `options.seedKey` column, **not** by the title — so renaming,
     re-pricing, or rewriting the description of a seeded article sticks across restarts instead of

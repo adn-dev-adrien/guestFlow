@@ -13,6 +13,7 @@
  * injected so the whole behaviour is testable on an in-memory database.
  */
 
+const financeReadsModel = require('../models/financeReadsModel');
 const { isDirectChannel } = require('../../calendar/utils/platformNameFormat');
 const { computePlatformCommission, taxPaidOf } = require('../utils/platformCommission');
 const {
@@ -35,7 +36,7 @@ const fail = (status, code, message, field = null) => ({ status, body: { error: 
 
 
 function buildController({ database, penaltiesModel, reservationsModel, todayOf, emit = () => {} }) {
-  const stay = (id) => database.prepare('SELECT * FROM reservations WHERE id = ?').get(Number(id));
+  const stay = (id) => financeReadsModel.stayRow(database, id);
 
   /** Rule 23 — only a stay settled by a platform, and not a cancelled one. */
   function scopeRefusal(row) {

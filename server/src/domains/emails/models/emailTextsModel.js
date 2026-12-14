@@ -22,6 +22,7 @@
  *      apply(changes, { autoTranslated }), confirm(key) }
  */
 
+const emailTextsWrites = require('../../catalogue/models/emailTextsWritesModel');
 const { CATALOGUE, entryOf, MENTION_OFFER, MENTION_BOOKED, RESOURCE_BOOKED } = require('../../reservations/utils/stayTextCatalogue');
 const { DEFAULT_TEMPLATES, pluginsOfTemplate } = require('../utils/defaultEmailTemplatesRegistry');
 const {
@@ -379,13 +380,13 @@ function buildModel(database) {
       return;
     }
     if (kind === 'hook') {
-      if (fr !== undefined) database.prepare('UPDATE properties SET emailHook = ? WHERE id = ?').run(fr, Number(rest));
-      if (en !== undefined) database.prepare('UPDATE properties SET emailHookEn = ? WHERE id = ?').run(en, Number(rest));
+      if (fr !== undefined) emailTextsWrites.setPropertyHookFr(database, rest, fr);
+      if (en !== undefined) emailTextsWrites.setPropertyHookEn(database, rest, en);
       return;
     }
     if (kind === 'resource') {
-      if (fr !== undefined) database.prepare('UPDATE resources SET emailBookedText = ? WHERE id = ?').run(fr, Number(rest));
-      if (en !== undefined) database.prepare('UPDATE resources SET emailBookedTextEn = ? WHERE id = ?').run(en, Number(rest));
+      if (fr !== undefined) emailTextsWrites.setResourceBookedTextFr(database, rest, fr);
+      if (en !== undefined) emailTextsWrites.setResourceBookedTextEn(database, rest, en);
       return;
     }
     if (kind === 'access') {

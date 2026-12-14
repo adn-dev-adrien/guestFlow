@@ -1,6 +1,6 @@
 // Finance model — all finance DB access + shaping. Returns ready-to-render payloads so the client
 // renders only. Payment figures come from the shared computePaymentStatus authority.
-
+const financeWrites = require('../../reservations/models/financeWritesModel');
 const { addDays } = require('../../../shared/dateDays');
 const { todayIso: localTodayIso } = require('../../../shared/localDate');
 const {
@@ -1555,13 +1555,13 @@ function createFinanceModel(database) {
           return { ok: false, status: 409, error: 'Aucun complément de taxe à déclarer.' };
         }
         if (declared && !stored.touristTaxAddedGuestsDeclaredAt && !isTouristTaxDeclarable(database, stored)) return notDeclarable;
-        database.prepare(`UPDATE reservations SET touristTaxAddedGuestsDeclaredAt = ${declared ? "COALESCE(touristTaxAddedGuestsDeclaredAt, datetime('now'))" : 'NULL'}, updatedAt = datetime('now') WHERE id = ?`).run(id);
+        financeWrites.setAddedGuestsDeclared(database, declared, id);
         // Rule 26 — what this tick told of the change since the stay's own tick: a later change is the rest.
         const snap = declaredRowOf(stored);
         if (snap && !(Number(stored.touristTaxAddedGuestsAmount || 0) > 0)) {
           const diff = changeDiff();
           const told = declared ? (diff >= 0 ? { told: Math.max(Number(snap.told || 0), diff) } : { toldFall: Math.min(Number(snap.toldFall || 0), diff) }) : { told: 0, toldFall: 0 };
-          database.prepare('UPDATE reservations SET touristTaxDeclaredRow = ? WHERE id = ?').run(JSON.stringify({ ...snap, ...told }), id);
+          financeWrites.setDeclaredRow(database, JSON.stringify({ ...snap, ...told }), id);
         }
         const row = database.prepare('SELECT touristTaxAddedGuestsDeclaredAt AS at FROM reservations WHERE id = ?').get(id);
         return { ok: true, data: { declaredAt: row.at || null } };
@@ -1569,7 +1569,7 @@ function createFinanceModel(database) {
       if (declared) {
         if (!stored.touristTaxDeclaredAt && !isTouristTaxDeclarable(database, stored)) return notDeclarable;
         // Rules 20, 25 — what this tick told the commune, once: a tick repeated from a stale tab changes nothing.
-        database.prepare("UPDATE reservations SET touristTaxDeclaredAt = COALESCE(touristTaxDeclaredAt, datetime('now')), updatedAt = datetime('now') WHERE id = ?").run(id);
+        financeWrites.stampDeclaredAt(database, id);
         if (hasDeclaredRowColumn && !stored.touristTaxDeclaredAt) {
           // Rule 26 — the row this tick tells the commune, kept: the stay's tax may move afterwards, the declared part never does.
           const main = model.getTouristTaxRows({ start: '0000-01-01', endExclusive: '9999-12-31', onlyReservationId: id }).find((r) => !r.addedGuestsRow);
@@ -1577,7 +1577,7 @@ function createFinanceModel(database) {
             const { adults, children, nightsCount, adultNights, taxRate, taxAmount, accommodationAmount, includedServicesDeduction,
               nightPricePerOccupantHt, refundedTaxNights, refundedTaxAmount } = main;
             const gross = round2(Number(quoteStoredReservation(database, stored).touristTaxTotal || 0));
-            database.prepare('UPDATE reservations SET touristTaxDeclaredRow = ? WHERE id = ?').run(JSON.stringify({
+            financeWrites.setDeclaredRow(database, JSON.stringify({
               gross, told: 0,
               row: { adults, children, nightsCount, adultNights, taxRate, taxAmount, accommodationAmount, includedServicesDeduction, nightPricePerOccupantHt, refundedTaxNights, refundedTaxAmount },
             }), id);
@@ -1585,13 +1585,13 @@ function createFinanceModel(database) {
         }
         if (hasAddedGuestsTax && !stored.touristTaxDeclaredAt) {
           const heldAddition = Number(stored.complementPaid || 0) ? round2(Number(stored.touristTaxAddedGuestsAmount || 0)) : 0;
-          database.prepare('UPDATE reservations SET touristTaxDeclaredWithAddedAmount = ? WHERE id = ?').run(heldAddition, id);
+          financeWrites.setDeclaredWithAddedAmount(database, heldAddition, id);
         }
       } else {
-        database.prepare("UPDATE reservations SET touristTaxDeclaredAt = NULL, updatedAt = datetime('now') WHERE id = ?").run(id);
-        if (hasDeclaredRowColumn) database.prepare('UPDATE reservations SET touristTaxDeclaredRow = NULL, touristTaxAddedGuestsDeclaredAt = NULL WHERE id = ?').run(id);
+        financeWrites.clearDeclaredAt(database, id);
+        if (hasDeclaredRowColumn) financeWrites.clearDeclaredRow(database, id);
         if (hasAddedGuestsTax) {
-          database.prepare('UPDATE reservations SET touristTaxDeclaredWithAddedAmount = NULL, touristTaxAddedGuestsDeclaredAt = NULL WHERE id = ?').run(id);
+          financeWrites.clearDeclaredWithAddedAmount(database, id);
         }
       }
       const declaredAt = database.prepare('SELECT touristTaxDeclaredAt FROM reservations WHERE id = ?').get(id).touristTaxDeclaredAt || null;

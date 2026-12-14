@@ -9,6 +9,7 @@
  * Admin-only through the role guard.
  */
 
+const emailLookupsModel = require('../models/emailLookupsModel');
 const emailTextsModel = require('../models/emailTextsModel');
 const { templateAllowed, sectionOfStableKey, sectionOf, namesUsedBy, namesUsedOutside } = require('../utils/templateTokens');
 const { unknownToken, structureError } = require('../utils/emailTemplateRenderer');
@@ -27,26 +28,16 @@ function buildController({ database, settingsModel }) {
   function upcoming() {
     const today = isoDay(0);
     const horizon = isoDay(HORIZON_DAYS);
-    const rows = database.prepare(`
-      SELECT propertyId, MIN(startDate) AS first
-        FROM reservations
-       WHERE cancelledAt IS NULL AND COALESCE(kind, 'reservation') = 'reservation' AND endDate >= ?
-       GROUP BY propertyId
-    `).all(today);
+    const rows = emailLookupsModel.upcomingStayRows(database, today);
     return Object.fromEntries(rows.map((r) => [r.propertyId, { any: true, soon: String(r.first).slice(0, 10) <= horizon }]));
   }
 
   /** Is a stay starting within 14 days written to in English? Its English gaps are then urgent. */
   function englishStaySoon() {
-    const lang = (table) => database.prepare(`PRAGMA table_info(${table})`).all().some((c) => c.name === 'emailLanguage');
+    const lang = (table) => emailLookupsModel.hasEmailLanguageColumn(database, table);
     if (!lang('reservations')) return false;
     const clientLang = lang('clients') ? "NULLIF(c.emailLanguage, '')," : '';
-    return Boolean(database.prepare(`
-      SELECT 1 FROM reservations r LEFT JOIN clients c ON c.id = r.clientId
-       WHERE r.cancelledAt IS NULL AND COALESCE(r.kind, 'reservation') = 'reservation'
-         AND r.startDate >= ? AND r.startDate <= ? AND COALESCE(${clientLang} r.emailLanguage, 'fr') = 'en'
-       LIMIT 1
-    `).get(isoDay(0), isoDay(HORIZON_DAYS)));
+    return emailLookupsModel.hasEnglishStayBetween(database, clientLang, isoDay(0), isoDay(HORIZON_DAYS));
   }
 
   /**
@@ -57,7 +48,7 @@ function buildController({ database, settingsModel }) {
     const settings = settingsModel.read();
     const stays = upcoming();
     const anySoon = Object.values(stays).some((s) => s.soon);
-    const templates = database.prepare('SELECT * FROM email_templates WHERE enabled = 1').all();
+    const templates = emailLookupsModel.enabledTemplates(database);
     const used = namesUsedBy(templates);
     const uses = (...names) => names.some((n) => used.has(n));
     const phoneNeeded = templates.some((t) => ['subject', 'body', 'subjectEn', 'bodyEn']
@@ -76,8 +67,8 @@ function buildController({ database, settingsModel }) {
       push({ id: 'company.sender', check: 'company', label: 'Nom d’expéditeur', target: { path: '/settings/emails' }, soon: anySoon });
     }
 
-    const properties = database.prepare(`SELECT * FROM properties ${PROPERTY_ORDER_SQL}`).all();
-    const facts = new Map(database.prepare('SELECT propertyId, address, accessFr, accessCodeEncrypted, wifiName FROM property_arrival_facts').all()
+    const properties = emailLookupsModel.propertiesOrdered(database, PROPERTY_ORDER_SQL);
+    const facts = new Map(emailLookupsModel.arrivalFacts(database)
       .map((f) => [f.propertyId, f]));
     // The company's address stands in for a property's (rule 3, 2026-10-17).
     const addressUsed = uses('addressParagraph', 'hasAddressParagraph', 'propertyAddress');
@@ -147,7 +138,7 @@ function buildController({ database, settingsModel }) {
     }
 
     // A stored template naming a variable that does not exist, or holding a broken one (rule 26).
-    for (const t of database.prepare('SELECT * FROM email_templates').all()) {
+    for (const t of emailLookupsModel.allTemplates(database)) {
       const allowed = templateAllowed(t.stableKey);
       const fields = ['subject', 'body', 'subjectEn', 'bodyEn'];
       const broken = fields.some((f) => structureError(t[f]));
@@ -176,7 +167,7 @@ function buildController({ database, settingsModel }) {
   // A published CGV version and the public site's address make the link (specs/reservations/terms-acceptance-record.md rule 27).
   function cgvUrlKnown(settings) {
     let version = null;
-    try { version = (database.prepare("SELECT MAX(version) AS v FROM terms_versions WHERE activity = 'lodging'").get() || {}).v; } catch { version = null; }
+    try { version = emailLookupsModel.latestLodgingTermsVersion(database); } catch { version = null; }
     return Boolean(buildCgvUrl(settings, version));
   }
 

@@ -15,11 +15,12 @@
  * Pure-ish + injectable (db / settingsModel / email factory / logger) for unit tests.
  */
 
+const notificationReads = require('../models/notificationReadsModel');
 const realDb = require('../../../database');
 const realSettingsModel = require('../../settings/models/settingsModel');
 const { createEmailService } = require('./emailService');
 const realPushService = require('./pushService');
-const { buildNotificationDigest } = require('./notificationDigest');
+const { buildNotificationDigest } = require('../models/notificationDigest');
 const { platformDisplay } = require('../../calendar/utils/platformDisplay');
 const { parisDateTimeLabel } = require('../../../shared/parisDateTime');
 const { DEACTIVATION_ALERT_AFTER_HOURS } = require('../../finance/constants/paymentLinks');
@@ -118,27 +119,10 @@ function buildNotificationService({
   }
 
   function loadDevis(devisId) {
-    const row = db.prepare(`
-      SELECT r.*, c.firstName, c.lastName, c.email AS clientEmail, c.phone AS clientPhone,
-             p.name AS propertyName
-        FROM reservations r
-        LEFT JOIN clients c    ON c.id = r.clientId
-        LEFT JOIN properties p ON p.id = r.propertyId
-       WHERE r.id = ? AND r.kind = 'devis'
-    `).get(Number(devisId));
+    const row = notificationReads.devisRow(db, devisId);
     if (!row) return null;
-    row.options = db.prepare(`
-      SELECT o.title, o.showsPlanningCard, ro.quantity, ro.totalPrice, ro.offered
-        FROM reservation_options ro
-        LEFT JOIN options o ON o.id = ro.optionId
-       WHERE ro.reservationId = ?
-    `).all(Number(devisId));
-    row.resources = db.prepare(`
-      SELECT r.name, rr.quantity, rr.totalPrice, rr.offered
-        FROM reservation_resources rr
-        LEFT JOIN resources r ON r.id = rr.resourceId
-       WHERE rr.reservationId = ?
-    `).all(Number(devisId));
+    row.options = notificationReads.devisOptions(db, devisId);
+    row.resources = notificationReads.devisResources(db, devisId);
     return row;
   }
 
@@ -191,14 +175,7 @@ function buildNotificationService({
   }
 
   function loadReservation(reservationId) {
-    return db.prepare(`
-      SELECT r.*, c.firstName, c.lastName, p.name AS propertyName, s.name AS sourceName
-        FROM reservations r
-        LEFT JOIN clients c       ON c.id = r.clientId
-        LEFT JOIN properties p    ON p.id = r.propertyId
-        LEFT JOIN ical_sources s  ON s.id = r.sourceIcalSourceId
-       WHERE r.id = ?
-    `).get(Number(reservationId));
+    return notificationReads.reservationRow(db, reservationId);
   }
 
   function buildReservationEmail(resa, publicUrl) {

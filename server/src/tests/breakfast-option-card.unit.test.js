@@ -4,7 +4,7 @@ const Database = require('better-sqlite3');
 
 const { buildModel } = require('../domains/catalogue/models/breakfastModel');
 const optionCardsModel = require('../domains/catalogue/models/planningOptionCardsModel');
-const { ensureDefaultBreakfastOption } = require('../domains/catalogue/utils/breakfastSeed');
+const { ensureDefaultBreakfastOption } = require('../domains/catalogue/models/breakfastSeed');
 
 // specs/options/breakfast-option-planning-card.md — the breakfast option gains the per-day occurrence
 // selection: its dedicated card is driven by the CHECKED cardOccurrences (not the auto morning

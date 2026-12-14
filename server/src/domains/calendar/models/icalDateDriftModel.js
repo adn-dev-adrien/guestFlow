@@ -34,6 +34,7 @@ const { stayDatesRefusal, stayItemDatesRefusal } = require('../../reservations/u
 const { platformDisplay } = require('../utils/platformDisplay');
 const { getTodayIsoDate } = require('../../reservations/utils/reservationHelpers');
 const { dayReached } = require('../../pricing/utils/pricing/stayClock');
+const icalSyncWrites = require('../../reservations/models/icalSyncWritesModel');
 
 const APPLIED_OUTCOMES = "('approved', 'auto_approved')";
 
@@ -213,11 +214,7 @@ function buildModel(database) {
   }
   // Narrow date override — see spec §3 rules 6+7. Touches ONLY the date fields and
   // metadata; the price, capacity, bed, options/resources/payment fields are untouched.
-  const narrowDateUpdate = database.prepare(`
-    UPDATE reservations
-       SET startDate = ?, endDate = ?, updatedAt = datetime('now')
-     WHERE id = ?
-  `);
+  const narrowDateUpdate = icalSyncWrites.narrowDateUpdate(database);
   // `amountsUpdatedAt` stays NULL (« Montants à mettre à jour » is open) unless the stay has no platform amounts to update.
   const ackApplied = database.prepare(`
     UPDATE ical_date_drift_alerts
@@ -229,10 +226,7 @@ function buildModel(database) {
        SET acknowledgedAt = datetime('now'), outcome = 'rejected'
      WHERE id = ? AND acknowledgedAt IS NULL
   `);
-  const insertHistoryStmt = database.prepare(`
-    INSERT INTO reservation_history (reservationId, eventType, changedFields)
-    VALUES (?, 'update', ?)
-  `);
+  const insertHistoryStmt = icalSyncWrites.insertUpdateHistory(database);
 
   function buildDateHistoryPayload(prevStart, prevEnd, newStart, newEnd, origin) {
     const changes = [];
@@ -256,11 +250,11 @@ function buildModel(database) {
     if (datesRefusal) return datesRefusal;
     narrowDateUpdate.run(drift.newStartDate, drift.newEndDate, drift.reservationId);
     const deadline = payoutDeadlineFor(reservation, drift.newEndDate);
-    if (deadline) database.prepare('UPDATE reservations SET balanceDueDate = ? WHERE id = ?').run(deadline, drift.reservationId);
+    if (deadline) icalSyncWrites.setBalanceDueDate(database, deadline, drift.reservationId);
     const conflict = overlapsTakenNights(reservation, drift.newStartDate, drift.newEndDate);
     if (has('bookingConflictAt')) {
-      if (conflict) database.prepare('UPDATE reservations SET bookingConflictAt = ? WHERE id = ? AND bookingConflictAt IS NULL').run(new Date().toISOString(), drift.reservationId);
-      else if (reservation.bookingConflictAt) database.prepare('UPDATE reservations SET bookingConflictAt = NULL WHERE id = ?').run(drift.reservationId);
+      if (conflict) icalSyncWrites.flagBookingConflict(database, new Date().toISOString(), drift.reservationId);
+      else if (reservation.bookingConflictAt) icalSyncWrites.clearBookingConflict(database, drift.reservationId);
     }
     // specs/payments/payment-link-lifecycle.md rule 32 — the platform stay moved onto nights: unpaid requests there lose their links.
     require('../../reservations/utils/datesTaken').withdrawForStay(database, drift.reservationId);

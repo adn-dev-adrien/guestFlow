@@ -22,8 +22,8 @@ The laundry ("blanchisserie") workflow tracks **six** linen types — bed sheets
 - Demand is driven by two **auto-seeded linen options**: "Linge de lit" (`autoOptionType =
   'bed_linen'`, `countsAsBedLinen = 1`) and "Linge de toilette" (`autoOptionType =
   'bathroom_linen'`, `countsAsBathroomLinen = 1`), seeded by
-  [bedLinenSeed.js](../../server/src/domains/catalogue/utils/bedLinenSeed.js) /
-  [bathroomLinenSeed.js](../../server/src/domains/catalogue/utils/bathroomLinenSeed.js).
+  [bedLinenSeed.js](../../server/src/domains/catalogue/models/bedLinenSeed.js) /
+  [bathroomLinenSeed.js](../../server/src/domains/catalogue/models/bathroomLinenSeed.js).
 - A linen option is **active** on a reservation when it is either selected explicitly
   (`reservation_options`) **or** set as a property default (`property_option_defaults`, fallback).
 - Each linen option supports — generically, for every option — a per-property **price**
@@ -128,7 +128,7 @@ added on the Blanchisserie page.
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
 | `server/src/database.js` | `server/src/database.js` | T | Idempotent migrations: `options.countsAsBathMat` (INT def 0); `app_settings.towelStockBathMat` (INT def 0); new table `property_option_bath_mats (propertyId, optionId, quantity, PK(propertyId, optionId))`; call the new bath-mat seed at boot (next to `ensureDefaultBathroomLinenOption`). |
-| `server/src/domains/catalogue/utils/` | `server/src/domains/catalogue/utils/bathMatSeed.js` | C | `ensureDefaultBathMatOption(db)` — strict mirror of `server/src/domains/catalogue/utils/bathroomLinenSeed.js`: seed/promote "Tapis de bain" with `autoOptionType='bath_mat'`, `countsAsBathMat=1`, EN title "Bath mat". |
+| `server/src/domains/catalogue/utils/` | `server/src/domains/catalogue/models/bathMatSeed.js` | C | `ensureDefaultBathMatOption(db)` — strict mirror of `server/src/domains/catalogue/models/bathroomLinenSeed.js`: seed/promote "Tapis de bain" with `autoOptionType='bath_mat'`, `countsAsBathMat=1`, EN title "Bath mat". |
 | `server/src/domains/catalogue/models/` | `server/src/domains/catalogue/models/optionsModel.js` | T | Round-trip `countsAsBathMat`; read/write the per-property quantity map (`propertyBathMats`) through the option payload, mirroring the existing `propertyPrices` handling against `property_option_bath_mats`. |
 | `server/src/domains/settings/models/` | `server/src/domains/settings/models/settingsModel.js` | T | Add `towelStockBathMat` to the persisted columns + defaults. |
 | `server/src/domains/settings/utils/` | `server/src/domains/settings/utils/settingsResponse.js` | T | Surface `linenStock.towelBathMat`. |
@@ -143,7 +143,7 @@ added on the Blanchisserie page.
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
 | `server/src/database.js` | `server/src/database.js` | T | Migration `options.displayToClient` (INT, def 1); bath mat seed sets 0. |
-| `server/src/domains/catalogue/utils/` | `server/src/domains/catalogue/utils/bathMatSeed.js` | T | Insert the seed with `displayToClient = 0`. |
+| `server/src/domains/catalogue/utils/` | `server/src/domains/catalogue/models/bathMatSeed.js` | T | Insert the seed with `displayToClient = 0`. |
 | `server/src/domains/catalogue/utils/` | `server/src/domains/catalogue/utils/optionVisibility.js` | C | Tiny shared `isClientVisibleOption(o)` helper, reused by every filter site. |
 | `server/src/domains/catalogue/models/` | `server/src/domains/catalogue/models/optionsModel.js` | T | Round-trip `displayToClient`; expose it in list/get. |
 | `server/src/domains/calendar/models/` | `server/src/domains/calendar/models/propertyIcalModel.js` | T | When materialising property defaults onto an iCal reservation, skip internal **linen** options only (non-linen internal options still materialise → keep their planning card). |

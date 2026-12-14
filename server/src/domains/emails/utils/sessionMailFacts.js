@@ -14,6 +14,7 @@
  * Towels are told by the catalogue's data — an option counting towels per person (`towel*PerPerson` > 0) — never by a search on a word.
  */
 
+const emailLookupsModel = require('../models/emailLookupsModel');
 const { oneLineAddress } = require('../../catalogue/utils/oneLineAddress');
 
 const FR_DAY = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
@@ -107,7 +108,7 @@ function sessionMailFacts({
 }) {
   const language = lang === 'en' ? 'en' : 'fr';
   const resolver = names || (language === 'en' ? require('./translationResolver').forLang('en') : null);
-  const rowOf = (id) => (db && id ? db.prepare('SELECT id, title, countsAsBathroomLinen, towelLargePerPerson, towelMediumPerPerson, towelSmallPerPerson FROM options WHERE id = ?').get(id) || null : null);
+  const rowOf = (id) => (db && id ? emailLookupsModel.optionLinenRow(db, id) || null : null);
   const count = Number(people) > 0 ? Number(people) : 0;
   const said = (qty, label) => {
     const n = Number(qty) > 0 ? Number(qty) : 0;

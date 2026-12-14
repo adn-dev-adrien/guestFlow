@@ -5,6 +5,7 @@
  * an option of the shared catalogue).
  */
 
+const pricingReads = require('../models/pricingReadsModel');
 const eventBus = require('../../../plugins/sdk/eventBus');
 const database = require('../../../database');
 
@@ -24,7 +25,7 @@ function emitPricingChanged(propertyId, source) {
 
 /** The price-bearing columns of a property as stored now, or null when it does not exist. */
 function priceBearingRow(propertyId, db = database) {
-  return db.prepare(`SELECT ${PRICE_BEARING_COLUMNS.join(', ')} FROM properties WHERE id = ?`).get(Number(propertyId)) || null;
+  return pricingReads.priceBearingRow(db, PRICE_BEARING_COLUMNS, propertyId) || null;
 }
 
 function priceBearingChanged(before, after) {

@@ -284,7 +284,7 @@ test('rule 38 — the journal words the step as « Validation en deux étapes »
 
 test('rules 43-44, 54-55 (§5) — the new columns are added to an existing table, twice over, without touching its rows', () => {
   const Database = require('better-sqlite3');
-  const { applyAccountSecuritySchema } = require('../domains/settings/utils/accountSecuritySchema');
+  const { applyAccountSecuritySchema } = require('../migrations/steps/accountSecuritySchema');
   const db = new Database(':memory:');
   db.exec(`
     CREATE TABLE users (id INTEGER PRIMARY KEY AUTOINCREMENT, email TEXT NOT NULL, passwordHash TEXT NOT NULL,

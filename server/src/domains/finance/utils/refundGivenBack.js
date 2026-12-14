@@ -11,6 +11,7 @@
  * outside `utils/pricing/` (pricing-components rule 2: no unit reads a model or the database); the pure keying is REFUNDS' `register`.
  */
 
+const financeReadsModel = require('../models/financeReadsModel');
 const { billedLineKey, isRequalification, refundedByKey } = require('../../pricing/utils/pricing/refunds/register');
 const { ARTICLE_FIELD, keyLines } = require('../../pricing/utils/pricing/lineKeys');
 
@@ -20,12 +21,12 @@ function keysOfRef(database, reservationId, refPrefix) {
   const keys = new Set();
   // Every line of the table is read, the stay's own and other orders' included: which line of an article is the first decides every key.
   for (const [table, field] of Object.entries(ARTICLE_FIELD)) {
-    const rows = database.prepare(`SELECT lineId, ${field}, orderRef FROM ${table} WHERE reservationId = ?`).all(id);
+    const rows = financeReadsModel.articleLineRows(database, table, field, id);
     for (const { row, key } of keyLines(table, rows)) {
       if (key && typeof row.orderRef === 'string' && row.orderRef.startsWith(refPrefix)) keys.add(key);
     }
   }
-  database.prepare("SELECT description, 1 AS isCustom FROM reservation_custom_options WHERE reservationId = ? AND orderRef LIKE 'order:%' AND orderRef LIKE ?").all(id, like)
+  financeReadsModel.customLineRows(database, id, like)
     .map(billedLineKey).filter(Boolean).forEach((key) => keys.add(key));
   return keys;
 }

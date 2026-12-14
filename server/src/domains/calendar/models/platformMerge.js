@@ -13,6 +13,8 @@
  *
  * Returns a small counters object for logging.
  */
+const platformRelabelModel = require('../../reservations/models/platformRelabelModel');
+
 
 function slugOf(value) {
   return String(value || '')
@@ -32,10 +34,10 @@ function mergePlatformDuplicates(db, { slugs, targetName }) {
   const changed = { reservations: 0, sources: 0, sourcesDeleted: 0, platforms: 0 };
 
   // 1. reservations.platform → canonical.
-  const resPlatforms = db.prepare("SELECT DISTINCT platform FROM reservations WHERE platform IS NOT NULL AND platform != ''").all();
+  const resPlatforms = platformRelabelModel.distinctPlatforms(db);
   for (const { platform } of resPlatforms) {
     if (matches(platform) && platform !== targetName) {
-      changed.reservations += db.prepare('UPDATE reservations SET platform = ? WHERE platform = ?').run(targetName, platform).changes;
+      changed.reservations += platformRelabelModel.renamePlatform(db, targetName, platform);
     }
   }
 
@@ -59,7 +61,7 @@ function mergePlatformDuplicates(db, { slugs, targetName }) {
     });
     const survivor = rows[0];
     for (const victim of rows.slice(1)) {
-      db.prepare('UPDATE reservations SET sourceIcalSourceId = ? WHERE sourceIcalSourceId = ?').run(survivor.id, victim.id);
+      platformRelabelModel.repointSource(db, survivor.id, victim.id);
       // specs/platforms/lodgify-decommission.md §3 rule 14 — the export owners follow, or the victim's tombstones
       // would hide the survivor's own re-booked stays.
       for (const table of exportOwnerTables) {
@@ -82,7 +84,7 @@ function mergePlatformDuplicates(db, { slugs, targetName }) {
   // « GitesDeFrance » it never asked for (specs/plugins/plugins-phase-p-productisation.md rule 32).
   const variants = db.prepare('SELECT * FROM platforms').all().filter((p) => matches(p.name) && p.name !== targetName);
   const inUse = variants.length > 0
-    || Boolean(db.prepare('SELECT 1 FROM reservations WHERE platform = ? LIMIT 1').get(targetName))
+    || platformRelabelModel.hasPlatform(db, targetName)
     || Boolean(db.prepare('SELECT 1 FROM ical_sources WHERE platformKey = ? LIMIT 1').get(targetSlug));
   if (!inUse) return changed;
   db.prepare('INSERT OR IGNORE INTO platforms (name) VALUES (?)').run(targetName);
