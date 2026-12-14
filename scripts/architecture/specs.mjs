@@ -158,7 +158,10 @@ export function globToRegExp(glob) {
     for (let i = 0; i < g.length; i += 1) {
       const c = g[i];
       if (c === '*') {
-        if (g[i + 1] === '*') { re += '.*'; i += 1; if (g[i + 1] === '/') i += 1; } else re += '[^/]*';
+        if (g[i + 1] === '*') {
+          i += 1;
+          if (g[i + 1] === '/') { re += '(?:.*\\/)?'; i += 1; } else re += '.*';
+        } else re += '[^/]*';
       } else if (c === '?') re += '[^/]';
       else re += c.replace(/[.+^$()|[\]\\{}]/g, '\\$&');
     }

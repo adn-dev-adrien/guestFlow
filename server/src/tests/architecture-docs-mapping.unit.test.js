@@ -71,3 +71,12 @@ test('rule 7 — the check does not compare the committed HTML with the code (a 
   const src = fs.readFileSync(path.join(ROOT, 'scripts/architecture/check.mjs'), 'utf8');
   assert.ok(!/index\.html/.test(src.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '')), 'check.mjs never reads docs/architecture/index.html');
 });
+
+test('rule 2 — a/**/b.js matches b.js at any depth under a, never a sibling file whose name merely ends with b.js', async () => {
+  const { globToRegExp } = await load('scripts/architecture/specs.mjs');
+  const re = globToRegExp('a/**/b.js');
+  assert.ok(re.test('a/b.js'));
+  assert.ok(re.test('a/x/y/b.js'));
+  assert.ok(!re.test('a/xb.js'));
+  assert.ok(!re.test('a/x/yb.js'));
+});

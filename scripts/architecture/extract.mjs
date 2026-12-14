@@ -26,7 +26,7 @@ export function isAnalysed(file) {
 export function listAnalysedFiles(root) {
   const r = spawnSync('git', ['ls-files', '-z'], { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
   if (r.status !== 0) throw new Error(`git ls-files failed: ${(r.stderr || '').trim()}`);
-  return r.stdout.split('\0').filter(Boolean).filter(isAnalysed).sort();
+  return r.stdout.split('\0').filter(Boolean).filter(isAnalysed).filter((f) => fs.existsSync(path.join(root, f))).sort();
 }
 
 /** Every tracked file (used to resolve the paths specs cite). */
@@ -417,7 +417,12 @@ export function resolveImport(fromFile, spec, fileSet) {
  * @param {string} root
  * @param {string[]} files
  */
-export function analyseRepo(root, files) {
+export function analyseRepo(root, allFiles) {
+  const files = allFiles.filter((f) => {
+    if (fs.existsSync(path.join(root, f))) return true;
+    console.warn(`! ${f} is tracked by git but missing on disk (deleted, not yet committed): skipped.`);
+    return false;
+  });
   const sources = new Map();
   const read = (f) => { if (!sources.has(f)) sources.set(f, fs.readFileSync(path.join(root, f), 'utf8')); return sources.get(f); };
 

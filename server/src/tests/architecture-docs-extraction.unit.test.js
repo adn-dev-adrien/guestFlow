@@ -106,3 +106,28 @@ test('rule 1 — a regular-expression literal holding // is not a comment (the r
   assert.deepEqual(a.exports, ['f', 'g']);
   assert.ok(a.functions.includes('f'));
 });
+
+test('rule 1 — a file deleted on disk but still tracked is skipped with a warning, not a crash', async () => {
+  const fs = require('node:fs');
+  const os = require('node:os');
+  const { spawnSync } = require('node:child_process');
+  const { analyseRepo, listAnalysedFiles } = await load('scripts/architecture/extract.mjs');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'archdocs-enoent-'));
+  try {
+    fs.mkdirSync(path.join(dir, 'server/src'), { recursive: true });
+    fs.writeFileSync(path.join(dir, 'server/src/a.js'), 'module.exports = { a };\nfunction a() {}\n');
+    fs.writeFileSync(path.join(dir, 'server/src/gone.js'), 'module.exports = { g };\n');
+    spawnSync('git', ['init', '-q'], { cwd: dir });
+    spawnSync('git', ['add', '.'], { cwd: dir });
+    fs.rmSync(path.join(dir, 'server/src/gone.js'));
+    assert.deepEqual(listAnalysedFiles(dir), ['server/src/a.js']);
+    const warn = console.warn;
+    const seen = [];
+    console.warn = (m) => seen.push(m);
+    try {
+      const a = analyseRepo(dir, ['server/src/a.js', 'server/src/gone.js']);
+      assert.deepEqual(Object.keys(a.files), ['server/src/a.js']);
+    } finally { console.warn = warn; }
+    assert.ok(seen.some((m) => /server\/src\/gone\.js/.test(m)));
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
