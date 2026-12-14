@@ -18,18 +18,32 @@ const DOMAINS = [
   financeApi, emailsApi, devisApi, calendarApi, dashboardApi, pluginsApi,
 ];
 
+// What a plugin assigned onto `api` (`api.x = fn`), as it could on the plain object the SDK used to hand out: read before the services,
+// never written into them.
+const overrides = new Map();
+
 // Read through the services on every access: a plugin sees the method a service holds now, whatever replaced it since.
 export const api = new Proxy({}, {
   get: (_target, name) => {
+    if (overrides.has(name)) return overrides.get(name);
     for (const domain of DOMAINS) {
       const method = domain[name];
       if (method !== undefined) return method;
     }
     return undefined;
   },
-  has: (_target, name) => DOMAINS.some((domain) => name in domain),
-  ownKeys: () => [...new Set(DOMAINS.flatMap((domain) => Reflect.ownKeys(domain)))],
+  set: (_target, name, value) => {
+    overrides.set(name, value);
+    return true;
+  },
+  deleteProperty: (_target, name) => {
+    overrides.delete(name);
+    return true;
+  },
+  has: (_target, name) => overrides.has(name) || DOMAINS.some((domain) => name in domain),
+  ownKeys: () => [...new Set([...overrides.keys(), ...DOMAINS.flatMap((domain) => Reflect.ownKeys(domain))])],
   getOwnPropertyDescriptor: (_target, name) => {
+    if (overrides.has(name)) return { enumerable: true, configurable: true, writable: true, value: overrides.get(name) };
     const domain = DOMAINS.find((d) => Object.prototype.hasOwnProperty.call(d, name));
     return domain ? { enumerable: true, configurable: true, writable: true, value: domain[name] } : undefined;
   },
