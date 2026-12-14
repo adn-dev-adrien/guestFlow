@@ -49,7 +49,7 @@ export const PAYLOAD = {
   channels: [DIRECT, AIRBNB],
   months: [
     {
-      month: '2026-10', label: 'Octobre 2026', short: 'oct.', previousLabel: 'octobre 2025', comparable: true, asOf: false, over: true, // date-literal-ok: a fixture payload
+      month: '2026-10', label: 'Octobre 2026', short: 'oct.', previousLabel: 'octobre 2025', comparable: true, over: true, // date-literal-ok: a fixture payload
       cells: {
         direct: cell(10, 1000, 62.5, 70, before(8, 800, 60, 65, 0)),
         'platform:airbnb': cell(6, 430, 37.5, 30, before(4, 400, 40, 35, 40), 70),
@@ -57,12 +57,12 @@ export const PAYLOAD = {
       total: total(16, 1430, { nights: 12, net: 1200 }),
     },
     {
-      month: '2026-11', label: 'Novembre 2026', short: 'nov.', previousLabel: 'novembre 2025', comparable: false, asOf: false, over: true, // date-literal-ok: a fixture payload
+      month: '2026-11', label: 'Novembre 2026', short: 'nov.', previousLabel: 'novembre 2025', comparable: false, over: true, // date-literal-ok: a fixture payload
       cells: { direct: cell(5, 500, 100, 100), 'platform:airbnb': cell(0, 0, 0, 0) },
       total: total(5, 500, null),
     },
     {
-      month: '2026-12', label: 'Décembre 2026', short: 'déc.', previousLabel: 'décembre 2025', comparable: true, asOf: true, over: false, // date-literal-ok: a fixture payload
+      month: '2026-12', label: 'Décembre 2026', short: 'déc.', previousLabel: 'décembre 2025', comparable: true, over: false, // date-literal-ok: a fixture payload
       cells: {
         direct: cell(2, 200, 100, 100, before(1, 100, 100, 100)),
         'platform:airbnb': cell(0, 0, 0, 0, before(0, 0, null, null)),
@@ -75,7 +75,7 @@ export const PAYLOAD = {
     series: [DIRECT, AIRBNB],
     exercises: [
       {
-        key: 2027, label: '2026-2027', current: true, ahead: true, previousLabel: '2025-2026', total: { nights: 289, net: 37174 }, change: { nights: 25.1, net: 26, asOf: true }, changeNote: 'pas de mois comparable',
+        key: 2027, label: '2026-2027', current: true, ahead: true, previousLabel: '2025-2026', total: { nights: 289, net: 37174 }, change: { nights: 25.1, net: 26 }, changeNote: 'pas de mois comparable',
         rows: {
           nights: [row(DIRECT, 1, 104, 13812, 37, 6), row(AIRBNB, 2, 90, 9000, 63, -6)],
           net: [row(AIRBNB, 1, 90, 9000, 40, -2), row(DIRECT, 2, 104, 13812, 60, 2)],

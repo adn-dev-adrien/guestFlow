@@ -50,11 +50,13 @@ test('rule 15 — « Nuits · Montant » switches the ranking, the chart and the
   expect(screen.getByTestId('platform-monthly-chart')).toHaveAttribute('aria-label', expect.stringContaining('Montant net par mois'));
 });
 
-test('rule 16 — one group per exercise, newest first, the current one flagged and compared at the same date, shares and points as sent', async () => {
+test('rule 16 — one group per exercise, newest first, the current one flagged and compared on last year, shares and points as sent', async () => {
   renderAt();
   const now = await screen.findByTestId('ranking-group-2027');
   expect(text(now)).toContain('Exercice 2026-2027 · en cours');
-  expect(text(now)).toContain('vs 2025-26 à la même date');
+  // specs/accounting/finance-last-year-whole-exercise.md rule 1 — last year is read final: no « à la même date ».
+  expect(text(now)).toContain('vs 2025-26');
+  expect(text(now)).not.toContain('à la même date');
   const direct = within(now).getByTestId('ranking-row-2027-direct');
   expect(text(direct)).toContain('37 %');
   expect(text(direct)).toContain('+6 pt');
@@ -138,10 +140,11 @@ test('rule 19 — a cell opens its detail under the table, one at a time, marked
   expect(screen.queryByTestId('cell-detail')).toBeNull();
 });
 
-test('rule 19 — a month not over reads « à la même date », a month without twin says there is nothing to compare', async () => {
+test('rule 19 — a month not over reads last year final, a month without twin says there is nothing to compare', async () => {
   renderAt();
   fireEvent.click(await screen.findByTestId('cell-2026-12-direct'));
-  expect(text(screen.getByTestId('cell-detail'))).toContain('Face à décembre 2025, à la même date');
+  expect(text(screen.getByTestId('cell-detail'))).toContain('Face à décembre 2025');
+  expect(text(screen.getByTestId('cell-detail'))).not.toContain('à la même date');
   fireEvent.click(screen.getByTestId('cell-2026-11-direct'));
   expect(text(screen.getByTestId('cell-detail'))).toContain('Pas de novembre 2025 à comparer.');
 });

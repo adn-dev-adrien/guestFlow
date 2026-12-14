@@ -91,6 +91,7 @@ add up — before the CSV goes to the accountant.
    range every pill is null and the notice says why (no history, or « Comparaison avec l'an dernier à partir
    du … »); a partial range keeps its pills and the notice « Comparaison sur N mois sur M : … ». For the same window
    the dashboard and the synthesis say the same sentence (reading of 2026-11-05, integration of lots 2 and 3).
+   > 2026-12-14: amended by specs/accounting/finance-last-year-whole-exercise.md rule 10 — the synthesis keeps its own months-over clamp and « as it stood » reading (`lastYearRange(..., asItStood: true)`) while the dashboard reads last year final: on an ongoing window the two may differ.
 10. **Collected.** The money collected is the net movement of the client accounts of the window's collections:
     sales (acompte, solde, installment, arrival complement, end-of-stay complement, mid-stay note), compensations,
     tips, minus the rebates granted at the door and the platform penalties. A platform payout counts its net (the

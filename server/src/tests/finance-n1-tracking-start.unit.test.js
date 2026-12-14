@@ -31,7 +31,7 @@ test('rule 33 — a comparable range without the snapshot keeps only the months 
   assert.equal(yoy.clampToMonthsOver(yoy.comparableRange({ from: '2026-10-01', to: '2026-10-31' }, '2025-01'), '2026-10-18'), null);
 });
 
-test('rule 33 — dashboard: N-1 is the final figure of a month over, null for a month not over, never 0 €', () => {
+test('rule 33 — dashboard: N-1 is the final figure, over or not, never 0 €', () => {
   const { db, dashboard } = freshDb();
   // Last year, same month as today: 900 € — and a month already over this year (January).
   insert(db, { startDate: `${ym(Y - 1, MONTH)}-05`, endDate: `${ym(Y - 1, MONTH)}-08`, balanceAmount: 900, createdAt: RECENT });
@@ -41,7 +41,8 @@ test('rule 33 — dashboard: N-1 is the final figure of a month over, null for a
 
   const d = dashboard.getDashboard({ fiscalYear: Y }).data;
   const current = d.revenueMonths.find((m) => m.month === ym(Y, MONTH));
-  assert.equal(current.previous, null, 'the month is not over: last year as it stood a year ago is unknown');
+  // specs/accounting/finance-last-year-whole-exercise.md rule 1 — a month not over reads last year's final figure.
+  assert.equal(current.previous, 900, 'the month is not over: last year is still its final figure');
   if (MONTH > 1) {
     const january = d.revenueMonths.find((m) => m.month === `${Y}-01`);
     assert.equal(january.previous, 300, 'January is over: its N-1 is last January\'s final figure');

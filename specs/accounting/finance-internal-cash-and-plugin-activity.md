@@ -49,6 +49,7 @@ sees the nordic bath and the gift vouchers as cards of their own beside the loge
    (`ATTRIBUTION_DATE_SQL` / `reservationSettlement.attributionDate`), so a stay's CA and its caisse always fall in the same
    window, month and exercise. Same logement filter, same window, same N-1 reading as the revenue (rules 21/33 of the
    dashboard: « as it stood » when known, the final value otherwise).
+   > 2026-12-14: amended by specs/accounting/finance-last-year-whole-exercise.md rule 9 — last year's internal cash is read final (every movement of the shifted window), no longer « as it stood ».
 4. Stays only on the core side (`kind = 'reservation'`, the scope of `getSummary`): a cancelled stay's acompte kept in the caisse
    is not counted, as its stay is not on the page. A plugin card brings its own caisse (rule 17).
 5. A period's caisse total is the sum of the stays' caisse and of the plugin cards' caisse in scope. It is shown as is, even

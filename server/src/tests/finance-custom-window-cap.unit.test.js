@@ -45,6 +45,8 @@ test('rule 51 — at the cap, the weekly curve still ends exactly on the window\
     assert.equal(curve[0].day, from);
     assert.equal(curve[curve.length - 1].day, to);
     assert.equal(curve[curve.length - 1].x, width);
-    assert.equal(curve.length, Math.ceil(width / 7) + 1);
+    // The weekly grid, plus at most the one point the server puts on today (finance-last-year-whole-exercise.md rule 4).
+    assert.equal(curve.filter((p) => p.x % 7 === 0 || p.x === width).length, Math.ceil(width / 7) + 1);
+    assert.ok(curve.length - (Math.ceil(width / 7) + 1) <= 1);
   }
 });

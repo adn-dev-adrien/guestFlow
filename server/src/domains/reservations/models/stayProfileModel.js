@@ -56,21 +56,19 @@ function createStayProfileModel(finance, dashboard) {
   const withTax = (reservations) => finance.withTouristTaxInTotal(reservations);
 
   // Rules 11-13 — the average basket per month of the selected exercise, last year beside it on the
-  // months the dashboard compares.
-  function basket(ctx, exerciseSummary, paceStart) {
-    const { exercise, propertyId, today } = ctx;
+  // months the dashboard compares, at its final figure (specs/accounting/finance-last-year-whole-exercise.md rule 1).
+  function basket(ctx, exerciseSummary) {
+    const { exercise, propertyId } = ctx;
     const cover = dashboard.coverage(propertyId);
-    const snapshotKnown = yoy.lastYearSnapshotKnown(today, paceStart);
     const months = exerciseMonths(exercise.from, exercise.to);
-    const readings = months.map((m) => (yoy.isComparableMonth(m.month, cover) ? yoy.lastYearReading(m.month, { today, snapshotKnown }) : null));
-    const comparable = readings.some(Boolean);
+    const comparableMonths = months.map((m) => yoy.isComparableMonth(m.month, cover));
+    const comparable = comparableMonths.some(Boolean);
     const previous = comparable
       ? finance.getSummary({
         from: yoy.shiftYear(exercise.from, -1),
         to: yoy.shiftYear(exercise.to, -1),
         fiscalYear: exercise.key - 1,
         propertyId,
-        knownAt: snapshotKnown ? yoy.shiftYear(today, -1) : null,
       })
       : null;
     const cur = byMonth(withTax(exerciseSummary.reservations));
@@ -78,7 +76,7 @@ function createStayProfileModel(finance, dashboard) {
     const rows = months
       .map((m, i) => {
         const current = basketOf(cur.get(m.month) || []);
-        const last = readings[i] ? basketOf(prev.get(yoy.shiftMonth(m.month, -1)) || []) : null;
+        const last = comparableMonths[i] ? basketOf(prev.get(yoy.shiftMonth(m.month, -1)) || []) : null;
         return { month: m.month, label: m.label, short: m.short, current, previous: last, delta: basketDelta(current, last) };
       })
       .filter((r) => r.current.stays > 0 || (r.previous && r.previous.stays > 0));
@@ -102,7 +100,6 @@ function createStayProfileModel(finance, dashboard) {
     if (!ctx.ok) return ctx;
     const { window: win, exercise, propertyId, allProperties } = ctx;
     const summary = finance.getSummary({ from: win.from, to: win.to, fiscalYear: exercise.key, propertyId });
-    const paceStart = dashboard.trackingStart(propertyId);
     // Rule 23 — one tracking start per logement, so the logements' breakdowns add up to « Tous ».
     const starts = new Map();
     const paceStartOf = (id) => {
@@ -126,7 +123,7 @@ function createStayProfileModel(finance, dashboard) {
         empty: profile.totals.count === 0,
         totals: profile.totals,
         dimensions: DIMENSIONS.map((d) => ({ ...d, source: SOURCE, sourceLabel: SOURCE_LABEL, rows: profile[d.key] })),
-        basket: basket(ctx, exerciseSummary, paceStart),
+        basket: basket(ctx, exerciseSummary),
       },
     };
   }

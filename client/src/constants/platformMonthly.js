@@ -36,7 +36,7 @@ export const PLATFORM_MONTHLY_TEXT = {
   shareOfMonthNet: 'Part du mois en montant',
   commissionRate: 'Taux de commission',
   openDetail: 'Détail',
-  currentCaption: "L'exercice en cours ne compte que ce qui est déjà vendu (hachuré : pas encore passé) ; sa variation se lit face à l'an dernier à la même date.",
+  currentCaption: "L'exercice en cours ne compte que ce qui est déjà vendu (hachuré : pas encore passé) ; sa variation se lit face à l'an dernier, au final.",
 };
 
 export const MEASURES = [

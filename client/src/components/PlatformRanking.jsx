@@ -90,7 +90,7 @@ function Group({ group, measure }) {
       <>
         <YearOverYearBadge change={group.change[measure]} showEmpty />
         <Typography component="span" variant="caption" color="text.secondary">
-          {' '}vs {shortExercise(group.previousLabel)}{group.change.asOf ? ' à la même date' : ''}
+          {' '}vs {shortExercise(group.previousLabel)}
         </Typography>
       </>
     )

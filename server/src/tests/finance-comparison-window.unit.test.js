@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-// specs/accounting/finance-revpar-year-over-year.md §3 rules 4, 5, 6, 7, 9 and 10 — the comparable range of a
+// specs/accounting/finance-revpar-year-over-year.md §3 rules 4, 5, 7, 9 and 10, as amended by specs/accounting/finance-last-year-whole-exercise.md — the comparable range of a
 // window, its one reason and its one notice, and each figure's comparison. Pure: today is passed in.
 // The clock is pinned for the whole file (the server test-isolation spec: no literal date the calendar
 // will pass), on the day these figures were written against.
@@ -11,16 +11,18 @@ const yoy = require('../domains/finance/utils/yearOverYear');
 
 const FY = { from: '2026-01-01', to: '2026-12-31' };
 
-test('rule 4 — the range is the dashboard\'s own: comparableRange, clamped to the months over without the snapshot', () => {
+test('rule 4 — the range is the dashboard\'s own: comparableRange, clamped to the coverage only', () => {
   const known = comparisonWindow({ window: FY, coverage: '2025-01', today: '2026-10-18', trackingStart: '2025-01-05' });
   assert.equal(known.snapshotKnown, true);
   assert.deepEqual(known.range, yoy.comparableRange(FY, '2025-01'));
   assert.equal(known.knownAt, '2025-10-18');
+  // specs/accounting/finance-last-year-whole-exercise.md rule 6 — without the snapshot the range is no longer clamped to the months over.
   const unknown = comparisonWindow({ window: FY, coverage: '2025-01', today: '2026-10-18', trackingStart: '2026-04-10' });
-  assert.deepEqual(unknown.range, yoy.clampToMonthsOver(yoy.comparableRange(FY, '2025-01'), '2026-10-18'));
+  assert.deepEqual(unknown.range, yoy.comparableRange(FY, '2025-01'));
   assert.equal(unknown.status.comparable, true);
-  assert.equal(unknown.status.months, 9);
-  assert.match(unknown.status.notice, /^Comparé à l'an dernier sur 9 mois sur 12 : un mois en cours se compare une fois terminé\.$/);
+  assert.equal(unknown.status.months, 12);
+  // Rule 7 — the window is not over: the notice says the months to come only count the booked stays.
+  assert.equal(unknown.status.notice, 'Année en cours : les mois à venir ne comptent que les séjours déjà réservés.');
 });
 
 test('rule 5 — no data a year back: reason noHistory, one notice naming where the data starts', () => {
@@ -33,18 +35,14 @@ test('rule 5 — no data a year back: reason noHistory, one notice naming where 
   assert.equal(empty.notice, "Pas de comparaison avec l'an dernier : aucun séjour enregistré.");
 });
 
-test('rule 6 — not known yet: the first day a part compares, the month over or a year of booking dates', () => {
+test('rule 6 — never notYetKnown any more: a window whose first month is not over compares on the final last year', () => {
+  // specs/accounting/finance-last-year-whole-exercise.md rule 8.
   const month = { from: '2026-10-01', to: '2026-10-31' };
-  const byMonthEnd = comparisonWindow({ window: month, coverage: '2025-01', today: '2026-10-18', trackingStart: '2026-04-10' }).status;
-  assert.equal(byMonthEnd.reason, 'notYetKnown');
-  assert.equal(byMonthEnd.comparableFrom, '2026-11-01');
-  assert.equal(byMonthEnd.notice, "Comparaison avec l'an dernier une fois le premier mois terminé, à partir du 1er novembre 2026.");
-  // The pace's comparableFrom (tracking start + 1 year) comes first.
-  const bySnapshot = comparisonWindow({ window: month, coverage: '2025-01', today: '2026-10-18', trackingStart: '2025-10-25' }).status;
-  assert.equal(bySnapshot.reason, 'notYetKnown');
-  assert.equal(bySnapshot.comparableFrom, '2026-10-25');
-  // December rolls to January.
-  assert.equal(firstDayAfter('2026-12'), '2027-01-01');
+  const s = comparisonWindow({ window: month, coverage: '2025-01', today: '2026-10-18', trackingStart: '2026-04-10' }).status;
+  assert.equal(s.comparable, true);
+  assert.equal(s.reason, null);
+  assert.equal(s.comparableFrom, null);
+  assert.deepEqual(s.previous, { from: '2025-10-01', to: '2025-10-31' });
 });
 
 test('rule 7 — partial on coverage: the notice says how many months, and why', () => {
