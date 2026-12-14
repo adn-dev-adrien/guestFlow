@@ -208,7 +208,7 @@ test('rules 1-2 — platforms per month: last exercise\'s months are read final 
   assert.equal(out.data.ranking.exercises.every((g) => !g.change || !('asOf' in g.change)), true);
 });
 
-test('rule 8 — the synthesis keeps its months-over comparison (asItStood), the dashboard does not', () => {
+test('rule 10 — the synthesis keeps its months-over comparison (asItStood), the dashboard does not', () => {
   const args = { window: { kind: 'month', from: '2026-10-01', to: '2026-10-31' }, coverage: '2024-12', today: '2026-10-18', trackingStart: '2026-06-01' }; // date-literal-ok
   const dash = comparisonWindow(args);
   assert.equal(dash.status.comparable, true);
@@ -223,7 +223,7 @@ test('rule 8 — the synthesis keeps its months-over comparison (asItStood), the
   assert.match(year.status.notice, /un mois en cours se compare une fois terminé/);
 });
 
-test('rule 8 — dashboard.lastYearRange(asItStood) is the synthesis\'s clamped reading', () => {
+test('rule 10 — dashboard.lastYearRange(asItStood) is the synthesis\'s clamped reading', () => {
   const { dashboard } = setup();
   const win = { kind: 'fy', from: '2025-01-01', to: '2025-12-31' };
   const read = (asItStood) => dashboard.lastYearRange({ window: win, today: '2025-11-15', asItStood }); // date-literal-ok: a year is not yet reached since the tracking start
