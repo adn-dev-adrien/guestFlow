@@ -1019,7 +1019,9 @@ function createFinanceModel(database) {
         return { ok: false, status: 400, error: 'Les mois futurs ne sont pas autorisés.' };
       }
 
-      const reservations = model.getTouristTaxRows({ start: bounds.start, endExclusive: bounds.endExclusive });
+      // The monthly extraction's payload is unchanged (tourist-tax-report-v2 rule 1): `stayAmount` is the report's own column.
+      // eslint-disable-next-line no-unused-vars
+      const reservations = model.getTouristTaxRows({ start: bounds.start, endExclusive: bounds.endExclusive }).map(({ stayAmount, ...rest }) => rest);
 
       const byPropertyMap = new Map();
       for (const row of reservations) {
