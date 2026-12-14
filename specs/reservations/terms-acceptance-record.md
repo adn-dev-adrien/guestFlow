@@ -255,7 +255,7 @@ exact version accepted.
 | `server/src/utils/` | `server/src/utils/emailContextBuilder.js` | T | `{{cgvUrl}}` + flag `hasCgvUrl`. |
 | `server/src/utils/` | `server/src/utils/reservationEmailSender.js`, `server/src/utils/emailAutoSendRunner.js`, `server/src/controllers/emailsController.js` | T | Pass `termsVersion` to the context builder (the sequence runner gets it from the graph). |
 | `server/src/utils/` | `server/src/utils/guestEmailSequenceTemplates.js` | T | The confirmation paragraph (rule 27), exported for the migration. |
-| `server/src/utils/` | `server/src/utils/migrateConfirmationCgvLink.js` | C | One-shot insertion of that paragraph into the stored template. |
+| `server/src/utils/` | `server/src/migrations/migrateConfirmationCgvLink.js` | C | One-shot insertion of that paragraph into the stored template. |
 | `server/src/database.js` / `server/src/schema.sql` | both | T | Tables, settings columns, migration (§5). |
 
 ### 4.2 Client side (`client/src/`)

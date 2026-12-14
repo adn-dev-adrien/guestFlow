@@ -491,7 +491,7 @@ _(Filled in as commits land. Update this section in the same commit
 that ships each step, per CLAUDE.md §4.1.)_
 
 - [x] Server: migration block in `database.js` + tests
-      (`utils/zeroBedsWhenNoBedLinenMigration.js` + 5 unit cases).
+      (`migrations/zeroBedsWhenNoBedLinenMigration.js` + 5 unit cases).
 - [x] Server: invariant in `reservationsController` (create + update)
       + 5 unit cases pinning the contract.
 - [x] Client: `ReservationFormContext` exposes
@@ -552,7 +552,7 @@ that ships each step, per CLAUDE.md §4.1.)_
       right after `validateFinanceInputs`, so any future write that
       tries to persist an empty value is coerced; (b) one-shot
       idempotent migration `platform_empty_to_direct_v1` (util
-      `utils/normaliseEmptyPlatformMigration.js`) backfills legacy
+      `migrations/normaliseEmptyPlatformMigration.js`) backfills legacy
       rows at boot. +5 migration tests + 5 controller tests pinning
       the contract (NULL / '' / '   ' all → 'direct'; real platform
       values preserved). Verified live: PUT to #12089 with

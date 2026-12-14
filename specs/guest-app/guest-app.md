@@ -1327,7 +1327,7 @@ plugins only through the functions they export to other plugins (no direct table
 | `server/src/utils/` | `server/src/utils/stayWindow.js` | C | The stay window, moved from ~~`server/src/plugins/gate-access/window.js`~~ (rule 2) |
 | `server/src/plugins/sdk/index.js` | — | T | Add `stayWindow`, `encryption` (SDK 2.26.0), `midStayOrderCommit`, `pricing` free-units helper, `midStayExtrasWindow` to `CORE_MODULES` (one reviewed line each) |
 | `server/src/index.js` | — | T | `pluginLoader.mountWebApps(app)` before the favicon and the client: the plugin serves its guest app on the guest host and its studio at `/studio`, only while it is live |
-| `server/src/database.js` | — | T | `payment_links.basketJson` (nullable), through `server/src/utils/paymentLinksProviderMigration.js`: the only core column, the link's own basket (rule 35); everything else is in plugin migrations |
+| `server/src/database.js` | — | T | `payment_links.basketJson` (nullable), through `server/src/migrations/paymentLinksProviderMigration.js`: the only core column, the link's own basket (rule 35); everything else is in plugin migrations |
 
 New dependency: `qrcode` (server, QR poster + wifi QR) if not already present; `pdfkit` already serves the
 devis PDF.

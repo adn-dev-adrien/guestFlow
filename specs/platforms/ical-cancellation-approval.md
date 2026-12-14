@@ -283,7 +283,7 @@ middleware already restricts `/api/dashboard/*` to admins, accountants are read-
 ## 5. Data model
 
 > **2026-10-27 spec review** — `reservation_history.reservationId` has no foreign key any more (rule 14):
-> `utils/reservationHistoryKeepMigration.js` rebuilds the table once on an existing database, and
+> `migrations/reservationHistoryKeepMigration.js` rebuilds the table once on an existing database, and
 > `schema.sql` declares it without the reference. Test: `tests/reservation-history-outlives-stay.unit.test.js`.
 
 New table:

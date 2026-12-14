@@ -358,7 +358,7 @@ confirmation — records the caution status and the complement(s) on the reserva
 |---|---|---|---|
 | `server/src/database.js` | `server/src/database.js` | T | Migrations: `linen_priced_items` table; `reservations.endOfStayComplementAmount` / `endOfStayComplementPaid` / `endOfStayComplementPaidDate` / `endOfStayComplementDetail` (idempotent ADD COLUMN). |
 | `server/src/models/` | `server/src/models/linenItemsModel.js` | C | CRUD for `linen_priced_items` (list / replace-all). |
-| `server/src/utils/` | `server/src/utils/sasCustomLineQuantityMigration.js` | C | _(2026-10-27, rule 29)_ `reservation_custom_options.quantity` + the one-shot backfill of existing SAS lines, called from `server/src/database.js`. |
+| `server/src/utils/` | `server/src/migrations/sasCustomLineQuantityMigration.js` | C | _(2026-10-27, rule 29)_ `reservation_custom_options.quantity` + the one-shot backfill of existing SAS lines, called from `server/src/database.js`. |
 | `server/src/models/` | `server/src/models/bookingLinesModel.js` | T | _(2026-10-27, rule 29)_ a fiche save carries a SAS line's count over with its marker. |
 | `server/src/models/` | `server/src/models/reservationsModel.js` | T | Reuse `getByIdWithDetails`; add `commitArrivalSas` / `commitDepartureSas` (caution flags, insert custom options inComplement + re-price for arrival; set end-of-stay complement for departure). |
 | `server/src/controllers/` | `server/src/controllers/reservationsController.js` (or new `server/src/plugins/sas/controller.js`) | C/T | `getSasData(id, mode)` assembles the SAS payload (applicable pages + data: caution, options list, bedLinenAlert, cleaning included? + property cleaning price, existing complement, linen elements). `commitArrivalSas` / `commitDepartureSas`. |

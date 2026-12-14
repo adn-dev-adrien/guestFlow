@@ -581,7 +581,7 @@ Arbitrated by the owner on 2026-10-19 (`docs/rapports/2026-10-18-ui-ux-review.ht
     `propertyArticle.derive`, unconfirmed. `GET /api/properties/article-labels` returns
     `propertyArticle.choices(name)` — the one article of « La Bergerie », the four or five of any other
     name — and the select shows that single choice selected. A one-shot boot repair
-    (`property_own_article_v1`, `utils/propertyOwnArticleRepair.js`) corrects every stored property whose
+    (`property_own_article_v1`, `migrations/propertyOwnArticleRepair.js`) corrects every stored property whose
     name holds its article and whose article differs or was never confirmed. **By design** (accepted at
     the adversarial review of the 2026-10-27 fixes): the own article of a name starting with « Le », « La »,
     « Les » or « L' » overrides any other choice, even one the operator had confirmed — « La Bergerie »
@@ -685,8 +685,8 @@ operator came from. Interactive summary:
 | `server/src/utils/` | `server/src/utils/emailTemplateRenderer.js` | T | `structureError`: what the renderer cannot read, refused by the shared validator (rule 27, 2026-10-18) |
 | `server/src/utils/` | `server/src/utils/propertyFacts.js` | C | The facts left unsaid by the assistant and their answers (rule 28, 2026-10-18) |
 | `server/src/utils/` | `server/src/utils/propertyArticle.js` | C | The article derived from the name, its contraction, the chips worth offering (rule 30, 2026-10-18) |
-| `server/src/utils/` | `server/src/utils/propertyOwnArticleRepair.js` | C | Rule 47: the one-shot repair of a stored article its name contradicts |
-| `server/src/utils/` | `server/src/utils/migrateCgvLinkCondition.js` | C | One-shot wrap of a hand-written CGV sentence in its condition (rule 36, 2026-10-18) |
+| `server/src/utils/` | `server/src/migrations/propertyOwnArticleRepair.js` | C | Rule 47: the one-shot repair of a stored article its name contradicts |
+| `server/src/utils/` | `server/src/migrations/migrateCgvLinkCondition.js` | C | One-shot wrap of a hand-written CGV sentence in its condition (rule 36, 2026-10-18) |
 | `server/src/utils/` | `server/src/utils/guestEmailHtml.js` | C | The HTML part derived from the rendered text, `guestEmailMessage` (rules 37–39, 2026-10-19) |
 | `server/src/utils/` | `server/src/utils/emailService.js` | T | Sends `html` beside `text` when given (rule 37) |
 | `server/src/utils/` | `server/src/utils/mailOutbox.js`, `server/src/utils/accountMailer.js` | T | The catcher keeps `html` and the raw `mime`; the test send carries the HTML (rule 37) |

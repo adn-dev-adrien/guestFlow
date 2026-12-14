@@ -88,7 +88,7 @@ except the delete confirmation now states the impact.
 | `server/src/controllers/` | ~~`server/src/controllers/resourceBookingsController.js`~~ | C | planning-events / occupied-slots / list / get / create / update / delete; `400/404/409`. |
 | `server/src/models/` | `server/src/models/resourcesModel.js` | C | `resources` + `resource_properties` + `property_resource_prices` access; parse, applicability (pivot), price/freeMinutes resolution, availability, baby-bed availability, CRUD, delete-impact. Returns API-shaped objects (incl. `propertyIds` array). `create(db)` factory. |
 | `server/src/models/` | `server/src/plugins/hourly-resources/bookingsModel.js` | C | `resource_bookings` access: joined reads, slot-conflict count (turnover), `computeBookingTotalPrice`, CRUD. `create(db)` factory. |
-| `server/src/utils/` | `server/src/utils/resourcePropertyMigration.js` | C | Pure, unit-tested: backfill `resource_properties` from the `propertyIds` JSON, then drop the column; idempotent. |
+| `server/src/utils/` | `server/src/migrations/resourcePropertyMigration.js` | C | Pure, unit-tested: backfill `resource_properties` from the `propertyIds` JSON, then drop the column; idempotent. |
 | `server/src/utils/` | `server/src/utils/pricing.js` | T | Resource applicability filter reads `resource_properties` instead of `resource.propertyIds` JSON. |
 | `server/src/models/` | `server/src/models/reservationsModel.js` | T | Baby-bed availability reads applicability from the pivot. |
 | `server/src/database.js` | `server/src/database.js` | T | Create `resource_properties` (+ index); call `migrateResourcePropertiesFromJson`; baby-bed seed/global check uses the pivot; drop `propertyIds` from the `resources` `CREATE TABLE`. |

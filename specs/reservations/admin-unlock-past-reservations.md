@@ -18,7 +18,7 @@
 > (`?unlockPast=1` on a DELETE), honoured for an admin and ignored for any other role
 > (`server/src/controllers/reservationsController.js` `pastUnlockRequested`). The
 > `app_settings.allowEditPastReservations` column was dropped by the settings-rationalization migration
-> (`server/src/utils/settingsRationalizationMigration.js`) and the « Réservations passées » settings
+> (`server/src/migrations/settingsRationalizationMigration.js`) and the « Réservations passées » settings
 > card is gone. Rules 1–3, 7 and 8, §5 and the Settings part of §6 are historical; the list of what a
 > lift unlocks (rule 5) and what it never touches (rule 6) still describes the per-fiche unlock.
 > Rule numbers are kept as they were.
@@ -84,7 +84,7 @@ Server: `server/src/controllers/reservationsController.js` (`pastUnlockRequested
 
 ## 5. Data model
 
-None. `app_settings.allowEditPastReservations` was dropped by `utils/settingsRationalizationMigration.js`.
+None. `app_settings.allowEditPastReservations` was dropped by `migrations/settingsRationalizationMigration.js`.
 
 ## 6. UI / UX
 

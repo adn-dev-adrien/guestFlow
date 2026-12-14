@@ -400,7 +400,7 @@ name is always readable or truncated cleanly with the full name on hover.
 | `server/src/models/` | `server/src/models/platformsModel.js` | T | `resolveColor` unchanged; `colorMap` / the platform-colour listing add `textColors` (rule 5). |
 | `server/src/controllers/` | `server/src/controllers/platformsController.js` | T | Both colour writers — `setColor` (`PUT /api/platforms/:key/color`) and the bulk `planRow` of `PUT /api/platforms/settings` (today: `HEX_COLOR` only) — call `validateCalendarColor`; a refusal is `400 { error }` / `errors.color` and writes nothing (rule 7). |
 | `server/src/utils/` | `server/src/utils/reservationReadOnly.js` | C | The one 409 guard of a read-only stay (`RESERVATION_SUPERSEDED` / `RESERVATION_CANCELLED`): `readOnlyRefusal`, route middleware `guardReadOnly`; applied in `server/src/routes/reservations.js`; the SAS plugin applies the same answer in its own controller, `server/src/routes/payments.js` and `emailsController` (rule 25). |
-| `server/src/utils/` | `server/src/utils/platformColorBackfill.js` | C | The boot backfill of `platforms.color`, extracted from `server/src/database.js`; an old built-in colour is not custom (rule 27). |
+| `server/src/utils/` | `server/src/migrations/platformColorBackfill.js` | C | The boot backfill of `platforms.color`, extracted from `server/src/database.js`; an old built-in colour is not custom (rule 27). |
 | `server/src/utils/` | `server/src/utils/colorContrast.js` | C | Pure: `contrastRatio(a, b)`, `textColorFor(hex)`, `validateCalendarColor(hex)` (rules 5, 7). |
 | `server/src/constants/` | `server/src/constants/platformColors.js` | T | New built-in palette (rule 6). |
 | `server/src/middleware/` | — | — | (none) |

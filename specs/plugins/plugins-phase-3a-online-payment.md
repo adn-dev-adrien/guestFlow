@@ -146,7 +146,7 @@ Other facts the design rests on:
    - A new `provider` column (`'qonto'` for every existing row).
    - A new `remoteCancelPendingAt` column (rule 8).
    - The poll and the webhook find a link by `(provider, providerLinkId)`.
-   - The migration lives in `utils/paymentLinksProviderMigration.js`, called by `database.js`.
+   - The migration lives in `migrations/paymentLinksProviderMigration.js`, called by `database.js`.
    - The rows are core data: they survive uninstall and erase (phase 0 rule 20 already keeps them).
 
 ### 3.B No abandoned link stays payable (defect 3)
@@ -509,7 +509,7 @@ Other facts the design rests on:
 | `server/src/utils/` | `server/src/utils/stayPaymentRecorder.js` | C | Rules 1, 3: the one transaction that records a paid bucket; `reservation.paid` |
 | `server/src/utils/` | `server/src/utils/paymentProviders.js` | C | Rules 4–5: the declared provider, `active()`, `summary()`, `NO_PROVIDER` |
 | `server/src/utils/` | `server/src/utils/paymentLinkDeactivation.js` | C | Rule 7: deactivate abandoned links, mark the ones the provider refused |
-| `server/src/utils/` | `server/src/utils/paymentLinksProviderMigration.js` | C | Rules 6, 20: neutral columns, `provider`, `remoteCancelPendingAt` |
+| `server/src/utils/` | `server/src/migrations/paymentLinksProviderMigration.js` | C | Rules 6, 20: neutral columns, `provider`, `remoteCancelPendingAt` |
 | `server/src/utils/` | `server/src/utils/paymentPollRunner.js` | T | Provider-neutral; records through the recorder; retries owed deactivations (rule 8); 2026-10-18 `settleRetiredPaidLink`: a retired link found paid (rule 24) |
 | `server/src/utils/` | `server/src/utils/paymentRequestService.js` | T | Link from `provider.createLink`; stale link deactivated (rule 7) |
 | `server/src/utils/` | `server/src/utils/cancelReservation.js` | T | Returns the links it cancelled |
@@ -579,7 +579,7 @@ the moved page. No behaviour change.
   - `+ provider TEXT NOT NULL DEFAULT 'qonto'`;
   - `+ remoteCancelPendingAt TEXT`;
   - `+ cancelReason TEXT` (2026-10-18, rule 24: `'settled'` when rule 23 retired the link, else NULL;
-    added by `utils/paymentLinksProviderMigration.js` and `schema.sql`);
+    added by `migrations/paymentLinksProviderMigration.js` and `schema.sql`);
   - `+ idx_payment_links_provider (provider, providerLinkId)`.
 - **`plugin_settings`** (`online-payment`): the 19 Qonto keys, five of them secret.
 - **`app_settings`**: the 19 `qonto*` columns stay, unread, and are emptied on erase. `publicSiteOrigin`

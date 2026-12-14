@@ -762,7 +762,7 @@ acompte is kept as an indemnity, and the books say so correctly.
 63. **The cancellation notice gives no reason** _(added 2026-11-10, audit R45-DB-L2)_. The seeded `cancellation_notice`
     opens « Nous avons le regret de vous informer que votre séjour {{propertyWithArticle}} est annulé. » (« We are sorry
     to inform you that your stay at … has been cancelled. »). The one-shot `cancellation_notice_neutral_opening_v1`
-    (`utils/migrateCancellationNoticeNeutralOpening.js`) rewrites that exact seeded sentence in a stored template,
+    (`migrations/migrateCancellationNoticeNeutralOpening.js`) rewrites that exact seeded sentence in a stored template,
     French and English, and leaves a reworded body, the send mode and the enabled flag as they are. *Why:* it opened
     « Faute de règlement du solde, … » (« As the balance was not paid, … ») for every cancellation, while rule 21 makes
     the same button the path of a phone-call cancellation and rule 22 ticks « Prévenir le client » by default: a guest
@@ -822,14 +822,14 @@ acompte is kept as an indemnity, and the books say so correctly.
 | `server/src/utils/` | ~~`server/src/utils/balanceRequestRunner.js`~~ | **D** | **Deleted** (rule 38) — its eligibility query moves into `paymentDeadlines.js` as the `balance_to_request` state |
 | `server/src/utils/` | `server/src/utils/emailAutoSendRunner.js` | T | Anchor-aware reservation lookup |
 | `server/src/utils/` | `server/src/utils/defaultEmailTemplatesRegistry.js` | T | `deposit_reminder` re-anchored + rewritten; `balance_reminder` and `cancellation_notice` added; the two reminders flipped to `sendMode: 'manual'` and `PAYMENT_STABLE_KEYS` exported (rule 44) |
-| `server/src/utils/` | `server/src/utils/migrateDepositReminderAnchor.js` | C | One-shot force-sync of the already-seeded `deposit_reminder` row to its new anchor — without it the reminder would silently stop firing |
+| `server/src/utils/` | `server/src/migrations/migrateDepositReminderAnchor.js` | C | One-shot force-sync of the already-seeded `deposit_reminder` row to its new anchor — without it the reminder would silently stop firing |
 | `server/src/utils/` | `server/src/utils/emailContextBuilder.js` | T | `cancelOnDate`, `retainedDepositAmount`, `daysLate` tokens |
 | `server/src/utils/` | `server/src/utils/cancellationKeptForEmail.js` | C | Rule 61 — `cancellationKeptForEmail(database, reservation)`: the stored `keptFromGuest` of a cancelled stay less what the refunds made since the cancel took from it (rule 62), the preview's of a live direct stay; handed to `emailContextBuilder` (`cancellationKept`) by `reservationEmailGraph`, `reservationEmailSender`, `emailAutoSendRunner` and `emailsController` |
-| `server/src/utils/`, `server/src/controllers/`, `server/src/database.js` | `server/src/utils/cancelReservation.js`, `server/src/controllers/reservationCancellationController.js`, `server/src/utils/migrateCancellationNoticeKeptSum.js` | T / C | Rule 61 — `keptFromGuest` in `cancellationFiguresOf` (`cashDepositKeptOf`: the caisse acompte kept after every other caisse money absorbed the caisse refunds, `reservationSettlement.cashCollected`), the cancel entry and answer; the one-shot `cancellation_notice_kept_sum_v1` |
-| `server/src/utils/`, `server/src/database.js` | `server/src/utils/migrateCancellationNoticeNeutralOpening.js`, `server/src/utils/defaultEmailTemplatesRegistry.js` | C / T | Rule 63 — the seeded notice opens without a reason; the one-shot rewrites that exact seeded sentence |
+| `server/src/utils/`, `server/src/controllers/`, `server/src/database.js` | `server/src/utils/cancelReservation.js`, `server/src/controllers/reservationCancellationController.js`, `server/src/migrations/migrateCancellationNoticeKeptSum.js` | T / C | Rule 61 — `keptFromGuest` in `cancellationFiguresOf` (`cashDepositKeptOf`: the caisse acompte kept after every other caisse money absorbed the caisse refunds, `reservationSettlement.cashCollected`), the cancel entry and answer; the one-shot `cancellation_notice_kept_sum_v1` |
+| `server/src/utils/`, `server/src/database.js` | `server/src/migrations/migrateCancellationNoticeNeutralOpening.js`, `server/src/utils/defaultEmailTemplatesRegistry.js` | C / T | Rule 63 — the seeded notice opens without a reason; the one-shot rewrites that exact seeded sentence |
 | `server/src/utils/` | `server/src/utils/reservationAudit.js` | T | Rule 23 reading (R45) — the cancel entry's derived « Motif » key reads French |
 | `server/src/utils/` | ~~`server/src/utils/depositRequestOnBooking.js`~~ | **D** | **Deleted** (rule 36) — no reservation triggers its own acompte request any more |
-| `server/src/utils/` | `server/src/utils/migratePaymentTemplatesToManual.js` | C | One-shot force-sync of the seeded `deposit_reminder` / `balance_reminder` rows to `sendMode = 'manual'` (rule 45) |
+| `server/src/utils/` | `server/src/migrations/migratePaymentTemplatesToManual.js` | C | One-shot force-sync of the seeded `deposit_reminder` / `balance_reminder` rows to `sendMode = 'manual'` (rule 45) |
 | `server/src/middleware/` | `server/src/middleware/enforceRoleAccess.js` | — | Nothing to do: the reception allowlist is deny-by-default, so the new endpoints are already refused |
 | `server/src/scheduledTasks.js` | `server/src/scheduledTasks.js` | T | `runBalanceRequestJob` + `tickBalanceRequest` **removed**; the remaining 08:00 auto-email pass carries stay emails only (rule 46) |
 | `server/src/database.js` | `server/src/database.js` | T | Idempotent migrations of §5 |

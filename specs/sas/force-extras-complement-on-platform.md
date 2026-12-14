@@ -166,7 +166,7 @@ the Complément — without the operator having to think about it.
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
 | `server/src/database.js` | `server/src/database.js` | T | New one-shot migration block gated by `migrations.force_extras_complement_on_platform_v1`. Calls a small util that does the bulk UPDATE on the 3 extras tables. |
-| `server/src/utils/` | `server/src/utils/forceExtrasComplementOnPlatformMigration.js` | C | Extracted migration logic (so it's unit-testable in isolation). Returns `{ affectedReservations, affectedLines }`. |
+| `server/src/utils/` | `server/src/migrations/forceExtrasComplementOnPlatformMigration.js` | C | Extracted migration logic (so it's unit-testable in isolation). Returns `{ affectedReservations, affectedLines }`. |
 | `server/src/models/` | `server/src/models/reservationsModel.js` | T | In `replaceOptions` / `replaceCustomOptions` / `replaceResources` (+ the `insert*` variants that wrap them): when the reservation's `platform != 'direct'`, override `inComplement = 1` + NULL contribs on every inserted row, regardless of payload. |
 | `server/src/models/` | `server/src/models/reservationsModel.js` (auto-options path) | T | The auto-options write path (currently in `replaceOptions` via the `autoOptionsInComplement` set passed by the controller) must include every auto-option for the reservation in the "forced" set when the platform is non-direct. |
 | `server/src/controllers/` | — | — | (none — controllers already pass the platform through; only the model needs the logic) |
@@ -179,7 +179,7 @@ the Complément — without the operator having to think about it.
 - No new dependency.
 - The migration helper is extracted from `server/src/database.js` to keep boot
   code thin and to allow a `:memory:` fixture in a unit test (same
-  pattern as `server/src/utils/normalizePlatformNamesMigration.js`).
+  pattern as `server/src/migrations/normalizePlatformNamesMigration.js`).
 - The model-level forcing is the load-bearing change. The migration
   is a one-shot data backfill; from that boot onwards, the model
   enforces the invariant on every write.
@@ -230,7 +230,7 @@ the client), in the same spirit as PR #116's silent deposit override.
 ```js
 // specs/sas/force-extras-complement-on-platform.md §3 rule 6 + §5.
 if (!hasRun(db, 'force_extras_complement_on_platform_v1')) {
-  const result = require('./utils/forceExtrasComplementOnPlatformMigration')
+  const result = require('./migrations/forceExtrasComplementOnPlatformMigration')
     .runForceExtrasComplementOnPlatform(db);
   console.log(
     `[migration:force-extras-complement-on-platform] migrated ${result.affectedLines} ` +

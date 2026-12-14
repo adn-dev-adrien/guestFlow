@@ -238,7 +238,7 @@ The former J+7 satisfaction survey and the « season reminder, 8 weeks before th
     and the eligibility (§3.2; not sent to a stay booked within the week) do not move; a template stays manual unless the operator
     chose otherwise. Plugin inactive → the paragraph renders nothing.
     - *Amended 2026-11-28 (loop R2, RR2-18):* the bath is never « offerte » / « complimentary » in the J-7 (the shipped default and the script already say « votre séance de bain nordique, »). A startup migration
-      (`utils/migrateJ7BathLine.js`, idempotent, those two exact phrases only, in `arrival_reminder_7d` alone) brings a stored template that still carries the old phrase to the same wording. Test: `j7-bath-line-migration.unit.test.js`.
+      (`migrations/migrateJ7BathLine.js`, idempotent, those two exact phrases only, in `arrival_reminder_7d` alone) brings a stored template that still carries the old phrase to the same wording. Test: `j7-bath-line-migration.unit.test.js`.
 39. **Solio's J-7 presents the stay app instead of three paragraphs** (2026-11-27, Adrien). The stored `arrival_reminder_7d`
     (FR `body`, EN `bodyEn`; subject, send mode and eligibility untouched) loses « Pour alléger les courses » (`localProductsParagraph`),
     « Vous fêtez un événement… » and « Pour commencer à rêver votre séjour… » with its map link. In their place, under `hasStayApp`, one
@@ -284,7 +284,7 @@ The former J+7 satisfaction survey and the « season reminder, 8 weeks before th
 |---|---|---|---|
 | `server/src/database.js` | `server/src/database.js` | T | Applies the sequence schema; one-shot `guest_email_sequence_v1` |
 | `server/src/utils/` | `server/src/utils/guestEmailSequenceSchema.js` | C | The ledger table + the new columns (clients, reservations, properties, app_settings) — shared by boot and test fixtures |
-| `server/src/utils/` | `server/src/utils/migrateGuestEmailSequence.js` | C | One-shot: force-sync mails 1–3, copy past sends from `email_log` into the ledger, start the sequence today if automatic sending is already on |
+| `server/src/utils/` | `server/src/migrations/migrateGuestEmailSequence.js` | C | One-shot: force-sync mails 1–3, copy past sends from `email_log` into the ledger, start the sequence today if automatic sending is already on |
 | `server/src/models/` | `server/src/models/guestEmailSendsModel.js` | C | Ledger: `claim`, `markSent`, `markFailed`, `recordOutsideSend`, `findByKey(s)`, `nextResendKey`, `countPostStayContacts`, `listStaleClaims` |
 | `server/src/models/` | `server/src/models/emailPreferencesModel.js` | C | Unsubscribe token (minted lazily), `findByToken`, `unsubscribe`, `unsubscribeUrl` |
 | `server/src/models/` | `server/src/models/stayFactsModel.js` | C | Read-only property facts: default options, available options at the property price, bath `freeMinutes`, lowest nightly price per property |
@@ -296,7 +296,7 @@ The former J+7 satisfaction survey and the « season reminder, 8 weeks before th
 | `server/src/utils/` | `server/src/utils/sequenceRenderContext.js` | C | Last-minute flag, season send date, gift deadline, unsubscribe link |
 | `server/src/utils/` | `server/src/utils/reservationEmailGraph.js` | C | The reservation graph every guest email renders from (moved out of `emailsController`, + stay facts) |
 | `server/src/utils/` | `server/src/utils/guestEmailSequenceTemplates.js` | C | The six templates, FR + EN |
-| `server/src/utils/` | `server/src/utils/removeLostItemsMigration.js` | C | Rule 33 removal: strips `{{lostItemsParagraph}}` from stored templates, drops `reservations.lostItems` (both idempotent) |
+| `server/src/utils/` | `server/src/migrations/removeLostItemsMigration.js` | C | Rule 33 removal: strips `{{lostItemsParagraph}}` from stored templates, drops `reservations.lostItems` (both idempotent) |
 | `server/src/utils/` | `server/src/utils/defaultEmailTemplatesRegistry.js` | T | Mails 1–3 rewired on the new copy, mails 4–6 added, anchors `created` / `start` / `end` / `season` |
 | `server/src/utils/` | `server/src/utils/emailContextBuilder.js` | T | Merges the stay content into `{ vars, flags }` |
 | `server/src/utils/` | `server/src/utils/reservationEmailSender.js` | T | The payment confirmation goes through the sequence plan and the ledger |
@@ -677,4 +677,4 @@ Granja / L'Estiva; J-7 hooks kept; local product prices confirmed (shop prices);
 planche du terroir; January gift = first-morning breakfast; « à partir de » prices confirmed; lost
 items kept for v1 — then removed on 2026-09-28, rule 33 (gate code awaits PR #547; EV charging, weather, yearly news dropped).
 
-> _Amended 2026-12-04 (arrival SAS rework):_ Rules 38-39 amended (rule 18 of `specs/sas/arrival-sas-rework.md`): the J-7 presents the stay app in three short lines under `hasStayApp` — « Petit déjeuner, repas, bain nordique, portail et domotique : tout se règle depuis votre téléphone. », the link, « Partagez-la avec tout votre groupe. ». The stored long paragraph is rewritten once (`utils/migrateJ7StayAppLine.js`, migration `j7_stay_app_line_v1`) only when it still carries the seeded markers; an operator's own wording is never touched.
+> _Amended 2026-12-04 (arrival SAS rework):_ Rules 38-39 amended (rule 18 of `specs/sas/arrival-sas-rework.md`): the J-7 presents the stay app in three short lines under `hasStayApp` — « Petit déjeuner, repas, bain nordique, portail et domotique : tout se règle depuis votre téléphone. », the link, « Partagez-la avec tout votre groupe. ». The stored long paragraph is rewritten once (`migrations/migrateJ7StayAppLine.js`, migration `j7_stay_app_line_v1`) only when it still carries the seeded markers; an operator's own wording is never touched.

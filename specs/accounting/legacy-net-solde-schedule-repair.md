@@ -8,7 +8,7 @@
 | **Author** | Adrien |
 | **Related PR** | (link once opened) |
 
-> **Reviewed 2026-11-26 (rule-by-rule money audit).** Rule 2: the export's shape test now lives in `utils/accounting/legacyBucketSplit.js`, no longer in `accountingModel.buildEntry`; rules 1-6 otherwise match `utils/legacyNetSoldeRepair.js`.
+> **Reviewed 2026-11-26 (rule-by-rule money audit).** Rule 2: the export's shape test now lives in `utils/accounting/legacyBucketSplit.js`, no longer in `accountingModel.buildEntry`; rules 1-6 otherwise match `migrations/legacyNetSoldeRepair.js`.
 
 ---
 
@@ -111,7 +111,7 @@ reads it.
 | `server/src/controllers/` | — | — | (none) |
 | `server/src/models/` | — | — | (none) |
 | `server/src/middleware/` | — | — | (none) |
-| `server/src/utils/` | `server/src/utils/legacyNetSoldeRepair.js` | C | Detects the « solde = net » shape (mirroring the export) and puts each commission back into its bucket. Pure, `db`-injected, unit-tested. |
+| `server/src/utils/` | `server/src/migrations/legacyNetSoldeRepair.js` | C | Detects the « solde = net » shape (mirroring the export) and puts each commission back into its bucket. Pure, `db`-injected, unit-tested. |
 | `server/src/scheduledTasks.js` | — | — | (none) |
 | `server/src/database.js` | `server/src/database.js` | T | One-shot migration block `legacy_net_solde_schedule_repair_v1`, in a transaction, logging the repaired and the skipped ids. |
 

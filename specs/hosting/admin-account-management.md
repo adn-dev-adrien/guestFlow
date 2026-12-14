@@ -21,7 +21,7 @@
 >   reactivates** the account (`usersModel` sets `isActive = 1` with the new temporary password; the
 >   controller checks the plan's user quota first, `usersController.resetPassword`).
 > - **`smtpPort` is no longer stored (§3.4, §5.3, §6.4).** The column was dropped by the
->   settings-rationalization migration (`server/src/utils/settingsRationalizationMigration.js`); the port is
+>   settings-rationalization migration (`server/src/migrations/settingsRationalizationMigration.js`); the port is
 >   derived from `smtpSecure` at read time — 587 STARTTLS / 465 implicit TLS
 >   (`server/src/models/settingsModel.js` → `smtpPortForSecure`, settings-rationalization rule 11). The
 >   « non-standard port kept until the next save » case no longer exists.

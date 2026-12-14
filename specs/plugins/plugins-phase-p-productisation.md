@@ -518,7 +518,7 @@ Decisions taken on 2026-10-06:
 | `server/src/utils/` | `server/src/utils/babyBedSupplementSeed.js` | T | 0 € (rule 15) |
 | `server/src/utils/` | `server/src/utils/platformNameFormat.js` | T | `isDirectChannel` reads the cached `countsAsDirect` set (rule 19) |
 | `server/src/utils/` | `server/src/utils/vapid.js` | T | Rule 18 |
-| `server/src/utils/` | `server/src/utils/productisationMigration.js` | C | Rule 24: the only place that knows Solio's wording, seed keys and option names |
+| `server/src/utils/` | `server/src/migrations/productisationMigration.js` | C | Rule 24: the only place that knows Solio's wording, seed keys and option names |
 | `server/src/models/` | `server/src/models/stayTextsModel.js` | C | `stay_texts`, global and per property |
 | `server/src/models/` | `server/src/models/emailMentionsModel.js` | C | `email_mentions` + `email_mention_options` |
 | `server/src/models/` | `server/src/models/stayFactsModel.js` | T | Loads texts, mentions and resource sentences for the context |

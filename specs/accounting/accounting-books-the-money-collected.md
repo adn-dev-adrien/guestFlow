@@ -384,7 +384,7 @@ options and resources appear once, at their real amount, only when they were rea
 29. **A solde that grew after its payment keeps the tax its entry booked: a one-time recapture** _(loop 2 round 4 fourth pass, accounting-export-e1, 2026-12-10; completes rule 25)_.
     Before rule 25 a paid solde whose contribs fell short of it (statement typed after the payout, a line re-priced) booked the LIVE tax and followed every party change. Reading its
     contribs now would move such an exported month (June 46710000 4,80 → 7,20) and book the fall a second time. The migration `solde_tax_recapture_v1`
-    (`utils/soldeTaxRecaptureMigration.js`, once, idempotent) therefore records, on each paid solde that grew (contribs short of it by more than the 2-cent residue), no installment plan,
+    (`migrations/soldeTaxRecaptureMigration.js`, once, idempotent) therefore records, on each paid solde that grew (contribs short of it by more than the 2-cent residue), no installment plan,
     no tax riding the complement and no settled fall, the tax its entry booked (`touristTaxTotal − touristTaxAddedGuestsAmount − acompte contrib`) as `touristTaxSoldeContribTtc`. The
     entry is byte-identical and the catch-up writes nothing. A solde whose contribs matched (the direct or no-brut shapes holding more than they declare) is not touched: its catch-up is the
     correct fall. Test: `tests/solde-tax-recapture-migration`.

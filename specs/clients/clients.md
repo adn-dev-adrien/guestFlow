@@ -192,7 +192,7 @@ list.
 | `server/src/models/` | `server/src/models/clientsModel.js` | C | All DB access: client CRUD (single `phone`), search, impact aggregation (reservations + devis, sorted, with `nights`), orphan cleanup. **2026-06-06:** adds `listOrphans()` (server-sorted by lastName/firstName) + `cleanupOrphansByIds(ids)` (deletes only ids that are still orphan; returns `{ deletedCount, skippedCount }`). Returns API-shaped objects. |
 | `server/src/utils/` | `server/src/utils/clientValidation.js` | T | Simplify to a single `phone` (keep `isValidEmail`/`isValidPhone`; `validateClientPayload` validates one phone). |
 | `server/src/utils/` | `server/src/utils/textFormatters.js` | — | Reused (`sentenceCase`). |
-| `server/src/utils/` | `server/src/utils/clientPhoneMigration.js` | C | Pure, unit-tested migration helper (`migrateClientPhonesToSingle(db)`): keep the first `phoneNumbers` entry in `phone`, drop the column; idempotent. |
+| `server/src/utils/` | `server/src/migrations/clientPhoneMigration.js` | C | Pure, unit-tested migration helper (`migrateClientPhonesToSingle(db)`): keep the first `phoneNumbers` entry in `phone`, drop the column; idempotent. |
 | `server/src/database.js` | `server/src/database.js` | T | Drops `phoneNumbers` from the `clients` `CREATE TABLE`; calls `migrateClientPhonesToSingle(db)` on boot. |
 | `server/src/routes/` | `server/src/routes/devis.js` | T | PDF: use `client.phone` instead of parsing the removed `phoneNumbers`. |
 

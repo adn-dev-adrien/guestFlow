@@ -151,14 +151,15 @@ do not change.
 | domains | `routes/`, `controllers/`, `models/`, `utils/`, `constants/` | moved | Into `domains/<domain>/` and shared/ (rule 1) |
 | domains | `server/src/models/ports/` | moved | Into the owning domain's ports/; new ports where rule 3 needs them |
 | db | `server/src/database.js` | T | Handle only (rule 8) |
-| db | db/bootstrap.js | C | Schema replay + migrations, called by every entry point |
-| migrations | 68 `*Migration*` / `migrate*` / backfill / repair files of `server/src/utils/` | moved | Into migrations/, order and names unchanged |
+| db | `server/src/db/bootstrap.js` | C | Schema replay + migrations, once per handle, called by every entry point |
+| migrations | 65 `*Migration*` / `migrate*` / backfill / repair files of `server/src/utils/` | moved | Into `server/src/migrations/`, names unchanged; the five that runtime code also imports (`pricingLinesMigration`, `optionCategoriesMigration`, `translationCatalogueMigration`, `icalPlaceholderClientsMigration`, `createdComplementRepair`) stay in `server/src/utils/` |
+| migrations | the inline blocks of `server/src/database.js` | C | 16 files of `server/src/migrations/steps/`, listed in order by `server/src/db/bootstrap.js` |
 | reservations | `server/src/models/reservationsModel.js`, `server/src/controllers/reservationsController.js` | split | By concern (rule 9) |
 | plugin host | `server/src/plugins/sdk/index.js` | T | `CORE_MODULES` paths follow the moves; names unchanged |
 | plugin host | `server/src/plugins/sdk/coreServices.js` | T | New write services (rule 7); SDK minor bump, `server/src/plugins/sdk/coreModuleHistory.json` |
 | plugins | `website-booking`, `domain-privatization`, `online-payment`, `guest-app`, `tariff-recipes` | T | Raw core writes → SDK services; version bump |
-| entry | `server/src/index.js`, `server/src/scheduledTasks.js`, `server/scripts/` | T | Call db/bootstrap.js |
-| tests | `server/src/tests/setup/`, `scripts/test-runner/` | T | Template DB built through db/bootstrap.js; test imports follow the moves |
+| entry | `server/src/index.js`, `server/src/scheduledTasks.js`, `server/scripts/`, `scripts/price-gate/` | T | Call `server/src/db/bootstrap.js` before any other work |
+| tests | `server/src/tests/setup/isolateDefaultDb.js` | T | Bootstraps the handle `server/src/database.js` hands over, after the test chose its DB_PATH (no up-front template: a test sets its own path); test imports follow the moves |
 
 ### 4.3 Client (`client/src/`)
 
@@ -187,7 +188,7 @@ None: every screen, mobile and desktop, is identical.
 - Rule 9: a 1 501-line file fails unless frozen in the baseline at that size or more; growing past it fails.
 - Rule 12: a baseline entry that no longer happens fails.
 - Rule 7: one test per new SDK service (writes, keeps the caller's transaction), in each plugin's own test file.
-- Rule 8: booting `db/bootstrap.js` twice runs no migration the second time; a fixture at the v4.30.0 schema runs none.
+- Rule 8: booting `server/src/db/bootstrap.js` twice runs no migration the second time; a fixture at the v4.30.0 schema runs none; a fresh database ends with the v4.30.0 schema (`server/src/tests/architecture-boundaries-bootstrap.unit.test.js`, golden dump `server/src/tests/fixtures/bootstrap-schema-v4.30.0.json`).
 
 ### Whole suites
 - `npm run verify`, whole (server, client, guest app, studio, control plane, E2E), green on the final commit.

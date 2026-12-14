@@ -263,7 +263,7 @@ detail in the fiche and in both SAS — without ever re-pricing the nights.
    > stating another tax than the row is priced by the unit, as before. The quote carries its records under a symbol (no key of the quote moves).
    > _Amended 2026-11-15 (rule 93):_ what the units give on such a stay is the base of the sale's difference, never written — the stay keeps its
    > stored tax and price and moves by its line only.
-   > Backfill (`utils/pricingStoredFiguresMigration.js`, once after boot): each live stay's records are what a sale on it computes today (the
+   > Backfill (`migrations/pricingStoredFiguresMigration.js`, once after boot): each live stay's records are what a sale on it computes today (the
    > very dry run `extraSale` prices a sale on), nothing else of the row is written. _Measured on a fresh copy of the prod database of
    > 2026-11-11:_ 55 of 62 stays recorded; the 7 others (3, 4, 8, 14, 22208, 22275, 22280) refuse a sale today (`ARRIVAL_EXTRAS_FROZEN`,
    > `MID_STAY_EXTRAS_CLOSED`) and keep no record. A sale reads the extra-guest record on 55 and the tax record on 50: on 22270, 22279, 22282,
@@ -1770,7 +1770,7 @@ detail in the fiche and in both SAS — without ever re-pricing the nights.
     already **paid** line becomes a NEW line (rule 13, Q-C7); on an unpaid line the evening component grows. The readers keyed by
     `optionId` move to line keys. **Rollback:** the previous release upserts with `ON CONFLICT(reservationId, optionId)` and would throw on
     the rebuilt tables; this is blocked by the schema floor of `self-update-and-releases.md` (its last rule), not by a shim.
-    > **Delivered by PR C** (C1, schema): the rebuild of `reservation_options` / `reservation_resources` without the article key (`utils/pricingSalesMigration.js`, `pricing_sales_true_lines_v1`), the schema floor `4.2.0` raised in the same transaction; proof `pricing-sales-migration` (rows, rowids and order identical, twice = 0) and `pricing-sales-migration-rollback`. The writers that append a second line and the readers keyed by `optionId`: delivered by slice d (below).
+    > **Delivered by PR C** (C1, schema): the rebuild of `reservation_options` / `reservation_resources` without the article key (`migrations/pricingSalesMigration.js`, `pricing_sales_true_lines_v1`), the schema floor `4.2.0` raised in the same transaction; proof `pricing-sales-migration` (rows, rowids and order identical, twice = 0) and `pricing-sales-migration-rollback`. The writers that append a second line and the readers keyed by `optionId`: delivered by slice d (below).
     > _Amended 2026-11-15 (end review R1-1, R1-2):_ the floor guards future installs only. The rebuild waits for the update's verification (a
     > boot whose update helper has not written `done` leaves it to the running process — the boot's own `done` of self-update rule 30b does not
     > count, end-review V-3), so the helper's automatic rollback lands on a database
@@ -2902,7 +2902,7 @@ All of it is plain CommonJS functions and objects (rule 56).
 | `models/` | `server/src/models/reservationsModel.js` | C | `extrasCarvedOut(id)` — the one judge of where a sold line is collected (rule 103 a) |
 | `utils/` | `server/src/utils/saleDetail.js` | C | the read model of rule 31 |
 | `server/src/utils/pricing/` | `server/src/utils/pricing/storedSaleFigures.js`, `server/src/utils/pricing/steps/storedExtraGuests.js`, `server/src/utils/pricing/steps/storedTouristTax.js` | C (PR C) | rule 8: the records a sale reads EXTRA GUESTS and TOURIST TAX from (their keys, their basis, the row check) and the two `staySale` steps that read them |
-| `utils/` | `server/src/utils/pricingStoredFiguresMigration.js` | C (PR C) | rule 8: the two record columns and their backfill (once after boot: `index.js`, the replay, the gate's recompute) |
+| `utils/` | `server/src/migrations/pricingStoredFiguresMigration.js` | C (PR C) | rule 8: the two record columns and their backfill (once after boot: `index.js`, the replay, the gate's recompute) |
 | `utils/` | `server/src/utils/receiptLineSplits.js` | C (loop t1 B-4) | rule 99: freezes, per payment day of a stay the readers serve, the sale lines its receipts are cut over (`freezeStay`, called by `paymentAllocationsSync.syncStay`); the journal reads the rows through `accountingModel.frozenSplitsOf` → `receiptCutOf` |
 | `utils/` | `server/src/utils/departureChargeLines.js` | C (PR C) | rule 90.2: the departure charges as custom lines — their single writer (`syncDepartureChargeLines`, called by `writeEndOfStayDetail`) and the clause every reader of the custom lines appends (`notDepartureCharge`) |
 | `controllers/` | `server/src/controllers/reservationsController.js` | T | `calculatePrice`/`createStay`/`applyUpdate` call the loader + COMPOSE; a sold stay's product addition goes to `extraSale`; `beforeArrival`, `orderGrowth`, `exactMergedTotals` removed (PR C) |

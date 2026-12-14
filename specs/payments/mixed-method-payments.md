@@ -550,7 +550,7 @@ read the settlements themselves (`utils/paymentTenders.settlementFigures`).
 |---|---|---|---|
 | `server/src/database.js` / `server/src/schema.sql` | both | T | `payment_settlements` + `payment_tenders` tables + indexes (§5) |
 | `server/src/utils/` | `server/src/utils/paymentTenders.js` | C | Method list + labels; `validateSettlement` (rules 4-9, 15); `settlementFigures` / `targetFigures` / `reservationAggregates` (rules 16-18, 26-28); history wording (rules 14, 24). Pure, unit-tested |
-| `server/src/utils/` | `server/src/utils/paymentSettlementsMigration.js` | C | The two tables and the four `reservations` aggregates, idempotent |
+| `server/src/utils/` | `server/src/migrations/paymentSettlementsMigration.js` | C | The two tables and the four `reservations` aggregates, idempotent |
 | `server/src/utils/` | `server/src/utils/paymentSettlementService.js` | C | The one writer: `prepare` (before the gesture), `flippedParts` + `record` (after it), caisse-interne flag (rule 11), `collectRemainder` (rule 17), `modify` (rules 20-25), history |
 | `server/src/models/` | `server/src/models/paymentSettlementsModel.js` | C | Settlements and their lines; `sync(reservationId)` drops the settlements whose target is no longer paid and refreshes the aggregates |
 | `server/src/controllers/` | `server/src/controllers/paymentSettlementsController.js` | C | Thin HTTP for the remainder and the modification |
@@ -679,7 +679,7 @@ CREATE INDEX IF NOT EXISTS idx_payment_tenders_settlement ON payment_tenders(set
   buckets of a single arrival payment).
 - `reservations` gains `splitOffBooksAmount`, `splitWaivedAmount`, `splitWaivedCashAmount`,
   `splitShortfallDue` (`REAL NOT NULL DEFAULT 0`, euros).
-- Idempotent creation in `database.js` (`utils/paymentSettlementsMigration.js`); the tables are in
+- Idempotent creation in `database.js` (`migrations/paymentSettlementsMigration.js`); the tables are in
   `schema.sql` too. No backfill: existing payments have no settlement and their aggregates are 0.
 - `reservation_installments.paidMethod` gains the value `'mixed'` (no CHECK on that column today).
 - **Data impact:** additive only. No existing row changes.

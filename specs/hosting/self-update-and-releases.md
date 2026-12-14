@@ -486,13 +486,13 @@ signed-off releases over HTTPS, when the operator asks for it.
     installment request with every placeholder empty. The template is therefore seeded with the anchor
     `installmentDueDate`, which v3.18.0 ignores (inte's own installment branch of the queue never reads
     `anchor`: it selects by `stableKey`), and the one-shot migration `installment_template_anchor_v1`
-    (`utils/migrateInstallmentTemplateAnchor.js`) moves an existing row off `start`, writing only when the
+    (`migrations/migrateInstallmentTemplateAnchor.js`) moves an existing row off `start`, writing only when the
     value differs. The anchor is not editable: `templateWhen` keeps the fixed sentence of the key. The same
     class — template content a rolled-back release would mail broken — is handled for the link's validity
     sentence by rule 53.
     Reading of 2026-11-01 (audit R11 console N1): `dates_unavailable_notice` repeated the defect (seeded on `start`,
     offered by v3.19.0's queue for every stay on its arrival day). It is seeded on the anchor `datesTaken`, and the
-    one-shot migration `dates_unavailable_notice_anchor_v1` (`utils/migrateDatesUnavailableNoticeAnchor.js`) moves an
+    one-shot migration `dates_unavailable_notice_anchor_v1` (`migrations/migrateDatesUnavailableNoticeAnchor.js`) moves an
     existing row, writing only when the value differs. A generic guard now covers the class
     (`tests/event-templates-rollback-anchor.unit.test.js`, the floor's queue in `tests/rollbackFloorQueue.js`). The
     five keys every retained release excludes by name keep their `start` anchor: each of the four UNION branches of

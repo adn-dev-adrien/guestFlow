@@ -6,7 +6,7 @@
 | **Branch** | `chore/migrations-baseline` |
 | **Created** | 2026-06-17 |
 | **Author** | Adrien |
-| **Touches** | `server/src/schema.sql` (new), `server/src/database.js` |
+| **Touches** | `server/src/schema.sql` (new), `server/src/db/bootstrap.js` (formerly `server/src/database.js`) |
 
 ---
 
@@ -30,7 +30,7 @@ breaking fresh installs, and so a fresh DB reproduces **production exactly**.
 
 1. **`server/src/schema.sql`** — the full schema (43 tables + 45 indexes), generated from the **exact
    production DDL** (`sqlite_master`), transformed to `CREATE … IF NOT EXISTS`. It is **executed first**
-   in `database.js`, so it is authoritative.
+   at boot (today by `server/src/db/bootstrap.js`; before 2026-12-14 inline in `database.js`), so it is authoritative.
 2. The big contiguous schema-migration block (the `SKIP_MIGRATIONS` guard, ~212 `ALTER ADD COLUMN` + the
    3 one-time data backfills it contained: ical-summary, client-phone, resource-property) **and** the now
    redundant base `CREATE TABLE` block were **removed** (database.js 2185 → 1246 lines). With schema.sql
@@ -46,7 +46,7 @@ and the column defaults / seeds produce the correct initial state.
    logged « baseline applique partiellement (no such column: provider) »). The one table whose older shape lacks a column
    that `schema.sql` indexes, `payment_links` (`provider`, `providerLinkId`…), is brought to the additive twin-column shape
    (`migratePaymentLinksToProviders`, idempotent, a no-op on a fresh database) **before** the baseline runs, so the index
-   creates and no warning is logged. The deferred replay at the end of `database.js` stays for any other column a future
+   creates and no warning is logged. The deferred replay (`replayBaseline` in `server/src/db/bootstrap.js`) stays for any other column a future
    release adds the same way. Test: `upgrade-boot-without-partial-baseline.unit.test.js`.
 
 ## 4. Verification (the protocol Adrien specified)
@@ -64,7 +64,7 @@ Done against a **read-only copy of the live production DB** pulled to dev:
 ## 5. Maintenance rule going forward
 
 - A **new column / table** → add it to `schema.sql` (and to the relevant model/queries).
-- If **existing rows** must be transformed, add a **guarded** migration in `database.js` (idempotent;
+- If **existing rows** must be transformed, add a **guarded** migration in `server/src/migrations/` (a file of its own, or a step of `server/src/migrations/steps/`, listed in `server/src/db/bootstrap.js`; idempotent;
   e.g. a `migrations`-table entry or a column-existence check) **in addition** to the schema.sql change.
 - Never rely on "no link / empty = …" implicit schema; `schema.sql` is the contract.
 
@@ -72,3 +72,7 @@ Done against a **read-only copy of the live production DB** pulled to dev:
 
 - Trimming the remaining scattered tail migrations / dead migration util files (harmless no-ops; a later
   pass can remove them, re-verifying fresh == prod).
+
+## 7. Where it lives since 2026-12-14
+
+`specs/tech/architecture-boundaries.md` rule 8: `server/src/database.js` only opens the handle; `server/src/db/bootstrap.js` replays `schema.sql` and runs the boot migrations once per handle, in the order the inline blocks of `database.js` ran. The inline blocks are the 16 files of `server/src/migrations/steps/`; the boot-migration helpers of `server/src/utils/` are in `server/src/migrations/`. Names recorded in `migrations` and every guard are unchanged. Test: `server/src/tests/architecture-boundaries-bootstrap.unit.test.js` (fresh schema equals a dump of v4.30.0, a second boot runs nothing).

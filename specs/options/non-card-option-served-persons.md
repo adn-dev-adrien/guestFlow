@@ -240,7 +240,7 @@ Rules added after audit round 21 (2026-11-03):
 | `server/src/utils/` | `server/src/utils/typedCounts.js` | C | Pure: `typedCountAlerts`, the 409 payload, `typedCountOf`, `displayCountOf` (rules 17, 20-23, 29) |
 | `server/src/models/`, `server/src/utils/` | `server/src/models/reservationsModel.js`, `server/src/utils/storedSummary.js`, `server/src/utils/receptionView.js`, `server/src/utils/pricing.js` | T | Carry `displayCount` on stored and quote lines (rule 29) |
 | `server/src/plugins/google-calendar/` | `server/src/plugins/google-calendar/events.js`, `server/src/plugins/google-calendar/model.js`, `server/src/plugins/google-calendar/manifest.json` | T | The event description prints the same figure, read locally from `billedUnits` so the plugin needs no newer SDK (rule 29); 1.2.7 |
-| `server/src/utils/` | `server/src/utils/servedPersonsOptionMigration.js` | C | Rules 14-16, 19; dry-run returns the list without writing |
+| `server/src/utils/` | `server/src/migrations/servedPersonsOptionMigration.js` | C | Rules 14-16, 19; dry-run returns the list without writing |
 | `server/src/utils/` | `server/src/utils/reservationUpdateBody.js` | T | Carries `cardNights`; server callers send `forceTypedCounts` (rule 24) |
 | `server/src/controllers/` | `server/src/controllers/reservationsController.js` | T | `409 TYPED_COUNTS_STALE`, `forceTypedCounts`, `typedCountAlerts` on the quote (rules 21-22) |
 | `server/src/scheduledTasks.js` | — | — | (none) |

@@ -503,7 +503,7 @@ Rules are numbered for identity; new ones are appended at the end, never inserte
     « Untouched » is judged per side: a French `body` or English `bodyEn` equal, to the character, to one
     of the defaults GuestFlow ever shipped for that template (recognised by SHA-256, every version of the
     registry up to this change) gets the sentence inserted after its link, and nothing else changes
-    (`payment_link_valid_until_sentence_v1`, `utils/migrateValidUntilSentence.js`). The defaults evolved
+    (`payment_link_valid_until_sentence_v1`, `migrations/migrateValidUntilSentence.js`). The defaults evolved
     without rewriting stored rows: on the shadow copy of 22/10 four of the five templates still held an
     older default (never edited), which a comparison with today's default alone would have skipped; all ten
     sides are recognised there. Any other text is the operator's: left as it is and named in the boot log. The formatter is `dateFr.formatMomentLong` (no year: a link lives 36 h; « 1er » on the
@@ -1034,7 +1034,7 @@ Rules are numbered for identity; new ones are appended at the end, never inserte
 ### 3.Q Upgrade (plan decision (a), Adrien 2026-10-30; appended, rule numbers are identities)
 
 61. **Links already on taken dates at the upgrade are withdrawn once, without telling the guest.** At the first boot
-    of this version, `dates_taken_links_withdrawn_v1` (`utils/datesTakenUpgradeMigration.js`) runs rule 10 over every
+    of this version, `dates_taken_links_withdrawn_v1` (`migrations/datesTakenUpgradeMigration.js`) runs rule 10 over every
     open link (no network call: the deactivation is owed, so the first poll pass reads each payment, then deactivates
     it — rule 33 when it was paid), logs one line per link (`[migration:dates-taken-links] link #… (type, montant, stay
     …) withdrawn: dates taken by stay …; deactivation owed at qonto`) and a total, and seeds one `dates_taken_notices`
@@ -1289,7 +1289,7 @@ Rules are numbered for identity; new ones are appended at the end, never inserte
 | `server/src/utils/` | `server/src/utils/paymentRequestService.js` | T | `expiresAt` at mint (rule 6); reuse only with ≥ 24 h left (rule 8) and never a link rule 9 lapses (rule 51); `DATES_UNAVAILABLE` on an unpaid row whose nights are taken (rule 11) |
 | `server/src/utils/` | `server/src/utils/stayMoney.js` | C | `carriesMoneySql(database, alias)` / `carriesMoney(database, rowId)` (rule 31, moved out of `server/src/utils/supersededDuplicates.js`) and `holdsDates(database, row)` (rule 37) |
 | `server/src/utils/` | `server/src/utils/datesTaken.js` | C | `heldOverlaps` (the stays holding a night of a range), `takenByOf`, `datesTakenRefusal` (rule 11), `datesTakenMarker` (rule 48), `stayRefs` (ConflictList rows, rule 46), `withdrawForStay` (rule 32's entry point, deactivation after the commit) |
-| `server/src/utils/` | `server/src/utils/datesTakenUpgradeMigration.js` | C | Rule 61: `dates_taken_links_withdrawn_v1`, the links on taken dates at the upgrade withdrawn once, their stays seeded `not-sent` / `upgrade` |
+| `server/src/utils/` | `server/src/migrations/datesTakenUpgradeMigration.js` | C | Rule 61: `dates_taken_links_withdrawn_v1`, the links on taken dates at the upgrade withdrawn once, their stays seeded `not-sent` / `upgrade` |
 | `server/src/utils/` | `server/src/utils/stayPaymentRecorder.js` | T | A ticked bucket calls `withdrawForStay` (rule 32: first paid wins) |
 | `server/src/utils/` | `server/src/utils/datesTakenNotice.js` | C | `buildDatesTakenNotice` → `runDueNotices` (the scheduled pass) and `notifyDatesTaken(stayId)`: guest notice, operator push, dashboard row, once per withdrawal and per stay, after the last look read the withdrawn link unpaid; only for the stay that took the nights, a direct stay, another client (rules 43, 44, 64); `datesTakenCard` / `acknowledgeDatesTaken` (rule 66) |
 | `server/src/utils/` | `server/src/utils/autoSendPolicy.js` | T | `AUTO_SEND_EXCEPTIONS = ['dates_unavailable_notice']`, documented; the policy itself unchanged (rule 44) |
@@ -1302,7 +1302,7 @@ Rules are numbered for identity; new ones are appended at the end, never inserte
 | `server/src/plugins/online-payment/` | `server/src/plugins/online-payment/provider.js` (PR6) | T | `getPayment` → `pending` for a payment in flight (`hasPaymentInFlight`, rule 64); contract in `server/src/utils/paymentProviders.js` |
 | `server/src/models/` | `server/src/models/pluginsModel.js` (PR6) | T | A `dates-taken` last look owed blocks the plugin's deactivation (rule 52) |
 | `server/src/scheduledTasks.js` | `server/src/scheduledTasks.js` | T | `runDatesTakenNoticePass` every minute, first run 115 s after boot (rules 43, 64) |
-| `server/src/utils/` | `server/src/utils/datesTakenUpgradeMigration.js` | T | `runDatesTakenNoticeBacklog` (`dates_taken_notice_backlog_v1`, rule 64); `widenNoticeStatuses` (the `sending` status, rebuilt once) |
+| `server/src/utils/` | `server/src/migrations/datesTakenUpgradeMigration.js` | T | `runDatesTakenNoticeBacklog` (`dates_taken_notice_backlog_v1`, rule 64); `widenNoticeStatuses` (the `sending` status, rebuilt once) |
 | `server/src/controllers/` | `server/src/controllers/emailTemplatesController.js` | T | `sendModeLocked` / `sendModeLabel` on the exception, 409 `SEND_MODE_LOCKED` (rule 45) |
 | `server/src/utils/` | `server/src/utils/emailTimeline.js`, `server/src/utils/templateWhen.js` | T | The notice's name, moment and « Quand » (rule 45) |
 | `server/src/utils/` | `server/src/utils/dashboardAttention.js`; `server/src/routes/dashboard.js` | T | The `dates-taken` subject and its summary (rule 66) |
@@ -1312,8 +1312,8 @@ Rules are numbered for identity; new ones are appended at the end, never inserte
 | `server/src/utils/` | `server/src/utils/reservationLedger.js` | T | Labels of rule 24; no `resend` on `dates-taken` |
 | `server/src/utils/` | `server/src/utils/supersededDuplicates.js` | T | Withdraws the links of a row it sets aside (rule 12); reads `stayMoney.carriesMoney` |
 | `server/src/utils/` | `server/src/utils/templateTokens.js`, `server/src/utils/defaultEmailTemplatesRegistry.js` | T | Token `paymentLinkValidUntil` and the default FR / EN sentence (rule 36) |
-| `server/src/utils/` | `server/src/utils/paymentLinksProviderMigration.js` | T | `migrateLinkLifecycleColumns`: columns `lastLookAt`, `deactivationAlertedAt` (idempotent `ADD COLUMN`, run after the installments rebuild of `payment_links`; also in `server/src/schema.sql`) |
-| `server/src/utils/` | `server/src/utils/paymentLinkValidityBackfill.js` | C | Rule 34's one-shot migration, called from `server/src/database.js`; at every later boot, the open links with no known end (rule 53) |
+| `server/src/utils/` | `server/src/migrations/paymentLinksProviderMigration.js` | T | `migrateLinkLifecycleColumns`: columns `lastLookAt`, `deactivationAlertedAt` (idempotent `ADD COLUMN`, run after the installments rebuild of `payment_links`; also in `server/src/schema.sql`) |
+| `server/src/utils/` | `server/src/migrations/paymentLinkValidityBackfill.js` | C | Rule 34's one-shot migration, called from `server/src/database.js`; at every later boot, the open links with no known end (rule 53) |
 | `server/src/utils/` | `server/src/utils/localDate.js` | T | `localHourMinute` for the ledger's « à {hh:mm} » (rule 24) |
 | `server/src/utils/` | `server/src/utils/paymentEffectDeps.js` | T | Carries `notifyDeactivationStuck` (rule 20) |
 | `server/src/models/` | `server/src/models/paymentLinksModel.js` | T | `create` takes `createdAt`; `retireExpired` → reason + marker (rule 17) through `lapseIfOpen`; `cancelIfOpen` takes a reason; `listRemoteCancelPending` / `restoreRemoteCancelPending` include `expired`; `setLastLook` / `claimLastLook` (rule 19); `claimDeactivationAlert` (rule 20); `markPaid` (`open | expired`) clears the marker and `lastLookAt` (rule 23) |
@@ -1329,7 +1329,7 @@ Rules are numbered for identity; new ones are appended at the end, never inserte
 | `server/src/controllers/` | `server/src/controllers/paymentsController.js` | T | `ensurePaymentLinkFor(id, type)` beside `ensureInstallmentLinkFor`; `sendTemplate` hands `expiresAt` as `extraContext.dates.paymentLinkValidUntil` (rule 36) |
 | `server/src/utils/` | `server/src/utils/reservationEmailSender.js`, `server/src/utils/dateFr.js` | T | `extraContext.dates` written in the guest's language by `formatMomentLong` (rule 36) |
 | `server/src/utils/` | `server/src/utils/paymentRequestDraft.js`, `server/src/utils/emailContextBuilder.js` | T | The no-link draft refuses a template printing the validity outside its condition; the token's default `''` (rule 36) |
-| `server/src/utils/` | `server/src/utils/migrateValidUntilSentence.js` | C | Rule 36's content migration, untouched sides only, called from `server/src/database.js`; its v2 moves the sentence into its rollback-safe block (rule 59) |
+| `server/src/utils/` | `server/src/migrations/migrateValidUntilSentence.js` | C | Rule 36's content migration, untouched sides only, called from `server/src/database.js`; its v2 moves the sentence into its rollback-safe block (rule 59) |
 | `server/src/utils/` | `server/src/utils/platformStayRefusal.js` | C | `platformStayRefusal(database, stayId)`: 409 `PLATFORM_RESERVATION` on a platform stay (`isDirectChannel`, the converted reservation included); read by both mints and by `emailsController.send` / preview (rule 57) |
 | `server/src/utils/` | `server/src/utils/templateTokens.js`, `server/src/utils/paymentRequestDraft.js`, `server/src/utils/emailContextBuilder.js` | T | Condition `hasPaymentLinkValidUntil`; `namesUsedOutside` takes several flags; default false (rule 59) |
 | `server/src/controllers/` | `server/src/controllers/establishmentClosuresController.js` | T | `RESERVATION_OVERLAP` reworded + `reservations[]`; new `OPEN_PAYMENT_REQUEST` + `requests[]`; `conflicts` handler (rules 40-41); built by `buildController({ database, model })` so a test drives it on the baseline schema |
@@ -1669,7 +1669,7 @@ Six sequential PRs into `inte/plugins` (plan validated 2026-10-30).
   before every branch of `retryPendingCancellationsOnce` (settled, amount-changed, installment, plain
   cancelled, orphan), plus the stay vanishing during an amount-changed claim, all ending on
   `notifyPaidAfterCancel(link, { orphan: true, … })`; `notificationService` orphan e-mail / push with no
-  URL; `utils/orphanPaymentLinksMigration.js` called from `database.js`
+  URL; `migrations/orphanPaymentLinksMigration.js` called from `database.js`
   (`orphan_payment_links_withdrawn_v1`). Tests: `payment-link-orphan-alert` (14), `payment-link-orphan-migration` (4).
 - [x] **PR2 — 36 h validity, lifecycle pass, deactivate-then-read** (rules 1, 6-9, 13, 14, 16-24, 34).
   `utils/paymentLinkLifecycle.js` (new: `validityEnd`, `validityOf`, `retireLapsedAndWithdrawn` — cancelled

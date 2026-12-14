@@ -118,7 +118,7 @@ for the balance; a devis converted by hand confirms the stay like one converted 
 | controllers | `server/src/controllers/devisController.js` | T | After a successful manual conversion, the stay goes to the gated confirmation sender (rule 8) |
 | plugin | `server/src/plugins/online-payment/index.js`, `server/src/plugins/online-payment/manifest.json` | T | `ctx.pushChannel({ key: 'stay-payments', label: 'Paiements en ligne reçus' })`; version 1.10.0 |
 
-| utils | `server/src/utils/migrateBalanceReceivedAmount.js` | New | Idempotent boot migration (rules 9-10): the stored `balance_received` template still on the first words is moved to the ones that name the amount received; an operator's own wording is never touched |
+| utils | `server/src/migrations/migrateBalanceReceivedAmount.js` | New | Idempotent boot migration (rules 9-10): the stored `balance_received` template still on the first words is moved to the ones that name the amount received; an operator's own wording is never touched |
 
 No schema migration: `ensureDefaultEmailTemplates` inserts a missing default at every boot, so existing databases get `balance_received` (`auto`) idempotently, and never overwrite an operator's choice of mode.
 
@@ -149,7 +149,7 @@ payment, the amount right-aligned in tabular figures. The push opens the fiche.
 - Server: `online-payment-notices.unit.test.js` (23 tests) — rules 1-8 (one notice per payment, none on a manual mark,
   none twice, words, the 24 h subject, `balance_received` queued when `manual` and sent when `auto`, manual
   conversion confirms once).
-- Server: `online-payment-notices.balance-received-plan.unit.test.js` (6, loop r1 C4, R16) — rules 9-10: the « Solde reçu » receipt names what a plan collected, a manual send is refused while the balance is open; the boot migration `utils/migrateBalanceReceivedAmount.js` brings the stored template to the amount-naming words.
+- Server: `online-payment-notices.balance-received-plan.unit.test.js` (6, loop r1 C4, R16) — rules 9-10: the « Solde reçu » receipt names what a plan collected, a manual send is refused while the balance is open; the boot migration `migrations/migrateBalanceReceivedAmount.js` brings the stored template to the amount-naming words.
 - Client: `PaymentsReceivedAlert.test.jsx` (2 tests) — renders the server's lines, empty or failing → absent.
 - Manual: a Qonto sandbox payment on a stay → push, e-mail, home subject, queued receipt; phone check.
 

@@ -114,7 +114,7 @@ test('rule 2 — a brand-new file under a known folder is unmapped on the real m
   assert.ok(!model.components.some((c) => c.paths.some((p) => /\*\*$/.test(p) && /^(?:server\/src\/utils|control-plane\/server\/src|client\/src)\/\*\*$/.test(p))), 'no component claims a whole source tree');
 });
 
-test('rule 2 — files land in their true domain on the real model: mailers in e-mails, a plugin guard in the plugin host, a migration in its domain', async () => {
+test('rule 2 — files land in their true domain on the real model: mailers in e-mails, a plugin guard in the plugin host, a boot migration in the boot root', async () => {
   const { mapFiles } = await load('scripts/architecture/check.mjs');
   const model = await load('docs/architecture/model.mjs');
   const expected = {
@@ -122,9 +122,9 @@ test('rule 2 — files land in their true domain on the real model: mailers in e
     'server/src/utils/accountMailer.js': 'api/emails',
     'server/src/middleware/requirePlugin.js': 'api/plugin-host',
     'server/src/middleware/requireSelfManagedPlugins.js': 'api/plugin-host',
-    'server/src/migrations/servedPersonsOptionMigration.js': 'api/catalogue',
-    'server/src/migrations/vatRegimeMigration.js': 'api/finance',
-    'server/src/migrations/migrateJ7BathLine.js': 'api/emails',
+    'server/src/migrations/servedPersonsOptionMigration.js': 'api/boot',
+    'server/src/migrations/vatRegimeMigration.js': 'api/boot',
+    'server/src/migrations/migrateJ7BathLine.js': 'api/boot',
     'server/src/utils/pluginReconciler.js': 'api/payments',
     'server/src/utils/cardOccurrences.js': 'api/reservations',
     'server/src/utils/platformStatementReadout.js': 'api/finance',
@@ -132,6 +132,8 @@ test('rule 2 — files land in their true domain on the real model: mailers in e
     'server/src/utils/welcomePack.js': 'api/reservations',
     'server/src/utils/catalogueFormat.js': 'api/catalogue',
     'server/src/database.js': 'api/persistence',
+    'server/src/db/bootstrap.js': 'api/boot',
+    'server/src/migrations/steps/emailAutomation.js': 'api/boot',
     'client/src/components/UpdateAvailableAlert.jsx': 'management/dashboard-ui',
     'client/src/components/MonthlyRevenueChart.jsx': 'management/finance-ui',
     'client/src/components/PlatformChip.jsx': 'management/catalogue-ui',

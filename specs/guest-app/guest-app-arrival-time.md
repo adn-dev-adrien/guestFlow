@@ -206,7 +206,7 @@ surcharge of an early arrival before accepting it, and pay it as they pay a shop
 | plugins/sdk | `server/src/plugins/sdk/createContext.js`, its version | T | Exposes it to a plugin |
 | utils | `server/src/utils/stayWindow.js` + its readers' selects | T | Rule 20 |
 | utils | `server/src/utils/guestEmailSequenceTemplates.js`, `server/src/utils/stayTextCatalogue.js`, `server/src/utils/stayContentContext.js`, `server/src/utils/templateTokens.js` | T | Rules 27-28 |
-| utils | `server/src/utils/migrateJ2ArrivalTimeLine.js` | C | Rule 29 |
+| utils | `server/src/migrations/migrateJ2ArrivalTimeLine.js` | C | Rule 29 |
 
 ### 4.2 Client side
 

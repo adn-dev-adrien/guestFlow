@@ -45,7 +45,7 @@ in Réglages is *« Notifications de réservation »* (`SettingsNotificationsSec
 mails GuestFlow sends **to the operator** (new website devis, new iCal reservation) — not guest mail.
 
 Today the risk is latent rather than active: every template in `defaultEmailTemplatesRegistry` ships
-as `manual`, and `utils/migratePaymentTemplatesToManual` forced the two dunning templates back to
+as `manual`, and `migrations/migratePaymentTemplatesToManual` forced the two dunning templates back to
 `manual` after they shipped as `auto` by mistake. But nothing stops a template from being flipped to
 « Automatique (envoi à 08:00) » in the Emails page — and the confirmation-on-payment path is
 automatic *right now*, on every paid link.

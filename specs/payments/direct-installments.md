@@ -510,7 +510,7 @@ acompte the plan splits what is left and the acompte stays apart.
 | `server/src/plugins/` | `server/src/plugins/sas/controller.js`, `online-payment/reconciliation/*`, `server/src/plugins/accounting-export/accountingModel.js`, `server/src/plugins/sdk/` | T | SAS stay payload; installment receipts; tax shares from the core (`installmentPlan.taxShares` exposed to plugins) |
 | `utils/` | `server/src/utils/installmentSync.js`, `server/src/utils/installmentPayment.js`, `server/src/utils/installmentSummary.js` | C | Persisting the rebalance after a total change; the one way an installment is recorded paid; the engine's read of the plan |
 | `utils/` | `server/src/utils/installmentRequests.js` | C | What the emails controller knows of installments: which one an entry names, its variables, its link |
-| `utils/` | `server/src/utils/installmentsMigration.js` | C | The idempotent rebuilds of `payment_links` and `email_manual_queue` and the additive columns (§5) |
+| `utils/` | `server/src/migrations/installmentsMigration.js` | C | The idempotent rebuilds of `payment_links` and `email_manual_queue` and the additive columns (§5) |
 | `utils/` | `server/src/utils/reservationSettlement.js`, `server/src/utils/paymentStatus.js`, `server/src/utils/paymentDeadlines.js` | T | `installments` bucket, collected installments, the `installment_overdue` row |
 | `utils/` | `server/src/utils/pricing.js` | T | With a plan: acompte / solde = 0, pre-arrival amount handed to the plan (rules 4–5) |
 | `utils/` | `server/src/utils/reservationLedger.js` | T | Installment rows replace acompte / solde rows; gap row (rule 8); clamped-date warning (rule 13) |
@@ -527,7 +527,7 @@ acompte the plan splits what is left and the acompte stays apart.
 | `models/` | `server/src/models/financeModel.js`, `server/src/models/financeDashboardModel.js`; `server/src/utils/paymentStatus.js` | T | Rule 45: `totalSejour` counts the plan, one « Encaissé » row per paid installment, `remainingDue` = `remainingToPay` |
 | `utils/` | `server/src/utils/cancelReservation.js`, `server/src/utils/cancellationRequalification.js`; `server/src/controllers/reservationCancellationController.js` | T | Rule 46: the paid installments (and their tax shares) feed the retained avoir + indemnity |
 | `server/src/database.js` | `server/src/database.js`, `server/src/schema.sql` | T | Table, `payment_links` CHECK + column, queue/log occurrence key, stay aggregates (§5) |
-| `utils/` | `server/src/utils/installmentPaidSplit.js` (C), `server/src/utils/installmentPayment.js`, `server/src/utils/installmentsMigration.js`; `server/src/models/installmentsModel.js` | C/T | Rule 47: the split computed and stored at payment (`setPaidSplit` / `paidSplitOf`), read by the export and the cancellation |
+| `utils/` | `server/src/utils/installmentPaidSplit.js` (C), `server/src/utils/installmentPayment.js`, `server/src/migrations/installmentsMigration.js`; `server/src/models/installmentsModel.js` | C/T | Rule 47: the split computed and stored at payment (`setPaidSplit` / `paidSplitOf`), read by the export and the cancellation |
 | `models/` | `server/src/models/financeModel.js` (`overdueOf`, `lateInstallmentsOf`); `installmentsModel.listLate` (+ `count`) | T | Rule 48: late installments in « En retard » |
 | `utils/` | `server/src/utils/installmentOverrideGuard.js` (C), `server/src/utils/storedReservationQuote.js` (T), `server/src/controllers/reservationsController.js` (T) | C/T | Rules 62, 67, 69: the hand-set-complement guard (typed installment, fiche save after the pin, `clearOverrideBesideRest`); the pin keeps the stored plan bucket |
 
@@ -610,7 +610,7 @@ CREATE TABLE IF NOT EXISTS reservation_installments (
   amountEdited INTEGER NOT NULL DEFAULT 0,
   addedCents INTEGER NOT NULL DEFAULT 0,
   createdAt TEXT NOT NULL DEFAULT (datetime('now')),
-  paidSplit TEXT,                 -- rule 47, added 2026-10-27 (utils/installmentsMigration.js)
+  paidSplit TEXT,                 -- rule 47, added 2026-10-27 (migrations/installmentsMigration.js)
   UNIQUE (reservationId, number)
 );
 ```

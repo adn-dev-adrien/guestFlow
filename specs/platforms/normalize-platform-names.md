@@ -365,7 +365,7 @@ the per-platform tourist-tax write (`setTouristTaxCollection`) updates one row w
 read (`listForProperty`, last-wins map) reflects the other → the operator's mode change **silently
 doesn't apply**.
 
-**Fix.** A new util `utils/platformSlugDedupMigration.runPlatformSlugDedup(db)` runs on **every boot**
+**Fix.** A new util `migrations/platformSlugDedupMigration.runPlatformSlugDedup(db)` runs on **every boot**
 (idempotent — a no-op once clean), called from `database.js` after the one-shot normalization:
 - groups `platforms` rows by canonical name (`formatPlatformName`);
 - keeps the canonical-named row (else the lowest id) as the survivor;
@@ -436,7 +436,7 @@ Two structural holes made it survivable:
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
 | `models/` | `models/propertyIcalModel.js` | T | Derives `platformName` once per source; the 2 INSERT branches + the drift UPDATE write it (rule 18). |
-| `utils/` | `utils/platformSlugDedupMigration.js` | T | Second pass normalising name-based references, catalogue spelling preferred (rule 19). |
+| `utils/` | `migrations/platformSlugDedupMigration.js` | T | Second pass normalising name-based references, catalogue spelling preferred (rule 19). |
 | `database.js` | `database.js` | T | Boot log carries the new `normalisedRefs` counter. |
 | `constants/` | `client/src/constants/platforms.js` | T | `formatPlatformLabel` capitalises; NEW `mergePlatformVariants` (rule 20). |
 | `components/` | `client/src/components/CumulativeMonthCalendar.jsx` | T | The legend consumes `mergePlatformVariants` instead of a raw-string `Map`. |
@@ -513,7 +513,7 @@ two slugs.
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
 | `models/` | `models/propertyIcalModel.js` | T | `resolveSourceInput` drops the sentence-case pass (rule 22). |
-| `utils/` | `utils/platformSlugDedupMigration.js` | T | Groups by compact slug; the most-referenced row survives (segments only between unreferenced rows); compensations re-pointed too (rule 23). |
+| `utils/` | `migrations/platformSlugDedupMigration.js` | T | Groups by compact slug; the most-referenced row survives (segments only between unreferenced rows); compensations re-pointed too (rule 23). |
 
 ### Test plan
 

@@ -162,7 +162,7 @@ A visitor also has to remember the slot and find the place. Nothing in the mail 
 | Layer | File | Responsibility |
 |---|---|---|
 | utils | `server/src/utils/defaultEmailTemplatesRegistry.js` (edit) | New FR/EN subject and bodies of `session_booking_confirmation` and `voucher_use_confirmation`. |
-| utils | `server/src/utils/migrateSessionConfirmationWarmText.js` (new) | Rule 7: replace the two templates' texts only where still the former default. Called from `database.js`. |
+| utils | `server/src/migrations/migrateSessionConfirmationWarmText.js` (new) | Rule 7: replace the two templates' texts only where still the former default. Called from `database.js`. |
 | utils | `server/src/utils/sessionInvitation.js` (new) | Pure: facts → the ICS text (rules 8–12): timezone block, escaping, folding, alarm, Apple location, organizer/attendee. |
 | utils | `server/src/utils/geoPosition.js` (new) | Pure: parse « lat, lng » or a Google Maps link → `{ lat, lng }` or null; normalise; message. |
 | utils | `server/src/utils/emailService.js` (edit) | `send` accepts `icalEvent` (nodemailer's `{ method, filename, content }`); `mailOutbox` writes it too. |
