@@ -27,7 +27,7 @@ function build() {
 }
 
 const stay = (db, fields = {}) => {
-  const row = { propertyId: 1, clientId: 1, startDate: '2030-06-01', endDate: '2030-06-04', platform: 'Booking', adults: 2, teens: 1, children: 1, finalPrice: 300, ...fields };
+  const row = { propertyId: 1, clientId: 1, startDate: '2030-06-01', endDate: '2030-06-04', platform: 'Booking', adults: 2, teens: 1, children: 1, finalPrice: 300, ...fields }; // date-literal-ok: a stay of the fixture, never compared with today
   const names = Object.keys(row);
   return Number(db.prepare(`INSERT INTO reservations (${names.join(', ')}) VALUES (${names.map(() => '?').join(', ')})`).run(...Object.values(row)).lastInsertRowid);
 };
@@ -41,8 +41,8 @@ test('rule 15 — a paid platform stay left unstamped gets the mode of today and
   const db = build();
   db.prepare("INSERT INTO platforms (name, collectsTouristTax, touristTaxRemittedByPlatform) VALUES ('Booking', 1, 0)").run();
   const paid = stay(db, { balancePaid: 1 });
-  const unpaid = stay(db, { startDate: '2030-07-01', endDate: '2030-07-03' });
-  const direct = stay(db, { platform: 'direct', balancePaid: 1, startDate: '2030-08-01', endDate: '2030-08-03' });
+  const unpaid = stay(db, { startDate: '2030-07-01', endDate: '2030-07-03' }); // date-literal-ok: a stay of the fixture, never compared with today
+  const direct = stay(db, { platform: 'direct', balancePaid: 1, startDate: '2030-08-01', endDate: '2030-08-03' }); // date-literal-ok: a stay of the fixture, never compared with today
   db.prepare('UPDATE reservations SET touristTaxModeSnapshot = NULL, touristTaxSoldAdults = NULL, touristTaxSoldOccupants = NULL WHERE id = ?').run(paid);
 
   const first = catchUpTouristTaxSnapshots(db);
@@ -61,6 +61,7 @@ test('rule 15 — the shared iCal placeholder clients are split at every boot, a
   assert.doesNotThrow(() => everyBootRepairs.run(db));
   db.exec(`
     INSERT INTO clients (id, firstName, lastName) VALUES (140, 'Closed', 'Not available');
+    -- date-literal-ok: stays of the fixture, never compared with today
     INSERT INTO reservations (id, propertyId, clientId, startDate, endDate, platform, sourceType) VALUES
       (11, 1, 140, '2030-02-05', '2030-02-07', 'Booking', 'ical'), (12, 1, 140, '2030-02-26', '2030-02-28', 'Booking', 'ical');
   `);
