@@ -12,7 +12,7 @@ function database() {
   const db = new Database(':memory:');
   db.exec(`
     CREATE TABLE reservations (id INTEGER PRIMARY KEY, platformPayoutAmount REAL, platformCommissionAmount REAL, updatedAt TEXT);
-    INSERT INTO reservations VALUES (1, 100, 15, '2026-01-01 00:00:00');
+    INSERT INTO reservations VALUES (1, 100, 15, '2026-01-01 00:00:00'); -- date-literal-ok: fixture data written and read back, never compared with today
     CREATE TABLE app_settings (id INTEGER PRIMARY KEY, ${KEYS.map((k) => `${k} TEXT`).join(', ')});
     INSERT INTO app_settings (id, ${KEYS.join(', ')}) VALUES (1, ${KEYS.map(() => "'x'").join(', ')});
     CREATE TABLE plugin_settings (plugin_id TEXT, key TEXT, value TEXT, PRIMARY KEY (plugin_id, key));
@@ -26,7 +26,7 @@ test('rule 7: setPlatformPayout sets the payout and the commission and stamps up
   const row = db.prepare('SELECT platformPayoutAmount, platformCommissionAmount, updatedAt FROM reservations WHERE id = 1').get();
   assert.equal(row.platformPayoutAmount, 80);
   assert.equal(row.platformCommissionAmount, 12.5);
-  assert.notEqual(row.updatedAt, '2026-01-01 00:00:00');
+  assert.notEqual(row.updatedAt, '2026-01-01 00:00:00'); // date-literal-ok: fixture data written and read back, never compared with today
 });
 
 test('rule 7: setPlatformPayout is undone by the caller\'s rollback', () => {

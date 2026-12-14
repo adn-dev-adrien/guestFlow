@@ -664,6 +664,8 @@ being on the preload's lists fails the run once the suite executes the read (rul
    > **Tests** — `test-http-listens-on-loopback.unit.test.js`.
 
 32. **A client test reads the card only once it is drawn** (added 2026-12-10, loop 2 round 4 suites-ci-e6; reads rule 23). `OutsideBookingPage.client-record.test.jsx` `opened()` waited for the heading « Modifier la séance » and the tests then read « Changer le client » synchronously: red once in a loaded shard, the dump showing the heading and a `progressbar`. `opened()` now also waits for that button.
+
+33. **A line rewritten around dates the file already held is not named** (added 2026-12-14, architecture refactor; reads rule 9). Moving a test file, or rewriting its `require` paths and service names, makes every touched line « added » although no date is: the refactor named 130 known dates. `check-test-dates.mjs` now also sets aside an added line when each of its dates appears in the head file no more often than in that file's version on a known ref, or in the file it was renamed from (`git diff -M`). Dates are counted like rule 9 counts lines: a test that copies a known date once more is still named. Test: `test-dates-rewritten-lines.unit.test.js`.
    > **Tests** — `suites-ci-e5-e6-outside-booking-checks.unit.test.js`, `OutsideBookingPage.client-record.test.jsx`.
 
 ## 4. Architecture

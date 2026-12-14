@@ -27,7 +27,7 @@ const addPeriod = (db, { regime = 'not_subject', rate = 0, mention = 'art_293_b'
 ).run(regime, regime === 'subject' ? rate : 0, regime === 'subject' ? null : mention, basis, from).lastInsertRowid;
 
 const insert = (db, createdAt, startDate, kind = 'reservation') => db.prepare(
-  "INSERT INTO reservations (propertyId, clientId, endDate, kind, createdAt, startDate) VALUES (1, 1, '2030-12-31', ?, ?, ?)",
+  "INSERT INTO reservations (propertyId, clientId, endDate, kind, createdAt, startDate) VALUES (1, 1, '2030-12-31', ?, ?, ?)", // date-literal-ok: a filler endDate the VAT trigger never reads
 ).run(kind, createdAt, startDate).lastInsertRowid;
 
 const periodOf = (db, id) => db.prepare('SELECT vatPeriodId FROM reservations WHERE id = ?').get(id).vatPeriodId;
@@ -35,10 +35,10 @@ const periodOf = (db, id) => db.prepare('SELECT vatPeriodId FROM reservations WH
 test('rule 4: the trigger assigns the period whatever the insert statement', () => {
   const db = build();
   const second = addPeriod(db, { basis: 'all' });
-  db.prepare("INSERT INTO reservations (propertyId, clientId, endDate, startDate) VALUES (1, 1, '2030-12-31', '2027-01-01')").run();
-  db.prepare("INSERT INTO reservations (propertyId, clientId, endDate, startDate) SELECT 1, 1, '2030-12-31', startDate FROM reservations WHERE id = 1").run();
-  db.prepare("INSERT OR REPLACE INTO reservations (id, propertyId, clientId, endDate, startDate) VALUES (50, 1, 1, '2030-12-31', '2027-02-01')").run();
-  db.prepare("INSERT INTO reservations (propertyId, clientId, endDate, kind, startDate) VALUES (1, 1, '2030-12-31', 'devis', '2027-02-01')").run();
+  db.prepare("INSERT INTO reservations (propertyId, clientId, endDate, startDate) VALUES (1, 1, '2030-12-31', '2027-01-01')").run(); // date-literal-ok: a filler endDate the VAT trigger never reads
+  db.prepare("INSERT INTO reservations (propertyId, clientId, endDate, startDate) SELECT 1, 1, '2030-12-31', startDate FROM reservations WHERE id = 1").run(); // date-literal-ok: a filler endDate the VAT trigger never reads
+  db.prepare("INSERT OR REPLACE INTO reservations (id, propertyId, clientId, endDate, startDate) VALUES (50, 1, 1, '2030-12-31', '2027-02-01')").run(); // date-literal-ok: a filler endDate the VAT trigger never reads
+  db.prepare("INSERT INTO reservations (propertyId, clientId, endDate, kind, startDate) VALUES (1, 1, '2030-12-31', 'devis', '2027-02-01')").run(); // date-literal-ok: a filler endDate the VAT trigger never reads
   const periods = db.prepare('SELECT DISTINCT vatPeriodId FROM reservations').all().map((r) => r.vatPeriodId);
   assert.deepEqual(periods, [Number(second)]);
 });
@@ -46,7 +46,7 @@ test('rule 4: the trigger assigns the period whatever the insert statement', () 
 test('rule 4: a row inserted with its period keeps it', () => {
   const db = build();
   addPeriod(db, { basis: 'all' });
-  db.prepare("INSERT INTO reservations (propertyId, clientId, endDate, startDate, vatPeriodId) VALUES (1, 1, '2030-12-31', '2027-01-01', 1)").run();
+  db.prepare("INSERT INTO reservations (propertyId, clientId, endDate, startDate, vatPeriodId) VALUES (1, 1, '2030-12-31', '2027-01-01', 1)").run(); // date-literal-ok: a filler endDate the VAT trigger never reads
   assert.equal(periodOf(db, 1), 1);
 });
 

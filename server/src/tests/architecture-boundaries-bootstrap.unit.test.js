@@ -151,7 +151,7 @@ test('a database of the release v4.30.0 receives only the changes made since, an
   rebuild(db, RELEASE.schema, withIndexNames(RELEASE.migrations));
   db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (1, 'Camille', 'Martin')").run();
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'La Granja')").run();
-  db.prepare("INSERT INTO reservations (id, propertyId, clientId, startDate, endDate, finalPrice) VALUES (1, 1, 1, '2027-06-14', '2027-06-21', 700)").run();
+  db.prepare("INSERT INTO reservations (id, propertyId, clientId, startDate, endDate, finalPrice) VALUES (1, 1, 1, '2027-06-14', '2027-06-21', 700)").run(); // date-literal-ok: a stored stay the boot test only counts
   db.prepare("INSERT INTO payment_links (reservationId, type, amountCents) VALUES (1, 'deposit', 7000)").run();
 
   captureLogs(() => bootstrap(db));

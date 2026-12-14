@@ -36,17 +36,17 @@ test('rule 7: the demo stay is written with its client and nights, seen by the c
   const db = database();
   const demo = buildDemoPricing({ db: () => db, sale: () => ({}) });
   const stay = {
-    propertyId: 7, startDate: '2026-12-20', endDate: '2026-12-23', adults: 2, platform: 'direct', clientFirstName: 'Démo', clientLastName: 'Client',
+    propertyId: 7, startDate: '2026-12-20', endDate: '2026-12-23', adults: 2, platform: 'direct', clientFirstName: 'Démo', clientLastName: 'Client', // date-literal-ok: fixture data written and read back, never compared with today
   };
-  const seen = demo.onStay(stay, new Date('2026-12-21T10:00:00Z'), (id) => ({
+  const seen = demo.onStay(stay, new Date('2026-12-21T10:00:00Z'), (id) => ({ // date-literal-ok: fixture data written and read back, never compared with today
     reservation: db.prepare('SELECT propertyId, startDate, endDate, adults, platform, kind, checkInDone, checkInTime, checkOutTime, balancePaid, depositDisabled FROM reservations WHERE id = ?').get(id),
     client: db.prepare('SELECT firstName, lastName, email FROM clients WHERE id = (SELECT clientId FROM reservations WHERE id = ?)').get(id),
     nights: db.prepare('SELECT date, price, seasonLabel, pricingMode FROM reservation_nights WHERE reservationId = ? ORDER BY date').all(id),
   }));
   assert.deepEqual(seen.reservation, {
-    propertyId: 7, startDate: '2026-12-20', endDate: '2026-12-23', adults: 2, platform: 'direct', kind: 'reservation', checkInDone: 1, checkInTime: '15:00', checkOutTime: '11:00', balancePaid: 1, depositDisabled: 1,
+    propertyId: 7, startDate: '2026-12-20', endDate: '2026-12-23', adults: 2, platform: 'direct', kind: 'reservation', checkInDone: 1, checkInTime: '15:00', checkOutTime: '11:00', balancePaid: 1, depositDisabled: 1, // date-literal-ok: fixture data written and read back, never compared with today
   });
   assert.deepEqual(seen.client, { firstName: 'Démo', lastName: 'Client', email: 'demo@example.invalid' });
-  assert.deepEqual(seen.nights.map((n) => [n.date, n.price, n.seasonLabel, n.pricingMode]), [['2026-12-20', 120, 'Base', 'night'], ['2026-12-21', 120, 'Base', 'night'], ['2026-12-22', 120, 'Base', 'night']]);
+  assert.deepEqual(seen.nights.map((n) => [n.date, n.price, n.seasonLabel, n.pricingMode]), [['2026-12-20', 120, 'Base', 'night'], ['2026-12-21', 120, 'Base', 'night'], ['2026-12-22', 120, 'Base', 'night']]); // date-literal-ok: fixture data written and read back, never compared with today
   for (const table of ['reservations', 'clients', 'reservation_nights']) assert.equal(db.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get().n, 0, `${table} is rolled back`);
 });

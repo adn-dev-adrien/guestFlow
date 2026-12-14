@@ -27,10 +27,10 @@ test('rule 7: setPublicOrigin marks the quote public and stores its capability t
 
 test('rule 7: setAttribution writes the four attribution columns', () => {
   const db = database();
-  sdk.core.reservations.setAttribution(db, 1, { channel: 'google', label: 'Google', attribution: '{"a":1}', at: '2026-12-14T10:00:00.000Z' });
+  sdk.core.reservations.setAttribution(db, 1, { channel: 'google', label: 'Google', attribution: '{"a":1}', at: '2026-12-14T10:00:00.000Z' }); // date-literal-ok: fixture data written and read back, never compared with today
   assert.deepEqual(
     db.prepare('SELECT attributionChannel, attributionLabel, attribution, attributionAt FROM reservations WHERE id = 1').get(),
-    { attributionChannel: 'google', attributionLabel: 'Google', attribution: '{"a":1}', attributionAt: '2026-12-14T10:00:00.000Z' },
+    { attributionChannel: 'google', attributionLabel: 'Google', attribution: '{"a":1}', attributionAt: '2026-12-14T10:00:00.000Z' }, // date-literal-ok: fixture data written and read back, never compared with today
   );
 });
 
