@@ -12,7 +12,7 @@
  * used by the app itself.
  */
 
-const db = require('../src/database');
+const db = require('../src/db/bootstrap').bootstrap(require('../src/database'));
 const loader = require('../src/plugins/loader');
 const registry = require('../src/plugins/sdk/registry');
 

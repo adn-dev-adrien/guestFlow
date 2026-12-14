@@ -161,7 +161,7 @@ function addOption(db, { id, title, priceType = 'per_stay', price = 10, category
 function addResource(db, {
   id, name, priceType = 'per_hour', price = 30, lodgings = [1, 2], prices = {}, freeMinutes = {}, soldOutside = true,
 }) {
-  // The column is added by core utils/pricingSalesMigration.js, which this fixture database does not run; a bath space exists only while its resource is sold outside a stay.
+  // The column is added by core migrations/pricingSalesMigration.js, which this fixture database does not run; a bath space exists only while its resource is sold outside a stay.
   if (!db.prepare('PRAGMA table_info(resources)').all().some((c) => c.name === 'sellableExternally')) db.exec('ALTER TABLE resources ADD COLUMN sellableExternally INTEGER DEFAULT 0');
   db.prepare('INSERT INTO resources (id, name, priceType, price, quantity, sellableExternally) VALUES (?, ?, ?, ?, 1, ?)').run(id, name, priceType, price, soldOutside ? 1 : 0);
   lodgings.forEach((propertyId) => db.prepare('INSERT INTO resource_properties (resourceId, propertyId) VALUES (?, ?)').run(id, propertyId));

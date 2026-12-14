@@ -1,4 +1,4 @@
-const db = require('./database');
+const db = require('./db/bootstrap').bootstrap(require('./database'));
 
 // Canonical anti-overbooking sync engine (+ source status recording) lives in the iCal model.
 const propertyIcalModel = require('./models/propertyIcalModel');

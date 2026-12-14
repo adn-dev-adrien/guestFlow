@@ -52,7 +52,7 @@ freezeClock(new Date(CAPTURED_AT));
 const print = console.log;
 console.log = () => {};
 const { mock } = require('node:test');
-const db = require(path.join(root, 'server/src/database.js'));
+const db = require(path.join(root, 'server/src/db/bootstrap.js')).bootstrap(require(path.join(root, 'server/src/database.js')));
 const { anonymise, ALLOW_LIST, INTAKE_TABLES } = require('./anonymise.js');
 const { recomputeStays, replayIntakes, replayGdfFixtures } = require('./recompute.js');
 

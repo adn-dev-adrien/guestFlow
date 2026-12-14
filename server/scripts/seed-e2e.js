@@ -26,7 +26,7 @@ const DEFAULT_PASSWORD = process.env.E2E_ADMIN_PASSWORD || 'e2e-secret-1234';
 const RECEPTION_EMAIL = process.env.E2E_RECEPTION_EMAIL || 'e2e-reception@guestflow.test';
 const RECEPTION_PASSWORD = process.env.E2E_RECEPTION_PASSWORD || 'e2e-reception-1234';
 
-const db = require('../src/database');
+const db = require('../src/db/bootstrap').bootstrap(require('../src/database'));
 const usersModel = require('../src/models/usersModel');
 const { hashPassword } = require('../src/utils/passwordHash');
 const { PLUGIN_IDS } = require('../src/constants/plugins');

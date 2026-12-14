@@ -43,3 +43,21 @@ function GuardedDatabase(file, ...rest) {
 Object.setPrototypeOf(GuardedDatabase, exported);
 GuardedDatabase.prototype = exported.prototype;
 require.cache[require.resolve('better-sqlite3')].exports = GuardedDatabase;
+
+// `database.js` only opens the handle (specs/tech/architecture-boundaries.md rule 8): the app's entry points call
+// `db/bootstrap.js` themselves. A test that requires `database.js` expects the migrated schema, as it always had,
+// so the handle is bootstrapped here, once, the moment `database.js` hands it over — after the test chose its
+// DB_PATH, which is why this is a load hook and not a template built up front.
+const Module = require('module');
+
+const DATABASE_JS = require.resolve('../../database');
+const originalLoad = Module._load;
+Module._load = function bootstrapDatabaseOnLoad(request, parent, ...rest) {
+  const exported = originalLoad.call(this, request, parent, ...rest);
+  if (typeof request === 'string' && /(?:^|\/)database(?:\.js)?$/.test(request)
+      && exported && typeof exported.prepare === 'function' && exported.dbPath
+      && Module._resolveFilename(request, parent) === DATABASE_JS) {
+    require('../../db/bootstrap').bootstrap(exported);
+  }
+  return exported;
+};

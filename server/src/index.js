@@ -4,6 +4,9 @@
 const { applyServerTimezone } = require('./utils/serverTimezone');
 const serverTimezone = applyServerTimezone().timezone;
 
+// Before any module that prepares a statement at load time (specs/tech/architecture-boundaries.md rule 8).
+require('./db/bootstrap').bootstrap(require('./database'));
+
 const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');

@@ -96,7 +96,7 @@ if (!options.probe && (!email || !process.env.DB_PATH)) {
 }
 
 if (options.probe) {
-  require('../src/database');
+  require('../src/db/bootstrap').bootstrap(require('../src/database'));
   process.exit(0);
 }
 
@@ -108,7 +108,7 @@ try {
       process.exit(3);
     }
   }
-  require('../src/database');
+  require('../src/db/bootstrap').bootstrap(require('../src/database'));
   const usersModel = require('../src/models/usersModel');
   const settingsModel = require('../src/models/settingsModel');
   const twoFactorModel = require('../src/models/twoFactorModel').default;

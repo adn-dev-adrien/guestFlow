@@ -45,7 +45,7 @@ async function main() {
   // The console runs this script as its own user, in the instance's directory: what it unpacks must
   // stay writable by the instance (its group, through the setgid directory) for its own pruning.
   process.umask(0o007);
-  require('../src/database');
+  require('../src/db/bootstrap').bootstrap(require('../src/database'));
   const model = require('../src/models/pluginsModel');
   const { createPackageStore, resolveDistDir } = require('../src/plugins/packageStore');
   const { resolvePaths } = require('../src/utils/deploymentPaths');

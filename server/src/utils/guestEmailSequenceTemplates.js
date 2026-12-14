@@ -17,7 +17,7 @@ const lines = (...l) => l.join('\n');
 
 // specs/reservations/terms-acceptance-record.md rule 27 — the CGV of the stay, pinned to the version the guest
 // accepted (the current one for a booking taken by phone). The whole paragraph disappears while no
-// version is published. Exported: utils/migrateConfirmationCgvLink.js inserts the same paragraph into
+// version is published. Exported: migrations/migrateConfirmationCgvLink.js inserts the same paragraph into
 // stored templates.
 const CGV_SENTENCE_FR = 'Vous retrouverez à tout moment les conditions générales de votre séjour ici : {{cgvUrl}}';
 const CGV_SENTENCE_EN = 'You can find the terms and conditions of your stay here at any time: {{cgvUrl}}';

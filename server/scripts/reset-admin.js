@@ -14,7 +14,7 @@
  * specs/hosting/hosting-h2-account-security.md §3), recorded in the account's history.
  */
 
-const db = require('../src/database');
+const db = require('../src/db/bootstrap').bootstrap(require('../src/database'));
 const usersModel = require('../src/models/usersModel');
 const { DEFAULT_ADMIN_PASSWORD } = require('../src/constants/authDefaults');
 const twoFactorModel = require('../src/models/twoFactorModel').default;

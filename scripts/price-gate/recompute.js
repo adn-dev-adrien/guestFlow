@@ -75,7 +75,7 @@ function loadInputs(db, inputs) {
   app('utils/platformNameFormat.js').refreshDirectChannels(db);
   // specs/platforms/platform-host-statement-and-commission-vat.md rule 4 — the brut of every platform stay becomes the host amount, as the boot of a
   // real database does it: this is what keeps the stays of the copy at their price.
-  const brut = app('utils/hostStatementBrutMigration.js');
+  const brut = app('migrations/hostStatementBrutMigration.js');
   brut.runHostStatementBrutMigration(db, { reversedTaxOf: brut.reversedTaxOfStoredStay(db) });
   // The boot migrated an EMPTY database: the backfills of the stored columns run again on the rows just loaded, as the
   // boot of a real database runs them (specs/pricing/pricing-components.md rule 36).
@@ -83,10 +83,10 @@ function loadInputs(db, inputs) {
   lines.runPricingLinesMigration(db);
   lines.backfillRefundNettings(db, { force: true });
   lines.backfillStayLevelAllocations(db);
-  const sales = app('utils/pricingSalesMigration.js');
+  const sales = app('migrations/pricingSalesMigration.js');
   sales.runPricingSalesMigration(db);
   sales.backfillOrderRefsOnce(db);
-  const figures = app('utils/pricingStoredFiguresMigration.js');
+  const figures = app('migrations/pricingStoredFiguresMigration.js');
   figures.runPricingStoredFiguresMigration(db);
   figures.backfillSaleFiguresOnce(db, { force: true });
   // The hourly plugin's own migration that makes every price of its resources explicit (the weekend grid copies the week grid where it is empty, a per-lodging price on a planning bath is
