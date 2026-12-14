@@ -195,4 +195,26 @@ function flushDirty(db, reservationId = null) {
   return ids.length;
 }
 
-module.exports = { taxRoutedToComplement, lineRefsByKey, ensureTriggers, paymentRowsOfStay, refundRowsOfStay, syncStay, flushDirty, WATCHED };
+/**
+ * The every-boot repair of the stay-level allocations (specs/pricing/pricing-components.md rule 74; specs/tech/architecture-boundaries.md
+ * rule 15): the paid buckets, notes and installments no per-line truth describes get their allocation rows. A payment already allocated
+ * (by an earlier boot, or by the application itself) is never written twice, so a second run changes nothing. Needs the models for the
+ * tourist-tax routing, hence `index.js` runs it once the application is up. → the rows written.
+ */
+function backfillStayLevelAllocations(db) {
+  if (!hasTable(db, 'payment_allocations')) return 0;
+  const existing = paymentAllocationsSyncModel.prepareFindPaymentAllocationOfStay(db);
+  const insert = paymentAllocationsSyncModel.prepareInsertBackfilledPaymentAllocation(db);
+  let changed = 0;
+  for (const stay of paymentAllocationsSyncModel.listStaysOfAllocations(db)) {
+    const documentRef = `reservation:${stay.id}`;
+    const rows = paymentRowsOfStay(db, stay);
+    const fresh = [...new Set(rows.map((row) => row.paymentRef))].filter((paymentRef) => !existing.get(documentRef, paymentRef));
+    for (const row of rows.filter((r) => fresh.includes(r.paymentRef))) {
+      changed += insert.run(row.paymentRef, documentRef, row.lineRef, row.amountCents, 'payment', row.at, null, row.books).changes;
+    }
+  }
+  return changed;
+}
+
+module.exports = { backfillStayLevelAllocations, taxRoutedToComplement, lineRefsByKey, ensureTriggers, paymentRowsOfStay, refundRowsOfStay, syncStay, flushDirty, WATCHED };

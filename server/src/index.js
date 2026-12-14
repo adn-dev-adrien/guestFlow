@@ -169,6 +169,14 @@ if (process.env.SKIP_MIGRATIONS !== 'true') {
   } catch (err) {
     logErrorMarker(`Payment settlements sync failed: ${err.message}`);
   }
+  // specs/pricing/pricing-components.md rule 74 — every boot, idempotent: the stay-level allocation of every paid bucket no per-line
+  // truth describes (needs the platform's tax mode, so it runs once the models are loaded).
+  try {
+    const stayLevel = require('./domains/payments/utils/paymentAllocationsSync').backfillStayLevelAllocations(db);
+    if (stayLevel > 0) console.log(`[migration:stay-level-allocations] ${stayLevel} allocation(s) recorded`);
+  } catch (err) {
+    logErrorMarker(`Stay-level allocations backfill failed: ${err.message}`);
+  }
 }
 
 // VAPID keypair for Web Push (specs/guest-app/pwa-push-notifications.md). Auto-generated + persisted to

@@ -105,7 +105,23 @@ function listPaymentAllocationsDirtyByReservationId(db, reservationId) {
   return db.prepare('SELECT reservationId FROM payment_allocations_dirty WHERE reservationId = ?').all(reservationId);
 }
 
+function listStaysOfAllocations(db) {
+  return db.prepare("SELECT * FROM reservations WHERE kind IN ('reservation', 'cancelled')").all();
+}
+
+function prepareFindPaymentAllocationOfStay(db) {
+  return db.prepare("SELECT 1 FROM payment_allocations WHERE documentRef = ? AND paymentRef = ? AND kind = 'payment' LIMIT 1");
+}
+
+function prepareInsertBackfilledPaymentAllocation(db) {
+  return db.prepare(`INSERT OR IGNORE INTO payment_allocations (paymentRef, documentRef, lineRef, amountCents, kind, at, refundId, books, origin)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'backfill')`);
+}
+
 module.exports = {
+  listStaysOfAllocations,
+  prepareFindPaymentAllocationOfStay,
+  prepareInsertBackfilledPaymentAllocation,
   findSqliteMasterByTypeAndName,
   pragmaTableInfo,
   createTablePaymentAllocationsDirty,

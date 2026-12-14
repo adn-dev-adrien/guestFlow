@@ -91,6 +91,12 @@ do not change.
    born here records them all) is refused before anything runs, the message listing the missing names: « Database older than
    v4.30.0: install v4.30.0 first, then this version. Missing migrations: … »
    A database already at v4.30.0 runs none of the old migrations when it boots on this code.
+   The repairs master ran at every boot with no marker are not migrations and are kept (rule 15): the tourist-tax stamps of a paid,
+   unstamped platform stay (`server/src/domains/reservations/models/touristTaxSnapshotRepairModel.js`) and the split of the shared iCal
+   placeholder clients, both the last bootstrap step (`server/src/migrations/steps/everyBootRepairs.js`), and the stay-level payment
+   allocations (`backfillStayLevelAllocations` in `server/src/domains/payments/utils/paymentAllocationsSync.js`, called by
+   `server/src/index.js` once the models are loaded). Tests: `server/src/tests/every-boot-repairs.unit.test.js`,
+   `server/src/tests/stay-level-allocations-repair.unit.test.js`.
 
 ### Size
 

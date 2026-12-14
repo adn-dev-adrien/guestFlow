@@ -15,9 +15,13 @@ const { RELEASE_V4_30_0_MIGRATIONS, missingReleaseMigrations } = require('./rele
 
 const baselineSeeds = require('../migrations/steps/baselineSeeds');
 const sinceV4300 = require('../migrations/steps/sinceV4300');
+const everyBootRepairs = require('../migrations/steps/everyBootRepairs');
 
-/** The seeds first (they make the rows the migrations of the later releases read), then those migrations, oldest first. */
-const STEPS = [baselineSeeds, sinceV4300];
+/**
+ * The seeds first (they make the rows the migrations of the later releases read), then those migrations, oldest first, then the
+ * repairs that run at every boot.
+ */
+const STEPS = [baselineSeeds, sinceV4300, everyBootRepairs];
 
 const SCHEMA_SQL = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');
 
