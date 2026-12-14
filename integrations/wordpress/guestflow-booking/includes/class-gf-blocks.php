@@ -81,7 +81,7 @@ final class GF_Blocks
             wp_register_script(
                 "guestflow-{$name}-editor",
                 GF_BOOKING_URL . "blocks/{$name}/editor.js",
-                ['wp-blocks', 'wp-element', 'wp-components', 'wp-block-editor', 'wp-i18n', 'gf-runtime'],
+                ['wp-blocks', 'wp-element', 'wp-components', 'wp-block-editor', 'wp-i18n', 'wp-api-fetch', 'gf-runtime'],
                 $this->asset_ver("blocks/{$name}/editor.js"),
                 true
             );
@@ -314,6 +314,7 @@ final class GF_Blocks
                 // Gift voucher tunnel (specs/gift-vouchers/gift-vouchers.md §6).
                 'gvTitle'         => __('Choisir son cadeau', 'guestflow-booking'),
                 'gvIntro'         => __('Un montant au choix, valable %d mois, à utiliser en une ou plusieurs fois.', 'guestflow-booking'),
+                'gvIntroLodging'  => __('Un montant libre, à valoir sur une nuit ou plus, dans le logement et aux dates de son choix. Valable %d mois, en une ou plusieurs fois.', 'guestflow-booking'),
                 'gvIntroSession'  => __('Valable %d mois à compter du paiement, pour une séance à réserver en ligne.', 'guestflow-booking'),
                 'gvPeople'        => __('Personnes', 'guestflow-booking'),
                 'gvAmount'        => __('Montant', 'guestflow-booking'),
@@ -372,6 +373,10 @@ final class GF_Blocks
                 'gvKindLodging'   => __('Séjours', 'guestflow-booking'),
                 'gvKindResource'  => __('Séances', 'guestflow-booking'),
                 'gvFreeAmount'    => __('Montant au choix', 'guestflow-booking'),
+                'gvFreeFrom'      => __('Montant libre · à partir de %s', 'guestflow-booking'),
+                'gvNight'         => __('la nuit', 'guestflow-booking'),
+                'gvNights'        => __('%d nuits', 'guestflow-booking'),
+                'gvFromPrice'     => __('à partir de %s', 'guestflow-booking'),
                 'gvYourGift'      => __('Votre cadeau', 'guestflow-booking'),
                 'gvIncludes'      => __('Le bon comprend', 'guestflow-booking'),
                 'gvBand'          => __('Séance en %s, de %s à %s.', 'guestflow-booking'),
