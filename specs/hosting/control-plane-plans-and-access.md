@@ -825,7 +825,7 @@ React, MUI and the router from its own `node_modules` so both trees share one co
 | components | `control-plane/client/src/components/KeyValues.jsx` | Generic: a « label : value » list, stacked on `xs`. |
 
 The console also mounts GuestFlow's `PaymentsSettingsPage` at `/parametres/paiements` (rule 32);
-its `client/src/api.js` calls land on the console's identical `/api/payments/*` routes.
+its `client/src/services/settingsApi.js` calls land on the console's identical `/api/payments/*` routes.
 
 **Login page (`app.<domain>`) — C3:** rendered by the server (`control-plane/server/src/utils/loginPage.js`), no client
 code. The customer page gains « Changer l'adresse », a `FormDialog` with the new slug checked as
@@ -839,7 +839,7 @@ it is typed and the rule 22 checklist, and « Anciennes adresses » in its subsc
 | components | `client/src/components/SubscriptionBanner.jsx` (new, generic, C1) | The `trial`, `due`, `grace` and read-only banners, admins only, mounted in `client/src/App.jsx` next to `EmailVerifyBanner`; for every role, the toast of a write refused for the subscription. |
 | pages | `client/src/pages/LoginPage.jsx` (C1) | Reads `login_hint`, fills the email, focuses the password. |
 | components | `client/src/components/PluginCard.jsx` (C1) | Plan chip and disabled Install with `planHint`; « Désactivé — hors forfait » (rules 11–12). |
-| api | `client/src/api.js` (C1) | `getSubscription()`; fires `guestflow:read-only` on a 402 SUBSCRIPTION_READ_ONLY. The 402 bodies carry a French `message`, which the existing error path shows: no code-to-text mapping is added. |
+| api | `client/src/services/settingsApi.js` (C1) | `getSubscription()`; fires `guestflow:read-only` on a 402 SUBSCRIPTION_READ_ONLY. The 402 bodies carry a French `message`, which the existing error path shows: no code-to-text mapping is added. |
 
 ### 4.3 API contract
 

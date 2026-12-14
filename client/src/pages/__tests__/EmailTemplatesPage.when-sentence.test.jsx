@@ -7,11 +7,17 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 
 vi.mock('../../hooks/usePlugins', () => ({ usePlugin: () => true }));
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: {
-    getEmailTemplates: vi.fn(), getEmailTemplatesTimeline: vi.fn(), getEmailTemplate: vi.fn(), describeTemplateWhen: vi.fn(), getEmailTemplateVariables: vi.fn(),
-    getPendingEmails: vi.fn(), createEmailTemplate: vi.fn(), updateEmailTemplate: vi.fn(), deleteEmailTemplate: vi.fn(),
+vi.mock('../../services/emailsApi', () => ({
+  __esModule: true, emailsApi: {
+    getEmailTemplates: vi.fn(),
+    getEmailTemplatesTimeline: vi.fn(),
+    getEmailTemplate: vi.fn(),
+    describeTemplateWhen: vi.fn(),
+    getEmailTemplateVariables: vi.fn(),
+    getPendingEmails: vi.fn(),
+    createEmailTemplate: vi.fn(),
+    updateEmailTemplate: vi.fn(),
+    deleteEmailTemplate: vi.fn(),
   },
 }));
 vi.mock('../../components/DialogProvider', () => {
@@ -20,7 +26,7 @@ vi.mock('../../components/DialogProvider', () => {
   return { __esModule: true, useAppDialogs: () => stableDialogs, useToast: () => stableToast };
 });
 
-import api from '../../api';
+import { emailsApi } from '../../services/emailsApi';
 import EmailTemplatesPage from '../EmailTemplatesPage';
 
 const OWN = {
@@ -36,17 +42,17 @@ const J2 = {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  api.getEmailTemplatesTimeline.mockResolvedValue({ groups: [{ id: 'before', label: 'Avant l’arrivée', templates: [J2, OWN] }] });
-  api.getEmailTemplate.mockImplementation(async (id) => [OWN, J2].find((t) => t.id === id));
-  api.getEmailTemplateVariables.mockResolvedValue({ variables: [], conditions: [] });
-  api.getPendingEmails.mockResolvedValue([]);
-  api.updateEmailTemplate.mockResolvedValue({});
+  emailsApi.getEmailTemplatesTimeline.mockResolvedValue({ groups: [{ id: 'before', label: 'Avant l’arrivée', templates: [J2, OWN] }] });
+  emailsApi.getEmailTemplate.mockImplementation(async (id) => [OWN, J2].find((t) => t.id === id));
+  emailsApi.getEmailTemplateVariables.mockResolvedValue({ variables: [], conditions: [] });
+  emailsApi.getPendingEmails.mockResolvedValue([]);
+  emailsApi.updateEmailTemplate.mockResolvedValue({});
 });
 
 const renderPage = () => render(<MemoryRouter><EmailTemplatesPage /></MemoryRouter>);
 
 test('the number is refused live, in words, and the save waits', async () => {
-  api.describeTemplateWhen.mockRejectedValue(Object.assign(new Error('90 jours au plus.'), { field: 'days', message: '90 jours au plus.' }));
+  emailsApi.describeTemplateWhen.mockRejectedValue(Object.assign(new Error('90 jours au plus.'), { field: 'days', message: '90 jours au plus.' }));
   renderPage();
   fireEvent.click(await screen.findByRole('button', { name: 'Plus d’actions : Promo' }));
   fireEvent.click(screen.getByRole('menuitem', { name: 'Modifier le modèle' }));
@@ -54,12 +60,12 @@ test('the number is refused live, in words, and the save waits', async () => {
   expect(days).toHaveValue('2');
   fireEvent.change(days, { target: { value: '120' } });
   expect(await screen.findByText('90 jours au plus.')).toBeInTheDocument();
-  expect(api.describeTemplateWhen).toHaveBeenCalledWith({ templateId: 2, days: '120', direction: 'before' });
+  expect(emailsApi.describeTemplateWhen).toHaveBeenCalledWith({ templateId: 2, days: '120', direction: 'before' });
   expect(screen.getByRole('button', { name: 'Enregistrer' })).toBeDisabled();
 });
 
 test('a valid sentence shows the day it would leave and saves the server’s offset', async () => {
-  api.describeTemplateWhen.mockResolvedValue({ offsetDays: 3, sentence: 'Envoyé 3 jours après l’arrivée', example: 'Prochain séjour (Gite, vendredi 23 octobre au lundi 26 octobre) : envoyé le lundi 26 octobre.' });
+  emailsApi.describeTemplateWhen.mockResolvedValue({ offsetDays: 3, sentence: 'Envoyé 3 jours après l’arrivée', example: 'Prochain séjour (Gite, vendredi 23 octobre au lundi 26 octobre) : envoyé le lundi 26 octobre.' });
   renderPage();
   fireEvent.click(await screen.findByRole('button', { name: 'Plus d’actions : Promo' }));
   fireEvent.click(screen.getByRole('menuitem', { name: 'Modifier le modèle' }));
@@ -72,13 +78,13 @@ test('a valid sentence shows the day it would leave and saves the server’s off
   await waitFor(() => expect(save).not.toBeDisabled());
   fireEvent.click(save);
   // The sentence itself is saved; the server reads it (no offset kept from an earlier answer).
-  await waitFor(() => expect(api.updateEmailTemplate).toHaveBeenCalledWith(2, expect.objectContaining({ when: { days: '3', direction: 'after' } })));
-  expect(api.updateEmailTemplate.mock.calls[0][1]).not.toHaveProperty('dayOffset');
+  await waitFor(() => expect(emailsApi.updateEmailTemplate).toHaveBeenCalledWith(2, expect.objectContaining({ when: { days: '3', direction: 'after' } })));
+  expect(emailsApi.updateEmailTemplate.mock.calls[0][1]).not.toHaveProperty('dayOffset');
 });
 
 test('« Enregistrer » waits while a reading is on its way; a late answer to an earlier reading is dropped', async () => {
   let resolveFirst;
-  api.describeTemplateWhen
+  emailsApi.describeTemplateWhen
     .mockImplementationOnce(() => new Promise((r) => { resolveFirst = r; }))
     .mockResolvedValueOnce({ offsetDays: -12, sentence: 'Envoyé 12 jours avant l’arrivée', example: 'Douze.' });
   renderPage();
@@ -87,7 +93,7 @@ test('« Enregistrer » waits while a reading is on its way; a late answer to an
   const days = await screen.findByLabelText('Nombre de jours');
   fireEvent.change(days, { target: { value: '3' } });
   expect(screen.getByRole('button', { name: 'Enregistrer' })).toBeDisabled();
-  await waitFor(() => expect(api.describeTemplateWhen).toHaveBeenCalledTimes(1));
+  await waitFor(() => expect(emailsApi.describeTemplateWhen).toHaveBeenCalledTimes(1));
   fireEvent.change(days, { target: { value: '12' } });
   expect(await screen.findByText('Douze.')).toBeInTheDocument();
   resolveFirst({ offsetDays: -3, sentence: 'x', example: 'Trois.' });
@@ -95,7 +101,7 @@ test('« Enregistrer » waits while a reading is on its way; a late answer to an
   expect(screen.queryByText('Trois.')).toBeNull();
   expect(screen.getByRole('button', { name: 'Enregistrer' })).not.toBeDisabled();
   fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
-  await waitFor(() => expect(api.updateEmailTemplate).toHaveBeenCalledWith(2, expect.objectContaining({ when: { days: '12', direction: 'before' } })));
+  await waitFor(() => expect(emailsApi.updateEmailTemplate).toHaveBeenCalledWith(2, expect.objectContaining({ when: { days: '12', direction: 'before' } })));
 });
 
 test('a shipped email counted by the sequence reads its moment as a fixed sentence', async () => {

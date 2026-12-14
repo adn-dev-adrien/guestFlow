@@ -2,7 +2,7 @@
 // no plugin registry (specs/plugins-phase-3a-online-payment.md rule 17). The control plane renders the
 // Paiements page of the online-payment module from here, without loading the instance's plugin graph.
 
-export { default as api } from '../../api';
+export { api } from './coreApi';
 export { useToast } from '../../components/DialogProvider';
 export { default as PageActionBar } from '../../components/PageActionBar';
 export { default as ConfirmDialog } from '../../components/ConfirmDialog';

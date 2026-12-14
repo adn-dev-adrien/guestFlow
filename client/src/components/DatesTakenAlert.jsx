@@ -10,7 +10,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Box, Button, Divider, Link, Stack, Typography } from '@mui/material';
 import { Link as RouterLink, useNavigate } from 'react-router';
-import api from '../api';
+import { dashboardApi } from '../services/dashboardApi';
 import AttentionCard from './AttentionCard';
 import StatusBadge from './StatusBadge';
 import { touchHitArea } from '../utils/touchHitArea';
@@ -22,7 +22,7 @@ export default function DatesTakenAlert({ attention }) {
 
   const refresh = useCallback(async () => {
     try {
-      const payload = await api.getDatesTakenAlerts();
+      const payload = await dashboardApi.getDatesTakenAlerts();
       setAlerts(Array.isArray(payload?.alerts) ? payload.alerts : []);
     } catch {
       setAlerts([]);
@@ -34,7 +34,7 @@ export default function DatesTakenAlert({ attention }) {
   const acknowledge = async (id) => {
     setBusyId(id);
     try {
-      await api.acknowledgeDatesTaken(id);
+      await dashboardApi.acknowledgeDatesTaken(id);
       setAlerts((prev) => prev.filter((a) => a.id !== id));
     } catch {
       await refresh();

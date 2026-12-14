@@ -176,7 +176,7 @@ guest + external rates, evening switch, opening hours, slot, min duration — is
 | `client/src/components/` | ~~`client/src/plugins/hourly-resources/ResourceBookingDialog.jsx`~~ | Live price preview uses the banded external (or guest) pricer for hourly-scheduled resources, matching the server. |
 | `client/src/components/` | `client/src/components/OptionDayCard.jsx` | Reuse for resource cards (`theme='resource'`); accept a time **range** label. |
 | `client/src/pages/` | `client/src/pages/PlanningPage.jsx` | Fetch + render resource cards alongside option cards. |
-| `client/src/api.js` | `client/src/api.js` | `getPlanningResourceCards`, `setResourceCardDone`. |
+| `client/src/services/calendarApi.js` | `client/src/services/calendarApi.js` | `getPlanningResourceCards`, `setResourceCardDone`. |
 
 ### 4.3 API contract
 | Method | Endpoint | Notes |

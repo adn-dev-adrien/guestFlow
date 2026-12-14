@@ -353,7 +353,7 @@ declared and what remains, and, apart, what the platforms remit themselves. The 
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `client/src/api.js` | `client/src/api.js` | T | `getTouristTaxReport(params)`, `downloadTouristTaxReportCsv(params, view)` (saves the server-named file, throws the server's French refusal). `getTouristTaxExtraction` and `setTouristTaxDeclared` unchanged. |
+| `client/src/services/financeApi.js` | `client/src/services/financeApi.js` | T | `getTouristTaxReport(params)`, `downloadTouristTaxReportCsv(params, view)` (saves the server-named file, throws the server's French refusal). `getTouristTaxExtraction` and `setTouristTaxDeclared` unchanged. |
 | `client/src/pages/` | `client/src/pages/TouristTaxPage.jsx` | T | Rules 17-25: reads the report; pickers fed by `choices` / `properties`; list or « Par nuit » table; the « Déclarée » tick, re-reading the report after it; export. Renders `totals` as given. |
 | `client/src/components/` | `client/src/components/StickyTotalsBar.jsx` | C | Rule 20: generic translucent sticky bar of labelled figures, two figures and a toggle on a phone. Distinct from `StickyTotalBar` (one figure + a sheet). |
 | `client/src/components/` | `client/src/components/PeriodSelector.jsx` | T | Rule 18: optional quarter and year kinds; default render unchanged. |

@@ -6,8 +6,8 @@ import React from 'react';
 import { render, screen, within } from '@testing-library/react';
 import { vi } from 'vitest';
 
-vi.mock('../../api', () => ({ __esModule: true, default: { getStandaloneSales: vi.fn(), closeStandaloneSaleObligation: vi.fn() } }));
-import api from '../../api';
+vi.mock('../../services/paymentsApi', () => ({ __esModule: true, paymentsApi: { getStandaloneSales: vi.fn(), closeStandaloneSaleObligation: vi.fn() } }));
+import { paymentsApi } from '../../services/paymentsApi';
 import StandaloneSalesTodayCard from '../StandaloneSalesTodayCard';
 
 const row = (over) => ({
@@ -20,7 +20,7 @@ beforeEach(() => { vi.clearAllMocks(); });
 
 test('the owed block comes before the day\'s list, titled by the server, each row naming its sale\'s day', async () => {
   // date-literal-ok: a payload input the component prints as served, never compared with a clock
-  api.getStandaloneSales.mockResolvedValue({ day: '2026-11-16', sales: [TODAY], owed: [OWING], owedTitle: 'À rembourser' });
+  paymentsApi.getStandaloneSales.mockResolvedValue({ day: '2026-11-16', sales: [TODAY], owed: [OWING], owedTitle: 'À rembourser' });
   render(<StandaloneSalesTodayCard onNewSale={() => {}} />);
   const owed = await screen.findByRole('region', { name: 'À rembourser' });
   expect(within(owed).getByRole('heading', { name: 'À rembourser' })).toBeInTheDocument();
@@ -33,7 +33,7 @@ test('the owed block comes before the day\'s list, titled by the server, each ro
 
 test('nothing owed: no title, no block', async () => {
   // date-literal-ok: a payload input the component prints as served, never compared with a clock
-  api.getStandaloneSales.mockResolvedValue({ day: '2026-11-16', sales: [TODAY], owed: [], owedTitle: 'À rembourser' });
+  paymentsApi.getStandaloneSales.mockResolvedValue({ day: '2026-11-16', sales: [TODAY], owed: [], owedTitle: 'À rembourser' });
   render(<StandaloneSalesTodayCard onNewSale={() => {}} />);
   await screen.findByText('Vente n° 40 · Passage');
   expect(screen.queryByText('À rembourser')).toBeNull();

@@ -11,7 +11,7 @@ import { makeMockContext } from './mockReservationForm';
 // specs/payments/reservation-refunds.md rule 35 — le trop-perçu réparti par poste par le serveur : la fiche dit
 // d'où il vient (taxe recalculée comprise), et la fenêtre de remboursement ouvre une ligne par poste.
 
-vi.mock('../../../api', () => ({ __esModule: true, default: { markPayment: vi.fn() } }));
+vi.mock('../../../services/reservationsApi', () => ({ __esModule: true, reservationsApi: { markPayment: vi.fn() } }));
 
 const TAX_ONLY = [{ bucket: 'touristTax', label: 'Taxe de séjour', amountTtc: 14.4, collectedTtc: 21.6, dueTtc: 7.2 }];
 

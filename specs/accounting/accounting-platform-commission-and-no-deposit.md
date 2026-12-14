@@ -450,7 +450,7 @@ Make every monthly CSV match the écriture model the accountant validated:
 | `client/src/components/reservation/FinanceSection.jsx` | T | Hide Acompte block when platform !== direct; surface the resolved commission account + computed TTC/HT/VAT under the gross field. |
 | `client/src/pages/ReservationPage.jsx` | T | Client-side auto-collapse deposit → balance on platform change + snackbar for the opposite direction (rule 22). |
 | `client/src/plugins/accounting-export/AccountingPage.jsx` | T | Journal preview now renders the new commission debit lines (color per Q3). |
-| `client/src/api.js` | T | New `getPlatformAccounts()` / `savePlatformAccounts({…})` clients. |
+| `client/src/services/financeApi.js` | T | New `getPlatformAccounts()` / `savePlatformAccounts({…})` clients. |
 
 **Component reuse declaration:**
 - **Consumed (existing generic)**: `PageActionBar`, `HelpedTextField`,

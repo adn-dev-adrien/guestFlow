@@ -146,7 +146,7 @@ When the mode is « paiement unique », the site no longer displays Acompte/Sold
 |---|---|---|---|
 | `client/src/pages/` | `client/src/pages/PropertyDetail.jsx` | T | « Acompte en ligne » switch in the « Acompte & Solde » card (send 0/1, not booleans — multipart). |
 | `client/src/pages/` | `client/src/pages/ReservationPage.jsx` | T | « Envoyer la demande de solde » action (PageActionBar `actionsBefore`, visibility rule 8). |
-| `client/src/api.js` | `client/src/api.js` | T | `sendBalanceRequestEmail(id)` (mirror of the deposit call). |
+| `client/src/services/paymentsApi.js` | `client/src/services/paymentsApi.js` | T | `sendBalanceRequestEmail(id)` (mirror of the deposit call). |
 
 **Component reuse declaration (mandatory):**
 

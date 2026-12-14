@@ -5,8 +5,8 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
 
-vi.mock('../../api', () => ({ default: { getSaleDetail: vi.fn(), patchExtraLine: vi.fn(), quoteExtraSale: vi.fn(), sellExtra: vi.fn() } }));
-import api from '../../api';
+vi.mock('../../services/reservationsApi', () => ({ reservationsApi: { getSaleDetail: vi.fn(), patchExtraLine: vi.fn(), quoteExtraSale: vi.fn(), sellExtra: vi.fn() } }));
+import { reservationsApi } from '../../services/reservationsApi';
 import ExtraSalesPanel from '../ExtraSalesPanel';
 
 const articles = [{ articleRef: 'option:5', label: 'Bain nordique' }];
@@ -14,18 +14,18 @@ const unpaid = { ref: 'option:5', kind: 'option', label: 'Bain nordique', quanti
 
 beforeEach(() => {
   vi.clearAllMocks();
-  api.getSaleDetail.mockResolvedValue({ lines: [unpaid], totals: { dueCents: 4000 } });
-  api.quoteExtraSale.mockResolvedValue({ totalCents: 4000, lines: [{ momentLabel: 'À payer à l’arrivée', merged: false }] });
+  reservationsApi.getSaleDetail.mockResolvedValue({ lines: [unpaid], totals: { dueCents: 4000 } });
+  reservationsApi.quoteExtraSale.mockResolvedValue({ totalCents: 4000, lines: [{ momentLabel: 'À payer à l’arrivée', merged: false }] });
 });
 
 test('a sold product tells the fiche to reload', async () => {
   const onChanged = vi.fn();
-  api.sellExtra.mockResolvedValue({ saleDetail: { lines: [unpaid], totals: { dueCents: 4000 } } });
+  reservationsApi.sellExtra.mockResolvedValue({ saleDetail: { lines: [unpaid], totals: { dueCents: 4000 } } });
   render(<ExtraSalesPanel reservationId={12} articles={articles} onChanged={onChanged} />);
   await userEvent.click(await screen.findByRole('button', { name: 'Ajouter un produit' }));
   await userEvent.click(screen.getByRole('combobox', { name: 'Produit' }));
   await userEvent.click(await screen.findByRole('option', { name: 'Bain nordique' }));
-  await waitFor(() => expect(api.quoteExtraSale).toHaveBeenCalled());
+  await waitFor(() => expect(reservationsApi.quoteExtraSale).toHaveBeenCalled());
   await screen.findByText(/40,00/, { selector: '[role="dialog"] *' });
   await userEvent.click(screen.getByRole('button', { name: 'Ajouter' }));
   await waitFor(() => expect(onChanged).toHaveBeenCalledTimes(1));
@@ -33,8 +33,8 @@ test('a sold product tells the fiche to reload', async () => {
 
 test('a changed moment tells the fiche to reload; a refused one does not', async () => {
   const onChanged = vi.fn();
-  api.patchExtraLine.mockRejectedValueOnce(new Error('Refusé.'));
-  api.patchExtraLine.mockResolvedValueOnce({ saleDetail: { lines: [{ ...unpaid, collectAt: 'departure', momentLabel: 'Au départ' }], totals: { dueCents: 4000 } } });
+  reservationsApi.patchExtraLine.mockRejectedValueOnce(new Error('Refusé.'));
+  reservationsApi.patchExtraLine.mockResolvedValueOnce({ saleDetail: { lines: [{ ...unpaid, collectAt: 'departure', momentLabel: 'Au départ' }], totals: { dueCents: 4000 } } });
   render(<ExtraSalesPanel reservationId={12} articles={articles} onChanged={onChanged} />);
   await userEvent.click(await screen.findByRole('button', { name: 'Moment de Bain nordique' }));
   await userEvent.click(within(await screen.findByRole('menu')).getByText('À payer au départ'));
@@ -53,7 +53,7 @@ test('a locked fiche offers neither the add button nor the moment menu', async (
 });
 
 test('a failed read shows an error and « Réessayer » reads again', async () => {
-  api.getSaleDetail.mockRejectedValueOnce(new Error('boom'));
+  reservationsApi.getSaleDetail.mockRejectedValueOnce(new Error('boom'));
   render(<ExtraSalesPanel reservationId={12} articles={articles} />);
   expect(await screen.findByRole('alert')).toHaveTextContent('Ventes du séjour indisponibles.');
   await userEvent.click(screen.getByRole('button', { name: 'Réessayer' }));

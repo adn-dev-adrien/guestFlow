@@ -11,24 +11,27 @@ import theme from '../../theme';
 import DialogProvider from '../../components/DialogProvider';
 import { STATUS_OFF } from '../../components/__tests__/twoFactorFixtures';
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: {
-    listUsers: vi.fn(), updateSelf: vi.fn(), getMyEmailStatus: vi.fn(), getTwoFactorStatus: vi.fn(), sendTwoFactorActionCode: vi.fn(),
+vi.mock('../../services/settingsApi', () => ({
+  __esModule: true, settingsApi: {
+    listUsers: vi.fn(),
+    updateSelf: vi.fn(),
+    getMyEmailStatus: vi.fn(),
+    getTwoFactorStatus: vi.fn(),
+    sendTwoFactorActionCode: vi.fn(),
   },
 }));
 vi.mock('../../hooks/useAuth', () => ({ __esModule: true, useAuth: vi.fn() }));
 
-import api from '../../api';
+import { settingsApi } from '../../services/settingsApi';
 import { useAuth } from '../../hooks/useAuth';
 import AccountPage from '../AccountPage';
 
 const ME = { id: 1, email: 'marie@x.fr', firstName: 'Marie', lastName: 'D', roles: ['admin'] };
 
 function renderPage() {
-  api.getMyEmailStatus.mockResolvedValue({ myEmail: null, defaultStillUsed: false });
-  api.getTwoFactorStatus.mockResolvedValue(STATUS_OFF);
-  api.updateSelf.mockResolvedValue({ user: ME });
+  settingsApi.getMyEmailStatus.mockResolvedValue({ myEmail: null, defaultStillUsed: false });
+  settingsApi.getTwoFactorStatus.mockResolvedValue(STATUS_OFF);
+  settingsApi.updateSelf.mockResolvedValue({ user: ME });
   useAuth.mockReturnValue({ user: ME, changePassword: vi.fn(), refresh: vi.fn() });
   render(
     <MemoryRouter initialEntries={['/mon-compte']}>
@@ -44,11 +47,11 @@ test('rule 59: a changed email opens the confirmation and sends the password wit
   await user.clear(email);
   await user.type(email, 'marie@nouveau.fr');
   await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
-  expect(api.updateSelf).not.toHaveBeenCalled();
+  expect(settingsApi.updateSelf).not.toHaveBeenCalled();
   const password = await screen.findByLabelText(/Mot de passe \(confirmation\)/);
   await user.type(password, 'correct horse battery');
   await user.click(screen.getByRole('button', { name: 'Confirmer' }));
-  await waitFor(() => expect(api.updateSelf).toHaveBeenCalledWith(expect.objectContaining({
+  await waitFor(() => expect(settingsApi.updateSelf).toHaveBeenCalledWith(expect.objectContaining({
     email: 'marie@nouveau.fr', currentPassword: 'correct horse battery',
   })));
 });
@@ -56,7 +59,7 @@ test('rule 59: a changed email opens the confirmation and sends the password wit
 test('rule 59: a wrong password stays in the dialog, under the field', async () => {
   const user = userEvent.setup();
   renderPage();
-  api.updateSelf.mockRejectedValue({ error: 'BAD_PASSWORD', message: 'Mot de passe incorrect.' });
+  settingsApi.updateSelf.mockRejectedValue({ error: 'BAD_PASSWORD', message: 'Mot de passe incorrect.' });
   const email = await screen.findByLabelText(/^Email/);
   await user.clear(email);
   await user.type(email, 'marie@nouveau.fr');
@@ -73,7 +76,7 @@ test('rule 59: a save that leaves the email as it is asks for no password', asyn
   await user.clear(last);
   await user.type(last, 'Dupont');
   await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
-  await waitFor(() => expect(api.updateSelf).toHaveBeenCalled());
+  await waitFor(() => expect(settingsApi.updateSelf).toHaveBeenCalled());
   expect(await screen.findByText('Informations mises à jour.')).toBeInTheDocument();
   expect(screen.queryByLabelText(/Mot de passe \(confirmation\)/)).toBeNull();
 });
@@ -81,12 +84,12 @@ test('rule 59: a save that leaves the email as it is asks for no password', asyn
 test('rule 59: when the second-step status cannot be read, the failure is shown and nothing is sent', async () => {
   const user = userEvent.setup();
   renderPage();
-  api.getTwoFactorStatus.mockRejectedValue(new Error('down'));
+  settingsApi.getTwoFactorStatus.mockRejectedValue(new Error('down'));
   const email = await screen.findByLabelText(/^Email/);
   await user.clear(email);
   await user.type(email, 'marie@nouveau.fr');
   await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
   expect(await screen.findByText('Vérification impossible : réessayer.')).toBeInTheDocument();
   expect(screen.queryByLabelText(/Mot de passe \(confirmation\)/)).toBeNull();
-  expect(api.updateSelf).not.toHaveBeenCalled();
+  expect(settingsApi.updateSelf).not.toHaveBeenCalled();
 });

@@ -7,10 +7,7 @@ import { ThemeProvider } from '@mui/material/styles';
 import { vi } from 'vitest';
 import theme from '../../theme';
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: { getDevis: vi.fn(), deleteDevis: vi.fn(), convertDevisToReservation: vi.fn(), getDevisPdfBlob: vi.fn() },
-}));
+vi.mock('../../services/devisApi', () => ({ __esModule: true, devisApi: { getDevis: vi.fn(), deleteDevis: vi.fn(), convertDevisToReservation: vi.fn(), getDevisPdfBlob: vi.fn() } }));
 vi.mock('../../components/DialogProvider', () => ({
   __esModule: true,
   useAppDialogs: () => ({ confirm: vi.fn().mockResolvedValue(false), alert: vi.fn().mockResolvedValue(undefined) }),
@@ -18,7 +15,7 @@ vi.mock('../../components/DialogProvider', () => ({
 }));
 vi.mock('../../hooks/usePlugins', () => ({ usePlugin: () => false }));
 
-import api from '../../api';
+import { devisApi } from '../../services/devisApi';
 import DevisPage from '../DevisPage';
 
 const devis = (id, number) => ({
@@ -28,7 +25,7 @@ const devis = (id, number) => ({
 
 test('the late list of the status filter left is dropped', async () => {
   let finishSent;
-  api.getDevis.mockImplementation((params) => (params.status === 'sent'
+  devisApi.getDevis.mockImplementation((params) => (params.status === 'sent'
     ? new Promise((resolve) => { finishSent = resolve; })
     : Promise.resolve([devis(1, 'D-ALL')])));
   render(<MemoryRouter><ThemeProvider theme={theme}><DevisPage /></ThemeProvider></MemoryRouter>);

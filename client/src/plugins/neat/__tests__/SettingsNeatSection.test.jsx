@@ -4,9 +4,8 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 // specs/plugins/neat-cancellation-insurance-subscription.md §6.1 — the « Assurance annulation (Neat) »
 // Réglages card: status badge, credentials (secret 3-way), margin, discovery selects, mapping rows.
 
-vi.mock('../../../api', () => ({
-  __esModule: true,
-  default: {
+vi.mock('../../../services/pluginsApi', () => ({
+  __esModule: true, pluginsApi: {
     getNeatSettings: vi.fn(),
     updateNeatSettings: vi.fn(),
     testNeatConnection: vi.fn(),
@@ -16,7 +15,7 @@ vi.mock('../../../api', () => ({
   },
 }));
 
-import api from '../../../api';
+import { pluginsApi } from '../../../services/pluginsApi';
 import DialogProvider from '../../../components/DialogProvider';
 import SettingsNeatSection from '../SettingsNeatSection';
 
@@ -32,7 +31,7 @@ function renderSection() {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  api.getNeatSettings.mockResolvedValue(BASE_SETTINGS);
+  pluginsApi.getNeatSettings.mockResolvedValue(BASE_SETTINGS);
 });
 
 test('unconfigured → « Non configurée » badge, credentials form, no discovery yet', async () => {
@@ -45,7 +44,7 @@ test('unconfigured → « Non configurée » badge, credentials form, no discove
 });
 
 test('configured on staging → « Connectée — staging » badge + summary + counters', async () => {
-  api.getNeatSettings.mockResolvedValue(CONFIGURED_SETTINGS);
+  pluginsApi.getNeatSettings.mockResolvedValue(CONFIGURED_SETTINGS);
   renderSection();
   expect(await screen.findByText('Connectée — staging')).toBeInTheDocument();
   expect(screen.getByText('Site direct')).toBeInTheDocument();
@@ -55,20 +54,20 @@ test('configured on staging → « Connectée — staging » badge + summary + c
 });
 
 test('« Tester la connexion » surfaces the server verdict, success and failure alike', async () => {
-  api.getNeatSettings.mockResolvedValue(CONFIGURED_SETTINGS);
-  api.testNeatConnection.mockResolvedValue({ ok: true, environment: 'staging' });
+  pluginsApi.getNeatSettings.mockResolvedValue(CONFIGURED_SETTINGS);
+  pluginsApi.testNeatConnection.mockResolvedValue({ ok: true, environment: 'staging' });
   renderSection();
   await screen.findByText('Connectée — staging');
   fireEvent.click(screen.getByRole('button', { name: 'Tester la connexion' }));
   expect(await screen.findByText('Connexion Neat réussie (staging).')).toBeInTheDocument();
 
-  api.testNeatConnection.mockRejectedValue(new Error('Connexion Neat impossible : identifiants refusés (401).'));
+  pluginsApi.testNeatConnection.mockRejectedValue(new Error('Connexion Neat impossible : identifiants refusés (401).'));
   fireEvent.click(screen.getByRole('button', { name: 'Tester la connexion' }));
   expect(await screen.findByText(/identifiants refusés/)).toBeInTheDocument();
 });
 
 test('the mapping table renders one row per contract field with the « requis » badge', async () => {
-  api.getNeatSettings.mockResolvedValue(CONFIGURED_SETTINGS);
+  pluginsApi.getNeatSettings.mockResolvedValue(CONFIGURED_SETTINGS);
   renderSection();
   await screen.findByText('Champs du contrat Neat');
   expect(screen.getAllByText('Nombre de nuits').length).toBeGreaterThan(0);
@@ -77,10 +76,10 @@ test('the mapping table renders one row per contract field with the « requis »
 });
 
 test('the load failure state offers a retry', async () => {
-  api.getNeatSettings.mockRejectedValueOnce(new Error('down'));
+  pluginsApi.getNeatSettings.mockRejectedValueOnce(new Error('down'));
   renderSection();
   expect(await screen.findByText('Impossible de charger les réglages Neat.')).toBeInTheDocument();
-  api.getNeatSettings.mockResolvedValue(BASE_SETTINGS);
+  pluginsApi.getNeatSettings.mockResolvedValue(BASE_SETTINGS);
   fireEvent.click(screen.getByRole('button', { name: 'Réessayer' }));
   expect(await screen.findByText('Non configurée')).toBeInTheDocument();
 });

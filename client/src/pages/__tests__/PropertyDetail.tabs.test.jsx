@@ -14,20 +14,28 @@ vi.mock('react-router', async (importOriginal) => {
   return { ...actual, useParams: () => ({ id: routerState.id }), useNavigate: () => routerState.navigate };
 });
 vi.mock('../../components/IcalExportCard', () => ({ default: () => null }));
-vi.mock('../../api', () => ({
-  default: {
+vi.mock('../../services/calendarApi', () => ({ calendarApi: { getPlatformSettings: vi.fn() } }));
+vi.mock('../../services/catalogueApi', () => ({
+  catalogueApi: {
     getArticleLabels: vi.fn(() => Promise.resolve({ labels: [] })),
-    getProperty: vi.fn(), getPropertyLimits: vi.fn(), getOptions: vi.fn(),
-    // The « Arrivée » block is part of the page (specs/emails/guest-email-texts-made-simple.md rule 35).
+    getProperty: vi.fn(),
+    getPropertyLimits: vi.fn(),
+    getOptions: vi.fn(),
     getPropertyArrivalFacts: vi.fn(() => Promise.resolve({ address: "", mapUrl: "", accessFr: "", accessEn: "", wifiName: "", hasAccessCode: false, hasWifiPassword: false })),
-    savePropertyArrivalFacts: vi.fn(() => Promise.resolve({})), updateProperty: vi.fn(), createProperty: vi.fn(), deleteProperty: vi.fn(),
-    getPropertyPlatforms: vi.fn(), getPlatformSettings: vi.fn(), createOption: vi.fn(), updateOption: vi.fn(),
+    savePropertyArrivalFacts: vi.fn(() => Promise.resolve({})),
+    updateProperty: vi.fn(),
+    createProperty: vi.fn(),
+    deleteProperty: vi.fn(),
+    getPropertyPlatforms: vi.fn(),
+    createOption: vi.fn(),
+    updateOption: vi.fn(),
   },
 }));
 
 import DialogProvider from '../../components/DialogProvider';
 import PropertyDetail from '../PropertyDetail';
-import api from '../../api';
+import { calendarApi } from '../../services/calendarApi';
+import { catalogueApi } from '../../services/catalogueApi';
 import { LIMITS } from '../../components/property/__tests__/propertyLimitsFixtures';
 
 // Every plugin active — the Solio configuration these tests describe (specs/plugins/plugins-phase-0-foundation.md).
@@ -46,12 +54,12 @@ const renderAt = (url = '/properties/5') => render(
 );
 
 beforeEach(() => {
-  api.getPropertyLimits.mockResolvedValue(LIMITS);
+  catalogueApi.getPropertyLimits.mockResolvedValue(LIMITS);
   vi.clearAllMocks();
-  api.getOptions.mockResolvedValue([]);
-  api.getProperty.mockResolvedValue({ ...PROPERTY });
-  api.getPropertyPlatforms.mockResolvedValue({ platforms: [] });
-  api.getPlatformSettings.mockResolvedValue({ platforms: [] });
+  catalogueApi.getOptions.mockResolvedValue([]);
+  catalogueApi.getProperty.mockResolvedValue({ ...PROPERTY });
+  catalogueApi.getPropertyPlatforms.mockResolvedValue({ platforms: [] });
+  calendarApi.getPlatformSettings.mockResolvedValue({ platforms: [] });
 });
 
 test('the six tabs are there, and ?tab= opens the matching one', async () => {
@@ -72,7 +80,7 @@ test('an unsaved change lights its tab in amber, and only that tab', async () =>
 });
 
 test('a field refused by the server shows its message and brings its tab forward, in red', async () => {
-  api.updateProperty.mockRejectedValue(Object.assign(new Error('PROPERTY_INVALID'), {
+  catalogueApi.updateProperty.mockRejectedValue(Object.assign(new Error('PROPERTY_INVALID'), {
     errors: { defaultCautionAmount: 'Un montant ≥ 0 €.' },
   }));
   renderAt();
@@ -86,7 +94,7 @@ test('a field refused by the server shows its message and brings its tab forward
 });
 
 test('rule 22: with a tariff recipe, the extra-guest price is read-only and each season shows its own', async () => {
-  api.getProperty.mockResolvedValue({
+  catalogueApi.getProperty.mockResolvedValue({
     ...PROPERTY,
     tariffRecipeId: 'aventura-lodge-2026',
     pricingRules: [{ id: 1, label: 'Haute', startDate: '2027-07-01', endDate: '2027-08-31', pricePerNight: 247, minNights: 1, extraGuestPrice: 15 }],

@@ -367,7 +367,7 @@ secret setting, a route, `ctx.data`, a settings section, tests).
 | `client/src/plugins/gites-de-france-intake/IntakeAlert.jsx` → `dashboard.alerts` | One line per intake in error or unmatched > 24 h. |
 | `client/src/plugins/gites-de-france-intake/SettingsSection.jsx` → `settings.integrations` | Enabled, frequency (1–24 h), « Relever maintenant », sender address, IMAP host/port (pre-filled from the SMTP host), property → gîte-number map, « Tester la connexion ». |
 | `client/src/plugins/index.js`, `client/src/constants/plugins.js` | Registration, `PLUGIN_IDS`. |
-| `client/src/api.js` | The seven calls of §4.4. |
+| `client/src/services/calendarApi.js` | The seven calls of §4.4. |
 
 **Component reuse:** MUI `Alert` / `Card` like the other plugin sections (`SettingsWeatherSection`, `LinenShortageAlert`). The banner stays
 plugin-local; if a second intake plugin appears, it moves to `client/src/components/` then.

@@ -201,7 +201,7 @@ payload shape, the settings page or the reservation view changes.
 | `client/src/utils/` | — | — | (none) |
 | `client/src/constants/` | — | — | (none) |
 | `styles/` | — | — | (none) |
-| `client/src/api.js` | — | — | (none) |
+| `client/src/services/paymentsApi.js` | — | — | (none) |
 
 **Component reuse declaration (mandatory):**
 

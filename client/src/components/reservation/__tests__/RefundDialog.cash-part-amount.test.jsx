@@ -6,7 +6,7 @@ import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
 import RefundDialog from '../RefundDialog';
 
-vi.mock('../../../api', () => ({ __esModule: true, default: {} }));
+
 
 const LINES = [{ bucket: 'options', label: 'Prestations complémentaires', amountTtc: 60 }];
 const CASH = { amountTtc: 30, restTtc: 30, lines: [{ bucket: 'options', label: 'Prestations complémentaires', amountTtc: 30 }] };

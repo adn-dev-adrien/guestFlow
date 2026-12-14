@@ -18,8 +18,8 @@ import { makeMockContext } from './mockReservationForm';
 // The numbers are the Gîtes de France statement for Victor #22225 (26-28 June 2026):
 // client 747,40 · taxe 14,40 · virement 668,00 → commission 65,00, not 79,40.
 
-vi.mock('../../../api', () => ({ __esModule: true, default: { markPayment: vi.fn(), computePlatformCommission: vi.fn() } }));
-import api from '../../../api';
+vi.mock('../../../services/reservationsApi', () => ({ __esModule: true, reservationsApi: { markPayment: vi.fn(), computePlatformCommission: vi.fn() } }));
+import { reservationsApi } from '../../../services/reservationsApi';
 
 const KEPT_BOX = { mode: 'platform', label: 'Taxe de séjour retenue par la plateforme', helper: 'Informatif : la plateforme la reverse à la commune, elle n’entre dans aucun prix.' };
 const PAID_BOX = { mode: 'platform_reversed', label: 'Taxe de séjour versée avec le virement', helper: 'Celle de GuestFlow reste la taxe déclarée.' };
@@ -54,9 +54,9 @@ function renderFinance(overrides) {
 // (`POST /api/reservations/platform-commission`, rules in platform-commission.unit.test.js); the button
 // only sends the figures of the statement and writes back what it answers, applied on « Valider ».
 async function calculate(ctx) {
-  api.computePlatformCommission.mockResolvedValueOnce({ commission: 123.45 });
+  reservationsApi.computePlatformCommission.mockResolvedValueOnce({ commission: 123.45 });
   fireEvent.click(screen.getByRole('button', { name: /Calculer la commission/i }));
-  await waitFor(() => expect(api.computePlatformCommission).toHaveBeenCalledWith({
+  await waitFor(() => expect(reservationsApi.computePlatformCommission).toHaveBeenCalledWith({
     platform: ctx.form.platform,
     gross: ctx.form.platformGrossAmount,
     payout: ctx.form.platformPayoutAmount,

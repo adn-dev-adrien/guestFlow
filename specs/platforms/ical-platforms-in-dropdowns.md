@@ -81,7 +81,7 @@ only role that edits reservations / properties. The accountant role doesn't need
 | `client/src/pages/` | `client/src/pages/ReservationPage.jsx` | T | Consume the hook for the platform `<Select>`; union the current value (rule 6). Drops the `PLATFORMS` import. |
 | `client/src/pages/` | `client/src/pages/PropertyDetail.jsx` | T | Build the iCal platform options from the hook + the "autre" item; drops the module-level `ICAL_PLATFORM_OPTIONS`/`PLATFORMS` import. |
 | `client/src/constants/` | `client/src/constants/platforms.js` | — | Unchanged — still the static fallback + colour helpers. |
-| `client/src/api.js` | `client/src/api.js` | T | `getPlatforms()`. |
+| `client/src/services/calendarApi.js` | `client/src/services/calendarApi.js` | T | `getPlatforms()`. |
 
 **Component reuse declaration:**
 

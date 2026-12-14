@@ -180,7 +180,7 @@ edit is preserved).
 |---|---|---|---|
 | `client/src/pages/` | [pages/Dashboard.js](client/src/pages/Dashboard.js) | T | Mounts `<IcalDateDriftAlert />` right after `<LinenShortageAlert />`. |
 | `client/src/components/` | `client/src/components/IcalDateDriftAlert.jsx` | C | Self-fetching component (mirror of `LinenShortageAlert`). Renders orange `<Alert>` per pending drift with Approve + Voir la fiche + ✕ buttons. |
-| `client/src/api.js` | [api.js](client/src/api.js) | T | `getIcalDateDriftAlert()`, `approveIcalDateDrift(id)`, `rejectIcalDateDrift(id)`. |
+| `client/src/services/dashboardApi.js` | [api.js](client/src/services/dashboardApi.js) | T | `getIcalDateDriftAlert()`, `approveIcalDateDrift(id)`, `rejectIcalDateDrift(id)`. |
 
 **Component reuse declaration:**
 

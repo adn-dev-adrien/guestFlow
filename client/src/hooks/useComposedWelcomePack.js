@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import api from '../api';
+import { catalogueApi } from '../services/catalogueApi';
 import { dateWindowMessage } from '../utils/dateHorizon';
 import { isRealIsoDay, localIsoToday } from '../utils/isoDay';
 
@@ -30,7 +30,7 @@ export default function useComposedWelcomePack({
     (async () => {
       const answers = await Promise.all(groups.map(async (group) => {
         try {
-          const res = await api.getWelcomePack(group.propertyId, {
+          const res = await catalogueApi.getWelcomePack(group.propertyId, {
             platform, startDate, endDate, checkInTime, checkOutTime, adults: group.adults, children: group.children, teens: 0,
           });
           return (Array.isArray(res?.lines) ? res.lines : []).map((line) => ({ ...line, propertyId: Number(group.propertyId) }));

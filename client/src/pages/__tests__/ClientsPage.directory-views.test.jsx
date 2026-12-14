@@ -11,9 +11,8 @@ import { MemoryRouter, useLocation } from 'react-router';
 import { ThemeProvider } from '@mui/material/styles';
 import theme from '../../theme';
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: {
+vi.mock('../../services/clientsApi', () => ({
+  __esModule: true, clientsApi: {
     getClients: vi.fn(),
     getClient: vi.fn(),
     getClientsDirectory: vi.fn(),
@@ -32,7 +31,7 @@ vi.mock('../../components/DialogProvider', () => ({
   useToast: () => ({ showSuccess: vi.fn(), showError: vi.fn() }),
 }));
 
-import api from '../../api';
+import { clientsApi } from '../../services/clientsApi';
 import ClientsPage from '../ClientsPage';
 import { directoryClient, directoryPayload, oneGroup } from './clientsDirectoryFixtures';
 
@@ -52,7 +51,7 @@ function renderPage(url = '/clients') {
   );
 }
 
-const lastCall = () => api.getClientsDirectory.mock.calls[api.getClientsDirectory.mock.calls.length - 1][0];
+const lastCall = () => clientsApi.getClientsDirectory.mock.calls[clientsApi.getClientsDirectory.mock.calls.length - 1][0];
 const COUNTS = { upcoming: 9, past: 49, none: 20 };
 
 const UPCOMING = directoryPayload({
@@ -65,9 +64,9 @@ const UPCOMING = directoryPayload({
 
 beforeEach(() => {
   vi.clearAllMocks();
-  api.getClientsDirectory.mockResolvedValue(UPCOMING);
-  api.getClient.mockResolvedValue(directoryClient({ id: 77, lastName: 'Ailleurs' }));
-  api.getClientDeleteImpact.mockResolvedValue({ reservations: [], devis: [] });
+  clientsApi.getClientsDirectory.mockResolvedValue(UPCOMING);
+  clientsApi.getClient.mockResolvedValue(directoryClient({ id: 77, lastName: 'Ailleurs' }));
+  clientsApi.getClientDeleteImpact.mockResolvedValue({ reservations: [], devis: [] });
 });
 
 test('rule 12 — opens on « À venir » without ?vue=, tabs carry the three counts, the read asks for that view', async () => {
@@ -116,7 +115,7 @@ test('rules 14-15 — the row prints the server label, the stay, the platform an
 });
 
 test('rule 16 — a search with no match in the open view offers the view that has them', async () => {
-  api.getClientsDirectory.mockResolvedValue(directoryPayload({
+  clientsApi.getClientsDirectory.mockResolvedValue(directoryPayload({
     counts: { upcoming: 0, past: 2, none: 0 }, elsewhere: { view: 'past', count: 2 },
   }));
   renderPage();
@@ -155,26 +154,26 @@ test('rule 19 — « Nettoyer les clients » only in « Sans séjour », hidden 
   await screen.findByText('Morel Inès');
   expect(screen.queryByRole('button', { name: 'Nettoyer les clients' })).not.toBeInTheDocument();
 
-  api.getClientsDirectory.mockResolvedValue(directoryPayload({
+  clientsApi.getClientsDirectory.mockResolvedValue(directoryPayload({
     view: 'none', orphanCount: 18, groups: [oneGroup([directoryClient({ id: 5, stay: null, bucket: 'none', whenLabel: 'Créé le 12/10/2026' })], 'Aucune réservation', 'nothing')],
   }));
   fireEvent.click(screen.getByRole('tab', { name: /^Sans séjour/ }));
   expect(await screen.findByText('18 clients sans réservation ni devis')).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Nettoyer les clients' })).toBeInTheDocument();
 
-  api.getClientsDirectory.mockResolvedValue(directoryPayload({ view: 'none', orphanCount: 0 }));
+  clientsApi.getClientsDirectory.mockResolvedValue(directoryPayload({ view: 'none', orphanCount: 0 }));
   fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'x' } });
   await waitFor(() => expect(screen.queryByRole('button', { name: 'Nettoyer les clients' })).not.toBeInTheDocument());
 });
 
 test('rule 20 — the empty views say what to do', async () => {
-  api.getClientsDirectory.mockResolvedValue(directoryPayload({ counts: { upcoming: 0, past: 49, none: 0 } }));
+  clientsApi.getClientsDirectory.mockResolvedValue(directoryPayload({ counts: { upcoming: 0, past: 49, none: 0 } }));
   renderPage();
   expect(await screen.findByText('Aucune arrivée prévue.')).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Voir les passés (49)' }));
   await waitFor(() => expect(lastCall()).toMatchObject({ view: 'past' }));
 
-  api.getClientsDirectory.mockResolvedValue(directoryPayload({ view: 'none' }));
+  clientsApi.getClientsDirectory.mockResolvedValue(directoryPayload({ view: 'none' }));
   fireEvent.click(screen.getByRole('tab', { name: /^Sans séjour/ }));
   expect(await screen.findByText('Tous les clients ont un séjour.')).toBeInTheDocument();
 
@@ -184,7 +183,7 @@ test('rule 20 — the empty views say what to do', async () => {
 
 test('rule 22 — a 120-character name stays on one line with its full value in title; an empty first name shows the last name alone', async () => {
   const long = 'Dupont-Delacroix-de-la-Tour-d-Auvergne-Lauraguais-Saint-Étienne-de-Montluc-le-Grand-Marquis-de-Carabas-Esquire-et-Co';
-  api.getClientsDirectory.mockResolvedValue(directoryPayload({
+  clientsApi.getClientsDirectory.mockResolvedValue(directoryPayload({
     groups: [oneGroup([
       directoryClient({ id: 1, lastName: long, firstName: 'Anne-Sophie' }),
       directoryClient({ id: 2, lastName: 'Solo', firstName: '' }),
@@ -202,5 +201,5 @@ test('rule 22 — a 120-character name stays on one line with its full value in 
 test('rule 12 — a ?clientId= of a client outside the open view is fetched and its sheet opens', async () => {
   renderPage('/clients?clientId=77');
   expect(await screen.findByText('Modifier le client')).toBeInTheDocument();
-  expect(api.getClient).toHaveBeenCalledWith(77);
+  expect(clientsApi.getClient).toHaveBeenCalledWith(77);
 });

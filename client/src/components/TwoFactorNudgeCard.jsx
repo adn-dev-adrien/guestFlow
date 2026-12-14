@@ -6,13 +6,13 @@
  */
 import React from 'react';
 import { useNavigate } from 'react-router';
-import api from '../api';
+import { settingsApi } from '../services/settingsApi';
 import AttentionCard from './AttentionCard';
 
 export default function TwoFactorNudgeCard({ attention }) {
   const navigate = useNavigate();
   const later = async () => {
-    try { await api.snoozeTwoFactor(); } catch { /* shows again at the next visit */ }
+    try { await settingsApi.snoozeTwoFactor(); } catch { /* shows again at the next visit */ }
   };
   return (
     <AttentionCard

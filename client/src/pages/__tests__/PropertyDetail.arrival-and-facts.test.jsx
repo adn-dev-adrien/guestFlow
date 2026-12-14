@@ -15,19 +15,29 @@ vi.mock('react-router', async (importOriginal) => {
   return { ...actual, useParams: () => ({ id: routerState.id }), useNavigate: () => routerState.navigate };
 });
 vi.mock('../../components/IcalExportCard', () => ({ default: () => null }));
-vi.mock('../../api', () => ({
-  default: {
+vi.mock('../../services/calendarApi', () => ({ calendarApi: { getPlatformSettings: vi.fn() } }));
+vi.mock('../../services/catalogueApi', () => ({
+  catalogueApi: {
     getArticleLabels: vi.fn(() => Promise.resolve({ labels: [] })),
-    getProperty: vi.fn(), getPropertyLimits: vi.fn(), getOptions: vi.fn(), getPropertyArrivalFacts: vi.fn(), savePropertyArrivalFacts: vi.fn(),
-    updateProperty: vi.fn(), createProperty: vi.fn(), deleteProperty: vi.fn(),
-    getPropertyPlatforms: vi.fn(), getPlatformSettings: vi.fn(), createOption: vi.fn(), updateOption: vi.fn(),
+    getProperty: vi.fn(),
+    getPropertyLimits: vi.fn(),
+    getOptions: vi.fn(),
+    getPropertyArrivalFacts: vi.fn(),
+    savePropertyArrivalFacts: vi.fn(),
+    updateProperty: vi.fn(),
+    createProperty: vi.fn(),
+    deleteProperty: vi.fn(),
+    getPropertyPlatforms: vi.fn(),
+    createOption: vi.fn(),
+    updateOption: vi.fn(),
   },
 }));
 vi.mock('../../hooks/usePlugins', () => ({ usePlugin: () => true }));
 
 import DialogProvider from '../../components/DialogProvider';
 import PropertyDetail from '../PropertyDetail';
-import api from '../../api';
+import { calendarApi } from '../../services/calendarApi';
+import { catalogueApi } from '../../services/catalogueApi';
 import { LIMITS } from '../../components/property/__tests__/propertyLimitsFixtures';
 
 const PROPERTY = {
@@ -43,15 +53,15 @@ const renderAt = (url = '/properties/5?tab=sejour') => render(
 );
 
 beforeEach(() => {
-  api.getPropertyLimits.mockResolvedValue(LIMITS);
+  catalogueApi.getPropertyLimits.mockResolvedValue(LIMITS);
   vi.clearAllMocks();
-  api.getOptions.mockResolvedValue([]);
-  api.getProperty.mockResolvedValue({ ...PROPERTY });
-  api.getPropertyArrivalFacts.mockResolvedValue({ ...FACTS });
-  api.savePropertyArrivalFacts.mockResolvedValue({});
-  api.updateProperty.mockResolvedValue({});
-  api.getPropertyPlatforms.mockResolvedValue({ platforms: [] });
-  api.getPlatformSettings.mockResolvedValue({ platforms: [] });
+  catalogueApi.getOptions.mockResolvedValue([]);
+  catalogueApi.getProperty.mockResolvedValue({ ...PROPERTY });
+  catalogueApi.getPropertyArrivalFacts.mockResolvedValue({ ...FACTS });
+  catalogueApi.savePropertyArrivalFacts.mockResolvedValue({});
+  catalogueApi.updateProperty.mockResolvedValue({});
+  catalogueApi.getPropertyPlatforms.mockResolvedValue({ platforms: [] });
+  calendarApi.getPlatformSettings.mockResolvedValue({ platforms: [] });
 });
 
 test('rule 35: an « Arrivée » edit lights the page bar, is saved by it, and is guarded on leaving', async () => {
@@ -67,10 +77,10 @@ test('rule 35: an « Arrivée » edit lights the page bar, is saved by it, and i
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
 
   fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
-  await waitFor(() => expect(api.savePropertyArrivalFacts).toHaveBeenCalledWith('5', {
+  await waitFor(() => expect(catalogueApi.savePropertyArrivalFacts).toHaveBeenCalledWith('5', {
     address: '', mapUrl: '', accessFr: '', accessEn: '', wifiName: 'Moulin-Invites',
   }));
-  expect(api.updateProperty).not.toHaveBeenCalled();
+  expect(catalogueApi.updateProperty).not.toHaveBeenCalled();
 });
 
 test('rule 35: « Annuler » puts the « Arrivée » fields back', async () => {
@@ -87,8 +97,8 @@ test('rule 28: an unanswered fact is not sent; once chosen it is', async () => {
   fireEvent.mouseDown(screen.getByLabelText('Ménage de fin de séjour'));
   fireEvent.click(within(await screen.findByRole('listbox')).getByText('Non compris'));
   fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
-  await waitFor(() => expect(api.updateProperty).toHaveBeenCalled());
-  const fd = api.updateProperty.mock.calls[0][1];
+  await waitFor(() => expect(catalogueApi.updateProperty).toHaveBeenCalled());
+  const fd = catalogueApi.updateProperty.mock.calls[0][1];
   expect(fd.get('cleaningIncluded')).toBe('0');
   expect(fd.has('towelsProvided')).toBe(false);
   expect(fd.has('defaultCautionAmount')).toBe(false);
@@ -108,8 +118,8 @@ test('rule 34: the pool season is chosen as a day and a month on the Séjour tab
   fireEvent.mouseDown(screen.getAllByLabelText('Mois')[1]);
   fireEvent.click(within(await screen.findByRole('listbox')).getByText('Août'));
   fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
-  await waitFor(() => expect(api.updateProperty).toHaveBeenCalled());
-  const fd = api.updateProperty.mock.calls[0][1];
+  await waitFor(() => expect(catalogueApi.updateProperty).toHaveBeenCalled());
+  const fd = catalogueApi.updateProperty.mock.calls[0][1];
   expect(fd.get('poolSeasonStart')).toBe('06-15');
   expect(fd.get('poolSeasonEnd')).toBe('08-31');
   expect(fd.get('poolSeasonMode')).toBe('season');

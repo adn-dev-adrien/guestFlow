@@ -24,19 +24,28 @@ vi.mock('react-router', async (importOriginal) => {
 });
 vi.mock('../../components/IcalExportCard', () => ({ default: () => null }));
 vi.mock('../../components/PropertyDefaultOptionsCard', () => ({ default: () => null }));
-vi.mock('../../api', () => ({
-  default: {
+vi.mock('../../services/calendarApi', () => ({ calendarApi: { setPlatformColor: vi.fn(), getIcalToken: vi.fn() } }));
+vi.mock('../../services/catalogueApi', () => ({
+  catalogueApi: {
     getArticleLabels: vi.fn(() => Promise.resolve({ labels: [] })),
-    getProperty: vi.fn(), getPropertyLimits: vi.fn(), getOptions: vi.fn(),
-    // The « Arrivée » block is part of the page (specs/emails/guest-email-texts-made-simple.md rule 35).
+    getProperty: vi.fn(),
+    getPropertyLimits: vi.fn(),
+    getOptions: vi.fn(),
     getPropertyArrivalFacts: vi.fn(() => Promise.resolve({ address: "", mapUrl: "", accessFr: "", accessEn: "", wifiName: "", hasAccessCode: false, hasWifiPassword: false })),
     savePropertyArrivalFacts: vi.fn(() => Promise.resolve({})),
-    createProperty: vi.fn(), updateProperty: vi.fn(), deleteProperty: vi.fn(),
-    getPropertyPlatforms: vi.fn(), setPlatformColor: vi.fn(),
-    createPropertyIcalSource: vi.fn(), updatePropertyIcalSource: vi.fn(),
-    deletePropertyIcalSource: vi.fn(), syncPropertyIcalSource: vi.fn(), syncAllPropertyIcalSources: vi.fn(),
-    createOption: vi.fn(), updateOption: vi.fn(),
-    uploadDocument: vi.fn(), deleteDocument: vi.fn(), getIcalToken: vi.fn(),
+    createProperty: vi.fn(),
+    updateProperty: vi.fn(),
+    deleteProperty: vi.fn(),
+    getPropertyPlatforms: vi.fn(),
+    createPropertyIcalSource: vi.fn(),
+    updatePropertyIcalSource: vi.fn(),
+    deletePropertyIcalSource: vi.fn(),
+    syncPropertyIcalSource: vi.fn(),
+    syncAllPropertyIcalSources: vi.fn(),
+    createOption: vi.fn(),
+    updateOption: vi.fn(),
+    uploadDocument: vi.fn(),
+    deleteDocument: vi.fn(),
   },
 }));
 
@@ -48,7 +57,8 @@ const PLATFORMS = [
 
 import DialogProvider from '../../components/DialogProvider';
 import PropertyDetail from '../PropertyDetail';
-import api from '../../api';
+import { calendarApi } from '../../services/calendarApi';
+import { catalogueApi } from '../../services/catalogueApi';
 import { LIMITS } from '../../components/property/__tests__/propertyLimitsFixtures';
 
 const renderPage = () => render(
@@ -70,17 +80,17 @@ const PROPERTY = {
 };
 
 beforeEach(() => {
-  api.getPropertyLimits.mockResolvedValue(LIMITS);
+  catalogueApi.getPropertyLimits.mockResolvedValue(LIMITS);
   vi.clearAllMocks();
   routerState.id = '5';
   routerState.navigate = vi.fn();
-  api.getOptions.mockResolvedValue([]);
-  api.getProperty.mockResolvedValue({ ...PROPERTY });
-  api.updateProperty.mockResolvedValue({ ...PROPERTY });
-  api.createProperty.mockResolvedValue({ id: 9 });
-  api.createPropertyIcalSource.mockResolvedValue({});
-  api.getPropertyPlatforms.mockResolvedValue({ platforms: PLATFORMS.map((p) => ({ ...p })) });
-  api.setPlatformColor.mockResolvedValue({});
+  catalogueApi.getOptions.mockResolvedValue([]);
+  catalogueApi.getProperty.mockResolvedValue({ ...PROPERTY });
+  catalogueApi.updateProperty.mockResolvedValue({ ...PROPERTY });
+  catalogueApi.createProperty.mockResolvedValue({ id: 9 });
+  catalogueApi.createPropertyIcalSource.mockResolvedValue({});
+  catalogueApi.getPropertyPlatforms.mockResolvedValue({ platforms: PLATFORMS.map((p) => ({ ...p })) });
+  calendarApi.setPlatformColor.mockResolvedValue({});
 });
 
 // ── load → populate ──────────────────────────────────────────────────────
@@ -88,7 +98,7 @@ beforeEach(() => {
 test('existing property: loads via api.getProperty and populates the form', async () => {
   renderPage();
   expect(await screen.findByDisplayValue('Le Moulin')).toBeInTheDocument(); // name field value (first form field)
-  expect(api.getProperty).toHaveBeenCalledWith('5');
+  expect(catalogueApi.getProperty).toHaveBeenCalledWith('5');
   // specs/reservations/property-capacity-single-total.md — one total instead of adultes/enfants buckets.
   expect(screen.getByLabelText(/Max voyageurs/)).toHaveValue(3);
   expect(screen.getByLabelText(/Max bébés/)).toHaveValue(1);
@@ -119,8 +129,8 @@ test('editing a field reveals Save and persists via api.updateProperty (FormData
   const saveBtn = await screen.findByRole('button', { name: 'Enregistrer' });
   fireEvent.click(saveBtn);
 
-  await waitFor(() => expect(api.updateProperty).toHaveBeenCalledTimes(1));
-  const [calledId, fd] = api.updateProperty.mock.calls[0];
+  await waitFor(() => expect(catalogueApi.updateProperty).toHaveBeenCalledTimes(1));
+  const [calledId, fd] = catalogueApi.updateProperty.mock.calls[0];
   expect(calledId).toBe('5');
   expect(fd).toBeInstanceOf(FormData);
   expect(fd.get('defaultCautionAmount')).toBe('750');
@@ -139,7 +149,7 @@ test('Cancel reverts the edits and clears the dirty actions', async () => {
   fireEvent.click(await screen.findByRole('button', { name: 'Annuler' }));
   expect(screen.getByLabelText(/Caution par défaut/)).toHaveValue(500);
   expect(screen.queryByRole('button', { name: 'Enregistrer' })).toBeNull();
-  expect(api.updateProperty).not.toHaveBeenCalled();
+  expect(catalogueApi.updateProperty).not.toHaveBeenCalled();
 });
 
 // ── new-property guard ───────────────────────────────────────────────────
@@ -150,14 +160,14 @@ test('new property: Create is disabled until a name is set, then posts a FormDat
 
   const createBtn = screen.getByRole('button', { name: 'Créer le logement' });
   expect(createBtn).toBeDisabled();
-  expect(api.getProperty).not.toHaveBeenCalled(); // new mode never loads
+  expect(catalogueApi.getProperty).not.toHaveBeenCalled(); // new mode never loads
 
   fireEvent.change(screen.getByLabelText('Nom du logement'), { target: { value: 'La Cabane' } });
   expect(createBtn).toBeEnabled();
   fireEvent.click(createBtn);
 
-  await waitFor(() => expect(api.createProperty).toHaveBeenCalledTimes(1));
-  const fd = api.createProperty.mock.calls[0][0];
+  await waitFor(() => expect(catalogueApi.createProperty).toHaveBeenCalledTimes(1));
+  const fd = catalogueApi.createProperty.mock.calls[0][0];
   expect(fd).toBeInstanceOf(FormData);
   expect(fd.get('name')).toBe('La Cabane');
   await waitFor(() => expect(routerState.navigate).toHaveBeenCalledWith('/properties/9', { replace: true }));

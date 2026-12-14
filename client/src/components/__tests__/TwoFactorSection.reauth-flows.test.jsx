@@ -6,9 +6,21 @@ import { vi } from 'vitest';
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { apiMock, apiError, media, STATUS_OFF, STATUS_ON, TOTP_ENROLMENT } from './twoFactorFixtures';
 
-vi.mock('../../api', () => apiMock());
+const apiDomains = await vi.hoisted(async () => (await import('../../__tests__/apiDomainMocks')).apiDomainMocks(() => apiMock()));
+vi.mock('../../services/settingsApi', () => apiDomains.settings());
+vi.mock('../../services/clientsApi', () => apiDomains.clients());
+vi.mock('../../services/catalogueApi', () => apiDomains.catalogue());
+vi.mock('../../services/pricingApi', () => apiDomains.pricing());
+vi.mock('../../services/reservationsApi', () => apiDomains.reservations());
+vi.mock('../../services/paymentsApi', () => apiDomains.payments());
+vi.mock('../../services/financeApi', () => apiDomains.finance());
+vi.mock('../../services/emailsApi', () => apiDomains.emails());
+vi.mock('../../services/devisApi', () => apiDomains.devis());
+vi.mock('../../services/calendarApi', () => apiDomains.calendar());
+vi.mock('../../services/dashboardApi', () => apiDomains.dashboard());
+vi.mock('../../services/pluginsApi', () => apiDomains.plugins());
 
-import api from '../../api';
+import { settingsApi as api } from '../../services/settingsApi';
 import TwoFactorSection from '../TwoFactorSection';
 
 let orig;

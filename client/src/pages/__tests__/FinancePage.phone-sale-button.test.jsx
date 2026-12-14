@@ -4,12 +4,12 @@ import { render, screen } from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router';
 import { vi } from 'vitest';
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: { getFinanceDashboard: vi.fn(), getFinanceDashboardDetail: vi.fn(), getVatFranchise: vi.fn(), markPayment: vi.fn(), getStandaloneSalesToday: vi.fn() },
-}));
+vi.mock('../../services/financeApi', () => ({ __esModule: true, financeApi: { getFinanceDashboard: vi.fn(), getFinanceDashboardDetail: vi.fn(), getVatFranchise: vi.fn() } }));
+vi.mock('../../services/paymentsApi', () => ({ __esModule: true, paymentsApi: { getStandaloneSalesToday: vi.fn() } }));
+vi.mock('../../services/reservationsApi', () => ({ __esModule: true, reservationsApi: { markPayment: vi.fn() } }));
 
-import api from '../../api';
+import { financeApi } from '../../services/financeApi';
+import { paymentsApi } from '../../services/paymentsApi';
 import FinancePage from '../FinancePage';
 
 const renderAt = (entry) => render(
@@ -19,9 +19,9 @@ const renderAt = (entry) => render(
 );
 
 beforeEach(() => {
-  api.getFinanceDashboard.mockReset().mockRejectedValue({ error: 'Période inconnue.' });
-  api.getVatFranchise.mockReset().mockResolvedValue({ applies: false });
-  api.getStandaloneSalesToday.mockReset().mockResolvedValue({ sales: [], owed: [] });
+  financeApi.getFinanceDashboard.mockReset().mockRejectedValue({ error: 'Période inconnue.' });
+  financeApi.getVatFranchise.mockReset().mockResolvedValue({ applies: false });
+  paymentsApi.getStandaloneSalesToday.mockReset().mockResolvedValue({ sales: [], owed: [] });
   window.matchMedia = () => ({ matches: true, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {} });
 });
 
@@ -33,7 +33,7 @@ test('with the dashboard refused, a phone still has « Vente hors séjour »', a
 
 // Loop t2 UI2-9 — one stable entry on a phone: the page's button is drawn from the first frame, before the dashboard answers, so nothing moves when it does.
 test('a phone has « Vente hors séjour » at the top while the dashboard is still loading', async () => {
-  api.getFinanceDashboard.mockReset().mockReturnValue(new Promise(() => {}));
+  financeApi.getFinanceDashboard.mockReset().mockReturnValue(new Promise(() => {}));
   renderAt('/finance');
   expect(await screen.findByRole('button', { name: 'Vente hors séjour' })).toBeInTheDocument();
 });

@@ -118,7 +118,7 @@ the automatic calculation.
 | `client/src/pages/` | `client/src/pages/ReservationPage.jsx` | T | `depositAmountOverride` in form state, quote input, and save payload; hydrate from loaded reservation. |
 | `client/src/components/` | `client/src/components/reservation/FinanceSection.jsx` | T | Editable "Montant acompte" field (`ArithmeticTextField`) in the Acompte block; disabled when paid / disabled / platform. |
 | `client/src/components/` | `client/src/components/PricingSummary.jsx` | — | Unchanged — already renders `quote.depositAmount` / `quote.balanceAmount`. |
-| `client/src/api.js` | `client/src/api.js` | — | Unchanged — payload is a plain object, field passes through. |
+| `client/src/services/paymentsApi.js` | `client/src/services/paymentsApi.js` | — | Unchanged — payload is a plain object, field passes through. |
 
 **Component reuse declaration:**
 

@@ -7,23 +7,22 @@ import React from 'react';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { vi } from 'vitest';
 
-import api from '../../../api';
+import { reservationsApi } from '../../../services/reservationsApi';
 import ResourceArrivalDialog from '../ResourceArrivalDialog';
 import { localIsoDate } from '../localDate';
 import { visitPayload, fakeQuote, goToStep } from './arrivalVisitFixtures';
 
 vi.mock('../../../hooks/usePostalCodeCities', () => ({ default: () => [] }));
 vi.mock('../../../hooks/usePlugins', () => ({ usePlugin: () => true }));
-vi.mock('../../../api', () => ({
-  __esModule: true,
-  default: {
+vi.mock('../../../services/catalogueApi', () => ({ __esModule: true, catalogueApi: { getProperties: vi.fn() } }));
+vi.mock('../../../services/clientsApi', () => ({ __esModule: true, clientsApi: { getClientPicker: vi.fn() } }));
+vi.mock('../../../services/reservationsApi', () => ({
+  __esModule: true, reservationsApi: {
     getResourceVisit: vi.fn(),
     quoteResourceVisit: vi.fn(),
     commitResourceVisit: vi.fn(),
     searchResourceVisitArticles: vi.fn(),
     getOccupiedSlots: vi.fn(),
-    getClientPicker: vi.fn(),
-    getProperties: vi.fn(),
     previewResourceBooking: vi.fn(),
   },
 }));
@@ -41,8 +40,8 @@ const DIALOGS = {
     async open(second) {
       const quote = fakeQuote();
       let answers = 0;
-      api.getResourceVisit.mockResolvedValue(visitPayload());
-      api.quoteResourceVisit.mockImplementation(async (id, body) => {
+      reservationsApi.getResourceVisit.mockResolvedValue(visitPayload());
+      reservationsApi.quoteResourceVisit.mockImplementation(async (id, body) => {
         if (!body.payment) return quote(id, body);
         answers += 1;
         const wait = answers > 1 ? hold() : null;

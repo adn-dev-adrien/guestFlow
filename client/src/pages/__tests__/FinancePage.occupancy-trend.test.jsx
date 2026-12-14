@@ -6,21 +6,19 @@ import { render, screen, fireEvent, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { vi } from 'vitest';
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: { getFinanceDashboard: vi.fn(), getFinanceDashboardDetail: vi.fn(), getVatFranchise: vi.fn(), markPayment: vi.fn() },
-}));
+vi.mock('../../services/financeApi', () => ({ __esModule: true, financeApi: { getFinanceDashboard: vi.fn(), getFinanceDashboardDetail: vi.fn(), getVatFranchise: vi.fn() } }));
+vi.mock('../../services/reservationsApi', () => ({ __esModule: true, reservationsApi: { markPayment: vi.fn() } }));
 
-import api from '../../api';
+import { financeApi } from '../../services/financeApi';
 import FinancePage from '../FinancePage';
 import { COMPARED } from './financeComparisonFixtures';
 
 const renderPage = () => render(<MemoryRouter initialEntries={['/finance']}><FinancePage /></MemoryRouter>);
 
 beforeEach(() => {
-  api.getFinanceDashboard.mockReset().mockResolvedValue(COMPARED);
-  api.getFinanceDashboardDetail.mockReset().mockResolvedValue({});
-  api.getVatFranchise.mockReset().mockResolvedValue(null);
+  financeApi.getFinanceDashboard.mockReset().mockResolvedValue(COMPARED);
+  financeApi.getFinanceDashboardDetail.mockReset().mockResolvedValue({});
+  financeApi.getVatFranchise.mockReset().mockResolvedValue(null);
   window.matchMedia = window.matchMedia || (() => ({ matches: false, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {} }));
 });
 
@@ -41,7 +39,7 @@ test('rule 18 — the scope\'s series and last year\'s, named by the exercises, 
 });
 
 test('rule 18 — no comparable month last year: no dashed series', async () => {
-  api.getFinanceDashboard.mockResolvedValue({
+  financeApi.getFinanceDashboard.mockResolvedValue({
     ...COMPARED, occupancyAll: { ...COMPARED.occupancyAll, months: COMPARED.occupancyAll.months.map((m) => ({ ...m, previous: null })) },
   });
   renderPage();
@@ -51,7 +49,7 @@ test('rule 18 — no comparable month last year: no dashed series', async () => 
 });
 
 test('rule 18 — one logement selected: the chart alone, no small multiple repeating it', async () => {
-  api.getFinanceDashboard.mockResolvedValue({ ...COMPARED, propertyId: 1, occupancy: COMPARED.occupancy.slice(0, 1) });
+  financeApi.getFinanceDashboard.mockResolvedValue({ ...COMPARED, propertyId: 1, occupancy: COMPARED.occupancy.slice(0, 1) });
   renderPage();
   const chart = await screen.findByRole('figure', { name: /Taux d'occupation par mois/ });
   const card = chart.closest('.MuiCardContent-root');

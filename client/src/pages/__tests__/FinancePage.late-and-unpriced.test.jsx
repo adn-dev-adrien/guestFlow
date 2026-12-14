@@ -9,16 +9,10 @@ import { render, screen, fireEvent, within } from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router';
 import { vi } from 'vitest';
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: {
-    getFinanceDashboard: vi.fn(),
-    getFinanceDashboardDetail: vi.fn(),
-    markPayment: vi.fn(),
-  },
-}));
+vi.mock('../../services/financeApi', () => ({ __esModule: true, financeApi: { getFinanceDashboard: vi.fn(), getFinanceDashboardDetail: vi.fn() } }));
+vi.mock('../../services/reservationsApi', () => ({ __esModule: true, reservationsApi: { markPayment: vi.fn() } }));
 
-import api from '../../api';
+import { financeApi } from '../../services/financeApi';
 import FinancePage from '../FinancePage';
 import { DASHBOARD, TO_COLLECT } from './financePageFixtures';
 
@@ -54,8 +48,8 @@ function renderPage() {
 }
 
 beforeEach(() => {
-  api.getFinanceDashboard.mockReset().mockResolvedValue(WITH_FACTS);
-  api.getFinanceDashboardDetail.mockReset().mockImplementation(async (tile, params) => {
+  financeApi.getFinanceDashboard.mockReset().mockResolvedValue(WITH_FACTS);
+  financeApi.getFinanceDashboardDetail.mockReset().mockImplementation(async (tile, params) => {
     if (tile === 'late') return LATE;
     if (tile === 'stays' && params.scope === 'unpriced') return UNPRICED;
     return TO_COLLECT;
@@ -73,7 +67,7 @@ test('rule 35 — « Voir les séjours » opens the stays without an amount', as
   renderPage();
   fireEvent.click(await screen.findByRole('button', { name: 'Voir les séjours' }));
   const panel = await screen.findByRole('region', { name: 'Réservations' });
-  expect(api.getFinanceDashboardDetail).toHaveBeenLastCalledWith('stays', expect.objectContaining({ scope: 'unpriced' }));
+  expect(financeApi.getFinanceDashboardDetail).toHaveBeenLastCalledWith('stays', expect.objectContaining({ scope: 'unpriced' }));
   expect(within(panel).getByRole('button', { name: 'Sans montant' })).toHaveAttribute('aria-pressed', 'true');
   expect(await within(panel).findByText('Airbnb Reserved')).toBeInTheDocument();
 });

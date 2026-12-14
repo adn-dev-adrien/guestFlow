@@ -13,7 +13,7 @@ import React, { useEffect, useState } from 'react';
 import { Box, Button, Card, CardContent, Typography } from '@mui/material';
 import HelpedTextField from './HelpedTextField';
 import { useToast } from './DialogProvider';
-import api from '../api';
+import { settingsApi } from '../services/settingsApi';
 
 export default function PublicSiteOriginCard({ value, onSaved }) {
   const { showSuccess } = useToast();
@@ -29,7 +29,7 @@ export default function PublicSiteOriginCard({ value, onSaved }) {
     setSaving(true);
     setError('');
     try {
-      onSaved(await api.saveTermsPublicSiteOrigin(draft));
+      onSaved(await settingsApi.saveTermsPublicSiteOrigin(draft));
       showSuccess('Adresse du site enregistrée');
     } catch (e) {
       setError(e.message || 'Adresse invalide.');

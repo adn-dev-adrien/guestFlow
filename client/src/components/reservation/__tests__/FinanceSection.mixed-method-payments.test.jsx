@@ -3,12 +3,15 @@
 import { screen, fireEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
-import api from '../../../api';
+import { reservationsApi } from '../../../services/reservationsApi';
 import { renderFinance, dueRow, paidRow, ledgerOf } from './ledgerFixtures';
 
-vi.mock('../../../api', () => ({
-  __esModule: true,
-  default: { markPayment: vi.fn(), modifySettlement: vi.fn(async () => ({ ok: true })), collectSettlementRemainder: vi.fn(async () => ({ ok: true })) },
+vi.mock('../../../services/reservationsApi', () => ({
+  __esModule: true, reservationsApi: {
+    markPayment: vi.fn(),
+    modifySettlement: vi.fn(async () => ({ ok: true })),
+    collectSettlementRemainder: vi.fn(async () => ({ ok: true })),
+  },
 }));
 
 beforeEach(() => { vi.clearAllMocks(); });
@@ -82,7 +85,7 @@ test('rule 20 — « Modifier » reopens the lines prefilled and saves the corre
   fireEvent.change(amount(0), { target: { value: '40' } });
   fireEvent.change(amount(1), { target: { value: '82' } });
   await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
-  expect(api.modifySettlement).toHaveBeenCalledWith(7, 41, expect.objectContaining({
+  expect(reservationsApi.modifySettlement).toHaveBeenCalledWith(7, 41, expect.objectContaining({
     date: '2026-11-08', // date-literal-ok: a recorded settlement date shown as is, never compared with today
     tenders: [{ method: 'cash', amountCents: 4000, internal: true }, { method: 'card', amountCents: 8200, internal: false }],
   }));
@@ -99,7 +102,7 @@ test('rule 17 — the reste à percevoir is collected from its own block', async
   await user.click(screen.getByRole('button', { name: 'Marquer payé' }));
   expect(amount(0).value).toBe('8,00');
   await user.click(screen.getByRole('button', { name: 'Encaisser 8,00 €' }));
-  expect(api.collectSettlementRemainder).toHaveBeenCalledWith(7, expect.objectContaining({
+  expect(reservationsApi.collectSettlementRemainder).toHaveBeenCalledWith(7, expect.objectContaining({
     targetKind: 'bucket', targetKey: 'endOfStayComplement',
     tenders: [{ method: 'cash', amountCents: 800, internal: true }],
   }));

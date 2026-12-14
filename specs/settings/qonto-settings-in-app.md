@@ -187,7 +187,7 @@ seam `qontoConfig` plugs into. That is why the change stays small.
 |---|---|---|---|
 | `client/src/pages/` | `client/src/plugins/online-payment/PaymentsSettingsPage.jsx` | T | Hosts the new card, renders the honest badge and the last-failure alert, wires save/test |
 | `client/src/components/` | ~~`client/src/components/QontoApplicationCard.jsx`~~ | C | The credentials form, the derived hosts, the redirect URI, and the diagnosis the server computed |
-| `client/src/api.js` | `client/src/api.js` | T | `getQontoCredentials`, `updateQontoCredentials`, `testQontoConnection` |
+| `client/src/services/paymentsApi.js` | `client/src/services/paymentsApi.js` | T | `getQontoCredentials`, `updateQontoCredentials`, `testQontoConnection` |
 
 **Component reuse declaration:**
 

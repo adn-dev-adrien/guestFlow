@@ -7,12 +7,10 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Routes, Route } from 'react-router';
 import { vi } from 'vitest';
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: { getFinanceDashboard: vi.fn(), getFinanceDashboardDetail: vi.fn(), getIncomingPayments: vi.fn(), markPayment: vi.fn() },
-}));
+vi.mock('../../services/financeApi', () => ({ __esModule: true, financeApi: { getFinanceDashboard: vi.fn(), getFinanceDashboardDetail: vi.fn(), getIncomingPayments: vi.fn() } }));
+vi.mock('../../services/reservationsApi', () => ({ __esModule: true, reservationsApi: { markPayment: vi.fn() } }));
 
-import api from '../../api';
+import { financeApi } from '../../services/financeApi';
 import DialogProvider from '../../components/DialogProvider';
 import FinancePage from '../FinancePage';
 import { DASHBOARD } from './financePageFixtures';
@@ -50,9 +48,9 @@ function renderPage() {
 }
 
 beforeEach(() => {
-  api.getFinanceDashboard.mockReset().mockResolvedValue(WITH_TILE);
-  api.getFinanceDashboardDetail.mockReset();
-  api.getIncomingPayments.mockReset().mockImplementation(async ({ recent } = {}) => (recent ? RECENT : INCOMING));
+  financeApi.getFinanceDashboard.mockReset().mockResolvedValue(WITH_TILE);
+  financeApi.getFinanceDashboardDetail.mockReset();
+  financeApi.getIncomingPayments.mockReset().mockImplementation(async ({ recent } = {}) => (recent ? RECENT : INCOMING));
 });
 
 test('rule 21: the tile reads the server\'s figure with the client count and the next date', async () => {
@@ -63,7 +61,7 @@ test('rule 21: the tile reads the server\'s figure with the client count and the
 });
 
 test('rule 21: a dashboard without the tile (no payload field) shows no tile', async () => {
-  api.getFinanceDashboard.mockResolvedValue(DASHBOARD);
+  financeApi.getFinanceDashboard.mockResolvedValue(DASHBOARD);
   renderPage();
   await screen.findByRole('button', { name: 'En retard : afficher le détail' });
   expect(screen.queryByRole('button', { name: /Versements à venir/ })).not.toBeInTheDocument();
@@ -74,8 +72,8 @@ test('rules 22, 26: opening the tile reads /finance/incoming, not the windowed d
   fireEvent.click(await screen.findByRole('button', { name: 'Versements à venir : afficher le détail' }));
   const panel = await screen.findByRole('region', { name: 'Versements à venir' });
   expect(await within(panel).findByRole('region', { name: 'Jean Dupont' })).toBeInTheDocument();
-  expect(api.getIncomingPayments).toHaveBeenCalledWith({ recent: false });
-  expect(api.getFinanceDashboardDetail).not.toHaveBeenCalled();
+  expect(financeApi.getIncomingPayments).toHaveBeenCalledWith({ recent: false });
+  expect(financeApi.getFinanceDashboardDetail).not.toHaveBeenCalled();
 });
 
 test('rule 24: « Reçus ces 30 derniers jours » re-reads the recent payload', async () => {
@@ -84,7 +82,7 @@ test('rule 24: « Reçus ces 30 derniers jours » re-reads the recent payload', 
   const panel = await screen.findByRole('region', { name: 'Versements à venir' });
   await userEvent.click(await within(panel).findByRole('switch', { name: 'Reçus ces 30 derniers jours' }));
   expect(await within(panel).findByText('Reçu le 30/10')).toBeInTheDocument();
-  expect(api.getIncomingPayments).toHaveBeenLastCalledWith({ recent: true });
+  expect(financeApi.getIncomingPayments).toHaveBeenLastCalledWith({ recent: true });
 });
 
 test('rule 22: the header of a client opens its fiche', async () => {

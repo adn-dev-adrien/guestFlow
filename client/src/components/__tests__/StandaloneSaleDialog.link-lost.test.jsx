@@ -6,16 +6,11 @@ import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { vi } from 'vitest';
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: {
-    getSuggestedArticlesCatalogue: vi.fn(),
-    quoteStandaloneSale: vi.fn(),
-    sellStandaloneSale: vi.fn(),
-  },
-}));
+vi.mock('../../services/paymentsApi', () => ({ __esModule: true, paymentsApi: { quoteStandaloneSale: vi.fn(), sellStandaloneSale: vi.fn() } }));
+vi.mock('../../services/settingsApi', () => ({ __esModule: true, settingsApi: { getSuggestedArticlesCatalogue: vi.fn() } }));
 
-import api from '../../api';
+import { paymentsApi } from '../../services/paymentsApi';
+import { settingsApi } from '../../services/settingsApi';
 import StandaloneSaleDialog from '../StandaloneSaleDialog';
 
 const CATALOGUE = [{ articleRef: 'option:7', label: 'Bière locale', unitCents: 650, max: 12, category: 'Boissons' }];
@@ -38,9 +33,9 @@ const quote = (extras, link) => {
 
 test('a link mode that is no longer offered collects the tender lines shown', async () => {
   let link = READY;
-  api.getSuggestedArticlesCatalogue.mockResolvedValue({ articles: CATALOGUE });
-  api.quoteStandaloneSale.mockImplementation(async (body) => quote(body.lines, link));
-  api.sellStandaloneSale.mockResolvedValue({ document: { document: { id: 1 } }, sale: { id: 1, clientLabel: 'Passage', lines: [], totalCents: 1300, remainingCents: 0, statusLabel: 'Payée', tone: 'paid' }, paymentLink: NO_LINK });
+  settingsApi.getSuggestedArticlesCatalogue.mockResolvedValue({ articles: CATALOGUE });
+  paymentsApi.quoteStandaloneSale.mockImplementation(async (body) => quote(body.lines, link));
+  paymentsApi.sellStandaloneSale.mockResolvedValue({ document: { document: { id: 1 } }, sale: { id: 1, clientLabel: 'Passage', lines: [], totalCents: 1300, remainingCents: 0, statusLabel: 'Payée', tone: 'paid' }, paymentLink: NO_LINK });
   render(<StandaloneSaleDialog open onClose={() => {}} onSold={() => {}} />);
   fireEvent.click(await screen.findByRole('button', { name: /Bière locale/ }));
   fireEvent.click(await screen.findByRole('button', { name: 'Envoyer un lien' }));
@@ -49,6 +44,6 @@ test('a link mode that is no longer offered collects the tender lines shown', as
   const save = await screen.findByRole('button', { name: /encaisser 13,00/ });
   await waitFor(() => expect(save).toBeEnabled());
   fireEvent.click(save);
-  await waitFor(() => expect(api.sellStandaloneSale).toHaveBeenCalled());
-  expect(api.sellStandaloneSale.mock.calls[0][0].payment.tenders).toEqual([{ method: 'card', amountCents: 1300, internal: false }]);
+  await waitFor(() => expect(paymentsApi.sellStandaloneSale).toHaveBeenCalled());
+  expect(paymentsApi.sellStandaloneSale.mock.calls[0][0].payment.tenders).toEqual([{ method: 'card', amountCents: 1300, internal: false }]);
 });

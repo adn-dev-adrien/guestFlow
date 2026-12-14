@@ -143,7 +143,7 @@ booked are not touched**.
 | plugin component (new, generic) | `client/src/plugins/hourly-resources/WeekendWindowField.jsx` | Day selects + time fields + holidays checkbox + server sentence + note (rules 11, 13). Generic within the plugin: any hourly resource. |
 | plugin component | `client/src/plugins/hourly-resources/HourlyPriceGrids.jsx` | Drops `WEEKEND_RULE`, renders `WeekendWindowField` under the outside grid. |
 | plugin form | `client/src/plugins/hourly-resources/hourlyPriceForm.js` | Carries `hourlyWeekendWindow` through `fromItem` / `payload` (sent only once the editor holds one). |
-| service | `client/src/api.js` | `describeResourceWeekendWindow(body)` → `POST /api/resources/weekend-window`. |
+| service | `client/src/services/catalogueApi.js` | `describeResourceWeekendWindow(body)` → `POST /api/resources/weekend-window`. |
 
 Uses no new SDK export (`api`, `FieldNote` are already there). No business rule on the client: the
 sentence and the refusal come from the server on every change.

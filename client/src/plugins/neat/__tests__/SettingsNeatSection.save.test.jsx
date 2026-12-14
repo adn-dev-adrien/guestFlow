@@ -5,9 +5,8 @@ import { render, screen, fireEvent, waitFor, act } from '@testing-library/react'
 // « Enregistrer » buttons. It now tells the page when it holds unsaved changes, and the page's
 // action bar writes it through a ref.
 
-vi.mock('../../../api', () => ({
-  __esModule: true,
-  default: {
+vi.mock('../../../services/pluginsApi', () => ({
+  __esModule: true, pluginsApi: {
     getNeatSettings: vi.fn(),
     updateNeatSettings: vi.fn(),
     testNeatConnection: vi.fn(),
@@ -17,7 +16,7 @@ vi.mock('../../../api', () => ({
   },
 }));
 
-import api from '../../../api';
+import { pluginsApi } from '../../../services/pluginsApi';
 import DialogProvider from '../../../components/DialogProvider';
 import SettingsNeatSection from '../SettingsNeatSection';
 
@@ -38,7 +37,7 @@ const lastDirty = (onDirtyChange) => onDirtyChange.mock.calls.at(-1)?.[0];
 
 beforeEach(() => {
   vi.clearAllMocks();
-  api.getNeatSettings.mockResolvedValue(CONFIGURED_SETTINGS);
+  pluginsApi.getNeatSettings.mockResolvedValue(CONFIGURED_SETTINGS);
 });
 
 // Rule 1 — the card carries no Save of its own any more.
@@ -55,7 +54,7 @@ test('rule 1: the card renders no Enregistrer button', async () => {
 
 // Rule 1 — the bar can only light up if the card says it has something to save.
 test('rule 1: editing a field reports the card dirty, and saving reports it clean again', async () => {
-  api.updateNeatSettings.mockResolvedValue(CONFIGURED_SETTINGS);
+  pluginsApi.updateNeatSettings.mockResolvedValue(CONFIGURED_SETTINGS);
   const { ref, onDirtyChange } = renderSection();
   await screen.findByText('Connectée — staging');
 
@@ -70,17 +69,17 @@ test('rule 1: editing a field reports the card dirty, and saving reports it clea
 
 // Rule 2 — only the block that changed is posted, and the untouched secret stays out of the payload.
 test('rule 2: save posts the credentials alone when only a credential changed', async () => {
-  api.updateNeatSettings.mockResolvedValue(CONFIGURED_SETTINGS);
+  pluginsApi.updateNeatSettings.mockResolvedValue(CONFIGURED_SETTINGS);
   const { ref } = renderSection();
   await screen.findByText('Connectée — staging');
 
   fireEvent.change(screen.getByLabelText('Identifiant client (clientId)'), { target: { value: 'svc-new' } });
   await act(async () => { await ref.current.save(); });
 
-  expect(api.updateNeatSettings).toHaveBeenCalledTimes(1);
-  expect(api.updateNeatSelection).not.toHaveBeenCalled();
-  expect(api.updateNeatMapping).not.toHaveBeenCalled();
-  const payload = api.updateNeatSettings.mock.calls[0][0];
+  expect(pluginsApi.updateNeatSettings).toHaveBeenCalledTimes(1);
+  expect(pluginsApi.updateNeatSelection).not.toHaveBeenCalled();
+  expect(pluginsApi.updateNeatMapping).not.toHaveBeenCalled();
+  const payload = pluginsApi.updateNeatSettings.mock.calls[0][0];
   expect(payload.clientId).toBe('svc-new');
   expect(payload.marginPercent).toBe('30');
   expect('clientSecret' in payload).toBe(false);
@@ -93,18 +92,18 @@ test('rule 2: saving an untouched card posts nothing at all', async () => {
 
   await act(async () => { await ref.current.save(); });
 
-  expect(api.updateNeatSettings).not.toHaveBeenCalled();
-  expect(api.updateNeatSelection).not.toHaveBeenCalled();
-  expect(api.updateNeatMapping).not.toHaveBeenCalled();
+  expect(pluginsApi.updateNeatSettings).not.toHaveBeenCalled();
+  expect(pluginsApi.updateNeatSelection).not.toHaveBeenCalled();
+  expect(pluginsApi.updateNeatMapping).not.toHaveBeenCalled();
 });
 
 // Rule 2 — two blocks changed in one go: both written, in order.
 test('rule 2: credentials and mapping edited together are both written, credentials first', async () => {
-  api.updateNeatSettings.mockResolvedValue(CONFIGURED_SETTINGS);
-  api.updateNeatMapping.mockResolvedValue(CONFIGURED_SETTINGS);
+  pluginsApi.updateNeatSettings.mockResolvedValue(CONFIGURED_SETTINGS);
+  pluginsApi.updateNeatMapping.mockResolvedValue(CONFIGURED_SETTINGS);
   const order = [];
-  api.updateNeatSettings.mockImplementation(async () => { order.push('credentials'); return CONFIGURED_SETTINGS; });
-  api.updateNeatMapping.mockImplementation(async () => { order.push('mapping'); return CONFIGURED_SETTINGS; });
+  pluginsApi.updateNeatSettings.mockImplementation(async () => { order.push('credentials'); return CONFIGURED_SETTINGS; });
+  pluginsApi.updateNeatMapping.mockImplementation(async () => { order.push('mapping'); return CONFIGURED_SETTINGS; });
 
   const { ref } = renderSection();
   await screen.findByText('Connectée — staging');
@@ -122,12 +121,12 @@ test('rule 2: credentials and mapping edited together are both written, credenti
 
 // Rule 3 — a refusal keeps what the operator typed and flags the fields concerned.
 test('rule 3: a 422 on the mapping is reported per field and leaves the typed values in place', async () => {
-  api.getNeatSettings.mockResolvedValue({ ...CONFIGURED_SETTINGS, mapping: {} });
+  pluginsApi.getNeatSettings.mockResolvedValue({ ...CONFIGURED_SETTINGS, mapping: {} });
   const err = new Error('MAPPING_INVALID');
   err.code = 'MAPPING_INVALID';
   err.errors = [{ fieldId: 'f-nights', error: 'REQUIRED_UNMAPPED' }];
-  api.updateNeatMapping.mockRejectedValue(err);
-  api.updateNeatSettings.mockResolvedValue({ ...CONFIGURED_SETTINGS, mapping: {} });
+  pluginsApi.updateNeatMapping.mockRejectedValue(err);
+  pluginsApi.updateNeatSettings.mockResolvedValue({ ...CONFIGURED_SETTINGS, mapping: {} });
 
   const { ref } = renderSection();
   await screen.findByText('Champs du contrat Neat');
@@ -144,5 +143,5 @@ test('rule 3: a 422 on the mapping is reported per field and leaves the typed va
   expect(await screen.findByText('Champ requis non mappé.')).toBeInTheDocument();
   expect(screen.getByText('Mappage incomplet. Champs signalés à corriger.')).toBeInTheDocument();
   // Rule 3: the block that was accepted before the refusal was written.
-  expect(api.updateNeatSettings).toHaveBeenCalledTimes(1);
+  expect(pluginsApi.updateNeatSettings).toHaveBeenCalledTimes(1);
 });

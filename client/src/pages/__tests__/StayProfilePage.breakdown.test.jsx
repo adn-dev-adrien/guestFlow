@@ -6,9 +6,11 @@ import { render, screen, fireEvent, within } from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router';
 import { vi } from 'vitest';
 
-vi.mock('../../api', () => ({ __esModule: true, default: { getFinanceStayProfile: vi.fn(), getToday: vi.fn() } }));
+vi.mock('../../services/dashboardApi', () => ({ __esModule: true, dashboardApi: { getToday: vi.fn() } }));
+vi.mock('../../services/financeApi', () => ({ __esModule: true, financeApi: { getFinanceStayProfile: vi.fn() } }));
 
-import api from '../../api';
+import { dashboardApi } from '../../services/dashboardApi';
+import { financeApi } from '../../services/financeApi';
 import StayProfilePage from '../StayProfilePage';
 import { PROFILE, EMPTY_PROFILE, setupMatchMedia } from './stayProfileFixtures';
 
@@ -21,8 +23,8 @@ const cells = (key) => within(screen.getByTestId(`share-row-${key}`)).getAllByRo
 
 beforeEach(() => {
   setupMatchMedia();
-  api.getToday.mockReset().mockResolvedValue({ today: '2026-11-05' }); // date-literal-ok: a mocked server day
-  api.getFinanceStayProfile.mockReset().mockResolvedValue(PROFILE);
+  dashboardApi.getToday.mockReset().mockResolvedValue({ today: '2026-11-05' }); // date-literal-ok: a mocked server day
+  financeApi.getFinanceStayProfile.mockReset().mockResolvedValue(PROFILE);
 });
 
 test('rule 19 — the channel rows, ranked by the server, count and amount with the count share', async () => {
@@ -59,7 +61,7 @@ test('rule 20 — the caption names the stays, the window and the source of the 
 });
 
 test('rule 16 — the share widths are the server\'s 0–1 shares, never recomputed', async () => {
-  api.getFinanceStayProfile.mockResolvedValue({
+  financeApi.getFinanceStayProfile.mockResolvedValue({
     ...PROFILE,
     dimensions: PROFILE.dimensions.map((d) => (d.key !== 'channel' ? d : { ...d, rows: d.rows.map((r) => ({ ...r, countShare: r.key === 'direct' ? 0.34 : 0.66 })) })),
   });
@@ -69,7 +71,7 @@ test('rule 16 — the share widths are the server\'s 0–1 shares, never recompu
 });
 
 test('rule 20 — an empty window says so and keeps the switches and the basket', async () => {
-  api.getFinanceStayProfile.mockResolvedValue(EMPTY_PROFILE);
+  financeApi.getFinanceStayProfile.mockResolvedValue(EMPTY_PROFILE);
   renderPage();
   expect(await screen.findByText('Aucun séjour sur la période.')).toBeInTheDocument();
   expect(screen.queryByTestId(/^share-row-/)).toBeNull();

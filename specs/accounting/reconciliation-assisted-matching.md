@@ -430,7 +430,7 @@ on the right account, on the fiche, in the finance pages and in the accounting e
 | 3 | `client/src/components/reservation/` | `client/src/components/reservation/PlatformPenaltyDialog.jsx` | C | Amount, motif (with suggestions), date, the before/after choice, server preview, inline refusals (rules 24–26, 29). Specific to the platform statement. |
 | 3 | `client/src/plugins/online-payment/` | `client/src/plugins/online-payment/ReconciliationLine.jsx` | T | `declarePenalty` action on a gap opens `PlatformPenaltyDialog` through the client SDK (rule 24). |
 | 3 | `client/src/plugins/sdk/` (client) | `client/src/plugins/sdk/index.js` | T | Re-export `PlatformPenaltyDialog` so the plugin opens the core dialog. |
-| 3 | `services` / `client/src/api.js` | `client/src/api.js` | T | `listPenalties`, `previewPenalty`, `declarePenalty`, `removePenalty`. |
+| 3 | `services` / `client/src/services/financeApi.js` | `client/src/services/financeApi.js` | T | `listPenalties`, `previewPenalty`, `declarePenalty`, `removePenalty`. |
 | — | `client/src/hooks/`, `client/src/utils/`, `client/src/constants/` | — | — | (none — search is server-side; motif suggestions come with the preview payload) |
 
 **Component reuse declaration:**

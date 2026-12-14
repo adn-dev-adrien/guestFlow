@@ -6,12 +6,11 @@ import { render, screen } from '@testing-library/react';
 import { vi } from 'vitest';
 
 import SettingsPushNotificationsSection from '../SettingsPushNotificationsSection';
-import api from '../../api';
+import { emailsApi } from '../../services/emailsApi';
 import * as push from '../../push/registerPush';
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: {
+vi.mock('../../services/emailsApi', () => ({
+  __esModule: true, emailsApi: {
     getPushPreferences: vi.fn(),
     getPushPublicKey: vi.fn(() => Promise.resolve({ publicKey: 'k', configured: true })),
     updatePushPreferences: vi.fn(() => Promise.resolve({})),
@@ -39,26 +38,26 @@ beforeEach(() => {
 });
 
 test('Neat live → its toggle is listed', async () => {
-  api.getPushPreferences.mockResolvedValue({ ...PREFS, channels: [...CORE, { key: 'neat', label: 'Souscriptions Neat' }] });
+  emailsApi.getPushPreferences.mockResolvedValue({ ...PREFS, channels: [...CORE, { key: 'neat', label: 'Souscriptions Neat' }] });
   render(<SettingsPushNotificationsSection />);
   expect(await screen.findByLabelText('Souscriptions Neat')).toBeInTheDocument();
 });
 
 test('Neat off → no toggle for it; the core channels stay', async () => {
-  api.getPushPreferences.mockResolvedValue({ ...PREFS, channels: CORE });
+  emailsApi.getPushPreferences.mockResolvedValue({ ...PREFS, channels: CORE });
   render(<SettingsPushNotificationsSection />);
   expect(await screen.findByLabelText('Petit déjeuner')).toBeInTheDocument();
   expect(screen.queryByLabelText('Souscriptions Neat')).not.toBeInTheDocument();
 });
 
 test('a plugin channel the core does not know is rendered with its own label', async () => {
-  api.getPushPreferences.mockResolvedValue({ ...PREFS, insurer: false, channels: [...CORE, { key: 'insurer', label: 'Souscriptions de l’assureur' }] });
+  emailsApi.getPushPreferences.mockResolvedValue({ ...PREFS, insurer: false, channels: [...CORE, { key: 'insurer', label: 'Souscriptions de l’assureur' }] });
   render(<SettingsPushNotificationsSection />);
   expect(await screen.findByLabelText('Souscriptions de l’assureur')).not.toBeChecked();
 });
 
 test('the server unreachable → no toggle at all, never a guessed list', async () => {
-  api.getPushPreferences.mockRejectedValue(new Error('down'));
+  emailsApi.getPushPreferences.mockRejectedValue(new Error('down'));
   render(<SettingsPushNotificationsSection />);
   expect(await screen.findByRole('button', { name: 'Désactiver' })).toBeInTheDocument();
   expect(screen.queryByLabelText('Arrivées')).not.toBeInTheDocument();

@@ -4,21 +4,20 @@ import { MemoryRouter } from 'react-router';
 import { vi } from 'vitest';
 
 import TariffRecipesPage from '../TariffRecipesPage';
-import api from '../../../api';
+import { catalogueApi } from '../../../services/catalogueApi';
+import { pricingApi } from '../../../services/pricingApi';
 
 // specs/pricing/tariff-recipes.md §3.5 items 26-28 — the read-only browser distinguishes bundled,
 // local-override and invalid recipes, and lists the properties using each.
 
-vi.mock('../../../api', () => ({
-  __esModule: true,
-  default: {
+vi.mock('../../../services/catalogueApi', () => ({ __esModule: true, catalogueApi: { getProperties: vi.fn() } }));
+vi.mock('../../../services/pricingApi', () => ({
+  __esModule: true, pricingApi: {
     getTariffRecipes: vi.fn(),
     getTariffRecipe: vi.fn(),
-    // specs/pricing/tariff-change-journal.md §6 — la page porte aussi le journal des changements
     getTariffChangeJournal: vi.fn(),
     addTariffChangeEvent: vi.fn(),
     deleteTariffChangeEvent: vi.fn(),
-    getProperties: vi.fn(),
   },
 }));
 
@@ -27,12 +26,12 @@ const renderPage = () => render(<MemoryRouter><TariffRecipesPage /></MemoryRoute
 beforeEach(() => {
   vi.clearAllMocks();
   // Défauts pour le journal : chaque test de recette rend la page entière.
-  api.getTariffChangeJournal.mockResolvedValue({ events: [] });
-  api.getProperties.mockResolvedValue([{ id: 1, name: 'Aventura lodge' }]);
+  pricingApi.getTariffChangeJournal.mockResolvedValue({ events: [] });
+  catalogueApi.getProperties.mockResolvedValue([{ id: 1, name: 'Aventura lodge' }]);
 });
 
 test('renders bundled and local-override recipes distinctly, with their properties', async () => {
-  api.getTariffRecipes.mockResolvedValue({
+  pricingApi.getTariffRecipes.mockResolvedValue({
     recipes: [
       { id: 'aventura-lodge-2026', label: 'Aventura 2026', version: '1.0.0', source: 'bundled', overridesBundled: false, usedByProperties: [{ id: 1, name: 'Aventura Lodge', appliedVersion: '1.0.0' }] },
       { id: 'gite-2026', label: 'Gîte 2026', version: '2.0.0', source: 'local', overridesBundled: true, usedByProperties: [] },
@@ -48,7 +47,7 @@ test('renders bundled and local-override recipes distinctly, with their properti
 });
 
 test('a property on an older applied version is flagged', async () => {
-  api.getTariffRecipes.mockResolvedValue({
+  pricingApi.getTariffRecipes.mockResolvedValue({
     recipes: [
       { id: 'r', label: 'R', version: '1.1.0', source: 'bundled', overridesBundled: false, usedByProperties: [{ id: 1, name: 'Lodge', appliedVersion: '1.0.0' }] },
     ],
@@ -59,7 +58,7 @@ test('a property on an older applied version is flagged', async () => {
 });
 
 test('an invalid recipe surfaces as an error card naming its file', async () => {
-  api.getTariffRecipes.mockResolvedValue({
+  pricingApi.getTariffRecipes.mockResolvedValue({
     recipes: [],
     invalid: [{ file: 'broken.json', source: 'local', error: 'JSON invalide — Unexpected token' }],
   });
@@ -69,19 +68,19 @@ test('an invalid recipe surfaces as an error card naming its file', async () => 
 });
 
 test('expanding a recipe fetches and shows its document', async () => {
-  api.getTariffRecipes.mockResolvedValue({
+  pricingApi.getTariffRecipes.mockResolvedValue({
     recipes: [{ id: 'r', label: 'R', version: '1.0.0', source: 'bundled', overridesBundled: false, usedByProperties: [] }],
     invalid: [],
   });
-  api.getTariffRecipe.mockResolvedValue({ recipe: { id: 'r', seasons: [{ key: 'low' }] } });
+  pricingApi.getTariffRecipe.mockResolvedValue({ recipe: { id: 'r', seasons: [{ key: 'low' }] } });
   renderPage();
   fireEvent.click(await screen.findByLabelText('Document r'));
-  await waitFor(() => expect(api.getTariffRecipe).toHaveBeenCalledWith('r'));
+  await waitFor(() => expect(pricingApi.getTariffRecipe).toHaveBeenCalledWith('r'));
   await waitFor(() => expect(screen.getByText(/"key": "low"/)).toBeInTheDocument());
 });
 
 test('no recipe at all → empty state', async () => {
-  api.getTariffRecipes.mockResolvedValue({ recipes: [], invalid: [] });
+  pricingApi.getTariffRecipes.mockResolvedValue({ recipes: [], invalid: [] });
   renderPage();
   await waitFor(() => expect(screen.getByText('Aucune recette tarifaire.')).toBeInTheDocument());
 });
@@ -89,8 +88,8 @@ test('no recipe at all → empty state', async () => {
 // ── Journal des changements tarifaires (specs/pricing/tariff-change-journal.md §6) ─────────────────────
 
 test('le journal affiche la date d’effet et signale une date déduite', async () => {
-  api.getTariffRecipes.mockResolvedValue({ recipes: [], invalid: [] });
-  api.getTariffChangeJournal.mockResolvedValue({
+  pricingApi.getTariffRecipes.mockResolvedValue({ recipes: [], invalid: [] });
+  pricingApi.getTariffChangeJournal.mockResolvedValue({
     events: [
       {
         id: 2, propertyId: 1, propertyName: 'Aventura lodge', kind: 'platforms',
@@ -117,9 +116,9 @@ test('le journal affiche la date d’effet et signale une date déduite', async 
 });
 
 test('déclarer un changement envoie la date d’effet saisie, pas celle du jour', async () => {
-  api.getTariffRecipes.mockResolvedValue({ recipes: [], invalid: [] });
-  api.getTariffChangeJournal.mockResolvedValue({ events: [] });
-  api.addTariffChangeEvent.mockResolvedValue({ event: { id: 3 } });
+  pricingApi.getTariffRecipes.mockResolvedValue({ recipes: [], invalid: [] });
+  pricingApi.getTariffChangeJournal.mockResolvedValue({ events: [] });
+  pricingApi.addTariffChangeEvent.mockResolvedValue({ event: { id: 3 } });
   renderPage();
 
   await waitFor(() => expect(screen.getByText("Aucun changement enregistré pour l'instant.")).toBeInTheDocument());
@@ -131,14 +130,14 @@ test('déclarer un changement envoie la date d’effet saisie, pas celle du jour
   fireEvent.change(dateField, { target: { value: '2026-08-14T11:00' } });
   fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
 
-  await waitFor(() => expect(api.addTariffChangeEvent).toHaveBeenCalledWith({
+  await waitFor(() => expect(pricingApi.addTariffChangeEvent).toHaveBeenCalledWith({
     propertyId: 1, kind: 'platforms', occurredAt: '2026-08-14 11:00', note: '',
   }));
 });
 
 test('le journal vide propose sa propre explication', async () => {
-  api.getTariffRecipes.mockResolvedValue({ recipes: [], invalid: [] });
-  api.getTariffChangeJournal.mockResolvedValue({ events: [] });
+  pricingApi.getTariffRecipes.mockResolvedValue({ recipes: [], invalid: [] });
+  pricingApi.getTariffChangeJournal.mockResolvedValue({ events: [] });
   renderPage();
   await waitFor(() => expect(screen.getByText("Aucun changement enregistré pour l'instant.")).toBeInTheDocument());
 });

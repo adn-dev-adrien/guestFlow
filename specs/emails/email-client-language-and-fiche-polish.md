@@ -104,7 +104,7 @@ number on one row** on wide screens (the now-redundant email-language selector i
 | `client/src/pages/` | `client/src/pages/ClientsPage.jsx` | T | `emptyClient` + save payload include `emailLanguage`; load it when editing. |
 | `client/src/components/` | `client/src/components/reservation/StaySection.jsx` | T | Remove the email-language selector; wrap Logement + reservation number in a 1-col(xs)/2-col(md) grid. |
 | `client/src/pages/` | `client/src/pages/ReservationPage.jsx` | T | Drop `emailLanguage` from the reservation form state + payloads (no longer fiche-driven). Restyle the selected-client card (colored background + border). |
-| `client/src/api.js` | `client/src/api.js` | — | No change — client create/update already POST the full form (so `emailLanguage` rides along). |
+| `client/src/services/emailsApi.js` | `client/src/services/emailsApi.js` | — | No change — client create/update already POST the full form (so `emailLanguage` rides along). |
 
 **Component reuse declaration:** consumes existing `FormDialog`, `ClientFormFields`, MUI `Select`/`Card`.
 No new generic component (the client card stays a feature-local `Box`/`Card`).

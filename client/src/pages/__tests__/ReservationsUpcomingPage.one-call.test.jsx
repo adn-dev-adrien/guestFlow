@@ -9,9 +9,8 @@ import { ThemeProvider } from '@mui/material/styles';
 import theme from '../../theme';
 import DialogProvider from '../../components/DialogProvider';
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: {
+vi.mock('../../services/reservationsApi', () => ({
+  __esModule: true, reservationsApi: {
     getUpcomingReservations: vi.fn(),
     getReservations: vi.fn(),
     getReservation: vi.fn(),
@@ -21,7 +20,7 @@ vi.mock('../../api', () => ({
 }));
 vi.mock('../../hooks/usePlugins', () => ({ usePlugin: () => false }));
 
-import api from '../../api';
+import { reservationsApi } from '../../services/reservationsApi';
 import ReservationsUpcomingPage from '../ReservationsUpcomingPage';
 
 const stay = (id, startDate, over = {}) => ({
@@ -49,19 +48,19 @@ function renderPage() {
 beforeEach(() => { vi.clearAllMocks(); });
 
 test('rule 6 — 500 booked stays: one request, no per-reservation fetch', async () => {
-  api.getUpcomingReservations.mockResolvedValue(payload([
+  reservationsApi.getUpcomingReservations.mockResolvedValue(payload([
     { date: '2026-11-02', label: 'lundi 2 novembre', isToday: false, reservations: MANY, readyCount: 0, total: 500, allReady: false },
   ]));
   renderPage();
   // 500 cards take seconds to render in jsdom on a loaded machine: generous waits, same assertion.
   expect(await screen.findByText('N500', { exact: false }, { timeout: 20_000 })).toBeInTheDocument();
-  expect(api.getUpcomingReservations).toHaveBeenCalledTimes(1);
-  expect(api.getReservations).not.toHaveBeenCalled();
-  expect(api.getReservation).not.toHaveBeenCalled();
+  expect(reservationsApi.getUpcomingReservations).toHaveBeenCalledTimes(1);
+  expect(reservationsApi.getReservations).not.toHaveBeenCalled();
+  expect(reservationsApi.getReservation).not.toHaveBeenCalled();
 }, 30_000);
 
 test('rule 6 — the day header shows the server label, its « today » mark and its count as sent', async () => {
-  api.getUpcomingReservations.mockResolvedValue(payload([
+  reservationsApi.getUpcomingReservations.mockResolvedValue(payload([
     { date: '2026-10-18', label: 'dimanche 18 octobre', isToday: true, reservations: [stay(1, '2026-10-18', { checkInReady: 1 }), stay(2, '2026-10-18')], readyCount: 1, total: 2, allReady: false },
   ]));
   renderPage();
@@ -70,16 +69,16 @@ test('rule 6 — the day header shows the server label, its « today » mark and
 });
 
 test('rule 6 — ticking « prêt » asks the server again instead of recounting', async () => {
-  api.getUpcomingReservations
+  reservationsApi.getUpcomingReservations
     .mockResolvedValueOnce(payload([{ date: '2026-11-02', label: 'lundi 2 novembre', isToday: false, reservations: [stay(1, '2026-11-02')], readyCount: 0, total: 1, allReady: false }]))
     .mockResolvedValueOnce(payload([{ date: '2026-11-02', label: 'lundi 2 novembre', isToday: false, reservations: [stay(1, '2026-11-02', { checkInReady: 1 })], readyCount: 1, total: 1, allReady: true }]));
-  api.markPayment.mockResolvedValue({});
+  reservationsApi.markPayment.mockResolvedValue({});
   renderPage();
   expect(await screen.findByText('0/1')).toBeInTheDocument();
   const card = screen.getByText('N1', { exact: false }).closest('.MuiCard-root');
   fireEvent.click(within(card).getByRole('checkbox'));
-  await waitFor(() => expect(api.markPayment).toHaveBeenCalledWith(1, { checkInReady: true }));
+  await waitFor(() => expect(reservationsApi.markPayment).toHaveBeenCalledWith(1, { checkInReady: true }));
   expect(await screen.findByText('1/1')).toBeInTheDocument();
-  expect(api.getUpcomingReservations).toHaveBeenCalledTimes(2);
-  expect(api.getUpcomingReservations).toHaveBeenLastCalledWith('2026-11-02');
+  expect(reservationsApi.getUpcomingReservations).toHaveBeenCalledTimes(2);
+  expect(reservationsApi.getUpcomingReservations).toHaveBeenLastCalledWith('2026-11-02');
 });

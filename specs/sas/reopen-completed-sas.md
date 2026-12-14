@@ -138,7 +138,7 @@ flags follow the checkbox faithfully. A SAS never reverts to "not done".
 | components | `client/src/components/ReservationCard.jsx` | T | Arrival SAS button: when `arrivalSasDoneAt`, keep green ✓ but drop `disabled`; tooltip → « Revoir / modifier le check-in ». |
 | components | `client/src/components/DepartureMiniRow.jsx` | T | Departure SAS button: when `departureSasDoneAt`, keep green ✓ but drop `disabled`; tooltip → « Revoir / modifier le check-out ». |
 | components | `client/src/plugins/sas/ReservationSasDialog.jsx` | T | Pre-fill all decisions from `data.reservation` (rule 2); reconstruct the arrival complement (rule 5) + departure end-of-stay from `endOfStayComplementDetail`; show caution steps in edit mode (rule 3); carry preserved unmatched lines into the commit payload. |
-| services | `services/`/`client/src/api.js` | (no change) | Reuses `getReservationSas` + `commitArrivalSas` / `commitDepartureSas`. |
+| services | `services/`/`client/src/services/reservationsApi.js` | (no change) | Reuses `getReservationSas` + `commitArrivalSas` / `commitDepartureSas`. |
 
 No new generic component (this is a behavioral change to existing wizard + two planning cards).
 

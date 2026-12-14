@@ -5,10 +5,13 @@ import { vi } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: {
-    getEmailTemplate: vi.fn(), describeTemplateWhen: vi.fn(), getEmailTemplateVariables: vi.fn(), createEmailTemplate: vi.fn(), updateEmailTemplate: vi.fn(),
+vi.mock('../../services/emailsApi', () => ({
+  __esModule: true, emailsApi: {
+    getEmailTemplate: vi.fn(),
+    describeTemplateWhen: vi.fn(),
+    getEmailTemplateVariables: vi.fn(),
+    createEmailTemplate: vi.fn(),
+    updateEmailTemplate: vi.fn(),
   },
 }));
 vi.mock('../DialogProvider', () => {
@@ -16,7 +19,7 @@ vi.mock('../DialogProvider', () => {
   return { __esModule: true, useAppDialogs: () => stableDialogs };
 });
 
-import api from '../../api';
+import { emailsApi } from '../../services/emailsApi';
 import { useAppDialogs } from '../DialogProvider';
 import EmailTemplateDialog from '../EmailTemplateDialog';
 
@@ -38,18 +41,18 @@ const renderDialog = (props = {}) => render(
 
 beforeEach(() => {
   vi.clearAllMocks();
-  api.getEmailTemplate.mockImplementation(async (id) => [OWN, SHIPPED].find((t) => t.id === id));
-  api.getEmailTemplateVariables.mockResolvedValue({ variables: [], conditions: [] });
-  api.updateEmailTemplate.mockResolvedValue({});
-  api.createEmailTemplate.mockResolvedValue({ id: 9 });
-  api.describeTemplateWhen.mockResolvedValue({ offsetDays: -2, sentence: 'Envoyé 2 jours avant l’arrivée', example: '' });
+  emailsApi.getEmailTemplate.mockImplementation(async (id) => [OWN, SHIPPED].find((t) => t.id === id));
+  emailsApi.getEmailTemplateVariables.mockResolvedValue({ variables: [], conditions: [] });
+  emailsApi.updateEmailTemplate.mockResolvedValue({});
+  emailsApi.createEmailTemplate.mockResolvedValue({ id: 9 });
+  emailsApi.describeTemplateWhen.mockResolvedValue({ offsetDays: -2, sentence: 'Envoyé 2 jours avant l’arrivée', example: '' });
 });
 
 test('rule 11: the template is read when the editor opens, a loading state shows, saving waits for it', async () => {
   const read = deferred();
-  api.getEmailTemplate.mockReturnValue(read.promise);
+  emailsApi.getEmailTemplate.mockReturnValue(read.promise);
   renderDialog();
-  await waitFor(() => expect(api.getEmailTemplate).toHaveBeenCalledWith(2));
+  await waitFor(() => expect(emailsApi.getEmailTemplate).toHaveBeenCalledWith(2));
   expect(await screen.findByRole('button', { name: 'Enregistrer' })).toBeDisabled();
   expect(screen.queryByLabelText(/Corps du message/)).not.toBeInTheDocument();
   read.resolve(OWN);
@@ -58,7 +61,7 @@ test('rule 11: the template is read when the editor opens, a loading state shows
 });
 
 test('rule 11: a template that cannot be read says so, offers to retry, and cannot be saved', async () => {
-  api.getEmailTemplate.mockRejectedValueOnce(new Error('boom'));
+  emailsApi.getEmailTemplate.mockRejectedValueOnce(new Error('boom'));
   renderDialog();
   expect(await screen.findByText('Impossible de charger le modèle.')).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Enregistrer' })).toBeDisabled();
@@ -72,7 +75,7 @@ test('rule 56: the saved payload carries what was read, with what was typed on t
   renderDialog({ onSaved, onClose });
   fireEvent.change(await screen.findByDisplayValue('Sujet'), { target: { value: 'Sujet retouché' } });
   fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
-  await waitFor(() => expect(api.updateEmailTemplate).toHaveBeenCalledWith(2, expect.objectContaining({ subject: 'Sujet retouché', body: 'Corps lu', bodyEn: 'Body read' })));
+  await waitFor(() => expect(emailsApi.updateEmailTemplate).toHaveBeenCalledWith(2, expect.objectContaining({ subject: 'Sujet retouché', body: 'Corps lu', bodyEn: 'Body read' })));
   await waitFor(() => expect(onSaved).toHaveBeenCalled());
   expect(onClose).toHaveBeenCalled();
 });
@@ -99,9 +102,9 @@ test('rule 56: « Nouveau modèle » creates; the automatic mode is confirmed fi
   await waitFor(() => expect(screen.getByRole('button', { name: 'Enregistrer' })).toBeEnabled());
   fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
   await waitFor(() => expect(dialogs.confirm).toHaveBeenCalledTimes(1));
-  expect(api.createEmailTemplate).not.toHaveBeenCalled();
+  expect(emailsApi.createEmailTemplate).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
-  await waitFor(() => expect(api.createEmailTemplate).toHaveBeenCalledWith(expect.objectContaining({ name: 'Neuf', sendMode: 'auto' })));
+  await waitFor(() => expect(emailsApi.createEmailTemplate).toHaveBeenCalledWith(expect.objectContaining({ name: 'Neuf', sendMode: 'auto' })));
 });
 
 test('rule 56: the texts typed so far are handed to the page that previews them, only those that changed', async () => {

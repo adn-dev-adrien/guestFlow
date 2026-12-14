@@ -377,7 +377,7 @@ confirmation — records the caution status and the complement(s) on the reserva
 | `client/src/pages/` | `client/src/plugins/linen/LinenStockPage.jsx` | T | Renamed « Blanchisserie »; add the two priced-items editors (bed elements + towels), add/remove/reorder. |
 | `client/src/pages/` | ~~`client/src/pages/SettingsPage.jsx`~~ | T | Add a **Code portail** field (general settings). |
 | `client/src/App.jsx` | `client/src/App.jsx` | T | Menu label « Stock blanchisserie » → « Blanchisserie ». |
-| `client/src/api.js` | `client/src/api.js` | T | `getReservationSas`, `commitArrivalSas`, `commitDepartureSas`, `getLinenItems`, `updateLinenItems`. |
+| `client/src/services/reservationsApi.js`, `client/src/services/settingsApi.js` | `client/src/services/reservationsApi.js`, `client/src/services/settingsApi.js` | T | `getReservationSas`, `commitArrivalSas`, `commitDepartureSas`, `getLinenItems`, `updateLinenItems`. |
 
 **Component reuse declaration:**
 

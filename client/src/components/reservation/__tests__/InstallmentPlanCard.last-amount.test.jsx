@@ -7,11 +7,9 @@ import { vi } from 'vitest';
 import DialogProvider from '../../DialogProvider';
 import InstallmentPlanCard from '../InstallmentPlanCard';
 
-vi.mock('../../../api', () => ({
-  __esModule: true,
-  default: { putInstallments: vi.fn(), deleteInstallments: vi.fn(), markInstallmentPaid: vi.fn(), sendInstallmentRequest: vi.fn() },
-}));
-import api from '../../../api';
+vi.mock('../../../services/paymentsApi', () => ({ __esModule: true, paymentsApi: { sendInstallmentRequest: vi.fn() } }));
+vi.mock('../../../services/reservationsApi', () => ({ __esModule: true, reservationsApi: { putInstallments: vi.fn(), deleteInstallments: vi.fn(), markInstallmentPaid: vi.fn() } }));
+import { reservationsApi } from '../../../services/reservationsApi';
 import { closedPlan } from './installmentPlanFixtures';
 
 function Harness({ initial }) {
@@ -26,7 +24,7 @@ function Harness({ initial }) {
 
 beforeEach(() => {
   vi.resetAllMocks();
-  api.putInstallments.mockImplementation((...args) => Promise.reject(new Error(`unplanned putInstallments(${JSON.stringify(args)})`)));
+  reservationsApi.putInstallments.mockImplementation((...args) => Promise.reject(new Error(`unplanned putInstallments(${JSON.stringify(args)})`)));
 });
 
 const rowOf = (n) => screen.getByTestId(`installment-${n}`);
@@ -34,12 +32,12 @@ const rowOf = (n) => screen.getByTestId(`installment-${n}`);
 test('rule 53 — the last unpaid installment is a field like the others, and typing it posts the amount', async () => {
   const open = closedPlan({ closed: false, arrivalRest: 0 });
   open.installments[2] = { ...open.installments[2], canRelease: false, amountEdited: false };
-  api.putInstallments.mockResolvedValue({ installmentPlan: closedPlan() });
+  reservationsApi.putInstallments.mockResolvedValue({ installmentPlan: closedPlan() });
   render(<Harness initial={open} />);
   const field = within(rowOf(3)).getByRole('textbox', { name: 'Montant de l’échéance 3' });
   fireEvent.change(field, { target: { value: '350' } });
   fireEvent.blur(field);
-  await waitFor(() => expect(api.putInstallments).toHaveBeenCalledWith(7, { amounts: [{ id: 43, amount: '350' }] }));
+  await waitFor(() => expect(reservationsApi.putInstallments).toHaveBeenCalledWith(7, { amounts: [{ id: 43, amount: '350' }] }));
   expect(await screen.findByText('Reste à régler à l’arrivée :')).toBeInTheDocument();
 });
 
@@ -57,18 +55,18 @@ test('rule 58 — an open plan prints no arrival rest', () => {
 test('rule 57 — « Ajuster automatiquement » sits on the last row only and posts the release', async () => {
   const reopened = closedPlan({ closed: false, arrivalRest: 0 });
   reopened.installments[2] = { ...reopened.installments[2], canRelease: false, amountEdited: false, amount: 401.5 };
-  api.putInstallments.mockResolvedValue({ installmentPlan: reopened });
+  reservationsApi.putInstallments.mockResolvedValue({ installmentPlan: reopened });
   render(<Harness initial={closedPlan()} />);
   expect(within(rowOf(1)).queryByRole('button', { name: 'Ajuster automatiquement' })).not.toBeInTheDocument();
   fireEvent.click(within(rowOf(3)).getByRole('button', { name: 'Ajuster automatiquement' }));
-  await waitFor(() => expect(api.putInstallments).toHaveBeenCalledWith(7, { installmentId: 43, releaseAmount: true }));
+  await waitFor(() => expect(reservationsApi.putInstallments).toHaveBeenCalledWith(7, { installmentId: 43, releaseAmount: true }));
   await waitFor(() => expect(screen.queryByText('Reste à régler à l’arrivée :')).not.toBeInTheDocument());
   expect(within(rowOf(3)).queryByRole('button', { name: 'Ajuster automatiquement' })).not.toBeInTheDocument();
 });
 
 test('rule 55 — a refused amount shows the server\'s sentence under the field and keeps the plan', async () => {
   const message = 'Échéance 3 : dépasse le séjour de 198,50 € (401,50 € au plus).';
-  api.putInstallments.mockRejectedValue(Object.assign(new Error(message), { status: 400 }));
+  reservationsApi.putInstallments.mockRejectedValue(Object.assign(new Error(message), { status: 400 }));
   render(<Harness initial={closedPlan({ closed: false, arrivalRest: 0 })} />);
   const field = within(rowOf(3)).getByRole('textbox', { name: 'Montant de l’échéance 3' });
   fireEvent.change(field, { target: { value: '600' } });

@@ -356,7 +356,7 @@ booking is settled by the platform and carries no such promise.
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
 | `client/src/pages/` | `client/src/pages/ReservationPage.jsx` | T | Action renamed « Envoyer la demande de paiement »; the confirm/success copy uses what the server reports; no `type` sent. |
-| `services/` | `client/src/api.js` | T | `sendPaymentRequestEmail(id)` stops hardcoding `type: 'deposit'`. |
+| `services/` | `client/src/services/paymentsApi.js` | T | `sendPaymentRequestEmail(id)` stops hardcoding `type: 'deposit'`. |
 | `client/src/pages/` | `client/src/pages/ReservationPage.jsx` | T | Rule 19: every live quote of a devis not saved yet carries `kind: 'devis'`. |
 | `client/src/components/`, `client/src/hooks/`, `client/src/utils/`, `client/src/constants/`, `styles/` | — | — | (none) |
 

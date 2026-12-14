@@ -4,12 +4,9 @@ import { vi } from 'vitest';
 import { screen, fireEvent, within } from '@testing-library/react';
 import { reportOf, renderTaxPage, setPhone } from './touristTaxReportFixtures';
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: { getTouristTaxReport: vi.fn(), setTouristTaxDeclared: vi.fn() },
-}));
+vi.mock('../../services/financeApi', () => ({ __esModule: true, financeApi: { getTouristTaxReport: vi.fn(), setTouristTaxDeclared: vi.fn() } }));
 
-import api from '../../api';
+import { financeApi } from '../../services/financeApi';
 
 // date-literal-ok: display-only fixture dates, the page compares none of them with today
 const ROW = { reservationId: 7, reservationName: 'Jean Dupont', startDate: '2026-06-20', endDate: '2026-06-22', adults: 2, children: 1, nightsCount: 2, taxAmount: 4.8 };
@@ -20,7 +17,7 @@ const NIGHTS = [
   { date: '2026-06-21', staysCount: 2, persons: 5, taxedPersons: 4, exemptPersons: 1, taxAmount: 4.75 },
 ];
 
-beforeEach(() => { setPhone(false); api.getTouristTaxReport.mockReset().mockResolvedValue(reportOf([ROW], { nights: NIGHTS })); });
+beforeEach(() => { setPhone(false); financeApi.getTouristTaxReport.mockReset().mockResolvedValue(reportOf([ROW], { nights: NIGHTS })); });
 afterAll(() => setPhone(null));
 
 test('rule 23: the register lists one row per night, from the server', async () => {
@@ -34,11 +31,11 @@ test('rule 23: the register lists one row per night, from the server', async () 
   expect(within(row).getByText('5')).toBeInTheDocument();
   expect(screen.getByText(/sam\.? 20\/06\/2026/)).toBeInTheDocument();
   expect(screen.queryByText('Jean Dupont')).toBeNull();
-  expect(api.getTouristTaxReport).toHaveBeenCalledTimes(1);
+  expect(financeApi.getTouristTaxReport).toHaveBeenCalledTimes(1);
 });
 
 test('rule 23: no night, the empty state says so', async () => {
-  api.getTouristTaxReport.mockResolvedValue(reportOf([], { nights: [] }));
+  financeApi.getTouristTaxReport.mockResolvedValue(reportOf([], { nights: [] }));
   renderTaxPage();
   await screen.findByText('Aucun séjour sur cette période.');
   fireEvent.click(screen.getAllByRole('button', { name: 'Par nuit' })[0]);

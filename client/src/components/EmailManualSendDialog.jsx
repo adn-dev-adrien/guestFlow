@@ -13,7 +13,7 @@ import {
 import { useTheme } from '@mui/material/styles';
 import MailOutlineIcon from '@mui/icons-material/MailOutlined';
 import SendIcon from '@mui/icons-material/Send';
-import api from '../api';
+import { emailsApi } from '../services/emailsApi';
 import ConfirmDialog from './ConfirmDialog';
 import LanguageBadge from './LanguageBadge';
 import { displayDateTime } from '../utils/formatters';
@@ -99,7 +99,7 @@ function EmailManualSendForm({
     setError('');
     setManualEmail('');
     setLangOverride(null);
-    api.getEmailTemplates('stay-picker')
+    emailsApi.getEmailTemplates('stay-picker')
       .then((rows) => {
         const enabled = rows.filter((r) => r.enabled !== 0);
         // When resending from the history, the original template may be disabled: keep it
@@ -125,7 +125,7 @@ function EmailManualSendForm({
     setPreviewedTemplateId(null);
     setPreviewFailed(false);
     try {
-      const res = await api.previewEmail({ reservationId, templateId, lang: langOverride || undefined, occurrenceKey });
+      const res = await emailsApi.previewEmail({ reservationId, templateId, lang: langOverride || undefined, occurrenceKey });
       if (!current()) return;
       setPreviewedTemplateId(templateId);
       setSubject(res.subject || '');
@@ -163,7 +163,7 @@ function EmailManualSendForm({
     setSending(true);
     setError('');
     try {
-      const res = await api.sendEmail({
+      const res = await emailsApi.sendEmail({
         reservationId,
         templateId,
         // When the client has no email on file, pass the operator-typed one — the server

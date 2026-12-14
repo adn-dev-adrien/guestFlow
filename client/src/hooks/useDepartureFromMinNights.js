@@ -14,7 +14,7 @@
  * one this hook set, otherwise null.
  */
 import { useCallback, useRef, useState } from 'react';
-import api from '../api';
+import { catalogueApi } from '../services/catalogueApi';
 import { daysBetween } from '../utils/calendarLayout';
 import { shiftDate } from '../utils/calendarVisuals';
 
@@ -30,7 +30,7 @@ export default function useDepartureFromMinNights({ form, setDeparture, property
     seqRef.current = seq;
     if (!arrival || ids.length === 0) { setNote(null); return; }
     try {
-      const answer = await api.getMinNights(arrival, ids);
+      const answer = await catalogueApi.getMinNights(arrival, ids);
       if (seq !== seqRef.current) return;
       const minimum = Number(answer && answer.minNights) || 0;
       const { form: current, setDeparture: write } = latest.current;

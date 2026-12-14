@@ -5,19 +5,12 @@ import { render, screen, fireEvent, waitFor, within } from '@testing-library/rea
 import { MemoryRouter } from 'react-router';
 import { vi } from 'vitest';
 
-vi.mock('../../../api', () => ({
-  __esModule: true,
-  default: {
-    getSuggestedArticlesSettings: vi.fn(),
-    saveSuggestedArticles: vi.fn(),
-    getSuggestedArticlesCatalogue: vi.fn(),
-  },
-}));
+vi.mock('../../../services/settingsApi', () => ({ __esModule: true, settingsApi: { getSuggestedArticlesSettings: vi.fn(), saveSuggestedArticles: vi.fn(), getSuggestedArticlesCatalogue: vi.fn() } }));
 const showError = vi.fn();
 const showSuccess = vi.fn();
 vi.mock('../../../components/DialogProvider', () => ({ useToast: () => ({ showError, showSuccess }) }));
 
-import api from '../../../api';
+import { settingsApi } from '../../../services/settingsApi';
 import SettingsSuggestedArticlesSection from '../SettingsSuggestedArticlesSection';
 
 const NEEDS_STAY = 'Le prix « par personne » a besoin d’un séjour : il ne se vend pas seul.';
@@ -46,9 +39,9 @@ const card = (name) => screen.findByRole('region', { name });
 
 beforeEach(() => {
   vi.clearAllMocks();
-  api.getSuggestedArticlesSettings.mockResolvedValue(settings([art(1, 'Jus de pomme'), art(2, 'Champagne', 5500)]));
-  api.saveSuggestedArticles.mockResolvedValue({ context: {} });
-  api.getSuggestedArticlesCatalogue.mockResolvedValue({ groups: GROUPS, articles: [] });
+  settingsApi.getSuggestedArticlesSettings.mockResolvedValue(settings([art(1, 'Jus de pomme'), art(2, 'Champagne', 5500)]));
+  settingsApi.saveSuggestedArticles.mockResolvedValue({ context: {} });
+  settingsApi.getSuggestedArticlesCatalogue.mockResolvedValue({ groups: GROUPS, articles: [] });
 });
 
 test('rule 35 — a context the site shows has the « Sur le site » badge and its caption; the others say « À l’arrivée seulement »', async () => {
@@ -76,20 +69,20 @@ test('rule 36 — « Ajouter des articles » opens a checklist asked for this co
   const sauna = await card('Ressources à l’heure · Sauna');
   fireEvent.click(within(sauna).getByRole('button', { name: 'Ajouter des articles' }));
   const juice = await within(sauna).findByRole('checkbox', { name: /Jus de pomme/ });
-  expect(api.getSuggestedArticlesCatalogue).toHaveBeenCalledWith({ q: '', context: 'resource:4', all: true });
+  expect(settingsApi.getSuggestedArticlesCatalogue).toHaveBeenCalledWith({ q: '', context: 'resource:4', all: true });
   fireEvent.click(juice);
   fireEvent.click(within(sauna).getByRole('checkbox', { name: /Champagne/ }));
   expect(within(sauna).getByRole('checkbox', { name: /Linge de toilette/ })).toBeDisabled();
   expect(within(sauna).getAllByRole('listitem').map((li) => li.textContent)).toEqual([expect.stringContaining('Jus de pomme'), expect.stringContaining('Champagne')]);
   fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
-  await waitFor(() => expect(api.saveSuggestedArticles).toHaveBeenCalledWith('resource', '4', ['option:1', 'option:2']));
+  await waitFor(() => expect(settingsApi.saveSuggestedArticles).toHaveBeenCalledWith('resource', '4', ['option:1', 'option:2']));
   fireEvent.click(within(sauna).getByRole('button', { name: 'Fermer' }));
   expect(within(sauna).queryByRole('checkbox', { name: /Jus de pomme/ })).toBeNull();
 });
 
 test('rule 36 — a listed article now refused is drawn in warning with its reason and « Retirer pour enregistrer. »; the save of that list is refused with the server\'s sentence on its card', async () => {
-  api.getSuggestedArticlesSettings.mockResolvedValue(settings([art(1, 'Jus de pomme'), art(9, 'Linge de toilette', null, `${NEEDS_STAY} Retirer pour enregistrer.`)]));
-  api.saveSuggestedArticles.mockRejectedValue(new Error(`${NEEDS_STAY} Retirer pour enregistrer.`));
+  settingsApi.getSuggestedArticlesSettings.mockResolvedValue(settings([art(1, 'Jus de pomme'), art(9, 'Linge de toilette', null, `${NEEDS_STAY} Retirer pour enregistrer.`)]));
+  settingsApi.saveSuggestedArticles.mockRejectedValue(new Error(`${NEEDS_STAY} Retirer pour enregistrer.`));
   renderIt();
   const bath = await card('Ressources à l’heure · Bain nordique');
   expect(within(bath).getByText(`${NEEDS_STAY} Retirer pour enregistrer.`)).toBeInTheDocument();

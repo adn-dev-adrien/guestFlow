@@ -6,26 +6,29 @@ import { vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: {
-    getOnboarding: vi.fn(), saveOnboardingCompany: vi.fn(), saveOnboardingProperty: vi.fn(),
-    saveOnboardingPlugins: vi.fn(), completeOnboarding: vi.fn(), getOnboardingDefaultCapacity: vi.fn(),
+vi.mock('../../services/settingsApi', () => ({
+  __esModule: true, settingsApi: {
+    getOnboarding: vi.fn(),
+    saveOnboardingCompany: vi.fn(),
+    saveOnboardingProperty: vi.fn(),
+    saveOnboardingPlugins: vi.fn(),
+    completeOnboarding: vi.fn(),
+    getOnboardingDefaultCapacity: vi.fn(),
   },
 }));
 const refresh = vi.fn().mockResolvedValue();
 vi.mock('../../hooks/useAuth', () => ({ useAuth: () => ({ refresh }) }));
 
-import api from '../../api';
+import { settingsApi } from '../../services/settingsApi';
 import OnboardingPage from '../OnboardingPage';
 
 beforeEach(() => {
   vi.clearAllMocks();
-  api.getOnboarding.mockResolvedValue({ open: true, company: { name: '', email: '' }, plugins: [], questions: [] });
+  settingsApi.getOnboarding.mockResolvedValue({ open: true, company: { name: '', email: '' }, plugins: [], questions: [] });
 });
 
 test('step 1 draws no blank helper line; the SIRET hint and a refusal still show', async () => {
-  api.saveOnboardingCompany.mockRejectedValueOnce(Object.assign(new Error('x'), { errors: { email: 'Adresse obligatoire' } }));
+  settingsApi.saveOnboardingCompany.mockRejectedValueOnce(Object.assign(new Error('x'), { errors: { email: 'Adresse obligatoire' } }));
   const { container } = render(<MemoryRouter initialEntries={['/demarrage']}><OnboardingPage /></MemoryRouter>);
   await screen.findByText('Étape 1 sur 5');
   const helpers = [...container.querySelectorAll('.MuiFormHelperText-root')].map((h) => h.textContent.trim());

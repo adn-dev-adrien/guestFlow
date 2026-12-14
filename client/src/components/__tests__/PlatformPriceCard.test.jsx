@@ -4,19 +4,14 @@ import { MemoryRouter } from 'react-router';
 import { vi } from 'vitest';
 
 import PlatformPriceCard from '../PlatformPriceCard';
-import api from '../../api';
+import { pricingApi } from '../../services/pricingApi';
 
 // specs/platforms/platform-price-from-commission.md + specs/pricing/tariff-recipes.md §3.6 items 31-34 —
 // the « Prix plateformes » grid: one row per channel (Direct first), whole-euro prices per season,
 // extra-guest column. The commission % is read-only here: it is edited on Paramètres → Plateformes
 // (specs/settings/settings-rationalization.md rule 19).
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: {
-    getPlatformPrices: vi.fn(),
-  },
-}));
+vi.mock('../../services/pricingApi', () => ({ __esModule: true, pricingApi: { getPlatformPrices: vi.fn() } }));
 
 const GRID = {
   platforms: [
@@ -43,12 +38,12 @@ const render = (ui) => rtlRender(<MemoryRouter>{ui}</MemoryRouter>);
 beforeEach(() => { vi.clearAllMocks(); });
 
 test('renders one row per channel, Direct first with its caption, whole-euro prices', async () => {
-  api.getPlatformPrices.mockResolvedValue(GRID);
+  pricingApi.getPlatformPrices.mockResolvedValue(GRID);
   render(<PlatformPriceCard propertyId={1} />);
   // Await the RENDERED grid, not merely the fetch call: the state update lands a tick later and
   // asserting on the call alone makes the test flaky under a loaded full-suite run.
   await screen.findByText('Lodgify');
-  expect(api.getPlatformPrices).toHaveBeenCalledWith(1);
+  expect(pricingApi.getPlatformPrices).toHaveBeenCalledWith(1);
   const rows = screen.getAllByRole('row');
   // header + 3 channel rows; Direct is the first body row
   expect(rows[1]).toHaveTextContent('Direct');
@@ -64,7 +59,7 @@ test('renders one row per channel, Direct first with its caption, whole-euro pri
 });
 
 test('header shows the seasons with their net target and the per-night extra column label', async () => {
-  api.getPlatformPrices.mockResolvedValue(GRID);
+  pricingApi.getPlatformPrices.mockResolvedValue(GRID);
   render(<PlatformPriceCard propertyId={1} />);
   await screen.findByText('Basse');
   expect(screen.getByText(/net 160,00 €/)).toBeInTheDocument();
@@ -72,19 +67,19 @@ test('header shows the seasons with their net target and the per-night extra col
 });
 
 test('only the Direct row present → still the platforms empty-state hint', async () => {
-  api.getPlatformPrices.mockResolvedValue({ platforms: [GRID.platforms[0]], seasons: GRID.seasons });
+  pricingApi.getPlatformPrices.mockResolvedValue({ platforms: [GRID.platforms[0]], seasons: GRID.seasons });
   render(<PlatformPriceCard propertyId={1} />);
   expect(await screen.findByText(/Aucune plateforme/i)).toBeInTheDocument();
 });
 
 test('platforms but no seasons → seasons hint', async () => {
-  api.getPlatformPrices.mockResolvedValue({ platforms: GRID.platforms, seasons: [] });
+  pricingApi.getPlatformPrices.mockResolvedValue({ platforms: GRID.platforms, seasons: [] });
   render(<PlatformPriceCard propertyId={1} />);
   expect(await screen.findByText(/Aucune saison tarifaire/i)).toBeInTheDocument();
 });
 
 test('the commission is shown read-only, with a link to the Plateformes page', async () => {
-  api.getPlatformPrices.mockResolvedValue(GRID);
+  pricingApi.getPlatformPrices.mockResolvedValue(GRID);
   render(<PlatformPriceCard propertyId={1} />);
   expect(await screen.findByLabelText('Commission Airbnb')).toHaveTextContent('15,5 %');
   expect(screen.getByLabelText('Commission Direct')).toHaveTextContent('5 %');

@@ -11,15 +11,20 @@ vi.mock('../../DialogProvider', () => {
   const toast = { showSuccess: vi.fn(), showError: vi.fn() };
   return { __esModule: true, useToast: () => toast };
 });
-vi.mock('../../../api', () => ({
-  default: {
-    getPropertyPlatforms: vi.fn(), getPlatformSettings: vi.fn(), createPropertyIcalSource: vi.fn(),
-    updatePropertyIcalSource: vi.fn(), deletePropertyIcalSource: vi.fn(), syncPropertyIcalSource: vi.fn(),
-    syncAllPropertyIcalSources: vi.fn(), setPlatformColor: vi.fn(),
+vi.mock('../../../services/calendarApi', () => ({ calendarApi: { getPlatformSettings: vi.fn(), setPlatformColor: vi.fn() } }));
+vi.mock('../../../services/catalogueApi', () => ({
+  catalogueApi: {
+    getPropertyPlatforms: vi.fn(),
+    createPropertyIcalSource: vi.fn(),
+    updatePropertyIcalSource: vi.fn(),
+    deletePropertyIcalSource: vi.fn(),
+    syncPropertyIcalSource: vi.fn(),
+    syncAllPropertyIcalSources: vi.fn(),
   },
 }));
 
-import api from '../../../api';
+import { calendarApi } from '../../../services/calendarApi';
+import { catalogueApi } from '../../../services/catalogueApi';
 import PropertyPlatformsTab from '../PropertyPlatformsTab';
 
 const ROWS = [
@@ -30,10 +35,10 @@ const ROWS = [
 
 beforeEach(() => {
   vi.clearAllMocks();
-  api.getPropertyPlatforms.mockResolvedValue({ platforms: ROWS.map((r) => ({ ...r })) });
-  api.getPlatformSettings.mockResolvedValue({ platforms: [{ id: 3, name: 'Airbnb', commissionPercent: 15.5 }] });
-  api.createPropertyIcalSource.mockResolvedValue({});
-  api.updatePropertyIcalSource.mockResolvedValue({});
+  catalogueApi.getPropertyPlatforms.mockResolvedValue({ platforms: ROWS.map((r) => ({ ...r })) });
+  calendarApi.getPlatformSettings.mockResolvedValue({ platforms: [{ id: 3, name: 'Airbnb', commissionPercent: 15.5 }] });
+  catalogueApi.createPropertyIcalSource.mockResolvedValue({});
+  catalogueApi.updatePropertyIcalSource.mockResolvedValue({});
 });
 
 const renderTab = () => render(<MemoryRouter><PropertyPlatformsTab propertyId={5} propertyName="Le Moulin" canManage /></MemoryRouter>);
@@ -55,11 +60,11 @@ test('editing the URL of an unconfigured platform creates its source; a non-http
   fireEvent.change(screen.getByLabelText('URL iCal'), { target: { value: 'ftp://nope' } });
   fireEvent.click(within(airbnb).getByRole('button', { name: 'Enregistrer' }));
   expect(await screen.findByText(/Un lien complet/)).toBeInTheDocument();
-  expect(api.createPropertyIcalSource).not.toHaveBeenCalled();
+  expect(catalogueApi.createPropertyIcalSource).not.toHaveBeenCalled();
 
   fireEvent.change(screen.getByLabelText('URL iCal'), { target: { value: 'https://airbnb.test/cal.ics' } });
   fireEvent.click(within(airbnb).getByRole('button', { name: 'Enregistrer' }));
-  await waitFor(() => expect(api.createPropertyIcalSource).toHaveBeenCalledWith(5, expect.objectContaining({ platformKey: 'airbnb', url: 'https://airbnb.test/cal.ics' })));
+  await waitFor(() => expect(catalogueApi.createPropertyIcalSource).toHaveBeenCalledWith(5, expect.objectContaining({ platformKey: 'airbnb', url: 'https://airbnb.test/cal.ics' })));
 });
 
 test('a disabled calendar keeps its live buttons in colour: « Réactiver » filled, « Retirer » red, « Synchroniser » greyed', async () => {

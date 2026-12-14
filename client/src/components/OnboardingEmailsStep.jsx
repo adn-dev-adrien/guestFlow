@@ -15,7 +15,7 @@
  */
 import React, { useEffect, useState } from 'react';
 import { Box, Chip, Stack, TextField, Typography } from '@mui/material';
-import api from '../api';
+import { emailsApi } from '../services/emailsApi';
 import EmailPreviewPane from './EmailPreviewPane';
 
 const PREVIEW_DELAY_MS = 400;
@@ -41,7 +41,7 @@ export default function OnboardingEmailsStep({ emails, value, onChange, errors =
       };
     }
     const timer = setTimeout(() => {
-      api.previewEmailDraft({ stableKey: emails.previewStableKey, reservationId: 'sample', propertyId: first && first.id, draft })
+      emailsApi.previewEmailDraft({ stableKey: emails.previewStableKey, reservationId: 'sample', propertyId: first && first.id, draft })
         .then((r) => setPreview({ subject: r.subject, body: r.body, loading: false, error: '' }))
         .catch((err) => setPreview({ subject: '', body: '', loading: false, error: err.message || 'Aperçu impossible.' }));
     }, PREVIEW_DELAY_MS);

@@ -234,7 +234,7 @@ and the average basket per stay for each month of the exercise against last year
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `client/src/api.js` | `client/src/api.js` | T | `getFinanceStayProfile(params)` |
+| `client/src/services/financeApi.js` | `client/src/services/financeApi.js` | T | `getFinanceStayProfile(params)` |
 | `client/src/pages/` | `client/src/pages/StayProfilePage.jsx` | C | Route `/finance/profil`: `PageActionBar` (« Actualiser »), exercise + period + logement selector in the URL, the breakdown panel (two switches + `ShareTable`) and the basket panel; never dead-ends on a refusal (rules 18-21) |
 | `client/src/constants/` | `client/src/constants/stayProfile.js` | C | The page's path and French strings, the « Mesure » options |
 | `client/src/constants/` | `client/src/constants/financeMenu.js` | T | Entry « Profil des séjours », order 15 (rule 17) |

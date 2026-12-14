@@ -7,16 +7,15 @@ import { ReservationFormProvider } from '../ReservationFormContext';
 import DialogProvider from '../../DialogProvider';
 import FinanceSection from '../FinanceSection';
 import { makeMockContext } from './mockReservationForm';
-import api from '../../../api';
+import { reservationsApi } from '../../../services/reservationsApi';
 import { paidRow, ledgerOf } from './ledgerFixtures';
 
 // specs/sas/arrival-payment-detail-and-adjustment.md §3.1-§3.2 — le paiement unique, détaillé, et son
 // ajustement. La fiche ne décide rien : elle imprime les lignes que le serveur envoie et lui transmet
 // le montant saisi. La réduction et le pourboire sont dérivés et bornés côté serveur.
 
-vi.mock('../../../api', () => ({
-  __esModule: true,
-  default: {
+vi.mock('../../../services/reservationsApi', () => ({
+  __esModule: true, reservationsApi: {
     markPayment: vi.fn(),
     settleArrivalPayment: vi.fn().mockResolvedValue({}),
     adjustArrivalPayment: vi.fn().mockResolvedValue({}),
@@ -123,7 +122,7 @@ test('the field posts the amount the operator typed', async () => {
   await user.clear(field);
   await user.type(field, '800');
   await user.tab();
-  expect(api.adjustArrivalPayment).toHaveBeenCalledWith(7, 800);
+  expect(reservationsApi.adjustArrivalPayment).toHaveBeenCalledWith(7, 800);
 });
 
 // specs/sas/arrival-payment-detail-and-adjustment.md rule 15
@@ -133,7 +132,7 @@ test('clearing the field restores the computed total', async () => {
   const field = screen.getByLabelText('Total encaissé');
   await user.clear(field);
   await user.tab();
-  expect(api.adjustArrivalPayment).toHaveBeenCalledWith(7, null);
+  expect(reservationsApi.adjustArrivalPayment).toHaveBeenCalledWith(7, null);
 });
 
 test('the helper says the computed total when nothing is adjusted', () => {

@@ -75,7 +75,7 @@ GuestFlow), without GuestFlow sending anything.
 | `client/src/components/` | `client/src/components/EmailPendingList.jsx` | T | Add a **« Marquer comme envoyé »** action per row (`onMarkSent`), beside « Ignorer ». |
 | `client/src/pages/` | `client/src/pages/EmailTemplatesPage.jsx` | T | `handleMarkSent(row)` → `api.markEmailSent` → `reloadPending()`; wire it into `EmailPendingList`. |
 | `client/src/pages/` | `client/src/pages/EmailHistoryPage.jsx` | T | Show a **« Envoyé manuellement »** badge when `row.channel === 'manual'` (else the existing « Envoyé »). |
-| `client/src/api.js` | `client/src/api.js` | T | `markEmailSent({ templateId, reservationId })`. |
+| `client/src/services/emailsApi.js` | `client/src/services/emailsApi.js` | T | `markEmailSent({ templateId, reservationId })`. |
 
 **Component reuse declaration:**
 

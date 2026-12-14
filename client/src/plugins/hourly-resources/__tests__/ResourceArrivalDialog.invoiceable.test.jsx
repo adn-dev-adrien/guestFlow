@@ -5,13 +5,13 @@ import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { vi } from 'vitest';
 import ResourceArrivalDialog from '../ResourceArrivalDialog';
-import api from '../../../api';
+import { reservationsApi } from '../../../services/reservationsApi';
 import { BOOKING, visitPayload, sessionLine, goToStep } from './arrivalVisitFixtures';
 
 // The arrival dialog reads the plugins' arrival steps (`useSlot`); with no AuthProvider here, no plugin contributes.
 vi.mock('../../../hooks/usePlugins', () => ({ usePlugin: () => false }));
-vi.mock('../../../api', () => ({
-  default: {
+vi.mock('../../../services/reservationsApi', () => ({
+  reservationsApi: {
     getResourceVisit: vi.fn(),
     quoteResourceVisit: vi.fn(),
     commitResourceVisit: vi.fn(),
@@ -35,8 +35,8 @@ const arrivedPaid = (invoiceable, over = {}) => visitPayload({
 beforeEach(() => { vi.clearAllMocks(); });
 
 test('ok — « Créer la facture » is offered and issues the invoice of the arrived visit', async () => {
-  api.getResourceVisit.mockResolvedValue(arrivedPaid({ ok: true, code: null, reason: null }));
-  api.issueResourceBookingInvoice.mockResolvedValue({});
+  reservationsApi.getResourceVisit.mockResolvedValue(arrivedPaid({ ok: true, code: null, reason: null }));
+  reservationsApi.issueResourceBookingInvoice.mockResolvedValue({});
   const onDone = vi.fn();
   render(<ResourceArrivalDialog open bookingId={5} onClose={() => {}} onDone={onDone} />);
   await goToStep('Récapitulatif');
@@ -44,12 +44,12 @@ test('ok — « Créer la facture » is offered and issues the invoice of the ar
   await waitFor(() => expect(screen.getAllByRole('button', { name: 'Créer la facture' }).at(-1)).toBeEnabled());
   const buttons = screen.getAllByRole('button', { name: 'Créer la facture' });
   fireEvent.click(buttons[buttons.length - 1]);
-  await waitFor(() => expect(api.issueResourceBookingInvoice).toHaveBeenCalledWith(5));
+  await waitFor(() => expect(reservationsApi.issueResourceBookingInvoice).toHaveBeenCalledWith(5));
   expect(onDone).toHaveBeenCalled();
 });
 
 test('refused — the server\'s reason is shown and nothing offers an invoice, even with everything paid and Qonto ready', async () => {
-  api.getResourceVisit.mockResolvedValue(arrivedPaid({ ok: false, code: 'TARIFF_CHANGED', reason: 'Le tarif a changé depuis le paiement : facture à établir dans Qonto.' }));
+  reservationsApi.getResourceVisit.mockResolvedValue(arrivedPaid({ ok: false, code: 'TARIFF_CHANGED', reason: 'Le tarif a changé depuis le paiement : facture à établir dans Qonto.' }));
   render(<ResourceArrivalDialog open bookingId={5} onClose={() => {}} onDone={() => {}} />);
   await goToStep('Récapitulatif');
   expect(await screen.findByText('Le tarif a changé depuis le paiement : facture à établir dans Qonto.')).toBeInTheDocument();
@@ -58,7 +58,7 @@ test('refused — the server\'s reason is shown and nothing offers an invoice, e
 });
 
 test('the reception (invoiceable null): no invoice block at all', async () => {
-  api.getResourceVisit.mockResolvedValue(arrivedPaid(null, { access: { writable: true, reason: null, reception: true } }));
+  reservationsApi.getResourceVisit.mockResolvedValue(arrivedPaid(null, { access: { writable: true, reason: null, reception: true } }));
   render(<ResourceArrivalDialog open bookingId={5} onClose={() => {}} onDone={() => {}} />);
   await goToStep('Récapitulatif');
   expect(screen.queryByText('Facture')).toBeNull();

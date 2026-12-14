@@ -13,7 +13,7 @@ import {
 import OpenInNewIcon from '@mui/icons-material/OpenInNew';
 import CheckIcon from '@mui/icons-material/Check';
 import { Link as RouterLink } from 'react-router';
-import api from '../api';
+import { dashboardApi } from '../services/dashboardApi';
 import AttentionCard from './AttentionCard';
 import ReservationLinkLine from './ReservationLinkLine';
 import { displayDateShort } from '../utils/formatters';
@@ -24,7 +24,7 @@ export default function AmountsToUpdateAlert({ attention }) {
 
   const refresh = useCallback(async () => {
     try {
-      const payload = await api.getAmountsToUpdate();
+      const payload = await dashboardApi.getAmountsToUpdate();
       setItems(Array.isArray(payload?.items) ? payload.items : []);
     } catch {
       setItems([]);
@@ -38,7 +38,7 @@ export default function AmountsToUpdateAlert({ attention }) {
     setBusyId(item.reservationId);
     setItems((rows) => rows.filter((r) => r.reservationId !== item.reservationId));
     try {
-      await api.markAmountsToUpdateDone(item.reservationId);
+      await dashboardApi.markAmountsToUpdateDone(item.reservationId);
     } catch {
       setItems(previous);
     } finally {

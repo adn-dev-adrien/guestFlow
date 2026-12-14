@@ -7,7 +7,7 @@
  */
 import React, { useEffect, useState } from 'react';
 import { Box, FormHelperText, MenuItem, TextField } from '@mui/material';
-import api from '../../api';
+import { catalogueApi } from '../../services/catalogueApi';
 import BoundedNumberField from '../../components/BoundedNumberField';
 import { TEXTS } from '../../constants/optionsResourcesTexts';
 
@@ -20,7 +20,7 @@ export default function ResourceEquipmentFields({ value, onChange, errors = {} }
   const [failed, setFailed] = useState(false);
   useEffect(() => {
     let current = true;
-    api.getOptions().then((list) => { if (current) setOptions(Array.isArray(list) ? list : []); }).catch(() => { if (current) setFailed(true); });
+    catalogueApi.getOptions().then((list) => { if (current) setOptions(Array.isArray(list) ? list : []); }).catch(() => { if (current) setFailed(true); });
     return () => { current = false; };
   }, []);
   const chosen = value.equipmentArticleRef || '';

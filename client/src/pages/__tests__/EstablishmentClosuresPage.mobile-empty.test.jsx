@@ -6,12 +6,11 @@ import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import DialogProvider from '../../components/DialogProvider';
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: { getEstablishmentClosures: vi.fn(), getProperties: vi.fn() },
-}));
+vi.mock('../../services/calendarApi', () => ({ __esModule: true, calendarApi: { getEstablishmentClosures: vi.fn() } }));
+vi.mock('../../services/catalogueApi', () => ({ __esModule: true, catalogueApi: { getProperties: vi.fn() } }));
 
-import api from '../../api';
+import { calendarApi } from '../../services/calendarApi';
+import { catalogueApi } from '../../services/catalogueApi';
 import EstablishmentClosuresPage from '../EstablishmentClosuresPage';
 
 const media = (matches) => (query) => ({
@@ -21,8 +20,8 @@ const media = (matches) => (query) => ({
 let orig;
 beforeEach(() => {
   orig = window.matchMedia;
-  api.getEstablishmentClosures.mockResolvedValue([]);
-  api.getProperties.mockResolvedValue([]);
+  calendarApi.getEstablishmentClosures.mockResolvedValue([]);
+  catalogueApi.getProperties.mockResolvedValue([]);
 });
 afterEach(() => { window.matchMedia = orig; });
 

@@ -759,7 +759,7 @@ argument-array spawning (never a shell string), and every interpolated value is 
 | `client/src/components/` | `client/src/components/UpdateProgressOverlay.jsx` | C | Full-screen progress, polls the status, reloads on `done`, shows `failed`/`rolled_back` |
 | `client/src/components/` | `client/src/components/SettingsSystemUpdateSection.jsx` | C | Settings card: version, last check, "Vérifier maintenant", update action, history |
 | `client/src/hooks/` | `client/src/hooks/useAppUpdate.js` | C | Single source of update state for the client: fetch status, poll while active, expose actions |
-| `client/src/api.js` | `client/src/api.js` | T | `/api/system/*` calls |
+| `client/src/services/settingsApi.js` | `client/src/services/settingsApi.js` | T | `/api/system/*` calls |
 | `client/src/constants/` | — | — | (none — every label comes from the server) |
 
 **Component reuse declaration**

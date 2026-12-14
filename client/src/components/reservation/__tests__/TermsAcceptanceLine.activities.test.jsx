@@ -8,9 +8,9 @@ import {
   render, screen, act, fireEvent,
 } from '@testing-library/react';
 
-vi.mock('../../../api', () => ({ __esModule: true, default: { getTermsVersion: vi.fn() } }));
+vi.mock('../../../services/settingsApi', () => ({ __esModule: true, settingsApi: { getTermsVersion: vi.fn() } }));
 
-import api from '../../../api';
+import { settingsApi } from '../../../services/settingsApi';
 import { ActivityTermsAcceptanceLines } from '../TermsAcceptanceLine';
 
 const block = {
@@ -31,7 +31,7 @@ const block = {
   }],
 };
 
-beforeEach(() => api.getTermsVersion.mockReset());
+beforeEach(() => settingsApi.getTermsVersion.mockReset());
 
 test('one line per activity, with its label and the channel', () => {
   render(<ActivityTermsAcceptanceLines block={block} />);
@@ -44,10 +44,10 @@ test('nothing when the reservation accepted no other terms', () => {
 });
 
 test('« Voir le texte accepté » reads the version of that activity', async () => {
-  api.getTermsVersion.mockResolvedValue({ html: { fr: '<p>FR</p>', en: '<p>EN</p>' } });
+  settingsApi.getTermsVersion.mockResolvedValue({ html: { fr: '<p>FR</p>', en: '<p>EN</p>' } });
   render(<ActivityTermsAcceptanceLines block={block} />);
   fireEvent.click(screen.getByRole('button', { name: 'Détails' }));
   expect(screen.getByText('203.0.113.9')).toBeInTheDocument();
   await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Voir le texte accepté' })); });
-  expect(api.getTermsVersion).toHaveBeenCalledWith(2, 'resource');
+  expect(settingsApi.getTermsVersion).toHaveBeenCalledWith(2, 'resource');
 });

@@ -553,7 +553,7 @@ séjour », attribution date, HT, `comptaCollected`, remaining-to-pay, settled. 
 | `client/src/components/` | ~~`client/src/components/FinanceExerciseOverview.jsx`~~, ~~`client/src/components/RankedBarList.jsx`~~, ~~`client/src/components/FinanceBreakdownDialog.jsx`~~ | Removed | Superseded; no other consumer |
 | `client/src/components/` | `client/src/components/FinanceHero.jsx`, `client/src/components/MonthlyRevenueChart.jsx`, `client/src/components/SmallMultiplesLineChart.jsx` | — | Their tooltips are named exports (`CurveTooltip`, `MonthTooltip`, `SeriesTooltip`) so jsdom can test them: Recharts draws nothing without a layout |
 | `client/src/components/` | `client/src/components/SettingsFiscalYearSection.jsx` | T | « Objectif de chiffre d'affaires » fields + validation + hint (rules 26-29) |
-| `client/src/api.js` | `client/src/api.js` | T | `getFinanceDashboard(params)`, `getFinanceDashboardDetail(tile, params)`; old finance getters removed |
+| `client/src/services/financeApi.js` | `client/src/services/financeApi.js` | T | `getFinanceDashboard(params)`, `getFinanceDashboardDetail(tile, params)`; old finance getters removed |
 
 **Component reuse declaration:**
 

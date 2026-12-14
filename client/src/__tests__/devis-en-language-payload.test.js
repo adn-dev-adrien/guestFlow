@@ -10,18 +10,13 @@ import { vi } from 'vitest';
 // Mock api.js so we can inspect the payloads any tested module sends to it. `vi.mock` is
 // hoisted to the top of the file, so the factory must build the mocks itself (no closure over
 // `calls`) — the actual handles are pulled back via `await import` in beforeEach.
-vi.mock('../api', () => ({
-  __esModule: true,
-  default: {
-    createDevis: vi.fn(),
-    updateDevis: vi.fn(),
-    createOption: vi.fn(),
-    updateOption: vi.fn(),
-    createResource: vi.fn(),
-  },
-}));
+vi.mock('../services/catalogueApi', () => ({ __esModule: true, catalogueApi: { createOption: vi.fn(), updateOption: vi.fn(), createResource: vi.fn() } }));
+vi.mock('../services/devisApi', () => ({ __esModule: true, devisApi: { createDevis: vi.fn(), updateDevis: vi.fn() } }));
 
-import api from '../api';
+import { catalogueApi } from '../services/catalogueApi';
+import { devisApi } from '../services/devisApi';
+
+const api = { ...catalogueApi, ...devisApi };
 
 beforeEach(() => {
   Object.values(api).forEach((m) => m.mockReset?.());

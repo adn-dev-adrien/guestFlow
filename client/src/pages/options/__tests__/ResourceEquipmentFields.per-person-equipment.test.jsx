@@ -4,10 +4,10 @@ import React from 'react';
 import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import { vi } from 'vitest';
 import ResourceEquipmentFields from '../ResourceEquipmentFields';
-import api from '../../../api';
+import { catalogueApi } from '../../../services/catalogueApi';
 import { toResourcePayload, formFromResource, emptyResource } from '../resourceForm';
 
-vi.mock('../../../api', () => ({ default: { getOptions: vi.fn() } }));
+vi.mock('../../../services/catalogueApi', () => ({ catalogueApi: { getOptions: vi.fn() } }));
 
 const OPTIONS = [
   { id: 9, title: 'Peignoir', priceType: 'per_stay' },
@@ -16,7 +16,7 @@ const OPTIONS = [
 ];
 const value = (over = {}) => ({ equipmentArticleRef: '', equipmentIncludedExternal: '0', sessionMaxPeople: '8', ...over });
 
-beforeEach(() => { vi.clearAllMocks(); api.getOptions.mockResolvedValue(OPTIONS); });
+beforeEach(() => { vi.clearAllMocks(); catalogueApi.getOptions.mockResolvedValue(OPTIONS); });
 
 test('rule 1 — only a fixed-price live article is offered; none is the default', async () => {
   render(<ResourceEquipmentFields value={value()} onChange={vi.fn()} />);

@@ -22,7 +22,7 @@ import { useTheme } from '@mui/material/styles';
 import GavelIcon from '@mui/icons-material/Gavel';
 import SummaryItem from '../SummaryItem';
 import ArchivedHtmlDialog from '../ArchivedHtmlDialog';
-import api from '../../api';
+import { settingsApi } from '../../services/settingsApi';
 
 function AcceptanceRow({ acceptance: a, label, title, activity }) {
   const theme = useTheme();
@@ -33,7 +33,7 @@ function AcceptanceRow({ acceptance: a, label, title, activity }) {
   const openText = async () => {
     setText({ loading: true, documents: [], error: '' });
     try {
-      const v = await api.getTermsVersion(a.version, activity);
+      const v = await settingsApi.getTermsVersion(a.version, activity);
       setText({
         loading: false,
         error: '',

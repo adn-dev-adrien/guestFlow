@@ -8,15 +8,9 @@ import { vi } from 'vitest';
 import theme from '../../theme';
 import DialogProvider from '../../components/DialogProvider';
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: {
-    getPlanningToday: vi.fn(),
-    getAttention: vi.fn(),
-    markPayment: vi.fn(),
-    getToday: vi.fn(),
-  },
-}));
+vi.mock('../../services/calendarApi', () => ({ __esModule: true, calendarApi: { getPlanningToday: vi.fn() } }));
+vi.mock('../../services/dashboardApi', () => ({ __esModule: true, dashboardApi: { getAttention: vi.fn(), getToday: vi.fn() } }));
+vi.mock('../../services/reservationsApi', () => ({ __esModule: true, reservationsApi: { markPayment: vi.fn() } }));
 const { mockAuth } = vi.hoisted(() => ({ mockAuth: { user: { roles: ['admin'] } } }));
 vi.mock('../../hooks/useAuth', () => ({ __esModule: true, useAuth: () => mockAuth }));
 vi.mock('../../components/IcalDateDriftAlert', () => ({ __esModule: true, default: () => null }));
@@ -30,7 +24,8 @@ vi.mock('../../components/PaymentDeadlinesAlert', () => ({ __esModule: true, def
 vi.mock('../../components/UpdateAvailableAlert', () => ({ __esModule: true, default: () => null }));
 vi.mock('../../components/CumulativeMonthCalendar', () => ({ __esModule: true, default: () => null }));
 
-import api from '../../api';
+import { calendarApi } from '../../services/calendarApi';
+import { dashboardApi } from '../../services/dashboardApi';
 import Dashboard from '../Dashboard';
 import { dayLists } from './dashboardFixtures';
 
@@ -45,19 +40,19 @@ const day = (arrival) => dayLists({ today: '2026-10-25', arrivals: [arrival] });
 
 beforeEach(() => {
   mockAuth.user = { roles: ['admin'] };
-  api.getAttention.mockReset().mockResolvedValue({ pinned: [], total: 0, items: [] });
-  api.getToday.mockReset().mockResolvedValue({ today: '2026-10-25' });
+  dashboardApi.getAttention.mockReset().mockResolvedValue({ pinned: [], total: 0, items: [] });
+  dashboardApi.getToday.mockReset().mockResolvedValue({ today: '2026-10-25' });
 });
 
 test('rule 11: no bed count → « — » on the arrival tile, no « Lits » line', async () => {
-  api.getPlanningToday.mockReset().mockResolvedValue(day({ ...STAY, doubleBeds: 0, singleBeds: 0, babyBeds: 0 }));
+  calendarApi.getPlanningToday.mockReset().mockResolvedValue(day({ ...STAY, doubleBeds: 0, singleBeds: 0, babyBeds: 0 }));
   renderPage();
   await waitFor(() => expect(screen.getAllByText('Camille Martin').length).toBeGreaterThan(0));
   expect(screen.queryByText(/D:0 \/ S:0/)).not.toBeInTheDocument();
 });
 
 test('rule 11: a stay with beds still shows them', async () => {
-  api.getPlanningToday.mockReset().mockResolvedValue(day({ ...STAY, doubleBeds: 1, singleBeds: 2, babyBeds: 0 }));
+  calendarApi.getPlanningToday.mockReset().mockResolvedValue(day({ ...STAY, doubleBeds: 1, singleBeds: 2, babyBeds: 0 }));
   renderPage();
   expect((await screen.findAllByText(/D:1 \/ S:2 \/ B:0/)).length).toBeGreaterThan(0);
 });

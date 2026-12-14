@@ -85,7 +85,7 @@ During the **arrival check-in SAS**, if there is an **Orange or Red** Météo-Fr
 | `client/src/components/` | `client/src/components/StatusBadge.jsx` | (T/—) | Reuse for the colour chip if it already fits; otherwise render an MUI `Chip` with the colour from the payload. |
 | `client/src/components/` | ~~`client/src/components/SettingsIntegrationsSection.js`~~ _or_ `client/src/components/SettingsCompanySection.jsx` | T | Add a `MaskedTextField` for the Météo-France API key (masked/`Set` pattern like SMTP/Qonto). |
 | `client/src/pages/` | ~~`client/src/pages/SettingsPage.jsx`~~ | T | Wire the new key field into the settings form group + PUT payload. |
-| `services/` `client/src/api.js` | `client/src/api.js` | T | Add `getReservationWeatherAlerts(id)` → `GET /reservations/:id/weather-alerts`; pass the new key through the settings payload. |
+| `services/` `client/src/services/reservationsApi.js` | `client/src/services/reservationsApi.js` | T | Add `getReservationWeatherAlerts(id)` → `GET /reservations/:id/weather-alerts`; pass the new key through the settings payload. |
 
 **Component reuse declaration:**
 

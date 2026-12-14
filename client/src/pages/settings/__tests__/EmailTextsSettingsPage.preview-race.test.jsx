@@ -3,10 +3,13 @@
 import { vi } from 'vitest';
 import { screen, fireEvent, waitFor, within } from '@testing-library/react';
 
-vi.mock('../../../api', () => ({
-  __esModule: true,
-  default: {
-    getEmailTexts: vi.fn(), saveEmailTexts: vi.fn(), getEmailReadiness: vi.fn(), previewEmailDraft: vi.fn(), sendTestEmail: vi.fn(),
+vi.mock('../../../services/emailsApi', () => ({
+  __esModule: true, emailsApi: {
+    getEmailTexts: vi.fn(),
+    saveEmailTexts: vi.fn(),
+    getEmailReadiness: vi.fn(),
+    previewEmailDraft: vi.fn(),
+    sendTestEmail: vi.fn(),
   },
 }));
 vi.mock('../../../components/DialogProvider', () => {
@@ -14,7 +17,7 @@ vi.mock('../../../components/DialogProvider', () => {
   return { __esModule: true, useToast: () => stableToast };
 });
 
-import api from '../../../api';
+import { emailsApi } from '../../../services/emailsApi';
 import EmailTextsSettingsPage from '../EmailTextsSettingsPage';
 import { TEXTS, PREVIEW, renderAt } from './emailTextsFixtures';
 
@@ -28,9 +31,9 @@ function deferred() {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  api.getEmailTexts.mockResolvedValue(TEXTS);
-  api.getEmailReadiness.mockResolvedValue({ items: [], soonCount: 0 });
-  api.previewEmailDraft.mockResolvedValue(PREVIEW);
+  emailsApi.getEmailTexts.mockResolvedValue(TEXTS);
+  emailsApi.getEmailReadiness.mockResolvedValue({ items: [], soonCount: 0 });
+  emailsApi.previewEmailDraft.mockResolvedValue(PREVIEW);
 });
 
 async function openAndEdit() {
@@ -43,12 +46,12 @@ async function openAndEdit() {
 
 async function typeOlderThenNewer(field, olderValue) {
   const older = deferred();
-  api.previewEmailDraft.mockReturnValueOnce(older.promise);
+  emailsApi.previewEmailDraft.mockReturnValueOnce(older.promise);
   fireEvent.change(field, { target: { value: olderValue } });
-  await waitFor(() => expect(api.previewEmailDraft).toHaveBeenLastCalledWith(
+  await waitFor(() => expect(emailsApi.previewEmailDraft).toHaveBeenLastCalledWith(
     expect.objectContaining({ draft: { texts: { 'text:house': { fr: olderValue } } } }),
   ), { timeout: 2000 });
-  api.previewEmailDraft.mockResolvedValueOnce({ ...PREVIEW, body: 'Bonjour Camille,\n\nThé et café.' });
+  emailsApi.previewEmailDraft.mockResolvedValueOnce({ ...PREVIEW, body: 'Bonjour Camille,\n\nThé et café.' });
   fireEvent.change(field, { target: { value: 'Thé et café.' } });
   expect(await screen.findByText(/Thé et café\./, IN_PREVIEW, { timeout: 2000 })).toBeInTheDocument();
   return older;

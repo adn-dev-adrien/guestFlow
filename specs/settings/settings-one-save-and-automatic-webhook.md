@@ -225,7 +225,7 @@ which « Enregistrer » writes which field.
 | `client/src/components/` | `client/src/components/SettingsSmtpSection.jsx` | T | Loses the Port field; the security select carries the port in its helper (rule 5) |
 | `client/src/components/` | `client/src/plugins/online-payment/QontoConnectionCard.jsx` | C | Renamed from `QontoApplicationCard.jsx`: the single « Connexion bancaire » card of rules 12–13 |
 | `client/src/components/` | ~~`client/src/components/QontoApplicationCard.jsx`~~ | — | Removed (renamed) |
-| `client/src/api.js` | `client/src/api.js` | T | Drops `registerQontoWebhook` |
+| `client/src/services/settingsApi.js` | `client/src/services/settingsApi.js` | T | Drops `registerQontoWebhook` |
 
 `SettingsNeatSection` keeps its own data and its own three endpoints — moving them into
 `SettingsPage`'s form draft would put a second feature's shape inside the general settings payload. It

@@ -8,18 +8,18 @@ import { render, screen, within, waitFor, fireEvent } from '@testing-library/rea
 import { MemoryRouter, Routes, Route, useLocation } from 'react-router';
 import DialogProvider from '../../components/DialogProvider';
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: {
+vi.mock('../../services/calendarApi', () => ({
+  __esModule: true, calendarApi: {
     getEstablishmentClosures: vi.fn(),
-    getProperties: vi.fn(),
     getClosureConflicts: vi.fn(),
     updateEstablishmentClosure: vi.fn(),
     createEstablishmentClosure: vi.fn(),
   },
 }));
+vi.mock('../../services/catalogueApi', () => ({ __esModule: true, catalogueApi: { getProperties: vi.fn() } }));
 
-import api from '../../api';
+import { calendarApi } from '../../services/calendarApi';
+import { catalogueApi } from '../../services/catalogueApi';
 import EstablishmentClosuresPage from '../EstablishmentClosuresPage';
 import { CLOSURE, NONE, media } from './establishmentClosuresFixtures';
 
@@ -32,10 +32,10 @@ beforeEach(() => {
   vi.clearAllMocks();
   orig = window.matchMedia;
   window.matchMedia = media(true);
-  api.getEstablishmentClosures.mockResolvedValue([CLOSURE]);
-  api.getProperties.mockResolvedValue([{ id: 1, name: 'Gîte' }]);
-  api.getClosureConflicts.mockResolvedValue({ ...NONE, reservations: [RESA] });
-  api.updateEstablishmentClosure.mockResolvedValue({});
+  calendarApi.getEstablishmentClosures.mockResolvedValue([CLOSURE]);
+  catalogueApi.getProperties.mockResolvedValue([{ id: 1, name: 'Gîte' }]);
+  calendarApi.getClosureConflicts.mockResolvedValue({ ...NONE, reservations: [RESA] });
+  calendarApi.updateEstablishmentClosure.mockResolvedValue({});
 });
 afterEach(() => { window.matchMedia = orig; delete window.__guestflowBeforeNavigate; });
 
@@ -75,7 +75,7 @@ test('phone: « Quitter sans enregistrer » opens the stay, nothing saved', asyn
   fireEvent.click(await ouvrir(dialog));
   fireEvent.click(await screen.findByRole('button', { name: 'Quitter sans enregistrer' }));
   await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/reservations/7'));
-  expect(api.updateEstablishmentClosure).not.toHaveBeenCalled();
+  expect(calendarApi.updateEstablishmentClosure).not.toHaveBeenCalled();
   expect(screen.queryByRole('dialog')).toBeNull();
 });
 
@@ -84,17 +84,17 @@ test('phone: « Enregistrer et quitter » saves the closure, then opens the stay
   fireEvent.click(await ouvrir(dialog));
   fireEvent.click(await screen.findByRole('button', { name: 'Enregistrer et quitter' }));
   await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/reservations/7'));
-  expect(api.updateEstablishmentClosure).toHaveBeenCalledWith(CLOSURE.id, expect.objectContaining({ label: 'Travaux toiture' }));
+  expect(calendarApi.updateEstablishmentClosure).toHaveBeenCalledWith(CLOSURE.id, expect.objectContaining({ label: 'Travaux toiture' }));
 });
 
 test('phone: « Enregistrer et quitter » refused keeps the dialog and its refusal', async () => {
-  api.updateEstablishmentClosure.mockRejectedValue(Object.assign(new Error('x'), {
+  calendarApi.updateEstablishmentClosure.mockRejectedValue(Object.assign(new Error('x'), {
     code: 'RESERVATION_OVERLAP', error: 'Réservation sur ces dates : fermeture impossible.', reservations: [RESA],
   }));
   const dialog = await openClosure({ edit: 'Travaux toiture' });
   fireEvent.click(await ouvrir(dialog));
   fireEvent.click(await screen.findByRole('button', { name: 'Enregistrer et quitter' }));
-  await waitFor(() => expect(api.updateEstablishmentClosure).toHaveBeenCalled());
+  await waitFor(() => expect(calendarApi.updateEstablishmentClosure).toHaveBeenCalled());
   await waitFor(() => expect(screen.queryByText('Modifications non enregistrées')).toBeNull());
   expect(screen.getByTestId('where').textContent).toBe('/fermetures');
   expect(within(screen.getByRole('dialog')).getByLabelText('Libellé')).toHaveValue('Travaux toiture');

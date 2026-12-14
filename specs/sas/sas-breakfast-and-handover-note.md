@@ -142,7 +142,7 @@ leave a **free handover note** that resurfaces in the **departure SAS** and on t
 | `client/src/components/sas/` | `client/src/plugins/sas/ReservationSasDialog.jsx` | T | New `breakfast` step in the arrival `activeKeys` (after `options`, before `linen`); state `breakfast{coffee,tea,chocolate}`, `breakfastTime`, `breakfastNote`, `handoverNote`; render the breakfast page (time field + 3 `CountStepper`s + live hint + note) and the recap handover-note field; coherence `ConfirmDialog` on « Suivant » when total ≠ persons; read-only handover block in the departure SAS intro; include the new fields in the `commitArrivalSas` payload (breakfast fields only when applicable). New module-level `CountStepper` (icon + label + integer stepper). |
 | `client/src/components/` | `client/src/components/OptionDayCard.jsx` | T | Render the café/thé/chocolat chips (hide zeros) + breakfast note under each row. |
 | `client/src/components/` | `client/src/components/DepartureMiniRow.jsx` | T | Render the `departureHandoverNote` caption block when non-empty. |
-| `client/src/api.js` | `client/src/api.js` | T | `commitArrivalSas` passes the new fields through (payload extension only). |
+| `client/src/services/reservationsApi.js` | `client/src/services/reservationsApi.js` | T | `commitArrivalSas` passes the new fields through (payload extension only). |
 
 **Component reuse declaration (mandatory):**
 

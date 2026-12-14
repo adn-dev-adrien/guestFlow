@@ -5,23 +5,23 @@
 import { screen, waitFor } from '@testing-library/react';
 import { vi } from 'vitest';
 
-import api from '../../../api';
+import { reservationsApi } from '../../../services/reservationsApi';
 import { sasPayload, stayDue, renderDialog, clickBtn } from './sasFixtures';
 import { previewLikeTheServer, departurePreviewLikeTheServer } from './sasPreviewFake';
+
+const api = { ...reservationsApi };
 
 // Every plugin active — the Solio configuration these tests describe (specs/plugins/plugins-phase-0-foundation.md).
 vi.mock('../../../hooks/usePlugins', () => ({ usePlugin: () => true }));
 
 // Mock the API the dialog consumes.
-vi.mock('../../../api', () => ({
-  default: {
+vi.mock('../../../services/reservationsApi', () => ({
+  reservationsApi: {
     getReservationSas: vi.fn(),
     previewArrivalSas: vi.fn(),
     previewDepartureSas: vi.fn(),
     commitArrivalSas: vi.fn().mockResolvedValue({ ok: true, complementAmount: 85 }),
     commitDepartureSas: vi.fn().mockResolvedValue({ ok: true }),
-    // Weather alerts (specs/guest-app/checkin-weather-alerts.md) — fired in the background on arrival open.
-    // Default to "no alert" so the wizard flow under test is unchanged.
     getReservationWeatherAlerts: vi.fn().mockResolvedValue({ configured: false, resolved: false, department: null, alerts: [] }),
   },
 }));

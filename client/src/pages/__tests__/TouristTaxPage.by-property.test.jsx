@@ -5,14 +5,16 @@ import { vi } from 'vitest';
 import { screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { reportOf, renderTaxPage, setPhone, TOTALS } from './touristTaxReportFixtures';
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: {
-    getTouristTaxReport: vi.fn(), setTouristTaxDeclared: vi.fn(), declareTouristTaxProperty: vi.fn(), downloadTouristTaxReportCsv: vi.fn(),
+vi.mock('../../services/financeApi', () => ({
+  __esModule: true, financeApi: {
+    getTouristTaxReport: vi.fn(),
+    setTouristTaxDeclared: vi.fn(),
+    declareTouristTaxProperty: vi.fn(),
+    downloadTouristTaxReportCsv: vi.fn(),
   },
 }));
 
-import api from '../../api';
+import { financeApi } from '../../services/financeApi';
 
 // date-literal-ok: display-only fixture dates, the page compares none of them with today
 const ROWS = [
@@ -37,9 +39,9 @@ const report = () => reportOf(ROWS, { byProperty: BY_PROPERTY, totals: { ...TOTA
 
 beforeEach(() => {
   setPhone(false);
-  api.getTouristTaxReport.mockReset().mockResolvedValue(report());
-  api.declareTouristTaxProperty.mockReset().mockResolvedValue({ ok: true, declaredCount: 1 });
-  api.downloadTouristTaxReportCsv.mockReset().mockResolvedValue();
+  financeApi.getTouristTaxReport.mockReset().mockResolvedValue(report());
+  financeApi.declareTouristTaxProperty.mockReset().mockResolvedValue({ ok: true, declaredCount: 1 });
+  financeApi.downloadTouristTaxReportCsv.mockReset().mockResolvedValue();
 });
 afterAll(() => setPhone(null));
 
@@ -69,17 +71,17 @@ test('rule 57: « Marquer {logement} déclaré » is one call for that logement,
   renderTaxPage();
   await screen.findByText('Alice Un');
   fireEvent.click(within(section('Estiva')).getByRole('button', { name: 'Marquer Estiva déclaré' }));
-  await waitFor(() => expect(api.declareTouristTaxProperty).toHaveBeenCalledTimes(1));
-  const [propertyId, params] = api.declareTouristTaxProperty.mock.calls[0];
+  await waitFor(() => expect(financeApi.declareTouristTaxProperty).toHaveBeenCalledTimes(1));
+  const [propertyId, params] = financeApi.declareTouristTaxProperty.mock.calls[0];
   expect(propertyId).toBe(2);
   expect(params).not.toHaveProperty('propertyId');
   expect(params).toMatchObject({ period: 'month' });
-  await waitFor(() => expect(api.getTouristTaxReport).toHaveBeenCalledTimes(2));
+  await waitFor(() => expect(financeApi.getTouristTaxReport).toHaveBeenCalledTimes(2));
 });
 
 test('rule 57: nothing left to declare → the button is off, and « tout est déclaré » is said', async () => {
   const done = BLOCK(1, 'Granja', { staysCount: 1, amount: 4.8, declaredAmount: 4.8, remainingAmount: 0, allDeclared: true, toDeclareRowsCount: 0, declarableRowsCount: 0 });
-  api.getTouristTaxReport.mockResolvedValue(reportOf([ROWS[0]], { byProperty: [done], totals: { ...TOTALS, amount: 4.8, declaredAmount: 4.8, remainingAmount: 0, allDeclared: true } }));
+  financeApi.getTouristTaxReport.mockResolvedValue(reportOf([ROWS[0]], { byProperty: [done], totals: { ...TOTALS, amount: 4.8, declaredAmount: 4.8, remainingAmount: 0, allDeclared: true } }));
   renderTaxPage();
   await screen.findByText('Alice Un');
   expect(within(section('Granja')).getByRole('button', { name: 'Marquer Granja déclaré' })).toBeDisabled();
@@ -90,8 +92,8 @@ test('rule 57: « Exporter {logement} » is the export of the window filtered on
   renderTaxPage();
   await screen.findByText('Alice Un');
   fireEvent.click(within(section('Granja')).getByRole('button', { name: 'Exporter Granja' }));
-  await waitFor(() => expect(api.downloadTouristTaxReportCsv).toHaveBeenCalledTimes(1));
-  expect(api.downloadTouristTaxReportCsv.mock.calls[0][0]).toMatchObject({ propertyId: '1' });
+  await waitFor(() => expect(financeApi.downloadTouristTaxReportCsv).toHaveBeenCalledTimes(1));
+  expect(financeApi.downloadTouristTaxReportCsv.mock.calls[0][0]).toMatchObject({ propertyId: '1' });
 });
 
 test('rule 58: on a phone each table is a list of rows (tick, name, dates · platform · nuits, amount), with its total', async () => {

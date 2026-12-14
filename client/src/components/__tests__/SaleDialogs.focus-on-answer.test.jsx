@@ -9,7 +9,9 @@ import React from 'react';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { vi } from 'vitest';
 
-import api from '../../api';
+import { paymentsApi } from '../../services/paymentsApi';
+import { reservationsApi } from '../../services/reservationsApi';
+import { settingsApi } from '../../services/settingsApi';
 import ResourceArrivalDialog from '../../plugins/hourly-resources/ResourceArrivalDialog';
 import ResourceDepartureDialog from '../../plugins/hourly-resources/ResourceDepartureDialog';
 import { departurePayload, fakeDepartureQuote, goToStep as goToDepartureStep } from '../../plugins/hourly-resources/__tests__/departureFixtures';
@@ -34,9 +36,19 @@ import { recapFor } from '../../plugins/sas/__tests__/sasPreviewFake';
 
 vi.mock('../../hooks/usePostalCodeCities', () => ({ default: () => [] }));
 vi.mock('../../hooks/usePlugins', () => ({ usePlugin: () => true }));
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: {
+vi.mock('../../services/catalogueApi', () => ({ __esModule: true, catalogueApi: { getProperties: vi.fn() } }));
+vi.mock('../../services/clientsApi', () => ({ __esModule: true, clientsApi: { getClientPicker: vi.fn() } }));
+vi.mock('../../services/paymentsApi', () => ({
+  __esModule: true, paymentsApi: {
+    quoteStandaloneSale: vi.fn(),
+    sellStandaloneSale: vi.fn(),
+    previewReconciliationAllocation: vi.fn(),
+    getReconciliationFicheCredits: vi.fn(),
+    getReconciliationCandidates: vi.fn(),
+  },
+}));
+vi.mock('../../services/reservationsApi', () => ({
+  __esModule: true, reservationsApi: {
     getResourceVisit: vi.fn(),
     getResourceDeparture: vi.fn(),
     quoteResourceDeparture: vi.fn(),
@@ -45,8 +57,6 @@ vi.mock('../../api', () => ({
     commitResourceVisit: vi.fn(),
     searchResourceVisitArticles: vi.fn(),
     getOccupiedSlots: vi.fn(),
-    getClientPicker: vi.fn(),
-    getProperties: vi.fn(),
     previewResourceBooking: vi.fn(),
     getReservationSas: vi.fn(),
     previewArrivalSas: vi.fn(),
@@ -54,18 +64,13 @@ vi.mock('../../api', () => ({
     commitArrivalSas: vi.fn(),
     commitDepartureSas: vi.fn(),
     getReservationWeatherAlerts: vi.fn(),
-    getSuggestedArticlesCatalogue: vi.fn(),
-    quoteStandaloneSale: vi.fn(),
-    sellStandaloneSale: vi.fn(),
     listPlatformPenalties: vi.fn(),
     previewPlatformPenalty: vi.fn(),
     declarePlatformPenalty: vi.fn(),
-    previewReconciliationAllocation: vi.fn(),
-    getReconciliationFicheCredits: vi.fn(),
-    getReconciliationCandidates: vi.fn(),
     previewMidStayNote: vi.fn(),
   },
 }));
+vi.mock('../../services/settingsApi', () => ({ __esModule: true, settingsApi: { getSuggestedArticlesCatalogue: vi.fn() } }));
 
 const SRC = path.resolve(__dirname, '..', '..');
 function sourcesOf(dir) {
@@ -110,8 +115,8 @@ const ROWS = [
     run: async () => {
       const quote = fakeQuote();
       let paymentAnswers = 0;
-      api.getResourceVisit.mockResolvedValue(visitPayload());
-      api.quoteResourceVisit.mockImplementation(async (id, body) => {
+      reservationsApi.getResourceVisit.mockResolvedValue(visitPayload());
+      reservationsApi.quoteResourceVisit.mockImplementation(async (id, body) => {
         if (!body.payment) return quote(id, body);
         paymentAnswers += 1;
         if (paymentAnswers > 1) await held;
@@ -150,13 +155,13 @@ const ROWS = [
     file: 'plugins/hourly-resources/ResourceDepartureDialog.jsx',
     name: '« Réessayer » of a failed quote of the departure draft goes with the failure',
     run: async () => {
-      api.getResourceDeparture.mockResolvedValue({ departure: departurePayload() });
-      api.quoteResourceDeparture.mockRejectedValueOnce(Object.assign(new Error('Service indisponible'), { status: 503 }));
+      reservationsApi.getResourceDeparture.mockResolvedValue({ departure: departurePayload() });
+      reservationsApi.quoteResourceDeparture.mockRejectedValueOnce(Object.assign(new Error('Service indisponible'), { status: 503 }));
       render(<ResourceDepartureDialog open bookingId={5} onClose={() => {}} onDone={() => {}} />);
       await goToDepartureStep('Pendant la séance');
       fireEvent.click(await screen.findByLabelText('Limonade'));
       const retry = await screen.findByRole('button', { name: 'Réessayer' });
-      api.quoteResourceDeparture.mockImplementation(fakeDepartureQuote());
+      reservationsApi.quoteResourceDeparture.mockImplementation(fakeDepartureQuote());
       retry.focus();
       await act(async () => { fireEvent.click(retry); });
       await waitFor(() => expect(screen.queryByRole('button', { name: 'Réessayer' })).toBeNull());
@@ -187,12 +192,12 @@ const ROWS = [
     file: 'components/StandaloneSaleDialog.jsx',
     name: '« Réessayer » of a failed quote goes with the failure',
     run: async () => {
-      api.getSuggestedArticlesCatalogue.mockResolvedValue({ articles: CATALOGUE });
-      api.quoteStandaloneSale.mockRejectedValueOnce(Object.assign(new Error('Service indisponible'), { status: 503 }));
+      settingsApi.getSuggestedArticlesCatalogue.mockResolvedValue({ articles: CATALOGUE });
+      paymentsApi.quoteStandaloneSale.mockRejectedValueOnce(Object.assign(new Error('Service indisponible'), { status: 503 }));
       render(<StandaloneSaleDialog open onClose={() => {}} onSold={() => {}} />);
       fireEvent.click(await screen.findByRole('button', { name: /Bière locale/ }));
       const retry = await screen.findByRole('button', { name: 'Réessayer' });
-      api.quoteStandaloneSale.mockResolvedValue({
+      paymentsApi.quoteStandaloneSale.mockResolvedValue({
         document: { lines: [{ id: null, ref: 'draft:0', kind: 'extra', label: 'Bière locale', detail: '1 × 6,50 €', quantity: 1, unitCents: 650, totalCents: 650, catalogueCents: 650, offered: false, status: 'due', statusLabel: 'À payer' }], totals: { totalCents: 650, paidCents: 0, remainingCents: 650, refundOwedCents: 0 }, vatByRate: [{ rate: 20, vatCents: 108 }] },
         customer: { clientId: 1, label: 'Passage', kind: 'passage' }, refusals: [], quoted: true, paymentLink: { available: false, reason: 'PROVIDER_NOT_READY', email: null, open: null },
       });
@@ -268,14 +273,14 @@ const ROWS = [
     name: '« Réessayer » of the recap’s failed preview (the shared step body) goes with the failure',
     run: async () => {
       const payload = sasPayload({ reservation: { cautionAmount: 0 }, cleaning: { included: true, price: 80 }, stayPayment: stayDue() });
-      api.getReservationWeatherAlerts.mockResolvedValue({ configured: false, resolved: false, department: null, alerts: [] });
-      api.getReservationSas.mockResolvedValue(payload);
-      api.previewArrivalSas.mockRejectedValue(Object.assign(new Error('Service indisponible'), { status: 503 }));
+      reservationsApi.getReservationWeatherAlerts.mockResolvedValue({ configured: false, resolved: false, department: null, alerts: [] });
+      reservationsApi.getReservationSas.mockResolvedValue(payload);
+      reservationsApi.previewArrivalSas.mockRejectedValue(Object.assign(new Error('Service indisponible'), { status: 503 }));
       renderDialog({ mode: 'arrival' });
       await screen.findByText('Commencer');
       clickBtn('Commencer');
       const retry = await screen.findByRole('button', { name: 'Réessayer' });
-      api.previewArrivalSas.mockImplementation(async (id, draft) => recapFor(payload, draft));
+      reservationsApi.previewArrivalSas.mockImplementation(async (id, draft) => recapFor(payload, draft));
       retry.focus();
       await act(async () => { fireEvent.click(retry); });
       await screen.findByText(/Séjour : 480,00 €/);
@@ -290,9 +295,9 @@ const ROWS = [
       file: 'components/reservation/PlatformPenaltyDialog.jsx',
       name: '« Réessayer » of a failed penalty preview goes with the failure',
       mock: () => {
-        api.listPlatformPenalties.mockResolvedValue({ items: [], suggestions: [] });
-        api.previewPlatformPenalty.mockRejectedValueOnce(Object.assign(new Error('Service indisponible'), { status: 503 }));
-        api.previewPlatformPenalty.mockResolvedValue({ valid: true, needsChoice: false, warnings: [], errors: [], before: { payout: 570.02, commission: 229.98, netReceived: 570.02 }, after: { payout: 610.02, commission: 189.98, netReceived: 570.02 } });
+        reservationsApi.listPlatformPenalties.mockResolvedValue({ items: [], suggestions: [] });
+        reservationsApi.previewPlatformPenalty.mockRejectedValueOnce(Object.assign(new Error('Service indisponible'), { status: 503 }));
+        reservationsApi.previewPlatformPenalty.mockResolvedValue({ valid: true, needsChoice: false, warnings: [], errors: [], before: { payout: 570.02, commission: 229.98, netReceived: 570.02 }, after: { payout: 610.02, commission: 189.98, netReceived: 570.02 } });
       },
       render: () => render(<DialogProvider><PlatformPenaltyDialog open onClose={() => {}} reservationId={7} source="fiche" onDone={() => {}} initialAmount={40} /></DialogProvider>),
       after: () => screen.findByText(/Commission 229,98 € → 189,98 €/),
@@ -301,8 +306,8 @@ const ROWS = [
       file: 'plugins/online-payment/SplitSharesDialog.jsx',
       name: '« Réessayer » of a failed share check goes with the failure',
       mock: () => {
-        api.previewReconciliationAllocation.mockRejectedValueOnce(Object.assign(new Error('Service indisponible'), { status: 503 }));
-        api.previewReconciliationAllocation.mockResolvedValue(previewPayload({ valid: false, errors: [{ code: 'SHARES_DO_NOT_SUM', field: 'shares', message: 'Il manque 9,00 €.' }] }));
+        paymentsApi.previewReconciliationAllocation.mockRejectedValueOnce(Object.assign(new Error('Service indisponible'), { status: 503 }));
+        paymentsApi.previewReconciliationAllocation.mockResolvedValue(previewPayload({ valid: false, errors: [{ code: 'SHARES_DO_NOT_SUM', field: 'shares', message: 'Il manque 9,00 €.' }] }));
       },
       render: () => render(<SplitSharesDialog open onClose={() => {}} onSubmit={() => {}} proposal={{ id: 'p', bank: { transactionId: 'p', amountCents: 70000, dateLabel: '15/10' }, pairs: [{ transactionId: 'p', reservationId: 7, ledgerKey: 'balance', amountCents: 41800 }] }} labels={{ '7|balance': 'Séjour 7' }} />),
       after: () => screen.findByText('Il manque 9,00 €.'),
@@ -311,9 +316,9 @@ const ROWS = [
       file: 'plugins/online-payment/LinkTransactionDialog.jsx',
       name: '« Réessayer » of a failed allocation preview goes with the failure',
       mock: () => {
-        api.getReconciliationFicheCredits.mockResolvedValue(ficheCreditsPayload());
-        api.previewReconciliationAllocation.mockRejectedValueOnce(Object.assign(new Error('Service indisponible'), { status: 503 }));
-        api.previewReconciliationAllocation.mockResolvedValue(previewPayload());
+        paymentsApi.getReconciliationFicheCredits.mockResolvedValue(ficheCreditsPayload());
+        paymentsApi.previewReconciliationAllocation.mockRejectedValueOnce(Object.assign(new Error('Service indisponible'), { status: 503 }));
+        paymentsApi.previewReconciliationAllocation.mockResolvedValue(previewPayload());
       },
       render: async () => { render(<LinkTransactionDialog open onClose={() => {}} onSubmit={() => {}} reservationId={7} />); fireEvent.click((await screen.findAllByRole('checkbox'))[0]); },
       after: () => screen.findByText('1 virement · 300,00 €'),
@@ -322,8 +327,8 @@ const ROWS = [
       file: 'components/reservation/MidStayNoteDialog.jsx',
       name: '« Réessayer » of a failed note total goes with the failure (loop t26 UI26-2)',
       mock: () => {
-        api.previewMidStayNote.mockRejectedValueOnce(Object.assign(new Error('Service indisponible'), { status: 503 }));
-        api.previewMidStayNote.mockResolvedValue({ items: [], total: 0 });
+        reservationsApi.previewMidStayNote.mockRejectedValueOnce(Object.assign(new Error('Service indisponible'), { status: 503 }));
+        reservationsApi.previewMidStayNote.mockResolvedValue({ items: [], total: 0 });
       },
       render: () => {
         const lines = [{ label: 'Petit-déjeuner', amount: 24, key: 'opt:9', source: 'midStayExtra' }];

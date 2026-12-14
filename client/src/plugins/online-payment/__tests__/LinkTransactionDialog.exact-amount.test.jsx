@@ -9,11 +9,14 @@ import { previewPayload } from './reconciliationFixtures';
 // token, drawn right under « Échéances probables » and before the folded « Toutes les échéances ouvertes »; the search is announced.
 // Nothing is computed here: the group, its rows and its order are the server's.
 
-vi.mock('../../../api', () => ({
-  __esModule: true,
-  default: { getReconciliationCandidates: vi.fn(), getReconciliationFicheCredits: vi.fn(), previewReconciliationAllocation: vi.fn() },
+vi.mock('../../../services/paymentsApi', () => ({
+  __esModule: true, paymentsApi: {
+    getReconciliationCandidates: vi.fn(),
+    getReconciliationFicheCredits: vi.fn(),
+    previewReconciliationAllocation: vi.fn(),
+  },
 }));
-import api from '../../../api';
+import { paymentsApi } from '../../../services/paymentsApi';
 
 const exactRow = {
   key: '22293|endOfStayComplement', ledgerKey: 'endOfStayComplement', label: 'Versement GreenGo', amountCents: 73066, paid: true,
@@ -40,8 +43,8 @@ const renderDialog = (props = {}) => render(<LinkTransactionDialog open onClose=
 beforeEach(() => {
   vi.clearAllMocks();
   window.innerWidth = 1280;
-  api.getReconciliationCandidates.mockResolvedValue(payload());
-  api.previewReconciliationAllocation.mockResolvedValue(previewPayload({
+  paymentsApi.getReconciliationCandidates.mockResolvedValue(payload());
+  paymentsApi.previewReconciliationAllocation.mockResolvedValue(previewPayload({
     pairs: [{ transactionId: 'c1', reservationId: 22293, ledgerKey: 'endOfStayComplement', amountCents: 73066 }], totalCents: 73066, summaryLabel: '1 virement · 730,66 €',
   }));
 });
@@ -57,7 +60,7 @@ test('rule 15 — the group « Fiches au montant exact » is drawn without any t
 });
 
 test('rule 15 — it comes right under « Échéances probables » and before « Toutes les échéances ouvertes », which stays folded', async () => {
-  api.getReconciliationCandidates.mockResolvedValue(payload({
+  paymentsApi.getReconciliationCandidates.mockResolvedValue(payload({
     likely: [{ ...receipt, key: '9|deposit', ledgerKey: 'deposit', label: 'Acompte' }],
     others: { total: 1, offset: 0, items: [receipt] },
   }));
@@ -71,7 +74,7 @@ test('rule 15 — it comes right under « Échéances probables » and before «
 });
 
 test('rule 15 — « Aucune échéance proche du montant du virement. » only when likely and the exact group are both empty', async () => {
-  api.getReconciliationCandidates.mockResolvedValue(payload({ otherFiches: null, others: { total: 1, offset: 0, items: [receipt] } }));
+  paymentsApi.getReconciliationCandidates.mockResolvedValue(payload({ otherFiches: null, others: { total: 1, offset: 0, items: [receipt] } }));
   renderDialog();
   expect(await screen.findByText('Aucune échéance proche du montant du virement.')).toBeTruthy();
   expect(screen.queryByText('Fiches au montant exact')).toBeNull();
@@ -82,7 +85,7 @@ test('rule 15 — ticking a row of the group sends its key to the preview like a
   const onSubmit = vi.fn();
   renderDialog({ onSubmit });
   fireEvent.click((await screen.findAllByRole('checkbox'))[0]);
-  await waitFor(() => expect(api.previewReconciliationAllocation).toHaveBeenLastCalledWith({ transactionIds: ['c1'], receiptKeys: ['22293|endOfStayComplement'] }));
+  await waitFor(() => expect(paymentsApi.previewReconciliationAllocation).toHaveBeenLastCalledWith({ transactionIds: ['c1'], receiptKeys: ['22293|endOfStayComplement'] }));
   await screen.findByText('1 virement · 730,66 €');
   await waitFor(() => expect(screen.getByRole('button', { name: 'Rattacher' }).disabled).toBe(false));
   fireEvent.click(screen.getByRole('button', { name: 'Rattacher' }));
@@ -92,7 +95,7 @@ test('rule 15 — ticking a row of the group sends its key to the preview like a
 test('rule 16 — the hint closes the list without a text token, and goes away once a text search answers', async () => {
   renderDialog();
   expect(await screen.findByText('Pas trouvé ? Tapez le nom du client : les fiches de toutes dates apparaissent.')).toBeTruthy();
-  api.getReconciliationCandidates.mockResolvedValue(payload({ otherFiches: { total: 1, offset: 0, nextOffset: null, exactAmount: false, items: [exactFiche] } }));
+  paymentsApi.getReconciliationCandidates.mockResolvedValue(payload({ otherFiches: { total: 1, offset: 0, nextOffset: null, exactAmount: false, items: [exactFiche] } }));
   fireEvent.change(screen.getByLabelText(/Client, logement/), { target: { value: 'gruat' } });
   expect(await screen.findByText('Autres fiches (1)')).toBeTruthy();
   expect(screen.queryByText(/Pas trouvé/)).toBeNull();

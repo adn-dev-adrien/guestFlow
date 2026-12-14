@@ -106,7 +106,7 @@ ever want to gross-up a full quote). No change to the booking/accounting flow.
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
 | `client/src/pages/` | `client/src/pages/PropertyPricingSeasonsPage.jsx` | T | New **« Prix plateformes »** Card: a table (rows = seasons, columns = platforms). Each column header shows the platform name + an editable commission % field. Cells show the computed gross /nuit (read-only). Editing a % calls the API (debounced) → persists + refreshes the grid. Rendered **last** on the page (below the yearly season tables). |
-| `client/src/api.js` | `client/src/api.js` | T | `getPlatformPrices(propId)` (GET `/properties/:id/platform-prices`); `setPlatformCommission(platformId, commissionPercent)` (reuses the platform-update endpoint). |
+| `client/src/services/pricingApi.js` | `client/src/services/pricingApi.js` | T | `getPlatformPrices(propId)` (GET `/properties/:id/platform-prices`); `setPlatformCommission(platformId, commissionPercent)` (reuses the platform-update endpoint). |
 
 **Component reuse declaration:** reuses existing MUI `Table`/`TextField`/`Card` patterns already on the
 page; no new generic component. A small note clarifies the % is **global per platform** (applies to all

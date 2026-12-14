@@ -4,17 +4,26 @@ import { screen, fireEvent, waitFor } from '@testing-library/react';
 import { vi } from 'vitest';
 
 vi.mock('../../components/IcalExportCard', () => ({ default: () => null }));
-vi.mock('../../api', () => ({
-  default: {
+vi.mock('../../services/calendarApi', () => ({ calendarApi: { getPlatformSettings: vi.fn() } }));
+vi.mock('../../services/catalogueApi', () => ({
+  catalogueApi: {
     getArticleLabels: vi.fn(() => Promise.resolve({ labels: [] })),
-    getProperty: vi.fn(), getPropertyLimits: vi.fn(), getOptions: vi.fn(), getPropertyArrivalFacts: vi.fn(), savePropertyArrivalFacts: vi.fn(),
-    updateProperty: vi.fn(), createProperty: vi.fn(), deleteProperty: vi.fn(),
-    getPropertyPlatforms: vi.fn(), getPlatformSettings: vi.fn(), createOption: vi.fn(), updateOption: vi.fn(),
+    getProperty: vi.fn(),
+    getPropertyLimits: vi.fn(),
+    getOptions: vi.fn(),
+    getPropertyArrivalFacts: vi.fn(),
+    savePropertyArrivalFacts: vi.fn(),
+    updateProperty: vi.fn(),
+    createProperty: vi.fn(),
+    deleteProperty: vi.fn(),
+    getPropertyPlatforms: vi.fn(),
+    createOption: vi.fn(),
+    updateOption: vi.fn(),
   },
 }));
 vi.mock('../../hooks/usePlugins', () => ({ usePlugin: () => true }));
 
-import api from '../../api';
+import { catalogueApi } from '../../services/catalogueApi';
 import installBackGuard from '../../utils/backGuard';
 import { renderApp, openDirty, resetLogementMocks, clearLeaveGuards } from './propertyDetailGuardFixtures';
 
@@ -32,11 +41,11 @@ test('a save that succeeds leaves', async () => {
   await openDirty();
   await leaveAndSave();
   expect(await screen.findByText('liste des clients')).toBeInTheDocument();
-  expect(api.savePropertyArrivalFacts).toHaveBeenCalled();
+  expect(catalogueApi.savePropertyArrivalFacts).toHaveBeenCalled();
 });
 
 test('a refused field stays on the page, the draft kept', async () => {
-  api.savePropertyArrivalFacts.mockRejectedValue(Object.assign(new Error('refus'), { errors: { wifiName: 'Trop long' } }));
+  catalogueApi.savePropertyArrivalFacts.mockRejectedValue(Object.assign(new Error('refus'), { errors: { wifiName: 'Trop long' } }));
   await openDirty();
   await leaveAndSave();
   await waitFor(() => expect(screen.queryByText('Modifications non enregistrées')).toBeNull());
@@ -46,7 +55,7 @@ test('a refused field stays on the page, the draft kept', async () => {
 });
 
 test('a failed save stays too', async () => {
-  api.savePropertyArrivalFacts.mockRejectedValue(new Error('Connexion au serveur impossible.'));
+  catalogueApi.savePropertyArrivalFacts.mockRejectedValue(new Error('Connexion au serveur impossible.'));
   await openDirty();
   await leaveAndSave();
   await waitFor(() => expect(screen.queryByText('Modifications non enregistrées')).toBeNull());
@@ -63,7 +72,7 @@ test('a blank name stays and says so', async () => {
   await leaveAndSave();
   expect(await screen.findByText('Le nom est obligatoire.')).toBeInTheDocument();
   expect(window.location.pathname).toBe('/properties/5');
-  expect(api.updateProperty).not.toHaveBeenCalled();
+  expect(catalogueApi.updateProperty).not.toHaveBeenCalled();
 });
 
 test('« Ouvrir la gestion tarifaire » asks on a dirty logement', async () => {

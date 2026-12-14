@@ -23,20 +23,13 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import DialogProvider from '../../../components/DialogProvider';
 
-vi.mock('../../../api', () => ({
-  __esModule: true,
-  default: {
-    getPlatformAccounts: vi.fn(),
-    savePlatformAccounts: vi.fn(),
-    refreshPlatformAccounts: vi.fn(),
-  },
-}));
+vi.mock('../../../services/financeApi', () => ({ __esModule: true, financeApi: { getPlatformAccounts: vi.fn(), savePlatformAccounts: vi.fn(), refreshPlatformAccounts: vi.fn() } }));
 vi.mock('../../../hooks/useAuth', () => ({
   __esModule: true,
   useAuth: vi.fn(),
 }));
 
-import api from '../../../api';
+import { financeApi } from '../../../services/financeApi';
 import { useAuth } from '../../../hooks/useAuth';
 import PlatformAccountsPage from '../PlatformAccountsPage';
 
@@ -71,13 +64,13 @@ function renderPage() {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  api.getPlatformAccounts.mockResolvedValue(SAMPLE_GET);
+  financeApi.getPlatformAccounts.mockResolvedValue(SAMPLE_GET);
   setAuth({ roles: ['admin'] });
 });
 
 test('renders the default account + every platform row from the GET payload', async () => {
   // A saved account other than the page's initial 622600, so the value proves the GET landed.
-  api.getPlatformAccounts.mockResolvedValue({ ...SAMPLE_GET, defaultAccount: '62260900' });
+  financeApi.getPlatformAccounts.mockResolvedValue({ ...SAMPLE_GET, defaultAccount: '62260900' });
   renderPage();
   expect(await screen.findByDisplayValue('62260900')).toHaveAccessibleName('Commission par défaut');
   // Each platform name appears as a row label.
@@ -99,7 +92,7 @@ test("Direct row is rendered with disabled inputs + the 'Pas de commission' capt
 // the accounts that use them, by the admin and the accountant alike.
 test('both accounting VAT rates are editable fields, and a save sends them', async () => {
   const user = userEvent.setup();
-  api.savePlatformAccounts.mockResolvedValue(SAMPLE_GET);
+  financeApi.savePlatformAccounts.mockResolvedValue(SAMPLE_GET);
   renderPage();
   const commission = await screen.findByLabelText(/TVA des commissions/i);
   expect(commission).toHaveValue('20');
@@ -108,14 +101,14 @@ test('both accounting VAT rates are editable fields, and a save sends them', asy
   await user.clear(commission);
   await user.type(commission, '19,6');
   await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
-  await waitFor(() => expect(api.savePlatformAccounts).toHaveBeenCalled());
-  expect(api.savePlatformAccounts.mock.calls[0][0].vatRateCommission).toBe('19,6');
-  expect(api.savePlatformAccounts.mock.calls[0][0].vatRateCancellationCompensation).toBe('0');
+  await waitFor(() => expect(financeApi.savePlatformAccounts).toHaveBeenCalled());
+  expect(financeApi.savePlatformAccounts.mock.calls[0][0].vatRateCommission).toBe('19,6');
+  expect(financeApi.savePlatformAccounts.mock.calls[0][0].vatRateCancellationCompensation).toBe('0');
 });
 
 test('a VAT rate refused by the server shows its message under the field', async () => {
   const user = userEvent.setup();
-  api.savePlatformAccounts.mockRejectedValue(Object.assign(new Error('PLATFORM_ACCOUNTS_INVALID'), {
+  financeApi.savePlatformAccounts.mockRejectedValue(Object.assign(new Error('PLATFORM_ACCOUNTS_INVALID'), {
     errors: { vatRateCommission: 'Doit être un nombre entre 0 et 100.' },
   }));
   renderPage();
@@ -128,7 +121,7 @@ test('a VAT rate refused by the server shows its message under the field', async
 
 test('saving forwards the normalized payload (Direct row excluded, the regime of each platform)', async () => {
   const user = userEvent.setup();
-  api.savePlatformAccounts.mockResolvedValue(SAMPLE_GET);
+  financeApi.savePlatformAccounts.mockResolvedValue(SAMPLE_GET);
   renderPage();
   // Wait for the table to render.
   await screen.findByText('Airbnb');
@@ -140,8 +133,8 @@ test('saving forwards the normalized payload (Direct row excluded, the regime of
   await user.type(airbnbAccount, '62260300');
   // The header Save button is part of the PageActionBar — its tooltip is "Enregistrer".
   await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
-  await waitFor(() => expect(api.savePlatformAccounts).toHaveBeenCalled());
-  const payload = api.savePlatformAccounts.mock.calls[0][0];
+  await waitFor(() => expect(financeApi.savePlatformAccounts).toHaveBeenCalled());
+  const payload = financeApi.savePlatformAccounts.mock.calls[0][0];
   expect(payload.defaultAccount).toBe('622600');
   // Only non-direct platforms in the payload (rule 18).
   expect(payload.platforms.every((p) => p.id !== 1)).toBe(true);
@@ -151,7 +144,7 @@ test('saving forwards the normalized payload (Direct row excluded, the regime of
 
 test('"Rafraîchir la liste" button calls the API and flashes the +N snackbar', async () => {
   const user = userEvent.setup();
-  api.refreshPlatformAccounts.mockResolvedValue({
+  financeApi.refreshPlatformAccounts.mockResolvedValue({
     ...SAMPLE_GET,
     platforms: [
       ...SAMPLE_GET.platforms,
@@ -162,7 +155,7 @@ test('"Rafraîchir la liste" button calls the API and flashes the +N snackbar', 
   renderPage();
   await screen.findByText('Airbnb');
   await user.click(screen.getByRole('button', { name: /Rafraîchir la liste/i }));
-  await waitFor(() => expect(api.refreshPlatformAccounts).toHaveBeenCalled());
+  await waitFor(() => expect(financeApi.refreshPlatformAccounts).toHaveBeenCalled());
   // Success snackbar shows the +N count message.
   expect(await screen.findByText(/\+1 nouvelle plateforme ramassée/i)).toBeInTheDocument();
   // The new platform appears in the table.
@@ -171,11 +164,11 @@ test('"Rafraîchir la liste" button calls the API and flashes the +N snackbar', 
 
 test('"Rafraîchir la liste" with newCount=0 shows the up-to-date message', async () => {
   const user = userEvent.setup();
-  api.refreshPlatformAccounts.mockResolvedValue({ ...SAMPLE_GET, newCount: 0 });
+  financeApi.refreshPlatformAccounts.mockResolvedValue({ ...SAMPLE_GET, newCount: 0 });
   renderPage();
   await screen.findByText('Airbnb');
   await user.click(screen.getByRole('button', { name: /Rafraîchir la liste/i }));
-  await waitFor(() => expect(api.refreshPlatformAccounts).toHaveBeenCalled());
+  await waitFor(() => expect(financeApi.refreshPlatformAccounts).toHaveBeenCalled());
   expect(await screen.findByText(/Aucune nouvelle plateforme à ramasser/i)).toBeInTheDocument();
 });
 
@@ -192,7 +185,7 @@ test('round-trip — after save, the form shows the values the server returned (
   const user = userEvent.setup();
   // Server's PUT response shape mirrors what `model.saveAll → getAll` produces
   // post-write: Airbnb now has its commission account + TVA toggle ON.
-  api.savePlatformAccounts.mockResolvedValue({
+  financeApi.savePlatformAccounts.mockResolvedValue({
     ...SAMPLE_GET,
     platforms: SAMPLE_GET.platforms.map((p) =>
       p.id === 2 ? { ...p, commissionAccountNumber: '62260300', commissionVatRegime: 'eu_reverse_charge' } : p
@@ -232,7 +225,7 @@ test('round-trip — remount after save: GET returns the persisted state, form r
   // here means a future double-encode regression that silently 400s a save
   // (so the second GET still returns the empty pre-save state) will fail
   // this test as soon as the wiring is wrong end-to-end.
-  api.getPlatformAccounts.mockResolvedValue({
+  financeApi.getPlatformAccounts.mockResolvedValue({
     ...SAMPLE_GET,
     platforms: SAMPLE_GET.platforms.map((p) =>
       p.id === 2 ? { ...p, commissionAccountNumber: '62260300', commissionVatRegime: 'eu_reverse_charge' } : p
@@ -263,7 +256,7 @@ test('Cancel restores the last-saved state (not the in-progress edits)', async (
 test('validation error from the server is surfaced under the bad row', async () => {
   const user = userEvent.setup();
   // Simulate a 400 from saveAll with a per-platform error.
-  api.savePlatformAccounts.mockRejectedValue({
+  financeApi.savePlatformAccounts.mockRejectedValue({
     body: {
       errors: {
         defaultAccount: null,
@@ -284,7 +277,7 @@ test('validation error from the server is surfaced under the bad row', async () 
 
 test("the cancellation-compensation account is editable and its 0 % VAT is shown as « hors champ »", async () => {
   const user = userEvent.setup();
-  api.savePlatformAccounts.mockResolvedValue(SAMPLE_GET);
+  financeApi.savePlatformAccounts.mockResolvedValue(SAMPLE_GET);
   renderPage();
   const field = await screen.findByLabelText(/^Indemnités d'annulation$/);
   expect(field).toHaveValue('75880000');
@@ -293,8 +286,8 @@ test("the cancellation-compensation account is editable and its 0 % VAT is shown
   await user.clear(field);
   await user.type(field, '75880100');
   await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
-  await waitFor(() => expect(api.savePlatformAccounts).toHaveBeenCalled());
-  expect(api.savePlatformAccounts.mock.calls[0][0].cancellationCompensationAccount).toBe('75880100');
+  await waitFor(() => expect(financeApi.savePlatformAccounts).toHaveBeenCalled());
+  expect(financeApi.savePlatformAccounts.mock.calls[0][0].cancellationCompensationAccount).toBe('75880100');
 });
 
 test('the accountant may edit the compensation account (it is a chart-of-accounts setting)', async () => {

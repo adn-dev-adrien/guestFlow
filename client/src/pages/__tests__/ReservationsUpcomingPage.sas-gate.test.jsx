@@ -8,9 +8,8 @@ import { ThemeProvider } from '@mui/material/styles';
 import theme from '../../theme';
 import DialogProvider from '../../components/DialogProvider';
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: {
+vi.mock('../../services/reservationsApi', () => ({
+  __esModule: true, reservationsApi: {
     getUpcomingReservations: vi.fn(),
     getReservation: vi.fn(),
     markPayment: vi.fn(),
@@ -22,7 +21,7 @@ vi.mock('../../api', () => ({
 const enabled = new Set();
 vi.mock('../../hooks/usePlugins', () => ({ usePlugin: (id) => enabled.has(id) }));
 
-import api from '../../api';
+import { reservationsApi } from '../../services/reservationsApi';
 import ReservationsUpcomingPage from '../ReservationsUpcomingPage';
 
 const TOMORROW = '2099-01-01';
@@ -45,23 +44,23 @@ function renderPage() {
 beforeEach(() => {
   enabled.clear();
   vi.clearAllMocks();
-  api.getUpcomingReservations.mockResolvedValue({
+  reservationsApi.getUpcomingReservations.mockResolvedValue({
     today: '2026-10-18',
     days: [{ date: TOMORROW, label: 'jeudi 1 janvier', isToday: false, reservations: [STAY], readyCount: 0, total: 1, allReady: false }],
   });
-  api.getReservationSas.mockReturnValue(new Promise(() => {}));
+  reservationsApi.getReservationSas.mockReturnValue(new Promise(() => {}));
 });
 
 test('specs/plugins/plugins-phase-2-hosts.md rule 9 — without sas, the « À venir » cards carry no SAS button (gap 4)', async () => {
   renderPage();
   expect(await screen.findByText(/Dupont/)).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Accueil' })).not.toBeInTheDocument();
-  expect(api.getReservationSas).not.toHaveBeenCalled();
+  expect(reservationsApi.getReservationSas).not.toHaveBeenCalled();
 });
 
 test('specs/plugins/plugins-phase-2-hosts.md rule 9 — with sas active, the button opens the dialog contributed to sas.dialog', async () => {
   enabled.add('sas');
   renderPage();
   fireEvent.click(await screen.findByRole('button', { name: 'Accueil' }));
-  await waitFor(() => expect(api.getReservationSas).toHaveBeenCalledWith(1, 'arrival'));
+  await waitFor(() => expect(reservationsApi.getReservationSas).toHaveBeenCalledWith(1, 'arrival'));
 });

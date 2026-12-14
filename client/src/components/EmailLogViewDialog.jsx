@@ -10,7 +10,7 @@ import {
   Typography, Stack, Chip, useMediaQuery,
 } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
-import api from '../api';
+import { emailsApi } from '../services/emailsApi';
 import SandboxedHtmlFrame from './SandboxedHtmlFrame';
 import SegmentedSelect from './SegmentedSelect';
 
@@ -37,7 +37,7 @@ export default function EmailLogViewDialog({ open, row, onClose }) {
     if (!open || rowId == null) return undefined;
     let alive = true;
     Promise.resolve()
-      .then(() => api.getHistoryEmailHtml(rowId))
+      .then(() => emailsApi.getHistoryEmailHtml(rowId))
       .then((data) => { if (alive && data && typeof data.html === 'string') setHtml(data.html); })
       .catch(() => {});
     return () => { alive = false; };

@@ -179,7 +179,7 @@ UI redesign: replace `DataPageScaffold` with the shared `PageActionBar` (sticky 
 
 #### API client
 
-`client/src/api.js` adds:
+`client/src/services/pricingApi.js` adds:
 ```js
 getEstablishmentClosures: (params = {}) => {
   const qs = new URLSearchParams(params).toString();

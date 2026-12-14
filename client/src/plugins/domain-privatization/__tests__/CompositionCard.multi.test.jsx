@@ -7,11 +7,9 @@ import { vi } from 'vitest';
 import { ThemeProvider } from '@mui/material/styles';
 import theme from '../../../theme';
 
-vi.mock('../../../api', () => ({
-  default: { previewPrivatizationQuote: vi.fn(), proposePrivatizationPlacement: vi.fn() },
-}));
+vi.mock('../../../services/pricingApi', () => ({ pricingApi: { previewPrivatizationQuote: vi.fn(), proposePrivatizationPlacement: vi.fn() } }));
 
-import api from '../../../api';
+import { pricingApi } from '../../../services/pricingApi';
 import CompositionCard from '../CompositionCard';
 import { resetPreview } from '../previewStore';
 
@@ -81,8 +79,8 @@ function Harness({ initialDraft = MULTI, compositionRequest = null }) {
 beforeEach(() => {
   vi.clearAllMocks();
   resetPreview();
-  api.previewPrivatizationQuote.mockResolvedValue(answer());
-  api.proposePrivatizationPlacement.mockResolvedValue({ placed: [] });
+  pricingApi.previewPrivatizationQuote.mockResolvedValue(answer());
+  pricingApi.proposePrivatizationPlacement.mockResolvedValue({ placed: [] });
 });
 
 // The tiles the server answered (the dateless fallback tiles carry the name only).
@@ -99,7 +97,7 @@ test('rule 7 — every property is a tile with an « Inclure » checkbox, the se
   expect(within(granja).getByRole('checkbox', { name: 'Inclure' })).toBeChecked();
   expect(screen.queryByRole('button', { name: 'Ajouter un couchage' })).toBeNull();
   expect(screen.queryByTestId('extra-bed-tile')).toBeNull();
-  expect(api.previewPrivatizationQuote.mock.calls[0][0].mode).toBe('multi');
+  expect(pricingApi.previewPrivatizationQuote.mock.calls[0][0].mode).toBe('multi');
 });
 
 test('rule 7 — a property taken over the dates is greyed with « Pris par … du … au … » and its checkbox is disabled', async () => {
@@ -112,7 +110,7 @@ test('rule 7 — a property taken over the dates is greyed with « Pris par … 
 });
 
 test('rule 8 — a chosen property nobody sleeps in is refused on its tile, in the server\'s words', async () => {
-  api.previewPrivatizationQuote.mockResolvedValue(answer({
+  pricingApi.previewPrivatizationQuote.mockResolvedValue(answer({
     refusals: [{ field: 'properties.2', code: 'EMPTY_PROPERTY', message: 'Aventura Lodge : personne n’y dort' }],
     summary: { ok: false, text: 'Aventura Lodge : personne n’y dort' },
   }));
@@ -123,7 +121,7 @@ test('rule 8 — a chosen property nobody sleeps in is refused on its tile, in t
 });
 
 test('rule 7 — nothing chosen: the server\'s « Choisir au moins un logement » shows above the tiles', async () => {
-  api.previewPrivatizationQuote.mockResolvedValue(answer({
+  pricingApi.previewPrivatizationQuote.mockResolvedValue(answer({
     refusals: [{ field: 'properties', code: 'NONE_CHOSEN', message: 'Choisir au moins un logement' }],
   }));
   render(<Harness initialDraft={{ ...MULTI, properties: MULTI.properties.map((row) => ({ ...row, occupied: false, adults: 0, children: 0 })) }} />);
@@ -131,10 +129,10 @@ test('rule 7 — nothing chosen: the server\'s « Choisir au moins un logement �
 });
 
 test('rule 7 — ticking a property hands the set to the operator and asks the server to place the party again, in multi', async () => {
-  api.proposePrivatizationPlacement.mockResolvedValue({
+  pricingApi.proposePrivatizationPlacement.mockResolvedValue({
     placed: [{ propertyId: 1, occupied: true, adults: 4, children: 0, babies: 0 }, { propertyId: 2, occupied: true, adults: 1, children: 1, babies: 0 }, { propertyId: 3, occupied: false, adults: 0, children: 0, babies: 0 }],
   });
-  api.previewPrivatizationQuote.mockResolvedValue(answer({
+  pricingApi.previewPrivatizationQuote.mockResolvedValue(answer({
     tiles: { ...TILES, properties: TILES.properties.map((t) => (t.propertyId === 3 ? { ...t, takenBy: null } : t)) },
   }));
   render(<Harness initialDraft={{ ...MULTI, properties: MULTI.properties.map((row) => (row.propertyId === 2 ? { ...row, occupied: false } : row)) }} />);
@@ -144,7 +142,7 @@ test('rule 7 — ticking a property hands the set to the operator and asks the s
 
   expect(seen.drafts[ID].properties[1].occupied).toBe(true);
   expect(seen.drafts[ID].occupiedAuto).toBe(false);
-  await waitFor(() => expect(api.proposePrivatizationPlacement).toHaveBeenCalledWith(expect.objectContaining({ mode: 'multi', occupiedFixed: true, extraBeds: [] })), { timeout: 3000 });
+  await waitFor(() => expect(pricingApi.proposePrivatizationPlacement).toHaveBeenCalledWith(expect.objectContaining({ mode: 'multi', occupiedFixed: true, extraBeds: [] })), { timeout: 3000 });
   await waitFor(() => expect(seen.drafts[ID].properties[1]).toMatchObject({ adults: 1, children: 1 }));
 });
 

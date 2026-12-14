@@ -178,7 +178,7 @@ to the address configured in the SMTP settings.
 | `client/src/components/` | `client/src/plugins/website-booking/DevisPublicRequestAlert.jsx` | C | Dashboard alert card for pending site devis. Mirrors `EmailPendingAlert` (fetch on mount, render nothing while loading/empty, clickable → devis list). |
 | `client/src/pages/` | `client/src/pages/Dashboard.jsx` | T | Mount `<DevisPublicRequestAlert />` alongside the existing alert stack. |
 | `client/src/pages/` | ~~`client/src/pages/SettingsPage.jsx`~~ + `client/src/components/SettingsNotificationsSection.jsx` | T | (existing) Notifications block. **2026-06-13:** add a second Switch « Email à chaque nouvelle réservation plateforme (iCal) » (`icalReservationEnabled`, default ON, disabled when the master toggle is OFF); add it to `EMPTY_FORM.notifications`. |
-| `client/src/api.js` | `client/src/api.js` | T | Add `getPendingPublicDevis()`; pass the 3 new settings fields through the settings update payload. |
+| `client/src/services/settingsApi.js` | `client/src/services/settingsApi.js` | T | Add `getPendingPublicDevis()`; pass the 3 new settings fields through the settings update payload. |
 
 **Component reuse declaration:**
 

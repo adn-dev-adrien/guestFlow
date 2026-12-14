@@ -2,7 +2,7 @@
 // stay (409 LINK_ALREADY_PAID books the payment, then refuses the new link) tells the open fiche the versions
 // it moved, like a write that succeeded; a refusal that wrote nothing puts nothing on the event.
 import { vi } from 'vitest';
-import api from '../api';
+import { paymentsApi } from '../services/paymentsApi';
 import { DATA_CHANGED_EVENT } from '../constants/appEvents';
 
 afterEach(() => { vi.unstubAllGlobals(); });
@@ -16,7 +16,7 @@ async function refusedAndCaught(headers) {
   const listener = (e) => seen.push(e.detail);
   window.addEventListener(DATA_CHANGED_EVENT, listener);
   let err = null;
-  try { await api.sendPaymentRequestOfType(9, 'balance').catch((e) => { err = e; }); } finally { window.removeEventListener(DATA_CHANGED_EVENT, listener); }
+  try { await paymentsApi.sendPaymentRequestOfType(9, 'balance').catch((e) => { err = e; }); } finally { window.removeEventListener(DATA_CHANGED_EVENT, listener); }
   return { seen, err };
 }
 

@@ -9,16 +9,11 @@ import { render, screen, fireEvent, waitFor, within } from '@testing-library/rea
 import { MemoryRouter, Routes, Route, useLocation } from 'react-router';
 import { vi } from 'vitest';
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: {
-    getFinanceDashboard: vi.fn(),
-    getFinanceDashboardDetail: vi.fn(),
-    markPayment: vi.fn(),
-  },
-}));
+vi.mock('../../services/financeApi', () => ({ __esModule: true, financeApi: { getFinanceDashboard: vi.fn(), getFinanceDashboardDetail: vi.fn() } }));
+vi.mock('../../services/reservationsApi', () => ({ __esModule: true, reservationsApi: { markPayment: vi.fn() } }));
 
-import api from '../../api';
+import { financeApi } from '../../services/financeApi';
+import { reservationsApi } from '../../services/reservationsApi';
 import FinancePage from '../FinancePage';
 
 import { DASHBOARD, TO_COLLECT } from './financePageFixtures';
@@ -35,9 +30,9 @@ function renderPage(entry = '/finance') {
 }
 
 beforeEach(() => {
-  api.getFinanceDashboard.mockReset().mockResolvedValue(DASHBOARD);
-  api.getFinanceDashboardDetail.mockReset().mockResolvedValue(TO_COLLECT);
-  api.markPayment.mockReset().mockResolvedValue({ ok: true });
+  financeApi.getFinanceDashboard.mockReset().mockResolvedValue(DASHBOARD);
+  financeApi.getFinanceDashboardDetail.mockReset().mockResolvedValue(TO_COLLECT);
+  reservationsApi.markPayment.mockReset().mockResolvedValue({ ok: true });
 });
 afterEach(() => { delete window.matchMedia; });
 
@@ -45,12 +40,12 @@ test('rule 13 — no tile is open on arrival; a tile opens its table, a second c
   renderPage();
   const tile = await screen.findByRole('button', { name: 'Reste à encaisser : afficher le détail' });
   expect(screen.queryByRole('region', { name: 'Reste à encaisser' })).toBeNull();
-  expect(api.getFinanceDashboardDetail).not.toHaveBeenCalled();
+  expect(financeApi.getFinanceDashboardDetail).not.toHaveBeenCalled();
 
   fireEvent.click(tile);
   const panel = await screen.findByRole('region', { name: 'Reste à encaisser' });
   await within(panel).findByText('Marie Martin');
-  expect(api.getFinanceDashboardDetail).toHaveBeenCalledWith('toCollect', expect.objectContaining({ period: 'fy' }));
+  expect(financeApi.getFinanceDashboardDetail).toHaveBeenCalledWith('toCollect', expect.objectContaining({ period: 'fy' }));
 
   fireEvent.click(screen.getByRole('button', { name: 'Reste à encaisser : masquer le détail' }));
   expect(screen.queryByRole('region', { name: 'Reste à encaisser' })).toBeNull();
@@ -65,13 +60,13 @@ test('rule 12 — the logement strip sits above the hero and filters the page th
 
   fireEvent.click(screen.getByRole('radio', { name: /Gîte/ }));
   await waitFor(() => expect(location.search).toBe('?logement=1'));
-  await waitFor(() => expect(api.getFinanceDashboard).toHaveBeenLastCalledWith(expect.objectContaining({ propertyId: '1' })));
+  await waitFor(() => expect(financeApi.getFinanceDashboard).toHaveBeenLastCalledWith(expect.objectContaining({ propertyId: '1' })));
 });
 
 test('rule 4 — the window is read back from the URL', async () => {
   renderPage('/finance?exercice=2026&periode=month&mois=2026-07');
   await screen.findByRole('radio', { name: /Tous les logements/ });
-  expect(api.getFinanceDashboard).toHaveBeenCalledWith(expect.objectContaining({ fiscalYear: '2026', period: 'month', month: '2026-07' }));
+  expect(financeApi.getFinanceDashboard).toHaveBeenCalledWith(expect.objectContaining({ fiscalYear: '2026', period: 'month', month: '2026-07' }));
 });
 
 test('rule 16 of mobile-dashboard-exercise-cash — a line of « Reste à encaisser » opens the fiche and ticks nothing', async () => {
@@ -80,7 +75,7 @@ test('rule 16 of mobile-dashboard-exercise-cash — a line of « Reste à encais
   const panel = await screen.findByRole('region', { name: 'Reste à encaisser' });
   fireEvent.click(await within(panel).findByRole('button', { name: /Solde de Marie Martin/ }));
   await waitFor(() => expect(location.pathname).toBe('/reservations/42'));
-  expect(api.markPayment).not.toHaveBeenCalled();
+  expect(reservationsApi.markPayment).not.toHaveBeenCalled();
 });
 
 test('rule 16 — on xs the lines are stacked cards: date and amount, then client · logement · kind', async () => {

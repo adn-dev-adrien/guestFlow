@@ -84,7 +84,7 @@ breakfasts **sorted by time**.
 | `client/src/components/reservation/` | `client/src/components/reservation/ExtrasSection.jsx` | T | Inside the breakfast option card (when enabled), render a "Heure souhaitée" time field bound to `form.breakfastTime`; pre-fill from the option default on enable. |
 | `client/src/pages/` | `client/src/pages/ReservationPage.jsx` | T | Hold `breakfastTime` in form state; load it from the reservation; include it in the save payload; expose the breakfast option's default to the context for pre-fill. |
 | `client/src/components/` | ~~`client/src/components/BreakfastDayCard.js`~~ | T | Show each item's `breakfastTime` (e.g. a bold time prefix). Items arrive already sorted; no client sort. |
-| `services/` | `client/src/api.js` | — | No change (existing reservation + planning endpoints carry the new fields). |
+| `services/` | `client/src/services/catalogueApi.js` | — | No change (existing reservation + planning endpoints carry the new fields). |
 
 **Component reuse declaration:**
 

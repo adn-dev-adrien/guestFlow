@@ -68,7 +68,7 @@ allowing a different **existing** client to be attached via a search that stays 
 |---|---|---|---|
 | `client/src/pages/` | `client/src/pages/ReservationPage.jsx` | T | Replace the Client Autocomplete with: bold clickable name (`selectedClient`) → edit dialog; « Changer le client » toggles `clientSearchOpen` to reveal the search; create/edit share the dialog via `clientDialogMode`. New `selectedClient` state + an effect syncing it from `form.clientId` (from the search list or fetched by id). `openCreateClient` / `openEditClient` / `handleSaveClient` (create→POST, edit→PUT). |
 | `client/src/components/` | `ClientFormFields`, `FormDialog` | — | Reused as-is for both create and edit. |
-| `client/src/api.js` | `client/src/api.js` | — | Reused (`getClient`, `updateClient`, `getClients`, `createClient`). |
+| `client/src/services/clientsApi.js` | `client/src/services/clientsApi.js` | — | Reused (`getClient`, `updateClient`, `getClients`, `createClient`). |
 
 **Component reuse declaration:** consumes existing `ClientFormFields` + `FormDialog`; the bold-name
 block is a tiny inline presentational element (no new generic component warranted).

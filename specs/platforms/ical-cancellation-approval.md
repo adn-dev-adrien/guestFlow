@@ -256,7 +256,7 @@ dropped the UID.
 |---|---|---|---|
 | `client/src/pages/` | [pages/Dashboard.js](client/src/pages/Dashboard.js) | T | Mounts `<IcalCancellationAlert />` right after `<IcalDateDriftAlert />`. |
 | `client/src/components/` | `client/src/components/IcalCancellationAlert.jsx` | C | Self-fetching component mirroring `IcalDateDriftAlert`. Renders orange `<Alert>` per pending cancellation with Supprimer + Voir la fiche + ✕ buttons. |
-| `client/src/api.js` | [client/src/api.js](client/src/api.js) | T | `getIcalCancellationAlert()`, `approveIcalCancellation(id)`, `rejectIcalCancellation(id)`. |
+| `client/src/services/dashboardApi.js` | [client/src/services/dashboardApi.js](client/src/services/dashboardApi.js) | T | `getIcalCancellationAlert()`, `approveIcalCancellation(id)`, `rejectIcalCancellation(id)`. |
 
 **Component reuse declaration:**
 

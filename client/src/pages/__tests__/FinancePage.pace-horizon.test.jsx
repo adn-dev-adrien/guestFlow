@@ -6,10 +6,15 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Routes, Route, useLocation } from 'react-router';
 import { vi } from 'vitest';
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: { getFinanceDashboard: vi.fn(), getFinanceDashboardDetail: vi.fn(), getIncomingPayments: vi.fn(), markPayment: vi.fn(), getVatFranchise: vi.fn() },
+vi.mock('../../services/financeApi', () => ({
+  __esModule: true, financeApi: {
+    getFinanceDashboard: vi.fn(),
+    getFinanceDashboardDetail: vi.fn(),
+    getIncomingPayments: vi.fn(),
+    getVatFranchise: vi.fn(),
+  },
 }));
+vi.mock('../../services/reservationsApi', () => ({ __esModule: true, reservationsApi: { markPayment: vi.fn() } }));
 vi.mock('../../components/BookingPaceCard', () => ({
   __esModule: true,
   default: ({ horizon, onHorizonChange }) => (
@@ -19,7 +24,7 @@ vi.mock('../../components/BookingPaceCard', () => ({
 vi.mock('../../components/FinanceDataChecksCard', () => ({ __esModule: true, default: () => null }));
 vi.mock('../../components/StandaloneSalesTodayCard', () => ({ __esModule: true, default: () => null }));
 
-import api from '../../api';
+import { financeApi } from '../../services/financeApi';
 import DialogProvider from '../../components/DialogProvider';
 import FinancePage from '../FinancePage';
 import { DASHBOARD } from './financePageFixtures';
@@ -37,9 +42,9 @@ function renderPage(path) {
 }
 
 beforeEach(() => {
-  api.getVatFranchise.mockReset().mockResolvedValue(null);
-  api.getFinanceDashboard.mockReset().mockResolvedValue(DASHBOARD);
-  api.getFinanceDashboardDetail.mockReset().mockResolvedValue({ rows: [], total: 0 });
+  financeApi.getVatFranchise.mockReset().mockResolvedValue(null);
+  financeApi.getFinanceDashboard.mockReset().mockResolvedValue(DASHBOARD);
+  financeApi.getFinanceDashboardDetail.mockReset().mockResolvedValue({ rows: [], total: 0 });
 });
 
 test('rule 1 — « year » by default, « rolling » from the URL', async () => {
@@ -52,11 +57,11 @@ test('rule 1 — the choice is written to the URL and removed for the default, w
   renderPage('/finance?logement=2');
   const card = await screen.findByTestId('booking-pace');
   expect(card).toHaveTextContent('year');
-  const loads = api.getFinanceDashboard.mock.calls.length;
+  const loads = financeApi.getFinanceDashboard.mock.calls.length;
   await user.click(card);
   expect(screen.getByTestId('where')).toHaveTextContent('logement=2&pace=rolling');
   expect(screen.getByTestId('booking-pace')).toHaveTextContent('rolling');
   await user.click(screen.getByTestId('booking-pace'));
   expect(screen.getByTestId('where')).toHaveTextContent(/^\?logement=2$/);
-  expect(api.getFinanceDashboard.mock.calls.length).toBe(loads);
+  expect(financeApi.getFinanceDashboard.mock.calls.length).toBe(loads);
 });

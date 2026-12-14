@@ -1118,7 +1118,7 @@ No new npm dependency. `googleapis` and `qrcode` stay in `server/package.json`.
 | `client/src/components/` | `client/src/components/CalendarDayCell.jsx`, ~~`client/src/components/CalendarWeekView.jsx`~~, `client/src/plugins/sas/ReservationSasDialog.jsx`, `client/src/components/SettingsCompanySection.jsx`, `client/src/components/PluginCard.jsx` | T | Markers; plugin steps and the portal step; portal code under `sas`; erasure and failed state |
 | `client/src/constants/` | `client/src/constants/plugins.js`, `client/src/constants/roles.js`, `client/src/constants/settingsMenu.js` | T | Routes, roles and menu entries of modules merged in |
 | `client/src/hooks/`, `client/src/utils/` | `client/src/hooks/useSettingsForm.js`, `client/src/utils/calendarVisuals.js` | T | `weather` group and `ZONE_COLORS` re-export removed |
-| `client/src/api.js` | | T | `getPluginSettings`, `savePluginSettings`, `uninstallPlugin(id, { purge })` |
+| `client/src/services/pluginsApi.js` | | T | `getPluginSettings`, `savePluginSettings`, `uninstallPlugin(id, { purge })` |
 
 **Component reuse declaration:** `Slot` and `useDayMarkers` are generic. `SasKeypadCode` is shared by
 the SAS and the gate plugin. The erasure confirmation stays inside `PluginCard`, its only user.

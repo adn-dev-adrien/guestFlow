@@ -7,23 +7,20 @@ import { vi } from 'vitest';
 import DialogProvider from '../../components/DialogProvider';
 import { mediaAtWidth } from './tabletWidthMedia';
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: { listUsers: vi.fn(), updateSelf: vi.fn(), getMyEmailStatus: vi.fn() },
-}));
+vi.mock('../../services/settingsApi', () => ({ __esModule: true, settingsApi: { listUsers: vi.fn(), updateSelf: vi.fn(), getMyEmailStatus: vi.fn() } }));
 vi.mock('../../hooks/useAuth', () => ({
   __esModule: true,
   useAuth: () => ({ user: { id: 1, email: 'adrien@example.com', roles: ['admin'] }, changePassword: vi.fn(), refresh: vi.fn() }),
 }));
 
-import api from '../../api';
+import { settingsApi } from '../../services/settingsApi';
 import UserManagementPage from '../UserManagementPage';
 
 let orig;
 beforeEach(() => {
   orig = window.matchMedia;
-  api.getMyEmailStatus.mockResolvedValue({ myEmail: null, defaultStillUsed: false });
-  api.listUsers.mockResolvedValue({ users: [{ id: 2, email: 'compta@example.com', roles: ['accountant'], firstName: 'Léa', lastName: 'Martin', lastLoginAt: null }] });
+  settingsApi.getMyEmailStatus.mockResolvedValue({ myEmail: null, defaultStillUsed: false });
+  settingsApi.listUsers.mockResolvedValue({ users: [{ id: 2, email: 'compta@example.com', roles: ['accountant'], firstName: 'Léa', lastName: 'Martin', lastLoginAt: null }] });
 });
 afterEach(() => { window.matchMedia = orig; });
 

@@ -267,7 +267,7 @@ quoi elle apparaît dans l'aperçu du journal et dans le CSV des ventes du **moi
 | `client/src/pages/` | `client/src/plugins/accounting-export/PlatformAccountsPage.jsx` | T | Nouvelle carte « Indemnités d'annulation » : compte éditable + rappel **lecture seule** du taux de TVA. |
 | `client/src/pages/` | ~~`client/src/pages/SettingsPage.jsx`~~ | T | Câble `vat.rateCancellationCompensation` (état + mapping d'erreurs). |
 | `client/src/components/` | `client/src/components/SettingsVatSection.jsx` | T | Troisième champ de la carte « Taux de TVA ». |
-| `client/src/api.js` | `client/src/api.js` | T | 6 méthodes CRUD + le corps optionnel de `approveIcalCancellation`. |
+| `client/src/services/dashboardApi.js` | `client/src/services/dashboardApi.js` | T | 6 méthodes CRUD + le corps optionnel de `approveIcalCancellation`. |
 | `client/src/hooks/` `client/src/utils/` `client/src/constants/` `styles/` | — | — | (aucun) |
 
 **Component reuse declaration (mandatory) :**

@@ -169,7 +169,7 @@ No new dependency. No route signature changes.
 | `client/src/pages/` | `client/src/pages/PropertyDetail.jsx` | T | `publicDepositEnabled` → `depositEnabled` in `NEW_DEFAULTS` and the load mapping; the « Acompte & Solde » card split into « Acompte » (switch first, fields revealed when ON) and « Paiement & Caution ». |
 | `client/src/components/` | — | — | (none) |
 | `client/src/hooks/` | — | — | (none) |
-| `services/` / `client/src/api.js` | — | — | (none — the property form is posted as a generic `FormData` built from `form`) |
+| `services/` / `client/src/services/paymentsApi.js` | — | — | (none — the property form is posted as a generic `FormData` built from `form`) |
 | `client/src/utils/` | — | — | (none) |
 | `client/src/constants/` | — | — | (none) |
 | `styles/` | — | — | (none) |

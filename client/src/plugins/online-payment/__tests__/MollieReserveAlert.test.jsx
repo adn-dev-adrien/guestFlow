@@ -7,8 +7,8 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Routes, Route } from 'react-router';
 import { vi } from 'vitest';
 
-vi.mock('../../../api', () => ({ __esModule: true, default: { getMollieReserveAttention: vi.fn() } }));
-import api from '../../../api';
+vi.mock('../../../services/paymentsApi', () => ({ __esModule: true, paymentsApi: { getMollieReserveAttention: vi.fn() } }));
+import { paymentsApi } from '../../../services/paymentsApi';
 import MollieReserveAlert from '../MollieReserveAlert';
 import pluginModule from '../index';
 
@@ -32,7 +32,7 @@ test('the plugin contributes the alert for the attention subject `mollie-reserve
 });
 
 test('one line per fiche, in the server\'s order, with the date it was expected; a click opens the fiche', async () => {
-  api.getMollieReserveAttention.mockResolvedValue({ count: 2, items: [OLDEST, NEWER] });
+  paymentsApi.getMollieReserveAttention.mockResolvedValue({ count: 2, items: [OLDEST, NEWER] });
   renderAlert();
   expect(await screen.findByText('Retenue Mollie non reçue')).toBeInTheDocument();
   const lines = screen.getAllByRole('link', { name: /^Ouvrir la fiche de / });
@@ -44,7 +44,7 @@ test('one line per fiche, in the server\'s order, with the date it was expected;
 });
 
 test('a failed read draws the card without its list, never an error', async () => {
-  api.getMollieReserveAttention.mockRejectedValue(new Error('boom'));
+  paymentsApi.getMollieReserveAttention.mockRejectedValue(new Error('boom'));
   renderAlert();
   expect(await screen.findByText('Retenue Mollie non reçue')).toBeInTheDocument();
   expect(screen.queryByRole('link', { name: /Lucia/ })).not.toBeInTheDocument();

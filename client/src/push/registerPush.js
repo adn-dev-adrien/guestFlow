@@ -5,7 +5,7 @@
  * server. All functions degrade gracefully when the browser doesn't support push (older Safari, http
  * non-localhost, etc.) — `pushSupported()` guards the UI.
  */
-import api from '../api';
+import { emailsApi } from '../services/emailsApi';
 
 const SW_URL = '/sw.js';
 
@@ -66,7 +66,7 @@ export async function enablePush() {
   if (permission !== 'granted') throw new Error("Permission de notification refusée.");
   const reg = await navigator.serviceWorker.register(SW_URL);
   await navigator.serviceWorker.ready;
-  const { publicKey, configured } = await api.getPushPublicKey();
+  const { publicKey, configured } = await emailsApi.getPushPublicKey();
   if (!configured || !publicKey) throw new Error("Notifications non configurées côté serveur.");
   const appServerKey = urlBase64ToUint8Array(publicKey);
 
@@ -74,14 +74,14 @@ export async function enablePush() {
   // Self-heal: a subscription bound to a previous VAPID key makes the push service 403 every send.
   // Drop the stale subscription (server-side too) and re-subscribe with the current key.
   if (sub && !appServerKeyMatches(sub.options && sub.options.applicationServerKey, appServerKey)) {
-    try { await api.unsubscribePush(sub.endpoint); } catch { /* best-effort server prune */ }
+    try { await emailsApi.unsubscribePush(sub.endpoint); } catch { /* best-effort server prune */ }
     try { await sub.unsubscribe(); } catch { /* ignore */ }
     sub = null;
   }
   if (!sub) {
     sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: appServerKey });
   }
-  await api.subscribePush(sub.toJSON());
+  await emailsApi.subscribePush(sub.toJSON());
   return true;
 }
 
@@ -92,7 +92,7 @@ export async function disablePush() {
     const reg = await navigator.serviceWorker.getRegistration();
     const sub = reg ? await reg.pushManager.getSubscription() : null;
     if (sub) {
-      try { await api.unsubscribePush(sub.endpoint); } catch { /* server prune is best-effort */ }
+      try { await emailsApi.unsubscribePush(sub.endpoint); } catch { /* server prune is best-effort */ }
       await sub.unsubscribe();
     }
   } catch { /* ignore */ }

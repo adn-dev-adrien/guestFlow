@@ -29,7 +29,7 @@ import {
 } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
 import CloseIcon from '@mui/icons-material/Close';
-import api from '../api';
+import { settingsApi } from '../services/settingsApi';
 import PasswordField from './PasswordField';
 import OneTimeCodeField from './OneTimeCodeField';
 import BackupCodesPanel from './BackupCodesPanel';
@@ -138,14 +138,14 @@ export default function TwoFactorSetupDialog({
 
   const leave = () => {
     if (step === 3) return;
-    if (enrolment && !ended && step === 2) api.cancelTwoFactor().catch(() => {});
+    if (enrolment && !ended && step === 2) settingsApi.cancelTwoFactor().catch(() => {});
     onClose();
   };
 
   const submitPassword = () => guard(async () => {
     setPasswordError('');
     try {
-      setEnrolment(await api.startTwoFactor('totp', password));
+      setEnrolment(await settingsApi.startTwoFactor('totp', password));
       setPassword('');
       setStep(2);
     } catch (err) {
@@ -161,7 +161,7 @@ export default function TwoFactorSetupDialog({
   const confirm = (value) => guard(async () => {
     setCodeError('');
     try {
-      const out = replacing ? await api.confirmTwoFactor(value, { forgetTrustedDevices: forgetDevices }) : await api.confirmTwoFactor(value);
+      const out = replacing ? await settingsApi.confirmTwoFactor(value, { forgetTrustedDevices: forgetDevices }) : await settingsApi.confirmTwoFactor(value);
       setResult(out);
       setSaved(false);
       setStep(3);
@@ -174,7 +174,7 @@ export default function TwoFactorSetupDialog({
   const switchMethod = (method) => guard(async () => {
     setResendError(''); setCode(''); setCodeError(''); setLinkError('');
     try {
-      setEnrolment(await api.startTwoFactor(method, undefined, undefined, enrolment.enrolmentToken));
+      setEnrolment(await settingsApi.startTwoFactor(method, undefined, undefined, enrolment.enrolmentToken));
     } catch (err) {
       // The window is over (the switch then asks the password again): the enrolment has ended.
       if (err && ['BAD_PASSWORD', 'ENROLMENT_EXPIRED'].includes(err.error)) setEnded(ENROLMENT_ENDED.ENROLMENT_EXPIRED);
@@ -185,7 +185,7 @@ export default function TwoFactorSetupDialog({
   const resend = async () => {
     setResendError('');
     try {
-      const out = await api.sendTwoFactorActionCode();
+      const out = await settingsApi.sendTwoFactorActionCode();
       setWait(out.resendInSeconds || 60);
       setCode(''); setCodeError('');
     } catch (err) {

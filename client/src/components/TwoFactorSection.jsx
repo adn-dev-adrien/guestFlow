@@ -17,7 +17,7 @@
  */
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Box, Button, Card, CardContent, Collapse, Link, Stack, Typography, useMediaQuery } from '@mui/material';
-import api from '../api';
+import { settingsApi } from '../services/settingsApi';
 import StatusBadge from './StatusBadge';
 import BackupCodesDialog from './BackupCodesDialog';
 import TwoFactorSetupDialog from './TwoFactorSetupDialog';
@@ -42,7 +42,7 @@ export default function TwoFactorSection({ account, startOpen = false, onStartHa
   const load = useCallback(async () => {
     setLoadError('');
     try {
-      setStatus(await api.getTwoFactorStatus());
+      setStatus(await settingsApi.getTwoFactorStatus());
     } catch (err) {
       setLoadError(errorText(err, 'Lecture impossible.'));
     }
@@ -66,16 +66,16 @@ export default function TwoFactorSection({ account, startOpen = false, onStartHa
 
   const submitReauth = async ({ password, code }) => {
     if (reauth === 'disable') {
-      setStatus(await api.disableTwoFactor(password, code));
+      setStatus(await settingsApi.disableTwoFactor(password, code));
       setReauth(null);
       if (notify) notify(`${TWO_FACTOR_NAME} désactivée.`);
     } else if (reauth === 'codes') {
-      const out = await api.regenerateBackupCodes(password, code);
+      const out = await settingsApi.regenerateBackupCodes(password, code);
       setStatus(out.status);
       setReauth(null);
       setCodes(out.backupCodes);
     } else {
-      const enrolment = await api.startTwoFactor('totp', password, code);
+      const enrolment = await settingsApi.startTwoFactor('totp', password, code);
       setReauth(null);
       setSetup({ enrolment });
     }
@@ -167,7 +167,7 @@ export default function TwoFactorSection({ account, startOpen = false, onStartHa
         submitLabel={reauthTexts ? reauthTexts.submitLabel : ''}
         submitColor={reauthTexts ? reauthTexts.submitColor : undefined}
         needsCode={Boolean(status && status.reauthNeedsCode)}
-        onSendCode={status && status.method === 'email' ? api.sendTwoFactorActionCode : undefined}
+        onSendCode={status && status.method === 'email' ? settingsApi.sendTwoFactorActionCode : undefined}
         onSubmit={submitReauth}
       />
       <BackupCodesDialog open={Boolean(codes)} codes={codes || []} account={account} onClose={() => { setCodes(null); setRefocus((n) => n + 1); }} />

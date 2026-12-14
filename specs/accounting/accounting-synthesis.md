@@ -316,7 +316,7 @@ add up — before the CSV goes to the accountant.
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `client/src/api.js` | `client/src/api.js` | T | `getAccountingSynthesis(params)` — sends only the keys given |
+| `client/src/services/financeApi.js` | `client/src/services/financeApi.js` | T | `getAccountingSynthesis(params)` — sends only the keys given |
 | `client/src/plugins/sdk/` | `client/src/plugins/sdk/index.js` | T | Re-exports the two report charts lazily from `client/src/components/LazyReportCharts.jsx` (rule 45) |
 | `client/src/plugins/sdk/` | `client/src/plugins/sdk/index.js` | T | Exposes the report grammar to plugins (SDK 2.23.0): `SelectableTile`, `NoComparisonNotice`, `Panel`, `TrendChart`, `AlignedDailyCumulativeCharts`, `ShareTable`, `useServerToday`, `customWindowError`, `formatCurrencyRounded` |
 | `client/src/plugins/accounting-export/` | `client/src/plugins/accounting-export/AccountingPage.jsx` | T | The three tabs in the `PageActionBar` (rule 23), the URL, the synthesis load and its refusal (rule 24); « Écritures » renders the journal view unchanged |

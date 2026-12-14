@@ -6,7 +6,7 @@ import { MemoryRouter } from 'react-router';
 import PlanningResourceCard from '../PlanningResourceCard';
 import { prepareText } from '../equipmentWords';
 
-vi.mock('../../../api', () => ({ default: { setPlanningResourceCardDone: vi.fn() } }));
+vi.mock('../../../services/calendarApi', () => ({ calendarApi: { setPlanningResourceCardDone: vi.fn() } }));
 vi.mock('../../../components/DialogProvider', () => ({ useToast: () => ({ showError: vi.fn() }) }));
 
 const SESSION = {

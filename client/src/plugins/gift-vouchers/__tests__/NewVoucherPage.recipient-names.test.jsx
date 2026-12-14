@@ -15,9 +15,9 @@ vi.mock('../giftVouchersApi', () => ({
     getOffer: vi.fn(), listVisuals: vi.fn(), catalogue: vi.fn(), offerPrice: vi.fn(), previewPrice: vi.fn(), create: vi.fn(), visualImageUrl: vi.fn(() => '/img'), list: vi.fn(), get: vi.fn(),
   },
 }));
-vi.mock('../../../api', async (importOriginal) => {
+vi.mock('../../../services/dashboardApi', async (importOriginal) => {
   const mod = await importOriginal();
-  return { ...mod, default: { ...mod.default, getToday: vi.fn().mockResolvedValue({ today: '2026-11-15' }) } }; // date-literal-ok: a payload the mocked server answers; the screen only shows it
+  return { ...mod, dashboardApi: { ...mod.dashboardApi, getToday: vi.fn().mockResolvedValue({ today: '2026-11-15' }) } }; // date-literal-ok: a payload the mocked server answers; the screen only shows it
 });
 
 const refusal = (message, code) => Object.assign(new Error(message), { code });

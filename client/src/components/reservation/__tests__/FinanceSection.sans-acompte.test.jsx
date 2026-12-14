@@ -5,7 +5,7 @@ import { screen, fireEvent } from '@testing-library/react';
 import { vi } from 'vitest';
 import { renderFinance, dueRow, naRow, ledgerOf } from './ledgerFixtures';
 
-vi.mock('../../../api', () => ({ __esModule: true, default: { markPayment: vi.fn() } }));
+vi.mock('../../../services/reservationsApi', () => ({ __esModule: true, reservationsApi: { markPayment: vi.fn() } }));
 
 const sansAcompte = () => screen.getByRole('switch', { name: 'Sans acompte' });
 

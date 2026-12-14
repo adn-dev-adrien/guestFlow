@@ -13,15 +13,8 @@ vi.mock('../../hooks/usePlugins', () => ({ usePlugin: () => false }));
 const showError = vi.fn();
 vi.mock('../../components/DialogProvider', () => ({ useToast: () => ({ showError, showSuccess: vi.fn() }) }));
 vi.mock('../../components/sas/ReservationSasDialog', () => ({ default: () => null }));
-vi.mock('../../api', () => ({
-  default: {
-    getPlanningDays: vi.fn(async (range) => (await import('./planningDaysFixtures')).daysPayload(range)),
-    // The server's date, in the week the clocks go back: the windows must still be 14 days long,
-    // whatever the time zone the suite runs in (specs/design-system/ds-sweep-planning.md rule 28).
-    // date-literal-ok: the server's own « today », mocked with the payload — the page compares nothing with the real calendar
-    getToday: vi.fn(() => Promise.resolve({ today: '2026-10-25' })),
-  },
-}));
+vi.mock('../../services/calendarApi', () => ({ calendarApi: { getPlanningDays: vi.fn(async (range) => (await import('./planningDaysFixtures')).daysPayload(range)) } }));
+vi.mock('../../services/dashboardApi', () => ({ dashboardApi: { getToday: vi.fn(() => Promise.resolve({ today: '2026-10-25' })) } }));
 
 import PlanningPage from '../PlanningPage';
 import { addIsoDays } from '../../utils/isoDay';

@@ -17,7 +17,7 @@ import UnsavedChangesDialog from '../components/UnsavedChangesDialog';
 import { useToast } from '../components/DialogProvider';
 import useCrudResource from '../hooks/useCrudResource';
 import useDirtyFormGuard from '../hooks/useDirtyFormGuard';
-import api from '../api';
+import { catalogueApi } from '../services/catalogueApi';
 import { withFrom } from '../utils/navigation';
 
 export default function PropertiesPage() {
@@ -27,10 +27,10 @@ export default function PropertiesPage() {
     error: listError,
     reload,
   } = useCrudResource({
-    listFn: () => api.getProperties(),
-    createFn: (payload) => api.createProperty(payload),
-    updateFn: (id, payload) => api.updateProperty(id, payload),
-    deleteFn: (id) => api.deleteProperty(id),
+    listFn: () => catalogueApi.getProperties(),
+    createFn: (payload) => catalogueApi.createProperty(payload),
+    updateFn: (id, payload) => catalogueApi.updateProperty(id, payload),
+    deleteFn: (id) => catalogueApi.deleteProperty(id),
   });
   const { showError, showSuccess } = useToast();
   const [deleteTarget, setDeleteTarget] = useState(null);
@@ -52,7 +52,7 @@ export default function PropertiesPage() {
     setSaving(true);
     setOrderError('');
     try {
-      await api.savePropertyOrder(draft.map((p) => p.id));
+      await catalogueApi.savePropertyOrder(draft.map((p) => p.id));
     } catch (e) {
       setOrderError(e.message || "Impossible d'enregistrer l'ordre des logements.");
       setSaving(false);
@@ -77,7 +77,7 @@ export default function PropertiesPage() {
   const handleDeleteProperty = async () => {
     if (!deleteTarget) return;
     try {
-      await api.deleteProperty(deleteTarget.id);
+      await catalogueApi.deleteProperty(deleteTarget.id);
       setDeleteTarget(null);
       reload();
     } catch (e) {

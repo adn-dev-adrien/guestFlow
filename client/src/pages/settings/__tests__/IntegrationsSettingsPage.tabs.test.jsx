@@ -13,9 +13,11 @@ const toast = { showSuccess: vi.fn(), showError: vi.fn() };
 let SECTIONS = [];
 vi.mock('../../../plugins/sdk/useSlot', () => ({ __esModule: true, useSlot: () => SECTIONS }));
 vi.mock('../../../components/DialogProvider', () => ({ __esModule: true, useToast: () => toast }));
-vi.mock('../../../api', () => ({ __esModule: true, default: { getSettings: vi.fn(), getPlugins: vi.fn() } }));
+vi.mock('../../../services/pluginsApi', () => ({ __esModule: true, pluginsApi: { getPlugins: vi.fn() } }));
+vi.mock('../../../services/settingsApi', () => ({ __esModule: true, settingsApi: { getSettings: vi.fn() } }));
 
-import api from '../../../api';
+import { pluginsApi } from '../../../services/pluginsApi';
+import { settingsApi } from '../../../services/settingsApi';
 import IntegrationsSettingsPage from '../IntegrationsSettingsPage';
 
 const mounts = {};
@@ -66,8 +68,8 @@ beforeEach(() => {
   Object.keys(saves).forEach((k) => { delete saves[k]; });
   toast.showSuccess.mockClear();
   toast.showError.mockClear();
-  api.getSettings.mockResolvedValue({});
-  api.getPlugins.mockResolvedValue([
+  settingsApi.getSettings.mockResolvedValue({});
+  pluginsApi.getPlugins.mockResolvedValue([
     { id: 'website-booking', name: 'Réservation depuis le site', setup: { needed: false } },
     { id: 'google-calendar', name: 'Google Agenda', setup: { needed: true } },
     { id: 'neat', name: 'Assurance annulation Neat', setup: { needed: false } },

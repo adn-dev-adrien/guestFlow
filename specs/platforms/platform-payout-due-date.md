@@ -321,7 +321,7 @@ that deadline passes with the money still not in.
 | `client/src/utils/` | — | — | (none) |
 | `client/src/constants/` | `client/src/constants/paymentDeadlines.js` | T | Label, badge colour and headline for `platform_payout_overdue` |
 | `styles/` | — | — | (none) |
-| `client/src/api.js` | `client/src/api.js` | T | `setPlatformPayoutDueDays(platformKey, days)` |
+| `client/src/services/calendarApi.js` | `client/src/services/calendarApi.js` | T | `setPlatformPayoutDueDays(platformKey, days)` |
 
 **Component reuse declaration:**
 

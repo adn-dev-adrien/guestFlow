@@ -9,14 +9,19 @@ import DialogProvider from '../../../components/DialogProvider';
 import ReconciliationPage from '../ReconciliationPage';
 import { gap, COUNTS, BULK } from './reconciliationFixtures';
 
-vi.mock('../../../api', () => ({
-  __esModule: true,
-  default: {
-    getReconciliation: vi.fn(), readReconciliation: vi.fn(), confirmReconciliation: vi.fn(), confirmAllReconciliation: vi.fn(),
-    discardReconciliation: vi.fn(), undoReconciliation: vi.fn(), setReconciliationOutside: vi.fn(), getReconciliationCandidates: vi.fn(),
+vi.mock('../../../services/paymentsApi', () => ({
+  __esModule: true, paymentsApi: {
+    getReconciliation: vi.fn(),
+    readReconciliation: vi.fn(),
+    confirmReconciliation: vi.fn(),
+    confirmAllReconciliation: vi.fn(),
+    discardReconciliation: vi.fn(),
+    undoReconciliation: vi.fn(),
+    setReconciliationOutside: vi.fn(),
+    getReconciliationCandidates: vi.fn(),
   },
 }));
-import api from '../../../api';
+import { paymentsApi } from '../../../services/paymentsApi';
 
 const payload = (view, items) => ({
   lastReadAt: '2026-10-23T08:00:00.000Z', lastError: null, startDate: '2026-10-01', counts: COUNTS, view, filter: null, items, credits: [], bulk: BULK,
@@ -25,14 +30,14 @@ const payload = (view, items) => ({
 test('the late answer of « Actualiser » for the tab left is dropped', async () => {
   window.innerWidth = 1280;
   const marker = gap({ key: '1|balance', reservation: { id: 1, clientName: 'Zoe Todo', propertyName: 'Gîte', platform: 'direct' } });
-  api.getReconciliation.mockImplementation((view) => Promise.resolve(payload(view, view === 'todo' ? [marker] : [])));
+  paymentsApi.getReconciliation.mockImplementation((view) => Promise.resolve(payload(view, view === 'todo' ? [marker] : [])));
   let finishRead;
-  api.readReconciliation.mockImplementation(() => new Promise((resolve) => { finishRead = resolve; }));
+  paymentsApi.readReconciliation.mockImplementation(() => new Promise((resolve) => { finishRead = resolve; }));
   render(<MemoryRouter><DialogProvider><ReconciliationPage /></DialogProvider></MemoryRouter>);
   await screen.findByText(/Zoe Todo/);
   fireEvent.click(screen.getByRole('button', { name: /Actualiser/ }));
   fireEvent.click(screen.getByRole('tab', { name: /Attendus/ }));
-  await waitFor(() => expect(api.getReconciliation).toHaveBeenLastCalledWith('waiting', null));
+  await waitFor(() => expect(paymentsApi.getReconciliation).toHaveBeenLastCalledWith('waiting', null));
   await waitFor(() => expect(screen.queryByText(/Zoe Todo/)).toBeNull());
   await act(async () => { finishRead(payload('todo', [marker])); });
   expect(screen.queryByText(/Zoe Todo/)).toBeNull();

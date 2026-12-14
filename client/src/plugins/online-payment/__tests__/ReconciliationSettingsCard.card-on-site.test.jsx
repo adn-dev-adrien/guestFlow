@@ -7,22 +7,23 @@ import { vi } from 'vitest';
 import DialogProvider from '../../../components/DialogProvider';
 import ReconciliationSettingsCard from '../ReconciliationSettingsCard';
 
-vi.mock('../../../api', () => ({
-  __esModule: true,
-  default: { getToday: vi.fn(), getPluginSettings: vi.fn(), savePluginSettings: vi.fn(), getReconciliationBankAccounts: vi.fn() },
-}));
-import api from '../../../api';
+vi.mock('../../../services/dashboardApi', () => ({ __esModule: true, dashboardApi: { getToday: vi.fn() } }));
+vi.mock('../../../services/paymentsApi', () => ({ __esModule: true, paymentsApi: { getReconciliationBankAccounts: vi.fn() } }));
+vi.mock('../../../services/pluginsApi', () => ({ __esModule: true, pluginsApi: { getPluginSettings: vi.fn(), savePluginSettings: vi.fn() } }));
+import { dashboardApi } from '../../../services/dashboardApi';
+import { paymentsApi } from '../../../services/paymentsApi';
+import { pluginsApi } from '../../../services/pluginsApi';
 
 const renderCard = () => render(<DialogProvider><ReconciliationSettingsCard connected /></DialogProvider>);
 
 beforeEach(() => {
   vi.clearAllMocks();
   // date-literal-ok: fixture data drawn as given; nothing compares it with today
-  api.getToday.mockResolvedValue({ today: '2026-11-16' });
-  api.getReconciliationBankAccounts.mockResolvedValue([]);
+  dashboardApi.getToday.mockResolvedValue({ today: '2026-11-16' });
+  paymentsApi.getReconciliationBankAccounts.mockResolvedValue([]);
   // date-literal-ok: fixture data drawn as given; nothing compares it with today
-  api.getPluginSettings.mockResolvedValue({ reconciliationStartDate: '2026-10-01', mollieReservePercent: '20', mollieReserveHoldDays: '90', mollieCardOnSiteSince: '2026-11-01' });
-  api.savePluginSettings.mockResolvedValue({});
+  pluginsApi.getPluginSettings.mockResolvedValue({ reconciliationStartDate: '2026-10-01', mollieReservePercent: '20', mollieReserveHoldDays: '90', mollieCardOnSiteSince: '2026-11-01' });
+  pluginsApi.savePluginSettings.mockResolvedValue({});
 });
 
 test('the date loads from the server and is saved with the card; empty means off', async () => {
@@ -33,13 +34,13 @@ test('the date loads from the server and is saved with the card; empty means off
   expect(screen.getByText('Vide : désactivé.')).toBeInTheDocument();
   await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
   // date-literal-ok: fixture data drawn as given; nothing compares it with today
-  await waitFor(() => expect(api.savePluginSettings).toHaveBeenCalledWith('online-payment', expect.objectContaining({ mollieCardOnSiteSince: '2026-11-01' })));
+  await waitFor(() => expect(pluginsApi.savePluginSettings).toHaveBeenCalledWith('online-payment', expect.objectContaining({ mollieCardOnSiteSince: '2026-11-01' })));
 });
 
 test('the server\'s refusal is shown on the field, with the typed value kept, and clears when it is edited', async () => {
   // date-literal-ok: fixture data drawn as given; nothing compares it with today
-  api.getPluginSettings.mockResolvedValue({ reconciliationStartDate: '2026-10-01', mollieCardOnSiteSince: '' });
-  api.savePluginSettings.mockRejectedValue(Object.assign(new Error('INVALID_SETTING'), { errors: { mollieCardOnSiteSince: 'La date doit être un jour valide qui n\'est pas dans le futur' } }));
+  pluginsApi.getPluginSettings.mockResolvedValue({ reconciliationStartDate: '2026-10-01', mollieCardOnSiteSince: '' });
+  pluginsApi.savePluginSettings.mockRejectedValue(Object.assign(new Error('INVALID_SETTING'), { errors: { mollieCardOnSiteSince: 'La date doit être un jour valide qui n\'est pas dans le futur' } }));
   renderCard();
   const field = await screen.findByLabelText('CB sur place via Mollie depuis');
   expect(field).toHaveValue('');

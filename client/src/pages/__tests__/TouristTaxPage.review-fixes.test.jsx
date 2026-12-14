@@ -4,12 +4,9 @@ import { vi } from 'vitest';
 import { screen, fireEvent, within } from '@testing-library/react';
 import { reportOf, renderTaxPage, setPhone } from './touristTaxReportFixtures';
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: { getTouristTaxReport: vi.fn(), setTouristTaxDeclared: vi.fn() },
-}));
+vi.mock('../../services/financeApi', () => ({ __esModule: true, financeApi: { getTouristTaxReport: vi.fn(), setTouristTaxDeclared: vi.fn() } }));
 
-import api from '../../api';
+import { financeApi } from '../../services/financeApi';
 
 // date-literal-ok: display-only fixture dates, the page compares none of them with today
 const ROW = { reservationId: 7, reservationName: 'Jean Dupont', startDate: '2026-06-20', endDate: '2026-06-22', adults: 2, children: 0, nightsCount: 2, taxAmount: 4.8 };
@@ -17,7 +14,7 @@ afterEach(() => setPhone(null));
 
 test('rule 30: the « Déclarée le » tooltip reads the server day of the tick', async () => {
   setPhone(false);
-  api.getTouristTaxReport.mockResolvedValue(reportOf([
+  financeApi.getTouristTaxReport.mockResolvedValue(reportOf([
     // date-literal-ok: a stamp and its server day, display only
     { ...ROW, touristTaxDeclaredAt: '2026-07-31 22:30:00', touristTaxDeclaredOn: '2026-08-01' },
   ]));
@@ -30,7 +27,7 @@ test('rule 30: the « Déclarée le » tooltip reads the server day of the tick'
 test('rule 22 (V1-4): on a card, the tag wraps under the name rather than being cut; only wider than the card is it cut', async () => {
   setPhone(true);
   const label = 'Centrale de réservation départementale des Hautes-Pyrénées';
-  api.getTouristTaxReport.mockResolvedValue(reportOf([{ ...ROW, key: '9-platform', remittedBy: 'platform', platformLabel: label, declarable: false }]));
+  financeApi.getTouristTaxReport.mockResolvedValue(reportOf([{ ...ROW, key: '9-platform', remittedBy: 'platform', platformLabel: label, declarable: false }]));
   renderTaxPage();
   const tag = await screen.findByText(`reversée par ${label}`);
   // The list of rows (phone): the tag sits under the name and wraps whole, never cut.
@@ -41,7 +38,7 @@ test('rule 22 (V1-4): on a card, the tag wraps under the name rather than being 
 
 test('rule 34: the register marks the nights outside the window and says why, once', async () => {
   setPhone(false);
-  api.getTouristTaxReport.mockResolvedValue(reportOf([ROW], {
+  financeApi.getTouristTaxReport.mockResolvedValue(reportOf([ROW], {
     nights: [
       // date-literal-ok: display-only fixture dates
       { date: '2026-05-31', staysCount: 1, persons: 2, taxedPersons: 2, exemptPersons: 0, taxAmount: 2.4, outsideWindow: true },
@@ -61,7 +58,7 @@ test('rule 34: the register marks the nights outside the window and says why, on
 
 test('rule 34: no night outside the window, no note', async () => {
   setPhone(false);
-  api.getTouristTaxReport.mockResolvedValue(reportOf([ROW], { columns: { percentageBase: false, nightsOutsideWindow: false } }));
+  financeApi.getTouristTaxReport.mockResolvedValue(reportOf([ROW], { columns: { percentageBase: false, nightsOutsideWindow: false } }));
   renderTaxPage();
   await screen.findByText('Jean Dupont');
   fireEvent.click(screen.getAllByRole('button', { name: 'Par nuit' })[0]);
@@ -72,7 +69,7 @@ test('rule 34: no night outside the window, no note', async () => {
 test('rule 49 (V2-7): in the table, a platform\'s tag is not capped and wraps rather than being cut', async () => {
   setPhone(false);
   const label = 'Gîtes de France';
-  api.getTouristTaxReport.mockResolvedValue(reportOf([{ ...ROW, key: '9-platform', remittedBy: 'platform', platformLabel: label, declarable: false }]));
+  financeApi.getTouristTaxReport.mockResolvedValue(reportOf([{ ...ROW, key: '9-platform', remittedBy: 'platform', platformLabel: label, declarable: false }]));
   renderTaxPage();
   const tag = await screen.findByText(`reversée par ${label}`);
   expect(tag.closest('tr')).not.toBeNull();

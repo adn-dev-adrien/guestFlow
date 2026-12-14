@@ -149,7 +149,7 @@ Row shape returned to the client:
 | `client/src/pages/` | `client/src/pages/ReservationPage.jsx` | T | Drops the inline history markup + `formatHistoryValue`; renders `<ReservationHistoryPanel>` with the loaded entries. |
 | `client/src/components/reservation/` | `client/src/components/HistoryPanel.jsx` | C | The whole « Historique des modifications » card: toggle button, loading/empty states, entry cards, group headings, `+`/`−`/`→` rows, « Recalculs » block. |
 | `client/src/hooks/` | — | — | (none) |
-| `client/src/api.js` | — | — | Unchanged endpoint. |
+| `client/src/services/reservationsApi.js` | — | — | Unchanged endpoint. |
 
 **Component reuse declaration:**
 

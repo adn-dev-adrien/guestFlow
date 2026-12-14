@@ -5,9 +5,15 @@ import { vi } from 'vitest';
 import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 
-vi.mock('../../../api', () => ({
-  __esModule: true,
-  default: { getTermsActivities: vi.fn(), getTerms: vi.fn(), saveTermsDraft: vi.fn(), previewTerms: vi.fn(), publishTerms: vi.fn(), getTermsVersion: vi.fn() },
+vi.mock('../../../services/settingsApi', () => ({
+  __esModule: true, settingsApi: {
+    getTermsActivities: vi.fn(),
+    getTerms: vi.fn(),
+    saveTermsDraft: vi.fn(),
+    previewTerms: vi.fn(),
+    publishTerms: vi.fn(),
+    getTermsVersion: vi.fn(),
+  },
 }));
 vi.mock('../../../hooks/useAuth', () => ({ __esModule: true, useAuth: () => ({ user: { roles: ['admin'], enabledPlugins: [] } }) }));
 vi.mock('../../../components/DialogProvider', () => {
@@ -15,8 +21,10 @@ vi.mock('../../../components/DialogProvider', () => {
   return { __esModule: true, useToast: () => stableToast };
 });
 
-import api from '../../../api';
+import { settingsApi } from '../../../services/settingsApi';
 import TermsSettingsPage from '../TermsSettingsPage';
+
+const api = { ...settingsApi };
 
 const overview = (draft = { fr: '## Conditions', en: '## Terms', updatedAt: 'x' }) => ({
   draft,

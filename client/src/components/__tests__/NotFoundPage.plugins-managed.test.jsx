@@ -6,11 +6,11 @@ import { vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router';
 
-vi.mock('../../api', () => ({ __esModule: true, default: { getPluginPage: vi.fn() } }));
+vi.mock('../../services/pluginsApi', () => ({ __esModule: true, pluginsApi: { getPluginPage: vi.fn() } }));
 let user = { id: 1, roles: ['admin'], pluginsManageable: false };
 vi.mock('../../hooks/useAuth', () => ({ useAuth: () => ({ user }) }));
 
-import api from '../../api';
+import { pluginsApi } from '../../services/pluginsApi';
 import NotFoundPage from '../NotFoundPage';
 
 const renderAt = (path) => render(
@@ -21,7 +21,7 @@ const renderAt = (path) => render(
 
 beforeEach(() => {
   vi.clearAllMocks();
-  api.getPluginPage.mockResolvedValue({ plugins: [{ id: 'accounting-export', name: 'Export comptable', state: 'available' }], message: 'Cette page dépend du plugin « Export comptable », qui n’est pas activé.' });
+  pluginsApi.getPluginPage.mockResolvedValue({ plugins: [{ id: 'accounting-export', name: 'Export comptable', state: 'available' }], message: 'Cette page dépend du plugin « Export comptable », qui n’est pas activé.' });
 });
 
 test('rule 7: an administrator of a managed space reads « Page introuvable » on a plugin address, and is not asked', async () => {
@@ -30,11 +30,11 @@ test('rule 7: an administrator of a managed space reads « Page introuvable » o
   expect(screen.getByRole('button', { name: 'Retour au tableau de bord' })).toBeInTheDocument();
   expect(screen.queryByText('Plugin inactif')).toBeNull();
   expect(screen.queryByRole('button', { name: 'Ouvrir Plugins' })).toBeNull();
-  expect(api.getPluginPage).not.toHaveBeenCalled();
+  expect(pluginsApi.getPluginPage).not.toHaveBeenCalled();
 });
 
 test('rule 7: the Plugins address itself reads « Page introuvable » too', async () => {
   renderAt('/parametres/plugins');
   expect(await screen.findByText('Page introuvable')).toBeInTheDocument();
-  expect(api.getPluginPage).not.toHaveBeenCalled();
+  expect(pluginsApi.getPluginPage).not.toHaveBeenCalled();
 });

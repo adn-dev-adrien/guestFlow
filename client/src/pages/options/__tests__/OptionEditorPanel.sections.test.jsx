@@ -3,21 +3,19 @@
 import React from 'react';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import api from '../../../api';
+import { catalogueApi } from '../../../services/catalogueApi';
 import { renderEditor, storedOption } from './optionEditorFixtures';
 
-vi.mock('../../../api', () => ({
-  default: { getOption: vi.fn(), createOption: vi.fn(), updateOption: vi.fn(), getOptionPropertyDefaults: vi.fn() },
-}));
+vi.mock('../../../services/catalogueApi', () => ({ catalogueApi: { getOption: vi.fn(), createOption: vi.fn(), updateOption: vi.fn(), getOptionPropertyDefaults: vi.fn() } }));
 vi.mock('../../../hooks/usePlugins', () => ({ usePlugin: () => true }));
 // The core's own sections: what live plugins add through `options.fields` is OptionEditorPanel.plugin-fields.
 vi.mock('../../../plugins/sdk/useSlot', () => ({ useSlot: () => [] }));
 
 beforeEach(() => {
   vi.clearAllMocks();
-  api.getOption.mockResolvedValue(storedOption());
-  api.createOption.mockResolvedValue({ id: 99 });
-  api.updateOption.mockResolvedValue({ ok: true });
+  catalogueApi.getOption.mockResolvedValue(storedOption());
+  catalogueApi.createOption.mockResolvedValue({ id: 99 });
+  catalogueApi.updateOption.mockResolvedValue({ ok: true });
 });
 
 const chips = () => within(screen.getByRole('navigation', { name: 'Sections' })).getAllByRole('button').map((b) => b.textContent);
@@ -25,14 +23,14 @@ const chips = () => within(screen.getByRole('navigation', { name: 'Sections' }))
 test('rule 13: an existing option opens under its name with the sections in order', async () => {
   renderEditor();
   expect(await screen.findByRole('heading', { name: 'Ménage' })).toBeInTheDocument();
-  expect(api.getOption).toHaveBeenCalledWith(7);
+  expect(catalogueApi.getOption).toHaveBeenCalledWith(7);
   expect(chips()).toEqual(['Général', 'Logements et prix', 'Planning', 'Visibilité', 'Vente hors séjour']);
   const headings = screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent);
   expect(headings).toEqual(['Général', 'Logements et prix', 'Planning', 'Visibilité', 'Vente hors séjour']);
 });
 
 test('rule 13: a system (auto) option has no Planning section', async () => {
-  api.getOption.mockResolvedValue(storedOption({ title: 'Départ tardif', autoOptionType: 'late_check_out' }));
+  catalogueApi.getOption.mockResolvedValue(storedOption({ title: 'Départ tardif', autoOptionType: 'late_check_out' }));
   renderEditor();
   await screen.findByRole('heading', { name: 'Départ tardif' });
   expect(chips()).toEqual(['Général', 'Logements et prix', 'Visibilité', 'Vente hors séjour']);
@@ -41,7 +39,7 @@ test('rule 13: a system (auto) option has no Planning section', async () => {
 test('rule 12: a new option opens empty, with every property proposed and the active category filled in', async () => {
   renderEditor({ optionId: null, props: { initialCategory: 'Boissons' } });
   expect(await screen.findByRole('heading', { name: 'Nouvelle option' })).toBeInTheDocument();
-  expect(api.getOption).not.toHaveBeenCalled();
+  expect(catalogueApi.getOption).not.toHaveBeenCalled();
   expect(screen.getByLabelText('Catégorie')).toHaveValue('Boissons');
   expect(screen.getByRole('checkbox', { name: /Toujours visible/ })).toBeInTheDocument();
   expect(screen.getByRole('switch', { name: 'Proposée · Granja' })).toBeChecked();
@@ -65,7 +63,7 @@ test('rule 17: saving an existing option sends the payload and hands the id to t
   await user.clear(screen.getByLabelText(/^Nom/));
   await user.type(screen.getByLabelText(/^Nom/), 'Ménage final');
   await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
-  expect(api.updateOption).toHaveBeenCalledWith(7, expect.objectContaining({ title: 'Ménage final', price: 30, propertyIds: [1, 2] }));
+  expect(catalogueApi.updateOption).toHaveBeenCalledWith(7, expect.objectContaining({ title: 'Ménage final', price: 30, propertyIds: [1, 2] }));
   expect(onSaved).toHaveBeenCalledWith({ id: 7, isNew: false });
 });
 
@@ -74,7 +72,7 @@ test('rule 17: saving a new option creates it and says it is new', async () => {
   const { onSaved } = renderEditor({ optionId: null });
   await user.type(await screen.findByLabelText(/^Nom/), 'Vélo');
   await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
-  expect(api.createOption).toHaveBeenCalledWith(expect.objectContaining({ title: 'Vélo', priceType: 'per_stay', propertyIds: [1, 2] }));
+  expect(catalogueApi.createOption).toHaveBeenCalledWith(expect.objectContaining({ title: 'Vélo', priceType: 'per_stay', propertyIds: [1, 2] }));
   expect(onSaved).toHaveBeenCalledWith({ id: 99, isNew: true });
 });
 
@@ -99,21 +97,21 @@ test('rule 17: closing with unsaved changes asks first; discarding closes withou
   expect(onClose).not.toHaveBeenCalled();
   await user.click(screen.getByRole('button', { name: 'Quitter sans enregistrer' }));
   expect(onClose).toHaveBeenCalledTimes(1);
-  expect(api.updateOption).not.toHaveBeenCalled();
+  expect(catalogueApi.updateOption).not.toHaveBeenCalled();
 });
 
 test('a failed load shows the error with « Réessayer », which loads again', async () => {
   const user = userEvent.setup();
-  api.getOption.mockRejectedValueOnce(new Error('down'));
+  catalogueApi.getOption.mockRejectedValueOnce(new Error('down'));
   renderEditor();
   await user.click(await screen.findByRole('button', { name: 'Réessayer' }));
   expect(await screen.findByRole('heading', { name: 'Ménage' })).toBeInTheDocument();
-  expect(api.getOption).toHaveBeenCalledTimes(2);
+  expect(catalogueApi.getOption).toHaveBeenCalledTimes(2);
 });
 
 test('a long name wraps in the header instead of being cut', async () => {
   const name = 'Une option au nom démesurément long '.repeat(4).trim();
-  api.getOption.mockResolvedValue(storedOption({ title: name }));
+  catalogueApi.getOption.mockResolvedValue(storedOption({ title: name }));
   renderEditor();
   expect(await screen.findByRole('heading', { name })).toBeInTheDocument();
 });

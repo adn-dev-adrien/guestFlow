@@ -190,7 +190,7 @@ the Complément — without the operator having to think about it.
 | `client/src/components/reservation/` | `client/src/components/reservation/ExtrasSection.jsx` | T | New `isPlatformReservation` prop derived from `form.platform`. When true: hide all four "Compl." Checkbox blocks (property options, auto-options, custom options, resources). Show the muted caption *"Réservation plateforme — les extras sont automatiquement facturés en paiement complémentaire."* above the section. |
 | `client/src/components/` | `client/src/components/PricingSummary.jsx` | T | New `isPlatformReservation` prop. When true: the per-line `<ComplementChip>` (rendered around line ~331-333 for options + ~rows for resources) is **not rendered**, since the routing is forced on the server. The `<Button>` "Offert/Offrir" (~line 341-359 for options + mirror in resources) **stays visible and interactive** — an operator can always offer an extra. |
 | `client/src/pages/` | `client/src/pages/ReservationPage.jsx` | T | (a) Pass `isPlatformReservation` to `ExtrasSection` and `PricingSummary`. (b) In the direct→platform transition handler (already exists for the deposit auto-collapse from PR #116): flip `inComplement = true` on every line in `form.selectedOptions`, `form.customOptions`, `form.selectedResources`, plus mark every auto-option enabled on this reservation as in-complement (`autoOptionsInComplementSet`). This is purely client-side preview; the server enforces it again on save. |
-| `services/` | — | — | (none — `client/src/api.js` already threads `inComplement` through) |
+| `services/` | — | — | (none — `client/src/services/reservationsApi.js` already threads `inComplement` through) |
 | `client/src/utils/` | — | — | (none) |
 | `client/src/constants/` | — | — | (none) |
 

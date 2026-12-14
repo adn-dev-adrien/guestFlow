@@ -8,17 +8,15 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { vi } from 'vitest';
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: { getFinanceDashboard: vi.fn(), getFinanceDashboardDetail: vi.fn(), getVatFranchise: vi.fn(), markPayment: vi.fn() },
-}));
+vi.mock('../../services/financeApi', () => ({ __esModule: true, financeApi: { getFinanceDashboard: vi.fn(), getFinanceDashboardDetail: vi.fn(), getVatFranchise: vi.fn() } }));
+vi.mock('../../services/reservationsApi', () => ({ __esModule: true, reservationsApi: { markPayment: vi.fn() } }));
 const trendProps = [];
 vi.mock('../../components/TrendChart', () => ({
   __esModule: true,
   default: (props) => { trendProps.push(props); return <div role="img" aria-label={props.ariaLabel} />; },
 }));
 
-import api from '../../api';
+import { financeApi } from '../../services/financeApi';
 import FinancePage from '../FinancePage';
 import { COMPARED } from './financeComparisonFixtures';
 
@@ -27,14 +25,14 @@ const COMPLETE = { ...COMPARED, comparison: { ...COMPARED.comparison, complete: 
 
 beforeEach(() => {
   trendProps.length = 0;
-  api.getFinanceDashboard.mockReset().mockResolvedValue(COMPARED);
-  api.getFinanceDashboardDetail.mockReset().mockResolvedValue({});
-  api.getVatFranchise.mockReset().mockResolvedValue(null);
+  financeApi.getFinanceDashboard.mockReset().mockResolvedValue(COMPARED);
+  financeApi.getFinanceDashboardDetail.mockReset().mockResolvedValue({});
+  financeApi.getVatFranchise.mockReset().mockResolvedValue(null);
   window.matchMedia = window.matchMedia || (() => ({ matches: false, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {} }));
 });
 
 test('rule 27 — a complete comparison: the pills carry no span either', async () => {
-  api.getFinanceDashboard.mockResolvedValue(COMPLETE);
+  financeApi.getFinanceDashboard.mockResolvedValue(COMPLETE);
   renderPage();
   const hero = await screen.findByRole('region', { name: "Chiffre d'affaires" });
   expect(hero).toHaveTextContent('(N-1 : 20,9 %)');
@@ -42,7 +40,7 @@ test('rule 27 — a complete comparison: the pills carry no span either', async 
 });
 
 test('rule 20 — the open nights name the occupied ones, the rate\'s own numerator', async () => {
-  api.getFinanceDashboard.mockResolvedValue({ ...COMPARED, hero: { ...COMPARED.hero, nights: 113, openNights: 445, occupiedNights: 115 } });
+  financeApi.getFinanceDashboard.mockResolvedValue({ ...COMPARED, hero: { ...COMPARED.hero, nights: 113, openNights: 445, occupiedNights: 115 } });
   renderPage();
   const hero = await screen.findByRole('region', { name: "Chiffre d'affaires" });
   expect(hero).toHaveTextContent('445nuits ouvertes · dont 115 occupées');
@@ -50,7 +48,7 @@ test('rule 20 — the open nights name the occupied ones, the rate\'s own numera
 });
 
 test('rule 24 — RevPAR and its pill to the cent under 100 €', async () => {
-  api.getFinanceDashboard.mockResolvedValue({
+  financeApi.getFinanceDashboard.mockResolvedValue({
     ...COMPLETE,
     hero: { ...COMPLETE.hero, revPar: 5.26 },
     comparison: { ...COMPLETE.comparison, metrics: { ...COMPLETE.comparison.metrics, revPar: { current: 5.26, previous: 5.62, change: -6.4, unit: 'percent', comparable: true, reason: null, source: 'stays' } } },
@@ -86,7 +84,7 @@ test('mobile-dashboard-exercise-cash rule 10 — the tile is « Encaissé » (no
 });
 
 test('finance-dashboard-redesign rule 55 — one logement: the « Logements » tile names it, the RevPAR stays in the hero', async () => {
-  api.getFinanceDashboard.mockResolvedValue({ ...COMPARED, propertyId: 1, tiles: { ...COMPARED.tiles, properties: { count: 1, name: 'Gîte', revenue: 2400, revPar: 53.4 } } });
+  financeApi.getFinanceDashboard.mockResolvedValue({ ...COMPARED, propertyId: 1, tiles: { ...COMPARED.tiles, properties: { count: 1, name: 'Gîte', revenue: 2400, revPar: 53.4 } } });
   renderPage();
   const tile = (await screen.findByRole('button', { name: 'Logements : afficher le détail' })).parentElement;
   expect(tile).toHaveTextContent('Gîte');

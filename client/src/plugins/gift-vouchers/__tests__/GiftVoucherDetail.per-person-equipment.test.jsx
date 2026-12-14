@@ -6,9 +6,9 @@ import GiftVoucherDetail from '../GiftVoucherDetail';
 import { detail, renderWithShell } from './giftVoucherFixtures';
 
 vi.mock('../giftVouchersApi', () => ({ default: { get: vi.fn(), reveal: vi.fn() } }));
-vi.mock('../../../api', async (importOriginal) => {
+vi.mock('../../../services/dashboardApi', async (importOriginal) => {
   const mod = await importOriginal();
-  return { ...mod, default: { ...mod.default, getToday: vi.fn().mockResolvedValue({ today: '2026-11-15' }) } }; // date-literal-ok: a payload the mocked server answers; the screen only shows it
+  return { ...mod, dashboardApi: { ...mod.dashboardApi, getToday: vi.fn().mockResolvedValue({ today: '2026-11-15' }) } }; // date-literal-ok: a payload the mocked server answers; the screen only shows it
 });
 
 test('rule 14 — the party is read in the contents, the equipment has its own line', () => {

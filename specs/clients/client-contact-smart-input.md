@@ -154,7 +154,7 @@ flow if needed.
 | `client/src/pages/` | `client/src/pages/ClientsPage.jsx` | — | Unchanged — it already passes `form` / `setForm`; it inherits the behavior. |
 | `client/src/pages/` | `client/src/pages/ReservationPage.jsx` | — | Unchanged, inherits (inline create-client dialog). |
 | `client/src/pages/` | `client/src/pages/EmailTemplatesPage.jsx` | — | Unchanged, inherits (preview client). |
-| `client/src/api.js` | `client/src/api.js` | T | Adds `parseClientContact(payload)` → `POST /clients/parse-contact`. |
+| `client/src/services/clientsApi.js` | `client/src/services/clientsApi.js` | T | Adds `parseClientContact(payload)` → `POST /clients/parse-contact`. |
 
 **Component reuse declaration:**
 

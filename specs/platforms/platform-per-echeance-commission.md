@@ -100,7 +100,7 @@ séjour − the sum of the per-échéance commissions.
 | `client/src/components/reservation/FinanceSection.jsx` | | T | « Commission » field in the Acompte block (`acompteCommissionAmount`) + in the Solde block (`platformCommissionAmount`). |
 | `client/src/components/PricingSummary.jsx` | | T | Show the per-échéance commissions + the « net perçu » = total − Σ. |
 | `client/src/pages/ReservationPage.jsx` | | T | Carry `acompteCommissionAmount` in form state, calc-price + save payloads. |
-| `client/src/api.js` | | — | Threaded through existing reservation calls. |
+| `client/src/services/calendarApi.js` | | — | Threaded through existing reservation calls. |
 
 ### 4.3 API
 `acompteCommissionAmount` added to the reservation create/update/calculate-price payloads and echoed in

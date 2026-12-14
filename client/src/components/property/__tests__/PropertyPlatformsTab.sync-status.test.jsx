@@ -11,15 +11,20 @@ vi.mock('../../DialogProvider', () => {
   const toast = { showSuccess: vi.fn(), showError: vi.fn() };
   return { __esModule: true, useToast: () => toast };
 });
-vi.mock('../../../api', () => ({
-  default: {
-    getPropertyPlatforms: vi.fn(), getPlatformSettings: vi.fn(), createPropertyIcalSource: vi.fn(),
-    updatePropertyIcalSource: vi.fn(), deletePropertyIcalSource: vi.fn(), syncPropertyIcalSource: vi.fn(),
-    syncAllPropertyIcalSources: vi.fn(), setPlatformColor: vi.fn(),
+vi.mock('../../../services/calendarApi', () => ({ calendarApi: { getPlatformSettings: vi.fn(), setPlatformColor: vi.fn() } }));
+vi.mock('../../../services/catalogueApi', () => ({
+  catalogueApi: {
+    getPropertyPlatforms: vi.fn(),
+    createPropertyIcalSource: vi.fn(),
+    updatePropertyIcalSource: vi.fn(),
+    deletePropertyIcalSource: vi.fn(),
+    syncPropertyIcalSource: vi.fn(),
+    syncAllPropertyIcalSources: vi.fn(),
   },
 }));
 
-import api from '../../../api';
+import { calendarApi } from '../../../services/calendarApi';
+import { catalogueApi } from '../../../services/catalogueApi';
 import PropertyPlatformsTab from '../PropertyPlatformsTab';
 
 const row = (over) => ({
@@ -41,8 +46,8 @@ const ROWS = [
 
 beforeEach(() => {
   vi.clearAllMocks();
-  api.getPropertyPlatforms.mockResolvedValue({ platforms: ROWS.map((r) => ({ ...r })) });
-  api.getPlatformSettings.mockResolvedValue({ platforms: [] });
+  catalogueApi.getPropertyPlatforms.mockResolvedValue({ platforms: ROWS.map((r) => ({ ...r })) });
+  calendarApi.getPlatformSettings.mockResolvedValue({ platforms: [] });
 });
 
 const renderTab = () => render(<MemoryRouter><PropertyPlatformsTab propertyId={1} propertyName="La Granja" canManage /></MemoryRouter>);

@@ -11,13 +11,17 @@ import { COUNTS, BULK, credit } from './reconciliationFixtures';
 // with its reason; « Confirmer » asks the server to confirm that proposal (the payments are recorded, no fiche).
 
 vi.mock('react-router', async (importOriginal) => ({ ...(await importOriginal()), useNavigate: () => vi.fn() }));
-vi.mock('../../../api', () => ({
-  __esModule: true,
-  default: {
-    getReconciliation: vi.fn(), readReconciliation: vi.fn(), confirmAllReconciliation: vi.fn(), setReconciliationOutside: vi.fn(), getReconciliationCandidates: vi.fn(), undoReconciliation: vi.fn(),
+vi.mock('../../../services/paymentsApi', () => ({
+  __esModule: true, paymentsApi: {
+    getReconciliation: vi.fn(),
+    readReconciliation: vi.fn(),
+    confirmAllReconciliation: vi.fn(),
+    setReconciliationOutside: vi.fn(),
+    getReconciliationCandidates: vi.fn(),
+    undoReconciliation: vi.fn(),
   },
 }));
-import api from '../../../api';
+import { paymentsApi } from '../../../services/paymentsApi';
 
 const batch = credit({
   transactionId: 'b1', status: 'proposed', kind: 'cardBatch', note: null, amountCents: 4000, remainingCents: 4000,
@@ -32,25 +36,25 @@ const payload = () => ({
 beforeEach(() => { vi.clearAllMocks(); window.innerWidth = 1280; });
 
 test('rule 52 — the batch is « À confirmer », says why, and « Confirmer » confirms its proposal', async () => {
-  api.getReconciliation.mockResolvedValue(payload());
-  api.confirmAllReconciliation.mockResolvedValue({ confirmed: [{ proposalId: 'b1:' }], skipped: [], totalCents: 4000 });
+  paymentsApi.getReconciliation.mockResolvedValue(payload());
+  paymentsApi.confirmAllReconciliation.mockResolvedValue({ confirmed: [{ proposalId: 'b1:' }], skipped: [], totalCents: 4000 });
   render(<MemoryRouter><DialogProvider><ReconciliationPage /></DialogProvider></MemoryRouter>);
   expect(await screen.findByText(/dont 1 vente hors séjour/)).toBeTruthy();
   expect(screen.queryByText('Non rattaché')).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: 'Confirmer' }));
-  await waitFor(() => expect(api.confirmAllReconciliation).toHaveBeenCalledWith({ proposalIds: ['b1:'], amounts: { 'b1:': 4000 } }));
+  await waitFor(() => expect(paymentsApi.confirmAllReconciliation).toHaveBeenCalledWith({ proposalIds: ['b1:'], amounts: { 'b1:': 4000 } }));
 });
 
 // Loop 2 round 2 (reconciliation-c4) — once confirmed, the batch the outside sales alone reconciled is « Rapproché » in the done view,
 // with its « Défaire » and nothing else offered on it.
 test('c4 — a reconciled sales-only batch shows « Rapproché » and « Défaire », not « Rattacher » / « Hors réservation »', async () => {
   const reconciled = credit({ transactionId: 'b1', status: 'reconciled', kind: 'cardBatch', note: null, amountCents: 4000, remainingCents: 0, canUndo: true });
-  api.getReconciliation.mockResolvedValue({ ...payload(), view: 'reconciled', counts: { ...COUNTS, todo: 0, proposed: 0, unmatched: 0, reconciled: 1 }, credits: [reconciled], bulk: { ...BULK, count: 0, proposalIds: [] } });
-  api.undoReconciliation.mockResolvedValue({ ok: true, restored: [], untouched: [] });
+  paymentsApi.getReconciliation.mockResolvedValue({ ...payload(), view: 'reconciled', counts: { ...COUNTS, todo: 0, proposed: 0, unmatched: 0, reconciled: 1 }, credits: [reconciled], bulk: { ...BULK, count: 0, proposalIds: [] } });
+  paymentsApi.undoReconciliation.mockResolvedValue({ ok: true, restored: [], untouched: [] });
   render(<MemoryRouter initialEntries={['/?vue=reconciled']}><DialogProvider><ReconciliationPage /></DialogProvider></MemoryRouter>);
   expect(await screen.findByText('Rapproché')).toBeTruthy();
   expect(screen.queryByRole('button', { name: 'Rattacher à des fiches' })).toBeNull();
   expect(screen.queryByRole('button', { name: 'Hors réservation' })).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: 'Défaire' }));
-  await waitFor(() => expect(api.undoReconciliation).toHaveBeenCalledWith('b1'));
+  await waitFor(() => expect(paymentsApi.undoReconciliation).toHaveBeenCalledWith('b1'));
 });

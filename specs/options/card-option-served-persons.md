@@ -224,7 +224,7 @@ planning card and the kitchen prep all follow that number instead of the party s
 | `client/src/utils/` | `client/src/utils/bookingFormHydration.js` | T | Hydrates `cardPersons` onto the form line. |
 | `client/src/utils/` | `client/src/utils/applyQuoteToForm.js` | T | Carries `cardPersons` when a quote is applied to the form (same treatment as `cardOccurrences`). |
 | `client/src/pages/` | `client/src/pages/PlanningPage.jsx` | — | Unchanged: the card item is spread into `OptionDayCard`. |
-| `client/src/hooks/`, `services/`, `client/src/constants/`, `styles/`, `client/src/api.js` | — | — | (none) |
+| `client/src/hooks/`, `services/`, `client/src/constants/`, `styles/`, `client/src/services/catalogueApi.js` | — | — | (none) |
 
 **Component reuse declaration (mandatory):**
 

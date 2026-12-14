@@ -108,6 +108,11 @@ export default defineConfig({
     sourcemap: false,
     // specs/tech/inte-performance.md rule 4 — scripts/check-bundle-budget.mjs reads the chunk graph from it.
     manifest: true,
+    // The HTTP client and the twelve domain services (specs/tech/architecture-boundaries.md rule 11) are all read at boot by the
+    // plugin SDK: one chunk, not a dozen small ones that each gzip worse.
+    rolldownOptions: {
+      output: { codeSplitting: { groups: [{ name: 'services', test: /[\\/]src[\\/]services[\\/]/ }] } },
+    },
     // Vite ships zero inline runtime scripts by default — already satisfies the
     // `script-src 'self'` CSP posture that `INLINE_RUNTIME_CHUNK=false` enforced
     // under CRA. No extra setting required.

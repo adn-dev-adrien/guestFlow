@@ -22,7 +22,8 @@ import ConflictList from '../components/ConflictList';
 import UnsavedChangesDialog from '../components/UnsavedChangesDialog';
 import useDirtyFormGuard from '../hooks/useDirtyFormGuard';
 import { useAppDialogs } from '../components/DialogProvider';
-import api from '../api';
+import { calendarApi } from '../services/calendarApi';
+import { catalogueApi } from '../services/catalogueApi';
 import { displayDate } from '../utils/formatters';
 import { dateWindowMessage } from '../utils/dateHorizon';
 import { localIsoToday } from '../utils/isoDay';
@@ -89,8 +90,8 @@ export default function EstablishmentClosuresPage({ barTabs }) {
     setLoadError(false);
     try {
       const [closuresList, propsList] = await Promise.all([
-        api.getEstablishmentClosures(),
-        api.getProperties(),
+        calendarApi.getEstablishmentClosures(),
+        catalogueApi.getProperties(),
       ]);
       setClosures(closuresList || []);
       setProperties(propsList || []);
@@ -115,7 +116,7 @@ export default function EstablishmentClosuresPage({ barTabs }) {
     setRequestsRefusal('');
     if (!dialogOpen || !rangeSet) { setConflicts(NO_CONFLICTS); return undefined; }
     const seq = ++conflictsSeq.current;
-    api.getClosureConflicts({
+    calendarApi.getClosureConflicts({
       propertyId: form.propertyId === ALL_PROPERTIES ? null : Number(form.propertyId),
       startDate: form.startDate,
       endDate: form.endDate,
@@ -177,9 +178,9 @@ export default function EstablishmentClosuresPage({ barTabs }) {
     };
     try {
       if (editId) {
-        await api.updateEstablishmentClosure(editId, payload);
+        await calendarApi.updateEstablishmentClosure(editId, payload);
       } else {
-        await api.createEstablishmentClosure(payload);
+        await calendarApi.createEstablishmentClosure(payload);
       }
       setDialogOpen(false);
       await load();
@@ -212,7 +213,7 @@ export default function EstablishmentClosuresPage({ barTabs }) {
     });
     if (!ok) return;
     try {
-      await api.deleteEstablishmentClosure(id);
+      await calendarApi.deleteEstablishmentClosure(id);
       await load();
     } catch (err) {
       await alert({ title: 'Erreur', message: err.message || 'Impossible de supprimer cette fermeture.' });

@@ -342,7 +342,7 @@ any more.
 | `client/src/utils/` | `client/src/utils/planningTimeline.js` | C | Pure: merges windows + plugin dates into the drawn sequence of days and « Rien de prévu » runs (rule 15) |
 | `client/src/utils/` | `client/src/utils/planningDayTasks.js`, `client/src/utils/planningDayOrder.js` | — | Reused unchanged |
 | `client/src/constants/` | `client/src/constants/planningCopy.js` | C | French strings of both pages (« Rien de prévu », « Aucun départ aujourd'hui », « Prochaine arrivée », edge error) |
-| `client/src/api.js` | `client/src/api.js` | T | `getPlanningToday()`, `getPlanningDays({ from, to })`; `getPlanningAlerts`, `getPlanningOptionCards` removed |
+| `client/src/services/calendarApi.js` | `client/src/services/calendarApi.js` | T | `getPlanningToday()`, `getPlanningDays({ from, to })`; `getPlanningAlerts`, `getPlanningOptionCards` removed |
 
 **Shared scroll hook — coordination with `calendar-property-parity`.** The general calendar's
 `useInfiniteMonthScroll` is the behaviour reference; it is month-shaped and bound to an inner scroller,

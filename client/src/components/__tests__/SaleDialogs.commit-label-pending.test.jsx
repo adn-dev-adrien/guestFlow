@@ -11,16 +11,20 @@ import React from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { vi } from 'vitest';
 
-import api from '../../api';
+import { paymentsApi } from '../../services/paymentsApi';
+import { reservationsApi } from '../../services/reservationsApi';
+import { settingsApi } from '../../services/settingsApi';
 import ResourceArrivalDialog from '../../plugins/hourly-resources/ResourceArrivalDialog';
 import StandaloneSaleDialog from '../StandaloneSaleDialog';
 import { visitPayload, fakeQuote, goToStep } from '../../plugins/hourly-resources/__tests__/arrivalVisitFixtures';
 
 vi.mock('../../hooks/usePostalCodeCities', () => ({ default: () => [] }));
 vi.mock('../../hooks/usePlugins', () => ({ usePlugin: () => true }));
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: {
+vi.mock('../../services/catalogueApi', () => ({ __esModule: true, catalogueApi: { getProperties: vi.fn(() => Promise.resolve([])) } }));
+vi.mock('../../services/clientsApi', () => ({ __esModule: true, clientsApi: { getClientPicker: vi.fn(() => Promise.resolve({ options: [] })) } }));
+vi.mock('../../services/paymentsApi', () => ({ __esModule: true, paymentsApi: { quoteStandaloneSale: vi.fn(), sellStandaloneSale: vi.fn() } }));
+vi.mock('../../services/reservationsApi', () => ({
+  __esModule: true, reservationsApi: {
     getResourceVisit: vi.fn(),
     quoteResourceVisit: vi.fn(),
     commitResourceVisit: vi.fn(),
@@ -28,14 +32,10 @@ vi.mock('../../api', () => ({
     issueResourceBookingInvoice: vi.fn(),
     attachResourceBookingInvoice: vi.fn(),
     getOccupiedSlots: vi.fn(() => Promise.resolve({ occupiedSlots: [] })),
-    getClientPicker: vi.fn(() => Promise.resolve({ options: [] })),
-    getProperties: vi.fn(() => Promise.resolve([])),
     previewResourceBooking: vi.fn(),
-    getSuggestedArticlesCatalogue: vi.fn(),
-    quoteStandaloneSale: vi.fn(),
-    sellStandaloneSale: vi.fn(),
   },
 }));
+vi.mock('../../services/settingsApi', () => ({ __esModule: true, settingsApi: { getSuggestedArticlesCatalogue: vi.fn() } }));
 
 const SRC = path.resolve(__dirname, '..', '..');
 const HOOKS = ['useLatestPreview', 'useVisitQuote', 'useDepartureQuote', 'useResourceBookingPreview', 'useSasRecapPreview'];
@@ -109,9 +109,9 @@ const ROWS = {
   ResourceArrivalDialog: {
     button: () => screen.queryByRole('button', { name: /^(Valider et terminer|Suivant|Créer la facture|Fermer)/ }),
     async open() {
-      api.getResourceVisit.mockResolvedValue(visitPayload());
+      reservationsApi.getResourceVisit.mockResolvedValue(visitPayload());
       const real = fakeQuote();
-      api.quoteResourceVisit.mockImplementation(async (id, body, options) => {
+      reservationsApi.quoteResourceVisit.mockImplementation(async (id, body, options) => {
         await pause(body.payment ? 20 : 120);
         const answer = await real(id, body, options);
         if (!body.payment) return answer;
@@ -133,7 +133,7 @@ const ROWS = {
     },
     async settled() {
       await waitFor(() => expect(screen.getByTestId('remaining')).toHaveTextContent('126,50'));
-      await waitFor(() => expect(api.quoteResourceVisit.mock.calls.some(([, b]) => b.payment && sumOf(b.payment) === 12650)).toBe(true));
+      await waitFor(() => expect(reservationsApi.quoteResourceVisit.mock.calls.some(([, b]) => b.payment && sumOf(b.payment) === 12650)).toBe(true));
       await waitFor(() => expect(screen.getByRole('button', { name: 'Valider et terminer' })).toBeEnabled());
     },
     labels: ['Valider et terminer', 'Suivant'],
@@ -141,8 +141,8 @@ const ROWS = {
   StandaloneSaleDialog: {
     button: () => screen.queryByRole('button', { name: /^Enregistrer la vente/ }),
     async open() {
-      api.getSuggestedArticlesCatalogue.mockResolvedValue({ articles: BEER });
-      api.quoteStandaloneSale.mockImplementation(async (body) => { await pause(30); return counterQuote(body.lines); });
+      settingsApi.getSuggestedArticlesCatalogue.mockResolvedValue({ articles: BEER });
+      paymentsApi.quoteStandaloneSale.mockImplementation(async (body) => { await pause(30); return counterQuote(body.lines); });
       render(<StandaloneSaleDialog open onClose={() => {}} onSold={() => {}} />);
       fireEvent.click(await screen.findByRole('button', { name: /Bière locale/ }));
       await waitFor(() => expect(screen.getByRole('button', { name: /^Enregistrer la vente · encaisser 6,50/ })).toBeEnabled());

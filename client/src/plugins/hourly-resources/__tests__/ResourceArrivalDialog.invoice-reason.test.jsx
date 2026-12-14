@@ -4,13 +4,13 @@ import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { vi } from 'vitest';
 import ResourceArrivalDialog from '../ResourceArrivalDialog';
-import api from '../../../api';
+import { reservationsApi } from '../../../services/reservationsApi';
 import { BOOKING, visitPayload, sessionLine, goToStep } from './arrivalVisitFixtures';
 
 // The arrival dialog reads the plugins' arrival steps (`useSlot`); with no AuthProvider here, no plugin contributes.
 vi.mock('../../../hooks/usePlugins', () => ({ usePlugin: () => false }));
-vi.mock('../../../api', () => ({
-  default: {
+vi.mock('../../../services/reservationsApi', () => ({
+  reservationsApi: {
     getResourceVisit: vi.fn(),
     quoteResourceVisit: vi.fn(),
     commitResourceVisit: vi.fn(),
@@ -33,7 +33,7 @@ const reopened = (invoiceable, over = {}) => visitPayload({
 beforeEach(() => { vi.clearAllMocks(); });
 
 test('a silent refusal (no Qonto) shows no « Facture » block on a paid visit', async () => {
-  api.getResourceVisit.mockResolvedValue(reopened({ ok: false, code: 'ISSUER_UNAVAILABLE', reason: 'Facturation Qonto non connectée.', silent: true }, {
+  reservationsApi.getResourceVisit.mockResolvedValue(reopened({ ok: false, code: 'ISSUER_UNAVAILABLE', reason: 'Facturation Qonto non connectée.', silent: true }, {
     totals: { totalCents: 12000, paidCents: 12000, remainingCents: 0, refundOwedCents: 0 }, invoiceReady: false,
   }));
   render(<ResourceArrivalDialog open bookingId={5} onClose={() => {}} onDone={() => {}} />);
@@ -43,7 +43,7 @@ test('a silent refusal (no Qonto) shows no « Facture » block on a paid visit',
 });
 
 test('a stored reste reads its reason; taking the payment hides it, the save answers its own invoice', async () => {
-  api.getResourceVisit.mockResolvedValue(reopened(REMAINING_DUE));
+  reservationsApi.getResourceVisit.mockResolvedValue(reopened(REMAINING_DUE));
   render(<ResourceArrivalDialog open bookingId={5} onClose={() => {}} onDone={() => {}} />);
   await goToStep('Récapitulatif');
   expect(await screen.findByText('Reste à payer : facture après le solde.')).toBeInTheDocument();

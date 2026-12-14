@@ -18,15 +18,7 @@ vi.mock('react-router', async () => ({
   useNavigate: () => mockNavigate,
 }));
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: {
-    getDevis: vi.fn(),
-    deleteDevis: vi.fn(),
-    convertDevisToReservation: vi.fn(),
-    getDevisPdfBlob: vi.fn(),
-  },
-}));
+vi.mock('../../services/devisApi', () => ({ __esModule: true, devisApi: { getDevis: vi.fn(), deleteDevis: vi.fn(), convertDevisToReservation: vi.fn(), getDevisPdfBlob: vi.fn() } }));
 
 vi.mock('../../components/DialogProvider', () => ({
   __esModule: true,
@@ -37,7 +29,7 @@ vi.mock('../../components/DialogProvider', () => ({
   useToast: () => ({ showSuccess: vi.fn(), showError: vi.fn() }),
 }));
 
-import api from '../../api';
+import { devisApi } from '../../services/devisApi';
 import DevisPage from '../DevisPage';
 
 // Every plugin active — the Solio configuration these tests describe (specs/plugins/plugins-phase-0-foundation.md).
@@ -68,17 +60,17 @@ function renderPage() {
 }
 
 beforeEach(() => {
-  api.getDevis.mockReset();
+  devisApi.getDevis.mockReset();
 });
 
 test('a sent quote the guest wrote about again is flagged', async () => {
-  api.getDevis.mockResolvedValue([{ ...DEVIS, devisStatus: 'sent', status: 'sent', publicUpdatedAfterSendAt: '2026-10-27 10:00:00' }]);
+  devisApi.getDevis.mockResolvedValue([{ ...DEVIS, devisStatus: 'sent', status: 'sent', publicUpdatedAfterSendAt: '2026-10-27 10:00:00' }]);
   renderPage();
   expect((await screen.findAllByText('Message du client après envoi')).length).toBeGreaterThan(0);
 });
 
 test('without the stamp, no flag', async () => {
-  api.getDevis.mockResolvedValue([{ ...DEVIS, publicUpdatedAfterSendAt: null }]);
+  devisApi.getDevis.mockResolvedValue([{ ...DEVIS, publicUpdatedAfterSendAt: null }]);
   renderPage();
   await screen.findAllByText('D-2026-001');
   expect(screen.queryByText('Message du client après envoi')).not.toBeInTheDocument();

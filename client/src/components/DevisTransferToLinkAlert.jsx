@@ -7,7 +7,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Alert, Box, Button, Divider, Stack, Typography } from '@mui/material';
 import { useNavigate } from 'react-router';
-import api from '../api';
+import { dashboardApi } from '../services/dashboardApi';
+import { paymentsApi } from '../services/paymentsApi';
 import AttentionCard from './AttentionCard';
 import { devisPath } from '../utils/devisPath';
 
@@ -21,7 +22,7 @@ export default function DevisTransferToLinkAlert({ attention }) {
 
   const refresh = useCallback(async () => {
     try {
-      const payload = await api.getDevisTransfersToLink();
+      const payload = await dashboardApi.getDevisTransfersToLink();
       setAlerts(Array.isArray(payload?.alerts) ? payload.alerts : []);
     } catch {
       setAlerts([]);
@@ -34,7 +35,7 @@ export default function DevisTransferToLinkAlert({ attention }) {
     setBusy(rowKey(alert));
     setErrors((prev) => ({ ...prev, [rowKey(alert)]: null }));
     try {
-      await api.confirmDevisTransfer(alert.creditId, { devisId: alert.devisId, choice: alert.choice });
+      await paymentsApi.confirmDevisTransfer(alert.creditId, { devisId: alert.devisId, choice: alert.choice });
       await refresh();
     } catch (err) {
       setErrors((prev) => ({ ...prev, [rowKey(alert)]: err?.message || 'Le devis n’a pas pu être confirmé.' }));

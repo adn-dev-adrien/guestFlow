@@ -18,7 +18,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Autocomplete, TextField, InputAdornment, Box, Typography, Chip } from '@mui/material';
 import SearchIcon from '@mui/icons-material/Search';
-import api from '../api';
+import { reservationsApi } from '../services/reservationsApi';
 
 const DEBOUNCE_MS = 250;
 
@@ -51,7 +51,7 @@ export default function ReservationSearchBox({ onSelect, placeholder = 'Recherch
     debounceRef.current = setTimeout(async () => {
       const reqId = (reqIdRef.current += 1);
       try {
-        const rows = await api.searchReservations(term);
+        const rows = await reservationsApi.searchReservations(term);
         // Ignore stale responses (a newer keystroke already fired).
         if (reqId === reqIdRef.current) { setOptions(Array.isArray(rows) ? rows : []); setFailed(false); }
       } catch {

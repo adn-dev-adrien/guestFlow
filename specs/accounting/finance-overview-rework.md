@@ -129,7 +129,7 @@ summed (total de séjour, encaissé, …) so each card's HT stays consistent wit
 | Layer | File | C/T | Responsibility |
 |---|---|---|---|
 | pages | `client/src/pages/FinancePage.jsx` | T | Cards on two rows (annual / period) each with its HT line (§3.2/§3.7); « Revenus par logement » single-value bars + du/au caption; « Répartition » pie with **in-slice amounts**; projection table **moved to the end of the page** (default today+1mo); upcoming list with the new column order + Total de séjour pinned right + paid indicator; operational tables per §3.6 (overdue direct-only, pending past-unsettled + « Tout solder » button, no caution) **+ a footer totals row per table**; **every row click → `navigate('/reservations/:id')`**. |
-| services | `client/src/api.js` | T | Adjust `getFinanceSummary/Projection/Operational` consumers to the new shape; the « Tout solder » uses `markPayment`. |
+| services | `client/src/services/reservationsApi.js` | T | Adjust `getFinanceSummary/Projection/Operational` consumers to the new shape; the « Tout solder » uses `markPayment`. |
 
 No DB schema change — all values derive from existing reservation fields.
 

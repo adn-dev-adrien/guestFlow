@@ -23,7 +23,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Box, FormControl, FormControlLabel, FormHelperText, InputLabel, MenuItem, Select, Switch, TextField, Typography,
 } from '@mui/material';
-import api from '../../api';
+import { catalogueApi } from '../../services/catalogueApi';
 import SidePanel, { SidePanelSection } from '../../components/SidePanel';
 import LoadingState from '../../components/LoadingState';
 import ErrorAlert from '../../components/ErrorAlert';
@@ -76,7 +76,7 @@ export default function OptionEditorPanel({
       return undefined;
     }
     setFormState(null);
-    api.getOption(optionId)
+    catalogueApi.getOption(optionId)
       .then((item) => {
         if (cancelled) return;
         const loaded = formFromOption(item);
@@ -104,12 +104,12 @@ export default function OptionEditorPanel({
     try {
       const payload = optionPayload(form);
       if (optionId == null) {
-        const created = await api.createOption(payload);
+        const created = await catalogueApi.createOption(payload);
         onSaved({ id: created.id, isNew: true });
         return true;
       }
       if (coreDirty) {
-        await api.updateOption(optionId, payload);
+        await catalogueApi.updateOption(optionId, payload);
         setSaved(JSON.stringify(form));
       }
       await plugins.saveAll(optionId);

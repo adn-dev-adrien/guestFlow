@@ -32,7 +32,8 @@ import StandaloneSaleDialog from '../components/StandaloneSaleDialog';
 import StandaloneSalesTodayCard from '../components/StandaloneSalesTodayCard';
 import { seriesColor } from '../utils/chartColors';
 import { formatCurrencyRounded, plural } from '../utils/formatters';
-import api from '../api';
+import { financeApi } from '../services/financeApi';
+import { reservationsApi } from '../services/reservationsApi';
 import useLatestRequest from '../hooks/useLatestRequest';
 import { localIsoToday } from '../utils/isoDay';
 import useServerToday from '../hooks/useServerToday';
@@ -144,7 +145,7 @@ export default function FinancePage() {
     }
     try {
       setLoadError(null);
-      const answer = await api.getFinanceDashboard(params);
+      const answer = await financeApi.getFinanceDashboard(params);
       if (current()) setDashboard(answer);
     } catch (err) {
       if (current()) {
@@ -162,8 +163,8 @@ export default function FinancePage() {
     try {
       // « Versements à venir » ignores the window (rule 21): it has its own endpoint.
       const data = tile === 'incoming'
-        ? await api.getIncomingPayments({ recent: incomingRecent })
-        : await api.getFinanceDashboardDetail(tile, { ...params, scope: staysScope });
+        ? await financeApi.getIncomingPayments({ recent: incomingRecent })
+        : await financeApi.getFinanceDashboardDetail(tile, { ...params, scope: staysScope });
       if (current()) setDetail({ key: detailKey, data, loading: false, error: false });
     } catch {
       if (current()) setDetail({ key: detailKey, data: null, loading: false, error: true });
@@ -174,7 +175,7 @@ export default function FinancePage() {
   // `undefined` until the first read has settled: the page waits for it, so the card never pops in late.
   const [franchise, setFranchise] = useState(undefined);
   const loadFranchise = useCallback(async () => {
-    try { setFranchise(await api.getVatFranchise()); } catch { setFranchise(null); }
+    try { setFranchise(await financeApi.getVatFranchise()); } catch { setFranchise(null); }
   }, []);
   useEffect(() => { loadFranchise(); }, [loadFranchise]);
 
@@ -206,8 +207,8 @@ export default function FinancePage() {
     if (Object.keys(payload).length === 0 && installmentIds.length === 0) return;
     setPaymentError(null);
     try {
-      if (Object.keys(payload).length > 0) await api.markPayment(r.id, payload);
-      for (const installmentId of installmentIds) await api.markInstallmentPaid(r.id, installmentId, {});
+      if (Object.keys(payload).length > 0) await reservationsApi.markPayment(r.id, payload);
+      for (const installmentId of installmentIds) await reservationsApi.markInstallmentPaid(r.id, installmentId, {});
     } catch (e) {
       setPaymentError(e.message || 'Le paiement n\'a pas pu être enregistré.');
     }

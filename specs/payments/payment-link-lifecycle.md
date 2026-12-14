@@ -1368,14 +1368,14 @@ No new dependency.
 | `client/src/components/` | `client/src/components/DialogProvider.jsx`, `client/src/components/ConfirmDialog.jsx` | T | Optional `details` node under the message (a `ConflictList`) for `alert` and `confirm` (rules 39, 46) |
 | `client/src/components/` | `client/src/components/IcalDateDriftAlert.jsx` | T | « Sur des dates réservées par un autre séjour » and the confirmation before approving onto held nights (rule 39) |
 | `client/src/components/` | `client/src/components/ConflictList.jsx` | C | Generic « label · detail · Ouvrir » list for a refusal or warning that names records; used by the closure dialog now, reusable by any 409 that names stays |
-| `services/` / `client/src/api.js` | `client/src/api.js` | T | `getClosureConflicts`, `withdrawPaymentLink`, `getDatesTakenAlerts`, `acknowledgeDatesTaken` |
+| `services/` / `client/src/services/calendarApi.js`, `client/src/services/dashboardApi.js`, `client/src/services/paymentsApi.js` | `client/src/services/calendarApi.js`, `client/src/services/dashboardApi.js`, `client/src/services/paymentsApi.js` | T | `getClosureConflicts`, `withdrawPaymentLink`, `getDatesTakenAlerts`, `acknowledgeDatesTaken` |
 | `client/src/pages/` | `client/src/pages/ReservationPage.jsx` | T | The 409 `DATES_UNAVAILABLE` message reaches the existing error dialog; on 409 `LINK_ALREADY_PAID` the resend, solde and devis senders re-read the fiche / the devis (rule 50) |
 | `client/src/components/` | `client/src/components/reservation/InstallmentPlanCard.jsx` | T | « Envoyer la demande » refused `LINK_ALREADY_PAID` → `onMoneyChanged` (rule 50) |
 | `client/src/components/` | `client/src/components/EmailManualSendDialog.jsx` | T | The preview's `refusal`: info alert, « Envoyer » disabled (rule 60) |
 | `client/src/components/` | `client/src/components/PaymentDeadlinesAlert.jsx` | T | « Relancer » re-reads the rows after a sent request or a `LINK_ALREADY_PAID` refusal; the draft dialog gets `onMoneyChanged` (rule 50, audit R9-C1) |
 | `client/src/constants/` | `client/src/constants/paymentLinks.js` | C | `LINK_ALREADY_PAID`, `isLinkAlreadyPaid` (rule 50) |
 | `client/src/components/` | `client/src/components/EmailManualSendDialog.jsx` | T | Optional `onMoneyChanged`, called on `LINK_ALREADY_PAID` (rule 50); the fiche passes `reloadReservationFinance` |
-| `services/` | `client/src/api.js` | T | A refused write that moved a stay dispatches its versions (rule 50, reservation-fiche-concurrency rule 12) |
+| `services/` | `client/src/services/paymentsApi.js` | T | A refused write that moved a stay dispatches its versions (rule 50, reservation-fiche-concurrency rule 12) |
 | others | — | — | (none) |
 
 **WordPress plugin** (`integrations/wordpress/guestflow-booking`): `integrations/wordpress/guestflow-booking/blocks/booking/view.js` handles

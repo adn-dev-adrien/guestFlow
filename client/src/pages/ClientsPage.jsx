@@ -23,7 +23,7 @@ import ClientHistorySection from '../components/ClientHistorySection';
 import ClientCleanupDialog from '../components/ClientCleanupDialog';
 import useCrudResource from '../hooks/useCrudResource';
 import useLatestRequest from '../hooks/useLatestRequest';
-import api from '../api';
+import { clientsApi } from '../services/clientsApi';
 import { isValidEmail, isValidPhone } from '../utils/validation';
 import { withFrom } from '../utils/navigation';
 import { formatCurrency } from '../utils/formatters';
@@ -88,7 +88,7 @@ export default function ClientsPage() {
       const mine = latestRequest.current;
       setPending((n) => n + 1);
       try {
-        const res = await api.getClientsDirectory(params);
+        const res = await clientsApi.getClientsDirectory(params);
         if (mine !== latestRequest.current) return latestItems.current;
         latestItems.current = (res?.groups || []).flatMap((g) => g.items);
         setDirectory(res);
@@ -101,9 +101,9 @@ export default function ClientsPage() {
         setPending((n) => n - 1);
       }
     },
-    createFn: (payload) => api.createClient(payload),
-    updateFn: (id, payload) => api.updateClient(id, payload),
-    deleteFn: (id) => api.deleteClient(id),
+    createFn: (payload) => clientsApi.createClient(payload),
+    updateFn: (id, payload) => clientsApi.updateClient(id, payload),
+    deleteFn: (id) => clientsApi.deleteClient(id),
   });
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
@@ -192,7 +192,7 @@ export default function ClientsPage() {
       setClientReservationsLoading(true);
       const current = beginSheetStays();
       // Server-shaped (sorted + nights) reservations for this client.
-      api.getClientDeleteImpact(client.id)
+      clientsApi.getClientDeleteImpact(client.id)
         .then((impact) => { if (current()) setClientReservations(impact?.reservations || []); })
         .catch(() => { if (current()) setClientReservations([]); })
         .finally(() => { if (current()) setClientReservationsLoading(false); });
@@ -286,7 +286,7 @@ export default function ClientsPage() {
       handleOpen(clientToOpen);
     } else {
       // The client belongs to another view than the one on screen (a link from a fiche).
-      api.getClient(clientIdFromUrl).then(handleOpen).catch(() => setClientParam(null));
+      clientsApi.getClient(clientIdFromUrl).then(handleOpen).catch(() => setClientParam(null));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [urlParams, clients, directory]);
@@ -327,7 +327,7 @@ export default function ClientsPage() {
     });
 
     try {
-      const impact = await api.getClientDeleteImpact(id);
+      const impact = await clientsApi.getClientDeleteImpact(id);
       if (!current()) return;
       const impactClient = impact?.client;
       setDeleteImpact((prev) => ({
@@ -362,7 +362,7 @@ export default function ClientsPage() {
     const current = beginDeleteImpact();
     setDeleteImpact((prev) => ({ ...prev, loading: true }));
     try {
-      await api.deleteClient(deleteImpact.clientId, { force: true });
+      await clientsApi.deleteClient(deleteImpact.clientId, { force: true });
       if (current()) closeDeleteImpact();
       await reload(listParams);
     } catch (error) {
@@ -518,7 +518,7 @@ export default function ClientsPage() {
     const current = beginCleanupPreview();
     setCleanupDialog({ open: true, orphans: [], loading: true, busy: false });
     try {
-      const { orphans = [] } = await api.getOrphanClientsPreview();
+      const { orphans = [] } = await clientsApi.getOrphanClientsPreview();
       if (!current()) return;
       setCleanupDialog({ open: true, orphans, loading: false, busy: false });
     } catch (error) {
@@ -538,7 +538,7 @@ export default function ClientsPage() {
     if (!Array.isArray(ids) || ids.length === 0) return;
     setCleanupDialog((prev) => ({ ...prev, busy: true }));
     try {
-      const result = await api.cleanupOrphanClientsByIds(ids);
+      const result = await clientsApi.cleanupOrphanClientsByIds(ids);
       setCleanupDialog({ open: false, orphans: [], loading: false, busy: false });
       await reload(listParams);
       const deleted = Number(result?.deletedCount || 0);

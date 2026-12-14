@@ -13,7 +13,7 @@
  */
 import React, { useEffect, useState } from 'react';
 import { Alert, Box, Button } from '@mui/material';
-import api from '../api';
+import { settingsApi } from '../services/settingsApi';
 import { useAuth } from '../hooks/useAuth';
 import { useToast } from './DialogProvider';
 import { ADMIN, userHasRole } from '../constants/roles';
@@ -28,7 +28,7 @@ export default function SubscriptionBanner() {
   useEffect(() => {
     if (!isAdmin) return undefined;
     let alive = true;
-    api.getSubscription()
+    settingsApi.getSubscription()
       .then((s) => { if (alive) setStatus(s); })
       .catch(() => { if (alive) setStatus(null); });
     return () => { alive = false; };

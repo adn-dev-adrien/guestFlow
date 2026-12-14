@@ -101,7 +101,7 @@ except the delete confirmation now states the impact.
 |---|---|---|---|
 | `client/src/components/` | ~~`client/src/components/PricedItemsPage.jsx`~~ | T | Optional `getDeleteImpact(id)` prop: when provided and the item is in use, the delete confirmation states the impact (counts) and deletes with `force`; otherwise the current plain confirm. Options page unaffected (prop omitted). |
 | `client/src/pages/` | `client/src/pages/ResourcesPage.jsx` | T | Pass `getDeleteImpact` + a force-capable `deleteItem`; otherwise unchanged (still renders `propertyIds` array). |
-| `services/` | `client/src/api.js` | T | `getResourceDeleteImpact(id)`; `deleteResource(id, { force })`. |
+| `services/` | `client/src/services/catalogueApi.js` | T | `getResourceDeleteImpact(id)`; `deleteResource(id, { force })`. |
 | `client/src/pages/` | `client/src/plugins/hourly-resources/ResourcePlanningPage.jsx` | — | Unchanged (layout math only). |
 
 **Component reuse declaration:**

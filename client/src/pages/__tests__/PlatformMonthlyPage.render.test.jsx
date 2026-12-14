@@ -8,9 +8,11 @@ import {
 import { MemoryRouter, Routes, Route } from 'react-router';
 import { vi } from 'vitest';
 
-vi.mock('../../api', () => ({ __esModule: true, default: { getPlatformsMonthly: vi.fn(), getToday: vi.fn() } }));
+vi.mock('../../services/dashboardApi', () => ({ __esModule: true, dashboardApi: { getToday: vi.fn() } }));
+vi.mock('../../services/financeApi', () => ({ __esModule: true, financeApi: { getPlatformsMonthly: vi.fn() } }));
 
-import api from '../../api';
+import { dashboardApi } from '../../services/dashboardApi';
+import { financeApi } from '../../services/financeApi';
 import PlatformMonthlyPage from '../PlatformMonthlyPage';
 import { PAYLOAD, EMPTY_PAYLOAD, setupMatchMedia } from './platformMonthlyFixtures';
 
@@ -23,14 +25,14 @@ const text = (el) => el.textContent.replace(/\s+/g, ' ');
 
 beforeEach(() => {
   setupMatchMedia(false);
-  api.getToday.mockReset().mockResolvedValue({ today: '2026-12-12' }); // date-literal-ok: a fixture day
-  api.getPlatformsMonthly.mockReset().mockResolvedValue(PAYLOAD);
+  dashboardApi.getToday.mockReset().mockResolvedValue({ today: '2026-12-12' }); // date-literal-ok: a fixture day
+  financeApi.getPlatformsMonthly.mockReset().mockResolvedValue(PAYLOAD);
 });
 
 test('rule 1 — the URL exercise and logement are what the page asks for, and the ranking starts on two exercises', async () => {
   renderAt('/finance/plateformes?exercice=2026&logement=2');
   await screen.findByText('Classement par exercice');
-  expect(api.getPlatformsMonthly.mock.calls[0][0]).toEqual({ exercice: '2026', logement: '2', rang: '2' });
+  expect(financeApi.getPlatformsMonthly.mock.calls[0][0]).toEqual({ exercice: '2026', logement: '2', rang: '2' });
 });
 
 test('rule 15 — « Nuits · Montant » switches the ranking, the chart and the table cells; the default is Nuits', async () => {
@@ -60,12 +62,12 @@ test('rule 16 — one group per exercise, newest first, the current one flagged 
   const before = screen.getByTestId('ranking-group-2026');
   expect(text(before)).toContain("pas d'an dernier");
   expect(within(before).queryByText(/pt$/)).toBeNull();
-  const shownBefore = api.getPlatformsMonthly.mock.calls.length;
+  const shownBefore = financeApi.getPlatformsMonthly.mock.calls.length;
   fireEvent.click(screen.getByRole('button', { name: 'Tous' }));
-  await waitFor(() => expect(api.getPlatformsMonthly.mock.calls.length).toBeGreaterThan(shownBefore));
-  expect(api.getPlatformsMonthly.mock.calls.at(-1)[0].rang).toBe('all');
+  await waitFor(() => expect(financeApi.getPlatformsMonthly.mock.calls.length).toBeGreaterThan(shownBefore));
+  expect(financeApi.getPlatformsMonthly.mock.calls.at(-1)[0].rang).toBe('all');
   fireEvent.click(screen.getByRole('button', { name: '1 exercice' }));
-  await waitFor(() => expect(api.getPlatformsMonthly.mock.calls.at(-1)[0].rang).toBe('1'));
+  await waitFor(() => expect(financeApi.getPlatformsMonthly.mock.calls.at(-1)[0].rang).toBe('1'));
 });
 
 test('rule 16b — the year view sits at the top of the ranking, readable by its label and carrying no figure', async () => {
@@ -145,13 +147,13 @@ test('rule 19 — a month not over reads « à la même date », a month without
 });
 
 test('rule 12 — the notice of a history too short to compare is shown under the chart', async () => {
-  api.getPlatformsMonthly.mockResolvedValue({ ...PAYLOAD, comparable: false, notice: "Historique depuis octobre 2026 : pas encore d'an dernier à comparer." });
+  financeApi.getPlatformsMonthly.mockResolvedValue({ ...PAYLOAD, comparable: false, notice: "Historique depuis octobre 2026 : pas encore d'an dernier à comparer." });
   renderAt();
   expect(await screen.findByRole('note')).toHaveTextContent("Historique depuis octobre 2026 : pas encore d'an dernier à comparer.");
 });
 
 test('rule 20 — an exercise with no night says so and keeps its selectors', async () => {
-  api.getPlatformsMonthly.mockResolvedValue(EMPTY_PAYLOAD);
+  financeApi.getPlatformsMonthly.mockResolvedValue(EMPTY_PAYLOAD);
   renderAt();
   expect(await screen.findByText("Aucune nuit vendue sur l'exercice.")).toBeInTheDocument();
   expect(screen.getByLabelText('Exercice')).toBeInTheDocument();
@@ -160,12 +162,12 @@ test('rule 20 — an exercise with no night says so and keeps its selectors', as
 });
 
 test('rule 1 — a refused load shows the server message with a retry, and « Tous les logements » clears the URL', async () => {
-  api.getPlatformsMonthly.mockReset().mockRejectedValueOnce({ error: 'Logement inconnu.' }).mockResolvedValue(PAYLOAD);
+  financeApi.getPlatformsMonthly.mockReset().mockRejectedValueOnce({ error: 'Logement inconnu.' }).mockResolvedValue(PAYLOAD);
   renderAt('/finance/plateformes?logement=99');
   expect(await screen.findByText('Logement inconnu.')).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Tous les logements' }));
   await screen.findByTestId('ranking-group-2027');
-  expect(api.getPlatformsMonthly.mock.calls.at(-1)[0].logement).toBe('');
+  expect(financeApi.getPlatformsMonthly.mock.calls.at(-1)[0].logement).toBe('');
 });
 
 test('rule 19 — on a phone the table is one card per month and the detail opens inside the card under the tapped line', async () => {

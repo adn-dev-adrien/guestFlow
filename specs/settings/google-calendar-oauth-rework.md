@@ -15,7 +15,7 @@
 
 The existing Google Calendar integration (spec coverage split between `specs/settings/settings.md` §3 rules 12–17 and the former `integrations-mvc` spec, Bloc 6) is **effectively dead and partially broken**:
 
-1. **The sync endpoint is unreachable.** `POST /api/google-calendar/sync-reservations` exists ([googleCalendarController.js](../server/src/controllers/googleCalendarController.js)) and `api.syncGoogleCalendarReservations` exists ([api.js:391](../../client/src/api.js#L391)), but **no UI element calls it**, there is no scheduled task and no hook on reservation writes. Only "Tester la synchronisation" is wired.
+1. **The sync endpoint is unreachable.** `POST /api/google-calendar/sync-reservations` exists ([googleCalendarController.js](../server/src/controllers/googleCalendarController.js)) and `api.syncGoogleCalendarReservations` exists ([api.js:391](../../client/src/services/settingsApi.js#L391)), but **no UI element calls it**, there is no scheduled task and no hook on reservation writes. Only "Tester la synchronisation" is wired.
 2. **The auth mechanism blocks private professional calendars.** Auth is a service-account JWT ([googleCalendarClient.js:54-63](../server/src/utils/googleCalendarClient.js#L54-L63)). It only works if the target calendar is explicitly shared with the robot email — a step the Settings UI never mentions — and on Google Workspace accounts the admin console limits external calendar sharing to free/busy by default, making writes fail with 403 regardless.
 3. **Event creation was latently broken anyway.** `getGoogleEventIdForReservation()` produces `guestflow-r<id>` ([googleCalendarEvents.js:68-70](../server/src/utils/googleCalendarEvents.js#L68-L70)); Google event IDs only allow base32hex characters (`0-9`, `a-v`), so `w` and `-` make every `events.insert` fail with 400.
 4. **No lifecycle management.** Deletions are never propagated (orphan events forever), every sync is a full-table push (2 API calls per reservation, all-or-nothing on error), one hardcoded global calendar, `Europe/Paris` hardcoded.
@@ -136,7 +136,7 @@ Connect GuestFlow to a Google account in one click ("Connecter mon compte Google
 |---|---|---|---|
 | `client/src/pages/` | ~~`client/src/pages/SettingsPage.jsx`~~ | T | Google section removed from the global settings draft/dirty-diff/save; section becomes self-contained |
 | `client/src/components/` | `client/src/plugins/google-calendar/SettingsGoogleCalendarSection.jsx` | T | Full rework: connect/connected states, calendar picker, sync-now, disconnect, `?google=` toasts (mirrors `PaymentsSettingsPage` Qonto card) |
-| `client/src/api.js` | `client/src/api.js` | T | New endpoints (status, calendars, calendar, disconnect, sync-now); `syncGoogleCalendarReservations` removed |
+| `client/src/services/settingsApi.js` | `client/src/services/settingsApi.js` | T | New endpoints (status, calendars, calendar, disconnect, sync-now); `syncGoogleCalendarReservations` removed |
 
 **Component reuse declaration:**
 

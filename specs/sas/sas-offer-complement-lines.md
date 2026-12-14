@@ -197,7 +197,7 @@ geste commercial is recorded as such instead of being billed, hidden, or left pe
 |---|---|---|---|
 | `client/src/components/` | `client/src/plugins/sas/ReservationSasDialog.jsx` | T | One `offered` set in the wizard state (keys `option:<id>`, `resource:<id>`, `custom:<id>`, `bed:<itemId>`, `cleaning`, `bathLinen`, `dep:<itemId>`, `depCleaning`, `ext:<repairKey>`, `carried:<i>`, `preserved:<i>` / `preservedDep:<i>`, and `<kind>:<id>` for a recalled arrival line); every recap line is built with its key + real price and rendered through the new `OfferableLine`; totals count offered lines as 0; the commit maps the set onto the new payload fields; re-open seeds the set from the reservation. |
 | `client/src/components/` | `client/src/plugins/sas/OfferableLine.jsx` | C | Presentational row: « libellé : qté × PU = total » + an « Offrir / ✓ Offert » toggle, real price struck through when offered. Feature-local (SAS recap semantics). |
-| `services/` | `client/src/api.js` | — | (none — same endpoints) |
+| `services/` | `client/src/services/reservationsApi.js` | — | (none — same endpoints) |
 
 **Component reuse declaration:**
 

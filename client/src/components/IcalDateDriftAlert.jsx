@@ -19,7 +19,7 @@ import {
 } from '@mui/material';
 import CloseIcon from '@mui/icons-material/Close';
 import CheckIcon from '@mui/icons-material/Check';
-import api from '../api';
+import { dashboardApi } from '../services/dashboardApi';
 import AttentionCard from './AttentionCard';
 import ReservationLinkLine from './ReservationLinkLine';
 import ConflictList from './ConflictList';
@@ -33,7 +33,7 @@ export default function IcalDateDriftAlert({ attention }) {
 
   const refresh = useCallback(async () => {
     try {
-      const payload = await api.getIcalDateDriftAlert();
+      const payload = await dashboardApi.getIcalDateDriftAlert();
       setAlerts(Array.isArray(payload?.alerts) ? payload.alerts : []);
     } catch {
       setAlerts([]);
@@ -59,7 +59,7 @@ export default function IcalDateDriftAlert({ attention }) {
     setBusyId(alert.id);
     setAlerts((rows) => rows.filter((r) => r.id !== alert.id));
     try {
-      await api.approveIcalDateDrift(alert.id);
+      await dashboardApi.approveIcalDateDrift(alert.id);
     } catch {
       setAlerts(previous);
     } finally {
@@ -72,7 +72,7 @@ export default function IcalDateDriftAlert({ attention }) {
     setBusyId(alert.id);
     setAlerts((rows) => rows.filter((r) => r.id !== alert.id));
     try {
-      await api.rejectIcalDateDrift(alert.id);
+      await dashboardApi.rejectIcalDateDrift(alert.id);
     } catch {
       setAlerts(previous);
     } finally {

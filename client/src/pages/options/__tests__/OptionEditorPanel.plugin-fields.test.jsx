@@ -4,14 +4,12 @@
 import React, { useEffect } from 'react';
 import { screen, within, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import api from '../../../api';
+import { catalogueApi } from '../../../services/catalogueApi';
 import { renderEditor, storedOption } from './optionEditorFixtures';
 
 const slots = vi.hoisted(() => ({ list: [] }));
 vi.mock('../../../plugins/sdk/useSlot', () => ({ useSlot: (name) => (name === 'options.fields' ? slots.list : []) }));
-vi.mock('../../../api', () => ({
-  default: { getOption: vi.fn(), createOption: vi.fn(), updateOption: vi.fn(), getOptionPropertyDefaults: vi.fn() },
-}));
+vi.mock('../../../services/catalogueApi', () => ({ catalogueApi: { getOption: vi.fn(), createOption: vi.fn(), updateOption: vi.fn(), getOptionPropertyDefaults: vi.fn() } }));
 vi.mock('../../../hooks/usePlugins', () => ({ usePlugin: () => true }));
 
 const pluginSave = vi.fn();
@@ -33,8 +31,8 @@ beforeEach(() => {
   vi.clearAllMocks();
   slots.list = [];
   pluginSave.mockResolvedValue(undefined);
-  api.getOption.mockResolvedValue(storedOption());
-  api.updateOption.mockResolvedValue({ ok: true });
+  catalogueApi.getOption.mockResolvedValue(storedOption());
+  catalogueApi.updateOption.mockResolvedValue({ ok: true });
 });
 
 test('without a live contribution the editor has no plugin section', async () => {
@@ -63,7 +61,7 @@ test('a plugin change alone enables « Enregistrer »; the option is not rewritt
   expect(save).toBeEnabled();
   await userEvent.click(save);
   await waitFor(() => expect(pluginSave).toHaveBeenCalledWith({ itemId: 7 }));
-  expect(api.updateOption).not.toHaveBeenCalled();
+  expect(catalogueApi.updateOption).not.toHaveBeenCalled();
   expect(onSaved).toHaveBeenCalledWith({ id: 7, isNew: false });
 });
 
@@ -75,9 +73,9 @@ test('both changed: the option first, then the plugin; a plugin refusal keeps th
   await userEvent.type(screen.getByLabelText(/Nom/), ' complet');
   await userEvent.click(screen.getByRole('button', { name: 'Modifier le plugin' }));
   await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
-  await waitFor(() => expect(api.updateOption).toHaveBeenCalled());
+  await waitFor(() => expect(catalogueApi.updateOption).toHaveBeenCalled());
   await waitFor(() => expect(pluginSave).toHaveBeenCalled());
-  expect(api.updateOption.mock.invocationCallOrder[0]).toBeLessThan(pluginSave.mock.invocationCallOrder[0]);
+  expect(catalogueApi.updateOption.mock.invocationCallOrder[0]).toBeLessThan(pluginSave.mock.invocationCallOrder[0]);
   expect(await screen.findByText('Boutique : refusé')).toBeInTheDocument();
   expect(onSaved).not.toHaveBeenCalled();
 });

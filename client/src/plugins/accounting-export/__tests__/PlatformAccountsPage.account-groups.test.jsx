@@ -6,13 +6,10 @@ import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import DialogProvider from '../../../components/DialogProvider';
 
-vi.mock('../../../api', () => ({
-  __esModule: true,
-  default: { getPlatformAccounts: vi.fn(), savePlatformAccounts: vi.fn(), refreshPlatformAccounts: vi.fn() },
-}));
+vi.mock('../../../services/financeApi', () => ({ __esModule: true, financeApi: { getPlatformAccounts: vi.fn(), savePlatformAccounts: vi.fn(), refreshPlatformAccounts: vi.fn() } }));
 vi.mock('../../../hooks/useAuth', () => ({ __esModule: true, useAuth: () => ({ user: { roles: ['admin'] } }) }));
 
-import api from '../../../api';
+import { financeApi } from '../../../services/financeApi';
 import PlatformAccountsPage from '../PlatformAccountsPage';
 import { accountGroupsFor } from '../accountGroups';
 
@@ -28,7 +25,7 @@ const renderPage = () => render(<MemoryRouter><DialogProvider><PlatformAccountsP
 const cardOf = async () => (await screen.findByText('Comptes')).closest('.MuiCard-root');
 
 test('rule 32: three labelled groups then the journal, in one « Comptes » card', async () => {
-  api.getPlatformAccounts.mockResolvedValue(GET(FULL_PLAN));
+  financeApi.getPlatformAccounts.mockResolvedValue(GET(FULL_PLAN));
   renderPage();
   const card = await cardOf();
   const headings = within(card).getAllByText(/^(Ventes|Taxes|Commissions et produits divers|Journal)$/).map((n) => n.textContent);
@@ -38,7 +35,7 @@ test('rule 32: three labelled groups then the journal, in one « Comptes » card
 });
 
 test('rule 32: the default commission and the indemnity accounts sit inside « Comptes », the indemnity VAT right under', async () => {
-  api.getPlatformAccounts.mockResolvedValue(GET(FULL_PLAN));
+  financeApi.getPlatformAccounts.mockResolvedValue(GET(FULL_PLAN));
   renderPage();
   const card = await cardOf();
   const fields = within(card).getAllByRole('textbox').map((n) => n.closest('.MuiTextField-root').querySelector('label').textContent);
@@ -52,7 +49,7 @@ test('rule 32: the default commission and the indemnity accounts sit inside « C
 });
 
 test('rule 34: the helpers keep their substance, shorter', async () => {
-  api.getPlatformAccounts.mockResolvedValue(GET(FULL_PLAN));
+  financeApi.getPlatformAccounts.mockResolvedValue(GET(FULL_PLAN));
   renderPage();
   await cardOf();
   expect(screen.getByText('Pour les plateformes sans compte propre.')).toBeInTheDocument();
@@ -60,7 +57,7 @@ test('rule 34: the helpers keep their substance, shorter', async () => {
 });
 
 test('rule 33: with no plan rows « Comptes » still shows the two older accounts', async () => {
-  api.getPlatformAccounts.mockResolvedValue(GET([]));
+  financeApi.getPlatformAccounts.mockResolvedValue(GET([]));
   renderPage();
   const card = await cardOf();
   expect(within(card).getByLabelText('Commission par défaut')).toBeInTheDocument();
@@ -77,7 +74,7 @@ test('rule 33: a plan row the page does not know yet goes at the end of « Vente
 });
 
 test('rule 32: Commission | Indemnités, then TVA sur indemnités | Pourboires — four separate cells of one grid', async () => {
-  api.getPlatformAccounts.mockResolvedValue(GET(FULL_PLAN));
+  financeApi.getPlatformAccounts.mockResolvedValue(GET(FULL_PLAN));
   renderPage();
   const card = await cardOf();
   const cellOf = (label) => within(card).getByLabelText(label).closest('.MuiTextField-root');
@@ -92,7 +89,7 @@ test('rule 33: the penalty account sits in « Commissions et produits divers » 
 });
 
 test('rule 32 with specs/accounting/vat-optional-mode.md rule 12: « Sans TVA » keeps the indemnity account and drops its VAT cell', async () => {
-  api.getPlatformAccounts.mockResolvedValue({ ...GET(FULL_PLAN), salesVatRegime: 'not_subject' });
+  financeApi.getPlatformAccounts.mockResolvedValue({ ...GET(FULL_PLAN), salesVatRegime: 'not_subject' });
   renderPage();
   const card = await cardOf();
   expect(within(card).getByLabelText("Indemnités d'annulation")).toBeInTheDocument();

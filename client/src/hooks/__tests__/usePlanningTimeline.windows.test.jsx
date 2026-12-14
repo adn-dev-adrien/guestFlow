@@ -4,7 +4,7 @@ import { renderHook, act, waitFor } from '@testing-library/react';
 import { vi } from 'vitest';
 
 const { getPlanningDays } = vi.hoisted(() => ({ getPlanningDays: vi.fn() }));
-vi.mock('../../api', () => ({ default: { getPlanningDays: (...args) => getPlanningDays(...args) } }));
+vi.mock('../../services/calendarApi', () => ({ calendarApi: { getPlanningDays: (...args) => getPlanningDays(...args) } }));
 
 import usePlanningTimeline from '../usePlanningTimeline';
 import { daysPayload, stay } from '../../pages/__tests__/planningDaysFixtures';

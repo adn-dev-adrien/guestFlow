@@ -9,15 +9,12 @@ import { vi } from 'vitest';
 import theme from '../../theme';
 import DialogProvider from '../../components/DialogProvider';
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: {
-    getPlugins: vi.fn(), getPluginsStatus: vi.fn(), getRuntimeVersion: vi.fn(), activatePlugin: vi.fn(), refreshPlugins: vi.fn(),
-  },
-}));
+vi.mock('../../services/pluginsApi', () => ({ __esModule: true, pluginsApi: { getPlugins: vi.fn(), getPluginsStatus: vi.fn(), activatePlugin: vi.fn(), refreshPlugins: vi.fn() } }));
+vi.mock('../../services/settingsApi', () => ({ __esModule: true, settingsApi: { getRuntimeVersion: vi.fn() } }));
 vi.mock('../../hooks/useAuth', () => ({ __esModule: true, useAuth: vi.fn() }));
 
-import api from '../../api';
+import { pluginsApi } from '../../services/pluginsApi';
+import { settingsApi } from '../../services/settingsApi';
 import { useAuth } from '../../hooks/useAuth';
 import PluginsPage from '../PluginsPage';
 
@@ -28,22 +25,22 @@ const plugin = (state) => ({
 });
 
 test('rule 39: the older list answering last does not put « Activer » back on an active plugin', async () => {
-  api.getPluginsStatus.mockResolvedValue({ mode: 'packages', registry: { configured: true }, updates: 0, banner: null });
-  api.getRuntimeVersion.mockResolvedValue({ startedAt: 'boot-1' });
-  api.refreshPlugins.mockResolvedValue({});
-  api.activatePlugin.mockResolvedValue({});
+  pluginsApi.getPluginsStatus.mockResolvedValue({ mode: 'packages', registry: { configured: true }, updates: 0, banner: null });
+  settingsApi.getRuntimeVersion.mockResolvedValue({ startedAt: 'boot-1' });
+  pluginsApi.refreshPlugins.mockResolvedValue({});
+  pluginsApi.activatePlugin.mockResolvedValue({});
   useAuth.mockReturnValue({ user: { roles: ['admin'], enabledPlugins: [] }, refresh: vi.fn().mockResolvedValue(undefined) });
-  api.getPlugins.mockResolvedValueOnce([plugin('inactive')]);
+  pluginsApi.getPlugins.mockResolvedValueOnce([plugin('inactive')]);
   render(<MemoryRouter><ThemeProvider theme={theme}><DialogProvider><PluginsPage /></DialogProvider></ThemeProvider></MemoryRouter>);
   const card = () => screen.getByText('Arrivée et départ guidés').closest('.MuiCard-root');
   await waitFor(() => within(card()).getByRole('button', { name: 'Activer' }));
 
   let answerOlder;
-  api.getPlugins.mockImplementationOnce(() => new Promise((resolve) => { answerOlder = resolve; }));
+  pluginsApi.getPlugins.mockImplementationOnce(() => new Promise((resolve) => { answerOlder = resolve; }));
   await userEvent.click(screen.getByRole('button', { name: /Rechercher des mises à jour/ }));
-  await waitFor(() => expect(api.getPlugins).toHaveBeenCalledTimes(2));
+  await waitFor(() => expect(pluginsApi.getPlugins).toHaveBeenCalledTimes(2));
 
-  api.getPlugins.mockResolvedValueOnce([plugin('active')]);
+  pluginsApi.getPlugins.mockResolvedValueOnce([plugin('active')]);
   await userEvent.click(within(card()).getByRole('button', { name: 'Activer' }));
   await waitFor(() => expect(within(card()).queryByRole('button', { name: 'Activer' })).toBeNull());
 

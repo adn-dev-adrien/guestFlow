@@ -144,7 +144,7 @@ to the end-of-stay complement, or nowhere — never changes the tax by a cent.
 | `client/src/utils/` | — | — | (none) |
 | `client/src/constants/` | — | — | (none) |
 | `styles/` | — | — | (none) |
-| `client/src/api.js` | — | — | (none) |
+| `client/src/services/financeApi.js` | — | — | (none) |
 
 **Component reuse declaration:**
 

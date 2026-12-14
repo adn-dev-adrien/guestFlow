@@ -616,7 +616,7 @@ below are the recommended ones; each is reversible in a later spec.
 | `client/src/components/` | `client/src/components/PluginLoadBanner.jsx` | C | _(added 2026-10-17)_ « Modules indisponibles. » (rule 18) |
 | `client/src/index.jsx`, `client/vite.config.js` | — | T | _(added 2026-10-08)_ The build redirects `client/src/plugins/index.js` to the runtime list; the bundles load before `App` is imported |
 | `client/src/constants/`, `client/src/plugins/sdk/`, `client/src/utils/` | `client/src/constants/plugins.js`, `client/src/constants/roles.js`, `client/src/plugins/sdk/useSlot.js`, `client/src/utils/liveRecord.js` | T/C | _(added 2026-10-08)_ The maps derived from the module list read it live (rule 18) |
-| `client/src/api.js` | — | T | _(added 2026-10-08)_ status, refresh, update, update-all, rollback, `withRequirements` |
+| `client/src/services/pluginsApi.js` | — | T | _(added 2026-10-08)_ status, refresh, update, update-all, rollback, `withRequirements` |
 
 **Component reuse declaration:** `FormDialog`, `ConfirmDialog`, `StatusBadge`, `PageActionBar`
 reused; `PluginUpdateDialog` is plugin-specific.

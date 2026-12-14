@@ -6,10 +6,7 @@ import { ThemeProvider } from '@mui/material/styles';
 import { vi } from 'vitest';
 import theme from '../../theme';
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: { getDevis: vi.fn(), deleteDevis: vi.fn(), convertDevisToReservation: vi.fn(), getDevisPdfBlob: vi.fn() },
-}));
+vi.mock('../../services/devisApi', () => ({ __esModule: true, devisApi: { getDevis: vi.fn(), deleteDevis: vi.fn(), convertDevisToReservation: vi.fn(), getDevisPdfBlob: vi.fn() } }));
 vi.mock('../../components/DialogProvider', () => ({
   __esModule: true,
   useAppDialogs: () => ({ confirm: vi.fn().mockResolvedValue(false), alert: vi.fn().mockResolvedValue(undefined) }),
@@ -17,7 +14,7 @@ vi.mock('../../components/DialogProvider', () => ({
 }));
 vi.mock('../../hooks/usePlugins', () => ({ usePlugin: () => true }));
 
-import api from '../../api';
+import { devisApi } from '../../services/devisApi';
 import DevisPage from '../DevisPage';
 
 const DEVIS = {
@@ -27,13 +24,13 @@ const DEVIS = {
 const renderPage = () => render(<MemoryRouter><ThemeProvider theme={theme}><DevisPage /></ThemeProvider></MemoryRouter>);
 
 test('a devis whose dates were taken carries « Dates prises »', async () => {
-  api.getDevis.mockResolvedValue([{ ...DEVIS, datesTaken: { label: 'Dates prises', takenBy: { id: 4, label: 'T4', url: '/reservations/4' } } }]);
+  devisApi.getDevis.mockResolvedValue([{ ...DEVIS, datesTaken: { label: 'Dates prises', takenBy: { id: 4, label: 'T4', url: '/reservations/4' } } }]);
   renderPage();
   expect((await screen.findAllByText('Dates prises')).length).toBeGreaterThan(0);
 });
 
 test('without the marker, nothing', async () => {
-  api.getDevis.mockResolvedValue([{ ...DEVIS, datesTaken: null }]);
+  devisApi.getDevis.mockResolvedValue([{ ...DEVIS, datesTaken: null }]);
   renderPage();
   await screen.findAllByText('D-2099-001');
   expect(screen.queryByText('Dates prises')).not.toBeInTheDocument();

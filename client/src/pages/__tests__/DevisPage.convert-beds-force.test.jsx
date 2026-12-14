@@ -15,10 +15,7 @@ vi.mock('react-router', async () => ({
   ...(await vi.importActual('react-router')),
   useNavigate: () => mockNavigate,
 }));
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: { getDevis: vi.fn(), deleteDevis: vi.fn(), convertDevisToReservation: vi.fn(), getDevisPdfBlob: vi.fn() },
-}));
+vi.mock('../../services/devisApi', () => ({ __esModule: true, devisApi: { getDevis: vi.fn(), deleteDevis: vi.fn(), convertDevisToReservation: vi.fn(), getDevisPdfBlob: vi.fn() } }));
 vi.mock('../../components/DialogProvider', () => ({
   __esModule: true,
   useAppDialogs: () => ({ confirm: mockConfirm, alert: vi.fn() }),
@@ -26,7 +23,7 @@ vi.mock('../../components/DialogProvider', () => ({
 }));
 vi.mock('../../hooks/usePlugins', () => ({ usePlugin: () => true }));
 
-import api from '../../api';
+import { devisApi } from '../../services/devisApi';
 import DevisPage from '../DevisPage';
 
 const ROW = {
@@ -48,16 +45,16 @@ beforeEach(() => {
   mockNavigate.mockReset();
   mockShowError.mockReset();
   mockConfirm.mockReset().mockResolvedValue(true);
-  api.getDevis.mockReset().mockResolvedValue([ROW]);
-  api.convertDevisToReservation.mockReset().mockRejectedValueOnce(REFUSAL).mockResolvedValue({ reservationId: 9 });
+  devisApi.getDevis.mockReset().mockResolvedValue([ROW]);
+  devisApi.convertDevisToReservation.mockReset().mockRejectedValueOnce(REFUSAL).mockResolvedValue({ reservationId: 9 });
 });
 afterEach(resetViewport);
 
 test('rule 7 — a bed refusal offers « Forcer » and converts again with forceCapacity', async () => {
   await convert();
-  await waitFor(() => expect(api.convertDevisToReservation).toHaveBeenCalledTimes(2));
-  expect(api.convertDevisToReservation).toHaveBeenNthCalledWith(1, 7);
-  expect(api.convertDevisToReservation).toHaveBeenNthCalledWith(2, 7, { forceCapacity: true });
+  await waitFor(() => expect(devisApi.convertDevisToReservation).toHaveBeenCalledTimes(2));
+  expect(devisApi.convertDevisToReservation).toHaveBeenNthCalledWith(1, 7);
+  expect(devisApi.convertDevisToReservation).toHaveBeenNthCalledWith(2, 7, { forceCapacity: true });
   expect(mockConfirm).toHaveBeenLastCalledWith(expect.objectContaining({
     title: 'Lits au-delà de la capacité', message: REFUSAL.message, confirmLabel: 'Forcer l\'enregistrement', cancelLabel: 'Annuler', confirmColor: 'warning',
   }));
@@ -68,6 +65,6 @@ test('rule 7 — declining « Forcer » converts nothing and shows no error', as
   mockConfirm.mockReset().mockResolvedValueOnce(true).mockResolvedValueOnce(false);
   await convert();
   await waitFor(() => expect(mockConfirm).toHaveBeenCalledTimes(2));
-  expect(api.convertDevisToReservation).toHaveBeenCalledTimes(1);
+  expect(devisApi.convertDevisToReservation).toHaveBeenCalledTimes(1);
   expect(mockShowError).not.toHaveBeenCalled();
 });

@@ -81,7 +81,7 @@ No schema change.
 |---|---|---|
 | `client/src/components/` | `client/src/components/TouristTaxDeclarationAlert.jsx` (NEW, specific) | Renders `AttentionCard` with the lines of the endpoint (one list row per line, link per rule 7) and the « Ouvrir la taxe de séjour » action. Specific to this subject, like `VatFranchiseAlert`. |
 | `client/src/components/` | `client/src/components/attentionSubjects.js` | Registers `'tourist-tax-declaration'`. |
-| `client/src/api.js` | `client/src/api.js` | NEW `getTouristTaxDeclarationsDue()`. |
+| `client/src/services/financeApi.js` | `client/src/services/financeApi.js` | NEW `getTouristTaxDeclarationsDue()`. |
 
 Consumes `AttentionCard`, `StatusBadge` (« En retard »), `formatCurrency`. Creates no generic component.
 

@@ -6,8 +6,8 @@ import { render, screen, act } from '@testing-library/react';
 import { MemoryRouter, useNavigate } from 'react-router';
 import { vi } from 'vitest';
 
-vi.mock('../../api', () => ({ __esModule: true, default: { getMe: vi.fn() } }));
-import api from '../../api';
+vi.mock('../../services/settingsApi', () => ({ __esModule: true, settingsApi: { getMe: vi.fn() } }));
+import { settingsApi } from '../../services/settingsApi';
 import { AuthProvider, useAuth } from '../useAuth';
 
 let go;
@@ -23,33 +23,33 @@ const me = (...enabledPlugins) => ({ id: 1, roles: ['admin'], enabledPlugins });
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] });
-  api.getMe.mockReset();
+  settingsApi.getMe.mockReset();
 });
 afterEach(() => vi.useRealTimers());
 
 const flush = () => act(async () => { await Promise.resolve(); await Promise.resolve(); });
 
 it('re-reads the session on a route change after 30 s, not before', async () => {
-  api.getMe.mockResolvedValueOnce(me('linen', 'sas'));
+  settingsApi.getMe.mockResolvedValueOnce(me('linen', 'sas'));
   mount();
   await flush();
   expect(screen.getByText('plugins:linen,sas')).toBeInTheDocument();
-  api.getMe.mockResolvedValue(me('sas'));
+  settingsApi.getMe.mockResolvedValue(me('sas'));
   act(() => go('/a'));
   await flush();
-  expect(api.getMe).toHaveBeenCalledTimes(1);
+  expect(settingsApi.getMe).toHaveBeenCalledTimes(1);
   vi.setSystemTime(Date.now() + 31000);
   act(() => go('/b'));
   await flush();
-  expect(api.getMe).toHaveBeenCalledTimes(2);
+  expect(settingsApi.getMe).toHaveBeenCalledTimes(2);
   expect(screen.getByText('plugins:sas')).toBeInTheDocument();
 });
 
 it('re-reads it when the tab becomes visible again', async () => {
-  api.getMe.mockResolvedValueOnce(me('linen'));
+  settingsApi.getMe.mockResolvedValueOnce(me('linen'));
   mount();
   await flush();
-  api.getMe.mockResolvedValue(me());
+  settingsApi.getMe.mockResolvedValue(me());
   vi.setSystemTime(Date.now() + 31000);
   act(() => { document.dispatchEvent(new Event('visibilitychange')); });
   await flush();
@@ -57,10 +57,10 @@ it('re-reads it when the tab becomes visible again', async () => {
 });
 
 it('a failed re-read keeps the session', async () => {
-  api.getMe.mockResolvedValueOnce(me('linen'));
+  settingsApi.getMe.mockResolvedValueOnce(me('linen'));
   mount();
   await flush();
-  api.getMe.mockRejectedValue(new Error('offline'));
+  settingsApi.getMe.mockRejectedValue(new Error('offline'));
   vi.setSystemTime(Date.now() + 31000);
   act(() => go('/c'));
   await flush();

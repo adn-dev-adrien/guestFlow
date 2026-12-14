@@ -276,7 +276,7 @@ counted.
 | `client/src/components/` | [PricingSummary.jsx:649](../../client/src/components/PricingSummary.jsx#L649) | T | Read `platformTouristTaxWithheld ?? touristTaxOriginalTotal` for the tax line, for `grossTotal` and for the cascade's `offeredTax`; strike the amount through in mode `platform` (rule 13). |
 | `client/src/pages/` | [ReservationPage.jsx:365](../../client/src/pages/ReservationPage.jsx#L365) | T | Form field + default, load from the reservation, add it to the quote signature and to the calc/save payloads, and pre-fill it from the server's `touristTaxOriginalTotal` on a never-saved fiche (rule 4). |
 | `client/src/utils/` | [platformTouristTaxPrefill.js](../../client/src/utils/platformTouristTaxPrefill.js) | C | The pre-fill decision, pure. **Amended by rule 21**: the `isNewFiche` argument becomes `grossEntered` (« the brut already carries a value »), and the guard `if (!isNewFiche) return null` becomes `if (grossEntered) return null`. Every other guard — box empty, mode `platform`, estimate > 0 — is unchanged. |
-| `client/src/api.js` | — | — | (none — the reservation payloads pass through.) |
+| `client/src/services/financeApi.js` | — | — | (none — the reservation payloads pass through.) |
 
 **Component reuse declaration (mandatory):**
 

@@ -5,7 +5,7 @@
  * open past midnight moves to the new day.
  */
 import { useEffect, useState } from 'react';
-import api from '../api';
+import { dashboardApi } from '../services/dashboardApi';
 import { localIsoToday } from '../utils/isoDay';
 
 export default function useServerToday() {
@@ -13,7 +13,7 @@ export default function useServerToday() {
   useEffect(() => {
     let alive = true;
     const read = () => Promise.resolve()
-      .then(() => api.getToday())
+      .then(() => dashboardApi.getToday())
       .then((r) => (r && /^\d{4}-\d{2}-\d{2}$/.test(r.today) ? r.today : localIsoToday()))
       .catch(() => localIsoToday())
       .then((day) => { if (alive) setToday(day); });

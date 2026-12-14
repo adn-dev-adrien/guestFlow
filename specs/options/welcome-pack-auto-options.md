@@ -149,7 +149,7 @@ Changing the platform before saving takes it back off.
 | `client/src/hooks/` | `client/src/hooks/useWelcomePack.js` | C | Fetches the ready-to-apply lines for `{ propertyId, platform, dates, guests }`, soft-failing; returns `{ lines }` |
 | `client/src/utils/` | `client/src/utils/welcomePackApply.js` | C | Pure reconcile: `(selectedOptions, packLines, catalogue) → selectedOptions` (add tagged lines, uncheck/drop the ones no longer granted, never touch an untagged line). Presentation plumbing over a server decision, not business logic |
 | `client/src/utils/` | `client/src/utils/cardOccurrences.js` | — | Consumed (`buildInitialGrid`) to seed the grid before checking the single pack occurrence |
-| `client/src/api.js` | `client/src/api.js` | T | `getWelcomePack(propertyId, params)` |
+| `client/src/services/catalogueApi.js` | `client/src/services/catalogueApi.js` | T | `getWelcomePack(propertyId, params)` |
 
 **Component reuse declaration:**
 

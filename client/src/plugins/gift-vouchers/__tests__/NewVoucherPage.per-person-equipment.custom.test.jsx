@@ -15,9 +15,13 @@ vi.mock('../giftVouchersApi', () => ({
   },
 }));
 const resources = { rows: [] };
-vi.mock('../../../api', async (importOriginal) => {
+vi.mock('../../../services/dashboardApi', async (importOriginal) => {
   const mod = await importOriginal();
-  return { ...mod, default: { ...mod.default, getToday: vi.fn().mockResolvedValue({ today: '2026-11-15' }), getResources: vi.fn(() => Promise.resolve(resources.rows)) } }; // date-literal-ok: a payload the mocked server answers
+  return { ...mod, dashboardApi: { ...mod.dashboardApi, getToday: vi.fn().mockResolvedValue({ today: '2026-11-15' }) } }; // date-literal-ok: a payload the mocked server answers; the screen only shows it
+});
+vi.mock('../../../services/catalogueApi', async (importOriginal) => {
+  const mod = await importOriginal();
+  return { ...mod, catalogueApi: { ...mod.catalogueApi, getResources: vi.fn(() => Promise.resolve(resources.rows)) } };
 });
 vi.mock('../CompositionEditor', () => ({
   default: ({ onChange }) => (

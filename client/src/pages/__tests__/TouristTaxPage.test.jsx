@@ -21,15 +21,9 @@ vi.mock('react-router', async (importOriginal) => {
   return { ...actual, useNavigate: () => navigateSpy };
 });
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: {
-    getTouristTaxReport: vi.fn(),
-    setTouristTaxDeclared: vi.fn(),
-  },
-}));
+vi.mock('../../services/financeApi', () => ({ __esModule: true, financeApi: { getTouristTaxReport: vi.fn(), setTouristTaxDeclared: vi.fn() } }));
 
-import api from '../../api';
+import { financeApi } from '../../services/financeApi';
 import TouristTaxPage from '../TouristTaxPage';
 import { reportOf } from './touristTaxReportFixtures';
 
@@ -50,8 +44,8 @@ const DATA = reportOf(ROWS);
 
 beforeEach(() => {
   navigateSpy.mockReset();
-  api.getTouristTaxReport.mockReset().mockResolvedValue(DATA);
-  api.setTouristTaxDeclared.mockReset().mockResolvedValue({ declaredAt: '2026-07-01 10:00:00' });
+  financeApi.getTouristTaxReport.mockReset().mockResolvedValue(DATA);
+  financeApi.setTouristTaxDeclared.mockReset().mockResolvedValue({ declaredAt: '2026-07-01 10:00:00' });
 });
 
 function renderPage() {
@@ -80,9 +74,9 @@ test('« Déclarée » checkbox reflects touristTaxDeclaredAt and toggling PATCH
   expect(declared).toBeChecked();
 
   // The page reads the month again after a tick (specs/tourist-tax/platform-added-guests-tourist-tax.md rule 24).
-  api.getTouristTaxReport.mockResolvedValue(reportOf(ROWS.map((r) => (r.reservationId === 7 ? { ...r, touristTaxDeclaredAt: new Date().toISOString() } : r))));
+  financeApi.getTouristTaxReport.mockResolvedValue(reportOf(ROWS.map((r) => (r.reservationId === 7 ? { ...r, touristTaxDeclaredAt: new Date().toISOString() } : r))));
   fireEvent.click(undeclared);
-  await waitFor(() => expect(api.setTouristTaxDeclared).toHaveBeenCalledWith(7, true, { addedGuests: false }));
+  await waitFor(() => expect(financeApi.setTouristTaxDeclared).toHaveBeenCalledWith(7, true, { addedGuests: false }));
   expect(navigateSpy).not.toHaveBeenCalled();
   await waitFor(() => expect(screen.getByLabelText('Déclarée — Jean Dupont')).toBeChecked());
 });
@@ -92,7 +86,7 @@ test('« Déclarée » checkbox reflects touristTaxDeclaredAt and toggling PATCH
 // specs/payments/reservation-refunds.md rule 32 — la ligne DIT pourquoi son net est plus bas : sans cette
 // annotation, l'opérateur qui compare sa déclaration au mois précédent verrait un chiffre inexpliqué.
 test('une nuit dont la taxe est remboursée est annotée sur la ligne', async () => {
-  api.getTouristTaxReport.mockResolvedValue(reportOf([{
+  financeApi.getTouristTaxReport.mockResolvedValue(reportOf([{
     ...ROWS[0],
     reservationName: 'Camille Durand',
     nightsCount: 2, adults: 2, taxAmount: 8.8,
@@ -114,7 +108,7 @@ test('sans remboursement de taxe, aucune mention ne s’affiche', async () => {
 // commune's percentage form asks for, straight from the fiche. A per-day-per-person property has no
 // price in its tax at all, so the cell reads « — » rather than a misleading 0,00 €.
 test('« Nuit HT / occupant » renders the percentage-mode base, and « — » without one', async () => {
-  api.getTouristTaxReport.mockResolvedValue(reportOf([
+  financeApi.getTouristTaxReport.mockResolvedValue(reportOf([
     { ...ROWS[0], nightPricePerOccupantHt: 45.43 },
     { ...ROWS[1], nightPricePerOccupantHt: null },
   ]));

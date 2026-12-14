@@ -233,7 +233,7 @@ computed total records a **« Réduction accordée »** on the accommodation; mo
 | `client/src/components/reservation/` | `client/src/components/reservation/FinanceSection.jsx` | T | The group block renders the lines + the « Total encaissé » field, and posts the target. |
 | `client/src/components/` | `client/src/components/PricingSummary.jsx` | T | Two rows in the cascade: « Réduction accordée » and « Pourboire ». |
 | `client/src/pages/` | `client/src/plugins/accounting-export/AccountingPage.jsx` | T | Renders the two new entry kinds inside the « Paiement unique » card (labels, badge, and the « % du séjour » caption they must NOT carry). |
-| `services/` | `client/src/api.js` | T | `adjustArrivalPayment(id, total)` on the existing endpoint. |
+| `services/` | `client/src/services/reservationsApi.js` | T | `adjustArrivalPayment(id, total)` on the existing endpoint. |
 
 **Component reuse declaration (mandatory):**
 

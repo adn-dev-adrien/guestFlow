@@ -20,7 +20,7 @@ import {
   TableCell, TableHead, TableRow,
 } from '@mui/material';
 import HomeWorkIcon from '@mui/icons-material/HomeWork';
-import api from '../api';
+import { catalogueApi } from '../services/catalogueApi';
 
 export default function OptionPropertyDefaultsMirror({ optionId, form }) {
   const isLinen = Boolean(
@@ -38,7 +38,7 @@ export default function OptionPropertyDefaultsMirror({ optionId, form }) {
     setLoading(true);
     (async () => {
       try {
-        const data = await api.getOptionPropertyDefaults(optionId);
+        const data = await catalogueApi.getOptionPropertyDefaults(optionId);
         if (mounted) setRows(Array.isArray(data) ? data : []);
       } catch (_) {
         // Soft-fail: an empty list is the safest fallback. The canonical edit lives on the

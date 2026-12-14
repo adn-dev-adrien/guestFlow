@@ -7,10 +7,8 @@ import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { vi } from 'vitest';
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: {
-    getSuggestedArticlesCatalogue: vi.fn(),
+vi.mock('../../services/paymentsApi', () => ({
+  __esModule: true, paymentsApi: {
     quoteStandaloneSale: vi.fn(),
     sellStandaloneSale: vi.fn(),
     mintStandaloneSaleLink: vi.fn(),
@@ -18,8 +16,10 @@ vi.mock('../../api', () => ({
     emailStandaloneSaleLink: vi.fn(),
   },
 }));
+vi.mock('../../services/settingsApi', () => ({ __esModule: true, settingsApi: { getSuggestedArticlesCatalogue: vi.fn() } }));
 
-import api from '../../api';
+import { paymentsApi } from '../../services/paymentsApi';
+import { settingsApi } from '../../services/settingsApi';
 import StandaloneSaleDialog from '../StandaloneSaleDialog';
 
 const CATALOGUE = [
@@ -54,22 +54,22 @@ const addBeer = async () => fireEvent.click(await screen.findByRole('button', { 
 
 beforeEach(() => {
   vi.clearAllMocks();
-  api.getSuggestedArticlesCatalogue.mockResolvedValue({ articles: CATALOGUE });
-  api.quoteStandaloneSale.mockImplementation(async (body) => quoteOf(body.lines));
-  api.sellStandaloneSale.mockResolvedValue(SOLD());
+  settingsApi.getSuggestedArticlesCatalogue.mockResolvedValue({ articles: CATALOGUE });
+  paymentsApi.quoteStandaloneSale.mockImplementation(async (body) => quoteOf(body.lines));
+  paymentsApi.sellStandaloneSale.mockResolvedValue(SOLD());
 });
 
 test('rule 53 — the articles come from the catalogue; adding one asks the quote, whose total and external-VAT row are rendered as answered', async () => {
   mount();
   await addBeer();
   await addBeer();
-  await waitFor(() => expect(api.quoteStandaloneSale).toHaveBeenLastCalledWith(expect.objectContaining({ lines: [{ articleRef: 'option:7', quantity: 2, offered: false }] }), expect.anything()));
+  await waitFor(() => expect(paymentsApi.quoteStandaloneSale).toHaveBeenLastCalledWith(expect.objectContaining({ lines: [{ articleRef: 'option:7', quantity: 2, offered: false }] }), expect.anything()));
   await waitFor(() => expect(screen.getByTestId('sale-total')).toHaveTextContent('13,00 €'));
   expect(screen.getByText('dont TVA 20 % (client extérieur) : 2,17 €')).toBeInTheDocument();
 });
 
 test('rule 8 — an anonymous sale reads « Passage »; an exact e-mail match says the sale is attached to that record and hides « Enregistrer comme client »', async () => {
-  api.quoteStandaloneSale.mockImplementation(async (body) => quoteOf(body.lines, body.customer && body.customer.email === 'connu@exemple.fr' ? { kind: 'match', label: 'Claire Martin' } : {}));
+  paymentsApi.quoteStandaloneSale.mockImplementation(async (body) => quoteOf(body.lines, body.customer && body.customer.email === 'connu@exemple.fr' ? { kind: 'match', label: 'Claire Martin' } : {}));
   mount();
   await addBeer();
   expect(await screen.findByText('Vente sans client nommé.')).toBeInTheDocument();
@@ -86,15 +86,15 @@ test('rule 8 — « Enregistrer comme client » needs a name; an invalid e-mail 
   expect(screen.getByRole('button', { name: /Enregistrer la vente/ })).toBeDisabled();
   fireEvent.change(screen.getByLabelText('Nom'), { target: { value: 'Claire Martin' } });
   await waitFor(() => expect(screen.getByRole('button', { name: /Enregistrer la vente/ })).toBeEnabled());
-  const calls = api.quoteStandaloneSale.mock.calls.length;
+  const calls = paymentsApi.quoteStandaloneSale.mock.calls.length;
   fireEvent.change(screen.getByLabelText('E-mail'), { target: { value: 'pas-une-adresse' } });
   expect(await screen.findByText('Adresse e-mail invalide.')).toBeInTheDocument();
   expect(screen.getByRole('button', { name: /Enregistrer la vente/ })).toBeDisabled();
-  expect(api.quoteStandaloneSale.mock.calls.length).toBe(calls);
+  expect(paymentsApi.quoteStandaloneSale.mock.calls.length).toBe(calls);
 });
 
 test('rule 53 — a quantity out of bounds is the server\'s refusal under its line and blocks the sale', async () => {
-  api.quoteStandaloneSale.mockImplementation(async (body) => ({
+  paymentsApi.quoteStandaloneSale.mockImplementation(async (body) => ({
     ...quoteOf([]), refusals: body.lines.some((l) => l.quantity > 12) ? [{ articleRef: 'option:7', code: 'QUANTITY_OUT_OF_BOUNDS', message: 'Quantité : 1 à 12.' }] : [],
     document: { lines: [], totals: { totalCents: 0, paidCents: 0, remainingCents: 0, refundOwedCents: 0 }, vatByRate: [] },
   }));
@@ -119,8 +119,8 @@ test('rule 74 — saving sends the lines, the customer, the total the operator s
   const save = await screen.findByRole('button', { name: 'Enregistrer la vente · encaisser 5,00 €' });
   await waitFor(() => expect(save).toBeEnabled());
   fireEvent.click(save);
-  await waitFor(() => expect(api.sellStandaloneSale).toHaveBeenCalled());
-  expect(api.sellStandaloneSale.mock.calls[0][0]).toEqual({
+  await waitFor(() => expect(paymentsApi.sellStandaloneSale).toHaveBeenCalled());
+  expect(paymentsApi.sellStandaloneSale.mock.calls[0][0]).toEqual({
     lines: [{ articleRef: 'option:7', quantity: 2, offered: false }], customer: {}, acceptedTotalCents: 1300,
     payment: { tenders: [{ method: 'card', amountCents: 500, internal: false }], shortfall: { kind: 'due' } },
   });
@@ -133,9 +133,9 @@ test('rule 74 — saving sends the lines, the customer, the total the operator s
 
 test('rule 39 — with a ready provider « Envoyer un lien » is offered; the sale is saved with no payment and its link is created and shown, nothing e-mailed', async () => {
   const READY = { available: true, reason: null, email: 'a@exemple.fr', open: null };
-  api.quoteStandaloneSale.mockImplementation(async (body) => quoteOf(body.lines, { link: READY }));
+  paymentsApi.quoteStandaloneSale.mockImplementation(async (body) => quoteOf(body.lines, { link: READY }));
   const OPEN = { id: 5, url: 'https://pay.exemple.fr/l/xyz', amountCents: 650, expiresAt: '2099-02-14T08:00:00.000Z' };
-  api.mintStandaloneSaleLink.mockResolvedValue({ ...SOLD(), paymentLink: { ...READY, open: OPEN }, link: OPEN });
+  paymentsApi.mintStandaloneSaleLink.mockResolvedValue({ ...SOLD(), paymentLink: { ...READY, open: OPEN }, link: OPEN });
   mount();
   await addBeer();
   fireEvent.click(await screen.findByRole('button', { name: 'Envoyer un lien' }));
@@ -143,15 +143,15 @@ test('rule 39 — with a ready provider « Envoyer un lien » is offered; the sa
   const save = await screen.findByRole('button', { name: 'Enregistrer et créer le lien' });
   await waitFor(() => expect(save).toBeEnabled());
   fireEvent.click(save);
-  await waitFor(() => expect(api.sellStandaloneSale).toHaveBeenCalled());
-  expect(api.sellStandaloneSale.mock.calls[0][0].payment).toBeUndefined();
-  await waitFor(() => expect(api.mintStandaloneSaleLink).toHaveBeenCalledWith(301, { email: 'a@exemple.fr' }));
+  await waitFor(() => expect(paymentsApi.sellStandaloneSale).toHaveBeenCalled());
+  expect(paymentsApi.sellStandaloneSale.mock.calls[0][0].payment).toBeUndefined();
+  await waitFor(() => expect(paymentsApi.mintStandaloneSaleLink).toHaveBeenCalledWith(301, { email: 'a@exemple.fr' }));
   expect(await screen.findByText('https://pay.exemple.fr/l/xyz')).toBeInTheDocument();
-  expect(api.emailStandaloneSaleLink).not.toHaveBeenCalled();
+  expect(paymentsApi.emailStandaloneSaleLink).not.toHaveBeenCalled();
 });
 
 test('without a ready provider « Envoyer un lien » is not offered; a refused sale shows the server\'s words and keeps the draft', async () => {
-  api.sellStandaloneSale.mockRejectedValue(new Error('Prix modifié — relire le panier'));
+  paymentsApi.sellStandaloneSale.mockRejectedValue(new Error('Prix modifié — relire le panier'));
   mount();
   await addBeer();
   await screen.findByRole('textbox', { name: 'Montant CB' });

@@ -2,7 +2,7 @@ import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest';
 
 // 2026-06-05 regression net. Reported live on the prod-shape DB:
 // `api.savePlatformAccounts` was calling `JSON.stringify(payload)` AND the
-// shared `request()` helper in api.js was JSON.stringify-ing the body again
+// shared `request()` helper in services/http.js was JSON.stringify-ing the body again
 // → double-encoded request body (`"{\"defaultAccount\":...}"`). Express's
 // body-parser rejected with `SyntaxError: Unexpected token '"', "{\"defau"...`
 // and returned 400. The PUT response was an HTML error page, the frontend
@@ -15,7 +15,7 @@ import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest';
 // place that JSON-encodes request bodies. Every consumer (savePlatformAccounts
 // and friends) must pass the RAW payload object as `body`, never a string.
 
-describe('api.js — request body encoding', () => {
+describe('services — request body encoding', () => {
   let fetchMock;
   let originalFetch;
 
@@ -34,7 +34,7 @@ describe('api.js — request body encoding', () => {
   });
 
   test('savePlatformAccounts encodes the payload exactly once (not double-stringified)', async () => {
-    const api = (await import('../api')).default;
+    const api = (await import('../services/financeApi')).financeApi;
     const payload = {
       defaultAccount: '622600',
       platforms: [{ id: 2, account: '62260300', hasVat: true }],
@@ -55,22 +55,17 @@ describe('api.js — request body encoding', () => {
   });
 
   test('every JSON-body endpoint follows the same convention (raw object → request)', async () => {
-    // Source-level invariant: no `body: JSON.stringify(...)` in api.js. The
-    // shared `request` helper does the single stringify. Any future endpoint
+    // Source-level invariant: no `body: JSON.stringify(...)` in a domain service. The
+    // shared `request` helper (services/http.js) does the single stringify. Any future endpoint
     // that re-stringifies would re-open the same regression.
     const fs = await import('node:fs');
     const path = await import('node:path');
     const { fileURLToPath } = await import('node:url');
     const here = path.dirname(fileURLToPath(import.meta.url));
-    const apiPath = path.resolve(here, '..', 'api.js');
-    const content = fs.readFileSync(apiPath, 'utf8');
-    // The `request` helper itself contains the only legitimate
-    // `JSON.stringify(options.body)`. Strip its definition before scanning.
-    const withoutHelper = content.replace(
-      /async function request\([^)]*\)\s*\{[\s\S]*?\n\}/,
-      ''
-    );
-    const offenders = (withoutHelper.match(/body:\s*JSON\.stringify\(/g) || []);
-    expect(offenders, 'api.js contains `body: JSON.stringify(…)` outside the request() helper').toEqual([]);
+    const dir = path.resolve(here, '..', 'services');
+    const offenders = fs.readdirSync(dir)
+      .filter((name) => /Api\.js$/.test(name))
+      .filter((name) => /body:\s*JSON\.stringify\(/.test(fs.readFileSync(path.join(dir, name), 'utf8')));
+    expect(offenders, 'a domain service contains `body: JSON.stringify(…)` outside the request() helper').toEqual([]);
   });
 });

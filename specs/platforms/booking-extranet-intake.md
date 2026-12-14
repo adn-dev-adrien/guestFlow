@@ -313,7 +313,7 @@ Targets **`master`**, on top of `specs/plugins/plugins-phase-1-sdk.md`.
 | `server/src/domains/reservations/controllers/` | `server/src/domains/reservations/controllers/reservationsController.js` | T | `POST /api/reservations/platform-commission` → the util; « Calculer la commission » calls it. |
 | `server/src/plugins/sdk/` | `server/src/plugins/sdk/coreServices.js` | T | `ctx.core.clients.update(id, patch)` (through `clientsModel`, same normalisation as the client dialog); `ctx.core.reservations.platformCommission(...)`; `ctx.core.reservations.platformWithholdsTouristTax(propertyId, platformKey)` (rule 31, through `pricing.isPlatformCollectingTouristTax` / `isTouristTaxRemittedByOwner`). **Also cherry-picked identically onto `inte/plugins`**, so the same file does not diverge. |
 | `client/src/components/reservation/` | `client/src/components/reservation/FinanceSection.jsx` | T | « Calculer la commission » calls the endpoint; `computeCommissionFromPayout` is deleted (CLAUDE.md §6.0). |
-| `client/src/` | `client/src/api.js` | T | `computePlatformCommission`. |
+| `client/src/` | `client/src/services/reservationsApi.js` | T | `computePlatformCommission`. |
 | `server/scripts/` | `server/scripts/diagnose-shared-clients.js` | C | Rule 28: opens a database `readonly`, finds the clients shared by stays and carrying a guest's coordinates, prints the French report (`--json` for the raw result). Outside `server/src/` because it reads the plugin's table, which no core file names (rule 1). |
 
 ### 4.2 The plugin — server (`server/src/plugins/booking-intake/`)

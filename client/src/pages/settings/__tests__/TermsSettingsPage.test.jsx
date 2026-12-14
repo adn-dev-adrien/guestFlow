@@ -8,9 +8,8 @@ import { vi } from 'vitest';
 import { render, screen, waitFor, act, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 
-vi.mock('../../../api', () => ({
-  __esModule: true,
-  default: {
+vi.mock('../../../services/settingsApi', () => ({
+  __esModule: true, settingsApi: {
     getTermsActivities: vi.fn(),
     getTerms: vi.fn(),
     saveTermsDraft: vi.fn(),
@@ -28,8 +27,10 @@ vi.mock('../../../components/DialogProvider', () => {
   return { __esModule: true, useToast: () => stableToast };
 });
 
-import api from '../../../api';
+import { settingsApi } from '../../../services/settingsApi';
 import TermsSettingsPage from '../TermsSettingsPage';
+
+const api = { ...settingsApi };
 
 const overview = (over = {}) => ({
   draft: { fr: '## Conditions', en: '## Terms', updatedAt: '2026-09-22T08:00:00Z' },

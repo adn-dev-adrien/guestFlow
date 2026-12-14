@@ -197,7 +197,7 @@ The operator can declare their **accounting closing month** once in the settings
 | `client/src/utils/` | — | — | (none) |
 | `client/src/constants/` | `client/src/constants/months.js` | **C** | French month labels + options, shared by `MonthYearPicker` and the new settings card |
 | `styles/` | — | — | (none) |
-| `client/src/api.js` | `client/src/api.js` | T | `getFinanceSummary(from, to, fiscalYear)` and `getFinanceBreakdown(metric, from, to, fiscalYear)` |
+| `client/src/services/financeApi.js` | `client/src/services/financeApi.js` | T | `getFinanceSummary(from, to, fiscalYear)` and `getFinanceBreakdown(metric, from, to, fiscalYear)` |
 
 **Component reuse declaration:**
 

@@ -427,7 +427,7 @@ name is always readable or truncated cleanly with the full name on hover.
 | `client/src/components/` | `ReservationSearch` (header search) | T | « Doublon écarté » chip, as « Annulée » (rule 22). |
 | `client/src/pages/` | `client/src/pages/Dashboard.jsx` | — | (none — same component) |
 | `client/src/constants/` | `client/src/constants/platforms.js` | T | Mirror of the palette; `PLATFORM_TEXT_COLORS` filled from the platform-colour listing (no client contrast math). |
-| `client/src/api.js` | `client/src/api.js` | T | `getCalendar({ from, to, propertyId })`. |
+| `client/src/services/calendarApi.js` | `client/src/services/calendarApi.js` | T | `getCalendar({ from, to, propertyId })`. |
 
 **Component reuse declaration:**
 

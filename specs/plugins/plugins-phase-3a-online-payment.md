@@ -546,7 +546,7 @@ Other facts the design rests on:
 | `client/src/pages/settings/` | `client/src/pages/settings/TermsSettingsPage.jsx` | T | Hosts `PublicSiteOriginCard` |
 | `client/src/components/` | `client/src/components/PaymentDeadlinesAlert.jsx` | T | Cancellation warning (rule 9); already hides on `remindType: null` |
 | `client/src/constants/` | `client/src/constants/plugins.js`, `client/src/constants/settingsMenu.js`, `client/src/constants/roles.js` | T | Route and menu entry leave the core lists; the menu slot learns `before` |
-| — | `client/src/api.js` | T | `saveTermsPublicSiteOrigin` |
+| — | `client/src/services/settingsApi.js` | T | `saveTermsPublicSiteOrigin` |
 | — | `client/src/App.jsx` | T | The core route goes |
 
 It reuses `PageActionBar`, `StatusBadge`, `HelpedTextField` and `ErrorAlert`.

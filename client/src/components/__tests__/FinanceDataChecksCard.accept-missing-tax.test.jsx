@@ -8,9 +8,9 @@ import { vi } from 'vitest';
 import theme from '../../theme';
 import { PAYLOAD } from './dataChecksFixtures';
 
-vi.mock('../../api', () => ({ __esModule: true, default: { getFinanceDataChecks: vi.fn(), setTouristTaxMissingAccepted: vi.fn() } }));
+vi.mock('../../services/financeApi', () => ({ __esModule: true, financeApi: { getFinanceDataChecks: vi.fn(), setTouristTaxMissingAccepted: vi.fn() } }));
 
-import api from '../../api';
+import { financeApi } from '../../services/financeApi';
 import FinanceDataChecksCard from '../FinanceDataChecksCard';
 
 const withActions = {
@@ -32,8 +32,8 @@ const ui = () => (
 const open = (label) => fireEvent.click(screen.getAllByRole('button').find((b) => b.hasAttribute('aria-expanded') && b.textContent.includes(label)));
 
 beforeEach(() => {
-  api.getFinanceDataChecks.mockReset().mockResolvedValue(withActions);
-  api.setTouristTaxMissingAccepted.mockReset().mockResolvedValue({ ok: true });
+  financeApi.getFinanceDataChecks.mockReset().mockResolvedValue(withActions);
+  financeApi.setTouristTaxMissingAccepted.mockReset().mockResolvedValue({ ok: true });
 });
 
 test('rule 24: « Accepter » sends accepted=true for that stay, then the checks are read again', async () => {
@@ -41,8 +41,8 @@ test('rule 24: « Accepter » sends accepted=true for that stay, then the checks
   await screen.findByText('Exercice 2026');
   open('Séjours terminés sans taxe');
   fireEvent.click(screen.getAllByRole('button', { name: 'Accepter' })[0]);
-  await waitFor(() => expect(api.setTouristTaxMissingAccepted).toHaveBeenCalledWith(412, true));
-  await waitFor(() => expect(api.getFinanceDataChecks).toHaveBeenCalledTimes(2));
+  await waitFor(() => expect(financeApi.setTouristTaxMissingAccepted).toHaveBeenCalledWith(412, true));
+  await waitFor(() => expect(financeApi.getFinanceDataChecks).toHaveBeenCalledTimes(2));
 });
 
 test('rule 24: « Rétablir » sends accepted=false for the accepted stay', async () => {
@@ -50,15 +50,15 @@ test('rule 24: « Rétablir » sends accepted=false for the accepted stay', asyn
   await screen.findByText('Exercice 2026');
   open('Taxe de séjour manquante acceptée');
   fireEvent.click(screen.getByRole('button', { name: 'Rétablir' }));
-  await waitFor(() => expect(api.setTouristTaxMissingAccepted).toHaveBeenCalledWith(500, false));
+  await waitFor(() => expect(financeApi.setTouristTaxMissingAccepted).toHaveBeenCalledWith(500, false));
 });
 
 test('rule 24: a refused choice is told in the card and the checks are not read again', async () => {
-  api.setTouristTaxMissingAccepted.mockRejectedValue({ error: 'Réservation non trouvée' });
+  financeApi.setTouristTaxMissingAccepted.mockRejectedValue({ error: 'Réservation non trouvée' });
   render(ui());
   await screen.findByText('Exercice 2026');
   open('Séjours terminés sans taxe');
   fireEvent.click(screen.getAllByRole('button', { name: 'Accepter' })[0]);
   expect(await screen.findByText('Réservation non trouvée')).toBeInTheDocument();
-  expect(api.getFinanceDataChecks).toHaveBeenCalledTimes(1);
+  expect(financeApi.getFinanceDataChecks).toHaveBeenCalledTimes(1);
 });

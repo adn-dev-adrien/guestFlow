@@ -12,14 +12,7 @@ import { render, screen, waitFor, act } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Routes, Route } from 'react-router';
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: {
-    getSystemVersion: vi.fn(),
-    startUpdate: vi.fn(),
-    dismissUpdate: vi.fn(),
-  },
-}));
+vi.mock('../../services/settingsApi', () => ({ __esModule: true, settingsApi: { getSystemVersion: vi.fn(), startUpdate: vi.fn(), dismissUpdate: vi.fn() } }));
 
 let currentUser = { id: 1, roles: ['admin'] };
 vi.mock('../../hooks/useAuth', () => ({
@@ -27,7 +20,7 @@ vi.mock('../../hooks/useAuth', () => ({
   useAuth: () => ({ user: currentUser }),
 }));
 
-import api from '../../api';
+import { settingsApi } from '../../services/settingsApi';
 import UpdateAvailableAlert from '../UpdateAvailableAlert';
 
 const ATTENTION = { key: 'update-available', severity: 'info', count: 1, title: 'GuestFlow 1.1.0 disponible', detail: 'Version installée : 1.0.0' };
@@ -59,13 +52,13 @@ async function enabledButton(name) {
 
 beforeEach(() => {
   currentUser = { id: 1, roles: ['admin'] };
-  api.getSystemVersion.mockReset();
-  api.startUpdate.mockReset();
-  api.dismissUpdate.mockReset();
+  settingsApi.getSystemVersion.mockReset();
+  settingsApi.startUpdate.mockReset();
+  settingsApi.dismissUpdate.mockReset();
 });
 
 test('announces the published version and the installed one', async () => {
-  api.getSystemVersion.mockResolvedValue(versionInfo());
+  settingsApi.getSystemVersion.mockResolvedValue(versionInfo());
   render(<MemoryRouter><UpdateAvailableAlert attention={ATTENTION} /></MemoryRouter>);
   expect(screen.getByText('GuestFlow 1.1.0 disponible')).toBeInTheDocument();
   expect(screen.getByText('Version installée : 1.0.0')).toBeInTheDocument();
@@ -73,9 +66,9 @@ test('announces the published version and the installed one', async () => {
 });
 
 test('stays silent without a subject (up to date, postponed or running — the server decides)', async () => {
-  api.getSystemVersion.mockResolvedValue(versionInfo({ updateAvailable: false }));
+  settingsApi.getSystemVersion.mockResolvedValue(versionInfo({ updateAvailable: false }));
   const { container } = render(<MemoryRouter><UpdateAvailableAlert attention={null} /></MemoryRouter>);
-  await act(() => api.getSystemVersion.mock.results.at(-1).value);
+  await act(() => settingsApi.getSystemVersion.mock.results.at(-1).value);
   expect(container.firstChild).toBeNull();
 });
 
@@ -83,37 +76,37 @@ test('a non-admin never even calls the admin endpoint', async () => {
   currentUser = { id: 2, roles: ['reception'] };
   render(<MemoryRouter><UpdateAvailableAlert attention={null} /></MemoryRouter>);
   await new Promise((r) => setTimeout(r, 10));
-  expect(api.getSystemVersion).not.toHaveBeenCalled();
+  expect(settingsApi.getSystemVersion).not.toHaveBeenCalled();
 });
 
 test('"Plus tard" postpones that exact version', async () => {
   const user = userEvent.setup();
-  api.getSystemVersion.mockResolvedValue(versionInfo());
-  api.dismissUpdate.mockResolvedValue({ dismissedVersion: '1.1.0' });
+  settingsApi.getSystemVersion.mockResolvedValue(versionInfo());
+  settingsApi.dismissUpdate.mockResolvedValue({ dismissedVersion: '1.1.0' });
   render(<MemoryRouter><UpdateAvailableAlert attention={ATTENTION} /></MemoryRouter>);
 
   await user.click(await enabledButton('Plus tard'));
-  expect(api.dismissUpdate).toHaveBeenCalledWith('1.1.0');
+  expect(settingsApi.dismissUpdate).toHaveBeenCalledWith('1.1.0');
 });
 
 test('nothing installs without reading the notes first: the button opens the dialog', async () => {
   const user = userEvent.setup();
-  api.getSystemVersion.mockResolvedValue(versionInfo());
+  settingsApi.getSystemVersion.mockResolvedValue(versionInfo());
   render(<MemoryRouter><UpdateAvailableAlert attention={ATTENTION} /></MemoryRouter>);
 
   await user.click(await enabledButton('Voir les nouveautés'));
 
   expect(await screen.findByText('Une nouveauté')).toBeInTheDocument();
   expect(screen.getByText(/sauvegarde de la base/i)).toBeInTheDocument();
-  expect(api.startUpdate).not.toHaveBeenCalled();
+  expect(settingsApi.startUpdate).not.toHaveBeenCalled();
 
   await user.click(screen.getByRole('button', { name: 'Installer maintenant' }));
-  expect(api.startUpdate).toHaveBeenCalledWith('1.1.0');
+  expect(settingsApi.startUpdate).toHaveBeenCalledWith('1.1.0');
 });
 
 test('when the deployment cannot self-update, the dialog explains and blocks the install', async () => {
   const user = userEvent.setup();
-  api.getSystemVersion.mockResolvedValue(versionInfo({
+  settingsApi.getSystemVersion.mockResolvedValue(versionInfo({
     selfUpdateSupported: false,
     selfUpdateReason: 'PM2 est introuvable : le redémarrage automatique est impossible.',
   }));
@@ -126,7 +119,7 @@ test('when the deployment cannot self-update, the dialog explains and blocks the
 
 // specs/planning/mobile-dashboard-exercise-cash.md rule 7 — a subject that is not about one reservation offers « Ouvrir » to its page.
 test('« Ouvrir » goes to Réglages › Système et mises à jour', async () => {
-  api.getSystemVersion.mockResolvedValue(versionInfo());
+  settingsApi.getSystemVersion.mockResolvedValue(versionInfo());
   render(
     <MemoryRouter>
       <Routes>
@@ -141,7 +134,7 @@ test('« Ouvrir » goes to Réglages › Système et mises à jour', async () =>
 
 test('« Ouvrir » is not offered to a role that cannot open the system page', async () => {
   currentUser = { id: 2, roles: ['accountant'] };
-  api.getSystemVersion.mockResolvedValue(versionInfo());
+  settingsApi.getSystemVersion.mockResolvedValue(versionInfo());
   render(<MemoryRouter><UpdateAvailableAlert attention={ATTENTION} /></MemoryRouter>);
   await screen.findByRole('button', { name: 'Voir les nouveautés' });
   expect(screen.queryByRole('button', { name: 'Ouvrir' })).toBeNull();

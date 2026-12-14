@@ -5,15 +5,16 @@ import { screen, waitFor, within, fireEvent } from '@testing-library/react';
 import { vi } from 'vitest';
 import { renderFinance, paidRow, ledgerOf } from './ledgerFixtures';
 
-vi.mock('../../../api', () => ({
-  __esModule: true,
-  default: {
-    markPayment: vi.fn(), computePlatformCommission: vi.fn(), listPlatformPenalties: vi.fn(() => Promise.resolve({ items: [], suggestions: [] })),
+vi.mock('../../../services/reservationsApi', () => ({
+  __esModule: true, reservationsApi: {
+    markPayment: vi.fn(),
+    computePlatformCommission: vi.fn(),
+    listPlatformPenalties: vi.fn(() => Promise.resolve({ items: [], suggestions: [] })),
     previewPlatformPenalty: vi.fn(() => Promise.resolve({ valid: false, needsChoice: false, warnings: [], errors: [], before: {}, after: {} })),
     removePlatformPenalty: vi.fn(),
   },
 }));
-import api from '../../../api';
+import { reservationsApi } from '../../../services/reservationsApi';
 
 const frozen = (extra = {}) => paidRow('balance', 'Versement Booking', 600, {
   amountEdit: { editable: false, mode: 'locked', min: null, max: null, reason: 'Versement reçu le 12/10 : annuler la réception pour corriger les montants.' },
@@ -35,7 +36,7 @@ test('rule 24 — unsaved edits disable the declaration with the reason', () => 
 });
 
 test('rules 27, 30, 40 — each penalty line shows its text and can be deleted after a confirmation; the fiche re-reads', async () => {
-  api.removePlatformPenalty.mockResolvedValue({ ok: true, payoutRestored: true });
+  reservationsApi.removePlatformPenalty.mockResolvedValue({ ok: true, payoutRestored: true });
   const { ctx } = renderFinance({
     editingReservationId: 7, fichePristine: true,
     ledger: ledgerOf([frozen({ detail: { penalties: [{ id: 3, label: 'Pénalité plateforme −40,00 € · Frais de relogement' }] } })]),
@@ -44,7 +45,7 @@ test('rules 27, 30, 40 — each penalty line shows its text and can be deleted a
   fireEvent.click(within(rowEl('balance')).getByRole('button', { name: 'Supprimer la pénalité' }));
   const dialog = await screen.findByRole('dialog');
   fireEvent.click(within(dialog).getByRole('button', { name: 'Supprimer' }));
-  await waitFor(() => expect(api.removePlatformPenalty).toHaveBeenCalledWith(7, 3));
+  await waitFor(() => expect(reservationsApi.removePlatformPenalty).toHaveBeenCalledWith(7, 3));
   await waitFor(() => expect(ctx.reloadReservationFinance).toHaveBeenCalled());
 });
 

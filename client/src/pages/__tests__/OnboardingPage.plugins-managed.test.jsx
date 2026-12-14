@@ -6,16 +6,21 @@ import { vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: {
-    getOnboarding: vi.fn(), saveOnboardingCompany: vi.fn(), saveOnboardingProperty: vi.fn(), saveOnboardingPlugins: vi.fn(),
-    saveOnboardingEmails: vi.fn(), completeOnboarding: vi.fn(), previewEmailDraft: vi.fn(), getEmailReadiness: vi.fn(),
+vi.mock('../../services/emailsApi', () => ({ __esModule: true, emailsApi: { previewEmailDraft: vi.fn(), getEmailReadiness: vi.fn() } }));
+vi.mock('../../services/settingsApi', () => ({
+  __esModule: true, settingsApi: {
+    getOnboarding: vi.fn(),
+    saveOnboardingCompany: vi.fn(),
+    saveOnboardingProperty: vi.fn(),
+    saveOnboardingPlugins: vi.fn(),
+    saveOnboardingEmails: vi.fn(),
+    completeOnboarding: vi.fn(),
   },
 }));
 vi.mock('../../hooks/useAuth', () => ({ useAuth: () => ({ refresh: vi.fn().mockResolvedValue() }) }));
 
-import api from '../../api';
+import { emailsApi } from '../../services/emailsApi';
+import { settingsApi } from '../../services/settingsApi';
 import OnboardingPage from '../OnboardingPage';
 
 const base = {
@@ -24,11 +29,11 @@ const base = {
 };
 
 function open(data) {
-  api.getOnboarding.mockResolvedValue({ ...base, ...data });
-  api.saveOnboardingCompany.mockResolvedValue({});
-  api.saveOnboardingEmails.mockResolvedValue({});
-  api.saveOnboardingPlugins.mockResolvedValue({ results: [], pluginsSummary: '2 plugins actifs' });
-  api.getEmailReadiness.mockResolvedValue({ items: [] });
+  settingsApi.getOnboarding.mockResolvedValue({ ...base, ...data });
+  settingsApi.saveOnboardingCompany.mockResolvedValue({});
+  settingsApi.saveOnboardingEmails.mockResolvedValue({});
+  settingsApi.saveOnboardingPlugins.mockResolvedValue({ results: [], pluginsSummary: '2 plugins actifs' });
+  emailsApi.getEmailReadiness.mockResolvedValue({ items: [] });
   return render(<MemoryRouter initialEntries={['/demarrage']}><OnboardingPage /></MemoryRouter>);
 }
 
@@ -49,7 +54,7 @@ test('rule 8: four steps — Entreprise, Premier logement, Emails, C’est prêt
   expect(screen.getByRole('heading', { name: 'Emails' })).toBeInTheDocument();
   await next();
   expect(await screen.findByText('Étape 4 sur 4')).toBeInTheDocument();
-  expect(api.saveOnboardingPlugins).not.toHaveBeenCalled();
+  expect(settingsApi.saveOnboardingPlugins).not.toHaveBeenCalled();
 });
 
 test('rule 8: the last step has no « Plugins : … » link', async () => {

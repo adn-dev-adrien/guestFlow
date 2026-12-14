@@ -23,7 +23,7 @@ import PlatformMonthlyTable from '../components/PlatformMonthlyTable';
 import useLatestRequest from '../hooks/useLatestRequest';
 import { longExercise, shortExercise } from '../utils/platformMonthlyFormat';
 import { PLATFORM_MONTHLY_TEXT as T, MEASURES } from '../constants/platformMonthly';
-import api from '../api';
+import { financeApi } from '../services/financeApi';
 
 const TOOLBAR_SX = { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1.25, mb: 1.75 };
 const SELECT_SX = { minWidth: 190, flex: { xs: '1 1 100%', sm: '0 0 auto' } };
@@ -55,7 +55,7 @@ export default function PlatformMonthlyPage() {
     setLoadError(null);
     setLoading(true);
     try {
-      const answer = await api.getPlatformsMonthly({ exercice, logement, rang: shown });
+      const answer = await financeApi.getPlatformsMonthly({ exercice, logement, rang: shown });
       if (current()) {
         setData(answer);
         setShell({ exerciseKey: answer.exercise.key, exercises: answer.exercises, propertyId: answer.propertyId, properties: answer.properties });

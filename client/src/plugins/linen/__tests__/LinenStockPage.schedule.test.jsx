@@ -7,8 +7,8 @@ import { afterEach, beforeEach, vi } from 'vitest';
 
 const toast = { showSuccess: vi.fn(), showError: vi.fn() };
 vi.mock('../../../components/DialogProvider', () => ({ useToast: () => toast }));
-vi.mock('../../../api', () => ({
-  default: {
+vi.mock('../../../services/pluginsApi', () => ({
+  pluginsApi: {
     getPluginSettings: vi.fn(),
     savePluginSettings: vi.fn(),
     getLaundrySchedule: vi.fn(),
@@ -17,7 +17,7 @@ vi.mock('../../../api', () => ({
   },
 }));
 
-import api from '../../../api';
+import { pluginsApi } from '../../../services/pluginsApi';
 import LinenStockPage from '../LinenStockPage';
 
 const STOCK = {
@@ -28,10 +28,10 @@ const CYCLE_TUESDAY = [{ dropWeekday: 2, pickUpWeekday: 2, waitDays: 7 }];
 const inForce = { effectiveFrom: '0001-01-01', weekdays: [2], turnaroundDays: 1, cycle: CYCLE_TUESDAY, longestWaitDays: 7 };
 
 function setup({ pending = null } = {}) {
-  api.getPluginSettings.mockResolvedValue(STOCK);
-  api.savePluginSettings.mockResolvedValue({});
-  api.getLaundrySchedule.mockResolvedValue({ current: inForce, pending, tomorrow: '2026-10-29' });
-  api.previewLaundrySchedule.mockResolvedValue({ cycle: CYCLE_TUESDAY, longestWaitDays: 7, firstTripOn: '2026-10-29' });
+  pluginsApi.getPluginSettings.mockResolvedValue(STOCK);
+  pluginsApi.savePluginSettings.mockResolvedValue({});
+  pluginsApi.getLaundrySchedule.mockResolvedValue({ current: inForce, pending, tomorrow: '2026-10-29' });
+  pluginsApi.previewLaundrySchedule.mockResolvedValue({ cycle: CYCLE_TUESDAY, longestWaitDays: 7, firstTripOn: '2026-10-29' });
   return render(<MemoryRouter><LinenStockPage /></MemoryRouter>);
 }
 
@@ -54,7 +54,7 @@ afterEach(() => vi.useRealTimers());
 test('specs/linen/linen-laundry-days.md §3.4 rule 19: the page loads the schedule next to the stock, nothing to save yet', async () => {
   setup();
   await loaded();
-  expect(api.getLaundrySchedule).toHaveBeenCalled();
+  expect(pluginsApi.getLaundrySchedule).toHaveBeenCalled();
   expect(screen.getByRole('button', { name: 'Mardi' })).toHaveAttribute('aria-pressed', 'true');
   expect(save()).toBeDisabled();
   expect(screen.queryByText(/À partir de demain/)).not.toBeInTheDocument();
@@ -67,10 +67,10 @@ test('specs/linen/linen-laundry-days.md §3.4 rule 21: a schedule change alone s
   fireEvent.click(screen.getByRole('button', { name: 'Jeudi' }));
   expect(screen.getByText('À partir de demain, jeu. 29 oct.')).toBeInTheDocument();
   expect(save()).toBeEnabled();
-  api.saveLaundrySchedule.mockResolvedValue({ ok: true, current: inForce, pending, tomorrow: '2026-10-29' });
+  pluginsApi.saveLaundrySchedule.mockResolvedValue({ ok: true, current: inForce, pending, tomorrow: '2026-10-29' });
   fireEvent.click(save());
-  await waitFor(() => expect(api.saveLaundrySchedule).toHaveBeenCalledWith({ weekdays: [2, 4], turnaroundDays: 1 }));
-  expect(api.savePluginSettings).not.toHaveBeenCalled();
+  await waitFor(() => expect(pluginsApi.saveLaundrySchedule).toHaveBeenCalledWith({ weekdays: [2, 4], turnaroundDays: 1 }));
+  expect(pluginsApi.savePluginSettings).not.toHaveBeenCalled();
   await waitFor(() => expect(toast.showSuccess).toHaveBeenCalledWith('Enregistré.'));
   expect(await screen.findByText('À partir de demain, jeu. 29 oct. · Jusqu’à demain : mardi · 1 jour')).toBeInTheDocument();
   expect(save()).toBeDisabled();
@@ -82,11 +82,11 @@ test('specs/linen/linen-laundry-days.md §3.4 rule 21: stock and schedule change
   await loaded();
   fireEvent.change(doubles, { target: { value: '16' } });
   fireEvent.click(screen.getByRole('button', { name: 'Un jour de plus' }));
-  api.saveLaundrySchedule.mockResolvedValue({ ok: true, current: inForce, pending: { ...inForce, effectiveFrom: '2026-10-29', turnaroundDays: 2 }, tomorrow: '2026-10-29' });
+  pluginsApi.saveLaundrySchedule.mockResolvedValue({ ok: true, current: inForce, pending: { ...inForce, effectiveFrom: '2026-10-29', turnaroundDays: 2 }, tomorrow: '2026-10-29' });
   fireEvent.click(save());
-  await waitFor(() => expect(api.savePluginSettings).toHaveBeenCalledWith('linen', expect.objectContaining({ bedLinenStockDouble: 16 })));
-  expect(api.savePluginSettings.mock.calls[0][1]).not.toHaveProperty('laundryWeekday');
-  await waitFor(() => expect(api.saveLaundrySchedule).toHaveBeenCalledWith({ weekdays: [2], turnaroundDays: 2 }));
+  await waitFor(() => expect(pluginsApi.savePluginSettings).toHaveBeenCalledWith('linen', expect.objectContaining({ bedLinenStockDouble: 16 })));
+  expect(pluginsApi.savePluginSettings.mock.calls[0][1]).not.toHaveProperty('laundryWeekday');
+  await waitFor(() => expect(pluginsApi.saveLaundrySchedule).toHaveBeenCalledWith({ weekdays: [2], turnaroundDays: 2 }));
 });
 
 test('specs/linen/linen-laundry-days.md §3.4 rule 21: Cancel restores the stock and the schedule', async () => {
@@ -117,7 +117,7 @@ test('specs/linen/linen-laundry-days.md §3.4 rule 21: a refusal of the server k
   setup();
   await loaded();
   fireEvent.click(screen.getByRole('button', { name: 'Un jour de plus' }));
-  api.saveLaundrySchedule.mockRejectedValue(Object.assign(new Error('Entre 1 et 14 jours.'), { field: 'turnaroundDays', code: 'LAUNDRY_TURNAROUND_INVALID' }));
+  pluginsApi.saveLaundrySchedule.mockRejectedValue(Object.assign(new Error('Entre 1 et 14 jours.'), { field: 'turnaroundDays', code: 'LAUNDRY_TURNAROUND_INVALID' }));
   fireEvent.click(save());
   expect(await screen.findByText('Entre 1 et 14 jours.')).toBeInTheDocument();
   expect(screen.getByLabelText('Délai en jours')).toHaveValue('2');
@@ -132,7 +132,7 @@ test('specs/linen/linen-laundry-days.md §3.4 rule 21: a failure without a field
   setup();
   await loaded();
   fireEvent.click(screen.getByRole('button', { name: 'Jeudi' }));
-  api.saveLaundrySchedule.mockRejectedValue(new Error('Réseau indisponible'));
+  pluginsApi.saveLaundrySchedule.mockRejectedValue(new Error('Réseau indisponible'));
   fireEvent.click(save());
   await waitFor(() => expect(toast.showError).toHaveBeenCalledWith('Réseau indisponible'));
   expect(screen.getByRole('button', { name: 'Jeudi' })).toHaveAttribute('aria-pressed', 'true');
@@ -151,9 +151,9 @@ test('specs/linen/linen-laundry-days.md §3.4 rule 22: going back to the version
   await screen.findByText('À partir de demain, jeu. 29 oct. · Jusqu’à demain : mardi · 1 jour');
   fireEvent.click(screen.getByRole('button', { name: 'Jeudi' }));
   fireEvent.click(screen.getByRole('button', { name: 'Un jour de moins' }));
-  api.saveLaundrySchedule.mockResolvedValue({ ok: true, current: inForce, pending: null, tomorrow: '2026-10-29' });
+  pluginsApi.saveLaundrySchedule.mockResolvedValue({ ok: true, current: inForce, pending: null, tomorrow: '2026-10-29' });
   fireEvent.click(save());
-  await waitFor(() => expect(api.saveLaundrySchedule).toHaveBeenCalledWith({ weekdays: [2], turnaroundDays: 1 }));
+  await waitFor(() => expect(pluginsApi.saveLaundrySchedule).toHaveBeenCalledWith({ weekdays: [2], turnaroundDays: 1 }));
   await waitFor(() => expect(screen.queryByText(/À partir de demain/)).not.toBeInTheDocument());
 });
 
@@ -175,20 +175,20 @@ test('specs/linen/linen-laundry-days.md §3.4 rule 21: « 02 » typed over « 2 
   fireEvent.change(input, { target: { value: '02' } });
   expect(save()).toBeEnabled();
   fireEvent.click(save());
-  await waitFor(() => expect(api.saveLaundrySchedule).toHaveBeenCalledWith({ weekdays: [2], turnaroundDays: 2 }));
+  await waitFor(() => expect(pluginsApi.saveLaundrySchedule).toHaveBeenCalledWith({ weekdays: [2], turnaroundDays: 2 }));
 });
 
 test('specs/linen/linen-laundry-days.md §3.4 rule 19: while the schedule loads, the real frame is drawn (disabled) with placeholder lines, then replaced in place', async () => {
   let release;
-  api.getPluginSettings.mockResolvedValue(STOCK);
-  api.getLaundrySchedule.mockReturnValue(new Promise((resolve) => { release = resolve; }));
-  api.previewLaundrySchedule.mockResolvedValue({ cycle: CYCLE_TUESDAY, longestWaitDays: 7, firstTripOn: '2026-10-29' });
+  pluginsApi.getPluginSettings.mockResolvedValue(STOCK);
+  pluginsApi.getLaundrySchedule.mockReturnValue(new Promise((resolve) => { release = resolve; }));
+  pluginsApi.previewLaundrySchedule.mockResolvedValue({ cycle: CYCLE_TUESDAY, longestWaitDays: 7, firstTripOn: '2026-10-29' });
   render(<MemoryRouter><LinenStockPage /></MemoryRouter>);
   expect(await screen.findByText('Blanchisserie')).toBeInTheDocument();
   expect(screen.getByTestId('laundry-cycle-skeleton')).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Mardi' })).toBeDisabled();
   expect(screen.queryByText('Entre 1 et 14 jours.')).not.toBeInTheDocument();
-  expect(api.previewLaundrySchedule).not.toHaveBeenCalled();
+  expect(pluginsApi.previewLaundrySchedule).not.toHaveBeenCalled();
   release({ current: inForce, pending: null, tomorrow: '2026-10-29' });
   await waitFor(() => expect(screen.queryByTestId('laundry-cycle-skeleton')).not.toBeInTheDocument());
   expect(screen.getByRole('button', { name: 'Mardi' })).toBeEnabled();

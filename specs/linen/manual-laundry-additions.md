@@ -96,7 +96,7 @@ trip date** (one human, one trip per day — same scope as skips).
 | components | `client/src/plugins/linen/LaundryDayCard.jsx` | T | Header gains an **edit (pencil) IconButton** (next to the skip toggle) → opens the editor. The drop-off / pick-up / inventory totals already render whatever the server sends (manual folded in). A subtle indicator (the pencil filled / a small « ✎ » caption) shows when manual additions exist. |
 | components | ~~`client/src/plugins/linen/LaundryManualAdditionsDialog.jsx`~~ | C | Small dialog: six steppers grouped « Draps » (simple / double / bébé) + « Serviettes » (grande / moyenne / petite), pre-filled with the trip's current values; Save / Annuler. `fullScreen` on `xs`. Reuses existing patterns (no new generic needed beyond this feature dialog). |
 | pages | `client/src/pages/PlanningPage.jsx` | T | Fetch the manual additions alongside the laundry summary; pass each card its values + an `onEditManual(date, counts)` handler that PUTs then reloads the planning (same optimistic-reload pattern as `onToggleSkip`). |
-| services | `client/src/api.js` | T | `getLaundryManualAdditions({from,to})` + `setLaundryManualAddition(date, counts)`. |
+| services | `client/src/services/pluginsApi.js` | T | `getLaundryManualAdditions({from,to})` + `setLaundryManualAddition(date, counts)`. |
 
 ### 4.3 API contract
 

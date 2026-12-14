@@ -6,16 +6,13 @@ import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 
 vi.mock('../../../hooks/usePlugins', () => ({ usePlugin: () => true }));
-vi.mock('../../../api', () => ({
-  __esModule: true,
-  default: { getPlatformSettings: vi.fn(), savePlatformSettings: vi.fn() },
-}));
+vi.mock('../../../services/calendarApi', () => ({ __esModule: true, calendarApi: { getPlatformSettings: vi.fn(), savePlatformSettings: vi.fn() } }));
 vi.mock('../../../components/DialogProvider', () => {
   const stableToast = { showSuccess: vi.fn(), showError: vi.fn() };
   return { __esModule: true, useToast: () => stableToast };
 });
 
-import api from '../../../api';
+import { calendarApi } from '../../../services/calendarApi';
 import PlatformsSettingsPage from '../PlatformsSettingsPage';
 import { LIMITS } from './platformLimitsFixtures';
 
@@ -25,8 +22,8 @@ const PLATFORMS = [
 ];
 
 beforeEach(() => {
-  api.getPlatformSettings.mockResolvedValue({ limits: LIMITS, platforms: PLATFORMS });
-  api.savePlatformSettings.mockResolvedValue({ platforms: PLATFORMS });
+  calendarApi.getPlatformSettings.mockResolvedValue({ limits: LIMITS, platforms: PLATFORMS });
+  calendarApi.savePlatformSettings.mockResolvedValue({ platforms: PLATFORMS });
 });
 
 test('direct is locked on; another platform is switched on and saved', async () => {
@@ -38,5 +35,5 @@ test('direct is locked on; another platform is switched on and saved', async () 
   expect(lodgify).not.toBeChecked();
   fireEvent.click(lodgify);
   fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
-  await waitFor(() => expect(api.savePlatformSettings).toHaveBeenCalledWith([{ id: 4, countsAsDirect: true }]));
+  await waitFor(() => expect(calendarApi.savePlatformSettings).toHaveBeenCalledWith([{ id: 4, countsAsDirect: true }]));
 });

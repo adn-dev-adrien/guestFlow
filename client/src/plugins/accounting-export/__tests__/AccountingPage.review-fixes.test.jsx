@@ -11,19 +11,18 @@ import theme from '../../../theme';
 import DialogProvider from '../../../components/DialogProvider';
 import { synthesisPayload } from './synthesisFixtures';
 
-vi.mock('../../../api', () => ({
-  __esModule: true,
-  default: {
+vi.mock('../../../services/dashboardApi', () => ({ __esModule: true, dashboardApi: { getToday: vi.fn(() => Promise.resolve({ today: '2099-11-05' })) } }));
+vi.mock('../../../services/financeApi', () => ({
+  __esModule: true, financeApi: {
     getAccountingPlatforms: vi.fn(() => Promise.resolve({ rows: [], totalCommission: 0 })),
     getAccountingSales: vi.fn(),
     getAccountingSynthesis: vi.fn(),
     downloadAccountingSalesCsv: vi.fn(),
-    getToday: vi.fn(() => Promise.resolve({ today: '2099-11-05' })),
   },
 }));
 vi.mock('../../../hooks/useAuth', () => ({ __esModule: true, useAuth: () => ({ user: { id: 1, roles: ['admin'] } }) }));
 
-import api from '../../../api';
+import { financeApi } from '../../../services/financeApi';
 import AccountingPage from '../AccountingPage';
 
 let location;
@@ -37,13 +36,13 @@ const renderPage = (entry) => render(
 );
 
 beforeEach(() => {
-  api.getAccountingSynthesis.mockReset();
-  api.getAccountingSales.mockReset();
-  api.getAccountingSales.mockResolvedValue({ totals: { entriesCount: 7, allBalanced: true, totalDebits: 0, taxOnlyEntries: [] }, entries: [] });
+  financeApi.getAccountingSynthesis.mockReset();
+  financeApi.getAccountingSales.mockReset();
+  financeApi.getAccountingSales.mockResolvedValue({ totals: { entriesCount: 7, allBalanced: true, totalDebits: 0, taxOnlyEntries: [] }, entries: [] });
 });
 
 test('rule 43 — « Écritures » counts the journal month it shows, not the synthesis window', async () => {
-  api.getAccountingSynthesis.mockResolvedValue(synthesisPayload());
+  financeApi.getAccountingSynthesis.mockResolvedValue(synthesisPayload());
   renderPage('/comptabilite?month=8&year=2099');
   const tabs = screen.getByRole('tablist', { name: 'Vues de la comptabilité' });
   await waitFor(() => expect(within(tabs).getByRole('tab', { name: /Écritures 7/ })).toBeInTheDocument());
@@ -51,35 +50,35 @@ test('rule 43 — « Écritures » counts the journal month it shows, not the sy
 });
 
 test('rule 41 — a period refused on the first load offers the current month, which loads', async () => {
-  api.getAccountingSynthesis.mockRejectedValueOnce(new Error('Date trop lointaine : 5 ans au plus.'));
-  api.getAccountingSynthesis.mockResolvedValue(synthesisPayload());
+  financeApi.getAccountingSynthesis.mockRejectedValueOnce(new Error('Date trop lointaine : 5 ans au plus.'));
+  financeApi.getAccountingSynthesis.mockResolvedValue(synthesisPayload());
   renderPage('/comptabilite?p=month&sm=2199-12');
   expect(await screen.findByText('Date trop lointaine : 5 ans au plus.')).toBeInTheDocument();
   await userEvent.click(screen.getByRole('button', { name: 'Revenir au mois en cours' }));
   expect(await screen.findByText('Récapitulatif TVA à déclarer')).toBeInTheDocument();
   expect(location.search).not.toContain('sm=');
-  expect(api.getAccountingSynthesis).toHaveBeenLastCalledWith(expect.objectContaining({ period: '', month: '' }));
+  expect(financeApi.getAccountingSynthesis).toHaveBeenLastCalledWith(expect.objectContaining({ period: '', month: '' }));
 });
 
 test('rule 41 — pressing the kind already shown loads its default instead of doing nothing', async () => {
-  api.getAccountingSynthesis.mockRejectedValueOnce(new Error('Période inconnue.'));
-  api.getAccountingSynthesis.mockResolvedValue(synthesisPayload());
+  financeApi.getAccountingSynthesis.mockRejectedValueOnce(new Error('Période inconnue.'));
+  financeApi.getAccountingSynthesis.mockResolvedValue(synthesisPayload());
   renderPage('/comptabilite?p=month&sm=bad');
   await screen.findByText('Période inconnue.');
   await userEvent.click(screen.getByRole('button', { name: 'Mois' }));
-  await waitFor(() => expect(api.getAccountingSynthesis).toHaveBeenLastCalledWith(expect.objectContaining({ period: 'month', month: '' })));
+  await waitFor(() => expect(financeApi.getAccountingSynthesis).toHaveBeenLastCalledWith(expect.objectContaining({ period: 'month', month: '' })));
 });
 
 test('rule 52 (V2-9) — no « Écritures » count while its month loads, nor after it failed', async () => {
-  api.getAccountingSynthesis.mockResolvedValue(synthesisPayload());
-  api.getAccountingSales.mockReturnValue(new Promise(() => {}));
+  financeApi.getAccountingSynthesis.mockResolvedValue(synthesisPayload());
+  financeApi.getAccountingSales.mockReturnValue(new Promise(() => {}));
   const { unmount } = renderPage('/comptabilite?month=8&year=2099');
   const tab = () => within(screen.getByRole('tablist', { name: 'Vues de la comptabilité' })).getByRole('tab', { name: /^Écritures/ });
   await waitFor(() => expect(screen.getByRole('tab', { name: /Encaissements 96/ })).toBeInTheDocument());
   expect(tab()).toHaveTextContent(/^Écritures$/);
   unmount();
-  api.getAccountingSales.mockReset();
-  api.getAccountingSales.mockRejectedValue(new Error('boom'));
+  financeApi.getAccountingSales.mockReset();
+  financeApi.getAccountingSales.mockRejectedValue(new Error('boom'));
   renderPage('/comptabilite?month=8&year=2099');
   await screen.findByText("Impossible de charger l'aperçu comptable.");
   expect(tab()).toHaveTextContent(/^Écritures$/);

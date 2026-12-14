@@ -7,12 +7,16 @@ import DialogProvider from '../DialogProvider';
 
 let currentUser = { id: 1, roles: ['admin'] };
 vi.mock('../../hooks/useAuth', () => ({ __esModule: true, useAuth: () => ({ user: currentUser }) }));
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: { getCancellationCompensations: vi.fn(), receiveCancellationCompensation: vi.fn(), updateCancellationCompensation: vi.fn(), deleteCancellationCompensation: vi.fn() },
+vi.mock('../../services/financeApi', () => ({
+  __esModule: true, financeApi: {
+    getCancellationCompensations: vi.fn(),
+    receiveCancellationCompensation: vi.fn(),
+    updateCancellationCompensation: vi.fn(),
+    deleteCancellationCompensation: vi.fn(),
+  },
 }));
 
-import api from '../../api';
+import { financeApi } from '../../services/financeApi';
 import Alert from '../CancellationCompensationsPendingAlert';
 
 const ATTENTION = { key: 'cancellation-compensations', severity: 'todo', count: 1, title: 'Indemnités à encaisser', detail: '1 indemnité' };
@@ -22,7 +26,7 @@ const ROW = { id: 5, reservationId: 9, clientName: 'Claire Notin', propertyName:
 const renderAlert = () => render(<MemoryRouter><DialogProvider><Alert attention={ATTENTION} /></DialogProvider></MemoryRouter>);
 
 beforeEach(() => {
-  api.getCancellationCompensations.mockResolvedValue({ pending: [ROW] });
+  financeApi.getCancellationCompensations.mockResolvedValue({ pending: [ROW] });
 });
 
 test.each([['admin', true], ['accountant', true], ['reception', false]])('%s: « Ouvrir » shown = %s', async (role, shown) => {

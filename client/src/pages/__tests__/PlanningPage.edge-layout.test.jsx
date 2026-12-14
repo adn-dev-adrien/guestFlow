@@ -11,13 +11,9 @@ vi.mock('../../hooks/useAuth', () => ({ useAuth: () => ({ user: { roles: ['admin
 vi.mock('../../hooks/usePlugins', () => ({ usePlugin: () => true }));
 vi.mock('../../components/DialogProvider', () => ({ useToast: () => ({ showError: vi.fn(), showSuccess: vi.fn() }) }));
 const { getPlanningDays, getToday } = vi.hoisted(() => ({ getPlanningDays: vi.fn(), getToday: vi.fn() }));
-vi.mock('../../api', () => ({
-  default: {
-    getPlanningDays: (...args) => getPlanningDays(...args),
-    getToday: (...args) => getToday(...args),
-    markPayment: vi.fn(),
-  },
-}));
+vi.mock('../../services/calendarApi', () => ({ calendarApi: { getPlanningDays: (...args) => getPlanningDays(...args) } }));
+vi.mock('../../services/dashboardApi', () => ({ dashboardApi: { getToday: (...args) => getToday(...args) } }));
+vi.mock('../../services/reservationsApi', () => ({ reservationsApi: { markPayment: vi.fn() } }));
 
 import PlanningPage from '../PlanningPage';
 import { addIsoDays } from '../../utils/isoDay';

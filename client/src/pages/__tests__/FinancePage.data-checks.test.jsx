@@ -5,15 +5,18 @@ import { render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router';
 import { vi } from 'vitest';
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: {
-    getFinanceDashboard: vi.fn(), getFinanceDashboardDetail: vi.fn(), getVatFranchise: vi.fn(), markPayment: vi.fn(),
-    getFinancePace: vi.fn(), getFinanceDataChecks: vi.fn(),
+vi.mock('../../services/financeApi', () => ({
+  __esModule: true, financeApi: {
+    getFinanceDashboard: vi.fn(),
+    getFinanceDashboardDetail: vi.fn(),
+    getVatFranchise: vi.fn(),
+    getFinancePace: vi.fn(),
+    getFinanceDataChecks: vi.fn(),
   },
 }));
+vi.mock('../../services/reservationsApi', () => ({ __esModule: true, reservationsApi: { markPayment: vi.fn() } }));
 
-import api from '../../api';
+import { financeApi } from '../../services/financeApi';
 import FinancePage from '../FinancePage';
 import { DASHBOARD } from './financePageFixtures';
 import { PAYLOAD } from '../../components/__tests__/dataChecksFixtures';
@@ -25,10 +28,10 @@ const renderAt = (entry) => render(
 );
 
 beforeEach(() => {
-  api.getFinanceDashboard.mockReset().mockResolvedValue(DASHBOARD);
-  api.getVatFranchise.mockReset().mockResolvedValue({ applies: false });
-  api.getFinancePace.mockReset().mockReturnValue(new Promise(() => {}));
-  api.getFinanceDataChecks.mockReset().mockResolvedValue(PAYLOAD);
+  financeApi.getFinanceDashboard.mockReset().mockResolvedValue(DASHBOARD);
+  financeApi.getVatFranchise.mockReset().mockResolvedValue({ applies: false });
+  financeApi.getFinancePace.mockReset().mockReturnValue(new Promise(() => {}));
+  financeApi.getFinanceDataChecks.mockReset().mockResolvedValue(PAYLOAD);
   window.matchMedia = window.matchMedia || (() => ({ matches: false, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {} }));
 });
 
@@ -36,11 +39,11 @@ test('rule 16: the panel reads the exercise of the dashboard and the logement of
   renderAt('/finance?logement=2');
   expect(await screen.findByText('Exercice 2026')).toBeInTheDocument();
   expect(screen.getByRole('heading', { name: 'À vérifier' })).toBeInTheDocument();
-  await waitFor(() => expect(api.getFinanceDataChecks).toHaveBeenCalledWith({ fiscalYear: DASHBOARD.fiscalYear.key, propertyId: '2' }));
+  await waitFor(() => expect(financeApi.getFinanceDataChecks).toHaveBeenCalledWith({ fiscalYear: DASHBOARD.fiscalYear.key, propertyId: '2' }));
 });
 
 test('rule 17: a refusal of the checks keeps the dashboard and says why inside the panel', async () => {
-  api.getFinanceDataChecks.mockReset().mockRejectedValue({ error: 'Logement inconnu.' });
+  financeApi.getFinanceDataChecks.mockReset().mockRejectedValue({ error: 'Logement inconnu.' });
   renderAt('/finance');
   expect(await screen.findByText('Logement inconnu.')).toBeInTheDocument();
   expect(screen.getByText('Suivi financier')).toBeInTheDocument();

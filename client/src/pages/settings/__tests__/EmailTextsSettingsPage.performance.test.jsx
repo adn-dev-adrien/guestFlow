@@ -4,10 +4,13 @@
 import { vi } from 'vitest';
 import { screen, fireEvent, waitFor, act } from '@testing-library/react';
 
-vi.mock('../../../api', () => ({
-  __esModule: true,
-  default: {
-    getEmailTexts: vi.fn(), saveEmailTexts: vi.fn(), getEmailReadiness: vi.fn(), previewEmailDraft: vi.fn(), sendTestEmail: vi.fn(),
+vi.mock('../../../services/emailsApi', () => ({
+  __esModule: true, emailsApi: {
+    getEmailTexts: vi.fn(),
+    saveEmailTexts: vi.fn(),
+    getEmailReadiness: vi.fn(),
+    previewEmailDraft: vi.fn(),
+    sendTestEmail: vi.fn(),
   },
 }));
 vi.mock('../../../components/DialogProvider', () => {
@@ -15,7 +18,7 @@ vi.mock('../../../components/DialogProvider', () => {
   return { __esModule: true, useToast: () => stableToast };
 });
 
-import api from '../../../api';
+import { emailsApi } from '../../../services/emailsApi';
 import EmailTextsSettingsPage from '../EmailTextsSettingsPage';
 import { TEXTS, PREVIEW, SECTIONS, renderAt } from './emailTextsFixtures';
 
@@ -30,9 +33,9 @@ const PAYMENT_TEXTS = {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  api.getEmailTexts.mockResolvedValue(TEXTS);
-  api.getEmailReadiness.mockResolvedValue({ items: [], soonCount: 0 });
-  api.previewEmailDraft.mockResolvedValue(PREVIEW);
+  emailsApi.getEmailTexts.mockResolvedValue(TEXTS);
+  emailsApi.getEmailReadiness.mockResolvedValue({ items: [], soonCount: 0 });
+  emailsApi.previewEmailDraft.mockResolvedValue(PREVIEW);
 });
 
 async function opened() {
@@ -46,7 +49,7 @@ test('rule 50 — the preview is requested at once on open, with no timer advanc
   try {
     renderAt(EmailTextsSettingsPage);
     await act(async () => { await vi.advanceTimersByTimeAsync(0); });
-    expect(api.previewEmailDraft).toHaveBeenCalledTimes(1);
+    expect(emailsApi.previewEmailDraft).toHaveBeenCalledTimes(1);
   } finally {
     vi.useRealTimers();
   }
@@ -54,12 +57,12 @@ test('rule 50 — the preview is requested at once on open, with no timer advanc
 
 test('rule 50 — opening another section requests its preview at once', async () => {
   await opened();
-  api.previewEmailDraft.mockClear();
+  emailsApi.previewEmailDraft.mockClear();
   vi.useFakeTimers({ shouldAdvanceTime: false });
   try {
     fireEvent.click(screen.getByRole('button', { name: /Préparation du séjour/ }));
-    expect(api.previewEmailDraft).toHaveBeenCalledTimes(1);
-    expect(api.previewEmailDraft).toHaveBeenLastCalledWith(expect.objectContaining({ templateId: 1 }));
+    expect(emailsApi.previewEmailDraft).toHaveBeenCalledTimes(1);
+    expect(emailsApi.previewEmailDraft).toHaveBeenLastCalledWith(expect.objectContaining({ templateId: 1 }));
   } finally {
     vi.useRealTimers();
   }
@@ -69,17 +72,17 @@ test('rule 50 — a reload after a save renders at once, a draft cleared by the 
   await opened();
   const field = screen.getByDisplayValue('Café offert.');
   fireEvent.change(field, { target: { value: 'Thé.' } });
-  await waitFor(() => expect(api.previewEmailDraft).toHaveBeenLastCalledWith(
+  await waitFor(() => expect(emailsApi.previewEmailDraft).toHaveBeenLastCalledWith(
     expect.objectContaining({ draft: { texts: { 'text:house': { fr: 'Thé.' } } } }),
   ), { timeout: 2000 });
-  api.saveEmailTexts.mockResolvedValue({});
-  api.previewEmailDraft.mockClear();
+  emailsApi.saveEmailTexts.mockResolvedValue({});
+  emailsApi.previewEmailDraft.mockClear();
   vi.useFakeTimers({ shouldAdvanceTime: false });
   try {
     fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
     await act(async () => { await vi.advanceTimersByTimeAsync(0); });
-    expect(api.saveEmailTexts).toHaveBeenCalled();
-    expect(api.previewEmailDraft).toHaveBeenCalledWith(expect.objectContaining({ draft: { texts: {} } }));
+    expect(emailsApi.saveEmailTexts).toHaveBeenCalled();
+    expect(emailsApi.previewEmailDraft).toHaveBeenCalledWith(expect.objectContaining({ draft: { texts: {} } }));
   } finally {
     vi.useRealTimers();
   }
@@ -88,18 +91,18 @@ test('rule 50 — a reload after a save renders at once, a draft cleared by the 
 test('rule 50 — typing still waits 400 ms and a burst sends once (rule 13)', async () => {
   await opened();
   const field = screen.getByDisplayValue('Café offert.');
-  await waitFor(() => expect(api.previewEmailDraft).toHaveBeenCalled());
-  api.previewEmailDraft.mockClear();
+  await waitFor(() => expect(emailsApi.previewEmailDraft).toHaveBeenCalled());
+  emailsApi.previewEmailDraft.mockClear();
   vi.useFakeTimers({ shouldAdvanceTime: false });
   try {
     fireEvent.change(field, { target: { value: 'T' } });
     fireEvent.change(field, { target: { value: 'Th' } });
     fireEvent.change(field, { target: { value: 'Thé' } });
     await act(async () => { await vi.advanceTimersByTimeAsync(399); });
-    expect(api.previewEmailDraft).not.toHaveBeenCalled();
+    expect(emailsApi.previewEmailDraft).not.toHaveBeenCalled();
     await act(async () => { await vi.advanceTimersByTimeAsync(1); });
-    expect(api.previewEmailDraft).toHaveBeenCalledTimes(1);
-    expect(api.previewEmailDraft).toHaveBeenLastCalledWith(
+    expect(emailsApi.previewEmailDraft).toHaveBeenCalledTimes(1);
+    expect(emailsApi.previewEmailDraft).toHaveBeenLastCalledWith(
       expect.objectContaining({ draft: { texts: { 'text:house': { fr: 'Thé' } } } }),
     );
   } finally {
@@ -118,7 +121,7 @@ test('rule 51 — a folded section has no field in the page, opening it mounts t
 });
 
 test('rule 52 — a section selector shows its own email and never an out-of-range value', async () => {
-  api.getEmailTexts.mockResolvedValue(PAYMENT_TEXTS);
+  emailsApi.getEmailTexts.mockResolvedValue(PAYMENT_TEXTS);
   const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
   try {
     renderAt(EmailTextsSettingsPage, '/settings/emails/textes#pay');

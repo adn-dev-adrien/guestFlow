@@ -197,14 +197,14 @@ untouched**: a list page's shaping has no business changing what a picker receiv
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `services/` | `client/src/api.js` | T | `getClientsDirectory({ q, bucket, sort, dir })`. |
+| `services/` | `client/src/services/clientsApi.js` | T | `getClientsDirectory({ q, bucket, sort, dir })`. |
 | `client/src/pages/` | `client/src/pages/ClientsPage.jsx` | T | Tabs in the bar (`barCenter`, xs strip like Options/Ressources) with the counts; sortable `Nom` / `Prénom` / `Séjour` headers; the new « Séjour » column (table + mobile card); reload on (search, tab, sort) and after every mutation. **2026-09-25:** the `Notes` column and the mobile note chip are removed. |
 
 **Amendment 2026-10-28 (rules 11-22):**
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `services/` | `client/src/api.js` | T | `getClientsDirectory({ q, view, sort, dir })`. |
+| `services/` | `client/src/services/clientsApi.js` | T | `getClientsDirectory({ q, view, sort, dir })`. |
 | `client/src/pages/` | `client/src/pages/ClientsPage.jsx` | T | View from `?vue=` (rule 12); `PageTabs` with three counts; `SearchField` + « Trier » select in the top row; renders the server groups through `GroupedList`; a `?clientId=` outside the open view is fetched (`getClient`) so the sheet still opens; the `elsewhere` switch (rule 16); « Nettoyer » at the head of « Sans séjour » (rule 19); drops the table head, the sortable headers and the row delete icon. The sheet, the impact dialog and the cleanup dialog are untouched. |
 | `client/src/components/` | `client/src/components/GroupedList.jsx` | T | **Reused** (merged with options-resources-ux, #824) instead of the planned `GroupedListCard`: a group with an empty `label` now renders its card with no header (the flat name sort). Headings are not sticky (a deviation from the mockup, see §6). |
 | `client/src/components/` | `client/src/components/ClientDirectoryRow.jsx` | C | Specific: one client row — initials, name (the one real button, stretched over the row so the links stay separate controls), `whenLabel`, property · dates · nights, `PlatformChip`, « N séjours », `mailto:` / `tel:` links (rule 18, 22). Desktop: one line in four zones; `xs`: three lines and a 44 px `tel:` button. |

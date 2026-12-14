@@ -168,7 +168,7 @@ render in that language. The two shipped default reminders (J-7, J-2) ship with 
 | `client/src/pages/` | `client/src/pages/ReservationPage.jsx` + `client/src/components/reservation/StaySection.jsx` | T | An "Langue des emails" FR/EN selector on the reservation fiche; `emailLanguage` in the form state + payload. |
 | `client/src/pages/` | `client/src/pages/EmailTemplatesPage.jsx` (editor dialog) | T | Two extra fields — **Sujet (EN)** + **Corps (EN)** — alongside the French ones, with the same token/flag picker chips. |
 | `client/src/components/` | `client/src/components/EmailManualSendDialog.jsx` / preview | — | **No change this PR** — the preview already renders in the reservation's language (server-side). The ad-hoc FR/EN toggle is deferred (rule 3b). |
-| `client/src/api.js` | `client/src/api.js` | — | **No change** — `createReservation`/`updateReservation` already POST the full form (so `emailLanguage` rides along); `create/updateEmailTemplate` POST the editor payload (so `subjectEn`/`bodyEn` ride along); `previewEmail` defaults to the reservation language server-side. |
+| `client/src/services/emailsApi.js`, `client/src/services/reservationsApi.js` | `client/src/services/emailsApi.js`, `client/src/services/reservationsApi.js` | — | **No change** — `createReservation`/`updateReservation` already POST the full form (so `emailLanguage` rides along); `create/updateEmailTemplate` POST the editor payload (so `subjectEn`/`bodyEn` ride along); `previewEmail` defaults to the reservation language server-side. |
 
 **Component reuse declaration:**
 

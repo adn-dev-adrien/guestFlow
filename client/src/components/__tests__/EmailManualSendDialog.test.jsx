@@ -9,17 +9,12 @@ import { vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: {
-    getEmailTemplates: vi.fn(),
-    previewEmail: vi.fn(),
-    sendEmail: vi.fn(),
-  },
-}));
+vi.mock('../../services/emailsApi', () => ({ __esModule: true, emailsApi: { getEmailTemplates: vi.fn(), previewEmail: vi.fn(), sendEmail: vi.fn() } }));
 
-import api from '../../api';
+import { emailsApi } from '../../services/emailsApi';
 import EmailManualSendDialog from '../EmailManualSendDialog';
+
+const api = { ...emailsApi };
 
 const TEMPLATES = [
   { id: 10, name: 'J-7', dayOffset: -7, sendMode: 'manual', enabled: 1 },

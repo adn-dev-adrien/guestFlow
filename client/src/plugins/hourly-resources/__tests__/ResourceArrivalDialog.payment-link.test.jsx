@@ -4,13 +4,13 @@ import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { vi } from 'vitest';
 import ResourceArrivalDialog from '../ResourceArrivalDialog';
-import api from '../../../api';
+import { reservationsApi } from '../../../services/reservationsApi';
 import { visitPayload, fakeQuote, goToStep } from './arrivalVisitFixtures';
 
 // The arrival dialog reads the plugins' arrival steps (`useSlot`); with no AuthProvider here, no plugin contributes.
 vi.mock('../../../hooks/usePlugins', () => ({ usePlugin: () => false }));
-vi.mock('../../../api', () => ({
-  default: {
+vi.mock('../../../services/reservationsApi', () => ({
+  reservationsApi: {
     getResourceVisit: vi.fn(),
     quoteResourceVisit: vi.fn(),
     commitResourceVisit: vi.fn(),
@@ -29,10 +29,10 @@ const withLink = (open) => visitPayload({ paymentLink: { ...ready, open } });
 
 beforeEach(() => {
   vi.clearAllMocks();
-  api.getResourceVisit.mockResolvedValue(withLink(null));
-  api.quoteResourceVisit.mockImplementation(fakeQuote());
-  api.mintVisitPaymentLink.mockResolvedValue({ visit: withLink(OPEN) });
-  api.emailVisitPaymentLink.mockResolvedValue({ visit: withLink(OPEN), recipientEmail: 'claire@exemple.fr' });
+  reservationsApi.getResourceVisit.mockResolvedValue(withLink(null));
+  reservationsApi.quoteResourceVisit.mockImplementation(fakeQuote());
+  reservationsApi.mintVisitPaymentLink.mockResolvedValue({ visit: withLink(OPEN) });
+  reservationsApi.emailVisitPaymentLink.mockResolvedValue({ visit: withLink(OPEN), recipientEmail: 'claire@exemple.fr' });
 });
 
 test('rule 34 — « Envoyer un lien de paiement » mints and shows the link; no e-mail leaves until « Envoyer par e-mail »', async () => {
@@ -40,30 +40,30 @@ test('rule 34 — « Envoyer un lien de paiement » mints and shows the link; no
   await goToStep('Récapitulatif');
   fireEvent.click(await screen.findByRole('button', { name: 'Envoyer un lien de paiement' }));
   expect(await screen.findByText('https://pay.example/9')).toBeInTheDocument();
-  expect(api.mintVisitPaymentLink).toHaveBeenCalledWith(5);
+  expect(reservationsApi.mintVisitPaymentLink).toHaveBeenCalledWith(5);
   expect(screen.getByRole('button', { name: 'Copier le lien' })).toBeInTheDocument();
-  expect(api.emailVisitPaymentLink).not.toHaveBeenCalled();
+  expect(reservationsApi.emailVisitPaymentLink).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole('button', { name: 'Envoyer par e-mail' }));
-  await waitFor(() => expect(api.emailVisitPaymentLink).toHaveBeenCalledWith(5, 9));
+  await waitFor(() => expect(reservationsApi.emailVisitPaymentLink).toHaveBeenCalledWith(5, 9));
   expect(await screen.findByText('Lien envoyé — en attente du paiement')).toBeInTheDocument();
   // The operator goes on as with « Pas maintenant »: the reste stays owed, nothing is collected.
   expect(screen.getByText('La séance reste due (rien n’est encaissé).')).toBeInTheDocument();
 });
 
 test('rule 34 — the recap carries the same action; a settled choice and the link are kept apart', async () => {
-  api.commitResourceVisit.mockResolvedValue({ visit: visitPayload(), invoice: null });
+  reservationsApi.commitResourceVisit.mockResolvedValue({ visit: visitPayload(), invoice: null });
   render(<ResourceArrivalDialog open bookingId={5} onClose={() => {}} onDone={() => {}} />);
   await goToStep('Récapitulatif');
   expect(await screen.findByRole('button', { name: 'Envoyer un lien de paiement' })).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Envoyer un lien de paiement' }));
   await screen.findByText('https://pay.example/9');
   fireEvent.click(screen.getByRole('button', { name: 'Valider et terminer' }));
-  await waitFor(() => expect(api.commitResourceVisit).toHaveBeenCalled());
-  expect(api.commitResourceVisit.mock.calls[0][1].payment).toBeNull();
+  await waitFor(() => expect(reservationsApi.commitResourceVisit).toHaveBeenCalled());
+  expect(reservationsApi.commitResourceVisit.mock.calls[0][1].payment).toBeNull();
 });
 
 test('rule 34 — an unavailable provider draws no link action', async () => {
-  api.getResourceVisit.mockResolvedValue(visitPayload());
+  reservationsApi.getResourceVisit.mockResolvedValue(visitPayload());
   render(<ResourceArrivalDialog open bookingId={5} onClose={() => {}} onDone={() => {}} />);
   await goToStep('Récapitulatif');
   expect(screen.queryByRole('button', { name: 'Envoyer un lien de paiement' })).toBeNull();

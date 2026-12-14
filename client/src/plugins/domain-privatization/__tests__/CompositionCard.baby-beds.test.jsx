@@ -9,11 +9,9 @@ import { vi } from 'vitest';
 import { ThemeProvider } from '@mui/material/styles';
 import theme from '../../../theme';
 
-vi.mock('../../../api', () => ({
-  default: { previewPrivatizationQuote: vi.fn(), proposePrivatizationPlacement: vi.fn() },
-}));
+vi.mock('../../../services/pricingApi', () => ({ pricingApi: { previewPrivatizationQuote: vi.fn(), proposePrivatizationPlacement: vi.fn() } }));
 
-import api from '../../../api';
+import { pricingApi } from '../../../services/pricingApi';
 import CompositionCard from '../CompositionCard';
 import { resetPreview } from '../previewStore';
 
@@ -81,8 +79,8 @@ function Harness() {
 beforeEach(() => {
   vi.clearAllMocks();
   resetPreview();
-  api.previewPrivatizationQuote.mockResolvedValue(answer());
-  api.proposePrivatizationPlacement.mockResolvedValue({ placed: [] });
+  pricingApi.previewPrivatizationQuote.mockResolvedValue(answer());
+  pricingApi.proposePrivatizationPlacement.mockResolvedValue({ placed: [] });
 });
 
 const tileOf = (name) => screen.getAllByTestId('privatization-property-tile').find((t) => within(t).queryByText(name));
@@ -100,14 +98,14 @@ test('rules 16, 21 — a number typed in the property\'s card (a draft row) re-p
   render(<Harness />);
   await ready();
   patchRow(0, { babyBeds: 1 });
-  await waitFor(() => expect(api.previewPrivatizationQuote.mock.calls.at(-1)[0].properties[0].babyBeds).toBe(1));
-  await waitFor(() => expect(api.proposePrivatizationPlacement).toHaveBeenCalledTimes(1));
-  expect(api.proposePrivatizationPlacement.mock.calls[0][0].properties[0].babyBeds).toBe(1);
+  await waitFor(() => expect(pricingApi.previewPrivatizationQuote.mock.calls.at(-1)[0].properties[0].babyBeds).toBe(1));
+  await waitFor(() => expect(pricingApi.proposePrivatizationPlacement).toHaveBeenCalledTimes(1));
+  expect(pricingApi.proposePrivatizationPlacement.mock.calls[0][0].properties[0].babyBeds).toBe(1);
   expect(seen.drafts[ID].properties[1].babyBeds).toBeUndefined();
 });
 
 test('rule 32 — the server\'s refusal of a number speaks at the foot of the tile', async () => {
-  api.previewPrivatizationQuote.mockResolvedValue(answer(cots({ value: 3, typed: true }), {
+  pricingApi.previewPrivatizationQuote.mockResolvedValue(answer(cots({ value: 3, typed: true }), {
     refusals: [{ field: 'properties.1.babyBeds', code: 'OVER_CAPACITY', message: '2 au plus : 2 lits bébé dans ce logement.' }],
   }));
   render(<Harness />);
@@ -116,7 +114,7 @@ test('rule 32 — the server\'s refusal of a number speaks at the foot of the ti
 });
 
 test('rule 32 — a placement answer that lowered a typed number puts it, and its note, on the draft row', async () => {
-  api.proposePrivatizationPlacement.mockResolvedValue({
+  pricingApi.proposePrivatizationPlacement.mockResolvedValue({
     placed: [
       { propertyId: 1, occupied: true, adults: 6, children: 1, babies: 2, babyBeds: 1, babyBedsNote: 'Ramené à 1 : 1 bébé + 0 enfant ici.' },
       { propertyId: 2, occupied: true, adults: 2, children: 0, babies: 0, babyBeds: null },
@@ -131,16 +129,16 @@ test('rule 32 — a placement answer that lowered a typed number puts it, and it
 });
 
 test('rules 13, 21, 32 — « Répartir automatiquement » asks the server to put the beds back, and clears the typed doubles and singles', async () => {
-  api.proposePrivatizationPlacement.mockResolvedValue({
+  pricingApi.proposePrivatizationPlacement.mockResolvedValue({
     placed: [{ propertyId: 1, occupied: true, adults: 6, children: 1, babies: 2, babyBeds: null }, { propertyId: 2, occupied: true, adults: 2, children: 0, babies: 0, babyBeds: null }],
   });
   render(<Harness />);
   await ready();
   patchRow(0, { doubleBeds: 2, singleBeds: 1 });
-  await waitFor(() => expect(api.proposePrivatizationPlacement).toHaveBeenCalledTimes(1));
+  await waitFor(() => expect(pricingApi.proposePrivatizationPlacement).toHaveBeenCalledTimes(1));
   fireEvent.click(screen.getByRole('button', { name: 'Répartir automatiquement' }));
-  await waitFor(() => expect(api.proposePrivatizationPlacement).toHaveBeenCalledTimes(2));
-  expect(api.proposePrivatizationPlacement.mock.calls.at(-1)[0].resetBeds).toBe(true);
+  await waitFor(() => expect(pricingApi.proposePrivatizationPlacement).toHaveBeenCalledTimes(2));
+  expect(pricingApi.proposePrivatizationPlacement.mock.calls.at(-1)[0].resetBeds).toBe(true);
   await waitFor(() => expect(seen.drafts[ID].properties[0]).toMatchObject({ doubleBeds: null, singleBeds: null, babyBeds: null }));
 });
 
@@ -148,7 +146,7 @@ test('rule 32 — letting a property go back to « Bloqué seulement » drops it
   render(<Harness />);
   await ready();
   patchRow(0, { babyBeds: 1, doubleBeds: 1 });
-  await waitFor(() => expect(api.proposePrivatizationPlacement).toHaveBeenCalledTimes(1));
+  await waitFor(() => expect(pricingApi.proposePrivatizationPlacement).toHaveBeenCalledTimes(1));
   fireEvent.click(within(tileOf('La Granja')).getByRole('switch'));
   await waitFor(() => expect(seen.drafts[ID].properties[0]).toMatchObject({ occupied: false, babyBeds: null, doubleBeds: null }));
 });

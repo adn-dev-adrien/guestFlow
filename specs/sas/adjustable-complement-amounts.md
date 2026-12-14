@@ -308,7 +308,7 @@ ajusté, sans écriture compensatoire.
 | `client/src/utils/` | — | — | (aucun) |
 | `client/src/constants/` | `client/src/constants/complements.js` | — | Inchangé : les trois libellés de bucket ne bougent pas. |
 | `styles/` | — | — | (aucun) |
-| `client/src/api.js` | `client/src/api.js` | T | Nouvelle action `adjustMidStayNote` sur le PATCH paiement existant. |
+| `client/src/services/reservationsApi.js` | `client/src/services/reservationsApi.js` | T | Nouvelle action `adjustMidStayNote` sur le PATCH paiement existant. |
 
 **Component reuse declaration :**
 

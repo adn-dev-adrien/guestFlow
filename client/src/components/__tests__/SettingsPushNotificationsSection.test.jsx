@@ -3,14 +3,13 @@ import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import { vi } from 'vitest';
 
 import SettingsPushNotificationsSection from '../SettingsPushNotificationsSection';
-import api from '../../api';
+import { emailsApi } from '../../services/emailsApi';
 import * as push from '../../push/registerPush';
 
 // specs/guest-app/pwa-push-notifications.md §6 — per-user push prefs + per-device enable/disable.
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: {
+vi.mock('../../services/emailsApi', () => ({
+  __esModule: true, emailsApi: {
     getPushPreferences: vi.fn(() => Promise.resolve({
       newReservation: true, arrivals: true, departures: true, breakfast: true,
       channels: [
@@ -66,7 +65,7 @@ test('test button is enabled when push is on and triggers the push test', async 
   const testBtn = await screen.findByRole('button', { name: /Envoyer une notification de test/i });
   expect(testBtn).toBeEnabled();
   fireEvent.click(testBtn);
-  await waitFor(() => expect(api.sendPushTest).toHaveBeenCalledTimes(1));
+  await waitFor(() => expect(emailsApi.sendPushTest).toHaveBeenCalledTimes(1));
 });
 
 test('supported + enabled → shows « Désactiver » + the 4 preference switches; toggling persists', async () => {
@@ -81,7 +80,7 @@ test('supported + enabled → shows « Désactiver » + the 4 preference switche
   expect(screen.getByLabelText('Petit déjeuner')).toBeChecked();
 
   fireEvent.click(screen.getByLabelText('Arrivées'));
-  await waitFor(() => expect(api.updatePushPreferences).toHaveBeenCalledWith({ arrivals: false }));
+  await waitFor(() => expect(emailsApi.updatePushPreferences).toHaveBeenCalledWith({ arrivals: false }));
   fireEvent.click(screen.getByLabelText('Petit déjeuner'));
-  await waitFor(() => expect(api.updatePushPreferences).toHaveBeenCalledWith({ breakfast: false }));
+  await waitFor(() => expect(emailsApi.updatePushPreferences).toHaveBeenCalledWith({ breakfast: false }));
 });

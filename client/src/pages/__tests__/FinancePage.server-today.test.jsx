@@ -6,12 +6,12 @@ import { render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router';
 import { vi } from 'vitest';
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: { getToday: vi.fn(), getFinanceDashboard: vi.fn(), getFinanceDashboardDetail: vi.fn(), getVatFranchise: vi.fn(), markPayment: vi.fn() },
-}));
+vi.mock('../../services/dashboardApi', () => ({ __esModule: true, dashboardApi: { getToday: vi.fn() } }));
+vi.mock('../../services/financeApi', () => ({ __esModule: true, financeApi: { getFinanceDashboard: vi.fn(), getFinanceDashboardDetail: vi.fn(), getVatFranchise: vi.fn() } }));
+vi.mock('../../services/reservationsApi', () => ({ __esModule: true, reservationsApi: { markPayment: vi.fn() } }));
 
-import api from '../../api';
+import { dashboardApi } from '../../services/dashboardApi';
+import { financeApi } from '../../services/financeApi';
 import FinancePage from '../FinancePage';
 import { PERIOD_MESSAGES } from '../../components/PeriodSelector';
 import { horizonStart } from '../../utils/dateHorizon';
@@ -19,13 +19,13 @@ import { addIsoDays, localIsoToday } from '../../utils/isoDay';
 
 beforeEach(() => {
   vi.clearAllMocks();
-  api.getFinanceDashboard.mockReturnValue(new Promise(() => {}));
-  api.getVatFranchise.mockResolvedValue({ applies: false });
+  financeApi.getFinanceDashboard.mockReturnValue(new Promise(() => {}));
+  financeApi.getVatFranchise.mockResolvedValue({ applies: false });
   window.matchMedia = window.matchMedia || (() => ({ matches: false, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {} }));
 });
 
 test('rule 51 — a window starting inside the device\'s window but before the server\'s shows the refusal', async () => {
-  api.getToday.mockResolvedValue({ today: addIsoDays(localIsoToday(), 400) });
+  dashboardApi.getToday.mockResolvedValue({ today: addIsoDays(localIsoToday(), 400) });
   const from = addIsoDays(horizonStart(localIsoToday()), 30);
   render(
     <MemoryRouter initialEntries={[`/finance?periode=custom&du=${from}&au=${addIsoDays(from, 30)}`]}>

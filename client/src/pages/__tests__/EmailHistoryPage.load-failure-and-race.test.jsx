@@ -8,14 +8,13 @@ import { render, screen, waitFor, act } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: { getEmailHistory: vi.fn(), getEmailTemplates: vi.fn(), previewEmail: vi.fn(), sendEmail: vi.fn() },
-}));
+vi.mock('../../services/emailsApi', () => ({ __esModule: true, emailsApi: { getEmailHistory: vi.fn(), getEmailTemplates: vi.fn(), previewEmail: vi.fn(), sendEmail: vi.fn() } }));
 
-import api from '../../api';
+import { emailsApi } from '../../services/emailsApi';
 import DialogProvider from '../../components/DialogProvider';
 import EmailHistoryPage from '../EmailHistoryPage';
+
+const api = { ...emailsApi };
 
 const ROW = {
   id: 1, templateId: 10, reservationId: 22303, sentAt: '2026-07-03 08:00:00', templateName: 'J-7',

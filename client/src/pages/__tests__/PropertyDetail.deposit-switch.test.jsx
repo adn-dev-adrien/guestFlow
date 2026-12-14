@@ -22,25 +22,34 @@ vi.mock('react-router', async (importOriginal) => {
 });
 vi.mock('../../components/IcalExportCard', () => ({ default: () => null }));
 vi.mock('../../components/PropertyDefaultOptionsCard', () => ({ default: () => null }));
-vi.mock('../../api', () => ({
-  default: {
+vi.mock('../../services/calendarApi', () => ({ calendarApi: { setPlatformColor: vi.fn(), getIcalToken: vi.fn() } }));
+vi.mock('../../services/catalogueApi', () => ({
+  catalogueApi: {
     getArticleLabels: vi.fn(() => Promise.resolve({ labels: [] })),
-    getProperty: vi.fn(), getPropertyLimits: vi.fn(), getOptions: vi.fn(),
-    // The « Arrivée » block is part of the page (specs/emails/guest-email-texts-made-simple.md rule 35).
+    getProperty: vi.fn(),
+    getPropertyLimits: vi.fn(),
+    getOptions: vi.fn(),
     getPropertyArrivalFacts: vi.fn(() => Promise.resolve({ address: "", mapUrl: "", accessFr: "", accessEn: "", wifiName: "", hasAccessCode: false, hasWifiPassword: false })),
     savePropertyArrivalFacts: vi.fn(() => Promise.resolve({})),
-    createProperty: vi.fn(), updateProperty: vi.fn(), deleteProperty: vi.fn(),
-    getPropertyPlatforms: vi.fn(), setPlatformColor: vi.fn(),
-    createPropertyIcalSource: vi.fn(), updatePropertyIcalSource: vi.fn(),
-    deletePropertyIcalSource: vi.fn(), syncPropertyIcalSource: vi.fn(), syncAllPropertyIcalSources: vi.fn(),
-    createOption: vi.fn(), updateOption: vi.fn(),
-    uploadDocument: vi.fn(), deleteDocument: vi.fn(), getIcalToken: vi.fn(),
+    createProperty: vi.fn(),
+    updateProperty: vi.fn(),
+    deleteProperty: vi.fn(),
+    getPropertyPlatforms: vi.fn(),
+    createPropertyIcalSource: vi.fn(),
+    updatePropertyIcalSource: vi.fn(),
+    deletePropertyIcalSource: vi.fn(),
+    syncPropertyIcalSource: vi.fn(),
+    syncAllPropertyIcalSources: vi.fn(),
+    createOption: vi.fn(),
+    updateOption: vi.fn(),
+    uploadDocument: vi.fn(),
+    deleteDocument: vi.fn(),
   },
 }));
 
 import DialogProvider from '../../components/DialogProvider';
 import PropertyDetail from '../PropertyDetail';
-import api from '../../api';
+import { catalogueApi } from '../../services/catalogueApi';
 import { LIMITS } from '../../components/property/__tests__/propertyLimitsFixtures';
 
 const property = (depositEnabled) => ({
@@ -58,7 +67,7 @@ const property = (depositEnabled) => ({
 });
 
 const renderWith = async (depositEnabled) => {
-  api.getProperty.mockResolvedValue(property(depositEnabled));
+  catalogueApi.getProperty.mockResolvedValue(property(depositEnabled));
   render(<MemoryRouter><DialogProvider><PropertyDetail /></DialogProvider></MemoryRouter>);
   await screen.findByDisplayValue('Le Moulin');
   fireEvent.click(screen.getByRole('tab', { name: /Paiement/ }));
@@ -73,13 +82,13 @@ const alwaysThere = () => {
 };
 
 beforeEach(() => {
-  api.getPropertyLimits.mockResolvedValue(LIMITS);
+  catalogueApi.getPropertyLimits.mockResolvedValue(LIMITS);
   vi.clearAllMocks();
   routerState.id = '5';
   routerState.navigate = vi.fn();
-  api.getOptions.mockResolvedValue([]);
-  api.updateProperty.mockResolvedValue(property(0));
-  api.getPropertyPlatforms.mockResolvedValue({ platforms: [] });
+  catalogueApi.getOptions.mockResolvedValue([]);
+  catalogueApi.updateProperty.mockResolvedValue(property(0));
+  catalogueApi.getPropertyPlatforms.mockResolvedValue({ platforms: [] });
 });
 
 // Rules 9-10 — the card exists, and OFF it holds the switch and nothing else.
@@ -114,8 +123,8 @@ test('flipping the switch reveals the fields and saves depositEnabled', async ()
   expect(screen.getByText(/payé en deux fois/)).toBeInTheDocument();
 
   fireEvent.click(await screen.findByRole('button', { name: 'Enregistrer' }));
-  await waitFor(() => expect(api.updateProperty).toHaveBeenCalledTimes(1));
-  const [, fd] = api.updateProperty.mock.calls[0];
+  await waitFor(() => expect(catalogueApi.updateProperty).toHaveBeenCalledTimes(1));
+  const [, fd] = catalogueApi.updateProperty.mock.calls[0];
   expect(fd.get('depositEnabled')).toBe('true');
   expect(fd.get('publicDepositEnabled')).toBeNull();
 });
@@ -125,8 +134,8 @@ test('a hidden acompte setting is still carried by the payload — nothing is dr
   fireEvent.change(screen.getByLabelText(/Caution par défaut/), { target: { value: '750' } });
   fireEvent.click(await screen.findByRole('button', { name: 'Enregistrer' }));
 
-  await waitFor(() => expect(api.updateProperty).toHaveBeenCalledTimes(1));
-  const [, fd] = api.updateProperty.mock.calls[0];
+  await waitFor(() => expect(catalogueApi.updateProperty).toHaveBeenCalledTimes(1));
+  const [, fd] = catalogueApi.updateProperty.mock.calls[0];
   expect(fd.get('depositEnabled')).toBe('false');
   expect(fd.get('depositPercent')).toBe('30');
   expect(fd.get('depositDueDays')).toBe('7');

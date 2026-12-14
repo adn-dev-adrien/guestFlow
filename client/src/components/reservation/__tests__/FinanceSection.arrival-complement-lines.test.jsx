@@ -7,7 +7,7 @@ import { renderFinance as renderLedger, dueRow, editable, ledgerOf } from './led
 // complement lists what it contains, through the same component as the end-of-stay complement. The lines
 // come from the server (live quote, else the stored payload); the fiche sums nothing.
 
-vi.mock('../../../api', () => ({ __esModule: true, default: { markPayment: vi.fn() } }));
+vi.mock('../../../services/reservationsApi', () => ({ __esModule: true, reservationsApi: { markPayment: vi.fn() } }));
 
 const LEDGER = ledgerOf([dueRow('complement', "Complément d'arrivée", 63.8, {
   amountEdit: editable('complement'), detail: { slot: 'complement' },

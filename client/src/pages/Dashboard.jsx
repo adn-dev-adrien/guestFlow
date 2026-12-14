@@ -15,7 +15,8 @@ import { usePlugin } from '../hooks/usePlugins';
 import { useSlot } from '../plugins/sdk/useSlot';
 import Slot from '../plugins/sdk/Slot';
 import { SAS } from '../constants/plugins';
-import api from '../api';
+import { calendarApi } from '../services/calendarApi';
+import { reservationsApi } from '../services/reservationsApi';
 import useServerToday from '../hooks/useServerToday';
 import NextArrivalBlock from '../components/NextArrivalBlock';
 import UpcomingEventsList from '../components/UpcomingEventsList';
@@ -63,7 +64,7 @@ export default function Dashboard() {
   const handleToggleStatus = async (r, kind, field) => {
     const value = !r[field];
     try {
-      await api.markPayment(r.id, { [field]: value });
+      await reservationsApi.markPayment(r.id, { [field]: value });
       updateStay(r, kind, { [field]: value });
     } catch (e) {
       showError(e.message || 'Impossible de mettre à jour le statut.');
@@ -76,7 +77,7 @@ export default function Dashboard() {
     const updates = { checkInDone: newDone };
     if (newDone && !r.checkInReady) updates.checkInReady = true;
     try {
-      await api.markPayment(r.id, updates);
+      await reservationsApi.markPayment(r.id, updates);
       updateStay(r, 'arrival', updates);
     } catch (e) {
       showError(e.message || 'Impossible de mettre à jour le statut.');
@@ -90,7 +91,7 @@ export default function Dashboard() {
     const seq = ++loadSeq.current;
     const isCurrent = () => seq === loadSeq.current;
     try {
-      const data = await api.getPlanningToday();
+      const data = await calendarApi.getPlanningToday();
       if (!isCurrent()) return;
       setEvents(data.events);
       setNextArrival(data.nextArrival);

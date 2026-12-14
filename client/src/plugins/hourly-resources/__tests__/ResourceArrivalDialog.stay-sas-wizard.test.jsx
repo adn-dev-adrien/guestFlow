@@ -5,13 +5,13 @@ import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { vi } from 'vitest';
 import ResourceArrivalDialog from '../ResourceArrivalDialog';
-import api from '../../../api';
+import { reservationsApi } from '../../../services/reservationsApi';
 import { BOOKING, visitPayload, fakeQuote, goToStep } from './arrivalVisitFixtures';
 
 // The arrival dialog reads the plugins' arrival steps (`useSlot`); with no AuthProvider here, no plugin contributes.
 vi.mock('../../../hooks/usePlugins', () => ({ usePlugin: () => false }));
-vi.mock('../../../api', () => ({
-  default: {
+vi.mock('../../../services/reservationsApi', () => ({
+  reservationsApi: {
     getResourceVisit: vi.fn(),
     quoteResourceVisit: vi.fn(),
     commitResourceVisit: vi.fn(),
@@ -24,8 +24,8 @@ vi.mock('../../../hooks/usePostalCodeCities', () => ({ default: () => [] }));
 
 beforeEach(() => {
   vi.clearAllMocks();
-  api.getResourceVisit.mockResolvedValue(visitPayload());
-  api.quoteResourceVisit.mockImplementation(fakeQuote());
+  reservationsApi.getResourceVisit.mockResolvedValue(visitPayload());
+  reservationsApi.quoteResourceVisit.mockImplementation(fakeQuote());
 });
 
 const finish = () => screen.getByRole('button', { name: 'Valider et terminer' });
@@ -46,19 +46,19 @@ test('rules 31, 35 — the session and its price lines, the offered time on « P
 
 test('rules 13, 21, 31 — offering 15 minutes asks the server again; one commit carries the offered time, the payment and the invoice', async () => {
   const onDone = vi.fn();
-  api.commitResourceVisit.mockResolvedValue({ visit: visitPayload({ booking: { ...BOOKING, arrived: true } }), invoice: { ok: true, number: 'F-1' } });
+  reservationsApi.commitResourceVisit.mockResolvedValue({ visit: visitPayload({ booking: { ...BOOKING, arrived: true } }), invoice: { ok: true, number: 'F-1' } });
   render(<ResourceArrivalDialog open bookingId={5} onClose={() => {}} onDone={onDone} />);
   await goToStep('Prestations');
   await screen.findByText('Jour · 18:00–19:00 · 1 h × 50,00 €');
   fireEvent.click(screen.getByRole('button', { name: 'Plus 15 minutes' }));
-  await waitFor(() => expect(api.quoteResourceVisit).toHaveBeenLastCalledWith(5, expect.objectContaining({ offeredMinutes: 15 }), expect.anything()));
+  await waitFor(() => expect(reservationsApi.quoteResourceVisit).toHaveBeenLastCalledWith(5, expect.objectContaining({ offeredMinutes: 15 }), expect.anything()));
   await goToStep('Récapitulatif');
   await screen.findAllByText(/107,50/);
   fireEvent.click(screen.getByRole('button', { name: 'CB / Chèque' }));
   await waitFor(() => expect(finish()).toBeEnabled());
   fireEvent.click(finish());
   await waitFor(() => expect(onDone).toHaveBeenCalled());
-  const [id, body] = api.commitResourceVisit.mock.calls[0];
+  const [id, body] = reservationsApi.commitResourceVisit.mock.calls[0];
   expect(id).toBe(5);
   expect(body.offeredMinutes).toBe(15);
   expect(body.acceptedTotalCents).toBe(10750);
@@ -67,21 +67,21 @@ test('rules 13, 21, 31 — offering 15 minutes asks the server again; one commit
 });
 
 test('rules 21, 31 — « Pas maintenant » (the default) commits the arrival alone, with no payment and no invoice', async () => {
-  api.commitResourceVisit.mockResolvedValue({ visit: visitPayload({ booking: { ...BOOKING, arrived: true } }), invoice: null });
+  reservationsApi.commitResourceVisit.mockResolvedValue({ visit: visitPayload({ booking: { ...BOOKING, arrived: true } }), invoice: null });
   render(<ResourceArrivalDialog open bookingId={5} onClose={() => {}} onDone={() => {}} />);
   await goToStep('Récapitulatif');
   expect(screen.getByText(/La séance reste due/)).toBeInTheDocument();
   await goToStep('Récapitulatif');
   await waitFor(() => expect(finish()).toBeEnabled());
   fireEvent.click(finish());
-  await waitFor(() => expect(api.commitResourceVisit).toHaveBeenCalled());
-  const body = api.commitResourceVisit.mock.calls[0][1];
+  await waitFor(() => expect(reservationsApi.commitResourceVisit).toHaveBeenCalled());
+  const body = reservationsApi.commitResourceVisit.mock.calls[0][1];
   expect(body.payment).toBeNull();
   expect(body.invoice).toBe(false);
 });
 
 test('rule 31 — « Payé en liquide » settles the whole remainder on the internal till, with no invoice offered', async () => {
-  api.commitResourceVisit.mockResolvedValue({ visit: visitPayload({ booking: { ...BOOKING, arrived: true } }), invoice: null });
+  reservationsApi.commitResourceVisit.mockResolvedValue({ visit: visitPayload({ booking: { ...BOOKING, arrived: true } }), invoice: null });
   render(<ResourceArrivalDialog open bookingId={5} onClose={() => {}} onDone={() => {}} />);
   await goToStep('Récapitulatif');
   fireEvent.click(screen.getByRole('button', { name: 'Payé en liquide' }));
@@ -89,8 +89,8 @@ test('rule 31 — « Payé en liquide » settles the whole remainder on the inte
   await goToStep('Récapitulatif');
   await waitFor(() => expect(finish()).toBeEnabled());
   fireEvent.click(finish());
-  await waitFor(() => expect(api.commitResourceVisit).toHaveBeenCalled());
-  const body = api.commitResourceVisit.mock.calls[0][1];
+  await waitFor(() => expect(reservationsApi.commitResourceVisit).toHaveBeenCalled());
+  const body = reservationsApi.commitResourceVisit.mock.calls[0][1];
   expect(body.payment.tenders).toEqual([{ method: 'cash', amountCents: 12000, internal: true }]);
   expect(body.invoice).toBe(false);
 });

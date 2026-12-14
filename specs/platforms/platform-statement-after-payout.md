@@ -157,7 +157,7 @@ the stored buckets and commission.
 | `client/src/components/` | `client/src/components/reservation/PlatformStatementEditor.jsx` | T | Specific (existing). Optional `received`, `preview`, `lockedReason` props: the « Virement reçu » field, the server's net sentence (debounced 250 ms, cleared as soon as the figures change), « Valider » disabled on a refusal only. |
 | `client/src/components/` | `client/src/components/HistoryPanel.jsx` | T | `platform_statement` → « Relevé plateforme corrigé ». |
 | `client/src/pages/` | `client/src/pages/ReservationPage.jsx` | T | `reloadReservationFinance` re-reads the statement fields and the solde the PATCH wrote. |
-| `services` | `client/src/api.js` | T | `previewPlatformStatement(id, body)`, `updatePlatformStatement(id, body)`. |
+| `services` | `client/src/services/reservationsApi.js` | T | `previewPlatformStatement(id, body)`, `updatePlatformStatement(id, body)`. |
 
 No new generic component: the panel is the existing platform-specific editor.
 

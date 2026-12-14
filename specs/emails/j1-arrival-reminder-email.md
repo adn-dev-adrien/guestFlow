@@ -139,7 +139,7 @@ charge, and/or to bring their nordic-bath gear (with the scheduled slot when set
 |---|---|---|---|
 | `client/src/pages/` | `client/src/pages/EmailTemplatesPage.jsx` | — | **No change this iteration.** The existing picker chips (resources, caution, cleaning) remain. The new nordic-bath block ships pre-inserted in the default body via the force-overwrite migration, so the operator never has to insert `{{nordicBathReminder}}` / `{{#if hasNordicBath}}` by hand. (A "Si bain nordique" chip could be added later as sugar.) |
 | `client/src/pages/` | `client/src/pages/OptionsPage.jsx` | — | No change. Cleaning is now detected by **option NAME**, so the "Ménage" option no longer needs an `autoOptionType` tag and stays freely deletable. |
-| `client/src/api.js` | `client/src/api.js` | — | No change (existing preview/send/templates endpoints unchanged). |
+| `client/src/services/emailsApi.js` | `client/src/services/emailsApi.js` | — | No change (existing preview/send/templates endpoints unchanged). |
 
 **Component reuse declaration:**
 

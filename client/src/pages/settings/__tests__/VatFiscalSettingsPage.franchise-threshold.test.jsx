@@ -9,18 +9,19 @@ import { vi } from 'vitest';
 import { render, screen, waitFor, fireEvent, within, act } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 
-vi.mock('../../../api', () => ({
-  __esModule: true,
-  default: { getSettings: vi.fn(), updateSettings: vi.fn(), getVatRegime: vi.fn(), getFinanceGoalContext: vi.fn() },
-}));
+vi.mock('../../../services/financeApi', () => ({ __esModule: true, financeApi: { getFinanceGoalContext: vi.fn() } }));
+vi.mock('../../../services/settingsApi', () => ({ __esModule: true, settingsApi: { getSettings: vi.fn(), updateSettings: vi.fn(), getVatRegime: vi.fn() } }));
 vi.mock('../../../components/DialogProvider', () => {
   const stableToast = { showSuccess: vi.fn(), showError: vi.fn() };
   return { __esModule: true, useToast: () => stableToast, useAppDialogs: () => ({ confirm: vi.fn().mockResolvedValue(true), alert: vi.fn().mockResolvedValue() }) };
 });
 vi.mock('../../../plugins/sdk/Slot', () => ({ __esModule: true, default: () => null }));
 
-import api from '../../../api';
+import { financeApi } from '../../../services/financeApi';
+import { settingsApi } from '../../../services/settingsApi';
 import VatFiscalSettingsPage from '../VatFiscalSettingsPage';
+
+const api = { ...financeApi, ...settingsApi };
 
 const MENTIONS = [
   { key: 'art_293_b', label: 'TVA non applicable, art. 293 B du CGI', short: 'Franchise en base — art. 293 B' },

@@ -8,8 +8,8 @@ import { renderFinance as renderLedger, dueRow, naRow, editable, ledgerOf } from
 // rule 6); its statement fields (brut, per-échéance commissions — specs/platforms/platform-per-echeance-commission.md,
 // specs/platforms/platform-payment-entry.md) open from the payout row's amount (ledger).
 
-vi.mock('../../../api', () => ({ __esModule: true, default: { markPayment: vi.fn(), computePlatformCommission: vi.fn() } }));
-import api from '../../../api';
+vi.mock('../../../services/reservationsApi', () => ({ __esModule: true, reservationsApi: { markPayment: vi.fn(), computePlatformCommission: vi.fn() } }));
+import { reservationsApi } from '../../../services/reservationsApi';
 
 const payoutRow = (label = 'Versement Gîtes de France', extra = {}) => dueRow('balance', label, 687, {
   stateLabel: 'Attendu le 22/10', action: { kind: 'mark', label: 'Marquer reçu', payout: { expected: 626 } },
@@ -28,10 +28,10 @@ const openStatement = () => fireEvent.click(within(document.querySelector('[data
 // specs/platforms/booking-extranet-intake.md §4.1 — the commission is computed by the server; the button only
 // sends the figures and writes back what it answers, applied with the statement on « Valider ».
 async function calculate(ctx) {
-  api.computePlatformCommission.mockResolvedValueOnce({ commission: 123.45 });
+  reservationsApi.computePlatformCommission.mockResolvedValueOnce({ commission: 123.45 });
   openStatement();
   fireEvent.click(screen.getByRole('button', { name: /Calculer la commission/i }));
-  await waitFor(() => expect(api.computePlatformCommission).toHaveBeenCalledWith({
+  await waitFor(() => expect(reservationsApi.computePlatformCommission).toHaveBeenCalledWith({
     platform: ctx.form.platform,
     gross: ctx.form.platformGrossAmount,
     payout: ctx.form.platformPayoutAmount,

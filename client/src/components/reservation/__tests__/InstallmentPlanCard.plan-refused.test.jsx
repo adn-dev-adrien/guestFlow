@@ -8,8 +8,8 @@ import { vi } from 'vitest';
 import DialogProvider from '../../DialogProvider';
 import InstallmentPlanCard from '../InstallmentPlanCard';
 
-vi.mock('../../../api', () => ({ __esModule: true, default: { putInstallments: vi.fn() } }));
-import api from '../../../api';
+vi.mock('../../../services/reservationsApi', () => ({ __esModule: true, reservationsApi: { putInstallments: vi.fn() } }));
+import { reservationsApi } from '../../../services/reservationsApi';
 
 const PENDING = 'Ancien lien de paiement pas encore désactivé : échéancier non créé.';
 const EMPTY = {
@@ -36,7 +36,7 @@ function renderCard(plan, onMoney) {
 beforeEach(() => { vi.clearAllMocks(); });
 
 test('rule 63: a creation refused 409 says why and re-reads the fiche', async () => {
-  api.putInstallments.mockRejectedValue(Object.assign(new Error(PENDING), { error: 'LINK_DEACTIVATION_PENDING', status: 409 }));
+  reservationsApi.putInstallments.mockRejectedValue(Object.assign(new Error(PENDING), { error: 'LINK_DEACTIVATION_PENDING', status: 409 }));
   const onMoney = vi.fn();
   renderCard(EMPTY, onMoney);
   await userEvent.setup().click(screen.getByRole('button', { name: 'Créer un échéancier' }));
@@ -46,7 +46,7 @@ test('rule 63: a creation refused 409 says why and re-reads the fiche', async ()
 
 test('rule 63: a resize refused 409 re-reads the fiche too', async () => {
   const message = 'Ancien lien de paiement pas encore désactivé : échéancier inchangé.';
-  api.putInstallments.mockRejectedValue(Object.assign(new Error(message), { error: 'LINK_DEACTIVATION_PENDING', status: 409 }));
+  reservationsApi.putInstallments.mockRejectedValue(Object.assign(new Error(message), { error: 'LINK_DEACTIVATION_PENDING', status: 409 }));
   const onMoney = vi.fn();
   renderCard(PLAN, onMoney);
   await userEvent.setup().click(screen.getByRole('button', { name: 'Une échéance de plus' }));
@@ -55,7 +55,7 @@ test('rule 63: a resize refused 409 re-reads the fiche too', async () => {
 });
 
 test('rule 63: a failure that is not a 409 re-reads nothing', async () => {
-  api.putInstallments.mockRejectedValue(Object.assign(new Error('Entre 2 et 12 échéances.'), { error: 'INVALID_COUNT', status: 400 }));
+  reservationsApi.putInstallments.mockRejectedValue(Object.assign(new Error('Entre 2 et 12 échéances.'), { error: 'INVALID_COUNT', status: 400 }));
   const onMoney = vi.fn();
   renderCard(EMPTY, onMoney);
   await userEvent.setup().click(screen.getByRole('button', { name: 'Créer un échéancier' }));

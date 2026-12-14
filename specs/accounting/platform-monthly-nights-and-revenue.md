@@ -185,7 +185,7 @@ the nights sold and the amount earned by each platform in each month, next to th
 | `client/src/constants/` | `client/src/constants/platformMonthly.js` | C | Path and French strings |
 | `client/src/constants/` | `client/src/constants/roles.js` | T | `ROUTE_ROLES['/finance/plateformes']` = admin |
 | `client/src/utils/` | `client/src/utils/platformMonthlyFormat.js` | C | Display formatting only (measure values, whole-percent share, axis ticks, short exercise label) |
-| `client/src/api.js` | `client/src/api.js` | T | `getPlatformsMonthly({ exercice, logement })` |
+| `client/src/services/financeApi.js` | `client/src/services/financeApi.js` | T | `getPlatformsMonthly({ exercice, logement })` |
 | `client/src/App.jsx` | `client/src/App.jsx` | T | Route |
 
 **Component reuse declaration (mandatory):**

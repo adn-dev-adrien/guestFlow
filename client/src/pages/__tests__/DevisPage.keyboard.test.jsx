@@ -11,10 +11,7 @@ import { setViewport, resetViewport } from '../../components/__tests__/viewportF
 import { valueUnder } from '../../components/__tests__/mediaRulesFixture';
 import MiniPlanningStrip from '../../components/MiniPlanningStrip';
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: { getDevis: vi.fn(), deleteDevis: vi.fn(), convertDevisToReservation: vi.fn(), getDevisPdfBlob: vi.fn() },
-}));
+vi.mock('../../services/devisApi', () => ({ __esModule: true, devisApi: { getDevis: vi.fn(), deleteDevis: vi.fn(), convertDevisToReservation: vi.fn(), getDevisPdfBlob: vi.fn() } }));
 vi.mock('../../components/DialogProvider', () => ({
   __esModule: true,
   useAppDialogs: () => ({ confirm: vi.fn(), alert: vi.fn() }),
@@ -22,7 +19,7 @@ vi.mock('../../components/DialogProvider', () => ({
 }));
 vi.mock('../../hooks/usePlugins', () => ({ usePlugin: () => false }));
 
-import api from '../../api';
+import { devisApi } from '../../services/devisApi';
 import DevisPage from '../DevisPage';
 
 const ROWS = [
@@ -46,7 +43,7 @@ const renderPage = () => render(
   </MemoryRouter>,
 );
 
-beforeEach(() => { api.getDevis.mockReset().mockResolvedValue(ROWS); });
+beforeEach(() => { devisApi.getDevis.mockReset().mockResolvedValue(ROWS); });
 afterEach(resetViewport);
 
 test.each([1280, 390])('rule 23: at %i px the quote number is a link Entrée opens', async (width) => {

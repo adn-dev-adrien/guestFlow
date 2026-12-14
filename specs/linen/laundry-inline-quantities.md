@@ -69,7 +69,7 @@ no difference; a target above 0 compensates, so the card shows exactly the figur
 | `client/src/plugins/linen/LaundryDayCard.jsx` | T | Uses it; pencil / check button. |
 | `client/src/plugins/linen/PlanningLaundryCard.jsx` | T | Grouped save, rollback, reload. |
 | ~~`client/src/plugins/linen/LaundryManualAdditionsDialog.jsx`~~ | Removed | With its tests. |
-| `client/src/api.js` | T | `setLaundryDropOff` added. `setLaundryManualAddition` stays for the published linen 1.2.6 package, which brings its own PUT route.
+| `client/src/services/pluginsApi.js` | T | `setLaundryDropOff` added. `setLaundryManualAddition` stays for the published linen 1.2.6 package, which brings its own PUT route.
 | `client/src/components/QuantityField.jsx`, `client/src/hooks/usePlanningTimeline.js` | T | `commitUntouched={false}` (opt-in): an untouched draft commits nothing; the arrows keep their step; an older contribution reload is dropped. |
 
 ### 4.3 API contract

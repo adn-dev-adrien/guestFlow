@@ -9,23 +9,20 @@ import { MemoryRouter } from 'react-router';
 import { mediaAtWidth } from '../../__tests__/tabletWidthMedia';
 
 vi.mock('../../../hooks/usePlugins', () => ({ usePlugin: () => true }));
-vi.mock('../../../api', () => ({
-  __esModule: true,
-  default: { getPlatformSettings: vi.fn(), savePlatformSettings: vi.fn() },
-}));
+vi.mock('../../../services/calendarApi', () => ({ __esModule: true, calendarApi: { getPlatformSettings: vi.fn(), savePlatformSettings: vi.fn() } }));
 vi.mock('../../../components/DialogProvider', () => {
   const stableToast = { showSuccess: vi.fn(), showError: vi.fn() };
   return { __esModule: true, useToast: () => stableToast };
 });
 
-import api from '../../../api';
+import { calendarApi } from '../../../services/calendarApi';
 import PlatformsSettingsPage from '../PlatformsSettingsPage';
 import { LIMITS } from './platformLimitsFixtures';
 
 let orig;
 beforeEach(() => {
   orig = window.matchMedia;
-  api.getPlatformSettings.mockResolvedValue({ limits: LIMITS, platforms: [
+  calendarApi.getPlatformSettings.mockResolvedValue({ limits: LIMITS, platforms: [
     { id: 1, name: 'direct', isDirect: true, countsAsDirect: true, color: '#c9a227', commissionPercent: 0, takesDeposit: null, touristTaxCollection: null, payoutDueDays: null, forbidsGuestChores: null },
     { id: 4, name: 'Airbnb', isDirect: false, countsAsDirect: false, color: '#FF5A5F', commissionPercent: 15.5, takesDeposit: false, touristTaxCollection: 'platform', payoutDueDays: 10, forbidsGuestChores: true },
   ] });

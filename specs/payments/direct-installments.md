@@ -538,7 +538,7 @@ acompte the plan splits what is left and the acompte stays apart.
 | `client/src/components/reservation/` | `client/src/components/reservation/FinanceSection.jsx`, `client/src/components/reservation/PaymentMarkForm.jsx` | T | Renders the card for eligible fiches; the mark form optionally asks the payment mode |
 | `components/` | `client/src/components/EmailPendingList.jsx`, `client/src/components/EmailManualSendDialog.jsx`; `client/src/pages/EmailTemplatesPage.jsx`, `client/src/pages/ReservationPage.jsx` | T | The « à valider » rows and actions carry the occurrence key; the page holds the plan |
 | `components/` | `client/src/components/LedgerList.jsx` | — | Unchanged: the ledger rows (installments, gap) are shaped by the server |
-| `services/` | `client/src/api.js` | T | The installment calls, and the occurrence key on the pending-email calls |
+| `services/` | `client/src/services/paymentsApi.js` | T | The installment calls, and the occurrence key on the pending-email calls |
 | `constants/` | `client/src/constants/installmentStrings.js` | C | French labels and statuses |
 | `constants/` | `client/src/constants/paymentDeadlines.js` | T | Label, badge and headline of an `installment_overdue` row |
 

@@ -5,7 +5,7 @@
  * makes no call at all.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import api from '../api';
+import { dashboardApi } from '../services/dashboardApi';
 import { DATA_CHANGED_EVENT } from '../constants/appEvents';
 
 const EMPTY = { pinned: [], items: [], total: 0, unavailable: [], unavailableLabel: '', declared: [], loaded: false };
@@ -20,7 +20,7 @@ export default function useAttention({ enabled = true } = {}) {
     if (!enabled) return;
     const mine = ++seq.current;
     try {
-      const payload = await api.getAttention();
+      const payload = await dashboardApi.getAttention();
       if (mine !== seq.current) return;
       setAttention({
         pinned: Array.isArray(payload?.pinned) ? payload.pinned : [],

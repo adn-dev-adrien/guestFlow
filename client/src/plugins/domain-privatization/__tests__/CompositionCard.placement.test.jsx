@@ -7,11 +7,9 @@ import { vi } from 'vitest';
 import { ThemeProvider } from '@mui/material/styles';
 import theme from '../../../theme';
 
-vi.mock('../../../api', () => ({
-  default: { previewPrivatizationQuote: vi.fn(), proposePrivatizationPlacement: vi.fn() },
-}));
+vi.mock('../../../services/pricingApi', () => ({ pricingApi: { previewPrivatizationQuote: vi.fn(), proposePrivatizationPlacement: vi.fn() } }));
 
-import api from '../../../api';
+import { pricingApi } from '../../../services/pricingApi';
 import CompositionCard from '../CompositionCard';
 import { resetPreview } from '../previewStore';
 
@@ -90,8 +88,8 @@ function Harness({ initialDraft = DRAFT, compositionRequest = null, refusal = nu
 beforeEach(() => {
   vi.clearAllMocks();
   resetPreview();
-  api.previewPrivatizationQuote.mockResolvedValue(answer());
-  api.proposePrivatizationPlacement.mockResolvedValue({ placed: [] });
+  pricingApi.previewPrivatizationQuote.mockResolvedValue(answer());
+  pricingApi.proposePrivatizationPlacement.mockResolvedValue({ placed: [] });
 });
 
 const tileOf = (name) => screen.getAllByTestId('privatization-property-tile').find((tile) => within(tile).queryByText(name));
@@ -124,7 +122,7 @@ test('rule 4 — a tile is Occupé or Bloqué seulement; closing a property drop
 });
 
 test('rule 27 — a blocked-only tile reads the server\'s sentence and draws no beds', async () => {
-  api.previewPrivatizationQuote.mockResolvedValue(answer({
+  pricingApi.previewPrivatizationQuote.mockResolvedValue(answer({
     tiles: { ...TILES, properties: [TILES.properties[0], { ...TILES.properties[1], occupied: false, taken: 0, capacityText: 'Bloqué · personne, pas de ménage' }] },
   }));
   render(<Harness initialDraft={{ ...DRAFT, properties: [DRAFT.properties[0], { ...DRAFT.properties[1], occupied: false }] }} />);
@@ -141,23 +139,23 @@ test('composed-stay-shared-options rule 22 — a tile has no « Ajuster » and n
 });
 
 test('composed-stay-shared-options rule 21 — typing a bed count in a property\'s card re-places the party, and the answer is applied', async () => {
-  api.proposePrivatizationPlacement.mockResolvedValue({
+  pricingApi.proposePrivatizationPlacement.mockResolvedValue({
     placed: [{ propertyId: 1, occupied: true, adults: 2, children: 0, babies: 1 }, { propertyId: 2, occupied: true, adults: 2, children: 2, babies: 0 }],
   });
   render(<Harness />);
   await screen.findAllByTestId('privatization-property-tile');
   act(() => { seen.setDraft((prev) => ({ ...prev, properties: prev.properties.map((row) => (row.propertyId === 1 ? { ...row, doubleBeds: 1, singleBeds: 0 } : row)) })); });
 
-  await waitFor(() => expect(api.proposePrivatizationPlacement).toHaveBeenCalledTimes(1));
-  expect(api.proposePrivatizationPlacement.mock.calls[0][0].properties[0]).toMatchObject({ propertyId: 1, doubleBeds: 1, singleBeds: 0 });
+  await waitFor(() => expect(pricingApi.proposePrivatizationPlacement).toHaveBeenCalledTimes(1));
+  expect(pricingApi.proposePrivatizationPlacement.mock.calls[0][0].properties[0]).toMatchObject({ propertyId: 1, doubleBeds: 1, singleBeds: 0 });
   await waitFor(() => expect(seen.drafts[ID].properties[1].adults).toBe(2));
   expect(seen.drafts[ID].properties[0]).toMatchObject({ doubleBeds: 1, singleBeds: 0 });
   await new Promise((resolve) => { setTimeout(resolve, 500); });
-  expect(api.proposePrivatizationPlacement).toHaveBeenCalledTimes(1);
+  expect(pricingApi.proposePrivatizationPlacement).toHaveBeenCalledTimes(1);
 });
 
 test('rule 5 — « Répartir automatiquement » hands the occupied set back to the server and applies its placement, occupied included', async () => {
-  api.proposePrivatizationPlacement.mockResolvedValue({
+  pricingApi.proposePrivatizationPlacement.mockResolvedValue({
     placed: [{ propertyId: 1, occupied: true, adults: 3, children: 2, babies: 1 }, { propertyId: 2, occupied: false, adults: 0, children: 0, babies: 0 }],
   });
   render(<Harness />);
@@ -166,7 +164,7 @@ test('rule 5 — « Répartir automatiquement » hands the occupied set back to 
   await waitFor(() => expect(seen.drafts[ID].properties[1].occupied).toBe(false));
   expect(seen.drafts[ID].properties[0]).toMatchObject({ adults: 3, children: 2, babies: 1 });
   expect(seen.drafts[ID].occupiedAuto).toBe(true);
-  expect(api.proposePrivatizationPlacement).toHaveBeenCalledWith({
+  expect(pricingApi.proposePrivatizationPlacement).toHaveBeenCalledWith({
     // date-literal-ok: the harness's dates echoed back to the mocked API
     mode: 'privatization', bookingId: null, startDate: '2027-06-25', endDate: '2027-06-27', adults: 4, children: 2, babies: 1,
     properties: DRAFT.properties, extraBeds: [], occupiedFixed: false, resetBeds: true,
@@ -176,12 +174,12 @@ test('rule 5 — « Répartir automatiquement » hands the occupied set back to 
 test('baby-bed-count-independent rule 8 — a saved fiche sends its id, so its own cots are not counted as held elsewhere', async () => {
   render(<Harness bookingId={42} />);
   fireEvent.click(await screen.findByRole('button', { name: 'Répartir automatiquement' }));
-  await waitFor(() => expect(api.proposePrivatizationPlacement).toHaveBeenCalledTimes(1));
-  expect(api.proposePrivatizationPlacement.mock.calls[0][0].bookingId).toBe(42);
+  await waitFor(() => expect(pricingApi.proposePrivatizationPlacement).toHaveBeenCalledTimes(1));
+  expect(pricingApi.proposePrivatizationPlacement.mock.calls[0][0].bookingId).toBe(42);
 });
 
 test('§6 — a new privatization starts a draft the server places (the fewest properties), once', async () => {
-  api.proposePrivatizationPlacement.mockResolvedValue({
+  pricingApi.proposePrivatizationPlacement.mockResolvedValue({
     placed: [{ propertyId: 1, occupied: true, adults: 4, children: 2, babies: 1 }, { propertyId: 2, occupied: false, adults: 0, children: 0, babies: 0 }],
   });
   render(<Harness initialDraft={null} compositionRequest={{ plugin: ID, mode: 'privatization', seq: 'url' }} />);
@@ -192,18 +190,18 @@ test('§6 — a new privatization starts a draft the server places (the fewest p
   await waitFor(() => expect(seen.drafts[ID].properties[1].occupied).toBe(false), { timeout: 3000 });
   expect(seen.drafts[ID].properties[0].adults).toBe(4);
   await new Promise((resolve) => { setTimeout(resolve, 500); });
-  expect(api.proposePrivatizationPlacement).toHaveBeenCalledTimes(1);
+  expect(pricingApi.proposePrivatizationPlacement).toHaveBeenCalledTimes(1);
 });
 
 test('a fiche opened with its stored placement is not placed again', async () => {
   render(<Harness />);
   await screen.findAllByTestId('privatization-property-tile');
   await new Promise((resolve) => { setTimeout(resolve, 500); });
-  expect(api.proposePrivatizationPlacement).not.toHaveBeenCalled();
+  expect(pricingApi.proposePrivatizationPlacement).not.toHaveBeenCalled();
 });
 
 test('rule 26 — the suggestion is the server\'s words with its buttons; « Ouvrir » flips the property to Occupé', async () => {
-  api.previewPrivatizationQuote.mockResolvedValue(answer({ suggestion: MISSING, summary: { ok: false, text: '3 personnes sans couchage' } }));
+  pricingApi.previewPrivatizationQuote.mockResolvedValue(answer({ suggestion: MISSING, summary: { ok: false, text: '3 personnes sans couchage' } }));
   render(<Harness initialDraft={{ ...DRAFT, occupiedAuto: true, properties: [DRAFT.properties[0], { ...DRAFT.properties[1], occupied: false }] }} />);
   expect(await screen.findByText('Il manque 3 couchages.')).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Chambre d\'appoint (3 lits)' })).toBeInTheDocument();
@@ -215,7 +213,7 @@ test('rule 26 — the suggestion is the server\'s words with its buttons; « Ouv
 });
 
 test('rule 26 — the suggestion\'s extra bed is added exactly as the server pre-filled it, only on the click', async () => {
-  api.previewPrivatizationQuote.mockResolvedValue(answer({ suggestion: MISSING, summary: { ok: false, text: '3 personnes sans couchage' } }));
+  pricingApi.previewPrivatizationQuote.mockResolvedValue(answer({ suggestion: MISSING, summary: { ok: false, text: '3 personnes sans couchage' } }));
   render(<Harness />);
   await screen.findByText('Il manque 3 couchages.');
   expect(seen.drafts[ID].extraBeds).toEqual([]);
@@ -232,7 +230,7 @@ test('rule 26 — nothing is suggested when everybody sleeps', async () => {
 });
 
 test('rules 5-7 — a refusal shows on the tile it names, and a save refusal under the plan, never only in a dialog', async () => {
-  api.previewPrivatizationQuote.mockResolvedValue(answer({
+  pricingApi.previewPrivatizationQuote.mockResolvedValue(answer({
     refusals: [{ code: 'OVER_CAPACITY', field: 'properties.2.adults', message: 'Estiva : 4 personnes au plus' }],
   }));
   render(<Harness refusal={{ code: 'UNPLACED', field: 'placement', message: '1 enfant sans couchage' }} />);
@@ -248,7 +246,7 @@ const BED_TILES = {
 };
 
 test('rule 27 — an extra bed is a tile: « Appoint », its capacity and price as the server wrote them; « Retirer » removes it', async () => {
-  api.previewPrivatizationQuote.mockResolvedValue(answer({ tiles: BED_TILES }));
+  pricingApi.previewPrivatizationQuote.mockResolvedValue(answer({ tiles: BED_TILES }));
   render(<Harness initialDraft={{ ...DRAFT, extraBeds: [BED] }} />);
   const tile = await screen.findByTestId('extra-bed-tile');
   expect(within(tile).getByText('Appoint')).toBeInTheDocument();
@@ -260,7 +258,7 @@ test('rule 27 — an extra bed is a tile: « Appoint », its capacity and price 
 });
 
 test('rule 6 — « Modifier » opens the line\'s fields in place; the price is ≥ 0 and refused on the line otherwise', async () => {
-  api.previewPrivatizationQuote.mockResolvedValue(answer({ tiles: BED_TILES }));
+  pricingApi.previewPrivatizationQuote.mockResolvedValue(answer({ tiles: BED_TILES }));
   render(<Harness initialDraft={{ ...DRAFT, extraBeds: [BED] }} />);
   fireEvent.click(await screen.findByRole('button', { name: 'Modifier' }));
 
@@ -273,7 +271,7 @@ test('rule 6 — « Modifier » opens the line\'s fields in place; the price is 
 });
 
 test('rule 6 — an extra bed\'s refusal from the server shows on its own tile', async () => {
-  api.previewPrivatizationQuote.mockResolvedValue(answer({
+  pricingApi.previewPrivatizationQuote.mockResolvedValue(answer({
     tiles: BED_TILES,
     refusals: [{ code: 'OVER_CAPACITY', field: 'extraBeds.0.adults', message: '1 lit : 1 personne au plus' }],
   }));
@@ -290,20 +288,20 @@ test('rule 6 — « Ajouter un couchage » adds a free line with no price invent
 
 test('the live preview is asked once for a burst of edits, with the draft as it ended (debounced)', async () => {
   render(<Harness />);
-  await waitFor(() => expect(api.previewPrivatizationQuote).toHaveBeenCalledTimes(1));
-  api.previewPrivatizationQuote.mockClear();
+  await waitFor(() => expect(pricingApi.previewPrivatizationQuote).toHaveBeenCalledTimes(1));
+  pricingApi.previewPrivatizationQuote.mockClear();
 
   const plus = () => screen.getByLabelText('Adultes').closest('.MuiTextField-root').querySelector('button[aria-label="Augmenter"]');
   fireEvent.click(plus());
   fireEvent.click(plus());
 
-  await waitFor(() => expect(api.previewPrivatizationQuote).toHaveBeenCalledTimes(1), { timeout: 3000 });
-  expect(api.previewPrivatizationQuote.mock.calls[0][0].adults).toBe(6);
+  await waitFor(() => expect(pricingApi.previewPrivatizationQuote).toHaveBeenCalledTimes(1), { timeout: 3000 });
+  expect(pricingApi.previewPrivatizationQuote.mock.calls[0][0].adults).toBe(6);
 });
 
 test('without dates the plan waits for them instead of asking the server', async () => {
-  api.previewPrivatizationQuote.mockClear();
+  pricingApi.previewPrivatizationQuote.mockClear();
   render(<Harness party={{ adults: 4, children: 0, babies: 0, startDate: '', endDate: '' }} />);
   expect(await screen.findByText('Les dates donnent le plan de couchage.')).toBeInTheDocument();
-  expect(api.previewPrivatizationQuote).not.toHaveBeenCalled();
+  expect(pricingApi.previewPrivatizationQuote).not.toHaveBeenCalled();
 });

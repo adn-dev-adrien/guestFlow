@@ -6,7 +6,7 @@ import { renderFinance as renderLedger, paidRow, ledgerOf } from './ledgerFixtur
 // échéance (same drawing as an instalment plan's lines) and the recap line shows « reçus / attendus ». Everything is
 // the server's wording; a fiche with nothing pending shows nothing new (rule 19).
 
-vi.mock('../../../api', () => ({ __esModule: true, default: { markPayment: vi.fn() } }));
+vi.mock('../../../services/reservationsApi', () => ({ __esModule: true, reservationsApi: { markPayment: vi.fn() } }));
 
 const TRANCHES = [
   { key: 'balance#immediat', tranche: 'immediat', label: 'Versement immédiat', amount: 585.92, state: 'received', tone: 'success', stateLabel: 'reçu le 13/11', text: 'Versement immédiat · 585,92 € · reçu le 13/11', refs: { qonto: 'solio-6791-1-transaction-019d1b2f-0001', mollieSettlement: 'T19274230.2610.01', molliePayment: null } },

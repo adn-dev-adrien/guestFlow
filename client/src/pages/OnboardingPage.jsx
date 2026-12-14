@@ -14,7 +14,8 @@ import { useLocation, useNavigate } from 'react-router';
 import {
   Alert, Box, Checkbox, Chip, FormControlLabel, Link, Stack, Switch, TextField, Typography,
 } from '@mui/material';
-import api from '../api';
+import { emailsApi } from '../services/emailsApi';
+import { settingsApi } from '../services/settingsApi';
 import { useAuth } from '../hooks/useAuth';
 import StepperPage from '../components/StepperPage';
 import PasswordField from '../components/PasswordField';
@@ -90,7 +91,7 @@ export default function OnboardingPage({ onFullLoad = loadPage }) {
   useEffect(() => () => clearTimeout(capacityTimer.current), []);
 
   useEffect(() => {
-    api.getOnboarding()
+    settingsApi.getOnboarding()
       .then((data) => {
         setCompany((c) => ({ ...c, ...data.company }));
         setCanAdoptLogin(Boolean(data.login && data.login.canAdopt));
@@ -134,7 +135,7 @@ export default function OnboardingPage({ onFullLoad = loadPage }) {
     clearTimeout(capacityTimer.current);
     capacityTimer.current = setTimeout(() => {
       Promise.resolve()
-        .then(() => api.getOnboardingDefaultCapacity(next.doubleBeds, next.singleBeds))
+        .then(() => settingsApi.getOnboardingDefaultCapacity(next.doubleBeds, next.singleBeds))
         .then(({ maxGuests }) => {
           if (asked !== capacityRequest.current || maxGuests == null) return;
           setProperty((p) => ({ ...p, maxGuests: String(maxGuests) }));
@@ -155,7 +156,7 @@ export default function OnboardingPage({ onFullLoad = loadPage }) {
   async function leave(to = '/') {
     setBusy(true);
     try {
-      await api.completeOnboarding();
+      await settingsApi.completeOnboarding();
       if (needsLoad) { onFullLoad(to); return; }
       await refresh();
       navigate(to, { replace: true });
@@ -169,7 +170,7 @@ export default function OnboardingPage({ onFullLoad = loadPage }) {
   async function enter(target) {
     const key = steps[target - 1].key;
     if (key === 'emails') {
-      const data = await api.getOnboarding();
+      const data = await settingsApi.getOnboarding();
       const e = data.emails;
       setEmails(e);
       setEmailDraft({
@@ -182,7 +183,7 @@ export default function OnboardingPage({ onFullLoad = loadPage }) {
         }])),
       });
     }
-    if (key === 'ready') setReadiness((await api.getEmailReadiness()).items || []);
+    if (key === 'ready') setReadiness((await emailsApi.getEmailReadiness()).items || []);
     setStep(target);
   }
 
@@ -193,7 +194,7 @@ export default function OnboardingPage({ onFullLoad = loadPage }) {
       if (currentKey === 'company') {
         // specs/hosting/hosting-h2-account-security.md rules 27, 37 — the company email becomes the login of
         // the bootstrap account only when the box is ticked; the step says so once.
-        const saved = await api.saveOnboardingCompany({
+        const saved = await settingsApi.saveOnboardingCompany({
           ...company,
           useAsLogin: canAdoptLogin && useAsLogin,
           ...(canAdoptLogin && useAsLogin ? { currentPassword: loginPassword } : {}),
@@ -204,11 +205,11 @@ export default function OnboardingPage({ onFullLoad = loadPage }) {
           await refresh();
         }
       }
-      if (currentKey === 'property' && !existingProperties) await api.saveOnboardingProperty(property);
+      if (currentKey === 'property' && !existingProperties) await settingsApi.saveOnboardingProperty(property);
       if (currentKey === 'plugins') {
         // Rule 43 — only the questions still open to an answer: a settled one changes nothing.
         const open = questions.filter((q) => q.allowed && !q.settled);
-        const saved = await api.saveOnboardingPlugins(Object.fromEntries(open.map((q) => [q.id, Boolean(answers[q.id])])));
+        const saved = await settingsApi.saveOnboardingPlugins(Object.fromEntries(open.map((q) => [q.id, Boolean(answers[q.id])])));
         setPluginsSummary(saved.pluginsSummary || '');
         if (saved.reload) setNeedsLoad(true);
         // Rule 37 — each plugin left out is named with the server's reason.
@@ -224,7 +225,7 @@ export default function OnboardingPage({ onFullLoad = loadPage }) {
         }
       }
       if (currentKey === 'emails') {
-        await api.saveOnboardingEmails({
+        await settingsApi.saveOnboardingEmails({
           phone: emailDraft.phone,
           senderName: emailDraft.senderName,
           // An unanswered article, deposit, cleaning, towels or bed linen is not sent: it stays unsaid (rules 27, 29).

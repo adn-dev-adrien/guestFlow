@@ -8,10 +8,10 @@ vi.mock('@mui/material', async (importOriginal) => {
   const actual = await importOriginal();
   return { ...actual, useMediaQuery: () => true };
 });
-vi.mock('../../api', () => ({ default: { getCalendar: vi.fn() } }));
+vi.mock('../../services/calendarApi', () => ({ calendarApi: { getCalendar: vi.fn() } }));
 vi.mock('../../plugins/sdk/useSlot', () => ({ useSlot: () => [] }));
 
-import api from '../../api';
+import { calendarApi } from '../../services/calendarApi';
 import CumulativeMonthCalendar from '../CumulativeMonthCalendar';
 
 function isoDay(offset) {
@@ -27,7 +27,7 @@ describe('CumulativeMonthCalendar — a past stay fades on the phone', () => {
       id, startDate: today, endDate: today, platform: 'Airbnb', platformDisplay: 'Airbnb', propertyName: 'Granja', label,
       color: '#C93848', textColor: '#FFFFFF', past,
     });
-    api.getCalendar.mockResolvedValue({ from: today, to: today, today, closures: [], stays: [stay(1, 'Aline Olivry', true), stay(2, 'Marie Martin', false)] });
+    calendarApi.getCalendar.mockResolvedValue({ from: today, to: today, today, closures: [], stays: [stay(1, 'Aline Olivry', true), stay(2, 'Marie Martin', false)] });
     const { container } = render(<CumulativeMonthCalendar onReservationClick={() => {}} />);
     await waitFor(() => expect(container.textContent).toMatch(/Marie Martin/));
     const rowOf = (name) => [...container.querySelectorAll('[data-agenda-row="true"]')].find((el) => el.textContent.includes(name));

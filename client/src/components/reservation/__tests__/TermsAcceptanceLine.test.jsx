@@ -5,9 +5,9 @@ import React from 'react';
 import { vi } from 'vitest';
 import { render, screen, act, fireEvent } from '@testing-library/react';
 
-vi.mock('../../../api', () => ({ __esModule: true, default: { getTermsVersion: vi.fn() } }));
+vi.mock('../../../services/settingsApi', () => ({ __esModule: true, settingsApi: { getTermsVersion: vi.fn() } }));
 
-import api from '../../../api';
+import { settingsApi } from '../../../services/settingsApi';
 import TermsAcceptanceLine from '../TermsAcceptanceLine';
 
 const recorded = {
@@ -24,7 +24,7 @@ const recorded = {
   },
 };
 
-beforeEach(() => api.getTermsVersion.mockReset());
+beforeEach(() => settingsApi.getTermsVersion.mockReset());
 
 test('recorded → the line, and the proof in « Détails »', () => {
   render(<TermsAcceptanceLine block={recorded} />);
@@ -36,11 +36,11 @@ test('recorded → the line, and the proof in « Détails »', () => {
 });
 
 test('« Voir le texte accepté » loads the frozen version', async () => {
-  api.getTermsVersion.mockResolvedValue({ html: { fr: '<p>FR</p>', en: '<p>EN</p>' } });
+  settingsApi.getTermsVersion.mockResolvedValue({ html: { fr: '<p>FR</p>', en: '<p>EN</p>' } });
   render(<TermsAcceptanceLine block={recorded} />);
   fireEvent.click(screen.getByRole('button', { name: 'Détails' }));
   await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Voir le texte accepté' })); });
-  expect(api.getTermsVersion).toHaveBeenCalledWith(3, 'lodging');
+  expect(settingsApi.getTermsVersion).toHaveBeenCalledWith(3, 'lodging');
   expect(await screen.findByTitle('Français')).toBeInTheDocument();
 });
 

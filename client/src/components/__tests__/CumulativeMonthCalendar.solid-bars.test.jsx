@@ -7,10 +7,10 @@ import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import { ThemeProvider } from '@mui/material/styles';
 import theme from '../../theme';
 
-vi.mock('../../api', () => ({ default: { getCalendar: vi.fn() } }));
+vi.mock('../../services/calendarApi', () => ({ calendarApi: { getCalendar: vi.fn() } }));
 vi.mock('../../plugins/sdk/useSlot', () => ({ useSlot: () => [] }));
 vi.mock('../../hooks/useServerToday', () => ({ default: () => '2026-07-16' }));
-import api from '../../api';
+import { calendarApi } from '../../services/calendarApi';
 import CumulativeMonthCalendar from '../CumulativeMonthCalendar';
 
 const stay = (id, startDate, endDate, extra = {}) => ({
@@ -32,7 +32,7 @@ describe('CumulativeMonthCalendar — solid bars and closures', () => {
   );
 
   it('rule 4 — a future stay is filled with its colour, its text in the server\'s text colour', async () => {
-    api.getCalendar.mockResolvedValue(payload([stay(1, '2026-07-20', '2026-07-22')]));
+    calendarApi.getCalendar.mockResolvedValue(payload([stay(1, '2026-07-20', '2026-07-22')]));
     const { container } = renderCal();
     await waitFor(() => expect(container.querySelector('[data-bar="r1"]')).not.toBeNull());
     const style = getComputedStyle(container.querySelector('[data-bar="r1"]'));
@@ -42,7 +42,7 @@ describe('CumulativeMonthCalendar — solid bars and closures', () => {
 
   // specs/design-system/ui-review-2026-10-19-operations.md rule 14 (live part) — a past stay keeps the soft tint and ink text.
   it('rule 8 — a past stay is a 14 % tint with a stripe of its colour, ink text, no opacity', async () => {
-    api.getCalendar.mockResolvedValue(payload([stay(1, '2026-07-02', '2026-07-04', { past: true })]));
+    calendarApi.getCalendar.mockResolvedValue(payload([stay(1, '2026-07-02', '2026-07-04', { past: true })]));
     const { container } = renderCal();
     await waitFor(() => expect(container.querySelector('[data-bar="r1"]')).not.toBeNull());
     const style = getComputedStyle(container.querySelector('[data-bar="r1"]'));
@@ -54,7 +54,7 @@ describe('CumulativeMonthCalendar — solid bars and closures', () => {
 
   it('rule 11 — a closure bar reads « Fermé · label », is focusable, named in full, and opens nothing', async () => {
     const onReservationClick = vi.fn();
-    api.getCalendar.mockResolvedValue(payload([], [{ id: 4, propertyId: 1, propertyName: 'Gite', global: false, label: 'Travaux', startDate: '2026-07-20', endDate: '2026-07-22' }]));
+    calendarApi.getCalendar.mockResolvedValue(payload([], [{ id: 4, propertyId: 1, propertyName: 'Gite', global: false, label: 'Travaux', startDate: '2026-07-20', endDate: '2026-07-22' }]));
     const { container } = renderCal({ onReservationClick });
     await waitFor(() => expect(container.querySelector('[data-closure-bar="c4"]')).not.toBeNull());
     const bar = container.querySelector('[data-closure-bar="c4"]');
@@ -68,7 +68,7 @@ describe('CumulativeMonthCalendar — solid bars and closures', () => {
   // specs/design-system/ui-review-2026-10-19-operations.md rule 13 (live part) — a closure of every logement is not a lane:
   // it hatches whole day columns and carries one label « Tout fermé ».
   it('a closure of every logement hatches the day columns and is labelled « Tout fermé », with no bar', async () => {
-    api.getCalendar.mockResolvedValue(payload([], [{ id: 5, propertyId: null, propertyName: null, global: true, label: 'Hiver', startDate: '2026-07-20', endDate: '2026-07-22' }]));
+    calendarApi.getCalendar.mockResolvedValue(payload([], [{ id: 5, propertyId: null, propertyName: null, global: true, label: 'Hiver', startDate: '2026-07-20', endDate: '2026-07-22' }]));
     const { container } = renderCal();
     await waitFor(() => expect(screen.getAllByText(/Tout fermé/).length).toBeGreaterThan(0));
     expect(container.querySelector('[data-closure-bar="c5"]')).toBeNull();
@@ -77,7 +77,7 @@ describe('CumulativeMonthCalendar — solid bars and closures', () => {
   });
 
   it('rule 9 — a closure of one logement sits on a lane of the week, not under it', async () => {
-    api.getCalendar.mockResolvedValue(payload(
+    calendarApi.getCalendar.mockResolvedValue(payload(
       [stay(1, '2026-07-18', '2026-07-20')],
       [{ id: 4, propertyId: 1, propertyName: 'Gite', global: false, label: 'Travaux', startDate: '2026-07-20', endDate: '2026-07-22' }],
     ));
@@ -89,7 +89,7 @@ describe('CumulativeMonthCalendar — solid bars and closures', () => {
 
   // specs/planning/cumulative-month-calendar.md rule 12
   it('legend — a platform is listed once whatever its stored casing, with a solid swatch, behind « Légende »', async () => {
-    api.getCalendar.mockResolvedValue(payload([
+    calendarApi.getCalendar.mockResolvedValue(payload([
       stay(1, '2026-07-20', '2026-07-22', { platform: 'Abracadaroom', platformDisplay: 'Abracadaroom', color: '#8A55B2' }),
       stay(2, '2026-07-23', '2026-07-24', { platform: 'abracadaroom', platformDisplay: undefined, color: '#8A55B2' }),
     ]));
@@ -100,7 +100,7 @@ describe('CumulativeMonthCalendar — solid bars and closures', () => {
   });
 
   it('rule 14 — « Aujourd\'hui » is there, the scroll hint is gone', async () => {
-    api.getCalendar.mockResolvedValue(payload());
+    calendarApi.getCalendar.mockResolvedValue(payload());
     renderCal();
     expect(await screen.findByRole('button', { name: /Aujourd'hui/ })).toBeInTheDocument();
     expect(screen.queryByText(/Faites défiler/)).toBeNull();
@@ -117,7 +117,7 @@ describe('CumulativeMonthCalendar — keyboard', () => {
 
   it('a stay bar is reachable from the keyboard, named in full, and Enter opens its fiche', async () => {
     const onReservationClick = vi.fn();
-    api.getCalendar.mockResolvedValue(payload([stay(1, '2026-07-20', '2026-07-22')]));
+    calendarApi.getCalendar.mockResolvedValue(payload([stay(1, '2026-07-20', '2026-07-22')]));
     const { container } = render(<ThemeProvider theme={theme}><CumulativeMonthCalendar onReservationClick={onReservationClick} /></ThemeProvider>);
     await waitFor(() => expect(container.querySelector('[data-bar="r1"]')).not.toBeNull());
     const bar = container.querySelector('[data-bar="r1"]');

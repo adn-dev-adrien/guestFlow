@@ -21,13 +21,8 @@ const { marie, jean } = vi.hoisted(() => ({ marie: {
 } }));
 const { getPlanningDays } = vi.hoisted(() => ({ getPlanningDays: vi.fn() }));
 
-vi.mock('../../api', () => ({
-  default: {
-    getPlanningDays: (...args) => getPlanningDays(...args),
-    // date-literal-ok: the server's own « today », mocked with the payload — the page compares nothing with the real calendar
-    getToday: vi.fn(() => Promise.resolve({ today: '2026-10-25' })),
-  },
-}));
+vi.mock('../../services/calendarApi', () => ({ calendarApi: { getPlanningDays: (...args) => getPlanningDays(...args) } }));
+vi.mock('../../services/dashboardApi', () => ({ dashboardApi: { getToday: vi.fn(() => Promise.resolve({ today: '2026-10-25' })) } }));
 
 import PlanningPage from '../PlanningPage';
 import { daysPayload, stubWindowScroll } from './planningDaysFixtures';

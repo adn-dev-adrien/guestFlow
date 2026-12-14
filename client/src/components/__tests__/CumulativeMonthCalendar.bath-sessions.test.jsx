@@ -15,10 +15,10 @@ vi.mock('@mui/material', async (importOriginal) => {
   const actual = await importOriginal();
   return { ...actual, useMediaQuery: () => state.mobile };
 });
-vi.mock('../../api', () => ({ default: { getCalendar: vi.fn() } }));
+vi.mock('../../services/calendarApi', () => ({ calendarApi: { getCalendar: vi.fn() } }));
 vi.mock('../../plugins/sdk/useSlot', () => ({ useSlot: () => state.slot }));
 vi.mock('../../hooks/useServerToday', () => ({ default: () => '2026-07-16' }));
-import api from '../../api';
+import { calendarApi } from '../../services/calendarApi';
 import CumulativeMonthCalendar from '../CumulativeMonthCalendar';
 
 const stay = (id, startDate, endDate) => ({
@@ -43,7 +43,7 @@ describe('CumulativeMonthCalendar — hourly-resource sessions', () => {
   const contribute = (load, Icon) => { state.slot = [{ pluginId: 'hourly-resources', key: 'resources', load, Icon }]; };
 
   it('rule 3 — one pill per session in its day, the week grows by its busiest day only', async () => {
-    api.getCalendar.mockResolvedValue(payload());
+    calendarApi.getCalendar.mockResolvedValue(payload());
     contribute(async () => [session('a', '2026-07-21', '10:00'), session('b', '2026-07-21', '15:00'), session('c', '2026-07-22', '15:00')]);
     const { container } = renderCal({ onItemClick: () => {} });
     await waitFor(() => expect(container.querySelectorAll('[data-session]').length).toBe(3));
@@ -55,7 +55,7 @@ describe('CumulativeMonthCalendar — hourly-resource sessions', () => {
   });
 
   it("rule 3 — a pill opens with its contribution's icon, before the time", async () => {
-    api.getCalendar.mockResolvedValue(payload());
+    calendarApi.getCalendar.mockResolvedValue(payload());
     const Icon = (props) => <svg data-testid="tub" {...props} />;
     contribute(async () => [session('a', '2026-07-21', '10:00')], Icon);
     const { container } = renderCal({ onItemClick: () => {} });
@@ -67,7 +67,7 @@ describe('CumulativeMonthCalendar — hourly-resource sessions', () => {
   });
 
   it('rule 5 — a pill opens its path, and never creates a reservation; Enter does the same', async () => {
-    api.getCalendar.mockResolvedValue(payload());
+    calendarApi.getCalendar.mockResolvedValue(payload());
     contribute(async () => [session('a', '2026-07-21', '15:00')]);
     const onItemClick = vi.fn();
     const onCreateReservation = vi.fn();
@@ -82,7 +82,7 @@ describe('CumulativeMonthCalendar — hourly-resource sessions', () => {
   });
 
   it('rule 5 — a pill with no path (reception) is not a button', async () => {
-    api.getCalendar.mockResolvedValue(payload());
+    calendarApi.getCalendar.mockResolvedValue(payload());
     contribute(async () => [session('a', '2026-07-21', '15:00', { path: null })]);
     const { container } = renderCal({ onItemClick: () => {} });
     await waitFor(() => expect(container.querySelector('[data-session="a"]')).not.toBeNull());
@@ -90,7 +90,7 @@ describe('CumulativeMonthCalendar — hourly-resource sessions', () => {
   });
 
   it('rule 7 — the legend names the resource of the sessions in view', async () => {
-    api.getCalendar.mockResolvedValue(payload());
+    calendarApi.getCalendar.mockResolvedValue(payload());
     contribute(async () => [session('a', '2026-07-21', '15:00')]);
     renderCal();
     fireEvent.click(await screen.findByRole('button', { name: 'Légende' }));
@@ -98,7 +98,7 @@ describe('CumulativeMonthCalendar — hourly-resource sessions', () => {
   });
 
   it('rule 8 — no contribution: no pill, no legend', async () => {
-    api.getCalendar.mockResolvedValue(payload([stay(1, '2026-07-20', '2026-07-22')]));
+    calendarApi.getCalendar.mockResolvedValue(payload([stay(1, '2026-07-20', '2026-07-22')]));
     const { container } = renderCal();
     await waitFor(() => expect(container.querySelector('[data-bar="r1"]')).not.toBeNull());
     expect(container.querySelector('[data-session]')).toBeNull();
@@ -106,7 +106,7 @@ describe('CumulativeMonthCalendar — hourly-resource sessions', () => {
   });
 
   it('rule 9 — a failed session load keeps the stays, says so and retries', async () => {
-    api.getCalendar.mockResolvedValue(payload([stay(1, '2026-07-20', '2026-07-22')]));
+    calendarApi.getCalendar.mockResolvedValue(payload([stay(1, '2026-07-20', '2026-07-22')]));
     const load = vi.fn().mockRejectedValueOnce(new Error('boom')).mockResolvedValue([session('a', '2026-07-21', '15:00')]);
     state.slot = [{ pluginId: 'hourly-resources', key: 'resources', load }];
     const { container } = renderCal();
@@ -119,7 +119,7 @@ describe('CumulativeMonthCalendar — hourly-resource sessions', () => {
 
   it('rule 4 — phone: one chronological list, the stay first on a day it shares, a session row laid out like a stay row', async () => {
     state.mobile = true;
-    api.getCalendar.mockResolvedValue(payload([stay(1, '2026-07-21', '2026-07-23')]));
+    calendarApi.getCalendar.mockResolvedValue(payload([stay(1, '2026-07-21', '2026-07-23')]));
     contribute(async () => [session('late', '2026-07-21', '18:00'), session('early', '2026-07-18', '10:00')]);
     const { container } = renderCal({ onItemClick: () => {} });
     await waitFor(() => expect(container.querySelectorAll('[data-session]').length).toBe(2));
@@ -140,7 +140,7 @@ describe('CumulativeMonthCalendar — hourly-resource sessions', () => {
 
   it('rule 4 — phone: a month with sessions and no stay shows the sessions', async () => {
     state.mobile = true;
-    api.getCalendar.mockResolvedValue(payload());
+    calendarApi.getCalendar.mockResolvedValue(payload());
     contribute(async () => [session('a', '2026-07-18', '10:00')]);
     const { container } = renderCal();
     await waitFor(() => expect(container.querySelector('[data-session="a"]')).not.toBeNull());
@@ -150,7 +150,7 @@ describe('CumulativeMonthCalendar — hourly-resource sessions', () => {
 
   it('rule 4 — phone: a session that is the first row not over marks where « now » starts', async () => {
     state.mobile = true;
-    api.getCalendar.mockResolvedValue(payload([stay(1, '2026-07-02', '2026-07-05'), stay(2, '2026-07-21', '2026-07-23')]));
+    calendarApi.getCalendar.mockResolvedValue(payload([stay(1, '2026-07-02', '2026-07-05'), stay(2, '2026-07-21', '2026-07-23')]));
     contribute(async () => [session('next', '2026-07-17', '10:00')]);
     const { container } = renderCal();
     await waitFor(() => expect(container.querySelector('[data-session="next"]')).not.toBeNull());

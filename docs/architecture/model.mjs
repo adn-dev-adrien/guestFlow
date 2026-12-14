@@ -144,9 +144,33 @@ const api = groups([
 /* ---- Management app: page groups. */
 
 const C = 'client/src';
+
+/**
+ * Files two or more page groups (or the shell, or the kit) import: they belong to the shared UI kit whatever their name suggests
+ * (specs/tech/architecture-boundaries.md rule 10). Listed here so the group globs below stay readable; each group and the shell
+ * `except` them, the kit claims them.
+ */
+const kitShared = [
+  `${C}/theme.js`,
+  `${C}/constants/appEvents.js`,
+  `${C}/components/dialogDismissContext.js`,
+  `${C}/components/{AccountFormDialog,AddProductDialog,AdvancedDetails,AmountsToUpdateAlert,ArchivedHtmlDialog,ArticleChecklistPicker,AttentionCard,BaguetteIcon,BedIcon,BreakfastPrepDialog,CancellationCompensationDialog,CancellationCompensationsPendingAlert,ClientFormFields,ClientHistorySection,CollectionStatusCell,ConflictList,CumulativeMonthCalendar,DataChecksPanel,DatesTakenAlert,DatesTakenBadge,DayEventTile,DevisConfirmedAlert,DevisTransferToLinkAlert,DialogProvider,EmailManualSendDialog,EmailMentionsPanel,EmailPreviewPane,EmailTemplateDialog,ExternalSaleFields,FinanceDataChecksCard,FoldedDayList,HeaderPill,HistoryPanel,IcalCancellationAlert,IcalDateDriftAlert,IcalExportCard,InfiniteMonthScroller,InsightCard,LanguageBadge,LedgerAmountEditor,LedgerList,MarkdownEditorField,MaskedTextField,MentionEditor,MiniPlanningStrip,MonthDayField,NewReservationsAlert,NextArrivalBlock,NoComparisonNotice,OccurrenceGrid,PageActionBar,PageTabs,PaymentDeactivationsAlert,PaymentDeadlinesAlert,PeriodSelector,PlatformChip,PlatformColorPicker,PlatformPriceCard,PluginGate,PluginsSwitchedOffAlert,QuantityField,RelativeDayField,RepairedReservationNumbersAlert,ReservationCancelDialog,ReservationCard,ReservationLinkLine,SalePaymentLink,SandboxedHtmlFrame,SasLaunchButton,ScheduleLines,SelfProfileSection,ShareTable,StandaloneSaleDialog,StandaloneSalesTodayCard,StatusCard,StayEventBody,StickyTotalBar,SuggestedArticlesStep,TenderLines,TimeField,TokenTextField,TouristTaxDeclarationAlert,TransactionRef,TranslationCatalogueCard,UpcomingEventsList,UpdateDialog,VariablePicker,VatPeriodHistory,VatRegimeSwitchDialog,WheatIcon,YearOverYearBadge}.jsx`,
+  `${C}/components/fiche/{AdjustedPriceBlock,ClientDialog,ClientSectionCard,FicheLayout,FicheSectionCard,PaymentCoverageChips,PaymentLedger,SummaryRows}.jsx`,
+  `${C}/components/reservation/extrasLabels.js`,
+  `${C}/components/reservation/{BankTranches,DevisExtensionSummary,DevisValidityChip,OptionRow,PaymentMarkForm,ReservationFormContext,TypedCountField}.jsx`,
+  `${C}/components/sas/{SasAnswerButtons,SasIntroDateRow,SasQtyRow,SasRecapFrame,SasSettlementButtons,SasStepBody,SasToggleList,SasWizardShell}.jsx`,
+  `${C}/constants/{dateHorizon,emailNames,emailSendErrors,financeMenu,installmentStrings,months,optionsResourcesTexts,paymentDeadlines,paymentLinks,planningCopy,platforms,plugins,receptionSasLock,reservationLock,roles,stayProfile,tenderMethods,timeOptions,vatRegime}.js`,
+  `${C}/hooks/{useAppUpdate,useCheckOnReturn,useCrudResource,useDayMarkers,useDirtyFormGuard,useExternalVatRates,useInfiniteMonthScroll,useKeepInPlace,useLatestPreview,useMonthDataCache,useOutsideSellability,usePlatforms,usePlugins,usePostalCodeCities,useSasDeepLink,useServerToday,useSmtpDetection,useSteadyMonthFeed,useVatRegime}.js`,
+  `${C}/hooks/{useAuth,useMoneyCommit,usePageTitle}.jsx`,
+  `${C}/pages/settings/SettingsSuggestedArticlesSection.jsx`,
+  `${C}/plugins/sdk/{registry,useSlot}.js`,
+  `${C}/plugins/sdk/Slot.jsx`,
+  `${C}/utils/{arrivalLineKey,backGuard,calendarLayout,calendarVisuals,cardOccurrences,chartColors,clientDraft,dateHorizon,devisPath,guardedNavigation,isoDay,liveRecord,monthStamps,navigation,optionTypedCount,periodWindow,platformTouristTaxPrefill,reservationConflicts,resolveDuplicateClient,sasDeepLink,welcomePackApply,withReturnTo}.js`,
+];
 const clientGroups = {
   reservation: [
     `${C}/pages/{ReservationPage,ReservationsUpcomingPage}.jsx`,
+    `${C}/pages/reservation/**`,
     `${C}/components/{reservation,fiche,sas}/**`,
     `${C}/components/{Reservation*,Lazy{Fiche,Sale}Components,ficheBundle,SasLaunchButton,StaySalesSection,PricingSummary,StickyTotal*,StandaloneSale*,TenderLines,PaymentMarkForm,ExtraGuestRow,ExtraSalesPanel,ExternalSaleFields,DatesTaken*,NextArrivalBlock,NewReservationsAlert,PlatformPriceCard,HistoryPanel,AdvancedDetails,StayEventBody,SalePaymentLink,SaleDetailList,ConflictList,InstallmentPlan*,TypedCount*,QuantityField,ScheduleLines,AmountsToUpdateAlert,RepairedReservationNumbersAlert,BreakfastPrepDialog,PrintSheetsDialog}.jsx`,
     `${C}/utils/{applyQuoteToForm,arrivalLineKey,bookingFormHydration,ficheQuoteBody,ficheVersion,midStayNoteAccess,complementDeferralAccess,reservationConflicts,reservationTimeConflict,stayComposition,stayDates,sasDeepLink,welcomePackApply,liveRecord,optionTypedCount,optionGroups,devisPrefill,devisPath}.js`,
@@ -216,10 +240,9 @@ const clientGroups = {
     `${C}/utils/onboardingRoute.js`,
   ],
   shell: [
-    `${C}/{api,theme}.js`,
+    `${C}/theme.js`,
     `${C}/push/**`,
-    `${C}/plugins/{index,runtime,hostModules,runtimeModules}.js`,
-    `${C}/plugins/sdk/**`,
+    `${C}/plugins/sdk/{Slot.jsx,registry.js,useSlot.js}`,
     `${C}/constants/{appEvents,navMenu}.js`,
     `${C}/components/{PageActionBar,PageBarFallback,PageTabs,LazyPage,ErrorBoundary,NotFoundPage,ScrollToTop,DialogProvider,dialogDismissContext}.{js,jsx}`,
     `${C}/utils/{pagePreload,navigation,guardedNavigation,backGuard,withReturnTo}.js`,
@@ -227,7 +250,12 @@ const clientGroups = {
     `${C}/utils/setFavicon.js`,
   ],
 };
-const orderedClient = groups(['auth', 'shell', 'settings', 'devis', 'dashboard', 'clients', 'planning', 'catalogue', 'finance', 'emails', 'reservation'].map((k) => [k, clientGroups[k]]));
+const pluginSdk = [
+  `${C}/plugins/{runtime,hostModules}.js`,
+  `${C}/plugins/sdk/{index,ui,coreApi,testing}.js`,
+  `${C}/plugins/sdk/PrintSheetsDialogOnDemand.jsx`,
+];
+const orderedClient = groups(['auth', 'shell', 'settings', 'devis', 'dashboard', 'clients', 'planning', 'catalogue', 'finance', 'emails', 'reservation'].map((k) => [k, clientGroups[k], kitShared]));
 
 /* ---- Server plugins: one component per plugin (server code, and its management UI in client/src/plugins/<id>). */
 
@@ -288,7 +316,7 @@ export const components = [
 
   /* Management app */
   { id: 'app', container: 'management', name: 'App & router', description: 'The only place that knows every page group: App.jsx (routes, lazy pages) and the entry point.', paths: [`${C}/{App,index}.jsx`] },
-  { id: 'shell', container: 'management', name: 'App shell & navigation', description: 'Router, theme, API client, push registration, page action bar, lazy pages, navigation guards.', ...orderedClient.shell },
+  { id: 'shell', container: 'management', name: 'App shell & navigation', description: 'Router, theme, push registration, page action bar, lazy pages, navigation guards.', ...orderedClient.shell },
   { id: 'reservation-ui', container: 'management', name: 'Reservation fiche', description: 'The reservation page, its sections, price summary, payment ledger and the arrival/departure SAS screens.', ...orderedClient.reservation },
   { id: 'clients-ui', container: 'management', name: 'Clients', description: 'Client directory, form fields, history and cleanup.', ...orderedClient.clients },
   { id: 'finance-ui', container: 'management', name: 'Finance', description: 'Finance dashboard and charts, platform monthly, tourist tax, compensations, invoices.', ...orderedClient.finance },
@@ -299,7 +327,8 @@ export const components = [
   { id: 'catalogue-ui', container: 'management', name: 'Properties & catalogue', description: 'Properties, seasons and closures, options and resources editors.', ...orderedClient.catalogue },
   { id: 'dashboard-ui', container: 'management', name: 'Dashboard & attention', description: 'Home dashboard and the attention inbox.', ...orderedClient.dashboard },
   { id: 'auth-ui', container: 'management', name: 'Account & sign-in', description: 'Login, password reset, onboarding, two-factor, account page.', ...orderedClient.auth },
-  { id: 'ui-kit', container: 'management', name: 'Shared UI kit', description: 'Generic components, hooks, constants and utilities reused across pages.', paths: [`${C}/{components,hooks,utils,constants}/**`] },
+  { id: 'plugin-sdk', container: 'management', name: 'Plugin SDK & runtime', description: 'What the plugins import from the core (the SDK barrel, its api object) and the runtime that loads their bundles: the one place besides the app that reaches every page group.', paths: pluginSdk },
+  { id: 'ui-kit', container: 'management', name: 'Shared UI kit', description: 'Generic components, hooks, constants, utilities and the domain services (HTTP client and one service per server domain) reused across pages.', paths: [`${C}/{components,hooks,utils,constants,services}/**`, `${C}/plugins/{index,runtimeModules}.js`, ...kitShared] },
 
   /* Server plugins */
   ...pluginComponents,
@@ -357,6 +386,7 @@ export const layers = {
     { ids: ['management/ui-kit'] },
     { ids: ['management/shell'] },
     { ids: pageGroups.map((id) => `management/${id}`), peers: false },
+    { ids: ['management/plugin-sdk'], roots: true },
     { ids: ['management/app'], roots: true },
   ],
 };
@@ -396,7 +426,7 @@ export const tableOwners = Object.fromEntries([
  * Anything not listed here (or claimed across containers) must be disambiguated with `paths` / `except` instead.
  */
 export const precedence = {
-  management: ['dashboard-ui', 'devis-ui', 'auth-ui', 'shell', 'settings-ui', 'clients-ui', 'planning-ui', 'catalogue-ui', 'finance-ui', 'emails-ui', 'reservation-ui', 'ui-kit'],
+  management: ['dashboard-ui', 'devis-ui', 'auth-ui', 'shell', 'settings-ui', 'clients-ui', 'planning-ui', 'catalogue-ui', 'finance-ui', 'emails-ui', 'reservation-ui', 'plugin-sdk', 'ui-kit'],
 };
 
 /* ------------------------------------------------------------------ L4: key flows (checked against the code, rule 5) */

@@ -112,7 +112,7 @@ Two problems surface in real use:
 |---|---|---|
 | `client/src/pages/` | `client/src/pages/TouristTaxPage.jsx` | Fix `formatReservationDates` (no −1 day). Add a first « Déclarée » column: a `Checkbox` bound to `row.touristTaxDeclaredAt`, wrapped in a `Tooltip`, with a cell-level `stopPropagation`. Optimistic local update on toggle. Empty-row `colSpan` 7 → 8. |
 | `client/src/pages/` | `client/src/pages/TouristTaxPage.jsx` | Rule 8: renders `declarable`: disabled box, tooltip and caption, desktop and mobile; no new component. |
-| `client/src/api.js` | `client/src/api.js` | NEW `setTouristTaxDeclared(reservationId, declared)` → `PATCH /finance/tourist-tax/:id/declared`. |
+| `client/src/services/financeApi.js` | `client/src/services/financeApi.js` | NEW `setTouristTaxDeclared(reservationId, declared)` → `PATCH /finance/tourist-tax/:id/declared`. |
 
 No new generic component: a single MUI `Checkbox` + `Tooltip` in the existing table is the minimal fit
 (the page has no other checkbox to share with). Reuse is revisited if a second "declared/verified" table

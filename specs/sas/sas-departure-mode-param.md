@@ -77,7 +77,7 @@ recap never announces an amount the commit will throw away.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `services/` | `client/src/api.js` | T | `getReservationSas(id, mode)` → appends `?mode=…` when a mode is given. |
+| `services/` | `client/src/services/reservationsApi.js` | T | `getReservationSas(id, mode)` → appends `?mode=…` when a mode is given. |
 | `client/src/components/` | `client/src/plugins/sas/ReservationSasDialog.jsx` | T | Passes its `mode` prop to the read, and lists it in the effect's dependencies so re-opening on the other end re-fetches. |
 
 ### 4.3 API contract

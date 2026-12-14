@@ -12,7 +12,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import {
   Typography, Divider, Stack,
 } from '@mui/material';
-import api from '../api';
+import { dashboardApi } from '../services/dashboardApi';
 import AttentionCard from './AttentionCard';
 import ReservationLinkLine from './ReservationLinkLine';
 import { displayDateShort, displayWeekdayShort, relativeFromNow } from '../utils/formatters';
@@ -24,7 +24,7 @@ export default function NewReservationsAlert({ attention }) {
 
   const refresh = useCallback(async () => {
     try {
-      const payload = await api.getNewReservations();
+      const payload = await dashboardApi.getNewReservations();
       setAlerts(Array.isArray(payload?.alerts) ? payload.alerts : []);
     } catch {
       setAlerts([]);

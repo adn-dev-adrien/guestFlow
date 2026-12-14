@@ -119,7 +119,7 @@ that threshold are **automatically deleted**. The history is reachable from the 
 | `client/src/pages/` | `client/src/pages/EmailHistoryPage.jsx` | T | **2026-10-27:** cards below `md` or whenever the 920 px table would be clipped (rule 10); the caption of rule 9. |
 | `client/src/components/` | `client/src/components/DataPageScaffold.jsx` | T | **2026-10-27:** passes `cardsBelowWidth` through to `ResponsiveTable`. |
 | `server/src/domains/emails/models/` (server) | `server/src/domains/emails/models/emailLogModel.js` | T | **2026-10-27:** the window counts from the later of the arrival and `sentAt` (rule 9), in `history()` and `purgeRealizedStays()`. |
-| `client/src/api.js` | `client/src/api.js` | — | `getEmailHistory()` already exists; unchanged. |
+| `client/src/services/emailsApi.js` | `client/src/services/emailsApi.js` | — | `getEmailHistory()` already exists; unchanged. |
 
 **Component reuse declaration:**
 

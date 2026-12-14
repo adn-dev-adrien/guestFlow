@@ -465,7 +465,7 @@ without the core knowing it.
 | `client/src/App.jsx` | | T | Suivi financier from `financeMenu`; `/finance/indemnites`; accountant landing by plugin state |
 | `client/src/constants/` | `client/src/constants/plugins.js`, `client/src/constants/roles.js`, `client/src/constants/settingsMenu.js` | T | Hand-written entries of the four removed; ~~`client/src/constants/weekdays.js`~~ moved to `client/src/plugins/linen/weekdays.js` |
 | `client/src/utils/` | `client/src/utils/planningDayOrder.js`, `client/src/utils/planningDayTasks.js` | T | Contributed cards ranked; `countTasks` |
-| `client/src/api.js` | | T | `getOnlineBooking`; the other wrappers stay until phase 4 (phase 1 rule 16) |
+| `client/src/services/settingsApi.js` | | T | `getOnlineBooking`; the other wrappers stay until phase 4 (phase 1 rule 16) |
 
 **Component reuse declaration:** `CompensationsPage` reuses `CancellationCompensationsSection` and
 `PageActionBar`; the compact month picker is page-specific, as on the Dashboard (`MonthYearPicker` is a

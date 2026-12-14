@@ -7,9 +7,9 @@ import { render, screen } from '@testing-library/react';
 import { vi } from 'vitest';
 
 import ReservationCancelDialog from '../ReservationCancelDialog';
-import api from '../../api';
+import { reservationsApi } from '../../services/reservationsApi';
 
-vi.mock('../../api', () => ({ default: { getCancellationPreview: vi.fn() } }));
+vi.mock('../../services/reservationsApi', () => ({ reservationsApi: { getCancellationPreview: vi.fn() } }));
 
 const ROW = {
   reservationId: 22328,
@@ -23,10 +23,10 @@ const ROW = {
 const renderDialog = () => render(<ReservationCancelDialog open row={ROW} onClose={vi.fn()} onConfirm={vi.fn()} />);
 const keptLine = () => screen.queryByText(/Somme conservée \(indiquée au client\)/);
 
-beforeEach(() => api.getCancellationPreview.mockReset());
+beforeEach(() => reservationsApi.getCancellationPreview.mockReset());
 
 test('rule 60 reading — a caisse acompte: 0,00 € in indemnity, and the 180,00 € the notice states', async () => {
-  api.getCancellationPreview.mockResolvedValue({
+  reservationsApi.getCancellationPreview.mockResolvedValue({
     cancellationReason: 'unpaid_balance', retainedDepositAmount: 0, indemnityAmount: 0, keptFromGuest: 180, writtenOffBalance: 543.12,
   });
   renderDialog();
@@ -36,7 +36,7 @@ test('rule 60 reading — a caisse acompte: 0,00 € in indemnity, and the 180,0
 });
 
 test('rule 60 reading — a caisse refund before: the net sum the notice states', async () => {
-  api.getCancellationPreview.mockResolvedValue({
+  reservationsApi.getCancellationPreview.mockResolvedValue({
     cancellationReason: 'unpaid_balance', retainedDepositAmount: 0, indemnityAmount: 0, keptFromGuest: 130, writtenOffBalance: 543.12,
   });
   renderDialog();
@@ -44,7 +44,7 @@ test('rule 60 reading — a caisse refund before: the net sum the notice states'
 });
 
 test('rule 60 reading — the sum the notice states is the indemnity: one line, never twice', async () => {
-  api.getCancellationPreview.mockResolvedValue({
+  reservationsApi.getCancellationPreview.mockResolvedValue({
     cancellationReason: 'unpaid_balance', retainedDepositAmount: 125, indemnityAmount: 125, keptFromGuest: 125, writtenOffBalance: 249.79,
   });
   renderDialog();

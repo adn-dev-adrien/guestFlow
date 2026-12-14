@@ -154,7 +154,7 @@ calendar everywhere), an **optional "URL iCal"** (empty → no sync, manual), a 
 | `client/src/pages/` | `client/src/pages/PropertyDetail.jsx` | T | Rework the section: title "Plateformes & iCal"; render the **merged** list; per-row **inline edit** (URL iCal field, tax toggle, colour square→palette); conditional sync icon/columns; "Ajouter une plateforme". Remove the separate edit-form-above-table. |
 | `client/src/components/` | `client/src/components/PlatformColorPicker.jsx` | C | A small reusable colour swatch + popover palette (extract — also usable wherever a platform colour is edited). |
 | `client/src/constants/` | `client/src/constants/platforms.js` | T | `getPlatformColor` keeps reading the merged colour map (already fed by `GET /properties/platform-colors`, now backed by `platforms.color`). |
-| `client/src/api.js` | `client/src/api.js` | T | `getPropertyPlatforms(propertyId)`, `setPlatformColor(key, hex)`; reuse ical-source CRUD + sync. |
+| `client/src/services/calendarApi.js`, `client/src/services/catalogueApi.js` | `client/src/services/calendarApi.js`, `client/src/services/catalogueApi.js` | T | `getPropertyPlatforms(propertyId)`, `setPlatformColor(key, hex)`; reuse ical-source CRUD + sync. |
 
 **Component reuse declaration:** new generic `PlatformColorPicker` (swatch + palette popover) — reused for
 any platform-colour edit. The list stays a feature-local table in `PropertyDetail`.

@@ -183,7 +183,7 @@ operational status toggles. Admins are unaffected — they keep the full re-edit
 | `client/src/components/` | `client/src/plugins/sas/ReservationSasDialog.jsx` | T | Renders the locked panel from `data.receptionLock[mode]`; maps a `SAS_LOCKED` / `STATUS_LOCKED` 403 to its French sentence. |
 | `client/src/pages/` | `client/src/pages/PlanningPage.jsx` | T | Uses the shared role helper; no lock prop to pass any more (the payload carries it). |
 | `client/src/pages/` | `client/src/pages/Dashboard.jsx` | T | Uses the shared role helper; disables the three status checkboxes per the payload flags. |
-| `services/` / `client/src/api.js` | — | — | (none) — no new endpoint, no new parameter. |
+| `services/` / `client/src/services/reservationsApi.js` | — | — | (none) — no new endpoint, no new parameter. |
 
 **Component reuse declaration:**
 

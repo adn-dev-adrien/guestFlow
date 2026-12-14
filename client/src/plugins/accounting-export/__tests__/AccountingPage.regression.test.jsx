@@ -25,13 +25,11 @@ import theme from '../../../theme';
 import DialogProvider from '../../../components/DialogProvider';
 
 // Mock the API + auth BEFORE importing AccountingPage so the page picks up the mocks.
-vi.mock('../../../api', () => ({
-  __esModule: true,
-  default: {
+vi.mock('../../../services/financeApi', () => ({
+  __esModule: true, financeApi: {
     getAccountingPlatforms: vi.fn(),
     getAccountingSales: vi.fn(),
     downloadAccountingSalesCsv: vi.fn(),
-    // specs/payments/cancellation-compensation.md §6.3 — the page now mounts the compensations card.
     getCancellationCompensations: vi.fn(() => Promise.resolve({ pending: [], received: [], totals: { pendingExpected: 0, receivedInMonth: 0 } })),
   },
 }));
@@ -40,7 +38,7 @@ vi.mock('../../../hooks/useAuth', () => ({
   useAuth: vi.fn(),
 }));
 
-import api from '../../../api';
+import { financeApi } from '../../../services/financeApi';
 import { useAuth } from '../../../hooks/useAuth';
 import AccountingPage from '../AccountingPage';
 
@@ -86,11 +84,11 @@ function renderPage() {
 }
 
 beforeEach(() => {
-  api.getAccountingPlatforms.mockReset();
-  api.getAccountingSales.mockReset();
-  api.downloadAccountingSalesCsv.mockReset();
-  api.getAccountingPlatforms.mockResolvedValue(SAMPLE_PLATFORMS);
-  api.getAccountingSales.mockResolvedValue(SAMPLE_SALES);
+  financeApi.getAccountingPlatforms.mockReset();
+  financeApi.getAccountingSales.mockReset();
+  financeApi.downloadAccountingSalesCsv.mockReset();
+  financeApi.getAccountingPlatforms.mockResolvedValue(SAMPLE_PLATFORMS);
+  financeApi.getAccountingSales.mockResolvedValue(SAMPLE_SALES);
 });
 
 describe('AccountingPage — clickable client name in journal entries', () => {
@@ -166,7 +164,7 @@ describe('AccountingPage — le contexte de chaque carte', () => {
 
   test('rule 27 — un acompte partiel annonce sa part, pas le total', async () => {
     setAuth({ id: 1, roles: ['admin'] });
-    api.getAccountingSales.mockResolvedValue({
+    financeApi.getAccountingSales.mockResolvedValue({
       ...SAMPLE_SALES,
       entries: [{ ...SAMPLE_SALES.entries[0], kind: 'deposit', encaissementTtc: 30, fraction: 0.3, finalPrice: 100 }],
     });
@@ -179,7 +177,7 @@ describe('AccountingPage — le contexte de chaque carte', () => {
   test('rule 26 — le mois et l’année de l’URL pilotent la requête', async () => {
     setAuth({ id: 1, roles: ['admin'] });
     renderPage();
-    await waitFor(() => expect(api.getAccountingSales).toHaveBeenCalled());
-    expect(api.getAccountingSales.mock.calls[0].slice(0, 2)).toEqual([8, 2026]);
+    await waitFor(() => expect(financeApi.getAccountingSales).toHaveBeenCalled());
+    expect(financeApi.getAccountingSales.mock.calls[0].slice(0, 2)).toEqual([8, 2026]);
   });
 });

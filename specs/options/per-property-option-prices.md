@@ -124,7 +124,7 @@ override persistence mirrors `resourcesModel` (delete-then-insert in a transacti
 |---|---|---|---|
 | `client/src/pages/` | `client/src/pages/OptionsPage.jsx` | T | Option form: a "Prix différent selon le logement" toggle that hides the single price and shows one price input per applicable property; derive the toggle from existing overrides; include `propertyPrices` in the payload (only when ON); wrap the extra fields so they don't touch the Logements selector. |
 | `client/src/components/` | ~~`client/src/components/PricedItemsPage.jsx`~~ | T | New `shouldHidePrice(form)` prop to hide the generic single-price field when an option is in per-property mode (no effect on the Resources page, which doesn't pass it). **2026-06-20:** new optional `renderPriceCell(item, properties)` prop — the list « Prix » cell; OptionsPage passes one that shows the base price + per-property overrides. |
-| `services/`|  `client/src/api.js` / options service | T | Pass `propertyPrices` through create/update. |
+| `services/`|  `client/src/services/catalogueApi.js` / options service | T | Pass `propertyPrices` through create/update. |
 
 **Component reuse declaration:**
 

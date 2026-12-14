@@ -197,7 +197,7 @@ column rather than a schema change.
 | `client/src/components/` | `EnglishTitleField` | **D** | Deleted. It lived inline in `client/src/pages/OptionsPage.jsx`, not in its own file |
 | `client/src/components/` | `client/src/components/TranslationCatalogueCard.jsx` | C | The summary + download + upload, with the removal confirmation |
 | `client/src/components/` | `client/src/components/FileUploadButton.jsx` | C | Pick a file, show its name, hand it to a caller |
-| `client/src/api.js` | `client/src/api.js` | T | `getTranslationSummary`, `importTranslations`; the export is a plain download link |
+| `client/src/services/emailsApi.js` | `client/src/services/emailsApi.js` | T | `getTranslationSummary`, `importTranslations`; the export is a plain download link |
 
 **Component reuse declaration:**
 

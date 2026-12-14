@@ -160,7 +160,7 @@ A user opens `/school-holidays` and sees a Gantt-style annual timeline (one stac
 | `client/src/utils/` | `client/src/plugins/school-holidays/schoolYear.js` | C | Pure helpers: `getSchoolYearOf(dateStr)` → `{ start, end, label }`; `groupPeriodsBySchoolYear(periods)` → `[{ year, periods }, ...]` sorted ascending. |
 | `client/src/constants/` | `client/src/plugins/school-holidays/zoneColors.js` | C | Exports `ZONE_COLORS = { A: '#2196F3', B: '#4CAF50', C: '#FF9800' }`. Reused by `client/src/pages/CalendarPage.jsx` indicator render to keep colors in sync. |
 | `styles/` | — | — | (none) |
-| `client/src/api.js` | `client/src/api.js` | T | Adds `syncSchoolHolidays()` → POST `/sync`, `updateSchoolHolidaysSyncSettings({ syncIntervalDays, syncHorizonMonths })` → PUT `/sync-settings`, `unlockSchoolHoliday(id)` → PUT `/:id/unlock`. `getSchoolHolidays()` now returns `{ periods, syncState }`. |
+| `client/src/services/pluginsApi.js` | `client/src/services/pluginsApi.js` | T | Adds `syncSchoolHolidays()` → POST `/sync`, `updateSchoolHolidaysSyncSettings({ syncIntervalDays, syncHorizonMonths })` → PUT `/sync-settings`, `unlockSchoolHoliday(id)` → PUT `/:id/unlock`. `getSchoolHolidays()` now returns `{ periods, syncState }`. |
 | `client/src/App.jsx` | `client/src/App.jsx` | — | No change. |
 
 **Component reuse declaration:**

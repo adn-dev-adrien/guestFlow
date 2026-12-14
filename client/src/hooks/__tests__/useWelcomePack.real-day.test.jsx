@@ -5,9 +5,9 @@
 import { vi } from 'vitest';
 import { renderHook, waitFor } from '@testing-library/react';
 
-vi.mock('../../api', () => ({ __esModule: true, default: { getWelcomePack: vi.fn() } }));
+vi.mock('../../services/catalogueApi', () => ({ __esModule: true, catalogueApi: { getWelcomePack: vi.fn() } }));
 
-import api from '../../api';
+import { catalogueApi } from '../../services/catalogueApi';
 import useWelcomePack from '../useWelcomePack';
 import { addIsoDays, localIsoToday } from '../../utils/isoDay';
 
@@ -18,12 +18,12 @@ const stay = { enabled: true, propertyId: 1, platform: 'direct', startDate: ARRI
 
 beforeEach(() => {
   vi.clearAllMocks();
-  api.getWelcomePack.mockResolvedValue({ lines: [] });
+  catalogueApi.getWelcomePack.mockResolvedValue({ lines: [] });
 });
 
 test('a sound stay is asked', async () => {
   renderHook(() => useWelcomePack(stay));
-  await waitFor(() => expect(api.getWelcomePack).toHaveBeenCalledTimes(1));
+  await waitFor(() => expect(catalogueApi.getWelcomePack).toHaveBeenCalledTimes(1));
 });
 
 test.each([
@@ -33,7 +33,7 @@ test.each([
   ['a stay longer than 366 nights', { endDate: addIsoDays(ARRIVAL, 367) }],
 ])('%s is asked', async (_name, dates) => {
   renderHook(() => useWelcomePack({ ...stay, ...dates }));
-  await waitFor(() => expect(api.getWelcomePack).toHaveBeenCalledTimes(1));
+  await waitFor(() => expect(catalogueApi.getWelcomePack).toHaveBeenCalledTimes(1));
 });
 
 test.each([
@@ -43,6 +43,6 @@ test.each([
 ])('%s is not asked', async (_name, dates) => {
   const { result } = renderHook(() => useWelcomePack({ ...stay, ...dates }));
   await new Promise((r) => setTimeout(r, 20));
-  expect(api.getWelcomePack).not.toHaveBeenCalled();
+  expect(catalogueApi.getWelcomePack).not.toHaveBeenCalled();
   expect(result.current).toEqual([]);
 });

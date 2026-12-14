@@ -29,7 +29,7 @@ import ArchivedHtmlDialog from '../../components/ArchivedHtmlDialog';
 import { useToast } from '../../components/DialogProvider';
 import PublicSiteOriginCard from '../../components/PublicSiteOriginCard';
 import Slot from '../../plugins/sdk/Slot';
-import api from '../../api';
+import { settingsApi } from '../../services/settingsApi';
 
 const PREVIEW_DELAY_MS = 400;
 const LANGS = [
@@ -68,13 +68,13 @@ export default function TermsSettingsPage() {
   }, []);
 
   useEffect(() => {
-    api.getTermsActivities()
+    settingsApi.getTermsActivities()
       .then((r) => setActivities(r.activities))
       .catch(() => setLoadError('Impossible de charger les conditions générales.'));
   }, []);
 
   useEffect(() => {
-    api.getTerms(activity)
+    settingsApi.getTerms(activity)
       .then(applyOverview)
       .catch(() => setLoadError('Impossible de charger les conditions générales.'));
   }, [activity, applyOverview]);
@@ -86,7 +86,7 @@ export default function TermsSettingsPage() {
     previewSeq.current = seq;
     setPreviewLoading(true);
     const timer = setTimeout(() => {
-      api.previewTerms({ ...draft, activity })
+      settingsApi.previewTerms({ ...draft, activity })
         .then((r) => { if (previewSeq.current === seq) setPreview(r.html); })
         .catch(() => {})
         .finally(() => { if (previewSeq.current === seq) setPreviewLoading(false); });
@@ -117,7 +117,7 @@ export default function TermsSettingsPage() {
   const handleSave = async () => {
     setSaving(true);
     try {
-      applyOverview(await api.saveTermsDraft({ ...draft, activity }));
+      applyOverview(await settingsApi.saveTermsDraft({ ...draft, activity }));
       showSuccess('Brouillon enregistré');
       return true;
     } catch (e) {
@@ -137,7 +137,7 @@ export default function TermsSettingsPage() {
     setConfirmPublish(false);
     setSaving(true);
     try {
-      const o = await api.publishTerms(activity);
+      const o = await settingsApi.publishTerms(activity);
       applyOverview(o);
       showSuccess(`Version ${o.current.version} publiée`);
     } catch (e) {
@@ -150,7 +150,7 @@ export default function TermsSettingsPage() {
   const openVersion = async (version) => {
     setVersionView({ version, loading: true, documents: [], subtitle: null, error: '' });
     try {
-      const v = await api.getTermsVersion(version, activity);
+      const v = await settingsApi.getTermsVersion(version, activity);
       setVersionView({
         version,
         loading: false,

@@ -308,7 +308,7 @@ the commit runs, so that what the operator collects at the door is what the book
 | `client/src/plugins/sas/` | `client/src/plugins/sas/ReservationSasDialog.jsx` | T | Remove `realOfStoredLine`, `billed`, `depMissingLines`, `depCleaningLine`, `extinguisherLines` pricing, `carriedEndOfStayLines`, `preservedDepartureLines`, `endOfStayTotal`, `arrivalRecall`, `arrivalRecallLines`, `recalledArrivalAmount`, `midStayAlreadySettled`, `departureGrandTotal`, `toDetailLine`, the departure branch of the re-edit seed; render the preview; reuse `RecapPreviewError` and the commit-warning panel for both modes. |
 | `client/src/plugins/sas/` | `client/src/plugins/sas/useSasRecapPreview.js` | C (rename of `useArrivalRecapPreview.js`) | Same hook, the request function passed in (`api.previewArrivalSas` / `api.previewDepartureSas`) — §4.2 of the arrival spec foresaw it. |
 | `client/src/plugins/sas/` | `client/src/plugins/sas/departureDraft.js` | C | Pure builder: dialog state → departure draft (intent only, no amount). |
-| `client/src/api.js` | `client/src/api.js` | T | `previewDepartureSas(id, draft, { signal })` with `readOnly: true`. |
+| `client/src/services/reservationsApi.js` | `client/src/services/reservationsApi.js` | T | `previewDepartureSas(id, draft, { signal })` with `readOnly: true`. |
 
 **Component reuse declaration:**
 

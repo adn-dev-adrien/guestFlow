@@ -9,17 +9,11 @@ import { render, screen, fireEvent, within, waitFor } from '@testing-library/rea
 import { MemoryRouter, Routes, Route } from 'react-router';
 import { vi } from 'vitest';
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: {
-    getFinanceDashboard: vi.fn(),
-    getFinanceDashboardDetail: vi.fn(),
-    markPayment: vi.fn(),
-    markInstallmentPaid: vi.fn(),
-  },
-}));
+vi.mock('../../services/financeApi', () => ({ __esModule: true, financeApi: { getFinanceDashboard: vi.fn(), getFinanceDashboardDetail: vi.fn() } }));
+vi.mock('../../services/reservationsApi', () => ({ __esModule: true, reservationsApi: { markPayment: vi.fn(), markInstallmentPaid: vi.fn() } }));
 
-import api from '../../api';
+import { financeApi } from '../../services/financeApi';
+import { reservationsApi } from '../../services/reservationsApi';
 import FinancePage from '../FinancePage';
 import { DASHBOARD } from './financePageFixtures';
 
@@ -34,10 +28,10 @@ const PLAN_ROW = {
 };
 
 beforeEach(() => {
-  api.getFinanceDashboard.mockReset().mockResolvedValue({ ...DASHBOARD, tiles: { ...DASHBOARD.tiles, late: { amount: 344, stays: 1, payouts: 0 } } });
-  api.getFinanceDashboardDetail.mockReset().mockResolvedValue({ rows: [PLAN_ROW], totals: { amount: 344, count: 1, payouts: { count: 0, totalAmount: 0 } } });
-  api.markPayment.mockReset().mockResolvedValue({});
-  api.markInstallmentPaid.mockReset().mockResolvedValue({});
+  financeApi.getFinanceDashboard.mockReset().mockResolvedValue({ ...DASHBOARD, tiles: { ...DASHBOARD.tiles, late: { amount: 344, stays: 1, payouts: 0 } } });
+  financeApi.getFinanceDashboardDetail.mockReset().mockResolvedValue({ rows: [PLAN_ROW], totals: { amount: 344, count: 1, payouts: { count: 0, totalAmount: 0 } } });
+  reservationsApi.markPayment.mockReset().mockResolvedValue({});
+  reservationsApi.markInstallmentPaid.mockReset().mockResolvedValue({});
 });
 
 test('late installments are listed and « Marquer payé » records each one, no payment flag', async () => {
@@ -51,8 +45,8 @@ test('late installments are listed and « Marquer payé » records each one, no 
   expect((await within(panel).findAllByText(/Échéance 1\/3/)).length).toBeGreaterThan(0);
   const row = (await within(panel).findAllByText('Anne Plan'))[0].closest('tr, [data-testid], li, .MuiCard-root, .MuiPaper-root');
   fireEvent.click(within(row).getByRole('button', { name: 'Marquer payé' }));
-  await waitFor(() => expect(api.markInstallmentPaid).toHaveBeenCalledTimes(2));
-  expect(api.markInstallmentPaid).toHaveBeenNthCalledWith(1, 22310, 7, {});
-  expect(api.markInstallmentPaid).toHaveBeenNthCalledWith(2, 22310, 8, {});
-  expect(api.markPayment).not.toHaveBeenCalled();
+  await waitFor(() => expect(reservationsApi.markInstallmentPaid).toHaveBeenCalledTimes(2));
+  expect(reservationsApi.markInstallmentPaid).toHaveBeenNthCalledWith(1, 22310, 7, {});
+  expect(reservationsApi.markInstallmentPaid).toHaveBeenNthCalledWith(2, 22310, 8, {});
+  expect(reservationsApi.markPayment).not.toHaveBeenCalled();
 });

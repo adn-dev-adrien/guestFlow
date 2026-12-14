@@ -318,7 +318,7 @@ The former J+7 satisfaction survey and the « season reminder, 8 weeks before th
 | `client/src/components/` | `client/src/components/ClientFormFields.jsx` | T | « Ne pas envoyer les mails après séjour » switch; « Désinscrit des nouvelles le … » badge |
 | `client/src/components/` | ~~`client/src/components/SettingsEmailAutomationSection.jsx`~~ | T | Start date, Google review URL, Instagram URL, pool season |
 | `client/src/components/` | `client/src/components/EmailManualSendDialog.jsx` | T | 409 `ALREADY_SENT` → confirmation → resend with `confirmResend` |
-| `client/src/api.js` | `client/src/api.js` | T | `getEmailSequenceSimulation`, `sendEmail({ confirmResend })` |
+| `client/src/services/emailsApi.js` | `client/src/services/emailsApi.js` | T | `getEmailSequenceSimulation`, `sendEmail({ confirmResend })` |
 
 **Component reuse declaration:**
 
