@@ -165,9 +165,13 @@ do not change.
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| services | `client/src/api.js` | removed | Split into services/http.js + `services/<domain>Api.js` (rule 11) |
-| pages | `client/src/pages/ReservationPage.jsx` | split | Page ≤ 800 lines; sections in `client/src/components/reservation/`, state in hooks |
-| components | `client/src/components/PageActionBar.jsx`, `client/src/components/PageTabs.jsx`, `client/src/hooks/useDirtyFormGuard.js`, `client/src/utils/withReturnTo.js` | T | Stop importing the shell (rule 10) |
+| services | `client/src/services/http.js` | C | Fetch wrapper, session and read-only handling, coalescing of identical GETs (the former `request` of `api.js`, unchanged) |
+| services | `client/src/services/settingsApi.js`, `client/src/services/clientsApi.js`, `client/src/services/catalogueApi.js`, `client/src/services/pricingApi.js`, `client/src/services/reservationsApi.js`, `client/src/services/paymentsApi.js`, `client/src/services/financeApi.js`, `client/src/services/emailsApi.js`, `client/src/services/devisApi.js`, `client/src/services/calendarApi.js`, `client/src/services/dashboardApi.js`, `client/src/services/pluginsApi.js` | C | One endpoint object per server domain; callers import theirs. `client/src/api.js` is removed |
+| plugin SDK | `client/src/plugins/sdk/coreApi.js` | C | The flat `api` object plugins have always received, read live through the twelve services (the SDK surface is unchanged) |
+| pages | `client/src/pages/ReservationPage.jsx` | T | Page of 494 lines: the early returns and the render |
+| pages | `client/src/pages/reservation/useFicheRoute.js`, `client/src/pages/reservation/useFicheState.js`, `client/src/pages/reservation/useFicheDerived.js`, `client/src/pages/reservation/useFicheLoad.js`, `client/src/pages/reservation/useFicheQuoteEffects.js`, `client/src/pages/reservation/useFicheOptions.js`, `client/src/pages/reservation/useFicheLines.js`, `client/src/pages/reservation/useFicheHandlers.jsx`, `client/src/pages/reservation/useFicheSave.js`, `client/src/pages/reservation/useFicheLedger.js` | C | The fiche's state, effects and handlers, moved out of the page in order; each reads what the previous ones returned |
+| pages | `client/src/pages/reservation/deriveFicheView.jsx`, `client/src/pages/reservation/buildFicheSections.jsx`, `client/src/pages/reservation/reservationPageHelpers.js` | C | What the loaded fiche shows (bounds, locks, action bar), the sections' context, and the module-level constants and date helpers |
+| components | `client/src/components/PageActionBar.jsx`, `client/src/components/PageTabs.jsx`, `client/src/hooks/useDirtyFormGuard.js`, `client/src/utils/withReturnTo.js` | T | Belong to the shared kit (rule 10), with the files two page groups or the shell import (`kitShared` in `docs/architecture/model.mjs`) |
 | app | `client/src/App.jsx` | T | The only file that knows every page group |
 
 ## 5. Data model

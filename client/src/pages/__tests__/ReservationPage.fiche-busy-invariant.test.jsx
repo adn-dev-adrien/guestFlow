@@ -12,7 +12,7 @@ import { screen, waitFor, fireEvent, within, act, render } from '@testing-librar
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { ThemeProvider } from '@mui/material/styles';
 
-const PAGE_SRC = path.join(__dirname, '..', 'ReservationPage.jsx');
+const PAGE_DIR = path.join(__dirname, '..');
 
 vi.setConfig({ testTimeout: 30000 });
 const dialogs = vi.hoisted(() => ({ alert: vi.fn(), confirm: vi.fn(), prompt: vi.fn() }));
@@ -77,7 +77,14 @@ const REASON = 'Fiche à relire.';
 const record = (ok, member, state, detail) => { expect.soft(ok, `[${state}] ${member}: ${detail}`).toBe(true); };
 
 // ─────────────────────────────── 1. ENUMERATION FROM THE SOURCE ───────────────────────────────
-const SRC = fs.readFileSync(PAGE_SRC, 'utf8');
+// The page is split: the action bar and the sections' context are built in two plain functions, the render stays in the page.
+const readPage = (name) => fs.readFileSync(path.join(PAGE_DIR, name), 'utf8');
+const PAGE_RENDER = readPage('ReservationPage.jsx');
+const SRC = [
+  readPage('reservation/deriveFicheView.jsx'),
+  readPage('reservation/buildFicheSections.jsx'),
+  PAGE_RENDER.slice(PAGE_RENDER.lastIndexOf('\n  return (')),
+].join('\n');
 const LINES = SRC.split('\n');
 const lineOf = (re, from = 0) => LINES.findIndex((l, i) => i >= from && re.test(l));
 function arrayBlock(startRe) {
