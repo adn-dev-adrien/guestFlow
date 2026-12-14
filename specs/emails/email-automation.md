@@ -314,7 +314,7 @@ The operator can:
 | `client/src/components/` | `client/src/components/EmailLogViewDialog.jsx` | C | NEW. Read-only modal that shows the rendered subject + body for a historical row. |
 | `client/src/pages/` | `client/src/pages/PropertyDetail.jsx` | T | _(rule 13)_ adds the « Article du nom (emails clients) » select (`au` / `à la` / `à l'` / `aux`) with a live "votre séjour …" preview in the inline property form, and threads `nameArticle` through the form defaults + load. |
 | `client/src/pages/` | `client/src/pages/EmailTemplatesPage.jsx` | T | _(rule 13)_ adds the `{{propertyWithArticle}}` chip to the variable picker. |
-| `client/src/components/` | `Sidebar.js` (or equivalent) | T | Adds an `Emails` group with two sub-items: `Modèles`, `Historique`. |
+| `client/src/components/` | ~~`Sidebar.js`~~ (or equivalent) | T | Adds an `Emails` group with two sub-items: `Modèles`, `Historique`. |
 | `client/src/api.js` | `client/src/api.js` | T | Adds helpers: `getEmailTemplates`, `createEmailTemplate`, `updateEmailTemplate`, `deleteEmailTemplate`, `previewEmail({reservationId, templateId})`, `sendEmail({reservationId, templateId, overrides?})`, `getPendingEmails`, `acknowledgePendingEmail`, `getEmailHistory`. |
 
 **Component reuse declaration:**

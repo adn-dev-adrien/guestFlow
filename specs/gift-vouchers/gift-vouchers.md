@@ -312,9 +312,9 @@ code types it while booking dates, and the voucher's balance pays for the stay, 
 
 | Layer | File | Responsibility |
 |---|---|---|
-| entry | `server/src/index.js`, `server/src/plugins/gift-vouchers/manifest.json` | `register(ctx)`: migrations, settings, mounts, jobs, events, hooks |
+| entry | `server/src/plugins/gift-vouchers/index.js`, `server/src/plugins/gift-vouchers/manifest.json` | `register(ctx)`: migrations, settings, mounts, jobs, events, hooks |
 | schema | `server/src/plugins/gift-vouchers/migrations.js` | The four tables of §5, then `gift_vouchers_vat_v1` (the frozen VAT rate) |
-| routes | `control-plane/server/src/routes/public.js` | `/public/v1/gift-vouchers/*` behind key, visitor context, limiters |
+| routes | `server/src/plugins/gift-vouchers/routes/public.js` | `/public/v1/gift-vouchers/*` behind key, visitor context, limiters |
 | routes | `server/src/plugins/gift-vouchers/routes/admin.js` | `/api/gift-vouchers/*` (admin role) |
 | controllers | `server/src/plugins/gift-vouchers/controllers/publicOrdersController.js` | Offer, order, pay, status (voucher view), PDF |
 | utils | `server/src/plugins/gift-vouchers/orderPaid.js` | The plugin's `paymentBasket` effect: issue on a paid link, idempotent, refund flags |
@@ -326,13 +326,13 @@ code types it while booking dates, and the voucher's balance pays for the stay, 
 | models | `server/src/plugins/gift-vouchers/models/vouchersModel.js`, `server/src/plugins/gift-vouchers/models/ordersModel.js`, `server/src/plugins/gift-vouchers/models/movementsModel.js`, `server/src/plugins/gift-vouchers/models/checksModel.js` | DB access; `movementsModel` is the only writer of balances |
 | utils | `server/src/plugins/gift-vouchers/code.js` | Draw, normalise, check character, HMAC, encrypt/decrypt — pure, injected randomness |
 | utils | `server/src/plugins/gift-vouchers/voucherRules.js` | Amount bounds, expiry, derived state, what a redeem may take, the VAT rate check and the HT / VAT cut — pure |
-| utils | `server/src/plugins/gift-vouchers/books.js` | The vouchers sold, as the standalone sales the journal reads (rule 44); declared with `ctx.standaloneSales` in `server/src/index.js` |
+| utils | `server/src/plugins/gift-vouchers/books.js` | The vouchers sold, as the standalone sales the journal reads (rule 44); declared with `ctx.standaloneSales` in `server/src/plugins/gift-vouchers/index.js` |
 | utils | `server/src/plugins/gift-vouchers/ideas.js` | Price guidance from the quote engine, cached (rule 14) |
 | utils | `server/src/plugins/gift-vouchers/voucherPdf.js` | pdfkit A4 voucher + QR |
 | utils | `server/src/plugins/gift-vouchers/rateLimiters.js` | Per-visitor limits and the global breaker |
 | utils | `server/src/plugins/gift-vouchers/redemption.js` | The plugin's side of `ctx.prepaid` (`apply` holds, `held`, `settle` releases then redeems, `release`), the lapsed-hold job, and `refund` (re-credit, +3 months on an expired voucher) |
 | controllers | `server/src/plugins/gift-vouchers/controllers/stayController.js` | The fiche's payload, « Payer par bon cadeau », its undo and « Recréditer le bon » |
-| jobs | in `server/src/index.js` | Purge pending orders (daily), retry receipts (15 min), release lapsed holds (hourly), purge checks (daily) |
+| jobs | in `server/src/plugins/gift-vouchers/index.js` | Purge pending orders (daily), retry receipts (15 min), release lapsed holds (hourly), purge checks (daily) |
 
 **Core additions — generic, none names vouchers:**
 

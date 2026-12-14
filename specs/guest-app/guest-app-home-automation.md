@@ -309,9 +309,9 @@ gains a « Domotique » line (last catalogue, last readings).
 | guest `client/src/pages/` | `server/src/plugins/guest-app/apps/guest/src/pages/HomeAutomationPage.jsx` exports `SmartHomeBody` | C | The page under its app bar, drawn from the payload; the studio's phone preview draws the same component. |
 | guest `client/src/components/` | `server/src/plugins/guest-app/apps/guest/src/components/Sparkbars.jsx`, `server/src/plugins/guest-app/apps/guest/src/components/EnergyCurve.jsx`, `server/src/plugins/guest-app/apps/guest/src/components/LightSwitch.jsx`; `server/src/plugins/guest-app/apps/guest/src/components/Icon.jsx` (T) | C | The rain bars, the consumption curve, a light row with its switch; the new Lucide icons. |
 | guest `client/src/hooks/` | `server/src/plugins/guest-app/apps/guest/src/hooks/useHome.js`, `server/src/plugins/guest-app/apps/guest/src/hooks/useLightSwitch.js` | C | 60 s refresh while visible; a tap followed every second until the house answers (40 tries). |
-| guest `client/src/App.jsx`, `server/src/plugins/guest-app/apps/guest/src/pages/HomePage.jsx` | | T | Route and tile. |
+| guest `server/src/plugins/guest-app/apps/guest/src/App.jsx`, `server/src/plugins/guest-app/apps/guest/src/pages/HomePage.jsx` | | T | Route and tile. |
 | studio `client/src/pages/` | ~~`server/src/plugins/guest-app/apps/studio/src/pages/HomeAutomationPage.jsx`~~ | C | Blocks list, pickers, the server's inline errors (live through the preview), « Aperçu figé » while refused. |
-| studio `client/src/App.jsx`, `server/src/plugins/guest-app/apps/studio/src/components/StudioShell.jsx`, ~~`server/src/plugins/guest-app/apps/studio/src/components/ModuleIcon.jsx`~~, `server/src/plugins/guest-app/apps/studio/src/constants/studio.js` | | T | Route and nav entry `/:propertyId/domotique`, module `home`, `HOME_BLOCKS` labels. |
+| studio `server/src/plugins/guest-app/apps/studio/src/App.jsx`, `server/src/plugins/guest-app/apps/studio/src/components/StudioShell.jsx`, ~~`server/src/plugins/guest-app/apps/studio/src/components/ModuleIcon.jsx`~~, `server/src/plugins/guest-app/apps/studio/src/constants/studio.js` | | T | Route and nav entry `/:propertyId/domotique`, module `home`, `HOME_BLOCKS` labels. |
 | studio `server/src/plugins/guest-app/apps/studio/src/preview/PreviewApp.jsx`, ~~`server/src/plugins/guest-app/apps/studio/src/utils/previewViews.js`~~ | | T | The `smartHome` view: `SmartHomeBody` from the server's preview payload. |
 | studio `server/src/plugins/guest-app/apps/studio/src/services/api.js` | | T | `home`, `saveHome`, `homePreview`; `toError` keeps a 422's `errors` map. |
 | `client/src/plugins/gate-access/` | its Intégrations section | T | The « Domotique » status line. |
@@ -365,7 +365,7 @@ gains a « Domotique » line (last catalogue, last readings).
 | database | `server/src/plugins/guest-app/migrations.js` | T | `guest_home_blocks.kind` accepts `grid` (new migration appended; existing rows untouched). |
 | plugin | `server/src/plugins/guest-app/manifest.json` | T | Version bump, changelog line. |
 | guest `client/src/pages/` | `server/src/plugins/guest-app/apps/guest/src/pages/HomeAutomationPage.jsx` (`SmartHomeBody`) | T | Trend arrow removed; « min · max » line under rooms and outdoor; the « Réseau » section. |
-| guest `styles/` | `app.css` | T | The grid block's two colours, from the guest app tokens, AA on both registers. |
+| guest `styles/` | ~~`app.css`~~ | T | The grid block's two colours, from the guest app tokens, AA on both registers. |
 | studio `client/src/pages/` | `server/src/plugins/guest-app/apps/guest/src/pages/HomeAutomationPage.jsx`; `server/src/plugins/guest-app/apps/studio/src/constants/studio.js` | T | The « Réseau » block card and its picker; `HOME_BLOCKS` label. |
 
 Sowel side, outside this repository: `sowel-recipe-guest-home` v0.2.0 (slot « Capteurs partagés », history reads,

@@ -723,14 +723,14 @@ API, data model and UI are unchanged. Rules 11, 17, 21 and 23 only:
 | `client/` | `client/vitest.config.js` | T | Rule 17: `testTimeout: 30000` for every test. |
 | `client/` | `client/vitest.config.js` | T | Rule 21: `mockReset: true`. |
 | `client/` | `client/package.json` | T | Rule 21: `test:shuffle` script. |
-| `src/**/__tests__/` | the 25 files that leaned on a lasting mock answer, and `PlatformChip.display-name` | T | Rule 21: `vi.fn(impl)` defaults; a fresh `client/src/constants/platforms.js` per test (tests only, no plugin version bump). |
+| `client/src/**/__tests__/` | the 25 files that leaned on a lasting mock answer, and `PlatformChip.display-name` | T | Rule 21: `vi.fn(impl)` defaults; a fresh `client/src/constants/platforms.js` per test (tests only, no plugin version bump). |
 | `client/src/` | `client/src/setupTests.js` | T | Rule 17: `configure({ asyncUtilTimeout: 5000 })` for every `findBy*` / `waitFor`. |
 | `client/src/` | `client/src/setupLateSaleChunks.js` | C | Rule 23 (reading of 2026-11-18, loop t23 UI23-1): before every test, `resetSaleComponentsForTests(late)` — the four SDK sale blocks are cold again and their next import waits `SALE_CHUNK_DELAY` ms (25), on the real timer. |
 | `client/src/components/` | `client/src/components/LazySaleComponents.jsx` | T | Rule 23 (loop t23 UI23-1): test-only seam `resetSaleComponentsForTests(arrive)` — forgets the blocks' loaded code and gates their next import; the app never calls it. |
 | `client/` | `client/vitest.config.js` | T | Rule 23: `client/src/setupLateSaleChunks.js` in `setupFiles`. |
-| `src/**/__tests__/` | `ResourceArrivalDialog.invoiceable`, `ResourceArrivalDialog.paid-before`, `LazySaleComponents.late-chunks` (C) | T | Rule 23: act once the button is enabled; the delay (first and later test of a file) and the consumers' suites pinned. |
-| `src/**/__tests__/` | the rule-16 files | T | Rule 17: per-test timeouts dropped (tests only, no plugin version bump). |
-| `src/**/__tests__/` | `VatRegimeSwitchDialog.switch`, `SupportAccessBanner.states`, `LazyPage.loading`, `UpdateAvailableAlert`, `EmailSettingsPage.identity`, `EmailSettingsPage.social-links`, `PlatformAccountsPage`, `ReconciliationPage.filters`, `TariffRecipeCard`, `TariffRecipeCard.cleaning-fee`, `TariffRecipeCard.extra-guest-config`, `TariffRecipesPage`, `SettingsGoogleCalendarSection`, `ResourcePlanningPage.stale-bookings`, `ReservationSasDialog.plugins`, `CompensationsPage` | T | Await the post-condition (tests only, no plugin version bump). |
+| `client/src/**/__tests__/` | `ResourceArrivalDialog.invoiceable`, `ResourceArrivalDialog.paid-before`, `LazySaleComponents.late-chunks` (C) | T | Rule 23: act once the button is enabled; the delay (first and later test of a file) and the consumers' suites pinned. |
+| `client/src/**/__tests__/` | the rule-16 files | T | Rule 17: per-test timeouts dropped (tests only, no plugin version bump). |
+| `client/src/**/__tests__/` | `VatRegimeSwitchDialog.switch`, `SupportAccessBanner.states`, `LazyPage.loading`, `UpdateAvailableAlert`, `EmailSettingsPage.identity`, `EmailSettingsPage.social-links`, `PlatformAccountsPage`, `ReconciliationPage.filters`, `TariffRecipeCard`, `TariffRecipeCard.cleaning-fee`, `TariffRecipeCard.extra-guest-config`, `TariffRecipesPage`, `SettingsGoogleCalendarSection`, `ResourcePlanningPage.stale-bookings`, `ReservationSasDialog.plugins`, `CompensationsPage` | T | Await the post-condition (tests only, no plugin version bump). |
 
 Server side, rule 11: `server/src/tests/client-effect-race-sweep.unit.test.js` (C) pins the script, the config, the
 delay, and the sweep's absence from the normal config and from every CI workflow.

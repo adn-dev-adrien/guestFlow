@@ -105,11 +105,11 @@ stay everywhere, with its own caution and a clean option list in every e-mail.
 | `server/src/utils/` | `server/src/utils/stayOrderLines.js`, `server/src/utils/extraSale.js` | T | Rules 3-4: `composedScope`, scoped lines (`stayWide` / lead `propertyId`), the breakfast line of a composed stay (stay-wide, else lead, else new), its persons cap at the party, its billed persons raised to the order, its mornings held by one line |
 | `server/src/utils/` | `server/src/utils/pricing/steps/extras.js` | T | Rules 3-4: a property-scoped line's person ceiling is the whole party (`stayOf`) |
 | `server/src/models/` | `server/src/models/reservationsModel.js` | T | Rule 7: `settleCaution` and `commitArrivalSas` freeze `cautionDefaultOf` (the composed sum) before the lead's default |
-| plugin domain-privatization | `pricing.js` (`displayFor`) | T | Rule 10: the display carries `nameArticle` (« au » for the estate, « à » for a multi stay) |
+| plugin domain-privatization | `server/src/plugins/domain-privatization/pricing.js` (`displayFor`) | T | Rule 10: the display carries `nameArticle` (« au » for the estate, « à » for a multi stay) |
 | plugin guest-app | `server/src/plugins/guest-app/stayNaming.js` | C | `composedNameOf`, `stayLodgingName`: the stay's name where the lodging's would be printed |
 | plugin guest-app | `server/src/plugins/guest-app/controllers/sessionController.js`, `server/src/plugins/guest-app/controllers/ordersController.js`, `server/src/plugins/guest-app/controllers/ordersAdminController.js`, `server/src/plugins/guest-app/orderLabels.js` | T | Rule 2: header, `/me`, `/lodging`, staff notification and list, delivery promise (« Livrée au domaine ») |
 | plugin guest-app | `server/src/plugins/guest-app/sellable.js`, `server/src/plugins/guest-app/controllers/shopController.js`, `server/src/plugins/guest-app/models/stayLinesModel.js` | T | Rules 3, 4, 5: the shop and the quote read the stay-wide price; mornings from every breakfast line; free units read `<leadId>:<optionId>` / `stay:<optionId>`, only the lead's and the stay-wide lines are spent |
-| plugin guest-app, domain-privatization | `manifest.json` | T | Versions 1.22.1 (SDK ^2.67.0) and 1.6.1 (French operator changelog); `server/src/plugins/sdk/version.js` 2.67.0, `server/src/plugins/sdk/coreModules.json` lists `composedStayName` and `stayWidePrices` |
+| plugin guest-app, domain-privatization | `server/src/plugins/guest-app/manifest.json`, `server/src/plugins/domain-privatization/manifest.json` | T | Versions 1.22.1 (SDK ^2.67.0) and 1.6.1 (French operator changelog); `server/src/plugins/sdk/version.js` 2.67.0, `server/src/plugins/sdk/coreModules.json` lists `composedStayName` and `stayWidePrices` |
 
 ## 5. Data model
 

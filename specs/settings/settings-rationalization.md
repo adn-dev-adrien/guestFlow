@@ -471,7 +471,7 @@ one place.
 |---|---|---|
 | Consumed | `PageActionBar`, `StatusCard`, `StatusBadge`, `SummaryItem`, `MaskedTextField`, `HelpedTextField`, `ConfirmDialog`, `DataPageScaffold` | |
 | Created (generic) | `DerivedValueField` | For any setting that defaults to another (« = email de contact » + « Utiliser une autre adresse ») |
-| Specific | the seven `settings/*Page.jsx` | Thin compositions of existing cards |
+| Specific | the seven `client/src/pages/settings/*Page.jsx` | Thin compositions of existing cards |
 | Consumed (rules 24–28) | `PageActionBar`, `EmptyState`, `AdvancedDetails`, `DerivedValueField`, `MaskedTextField` | The summary rows are MUI `ListItemButton`s in a `Card`: one page uses them, so no new generic component |
 
 ### 4.3 API contract

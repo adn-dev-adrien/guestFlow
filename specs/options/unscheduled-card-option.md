@@ -230,7 +230,7 @@ flag is not removed from any caller's payload.
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
 | `client/src/components/` | `client/src/components/PricingSummary.jsx` | T | « à planifier » chip on an option line (rule 6) and the « planifié N · vendu M » mention (rule 9) |
-| `client/src/components/sas/` | `SasOptionSchedulingPage.jsx` | C | _(rule 8, deferred)_ The SAS planning step: what was paid, the moments grid, the « N / M planifiés » counter, « Plus tard » |
+| `client/src/components/sas/` | ~~`SasOptionSchedulingPage.jsx`~~ | C | _(rule 8, deferred)_ The SAS planning step: what was paid, the moments grid, the « N / M planifiés » counter, « Plus tard » |
 | `client/src/components/sas/` | `client/src/plugins/sas/ReservationSasDialog.jsx` | T | _(rule 8, deferred)_ Inserts the step when the payload offers one |
 | `client/src/pages/`, `client/src/hooks/`, `services/`, `client/src/utils/`, `client/src/constants/`, `styles/` | — | — | (none — the fiche needs no change: the line returns in the quote) |
 

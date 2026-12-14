@@ -124,7 +124,7 @@ about accents.
 | `client/src/components/` | `client/src/components/ClientPickerField.jsx` | C | Generic grouped, searchable client `Autocomplete` (props: `options`, `value`, `onChange`, `disabled`, `label`). Generic because ReservationPage and the devis client field are the next candidates (out of scope here). |
 | `client/src/utils/` | `client/src/utils/searchMatch.js` | C | `matchesSearch(searchText, query)` — normalise the query, every word must be included. No business rule: the server decides what is searchable. |
 | `client/src/api.js` | `client/src/api.js` | T | `getClientPicker(date)`. |
-| `plugins/sdk/` | `index.js` | T | Exports `ClientPickerField` to plugins — an added client SDK entry point, so **SDK 2.27.0** (MINOR, `server/src/plugins/sdk/version.js`). |
+| `client/src/plugins/sdk/` | `client/src/plugins/sdk/index.js` | T | Exports `ClientPickerField` to plugins — an added client SDK entry point, so **SDK 2.27.0** (MINOR, `server/src/plugins/sdk/version.js`). |
 
 **Component reuse declaration:**
 

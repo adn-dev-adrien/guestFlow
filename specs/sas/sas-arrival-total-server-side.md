@@ -281,7 +281,7 @@ code the commit runs, so that what the operator is told to collect is what the b
 | `server/src/plugins/sas/` | `server/src/plugins/sas/arrivalRecap.js` | C | Shapes a plan into the recap payload of §4.3 (pure). |
 | `server/src/plugins/sas/` | `server/src/plugins/sas/index.js` | T | Route `POST /api/reservations/:id/sas/arrival/preview` + reception allowlist entry. |
 | `server/src/plugins/sas/` | `server/src/plugins/sas/manifest.json` | T | Version bump + changelog line (French). |
-| `plugins/*/` | `server/src/plugins/*/manifest.json` ×14 | T | `sdk` range `^2.0.0`, version bump, changelog line (rule 14bis). |
+| `server/src/plugins/*/` | `server/src/plugins/*/manifest.json` ×14 | T | `sdk` range `^2.0.0`, version bump, changelog line (rule 14bis). |
 | `server/src/plugins/hourly-resources/` | — | — | Server side unchanged: its `sasCommit` hook already bills the evening supplement; a preview calls it like the commit. |
 | `server/src/plugins/sdk/` | `server/src/plugins/sdk/version.js` | T | `SDK_VERSION = '2.0.0'` (rule 14). |
 | `server/src/plugins/sdk/` | `server/src/plugins/sdk/index.js`, `server/src/plugins/sdk/coreModules.json` | T | Expose the `arrivalSasPlan` core module and `reservationsModel.planArrivalSas` / `resolveSasArrivalItems`. |

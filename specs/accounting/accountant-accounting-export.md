@@ -362,8 +362,8 @@ standard).
 > (read-only DB layer) · `server/src/plugins/accounting-export/accountingExport.js` (pure engine) · `server/src/plugins/accounting-export/accountPlan.js` (buckets → accounts) ·
 > `server/src/utils/accounting/latin1.js` (rule 31) · `server/src/plugins/accounting-export/platformAccountsController.js` / `server/src/plugins/accounting-export/platformAccountsModel.js`
 > (`/api/accounting/platform-accounts`) · `server/src/plugins/accounting-export/settings.js` (account and VAT settings in `plugin_settings`) ·
-> `server/src/index.js`. Client `client/src/plugins/accounting-export/`: `client/src/plugins/accounting-export/AccountingPage.jsx`,
-> `client/src/plugins/accounting-export/PlatformAccountsPage.jsx`, `client/src/plugins/accounting-export/PlatformAccountsLink.jsx`, `server/src/index.js`.
+> `server/src/plugins/accounting-export/index.js`. Client `client/src/plugins/accounting-export/`: `client/src/plugins/accounting-export/AccountingPage.jsx`,
+> `client/src/plugins/accounting-export/PlatformAccountsPage.jsx`, `client/src/plugins/accounting-export/PlatformAccountsLink.jsx`, `client/src/plugins/accounting-export/index.js`.
 
 > **Fat backend, thin frontend.** All journal-line generation, pro-rata splitting, rounding, VAT
 > extraction, account mapping and CSV serialization live on the server. The Comptabilité page only picks a
@@ -386,12 +386,12 @@ standard).
 | `server/src/controllers/usersController.js` | — | C | Admin-only create/reset/list accountant; validation. |
 | `server/src/routes/accounting.js` | — | C | `GET /api/accounting/sales.csv`, `GET /api/accounting/platforms` (preview/JSON). Thin. |
 | `server/src/routes/users.js` | — | C | Admin-only user management. Thin. |
-| `middleware/requireRole.js` | — | C | `requireRole('admin')`; plus an accountant allow-list guard. |
+| ~~`server/src/middleware/requireRole.js`~~ | — | C | `requireRole('admin')`; plus an accountant allow-list guard. |
 | `server/src/middleware/requireAuth.js` | `server/src/middleware/requireAuth.js` | T | Keep auth gate; expose `req.user.role` for the role guards mounted per-router in `server/src/index.js`. |
 | `server/src/index.js` | `server/src/index.js` | T | Mount accounting/self routes for any authenticated user; wrap all other business routers in `requireRole('admin')` (fail-closed for `accountant`). |
 | `server/src/plugins/accounting-export/accountPlan.js` | — | C | Account numbers (`70600000`…, `44571100/200`), bucket→account map, client-account format params. Single source of truth. |
 | _(none)_ | — | — | A `create-accountant` CLI was not built: the Settings section was chosen (§9). |
-| `server/src/tests/` | `server/src/plugins/accounting-export/tests/accounting-export.unit.test.js`, `server/src/tests/csv.unit.test.js`, `server/src/tests/pricing-vat-single-rate.unit.test.js`, `accounting-model.unit.test.js`, `require-role.unit.test.js`, `server/src/tests/users-model.unit.test.js` (extend) | C/T | Cover §7. |
+| `server/src/tests/` | `server/src/plugins/accounting-export/tests/accounting-export.unit.test.js`, `server/src/tests/csv.unit.test.js`, `server/src/tests/pricing-vat-single-rate.unit.test.js`, ~~`accounting-model.unit.test.js`~~, ~~`require-role.unit.test.js`~~, `server/src/tests/users-model.unit.test.js` (extend) | C/T | Cover §7. |
 
 ### 4.2 Client side (`client/src/`)
 

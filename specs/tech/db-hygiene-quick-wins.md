@@ -103,7 +103,7 @@ After this spec:
 |---|---|---|---|
 | `server/src/database.js` | `server/src/database.js` | T | Append a new "Indexes & constraints" section after the existing migrations block. Add a small `removeResourcesPropertyIdColumn()` helper that runs once. |
 | `server/src/routes/resources.js` | `server/src/routes/resources.js` | T | Single change at line ~168: replace `r.propertyId === null` with `!r.propertyIds || (Array.isArray(r.propertyIds) && r.propertyIds.length === 0)`. |
-| `utils/dbHealth.js` | _(optional, see below)_ | C | If we keep duplicate detection, it can live in a small util `checkDuplicatesBeforeUnique(db, table, columns)` for readability. Otherwise inlined in `server/src/database.js`. |
+| ~~`server/src/utils/dbHealth.js`~~ | _(optional, see below)_ | C | If we keep duplicate detection, it can live in a small util `checkDuplicatesBeforeUnique(db, table, columns)` for readability. Otherwise inlined in `server/src/database.js`. |
 
 #### No new MVC layers
 

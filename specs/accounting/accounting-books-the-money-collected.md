@@ -411,7 +411,7 @@ options and resources appear once, at their real amount, only when they were rea
 | `server/src/plugins/accounting-export/` | `server/src/plugins/accounting-export/accountingModel.js` | T | Rule 13: `computeTaxTtcForKind` books the solde's frozen tax and the later rise on the complement. Rule 14: `buildInstallmentEntry` books the stored `paidSplit`. |
 | `server/src/utils/` | `server/src/utils/installmentPaidSplit.js` (C), `server/src/utils/installmentPayment.js` | C/T | Rule 14: the split computed and stored when an installment is collected. |
 | `server/src/tests/` | `server/src/plugins/accounting-export/tests/accounting-collected-money-frozen.unit.test.js` | C | Rules 13-14. |
-| `server/src/tests/` | `accounting-encaissement-effective-percent.unit.test.js` | T | The existing effective-percent expectations that encode the old ratio, realigned on rule 1. |
+| `server/src/tests/` | ~~`accounting-encaissement-effective-percent.unit.test.js`~~ | T | The existing effective-percent expectations that encode the old ratio, realigned on rule 1. |
 
 ### 4.2 Client side (`client/src/`)
 

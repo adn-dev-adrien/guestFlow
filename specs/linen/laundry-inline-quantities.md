@@ -57,7 +57,7 @@ no difference; a target above 0 compensates, so the card shows exactly the figur
 | `server/src/plugins/linen/manualAdditionsModel.js` | T | Merges a partial set of types in one transaction. |
 | `server/src/plugins/linen/laundryTripLedger.js` | T | Raw (unfloored) window sum, shared by the card and the derivation. |
 | `server/src/plugins/linen/planningController.js` | T | `dropOffComputed` and `editableTypes` on each card; a non-zero manual line keeps the card (rule 9). |
-| `server/src/plugins/linen/routes.js`, `index.js`, role allowlist | T | Wire the endpoint; same roles as the former PUT (admin and reception). |
+| `server/src/plugins/linen/routes.js`, `server/src/plugins/linen/index.js`, role allowlist | T | Wire the endpoint; same roles as the former PUT (admin and reception). |
 | `server/src/plugins/linen/manualAdditionsController.js` | T | PUT removed, replaced by the endpoint below. |
 | `server/src/plugins/linen/manifest.json`, `server/src/plugins/sdk/version.js` | T | Plugin 1.3.0 (`sdk ^2.54.0`) + French changelog; SDK 2.54.0 (plugins-phase-1-sdk rule 63). |
 

@@ -216,13 +216,13 @@ items are delivered only during their session — plus one more hour when the ne
 
 | Layer | File | Status | Responsibility |
 |---|---|---|---|
-| plugin | `plugins/guest-app/sessionLinks.js` | C | Token for an outside booking: create, read, regenerate, resolve (twin of `stayLinksController`) |
+| plugin | ~~`server/src/plugins/guest-app/sessionLinks.js`~~ | C | Token for an outside booking: create, read, regenerate, resolve (twin of `stayLinksController`) |
 | plugin | `server/src/plugins/guest-app/visitResolver.js` | C | Resolve a guest session to either a stay or a booking; phases and window (rule 6-7) |
 | plugin | `server/src/plugins/guest-app/middleware/guestSession.js` | M | Carry `kind: 'stay' \| 'session'`; module gate per space |
 | plugin | `server/src/plugins/guest-app/modules.js` | M | `session` module; allowed modules per kind (rule 9) |
 | plugin | `server/src/plugins/guest-app/controllers/sessionController.js` | C | `GET /me/session` (Ma séance card), `POST /session/extend/quote`, `POST /session/extend` |
 | plugin | `server/src/plugins/guest-app/controllers/shopController.js` | M | Delivery bounds from the booking; commit target = booking |
-| plugin | `plugins/guest-app/bathSpaces.js` | C | Studio CRUD of the bath spaces (rule 20), incl. the gift-voucher and bath page URLs of rule 11 |
+| plugin | ~~`server/src/plugins/guest-app/bathSpaces.js`~~ | C | Studio CRUD of the bath spaces (rule 20), incl. the gift-voucher and bath page URLs of rule 11 |
 | plugin | `server/src/plugins/guest-app/index.js` | M | Routes `/b/:token`, e-mail variable `sessionAppUrl` + flag `hasSessionApp`, fiche « Passage » card |
 | plugin | `server/src/plugins/guest-app/migrations.js` | M | Tables and columns of §5 |
 | plugin | `plugins/hourly-resources/…` (SDK `core.resourceBookingOffer`) | M | `extendQuote` / `extend` for an outside booking; `orderCommit` writing options lines into the « En fin de séance » bucket |

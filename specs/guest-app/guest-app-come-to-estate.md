@@ -111,7 +111,7 @@ leaves two hours after the arrival SAS. The site's contact page names the estate
 
 Guest app: `server/src/plugins/guest-app/apps/guest/src/components/ComeToEstateCard.jsx` (C, specific: wording over `DirectionsLink`; `reveal` for rules 18-19), `server/src/plugins/guest-app/apps/guest/src/pages/HomePage.jsx`, `server/src/plugins/guest-app/apps/guest/src/pages/EntryPage.jsx` (reads `ouvrir`), `server/src/plugins/guest-app/apps/guest/src/styles.css` (T).
 Studio: `server/src/plugins/guest-app/apps/guest/src/pages/PlacesPage.jsx` (T), section « Venir au domaine » (`Section` reused: Nom, Position, Identifiant Google facultatif, one save, the server's refusal
-under its field — the settings PUT answers `{ error, field }`), `services/api.js` (T, keeps `field`).
+under its field — the settings PUT answers `{ error, field }`), `client/src/api.js` (T, keeps `field`).
 
 ### 4.3 API contract
 

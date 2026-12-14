@@ -365,14 +365,14 @@ confirmation — records the caution status and the complement(s) on the reserva
 | `server/src/utils/` | `server/src/utils/bedLinenAdequacy.js` | REUSE | Same `bedLinenAlert` already used by the planning card. |
 | `server/src/utils/` | `server/src/utils/pricing.js` | REUSE | Re-price on arrival commit so `complementAmount` reflects the added inComplement items. |
 | `server/src/controllers/` | `server/src/controllers/settingsController.js` + `server/src/models/settingsModel.js` | T | Add `portalCode` to the settings columns; wire the linen-items CRUD (dedicated route) for the Blanchisserie page. |
-| `server/src/routes/` | `server/src/routes/reservations.js`, `server/src/routes/settings.js` (or `linenItems.js`) | T | `GET /reservations/:id/sas?mode=arrival|departure`, `POST /reservations/:id/sas/arrival`, `POST /reservations/:id/sas/departure`; `GET/PUT /settings/linen-items`. |
+| `server/src/routes/` | `server/src/routes/reservations.js`, `server/src/routes/settings.js` (or ~~`linenItems.js`~~) | T | `GET /reservations/:id/sas?mode=arrival|departure`, `POST /reservations/:id/sas/arrival`, `POST /reservations/:id/sas/departure`; `GET/PUT /settings/linen-items`. |
 
 ### 4.2 Client side (`client/src/`)
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
 | `client/src/components/` | `client/src/plugins/sas/ReservationSasDialog.jsx` | C | The stepper shell (Dialog, Quitter, « Ouvrir la fiche », progress); drives the page sequence from the server payload. Mode `arrival` / `departure`. |
-| `client/src/components/` | `components/sas/*Page.js` | C | One small component per page: `SasIntroPage`, `SasCautionPage`, `SasOptionsPage`, `SasLinenPage`, `SasLinenItemsPage`, `SasCleaningPage`, `SasRecapPage` (+ departure `SasDepartureCleaningPage`, `SasCautionReturnPage`, `SasDepartureRecapPage`). Kept feature-local under `client/src/components/sas/`. |
+| `client/src/components/` | ~~`components/sas/*Page.js`~~ | C | One small component per page: `SasIntroPage`, `SasCautionPage`, `SasOptionsPage`, `SasLinenPage`, `SasLinenItemsPage`, `SasCleaningPage`, `SasRecapPage` (+ departure `SasDepartureCleaningPage`, `SasCautionReturnPage`, `SasDepartureRecapPage`). Kept feature-local under `client/src/components/sas/`. |
 | `client/src/pages/` | `client/src/pages/PlanningPage.jsx` | T | Card/row click opens the SAS dialog (arrival vs departure) instead of navigating; refresh the planning row after commit. |
 | `client/src/components/` | `client/src/components/ReservationCard.jsx`, `client/src/components/DepartureMiniRow.jsx` | T | `onOpen` now opens the SAS (handler swap in the parent). |
 | `client/src/pages/` | `client/src/plugins/linen/LinenStockPage.jsx` | T | Renamed « Blanchisserie »; add the two priced-items editors (bed elements + towels), add/remove/reorder. |

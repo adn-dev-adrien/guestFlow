@@ -775,7 +775,7 @@ Operators are created with `npm run create-operator -- --email … --name …` (
 | routes | `server/src/routes/payments.js` (C2b) | GuestFlow's `/api/payments/qonto/*` and `/api/payments/settings`, built by the shared `createQontoSettingsController` over the console's settings; the webhook is public, the rest behind `requireOperator` (rule 32). |
 | tasks | `control-plane/server/src/tasks/scheduler.js` | Daily at 04:00 Paris time, catching up a missed day: states, licence re-issue, the 90-day erasure, then (C2b) invoices, emails and the operator's email. Every 15 minutes (C2b): payment detection. Every minute (C3): the directory read. |
 | routes | `server/src/routes/auth.js`, `control-plane/server/src/routes/console.js`, `control-plane/server/src/routes/exports.js` | Thin. `/api/auth/*` (rate-limited), `/api/*` behind `requireOperator`, `/exports/:token` public (the token is the credential). |
-| — | `control-plane/server/src/app.js`, `control-plane/server/src/context.js`, `server/src/index.js` | The Express app, the wiring with every external injected (tests use an in-memory database), the entry point. |
+| — | `control-plane/server/src/app.js`, `control-plane/server/src/context.js`, `control-plane/server/src/index.js` | The Express app, the wiring with every external injected (tests use an in-memory database), the entry point. |
 | scripts | `control-plane/server/scripts/create-operator.js` | Creates an operator; there is no sign-up page (rule 31). |
 
 **GuestFlow instance (`server/src/`) — touched:**

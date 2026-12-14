@@ -289,14 +289,14 @@ phone preview from the information GuestFlow returns. The Studio holds no subjec
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| App | `client/src/App.jsx` | T | Generic routes `/:slug/:id/:screen/*`, redirects of rule 16 |
+| App | `server/src/plugins/guest-app/apps/studio/src/App.jsx` | T | Generic routes `/:slug/:id/:screen/*`, redirects of rule 16 |
 | components | `server/src/plugins/guest-app/apps/studio/src/components/StudioShell.jsx` | T | Sidebar from `GET /studio/subjects` (rule 15) |
 | components | `server/src/plugins/guest-app/apps/studio/src/components/SubjectScreen.jsx` | C | Loads a screen, keeps the draft, bar/immediate/none save, dirty guard, errors by path, actions, preview wiring |
 | components | `server/src/plugins/guest-app/apps/studio/src/components/FieldRenderer.jsx` | C | `type` → renderer; unknown type → read-only notice |
-| components | `fields/*.jsx` | C | One renderer per type of rule 7 (simple ones new; composite ones move today's `PagesList`, `PageEditor`, `BlockEditor`, item cards, `PlaceDialog`, media grid, `DemoLinkSection`, Domotique blocks into renderers fed by descriptors) |
+| components | `server/src/plugins/guest-app/apps/studio/src/components/fields/*.jsx` | C | One renderer per type of rule 7 (simple ones new; composite ones move today's `PagesList`, `PageEditor`, `BlockEditor`, item cards, `PlaceDialog`, media grid, `DemoLinkSection`, Domotique blocks into renderers fed by descriptors) |
 | components | `server/src/plugins/guest-app/apps/studio/src/components/PhonePreview.jsx` | T | Posts the model + build id (rule 23) |
 | preview | `server/src/plugins/guest-app/apps/studio/src/preview/PreviewApp.jsx` | T | One `home` / `page` / `shop` / `smartHome` drawing from the models; card slot by `card.kind`; no sample data |
-| services | `client/src/api.js` | T | Only the generic routes |
+| services | `server/src/plugins/guest-app/apps/studio/src/services/api.js` | T | Only the generic routes |
 | hooks | `server/src/plugins/guest-app/apps/studio/src/hooks/useScreenDraft.js` | C | Draft, dirty, debounced preview post |
 | components | `server/src/plugins/guest-app/apps/studio/src/components/PlaceList.jsx`, `server/src/plugins/guest-app/apps/studio/src/components/StudioIcon.jsx` | C | « Lieux » (rule 15) and the closed icon set (rule 14), by the names the server sends |
 | components | `server/src/plugins/guest-app/apps/studio/src/components/PagesList.jsx`, `server/src/plugins/guest-app/apps/studio/src/components/PageEditor.jsx`, `server/src/plugins/guest-app/apps/studio/src/components/PlaceDialog.jsx`, `server/src/plugins/guest-app/apps/studio/src/components/MediaPicker.jsx`, `server/src/plugins/guest-app/apps/studio/src/components/MediaDialog.jsx`, `server/src/plugins/guest-app/apps/studio/src/components/BilingualField.jsx`, `blockEditors/*` | T | The former presentational components, fed by descriptor data: every word is the field's `props.texts` / `props.dialog`, the photos come from the screen (`MediaContext`) |

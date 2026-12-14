@@ -225,9 +225,9 @@ a key could not be made or when Sowel stopped asking.
 > alerts) · core `utils/stayWindow.js` (validity window, rule 4 — moved out of the plugin by `specs/guest-app/guest-app.md`) · `invitationView.js` (what the fiche shows of a key) ·
 > `server/src/plugins/gate-access/keysModel.js` (storage, §5) · `server/src/plugins/gate-access/requireConnector.js` (the connector's key + request signature, rules 19–22) · `server/src/plugins/gate-access/signResponse.js`
 > (signed answers to the house) · `server/src/plugins/gate-access/controller.js` (admin side) · `server/src/plugins/gate-access/publicRoutes.js` (`/public/v1/gate`) ·
-> `server/src/plugins/gate-access/emailContext.js` (the key in the guest emails, rule 23) · `server/src/plugins/gate-access/attention.js` (home subject) · `server/src/index.js`
+> `server/src/plugins/gate-access/emailContext.js` (the key in the guest emails, rule 23) · `server/src/plugins/gate-access/attention.js` (home subject) · `server/src/plugins/gate-access/index.js`
 > (registration). Client `client/src/plugins/gate-access/`: ~~`client/src/plugins/gate-access/GateAccessCard.jsx`~~, `client/src/plugins/gate-access/GateKeysAlert.jsx`,
-> `client/src/plugins/gate-access/SasGateAccessStep.jsx`, `client/src/plugins/gate-access/SettingsGateAccessSection.jsx`, `server/src/index.js`.
+> `client/src/plugins/gate-access/SasGateAccessStep.jsx`, `client/src/plugins/gate-access/SettingsGateAccessSection.jsx`, `client/src/plugins/gate-access/index.js`.
 
 ### 4.1 Server side (`server/src/`)
 
@@ -242,7 +242,7 @@ a key could not be made or when Sowel stopped asking.
 | `server/src/middleware/` | `server/src/plugins/gate-access/requireConnector.js` | C (from #563) | Key + signature + freshness, failing closed |
 | `server/src/middleware/` | `server/src/plugins/gate-access/signResponse.js` | C | Signs every 2xx answer of the gate router over the exact bytes sent |
 | `server/src/controllers/` | `server/src/plugins/gate-access/controller.js` | C | `keys`, `results`, `ping`, the dashboard and settings reads, the secrets for the plugin |
-| `routes/public/` | `server/src/plugins/guest-app/gate.js` | C | The `/public/v1/gate` tree, **beside** the public tree |
+| `server/src/plugins/guest-app/` | `server/src/plugins/guest-app/gate.js` | C | The `/public/v1/gate` tree, **beside** the public tree |
 | `server/src/routes/` | `server/src/routes/dashboard.js`, `server/src/routes/settings.js` | T | `GET /api/dashboard/gate-keys`, `GET /api/settings/gate-connector` |
 | `server/src/controllers/` | `server/src/controllers/reservationsController.js` | T | `GET /reservations/:id/gate-access` (card + SAS step) |
 | `server/src/controllers/` | `server/src/plugins/sas/controller.js` | T | `gateAccess.available` in the SAS payload |
@@ -252,7 +252,7 @@ a key could not be made or when Sowel stopped asking.
 | `server/src/middleware/` | `server/src/middleware/enforceRoleAccess.js` | T | Reception reads `/reservations/:id/gate-access` |
 | `server/src/scheduledTasks.js` | — | T | The hourly stale-read pass |
 | `server/src/schema.sql` | — | T | `gate_key_results`, `gate_connector_state` |
-| `server/src/index.js` | — | T | Both secrets, and mounting the tree |
+| `server/src/plugins/gate-access/index.js` | — | T | Both secrets, and mounting the tree |
 
 **No reservation write path is touched**: the list is computed on read from the reservations as they
 stand, so a hand-made fix, an iCal import or a restore is seen like everything else.

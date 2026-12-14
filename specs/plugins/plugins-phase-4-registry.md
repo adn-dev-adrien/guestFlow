@@ -578,7 +578,7 @@ below are the recommended ones; each is reversible in a later spec.
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
 | `server/src/plugins/sdk/` | `server/src/plugins/sdk/version.js` | C | SDK semver |
-| `plugins/<id>/` | `manifest.json` (×12) | C | Rule 2 |
+| `plugins/<id>/` | `server/src/plugins/*/manifest.json` (×12) | C | Rule 2 |
 | `server/src/plugins/` | `server/src/plugins/index.js` | T | Development list only; production goes through `packageStore` |
 | `server/src/plugins/` | `server/src/plugins/loader.js` | T | Load from a package directory, resolve `guestflow/sdk`, live register on install, compatibility at boot |
 | `server/src/plugins/` | `server/src/plugins/packageStore.js` | C | Unpack, verify, `current` pointer, keep two versions, rollback window, `dataDir` |

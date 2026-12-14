@@ -224,7 +224,7 @@ through.
 > `server/src/plugins/neat/`: `server/src/plugins/neat/client.js` (partner API client) · `server/src/plugins/neat/controller.js` · `server/src/plugins/neat/routes.js` (thin) ·
 > `server/src/plugins/neat/fieldMapping.js` (rule 4) · `server/src/plugins/neat/pricing.js` (guest pricing, rule 13, a quote post-processor) ·
 > `server/src/plugins/neat/subscriptionRunner.js` (worker, §3.2) · `server/src/plugins/neat/subscriptionsModel.js` (jobs + premium cache, §5) ·
-> `server/src/plugins/neat/settingsStore.js` (settings in `plugin_settings`) · `server/src/plugins/neat/migrations.js` · `server/src/index.js`. Client
+> `server/src/plugins/neat/settingsStore.js` (settings in `plugin_settings`) · `server/src/plugins/neat/migrations.js` · `server/src/plugins/neat/index.js`. Client
 > `client/src/plugins/neat/`: `client/src/plugins/neat/NeatInsuranceStatus.jsx`, `client/src/plugins/neat/SettingsNeatSection.jsx`, `client/src/plugins/neat/index.js`.
 
 > **Fat backend, thin frontend — holds.** Discovery, mapping validation, payload construction,

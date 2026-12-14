@@ -328,7 +328,7 @@ No changes to existing server code; the seed script is purely additive.
 | Root | `e2e/specs/<area>/*.spec.js` | C | The 24 spec files, grouped under 11 subdirectories matching §3.4. |
 | Root | `e2e/fixtures/apiSeed.js` | C | `createProperty()`, `createClient()`, `createReservation()`, `createDevis()`, `createIcalSource()`, `createClosure()`. Each calls the real `/api/*` endpoints with the shared `request` fixture. |
 | Root | `e2e/fixtures/dbSeed.js` | C | `seedPendingDateDrift()`, `seedPendingCancellation()`, `seedShortageScenario()`. Opens the same `DB_PATH` SQLite file with `better-sqlite3` and INSERTs rows directly — used when going through the real engine (sync, simulation) would be slow / non-deterministic. |
-| Root | `e2e/.auth/` | C (gitignored) | Cached `admin.json` storageState. |
+| Root | `e2e/.auth/` | C (gitignored) | Cached `e2e/.auth/admin.json` storageState. |
 | Root | `.gitignore` | T | Add `e2e/.auth/`, `playwright-report/`, `test-results/`, `e2e/.last-run.json`. |
 | `.github/workflows/` | `.github/workflows/e2e.yml` | C | The CI workflow per §3.2. |
 | `CHANGELOG.md` | | T | Added entry. |

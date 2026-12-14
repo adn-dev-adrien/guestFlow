@@ -516,7 +516,7 @@ a placed block can be removed or moved. The dialog also clears its blocks when i
 |---|---|---|
 | **Consumed (existing generic)** | `AnswerButtons` (SAS footer), MUI `Chip`/`Card`, `EmptyState`, `ErrorAlert`, `LoadingState` | Pre-existing. |
 | **Created (new generic)** | `SlotPickerGrid` | Generic « pick a time slot in a day » grid driven entirely by a server-supplied slot list (`{ start, end, state, warm, supplement }`). Second consumer already identified: `ResourceBookingDialog` (standalone bookings) hand-rolls the same grid today and should migrate — out of scope here, noted in §8. |
-| **Specific (kept feature-local)** | `SasResourceSchedulingPage` | One SAS step, like every other `components/sas/*Page`. It is a composition of `SlotPickerGrid` + the SAS shell; nothing else in the app schedules *purchased* hours. |
+| **Specific (kept feature-local)** | `SasResourceSchedulingPage` | One SAS step, like every other ~~`components/sas/*Page`~~. It is a composition of `SlotPickerGrid` + the SAS shell; nothing else in the app schedules *purchased* hours. |
 
 ### 4.3 API contract
 

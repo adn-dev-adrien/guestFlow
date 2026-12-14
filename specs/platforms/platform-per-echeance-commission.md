@@ -92,7 +92,7 @@ séjour − the sum of the per-échéance commissions.
 | `server/src/controllers/reservationsController.js` | | T | Validate + forward `acompteCommissionAmount` (money). |
 | `server/src/models/reservationsModel.js` | | T | Persist `acompteCommissionAmount`. |
 | `server/src/utils/pricing.js` · `server/src/controllers/reservationsController.js` · `server/src/models/reservationsModel.js` | | T | 2026-10-27 (rule 7) — clamp each commission to its échéance after the split; forward the acompte commission on create/update; store the engine's clamped value (`storedCommission`). |
-| `server/src/tests/` | `platform-per-echeance-commission.unit.test.js` | C | Engine net perçu + accounting per-entry commission, CA = total, net cash, balanced. |
+| `server/src/tests/` | ~~`platform-per-echeance-commission.unit.test.js`~~ | C | Engine net perçu + accounting per-entry commission, CA = total, net cash, balanced. |
 
 ### 4.2 Client (`client/src/`)
 | Layer | File | T/C | Responsibility |

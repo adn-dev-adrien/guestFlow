@@ -279,18 +279,18 @@ remind the guest of it; one place to share and find the Mon séjour app; the bat
 | plugin `sas` | `server/src/plugins/sas/controller.js` | T | Drop `sasSales.breakfast/catering` from `getSas` and their commit branches; accept settlement `'pending'` |
 | plugin `sas` | `server/src/plugins/sas/arrivalRecap.js` | T | « En attente » settlement in the recap plan (complement unpaid, not deferred) |
 | `server/src/utils/` | `server/src/utils/pendingStayItems.js` | C | Derives pending caution and pending arrival complement (rules 4, 7) + complement detail lines; unit-tested |
-| plugin `guest-app` | `controllers/meController.js` (or where `/me` lives) | T | Adds `notices` (rule 13) |
+| plugin `guest-app` | ~~`server/src/controllers/meController.js`~~ (or where `/me` lives) | T | Adds `notices` (rule 13) |
 | plugin `guest-app` | `server/src/plugins/guest-app/controllers/noteController.js` | C | `GET /public/v1/guest/note`: « À régler » / « Déjà réglé » sections, totals (rule 14) |
 | plugin `guest-app` | `server/src/plugins/guest-app/controllers/arrivalOrdersController.js` | T | Hide 0 € orders and offered lines; one-line item summary (rules 9-10) |
 | plugin `guest-app` | `server/src/plugins/guest-app/controllers/ordersAdminController.js` + `server/src/plugins/guest-app/models/ordersModel.js` | T | `POST /api/guest-app/orders/:id/cancel` for any status; card → no refund; note → amount leaves its complement; `cancelReason 'operator'` |
 | plugin `guest-app` | `server/src/plugins/guest-app/controllers/stayLinksController.js` | T | Purpose line in the payload; validity label no longer used by the SAS |
 | plugin `guest-app` | `server/src/plugins/guest-app/emailContext.js` + `server/src/utils/migrateJ7StayAppLine.js` | T/C | New J-7 paragraph; one-shot migration of the seeded wording |
-| plugin `hourly-resources` | `server/src/plugins/hourly-resources/sasStep.js` / `server/src/index.js` | T | `data` serves the page (sessions with their day, hours left, `persons`); the scheduler provider now exposes `eveningNeed` / `eveningLines` (a moved session was priced at nothing without them); the commit hook is untouched and no longer fed by the arrival SAS |
-| plugin `gate-access` | `server/src/index.js` | T | No more `reservation.cards` contribution |
+| plugin `hourly-resources` | `server/src/plugins/hourly-resources/sasStep.js` / `server/src/plugins/hourly-resources/index.js` | T | `data` serves the page (sessions with their day, hours left, `persons`); the scheduler provider now exposes `eveningNeed` / `eveningLines` (a moved session was priced at nothing without them); the commit hook is untouched and no longer fed by the arrival SAS |
+| plugin `gate-access` | `server/src/plugins/gate-access/index.js` | T | No more `reservation.cards` contribution |
 | plugin `guest-app` | `server/src/plugins/guest-app/controllers/ordersController.js` + `server/src/plugins/guest-app/sellable.js` | T | Breakfast composition validated (rule 26) and written on sale (rule 27) |
 | `server/src/utils/` | `server/src/utils/breakfastComposition.js` | C | Limits per person, bread from persons, write like `commitArrivalSas` — shared by the SAS commit and the app; unit-tested |
 | plugin `guest-app` | `server/src/plugins/guest-app/orderLabels.js` | T | Push names mornings, hour, persons (rule 29) |
-| plugin `guest-app` | `server/src/plugins/guest-app/controllers/noteController.js` + `server/src/index.js` `paymentBasket` | T | « Régler ma note » link and its paid effect (rules 30-34) |
+| plugin `guest-app` | `server/src/plugins/guest-app/controllers/noteController.js` + `server/src/plugins/guest-app/index.js` `paymentBasket` | T | « Régler ma note » link and its paid effect (rules 30-34) |
 | `server/src/models/` | `server/src/models/reservationsModel.js` | T | Arrival-complement card settlement + settled mid-stay note from a paid link |
 | `server/src/database.js` | `server/src/database.js` | T | `reservations.breakfastComposedAt TEXT` |
 | `server/src/utils/` | `server/src/utils/dashboardAttention.js` (+ `ctx.attention` of plugin `sas`) | T | « En attente » subject and its actions (rule 38) |

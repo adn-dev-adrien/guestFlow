@@ -129,7 +129,7 @@ Guest app (`server/src/plugins/guest-app/apps/guest/src/`):
 | `server/src/plugins/guest-app/apps/guest/src/components/ArrivalTimeCard.jsx` | T | The « Vous êtes arrivé ? » state (new props `signal`, `onSignal`): « Signaler mon arrivée » first, « Changer l'heure » second (« Reprendre le paiement » kept while a payment is awaited); once sent, the line and no button |
 | `server/src/plugins/guest-app/apps/guest/src/components/SessionCard.jsx` | T | The same button and sent line in « Ma séance » (new prop `onSignal`) |
 | `server/src/plugins/guest-app/apps/guest/src/pages/HomePage.jsx` | T | Opens the sheet; reloads `/me` (and « Ma séance ») after a send or a refusal |
-| `services/api.js`, `server/src/plugins/guest-app/apps/guest/src/i18n/fr.json`, `server/src/plugins/guest-app/apps/guest/src/i18n/en.json`, `server/src/plugins/guest-app/apps/guest/src/styles.css` | T | `signalArrival`; the four sheet words (`signal.*`); the `.sent` line's style |
+| `server/src/plugins/guest-app/apps/guest/src/services/api.js`, `server/src/plugins/guest-app/apps/guest/src/i18n/fr.json`, `server/src/plugins/guest-app/apps/guest/src/i18n/en.json`, `server/src/plugins/guest-app/apps/guest/src/styles.css` | T | `signalArrival`; the four sheet words (`signal.*`); the `.sent` line's style |
 
 Admin client (`client/src/`). No existing slot fitted a fiche line or a planning chip, so three slots are added to the core and to `hourly-resources`
 pages; they are slot **names** only (`<Slot>` and `useSlot` are already SDK exports), so the SDK version does not move:

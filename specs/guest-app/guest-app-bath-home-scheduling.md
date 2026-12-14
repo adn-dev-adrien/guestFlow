@@ -182,8 +182,8 @@ dropped for that reason)_.
 | plugins / guest-app | `server/src/plugins/guest-app/controllers/sessionController.js` | `/me` answers `bath` (the cards) when the lodging shows both the bath and the shop. |
 | plugins / guest-app | `server/src/plugins/guest-app/controllers/ordersController.js` | a bath quote line carries `breakdown` (rule 15); `freeCovers` counts the held hours (rule 17). The stored order snapshot never keeps `breakdown`. |
 | plugins / guest-app | `server/src/plugins/guest-app/homeHighlight.js` | the `bath` highlight removed (rule 6). |
-| plugins / guest-app | `control-plane/server/src/routes/public.js`, `server/src/index.js` | the `blocks` route; `bathCards` wired into the session controller. |
-| plugin / guest-app | `server/src/plugins/guest-app/bathPlan.js`, `server/src/plugins/guest-app/controllers/shopController.js`, `control-plane/server/src/routes/public.js` | rule 23 _(2026-11-29)_: `movable` (pure) and `GET /shop/resources/:id/move-check`. |
+| plugins / guest-app | `server/src/plugins/guest-app/routes/public.js`, `server/src/plugins/guest-app/index.js` | the `blocks` route; `bathCards` wired into the session controller. |
+| plugin / guest-app | `server/src/plugins/guest-app/bathPlan.js`, `server/src/plugins/guest-app/controllers/shopController.js`, `server/src/plugins/guest-app/routes/public.js` | rule 23 _(2026-11-29)_: `movable` (pure) and `GET /shop/resources/:id/move-check`. |
 | plugins / guest-app | `server/src/plugins/guest-app/manifest.json` | 1.2.0 and its French changelog. |
 
 ### 4.2 Client (guest app, `server/src/plugins/guest-app/apps/guest/src/`)
@@ -198,7 +198,7 @@ dropped for that reason)_.
 | components | `server/src/plugins/guest-app/apps/guest/src/components/SlotGrid.jsx` | optional `refusedKey` (the refused slot shakes); a day chip holding a selected slot carries a dot. |
 | pages | `server/src/plugins/guest-app/apps/guest/src/pages/BathPlanPage.jsx` | **new**, route `/bain/programmer/:id` (`?ajout=1` opens it with one extra hour). |
 | pages | `server/src/plugins/guest-app/apps/guest/src/pages/HomePage.jsx` | renders the cards (Q2 place); the `bath` highlight branch removed. |
-| services | `client/src/api.js` | `blocks(resourceId, hours)`; `moveCheck(resourceId)` (rule 23). |
+| services | `server/src/plugins/guest-app/apps/guest/src/services/api.js` | `blocks(resourceId, hours)`; `moveCheck(resourceId)` (rule 23). |
 | pages | `server/src/plugins/guest-app/apps/guest/src/pages/HomePage.jsx` | rule 23: « Changer une séance » asks `moveCheck` first and shows a refusal in `ErrorAlert`. |
 | i18n / styles | `server/src/plugins/guest-app/apps/guest/src/i18n/fr.json`, `server/src/plugins/guest-app/apps/guest/src/i18n/en.json`, `server/src/plugins/guest-app/apps/guest/src/styles.css` | `bathPlan.*` strings (`hl.bath` removed); `.bathcard`, `.seg`, `.bathplan` rules. |
 

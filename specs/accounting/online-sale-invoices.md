@@ -236,20 +236,20 @@ at the desk has its invoice too, unless its money stayed in the caisse interne.
 | plugin `gift-vouchers` | `server/src/plugins/gift-vouchers/orderPaid.js`, `server/src/plugins/gift-vouchers/offerService.js` (desk sale), `server/src/plugins/gift-vouchers/useService.js` | T | Issue after an online sale and after a desk sale; `useService.paid` calls the bath's `issueAtPayment` for the remainder. |
 | plugin `gift-vouchers` | `server/src/plugins/gift-vouchers/books.js` | T | `invoiceNumber` from the voucher; nothing for a caisse-interne voucher (rules 7, 10). |
 | plugin `gift-vouchers` | `server/src/plugins/gift-vouchers/migrations.js` | T | Columns `internalCash`, `qontoInvoiceId`, `invoiceNumber`, `invoiceIssuedAt`, `invoiceState`, `invoiceError`, `invoiceCancelledAt` on vouchers. |
-| plugin `gift-vouchers` | `server/src/index.js` | T | Declares `gift-voucher-invoices-watch` (hourly). |
+| plugin `gift-vouchers` | `server/src/plugins/gift-vouchers/index.js` | T | Declares `gift-voucher-invoices-watch` (hourly). |
 | plugin `online-payment` | `server/src/plugins/online-payment/reconciliation/mollieSettlements.js` | T | After pairing, joins each paired sale's invoice to the settlement's credit (rule 14). |
 | plugin `online-payment` | `server/src/plugins/online-payment/reconciliation/saleInvoiceAttachments.js` | C | Finds a paired split's invoice (through the source plugins' `invoiceOf(source)`), joins it, records it; `creditsOf(paymentLinkId)` for Mollie (rule 15). |
 | plugin `online-payment` | `server/src/plugins/online-payment/reconciliation/schema.js` | T | Table `sale_invoice_attachments (qontoInvoiceId, transactionId, part, state, attachmentId, attempts, lastError, attachedAt, …)`, primary key `(qontoInvoiceId, transactionId)`. |
-| plugin `online-payment` | `server/src/index.js` | T | Registers the Mollie `creditsOf` with the core payments service. |
+| plugin `online-payment` | `server/src/plugins/online-payment/index.js` | T | Registers the Mollie `creditsOf` with the core payments service. |
 | `server/src/utils/` | `server/src/utils/invoiceIssuers.js` | T | Contract adds `invoicePdf(invoiceId) → { bytes, fileName } \| null` and `invoiceAppUrl(invoiceId) → string` (rules 24-25). |
 | plugin `online-payment` | `server/src/plugins/online-payment/invoiceIssuer.js` | T | Implements `invoicePdf`, `invoiceAppUrl`. |
 | `server/src/utils/` | `server/src/utils/outsideMailTemplates.js`, `server/src/utils/defaultEmailTemplatesSeed.js` | T | Template `outside_invoice`, FR + EN, manual; variables `invoiceNumber`, `saleLabel`, `amount`. |
 | `server/src/utils/` | `server/src/utils/outsideStayMailLog.js` | T | Kind `invoice`, resend through the owner plugin. |
-| plugins `hourly-resources`, `gift-vouchers` | `invoiceMail.js` (one each) | C | Facts of the mail (rule 26) and its send with the PDF; resend handler (rule 28). |
+| plugins `hourly-resources`, `gift-vouchers` | `server/src/plugins/gift-vouchers/invoiceMail.js`, `server/src/plugins/hourly-resources/invoiceMail.js` (one each) | C | Facts of the mail (rule 26) and its send with the PDF; resend handler (rule 28). |
 | `server/src/utils/` | `server/src/utils/basketPayments.js` (behind `sdk.core.payments`, `server/src/plugins/sdk/coreServices.js`) | T | `creditsOf(paymentLinkId)` delegating to the provider that registered it, `[]` when none. |
 | plugin `sdk` | `server/src/plugins/sdk/createContext.js` + SDK version | T | Exposes `core.payments.creditsOf` and the issuer to `gift-vouchers`; SDK minor bump. |
 
-Plugin versions (`manifest.json`): `hourly-resources`, `gift-vouchers`, `online-payment` minor bumps, each with its
+Plugin versions (`server/src/plugins/hourly-resources/manifest.json`, `server/src/plugins/gift-vouchers/manifest.json`, `server/src/plugins/online-payment/manifest.json`): `hourly-resources`, `gift-vouchers`, `online-payment` minor bumps, each with its
 French changelog line and its « Demande le SDK … » requirement.
 
 ### 4.2 Client side (`client/src/`)

@@ -102,7 +102,7 @@ Connect GuestFlow to a Google account in one click ("Connecter mon compte Google
 > `server/src/plugins/google-calendar/`: `server/src/plugins/google-calendar/controller.js` (OAuth connect, calendar choice, status, test,
 > sync) · `server/src/plugins/google-calendar/oauthClient.js` · `server/src/plugins/google-calendar/client.js` (connection test, French errors) · `server/src/plugins/google-calendar/events.js` (pure event
 > builders) · `server/src/plugins/google-calendar/model.js` (reservations to push) · `server/src/plugins/google-calendar/sync.js` (rules 16–24) · `server/src/plugins/google-calendar/settings.js` (the connection
-> in `plugin_settings`, encrypted) · `server/src/index.js` (mount `/api/google-calendar`, job). Client
+> in `plugin_settings`, encrypted) · `server/src/plugins/google-calendar/index.js` (mount `/api/google-calendar`, job). Client
 > `client/src/plugins/google-calendar/`: `client/src/plugins/google-calendar/SettingsGoogleCalendarSection.jsx`, `client/src/plugins/google-calendar/index.js`.
 
 > Fat backend, thin frontend: OAuth flow, token lifecycle, calendar listing, diffing, status labels — all server-side. The client renders payloads and triggers actions.
@@ -114,7 +114,7 @@ Connect GuestFlow to a Google account in one click ("Connecter mon compte Google
 | `server/src/routes/` | ~~`server/src/routes/googleCalendar.js`~~ | T | Thin routes: keep `GET /status`, `POST /test-connection`; add `GET /oauth/authorize`, `GET /oauth/callback`, `POST /oauth/disconnect`, `GET /calendars`, `PUT /calendar`, `POST /sync-now`; remove `POST /sync-reservations` |
 | `server/src/controllers/` | `server/src/plugins/google-calendar/controller.js` | T | OAuth orchestration (authorize/callback/disconnect, Qonto pattern), calendar list & selection, sync-now, reworked status/test-connection |
 | `server/src/controllers/` | `server/src/controllers/reservationsController.js` | T | Fire-and-forget push/delete hooks after create/update/remove |
-| `server/src/controllers/` | devis + dashboard controllers (conversion, drift approve, cancellation approve) | T | Same fire-and-forget hooks at the relevant endpoints (after `res.json`) |
+| `server/src/controllers/` | devis + dashboard controllers (conversion, drift approve, cancellation approve) | T | Same fire-and-forget hooks at the relevant endpoints (after `res.json()`) |
 | `server/src/models/` | `server/src/models/propertyIcalModel.js` | T | Debounced reconcile trigger inside `syncSourceAndRecord` (covers manual sync, sync-all and the 5-min pass) |
 | `server/src/utils/` | `server/src/utils/paymentPollRunner.js` | T | Push hook on devis→reservation conversion inside `processPaidLink` (covers webhook + manual refresh + cron poll) |
 | `server/src/models/` | `server/src/plugins/google-calendar/model.js` | T | `listReservationsForSync()` gains `propertyId` (color) + single-id variant for targeted pushes |

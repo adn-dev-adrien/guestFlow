@@ -398,7 +398,7 @@ Model: `gites-de-france-intake` (same mailbox, same banner states, same placehol
 
 | File | T/C | Responsibility |
 |---|---|---|
-| `index.js` | C | `register(ctx)`: migration, settings, the 15-min job, `/api/airbnb-intake` router, data; reads the listings off `ical_sources`. |
+| `server/src/plugins/airbnb-intake/index.js` | C | `register(ctx)`: migration, settings, the 15-min job, `/api/airbnb-intake` router, data; reads the listings off `ical_sources`. |
 | `server/src/plugins/airbnb-intake/listings.js` | C | Pure: listing id from a link, ids detected from the iCal feed addresses, the effective `[propertyId, listingId]` pairs with overrides (rule 11). |
 | `server/src/plugins/airbnb-intake/mailParser.js` | C | Pure: mail text → booking or typed parse error (rules 5–8). |
 | `server/src/plugins/airbnb-intake/paymentBlock.js` | C | Pure: parsed money → the four « Paiement plateforme » fields + check (rules 9–10). |
@@ -412,7 +412,7 @@ Model: `gites-de-france-intake` (same mailbox, same banner states, same placehol
 
 | File / slot | Responsibility |
 |---|---|
-| `IntakeBannerSlot.jsx` → `reservation.banners` | Fetches the banner payload, renders `IntakeBanner`. |
+| ~~`IntakeBannerSlot.jsx`~~ → `reservation.banners` | Fetches the banner payload, renders `IntakeBanner`. |
 | `client/src/plugins/airbnb-intake/IntakeAlert.jsx` → `dashboard.alerts` | « Mails Airbnb à vérifier ». |
 | `client/src/plugins/airbnb-intake/SettingsSection.jsx` → `settings.integrations` | Sender, frequency, listing of each property, « Relever maintenant », last pass. |
 | `client/src/plugins/index.js`, `client/src/constants/plugins.js`, `client/src/api.js` | Registration and the calls of §4.4. |

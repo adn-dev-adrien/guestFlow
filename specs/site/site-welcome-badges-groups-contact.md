@@ -338,15 +338,15 @@ None (rule 32).
 
 | File | T/C | Responsibility |
 |---|---|---|
-| `mu-plugins/gf-seo-facts.php` | T | Rules 1–4, FAQ `accueil` + edits of rules 12–15 (fr + en), links in answers. |
-| `mu-plugins/gf-seo-blocks.php` | T | FAQ link rendering (16); `[solio_accueil_badges]` (5–9); `[solio_contact]` wrapper (35). |
-| `mu-plugins/gf-seo-schema.php` | T | `FAQPage` on the home page; answer text without markup (16). |
-| `mu-plugins/gf-seo-indexation.php` | T | `llms.txt` capacity line, shed and tools, baby equipment. |
-| `mu-plugins/gf-site-style.php` | T | Medallion section styles (8). |
-| `mu-plugins/gf-contact.php` | T | Form styles (35). |
-| `template-parts/footer.html` | T | « Nous écrire » (19). |
+| `integrations/wordpress/solio-site/mu-plugins/gf-seo-facts.php` | T | Rules 1–4, FAQ `accueil` + edits of rules 12–15 (fr + en), links in answers. |
+| `integrations/wordpress/solio-site/mu-plugins/gf-seo-blocks.php` | T | FAQ link rendering (16); `[solio_accueil_badges]` (5–9); `[solio_contact]` wrapper (35). |
+| `integrations/wordpress/solio-site/mu-plugins/gf-seo-schema.php` | T | `FAQPage` on the home page; answer text without markup (16). |
+| `integrations/wordpress/solio-site/mu-plugins/gf-seo-indexation.php` | T | `integrations/wordpress/solio-site/llms.txt` capacity line, shed and tools, baby equipment. |
+| `integrations/wordpress/solio-site/mu-plugins/gf-site-style.php` | T | Medallion section styles (8). |
+| `integrations/wordpress/solio-site/mu-plugins/gf-contact.php` | T | Form styles (35). |
+| `integrations/wordpress/solio-site/template-parts/footer.html` | T | « Nous écrire » (19). |
 | `assets/badges/*.webp` | C | The three images (7), copied to `uploads/gf/badges/`. |
-| `rapports/2026-11-30-…-deploy/deploy.sh` | C | Controlled deployment (§7), not versioned, like the bath deployment. |
+| `integrations/wordpress/solio-site/rapports/2026-11-30-…-deploy/deploy.sh` | C | Controlled deployment (§7), not versioned, like the bath deployment. |
 | `server/src/tests/*.test.js` | T/C | Facts, FAQ keys, badges shortcode, contact wrapper. |
 
 ### 4.5 API contract

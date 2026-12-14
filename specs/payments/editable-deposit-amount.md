@@ -109,7 +109,7 @@ the automatic calculation.
 | `server/src/utils/` | `server/src/utils/pricing.js` | T | New `depositAmountOverride` param; frozen-deposit branch (direct + not disabled + not paid) with clamp to `[0, preArrival]`. |
 | `server/src/utils/` | `server/src/utils/financeValidation.js` | — | Reused as-is (`validateMoneyAmount` already treats empty/null as "not provided"). |
 | `server/src/database.js` | `server/src/database.js` | T | Idempotent migration: `ALTER TABLE reservations ADD COLUMN depositAmountOverride REAL` (nullable, NULL = auto). |
-| `server/src/tests/` | `pricing.deposit-override.test.js` | C | Unit tests for rules 2–4 + edge cases. |
+| `server/src/tests/` | ~~`pricing.deposit-override.test.js`~~ | C | Unit tests for rules 2–4 + edge cases. |
 
 ### 4.2 Client side (`client/src/`)
 

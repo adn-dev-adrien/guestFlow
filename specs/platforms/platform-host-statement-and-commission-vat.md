@@ -271,7 +271,7 @@ line. The fiche, *Suivi financier*, *Taxes de séjour* and *Comptabilité* show 
 | `server/src/plugins/accounting-export/` | `server/src/plugins/accounting-export/accountPlan.js`, `server/src/plugins/accounting-export/settings.js` | T | Plan roles, VAT codes, labels, Mollie fee default (rules 14–18) |
 | `server/src/plugins/accounting-export/` | `server/src/plugins/accounting-export/platformAccountsModel.js`, `server/src/plugins/accounting-export/controller.js` | T | Regime in GET/PUT; journal preview |
 | `server/src/utils/accounting/exporters/` | `server/src/utils/accounting/exporters/synthesis.js` | T | Self-assessed VAT in *Synthèse* (rule 15) |
-| `plugins/*-intake/` | GdF `server/src/plugins/*-intake/intakeService.js`, Airbnb `server/src/plugins/*-intake/paymentBlock.js`, Booking `server/src/plugins/*-intake/intakeService.js` | T | Statement from the source (rules 19–21) |
+| `server/src/plugins/*-intake/` | GdF `server/src/plugins/*-intake/intakeService.js`, Airbnb `server/src/plugins/*-intake/paymentBlock.js`, Booking `server/src/plugins/*-intake/intakeService.js` | T | Statement from the source (rules 19–21) |
 | `server/src/database.js` / `server/src/schema.sql` | — | T | Two columns, brut migration (rule 4) |
 
 ### 4.2 Client side (`client/src/`)

@@ -128,7 +128,7 @@ named correctly, and pays exactly that count.
 
 ### 4.1 Server side (`server/src/`)
 
-> **Current file map (2026-11-26).** The public-API files named below (`routes/public/*`, `controllers/public/public{Catalog,Quote,BookingRequest,Terms}Controller.js`, `server/src/plugins/website-booking/publicProjections.js`, `server/src/plugins/website-booking/publicInputValidation.js`) now live in `server/src/plugins/website-booking/` (`server/src/routes/`, `server/src/controllers/`, and the plugin root); `server/src/controllers/public/publicPaymentController.js` stays in the core.
+> **Current file map (2026-11-26).** The public-API files named below (`server/src/plugins/website-booking/routes/*`, `controllers/public/public{Catalog,Quote,BookingRequest,Terms}Controller.js`, `server/src/plugins/website-booking/publicProjections.js`, `server/src/plugins/website-booking/publicInputValidation.js`) now live in `server/src/plugins/website-booking/` (`server/src/routes/`, `server/src/controllers/`, and the plugin root); `server/src/controllers/public/publicPaymentController.js` stays in the core.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
@@ -151,8 +151,8 @@ WordPress:
 |---|---|---|
 | `integrations/wordpress/guestflow-booking/blocks/booking/view.js` | T | Stepper max from `optionLimits`, hint line, adopt priced quantity |
 | `integrations/wordpress/guestflow-booking/guestflow-booking.php` (+ readme) | T | Plugin 1.8.0 → 1.9.0 (self-update from WP admin) |
-| site `mu-plugins/gf-seo-reservation.php` (private repository since 2026-10-19) | T | Drop the « par repas » rewrite and the « N repas × P personnes » note |
-| site `mu-plugins/gf-seo-blocks.php` (private repository since 2026-10-19) | T | Drop the breakfast/repas branch of `gf_seo_unite_affichee` |
+| site `integrations/wordpress/solio-site/mu-plugins/gf-seo-reservation.php` (private repository since 2026-10-19) | T | Drop the « par repas » rewrite and the « N repas × P personnes » note |
+| site `integrations/wordpress/solio-site/mu-plugins/gf-seo-blocks.php` (private repository since 2026-10-19) | T | Drop the breakfast/repas branch of `gf_seo_unite_affichee` |
 
 **Component reuse declaration:** no React component consumed or created. The plugin reuses its existing
 `stepper` and `gf-line-note`.

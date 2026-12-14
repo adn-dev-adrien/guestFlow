@@ -325,7 +325,7 @@ No schema change, no new endpoint, no connector release (the connector already d
 
 Delivered (2026-11-29): the table above, plus `core payments.saleLink` `items` (SDK 2.46.0 — `{ title, quantity, totalCents, vatRatePercent, description? }`, refused with `SALE_ITEMS_INVALID` when they do not sum to `amountCents`; a plugin falls back to the single item when its lines do not sum), `outsideOffer.equipmentFor` answering the label of the customer (`EXTRA_PERSON_LABEL` for an outside party, the article's name for `customer: 'hosted'`), `publicTextsEn` saying « Extra person » for an `equipment` line, `hourly-resources` 1.15.0 and `gift-vouchers` 1.12.0. The use page's covered extra people are an `included` entry (« compris dans le bon »), the owed ones the first `extras` entry; `supplement` is the slot's alone. No client file changed: the screens render the server's label.
 
-Tests: the fold tests of `per-person-equipment.unit.test.js` (hourly-resources l.75, l.141; gift-vouchers l.55, l.86, l.123) are rewritten to assert the distinct line; a new `extra-person-line.unit.test.js` per plugin covers rules 27-33; the client tests reading « Peignoir » on an outside line follow the label.
+Tests: the fold tests of `server/src/plugins/hourly-resources/tests/per-person-equipment.unit.test.js`, `server/src/plugins/gift-vouchers/tests/per-person-equipment.unit.test.js` (hourly-resources l.75, l.141; gift-vouchers l.55, l.86, l.123) are rewritten to assert the distinct line; a new `server/src/plugins/hourly-resources/tests/extra-person-line.unit.test.js`, `server/src/plugins/gift-vouchers/tests/extra-person-line.unit.test.js` per plugin covers rules 27-33; the client tests reading « Peignoir » on an outside line follow the label.
 
 ---
 

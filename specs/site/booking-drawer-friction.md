@@ -231,8 +231,8 @@ The plugin version is **not** bumped here: the release chooses it (`guestflow-re
 
 | File | T/C | Responsibility in this change |
 |---|---|---|
-| `gf-seo-reservation.php` | T | Screen-1 sticky bar (rules 14-15), two-row screen-2 bar relaying both engine actions (rule 16), `inert` on the hidden step (rule 17), the confirmation brought into screen 2 (rule 19), the `.gf-section` reset (rule 20) |
-| `gf-i18n.php` | T | `resa_barre_des`, `resa_barre_capacite` (FR + EN) |
+| `integrations/wordpress/solio-site/mu-plugins/gf-seo-reservation.php` | T | Screen-1 sticky bar (rules 14-15), two-row screen-2 bar relaying both engine actions (rule 16), `inert` on the hidden step (rule 17), the confirmation brought into screen 2 (rule 19), the `.gf-section` reset (rule 20) |
+| `integrations/wordpress/solio-site/mu-plugins/gf-i18n.php` | T | `resa_barre_des`, `resa_barre_capacite` (FR + EN) |
 
 The three SEO snippets (rule 18) are a content change, applied by
 `solio-site/rapports/seo-2026-10-19/deploy-snippets.sh`, which Adrien runs — never from this

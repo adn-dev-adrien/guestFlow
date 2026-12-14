@@ -242,7 +242,7 @@ Rule added 2026-11-03 (audit R21-A1):
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `utils/` | `utils/cardOccurrences.js` | C | Jumeau serveur de `client/src/utils/cardOccurrences.js` : jours du séjour, créneaux d'une option à carte, règle de présence (+ retiming du petit déjeuner du matin de départ), **grille des moments candidats**, normalisation des occurrences. |
+| `utils/` | `server/src/utils/cardOccurrences.js` | C | Jumeau serveur de `client/src/utils/cardOccurrences.js` : jours du séjour, créneaux d'une option à carte, règle de présence (+ retiming du petit déjeuner du matin de départ), **grille des moments candidats**, normalisation des occurrences. |
 | `server/src/utils/` | `server/src/utils/sasOptionSale.js` | C | Pur : tarification d'une vente SAS (`priceOptionSale`, exactement l'arithmétique du moteur), construction de l'offre d'une option (`buildOptionOffer`), assemblage des deux étapes (`buildSasSaleOffers`), défauts de composition du petit déjeuner. |
 | `server/src/utils/` | `server/src/utils/welcomePack.js` | T | Réutilise les helpers extraits (jours du séjour, présence) au lieu de ses copies locales — comportement inchangé. |
 | `server/src/utils/` | `server/src/plugins/sas/sasAudit.js` | T | Nouveau champ d'historique « Prestations vendues au check-in ». |

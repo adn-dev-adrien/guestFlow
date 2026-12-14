@@ -220,7 +220,7 @@ Guest app (`server/src/plugins/guest-app/apps/guest/src/`):
 | `server/src/plugins/guest-app/apps/guest/src/components/LodgingContacts.jsx` | C, generic | The lodging's contacts (`ContactBlock` with `tel:` built), for every « appelez-nous »; also the home's contacts sheet |
 | `server/src/plugins/guest-app/apps/guest/src/pages/HomePage.jsx` | T | The card right under the stay card; « Changer une séance » keeps `move-check`, then opens the shift sheet |
 | `server/src/plugins/guest-app/apps/guest/src/components/OrderCard.jsx`, `server/src/plugins/guest-app/apps/guest/src/pages/OrdersPages.jsx` | T | An `arrivalTime` order reads « Arrivée à 14 h », « Heure d'arrivée enregistrée », « Abandonner ce paiement » (home, never the cart) |
-| `services/api.js`, `server/src/plugins/guest-app/apps/guest/src/i18n/fr.json`, `server/src/plugins/guest-app/apps/guest/src/i18n/en.json`, `server/src/plugins/guest-app/apps/guest/src/styles.css` | T | The five calls, the chrome words, `.arrivalcard` / `.sum` / `.shiftbox` / `.slot.early` |
+| `server/src/plugins/guest-app/apps/guest/src/services/api.js`, `server/src/plugins/guest-app/apps/guest/src/i18n/fr.json`, `server/src/plugins/guest-app/apps/guest/src/i18n/en.json`, `server/src/plugins/guest-app/apps/guest/src/styles.css` | T | The five calls, the chrome words, `.arrivalcard` / `.sum` / `.shiftbox` / `.slot.early` |
 
 Admin client (`client/src/`): `client/src/components/property/PropertyStayTab.jsx` + `client/src/pages/PropertyDetail.jsx`: « Arrivée au plus tard ».
 

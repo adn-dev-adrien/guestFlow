@@ -231,16 +231,16 @@ towel sets, global across all properties) in a dedicated Settings sub-menu. The 
 | `server/src/routes/dashboard.js` (new) | `server/src/routes/dashboard.js` | C | Adds `GET /api/dashboard/linen-shortage`. Mounted under `/api/dashboard`. |
 | `server/src/index.js` | `server/src/index.js` | T | Wires the new dashboard router. |
 | `server/src/tests/` | `server/src/plugins/linen/tests/linen-inventory.unit.test.js` | C | Pure-function tests on the engine. ≥ 15 cases: conservation invariant on every day; multi-property aggregation; property-default fallback; per-type stock = 0 = silent; shortage detection + impacted reservations; arrivals on a laundry day come from same-day pick-up; bathroom qty sub-occupation factor honoured; devis excluded. |
-| `server/src/tests/` | `linen-inventory-model.unit.test.js` | C | In-memory DB integration: model gathers inputs correctly + delegates. |
+| `server/src/tests/` | ~~`linen-inventory-model.unit.test.js`~~ | C | In-memory DB integration: model gathers inputs correctly + delegates. |
 | `server/src/tests/` | `server/src/plugins/linen/tests/dashboard-controller-linen.unit.test.js` | C | Controller payload shape pinned. |
-| `server/src/tests/` | `planning-controller-linen-inventory.unit.test.js` | C | Per-day Planning payload pinned. |
+| `server/src/tests/` | ~~`planning-controller-linen-inventory.unit.test.js`~~ | C | Per-day Planning payload pinned. |
 
 ### 4.2 Client side (`client/src/`)
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
 | `client/src/api.js` | `client/src/api.js` | T | Two new helpers: `getLinenInventory({ from, to })` + `getLinenShortageAlert()`. |
-| `constants/sidebar.js` _(or wherever the routes table lives)_ | _existing_ | T | New sidebar entry **Stock blanchisserie** under Paramètres → route `/parametres/stock-blanchisserie`. |
+| ~~`client/src/constants/sidebar.js`~~ _(or wherever the routes table lives)_ | _existing_ | T | New sidebar entry **Stock blanchisserie** under Paramètres → route `/parametres/stock-blanchisserie`. |
 | `client/src/App.jsx` | `client/src/App.jsx` | T | New `<Route path="/parametres/stock-blanchisserie" element={<LinenStockPage />} />`. |
 | `client/src/plugins/linen/LinenStockPage.jsx` | `client/src/plugins/linen/LinenStockPage.jsx` | C | Standalone page with 6 number fields, Save button, validation. Reads `linenStock` from `/api/settings` + writes via `PUT /api/settings { linenStock: {...} }`. Consistent with the existing SettingsPage section pattern + uses `PageActionBar`. |
 | `client/src/plugins/linen/LaundryDayCard.jsx` | `client/src/plugins/linen/LaundryDayCard.jsx` | T | Adds the 3rd block `Disponible après ce dépôt :` with type rows; red colouring on negative values. Reads new props `inventoryAfter` (alongside existing `data`). |

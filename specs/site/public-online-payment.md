@@ -248,7 +248,7 @@ Let a website visitor **pay their full stay online** and have the reservation co
 
 | Layer | File | Responsibility |
 |---|---|---|
-| `routes/public/` | `server/src/plugins/website-booking/routes/bookingRequests.js` | `POST /:id/pay` (**`paymentStartLimiter`**) + `GET /:id/status` (**`paymentStatusLimiter`**). Both token-gated. |
+| `server/src/plugins/website-booking/routes/` | `server/src/plugins/website-booking/routes/bookingRequests.js` | `POST /:id/pay` (**`paymentStartLimiter`**) + `GET /:id/status` (**`paymentStatusLimiter`**). Both token-gated. |
 | `server/src/controllers/public/` | `server/src/controllers/public/publicPaymentController.js` _(new)_ | `pay` (validate devis state **+ token** → availability re-check → engine amount → create/reuse `full` link with return URL → `{ paymentUrl, amountCents }`) + `status` (**token-gated** on-demand poll → map link/devis state → `pending|paid|confirmed|conflict`). `loadPublicDevis(id, token)` guards numeric id + constant-time token. Reuses `paymentRequestService.ensurePaymentLink` + `processPaidLink`. |
 | `server/src/controllers/public/` | `server/src/plugins/website-booking/controllers/publicBookingRequestController.js` | **Change:** mint the per-devis `publicToken` at create (same write as `requestOrigin='public'`) + return it in the create response. |
 | `server/src/utils/` | `server/src/utils/publicDevisToken.js` _(new)_ | `generateToken()` (~192-bit base64url) + `tokensMatch(stored, provided)` (constant-time, never throws). |

@@ -348,7 +348,7 @@ secret setting, a route, `ctx.data`, a settings section, tests).
 
 | File | T/C | Responsibility |
 |---|---|---|
-| `index.js` | C | `register(ctx)`: migrations, settings, the 15-min job, the `/api/gdf-intake` router, data. |
+| `server/src/plugins/gites-de-france-intake/index.js` | C | `register(ctx)`: migrations, settings, the 15-min job, the `/api/gdf-intake` router, data. |
 | `server/src/plugins/gites-de-france-intake/mailParser.js` | C | Pure: mail text → structured booking or typed parse error (rules 4–6). |
 | `server/src/plugins/gites-de-france-intake/rentFromNet.js` | C | Pure: `(net, ratePercent)` → candidate gross rents (rule 7). |
 | `server/src/plugins/sdk/mailboxReader.js` | C | `imapflow` wrapper: recent messages from the sender, text body, read-only. |

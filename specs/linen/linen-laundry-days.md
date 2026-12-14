@@ -259,7 +259,7 @@ _(2026-11-09: the ceiling is gone; registry rule 62 (D24) has `guestflow` writte
 | controllers | `server/src/plugins/linen/extraTripsController.js` | T | « Regular day » check through the schedule of the trip's date (rule 12). |
 | controllers | `server/src/plugins/linen/shortageController.js` | T | `lastShortageDate`, `laterShortage`, bath-mat label (rule 18). |
 | routes | `server/src/plugins/linen/routes.js` | T | `GET/PUT /schedule`, `POST /schedule/preview` under `/api/laundry`. |
-| plugin entry | `index.js` | T | Wires the model/controller; `ctx.route('get', '/api/planning/laundry/days', …)`; data table + describe line (rule 24); drops the two removed routes. |
+| plugin entry | `server/src/plugins/linen/index.js` | T | Wires the model/controller; `ctx.route('get', '/api/planning/laundry/days', …)`; data table + describe line (rule 24); drops the two removed routes. |
 | settings | `server/src/plugins/linen/settings.js` | T | `laundryWeekday` stays declared (rollback to 1.1.x reads it) but is no longer read nor written: `read()` returns the stock only, the Linge page stops sending it. |
 | database | `server/src/plugins/linen/migrations.js` | T | `laundry_schedule_v1`: create the table, seed one version from `laundryWeekday` (rule 4). |
 | manifest | `server/src/plugins/linen/manifest.json` | T | 1.2.0 + changelog (rule 25). |

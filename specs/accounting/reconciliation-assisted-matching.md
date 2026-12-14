@@ -411,7 +411,7 @@ on the right account, on the fiche, in the finance pages and in the accounting e
 | 1 | `client/src/plugins/online-payment/` | `client/src/plugins/online-payment/ReservationReconciliationCard.jsx` | T | Opens the dialog without credits from the block (rule 10); shows a group's « couvre aussi » (rule 19). |
 | 1 | `client/src/plugins/online-payment/` | `client/src/plugins/online-payment/ReconciliationPage.jsx` | T | Counters as filters + chip + `Échap` + URL param (rule 11); « Tout confirmer » + its dialog (rules 12–13). |
 | 1 | `client/src/plugins/online-payment/` | `client/src/plugins/online-payment/BulkConfirmDialog.jsx` | C | The bulk dialog (count, total, « à vérifier » checkbox, result). Specific: bound to the `bulk` payload. |
-| 1 | `client/src/plugins/online-payment/` | `api` (sdk) / `reconciliationApi.js` | T | `getFicheCredits`, `previewAllocation`, `linkBatch`, `confirmAll`, `filter` param. |
+| 1 | `client/src/plugins/online-payment/` | `api` (sdk) / ~~`reconciliationApi.js`~~ | T | `getFicheCredits`, `previewAllocation`, `linkBatch`, `confirmAll`, `filter` param. |
 | 2 | `client/src/plugins/online-payment/` | `client/src/plugins/online-payment/ReconciliationLine.jsx` | T | Multi-credit proposal (« 2 virements : … »), « auto » badge, group shares → opens the split dialog (rules 15, 18, 21). |
 | 2 | `client/src/plugins/online-payment/` | `client/src/plugins/online-payment/ReconciliationSettingsCard.jsx` | T | Switch « Confirmer automatiquement les correspondances sûres » (rule 20). |
 | 2 | `client/src/components/` | `client/src/components/PaymentDeadlinesAlert.jsx` | T | Renders an optional `row.bank` decoration (label + « Confirmer ») — generic, nothing when absent (rule 22). |

@@ -158,7 +158,7 @@ flows — and the `/settings` console error and double-header tab pages are gone
 |---|---|---|---|
 | components | `client/src/components/PageActionBar.jsx` | T | (only if needed) ensure `center` suits a Tabs node. |
 | components | `client/src/components/DataPageScaffold.jsx` | T | `barCenter` passthrough. |
-| components | `Settings*Section.js` ×11 | T | `sectionHeader` + spacing 2. |
+| components | `client/src/components/Settings*Section.jsx` ×11 | T | `sectionHeader` + spacing 2. |
 | components | `client/src/plugins/sas/SettingsBillableAmountsSection.jsx` | T | Remove content save rows; expose save/dirty to the page. |
 | components | `client/src/components/LogoUpload.jsx` | T | alignItems→sx (console error), hex→tokens, spacing. |
 | components | ~~`client/src/components/PricedItemsPage.jsx`~~ | T | States + §3.5 table + ResponsiveTable + formatCurrency. |

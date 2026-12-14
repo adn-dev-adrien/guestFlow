@@ -218,7 +218,7 @@ the new invariant.
 | `server/src/models/` | `server/src/models/optionsModel.js` (or `server/src/controllers/...` if no model fn exists) | T (or —) | If `optionsModel.listAllWithLinenFlag()` (or equivalent) is missing, add a single tiny helper for the controller to ask "does this option list contain a `countsAsBedLinen = 1`?" — pure read, single query. |
 | `server/src/database.js` | `server/src/database.js` | T | NEW idempotent migration block `zero_beds_when_no_bed_linen_option` (one-shot SQL): `UPDATE reservations SET singleBeds = 0, doubleBeds = 0, babyBeds = 0 WHERE ...` (see §5 for the full query). Tracked in the `migrations` table. |
 | `server/src/tests/` | `server/src/tests/reservations-controller-bed-linen-invariant.unit.test.js` | C | 5 cases (see §7). |
-| `server/src/tests/` | `tests/database-migration-zero-beds.unit.test.js` | C | 4 cases (see §7). |
+| `server/src/tests/` | ~~`server/src/tests/database-migration-zero-beds.unit.test.js`~~ | C | 4 cases (see §7). |
 
 **Notes:**
 - No new endpoint, no API contract change. The server simply enforces
@@ -243,7 +243,7 @@ the new invariant.
 |---|---|---|
 | **Consumed (existing generic)** | `Card`, `CardContent`, `TextField`, `Box`, `Stack`, `Button`, `Typography` (MUI), `AutoFixHighIcon` (icon). | All pre-existing. The new "bed inputs sub-section" inside `ExtrasSection` is a layout, not a new generic component — it's tightly coupled to the bed-linen option's data shape. |
 | **Created (new generic)** | — | None. |
-| **Specific (kept feature-local)** | The bed inputs sub-block (3 `TextField`s + button + warning) inside `ExtrasSection`. Kept as inline JSX (~40 lines) because it's used exactly once and depends on the reservation form context's bed-validation values. A `BedLinenInputsSubsection.js` component would only be a 1-call wrapper. |
+| **Specific (kept feature-local)** | The bed inputs sub-block (3 `TextField`s + button + warning) inside `ExtrasSection`. Kept as inline JSX (~40 lines) because it's used exactly once and depends on the reservation form context's bed-validation values. A ~~`BedLinenInputsSubsection.js`~~ component would only be a 1-call wrapper. |
 
 ### 4.3 API contract
 

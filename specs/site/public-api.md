@@ -329,7 +329,7 @@ or **[CREATE]** (genuinely new logic).
 
 ### 4.1 Server side (`server/src/`)
 
-> **Current file map (2026-11-26).** The `/public/v1` tree is mounted by the `website-booking` plugin: the files named `routes/public/*`, `controllers/public/public{Catalog,Quote,BookingRequest,Terms}Controller.js`, `server/src/plugins/website-booking/publicProjections.js`, `server/src/plugins/website-booking/publicInputValidation.js` and `server/src/middleware/requirePublicApiKey.js` below live in `server/src/plugins/website-booking/{routes,controllers}/` and `server/src/plugins/website-booking/*.js`. `server/src/controllers/public/publicHttp.js`, `server/src/controllers/public/publicPaymentController.js` and the limiters (`server/src/middleware/rateLimiters.js`) stay in the core.
+> **Current file map (2026-11-26).** The `/public/v1` tree is mounted by the `website-booking` plugin: the files named `server/src/plugins/website-booking/routes/*`, `controllers/public/public{Catalog,Quote,BookingRequest,Terms}Controller.js`, `server/src/plugins/website-booking/publicProjections.js`, `server/src/plugins/website-booking/publicInputValidation.js` and `server/src/middleware/requirePublicApiKey.js` below live in `server/src/plugins/website-booking/{routes,controllers}/` and `server/src/plugins/website-booking/*.js`. `server/src/controllers/public/publicHttp.js`, `server/src/controllers/public/publicPaymentController.js` and the limiters (`server/src/middleware/rateLimiters.js`) stay in the core.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|

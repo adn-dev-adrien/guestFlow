@@ -148,7 +148,7 @@ still being removable by re-opening the SAS.
 | `server/src/utils/` | `server/src/utils/cleaningOption.js` | REUSE | Still the single « is this the cleaning? » matcher, now used for the migration's name match only. |
 | `server/src/utils/` | `server/src/utils/pricing.js` | REUSE | `getTypeMultiplier` for the billed units — same call the SAS quote already makes. |
 | `server/src/database.js` | `server/src/database.js` | T | Idempotent `ALTER TABLE reservation_options ADD COLUMN sasArrivalOrigin INTEGER NOT NULL DEFAULT 0` + the one-shot migration of §3.4 (guarded by the column creation, logged). |
-| `server/src/tests/` | `server/src/tests/sas-commit.unit.test.js`, `tests/sas-upsell-migration.unit.test.js` (C) | T/C | Rules 1-14 (see §7). |
+| `server/src/tests/` | `server/src/tests/sas-commit.unit.test.js`, ~~`server/src/tests/sas-upsell-migration.unit.test.js`~~ (C) | T/C | Rules 1-14 (see §7). |
 
 ### 4.2 Client side (`client/src/`)
 

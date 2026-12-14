@@ -229,18 +229,18 @@ No GuestFlow server or client change: the WordPress site (`solio-site`) and page
 
 | File | T/C | Responsibility |
 |---|---|---|
-| `mu-plugins/gf-seo-facts.php` | T | Distances (rule 4), equipment line (rule 5), contact FAQ, new voucher occasions (rule 9) if they live here. |
-| `mu-plugins/gf-seo-blocks.php` | T | « L'essentiel » place line (rule 11), occasions (rule 9). |
-| `mu-plugins/gf-seo-head.php` | T | Titles and descriptions held in `gf_seo_pages()` (rules 6, 7). |
-| `mu-plugins/gf-seo-schema.php` | T | `AboutPage` node (rule 17). |
-| `mu-plugins/gf-seo-indexation.php` | T | `llms.txt` (rule 19). |
-| `mu-plugins/gf-seo-images.php` | T | WebP twin on upload (rule 14). |
-| `mu-plugins/gf-site-style.php` | T | Reserved height of the session block (rule 13). |
-| `mu-plugins/gf-i18n.php` | T | English labels (occasions, place line, footer). |
+| `integrations/wordpress/solio-site/mu-plugins/gf-seo-facts.php` | T | Distances (rule 4), equipment line (rule 5), contact FAQ, new voucher occasions (rule 9) if they live here. |
+| `integrations/wordpress/solio-site/mu-plugins/gf-seo-blocks.php` | T | « L'essentiel » place line (rule 11), occasions (rule 9). |
+| `integrations/wordpress/solio-site/mu-plugins/gf-seo-head.php` | T | Titles and descriptions held in `gf_seo_pages()` (rules 6, 7). |
+| `integrations/wordpress/solio-site/mu-plugins/gf-seo-schema.php` | T | `AboutPage` node (rule 17). |
+| `integrations/wordpress/solio-site/mu-plugins/gf-seo-indexation.php` | T | `integrations/wordpress/solio-site/llms.txt` (rule 19). |
+| `integrations/wordpress/solio-site/mu-plugins/gf-seo-images.php` | T | WebP twin on upload (rule 14). |
+| `integrations/wordpress/solio-site/mu-plugins/gf-site-style.php` | T | Reserved height of the session block (rule 13). |
+| `integrations/wordpress/solio-site/mu-plugins/gf-i18n.php` | T | English labels (occasions, place line, footer). |
 | `apache/wp-content.htaccess` | C | One-year cache via `mod_expires` (rule 15). |
-| `template-parts/footer.html` | T | Footer link (rule 18). |
-| `tests/seo-trial-2026-12.test.js` | C | Shape tests. |
-| `rapports/2026-12-08-seo-trial-deploy/` | C | `deploy.sh` + `apply.php`: guarded deployment, page content, new pages, meta. |
+| `integrations/wordpress/solio-site/template-parts/footer.html` | T | Footer link (rule 18). |
+| `integrations/wordpress/solio-site/tests/seo-trial-2026-12.test.js` | C | Shape tests. |
+| `integrations/wordpress/solio-site/rapports/2026-12-08-seo-trial-deploy/` | C | `integrations/wordpress/solio-site/rapports/2026-12-08-seo-trial-deploy/deploy.sh` + `integrations/wordpress/solio-site/rapports/2026-12-08-seo-trial-deploy/apply.php`: guarded deployment, page content, new pages, meta. |
 
 ### 4.4 Page content (WordPress database, not versioned)
 

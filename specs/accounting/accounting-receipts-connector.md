@@ -264,7 +264,7 @@ None. No page and no setting (the tool's spec, « Ce qu'on ne fait pas »).
 
 ### 4.3 API contract
 
-`GET /connector/accounting/v1/receipts?month=YYYY-MM` — see §3.A. The 200 body is `contrat-v1.json`, copied
+`GET /connector/accounting/v1/receipts?month=YYYY-MM` — see §3.A. The 200 body is `server/src/tests/fixtures/accounting-receipts-contract-v1.json`, copied
 verbatim into `server/src/tests/fixtures/accounting-receipts-contract-v1.json`.
 
 ### 4.4 Deployment

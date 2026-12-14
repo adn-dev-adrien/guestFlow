@@ -162,7 +162,7 @@ existing SQLite DB). Password hashing and AES use Node's built-in `crypto` (no d
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
 | `client/src/api.js` | `client/src/api.js` | T | Add `credentials: 'include'` to every request; on `401`, trigger logout/redirect-to-login. Add `login`, `logout`, `getMe`, `changePassword`. |
-| `context/` or `client/src/hooks/` | `client/src/hooks/useAuth.jsx` (or `AuthContext`) | C | Holds current user, `login`/`logout`, bootstraps via `getMe` on mount. |
+| ~~`client/src/context/`~~ or `client/src/hooks/` | `client/src/hooks/useAuth.jsx` (or `AuthContext`) | C | Holds current user, `login`/`logout`, bootstraps via `getMe` on mount. |
 | `client/src/pages/` | `client/src/pages/LoginPage.jsx` | C | Email + password form; error display; submits to `api.login`. |
 | `client/src/App.jsx` | `client/src/App.jsx` | T | Gate the app: if not authenticated → `LoginPage`; else render routes. |
 | `client/src/pages/` | ~~`client/src/pages/SettingsPage.jsx`~~ | T | Add a "Changer le mot de passe" section (current + new) using existing form components. |

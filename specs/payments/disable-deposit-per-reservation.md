@@ -149,7 +149,7 @@ For each reservation, Adrien can flip a single switch in the reservation page to
 | `server/src/models/` | `server/src/plugins/accounting-export/accountingModel.js` | — | No change — the existing `WHERE depositPaid = 1 AND depositPaidDate ...` filter is exactly what we need (no `depositPaid=1` → no journal entry). |
 | `server/src/tests/` | `server/src/tests/pricing-deposit-disabled.unit.test.js` | C | New unit test file covering: `depositDisabled=0` (regression), `=1` (deposit collapses to 0, balance absorbs), the engine respects the flag across multiple recomputes (regression for the bug Variant A would have produced), the override doesn't break `complementAmount` math. |
 | `server/src/utils/` | `server/src/utils/zeroDepositDeadlineCleanup.js` | C | Rule 11 — one-shot cleanup of the deadline a 0 € unpaid acompte still stores (`zero_deposit_deadline_cleared_v1`, run from `server/src/database.js`). `reservationsModel.getAuditSnapshotFromDb` reads a 0 € acompte as « no deadline », like `buildAuditSnapshotFromPayload`. |
-| `server/src/tests/` | `accounting-deposit-disabled.unit.test.js` | C | New: insert a reservation with `depositDisabled=1` + `balancePaid=1`, run the month export, assert exactly one journal entry (the balance) and zero deposit entries. |
+| `server/src/tests/` | ~~`accounting-deposit-disabled.unit.test.js`~~ | C | New: insert a reservation with `depositDisabled=1` + `balancePaid=1`, run the month export, assert exactly one journal entry (the balance) and zero deposit entries. |
 
 ### 4.2 Client side (`client/src/`)
 

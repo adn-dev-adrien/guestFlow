@@ -76,7 +76,7 @@ Nothing changes for the guests: same data, same endpoints for saving, same app.
 |---|---|---|---|
 | components | ~~`server/src/plugins/guest-app/apps/studio/src/components/LodgingSwitcher.jsx`~~ | M | renders lodgings then baths, the new title, the bath icon |
 | components | `server/src/plugins/guest-app/apps/studio/src/components/StudioShell.jsx` | M | the place under the cursor is a lodging (`/:propertyId/…`) or a bath (`/bain/:resourceId/…`); the bath's screens; « Mon bain » leaves the shared settings |
-| app | `client/src/App.jsx` | M | routes `/bain/:resourceId/modules\|infos\|livret[/:pageId]`, redirect of `/reglages/mon-bain` |
+| app | `server/src/plugins/guest-app/apps/studio/src/App.jsx` | M | routes `/bain/:resourceId/modules\|infos\|livret[/:pageId]`, redirect of `/reglages/mon-bain` |
 | pages | ~~`server/src/plugins/guest-app/apps/studio/src/pages/BathModulesPage.jsx`~~ | C | the bath's modules, page bar, preview |
 | pages | ~~`server/src/plugins/guest-app/apps/studio/src/pages/BathInfoPage.jsx`~~ | C | switch, photo, the two addresses, page bar, preview |
 | pages | ~~`server/src/plugins/guest-app/apps/studio/src/pages/BathBookletPage.jsx`~~ | C | the bath's placements (code moved out of `BathSpacesPage`), page preview |

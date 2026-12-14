@@ -118,10 +118,10 @@ A user opens `/school-holidays` and sees a Gantt-style annual timeline (one stac
 > (audit 2026-10-27).** The tables below are the map at implementation time. The code lives in
 > `server/src/plugins/school-holidays/`: `server/src/plugins/school-holidays/controller.js` · `server/src/plugins/school-holidays/routes.js` · `server/src/plugins/school-holidays/model.js` · `server/src/plugins/school-holidays/sync.js` (sync
 > engine) · `server/src/plugins/school-holidays/educationGouvClient.js` (data.education.gouv.fr client) · `server/src/plugins/school-holidays/validation.js` · `server/src/plugins/school-holidays/localDay.js` ·
-> `server/src/index.js` (mount `/api/school-holidays`, hourly job). Client `client/src/plugins/school-holidays/`:
+> `server/src/plugins/school-holidays/index.js` (mount `/api/school-holidays`, hourly job). Client `client/src/plugins/school-holidays/`:
 > `client/src/plugins/school-holidays/SchoolHolidaysPage.jsx`, `client/src/plugins/school-holidays/SchoolHolidaysTimeline.jsx`, `client/src/plugins/school-holidays/SchoolHolidaysSyncBanner.jsx`,
 > `client/src/plugins/school-holidays/SchoolHolidayFormFields.jsx`, `client/src/plugins/school-holidays/SchoolHolidayBand.jsx`, `client/src/plugins/school-holidays/SchoolYearStrip.jsx`, `client/src/plugins/school-holidays/holidayInfo.js`,
-> `client/src/plugins/school-holidays/markers.js`, `client/src/plugins/school-holidays/schoolYear.js`, `client/src/plugins/school-holidays/zoneColors.js`, `server/src/index.js`.
+> `client/src/plugins/school-holidays/markers.js`, `client/src/plugins/school-holidays/schoolYear.js`, `client/src/plugins/school-holidays/zoneColors.js`, `client/src/plugins/school-holidays/index.js`.
 
 > **Reminder — Fat backend, thin frontend.** All validation, the sync engine, and the scheduling live on the server. The page only renders bands and submits the form. The existing client helper `getSchoolHolidayInfo` (used by Calendar + Seasons) remains on the client as a pure render helper and is queued for server migration in Bloc 6.
 

@@ -371,14 +371,14 @@ No new dependency.
 | plugin | `integrations/wordpress/guestflow-booking/includes/class-gf-blocks.php` | T | Enqueues `integrations/wordpress/guestflow-booking/assets/attribution.js` on every public page, except for a logged-in user or when the filter says no |
 | plugin | `integrations/wordpress/guestflow-booking/blocks/booking/view.js` | T | Events per rule 10. `attribution` is sent in `submit()` |
 | plugin | `integrations/wordpress/guestflow-booking/guestflow-booking.php`, `integrations/wordpress/guestflow-booking/readme.txt` | T | Version **1.14.0** + changelog |
-| site | `mu-plugins/gf-analytics.php` | C | Tracker injection (rules 4–5) and the `guestflow:booking` → `umami.track` bridge (rule 11) |
-| site | `mu-plugins/gf-seo-reservation.php` | T | Drawer events `booking-open` (with `trigger`) and `booking-step2` |
-| site | `mu-plugins/gf-search.php` | T | `search-go` |
-| site | `mu-plugins/gf-seo-redirects.php` | T | Preserves `utm_*` through the 301s (edge case) |
-| site | `template-parts/footer.html` | T | Privacy link (rule 28) |
-| site | `mu-plugins/gf-i18n.php` | T | « Privacy » label and `/confidentialite/` → `/en/privacy/` |
+| site | `integrations/wordpress/solio-site/mu-plugins/gf-analytics.php` | C | Tracker injection (rules 4–5) and the `guestflow:booking` → `umami.track` bridge (rule 11) |
+| site | `integrations/wordpress/solio-site/mu-plugins/gf-seo-reservation.php` | T | Drawer events `booking-open` (with `trigger`) and `booking-step2` |
+| site | `integrations/wordpress/solio-site/mu-plugins/gf-search.php` | T | `search-go` |
+| site | `integrations/wordpress/solio-site/mu-plugins/gf-seo-redirects.php` | T | Preserves `utm_*` through the 301s (edge case) |
+| site | `integrations/wordpress/solio-site/template-parts/footer.html` | T | Privacy link (rule 28) |
+| site | `integrations/wordpress/solio-site/mu-plugins/gf-i18n.php` | T | « Privacy » label and `/confidentialite/` → `/en/privacy/` |
 
-`gf-booking.php`, the legacy widget, is **not** instrumented. It must be removed from the site
+`integrations/wordpress/solio-site/mu-plugins/gf-booking.php`, the legacy widget, is **not** instrumented. It must be removed from the site
 before this ships, if no page still uses it.
 
 ### 4.4 API contract

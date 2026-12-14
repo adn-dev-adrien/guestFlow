@@ -243,7 +243,7 @@ Polling + reminder passes reuse the scheduler's in-progress-guard pattern (like 
 |---|---|---|---|
 | `client/src/pages/` | `client/src/pages/ReservationPage.jsx` (devis mode) | C | **« Envoyer la demande d'acompte » done:** the action now **emails** the deposit link to the guest (calls `POST …/payment-emails`), no longer opens a tab; success dialog names the recipient + keeps a **« Vérifier le paiement »** action (manual poll). "…de solde" / "…du règlement total" still to come. |
 | `client/src/pages/` | `client/src/plugins/online-payment/PaymentsSettingsPage.jsx` | C | **Done:** dedicated **Paiements** page at `/parametres/paiements` (settings submenu) — Qonto connection `StatusCard` + "Connecter Qonto" button, the **provider-connection form** (bank-account picker + phone/site/≥80-char description → `connect-provider`; `pending` → redirect to the onboarding/KYC URL, return on `?provider=callback` → `refresh-connection`), and editable timings via `PageActionBar`. Route registered in `client/src/constants/roles.js` (`ADMIN`). |
-| `client/src/pages/` | `UnpaidReservationsPage.js` | C | Dedicated list of abandoned devis + released reservations (uses `DataPageScaffold`/`TableCard`). |
+| `client/src/pages/` | ~~`UnpaidReservationsPage.js`~~ | C | Dedicated list of abandoned devis + released reservations (uses `DataPageScaffold`/`TableCard`). |
 | `client/src/components/` | dashboard notification items | T | Payment-paid + balance-overdue messages; the overdue one has a **Cancel** button. |
 | `services/` | `client/src/api.js` | T | New payment endpoints. |
 

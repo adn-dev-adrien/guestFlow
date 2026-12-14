@@ -709,8 +709,8 @@ Part B stay in core.
 - `server/src/plugins/tariff-recipes/` — `server/src/plugins/tariff-recipes/store.js` (load both sources, validate, resolve overrides, rules 26-27),
   `server/src/plugins/tariff-recipes/seasonPlan.js` (pure: recipe + year → season ranges, rules 13-19), `server/src/plugins/tariff-recipes/model.js` (diff and transactional apply,
   rules 8-12, 64), `server/src/plugins/tariff-recipes/controller.js` (thin), `server/src/plugins/tariff-recipes/horizon.js` (daily horizon pass, rule 12), `server/src/plugins/tariff-recipes/attention.js` (Dashboard
-  alert), `server/src/plugins/tariff-recipes/labels.js`, `server/src/plugins/tariff-recipes/platformCleaningFee.js`, `server/src/index.js` (routes + the `tariff_recipe_runs` migration),
-  `recipes/*.json` (the bundled recipes: data, no code).
+  alert), `server/src/plugins/tariff-recipes/labels.js`, `server/src/plugins/tariff-recipes/platformCleaningFee.js`, `server/src/plugins/tariff-recipes/index.js` (routes + the `tariff_recipe_runs` migration),
+  `server/src/plugins/tariff-recipes/recipes/*.json` (the bundled recipes: data, no code).
 - `server/src/utils/changeover.js` — pure arrival/departure weekday check (rules 21-24).
   `server/src/utils/pricing.js` and `server/src/utils/pricing/platformPrice.js` — extra-guest per night, tier carry-forward,
   `grossFromNet`; `server/src/models/propertiesModel.js` `platformPrices`; `server/src/database.js` — the §5 columns, idempotent.

@@ -221,7 +221,7 @@ heating joins that pattern.
 | — | `server/src/plugins/guest-app/gate.js` | T | `gateState` returns `{ state: 'demo', code }` for a demo stay session (rule 12) |
 | `server/src/controllers/` | home controller (`server/src/plugins/guest-app/homeView.js` caller) | T | Simulated light commands for a demo session (rule 13) |
 | `server/src/controllers/` | `server/src/plugins/guest-app/controllers/studioSettingsController.js` | T | `GET /studio/demo-link`, `POST /studio/demo-link/regenerate` |
-| `control-plane/server/src/routes/` | `control-plane/server/src/routes/public.js`, `server/src/plugins/guest-app/routes/admin.js` | T | The new routes; push subscription refuses a demo session (rule 14) |
+| `server/src/plugins/guest-app/routes/` | `server/src/plugins/guest-app/routes/public.js`, `server/src/plugins/guest-app/routes/admin.js` | T | The new routes; push subscription refuses a demo session (rule 14) |
 | — | `server/src/plugins/guest-app/refusals.js` | T | `NO_LODGING`, `NOT_A_DEMO`, `INVALID_INPUT` (`invalidDemoChoice`) copies FR / EN |
 | — | `server/src/plugins/guest-app/rateLimiters.js` | T | The per-stay budgets key a demo session on its own session id (`stay.id` is null) |
 | — | `server/src/plugins/guest-app/qrPoster.js` | T | `demoLinkUrl(host, token)` |
@@ -252,7 +252,7 @@ No core file is touched. No new dependency. _(2026-12-08)_ The `resourceBookingO
 | guest `server/src/plugins/guest-app/apps/guest/src/pages/HomePage.jsx` | — | T | Gate tile `state: 'demo'` opens the fictitious gate sheet (rule 12) |
 | guest `i18n` | — | T | FR / EN strings |
 | guest `server/src/plugins/guest-app/apps/guest/src/hooks/useSession.jsx`, `server/src/plugins/guest-app/apps/guest/src/services/api.js`, `server/src/plugins/guest-app/apps/guest/src/pages/GateScreens.jsx` | — | T | `openDemo` / `switchDemo`, the demo link kept on the device and exchanged again, the « Aucun logement… » screen |
-| studio `server/src/plugins/guest-app/apps/studio/src/components/DemoLinkSection.jsx` | — | C | « Lien de démo » card: QR, copy, open, regenerate (rule 2); used once by `pages/SettingsPage` |
+| studio `server/src/plugins/guest-app/apps/studio/src/components/DemoLinkSection.jsx` | — | C | « Lien de démo » card: QR, copy, open, regenerate (rule 2); used once by ~~`client/src/pages/SettingsPage`~~ |
 
 | guest `server/src/plugins/guest-app/apps/guest/src/components/DemoBar.jsx` | — | T | _(2026-12-08)_ « Bain hors séjour » heading, moment labels per kind, the bar's label (rule 24) |
 | guest `server/src/plugins/guest-app/apps/guest/src/hooks/useSession.jsx`, `server/src/plugins/guest-app/apps/guest/src/services/api.js` | — | T | _(2026-12-08)_ `switchDemo({ resourceId, moment })` |

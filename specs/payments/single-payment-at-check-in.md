@@ -233,7 +233,7 @@ commission) stays exactly as correct as it is today.
 | `client/src/components/` | `client/src/components/reservation/FinanceSection.jsx` | T | The « Encaissé à l'arrivée » line above the buckets (rule 16). |
 | `client/src/pages/` | `client/src/plugins/accounting-export/AccountingPage.jsx` | T | Exported pure `groupEntries(entries)` folds the entries of one collection into one block; the journal renders a framed card per group — header « Encaissé le … — … € » + a « Paiement unique » chip — holding the per-bucket `JournalEntryCard`s untouched. A group left with a single entry falls back to a plain card. |
 | `client/src/pages/` | `client/src/pages/ReservationPage.jsx` | T | Carries the server-shaped `arrivalPayment` into the fiche form (and clears it on a blank form), like `midStaySettledNotes`. |
-| `client/src/components/` | `components/PaymentModeButtons` _(existing)_ | — | Reused as-is — the unified block is the same control with a different label. |
+| `client/src/components/` | ~~`client/src/components/PaymentModeButtons`~~ _(existing)_ | — | Reused as-is — the unified block is the same control with a different label. |
 
 ### 4.3 API contract
 

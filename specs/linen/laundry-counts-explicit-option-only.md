@@ -149,7 +149,7 @@ counted stay has **no quantity filled in yet**, instead of silently contributing
 | `server/src/controllers/` | `server/src/controllers/planningController.js` | T | `laundrySummary` adds `incomplete: [...]` to each non-skipped laundry day's drop-off. Skipped days emit `[]` like their zeroed blocks. |
 | `server/src/tests/` | `server/src/plugins/linen/tests/laundry-model.unit.test.js` | T | Property-default cases flip to "not counted" unless the option is internal; new cases for `incompleteBedConfigForWindow`. |
 | `server/src/tests/` | `server/src/plugins/linen/tests/laundry-end-to-end.regression.test.js` | T | Same flip on the end-to-end fallback cases. |
-| `server/src/tests/` | `server/src/plugins/linen/tests/linen-inventory.unit.test.js` + `linen-inventory-model.unit.test.js` | T | Same flip on the projection side. |
+| `server/src/tests/` | `server/src/plugins/linen/tests/linen-inventory.unit.test.js` + ~~`linen-inventory-model.unit.test.js`~~ | T | Same flip on the projection side. |
 | `server/src/tests/` | `server/src/plugins/linen/tests/planning-laundry-controller.unit.test.js` | T | 3 new cases pinning the `incomplete` payload (present on drop-off only, `[]` on a skipped day, graceful degradation when the injected model lacks the method). |
 
 ### 4.2 Client side (`client/src/`)

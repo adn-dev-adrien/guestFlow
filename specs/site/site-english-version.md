@@ -566,7 +566,7 @@ below was already shipped and already wrong; none of it could have been seen fro
 
 ### 4.1 Server side (`server/src/`)
 
-> **Current file map (2026-11-26).** The public-API files named below (`routes/public/*`, `controllers/public/public{Catalog,Quote,BookingRequest,Terms}Controller.js`, `server/src/plugins/website-booking/publicProjections.js`, `server/src/plugins/website-booking/publicInputValidation.js`) now live in `server/src/plugins/website-booking/` (`server/src/routes/`, `server/src/controllers/`, and the plugin root); `server/src/controllers/public/publicPaymentController.js` stays in the core.
+> **Current file map (2026-11-26).** The public-API files named below (`server/src/plugins/website-booking/routes/*`, `controllers/public/public{Catalog,Quote,BookingRequest,Terms}Controller.js`, `server/src/plugins/website-booking/publicProjections.js`, `server/src/plugins/website-booking/publicInputValidation.js`) now live in `server/src/plugins/website-booking/` (`server/src/routes/`, `server/src/controllers/`, and the plugin root); `server/src/controllers/public/publicPaymentController.js` stays in the core.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
@@ -639,20 +639,20 @@ else reuses existing screens.
 | `languages/guestflow-booking-en_GB.po` | **C** | The English translation, reviewable in the diff |
 | `languages/guestflow-booking-en_GB.mo` | **C** | Its compiled form, loaded by `load_plugin_textdomain()` |
 
-### 4.4 Solio site (`mu-plugins/` — in the deployment's private repository since 2026-10-19 ([phase P](../plugins/plugins-phase-p-productisation.md) rule 30))
+### 4.4 Solio site (`integrations/wordpress/solio-site/mu-plugins/` — in the deployment's private repository since 2026-10-19 ([phase P](../plugins/plugins-phase-p-productisation.md) rule 30))
 
 | File | T/C | Responsibility |
 |---|---|---|
 | 10 server-only mu-plugins | **C** | Imported as-is first (rule 26), no behaviour change in that commit |
-| `gf-i18n.php` | **C** | The site's FR/EN string map, the current-language helper the others call, and the first-visit `Accept-Language` redirect with its guards (§6) |
-| `gf-header.php` (from the `header` template part) | **C** | Navigation rendered per language + renders the language switcher (hidden while a single language has content) |
-| `gf-seo-icons.php` | T | Gains the `globe` icon, on the existing 24 × 24 stroke grid |
-| `gf-footer.php` | T | Footer links and labels per language |
-| `gf-booking.php` | T | Its ~40 interface strings go through `gf-i18n` |
-| `gf-seo-head.php` | T | `hreflang` only for really-translated pages; `x-default` stays French |
-| `gf-seo-facts.php` | T | The source of truth gains its English siblings (`*_en`) and the `gf_fait()` accessor (rules 34-35) |
-| `gf-seo-blocks.php` | T | `gf_seo_lbl()` for the labels, `gf_fait()` for the values, language-aware time format (rules 36-37) |
-| `gf-seo-schema.php` | T | The JSON-LD reads through `gf_fait()`; `inLanguage` follows the page (rule 38) |
+| `integrations/wordpress/solio-site/mu-plugins/gf-i18n.php` | **C** | The site's FR/EN string map, the current-language helper the others call, and the first-visit `Accept-Language` redirect with its guards (§6) |
+| `integrations/wordpress/solio-site/mu-plugins/gf-header.php` (from the `header` template part) | **C** | Navigation rendered per language + renders the language switcher (hidden while a single language has content) |
+| `integrations/wordpress/solio-site/mu-plugins/gf-seo-icons.php` | T | Gains the `globe` icon, on the existing 24 × 24 stroke grid |
+| `integrations/wordpress/solio-site/mu-plugins/gf-footer.php` | T | Footer links and labels per language |
+| `integrations/wordpress/solio-site/mu-plugins/gf-booking.php` | T | Its ~40 interface strings go through `gf-i18n` |
+| `integrations/wordpress/solio-site/mu-plugins/gf-seo-head.php` | T | `hreflang` only for really-translated pages; `x-default` stays French |
+| `integrations/wordpress/solio-site/mu-plugins/gf-seo-facts.php` | T | The source of truth gains its English siblings (`*_en`) and the `gf_fait()` accessor (rules 34-35) |
+| `integrations/wordpress/solio-site/mu-plugins/gf-seo-blocks.php` | T | `gf_seo_lbl()` for the labels, `gf_fait()` for the values, language-aware time format (rules 36-37) |
+| `integrations/wordpress/solio-site/mu-plugins/gf-seo-schema.php` | T | The JSON-LD reads through `gf_fait()`; `inLanguage` follows the page (rule 38) |
 
 ### 4.5 API contract
 

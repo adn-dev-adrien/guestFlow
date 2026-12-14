@@ -252,7 +252,7 @@ the top bar says which page is open.
 | `client/src/theme.js` | `client/src/theme.js` | T | `<sem>.text` tokens |
 | `client/src/App.jsx` | `client/src/App.jsx` | T | Title on `xs`, 256 px drawer, wrapping labels, chevron buttons, version foot, menu button name |
 | `client/src/plugins/sdk/` | `client/src/plugins/sdk/index.js` | T | Exports `AttentionCard` |
-| `plugins/*/` | the seven plugin alerts | T | Render through `AttentionCard` |
+| `client/src/plugins/*/` | the seven plugin alerts | T | Render through `AttentionCard` |
 | pages using `titleOnXs` | 17 files | T | Prop removed |
 
 **Component reuse declaration:**

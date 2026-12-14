@@ -128,7 +128,7 @@ séance qui ne peut pas être chauffée le jour même.
 | `server/src/controllers/` | `server/src/controllers/reservationsController.js` | T | `refuseLockedSessionMove` : la sauvegarde de la fiche (409 `SESSION_MOVE_LOCKED`), après le contrôle des conflits. |
 | plugin `hourly-resources` | `server/src/plugins/hourly-resources/bookingsModel.js` | T | `update` : refuse un nouveau jour ou un nouveau début d'une réservation hors séjour verrouillée (règle 9). |
 | plugin `hourly-resources` | `server/src/plugins/hourly-resources/schedulingModel.js`, `server/src/plugins/hourly-resources/sasStep.js` | T | `lockedMove` ; `validate` du sas refuse le déplacement (409 `SESSION_MOVE_LOCKED`) ; `write` garde les coches d'une séance laissée à sa place. |
-| plugin `guest-app` | `server/src/plugins/guest-app/bathPlan.js`, `server/src/plugins/guest-app/controllers/shopController.js`, `control-plane/server/src/routes/public.js` | T | `movable` (pure) et `GET /shop/resources/:id/move-check` (règle 23 de `specs/guest-app/guest-app-bath-home-scheduling.md`). |
+| plugin `guest-app` | `server/src/plugins/guest-app/bathPlan.js`, `server/src/plugins/guest-app/controllers/shopController.js`, `server/src/plugins/guest-app/routes/public.js` | T | `movable` (pure) et `GET /shop/resources/:id/move-check` (règle 23 de `specs/guest-app/guest-app-bath-home-scheduling.md`). |
 
 ### 4.2 Client side (`client/src/`)
 

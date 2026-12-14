@@ -115,7 +115,7 @@ deferred: a small « à planifier » chip on the devis list; not in this spec.)
 | File | T/C | Responsibility |
 |---|---|---|
 | `integrations/wordpress/guestflow-booking/blocks/booking/view.js` | T | Renders each option generically from backend fields — `priceUnitLabel`, `quantityLabel`, `description` (ⓘ toggle, hover + tap, responsive), and the « À planifier avec l'hôte » hint when `showsPlanningCard`. **No hardcoded `priceType` logic** → a new option shows correctly without editing the plugin. |
-| `assets/gf-booking.css` (or inline) | T | Styles for the ⓘ toggle / description popover (responsive, tap-friendly ≥44px). |
+| ~~`integrations/wordpress/guestflow-booking/assets/gf-booking.css`~~ (or inline) | T | Styles for the ⓘ toggle / description popover (responsive, tap-friendly ≥44px). |
 | `integrations/wordpress/guestflow-booking/includes/class-gf-blocks.php` | T | New i18n strings (`toBeScheduled`, price-basis labels). |
 
 ⚠️ **Deploy reminder:** the plugin is NOT deployed by the `release` pipeline — copy the changed files
