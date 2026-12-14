@@ -13,8 +13,8 @@ const format = { amount: (v) => `${v} €`, percent: (v) => `${v * 100} %`, date
 const cumulative = [
   { day: '2026-10-01', x: 0, current: 0, upcoming: null, previous: 0 }, // date-literal-ok: a fixture payload
   { day: '2026-10-19', x: 18, current: 1200, upcoming: null, previous: 900 }, // date-literal-ok: a fixture payload
-  { day: '2026-12-20', x: 80, current: null, upcoming: 1700, previous: 1500 }, // date-literal-ok: a fixture payload
-  { day: '2027-09-30', x: 364, current: null, upcoming: 1700, previous: 3000 }, // date-literal-ok: a fixture payload
+  { day: '2026-12-20', x: 80, current: null, upcoming: 1700, toCome: 500, previous: 1500 }, // date-literal-ok: a fixture payload
+  { day: '2027-09-30', x: 364, current: null, upcoming: 1700, toCome: 500, previous: 3000 }, // date-literal-ok: a fixture payload
 ];
 const hero = (o) => ({
   revenue: 1700, revenueHt: 1500, stays: 3, nights: 9, occupancy: 0.1, revenuePerNight: 150, directShare: 0.3,
@@ -42,7 +42,7 @@ test('no last year at all → no last-year legend and no explanatory sentence', 
   expect(screen.queryByText(/Courbe de l'an dernier/)).toBeNull();
 });
 
-test('rule 5 — the dashed upcoming line starts at today\'s point and carries the share still to come', () => {
+test('rule 5 — the dashed upcoming line starts at today\'s point and joins the solid curve', () => {
   const points = withUpcoming(cumulative);
   expect(points[1].upcomingLine).toBe(1200);
   expect(points[1].upcoming).toBeNull();

@@ -87,12 +87,12 @@ export function CurveTooltip({ active, payload, format }) {
 }
 
 // Rule 5 of specs/accounting/finance-last-year-whole-exercise.md — this year's « à venir » part goes on after
-// today, dashed. `upcomingLine` joins it to the solid curve at today's point; `toCome` is the booked stays' share of
-// the tooltip's cumulated amount.
+// today, dashed. `upcomingLine` joins it to the solid curve at today's point (the server always sends one on
+// `asOf`); the share still to come is the point's own `toCome`.
 export function withUpcoming(cumulative) {
   const today = [...cumulative].reverse().find((p) => p.current != null);
   return cumulative.map((p) => {
-    if (p.upcoming != null) return { ...p, upcomingLine: p.upcoming, toCome: today ? Math.round((p.upcoming - today.current) * 100) / 100 : p.upcoming };
+    if (p.upcoming != null) return { ...p, upcomingLine: p.upcoming };
     return p === today ? { ...p, upcomingLine: p.current } : p;
   });
 }
@@ -251,7 +251,12 @@ export default function FinanceHero({ hero, showHt = true, windowLabel, asOf, pr
             />
             <YAxis hide domain={[0, 'auto']} />
             <Tooltip content={<CurveTooltip format={format} />} cursor={{ stroke: chart.lastYearEdge }} />
-            {todayX != null && <ReferenceLine x={todayX} stroke={chart.today} strokeWidth={1} />}
+            {todayX != null && (
+              <ReferenceLine
+                x={todayX} stroke={chart.today} strokeWidth={1}
+                label={narrow ? undefined : { value: "aujourd'hui", position: 'insideTopRight', fontSize: 11, fill: chart.today }}
+              />
+            )}
             {hasUpcoming && <Line dataKey="upcomingLine" stroke={chart.upcoming} strokeWidth={2.6} strokeDasharray="6 4" dot={false} connectNulls={false} isAnimationActive={false} />}
             {hasPrevious && <Line dataKey="previous" stroke={chart.lastYearEdge} strokeWidth={2} strokeDasharray="6 4" dot={false} isAnimationActive={false} />}
             <Area dataKey="current" stroke={chart.current} strokeWidth={2.6} fill="url(#heroFill)" connectNulls={false} dot={false} isAnimationActive={false} />

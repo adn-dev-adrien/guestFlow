@@ -225,12 +225,21 @@ function createDashboardModel(database, finance) {
   // The dashboard reads last year at its final figure (specs/accounting/finance-last-year-whole-exercise.md rule 1);
   // the synthesis still reads `snapshotKnown` / `knownN1`. The range and its status come from one place
   // (specs/accounting/finance-revpar-year-over-year.md rules 4-7).
-  function lastYearRange({ window: win, today, propertyId = null, paceStays = null }) {
+  // `asItStood` is the synthesis's opt-in (finance-last-year-whole-exercise rule 8): last year as it stood, months-over clamp included.
+  function lastYearRange({ window: win, today, propertyId = null, paceStays = null, asItStood = false }) {
     const cover = coverage(propertyId);
     const { range, snapshotKnown, knownAt, status } = comparisonWindow({
-      window: win, coverage: cover, today, trackingStart: trackingStart(propertyId, paceStays),
+      window: win, coverage: cover, today, trackingStart: asItStood ? trackingStart(propertyId, paceStays) : null, asItStood,
     });
     return { cover, range, snapshotKnown, knownN1: knownAt, status };
+  }
+
+  // Each point after today carries `toCome`: this year's booked stays still to come, i.e. its `upcoming` minus
+  // the curve's figure on `asOf` (null up to today).
+  function withToCome(points, asOf) {
+    const atAsOf = points.find((p) => p.day === asOf && p.current != null);
+    const base = atAsOf ? atAsOf.current : 0;
+    return points.map((p) => ({ ...p, toCome: p.upcoming == null ? null : round2(p.upcoming - base) }));
   }
 
   // The figures every part of the page shares — computed once per request.
@@ -377,18 +386,24 @@ function createDashboardModel(database, finance) {
     const step = daily ? 1 : 7;
     const prevStays = comparable ? comparable.prev.reservations : null;
     const prevFrom = comparable ? comparable.range.previous.from : null;
-    const cumulative = [];
+    // Every 7 days on a wide window, plus a point on today itself so the « aujourd'hui » marker and the share still
+    // to come read the real day (specs/accounting/finance-last-year-whole-exercise.md rule 4).
+    const days = [];
     for (let offset = 0; ; offset += step) {
-      const d = offset >= width ? win.to : addDays(win.from, offset);
-      cumulative.push({
-        day: d,
-        x: dayOffset(win.from, d),
-        current: d <= win.asOf ? round2(summary.reservations.filter((r) => r.attributionDate <= d).reduce((n, r) => n + r.totalSejour, 0)) : null,
-        upcoming: d > win.asOf ? round2(summary.reservations.filter((r) => r.attributionDate <= d).reduce((n, r) => n + r.totalSejour, 0)) : null,
-        previous: prevStays && yoy.shiftYear(d, -1) >= prevFrom ? round2(prevStays.filter((r) => r.attributionDate <= yoy.shiftYear(d, -1)).reduce((n, r) => n + r.totalSejour, 0)) : null,
-      });
+      days.push(offset >= width ? win.to : addDays(win.from, offset));
       if (offset >= width) break;
     }
+    if (!daily && win.asOf > win.from && win.asOf < win.to && !days.includes(win.asOf)) {
+      days.push(win.asOf);
+      days.sort();
+    }
+    const cumulative = withToCome(days.map((d) => ({
+      day: d,
+      x: dayOffset(win.from, d),
+      current: d <= win.asOf ? round2(summary.reservations.filter((r) => r.attributionDate <= d).reduce((n, r) => n + r.totalSejour, 0)) : null,
+      upcoming: d > win.asOf ? round2(summary.reservations.filter((r) => r.attributionDate <= d).reduce((n, r) => n + r.totalSejour, 0)) : null,
+      previous: prevStays && yoy.shiftYear(d, -1) >= prevFrom ? round2(prevStays.filter((r) => r.attributionDate <= yoy.shiftYear(d, -1)).reduce((n, r) => n + r.totalSejour, 0)) : null,
+    })), win.asOf);
 
     const revenue = summary.revenueTotal;
     // Rule 35 — nights sold are distinct per logement; revenue per night only counts priced stays.
@@ -549,12 +564,12 @@ function createDashboardModel(database, finance) {
       };
       // Rule 9 — the cumulative curve adds the entries' own, last year's from the previous range's entries.
       const prevEntries = comparable ? entriesOf(pick(cardsOver(comparable.range.previous.from, comparable.range.previous.to), comparable.range.previous.from, comparable.range.previous.to), comparable.range.previous) : null;
-      out.hero.cumulative = heroOwn.cumulative.map((point) => ({
+      out.hero.cumulative = withToCome(heroOwn.cumulative.map((point) => ({
         ...point,
         current: point.current == null ? null : round2(keep(point.current) + cumulativeAt(windowEntries, point.day)),
         upcoming: point.upcoming == null ? null : round2(keep(point.upcoming) + cumulativeAt(windowEntries, point.day)),
         previous: point.previous == null || !prevEntries ? point.previous : round2(keep(point.previous) + cumulativeAt(prevEntries, yoy.shiftYear(point.day, -1))),
-      }));
+      })), win.asOf);
 
       // « Revenu par mois » — the entries by month beside the stays' (rule 11), last year's final value (rule 9).
       const zero = { revenue: 0, revenueHt: 0, internalCash: 0, past: 0, upcoming: 0 };
