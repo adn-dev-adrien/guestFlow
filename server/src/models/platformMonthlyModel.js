@@ -7,7 +7,6 @@ const financeModel = require('./financeModel');
 const dashboardModel = require('./financeDashboardModel');
 const stayProfileModel = require('./stayProfileModel');
 const fiscalYearUtil = require('../utils/fiscalYear');
-const yoy = require('../utils/yearOverYear');
 const { monthLabel } = require('../utils/financeWindow');
 const { withoutTouristTax } = require('../utils/stayProfile');
 const { buildPlatformMonthly } = require('../utils/platformMonthly');
@@ -59,16 +58,12 @@ function createModel(finance, dashboard, database) {
     if (!options.some((o) => o.key === exercise.key)) options.push({ key: exercise.key, label: exercise.label, isCurrent: Boolean(exercise.isCurrent) });
 
     const cover = dashboard.coverage(propertyId);
-    // The tracking start from the creation days alone: no second pricing pass over every stay.
-    const paceStart = finance.getPaceStart({ propertyId });
-    const knownAt = yoy.lastYearSnapshotKnown(today, paceStart) ? yoy.shiftYear(today, -1) : null;
     const built = buildPlatformMonthly({
       exercise,
       previousExercise: { key: exercise.key - 1, label: exercise.previousLabel },
       history,
       options,
       stays,
-      knownAt,
       coverage: cover,
       today,
       shown: SHOWN[shownKey],

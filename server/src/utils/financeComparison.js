@@ -3,41 +3,34 @@
 // start come in, nothing is read here.
 //
 // It does not define comparability a second time: the comparable range is the dashboard's
-// (yearOverYear.comparableRange, finance-dashboard-redesign rules 17-21) and « last year as it stood »
-// is known from the booking pace's tracking start (rule 33, paceStartOf). This file only names the
-// outcome — comparable or not, the one reason, the one notice — and shapes each figure's comparison.
+// (yearOverYear.comparableRange, finance-dashboard-redesign rules 17-20). Last year is read at its final
+// figure on every comparable month (specs/accounting/finance-last-year-whole-exercise.md rules 1, 6). This
+// file only names the outcome — comparable or not, the one reason, the one notice — and shapes each
+// figure's comparison.
 
 const yoy = require('./yearOverYear');
 const { monthLabel } = require('./financeWindow');
 
-// Rule 23 — « 1er janvier 2027 ».
-const { formatDateLongFr: longDate } = require('./dateFr');
-
-// The first day of the month after `ym`.
-function firstDayAfter(ym) {
-  const [y, m] = [Number(ym.slice(0, 4)), Number(ym.slice(5, 7))];
-  return m === 12 ? `${y + 1}-01-01` : `${y}-${String(m + 1).padStart(2, '0')}-01`;
-}
-
 const REASONS = ['noHistory', 'notYetKnown', 'noPreviousValue', 'noCurrentValue'];
 
 /**
- * Rules 4-7 — the comparable range of a window and what the page says about it.
+ * Rules 4-7 — the comparable range of a window and what the page says about it. The range is clamped to
+ * the coverage only (finance-last-year-whole-exercise rule 6); the notice names the coverage reason and/or
+ * the stays still to come (rule 7).
  * @param {{ window: {from,to}, coverage: string|null, today: string, trackingStart: string|null }}
  * @returns {{ range, snapshotKnown, knownAt, status: { comparable, reason, notice, months, totalMonths,
  *   complete, comparableFrom, current, previous } }}
  */
 function comparisonWindow({ window, coverage, today, trackingStart }) {
   const snapshotKnown = yoy.lastYearSnapshotKnown(today, trackingStart);
-  const natural = yoy.comparableRange(window, coverage);
-  const range = natural && !snapshotKnown ? yoy.clampToMonthsOver(natural, today) : natural;
+  const range = yoy.comparableRange(window, coverage);
   const totalMonths = yoy.monthsTouched(window.from, window.to);
   const base = {
     comparable: false, reason: null, notice: null, months: 0, totalMonths, complete: false,
     comparableFrom: null, current: null, previous: null,
   };
   let status;
-  if (!natural) {
+  if (!range) {
     status = {
       ...base,
       reason: 'noHistory',
@@ -45,36 +38,15 @@ function comparisonWindow({ window, coverage, today, trackingStart }) {
         ? `Pas de comparaison avec l'an dernier : les données commencent en ${monthLabel(coverage)}.`
         : "Pas de comparaison avec l'an dernier : aucun séjour enregistré.",
     };
-  } else if (!range) {
-    // Rule 6 — the first day a part of the window compares: its first month is over, or a year of
-    // booking dates is reached (the booking pace's own `comparableFrom`), whichever comes first.
-    const monthOver = firstDayAfter(natural.current.from.slice(0, 7));
-    // Rule 22 — the pace's own `comparableFrom` (a tracking start on 29 February is known on 1 March).
-    const snapshotFrom = yoy.snapshotKnownFrom(trackingStart);
-    const bySnapshot = Boolean(snapshotFrom) && snapshotFrom < monthOver;
-    const comparableFrom = bySnapshot ? snapshotFrom : monthOver;
-    // Rule 23 — the sentence says what the date is about, so that it never reads against the pace's.
-    status = {
-      ...base,
-      reason: 'notYetKnown',
-      comparableFrom,
-      notice: bySnapshot
-        ? `Comparaison avec l'an dernier à partir du ${longDate(comparableFrom)}, avec un an de dates de réservation.`
-        : `Comparaison avec l'an dernier une fois le premier mois terminé, à partir du ${longDate(comparableFrom)}.`,
-    };
   } else {
+    // Rule 7 — « sur N mois sur M » is said here, once, never in the pills (finance-revpar-year-over-year rule 27).
+    const reasons = [
+      ...(range.complete ? [] : [`les données commencent en ${monthLabel(coverage)}`]),
+      ...(window.to >= today ? ['les mois à venir ne comptent que les séjours déjà réservés'] : []),
+    ];
     let notice = null;
-    if (!range.complete) {
-      // Rule 21 — each clamp that removed months gives its reason: the data's start, the months not over.
-      const byCoverage = !natural.complete;
-      const byMonthsOver = range.months < natural.months;
-      const reasons = [
-        ...(byCoverage ? [`les données commencent en ${monthLabel(coverage)}`] : []),
-        ...(byMonthsOver ? ['un mois en cours se compare une fois terminé'] : []),
-      ];
-      // specs/accounting/finance-revpar-year-over-year.md rule 27 (D-HC14) — the span is said here, once, never in the pills.
-      notice = `Comparé à l'an dernier sur ${range.months} mois sur ${totalMonths} : ${reasons.join(', et ')}.`;
-    }
+    if (!range.complete) notice = `Comparé à l'an dernier sur ${range.months} mois sur ${totalMonths} : ${reasons.join(', et ')}.`;
+    else if (reasons.length) notice = 'Année en cours : les mois à venir ne comptent que les séjours déjà réservés.';
     status = {
       ...base,
       comparable: true,
@@ -111,4 +83,4 @@ function compare(current, previous, unit, status) {
   return { ...out, change, comparable: true };
 }
 
-module.exports = { comparisonWindow, compare, pointsChange, firstDayAfter, REASONS };
+module.exports = { comparisonWindow, compare, pointsChange, REASONS };

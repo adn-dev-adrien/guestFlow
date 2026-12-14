@@ -155,24 +155,18 @@ function rankChannels(entries, measure) {
  *                              stay: `{ key, label, from, to, isCurrent, previousLabel }`
  * @param {Array}  p.options    the selector's exercises `{ key, label, isCurrent }`
  * @param {Array}  p.stays      every stay of the scope with a night in the history
- * @param {string|null} p.knownAt  the day « a year ago » when its snapshot is known, else null
  * @param {string|null} p.coverage  month of the scope's earliest stay
  * @param {string} p.today
  * @param {number} p.shown      how many exercises of `history` the ranking carries
  */
-function buildPlatformMonthly({ exercise, previousExercise, history, options, stays, knownAt, coverage, today, shown, notice }) {
+function buildPlatformMonthly({ exercise, previousExercise, history, options, stays, coverage, today, shown, notice }) {
   const ledger = buildLedger(stays);
-  const snapshot = knownAt ? buildLedger(stays.filter((s) => !s.createdDay || s.createdDay <= knownAt)) : null;
   const months = exerciseMonths(exercise.from, exercise.to);
   const previousMonths = exerciseMonths(yoy.shiftYear(exercise.from, -1), yoy.shiftYear(exercise.to, -1));
 
-  // Rules 9-10 — which reading of last year a month gets: its final value once it is over, as it stood
-  // a year ago while it is still being sold, nothing when that snapshot is unknown or the month has no twin.
-  const readingOf = (ym) => {
-    if (!yoy.isComparableMonth(ym, coverage)) return null;
-    return yoy.isMonthOver(ym, today) ? 'final' : yoy.lastYearReading(ym, { today, snapshotKnown: Boolean(snapshot) });
-  };
-  const ledgerOf = (reading) => (reading === 'knownAt' ? snapshot : ledger);
+  // Rules 9-10 — last year is its final value on every month that has a comparable twin
+  // (specs/accounting/finance-last-year-whole-exercise.md rule 1).
+  const comparableMonth = (ym) => yoy.isComparableMonth(ym, coverage);
 
   // Rule 6 — a channel has a row when it sold a night in the exercise or the one before.
   const touched = (cell) => cell.nights > 0 || cell.net !== 0;
@@ -218,19 +212,18 @@ function buildPlatformMonthly({ exercise, previousExercise, history, options, st
 
   // Rules 3-5, 7-12 — one entry per month of the exercise.
   const monthRows = months.map((m, i) => {
-    const reading = readingOf(m.month);
+    const isComparable = comparableMonth(m.month);
     const prevMonth = previousMonths[i].month;
-    const prevLedger = ledgerOf(reading);
     const total = monthTotal(ledger, m.month, channelKeys);
-    const prevTotal = reading ? monthTotal(prevLedger, prevMonth, channelKeys) : null;
+    const prevTotal = isComparable ? monthTotal(ledger, prevMonth, channelKeys) : null;
     const cells = {};
     channelKeys.forEach((k) => {
       const cur = cellOf(ledger, m.month, k);
       const curShare = sharesOf(cur, total);
       let previous = null;
       let change = null;
-      if (reading) {
-        const prev = cellOf(prevLedger, prevMonth, k);
+      if (isComparable) {
+        const prev = cellOf(ledger, prevMonth, k);
         const prevShare = sharesOf(prev, prevTotal);
         previous = { ...present(prev), share: prevShare };
         change = compare(cur, prev, curShare, prevShare);
@@ -242,8 +235,7 @@ function buildPlatformMonthly({ exercise, previousExercise, history, options, st
       label: capitalised(m.label),
       short: m.short,
       previousLabel: previousMonths[i].label,
-      comparable: Boolean(reading),
-      asOf: reading === 'knownAt',
+      comparable: isComparable,
       over: yoy.isMonthOver(m.month, today),
       cells,
       total: {
@@ -260,11 +252,10 @@ function buildPlatformMonthly({ exercise, previousExercise, history, options, st
     const prev = zero();
     let any = false;
     months.forEach((m, i) => {
-      const reading = readingOf(m.month);
-      if (!reading) return;
+      if (!comparableMonth(m.month)) return;
       any = true;
       addTo(cur, monthTotal(ledger, m.month, keys));
-      addTo(prev, monthTotal(ledgerOf(reading), previousMonths[i].month, keys));
+      addTo(prev, monthTotal(ledger, previousMonths[i].month, keys));
     });
     return any ? { cur, prev } : null;
   };
@@ -297,18 +288,15 @@ function buildPlatformMonthly({ exercise, previousExercise, history, options, st
   };
   const exerciseChange = (ex) => {
     let any = false;
-    let asOf = false;
     const cur = zero();
     const prev = zero();
     exerciseMonths(ex.from, ex.to).forEach((m) => {
-      const reading = readingOf(m.month);
-      if (!reading) return;
+      if (!comparableMonth(m.month)) return;
       any = true;
-      if (reading === 'knownAt') asOf = true;
       addTo(cur, sumCells(Array.from(channelKeysOf(ledger)).map((k) => cellOf(ledger, m.month, k))));
-      addTo(prev, sumCells(Array.from(channelKeysOf(ledger)).map((k) => cellOf(ledgerOf(reading), yoy.shiftMonth(m.month, -1), k))));
+      addTo(prev, sumCells(Array.from(channelKeysOf(ledger)).map((k) => cellOf(ledger, yoy.shiftMonth(m.month, -1), k))));
     });
-    return any ? { nights: yoy.change(cur.nights, prev.nights), net: yoy.change(cur.net, prev.net), asOf } : null;
+    return any ? { nights: yoy.change(cur.nights, prev.nights), net: yoy.change(cur.net, prev.net) } : null;
   };
   const rankingGroups = shownHistory.map((ex) => {
     const rows = {};
