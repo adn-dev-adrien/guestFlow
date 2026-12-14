@@ -3,7 +3,9 @@
  * boot is unchanged by the split). Each is idempotent, cheap when nothing is wrong, and writes only the rows that are wrong;
  * none carries a marker. They are not pruned with the migrations of a release.
  *
+ * - the two Qonto column names of `payment_links` kept in step (a row an older release wrote after a rollback);
  * - the tourist-tax stamps of a stay already paid and still unstamped (a platform changed afterwards is not seen by the triggers);
+ * - the inert-support-account trigger, dropped and created again;
  * - the shared iCal placeholder clients, split so that a guest written onto one fiche never lands on the others.
  *
  * The stay-level payment allocations are the third every-boot repair; they need the models, so `index.js` runs them once the
@@ -11,7 +13,9 @@
  */
 
 function run(db) {
+  require('../../domains/payments/models/legacyQontoColumnsModel').reconcileLegacyQontoColumns(db);
   require('../../domains/reservations/models/touristTaxSnapshotRepairModel').catchUpTouristTaxSnapshots(db);
+  require('../../domains/settings/models/supportAccountTriggerModel').recreateSupportAccountInertTrigger(db);
   try {
     const split = require('../../domains/calendar/models/icalPlaceholderClientsMigration').splitSharedIcalPlaceholderClients(db);
     if (split.movedReservations > 0 || split.renamedClients > 0) {

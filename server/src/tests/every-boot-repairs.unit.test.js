@@ -13,6 +13,7 @@ const path = require('path');
 const Database = require('better-sqlite3');
 const everyBootRepairs = require('../migrations/steps/everyBootRepairs');
 const { catchUpTouristTaxSnapshots } = require('../domains/reservations/models/touristTaxSnapshotRepairModel');
+const { reconcileLegacyQontoColumns } = require('../domains/payments/models/legacyQontoColumnsModel');
 const { STEPS } = require('../db/bootstrap');
 
 function build() {
@@ -69,4 +70,26 @@ test('rule 15 — the shared iCal placeholder clients are split at every boot, a
   const before = db.prepare('SELECT COUNT(*) AS n FROM clients').get().n;
   everyBootRepairs.run(db);
   assert.equal(db.prepare('SELECT COUNT(*) AS n FROM clients').get().n, before);
+});
+
+test('rule 15 — a payment link an older release wrote with the legacy Qonto names alone is copied across, and a link in step is not touched', () => {
+  const db = build();
+  db.prepare("INSERT INTO payment_links (reservationId, type, provider, providerLinkId, providerPaymentId) VALUES (1, 'deposit', 'qonto', 'L1', 'P1')").run();
+  db.exec('DROP TRIGGER trg_payment_links_legacy_insert');
+  db.prepare("INSERT INTO payment_links (reservationId, type, qontoPaymentLinkId, qontoPaymentId) VALUES (1, 'balance', 'L5', 'P5')").run();
+  assert.equal(db.prepare('SELECT providerLinkId FROM payment_links WHERE qontoPaymentLinkId = ?').get('L5').providerLinkId, null);
+  everyBootRepairs.run(db);
+  assert.deepEqual({ ...db.prepare('SELECT providerLinkId, providerPaymentId FROM payment_links WHERE qontoPaymentLinkId = ?').get('L5') }, { providerLinkId: 'L5', providerPaymentId: 'P5' });
+  assert.equal(reconcileLegacyQontoColumns(db), 0, 'a second boot has nothing to copy');
+});
+
+test('rule 15 — the support-account trigger is created again at every boot: a stale body is replaced', () => {
+  const db = build();
+  require('../migrations/steps/baselineSeeds').ensureSupportAccount(db);
+  db.exec('DROP TRIGGER users_support_account_inert; CREATE TRIGGER users_support_account_inert BEFORE UPDATE ON users BEGIN SELECT 1; END');
+  const support = db.prepare('SELECT id FROM users WHERE isSupportAccount = 1').get();
+  assert.doesNotThrow(() => db.prepare('UPDATE users SET isActive = 1 WHERE id = ?').run(support.id));
+  db.prepare('UPDATE users SET isActive = 0 WHERE id = ?').run(support.id);
+  everyBootRepairs.run(db);
+  assert.throws(() => db.prepare('UPDATE users SET isActive = 1 WHERE id = ?').run(support.id), /SUPPORT_ACCOUNT_LOCKED/);
 });
