@@ -50,9 +50,9 @@ accommodation cost and the tax it owes — with every column header standing on 
    (the figure the commune's per-person form asks for).
 5. **« Hébergement HT » column, for every logement.** After « Mineurs », a column « Hébergement HT » shows the
    accommodation the guest paid for the stay, **HT, without options and without the extra-guest supplement** — the
-   engine's `stayAccommodationPaid` (the nights after discounts; on a brut-pinned stay, the brut less the extras, the
-   extra-guest supplement and the tax a reversing platform paid — which `touristTaxBaseBeforeDeduction`, the percentage
-   base, keeps) taken net of the accommodation VAT (`netFirst(…, vatPercentageAccommodation)`), pro-rated on the declared nights like the row's other
+   engine's `stayAccommodationPaid` (the nights after discounts; on a brut-pinned stay, the brut less the platform-billed
+   extras and the extra-guest supplement — never the tax a reversing platform paid, which `touristTaxBaseBeforeDeduction`,
+   the percentage base, keeps) taken net of the accommodation VAT (`netFirst(…, vatPercentageAccommodation)`), pro-rated on the declared nights like the row's other
    figures. Its hint: « Prix des nuits payé, HT, hors options et suppléments. ». A row of added guests (`addedOnly`) and a row « Écart de taxe, aucun
    voyageur ajouté » show « — ». A platform-remitted stay shows its amount too (greyed like the rest of the row); a stay
    that cannot be priced shows « — » and never fails the report. A declared row kept whole (report v2 rule 26) keeps the
@@ -87,8 +87,7 @@ accommodation cost and the tax it owes — with every column header standing on 
 |---|---|---|---|
 | `models/` | `server/src/models/financeModel.js` | T | Each extraction row (ours and platform-remitted) carries `stayAmount` = `stayAccommodationPaid` of its quote net of VAT, pro-rated on the declared nights; null on an `addedOnly` row; kept in the declared-row snapshot. The monthly extraction drops it (its payload is unchanged) |
 | `models/` | `server/src/models/touristTaxReportModel.js` | T | Platform-remitted rows get `stayAmount` from the stay's stored quote (`quoteStoredReservation`), null when it cannot be priced or the pricing throws |
-| `utils/` | `server/src/utils/pricing/compose.js` | T | Quote field `stayAccommodationPaid` (rule 5) |
-| `utils/` | `server/src/utils/pricing/steps/touristTax.js` | T | Provides `reversedTaxInBase` to the quote shape |
+| `utils/` | `server/src/utils/pricing/compose.js` | T | Additive quote key `stayAccommodationPaid` (rule 5): brut − platform-billed extras − extra-guest supplement on a pinned brut, else the nights after discounts. The price-gate `server/src/tests/fixtures/price-gate/quotes.json` is re-hashed for it, each quote proven unchanged without the key |
 | `utils/` | `server/src/utils/touristTaxReport.js` | T | Passes `stayAmount` to each row (null on added-guests / no-guest-added rows), splits it on shared stays like `accommodationAmount`, sums it in `byProperty` over our rows only, and gives each logement its `percentageBase` |
 | tests | `server/src/tests/tourist-tax-list-stay-amount.unit.test.js` | C | Stay amount excludes options and supplement, pro-rated on refunded nights, null on added-guests rows, summed per logement |
 
