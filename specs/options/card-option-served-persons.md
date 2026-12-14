@@ -192,19 +192,19 @@ planning card and the kitchen prep all follow that number instead of the party s
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `database.js` | `database.js` | T | Idempotent migration: `reservation_options.cardPersons REAL NULL` (§5). |
-| — | `schema.sql` | T | Column added to the reference schema. |
-| `utils/` | `utils/pricing.js` | T | Card branch: `served = clamp(selected.cardPersons ?? persons, 1, maxGuests \|\| persons)`, `billedUnits = moments × served`, and `cardPersons` echoed on the priced line so it round-trips through every writer. `percent_of_stay` + `planningCardAsQuantity` branches untouched. |
-| `utils/` | `utils/lineInputBounds.js` | C | 2026-10-27 (rule 19, moved there on 2026-11-03) — `refuseInvalidServedPersons(selectedOptions)`: the 400 body for a count ≤ 0, called by `reservationsController` (preview, create, update) before pricing. |
-| `utils/` | `utils/sasOptionSale.js` | T | `priceOptionSale` accepts `servedPersons` (+ `maxPersons` for the clamp) and returns `cardPersons`; `buildOptionOffer` exposes `defaultPersons` / `maxPersons` / `selectedPersons`; `defaultBreakfastComposition` keyed on the served count, with the per-person rule exposed for the wizard's pre-fill. |
-| `models/` | `models/bookingLinesModel.js` | T | `insertOptions` writes `cardPersons` (guarded by column presence) and the line readers return it — this single point covers fiche saves, devis, and `copyLineGraph` (devis ↔ réservation conversions). |
-| `models/` | `models/reservationsModel.js` | T | `resolveSasOptionSales` reads `properties.maxGuests` and passes the served count to the pricer; the SAS `writeSoldOptions` upsert writes `cardPersons`; `listSasArrivalOptionLines` returns a `detail` string for the history; `getByIdWithDetails` surfaces `propertyMaxGuests` (the stepper's ceiling, read by the SAS controller). |
-| `models/` | `models/devisModel.js` | T | Both engine inputs (a devis being saved, a persisted devis being recomputed) forward `cardPersons` beside `cardOccurrences` — dropping it would re-bill the whole party on every recompute. |
-| `models/` | `models/breakfastModel.js` | T | `morningPersons` for a card-driven breakfast = `COALESCE(ro.cardPersons, party)`; the column joins the SELECTs (guarded). |
-| `models/` | `models/planningOptionCardsModel.js` | T | Card items gain `servedPersons` (`null` when the line follows the party). |
-| `utils/` | `utils/sasAudit.js` | T | « Prestations vendues au check-in » names the served count. |
-| `controllers/` | `plugins/sas/controller.js` | T | Passes the property capacity into `buildSasSaleOffers`; `commitArrival` forwards `soldOptions[].persons` (payload already passed through verbatim). |
-| `routes/`, `middleware/`, `scheduledTasks.js` | — | — | (none) |
+| `server/src/database.js` | `server/src/database.js` | T | Idempotent migration: `reservation_options.cardPersons REAL NULL` (§5). |
+| — | `server/src/schema.sql` | T | Column added to the reference schema. |
+| `server/src/utils/` | `server/src/utils/pricing.js` | T | Card branch: `served = clamp(selected.cardPersons ?? persons, 1, maxGuests \|\| persons)`, `billedUnits = moments × served`, and `cardPersons` echoed on the priced line so it round-trips through every writer. `percent_of_stay` + `planningCardAsQuantity` branches untouched. |
+| `server/src/utils/` | `server/src/utils/lineInputBounds.js` | C | 2026-10-27 (rule 19, moved there on 2026-11-03) — `refuseInvalidServedPersons(selectedOptions)`: the 400 body for a count ≤ 0, called by `reservationsController` (preview, create, update) before pricing. |
+| `server/src/utils/` | `server/src/utils/sasOptionSale.js` | T | `priceOptionSale` accepts `servedPersons` (+ `maxPersons` for the clamp) and returns `cardPersons`; `buildOptionOffer` exposes `defaultPersons` / `maxPersons` / `selectedPersons`; `defaultBreakfastComposition` keyed on the served count, with the per-person rule exposed for the wizard's pre-fill. |
+| `server/src/models/` | `server/src/models/bookingLinesModel.js` | T | `insertOptions` writes `cardPersons` (guarded by column presence) and the line readers return it — this single point covers fiche saves, devis, and `copyLineGraph` (devis ↔ réservation conversions). |
+| `server/src/models/` | `server/src/models/reservationsModel.js` | T | `resolveSasOptionSales` reads `properties.maxGuests` and passes the served count to the pricer; the SAS `writeSoldOptions` upsert writes `cardPersons`; `listSasArrivalOptionLines` returns a `detail` string for the history; `getByIdWithDetails` surfaces `propertyMaxGuests` (the stepper's ceiling, read by the SAS controller). |
+| `server/src/models/` | `server/src/models/devisModel.js` | T | Both engine inputs (a devis being saved, a persisted devis being recomputed) forward `cardPersons` beside `cardOccurrences` — dropping it would re-bill the whole party on every recompute. |
+| `server/src/models/` | `server/src/models/breakfastModel.js` | T | `morningPersons` for a card-driven breakfast = `COALESCE(ro.cardPersons, party)`; the column joins the SELECTs (guarded). |
+| `server/src/models/` | `server/src/models/planningOptionCardsModel.js` | T | Card items gain `servedPersons` (`null` when the line follows the party). |
+| `server/src/utils/` | `server/src/plugins/sas/sasAudit.js` | T | « Prestations vendues au check-in » names the served count. |
+| `server/src/controllers/` | `server/src/plugins/sas/controller.js` | T | Passes the property capacity into `buildSasSaleOffers`; `commitArrival` forwards `soldOptions[].persons` (payload already passed through verbatim). |
+| `server/src/routes/`, `server/src/middleware/`, `server/src/scheduledTasks.js` | — | — | (none) |
 
 **Notes**
 
@@ -217,14 +217,14 @@ planning card and the kitchen prep all follow that number instead of the party s
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `pages/` | `pages/ReservationPage.jsx` | T | `setOptionCardPersons(optionId, n)` setter (twin of `setOptionCardOccurrences`, same welcome-pack release), exposed on the form context; both payload builders (live preview + save) send `cardPersons`. |
-| `components/` | `components/reservation/OptionRow.jsx` | T | « Personnes servies » `QuantityField` for a per-person card option + the new quantity caption. |
-| `components/` | `plugins/sas/ReservationSasDialog.jsx` | T | Served-count `CountStepper` on the breakfast-mornings page and per card option on the « Restauration » page (the local `CountStepper` gains optional `min`/`max`, defaults unchanged for the composition counters); `persons` in `soldOptions`; preview amounts, the composition pre-fill (re-seeded while untouched, rule 17.bis) and the coherence warning (rule 17.ter) all follow the covers. |
-| `components/` | `components/OptionDayCard.jsx` | T | « N couverts » chip when `servedPersons` is set. |
-| `utils/` | `utils/bookingFormHydration.js` | T | Hydrates `cardPersons` onto the form line. |
-| `utils/` | `utils/applyQuoteToForm.js` | T | Carries `cardPersons` when a quote is applied to the form (same treatment as `cardOccurrences`). |
-| `pages/` | `pages/PlanningPage.jsx` | — | Unchanged: the card item is spread into `OptionDayCard`. |
-| `hooks/`, `services/`, `constants/`, `styles/`, `api.js` | — | — | (none) |
+| `client/src/pages/` | `client/src/pages/ReservationPage.jsx` | T | `setOptionCardPersons(optionId, n)` setter (twin of `setOptionCardOccurrences`, same welcome-pack release), exposed on the form context; both payload builders (live preview + save) send `cardPersons`. |
+| `client/src/components/` | `client/src/components/reservation/OptionRow.jsx` | T | « Personnes servies » `QuantityField` for a per-person card option + the new quantity caption. |
+| `client/src/components/` | `client/src/plugins/sas/ReservationSasDialog.jsx` | T | Served-count `CountStepper` on the breakfast-mornings page and per card option on the « Restauration » page (the local `CountStepper` gains optional `min`/`max`, defaults unchanged for the composition counters); `persons` in `soldOptions`; preview amounts, the composition pre-fill (re-seeded while untouched, rule 17.bis) and the coherence warning (rule 17.ter) all follow the covers. |
+| `client/src/components/` | `client/src/components/OptionDayCard.jsx` | T | « N couverts » chip when `servedPersons` is set. |
+| `client/src/utils/` | `client/src/utils/bookingFormHydration.js` | T | Hydrates `cardPersons` onto the form line. |
+| `client/src/utils/` | `client/src/utils/applyQuoteToForm.js` | T | Carries `cardPersons` when a quote is applied to the form (same treatment as `cardOccurrences`). |
+| `client/src/pages/` | `client/src/pages/PlanningPage.jsx` | — | Unchanged: the card item is spread into `OptionDayCard`. |
+| `client/src/hooks/`, `services/`, `client/src/constants/`, `styles/`, `client/src/api.js` | — | — | (none) |
 
 **Component reuse declaration (mandatory):**
 
