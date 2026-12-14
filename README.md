@@ -110,7 +110,7 @@ guestFlow/
 │   └── src/
 │       ├── index.js
 │       ├── App.js             # Layout + router
-│       ├── api.js             # HTTP client for the API
+│       ├── services/          # HTTP client (http.js) + one API service per domain
 │       ├── theme.js           # Material UI theme
 │       └── pages/
 │           ├── Dashboard.js
