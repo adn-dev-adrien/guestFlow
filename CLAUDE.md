@@ -187,6 +187,14 @@ index.js        Express entry (port 4000)
 
 Routes stay thin. Business logic lives in controllers/models with unit tests.
 
+**Boundaries (`specs/tech/architecture-boundaries.md`, checked by `npm run docs:check`):**
+- **Order**, lowest first: `shared` → `database.js` → settings → clients → catalogue → pricing → reservations → payments → finance → emails → devis → calendar → plugin host → composition roots (`dashboard`, `index.js`, `middleware/`, `db/`, `migrations/`, `scheduledTasks.js`, `tasks/`, `server/scripts/`). A file imports its own domain and those below; an upper need goes through a port (`domains/<domain>/ports/`) wired by a composition root, or the event bus. A lazy `require` is an import. No import cycle.
+- **One owner per table** (`tableOwners` in `docs/architecture/model.mjs`): only its `models/` write it. **SQL only in `models/`, `db/`, `migrations/`.** Plugins write core data through SDK services only.
+- **No source file above 1 500 lines.**
+- **Ratchet:** `docs/architecture/baseline.json` lists the debt still tolerated; it only shrinks. **Never add a baseline entry to make a check pass** — fix the code. Touching a file in the baseline is the moment to take it out.
+
+Full detail: [docs/agent/architecture-boundaries.md](docs/agent/architecture-boundaries.md).
+
 **Legacy debt:** some routes still hold their logic (1000+ LOC files). A spec that touches such a feature extracts it into `domains/<domain>/controllers/<feature>Controller.js` + `domains/<domain>/models/<feature>Model.js` (helpers in `domains/<domain>/utils/`), with unit tests; the route keeps parse → call → return.
 
 **No breaking change:** an endpoint whose signature or payload changes has its client updated in the same session — no broken state, no compat shim.
@@ -202,6 +210,8 @@ utils/          Helpers
 constants/      Enums, fixed values
 styles/         Theme overrides
 ```
+
+**Boundaries:** order kit (`components/`, `hooks/`, `utils/`, `constants/`) → shell (`services/http.js`, theme, navigation) → page groups → app (`App.jsx`). The kit imports no shell or page; the shell imports no page group; page groups never import each other (a shared piece moves to the kit). One API service per domain, `services/<domain>Api.js`. Same 1 500-line cap and ratchet as the server.
 
 **Component extraction policy:** when a page grows large or repeats a UI block, extract a focused component into `components/`. See §7 "Component reuse".
 
