@@ -61,8 +61,8 @@ test('rule 15 — the shared iCal placeholder clients are split at every boot, a
   assert.doesNotThrow(() => everyBootRepairs.run(db));
   db.exec(`
     INSERT INTO clients (id, firstName, lastName) VALUES (140, 'Closed', 'Not available');
-    -- date-literal-ok: stays of the fixture, never compared with today
     INSERT INTO reservations (id, propertyId, clientId, startDate, endDate, platform, sourceType) VALUES
+      -- date-literal-ok: stays of the fixture, never compared with today
       (11, 1, 140, '2030-02-05', '2030-02-07', 'Booking', 'ical'), (12, 1, 140, '2030-02-26', '2030-02-28', 'Booking', 'ical');
   `);
   everyBootRepairs.run(db);

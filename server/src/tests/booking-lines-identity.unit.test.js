@@ -14,6 +14,7 @@ const DDL = `
   INSERT INTO resources (id, name, priceType) VALUES (7, 'Spa', 'per_stay'), (8, 'Sauna', 'per_stay'), (9, 'Vélo', 'per_stay');
   -- date-literal-ok — migration or backfill fixture: historical values the code under test copies, never compares with today
   INSERT INTO properties (id, name) VALUES (1, 'P'); INSERT INTO clients (id, firstName, lastName) VALUES (1, 'A', 'B');
+  -- date-literal-ok — fixture rows, never compared with today
   INSERT INTO reservations (id, propertyId, clientId, startDate, endDate, createdAt) VALUES (1, 1, 1, '2026-02-01', '2026-02-03', '2026-01-01 08:00:00'), (2, 1, 1, '2026-02-01', '2026-02-03', '2026-01-02 08:00:00');
 `;
 
