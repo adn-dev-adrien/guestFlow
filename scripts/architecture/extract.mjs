@@ -287,6 +287,16 @@ export function sqlTables(code, known) {
   return { read: [...read].sort(), write: [...write].sort() };
 }
 
+/**
+ * Number of SQL calls a source makes on a database handle: `.prepare(`, `.pragma(` and `.exec(` on something named like a
+ * handle (`db`, `tx`, `getDb()`, `this.db`…; a bare `.exec(` is a RegExp's). Used by the boundaries check (rule 6 of
+ * specs/tech/architecture-boundaries.md).
+ */
+export function sqlCalls(code) {
+  const handle = /(?:\b(?:db|tx|database|conn|dbh)|[a-z](?:Db|DB|Tx|Database))\s*(?:\(\s*\))?\s*\.exec\s*\(/g;
+  return (code.match(/\.(?:prepare|pragma)\s*\(/g) || []).length + (code.match(handle) || []).length;
+}
+
 /* ------------------------------------------------------------------ schema */
 
 /**
@@ -388,6 +398,7 @@ export function analyseSource(file, src, tables = new Set()) {
     routes: [],
     mounts: [],
     tables: { read: [], write: [] },
+    sql: 0,
     classes: [],
     classUses: [],
     refs: [],
@@ -413,6 +424,7 @@ export function analyseSource(file, src, tables = new Set()) {
     out.routes = jsRoutes(code);
     out.mounts = jsMounts(code);
     out.tables = sqlTables(code, tables);
+    out.sql = sqlCalls(code);
   }
   return out;
 }

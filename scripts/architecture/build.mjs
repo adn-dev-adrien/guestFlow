@@ -2,7 +2,9 @@
 /**
  * Architecture documentation site (specs/tech/architecture-docs-site.md).
  *
- *   node scripts/architecture/build.mjs --check              # rules 2–5: exit 1 and say what to fix
+ *   node scripts/architecture/build.mjs --check              # rules 2–5 and the boundaries ratchet: exit 1 and say what to fix
+ *   node scripts/architecture/build.mjs --write-baseline     # rewrite docs/architecture/baseline.json: only removes stale entries and lowers counts
+ *   node scripts/architecture/build.mjs --write-baseline --allow-new  # also ADDS entries — only for the PR that seeds the baseline
  *   node scripts/architecture/build.mjs --out <file>         # build the self-contained HTML
  *   node scripts/architecture/build.mjs --out <file> --open  # build, then open it in the default browser
  *   node scripts/architecture/build.mjs --snapshot           # build docs/architecture/index.html (the release snapshot)
@@ -16,13 +18,25 @@ import { spawnSync } from 'node:child_process';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 import { listAnalysedFiles, listTrackedFiles, analyseRepo } from './extract.mjs';
 import { readSpecs, buildTree } from './specs.mjs';
-import { runChecks } from './check.mjs';
+import { runChecks, nextBaseline } from './check.mjs';
 import { buildSite, renderHtml } from './render.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 /** Local build of `docs:open` / `docs:build`: git-ignored (rule 9). */
 export const LOCAL_OUT = 'docs/architecture/.build/index.html';
 export const SNAPSHOT_OUT = 'docs/architecture/index.html';
+export const BASELINE_FILE = 'docs/architecture/baseline.json';
+
+/** The frozen violations (`{ key: count }`); a missing file is an empty baseline. */
+export function readBaseline(root = ROOT) {
+  const file = path.join(root, BASELINE_FILE);
+  return fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')).entries || {} : {};
+}
+
+export function writeBaseline(entries, root = ROOT) {
+  const about = 'The architecture ratchet (specs/tech/architecture-boundaries.md rule 12): what is still tolerated. It only shrinks; never add an entry to make a check pass.';
+  fs.writeFileSync(path.join(root, BASELINE_FILE), `${JSON.stringify({ about, entries }, null, 2)}\n`);
+}
 
 /** Everything the checks and the renderer need, read from the working tree. */
 export async function loadAll(root = ROOT) {
@@ -31,7 +45,7 @@ export async function loadAll(root = ROOT) {
   const analysis = analyseRepo(root, files);
   const { specs, indexCode } = readSpecs(root);
   const tree = buildTree(listTrackedFiles(root));
-  return { root, model, files, analysis, specs, indexCode, tree };
+  return { root, model, files, analysis, specs, indexCode, tree, baseline: readBaseline(root) };
 }
 
 /** The version and commit the site is built from. */
@@ -53,6 +67,17 @@ async function main() {
 
   const data = await loadAll();
   const result = runChecks(data);
+
+  if (flag('--write-baseline')) {
+    const { entries, refused } = nextBaseline(data.baseline, result.violations, { allowNew: flag('--allow-new') });
+    if (refused.length) {
+      console.error(`docs:baseline refuses to add or raise ${refused.length} entr${refused.length === 1 ? 'y' : 'ies'} (fix the code instead; --allow-new is only for the PR that seeds the baseline):\n${refused.slice(0, 20).join('\n')}${refused.length > 20 ? `\n… and ${refused.length - 20} more` : ''}`);
+      process.exit(1);
+    }
+    writeBaseline(entries);
+    console.log(`Wrote ${BASELINE_FILE}: ${Object.keys(entries).length} entries (${Object.keys(data.baseline).length} before).`);
+    return;
+  }
 
   if (flag('--check')) {
     for (const w of result.warnings.slice(0, 5)) console.warn(w);

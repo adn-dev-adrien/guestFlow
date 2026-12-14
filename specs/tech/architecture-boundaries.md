@@ -126,7 +126,7 @@ do not change.
 ## 4. Architecture
 
 > Paths below are those of today. Once implemented, this section cites the new paths (`server/src/domains/…`,
-> `server/src/db/bootstrap.js`, `server/src/migrations/`, `client/src/services/`) and `docs/architecture/model.mjs` is
+> server/src/db/bootstrap.js, server/src/migrations/, client/src/services/) and `docs/architecture/model.mjs` is
 > updated (`specs/tech/architecture-docs-site.md` rule 14).
 
 ### 4.1 Tooling and documentation
@@ -137,7 +137,7 @@ do not change.
 | `scripts/architecture/check.mjs` | T | Rules 2, 4, 5, 6, 9, 10 against the ratchet; stale baseline entries fail |
 | `docs/architecture/model.mjs` | T | `layers`, `tableOwners`, folder globs, labels (rule 14) |
 | `docs/architecture/baseline.json` | C | The ratchet: what is still tolerated, shrinking only |
-| `CLAUDE.md`, `docs/agent/architecture-boundaries.md` | T / C | Rules of work (rule 13) |
+| `CLAUDE.md`, docs/agent/architecture-boundaries.md | T / C | Rules of work (rule 13) |
 | `scripts/rewrite-spec-paths.mjs` | — | Run on `specs/` after the moves |
 
 ### 4.2 Server (`server/src/`)

@@ -62,10 +62,9 @@ const contextRelations = [
 /* ------------------------------------------------------------------ L2: containers */
 
 export const containers = [
-  { id: 'management', name: 'Management app', tech: 'React 18 · MUI 5', description: 'The operator\'s web app: pages, forms, planning. Renders and interacts; all business rules live on the server.' },
-  { id: 'api', name: 'API server', tech: 'Node.js · Express', description: 'Fat backend: every business rule (prices, balances, dates), routes, controllers, models, auth, encryption.' },
+  { id: 'management', name: 'Management app', tech: 'React 19 · MUI 9', description: 'The operator\'s web app: pages, forms, planning. Renders and interacts; all business rules live on the server.' },
+  { id: 'api', name: 'API server', tech: 'Node.js · Express', description: 'Fat backend: every business rule (prices, balances, dates), routes, controllers, models, auth, encryption; the scheduled passes (iCal sync, e-mail sequences, payment polling, purges, update check) run in this same process.' },
   { id: 'database', name: 'SQLite database', tech: 'better-sqlite3', description: 'The single database, schema.sql replayed at boot plus guarded migrations; secrets encrypted AES-256-GCM.', kind: 'db' },
-  { id: 'scheduler', name: 'Scheduled tasks', tech: 'Node.js timers', description: 'Background passes in the API process: iCal sync, e-mail sequences, payment polling, purges, update check.' },
   { id: 'plugins', name: 'Server plugins', tech: 'Plugin host + SDK', description: 'Optional modules loaded by the plugin host: platform intakes, online payment, linen, hourly resources, guest app server side…' },
   { id: 'guest-app', name: 'Guest app', tech: 'React PWA', description: 'The guest\'s phone app during the stay: booklet, hot tub, heating, shop, gate.' },
   { id: 'studio', name: 'Studio app', tech: 'React', description: 'The operator\'s editor of the guest app content, with a phone preview.' },
@@ -85,8 +84,6 @@ const containerRelations = [
   ['guest-app', 'api', 'JSON (guest-app plugin)'],
   ['wordpress-plugin', 'api', 'JSON /public/v1'],
   ['api', 'database', 'SQL'],
-  ['scheduler', 'api', 'runs passes of'],
-  ['scheduler', 'database', 'SQL'],
   ['api', 'plugins', 'loads, routes to'],
   ['plugins', 'database', 'SQL (own tables)'],
   ['control-plane-client', 'control-plane-server', 'JSON'],
@@ -206,7 +203,6 @@ const dbPaths = [
 
 const pluginHostPaths = [
   ...f(`${SRC}/plugins`, 'host.js', 'index.js', 'loader.js', 'manifest.js', 'packageStore.js', 'registryClient.js', 'sdk/**'),
-  ...f(`${SRC}/tasks`, '**'),
   ...f(`${SRC}/studio`, '**'),
   ...f(U, 'plugin*.js'),
   ...f(`${SRC}/constants`, 'plugins.js'),
@@ -312,7 +308,6 @@ const clientGroups = {
     `${C}/utils/onboardingRoute.js`,
   ],
   shell: [
-    `${C}/{App,index}.jsx`,
     `${C}/{api,theme}.js`,
     `${C}/push/**`,
     `${C}/plugins/{index,runtime,hostModules,runtimeModules}.js`,
@@ -379,10 +374,11 @@ export const components = [
 
   { id: 'cli-scripts', container: 'api', name: 'Operator scripts', description: 'One-off command-line scripts: first admin, password reset, seeds, plugin package switch, diagnostics.', paths: ['server/scripts/**'], except: ['server/scripts/run-scheduled-passes.js'] },
 
-  /* Scheduled tasks */
-  { id: 'passes', container: 'scheduler', name: 'Scheduled passes', description: 'The timers: iCal auto-sync, e-mail sequence runner, payment poll, history purge, update check.', paths: [`${SRC}/scheduledTasks.js`, 'server/scripts/run-scheduled-passes.js'] },
+  /* Scheduled passes: a component of the API container (same process) */
+  { id: 'passes', container: 'api', name: 'Scheduled passes & tasks', description: 'Composition root of the timers, run inside the API process: iCal auto-sync, e-mail sequence runner, payment poll, history purge, update check, and the one-off boot tasks.', paths: [`${SRC}/scheduledTasks.js`, `${SRC}/tasks/**`, 'server/scripts/run-scheduled-passes.js'] },
 
   /* Management app */
+  { id: 'app', container: 'management', name: 'App & router', description: 'The only place that knows every page group: App.jsx (routes, lazy pages) and the entry point.', paths: [`${C}/{App,index}.jsx`] },
   { id: 'shell', container: 'management', name: 'App shell & navigation', description: 'Router, theme, API client, push registration, page action bar, lazy pages, navigation guards.', ...orderedClient.shell },
   { id: 'reservation-ui', container: 'management', name: 'Reservation fiche', description: 'The reservation page, its sections, price summary, payment ledger and the arrival/departure SAS screens.', ...orderedClient.reservation },
   { id: 'clients-ui', container: 'management', name: 'Clients', description: 'Client directory, form fields, history and cleanup.', ...orderedClient.clients },
@@ -422,6 +418,57 @@ export const components = [
   { id: 'wp-blocks', container: 'wordpress-plugin', name: 'Blocks & shortcodes', description: 'Gutenberg blocks (booking, calendar, properties, gift vouchers, sessions) and shortcodes.', paths: ['integrations/wordpress/guestflow-booking/includes/class-gf-{blocks,shortcodes}.php', 'integrations/wordpress/guestflow-booking/blocks/**'] },
   { id: 'wp-assets', container: 'wordpress-plugin', name: 'Front-end scripts', description: 'Funnel, voucher, contact form and proof-of-work scripts that run in the visitor\'s browser.', paths: ['integrations/wordpress/guestflow-booking/assets/**'] },
 ];
+
+/**
+ * Dependency order (specs/tech/architecture-boundaries.md rules 2 and 10), lowest rank first, one list per layered group of
+ * components. A rank is `{ ids }`: the component keys (`<container>/<id>`) it holds. A file may import its own component, a
+ * component of its own rank (unless `peers: false`) and any rank below; an import of a higher rank is a violation, tolerated
+ * only through `baseline.json`. `roots: true` marks composition roots: their files may import anything.
+ */
+const pageGroups = ['dashboard-ui', 'devis-ui', 'auth-ui', 'settings-ui', 'clients-ui', 'planning-ui', 'catalogue-ui', 'finance-ui', 'emails-ui', 'reservation-ui'];
+export const layers = {
+  server: [
+    { ids: ['api/shared-utils'] },
+    { ids: ['api/persistence'] },
+    { ids: ['api/settings-system'] },
+    { ids: ['api/clients'] },
+    { ids: ['api/catalogue'] },
+    { ids: ['api/pricing'] },
+    { ids: ['api/reservations'] },
+    { ids: ['api/payments'] },
+    { ids: ['api/finance'] },
+    { ids: ['api/emails'] },
+    { ids: ['api/devis'] },
+    { ids: ['api/calendar-ical'] },
+    { ids: ['api/plugin-host'] },
+    { ids: pluginDefs.map(([id]) => `plugins/${id}`) },
+    { ids: ['api/http-entry', 'api/passes', 'api/cli-scripts'], roots: true },
+  ],
+  management: [
+    { ids: ['management/ui-kit'] },
+    { ids: ['management/shell'] },
+    { ids: pageGroups.map((id) => `management/${id}`), peers: false },
+    { ids: ['management/app'], roots: true },
+  ],
+};
+
+/**
+ * Owner component of every core table of `server/src/schema.sql` (rule 5): the only component whose files may INSERT, UPDATE,
+ * DELETE or REPLACE it, apart from migrations and database.js. Component keys.
+ */
+const owners = (component, tables) => tables.map((t) => [t, `api/${component}`]);
+export const tableOwners = Object.fromEntries([
+  ...owners('settings-system', ['app_settings', 'users', 'sessions', 'user_roles', 'terms_draft', 'terms_versions', 'terms_acceptances']),
+  ...owners('clients', ['clients']),
+  ...owners('catalogue', ['properties', 'property_options', 'property_option_defaults', 'property_option_prices', 'property_option_bath_mats', 'property_resource_prices', 'options', 'resources', 'resource_properties', 'linen_priced_items', 'documents', 'pricing_rules']),
+  ...owners('pricing', ['tourist_tax_fall_entries']),
+  ...owners('reservations', ['reservations', 'reservation_nights', 'reservation_options', 'reservation_custom_options', 'reservation_resources', 'reservation_history', 'repair_amounts', 'cancellation_compensations']),
+  ...owners('payments', ['payment_links', 'payment_settlements', 'payment_tenders', 'reservation_installments']),
+  ...owners('finance', ['reservation_refunds', 'reservation_refund_lines']),
+  ...owners('emails', ['email_log', 'email_manual_queue', 'email_templates', 'translation_entries', 'translation_values', 'push_subscriptions', 'user_push_prefs']),
+  ...owners('calendar-ical', ['calendar_notes', 'establishment_closures', 'platforms', 'dates_taken_notices', 'ical_cancellation_alerts', 'ical_date_drift_alerts', 'ical_import_events', 'ical_export_ranges', 'ical_export_tombstones', 'ical_superseded_events', 'ical_sources', 'ical_tokens']),
+  ...owners('persistence', ['migrations']),
+]);
 
 /**
  * Tie-break between components of the same container that claim the same file by wildcard, winner first.
