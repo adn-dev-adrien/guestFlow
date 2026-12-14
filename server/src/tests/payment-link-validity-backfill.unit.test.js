@@ -81,8 +81,8 @@ test('rule 34 — the grace then ends like any validity: open until install + 36
   assert.equal(links.findById(link.id).cancelReason, 'validity');
 });
 
-test('rule 34 — database.js runs the backfill at boot, after the orphans are withdrawn', () => {
-  const src = fs.readFileSync(path.join(__dirname, '..', 'database.js'), 'utf8');
+test('rule 34 — the boot (migrations/steps/accountSecurityAndPaymentLinks.js) runs the backfill, after the orphans are withdrawn', () => {
+  const src = fs.readFileSync(path.join(__dirname, '..', 'migrations', 'steps', 'accountSecurityAndPaymentLinks.js'), 'utf8');
   const orphans = src.indexOf('runOrphanPaymentLinksMigration(db)');
   const backfill = src.indexOf('runPaymentLinkValidityBackfill(db)');
   assert.ok(orphans > 0 && backfill > orphans);

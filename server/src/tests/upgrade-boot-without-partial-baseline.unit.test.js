@@ -21,7 +21,7 @@ test('a payment_links table of the previous release does not make the baseline p
     old.prepare("INSERT INTO payment_links (reservationId, type, qontoPaymentLinkId, url, amountCents) VALUES (1, 'full', 'pl_old', 'https://pay.example.test/x', 1000)").run();
     old.close();
 
-    const out = spawnSync(process.execPath, ['-e', "require('./src/database'); process.exit(0)"], {
+    const out = spawnSync(process.execPath, ['-e', "require('./src/db/bootstrap').bootstrap(require('./src/database')); process.exit(0)"], {
       cwd: path.join(__dirname, '..', '..'),
       env: { ...process.env, DB_PATH: file, NODE_ENV: 'test' },
       encoding: 'utf8',

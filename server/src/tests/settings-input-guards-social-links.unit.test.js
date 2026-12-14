@@ -252,8 +252,9 @@ test('rule 44: nowhere else yet — only settings, the J+1 context and the migra
   };
   walk(root);
   assert.deepEqual(readers.sort(), [
-    'controllers/settingsController.js', 'database.js', 'models/settingsModel.js', 'utils/guestEmailSequenceSchema.js',
-    'utils/settingsResponse.js', 'utils/socialLinks.js', 'migrations/socialLinksMigration.js', 'utils/stayContentContext.js',
+    'controllers/settingsController.js', 'migrations/socialLinksMigration.js', 'migrations/steps/guestEmailSequence.js',
+    'models/settingsModel.js', 'utils/guestEmailSequenceSchema.js', 'utils/settingsResponse.js', 'utils/socialLinks.js',
+    'utils/stayContentContext.js',
   ]);
 });
 

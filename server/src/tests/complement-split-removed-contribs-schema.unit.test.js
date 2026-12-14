@@ -50,7 +50,7 @@ test('an upgraded database ends up with the same columns and trigger, none dupli
   const old = new Database(file);
   old.exec(schema);
   old.close();
-  const boot = `require(${JSON.stringify(path.join(__dirname, '..', 'database'))});`;
+  const boot = `require(${JSON.stringify(path.join(__dirname, '..', 'db', 'bootstrap'))}).bootstrap(require(${JSON.stringify(path.join(__dirname, '..', 'database'))}));`;
   for (let run = 0; run < 2; run += 1) {
     const result = spawnSync(process.execPath, ['-e', boot], { env: { ...process.env, DB_PATH: file }, encoding: 'utf8' });
     assert.equal(result.status, 0, result.stderr);

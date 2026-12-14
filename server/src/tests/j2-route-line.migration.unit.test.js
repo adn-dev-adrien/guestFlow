@@ -69,7 +69,7 @@ test('rule 16: the shipped defaults already hold the block, so the migration fin
 });
 
 test('rule 17: the one-shot marker — wired in the database module so a block the operator deletes later is not put back', () => {
-  const source = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'database.js'), 'utf8');
+  const source = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'migrations', 'steps', 'guestEmailSequence.js'), 'utf8');
   assert.match(source, /migrationName = 'j2_route_line_v1';\s+if \(!db\.prepare\('SELECT 1 FROM migrations WHERE name = \?'\)\.get\(migrationName\)\)/);
   assert.match(source, /j2_arrival_time_line_v1[\s\S]*j2_route_line_v1/, 'runs after the arrival-time line migration');
 });

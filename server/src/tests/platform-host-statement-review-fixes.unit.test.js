@@ -51,7 +51,7 @@ test('item 5 — the reversed tax of a stored stay is computed with its box blan
   const figures = { touristTaxFigureOfStoredReservation: (db, row) => { seen.push(row.platformTouristTaxAmount); return { reversedTouristTaxInBrut: 4 }; } };
   const Module = require('module');
   const original = Module.prototype.require;
-  Module.prototype.require = function patched(id) { return id === './storedReservationQuote' ? figures : original.call(this, id); };
+  Module.prototype.require = function patched(id) { return id === '../utils/storedReservationQuote' ? figures : original.call(this, id); };
   try {
     assert.equal(reversedTaxOfStoredStay({})({ id: 1, platformTouristTaxAmount: 50 }), 4);
   } finally { Module.prototype.require = original; }

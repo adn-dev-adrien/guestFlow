@@ -24,7 +24,7 @@ function boot(file, probe) {
 test('rules 12, 61: boot one-shots withdrawing links leave every model working', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gf-boot-'));
   const file = path.join(dir, 'boot.db');
-  assert.equal(boot(file, "require('./src/database'); console.log('{}'); process.exit(0);").status, 0);
+  assert.equal(boot(file, "require('./src/db/bootstrap').bootstrap(require('./src/database')); console.log('{}'); process.exit(0);").status, 0);
 
   const db = new Database(file);
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Logement')").run();
@@ -45,7 +45,7 @@ test('rules 12, 61: boot one-shots withdrawing links leave every model working',
   db.close();
 
   const { out, stderr } = boot(file, `
-    const db = require('./src/database');
+    const db = require('./src/db/bootstrap').bootstrap(require('./src/database'));
     const reservations = require('./src/models/reservationsModel');
     const links = require('./src/models/paymentLinksModel');
     console.log(JSON.stringify({

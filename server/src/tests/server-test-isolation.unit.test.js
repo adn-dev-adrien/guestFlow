@@ -2,6 +2,8 @@
 // the preload gives it a temp DB_PATH and makes the default path throw.
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const { spawnSync } = require('child_process');
 
@@ -63,7 +65,16 @@ test('rule 4: a single file run with no preload never creates or touches the che
   const before = touched.map(snapshot);
   const env = { ...process.env };
   for (const k of ['DB_PATH', 'PERSISTENT_DB', 'GUESTFLOW_LOCAL_ENV', 'GUESTFLOW_UPLOADS_DIR', 'NODE_TEST_CONTEXT']) delete env[k];
-  const r = spawnSync(process.execPath, ['--test', path.join('src', 'tests', 'settings-model.unit.test.js')], { cwd: SERVER_ROOT, env, encoding: 'utf8' });
+  // A test file that opens the database the way every suite does: through the bootstrap, then a model that prepares at load.
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gf-isolation-'));
+  const file = path.join(dir, 'single.test.js');
+  fs.writeFileSync(file, [
+    "const { test } = require('node:test');",
+    `const db = require(${JSON.stringify(path.join(SERVER_ROOT, 'src', 'db', 'bootstrap'))}).bootstrap(require(${JSON.stringify(path.join(SERVER_ROOT, 'src', 'database'))}));`,
+    `test('opens', () => { require(${JSON.stringify(path.join(SERVER_ROOT, 'src', 'models', 'settingsModel'))}); db.prepare('SELECT 1').get(); });`,
+  ].join('\n'));
+  const r = spawnSync(process.execPath, ['--test', file], { cwd: SERVER_ROOT, env, encoding: 'utf8' });
+  fs.rmSync(dir, { recursive: true, force: true });
   assert.equal(r.status, 0, r.stdout + r.stderr);
   assert.deepEqual(touched.map(snapshot), before);
 });

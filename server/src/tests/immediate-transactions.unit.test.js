@@ -109,7 +109,7 @@ test('rule 29: the timed-options seed of a new property (read, then write) waits
   const file = path.join(dir, 'guestflow.db');
   // The application, in its own process, on the real database module.
   const code = `
-    const db = require(${JSON.stringify(path.join(__dirname, '..', 'database.js'))});
+    const db = require(${JSON.stringify(path.join(__dirname, '..', 'db', 'bootstrap.js'))}).bootstrap(require(${JSON.stringify(path.join(__dirname, '..', 'database.js'))}));
     const id = Number(db.prepare("INSERT INTO properties (name) VALUES ('Le Gîte')").run().lastInsertRowid);
     db.prepare("DELETE FROM property_options WHERE optionId IN (SELECT id FROM options WHERE autoOptionType IN ('early_check_in', 'late_check_out'))").run();
     db.prepare("DELETE FROM options WHERE autoOptionType IN ('early_check_in', 'late_check_out')").run();

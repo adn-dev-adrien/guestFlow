@@ -50,7 +50,7 @@ test('an upgraded database ends up with the same column and the same triggers, n
   const old = new Database(file);
   old.exec(schema);
   old.close();
-  const probe = "const db = require('./src/database'); console.log(JSON.stringify({ column: db.prepare('PRAGMA table_info(reservations)').all().some((c) => c.name === 'complementCollectedTax'), triggers: db.prepare(\"SELECT name FROM sqlite_master WHERE type = 'trigger' AND name LIKE 'reservations_%complement_collected_tax%' ORDER BY name\").all().map((r) => r.name) })); process.exit(0);";
+  const probe = "const db = require('./src/db/bootstrap').bootstrap(require('./src/database')); console.log(JSON.stringify({ column: db.prepare('PRAGMA table_info(reservations)').all().some((c) => c.name === 'complementCollectedTax'), triggers: db.prepare(\"SELECT name FROM sqlite_master WHERE type = 'trigger' AND name LIKE 'reservations_%complement_collected_tax%' ORDER BY name\").all().map((r) => r.name) })); process.exit(0);";
   const run = () => JSON.parse(spawnSync(process.execPath, ['-e', probe], { cwd: path.join(__dirname, '..', '..'), env: { ...process.env, DB_PATH: file }, encoding: 'utf8' }).stdout.trim().split('\n').pop());
   const first = run();
   assert.deepEqual(first, { column: true, triggers: TRIGGERS });

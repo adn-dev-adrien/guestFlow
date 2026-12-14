@@ -13,7 +13,7 @@ const Database = require('better-sqlite3');
 const ROOT = path.join(__dirname, '..', '..');
 
 function boot(file) {
-  return spawnSync(process.execPath, ['-e', "require('./src/database'); process.exit(0);"], {
+  return spawnSync(process.execPath, ['-e', "require('./src/db/bootstrap').bootstrap(require('./src/database')); process.exit(0);"], {
     cwd: ROOT, env: { ...process.env, DB_PATH: file, SKIP_MIGRATIONS: '' }, encoding: 'utf8',
   });
 }

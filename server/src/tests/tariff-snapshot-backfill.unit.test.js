@@ -149,8 +149,8 @@ test('the backfill is idempotent in effect — re-running it changes nothing', (
 });
 
 test('the shipped migration and this fixture stamp the same shape', () => {
-  // The backfill above is a copy; if database.js drifts, these assertions stop describing prod.
-  const source = fs.readFileSync(path.join(__dirname, '..', 'database.js'), 'utf8');
+  // The backfill above is a copy; if migrations/steps/tariffRecipes.js drifts, these assertions stop describing prod.
+  const source = fs.readFileSync(path.join(__dirname, '..', 'migrations', 'steps', 'tariffRecipes.js'), 'utf8');
   for (const key of ['includedGuests', 'extraGuestPrice', 'extraGuestPriceUnit', 'extraGuestTiers', 'freeUnitsByOption']) {
     assert.ok(source.includes(key), `the migration must still stamp ${key}`);
   }
