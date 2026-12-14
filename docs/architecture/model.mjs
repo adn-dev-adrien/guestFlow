@@ -156,7 +156,7 @@ const financePaths = [
   ...f(`${SRC}/controllers`, 'financeController.js', 'financeDataChecksController.js', 'platformMonthlyController.js', 'platformPenaltiesController.js', 'platformStatementController.js', 'vatRegimeController.js', 'refundObligationsController.js', 'refundsController.js'),
   ...f(`${SRC}/models`, 'financeDashboardModel.js', 'financeDataChecksModel.js', 'financeModel.js', 'platformMonthlyModel.js', 'platformPenaltiesModel.js', 'platformStatementModel.js', 'vat*.js', 'refundObligationsModel.js', 'refundsModel.js', 'refundInputModel.js'),
   `${U}/accounting/**`,
-  ...f(U, 'finance*.js', 'vat*.js', 'fiscalYear.js', 'exerciseOverview.js', 'revenueGoals.js', 'yearOverYear.js', 'commission*.js', 'cash*.js', 'internalCash.js', 'invoice*.js', 'overpayment.js', 'refund*.js', 'ledger*.js', 'platformCommission.js', 'platformStatement*.js', 'platformPayout.js', 'platformMonthly.js', 'solde*.js', 'hostStatementBrutMigration.js', 'legacyNetSoldeRepair.js', 'prepaid*.js', 'receipt*.js', 'splitReceived.js', 'revenue*.js'),
+  ...f(U, 'finance*.js', 'nightRevenueMonths.js', 'vat*.js', 'fiscalYear.js', 'exerciseOverview.js', 'revenueGoals.js', 'yearOverYear.js', 'commission*.js', 'cash*.js', 'internalCash.js', 'invoice*.js', 'overpayment.js', 'refund*.js', 'ledger*.js', 'platformCommission.js', 'platformStatement*.js', 'platformPayout.js', 'platformMonthly.js', 'solde*.js', 'hostStatementBrutMigration.js', 'legacyNetSoldeRepair.js', 'prepaid*.js', 'receipt*.js', 'splitReceived.js', 'revenue*.js'),
   ...f(`${SRC}/constants`, 'paymentLinks.js'),
 ];
 

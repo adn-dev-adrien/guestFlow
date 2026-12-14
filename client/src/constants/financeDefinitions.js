@@ -5,7 +5,7 @@
 
 export const STAYS_SOURCE = 'Sur les montants des séjours';
 // Rule 53 (D-HC9) — the basis of « revenu moyen / nuit » and RevPAR, said once.
-const NIGHTS_REVENUE = 'revenu des nuits de la période (chaque séjour réparti sur ses nuits, options comprises, hors taxe de séjour)';
+const NIGHTS_REVENUE = 'revenu des nuits de la période (chaque séjour réparti sur ses nuits, au prix de chaque nuit, options comprises, hors taxe de séjour)';
 
 export const TILE_DEFINITIONS = {
   collected: `${STAYS_SOURCE} : paiements déjà reçus pour les séjours de la période, nets de commissions, comparés à la même période de l'an dernier.`,
@@ -26,4 +26,14 @@ export const HERO_DEFINITIONS = {
   revenuePerNight: `${STAYS_SOURCE} : ${NIGHTS_REVENUE} ÷ nuits vendues.`,
   revPar: `${STAYS_SOURCE} : ${NIGHTS_REVENUE} ÷ nuits ouvertes. Monte quand le taux d'occupation monte comme quand les nuits se vendent plus cher.`,
   openNights: 'Nuits de la période moins les fermetures ; « occupées » : celles vendues dans la période.',
+};
+
+// specs/accounting/finance-revenue-by-stay-night.md rule 6 and §6 — the switch of « Revenu par mois » and its caption.
+export const REVENUE_BY_OPTIONS = [
+  { value: 'paiement', label: 'Date de paiement' },
+  { value: 'sejour', label: 'Date de séjour' },
+];
+export const REVENUE_BY_CAPTIONS = {
+  paiement: "chaque séjour dans le mois de son paiement (ou de son départ s'il n'est pas payé)",
+  sejour: 'chaque séjour réparti sur ses nuits, au prix de chaque nuit',
 };
