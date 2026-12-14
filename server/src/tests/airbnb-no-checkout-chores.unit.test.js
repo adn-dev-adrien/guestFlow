@@ -16,7 +16,6 @@ const Database = require('better-sqlite3');
 const { isChoreFreeChannel, setChoreFreeChannels, refreshChoreFreeChannels } = require('../domains/calendar/utils/platformNameFormat');
 const { buildContext } = require('../domains/emails/utils/emailContextBuilder');
 const { create: createReservationsModel } = require('../domains/reservations/models/reservationsModel');
-const { applyChoreFreeChannelsSchema, runChoreFreeChannelsMigration } = require('../migrations/choreFreeChannelsMigration');
 
 // The operator ticked « Sans corvées de départ » on Airbnb.
 setChoreFreeChannels(['Airbnb']);
@@ -47,32 +46,6 @@ test('a channel nobody ticked forbids nothing, even when it is called Airbnb', (
   }
 });
 
-// specs/platforms/airbnb-no-checkout-chores.md rule 9 — the one-shot migration ticks the rows the code used to
-// recognise by name (slugged prefix), once, and the cache follows the column.
-test('migration chore_free_channels_v1: ticks every Airbnb row of an existing database, once', () => {
-  const db = new Database(':memory:');
-  db.exec('CREATE TABLE migrations (name TEXT PRIMARY KEY, appliedAt TEXT)');
-  db.exec('CREATE TABLE platforms (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT UNIQUE NOT NULL)');
-  for (const name of ['Airbnb', 'AirbnbTente', 'Booking', 'direct']) db.prepare('INSERT INTO platforms (name) VALUES (?)').run(name);
-  applyChoreFreeChannelsSchema(db);
-  applyChoreFreeChannelsSchema(db);
-  assert.deepEqual(runChoreFreeChannelsMigration(db), { action: 'migrated', ticked: 2 });
-  const ticked = () => db.prepare('SELECT name FROM platforms WHERE forbidsGuestChores = 1 ORDER BY name').all().map((r) => r.name);
-  assert.deepEqual(ticked(), ['Airbnb', 'AirbnbTente']);
-
-  // The operator unticks one: a later boot never ticks it back.
-  db.prepare("UPDATE platforms SET forbidsGuestChores = 0 WHERE name = 'AirbnbTente'").run();
-  assert.deepEqual(runChoreFreeChannelsMigration(db), { action: 'skipped' });
-  assert.deepEqual(ticked(), ['Airbnb']);
-
-  try {
-    refreshChoreFreeChannels(db);
-    assert.equal(isChoreFreeChannel('AirbnbTente'), false);
-    assert.equal(isChoreFreeChannel('Airbnb'), true);
-  } finally {
-    setChoreFreeChannels(['Airbnb']);
-  }
-});
 
 // specs/platforms/airbnb-no-checkout-chores.md rule 6
 test('e-mails: the Airbnb cleaning line is a booked ménage, and an Airbnb guest is never told the ménage is theirs', () => {
@@ -165,21 +138,4 @@ test('departure commit: the ménage line is dropped on a chore-free channel', ()
   };
   assert.equal(commit('Airbnb'), 0, 'the line is dropped whatever the client sends');
   assert.equal(commit('Booking'), 80);
-});
-
-// specs/platforms/airbnb-no-checkout-chores.md rule 8 — the boot de-duplication of platform rows keeps the switch:
-// ticked on the duplicate it deletes means ticked on the row it keeps (countsAsDirect likewise).
-test('platform slug de-duplication keeps « Sans corvées de départ » and « Compté comme vente directe »', () => {
-  const { runPlatformSlugDedup } = require('../migrations/platformSlugDedupMigration');
-  const db = new Database(':memory:');
-  db.exec(`CREATE TABLE platforms (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT UNIQUE NOT NULL,
-    countsAsDirect INTEGER NOT NULL DEFAULT 0, forbidsGuestChores INTEGER NOT NULL DEFAULT 0);
-    CREATE TABLE reservations (id INTEGER PRIMARY KEY AUTOINCREMENT, platform TEXT);`);
-  db.prepare("INSERT INTO platforms (id, name, forbidsGuestChores) VALUES (3, 'Airbnb', 0), (9, 'airbnb', 1)").run();
-  db.prepare("INSERT INTO platforms (id, name, countsAsDirect) VALUES (4, 'Lodgify', 0), (10, 'lodgify', 1)").run();
-  runPlatformSlugDedup(db);
-  const rows = db.prepare('SELECT name, countsAsDirect, forbidsGuestChores FROM platforms ORDER BY id').all();
-  assert.equal(rows.length, 2);
-  assert.equal(rows.find((r) => r.name === 'Airbnb').forbidsGuestChores, 1);
-  assert.equal(rows.find((r) => r.name === 'Lodgify').countsAsDirect, 1);
 });

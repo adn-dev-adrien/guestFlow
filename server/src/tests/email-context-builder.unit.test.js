@@ -9,7 +9,7 @@ const { buildContext, __test } = require('../domains/emails/utils/emailContextBu
 const { liveHourlyResources } = require('./hourlyResourcesFixture');
 
 // Solio's bath, with the sentence productisation_v1 gives it (specs/plugins/plugins-phase-p-productisation.md rule 24).
-const { NORDIC_BATH } = require('../migrations/productisationMigration');
+const { NORDIC_BATH } = require('./helpers/solioProductisation');
 const BATH = { name: 'Bain nordique', emailBookedText: NORDIC_BATH.fr, emailBookedTextEn: NORDIC_BATH.en };
 
 // `per_hour` lines are priced by the `hourly-resources` plugin (specs/plugins/plugins-phase-3c-hourly-resources.md rule 11).

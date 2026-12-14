@@ -19,7 +19,6 @@ const {
 const { calculateReservationQuote } = require('../domains/pricing/utils/pricing');
 const { toPublicOptionLimits } = optionalPlugin(() => require('../plugins/website-booking/publicProjections'));
 const { mergePropertyDefaultsIntoPayload } = require('../domains/catalogue/utils/propertyDefaultOptions');
-const { runMealPortionQuantitiesMigration } = require('../migrations/migrateMealPortionQuantities');
 
 const BREAKFAST = { id: 6, title: 'Petit déjeuner', priceType: 'per_person_per_night', price: 8, showsPlanningCard: 1, autoOptionType: 'breakfast' };
 const TRAPPER = { id: 16, title: 'Le repas des trappeurs', priceType: 'per_person_per_night', price: 25, showsPlanningCard: 1 };
@@ -275,26 +274,7 @@ function seedStoredDevis() {
   return db;
 }
 
-test('the migration aligns the quantity of public unscheduled per-person card lines on billedUnits', () => {
-  const db = seedStoredDevis();
-  const { action, changed } = runMealPortionQuantitiesMigration(db);
-  assert.equal(action, 'migrated');
-  assert.equal(changed, 1);
 
-  const rows = db.prepare('SELECT id, reservationId, optionId, quantity, billedUnits, totalPrice, cardOccurrences FROM reservation_options ORDER BY id').all();
-  assert.equal(rows[0].quantity, 8, 'the public unscheduled breakfast now counts portions');
-  assert.equal(rows[0].totalPrice, 64, 'the money is untouched');
-  assert.equal(rows[1].quantity, 3, 'per-group card untouched');
-  assert.equal(rows[2].quantity, 2, 'admin devis untouched');
-  assert.equal(rows[3].quantity, 2, 'reservation untouched');
-  assert.equal(rows[4].quantity, 2, 'scheduled line untouched');
-});
-
-test('the migration is idempotent', () => {
-  const db = seedStoredDevis();
-  runMealPortionQuantitiesMigration(db);
-  assert.equal(runMealPortionQuantitiesMigration(db).changed, 0);
-});
 
 test('a migrated devis replays at the very same total', () => {
   const db = seedDb();

@@ -6,7 +6,6 @@ const assert = require('node:assert/strict');
 
 const guestEmailSendsModel = require('../domains/emails/models/guestEmailSendsModel');
 const emailLogModel = require('../domains/emails/models/emailLogModel');
-const { runGuestEmailSequenceMigration } = require('../migrations/migrateGuestEmailSequence');
 const { freshDb, seedProperty, seedClient, seedReservation } = require('./guestEmailSequenceFixtures');
 
 const KEY = { dedupKey: 'guest_thanks_j1:r1', stableKey: 'guest_thanks_j1', reservationId: 1, clientId: 1 };
@@ -92,43 +91,3 @@ test('the email_log rolling-window purge never reopens a ledger key', () => {
   assert.equal(ledger.claim({ ...KEY, dedupKey: `guest_thanks_j1:r${rid}` }), false);
 });
 
-test('upgrade migration: copies past sends into the ledger and rewrites the existing template that differs', () => {
-  const db = freshDb();
-  seedProperty(db);
-  seedClient(db);
-  const rid = seedReservation(db);
-  const log = emailLogModel.buildModel(db);
-  const j7 = db.prepare("SELECT id FROM email_templates WHERE stableKey = 'arrival_reminder_7d'").get().id;
-  log.insert({ templateId: j7, reservationId: rid, status: 'sent', renderedSubject: 's', renderedBody: 'b', recipientEmail: 'c@x.fr' });
-  log.insert({ templateId: j7, reservationId: rid, status: 'failed', renderedSubject: 's', renderedBody: 'b', recipientEmail: 'c@x.fr' });
-  db.prepare("UPDATE email_templates SET body = 'old copy', sendMode = 'manual' WHERE stableKey = 'arrival_reminder_7d'").run();
-
-  const result = runGuestEmailSequenceMigration(db);
-
-  assert.equal(result.ledgerBackfilled, 1, 'only the sent row counts');
-  assert.equal(guestEmailSendsModel.buildModel(db).findByKey(`arrival_reminder_7d:r${rid}`).status, 'sent');
-  const row = db.prepare("SELECT body, sendMode FROM email_templates WHERE stableKey = 'arrival_reminder_7d'").get();
-  assert.notEqual(row.body, 'old copy');
-  assert.match(row.body, /Plus qu'une semaine/);
-  // The registry ships the sequence « manual » (specs/settings/settings-rationalization.md rule 17b).
-  assert.equal(row.sendMode, 'manual');
-  // Only the stale row is rewritten: the two seeded from the current registry already match it.
-  assert.equal(result.templatesSynced, 1);
-});
-
-test('upgrade migration: automatic sending already ON starts the sequence today, never earlier', () => {
-  const db = freshDb();
-  // The switch column is added by database.js, not by the schema.sql baseline.
-  db.exec('ALTER TABLE app_settings ADD COLUMN emailAutoSendEnabled INTEGER NOT NULL DEFAULT 0');
-  db.prepare('INSERT INTO app_settings (id) VALUES (1)').run();
-  runGuestEmailSequenceMigration(db);
-  assert.equal(db.prepare('SELECT guestSequenceStartDate AS d FROM app_settings').get().d, null, 'OFF → not started');
-
-  db.prepare('UPDATE app_settings SET emailAutoSendEnabled = 1').run();
-  runGuestEmailSequenceMigration(db);
-  const started = db.prepare('SELECT guestSequenceStartDate AS d FROM app_settings').get().d;
-  assert.match(started, /^\d{4}-\d{2}-\d{2}$/);
-  db.prepare("UPDATE app_settings SET guestSequenceStartDate = '2026-09-01'").run();
-  runGuestEmailSequenceMigration(db);
-  assert.equal(db.prepare('SELECT guestSequenceStartDate AS d FROM app_settings').get().d, '2026-09-01', 'never moved once set');
-});

@@ -15,7 +15,6 @@ const { buildPaymentDeadlineRows } = require('../domains/payments/utils/paymentD
 const financeModel = require('../domains/finance/models/financeModel');
 const { create: createAccountingModel } = optionalPlugin(() => require('../plugins/accounting-export/accountingModel'));
 const { entryToStructured } = optionalPlugin(() => require('../plugins/accounting-export/accountingExport'));
-const { migrateInstallmentsSchema } = require('../migrations/installmentsMigration');
 
 const round2 = (n) => Math.round(Number(n) * 100) / 100;
 
@@ -253,12 +252,15 @@ function booksDb() {
 
 // The minimal books schema above has no payment_links / email tables: only the plan's own table and columns.
 function migrateInstallmentsSchemaOnBooks(db) {
-  migrateInstallmentsSchema(db);
   db.exec(`CREATE TABLE reservation_installments (
     id INTEGER PRIMARY KEY AUTOINCREMENT, reservationId INTEGER NOT NULL, number INTEGER NOT NULL, dueDate TEXT NOT NULL,
     amountCents INTEGER NOT NULL, paid INTEGER NOT NULL DEFAULT 0, paidDate TEXT, paidMethod TEXT, requestedAt TEXT,
     dateEdited INTEGER NOT NULL DEFAULT 0, amountEdited INTEGER NOT NULL DEFAULT 0
   )`);
+  for (const column of ['installmentsPaidAmount', 'installmentsUnpaidAmount', 'installmentsTarget']) {
+    db.exec(`ALTER TABLE reservations ADD COLUMN ${column} REAL NOT NULL DEFAULT 0`);
+  }
+  db.exec('ALTER TABLE reservations ADD COLUMN installmentsLastPaidDate TEXT');
 }
 
 function plannedStay(db, { tax = 0 } = {}) {

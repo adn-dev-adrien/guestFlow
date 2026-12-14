@@ -15,7 +15,6 @@ const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
 const inDays = (days) => addDaysToIsoDate(todayIso(), days);
 const devisModel = require('../domains/devis/models/devisModel');
 const { runPaymentPoll, processPaidLink, retryPendingCancellations } = require('../domains/payments/utils/paymentPollRunner');
-const { migratePaymentLinksToProviders } = require('../migrations/paymentLinksProviderMigration');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');
 
@@ -30,7 +29,6 @@ function seed() {
   const links = paymentLinksModel.buildModel(db);
   const paying = links.create({ reservationId: id, type: 'balance', amountCents: 30000, providerLinkId: 'pl_paying', url: 'https://pay/1' });
   const sibling = links.create({ reservationId: id, type: 'balance', amountCents: 30000, providerLinkId: 'pl_sibling', url: 'https://pay/2' });
-  migratePaymentLinksToProviders(db);
   return { db, id, links, paying, sibling };
 }
 
@@ -97,7 +95,6 @@ test('rule 70: a payment on one stay deactivates only that stay\'s siblings, nev
   const { db, links, paying, sibling } = seed();
   const other = addStay(db, { balancePaid: 1 });
   const foreign = links.create({ reservationId: other, type: 'balance', amountCents: 30000, providerLinkId: 'pl_foreign', url: 'https://pay/3' });
-  migratePaymentLinksToProviders(db);
   const p = provider();
   await payLink(db, links, links.findById(paying.id), p);
   await settle();
@@ -110,7 +107,6 @@ test('rule 70: while a retry pass is running the immediate deactivation is skipp
   const { db, links, paying, sibling } = seed();
   const busy = addStay(db);
   const held = links.create({ reservationId: busy, type: 'balance', amountCents: 30000, providerLinkId: 'pl_held', url: 'https://pay/4' });
-  migratePaymentLinksToProviders(db);
   links.cancel(held.id, { remotePending: true });
   let release;
   const gate = new Promise((r) => { release = r; });
@@ -130,7 +126,6 @@ test('rule 70: while a retry pass is running the immediate deactivation is skipp
 test('rule 70: a provider rate limit stops the immediate deactivation, no further provider call', async () => {
   const { db, id, links, paying } = seed();
   links.create({ reservationId: id, type: 'balance', amountCents: 30000, providerLinkId: 'pl_sibling2', url: 'https://pay/5' });
-  migratePaymentLinksToProviders(db);
   const p = provider();
   p.getPayment = async (linkId) => {
     p.calls.push(['getPayment', linkId]);

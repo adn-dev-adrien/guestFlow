@@ -12,29 +12,12 @@ const { execFileSync } = require('child_process');
 const Database = require('better-sqlite3');
 const { setup, makeDb, fakeRes, fakeSession, keyPair, withSupportRequest, supportLink, openSupportAccess } = require('./accountSecurityFixture');
 const usersModelModule = require('../domains/settings/models/usersModel');
-const { applyAccountSecuritySchema } = require('../migrations/steps/accountSecuritySchema');
 const { createSupportAudit } = require('../middleware/supportAudit');
 const supportTokens = require('../domains/settings/utils/supportAccess');
 const { createLicenceReader, signLicence } = require('../domains/settings/utils/licence');
 
 const SERVER = path.join(__dirname, '..', '..');
 const supportRow = (db) => db.prepare('SELECT * FROM users WHERE isSupportAccount = 1').get();
-
-test('rule 21 — the support account is told by its flag: a changed email neither hides it nor escapes the guard', () => {
-  const h = withSupportRequest();
-  const accessId = openSupportAccess(h);
-  const opened = h.supportAccess.consumeLink(supportLink(h, accessId));
-  assert.equal(opened.user.isSupport, true);
-  h.db.prepare('UPDATE users SET email = ? WHERE isSupportAccount = 1').run('renamed@example.com');
-  const fresh = h.users.findById(opened.user.id);
-  assert.equal(fresh.isSupport, true);
-  assert.ok(!h.users.list().some((u) => u.id === fresh.id), 'still never listed');
-
-  const session = fakeSession({ user: { ...fresh, isSupport: false }, supportAccessId: accessId });
-  const res = fakeRes();
-  createSupportAudit({ controller: h.supportAccess })({ method: 'PUT', path: '/Users/me/', body: {}, session }, res, () => assert.fail('must not pass'));
-  assert.equal(res.statusCode, 403, 'the session marker is enough');
-});
 
 test('rule 21 — no model method changes the support account: identity, email, roles, password, active flag', () => {
   const h = setup();
@@ -51,21 +34,6 @@ test('rule 21 — no model method changes the support account: identity, email, 
   assert.throws(() => h.users.createUser({ email: support.email, password: 'x', roles: ['admin'] }), (e) => e.code === 'EMAIL_ALREADY_EXISTS');
 });
 
-test('rule 21 — an existing database marks the support account it already has, by the address it was created with', () => {
-  const db = new Database(':memory:');
-  db.exec(`
-    CREATE TABLE users (id INTEGER PRIMARY KEY AUTOINCREMENT, email TEXT NOT NULL UNIQUE, passwordHash TEXT NOT NULL,
-      firstName TEXT NOT NULL DEFAULT '', lastName TEXT NOT NULL DEFAULT '', companyName TEXT NOT NULL DEFAULT '',
-      notes TEXT NOT NULL DEFAULT '', mustChangePassword INTEGER NOT NULL DEFAULT 0, isActive INTEGER NOT NULL DEFAULT 1,
-      lastLoginAt TEXT, emailChangedAt TEXT, createdAt TEXT, updatedAt TEXT, twoFactorSnoozedUntil TEXT);
-    CREATE TABLE user_roles (userId INTEGER NOT NULL, role TEXT NOT NULL, PRIMARY KEY (userId, role));
-  `);
-  db.prepare("INSERT INTO users (email, passwordHash, isActive) VALUES ('owner@x.fr', 'h', 1), (?, 'h', 0)").run(supportTokens.SUPPORT_USER_EMAIL);
-  applyAccountSecuritySchema(db);
-  applyAccountSecuritySchema(db);
-  const flagged = db.prepare('SELECT id, email FROM users WHERE isSupportAccount = 1').all();
-  assert.deepEqual(flagged, [{ id: 2, email: supportTokens.SUPPORT_USER_EMAIL }], 'one account, the existing one, idempotent');
-});
 
 test('rule 21 — the admin recovery never picks the support account', () => {
   const db = makeDb();

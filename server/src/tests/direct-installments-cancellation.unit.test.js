@@ -23,12 +23,6 @@ const TODAY = '2026-08-19';
 function seed({ paid = 2 } = {}) {
   const db = new Database(':memory:');
   db.exec(SCHEMA);
-  db.exec(`
-    ALTER TABLE reservations ADD COLUMN installmentsPaidAmount REAL NOT NULL DEFAULT 0;
-    ALTER TABLE reservations ADD COLUMN installmentsUnpaidAmount REAL NOT NULL DEFAULT 0;
-    ALTER TABLE reservations ADD COLUMN installmentsTarget REAL NOT NULL DEFAULT 0;
-    ALTER TABLE reservations ADD COLUMN installmentsLastPaidDate TEXT;
-  `);
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Le Lodge')").run();
   db.prepare("INSERT INTO clients (id, firstName, lastName, email) VALUES (1, 'Marie', 'Dupont', 'marie@example.com')").run();
   db.prepare(`

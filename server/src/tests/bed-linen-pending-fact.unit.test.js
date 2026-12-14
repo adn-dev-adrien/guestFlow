@@ -6,7 +6,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { freshDb, seedClient, seedReservation } = require('./guestEmailSequenceFixtures');
-const { applyProductisationSchema } = require('../migrations/productisationMigration');
+const { applyProductisationSchema } = require('./helpers/solioProductisation');
 const { buildController } = require('../domains/settings/controllers/onboardingController');
 const { buildController: buildReadiness } = require('../domains/emails/controllers/emailReadinessController');
 const propertiesModelModule = require('../domains/catalogue/models/propertiesModel');

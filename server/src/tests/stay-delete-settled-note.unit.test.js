@@ -22,7 +22,6 @@ function seed({ platform = 'Booking.com', notes = NOTE } = {}) {
   const db = new Database(':memory:');
   db.exec(SCHEMA);
   // Added at boot by database.js, not in schema.sql.
-  db.exec('ALTER TABLE reservations ADD COLUMN midStaySettledNotes TEXT DEFAULT NULL');
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Gite fictif')").run();
   db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (1, 'Ana', 'Lune')").run();
   const stay = Number(db.prepare(`INSERT INTO reservations (kind, propertyId, clientId, startDate, endDate, platform, sourceType, midStaySettledNotes)

@@ -282,31 +282,3 @@ test('rule 38 — the journal words the step as « Validation en deux étapes »
   assert.equal(marie.email, 'marie@domaine-ombre.fr');
 });
 
-test('rules 43-44, 54-55 (§5) — the new columns are added to an existing table, twice over, without touching its rows', () => {
-  const Database = require('better-sqlite3');
-  const { applyAccountSecuritySchema } = require('../migrations/steps/accountSecuritySchema');
-  const db = new Database(':memory:');
-  db.exec(`
-    CREATE TABLE users (id INTEGER PRIMARY KEY AUTOINCREMENT, email TEXT NOT NULL, passwordHash TEXT NOT NULL,
-      firstName TEXT NOT NULL DEFAULT '', lastName TEXT NOT NULL DEFAULT '', mustChangePassword INTEGER NOT NULL DEFAULT 0,
-      isActive INTEGER NOT NULL DEFAULT 1);
-    CREATE TABLE user_roles (userId INTEGER NOT NULL, role TEXT NOT NULL, PRIMARY KEY (userId, role));
-    CREATE TABLE user_two_factor (userId INTEGER PRIMARY KEY, method TEXT, secretEncrypted TEXT, enabledAt TEXT,
-      pendingMethod TEXT, pendingSecretEncrypted TEXT, pendingFailures INTEGER NOT NULL DEFAULT 0,
-      emailCodeHash TEXT, emailCodeExpiresAt TEXT, failedCount INTEGER NOT NULL DEFAULT 0, lockedUntil TEXT, lastTotpStep INTEGER);
-    INSERT INTO users (id, email, passwordHash) VALUES (1, 'a@b.fr', 'x');
-    INSERT INTO user_two_factor (userId, method, enabledAt, pendingMethod) VALUES (1, 'totp', '2026-10-01T00:00:00.000Z', 'totp');
-  `);
-  applyAccountSecuritySchema(db);
-  applyAccountSecuritySchema(db);
-  const row = db.prepare('SELECT * FROM user_two_factor WHERE userId = 1').get();
-  assert.equal(row.method, 'totp');
-  assert.equal(row.pendingMethod, 'totp');
-  assert.equal(row.pendingStartedAt, null, 'reads as expired (rule 43)');
-  assert.equal(row.pendingSends, 0);
-  assert.equal(row.lastCodeSentAt, null);
-  assert.equal(row.pendingTokenHash, null);
-  assert.equal(row.actionCodeHash, null);
-  assert.equal(row.mailsSent, 0);
-  assert.equal(row.loginMailsSent, 0);
-});

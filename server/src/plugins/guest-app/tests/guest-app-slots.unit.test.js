@@ -22,7 +22,6 @@ if (requirePlugins(['hourly-resources'])) {
   function hourlyDb() {
     const db = freshDb();
     applyPluginSchema(db, 'hourly-resources');
-    ['heatUpMinutes', 'heatRetentionMinutes'].forEach((column) => db.exec(`ALTER TABLE resources ADD COLUMN ${column} INTEGER NOT NULL DEFAULT 0`));
     return db;
   }
 

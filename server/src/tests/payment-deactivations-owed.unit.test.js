@@ -233,7 +233,6 @@ test('rule 67 — a withdrawn link with no reason on a devis reads the stay it b
 // date-literal-ok: stay nights nothing compares with today
 test('rule 67 — every row source says what its id really names and links where it opens: live stay, cancelled and set-aside stay, deleted stay, devis, converted devis', () => {
   const ctx = seed();
-  ctx.db.exec('ALTER TABLE reservations ADD COLUMN reservationNumber TEXT');
   const nights = (n) => ({ startDate: `2027-0${n}-10`, endDate: `2027-0${n}-12` });
   const stay = (kind, n, number) => { const id = addStay(ctx.db, { kind, ...nights(n) }); ctx.db.prepare('UPDATE reservations SET reservationNumber = ? WHERE id = ?').run(number, id); return id; };
   const owed = (reservationId, extra = {}) => ctx.owe(reservationId, 'dates-taken', { providerLinkId: `pl_${reservationId}_${Object.keys(extra).length}`, ...extra });

@@ -6,7 +6,6 @@ const fs = require('fs');
 const path = require('path');
 const Database = require('better-sqlite3');
 
-const { migrateInstallmentsSchema } = require('../migrations/installmentsMigration');
 const { registerDirectChannelSql } = require('../domains/calendar/utils/platformNameFormat');
 const { buildModel: buildInstallmentsModel } = require('../domains/payments/models/installmentsModel');
 const { buildModel: buildLinksModel } = require('../domains/payments/models/paymentLinksModel');
@@ -19,10 +18,6 @@ function createDb({ balanceDaysBefore = 30 } = {}) {
   const db = new Database(':memory:');
   db.pragma('foreign_keys = ON');
   db.exec(fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8'));
-  migrateInstallmentsSchema(db);
-  // Columns the boot migrations add after the baseline, read by the alert and the books.
-  db.exec('ALTER TABLE reservations ADD COLUMN reservationNumber TEXT');
-  db.exec('ALTER TABLE app_settings ADD COLUMN fiscalYearEndMonth INTEGER NOT NULL DEFAULT 12');
   registerDirectChannelSql(db);
   db.prepare("INSERT INTO properties (id, name, balanceDaysBefore) VALUES (1, 'La Granja', ?)").run(balanceDaysBefore);
   db.prepare("INSERT INTO clients (id, firstName, lastName, email) VALUES (1, 'Camille', 'Martin', 'camille@example.com')").run();

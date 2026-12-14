@@ -11,8 +11,6 @@ const { __test: { paymentMarkRefusal } } = require('../domains/reservations/cont
 const registry = require('../plugins/sdk/registry');
 const { createContext } = require('../plugins/sdk/createContext');
 const prepaidReceipts = require('../domains/finance/utils/prepaidReceipts');
-const { migratePaymentSettlementsSchema } = require('../migrations/paymentSettlementsMigration');
-const { migrateInstallmentsSchema } = require('../migrations/installmentsMigration');
 const { todayIso } = require('../shared/localDate');
 
 const TODAY = todayIso();
@@ -48,8 +46,6 @@ test('rule 64 — the voucher undo of an acompte is refused beside a plan', () =
   });
   const db = new Database(':memory:');
   db.exec(fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8'));
-  migratePaymentSettlementsSchema(db);
-  migrateInstallmentsSchema(db);
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'G')").run();
   db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (1, 'A', 'B')").run();
   const stayId = Number(db.prepare(`INSERT INTO reservations (kind, propertyId, clientId, startDate, endDate, adults, finalPrice, depositAmount, balanceAmount, depositPaid, depositPaidDate, installmentsTarget)

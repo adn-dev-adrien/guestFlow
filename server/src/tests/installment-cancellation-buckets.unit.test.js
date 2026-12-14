@@ -16,7 +16,6 @@ const Database = require('better-sqlite3');
 
 const { cancelReservation } = require('../domains/reservations/utils/cancelReservation');
 const { recordInstallmentPayment } = require('../domains/payments/utils/installmentPayment');
-const { migrateInstallmentsSchema } = require('../migrations/installmentsMigration');
 const { buildRefundableLines } = require('../domains/finance/utils/refunds');
 const { localIsoDate } = require('../shared/localDate');
 const reservationsModelFactory = require('../domains/reservations/models/reservationsModel');
@@ -40,7 +39,6 @@ const TODAY = inDays(0);
 function seed({ paid = 2, frozen = true } = {}) {
   const db = new Database(':memory:');
   db.exec(SCHEMA);
-  migrateInstallmentsSchema(db);
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Gîte Test')").run();
   db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (1, 'Camille', 'Test')").run();
   db.prepare("INSERT INTO options (id, title, price, priceType) VALUES (1, 'Dîner', 110, 'fixed'), (2, 'Panier', 110, 'fixed')").run();
@@ -168,7 +166,6 @@ test('an installment collected before rule 47 is reversed on the split the expor
 function seedRealStay() {
   const db = new Database(':memory:');
   db.exec(SCHEMA);
-  migrateInstallmentsSchema(db);
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Gîte Test')").run();
   db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (1, 'Camille', 'Test')").run();
   db.prepare("INSERT INTO options (id, title, price, priceType) VALUES (1, 'Dîner', 1054, 'fixed')").run();

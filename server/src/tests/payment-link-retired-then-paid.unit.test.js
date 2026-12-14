@@ -13,7 +13,6 @@ const Database = require('better-sqlite3');
 const paymentLinksModel = require('../domains/payments/models/paymentLinksModel');
 const devisModel = require('../domains/devis/models/devisModel');
 const { runPaymentPoll } = require('../domains/payments/utils/paymentPollRunner');
-const { migratePaymentLinksToProviders } = require('../migrations/paymentLinksProviderMigration');
 const notificationService = require('../domains/emails/utils/notificationService');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');
@@ -122,13 +121,4 @@ test('rule 24 — the « à vérifier » email names the earlier settlement and 
   assert.match(text, /déjà noté réglé le 10\/10\/2026/);
   assert.match(text, /À vérifier/);
   assert.doesNotMatch(text, /Action requise/);
-});
-
-test('rule 24 — the upgrade adds cancelReason to an existing table, idempotently', () => {
-  const db = new Database(':memory:');
-  db.exec(`CREATE TABLE payment_links (id INTEGER PRIMARY KEY, reservationId INTEGER, type TEXT, providerLinkId TEXT,
-    provider TEXT NOT NULL DEFAULT 'qonto', remoteCancelPendingAt TEXT, status TEXT)`);
-  migratePaymentLinksToProviders(db);
-  migratePaymentLinksToProviders(db);
-  assert.ok(db.prepare('PRAGMA table_info(payment_links)').all().some((c) => c.name === 'cancelReason'));
 });

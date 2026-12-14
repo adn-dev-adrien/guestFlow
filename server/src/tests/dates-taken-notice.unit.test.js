@@ -11,7 +11,6 @@ const { db, inDays, freshProperty, addStay, addLink, linkOf, bookingFeed, provid
 const paymentLinksModel = require('../domains/payments/models/paymentLinksModel');
 const templatesModel = require('../domains/emails/models/emailTemplatesModel');
 const { buildDatesTakenNotice } = require('../domains/reservations/utils/datesTakenNotice');
-const { runDatesTakenUpgradeMigration } = require('../migrations/datesTakenUpgradeMigration');
 const { fakeProvider } = require('./paymentLinkLifecycleFixture');
 
 const settingsModel = { read: () => ({ companyName: 'Demo' }), decryptedSmtpSettings: () => ({}) };
@@ -132,20 +131,6 @@ test('rule 43 — never for a lapse, a started stay or « Retirer le lien »', a
   assert.equal(db.prepare('SELECT COUNT(*) n FROM dates_taken_notices WHERE reservationId IN (SELECT id FROM reservations WHERE propertyId = ?)').get(propertyId).n, 0);
 });
 
-test('rules 43, 61 — the stays withdrawn at the upgrade are never mailed; the card says « client non prévenu »', async () => {
-  const h = harness();
-  const propertyId = freshProperty();
-  const devisId = addStay({ propertyId, kind: 'devis', start: inDays(90), end: inDays(93) });
-  const linkId = addLink(devisId);
-  addStay({ propertyId, platform: 'Booking', start: inDays(91), end: inDays(92) });
-  db.prepare("DELETE FROM migrations WHERE name = 'dates_taken_links_withdrawn_v1'").run();
-  runDatesTakenUpgradeMigration(db, { logger: { log: () => {} } });
-  await providerReads(linkId);
-  await h.notice.runDueNotices();
-  assert.equal(h.mails.length, 0);
-  assert.equal(h.pushes.length, 0);
-  assert.deepEqual({ ...noticeRow(devisId) }.noticeReason, 'upgrade');
-});
 
 test('rule 43 — re-checked before sending: a stay already begun, paid since, or whose dates were freed is not told', async () => {
   const h = harness();

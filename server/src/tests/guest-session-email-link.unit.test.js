@@ -5,7 +5,6 @@ const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 const { DEFAULT_TEMPLATES, sessionConfirmationBody } = require('../domains/emails/utils/defaultEmailTemplatesRegistry');
 const { renderTemplate } = require('../domains/emails/utils/emailTemplateRenderer');
-const { runSessionAppLinkMigration, PREVIOUS_BODIES } = require('../migrations/migrateSessionAppLink');
 const { VARIABLES, FLAGS } = require('../domains/emails/utils/templateTokens');
 
 const KEYS = ['session_booking_confirmation', 'voucher_use_confirmation'];
@@ -40,18 +39,4 @@ test('rule 3: the variable and its condition are declared for the two templates'
   const tokens = VARIABLES.filter((t) => t.name === 'sessionAppUrl');
   assert.deepEqual([tokens.length, tokens[0].label, tokens[0].templates], [1, 'Lien Mon bain', KEYS]);
   assert.deepEqual(FLAGS.find((f) => f.name === 'hasSessionApp').templates, KEYS);
-});
-
-test('rule 3: a stored template is rewritten only where it is still the previous default', () => {
-  const db = new Database(':memory:');
-  db.exec('CREATE TABLE email_templates (id INTEGER PRIMARY KEY, stableKey TEXT, subject TEXT, body TEXT, subjectEn TEXT, bodyEn TEXT, updatedAt TEXT)');
-  const insert = db.prepare('INSERT INTO email_templates (stableKey, subject, body, subjectEn, bodyEn) VALUES (?, ?, ?, ?, ?)');
-  insert.run(KEYS[0], 's', PREVIOUS_BODIES[KEYS[0]].body, 'e', PREVIOUS_BODIES[KEYS[0]].bodyEn);
-  insert.run(KEYS[1], 's', `${PREVIOUS_BODIES[KEYS[1]].body}\nMerci !`, 'e', PREVIOUS_BODIES[KEYS[1]].bodyEn);
-  assert.equal(runSessionAppLinkMigration(db), 1);
-  const rows = db.prepare('SELECT stableKey, body, bodyEn FROM email_templates ORDER BY id').all();
-  assert.equal(rows[0].body, template(KEYS[0]).body);
-  assert.equal(rows[0].bodyEn, template(KEYS[0]).bodyEn);
-  assert.equal(rows[1].body.endsWith('Merci !'), true, 'a reworded template is the operator’s');
-  assert.equal(runSessionAppLinkMigration(db), 0, 'a second run changes nothing');
 });

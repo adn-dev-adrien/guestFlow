@@ -40,10 +40,6 @@ if (requirePlugins(['domain-privatization'])) {
     assert.deepEqual(['drink', 'activity', 'food', 'early', 'late', 'insurance', 'plain', 'accent'].map((k) => flag(ids[k])), [1, 1, 1, 1, 1, 1, 0, 0]);
   });
 
-  test('rule 2 — recorded once at boot, so an option the operator unticks stays unticked', () => {
-    assert.ok(db.prepare("SELECT 1 FROM migrations WHERE name = 'option_stay_wide_v1'").get());
-  });
-
   test('rules 1, 2 — the flag is written and read by the options model; the categories holding a stay-wide option are the server\'s', () => {
     const id = optionsModel.create({ title: 'Cidre', priceType: 'per_stay', price: 4, category: 'Apéritifs', stayWide: true, propertyIds: [ESTIVA] }).id;
     assert.equal(Number(optionsModel.get(id).stayWide), 1);

@@ -37,8 +37,6 @@ function declareProvider(state, provider) {
 
 function emailsFixture({ provider: state = 'ready', lang = 'fr', now = NOW, stay = {}, smtp = true } = {}) {
   const { db, links } = seedDb();
-  // The language columns come from database.js's migrations, not from the baseline schema.
-  db.exec('ALTER TABLE clients ADD COLUMN emailLanguage TEXT; ALTER TABLE email_templates ADD COLUMN subjectEn TEXT; ALTER TABLE email_templates ADD COLUMN bodyEn TEXT;');
   ensureDefaultEmailTemplates(db, { logger: { log: () => {}, warn: () => {} } });
   db.prepare('UPDATE clients SET emailLanguage = ? WHERE id = 1').run(lang);
   const id = addStay(db, { depositAmount: 90, balanceAmount: 210, ...stay });

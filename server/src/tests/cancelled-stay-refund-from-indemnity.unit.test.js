@@ -15,7 +15,6 @@ const Database = require('better-sqlite3');
 
 const { cancelReservation } = require('../domains/reservations/utils/cancelReservation');
 const { recordInstallmentPayment } = require('../domains/payments/utils/installmentPayment');
-const { migrateInstallmentsSchema } = require('../migrations/installmentsMigration');
 const { localIsoDate } = require('../shared/localDate');
 const reservationsModelFactory = require('../domains/reservations/models/reservationsModel');
 const refundsModelFactory = require('../domains/finance/models/refundsModel');
@@ -47,7 +46,6 @@ function depsOf(db, installmentsModel = null) {
 function baseDb() {
   const db = new Database(':memory:');
   db.exec(SCHEMA);
-  migrateInstallmentsSchema(db);
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Gîte Test')").run();
   db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (1, 'Camille', 'Test')").run();
   return db;

@@ -2,11 +2,12 @@
 // database with the users tables and the account-security schema, the real models over it, a clock,
 // a mail outbox and fake HTTP objects. Not a test file: each suite imports it.
 
+const fs = require('fs');
+const path = require('path');
 const Database = require('better-sqlite3');
 const crypto = require('crypto');
 const usersModelModule = require('../domains/settings/models/usersModel');
 const { hashPassword } = require('../domains/settings/utils/passwordHash');
-const { applyAccountSecuritySchema } = require('../migrations/steps/accountSecuritySchema');
 const twoFactorModelModule = require('../domains/settings/models/twoFactorModel');
 const passwordResetModelModule = require('../domains/settings/models/passwordResetModel');
 const supportAccessModelModule = require('../domains/settings/models/supportAccessModel');
@@ -18,27 +19,8 @@ const { createSupportAccessController } = require('../domains/settings/controlle
 function makeDb() {
   const db = new Database(':memory:');
   db.pragma('foreign_keys = ON');
-  db.exec(`
-    CREATE TABLE users (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      email TEXT NOT NULL,
-      passwordHash TEXT NOT NULL,
-      firstName TEXT NOT NULL DEFAULT '',
-      lastName TEXT NOT NULL DEFAULT '',
-      companyName TEXT NOT NULL DEFAULT '',
-      notes TEXT NOT NULL DEFAULT '',
-      mustChangePassword INTEGER NOT NULL DEFAULT 0,
-      isActive INTEGER NOT NULL DEFAULT 1,
-      lastLoginAt TEXT,
-      emailChangedAt TEXT,
-      createdAt TEXT, updatedAt TEXT
-    );
-    CREATE UNIQUE INDEX uniq_users_email ON users(email);
-    CREATE TABLE user_roles (userId INTEGER NOT NULL, role TEXT NOT NULL, PRIMARY KEY (userId, role),
-      FOREIGN KEY (userId) REFERENCES users(id) ON DELETE CASCADE);
-    CREATE TABLE sessions (sid TEXT PRIMARY KEY, sess TEXT NOT NULL, expire TEXT NOT NULL);
-  `);
-  applyAccountSecuritySchema(db);
+  db.exec(fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8'));
+  require('../migrations/steps/baselineSeeds').ensureSupportAccount(db);
   return db;
 }
 

@@ -11,8 +11,6 @@ const { createContext } = require('../plugins/sdk/createContext');
 const paymentProviders = require('../domains/payments/utils/paymentProviders');
 const paymentsController = require('../domains/payments/controllers/paymentsController');
 const { buildController: buildDashboardController } = require('../domains/dashboard/controllers/dashboardController');
-const { migratePaymentLinksToProviders } = require('../migrations/paymentLinksProviderMigration');
-const { migrateInstallmentsSchema } = require('../migrations/installmentsMigration');
 const paymentLinksModel = require('../domains/payments/models/paymentLinksModel');
 
 const provider = (over = {}) => ({
@@ -106,29 +104,4 @@ test('rule 5 — the dashboard rows lose « Relancer » and the reminder refuses
   await build(false).remindPaymentDeadline({ params: { id: '7' }, body: { type: 'balance' } }, remind);
   assert.equal(remind.statusCode, 409);
   assert.equal(remind.body.error, 'NO_PAYMENT_PROVIDER');
-});
-
-test('rules 6, 20 — the upgrade renames the Qonto columns, keeps every row and finds an open link by provider id', () => {
-  const db = new Database(':memory:');
-  db.exec(`CREATE TABLE payment_links (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, reservationId INTEGER NOT NULL, type TEXT NOT NULL,
-    qontoPaymentLinkId TEXT, url TEXT NOT NULL DEFAULT '', amountCents INTEGER NOT NULL DEFAULT 0,
-    currency TEXT NOT NULL DEFAULT 'EUR', status TEXT NOT NULL DEFAULT 'open', qontoPaymentId TEXT,
-    createdAt TEXT NOT NULL DEFAULT (datetime('now')), paidAt TEXT, expiresAt TEXT, lastPolledAt TEXT)`);
-  db.prepare("INSERT INTO payment_links (reservationId, type, qontoPaymentLinkId, url, amountCents) VALUES (5, 'deposit', 'ql_open', 'https://pay/1', 9000)").run();
-  db.prepare("INSERT INTO payment_links (reservationId, type, qontoPaymentLinkId, qontoPaymentId, status, amountCents) VALUES (6, 'full', 'ql_paid', 'pay_9', 'paid', 30000)").run();
-
-  migratePaymentLinksToProviders(db);
-  migratePaymentLinksToProviders(db);
-  // The boot runs the installment migration right after: the model reads its `installmentId` column.
-  migrateInstallmentsSchema(db);
-
-  const links = paymentLinksModel.buildModel(db);
-  const open = links.findByProviderLinkId('qonto', 'ql_open');
-  assert.equal(open.reservationId, 5);
-  assert.equal(open.status, 'open');
-  assert.equal(open.provider, 'qonto');
-  assert.equal(open.remoteCancelPendingAt, null);
-  assert.equal(links.findByProviderLinkId('qonto', 'ql_paid').providerPaymentId, 'pay_9');
-  assert.equal(links.findByProviderLinkId('stripe', 'ql_open'), undefined);
 });

@@ -7,37 +7,20 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 const bookingLines = require('../domains/reservations/models/bookingLinesModel');
-const { runPricingLinesMigration } = require('../domains/pricing/models/pricingLinesMigration');
 
 const DDL = `
-  CREATE TABLE options (id INTEGER PRIMARY KEY, title TEXT, priceType TEXT, showsPlanningCard INTEGER DEFAULT 0, displayToClient INTEGER DEFAULT 1,
-    countsAsBedLinen INTEGER DEFAULT 0, countsAsBathroomLinen INTEGER DEFAULT 0, countsAsBathMat INTEGER DEFAULT 0);
-  CREATE TABLE resources (id INTEGER PRIMARY KEY, name TEXT, priceType TEXT);
-  CREATE TABLE reservations (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT DEFAULT 'reservation', platform TEXT, createdAt TEXT, finalPrice REAL DEFAULT 0, touristTaxTotal REAL DEFAULT 0, tariffSnapshot TEXT);
-  CREATE TABLE reservation_options (
-    reservationId INTEGER NOT NULL, optionId INTEGER NOT NULL, quantity REAL DEFAULT 1, unitPrice REAL NOT NULL DEFAULT 0, billedUnits REAL NOT NULL DEFAULT 0,
-    priceType TEXT NOT NULL DEFAULT 'per_stay', totalPrice REAL DEFAULT 0, offered INTEGER NOT NULL DEFAULT 0, inComplement INTEGER NOT NULL DEFAULT 0,
-    acompteContribTtc REAL, soldeContribTtc REAL, cardOccurrences TEXT, sasArrivalOrigin INTEGER NOT NULL DEFAULT 0, cardPersons REAL, cardNights REAL,
-    PRIMARY KEY (reservationId, optionId));
-  CREATE TABLE reservation_resources (
-    reservationId INTEGER NOT NULL, resourceId INTEGER NOT NULL, quantity INTEGER NOT NULL DEFAULT 1, unitPrice REAL NOT NULL DEFAULT 0, billedUnits REAL NOT NULL DEFAULT 0,
-    priceType TEXT NOT NULL DEFAULT 'per_stay', totalPrice REAL NOT NULL DEFAULT 0, offered INTEGER NOT NULL DEFAULT 0, inComplement INTEGER NOT NULL DEFAULT 0,
-    acompteContribTtc REAL, soldeContribTtc REAL, sessions TEXT, PRIMARY KEY (reservationId, resourceId));
-  CREATE TABLE reservation_custom_options (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, reservationId INTEGER NOT NULL, description TEXT NOT NULL, amount REAL NOT NULL DEFAULT 0, offered INTEGER NOT NULL DEFAULT 0,
-    sortOrder INTEGER NOT NULL DEFAULT 0, createdAt TEXT DEFAULT (datetime('now')), updatedAt TEXT DEFAULT (datetime('now')), inComplement INTEGER NOT NULL DEFAULT 0,
-    acompteContribTtc REAL, soldeContribTtc REAL, sasArrivalOrigin INTEGER NOT NULL DEFAULT 0, sasLineKey TEXT, quantity REAL NOT NULL DEFAULT 1);
-  CREATE TABLE reservation_nights (reservationId INTEGER, date TEXT, seasonLabel TEXT, pricingMode TEXT, price REAL);
   INSERT INTO options (id, title, priceType) VALUES (1, 'A', 'per_stay'), (2, 'B', 'per_stay'), (3, 'C', 'per_stay');
-  INSERT INTO resources (id, name, priceType) VALUES (7, 'Spa', 'per_stay'), (8, 'Sauna', 'per_stay');
+  INSERT INTO resources (id, name, priceType) VALUES (7, 'Spa', 'per_stay'), (8, 'Sauna', 'per_stay'), (9, 'Vélo', 'per_stay');
   -- date-literal-ok — migration or backfill fixture: historical values the code under test copies, never compares with today
-  INSERT INTO reservations (id, createdAt) VALUES (1, '2026-01-01 08:00:00'), (2, '2026-01-02 08:00:00');
+  INSERT INTO properties (id, name) VALUES (1, 'P'); INSERT INTO clients (id, firstName, lastName) VALUES (1, 'A', 'B');
+  INSERT INTO reservations (id, propertyId, clientId, startDate, endDate, createdAt) VALUES (1, 1, 1, '2026-02-01', '2026-02-03', '2026-01-01 08:00:00'), (2, 1, 1, '2026-02-01', '2026-02-03', '2026-01-02 08:00:00');
 `;
 
-function build({ migrate = true } = {}) {
+function build() {
   const db = new Database(':memory:');
+  db.exec(require('fs').readFileSync(require('path').join(__dirname, '..', 'schema.sql'), 'utf8'));
+  require('../migrations/steps/baselineSeeds').ensureLineSequencesAndVatPeriod(db);
   db.exec(DDL);
-  if (migrate) runPricingLinesMigration(db);
   return { db, store: bookingLines.buildModel(db) };
 }
 
@@ -96,18 +79,6 @@ test('rule 79: the rows come back in the order of the save, as the old DELETE + 
   assert.deepEqual(db.prepare('SELECT optionId FROM reservation_options WHERE reservationId = 1 ORDER BY rowid').all().map((r) => r.optionId), [1, 2, 3]);
 });
 
-test('rule 79: a save writes exactly the values the old DELETE + INSERT wrote', () => {
-  const lines = [opt(1, 10, { cardOccurrences: [{ date: '2026-01-06' }], cardPersons: 2, inComplement: 1, acompteContribTtc: 3 }), opt(2, 0, { offered: true }), opt(3, 7, { acompteContribTtc: 2, soldeContribTtc: 5 })]; // date-literal-ok — migration or backfill fixture: historical values the code under test copies, never compares with today
-  const migrated = build();
-  migrated.store.replaceOptions(1, [opt(1, 1), opt(3, 1)]);
-  migrated.store.replaceOptions(1, lines);
-  const legacy = build({ migrate: false });
-  legacy.store.replaceOptions(1, [opt(1, 1), opt(3, 1)]);
-  legacy.store.replaceOptions(1, lines);
-  const columns = ['reservationId', 'optionId', 'quantity', 'unitPrice', 'billedUnits', 'priceType', 'totalPrice', 'offered', 'inComplement', 'acompteContribTtc', 'soldeContribTtc', 'cardOccurrences', 'sasArrivalOrigin', 'cardPersons', 'cardNights'];
-  const pick = (rows) => rows.map((row) => Object.fromEntries(columns.map((c) => [c, row[c]])));
-  assert.deepEqual(pick(options(migrated.db)), pick(options(legacy.db)));
-});
 
 test('rule 79: resource lines keep their number through the controller\'s sequence (delete, then write each line sold again) and through replaceResources', () => {
   const { db, store } = build();
@@ -174,18 +145,4 @@ test('rule 79: copying a booking\'s lines onto another keeps the target\'s rows 
   assert.deepEqual(target.map((r) => [r.optionId, r.totalPrice]), [[1, 10], [2, 20]]);
   assert.equal(target[1].lineId, kept);
   assert.equal(db.prepare('SELECT COUNT(*) AS n FROM reservation_resources WHERE reservationId = 2').get().n, 1);
-});
-
-test('rule 79: a schema without the new columns carries nothing and still saves', () => {
-  const db = new Database(':memory:');
-  db.exec(`CREATE TABLE reservation_options (id INTEGER PRIMARY KEY AUTOINCREMENT, reservationId INTEGER, optionId INTEGER, quantity REAL, unitPrice REAL, billedUnits REAL,
-    priceType TEXT, totalPrice REAL, offered INTEGER DEFAULT 0, inComplement INTEGER DEFAULT 0, acompteContribTtc REAL, soldeContribTtc REAL);
-    CREATE TABLE reservation_resources (id INTEGER PRIMARY KEY AUTOINCREMENT, reservationId INTEGER, resourceId INTEGER, quantity REAL, unitPrice REAL, billedUnits REAL, priceType TEXT, totalPrice REAL);`);
-  const store = bookingLines.buildModel(db);
-  store.replaceOptions(1, [opt(1, 10), opt(2, 20)]);
-  store.replaceOptions(1, [opt(2, 25)]);
-  assert.deepEqual(db.prepare('SELECT optionId, totalPrice FROM reservation_options').all(), [{ optionId: 2, totalPrice: 25 }]);
-  store.replaceResources(1, [res(7, 1)]);
-  store.replaceResources(1, [res(8, 1)]);
-  assert.deepEqual(db.prepare('SELECT resourceId FROM reservation_resources').all(), [{ resourceId: 8 }]);
 });

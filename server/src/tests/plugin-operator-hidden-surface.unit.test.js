@@ -205,7 +205,7 @@ test('rule 3: an administrator of an unmanaged space — and only an administrat
 
 function onboarding({ managed }) {
   const { freshDb } = require('./guestEmailSequenceFixtures');
-  const { applyProductisationSchema } = require('../migrations/productisationMigration');
+  const { applyProductisationSchema } = require('./helpers/solioProductisation');
   const db = freshDb();
   applyProductisationSchema(db);
   db.prepare('INSERT INTO app_settings (id) VALUES (1)').run();

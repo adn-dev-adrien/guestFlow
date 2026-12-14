@@ -31,8 +31,6 @@ const inDays = (days) => addDaysToIsoDate(todayIso(), days);
 function realSchemaDb() {
   const db = new Database(':memory:');
   db.exec(SCHEMA);
-  db.exec('ALTER TABLE reservations ADD COLUMN reservationNumber TEXT');
-  db.exec('CREATE UNIQUE INDEX ux_reservations_reservationNumber ON reservations(reservationNumber) WHERE reservationNumber IS NOT NULL');
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Gîte')").run();
   db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (1, 'Jean', 'Dupont')").run();
   return db;

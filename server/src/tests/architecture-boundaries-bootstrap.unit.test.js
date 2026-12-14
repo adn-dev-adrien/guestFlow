@@ -1,11 +1,12 @@
 /**
- * specs/tech/architecture-boundaries.md rule 8 — `database.js` opens the handle, `db/bootstrap.js` replays `schema.sql`
- * and runs the boot migrations once: a fresh database ends with the schema the inline migrations of v4.30.0 produced,
- * a second boot runs nothing, and a database already at that schema runs no migration.
+ * specs/tech/architecture-boundaries.md rule 8, specs/tech/migrations-baseline.md — `database.js` opens the handle, `db/bootstrap.js`
+ * replays `schema.sql` (the whole schema) and runs the seeds and the boot migrations of the changes since v4.30.0, once: a fresh
+ * database ends with the schema, the rows and the schema floor the inline migrations of v4.30.0 produced, a second boot runs nothing, a
+ * v4.30.0 database receives only the changes made since, and a database older than v4.30.0 is refused.
  *
- * `fixtures/bootstrap-schema-v4.30.0.json` is the dump (sqlite_master as stored, the names recorded in
- * `migrations`, and the row count of every table) of a fresh database built by the code of 11c20feb5, the last commit
- * before the split.
+ * `fixtures/bootstrap-schema-v4.30.0.json` is the dump (sqlite_master as stored, the names recorded in `migrations`, and the row count of
+ * every table) of a fresh database built by the code of 11c20feb5, the last commit before the split (v4.30.0 plus the quote payment
+ * offer). `fixtures/release-v4.30.0-schema.json` is the sqlite_master and the ledger of a fresh database of the tag v4.30.0 itself.
  */
 const { test, mock } = require('node:test');
 const assert = require('node:assert/strict');
@@ -13,9 +14,10 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const Database = require('better-sqlite3');
-const { bootstrap, STEPS } = require('../db/bootstrap');
+const { bootstrap, STEPS, V4_30_0_MARKER, OLDER_DATABASE_MESSAGE } = require('../db/bootstrap');
 
 const GOLDEN = require('./fixtures/bootstrap-schema-v4.30.0.json');
+const RELEASE = require('./fixtures/release-v4.30.0-schema.json');
 
 const tempDirs = [];
 const tempDb = () => {
@@ -47,6 +49,18 @@ const dump = (db) => {
   return { schema, migrations, rowCounts };
 };
 
+/** The shape of a schema independent of the column order an ALTER gives: columns, indexes and triggers by name. */
+const structure = (db) => {
+  const tables = {};
+  for (const { name } of db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'").all()) {
+    tables[name] = db.prepare(`PRAGMA table_info("${name}")`).all()
+      .map((c) => `${c.name}:${c.type}:${c.notnull}:${c.dflt_value}:${c.pk}`).sort();
+  }
+  const others = db.prepare("SELECT type, name FROM sqlite_master WHERE type IN ('index', 'trigger') AND name NOT LIKE 'sqlite_%'").all()
+    .map((o) => `${o.type}:${o.name}`).sort();
+  return { tables, others };
+};
+
 /** Captures what the boot prints, as the migrations announce themselves with `[migration:…]`, `[seed:…]`, `[schema]`. */
 const captureLogs = (fn) => {
   const lines = [];
@@ -58,14 +72,20 @@ const captureLogs = (fn) => {
 
 const migrationLines = (lines) => lines.filter((l) => /^\[(migration|schema)[:\]]/.test(l));
 
-test('a fresh database ends with the v4.30.0 schema and the same recorded migrations', () => {
+test('a fresh database ends with the v4.30.0 schema, the same rows and the migrations it still records', () => {
   const db = openHandle(tempDb());
   captureLogs(() => bootstrap(db));
   const dumped = dump(db);
   db.close();
-  assert.deepEqual(dumped.migrations, GOLDEN.migrations);
+  // The boot migrations of the old releases are gone: what the ledger still holds is a subset of what v4.30.0 recorded, and it
+  // keeps the v4.30.0 mark and the schema floor the updater reads.
+  assert.ok(dumped.migrations.every((name) => GOLDEN.migrations.includes(name)), dumped.migrations.join(', '));
+  assert.ok(dumped.migrations.includes(V4_30_0_MARKER));
+  assert.ok(dumped.migrations.includes('schema_floor:4.2.0'));
   assert.deepEqual(dumped.schema, GOLDEN_SCHEMA);
-  assert.deepEqual(dumped.rowCounts, GOLDEN.rowCounts);
+  const { migrations: _recorded, ...counts } = dumped.rowCounts;
+  const { migrations: _golden, ...goldenCounts } = GOLDEN.rowCounts;
+  assert.deepEqual(counts, goldenCounts);
 });
 
 test('bootstrap twice on one handle runs no step the second time', () => {
@@ -86,13 +106,14 @@ test('a second boot of the same file records and announces no migration', () => 
   const file = tempDb();
   const first = openHandle(file);
   captureLogs(() => bootstrap(first));
+  const firstDump = dump(first);
   first.close();
   const second = openHandle(file);
   const lines = captureLogs(() => bootstrap(second));
   const dumped = dump(second);
   second.close();
   assert.deepEqual(migrationLines(lines), []);
-  assert.deepEqual(dumped.migrations, GOLDEN.migrations);
+  assert.deepEqual(dumped.migrations, firstDump.migrations);
   assert.deepEqual(dumped.schema, GOLDEN_SCHEMA);
 });
 
@@ -111,6 +132,66 @@ test('a database already at the v4.30.0 schema runs no migration when it boots',
   assert.deepEqual(migrationLines(lines), []);
   assert.deepEqual(dumped.migrations, GOLDEN.migrations);
   assert.deepEqual(dumped.schema, GOLDEN_SCHEMA);
+});
+
+const rebuild = (db, schema, names) => {
+  const objects = schema.filter((o) => o.sql);
+  for (const o of objects.filter((x) => x.type === 'table')) db.exec(o.sql);
+  for (const o of objects.filter((x) => x.type !== 'table')) db.exec(o.sql);
+  const record = db.prepare('INSERT INTO migrations (name) VALUES (?)');
+  for (const name of names) record.run(name);
+};
+
+test('a database of the release v4.30.0 receives only the changes made since, and keeps its rows', () => {
+  const db = openHandle(tempDb());
+  rebuild(db, RELEASE.schema, RELEASE.migrations);
+  db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (1, 'Camille', 'Martin')").run();
+  db.prepare("INSERT INTO properties (id, name) VALUES (1, 'La Granja')").run();
+  db.prepare("INSERT INTO reservations (id, propertyId, clientId, startDate, endDate, finalPrice) VALUES (1, 1, 1, '2027-06-14', '2027-06-21', 700)").run();
+  db.prepare("INSERT INTO payment_links (reservationId, type, amountCents) VALUES (1, 'deposit', 7000)").run();
+
+  captureLogs(() => bootstrap(db));
+  const dumped = dump(db);
+  const fromDump = db;
+  const kept = {
+    stay: db.prepare('SELECT finalPrice, quoteOfferSnapshot FROM reservations WHERE id = 1').get(),
+    link: db.prepare('SELECT type, amountCents FROM payment_links').get(),
+    settings: db.prepare('SELECT directDepositEnabled, quoteInstallmentsEnabled FROM app_settings WHERE id = 1').get(),
+  };
+  const expected = openHandle(tempDb());
+  expected.exec(GOLDEN.schema.filter((o) => o.sql && o.type === 'table').map((o) => `${o.sql};`).join('\n'));
+  for (const o of GOLDEN.schema.filter((x) => x.sql && x.type !== 'table')) expected.exec(o.sql);
+  assert.deepEqual(structure(fromDump), structure(expected));
+  expected.close();
+  fromDump.close();
+  assert.match(dumped.schema.find((o) => o.name === 'payment_links').sql, /'installment-deposit'/);
+  assert.deepEqual(kept.stay, { finalPrice: 700, quoteOfferSnapshot: null });
+  assert.deepEqual(kept.link, { type: 'deposit', amountCents: 7000 });
+  assert.deepEqual(kept.settings, { directDepositEnabled: 0, quoteInstallmentsEnabled: 0 });
+  assert.ok(dumped.migrations.includes('quote_transfer_blocks_v1'));
+  assert.ok(RELEASE.migrations.every((name) => dumped.migrations.includes(name)));
+});
+
+test('a database older than v4.30.0 is refused before anything runs', () => {
+  const db = openHandle(tempDb());
+  rebuild(db, GOLDEN.schema, GOLDEN.migrations.filter((name) => name !== V4_30_0_MARKER));
+  const before = dump(db);
+  assert.throws(() => bootstrap(db), (err) => err.message === OLDER_DATABASE_MESSAGE);
+  assert.match(OLDER_DATABASE_MESSAGE, /^Database older than v4\.30\.0: install v4\.30\.0 first, then this version\.$/);
+  assert.deepEqual(dump(db), before);
+  assert.doesNotThrow(() => { db.prepare('SELECT 1').get(); });
+  db.close();
+});
+
+test('a database with core tables and no ledger at all is refused too, and an empty file boots', () => {
+  const old = openHandle(tempDb());
+  old.exec('CREATE TABLE reservations (id INTEGER PRIMARY KEY)');
+  assert.throws(() => bootstrap(old), (err) => err.message === OLDER_DATABASE_MESSAGE);
+  old.close();
+
+  const empty = openHandle(tempDb());
+  assert.doesNotThrow(() => captureLogs(() => bootstrap(empty)));
+  empty.close();
 });
 
 test('database.js opens the handle and creates no table', () => {

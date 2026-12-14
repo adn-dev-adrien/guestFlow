@@ -45,12 +45,6 @@ test('the history names the J+1 « Merci et avis »', async () => {
 
 test('the pending list names the J-7 « Préparation du séjour »', async () => {
   const { db, emails } = setup();
-  db.exec(`
-    ALTER TABLE reservations ADD COLUMN installmentsPaidAmount REAL NOT NULL DEFAULT 0;
-    ALTER TABLE reservations ADD COLUMN installmentsUnpaidAmount REAL NOT NULL DEFAULT 0;
-    ALTER TABLE reservations ADD COLUMN installmentsTarget REAL NOT NULL DEFAULT 0;
-    ALTER TABLE reservations ADD COLUMN installmentsLastPaidDate TEXT;
-  `);
   const res = await call(emails.pending, { query: { today: `${FAR_YEAR}-07-03` } });
   const row = res.body.find((r) => r.stableKey === 'arrival_reminder_7d' || /Préparation/.test(r.templateName));
   assert.ok(row, 'the J-7 is pending');

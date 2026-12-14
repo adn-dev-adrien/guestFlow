@@ -19,7 +19,6 @@ const { buildController: buildTemplatesController } = require('../domains/emails
 const { buildModel: buildLogModel } = require('../domains/emails/models/emailLogModel');
 const { buildModel: buildQueueModel } = require('../domains/emails/models/emailManualQueueModel');
 const { buildModel: buildTemplatesModel } = require('../domains/emails/models/emailTemplatesModel');
-const { migrateInstallmentsSchema } = require('../migrations/installmentsMigration');
 const { createHarness, call, TODAY } = require('./directInstallmentsFixtures');
 
 function fakeProvider() {
@@ -329,28 +328,4 @@ test('rule 43 — no template that asks for money sends by itself, whatever mode
   const ok = reply();
   controller.update({ params: { id: f.templateId }, body: { sendMode: 'manual', name: 'Échéance' } }, ok);
   assert.equal(ok.statusCode, 200);
-});
-
-// ── Boot migration on awkward rows ──────────────────────────────────────────────────────────────────
-test('the queue rebuild drops a row whose reservation or template is gone instead of failing the boot, and ids stay integers', () => {
-  const db = new Database(':memory:');
-  db.pragma('foreign_keys = ON');
-  db.exec(`
-    CREATE TABLE reservations (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT);
-    CREATE TABLE email_templates (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT);
-    CREATE TABLE email_log (id INTEGER PRIMARY KEY AUTOINCREMENT, templateId INTEGER, reservationId INTEGER NOT NULL, status TEXT NOT NULL, renderedSubject TEXT NOT NULL, renderedBody TEXT NOT NULL);
-    CREATE TABLE email_manual_queue (
-      templateId INTEGER NOT NULL, reservationId INTEGER NOT NULL, createdAt TEXT NOT NULL DEFAULT (datetime('now')),
-      PRIMARY KEY (templateId, reservationId)
-    );
-    CREATE TABLE payment_links (id INTEGER PRIMARY KEY AUTOINCREMENT, reservationId INTEGER NOT NULL, type TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'open',
-      CHECK (type IN ('deposit', 'balance', 'full', 'complement')));
-  `);
-  db.exec("INSERT INTO reservations (id) VALUES (1); INSERT INTO email_templates (id, name) VALUES (1, 'A');");
-  db.exec("INSERT INTO email_manual_queue (templateId, reservationId) VALUES (1, 1), (1, 77), (88, 1);");
-  db.exec("INSERT INTO payment_links (reservationId, type) VALUES (1, 'deposit'), (1, 'balance');");
-  migrateInstallmentsSchema(db);
-  assert.deepEqual(db.prepare('SELECT templateId, reservationId FROM email_manual_queue').all().map((r) => ({ ...r })), [{ templateId: 1, reservationId: 1 }]);
-  assert.equal(db.prepare("SELECT typeof(seq) AS t FROM sqlite_sequence WHERE name = 'payment_links'").get().t, 'integer');
-  migrateInstallmentsSchema(db);
 });

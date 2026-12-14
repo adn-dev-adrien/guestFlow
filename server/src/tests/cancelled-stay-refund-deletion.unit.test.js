@@ -13,7 +13,6 @@ const path = require('node:path');
 const Database = require('better-sqlite3');
 
 const { cancelReservation } = require('../domains/reservations/utils/cancelReservation');
-const { migrateInstallmentsSchema } = require('../migrations/installmentsMigration');
 const { localIsoDate } = require('../shared/localDate');
 const { buildLedger } = require('../domains/reservations/utils/reservationLedger');
 const { refundDeletionRefusal } = require('../domains/finance/utils/refunds');
@@ -40,8 +39,7 @@ function seedPaidInFull() {
 function seedStay({ depositAmount, depositPaid, depositDisabled = 0, balanceAmount, balancePaid }) {
   const db = new Database(':memory:');
   db.exec(SCHEMA);
-  require('../domains/pricing/models/pricingLinesMigration').runPricingLinesMigration(db);
-  migrateInstallmentsSchema(db);
+  require('../migrations/steps/baselineSeeds').ensureLineSequencesAndVatPeriod(db);
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Gîte Test')").run();
   db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (1, 'Camille', 'Test')").run();
   db.prepare(`

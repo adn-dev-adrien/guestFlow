@@ -10,7 +10,7 @@ const extraSale = require('../domains/pricing/utils/extraSale');
 const reservations = require('../domains/reservations/models/reservationsModel');
 const controller = require('../domains/reservations/controllers/reservationsController');
 const extraSalesModel = require('../domains/catalogue/models/extraSalesModel');
-const { stampFicheLines } = require('../domains/pricing/models/pricingLinesMigration');
+const { stampFicheLines } = require('../domains/pricing/models/pricingStayLines');
 const { storedBody } = require('../domains/reservations/utils/stayOrderLines');
 const { withNow } = require('../shared/localDate');
 

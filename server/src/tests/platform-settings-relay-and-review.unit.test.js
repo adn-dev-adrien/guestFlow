@@ -19,7 +19,7 @@ const platformsController = require('../domains/calendar/controllers/platformsCo
 const {
   isRelayChannel, platformReviewWhere, refreshGuestContactChannels, setDirectChannels,
 } = require('../domains/calendar/utils/platformNameFormat');
-const { applyPlatformGuestContactSchema, runPlatformGuestContactMigration } = require('../migrations/platformGuestContactMigration');
+const { applyPlatformGuestContactSchema, runPlatformGuestContactMigration } = require('./helpers/solioPlatformGuestContact');
 const { planSeasonMail, MAIL } = require('../domains/emails/utils/guestEmailSequence');
 const { buildStayContent } = require('../domains/emails/utils/stayContentContext');
 const { withSolioWording } = require('./solioWordingFixture');

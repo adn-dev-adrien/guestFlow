@@ -21,7 +21,6 @@ function setup(language) {
   const db = freshDb();
   seedClient(db);
   // emailLanguage is added by a boot migration, not by the schema.sql baseline.
-  db.exec("ALTER TABLE clients ADD COLUMN emailLanguage TEXT NOT NULL DEFAULT 'fr'");
   db.prepare('UPDATE clients SET emailLanguage = ? WHERE id = 1').run(language);
   const preferences = emailPreferencesModel.buildModel(db);
   return { controller: buildController({ preferences, database: db }), token: preferences.ensureToken(1) };

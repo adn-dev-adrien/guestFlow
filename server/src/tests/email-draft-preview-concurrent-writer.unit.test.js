@@ -12,7 +12,6 @@ const Database = require('better-sqlite3');
 
 const { seedProperty, seedClient, seedReservation } = require('./guestEmailSequenceFixtures');
 const { ensureDefaultEmailTemplates } = require('../domains/emails/models/defaultEmailTemplatesSeed');
-const { applyGuestEmailSequenceSchema } = require('../migrations/steps/guestEmailSequenceSchema');
 const { buildController: buildEmails } = require('../domains/emails/controllers/emailsController');
 const emailTemplatesModel = require('../domains/emails/models/emailTemplatesModel');
 const emailLogModel = require('../domains/emails/models/emailLogModel');
@@ -31,7 +30,6 @@ function fileSetup(t) {
   t.after(() => db.close());
   db.pragma('journal_mode = WAL');
   db.exec(SCHEMA);
-  applyGuestEmailSequenceSchema(db);
   ensureDefaultEmailTemplates(db, { logger: { log() {} } });
   db.prepare('INSERT INTO app_settings (id) VALUES (1)').run();
   seedProperty(db, { id: 1, name: 'Le Gîte', nameArticle: 'au', nameArticleConfirmed: 1 });

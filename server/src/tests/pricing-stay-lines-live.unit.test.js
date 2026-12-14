@@ -8,7 +8,7 @@ const assert = require('node:assert/strict');
 const db = require('../database');
 const controller = require('../domains/reservations/controllers/reservationsController');
 const { storedBody } = require('../domains/reservations/utils/stayOrderLines');
-const { syncStayLines } = require('../domains/pricing/models/pricingLinesMigration');
+const { syncStayLines } = require('../domains/pricing/models/pricingStayLines');
 const { todayIso } = require('../shared/localDate');
 const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
 

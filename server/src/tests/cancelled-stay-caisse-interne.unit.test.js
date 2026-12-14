@@ -15,7 +15,6 @@ const path = require('node:path');
 const Database = require('better-sqlite3');
 
 const { cancelReservation } = require('../domains/reservations/utils/cancelReservation');
-const { migrateInstallmentsSchema } = require('../migrations/installmentsMigration');
 const { localIsoDate } = require('../shared/localDate');
 const reservationsModelFactory = require('../domains/reservations/models/reservationsModel');
 const refundsModelFactory = require('../domains/finance/models/refundsModel');
@@ -38,7 +37,6 @@ const round2 = (n) => Math.round(n * 100) / 100;
 function seed({ depositCash = 0, balancePaid = 0, balanceCash = 0 } = {}) {
   const db = new Database(':memory:');
   db.exec(SCHEMA);
-  migrateInstallmentsSchema(db);
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Gîte Test')").run();
   db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (1, 'Camille', 'Test')").run();
   db.prepare(`

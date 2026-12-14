@@ -8,7 +8,6 @@ const { db, stay, beer } = require('./saleRound1Fixtures');
 const controller = require('../domains/reservations/controllers/reservationsController');
 const model = require('../domains/reservations/models/reservationsModel');
 const { toUpdateBody } = require('../domains/reservations/utils/reservationUpdateBody');
-const { runPricingLinesMigration } = require('../domains/pricing/models/pricingLinesMigration');
 
 test('D-2 — a fiche save adding an option stamps it now: soldAt today, moment, articleRef, family and label; the boot pass finds nothing left', async () => {
   const id = stay(20);
@@ -21,5 +20,4 @@ test('D-2 — a fiche save adding an option stamps it now: soldAt today, moment,
   assert.equal(line.source, 'fiche');
   assert.equal(String(line.soldAt).slice(0, 10), new Date().toISOString().slice(0, 10), 'sold today, not on the booking day');
   assert.deepEqual([line.collectAt, line.articleRef, line.family, line.label], ['plan', `option:${beer}`, 'fixed', 'Bière ronde']);
-  assert.equal(runPricingLinesMigration(db).lineColumns, 0);
 });

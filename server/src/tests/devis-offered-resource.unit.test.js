@@ -15,7 +15,6 @@ const devisModel = require('../domains/devis/models/devisModel');
 const { buildModel: buildBookingLines } = require('../domains/reservations/models/bookingLinesModel');
 const { isLineOffered } = require('../domains/devis/utils/devisHelpers');
 const { __test: { lineAmounts } } = require('../domains/devis/utils/devisPdf');
-const { runOfferedResourceTotalRepair } = require('../migrations/offeredResourceTotalRepair');
 
 const DDL = `
   CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, 
@@ -167,18 +166,6 @@ test('isLineOffered: the stored flag wins, the legacy heuristic still applies', 
   assert.equal(isLineOffered({ offered: 0, totalPrice: 50, unitPrice: 50, billedUnits: 1 }), false);
 });
 
-test('repair: legacy offered rows are zeroed, billed rows untouched, second run is a no-op', () => {
-  const db = new Database(':memory:');
-  db.exec(DDL);
-  db.prepare('INSERT INTO reservation_resources (reservationId, resourceId, quantity, unitPrice, billedUnits, totalPrice, offered) VALUES (1, 2, 1, 50, 1, 50, 1)').run();
-  db.prepare('INSERT INTO reservation_resources (reservationId, resourceId, quantity, unitPrice, billedUnits, totalPrice, offered) VALUES (2, 2, 1, 50, 1, 50, 0)').run();
-
-  assert.equal(runOfferedResourceTotalRepair(db).repairedCount, 1);
-  assert.equal(db.prepare('SELECT totalPrice FROM reservation_resources WHERE reservationId = 1').get().totalPrice, 0);
-  assert.equal(db.prepare('SELECT totalPrice FROM reservation_resources WHERE reservationId = 2').get().totalPrice, 50, 'a billed line is never touched');
-  assert.equal(db.prepare('SELECT unitPrice FROM reservation_resources WHERE reservationId = 1').get().unitPrice, 50, 'the real price survives the repair');
-  assert.equal(runOfferedResourceTotalRepair(db).repairedCount, 0, 'idempotent');
-});
 
 test('recomputeQuote replays the offered resource at 0 € (price lock unchanged)', () => {
   const { model } = freshModel();

@@ -10,7 +10,6 @@ const propertyIcalModel = require('../domains/calendar/models/propertyIcalModel'
 const { globalFetch } = require('./icalFetchFixture');
 const icalExportRangesModel = require('../domains/calendar/models/icalExportRangesModel');
 const icalCancellationModel = require('../domains/calendar/models/icalCancellationModel');
-const { mergePlatformDuplicates } = require('../domains/calendar/models/platformMerge');
 const { localIsoDate } = require('../shared/localDate');
 
 // Every date is relative to the clock: a cancellation alert is only raised for a stay still to come,
@@ -209,24 +208,6 @@ test('rule 14 — a stay taken over by Booking then cancelled leaves a tombstone
   stubFetch([ANCHOR, STAY]);
   const back = await model.syncSource(BOOKING);
   assert.equal(stayOn(db, S).length, 1);
-});
-
-test('rule 14 — merging two sources moves the export owners to the survivor', () => {
-  const db = new Database(':memory:');
-  db.exec(`
-    CREATE TABLE reservations (id INTEGER PRIMARY KEY, platform TEXT, sourceIcalSourceId INTEGER);
-    CREATE TABLE ical_sources (id INTEGER PRIMARY KEY, propertyId INTEGER, url TEXT, platformKey TEXT, platformLabel TEXT, name TEXT);
-    CREATE TABLE ical_import_events (sourceId INTEGER, eventUid TEXT, reservationId INTEGER, UNIQUE(sourceId, eventUid));
-    CREATE TABLE platforms (name TEXT UNIQUE);
-    CREATE TABLE ical_export_ranges (propertyId INTEGER, startDate TEXT, endDate TEXT, sourceIcalSourceId INTEGER);
-    CREATE TABLE ical_export_tombstones (id INTEGER PRIMARY KEY, propertyId INTEGER, startDate TEXT, endDate TEXT, removedAt TEXT, sourceIcalSourceId INTEGER);
-    INSERT INTO ical_sources VALUES (12, 1, 'http://booking/ical', 'booking', 'Booking', 'Booking'), (13, 1, '', 'bookingcom', 'Booking.com', 'Booking.com');
-    INSERT INTO ical_export_ranges VALUES (1, '${inDays(90)}', '${inDays(92)}', 13);
-    INSERT INTO ical_export_tombstones VALUES (1, 1, '${S}', '${E}', datetime('now'), 13);
-  `);
-  mergePlatformDuplicates(db, { slugs: ['bookingcom'], targetName: 'Booking' });
-  assert.equal(db.prepare('SELECT sourceIcalSourceId FROM ical_export_ranges').get().sourceIcalSourceId, 12);
-  assert.equal(db.prepare('SELECT sourceIcalSourceId FROM ical_export_tombstones').get().sourceIcalSourceId, 12);
 });
 
 test('rule 15 — a stay re-booked under a new UID before the alert is handled keeps its fiche and drops the alert', async () => {

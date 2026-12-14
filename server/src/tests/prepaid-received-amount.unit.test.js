@@ -19,7 +19,6 @@ const settlementModelOf = (db) => require('../domains/payments/models/paymentSet
 const devisModel = require('../domains/devis/models/devisModel');
 const { budget: refundBudget } = require('../domains/pricing/utils/pricing/refunds/refundable');
 const { createController: createRefundsController } = require('../domains/finance/controllers/refundsController');
-const { migratePaymentSettlementsSchema, allowPrepaidTenders, tendersAllowPrepaid } = require('../migrations/paymentSettlementsMigration');
 const { create: createAccountingOutput } = require('../domains/finance/utils/accounting/accountingOutput');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');
@@ -48,37 +47,7 @@ function oldDatabase() {
   return db;
 }
 
-test('migration — the CHECK of payment_tenders is widened to « prepaid », every row kept with its values', () => {
-  const db = oldDatabase();
-  assert.equal(tendersAllowPrepaid(db), false);
-  assert.throws(() => db.prepare("INSERT INTO payment_tenders (settlementId, position, method, amountCents) VALUES (1, 3, 'prepaid', 100)").run(), /CHECK/);
 
-  assert.equal(allowPrepaidTenders(db), 2, 'both rows carried over');
-  const rows = db.prepare('SELECT id, settlementId, position, method, amountCents, internal, source, ref, label FROM payment_tenders ORDER BY id').all();
-  assert.deepEqual(rows, [
-    { id: 1, settlementId: 1, position: 1, method: 'cash', amountCents: 4000, internal: 1, source: null, ref: null, label: null },
-    { id: 2, settlementId: 1, position: 2, method: 'holidayVoucher', amountCents: 6000, internal: 0, source: null, ref: null, label: null },
-  ]);
-  db.prepare("INSERT INTO payment_tenders (settlementId, position, method, amountCents, source, ref, label) VALUES (1, 3, 'prepaid', 100, 'storedCredit', '9', 'Crédit')").run();
-  assert.throws(() => db.prepare("INSERT INTO payment_tenders (settlementId, position, method, amountCents) VALUES (1, 4, 'gold', 100)").run(), /CHECK/);
-  assert.throws(() => db.prepare("INSERT INTO payment_tenders (settlementId, position, method, amountCents, internal) VALUES (1, 5, 'prepaid', 100, 1)").run(), /CHECK/, 'only cash goes to the caisse');
-  assert.ok(db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'index' AND name = 'idx_payment_tenders_settlement'").get(), 'the index came back');
-  db.prepare('DELETE FROM payment_settlements WHERE id = 1').run();
-  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM payment_tenders').get().n, 0, 'the lines still follow their settlement');
-});
-
-test('migration — idempotent: a second boot rebuilds nothing, and the whole schema pass keeps the rows', () => {
-  const db = oldDatabase();
-  migratePaymentSettlementsSchema(db);
-  assert.equal(tendersAllowPrepaid(db), true);
-  assert.equal(allowPrepaidTenders(db), null);
-  migratePaymentSettlementsSchema(db);
-  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM payment_tenders').get().n, 2);
-  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE name = 'payment_tenders__new'").get().n, 0);
-  const fresh = new Database(':memory:');
-  fresh.exec(SCHEMA);
-  assert.equal(tendersAllowPrepaid(fresh), true, 'a new database is born with it');
-});
 
 test('the operator cannot type a prepaid line: it is not in the method list and a typed one is refused', () => {
   assert.equal(tenders.METHODS.some((m) => m.value === tenders.PREPAID), false);
@@ -164,7 +133,6 @@ function liveSource(overrides = {}) {
 function quoteDatabase({ deposit = 80.4, balance = 187.6 } = {}) {
   const db = new Database(':memory:');
   db.exec(SCHEMA);
-  migratePaymentSettlementsSchema(db);
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Gite')").run();
   db.prepare("INSERT INTO clients (id, firstName, lastName, email) VALUES (1, 'Jean', 'Dupont', 'jean@x.fr')").run();
   const id = Number(db.prepare(`INSERT INTO reservations (kind, propertyId, clientId, startDate, endDate, adults, finalPrice, depositAmount, balanceAmount, devisStatus)
@@ -317,7 +285,6 @@ test('refund budget — a stay paid only by prepaid money owes no money back', (
 test('refund register — a cancelled stay paid by a prepaid line and a card offers only the card money', () => {
   const db = new Database(':memory:');
   db.exec(SCHEMA);
-  migratePaymentSettlementsSchema(db);
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Gite')").run();
   db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (1, 'Jean', 'Dupont')").run();
   db.prepare(`INSERT INTO reservations (id, kind, propertyId, clientId, startDate, endDate, platform, finalPrice, totalPrice, depositAmount, depositPaid, depositPaidDate, balanceAmount, balancePaid, balancePaidDate)

@@ -245,7 +245,7 @@ test('online payment: an open payment link blocks deactivate and uninstall', { s
 // provider: it blocks like a withdrawn one; once paid (markPaid clears the marker) it no longer does.
 test('online payment: a lapsed link still owed at the provider blocks deactivate and uninstall until it is paid', { skip: skipWithout(['online-payment']) }, () => {
   const { db, call } = setup();
-  const linksDdl = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8').match(/CREATE TABLE IF NOT EXISTS payment_links \([\s\S]*?\n {2}\);/)[0];
+  const linksDdl = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8').match(/CREATE TABLE IF NOT EXISTS "?payment_links"?[\s\S]*?\n\s*\);/)[0];
   db.exec(`DROP TABLE payment_links; ${linksDdl}`);
   call('install', 'online-payment');
   db.prepare("INSERT INTO payment_links (id, reservationId, type, status, providerLinkId, remoteCancelPendingAt) VALUES (1, 5, 'deposit', 'expired', 'pl_1', '2026-11-03T20:00:00Z')").run();
@@ -264,7 +264,7 @@ test('online payment: a lapsed link still owed at the provider blocks deactivate
 // look blocks like the marker; once taken (lastLookAt cleared) nothing does.
 test('online payment: a pending last look blocks deactivate and uninstall until it is taken', { skip: skipWithout(['online-payment']) }, () => {
   const { db, call } = setup();
-  const linksDdl = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8').match(/CREATE TABLE IF NOT EXISTS payment_links \([\s\S]*?\n {2}\);/)[0];
+  const linksDdl = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8').match(/CREATE TABLE IF NOT EXISTS "?payment_links"?[\s\S]*?\n\s*\);/)[0];
   db.exec(`DROP TABLE payment_links; ${linksDdl}`);
   call('install', 'online-payment');
   db.prepare("INSERT INTO payment_links (id, reservationId, type, status, providerLinkId, lastLookAt) VALUES (1, 5, 'deposit', 'expired', 'pl_1', '2026-11-03T21:00:00Z'), (2, 5, 'balance', 'expired', 'pl_2', '2026-11-03T21:05:00Z')").run();
@@ -284,7 +284,7 @@ test('online payment: a pending last look blocks deactivate and uninstall until 
 // after the deactivation too: it blocks until taken; a link withdrawn for another reason owes none.
 test('online payment: the last look of a link withdrawn for taken dates blocks too', { skip: skipWithout(['online-payment']) }, () => {
   const { db, call } = setup();
-  const linksDdl = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8').match(/CREATE TABLE IF NOT EXISTS payment_links \([\s\S]*?\n {2}\);/)[0];
+  const linksDdl = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8').match(/CREATE TABLE IF NOT EXISTS "?payment_links"?[\s\S]*?\n\s*\);/)[0];
   db.exec(`DROP TABLE payment_links; ${linksDdl}`);
   call('install', 'online-payment');
   // date-literal-ok: the guard only asks whether a last look is owed, never when

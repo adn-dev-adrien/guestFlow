@@ -8,7 +8,7 @@ const sessionsModel = require('../domains/settings/models/sessionsModel');
 const { setup } = require('./accountSecurityFixture');
 const { buildController } = require('../domains/settings/controllers/onboardingController');
 const { freshDb } = require('./guestEmailSequenceFixtures');
-const { applyProductisationSchema } = require('../migrations/productisationMigration');
+const { applyProductisationSchema } = require('./helpers/solioProductisation');
 const { DEFAULT_ADMIN_EMAIL } = require('../domains/settings/constants/authDefaults');
 
 function call(handler, req) {

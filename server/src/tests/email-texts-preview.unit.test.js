@@ -73,8 +73,6 @@ test('rule 14: the English preview says what the English reader misses', async (
   const en = await call(emails.previewDraft, { body: { templateId: id, language: 'en' } });
   assert.equal(en.body.englishNotice, 'Texte anglais manquant : le français sera envoyé');
 
-  db.exec("ALTER TABLE email_templates ADD COLUMN subjectEn TEXT DEFAULT ''");
-  db.exec("ALTER TABLE email_templates ADD COLUMN bodyEn TEXT DEFAULT ''");
   db.prepare("UPDATE email_templates SET subjectEn = 'See you', bodyEn = 'Hello {{clientFirstName}}. {{coffeeParagraph}}' WHERE id = ?").run(id);
   const whole = await call(emails.previewDraft, { body: { templateId: id, language: 'en' } });
   assert.equal(whole.body.englishNotice, null);

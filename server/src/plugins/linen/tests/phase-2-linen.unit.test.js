@@ -237,7 +237,7 @@ test('specs/plugins/plugins-phase-2-hosts.md rule 28: the eight settings are cop
   const stored = Object.fromEntries(db.prepare("SELECT key, value FROM plugin_settings WHERE plugin_id = 'linen'").all().map((r) => [r.key, r.value]));
   assert.deepEqual(stored, {
     laundryWeekday: '4', bedLinenStockSingle: '6', bedLinenStockDouble: '14', bedLinenStockBaby: '0',
-    towelStockLarge: '20', towelStockMedium: '10', towelStockSmall: '99', towelStockBathMat: '3',
+    towelStockLarge: '20', towelStockMedium: '10', towelStockSmall: '99', towelStockBathMat: '3', towelStockBathrobe: '0',
   });
   assert.ok(db.prepare('SELECT 1 FROM migrations WHERE name = ?').get(SETTINGS_COPY_MARKER));
   // The old columns stay in place, unread.

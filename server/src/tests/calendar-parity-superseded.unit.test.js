@@ -108,7 +108,6 @@ test('rule 23 — a second boot changes nothing', () => {
   const again = setAsideDuplicates(db);
   assert.deepEqual(again.superseded, []);
   assert.equal(historyOf(22279).length, 1, 'no second audit entry');
-  assert.ok(db.prepare("SELECT 1 FROM migrations WHERE name = 'calendar_parity_superseded_v1'").get(), 'the boot recorded the migration');
 });
 
 test('rule 26 — a hidden duplicate carrying money is left untouched and both stays are flagged for the operator', () => {

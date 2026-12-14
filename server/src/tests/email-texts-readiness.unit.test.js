@@ -126,8 +126,8 @@ test('rule 7: an English gap is urgent only when an English-speaking guest arriv
   db.prepare("INSERT INTO stay_texts (key, propertyId, fr, en) VALUES ('house', 0, 'Café offert.', '')").run();
   assert.deepEqual(ids(readiness(db)), ['english:text:house']);
   assert.equal(readiness(db).soonCount, 0);
-  db.exec("ALTER TABLE reservations ADD COLUMN emailLanguage TEXT DEFAULT 'fr'");
   db.prepare("UPDATE reservations SET emailLanguage = 'en'").run();
+  db.prepare("UPDATE clients SET emailLanguage = 'en'").run();
   assert.equal(readiness(db).soonCount, 1);
   // A sentence no template places is not reported: the J-2 no longer says « Dans le logement ».
   db.prepare("UPDATE email_templates SET body = 'Bonjour.' WHERE stableKey = 'arrival_reminder_1d'").run();

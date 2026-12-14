@@ -7,7 +7,7 @@ const assert = require('node:assert/strict');
 
 const { buildStayContent, classifyOptions, roleOf } = require('../domains/emails/utils/stayContentContext');
 const { setPlatformReviewWhere } = require('../domains/calendar/utils/platformNameFormat');
-const { legacyRoleOf } = require('../migrations/productisationMigration');
+const { legacyRoleOf } = require('./helpers/solioProductisation');
 const { withSolioWording } = require('./solioWordingFixture');
 
 const META = {

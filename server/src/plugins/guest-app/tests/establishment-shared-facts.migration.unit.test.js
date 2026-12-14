@@ -19,10 +19,6 @@ function legacyDb({ lodgings = [], baths = [], settings = {} } = {}) {
   const db = new Database(':memory:');
   db.exec(SCHEMA);
   db.exec("CREATE TABLE IF NOT EXISTS migrations (name TEXT PRIMARY KEY, ran_at TEXT NOT NULL DEFAULT (datetime('now')))");
-  db.exec("ALTER TABLE app_settings ADD COLUMN guestContactsJson TEXT NOT NULL DEFAULT '[]'");
-  db.exec("ALTER TABLE app_settings ADD COLUMN arrivalName TEXT NOT NULL DEFAULT ''");
-  db.exec("ALTER TABLE app_settings ADD COLUMN arrivalGooglePlaceId TEXT NOT NULL DEFAULT ''");
-  db.exec("ALTER TABLE app_settings ADD COLUMN companyPosition TEXT NOT NULL DEFAULT ''");
   db.exec('INSERT INTO app_settings (id) VALUES (1)');
   db.exec('CREATE TABLE IF NOT EXISTS resources (id INTEGER PRIMARY KEY, name TEXT, priceType TEXT, price REAL, quantity INTEGER)');
   db.exec('CREATE TABLE IF NOT EXISTS plugin_settings (plugin_id TEXT NOT NULL, key TEXT NOT NULL, value TEXT, PRIMARY KEY (plugin_id, key))');
@@ -161,21 +157,6 @@ test('rule 18: only the subject values are read — never the former columns (sp
   assert.deepEqual(contactsOf(db), []);
 });
 
-test('rule 20: a database without the core columns throws, so the runner does not record the migration and it runs again at the next start', () => {
-  const bare = new Database(':memory:');
-  bare.exec(SCHEMA);
-  bare.exec("CREATE TABLE IF NOT EXISTS migrations (name TEXT PRIMARY KEY, ran_at TEXT NOT NULL DEFAULT (datetime('now')))");
-  assert.throws(() => shareEstateFacts(bare, () => {}), /core settings columns are missing/);
-  const migration = MIGRATIONS.filter((m) => m.name === ID);
-  assert.throws(() => runPluginMigrations(bare, 'guest-app', migration));
-  assert.equal(bare.prepare('SELECT COUNT(*) AS n FROM migrations WHERE name LIKE ?').get(`%${ID}`).n, 0, 'not recorded');
-  bare.exec("ALTER TABLE app_settings ADD COLUMN guestContactsJson TEXT NOT NULL DEFAULT '[]'");
-  bare.exec("ALTER TABLE app_settings ADD COLUMN arrivalName TEXT NOT NULL DEFAULT ''");
-  bare.exec("ALTER TABLE app_settings ADD COLUMN arrivalGooglePlaceId TEXT NOT NULL DEFAULT ''");
-  bare.exec("ALTER TABLE app_settings ADD COLUMN companyPosition TEXT NOT NULL DEFAULT ''");
-  bare.exec('INSERT INTO app_settings (id) VALUES (1)');
-  assert.equal(runPluginMigrations(bare, 'guest-app', migration), 1, 'the next start copies');
-});
 
 test('a database without the plugin settings still copies the contacts', () => {
   const noSettings = legacyDb({ lodgings: [[1, [{ name: 'Sophie' }]]] });

@@ -284,7 +284,6 @@ test('specs/plugins/plugins-phase-2-hosts.md rule 22 — describe lists the conf
 
 test('specs/plugins/plugins-phase-2-hosts.md rules 20 + 22 — the plugin writes the platform columns it owns; the purge resets the settings and those columns, keeps the money, and the journal is identical after a reinstall', async () => {
   const db = freshDb();
-  db.exec("ALTER TABLE platforms ADD COLUMN commissionVatRegime TEXT NOT NULL DEFAULT 'no_vat'");
   bankCompensation(db);
   const before = boot(db, { installed: true });
   const journal = async (app) => {

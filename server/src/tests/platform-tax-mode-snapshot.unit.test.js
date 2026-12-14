@@ -13,7 +13,6 @@ const {
 } = require('./touristTaxLoopFixture');
 const finance = require('../domains/finance/models/financeModel');
 const { refreshDirectChannels } = require('../domains/calendar/utils/platformNameFormat');
-const { runModeSnapshotMigration } = require('../migrations/steps/touristTaxModeSnapshot');
 
 const FLAGS = { platform: [1, 1], platform_reversed: [1, 0], owner: [0, 0] };
 let counter = 0;
@@ -72,16 +71,4 @@ test('d5 — a stay not yet paid follows the new mode', async () => {
   assert.equal((await preview(stay)).touristTaxTotal, 0, 'remitted by the platform: none of ours');
   switchTo(name, 'owner');
   assert.equal((await preview(stay)).complementAmount, 4.8, 'collected at arrival');
-});
-
-test('d5 — the migration gives a stay already paid the mode of today, once', async () => {
-  const name = platformIn('platform_reversed');
-  const stay = fiche(NO_ACOMPTE, name, { adults: 2, platformGrossAmount: 650 });
-  pay(stay.id, S);
-  db.prepare('UPDATE reservations SET touristTaxModeSnapshot = NULL WHERE id = ?').run(stay.id);
-  assert.ok(runModeSnapshotMigration(db) >= 1);
-  assert.equal(rowOf(stay.id).touristTaxModeSnapshot, 'platform_reversed');
-  switchTo(name, 'owner');
-  assert.equal(runModeSnapshotMigration(db), 0, 'idempotent: a snapshot already held is never rewritten');
-  assert.equal(rowOf(stay.id).touristTaxModeSnapshot, 'platform_reversed');
 });

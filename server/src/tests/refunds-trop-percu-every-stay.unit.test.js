@@ -19,7 +19,7 @@ test('rule 76 — a legacy stay (flags and amounts, no allocation written by the
   db.prepare("UPDATE reservations SET balancePaid = 1, balancePaidDate = ? WHERE id = ?").run(TODAY, id);
   db.prepare('DELETE FROM payment_allocations WHERE documentRef = ?').run(`reservation:${id}`);
   db.prepare('DELETE FROM payment_allocations_dirty').run();
-  require('../domains/pricing/models/pricingLinesMigration').backfillStayLevelAllocations(db);
+  require('./helpers/storedOverpayment').backfillStayLevelAllocations(db);
   assert.equal(stored(id), 0);
   lower(id, 20);
   assert.equal(stored(id), 20, 'the stay now costs 20 € less than the guest paid');

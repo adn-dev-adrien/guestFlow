@@ -40,8 +40,7 @@ test('rule 53 — closed = no floating installment, and the last one pinned once
 function storedStay({ pinLast }) {
   const db = new Database(':memory:');
   db.exec(fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8'));
-  require('../domains/pricing/models/pricingLinesMigration').runPricingLinesMigration(db);
-  require('../migrations/installmentsMigration').migrateInstallmentsSchema(db);
+  require('../migrations/steps/baselineSeeds').ensureLineSequencesAndVatPeriod(db);
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'G')").run();
   db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (1, 'A', 'B')").run();
   db.prepare("INSERT INTO options (id, title, price, priceType) VALUES (1, 'Dîner', 200, 'fixed')").run();
@@ -67,12 +66,4 @@ test('rules 58, 63 — the stored reader names the rest of a closed plan, fully 
   db.prepare('UPDATE reservations SET finalPrice = 1400, totalPrice = 1400, installmentsTarget = 1400, complementAmount = 200 WHERE id = 10').run();
   const detail = require('../domains/reservations/models/reservationsModel').create(db).buildArrivalComplementDetail(10).detail;
   assert.deepEqual(detail.map((l) => [l.kind, l.amount]), [['installmentRest', 200]]);
-});
-
-test('rule 53 — the migration backfills the closed flag of the plans already stored', () => {
-  const { db } = storedStay({ pinLast: true });
-  db.prepare('UPDATE reservations SET installmentsClosed = 0 WHERE id = 10').run();
-  db.exec('ALTER TABLE reservations DROP COLUMN installmentsClosed');
-  require('../migrations/installmentsMigration').migrateInstallmentsSchema(db);
-  assert.equal(db.prepare('SELECT installmentsClosed AS c FROM reservations WHERE id = 10').get().c, 1);
 });
