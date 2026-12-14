@@ -11,7 +11,7 @@
  * outcome in one line and the unit tests can assert behaviour without inspecting the DB.
  */
 
-const { DEFAULT_TEMPLATES } = require('./defaultEmailTemplatesRegistry');
+const { DEFAULT_TEMPLATES } = require('../utils/defaultEmailTemplatesRegistry');
 
 function ensureDefaultEmailTemplates(database, { logger = console } = {}) {
   try {

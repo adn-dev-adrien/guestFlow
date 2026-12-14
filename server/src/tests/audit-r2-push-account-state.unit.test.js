@@ -85,7 +85,7 @@ test('rule 13 — revoking a support access deletes the support account\'s devic
 });
 
 test('rule 13 — the boot cleanup deletes the devices of an ineligible owner, once', () => {
-  const { pruneIneligiblePushSubscriptions } = require('../domains/emails/utils/pushSubscriptionsCleanup');
+  const { pruneIneligiblePushSubscriptions } = require('../domains/emails/models/pushSubscriptionsCleanup');
   const w = world();
   const admin = w.addUser('a@x.invalid');
   const gone = w.addUser('gone@x.invalid');

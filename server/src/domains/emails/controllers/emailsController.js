@@ -12,6 +12,7 @@
  *   500 EMAIL_SEND_FAILED      ← nodemailer threw at send time
  */
 
+const emailLookupsModel = require('../models/emailLookupsModel');
 const { scalarQuery } = require('../utils/bodyText');
 const { todayIso: localTodayIso } = require('../../../shared/localDate');
 const { entryDateMessage } = require('../../reservations/utils/stayDates');
@@ -843,20 +844,7 @@ function buildController({ database, templatesModel, logModel, settingsModel, em
       const like = `%${q.toLowerCase()}%`;
       params.push(like, like);
     }
-    const rows = database.prepare(`
-      SELECT
-        r.id AS id,
-        TRIM(COALESCE(c.firstName,'') || ' ' || COALESCE(c.lastName,'')) AS clientFullName,
-        COALESCE(p.name,'') AS propertyName,
-        r.startDate AS startDate,
-        r.endDate   AS endDate
-      FROM reservations r
-      LEFT JOIN clients    c ON c.id = r.clientId
-      LEFT JOIN properties p ON p.id = r.propertyId
-      WHERE COALESCE(r.kind, 'reservation') = 'reservation'
-      ${whereSearch}
-      ORDER BY r.startDate DESC
-    `).all(...params);
+    const rows = emailLookupsModel.reservationPickerRows(database, whereSearch, params);
     return res.json(withComposedPropertyLabel(database, rows));
   }
 

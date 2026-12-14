@@ -366,7 +366,7 @@ const propertiesModel = require('../domains/catalogue/models/propertiesModel');
 
 function propertiesDb() {
   const db = baselineDb();
-  require('../domains/emails/utils/guestEmailSequenceSchema').applyGuestEmailSequenceSchema(db);
+  require('../migrations/steps/guestEmailSequenceSchema').applyGuestEmailSequenceSchema(db);
   db.exec("INSERT INTO properties (id, name, maxGuests, defaultCautionAmount) VALUES (1, 'La Granja', 6, 500), (2, 'L''Estiva', 4, 400)");
   return db;
 }

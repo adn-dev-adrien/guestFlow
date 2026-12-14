@@ -11,6 +11,7 @@
  * opening SMTP (rule 12): a key another path already holds sends nothing.
  */
 
+const sequenceReads = require('../models/guestEmailSequenceReadsModel');
 const { stableKeyAutoSends } = require('./autoSendPolicy');
 const {
   MAIL_LABELS, REASONS, POST_STAY_STABLE_KEYS, SEQUENCE_STABLE_KEYS, planStayMails, planSeasonMail, seasonSendDates, capReached,
@@ -31,8 +32,7 @@ function loadClients(database, ids) {
   const list = [...new Set(ids.filter((id) => id != null).map(Number))];
   for (let i = 0; i < list.length; i += 500) {
     const chunk = list.slice(i, i + 500);
-    database.prepare(`SELECT * FROM clients WHERE id IN (${chunk.map(() => '?').join(', ')})`)
-      .all(...chunk).forEach((c) => map.set(Number(c.id), c));
+    sequenceReads.clientsByIds(database, chunk).forEach((c) => map.set(Number(c.id), c));
   }
   return map;
 }
@@ -43,18 +43,11 @@ function loadClients(database, ids) {
  *   status: 'send' | 'blocked' | 'already-sent' | 'to-check'
  */
 function planWindow({ database, ledger, from, to, startDate }) {
-  const stayRows = database.prepare(`
-    SELECT * FROM reservations
-     WHERE COALESCE(kind, 'reservation') IN ('reservation', 'cancelled')
-       AND (   date(createdAt) BETWEEN @from AND @to
-            OR date(startDate, '-7 days') BETWEEN @from AND @to
-            OR date(startDate, '-2 days') BETWEEN @from AND @to
-            OR date(endDate, '+1 day') BETWEEN @from AND @to)
-  `).all({ from, to });
+  const stayRows = sequenceReads.staysInWindow(database, from, to);
 
   const seasonDates = seasonSendDates(from, to);
   const seasonStays = seasonDates.length
-    ? database.prepare("SELECT * FROM reservations WHERE COALESCE(kind, 'reservation') = 'reservation' AND clientId IS NOT NULL").all()
+    ? sequenceReads.seasonStayRows(database)
     : [];
 
   const clients = loadClients(database, [...stayRows, ...seasonStays].map((r) => r.clientId));
@@ -253,14 +246,10 @@ function simulate({ database, ledger, settingsModel, templatesModel }, { from, t
   const reservationIds = [...new Set(entries.map((e) => e.reservationId).filter(Boolean))];
   const reservations = new Map();
   // `reservationNumber` is added by a boot migration; a baseline-only database simply has none.
-  const hasNumber = database.prepare('PRAGMA table_info(reservations)').all().some((c) => c.name === 'reservationNumber');
+  const hasNumber = sequenceReads.hasReservationNumber(database);
   for (let i = 0; i < reservationIds.length; i += 500) {
     const chunk = reservationIds.slice(i, i + 500);
-    database.prepare(`
-      SELECT r.id, ${hasNumber ? 'r.reservationNumber' : "'' AS reservationNumber"}, r.clientId, p.name AS propertyName
-        FROM reservations r LEFT JOIN properties p ON p.id = r.propertyId
-       WHERE r.id IN (${chunk.map(() => '?').join(', ')})
-    `).all(...chunk).forEach((r) => reservations.set(Number(r.id), r));
+    sequenceReads.stayLabelRows(database, hasNumber, chunk).forEach((r) => reservations.set(Number(r.id), r));
   }
   const clients = loadClients(database, entries.map((e) => e.clientId));
 

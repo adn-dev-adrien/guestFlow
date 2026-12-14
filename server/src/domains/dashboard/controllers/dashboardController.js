@@ -3,6 +3,7 @@
  * belongs to the `linen` plugin (specs/plugins/plugins-phase-2-hosts.md rule 15).
  */
 
+const emailLookupsModel = require('../../emails/models/emailLookupsModel');
 const reservationsModel = require('../../reservations/models/reservationsModel');
 const icalDateDriftModel = require('../../calendar/models/icalDateDriftModel');
 const icalCancellationModel = require('../../calendar/models/icalCancellationModel');
@@ -41,9 +42,7 @@ function buildController({
   // email the operator reads first: the id of the template that reads well without a link, or null.
   requestTemplateId = (type, requestSent) => {
     const { draftTemplateFor } = require('../../payments/utils/paymentRequestDraft');
-    const templates = require('../../../database').prepare(
-      "SELECT id, stableKey, enabled, subject, body, subjectEn, bodyEn FROM email_templates WHERE stableKey IN ('deposit_request', 'balance_request', 'deposit_reminder', 'balance_reminder')",
-    ).all();
+    const templates = emailLookupsModel.paymentRequestTemplates(require('../../../database'));
     return draftTemplateFor(templates, type, requestSent);
   },
   // specs/payments/direct-installments.md rule 22 — the unpaid installments three days past their due date.

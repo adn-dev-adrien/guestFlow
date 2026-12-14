@@ -384,7 +384,7 @@ booking is settled by the platform and carries no such promise.
 **No schema change.** No new column, no index, no migration block.
 
 - `full_request` is inserted by the existing idempotent boot seed
-  ([defaultEmailTemplatesSeed.js](../../server/src/domains/emails/utils/defaultEmailTemplatesSeed.js)) — insert-if-missing,
+  ([defaultEmailTemplatesSeed.js](../../server/src/domains/emails/models/defaultEmailTemplatesSeed.js)) — insert-if-missing,
   operator edits never overwritten.
 - `balanceDaysBefore` is already 30 everywhere via `balance_days_before_30_v1`; this spec neither
   re-runs nor changes it.

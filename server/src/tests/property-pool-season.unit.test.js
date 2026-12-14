@@ -6,7 +6,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const { applyGuestEmailSequenceSchema } = require('../domains/emails/utils/guestEmailSequenceSchema');
+const { applyGuestEmailSequenceSchema } = require('../migrations/steps/guestEmailSequenceSchema');
 const { validatePropertyInput } = require('../domains/catalogue/utils/propertyValidation');
 const { freshDb } = require('./guestEmailSequenceFixtures');
 const propertiesModelModule = require('../domains/catalogue/models/propertiesModel');

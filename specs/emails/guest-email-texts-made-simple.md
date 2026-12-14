@@ -702,7 +702,7 @@ operator came from. Interactive summary:
 | `server/src/domains/emails/routes/` | `server/src/domains/emails/routes/emailTexts.js`, `server/src/domains/emails/routes/emails.js`, `server/src/domains/catalogue/routes/properties.js` | C/T | Thin endpoints |
 | `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/guestEmailSequenceTemplates.js` | T | The neutral J-2 places the paragraphs (fresh databases only) |
 | `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/defaultEmailTemplatesRegistry.js` | T | Phone sentences under `hasCompanyPhone` (rule 8, fresh databases only) |
-| `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/guestEmailSequenceSchema.js` | T | `property_arrival_facts`, `stay_text_flags`, `properties.nameArticleConfirmed` |
+| `server/src/domains/emails/utils/` | `server/src/migrations/steps/guestEmailSequenceSchema.js` | T | `property_arrival_facts`, `stay_text_flags`, `properties.nameArticleConfirmed` |
 | `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/emailTemplateRenderer.js` | T | `unknownToken` refuses malformed `{{…}}` too (rule 11) |
 | `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/emailDraftPreview.js` | C | The draft written in a rolled-back transaction, the candidate stays, « Exemple » (rules 13–15) |
 | `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/translationCsv.js` | T | Exposes `cell`, `splitRows`, `detectSeparator` (rule 18); formula-safe cells, encoding check (rules 22–23) |

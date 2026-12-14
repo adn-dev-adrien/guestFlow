@@ -8,6 +8,7 @@
  *      confirmationOrder(), setConfirmationOrder(items) }
  */
 
+const bookedConfirmationOrderModel = require('../../settings/models/bookedConfirmationOrderModel');
 const FIELDS = ['section', 'offerFr', 'offerEn', 'bookedFr', 'bookedEn', 'priceSource', 'priceOptionId'];
 
 function buildModel(database) {
@@ -29,10 +30,7 @@ function buildModel(database) {
   const addOption = database.prepare('INSERT OR IGNORE INTO email_mention_options (mentionId, optionId) VALUES (?, ?)');
   const sortStmt = database.prepare('UPDATE email_mentions SET sortOrder = ? WHERE id = ?');
   const readOrder = database.prepare('SELECT bookedConfirmationOrder AS v FROM app_settings LIMIT 1');
-  const writeOrder = database.prepare(`
-    INSERT INTO app_settings (id, bookedConfirmationOrder) VALUES (1, ?)
-    ON CONFLICT (id) DO UPDATE SET bookedConfirmationOrder = excluded.bookedConfirmationOrder
-  `);
+  const writeOrder = bookedConfirmationOrderModel.writeOrderStatement(database);
 
   const row = (m, optionIds) => ({ ...m, priceOptionId: m.priceOptionId == null ? null : Number(m.priceOptionId), optionIds });
 

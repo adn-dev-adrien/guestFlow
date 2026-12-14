@@ -11,14 +11,12 @@
  *   readsSaleLines(row)                 → true when the row says so
  *   markReadsSaleLines(database, id, v) → stores the flag (1 by default); a database without the column (a hand-built test schema) is left as is
  */
-const saleLinesFlagModel = require('../../reservations/models/saleLinesFlagModel');
-
 const hasColumnMemo = new WeakMap();
 
 function hasFlagColumn(database) {
   if (!hasColumnMemo.has(database)) {
     let present = false;
-    try { present = saleLinesFlagModel.columnPresent(database); } catch { present = false; }
+    try { present = database.prepare('PRAGMA table_info(reservations)').all().some((c) => c.name === 'readsSaleLines'); } catch { present = false; }
     hasColumnMemo.set(database, present);
   }
   return hasColumnMemo.get(database);
@@ -28,7 +26,7 @@ const readsSaleLines = (row) => Number((row && row.readsSaleLines) || 0) === 1;
 
 function markReadsSaleLines(database, id, value = 1) {
   if (!hasFlagColumn(database)) return false;
-  saleLinesFlagModel.setFlag(database, id, value);
+  database.prepare('UPDATE reservations SET readsSaleLines = ? WHERE id = ?').run(value ? 1 : 0, Number(id));
   return true;
 }
 

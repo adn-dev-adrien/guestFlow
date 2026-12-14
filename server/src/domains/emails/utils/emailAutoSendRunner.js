@@ -13,6 +13,7 @@
  * (specs/emails/no-automatic-email-without-approval.md §3 rule 2) — the pass then does nothing at all.
  */
 
+const reads = require('../models/emailAutoSendReadsModel');
 const { renderTemplate } = require('./emailTemplateRenderer');
 const { buildContext }   = require('./emailContextBuilder');
 const { loadTermsVersion, loadArrivalComplementDetail } = require('../../reservations/utils/reservationEmailGraph');
@@ -70,26 +71,14 @@ async function performAutoEmailPass(deps) {
   // chase money that has arrived, dedup or no dedup.
   // The own channels are platformNameFormat's, read at query time (specs/plugins/plugins-phase-p-productisation.md rule 19).
   registerDirectChannelSql(database);
-  const findReservationsStmt = database.prepare(`
-    SELECT * FROM reservations
-    WHERE COALESCE(kind, 'reservation') = 'reservation'
-      AND date(startDate, ? || ' days') = ?
-  `);
+  const findReservationsStmt = reads.staysByStartStatement(database);
   // specs/platforms/platform-payout-due-date.md §3.3 rules 22-23 — a MONEY template never leaves for a platform
   // booking. Its acompte and solde are the platform's, not the guest's: asking an Airbnb guest for a
   // solde they already paid Airbnb is wrong whatever the date. This mirrors the filter
   // `balanceRequestRunner.selectEligible` has always had; without it the `balance_reminder` template
   // (auto, enabled, offset +3) reached OTA guests. The `start` anchor is deliberately NOT filtered:
   // arrival emails (welcome, check-in instructions…) are legitimate on any channel.
-  const paymentAnchorStmt = (anchor, amountColumn, paidColumn) => database.prepare(`
-    SELECT * FROM reservations
-    WHERE COALESCE(kind, 'reservation') = 'reservation'
-      AND ${anchor} IS NOT NULL
-      AND COALESCE(${amountColumn}, 0) > 0
-      AND COALESCE(${paidColumn}, 0) != 1
-      AND date(${anchor}, ? || ' days') = ?
-      AND is_direct_channel(platform) = 1
-  `);
+  const paymentAnchorStmt = (anchor, amountColumn, paidColumn) => reads.paymentAnchorStatement(database, anchor, amountColumn, paidColumn);
   // Each anchor carries the extra bound parameters ITS query needs, after the shared (offset, today).
   const statementsByAnchor = {
     start: { statement: findReservationsStmt, extraParams: [] },
@@ -102,30 +91,13 @@ async function performAutoEmailPass(deps) {
       extraParams: [],
     },
   };
-  const findClient   = database.prepare('SELECT * FROM clients WHERE id = ?');
-  const findProperty = database.prepare('SELECT * FROM properties WHERE id = ?');
-  const findOptions  = database.prepare(`
-    SELECT ro.*, o.title, o.autoOptionType, o.displayToClient
-    FROM reservation_options ro
-    JOIN options o ON o.id = ro.optionId
-    WHERE ro.reservationId = ?
-  `);
-  const findResources = database.prepare(`
-    SELECT rr.*, res.name
-    FROM reservation_resources rr
-    JOIN resources res ON res.id = rr.resourceId
-    WHERE rr.reservationId = ?
-  `);
-  const findCustomOptions = database.prepare(`
-    SELECT * FROM reservation_custom_options WHERE reservationId = ?${notDepartureCharge(database)}
-  `);
+  const findClient   = reads.clientStatement(database);
+  const findProperty = reads.propertyStatement(database);
+  const findOptions  = reads.optionsStatement(database);
+  const findResources = reads.resourcesStatement(database);
+  const findCustomOptions = reads.customOptionsStatement(database, notDepartureCharge(database));
   // Property provides bed linen by default? (specs/emails/j1-linen-default-message.md §3 rule 1)
-  const findBedLinenDefault = database.prepare(`
-    SELECT 1 FROM property_option_defaults d
-    JOIN options o ON o.id = d.optionId
-    WHERE d.propertyId = ? AND o.autoOptionType = 'bed_linen' AND d.offered = 1
-    LIMIT 1
-  `);
+  const findBedLinenDefault = reads.bedLinenDefaultStatement(database);
 
   // Build the email service lazily: a misconfigured SMTP must not crash the cron —
   // every send attempt logs `failed` with the actionable error code.

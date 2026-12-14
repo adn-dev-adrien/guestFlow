@@ -6,7 +6,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
-const { applyGuestEmailSequenceSchema } = require('../domains/emails/utils/guestEmailSequenceSchema');
+const { applyGuestEmailSequenceSchema } = require('../migrations/steps/guestEmailSequenceSchema');
 
 function dbWith({ startDefault, endDefault, season }) {
   const db = new Database(':memory:');

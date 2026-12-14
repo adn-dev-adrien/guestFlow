@@ -283,7 +283,7 @@ The former J+7 satisfaction survey and the « season reminder, 8 weeks before th
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
 | `server/src/database.js` | `server/src/database.js` | T | Applies the sequence schema; one-shot `guest_email_sequence_v1` |
-| `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/guestEmailSequenceSchema.js` | C | The ledger table + the new columns (clients, reservations, properties, app_settings) — shared by boot and test fixtures |
+| `server/src/domains/emails/utils/` | `server/src/migrations/steps/guestEmailSequenceSchema.js` | C | The ledger table + the new columns (clients, reservations, properties, app_settings) — shared by boot and test fixtures |
 | `server/src/domains/emails/utils/` | `server/src/migrations/migrateGuestEmailSequence.js` | C | One-shot: force-sync mails 1–3, copy past sends from `email_log` into the ledger, start the sequence today if automatic sending is already on |
 | `server/src/domains/emails/models/` | `server/src/domains/emails/models/guestEmailSendsModel.js` | C | Ledger: `claim`, `markSent`, `markFailed`, `recordOutsideSend`, `findByKey(s)`, `nextResendKey`, `countPostStayContacts`, `listStaleClaims` |
 | `server/src/domains/emails/models/` | `server/src/domains/emails/models/emailPreferencesModel.js` | C | Unsubscribe token (minted lazily), `findByToken`, `unsubscribe`, `unsubscribeUrl` |

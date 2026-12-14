@@ -9,6 +9,7 @@
  * not, so an archived option keeps its entry (rule 6). Only a deleted row loses one, and it loses it
  * because it stops being yielded here.
  */
+const emailLookupsModel = require('../models/emailLookupsModel');
 
 /** `option:12:title` — the provenance, not the text, so a French edit keeps its translation (rule 4). */
 function optionKey(id, field) {
@@ -103,7 +104,7 @@ function collectAll(database) {
 function collectSources(database) {
   const out = [];
 
-  const options = database.prepare('SELECT id, title, description, category FROM options').all();
+  const options = emailLookupsModel.optionTexts(database);
   for (const o of options) {
     const title = String(o.title == null ? '' : o.title).trim();
     if (title) out.push({ entryKey: optionKey(o.id, 'title'), kind: 'option.title', sourceId: o.id, sourceText: title });
@@ -123,7 +124,7 @@ function collectSources(database) {
     out.push({ entryKey: categoryKey(category), kind: 'category', sourceId: null, sourceText: category });
   }
 
-  for (const r of database.prepare('SELECT id, name FROM resources').all()) {
+  for (const r of emailLookupsModel.resourceNames(database)) {
     const name = String(r.name == null ? '' : r.name).trim();
     if (name) out.push({ entryKey: resourceKey(r.id), kind: 'resource.name', sourceId: r.id, sourceText: name });
   }
