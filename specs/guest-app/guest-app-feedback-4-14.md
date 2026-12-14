@@ -122,33 +122,33 @@ screen, and the stay's two daily tools in the tab bar.
 
 | Layer | File | Change |
 |---|---|---|
-| plugin controller | `plugins/guest-app/controllers/shopController.js` (`slots`, `blocks`) | each day gains `own: [{ id, start, end, label, movable }]` from `bathPlan.upcomingSessions` (rules 2–4) |
-| plugin util | `plugins/guest-app/bathPlan.js` | expose the guest's sessions per day, with `movable` from the move rules |
-| plugin util | `plugins/guest-app/modules.js` | in pre-arrival mode, return stay-only modules whose prerequisites hold as `locked` with `opensAt`; `home` open from its own `opensAt` (rules 6, 9a) |
-| plugin util | `plugins/guest-app/tileOpenings.js` (new) | pure: `opensAt` per tile — gate key start, Domotique noon / departing stay's window end, window start otherwise (rule 9a) |
-| plugin util | `plugins/gate-access` (read only, through the SDK) | the stay key's `startsAt` |
-| plugin util | `plugins/guest-app/homeHighlight.js` | `openingLine` removed; new `lockedMessage(opensAt, now, lang)` (rule 7) |
-| plugin controller | `plugins/guest-app/controllers/sessionController.js` | tiles carry `locked`, `lockedMessage`, `newUntil`; `/me.openingLine` removed (rules 6–9) |
-| plugin util | `plugins/guest-app/soliomapFeed.js` (`pickSuggestion`) | `imageUrl` from `photos[0]` (rule 14) |
-| plugin util | `plugins/guest-app/appHosting.js` (`guestCsp`) | `img-src` admits the Soliomap origin when a Soliomap address is set (rule 14) |
-| plugin util | `plugins/guest-app/places.js` | the charging glyph for every station offering charging, per arbitrage F (rule 13) |
-| plugin util | `plugins/guest-app/arrivalTime.js` | new question wording FR/EN (rule 15) |
+| plugin controller | `server/src/plugins/guest-app/controllers/shopController.js` (`slots`, `blocks`) | each day gains `own: [{ id, start, end, label, movable }]` from `bathPlan.upcomingSessions` (rules 2–4) |
+| plugin util | `server/src/plugins/guest-app/bathPlan.js` | expose the guest's sessions per day, with `movable` from the move rules |
+| plugin util | `server/src/plugins/guest-app/modules.js` | in pre-arrival mode, return stay-only modules whose prerequisites hold as `locked` with `opensAt`; `home` open from its own `opensAt` (rules 6, 9a) |
+| plugin util | `server/src/plugins/guest-app/tileOpenings.js` (new) | pure: `opensAt` per tile — gate key start, Domotique noon / departing stay's window end, window start otherwise (rule 9a) |
+| plugin util | `server/src/plugins/gate-access` (read only, through the SDK) | the stay key's `startsAt` |
+| plugin util | `server/src/plugins/guest-app/homeHighlight.js` | `openingLine` removed; new `lockedMessage(opensAt, now, lang)` (rule 7) |
+| plugin controller | `server/src/plugins/guest-app/controllers/sessionController.js` | tiles carry `locked`, `lockedMessage`, `newUntil`; `/me.openingLine` removed (rules 6–9) |
+| plugin util | `server/src/plugins/guest-app/soliomapFeed.js` (`pickSuggestion`) | `imageUrl` from `photos[0]` (rule 14) |
+| plugin util | `server/src/plugins/guest-app/appHosting.js` (`guestCsp`) | `img-src` admits the Soliomap origin when a Soliomap address is set (rule 14) |
+| plugin util | `server/src/plugins/guest-app/places.js` | the charging glyph for every station offering charging, per arbitrage F (rule 13) |
+| plugin util | `server/src/plugins/guest-app/arrivalTime.js` | new question wording FR/EN (rule 15) |
 
 ### 4.2 Client
 
 | Layer | File | Change |
 |---|---|---|
 | page | `client/src/pages/Dashboard.jsx` | `r.pluginId` instead of `r.kind` (rule 1) |
-| guest page | `apps/guest/src/pages/HomePage.jsx` (ended branch) | the still home behind the farewell card (rules 9c–9d) |
-| guest component | `apps/guest/src/components/SlotGrid.jsx` | own sessions drawn as « Votre séance », booked-day chip mark, opening day (rules 2–5) |
-| guest pages | `apps/guest/src/pages/SlotPickerPage.jsx`, `BathPlanPage.jsx` | opening day = today within the stay; own-session tap opens the move sheet |
-| guest component | `apps/guest/src/components/QuickTile.jsx` | `locked` state (padlock, tap → toast) and `isNew` mark (rules 6–9) |
-| guest page | `apps/guest/src/pages/HomePage.jsx` | renders locked/new tiles; drops `openingLine` |
-| guest service | `apps/guest/src/services/device.js` | `tappedTiles` (tile key + `newUntil`) |
-| guest component | `apps/guest/src/components/AppBar.jsx` + every page | back arrow everywhere but home; history-aware (rules 10–11) |
-| guest component | `apps/guest/src/components/AppShell.jsx` | Portail and Domotique tabs (rule 12) |
-| guest constants | `apps/guest/src/constants/placeCategories.js` | charging glyph per arbitrage F |
-| guest i18n | `apps/guest/src/i18n/fr.json`, `en.json` | `nav.gate`, `nav.home`, `tile.new`; `home.ended` rewritten (rule 9c) |
+| guest page | `server/src/plugins/guest-app/apps/guest/src/pages/HomePage.jsx` (ended branch) | the still home behind the farewell card (rules 9c–9d) |
+| guest component | `server/src/plugins/guest-app/apps/guest/src/components/SlotGrid.jsx` | own sessions drawn as « Votre séance », booked-day chip mark, opening day (rules 2–5) |
+| guest pages | `server/src/plugins/guest-app/apps/guest/src/pages/SlotPickerPage.jsx`, `server/src/plugins/guest-app/apps/guest/src/pages/BathPlanPage.jsx` | opening day = today within the stay; own-session tap opens the move sheet |
+| guest component | `server/src/plugins/guest-app/apps/guest/src/components/QuickTile.jsx` | `locked` state (padlock, tap → toast) and `isNew` mark (rules 6–9) |
+| guest page | `server/src/plugins/guest-app/apps/guest/src/pages/HomePage.jsx` | renders locked/new tiles; drops `openingLine` |
+| guest service | `server/src/plugins/guest-app/apps/guest/src/services/device.js` | `tappedTiles` (tile key + `newUntil`) |
+| guest component | `server/src/plugins/guest-app/apps/guest/src/components/AppBar.jsx` + every page | back arrow everywhere but home; history-aware (rules 10–11) |
+| guest component | `server/src/plugins/guest-app/apps/guest/src/components/AppShell.jsx` | Portail and Domotique tabs (rule 12) |
+| guest constants | `server/src/plugins/guest-app/apps/guest/src/constants/placeCategories.js` | charging glyph per arbitrage F |
+| guest i18n | `server/src/plugins/guest-app/apps/guest/src/i18n/fr.json`, `server/src/plugins/guest-app/apps/guest/src/i18n/en.json` | `nav.gate`, `nav.home`, `tile.new`; `home.ended` rewritten (rule 9c) |
 
 No new generic component: the locked and new states are variants of `QuickTile`; the toast is the existing `Toast`.
 

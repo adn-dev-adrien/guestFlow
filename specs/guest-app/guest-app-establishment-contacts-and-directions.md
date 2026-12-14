@@ -187,20 +187,20 @@ change; each lodging and each bath switches the « Venir au domaine » card on o
 | controllers | `server/src/controllers/settingsController.js` | T | `COMPANY_FIELDS` gains `arrivalName`, `googlePlaceId`, `guestContacts`; 400 with `errors` keyed by path |
 | utils | `server/src/utils/settingsResponse.js` | T | `company.arrivalName`, `company.googlePlaceId`, `company.guestContacts` |
 | core studio | `server/src/studio/lodgingSubject.js` | T | « Contacts d'urgence » section → `readOnly` « Contacts » with link (rule 5); offers `comeToEstate` (rule 11) |
-| hourly-resources | `studioSubject.js` | T | Same for the bath's « Contacts »; offers `comeToEstate` |
-| hourly-resources | `manifest.json` | T | MINOR bump (1.34.0), French changelog, « Demande le SDK 2.70.0 de GuestFlow. » |
-| guest-app | `comeToEstate.js` | T | `destinationOf` fed by the core settings (rule 8) |
-| guest-app | `index.js`, `controllers/sessionController.js`, `controllers/bathSessionController.js` | T | Card gated by the place's `comeToEstate` module (rule 12); `estateHasDestination` → per lodging for the J-2 flag (rule 13) |
-| guest-app | `emailContext.js` | T | `hasStayAppRoute` reads the lodging's module (rule 13) |
-| guest-app | `modules.js`, `bathModules.js` | T | `comeToEstate` entry, `NOT_A_TILE`, prerequisite `destination`; `contacts` hint and unmet (rule 4) |
-| guest-app | `establishmentFacts.js`, `booklet.js` | T | `guestContactsOf` returns each contact through `contactView` (rule 19); `booklet.js` exports `contactView` |
-| guest-app | `models/lodgingsModel.js`, `models/bathSpacesModel.js` | T | `contacts` = the shared list (rule 3); saves no longer touch it (rule 18) |
-| guest-app | `controllers/lodgingsController.js`, `controllers/bathAdminController.js` | T | `contacts` refused (rule 6) |
-| guest-app | `studio/establishmentSubject.js`, `controllers/studioSettingsController.js` | T | Pratique: no « Venir au domaine » section; `estatePosition` / `arrival*` out of `KEYS` (rules 9-10) |
-| guest-app | `controllers/placesController.js`, `places.js` | T | Centre = `companyPosition`, else `DEFAULT_ESTATE` (rule 10) |
-| guest-app | `migrations.js` | T | `establishment_shared_facts_v1` (rules 16-17, 20): validation, French phone key, throws without the core columns |
-| guest-app | `manifest.json` | T | MINOR bump (1.23.0), French changelog, « Demande le SDK 2.70.0 de GuestFlow. » |
-| sdk | `plugins/sdk/coreModules.json`, `coreModuleHistory.json` | T | `settingsValidation#validateGuestContacts` joins the contract (rule 20, the migration calls it): an added name is an SDK MINOR, SDK 2.70.0 (`version.js`) |
+| hourly-resources | `server/src/plugins/hourly-resources/studioSubject.js` | T | Same for the bath's « Contacts »; offers `comeToEstate` |
+| hourly-resources | `server/src/plugins/hourly-resources/manifest.json` | T | MINOR bump (1.34.0), French changelog, « Demande le SDK 2.70.0 de GuestFlow. » |
+| guest-app | `server/src/plugins/guest-app/comeToEstate.js` | T | `destinationOf` fed by the core settings (rule 8) |
+| guest-app | `server/src/plugins/guest-app/index.js`, `server/src/plugins/guest-app/controllers/sessionController.js`, `server/src/plugins/guest-app/controllers/bathSessionController.js` | T | Card gated by the place's `comeToEstate` module (rule 12); `estateHasDestination` → per lodging for the J-2 flag (rule 13) |
+| guest-app | `server/src/plugins/guest-app/emailContext.js` | T | `hasStayAppRoute` reads the lodging's module (rule 13) |
+| guest-app | `server/src/plugins/guest-app/modules.js`, `server/src/plugins/guest-app/bathModules.js` | T | `comeToEstate` entry, `NOT_A_TILE`, prerequisite `destination`; `contacts` hint and unmet (rule 4) |
+| guest-app | `server/src/plugins/guest-app/establishmentFacts.js`, `server/src/plugins/guest-app/booklet.js` | T | `guestContactsOf` returns each contact through `contactView` (rule 19); `server/src/plugins/guest-app/booklet.js` exports `contactView` |
+| guest-app | `server/src/plugins/guest-app/models/lodgingsModel.js`, `server/src/plugins/guest-app/models/bathSpacesModel.js` | T | `contacts` = the shared list (rule 3); saves no longer touch it (rule 18) |
+| guest-app | `server/src/plugins/guest-app/controllers/lodgingsController.js`, `server/src/plugins/guest-app/controllers/bathAdminController.js` | T | `contacts` refused (rule 6) |
+| guest-app | `server/src/plugins/guest-app/studio/establishmentSubject.js`, `server/src/plugins/guest-app/controllers/studioSettingsController.js` | T | Pratique: no « Venir au domaine » section; `estatePosition` / `arrival*` out of `KEYS` (rules 9-10) |
+| guest-app | `server/src/plugins/guest-app/controllers/placesController.js`, `server/src/plugins/guest-app/places.js` | T | Centre = `companyPosition`, else `DEFAULT_ESTATE` (rule 10) |
+| guest-app | `server/src/plugins/guest-app/migrations.js` | T | `establishment_shared_facts_v1` (rules 16-17, 20): validation, French phone key, throws without the core columns |
+| guest-app | `server/src/plugins/guest-app/manifest.json` | T | MINOR bump (1.23.0), French changelog, « Demande le SDK 2.70.0 de GuestFlow. » |
+| sdk | `server/src/plugins/sdk/coreModules.json`, `server/src/plugins/sdk/coreModuleHistory.json` | T | `settingsValidation#validateGuestContacts` joins the contract (rule 20, the migration calls it): an added name is an SDK MINOR, SDK 2.70.0 (`server/src/plugins/sdk/version.js`) |
 
 ### 4.2 Client side
 
@@ -208,17 +208,17 @@ GuestFlow (`client/src`):
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| pages | `pages/settings/EstablishmentSettingsPage.jsx` | T | Two new cards under « Informations sur l'activité » |
-| components | `SettingsCompanySection.jsx` | T | « Position GPS » leaves it (rule 7) |
-| components | `SettingsArrivalSection.jsx` | C | Card « Venir au domaine »: Nom dans la navigation, Position GPS, Identifiant Google |
-| components | `RepeatedRowsField.jsx` | C | Generic ordered rows editor (add, remove, move, per-row errors by path), extracted from the pattern of `SocialLinksField`; first users: contacts, later any list setting |
-| components | `SettingsGuestContactsSection.jsx` | C | Card « Contacts des clients » over `RepeatedRowsField` |
-| hooks | `useSettingsForm.js` | T | Carries the three keys and the path-keyed errors |
+| pages | `client/src/pages/settings/EstablishmentSettingsPage.jsx` | T | Two new cards under « Informations sur l'activité » |
+| components | `client/src/components/SettingsCompanySection.jsx` | T | « Position GPS » leaves it (rule 7) |
+| components | `client/src/components/SettingsArrivalSection.jsx` | C | Card « Venir au domaine »: Nom dans la navigation, Position GPS, Identifiant Google |
+| components | `client/src/components/RepeatedRowsField.jsx` | C | Generic ordered rows editor (add, remove, move, per-row errors by path), extracted from the pattern of `SocialLinksField`; first users: contacts, later any list setting |
+| components | `client/src/components/SettingsGuestContactsSection.jsx` | C | Card « Contacts des clients » over `RepeatedRowsField` |
+| hooks | `client/src/hooks/useSettingsForm.js` | T | Carries the three keys and the path-keyed errors |
 
-Studio (`server/src/plugins/guest-app/apps/studio/src`): `components/fields/ReadOnlyField.jsx` (T) — a value given
+Studio (`server/src/plugins/guest-app/apps/studio/src`): `server/src/plugins/guest-app/apps/studio/src/components/fields/ReadOnlyField.jsx` (T) — a value given
 as an array of lines is drawn one line each (contacts). Nothing else: the screens follow the server's descriptors.
 
-Guest app: `components/LodgingContacts.jsx` (T) renders the contacts as the server sends them, `telUrl`, `whatsappUrl` and `mailto` included (rule 19); its own `withTel` is removed.
+Guest app: `server/src/plugins/guest-app/apps/guest/src/components/LodgingContacts.jsx` (T) renders the contacts as the server sends them, `telUrl`, `whatsappUrl` and `mailto` included (rule 19); its own `withTel` is removed.
 
 **Component reuse:**
 

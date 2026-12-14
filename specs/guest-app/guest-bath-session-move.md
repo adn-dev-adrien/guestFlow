@@ -77,20 +77,20 @@ Until heating starts, guests move any bath session of their stay to any free slo
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| plugins/guest-app | `bathShift.js` | T | Pure: regime (`free`/`heating`/`started`), heating candidates, words |
-| plugins/guest-app | `controllers/arrivalTimeController.js`, `models/arrivalTimesModel.js` | T | Targets by day, dated moves, heating record, price both ways, push |
-| plugins/guest-app | `bathPlan.js`, `controllers/shopController.js` | T | `move-check` follows rules 1-4 |
-| plugins/guest-app | `arrivalTime.js`, `orderLabels.js`, `index.js`, `manifest.json` | T | Push and order words with the day, channel label |
-| plugins/hourly-resources | `scheduler.js`, `manifest.json` | T | `slotsForStay({ ignoreSessions })`; `validateSessions` without heat-up for a session already heating |
-| utils | `arrivalTimeChange.js`, `sessionMoveLock.js`, `controllers/reservationsController.js` | T | `sessionMoves` with a target day; the exemption of rule 8; a lowered uncollected price |
-| database | `database.js`, `schema.sql`, `propertiesModel.js`, `propertyValidation.js` | T | Rule 15 |
-| plugins/hourly-resources, controllers | `schedulingModel.js`, `sasStep.js`, `bookingsModel.js`, `controller.js` | T | Rule 8: the confirmed move |
+| plugins/guest-app | `server/src/plugins/guest-app/bathShift.js` | T | Pure: regime (`free`/`heating`/`started`), heating candidates, words |
+| plugins/guest-app | `server/src/plugins/guest-app/controllers/arrivalTimeController.js`, `server/src/plugins/guest-app/models/arrivalTimesModel.js` | T | Targets by day, dated moves, heating record, price both ways, push |
+| plugins/guest-app | `server/src/plugins/guest-app/bathPlan.js`, `server/src/plugins/guest-app/controllers/shopController.js` | T | `move-check` follows rules 1-4 |
+| plugins/guest-app | `server/src/plugins/guest-app/arrivalTime.js`, `server/src/plugins/guest-app/orderLabels.js`, `server/src/plugins/guest-app/index.js`, `server/src/plugins/guest-app/manifest.json` | T | Push and order words with the day, channel label |
+| plugins/hourly-resources | `server/src/plugins/hourly-resources/scheduler.js`, `server/src/plugins/hourly-resources/manifest.json` | T | `slotsForStay({ ignoreSessions })`; `validateSessions` without heat-up for a session already heating |
+| utils | `server/src/utils/arrivalTimeChange.js`, `server/src/utils/sessionMoveLock.js`, `server/src/controllers/reservationsController.js` | T | `sessionMoves` with a target day; the exemption of rule 8; a lowered uncollected price |
+| database | `server/src/database.js`, `server/src/schema.sql`, `server/src/models/propertiesModel.js`, `server/src/utils/propertyValidation.js` | T | Rule 15 |
+| plugins/hourly-resources, controllers | `server/src/plugins/hourly-resources/schedulingModel.js`, `server/src/plugins/hourly-resources/sasStep.js`, `server/src/plugins/hourly-resources/bookingsModel.js`, `server/src/plugins/hourly-resources/controller.js` | T | Rule 8: the confirmed move |
 | plugins/sdk | version | T | Only if a core signature seen by plugins changes |
 
 ### 4.2 Client
 
-Guest app: `BathShiftSheet.jsx` (targets on the existing `SlotGrid`, day chips), `ArrivalTimeSheet.jsx`, `HomePage.jsx`, `api.js`, `fr.json`, `en.json`.
-Admin: `PropertyGeneralTab.jsx`, `PropertyDetail.jsx` (17:00); rule 8's confirmation wherever a save meets `SESSION_MOVE_LOCKED` (fiche, SAS, outside booking), on `ConfirmDialog`. No new component.
+Guest app: `server/src/plugins/guest-app/apps/guest/src/components/BathShiftSheet.jsx` (targets on the existing `SlotGrid`, day chips), `server/src/plugins/guest-app/apps/guest/src/components/ArrivalTimeSheet.jsx`, `server/src/plugins/guest-app/apps/guest/src/pages/HomePage.jsx`, `client/src/api.js`, `server/src/plugins/guest-app/apps/guest/src/i18n/fr.json`, `server/src/plugins/guest-app/apps/guest/src/i18n/en.json`.
+Admin: `client/src/components/property/PropertyGeneralTab.jsx`, `client/src/pages/PropertyDetail.jsx` (17:00); rule 8's confirmation wherever a save meets `SESSION_MOVE_LOCKED` (fiche, SAS, outside booking), on `ConfirmDialog`. No new component.
 
 ### 4.3 API contract
 

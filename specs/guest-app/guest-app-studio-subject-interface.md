@@ -270,41 +270,41 @@ phone preview from the information GuestFlow returns. The Studio holds no subjec
 | core | `server/src/studio/lodgingSubject.js` | C | The lodging declaration: instances from `properties`, `stay` card sample, modules offered, Wifi / Contacts sections, facts |
 | core | `server/src/index.js` (or the plugin boot) | T | Registers the core's subjects |
 | hourly-resources | `server/src/plugins/hourly-resources/studioSubject.js` | C | The bath declaration: instances, `session` card sample, bath modules, Contacts / Écran de fin sections, facts (gate access, sold items) |
-| hourly-resources | `server/src/plugins/hourly-resources/index.js`, `manifest.json` | T | Declares it; version bump, French changelog |
-| guest-app | `studio/engine.js` | C | Builds subjects list, screens and sections from declarations + guest-app's own screens (rule 4); dispatches save, preview, ops, actions |
-| guest-app | `studio/fieldTypes/*.js` | C | One module per type: descriptor shape, value read/write, validation, operations (composite types wrap today's controllers' logic) |
-| guest-app | `studio/previewModels.js` | C | The four preview models from a draft (rule 19), tiles through `tileEntries` / `shownModules` (rule 20) |
-| guest-app | `studio/establishmentSubject.js` | C | The establishment declaration and its `store` over settings and tables |
-| guest-app | `studio/placeScreens.js` | C | Modules, « Application » section, Livret, Boutique, Domotique screens offered to place subjects |
-| guest-app | `controllers/studioSubjectsController.js` | C | The generic routes (4.3), thin |
-| guest-app | `routes/admin.js` | T | Mounts the generic routes; removes the Studio-only routes replaced by them (`/studio/lodgings`, `/studio/bath-spaces/*`, `/lodgings/:id` PUT from the Studio, `/bath-spaces/*`, `/studio/settings`, …) — routes still used by GuestFlow's own client stay |
-| guest-app | `models/subjectValuesModel.js` | C | `guest_app_subject_values` read/write |
-| guest-app | `models/lodgingsModel.js`, `models/bathSpacesModel.js` | T | Read values through `subjectValuesModel` (rule 27), same outputs |
-| guest-app | `migrations.js` | T | New table + copy (rule 25) |
-| guest-app | `modules.js`, `bathModules.js` | T | Module catalogue = the single source of labels, hints, icons; prerequisite hints for the Modules screen |
-| guest-app | `controllers/lodgingsController.js`, `bathAdminController.js`, `studioSettingsController.js`, `studioController.js`, `itemsController.js`, `placesController.js`, `homeController.js`, `serviceHoursController.js` | T | Their validation and writes move behind the field types; what GuestFlow's own client still calls stays |
-| guest-app | `manifest.json` | T | Version bump (Y), French changelog, SDK range |
+| hourly-resources | `server/src/plugins/hourly-resources/index.js`, `server/src/plugins/hourly-resources/manifest.json` | T | Declares it; version bump, French changelog |
+| guest-app | `server/src/plugins/guest-app/studio/engine.js` | C | Builds subjects list, screens and sections from declarations + guest-app's own screens (rule 4); dispatches save, preview, ops, actions |
+| guest-app | `server/src/plugins/guest-app/studio/fieldTypes/*.js` | C | One module per type: descriptor shape, value read/write, validation, operations (composite types wrap today's controllers' logic) |
+| guest-app | `server/src/plugins/guest-app/studio/previewModels.js` | C | The four preview models from a draft (rule 19), tiles through `tileEntries` / `shownModules` (rule 20) |
+| guest-app | `server/src/plugins/guest-app/studio/establishmentSubject.js` | C | The establishment declaration and its `store` over settings and tables |
+| guest-app | `server/src/plugins/guest-app/studio/placeScreens.js` | C | Modules, « Application » section, Livret, Boutique, Domotique screens offered to place subjects |
+| guest-app | `server/src/plugins/guest-app/controllers/studioSubjectsController.js` | C | The generic routes (4.3), thin |
+| guest-app | `server/src/plugins/guest-app/routes/admin.js` | T | Mounts the generic routes; removes the Studio-only routes replaced by them (`/studio/lodgings`, `/studio/bath-spaces/*`, `/lodgings/:id` PUT from the Studio, `/bath-spaces/*`, `/studio/settings`, …) — routes still used by GuestFlow's own client stay |
+| guest-app | `server/src/plugins/guest-app/models/subjectValuesModel.js` | C | `guest_app_subject_values` read/write |
+| guest-app | `server/src/plugins/guest-app/models/lodgingsModel.js`, `server/src/plugins/guest-app/models/bathSpacesModel.js` | T | Read values through `subjectValuesModel` (rule 27), same outputs |
+| guest-app | `server/src/plugins/guest-app/migrations.js` | T | New table + copy (rule 25) |
+| guest-app | `server/src/plugins/guest-app/modules.js`, `server/src/plugins/guest-app/bathModules.js` | T | Module catalogue = the single source of labels, hints, icons; prerequisite hints for the Modules screen |
+| guest-app | `server/src/plugins/guest-app/controllers/lodgingsController.js`, `server/src/plugins/guest-app/controllers/bathAdminController.js`, `server/src/plugins/guest-app/controllers/studioSettingsController.js`, `server/src/plugins/guest-app/controllers/studioController.js`, `server/src/plugins/guest-app/controllers/itemsController.js`, `server/src/plugins/guest-app/controllers/placesController.js`, `server/src/plugins/guest-app/controllers/homeController.js`, `server/src/plugins/guest-app/controllers/serviceHoursController.js` | T | Their validation and writes move behind the field types; what GuestFlow's own client still calls stays |
+| guest-app | `server/src/plugins/guest-app/manifest.json` | T | Version bump (Y), French changelog, SDK range |
 
 ### 4.2 Client side — the Studio (`apps/studio/src`)
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| App | `App.jsx` | T | Generic routes `/:slug/:id/:screen/*`, redirects of rule 16 |
-| components | `StudioShell.jsx` | T | Sidebar from `GET /studio/subjects` (rule 15) |
-| components | `SubjectScreen.jsx` | C | Loads a screen, keeps the draft, bar/immediate/none save, dirty guard, errors by path, actions, preview wiring |
-| components | `FieldRenderer.jsx` | C | `type` → renderer; unknown type → read-only notice |
+| App | `client/src/App.jsx` | T | Generic routes `/:slug/:id/:screen/*`, redirects of rule 16 |
+| components | `server/src/plugins/guest-app/apps/studio/src/components/StudioShell.jsx` | T | Sidebar from `GET /studio/subjects` (rule 15) |
+| components | `server/src/plugins/guest-app/apps/studio/src/components/SubjectScreen.jsx` | C | Loads a screen, keeps the draft, bar/immediate/none save, dirty guard, errors by path, actions, preview wiring |
+| components | `server/src/plugins/guest-app/apps/studio/src/components/FieldRenderer.jsx` | C | `type` → renderer; unknown type → read-only notice |
 | components | `fields/*.jsx` | C | One renderer per type of rule 7 (simple ones new; composite ones move today's `PagesList`, `PageEditor`, `BlockEditor`, item cards, `PlaceDialog`, media grid, `DemoLinkSection`, Domotique blocks into renderers fed by descriptors) |
-| components | `PhonePreview.jsx` | T | Posts the model + build id (rule 23) |
-| preview | `PreviewApp.jsx` | T | One `home` / `page` / `shop` / `smartHome` drawing from the models; card slot by `card.kind`; no sample data |
-| services | `api.js` | T | Only the generic routes |
-| hooks | `useScreenDraft.js` | C | Draft, dirty, debounced preview post |
-| components | `PlaceList.jsx`, `StudioIcon.jsx` | C | « Lieux » (rule 15) and the closed icon set (rule 14), by the names the server sends |
-| components | `PagesList.jsx`, `PageEditor.jsx`, `PlaceDialog.jsx`, `MediaPicker.jsx`, `MediaDialog.jsx`, `BilingualField.jsx`, `blockEditors/*` | T | The former presentational components, fed by descriptor data: every word is the field's `props.texts` / `props.dialog`, the photos come from the screen (`MediaContext`) |
-| utils | `screenValues.js`, `studioPaths.js`, `texts.js` | C | The draft's shape and the save's payload, the addresses of rule 16, the `{placeholder}` fill of the server's sentences |
-| config | `vite.config.js` | T | Defines the Studio build id (`__STUDIO_BUILD_ID__`, rule 23) |
+| components | `server/src/plugins/guest-app/apps/studio/src/components/PhonePreview.jsx` | T | Posts the model + build id (rule 23) |
+| preview | `server/src/plugins/guest-app/apps/studio/src/preview/PreviewApp.jsx` | T | One `home` / `page` / `shop` / `smartHome` drawing from the models; card slot by `card.kind`; no sample data |
+| services | `client/src/api.js` | T | Only the generic routes |
+| hooks | `server/src/plugins/guest-app/apps/studio/src/hooks/useScreenDraft.js` | C | Draft, dirty, debounced preview post |
+| components | `server/src/plugins/guest-app/apps/studio/src/components/PlaceList.jsx`, `server/src/plugins/guest-app/apps/studio/src/components/StudioIcon.jsx` | C | « Lieux » (rule 15) and the closed icon set (rule 14), by the names the server sends |
+| components | `server/src/plugins/guest-app/apps/studio/src/components/PagesList.jsx`, `server/src/plugins/guest-app/apps/studio/src/components/PageEditor.jsx`, `server/src/plugins/guest-app/apps/studio/src/components/PlaceDialog.jsx`, `server/src/plugins/guest-app/apps/studio/src/components/MediaPicker.jsx`, `server/src/plugins/guest-app/apps/studio/src/components/MediaDialog.jsx`, `server/src/plugins/guest-app/apps/studio/src/components/BilingualField.jsx`, `blockEditors/*` | T | The former presentational components, fed by descriptor data: every word is the field's `props.texts` / `props.dialog`, the photos come from the screen (`MediaContext`) |
+| utils | `server/src/plugins/guest-app/apps/studio/src/utils/screenValues.js`, `server/src/plugins/guest-app/apps/studio/src/utils/studioPaths.js`, `server/src/plugins/guest-app/apps/studio/src/utils/texts.js` | C | The draft's shape and the save's payload, the addresses of rule 16, the `{placeholder}` fill of the server's sentences |
+| config | `client/vite.config.js` | T | Defines the Studio build id (`__STUDIO_BUILD_ID__`, rule 23) |
 | pages | `ModulesPage`, `PlaceInfoPage`/`LodgingInfoPage`, `BookletPage`, `ShopItemsPage`, `HomeAutomationPage`, `Bath*Page`, `ServicePage`, `PlacesPage`, `SettingsPage`, `MediaLibraryPage` | removed | Replaced by `SubjectScreen` + renderers |
-| constants | `studio.js` | T | Loses `MODULES`, `BATH_MODULES`, `BATH_TILES`, `NOT_A_TILE`, `HOME_BLOCKS` texts, `GUESTFLOW_LINKS`; keeps only drawing constants |
-| utils | `previewViews.js` | removed | Replaced by the server's preview models |
+| constants | `server/src/plugins/guest-app/apps/studio/src/constants/studio.js` | T | Loses `MODULES`, `BATH_MODULES`, `BATH_TILES`, `NOT_A_TILE`, `HOME_BLOCKS` texts, `GUESTFLOW_LINKS`; keeps only drawing constants |
+| utils | ~~`server/src/plugins/guest-app/apps/studio/src/utils/previewViews.js`~~ | removed | Replaced by the server's preview models |
 
 **Component reuse declaration:**
 

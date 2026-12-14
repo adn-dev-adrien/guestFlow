@@ -65,25 +65,25 @@ Nothing changes for the guests: same data, same endpoints for saving, same app.
 
 | Layer | File | Change | Responsibility |
 |---|---|---|---|
-| plugin controller | `plugins/guest-app/controllers/studioSettingsController.js` | M | (where the list already lives) `GET /studio/lodgings` answers `{ lodgings, baths }`: `baths` = `{ resourceId, name, enabled, stateLabel }`, by name — the list is shaped on the server |
-| plugin controller | `plugins/guest-app/controllers/bathAdminController.js` | M | `GET /studio/bath-spaces/:resourceId` — one space. The preview `GET /studio/bath-spaces/:resourceId/preview?lang=` already existed (same resolver as the lodging preview, `studioController.preview`) and is now covered by a test |
-| model | `plugins/guest-app/models/bathSpacesModel.js` | M (if needed) | the state label of a space, the same words as a lodging's |
-| tests | `plugins/guest-app/tests/guest-app-studio-bath-as-lodging.unit.test.js` | C | list order and fields, state label, preview of a placed page, 404 for an unknown resource |
+| plugin controller | `server/src/plugins/guest-app/controllers/studioSettingsController.js` | M | (where the list already lives) `GET /studio/lodgings` answers `{ lodgings, baths }`: `baths` = `{ resourceId, name, enabled, stateLabel }`, by name — the list is shaped on the server |
+| plugin controller | `server/src/plugins/guest-app/controllers/bathAdminController.js` | M | `GET /studio/bath-spaces/:resourceId` — one space. The preview `GET /studio/bath-spaces/:resourceId/preview?lang=` already existed (same resolver as the lodging preview, `studioController.preview`) and is now covered by a test |
+| model | `server/src/plugins/guest-app/models/bathSpacesModel.js` | M (if needed) | the state label of a space, the same words as a lodging's |
+| tests | `server/src/plugins/guest-app/tests/guest-app-studio-bath-as-lodging.unit.test.js` | C | list order and fields, state label, preview of a placed page, 404 for an unknown resource |
 
 ### 4.2 Client side (Studio, `server/src/plugins/guest-app/apps/studio/src/`)
 
 | Layer | File | Change | Responsibility |
 |---|---|---|---|
-| components | `components/LodgingSwitcher.jsx` | M | renders lodgings then baths, the new title, the bath icon |
-| components | `components/StudioShell.jsx` | M | the place under the cursor is a lodging (`/:propertyId/…`) or a bath (`/bain/:resourceId/…`); the bath's screens; « Mon bain » leaves the shared settings |
-| app | `App.jsx` | M | routes `/bain/:resourceId/modules\|infos\|livret[/:pageId]`, redirect of `/reglages/mon-bain` |
-| pages | `pages/BathModulesPage.jsx` | C | the bath's modules, page bar, preview |
-| pages | `pages/BathInfoPage.jsx` | C | switch, photo, the two addresses, page bar, preview |
-| pages | `pages/BathBookletPage.jsx` | C | the bath's placements (code moved out of `BathSpacesPage`), page preview |
-| pages | `pages/BathSpacesPage.jsx` | D | replaced by the three screens |
-| utils | `utils/previewViews.js` | M | `sessionHomeView({ name, modules, heroMediaId, media, lang })` |
-| preview | `preview/PreviewApp.jsx` | M | view `sessionHome`: `HeroHeader` + the guest app's `SessionCard` (sample session) + `HomeTiles` |
-| tests | `__tests__/BathScreens.studio.test.jsx`, `__tests__/PreviewApp.session-home.test.jsx` | C | list with baths, routes, locked « Ma séance », refused address shown, preview view |
+| components | ~~`server/src/plugins/guest-app/apps/studio/src/components/LodgingSwitcher.jsx`~~ | M | renders lodgings then baths, the new title, the bath icon |
+| components | `server/src/plugins/guest-app/apps/studio/src/components/StudioShell.jsx` | M | the place under the cursor is a lodging (`/:propertyId/…`) or a bath (`/bain/:resourceId/…`); the bath's screens; « Mon bain » leaves the shared settings |
+| app | `client/src/App.jsx` | M | routes `/bain/:resourceId/modules\|infos\|livret[/:pageId]`, redirect of `/reglages/mon-bain` |
+| pages | ~~`server/src/plugins/guest-app/apps/studio/src/pages/BathModulesPage.jsx`~~ | C | the bath's modules, page bar, preview |
+| pages | ~~`server/src/plugins/guest-app/apps/studio/src/pages/BathInfoPage.jsx`~~ | C | switch, photo, the two addresses, page bar, preview |
+| pages | ~~`server/src/plugins/guest-app/apps/studio/src/pages/BathBookletPage.jsx`~~ | C | the bath's placements (code moved out of `BathSpacesPage`), page preview |
+| pages | ~~`server/src/plugins/guest-app/apps/studio/src/pages/BathSpacesPage.jsx`~~ | D | replaced by the three screens |
+| utils | ~~`server/src/plugins/guest-app/apps/studio/src/utils/previewViews.js`~~ | M | `sessionHomeView({ name, modules, heroMediaId, media, lang })` |
+| preview | `server/src/plugins/guest-app/apps/studio/src/preview/PreviewApp.jsx` | M | view `sessionHome`: `HeroHeader` + the guest app's `SessionCard` (sample session) + `HomeTiles` |
+| tests | ~~`server/src/plugins/guest-app/apps/studio/src/__tests__/BathScreens.studio.test.jsx`~~, ~~`server/src/plugins/guest-app/apps/studio/src/__tests__/PreviewApp.session-home.test.jsx`~~ | C | list with baths, routes, locked « Ma séance », refused address shown, preview view |
 
 **Component reuse:** `StudioPage`, `PhonePreview`, `SortableList`, `Section`, `MediaPicker`, `PageActionBar`, the
 guest app's `SessionCard`, `HomeTiles`, `QuickTile`, `HeroHeader`. No new generic component.

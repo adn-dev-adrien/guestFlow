@@ -207,36 +207,36 @@ heating joins that pattern.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `models/` | `demoLinkModel.js` | C | The demo link: create on first need, read back for the Studio, regenerate (revoke + new), `isLive`, find by token hash |
-| `models/` | `lodgingsModel.js` | T | `listEnabled` (the Studio's order), `checkTimes` (the lodging's own check-in / check-out) |
-| `models/` | `sessionsModel.js` | T | `create` accepts `origin: 'demo'`, `demoLinkId`, `demoMoment`; `switchDemo(id, { propertyId, moment })`; `endDemoSessions(linkId)` |
-| — | `demoStay.js` | C | Pure: `demoStay(lodging, moment, now, lang)` → the fictitious stay (rule 5) |
-| — | `demoOrders.js` | C | Bounded in-memory store of simulated orders per session (rule 11) |
-| — | `demoCommands.js` | C | Bounded in-memory store of the simulated light commands per session (rule 13) |
-| — | `demoPricing.js` | C | Prices a demo cart with the core's own sale service: the fictitious stay is written inside a transaction that is always rolled back, the quote (or `collectionOf`) is asked of it there (rules 9, 10) |
-| `middleware/` | `guestSession.js` | T | `load` recognises a demo session (live demo link, enabled lodging, else fallback), attaches `demo: true` and the fictitious stay |
-| `controllers/` | `sessionController.js` | T | `createDemoSession`, `switchDemo`, `/me` `demo` block (rule 8) |
-| `controllers/` | `ordersController.js` | T | Demo branch after validation: answer from `demoOrders`, never commit (rule 10); `list` / `read` / `abandon` from the store |
-| `controllers/` | `shopController.js` | T | Reads keep working with a stay of `id: null`: no stored lines, no own orders, the collection moment read on the transient stay |
-| — | `gate.js` | T | `gateState` returns `{ state: 'demo', code }` for a demo stay session (rule 12) |
-| `controllers/` | home controller (`homeView.js` caller) | T | Simulated light commands for a demo session (rule 13) |
-| `controllers/` | `studioSettingsController.js` | T | `GET /studio/demo-link`, `POST /studio/demo-link/regenerate` |
-| `routes/` | `public.js`, `admin.js` | T | The new routes; push subscription refuses a demo session (rule 14) |
-| — | `refusals.js` | T | `NO_LODGING`, `NOT_A_DEMO`, `INVALID_INPUT` (`invalidDemoChoice`) copies FR / EN |
-| — | `rateLimiters.js` | T | The per-stay budgets key a demo session on its own session id (`stay.id` is null) |
-| — | `qrPoster.js` | T | `demoLinkUrl(host, token)` |
-| — | `migrations.js` | T | Table `guest_demo_links`; columns `guest_sessions.demoLinkId`, `guest_sessions.demoMoment` |
+| `server/src/models/` | `server/src/plugins/guest-app/models/demoLinkModel.js` | C | The demo link: create on first need, read back for the Studio, regenerate (revoke + new), `isLive`, find by token hash |
+| `server/src/models/` | `server/src/plugins/guest-app/models/lodgingsModel.js` | T | `listEnabled` (the Studio's order), `checkTimes` (the lodging's own check-in / check-out) |
+| `server/src/models/` | `server/src/models/sessionsModel.js` | T | `create` accepts `origin: 'demo'`, `demoLinkId`, `demoMoment`; `switchDemo(id, { propertyId, moment })`; `endDemoSessions(linkId)` |
+| — | `server/src/plugins/guest-app/demoStay.js` | C | Pure: `demoStay(lodging, moment, now, lang)` → the fictitious stay (rule 5) |
+| — | `server/src/plugins/guest-app/demoOrders.js` | C | Bounded in-memory store of simulated orders per session (rule 11) |
+| — | `server/src/plugins/guest-app/demoCommands.js` | C | Bounded in-memory store of the simulated light commands per session (rule 13) |
+| — | `server/src/plugins/guest-app/demoPricing.js` | C | Prices a demo cart with the core's own sale service: the fictitious stay is written inside a transaction that is always rolled back, the quote (or `collectionOf`) is asked of it there (rules 9, 10) |
+| `server/src/middleware/` | `server/src/plugins/guest-app/middleware/guestSession.js` | T | `load` recognises a demo session (live demo link, enabled lodging, else fallback), attaches `demo: true` and the fictitious stay |
+| `server/src/controllers/` | `server/src/plugins/guest-app/controllers/sessionController.js` | T | `createDemoSession`, `switchDemo`, `/me` `demo` block (rule 8) |
+| `server/src/controllers/` | `server/src/plugins/guest-app/controllers/ordersController.js` | T | Demo branch after validation: answer from `demoOrders`, never commit (rule 10); `list` / `read` / `abandon` from the store |
+| `server/src/controllers/` | `server/src/plugins/guest-app/controllers/shopController.js` | T | Reads keep working with a stay of `id: null`: no stored lines, no own orders, the collection moment read on the transient stay |
+| — | `server/src/plugins/guest-app/gate.js` | T | `gateState` returns `{ state: 'demo', code }` for a demo stay session (rule 12) |
+| `server/src/controllers/` | home controller (`server/src/plugins/guest-app/homeView.js` caller) | T | Simulated light commands for a demo session (rule 13) |
+| `server/src/controllers/` | `server/src/plugins/guest-app/controllers/studioSettingsController.js` | T | `GET /studio/demo-link`, `POST /studio/demo-link/regenerate` |
+| `control-plane/server/src/routes/` | `control-plane/server/src/routes/public.js`, `server/src/plugins/guest-app/routes/admin.js` | T | The new routes; push subscription refuses a demo session (rule 14) |
+| — | `server/src/plugins/guest-app/refusals.js` | T | `NO_LODGING`, `NOT_A_DEMO`, `INVALID_INPUT` (`invalidDemoChoice`) copies FR / EN |
+| — | `server/src/plugins/guest-app/rateLimiters.js` | T | The per-stay budgets key a demo session on its own session id (`stay.id` is null) |
+| — | `server/src/plugins/guest-app/qrPoster.js` | T | `demoLinkUrl(host, token)` |
+| — | `server/src/plugins/guest-app/migrations.js` | T | Table `guest_demo_links`; columns `guest_sessions.demoLinkId`, `guest_sessions.demoMoment` |
 
-| — | `demoStay.js` | T | _(2026-12-08)_ `demoVisit(space, moment, now)` → the fictitious outside session (rule 25) |
-| — | `demoCommands.js` | T | _(2026-12-08)_ Heating commands `{ kind: 'heating', payload }` beside the lights; `settledHeating(sessionId)` → the demo mode / setpoint of each room (rules 22-23); a demo session's extended end (rule 30) |
-| — | `homeView.js` | T | _(2026-12-08)_ `demoHeating` input: in a demo `stay`, the rooms with a heating are pilotable with the demo's state, the chip read from the real temperature (rules 21-22) |
-| `controllers/` | `homeController.js` | T | _(2026-12-08)_ `read` builds the heating for a demo session; `switchHeating` judges then simulates (rule 23) |
-| `middleware/` | `guestSession.js` | T | _(2026-12-08)_ `loadDemo` builds a session guest when `demoResourceId` is set (rule 26) |
-| `controllers/` | `sessionController.js` | T | _(2026-12-08)_ switch with `resourceId`; `/me` `demo.bathSpaces`, `demo.target` (rule 27) |
-| `controllers/` | `bathSessionController.js` | T | _(2026-12-08)_ Demo branches: orders and abandon from `demoOrders`, extension simulated on the real quote, gate sheet (rules 28-32) |
-| `models/` | `sessionsModel.js`, `bathSpacesModel.js` | T | _(2026-12-08)_ `switchDemo` with a resource; `listEnabled` of the bath spaces in the Studio's order |
-| — | `migrations.js` | T | _(2026-12-08)_ `guest_sessions.demoResourceId INTEGER NULL` (ADD COLUMN, idempotent) |
-| `plugins/hourly-resources/` | `sessionAccess.js` | T | _(2026-12-08)_ `extendQuote({ session, now })` accepts a fictitious session (no booking id, nothing excluded) — SDK optional member widened |
+| — | `server/src/plugins/guest-app/demoStay.js` | T | _(2026-12-08)_ `demoVisit(space, moment, now)` → the fictitious outside session (rule 25) |
+| — | `server/src/plugins/guest-app/demoCommands.js` | T | _(2026-12-08)_ Heating commands `{ kind: 'heating', payload }` beside the lights; `settledHeating(sessionId)` → the demo mode / setpoint of each room (rules 22-23); a demo session's extended end (rule 30) |
+| — | `server/src/plugins/guest-app/homeView.js` | T | _(2026-12-08)_ `demoHeating` input: in a demo `stay`, the rooms with a heating are pilotable with the demo's state, the chip read from the real temperature (rules 21-22) |
+| `server/src/controllers/` | `server/src/plugins/guest-app/controllers/homeController.js` | T | _(2026-12-08)_ `read` builds the heating for a demo session; `switchHeating` judges then simulates (rule 23) |
+| `server/src/middleware/` | `server/src/plugins/guest-app/middleware/guestSession.js` | T | _(2026-12-08)_ `loadDemo` builds a session guest when `demoResourceId` is set (rule 26) |
+| `server/src/controllers/` | `server/src/plugins/guest-app/controllers/sessionController.js` | T | _(2026-12-08)_ switch with `resourceId`; `/me` `demo.bathSpaces`, `demo.target` (rule 27) |
+| `server/src/controllers/` | `server/src/plugins/guest-app/controllers/bathSessionController.js` | T | _(2026-12-08)_ Demo branches: orders and abandon from `demoOrders`, extension simulated on the real quote, gate sheet (rules 28-32) |
+| `server/src/models/` | `server/src/models/sessionsModel.js`, `server/src/plugins/guest-app/models/bathSpacesModel.js` | T | _(2026-12-08)_ `switchDemo` with a resource; `listEnabled` of the bath spaces in the Studio's order |
+| — | `server/src/plugins/guest-app/migrations.js` | T | _(2026-12-08)_ `guest_sessions.demoResourceId INTEGER NULL` (ADD COLUMN, idempotent) |
+| `server/src/plugins/hourly-resources/` | `server/src/plugins/hourly-resources/sessionAccess.js` | T | _(2026-12-08)_ `extendQuote({ session, now })` accepts a fictitious session (no booking id, nothing excluded) — SDK optional member widened |
 
 No core file is touched. No new dependency. _(2026-12-08)_ The `resourceBookingOffer.extendQuote` optional member is widened (SDK minor bump; `guest-app` and `hourly-resources` bump and ask for it).
 
@@ -244,20 +244,20 @@ No core file is touched. No new dependency. _(2026-12-08)_ The `resourceBookingO
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| guest `src/App.jsx` | — | T | Route `/d/:token` → `EntryPage kind="demo"` |
-| guest `pages/EntryPage.jsx` | — | T | Exchanges a demo token, stores it like a stay link |
-| guest `components/DemoBar.jsx` | — | C | The bar + its sheet (rule 16), reusing `BottomSheet` |
-| guest `components/AppShell.jsx` | — | T | Renders `DemoBar` when `me.demo` is set |
-| guest `pages/OrdersPages.jsx`, `components/OrderCard.jsx` | — | T | « Démo » chip and confirmation line (rule 17) |
-| guest `pages/HomePage.jsx` | — | T | Gate tile `state: 'demo'` opens the fictitious gate sheet (rule 12) |
+| guest `client/src/App.jsx` | — | T | Route `/d/:token` → `EntryPage kind="demo"` |
+| guest `server/src/plugins/guest-app/apps/guest/src/pages/EntryPage.jsx` | — | T | Exchanges a demo token, stores it like a stay link |
+| guest `server/src/plugins/guest-app/apps/guest/src/components/DemoBar.jsx` | — | C | The bar + its sheet (rule 16), reusing `BottomSheet` |
+| guest `server/src/plugins/guest-app/apps/guest/src/components/AppShell.jsx` | — | T | Renders `DemoBar` when `me.demo` is set |
+| guest `server/src/plugins/guest-app/apps/guest/src/pages/OrdersPages.jsx`, `server/src/plugins/guest-app/apps/guest/src/components/OrderCard.jsx` | — | T | « Démo » chip and confirmation line (rule 17) |
+| guest `server/src/plugins/guest-app/apps/guest/src/pages/HomePage.jsx` | — | T | Gate tile `state: 'demo'` opens the fictitious gate sheet (rule 12) |
 | guest `i18n` | — | T | FR / EN strings |
-| guest `hooks/useSession.jsx`, `services/api.js`, `pages/GateScreens.jsx` | — | T | `openDemo` / `switchDemo`, the demo link kept on the device and exchanged again, the « Aucun logement… » screen |
-| studio `components/DemoLinkSection.jsx` | — | C | « Lien de démo » card: QR, copy, open, regenerate (rule 2); used once by `pages/SettingsPage` |
+| guest `server/src/plugins/guest-app/apps/guest/src/hooks/useSession.jsx`, `server/src/plugins/guest-app/apps/guest/src/services/api.js`, `server/src/plugins/guest-app/apps/guest/src/pages/GateScreens.jsx` | — | T | `openDemo` / `switchDemo`, the demo link kept on the device and exchanged again, the « Aucun logement… » screen |
+| studio `server/src/plugins/guest-app/apps/studio/src/components/DemoLinkSection.jsx` | — | C | « Lien de démo » card: QR, copy, open, regenerate (rule 2); used once by `pages/SettingsPage` |
 
-| guest `components/DemoBar.jsx` | — | T | _(2026-12-08)_ « Bain hors séjour » heading, moment labels per kind, the bar's label (rule 24) |
-| guest `hooks/useSession.jsx`, `services/api.js` | — | T | _(2026-12-08)_ `switchDemo({ resourceId, moment })` |
-| guest `pages/HomePage.jsx` (serves « Mon bain »), `components/ExtendSheet.jsx`, `pages/SessionOrdersPage.jsx` | — | T | _(2026-12-08)_ Gate sheet `state: 'demo'`, « Démo » chip and confirmation line on orders and extension (rules 29-31) |
-| studio `components/DemoLinkSection.jsx` | — | T | _(2026-12-08)_ Line: « Un séjour ou une séance de bain fictifs, sans paiement ni effet réel. À montrer, pas à envoyer à un voyageur. » |
+| guest `server/src/plugins/guest-app/apps/guest/src/components/DemoBar.jsx` | — | T | _(2026-12-08)_ « Bain hors séjour » heading, moment labels per kind, the bar's label (rule 24) |
+| guest `server/src/plugins/guest-app/apps/guest/src/hooks/useSession.jsx`, `server/src/plugins/guest-app/apps/guest/src/services/api.js` | — | T | _(2026-12-08)_ `switchDemo({ resourceId, moment })` |
+| guest `server/src/plugins/guest-app/apps/guest/src/pages/HomePage.jsx` (serves « Mon bain »), `server/src/plugins/guest-app/apps/guest/src/components/ExtendSheet.jsx`, `server/src/plugins/guest-app/apps/guest/src/pages/SessionOrdersPage.jsx` | — | T | _(2026-12-08)_ Gate sheet `state: 'demo'`, « Démo » chip and confirmation line on orders and extension (rules 29-31) |
+| studio `server/src/plugins/guest-app/apps/studio/src/components/DemoLinkSection.jsx` | — | T | _(2026-12-08)_ Line: « Un séjour ou une séance de bain fictifs, sans paiement ni effet réel. À montrer, pas à envoyer à un voyageur. » |
 
 The heating pages (`HomeAutomationPage`, `HeatingRoomPage`, `SetpointStepper`) are unchanged: the server shapes the demo.
 

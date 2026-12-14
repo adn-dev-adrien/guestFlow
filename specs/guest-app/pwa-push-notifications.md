@@ -200,31 +200,31 @@ reservation's **check-out time** is reached (departure) — only to the users (a
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
 | deps | `server/package.json` | T | Add `web-push`. |
-| `utils/` | `vapid.js` | C | Load/generate the VAPID keypair from `.env.local` (`web-push.generateVAPIDKeys()` on first run); expose `{ publicKey, configured }` + configure `web-push`. The `sub` subject must be a routable URL/mailto, resolved `VAPID_SUBJECT` → `vapidSubject` setting → company e-mail → SMTP sender, else push off (phase-P rule 18) — see rule 3.ter. |
-| `utils/` | `pushService.js` | C | `sendToPref(prefKey, payload)`: gather subscriptions of users whose `prefKey` is ON, `web-push.sendNotification` each, prune 404/410, count `failed`. `sendToUser(userId, payload)`: same fan-out to one user's own devices (test push). Every send dials through one https agent with `guardedLookup` (rule 15). Both injectable for tests, never throw. |
-| `models/` | `pushSubscriptionsModel.js` | C | CRUD on `push_subscriptions` (add/list-by-user/list-for-pref/remove-by-endpoint/`removeByUser`/prune); per-user prefs read/write (`user_push_prefs`). `subscriptionsForPref` and `listByUser` join `users`/`user_roles` through `ELIGIBLE_OWNER` (active, non-support, `admin`) — rule 13. |
-| `utils/` | `pushSubscriptionsCleanup.js` | C | Boot cleanup (called from `database.js`): deletes the devices of an ineligible owner, idempotent — rule 13. |
-| `models/` | `usersModel.js`, `supportAccessModel.js` | T | Rule 13: `softDelete`, the role write and `supportAccessModel.revoke` delete the devices concerned. |
-| `controllers/` | `pushController.js` | C | `getPublicKey`, `subscribe` (403 `SUPPORT_FORBIDDEN` in a support session, rule 13), `unsubscribe`, `getPreferences`, `updatePreferences` (all scoped to `req.user`). |
-| `routes/` | `push.js` | C | `GET /push/public-key`, `POST/DELETE /push/subscribe`, `GET/PUT /push/preferences`, `POST /push/test`. Mounted under `/api/push` (auth-required). |
-| `utils/` | `notificationService.js` | T | After the email send in `notifyNewIcalReservation` / `notifyNewSiteDevis`, also `pushService.sendToPref('newReservation', …)`, in a contained try/catch so a push failure can't affect the email path or the caller. The new-reservation push body includes the **client / guest name + property name** (rule 11). |
-| `scheduledTasks.js` | `scheduledTasks.js` | T | New per-minute job: detect today's arrivals (check-in reached) + departures (check-out reached) not yet notified → `sendToPref('arrivals'/'departures', …)` + stamp. First-run back-stamp guard (§3.4). |
-| `utils/` | `arrivalDeparturePushRunner.js` | T | Set the arrival/departure push `url` to the SAS deep-link `/planning?sas=arrival\|departure&reservationId=:id` (was `/reservations/:id`). |
-| `models/` | `reservationsModel.js` | T | `dueArrivals(todayIso, nowHHMM)` / `dueDepartures(...)` → reservations of today whose time ≤ now and `*NotifiedAt` ≠ today (+ a `stampArrivalNotified` / `stampDepartureNotified`). |
-| `database.js` | `database.js` | T | Migrations: `push_subscriptions` table; `user_push_prefs` table (or columns); `reservations.arrivalNotifiedAt` / `departureNotifiedAt` TEXT. |
+| `server/src/utils/` | `server/src/utils/vapid.js` | C | Load/generate the VAPID keypair from `.env.local` (`web-push.generateVAPIDKeys()` on first run); expose `{ publicKey, configured }` + configure `web-push`. The `sub` subject must be a routable URL/mailto, resolved `VAPID_SUBJECT` → `vapidSubject` setting → company e-mail → SMTP sender, else push off (phase-P rule 18) — see rule 3.ter. |
+| `server/src/utils/` | `server/src/utils/pushService.js` | C | `sendToPref(prefKey, payload)`: gather subscriptions of users whose `prefKey` is ON, `web-push.sendNotification` each, prune 404/410, count `failed`. `sendToUser(userId, payload)`: same fan-out to one user's own devices (test push). Every send dials through one https agent with `guardedLookup` (rule 15). Both injectable for tests, never throw. |
+| `server/src/models/` | `server/src/models/pushSubscriptionsModel.js` | C | CRUD on `push_subscriptions` (add/list-by-user/list-for-pref/remove-by-endpoint/`removeByUser`/prune); per-user prefs read/write (`user_push_prefs`). `subscriptionsForPref` and `listByUser` join `users`/`user_roles` through `ELIGIBLE_OWNER` (active, non-support, `admin`) — rule 13. |
+| `server/src/utils/` | `server/src/utils/pushSubscriptionsCleanup.js` | C | Boot cleanup (called from `database.js`): deletes the devices of an ineligible owner, idempotent — rule 13. |
+| `server/src/models/` | `server/src/models/usersModel.js`, `server/src/models/supportAccessModel.js` | T | Rule 13: `softDelete`, the role write and `supportAccessModel.revoke` delete the devices concerned. |
+| `server/src/controllers/` | `server/src/controllers/pushController.js` | C | `getPublicKey`, `subscribe` (403 `SUPPORT_FORBIDDEN` in a support session, rule 13), `unsubscribe`, `getPreferences`, `updatePreferences` (all scoped to `req.user`). |
+| `server/src/routes/` | `server/src/routes/push.js` | C | `GET /push/public-key`, `POST/DELETE /push/subscribe`, `GET/PUT /push/preferences`, `POST /push/test`. Mounted under `/api/push` (auth-required). |
+| `server/src/utils/` | `server/src/utils/notificationService.js` | T | After the email send in `notifyNewIcalReservation` / `notifyNewSiteDevis`, also `pushService.sendToPref('newReservation', …)`, in a contained try/catch so a push failure can't affect the email path or the caller. The new-reservation push body includes the **client / guest name + property name** (rule 11). |
+| `server/src/scheduledTasks.js` | `server/src/scheduledTasks.js` | T | New per-minute job: detect today's arrivals (check-in reached) + departures (check-out reached) not yet notified → `sendToPref('arrivals'/'departures', …)` + stamp. First-run back-stamp guard (§3.4). |
+| `server/src/utils/` | `server/src/utils/arrivalDeparturePushRunner.js` | T | Set the arrival/departure push `url` to the SAS deep-link `/planning?sas=arrival\|departure&reservationId=:id` (was `/reservations/:id`). |
+| `server/src/models/` | `server/src/models/reservationsModel.js` | T | `dueArrivals(todayIso, nowHHMM)` / `dueDepartures(...)` → reservations of today whose time ≤ now and `*NotifiedAt` ≠ today (+ a `stampArrivalNotified` / `stampDepartureNotified`). |
+| `server/src/database.js` | `server/src/database.js` | T | Migrations: `push_subscriptions` table; `user_push_prefs` table (or columns); `reservations.arrivalNotifiedAt` / `departureNotifiedAt` TEXT. |
 
 ### 4.2 Client side (`client/`)
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `public/` | `manifest.webmanifest` | C | PWA manifest (name « GuestFlow », icons = existing logo SVG/PNG, `display: standalone`, theme/bg color). Linked from `index.html`. |
-| `public/` | `sw.js` | C | Service worker: `push` → `showNotification(title, { body, icon, data.url })`; `notificationclick` → focus/open `data.url`. No offline caching (push-only). |
-| `src/` | `push/registerPush.js` | C | Register the SW; `enablePush()` (permission → subscribe → POST), `disablePush()`, `getState()`; reads the VAPID public key from `GET /push/public-key`. |
-| `components/` | `SettingsPushNotificationsSection.js` | C | « Notifications push » card: device enable/disable button + 3 preference switches (nouvelle réservation / arrivées / départs). Mirrors `SettingsNotificationsSection`. |
-| `pages/` | `SettingsPage.js` | T | Mount the new section; load/save per-user prefs via the push API (separate from the global settings payload). |
-| `api.js` | `api.js` | T | `getPushPublicKey`, `subscribePush`, `unsubscribePush`, `getPushPreferences`, `updatePushPreferences`. |
-| `index.html` / `main` | `client/index.html`, `client/src/index.jsx` | T | Link the manifest; register the service worker on load. |
-| `pages/` | `PlanningPage.js` | T | On mount, read `?sas=arrival\|departure&reservationId=:id` and open the matching SAS (`ReservationSasDialog`); clear the params after (history replace). The SAS open handlers already exist. |
+| `client/public/` | `manifest.webmanifest` | C | PWA manifest (name « GuestFlow », icons = existing logo SVG/PNG, `display: standalone`, theme/bg color). Linked from `client/index.html`. |
+| `client/public/` | `client/public/sw.js` | C | Service worker: `push` → `showNotification(title, { body, icon, data.url })`; `notificationclick` → focus/open `data.url`. No offline caching (push-only). |
+| `client/src/` | `client/src/push/registerPush.js` | C | Register the SW; `enablePush()` (permission → subscribe → POST), `disablePush()`, `getState()`; reads the VAPID public key from `GET /push/public-key`. |
+| `client/src/components/` | `client/src/components/SettingsPushNotificationsSection.jsx` | C | « Notifications push » card: device enable/disable button + 3 preference switches (nouvelle réservation / arrivées / départs). Mirrors `SettingsNotificationsSection`. |
+| `client/src/pages/` | ~~`client/src/pages/SettingsPage.jsx`~~ | T | Mount the new section; load/save per-user prefs via the push API (separate from the global settings payload). |
+| `client/src/api.js` | `client/src/api.js` | T | `getPushPublicKey`, `subscribePush`, `unsubscribePush`, `getPushPreferences`, `updatePushPreferences`. |
+| `client/index.html` / `main` | `client/index.html`, `client/src/index.jsx` | T | Link the manifest; register the service worker on load. |
+| `client/src/pages/` | `client/src/pages/PlanningPage.jsx` | T | On mount, read `?sas=arrival\|departure&reservationId=:id` and open the matching SAS (`ReservationSasDialog`); clear the params after (history replace). The SAS open handlers already exist. |
 
 **No vite-plugin-pwa / workbox** — a hand-written minimal service worker + manifest is enough for
 installability + push, and avoids precache/build complexity (no offline requirement).

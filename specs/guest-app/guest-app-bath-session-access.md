@@ -217,26 +217,26 @@ items are delivered only during their session — plus one more hour when the ne
 | Layer | File | Status | Responsibility |
 |---|---|---|---|
 | plugin | `plugins/guest-app/sessionLinks.js` | C | Token for an outside booking: create, read, regenerate, resolve (twin of `stayLinksController`) |
-| plugin | `plugins/guest-app/visitResolver.js` | C | Resolve a guest session to either a stay or a booking; phases and window (rule 6-7) |
-| plugin | `plugins/guest-app/middleware/guestSession.js` | M | Carry `kind: 'stay' \| 'session'`; module gate per space |
-| plugin | `plugins/guest-app/modules.js` | M | `session` module; allowed modules per kind (rule 9) |
-| plugin | `plugins/guest-app/controllers/sessionController.js` | C | `GET /me/session` (Ma séance card), `POST /session/extend/quote`, `POST /session/extend` |
-| plugin | `plugins/guest-app/controllers/shopController.js` | M | Delivery bounds from the booking; commit target = booking |
+| plugin | `server/src/plugins/guest-app/visitResolver.js` | C | Resolve a guest session to either a stay or a booking; phases and window (rule 6-7) |
+| plugin | `server/src/plugins/guest-app/middleware/guestSession.js` | M | Carry `kind: 'stay' \| 'session'`; module gate per space |
+| plugin | `server/src/plugins/guest-app/modules.js` | M | `session` module; allowed modules per kind (rule 9) |
+| plugin | `server/src/plugins/guest-app/controllers/sessionController.js` | C | `GET /me/session` (Ma séance card), `POST /session/extend/quote`, `POST /session/extend` |
+| plugin | `server/src/plugins/guest-app/controllers/shopController.js` | M | Delivery bounds from the booking; commit target = booking |
 | plugin | `plugins/guest-app/bathSpaces.js` | C | Studio CRUD of the bath spaces (rule 20), incl. the gift-voucher and bath page URLs of rule 11 |
-| plugin | `plugins/guest-app/index.js` | M | Routes `/b/:token`, e-mail variable `sessionAppUrl` + flag `hasSessionApp`, fiche « Passage » card |
-| plugin | `plugins/guest-app/migrations.js` | M | Tables and columns of §5 |
+| plugin | `server/src/plugins/guest-app/index.js` | M | Routes `/b/:token`, e-mail variable `sessionAppUrl` + flag `hasSessionApp`, fiche « Passage » card |
+| plugin | `server/src/plugins/guest-app/migrations.js` | M | Tables and columns of §5 |
 | plugin | `plugins/hourly-resources/…` (SDK `core.resourceBookingOffer`) | M | `extendQuote` / `extend` for an outside booking; `orderCommit` writing options lines into the « En fin de séance » bucket |
-| plugin | `plugins/gate-access/keysModel.js` / `keys.js` | M | List outside bookings as `session-<id>` keys; store their results |
-| utils | `utils/stayWindow.js` | M | `windowOfSession(booking)` beside the stay window, same margins |
+| plugin | `server/src/plugins/gate-access/keysModel.js` / `server/src/plugins/gate-access/keys.js` | M | List outside bookings as `session-<id>` keys; store their results |
+| utils | `server/src/utils/stayWindow.js` | M | `windowOfSession(booking)` beside the stay window, same margins |
 
 ### 4.2 Client side
 
 | Layer | File | Status | Responsibility |
 |---|---|---|---|
-| guest app | `apps/guest/src/pages/HomePage.jsx` | M | Session home: « Ma séance » card + tiles |
-| guest app | `apps/guest/src/components/SessionCard.jsx` | C | The « Ma séance » card (state, countdown, extend) |
-| guest app | `apps/guest/src/pages/SlotPickerPage.jsx` | M | Delivery times bounded by the session (read from the server) |
-| guest app | `apps/guest/src/components/PaymentChoice.jsx` | M | « Régler sur place » wording for a session |
+| guest app | `server/src/plugins/guest-app/apps/guest/src/pages/HomePage.jsx` | M | Session home: « Ma séance » card + tiles |
+| guest app | `server/src/plugins/guest-app/apps/guest/src/components/SessionCard.jsx` | C | The « Ma séance » card (state, countdown, extend) |
+| guest app | `server/src/plugins/guest-app/apps/guest/src/pages/SlotPickerPage.jsx` | M | Delivery times bounded by the session (read from the server) |
+| guest app | `server/src/plugins/guest-app/apps/guest/src/components/PaymentChoice.jsx` | M | « Régler sur place » wording for a session |
 | studio | `apps/studio/src/…` | M | « Mon bain » entries |
 | admin | `client/src/plugins/guest-app/…` | M | « Lien Mon bain » card on the fiche « Passage » (shared with the stay card) |
 
@@ -253,7 +253,7 @@ stays as is).
 | POST | `/public/v1/guest/session/extend/quote` | — | `{ lines, total, totalLabel, endTime, untilLabel, canPayCard, noteLabel }` or 409 `NEXT_HOUR_TAKEN` / `CLOSED` / `TOO_LATE` / `ENDED` |
 | POST | `/public/v1/guest/session/extend` | `{ payment: 'card' \| 'note', endTime }` (`endTime` = the quote's; anything else: 400 « Le mode de paiement est invalide. ») | `{ orderId, status }` (on site, or free) or `{ orderId, paymentUrl }` (card); 409 `NEXT_HOUR_TAKEN` / `CLOSED` / `TOO_LATE` / `ENDED` / `CARD_UNAVAILABLE` / `EXTENSION_STALE` (rule 26) |
 | GET/POST | `/api/resource-bookings/:id/guest-link` | — / `{ regenerate }` | `{ url, qr }` or 409 with the reason |
-| POST | `/api/resource-bookings/:id/guest-link/send` | — | `{ email }` or 409 (`NO_EMAIL`, `TEMPLATE_DISABLED`, `LINK_REFUSED`), 502 `SEND_FAILED` — see `guest-app-link-email.md` |
+| POST | `/api/resource-bookings/:id/guest-link/send` | — | `{ email }` or 409 (`NO_EMAIL`, `TEMPLATE_DISABLED`, `LINK_REFUSED`), 502 `SEND_FAILED` — see `specs/guest-app/guest-app-link-email.md` |
 | GET | `/public/v1/gate/keys` | — | unchanged shape; `session-<id>` keys added |
 
 ## 5. Data model

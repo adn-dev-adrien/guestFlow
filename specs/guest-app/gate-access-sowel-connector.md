@@ -221,38 +221,38 @@ a key could not be made or when Sowel stopped asking.
 > **Moved to plugin `gate-access` (phase 1, `specs/plugins/plugins-phase-1-sdk.md`) — current file map
 > (audit 2026-10-27).** The tables below are the map at implementation time; the core files they name
 > no longer exist. The code lives in `server/src/plugins/gate-access/`:
-> `keys.js` (the key list the house reads, and its wording) · `results.js` (the house's outcomes, admin
+> `server/src/plugins/gate-access/keys.js` (the key list the house reads, and its wording) · `server/src/plugins/gate-access/results.js` (the house's outcomes, admin
 > alerts) · core `utils/stayWindow.js` (validity window, rule 4 — moved out of the plugin by `specs/guest-app/guest-app.md`) · `invitationView.js` (what the fiche shows of a key) ·
-> `keysModel.js` (storage, §5) · `requireConnector.js` (the connector's key + request signature, rules 19–22) · `signResponse.js`
-> (signed answers to the house) · `controller.js` (admin side) · `publicRoutes.js` (`/public/v1/gate`) ·
-> `emailContext.js` (the key in the guest emails, rule 23) · `attention.js` (home subject) · `index.js`
-> (registration). Client `client/src/plugins/gate-access/`: `GateAccessCard.jsx`, `GateKeysAlert.jsx`,
-> `SasGateAccessStep.jsx`, `SettingsGateAccessSection.jsx`, `index.js`.
+> `server/src/plugins/gate-access/keysModel.js` (storage, §5) · `server/src/plugins/gate-access/requireConnector.js` (the connector's key + request signature, rules 19–22) · `server/src/plugins/gate-access/signResponse.js`
+> (signed answers to the house) · `server/src/plugins/gate-access/controller.js` (admin side) · `server/src/plugins/gate-access/publicRoutes.js` (`/public/v1/gate`) ·
+> `server/src/plugins/gate-access/emailContext.js` (the key in the guest emails, rule 23) · `server/src/plugins/gate-access/attention.js` (home subject) · `server/src/index.js`
+> (registration). Client `client/src/plugins/gate-access/`: ~~`client/src/plugins/gate-access/GateAccessCard.jsx`~~, `client/src/plugins/gate-access/GateKeysAlert.jsx`,
+> `client/src/plugins/gate-access/SasGateAccessStep.jsx`, `client/src/plugins/gate-access/SettingsGateAccessSection.jsx`, `server/src/index.js`.
 
 ### 4.1 Server side (`server/src/`)
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `utils/` | `gateWindow.js` | C (from #563) | A stay's window, Paris wall clock, DST-safe; `toParisIso` writes an instant with its Paris offset (rule 4b) |
-| `utils/` | `gateKeys.js` | C | The list of keys (rules 2-7), the `stay` block (rule 4b), the label, the French reasons, « is Sowel late » |
-| `utils/` | `gateResults.js` | C | Files the results, pushes the admins once per error, the stale-read pass, the dashboard payload |
-| `utils/` | `gateInvitationView.js` | C (from #563, rewritten) | What the email, the SAS and the fiche show of the stored result |
-| `models/` | `gateKeysModel.js` | C | `gate_key_results`, `gate_connector_state`, the stays around now, the admins; `migratePropertyId` (rule 4b) |
-| `plugins/gate-access/index.js` | — | T | Runs `migratePropertyId` once, as the plugin migration `stay_property_v1` (the tables live in the plugin since phase 2) |
-| `middleware/` | `requireGateConnector.js` | C (from #563) | Key + signature + freshness, failing closed |
-| `middleware/` | `signGateResponse.js` | C | Signs every 2xx answer of the gate router over the exact bytes sent |
-| `controllers/` | `gateConnectorController.js` | C | `keys`, `results`, `ping`, the dashboard and settings reads, the secrets for the plugin |
-| `routes/public/` | `gate.js` | C | The `/public/v1/gate` tree, **beside** the public tree |
-| `routes/` | `dashboard.js`, `settings.js` | T | `GET /api/dashboard/gate-keys`, `GET /api/settings/gate-connector` |
-| `controllers/` | `reservationsController.js` | T | `GET /reservations/:id/gate-access` (card + SAS step) |
-| `controllers/` | `sasController.js` | T | `gateAccess.available` in the SAS payload |
-| `utils/` | `emailContextBuilder.js` | T | `gateAccessCode`, `gateAccessUrl`, `hasGateAccess` |
-| `utils/` | `emailAutoSendRunner.js`, `reservationEmailSender.js`, `guestEmailSequenceRunner.js` | T | Pass the stored key into the context |
-| `controllers/` | `emailsController.js` | T | Same, on its three compositions |
-| `middleware/` | `enforceRoleAccess.js` | T | Reception reads `/reservations/:id/gate-access` |
-| `scheduledTasks.js` | — | T | The hourly stale-read pass |
-| `schema.sql` | — | T | `gate_key_results`, `gate_connector_state` |
-| `index.js` | — | T | Both secrets, and mounting the tree |
+| `server/src/utils/` | `server/src/utils/stayWindow.js` | C (from #563) | A stay's window, Paris wall clock, DST-safe; `toParisIso` writes an instant with its Paris offset (rule 4b) |
+| `server/src/utils/` | `server/src/plugins/gate-access/keys.js` | C | The list of keys (rules 2-7), the `stay` block (rule 4b), the label, the French reasons, « is Sowel late » |
+| `server/src/utils/` | `server/src/plugins/gate-access/results.js` | C | Files the results, pushes the admins once per error, the stale-read pass, the dashboard payload |
+| `server/src/utils/` | `server/src/plugins/gate-access/invitationView.js` | C (from #563, rewritten) | What the email, the SAS and the fiche show of the stored result |
+| `server/src/models/` | `server/src/plugins/gate-access/keysModel.js` | C | `gate_key_results`, `gate_connector_state`, the stays around now, the admins; `migratePropertyId` (rule 4b) |
+| `server/src/plugins/gate-access/index.js` | — | T | Runs `migratePropertyId` once, as the plugin migration `stay_property_v1` (the tables live in the plugin since phase 2) |
+| `server/src/middleware/` | `server/src/plugins/gate-access/requireConnector.js` | C (from #563) | Key + signature + freshness, failing closed |
+| `server/src/middleware/` | `server/src/plugins/gate-access/signResponse.js` | C | Signs every 2xx answer of the gate router over the exact bytes sent |
+| `server/src/controllers/` | `server/src/plugins/gate-access/controller.js` | C | `keys`, `results`, `ping`, the dashboard and settings reads, the secrets for the plugin |
+| `routes/public/` | `server/src/plugins/guest-app/gate.js` | C | The `/public/v1/gate` tree, **beside** the public tree |
+| `server/src/routes/` | `server/src/routes/dashboard.js`, `server/src/routes/settings.js` | T | `GET /api/dashboard/gate-keys`, `GET /api/settings/gate-connector` |
+| `server/src/controllers/` | `server/src/controllers/reservationsController.js` | T | `GET /reservations/:id/gate-access` (card + SAS step) |
+| `server/src/controllers/` | `server/src/plugins/sas/controller.js` | T | `gateAccess.available` in the SAS payload |
+| `server/src/utils/` | `server/src/utils/emailContextBuilder.js` | T | `gateAccessCode`, `gateAccessUrl`, `hasGateAccess` |
+| `server/src/utils/` | `server/src/utils/emailAutoSendRunner.js`, `server/src/utils/reservationEmailSender.js`, `server/src/utils/guestEmailSequenceRunner.js` | T | Pass the stored key into the context |
+| `server/src/controllers/` | `server/src/controllers/emailsController.js` | T | Same, on its three compositions |
+| `server/src/middleware/` | `server/src/middleware/enforceRoleAccess.js` | T | Reception reads `/reservations/:id/gate-access` |
+| `server/src/scheduledTasks.js` | — | T | The hourly stale-read pass |
+| `server/src/schema.sql` | — | T | `gate_key_results`, `gate_connector_state` |
+| `server/src/index.js` | — | T | Both secrets, and mounting the tree |
 
 **No reservation write path is touched**: the list is computed on read from the reservations as they
 stand, so a hand-made fix, an iCal import or a restore is seen like everything else.
@@ -263,16 +263,16 @@ stand, so a hand-made fix, an iCal import or a restore is seen like everything e
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `components/` | `GateKeysAlert.jsx` | C | Dashboard alert: failed keys and a Sowel that stopped reading |
-| `pages/` | `Dashboard.jsx` | T | Mounts it with the other admin alerts |
-| `components/sas/` | `SasGateAccessStep.jsx` | C (from #563) | The step: code, QR, « Partager » (native share sheet, else copy — rule 24b), window, fallback to the keypad code |
-| `components/sas/` | `ReservationSasDialog.jsx` | T | Mounts the step in place of the bare code |
-| `components/` | `GateAccessCard.jsx` | C (from #563) | The fiche's card |
-| `components/` | `SettingsGateAccessSection.jsx` | C (from #563) | The connector's state and the three values for the plugin |
-| `components/` | `SecretRevealField.jsx` | C | Generic: a read-only value, masked until « Afficher », with « Copier » |
-| `pages/settings/` | `IntegrationsSettingsPage.jsx` | T | Mounts it (the settings were split per page on `master`) |
-| `pages/` | `ReservationPage.jsx`, `EmailTemplatesPage.jsx` | T | The fiche card + the two tokens and the condition in the editor |
-| `api.js` | — | T | `getReservationGateAccess`, `getGateConnector`, `getGateConnectorSecrets`, `getGateKeysAlerts` |
+| `client/src/components/` | `client/src/plugins/gate-access/GateKeysAlert.jsx` | C | Dashboard alert: failed keys and a Sowel that stopped reading |
+| `client/src/pages/` | `client/src/pages/Dashboard.jsx` | T | Mounts it with the other admin alerts |
+| `client/src/components/sas/` | `client/src/plugins/gate-access/SasGateAccessStep.jsx` | C (from #563) | The step: code, QR, « Partager » (native share sheet, else copy — rule 24b), window, fallback to the keypad code |
+| `client/src/components/sas/` | `client/src/plugins/sas/ReservationSasDialog.jsx` | T | Mounts the step in place of the bare code |
+| `client/src/components/` | ~~`client/src/plugins/gate-access/GateAccessCard.jsx`~~ | C (from #563) | The fiche's card |
+| `client/src/components/` | `client/src/plugins/gate-access/SettingsGateAccessSection.jsx` | C (from #563) | The connector's state and the three values for the plugin |
+| `client/src/components/` | `client/src/components/SecretRevealField.jsx` | C | Generic: a read-only value, masked until « Afficher », with « Copier » |
+| `client/src/pages/settings/` | `client/src/pages/settings/IntegrationsSettingsPage.jsx` | T | Mounts it (the settings were split per page on `master`) |
+| `client/src/pages/` | `client/src/pages/ReservationPage.jsx`, `client/src/pages/EmailTemplatesPage.jsx` | T | The fiche card + the two tokens and the condition in the editor |
+| `client/src/api.js` | — | T | `getReservationGateAccess`, `getGateConnector`, `getGateConnectorSecrets`, `getGateKeysAlerts` |
 
 **Component reuse declaration:**
 

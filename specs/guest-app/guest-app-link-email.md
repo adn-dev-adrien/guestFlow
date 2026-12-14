@@ -88,28 +88,28 @@ the gate; the owner edits the template (rule 1).
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `utils/` | `defaultEmailTemplatesRegistry.js` | T | Seeds `guest_app_link` (FR/EN, manual, anchor `appLink`: no queue lists it) |
-| `utils/` | `templateTokens.js` | T | Declares `appUrl`, `appOccasion` for `guest_app_link` only and restricts that template to the tokens both sends supply |
-| `utils/` | `guestAppLinkMail.js` | C | Core module (SDK): `sendStayAppLink`, `stayOccasion`, `sessionOccasion` |
-| `controllers/` | `emailsController.js` | T | Generic send/preview of `guest_app_link`: the stay's real link (sample only in the Modèles preview), 409 without one |
-| `utils/` | `emailTimeline.js` + `client/src/constants/emailNames.js` | T | Display name « Lien de l'application » (mirror kept by its test) |
-| `plugins/guest-app/` | `controllers/stayLinksController.js` | T | `send`: resolves the stay link, renders and sends `guest_app_link`, logs in `email_log` |
-| `plugins/guest-app/` | `controllers/bathAdminController.js` | T | `send` now sends `guest_app_link` with the session link (via the hourly-resources offer), logs in the outside mail log |
-| `plugins/hourly-resources/` | `publicSessionService.js` / `index.js` | T | Offers `sendAppLink({ bookingId })` in place of `sendConfirmation` (removed); `onResend('guest-app-link')`; old `booking-<id>` rows re-send as the link mail; the service gets the session access's `sessionOf` |
-| `plugins/guest-app/` | `index.js` | T | Route `POST /api/reservations/:id/stay-link/send`; renames the bath route to `/guest-link/send`; the reception role may read/send the links (both arrival SAS use them) |
-| `database.js` | — | — | (none — the registry seeds the template on startup, idempotent by `stableKey`) |
+| `server/src/utils/` | `server/src/utils/defaultEmailTemplatesRegistry.js` | T | Seeds `guest_app_link` (FR/EN, manual, anchor `appLink`: no queue lists it) |
+| `server/src/utils/` | `server/src/utils/templateTokens.js` | T | Declares `appUrl`, `appOccasion` for `guest_app_link` only and restricts that template to the tokens both sends supply |
+| `server/src/utils/` | `server/src/utils/guestAppLinkMail.js` | C | Core module (SDK): `sendStayAppLink`, `stayOccasion`, `sessionOccasion` |
+| `server/src/controllers/` | `server/src/controllers/emailsController.js` | T | Generic send/preview of `guest_app_link`: the stay's real link (sample only in the Modèles preview), 409 without one |
+| `server/src/utils/` | `server/src/utils/emailTimeline.js` + `client/src/constants/emailNames.js` | T | Display name « Lien de l'application » (mirror kept by its test) |
+| `server/src/plugins/guest-app/` | `server/src/plugins/guest-app/controllers/stayLinksController.js` | T | `send`: resolves the stay link, renders and sends `guest_app_link`, logs in `email_log` |
+| `server/src/plugins/guest-app/` | `server/src/plugins/guest-app/controllers/bathAdminController.js` | T | `send` now sends `guest_app_link` with the session link (via the hourly-resources offer), logs in the outside mail log |
+| `server/src/plugins/hourly-resources/` | `server/src/plugins/hourly-resources/publicSessionService.js` / `server/src/plugins/hourly-resources/index.js` | T | Offers `sendAppLink({ bookingId })` in place of `sendConfirmation` (removed); `onResend('guest-app-link')`; old `booking-<id>` rows re-send as the link mail; the service gets the session access's `sessionOf` |
+| `server/src/plugins/guest-app/` | `server/src/plugins/guest-app/index.js` | T | Route `POST /api/reservations/:id/stay-link/send`; renames the bath route to `/guest-link/send`; the reception role may read/send the links (both arrival SAS use them) |
+| `server/src/database.js` | — | — | (none — the registry seeds the template on startup, idempotent by `stableKey`) |
 
 ### 4.2 Client side (`client/src/`)
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `plugins/guest-app/` | `AppLinkPanel.jsx` | C | The shared block (lead, QR, Partager/Copier, Ouvrir, Régénérer, Envoyer par e-mail) driven by a link `source` |
-| `plugins/guest-app/` | `appLinkSources.js` | C | `stayLinkSource(reservationId)`, `bathLinkSource(bookingId)`: load / regenerate / send + their words. The native « Partager » text is not one of them: it is the link read's `shareText`, built server-side from the establishment name (`appLinkSend.shareTextOf`; round 4, guest-app-stay-e2; test `guest-app-link-share-text.unit.test.js` (2)) |
-| `plugins/guest-app/` | `StayAppQrDialog.jsx`, `SasStayAppStep.jsx` | T | Render `AppLinkPanel` with the stay source (SAS keeps « QR du portail seul ») |
-| `plugins/guest-app/` | `BathLinkDialog.jsx` | T | A `FormDialog` around `AppLinkPanel` with the bath source |
-| `plugins/guest-app/` | `index.js` | T | Fills the bath arrival SAS slot with the « Mon bain » step |
-| `plugins/hourly-resources/` | `ResourceArrivalDialog.jsx` | T | Renders the steps plugins contribute to its new slot, after « Arrivée » |
-| `plugins/guest-app/` | `guestAppApi.js` | T | `sendStayLink(id)`, `sendBathLink(bookingId)` |
+| `client/src/plugins/guest-app/` | `client/src/plugins/guest-app/AppLinkPanel.jsx` | C | The shared block (lead, QR, Partager/Copier, Ouvrir, Régénérer, Envoyer par e-mail) driven by a link `source` |
+| `client/src/plugins/guest-app/` | `client/src/plugins/guest-app/appLinkSources.js` | C | `stayLinkSource(reservationId)`, `bathLinkSource(bookingId)`: load / regenerate / send + their words. The native « Partager » text is not one of them: it is the link read's `shareText`, built server-side from the establishment name (`appLinkSend.shareTextOf`; round 4, guest-app-stay-e2; test `server/src/plugins/guest-app/tests/guest-app-link-share-text.unit.test.js` (2)) |
+| `client/src/plugins/guest-app/` | `client/src/plugins/guest-app/StayAppQrDialog.jsx`, `client/src/plugins/guest-app/SasStayAppStep.jsx` | T | Render `AppLinkPanel` with the stay source (SAS keeps « QR du portail seul ») |
+| `client/src/plugins/guest-app/` | `client/src/plugins/guest-app/BathLinkDialog.jsx` | T | A `FormDialog` around `AppLinkPanel` with the bath source |
+| `client/src/plugins/guest-app/` | `client/src/plugins/guest-app/index.js` | T | Fills the bath arrival SAS slot with the « Mon bain » step |
+| `client/src/plugins/hourly-resources/` | `client/src/plugins/hourly-resources/ResourceArrivalDialog.jsx` | T | Renders the steps plugins contribute to its new slot, after « Arrivée » |
+| `client/src/plugins/guest-app/` | `client/src/plugins/guest-app/guestAppApi.js` | T | `sendStayLink(id)`, `sendBathLink(bookingId)` |
 
 | Category | Components | Notes |
 |---|---|---|
