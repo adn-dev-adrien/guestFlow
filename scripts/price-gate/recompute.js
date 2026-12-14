@@ -61,6 +61,11 @@ function loadInputs(db, inputs) {
         }
       }
     }
+    // A copy captured before the general « Acompte » switch (specs/payments/quote-full-or-installments.md rule 1) names no value for it: it is replayed as it was priced, switch ON.
+    const settingsRows = inputs.tables.app_settings || [];
+    if (!settingsRows.some((row) => Object.prototype.hasOwnProperty.call(row, 'directDepositEnabled'))) {
+      db.prepare('UPDATE app_settings SET directDepositEnabled = 1').run();
+    }
     const insertClient = db.prepare("INSERT OR IGNORE INTO clients (id, firstName, lastName) VALUES (?, 'Guest', ?)");
     for (const { clientId } of db.prepare('SELECT DISTINCT clientId FROM reservations WHERE clientId IS NOT NULL').all()) {
       insertClient.run(clientId, String(clientId));

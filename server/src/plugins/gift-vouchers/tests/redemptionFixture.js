@@ -97,6 +97,7 @@ function seedQuote({
     propertySeeded = true;
   }
   db.prepare('UPDATE properties SET depositEnabled = ? WHERE id = 1').run(depositEnabled);
+  db.prepare('UPDATE app_settings SET directDepositEnabled = 1 WHERE id = 1').run();
   // Each quote has nights of its own: a stay already booked would take them from the next one.
   seeded += 1;
   const from = start || dayAfter(seeded * 5);

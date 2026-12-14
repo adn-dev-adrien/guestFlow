@@ -135,7 +135,16 @@ function lockIcalReservation(reservationId) {
  */
 // specs/payments/reservation-payment-ledger.md — a property that takes an acompte (30 %), so the ledger has
 // both an acompte and a solde row.
+// The general « Acompte » switch (specs/payments/quote-full-or-installments.md rules 1-2) starts OFF on a fresh database and hides
+// every acompte block and row: a property that takes an acompte turns it on too.
+function enableGeneralDeposit() {
+  return withDb((db) => {
+    db.prepare('UPDATE app_settings SET directDepositEnabled = 1 WHERE id = 1').run();
+  });
+}
+
 function enablePropertyDeposit(propertyId, percent = 30) {
+  enableGeneralDeposit();
   return withDb((db) => {
     db.prepare('UPDATE properties SET depositEnabled = 1, depositPercent = ? WHERE id = ?').run(percent, propertyId);
   });
@@ -377,6 +386,7 @@ module.exports = {
   seedBankCredits,
   clearBankSeed,
   seedMollieSettlement,
+  enableGeneralDeposit,
   enablePropertyDeposit,
   setReservationAmounts,
   seedPlatformChannel,

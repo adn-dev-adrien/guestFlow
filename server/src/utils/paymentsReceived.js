@@ -10,7 +10,7 @@
 
 const { paymentNotice, receivedLine } = require('./paymentNotices');
 
-const ANNOUNCED_TYPES = ['deposit', 'balance', 'full', 'installment'];
+const ANNOUNCED_TYPES = ['deposit', 'balance', 'full', 'installment', 'installment-deposit'];
 
 const STAY_SELECT = `
   SELECT r.id, r.kind, r.convertedReservationId, r.startDate, r.endDate, c.firstName, c.lastName, p.name AS propertyName

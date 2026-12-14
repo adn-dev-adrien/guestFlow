@@ -27,6 +27,9 @@ const { anyTemplateAutoSends } = require('./autoSendPolicy');
 const guestEmailSendsModel = require('../models/guestEmailSendsModel');
 const emailPreferencesModel = require('../models/emailPreferencesModel');
 const { runSequencePass } = require('./guestEmailSequenceRunner');
+const emailManualQueueModel = require('../models/emailManualQueueModel');
+const eventBus = require('../plugins/sdk/eventBus');
+const { runInstallmentNotices } = require('./installmentNoticeRunner');
 
 const TICK_INTERVAL = 60 * 1000;
 // Boot passes stagger themselves so a restart doesn't run every job at once; the other
@@ -65,6 +68,18 @@ async function runPass(reason = 'cron') {
       } catch (err) {
         console.error('[guest-email-sequence] unexpected error:', err);
       }
+    }
+    // specs/payments/quote-full-or-installments.md rule 27 — the installment mails ride the same pass, AFTER the morning bank read and the automatic
+    // reconciliation (the plugin answers the event once its read is done): a transfer that arrived overnight is never chased.
+    try {
+      await eventBus.dispatch('morning.before-notices', {});
+      const notices = await runInstallmentNotices({
+        database: db, templatesModel: emailTemplatesModel, logModel: emailLogModel, settingsModel, emailServiceFactory: createEmailService,
+        ledger: guestEmailSendsModel, queueModel: emailManualQueueModel,
+      });
+      if (notices.sent > 0 || notices.failed > 0) console.log(`[installment-notices] ${reason}: ${notices.sent} sent, ${notices.failed} failed, ${notices.queued} queued`);
+    } catch (err) {
+      console.error('[installment-notices] unexpected error:', err);
     }
     if (blocked) {
       // The timer only exists while a template is « auto », so this means the two went out of step —

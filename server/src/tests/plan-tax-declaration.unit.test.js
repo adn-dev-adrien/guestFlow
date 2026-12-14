@@ -29,8 +29,8 @@ const next = (month, by = 1) => {
 };
 
 let slot = 0;
-/** A month of its own, far enough ahead for a plan to have room. */
-const nextMonth = () => { slot += 1; return monthOf(2 + slot); };
+/** A month of its own, at least 3 calendar months ahead, the earliest a plan is allowed (direct-installments rule 3a). */
+const nextMonth = () => { slot += 1; return monthOf(4 + slot); };
 const twoNights = (month) => ({ startDate: `${month}-10`, endDate: `${month}-12` });
 
 const clockAt = (t, iso) => {

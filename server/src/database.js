@@ -455,6 +455,9 @@ if (!appSettingsCols.includes('vatRateAccommodation')) {
   }
 }
 
+// specs/payments/quote-full-or-installments.md rules 1-2 — the direct-stay payment policy (general « Acompte » switch, installments on a devis).
+require('./utils/directPaymentMigration').runDirectPaymentMigration(db);
+
 // ---------- TARIFF RECIPES (specs/tariff-recipes/) ----------
 // Every default reproduces the pre-recipe behaviour byte-for-byte: no recipe, per-stay extra guest,
 // no welcome-pack add-on, untagged seasons (never touched by an apply), unrestricted changeover,
@@ -1883,6 +1886,9 @@ require('./utils/paymentLinksProviderMigration').migratePaymentLinksToProviders(
 // installmentId, the manual queue's occurrence key, the stay's installment aggregates.
 require('./utils/installmentsMigration').migrateInstallmentsSchema(db);
 
+// specs/payments/quote-full-or-installments.md § 5 (lot 2): the `installment-deposit` link type and the home's devis payment events.
+require('./utils/devisPaymentsMigration').runDevisPaymentsMigration(db);
+
 // One payment, several methods (specs/payments/mixed-method-payments.md §5): settlements, their tender lines, and
 // the stay's four split aggregates.
 require('./utils/paymentSettlementsMigration').migratePaymentSettlementsSchema(db);
@@ -2150,6 +2156,22 @@ db.prepare(`
       const { action } = runArrivalReminderJ2Migration(db);
       db.prepare('INSERT INTO migrations (name) VALUES (?)').run(migrationName);
       console.log(`[migration:arrival-reminder-j2] ${action}`);
+    });
+    tx();
+  }
+}
+
+// specs/payments/quote-full-or-installments.md rules 12-13 — the money templates gain the bank-transfer block, the site quote its two choices; only
+// a stored body still equal to the previous shipped copy is rewritten (the seed is insert-only).
+{
+  const migrationName = 'quote_transfer_blocks_v1';
+  const ran = db.prepare('SELECT 1 FROM migrations WHERE name = ?').get(migrationName);
+  if (!ran) {
+    const { runTransferBlocksMigration } = require('./utils/migrateTransferBlocks');
+    const tx = db.transaction(() => {
+      const { action, updated } = runTransferBlocksMigration(db);
+      db.prepare('INSERT INTO migrations (name) VALUES (?)').run(migrationName);
+      console.log(`[migration:quote-transfer-blocks] ${action} (${updated.join(', ') || 'none'})`);
     });
     tx();
   }
@@ -2512,6 +2534,8 @@ db.prepare("UPDATE repair_amounts SET label = 'Plomb manquant' WHERE repairKey =
   // specs/tourist-tax/platform-added-guests-tourist-tax.md rule 34 (round 4 second pass, tourist-tax-e8) — the tax of the party the platform SOLD, frozen on the base
   // it was sold on (JSON `{ total, adults, occupants, brut }`), refreshed by every save that still holds the sold party and read once the party moved.
   if (!rcols.includes('touristTaxSoldParty')) db.exec('ALTER TABLE reservations ADD COLUMN touristTaxSoldParty TEXT');
+  // specs/payments/quote-full-or-installments.md rule 8 — the payment offer last printed or sent on a devis (JSON), so a re-priced devis is told apart from the one the guest holds.
+  if (!rcols.includes('quoteOfferSnapshot')) db.exec('ALTER TABLE reservations ADD COLUMN quoteOfferSnapshot TEXT');
   require('./utils/touristTaxModeSnapshot').runModeSnapshotMigration(db);
   // Rule 22 — stamped in the statement that flips complementPaid, whatever the payment path.
   db.exec(`

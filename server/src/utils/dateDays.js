@@ -12,4 +12,13 @@ function addDays(iso, n) {
   return d.toISOString().slice(0, 10);
 }
 
-module.exports = { addDays };
+/** `YYYY-MM-DD` + `months` calendar months; a day the target month lacks falls on its last day (31 Jan + 1 → 28 Feb). */
+function addMonthsIso(iso, months) {
+  const [y, m, d] = String(iso).split('-').map(Number);
+  const target = new Date(Date.UTC(y, m - 1 + Number(months), 1));
+  const lastDay = new Date(Date.UTC(target.getUTCFullYear(), target.getUTCMonth() + 1, 0)).getUTCDate();
+  target.setUTCDate(Math.min(d, lastDay));
+  return target.toISOString().slice(0, 10);
+}
+
+module.exports = { addDays, addMonthsIso };

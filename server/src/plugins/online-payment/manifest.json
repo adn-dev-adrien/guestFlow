@@ -1,7 +1,7 @@
 {
   "id": "online-payment",
   "name": "Paiement en ligne (Qonto)",
-  "version": "1.16.0",
+  "version": "1.17.0",
   "description": "Liens de paiement envoyés aux voyageurs, et rapprochement des virements du compte Qonto avec les fiches, retenue Mollie comprise.",
   "icon": "payments",
   "surfaces": [
@@ -17,8 +17,23 @@
   ],
   "requires": [],
   "guestflow": ">=3.18.0",
-  "sdk": "^2.75.0",
+  "sdk": "^2.80.0",
   "changelog": {
+    "1.17.0": [
+      "Un virement qui porte le numéro d’un devis ouvert et le montant exact du paiement intégral ou de l’acompte (en 3 fois) le transforme en réservation, avec son échéancier tel qu’imprimé sur le devis, et se rapproche seul de la nouvelle ligne.",
+      "Un virement qui nomme un devis sans le confirmer (autre montant, nom sans numéro, dates prises, devis refusé) devient une ligne « Virement à rattacher à un devis » sur l’accueil, avec « Confirmer » en un clic quand le montant désigne un choix.",
+      "Un séjour né d’un devis garde le numéro du devis dans ses libellés : « <numéro> ECH2 » plus le montant exact de l’échéance 2 est un rapprochement sûr.",
+      "Le rapprochement du matin se fait avant l’envoi des rappels d’échéance : un virement arrivé pendant la nuit n’est jamais relancé.",
+      "Un numéro de devis écrit sans séparateur (202612004) n’est plus pris pour celui du devis 2026-12-004 ; un virement du paiement intégral sur un séjour qui garde un acompte règle l’acompte puis le solde.",
+      "Le lien « Payer l’acompte » suit le devis : retiré quand le devis est modifié ou converti à la main ; payé après une modification, il ne convertit rien et apparaît sur l’accueil dans « Virement à rattacher à un devis ».",
+      "Un virement qui porte le numéro d’un devis supprimé apparaît sur l’accueil avec « Le devis n’existe plus ».",
+      "Demande le SDK 2.80.0 de GuestFlow."
+    ],
+    "1.16.0": [
+      "Chaque ligne du rapprochement s’ouvre d’un clic sur sa fiche (séjour, passage ou bon cadeau), avec une colonne « N° » ; le bouton « Ouvrir la fiche » disparaît.",
+      "Une vente payée par un lien de paiement n’est plus attendue une seconde fois comme un paiement par carte sur place : fin du faux écart « En retard » sur une séance payée par lien.",
+      "Demande le SDK 2.75.0 de GuestFlow."
+    ],
     "1.14.6": [
       "Un paiement Mollie et un virement rattachés à une même ligne en deux fois (le paiement d’abord, le reste ensuite, ou l’inverse) la marquent perçue dès que le total la couvre, comme s’ils avaient été rattachés ensemble.",
       "« Défaire » l’un des deux remet la ligne à percevoir pour le reste, au lieu de la laisser perçue avec de l’argent manquant. L’aperçu dit « couvert » exactement quand la ligne est marquée perçue.",
@@ -291,11 +306,6 @@
       "Le relevé des encaissements nomme chaque virement par l’identifiant que Qonto donne à son API : les virements lus avant le 9 décembre le reçoivent à la prochaine lecture du compte, une seule fois.",
       "Une séance réservée sur le site et payée par lien apparaît avec son client et sa facture, et une vente de fin de mois versée le mois suivant est liée à son virement.",
       "Une vente payée par un lien que Qonto encaisse n’attend plus de versement Mollie.",
-      "Demande le SDK 2.75.0 de GuestFlow."
-    ],
-    "1.16.0": [
-      "Chaque ligne du rapprochement s’ouvre d’un clic sur sa fiche (séjour, passage ou bon cadeau), avec une colonne « N° » ; le bouton « Ouvrir la fiche » disparaît.",
-      "Une vente payée par un lien de paiement n’est plus attendue une seconde fois comme un paiement par carte sur place : fin du faux écart « En retard » sur une séance payée par lien.",
       "Demande le SDK 2.75.0 de GuestFlow."
     ]
   }

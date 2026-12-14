@@ -557,6 +557,108 @@ const SESSION_CANCELLATION_BODY_EN = [
   '{{senderName}}',
 ].join('\n');
 
+// specs/payments/quote-full-or-installments.md rules 12-13 — the other way to pay, in every mail that asks for money: the bank transfer, with the
+// reference of THIS payment. Conditions are single level: the whole block (trailing blank line included) leaves with its flag.
+const BANK_TRANSFER_BLOCK = Object.freeze({
+  fr: '{{#if bankTransfer}}Vous pouvez aussi régler par virement :\n- IBAN : {{bankIban}}\n- BIC : {{bankBic}}\n- Libellé du virement : {{transferReference}}\n\n{{/if}}',
+  en: '{{#if bankTransfer}}You can also pay by bank transfer:\n- IBAN: {{bankIban}}\n- BIC: {{bankBic}}\n- Transfer reference: {{transferReference}}\n\n{{/if}}',
+});
+// The last paragraph of a payment mail starts with one of these: the transfer block goes right before it.
+const BANK_TRANSFER_ANCHOR = /^(Pour toute question|For any question|Une question, une demande|A question, a special request)/m;
+function withBankTransfer(body, lang) {
+  const block = BANK_TRANSFER_BLOCK[lang];
+  const at = body.search(BANK_TRANSFER_ANCHOR);
+  return at < 0 || body.includes('{{#if bankTransfer}}') ? body : `${body.slice(0, at)}${block}${body.slice(at)}`;
+}
+
+// The two choices of a devis (rules 10, 12): paiement intégral or three installments, each with its transfer reference; the two links are the
+// send's (`hasFullPaymentLink`, `hasDepositInstallmentLink`). Shown only while the devis offers the installments (`offersInstallments`).
+const QUOTE_CHOICES_FR = [
+  '{{#if offersInstallments}}Deux façons de régler :',
+  '- Option 1 — Paiement intégral : {{quoteFullAmount}} avant le {{quoteFullDueDate}} (libellé du virement : {{quoteFullReference}})',
+  '- Option 2 — En 3 fois : acompte de {{quoteInstallment1Amount}} avant le {{quoteInstallment1DueDate}} (libellé : {{quoteInstallment1Reference}}), puis {{quoteInstallment2Amount}} avant le {{quoteInstallment2DueDate}} (libellé : {{quoteInstallment2Reference}}) et {{quoteInstallment3Amount}} avant le {{quoteInstallment3DueDate}} (libellé : {{quoteInstallment3Reference}})',
+  'Le règlement de l\'acompte bloque vos dates ; sans lui, elles restent ouvertes à la réservation. Pour choisir le paiement en 3 fois, réglez simplement l\'acompte avec son libellé, ou dites-le-nous.',
+  '{{/if}}{{#if hasFullPaymentLink}}Payer la totalité en ligne : {{fullPaymentLink}}',
+  '{{/if}}{{#if hasDepositInstallmentLink}}Payer l\'acompte en ligne : {{depositInstallmentLink}}',
+  '{{/if}}',
+  BANK_TRANSFER_BLOCK.fr.replace(/\n\n\{\{\/if\}\}$/, '\n{{/if}}'),
+].join('\n');
+const QUOTE_CHOICES_EN = [
+  '{{#if offersInstallments}}Two ways to pay:',
+  '- Option 1 — Full payment: {{quoteFullAmount}} before {{quoteFullDueDate}} (transfer reference: {{quoteFullReference}})',
+  '- Option 2 — Three instalments: a deposit of {{quoteInstallment1Amount}} before {{quoteInstallment1DueDate}} (reference: {{quoteInstallment1Reference}}), then {{quoteInstallment2Amount}} before {{quoteInstallment2DueDate}} (reference: {{quoteInstallment2Reference}}) and {{quoteInstallment3Amount}} before {{quoteInstallment3DueDate}} (reference: {{quoteInstallment3Reference}})',
+  'Paying the deposit secures your dates; without it, they remain open to booking. To choose three instalments, simply pay the deposit with its reference, or let us know.',
+  '{{/if}}{{#if hasFullPaymentLink}}Pay in full online: {{fullPaymentLink}}',
+  '{{/if}}{{#if hasDepositInstallmentLink}}Pay the deposit online: {{depositInstallmentLink}}',
+  '{{/if}}',
+  BANK_TRANSFER_BLOCK.en.replace(/\n\n\{\{\/if\}\}$/, '\n{{/if}}'),
+].join('\n');
+
+// specs/payments/quote-full-or-installments.md rules 24-26, 28 — the two mails of the installments: the notice 7 days before each unpaid installment (the tone of the J-7 mail)
+// and the reminder 3 days after. Each carries the card link when the plugin is connected AND the transfer block with the reference of THAT installment.
+const INSTALLMENT_WAYS_FR = [
+  '{{#if hasPaymentLink}}- Par carte : {{paymentLink}}',
+  '{{/if}}{{#if bankTransfer}}- Par virement : IBAN {{bankIban}} · BIC {{bankBic}}, libellé « {{transferReference}} »',
+  '{{/if}}',
+].join('\n');
+const INSTALLMENT_WAYS_EN = [
+  '{{#if hasPaymentLink}}- By card: {{paymentLink}}',
+  '{{/if}}{{#if bankTransfer}}- By bank transfer: IBAN {{bankIban}} · BIC {{bankBic}}, reference "{{transferReference}}"',
+  '{{/if}}',
+].join('\n');
+
+const INSTALLMENT_UPCOMING_SUBJECT = 'Votre prochaine échéance pour votre séjour {{propertyWithArticle}}';
+const INSTALLMENT_UPCOMING_SUBJECT_EN = 'Your next instalment for your stay at {{propertyWithArticle}}';
+const INSTALLMENT_UPCOMING_BODY = [
+  'Bonjour {{clientFirstName}},',
+  '',
+  'Votre séjour approche à grands pas ! Comme convenu, votre {{installmentLabel}} de {{installmentAmount}} arrive le {{installmentDueDate}}.',
+  '',
+  'Vous pouvez la régler comme vous préférez :',
+  INSTALLMENT_WAYS_FR,
+  'Une question ? Répondez simplement à ce mail{{#if hasCompanyPhone}}, ou appelez-nous au {{companyPhone}}{{/if}}.',
+  '',
+  'Merci, et à très bientôt,',
+  '{{senderName}}',
+].join('\n');
+const INSTALLMENT_UPCOMING_BODY_EN = [
+  'Hello {{clientFirstName}},',
+  '',
+  'Your stay is getting close! As agreed, your {{installmentLabel}} of {{installmentAmount}} is due on {{installmentDueDate}}.',
+  '',
+  'You can pay it whichever way suits you:',
+  INSTALLMENT_WAYS_EN,
+  'Any question? Simply reply to this email{{#if hasCompanyPhone}}, or call us on {{companyPhone}}{{/if}}.',
+  '',
+  'Thank you, and see you soon,',
+  '{{senderName}}',
+].join('\n');
+
+const INSTALLMENT_OVERDUE_SUBJECT = 'Rappel : votre {{installmentLabel}} du {{installmentDueDate}}';
+const INSTALLMENT_OVERDUE_SUBJECT_EN = 'Reminder: your {{installmentLabel}} due on {{installmentDueDate}}';
+const INSTALLMENT_OVERDUE_BODY = [
+  'Bonjour {{clientFirstName}},',
+  '',
+  'Sauf erreur de notre part, nous n\'avons pas encore reçu votre {{installmentLabel}} de {{installmentAmount}}, prévue le {{installmentDueDate}}.',
+  '',
+  INSTALLMENT_WAYS_FR,
+  'Si votre virement est parti entre-temps, ne tenez pas compte de ce message. Une question ? Répondez simplement à ce mail{{#if hasCompanyPhone}}, ou appelez-nous au {{companyPhone}}{{/if}}.',
+  '',
+  'Belle journée,',
+  '{{senderName}}',
+].join('\n');
+const INSTALLMENT_OVERDUE_BODY_EN = [
+  'Hello {{clientFirstName}},',
+  '',
+  'Unless we have missed it, we have not yet received your {{installmentLabel}} of {{installmentAmount}}, due on {{installmentDueDate}}.',
+  '',
+  INSTALLMENT_WAYS_EN,
+  'If your transfer has already left, please disregard this message. Any question? Simply reply to this email{{#if hasCompanyPhone}}, or call us on {{companyPhone}}{{/if}}.',
+  '',
+  'Have a nice day,',
+  '{{senderName}}',
+].join('\n');
+
 // Site quote — sent by the website-booking plugin 15 minutes after a visitor's request, with the devis PDF attached
 // (specs/emails/site-quote-email.md rules 13-14f). The order of the paragraphs is the spec's. The link and the flags of its
 // sentence (`hasDepositLink`, `hasFullLink`, `asksToReply`, `isQuoteUpdate`) come with the send; blocks are single-level, so the three
@@ -586,9 +688,7 @@ const SITE_QUOTE_BODY = [
     + '{{#if hasFullLink}}Pour confirmer, réglez votre séjour en ligne ({{paymentLinkAmount}}) : {{paymentLink}}{{/if}}'
     + '{{#if asksToReply}}Pour confirmer, répondez simplement à ce mail : nous vous envoyons le lien de paiement.{{/if}}'
     + '{{#if hasPaymentLinkValidUntil}}\nCe lien est valable jusqu\'au {{paymentLinkValidUntil}}. Passé ce délai, répondez simplement à ce mail : nous vous en envoyons un nouveau.{{/if}}',
-  '{{#if canOfferInstallments}}',
-  'Vous préférez régler en trois fois ? Contactez-nous, nous mettons en place un échéancier.',
-  '{{/if}}',
+  QUOTE_CHOICES_FR,
   'Une question, une demande particulière (heure d\'arrivée, lit bébé, repas…) ? Répondez simplement à ce mail{{#if hasCompanyPhone}} ou appelez-nous au {{companyPhone}}{{/if}}.',
   '',
   'À très bientôt,',
@@ -617,9 +717,7 @@ const SITE_QUOTE_BODY_EN = [
     + '{{#if hasFullLink}}To confirm, pay for your stay online ({{paymentLinkAmount}}): {{paymentLink}}{{/if}}'
     + '{{#if asksToReply}}To confirm, simply reply to this email: we will send you the payment link.{{/if}}'
     + '{{#if hasPaymentLinkValidUntil}}\nThis link is valid until {{paymentLinkValidUntil}}. After that, simply reply to this email: we will send you a new one.{{/if}}',
-  '{{#if canOfferInstallments}}',
-  'Would you rather pay in three instalments? Get in touch and we will set up a payment schedule.',
-  '{{/if}}',
+  QUOTE_CHOICES_EN,
   'A question, a special request (arrival time, baby bed, meals…)? Simply reply to this email{{#if hasCompanyPhone}} or call us at {{companyPhone}}{{/if}}.',
   '',
   'See you soon,',
@@ -830,9 +928,9 @@ const DEFAULT_TEMPLATES = Object.freeze([
     stableKey: 'deposit_request',
     name:      'Demande d\'acompte (lien de paiement)',
     subject:   'Réglez l\'acompte pour confirmer votre séjour {{propertyWithArticle}}',
-    body:      DEPOSIT_REQUEST_BODY,
+    body:      withBankTransfer(DEPOSIT_REQUEST_BODY, 'fr'),
     subjectEn: 'Pay the deposit to confirm your stay at {{propertyWithArticle}}',
-    bodyEn:    DEPOSIT_REQUEST_BODY_EN,
+    bodyEn:    withBankTransfer(DEPOSIT_REQUEST_BODY_EN, 'en'),
     dayOffset: 0,          // sentinel — action-triggered (host « Envoyer la demande d'acompte »)
     sendMode:  'manual',   // sent by the host action, excluded from queue/cron (EVENT_TRIGGERED_STABLE_KEYS)
     enabled:   true,
@@ -841,9 +939,9 @@ const DEFAULT_TEMPLATES = Object.freeze([
     stableKey: 'deposit_reminder',
     name:      "Relance acompte (à l'échéance)",
     subject:   "Votre acompte {{propertyWithArticle}} n'a pas été reçu",
-    body:      DEPOSIT_REMINDER_BODY,
+    body:      withBankTransfer(DEPOSIT_REMINDER_BODY, 'fr'),
     subjectEn: 'Your deposit for {{propertyWithArticle}} has not been received',
-    bodyEn:    DEPOSIT_REMINDER_BODY_EN,
+    bodyEn:    withBankTransfer(DEPOSIT_REMINDER_BODY_EN, 'en'),
     anchor:    'depositDueDate', // the acompte's own deadline, anchored on the booking day (spec §3.1)
     dayOffset: 0,                // fires ON the due date
     sendMode:  'manual',         // rule 44 — money is never chased by a cron; it lands in the queue
@@ -853,9 +951,9 @@ const DEFAULT_TEMPLATES = Object.freeze([
     stableKey: 'balance_reminder',
     name:      'Relance solde (avant annulation)',
     subject:   'Solde en attente pour votre séjour {{propertyWithArticle}}',
-    body:      BALANCE_REMINDER_BODY,
+    body:      withBankTransfer(BALANCE_REMINDER_BODY, 'fr'),
     subjectEn: 'Balance pending for your stay at {{propertyWithArticle}}',
-    bodyEn:    BALANCE_REMINDER_BODY_EN,
+    bodyEn:    withBankTransfer(BALANCE_REMINDER_BODY_EN, 'en'),
     anchor:    'balanceDueDate',
     dayOffset: 3,                // 3 days after the solde deadline, before the 7-day cancellation one
     sendMode:  'manual',         // rule 44 — same: proposed in the queue, sent by the operator
@@ -876,9 +974,9 @@ const DEFAULT_TEMPLATES = Object.freeze([
     stableKey: 'balance_request',
     name:      'Demande de solde (lien de paiement)',
     subject:   'Réglez le solde de votre séjour {{propertyWithArticle}}',
-    body:      BALANCE_REQUEST_BODY,
+    body:      withBankTransfer(BALANCE_REQUEST_BODY, 'fr'),
     subjectEn: 'Pay the balance for your stay at {{propertyWithArticle}}',
-    bodyEn:    BALANCE_REQUEST_BODY_EN,
+    bodyEn:    withBankTransfer(BALANCE_REQUEST_BODY_EN, 'en'),
     dayOffset: 0,          // sentinel — event-triggered (daily balance cron at the due date + host action)
     sendMode:  'manual',   // excluded from the manual queue/auto cron (EVENT_TRIGGERED_STABLE_KEYS)
     enabled:   true,
@@ -887,9 +985,9 @@ const DEFAULT_TEMPLATES = Object.freeze([
     stableKey: 'full_request',
     name:      'Demande de paiement intégral (lien de paiement)',
     subject:   'Réglez votre séjour {{propertyWithArticle}} pour confirmer vos dates',
-    body:      FULL_REQUEST_BODY,
+    body:      withBankTransfer(FULL_REQUEST_BODY, 'fr'),
     subjectEn: 'Pay for your stay at {{propertyWithArticle}} to confirm your dates',
-    bodyEn:    FULL_REQUEST_BODY_EN,
+    bodyEn:    withBankTransfer(FULL_REQUEST_BODY_EN, 'en'),
     dayOffset: 0,          // sentinel — action-triggered (host « Envoyer la demande de paiement »)
     sendMode:  'manual',   // rule 11 — a request for money is never sent by a cron
     enabled:   true,
@@ -898,9 +996,9 @@ const DEFAULT_TEMPLATES = Object.freeze([
     stableKey: 'installment_request',
     name:      "Demande de règlement d'une échéance (lien de paiement)",
     subject:   'Échéance {{installmentNumber}}/{{installmentCount}} de votre séjour {{propertyWithArticle}}',
-    body:      INSTALLMENT_REQUEST_BODY,
+    body:      withBankTransfer(INSTALLMENT_REQUEST_BODY, 'fr'),
     subjectEn: 'Instalment {{installmentNumber}}/{{installmentCount}} for your stay at {{propertyWithArticle}}',
-    bodyEn:    INSTALLMENT_REQUEST_BODY_EN,
+    bodyEn:    withBankTransfer(INSTALLMENT_REQUEST_BODY_EN, 'en'),
     anchor:    'installmentDueDate', // never 'start': v3.18.0's queue would list this row for every arriving stay after a rollback
     dayOffset: 0,          // sentinel — one queue entry per due installment (emailLogModel.listPending)
     sendMode:  'manual',   // rule 18 — a request for money is never sent by a cron
@@ -1038,6 +1136,30 @@ const DEFAULT_TEMPLATES = Object.freeze([
     sendMode:  'auto',      // the receipt of a request the visitor just made: a named exception of no-automatic-email-without-approval.md rule 11
     enabled:   true,
   }),
+  Object.freeze({
+    stableKey: 'installment_upcoming',
+    name:      'Votre prochaine échéance',
+    subject:   INSTALLMENT_UPCOMING_SUBJECT,
+    body:      INSTALLMENT_UPCOMING_BODY,
+    subjectEn: INSTALLMENT_UPCOMING_SUBJECT_EN,
+    bodyEn:    INSTALLMENT_UPCOMING_BODY_EN,
+    anchor:    'installmentDueDate', // never 'start': a rollback's date-driven queue would offer this row for every arriving stay
+    dayOffset: -7,                   // informational — sent 7 days before each unpaid installment but the Acompte (utils/installmentNoticeRunner)
+    sendMode:  'auto',               // a named exception of no-automatic-email-without-approval.md rule 11: the guest agreed to the dates and amounts
+    enabled:   true,
+  }),
+  Object.freeze({
+    stableKey: 'installment_overdue',
+    name:      "Rappel d'échéance",
+    subject:   INSTALLMENT_OVERDUE_SUBJECT,
+    body:      INSTALLMENT_OVERDUE_BODY,
+    subjectEn: INSTALLMENT_OVERDUE_SUBJECT_EN,
+    bodyEn:    INSTALLMENT_OVERDUE_BODY_EN,
+    anchor:    'installmentDueDate',
+    dayOffset: 3,                    // informational — sent 3 days after the due date of an installment still unpaid
+    sendMode:  'auto',               // a named exception of no-automatic-email-without-approval.md rule 11
+    enabled:   true,
+  }),
   // ───────────────────────────────────────────────────────────────────────────────
   // Add new default templates below. One object per template; follow the contract
   // documented at the top of this file. Re-uses any of the variables / flags listed in
@@ -1049,7 +1171,7 @@ const DEFAULT_TEMPLATES = Object.freeze([
 // Templates sent programmatically (on a payment event) or by an explicit host action — NOT by the
 // date-driven manual queue (emailLogModel.listPending) nor the `auto` cron. Single source of truth so
 // the model's exclusion and the senders stay in sync.
-const EVENT_TRIGGERED_STABLE_KEYS = Object.freeze(['reservation_confirmation', 'deposit_request', 'balance_request', 'full_request', 'installment_request', 'cancellation_notice', 'dates_unavailable_notice', 'visit_payment_request', 'guest_app_link', 'balance_received', 'site_quote', 'session_booking_confirmation', 'voucher_use_confirmation', 'session_cancellation_notice', 'voucher_receipt', 'voucher_payment_link', 'outside_invoice']);
+const EVENT_TRIGGERED_STABLE_KEYS = Object.freeze(['reservation_confirmation', 'deposit_request', 'balance_request', 'full_request', 'installment_request', 'installment_upcoming', 'installment_overdue', 'cancellation_notice', 'dates_unavailable_notice', 'visit_payment_request', 'guest_app_link', 'balance_received', 'site_quote', 'session_booking_confirmation', 'voucher_use_confirmation', 'session_cancellation_notice', 'voucher_receipt', 'voucher_payment_link', 'outside_invoice']);
 
 // Every template that asks a guest for money (specs/payments/payment-schedule-and-cancellation.md §1 amendment,
 // rule 44). None of them may ever carry `sendMode: 'auto'`: a dunning email is a commercial act the
@@ -1058,12 +1180,16 @@ const EVENT_TRIGGERED_STABLE_KEYS = Object.freeze(['reservation_confirmation', '
 // waits in the manual queue. A new money template joins this list, and the seed test enforces the rule.
 const PAYMENT_STABLE_KEYS = Object.freeze(['deposit_request', 'deposit_reminder', 'balance_request', 'balance_reminder', 'full_request', 'installment_request', 'visit_payment_request', 'voucher_payment_link']);
 
+// specs/payments/quote-full-or-installments.md rules 24-27 — the two installment mails, sent by their own runner at the 08:00 pass (never by the date-driven pass nor the
+// manual queue's SQL); named exceptions of the automatic-send policy, so NOT in PAYMENT_STABLE_KEYS.
+const INSTALLMENT_NOTICE_KEYS = Object.freeze(['installment_upcoming', 'installment_overdue']);
+
 // The templates only a plugin can send: without it, the editor does not list them. A value may name several plugins (a template two plugins send): it is listed while any is live.
 const PLUGIN_OF_TEMPLATE = Object.freeze({
   outside_invoice: Object.freeze(['hourly-resources', 'gift-vouchers']),
   site_quote: 'website-booking',
   guest_app_link: Object.freeze(['guest-app', 'hourly-resources']),
-  deposit_request: 'online-payment', balance_request: 'online-payment', full_request: 'online-payment', installment_request: 'online-payment', visit_payment_request: 'online-payment',
+  deposit_request: 'online-payment', balance_request: 'online-payment', full_request: 'online-payment', installment_request: 'online-payment', installment_upcoming: 'online-payment', installment_overdue: 'online-payment', visit_payment_request: 'online-payment',
   session_cancellation_notice: Object.freeze(['hourly-resources', 'gift-vouchers']),
   session_booking_confirmation: 'hourly-resources', voucher_use_confirmation: 'gift-vouchers', voucher_receipt: 'gift-vouchers', voucher_payment_link: 'gift-vouchers',
 });
@@ -1071,12 +1197,34 @@ const PLUGIN_OF_TEMPLATE = Object.freeze({
 /** The plugins that send a template, `[]` for a core one. */
 const pluginsOfTemplate = (stableKey) => [].concat(PLUGIN_OF_TEMPLATE[stableKey] || []);
 
+// The copy the shipped templates had before the transfer block and the two choices (specs/payments/quote-full-or-installments.md rules 12-13): the boot
+// migration rewrites a stored template only while it still reads exactly this — an operator's own edit is never overwritten.
+const SITE_QUOTE_OLD_CHOICES = Object.freeze({
+  fr: '{{#if canOfferInstallments}}\nVous préférez régler en trois fois ? Contactez-nous, nous mettons en place un échéancier.\n{{/if}}',
+  en: '{{#if canOfferInstallments}}\nWould you rather pay in three instalments? Get in touch and we will set up a payment schedule.\n{{/if}}',
+});
+const PRE_TRANSFER_BODIES = Object.freeze({
+  deposit_request: { fr: DEPOSIT_REQUEST_BODY, en: DEPOSIT_REQUEST_BODY_EN },
+  deposit_reminder: { fr: DEPOSIT_REMINDER_BODY, en: DEPOSIT_REMINDER_BODY_EN },
+  balance_reminder: { fr: BALANCE_REMINDER_BODY, en: BALANCE_REMINDER_BODY_EN },
+  balance_request: { fr: BALANCE_REQUEST_BODY, en: BALANCE_REQUEST_BODY_EN },
+  full_request: { fr: FULL_REQUEST_BODY, en: FULL_REQUEST_BODY_EN },
+  installment_request: { fr: INSTALLMENT_REQUEST_BODY, en: INSTALLMENT_REQUEST_BODY_EN },
+  site_quote: {
+    fr: SITE_QUOTE_BODY.replace(QUOTE_CHOICES_FR, SITE_QUOTE_OLD_CHOICES.fr),
+    en: SITE_QUOTE_BODY_EN.replace(QUOTE_CHOICES_EN, SITE_QUOTE_OLD_CHOICES.en),
+  },
+});
+
 module.exports = {
+  PRE_TRANSFER_BODIES,
+  withBankTransfer,
   DEFAULT_TEMPLATES,
   sessionConfirmationBody,
   PLUGIN_OF_TEMPLATE,
   pluginsOfTemplate,
   EVENT_TRIGGERED_STABLE_KEYS,
+  INSTALLMENT_NOTICE_KEYS,
   PAYMENT_STABLE_KEYS,
   VALID_UNTIL_SENTENCE,
   VALID_UNTIL_FLAG,

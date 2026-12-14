@@ -68,7 +68,7 @@ function buildVatGoldenDb() {
   db.prepare("UPDATE platforms SET commissionPercent = 15, hasVatOnCommission = 1, commissionAccountNumber = '62270000' WHERE name = 'airbnb'").run();
   db.prepare("UPDATE platforms SET commissionPercent = 17, hasVatOnCommission = 1, commissionAccountNumber = '62270000' WHERE name = 'booking'").run();
   db.prepare("UPDATE platforms SET commissionPercent = 20, hasVatOnCommission = 0 WHERE name = 'gites-de-france'").run();
-  db.prepare('UPDATE app_settings SET fiscalYearEndMonth = 12').run();
+  db.prepare('UPDATE app_settings SET fiscalYearEndMonth = 12, directDepositEnabled = 1').run();
 
   const quotes = {};
   for (const stay of STAYS) quotes[stay.id] = storeQuote(db, stay.id);

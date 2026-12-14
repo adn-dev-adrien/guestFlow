@@ -12,6 +12,7 @@
  */
 
 const vatRegimeModel = require('../models/vatRegimeModel');
+const { isGeneralDepositOff } = require('./directPaymentPolicy');
 
 // RAW stored deposit amount (cents) for a devis — the amount the guest agreed to on the quote.
 function depositPaymentCents(database, devisId, fallbackRow) {
@@ -24,6 +25,8 @@ function depositPaymentCents(database, devisId, fallbackRow) {
 // read failure (e.g. a minimal DB without the column) falls back to 'full' — never breaks the quote.
 function resolvePublicPaymentMode(database, propertyId, depositCents) {
   if (Math.round(Number(depositCents || 0)) <= 0) return 'full';
+  // specs/payments/quote-full-or-installments.md rule 3 — the general « Acompte » switch OFF: the website charges the whole stay.
+  if (isGeneralDepositOff(database)) return 'full';
   try {
     const p = database.prepare('SELECT depositEnabled FROM properties WHERE id = ?').get(Number(propertyId));
     return modeOf(p && p.depositEnabled, depositCents);

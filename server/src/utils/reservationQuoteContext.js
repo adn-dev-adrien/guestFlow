@@ -77,7 +77,7 @@ function midStayQuoteInputs(db, reservationId) {
 // `newDevis`, on the live quote of a devis not saved yet: it is priced as the devis the create will store,
 // with the validity date the create will write (specs/payments/deposit-blocks-the-dates.md rule 19, audit R33-M-L1).
 function scheduleQuoteInputs(db, bookingId, { editedStartDate, newDevis = false } = {}) {
-  const fallback = { bookingDate: getTodayIsoDate(), existingDepositDueDate: null, kind: 'reservation', validUntil: null };
+  const fallback = { bookingDate: getTodayIsoDate(), today: getTodayIsoDate(), existingDepositDueDate: null, existingBalanceDueDate: null, kind: 'reservation', validUntil: null };
   if (!bookingId || bookingId <= 0) {
     if (!newDevis) return fallback;
     return { ...fallback, kind: 'devis', validUntil: editedDevisValidUntil(db, {}, editedStartDate) || null };
@@ -87,6 +87,9 @@ function scheduleQuoteInputs(db, bookingId, { editedStartDate, newDevis = false 
   return {
     bookingDate: row.createdAt || fallback.bookingDate,
     existingDepositDueDate: row.depositDueDate || null,
+    existingBalanceDueDate: row.balanceDueDate || null,
+    existingStartDate: row.startDate || null,
+    today: fallback.today,
     kind: row.kind || 'reservation',
     validUntil: (editedStartDate && row.kind === 'devis' ? editedDevisValidUntil(db, row, editedStartDate) : row.validUntil) || null,
     devisPromise: row.kind === 'devis' ? null : devisPromiseOf(db, row.id),

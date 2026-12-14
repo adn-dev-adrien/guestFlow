@@ -156,6 +156,16 @@ const CORE_SUMMARIES = {
     const n = listOf(payload, 'alerts').length;
     return n ? { count: n, title: 'Paiements reçus', detail: 'Sur les dernières 24 h', severity: 'info' } : null;
   },
+  // specs/payments/quote-full-or-installments.md rule 20 — information only: a devis a payment turned into a reservation, the last 7 days.
+  'devis-confirmed': (payload) => {
+    const n = listOf(payload, 'alerts').length;
+    return n ? { count: n, title: 'Devis confirmés', detail: plural(n, 'devis devenu réservation', 'devis devenus réservations'), severity: 'info' } : null;
+  },
+  // Rules 18-19 — a credit names a devis and nothing converted it by itself: the operator decides.
+  'devis-transfer-to-link': (payload) => {
+    const n = listOf(payload, 'alerts').length;
+    return n ? { count: n, title: 'Virement à rattacher à un devis', detail: plural(n, 'virement à confirmer', 'virements à confirmer'), severity: 'todo' } : null;
+  },
   'email-pending': (payload) => {
     const rows = Array.isArray(payload) ? payload : [];
     if (!rows.length) return null;

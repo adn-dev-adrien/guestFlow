@@ -117,10 +117,10 @@ test('rule 21 — the variables name the installment and list the whole plan', a
   assert.equal(context.vars.installmentNumber, '2');
   assert.equal(context.vars.installmentCount, '3');
   assert.match(context.vars.installmentAmount, /334/);
-  assert.match(context.vars.installmentDueDate, /février 2027/);
+  assert.match(context.vars.installmentDueDate, /janvier 2027/);
   const lines = context.vars.installmentSchedule.split('\n');
   assert.equal(lines.length, 3);
-  assert.match(lines[0], /Échéance 1 · .* · réglée$/);
+  assert.match(lines[0], /^Acompte · .* · réglée$/, 'rule 8: the first installment is the Acompte');
   assert.doesNotMatch(lines[1], /réglée/);
 
   const english = buildContext({
@@ -128,7 +128,7 @@ test('rule 21 — the variables name the installment and list the whole plan', a
     client: { firstName: 'Camille' }, property: { name: 'La Granja' }, installment: requestContext(rows[1], rows), lang: 'en',
   });
   assert.match(english.vars.installmentAmount, /^€334$/);
-  assert.match(english.vars.installmentSchedule.split('\n')[0], /^Instalment 1 .* paid$/);
+  assert.match(english.vars.installmentSchedule.split('\n')[0], /^Deposit · .* paid$/);
 
   const plain = buildContext({ reservation: {}, client: {}, property: {}, lang: 'fr' });
   assert.equal(plain.vars.installmentSchedule, '', 'empty outside an installment request');
@@ -184,7 +184,7 @@ test('rule 19 — validating an entry mints the link, sends the mail with it, lo
   assert.equal(f.sentMails.length, 1);
   assert.match(f.sentMails[0].text, new RegExp(`https://pay.example/${f.rows[1].id}`));
   assert.match(f.sentMails[0].text, /échéance 2 sur 3/);
-  assert.match(f.sentMails[0].text, /Échéance 1 · /, 'the whole plan rides along');
+  assert.match(f.sentMails[0].text, /Acompte · /, 'the whole plan rides along, the first installment named Acompte');
   const logged = f.db.prepare("SELECT status, occurrenceKey FROM email_log WHERE reservationId = ?").get(f.reservationId);
   assert.deepEqual({ ...logged }, { status: 'sent', occurrenceKey: key });
   assert.ok(f.installmentsModel.findById(f.rows[1].id).requestedAt, 'the row reads « Demandée le … »');

@@ -11,6 +11,7 @@ const devisModel = require('../models/devisModel');
 const { status } = require('../controllers/public/publicPaymentController');
 
 test('rule 33: /status flags the payment of a retired devis link as a double payment', async () => {
+  db.prepare('UPDATE app_settings SET directDepositEnabled = 1 WHERE id = 1').run();
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Gite')").run();
   db.prepare("INSERT INTO clients (id, firstName, lastName, email) VALUES (1, 'J', 'D', 'j@x.fr')").run();
   const dv = Number(db.prepare(`INSERT INTO reservations (kind, propertyId, clientId, startDate, endDate, adults, finalPrice, depositAmount, balanceAmount, devisStatus, requestOrigin, publicToken)

@@ -16,6 +16,7 @@ const {
 } = require("./devisHelpers");
 const { labels } = require("./devisPdfLabels");
 const { isDirectChannel } = require("./platformNameFormat");
+const { referenceNumberOf, buildReference } = require("./transferReference");
 const { netFirst } = require("./pricing/vat");
 const { unitFromTotal } = require("./pricing/touristTax");
 const { readableLogo } = require("./logoImage");
@@ -1031,35 +1032,47 @@ function renderDevisPdf(storedFull, storedSettings, storedQuote, logoBytes) {
 
   let py = PAY_TOP + 24;
   const payTextColor = TEXT_DARK;
-  const depositAmt = Number(full.depositAmount || 0);
-  const balanceAmt = Number(full.balanceAmount || 0);
-  const { securesDates, isFullPayment } = __resolvePaymentBlock({
-    platform: full.platform, depositAmount: depositAmt, balanceAmount: balanceAmt,
-  });
+  const paymentBlocks = __resolvePaymentBlocks(full, L);
 
-  // One geometry for both schedule rows, plus the mention that explains them. Two rules bought here:
+  // One geometry for every schedule row, plus the mention that explains it. Rules bought here:
   //   • the amount column opens after the label instead of at a fixed offset, so a long label
   //     (« Paiement intégral : », « Security deposit: ») can't run into the figure it introduces;
   //   • a row and its mention are measured and reserved TOGETHER, so a page break can never leave the
-  //     sentence stranded at the top of the next page, away from the amount it qualifies.
-  const drawScheduleRow = ({ label, amount, dueDate, fill, boxH, step, note = null, amountSuffix = '', labelColor = TEXT_LIGHT }) => {
+  //     sentence stranded at the top of the next page, away from the amount it qualifies;
+  //   • the transfer reference (specs/payments/quote-full-or-installments.md rule 10) sits at the right end of the row when it fits after the
+  //     date, on a line of its own inside the same box when it does not: the box is as tall as what it holds.
+  const REFERENCE_LINE_H = 13;
+  const drawScheduleRow = ({ label, amount, dueDate, fill, boxH, step, note = null, amountSuffix = '', labelColor = TEXT_LIGHT, reference = null }) => {
     let noteH = 0;
     if (note) {
       doc.fontSize(8).font(F.italic);
       noteH = doc.heightOfString(note, { width: PAGE_W - 16 }) + 6;
     }
-    py = checkBreak(py, step + noteH);
-
-    doc.rect(LEFT, py, PAGE_W, boxH).fill(fill);
-    doc.fontSize(9).font(F.regular).fillColor(labelColor).text(label, LEFT + 8, py + 7);
+    doc.fontSize(9).font(F.regular);
     const amountX = LEFT + 8 + Math.max(62, doc.widthOfString(label) + 8);
     const amountText = `${formatCurrency(amount)}${amountSuffix}`;
+    doc.font(F.bold);
+    const amountEnd = amountX + doc.widthOfString(amountText);
+    const dateText = dueDate ? `${L.payBefore}${fmtDate(dueDate)}` : '';
+    const dateX = Math.max(LEFT + 170, amountEnd + 12);
+    doc.font(F.regular);
+    const dateEnd = dueDate ? dateX + doc.widthOfString(dateText) : amountEnd;
+    const referenceText = reference ? `${L.referenceLabel}${reference}` : '';
+    doc.font(F.bold);
+    const referenceW = referenceText ? doc.widthOfString(referenceText) : 0;
+    const referenceFits = referenceText && LEFT + PAGE_W - 8 - referenceW >= dateEnd + 12;
+    const extra = referenceText && !referenceFits ? REFERENCE_LINE_H : 0;
+    py = checkBreak(py, step + extra + noteH);
+
+    doc.rect(LEFT, py, PAGE_W, boxH + extra).fill(fill);
+    doc.fontSize(9).font(F.regular).fillColor(labelColor).text(label, LEFT + 8, py + 7);
     doc.font(F.bold).fillColor(payTextColor).text(amountText, amountX, py + 7);
-    if (dueDate) {
-      const dateX = Math.max(LEFT + 170, amountX + doc.widthOfString(amountText) + 12);
-      doc.font(F.regular).fillColor(TEXT_LIGHT).text(`${L.payBefore}${fmtDate(dueDate)}`, dateX, py + 7);
+    if (dueDate) doc.font(F.regular).fillColor(TEXT_LIGHT).text(dateText, dateX, py + 7);
+    if (referenceText) {
+      const referenceX = referenceFits ? LEFT + PAGE_W - 8 - referenceW : LEFT + 8;
+      doc.font(F.bold).fillColor(payTextColor).text(referenceText, referenceX, referenceFits ? py + 7 : py + 7 + REFERENCE_LINE_H, { lineBreak: false });
     }
-    py += step;
+    py += step + extra;
 
     if (note) {
       doc.fontSize(8).font(F.italic).fillColor(TEXT_LIGHT)
@@ -1068,27 +1081,26 @@ function renderDevisPdf(storedFull, storedSettings, storedQuote, logoBytes) {
     }
   };
 
-  // Acompte (même logique que le résumé de réservation : montant + échéance)
-  if (depositAmt > 0) {
-    drawScheduleRow({
-      label: L.depositLabel, amount: depositAmt, dueDate: full.depositDueDate,
-      fill: PDF_PALETTE.honey, boxH: 28, step: 34,
-      note: securesDates ? L.depositSecuresDates : null,
-    });
-  }
+  // The heading of a numbered choice (« Option 2 — En 3 fois ») travels with the whole choice: it is reserved as one piece, so a choice is
+  // never cut in two by a page break.
+  const drawOptionHeading = (text, blockH) => {
+    py = checkBreak(py + 4, blockH);
+    doc.fontSize(10).fillColor(BRAND).font(SERIF).text(text, LEFT, py);
+    py += 18;
+  };
 
-  // Solde — or, on a direct quote with no acompte, the single full payment (rule 8).
-  if (balanceAmt > 0) {
-    drawScheduleRow({
-      label: isFullPayment ? L.fullPaymentLabel : L.balanceLabel,
-      amount: balanceAmt,
-      dueDate: full.balanceDueDate,
-      fill: isFullPayment ? PDF_PALETTE.honey : LIGHT_GRAY,
-      boxH: isFullPayment ? 28 : 24,
-      step: isFullPayment ? 34 : 30,
-      note: isFullPayment ? L.fullPaymentSecuresDates : null,
+  paymentBlocks.forEach((block, index) => {
+    if (block.heading) drawOptionHeading(block.heading, 24 + block.rows.reduce((sum, row) => sum + row.step + (row.note ? 22 : 0) + REFERENCE_LINE_H, 0) + (block.notes || []).length * 24);
+    else if (index > 0) py += 4;
+    block.rows.forEach((row) => drawScheduleRow(row));
+    (block.notes || []).forEach((text) => {
+      doc.fontSize(8).font(F.italic);
+      const h = doc.heightOfString(text, { width: PAGE_W - 16 }) + 6;
+      py = checkBreak(py, h);
+      doc.fillColor(TEXT_LIGHT).text(text, LEFT + 8, py, { width: PAGE_W - 16 });
+      py += h;
     });
-  }
+  });
 
   // Caution — same column rule as the rows above: « Security deposit: » is longer than « Caution : »
   // and used to be overprinted by its own amount on the English quote.
@@ -1181,6 +1193,58 @@ function __resolvePaymentBlock({ platform, depositAmount, balanceAmount } = {}) 
   };
 }
 
+// specs/payments/quote-full-or-installments.md rules 10-11 — what « MODALITÉS DE RÈGLEMENT » prints, as blocks of rows. A devis that offers three
+// installments shows two choices (numbered when the first one is the single payment, so « Option 1 » and « Option 2 »); one that does not shows
+// the usual rows alone, with no heading. Each payment of a direct quote carries its transfer reference; a platform quote none (the platform pays).
+function __resolvePaymentBlocks(full, L) {
+  const deposit = Number(full?.depositAmount || 0);
+  const balance = Number(full?.balanceAmount || 0);
+  const { securesDates, isFullPayment } = __resolvePaymentBlock({ platform: full?.platform, depositAmount: deposit, balanceAmount: balance });
+  const number = securesDates ? referenceNumberOf({ devisNumber: full?.devisNumber }) : '';
+  const reference = (suffix) => (number ? buildReference(number, suffix) : null);
+  const installments = securesDates && full?.paymentOffer ? full.paymentOffer.installments : null;
+
+  const rows = [];
+  if (deposit > 0) {
+    rows.push({
+      label: L.depositLabel, amount: deposit, dueDate: full.depositDueDate, reference: reference('ACOMPTE'),
+      fill: PDF_PALETTE.honey, boxH: 28, step: 34, note: securesDates ? L.depositSecuresDates : null,
+    });
+  }
+  if (balance > 0) {
+    rows.push({
+      label: isFullPayment ? L.fullPaymentLabel : L.balanceLabel,
+      amount: balance,
+      dueDate: full.balanceDueDate,
+      reference: reference(isFullPayment ? 'INTEGRAL' : 'SOLDE'),
+      fill: isFullPayment ? PDF_PALETTE.honey : PDF_PALETTE.paper,
+      boxH: isFullPayment ? 28 : 24,
+      step: isFullPayment ? 34 : 30,
+      note: isFullPayment ? L.fullPaymentSecuresDates : null,
+    });
+  }
+  if (!installments) return [{ heading: null, rows }];
+
+  const choiceRows = isFullPayment ? rows.map((row) => ({ ...row, note: L.optionFullSecuresDates })) : rows;
+  const installmentRows = installments.map((item, index) => ({
+    label: L.installmentLabel(item.number),
+    amount: item.amount,
+    dueDate: item.dueDate,
+    reference: item.reference,
+    fill: index === 0 ? PDF_PALETTE.honey : PDF_PALETTE.paper,
+    boxH: 24,
+    step: 30,
+  }));
+  return [
+    { heading: isFullPayment ? L.optionFullHeading : null, rows: choiceRows },
+    {
+      heading: isFullPayment ? L.optionInstallmentsHeading : L.optionInstallmentsPlainHeading,
+      rows: installmentRows,
+      notes: [L.installmentsSecuresDates, L.installmentsChoose],
+    },
+  ];
+}
+
 function __resolveFooterText(settings, language, defaultEn, defaultFr) {
   const lang = String(language || 'fr').toLowerCase();
   const custom = lang === 'en' ? settings?.quoteFooterTextEn : settings?.quoteFooterText;
@@ -1268,5 +1332,6 @@ module.exports = {
     resolveResourceName: __resolveResourceName,
     resolveFooterText: __resolveFooterText,
     resolvePaymentBlock: __resolvePaymentBlock,
+    resolvePaymentBlocks: __resolvePaymentBlocks,
   },
 };

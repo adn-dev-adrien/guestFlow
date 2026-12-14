@@ -180,6 +180,7 @@ function createController(model, {
       // printed total drift from the printed lines (§1). `null` on any failure → row fallback.
       const quote = model.recomputeQuote(req.params.id);
       const buf = await generateDevisPdf(full, settings, quote);
+      model.ensureOfferSnapshot(full.id);
       res.setHeader('Content-Type', 'application/pdf');
       res.setHeader('Content-Disposition', `attachment; filename="devis-${full.devisNumber}.pdf"`);
       res.setHeader('Content-Length', buf.length);

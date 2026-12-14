@@ -30,7 +30,7 @@ const LINK_REASONS = Object.freeze({
 const LAPSED_REASONS = new Set([LINK_REASONS.VALIDITY, LINK_REASONS.STAY_STARTED]);
 
 // Rule 9 — the types that pay the stay before it begins; a `complement` is paid on site.
-const PRE_ARRIVAL_TYPES = Object.freeze(['deposit', 'balance', 'full', 'installment']);
+const PRE_ARRIVAL_TYPES = Object.freeze(['deposit', 'balance', 'full', 'installment', 'installment-deposit']);
 
 module.exports = {
   PAYMENT_LINK_VALIDITY_HOURS,

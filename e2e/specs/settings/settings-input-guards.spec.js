@@ -3,8 +3,10 @@
 // strips a typed minus, refuses an out-of-range value (the server answers the same), and a commission
 // that is not a number brings the previous rate back.
 import { test, expect } from '@playwright/test';
+import { enableGeneralDeposit } from '../../fixtures/dbSeed.js';
 
 test('property delays: -5 becomes 5, 45 is refused in red and the server refuses the save too', async ({ page }) => {
+  enableGeneralDeposit();
   await page.goto('/properties/new?tab=paiement');
   await page.getByRole('tab', { name: 'Paiement & caution' }).click();
   await page.getByRole('switch', { name: 'Demander un acompte' }).check();

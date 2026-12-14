@@ -57,6 +57,11 @@ for the balance; a devis converted by hand confirms the stay like one converted 
    announced a second time as an ordinary receipt. A payment that also lands in a date conflict is the opposite case: it is an
    ordinary payment, so it gets both the ordinary notice and the conflict alert.
 
+### 3.A2 The Acompte of a devis paid in three installments (added 2026-12-13)
+
+4b. A paid `installment-deposit` link ([quote-full-or-installments.md](quote-full-or-installments.md) rule 17) is announced like any other payment: « Acompte reçu (en 3 fois) · amount »,
+    on `stay-payments`, and listed in « Paiements reçus » (« Acompte (en 3 fois) »). The devis it converts also adds its row to « Devis confirmés » (rule 20 of that spec).
+
 ### 3.B The home subject
 
 5. **« Paiements reçus »** — a home attention subject (severity `info`, never pinned) counting the online

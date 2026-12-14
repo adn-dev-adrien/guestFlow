@@ -21,6 +21,7 @@ function fakeRes() {
 }
 
 test('rule 16 — the stored acompte row carries max = the accommodation (500 € of a 515 € stay)', () => {
+  db.prepare('UPDATE app_settings SET directDepositEnabled = 1 WHERE id = 1').run();
   db.prepare(`INSERT INTO properties (id, name, maxGuests, touristTaxMode, touristTaxPerDayPerPerson, depositEnabled, depositPercent)
               VALUES (1, 'Gîte Revue', 4, 'per_day_per_person', 1.5, 1, 30)`).run();
   db.prepare("INSERT INTO pricing_rules (propertyId, label, pricePerNight) VALUES (1, 'Standard', 100)").run();

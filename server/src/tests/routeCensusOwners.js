@@ -165,6 +165,7 @@ const PLUGIN_ROUTES = {
     'POST /api/payments/qonto/webhook',
     'POST /api/payments/reconciliation/allocation-preview',
     'POST /api/payments/reconciliation/confirm-all',
+    'POST /api/payments/reconciliation/devis-match/:creditId/confirm',
     'POST /api/payments/reconciliation/discards',
     'POST /api/payments/reconciliation/links',
     'POST /api/payments/reconciliation/links/batch',

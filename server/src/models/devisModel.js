@@ -14,6 +14,9 @@
 const db = require('../database');
 const { withComposedPropertyLabel, composes } = require('../utils/stayComposers');
 const vatRegimeModel = require('./vatRegimeModel');
+const { isGeneralDepositOff, areQuoteInstallmentsEnabled } = require('../utils/directPaymentPolicy');
+const { buildPaymentOffer } = require('../utils/quoteInstallmentOffer');
+const { referenceNumberOf } = require('../utils/transferReference');
 const { calculateReservationQuote } = require('../utils/pricing');
 const { stayDatesRefusal, entryDateMessage, stayItemDatesRefusal } = require('../utils/stayDates');
 const { lineInputRefusal } = require('../utils/lineInputBounds');
@@ -192,9 +195,11 @@ function createModel(database) {
     const totalStayPrice = roundMoney(Number(row.finalPrice || 0) + Number(row.touristTaxTotal || 0));
     // specs/payments/property-deposit-switch.md rule 8 — a logement whose « Acompte » switch is OFF derives no
     // acompte at all. Undefined (a property read without the column) counts as ON, like the engine.
-    const propertyDepositOff = property?.depositEnabled !== undefined
+    // specs/payments/quote-full-or-installments.md rule 3 — the establishment's general « Acompte » switch reads as the logement's: no acompte.
+    const generalDepositOff = isGeneralDepositOff(database);
+    const propertyDepositOff = generalDepositOff || (property?.depositEnabled !== undefined
       && property?.depositEnabled !== null
-      && Number(property.depositEnabled) !== 1;
+      && Number(property.depositEnabled) !== 1);
     const depositPercent = propertyDepositOff ? 0 : Number(property?.depositPercent || 0);
     // The acompte/solde SPLIT belongs to the pricing engine (specs/tourist-tax/tourist-tax-on-solde.md rule 1: the
     // acompte is computed on the accommodation alone, the whole tourist tax rides on the solde), and
@@ -208,7 +213,7 @@ function createModel(database) {
     // D23 (specs/payments/deposit-blocks-the-dates.md rule 19) — a devis whose solde falls on or before its validity
     // date carries no acompte, as the engine decides: a row stored with one (before the rule, or copied
     // from a reservation) reads as the single payment the engine, the link and the conversion use.
-    const singlePayment = owesSinglePaymentByValidity({
+    const singlePayment = generalDepositOff || owesSinglePaymentByValidity({
       startDate: row.startDate, validUntil: row.validUntil, balanceDaysBefore: property?.balanceDaysBefore,
     });
     const storedDeposit = hasStoredSplit
@@ -233,7 +238,7 @@ function createModel(database) {
       // specs/payments/deposit-blocks-the-dates.md rule 7 — a direct devis with no acompte owes a single payment,
       // due on its validity date; the fiche and its PDF must read the same date as the engine.
       dueOnValidUntil: depositAmount === 0 && isDirectChannel(devisChannelOf(row.platform)),
-      validUntil: row.validUntil,
+      validUntil: generalDepositOff && isDirectChannel(devisChannelOf(row.platform)) ? devisPromiseDueDate({ validUntil: row.validUntil, bookingDate: todayIso() }) : row.validUntil,
     });
     return { depositAmount, balanceAmount, depositDueDate, balanceDueDate, totalStayPrice };
   }
@@ -337,6 +342,37 @@ function createModel(database) {
   }
 
   // ---- enrich (full devis with lines, client, property, schedule) ----
+  // specs/payments/quote-full-or-installments.md §4.3 — what the guest is offered to pay: the whole amount, or three installments. The facts
+  // are read here (setting, channel, state, schedule); the rules are `quoteInstallmentOffer`'s.
+  function paymentOfferOf(row, schedule, validUntil, today) {
+    return buildPaymentOffer({
+      enabled: areQuoteInstallmentsEnabled(database),
+      direct: isDirectChannel(devisChannelOf(row.platform)),
+      open: !row.convertedReservationId && (row.devisStatus || 'draft') !== 'converted',
+      startDate: row.startDate,
+      validUntil,
+      today,
+      totalAmount: roundMoney(Number(schedule.depositAmount || 0) + Number(schedule.balanceAmount || 0)),
+      referenceNumber: referenceNumberOf({ devisNumber: row.devisNumber }),
+    });
+  }
+
+  // Rule 8 of the spec (« devis re-priced ») — the offer last printed or sent is kept as the guest holds it: the conversion on a payment
+  // reads the dates and amounts « as printed », and a re-priced devis is told apart from the quote the guest paid for.
+  function recordOfferSnapshot(id) {
+    const devis = findById(id);
+    if (!devis) return null;
+    const snapshot = { ...devis.paymentOffer, total: roundMoney(Number(devis.depositAmount || 0) + Number(devis.balanceAmount || 0)), printedAt: new Date().toISOString() };
+    database.prepare("UPDATE reservations SET quoteOfferSnapshot = ? WHERE id = ? AND kind = 'devis'").run(JSON.stringify(snapshot), Number(id));
+    return snapshot;
+  }
+
+  // A download of the PDF is not a sending: it only guarantees that the conversion has a printed offer to read.
+  function ensureOfferSnapshot(id) {
+    const row = database.prepare("SELECT quoteOfferSnapshot FROM reservations WHERE id = ? AND kind = 'devis'").get(Number(id));
+    return row && !row.quoteOfferSnapshot ? recordOfferSnapshot(id) : null;
+  }
+
   function enrichDevis(row) {
     if (!row) return null;
     // `titleEn` lets the PDF renderer swap to the English option name when the devis carries
@@ -395,6 +431,7 @@ function createModel(database) {
       pricingLocked: !expired,
       vatRegime: vatRegimeModel.forRow(database, row),
       ...schedule,
+      paymentOffer: paymentOfferOf(row, schedule, resolvedValidUntil, today),
       options: [...options, ...customOptions],
       resources,
       nights,
@@ -603,6 +640,8 @@ function createModel(database) {
       // a solde deadline free to land in the past, and (specs/payments/deposit-blocks-the-dates.md rule 5) an
       // acompte on a stay too close to collect one, contradicting the fiche's own live recompute.
       bookingDate: existing?.createdAt || getTodayIsoDate(),
+      // specs/payments/quote-full-or-installments.md rule 4 — a devis owes its single payment « never before today ».
+      today: getTodayIsoDate(),
     };
     // specs/plugins/plugins-phase-3b-neat.md rule 5 — while no plugin offers the insurance, a devis keeps the
     // line it carries exactly as quoted, even past its validity, and cannot gain one.
@@ -912,6 +951,8 @@ function createModel(database) {
     if (hasReservationColumn('publicUpdatedAfterSendAt')) {
       database.prepare("UPDATE reservations SET publicUpdatedAfterSendAt = NULL WHERE id = ? AND kind = 'devis'").run(Number(id));
     }
+    // The operator marking a devis « sent » is the sending the guest's offer is frozen at.
+    if (next === 'sent' && hasReservationColumn('quoteOfferSnapshot')) recordOfferSnapshot(id);
     const after = snapshotFromDb(Number(id));
     const changes = computeAuditChanges(before, after);
     if (changes.length > 0) addHistoryEntry(Number(id), 'update', changes);
@@ -1319,6 +1360,13 @@ function createModel(database) {
     const open = database.prepare("SELECT * FROM payment_links WHERE reservationId = ? AND status = 'open' ORDER BY id").all(devisId);
     const hasSplit = row && row.depositAmount != null && row.balanceAmount != null;
     let stale = hasSplit ? staleLinks(open, row) : [];
+    // « Payer l'acompte » charges installment 1 of the offer as it stands: a devis re-priced (or no longer offering installments) retires it
+    // (specs/payments/quote-full-or-installments.md rule 17).
+    const depositLinks = open.filter((l) => l.type === 'installment-deposit');
+    if (depositLinks.length > 0) {
+      const current = require('../utils/quoteInstallmentDeposit').installmentDepositOf(database, devisId);
+      stale = stale.concat(depositLinks.filter((l) => !current || Number(l.amountCents) !== current.amountCents));
+    }
     // Prepaid money held (a gift voucher) lowers what the site's « Payer » charges below the devis's own acompte: the public
     // links are then judged by that amount, so a link already reduced is kept (site-quote-email rule 14d).
     const pay = require('../utils/publicDevisPaymentLink');
@@ -1600,10 +1648,10 @@ function createModel(database) {
       balanceAmount: devisRow.balanceAmount, balanceDueDate: devisRow.balanceDueDate,
     };
     if (paidLinkType === 'deposit' && Number(devisRow.depositAmount) > 0) return stored;
-    const single = isDirectChannel(devisChannelOf(devisRow.platform)) && devisPromisesOnePayment({
+    const single = isDirectChannel(devisChannelOf(devisRow.platform)) && (isGeneralDepositOff(database) || devisPromisesOnePayment({
       startDate: devisRow.startDate, validUntil: devisRow.validUntil, balanceDaysBefore: property.balanceDaysBefore,
       depositAmount: devisRow.balanceAmount == null ? null : devisRow.depositAmount,
-    });
+    }));
     if (!single) return stored;
     const read = resolvePaymentSchedule(devisRow, property);
     return {
@@ -1838,6 +1886,8 @@ function createModel(database) {
     markOperatorSeen,
     purgePublicRequest,
     findById,
+    recordOfferSnapshot,
+    ensureOfferSnapshot,
     storedVersion,
     recomputeQuote,
     getHistory,

@@ -79,6 +79,9 @@ const COLUMNS = [
   'fiscalYearEndMonth',
   // How far ahead the public may book a lodging, in months (specs/gift-vouchers/gift-voucher-campaigns.md rule 51).
   'bookingHorizonMonths',
+  // The direct-stay payment policy (specs/payments/quote-full-or-installments.md rules 1-2): the general « Acompte » switch and the three-installment offer on a devis. INTEGER 0/1, default 0.
+  'directDepositEnabled',
+  'quoteInstallmentsEnabled',
   // Revenue goal per exercise, JSON (specs/accounting/finance-dashboard-redesign.md §3.8). Validated and merged
   // by the settings controller through utils/revenueGoals.js.
   'revenueGoals',
@@ -125,6 +128,8 @@ const COLUMNS = [
 const NUMERIC_DEFAULTS = {
   quoteValidityDays: 30,
   bookingHorizonMonths: 12,
+  directDepositEnabled: 0,
+  quoteInstallmentsEnabled: 0,
   vatRate: 10,
   smtpSecure: 0,
   notificationsEnabled: 1,

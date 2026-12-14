@@ -9,6 +9,11 @@
 | **Related PR** | (link once opened) |
 | **Related** | [online-payments-qonto.md](online-payments-qonto.md) §3.7 (the last-minute rule, specified 2026-06-11 and still unimplemented), [payment-schedule-and-cancellation.md](payment-schedule-and-cancellation.md) (acompte/solde deadlines), [public-online-deposit.md](../site/public-online-deposit.md) (the deposit/full mode the website reads), [devis-english-language.md](../devis/devis-english-language.md) (the FR/EN label maps) |
 
+> **Amended 2026-12-13 ([quote-full-or-installments.md](quote-full-or-installments.md) rules 3-4).** With the establishment's general « Acompte » switch off the single payment
+> (rules 7 and 19's « paiement intégral ») is due **when the dates are taken**: on the devis's validity date, never before today, for a devis (the read, the engine and
+> `convertedSchedule` agree: `devisPromiseDueDate`), and on the booking day for a stay created directly or on the website, no longer at J-30. A stay already sold keeps
+> the due date it was stored with. Rules 4-6 (the last-minute switch) and 19 are unchanged where the general switch is on.
+
 > **Reviewed 2026-11-26 (rule-by-rule money audit).** Rule 6 annotated: the engine's precedence chain gained branches since (property switch above the override, stored schedule, devis window).
 
 ---

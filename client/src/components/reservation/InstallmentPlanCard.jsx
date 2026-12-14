@@ -84,11 +84,12 @@ const HEADER_WIDE = '@container (min-width: 560px)';
 // typed amount (« fixé », « Ajuster automatiquement », « +X € ajoutés ») have their own area: left of the amount
 // on a wide card, a full-width line under date + amount on a narrow one — never inside the amount's cell, where
 // they would push the amount off the date's line.
-function rowLayout({ hasActions, hasError, hasMarks }) {
-  const narrow = ['"n badge"', '"date amt"', hasMarks && '"mark mark"', hasActions && '"acts acts"', hasError && '"err err"'].filter(Boolean).join(' ');
+function rowLayout({ hasActions, hasError, hasMarks, hasNote }) {
+  const narrow = ['"n badge"', '"date amt"', hasMarks && '"mark mark"', hasActions && '"acts acts"', hasNote && '"note note"', hasError && '"err err"'].filter(Boolean).join(' ');
   const wideAreas = ['n', 'date', hasMarks ? 'mark' : '.', 'amt', 'badge', hasActions && 'acts'].filter(Boolean);
   const wideMain = `"${wideAreas.join(' ')}"`;
-  const wide = hasError ? `${wideMain} ". ${wideAreas.slice(1).map(() => 'err').join(' ')}"` : wideMain;
+  const underMain = (name) => `". ${wideAreas.slice(1).map(() => name).join(' ')}"`;
+  const wide = [wideMain, hasNote && underMain('note'), hasError && underMain('err')].filter(Boolean).join(' ');
   return {
     gridTemplateColumns: '1fr auto',
     gridTemplateAreas: narrow,
@@ -116,6 +117,23 @@ function DepositRow({ deposit }) {
       <Typography sx={{ fontWeight: 600, color: 'text.secondary' }}>{t.DEPOSIT_NAME}</Typography>
       <Typography sx={{ fontWeight: 600, fontVariantNumeric: 'tabular-nums', ml: 'auto' }}>{formatCurrency(deposit.amount)}</Typography>
       <StatusBadge status="success" label={t.DEPOSIT_PAID(deposit.paidDate ? displayDate(deposit.paidDate) : '—')} />
+    </Box>
+  );
+}
+
+// specs/payments/quote-full-or-installments.md rule 22 — « Règlement : Paiement intégral / En 3 fois », the server's wording in a chip. `title`
+// (the plan's own heading) leads the header of a plan; without it the line stands alone above the empty state.
+function SettlementHeader({ plan, title = null }) {
+  const settlement = plan.settlement;
+  return (
+    <Box sx={{ flex: title ? 1 : undefined, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1, mb: title ? 0 : 0.5 }}>
+      {title && <Typography variant="sectionHeader">{title}</Typography>}
+      {settlement && (
+        <Box data-testid="installment-settlement" sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.75 }}>
+          <Typography variant="body2" color="text.secondary">{t.SETTLEMENT_LABEL}</Typography>
+          <StatusBadge status={settlement.kind === 'installments' ? 'info' : 'neutral'} label={settlement.label} />
+        </Box>
+      )}
     </Box>
   );
 }
@@ -158,6 +176,8 @@ function InstallmentRow({ installment, arrivalDate, dateError, amountError, busy
   const hasActions = !paid;
   const error = dateError || amountError;
   const hasMarks = Boolean(installment.amountEdited || installment.canRelease || installment.added > 0);
+  // specs/payments/quote-full-or-installments.md rules 8, 23 — the server names the installment (the first is the « Acompte ») and gives the reference the guest writes on the transfer.
+  const hasNote = Boolean(installment.label || installment.reference);
   return (
     <Box
       data-testid={`installment-${installment.number}`}
@@ -172,7 +192,7 @@ function InstallmentRow({ installment, arrivalDate, dateError, amountError, busy
         borderRadius: 2,
         ...(paid ? { bgcolor: 'success.soft' } : {}),
         [WIDE]: { p: 1.5 },
-        ...rowLayout({ hasActions, hasError: Boolean(error), hasMarks }),
+        ...rowLayout({ hasActions, hasError: Boolean(error), hasMarks, hasNote }),
         transition: 'background-color 250ms ease',
         '@media (prefers-reduced-motion: reduce)': { transition: 'none' },
       }}
@@ -251,6 +271,12 @@ function InstallmentRow({ installment, arrivalDate, dateError, amountError, busy
           )}
           <RowAction label={t.ACTION_PAY} icon={<CheckIcon fontSize="small" />} disabled={busy || locked} onClick={() => onPay(installment)} filled />
         </Stack>
+      )}
+
+      {hasNote && (
+        <Typography variant="caption" color="text.secondary" data-testid={`installment-note-${installment.number}`} sx={{ gridArea: 'note', overflowWrap: 'anywhere' }}>
+          {[installment.label, installment.reference ? `${t.REFERENCE_PREFIX}${installment.reference}` : null].filter(Boolean).join(' · ')}
+        </Typography>
       )}
 
       {error && (
@@ -441,6 +467,7 @@ export default function InstallmentPlanCard({ reservationId, plan, today, disabl
     return (
       <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1.5, p: { xs: 1.5, sm: 2 }, border: '1px solid', borderColor: 'divider', borderRadius: 2 }}>
         <Box sx={{ flex: 1, minWidth: 200 }}>
+          <SettlementHeader plan={plan} />
           <Typography color="text.secondary">{t.PLAN_EMPTY_LABEL}</Typography>
           {(disabled ? t.PLAN_DIRTY : plan.reason) && (
             <Typography variant="caption" color="text.secondary">{disabled ? t.PLAN_DIRTY : plan.reason}</Typography>
@@ -465,7 +492,7 @@ export default function InstallmentPlanCard({ reservationId, plan, today, disabl
           [HEADER_WIDE]: { flexDirection: 'row', alignItems: 'center' },
         }}
       >
-        <Typography variant="sectionHeader" sx={{ flex: 1 }}>{t.PLAN_TITLE}</Typography>
+        <SettlementHeader plan={plan} title={t.PLAN_TITLE} />
         <Box
           role="group"
           aria-label={t.STEPPER_LABEL}

@@ -1310,6 +1310,11 @@ still in the core. Server: 4,611 tests after, of which 37 are new. Client: 1,416
 - **Not checked by hand:** a real Google push. The shadow has no OAuth client; the event
   wiring is covered by the unit tests.
 
+
+> 2026-12-13 — SDK 2.80.0 ([quote-full-or-installments.md](../payments/quote-full-or-installments.md) rules 16-21, 27): the core module `quoteTransferMatching` (`decide`, `confirm`, `recordPaid`, `announce`,
+> `judge`, `events`, `parseReference`, `referenceNumberOfStay`, `reasonText`, `candidatesOf`, `defaultDeps`: what a bank credit says about an open devis and the one entry point that turns a devis paid by
+> transfer into a reservation) and the plugin event `morning.before-notices` (`{}`, awaited by the 08:00 pass before the installment mails; the bank reconciliation answers it with its morning read).
+
 ## 8. Out of scope
 
 - **The seven other plugins:** SAS, linen, hourly resources, website booking, Neat, Qonto and

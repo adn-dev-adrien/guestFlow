@@ -58,7 +58,7 @@
 
 const { LINK_REASONS: { VALIDITY } } = require('../constants/paymentLinks');
 
-const VALID_TYPES = new Set(['deposit', 'balance', 'full', 'complement', 'installment']);
+const VALID_TYPES = new Set(['deposit', 'balance', 'full', 'complement', 'installment', 'installment-deposit']);
 const VALID_STATUSES = new Set(['open', 'paid', 'expired', 'cancelled']);
 
 const MINUTE_MS = 60 * 1000;
@@ -116,6 +116,8 @@ function buildModel(database) {
   // specs/guest-app/guest-app.md rule 35 — the basket a `complement` link bills (a guest order). A schema without the column
   // (a unit suite's own table) has no basket link.
   const HAS_BASKET = database.prepare('PRAGMA table_info(payment_links)').all().some((c) => c.name === 'basketJson');
+  // A minimal schema (a unit suite's) has no plan aggregate: the installment-deposit rules then read the paid flags alone.
+  const HAS_PLAN = database.prepare('PRAGMA table_info(reservations)').all().some((c) => c.name === 'installmentsTarget');
   // specs/pricing/pricing-components.md rule 86 — the document a link of an outside sale bills (`saleRef`, `reservationId` then NULL).
   const HAS_SALE_REF = database.prepare('PRAGMA table_info(payment_links)').all().some((c) => c.name === 'saleRef');
   const SELECT_COLS = `id, reservationId, type, provider, providerLinkId, url, amountCents, currency,
@@ -222,6 +224,8 @@ function buildModel(database) {
            (l.type = 'deposit' AND COALESCE(c.depositPaid, r.depositPaid, 0) = 1)
            OR (l.type IN ('balance', 'full') AND COALESCE(c.balancePaid, r.balancePaid, 0) = 1)
            OR (l.type = 'full' AND COALESCE(c.depositPaid, r.depositPaid, 0) = 1 AND COALESCE(c.depositAmount, r.depositAmount, 0) > 0)
+           OR (l.type = 'installment-deposit' AND (${HAS_PLAN ? 'COALESCE(c.installmentsTarget, r.installmentsTarget, 0) > 0 OR ' : ''}COALESCE(c.balancePaid, r.balancePaid, 0) = 1 OR COALESCE(c.depositPaid, r.depositPaid, 0) = 1))
+           ${HAS_PLAN ? "OR (l.type IN ('deposit', 'balance', 'full') AND c.id IS NOT NULL AND COALESCE(c.installmentsTarget, 0) > 0)" : ''}
            OR (l.type = 'complement' AND COALESCE(c.complementPaid, r.complementPaid, 0) = 1${HAS_BASKET ? ' AND l.basketJson IS NULL' : ''})
            OR (l.type = 'installment' AND EXISTS (
              SELECT 1 FROM reservation_installments i WHERE i.id = l.installmentId AND i.paid = 1

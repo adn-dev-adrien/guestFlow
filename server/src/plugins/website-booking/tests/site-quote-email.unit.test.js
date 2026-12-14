@@ -20,7 +20,6 @@ const emailManualQueueModel = require('../../../models/emailManualQueueModel');
 const settingsModel = require('../../../models/settingsModel');
 const { DEFAULT_TEMPLATES, EVENT_TRIGGERED_STABLE_KEYS, PAYMENT_STABLE_KEYS } = require('../../../utils/defaultEmailTemplatesRegistry');
 const { templateAutoSends, stableKeyAutoSends } = require('../../../utils/autoSendPolicy');
-const { canOfferInstallments } = require('../../../utils/installmentPlan');
 const { templateAllowed, tokenError } = require('../../../utils/templateTokens');
 const { buildController } = require('../../../controllers/emailsController');
 const { todayIso } = require('../../../utils/localDate');
@@ -29,6 +28,7 @@ const MINUTE = 60 * 1000;
 const HOUR = 60 * MINUTE;
 const day = (n) => new Date(Date.parse(`${todayIso()}T12:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
 
+db.prepare('UPDATE app_settings SET directDepositEnabled = 1 WHERE id = 1').run();
 const pid = Number(db.prepare("INSERT INTO properties (name, nameArticle, maxGuests, depositEnabled, balanceDaysBefore, defaultCheckIn, defaultCheckOut) VALUES ('Gîte', 'au', 6, 1, 30, '16:00', '10:00')").run().lastInsertRowid);
 db.prepare('INSERT INTO pricing_rules (propertyId, label, pricePerNight, dateRanges, minNights) VALUES (?, ?, 100, ?, 1)')
   .run(pid, 'An', JSON.stringify([{ startDate: day(-1), endDate: day(400) }]));
@@ -335,23 +335,26 @@ test('rule 14d: a sent quote with a minted link counts as the acompte request se
   assert.equal(Number(found.depositRequestSent), 1);
 });
 
-test('rule 14e: three instalments are offered only with three distinct due days and an acompte-or-more to split', async () => {
+test('rule 14e (quote-full-or-installments rules 5, 10, 12): the two choices are printed only when the setting is on and the arrival leaves 30 days', async () => {
   resetPending();
-  const today = todayIso();
-  assert.equal(canOfferInstallments({ startDate: day(90), balanceDaysBefore: 30 }, { today }), true);
-  assert.equal(canOfferInstallments({ startDate: day(6), balanceDaysBefore: 30 }, { today }), false, 'the solde falls today: one day');
-  assert.equal(canOfferInstallments({ startDate: day(31), balanceDaysBefore: 30 }, { today }), false, 'two days only');
-  assert.equal(canOfferInstallments({ startDate: day(32), balanceDaysBefore: 30 }, { today }), true);
-
   setMode('auto');
-  const far = siteDevis('trois-fois', { deposit: 100 });
+  db.prepare('UPDATE app_settings SET quoteInstallmentsEnabled = 1, companyIban = ?, companyBic = ?').run('FR7612345678901234567890123', 'QNTOFRP1XXX');
+  const far = siteDevis('trois-fois', { deposit: 0 });
   const near = request('trop-pres@example.fr', { stay: { startDate: day(6), endDate: day(8) } }).body.data.requestId;
   db.prepare('UPDATE reservations SET validUntil = ?, depositAmount = 0 WHERE id = ?').run(day(3), near);
   const { deps, sent } = senderDeps();
   await withProvider(null, () => flush(deps, afterWindow()));
-  assert.match(sent.find((m) => m.to === 'trois-fois@example.fr').text, /Vous préférez régler en trois fois \? Contactez-nous, nous mettons en place un échéancier\./);
-  assert.doesNotMatch(sent.find((m) => m.to === 'trop-pres@example.fr').text, /trois fois/);
+  const offered = sent.find((m) => m.to === 'trois-fois@example.fr').text;
+  assert.match(offered, /Deux façons de régler/);
+  assert.match(offered, /Option 2 — En 3 fois : acompte de/);
+  assert.match(offered, /libellé : \d{4}-\d{2}-\d{3} ACOMPTE/);
+  assert.match(offered, /IBAN : FR7612345678901234567890123/);
+  assert.doesNotMatch(offered, /Contactez-nous, nous mettons en place un échéancier/);
+  const closeBy = sent.find((m) => m.to === 'trop-pres@example.fr').text;
+  assert.doesNotMatch(closeBy, /trois fois|3 fois/);
+  assert.match(closeBy, /IBAN : FR76/, 'the transfer block does not depend on the installments');
   assert.ok(far && near);
+  db.prepare("UPDATE app_settings SET quoteInstallmentsEnabled = 0, companyIban = '', companyBic = ''").run();
 });
 
 test('rule 13: the body follows the spec order, in French and in English', async () => {

@@ -18,6 +18,11 @@
 > row of the payment ledger reads « Sans objet · acompte désactivé »
 > (`server/src/utils/reservationLedger.js`).
 
+> **Amended 2026-12-13 ([quote-full-or-installments.md](quote-full-or-installments.md) rule 2).** « Sans acompte » is **not drawn** while the establishment's general
+> « Acompte » switch is off (the server says so: `generalDepositOff` on the reservation payload and on the live quote): one switch, one place. A fiche whose
+> `depositDisabled = 1` keeps it, no data rewritten; its acompte is 0 either way. Code: `client/src/components/reservation/FinanceSection.jsx`,
+> `server/src/controllers/reservationsController.js`.
+
 ---
 
 ## 1. Context
