@@ -35,7 +35,6 @@ test('rule 6 — the built HTML fetches nothing from the network: no http(s) src
   assert.doesNotMatch(outside, /\b(?:fetch|XMLHttpRequest|WebSocket|EventSource|sendBeacon)\b/);
   assert.match(html, /<style>[\s\S]+<\/style>/);
   assert.doesNotMatch(html, /<script[^>]+\bsrc=/i);
-  assert.ok(!/<\/script>/i.test(html.replace(/<script[\s\S]*?<\/script>/gi, '')) || true);
 });
 
 test('rule 6 — the data cannot close its own script tag', async () => {

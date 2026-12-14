@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved |
+| **Status** | Implemented |
 | **Branch** | `feature/architecture-docs-site` |
 | **Created** | 2026-12-14 |
 | **Author** | Adrien |
@@ -50,8 +50,13 @@ refuses a change that leaves the hand-written part wrong.
 3. **Specs are coupled automatically.** A spec is linked to a component when its §4 Architecture
    section (or its domain `INDEX.md` line's `Code:` paths) cites a file of that component.
 4. **A dead spec path fails the check** when the spec's status is `Approved` or `Implemented` and a
-   path it cites in §4 matches no file and no directory. Specs in `Draft`, `Superseded` or other
-   statuses only show a warning in the site.
+   path it cites in §4, written from the repository root (`server/src/…`), matches no file and no
+   directory. Specs in `Draft`, `Superseded` or other statuses only show a warning in the site, and so
+   does an abbreviated path (`routes/x.js`, a bare `x.js`): specs written before the layer folders were
+   renamed abbreviate hundreds of them, and resolving one without guessing is impossible. A line that
+   says the file is gone (« removed », « renamed »…), a table row of another repository
+   (`| solio-site | … |`) and runtime output (`e2e/.auth/`) are not citations. A folder that resolves to
+   more than 40 files links no box (too broad to say anything).
 5. **Sequence diagrams are checked, not trusted.** Each sequence in `model.mjs` names its
    participants by model id (person, external system, container, component) or by file path, and
    each message by the function it calls when there is one. An unknown id, a missing file or a
@@ -101,6 +106,7 @@ refuses a change that leaves the hand-written part wrong.
 - `docs/architecture/model.mjs` — the hand-written model (rule 1).
 - `docs/architecture/index.html` — release snapshot (rule 8).
 - `docs/architecture/README.md` — how to read, how to update the model.
+- `docs/architecture/.build/` — git-ignored local output of `docs:open` / `docs:build`.
 
 ### 4.3 Repository wiring
 - `package.json` — `docs:build`, `docs:check`, `docs:open`.
@@ -132,6 +138,8 @@ blue, externals grey, modules blue outline, tables amber outline), detail panel 
 - Rule 6: built HTML holds no `http(s)://` resource reference (`src=`, `href=` for stylesheets, `@import`, `url(`).
 - `docs:check` passes on the real repository.
 
+Implemented: 5 files, 36 tests (`architecture-docs-extraction` 8, `-mapping` 6, `-specs` 7, `-sequences` 6, `-render` 10 — the counts of the last run are in the PR).
+
 ### Manual verification
 Build, open from disk offline in Safari at desktop and 390 px widths: drill L1 → L4 on three
 branches (API Reservations, a client page group, a plugin), back through the breadcrumb, `⌘K`
@@ -144,6 +152,7 @@ search, a deep link, a sequence diagram, a spec page.
 
 ## 9. Open questions
 Resolved 2026-12-14 (mock-up choices + follow-up):
+- Rule 4 scope (at implementation) → root-anchored paths block (6 dead ones found and fixed in 5 specs), abbreviated ones (~850) warn; see rule 4.
 - Hosting → GitHub Pages + committed file; Pages workflow ready, enabled later; local `docs:open`.
 - Enforcement → blocking check in prepush/verify and `ci lite`.
 - L4 → modules + ER schema + hand-written, checked sequences.

@@ -8,7 +8,7 @@ import { globToRegExp, resolveCited } from './specs.mjs';
 export const BLOCKING_STATUSES = new Set(['Approved', 'Implemented']);
 
 /** Cited tokens that never name a tracked file: runtime output, build output, folders outside the repository. */
-const NOT_TRACKED = /(?:^|\/)(?:solio-site|node_modules|dist|build|\.auth|\.last-run\.json|test-results|playwright-report)(?:\/|$|\.)/;
+const NOT_TRACKED = /(?:^|\/)(?:solio-site|node_modules|dist|build|\.build|\.auth|\.last-run\.json|test-results|playwright-report)(?:\/|$|\.)/;
 
 /** The first segments that anchor a token to the repository root: those paths are unambiguous, so a dead one is a fact. */
 const ANCHORS = new Set(['server', 'client', 'scripts', 'specs', 'docs', 'e2e', 'integrations', 'control-plane', 'deploy', 'changelog.d', '.github', '.claude']);
