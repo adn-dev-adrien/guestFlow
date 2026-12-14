@@ -58,7 +58,8 @@ do not change.
 3. When a lower domain needs an upper one's behaviour (a saved stay starts an e-mail sequence, a property delete checks
    its stays), it goes through a port of its own (`domains/<domain>/ports/`) wired at boot by a composition root, or
    through the event bus. A lazy `require` inside a function is an import like any other and does not escape rule 2.
-4. No import cycle between server files (plugins included) once the PR is merged: the 141-file knot is gone.
+4. No import cycle between server files (plugins included). The knot left after this PR is frozen in the baseline and
+   broken in the follow-up PRs of §8, after which none remains.
 
 ### Data ownership
 
@@ -106,9 +107,11 @@ do not change.
 
 12. `npm run docs:check` enforces rules 2, 4, 5, 6, 9 and 10 against a ratchet, `docs/architecture/baseline.json`: an
     upward import, a cycle, a foreign write, SQL outside its place or a file over 1 500 lines that is not in the baseline
-    fails; a baseline entry that no longer happens fails too (it must be removed), so the baseline only shrinks. Once
-    this PR is merged the baseline holds only the files over 1 500 lines not split here (rule 9), each frozen at its
-    size; every other list is empty.
+    fails; a baseline entry that no longer happens fails too (it must be removed), so the baseline only shrinks. `npm run docs:baseline -- --allow-new` is used only to re-key entries after a pure
+    move or split of files already listed (same knot, new names; the before/after diff goes in the PR). This PR leaves
+    in the baseline the files over 1 500 lines not split here (rule 9), each frozen at its size, and the upward
+    imports, cycles and the few foreign writes and SQL outside models that need ports (rules 2–6): the follow-up PRs of
+    §8 empty those lists, one domain at a time; the end state is a baseline holding only the frozen sizes.
 13. `CLAUDE.md` §6.1 and §6.2 state the domain layout, the order, ports, table ownership, SQL in models only, the
     1 500-line cap, and the ratchet: never add a baseline entry to make a check pass. Detail in
     `docs/agent/architecture-boundaries.md`.
@@ -207,6 +210,10 @@ None: every screen, mobile and desktop, is identical.
 - The control plane, the guest app, the studio app, the WordPress plugin.
 - Splitting files over 1 500 lines other than the four giants: frozen by the ratchet (rule 12).
 - Any change of behaviour, including bug fixes found on the way (listed in the PR).
+- Breaking the remaining upward imports and cycles (rules 2–4) and the last foreign writes and SQL outside models
+  (rules 5–6) that need a port: measured at ~1 000 import sites with nearly every domain pair importing both ways, too
+  large to prove unchanged in one PR. Follow-up PRs, one per importing domain, each shrinking the baseline
+  (decision 2026-12-14).
 
 ## 9. Open questions
 
@@ -214,3 +221,5 @@ None.
 
 **Resolved (2026-12-14, Adrien):** one PR for everything; domain modules (`server/src/domains/`) rather than layered folders;
 a ratchet that only shrinks, written into the rules of work; merge automatic once `v4.30.0` is tagged (tagged 2026-12-14).
+**Resolved (2026-12-14, Adrien):** the server's upward imports and cycles are broken in follow-up PRs, domain by domain,
+not in this PR (§8); this PR freezes them in the ratchet.
