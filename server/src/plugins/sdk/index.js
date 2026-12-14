@@ -19,7 +19,7 @@ const CORE_MODULES = Object.freeze({
   database: '../../database', // every plugin model binds to the app's database in production
   settingsModel: '../../domains/settings/models/settingsModel', // core settings a plugin reads (company, VAT, fiscal year)
   // sas
-  reservationsModel: '../../domains/reservations/models/reservationsModel', // the SAS reads the stay and calls the core commit (its money)
+  reservationsModel: '../../domains/reservations/models/reservationsSdkSurface', // the SAS reads the stay and calls the core commit (its money)
   linenItemsModel: '../../domains/catalogue/models/linenItemsModel', // « Facturables » linen prices, read and edited by the SAS
   repairAmountsModel: '../../domains/reservations/models/repairAmountsModel', // « Facturables » repair prices; the departure commit prices from them
   breakfastModel: '../../domains/catalogue/models/breakfastModel', // the breakfast page state of the arrival SAS
