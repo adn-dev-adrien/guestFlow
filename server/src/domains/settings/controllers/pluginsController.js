@@ -7,6 +7,7 @@
  * refusals in French; install from a package, update and rollback with a restart.
  */
 
+const pluginTablesModel = require('../models/pluginTablesModel');
 const defaultModel = require('../models/pluginsModel');
 const registry = require('../../../plugins/sdk/registry');
 const { forgetPluginMigrations } = require('../../../plugins/sdk/pluginMigrations');
@@ -885,7 +886,7 @@ function createController(model = defaultModel, deps = {}) {
     const { tables = [], purge: extra } = reg.get(id).data;
     db.transaction(() => {
       if (extra) extra(db);
-      tables.forEach((table) => db.exec(`DROP TABLE IF EXISTS "${table.replace(/"/g, '')}"`));
+      pluginTablesModel.dropTables(db, tables);
       settingsModel().deleteAll(id);
       forgetPluginMigrations(db, id);
     })();

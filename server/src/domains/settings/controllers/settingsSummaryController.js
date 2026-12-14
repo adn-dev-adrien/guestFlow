@@ -9,6 +9,7 @@
  * the database as it is now; nothing is cached.
  */
 
+const summaryModel = require('../models/settingsSummaryModel');
 const { resolveEmailIdentity } = require('../../emails/utils/emailIdentity');
 const { PLUGIN_SETTINGS_PLACES } = require('../../../plugins/hostSupport/plugins');
 const vatRegimeModel = require('../../finance/models/vatRegimeModel');
@@ -27,7 +28,6 @@ const INTEGRATIONS = '/settings/integrations';
  */
 function buildSummary(deps, user) {
   const lines = {};
-  const count = (sql, ...args) => deps.db.prepare(sql).get(...args).n;
   const put = (path, compute) => {
     try {
       const line = compute();
@@ -47,21 +47,21 @@ function buildSummary(deps, user) {
     return String(row.companyIban || '').trim() ? neutral(name) : warning(`${name} · IBAN à saisir`);
   });
   put('/properties', () => {
-    const n = count('SELECT COUNT(*) AS n FROM properties');
+    const n = summaryModel.properties(deps.db);
     return n ? neutral(plural(n, 'logement', 'logements')) : warning('Aucun logement');
   });
-  put('/settings/plateformes', () => neutral(plural(count('SELECT COUNT(*) AS n FROM platforms'), 'plateforme', 'plateformes')));
+  put('/settings/plateformes', () => neutral(plural(summaryModel.platforms(deps.db), 'plateforme', 'plateformes')));
   put('/parametres/conditions-generales', () => {
-    const v = deps.db.prepare("SELECT MAX(version) AS v FROM terms_versions WHERE activity = 'lodging'").get().v;
+    const v = summaryModel.lodgingTermsVersion(deps.db);
     return v ? neutral(`Version ${v} en vigueur`) : neutral('Aucune version publiée');
   });
   put('/parametres/options-ressources', () => {
-    const options = count('SELECT COUNT(*) AS n FROM options WHERE archivedAt IS NULL');
-    const resources = count('SELECT COUNT(*) AS n FROM resources');
+    const options = summaryModel.activeOptions(deps.db);
+    const resources = summaryModel.resources(deps.db);
     return neutral(`${plural(options, 'option', 'options')} · ${plural(resources, 'ressource', 'ressources')}`);
   });
   put('/parametres/vacances-fermetures', () => {
-    const n = count('SELECT COUNT(*) AS n FROM establishment_closures WHERE endDate >= ?', deps.today());
+    const n = summaryModel.closuresFrom(deps.db, deps.today());
     return neutral(n ? plural(n, 'fermeture à venir', 'fermetures à venir') : 'Aucune fermeture à venir');
   });
   put('/settings/tva-exercice', () => {
@@ -80,7 +80,7 @@ function buildSummary(deps, user) {
     const n = toConfigure.filter((p) => String(p.setup.path || '').startsWith(INTEGRATIONS)).length;
     return n ? warning(`${n} à configurer`) : null;
   });
-  put('/settings/utilisateurs', () => neutral(plural(count('SELECT COUNT(*) AS n FROM users WHERE isActive = 1'), 'compte actif', 'comptes actifs')));
+  put('/settings/utilisateurs', () => neutral(plural(summaryModel.activeUsers(deps.db), 'compte actif', 'comptes actifs')));
   put('/settings/systeme', () => neutral(`Version ${deps.appVersion()}`));
   put('/parametres/plugins', () => {
     if (deps.pluginsManageable && !deps.pluginsManageable()) return null;

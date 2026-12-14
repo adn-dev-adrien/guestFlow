@@ -8,7 +8,7 @@ function runAccountSecurityAndPaymentLinks(db) {
   // ---------- ACCOUNT SECURITY (specs/hosting/hosting-h2-account-security.md §5) ----------
   // Reset links, second step, backup codes, account history, support access and its log, and the
   // disabled « Support GuestFlow » user. Additive, idempotent.
-  require('../../domains/settings/utils/accountSecuritySchema').applyAccountSecuritySchema(db);
+  require('./accountSecuritySchema').applyAccountSecuritySchema(db);
   require('../../domains/emails/models/pushSubscriptionsCleanup').pruneIneligiblePushSubscriptions(db);
 
   // ---------- iCal PLACEHOLDER CLIENTS (specs/platforms/ical-import-hardening.md rule 1) ----------

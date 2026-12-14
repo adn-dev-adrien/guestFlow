@@ -332,7 +332,7 @@ lets a voucher fill the form (§3.G).
 | plugin | `server/src/plugins/hourly-resources/index.js` | T | `ctx.paymentBasket({ source: 'outsideSession' })`, shared push channel `online-sales`, lapse job |
 | plugin | `server/src/plugins/hourly-resources/outsideOffer.js` | T | `bookOutside` stores `people`; history line names the channel |
 | plugin | `server/src/plugins/hourly-resources/ficheModel.js` | T | `people` on the fiche payload (the planning tooltip reads the booking rows, which carry it) |
-| utils | `server/src/domains/settings/utils/proofOfWorkGuard.js` / `server/src/domains/settings/utils/proofOfWorkStore.js` | C | The one proof-of-work judgment and its memory (spent challenges, request log), shared by every public form; `sdk.proofGuard` (SDK 2.35.0) |
+| utils | `server/src/domains/settings/utils/proofOfWorkGuard.js` / `server/src/domains/settings/models/proofOfWorkStore.js` | C | The one proof-of-work judgment and its memory (spent challenges, request log), shared by every public form; `sdk.proofGuard` (SDK 2.35.0) |
 | plugin | `server/src/plugins/hourly-resources/outsideOffer.js` | T | `limits({ resourceId })`; `bookOutside` returns `announce()` when called inside a transaction (SDK 2.35.0) |
 | plugin | `server/src/plugins/gift-vouchers/useService.js` | T | `people`, first/last name, `dueCents` and `evening` per slot (the session is announced by the plugin that books it); « Paiement à rembourser » on a remainder it cannot honour |
 | plugin | `server/src/plugins/gift-vouchers/voucherNotices.js` / `server/src/plugins/gift-vouchers/orderPaid.js` | C / T | The texts of a voucher sold; the notification on a customer-paid voucher |

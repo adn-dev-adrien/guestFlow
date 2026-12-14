@@ -4,6 +4,7 @@
  * Every label the client prints is built here: the page and the fiche only render.
  */
 
+const termsVariablesReads = require('../models/termsVariablesReadsModel');
 const db = require('../../../database');
 const termsModel = require('../models/termsModel');
 const termsActivities = require('../utils/termsActivities');
@@ -38,7 +39,7 @@ function parisDateLabel(iso) {
 function currentVariables(deps = {}) {
   const settings = (deps.settingsModel || settingsModel).read();
   const database = deps.db || db;
-  const properties = database.prepare(`SELECT name, defaultCautionAmount FROM properties ${PROPERTY_ORDER_SQL}`).all();
+  const properties = termsVariablesReads.propertiesForTerms(database, PROPERTY_ORDER_SQL);
   return buildTermsVariables(settings, properties);
 }
 
