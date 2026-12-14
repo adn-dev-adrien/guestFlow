@@ -9,17 +9,19 @@ import { ThemeProvider } from '@mui/material/styles';
 import { vi } from 'vitest';
 import theme from '../../theme';
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: {
-    getProperties: vi.fn(), getProperty: vi.fn(() => Promise.resolve({ id: 1, name: 'Gite' })),
-    // date-literal-ok: the server's own « today », mocked with the payload — the page compares nothing with the real calendar
-    getCalendar: vi.fn(() => Promise.resolve({ from: '2026-01-01', to: '2026-01-31', today: '2026-01-15', stays: [], closures: [] })), getCalendarNotes: vi.fn(() => Promise.resolve([])),
-    getDevis: vi.fn(() => Promise.resolve([])), getOccupiedDates: vi.fn(() => Promise.resolve([])),
-    getEstablishmentClosures: vi.fn(() => Promise.resolve([])), getPublicHolidays: vi.fn(() => Promise.resolve([])),
-    upsertCalendarNote: vi.fn(), deleteCalendarNote: vi.fn(),
+vi.mock('../../services/calendarApi', () => ({
+  __esModule: true, calendarApi: {
+    getCalendar: vi.fn(() => Promise.resolve({ from: '2026-01-01', to: '2026-01-31', today: '2026-01-15', stays: [], closures: [] })),
+    getCalendarNotes: vi.fn(() => Promise.resolve([])),
+    getEstablishmentClosures: vi.fn(() => Promise.resolve([])),
+    getPublicHolidays: vi.fn(() => Promise.resolve([])),
+    upsertCalendarNote: vi.fn(),
+    deleteCalendarNote: vi.fn(),
   },
 }));
+vi.mock('../../services/catalogueApi', () => ({ __esModule: true, catalogueApi: { getProperties: vi.fn(), getProperty: vi.fn(() => Promise.resolve({ id: 1, name: 'Gite' })) } }));
+vi.mock('../../services/devisApi', () => ({ __esModule: true, devisApi: { getDevis: vi.fn(() => Promise.resolve([])) } }));
+vi.mock('../../services/reservationsApi', () => ({ __esModule: true, reservationsApi: { getOccupiedDates: vi.fn(() => Promise.resolve([])) } }));
 vi.mock('../../components/DialogProvider', () => ({
   __esModule: true,
   useAppDialogs: () => ({ alert: vi.fn(), confirm: vi.fn() }),
@@ -28,7 +30,7 @@ vi.mock('../../components/DialogProvider', () => ({
 vi.mock('../../hooks/useDayMarkers', () => ({ default: () => ({ markersFor: () => [], legend: [] }) }));
 vi.mock('../../hooks/usePlugins', () => ({ usePlugin: () => true }));
 
-import api from '../../api';
+import { catalogueApi } from '../../services/catalogueApi';
 import CalendarPage from '../CalendarPage';
 
 const renderPage = () => render(
@@ -36,7 +38,7 @@ const renderPage = () => render(
 );
 
 test('rule 16 — three logements or fewer: a segmented « Tous | Gite | Aventura lodge »', async () => {
-  api.getProperties.mockResolvedValue([{ id: 1, name: 'Gite' }, { id: 2, name: 'Aventura lodge' }]);
+  catalogueApi.getProperties.mockResolvedValue([{ id: 1, name: 'Gite' }, { id: 2, name: 'Aventura lodge' }]);
   const user = userEvent.setup();
   renderPage();
   const groups = await screen.findAllByRole('group', { name: 'Logement' });
@@ -50,7 +52,7 @@ test('rule 16 — three logements or fewer: a segmented « Tous | Gite | Aventur
 });
 
 test('rule 16 — more than three logements: a select with « Tous » first', async () => {
-  api.getProperties.mockResolvedValue([1, 2, 3, 4].map((id) => ({ id, name: `Logement ${id}` })));
+  catalogueApi.getProperties.mockResolvedValue([1, 2, 3, 4].map((id) => ({ id, name: `Logement ${id}` })));
   renderPage();
   await waitFor(() => expect(screen.getAllByRole('combobox').length).toBeGreaterThan(0));
   expect(screen.queryByRole('group', { name: 'Logement' })).toBeNull();

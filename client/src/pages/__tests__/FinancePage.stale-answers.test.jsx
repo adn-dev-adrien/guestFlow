@@ -6,12 +6,10 @@ import { render, screen, fireEvent, act } from '@testing-library/react';
 import { MemoryRouter, Routes, Route, useLocation } from 'react-router';
 import { vi } from 'vitest';
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: { getFinanceDashboard: vi.fn(), getFinanceDashboardDetail: vi.fn(), getVatFranchise: vi.fn(), markPayment: vi.fn() },
-}));
+vi.mock('../../services/financeApi', () => ({ __esModule: true, financeApi: { getFinanceDashboard: vi.fn(), getFinanceDashboardDetail: vi.fn(), getVatFranchise: vi.fn() } }));
+vi.mock('../../services/reservationsApi', () => ({ __esModule: true, reservationsApi: { markPayment: vi.fn() } }));
 
-import api from '../../api';
+import { financeApi } from '../../services/financeApi';
 import FinancePage from '../FinancePage';
 import { DASHBOARD } from './financePageFixtures';
 
@@ -37,15 +35,15 @@ const renderPage = () => render(
 );
 
 beforeEach(() => {
-  api.getFinanceDashboard.mockReset().mockResolvedValue(DASHBOARD);
-  api.getFinanceDashboardDetail.mockReset();
-  api.getVatFranchise.mockReset().mockResolvedValue({ applies: false });
+  financeApi.getFinanceDashboard.mockReset().mockResolvedValue(DASHBOARD);
+  financeApi.getFinanceDashboardDetail.mockReset();
+  financeApi.getVatFranchise.mockReset().mockResolvedValue({ applies: false });
   window.matchMedia = window.matchMedia || (() => ({ matches: false, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {} }));
 });
 
 test('a late detail answer for the tile just left does not crash the open tile', async () => {
   const slow = deferred();
-  api.getFinanceDashboardDetail.mockImplementation((tile) => (tile === 'collected' ? slow.promise : Promise.resolve(CHANNELS)));
+  financeApi.getFinanceDashboardDetail.mockImplementation((tile) => (tile === 'collected' ? slow.promise : Promise.resolve(CHANNELS)));
   renderPage();
   fireEvent.click(await screen.findByRole('button', { name: /Encaissé/ })); // « Déjà payé » renamed by mobile-dashboard-exercise-cash rule 10
   fireEvent.click(screen.getByRole('button', { name: /Canaux/ }));
@@ -57,19 +55,19 @@ test('a late detail answer for the tile just left does not crash the open tile',
 
 test('the panel of a tile never renders the payload of another request key', async () => {
   const slow = deferred();
-  api.getFinanceDashboardDetail.mockImplementation(() => slow.promise);
+  financeApi.getFinanceDashboardDetail.mockImplementation(() => slow.promise);
   renderPage();
   fireEvent.click(await screen.findByRole('button', { name: /Canaux/ }));
   await act(async () => { slow.resolve(CHANNELS); });
   expect(await screen.findByText('Booking.com')).toBeInTheDocument();
-  api.getFinanceDashboardDetail.mockImplementation(() => new Promise(() => {}));
+  financeApi.getFinanceDashboardDetail.mockImplementation(() => new Promise(() => {}));
   fireEvent.click(screen.getByRole('radio', { name: /^Gîte/ }));
   expect(screen.queryByText('Booking.com')).not.toBeInTheDocument();
 });
 
 test('a late dashboard answer for a logement already left is dropped', async () => {
   const slow = deferred();
-  api.getFinanceDashboard.mockImplementation((params) => (params.propertyId === 1 || params.propertyId === '1' ? slow.promise : Promise.resolve(DASHBOARD)));
+  financeApi.getFinanceDashboard.mockImplementation((params) => (params.propertyId === 1 || params.propertyId === '1' ? slow.promise : Promise.resolve(DASHBOARD)));
   renderPage();
   fireEvent.click(await screen.findByRole('radio', { name: /^Gîte/ }));
   fireEvent.click(await screen.findByRole('radio', { name: /Tous les logements/ }));

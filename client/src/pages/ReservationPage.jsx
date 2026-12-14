@@ -65,7 +65,11 @@ import { WEBSITE_BOOKING } from '../constants/plugins';
 import useUnsavedGuard from '../hooks/useUnsavedGuard';
 import { computeTimeConflict } from '../utils/reservationTimeConflict';
 import ReservationCancelDialog from '../components/ReservationCancelDialog';
-import api from '../api';
+import { catalogueApi } from '../services/catalogueApi';
+import { clientsApi } from '../services/clientsApi';
+import { devisApi } from '../services/devisApi';
+import { paymentsApi } from '../services/paymentsApi';
+import { reservationsApi } from '../services/reservationsApi';
 import { expandOptionGroups } from '../utils/optionGroups';
 import { getRangeOccupancyConflictInfo, isPlacementUnchanged } from '../utils/reservationConflicts';
 import { devisPrefillForm } from '../utils/devisPrefill';
@@ -423,7 +427,7 @@ export default function ReservationPage() {
   const applyPropertyDefaultsAsync = useCallback(async (propertyId, isCurrent = () => true) => {
     if (!propertyId) return;
     try {
-      const defaults = await api.getPropertyOptionDefaults(propertyId);
+      const defaults = await catalogueApi.getPropertyOptionDefaults(propertyId);
       if (!isCurrent()) return;
       const list = Array.isArray(defaults) ? defaults : [];
       // Cache the list so the toggle behaviour (setOptionQuantity) can consult it later when
@@ -463,7 +467,7 @@ export default function ReservationPage() {
     const numId = Number(propertyId);
     if (!numId) return { property: null, options: [] };
     // The fiche reads no pricing season: `view=stay` leaves them out (specs/tech/inte-performance.md rule 14).
-    const propDetails = await api.getProperty(numId, 'stay');
+    const propDetails = await catalogueApi.getProperty(numId, 'stay');
     if (!isCurrent()) return { property: null, options: [] };
     // `propDetails.options` is the property-scoped, priced, grouped list.
     const options = Array.isArray(propDetails?.options) ? propDetails.options : [];
@@ -634,7 +638,7 @@ export default function ReservationPage() {
     let cancelled = false;
     (async () => {
       try {
-        const data = await api.getPropertyOptionDefaults(propId);
+        const data = await catalogueApi.getPropertyOptionDefaults(propId);
         if (!cancelled) setPropertyOptionDefaults(Array.isArray(data) ? data : []);
       } catch (_) {
         if (!cancelled) setPropertyOptionDefaults([]);
@@ -1063,7 +1067,7 @@ export default function ReservationPage() {
         resnapshotAfterQuoteRef.current = null;
         setNotFound(false);
         arrivalToCompleteRef.current = '';
-        const props = current(await api.getProperties());
+        const props = current(await catalogueApi.getProperties());
         setProperties(props);
 
         // Determine initial property
@@ -1085,7 +1089,7 @@ export default function ReservationPage() {
           if (prefillPropertyId) {
             current(await loadPropertyContext(prefillPropertyId, props, isCurrentLoad));
 
-            const allRes = current(await api.getReservations({ propertyId: prefillPropertyId, view: 'occupancy' }));
+            const allRes = current(await reservationsApi.getReservations({ propertyId: prefillPropertyId, view: 'occupancy' }));
             setReservations(allRes || []);
             setExcludeReservationIdForDevis(null);
           }
@@ -1107,7 +1111,7 @@ export default function ReservationPage() {
         
         // Load reservation details if editing
         if (reservationId) {
-          const res = current(await api.getReservation(reservationId).catch(markMissingLookup));
+          const res = current(await reservationsApi.getReservation(reservationId).catch(markMissingLookup));
           loadedUpdatedAtRef.current = res.updatedAt || null;
           setDatesTaken(res.datesTaken || null);
           setExistingReservationLocked(Boolean(res.editLock?.locked));
@@ -1120,7 +1124,7 @@ export default function ReservationPage() {
           setFrozenResources(Array.isArray(res.frozenResources) ? res.frozenResources : []);
 
           // Load all reservations for this property to check conflicts
-          const allRes = current(await api.getReservations({ propertyId: res.propertyId, view: 'occupancy' }));
+          const allRes = current(await reservationsApi.getReservations({ propertyId: res.propertyId, view: 'occupancy' }));
           setReservations(allRes);
           setExcludeReservationIdForDevis(null);
 
@@ -1280,7 +1284,7 @@ export default function ReservationPage() {
           current(await loadResourcesAvailability(res.startDate, res.endDate, res.propertyId, res.id));
           current(await loadBabyBedAvailability(res.startDate, res.endDate, res.propertyId, res.id));
         } else if (editingDevisId) {
-          const devis = current(await api.getDevisById(editingDevisId).catch(markMissingLookup));
+          const devis = current(await devisApi.getDevisById(editingDevisId).catch(markMissingLookup));
           loadedUpdatedAtRef.current = devis.updatedAt || null;
           setCgvBlock(devis.cgv || null);
           setOnlinePayment(devis.onlinePayment || null);
@@ -1288,7 +1292,7 @@ export default function ReservationPage() {
           const catalogueOptions = addFrozenOptions(loaded.options, devis.frozenOptions);
           setFrozenResources(Array.isArray(devis.frozenResources) ? devis.frozenResources : []);
 
-          const allRes = current(await api.getReservations({ propertyId: devis.propertyId, view: 'occupancy' }));
+          const allRes = current(await reservationsApi.getReservations({ propertyId: devis.propertyId, view: 'occupancy' }));
           setReservations(allRes || []);
 
           // Exclude the reservation that matches this devis' dates (if it was transformed into a reservation)
@@ -1424,7 +1428,7 @@ export default function ReservationPage() {
           const defaultCheckOut = prop?.defaultCheckOut || '10:00';
 
           const calc = hasStayRange
-            ? await api.calculatePrice({
+            ? await reservationsApi.calculatePrice({
               propertyId: initialPropId,
               startDate,
               endDate,
@@ -1446,7 +1450,7 @@ export default function ReservationPage() {
             applyQuoteMinNights(calc);
           }
 
-          const allRes = current(await api.getReservations({ propertyId: initialPropId, view: 'occupancy' }));
+          const allRes = current(await reservationsApi.getReservations({ propertyId: initialPropId, view: 'occupancy' }));
           setReservations(allRes);
           setExcludeReservationIdForDevis(null);
 
@@ -1550,7 +1554,7 @@ export default function ReservationPage() {
     // (« déjà réservée », remaining quantity) lands as soon as both dates are set.
     const current = beginResourcesRequest();
     if (!propertyId || !startDate || !endDate) return;
-    const resources = await api.getResourcesAvailability({
+    const resources = await catalogueApi.getResourcesAvailability({
       propertyId,
       startDate,
       endDate,
@@ -1590,7 +1594,7 @@ export default function ReservationPage() {
       setBabyBedAvailability({ totalQuantity: 0, reserved: 0, available: null });
       return;
     }
-    const data = await api.getBabyBedAvailability({
+    const data = await catalogueApi.getBabyBedAvailability({
       propertyId,
       startDate,
       endDate,
@@ -1620,7 +1624,7 @@ export default function ReservationPage() {
 
   const loadClientsForSearch = async (q) => {
     const current = beginClientSearch();
-    const data = await api.getClients(q);
+    const data = await clientsApi.getClients(q);
     if (current()) setClients(data);
   };
 
@@ -1639,7 +1643,7 @@ export default function ReservationPage() {
     if (inList) { setSelectedClient(inList); return undefined; }
     let cancelled = false;
     setClientLookupFailed(false);
-    api.getClient(form.clientId).then((c) => { if (!cancelled && c) setSelectedClient(c); }).catch(() => { if (!cancelled) setClientLookupFailed(true); });
+    clientsApi.getClient(form.clientId).then((c) => { if (!cancelled && c) setSelectedClient(c); }).catch(() => { if (!cancelled) setClientLookupFailed(true); });
     return () => { cancelled = true; };
   }, [form.clientId, clients, pendingClient]);
   // Load occupied dates from backend when property or dates change. A range the server refuses (reversed,
@@ -1653,7 +1657,7 @@ export default function ReservationPage() {
 
     const loadOccupiedDates = async () => {
       try {
-        const occupied = await api.getOccupiedDates(selectedProp, form.startDate, form.endDate, editingReservationId);
+        const occupied = await reservationsApi.getOccupiedDates(selectedProp, form.startDate, form.endDate, editingReservationId);
         if (current()) setOccupiedDates(occupied || []);
       } catch (err) {
         console.error('Failed to load occupied dates:', err);
@@ -1710,7 +1714,7 @@ export default function ReservationPage() {
     if (!snapshot) return;
     if (Number(snapshot.propertyId) !== Number(selectedProp)) {
       await loadPropertyContext(snapshot.propertyId, properties);
-      api.getReservations({ propertyId: Number(snapshot.propertyId), view: 'occupancy' })
+      reservationsApi.getReservations({ propertyId: Number(snapshot.propertyId), view: 'occupancy' })
         .then((list) => setReservations(list || []))
         .catch(() => {});
     }
@@ -1747,7 +1751,7 @@ export default function ReservationPage() {
         const reference = manualPriceReferenceFor(form.customPrice);
         const quoteBody = buildFicheQuoteBody(reference ? { customPriceReference: reference } : {});
         lastQuoteAskedLinesRef.current = quoteBody.selectedOptions;
-        const calc = await api.calculatePrice(quoteBody);
+        const calc = await reservationsApi.calculatePrice(quoteBody);
 
         if (requestId !== pricingQuoteRequestRef.current) return;
         setQuotePending(false);
@@ -1828,7 +1832,7 @@ export default function ReservationPage() {
     const missing = composedGroups.map((g) => Number(g.propertyId)).filter((id) => !groupCatalogues[id]);
     if (missing.length === 0) return undefined;
     let cancelled = false;
-    Promise.all(missing.map((id) => api.getProperty(id, 'stay').then((detail) => [id, detail]).catch(() => [id, null]))).then((entries) => {
+    Promise.all(missing.map((id) => catalogueApi.getProperty(id, 'stay').then((detail) => [id, detail]).catch(() => [id, null]))).then((entries) => {
       if (cancelled) return;
       setGroupCatalogues((prev) => {
         const next = { ...prev };
@@ -1988,7 +1992,7 @@ export default function ReservationPage() {
   const handleSuggestBeds = async () => {
     if (!selectedProp) return;
     try {
-      const suggestion = await api.suggestBeds({
+      const suggestion = await reservationsApi.suggestBeds({
         propertyId: Number(selectedProp),
         adults: Number(form.adults) || 0,
         children: Number(form.children) || 0,
@@ -2539,7 +2543,7 @@ export default function ReservationPage() {
     setClientDialogMode('edit');
     setNewClient({ ...EMPTY_CLIENT, ...(selectedClient || {}) });
     setCreateClientOpen(true);
-    api.getClient(form.clientId).then((c) => { if (c) setNewClient({ ...EMPTY_CLIENT, ...c }); }).catch(() => {});
+    clientsApi.getClient(form.clientId).then((c) => { if (c) setNewClient({ ...EMPTY_CLIENT, ...c }); }).catch(() => {});
   };
 
   const handleSaveClient = async (payload) => {
@@ -2550,14 +2554,14 @@ export default function ReservationPage() {
     }
 
     if (clientDialogMode === 'edit' && form.clientId) {
-      const updatedRow = await api.updateClient(form.clientId, payload);
+      const updatedRow = await clientsApi.updateClient(form.clientId, payload);
       const updated = updatedRow && updatedRow.id ? updatedRow : { ...(selectedClient || {}), ...payload, id: form.clientId };
       setSelectedClient(updated);
       setClients(prev => prev.map(client => (client.id === updated.id ? updated : client)));
     } else {
       // specs/clients/clients.md rule 12 — an email or phone already known: use that client, or — a couple or a
       // family sharing one phone — create a second one anyway (rule 14).
-      const resolved = await resolveDuplicateClient(payload, { api, confirm });
+      const resolved = await resolveDuplicateClient(payload, { api: clientsApi, confirm });
       if (resolved.cancelled) return;
       if (resolved.existing) {
         const { existing } = resolved;
@@ -2577,7 +2581,7 @@ export default function ReservationPage() {
         closeCreateClient();
         return;
       }
-      const c = await api.createClient(payload);
+      const c = await clientsApi.createClient(payload);
       setForm(prev => ({ ...prev, clientId: c.id }));
       setClients(prev => prev.some(client => client.id === c.id) ? prev : [...prev, c]);
       setClientSearchOpen(false);
@@ -2632,7 +2636,7 @@ export default function ReservationPage() {
       const hasStayRange = isQuotableStay(form.startDate, form.endDate, { stored: initialPricingContextRef.current, today: windowToday });
       const [{ property: prop }, calc, allRes] = await Promise.all([
         loadPropertyContext(nextPropertyId, properties),
-        hasStayRange ? api.calculatePrice({
+        hasStayRange ? reservationsApi.calculatePrice({
           propertyId: nextPropertyId,
           startDate: form.startDate,
           endDate: form.endDate,
@@ -2655,7 +2659,7 @@ export default function ReservationPage() {
           ...newDevisQuoteMarker,
           ...unlockPayload,
         }) : null,
-        api.getReservations({ propertyId: nextPropertyId, view: 'occupancy' }),
+        reservationsApi.getReservations({ propertyId: nextPropertyId, view: 'occupancy' }),
       ]);
 
       // A different logement is a different pack — the refusals of the previous one mean nothing here.
@@ -2737,7 +2741,7 @@ export default function ReservationPage() {
     if (!proceed) return;
 
     try {
-      const calc = await api.calculatePrice(buildFicheQuoteBody({
+      const calc = await reservationsApi.calculatePrice(buildFicheQuoteBody({
         lockedOptionUnits: {},
         lockedResourceUnits: {},
         forceCurrentPricing: true,
@@ -2856,7 +2860,7 @@ export default function ReservationPage() {
 
     try {
       // Rule 94 reading (loop t16 S16-2) — the save prices the very body the live preview priced, unlock included.
-      const quote = await api.calculatePrice(buildFicheQuoteBody());
+      const quote = await reservationsApi.calculatePrice(buildFicheQuoteBody());
       setPricingQuote(quote);
       applyQuoteMinNights(quote);
 
@@ -2994,7 +2998,7 @@ export default function ReservationPage() {
         };
 
         if (editingDevisId) {
-          const savedDevis = await api.updateDevis(editingDevisId, {
+          const savedDevis = await devisApi.updateDevis(editingDevisId, {
             ...devisPayload,
             loadedUpdatedAt: overwriteOnceRef.current ? undefined : (loadedUpdatedAtRef.current || undefined),
           });
@@ -3021,7 +3025,7 @@ export default function ReservationPage() {
           }
           return true;
         } else {
-          const created = await api.createDevis(devisPayload);
+          const created = await devisApi.createDevis(devisPayload);
           // Rule 52 (audit R25 N1, D1) — the prefilled entry carries the draft and its client: Back must not re-open
           // them, whichever save created the devis, the bar's or « Enregistrer et quitter ».
           if (created?.id && prefillDevis && safeAfterSaveAction) {
@@ -3038,7 +3042,7 @@ export default function ReservationPage() {
         }
       } else if (reservationId) {
         const sentCustomOptions = buildCustomOptionsPayload();
-        await api.updateReservation(reservationId, {
+        await reservationsApi.updateReservation(reservationId, {
           ...unlockPayload,
           loadedUpdatedAt: overwriteOnceRef.current ? undefined : (loadedUpdatedAtRef.current || undefined),
           propertyId: Number(selectedProp),
@@ -3120,7 +3124,7 @@ export default function ReservationPage() {
         ledgerEditMarkerRef.current = null;
         // Rule 7 — the stored ledger is what the fiche shows once clean again: re-read it after a save (and the live
         // « Dates prises » marker, specs/payments/payment-link-lifecycle.md rule 48).
-        api.getReservation(reservationId).then((r) => { if (overwritten) loadedUpdatedAtRef.current = r.updatedAt || null; setDatesTaken(r.datesTaken || null); setStoredLedger(r.ledger || null); setStoredHeadline(r.storedHeadline || null); setStoredSummary(r.storedSummary || null); setStoredDepositDisabledLockedReason(r.depositDisabledLockedReason || null); setGeneralDepositOff(Boolean(r.generalDepositOff)); setMidStayNoteLocks(r.midStayNoteLocks || {}); setRefundedLoweredKeys(new Set((r.refundedLoweredLines || []).map((line) => line.key))); setConvertToDevisLockedReason(r.convertToDevisLockedReason || null); setInstallmentPlan(r.installmentPlan || null); adoptStored(r.options); }).catch(() => {});
+        reservationsApi.getReservation(reservationId).then((r) => { if (overwritten) loadedUpdatedAtRef.current = r.updatedAt || null; setDatesTaken(r.datesTaken || null); setStoredLedger(r.ledger || null); setStoredHeadline(r.storedHeadline || null); setStoredSummary(r.storedSummary || null); setStoredDepositDisabledLockedReason(r.depositDisabledLockedReason || null); setGeneralDepositOff(Boolean(r.generalDepositOff)); setMidStayNoteLocks(r.midStayNoteLocks || {}); setRefundedLoweredKeys(new Set((r.refundedLoweredLines || []).map((line) => line.key))); setConvertToDevisLockedReason(r.convertToDevisLockedReason || null); setInstallmentPlan(r.installmentPlan || null); adoptStored(r.options); }).catch(() => {});
         clearTypedCountFlags();
         if (safeAfterSaveAction) {
           safeAfterSaveAction();
@@ -3134,7 +3138,7 @@ export default function ReservationPage() {
         }
         return true;
       } else {
-        await api.createReservation({
+        await reservationsApi.createReservation({
           ...unlockPayload,
           propertyId: Number(selectedProp),
           ...(stayComposition ? { stayComposition } : {}),
@@ -3327,7 +3331,7 @@ export default function ReservationPage() {
     });
     if (!ok) return;
     try {
-      await api.deleteReservation(reservationId, { unlockPast: pastUnlocked });
+      await reservationsApi.deleteReservation(reservationId, { unlockPast: pastUnlocked });
       navigateBackWithFrom(navigate, from);
     } catch (err) {
       await alert({ title: 'Erreur', message: err.message });
@@ -3341,7 +3345,7 @@ export default function ReservationPage() {
     if (!reservationId) return;
     setCancelBusy(true);
     try {
-      const result = await api.cancelReservation(reservationId, { reason, notifyClient });
+      const result = await reservationsApi.cancelReservation(reservationId, { reason, notifyClient });
       setCancelDialogOpen(false);
       await alert({
         title: 'Séjour annulé',
@@ -3431,7 +3435,7 @@ export default function ReservationPage() {
   const reloadReservationFinance = useCallback(async () => {
     if (!editingReservationId) return;
     let res;
-    try { res = await api.getReservation(editingReservationId); } catch { return; }
+    try { res = await reservationsApi.getReservation(editingReservationId); } catch { return; }
     setStoredLedger(res.ledger || null);
     // specs/pricing/pricing-components.md rule 108 — a refund on the trop-perçu (or its deletion) moves the lines that are no longer put back.
     setRefundedLoweredKeys(new Set((res.refundedLoweredLines || []).map((line) => line.key)));
@@ -3527,7 +3531,7 @@ export default function ReservationPage() {
   // The body is the fiche's as it stands (rule 94 reading, loop t17 UI17-1), never the one the last live quote cached.
   const checkLedgerEdit = async (row, amount) => {
     if (!selectedProp || !form.startDate || !form.endDate) return { ok: false, reason: 'Calcul en cours : réessayer.' };
-    const quote = await api.calculatePrice(buildFicheQuoteBody({ ledgerEdit: { row, amount } }));
+    const quote = await reservationsApi.calculatePrice(buildFicheQuoteBody({ ledgerEdit: { row, amount } }));
     return quote.ledgerEdit || { ok: false, reason: 'Calcul impossible.' };
   };
   // specs/platforms/platform-host-statement-and-commission-vat.md rule 10 — what the server says of a statement still in the editor: the fiche's quote with
@@ -3536,7 +3540,7 @@ export default function ReservationPage() {
   const quoteBodyBuilderRef = useRef(null);
   quoteBodyBuilderRef.current = buildFicheQuoteBody;
   const previewStatementDraft = useCallback(async (draft) => {
-    const quote = await api.calculatePrice(quoteBodyBuilderRef.current(draft));
+    const quote = await reservationsApi.calculatePrice(quoteBodyBuilderRef.current(draft));
     return quote.platformStatement || null;
   }, []);
   // « Valider » applies the server's form fields verbatim; the save traces it (rule 23).
@@ -3551,7 +3555,7 @@ export default function ReservationPage() {
   const markFromLedger = (body) => new Promise((resolve) => {
     const action = async () => {
       try {
-        const answer = await api.markPayment(editingReservationId, body);
+        const answer = await reservationsApi.markPayment(editingReservationId, body);
         await reloadReservationFinance();
         // Rule 37 — recorded, but its accounting split falls back to the stored amounts.
         if (answer && answer.warning) showWarning(answer.warning);
@@ -3576,7 +3580,7 @@ export default function ReservationPage() {
   // solde and devis senders below.
   const resendPaymentRequest = async (type) => {
     try {
-      const r = await api.sendPaymentRequestOfType(editingReservationId, type);
+      const r = await paymentsApi.sendPaymentRequestOfType(editingReservationId, type);
       showSuccess(`Demande envoyée — lien de paiement de ${formatCurrency(Number(r.amountCents || 0) / 100)} envoyé à ${r.recipientEmail || 'le client'}.`);
       await reloadReservationFinance();
     } catch (e) {
@@ -3590,7 +3594,7 @@ export default function ReservationPage() {
   const withdrawPaymentLink = async (linkId) => {
     const reread = () => (editingReservationId ? reloadReservationFinance() : setRefundsVersion((v) => v + 1));
     try {
-      await api.withdrawPaymentLink(linkId);
+      await paymentsApi.withdrawPaymentLink(linkId);
       showSuccess('Lien retiré.');
       await reread();
     } catch (e) {
@@ -3603,7 +3607,7 @@ export default function ReservationPage() {
   const settlePaymentLink = async (linkId, outcome) => {
     const reread = () => (editingReservationId ? reloadReservationFinance() : setRefundsVersion((v) => v + 1));
     try {
-      await api.settlePaymentLink(linkId, outcome);
+      await paymentsApi.settlePaymentLink(linkId, outcome);
       showSuccess(outcome === 'refunded' ? 'Paiement marqué remboursé.' : 'Paiement enregistré sur le séjour.');
       await reread();
     } catch (e) {
@@ -3638,7 +3642,7 @@ export default function ReservationPage() {
   }, [reloadReservationFinance]);
 
   const createRefund = useCallback(async (payload) => {
-    const res = await api.createReservationRefund(editingReservationId, payload);
+    const res = await reservationsApi.createReservationRefund(editingReservationId, payload);
     applyRefundPayload(res);
     // The stored ledger moved with the refund (the trop-perçu row, the « Remboursement » row): re-read it, or a
     // second click refunds the same money again.
@@ -3647,7 +3651,7 @@ export default function ReservationPage() {
 
   const deleteRefund = useCallback(async (refundId) => {
     try {
-      applyRefundPayload(await api.deleteReservationRefund(editingReservationId, refundId));
+      applyRefundPayload(await reservationsApi.deleteReservationRefund(editingReservationId, refundId));
       await reloadReservationFinance();
     } catch (err) {
       await alert({ title: 'Erreur', message: err.message || 'Impossible de supprimer ce remboursement.' });
@@ -3673,7 +3677,7 @@ export default function ReservationPage() {
     if (!editingReservationId) return;
     try {
       setHistoryLoading(true);
-      const rows = await api.getReservationHistory(editingReservationId);
+      const rows = await reservationsApi.getReservationHistory(editingReservationId);
       setHistoryEntries(Array.isArray(rows) ? rows : []);
     } catch (err) {
       await alert({ title: 'Erreur', message: err.message || 'Impossible de charger l\'historique.' });
@@ -3755,7 +3759,7 @@ export default function ReservationPage() {
     });
     if (!ok) return;
     try {
-      const devis = await api.createDevisFromReservation(editingReservationId);
+      const devis = await devisApi.createDevisFromReservation(editingReservationId);
       navigate(`/reservations/new?mode=devis&devisId=${devis.id}`);
     } catch (e) {
       if (await alertDevisDatesRefusal(e, 'Devis non créé')) return;
@@ -3769,7 +3773,7 @@ export default function ReservationPage() {
       const saved = await handleSaveReservation(() => {});
       if (!saved) return;
 
-      const blob = await api.getDevisPdfBlob(editingDevisId);
+      const blob = await devisApi.getDevisPdfBlob(editingDevisId);
       const fileUrl = window.URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = fileUrl;
@@ -3804,7 +3808,7 @@ export default function ReservationPage() {
         if (!saved) return;
         let result;
         try {
-          result = await api.convertDevisToReservation(editingDevisId);
+          result = await devisApi.convertDevisToReservation(editingDevisId);
         } catch (e) {
           if (e?.code !== 'BEDS_OVER_CAPACITY') throw e;
           const force = await confirm({
@@ -3815,7 +3819,7 @@ export default function ReservationPage() {
             confirmColor: 'warning',
           });
           if (!force) return;
-          result = await api.convertDevisToReservation(editingDevisId, { forceCapacity: true });
+          result = await devisApi.convertDevisToReservation(editingDevisId, { forceCapacity: true });
         }
         if (result?.reservationId) {
           // Land on the saved reservation; "Annuler"/retour goes back to the calendar centered on it.
@@ -3846,7 +3850,7 @@ export default function ReservationPage() {
       const saved = await handleSaveReservation(() => {});
       if (!saved) return;
       // The server creates/reuses the provider's link AND emails it to the client in one action.
-      const r = await api.sendPaymentRequestEmail(editingDevisId);
+      const r = await paymentsApi.sendPaymentRequestEmail(editingDevisId);
       const euros = formatCurrency(Number(r.amountCents || 0) / 100);
       const isDeposit = r.type === 'deposit';
       const check = await confirm({
@@ -3871,7 +3875,7 @@ export default function ReservationPage() {
       // Persist current edits first so the link amount matches the solde shown on the fiche.
       const saved = await handleSaveReservation(() => {});
       if (!saved) return;
-      const r = await api.sendBalanceRequestEmail(editingReservationId);
+      const r = await paymentsApi.sendBalanceRequestEmail(editingReservationId);
       const euros = formatCurrency(Number(r.amountCents || 0) / 100);
       showSuccess(`Demande de solde envoyée — email avec le lien de paiement (${euros}) envoyé à ${r.recipientEmail || 'le client'}.`);
     } catch (e) {
@@ -3882,7 +3886,7 @@ export default function ReservationPage() {
 
   const handleCheckDepositPayment = async () => {
     try {
-      const summary = await api.pollPayments();
+      const summary = await paymentsApi.pollPayments();
       const conv = (summary.results || []).find((x) => Number(x.reservationId) === Number(editingDevisId) && x.status === 'paid');
       // The link type says what was actually collected — an acompte, or the whole stay on a
       // last-minute devis (specs/payments/deposit-blocks-the-dates.md rule 12).
@@ -3910,7 +3914,7 @@ export default function ReservationPage() {
     });
     if (!ok) return;
     try {
-      await api.deleteDevis(editingDevisId);
+      await devisApi.deleteDevis(editingDevisId);
       navigate('/devis');
     } catch (e) {
       await alert({ title: 'Erreur', message: e.message || 'Impossible de supprimer le devis.' });
@@ -4028,7 +4032,7 @@ export default function ReservationPage() {
   const handleExtendDevis = async () => {
     let preview;
     try {
-      preview = await api.getDevisExtension(editingDevisId);
+      preview = await devisApi.getDevisExtension(editingDevisId);
     } catch (e) {
       showError(e.message || 'Prolongation impossible.');
       return;
@@ -4041,7 +4045,7 @@ export default function ReservationPage() {
     });
     if (!ok) return;
     try {
-      const devis = await api.extendDevis(editingDevisId);
+      const devis = await devisApi.extendDevis(editingDevisId);
       setDevisValidity({
         validUntil: devis.validUntil || null,
         expired: Boolean(devis.expired),
@@ -4177,7 +4181,7 @@ export default function ReservationPage() {
   const handleRestoreSuperseded = async () => {
     setRestoring(true);
     try {
-      await api.restoreSupersededReservation(reservationId);
+      await reservationsApi.restoreSupersededReservation(reservationId);
       setReloadToken((token) => token + 1);
       showSuccess('Réservation rétablie.');
     } catch (e) {
@@ -4191,7 +4195,7 @@ export default function ReservationPage() {
   const handleSetAsideAsDuplicate = async () => {
     setSettingAside(true);
     try {
-      await api.setAsideReservationAsDuplicate(reservationId);
+      await reservationsApi.setAsideReservationAsDuplicate(reservationId);
       setConfirmSetAside(false);
       setReloadToken((token) => token + 1);
       showSuccess('Réservation écartée comme doublon.');

@@ -134,7 +134,7 @@ times how many people of the group are still to place, and the tile says plainly
 |---|---|---|
 | `client/src/plugins/domain-privatization/CompositionCard.jsx` | T | `PropertyTile` renders the three `QuantityField`s from the tile's bounds and helpers, and `helpers.minors` in warning colour (rule 19); the draft carries `byHand`; a counter change writes the row and stops the automatic re-placement; « Répartir automatiquement » clears it |
 | `client/src/plugins/domain-privatization/RemainingToPlace.jsx` | C (plugin-specific) | the « Reste à placer » line from `summary.remaining` with its `StatusBadge` — tied to the composition, not generic |
-| `client/src/api.js` | T | `previewPrivatizationQuote` forwards `byHand` into `stayComposition` |
+| `client/src/services/pricingApi.js` | T | `previewPrivatizationQuote` forwards `byHand` into `stayComposition` |
 
 Consumes `QuantityField`, `StatusBadge`, `AttentionCard` (SDK). No new generic component.
 

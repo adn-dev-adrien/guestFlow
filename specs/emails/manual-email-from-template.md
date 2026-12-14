@@ -96,7 +96,7 @@ through the existing flow.
 | `client/src/pages/` | `client/src/pages/EmailTemplatesPage.jsx` | T | "Créer un email" button (header); manages the create dialog state; on success → `reloadPending()`. Always render the queue card when there are queued items (today it's hidden when empty — keep, since a freshly-created email makes it non-empty). |
 | `client/src/components/` | `client/src/components/EmailComposeDialog.jsx` | C | New generic-ish dialog: reservation Autocomplete (fed by `api.getEmailEligibleReservations`) + template Select; on confirm calls `api.queueEmail`; handles the `alreadySent` warning → Recréer/Annuler (via existing `ConfirmDialog`/`useAppDialogs`). |
 | `client/src/components/` | `client/src/components/EmailPendingList.jsx` | T | Render an "Ajouté manuellement" chip when `row.manual`, and an optional "déjà envoyé le …" caption when `row.lastSentAt`. |
-| `client/src/api.js` | `client/src/api.js` | T | `getEmailEligibleReservations(q)`, `queueEmail({ templateId, reservationId, force })`. |
+| `client/src/services/emailsApi.js` | `client/src/services/emailsApi.js` | T | `getEmailEligibleReservations(q)`, `queueEmail({ templateId, reservationId, force })`. |
 
 **Component reuse declaration:**
 

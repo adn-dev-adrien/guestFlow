@@ -6,10 +6,10 @@ import { vi } from 'vitest';
 
 import HourlyPriceGrids from '../HourlyPriceGrids';
 import { hourlyPriceForm } from '../hourlyPriceForm';
-import api from '../../../api';
+import { catalogueApi } from '../../../services/catalogueApi';
 import { emptyResourceFor, formFromResource, toResourcePayload, validateResourceForm } from '../../../pages/options/resourceForm';
 
-vi.mock('../../../api', () => ({ default: { describeResourceWeekendWindow: vi.fn(() => Promise.resolve({ window: null, text: '', error: null })) } }));
+vi.mock('../../../services/catalogueApi', () => ({ catalogueApi: { describeResourceWeekendWindow: vi.fn(() => Promise.resolve({ window: null, text: '', error: null })) } }));
 
 const FORMS = [hourlyPriceForm];
 const FILLED = {
@@ -31,7 +31,7 @@ test('rule 1 — « Clients logés » has a day row and an evening row (with the
 });
 
 test('rule 1 — the outside grid shows a « Semaine » and a « Week-end » group, and the line that says what the week-end is (the server\'s, specs/resources/hourly-weekend-window.md rule 12)', async () => {
-  api.describeResourceWeekendWindow.mockResolvedValue({
+  catalogueApi.describeResourceWeekendWindow.mockResolvedValue({
     window: {
       startDay: 5, startTime: '20:00', endDay: 0, endTime: '24:00', holidays: true,
     },

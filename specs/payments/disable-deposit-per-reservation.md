@@ -165,7 +165,7 @@ For each reservation, Adrien can flip a single switch in the reservation page to
 | `client/src/components/` | `client/src/components/PricingSummary.jsx` | T | The Acompte row reads `form.depositDisabled`. When ON, the amount is replaced by an italic muted `Désactivé (ajouté au solde)` line, and the due-date caption + "Acompte payé" chip are hidden. Keeps the summary visually consistent with FinanceSection. |
 | `client/src/pages/` | `client/src/pages/Dashboard.jsx` | T | Line ~248 status text: the "Acompte ${depositPaid ? OK : NON}" check becomes "Acompte ${depositPaid \|\| depositDisabled ? OK : NON}" — for a depositDisabled reservation there's nothing to chase. |
 | `client/src/pages/` | `client/src/pages/FinancePage.jsx` | T | Three display surfaces patched (projection table, pending-payments table, summary chip line): show italic "Désactivé" / "Acompte désactivé" chip instead of "0€" + "Dû [null]" / checkbox + 0€ / "Acompte non payé" chip. |
-| `client/src/api.js` | `client/src/api.js` | — | No change — the existing reservation update/create endpoints carry arbitrary body fields. |
+| `client/src/services/paymentsApi.js` | `client/src/services/paymentsApi.js` | — | No change — the existing reservation update/create endpoints carry arbitrary body fields. |
 
 **Component reuse declaration:**
 

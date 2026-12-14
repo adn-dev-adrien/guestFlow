@@ -8,7 +8,7 @@ import { makeMockContext } from './mockReservationForm';
 import { vi } from 'vitest';
 import { dueRow, editable, ledgerOf } from './ledgerFixtures';
 
-import api from '../../../api';
+import { reservationsApi } from '../../../services/reservationsApi';
 
 // specs/sas/mid-stay-notes.md §3.5 — les notes en séjour : total courant, entrée « Nouvelle note »,
 // historique dépliable et annulation. Depuis specs/payments/reservation-payment-ledger.md rule 2 elles sont
@@ -16,7 +16,7 @@ import api from '../../../api';
 // historique replié sous « Détail », et « + Nouvelle note » sous le registre. Le bloc complément de fin de séjour, lui,
 // ne gagne AUCUN bouton par ligne (décision 2026-08-06 : ne pas charger la fiche).
 
-vi.mock('../../../api', () => ({ __esModule: true, default: { markPayment: vi.fn() } }));
+vi.mock('../../../services/reservationsApi', () => ({ __esModule: true, reservationsApi: { markPayment: vi.fn() } }));
 
 const NOTES = JSON.stringify([
   {
@@ -85,7 +85,7 @@ test('reporter une note au départ : confirmation puis PATCH cancelMidStayNote +
   expect(await screen.findByText(/rejoignent le complément de fin de séjour/i)).toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: /^Confirmer$|^Oui$|^Supprimer$/i }));
 
-  await waitFor(() => expect(api.markPayment).toHaveBeenCalledWith(7, { cancelMidStayNote: { id: 1 } }));
+  await waitFor(() => expect(reservationsApi.markPayment).toHaveBeenCalledWith(7, { cancelMidStayNote: { id: 1 } }));
   expect(ctx.reloadReservationFinance).toHaveBeenCalled();
 });
 

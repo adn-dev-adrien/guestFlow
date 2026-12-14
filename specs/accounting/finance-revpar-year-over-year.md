@@ -269,7 +269,7 @@ The UI round (2026-11-05, rules 15-18) renders the fields with lot 0's report gr
 | `client/src/components/` | `client/src/components/FinanceDetailPanel.jsx` | T | 2026-11-06: « Déjà payé » title, RevPAR basis in the « Logements » subtitle |
 | `client/src/utils/` | `client/src/utils/comparisonPill.js` | T | 2026-11-06: `perNightAmount` (rule 24); round 2: no span in the pill (rule 27) |
 | `client/src/components/` | `client/src/components/MonthlyRevenueChart.jsx` | T | 2026-11-06 round 2: legend « Payé ou passé » (rule 30) |
-| `client/src/api.js` | — | — | None: `getFinanceDashboard` already returns the whole payload |
+| `client/src/services/financeApi.js` | — | — | None: `getFinanceDashboard` already returns the whole payload |
 
 **Component reuse declaration:**
 

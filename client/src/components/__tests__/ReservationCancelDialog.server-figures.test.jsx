@@ -7,9 +7,9 @@ import { render, screen, waitFor } from '@testing-library/react';
 import { vi } from 'vitest';
 
 import ReservationCancelDialog from '../ReservationCancelDialog';
-import api from '../../api';
+import { reservationsApi } from '../../services/reservationsApi';
 
-vi.mock('../../api', () => ({ default: { getCancellationPreview: vi.fn() } }));
+vi.mock('../../services/reservationsApi', () => ({ reservationsApi: { getCancellationPreview: vi.fn() } }));
 
 const ROW = {
   reservationId: 22327,
@@ -23,12 +23,12 @@ const ROW = {
 const renderDialog = () => render(<ReservationCancelDialog open row={ROW} onClose={vi.fn()} onConfirm={vi.fn()} />);
 const confirmButton = () => screen.getByRole('button', { name: 'Annuler le séjour' });
 
-beforeEach(() => api.getCancellationPreview.mockReset());
+beforeEach(() => reservationsApi.getCancellationPreview.mockReset());
 
 test('rule 60 — a plan with a paid échéance: the dialog shows the server\'s 125,00 € kept and 249,79 € written off', async () => {
-  api.getCancellationPreview.mockResolvedValue({ cancellationReason: 'unpaid_balance', retainedDepositAmount: 125, indemnityAmount: 125, writtenOffBalance: 249.79 });
+  reservationsApi.getCancellationPreview.mockResolvedValue({ cancellationReason: 'unpaid_balance', retainedDepositAmount: 125, indemnityAmount: 125, writtenOffBalance: 249.79 });
   renderDialog();
-  expect(api.getCancellationPreview).toHaveBeenCalledWith(22327);
+  expect(reservationsApi.getCancellationPreview).toHaveBeenCalledWith(22327);
   expect(await screen.findByText('125,00 €')).toBeInTheDocument();
   expect(screen.getByText('249,79 €')).toBeInTheDocument();
   expect(screen.getByText(/requalifié en indemnité \(hors TVA\)/)).toBeInTheDocument();
@@ -37,7 +37,7 @@ test('rule 60 — a plan with a paid échéance: the dialog shows the server\'s 
 
 test('rule 60 — while the figures load, no amount is shown and the confirm waits', async () => {
   let answer;
-  api.getCancellationPreview.mockReturnValue(new Promise((resolve) => { answer = resolve; }));
+  reservationsApi.getCancellationPreview.mockReturnValue(new Promise((resolve) => { answer = resolve; }));
   renderDialog();
   expect(confirmButton()).toBeDisabled();
   expect(screen.queryByText(/0,00 €/)).not.toBeInTheDocument();
@@ -47,7 +47,7 @@ test('rule 60 — while the figures load, no amount is shown and the confirm wai
 });
 
 test('rule 60 — a refusal of the cancellation is shown and the confirm stays off', async () => {
-  api.getCancellationPreview.mockRejectedValueOnce(new Error('Cette réservation est déjà annulée.'));
+  reservationsApi.getCancellationPreview.mockRejectedValueOnce(new Error('Cette réservation est déjà annulée.'));
   renderDialog();
   expect(await screen.findByText('Cette réservation est déjà annulée.')).toBeInTheDocument();
   expect(confirmButton()).toBeDisabled();

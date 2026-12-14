@@ -261,7 +261,7 @@ through.
 | `client/src/components/` | `client/src/components/SettingsPushNotificationsSection.jsx` | T | « Souscriptions Neat » preference row. |
 | `client/src/components/reservation/` | `client/src/components/reservation/OptionRow.jsx` | T | Renders the server-provided Neat status chip + « Réessayer » / « Résilier » actions on the flagged insurance card. No status derivation client-side. |
 | `client/src/pages/` | `client/src/pages/ReservationPage.jsx` | T | Unpacks `res.neat`, owns the two actions (retry, confirmed void) and exposes them on the form context. `client/src/components/reservation/__tests__/mockReservationForm.js` mirrors the new keys. |
-| `services/` | `client/src/api.js` | T | Passthrough for the new endpoints. |
+| `services/` | `client/src/services/pluginsApi.js` | T | Passthrough for the new endpoints. |
 
 **Component reuse declaration (mandatory):**
 

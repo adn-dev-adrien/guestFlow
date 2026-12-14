@@ -5,10 +5,7 @@ import { vi } from 'vitest';
 import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 
-vi.mock('../../../api', () => ({
-  __esModule: true,
-  default: { getSettings: vi.fn(), updateSettings: vi.fn(), uploadCompanyLogo: vi.fn(), deleteCompanyLogo: vi.fn() },
-}));
+vi.mock('../../../services/settingsApi', () => ({ __esModule: true, settingsApi: { getSettings: vi.fn(), updateSettings: vi.fn(), uploadCompanyLogo: vi.fn(), deleteCompanyLogo: vi.fn() } }));
 vi.mock('../../../components/DialogProvider', () => {
   const stableToast = { showSuccess: vi.fn(), showError: vi.fn() };
   return {
@@ -20,8 +17,10 @@ vi.mock('../../../components/DialogProvider', () => {
 vi.mock('../../../hooks/usePlugins', () => ({ usePlugin: () => false, usePlugins: () => ({ plugins: [], isActive: () => false }) }));
 vi.mock('../../../utils/setFavicon', () => ({ setFavicon: vi.fn() }));
 
-import api from '../../../api';
+import { settingsApi } from '../../../services/settingsApi';
 import EstablishmentSettingsPage from '../EstablishmentSettingsPage';
+
+const api = { ...settingsApi };
 
 const LOGO = '/uploads/company-logo.png';
 

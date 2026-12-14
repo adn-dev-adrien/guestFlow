@@ -7,13 +7,11 @@ import { MemoryRouter } from 'react-router';
 import { vi } from 'vitest';
 import theme from '../../theme';
 import DialogProvider from '../../components/DialogProvider';
-import api from '../../api';
+import { catalogueApi } from '../../services/catalogueApi';
 import OptionsPage from '../OptionsPage';
 
 vi.mock('../../hooks/usePlugins', () => ({ usePlugin: () => false }));
-vi.mock('../../api', () => ({
-  default: { getOptionsCatalogueView: vi.fn(), getProperties: vi.fn() },
-}));
+vi.mock('../../services/catalogueApi', () => ({ catalogueApi: { getOptionsCatalogueView: vi.fn(), getProperties: vi.fn() } }));
 
 const view = (title) => ({
   total: 1,
@@ -24,8 +22,8 @@ const view = (title) => ({
 
 test('the late catalogue of the logement left is dropped', async () => {
   let finishGranja;
-  api.getProperties.mockResolvedValue([{ id: 1, name: 'Granja' }, { id: 2, name: 'Estiva' }]);
-  api.getOptionsCatalogueView.mockImplementation((filter) => (filter === 1 || filter === '1'
+  catalogueApi.getProperties.mockResolvedValue([{ id: 1, name: 'Granja' }, { id: 2, name: 'Estiva' }]);
+  catalogueApi.getOptionsCatalogueView.mockImplementation((filter) => (filter === 1 || filter === '1'
     ? new Promise((resolve) => { finishGranja = resolve; })
     : Promise.resolve(view('Option de tous'))));
   render(

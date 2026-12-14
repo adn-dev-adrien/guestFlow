@@ -15,12 +15,11 @@ vi.mock('react-router', async (importOriginal) => {
   const actual = await importOriginal();
   return { ...actual, useNavigate: () => navigateSpy };
 });
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: { getTouristTaxReport: vi.fn(), setTouristTaxDeclared: vi.fn(), getToday: vi.fn() },
-}));
+vi.mock('../../services/dashboardApi', () => ({ __esModule: true, dashboardApi: { getToday: vi.fn() } }));
+vi.mock('../../services/financeApi', () => ({ __esModule: true, financeApi: { getTouristTaxReport: vi.fn(), setTouristTaxDeclared: vi.fn() } }));
 
-import api from '../../api';
+import { dashboardApi } from '../../services/dashboardApi';
+import { financeApi } from '../../services/financeApi';
 import TouristTaxPage from '../TouristTaxPage';
 
 const ROW = { reservationId: 7, reservationName: 'Jean Dupont', startDate: '2026-06-20', endDate: '2026-06-22', adults: 2, children: 0, nightsCount: 2, taxAmount: 4.8 }; // date-literal-ok: display-only fixture dates
@@ -35,27 +34,27 @@ const where = () => new URLSearchParams(screen.getByTestId('where').textContent)
 
 beforeEach(() => {
   navigateSpy.mockReset();
-  api.getToday.mockReset().mockResolvedValue({ today: '2026-07-05' }); // date-literal-ok: the server's day, mocked
-  api.getTouristTaxReport.mockReset().mockResolvedValue(reportOf([ROW]));
+  dashboardApi.getToday.mockReset().mockResolvedValue({ today: '2026-07-05' }); // date-literal-ok: the server's day, mocked
+  financeApi.getTouristTaxReport.mockReset().mockResolvedValue(reportOf([ROW]));
 });
 
 test('rule 31: the URL opens a year, a logement, a status and the register', async () => {
   openAt('/finance/tourist-tax?period=year&year=2026&propertyId=2&declaration=todo&view=night');
   await screen.findByText(/Registre par nuit/);
-  expect(api.getTouristTaxReport.mock.calls[0][0]).toEqual({ period: 'year', year: '2026', propertyId: '2', declaration: 'todo' });
+  expect(financeApi.getTouristTaxReport.mock.calls[0][0]).toEqual({ period: 'year', year: '2026', propertyId: '2', declaration: 'todo' });
   expect(screen.getAllByRole('button', { name: 'Par nuit' })[0]).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('rule 31 (R4-6): a month link with its logement opens that month on that logement', async () => {
   openAt('/finance/tourist-tax?month=2026-05&propertyId=2');
   await screen.findByText('Jean Dupont');
-  expect(api.getTouristTaxReport.mock.calls[0][0]).toEqual({ period: 'month', month: '2026-05', propertyId: '2', declaration: '' });
+  expect(financeApi.getTouristTaxReport.mock.calls[0][0]).toEqual({ period: 'month', month: '2026-05', propertyId: '2', declaration: '' });
 });
 
 test('rule 31: what is not a logement, a status or a view is ignored', async () => {
   openAt('/finance/tourist-tax?propertyId=abc&declaration=maybe&view=grid&period=week');
   await screen.findByText('Jean Dupont');
-  expect(api.getTouristTaxReport.mock.calls[0][0]).toEqual({ period: 'month', month: '2026-06', propertyId: '', declaration: '' });
+  expect(financeApi.getTouristTaxReport.mock.calls[0][0]).toEqual({ period: 'month', month: '2026-06', propertyId: '', declaration: '' });
 });
 
 test('rule 31: a change writes the selection and the view; a fiche opens with the whole way back', async () => {
@@ -80,7 +79,7 @@ test('rule 31: a change writes the selection and the view; a fiche opens with th
 test('rule 40: a refused selection leaves the URL on the one read, and a fiche opened then comes back to it', async () => {
   openAt('/finance/tourist-tax?period=quarter&quarter=2026-Q2');
   await screen.findByText('Jean Dupont');
-  api.getTouristTaxReport.mockRejectedValueOnce(Object.assign(new Error('Les mois futurs ne sont pas autorisés.'), { status: 400 }));
+  financeApi.getTouristTaxReport.mockRejectedValueOnce(Object.assign(new Error('Les mois futurs ne sont pas autorisés.'), { status: 400 }));
   fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Trimestre' }));
   fireEvent.click(await screen.findByRole('option', { name: 'T3 2026 (juil.–sept.)' }));
   await screen.findByRole('alert');

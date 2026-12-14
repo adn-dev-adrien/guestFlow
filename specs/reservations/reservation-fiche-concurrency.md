@@ -141,7 +141,7 @@ silently reverting what an import, a mail or another tab wrote meanwhile.
 |---|---|---|---|
 | `client/src/pages/` | `client/src/pages/ReservationPage.jsx` | T | Keeps the loaded `updatedAt` in a ref (set on load, advanced by its own writes), sends it, shows the three-way dialog on `STALE_FICHE` |
 | `client/src/utils/` | `client/src/utils/ficheVersion.js` | C | `versionAfterOwnWrite`: adopt a new version only for the fiche's own writes |
-| `client/src/api.js` | `client/src/api.js` | T | Puts the stay and its versions (from the response headers) on the data-changed event |
+| `client/src/services/reservationsApi.js` | `client/src/services/reservationsApi.js` | T | Puts the stay and its versions (from the response headers) on the data-changed event |
 
 **Component reuse declaration:** the existing `confirm` dialog with its `secondaryLabel` third action; no new component.
 

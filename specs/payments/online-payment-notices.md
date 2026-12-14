@@ -128,7 +128,7 @@ No schema migration: `ensureDefaultEmailTemplates` inserts a missing default at 
 |---|---|---|---|
 | components | `client/src/components/PaymentsReceivedAlert.jsx` | New | Unfolds the « Paiements reçus » subject: an `AttentionCard` with one `ReservationLinkLine` per payment (guest and amount on the first line, bucket and logement, then the time); it fetches `getPaymentsReceived` like `NewReservationsAlert` and renders what the server wrote |
 | components | `client/src/components/attentionSubjects.js` | T | Registers the subject |
-| services | `client/src/api.js` | T | `getPaymentsReceived` |
+| services | `client/src/services/dashboardApi.js` | T | `getPaymentsReceived` |
 
 ### API
 

@@ -76,7 +76,7 @@ The operator sets once, on the « Logements » page, the order of the logements;
 |---|---|---|---|
 | `client/src/pages/` | `client/src/pages/PropertiesPage.jsx` | T | « Ordre » mode: compact list with Monter / Descendre, Save / Cancel in `PageActionBar`, `UnsavedChangesDialog` |
 | `client/src/components/` | `client/src/components/ReorderableList.jsx` | C | Generic list with up/down buttons (44 px, aria-labels « Monter · X »), extracted from the pattern of `RepeatedRowsField` / `SettingsSuggestedArticlesSection` |
-| `services/` | `client/src/api.js` | T | `savePropertyOrder(ids)` → `PUT /api/properties/order` |
+| `services/` | `client/src/services/catalogueApi.js` | T | `savePropertyOrder(ids)` → `PUT /api/properties/order` |
 | `client/src/pages/` | `client/src/pages/ReservationPage.jsx` | — | Unchanged: `props[0]` is now the first of the order (rule 7) |
 
 No ordering is computed in React: the client renders the list as the server returns it, and only moves rows locally in the

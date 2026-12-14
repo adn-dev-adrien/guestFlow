@@ -316,7 +316,7 @@ organised by topic — on a laptop and on a phone. No pricing or catalogue rule 
 | `client/src/components/` | `client/src/components/RowActionsMenu.jsx` | T | Items gain `disabled` and `hint` (the reason under a disabled item). |
 | `client/src/components/` | ~~`client/src/components/PricedItemsPage.jsx`~~ | Removed | No consumer left (only Options and Resources used it). |
 | `client/src/hooks/` | `client/src/hooks/useCollapsedGroups.js` | C | Folded sections per browser (`localStorage`, try/catch). |
-| `services/` / `client/src/api.js` | `client/src/api.js` | T | `getOptionsCatalogueView(propertyId?)`, `getOption(id)`, `restoreOption(id)`, `getResourcesCatalogueView()`, `getResource(id)`; `getCatalogueOptions` removed (the editor's suggestions are the chips). |
+| `services/` / `client/src/services/catalogueApi.js` | `client/src/services/catalogueApi.js` | T | `getOptionsCatalogueView(propertyId?)`, `getOption(id)`, `restoreOption(id)`, `getResourcesCatalogueView()`, `getResource(id)`; `getCatalogueOptions` removed (the editor's suggestions are the chips). |
 | `client/src/constants/` | `client/src/constants/optionsResourcesTexts.js` | C | French strings of rules 10, 11, 16, 17, 22, 26, 27. |
 | `client/src/App.jsx` | `client/src/App.jsx` | T | `/options` and `/resources` redirect (rule 1). |
 | `client/src/plugins/hourly-resources/` | `client/src/plugins/hourly-resources/HourlyResourceFields.jsx` | — | Unchanged: its paired fields already sit side by side from `sm`, which fits the panel. |

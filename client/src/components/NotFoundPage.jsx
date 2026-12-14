@@ -12,7 +12,7 @@ import React, { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import SearchOffIcon from '@mui/icons-material/SearchOff';
 import ExtensionOffIcon from '@mui/icons-material/ExtensionOff';
-import api from '../api';
+import { pluginsApi } from '../services/pluginsApi';
 import { useAuth } from '../hooks/useAuth';
 import { ADMIN, userHasRole } from '../constants/roles';
 import EmptyState from './EmptyState';
@@ -29,7 +29,7 @@ export default function NotFoundPage() {
     if (!asksOwner) return undefined;
     let alive = true;
     setOwner(undefined);
-    api.getPluginPage(pathname)
+    pluginsApi.getPluginPage(pathname)
       .then((answer) => { if (alive) setOwner(answer && answer.plugins && answer.plugins.length ? answer : null); })
       .catch(() => { if (alive) setOwner(null); });
     return () => { alive = false; };

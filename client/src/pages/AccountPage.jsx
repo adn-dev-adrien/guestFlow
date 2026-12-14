@@ -19,7 +19,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { Alert, Box, Card, CardContent, Stack, Typography } from '@mui/material';
-import api from '../api';
+import { settingsApi } from '../services/settingsApi';
 import fieldRefusalText from '../utils/fieldRefusalText';
 import PageActionBar from '../components/PageActionBar';
 import { useToast } from '../components/DialogProvider';
@@ -50,7 +50,7 @@ export default function AccountPage() {
 
   const refreshEmailStatus = useCallback(async () => {
     try {
-      setEmailStatus(await api.getMyEmailStatus());
+      setEmailStatus(await settingsApi.getMyEmailStatus());
     } catch {
       // Non-blocking — the form still saves; we just can't drive the red warning.
       setEmailStatus(null);
@@ -62,7 +62,7 @@ export default function AccountPage() {
     setProfileBusy(true);
     setProfileErrors({});
     try {
-      await api.updateSelf(payload);
+      await settingsApi.updateSelf(payload);
       if (typeof refreshAuth === 'function') await refreshAuth();
       await refreshEmailStatus();
       showSuccess('Informations mises à jour.');
@@ -86,7 +86,7 @@ export default function AccountPage() {
     }
     let status;
     try {
-      status = await api.getTwoFactorStatus();
+      status = await settingsApi.getTwoFactorStatus();
     } catch {
       showError('Vérification impossible : réessayer.');
       return;
@@ -121,7 +121,7 @@ export default function AccountPage() {
           text="Mot de passe demandé : cette adresse sert à la connexion."
           submitLabel="Confirmer"
           needsCode={Boolean(emailChange && emailChange.needsCode)}
-          onSendCode={emailChange && emailChange.byEmail ? () => api.sendTwoFactorActionCode() : undefined}
+          onSendCode={emailChange && emailChange.byEmail ? () => settingsApi.sendTwoFactorActionCode() : undefined}
           onSubmit={confirmEmailChange}
         />
         {!(me && me.isSupport) && (

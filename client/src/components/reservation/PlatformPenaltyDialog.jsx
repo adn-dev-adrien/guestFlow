@@ -11,7 +11,7 @@ import React, { useEffect, useState } from 'react';
 import {
   Autocomplete, Box, FormControlLabel, Radio, RadioGroup, TextField, Typography,
 } from '@mui/material';
-import api from '../../api';
+import { reservationsApi } from '../../services/reservationsApi';
 import FocusKeeper from '../FocusKeeper';
 import FormDialog from '../FormDialog';
 import useLatestPreview from '../../hooks/useLatestPreview';
@@ -40,14 +40,14 @@ export default function PlatformPenaltyDialog({ open, onClose, reservationId, so
   useEffect(() => {
     if (!open) return;
     setAmount(asInput(initialAmount)); setReason(''); setDate(''); setChoice(null); setTouched(initialAmount != null ? { amount: true } : {});
-    api.listPlatformPenalties(reservationId).then((r) => setSuggestions(r.suggestions || [])).catch(() => setSuggestions([]));
+    reservationsApi.listPlatformPenalties(reservationId).then((r) => setSuggestions(r.suggestions || [])).catch(() => setSuggestions([]));
   }, [open, reservationId, initialAmount]);
 
   const body = {
     amount: toAmount(amount), reason, source, ...(date ? { date } : {}), ...(choice == null ? {} : { payoutIncludesPenalty: choice }),
   };
   const preview = useLatestPreview({
-    fetcher: (d) => api.previewPlatformPenalty(reservationId, d.body),
+    fetcher: (d) => reservationsApi.previewPlatformPenalty(reservationId, d.body),
     draft: { body },
     enabled: open && toAmount(amount) != null && toAmount(amount) > 0,
     scope: reservationId,
@@ -68,7 +68,7 @@ export default function PlatformPenaltyDialog({ open, onClose, reservationId, so
     if (!commit.ready) return;
     setBusy(true);
     try {
-      await api.declarePlatformPenalty(reservationId, body);
+      await reservationsApi.declarePlatformPenalty(reservationId, body);
       showSuccess('Pénalité enregistrée.');
       if (onDone) await onDone();
       onClose();

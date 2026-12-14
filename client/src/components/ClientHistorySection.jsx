@@ -6,7 +6,7 @@
  *   clientId  number   the record whose history is read
  */
 import React, { useState } from 'react';
-import api from '../api';
+import { clientsApi } from '../services/clientsApi';
 import HistoryPanel from './HistoryPanel';
 
 export default function ClientHistorySection({ clientId }) {
@@ -18,7 +18,7 @@ export default function ClientHistorySection({ clientId }) {
     setOpen(next);
     if (!next) return;
     setLoading(true);
-    api.getClientHistory(clientId)
+    clientsApi.getClientHistory(clientId)
       .then((result) => setEntries((result && result.entries) || []))
       .catch(() => setEntries([]))
       .finally(() => setLoading(false));

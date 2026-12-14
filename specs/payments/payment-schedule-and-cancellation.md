@@ -844,10 +844,10 @@ acompte is kept as an indemnity, and the books say so correctly.
 | `client/src/pages/` | `client/src/pages/ReservationPage.jsx` | T | « Annuler le séjour » action + read-only cancelled banner |
 | `client/src/components/` | `client/src/components/PaymentDeadlinesAlert.jsx` | C | Dashboard card: fetches its rows, renders states, triggers the three actions |
 | `client/src/components/` | `client/src/components/ReservationCancelDialog.jsx` | C | Confirmation dialog of rule 22 (recap + reason + notify checkbox) |
-| `client/src/components/`, `client/src/pages/`, `client/src/api.js` | `client/src/components/ReservationCancelDialog.jsx`, `client/src/pages/ReservationPage.jsx`, `client/src/api.js` | T | Rule 60 — the dialog fetches `getCancellationPreview(reservationId)` on open and renders it (placeholders while loading, the refusal instead); the fiche no longer passes figures from the quote |
+| `client/src/components/`, `client/src/pages/`, `client/src/services/reservationsApi.js` | `client/src/components/ReservationCancelDialog.jsx`, `client/src/pages/ReservationPage.jsx`, `client/src/services/reservationsApi.js` | T | Rule 60 — the dialog fetches `getCancellationPreview(reservationId)` on open and renders it (placeholders while loading, the refusal instead); the fiche no longer passes figures from the quote |
 | `client/src/components/` | `client/src/components/CancellationCompensationsSection.jsx` | T | Shows `origin`, labels retained-deposit cards, links to the reservation |
 | `client/src/components/` | `client/src/components/CancellationCompensationsPendingAlert.jsx` | T | Same labelling (a retained-deposit card is born `received`, so it never appears here — guard only) |
-| `services/` | `client/src/api.js` | T | New endpoints |
+| `services/` | `client/src/services/paymentsApi.js` | T | New endpoints |
 | `client/src/constants/` | `client/src/constants/paymentDeadlines.js` | T | State → French copy + severity badge map (presentation only); gains the two `*_to_request` states and the « Envoyer la demande » action label |
 | `client/src/components/` | `client/src/components/CancellationCompensationsSection.jsx` | T | « Acompte conservé » badge + link to the cancelled stay on a `retained_deposit` indemnity |
 

@@ -103,7 +103,7 @@ The operator sees when each devis was created, and opens a website request strai
 | `client/src/utils/` | `client/src/utils/formatters.js` | T | `displayLocalDate` / `displayLocalTime` (split the server's local ISO, rule 3); `relativeFromNow` extracted from the three alert cards that copy it (`NewReservationsAlert`, `IcalCancellationAlert`, `IcalDateDriftAlert`), now shared. |
 | `client/src/utils/` | `client/src/utils/devisPath.js` | C | `devisPath(devis)` shared by `DevisPage` and the alert (was `editPathOf` inside `DevisPage`); exported by the client SDK. |
 | `client/src/plugins/sdk/` | `client/src/plugins/sdk/index.js` | T | Exports `displayDateShort`, `relativeFromNow`, `devisPath`. |
-| `client/src/api.js` | — | T | `getPublicDevisPending` (the endpoint already existed, no client function did). |
+| `client/src/services/dashboardApi.js` | — | T | `getPublicDevisPending` (the endpoint already existed, no client function did). |
 | tests | `client/src/plugins/website-booking/__tests__/DevisPublicRequestAlert.rows.test.jsx`, `client/src/pages/__tests__/DevisPage.created-date.test.jsx`, `client/src/utils/__tests__/formatters.relative-from-now.test.js` | C | Rows, click target, empty, filter pre-selection; column and card line; the shared formatter. |
 
 **Component reuse:** consumes `AttentionCard`, `ReservationLinkLine`, `DataPageScaffold`; no new

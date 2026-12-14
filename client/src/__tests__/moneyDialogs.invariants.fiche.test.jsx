@@ -4,7 +4,7 @@
 import React from 'react';
 import { act } from '@testing-library/react';
 import { vi } from 'vitest';
-import api from '../api';
+import { settingsApi as api } from '../services/settingsApi';
 import DialogProvider from '../components/DialogProvider';
 import FinanceSection from '../components/reservation/FinanceSection';
 import { ReservationFormProvider } from '../components/reservation/ReservationFormContext';
@@ -15,7 +15,19 @@ import {
   tenderSig, centsOfInput, probed,
 } from './moneyDialogsHarness';
 
-vi.mock('../api', async () => (await import('./moneyDialogsHarness')).apiModule());
+const apiDomains = await vi.hoisted(async () => (await import('./apiDomainMocks')).apiDomainMocks(async () => (await import('./moneyDialogsHarness')).apiModule()));
+vi.mock('../services/settingsApi', () => apiDomains.settings());
+vi.mock('../services/clientsApi', () => apiDomains.clients());
+vi.mock('../services/catalogueApi', () => apiDomains.catalogue());
+vi.mock('../services/pricingApi', () => apiDomains.pricing());
+vi.mock('../services/reservationsApi', () => apiDomains.reservations());
+vi.mock('../services/paymentsApi', () => apiDomains.payments());
+vi.mock('../services/financeApi', () => apiDomains.finance());
+vi.mock('../services/emailsApi', () => apiDomains.emails());
+vi.mock('../services/devisApi', () => apiDomains.devis());
+vi.mock('../services/calendarApi', () => apiDomains.calendar());
+vi.mock('../services/dashboardApi', () => apiDomains.dashboard());
+vi.mock('../services/pluginsApi', () => apiDomains.plugins());
 
 const DUES = [85282, 91307, 12345];
 const METHODS = [{ value: 'card', label: 'CB' }, { value: 'cash', label: 'Espèces' }, { value: 'cheque', label: 'Chèque' }, { value: 'transfer', label: 'Virement' }];

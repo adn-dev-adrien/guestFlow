@@ -219,7 +219,7 @@ WordPress (`integrations/wordpress/guestflow-booking/blocks/booking/view.js`): r
 
 No computation on the client: every count, status and mismatch comes from the endpoints. The HTTP
 wrappers (`getGoogleVrStatus`, `pushGoogleVr`, `checkGoogleVr`, `getGoogleVrLog`) live in the core
-`client/src/api.js` like the other plugins'. The plugin card's icon `travel-explore` joins `PluginCard`. No new
+`client/src/services/settingsApi.js` like the other plugins'. The plugin card's icon `travel-explore` joins `PluginCard`. No new
 generic component: the tab uses `ConfirmDialog`, `StatusBadge` and `SummaryItem` (there is no
 `StatusCard` or `TableCard` use — the per-property card and the log list stack the same way on every
 width).

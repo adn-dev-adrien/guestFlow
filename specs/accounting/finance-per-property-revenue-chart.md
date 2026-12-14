@@ -82,7 +82,7 @@ du/au period and the year-to-date — with amounts explicitly TTC and their HT s
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
 | `client/src/pages/` | `client/src/pages/FinancePage.jsx` | T | Chart card: title « Revenu par logement », `chartTab` local state, Tabs (period/year), per-tab caption + empty state, bar data from the active array (filter `revenue > 0`), two-line TTC/HT in-bar label renderer, TTC+HT tooltip. |
-| `client/src/api.js` | — | — | (none — same endpoint, richer payload) |
+| `client/src/services/financeApi.js` | — | — | (none — same endpoint, richer payload) |
 
 **Component reuse declaration (mandatory):**
 

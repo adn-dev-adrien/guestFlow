@@ -191,7 +191,7 @@ look, how many, and opens each one from the list.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `client/src/api.js` | `client/src/api.js` | T | `getFinanceDataChecks(params)`. |
+| `client/src/services/financeApi.js` | `client/src/services/financeApi.js` | T | `getFinanceDataChecks(params)`. |
 | `client/src/components/` | `client/src/components/DataChecksPanel.jsx` | C | Generic « À vérifier » list (rules 12-15): one disclosure row per non-empty check, severity words, « i » hint, items as links, « + N autres », the empty line. Renders only. |
 | `client/src/components/` | `client/src/components/FinanceDataChecksCard.jsx` | C | Feature-local loader (rules 16-17): reads the endpoint for the page's exercise and logement, builds the two link targets, keeps a refusal inside the panel, offers the current exercise after « Exercice inconnu. » (rule 23). |
 | `client/src/pages/` | `client/src/pages/FinancePage.jsx` | T | One mount point under the booking pace: `<FinanceDataChecksCard fiscalYear propertyId refreshKey />`. |

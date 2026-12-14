@@ -8,7 +8,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Box, ButtonBase, Typography } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import DevicesOtherIcon from '@mui/icons-material/DevicesOther';
-import api from '../api';
+import { catalogueApi } from '../services/catalogueApi';
 import PageActionBar from '../components/PageActionBar';
 import RowActionsMenu from '../components/RowActionsMenu';
 import EmptyState from '../components/EmptyState';
@@ -92,7 +92,7 @@ export default function ResourcesPage({ barTabs }) {
 
   const load = useCallback(async () => {
     try {
-      const data = await api.getResourcesCatalogueView();
+      const data = await catalogueApi.getResourcesCatalogueView();
       setItems(data.items);
       setError(false);
     } catch {
@@ -101,7 +101,7 @@ export default function ResourcesPage({ barTabs }) {
   }, []);
 
   useEffect(() => { load(); }, [load]);
-  useEffect(() => { api.getProperties().then(setProperties).catch(() => setProperties([])); }, []);
+  useEffect(() => { catalogueApi.getProperties().then(setProperties).catch(() => setProperties([])); }, []);
 
   const handleSaved = async ({ isNew }) => {
     setEditor(null);
@@ -111,7 +111,7 @@ export default function ResourcesPage({ barTabs }) {
 
   const handleDelete = async (item) => {
     let impact = null;
-    try { impact = await api.getResourceDeleteImpact(item.id); } catch { impact = null; }
+    try { impact = await catalogueApi.getResourceDeleteImpact(item.id); } catch { impact = null; }
     // specs/resources/resource-booking-pricing-and-invoicing.md rule 34 — a paid or invoiced session is a sale: refused up front.
     if (impact && impact.saleBlocker) {
       showError(impact.saleBlocker);
@@ -130,7 +130,7 @@ export default function ResourcesPage({ barTabs }) {
     });
     if (!ok) return;
     try {
-      await api.deleteResource(item.id, inUse ? { force: true } : undefined);
+      await catalogueApi.deleteResource(item.id, inUse ? { force: true } : undefined);
       showSuccess(TEXTS.resourceDeleted);
       await load();
     } catch (err) {

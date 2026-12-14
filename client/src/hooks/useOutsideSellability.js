@@ -7,7 +7,7 @@
  *   (`id` the article edited: a new one, or the panel closing, drops the previous article's answer)
  */
 import { useEffect, useState } from 'react';
-import api from '../api';
+import { paymentsApi } from '../services/paymentsApi';
 
 export default function useOutsideSellability(enabled, kind, { id, priceType, showsPlanningCard = false, isCancellationInsurance = false } = {}) {
   const [answer, setAnswer] = useState(null);
@@ -17,7 +17,7 @@ export default function useOutsideSellability(enabled, kind, { id, priceType, sh
     if (!enabled || !priceType) return undefined;
     let current = true;
     Promise.resolve()
-      .then(() => api.getOutsideSellability({
+      .then(() => paymentsApi.getOutsideSellability({
         kind, priceType, showsPlanningCard: showsPlanningCard ? 1 : 0, isCancellationInsurance: isCancellationInsurance ? 1 : 0,
       }))
       .then((res) => { if (current) setAnswer(res); })

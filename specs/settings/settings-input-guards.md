@@ -415,7 +415,7 @@ were written then withdrawn the same day; their numbers stay reserved._
 | `client/src/hooks/` | `client/src/hooks/useSettingsForm.js` | T | Carries `socialLinks` (array) and its indexed errors; `instagramUrl` and `socialNetworks` are read-only for the page. |
 | `client/src/plugins/accounting-export/` | `client/src/plugins/accounting-export/PlatformAccountsPage.jsx` | T | One « Comptes » card, groups of rule 32. |
 | `client/src/plugins/accounting-export/` | `client/src/plugins/accounting-export/accountGroups.js` | C | The presentational group map (key → group, order). |
-| `client/src/api.js` | — | T | `getPropertyLimits`. |
+| `client/src/services/catalogueApi.js` | — | T | `getPropertyLimits`. |
 | `client/src/constants/` | — | — | (none — bounds and networks come from the server) |
 
 **Component reuse declaration:**

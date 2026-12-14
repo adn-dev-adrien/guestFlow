@@ -8,7 +8,7 @@
  */
 import React, { useCallback, useEffect, useState } from 'react';
 import { Box, Divider, Stack, Typography } from '@mui/material';
-import api from '../api';
+import { dashboardApi } from '../services/dashboardApi';
 import AttentionCard from './AttentionCard';
 import ReservationLinkLine from './ReservationLinkLine';
 
@@ -19,7 +19,7 @@ export default function PaymentsReceivedAlert({ attention }) {
 
   const refresh = useCallback(async () => {
     try {
-      const payload = await api.getPaymentsReceived();
+      const payload = await dashboardApi.getPaymentsReceived();
       setAlerts(Array.isArray(payload?.alerts) ? payload.alerts : []);
     } catch {
       setAlerts([]);

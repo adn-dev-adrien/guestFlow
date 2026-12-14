@@ -55,7 +55,7 @@ the operator immediately sees and can process requests that arrived from WordPre
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
 | `client/src/pages/` | `client/src/pages/DevisPage.jsx` | T | New "Origine" `Select` filter (wired to `requestOrigin` query param) + a « Site internet » `StatusBadge` on rows where `requestOrigin === 'public'`. |
-| `services/` | `client/src/api.js` | — | `getDevis(params)` already forwards arbitrary params. |
+| `services/` | `client/src/services/devisApi.js` | — | `getDevis(params)` already forwards arbitrary params. |
 
 **Component reuse:** MUI `Chip` / `Select` / `Tooltip` (existing primitives). No new component.
 

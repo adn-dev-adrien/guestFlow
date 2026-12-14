@@ -4,10 +4,10 @@ import React from 'react';
 import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import { vi } from 'vitest';
 
-import api from '../../api';
+import { emailsApi } from '../../services/emailsApi';
 import EmailLogViewDialog from '../EmailLogViewDialog';
 
-vi.mock('../../api', () => ({ default: { getHistoryEmailHtml: vi.fn() } }));
+vi.mock('../../services/emailsApi', () => ({ emailsApi: { getHistoryEmailHtml: vi.fn() } }));
 
 const ROW = {
   id: 42,
@@ -18,13 +18,13 @@ const ROW = {
   status: 'sent',
 };
 
-beforeEach(() => { api.getHistoryEmailHtml.mockReset(); });
+beforeEach(() => { emailsApi.getHistoryEmailHtml.mockReset(); });
 
 test('opens on the formatted e-mail, and « Texte brut » shows the stored text', async () => {
-  api.getHistoryEmailHtml.mockResolvedValue({ html: '<p>Bonjour Lina,</p>' });
+  emailsApi.getHistoryEmailHtml.mockResolvedValue({ html: '<p>Bonjour Lina,</p>' });
   render(<EmailLogViewDialog open row={ROW} onClose={() => {}} />);
   const frame = await screen.findByTitle('Email : Votre bain nordique du samedi 12 décembre');
-  expect(api.getHistoryEmailHtml).toHaveBeenCalledWith(42);
+  expect(emailsApi.getHistoryEmailHtml).toHaveBeenCalledWith(42);
   expect(frame.getAttribute('srcdoc')).toContain('<p>Bonjour Lina,</p>');
   expect(frame.getAttribute('sandbox')).toBe('');
   expect(screen.queryByText(/À très bientôt\./)).toBeNull();
@@ -35,9 +35,9 @@ test('opens on the formatted e-mail, and « Texte brut » shows the stored text'
 });
 
 test('without the HTML, the stored text shows and no switch is offered', async () => {
-  api.getHistoryEmailHtml.mockRejectedValue(new Error('500'));
+  emailsApi.getHistoryEmailHtml.mockRejectedValue(new Error('500'));
   render(<EmailLogViewDialog open row={ROW} onClose={() => {}} />);
-  await waitFor(() => expect(api.getHistoryEmailHtml).toHaveBeenCalled());
+  await waitFor(() => expect(emailsApi.getHistoryEmailHtml).toHaveBeenCalled());
   expect(screen.getByText(/À très bientôt\./)).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Texte brut' })).toBeNull();
 });

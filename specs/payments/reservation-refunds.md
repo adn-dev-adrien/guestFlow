@@ -842,7 +842,7 @@ and the monthly accounting export carries a **reversed journal entry (avoir)** d
 | `client/src/components/reservation/` | `client/src/components/reservation/FinanceSection.jsx` | T | New « Remboursements » block: total, « Nouveau remboursement » button, collapsible history with per-refund delete |
 | `client/src/components/reservation/` | `client/src/components/reservation/RefundDialog.jsx` | C | Feature-local dialog: refundable-line picker + free lines + date + means + reason + live total |
 | `client/src/components/` | `client/src/components/PricingSummary.jsx` | T | « Remboursements − X € » line + « Total de séjour » net of refunds |
-| `services/` | `client/src/api.js` | T | `createReservationRefund(id, payload)`, `deleteReservationRefund(id, refundId)` |
+| `services/` | `client/src/services/reservationsApi.js` | T | `createReservationRefund(id, payload)`, `deleteReservationRefund(id, refundId)` |
 | `client/src/hooks/` | — | — | (none) |
 | `client/src/utils/` | — | — | (none — every amount and every cap comes from the server payload) |
 | `client/src/constants/` | — | — | (French labels co-located in `client/src/components/reservation/RefundDialog.jsx`, like `client/src/components/reservation/MidStayNoteDialog.jsx`) |

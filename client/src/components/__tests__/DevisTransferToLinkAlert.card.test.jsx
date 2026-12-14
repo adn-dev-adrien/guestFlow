@@ -8,9 +8,11 @@ import { vi } from 'vitest';
 
 const mockNavigate = vi.fn();
 vi.mock('react-router', async (importOriginal) => ({ ...(await importOriginal()), useNavigate: () => mockNavigate }));
-vi.mock('../../api', () => ({ __esModule: true, default: { getDevisTransfersToLink: vi.fn(), confirmDevisTransfer: vi.fn() } }));
+vi.mock('../../services/dashboardApi', () => ({ __esModule: true, dashboardApi: { getDevisTransfersToLink: vi.fn() } }));
+vi.mock('../../services/paymentsApi', () => ({ __esModule: true, paymentsApi: { confirmDevisTransfer: vi.fn() } }));
 
-import api from '../../api';
+import { dashboardApi } from '../../services/dashboardApi';
+import { paymentsApi } from '../../services/paymentsApi';
 import DevisTransferToLinkAlert from '../DevisTransferToLinkAlert';
 
 const ATTENTION = { key: 'devis-transfer-to-link', severity: 'todo', count: 2, title: 'Virement à rattacher à un devis', detail: '2 virements à confirmer' };
@@ -27,7 +29,7 @@ const OTHER_AMOUNT = {
 beforeEach(() => { vi.clearAllMocks(); });
 
 test('each credit with its devis, its amount and its reason in the server\'s words', async () => {
-  api.getDevisTransfersToLink.mockResolvedValue({ alerts: [NAMED, OTHER_AMOUNT] });
+  dashboardApi.getDevisTransfersToLink.mockResolvedValue({ alerts: [NAMED, OTHER_AMOUNT] });
   render(<DevisTransferToLinkAlert attention={ATTENTION} />);
   expect(await screen.findByText('Devis 2026-12-004 — Camille Martin')).toBeInTheDocument();
   expect(screen.getByText('300 €')).toBeInTheDocument();
@@ -37,20 +39,20 @@ test('each credit with its devis, its amount and its reason in the server\'s wor
 });
 
 test('« Confirmer » only where the server allows it; a click confirms with the choice the amount makes, then the list is read again', async () => {
-  api.getDevisTransfersToLink.mockResolvedValueOnce({ alerts: [NAMED, OTHER_AMOUNT] }).mockResolvedValue({ alerts: [OTHER_AMOUNT] });
-  api.confirmDevisTransfer.mockResolvedValue({ ok: true });
+  dashboardApi.getDevisTransfersToLink.mockResolvedValueOnce({ alerts: [NAMED, OTHER_AMOUNT] }).mockResolvedValue({ alerts: [OTHER_AMOUNT] });
+  paymentsApi.confirmDevisTransfer.mockResolvedValue({ ok: true });
   render(<DevisTransferToLinkAlert attention={ATTENTION} />);
   const confirm = await screen.findByRole('button', { name: 'Confirmer le devis 2026-12-004' });
   expect(screen.queryByRole('button', { name: 'Confirmer le devis 2026-12-005' })).toBeNull();
   await userEvent.click(confirm);
-  expect(api.confirmDevisTransfer).toHaveBeenCalledWith('tx-1', { devisId: 7, choice: 'installments' });
+  expect(paymentsApi.confirmDevisTransfer).toHaveBeenCalledWith('tx-1', { devisId: 7, choice: 'installments' });
   await waitFor(() => expect(screen.queryByText('Devis 2026-12-004 — Camille Martin')).toBeNull());
   expect(screen.getByText('Devis 2026-12-005 — Marie Durand')).toBeInTheDocument();
 });
 
 test('a refusal of the server stays on its row: nothing is hidden, nothing converted', async () => {
-  api.getDevisTransfersToLink.mockResolvedValue({ alerts: [NAMED] });
-  api.confirmDevisTransfer.mockRejectedValue(new Error('Les dates ne sont plus libres : le devis n’est pas converti.'));
+  dashboardApi.getDevisTransfersToLink.mockResolvedValue({ alerts: [NAMED] });
+  paymentsApi.confirmDevisTransfer.mockRejectedValue(new Error('Les dates ne sont plus libres : le devis n’est pas converti.'));
   render(<DevisTransferToLinkAlert attention={ATTENTION} />);
   await userEvent.click(await screen.findByRole('button', { name: 'Confirmer le devis 2026-12-004' }));
   expect(await screen.findByText('Les dates ne sont plus libres : le devis n’est pas converti.')).toBeInTheDocument();
@@ -58,13 +60,13 @@ test('a refusal of the server stays on its row: nothing is hidden, nothing conve
 });
 
 test('« Ouvrir le devis » opens the devis editor; nothing at all when the list is empty', async () => {
-  api.getDevisTransfersToLink.mockResolvedValue({ alerts: [OTHER_AMOUNT] });
+  dashboardApi.getDevisTransfersToLink.mockResolvedValue({ alerts: [OTHER_AMOUNT] });
   const shown = render(<DevisTransferToLinkAlert attention={ATTENTION} />);
   await userEvent.click(await screen.findByRole('button', { name: 'Ouvrir le devis 2026-12-005' }));
   expect(mockNavigate).toHaveBeenCalledWith('/reservations/new?mode=devis&devisId=8');
   shown.unmount();
-  api.getDevisTransfersToLink.mockResolvedValue({ alerts: [] });
+  dashboardApi.getDevisTransfersToLink.mockResolvedValue({ alerts: [] });
   const empty = render(<DevisTransferToLinkAlert attention={ATTENTION} />);
-  await waitFor(() => expect(api.getDevisTransfersToLink).toHaveBeenCalledTimes(2));
+  await waitFor(() => expect(dashboardApi.getDevisTransfersToLink).toHaveBeenCalledTimes(2));
   expect(empty.container.firstChild).toBeNull();
 });

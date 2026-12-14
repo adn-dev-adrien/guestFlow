@@ -327,7 +327,7 @@ public preview — that is what makes rule 19's "can never diverge" true. No new
 | `client/src/components/reservation/` | `client/src/components/reservation/extrasLabels.js` | T | `percent_of_stay` → « du séjour » in the extras unit labels. |
 | `client/src/components/reservation/` | `client/src/components/reservation/OptionRow.jsx` | T | Hides the quantity field for a `percent_of_stay` option (the engine forces 1), and prints its catalogue rate as `4 % du séjour • du montant hébergement` instead of a euro amount. |
 | `client/src/components/reservation/` | `client/src/components/reservation/MidStayNoteDialog.jsx` | T | Drops the insurance from the « Ajouter une prestation » catalogue (rule 17). |
-| `services/` `client/src/api.js` | — | — | Generic passthrough — nothing to change. |
+| `services/` `client/src/services/paymentsApi.js` | — | — | Generic passthrough — nothing to change. |
 
 **Component reuse declaration (mandatory):**
 

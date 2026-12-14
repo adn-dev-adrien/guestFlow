@@ -9,11 +9,11 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import DialogProvider from '../DialogProvider';
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: { getPaymentDeadlines: vi.fn(), confirmAllReconciliation: vi.fn(), snoozePaymentDeadline: vi.fn(), remindPaymentDeadline: vi.fn(), cancelReservation: vi.fn() },
-}));
-import api from '../../api';
+vi.mock('../../services/dashboardApi', () => ({ __esModule: true, dashboardApi: { getPaymentDeadlines: vi.fn(), snoozePaymentDeadline: vi.fn(), remindPaymentDeadline: vi.fn() } }));
+vi.mock('../../services/paymentsApi', () => ({ __esModule: true, paymentsApi: { confirmAllReconciliation: vi.fn() } }));
+vi.mock('../../services/reservationsApi', () => ({ __esModule: true, reservationsApi: { cancelReservation: vi.fn() } }));
+import { dashboardApi } from '../../services/dashboardApi';
+import { paymentsApi } from '../../services/paymentsApi';
 import PaymentDeadlinesAlert from '../PaymentDeadlinesAlert';
 
 const ATTENTION = { key: 'payment-deadlines', severity: 'todo', count: 1, title: 'Échéances de paiement', detail: '1 en retard' };
@@ -27,25 +27,25 @@ const renderCard = () => render(<DialogProvider><PaymentDeadlinesAlert attention
 beforeEach(() => { vi.clearAllMocks(); });
 
 test('a transfer found is worded and confirmed from the card, then the card reloads', async () => {
-  api.getPaymentDeadlines.mockResolvedValueOnce({ rows: [{ ...ROW, bank: { state: 'proposed', label: 'Virement trouvé : 596,58 € le 12/11', proposalId: 't1:10|balance', amountCents: 59658 } }] });
-  api.getPaymentDeadlines.mockResolvedValueOnce({ rows: [] });
-  api.confirmAllReconciliation.mockResolvedValue({ confirmed: [{ proposalId: 't1:10|balance' }], skipped: [], totalCents: 59658 });
+  dashboardApi.getPaymentDeadlines.mockResolvedValueOnce({ rows: [{ ...ROW, bank: { state: 'proposed', label: 'Virement trouvé : 596,58 € le 12/11', proposalId: 't1:10|balance', amountCents: 59658 } }] });
+  dashboardApi.getPaymentDeadlines.mockResolvedValueOnce({ rows: [] });
+  paymentsApi.confirmAllReconciliation.mockResolvedValue({ confirmed: [{ proposalId: 't1:10|balance' }], skipped: [], totalCents: 59658 });
   renderCard();
   expect(await screen.findByText('Virement trouvé : 596,58 € le 12/11')).toBeTruthy();
   await userEvent.click(screen.getByRole('button', { name: /^Confirmer le virement de 596,58 €/ }));
-  await waitFor(() => expect(api.confirmAllReconciliation).toHaveBeenCalledWith({ proposalIds: ['t1:10|balance'], amounts: { 't1:10|balance': 59658 } }));
+  await waitFor(() => expect(paymentsApi.confirmAllReconciliation).toHaveBeenCalledWith({ proposalIds: ['t1:10|balance'], amounts: { 't1:10|balance': 59658 } }));
   await waitFor(() => expect(screen.queryByText('Marie Dupont', { exact: false })).toBeNull());
 });
 
 test('nothing on the account is said in words, without any action', async () => {
-  api.getPaymentDeadlines.mockResolvedValue({ rows: [{ ...ROW, bank: { state: 'nothing', label: 'Rien sur le compte', proposalId: null, amountCents: 0 } }] });
+  dashboardApi.getPaymentDeadlines.mockResolvedValue({ rows: [{ ...ROW, bank: { state: 'nothing', label: 'Rien sur le compte', proposalId: null, amountCents: 0 } }] });
   renderCard();
   expect(await screen.findByText('Rien sur le compte')).toBeTruthy();
   expect(screen.queryByRole('button', { name: /^Confirmer/ })).toBeNull();
 });
 
 test('a row without a bank line is drawn as before', async () => {
-  api.getPaymentDeadlines.mockResolvedValue({ rows: [ROW] });
+  dashboardApi.getPaymentDeadlines.mockResolvedValue({ rows: [ROW] });
   renderCard();
   expect(await screen.findByText(/Marie Dupont/)).toBeTruthy();
   expect(screen.queryByText('Rien sur le compte')).toBeNull();
@@ -53,7 +53,7 @@ test('a row without a bank line is drawn as before', async () => {
 });
 
 test('rule 37 — a proposal that is not « sûr » is not one click: the row\'s identity link leads to the fiche (no « Vérifier » button)', async () => {
-  api.getPaymentDeadlines.mockResolvedValue({ rows: [{ ...ROW, bank: { state: 'proposed', label: 'Virement trouvé : 596,58 € le 12/11', confidence: 'verifier', confidenceLabel: 'à vérifier', proposalId: null, amountCents: 59658 } }] });
+  dashboardApi.getPaymentDeadlines.mockResolvedValue({ rows: [{ ...ROW, bank: { state: 'proposed', label: 'Virement trouvé : 596,58 € le 12/11', confidence: 'verifier', confidenceLabel: 'à vérifier', proposalId: null, amountCents: 59658 } }] });
   renderCard();
   expect(await screen.findByText(/à vérifier/)).toBeTruthy();
   expect(screen.queryByRole('button', { name: /^Confirmer/ })).toBeNull();
@@ -62,8 +62,8 @@ test('rule 37 — a proposal that is not « sûr » is not one click: the row\'s
 });
 
 test('a refused confirmation shows the server\'s words and keeps the row', async () => {
-  api.getPaymentDeadlines.mockResolvedValue({ rows: [{ ...ROW, bank: { state: 'proposed', label: 'Virement trouvé : 596,58 € le 12/11', proposalId: 'x', amountCents: 59658 } }] });
-  api.confirmAllReconciliation.mockResolvedValue({ confirmed: [], skipped: [{ proposalId: 'x', reason: 'changed', message: 'Cette proposition a changé : elle reste dans la liste.' }], totalCents: 0 });
+  dashboardApi.getPaymentDeadlines.mockResolvedValue({ rows: [{ ...ROW, bank: { state: 'proposed', label: 'Virement trouvé : 596,58 € le 12/11', proposalId: 'x', amountCents: 59658 } }] });
+  paymentsApi.confirmAllReconciliation.mockResolvedValue({ confirmed: [], skipped: [{ proposalId: 'x', reason: 'changed', message: 'Cette proposition a changé : elle reste dans la liste.' }], totalCents: 0 });
   renderCard();
   await userEvent.click(await screen.findByRole('button', { name: /^Confirmer le virement/ }));
   expect(await screen.findByText('Cette proposition a changé : elle reste dans la liste.')).toBeTruthy();

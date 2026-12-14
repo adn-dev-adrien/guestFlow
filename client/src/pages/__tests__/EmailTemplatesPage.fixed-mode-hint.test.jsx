@@ -6,11 +6,17 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 
 vi.mock('../../hooks/usePlugins', () => ({ usePlugin: () => true }));
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: {
-    getEmailTemplates: vi.fn(), getEmailTemplatesTimeline: vi.fn(), getEmailTemplate: vi.fn(), describeTemplateWhen: vi.fn(), getEmailTemplateVariables: vi.fn(), getPendingEmails: vi.fn(),
-    createEmailTemplate: vi.fn(), updateEmailTemplate: vi.fn(), deleteEmailTemplate: vi.fn(),
+vi.mock('../../services/emailsApi', () => ({
+  __esModule: true, emailsApi: {
+    getEmailTemplates: vi.fn(),
+    getEmailTemplatesTimeline: vi.fn(),
+    getEmailTemplate: vi.fn(),
+    describeTemplateWhen: vi.fn(),
+    getEmailTemplateVariables: vi.fn(),
+    getPendingEmails: vi.fn(),
+    createEmailTemplate: vi.fn(),
+    updateEmailTemplate: vi.fn(),
+    deleteEmailTemplate: vi.fn(),
   },
 }));
 vi.mock('../../components/DialogProvider', () => {
@@ -19,7 +25,7 @@ vi.mock('../../components/DialogProvider', () => {
   return { __esModule: true, useAppDialogs: () => stableDialogs, useToast: () => stableToast };
 });
 
-import api from '../../api';
+import { emailsApi } from '../../services/emailsApi';
 import EmailTemplatesPage from '../EmailTemplatesPage';
 
 const PAY = {
@@ -31,10 +37,10 @@ const PAY = {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  api.getEmailTemplatesTimeline.mockResolvedValue({ groups: [{ id: 'booking', label: 'À la réservation', templates: [PAY] }] });
-  api.getEmailTemplate.mockImplementation(async () => PAY);
-  api.getEmailTemplateVariables.mockResolvedValue({ variables: [], conditions: [] });
-  api.getPendingEmails.mockResolvedValue([]);
+  emailsApi.getEmailTemplatesTimeline.mockResolvedValue({ groups: [{ id: 'booking', label: 'À la réservation', templates: [PAY] }] });
+  emailsApi.getEmailTemplate.mockImplementation(async () => PAY);
+  emailsApi.getEmailTemplateVariables.mockResolvedValue({ variables: [], conditions: [] });
+  emailsApi.getPendingEmails.mockResolvedValue([]);
 });
 
 test('rule 43 — a payment request offers no automatic mode and shows the server hint', async () => {

@@ -148,7 +148,7 @@ fiche in production that day):
 |---|---|---|---|
 | `client/src/pages/` | `client/src/pages/ReservationPage.jsx` | T | Rule 6: bed limits skipped on a composed fiche; rules 7-9: bed refusal becomes a confirm; rule 9 via `leaveActionRef` / `refuseSave` / `handleSaveAndLeave` (a failed « Enregistrer et quitter » keeps the operator on the fiche without re-asking); rule 7: « Accepté » refused BEDS_OVER_CAPACITY offers « Forcer » and converts again with `forceCapacity` |
 | `client/src/pages/` | `client/src/pages/DevisPage.jsx` | T | Rule 7: the same confirm and retry on « Confirmer en réservation » |
-| root | `client/src/api.js` | T | Rule 7: `convertDevisToReservation(id, { forceCapacity })` posts `{ forceCapacity: true }` |
+| root | `client/src/services/devisApi.js` | T | Rule 7: `convertDevisToReservation(id, { forceCapacity })` posts `{ forceCapacity: true }` |
 | `client/src/components/` | `client/src/components/PricingSummary.jsx` / `client/src/components/reservation/CompositionLines.jsx` | T | Rule 11: per-property detail of the timed line; rules 5bis/5quater: the per-property « Surcoût voyageurs » row (uses `ExtraGuestRow`, its « Offrir » toggle) |
 | `client/src/components/` | `client/src/components/ExtraGuestRow.jsx` | C | Rules 5bis/5quater: one extra-guest supplement row (label, caption, chip, « Offrir » toggle, struck amount) |
 

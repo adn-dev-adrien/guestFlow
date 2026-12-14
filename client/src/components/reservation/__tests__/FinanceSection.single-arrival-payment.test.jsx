@@ -7,7 +7,7 @@ import { ReservationFormProvider } from '../ReservationFormContext';
 import DialogProvider from '../../DialogProvider';
 import FinanceSection from '../FinanceSection';
 import { makeMockContext } from './mockReservationForm';
-import api from '../../../api';
+import { reservationsApi } from '../../../services/reservationsApi';
 import { dueRow, paidRow, ledgerOf } from './ledgerFixtures';
 
 // A MUI button is `pointer-events: none` until it is enabled; clicking before that is a lost click on a loaded runner
@@ -22,10 +22,7 @@ async function clickWhenEnabled(user, name) {
 // the SAS. The fiche decides nothing about the money: it renders what the server says is collectible
 // and posts a mode plus the date the operator chose.
 
-vi.mock('../../../api', () => ({
-  __esModule: true,
-  default: { markPayment: vi.fn(), settleArrivalPayment: vi.fn().mockResolvedValue({}) },
-}));
+vi.mock('../../../services/reservationsApi', () => ({ __esModule: true, reservationsApi: { markPayment: vi.fn(), settleArrivalPayment: vi.fn().mockResolvedValue({}) } }));
 
 function renderFinance(overrides) {
   const ctx = makeMockContext(overrides);
@@ -95,7 +92,7 @@ test('« CB / Chèque » posts the mode and the date shown in the field', async 
   await user.type(date, '2026-08-30');
   await clickWhenEnabled(user, 'CB / Chèque');
 
-  expect(api.settleArrivalPayment).toHaveBeenCalledWith(7, 'card', '2026-08-30');
+  expect(reservationsApi.settleArrivalPayment).toHaveBeenCalledWith(7, 'card', '2026-08-30');
 });
 
 test('« Caisse interne » posts the cash mode, and says it is off the books', async () => {
@@ -105,7 +102,7 @@ test('« Caisse interne » posts the cash mode, and says it is off the books', a
   expect(screen.getByText(/encaissé hors comptabilité/i)).toBeInTheDocument();
   await clickWhenEnabled(user, 'Caisse interne');
 
-  expect(api.settleArrivalPayment).toHaveBeenCalledWith(7, 'cash', expect.any(String));
+  expect(reservationsApi.settleArrivalPayment).toHaveBeenCalledWith(7, 'cash', expect.any(String));
 });
 
 // specs/payments/single-payment-at-check-in.md rule 16
@@ -125,12 +122,12 @@ test('« Annuler ce paiement » posts the undo', async () => {
   renderFinance({ editingReservationId: 7, reservationId: 7, form: { arrivalPayment: GROUP }, ledger: GROUP_LEDGER });
   await openGroup(user);
   await clickWhenEnabled(user, 'Annuler ce paiement');
-  expect(api.settleArrivalPayment).toHaveBeenCalledWith(7, 'undo', expect.any(String));
+  expect(reservationsApi.settleArrivalPayment).toHaveBeenCalledWith(7, 'undo', expect.any(String));
 });
 
 test('a refused date surfaces the server reason instead of failing silently', async () => {
   const user = userEvent.setup();
-  api.settleArrivalPayment.mockRejectedValueOnce(
+  reservationsApi.settleArrivalPayment.mockRejectedValueOnce(
     new Error('Un encaissement ne peut pas être daté dans le futur.'),
   );
   renderFinance({ editingReservationId: 7, reservationId: 7, form: { arrivalPayment: COLLECTIBLE } });

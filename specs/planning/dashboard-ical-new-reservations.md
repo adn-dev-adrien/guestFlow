@@ -179,7 +179,7 @@ Row shaping: `clientName = "${firstName} ${lastName}".trim() || '#'+reservationI
 |---|---|---|---|
 | `client/src/components/` | `client/src/components/NewReservationsAlert.jsx` | T (renamed from `IcalNewReservationsAlert.jsx`) | Self-contained card: fetches `api.getNewReservations()` on mount and every 5 minutes (rule 10), renders an `info` `<Alert>` with one clickable row per reservation, navigates to `/reservations/:id`. Returns `null` when empty. New title and caption (§6). |
 | `client/src/pages/` | `client/src/pages/Dashboard.jsx` | T | Imports the renamed component, same place in the alert stack. |
-| `services/` | `client/src/api.js` | T | `getNewReservations: () => request('/dashboard/new-reservations')` (replaces `getIcalNewReservationsToday`). |
+| `services/` | `client/src/services/dashboardApi.js` | T | `getNewReservations: () => request('/dashboard/new-reservations')` (replaces `getIcalNewReservationsToday`). |
 | comments | `client/src/components/UpdateAvailableAlert.jsx`, `client/src/plugins/tariff-recipes/TariffRecipeRunsAlert.jsx` | T | Their header comments cite the card by name; follow the rename. |
 
 *(Amendment 2026-12-01.)* `client/src/components/NewReservationsAlert.jsx` (T) keys rows by `key`, links each

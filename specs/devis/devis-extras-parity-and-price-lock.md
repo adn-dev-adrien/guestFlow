@@ -282,7 +282,7 @@ guest was quoted holds for as long as the quote is valid.
 | `client/src/components/reservation/` | `client/src/components/reservation/ReservationFormContext.jsx` | T | carries `isDevisMode`-aware complement default + `pricingLocked` |
 | `client/src/pages/` | `client/src/pages/DevisPage.jsx` | — | (none) |
 | `client/src/constants/`, `styles/` | — | — | (none) |
-| `client/src/api.js` | — | — | none: `calculatePrice(data)` forwards the whole body, so `devisId` needed no signature change |
+| `client/src/services/reservationsApi.js` | — | — | none: `calculatePrice(data)` forwards the whole body, so `devisId` needed no signature change |
 
 **Component reuse declaration**
 

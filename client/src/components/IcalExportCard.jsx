@@ -7,7 +7,7 @@
 import React, { useEffect, useState } from 'react';
 import { Box, Card, CardContent, Typography, TextField, CircularProgress, IconButton } from '@mui/material';
 import ContentCopyIcon from '@mui/icons-material/ContentCopy';
-import api from '../api';
+import { calendarApi } from '../services/calendarApi';
 import ErrorAlert from './ErrorAlert';
 
 export default function IcalExportCard({ propertyId, propertyName }) {
@@ -24,7 +24,7 @@ export default function IcalExportCard({ propertyId, propertyName }) {
     setLoading(true);
     setError('');
     try {
-      const data = await api.getIcalToken(propertyId);
+      const data = await calendarApi.getIcalToken(propertyId);
       setIcalUrl(data.url);
     } catch (err) {
       setIcalUrl('');

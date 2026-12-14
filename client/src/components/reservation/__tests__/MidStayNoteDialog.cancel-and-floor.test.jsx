@@ -9,10 +9,7 @@ import { ReservationFormProvider } from '../ReservationFormContext';
 import { makeMockContext } from './mockReservationForm';
 
 vi.mock('../../../hooks/usePlugins', () => ({ usePlugin: () => true }));
-vi.mock('../../../api', () => ({
-  __esModule: true,
-  default: { previewMidStayNote: vi.fn(async () => ({ items: [], total: 0 })) },
-}));
+vi.mock('../../../services/reservationsApi', () => ({ __esModule: true, reservationsApi: { previewMidStayNote: vi.fn(async () => ({ items: [], total: 0 })) } }));
 
 const PER_PERSON = { id: 40, title: 'Repas', price: 8, priceType: 'per_person', autoEnabled: 0, displayToClient: 1 };
 const PER_STAY = { id: 41, title: 'Ménage', price: 80, priceType: 'per_stay', autoEnabled: 0, displayToClient: 1 };

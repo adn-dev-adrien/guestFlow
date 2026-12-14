@@ -257,7 +257,7 @@ Rule added 2026-11-03 (audit R21-A1):
 | `client/src/components/` | `client/src/components/OccurrenceGrid.jsx` | C | **Composant générique** : la grille de moments (une ligne par jour, un chip par créneau) + l'éditeur d'heures optionnel + la légende de quantité. Extrait de `OptionRow` pour être partagé fiche ↔ SAS. |
 | `client/src/components/` | `client/src/components/reservation/OptionRow.jsx` | T | `OptionCardOccurrences` garde sa logique de formulaire et délègue le rendu à `OccurrenceGrid` (aucun changement visuel). |
 | `client/src/components/` | `client/src/plugins/sas/ReservationSasDialog.jsx` | T | 4 nouvelles pages (`breakfastSale`, `breakfastMornings`, `cateringAsk`, `cateringItems`), l'état des ventes, la composition enchaînée + ses défauts, les lignes d'aperçu du récap, `soldOptions` dans le commit, et la ré-ouverture pré-remplie. **2026-08-30** : `cateringPicked` (`{ [optionId]: bool }`) porte l'intention d'une option à carte sur `cateringItems` — l'interrupteur de la ligne, ce que la grille de moments seule ne pouvait pas exprimer (rule 7bis) ; éteint, il vide `cateringGrids[optionId]`. |
-| `services/` | `client/src/api.js` | — | Inchangé : `commitArrivalSas` passe l'objet payload tel quel. |
+| `services/` | `client/src/services/reservationsApi.js` | — | Inchangé : `commitArrivalSas` passe l'objet payload tel quel. |
 
 **Component reuse declaration (mandatory):**
 

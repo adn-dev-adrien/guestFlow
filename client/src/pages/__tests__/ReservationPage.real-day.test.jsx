@@ -13,7 +13,7 @@ vi.setConfig({ testTimeout: 30000 });
 
 const dialogs = { alert: vi.fn(async () => {}), confirm: vi.fn(async () => false), prompt: vi.fn() };
 
-vi.mock('../../api', () => {
+const apiDomains = await vi.hoisted(async () => (await import('../../__tests__/apiDomainMocks')).apiDomainMocks(() => {
   const calls = {};
   const handler = {
     get(_t, name) {
@@ -23,7 +23,19 @@ vi.mock('../../api', () => {
     },
   };
   return { __esModule: true, default: new Proxy({}, handler) };
-});
+}));
+vi.mock('../../services/settingsApi', () => apiDomains.settings());
+vi.mock('../../services/clientsApi', () => apiDomains.clients());
+vi.mock('../../services/catalogueApi', () => apiDomains.catalogue());
+vi.mock('../../services/pricingApi', () => apiDomains.pricing());
+vi.mock('../../services/reservationsApi', () => apiDomains.reservations());
+vi.mock('../../services/paymentsApi', () => apiDomains.payments());
+vi.mock('../../services/financeApi', () => apiDomains.finance());
+vi.mock('../../services/emailsApi', () => apiDomains.emails());
+vi.mock('../../services/devisApi', () => apiDomains.devis());
+vi.mock('../../services/calendarApi', () => apiDomains.calendar());
+vi.mock('../../services/dashboardApi', () => apiDomains.dashboard());
+vi.mock('../../services/pluginsApi', () => apiDomains.plugins());
 vi.mock('../../components/DialogProvider', () => ({
   __esModule: true,
   useAppDialogs: () => dialogs,
@@ -36,7 +48,7 @@ vi.mock('../../hooks/useAuth', () => ({
 }));
 vi.mock('../../hooks/usePlugins', () => ({ usePlugin: () => false, usePlugins: () => ({ plugins: [], isActive: () => false }) }));
 
-import api from '../../api';
+import { settingsApi as api } from '../../services/settingsApi';
 import ReservationPage from '../ReservationPage';
 
 const INVALID = 'Date de séjour invalide.';

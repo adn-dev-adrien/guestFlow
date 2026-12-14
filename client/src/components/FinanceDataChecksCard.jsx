@@ -16,7 +16,7 @@ import DataChecksPanel from './DataChecksPanel';
 import Panel from './Panel';
 import LoadingState from './LoadingState';
 import ErrorAlert from './ErrorAlert';
-import api from '../api';
+import { financeApi } from '../services/financeApi';
 import useLatestRequest from '../hooks/useLatestRequest';
 import { withFrom } from '../utils/navigation';
 
@@ -38,7 +38,7 @@ export default function FinanceDataChecksCard({ fiscalYear, propertyId, refreshK
     const current = begin();
     setState((s) => ({ data: s.data, error: null, refused: false }));
     try {
-      const data = await api.getFinanceDataChecks({ fiscalYear: currentExercise ? undefined : fiscalYear, propertyId });
+      const data = await financeApi.getFinanceDataChecks({ fiscalYear: currentExercise ? undefined : fiscalYear, propertyId });
       if (current()) setState({ data, error: null, refused: false });
     } catch (err) {
       if (current()) setState({ data: null, error: (err && err.error) || FAILED, refused: Boolean(err && err.code === 'UNKNOWN_EXERCISE') });
@@ -50,7 +50,7 @@ export default function FinanceDataChecksCard({ fiscalYear, propertyId, refreshK
   // Rule 24 — « Accepter » / « Rétablir » on a stay of the missing-tax checks: stored per stay, the panel reads again.
   const onItemAction = async (item, check) => {
     try {
-      await api.setTouristTaxMissingAccepted(item.reservationId, check.key === 'tourist-tax-missing');
+      await financeApi.setTouristTaxMissingAccepted(item.reservationId, check.key === 'tourist-tax-missing');
     } catch (err) {
       setState((s) => ({ ...s, actionError: (err && err.error) || ACTION_FAILED }));
       return;

@@ -3,10 +3,16 @@ import React from 'react';
 import { vi } from 'vitest';
 import { screen, fireEvent, waitFor } from '@testing-library/react';
 
-vi.mock('../../../api', () => ({
-  default: {
-    getEmailTexts: vi.fn(), saveEmailTexts: vi.fn(), getEmailReadiness: vi.fn(), previewEmailDraft: vi.fn(),
-    getEmailMentions: vi.fn(), reorderEmailMentions: vi.fn(), saveConfirmationOrder: vi.fn(), getOptions: vi.fn(),
+vi.mock('../../../services/catalogueApi', () => ({ catalogueApi: { getOptions: vi.fn() } }));
+vi.mock('../../../services/emailsApi', () => ({
+  emailsApi: {
+    getEmailTexts: vi.fn(),
+    saveEmailTexts: vi.fn(),
+    getEmailReadiness: vi.fn(),
+    previewEmailDraft: vi.fn(),
+    getEmailMentions: vi.fn(),
+    reorderEmailMentions: vi.fn(),
+    saveConfirmationOrder: vi.fn(),
   },
 }));
 vi.mock('../../../components/DialogProvider', () => {
@@ -14,25 +20,26 @@ vi.mock('../../../components/DialogProvider', () => {
   return { useToast: () => toast, useAppDialogs: () => ({ confirm: vi.fn(), alert: vi.fn() }), default: ({ children }) => children };
 });
 
-import api from '../../../api';
+import { catalogueApi } from '../../../services/catalogueApi';
+import { emailsApi } from '../../../services/emailsApi';
 import EmailTextsSettingsPage from '../EmailTextsSettingsPage';
 import { TEXTS, PREVIEW, renderAt } from './emailTextsFixtures';
 
 beforeEach(() => {
   vi.clearAllMocks();
-  api.getEmailTexts.mockResolvedValue(TEXTS);
-  api.getEmailReadiness.mockResolvedValue({ items: [], soonCount: 0 });
-  api.previewEmailDraft.mockResolvedValue(PREVIEW);
-  api.getEmailMentions.mockResolvedValue({ mentions: [], confirmationOrder: ['towels', 'babyBed'] });
-  api.getOptions.mockResolvedValue([]);
+  emailsApi.getEmailTexts.mockResolvedValue(TEXTS);
+  emailsApi.getEmailReadiness.mockResolvedValue({ items: [], soonCount: 0 });
+  emailsApi.previewEmailDraft.mockResolvedValue(PREVIEW);
+  emailsApi.getEmailMentions.mockResolvedValue({ mentions: [], confirmationOrder: ['towels', 'babyBed'] });
+  catalogueApi.getOptions.mockResolvedValue([]);
 });
 
 test('the bathrobes are named, last when the stored order lacks them, and movable', async () => {
-  api.saveConfirmationOrder.mockResolvedValue({ confirmationOrder: ['towels', 'bathrobes', 'babyBed'] });
+  emailsApi.saveConfirmationOrder.mockResolvedValue({ confirmationOrder: ['towels', 'bathrobes', 'babyBed'] });
   renderAt(EmailTextsSettingsPage);
   await screen.findByText('Préparation du séjour');
   fireEvent.click(screen.getByRole('tab', { name: 'Options citées' }));
   expect(await screen.findByText('3. Peignoirs')).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Monter Peignoirs' }));
-  await waitFor(() => expect(api.saveConfirmationOrder).toHaveBeenCalledWith(['towels', 'bathrobes', 'babyBed']));
+  await waitFor(() => expect(emailsApi.saveConfirmationOrder).toHaveBeenCalledWith(['towels', 'bathrobes', 'babyBed']));
 });

@@ -178,7 +178,7 @@ option step.
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
 | `client/src/components/` | `client/src/plugins/sas/ReservationSasDialog.jsx` | T | `bathLinen` step in `activeKeys` (arrival, after `cleaning`, when `data.bathLinen?.available`); page render + **2 buttons** (« Ajouter le linge de toilette » / « Non merci »); in-memory `bathLinenAdded` boolean; when added, pushes a line into `arrivalAddedLines` (arrival complement); the arrival commit always sends `endOfStayBathLinen: false` when the step is shown (drops legacy deferred lines). **Departure recap** (rule 9, legacy): read `source='arrivalBathLinen'` into a displayed `carriedEndOfStayLines` bucket, add to `endOfStayTotal`, re-send on commit. Re-open pre-fill: « added » is set from the `sasArrivalOrigin` line OR a legacy deferred line. |
-| `services/` | `client/src/api.js` | — | `commitArrivalSas` already passes the whole payload object through; the new field rides along. |
+| `services/` | `client/src/services/reservationsApi.js` | — | `commitArrivalSas` already passes the whole payload object through; the new field rides along. |
 
 **Component reuse declaration (mandatory):**
 

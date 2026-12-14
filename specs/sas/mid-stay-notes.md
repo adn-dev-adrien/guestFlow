@@ -301,7 +301,7 @@ transaction) — the next quote/save reconverges by construction (`remaining = m
 | `client/src/components/` | `client/src/components/PricingSummary.jsx` | T | Cascade per rule 19 (notes deducted + re-added on their own line; direct variant). |
 | `client/src/components/sas/` | `client/src/plugins/sas/ReservationSasDialog.jsx` | T | « Déjà réglé en séjour : X € » info line in the departure recap (from the reservation row). |
 | `client/src/pages/` | `client/src/pages/ReservationPage.jsx` | T | Load `midStaySettledNotes` into the form (+ `EMPTY_FORM`); host the dialog (open state, post-settle refresh). |
-| `client/src/api.js` | `client/src/api.js` | T | `markPayment` already passes arbitrary payment payloads through; `previewMidStayNote(data, { signal })` (rule 22; the signal lets `useLatestPreview` abort an older request). |
+| `client/src/services/reservationsApi.js` | `client/src/services/reservationsApi.js` | T | `markPayment` already passes arbitrary payment payloads through; `previewMidStayNote(data, { signal })` (rule 22; the signal lets `useLatestPreview` abort an older request). |
 
 **Component reuse declaration:**
 

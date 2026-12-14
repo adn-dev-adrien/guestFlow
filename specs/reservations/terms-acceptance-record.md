@@ -271,7 +271,7 @@ exact version accepted.
 | `client/src/components/` | `client/src/components/SandboxedHtmlFrame.jsx` | C | Generic: server HTML in an `<iframe sandbox="">` — the one way GuestFlow shows HTML it did not build as React. |
 | `client/src/components/` | `client/src/components/ArchivedHtmlDialog.jsx` | C | Generic: dialog around `SandboxedHtmlFrame`, optional tabs (FR/EN). |
 | `client/src/components/` | `client/src/components/MarkdownEditorField.jsx` | C | Generic: textarea + server-rendered preview; side by side from `md`, « Aperçu » toggle below. |
-| `client/src/api.js` | `client/src/api.js` | T | Terms endpoints. |
+| `client/src/services/reservationsApi.js` | `client/src/services/reservationsApi.js` | T | Terms endpoints. |
 
 **Component reuse declaration:**
 

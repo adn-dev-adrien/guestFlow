@@ -25,7 +25,7 @@ import PropertyPaymentTab from '../components/property/PropertyPaymentTab';
 import PropertyStayTab from '../components/property/PropertyStayTab';
 import PropertyPlatformsTab from '../components/property/PropertyPlatformsTab';
 import PropertyDocumentsTab from '../components/property/PropertyDocumentsTab';
-import api from '../api';
+import { catalogueApi } from '../services/catalogueApi';
 
 const NEW_DEFAULTS = {
   name: '', nameArticle: 'au', maxGuests: 2, maxBabies: 0,
@@ -179,8 +179,8 @@ export default function PropertyDetail() {
     let p; let allOptions;
     try {
       [p, allOptions] = await Promise.all([
-        api.getProperty(id).catch((e) => { if (e && e.status === 404) setNotFound(true); throw e; }),
-        api.getOptions(),
+        catalogueApi.getProperty(id).catch((e) => { if (e && e.status === 404) setNotFound(true); throw e; }),
+        catalogueApi.getOptions(),
       ]);
     } catch (e) {
       setLoadError(true);
@@ -188,7 +188,7 @@ export default function PropertyDetail() {
     }
     setProperty(p);
     const pending = new Set(String(p.pendingFacts || '').split(',').filter(Boolean));
-    api.getPropertyArrivalFacts(id)
+    catalogueApi.getPropertyArrivalFacts(id)
       .then((facts) => { setArrivalSaved(facts); setArrival(arrivalDraftOf(facts)); setArrivalErrors({}); })
       .catch(() => setArrivalSaved(null));
     const initial = {
@@ -299,9 +299,9 @@ export default function PropertyDetail() {
         // Si l'option a un ID, elle existe déjà : UPDATE
         // Sinon, elle est nouvelle : CREATE
         if (option.id) {
-          return api.updateOption(option.id, payload);
+          return catalogueApi.updateOption(option.id, payload);
         } else {
-          return api.createOption(payload);
+          return catalogueApi.createOption(payload);
         }
       }));
       if (reloadAfter) {
@@ -315,7 +315,7 @@ export default function PropertyDetail() {
   useEffect(() => { load(); }, [load]);
   const loadLimits = useCallback(() => {
     setLimitsError(false);
-    api.getPropertyLimits().then(setLimits).catch(() => setLimitsError(true));
+    catalogueApi.getPropertyLimits().then(setLimits).catch(() => setLimitsError(true));
   }, []);
   useEffect(() => { loadLimits(); }, [loadLimits]);
 
@@ -326,7 +326,7 @@ export default function PropertyDetail() {
   useEffect(() => {
     let alive = true;
     const timer = setTimeout(() => {
-      api.getArticleLabels(typedName)
+      catalogueApi.getArticleLabels(typedName)
         .then((r) => { if (alive) setArticleLabels((r && r.labels) || []); })
         .catch(() => {});
     }, 250);
@@ -480,7 +480,7 @@ export default function PropertyDetail() {
       if (isNew) {
         const fd = propertyFormData(form, {});
         if (photoFile) fd.append('photo', photoFile);
-        const result = await api.createProperty(fd);
+        const result = await catalogueApi.createProperty(fd);
         navigate(`/properties/${result.id}`, { replace: true });
         return true;
       }
@@ -488,7 +488,7 @@ export default function PropertyDetail() {
       if (dirty || photoFile) {
         const fd = propertyFormData(form, originalForm);
         if (photoFile) fd.append('photo', photoFile);
-        await api.updateProperty(id, fd);
+        await catalogueApi.updateProperty(id, fd);
       }
 
       if (arrivalDirty) {
@@ -496,7 +496,7 @@ export default function PropertyDetail() {
         if (arrival.accessCode !== undefined) body.accessCode = arrival.accessCode;
         if (arrival.wifiPassword !== undefined) body.wifiPassword = arrival.wifiPassword;
         try {
-          await api.savePropertyArrivalFacts(id, body);
+          await catalogueApi.savePropertyArrivalFacts(id, body);
         } catch (err) {
           if (err && err.errors) {
             setArrivalErrors(err.errors);
@@ -531,7 +531,7 @@ export default function PropertyDetail() {
 
   const handleDeleteProperty = async () => {
     try {
-      await api.deleteProperty(id);
+      await catalogueApi.deleteProperty(id);
       navigateBackWithFrom(navigate, from, PROPERTIES_LIST);
     } catch (err) {
       showError(err?.message || 'Impossible de supprimer le logement.');

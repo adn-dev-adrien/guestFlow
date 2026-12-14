@@ -188,7 +188,7 @@ in one click.
 | `client/src/utils/` | — | — | (none) |
 | `client/src/constants/` | — | — | (none) |
 | `styles/` | — | — | (none) |
-| `client/src/api.js` | — | — | (none — existing `/settings` and `/email-templates` calls) |
+| `client/src/services/emailsApi.js` | — | — | (none — existing `/settings` and `/email-templates` calls) |
 
 **Component reuse declaration:**
 

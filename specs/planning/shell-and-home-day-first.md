@@ -248,7 +248,7 @@ the top bar says which page is open.
 | `client/src/components/` | `client/src/components/EmailComposeDialog.jsx`, `client/src/components/EmailLogViewDialog.jsx`, `client/src/components/EmailManualSendDialog.jsx` | T | `*.lighter` → `*.soft` |
 | `client/src/hooks/` | `client/src/hooks/usePageTitle.jsx` | C | Context: the page bar publishes, the top bar reads |
 | `client/src/hooks/` | `client/src/hooks/useAttention.js` | C | Loads `/dashboard/attention`, reloads after writes |
-| `client/src/api.js` | `client/src/api.js` | T | `getAttention()`; every successful write dispatches `guestflow:data-changed` |
+| `client/src/services/dashboardApi.js` | `client/src/services/dashboardApi.js` | T | `getAttention()`; every successful write dispatches `guestflow:data-changed` |
 | `client/src/theme.js` | `client/src/theme.js` | T | `<sem>.text` tokens |
 | `client/src/App.jsx` | `client/src/App.jsx` | T | Title on `xs`, 256 px drawer, wrapping labels, chevron buttons, version foot, menu button name |
 | `client/src/plugins/sdk/` | `client/src/plugins/sdk/index.js` | T | Exports `AttentionCard` |

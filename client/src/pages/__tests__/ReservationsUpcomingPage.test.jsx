@@ -12,9 +12,8 @@ import { ThemeProvider } from '@mui/material/styles';
 import theme from '../../theme';
 import DialogProvider from '../../components/DialogProvider';
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: {
+vi.mock('../../services/reservationsApi', () => ({
+  __esModule: true, reservationsApi: {
     getUpcomingReservations: vi.fn(),
     getReservation: vi.fn(),
     markPayment: vi.fn(),
@@ -23,7 +22,7 @@ vi.mock('../../api', () => ({
   },
 }));
 
-import api from '../../api';
+import { reservationsApi } from '../../services/reservationsApi';
 import ReservationsUpcomingPage from '../ReservationsUpcomingPage';
 
 // Every plugin active — the Solio configuration these tests describe (specs/plugins/plugins-phase-0-foundation.md).
@@ -40,12 +39,12 @@ function renderPage() {
 }
 
 beforeEach(() => {
-  api.getUpcomingReservations.mockReset();
-  api.getReservation.mockReset();
+  reservationsApi.getUpcomingReservations.mockReset();
+  reservationsApi.getReservation.mockReset();
 });
 
 test('a failed load shows the ErrorAlert with retry — NOT the empty state', async () => {
-  api.getUpcomingReservations.mockRejectedValue(new Error('down'));
+  reservationsApi.getUpcomingReservations.mockRejectedValue(new Error('down'));
   renderPage();
   expect(await screen.findByText('Impossible de charger les réservations à venir.')).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Réessayer' })).toBeInTheDocument();
@@ -53,7 +52,7 @@ test('a failed load shows the ErrorAlert with retry — NOT the empty state', as
 });
 
 test('an actually-empty list shows the EmptyState (no error)', async () => {
-  api.getUpcomingReservations.mockResolvedValue({ today: '2026-10-18', days: [] });
+  reservationsApi.getUpcomingReservations.mockResolvedValue({ today: '2026-10-18', days: [] });
   renderPage();
   expect(await screen.findByText('Aucune réservation à venir.')).toBeInTheDocument();
   expect(screen.queryByText('Impossible de charger les réservations à venir.')).not.toBeInTheDocument();

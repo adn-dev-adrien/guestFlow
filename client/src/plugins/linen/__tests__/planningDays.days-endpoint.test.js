@@ -2,9 +2,9 @@
 // the server and returns its cards untouched: nothing summed, filtered or merged on the client.
 import { vi } from 'vitest';
 
-vi.mock('../../../api', () => ({ default: { getLaundryPlanningDays: vi.fn() } }));
+vi.mock('../../../services/calendarApi', () => ({ calendarApi: { getLaundryPlanningDays: vi.fn() } }));
 
-import api from '../../../api';
+import { calendarApi } from '../../../services/calendarApi';
 import { loadLaundryDays } from '../planningDays';
 import linen from '..';
 
@@ -15,19 +15,19 @@ const CARDS = {
 };
 
 test('specs/linen/linen-laundry-days.md rule 13: one request for the window, the server\'s cards passed through untouched', async () => {
-  api.getLaundryPlanningDays.mockResolvedValue({ days: CARDS });
+  calendarApi.getLaundryPlanningDays.mockResolvedValue({ days: CARDS });
   const days = await loadLaundryDays({ from: '2026-10-01', to: '2026-10-31' });
-  expect(api.getLaundryPlanningDays).toHaveBeenCalledTimes(1);
-  expect(api.getLaundryPlanningDays).toHaveBeenCalledWith({ from: '2026-10-01', to: '2026-10-31' });
+  expect(calendarApi.getLaundryPlanningDays).toHaveBeenCalledTimes(1);
+  expect(calendarApi.getLaundryPlanningDays).toHaveBeenCalledWith({ from: '2026-10-01', to: '2026-10-31' });
   expect(days).toBe(CARDS);
 });
 
 test('specs/linen/linen-laundry-days.md rule 13: a window with no card is an empty object, and a failure propagates to the host', async () => {
-  api.getLaundryPlanningDays.mockResolvedValueOnce({ days: {} });
+  calendarApi.getLaundryPlanningDays.mockResolvedValueOnce({ days: {} });
   expect(await loadLaundryDays({ from: '2026-01-01', to: '2026-01-07' })).toEqual({});
-  api.getLaundryPlanningDays.mockResolvedValueOnce({});
+  calendarApi.getLaundryPlanningDays.mockResolvedValueOnce({});
   expect(await loadLaundryDays({ from: '2026-01-01', to: '2026-01-07' })).toEqual({});
-  api.getLaundryPlanningDays.mockRejectedValueOnce(new Error('boom'));
+  calendarApi.getLaundryPlanningDays.mockRejectedValueOnce(new Error('boom'));
   await expect(loadLaundryDays({ from: '2026-01-01', to: '2026-01-07' })).rejects.toThrow('boom');
 });
 

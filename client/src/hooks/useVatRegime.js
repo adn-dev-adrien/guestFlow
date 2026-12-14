@@ -8,7 +8,7 @@
  *   notSubject — the regime in force is « Sans TVA » (false while loading or when the role cannot read it)
  */
 import { useCallback, useEffect, useState } from 'react';
-import api from '../api';
+import { settingsApi } from '../services/settingsApi';
 
 export default function useVatRegime() {
   const [state, setState] = useState(null);
@@ -17,7 +17,7 @@ export default function useVatRegime() {
 
   const reload = useCallback(async () => {
     try {
-      const next = await api.getVatRegime();
+      const next = await settingsApi.getVatRegime();
       setState(next);
       setError(false);
       return next;
@@ -32,16 +32,16 @@ export default function useVatRegime() {
   useEffect(() => { reload(); }, [reload]);
 
   const switchRegime = useCallback(async (input) => {
-    const result = await api.switchVatRegime(input);
+    const result = await settingsApi.switchVatRegime(input);
     await reload();
     return result;
   }, [reload]);
 
   const deletePeriod = useCallback(async (id) => {
-    const result = await api.deleteVatPeriod(id);
+    const result = await settingsApi.deleteVatPeriod(id);
     return { state: await reload(), notRepriced: (result && result.notRepriced) || [] };
   }, [reload]);
 
   const notSubject = Boolean(state && state.inForce && state.inForce.regime === 'not_subject');
-  return { state, loading, error, reload, notSubject, preview: api.previewVatSwitch, switchRegime, deletePeriod };
+  return { state, loading, error, reload, notSubject, preview: settingsApi.previewVatSwitch, switchRegime, deletePeriod };
 }

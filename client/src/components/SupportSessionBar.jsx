@@ -8,7 +8,7 @@
 import React, { useEffect } from 'react';
 import { Box, Button } from '@mui/material';
 import { useLocation } from 'react-router';
-import api from '../api';
+import { settingsApi } from '../services/settingsApi';
 import { useAuth } from '../hooks/useAuth';
 
 const expiryLabel = (iso) => new Date(iso).toLocaleString('fr-FR', {
@@ -24,7 +24,7 @@ export default function SupportSessionBar() {
 
   useEffect(() => {
     if (!session) return;
-    api.logSupportPage(`${location.pathname}${location.search}`).catch(() => {});
+    settingsApi.logSupportPage(`${location.pathname}${location.search}`).catch(() => {});
   }, [session, location.pathname, location.search]);
 
   if (!session) return null;

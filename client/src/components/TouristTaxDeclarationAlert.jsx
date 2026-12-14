@@ -11,7 +11,7 @@
 import React, { useEffect, useState } from 'react';
 import { Box, ButtonBase, Typography } from '@mui/material';
 import { useNavigate } from 'react-router';
-import api from '../api';
+import { financeApi } from '../services/financeApi';
 import AttentionCard from './AttentionCard';
 import StatusBadge from './StatusBadge';
 import { formatCurrency } from '../utils/formatters';
@@ -24,7 +24,7 @@ export default function TouristTaxDeclarationAlert({ attention }) {
 
   useEffect(() => {
     let alive = true;
-    api.getTouristTaxDeclarationsDue()
+    financeApi.getTouristTaxDeclarationsDue()
       .then((payload) => { if (alive) setLines(Array.isArray(payload?.lines) ? payload.lines : []); })
       .catch(() => { if (alive) setLines([]); });
     return () => { alive = false; };

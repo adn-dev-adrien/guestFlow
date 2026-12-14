@@ -8,16 +8,21 @@ import { MemoryRouter } from 'react-router';
 import DialogProvider from '../../components/DialogProvider';
 import { setViewport, resetViewport } from '../../components/__tests__/viewportFixture';
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: {
-    getEmailHistory: vi.fn(), getEmailTemplates: vi.fn(), previewEmail: vi.fn(), sendEmail: vi.fn(), resendHistoryEmail: vi.fn(),
+vi.mock('../../services/emailsApi', () => ({
+  __esModule: true, emailsApi: {
+    getEmailHistory: vi.fn(),
+    getEmailTemplates: vi.fn(),
+    previewEmail: vi.fn(),
+    sendEmail: vi.fn(),
+    resendHistoryEmail: vi.fn(),
   },
 }));
 
-import api from '../../api';
+import { emailsApi } from '../../services/emailsApi';
 import EmailManualSendDialog from '../../components/EmailManualSendDialog';
 import EmailHistoryPage from '../EmailHistoryPage';
+
+const api = { ...emailsApi };
 
 const outside = (id, over = {}, block = {}) => ({
   id,

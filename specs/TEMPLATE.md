@@ -73,11 +73,11 @@ For each layer, list files **touched** (T) or **created** (C) and one-line respo
 | `pages/` | e.g. `client/src/pages/ClientsPage.js` | T | Adds form field + display |
 | `components/` | e.g. `client/src/components/BirthdateField.js` | C | Reusable date input wrapper |
 | `hooks/` | — | — | (none) |
-| `services/` | e.g. `client/src/api.js` | T | Adds new field to payload |
+| `services/` | e.g. `client/src/services/settingsApi.js` | T | Adds new field to payload |
 | `utils/` | — | — | (none) |
 | `constants/` | — | — | (none) |
 | `styles/` | — | — | (none) |
-| `api.js` | `client/src/api.js` | T/— | Passes new field through |
+| `api.js` | `client/src/services/settingsApi.js` | T/— | Passes new field through |
 
 **Component reuse declaration (mandatory):**
 

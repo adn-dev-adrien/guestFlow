@@ -8,17 +8,15 @@ import { MemoryRouter, Routes, Route, useLocation } from 'react-router';
 import { ThemeProvider } from '@mui/material/styles';
 import { vi } from 'vitest';
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: { getFinanceDashboard: vi.fn(), getFinanceDashboardDetail: vi.fn(), getVatFranchise: vi.fn(), markPayment: vi.fn() },
-}));
+vi.mock('../../services/financeApi', () => ({ __esModule: true, financeApi: { getFinanceDashboard: vi.fn(), getFinanceDashboardDetail: vi.fn(), getVatFranchise: vi.fn() } }));
+vi.mock('../../services/reservationsApi', () => ({ __esModule: true, reservationsApi: { markPayment: vi.fn() } }));
 const trendProps = [];
 vi.mock('../../components/TrendChart', () => ({
   __esModule: true,
   default: (props) => { trendProps.push(props); return <div role="figure" aria-label={props.ariaLabel} />; },
 }));
 
-import api from '../../api';
+import { financeApi } from '../../services/financeApi';
 import theme from '../../theme';
 import FinancePage from '../FinancePage';
 import FinanceDetailPanel from '../../components/FinanceDetailPanel';
@@ -35,9 +33,9 @@ const NO_N1 = { ...COMPARED, occupancyAll: { ...COMPARED.occupancyAll, months: C
 
 beforeEach(() => {
   trendProps.length = 0;
-  api.getFinanceDashboard.mockReset().mockResolvedValue(COMPARED);
-  api.getFinanceDashboardDetail.mockReset().mockResolvedValue({});
-  api.getVatFranchise.mockReset().mockResolvedValue(null);
+  financeApi.getFinanceDashboard.mockReset().mockResolvedValue(COMPARED);
+  financeApi.getFinanceDashboardDetail.mockReset().mockResolvedValue({});
+  financeApi.getVatFranchise.mockReset().mockResolvedValue(null);
   window.matchMedia = window.matchMedia || (() => ({ matches: false, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {} }));
 });
 
@@ -47,7 +45,7 @@ test('rule 28 — the chart is named « et 2025 » only when last year\'s series
 });
 
 test('rule 28 — without a comparable month the name stops at this exercise', async () => {
-  api.getFinanceDashboard.mockResolvedValue(NO_N1);
+  financeApi.getFinanceDashboard.mockResolvedValue(NO_N1);
   renderPage();
   expect(await screen.findByRole('figure', { name: "Taux d'occupation par mois, 2026" })).toBeInTheDocument();
 });
@@ -72,7 +70,7 @@ test('rule 30 — « payé » for the stays\' money: the « Encaissé » total, 
 });
 
 test('finance-dashboard-redesign rule 57 — a refused exercise keeps the page alive and offers the current one', async () => {
-  api.getFinanceDashboard.mockReset().mockImplementation((p) => (p.fiscalYear ? Promise.reject({ error: 'Exercice inconnu.', code: 'UNKNOWN_EXERCISE' }) : Promise.resolve(COMPARED)));
+  financeApi.getFinanceDashboard.mockReset().mockImplementation((p) => (p.fiscalYear ? Promise.reject({ error: 'Exercice inconnu.', code: 'UNKNOWN_EXERCISE' }) : Promise.resolve(COMPARED)));
   renderPage('/finance?exercice=2025');
   expect(await screen.findByText('Exercice inconnu.')).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Exercice en cours' }));
@@ -82,7 +80,7 @@ test('finance-dashboard-redesign rule 57 — a refused exercise keeps the page a
 });
 
 test('finance-dashboard-redesign rule 57 — another refusal does not offer the current exercise', async () => {
-  api.getFinanceDashboard.mockReset().mockRejectedValue({ error: 'Logement inconnu.' });
+  financeApi.getFinanceDashboard.mockReset().mockRejectedValue({ error: 'Logement inconnu.' });
   renderPage('/finance?exercice=2025&logement=9');
   expect(await screen.findByText('Logement inconnu.')).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Exercice en cours' })).toBeNull();

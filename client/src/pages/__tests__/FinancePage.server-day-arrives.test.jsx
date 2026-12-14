@@ -6,12 +6,12 @@ import { render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router';
 import { vi } from 'vitest';
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: { getToday: vi.fn(), getFinanceDashboard: vi.fn(), getFinanceDashboardDetail: vi.fn(), getVatFranchise: vi.fn(), markPayment: vi.fn() },
-}));
+vi.mock('../../services/dashboardApi', () => ({ __esModule: true, dashboardApi: { getToday: vi.fn() } }));
+vi.mock('../../services/financeApi', () => ({ __esModule: true, financeApi: { getFinanceDashboard: vi.fn(), getFinanceDashboardDetail: vi.fn(), getVatFranchise: vi.fn() } }));
+vi.mock('../../services/reservationsApi', () => ({ __esModule: true, reservationsApi: { markPayment: vi.fn() } }));
 
-import api from '../../api';
+import { dashboardApi } from '../../services/dashboardApi';
+import { financeApi } from '../../services/financeApi';
 import FinancePage from '../FinancePage';
 import { DASHBOARD } from './financePageFixtures';
 import { horizonStart } from '../../utils/dateHorizon';
@@ -19,20 +19,20 @@ import { addIsoDays, localIsoToday } from '../../utils/isoDay';
 
 beforeEach(() => {
   vi.clearAllMocks();
-  api.getFinanceDashboard.mockResolvedValue(DASHBOARD);
-  api.getVatFranchise.mockResolvedValue({ applies: false });
+  financeApi.getFinanceDashboard.mockResolvedValue(DASHBOARD);
+  financeApi.getVatFranchise.mockResolvedValue({ applies: false });
   window.matchMedia = window.matchMedia || (() => ({ matches: false, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {} }));
 });
 
 test('device refuses, server accepts: the dashboard is asked once the server\'s day is known', async () => {
-  api.getToday.mockResolvedValue({ today: addIsoDays(localIsoToday(), -1) });
+  dashboardApi.getToday.mockResolvedValue({ today: addIsoDays(localIsoToday(), -1) });
   const from = addIsoDays(horizonStart(localIsoToday()), -1);
   render(
     <MemoryRouter initialEntries={[`/finance?periode=custom&du=${from}&au=${addIsoDays(from, 30)}`]}>
       <Routes><Route path="/finance" element={<FinancePage />} /></Routes>
     </MemoryRouter>,
   );
-  await waitFor(() => expect(api.getFinanceDashboard).toHaveBeenCalledTimes(1));
-  expect(api.getFinanceDashboard.mock.calls[0][0]).toMatchObject({ period: 'custom', from });
+  await waitFor(() => expect(financeApi.getFinanceDashboard).toHaveBeenCalledTimes(1));
+  expect(financeApi.getFinanceDashboard.mock.calls[0][0]).toMatchObject({ period: 'custom', from });
   expect(await screen.findByLabelText('Exercice')).toBeInTheDocument();
 });

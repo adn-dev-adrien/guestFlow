@@ -6,10 +6,7 @@ import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
 import { renderFinance, dueRow, ledgerOf } from './ledgerFixtures';
 
-vi.mock('../../../api', () => ({
-  __esModule: true,
-  default: { markPayment: vi.fn(), modifySettlement: vi.fn(), collectSettlementRemainder: vi.fn() },
-}));
+vi.mock('../../../services/reservationsApi', () => ({ __esModule: true, reservationsApi: { markPayment: vi.fn(), modifySettlement: vi.fn(), collectSettlementRemainder: vi.fn() } }));
 
 beforeEach(() => { vi.clearAllMocks(); });
 

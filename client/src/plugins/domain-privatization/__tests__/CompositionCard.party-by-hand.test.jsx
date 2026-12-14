@@ -6,11 +6,9 @@ import { vi } from 'vitest';
 import { ThemeProvider } from '@mui/material/styles';
 import theme from '../../../theme';
 
-vi.mock('../../../api', () => ({
-  default: { previewPrivatizationQuote: vi.fn(), proposePrivatizationPlacement: vi.fn() },
-}));
+vi.mock('../../../services/pricingApi', () => ({ pricingApi: { previewPrivatizationQuote: vi.fn(), proposePrivatizationPlacement: vi.fn() } }));
 
-import api from '../../../api';
+import { pricingApi } from '../../../services/pricingApi';
 import CompositionCard from '../CompositionCard';
 import { resetPreview } from '../previewStore';
 
@@ -84,19 +82,19 @@ function Harness({
 beforeEach(() => {
   vi.clearAllMocks();
   resetPreview();
-  api.previewPrivatizationQuote.mockResolvedValue(answer());
-  api.proposePrivatizationPlacement.mockResolvedValue({ placed: [] });
+  pricingApi.previewPrivatizationQuote.mockResolvedValue(answer());
+  pricingApi.proposePrivatizationPlacement.mockResolvedValue({ placed: [] });
 });
 
 beforeEach(() => {
   vi.clearAllMocks();
   resetPreview();
-  api.previewPrivatizationQuote.mockResolvedValue(answer());
-  api.proposePrivatizationPlacement.mockResolvedValue({ placed: [] });
+  pricingApi.previewPrivatizationQuote.mockResolvedValue(answer());
+  pricingApi.proposePrivatizationPlacement.mockResolvedValue({ placed: [] });
 });
 
 const tileOf = (name) => screen.getAllByTestId('privatization-property-tile').find((tile) => within(tile).queryByText(name));
-const lastQuote = () => api.previewPrivatizationQuote.mock.calls[api.previewPrivatizationQuote.mock.calls.length - 1][0];
+const lastQuote = () => pricingApi.previewPrivatizationQuote.mock.calls[pricingApi.previewPrivatizationQuote.mock.calls.length - 1][0];
 
 test('rule 2 — an occupied tile carries Adultes, Enfants and Bébés; a blocked one none; no Bébés on a property without baby beds', async () => {
   render(<Harness />);
@@ -134,7 +132,7 @@ test('rule 7 — the first change of a counter puts the whole placement by hand,
   expect(seen.drafts[ID].occupiedAuto).toBe(false);
   expect(seen.drafts[ID].properties.map((r) => [r.adults, r.children, r.babies])).toEqual([[4, 2, 1], [1, 0, 0], [0, 0, 0]]);
   await waitFor(() => expect(lastQuote().byHand).toBe(true));
-  expect(api.proposePrivatizationPlacement).not.toHaveBeenCalled();
+  expect(pricingApi.proposePrivatizationPlacement).not.toHaveBeenCalled();
 });
 
 test('rule 9 — a party change after a hand split asks the placement with byHand, and the answer keeps the flag', async () => {
@@ -142,11 +140,11 @@ test('rule 9 — a party change after a hand split asks the placement with byHan
   try {
     render(<Harness initialDraft={{ ...DRAFT, byHand: true }} />);
     await screen.findAllByTestId('privatization-property-tile');
-    api.proposePrivatizationPlacement.mockResolvedValue({ placed: [{ propertyId: 1, occupied: true, adults: 3, children: 2, babies: 1 }] });
+    pricingApi.proposePrivatizationPlacement.mockResolvedValue({ placed: [{ propertyId: 1, occupied: true, adults: 3, children: 2, babies: 1 }] });
     act(() => seen.setForm((prev) => ({ ...prev, adults: 5 })));
     await act(async () => { vi.advanceTimersByTime(400); });
-    await waitFor(() => expect(api.proposePrivatizationPlacement).toHaveBeenCalled());
-    expect(api.proposePrivatizationPlacement.mock.calls[0][0].byHand).toBe(true);
+    await waitFor(() => expect(pricingApi.proposePrivatizationPlacement).toHaveBeenCalled());
+    expect(pricingApi.proposePrivatizationPlacement.mock.calls[0][0].byHand).toBe(true);
     await waitFor(() => expect(seen.drafts[ID].properties[0].adults).toBe(3));
     expect(seen.drafts[ID].byHand).toBe(true);
   } finally {
@@ -160,8 +158,8 @@ test('rule 11 — « Répartir automatiquement » clears the flag and asks the s
 
   fireEvent.click(screen.getByRole('button', { name: 'Répartir automatiquement' }));
 
-  await waitFor(() => expect(api.proposePrivatizationPlacement).toHaveBeenCalled());
-  const asked = api.proposePrivatizationPlacement.mock.calls[0][0];
+  await waitFor(() => expect(pricingApi.proposePrivatizationPlacement).toHaveBeenCalled());
+  const asked = pricingApi.proposePrivatizationPlacement.mock.calls[0][0];
   expect(asked.byHand).toBeUndefined();
   expect(asked.resetBeds).toBe(true);
   await waitFor(() => expect(seen.drafts[ID].byHand).toBe(false));
@@ -176,7 +174,7 @@ test('rule 13 — switching a property off or on does not put the placement by h
 });
 
 test('rules 4-6 — « Reste à placer » is the server\'s text and tone, above the tiles; hidden when the server sends none', async () => {
-  api.previewPrivatizationQuote.mockResolvedValue(answer({
+  pricingApi.previewPrivatizationQuote.mockResolvedValue(answer({
     summary: { ok: false, text: '3 personnes sans couchage', remaining: { total: 3, adults: 2, children: 1, babies: 0, text: 'Reste à placer : 3 — 2 adultes · 1 enfant', tone: 'warning' } },
   }));
   const { unmount } = render(<Harness />);
@@ -186,13 +184,13 @@ test('rules 4-6 — « Reste à placer » is the server\'s text and tone, above 
   unmount();
   resetPreview();
 
-  api.previewPrivatizationQuote.mockResolvedValue(answer({ summary: { ok: false, text: '2 couchages adulte de trop', remaining: { ...REMAINING_OK, adults: -2, text: '2 adultes de trop', tone: 'error' } } }));
+  pricingApi.previewPrivatizationQuote.mockResolvedValue(answer({ summary: { ok: false, text: '2 couchages adulte de trop', remaining: { ...REMAINING_OK, adults: -2, text: '2 adultes de trop', tone: 'error' } } }));
   const second = render(<Harness />);
   expect(await screen.findByText('2 adultes de trop')).toBeInTheDocument();
   second.unmount();
   resetPreview();
 
-  api.previewPrivatizationQuote.mockResolvedValue(answer({ summary: { ok: true, text: '0 personne', remaining: null } }));
+  pricingApi.previewPrivatizationQuote.mockResolvedValue(answer({ summary: { ok: true, text: '0 personne', remaining: null } }));
   render(<Harness party={{ adults: 0, children: 0, babies: 0 }} />);
   await screen.findAllByTestId('privatization-property-tile');
   expect(screen.queryByTestId('remaining-to-place')).toBeNull();

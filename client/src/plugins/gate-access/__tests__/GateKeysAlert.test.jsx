@@ -7,12 +7,9 @@ import { vi } from 'vitest';
 // gate-keys connector: the keys Sowel could not make, and a Sowel that stopped reading the list.
 // Rule 16: it renders nothing when there is nothing to say.
 
-vi.mock('../../../api', () => ({
-  __esModule: true,
-  default: { getGateKeysAlerts: vi.fn() },
-}));
+vi.mock('../../../services/dashboardApi', () => ({ __esModule: true, dashboardApi: { getGateKeysAlerts: vi.fn() } }));
 
-import api from '../../../api';
+import { dashboardApi } from '../../../services/dashboardApi';
 import GateKeysAlert from '../GateKeysAlert';
 
 // The home's subject this card draws (specs/planning/shell-and-home-day-first.md rule 6 — server-made).
@@ -34,15 +31,15 @@ beforeEach(() => { vi.clearAllMocks(); });
 
 // specs/guest-app/gate-access-sowel-connector.md §3.3 rule 16
 test('renders nothing when no key failed and Sowel reads', async () => {
-  api.getGateKeysAlerts.mockResolvedValue({ failures: [], stale: false, lastReadAt: '2026-09-27T16:00:00.000Z' });
+  dashboardApi.getGateKeysAlerts.mockResolvedValue({ failures: [], stale: false, lastReadAt: '2026-09-27T16:00:00.000Z' });
   const { container } = render(<GateKeysAlert attention={ATTENTION} />);
-  await act(() => api.getGateKeysAlerts.mock.results.at(-1).value);
+  await act(() => dashboardApi.getGateKeysAlerts.mock.results.at(-1).value);
   expect(container).toBeEmptyDOMElement();
 });
 
 // specs/planning/shell-and-home-day-first.md rule 20 — an unreadable list is said, not hidden.
 test('when the list cannot be read, the pinned card says so with the server words', async () => {
-  api.getGateKeysAlerts.mockRejectedValue(new Error('503'));
+  dashboardApi.getGateKeysAlerts.mockRejectedValue(new Error('503'));
   render(<GateKeysAlert attention={{ ...ATTENTION, detail: 'Lecture des clés impossible' }} />);
   expect(await screen.findByText('Lecture des clés impossible')).toBeInTheDocument();
   expect(screen.getByText('Clés portail')).toBeInTheDocument();
@@ -50,7 +47,7 @@ test('when the list cannot be read, the pinned card says so with the server word
 
 // specs/guest-app/gate-access-sowel-connector.md §3.3 rule 13
 test('a failed key shows the number, the first name and the reason, and opens the reservation', async () => {
-  api.getGateKeysAlerts.mockResolvedValue({ failures: [failure()], stale: false, lastReadAt: null });
+  dashboardApi.getGateKeysAlerts.mockResolvedValue({ failures: [failure()], stale: false, lastReadAt: null });
   render(<GateKeysAlert attention={ATTENTION} />);
 
   expect(await screen.findByText('Clés portail')).toBeInTheDocument();
@@ -60,7 +57,7 @@ test('a failed key shows the number, the first name and the reason, and opens th
 });
 
 test('a failure on a deleted reservation is listed but opens nothing', async () => {
-  api.getGateKeysAlerts.mockResolvedValue({
+  dashboardApi.getGateKeysAlerts.mockResolvedValue({
     failures: [failure({ exists: false, action: 'revoke', title: 'Clé portail non révoquée' })],
     stale: false,
   });
@@ -71,7 +68,7 @@ test('a failure on a deleted reservation is listed but opens nothing', async () 
 
 // specs/guest-app/gate-access-sowel-connector.md §3.3 rule 17
 test('a Sowel that stopped reading shows since when, in Paris time', async () => {
-  api.getGateKeysAlerts.mockResolvedValue({ failures: [], stale: true, lastReadAt: '2026-09-27T12:05:00.000Z' });
+  dashboardApi.getGateKeysAlerts.mockResolvedValue({ failures: [], stale: true, lastReadAt: '2026-09-27T12:05:00.000Z' });
   render(<GateKeysAlert attention={ATTENTION} />);
   expect(await screen.findByText(/Sowel ne lit plus les clés depuis le 27 septembre à 14:05/)).toBeInTheDocument();
 });

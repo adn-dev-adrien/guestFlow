@@ -4,13 +4,13 @@ import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { vi } from 'vitest';
 import ResourceArrivalDialog from '../ResourceArrivalDialog';
-import api from '../../../api';
+import { reservationsApi } from '../../../services/reservationsApi';
 import { visitPayload, fakeQuote, goToStep } from './arrivalVisitFixtures';
 
 // The arrival dialog reads the plugins' arrival steps (`useSlot`); with no AuthProvider here, no plugin contributes.
 vi.mock('../../../hooks/usePlugins', () => ({ usePlugin: () => false }));
-vi.mock('../../../api', () => ({
-  default: {
+vi.mock('../../../services/reservationsApi', () => ({
+  reservationsApi: {
     getResourceVisit: vi.fn(),
     quoteResourceVisit: vi.fn(),
     commitResourceVisit: vi.fn(),
@@ -23,9 +23,9 @@ vi.mock('../../../hooks/usePostalCodeCities', () => ({ default: () => [] }));
 
 beforeEach(() => {
   vi.clearAllMocks();
-  api.getResourceVisit.mockResolvedValue(visitPayload());
-  api.quoteResourceVisit.mockImplementation(fakeQuote());
-  api.commitResourceVisit.mockResolvedValue({ visit: visitPayload(), invoice: null });
+  reservationsApi.getResourceVisit.mockResolvedValue(visitPayload());
+  reservationsApi.quoteResourceVisit.mockImplementation(fakeQuote());
+  reservationsApi.commitResourceVisit.mockResolvedValue({ visit: visitPayload(), invoice: null });
 });
 
 async function toRecapWithAnExtra(withExtra = true) {
@@ -52,10 +52,10 @@ test('rule 38 — nothing added at the door: no fourth choice', async () => {
 test('rule 38 — « En fin de séance » asks the quote with `deferComplementToEnd`, collects nothing and commits the deferral', async () => {
   await toRecapWithAnExtra();
   fireEvent.click(screen.getByRole('button', { name: 'En fin de séance' }));
-  await waitFor(() => expect(api.quoteResourceVisit).toHaveBeenLastCalledWith(5, expect.objectContaining({ deferComplementToEnd: true }), expect.anything()));
+  await waitFor(() => expect(reservationsApi.quoteResourceVisit).toHaveBeenLastCalledWith(5, expect.objectContaining({ deferComplementToEnd: true }), expect.anything()));
   fireEvent.click(screen.getByRole('button', { name: 'Valider et terminer' }));
-  await waitFor(() => expect(api.commitResourceVisit).toHaveBeenCalled());
-  const body = api.commitResourceVisit.mock.calls[0][1];
+  await waitFor(() => expect(reservationsApi.commitResourceVisit).toHaveBeenCalled());
+  const body = reservationsApi.commitResourceVisit.mock.calls[0][1];
   expect(body.deferComplementToEnd).toBe(true);
   expect(body.payment).toBeNull();
 });
@@ -66,6 +66,6 @@ test('rule 38 — clicking the selected « En fin de séance » again falls back
   fireEvent.click(screen.getByRole('button', { name: 'En fin de séance' }));
   await waitFor(() => expect(screen.getByRole('button', { name: 'Pas maintenant' })).toHaveClass('MuiButton-contained'));
   fireEvent.click(screen.getByRole('button', { name: 'Valider et terminer' }));
-  await waitFor(() => expect(api.commitResourceVisit).toHaveBeenCalled());
-  expect(api.commitResourceVisit.mock.calls[0][1].deferComplementToEnd).toBeUndefined();
+  await waitFor(() => expect(reservationsApi.commitResourceVisit).toHaveBeenCalled());
+  expect(reservationsApi.commitResourceVisit.mock.calls[0][1].deferComplementToEnd).toBeUndefined();
 });

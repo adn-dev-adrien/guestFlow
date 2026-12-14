@@ -6,8 +6,8 @@ import React from 'react';
 import { render, screen, fireEvent, within } from '@testing-library/react';
 import { vi } from 'vitest';
 
-vi.mock('../../api', () => ({ __esModule: true, default: { getStandaloneSales: vi.fn() } }));
-import api from '../../api';
+vi.mock('../../services/paymentsApi', () => ({ __esModule: true, paymentsApi: { getStandaloneSales: vi.fn() } }));
+import { paymentsApi } from '../../services/paymentsApi';
 import StandaloneSalesTodayCard from '../StandaloneSalesTodayCard';
 
 const SALES = [
@@ -18,7 +18,7 @@ const SALES = [
 beforeEach(() => { vi.clearAllMocks(); });
 
 test('lists the sales with the server\'s status words and totals, and the button opens the dialog', async () => {
-  api.getStandaloneSales.mockResolvedValue({ day: '2099-02-13', sales: SALES });
+  paymentsApi.getStandaloneSales.mockResolvedValue({ day: '2099-02-13', sales: SALES });
   const onNewSale = vi.fn();
   render(<StandaloneSalesTodayCard onNewSale={onNewSale} />);
   const rows = await screen.findAllByRole('listitem');
@@ -31,14 +31,14 @@ test('lists the sales with the server\'s status words and totals, and the button
 });
 
 test('an empty day says so; a refusal stays inside the card and its retry reads again; a reloadKey reads again', async () => {
-  api.getStandaloneSales.mockResolvedValueOnce({ day: 'x', sales: [] });
+  paymentsApi.getStandaloneSales.mockResolvedValueOnce({ day: 'x', sales: [] });
   const { rerender } = render(<StandaloneSalesTodayCard onNewSale={() => {}} reloadKey={0} />);
   expect(await screen.findByText('Aucune vente aujourd’hui.')).toBeInTheDocument();
-  api.getStandaloneSales.mockRejectedValueOnce(new Error('x'));
+  paymentsApi.getStandaloneSales.mockRejectedValueOnce(new Error('x'));
   rerender(<StandaloneSalesTodayCard onNewSale={() => {}} reloadKey={1} />);
   expect(await screen.findByText('Impossible de charger les ventes du jour.')).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Vente hors séjour' })).toBeInTheDocument();
-  api.getStandaloneSales.mockResolvedValueOnce({ day: 'x', sales: SALES });
+  paymentsApi.getStandaloneSales.mockResolvedValueOnce({ day: 'x', sales: SALES });
   fireEvent.click(screen.getByRole('button', { name: /Réessayer/ }));
   expect(await screen.findByText('Vente n° 301 · Claire Martin')).toBeInTheDocument();
 });

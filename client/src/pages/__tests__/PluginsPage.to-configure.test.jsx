@@ -9,13 +9,10 @@ import { vi } from 'vitest';
 import theme from '../../theme';
 import DialogProvider from '../../components/DialogProvider';
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: { getPlugins: vi.fn(), getPluginsStatus: vi.fn() },
-}));
+vi.mock('../../services/pluginsApi', () => ({ __esModule: true, pluginsApi: { getPlugins: vi.fn(), getPluginsStatus: vi.fn() } }));
 vi.mock('../../hooks/useAuth', () => ({ __esModule: true, useAuth: () => ({ refresh: vi.fn() }) }));
 
-import api from '../../api';
+import { pluginsApi } from '../../services/pluginsApi';
 import PluginsPage from '../PluginsPage';
 
 const card = (id, name, setup) => ({
@@ -28,11 +25,11 @@ function Where() {
 }
 
 beforeEach(() => {
-  api.getPlugins.mockResolvedValue([
+  pluginsApi.getPlugins.mockResolvedValue([
     card('google-calendar', 'Google Agenda', { needed: true, label: 'Actif · à connecter', path: '/settings/integrations?tab=google-calendar', action: 'Configurer' }),
     card('linen', 'Linge et blanchisserie', { needed: false, label: 'Actif', path: '/parametres/stock-blanchisserie', action: 'Réglages' }),
   ]);
-  api.getPluginsStatus.mockResolvedValue({ registry: { configured: false }, updates: 0, banner: null, toConfigure: 1 });
+  pluginsApi.getPluginsStatus.mockResolvedValue({ registry: { configured: false }, updates: 0, banner: null, toConfigure: 1 });
 });
 
 function draw() {

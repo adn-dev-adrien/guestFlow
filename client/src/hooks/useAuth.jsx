@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useEffect, useRef, useState, useCallback } from 'react';
 import { useLocation } from 'react-router';
-import api from '../api';
+import { settingsApi } from '../services/settingsApi';
 
 /**
  * App-wide authentication state.
@@ -28,7 +28,7 @@ export function AuthProvider({ children }) {
     if (now - lastRead.current < REVALIDATE_MS) return;
     lastRead.current = now;
     try {
-      const me = await api.getMe();
+      const me = await settingsApi.getMe();
       setUser((current) => (current && JSON.stringify(current) === JSON.stringify(me) ? current : me));
     } catch { /* keep the session as it is */ }
   }, []);
@@ -45,7 +45,7 @@ export function AuthProvider({ children }) {
 
   const refresh = useCallback(async () => {
     try {
-      setUser(await api.getMe());
+      setUser(await settingsApi.getMe());
     } catch {
       setUser(null);
     }
@@ -55,7 +55,7 @@ export function AuthProvider({ children }) {
     let active = true;
     (async () => {
       try {
-        const me = await api.getMe();
+        const me = await settingsApi.getMe();
         lastRead.current = Date.now();
         if (active) setUser(me);
       } catch {
@@ -75,7 +75,7 @@ export function AuthProvider({ children }) {
   // → the user, or `{ step: 'second-factor', … }` when the account has a second step
   // (specs/hosting/hosting-h2-account-security.md rule 7): the login page then asks for the code.
   const login = useCallback(async (email, password) => {
-    const me = await api.login(email, password);
+    const me = await settingsApi.login(email, password);
     if (me && me.step) return me;
     lastRead.current = Date.now();
     setUser(me);
@@ -83,7 +83,7 @@ export function AuthProvider({ children }) {
   }, []);
 
   const completeSecondFactor = useCallback(async (code, trustDevice) => {
-    const me = await api.verifySecondFactor(code, trustDevice);
+    const me = await settingsApi.verifySecondFactor(code, trustDevice);
     lastRead.current = Date.now();
     setUser(me);
     return me;
@@ -91,19 +91,19 @@ export function AuthProvider({ children }) {
 
   // The forgotten password logs the user in itself (rule 4).
   const resetPassword = useCallback(async (token, password) => {
-    const me = await api.resetPassword(token, password);
+    const me = await settingsApi.resetPassword(token, password);
     if (me && me.step) return me;
     setUser(me);
     return me;
   }, []);
 
   const logout = useCallback(async () => {
-    try { await api.logout(); } catch { /* ignore network/already-out */ }
+    try { await settingsApi.logout(); } catch { /* ignore network/already-out */ }
     setUser(null);
   }, []);
 
   const changePassword = useCallback(async (currentPassword, newPassword, { wasMustChange = false } = {}) => {
-    await api.changePassword(currentPassword, newPassword);
+    await settingsApi.changePassword(currentPassword, newPassword);
     if (wasMustChange) {
       // Server destroyed the session — drop the local auth state so the next render goes through
       // the AuthGate again (specs/hosting/admin-account-management.md §3.3 rule 15). The caller

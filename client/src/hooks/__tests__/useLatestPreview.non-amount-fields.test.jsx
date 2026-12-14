@@ -10,23 +10,23 @@ import {
 } from '@testing-library/react';
 import { vi } from 'vitest';
 
-import api from '../../api';
+import { paymentsApi } from '../../services/paymentsApi';
+import { reservationsApi } from '../../services/reservationsApi';
+import { settingsApi } from '../../services/settingsApi';
 import StandaloneSaleDialog, { quoteCustomerOf } from '../../components/StandaloneSaleDialog';
 import DialogProvider from '../../components/DialogProvider';
 import PlatformPenaltyDialog from '../../components/reservation/PlatformPenaltyDialog';
 import resourceBookingDraft from '../../plugins/hourly-resources/resourceBookingDraft';
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: {
-    getSuggestedArticlesCatalogue: vi.fn(),
-    quoteStandaloneSale: vi.fn(),
-    sellStandaloneSale: vi.fn(),
+vi.mock('../../services/paymentsApi', () => ({ __esModule: true, paymentsApi: { quoteStandaloneSale: vi.fn(), sellStandaloneSale: vi.fn() } }));
+vi.mock('../../services/reservationsApi', () => ({
+  __esModule: true, reservationsApi: {
     listPlatformPenalties: vi.fn(() => Promise.resolve({ items: [], suggestions: [] })),
     previewPlatformPenalty: vi.fn(),
     declarePlatformPenalty: vi.fn(),
   },
 }));
+vi.mock('../../services/settingsApi', () => ({ __esModule: true, settingsApi: { getSuggestedArticlesCatalogue: vi.fn() } }));
 vi.mock('../usePlugins', () => ({ usePlugin: () => true }));
 
 const pause = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
@@ -77,8 +77,8 @@ const refusalOf = (customer = {}) => {
   return null;
 };
 async function openCounter({ linkReady = false } = {}) {
-  api.getSuggestedArticlesCatalogue.mockResolvedValue({ articles: BEER });
-  api.quoteStandaloneSale.mockImplementation(async (body) => {
+  settingsApi.getSuggestedArticlesCatalogue.mockResolvedValue({ articles: BEER });
+  paymentsApi.quoteStandaloneSale.mockImplementation(async (body) => {
     const refusal = refusalOf(body.customer);
     if (refusal) throw refusal;
     return counterQuote(body, { linkReady });
@@ -149,7 +149,7 @@ const ROWS = {
   },
   'PlatformPenaltyDialog — « Motif »': {
     async open() {
-      api.previewPlatformPenalty.mockImplementation(async (id, body) => ({
+      reservationsApi.previewPlatformPenalty.mockImplementation(async (id, body) => ({
         valid: Boolean(body.reason), needsChoice: false, warnings: [], errors: [],
         before: { payout: 570.02, commission: 229.98, netReceived: 570.02 },
         after: { payout: 610.02, commission: Math.round((229.98 - body.amount) * 100) / 100, netReceived: 570.02 },

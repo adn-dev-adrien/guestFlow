@@ -222,7 +222,7 @@ reservation's **check-out time** is reached (departure) — only to the users (a
 | `client/src/` | `client/src/push/registerPush.js` | C | Register the SW; `enablePush()` (permission → subscribe → POST), `disablePush()`, `getState()`; reads the VAPID public key from `GET /push/public-key`. |
 | `client/src/components/` | `client/src/components/SettingsPushNotificationsSection.jsx` | C | « Notifications push » card: device enable/disable button + 3 preference switches (nouvelle réservation / arrivées / départs). Mirrors `SettingsNotificationsSection`. |
 | `client/src/pages/` | ~~`client/src/pages/SettingsPage.jsx`~~ | T | Mount the new section; load/save per-user prefs via the push API (separate from the global settings payload). |
-| `client/src/api.js` | `client/src/api.js` | T | `getPushPublicKey`, `subscribePush`, `unsubscribePush`, `getPushPreferences`, `updatePushPreferences`. |
+| `client/src/services/emailsApi.js` | `client/src/services/emailsApi.js` | T | `getPushPublicKey`, `subscribePush`, `unsubscribePush`, `getPushPreferences`, `updatePushPreferences`. |
 | `client/index.html` / `main` | `client/index.html`, `client/src/index.jsx` | T | Link the manifest; register the service worker on load. |
 | `client/src/pages/` | `client/src/pages/PlanningPage.jsx` | T | On mount, read `?sas=arrival\|departure&reservationId=:id` and open the matching SAS (`ReservationSasDialog`); clear the params after (history replace). The SAS open handlers already exist. |
 

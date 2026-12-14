@@ -199,7 +199,7 @@ behind.
 | `client/src/components/` | `client/src/components/BookingPaceCard.jsx` | C | 2026-10-19: legend from the chart tokens, same-date entry only with a comparison, passes `hasComparison` (rule 15). Finance-specific: loads `/finance/pace` (and the curve) itself, since its metric is local to the card; summary line + badge, metric toggle, pickup chips, month chart, the month's curve below it |
 | `client/src/components/` | ~~`client/src/components/PaceMonthChart.jsx`~~ | C | Finance-specific: Recharts bars per month — last year final as a dashed ghost on a hidden second axis, last year same date, this year; the month tick carries the écart coloured by the server's `tone`; `PaceTooltip` and `deltaText` as named exports. 2026-10-19 (rules 14-15): fixed value axis beside the scroll on `xs`, faded edges, scroll set on `isCurrent`, click read from the plot geometry, focusable `MonthTick`, écart row only with `hasComparison` |
 | `client/src/components/` | ~~`client/src/components/PickupCurveChart.jsx`~~ | C | Finance-specific: cumulative curve by days before the month, today marker; `CurvePointTooltip` as a named export |
-| `client/src/api.js` | `client/src/api.js` | T | `getFinancePace(params)`, `getFinancePaceMonth(month, params)` |
+| `client/src/services/financeApi.js` | `client/src/services/financeApi.js` | T | `getFinancePace(params)`, `getFinancePaceMonth(month, params)` |
 
 **Component reuse declaration:**
 

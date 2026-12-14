@@ -215,7 +215,7 @@ The number is also **recalled to the guest in the J-7 and J-2 reminder emails**.
 | `client/src/components/` | `client/src/components/reservation/StaySection.jsx` | T | Render the "Numéro de réservation" field (editable TextField, helper « Modifiable » once a number is set, since 2026-10-18). |
 | `client/src/components/` | `client/src/components/RepairedReservationNumbersAlert.jsx` | C | Rule 15 — dashboard card, self-fetching, one row per repaired stay (opens the fiche) with « Vu ». Specific: it renders one server list. |
 | `client/src/pages/` | `client/src/pages/Dashboard.jsx` | T | Rule 15 — mounts the card under the new reservations, admin only. |
-| `client/src/api.js` | `client/src/api.js` | T | Add `searchReservations(q)` → `GET /reservations/search?q=`. `createReservation`/`updateReservation` already pass the full form payload (number rides along). |
+| `client/src/services/reservationsApi.js` | `client/src/services/reservationsApi.js` | T | Add `searchReservations(q)` → `GET /reservations/search?q=`. `createReservation`/`updateReservation` already pass the full form payload (number rides along). |
 
 **Component reuse declaration:**
 

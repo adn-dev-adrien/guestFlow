@@ -12,15 +12,20 @@ vi.mock('../../DialogProvider', () => {
   const toast = { showSuccess: vi.fn(), showError: vi.fn() };
   return { __esModule: true, useToast: () => toast };
 });
-vi.mock('../../../api', () => ({
-  default: {
-    getPropertyPlatforms: vi.fn(), getPlatformSettings: vi.fn(), createPropertyIcalSource: vi.fn(),
-    updatePropertyIcalSource: vi.fn(), deletePropertyIcalSource: vi.fn(), syncPropertyIcalSource: vi.fn(),
-    syncAllPropertyIcalSources: vi.fn(), setPlatformColor: vi.fn(),
+vi.mock('../../../services/calendarApi', () => ({ calendarApi: { getPlatformSettings: vi.fn(), setPlatformColor: vi.fn() } }));
+vi.mock('../../../services/catalogueApi', () => ({
+  catalogueApi: {
+    getPropertyPlatforms: vi.fn(),
+    createPropertyIcalSource: vi.fn(),
+    updatePropertyIcalSource: vi.fn(),
+    deletePropertyIcalSource: vi.fn(),
+    syncPropertyIcalSource: vi.fn(),
+    syncAllPropertyIcalSources: vi.fn(),
   },
 }));
 
-import api from '../../../api';
+import { calendarApi } from '../../../services/calendarApi';
+import { catalogueApi } from '../../../services/catalogueApi';
 import PropertyPlatformsTab from '../PropertyPlatformsTab';
 
 const ROWS = [
@@ -30,9 +35,9 @@ const ROWS = [
 
 beforeEach(() => {
   vi.clearAllMocks();
-  api.getPropertyPlatforms.mockResolvedValue({ platforms: ROWS.map((r) => ({ ...r })) });
-  api.getPlatformSettings.mockResolvedValue({ platforms: [] });
-  api.updatePropertyIcalSource.mockResolvedValue({});
+  catalogueApi.getPropertyPlatforms.mockResolvedValue({ platforms: ROWS.map((r) => ({ ...r })) });
+  calendarApi.getPlatformSettings.mockResolvedValue({ platforms: [] });
+  catalogueApi.updatePropertyIcalSource.mockResolvedValue({});
 });
 
 const renderTab = () => render(<MemoryRouter><PropertyPlatformsTab propertyId={5} propertyName="La Tente" canManage /></MemoryRouter>);
@@ -52,12 +57,12 @@ test('the URL editor shows the current setting and saves the switch with the URL
   expect(toggle).not.toBeChecked();
   fireEvent.click(toggle);
   fireEvent.click(within(airbnb).getByRole('button', { name: 'Enregistrer' }));
-  await waitFor(() => expect(api.updatePropertyIcalSource).toHaveBeenCalledWith(5, 22, expect.objectContaining({ url: 'https://a/c.ics', feedMarksStaysClosed: true })));
+  await waitFor(() => expect(catalogueApi.updatePropertyIcalSource).toHaveBeenCalledWith(5, 22, expect.objectContaining({ url: 'https://a/c.ics', feedMarksStaysClosed: true })));
 });
 
 test('switching a calendar off or on again keeps its CLOSED setting', async () => {
   renderTab();
   const booking = await screen.findByTestId('platform-row-booking-tente');
   fireEvent.click(within(booking).getByRole('button', { name: 'Désactiver' }));
-  await waitFor(() => expect(api.updatePropertyIcalSource).toHaveBeenCalledWith(5, 21, expect.objectContaining({ disabled: true, feedMarksStaysClosed: true })));
+  await waitFor(() => expect(catalogueApi.updatePropertyIcalSource).toHaveBeenCalledWith(5, 21, expect.objectContaining({ disabled: true, feedMarksStaysClosed: true })));
 });

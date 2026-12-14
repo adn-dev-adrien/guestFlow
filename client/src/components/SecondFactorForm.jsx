@@ -10,7 +10,7 @@
 import React, { useRef, useState } from 'react';
 import { Box, Button, Checkbox, FormControlLabel, Stack, Typography } from '@mui/material';
 import OneTimeCodeField, { incompleteCodeMessage, isCompleteCode } from './OneTimeCodeField';
-import api from '../api';
+import { settingsApi } from '../services/settingsApi';
 import { useAuth } from '../hooks/useAuth';
 
 export default function SecondFactorForm({ step, onCancel }) {
@@ -58,7 +58,7 @@ export default function SecondFactorForm({ step, onCancel }) {
   const resend = async () => {
     setError('');
     try {
-      const r = await api.resendSecondFactor();
+      const r = await settingsApi.resendSecondFactor();
       setInfo(r.message);
     } catch (err) {
       setError((err && err.message) || 'Envoi impossible.');

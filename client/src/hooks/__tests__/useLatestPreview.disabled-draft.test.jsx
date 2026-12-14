@@ -11,7 +11,8 @@ import {
 } from '@testing-library/react';
 import { vi } from 'vitest';
 
-import api from '../../api';
+import { paymentsApi } from '../../services/paymentsApi';
+import { reservationsApi } from '../../services/reservationsApi';
 import useLatestPreview from '../useLatestPreview';
 import DialogProvider from '../../components/DialogProvider';
 import PlatformPenaltyDialog from '../../components/reservation/PlatformPenaltyDialog';
@@ -19,15 +20,18 @@ import SplitSharesDialog from '../../plugins/online-payment/SplitSharesDialog';
 import LinkTransactionDialog from '../../plugins/online-payment/LinkTransactionDialog';
 import { ficheCreditsPayload, previewPayload } from '../../plugins/online-payment/__tests__/reconciliationFixtures';
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: {
-    listPlatformPenalties: vi.fn(() => Promise.resolve({ items: [], suggestions: [] })),
-    previewPlatformPenalty: vi.fn(),
-    declarePlatformPenalty: vi.fn(),
+vi.mock('../../services/paymentsApi', () => ({
+  __esModule: true, paymentsApi: {
     previewReconciliationAllocation: vi.fn(),
     getReconciliationFicheCredits: vi.fn(),
     getReconciliationCandidates: vi.fn(),
+  },
+}));
+vi.mock('../../services/reservationsApi', () => ({
+  __esModule: true, reservationsApi: {
+    listPlatformPenalties: vi.fn(() => Promise.resolve({ items: [], suggestions: [] })),
+    previewPlatformPenalty: vi.fn(),
+    declarePlatformPenalty: vi.fn(),
   },
 }));
 vi.mock('../usePlugins', () => ({ usePlugin: () => true }));
@@ -117,7 +121,7 @@ const anyText = (pattern) => pattern.test(document.body.textContent);
 const MEMBERS = {
   PlatformPenaltyDialog: {
     async answer(state) {
-      api.previewPlatformPenalty.mockImplementation(async (id, body) => {
+      reservationsApi.previewPlatformPenalty.mockImplementation(async (id, body) => {
         if (state.fail) throw offline();
         return FIGURES(Math.round((229.98 - body.amount) * 100) / 100);
       });
@@ -140,7 +144,7 @@ const MEMBERS = {
   },
   SplitSharesDialog: {
     async answer(state) {
-      api.previewReconciliationAllocation.mockImplementation(async (body) => {
+      paymentsApi.previewReconciliationAllocation.mockImplementation(async (body) => {
         if (state.fail) throw offline();
         const sum = body.pairs.reduce((total, p) => total + p.amountCents, 0);
         return previewPayload({ valid: false, errors: [{ code: 'SHARES_DO_NOT_SUM', field: 'shares', message: `Il manque ${((70000 - sum) / 100).toFixed(2).replace('.', ',')} € : les parts doivent faire 700,00 €.` }] });
@@ -163,8 +167,8 @@ const MEMBERS = {
   },
   LinkTransactionDialog: {
     async answer(state) {
-      api.getReconciliationFicheCredits.mockResolvedValue(ficheCreditsPayload());
-      api.previewReconciliationAllocation.mockImplementation(async (body) => {
+      paymentsApi.getReconciliationFicheCredits.mockResolvedValue(ficheCreditsPayload());
+      paymentsApi.previewReconciliationAllocation.mockImplementation(async (body) => {
         if (state.fail) throw offline();
         const cents = body.pairs ? body.pairs[0].amountCents : 30000;
         return previewPayload({ summaryLabel: `1 virement · ${(cents / 100).toFixed(2).replace('.', ',')} €` });

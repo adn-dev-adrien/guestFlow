@@ -8,21 +8,17 @@ import React from 'react';
 import { vi } from 'vitest';
 import { render, screen, act, fireEvent } from '@testing-library/react';
 
-vi.mock('../../../api', () => ({
-  __esModule: true,
-  default: {
-    getOnlineBooking: vi.fn(),
-    updateTermsEnforcement: vi.fn(),
-  },
-}));
+vi.mock('../../../services/settingsApi', () => ({ __esModule: true, settingsApi: { getOnlineBooking: vi.fn(), updateTermsEnforcement: vi.fn() } }));
 
 vi.mock('../../../components/DialogProvider', () => {
   const stableToast = { showSuccess: vi.fn(), showError: vi.fn() };
   return { __esModule: true, useToast: () => stableToast };
 });
 
-import api from '../../../api';
+import { settingsApi } from '../../../services/settingsApi';
 import OnlineBookingCard from '../OnlineBookingCard';
+
+const api = { ...settingsApi };
 
 const view = (over = {}) => ({
   requireTermsAcceptance: true,

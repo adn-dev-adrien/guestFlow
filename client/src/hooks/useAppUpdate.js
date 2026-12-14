@@ -9,7 +9,7 @@
  * never calls them at all rather than collecting 403s.
  */
 import { useCallback, useEffect, useState } from 'react';
-import api from '../api';
+import { settingsApi } from '../services/settingsApi';
 import { useAuth } from './useAuth';
 import { ADMIN, userHasRole } from '../constants/roles';
 
@@ -33,7 +33,7 @@ export default function useAppUpdate() {
       return null;
     }
     try {
-      const payload = await api.getSystemVersion();
+      const payload = await settingsApi.getSystemVersion();
       setInfo(payload);
       setError(null);
       return payload;
@@ -51,7 +51,7 @@ export default function useAppUpdate() {
     setChecking(true);
     setError(null);
     try {
-      const payload = await api.checkSystemVersion();
+      const payload = await settingsApi.checkSystemVersion();
       setInfo(payload);
       return payload;
     } catch (err) {
@@ -66,7 +66,7 @@ export default function useAppUpdate() {
     setStarting(true);
     setError(null);
     try {
-      await api.startUpdate(targetVersion);
+      await settingsApi.startUpdate(targetVersion);
       // The overlay owns the screen from here — wherever the user triggered it from.
       window.dispatchEvent(new CustomEvent(UPDATE_STARTED_EVENT, { detail: { targetVersion } }));
       return true;
@@ -80,7 +80,7 @@ export default function useAppUpdate() {
 
   const dismiss = useCallback(async (version) => {
     try {
-      await api.dismissUpdate(version);
+      await settingsApi.dismissUpdate(version);
     } catch {
       // A failed dismissal is not worth an error banner: the alert simply comes back.
     }
@@ -89,7 +89,7 @@ export default function useAppUpdate() {
 
   const acknowledgeFailure = useCallback(async () => {
     try {
-      await api.acknowledgeUpdateFailure();
+      await settingsApi.acknowledgeUpdateFailure();
     } catch {
       // The card simply stays: acknowledging again is one click.
     }

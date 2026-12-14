@@ -7,7 +7,7 @@
  */
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router';
-import api from '../../api';
+import { settingsApi } from '../../services/settingsApi';
 import { setFavicon } from '../../utils/setFavicon';
 import useSettingsForm from '../../hooks/useSettingsForm';
 import SettingsFormPage from '../../components/SettingsFormPage';
@@ -29,7 +29,7 @@ export default function EstablishmentSettingsPage() {
   const handleUploadLogo = async (file) => {
     const formData = new FormData();
     formData.append('logo', file);
-    const res = await api.uploadCompanyLogo(formData);
+    const res = await settingsApi.uploadCompanyLogo(formData);
     const newPath = res && res.company && res.company.logoPath;
     if (newPath != null) {
       const version = String(Date.now());
@@ -41,7 +41,7 @@ export default function EstablishmentSettingsPage() {
   };
 
   const handleDeleteLogo = async () => {
-    const res = await api.deleteCompanyLogo();
+    const res = await settingsApi.deleteCompanyLogo();
     const newPath = res && res.company && res.company.logoPath;
     form.replaceSaved('company', 'logoPath', newPath || '');
     setFavicon({ href: null });
@@ -51,7 +51,7 @@ export default function EstablishmentSettingsPage() {
   const handleUploadLogoDark = async (file) => {
     const formData = new FormData();
     formData.append('logo', file);
-    const res = await api.uploadCompanyLogoDark(formData);
+    const res = await settingsApi.uploadCompanyLogoDark(formData);
     const newPath = res && res.company && res.company.logoDarkPath;
     if (newPath != null) {
       form.replaceSaved('company', 'logoDarkPath', newPath);
@@ -60,7 +60,7 @@ export default function EstablishmentSettingsPage() {
   };
 
   const handleDeleteLogoDark = async () => {
-    const res = await api.deleteCompanyLogoDark();
+    const res = await settingsApi.deleteCompanyLogoDark();
     form.replaceSaved('company', 'logoDarkPath', (res && res.company && res.company.logoDarkPath) || '');
   };
 

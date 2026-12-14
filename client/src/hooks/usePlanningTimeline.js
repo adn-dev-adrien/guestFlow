@@ -16,7 +16,7 @@
  * `mapDays(fn)` (optimistic edits of the drawn days).
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import api from '../api';
+import { calendarApi } from '../services/calendarApi';
 import { addIsoDays } from '../utils/isoDay';
 
 export const WINDOW_DAYS = 14;
@@ -96,7 +96,7 @@ export default function usePlanningTimeline({
     const list = contributionsOnly || latest.current.contributions;
     const refresh = !contributionsOnly && store.current.windows[k]?.status === 'loaded';
     const [days, loaded] = await Promise.all([
-      contributionsOnly ? Promise.resolve(null) : api.getPlanningDays({ from, to }).catch(() => undefined),
+      contributionsOnly ? Promise.resolve(null) : calendarApi.getPlanningDays({ from, to }).catch(() => undefined),
       loadContributions(list, { from, to }),
     ]);
     const target = current();

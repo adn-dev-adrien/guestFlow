@@ -4,9 +4,11 @@
 import { screen } from '@testing-library/react';
 import { vi } from 'vitest';
 
-import api from '../../../api';
+import { reservationsApi } from '../../../services/reservationsApi';
 import { sasPayload, renderDialog, clickBtn } from './sasFixtures';
 import { previewLikeTheServer } from './sasPreviewFake';
+
+const api = { ...reservationsApi };
 
 const FakeLead = ({ portalCode, gateStep }) => (
   <div>
@@ -25,8 +27,8 @@ vi.mock('../../sdk/useSlot', () => ({
     : []),
 }));
 vi.mock('../../../hooks/usePlugins', () => ({ usePlugin: () => false }));
-vi.mock('../../../api', () => ({
-  default: {
+vi.mock('../../../services/reservationsApi', () => ({
+  reservationsApi: {
     getReservationSas: vi.fn(),
     previewArrivalSas: vi.fn(),
     commitArrivalSas: vi.fn().mockResolvedValue({ ok: true }),

@@ -22,7 +22,7 @@ import {
   Typography,
 } from '@mui/material';
 import { Link as RouterLink, useLocation } from 'react-router';
-import api from '../api';
+import { emailsApi } from '../services/emailsApi';
 import FormDialog from './FormDialog';
 import TokenTextField from './TokenTextField';
 import RelativeDayField from './RelativeDayField';
@@ -65,8 +65,8 @@ export default function EmailTemplateDialog({ open, templateId = null, onClose, 
     setState('loading');
     try {
       const [template, variables] = await Promise.all([
-        api.getEmailTemplate(id),
-        api.getEmailTemplateVariables(id).catch(() => chipsNone),
+        emailsApi.getEmailTemplate(id),
+        emailsApi.getEmailTemplateVariables(id).catch(() => chipsNone),
       ]);
       setForm({
         ...EMPTY,
@@ -108,7 +108,7 @@ export default function EmailTemplateDialog({ open, templateId = null, onClose, 
       setStored(null);
       setWhen({ days: '7', direction: 'before', error: '', example: '' });
       setState('ready');
-      api.getEmailTemplateVariables(null).then(setChips).catch(() => setChips(chipsNone));
+      emailsApi.getEmailTemplateVariables(null).then(setChips).catch(() => setChips(chipsNone));
     }
   }, [open, templateId, read]);
   useEffect(() => () => clearTimeout(whenTimer.current), []);
@@ -131,7 +131,7 @@ export default function EmailTemplateDialog({ open, templateId = null, onClose, 
     clearTimeout(whenTimer.current);
     whenTimer.current = setTimeout(async () => {
       try {
-        const r = await api.describeTemplateWhen({ templateId: form.id || undefined, days: next.days, direction: next.direction });
+        const r = await emailsApi.describeTemplateWhen({ templateId: form.id || undefined, days: next.days, direction: next.direction });
         if (whenSeq.current !== seq) return;
         setWhen((w) => ({ ...w, pending: false, error: '', example: r.example || r.sentence }));
       } catch (e) {
@@ -168,7 +168,7 @@ export default function EmailTemplateDialog({ open, templateId = null, onClose, 
       enabled: !!form.enabled,
     };
     try {
-      const saved = form.id ? await api.updateEmailTemplate(form.id, payload) : await api.createEmailTemplate(payload);
+      const saved = form.id ? await emailsApi.updateEmailTemplate(form.id, payload) : await emailsApi.createEmailTemplate(payload);
       close();
       if (onSaved) onSaved(saved);
     } catch (e) {

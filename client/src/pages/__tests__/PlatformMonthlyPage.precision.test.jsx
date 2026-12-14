@@ -8,9 +8,11 @@ import {
 import { MemoryRouter, Routes, Route } from 'react-router';
 import { vi } from 'vitest';
 
-vi.mock('../../api', () => ({ __esModule: true, default: { getPlatformsMonthly: vi.fn(), getToday: vi.fn() } }));
+vi.mock('../../services/dashboardApi', () => ({ __esModule: true, dashboardApi: { getToday: vi.fn() } }));
+vi.mock('../../services/financeApi', () => ({ __esModule: true, financeApi: { getPlatformsMonthly: vi.fn() } }));
 
-import api from '../../api';
+import { dashboardApi } from '../../services/dashboardApi';
+import { financeApi } from '../../services/financeApi';
 import PlatformMonthlyPage from '../PlatformMonthlyPage';
 import { PAYLOAD, setupMatchMedia } from './platformMonthlyFixtures';
 
@@ -24,14 +26,14 @@ const spaced = (el) => Array.from(el.children).map((c) => c.textContent.trim()).
 
 beforeEach(() => {
   setupMatchMedia(false);
-  api.getToday.mockReset().mockResolvedValue({ today: '2026-12-12' }); // date-literal-ok: a fixture day
-  api.getPlatformsMonthly.mockReset().mockResolvedValue(PAYLOAD);
+  dashboardApi.getToday.mockReset().mockResolvedValue({ today: '2026-12-12' }); // date-literal-ok: a fixture day
+  financeApi.getPlatformsMonthly.mockReset().mockResolvedValue(PAYLOAD);
 });
 
 test('§6 — a refused reload keeps the toolbar above the error, and the retry brings the panels back', async () => {
   renderAt();
   await screen.findByTestId('ranking-group-2027');
-  api.getPlatformsMonthly.mockRejectedValueOnce({ error: 'Service indisponible.' });
+  financeApi.getPlatformsMonthly.mockRejectedValueOnce({ error: 'Service indisponible.' });
   fireEvent.click(screen.getByRole('button', { name: 'Actualiser' }));
   const alert = await screen.findByText('Service indisponible.');
   expect(screen.getByLabelText('Exercice')).toBeInTheDocument();
@@ -48,7 +50,7 @@ test('§6 — while the panels reload they are a skeleton marked busy, never the
   renderAt();
   await screen.findByTestId('ranking-group-2027');
   let release;
-  api.getPlatformsMonthly.mockReturnValueOnce(new Promise((resolve) => { release = resolve; }));
+  financeApi.getPlatformsMonthly.mockReturnValueOnce(new Promise((resolve) => { release = resolve; }));
   fireEvent.click(screen.getByRole('button', { name: 'Tous' }));
   await waitFor(() => expect(screen.queryByTestId('ranking-group-2027')).toBeNull());
   expect(screen.queryByRole('table')).toBeNull();
@@ -77,7 +79,7 @@ test('rule 16 — a group with no change says the server\'s reason, and no « vs
   expect(spaced(oldest.querySelector('[aria-hidden="true"]'))).toBe('Plateforme Nuits Part');
   const out = JSON.parse(JSON.stringify(PAYLOAD));
   out.ranking.exercises[0].change = null;
-  api.getPlatformsMonthly.mockResolvedValue(out);
+  financeApi.getPlatformsMonthly.mockResolvedValue(out);
   fireEvent.click(screen.getByRole('button', { name: 'Actualiser' }));
   await waitFor(() => expect(text(screen.getByTestId('ranking-group-2027'))).toContain('pas de mois comparable'));
 });
@@ -105,7 +107,7 @@ test('rule 16b — the year view keeps only the hatch legend, and the caption fo
   const out = JSON.parse(JSON.stringify(PAYLOAD));
   out.ranking.exercises.forEach((g) => { g.ahead = false; g.current = true; });
   out.ranking.yearView.forEach((c) => Object.values(c.segments).forEach((s) => { s.nights.pending = 0; s.net.pending = 0; }));
-  api.getPlatformsMonthly.mockResolvedValue(out);
+  financeApi.getPlatformsMonthly.mockResolvedValue(out);
   fireEvent.click(screen.getByRole('button', { name: 'Actualiser' }));
   await waitFor(() => expect(screen.queryByText(/ne compte que ce qui est déjà vendu/)).toBeNull());
   expect(screen.getByTestId('platform-year-view').previousElementSibling).toBeNull();
@@ -126,7 +128,7 @@ test('rule 19 — on a phone the empty platforms are not listed and an empty mon
   expect(within(card).queryByTestId('cell-2026-11-platform:airbnb')).toBeNull();
   expect(within(card).getByTestId('cell-2026-11-direct')).toBeInTheDocument();
   out.months[1].cells.direct = { ...out.months[1].cells.direct, nights: 0, net: 0 };
-  api.getPlatformsMonthly.mockResolvedValue(out);
+  financeApi.getPlatformsMonthly.mockResolvedValue(out);
   fireEvent.click(screen.getByRole('button', { name: 'Actualiser' }));
   await waitFor(() => expect(text(screen.getByTestId('month-card-2026-11'))).toContain('Aucune nuit'));
   fireEvent.click(screen.getByRole('button', { name: 'Montant' }));

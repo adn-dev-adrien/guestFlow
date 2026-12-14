@@ -6,16 +6,21 @@ import { vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: {
-    getOnboarding: vi.fn(), saveOnboardingCompany: vi.fn(), saveOnboardingProperty: vi.fn(), saveOnboardingPlugins: vi.fn(),
-    saveOnboardingEmails: vi.fn(), completeOnboarding: vi.fn(), previewEmailDraft: vi.fn(), getEmailReadiness: vi.fn(),
+vi.mock('../../services/emailsApi', () => ({ __esModule: true, emailsApi: { previewEmailDraft: vi.fn(), getEmailReadiness: vi.fn() } }));
+vi.mock('../../services/settingsApi', () => ({
+  __esModule: true, settingsApi: {
+    getOnboarding: vi.fn(),
+    saveOnboardingCompany: vi.fn(),
+    saveOnboardingProperty: vi.fn(),
+    saveOnboardingPlugins: vi.fn(),
+    saveOnboardingEmails: vi.fn(),
+    completeOnboarding: vi.fn(),
   },
 }));
 vi.mock('../../hooks/useAuth', () => ({ useAuth: () => ({ refresh: vi.fn().mockResolvedValue() }) }));
 
-import api from '../../api';
+import { emailsApi } from '../../services/emailsApi';
+import { settingsApi } from '../../services/settingsApi';
 import OnboardingPage from '../OnboardingPage';
 
 const QUESTIONS = [
@@ -25,12 +30,12 @@ const QUESTIONS = [
 ];
 
 async function openStep3(questions = QUESTIONS) {
-  api.getOnboarding.mockResolvedValue({
+  settingsApi.getOnboarding.mockResolvedValue({
     open: true, company: { name: 'Les Cabanes', email: 'c@x.fr' }, property: { id: 1, existing: 1, draft: null }, plugins: [], questions,
   });
-  api.saveOnboardingCompany.mockResolvedValue({});
-  api.saveOnboardingPlugins.mockResolvedValue({ results: [], pluginsSummary: '4 plugins actifs' });
-  api.getEmailReadiness.mockResolvedValue({ items: [] });
+  settingsApi.saveOnboardingCompany.mockResolvedValue({});
+  settingsApi.saveOnboardingPlugins.mockResolvedValue({ results: [], pluginsSummary: '4 plugins actifs' });
+  emailsApi.getEmailReadiness.mockResolvedValue({ items: [] });
   render(<MemoryRouter initialEntries={['/demarrage']}><OnboardingPage /></MemoryRouter>);
   await screen.findByText('Étape 1 sur 5');
   while (!screen.queryByText('Étape 3 sur 5')) {
@@ -55,7 +60,7 @@ test('rule 43: the answers as given go to the server', async () => {
   fireEvent.click(screen.getByRole('switch', { name: /Encaisser en ligne/ }));
   fireEvent.click(screen.getByRole('switch', { name: /Un site internet/ }));
   fireEvent.click(screen.getByRole('button', { name: 'Suivant' }));
-  await vi.waitFor(() => expect(api.saveOnboardingPlugins).toHaveBeenCalledWith({ options: true, website: false, payment: true }));
+  await vi.waitFor(() => expect(settingsApi.saveOnboardingPlugins).toHaveBeenCalledWith({ options: true, website: false, payment: true }));
 });
 
 test('rule 43: a settled question is shown on, disabled, says where it changes, and is not sent', async () => {
@@ -68,5 +73,5 @@ test('rule 43: a settled question is shown on, disabled, says where it changes, 
   expect(sw).toBeDisabled();
   expect(screen.getByText('Déjà en partie actif ; le reste se règle dans Paramètres › Plugins.')).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Suivant' }));
-  await vi.waitFor(() => expect(api.saveOnboardingPlugins).toHaveBeenCalledWith({ website: true, payment: false }));
+  await vi.waitFor(() => expect(settingsApi.saveOnboardingPlugins).toHaveBeenCalledWith({ website: true, payment: false }));
 });

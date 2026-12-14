@@ -7,18 +7,10 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Routes, Route, useLocation } from 'react-router';
 import DialogProvider from '../DialogProvider';
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: {
-    getPaymentDeadlines: vi.fn(),
-    snoozePaymentDeadline: vi.fn(),
-    remindPaymentDeadline: vi.fn(),
-    cancelReservation: vi.fn(),
-    getCancellationPreview: vi.fn(),
-  },
-}));
+vi.mock('../../services/dashboardApi', () => ({ __esModule: true, dashboardApi: { getPaymentDeadlines: vi.fn(), snoozePaymentDeadline: vi.fn(), remindPaymentDeadline: vi.fn() } }));
+vi.mock('../../services/reservationsApi', () => ({ __esModule: true, reservationsApi: { cancelReservation: vi.fn(), getCancellationPreview: vi.fn() } }));
 
-import api from '../../api';
+import { dashboardApi } from '../../services/dashboardApi';
 import PaymentDeadlinesAlert from '../PaymentDeadlinesAlert';
 
 const ATTENTION = { key: 'payment-deadlines', severity: 'todo', count: 2, title: 'Échéances de paiement', detail: '2 en retard' };
@@ -46,8 +38,8 @@ const renderCard = () => render(
 
 beforeEach(() => {
   vi.clearAllMocks();
-  api.getPaymentDeadlines.mockResolvedValue({ rows: [ROW, OTHER] });
-  api.snoozePaymentDeadline.mockResolvedValue({});
+  dashboardApi.getPaymentDeadlines.mockResolvedValue({ rows: [ROW, OTHER] });
+  dashboardApi.snoozePaymentDeadline.mockResolvedValue({});
 });
 
 test('the identity line of each row links to its fiche, back to the home', async () => {
@@ -70,6 +62,6 @@ test('the buttons do not navigate and are not inside the link', async () => {
   const link = await screen.findByRole('link', { name: 'Ouvrir la fiche de Marie Dupont' });
   expect(within(link).queryByRole('button')).toBeNull();
   await userEvent.click(screen.getAllByRole('button', { name: 'Reporter' })[0]);
-  expect(api.snoozePaymentDeadline).toHaveBeenCalledWith(10, 7);
+  expect(dashboardApi.snoozePaymentDeadline).toHaveBeenCalledWith(10, 7);
   expect(screen.queryByText('fiche')).toBeNull();
 });

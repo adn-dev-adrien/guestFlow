@@ -21,7 +21,7 @@ import {
 } from '@mui/material';
 import CloseIcon from '@mui/icons-material/Close';
 import DeleteIcon from '@mui/icons-material/Delete';
-import api from '../api';
+import { dashboardApi } from '../services/dashboardApi';
 import AttentionCard from './AttentionCard';
 import ReservationLinkLine from './ReservationLinkLine';
 import CancellationCompensationDialog from './CancellationCompensationDialog';
@@ -37,7 +37,7 @@ export default function IcalCancellationAlert({ attention }) {
 
   const refresh = useCallback(async () => {
     try {
-      const payload = await api.getIcalCancellationAlert();
+      const payload = await dashboardApi.getIcalCancellationAlert();
       setAlerts(Array.isArray(payload?.alerts) ? payload.alerts : []);
     } catch {
       setAlerts([]);
@@ -60,7 +60,7 @@ export default function IcalCancellationAlert({ attention }) {
     if (!alert) return;
     setBusyId(alert.id);
     try {
-      await api.approveIcalCancellation(alert.id, compensation);
+      await dashboardApi.approveIcalCancellation(alert.id, compensation);
       setAlerts((rows) => rows.filter((r) => r.id !== alert.id));
       setPendingApproval(null);
       showSuccess(compensation
@@ -81,7 +81,7 @@ export default function IcalCancellationAlert({ attention }) {
     setBusyId(alert.id);
     setAlerts((rows) => rows.filter((r) => r.id !== alert.id));
     try {
-      await api.rejectIcalCancellation(alert.id);
+      await dashboardApi.rejectIcalCancellation(alert.id);
     } catch {
       setAlerts(previous);
     } finally {

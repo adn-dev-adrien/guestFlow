@@ -14,7 +14,7 @@
  */
 import React, { useEffect, useRef, useState } from 'react';
 import { Alert, Box, Checkbox, FormControlLabel, Skeleton, Stack, TextField, Typography } from '@mui/material';
-import api from '../api';
+import { reservationsApi } from '../services/reservationsApi';
 import FormDialog from './FormDialog';
 import { displayDate, formatCurrency } from '../utils/formatters';
 
@@ -43,7 +43,7 @@ export default function ReservationCancelDialog({ open, row, busy, onClose, onCo
     if (!open || !reservationId) return undefined;
     let current = true;
     setPreview({ status: 'loading', figures: null, error: '' });
-    api.getCancellationPreview(reservationId)
+    reservationsApi.getCancellationPreview(reservationId)
       .then((figures) => { if (current) setPreview({ status: 'ready', figures, error: '' }); })
       .catch((err) => { if (current) setPreview({ status: 'refused', figures: null, error: err.message || 'Annulation impossible.' }); });
     return () => { current = false; };

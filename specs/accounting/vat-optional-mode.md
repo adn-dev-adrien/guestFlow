@@ -511,7 +511,7 @@ Appended, never renumbered; each narrows or completes a rule above.
 | `client/src/components/property/` | `client/src/components/property/PropertyTariffTab.jsx` | T | Caption per regime (rule 12f) from `useVatRegime`. |
 | `client/src/plugins/accounting-export/` | `client/src/plugins/accounting-export/PlatformAccountsPage.jsx` | T | Commission and compensation VAT fields hidden in `not_subject` (they cannot apply). |
 | `client/src/hooks/` | `client/src/hooks/useVatRegime.js` | C | Load state, carry the preview / switch / delete calls (the 300 ms debounce lives in the dialog, which owns the draft). |
-| `client/src/api.js` | `client/src/api.js` | T | `getVatRegime`, `previewVatSwitch`, `switchVatRegime`, `deleteVatPeriod`. |
+| `client/src/services/settingsApi.js` | `client/src/services/settingsApi.js` | T | `getVatRegime`, `previewVatSwitch`, `switchVatRegime`, `deleteVatPeriod`. |
 | `client/src/constants/` | `client/src/constants/vatRegime.js` | C | French labels of scopes and buttons. |
 | `client/src/components/` | `client/src/components/SettingsVatSection.jsx` | T | « Seuil de franchise (€) » field under the mention select while the draft mention is art. 293 B; caption « Saisi le 12/03/2026 » or the hint « Montant fixé par la loi pour l'activité. À vérifier avant saisie. ». |
 | `client/src/components/` | `client/src/components/ThresholdMeter.jsx` | C | **Generic**: a horizontal meter `{ value, projected?, limit, tone, ariaLabel }` — filled bar to `value`, hatched extension to `projected`, a tick at `limit`, overflow drawn past the tick. Generic because the goal bar of `FinanceHero` and any future quota (nights per year, micro-BIC ceiling) are the same shape. |
@@ -519,7 +519,7 @@ Appended, never renumbered; each narrows or completes a rule above.
 | `client/src/pages/` | `client/src/pages/FinancePage.jsx` | T | Loads `api.getVatFranchise()` once (and on « Actualiser »); renders `VatFranchiseCard` between the hero and the insights when `applies`. |
 | `client/src/components/` | `client/src/components/attentionSubjects.js`, `client/src/components/VatFranchiseAlert.jsx` | T / C | Subject `vat-franchise` → `AttentionCard` whose « Voir le suivi » opens `/finance`. |
 | `client/src/hooks/` | `client/src/hooks/useSettingsForm.js` | T | The `vat` draft gains `franchiseThreshold` (from `franchise.threshold`); the server's `franchise` block is read-only. |
-| `client/src/api.js` | `client/src/api.js` | T | `getVatFranchise()`. |
+| `client/src/services/financeApi.js` | `client/src/services/financeApi.js` | T | `getVatFranchise()`. |
 | `client/src/constants/` | `client/src/constants/vatRegime.js` | T | Labels of the field and the card. |
 | `client/src/constants/` | `client/src/constants/settingsMenu.js` | T | Search keywords of `/settings/tva-exercice` gain « Seuil de franchise ». |
 | `client/src/utils/` | `client/src/utils/validation.js` | T | `vatThresholdInputError` — UX mirror of rule 36 (the server re-validates). |

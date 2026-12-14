@@ -21,7 +21,7 @@ describe('api.sendPaymentRequestEmail', () => {
   afterEach(() => { global.fetch = originalFetch; });
 
   test('posts no payment type — the decision belongs to the server', async () => {
-    const api = (await import('../api')).default;
+    const api = (await import('../services/paymentsApi')).paymentsApi;
     await api.sendPaymentRequestEmail(42);
 
     const [url, options] = fetchMock.mock.calls[0];
@@ -31,7 +31,7 @@ describe('api.sendPaymentRequestEmail', () => {
   });
 
   test('relays the type the server answers, so the UI can name what it sent', async () => {
-    const api = (await import('../api')).default;
+    const api = (await import('../services/paymentsApi')).paymentsApi;
     const r = await api.sendPaymentRequestEmail(42);
     expect(r.type).toBe('full');
     expect(r.amountCents).toBe(43600);

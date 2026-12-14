@@ -179,7 +179,7 @@ reflect the skip immediately.
 |---|---|---|---|
 | `client/src/pages/` | `client/src/pages/PlanningPage.jsx` | T | Thread the skip set into the `LaundryDayCard` props. After a skip toggle, refetch the linen inventory (already done on linen-affecting changes). |
 | `client/src/components/` | `client/src/plugins/linen/LaundryDayCard.jsx` | T | NEW prop `isSkipped: boolean`. NEW prop `onToggleSkip(date, nextValue) → Promise<void>`. Header: `IconButton` swapping `EventBusyIcon` ↔ `EventAvailableIcon` based on `isSkipped`. Body: `opacity: 0.45` + strikethrough when skipped + replaces "Disponible après ce dépôt" with the muted caption. |
-| `client/src/api.js` | `client/src/api.js` | T | NEW: `listLaundrySkips()`, `addLaundrySkip(date)`, `removeLaundrySkip(date)`. |
+| `client/src/services/pluginsApi.js` | `client/src/services/pluginsApi.js` | T | NEW: `listLaundrySkips()`, `addLaundrySkip(date)`, `removeLaundrySkip(date)`. |
 | `server/src/tests/` | 1 new Vitest file | C | See §7. |
 
 **Component reuse declaration (mandatory):**

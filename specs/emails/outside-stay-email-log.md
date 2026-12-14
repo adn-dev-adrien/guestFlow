@@ -218,7 +218,7 @@ text of each of these e-mails on « Modèles », like every other e-mail.
 |---|---|---|---|
 | `client/src/pages/` | `client/src/pages/EmailHistoryPage.jsx` | T | Renders the out-of-stay caption/link and the « Renvoyer » branch (confirm → resend endpoint) from the payload; the « Modèle » filter keeps the picker |
 | `client/src/pages/` | `client/src/pages/EmailTemplatesPage.jsx` | T | Shows the moment's « Quand » under its title and the `disabledHint` under the switch; chips, locked mode and preview come from the server |
-| `client/src/api.js` | `client/src/api.js` | T | `resendHistoryEmail(id)` |
+| `client/src/services/emailsApi.js` | `client/src/services/emailsApi.js` | T | `resendHistoryEmail(id)` |
 
 **Component reuse declaration:**
 

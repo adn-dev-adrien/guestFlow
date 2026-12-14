@@ -9,12 +9,9 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import DialogProvider from '../DialogProvider';
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: { getIcalDateDriftAlert: vi.fn(), approveIcalDateDrift: vi.fn(), rejectIcalDateDrift: vi.fn() },
-}));
+vi.mock('../../services/dashboardApi', () => ({ __esModule: true, dashboardApi: { getIcalDateDriftAlert: vi.fn(), approveIcalDateDrift: vi.fn(), rejectIcalDateDrift: vi.fn() } }));
 
-import api from '../../api';
+import { dashboardApi } from '../../services/dashboardApi';
 import IcalDateDriftAlert from '../IcalDateDriftAlert';
 
 const ATTENTION = { key: 'ical-date-drift', severity: 'todo', count: 1, title: 'Dates iCal à approuver', detail: '1 changement' };
@@ -30,10 +27,10 @@ const HELD = {
 
 const renderCard = () => render(<MemoryRouter><DialogProvider><IcalDateDriftAlert attention={ATTENTION} /></DialogProvider></MemoryRouter>);
 
-beforeEach(() => { api.approveIcalDateDrift.mockReset().mockResolvedValue({ ok: true }); });
+beforeEach(() => { dashboardApi.approveIcalDateDrift.mockReset().mockResolvedValue({ ok: true }); });
 
 test('onto held nights: the card says so, the dialog names the stays, « Annuler » approves nothing', async () => {
-  api.getIcalDateDriftAlert.mockResolvedValue({ alerts: [{ ...BASE, heldDates: HELD }] });
+  dashboardApi.getIcalDateDriftAlert.mockResolvedValue({ alerts: [{ ...BASE, heldDates: HELD }] });
   renderCard();
   expect(await screen.findByText('Sur des dates réservées par un autre séjour')).toBeInTheDocument();
   await userEvent.click(screen.getByRole('button', { name: 'Approuver' }));
@@ -41,24 +38,24 @@ test('onto held nights: the card says so, the dialog names the stays, « Annuler
   expect(within(dialog).getByText(HELD.title)).toBeInTheDocument();
   expect(within(dialog).getByRole('link', { name: `Ouvrir : ${HELD.stays[0].label}` })).toHaveAttribute('href', '/reservations/41');
   await userEvent.click(within(dialog).getByRole('button', { name: 'Annuler' }));
-  expect(api.approveIcalDateDrift).not.toHaveBeenCalled();
+  expect(dashboardApi.approveIcalDateDrift).not.toHaveBeenCalled();
 });
 
 test('« Approuver quand même » applies the drift', async () => {
-  api.getIcalDateDriftAlert.mockResolvedValue({ alerts: [{ ...BASE, heldDates: HELD }] });
+  dashboardApi.getIcalDateDriftAlert.mockResolvedValue({ alerts: [{ ...BASE, heldDates: HELD }] });
   renderCard();
   await userEvent.click(await screen.findByRole('button', { name: 'Approuver' }));
   await userEvent.click(await screen.findByRole('button', { name: 'Approuver quand même' }));
-  await waitFor(() => expect(api.approveIcalDateDrift).toHaveBeenCalledWith(5));
+  await waitFor(() => expect(dashboardApi.approveIcalDateDrift).toHaveBeenCalledWith(5));
 });
 
 test('a drift onto free nights is approved at once', async () => {
   let answer;
-  api.approveIcalDateDrift.mockReturnValueOnce(new Promise((resolve) => { answer = resolve; }));
-  api.getIcalDateDriftAlert.mockResolvedValue({ alerts: [{ ...BASE, heldDates: null }] });
+  dashboardApi.approveIcalDateDrift.mockReturnValueOnce(new Promise((resolve) => { answer = resolve; }));
+  dashboardApi.getIcalDateDriftAlert.mockResolvedValue({ alerts: [{ ...BASE, heldDates: null }] });
   renderCard();
   await userEvent.click(await screen.findByRole('button', { name: 'Approuver' }));
-  await waitFor(() => expect(api.approveIcalDateDrift).toHaveBeenCalledWith(5));
+  await waitFor(() => expect(dashboardApi.approveIcalDateDrift).toHaveBeenCalledWith(5));
   await act(async () => { answer({ ok: true }); });
   expect(screen.queryByRole('dialog')).toBeNull();
 });

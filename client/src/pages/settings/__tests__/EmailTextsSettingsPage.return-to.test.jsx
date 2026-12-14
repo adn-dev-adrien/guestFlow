@@ -8,11 +8,14 @@ import { MemoryRouter } from 'react-router';
 
 const navigate = vi.hoisted(() => vi.fn());
 vi.mock('react-router', async (importOriginal) => ({ ...(await importOriginal()), useNavigate: () => navigate }));
-vi.mock('../../../api', () => ({
-  __esModule: true,
-  default: {
-    getEmailTexts: vi.fn(), saveEmailTexts: vi.fn(), getEmailReadiness: vi.fn(), previewEmailDraft: vi.fn(),
-    getEmailMentions: vi.fn(), getOptions: vi.fn(),
+vi.mock('../../../services/catalogueApi', () => ({ __esModule: true, catalogueApi: { getOptions: vi.fn() } }));
+vi.mock('../../../services/emailsApi', () => ({
+  __esModule: true, emailsApi: {
+    getEmailTexts: vi.fn(),
+    saveEmailTexts: vi.fn(),
+    getEmailReadiness: vi.fn(),
+    previewEmailDraft: vi.fn(),
+    getEmailMentions: vi.fn(),
   },
 }));
 vi.mock('../../../components/DialogProvider', () => {
@@ -20,15 +23,15 @@ vi.mock('../../../components/DialogProvider', () => {
   return { __esModule: true, useToast: () => stableToast };
 });
 
-import api from '../../../api';
+import { emailsApi } from '../../../services/emailsApi';
 import EmailTextsSettingsPage from '../EmailTextsSettingsPage';
 import { TEXTS, PREVIEW } from './emailTextsFixtures';
 
 beforeEach(() => {
   vi.clearAllMocks();
-  api.getEmailTexts.mockResolvedValue(TEXTS);
-  api.getEmailReadiness.mockResolvedValue({ items: [], soonCount: 0 });
-  api.previewEmailDraft.mockResolvedValue(PREVIEW);
+  emailsApi.getEmailTexts.mockResolvedValue(TEXTS);
+  emailsApi.getEmailReadiness.mockResolvedValue({ items: [], soonCount: 0 });
+  emailsApi.previewEmailDraft.mockResolvedValue(PREVIEW);
 });
 
 const renderFrom = (entry) => render(<MemoryRouter initialEntries={[entry]}><EmailTextsSettingsPage /></MemoryRouter>);
@@ -63,7 +66,7 @@ test('rule 57: with typed texts, « Retour » asks first, then leads to the orig
 });
 
 test('rule 57: the page’s own navigation keeps the origin', async () => {
-  api.getEmailTexts.mockResolvedValue({ ...TEXTS, properties: [{ id: 1, name: 'Le Gîte' }, { id: 2, name: 'La Villa' }] });
+  emailsApi.getEmailTexts.mockResolvedValue({ ...TEXTS, properties: [{ id: 1, name: 'Le Gîte' }, { id: 2, name: 'La Villa' }] });
   renderFrom({ pathname: '/settings/emails/textes', hash: '#j2', state: { from: '/emails' } });
   fireEvent.mouseDown(await screen.findByRole('combobox', { name: 'Logement' }));
   fireEvent.click(await screen.findByRole('option', { name: 'La Villa' }));

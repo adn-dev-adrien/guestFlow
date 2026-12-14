@@ -1,7 +1,7 @@
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
-import api from '../../../api';
+import { reservationsApi } from '../../../services/reservationsApi';
 import { renderFinance as renderLedger, dueRow, paidRow, editable, ledgerOf } from './ledgerFixtures';
 
 // specs/sas/adjustable-complement-amounts.md §3.1/§3.6 (montant ajusté + ventilation) et
@@ -9,7 +9,7 @@ import { renderFinance as renderLedger, dueRow, paidRow, editable, ledgerOf } fr
 // specs/payments/reservation-payment-ledger.md rule 22 (§9 Q5), a complement is a ledger row and its adjustment
 // folds under « Détail ».
 
-vi.mock('../../../api', () => ({ __esModule: true, default: { markPayment: vi.fn() } }));
+vi.mock('../../../services/reservationsApi', () => ({ __esModule: true, reservationsApi: { markPayment: vi.fn() } }));
 
 const complementRow = (key, label, amount, { paid = false } = {}) => (paid ? paidRow : dueRow)(key, label, amount, {
   amountEdit: editable('complement'), detail: { slot: key },
@@ -96,7 +96,7 @@ test('§3.3 — « Percevoir en fin de séjour » pose le marqueur et recharge',
   });
   await user.click(screen.getByRole('button', { name: /^Percevoir en fin de séjour$/i }));
   expect(ctx.updateForm).toHaveBeenCalledWith({ complementDeferredToCheckout: true });
-  await waitFor(() => expect(api.markPayment).toHaveBeenCalledWith(7, { complementDeferredToCheckout: true }));
+  await waitFor(() => expect(reservationsApi.markPayment).toHaveBeenCalledWith(7, { complementDeferredToCheckout: true }));
   expect(ctx.reloadReservationFinance).toHaveBeenCalled();
 });
 
@@ -120,7 +120,7 @@ test('§3.3 règle 15 — un complément encaissé reste reportable, après conf
   await user.click(screen.getByRole('button', { name: /^Percevoir en fin de séjour$/i }));
   expect(await screen.findByText(/Il est marqué encaissé/i)).toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: /^Confirmer$|^Oui$/i }));
-  await waitFor(() => expect(api.markPayment).toHaveBeenCalledWith(7, {
+  await waitFor(() => expect(reservationsApi.markPayment).toHaveBeenCalledWith(7, {
     complementDeferredToCheckout: true, complementPaid: false, complementPaidCash: false,
   }));
   expect(ctx.reloadReservationFinance).toHaveBeenCalled();

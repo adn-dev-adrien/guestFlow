@@ -246,7 +246,7 @@ concept server-side and exposes it cleanly in the finance section of the form.
 | `client/src/utils/` | ~~`reservationQuote.js`~~ | C | Pure `applyQuoteToForm(form, quote, opts)` mapping the server quote (incl. `engineFinalPrice`, `priceOverridden`) onto form state. No math — assignment only. |
 | `client/src/components/` | ~~`FinalPriceField.js`~~ | C | Generic: editable price field showing the effective price, an inline engine-price reference/delta when overridden, and a "Recalculer le prix" action that clears the override. Used by all 3 pricing pages. |
 | `client/src/components/` | `client/src/components/PricingSummary.jsx` | C | Generic: renders a server `quote` (TTC totals, VAT/HT breakdown, line items with offered strikethrough, struck-engine + green-manual accommodation price). Render-only. Adopted by Reservation (replacing its inline summary ~2880-3290 — **targeted swap**, not the Bloc 3 page split), Calendar, and Devis. |
-| `client/src/api.js` | `client/src/api.js` | — | `calculatePrice` already exists ([api.js:103](../../client/src/api.js#L103)); reused by devis; no change. |
+| `client/src/services/reservationsApi.js` | `client/src/services/reservationsApi.js` | — | `calculatePrice` already exists ([api.js:103](../../client/src/services/reservationsApi.js#L103)); reused by devis; no change. |
 
 **Component reuse declaration (mandatory):**
 

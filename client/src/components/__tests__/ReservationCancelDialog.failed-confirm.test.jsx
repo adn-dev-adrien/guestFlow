@@ -8,13 +8,13 @@ import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
 
 import ReservationCancelDialog from '../ReservationCancelDialog';
-import api from '../../api';
+import { reservationsApi } from '../../services/reservationsApi';
 
-vi.mock('../../api', () => ({ default: { getCancellationPreview: vi.fn() } }));
+vi.mock('../../services/reservationsApi', () => ({ reservationsApi: { getCancellationPreview: vi.fn() } }));
 
 beforeEach(() => {
-  api.getCancellationPreview.mockReset();
-  api.getCancellationPreview.mockResolvedValue({ cancellationReason: 'unpaid_balance', retainedDepositAmount: 100, indemnityAmount: 100, writtenOffBalance: 300 });
+  reservationsApi.getCancellationPreview.mockReset();
+  reservationsApi.getCancellationPreview.mockResolvedValue({ cancellationReason: 'unpaid_balance', retainedDepositAmount: 100, indemnityAmount: 100, writtenOffBalance: 300 });
 });
 
 // The fiche's own way: a row literal rebuilt on each render, `busy` toggled around a confirm that fails.

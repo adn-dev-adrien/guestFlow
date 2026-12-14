@@ -6,11 +6,14 @@ import { screen, fireEvent, waitFor, within } from '@testing-library/react';
 
 const navigate = vi.hoisted(() => vi.fn());
 vi.mock('react-router', async (importOriginal) => ({ ...(await importOriginal()), useNavigate: () => navigate }));
-vi.mock('../../../api', () => ({
-  __esModule: true,
-  default: {
-    getEmailTexts: vi.fn(), saveEmailTexts: vi.fn(), getEmailReadiness: vi.fn(), previewEmailDraft: vi.fn(),
-    getEmailMentions: vi.fn(), getOptions: vi.fn(),
+vi.mock('../../../services/catalogueApi', () => ({ __esModule: true, catalogueApi: { getOptions: vi.fn() } }));
+vi.mock('../../../services/emailsApi', () => ({
+  __esModule: true, emailsApi: {
+    getEmailTexts: vi.fn(),
+    saveEmailTexts: vi.fn(),
+    getEmailReadiness: vi.fn(),
+    previewEmailDraft: vi.fn(),
+    getEmailMentions: vi.fn(),
   },
 }));
 vi.mock('../../../components/DialogProvider', () => {
@@ -18,15 +21,15 @@ vi.mock('../../../components/DialogProvider', () => {
   return { __esModule: true, useToast: () => stableToast };
 });
 
-import api from '../../../api';
+import { emailsApi } from '../../../services/emailsApi';
 import EmailTextsSettingsPage from '../EmailTextsSettingsPage';
 import { TEXTS, PREVIEW, renderAt } from './emailTextsFixtures';
 
 beforeEach(() => {
   vi.clearAllMocks();
-  api.getEmailTexts.mockResolvedValue(TEXTS);
-  api.getEmailReadiness.mockResolvedValue({ items: [], soonCount: 0 });
-  api.previewEmailDraft.mockResolvedValue(PREVIEW);
+  emailsApi.getEmailTexts.mockResolvedValue(TEXTS);
+  emailsApi.getEmailReadiness.mockResolvedValue({ items: [], soonCount: 0 });
+  emailsApi.previewEmailDraft.mockResolvedValue(PREVIEW);
 });
 
 async function typeInHouse() {
@@ -65,7 +68,7 @@ test('rule 35: « Retour » and a link inside the page ask too; nothing typed, n
 test('rule 35: an empty property text reads « Texte commun utilisé » with the shared text', async () => {
   const own = { key: 'ptext:house:1', kind: 'text', label: 'Dans le logement — Le Gîte', fr: '', en: '', placeholderFr: 'Café offert.', placeholderEn: '', chips: { variables: [], conditions: [] } };
   const sections = TEXTS.sections.map((s) => (s.id === 'j2' ? { ...s, items: [...s.items, own] } : s));
-  api.getEmailTexts.mockResolvedValue({ ...TEXTS, sections });
+  emailsApi.getEmailTexts.mockResolvedValue({ ...TEXTS, sections });
   renderAt(EmailTextsSettingsPage);
   const row = await screen.findByRole('button', { name: 'Modifier Dans le logement — Le Gîte' });
   expect(row).toHaveTextContent('Texte commun utilisé : Café offert.');

@@ -49,7 +49,7 @@ import ResetPasswordPage from './pages/ResetPasswordPage';
 import ReservationSearchBox from './components/ReservationSearchBox';
 import { safeReturnPath, withFrom } from './utils/navigation';
 import { LOGIN_PATH, logoutAsked, logoutThroughGuard, navigateThroughGuard, takeAskedLogout } from './utils/guardedNavigation';
-import api from './api';
+import { catalogueApi } from './services/catalogueApi';
 import { PLATFORM_COLORS, PLATFORM_TEXT_COLORS, normalizePlatformKey, setPlatformDisplayNames } from './constants/platforms';
 import {
   visibleSettingsGroups, settingsGroupOf, SETTINGS_HOME_PATH, SETTINGS_PATHS, PROPERTIES_PATH, isSettingsPath, isEntrySelected,
@@ -235,7 +235,7 @@ function NavContent({ onItemClick }) {
   useEffect(() => {
     if (!readsProperties) return undefined;
     let isMounted = true;
-    const read = () => api.getProperties()
+    const read = () => catalogueApi.getProperties()
       .then((items) => {
         if (isMounted) setProperties(items || []);
       })
@@ -652,7 +652,7 @@ function AppShell() {
 
   useEffect(() => {
     let isMounted = true;
-    api.getPlatformColors()
+    catalogueApi.getPlatformColors()
       .then((data) => {
         if (!isMounted) return;
         const customColors = data?.customColors || {};

@@ -226,7 +226,7 @@ expected on that fiche and is linked by itself when Mollie pays it.
 | `client/src/plugins/online-payment/LinkTransactionDialog.jsx` | edit | Third group « Autres fiches » (credit mode): one heading per fiche, its rows as `FicheRow`s with the server's state words, « Afficher plus » (`othersOffset`); from a fiche outside the period, « Ligne de la fiche » offers its rows (ticked rows go to the preview as `receiptKeys`); the reserve line of the footer; without a text token, « Fiches au montant exact » (`otherFiches.exactAmount`, rule 15) between « Échéances probables » and the folded « Toutes les échéances ouvertes », and the hint line of rule 16. No computation: amounts, states and caps are the server's. |
 | `client/src/plugins/online-payment/OtherFicheGroup.jsx` | **new**, page-specific | The fiche heading (name, number, property, dates, `PlatformChip`, `StatusBadge` « Hors période ») around the rows the dialog draws. Specific to this dialog. |
 | `client/src/plugins/online-payment/ReservationReconciliationCard.jsx` | unchanged | Already shown whenever the fiche's block has lines: rule 9 makes a linked out-of-period fiche carry one. |
-| `client/src/api.js` | edit | `getReconciliationCandidates` takes `othersOffset`. |
+| `client/src/services/paymentsApi.js` | edit | `getReconciliationCandidates` takes `othersOffset`. |
 
 Existing components reused: `FormDialog`, `StatusBadge`, `PlatformChip`, `AmountPairFields`, `PreviewFailure`, `LoadingState`.
 

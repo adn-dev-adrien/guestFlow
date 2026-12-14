@@ -7,17 +7,23 @@ import { ThemeProvider } from '@mui/material/styles';
 import { MemoryRouter } from 'react-router';
 import theme from '../../theme';
 import DialogProvider from '../../components/DialogProvider';
-import api from '../../api';
+import { catalogueApi } from '../../services/catalogueApi';
 import ResourcesPage from '../ResourcesPage';
 
 let hourlyOn = true;
 let slots = [];
 vi.mock('../../hooks/usePlugins', () => ({ usePlugin: () => hourlyOn }));
-vi.mock('../../plugins/sdk', () => ({ useSlot: (name) => (name === 'resources.fields' ? slots : []) }));
-vi.mock('../../api', () => ({
-  default: {
-    getResourcesCatalogueView: vi.fn(), getProperties: vi.fn(), getResource: vi.fn(), createResource: vi.fn(),
-    updateResource: vi.fn(), deleteResource: vi.fn(), getResourceDeleteImpact: vi.fn(), getOptions: vi.fn(),
+vi.mock('../../plugins/sdk/useSlot', () => ({ useSlot: (name) => (name === 'resources.fields' ? slots : []) }));
+vi.mock('../../services/catalogueApi', () => ({
+  catalogueApi: {
+    getResourcesCatalogueView: vi.fn(),
+    getProperties: vi.fn(),
+    getResource: vi.fn(),
+    createResource: vi.fn(),
+    updateResource: vi.fn(),
+    deleteResource: vi.fn(),
+    getResourceDeleteImpact: vi.fn(),
+    getOptions: vi.fn(),
   },
 }));
 
@@ -50,16 +56,16 @@ function renderPage() {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  api.getOptions.mockResolvedValue([]);
+  catalogueApi.getOptions.mockResolvedValue([]);
   hourlyOn = true;
   slots = [];
-  api.getResourcesCatalogueView.mockResolvedValue({ items: [BED, BATH] });
-  api.getProperties.mockResolvedValue(PROPERTIES);
-  api.getResource.mockResolvedValue(stored());
-  api.getResourceDeleteImpact.mockResolvedValue({ reservationsCount: 0, bookingsCount: 0 });
-  api.deleteResource.mockResolvedValue({ ok: true });
-  api.updateResource.mockResolvedValue({ ok: true });
-  api.createResource.mockResolvedValue({ id: 5 });
+  catalogueApi.getResourcesCatalogueView.mockResolvedValue({ items: [BED, BATH] });
+  catalogueApi.getProperties.mockResolvedValue(PROPERTIES);
+  catalogueApi.getResource.mockResolvedValue(stored());
+  catalogueApi.getResourceDeleteImpact.mockResolvedValue({ reservationsCount: 0, bookingsCount: 0 });
+  catalogueApi.deleteResource.mockResolvedValue({ ok: true });
+  catalogueApi.updateResource.mockResolvedValue({ ok: true });
+  catalogueApi.createResource.mockResolvedValue({ id: 5 });
 });
 
 test('rule 18: a card shows the stock with its label and the lines the server shaped', async () => {
@@ -75,14 +81,14 @@ test('rule 18: a card shows the stock with its label and the lines the server sh
 });
 
 test('rule 18: a stock of 1 284 is written with a French thousands separator', async () => {
-  api.getResourcesCatalogueView.mockResolvedValue({ items: [{ ...BED, stock: { value: 1284, label: 'en stock' } }] });
+  catalogueApi.getResourcesCatalogueView.mockResolvedValue({ items: [{ ...BED, stock: { value: 1284, label: 'en stock' } }] });
   renderPage();
   expect(await screen.findByText(/^1\s284$/)).toBeInTheDocument();
 });
 
 test('rule 22: loading, error with retry, and the empty invitation', async () => {
   const user = userEvent.setup();
-  api.getResourcesCatalogueView.mockRejectedValueOnce(new Error('down'));
+  catalogueApi.getResourcesCatalogueView.mockRejectedValueOnce(new Error('down'));
   renderPage();
   await user.click(await screen.findByRole('button', { name: 'Réessayer' }));
   expect(await screen.findByText('Lit bébé')).toBeInTheDocument();
@@ -90,7 +96,7 @@ test('rule 22: loading, error with retry, and the empty invitation', async () =>
 
 test('rule 22: no resource shows « Aucune ressource » and a way to add one', async () => {
   const user = userEvent.setup();
-  api.getResourcesCatalogueView.mockResolvedValue({ items: [] });
+  catalogueApi.getResourcesCatalogueView.mockResolvedValue({ items: [] });
   renderPage();
   expect(await screen.findByText('Aucune ressource')).toBeInTheDocument();
   expect(screen.getByText('Lit bébé, bain nordique, vélos…')).toBeInTheDocument();
@@ -103,7 +109,7 @@ test('rule 20: a card opens the editor with Général, Prix and Mails; the quant
   renderPage();
   await user.click(await screen.findByRole('button', { name: 'Bain nordique' }));
   expect(await screen.findByRole('heading', { name: 'Bain nordique', level: 2 })).toBeInTheDocument();
-  expect(api.getResource).toHaveBeenCalledWith(2);
+  expect(catalogueApi.getResource).toHaveBeenCalledWith(2);
   const nav = screen.getByRole('navigation', { name: 'Sections' });
   expect(nav.textContent).toBe('GénéralPrixVente hors séjourMails');
   expect(screen.getByLabelText('En service')).toHaveValue('1');
@@ -124,7 +130,7 @@ test('rule 20: the per-property lines carry only « 1re heure offerte » for an 
 // G6 — two flags: the per-lodging price is hidden for a resource of the planning only; the offered hour shows for every resource sold by the hour.
 test('rule 20: an hourly resource with no planning card keeps its price per lodging beside « 1re heure offerte »', async () => {
   const user = userEvent.setup();
-  api.getResource.mockResolvedValue(stored({ showsPlanningCard: 0, propertyPricing: { 2: { price: 40, freeMinutes: 60 } } }));
+  catalogueApi.getResource.mockResolvedValue(stored({ showsPlanningCard: 0, propertyPricing: { 2: { price: 40, freeMinutes: 60 } } }));
   renderPage();
   await user.click(await screen.findByRole('button', { name: 'Bain nordique' }));
   expect(await screen.findByText('Prix par logement')).toBeInTheDocument();
@@ -150,8 +156,8 @@ test('rule 20: saving sends the payload and toasts', async () => {
   await user.clear(price);
   await user.type(price, '35,5');
   await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
-  await waitFor(() => expect(api.updateResource).toHaveBeenCalled());
-  const [id, payload] = api.updateResource.mock.calls[0];
+  await waitFor(() => expect(catalogueApi.updateResource).toHaveBeenCalled());
+  const [id, payload] = catalogueApi.updateResource.mock.calls[0];
   expect(id).toBe(2);
   expect(payload.price).toBe(35.5);
   expect(payload.propertyPricing).toEqual({ 2: { price: null, freeMinutes: 60 } });
@@ -160,18 +166,18 @@ test('rule 20: saving sends the payload and toasts', async () => {
 
 test('rule 28: a property line with a free hour and no typed price is sent without a price, to inherit the base price', async () => {
   const user = userEvent.setup();
-  api.getResource.mockResolvedValue(stored({ propertyPricing: {} }));
+  catalogueApi.getResource.mockResolvedValue(stored({ propertyPricing: {} }));
   renderPage();
   await user.click(await screen.findByRole('button', { name: 'Bain nordique' }));
   await user.click(within(await screen.findByRole('group', { name: 'Granja' })).getByRole('checkbox', { name: '1re heure offerte' }));
   await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
-  await waitFor(() => expect(api.updateResource).toHaveBeenCalled());
-  expect(api.updateResource.mock.calls[0][1].propertyPricing).toEqual({ 1: { price: null, freeMinutes: 60 } });
+  await waitFor(() => expect(catalogueApi.updateResource).toHaveBeenCalled());
+  expect(catalogueApi.updateResource.mock.calls[0][1].propertyPricing).toEqual({ 1: { price: null, freeMinutes: 60 } });
 });
 
 test('rule 21: name, quantity and prices are checked inline and block saving', async () => {
   const user = userEvent.setup();
-  api.getResource.mockResolvedValue(stored({ priceType: 'per_stay' }));
+  catalogueApi.getResource.mockResolvedValue(stored({ priceType: 'per_stay' }));
   renderPage();
   await user.click(await screen.findByRole('button', { name: 'Bain nordique' }));
   const quantity = await screen.findByLabelText('En stock');
@@ -187,7 +193,7 @@ test('rule 21: name, quantity and prices are checked inline and block saving', a
 
 test('rule 21: a server 422 lands on its field', async () => {
   const user = userEvent.setup();
-  api.updateResource.mockRejectedValue(Object.assign(new Error('VALIDATION_FAILED'), {
+  catalogueApi.updateResource.mockRejectedValue(Object.assign(new Error('VALIDATION_FAILED'), {
     status: 422, details: [{ field: 'quantity', message: 'Positif ou nul' }],
   }));
   renderPage();
@@ -205,13 +211,13 @@ test('rule 20: deleting a free resource asks once, then deletes', async () => {
   await user.click(await screen.findByRole('menuitem', { name: 'Supprimer' }));
   expect(await screen.findByText('Supprimer « Bain nordique » ?')).toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: 'Supprimer' }));
-  await waitFor(() => expect(api.deleteResource).toHaveBeenCalledWith(2, undefined));
+  await waitFor(() => expect(catalogueApi.deleteResource).toHaveBeenCalledWith(2, undefined));
   expect(await screen.findByText('Ressource supprimée')).toBeInTheDocument();
 });
 
 test('rule 28: a property line with a typed price keeps it; a stored inherited line reloads blank (a resource that is not sold by the hour)', async () => {
   const user = userEvent.setup();
-  api.getResource.mockResolvedValue(stored({ priceType: 'per_stay', propertyPricing: { 1: { price: null, freeMinutes: 0 }, 2: { price: 40, freeMinutes: 0 } } }));
+  catalogueApi.getResource.mockResolvedValue(stored({ priceType: 'per_stay', propertyPricing: { 1: { price: null, freeMinutes: 0 }, 2: { price: 40, freeMinutes: 0 } } }));
   renderPage();
   await user.click(await screen.findByRole('button', { name: 'Bain nordique' }));
   expect(await screen.findByLabelText('Prix · Granja')).toHaveValue('');
@@ -220,14 +226,14 @@ test('rule 28: a property line with a typed price keeps it; a stored inherited l
 
 test('rule 20: a resource in use states its impact and is force-deleted on confirmation', async () => {
   const user = userEvent.setup();
-  api.getResourceDeleteImpact.mockResolvedValue({ reservationsCount: 2, bookingsCount: 1 });
+  catalogueApi.getResourceDeleteImpact.mockResolvedValue({ reservationsCount: 2, bookingsCount: 1 });
   renderPage();
   await screen.findByRole('button', { name: 'Bain nordique' });
   await user.click(screen.getByRole('button', { name: 'Actions de Bain nordique' }));
   await user.click(await screen.findByRole('menuitem', { name: 'Supprimer' }));
   expect(await screen.findByText(/2 réservation\(s\) et 1 créneau\(x\)/)).toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: 'Supprimer' }));
-  await waitFor(() => expect(api.deleteResource).toHaveBeenCalledWith(2, { force: true }));
+  await waitFor(() => expect(catalogueApi.deleteResource).toHaveBeenCalledWith(2, { force: true }));
 });
 
 test('rules 20, 30: the baby bed cannot be deleted, and the reason comes from the server', async () => {
@@ -243,7 +249,7 @@ test('rules 20, 30: the baby bed cannot be deleted, and the reason comes from th
 test('rule 20: without the hourly plugin the price type « Par heure » is not offered', async () => {
   const user = userEvent.setup();
   hourlyOn = false;
-  api.getResource.mockResolvedValue(stored({ priceType: 'per_stay', name: 'Vélo' }));
+  catalogueApi.getResource.mockResolvedValue(stored({ priceType: 'per_stay', name: 'Vélo' }));
   renderPage();
   await user.click(await screen.findByRole('button', { name: 'Bain nordique' }));
   await user.click(await screen.findByRole('combobox', { name: 'Type de prix' }));

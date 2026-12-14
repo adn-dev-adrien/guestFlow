@@ -6,11 +6,17 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 
 vi.mock('../../hooks/usePlugins', () => ({ usePlugin: () => true }));
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: {
-    getEmailTemplates: vi.fn(), getEmailTemplatesTimeline: vi.fn(), getEmailTemplate: vi.fn(), describeTemplateWhen: vi.fn(), getEmailTemplateVariables: vi.fn(), getPendingEmails: vi.fn(),
-    createEmailTemplate: vi.fn(), updateEmailTemplate: vi.fn(), deleteEmailTemplate: vi.fn(),
+vi.mock('../../services/emailsApi', () => ({
+  __esModule: true, emailsApi: {
+    getEmailTemplates: vi.fn(),
+    getEmailTemplatesTimeline: vi.fn(),
+    getEmailTemplate: vi.fn(),
+    describeTemplateWhen: vi.fn(),
+    getEmailTemplateVariables: vi.fn(),
+    getPendingEmails: vi.fn(),
+    createEmailTemplate: vi.fn(),
+    updateEmailTemplate: vi.fn(),
+    deleteEmailTemplate: vi.fn(),
   },
 }));
 vi.mock('../../components/DialogProvider', () => {
@@ -19,7 +25,7 @@ vi.mock('../../components/DialogProvider', () => {
   return { __esModule: true, useAppDialogs: () => stableDialogs, useToast: () => stableToast };
 });
 
-import api from '../../api';
+import { emailsApi } from '../../services/emailsApi';
 import EmailTemplatesPage from '../EmailTemplatesPage';
 
 const NOTICE = {
@@ -32,10 +38,10 @@ const OWN = { id: 2, stableKey: null, textsSection: 'template-2', shipped: false
 
 beforeEach(() => {
   vi.clearAllMocks();
-  api.getEmailTemplatesTimeline.mockResolvedValue({ groups: [{ id: 'booking', label: 'À la réservation', templates: [NOTICE, OWN] }] });
-  api.getEmailTemplate.mockImplementation(async (id) => [NOTICE, OWN].find((t) => t.id === id));
-  api.getEmailTemplateVariables.mockResolvedValue({ variables: [], conditions: [] });
-  api.getPendingEmails.mockResolvedValue([]);
+  emailsApi.getEmailTemplatesTimeline.mockResolvedValue({ groups: [{ id: 'booking', label: 'À la réservation', templates: [NOTICE, OWN] }] });
+  emailsApi.getEmailTemplate.mockImplementation(async (id) => [NOTICE, OWN].find((t) => t.id === id));
+  emailsApi.getEmailTemplateVariables.mockResolvedValue({ variables: [], conditions: [] });
+  emailsApi.getPendingEmails.mockResolvedValue([]);
 });
 
 test('rule 45 — the exception reads « Automatique (exception) » and offers no mode change', async () => {
@@ -68,7 +74,7 @@ test('rule 43 — the session cancellation notice, the app link and the invoice 
     ...r, textsSection: `t-${r.id}`, shipped: true, name: r.displayName, subject: 'S', body: 'B', dayOffset: 0, sendMode: 'manual', enabled: 1, sendModeLocked: true,
     when: { editable: false, label: 'Sur action', sentence: 'Envoyé sur action' },
   }));
-  api.getEmailTemplatesTimeline.mockResolvedValue({ groups: [{ id: 'booking', label: 'À la réservation', templates: rows }] });
+  emailsApi.getEmailTemplatesTimeline.mockResolvedValue({ groups: [{ id: 'booking', label: 'À la réservation', templates: rows }] });
   render(<MemoryRouter><EmailTemplatesPage /></MemoryRouter>);
   for (const row of rows) {
     fireEvent.click(await screen.findByRole('button', { name: `Plus d’actions : ${row.displayName}` }));

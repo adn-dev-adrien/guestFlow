@@ -5,17 +5,20 @@ import { vi } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: {
-    getOnboarding: vi.fn(), saveOnboardingCompany: vi.fn(), saveOnboardingProperty: vi.fn(),
-    saveOnboardingPlugins: vi.fn(), completeOnboarding: vi.fn(), getOnboardingDefaultCapacity: vi.fn(),
+vi.mock('../../services/settingsApi', () => ({
+  __esModule: true, settingsApi: {
+    getOnboarding: vi.fn(),
+    saveOnboardingCompany: vi.fn(),
+    saveOnboardingProperty: vi.fn(),
+    saveOnboardingPlugins: vi.fn(),
+    completeOnboarding: vi.fn(),
+    getOnboardingDefaultCapacity: vi.fn(),
   },
 }));
 const refresh = vi.fn().mockResolvedValue();
 vi.mock('../../hooks/useAuth', () => ({ useAuth: () => ({ refresh }) }));
 
-import api from '../../api';
+import { settingsApi } from '../../services/settingsApi';
 import OnboardingPage from '../OnboardingPage';
 
 const PLUGINS = [
@@ -32,31 +35,31 @@ const QUESTIONS = [
 
 beforeEach(() => {
   vi.clearAllMocks();
-  api.getOnboarding.mockResolvedValue({ open: true, company: { name: '', email: '' }, plugins: PLUGINS, questions: QUESTIONS });
-  api.completeOnboarding.mockResolvedValue({ open: false });
+  settingsApi.getOnboarding.mockResolvedValue({ open: true, company: { name: '', email: '' }, plugins: PLUGINS, questions: QUESTIONS });
+  settingsApi.completeOnboarding.mockResolvedValue({ open: false });
 });
 
 const renderPage = () => render(<MemoryRouter initialEntries={['/demarrage']}><OnboardingPage /></MemoryRouter>);
 const next = () => fireEvent.click(screen.getByRole('button', { name: 'Suivant' }));
 
 test('a refusal keeps the step open with its messages; a valid step moves on', async () => {
-  api.saveOnboardingCompany.mockRejectedValueOnce(Object.assign(new Error('x'), { errors: { name: 'Nom obligatoire', email: 'Adresse obligatoire' } }));
+  settingsApi.saveOnboardingCompany.mockRejectedValueOnce(Object.assign(new Error('x'), { errors: { name: 'Nom obligatoire', email: 'Adresse obligatoire' } }));
   renderPage();
   await screen.findByText('Étape 1 sur 5');
   next();
   expect(await screen.findByText('Nom obligatoire')).toBeInTheDocument();
   expect(screen.getByText('Étape 1 sur 5')).toBeInTheDocument();
-  api.saveOnboardingCompany.mockResolvedValueOnce({});
+  settingsApi.saveOnboardingCompany.mockResolvedValueOnce({});
   fireEvent.change(screen.getByLabelText(/Nom de l’entreprise/), { target: { value: 'Les Tilleuls' } });
   next();
   expect(await screen.findByText('Étape 2 sur 5')).toBeInTheDocument();
 });
 
 test('step 2: the capacity follows the server proposal for the beds; step 3 (rule 43): the answers go to the server, a failure is named', async () => {
-  api.getOnboardingDefaultCapacity.mockImplementation(async (d, s) => ({ maxGuests: 2 * Number(d) + Number(s) }));
-  api.saveOnboardingCompany.mockResolvedValue({});
-  api.saveOnboardingProperty.mockResolvedValue({ id: 1 });
-  api.saveOnboardingPlugins.mockResolvedValue({ results: [{ id: 'website-booking', ok: false, error: 'PLUGIN_MIGRATION_FAILED' }, { id: 'sas', ok: true }] });
+  settingsApi.getOnboardingDefaultCapacity.mockImplementation(async (d, s) => ({ maxGuests: 2 * Number(d) + Number(s) }));
+  settingsApi.saveOnboardingCompany.mockResolvedValue({});
+  settingsApi.saveOnboardingProperty.mockResolvedValue({ id: 1 });
+  settingsApi.saveOnboardingPlugins.mockResolvedValue({ results: [{ id: 'website-booking', ok: false, error: 'PLUGIN_MIGRATION_FAILED' }, { id: 'sas', ok: true }] });
   renderPage();
   await screen.findByText('Étape 1 sur 5');
   next();
@@ -67,13 +70,13 @@ test('step 2: the capacity follows the server proposal for the beds; step 3 (rul
   await waitFor(() => expect(screen.getByLabelText('Capacité')).toHaveValue(5));
   next();
   await screen.findByText('Étape 3 sur 5');
-  expect(api.saveOnboardingProperty.mock.calls[0][0]).toMatchObject({ doubleBeds: '2', singleBeds: '1', maxGuests: '5' });
+  expect(settingsApi.saveOnboardingProperty.mock.calls[0][0]).toMatchObject({ doubleBeds: '2', singleBeds: '1', maxGuests: '5' });
   expect(screen.getByRole('switch', { name: /Un site internet/ })).toBeChecked();
   expect(screen.getByRole('switch', { name: /Encaisser en ligne/ })).toBeDisabled();
   expect(screen.getByText('Forfait Premium')).toBeInTheDocument();
   next();
   expect(await screen.findByText('Non activé : Réservation depuis le site')).toBeInTheDocument();
-  expect(api.saveOnboardingPlugins).toHaveBeenCalledWith({ options: true, website: true });
+  expect(settingsApi.saveOnboardingPlugins).toHaveBeenCalledWith({ options: true, website: true });
   expect(screen.getByText('Étape 3 sur 5')).toBeInTheDocument();
 });
 
@@ -81,7 +84,7 @@ test('« Plus tard » closes the assistant', async () => {
   renderPage();
   await screen.findByText('Étape 1 sur 5');
   fireEvent.click(screen.getByRole('button', { name: 'Plus tard' }));
-  await waitFor(() => expect(api.completeOnboarding).toHaveBeenCalled());
+  await waitFor(() => expect(settingsApi.completeOnboarding).toHaveBeenCalled());
   expect(refresh).toHaveBeenCalled();
 });
 

@@ -228,7 +228,7 @@ The SDK minor bumps to 2.72.0 (`fillEmpty`, `rename`, `source` options); `hourly
 | `client/src/components/` | `client/src/components/HistoryPanel.jsx` (moved from `client/src/components/fiche/`) | T | Rule 19: generic — `title`, `emptyText`, `variant`, entry `title` / `source`; reservation and session fiches keep their look |
 | `client/src/pages/` | `client/src/pages/ReservationPage.jsx` | T | Import path of `HistoryPanel` only |
 | `client/src/components/` | `client/src/components/ClientFormFields.jsx` | T | `emailRequired` → required label + helper |
-| `client/src/api.js` | `client/src/api.js` | T | `issueResourceBookingInvoice` without `billing` |
+| `client/src/services/reservationsApi.js` | `client/src/services/reservationsApi.js` | T | `issueResourceBookingInvoice` without `billing` |
 
 **Components.** Consumed (existing generic): `ClientSectionCard`, `ClientDialog`, `ClientFormFields`,
 `ClientPickerField`, `LanguageBadge`, `OriginBadge` (both now exported by the client SDK), `StatusBadge`. Created: `ClientHistorySection` (fetches and folds the history, used by `ClientDialog` and by the Clients page's own dialog, which does not use `ClientDialog`); `HistoryPanel` is promoted to a generic component (rule 19), still lazy-loaded through `ficheBundle`. `SalePaymentLink` gains `emailTypable` (false on a session: the e-mail is the client's). Removed: the visitor

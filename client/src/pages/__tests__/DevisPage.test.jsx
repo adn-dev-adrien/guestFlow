@@ -21,15 +21,7 @@ vi.mock('react-router', async () => ({
   useNavigate: () => mockNavigate,
 }));
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: {
-    getDevis: vi.fn(),
-    deleteDevis: vi.fn(),
-    convertDevisToReservation: vi.fn(),
-    getDevisPdfBlob: vi.fn(),
-  },
-}));
+vi.mock('../../services/devisApi', () => ({ __esModule: true, devisApi: { getDevis: vi.fn(), deleteDevis: vi.fn(), convertDevisToReservation: vi.fn(), getDevisPdfBlob: vi.fn() } }));
 
 vi.mock('../../components/DialogProvider', () => ({
   __esModule: true,
@@ -43,7 +35,7 @@ vi.mock('../../components/DialogProvider', () => ({
   }),
 }));
 
-import api from '../../api';
+import { devisApi } from '../../services/devisApi';
 import DevisPage from '../DevisPage';
 
 // Every plugin active — the Solio configuration these tests describe (specs/plugins/plugins-phase-0-foundation.md).
@@ -61,8 +53,8 @@ function renderPage() {
 
 beforeEach(() => {
   mockNavigate.mockReset();
-  api.getDevis.mockReset();
-  api.getDevis.mockResolvedValue([]);
+  devisApi.getDevis.mockReset();
+  devisApi.getDevis.mockResolvedValue([]);
 });
 
 describe('DevisPage — "Nouveau devis" button', () => {
@@ -86,7 +78,7 @@ describe('DevisPage — "Nouveau devis" button', () => {
   test('the create button is reachable even while the devis list is loading', async () => {
     // Hold the API in a pending state.
     let resolveList;
-    api.getDevis.mockReturnValueOnce(new Promise((resolve) => { resolveList = resolve; }));
+    devisApi.getDevis.mockReturnValueOnce(new Promise((resolve) => { resolveList = resolve; }));
 
     renderPage();
     // Button visible immediately — not gated by the list fetch.

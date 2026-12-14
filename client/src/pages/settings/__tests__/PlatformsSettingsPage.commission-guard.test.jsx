@@ -5,13 +5,11 @@ import { MemoryRouter } from 'react-router';
 import { vi } from 'vitest';
 import { LIMITS } from './platformLimitsFixtures';
 
-vi.mock('../../../api', () => ({
-  default: { getPlatformSettings: vi.fn(), savePlatformSettings: vi.fn() },
-}));
+vi.mock('../../../services/calendarApi', () => ({ calendarApi: { getPlatformSettings: vi.fn(), savePlatformSettings: vi.fn() } }));
 vi.mock('../../../components/DialogProvider', () => ({ useToast: () => ({ showSuccess: vi.fn(), showError: vi.fn() }) }));
 vi.mock('../../../plugins/sdk/Slot', () => ({ default: () => null }));
 
-import api from '../../../api';
+import { calendarApi } from '../../../services/calendarApi';
 import PlatformsSettingsPage from '../PlatformsSettingsPage';
 
 const PLATFORMS = [
@@ -20,7 +18,7 @@ const PLATFORMS = [
 
 beforeEach(() => {
   vi.clearAllMocks();
-  api.getPlatformSettings.mockResolvedValue({ limits: LIMITS, platforms: PLATFORMS });
+  calendarApi.getPlatformSettings.mockResolvedValue({ limits: LIMITS, platforms: PLATFORMS });
 });
 
 const open = async () => {
@@ -52,9 +50,9 @@ test('rule 28: 120 is refused in red and the rate is sent as typed', async () =>
   fireEvent.blur(input);
   expect(input).toHaveAttribute('aria-invalid', 'true');
   expect(screen.getByText('Entre 0 et 99,99 %.')).toBeInTheDocument();
-  api.savePlatformSettings.mockResolvedValue({ platforms: PLATFORMS });
+  calendarApi.savePlatformSettings.mockResolvedValue({ platforms: PLATFORMS });
   await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' })); });
-  expect(api.savePlatformSettings).toHaveBeenCalledWith([{ id: 3, commissionPercent: 120 }]);
+  expect(calendarApi.savePlatformSettings).toHaveBeenCalledWith([{ id: 3, commissionPercent: 120 }]);
 });
 
 test('rule 29: the payout days behave the same way, with the server\'s message', async () => {

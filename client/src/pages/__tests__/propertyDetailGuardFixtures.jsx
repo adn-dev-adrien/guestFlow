@@ -6,7 +6,8 @@ import { vi } from 'vitest';
 
 import DialogProvider from '../../components/DialogProvider';
 import PropertyDetail from '../PropertyDetail';
-import api from '../../api';
+import { calendarApi } from '../../services/calendarApi';
+import { catalogueApi } from '../../services/catalogueApi';
 import { LIMITS } from '../../components/property/__tests__/propertyLimitsFixtures';
 
 export const PROPERTY = {
@@ -47,14 +48,14 @@ export async function openDirty() {
 
 export function resetLogementMocks() {
   vi.clearAllMocks();
-  api.getPropertyLimits.mockResolvedValue(LIMITS);
-  api.getOptions.mockResolvedValue([]);
-  api.getProperty.mockResolvedValue({ ...PROPERTY });
-  api.getPropertyArrivalFacts.mockResolvedValue({ ...FACTS });
-  api.savePropertyArrivalFacts.mockResolvedValue({ ...FACTS, wifiName: 'Autre' });
-  api.updateProperty.mockResolvedValue({});
-  api.getPropertyPlatforms.mockResolvedValue({ platforms: [] });
-  api.getPlatformSettings.mockResolvedValue({ platforms: [] });
+  catalogueApi.getPropertyLimits.mockResolvedValue(LIMITS);
+  catalogueApi.getOptions.mockResolvedValue([]);
+  catalogueApi.getProperty.mockResolvedValue({ ...PROPERTY });
+  catalogueApi.getPropertyArrivalFacts.mockResolvedValue({ ...FACTS });
+  catalogueApi.savePropertyArrivalFacts.mockResolvedValue({ ...FACTS, wifiName: 'Autre' });
+  catalogueApi.updateProperty.mockResolvedValue({});
+  catalogueApi.getPropertyPlatforms.mockResolvedValue({ platforms: [] });
+  calendarApi.getPlatformSettings.mockResolvedValue({ platforms: [] });
 }
 
 export function clearLeaveGuards() {

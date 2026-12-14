@@ -8,7 +8,7 @@ import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import QuantityField from '../QuantityField';
 import TypedCountField from './TypedCountField';
 import { useReservationForm } from './ReservationFormContext';
-import api from '../../api';
+import { reservationsApi } from '../../services/reservationsApi';
 import { typedCountKind, typedCountValue, isBathrobeOption, MAX_TYPED_NIGHTS } from '../../utils/optionTypedCount';
 import { optionLineKey, displayedFloor } from '../../utils/arrivalLineKey';
 import { formatCurrency } from '../../utils/formatters';
@@ -91,7 +91,7 @@ export default function MidStayNoteDialog({ open, onClose, pendingLines = [], on
   const draft = useMemo(() => ({
     reservationId: editingReservationId, opening: opening || [], current: liveLines || [], checkedKeys,
   }), [editingReservationId, opening, liveLines, checkedKeys]);
-  const fetcher = useCallback(async (body, options) => api.previewMidStayNote(body, options), []);
+  const fetcher = useCallback(async (body, options) => reservationsApi.previewMidStayNote(body, options), []);
   const preview = useLatestPreview({
     fetcher, draft, enabled: open && opening !== null, scope: editingReservationId, resetKey: open ? 'open' : 'closed',
   });

@@ -12,15 +12,14 @@ import { MemoryRouter } from 'react-router';
 const { mockAuth } = vi.hoisted(() => ({ mockAuth: { user: { roles: ['admin'], enabledPlugins: [] } } }));
 vi.mock('../../../hooks/useAuth', () => ({ __esModule: true, useAuth: () => mockAuth }));
 
-vi.mock('../../../api', () => ({
-  __esModule: true,
-  default: {
+vi.mock('../../../services/dashboardApi', () => ({ __esModule: true, dashboardApi: { getPublicDevisPending: vi.fn() } }));
+vi.mock('../../../services/settingsApi', () => ({
+  __esModule: true, settingsApi: {
     getTerms: vi.fn(),
     getTermsActivities: vi.fn(),
     previewTerms: vi.fn(),
     getOnlineBooking: vi.fn(),
     updateTermsEnforcement: vi.fn(),
-    getPublicDevisPending: vi.fn(),
   },
 }));
 
@@ -29,9 +28,12 @@ vi.mock('../../../components/DialogProvider', () => {
   return { __esModule: true, useToast: () => stableToast };
 });
 
-import api from '../../../api';
+import { dashboardApi } from '../../../services/dashboardApi';
+import { settingsApi } from '../../../services/settingsApi';
 import Slot from '../../sdk/Slot';
 import TermsSettingsPage from '../../../pages/settings/TermsSettingsPage';
+
+const api = { ...dashboardApi, ...settingsApi };
 
 const overview = {
   draft: { fr: '## Conditions', en: '## Terms', updatedAt: '2026-09-22T08:00:00Z' },

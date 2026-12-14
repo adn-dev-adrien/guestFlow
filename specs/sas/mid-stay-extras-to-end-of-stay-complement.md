@@ -341,7 +341,7 @@ que de fonctions pures (aucun accès DB) — testables unitairement sans base.
 | `client/src/components/sas/` | `client/src/plugins/sas/ReservationSasDialog.jsx` | T | `carriedEndOfStayLines` transporte aussi la clé `key` de la ligne, pour que le commit du SAS de départ (qui réécrit tout le détail) ne perde pas le rattachement à l'extra — sans quoi le moteur reclasserait la part vendue en cours de séjour. Le reste (affichage + total + renvoi verbatim) fonctionnait déjà (§3.4 rule 14). |
 | `client/src/components/reservation/` | `client/src/components/reservation/FinanceSection.jsx` | — | Aucun changement : le bloc « Complément de fin de séjour » et son détail existent déjà (§3.4 rule 13). |
 | `client/src/pages/` | `client/src/pages/ReservationPage.jsx` | — | Aucun changement : la sauvegarde quitte la fiche (retour planning / action différée), donc le bloc est rechargé à la réouverture ; le retour live avant sauvegarde passe par `PricingSummary`. Les 4 appels `calculatePrice` envoient déjà `reservationId`. |
-| `client/src/api.js` | `client/src/api.js` | — | Aucun changement : la réponse du quote est passée telle quelle. |
+| `client/src/services/reservationsApi.js` | `client/src/services/reservationsApi.js` | — | Aucun changement : la réponse du quote est passée telle quelle. |
 
 **Component reuse declaration:**
 

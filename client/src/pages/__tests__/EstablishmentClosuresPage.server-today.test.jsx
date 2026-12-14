@@ -6,19 +6,20 @@ import { render, screen, within, waitFor, fireEvent, act } from '@testing-librar
 import { MemoryRouter } from 'react-router';
 import DialogProvider from '../../components/DialogProvider';
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: {
-    getToday: vi.fn(),
+vi.mock('../../services/calendarApi', () => ({
+  __esModule: true, calendarApi: {
     getEstablishmentClosures: vi.fn(),
-    getProperties: vi.fn(),
     getClosureConflicts: vi.fn(),
     updateEstablishmentClosure: vi.fn(),
     createEstablishmentClosure: vi.fn(),
   },
 }));
+vi.mock('../../services/catalogueApi', () => ({ __esModule: true, catalogueApi: { getProperties: vi.fn() } }));
+vi.mock('../../services/dashboardApi', () => ({ __esModule: true, dashboardApi: { getToday: vi.fn() } }));
 
-import api from '../../api';
+import { calendarApi } from '../../services/calendarApi';
+import { catalogueApi } from '../../services/catalogueApi';
+import { dashboardApi } from '../../services/dashboardApi';
 import EstablishmentClosuresPage from '../EstablishmentClosuresPage';
 import { NONE, media } from './establishmentClosuresFixtures';
 import { horizonStart } from '../../utils/dateHorizon';
@@ -32,18 +33,18 @@ beforeEach(() => {
   vi.clearAllMocks();
   orig = window.matchMedia;
   window.matchMedia = media(false);
-  api.getProperties.mockResolvedValue([{ id: 1, name: 'Gîte' }]);
-  api.getClosureConflicts.mockResolvedValue(NONE);
+  catalogueApi.getProperties.mockResolvedValue([{ id: 1, name: 'Gîte' }]);
+  calendarApi.getClosureConflicts.mockResolvedValue(NONE);
 });
 afterEach(() => { window.matchMedia = orig; });
 
 // The server's day is set far enough ahead that a start moved by one day, whichever way the day field wraps, lies
 // inside the device's window and before the server's.
 test('a start inside the device\'s window but before the server\'s is refused under its field', async () => {
-  api.getToday.mockResolvedValue({ today: addIsoDays(localIsoToday(), 400) });
-  api.getEstablishmentClosures.mockResolvedValue([{ id: 5, propertyId: 1, propertyName: 'Gîte', label: 'Travaux', startDate: addIsoDays(S, 40), endDate: addIsoDays(S, 60) }]);
+  dashboardApi.getToday.mockResolvedValue({ today: addIsoDays(localIsoToday(), 400) });
+  calendarApi.getEstablishmentClosures.mockResolvedValue([{ id: 5, propertyId: 1, propertyName: 'Gîte', label: 'Travaux', startDate: addIsoDays(S, 40), endDate: addIsoDays(S, 60) }]);
   render(<MemoryRouter><DialogProvider><EstablishmentClosuresPage /></DialogProvider></MemoryRouter>);
-  await waitFor(() => expect(api.getToday).toHaveBeenCalled());
+  await waitFor(() => expect(dashboardApi.getToday).toHaveBeenCalled());
   fireEvent.click(await screen.findByText('Travaux'));
   const dialog = await screen.findByRole('dialog');
   expect(within(dialog).queryByText(TOO_OLD)).toBeNull();

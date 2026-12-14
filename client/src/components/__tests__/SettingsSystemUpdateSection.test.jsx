@@ -8,15 +8,7 @@ import { vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: {
-    getSystemVersion: vi.fn(),
-    checkSystemVersion: vi.fn(),
-    startUpdate: vi.fn(),
-    dismissUpdate: vi.fn(),
-  },
-}));
+vi.mock('../../services/settingsApi', () => ({ __esModule: true, settingsApi: { getSystemVersion: vi.fn(), checkSystemVersion: vi.fn(), startUpdate: vi.fn(), dismissUpdate: vi.fn() } }));
 
 let currentUser = { id: 1, roles: ['admin'] };
 vi.mock('../../hooks/useAuth', () => ({
@@ -24,7 +16,7 @@ vi.mock('../../hooks/useAuth', () => ({
   useAuth: () => ({ user: currentUser }),
 }));
 
-import api from '../../api';
+import { settingsApi } from '../../services/settingsApi';
 import SettingsSystemUpdateSection from '../SettingsSystemUpdateSection';
 
 function versionInfo(overrides = {}) {
@@ -47,13 +39,13 @@ function versionInfo(overrides = {}) {
 
 beforeEach(() => {
   currentUser = { id: 1, roles: ['admin'] };
-  api.getSystemVersion.mockReset();
-  api.checkSystemVersion.mockReset();
-  api.startUpdate.mockReset();
+  settingsApi.getSystemVersion.mockReset();
+  settingsApi.checkSystemVersion.mockReset();
+  settingsApi.startUpdate.mockReset();
 });
 
 test('up to date: shows the installed version and offers no install button', async () => {
-  api.getSystemVersion.mockResolvedValue(versionInfo());
+  settingsApi.getSystemVersion.mockResolvedValue(versionInfo());
   render(<SettingsSystemUpdateSection />);
 
   expect(await screen.findByText('Système et mises à jour')).toBeInTheDocument();
@@ -63,7 +55,7 @@ test('up to date: shows the installed version and offers no install button', asy
 });
 
 test('update available: the badge names the version and the install button appears', async () => {
-  api.getSystemVersion.mockResolvedValue(versionInfo({ latest: '1.2.0', updateAvailable: true }));
+  settingsApi.getSystemVersion.mockResolvedValue(versionInfo({ latest: '1.2.0', updateAvailable: true }));
   render(<SettingsSystemUpdateSection />);
 
   expect(await screen.findByText('Version 1.2.0 disponible')).toBeInTheDocument();
@@ -71,7 +63,7 @@ test('update available: the badge names the version and the install button appea
 });
 
 test('an update already running disables the install button', async () => {
-  api.getSystemVersion.mockResolvedValue(versionInfo({ latest: '1.2.0', updateAvailable: true, updateInProgress: true }));
+  settingsApi.getSystemVersion.mockResolvedValue(versionInfo({ latest: '1.2.0', updateAvailable: true, updateInProgress: true }));
   render(<SettingsSystemUpdateSection />);
 
   expect(await screen.findByText('Mise à jour en cours')).toBeInTheDocument();
@@ -79,7 +71,7 @@ test('an update already running disables the install button', async () => {
 });
 
 test('an unsupported deployment explains itself and hides the install button', async () => {
-  api.getSystemVersion.mockResolvedValue(versionInfo({
+  settingsApi.getSystemVersion.mockResolvedValue(versionInfo({
     latest: '1.2.0',
     updateAvailable: true,
     selfUpdateSupported: false,
@@ -93,19 +85,19 @@ test('an unsupported deployment explains itself and hides the install button', a
 
 test('"Vérifier maintenant" polls GitHub and refreshes the card', async () => {
   const user = userEvent.setup();
-  api.getSystemVersion.mockResolvedValue(versionInfo());
-  api.checkSystemVersion.mockResolvedValue(versionInfo({ latest: '1.3.0', updateAvailable: true }));
+  settingsApi.getSystemVersion.mockResolvedValue(versionInfo());
+  settingsApi.checkSystemVersion.mockResolvedValue(versionInfo({ latest: '1.3.0', updateAvailable: true }));
   render(<SettingsSystemUpdateSection />);
 
   await user.click(await screen.findByRole('button', { name: 'Vérifier maintenant' }));
-  expect(api.checkSystemVersion).toHaveBeenCalled();
+  expect(settingsApi.checkSystemVersion).toHaveBeenCalled();
   expect(await screen.findByText('Version 1.3.0 disponible')).toBeInTheDocument();
 });
 
 test('a throttled check surfaces the server message instead of failing silently', async () => {
   const user = userEvent.setup();
-  api.getSystemVersion.mockResolvedValue(versionInfo());
-  api.checkSystemVersion.mockRejectedValue(new Error('Nouvelle vérification possible dans 7 s.'));
+  settingsApi.getSystemVersion.mockResolvedValue(versionInfo());
+  settingsApi.checkSystemVersion.mockRejectedValue(new Error('Nouvelle vérification possible dans 7 s.'));
   render(<SettingsSystemUpdateSection />);
 
   await user.click(await screen.findByRole('button', { name: 'Vérifier maintenant' }));
@@ -114,7 +106,7 @@ test('a throttled check surfaces the server message instead of failing silently'
 
 test('the history lists the last outcomes, rollbacks included', async () => {
   const user = userEvent.setup();
-  api.getSystemVersion.mockResolvedValue(versionInfo({
+  settingsApi.getSystemVersion.mockResolvedValue(versionInfo({
     history: [
       { from: '1.0.0', to: '1.1.0', result: 'rolled_back', at: '2026-08-19T09:00:00Z', errorCode: 'HEALTHCHECK_TIMEOUT' },
       { from: '0.9.0', to: '1.0.0', result: 'done', at: '2026-08-01T09:00:00Z', errorCode: null },
@@ -131,5 +123,5 @@ test('renders nothing at all for a non-admin', async () => {
   currentUser = { id: 3, roles: ['accountant'] };
   const { container } = render(<SettingsSystemUpdateSection />);
   await waitFor(() => expect(container.firstChild).toBeNull());
-  expect(api.getSystemVersion).not.toHaveBeenCalled();
+  expect(settingsApi.getSystemVersion).not.toHaveBeenCalled();
 });

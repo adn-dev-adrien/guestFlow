@@ -7,7 +7,7 @@ import { renderFinance, dueRow, paidRow, editable, ledgerOf } from './ledgerFixt
 // interne » of the complements. Since specs/payments/reservation-payment-ledger.md rule 8 the switch lives in the
 // mark form of the complement rows, and only there (never on the acompte or the solde).
 
-vi.mock('../../../api', () => ({ __esModule: true, default: { markPayment: vi.fn() } }));
+vi.mock('../../../services/reservationsApi', () => ({ __esModule: true, reservationsApi: { markPayment: vi.fn() } }));
 
 const complement = (key, label, amount, extra = {}) => dueRow(key, label, amount, {
   stateLabel: key === 'complement' ? "À percevoir à l'arrivée" : 'À percevoir au départ',

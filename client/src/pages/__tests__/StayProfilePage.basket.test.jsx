@@ -5,9 +5,11 @@ import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router';
 import { vi } from 'vitest';
 
-vi.mock('../../api', () => ({ __esModule: true, default: { getFinanceStayProfile: vi.fn(), getToday: vi.fn() } }));
+vi.mock('../../services/dashboardApi', () => ({ __esModule: true, dashboardApi: { getToday: vi.fn() } }));
+vi.mock('../../services/financeApi', () => ({ __esModule: true, financeApi: { getFinanceStayProfile: vi.fn() } }));
 
-import api from '../../api';
+import { dashboardApi } from '../../services/dashboardApi';
+import { financeApi } from '../../services/financeApi';
 import StayProfilePage from '../StayProfilePage';
 import { PROFILE, EMPTY_PROFILE, setupMatchMedia } from './stayProfileFixtures';
 
@@ -20,8 +22,8 @@ const text = (el) => el.textContent.replace(/\s/g, ' ');
 
 beforeEach(() => {
   setupMatchMedia();
-  api.getToday.mockReset().mockResolvedValue({ today: '2026-11-05' }); // date-literal-ok: a mocked server day
-  api.getFinanceStayProfile.mockReset().mockResolvedValue(PROFILE);
+  dashboardApi.getToday.mockReset().mockResolvedValue({ today: '2026-11-05' }); // date-literal-ok: a mocked server day
+  financeApi.getFinanceStayProfile.mockReset().mockResolvedValue(PROFILE);
 });
 
 test('rule 21 — one row per month the server lists, last year then this year, the pill from its change', async () => {
@@ -46,7 +48,7 @@ test('rules 15 and 21 — the basket names its source, tourist tax excluded', as
 });
 
 test('rule 13 — without a comparable year, the server\'s one notice; no row, its empty line', async () => {
-  api.getFinanceStayProfile.mockResolvedValue(EMPTY_PROFILE);
+  financeApi.getFinanceStayProfile.mockResolvedValue(EMPTY_PROFILE);
   renderPage();
   expect(await screen.findByRole('note')).toHaveTextContent("Historique depuis avril 2026 : pas encore d'an dernier à comparer.");
   expect(screen.getByText("Aucun séjour sur l'exercice.")).toBeInTheDocument();

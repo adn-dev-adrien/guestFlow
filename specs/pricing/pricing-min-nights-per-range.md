@@ -153,7 +153,7 @@ function (unit-testable) operating on `[{startDate,endDate,minNights?}]`.
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
 | `client/src/pages/` | `client/src/pages/PropertyPricingSeasonsPage.jsx` | T | Per-range "Min nuits" field in the season dialog; calendar drag-select + selection highlight; new Assign dialog (reassign period to season + split + min); day min-nights badge; per-range `min N` chip in the table; "Affecter une période" action. |
-| `client/src/api.js` | `client/src/api.js` | T | `assignPricingDateRange(propId, data)` → `POST /properties/:id/pricing/assign-dates`. |
+| `client/src/services/pricingApi.js` | `client/src/services/pricingApi.js` | T | `assignPricingDateRange(propId, data)` → `POST /properties/:id/pricing/assign-dates`. |
 | `client/src/components/` | — | — | Reuse `FormDialog`, `PageActionBar`, `ConfirmDialog`, `TableCard`, `EmptyState`; MUI `DatePicker`. No new generic component (the calendar grid is feature-specific to this page). |
 | `client/src/hooks/` `services/` `client/src/utils/` `client/src/constants/` `styles/` | — | — | (none) |
 

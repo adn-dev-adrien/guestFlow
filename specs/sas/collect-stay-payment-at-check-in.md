@@ -288,7 +288,7 @@ wizard.
 | `client/src/components/sas/` | ~~`client/src/plugins/sas/SasStayPaymentPage.jsx`~~ | C | The step's body: hero amount, the per-bucket lines, the OTA warning, the mode buttons. Feature-local (SAS money semantics), same footing as `SasResourceSchedulingPage`. |
 | `client/src/components/reservation/` | `client/src/components/reservation/FinanceSection.jsx` | T | « Caisse interne ✓ » marker on the acompte / solde buttons; un-ticking a bucket clears its cash flag (rule 20). |
 | `client/src/pages/` | — | — | (none) |
-| `services/` `client/src/api.js` | — | — | (none — the two SAS endpoints are unchanged in shape) |
+| `services/` `client/src/services/reservationsApi.js` | — | — | (none — the two SAS endpoints are unchanged in shape) |
 | `client/src/utils/` `client/src/constants/` `styles/` | — | — | (none) |
 
 **Component reuse declaration:**

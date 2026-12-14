@@ -5,13 +5,10 @@ import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { vi } from 'vitest';
 
-vi.mock('../../../api', () => ({
-  __esModule: true,
-  default: { getSuggestedArticlesSettings: vi.fn(), saveSuggestedArticles: vi.fn(), getSuggestedArticlesCatalogue: vi.fn() },
-}));
+vi.mock('../../../services/settingsApi', () => ({ __esModule: true, settingsApi: { getSuggestedArticlesSettings: vi.fn(), saveSuggestedArticles: vi.fn(), getSuggestedArticlesCatalogue: vi.fn() } }));
 vi.mock('../../../components/DialogProvider', () => ({ useToast: () => ({ showError: vi.fn(), showSuccess: vi.fn() }) }));
 
-import api from '../../../api';
+import { settingsApi } from '../../../services/settingsApi';
 import SettingsSuggestedArticlesSection from '../SettingsSuggestedArticlesSection';
 
 const row = (n, label, reason) => ({ articleRef: `option:${n}`, label, unitCents: reason ? null : 600, unitLabel: 'l’unité', reason });
@@ -20,12 +17,12 @@ const settings = (articles) => ({
 });
 
 test('rule 36 — each row shows the server\'s sentence verbatim: the suffix only where the server put it, « Article supprimé » for a deleted article', async () => {
-  api.getSuggestedArticlesSettings.mockResolvedValue(settings([
+  settingsApi.getSuggestedArticlesSettings.mockResolvedValue(settings([
     row(1, 'Cidre', 'Prix introuvable : l’article n’est pas proposé.'),
     row(2, 'Torchon', 'Il ne se vend pas seul. Retirer pour enregistrer.'),
     row(3, 'Article supprimé', 'L’article n’existe plus dans le catalogue. Retirer pour enregistrer.'),
   ]));
-  api.getSuggestedArticlesCatalogue.mockResolvedValue({ groups: [], articles: [] });
+  settingsApi.getSuggestedArticlesCatalogue.mockResolvedValue({ groups: [], articles: [] });
   render(<MemoryRouter><SettingsSuggestedArticlesSection barTabs={null} /></MemoryRouter>);
   const card = await screen.findByRole('region', { name: 'Ressources à l’heure · Bain nordique' });
   expect(within(card).getByText('Prix introuvable : l’article n’est pas proposé.')).toBeInTheDocument();

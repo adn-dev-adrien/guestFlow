@@ -8,19 +8,14 @@ import { ThemeProvider } from '@mui/material/styles';
 import theme from '../../theme';
 import DialogProvider from '../../components/DialogProvider';
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: {
-    getToday: vi.fn(),
-    getAttention: vi.fn(),
-    getPlanningToday: vi.fn(),
-    markPayment: vi.fn(),
-  },
-}));
+vi.mock('../../services/calendarApi', () => ({ __esModule: true, calendarApi: { getPlanningToday: vi.fn() } }));
+vi.mock('../../services/dashboardApi', () => ({ __esModule: true, dashboardApi: { getToday: vi.fn(), getAttention: vi.fn() } }));
+vi.mock('../../services/reservationsApi', () => ({ __esModule: true, reservationsApi: { markPayment: vi.fn() } }));
 vi.mock('../../hooks/useAuth', () => ({ __esModule: true, useAuth: () => ({ user: { roles: ['admin'] } }) }));
 vi.mock('../../components/CumulativeMonthCalendar', () => ({ __esModule: true, default: () => null }));
 
-import api from '../../api';
+import { calendarApi } from '../../services/calendarApi';
+import { dashboardApi } from '../../services/dashboardApi';
 import Dashboard from '../Dashboard';
 import { dayLists } from './dashboardFixtures';
 
@@ -43,18 +38,18 @@ const stay = (id, lastName, startDate) => ({
 
 beforeEach(() => {
   vi.clearAllMocks();
-  api.getAttention.mockResolvedValue({ pinned: [], items: [], total: 0 });
+  dashboardApi.getAttention.mockResolvedValue({ pinned: [], items: [], total: 0 });
 });
 
 test('rule 9 — a late answer for the day left behind does not replace the lists of the day shown', async () => {
   const slow = deferred();
-  api.getToday.mockResolvedValueOnce({ today: '2026-10-25' }).mockResolvedValue({ today: '2026-10-26' });
-  api.getPlanningToday
+  dashboardApi.getToday.mockResolvedValueOnce({ today: '2026-10-25' }).mockResolvedValue({ today: '2026-10-26' });
+  calendarApi.getPlanningToday
     .mockReturnValueOnce(slow.promise)
     // date-literal-ok: the day is the mocked server `today`, not the clock
     .mockResolvedValue(dayLists({ today: '2026-10-26', arrivals: [stay(2, 'Actuel', '2026-10-26')] }));
   renderPage();
-  await vi.waitFor(() => expect(api.getPlanningToday).toHaveBeenCalledTimes(1));
+  await vi.waitFor(() => expect(calendarApi.getPlanningToday).toHaveBeenCalledTimes(1));
   // The page comes back to the foreground after midnight: the server's day moved on.
   window.dispatchEvent(new Event('focus'));
   expect((await screen.findAllByText(/Actuel/)).length).toBeGreaterThan(0);

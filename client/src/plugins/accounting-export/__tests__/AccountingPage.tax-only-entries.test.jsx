@@ -9,9 +9,8 @@ import DialogProvider from '../../../components/DialogProvider';
 // specs/payments/reservation-payment-ledger.md rule 43 — an entry whose credits are all on the tourist-tax
 // account (no revenue, no VAT) is announced above the journal; the export itself is unchanged.
 
-vi.mock('../../../api', () => ({
-  __esModule: true,
-  default: {
+vi.mock('../../../services/financeApi', () => ({
+  __esModule: true, financeApi: {
     getAccountingPlatforms: vi.fn(() => Promise.resolve({ rows: [], totalCommission: 0 })),
     getAccountingSales: vi.fn(),
     downloadAccountingSalesCsv: vi.fn(),
@@ -20,7 +19,7 @@ vi.mock('../../../api', () => ({
 }));
 vi.mock('../../../hooks/useAuth', () => ({ __esModule: true, useAuth: vi.fn(() => ({ user: { id: 1, roles: ['admin'] } })) }));
 
-import api from '../../../api';
+import { financeApi } from '../../../services/financeApi';
 import AccountingPage from '../AccountingPage';
 
 const sales = (taxOnlyEntries) => ({
@@ -37,17 +36,17 @@ function renderPage() {
 }
 
 test('rule 43 — a tax-only entry is announced with its client and amount', async () => {
-  api.getAccountingSales.mockResolvedValue(sales([{ reservationId: 22224, kind: 'balance', libelle: 'PSI BRAVO', paidDate: '2026-06-19', amount: 67.13 }]));
+  financeApi.getAccountingSales.mockResolvedValue(sales([{ reservationId: 22224, kind: 'balance', libelle: 'PSI BRAVO', paidDate: '2026-06-19', amount: 67.13 }]));
   renderPage();
   expect(await screen.findByText(/Une écriture porte tout leur montant sur la taxe de séjour/)).toHaveTextContent('PSI BRAVO (67,13 €)');
 });
 
 test('rule 43 — nothing is announced when every entry carries revenue', async () => {
-  api.getAccountingSales.mockResolvedValue(sales([]));
+  financeApi.getAccountingSales.mockResolvedValue(sales([]));
   renderPage();
   await act(() => Promise.all([
-    api.getAccountingPlatforms.mock.results.at(-1).value,
-    api.getAccountingSales.mock.results.at(-1).value,
+    financeApi.getAccountingPlatforms.mock.results.at(-1).value,
+    financeApi.getAccountingSales.mock.results.at(-1).value,
   ]));
   expect(screen.queryByText(/sur la taxe de séjour/)).toBeNull();
 });

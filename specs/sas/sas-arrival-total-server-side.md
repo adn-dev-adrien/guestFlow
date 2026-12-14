@@ -295,7 +295,7 @@ code the commit runs, so that what the operator is told to collect is what the b
 | `client/src/plugins/sas/` | `client/src/plugins/sas/useSasRecapPreview.js` | C | Debounced (200 ms; the first request of a page leaves at once), latest-wins, abortable call; exposes `{ recap, pending, error, fresh, retry }`. |
 | `client/src/plugins/sas/` | `client/src/plugins/sas/arrivalDraft.js` | C | Pure builder: dialog state → draft (intent only, no amount). Shared by preview and commit. |
 | `client/src/plugins/hourly-resources/` | `server/src/plugins/hourly-resources/sasStep.js`, `client/src/plugins/hourly-resources/index.js`, ~~`client/src/plugins/hourly-resources/SasSchedulingStep.jsx`~~, ~~`client/src/plugins/hourly-resources/SasResourceSchedulingPage.jsx`~~ | T | Drop `recapLines`, the `supplements` map and the `onSupplement` plumbing that fed it. |
-| `client/src/api.js` | `client/src/api.js` | T | `previewArrivalSas(id, draft, { signal })`; `request()` learns `readOnly` so a preview POST does not broadcast « data changed » to the open pages. |
+| `client/src/services/reservationsApi.js` | `client/src/services/reservationsApi.js` | T | `previewArrivalSas(id, draft, { signal })`; `request()` learns `readOnly` so a preview POST does not broadcast « data changed » to the open pages. |
 
 The step contract (`sas.arrival.steps`: `initialValue`, `payloadOf`, `recapNotes`, …) is documented
 where the dialog reads it, in `client/src/plugins/sas/ReservationSasDialog.jsx`; there is no separate client SDK JSDoc to

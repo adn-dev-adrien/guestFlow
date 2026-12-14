@@ -9,14 +9,9 @@ import { vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: {
-    parseClientContact: vi.fn(),
-  },
-}));
+vi.mock('../../services/clientsApi', () => ({ __esModule: true, clientsApi: { parseClientContact: vi.fn() } }));
 
-import api from '../../api';
+import { clientsApi } from '../../services/clientsApi';
 import ClientFormFields from '../ClientFormFields';
 
 const EMPTY_CLIENT = {
@@ -46,43 +41,43 @@ function fireDrop(input, payload, { uriList = '' } = {}) {
 }
 
 beforeEach(() => {
-  api.parseClientContact.mockReset();
+  clientsApi.parseClientContact.mockReset();
 });
 
 test('dropping a mailto link on Email sends the raw payload and writes the cleaned address', async () => {
-  api.parseClientContact.mockResolvedValue({ email: 'jean.dupont@example.com' });
+  clientsApi.parseClientContact.mockResolvedValue({ email: 'jean.dupont@example.com' });
   render(<Harness />);
 
   const email = screen.getByLabelText('Email');
   fireDrop(email, 'mailto:Jean.Dupont@Example.com?subject=Contact');
 
   await waitFor(() => expect(email).toHaveValue('jean.dupont@example.com'));
-  expect(api.parseClientContact).toHaveBeenCalledWith({ email: 'mailto:Jean.Dupont@Example.com?subject=Contact' });
+  expect(clientsApi.parseClientContact).toHaveBeenCalledWith({ email: 'mailto:Jean.Dupont@Example.com?subject=Contact' });
 });
 
 test('dropping a tel link on Téléphone writes the number returned by the server', async () => {
-  api.parseClientContact.mockResolvedValue({ phone: '0600000001' });
+  clientsApi.parseClientContact.mockResolvedValue({ phone: '0600000001' });
   render(<Harness />);
 
   const phone = screen.getByLabelText('Téléphone');
   fireDrop(phone, 'tel:+33600000001');
 
   await waitFor(() => expect(phone).toHaveValue('0600000001'));
-  expect(api.parseClientContact).toHaveBeenCalledWith({ phone: 'tel:+33600000001' });
+  expect(clientsApi.parseClientContact).toHaveBeenCalledWith({ phone: 'tel:+33600000001' });
 });
 
 test('a dropped uri-list wins over the plain-text flavour', async () => {
-  api.parseClientContact.mockResolvedValue({ email: 'a@b.fr' });
+  clientsApi.parseClientContact.mockResolvedValue({ email: 'a@b.fr' });
   render(<Harness />);
 
   fireDrop(screen.getByLabelText('Email'), 'Jean Dupont', { uriList: '# comment\nmailto:a@b.fr\n' });
 
-  await waitFor(() => expect(api.parseClientContact).toHaveBeenCalledWith({ email: 'mailto:a@b.fr' }));
+  await waitFor(() => expect(clientsApi.parseClientContact).toHaveBeenCalledWith({ email: 'mailto:a@b.fr' }));
 });
 
 test('typing an address in the block and leaving it fills the four detail fields', async () => {
   const user = userEvent.setup();
-  api.parseClientContact.mockResolvedValue({
+  clientsApi.parseClientContact.mockResolvedValue({
     address: { streetNumber: '12', street: 'Rue des lilas', postalCode: '07000', city: 'Privas' },
   });
   render(<Harness />);
@@ -92,7 +87,7 @@ test('typing an address in the block and leaving it fills the four detail fields
   await user.tab();
 
   await waitFor(() => expect(screen.getByLabelText('N°')).toHaveValue('12'));
-  expect(api.parseClientContact).toHaveBeenCalledWith({ address: '12 rue des Lilas 07000 Privas' });
+  expect(clientsApi.parseClientContact).toHaveBeenCalledWith({ address: '12 rue des Lilas 07000 Privas' });
   expect(screen.getByLabelText('Rue / voie')).toHaveValue('Rue des lilas');
   expect(screen.getByLabelText('Code postal')).toHaveValue('07000');
   expect(screen.getByLabelText('Ville')).toHaveValue('Privas');
@@ -109,7 +104,7 @@ test('leaving the address block unchanged does not call the server', async () =>
   await user.click(block);
   await user.tab();
 
-  expect(api.parseClientContact).not.toHaveBeenCalled();
+  expect(clientsApi.parseClientContact).not.toHaveBeenCalled();
 });
 
 test('the block recomposes itself when a detail field is edited by hand', async () => {
@@ -120,11 +115,11 @@ test('the block recomposes itself when a detail field is edited by hand', async 
   await user.type(screen.getByLabelText('Code postal'), '07200');
 
   expect(screen.getByLabelText('Adresse (saisie libre)')).toHaveValue('12 Rue des lilas 07200 Privas');
-  expect(api.parseClientContact).not.toHaveBeenCalled();
+  expect(clientsApi.parseClientContact).not.toHaveBeenCalled();
 });
 
 test('a failed parse leaves the field untouched and shows the error helper', async () => {
-  api.parseClientContact.mockRejectedValue(new Error('offline'));
+  clientsApi.parseClientContact.mockRejectedValue(new Error('offline'));
   render(<Harness initial={{ ...EMPTY_CLIENT, email: 'ancien@example.com' }} />);
 
   const email = screen.getByLabelText('Email');

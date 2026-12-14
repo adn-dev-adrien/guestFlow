@@ -4,9 +4,9 @@ import { render, screen } from '@testing-library/react';
 import { vi, test, expect } from 'vitest';
 
 import SasBathPage from '../SasBathPage';
-import api from '../../../api';
+import { pluginsApi } from '../../../services/pluginsApi';
 
-vi.mock('../../../api', () => ({ default: { pluginRequest: vi.fn() } }));
+vi.mock('../../../services/pluginsApi', () => ({ pluginsApi: { pluginRequest: vi.fn() } }));
 vi.mock('../../../hooks/usePlugins', () => ({ usePlugin: () => false }));
 
 const BOOKED = {
@@ -32,5 +32,5 @@ test('rule 41 — guest app off: the unplanned reminder stays, without « Planif
   expect(screen.getByText('Bain nordique non planifié.')).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Planifier' })).not.toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Plus tard' })).not.toBeInTheDocument();
-  expect(api.pluginRequest).not.toHaveBeenCalled();
+  expect(pluginsApi.pluginRequest).not.toHaveBeenCalled();
 });

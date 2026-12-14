@@ -440,7 +440,7 @@ alors que c'est là qu'il prépare le séjour et qu'il annonce le montant au cli
 | `client/src/components/` | `client/src/components/ReservationCard.jsx` | T | Deferred → the chip reads « Complément (fin de séjour) ». |
 | `client/src/pages/` | `client/src/pages/ReservationPage.jsx` | T | Carry `complementDeferredToCheckout` + `checkoutComplement` in the form state so the fiche re-renders after a SAS commit. |
 | `client/src/components/` | `client/src/components/reservation/FinanceSection.jsx` | T | **Part C** — « Percevoir en fin de séjour » switch on the arrival complement card: posts `markPayment`, flips the local form flag, reloads the finance block so the merged card appears at once. Hidden without an `id` / with a settled or empty complement; shown ON and disabled once the stay started (rules 12-15). |
-| `services/` | `client/src/api.js` | T | **Part C** — `markPayment` payload gains `complementDeferredToCheckout`. Otherwise unchanged. |
+| `services/` | `client/src/services/reservationsApi.js` | T | **Part C** — `markPayment` payload gains `complementDeferredToCheckout`. Otherwise unchanged. |
 | `client/src/utils/` | `client/src/utils/complementDeferralAccess.js` | T | **Rule 23** — `endOfStaySettled` input: not deferred and end of stay settled → closed, reason « Complément de fin de séjour déjà encaissé. »; FinanceSection prints the reason under the button. |
 
 **Component reuse declaration (mandatory):**

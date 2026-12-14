@@ -2,7 +2,7 @@ import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
 import { renderFinance, dueRow, paidRow, editable, ledgerOf } from './ledgerFixtures';
-import api from '../../../api';
+import { reservationsApi } from '../../../services/reservationsApi';
 import { addIsoDays, localIsoToday } from '../../../utils/isoDay';
 
 // Audit R30-C-L2 (2026-11-08) — specs/sas/defer-arrival-complement-to-checkout.md rule 28, specs/sas/mid-stay-notes.md rule 24.
@@ -10,7 +10,7 @@ import { addIsoDays, localIsoToday } from '../../../utils/isoDay';
 // silently: the fiche drew the switch as done (« Perçu en fin de séjour ✓ », dirty, « Enregistrer » lit) while nothing was stored, and the server's reason
 // only reached the console. The fiche now moves only once the server took it, and shows the refusal.
 
-vi.mock('../../../api', () => ({ __esModule: true, default: { markPayment: vi.fn(), previewMidStayNote: vi.fn() } }));
+vi.mock('../../../services/reservationsApi', () => ({ __esModule: true, reservationsApi: { markPayment: vi.fn(), previewMidStayNote: vi.fn() } }));
 
 const TODAY = localIsoToday();
 const PAID_ON = addIsoDays(TODAY, -3);
@@ -45,10 +45,10 @@ async function deferPaidComplement() {
 }
 
 test('R30-C-L2 — a refused deferral shows the server wording and leaves the fiche as stored', async () => {
-  api.markPayment.mockRejectedValueOnce(new Error(REFUSAL));
+  reservationsApi.markPayment.mockRejectedValueOnce(new Error(REFUSAL));
   const { ctx } = await deferPaidComplement();
   expect(await screen.findByText(REFUSAL)).toBeInTheDocument();
-  expect(api.markPayment).toHaveBeenCalledWith(7, { complementDeferredToCheckout: true, complementPaid: false, complementPaidCash: false });
+  expect(reservationsApi.markPayment).toHaveBeenCalledWith(7, { complementDeferredToCheckout: true, complementPaid: false, complementPaidCash: false });
   expect(ctx.updateForm).not.toHaveBeenCalledWith(expect.objectContaining({ complementDeferredToCheckout: true }));
   expect(ctx.reloadReservationFinance).toHaveBeenCalled();
   expect(screen.queryByRole('button', { name: /Perçu en fin de séjour ✓/ })).not.toBeInTheDocument();
@@ -56,7 +56,7 @@ test('R30-C-L2 — a refused deferral shows the server wording and leaves the fi
 
 test('R30-C-L2 — an accepted deferral moves the fiche after the PATCH, then re-reads it', async () => {
   const order = [];
-  api.markPayment.mockImplementationOnce(async () => { order.push('patch'); return { ok: true }; });
+  reservationsApi.markPayment.mockImplementationOnce(async () => { order.push('patch'); return { ok: true }; });
   const { ctx } = renderFinance({
     ledger: ledgerOf([complementRow(true)]), editingReservationId: 7, reservationId: 7,
     pricingQuote: { complementAmount: 24, complementAmountAuto: 24, endOfStayComplementTotal: 12 },
@@ -72,7 +72,7 @@ test('R30-C-L2 — an accepted deferral moves the fiche after the PATCH, then re
 });
 
 test('R30-C-L2 — a refused « Reporter au départ » on a note shows the refusal and re-reads the fiche', async () => {
-  api.markPayment.mockRejectedValueOnce(new Error('Complément de fin de séjour déjà encaissé.'));
+  reservationsApi.markPayment.mockRejectedValueOnce(new Error('Complément de fin de séjour déjà encaissé.'));
   const { ctx } = renderFinance({
     ledger: ledgerOf([NOTES_ROW]), editingReservationId: 7, reservationId: 7,
     form: { startDate: STARTED, endDate: LEAVES, midStaySettledNotes: NOTES },
@@ -85,8 +85,8 @@ test('R30-C-L2 — a refused « Reporter au départ » on a note shows the refus
 });
 
 test('R30-C-L2 — a refused note settlement keeps the dialog open and shows why', async () => {
-  api.previewMidStayNote.mockResolvedValue({ items: [{ key: 'opt:9', amount: 24 }], total: 24 });
-  api.markPayment.mockRejectedValueOnce(new Error('Complément de fin de séjour encaissable après le départ.'));
+  reservationsApi.previewMidStayNote.mockResolvedValue({ items: [{ key: 'opt:9', amount: 24 }], total: 24 });
+  reservationsApi.markPayment.mockRejectedValueOnce(new Error('Complément de fin de séjour encaissable après le départ.'));
   const { ctx } = renderFinance({
     ledger: ledgerOf([]), editingReservationId: 7, reservationId: 7, midStayNoteOpen: true,
     form: {

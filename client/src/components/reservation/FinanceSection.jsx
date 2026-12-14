@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Box, Card, CardContent, Typography, Stack, Divider, TextField, Button, Switch, FormControlLabel, Tooltip, IconButton, MenuItem, ToggleButton, ToggleButtonGroup } from '@mui/material';
 import { DISCOUNT_TARGETS } from '../../constants/extraSale';
-import api from '../../api';
+import { reservationsApi } from '../../services/reservationsApi';
 import ArithmeticTextField from '../ArithmeticTextField';
 import { AMOUNT_FIELD_SX } from '../../utils/amountFieldSx';
 import DateField from '../DateField';
@@ -451,7 +451,7 @@ export default function FinanceSection() {
     const reopens = next && deferAccess.needsConfirm;
     // R30-C-L2 — the fiche moves only once the server took the switch: a refusal is shown and the stored state re-read.
     try {
-      await api.markPayment(editingReservationId, {
+      await reservationsApi.markPayment(editingReservationId, {
         complementDeferredToCheckout: next,
         ...(reopens ? { complementPaid: false, complementPaidCash: false } : {}),
       });
@@ -516,13 +516,13 @@ export default function FinanceSection() {
     setArrivalPayError('');
     try {
       if (mode === 'split') {
-        await api.settleArrivalPayment(editingReservationId, mode, arrivalPayDate, {
+        await reservationsApi.settleArrivalPayment(editingReservationId, mode, arrivalPayDate, {
           expectedAmountCents: Math.round(Number(form.arrivalPayment?.collectible?.total || 0) * 100),
           tenders: arrivalTendersNow.tenders,
           shortfall: arrivalTendersNow.shortfall,
         });
       } else {
-        await api.settleArrivalPayment(editingReservationId, mode, arrivalPayDate);
+        await reservationsApi.settleArrivalPayment(editingReservationId, mode, arrivalPayDate);
       }
       if (mode === 'split') setArrivalSplitOpen(false);
       await reloadReservationFinance();
@@ -537,7 +537,7 @@ export default function FinanceSection() {
     setArrivalPayBusy(true);
     setArrivalPayError('');
     try {
-      await api.adjustArrivalPayment(editingReservationId, value === '' || value == null ? null : Number(value));
+      await reservationsApi.adjustArrivalPayment(editingReservationId, value === '' || value == null ? null : Number(value));
       await reloadReservationFinance();
     } catch (err) {
       setArrivalPayError(err?.message || 'Le total encaissé n\'a pas pu être enregistré.');
@@ -547,7 +547,7 @@ export default function FinanceSection() {
   };
 
   const onAdjustNote = async (note, patch) => {
-    await api.markPayment(editingReservationId, { adjustMidStayNote: { id: note.id, ...patch } });
+    await reservationsApi.markPayment(editingReservationId, { adjustMidStayNote: { id: note.id, ...patch } });
     await reloadReservationFinance();
   };
   const onCancelNote = async (note) => {
@@ -557,7 +557,7 @@ export default function FinanceSection() {
     });
     if (!ok) return;
     try {
-      await api.markPayment(editingReservationId, { cancelMidStayNote: { id: note.id } });
+      await reservationsApi.markPayment(editingReservationId, { cancelMidStayNote: { id: note.id } });
     } catch (err) {
       showError(err?.message || 'Report impossible.');
     }
@@ -601,7 +601,7 @@ export default function FinanceSection() {
       const ok = await confirm({ title: action.confirmTitle, message: `${row.label} : ${formatCurrency(row.amount)}`, confirmLabel: action.confirmLabel, cancelLabel: 'Annuler' });
       if (!ok) return;
       try {
-        await api.closeRefundObligation(editingReservationId, action.obligationId, 'settled');
+        await reservationsApi.closeRefundObligation(editingReservationId, action.obligationId, 'settled');
         await reloadReservationFinance();
       } catch (err) {
         showError(err?.message || 'Clôture impossible.');
@@ -620,7 +620,7 @@ export default function FinanceSection() {
       const fields = MARK_FIELDS[row.key];
       if (!fields) return;
       try {
-        await api.markPayment(editingReservationId, { [fields.flag]: false, ...(fields.cash ? { [fields.cash]: false } : {}) });
+        await reservationsApi.markPayment(editingReservationId, { [fields.flag]: false, ...(fields.cash ? { [fields.cash]: false } : {}) });
         if (row.paidDate) setUndoneDates((prev) => ({ ...prev, [row.key]: row.paidDate }));
         await reloadReservationFinance();
       } catch (err) {
@@ -631,13 +631,13 @@ export default function FinanceSection() {
 
   // Stable across renders, so the editor's preview only runs when its figures change (review L3).
   const previewStatement = useCallback(
-    (statement) => api.previewPlatformStatement(editingReservationId, statement),
+    (statement) => reservationsApi.previewPlatformStatement(editingReservationId, statement),
     [editingReservationId],
   );
 
   const writeStatement = async (statement) => {
     try {
-      const answer = await api.updatePlatformStatement(editingReservationId, statement);
+      const answer = await reservationsApi.updatePlatformStatement(editingReservationId, statement);
       showSuccess(answer?.netLabel?.tone === 'warning' ? 'Relevé enregistré avec un écart sur le virement.' : 'Relevé enregistré.');
       close();
       await reloadReservationFinance();
@@ -676,7 +676,7 @@ export default function FinanceSection() {
     const ok = await confirm({ title: 'Supprimer la pénalité ?', message: penalty.label, confirmLabel: 'Supprimer' });
     if (!ok) return;
     try {
-      const answer = await api.removePlatformPenalty(editingReservationId, penalty.id);
+      const answer = await reservationsApi.removePlatformPenalty(editingReservationId, penalty.id);
       showSuccess(answer.message || 'Pénalité supprimée.');
       await reloadReservationFinance();
       close();
@@ -720,10 +720,10 @@ export default function FinanceSection() {
     }
   };
   const modifySettlement = (settlementId, { date, tenders, shortfall }, closeSplit) => runSplit(
-    () => api.modifySettlement(editingReservationId, settlementId, { date, tenders, shortfall }),
+    () => reservationsApi.modifySettlement(editingReservationId, settlementId, { date, tenders, shortfall }),
     closeSplit,
   );
-  const collectRemainder = (r, { date, tenders, shortfall }, closeSplit) => runSplit(() => api.collectSettlementRemainder(editingReservationId, {
+  const collectRemainder = (r, { date, tenders, shortfall }, closeSplit) => runSplit(() => reservationsApi.collectSettlementRemainder(editingReservationId, {
     targetKind: r.targetKind, targetKey: r.targetKey, date, tenders, shortfall,
   }), closeSplit);
 
@@ -843,7 +843,7 @@ export default function FinanceSection() {
         lockedReason={writesNow && !fichePristine ? STATEMENT_DIRTY_REASON : null}
         received={received}
         preview={writesNow ? previewStatement : previewStatementDraft}
-        computeCommission={api.computePlatformCommission}
+        computeCommission={reservationsApi.computePlatformCommission}
         onError={showError}
         onApply={writesNow ? (patch) => writeStatement(patch) : (patch) => { updateForm(patch); close(); }}
         onCancel={close}
@@ -853,7 +853,7 @@ export default function FinanceSection() {
 
   const markFormProps = (row) => ({
     previousDate: undoneDates[row.key] || null,
-    checkPayout: (payout) => api.computePlatformCommission({
+    checkPayout: (payout) => reservationsApi.computePlatformCommission({
       platform: form.platform,
       gross: form.platformGrossAmount,
       payout,
@@ -880,7 +880,7 @@ export default function FinanceSection() {
     const ok = await confirm({ title: 'Restituer la caution ?', message: 'Restitution datée d’aujourd’hui.', confirmLabel: 'Restituer', cancelLabel: 'Garder' });
     if (!ok) return;
     try {
-      await api.markPayment(editingReservationId, { cautionReturned: true });
+      await reservationsApi.markPayment(editingReservationId, { cautionReturned: true });
       await reloadReservationFinance();
     } catch (err) {
       showError(err.message || 'Restitution impossible.');
@@ -1208,7 +1208,7 @@ export default function FinanceSection() {
             open={Boolean(midStayNoteOpen)}
             onClose={() => setMidStayNoteOpen(false)}
             pendingLines={pendingMidStayLines}
-            onSettle={({ checkedKeys, opening }, cash, split = null) => saveThenSettle(() => api.markPayment(editingReservationId, {
+            onSettle={({ checkedKeys, opening }, cash, split = null) => saveThenSettle(() => reservationsApi.markPayment(editingReservationId, {
               settleMidStayNote: { checkedKeys, opening: opening.map(({ key, amount }) => ({ key, amount })), cash },
               // specs/payments/mixed-method-payments.md rule 1 — the note's lines, checked against its total by the server.
               ...(split ? { expectedAmountCents: split.expectedAmountCents, tenders: split.tenders, ...(split.shortfall ? { shortfall: split.shortfall } : {}) } : {}),

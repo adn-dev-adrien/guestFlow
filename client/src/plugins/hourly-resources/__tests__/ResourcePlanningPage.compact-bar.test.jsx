@@ -9,13 +9,12 @@ import { ThemeProvider } from '@mui/material/styles';
 import theme from '../../../theme';
 import DialogProvider from '../../../components/DialogProvider';
 
-vi.mock('../../../api', () => ({
-  __esModule: true,
-  default: {
+vi.mock('../../../services/catalogueApi', () => ({
+  __esModule: true, catalogueApi: {
     getResources: vi.fn(() => Promise.resolve([{ id: 3, name: 'Bain nordique', isComplex: 1, openTime: '08:00', closeTime: '22:00' }])),
-    getResourceBookings: vi.fn(() => Promise.resolve([])),
   },
 }));
+vi.mock('../../../services/reservationsApi', () => ({ __esModule: true, reservationsApi: { getResourceBookings: vi.fn(() => Promise.resolve([])) } }));
 
 import ResourcePlanningPage from '../ResourcePlanningPage';
 

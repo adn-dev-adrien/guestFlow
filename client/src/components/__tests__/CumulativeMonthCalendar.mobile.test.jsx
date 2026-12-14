@@ -7,10 +7,10 @@ vi.mock('@mui/material', async (importOriginal) => {
   const actual = await importOriginal();
   return { ...actual, useMediaQuery: () => true };
 });
-vi.mock('../../api', () => ({ default: { getCalendar: vi.fn() } }));
+vi.mock('../../services/calendarApi', () => ({ calendarApi: { getCalendar: vi.fn() } }));
 vi.mock('../../plugins/sdk/useSlot', () => ({ useSlot: () => [] }));
 
-import api from '../../api';
+import { calendarApi } from '../../services/calendarApi';
 import CumulativeMonthCalendar from '../CumulativeMonthCalendar';
 
 // specs/planning/cumulative-month-calendar.md §6 — on mobile the month renders as a readable agenda list
@@ -25,7 +25,7 @@ describe('CumulativeMonthCalendar — mobile agenda', () => {
 
   it('renders reservations as agenda rows (logement + client + date range)', async () => {
     const d = todayIso();
-    api.getCalendar.mockResolvedValue({
+    calendarApi.getCalendar.mockResolvedValue({
       from: d, to: d, today: d, closures: [],
       stays: [{ id: 1, startDate: d, endDate: d, platform: 'Airbnb', platformDisplay: 'Airbnb', propertyName: 'Le Studio', label: 'Marie Martin', color: '#C93848', textColor: '#FFFFFF', past: false }],
     });

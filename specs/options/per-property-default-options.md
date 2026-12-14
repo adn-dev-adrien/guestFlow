@@ -117,7 +117,7 @@ per-property defaults table (`property_option_defaults`) backs it, so the proper
 |---|---|---|---|
 | `client/src/pages/` | `client/src/pages/OptionsPage.jsx` | T | In `OptionPriceSection` (or a sibling per-property block), add per-applicable-property **« Inclus par défaut »** + **« Offert »** toggles beside the price input. Load from `option.propertyDefaults`; include the map in the save payload (`toPayload`). Hide the toggles for auto-timed options. |
 | `client/src/components/` | ~~`client/src/components/PropertyDefaultOptionsCard.js`~~ | T | Drop the `isLinenOption` filter → list the **applicable** options for the property (exclude auto-timed). Same Inclure/Offert toggles + same API. |
-| `client/src/api.js` | `client/src/api.js` | — | Option create/update already send the form payload; the new `propertyDefaults` map rides along. |
+| `client/src/services/catalogueApi.js` | `client/src/services/catalogueApi.js` | — | Option create/update already send the form payload; the new `propertyDefaults` map rides along. |
 
 **Component reuse declaration:** reuses the existing per-property rows pattern in `OptionPriceSection` and
 the existing toggles in `PropertyDefaultOptionsCard`; no new generic component.

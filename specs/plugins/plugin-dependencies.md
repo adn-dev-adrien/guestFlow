@@ -299,7 +299,7 @@ explicit confirmation, or says why it is refused *before* the click.
 |---|---|---|---|
 | `client/src/components/` | `client/src/components/PluginCard.jsx` | T | Renders `dependencies.requires` / `usedBy` lines (the server's `label`); disables refused actions with `actions.*.blockedBy`; ConfirmDialog texts from `actions.*.confirm` / `offer.confirm` (`{ title, message, label }`, server-written); sends `withRequirements` / `withDependents`. A plugin left unloaded for a missing requirement shows the one dependency line, not the loader's repeat. |
 | `client/src/pages/` | `client/src/pages/PluginsPage.jsx` | — | Unchanged: `onAction(action, options)` already passes the flags, and `load()` after every action reloads the list (several cards changed). |
-| `client/src/api.js` | `client/src/api.js` | T | `activatePlugin(id, { withRequirements })`, `deactivatePlugin(id, { withDependents })`. |
+| `client/src/services/pluginsApi.js` | `client/src/services/pluginsApi.js` | T | `activatePlugin(id, { withRequirements })`, `deactivatePlugin(id, { withDependents })`. |
 
 **Component reuse declaration:**
 

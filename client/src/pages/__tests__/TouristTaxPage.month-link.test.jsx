@@ -8,12 +8,9 @@ import { ThemeProvider } from '@mui/material/styles';
 import theme from '../../theme';
 import DialogProvider from '../../components/DialogProvider';
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: { getTouristTaxReport: vi.fn(), setTouristTaxDeclared: vi.fn() },
-}));
+vi.mock('../../services/financeApi', () => ({ __esModule: true, financeApi: { getTouristTaxReport: vi.fn(), setTouristTaxDeclared: vi.fn() } }));
 
-import api from '../../api';
+import { financeApi } from '../../services/financeApi';
 import TouristTaxPage from '../TouristTaxPage';
 import { reportOf } from './touristTaxReportFixtures';
 
@@ -26,15 +23,15 @@ const openAt = (entry) => render(
   <ThemeProvider theme={theme}><DialogProvider><MemoryRouter initialEntries={[entry]}><TouristTaxPage /></MemoryRouter></DialogProvider></ThemeProvider>,
 );
 
-beforeEach(() => { api.getTouristTaxReport.mockReset().mockImplementation(() => Promise.resolve(reportOf([]))); });
+beforeEach(() => { financeApi.getTouristTaxReport.mockReset().mockImplementation(() => Promise.resolve(reportOf([]))); });
 
 test('rule 16: ?month= opens that month', async () => {
   openAt(`/finance/tourist-tax?month=${ym(-4)}`);
-  await waitFor(() => expect(api.getTouristTaxReport).toHaveBeenCalledWith(asked(ym(-4))));
+  await waitFor(() => expect(financeApi.getTouristTaxReport).toHaveBeenCalledWith(asked(ym(-4))));
 });
 
 test.each([['a month to come', () => ym(2)], ['no real month', () => '2026-13'], ['text', () => 'abc']])('rule 16: %s opens the default month', async (_n, month) => {
   openAt(`/finance/tourist-tax?month=${month()}`);
-  await waitFor(() => expect(api.getTouristTaxReport).toHaveBeenCalledWith(asked(ym(-1))));
-  expect(api.getTouristTaxReport).not.toHaveBeenCalledWith(asked(month()));
+  await waitFor(() => expect(financeApi.getTouristTaxReport).toHaveBeenCalledWith(asked(ym(-1))));
+  expect(financeApi.getTouristTaxReport).not.toHaveBeenCalledWith(asked(month()));
 });

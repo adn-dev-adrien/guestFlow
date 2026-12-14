@@ -8,7 +8,7 @@
 import React, { useEffect, useState } from 'react';
 import { Box, Divider, Link, Stack, Typography } from '@mui/material';
 import { Link as RouterLink, useNavigate } from 'react-router';
-import api from '../api';
+import { dashboardApi } from '../services/dashboardApi';
 import { useAuth } from '../hooks/useAuth';
 import { canSeeRoute } from '../constants/roles';
 import AttentionCard from './AttentionCard';
@@ -21,7 +21,7 @@ export default function PaymentDeactivationsAlert({ attention }) {
 
   useEffect(() => {
     let alive = true;
-    api.getPaymentDeactivations()
+    dashboardApi.getPaymentDeactivations()
       .then((payload) => { if (alive) setLinks(Array.isArray(payload?.links) ? payload.links : []); })
       .catch(() => { if (alive) setLinks([]); });
     return () => { alive = false; };

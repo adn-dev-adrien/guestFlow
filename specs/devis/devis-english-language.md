@@ -152,7 +152,7 @@ switched.
 | `client/src/pages/` | `client/src/pages/OptionsPage.jsx` | T | In the option create/edit dialog, add `Titre (anglais)` `TextField` + `Description (anglais)` `TextField` below the FR equivalents. |
 | `client/src/pages/` | `client/src/pages/ResourcesPage.jsx` | T | In the resource create/edit dialog, add `Nom (anglais)` `TextField` below the FR field. |
 | `client/src/pages/` | ~~`client/src/pages/SettingsPage.jsx`~~ | T | Add the `quoteFooterTextEn` field below `quoteFooterText`. |
-| `client/src/api.js` | `client/src/api.js` | — | No change — the PDF endpoint signature is unchanged. |
+| `client/src/services/devisApi.js` | `client/src/services/devisApi.js` | — | No change — the PDF endpoint signature is unchanged. |
 
 **Component reuse declaration:**
 

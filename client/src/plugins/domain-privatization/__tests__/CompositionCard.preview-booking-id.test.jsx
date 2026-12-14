@@ -6,11 +6,9 @@ import { vi } from 'vitest';
 import { ThemeProvider } from '@mui/material/styles';
 import theme from '../../../theme';
 
-vi.mock('../../../api', () => ({
-  default: { previewPrivatizationQuote: vi.fn(), proposePrivatizationPlacement: vi.fn() },
-}));
+vi.mock('../../../services/pricingApi', () => ({ pricingApi: { previewPrivatizationQuote: vi.fn(), proposePrivatizationPlacement: vi.fn() } }));
 
-import api from '../../../api';
+import { pricingApi } from '../../../services/pricingApi';
 import CompositionCard from '../CompositionCard';
 import { resetPreview } from '../previewStore';
 
@@ -58,21 +56,21 @@ function Harness({ bookingId }) {
 beforeEach(() => {
   vi.clearAllMocks();
   resetPreview();
-  api.previewPrivatizationQuote.mockResolvedValue(ANSWER);
-  api.proposePrivatizationPlacement.mockResolvedValue({ placed: [] });
+  pricingApi.previewPrivatizationQuote.mockResolvedValue(ANSWER);
+  pricingApi.proposePrivatizationPlacement.mockResolvedValue({ placed: [] });
 });
 
 describe('CompositionCard preview — the stored stay is excluded from « pris par »', () => {
   it('sends the bookingId of a stored stay', async () => {
     render(<Harness bookingId={42} />);
-    await waitFor(() => expect(api.previewPrivatizationQuote).toHaveBeenCalled());
-    expect(api.previewPrivatizationQuote).toHaveBeenCalled();
-    expect(api.previewPrivatizationQuote.mock.calls[0][0].bookingId).toBe(42);
+    await waitFor(() => expect(pricingApi.previewPrivatizationQuote).toHaveBeenCalled());
+    expect(pricingApi.previewPrivatizationQuote).toHaveBeenCalled();
+    expect(pricingApi.previewPrivatizationQuote.mock.calls[0][0].bookingId).toBe(42);
   });
 
   it('sends a null bookingId for a new stay', async () => {
     render(<Harness bookingId={null} />);
-    await waitFor(() => expect(api.previewPrivatizationQuote).toHaveBeenCalled());
-    expect(api.previewPrivatizationQuote.mock.calls[0][0].bookingId).toBeNull();
+    await waitFor(() => expect(pricingApi.previewPrivatizationQuote).toHaveBeenCalled());
+    expect(pricingApi.previewPrivatizationQuote.mock.calls[0][0].bookingId).toBeNull();
   });
 });

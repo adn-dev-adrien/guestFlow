@@ -239,7 +239,7 @@ towel sets, global across all properties) in a dedicated Settings sub-menu. The 
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `client/src/api.js` | `client/src/api.js` | T | Two new helpers: `getLinenInventory({ from, to })` + `getLinenShortageAlert()`. |
+| `client/src/services/calendarApi.js`, `client/src/services/dashboardApi.js` | `client/src/services/calendarApi.js`, `client/src/services/dashboardApi.js` | T | Two new helpers: `getLinenInventory({ from, to })` + `getLinenShortageAlert()`. |
 | ~~`client/src/constants/sidebar.js`~~ _(or wherever the routes table lives)_ | _existing_ | T | New sidebar entry **Stock blanchisserie** under Paramètres → route `/parametres/stock-blanchisserie`. |
 | `client/src/App.jsx` | `client/src/App.jsx` | T | New `<Route path="/parametres/stock-blanchisserie" element={<LinenStockPage />} />`. |
 | `client/src/plugins/linen/LinenStockPage.jsx` | `client/src/plugins/linen/LinenStockPage.jsx` | C | Standalone page with 6 number fields, Save button, validation. Reads `linenStock` from `/api/settings` + writes via `PUT /api/settings { linenStock: {...} }`. Consistent with the existing SettingsPage section pattern + uses `PageActionBar`. |

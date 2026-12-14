@@ -4,12 +4,12 @@ import { vi } from 'vitest';
 import { screen } from '@testing-library/react';
 import { reportOf, renderTaxPage, TOTALS } from './touristTaxReportFixtures';
 
-vi.mock('../../api', () => ({ __esModule: true, default: { getTouristTaxReport: vi.fn(), setTouristTaxDeclared: vi.fn() } }));
+vi.mock('../../services/financeApi', () => ({ __esModule: true, financeApi: { getTouristTaxReport: vi.fn(), setTouristTaxDeclared: vi.fn() } }));
 
-import api from '../../api';
+import { financeApi } from '../../services/financeApi';
 
 test('rule 45: the count reads « Séjours »', async () => {
-  api.getTouristTaxReport.mockResolvedValue(reportOf([], { totals: { ...TOTALS, staysCount: 2 } }));
+  financeApi.getTouristTaxReport.mockResolvedValue(reportOf([], { totals: { ...TOTALS, staysCount: 2 } }));
   renderTaxPage();
   expect(await screen.findByTestId('total-stays')).toHaveTextContent('2 séjours');
   expect(screen.queryByText(/Réservations directes/)).toBeNull();

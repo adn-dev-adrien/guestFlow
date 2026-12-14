@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import api from '../api';
+import { calendarApi } from '../services/calendarApi';
 import { PLATFORMS } from '../constants/platforms';
 
 /**
@@ -18,7 +18,7 @@ export default function usePlatforms() {
     let active = true;
     (async () => {
       try {
-        const res = await api.getPlatforms();
+        const res = await calendarApi.getPlatforms();
         const list = Array.isArray(res?.platforms) ? res.platforms : null;
         if (active && list && list.length > 0) setPlatforms(list);
       } catch {

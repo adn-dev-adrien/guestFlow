@@ -28,7 +28,8 @@ import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import ErrorIcon from '@mui/icons-material/Error';
 import ScheduleIcon from '@mui/icons-material/Schedule';
 import PauseCircleIcon from '@mui/icons-material/PauseCircle';
-import api from '../../api';
+import { calendarApi } from '../../services/calendarApi';
+import { catalogueApi } from '../../services/catalogueApi';
 import IcalExportCard from '../IcalExportCard';
 import { useToast } from '../DialogProvider';
 import { DEFAULT_PLATFORM_COLOR, formatPlatformLabel, normalizePlatformKey } from '../../constants/platforms';
@@ -69,8 +70,8 @@ export default function PropertyPlatformsTab({ propertyId, propertyName, canMana
 
   const load = useCallback(async () => {
     const [res, platformSettings] = await Promise.all([
-      api.getPropertyPlatforms(propertyId),
-      api.getPlatformSettings().catch(() => ({ platforms: [] })),
+      catalogueApi.getPropertyPlatforms(propertyId),
+      calendarApi.getPlatformSettings().catch(() => ({ platforms: [] })),
     ]);
     setRows(res.platforms || []);
     setSettings(platformSettings.platforms || []);
@@ -105,8 +106,8 @@ export default function PropertyPlatformsTab({ propertyId, propertyName, canMana
       feedMarksStaysClosed: changes.feedMarksStaysClosed !== undefined ? changes.feedMarksStaysClosed : Boolean(row.feedMarksStaysClosed),
     };
     return row.sourceId
-      ? api.updatePropertyIcalSource(propertyId, row.sourceId, payload)
-      : api.createPropertyIcalSource(propertyId, payload);
+      ? catalogueApi.updatePropertyIcalSource(propertyId, row.sourceId, payload)
+      : catalogueApi.createPropertyIcalSource(propertyId, payload);
   };
 
   const saveUrl = async (row) => {
@@ -123,7 +124,7 @@ export default function PropertyPlatformsTab({ propertyId, propertyName, canMana
     const name = newName.trim();
     if (!name) return;
     // Registers the platform (empty colour ⇒ the built-in / grey default); its settings live in Plateformes.
-    await run('new', () => api.setPlatformColor(name, ''), 'Plateforme ajoutée.');
+    await run('new', () => calendarApi.setPlatformColor(name, ''), 'Plateforme ajoutée.');
     setNewName('');
     setAdding(false);
   };
@@ -147,7 +148,7 @@ export default function PropertyPlatformsTab({ propertyId, propertyName, canMana
               startIcon={<SyncIcon />}
               onClick={async () => {
                 setSyncingAll(true);
-                try { await api.syncAllPropertyIcalSources(propertyId); await load(); } finally { setSyncingAll(false); }
+                try { await catalogueApi.syncAllPropertyIcalSources(propertyId); await load(); } finally { setSyncingAll(false); }
               }}
               disabled={!canManage || syncingAll || !rows.some((r) => r.url && !r.disabled && !isStopped(r))}
             >
@@ -223,7 +224,7 @@ export default function PropertyPlatformsTab({ propertyId, propertyName, canMana
                     {row.url && row.sourceId && !isStopped(row) && (
                       <Tooltip title={row.disabled ? 'Calendrier à réactiver pour le synchroniser' : ''}>
                         <span>
-                          <Button size="small" variant="outlined" startIcon={<SyncIcon />} onClick={() => run(row.platformKey, () => api.syncPropertyIcalSource(propertyId, row.sourceId), 'Calendrier synchronisé.')} disabled={!canManage || busy || row.disabled}>
+                          <Button size="small" variant="outlined" startIcon={<SyncIcon />} onClick={() => run(row.platformKey, () => catalogueApi.syncPropertyIcalSource(propertyId, row.sourceId), 'Calendrier synchronisé.')} disabled={!canManage || busy || row.disabled}>
                             Synchroniser
                           </Button>
                         </span>
@@ -238,7 +239,7 @@ export default function PropertyPlatformsTab({ propertyId, propertyName, canMana
                       {row.disabled ? 'Réactiver' : 'Désactiver'}
                     </Button>
                     {row.sourceId && !row.isBuiltIn && (
-                      <Button size="small" variant="outlined" color="error" onClick={() => run(row.platformKey, () => api.deletePropertyIcalSource(propertyId, row.sourceId), 'Calendrier retiré.')} disabled={!canManage || busy}>
+                      <Button size="small" variant="outlined" color="error" onClick={() => run(row.platformKey, () => catalogueApi.deletePropertyIcalSource(propertyId, row.sourceId), 'Calendrier retiré.')} disabled={!canManage || busy}>
                         Retirer
                       </Button>
                     )}

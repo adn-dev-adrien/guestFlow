@@ -9,13 +9,8 @@ import { item, proposed, gap, done, bankSide } from './reconciliationFixtures';
 // specs/accounting/qonto-bank-reconciliation.md rules 25–27, 33, 39 — the fiche's card draws the server's block,
 // confirms / discards / undoes on the spot and reloads the fiche after a write; nothing without a block.
 
-vi.mock('../../../api', () => ({
-  __esModule: true,
-  default: {
-    confirmReconciliation: vi.fn(), discardReconciliation: vi.fn(), undoReconciliation: vi.fn(),
-  },
-}));
-import api from '../../../api';
+vi.mock('../../../services/paymentsApi', () => ({ __esModule: true, paymentsApi: { confirmReconciliation: vi.fn(), discardReconciliation: vi.fn(), undoReconciliation: vi.fn() } }));
+import { paymentsApi } from '../../../services/paymentsApi';
 
 const block = (over = {}) => ({
   lastReadAt: '2026-10-23T08:00:00.000Z', lastError: null, allReconciled: false, lines: [item()], unclaimedCount: 0, ...over,
@@ -42,28 +37,28 @@ test('draws one line per receipt with the server wording', () => {
 });
 
 test('Confirmer sends the proposal\'s allocations, then reloads the fiche', async () => {
-  api.confirmReconciliation.mockResolvedValue({ ok: true, marked: [{ reservationId: 7, ledgerKey: 'balance', date: '2026-11-12' }] });
+  paymentsApi.confirmReconciliation.mockResolvedValue({ ok: true, marked: [{ reservationId: 7, ledgerKey: 'balance', date: '2026-11-12' }] });
   const reloadFinance = vi.fn().mockResolvedValue();
   renderCard({ pluginBlocks: { 'online-payment': block({ lines: [proposed()] }) }, reloadFinance });
   fireEvent.click(screen.getByRole('button', { name: 'Confirmer' }));
-  await waitFor(() => expect(api.confirmReconciliation).toHaveBeenCalledWith({
+  await waitFor(() => expect(paymentsApi.confirmReconciliation).toHaveBeenCalledWith({
     transactionId: 'tx-1', allocations: [{ reservationId: 7, ledgerKey: 'balance', amountCents: 59658 }],
   }));
   await waitFor(() => expect(reloadFinance).toHaveBeenCalled());
 });
 
 test('Écarter names the pair; Défaire undoes the credit', async () => {
-  api.discardReconciliation.mockResolvedValue({ ok: true });
-  api.undoReconciliation.mockResolvedValue({ ok: true, restored: [], untouched: [] });
+  paymentsApi.discardReconciliation.mockResolvedValue({ ok: true });
+  paymentsApi.undoReconciliation.mockResolvedValue({ ok: true, restored: [], untouched: [] });
   renderCard({ pluginBlocks: { 'online-payment': block({ lines: [proposed(), done({ key: '7|deposit', ledgerKey: 'deposit', label: 'Acompte', bank: [{ ...bankSide({ transactionId: 'tx-2' }), allocatedCents: 30000 }] })] }) } });
   fireEvent.click(screen.getByRole('button', { name: 'Écarter' }));
-  await waitFor(() => expect(api.discardReconciliation).toHaveBeenCalledWith({ transactionId: 'tx-1', reservationId: 7, ledgerKey: 'balance' }));
+  await waitFor(() => expect(paymentsApi.discardReconciliation).toHaveBeenCalledWith({ transactionId: 'tx-1', reservationId: 7, ledgerKey: 'balance' }));
   fireEvent.click(screen.getByRole('button', { name: 'Défaire' }));
-  await waitFor(() => expect(api.undoReconciliation).toHaveBeenCalledWith('tx-2'));
+  await waitFor(() => expect(paymentsApi.undoReconciliation).toHaveBeenCalledWith('tx-2'));
 });
 
 test('a refusal of the core is worded and the card stays', async () => {
-  api.confirmReconciliation.mockRejectedValue(Object.assign(new Error('Le montant a changé entre-temps : relire la fiche.'), { code: 'AMOUNT_CHANGED' }));
+  paymentsApi.confirmReconciliation.mockRejectedValue(Object.assign(new Error('Le montant a changé entre-temps : relire la fiche.'), { code: 'AMOUNT_CHANGED' }));
   renderCard({ pluginBlocks: { 'online-payment': block({ lines: [proposed()] }) } });
   fireEvent.click(screen.getByRole('button', { name: 'Confirmer' }));
   expect(await screen.findByText('Le montant a changé entre-temps : relire la fiche.')).toBeTruthy();

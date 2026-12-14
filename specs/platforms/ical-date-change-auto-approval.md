@@ -184,7 +184,7 @@ they are. A change that lands on taken nights still waits for the operator, exac
 |---|---|---|---|
 | `client/src/components/` | new `client/src/components/AmountsToUpdateAlert.jsx` | C | Content of the `amounts-to-update` subject of « À traiter », drawn with `AttentionCard` + `ReservationLinkLine` like `client/src/components/IcalDateDriftAlert.jsx` (feature-specific, no logic). |
 | `client/src/components/` | [components/attentionSubjects.js](../../client/src/components/attentionSubjects.js) | T | Registers `amounts-to-update`. |
-| `client/src/api.js` | [api.js](../../client/src/api.js) | T | `getAmountsToUpdate()`, `markAmountsToUpdateDone(reservationId)`. |
+| `client/src/services/dashboardApi.js` | [api.js](../../client/src/services/dashboardApi.js) | T | `getAmountsToUpdate()`, `markAmountsToUpdateDone(reservationId)`. |
 | `client/public/` | [public/sw.js](../../client/public/sw.js) | T | Rule 10: external URL → `openWindow`. |
 | `client/src/components/` | `client/src/components/IcalDateDriftAlert.jsx` | — | Unchanged: it only shows the drifts that still need a decision. |
 

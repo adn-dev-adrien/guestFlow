@@ -3,18 +3,16 @@
 import React from 'react';
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import api from '../../../api';
+import { catalogueApi } from '../../../services/catalogueApi';
 import { renderEditor, storedOption } from './optionEditorFixtures';
 import { amountProblem, parseAmount, validateOptionForm } from '../optionForm';
 
-vi.mock('../../../api', () => ({
-  default: { getOption: vi.fn(), createOption: vi.fn(), updateOption: vi.fn(), getOptionPropertyDefaults: vi.fn() },
-}));
+vi.mock('../../../services/catalogueApi', () => ({ catalogueApi: { getOption: vi.fn(), createOption: vi.fn(), updateOption: vi.fn(), getOptionPropertyDefaults: vi.fn() } }));
 vi.mock('../../../hooks/usePlugins', () => ({ usePlugin: () => true }));
 
 beforeEach(() => {
   vi.clearAllMocks();
-  api.getOption.mockResolvedValue(storedOption());
+  catalogueApi.getOption.mockResolvedValue(storedOption());
 });
 
 const open = async () => {
@@ -82,7 +80,7 @@ test('rule 16: a per-property price is judged on its own line', async () => {
 });
 
 test('rule 16: a percentage above 100 is refused', async () => {
-  api.getOption.mockResolvedValue(storedOption({ priceType: 'percent_of_stay', price: 4, title: 'Assurance' }));
+  catalogueApi.getOption.mockResolvedValue(storedOption({ priceType: 'percent_of_stay', price: 4, title: 'Assurance' }));
   const user = userEvent.setup();
   renderEditor();
   await screen.findByRole('heading', { name: 'Assurance' });
@@ -93,7 +91,7 @@ test('rule 16: a percentage above 100 is refused', async () => {
 });
 
 test('rule 16: a 422 detail lands on its field and goes away on the next edit', async () => {
-  api.updateOption.mockRejectedValue(Object.assign(new Error('VALIDATION_FAILED'), {
+  catalogueApi.updateOption.mockRejectedValue(Object.assign(new Error('VALIDATION_FAILED'), {
     status: 422, details: [{ field: 'propertyPrices.1', message: 'Positif ou nul' }],
   }));
   const user = await open();
@@ -106,7 +104,7 @@ test('rule 16: a 422 detail lands on its field and goes away on the next edit', 
 });
 
 test('rule 16: a 422 on the title shows under the name', async () => {
-  api.updateOption.mockRejectedValue(Object.assign(new Error('VALIDATION_FAILED'), {
+  catalogueApi.updateOption.mockRejectedValue(Object.assign(new Error('VALIDATION_FAILED'), {
     status: 422, details: [{ field: 'title', message: 'Nom requis' }],
   }));
   const user = await open();
@@ -116,14 +114,14 @@ test('rule 16: a 422 on the title shows under the name', async () => {
 });
 
 test('rule 16: an invalid price typed on a property that is then switched off no longer blocks the save, and is not sent', async () => {
-  api.updateOption.mockResolvedValue({ ok: true });
+  catalogueApi.updateOption.mockResolvedValue({ ok: true });
   const user = await open();
   await user.type(screen.getByLabelText('Prix · Granja'), '-5');
   expect(screen.getByRole('button', { name: 'Enregistrer' })).toBeDisabled();
   await user.click(screen.getByRole('switch', { name: 'Proposée · Granja' }));
   expect(screen.queryByText('Positif ou nul')).not.toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
-  const payload = api.updateOption.mock.calls[0][1];
+  const payload = catalogueApi.updateOption.mock.calls[0][1];
   expect(payload.propertyPrices).toEqual({});
   expect(payload.propertyIds).toEqual([2]);
 });

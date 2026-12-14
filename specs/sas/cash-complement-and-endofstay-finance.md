@@ -125,7 +125,7 @@ only non-trivial addition (§9 Q1).
 | `client/src/components/reservation/` | `client/src/components/reservation/FinanceSection.jsx` | T | Add the **end-of-stay complement block** (amount + parsed detail + « payé » toggle + date), mirroring the arrival complement block. Add a **« Caisse interne »** control to **both** complement blocks. Persists via `api.markPayment` when editing an existing reservation; mirrors into the form. |
 | `client/src/pages/` | `client/src/pages/ReservationPage.jsx` | T | Load the new fields into the form (`complementPaidCash`, `endOfStayComplement*`) + add them to `EMPTY_FORM`. |
 | `client/src/components/` | `client/src/components/ReservationCard.jsx` | — | No change needed: a caisse-interne complement has `complementPaid = 1`, so the existing chip already shows it as « perçu » (not « à percevoir »). |
-| `client/src/api.js` | `client/src/api.js` | — | `markPayment` already forwards an arbitrary payment payload — passes the new fields through. |
+| `client/src/services/reservationsApi.js` | `client/src/services/reservationsApi.js` | — | `markPayment` already forwards an arbitrary payment payload — passes the new fields through. |
 
 **Component reuse declaration:** the end-of-stay block reuses the existing complement-block layout in
 `FinanceSection` (extract a small local sub-component if the duplication is non-trivial); no new generic

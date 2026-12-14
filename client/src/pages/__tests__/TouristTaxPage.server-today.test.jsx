@@ -10,56 +10,55 @@ import theme from '../../theme';
 import DialogProvider from '../../components/DialogProvider';
 import { reportOf } from './touristTaxReportFixtures';
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: { getTouristTaxReport: vi.fn(), setTouristTaxDeclared: vi.fn(), getToday: vi.fn() },
-}));
+vi.mock('../../services/dashboardApi', () => ({ __esModule: true, dashboardApi: { getToday: vi.fn() } }));
+vi.mock('../../services/financeApi', () => ({ __esModule: true, financeApi: { getTouristTaxReport: vi.fn(), setTouristTaxDeclared: vi.fn() } }));
 
-import api from '../../api';
+import { dashboardApi } from '../../services/dashboardApi';
+import { financeApi } from '../../services/financeApi';
 import TouristTaxPage from '../TouristTaxPage';
 
 const openAt = (entry) => render(
   <ThemeProvider theme={theme}><DialogProvider><MemoryRouter initialEntries={[entry]}><TouristTaxPage /></MemoryRouter></DialogProvider></ThemeProvider>,
 );
-const firstMonthRead = () => api.getTouristTaxReport.mock.calls[0][0].month;
+const firstMonthRead = () => financeApi.getTouristTaxReport.mock.calls[0][0].month;
 
 beforeEach(() => {
-  api.getTouristTaxReport.mockReset().mockResolvedValue(reportOf([]));
+  financeApi.getTouristTaxReport.mockReset().mockResolvedValue(reportOf([]));
 });
 afterEach(() => { vi.useRealTimers(); });
 
 test('rule 32: a device two months ahead still opens on the month before the server day', async () => {
   vi.useFakeTimers({ toFake: ['Date'], now: new Date('2027-01-02T10:00:00') });
-  api.getToday.mockResolvedValue({ today: '2026-11-05' });
+  dashboardApi.getToday.mockResolvedValue({ today: '2026-11-05' });
   openAt('/finance/tourist-tax');
-  await waitFor(() => expect(api.getTouristTaxReport).toHaveBeenCalled());
+  await waitFor(() => expect(financeApi.getTouristTaxReport).toHaveBeenCalled());
   expect(firstMonthRead()).toBe('2026-10');
 });
 
 test('rule 32: a linked month the device thinks is to come opens, the server day being on it', async () => {
   vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-10-31T23:00:00') });
-  api.getToday.mockResolvedValue({ today: '2026-11-05' });
+  dashboardApi.getToday.mockResolvedValue({ today: '2026-11-05' });
   openAt('/finance/tourist-tax?month=2026-11');
-  await waitFor(() => expect(api.getTouristTaxReport).toHaveBeenCalled());
+  await waitFor(() => expect(financeApi.getTouristTaxReport).toHaveBeenCalled());
   expect(firstMonthRead()).toBe('2026-11');
 });
 
 test('rule 32: a linked month still to come for the server opens the server default, nothing is sent for it', async () => {
   vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-02T10:00:00') });
-  api.getToday.mockResolvedValue({ today: '2026-11-05' });
+  dashboardApi.getToday.mockResolvedValue({ today: '2026-11-05' });
   openAt('/finance/tourist-tax?month=2026-12');
-  await waitFor(() => expect(api.getTouristTaxReport).toHaveBeenCalled());
+  await waitFor(() => expect(financeApi.getTouristTaxReport).toHaveBeenCalled());
   expect(firstMonthRead()).toBe('2026-10');
-  expect(api.getTouristTaxReport.mock.calls.every(([q]) => q.month !== '2026-12')).toBe(true);
+  expect(financeApi.getTouristTaxReport.mock.calls.every(([q]) => q.month !== '2026-12')).toBe(true);
 });
 
 test('rule 32: nothing is read before the server day is known', async () => {
   let answer;
-  api.getToday.mockReturnValue(new Promise((resolve) => { answer = resolve; }));
+  dashboardApi.getToday.mockReturnValue(new Promise((resolve) => { answer = resolve; }));
   openAt('/finance/tourist-tax');
   await new Promise((resolve) => { setTimeout(resolve, 30); });
-  expect(api.getTouristTaxReport).not.toHaveBeenCalled();
+  expect(financeApi.getTouristTaxReport).not.toHaveBeenCalled();
   answer({ today: '2026-03-15' }); // date-literal-ok: the server's day, mocked; the page reads nothing else
-  await waitFor(() => expect(api.getTouristTaxReport).toHaveBeenCalled());
+  await waitFor(() => expect(financeApi.getTouristTaxReport).toHaveBeenCalled());
   expect(firstMonthRead()).toBe('2026-02');
 });

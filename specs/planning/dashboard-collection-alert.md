@@ -173,7 +173,7 @@ are shown as plain information, never as an alert.
 | `client/src/pages/` | `client/src/pages/Dashboard.jsx` | T | Renders `operationalCollection` in the 4 payment cells (arrival row/card, departure row/card); the local `arrivalPaymentText` helper is replaced by a shared renderer. |
 | `client/src/components/` | `client/src/components/CollectionStatusCell.jsx` | C | Generic « what's left to collect » cell: alert line + neutral bucket detail + optional platform chip. Used 4× here (table cell / mobile card × arrivals / departures). |
 | `client/src/components/` | `client/src/components/StatusBadge.jsx` | — | Consumed as-is for the « Réglé par la plateforme » chip. |
-| `client/src/hooks/`, `services/`, `client/src/utils/`, `client/src/constants/`, `styles/`, `client/src/api.js` | — | — | (none — the field rides on the existing `GET /reservations/:id`) |
+| `client/src/hooks/`, `services/`, `client/src/utils/`, `client/src/constants/`, `styles/`, `client/src/services/calendarApi.js` | — | — | (none — the field rides on the existing `GET /reservations/:id`) |
 
 **Component reuse declaration:**
 

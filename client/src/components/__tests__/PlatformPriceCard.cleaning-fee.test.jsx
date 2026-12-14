@@ -6,12 +6,9 @@ import { MemoryRouter } from 'react-router';
 import { vi } from 'vitest';
 
 import PlatformPriceCard from '../PlatformPriceCard';
-import api from '../../api';
+import { pricingApi } from '../../services/pricingApi';
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: { getPlatformPrices: vi.fn() },
-}));
+vi.mock('../../services/pricingApi', () => ({ __esModule: true, pricingApi: { getPlatformPrices: vi.fn() } }));
 
 const render = (ui) => rtlRender(<MemoryRouter>{ui}</MemoryRouter>);
 
@@ -30,7 +27,7 @@ const gridWith = (airbnbFee) => ({
 beforeEach(() => { vi.clearAllMocks(); });
 
 test('Airbnb bills a cleaning fee: the column shows 122 € and its net, the others « — »', async () => {
-  api.getPlatformPrices.mockResolvedValue(gridWith({
+  pricingApi.getPlatformPrices.mockResolvedValue(gridWith({
     cleaningFee: 122, cleaningFeeDetail: { cleaningNet: 80, choresNet: 22.92, net: 102.92 },
   }));
   render(<PlatformPriceCard propertyId={1} />);
@@ -44,7 +41,7 @@ test('Airbnb bills a cleaning fee: the column shows 122 € and its net, the oth
 });
 
 test('no channel bills a cleaning fee: no column', async () => {
-  api.getPlatformPrices.mockResolvedValue(gridWith({ cleaningFee: null, cleaningFeeDetail: null }));
+  pricingApi.getPlatformPrices.mockResolvedValue(gridWith({ cleaningFee: null, cleaningFeeDetail: null }));
   render(<PlatformPriceCard propertyId={1} />);
   await screen.findByText('Très basse');
   expect(screen.queryByText('Ménage / séjour')).toBeNull();

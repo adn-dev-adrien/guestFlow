@@ -6,12 +6,9 @@ import { vi } from 'vitest';
 import { screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { reportOf, renderTaxPage, setPhone, TOTALS } from './touristTaxReportFixtures';
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: { getTouristTaxReport: vi.fn(), setTouristTaxDeclared: vi.fn() },
-}));
+vi.mock('../../services/financeApi', () => ({ __esModule: true, financeApi: { getTouristTaxReport: vi.fn(), setTouristTaxDeclared: vi.fn() } }));
 
-import api from '../../api';
+import { financeApi } from '../../services/financeApi';
 
 // date-literal-ok: display-only fixture dates, the page compares none of them with today
 const ROW = { reservationId: 7, reservationName: 'Jean Dupont', startDate: '2026-06-20', endDate: '2026-06-22', adults: 2, children: 1, nightsCount: 2, taxAmount: 4.8 };
@@ -22,9 +19,9 @@ const FULL = {
 
 beforeEach(() => {
   setPhone(false);
-  api.getTouristTaxReport.mockReset().mockResolvedValue(reportOf([ROW], { totals: FULL }));
+  financeApi.getTouristTaxReport.mockReset().mockResolvedValue(reportOf([ROW], { totals: FULL }));
   // date-literal-ok: display-only fixture dates, the page compares none of them with today
-  api.setTouristTaxDeclared.mockReset().mockResolvedValue({ declaredAt: '2026-07-01 10:00:00' });
+  financeApi.setTouristTaxDeclared.mockReset().mockResolvedValue({ declaredAt: '2026-07-01 10:00:00' });
 });
 afterAll(() => setPhone(null));
 
@@ -46,7 +43,7 @@ test('rule 59: every figure of the banner is the server figure, the platforms to
 });
 
 test('rule 59: everything declared says so', async () => {
-  api.getTouristTaxReport.mockResolvedValue(reportOf([ROW], { totals: { ...FULL, allDeclared: true, remainingAmount: 0 } }));
+  financeApi.getTouristTaxReport.mockResolvedValue(reportOf([ROW], { totals: { ...FULL, allDeclared: true, remainingAmount: 0 } }));
   renderTaxPage();
   await screen.findByText('Jean Dupont');
   expect(figure('amount').getByText('tout est déclaré')).toBeInTheDocument();
@@ -55,15 +52,15 @@ test('rule 59: everything declared says so', async () => {
 test('rule 21: a tick reads the report again and the banner takes the new totals', async () => {
   renderTaxPage();
   const box = await screen.findByRole('checkbox', { name: 'Déclarée — Jean Dupont' });
-  api.getTouristTaxReport.mockResolvedValue(reportOf(
+  financeApi.getTouristTaxReport.mockResolvedValue(reportOf(
     // date-literal-ok: display-only fixture dates, the page compares none of them with today
     [{ ...ROW, touristTaxDeclaredAt: '2026-07-01 10:00:00' }],
     { totals: { ...FULL, declaredAmount: 24.8, remainingAmount: 27.64 } },
   ));
   fireEvent.click(box);
-  await waitFor(() => expect(api.setTouristTaxDeclared).toHaveBeenCalledWith(7, true, { addedGuests: false }));
-  await waitFor(() => expect(api.getTouristTaxReport).toHaveBeenCalledTimes(2));
+  await waitFor(() => expect(financeApi.setTouristTaxDeclared).toHaveBeenCalledWith(7, true, { addedGuests: false }));
+  await waitFor(() => expect(financeApi.getTouristTaxReport).toHaveBeenCalledTimes(2));
   await waitFor(() => expect(figure('declared').getByText('24,80 €')).toBeInTheDocument());
   expect(figure('amount').getByText('27,64 €')).toBeInTheDocument();
-  expect(api.getTouristTaxReport.mock.calls[1][0]).toEqual(api.getTouristTaxReport.mock.calls[0][0]);
+  expect(financeApi.getTouristTaxReport.mock.calls[1][0]).toEqual(financeApi.getTouristTaxReport.mock.calls[0][0]);
 });

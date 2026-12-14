@@ -11,7 +11,8 @@
  */
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Alert, Box, Checkbox, Chip, FormControlLabel, TextField, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
-import api from '../api';
+import { paymentsApi } from '../services/paymentsApi';
+import { settingsApi } from '../services/settingsApi';
 import FormDialog from './FormDialog';
 import FocusKeeper from './FocusKeeper';
 import LoadingState from './LoadingState';
@@ -112,7 +113,7 @@ export default function StandaloneSaleDialog({ open, onClose, onSold, client = n
     if (!open) return undefined;
     let current = true;
     setCatalogueError(false);
-    api.getSuggestedArticlesCatalogue({ q: '' }).then((res) => { if (current) setCatalogue(res.articles); }).catch(() => { if (current) setCatalogueError(true); });
+    settingsApi.getSuggestedArticlesCatalogue({ q: '' }).then((res) => { if (current) setCatalogue(res.articles); }).catch(() => { if (current) setCatalogueError(true); });
     return () => { current = false; };
   }, [open, catalogueTry]);
 
@@ -125,7 +126,7 @@ export default function StandaloneSaleDialog({ open, onClose, onSold, client = n
     customer,
   }), [draft.extras, customer]);
   const emailBad = !client && draft.email.trim() !== '' && !EMAIL.test(draft.email.trim());
-  const fetcher = useCallback((request, options) => api.quoteStandaloneSale(request, options), []);
+  const fetcher = useCallback((request, options) => paymentsApi.quoteStandaloneSale(request, options), []);
   // Loop t26 UI26-1 — only the articles decide whether the quote can be asked: the customer fields never disable it (an e-mail being
   // typed, « Enregistrer comme client » without a name), so the Total, the payment and the typed tender lines stay on screen; those
   // fields block the SAVE only (`emailBad`, `nameMissing`).
@@ -171,21 +172,21 @@ export default function StandaloneSaleDialog({ open, onClose, onSold, client = n
     if (at < 0) return { ...prev, extras: [...prev.extras, { articleRef: article.articleRef, label: article.label, max: article.max, quantity: 1, offered: false }] };
     return { ...prev, extras: prev.extras.map((entry, i) => (i === at ? { ...entry, quantity: entry.quantity + 1 } : entry)) };
   });
-  const search = useCallback((q) => api.getSuggestedArticlesCatalogue({ q }).then((res) => res.groups || []), []);
+  const search = useCallback((q) => settingsApi.getSuggestedArticlesCatalogue({ q }).then((res) => res.groups || []), []);
 
   async function save() {
     if (!ready || !commit.live()) return;
     setBusy(true);
     setError(null);
     try {
-      const sold = await api.sellStandaloneSale({
+      const sold = await paymentsApi.sellStandaloneSale({
         ...body,
         acceptedTotalCents: document.totals.totalCents,
         payment: payNow ? { tenders: paymentNow.tenders, shortfall: paymentNow.shortfall } : undefined,
       });
       let result = sold;
       if (linkMode) {
-        try { result = await api.mintStandaloneSaleLink(sold.document.document.id, draft.email.trim() ? { email: draft.email.trim() } : {}); } catch (e) { setLink((state) => ({ ...state, error: e.message })); }
+        try { result = await paymentsApi.mintStandaloneSaleLink(sold.document.document.id, draft.email.trim() ? { email: draft.email.trim() } : {}); } catch (e) { setLink((state) => ({ ...state, error: e.message })); }
       }
       setSaved({ ...result, sale: result.sale || sold.sale, document: result.document || sold.document });
       setLink((state) => ({ ...state, busy: false, sentTo: null }));
@@ -228,9 +229,9 @@ export default function StandaloneSaleDialog({ open, onClose, onSold, client = n
             busy={link.busy}
             error={link.error}
             sentTo={link.sentTo}
-            onMint={(email) => linkAction(() => api.mintStandaloneSaleLink(saleId, email ? { email } : {}))}
-            onSendEmail={(open) => linkAction(() => api.emailStandaloneSaleLink(saleId, open.id))}
-            onWithdraw={(open) => linkAction(() => api.withdrawStandaloneSaleLink(saleId, open.id))}
+            onMint={(email) => linkAction(() => paymentsApi.mintStandaloneSaleLink(saleId, email ? { email } : {}))}
+            onSendEmail={(open) => linkAction(() => paymentsApi.emailStandaloneSaleLink(saleId, open.id))}
+            onWithdraw={(open) => linkAction(() => paymentsApi.withdrawStandaloneSaleLink(saleId, open.id))}
           />
         </Box>
       </FormDialog>

@@ -246,7 +246,7 @@ admin payload, the reservation payload and the public payload.
 | `client/src/components/` | `client/src/components/CollapsibleSection.jsx` | **C** | Generic: title, optional count badge, `defaultExpanded`, `pinned` slot, custom toggle label, children |
 | `client/src/components/` | ~~`client/src/components/PricedItemsPage.jsx`~~ | T | New generic `extraColumns` prop (sortable, with an xs-card line) — the page is shared with Ressources, so a hardcoded « Catégorie » column would have leaked there; `renderForm` now also receives `items` |
 
-`client/src/api.js` is **not** touched: `createOption` / `updateOption` post the whole form payload, so
+`client/src/services/catalogueApi.js` is **not** touched: `createOption` / `updateOption` post the whole form payload, so
 `category` rides along.
 
 **Component reuse declaration:**

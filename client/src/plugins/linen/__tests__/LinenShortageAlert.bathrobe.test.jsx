@@ -4,17 +4,17 @@ import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { vi } from 'vitest';
 
-vi.mock('../../../api', () => ({ default: { getLinenShortageAlert: vi.fn() } }));
+vi.mock('../../../services/dashboardApi', () => ({ dashboardApi: { getLinenShortageAlert: vi.fn() } }));
 vi.mock('../../sdk', async (importOriginal) => ({
   ...(await importOriginal()),
   AttentionCard: ({ children }) => <div>{children}</div>,
 }));
 
-import api from '../../../api';
+import { dashboardApi } from '../../../services/dashboardApi';
 import LinenShortageAlert from '../LinenShortageAlert';
 
 test('a bathrobe shortage reads « Peignoirs : jusqu’à 2 manquants »', async () => {
-  api.getLinenShortageAlert.mockResolvedValue({
+  dashboardApi.getLinenShortageAlert.mockResolvedValue({
     shortagesByType: [{
       type: 'bathrobe', label: 'Peignoirs', maxMissing: 2, firstShortageDate: '2026-12-10', lastShortageDate: '2026-12-12', laterShortage: false, impactedReservations: [], // date-literal-ok: nothing compares it with today
     }],

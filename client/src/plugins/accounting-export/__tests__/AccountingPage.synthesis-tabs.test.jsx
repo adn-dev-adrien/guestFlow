@@ -11,19 +11,18 @@ import theme from '../../../theme';
 import DialogProvider from '../../../components/DialogProvider';
 import { synthesisPayload } from './synthesisFixtures';
 
-vi.mock('../../../api', () => ({
-  __esModule: true,
-  default: {
+vi.mock('../../../services/dashboardApi', () => ({ __esModule: true, dashboardApi: { getToday: vi.fn(() => Promise.resolve({ today: '2099-11-05' })) } }));
+vi.mock('../../../services/financeApi', () => ({
+  __esModule: true, financeApi: {
     getAccountingPlatforms: vi.fn(() => Promise.resolve({ rows: [], totalCommission: 0 })),
     getAccountingSales: vi.fn(() => Promise.resolve({ totals: { entriesCount: 0, allBalanced: true, totalDebits: 0, taxOnlyEntries: [] }, entries: [] })),
     getAccountingSynthesis: vi.fn(),
     downloadAccountingSalesCsv: vi.fn(),
-    getToday: vi.fn(() => Promise.resolve({ today: '2099-11-05' })),
   },
 }));
 vi.mock('../../../hooks/useAuth', () => ({ __esModule: true, useAuth: vi.fn() }));
 
-import api from '../../../api';
+import { financeApi } from '../../../services/financeApi';
 import { useAuth } from '../../../hooks/useAuth';
 import AccountingPage from '../AccountingPage';
 
@@ -39,8 +38,8 @@ const renderPage = (entry = '/comptabilite') => render(
 
 beforeEach(() => {
   useAuth.mockReturnValue({ user: { id: 1, roles: ['admin'] } });
-  api.getAccountingSynthesis.mockReset();
-  api.getAccountingSynthesis.mockResolvedValue(synthesisPayload());
+  financeApi.getAccountingSynthesis.mockReset();
+  financeApi.getAccountingSynthesis.mockResolvedValue(synthesisPayload());
 });
 
 test('rule 23 — the page opens on « Synthèse », the other tabs counted by the server', async () => {
@@ -53,7 +52,7 @@ test('rule 23 — the page opens on « Synthèse », the other tabs counted by t
   await waitFor(() => expect(within(tabs).getByRole('tab', { name: /Écritures 0/ })).toBeInTheDocument());
   expect(await screen.findByText('Récapitulatif TVA à déclarer')).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Télécharger le CSV des ventes' })).toBeNull();
-  expect(api.getAccountingSynthesis).toHaveBeenCalledWith({ period: '', month: '', quarter: '', fiscalYear: '', from: '', to: '' });
+  expect(financeApi.getAccountingSynthesis).toHaveBeenCalledWith({ period: '', month: '', quarter: '', fiscalYear: '', from: '', to: '' });
 });
 
 test('rule 23 — a journal link opens « Écritures », with its CSV; the tab keeps the synthesis period in the URL', async () => {
@@ -66,21 +65,21 @@ test('rule 23 — a journal link opens « Écritures », with its CSV; the tab k
   expect(location.search).toContain('tab=encaissements');
   expect(location.search).toContain('sq=2099-Q3');
   expect(location.search).toContain('month=8');
-  expect(api.getAccountingSynthesis).toHaveBeenLastCalledWith(expect.objectContaining({ period: 'quarter', quarter: '2099-Q3' }));
+  expect(financeApi.getAccountingSynthesis).toHaveBeenLastCalledWith(expect.objectContaining({ period: 'quarter', quarter: '2099-Q3' }));
 });
 
 test('rule 24 — a period picked is sent to the server and kept in the URL', async () => {
   renderPage();
   await screen.findByText('Récapitulatif TVA à déclarer');
   await userEvent.click(screen.getByRole('button', { name: 'Exercice' }));
-  await waitFor(() => expect(api.getAccountingSynthesis).toHaveBeenLastCalledWith(expect.objectContaining({ period: 'fy' })));
+  await waitFor(() => expect(financeApi.getAccountingSynthesis).toHaveBeenLastCalledWith(expect.objectContaining({ period: 'fy' })));
   expect(location.search).toContain('p=fy');
 });
 
 test('rule 24 — a refused period keeps the bar and the last figures, and says why', async () => {
   renderPage();
   await screen.findByText('Récapitulatif TVA à déclarer');
-  api.getAccountingSynthesis.mockRejectedValueOnce(new Error('Période inconnue.'));
+  financeApi.getAccountingSynthesis.mockRejectedValueOnce(new Error('Période inconnue.'));
   await userEvent.click(screen.getByRole('button', { name: 'Mois' }));
   expect(await screen.findByText('Période inconnue.')).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Trimestre' })).toBeInTheDocument();

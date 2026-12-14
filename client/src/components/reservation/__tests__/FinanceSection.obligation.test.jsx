@@ -6,11 +6,8 @@ import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
 import { renderFinance, dueRow, ledgerOf } from './ledgerFixtures';
 
-vi.mock('../../../api', () => ({
-  __esModule: true,
-  default: { closeRefundObligation: vi.fn(() => Promise.resolve({})), markPayment: vi.fn() },
-}));
-import api from '../../../api';
+vi.mock('../../../services/reservationsApi', () => ({ __esModule: true, reservationsApi: { closeRefundObligation: vi.fn(() => Promise.resolve({})), markPayment: vi.fn() } }));
+import { reservationsApi } from '../../../services/reservationsApi';
 
 const owed = (over = {}) => dueRow('obligation-4', 'Paiement en double à rembourser', 70, {
   stateLabel: 'À rembourser',
@@ -34,7 +31,7 @@ test('rule 75 — confirming closes the obligation as settled and re-reads the l
   await user.click(screen.getByRole('button', { name: /^Marquer remboursé/ }));
   expect(await screen.findByText('Marquer comme remboursé ?')).toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: 'Marquer remboursé' }));
-  await waitFor(() => expect(api.closeRefundObligation).toHaveBeenCalledWith(7, 4, 'settled'));
+  await waitFor(() => expect(reservationsApi.closeRefundObligation).toHaveBeenCalledWith(7, 4, 'settled'));
   expect(ctx.reloadReservationFinance).toHaveBeenCalled();
 });
 
@@ -43,11 +40,11 @@ test('rule 75 — declining the confirmation writes nothing', async () => {
   renderFinance({ editingReservationId: 7, ledger: ledgerOf([owed()]) });
   await user.click(screen.getByRole('button', { name: /^Marquer remboursé/ }));
   await user.click(await screen.findByRole('button', { name: 'Annuler' }));
-  expect(api.closeRefundObligation).not.toHaveBeenCalled();
+  expect(reservationsApi.closeRefundObligation).not.toHaveBeenCalled();
 });
 
 test('rule 75 — a refusal of the server is said, the ledger is not re-read', async () => {
-  api.closeRefundObligation.mockRejectedValueOnce(new Error('Déjà clos.'));
+  reservationsApi.closeRefundObligation.mockRejectedValueOnce(new Error('Déjà clos.'));
   const user = userEvent.setup();
   const { ctx } = renderFinance({ editingReservationId: 7, ledger: ledgerOf([owed()]) });
   await user.click(screen.getByRole('button', { name: /^Marquer remboursé/ }));

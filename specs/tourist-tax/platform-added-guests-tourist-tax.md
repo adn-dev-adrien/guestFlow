@@ -289,7 +289,7 @@ is declared to the commune. The accommodation no longer pays for it.
 |---|---|---|---|
 | `client/src/components/` | `client/src/components/PricingSummary.jsx` | T | Rule 14: render the line from the quote |
 | `client/src/pages/` | `client/src/pages/TouristTaxPage.jsx` | T | Rules 12, 21, 24: render the added-guests row with its own tick, the gap with no person, read the month again after a tick |
-| root | `client/src/api.js` | T | `setTouristTaxDeclared` carries `addedGuests` |
+| root | `client/src/services/financeApi.js` | T | `setTouristTaxDeclared` carries `addedGuests` |
 
 **Component reuse:** consumes the existing rows and chip of `PricingSummary`. No new component, no new
 input. The client computes nothing.

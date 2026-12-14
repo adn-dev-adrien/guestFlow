@@ -387,7 +387,7 @@ unchanged: the data lines of `describe` reach the client as they are, `warning` 
 | `client/src/components/` | `client/src/components/PluginCard.jsx` | T | Warning lines apart, before the choice (rule 18) |
 
 It reuses `StatusBadge`, `ErrorAlert`, `MaskedTextField` and the app dialogs. `NeatInsuranceStatus` is
-specific (one plugin, one line). The slot is generic. `client/src/api.js` and `client/src/pages/OptionsPage.jsx` are unchanged.
+specific (one plugin, one line). The slot is generic. `client/src/services/pluginsApi.js` and `client/src/pages/OptionsPage.jsx` are unchanged.
 
 ### 4.3 API contract
 

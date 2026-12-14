@@ -9,19 +9,18 @@ import { MemoryRouter } from 'react-router';
 
 // The « Plan comptable » link is a slot of the accounting export (specs/plugins/plugins-phase-2-hosts.md rule 19).
 vi.mock('../../../hooks/usePlugins', () => ({ usePlugin: () => true }));
-vi.mock('../../../api', () => ({
-  __esModule: true,
-  default: { getPlatformSettings: vi.fn(), savePlatformSettings: vi.fn() },
-}));
+vi.mock('../../../services/calendarApi', () => ({ __esModule: true, calendarApi: { getPlatformSettings: vi.fn(), savePlatformSettings: vi.fn() } }));
 
 vi.mock('../../../components/DialogProvider', () => {
   const stableToast = { showSuccess: vi.fn(), showError: vi.fn() };
   return { __esModule: true, useToast: () => stableToast };
 });
 
-import api from '../../../api';
+import { calendarApi } from '../../../services/calendarApi';
 import PlatformsSettingsPage, { __test } from '../PlatformsSettingsPage';
 import { LIMITS } from './platformLimitsFixtures';
+
+const api = { ...calendarApi };
 
 const PLATFORMS = [
   { id: 1, name: 'direct', isDirect: true, color: '#c9a227', commissionPercent: 5, takesDeposit: null, touristTaxCollection: null, payoutDueDays: null },

@@ -4,17 +4,29 @@
 import React from 'react';
 import { fireEvent } from '@testing-library/react';
 import { vi } from 'vitest';
-import api from '../api';
+import { settingsApi as api } from '../services/settingsApi';
 import NewVoucherPage from '../plugins/gift-vouchers/NewVoucherPage';
 import { OFFER, Shell } from '../plugins/gift-vouchers/__tests__/giftVoucherFixtures';
 import {
   runFamily, formatFailures, harnessSeeds, harnessSteps, harnessTimeout, press, retryOp, remountOp,
 } from './moneyDialogsHarness';
 
-vi.mock('../api', async () => (await import('./moneyDialogsHarness')).apiModule());
+const apiDomains = await vi.hoisted(async () => (await import('./apiDomainMocks')).apiDomainMocks(async () => (await import('./moneyDialogsHarness')).apiModule()));
+vi.mock('../services/settingsApi', () => apiDomains.settings());
+vi.mock('../services/clientsApi', () => apiDomains.clients());
+vi.mock('../services/catalogueApi', () => apiDomains.catalogue());
+vi.mock('../services/pricingApi', () => apiDomains.pricing());
+vi.mock('../services/reservationsApi', () => apiDomains.reservations());
+vi.mock('../services/paymentsApi', () => apiDomains.payments());
+vi.mock('../services/financeApi', () => apiDomains.finance());
+vi.mock('../services/emailsApi', () => apiDomains.emails());
+vi.mock('../services/devisApi', () => apiDomains.devis());
+vi.mock('../services/calendarApi', () => apiDomains.calendar());
+vi.mock('../services/dashboardApi', () => apiDomains.dashboard());
+vi.mock('../services/pluginsApi', () => apiDomains.plugins());
 // The plugin's API module goes through the same fake server: each call is a route of its own.
 vi.mock('../plugins/gift-vouchers/giftVouchersApi', async () => {
-  const { default: harnessApi } = await import('../api');
+  const { settingsApi: harnessApi } = await import('../services/settingsApi');
   return {
     default: {
       getOffer: () => harnessApi.giftOffer(),

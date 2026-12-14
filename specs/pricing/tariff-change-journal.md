@@ -122,7 +122,7 @@ changement de grille sur les réservations.
 | `services/` | — | — | (aucun) |
 | `client/src/utils/` | — | — | (aucun) |
 | `client/src/constants/` | — | — | (aucun) |
-| `client/src/api.js` | `client/src/api.js` | T | Trois appels : liste, création, suppression |
+| `client/src/services/pricingApi.js` | `client/src/services/pricingApi.js` | T | Trois appels : liste, création, suppression |
 
 **Component reuse declaration :**
 

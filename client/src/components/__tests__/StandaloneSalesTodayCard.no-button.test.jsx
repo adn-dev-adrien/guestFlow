@@ -4,12 +4,12 @@ import React from 'react';
 import { render, screen } from '@testing-library/react';
 import { vi } from 'vitest';
 
-vi.mock('../../api', () => ({ __esModule: true, default: { getStandaloneSales: vi.fn() } }));
-import api from '../../api';
+vi.mock('../../services/paymentsApi', () => ({ __esModule: true, paymentsApi: { getStandaloneSales: vi.fn() } }));
+import { paymentsApi } from '../../services/paymentsApi';
 import StandaloneSalesTodayCard from '../StandaloneSalesTodayCard';
 
 test('without `onNewSale` the card lists the day and offers no button', async () => {
-  api.getStandaloneSales.mockResolvedValue({ day: '2099-02-13', sales: [] });
+  paymentsApi.getStandaloneSales.mockResolvedValue({ day: '2099-02-13', sales: [] });
   render(<StandaloneSalesTodayCard />);
   await screen.findByRole('region', { name: /Ventes hors séjour/ });
   expect(screen.queryByRole('button', { name: 'Vente hors séjour' })).toBeNull();

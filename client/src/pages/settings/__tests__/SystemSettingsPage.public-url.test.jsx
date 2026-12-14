@@ -10,10 +10,7 @@ import { vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 
-vi.mock('../../../api', () => ({
-  __esModule: true,
-  default: { getSettings: vi.fn(), updateSettings: vi.fn() },
-}));
+vi.mock('../../../services/settingsApi', () => ({ __esModule: true, settingsApi: { getSettings: vi.fn(), updateSettings: vi.fn() } }));
 
 vi.mock('../../../components/DialogProvider', () => {
   const stableToast = { showSuccess: vi.fn(), showError: vi.fn() };
@@ -26,8 +23,10 @@ vi.mock('../../../components/DialogProvider', () => {
 vi.mock('../../../components/SettingsSystemUpdateSection', () => ({ __esModule: true, default: () => null }));
 vi.mock('../../../components/TranslationCatalogueCard', () => ({ __esModule: true, default: () => null }));
 
-import api from '../../../api';
+import { settingsApi } from '../../../services/settingsApi';
 import SystemSettingsPage from '../SystemSettingsPage';
+
+const api = { ...settingsApi };
 
 const payload = (derived) => ({ smtp: { publicUrl: '', derived }, updatedAtLabel: 'aujourd’hui' });
 

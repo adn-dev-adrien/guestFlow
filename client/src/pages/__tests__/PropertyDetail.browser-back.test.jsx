@@ -4,17 +4,26 @@ import { screen, fireEvent, waitFor } from '@testing-library/react';
 import { vi } from 'vitest';
 
 vi.mock('../../components/IcalExportCard', () => ({ default: () => null }));
-vi.mock('../../api', () => ({
-  default: {
+vi.mock('../../services/calendarApi', () => ({ calendarApi: { getPlatformSettings: vi.fn() } }));
+vi.mock('../../services/catalogueApi', () => ({
+  catalogueApi: {
     getArticleLabels: vi.fn(() => Promise.resolve({ labels: [] })),
-    getProperty: vi.fn(), getPropertyLimits: vi.fn(), getOptions: vi.fn(), getPropertyArrivalFacts: vi.fn(), savePropertyArrivalFacts: vi.fn(),
-    updateProperty: vi.fn(), createProperty: vi.fn(), deleteProperty: vi.fn(),
-    getPropertyPlatforms: vi.fn(), getPlatformSettings: vi.fn(), createOption: vi.fn(), updateOption: vi.fn(),
+    getProperty: vi.fn(),
+    getPropertyLimits: vi.fn(),
+    getOptions: vi.fn(),
+    getPropertyArrivalFacts: vi.fn(),
+    savePropertyArrivalFacts: vi.fn(),
+    updateProperty: vi.fn(),
+    createProperty: vi.fn(),
+    deleteProperty: vi.fn(),
+    getPropertyPlatforms: vi.fn(),
+    createOption: vi.fn(),
+    updateOption: vi.fn(),
   },
 }));
 vi.mock('../../hooks/usePlugins', () => ({ usePlugin: () => true }));
 
-import api from '../../api';
+import { catalogueApi } from '../../services/catalogueApi';
 import installBackGuard from '../../utils/backGuard';
 import { renderApp, openDirty, resetLogementMocks, clearLeaveGuards } from './propertyDetailGuardFixtures';
 
@@ -57,11 +66,11 @@ test('rule 40: « Enregistrer et quitter » saves, then performs the back', asyn
   window.history.back();
   fireEvent.click(await screen.findByRole('button', { name: 'Enregistrer et quitter' }));
   expect(await screen.findByText('page précédente')).toBeInTheDocument();
-  expect(api.savePropertyArrivalFacts).toHaveBeenCalled();
+  expect(catalogueApi.savePropertyArrivalFacts).toHaveBeenCalled();
 });
 
 test('rule 43: an unknown logement says so, with the way back to the list and no retry', async () => {
-  api.getProperty.mockRejectedValue(Object.assign(new Error('Not found'), { status: 404 }));
+  catalogueApi.getProperty.mockRejectedValue(Object.assign(new Error('Not found'), { status: 404 }));
   renderApp();
   expect(await screen.findByText('Logement introuvable.')).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: /Réessayer/ })).toBeNull();
@@ -70,7 +79,7 @@ test('rule 43: an unknown logement says so, with the way back to the list and no
 });
 
 test('rule 43: any other failure stays a load failure with its retry', async () => {
-  api.getProperty.mockRejectedValue(Object.assign(new Error('Connexion au serveur impossible.'), { code: 'NETWORK' }));
+  catalogueApi.getProperty.mockRejectedValue(Object.assign(new Error('Connexion au serveur impossible.'), { code: 'NETWORK' }));
   renderApp();
   expect(await screen.findByText('Impossible de charger le logement.')).toBeInTheDocument();
   expect(screen.getByRole('button', { name: /Réessayer/ })).toBeInTheDocument();

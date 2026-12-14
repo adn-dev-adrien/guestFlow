@@ -8,12 +8,9 @@ import { vi } from 'vitest';
 import theme from '../../theme';
 import DialogProvider from '../../components/DialogProvider';
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: {
-    getToday: vi.fn(), getPlanningToday: vi.fn(), getAttention: vi.fn(), markPayment: vi.fn(),
-  },
-}));
+vi.mock('../../services/calendarApi', () => ({ __esModule: true, calendarApi: { getPlanningToday: vi.fn() } }));
+vi.mock('../../services/dashboardApi', () => ({ __esModule: true, dashboardApi: { getToday: vi.fn(), getAttention: vi.fn() } }));
+vi.mock('../../services/reservationsApi', () => ({ __esModule: true, reservationsApi: { markPayment: vi.fn() } }));
 const { mockAuth, navigateSpy, dialog } = vi.hoisted(() => ({
   mockAuth: { user: { roles: ['admin'], enabledPlugins: ['sas'] } },
   navigateSpy: vi.fn(),
@@ -27,7 +24,8 @@ vi.mock('../../plugins/sas/ReservationSasDialog', () => ({
   default: (props) => { dialog.props = props; return props.open ? <div data-testid="sas-dialog">{`${props.mode}:${props.reservationId}`}</div> : null; },
 }));
 
-import api from '../../api';
+import { calendarApi } from '../../services/calendarApi';
+import { dashboardApi } from '../../services/dashboardApi';
 import Dashboard from '../Dashboard';
 import { dayLists } from './dashboardFixtures';
 
@@ -38,7 +36,7 @@ const stay = (id, extra = {}) => ({
   firstName: 'Camille', lastName: `Client${id}`, doubleBeds: 1, singleBeds: 0, babyBeds: 0, options: [], resources: [], cautionAmount: 0, ...extra,
 });
 const withSas = (event, sas) => ({ ...event, sas });
-const serve = (...events) => api.getPlanningToday.mockResolvedValue({ today: TODAY, events, nextArrival: null });
+const serve = (...events) => calendarApi.getPlanningToday.mockResolvedValue({ today: TODAY, events, nextArrival: null });
 const [arrival2] = dayLists({ today: TODAY, arrivals: [stay(2)] }).events;
 const [departure1] = dayLists({ today: TODAY, departures: [stay(1, { checkInDone: 1 })] }).events;
 const tiles = () => screen.getAllByTestId('day-event-tile');
@@ -50,8 +48,8 @@ beforeEach(() => {
   vi.clearAllMocks();
   dialog.props = null;
   mockAuth.user = { roles: ['admin'], enabledPlugins: ['sas'] };
-  api.getToday.mockResolvedValue({ today: TODAY });
-  api.getAttention.mockResolvedValue({ pinned: [], items: [], total: 0 });
+  dashboardApi.getToday.mockResolvedValue({ today: TODAY });
+  dashboardApi.getAttention.mockResolvedValue({ pinned: [], items: [], total: 0 });
 });
 
 test('rule 3 — the administrator\'s tile opens the stay\'s fiche', async () => {
@@ -70,7 +68,7 @@ test('rules 4, 6 — the SAS button opens the SAS over the home, never the fiche
   expect(screen.getByTestId('sas-dialog')).toHaveTextContent('arrival:2');
   expect(navigateSpy).not.toHaveBeenCalled();
   act(() => dialog.props.onDone());
-  await waitFor(() => expect(api.getPlanningToday).toHaveBeenCalledTimes(2));
+  await waitFor(() => expect(calendarApi.getPlanningToday).toHaveBeenCalledTimes(2));
   expect(screen.queryByTestId('sas-dialog')).toBeNull();
 });
 
@@ -82,7 +80,7 @@ test('rule 6 — a departure\'s button opens the departure SAS; closing leaves t
   expect(screen.getByTestId('sas-dialog')).toHaveTextContent('departure:1');
   act(() => dialog.props.onClose());
   expect(screen.queryByTestId('sas-dialog')).toBeNull();
-  expect(api.getPlanningToday).toHaveBeenCalledTimes(1);
+  expect(calendarApi.getPlanningToday).toHaveBeenCalledTimes(1);
 });
 
 test('rule 4 — a done SAS shows the green check and stays openable to review', async () => {

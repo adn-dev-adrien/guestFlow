@@ -8,21 +8,25 @@ import { vi } from 'vitest';
 import theme from '../../../theme';
 import DialogProvider from '../../../components/DialogProvider';
 import BillableAmountsTab from '../BillableAmountsTab';
-import api from '../../../api';
+import { settingsApi } from '../../../services/settingsApi';
 
-vi.mock('../../../api', () => ({
-  default: {
-    getLinenItems: vi.fn(),
-    getRepairAmounts: vi.fn(() => Promise.resolve([])),
-    updateLinenItems: vi.fn(() => Promise.resolve([])),
-    updateRepairAmounts: vi.fn(() => Promise.resolve([])),
+vi.mock('../../../services/pluginsApi', () => ({
+  pluginsApi: {
     getPluginSettings: vi.fn(() => Promise.resolve({ extinguisherCheck: '1' })),
     savePluginSettings: vi.fn(() => Promise.resolve({ extinguisherCheck: '1' })),
   },
 }));
+vi.mock('../../../services/settingsApi', () => ({
+  settingsApi: {
+    getLinenItems: vi.fn(),
+    getRepairAmounts: vi.fn(() => Promise.resolve([])),
+    updateLinenItems: vi.fn(() => Promise.resolve([])),
+    updateRepairAmounts: vi.fn(() => Promise.resolve([])),
+  },
+}));
 
 test('the towel family reads « Serviettes et peignoirs » and lists a Peignoir item', async () => {
-  api.getLinenItems.mockResolvedValue([{ id: 2, label: 'Peignoir', price: 15, category: 'towel' }]);
+  settingsApi.getLinenItems.mockResolvedValue([{ id: 2, label: 'Peignoir', price: 15, category: 'towel' }]);
   render(
     <MemoryRouter>
       <ThemeProvider theme={theme}>

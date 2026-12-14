@@ -6,10 +6,7 @@ import React from 'react';
 import { vi } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: { resendSecondFactor: vi.fn() },
-}));
+vi.mock('../../services/settingsApi', () => ({ __esModule: true, settingsApi: { resendSecondFactor: vi.fn() } }));
 
 const completeSecondFactor = vi.fn();
 vi.mock('../../hooks/useAuth', () => ({
@@ -17,14 +14,14 @@ vi.mock('../../hooks/useAuth', () => ({
   useAuth: () => ({ completeSecondFactor }),
 }));
 
-import api from '../../api';
+import { settingsApi } from '../../services/settingsApi';
 import SecondFactorForm from '../SecondFactorForm';
 
 const TOTP_STEP = { step: 'second-factor', method: 'totp', message: 'Code à 6 chiffres de l’appli d’authentification.' };
 
 beforeEach(() => {
   completeSecondFactor.mockReset();
-  api.resendSecondFactor.mockReset();
+  settingsApi.resendSecondFactor.mockReset();
 });
 
 test('rules 7, 32 — the field is numeric with one-time-code autocomplete, sent at the 6th digit with the trust box', async () => {
@@ -83,7 +80,7 @@ test('rules 8, 33 — a wrong code and the lock are shown under the field as the
 test('rule 6 — « Renvoyer le code » only for the email method', async () => {
   const { rerender } = render(<SecondFactorForm step={TOTP_STEP} onCancel={() => {}} />);
   expect(screen.queryByRole('button', { name: 'Renvoyer le code' })).toBeNull();
-  api.resendSecondFactor.mockResolvedValue({ message: 'Nouveau code envoyé ; le précédent ne marche plus.' });
+  settingsApi.resendSecondFactor.mockResolvedValue({ message: 'Nouveau code envoyé ; le précédent ne marche plus.' });
   rerender(<SecondFactorForm step={{ ...TOTP_STEP, method: 'email', message: 'Code envoyé à m•••e@x.fr, valable 10 minutes.' }} onCancel={() => {}} />);
   fireEvent.click(screen.getByRole('button', { name: 'Renvoyer le code' }));
   expect(await screen.findByText('Nouveau code envoyé ; le précédent ne marche plus.')).toBeTruthy();

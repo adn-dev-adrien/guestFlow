@@ -8,7 +8,7 @@ import { renderFinance as renderLedger, dueRow, paidRow, editable, ledgerOf } fr
 // (`checkoutComplement.endOfStayAmount`, 0 here), and the card's « Montant ajusté » reads that part, not the end of stay's
 // total, so a typed total lands whole on the arrival complement.
 
-vi.mock('../../../api', () => ({ __esModule: true, default: { markPayment: vi.fn() } }));
+vi.mock('../../../services/reservationsApi', () => ({ __esModule: true, reservationsApi: { markPayment: vi.fn() } }));
 
 const row = (key, label, amount, paid) => (paid ? paidRow : dueRow)(key, label, amount, {
   amountEdit: editable('complement'), detail: { slot: key },

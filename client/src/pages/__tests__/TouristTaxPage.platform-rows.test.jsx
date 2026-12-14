@@ -4,12 +4,9 @@ import { vi } from 'vitest';
 import { screen, within } from '@testing-library/react';
 import { reportOf, renderTaxPage, setPhone } from './touristTaxReportFixtures';
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: { getTouristTaxReport: vi.fn(), setTouristTaxDeclared: vi.fn() },
-}));
+vi.mock('../../services/financeApi', () => ({ __esModule: true, financeApi: { getTouristTaxReport: vi.fn(), setTouristTaxDeclared: vi.fn() } }));
 
-import api from '../../api';
+import { financeApi } from '../../services/financeApi';
 
 // date-literal-ok: display-only fixture dates, the page compares none of them with today
 const OURS = { reservationId: 7, reservationName: 'Jean Dupont', startDate: '2026-06-20', endDate: '2026-06-22', adults: 2, children: 0, nightsCount: 2, taxAmount: 4.8 };
@@ -18,7 +15,7 @@ const PLATFORM = {
   declarable: false, taxAmount: 5.28,
 };
 
-beforeEach(() => api.getTouristTaxReport.mockReset().mockResolvedValue(reportOf([OURS, PLATFORM])));
+beforeEach(() => financeApi.getTouristTaxReport.mockReset().mockResolvedValue(reportOf([OURS, PLATFORM])));
 afterAll(() => setPhone(null));
 
 test('rule 22: the platform row is muted, tagged, and has no box', async () => {

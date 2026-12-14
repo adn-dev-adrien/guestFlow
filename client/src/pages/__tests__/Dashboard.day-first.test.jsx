@@ -10,16 +10,10 @@ import theme from '../../theme';
 import DialogProvider from '../../components/DialogProvider';
 import { DATA_CHANGED_EVENT } from '../../constants/appEvents';
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: {
-    getToday: vi.fn(),
-    getProperties: vi.fn(),
-    getPlanningToday: vi.fn(),
-    getAttention: vi.fn(),
-    markPayment: vi.fn(),
-  },
-}));
+vi.mock('../../services/calendarApi', () => ({ __esModule: true, calendarApi: { getPlanningToday: vi.fn() } }));
+vi.mock('../../services/catalogueApi', () => ({ __esModule: true, catalogueApi: { getProperties: vi.fn() } }));
+vi.mock('../../services/dashboardApi', () => ({ __esModule: true, dashboardApi: { getToday: vi.fn(), getAttention: vi.fn() } }));
+vi.mock('../../services/reservationsApi', () => ({ __esModule: true, reservationsApi: { markPayment: vi.fn() } }));
 const { mockAuth } = vi.hoisted(() => ({ mockAuth: { user: { roles: ['admin'], enabledPlugins: [] } } }));
 vi.mock('../../hooks/useAuth', () => ({ __esModule: true, useAuth: () => mockAuth }));
 vi.mock('../../components/CumulativeMonthCalendar', () => ({ __esModule: true, default: () => <div>CUMULATIVE_CALENDAR</div> }));
@@ -27,7 +21,9 @@ vi.mock('../../components/attentionSubjects', () => ({
   CORE_ATTENTION_SUBJECTS: { 'payment-deadlines': () => <div>PINNED_PAYMENTS</div> },
 }));
 
-import api from '../../api';
+import { calendarApi } from '../../services/calendarApi';
+import { catalogueApi } from '../../services/catalogueApi';
+import { dashboardApi } from '../../services/dashboardApi';
 import Dashboard from '../Dashboard';
 import { dayLists } from './dashboardFixtures';
 
@@ -45,10 +41,10 @@ const follows = (a, b) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_P
 beforeEach(() => {
   vi.clearAllMocks();
   mockAuth.user = { roles: ['admin'], enabledPlugins: [] };
-  api.getToday.mockResolvedValue({ today: '2026-10-19' });
+  dashboardApi.getToday.mockResolvedValue({ today: '2026-10-19' });
   // date-literal-ok: the day is the mocked server `today`, not the clock
-  api.getPlanningToday.mockResolvedValue(dayLists({ today: '2026-10-19' }));
-  api.getAttention.mockResolvedValue(ATTENTION);
+  calendarApi.getPlanningToday.mockResolvedValue(dayLists({ today: '2026-10-19' }));
+  dashboardApi.getAttention.mockResolvedValue(ATTENTION);
 });
 
 test('rule 1: pinned → Événements à venir → « À traiter » → calendar', async () => {
@@ -69,14 +65,14 @@ test('rule 2: no KPI tile, and the home no longer loads the properties nor the 3
   expect(screen.queryByText('Logements')).not.toBeInTheDocument();
   expect(screen.queryByText('Réservations (30j)')).not.toBeInTheDocument();
   expect(screen.queryByText('Arrivées (date sélectionnée)')).not.toBeInTheDocument();
-  expect(api.getProperties).not.toHaveBeenCalled();
-  expect(api.getPlanningToday).toHaveBeenCalledTimes(1);
+  expect(catalogueApi.getProperties).not.toHaveBeenCalled();
+  expect(calendarApi.getPlanningToday).toHaveBeenCalledTimes(1);
 });
 
 test('rule 11: a write anywhere makes the home read its counts again', async () => {
   renderPage();
   await screen.findByRole('heading', { name: 'À traiter' });
-  expect(api.getAttention).toHaveBeenCalledTimes(1);
+  expect(dashboardApi.getAttention).toHaveBeenCalledTimes(1);
   window.dispatchEvent(new CustomEvent(DATA_CHANGED_EVENT));
-  await waitFor(() => expect(api.getAttention).toHaveBeenCalledTimes(2));
+  await waitFor(() => expect(dashboardApi.getAttention).toHaveBeenCalledTimes(2));
 });

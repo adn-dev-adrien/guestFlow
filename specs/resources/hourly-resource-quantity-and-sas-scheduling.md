@@ -508,7 +508,7 @@ a placed block can be removed or moved. The dialog also clears its blocks when i
 | `client/src/pages/` | `client/src/pages/ReservationPage.jsx` | T | Rule 9: effect re-running `loadResourcesAvailability` when both dates are set. |
 | `client/src/pages/` | `client/src/pages/ResourcesPage.jsx` | T | Rule 11: « Montée en chauffe (min) » + « Reste chaude (min) » fields for `per_hour` resources, wired through `resourceToPayload`. |
 | `client/src/pages/` | `client/src/plugins/hourly-resources/ResourcePlanningPage.jsx` | T | Rules 29 / 29.bis: drop the client-side merge and the second fetch, read `kind` for the read-only + colour branches, draw the turnover band after a session too. |
-| `client/src/api.js` | `client/src/api.js` | T | `getResourceFreeSlots`; `commitArrivalSas` carries `resourceBlocks`. |
+| `client/src/services/reservationsApi.js` | `client/src/services/reservationsApi.js` | T | `getResourceFreeSlots`; `commitArrivalSas` carries `resourceBlocks`. |
 
 **Component reuse declaration (mandatory):**
 

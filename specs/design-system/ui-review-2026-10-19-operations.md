@@ -470,7 +470,7 @@ guessing; and the quote the guest receives looks like the house that sends it.
 | `client/src/components/reservation/` | `client/src/components/reservation/DevisValidityChip.jsx` | C | The quote's validity chip, extracted from the page; « prolonger » only when `extendable` (rule 20). |
 | `client/src/components/reservation/` | `client/src/components/reservation/DevisExtensionSummary.jsx` | C | The confirmation's content: new validity, total and schedule today vs after (rule 20). |
 | `client/src/pages/` | `client/src/pages/ReservationPage.jsx` | T | Mounts `StickyTotalBar` with `pricingQuote.headline` + the summary; identity line; preview → confirm → extend → reload (rules 11, 12, 20). |
-| `client/src/api.js` | `client/src/api.js` | T | `getDevisExtension`, `extendDevis` (rule 20). |
+| `client/src/services/devisApi.js` | `client/src/services/devisApi.js` | T | `getDevisExtension`, `extendDevis` (rule 20). |
 | `client/src/components/` | `client/src/components/CumulativeMonthCalendar.jsx` | T | Closures out of the lanes into cell hatching + week labels, tinted bars, folded legend (rules 13-15). |
 | `client/src/components/` | `client/src/components/SegmentedSelect.jsx` | C | Generic: a segmented control while the options fit, a labelled select past that; full width on a phone (rule 16). |
 | `client/src/pages/` | `client/src/pages/CalendarPage.jsx` | T | « Tous | logements » filter through `SegmentedSelect` (rule 16). |

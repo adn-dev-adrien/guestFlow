@@ -8,12 +8,9 @@ import { vi } from 'vitest';
 import { render as rtlRender, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: { getEmailSequenceSimulation: vi.fn() },
-}));
+vi.mock('../../services/emailsApi', () => ({ __esModule: true, emailsApi: { getEmailSequenceSimulation: vi.fn() } }));
 
-import api from '../../api';
+import { emailsApi } from '../../services/emailsApi';
 import EmailSequenceSimulation from '../EmailSequenceSimulation';
 
 // The page action bar navigates; give it a router.
@@ -32,11 +29,11 @@ const RESULT = {
 };
 
 beforeEach(() => {
-  api.getEmailSequenceSimulation.mockReset();
+  emailsApi.getEmailSequenceSimulation.mockReset();
 });
 
 test('lists each email with its status and the server\'s reason', async () => {
-  api.getEmailSequenceSimulation.mockResolvedValue(RESULT);
+  emailsApi.getEmailSequenceSimulation.mockResolvedValue(RESULT);
   render(<EmailSequenceSimulation tabs={null} />);
   expect((await screen.findAllByText('Camille Martin')).length).toBeGreaterThan(0);
   expect(screen.getAllByText('Part').length).toBeGreaterThan(0);
@@ -48,25 +45,25 @@ test('lists each email with its status and the server\'s reason', async () => {
 
 // specs/settings/settings-rationalization.md rule 17b — each sequence mail follows its own template's mode.
 test('says nothing leaves by itself while every sequence template is « Manuel »', async () => {
-  api.getEmailSequenceSimulation.mockResolvedValue(RESULT);
+  emailsApi.getEmailSequenceSimulation.mockResolvedValue(RESULT);
   render(<EmailSequenceSimulation tabs={null} />);
   expect(await screen.findByText(/Aucun mail de la séquence en mode « Automatique »/)).toBeInTheDocument();
 });
 
 test('shows the start date and how many mails leave by themselves', async () => {
-  api.getEmailSequenceSimulation.mockResolvedValue({ ...RESULT, autoMailKeys: ['arrival_reminder_7d', 'arrival_reminder_1d'], startDate: '2026-09-28', assumedStartDate: null });
+  emailsApi.getEmailSequenceSimulation.mockResolvedValue({ ...RESULT, autoMailKeys: ['arrival_reminder_7d', 'arrival_reminder_1d'], startDate: '2026-09-28', assumedStartDate: null });
   render(<EmailSequenceSimulation tabs={null} />);
   expect(await screen.findByText(/Séquence active depuis le 28\/09\/2026 : 2 mails en mode « Automatique »/)).toBeInTheDocument();
 });
 
 test('an empty period shows the empty state', async () => {
-  api.getEmailSequenceSimulation.mockResolvedValue({ ...RESULT, rows: [], counts: { send: 0, blocked: 0, alreadySent: 0, toCheck: 0 } });
+  emailsApi.getEmailSequenceSimulation.mockResolvedValue({ ...RESULT, rows: [], counts: { send: 0, blocked: 0, alreadySent: 0, toCheck: 0 } });
   render(<EmailSequenceSimulation tabs={null} />);
   expect(await screen.findByText('Aucun mail prévu sur cette période')).toBeInTheDocument();
 });
 
 test('an invalid range is explained, not silently ignored', async () => {
-  api.getEmailSequenceSimulation.mockRejectedValue(Object.assign(new Error('INVALID_RANGE'), { error: 'INVALID_RANGE' }));
+  emailsApi.getEmailSequenceSimulation.mockRejectedValue(Object.assign(new Error('INVALID_RANGE'), { error: 'INVALID_RANGE' }));
   render(<EmailSequenceSimulation tabs={null} />);
   await waitFor(() => expect(screen.getByText(/Période invalide/)).toBeInTheDocument());
 });

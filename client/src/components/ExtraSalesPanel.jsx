@@ -12,7 +12,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Box, Button, Stack, Tooltip, Typography } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
-import api from '../api';
+import { reservationsApi } from '../services/reservationsApi';
 import SaleDetailList from './SaleDetailList';
 import AddProductDialog from './AddProductDialog';
 import ErrorAlert from './ErrorAlert';
@@ -27,7 +27,7 @@ export default function ExtraSalesPanel({ reservationId, articles = [], locked =
 
   const load = useCallback(() => {
     setLoadFailed(false);
-    return api.getSaleDetail(reservationId).then(setDetail).catch(() => { setDetail(null); setLoadFailed(true); });
+    return reservationsApi.getSaleDetail(reservationId).then(setDetail).catch(() => { setDetail(null); setLoadFailed(true); });
   }, [reservationId]);
   // The fiche's own read is the first payload (rule 31: no second request); the panel reads alone only without it.
   useEffect(() => {
@@ -40,7 +40,7 @@ export default function ExtraSalesPanel({ reservationId, articles = [], locked =
     setError('');
     if (onWriting) onWriting(true);
     try {
-      const result = await api.patchExtraLine(reservationId, line.ref, { collectAt });
+      const result = await reservationsApi.patchExtraLine(reservationId, line.ref, { collectAt });
       setDetail(result.saleDetail);
       if (onChanged) onChanged();
     } catch (err) {

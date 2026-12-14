@@ -409,7 +409,7 @@ brought it; and the accountant receives entries that explain every Mollie credit
 | `client/src/components/finance/` | `client/src/components/finance/IncomingPaymentsTable.jsx` | C | Rules 22-24: grouped table (md+), cards (xs), kind filter chips, recent toggle, row → fiche. Feature-specific. |
 | `client/src/plugins/online-payment/` | `client/src/plugins/online-payment/MollieConnectionCard.jsx` (C), `client/src/plugins/online-payment/ReconciliationSettingsCard.jsx` (T), `client/src/plugins/online-payment/ReconciliationLine.jsx` (T), `client/src/plugins/online-payment/MollieReserveAlert.jsx` (C) | | Token card (rules 14-15), reserve settings (rules 2-3), identifiers on bank rows (rule 12), the home alert of rule 13. The Mollie cards have their own « Enregistrer » buttons, like the existing reconciliation card: they save plugin settings, not the page's form. |
 | `client/src/plugins/accounting-export/` | `client/src/plugins/accounting-export/MollieJournalCard.jsx` (C), `client/src/plugins/accounting-export/MollieClearingCard.jsx` (C) | | Mollie journal settings with their own « Enregistrer »; clearing balance + unattached credits (rules 30-31). |
-| `client/src/api.js` | — | T | `finance.incoming`, Mollie test, reserve attention. |
+| `client/src/services/paymentsApi.js` | — | T | `finance.incoming`, Mollie test, reserve attention. |
 
 **Component reuse:** consumes `StatusBadge`, `EmptyState`, `MaskedTextField`, `HelpedTextField` and the
 reconciliation's own `PlatformChip`; the incoming table is its own markup (`TableCard` and the error / loading states are not used there).

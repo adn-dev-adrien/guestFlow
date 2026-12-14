@@ -6,9 +6,9 @@ import { vi } from 'vitest';
 import { MemoryRouter, Routes, Route, useLocation } from 'react-router';
 
 import PlanningResourceCard from '../PlanningResourceCard';
-import api from '../../../api';
+import { calendarApi } from '../../../services/calendarApi';
 
-vi.mock('../../../api', () => ({ default: { setPlanningResourceCardDone: vi.fn().mockResolvedValue({ ok: true }) } }));
+vi.mock('../../../services/calendarApi', () => ({ calendarApi: { setPlanningResourceCardDone: vi.fn().mockResolvedValue({ ok: true }) } }));
 vi.mock('../../../components/DialogProvider', () => ({ useToast: () => ({ showError: vi.fn() }) }));
 
 const IGNITION = {
@@ -34,12 +34,12 @@ const renderCard = (kind, item, onOpenReservation) => render(
   </MemoryRouter>,
 );
 
-beforeEach(() => api.setPlanningResourceCardDone.mockClear());
+beforeEach(() => calendarApi.setPlanningResourceCardDone.mockClear());
 
 test('ticking an outside ignition sends { bookingId, done, kind } only', async () => {
   renderCard('ignition', IGNITION, vi.fn());
   fireEvent.click(screen.getByRole('checkbox'));
-  await waitFor(() => expect(api.setPlanningResourceCardDone).toHaveBeenCalledWith({ bookingId: 12, done: true, kind: 'ignition' }));
+  await waitFor(() => expect(calendarApi.setPlanningResourceCardDone).toHaveBeenCalledWith({ bookingId: 12, done: true, kind: 'ignition' }));
 });
 
 test('clicking an outside ignition card opens the fiche of the booking (rule 4), not a null reservation', () => {
@@ -58,5 +58,5 @@ test('with no way to open a booking (reception) the card is not presented as cli
 test('a stay session tick forwards its lineId', async () => {
   renderCard('session', STAY, vi.fn());
   fireEvent.click(screen.getByRole('checkbox'));
-  await waitFor(() => expect(api.setPlanningResourceCardDone).toHaveBeenCalledWith(expect.objectContaining({ reservationId: 7, lineId: 41, done: true })));
+  await waitFor(() => expect(calendarApi.setPlanningResourceCardDone).toHaveBeenCalledWith(expect.objectContaining({ reservationId: 7, lineId: 41, done: true })));
 });

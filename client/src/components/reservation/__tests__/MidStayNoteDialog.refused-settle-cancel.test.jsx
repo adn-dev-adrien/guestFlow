@@ -7,15 +7,15 @@ import { vi, test, expect, beforeEach } from 'vitest';
 import { ReservationFormProvider } from '../ReservationFormContext';
 import MidStayNoteDialog from '../MidStayNoteDialog';
 import { makeMockContext } from './mockReservationForm';
-import api from '../../../api';
+import { reservationsApi } from '../../../services/reservationsApi';
 
-vi.mock('../../../api', () => ({ __esModule: true, default: { previewMidStayNote: vi.fn() } }));
+vi.mock('../../../services/reservationsApi', () => ({ __esModule: true, reservationsApi: { previewMidStayNote: vi.fn() } }));
 
 const PENDING = [{ label: 'Location vélo', amount: 18, key: 'res:3', source: 'midStayExtra' }];
 
 beforeEach(() => {
   vi.clearAllMocks();
-  api.previewMidStayNote.mockImplementation(async ({ checkedKeys }) => ({
+  reservationsApi.previewMidStayNote.mockImplementation(async ({ checkedKeys }) => ({
     items: checkedKeys.map((key) => ({ key, amount: 18 })), total: 18 * checkedKeys.length,
   }));
 });

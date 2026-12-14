@@ -123,7 +123,7 @@ about accents.
 | `server/src/plugins/hourly-resources/` | ~~`client/src/plugins/hourly-resources/ResourceBookingDialog.jsx`~~ | T | Loads `api.getClientPicker(date)` once the dialog has its date and again when `date` changes (the latest answer wins); renders `ClientPickerField` from the SDK. Plugin **1.6.0**, `sdk ^2.27.0`, French changelog lines in `server/src/plugins/hourly-resources/manifest.json`. |
 | `client/src/components/` | `client/src/components/ClientPickerField.jsx` | C | Generic grouped, searchable client `Autocomplete` (props: `options`, `value`, `onChange`, `disabled`, `label`). Generic because ReservationPage and the devis client field are the next candidates (out of scope here). |
 | `client/src/utils/` | `client/src/utils/searchMatch.js` | C | `matchesSearch(searchText, query)` — normalise the query, every word must be included. No business rule: the server decides what is searchable. |
-| `client/src/api.js` | `client/src/api.js` | T | `getClientPicker(date)`. |
+| `client/src/services/clientsApi.js` | `client/src/services/clientsApi.js` | T | `getClientPicker(date)`. |
 | `client/src/plugins/sdk/` | `client/src/plugins/sdk/index.js` | T | Exports `ClientPickerField` to plugins — an added client SDK entry point, so **SDK 2.27.0** (MINOR, `server/src/plugins/sdk/version.js`). |
 
 **Component reuse declaration:**

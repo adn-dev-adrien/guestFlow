@@ -38,7 +38,8 @@ import { useToast } from '../components/DialogProvider';
 import { useAuth } from '../hooks/useAuth';
 import useLatestRequest from '../hooks/useLatestRequest';
 import { BUNDLE_FAILURES } from '../plugins/runtimeModules';
-import api from '../api';
+import { pluginsApi } from '../services/pluginsApi';
+import { settingsApi } from '../services/settingsApi';
 
 const ACTIONS = {
   install: 'installPlugin',
@@ -48,12 +49,12 @@ const ACTIONS = {
   update: 'updatePlugin',
   rollback: 'rollbackPlugin',
 };
-const run = (action, id, options) => (options ? api[ACTIONS[action]](id, options) : api[ACTIONS[action]](id));
+const run = (action, id, options) => (options ? pluginsApi[ACTIONS[action]](id, options) : pluginsApi[ACTIONS[action]](id));
 
 const RESTART_POLL_MS = 1500;
 const RESTART_TIMEOUT_MS = 90_000;
 const reloadPage = () => window.location.reload();
-const startTime = () => api.getRuntimeVersion().then((v) => v.startedAt).catch(() => null);
+const startTime = () => settingsApi.getRuntimeVersion().then((v) => v.startedAt).catch(() => null);
 
 export default function PluginsPage({ onReload = reloadPage, pollMs = RESTART_POLL_MS, restartTimeoutMs = RESTART_TIMEOUT_MS }) {
   const { refresh } = useAuth();
@@ -81,7 +82,7 @@ export default function PluginsPage({ onReload = reloadPage, pollMs = RESTART_PO
   const load = useCallback(async () => {
     const current = beginLoad();
     try {
-      const [list, st] = await Promise.all([api.getPlugins(), api.getPluginsStatus()]);
+      const [list, st] = await Promise.all([pluginsApi.getPlugins(), pluginsApi.getPluginsStatus()]);
       if (!current()) return;
       setPlugins(list);
       setStatus(st);
@@ -164,7 +165,7 @@ export default function PluginsPage({ onReload = reloadPage, pollMs = RESTART_PO
     setBusyId('*');
     try {
       const startedAt = await startTime();
-      const result = await api.updateAllPlugins();
+      const result = await pluginsApi.updateAllPlugins();
       if (result && result.restarting) { setRestarting({ startedAt }); return; }
       if (result && result.reload) { onReload(); return; }
       await Promise.all([load(), refresh()]);
@@ -179,7 +180,7 @@ export default function PluginsPage({ onReload = reloadPage, pollMs = RESTART_PO
     setSearching(true);
     setBannerError(null);
     try {
-      await api.refreshPlugins();
+      await pluginsApi.refreshPlugins();
       await load();
     } catch (e) {
       setBannerError(e.message || 'Le registre n’a pas pu être lu.');

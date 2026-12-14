@@ -214,7 +214,7 @@ saved keeps exactly the price it was sold at.
 | `client/src/hooks/` | — | — | (none) |
 | `client/src/utils/` | — | — | (none) |
 | `client/src/constants/` | — | — | (none) |
-| `client/src/api.js` | — | — | (none — `calculatePrice` forwards the body verbatim) |
+| `client/src/services/reservationsApi.js` | — | — | (none — `calculatePrice` forwards the body verbatim) |
 
 **Component reuse declaration:**
 

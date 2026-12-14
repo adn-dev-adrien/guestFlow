@@ -8,12 +8,9 @@ import { ThemeProvider } from '@mui/material/styles';
 import theme from '../../theme';
 import DialogProvider from '../../components/DialogProvider';
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: { getTouristTaxReport: vi.fn(), setTouristTaxDeclared: vi.fn() },
-}));
+vi.mock('../../services/financeApi', () => ({ __esModule: true, financeApi: { getTouristTaxReport: vi.fn(), setTouristTaxDeclared: vi.fn() } }));
 
-import api from '../../api';
+import { financeApi } from '../../services/financeApi';
 import TouristTaxPage from '../TouristTaxPage';
 import { reportOf } from './touristTaxReportFixtures';
 
@@ -36,8 +33,8 @@ const DATA = {
 };
 
 beforeEach(() => {
-  api.getTouristTaxReport.mockReset().mockResolvedValue(asReport(DATA));
-  api.setTouristTaxDeclared.mockReset().mockResolvedValue({ declaredAt: '2026-07-01 10:00:00' });
+  financeApi.getTouristTaxReport.mockReset().mockResolvedValue(asReport(DATA));
+  financeApi.setTouristTaxDeclared.mockReset().mockResolvedValue({ declaredAt: '2026-07-01 10:00:00' });
 });
 
 const renderPage = () => render(
@@ -50,12 +47,12 @@ test('the added row ticks alone, and the main row stays as it was', async () => 
   const main = screen.getByRole('checkbox', { name: 'Déclarée — Jean Dupont' });
   expect(main).toBeChecked();
   expect(added).not.toBeChecked();
-  api.getTouristTaxReport.mockResolvedValue(asReport({
+  financeApi.getTouristTaxReport.mockResolvedValue(asReport({
     ...DATA,
     reservations: [DATA.reservations[0], { ...DATA.reservations[1], touristTaxDeclaredAt: new Date().toISOString() }],
   }));
   fireEvent.click(added);
-  await waitFor(() => expect(api.setTouristTaxDeclared).toHaveBeenCalledWith(7, true, { addedGuests: true }));
+  await waitFor(() => expect(financeApi.setTouristTaxDeclared).toHaveBeenCalledWith(7, true, { addedGuests: true }));
   await waitFor(() => expect(added).toBeChecked());
   expect(main).toBeChecked();
 });
@@ -69,10 +66,10 @@ test('rule 24: after a tick the page takes the rows the server answers, without 
   renderPage();
   const main = await screen.findByRole('checkbox', { name: 'Déclarée — Jean Dupont' });
   let answer;
-  api.setTouristTaxDeclared.mockResolvedValue({ declaredAt: null });
-  api.getTouristTaxReport.mockReturnValue(new Promise((resolve) => { answer = resolve; }));
+  financeApi.setTouristTaxDeclared.mockResolvedValue({ declaredAt: null });
+  financeApi.getTouristTaxReport.mockReturnValue(new Promise((resolve) => { answer = resolve; }));
   fireEvent.click(main);
-  await waitFor(() => expect(api.getTouristTaxReport).toHaveBeenCalledTimes(2));
+  await waitFor(() => expect(financeApi.getTouristTaxReport).toHaveBeenCalledTimes(2));
   expect(screen.queryByText(/Chargement de l'extraction/)).not.toBeInTheDocument();
   expect(main).not.toBeChecked();
   answer(asReport(merged));
@@ -83,11 +80,11 @@ test('rule 24: the answer of a month left behind is dropped', async () => {
   renderPage();
   const main = await screen.findByRole('checkbox', { name: 'Déclarée — Jean Dupont' });
   let oldAnswer;
-  api.setTouristTaxDeclared.mockResolvedValue({ declaredAt: null });
-  api.getTouristTaxReport.mockReturnValueOnce(new Promise((resolve) => { oldAnswer = resolve; }));
+  financeApi.setTouristTaxDeclared.mockResolvedValue({ declaredAt: null });
+  financeApi.getTouristTaxReport.mockReturnValueOnce(new Promise((resolve) => { oldAnswer = resolve; }));
   fireEvent.click(main);
-  await waitFor(() => expect(api.getTouristTaxReport).toHaveBeenCalledTimes(2));
-  api.getTouristTaxReport.mockResolvedValueOnce(asReport({ ...DATA, reservations: [], byProperty: [] }));
+  await waitFor(() => expect(financeApi.getTouristTaxReport).toHaveBeenCalledTimes(2));
+  financeApi.getTouristTaxReport.mockResolvedValueOnce(asReport({ ...DATA, reservations: [], byProperty: [] }));
   fireEvent.mouseDown(screen.getAllByRole('combobox')[0]);
   const options = await screen.findAllByRole('option');
   fireEvent.click(options.find((o) => o.getAttribute('aria-selected') !== 'true' && !o.getAttribute('aria-disabled')));
@@ -100,9 +97,9 @@ test('rule 24: the answer of a month left behind is dropped', async () => {
 test('rule 24: a failed tick puts the box back, says why and reads the rows again', async () => {
   renderPage();
   const added = await screen.findByRole('checkbox', { name: /Complément de taxe de séjour/ });
-  api.setTouristTaxDeclared.mockRejectedValue(new Error('Aucune ligne à déclarer.'));
+  financeApi.setTouristTaxDeclared.mockRejectedValue(new Error('Aucune ligne à déclarer.'));
   fireEvent.click(added);
-  await waitFor(() => expect(api.getTouristTaxReport).toHaveBeenCalledTimes(2));
+  await waitFor(() => expect(financeApi.getTouristTaxReport).toHaveBeenCalledTimes(2));
   await waitFor(() => expect(screen.getByRole('checkbox', { name: /Complément de taxe de séjour/ })).not.toBeChecked());
   await screen.findByText('Aucune ligne à déclarer.');
 });
@@ -131,29 +128,29 @@ const TWO_STAYS = {
 const NEXT_MONTH = { ...DATA, reservations: [{ ...STAY, touristTaxDeclaredAt: null, adults: 2, taxAmount: 4.8, accommodationAmount: 500 }] };
 
 test('rule 24: a read older than a tick that has started is dropped, the later read wins', async () => {
-  api.getTouristTaxReport.mockResolvedValue(asReport(TWO_STAYS));
+  financeApi.getTouristTaxReport.mockResolvedValue(asReport(TWO_STAYS));
   renderPage();
   const first = await screen.findByRole('checkbox', { name: 'Déclarée — Jean Dupont' });
   const second = screen.getByRole('checkbox', { name: 'Déclarée — Anne Martin' });
   const olderRead = deferred();
-  api.getTouristTaxReport.mockReturnValueOnce(olderRead.promise);
+  financeApi.getTouristTaxReport.mockReturnValueOnce(olderRead.promise);
   fireEvent.click(first);
-  await waitFor(() => expect(api.getTouristTaxReport).toHaveBeenCalledTimes(2));
+  await waitFor(() => expect(financeApi.getTouristTaxReport).toHaveBeenCalledTimes(2));
 
   const secondTick = deferred();
-  api.setTouristTaxDeclared.mockReturnValueOnce(secondTick.promise);
+  financeApi.setTouristTaxDeclared.mockReturnValueOnce(secondTick.promise);
   fireEvent.click(second);
   expect(second).toBeChecked();
   olderRead.resolve(asReport(TWO_STAYS));
   await settle();
   expect(second).toBeChecked();
 
-  api.getTouristTaxReport.mockResolvedValue(asReport({
+  financeApi.getTouristTaxReport.mockResolvedValue(asReport({
     ...TWO_STAYS,
     reservations: TWO_STAYS.reservations.map((r) => ({ ...r, touristTaxDeclaredAt: TICKED_AT })),
   }));
   secondTick.resolve({ declaredAt: TICKED_AT });
-  await waitFor(() => expect(api.getTouristTaxReport).toHaveBeenCalledTimes(3));
+  await waitFor(() => expect(financeApi.getTouristTaxReport).toHaveBeenCalledTimes(3));
   await waitFor(() => expect(screen.getByRole('checkbox', { name: 'Déclarée — Jean Dupont' })).toBeChecked());
   expect(screen.getByRole('checkbox', { name: 'Déclarée — Anne Martin' })).toBeChecked();
 });
@@ -162,16 +159,16 @@ test('rule 24: a tick answered after the month changed patches nothing on the ne
   renderPage();
   const added = await screen.findByRole('checkbox', { name: /Complément de taxe de séjour/ });
   const tick = deferred();
-  api.setTouristTaxDeclared.mockReturnValueOnce(tick.promise);
+  financeApi.setTouristTaxDeclared.mockReturnValueOnce(tick.promise);
   fireEvent.click(added);
-  api.getTouristTaxReport.mockResolvedValueOnce(asReport({
+  financeApi.getTouristTaxReport.mockResolvedValueOnce(asReport({
     ...DATA, reservations: [DATA.reservations[0], { ...DATA.reservations[1], touristTaxDeclaredAt: null }],
   }));
   await switchMonth();
-  await waitFor(() => expect(api.getTouristTaxReport).toHaveBeenCalledTimes(2));
+  await waitFor(() => expect(financeApi.getTouristTaxReport).toHaveBeenCalledTimes(2));
   const onNewMonth = await screen.findByRole('checkbox', { name: /Complément de taxe de séjour/ });
   expect(onNewMonth).not.toBeChecked();
-  api.getTouristTaxReport.mockReturnValue(new Promise(() => {}));
+  financeApi.getTouristTaxReport.mockReturnValue(new Promise(() => {}));
   tick.resolve({ declaredAt: TICKED_AT });
   await settle();
   expect(onNewMonth).not.toBeChecked();
@@ -182,14 +179,14 @@ test('rule 24: a tick refused after the month changed patches nothing on the new
   const main = await screen.findByRole('checkbox', { name: 'Déclarée — Jean Dupont' });
   expect(main).toBeChecked();
   const tick = deferred();
-  api.setTouristTaxDeclared.mockReturnValueOnce(tick.promise);
+  financeApi.setTouristTaxDeclared.mockReturnValueOnce(tick.promise);
   fireEvent.click(main);
-  api.getTouristTaxReport.mockResolvedValueOnce(asReport(NEXT_MONTH));
+  financeApi.getTouristTaxReport.mockResolvedValueOnce(asReport(NEXT_MONTH));
   await switchMonth();
-  await waitFor(() => expect(api.getTouristTaxReport).toHaveBeenCalledTimes(2));
+  await waitFor(() => expect(financeApi.getTouristTaxReport).toHaveBeenCalledTimes(2));
   const onNewMonth = await screen.findByRole('checkbox', { name: 'Déclarée — Jean Dupont' });
   expect(onNewMonth).not.toBeChecked();
-  api.getTouristTaxReport.mockReturnValue(new Promise(() => {}));
+  financeApi.getTouristTaxReport.mockReturnValue(new Promise(() => {}));
   tick.reject(new Error('Refusé.'));
   await screen.findByText('Refusé.');
   expect(onNewMonth).not.toBeChecked();
@@ -200,28 +197,28 @@ test('rule 26: the last tick answered reads the month on screen, even if it was 
   const added = await screen.findByRole('checkbox', { name: /Complément de taxe de séjour/ });
   const tickOnOldMonth = deferred();
   const tickOnNewMonth = deferred();
-  api.setTouristTaxDeclared.mockReturnValueOnce(tickOnOldMonth.promise).mockReturnValueOnce(tickOnNewMonth.promise);
+  financeApi.setTouristTaxDeclared.mockReturnValueOnce(tickOnOldMonth.promise).mockReturnValueOnce(tickOnNewMonth.promise);
   fireEvent.click(added);
-  api.getTouristTaxReport.mockResolvedValueOnce(asReport(NEXT_MONTH));
+  financeApi.getTouristTaxReport.mockResolvedValueOnce(asReport(NEXT_MONTH));
   await switchMonth();
-  await waitFor(() => expect(api.getTouristTaxReport).toHaveBeenCalledTimes(2));
-  const shownMonth = api.getTouristTaxReport.mock.calls[1][0];
+  await waitFor(() => expect(financeApi.getTouristTaxReport).toHaveBeenCalledTimes(2));
+  const shownMonth = financeApi.getTouristTaxReport.mock.calls[1][0];
   const main = await screen.findByRole('checkbox', { name: 'Déclarée — Jean Dupont' });
   fireEvent.click(main);
 
   tickOnNewMonth.resolve({ declaredAt: TICKED_AT });
   await settle();
-  expect(api.getTouristTaxReport).toHaveBeenCalledTimes(2);
+  expect(financeApi.getTouristTaxReport).toHaveBeenCalledTimes(2);
 
-  api.getTouristTaxReport.mockResolvedValue(asReport(DATA));
+  financeApi.getTouristTaxReport.mockResolvedValue(asReport(DATA));
   tickOnOldMonth.resolve({ declaredAt: TICKED_AT });
-  await waitFor(() => expect(api.getTouristTaxReport).toHaveBeenCalledTimes(3));
-  expect(api.getTouristTaxReport.mock.calls[2][0]).toEqual(shownMonth);
+  await waitFor(() => expect(financeApi.getTouristTaxReport).toHaveBeenCalledTimes(3));
+  expect(financeApi.getTouristTaxReport.mock.calls[2][0]).toEqual(shownMonth);
   await screen.findByRole('checkbox', { name: /Complément de taxe de séjour/ });
 });
 
 test('rule 21: a gap with nobody added says so on the row and claims no adult', async () => {
-  api.getTouristTaxReport.mockResolvedValue(asReport({
+  financeApi.getTouristTaxReport.mockResolvedValue(asReport({
     ...DATA,
     reservations: [
       DATA.reservations[0],
@@ -242,7 +239,7 @@ test('rule 21: on a phone too the gap claims no adult', async () => {
   window.matchMedia = (query) => ({
     matches: /max-width/.test(query), media: query, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {},
   });
-  api.getTouristTaxReport.mockResolvedValue(asReport({
+  financeApi.getTouristTaxReport.mockResolvedValue(asReport({
     ...DATA,
     reservations: [{ ...DATA.reservations[1], noGuestAdded: true, adults: null, children: null, adultNights: 0, taxRate: null, taxAmount: 8.04 }],
   }));

@@ -435,7 +435,7 @@ neither.
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `client/src/api.js` | `client/src/api.js` | T | New helper `getLaundryPlanningSummary({ from, to })` → `GET /api/planning/laundry?from=…&to=…`. |
+| `client/src/services/calendarApi.js` | `client/src/services/calendarApi.js` | T | New helper `getLaundryPlanningSummary({ from, to })` → `GET /api/planning/laundry?from=…&to=…`. |
 | `client/src/pages/PlanningPage.jsx` | `client/src/pages/PlanningPage.jsx` | T | On `from/to` load, calls `api.getLaundryPlanningSummary` alongside the existing reservations fetch (`Promise.all`). Builds a `laundryByDate: Record<dateIso, { dropOff, pickUp }>` from the response. In the day-rendering loop (line ~720), conditionally renders `<LaundryDayCard data={laundryByDate[date]} />` under the day header. |
 | `client/src/plugins/linen/LaundryDayCard.jsx` | `client/src/plugins/linen/LaundryDayCard.jsx` | C | New feature-local component. Pure renderer: takes `{ dropOff, pickUp }` (both `{ singleBeds, doubleBeds, babyBeds }`). Returns `null` when both sides are zero (matches rule 13). Single MUI Card with two sub-blocks. Mobile-aware: stacks vertically on `xs`. |
 | ~~`client/src/components/OptionFormDialog.js`~~ | ~~`OptionFormDialog.js`~~ | T | Adds the `countsAsBedLinen` checkbox + helper text. Threads the boolean through the submit payload. |

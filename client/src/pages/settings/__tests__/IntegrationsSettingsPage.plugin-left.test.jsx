@@ -11,9 +11,11 @@ import theme from '../../../theme';
 let SECTIONS = [];
 vi.mock('../../../plugins/sdk/useSlot', () => ({ __esModule: true, useSlot: () => SECTIONS }));
 vi.mock('../../../components/DialogProvider', () => ({ __esModule: true, useToast: () => ({ showSuccess: vi.fn(), showError: vi.fn() }) }));
-vi.mock('../../../api', () => ({ __esModule: true, default: { getSettings: vi.fn(), getPlugins: vi.fn() } }));
+vi.mock('../../../services/pluginsApi', () => ({ __esModule: true, pluginsApi: { getPlugins: vi.fn() } }));
+vi.mock('../../../services/settingsApi', () => ({ __esModule: true, settingsApi: { getSettings: vi.fn() } }));
 
-import api from '../../../api';
+import { pluginsApi } from '../../../services/pluginsApi';
+import { settingsApi } from '../../../services/settingsApi';
 import IntegrationsSettingsPage from '../IntegrationsSettingsPage';
 
 function section(name) {
@@ -35,8 +37,8 @@ const page = () => (
 );
 
 beforeEach(() => {
-  api.getSettings.mockResolvedValue({});
-  api.getPlugins.mockResolvedValue([]);
+  settingsApi.getSettings.mockResolvedValue({});
+  pluginsApi.getPlugins.mockResolvedValue([]);
   SECTIONS = [SITE, NEAT];
 });
 

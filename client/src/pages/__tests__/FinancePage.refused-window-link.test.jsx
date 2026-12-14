@@ -6,12 +6,10 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router';
 import { vi } from 'vitest';
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: { getFinanceDashboard: vi.fn(), getFinanceDashboardDetail: vi.fn(), getVatFranchise: vi.fn(), markPayment: vi.fn() },
-}));
+vi.mock('../../services/financeApi', () => ({ __esModule: true, financeApi: { getFinanceDashboard: vi.fn(), getFinanceDashboardDetail: vi.fn(), getVatFranchise: vi.fn() } }));
+vi.mock('../../services/reservationsApi', () => ({ __esModule: true, reservationsApi: { markPayment: vi.fn() } }));
 
-import api from '../../api';
+import { financeApi } from '../../services/financeApi';
 import FinancePage from '../FinancePage';
 import { DASHBOARD } from './financePageFixtures';
 import { PERIOD_MESSAGES } from '../../components/PeriodSelector';
@@ -25,9 +23,9 @@ const renderAt = (entry) => render(
 );
 
 beforeEach(() => {
-  api.getFinanceDashboard.mockReset().mockResolvedValue(DASHBOARD);
-  api.getFinanceDashboardDetail.mockReset();
-  api.getVatFranchise.mockReset().mockResolvedValue({ applies: false });
+  financeApi.getFinanceDashboard.mockReset().mockResolvedValue(DASHBOARD);
+  financeApi.getFinanceDashboardDetail.mockReset();
+  financeApi.getVatFranchise.mockReset().mockResolvedValue({ applies: false });
   window.matchMedia = window.matchMedia || (() => ({ matches: false, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {} }));
 });
 
@@ -41,8 +39,8 @@ test.each([
   renderAt(`/finance?periode=custom&du=${from}&au=${to}`);
   expect(await screen.findByRole('alert')).toHaveTextContent(message);
   expect(screen.getByLabelText('Au')).toHaveValue(to);
-  expect(api.getFinanceDashboard).not.toHaveBeenCalled();
+  expect(financeApi.getFinanceDashboard).not.toHaveBeenCalled();
   fireEvent.change(screen.getByLabelText(fix.field), { target: { value: fix.value } });
-  await waitFor(() => expect(api.getFinanceDashboard).toHaveBeenCalledTimes(1));
-  expect(api.getFinanceDashboard.mock.calls[0][0]).toMatchObject({ period: 'custom', ...(fix.field === 'Du' ? { from: fix.value, to } : { from, to: fix.value }) });
+  await waitFor(() => expect(financeApi.getFinanceDashboard).toHaveBeenCalledTimes(1));
+  expect(financeApi.getFinanceDashboard.mock.calls[0][0]).toMatchObject({ period: 'custom', ...(fix.field === 'Du' ? { from: fix.value, to } : { from, to: fix.value }) });
 });

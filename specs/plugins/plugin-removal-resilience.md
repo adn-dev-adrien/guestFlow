@@ -480,7 +480,7 @@ including the ones added later.
 | `client/src/plugins/sdk/` | `client/src/plugins/sdk/testing.js` | C | Rule 4 — `shippedPlugins()`, `lacksPlugins(ids)` for `test.skipIf` |
 | `client/src/plugins/sdk/__tests__/` | `client/src/plugins/sdk/__tests__/registry.test.jsx`, `client/src/plugins/sdk/__tests__/settingsIntegrations.contributions.test.js` | T | Rule 5 — compare to the shipped folders, not to a literal |
 | `client/src/plugins/sas/__tests__/` | `client/src/plugins/sas/__tests__/ReservationSasDialog.plugins.test.jsx` | T | Rule 4 — the gate and weather cases skip when their plugin is not shipped |
-| `client/src/components/`, `client/src/hooks/`, `services/`, `client/src/utils/`, `client/src/constants/`, `client/src/api.js` | — | — | (none) |
+| `client/src/components/`, `client/src/hooks/`, `services/`, `client/src/utils/`, `client/src/constants/`, `client/src/services/pluginsApi.js` | — | — | (none) |
 
 **Component reuse declaration:** no component is created or changed. The Plugins page already renders
 the `PACKAGE_MISSING` state (phase 4 rule 14) with `StatusBadge`; rule 1 only feeds it one more case.

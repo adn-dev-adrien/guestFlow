@@ -139,7 +139,7 @@ maintainable and each visual concern lives in one place.
 | `client/src/components/` | `client/src/components/CalendarMonthGrid.jsx` | C | Sticky day-name header + cells → rows → vertical month-label assembly; scroll container (`scrollRef`, `onScroll`, `onMouseUp`, `onMouseLeave`). Renders cells via a `renderCell(d,y,m,dim)` callback (the page supplies `CalendarDayCell`), keeping grid assembly decoupled from cell internals. |
 | `client/src/components/` | `client/src/components/CalendarNoteDialog.jsx` | C | The note add/edit/delete dialog. Props: open/date/text/maxLength + onChange/onSave/onDelete/onClose. |
 | `client/src/pages/` | `client/src/pages/PropertyPricingSeasonsPage.jsx` | T | Second public-holiday consumer: replace the `getFrenchPublicHolidays` `useMemo` with a fetch of the new endpoint for its displayed years. No other change. |
-| `services/` | `client/src/api.js` | T | Add `getPublicHolidays(years)` → `GET /api/public-holidays?years=…`. |
+| `services/` | `client/src/services/calendarApi.js` | T | Add `getPublicHolidays(years)` → `GET /api/public-holidays?years=…`. |
 | `server/src/domains/calendar/utils/frenchHolidays.js` | `server/src/domains/calendar/utils/frenchHolidays.js` | T | **Remove** `getFrenchPublicHolidays` (moved server-side). Keep `getSchoolHolidayInfo` (client lookup over server data). |
 | `client/src/components/` | ~~`client/src/components/SyncedPropertyMiniCalendars.js`~~ | — | Reused unchanged for overview mode. |
 | `client/src/components/` | ~~`client/src/components/PageHeader.jsx`~~ | — | Reused unchanged (see PageActionBar note in §6). |

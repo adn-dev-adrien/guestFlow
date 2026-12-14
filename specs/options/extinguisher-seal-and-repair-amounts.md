@@ -131,7 +131,7 @@ guest-billable amounts live in one place.
 | `client/src/components/` | `client/src/plugins/sas/SettingsBillableAmountsSection.jsx` | C | New **« Tarifs facturables »** card holding **both** sub-lists: « Prix du linge » (priced-linen items, via the existing `linen-items` API) + « Montants de réparation » (new `repair-amounts` API; keyed rows price-only + non-deletable). |
 | `client/src/components/` | ~~`client/src/plugins/linen/SettingsLaundrySection.jsx`~~ | T | **Remove** the priced-linen-items block (it moves to `SettingsBillableAmountsSection`); keep the laundry weekday + linen stock. |
 | `client/src/pages/` | ~~`client/src/pages/SettingsPage.jsx`~~ | T | Mount `SettingsBillableAmountsSection`. |
-| `client/src/api.js` | `client/src/api.js` | T | `getRepairAmounts` / `updateRepairAmounts`; the SAS commit functions already exist (the new fields ride their bodies). |
+| `client/src/services/settingsApi.js` | `client/src/services/settingsApi.js` | T | `getRepairAmounts` / `updateRepairAmounts`; the SAS commit functions already exist (the new fields ride their bodies). |
 
 **Component reuse declaration:**
 

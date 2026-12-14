@@ -5,13 +5,13 @@ import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { vi } from 'vitest';
 import ResourceArrivalDialog from '../ResourceArrivalDialog';
-import api from '../../../api';
+import { reservationsApi } from '../../../services/reservationsApi';
 import { BOOKING, visitPayload, fakeQuote, goToStep } from './arrivalVisitFixtures';
 
 // The arrival dialog reads the plugins' arrival steps (`useSlot`); with no AuthProvider here, no plugin contributes.
 vi.mock('../../../hooks/usePlugins', () => ({ usePlugin: () => false }));
-vi.mock('../../../api', () => ({
-  default: {
+vi.mock('../../../services/reservationsApi', () => ({
+  reservationsApi: {
     getResourceVisit: vi.fn(),
     quoteResourceVisit: vi.fn(),
     commitResourceVisit: vi.fn(),
@@ -24,8 +24,8 @@ vi.mock('../../../hooks/usePostalCodeCities', () => ({ default: () => [] }));
 
 beforeEach(() => {
   vi.clearAllMocks();
-  api.getResourceVisit.mockResolvedValue(visitPayload());
-  api.quoteResourceVisit.mockImplementation(fakeQuote());
+  reservationsApi.getResourceVisit.mockResolvedValue(visitPayload());
+  reservationsApi.quoteResourceVisit.mockImplementation(fakeQuote());
 });
 
 const finish = () => screen.getByRole('button', { name: 'Valider et terminer' });
@@ -48,8 +48,8 @@ test('rule 25 — Qonto asks for the address: the commit stays, the client’s a
     booking: { ...BOOKING, arrived: true, paid: true, payment: { paidAt: '2099-02-13', label: 'CB', onTheBooks: true, hasCard: true, tenders: [] } },
     totals: { totalCents: 12000, paidCents: 12000, remainingCents: 0, refundOwedCents: 0, optionsCents: 0 },
   });
-  api.commitResourceVisit.mockResolvedValue({ visit: paid, invoice: { ok: false, code: 'QONTO_NEEDS_ADDRESS', error: 'adresse' } });
-  api.issueResourceBookingInvoice.mockResolvedValue({});
+  reservationsApi.commitResourceVisit.mockResolvedValue({ visit: paid, invoice: { ok: false, code: 'QONTO_NEEDS_ADDRESS', error: 'adresse' } });
+  reservationsApi.issueResourceBookingInvoice.mockResolvedValue({});
   render(<ResourceArrivalDialog open bookingId={5} onClose={() => {}} onDone={onDone} />);
   await goToStep('Récapitulatif');
   fireEvent.click(screen.getByRole('button', { name: 'CB / Chèque' }));
@@ -58,6 +58,6 @@ test('rule 25 — Qonto asks for the address: the commit stays, the client’s a
   expect(await screen.findByText('Paiement enregistré. La facture n\'a pas été créée : Qonto demande l\'adresse du client (à compléter sur sa fiche).')).toBeInTheDocument();
   expect(onDone).not.toHaveBeenCalled();
   fireEvent.click(screen.getAllByRole('button', { name: 'Créer la facture' }).pop());
-  await waitFor(() => expect(api.issueResourceBookingInvoice).toHaveBeenCalledWith(5));
+  await waitFor(() => expect(reservationsApi.issueResourceBookingInvoice).toHaveBeenCalledWith(5));
   expect(onDone).toHaveBeenCalled();
 });

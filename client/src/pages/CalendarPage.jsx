@@ -14,7 +14,10 @@ import CalendarDayAgenda from '../components/CalendarDayAgenda';
 import CalendarDayCell from '../components/CalendarDayCell';
 import CalendarNoteDialog from '../components/CalendarNoteDialog';
 import { useAppDialogs, useToast } from '../components/DialogProvider';
-import api from '../api';
+import { calendarApi } from '../services/calendarApi';
+import { catalogueApi } from '../services/catalogueApi';
+import { devisApi } from '../services/devisApi';
+import { reservationsApi } from '../services/reservationsApi';
 import useDayMarkers from '../hooks/useDayMarkers';
 import useMonthDataCache from '../hooks/useMonthDataCache';
 import { loadMonthStamps } from '../utils/monthStamps';
@@ -91,7 +94,7 @@ export default function CalendarPage() {
   // ---------- DATA LOADING ----------
   const loadProperties = async () => {
     try {
-      setProperties(await api.getProperties());
+      setProperties(await catalogueApi.getProperties());
       setLoadError(false);
     } catch {
       setLoadError(true);
@@ -105,11 +108,11 @@ export default function CalendarPage() {
   const loadPropertyMonth = useCallback(async (year, month, signal) => {
     const { from, to } = monthGridRange(year, month);
     const [calendar, notes, devis, occupied] = await Promise.all([
-      api.getCalendar({ from, to, propertyId: selectedProp, signal }),
-      api.getCalendarNotes(selectedProp, from, to),
-      api.getDevis({ propertyId: selectedProp, from, to }).catch(() => []),
+      calendarApi.getCalendar({ from, to, propertyId: selectedProp, signal }),
+      calendarApi.getCalendarNotes(selectedProp, from, to),
+      devisApi.getDevis({ propertyId: selectedProp, from, to }).catch(() => []),
       // specs/pricing/establishment-closures.md rule 20 — the endpoint's `to` is exclusive: the grid's last cell included.
-      api.getOccupiedDates(selectedProp, from, shiftDate(to, 1)),
+      reservationsApi.getOccupiedDates(selectedProp, from, shiftDate(to, 1)),
     ]);
     return {
       ...calendar,
@@ -164,7 +167,7 @@ export default function CalendarPage() {
     let cancelled = false;
     const years = visibleYearsKey.split(',').filter(Boolean).map(Number);
     if (years.length === 0) return undefined;
-    api.getPublicHolidays(years)
+    calendarApi.getPublicHolidays(years)
       .then((list) => { if (!cancelled) setPublicHolidays(new Set((list || []).map((h) => h.date))); })
       .catch(() => { if (!cancelled) setPublicHolidays(new Set()); });
     return () => { cancelled = true; };
@@ -173,7 +176,7 @@ export default function CalendarPage() {
   useEffect(() => {
     let cancelled = false;
     if (!selectedProp) { setSelectedProperty(null); return undefined; }
-    api.getProperty(selectedProp)
+    catalogueApi.getProperty(selectedProp)
       .then((prop) => { if (!cancelled) setSelectedProperty(prop); })
       .catch(() => { if (!cancelled) setSelectedProperty(null); });
     return () => { cancelled = true; };
@@ -334,7 +337,7 @@ export default function CalendarPage() {
   const handleSaveNote = async () => {
     if (!selectedProp || !noteDialogDate) return;
     try {
-      await api.upsertCalendarNote(selectedProp, noteDialogDate, noteDialogText);
+      await calendarApi.upsertCalendarNote(selectedProp, noteDialogDate, noteDialogText);
       setNoteEdits((prev) => ({ ...prev, [noteDialogDate]: noteDialogText.trim() }));
       setNoteDialogOpen(false);
       showSuccess('Note enregistrée.');
@@ -345,7 +348,7 @@ export default function CalendarPage() {
 
   const handleDeleteNote = async () => {
     try {
-      await api.deleteCalendarNote(selectedProp, noteDialogDate);
+      await calendarApi.deleteCalendarNote(selectedProp, noteDialogDate);
       setNoteEdits((prev) => ({ ...prev, [noteDialogDate]: '' }));
       setNoteDialogOpen(false);
       showSuccess('Note supprimée.');

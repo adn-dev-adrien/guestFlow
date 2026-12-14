@@ -103,7 +103,7 @@ property's deposit %), like a direct booking.
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
 | `client/src/pages/` | `client/src/pages/PropertyDetail.jsx` | T | New « Acompte » control (Oui/Non) per platform row, wired like `renderTaxControl` (live in read mode, draft in edit). |
-| `client/src/api.js` | `client/src/api.js` | T | `setPlatformDepositMode(platformKey, takesDeposit)`. |
+| `client/src/services/calendarApi.js` | `client/src/services/calendarApi.js` | T | `setPlatformDepositMode(platformKey, takesDeposit)`. |
 
 **Component reuse:** no new component — reuses the existing platforms-table row + a small MUI `Select`
 mirroring `renderTaxControl`.

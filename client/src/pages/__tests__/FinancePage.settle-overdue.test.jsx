@@ -9,16 +9,11 @@ import { render, screen, fireEvent, within, waitFor } from '@testing-library/rea
 import { MemoryRouter, Routes, Route } from 'react-router';
 import { vi } from 'vitest';
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: {
-    getFinanceDashboard: vi.fn(),
-    getFinanceDashboardDetail: vi.fn(),
-    markPayment: vi.fn(),
-  },
-}));
+vi.mock('../../services/financeApi', () => ({ __esModule: true, financeApi: { getFinanceDashboard: vi.fn(), getFinanceDashboardDetail: vi.fn() } }));
+vi.mock('../../services/reservationsApi', () => ({ __esModule: true, reservationsApi: { markPayment: vi.fn() } }));
 
-import api from '../../api';
+import { financeApi } from '../../services/financeApi';
+import { reservationsApi } from '../../services/reservationsApi';
 import FinancePage from '../FinancePage';
 import { DASHBOARD } from './financePageFixtures';
 
@@ -46,12 +41,12 @@ function renderPage() {
 }
 
 beforeEach(() => {
-  api.getFinanceDashboard.mockReset().mockResolvedValue({ ...DASHBOARD, tiles: { ...DASHBOARD.tiles, late: { amount: 820.82, stays: 2, payouts: 1 } } });
-  api.getFinanceDashboardDetail.mockReset().mockResolvedValue({
+  financeApi.getFinanceDashboard.mockReset().mockResolvedValue({ ...DASHBOARD, tiles: { ...DASHBOARD.tiles, late: { amount: 820.82, stays: 2, payouts: 1 } } });
+  financeApi.getFinanceDashboardDetail.mockReset().mockResolvedValue({
     rows: [PAYOUT_ROW, GUEST_ROW],
     totals: { amount: 820.82, count: 2, payouts: { count: 1, totalAmount: 720.82 } },
   });
-  api.markPayment.mockReset().mockResolvedValue({});
+  reservationsApi.markPayment.mockReset().mockResolvedValue({});
 });
 
 async function settle(name) {
@@ -64,12 +59,12 @@ async function settle(name) {
 
 test('rule 38 — a late platform payout ticks the balance only, never the complement', async () => {
   await settle('Léa Martin');
-  await waitFor(() => expect(api.markPayment).toHaveBeenCalledTimes(1));
-  expect(api.markPayment).toHaveBeenCalledWith(22275, { balancePaid: true });
+  await waitFor(() => expect(reservationsApi.markPayment).toHaveBeenCalledTimes(1));
+  expect(reservationsApi.markPayment).toHaveBeenCalledWith(22275, { balancePaid: true });
 });
 
 test('rule 38 — a late guest deposit ticks the deposit only', async () => {
   await settle('Paul Durand');
-  await waitFor(() => expect(api.markPayment).toHaveBeenCalledTimes(1));
-  expect(api.markPayment).toHaveBeenCalledWith(22300, { depositPaid: true });
+  await waitFor(() => expect(reservationsApi.markPayment).toHaveBeenCalledTimes(1));
+  expect(reservationsApi.markPayment).toHaveBeenCalledWith(22300, { depositPaid: true });
 });

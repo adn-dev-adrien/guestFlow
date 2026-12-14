@@ -2,16 +2,13 @@ import React from 'react';
 import { render, waitFor } from '@testing-library/react';
 import { vi } from 'vitest';
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: { getSettings: vi.fn() },
-}));
+vi.mock('../../services/settingsApi', () => ({ __esModule: true, settingsApi: { getSettings: vi.fn() } }));
 vi.mock('../../utils/setFavicon', () => ({
   __esModule: true,
   setFavicon: vi.fn(),
 }));
 
-import api from '../../api';
+import { settingsApi } from '../../services/settingsApi';
 import { setFavicon } from '../../utils/setFavicon';
 import { useDynamicFavicon } from '../useDynamicFavicon';
 
@@ -21,13 +18,13 @@ function Probe({ refreshKey }) {
 }
 
 beforeEach(() => {
-  api.getSettings.mockReset();
+  settingsApi.getSettings.mockReset();
   setFavicon.mockClear();
 });
 
 describe('useDynamicFavicon', () => {
   test('fetches settings on mount and forwards logoPath + updatedAt to setFavicon', async () => {
-    api.getSettings.mockResolvedValueOnce({
+    settingsApi.getSettings.mockResolvedValueOnce({
       company: { logoPath: '/uploads/company-logo.png' },
       updatedAt: '2026-05-31 10:00:00',
     });
@@ -42,7 +39,7 @@ describe('useDynamicFavicon', () => {
   });
 
   test('no logo configured → setFavicon called with href: null (restore default)', async () => {
-    api.getSettings.mockResolvedValueOnce({
+    settingsApi.getSettings.mockResolvedValueOnce({
       company: { logoPath: '' },
       updatedAt: '2026-05-31 10:00:00',
     });
@@ -54,7 +51,7 @@ describe('useDynamicFavicon', () => {
   });
 
   test('settings API rejects (pre-login 401, network error, …) → silent no-op, no throw', async () => {
-    api.getSettings.mockRejectedValueOnce(new Error('UNAUTHENTICATED'));
+    settingsApi.getSettings.mockRejectedValueOnce(new Error('UNAUTHENTICATED'));
 
     render(<Probe refreshKey={1} />);
 
@@ -64,18 +61,18 @@ describe('useDynamicFavicon', () => {
   });
 
   test('changing refreshKey triggers a re-fetch (e.g. login state changed)', async () => {
-    api.getSettings.mockResolvedValue({ company: { logoPath: '/a.png' }, updatedAt: 't' });
+    settingsApi.getSettings.mockResolvedValue({ company: { logoPath: '/a.png' }, updatedAt: 't' });
 
     const { rerender } = render(<Probe refreshKey={1} />);
-    await waitFor(() => expect(api.getSettings).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(settingsApi.getSettings).toHaveBeenCalledTimes(1));
 
     rerender(<Probe refreshKey={2} />);
-    await waitFor(() => expect(api.getSettings).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(settingsApi.getSettings).toHaveBeenCalledTimes(2));
   });
 
   test('stale fetch after unmount does not call setFavicon (cleanup flag)', async () => {
     let resolve;
-    api.getSettings.mockReturnValueOnce(new Promise((res) => { resolve = res; }));
+    settingsApi.getSettings.mockReturnValueOnce(new Promise((res) => { resolve = res; }));
 
     const { unmount } = render(<Probe refreshKey={1} />);
     unmount();

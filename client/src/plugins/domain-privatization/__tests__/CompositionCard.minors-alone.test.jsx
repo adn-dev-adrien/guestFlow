@@ -6,11 +6,9 @@ import { vi } from 'vitest';
 import { ThemeProvider } from '@mui/material/styles';
 import theme from '../../../theme';
 
-vi.mock('../../../api', () => ({
-  default: { previewPrivatizationQuote: vi.fn(), proposePrivatizationPlacement: vi.fn() },
-}));
+vi.mock('../../../services/pricingApi', () => ({ pricingApi: { previewPrivatizationQuote: vi.fn(), proposePrivatizationPlacement: vi.fn() } }));
 
-import api from '../../../api';
+import { pricingApi } from '../../../services/pricingApi';
 import CompositionCard from '../CompositionCard';
 import { resetPreview } from '../previewStore';
 
@@ -53,8 +51,8 @@ function Harness() {
 beforeEach(() => {
   vi.clearAllMocks();
   resetPreview();
-  api.proposePrivatizationPlacement.mockResolvedValue({ placed: [] });
-  api.previewPrivatizationQuote.mockResolvedValue({
+  pricingApi.proposePrivatizationPlacement.mockResolvedValue({ placed: [] });
+  pricingApi.previewPrivatizationQuote.mockResolvedValue({
     lines: [], subtotal: 0, touristTax: [], total: 0, info: [], refusals: [], placement: {}, suggestion: null,
     summary: { ok: true, text: '6 personnes', remaining: { total: 0, adults: 0, children: 0, babies: 0, text: 'Tout le groupe est placé', tone: 'success' } },
     tiles: { properties: [tile(1, 'Granja', null), tile(2, 'Estiva', 'Enfants sans adulte')], extraBeds: [] },

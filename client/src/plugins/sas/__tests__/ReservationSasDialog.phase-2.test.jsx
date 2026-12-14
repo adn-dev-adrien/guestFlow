@@ -10,17 +10,19 @@ import { vi } from 'vitest';
 
 import theme from '../../../theme';
 import DialogProvider from '../../../components/DialogProvider';
-import api from '../../../api';
+import { reservationsApi } from '../../../services/reservationsApi';
 import Slot from '../../sdk/Slot';
 import placePluginSteps from '../placePluginSteps';
 import { sasPayload, renderDialog, clickBtn } from './sasFixtures';
 import { previewLikeTheServer, departurePreviewLikeTheServer } from './sasPreviewFake';
 
+const api = { ...reservationsApi };
+
 const enabled = new Set();
 vi.mock('../../../hooks/usePlugins', () => ({ usePlugin: (id) => enabled.has(id) }));
 
-vi.mock('../../../api', () => ({
-  default: {
+vi.mock('../../../services/reservationsApi', () => ({
+  reservationsApi: {
     getReservationSas: vi.fn(),
     previewArrivalSas: vi.fn(),
     previewDepartureSas: vi.fn(),

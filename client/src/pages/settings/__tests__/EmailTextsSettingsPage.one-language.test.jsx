@@ -4,10 +4,13 @@
 import { vi } from 'vitest';
 import { screen, fireEvent, waitFor } from '@testing-library/react';
 
-vi.mock('../../../api', () => ({
-  __esModule: true,
-  default: {
-    getEmailTexts: vi.fn(), saveEmailTexts: vi.fn(), getEmailReadiness: vi.fn(), previewEmailDraft: vi.fn(), sendTestEmail: vi.fn(),
+vi.mock('../../../services/emailsApi', () => ({
+  __esModule: true, emailsApi: {
+    getEmailTexts: vi.fn(),
+    saveEmailTexts: vi.fn(),
+    getEmailReadiness: vi.fn(),
+    previewEmailDraft: vi.fn(),
+    sendTestEmail: vi.fn(),
   },
 }));
 vi.mock('../../../components/DialogProvider', () => {
@@ -15,15 +18,15 @@ vi.mock('../../../components/DialogProvider', () => {
   return { __esModule: true, useToast: () => stableToast };
 });
 
-import api from '../../../api';
+import { emailsApi } from '../../../services/emailsApi';
 import EmailTextsSettingsPage from '../EmailTextsSettingsPage';
 import { TEXTS, PREVIEW, renderAt } from './emailTextsFixtures';
 
 beforeEach(() => {
   vi.clearAllMocks();
-  api.getEmailTexts.mockResolvedValue(TEXTS);
-  api.getEmailReadiness.mockResolvedValue({ items: [], soonCount: 0 });
-  api.previewEmailDraft.mockResolvedValue({ ...PREVIEW, toTranslate: 1 });
+  emailsApi.getEmailTexts.mockResolvedValue(TEXTS);
+  emailsApi.getEmailReadiness.mockResolvedValue({ items: [], soonCount: 0 });
+  emailsApi.previewEmailDraft.mockResolvedValue({ ...PREVIEW, toTranslate: 1 });
 });
 
 test('the server’s count sits beside FR | EN', async () => {
@@ -42,15 +45,15 @@ test('French only by default; in English the French reads above the English fiel
   expect(await screen.findByLabelText('Dans le logement — anglais')).toHaveValue('');
   expect(screen.getByTestId('french-reference')).toHaveTextContent('Café offert.');
   expect(screen.getAllByText('À traduire').length).toBeGreaterThan(0);
-  await waitFor(() => expect(api.previewEmailDraft).toHaveBeenLastCalledWith(expect.objectContaining({ language: 'en' })));
+  await waitFor(() => expect(emailsApi.previewEmailDraft).toHaveBeenLastCalledWith(expect.objectContaining({ language: 'en' })));
 });
 
 test('the count follows the draft as the server counts it', async () => {
   renderAt(EmailTextsSettingsPage);
   fireEvent.click(await screen.findByRole('button', { name: 'Modifier Dans le logement' }));
   fireEvent.click(screen.getByRole('button', { name: 'EN' }));
-  api.previewEmailDraft.mockResolvedValue({ ...PREVIEW, toTranslate: 0 });
+  emailsApi.previewEmailDraft.mockResolvedValue({ ...PREVIEW, toTranslate: 0 });
   fireEvent.change(await screen.findByLabelText('Dans le logement — anglais'), { target: { value: 'Coffee on us.' } });
   expect(await screen.findByText('Anglais complet')).toBeInTheDocument();
-  await waitFor(() => expect(api.previewEmailDraft).toHaveBeenLastCalledWith(expect.objectContaining({ draft: { texts: { 'text:house': { en: 'Coffee on us.' } } } })));
+  await waitFor(() => expect(emailsApi.previewEmailDraft).toHaveBeenLastCalledWith(expect.objectContaining({ draft: { texts: { 'text:house': { en: 'Coffee on us.' } } } })));
 });

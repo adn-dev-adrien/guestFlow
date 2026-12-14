@@ -131,7 +131,7 @@ glance, what to handle at check-in.
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
 | `client/src/utils/` | `client/src/utils/reservationConflicts.js` | T | `cleaningTurnoverConflict` removed on 2026-10-27 — the comparison moved to the server (rule 7). |
-| `services` | `client/src/api.js` | T | The alerts come with the window's `GET /planning/days` (`getPlanningAlerts` removed 2026-10-28). |
+| `services` | `client/src/services/calendarApi.js` | T | The alerts come with the window's `GET /planning/days` (`getPlanningAlerts` removed 2026-10-28). |
 | `client/src/pages/` | `client/src/pages/PlanningPage.jsx` | T | `detectAlerts` and the properties load removed (2026-10-27): the page loads `getPlanningAlerts` with each window (merged on the infinite scroll) and passes `alerts.arrivals[id]` to `ReservationCard`, `alerts.departures[id]` to `DepartureMiniRow` (rule 10). |
 | `client/src/components/` | `client/src/components/ReservationCard.jsx` | T | « Caution à percevoir » badge; **platform badge** (rule 5); **bed-linen alert** badge (rule 6) rendering `reservation.bedLinenAlert` (warning chip + `WarningAmber` icon). |
 | `client/src/constants/` | `client/src/constants/platforms.js` | T | New `formatPlatformLabel(platform)` display helper (capitalises `direct`); reuses existing `getPlatformColor`. |

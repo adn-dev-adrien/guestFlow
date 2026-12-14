@@ -20,7 +20,8 @@ import { withFrom } from '../utils/navigation';
 import { countDayTasks } from '../utils/planningDayTasks';
 import { useAuth } from '../hooks/useAuth';
 import { isReceptionOnly } from '../constants/roles';
-import api from '../api';
+import { calendarApi } from '../services/calendarApi';
+import { reservationsApi } from '../services/reservationsApi';
 import { usePlugin } from '../hooks/usePlugins';
 import { SAS } from '../constants/plugins';
 import { useSlot } from '../plugins/sdk/useSlot';
@@ -197,7 +198,7 @@ export default function PlanningPage() {
     }));
     apply(nextDone);
     try {
-      await api.setPlanningOptionCardDone({
+      await calendarApi.setPlanningOptionCardDone({
         reservationId: item.reservationId, optionId: item.optionId, lineId: item.lineId ?? undefined, date: item.date, time: item.time, done: nextDone,
       });
     } catch {
@@ -224,7 +225,7 @@ export default function PlanningPage() {
     }));
     apply(nextDone);
     try {
-      await api.setPlanningOptionCardDone({
+      await calendarApi.setPlanningOptionCardDone({
         reservationId: item.reservationId, optionId: item.optionId, date: item.date, time: item.time, done: nextDone,
       });
     } catch {
@@ -265,7 +266,7 @@ export default function PlanningPage() {
     next.delete('breakfast');
     next.delete('date');
     setSearchParams(next, { replace: true });
-    api.getBreakfastPlanningSummary({ from: link.date, to: link.date })
+    calendarApi.getBreakfastPlanningSummary({ from: link.date, to: link.date })
       .then((r) => {
         const item = r?.breakfastByDate?.[link.date]?.items?.find((i) => Number(i.reservationId) === link.reservationId);
         if (item) setBreakfastPrepItem(mapBreakfastItem(item, link.date));
@@ -276,7 +277,7 @@ export default function PlanningPage() {
   const handleToggleReady = async (r) => {
     const newReady = !r.checkInReady;
     try {
-      await api.markPayment(r.id, { checkInReady: newReady });
+      await reservationsApi.markPayment(r.id, { checkInReady: newReady });
       mapDays((day) => ({ ...day, arrivals: day.arrivals.map((res) => (res.id === r.id ? { ...res, checkInReady: newReady } : res)) }));
     } catch (e) {
       showError(e.message || 'Impossible de mettre à jour le statut.');
@@ -286,7 +287,7 @@ export default function PlanningPage() {
   const handleToggleDepartureDone = async (reservation) => {
     const newValue = !reservation.checkOutDone;
     try {
-      await api.markPayment(reservation.id, { checkOutDone: newValue });
+      await reservationsApi.markPayment(reservation.id, { checkOutDone: newValue });
       mapDays((day) => ({ ...day, departures: day.departures.map((r) => (r.id === reservation.id ? { ...r, checkOutDone: newValue } : r)) }));
     } catch (e) {
       showError(e.message || 'Impossible de mettre à jour le statut.');

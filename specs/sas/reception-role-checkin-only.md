@@ -343,7 +343,7 @@ emails, settings, or any monetary figure beyond *the caution and complement to c
 | `client/src/hooks/` | `client/src/hooks/useDynamicFavicon.js` + `client/src/App.jsx` | T | _(2026-10-27, rule 14)_ `enabled` flag; the app shell passes « is admin », so no other role requests `GET /api/settings`. |
 | `client/src/components/sas/` | `client/src/plugins/sas/ReservationSasDialog.jsx` | T | Accept `canOpenReservation` / `canOpenClientFiche` (default `true`); hide « Ouvrir la fiche » + the client-name link when false. |
 | `client/src/pages/` | `client/src/pages/PlanningPage.jsx` | T | Compute `receptionMode = userHasRole(user, RECEPTION) && !userHasRole(user, ADMIN)`; pass `canOpenClientFiche={!receptionMode}` / `canOpenReservation={!receptionMode}` to the cards + SAS dialog. Data-loading path unchanged (server strips the payloads). |
-| `client/src/api.js` | — | — | No new methods — reception reuses `getReservations` / `getReservation` / `getProperties` (server-stripped) + the existing SAS + planning methods. |
+| `client/src/services/catalogueApi.js`, `client/src/services/reservationsApi.js` | — | — | No new methods — reception reuses `getReservations` / `getReservation` / `getProperties` (server-stripped) + the existing SAS + planning methods. |
 
 **Component reuse declaration:**
 

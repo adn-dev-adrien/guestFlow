@@ -8,11 +8,8 @@ import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
 import { renderFinance, dueRow, paidRow, editable, ledgerOf } from './ledgerFixtures';
 
-vi.mock('../../../api', () => ({
-  __esModule: true,
-  default: { markPayment: vi.fn().mockResolvedValue({ ok: true }), computePlatformCommission: vi.fn() },
-}));
-import api from '../../../api';
+vi.mock('../../../services/reservationsApi', () => ({ __esModule: true, reservationsApi: { markPayment: vi.fn().mockResolvedValue({ ok: true }), computePlatformCommission: vi.fn() } }));
+import { reservationsApi } from '../../../services/reservationsApi';
 
 const rowEl = (key) => document.querySelector(`[data-row="${key}"]`);
 beforeEach(() => { vi.clearAllMocks(); });
@@ -48,7 +45,7 @@ test('rules 10-11 — a mark goes through the page\'s save-first pipeline with t
   expect(ctx.markFromLedger).toHaveBeenCalledWith(
     { balancePaid: true, balancePaidDate: expect.any(String), expectedAmountCents: 61440 },
   );
-  expect(api.markPayment).not.toHaveBeenCalled();
+  expect(reservationsApi.markPayment).not.toHaveBeenCalled();
 });
 
 test('rule 12 — « Restituer » is not offered before the caution is received', () => {
@@ -73,7 +70,7 @@ test('rule 14 — undo asks with the server\'s sentence (date + accounting entry
   await user.click(screen.getByRole('button', { name: /^Annuler : / }));
   expect(await screen.findByText(confirmText)).toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: 'Annuler la perception' }));
-  await waitFor(() => expect(api.markPayment).toHaveBeenCalledWith(7, { depositPaid: false }));
+  await waitFor(() => expect(reservationsApi.markPayment).toHaveBeenCalledWith(7, { depositPaid: false }));
   expect(ctx.reloadReservationFinance).toHaveBeenCalled();
 });
 
@@ -82,7 +79,7 @@ test('rule 14 — « Garder » keeps the payment', async () => {
   renderFinance({ editingReservationId: 7, ledger: ledgerOf([paidRow('cautionReceived', 'Caution reçue', 400)]) });
   await user.click(screen.getByRole('button', { name: /^Annuler : / }));
   await user.click(await screen.findByRole('button', { name: 'Garder' }));
-  expect(api.markPayment).not.toHaveBeenCalled();
+  expect(reservationsApi.markPayment).not.toHaveBeenCalled();
 });
 
 test('rules 15, 21 — the editor asks the server and « Valider » applies its formPatch', async () => {
@@ -143,7 +140,7 @@ test('rule 19 — « Créer le remboursement » opens the refund dialog prefille
 
 test('rules 26 + 34 — « Marquer reçu » asks for the transfer, words the gap and carries transfer and commission in the mark', async () => {
   const user = userEvent.setup();
-  api.computePlatformCommission.mockResolvedValue({ gap: 12.03, gapLabel: 'Écart : 12,03 € avec le net attendu', commission: 170, commissionLabel: 'Commission solde → 170,00 €' });
+  reservationsApi.computePlatformCommission.mockResolvedValue({ gap: 12.03, gapLabel: 'Écart : 12,03 € avec le net attendu', commission: 170, commissionLabel: 'Commission solde → 170,00 €' });
   const { ctx } = renderFinance({
     editingReservationId: 7,
     form: { platform: 'Booking', platformGrossAmount: 987.39 },
@@ -159,7 +156,7 @@ test('rules 26 + 34 — « Marquer reçu » asks for the transfer, words the gap
   await user.type(payout, '817,39');
   await user.click(await screen.findByRole('button', { name: 'Commission solde → 170,00 €' }));
   expect(screen.getByText('Écart : 12,03 € avec le net attendu')).toBeInTheDocument();
-  expect(api.computePlatformCommission).toHaveBeenLastCalledWith(expect.objectContaining({ payout: 817.39, expectedNet: 829.42 }));
+  expect(reservationsApi.computePlatformCommission).toHaveBeenLastCalledWith(expect.objectContaining({ payout: 817.39, expectedNet: 829.42 }));
   await user.click(screen.getByRole('button', { name: 'Valider' }));
   expect(ctx.markFromLedger).toHaveBeenCalledWith(
     expect.objectContaining({ balancePaid: true, expectedAmountCents: 98739, platformPayoutAmount: 817.39, platformCommissionAmount: 170 }),
@@ -224,7 +221,7 @@ test('rule 14 — the confirmation names the gesture of the row (« Annuler la r
   });
   await user.click(screen.getByRole('button', { name: 'Annuler : Caution reçue' }));
   await user.click(await screen.findByRole('button', { name: 'Annuler la réception' }));
-  await waitFor(() => expect(api.markPayment).toHaveBeenCalledWith(7, { cautionReceived: false }));
+  await waitFor(() => expect(reservationsApi.markPayment).toHaveBeenCalledWith(7, { cautionReceived: false }));
 });
 
 test('rule 33 — a row the save would change says what is stored', () => {
@@ -263,7 +260,7 @@ test('rule 41 — redoing an undone mark proposes its date; another month is sai
   const { ctx, rerender } = renderFinance({ editingReservationId: 7, ledger: ledgerOf([paid]) });
   await user.click(screen.getByRole('button', { name: 'Annuler : Acompte' }));
   await user.click(await screen.findByRole('button', { name: 'Annuler la perception' }));
-  await waitFor(() => expect(api.markPayment).toHaveBeenCalled());
+  await waitFor(() => expect(reservationsApi.markPayment).toHaveBeenCalled());
   const { ReservationFormProvider } = await import('../ReservationFormContext');
   const DialogProvider = (await import('../../DialogProvider')).default;
   const FinanceSection = (await import('../FinanceSection')).default;

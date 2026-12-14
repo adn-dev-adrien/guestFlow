@@ -8,17 +8,22 @@ import { vi } from 'vitest';
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: {
-    getOnboarding: vi.fn(), saveOnboardingCompany: vi.fn(), saveOnboardingProperty: vi.fn(), saveOnboardingPlugins: vi.fn(),
-    saveOnboardingEmails: vi.fn(), completeOnboarding: vi.fn(), previewEmailDraft: vi.fn(), getEmailReadiness: vi.fn(),
+vi.mock('../../services/emailsApi', () => ({ __esModule: true, emailsApi: { previewEmailDraft: vi.fn(), getEmailReadiness: vi.fn() } }));
+vi.mock('../../services/settingsApi', () => ({
+  __esModule: true, settingsApi: {
+    getOnboarding: vi.fn(),
+    saveOnboardingCompany: vi.fn(),
+    saveOnboardingProperty: vi.fn(),
+    saveOnboardingPlugins: vi.fn(),
+    saveOnboardingEmails: vi.fn(),
+    completeOnboarding: vi.fn(),
   },
 }));
 const refresh = vi.fn().mockResolvedValue();
 vi.mock('../../hooks/useAuth', () => ({ useAuth: () => ({ refresh }) }));
 
-import api from '../../api';
+import { emailsApi } from '../../services/emailsApi';
+import { settingsApi } from '../../services/settingsApi';
 import OnboardingPage from '../OnboardingPage';
 
 const EMAILS = {
@@ -32,18 +37,18 @@ const EMAILS = {
 const DRAFT = { name: 'Gite', doubleBeds: '1', singleBeds: '0', maxGuests: '2', checkIn: '17:00', checkOut: '10:00', pricePerNight: '80' };
 
 function onboarding(property) {
-  api.getOnboarding.mockResolvedValue({ open: true, company: { name: 'Les Cabanes', email: 'contact@cabanes.fr' }, property, emails: EMAILS, plugins: [] });
+  settingsApi.getOnboarding.mockResolvedValue({ open: true, company: { name: 'Les Cabanes', email: 'contact@cabanes.fr' }, property, emails: EMAILS, plugins: [] });
 }
 
 beforeEach(() => {
   vi.clearAllMocks();
   onboarding({ id: null, existing: 0, draft: null });
-  api.saveOnboardingCompany.mockResolvedValue({ loginChanged: false });
-  api.saveOnboardingProperty.mockResolvedValue({ id: 1 });
-  api.saveOnboardingPlugins.mockResolvedValue({ results: [] });
-  api.saveOnboardingEmails.mockResolvedValue({});
-  api.previewEmailDraft.mockResolvedValue({ subject: 'À vendredi', body: 'Bonjour Camille,', sample: true });
-  api.getEmailReadiness.mockResolvedValue({ items: [], soonCount: 0 });
+  settingsApi.saveOnboardingCompany.mockResolvedValue({ loginChanged: false });
+  settingsApi.saveOnboardingProperty.mockResolvedValue({ id: 1 });
+  settingsApi.saveOnboardingPlugins.mockResolvedValue({ results: [] });
+  settingsApi.saveOnboardingEmails.mockResolvedValue({});
+  emailsApi.previewEmailDraft.mockResolvedValue({ subject: 'À vendredi', body: 'Bonjour Camille,', sample: true });
+  emailsApi.getEmailReadiness.mockResolvedValue({ items: [], soonCount: 0 });
 });
 
 const next = () => fireEvent.click(screen.getByRole('button', { name: 'Suivant' }));
@@ -53,7 +58,7 @@ const start = async () => {
 };
 
 test('specs/hosting/hosting-h2-account-security.md rule 27: the new login is said once, at step 2', async () => {
-  api.saveOnboardingCompany.mockResolvedValue({ loginEmail: 'contact@cabanes.fr', loginChanged: true });
+  settingsApi.saveOnboardingCompany.mockResolvedValue({ loginEmail: 'contact@cabanes.fr', loginChanged: true });
   await start();
   next();
   expect(await screen.findByText('Connexion désormais avec contact@cabanes.fr.')).toBeInTheDocument();
@@ -77,7 +82,7 @@ test('rule 29: an instance that already has properties is not asked for one', as
   expect(screen.queryByLabelText(/Nom du logement/)).toBeNull();
   next();
   await screen.findByText('Étape 3 sur 5');
-  expect(api.saveOnboardingProperty).not.toHaveBeenCalled();
+  expect(settingsApi.saveOnboardingProperty).not.toHaveBeenCalled();
 });
 
 test('rules 28, 30, 32: nothing chosen by default; only what is answered is sent', async () => {
@@ -93,8 +98,8 @@ test('rules 28, 30, 32: nothing chosen by default; only what is answered is sent
   fireEvent.click(gite.getByRole('radio', { name: 'Non compris' }));
   fireEvent.change(gite.getByLabelText('Code de la boîte à clés'), { target: { value: '4821' } });
   next();
-  await waitFor(() => expect(api.saveOnboardingEmails).toHaveBeenCalled());
-  const [sent] = api.saveOnboardingEmails.mock.calls[0][0].properties;
+  await waitFor(() => expect(settingsApi.saveOnboardingEmails).toHaveBeenCalled());
+  const [sent] = settingsApi.saveOnboardingEmails.mock.calls[0][0].properties;
   expect(sent).toEqual(expect.objectContaining({ id: 1, cleaningIncluded: false, accessCode: '4821' }));
   expect(sent).not.toHaveProperty('nameArticle');
   expect(sent).not.toHaveProperty('caution');
@@ -112,8 +117,8 @@ test('rule 28 (2026-10-18): the bed linen is asked like the towels, and sent onc
   const gite = within(await screen.findByRole('region', { name: 'Gite' }));
   fireEvent.click(within(gite.getByRole('radiogroup', { name: 'Linge de lit' })).getByRole('radio', { name: 'À apporter' }));
   next();
-  await waitFor(() => expect(api.saveOnboardingEmails).toHaveBeenCalled());
-  const [sent] = api.saveOnboardingEmails.mock.calls[0][0].properties;
+  await waitFor(() => expect(settingsApi.saveOnboardingEmails).toHaveBeenCalled());
+  const [sent] = settingsApi.saveOnboardingEmails.mock.calls[0][0].properties;
   expect(sent).toEqual(expect.objectContaining({ id: 1, bedLinenProvided: false }));
   expect(sent).not.toHaveProperty('towelsProvided');
 });

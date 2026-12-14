@@ -130,7 +130,7 @@ defaults are still configured from the Options page.
 | `client/src/components/` | ~~`client/src/components/PropertyDefaultOptionsCard.js`~~ | **Removed** | Dead once the property-page card is gone. |
 | `client/src/components/__tests__/` | ~~`client/src/components/__tests__/PropertyDefaultOptionsCard.test.js`~~ | **Removed** | Tests the removed component. |
 | `client/src/components/reservation/` | `client/src/components/reservation/ExtrasSection.jsx` | — | No change — it receives an empty forced set in edit mode and renders accordingly. |
-| `client/src/api.js` | `client/src/api.js` | T | Remove `setPropertyOptionDefault` + `unsetPropertyOptionDefault` (dead). Keep `getPropertyOptionDefaults`. |
+| `client/src/services/catalogueApi.js` | `client/src/services/catalogueApi.js` | T | Remove `setPropertyOptionDefault` + `unsetPropertyOptionDefault` (dead). Keep `getPropertyOptionDefaults`. |
 
 **Component reuse declaration:**
 

@@ -415,7 +415,7 @@ Model: `gites-de-france-intake` (same mailbox, same banner states, same placehol
 | ~~`IntakeBannerSlot.jsx`~~ → `reservation.banners` | Fetches the banner payload, renders `IntakeBanner`. |
 | `client/src/plugins/airbnb-intake/IntakeAlert.jsx` → `dashboard.alerts` | « Mails Airbnb à vérifier ». |
 | `client/src/plugins/airbnb-intake/SettingsSection.jsx` → `settings.integrations` | Sender, frequency, listing of each property, « Relever maintenant », last pass. |
-| `client/src/plugins/index.js`, `client/src/constants/plugins.js`, `client/src/api.js` | Registration and the calls of §4.4. |
+| `client/src/plugins/index.js`, `client/src/constants/plugins.js`, `client/src/services/calendarApi.js` | Registration and the calls of §4.4. |
 
 **Component reuse:** consumes `IntakeBanner` (new generic, above), MUI `Card` as the other plugin settings
 sections. The Gîtes de France and Booking banners move onto `IntakeBanner` in the same change, their tests

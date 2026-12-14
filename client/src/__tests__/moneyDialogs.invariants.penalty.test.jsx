@@ -2,14 +2,26 @@
 // (`PlatformPenaltyDialog`). The driver and the invariants are in `moneyDialogsHarness.jsx`.
 import React from 'react';
 import { vi } from 'vitest';
-import api from '../api';
+import { settingsApi as api } from '../services/settingsApi';
 import DialogProvider from '../components/DialogProvider';
 import PlatformPenaltyDialog from '../components/reservation/PlatformPenaltyDialog';
 import {
   runFamily, formatFailures, harnessSeeds, harnessSteps, harnessTimeout, press, typeInto, fieldByLabel, actionButton, typedIdent, retryOp, remountOp,
 } from './moneyDialogsHarness';
 
-vi.mock('../api', async () => (await import('./moneyDialogsHarness')).apiModule());
+const apiDomains = await vi.hoisted(async () => (await import('./apiDomainMocks')).apiDomainMocks(async () => (await import('./moneyDialogsHarness')).apiModule()));
+vi.mock('../services/settingsApi', () => apiDomains.settings());
+vi.mock('../services/clientsApi', () => apiDomains.clients());
+vi.mock('../services/catalogueApi', () => apiDomains.catalogue());
+vi.mock('../services/pricingApi', () => apiDomains.pricing());
+vi.mock('../services/reservationsApi', () => apiDomains.reservations());
+vi.mock('../services/paymentsApi', () => apiDomains.payments());
+vi.mock('../services/financeApi', () => apiDomains.finance());
+vi.mock('../services/emailsApi', () => apiDomains.emails());
+vi.mock('../services/devisApi', () => apiDomains.devis());
+vi.mock('../services/calendarApi', () => apiDomains.calendar());
+vi.mock('../services/dashboardApi', () => apiDomains.dashboard());
+vi.mock('../services/pluginsApi', () => apiDomains.plugins());
 
 // The field's reading, as the dialog sends it (a trailing separator is the whole amount, two decimals at most).
 const toAmount = (text) => {

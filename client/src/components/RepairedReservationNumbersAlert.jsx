@@ -12,7 +12,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import {
   Box, Button, Divider, Stack, Typography,
 } from '@mui/material';
-import api from '../api';
+import { dashboardApi } from '../services/dashboardApi';
 import AttentionCard from './AttentionCard';
 import ReservationLinkLine from './ReservationLinkLine';
 import { displayDateShort } from '../utils/formatters';
@@ -23,7 +23,7 @@ export default function RepairedReservationNumbersAlert({ attention }) {
 
   const refresh = useCallback(async () => {
     try {
-      const payload = await api.getRepairedReservationNumbers();
+      const payload = await dashboardApi.getRepairedReservationNumbers();
       setAlerts(Array.isArray(payload?.alerts) ? payload.alerts : []);
     } catch {
       setAlerts([]);
@@ -35,7 +35,7 @@ export default function RepairedReservationNumbersAlert({ attention }) {
   const acknowledge = async (reservationId) => {
     setBusyId(reservationId);
     try {
-      await api.acknowledgeRepairedReservationNumber(reservationId);
+      await dashboardApi.acknowledgeRepairedReservationNumber(reservationId);
       setAlerts((prev) => prev.filter((a) => a.reservationId !== reservationId));
     } catch {
       await refresh();

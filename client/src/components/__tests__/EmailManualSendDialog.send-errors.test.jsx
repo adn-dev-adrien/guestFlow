@@ -6,23 +6,20 @@ import { vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: { getEmailTemplates: vi.fn(), previewEmail: vi.fn(), sendEmail: vi.fn() },
-}));
+vi.mock('../../services/emailsApi', () => ({ __esModule: true, emailsApi: { getEmailTemplates: vi.fn(), previewEmail: vi.fn(), sendEmail: vi.fn() } }));
 
-import api from '../../api';
+import { emailsApi } from '../../services/emailsApi';
 import EmailManualSendDialog from '../EmailManualSendDialog';
 import { sendErrorMessage, SEND_FALLBACK } from '../../constants/emailSendErrors';
 
 beforeEach(() => {
   vi.clearAllMocks();
-  api.getEmailTemplates.mockResolvedValue([{ id: 20, name: 'Séquence — J-2', dayOffset: -2, whenLabel: 'J-2', enabled: 1 }]);
-  api.previewEmail.mockResolvedValue({ to: 'camille@example.fr', subject: 'À samedi', body: 'Bonjour Camille', missingVariables: [] });
+  emailsApi.getEmailTemplates.mockResolvedValue([{ id: 20, name: 'Séquence — J-2', dayOffset: -2, whenLabel: 'J-2', enabled: 1 }]);
+  emailsApi.previewEmail.mockResolvedValue({ to: 'camille@example.fr', subject: 'À samedi', body: 'Bonjour Camille', missingVariables: [] });
 });
 
 async function sendWith(error) {
-  api.sendEmail.mockRejectedValue(error);
+  emailsApi.sendEmail.mockRejectedValue(error);
   render(<EmailManualSendDialog open reservationId={5} defaultTemplateId={20} onClose={() => {}} />);
   await screen.findByDisplayValue('À samedi');
   await userEvent.setup().click(screen.getByRole('button', { name: /^Envoyer$/ }));
@@ -47,7 +44,7 @@ test('rule 15: the template list reads the server\'s « Quand »', async () => {
 });
 
 test('specs/emails/email-history-rolling-window.md rule 8: « déjà envoyé » shows the server\'s Paris time', async () => {
-  api.sendEmail.mockRejectedValue(Object.assign(new Error('ALREADY_SENT'), { error: 'ALREADY_SENT', sentAt: '2026-10-18 00:11:00', sentAtLabel: '18/10/2026 02:11' }));
+  emailsApi.sendEmail.mockRejectedValue(Object.assign(new Error('ALREADY_SENT'), { error: 'ALREADY_SENT', sentAt: '2026-10-18 00:11:00', sentAtLabel: '18/10/2026 02:11' }));
   render(<EmailManualSendDialog open reservationId={5} defaultTemplateId={20} onClose={() => {}} />);
   await screen.findByDisplayValue('À samedi');
   await userEvent.setup().click(screen.getByRole('button', { name: /^Envoyer$/ }));

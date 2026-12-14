@@ -215,7 +215,7 @@ buckets, same date, same accounting, the same group read by the fiche and the Co
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
 | `client/src/components/` | `client/src/components/reservation/FinanceSection.jsx` | T | The block above the buckets becomes: the « Encaisser en une fois » control when `arrivalPayment.collectible` has ≥ 2 buckets, the « Encaissé à l'arrivée » summary + « Annuler ce paiement » when a group exists. |
-| `services/` | `client/src/api.js` | T | `settleArrivalPayment(id, mode)`. |
+| `services/` | `client/src/services/reservationsApi.js` | T | `settleArrivalPayment(id, mode)`. |
 | `client/src/pages/` | `client/src/pages/ReservationPage.jsx` | T | Carries `arrivalPayment` (already done in v2.9.0) and reloads the finance block after the call, like the other money actions. |
 
 ### 4.3 API contract

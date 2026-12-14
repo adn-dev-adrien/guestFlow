@@ -165,7 +165,7 @@ no new endpoint, the existing `PUT /api/options/:id` carries it.
 | `client/src/pages/` | `client/src/pages/OptionsPage.jsx` | T | New `BathMatPerPropertyField` block (per-property quantity, mirrors `OptionPriceSection`'s per-property UX), rendered when `form.countsAsBathMat`. `countsAsBathMat` stays hidden (seed-set), round-tripped via `fromItem`/`toPayload`. Add `propertyBathMats` to the form shape + payload. Price / defaults / mirror sections already render generically — no change. |
 | `client/src/pages/` | `client/src/plugins/linen/LinenStockPage.jsx` | T | Add « Tapis de bain » stock field in the Serviettes card (`towelBathMat`). No per-property list, no mode selector. |
 | `client/src/components/` | `client/src/plugins/linen/LaundryDayCard.jsx` | T | Include `bathMats` in `formatTowels` (`… · N tapis`) and the availability towel line (`TOWEL_LABELS.bathMat`). |
-| `client/src/api.js` | `client/src/api.js` | T/— | `linenStock.towelBathMat` flows through existing `getSettings`/`updateSettings`; `propertyBathMats` flows through existing option create/update. |
+| `client/src/services/settingsApi.js` | `client/src/services/settingsApi.js` | T/— | `linenStock.towelBathMat` flows through existing `getSettings`/`updateSettings`; `propertyBathMats` flows through existing option create/update. |
 
 **Component reuse declaration (mandatory):**
 

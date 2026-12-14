@@ -6,10 +6,8 @@ import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { vi } from 'vitest';
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: {
-    getSuggestedArticlesCatalogue: vi.fn(),
+vi.mock('../../services/paymentsApi', () => ({
+  __esModule: true, paymentsApi: {
     quoteStandaloneSale: vi.fn(),
     sellStandaloneSale: vi.fn(),
     mintStandaloneSaleLink: vi.fn(),
@@ -17,8 +15,10 @@ vi.mock('../../api', () => ({
     emailStandaloneSaleLink: vi.fn(),
   },
 }));
+vi.mock('../../services/settingsApi', () => ({ __esModule: true, settingsApi: { getSuggestedArticlesCatalogue: vi.fn() } }));
 
-import api from '../../api';
+import { paymentsApi } from '../../services/paymentsApi';
+import { settingsApi } from '../../services/settingsApi';
 import StandaloneSaleDialog from '../StandaloneSaleDialog';
 
 const BEER = { articleRef: 'option:7', label: 'Bière locale', unitCents: 650, max: 12, category: 'Boissons' };
@@ -27,10 +27,10 @@ const NO_LINK = { available: false, reason: 'PROVIDER_NOT_READY', email: null, o
 
 beforeEach(() => {
   vi.clearAllMocks();
-  api.getSuggestedArticlesCatalogue.mockImplementation(async ({ q }) => (q
+  settingsApi.getSuggestedArticlesCatalogue.mockImplementation(async ({ q }) => (q
     ? { articles: [BOARD], groups: [{ category: 'Restauration', articles: [BOARD] }] }
     : { articles: [BEER, BOARD], groups: [{ category: 'Boissons', articles: [BEER] }, { category: 'Restauration', articles: [BOARD] }] }));
-  api.quoteStandaloneSale.mockImplementation(async (body) => ({
+  paymentsApi.quoteStandaloneSale.mockImplementation(async (body) => ({
     document: {
       lines: body.lines.map((l, i) => ({ id: null, ref: `draft:${i}`, kind: 'extra', label: BOARD.label, detail: '1 × 14,00 €', quantity: l.quantity, unitCents: 1400, totalCents: 1400, catalogueCents: 1400, offered: false, status: 'due', statusLabel: 'À payer' })),
       totals: { totalCents: 1400, paidCents: 0, remainingCents: 1400, refundOwedCents: 0 },
@@ -44,9 +44,9 @@ test('V-1 — « Autre article » renders the grouped answer and adds the chosen
   render(<StandaloneSaleDialog open onClose={() => {}} onSold={() => {}} />);
   fireEvent.click(await screen.findByRole('button', { name: 'Autre article' }));
   fireEvent.change(screen.getByLabelText('Chercher un article'), { target: { value: 'planche' } });
-  await waitFor(() => expect(api.getSuggestedArticlesCatalogue).toHaveBeenCalledWith({ q: 'planche' }));
+  await waitFor(() => expect(settingsApi.getSuggestedArticlesCatalogue).toHaveBeenCalledWith({ q: 'planche' }));
   expect(await screen.findByText('Restauration')).toBeInTheDocument();
   const found = await screen.findAllByRole('button', { name: /Planche apéritive/ });
   fireEvent.click(found[found.length - 1]);
-  await waitFor(() => expect(api.quoteStandaloneSale).toHaveBeenLastCalledWith(expect.objectContaining({ lines: [{ articleRef: 'option:9', quantity: 1, offered: false }] }), expect.anything()));
+  await waitFor(() => expect(paymentsApi.quoteStandaloneSale).toHaveBeenLastCalledWith(expect.objectContaining({ lines: [{ articleRef: 'option:9', quantity: 1, offered: false }] }), expect.anything()));
 });

@@ -6,12 +6,10 @@ import { render, screen, fireEvent, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { vi } from 'vitest';
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: { getFinanceDashboard: vi.fn(), getFinanceDashboardDetail: vi.fn(), getVatFranchise: vi.fn(), markPayment: vi.fn() },
-}));
+vi.mock('../../services/financeApi', () => ({ __esModule: true, financeApi: { getFinanceDashboard: vi.fn(), getFinanceDashboardDetail: vi.fn(), getVatFranchise: vi.fn() } }));
+vi.mock('../../services/reservationsApi', () => ({ __esModule: true, reservationsApi: { markPayment: vi.fn() } }));
 
-import api from '../../api';
+import { financeApi } from '../../services/financeApi';
 import FinancePage from '../FinancePage';
 import { DASHBOARD } from './financePageFixtures';
 import { COMPARED, NO_HISTORY } from './financeComparisonFixtures';
@@ -19,9 +17,9 @@ import { COMPARED, NO_HISTORY } from './financeComparisonFixtures';
 const renderPage = () => render(<MemoryRouter initialEntries={['/finance']}><FinancePage /></MemoryRouter>);
 
 beforeEach(() => {
-  api.getFinanceDashboard.mockReset().mockResolvedValue(COMPARED);
-  api.getFinanceDashboardDetail.mockReset().mockResolvedValue({});
-  api.getVatFranchise.mockReset().mockResolvedValue(null);
+  financeApi.getFinanceDashboard.mockReset().mockResolvedValue(COMPARED);
+  financeApi.getFinanceDashboardDetail.mockReset().mockResolvedValue({});
+  financeApi.getVatFranchise.mockReset().mockResolvedValue(null);
   window.matchMedia = window.matchMedia || (() => ({ matches: false, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {} }));
 });
 
@@ -72,7 +70,7 @@ test('rule 17 — one notice, the server\'s, under the hero', async () => {
 });
 
 test('rules 16 and 17 — no history: every pill reads « — vs N-1 » and the notice says why', async () => {
-  api.getFinanceDashboard.mockResolvedValue(NO_HISTORY);
+  financeApi.getFinanceDashboard.mockResolvedValue(NO_HISTORY);
   renderPage();
   expect(await screen.findByRole('note')).toHaveTextContent("Pas de comparaison avec l'an dernier");
   expect(screen.getAllByText('— vs N-1')).toHaveLength(6);
@@ -80,7 +78,7 @@ test('rules 16 and 17 — no history: every pill reads « — vs N-1 » and the 
 });
 
 test('rule 18 — an older payload renders as before: no pill, no « i », no notice', async () => {
-  api.getFinanceDashboard.mockResolvedValue(DASHBOARD);
+  financeApi.getFinanceDashboard.mockResolvedValue(DASHBOARD);
   renderPage();
   await screen.findByRole('button', { name: 'Encaissé : afficher le détail' });
   expect(screen.queryByRole('button', { name: /^Définition/ })).toBeNull();

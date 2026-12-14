@@ -8,7 +8,7 @@ import { renderFinance, dueRow, editable, ledgerOf } from './ledgerFixtures';
 // paid action) instead of two that read like a double count. Since specs/payments/reservation-payment-ledger.md
 // rule 22 it is one ledger row; the server settles both buckets (rule 8 of the defer spec).
 
-vi.mock('../../../api', () => ({ __esModule: true, default: { markPayment: vi.fn() } }));
+vi.mock('../../../services/reservationsApi', () => ({ __esModule: true, reservationsApi: { markPayment: vi.fn() } }));
 
 const CHECKOUT_COMPLEMENT = {
   deferred: true,

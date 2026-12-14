@@ -7,7 +7,7 @@ import RefundDialog from '../RefundDialog';
 // specs/pricing/pricing-components.md rule 112 (loop t8 UI8-4) — l'annonce « payés en espèces : rendus en caisse interne » ne vaut que tant que
 // le moyen reste « Caisse interne » : un autre moyen la retire, y revenir la remet.
 
-vi.mock('../../../api', () => ({ __esModule: true, default: {} }));
+
 
 const LINES = [{ bucket: 'options', label: 'Prestations complémentaires', amountTtc: 60 }];
 const CASH = { amountTtc: 30, restTtc: 30, lines: [{ bucket: 'options', label: 'Prestations complémentaires', amountTtc: 30 }] };

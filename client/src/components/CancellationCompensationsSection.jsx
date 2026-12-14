@@ -22,7 +22,7 @@ import EditIcon from '@mui/icons-material/Edit';
 import PaymentsIcon from '@mui/icons-material/Payments';
 import LockOpenIcon from '@mui/icons-material/LockOpen';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlineOutlined';
-import api from '../api';
+import { financeApi } from '../services/financeApi';
 import ResponsiveTable from './ResponsiveTable';
 import StatusBadge from './StatusBadge';
 import PlatformChip from './PlatformChip';
@@ -50,7 +50,7 @@ const CancellationCompensationsSection = forwardRef(function CancellationCompens
     const mine = latestRequest.current;
     setLoading(true);
     try {
-      const result = await api.getCancellationCompensations(month, year);
+      const result = await financeApi.getCancellationCompensations(month, year);
       if (mine !== latestRequest.current) return;
       setData(result);
       setLoadFailed(false);
@@ -75,13 +75,13 @@ const CancellationCompensationsSection = forwardRef(function CancellationCompens
     setBusy(true);
     try {
       if (mode === 'create') {
-        await api.createCancellationCompensation(payload);
+        await financeApi.createCancellationCompensation(payload);
         showSuccess('Indemnité ajoutée.');
       } else if (mode === 'receive') {
-        await api.receiveCancellationCompensation(compensation.id, payload);
+        await financeApi.receiveCancellationCompensation(compensation.id, payload);
         showSuccess('Indemnité encaissée.');
       } else {
-        await api.updateCancellationCompensation(compensation.id, { ...compensation, ...payload });
+        await financeApi.updateCancellationCompensation(compensation.id, { ...compensation, ...payload });
         showSuccess('Indemnité mise à jour.');
       }
       setDialog(null);
@@ -109,7 +109,7 @@ const CancellationCompensationsSection = forwardRef(function CancellationCompens
     if (!ok) return;
     setBusy(true);
     try {
-      await api.reopenCancellationCompensation(compensation.id);
+      await financeApi.reopenCancellationCompensation(compensation.id);
       await refresh();
       window.dispatchEvent(new CustomEvent('guestflow:compensations-changed'));
     } catch (err) {
@@ -130,7 +130,7 @@ const CancellationCompensationsSection = forwardRef(function CancellationCompens
     if (!ok) return;
     setBusy(true);
     try {
-      await api.deleteCancellationCompensation(compensation.id);
+      await financeApi.deleteCancellationCompensation(compensation.id);
       showSuccess('Indemnité supprimée.');
       await refresh();
       window.dispatchEvent(new CustomEvent('guestflow:compensations-changed'));

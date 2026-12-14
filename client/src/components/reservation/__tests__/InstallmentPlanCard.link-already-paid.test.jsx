@@ -8,8 +8,8 @@ import { vi } from 'vitest';
 import DialogProvider from '../../DialogProvider';
 import InstallmentPlanCard from '../InstallmentPlanCard';
 
-vi.mock('../../../api', () => ({ __esModule: true, default: { sendInstallmentRequest: vi.fn() } }));
-import api from '../../../api';
+vi.mock('../../../services/paymentsApi', () => ({ __esModule: true, paymentsApi: { sendInstallmentRequest: vi.fn() } }));
+import { paymentsApi } from '../../../services/paymentsApi';
 
 const PAID_BOOKED = 'Le lien en cours vient d’être payé : paiement enregistré, aucun nouveau lien créé.';
 const installment = (number, extra = {}) => ({
@@ -34,7 +34,7 @@ function renderCard(onMoney) {
 beforeEach(() => { vi.clearAllMocks(); });
 
 test('rule 50 — refused as already paid: the message shows and the fiche money is re-read', async () => {
-  api.sendInstallmentRequest.mockRejectedValue(Object.assign(new Error(PAID_BOOKED), { error: 'LINK_ALREADY_PAID', status: 409 }));
+  paymentsApi.sendInstallmentRequest.mockRejectedValue(Object.assign(new Error(PAID_BOOKED), { error: 'LINK_ALREADY_PAID', status: 409 }));
   const onMoney = vi.fn();
   renderCard(onMoney);
   await userEvent.setup().click(within(screen.getByTestId('installment-1')).getByRole('button', { name: 'Envoyer la demande' }));
@@ -43,7 +43,7 @@ test('rule 50 — refused as already paid: the message shows and the fiche money
 });
 
 test('rule 50 — another refusal re-reads nothing', async () => {
-  api.sendInstallmentRequest.mockRejectedValue(Object.assign(new Error('Prestataire de paiement injoignable : réessayer.'), { error: 'PROVIDER_UNREACHABLE', status: 502 }));
+  paymentsApi.sendInstallmentRequest.mockRejectedValue(Object.assign(new Error('Prestataire de paiement injoignable : réessayer.'), { error: 'PROVIDER_UNREACHABLE', status: 502 }));
   const onMoney = vi.fn();
   renderCard(onMoney);
   await userEvent.setup().click(within(screen.getByTestId('installment-1')).getByRole('button', { name: 'Envoyer la demande' }));

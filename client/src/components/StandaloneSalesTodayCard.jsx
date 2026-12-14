@@ -9,7 +9,7 @@
  */
 import React, { useCallback, useEffect, useState } from 'react';
 import { Alert, Box, Button, Card, CardContent, Typography } from '@mui/material';
-import api from '../api';
+import { paymentsApi } from '../services/paymentsApi';
 import StatusBadge from './StatusBadge';
 import LoadingState from './LoadingState';
 import ErrorAlert from './ErrorAlert';
@@ -38,7 +38,7 @@ export default function StandaloneSalesTodayCard({ refreshKey = 0, reloadKey = 0
     const current = begin();
     setState((s) => ({ ...s, error: false }));
     try {
-      const data = await api.getStandaloneSales();
+      const data = await paymentsApi.getStandaloneSales();
       if (current()) setState({ sales: data.sales, owed: data.owed || [], owedTitle: data.owedTitle || '', error: false });
     } catch {
       if (current()) setState({ sales: null, owed: [], owedTitle: '', error: true });
@@ -49,7 +49,7 @@ export default function StandaloneSalesTodayCard({ refreshKey = 0, reloadKey = 0
   const close = async ({ sale, row }) => {
     setCloseError(null);
     try {
-      await api.closeStandaloneSaleObligation(sale.id, row.id, 'settled');
+      await paymentsApi.closeStandaloneSaleObligation(sale.id, row.id, 'settled');
       await load();
     } catch (e) {
       setCloseError(e.message || TEXTS.refundedFailed);

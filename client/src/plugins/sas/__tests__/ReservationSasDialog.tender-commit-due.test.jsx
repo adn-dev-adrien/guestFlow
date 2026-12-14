@@ -6,15 +6,15 @@ import fs from 'fs';
 import path from 'path';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { vi } from 'vitest';
-import api from '../../../api';
+import { reservationsApi } from '../../../services/reservationsApi';
 import { tendersForDue } from '../../../components/TenderLines';
 import {
   arrivalRecap, collectButton, departureLinenRecap, offerButtons, pause, typeShortWithGesture,
 } from './sasTenderLinesFixtures';
 
 vi.mock('../../../hooks/usePlugins', () => ({ usePlugin: () => true }));
-vi.mock('../../../api', () => ({
-  default: {
+vi.mock('../../../services/reservationsApi', () => ({
+  reservationsApi: {
     getReservationSas: vi.fn(),
     previewArrivalSas: vi.fn(),
     previewDepartureSas: vi.fn(),
@@ -75,8 +75,8 @@ test('the consumers read from the code are the known ones', () => {
 // (the button never turns enabled on the older report), nothing is sent, and while the report is pending its label names the new due —
 // never « — », never an older report's amount — then what the lines collect for it.
 const ENDS = {
-  arrival: { open: arrivalRecap, offer: () => offerButtons()[1], commit: () => api.commitArrivalSas },
-  departure: { open: departureLinenRecap, offer: () => offerButtons()[1], commit: () => api.commitDepartureSas },
+  arrival: { open: arrivalRecap, offer: () => offerButtons()[1], commit: () => reservationsApi.commitArrivalSas },
+  departure: { open: departureLinenRecap, offer: () => offerButtons()[1], commit: () => reservationsApi.commitDepartureSas },
 };
 test.each(Object.keys(ENDS))('%s — after the due moves, « Encaisser » is never enabled on the older report', async (end) => {
   const state = {};

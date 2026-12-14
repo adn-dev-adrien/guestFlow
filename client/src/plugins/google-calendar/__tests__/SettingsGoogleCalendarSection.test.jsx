@@ -5,13 +5,12 @@ import { MemoryRouter } from 'react-router';
 
 import SettingsGoogleCalendarSection from '../SettingsGoogleCalendarSection';
 import DialogProvider from '../../../components/DialogProvider';
-import api from '../../../api';
+import { pluginsApi } from '../../../services/pluginsApi';
 
 // specs/settings/google-calendar-oauth-rework.md §6 — self-contained OAuth connect card.
 
-vi.mock('../../../api', () => ({
-  __esModule: true,
-  default: {
+vi.mock('../../../services/pluginsApi', () => ({
+  __esModule: true, pluginsApi: {
     getGoogleCalendarStatus: vi.fn(),
     getGoogleCalendars: vi.fn(),
     setGoogleCalendar: vi.fn().mockResolvedValue({ ok: true }),
@@ -72,11 +71,11 @@ function renderSection(initialEntry = '/settings') {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  api.getGoogleCalendars.mockResolvedValue(CALENDARS);
+  pluginsApi.getGoogleCalendars.mockResolvedValue(CALENDARS);
 });
 
 test('state 1 — OAuth client missing → one short line, no server detail, no action buttons', async () => {
-  api.getGoogleCalendarStatus.mockResolvedValue({ ...BASE_STATUS, oauthConfigured: false });
+  pluginsApi.getGoogleCalendarStatus.mockResolvedValue({ ...BASE_STATUS, oauthConfigured: false });
   const { container } = renderSection();
   expect(await screen.findByText('Connexion Google indisponible sur cette installation.')).toBeInTheDocument();
   // Review 2026-10-18: an owner cannot act on an environment variable or a server path.
@@ -86,7 +85,7 @@ test('state 1 — OAuth client missing → one short line, no server detail, no 
 });
 
 test('state 2 — not connected → « Connecter mon compte Google » navigates to the authorize endpoint', async () => {
-  api.getGoogleCalendarStatus.mockResolvedValue(BASE_STATUS);
+  pluginsApi.getGoogleCalendarStatus.mockResolvedValue(BASE_STATUS);
   const original = window.location;
   Object.defineProperty(window, 'location', {
     writable: true,
@@ -100,22 +99,22 @@ test('state 2 — not connected → « Connecter mon compte Google » navigates 
 });
 
 test('state 3 — connected → account line, calendar picker, sync-now with counters', async () => {
-  api.getGoogleCalendarStatus.mockResolvedValue(CONNECTED_STATUS);
-  api.googleCalendarSyncNow.mockResolvedValue({ ok: true, pushed: 2, deleted: 1, skipped: 4, errors: 0, detail: '2 envoyée(s), 1 supprimée(s), 4 inchangée(s)' });
+  pluginsApi.getGoogleCalendarStatus.mockResolvedValue(CONNECTED_STATUS);
+  pluginsApi.googleCalendarSyncNow.mockResolvedValue({ ok: true, pushed: 2, deleted: 1, skipped: 4, errors: 0, detail: '2 envoyée(s), 1 supprimée(s), 4 inchangée(s)' });
   renderSection();
 
   expect(await screen.findByText('adrien@example.com')).toBeInTheDocument();
   expect(screen.getByText('Synchronisation active')).toBeInTheDocument();
   expect(screen.getByText(/18\/07\/2026 à 12:05/)).toBeInTheDocument();
-  await waitFor(() => expect(api.getGoogleCalendars).toHaveBeenCalledTimes(1));
+  await waitFor(() => expect(pluginsApi.getGoogleCalendars).toHaveBeenCalledTimes(1));
 
   fireEvent.click(screen.getByRole('button', { name: /Synchroniser maintenant/i }));
   expect(await screen.findByText(/2 envoyée\(s\), 1 supprimée\(s\), 4 inchangée\(s\)/)).toBeInTheDocument();
-  expect(api.googleCalendarSyncNow).toHaveBeenCalledTimes(1);
+  expect(pluginsApi.googleCalendarSyncNow).toHaveBeenCalledTimes(1);
 });
 
 test('state 3 — picking a calendar calls setGoogleCalendar', async () => {
-  api.getGoogleCalendarStatus.mockResolvedValue({ ...CONNECTED_STATUS, calendarId: null, calendarSummary: null, syncActive: false });
+  pluginsApi.getGoogleCalendarStatus.mockResolvedValue({ ...CONNECTED_STATUS, calendarId: null, calendarSummary: null, syncActive: false });
   renderSection();
   await screen.findByText('adrien@example.com');
   // The select stays disabled until the calendars land, after the call (specs/tech/server-test-isolation.md rule 11).
@@ -123,31 +122,31 @@ test('state 3 — picking a calendar calls setGoogleCalendar', async () => {
 
   fireEvent.mouseDown(screen.getByRole('combobox'));
   fireEvent.click(await screen.findByRole('option', { name: /Perso \(principal\)/ }));
-  await waitFor(() => expect(api.setGoogleCalendar).toHaveBeenCalledWith('cal-p'));
+  await waitFor(() => expect(pluginsApi.setGoogleCalendar).toHaveBeenCalledWith('cal-p'));
 });
 
 test('state 3 — disconnect goes through the ConfirmDialog', async () => {
-  api.getGoogleCalendarStatus.mockResolvedValue(CONNECTED_STATUS);
+  pluginsApi.getGoogleCalendarStatus.mockResolvedValue(CONNECTED_STATUS);
   renderSection();
   await screen.findByText('adrien@example.com');
 
   fireEvent.click(screen.getByRole('button', { name: /Déconnecter/i }));
   expect(await screen.findByText(/La synchronisation sera arrêtée/)).toBeInTheDocument();
-  expect(api.disconnectGoogleCalendar).not.toHaveBeenCalled();
+  expect(pluginsApi.disconnectGoogleCalendar).not.toHaveBeenCalled();
 
   fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Déconnecter' }));
-  await waitFor(() => expect(api.disconnectGoogleCalendar).toHaveBeenCalledTimes(1));
+  await waitFor(() => expect(pluginsApi.disconnectGoogleCalendar).toHaveBeenCalledTimes(1));
 });
 
 test('?google=connected → success toast and the param is cleaned from the URL', async () => {
-  api.getGoogleCalendarStatus.mockResolvedValue(BASE_STATUS);
+  pluginsApi.getGoogleCalendarStatus.mockResolvedValue(BASE_STATUS);
   renderSection('/settings/integrations?google=connected');
   expect(await screen.findByText(/Compte Google connecté/)).toBeInTheDocument();
 });
 
 test('status fetch failure → inline error with retry, no crash', async () => {
-  api.getGoogleCalendarStatus.mockRejectedValueOnce(new Error('boom'));
-  api.getGoogleCalendarStatus.mockResolvedValueOnce(BASE_STATUS);
+  pluginsApi.getGoogleCalendarStatus.mockRejectedValueOnce(new Error('boom'));
+  pluginsApi.getGoogleCalendarStatus.mockResolvedValueOnce(BASE_STATUS);
   renderSection();
   expect(await screen.findByText(/Impossible de charger l'état de la synchronisation Google/)).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: /Réessayer/i }));
