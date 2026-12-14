@@ -12,9 +12,9 @@ const assert = require('node:assert/strict');
 const {
   db, respond, rowOf, ADMIN, TODAY, NO_ACOMPTE, PLATFORM, S, C, fiche, put, pay, cancel, refund,
 } = require('./moneyLedgerFixture');
-const installmentsController = require('../controllers/installmentsController');
-const financeController = require('../controllers/financeController');
-const { refreshDirectChannels } = require('../utils/platformNameFormat');
+const installmentsController = require('../domains/payments/controllers/installmentsController');
+const financeController = require('../domains/finance/controllers/financeController');
+const { refreshDirectChannels } = require('../domains/calendar/utils/platformNameFormat');
 
 const pad2 = (n) => String(n).padStart(2, '0');
 const monthOf = (offset) => {

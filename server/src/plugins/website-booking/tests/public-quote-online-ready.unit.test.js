@@ -6,7 +6,7 @@ require('./isolatedDb');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const Module = require('module');
-const { localIsoDate } = require('../../../utils/localDate');
+const { localIsoDate } = require('../../../shared/localDate');
 
 function withMocks(modules, fn) {
   const origRequire = Module.prototype.require;

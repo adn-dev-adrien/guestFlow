@@ -5,7 +5,7 @@ const crypto = require('crypto');
 // Provide a key via env so the util never touches .env.local during tests.
 process.env.GUESTFLOW_ENCRYPTION_KEY = crypto.randomBytes(32).toString('base64');
 
-const { encrypt, decrypt, isEncrypted } = require('../utils/encryption');
+const { encrypt, decrypt, isEncrypted } = require('../domains/settings/utils/encryption');
 
 test('round-trips a value', () => {
   const secret = '-----BEGIN PRIVATE KEY-----\nMIIE...\n-----END PRIVATE KEY-----\n';

@@ -8,12 +8,12 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const db = require('../database');
-const model = require('../models/reservationsModel');
-const controller = require('../controllers/reservationsController');
-const { toUpdateBody } = require('../utils/reservationUpdateBody');
-const { todayIso } = require('../utils/localDate');
-const { addIsoDays } = require('../utils/occupancy');
-const { arrivalExtrasViolations, arrivalLineFloors } = require('../utils/midStayExtrasWindow');
+const model = require('../domains/reservations/models/reservationsModel');
+const controller = require('../domains/reservations/controllers/reservationsController');
+const { toUpdateBody } = require('../domains/reservations/utils/reservationUpdateBody');
+const { todayIso } = require('../shared/localDate');
+const { addIsoDays } = require('../domains/reservations/utils/occupancy');
+const { arrivalExtrasViolations, arrivalLineFloors } = require('../domains/reservations/utils/midStayExtrasWindow');
 
 const BASELINE = JSON.stringify({ 'opt:37': 0 });
 const before = (typedCount, over = {}) => [{ optionId: 37, quantity: 1, totalPrice: 0, offered: 1, typedCount, ...over }];

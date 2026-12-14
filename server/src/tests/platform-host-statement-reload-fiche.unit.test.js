@@ -7,8 +7,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { db, stay } = require('./saleRound1Fixtures');
 
-const ctrl = require('../controllers/reservationsController');
-const { storedBody } = require('../utils/stayOrderLines');
+const ctrl = require('../domains/reservations/controllers/reservationsController');
+const { storedBody } = require('../domains/reservations/utils/stayOrderLines');
 
 const linesOf = (id) => db.prepare('SELECT description, amount, offered FROM reservation_custom_options WHERE reservationId = ? ORDER BY id').all(id)
   .map((l) => [l.description, l.amount, Number(l.offered || 0)]);

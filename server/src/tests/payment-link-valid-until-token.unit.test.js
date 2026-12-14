@@ -12,23 +12,23 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const SENDER = require.resolve('../utils/reservationEmailSender');
+const SENDER = require.resolve('../domains/reservations/utils/reservationEmailSender');
 const realSender = require(SENDER);
 const captured = [];
 require.cache[SENDER].exports = {
   ...realSender,
   sendReservationTemplateEmail: async (args) => { captured.push(args); return { sent: true }; },
 };
-const { __test } = require('../controllers/paymentsController');
+const { __test } = require('../domains/payments/controllers/paymentsController');
 require.cache[SENDER].exports = realSender;
 
 const db = require('../database');
-const emailTemplatesModel = require('../models/emailTemplatesModel');
-const emailLogModel = require('../models/emailLogModel');
-const { formatMomentLong } = require('../utils/dateFr');
-const { VARIABLES } = require('../utils/templateTokens');
-const { buildContext } = require('../utils/emailContextBuilder');
-const { DEFAULT_TEMPLATES: CURRENT_TEMPLATES, PRE_TRANSFER_BODIES, VALID_UNTIL_SENTENCE } = require('../utils/defaultEmailTemplatesRegistry');
+const emailTemplatesModel = require('../domains/emails/models/emailTemplatesModel');
+const emailLogModel = require('../domains/emails/models/emailLogModel');
+const { formatMomentLong } = require('../shared/dateFr');
+const { VARIABLES } = require('../domains/emails/utils/templateTokens');
+const { buildContext } = require('../domains/emails/utils/emailContextBuilder');
+const { DEFAULT_TEMPLATES: CURRENT_TEMPLATES, PRE_TRANSFER_BODIES, VALID_UNTIL_SENTENCE } = require('../domains/emails/utils/defaultEmailTemplatesRegistry');
 // This suite judges the valid-until migrations, which ran before the bank-transfer block (quote-full-or-installments rules 12-13): the default they
 // know is the copy of the release that shipped them, not the registry's current one.
 const DEFAULT_TEMPLATES = CURRENT_TEMPLATES.map((t) => (PRE_TRANSFER_BODIES[t.stableKey]
@@ -36,8 +36,8 @@ const DEFAULT_TEMPLATES = CURRENT_TEMPLATES.map((t) => (PRE_TRANSFER_BODIES[t.st
   : t));
 const { runValidUntilSentenceMigration, runValidUntilBlockMigration, MIGRATION_NAME, withoutValidUntilSentence, withValidUntilSentence, rollbackSafeValidUntil, SHIPPED, MIGRATED_V1 } = require('../migrations/migrateValidUntilSentence');
 const crypto = require('crypto');
-const { draftTemplateFor } = require('../utils/paymentRequestDraft');
-const { sendPaymentRequest, sendInstallmentRequest } = require('../utils/paymentRequestService');
+const { draftTemplateFor } = require('../domains/payments/utils/paymentRequestDraft');
+const { sendPaymentRequest, sendInstallmentRequest } = require('../domains/payments/utils/paymentRequestService');
 
 const LINK_KEYS = ['deposit_request', 'balance_request', 'full_request', 'installment_request', 'deposit_reminder'];
 

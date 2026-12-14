@@ -22,7 +22,7 @@ async function setup() {
   db.exec(SUPPORT_TABLE);
   db.close();
   const instanceDb = () => new Database(path.join(dataDir, 'guestflow.db'));
-  // What the instance does with the file (server/src/utils/supportAccess.js readRequest).
+  // What the instance does with the file (server/src/domains/settings/utils/supportAccess.js readRequest).
   const instanceReads = () => supportAccess.readRequest({ dataDir, publicKey: h.publicKey.export({ format: 'der', type: 'spki' }).toString('base64'), slug: 'aulnes' });
   return { h, c, dataDir, instanceDb, instanceReads, support: h.ctx.controllers.support };
 }

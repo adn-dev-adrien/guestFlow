@@ -120,7 +120,7 @@ test('rule 13 (2026-11-02): the proxy changes nothing the app or a test relies o
     process.env.TZ = 'Asia/Tokyo'; r.tz = new Date(0).getTimezoneOffset();
     fs.writeFileSync(path.join(dir, 'env.local'), 'FROM_LOCAL_FILE=loaded\\n');
     process.env.GUESTFLOW_LOCAL_ENV = path.join(dir, 'env.local');
-    require('./src/utils/localEnv').loadLocalEnv(); r.localEnv = process.env.FROM_LOCAL_FILE;
+    require('./src/domains/settings/utils/localEnv').loadLocalEnv(); r.localEnv = process.env.FROM_LOCAL_FILE;
     r.json = JSON.parse(JSON.stringify(process.env)).INHERITED;
     r.descriptor = Object.getOwnPropertyDescriptor(process.env, 'INHERITED').value;
     console.log(JSON.stringify(r));

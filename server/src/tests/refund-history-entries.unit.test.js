@@ -8,7 +8,7 @@ const assert = require('node:assert/strict');
 const {
   db, fiche, pay, S, NO_ACOMPTE, register, refund,
 } = require('./moneyLedgerFixture');
-const refundsController = require('../controllers/refundsController');
+const refundsController = require('../domains/finance/controllers/refundsController');
 
 const entries = (id, type) => db.prepare('SELECT changedFields FROM reservation_history WHERE reservationId = ? AND eventType = ? ORDER BY id').all(id, type)
   .map((r) => JSON.parse(r.changedFields)[0]);

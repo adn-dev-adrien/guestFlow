@@ -17,13 +17,13 @@ process.env.GUESTFLOW_ENCRYPTION_KEY = process.env.GUESTFLOW_ENCRYPTION_KEY || c
 const registry = require('../../sdk/registry');
 const loader = require('../../loader');
 const neat = require('..');
-const quotePostProcessors = require('../../../utils/quotePostProcessors');
-const { reservationBlocks } = require('../../../utils/pluginReservationBlocks');
-const { encrypt } = require('../../../utils/encryption');
-const { buildModel: buildPluginSettingsModel } = require('../../../models/pluginSettingsModel');
-const { buildModel: buildPluginsModel } = require('../../../models/pluginsModel');
-const { createController } = require('../../../controllers/pluginsController');
-const { ensurePluginsTable, ensurePluginSettingsTable } = require('../../../utils/pluginsSchema');
+const quotePostProcessors = require('../../../domains/pricing/utils/quotePostProcessors');
+const { reservationBlocks } = require('../../hostSupport/pluginReservationBlocks');
+const { encrypt } = require('../../../domains/settings/utils/encryption');
+const { buildModel: buildPluginSettingsModel } = require('../../../domains/settings/models/pluginSettingsModel');
+const { buildModel: buildPluginsModel } = require('../../../domains/settings/models/pluginsModel');
+const { createController } = require('../../../domains/settings/controllers/pluginsController');
+const { ensurePluginsTable, ensurePluginSettingsTable } = require('../../hostSupport/pluginsSchema');
 const { createTables } = require('../migrations');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', '..', '..', 'schema.sql'), 'utf8');
@@ -150,7 +150,7 @@ test('rule 13 — the push toggle « Souscriptions Neat » is available only whi
   };
   let controller;
   try {
-    const m = '../../../controllers/pushController';
+    const m = '../../../domains/emails/controllers/pushController';
     delete require.cache[require.resolve(m)];
     controller = require(m);
   } finally {

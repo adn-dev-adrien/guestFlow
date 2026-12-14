@@ -4,12 +4,12 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const sessionsModel = require('../models/sessionsModel');
+const sessionsModel = require('../domains/settings/models/sessionsModel');
 const { setup } = require('./accountSecurityFixture');
-const { buildController } = require('../controllers/onboardingController');
+const { buildController } = require('../domains/settings/controllers/onboardingController');
 const { freshDb } = require('./guestEmailSequenceFixtures');
 const { applyProductisationSchema } = require('../migrations/productisationMigration');
-const { DEFAULT_ADMIN_EMAIL } = require('../constants/authDefaults');
+const { DEFAULT_ADMIN_EMAIL } = require('../domains/settings/constants/authDefaults');
 
 function call(handler, req) {
   return new Promise((resolve) => {

@@ -9,7 +9,7 @@ if (!requirePlugins(['hourly-resources'])) return;
 
 const fx = require('./outsideBookingFixture');
 const registry = require('../../sdk/registry');
-const handouts = require('../../../utils/equipmentHandouts');
+const handouts = require('../../../domains/reservations/utils/equipmentHandouts');
 const { createEquipmentHandouts } = require('../equipmentHandouts');
 
 const robe = fx.newOption({ title: 'Peignoir', price: 5, sellableExternally: 0 });

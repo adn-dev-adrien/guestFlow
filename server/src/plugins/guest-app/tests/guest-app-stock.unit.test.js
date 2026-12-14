@@ -23,9 +23,9 @@ async function tracked(call, { quantity = 5, alertBelow = null, ...option } = {}
 }
 const stockOf = (id) => db.prepare("SELECT stockQuantity FROM guest_app_items WHERE kind = 'option' AND itemId = ?").get(id).stockQuantity;
 const addLine = (reservationId, optionId, quantity) => db.prepare('INSERT INTO reservation_options (reservationId, optionId, quantity) VALUES (?, ?, ?)').run(reservationId, optionId, quantity);
-const { processPaidLink } = require('../../../utils/paymentPollRunner');
-const { buildPaymentEffectDeps } = require('../../../utils/paymentEffectDeps');
-const paymentLinksModel = require('../../../models/paymentLinksModel');
+const { processPaidLink } = require('../../../domains/payments/utils/paymentPollRunner');
+const { buildPaymentEffectDeps } = require('../../../domains/payments/utils/paymentEffectDeps');
+const paymentLinksModel = require('../../../domains/payments/models/paymentLinksModel');
 
 /** A payment the provider reports after the order expired: the poll runner's own path. */
 function payLate(orderId, card) {

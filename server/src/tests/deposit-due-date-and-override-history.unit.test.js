@@ -7,8 +7,8 @@ process.env.DB_PATH = ':memory:';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const f = require('./reservationSaveFixture');
-const { todayIso } = require('../utils/localDate');
-const { addDaysToIsoDate } = require('../utils/devisHelpers');
+const { todayIso } = require('../shared/localDate');
+const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
 
 // Every stay starts beyond the acompte window, whatever today is (specs/tech/server-test-isolation.md rule 6).
 const inDays = (days) => addDaysToIsoDate(todayIso(), days);

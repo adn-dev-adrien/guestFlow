@@ -23,7 +23,7 @@ function specGetPaymentFields() {
 }
 
 function coreGetPaymentFields() {
-  const line = read('server/src/utils/paymentProviders.js')
+  const line = read('server/src/domains/payments/utils/paymentProviders.js')
     .split('\n')
     .find((l) => /^\s*\*\s+getPayment\(/.test(l));
   assert.ok(line, 'paymentProviders.js documents getPayment');

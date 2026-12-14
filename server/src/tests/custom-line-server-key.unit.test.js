@@ -7,10 +7,10 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { db, stay, row } = require('./saleRound1Fixtures');
 
-const ctrl = require('../controllers/reservationsController');
-const { storedBody } = require('../utils/stayOrderLines');
-const { quoteStoredReservation } = require('../utils/storedReservationQuote');
-const { extraLineKey } = require('../utils/pricing/storedLines');
+const ctrl = require('../domains/reservations/controllers/reservationsController');
+const { storedBody } = require('../domains/reservations/utils/stayOrderLines');
+const { quoteStoredReservation } = require('../domains/reservations/utils/storedReservationQuote');
+const { extraLineKey } = require('../domains/pricing/utils/pricing/storedLines');
 
 const respond = () => ({ statusCode: 200, body: null, status(s) { this.statusCode = s; return this; }, json(b) { this.body = b; return this; } });
 const call = (handler, params, body) => { const res = respond(); handler({ params, body, query: {}, user: { id: 1, role: 'admin' } }, res); return res; };

@@ -9,9 +9,9 @@ const assert = require('node:assert/strict');
 const {
   addOption, db, fakeProvider, isoPlus, notesOf, openOrdering, seedStay, sell,
 } = fx;
-const { processPaidLink } = require('../../../utils/paymentPollRunner');
-const { buildPaymentEffectDeps } = require('../../../utils/paymentEffectDeps');
-const paymentLinksModel = require('../../../models/paymentLinksModel');
+const { processPaidLink } = require('../../../domains/payments/utils/paymentPollRunner');
+const { buildPaymentEffectDeps } = require('../../../domains/payments/utils/paymentEffectDeps');
+const paymentLinksModel = require('../../../domains/payments/models/paymentLinksModel');
 
 const CIDER = addOption({ id: 701, title: 'Cidre', price: 6 });
 const WOOD = addOption({ id: 702, title: 'Panier de bois', price: 15, category: 'Autres' });
@@ -94,7 +94,7 @@ withJ7('rule 85: a card order before the arrival — paid, its money is an arriv
   const notes = notesOf(stayId);
   assert.equal(notes.length, 1);
   assert.deepEqual([notes[0].method, notes[0].total], ['card', 18], 'the register\'s own settled note, the engine reads it net (pricing-components rules 21, 31)');
-  assert.equal(require('../../../utils/storedReservationQuote').quoteStoredReservation(db, stayRow(stayId)).complementAmount, 0, 'never collected again at the arrival: the engine reads the note net (pricing-components rules 21, 31)');
+  assert.equal(require('../../../domains/reservations/utils/storedReservationQuote').quoteStoredReservation(db, stayRow(stayId)).complementAmount, 0, 'never collected again at the arrival: the engine reads the note net (pricing-components rules 21, 31)');
   assert.equal((await call('GET', `/public/v1/guest/orders/${orderId}`)).body.data.statusLabel, 'Payée');
 }, { card: true });
 

@@ -6,7 +6,7 @@ const { requirePlugins } = require('../../sdk/testing');
 
 if (requirePlugins(['domain-privatization'])) {
   const fx = require('./composedStayFixture');
-  const { calculateReservationQuote } = require('../../../utils/pricing');
+  const { calculateReservationQuote } = require('../../../domains/pricing/utils/pricing');
 
   test.afterEach(fx.unregister);
 

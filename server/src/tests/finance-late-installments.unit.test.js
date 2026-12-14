@@ -12,10 +12,10 @@ const fs = require('fs');
 const path = require('path');
 const Database = require('better-sqlite3');
 
-const financeModel = require('../models/financeModel');
+const financeModel = require('../domains/finance/models/financeModel');
 const { migrateInstallmentsSchema } = require('../migrations/installmentsMigration');
-const { todayIso } = require('../utils/localDate');
-const { addDaysToIsoDate } = require('../utils/devisHelpers');
+const { todayIso } = require('../shared/localDate');
+const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');
 

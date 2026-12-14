@@ -4,7 +4,7 @@ process.env.TZ = 'Europe/Paris';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { stay, beer } = require('./saleRound1Fixtures');
-const extraSale = require('../utils/extraSale');
+const extraSale = require('../domains/pricing/utils/extraSale');
 
 test('S-7 — a cash quote before the arrival answers 409 PAYMENT_BEFORE_ARRIVAL, like the sale; a later quote still prices', () => {
   const id = stay(20);

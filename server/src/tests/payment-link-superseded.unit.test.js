@@ -7,8 +7,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { db, inDays, freshProperty, addStay, addLink, linkOf } = require('./datesTakenFixture');
-const { retireLapsedAndWithdrawn } = require('../utils/paymentLinkLifecycle');
-const { setAsideDuplicates, findCandidates } = require('../utils/supersededDuplicates');
+const { retireLapsedAndWithdrawn } = require('../domains/payments/utils/paymentLinkLifecycle');
+const { setAsideDuplicates, findCandidates } = require('../domains/reservations/utils/supersededDuplicates');
 
 const withdrawnSuperseded = (id) => {
   const link = linkOf(id);

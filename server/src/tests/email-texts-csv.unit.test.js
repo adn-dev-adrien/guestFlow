@@ -6,10 +6,10 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { setup, call } = require('./emailTextsFixture');
-const { buildController } = require('../controllers/emailTextsController');
-const emailTextsCsv = require('../utils/emailTextsCsv');
-const arrivalFactsModel = require('../models/propertyArrivalFactsModel');
-const translationCsv = require('../utils/translationCsv');
+const { buildController } = require('../domains/emails/controllers/emailTextsController');
+const emailTextsCsv = require('../domains/emails/utils/emailTextsCsv');
+const arrivalFactsModel = require('../domains/reservations/models/propertyArrivalFactsModel');
+const translationCsv = require('../domains/emails/utils/translationCsv');
 
 const translator = { isAvailable: () => false };
 

@@ -10,11 +10,11 @@ const http = require('node:http');
 const express = require('express');
 
 const { space } = require('./pluginOperatorFixture');
-const { PLUGIN_CATALOG } = require('../constants/plugins');
+const { PLUGIN_CATALOG } = require('../plugins/hostSupport/plugins');
 const { create: createGuard } = require('../middleware/requireSelfManagedPlugins');
 const enforceRoleAccess = require('../middleware/enforceRoleAccess');
-const authController = require('../controllers/authController');
-const { buildController: buildOnboarding } = require('../controllers/onboardingController');
+const authController = require('../domains/settings/controllers/authController');
+const { buildController: buildOnboarding } = require('../domains/settings/controllers/onboardingController');
 
 const LIFECYCLE = [
   ['GET', '/status'], ['GET', '/page?path=/comptabilite'], ['POST', '/refresh'], ['POST', '/update-all'],
@@ -34,7 +34,7 @@ async function serve(userOf, { managed = true } = {}) {
     next();
   });
   app.use('/api', enforceRoleAccess);
-  app.use('/api/plugins', require('../routes/plugins'));
+  app.use('/api/plugins', require('../domains/settings/routes/plugins'));
   app.use('/api', (req, res) => res.status(404).json({ ...UNKNOWN }));
   const server = await listenLocal(http.createServer(app));
   const base = `http://127.0.0.1:${server.address().port}`;
@@ -100,7 +100,7 @@ test('rule 4: the other roles cannot tell a lifecycle route from an unknown one'
 
 test('rule 4: the guard sits before the controller on exactly the lifecycle routes', () => {
   const guard = require('../middleware/requireSelfManagedPlugins');
-  const stack = require('../routes/plugins').stack.filter((l) => l.route);
+  const stack = require('../domains/settings/routes/plugins').stack.filter((l) => l.route);
   const guarded = stack.filter((l) => l.route.stack[0].handle === guard).map((l) => `${Object.keys(l.route.methods)[0].toUpperCase()} ${l.route.path}`).sort();
   assert.deepEqual(guarded, [
     'DELETE /:id', 'GET /page', 'GET /status', 'POST /:id/activate', 'POST /:id/deactivate', 'POST /:id/install',
@@ -140,7 +140,7 @@ test('rule 5: on a managed space GET /api/plugins lists the live plugins as { id
 
 test('rule 5: a plugin that is off, not installed or not live is not listed', () => {
   const s = space({ installed: ['linen', 'neat', ['sas', false]], managed: true });
-  s.controller = require('../controllers/pluginsController').createController(s.model, {
+  s.controller = require('../domains/settings/controllers/pluginsController').createController(s.model, {
     licence: () => ({ allowsPlugin: () => true, planFor: () => null }),
     registry: { get: () => null, isLive: (id) => id !== 'neat' },
     db: () => s.db,

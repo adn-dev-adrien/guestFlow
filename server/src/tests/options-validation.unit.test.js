@@ -8,9 +8,9 @@ const path = require('path');
 
 process.env.DB_PATH = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'gf-option-validation-')), 'g.db');
 const db = require('../database');
-const controller = require('../controllers/optionsController');
-const { validateOptionPayload } = require('../utils/optionValidation');
-const { scopePayload } = require('../utils/optionPayloadScope');
+const controller = require('../domains/catalogue/controllers/optionsController');
+const { validateOptionPayload } = require('../domains/catalogue/utils/optionValidation');
+const { scopePayload } = require('../domains/catalogue/utils/optionPayloadScope');
 const sdkRegistry = require('../plugins/sdk/registry');
 const { createContext } = require('../plugins/sdk/createContext');
 
@@ -88,7 +88,7 @@ test('rule 16: a negative per-property price is refused, not skipped silently', 
 });
 
 test('rule 16: the model itself refuses an invalid override instead of skipping it', () => {
-  const model = require('../models/optionsModel');
+  const model = require('../domains/catalogue/models/optionsModel');
   assert.throws(() => model.create(valid({ title: 'Direct', propertyPrices: { [granja]: -1 } })), /Invalid per-property price/);
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM options WHERE title = 'Direct'").get().n, 0);
 });

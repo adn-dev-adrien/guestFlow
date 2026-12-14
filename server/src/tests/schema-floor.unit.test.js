@@ -5,8 +5,8 @@ process.env.DB_PATH = ':memory:';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
-const { readSchemaFloor, raiseSchemaFloor, isBelowSchemaFloor, BELOW_FLOOR_MESSAGE } = require('../utils/schemaFloor');
-const controller = require('../controllers/systemController');
+const { readSchemaFloor, raiseSchemaFloor, isBelowSchemaFloor, BELOW_FLOOR_MESSAGE } = require('../db/schemaFloor');
+const controller = require('../domains/settings/controllers/systemController');
 
 const fresh = () => {
   const db = new Database(':memory:');

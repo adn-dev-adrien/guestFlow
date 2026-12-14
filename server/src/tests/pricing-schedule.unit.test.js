@@ -3,7 +3,7 @@
 // complement and the end-of-stay complement amounts. No DB, no port: the ledger readings are plain values.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { planSchedule, settingsSchema } = require('../utils/pricing/schedule');
+const { planSchedule, settingsSchema } = require('../domains/pricing/utils/pricing/schedule');
 
 const DATES = { booking: '2027-01-04', start: '2027-04-10', end: '2027-04-14' }; // date-literal-ok: pure date arithmetic, nothing compares with today
 
@@ -146,7 +146,7 @@ test('rule 48 — planSchedule takes values, never the port: a ledger whose func
 });
 
 test('rule 48 — the schedule step reads the ledger under the conditions the plan always read it, and hands the unit values', () => {
-  const step = require('../utils/pricing/steps/schedule');
+  const step = require('../domains/pricing/utils/pricing/steps/schedule');
   const reads = [];
   const ledger = {
     installments: (id) => { reads.push(['installments', id]); return { scheduled: 1040, paid: 0, allPaid: false }; },
@@ -196,7 +196,7 @@ test('rule 50 — settingsSchema: the percentage, the switch and the day counts 
 
 test('rule 50 — SettingsProvider.for("schedule") reads today\'s property columns, a NULL column stays NULL, an absent one takes the engine\'s default', () => {
   const Database = require('better-sqlite3');
-  const settingsProvider = require('../models/ports/settingsProvider');
+  const settingsProvider = require('../domains/reservations/ports/settingsProvider');
   const db = new Database(':memory:');
   db.exec('CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, depositPercent REAL, depositEnabled INTEGER, depositDueDays INTEGER, balanceDaysBefore INTEGER, cancelAfterBalanceDueDays INTEGER)');
   db.prepare('INSERT INTO properties (id, depositPercent, depositEnabled, depositDueDays, balanceDaysBefore, cancelAfterBalanceDueDays) VALUES (1, 25, 1, 5, 21, NULL)').run();

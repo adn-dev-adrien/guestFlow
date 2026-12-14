@@ -11,9 +11,9 @@ const path = require('node:path');
 const db = require('../database');
 const registry = require('../plugins/sdk/registry');
 const { createContext } = require('../plugins/sdk/createContext');
-const standaloneSale = require('../utils/standaloneSale');
-const suggestedArticles = require('../utils/suggestedArticles');
-const sales = require('../models/standaloneSalesModel');
+const standaloneSale = require('../domains/payments/utils/standaloneSale');
+const suggestedArticles = require('../domains/emails/utils/suggestedArticles');
+const sales = require('../domains/payments/models/standaloneSalesModel');
 const { skipWithout } = require('../plugins/sdk/testing');
 
 const beer = Number(db.prepare("INSERT INTO options (title, price, priceType, sellableExternally, vatClass) VALUES ('Bière', 6.5, 'per_stay', 1, 'drinks')").run().lastInsertRowid);

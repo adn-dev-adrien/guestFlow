@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const { __test: { isoDay } } = require('../utils/emailDraftPreview');
+const { __test: { isoDay } } = require('../domains/emails/utils/emailDraftPreview');
 
 const src = (rel) => fs.readFileSync(path.join(__dirname, '..', rel), 'utf8');
 
@@ -29,6 +29,6 @@ test('rule 40 — the email runners keep no « today » of their own', () => {
     assert.doesNotMatch(code, /function isoToday|toISOString\(\)\.slice\(0, ?10\)/, rel);
     assert.match(code, /require\('\.\/localDate'\)/, rel);
   }
-  assert.equal(require('../utils/emailAutoSendRunner').isoToday, undefined);
-  assert.equal(require('../utils/guestEmailSequenceRunner').isoToday, undefined);
+  assert.equal(require('../domains/emails/utils/emailAutoSendRunner').isoToday, undefined);
+  assert.equal(require('../domains/emails/utils/guestEmailSequenceRunner').isoToday, undefined);
 });

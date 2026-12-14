@@ -5,10 +5,10 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const Database = require('better-sqlite3');
-const catalogueProvider = require('../models/ports/catalogueProvider');
-const stayRepository = require('../models/ports/stayRepository');
-const paymentLedger = require('../models/ports/paymentLedger');
-const pricing = require('../utils/pricing');
+const catalogueProvider = require('../domains/reservations/ports/catalogueProvider');
+const stayRepository = require('../domains/reservations/ports/stayRepository');
+const paymentLedger = require('../domains/reservations/ports/paymentLedger');
+const pricing = require('../domains/pricing/utils/pricing');
 
 function catalogueDb({ withOverrides = true } = {}) {
   const db = new Database(':memory:');
@@ -57,7 +57,7 @@ test('rule 11 — optionPriceOverride: the row, undefined without one, undefined
 });
 
 test('rule 11 — no other module queries property_option_prices for a unit price outside the port, the options model and the engine\'s own reader', () => {
-  const reservationsModel = fs.readFileSync(path.join(__dirname, '..', 'models', 'reservationsModel.js'), 'utf8');
+  const reservationsModel = fs.readFileSync(path.join(__dirname, '..', 'domains', 'reservations', 'models', 'reservationsModel.js'), 'utf8');
   assert.doesNotMatch(reservationsModel, /FROM property_option_prices/);
 });
 

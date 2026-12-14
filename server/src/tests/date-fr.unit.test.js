@@ -4,7 +4,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { formatDateLong, formatTimeShort } = require('../utils/dateFr');
+const { formatDateLong, formatTimeShort } = require('../shared/dateFr');
 
 test('formatDateLong: regular dates render as "D MOIS YYYY"', () => {
   assert.equal(formatDateLong('2026-06-15'), '15 juin 2026');

@@ -3,7 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { db, USER, addReservation, reset, row, dayAt } = require('./reconciliationFixture');
-const { applyPaymentMark } = require('../../../utils/reservationPaymentMark');
+const { applyPaymentMark } = require('../../../domains/reservations/utils/reservationPaymentMark');
 
 test.beforeEach(() => { reset(); });
 

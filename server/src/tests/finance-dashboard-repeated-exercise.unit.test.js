@@ -7,8 +7,8 @@ process.env.NODE_ENV = 'test';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { seed, respond } = require('./ledgerFixture');
-const finance = require('../controllers/financeController');
-const profile = require('../controllers/stayProfileController');
+const finance = require('../domains/finance/controllers/financeController');
+const profile = require('../domains/reservations/controllers/stayProfileController');
 
 seed();
 const call = (handler, req) => { const res = respond(); handler(req, res); return res; };

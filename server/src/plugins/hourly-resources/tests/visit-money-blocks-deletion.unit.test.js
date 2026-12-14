@@ -3,7 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const f = require('./visitFixture');
-const { bookingMoneyBlocker } = require('../../../utils/deletionGuard');
+const { bookingMoneyBlocker } = require('../../../domains/clients/utils/deletionGuard');
 
 test('D-3 — a visit paid 30 € on its document blocks deleting its resource; an unpaid one does not', async () => {
   const paid = f.book();

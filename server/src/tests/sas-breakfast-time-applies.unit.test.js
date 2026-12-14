@@ -10,8 +10,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const { create: createReservationsModel } = require('../models/reservationsModel');
-const breakfastModel = require('../models/breakfastModel');
+const { create: createReservationsModel } = require('../domains/reservations/models/reservationsModel');
+const breakfastModel = require('../domains/catalogue/models/breakfastModel');
 
 const BREAKFAST_OPTION = 6;
 

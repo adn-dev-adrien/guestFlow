@@ -5,9 +5,9 @@ process.env.DB_PATH = ':memory:';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { saleLineComponents, storedLinkComponents } = require('../utils/storedLinkComponents');
-const { buildVatItems } = require('../utils/paymentLinkItems');
-const { __test: payments } = require('../controllers/paymentsController');
+const { saleLineComponents, storedLinkComponents } = require('../domains/reservations/utils/storedLinkComponents');
+const { buildVatItems } = require('../domains/payments/utils/paymentLinkItems');
+const { __test: payments } = require('../domains/payments/controllers/paymentsController');
 
 const TITLES = { deposit: 'Acompte séjour', balance: 'Solde séjour', full: 'Paiement séjour' };
 const line = (kind, label, totalCents, extra = {}) => ({ kind, label, totalCents, collectAt: 'plan', settledCents: 0, offered: false, vat: { rate: 10 }, ...extra });

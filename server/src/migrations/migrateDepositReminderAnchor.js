@@ -15,7 +15,7 @@
  * `migrations` table upstream, so a later edit is never clobbered a second time.
  */
 
-const { DEFAULT_TEMPLATES } = require('../utils/defaultEmailTemplatesRegistry');
+const { DEFAULT_TEMPLATES } = require('../domains/emails/utils/defaultEmailTemplatesRegistry');
 
 function runDepositReminderAnchorMigration(db) {
   let cols;

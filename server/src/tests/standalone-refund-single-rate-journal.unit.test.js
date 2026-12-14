@@ -3,8 +3,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { buildStandaloneEntry } = require('../utils/accounting/accountingOutput');
-const { create } = require('../utils/accounting/journalLines');
+const { buildStandaloneEntry } = require('../domains/finance/utils/accounting/accountingOutput');
+const { create } = require('../domains/finance/utils/accounting/journalLines');
 const { skipWithout } = require('../plugins/sdk/testing');
 
 const NEEDS_PLAN = { skip: skipWithout(['accounting-export']) };

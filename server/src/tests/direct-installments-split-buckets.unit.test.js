@@ -6,9 +6,9 @@ const Database = require('better-sqlite3');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const { localIsoDate } = require('../utils/localDate');
-const { recordInstallmentPayment } = require('../utils/installmentPayment');
-const { stampComplementPaidSplit } = require('../utils/complementPaidSplit');
+const { localIsoDate } = require('../shared/localDate');
+const { recordInstallmentPayment } = require('../domains/payments/utils/installmentPayment');
+const { stampComplementPaidSplit } = require('../domains/reservations/utils/complementPaidSplit');
 const { optionalPlugin, skipWithout } = require('../plugins/sdk/testing');
 
 const { create: createAccountingModel } = optionalPlugin(() => require('../plugins/accounting-export/accountingModel'));
@@ -21,7 +21,7 @@ const inDays = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return
 function stayDb({ deposit }) {
   const db = new Database(':memory:');
   db.exec(fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8'));
-  require('../utils/pricingLinesMigration').runPricingLinesMigration(db);
+  require('../domains/pricing/models/pricingLinesMigration').runPricingLinesMigration(db);
   require('../migrations/installmentsMigration').migrateInstallmentsSchema(db);
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'G')").run();
   db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (1, 'A', 'B')").run();
@@ -48,7 +48,7 @@ function netByAccount(db) {
 
 test('rule 61 — an acompte collected before the dinner was added: the plan books the dinner, not the acompte\'s accommodation again', NEEDS_BOOKS, () => {
   const db = stayDb({ deposit: true });
-  const model = require('../models/installmentsModel').buildModel(db);
+  const model = require('../domains/payments/models/installmentsModel').buildModel(db);
   const plan = model.replacePlan(10, [1, 2, 3].map((n) => ({ number: n, dueDate: inDays(n * 10), amountCents: 30000 })), 90000);
   for (const installment of plan) recordInstallmentPayment({ db }, { installmentId: installment.id, paidDate: TODAY, method: 'transfer' });
   const net = netByAccount(db);
@@ -59,7 +59,7 @@ test('rule 61 — an acompte collected before the dinner was added: the plan boo
 
 test('rule 61 — a closed plan\'s rest books pro rata of the stay buckets, not all on the accommodation', NEEDS_BOOKS, () => {
   const db = stayDb({ deposit: false });
-  const model = require('../models/installmentsModel').buildModel(db);
+  const model = require('../domains/payments/models/installmentsModel').buildModel(db);
   const plan = model.replacePlan(10, [{ number: 1, dueDate: inDays(-20), amountCents: 30000 }, { number: 2, dueDate: inDays(-10), amountCents: 30000 }], 120000);
   db.prepare('UPDATE reservation_installments SET amountEdited = 1').run();
   for (const installment of plan) recordInstallmentPayment({ db }, { installmentId: installment.id, paidDate: TODAY, method: 'transfer' });
@@ -72,7 +72,7 @@ test('rule 61 — a closed plan\'s rest books pro rata of the stay buckets, not 
 
 test('rule 61 — the rest split names the dinner line it books, so a later refund has a credit to reverse', NEEDS_BOOKS, () => {
   const db = stayDb({ deposit: false });
-  const model = require('../models/installmentsModel').buildModel(db);
+  const model = require('../domains/payments/models/installmentsModel').buildModel(db);
   const plan = model.replacePlan(10, [{ number: 1, dueDate: inDays(-20), amountCents: 30000 }, { number: 2, dueDate: inDays(-10), amountCents: 30000 }], 120000);
   db.prepare('UPDATE reservation_installments SET amountEdited = 1').run();
   for (const installment of plan) recordInstallmentPayment({ db }, { installmentId: installment.id, paidDate: TODAY, method: 'transfer' });
@@ -88,7 +88,7 @@ function dinnerAddedAfterPlan({ pinned }) {
   const db = stayDb({ deposit: false });
   db.prepare('DELETE FROM reservation_options').run();
   db.prepare('UPDATE reservations SET finalPrice = 1000, totalPrice = 1000 WHERE id = 10').run();
-  const model = require('../models/installmentsModel').buildModel(db);
+  const model = require('../domains/payments/models/installmentsModel').buildModel(db);
   const plan = model.replacePlan(10, [1, 2].map((n) => ({ number: n, dueDate: inDays(n), amountCents: 50000 })), 100000);
   if (pinned) plan.forEach((p) => model.updateRow(p.id, { amountEdited: 1 }));
   for (const installment of plan) recordInstallmentPayment({ db }, { installmentId: installment.id, paidDate: TODAY, method: 'transfer' });
@@ -114,10 +114,10 @@ for (const pinned of [false, true]) {
 
 test('rule 66 — the dinner refunded afterwards leaves every 706 account at or below zero (revenue never negative)', NEEDS_BOOKS, () => {
   const db = dinnerAddedAfterPlan({ pinned: true });
-  const { createController } = require('../controllers/refundsController');
+  const { createController } = require('../domains/finance/controllers/refundsController');
   const controller = createController({
-    refundsModel: require('../models/refundsModel').createModel(db),
-    reservationsModel: require('../models/reservationsModel').create(db),
+    refundsModel: require('../domains/finance/models/refundsModel').createModel(db),
+    reservationsModel: require('../domains/reservations/models/reservationsModel').create(db),
     vatRateOf: () => 10,
     storedOverpaymentTtc: () => 0,
   });

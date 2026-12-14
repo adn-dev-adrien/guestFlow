@@ -4,7 +4,7 @@ process.env.DB_PATH = ':memory:';
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { generateDevisPdf } = require('../../../utils/devisPdf');
+const { generateDevisPdf } = require('../../../domains/devis/utils/devisPdf');
 const { DISPLAY } = require('../pricing');
 
 const COMPOSITION = {

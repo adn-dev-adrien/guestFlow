@@ -9,8 +9,8 @@ const { optionalPlugin, requirePlugins } = require('../plugins/sdk/testing');
 if (!requirePlugins(['accounting-export'])) return;
 
 const J = optionalPlugin(() => require('../plugins/accounting-export/tests/journalFixture'));
-const extraSale = require('../utils/extraSale');
-const { pinSaleDelta } = require('../utils/storedReservationQuote');
+const extraSale = require('../domains/pricing/utils/extraSale');
+const { pinSaleDelta } = require('../domains/reservations/utils/storedReservationQuote');
 
 const {
   S, free, fiche, pay, db, ficheView, unclaimed,

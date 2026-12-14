@@ -12,8 +12,8 @@ const schedulingModel = require('../schedulingModel');
 const registry = require('../../sdk/registry');
 const { createContext } = require('../../sdk/createContext');
 const sdk = require('../../sdk');
-const { todayIso } = require('../../../utils/localDate');
-const { addDaysToIsoDate } = require('../../../utils/devisHelpers');
+const { todayIso } = require('../../../shared/localDate');
+const { addDaysToIsoDate } = require('../../../domains/devis/utils/devisHelpers');
 
 const STAY = { startDate: '2099-07-06', endDate: '2099-07-09', checkInTime: '16:00', checkOutTime: '10:00' };
 const NOW = new Date('2099-07-07T10:00:00+02:00');

@@ -7,7 +7,7 @@ process.env.DB_PATH = ':memory:';
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { toPlatformIntake, toUpdatePatch, isIntakeOnStartedStay, collectAtOf } = require('../utils/platformIntakePort');
+const { toPlatformIntake, toUpdatePatch, isIntakeOnStartedStay, collectAtOf } = require('../domains/calendar/utils/platformIntakePort');
 const core = require('../plugins/sdk/coreServices');
 
 // The fields the three intake plugins set: Booking (gross, payout, withheld tax, commission, lines), Airbnb (cleaning fee as a
@@ -93,8 +93,8 @@ test('rule 71: through the SDK an unknown stay is 404 and a started stay is 409 
 });
 
 // ── rule 71, PR B: `reservations.fromPlatform`, and rule 17: the moment of each line is declared ───────────────────────────────────
-const { todayIso } = require('../utils/localDate');
-const { addDaysToIsoDate } = require('../utils/devisHelpers');
+const { todayIso } = require('../shared/localDate');
+const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
 
 function platformStay(platform, id) {
   const db = require('../database');

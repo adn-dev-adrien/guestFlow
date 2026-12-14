@@ -7,8 +7,8 @@ const assert = require('node:assert/strict');
 
 const { setup } = require('./emailTextsFixture');
 const { wrapCgvParagraph, runCgvLinkConditionMigration } = require('../migrations/migrateCgvLinkCondition');
-const { renderTemplate } = require('../utils/emailTemplateRenderer');
-const { buildController: buildReadiness } = require('../controllers/emailReadinessController');
+const { renderTemplate } = require('../domains/emails/utils/emailTemplateRenderer');
+const { buildController: buildReadiness } = require('../domains/emails/controllers/emailReadinessController');
 
 const HAND_WRITTEN = [
   'Bonjour {{clientFirstName}},',

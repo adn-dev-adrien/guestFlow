@@ -9,7 +9,7 @@ const {
   applyServerTimezone,
   resolveServerTimezone,
   DEFAULT_TIMEZONE,
-} = require('../utils/serverTimezone');
+} = require('../shared/serverTimezone');
 
 // --- rule 1: nothing configured → Europe/Paris ---
 

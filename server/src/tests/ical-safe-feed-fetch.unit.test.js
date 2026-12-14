@@ -8,7 +8,7 @@ const http = require('node:http');
 
 const {
   fetchPublic, readCapped, assertPublicHost, guardedLookup, isPrivateAddress, MAX_FEED_BYTES, FeedFetchError,
-} = require('../utils/safeFeedFetch');
+} = require('../domains/calendar/utils/safeFeedFetch');
 
 const PRIVATE_MESSAGE = 'Adresse du flux non autorisée (réseau privé).';
 const resolveTo = (...addresses) => (host, cb) => cb(null, addresses.map((address) => ({ address, family: address.includes(':') ? 6 : 4 })));
@@ -144,7 +144,7 @@ test('rule 17 — a feed that is under the cap is read whole from a stream', asy
 
 test('rule 17 — a source whose URL is a private address fails with a readable message and never calls fetch', async () => {
   const Database = require('better-sqlite3');
-  const propertyIcalModel = require('../models/propertyIcalModel');
+  const propertyIcalModel = require('../domains/calendar/models/propertyIcalModel');
   const db = new Database(':memory:');
   db.exec(require('fs').readFileSync(require('path').join(__dirname, '..', 'schema.sql'), 'utf8'));
   const model = propertyIcalModel.buildModel(db);
@@ -163,7 +163,7 @@ test('rule 17 — a source whose URL is a private address fails with a readable 
 
 test('rule 17 — the pinning Agent is closed once the body is read, and when the fetch fails', async () => {
   const Database = require('better-sqlite3');
-  const propertyIcalModel = require('../models/propertyIcalModel');
+  const propertyIcalModel = require('../domains/calendar/models/propertyIcalModel');
   const db = new Database(':memory:');
   db.exec(require('fs').readFileSync(require('path').join(__dirname, '..', 'schema.sql'), 'utf8'));
   let released = 0;
@@ -188,7 +188,7 @@ test('rule 17 — the pinning Agent is closed once the body is read, and when th
 });
 
 test('rule 17 — a non-OK answer with a huge unread body fails fast instead of waiting for the timeout', async () => {
-  const propertyIcalModel = require('../models/propertyIcalModel');
+  const propertyIcalModel = require('../domains/calendar/models/propertyIcalModel');
   const Database = require('better-sqlite3');
   const db = new Database(':memory:');
   db.exec(require('fs').readFileSync(require('path').join(__dirname, '..', 'schema.sql'), 'utf8'));

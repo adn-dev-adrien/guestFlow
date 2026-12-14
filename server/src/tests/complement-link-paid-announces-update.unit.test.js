@@ -6,9 +6,9 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { db, createStay } = require('./ledgerFixture');
 const eventBus = require('../plugins/sdk/eventBus');
-const { bookPaidAfterAmountChange } = require('../utils/ledgerLinks');
-const { recordStayPayment, depsFor } = require('../utils/stayPaymentRecorder');
-const { todayIso } = require('../utils/localDate');
+const { bookPaidAfterAmountChange } = require('../domains/finance/utils/ledgerLinks');
+const { recordStayPayment, depsFor } = require('../domains/reservations/utils/stayPaymentRecorder');
+const { todayIso } = require('../shared/localDate');
 
 test('rule 40 — booking a retired complement link announces reservation.updated', (t) => {
   const emit = t.mock.method(eventBus, 'emit', () => {});

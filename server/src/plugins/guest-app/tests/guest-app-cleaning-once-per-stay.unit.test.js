@@ -6,9 +6,9 @@ const assert = require('node:assert/strict');
 const {
   addOption, db, fakeProvider, openOrdering, seedStay, sell,
 } = require('./guestOrderFixtures');
-const { processPaidLink } = require('../../../utils/paymentPollRunner');
-const { buildPaymentEffectDeps } = require('../../../utils/paymentEffectDeps');
-const paymentLinksModel = require('../../../models/paymentLinksModel');
+const { processPaidLink } = require('../../../domains/payments/utils/paymentPollRunner');
+const { buildPaymentEffectDeps } = require('../../../domains/payments/utils/paymentEffectDeps');
+const paymentLinksModel = require('../../../domains/payments/models/paymentLinksModel');
 
 const SHOP = '/public/v1/guest/shop';
 const ORDERS = '/public/v1/guest/orders';

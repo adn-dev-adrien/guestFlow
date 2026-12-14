@@ -9,7 +9,7 @@ const assert = require('node:assert/strict');
 const db = require('../database');
 const pluginFloor = require('./fixtures/rollback-floor-v3.18.0-plugin-tables.json');
 const { applyPluginSchema, listPlugins } = require('../plugins/sdk/testing');
-const { CATALOG_ORDER } = require('../constants/plugins');
+const { CATALOG_ORDER } = require('../plugins/hostSupport/plugins');
 
 // The plugin that creates each table of the floor: a tree without a plugin (specs/plugins/plugin-removal-resilience.md
 // rules 4, 5) has no such table to keep, so its tables leave the comparison.

@@ -9,11 +9,11 @@ const assert = require('node:assert/strict');
 const {
   db, fiche, pay, put, respond, ADMIN, NO_ACOMPTE, S, TODAY, refund, ficheView,
 } = require('./moneyLedgerFixture');
-const obligations = require('../models/refundObligationsModel');
-const closeController = require('../controllers/refundObligationsController');
-const paymentLinksModel = require('../models/paymentLinksModel');
-const { recordRefundOwed } = require('../utils/paymentPollRunner');
-const { settleWithdrawnPayment } = require('../utils/withdrawnPayments');
+const obligations = require('../domains/finance/models/refundObligationsModel');
+const closeController = require('../domains/finance/controllers/refundObligationsController');
+const paymentLinksModel = require('../domains/payments/models/paymentLinksModel');
+const { recordRefundOwed } = require('../domains/payments/utils/paymentPollRunner');
+const { settleWithdrawnPayment } = require('../domains/payments/utils/withdrawnPayments');
 
 const openRows = (id) => obligations.listFor(id, { status: 'open' });
 const patch = (id, oid, status) => {

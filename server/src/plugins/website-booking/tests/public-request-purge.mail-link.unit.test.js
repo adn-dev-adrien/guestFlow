@@ -6,12 +6,12 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 // date-literal-ok: the clock is pinned to 2027-01-01 by getTodayIsoDate above, the dates are fixtures of that day
-require('../../../utils/reservationHelpers').getTodayIsoDate = () => '2027-01-01';
+require('../../../domains/reservations/utils/reservationHelpers').getTodayIsoDate = () => '2027-01-01';
 const db = require('../../../database');
 require('../settings').termsSettings = () => ({ requireTermsAcceptance: false });
-require('../../../utils/notificationService').notifyNewSiteDevis = async () => {};
+require('../../../domains/emails/utils/notificationService').notifyNewSiteDevis = async () => {};
 const bookingCtl = require('../controllers/publicBookingRequestController');
-const devisModel = require('../../../models/devisModel');
+const devisModel = require('../../../domains/devis/models/devisModel');
 
 const pid = db.prepare("INSERT INTO properties (name, maxGuests) VALUES ('Gîte', 6)").run().lastInsertRowid;
 db.prepare("INSERT INTO pricing_rules (propertyId, label, pricePerNight, dateRanges, minNights) VALUES (?, 'An', 100, ?, 1)")

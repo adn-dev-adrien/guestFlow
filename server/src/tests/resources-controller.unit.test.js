@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const resourcesController = require('../controllers/resourcesController');
+const resourcesController = require('../domains/catalogue/controllers/resourcesController');
 
 function fakeModel(overrides = {}) {
   return {

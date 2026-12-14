@@ -8,9 +8,9 @@ const assert = require('node:assert/strict');
 const {
   db, fiche, mark, rowOf, ficheView, inDays, NO_ACOMPTE, S, C, TODAY,
 } = require('./moneyLedgerFixture');
-const extraSale = require('../utils/extraSale');
-const { buildModel } = require('../models/installmentsModel');
-const { recordInstallmentPayment } = require('../utils/installmentPayment');
+const extraSale = require('../domains/pricing/utils/extraSale');
+const { buildModel } = require('../domains/payments/models/installmentsModel');
+const { recordInstallmentPayment } = require('../domains/payments/utils/installmentPayment');
 
 const cents = (euros) => Math.round(Number(euros) * 100);
 const lineIdOf = (id, description) => db.prepare('SELECT lineId FROM reservation_custom_options WHERE reservationId = ? AND description = ?').get(id, description).lineId;

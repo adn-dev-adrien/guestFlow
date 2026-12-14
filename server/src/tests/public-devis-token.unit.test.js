@@ -3,7 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { generateToken, tokensMatch } = require('../utils/publicDevisToken');
+const { generateToken, tokensMatch } = require('../domains/devis/utils/publicDevisToken');
 
 test('generateToken: url-safe, long, and unique per call', () => {
   const a = generateToken();

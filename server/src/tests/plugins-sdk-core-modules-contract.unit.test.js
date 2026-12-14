@@ -44,7 +44,7 @@ test('rule 35 — every coreModule() call of a plugin names an exposed module', 
 });
 
 test('rule 35 — the console-shared Qonto library is a core module, not a plugin file', () => {
-  assert.equal(sdk.coreModule('qonto').qontoService, require('../utils/qonto/qontoService'));
+  assert.equal(sdk.coreModule('qonto').qontoService, require('../domains/payments/utils/qonto/qontoService'));
   assert.ok(CONTRACT.qonto.includes('qontoSettingsController'));
 });
 
@@ -69,10 +69,10 @@ test('rule 26 of sas-departure-recap-server-side — the departure planner joins
     assert.ok(CONTRACT.reservationsModel.includes(name), name);
     assert.equal(typeof sdk.coreModule('reservationsModel')[name], 'function', name);
   });
-  assert.equal(sdk.coreModule('departureSasPlan'), require('../utils/departureSasPlan'));
+  assert.equal(sdk.coreModule('departureSasPlan'), require('../domains/reservations/utils/departureSasPlan'));
   assert.ok(CONTRACT.departureSasPlan.includes('recalledArrivalAfter'));
   const { SDK_VERSION } = require('../plugins/sdk/version');
-  const { satisfies } = require('../utils/semverRange');
+  const { satisfies } = require('../shared/semverRange');
   assert.match(SDK_VERSION, /^2\./);
   assert.equal(satisfies(SDK_VERSION, '^2.0.0'), true);
 });

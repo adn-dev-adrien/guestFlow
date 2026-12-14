@@ -6,9 +6,9 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { db, stay, row, addDaysToIsoDate } = require('./saleRound1Fixtures');
 
-const ctrl = require('../controllers/reservationsController');
-const { storedBody } = require('../utils/stayOrderLines');
-const { buildManualPriceReview, seasonGroups, KEEP_GAP_TOO_LARGE } = require('../utils/manualPriceReview');
+const ctrl = require('../domains/reservations/controllers/reservationsController');
+const { storedBody } = require('../domains/reservations/utils/stayOrderLines');
+const { buildManualPriceReview, seasonGroups, KEEP_GAP_TOO_LARGE } = require('../domains/reservations/utils/manualPriceReview');
 
 db.prepare("INSERT INTO properties (id, name, maxGuests, depositEnabled) VALUES (9702, 'Grange', 8, 0)").run();
 db.prepare("INSERT INTO pricing_rules (propertyId, label, pricePerNight) VALUES (9702, 'Standard', 150)").run();

@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { paymentBlock: block } = require('../paymentBlock');
-const { computePlatformCommission } = require('../../../utils/platformCommission');
+const { computePlatformCommission } = require('../../../domains/finance/utils/platformCommission');
 
 // The core's PLATFORM PAYMENT, as the SDK hands it to the plugin: the box adds to the host amount only for a platform that reverses the tax.
 const REVERSES = (figures) => computePlatformCommission(figures);

@@ -46,9 +46,9 @@ async function main() {
   // stay writable by the instance (its group, through the setgid directory) for its own pruning.
   process.umask(0o007);
   require('../src/db/bootstrap').bootstrap(require('../src/database'));
-  const model = require('../src/models/pluginsModel');
+  const model = require('../src/domains/settings/models/pluginsModel');
   const { createPackageStore, resolveDistDir } = require('../src/plugins/packageStore');
-  const { resolvePaths } = require('../src/utils/deploymentPaths');
+  const { resolvePaths } = require('../src/db/deploymentPaths');
   const store = createPackageStore({ dataDir: resolvePaths(process.env).dataDir, distDir: resolveDistDir(process.env) });
   const row = model.get(id);
   if (!row) {
@@ -62,10 +62,10 @@ async function main() {
     return;
   }
   const version = arg('version');
-  const { rangeRefusal } = require('../src/utils/pluginOffers');
-  const { getAppVersion } = require('../src/utils/appVersion');
+  const { rangeRefusal } = require('../src/plugins/hostSupport/pluginOffers');
+  const { getAppVersion } = require('../src/domains/settings/utils/appVersion');
   const { SDK_VERSION } = require('../src/plugins/sdk/version');
-  const { isNewerVersion, isValidVersion } = require('../src/utils/semver');
+  const { isNewerVersion, isValidVersion } = require('../src/shared/semver');
   let hostExports = null;
   try { hostExports = JSON.parse(fs.readFileSync(path.join(store.distDir, 'hostModules.json'), 'utf8')); } catch { hostExports = null; }
   const ranges = { coreVersion: getAppVersion(), sdkVersion: SDK_VERSION, hostExports };

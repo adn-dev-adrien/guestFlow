@@ -5,7 +5,7 @@
 const test = require('node:test');
 const assert = require('node:assert');
 
-const { buildArrivalPaymentDetail } = require('../utils/arrivalPaymentDetail');
+const { buildArrivalPaymentDetail } = require('../domains/reservations/utils/arrivalPaymentDetail');
 
 const round2 = (n) => Math.round(n * 100) / 100;
 const sum = (lines) => round2(lines.reduce((s, l) => s + l.amount, 0));

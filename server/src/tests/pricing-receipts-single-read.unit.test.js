@@ -8,8 +8,8 @@ const assert = require('node:assert/strict');
 const {
   controller, respond, ADMIN, TODAY, rowOf, NO_ACOMPTE, forced, fiche,
 } = require('./moneyLedgerFixture');
-const { readSplitReceived } = require('../utils/splitReceived');
-const paymentLedger = require('../models/ports/paymentLedger');
+const { readSplitReceived } = require('../domains/finance/utils/splitReceived');
+const paymentLedger = require('../domains/reservations/ports/paymentLedger');
 const db = require('../database');
 
 const cents = (euros) => Math.round(Number(euros) * 100);

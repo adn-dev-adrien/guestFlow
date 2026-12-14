@@ -4,9 +4,9 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const nodemailer = require('nodemailer');
 
-const { headers } = require('../utils/platformMail');
-const { createEmailService } = require('../utils/emailService');
-const { validateDisplayName } = require('../utils/settingsValidation');
+const { headers } = require('../domains/emails/utils/platformMail');
+const { createEmailService } = require('../domains/emails/utils/emailService');
+const { validateDisplayName } = require('../domains/settings/utils/settingsValidation');
 
 const PAYLOADS = [
   'a\\", spoof@attacker.test, "b',

@@ -8,9 +8,9 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { db, controller, respond, createStay, inDays, rowOf, save, seed, ADMIN } = require('./ledgerFixture');
-const { captureStoredSplit } = require('../utils/forceItemContribsCapture');
-const { bookedStayBuckets } = require('../utils/cancelReservation');
-const reservationsModel = require('../models/reservationsModel');
+const { captureStoredSplit } = require('../domains/payments/utils/forceItemContribsCapture');
+const { bookedStayBuckets } = require('../domains/reservations/utils/cancelReservation');
+const reservationsModel = require('../domains/reservations/models/reservationsModel');
 
 function addedGuestStay() {
   seed();

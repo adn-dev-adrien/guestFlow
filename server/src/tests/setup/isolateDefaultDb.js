@@ -26,7 +26,7 @@ require('./realQontoGuard');
 // Before `isolate`: the runner's check reads the trace in an exit handler that must run before the temp dir goes.
 require('./envTrace').start();
 
-require('../../utils/testProcessIsolation').isolate({ force: true });
+require('../../db/testProcessIsolation').isolate({ force: true });
 
 const isForbidden = (file) => {
   if (typeof file !== 'string' || file === ':memory:' || file === '') return false;

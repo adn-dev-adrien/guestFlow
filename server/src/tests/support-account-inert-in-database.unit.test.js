@@ -31,7 +31,7 @@ test('rule 39 — the writes 4.0.0 itself makes on the row stay possible, and or
 });
 
 test('rule 39 — the trigger is re-created at every boot: a stale body is replaced', () => {
-  const { applyAccountSecuritySchema } = require('../utils/accountSecuritySchema');
+  const { applyAccountSecuritySchema } = require('../domains/settings/utils/accountSecuritySchema');
   db.exec('DROP TRIGGER users_support_account_inert; CREATE TRIGGER users_support_account_inert BEFORE UPDATE ON users BEGIN SELECT 1; END');
   const row = support();
   db.prepare('UPDATE users SET isActive = 1 WHERE id = ?').run(row.id);

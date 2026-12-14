@@ -8,7 +8,7 @@ process.env.DB_PATH = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'gf-commis
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { deriveCommissionAmount } = require('../models/reservationsModel').__test;
+const { deriveCommissionAmount } = require('../domains/reservations/models/reservationsModel').__test;
 
 // `commissionAmount` is the derived field served alongside each reservation: gross − net (≥ 0),
 // only for platform-sourced reservations with a recorded clientGrossAmount.

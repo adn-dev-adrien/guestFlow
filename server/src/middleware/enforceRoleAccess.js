@@ -19,7 +19,7 @@
  * Fail-closed: a user with no known role is rejected.
  */
 
-const { ADMIN, ACCOUNTANT, RECEPTION, userHasRole } = require('../constants/roles');
+const { ADMIN, ACCOUNTANT, RECEPTION, userHasRole } = require('../domains/settings/constants/roles');
 
 // Endpoints any authenticated user may hit regardless of role (self-management + read-only health).
 const SELF_ENDPOINTS = new Set([

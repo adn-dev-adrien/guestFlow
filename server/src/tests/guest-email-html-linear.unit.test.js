@@ -3,7 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { renderGuestEmailHtml } = require('../utils/guestEmailHtml');
+const { renderGuestEmailHtml } = require('../domains/emails/utils/guestEmailHtml');
 
 test('a link followed by 40 000 closing parentheses renders in bounded time', () => {
   const started = Date.now();

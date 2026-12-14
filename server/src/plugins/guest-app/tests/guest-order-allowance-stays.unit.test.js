@@ -8,7 +8,7 @@ const assert = require('node:assert/strict');
 const {
   addOption, db, openOrdering, seedStay, sell,
 } = fx;
-const extraSale = require('../../../utils/extraSale');
+const extraSale = require('../../../domains/pricing/utils/extraSale');
 
 const CIDER = addOption({ id: 3861, title: 'Cidre allocation', price: 5 });
 db.prepare('INSERT OR REPLACE INTO property_option_prices (propertyId, optionId, price, freeUnits) VALUES (1, ?, 5, 2)').run(CIDER);

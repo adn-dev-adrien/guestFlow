@@ -45,15 +45,15 @@ test('the cot line the price includes is stored with the reservation', () => {
     nights: 3, optionLines: [cotLine], resourceLines: [], nightlyBreakdown: [], midStayExtrasLines: [], error: null,
   };
   const controller = withMocks({
-    '../utils/pricing': { calculateReservationQuote: () => ({ ...quote }) },
+    '../domains/pricing/utils/pricing': { calculateReservationQuote: () => ({ ...quote }) },
   }, () => {
-    const p = '../controllers/reservationsController';
+    const p = '../domains/reservations/controllers/reservationsController';
     delete require.cache[require.resolve(p)];
     return require(p);
   });
 
-  const { todayIso } = require('../utils/localDate');
-  const { addDaysToIsoDate } = require('../utils/devisHelpers');
+  const { todayIso } = require('../shared/localDate');
+  const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
   const start = addDaysToIsoDate(todayIso(), 237);
   const res = fakeRes();
   controller.create({

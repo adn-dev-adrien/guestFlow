@@ -7,9 +7,9 @@ process.env.TZ = 'Europe/Paris';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { db, stay, row, beer, addDaysToIsoDate } = require('./saleRound1Fixtures');
-const extraSale = require('../utils/extraSale');
-const { storedBody } = require('../utils/stayOrderLines');
-const controller = require('../controllers/reservationsController');
+const extraSale = require('../domains/pricing/utils/extraSale');
+const { storedBody } = require('../domains/reservations/utils/stayOrderLines');
+const controller = require('../domains/reservations/controllers/reservationsController');
 const { clearPreArrivalBaselines } = require('../migrations/complementDataRepairs');
 
 const at = (id, time, offset = 0) => new Date(`${addDaysToIsoDate(row(id).startDate, offset)}T${time}:00`);
@@ -77,7 +77,7 @@ for (const reboot of [false, true]) {
 // same three reasons as `unmarkArrival`. Before, a restart before the hour cleared it, then a sale was refused 409 COMPLEMENT_OVERRIDDEN that
 // passed without the restart, and the next restate moved the departure's money into the balance.
 test('D5-2 — a kept false start with an overridden complement keeps its baseline across a restart', () => {
-  const { withNow } = require('../utils/localDate');
+  const { withNow } = require('../shared/localDate');
   const tick = (id, checkInDone, now) => withNow(now, () => {
     let status = 200;
     controller.updatePayment({ params: { id: String(id) }, body: { checkInDone }, query: {}, user: { id: 1, role: 'admin' } },

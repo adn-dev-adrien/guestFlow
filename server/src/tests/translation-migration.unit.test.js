@@ -10,9 +10,9 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { runTranslationCatalogueMigration, applyDefaultTranslations } = require('../utils/translationCatalogueMigration');
-const translationsModel = require('../models/translationsModel');
-const { optionKey, resourceKey } = require('../utils/translationCollector');
+const { runTranslationCatalogueMigration, applyDefaultTranslations } = require('../domains/emails/models/translationCatalogueMigration');
+const translationsModel = require('../domains/emails/models/translationsModel');
+const { optionKey, resourceKey } = require('../domains/emails/utils/translationCollector');
 const { freshDb, addOption, addResource } = require('./translationCatalogueFixture');
 
 const silent = { log: () => {} };

@@ -13,7 +13,7 @@ const { createSessionOrdersModel } = require('../sessionOrdersModel');
 const { createPublicSessionService } = require('../publicSessionService');
 const { createEquipment, billedUnits } = require('../equipment');
 const { buildModel } = require('../planningCardsModel');
-const sessionEquipment = require('../../../utils/sessionEquipment');
+const sessionEquipment = require('../../../domains/reservations/utils/sessionEquipment');
 
 const ROBE_PRICE = 8;
 // The bathrobe is NOT sold outside a stay on its own: the equipment line is the resource's, whatever the article's own switch says (rule 4).

@@ -8,9 +8,9 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { seedDb, addStay, addLink, fakeProvider, rateLimited, spies, HOUR } = require('./paymentLinkLifecycleFixture');
-const { runLinkLifecycle } = require('../utils/paymentPollRunner');
-const { buildNotificationService } = require('../utils/notificationService');
-const { DEACTIVATION_ALERT_AFTER_HOURS } = require('../constants/paymentLinks');
+const { runLinkLifecycle } = require('../domains/payments/utils/paymentPollRunner');
+const { buildNotificationService } = require('../domains/emails/utils/notificationService');
+const { DEACTIVATION_ALERT_AFTER_HOURS } = require('../domains/finance/constants/paymentLinks');
 
 const LAPSE = new Date('2026-11-03T20:00:00Z');
 const at = (hours) => new Date(LAPSE.getTime() + hours * HOUR);

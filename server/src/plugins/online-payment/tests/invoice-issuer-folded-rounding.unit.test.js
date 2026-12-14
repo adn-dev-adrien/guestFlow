@@ -5,7 +5,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { wireItems, foldedItems, ttcOf } = require('../invoiceIssuer');
-const { groupVatCents } = require('../../../utils/pricing/vat');
+const { groupVatCents } = require('../../../domains/pricing/utils/pricing/vat');
 
 const vatByRate = (wired) => {
   const out = new Map();

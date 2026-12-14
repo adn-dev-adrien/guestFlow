@@ -9,8 +9,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { collectSources, optionKey, resourceKey, categoryKey } = require('../utils/translationCollector');
-const translationsModel = require('../models/translationsModel');
+const { collectSources, optionKey, resourceKey, categoryKey } = require('../domains/emails/utils/translationCollector');
+const translationsModel = require('../domains/emails/models/translationsModel');
 const { freshDb, addOption, addResource, seedSources } = require('./translationCatalogueFixture');
 
 const modelOf = (db) => translationsModel.create(db);

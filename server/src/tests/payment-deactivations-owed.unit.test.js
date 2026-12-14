@@ -8,9 +8,9 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { seedDb, addStay, addLink, fakeProvider, spies } = require('./paymentLinkLifecycleFixture');
-const { runLinkLifecycle } = require('../utils/paymentPollRunner');
-const { owedDeactivations } = require('../controllers/paymentDeactivationsAttentionController');
-const { CORE_SUMMARIES, buildAttention } = require('../utils/dashboardAttention');
+const { runLinkLifecycle } = require('../domains/payments/utils/paymentPollRunner');
+const { owedDeactivations } = require('../domains/payments/controllers/paymentDeactivationsAttentionController');
+const { CORE_SUMMARIES, buildAttention } = require('../domains/dashboard/utils/dashboardAttention');
 
 // date-literal-ok: a fixed instant handed to the poll as its clock
 const NOW = new Date('2026-11-05T10:00:00Z');
@@ -180,7 +180,7 @@ test('rule 67 — each row says what the operator needs to find the link by hand
 });
 
 test('rule 67 — the card\'s list is served at GET /api/dashboard/payment-deactivations, admin only', () => {
-  const router = require('../routes/dashboard');
+  const router = require('../domains/dashboard/routes/dashboard');
   const layer = router.stack.find((l) => l.route && l.route.path === '/payment-deactivations');
   assert.ok(layer && layer.route.methods.get);
   const enforceRoleAccess = require('../middleware/enforceRoleAccess');

@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const { calculateReservationQuote } = require('../utils/pricing').__test;
+const { calculateReservationQuote } = require('../domains/pricing/utils/pricing').__test;
 
 // specs/tourist-tax/tourist-tax-freeze-past-with-refresh.md — when `freezeTouristTax` is set, the quote pins the
 // tourist-tax AMOUNT to the provided `frozenTouristTaxTotal` / `frozenTouristTaxRate` (a past

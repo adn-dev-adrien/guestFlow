@@ -4,12 +4,12 @@ process.env.DB_PATH = ':memory:';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const sequence = require('../utils/guestEmailSequenceTemplates');
-const { buildStayContent } = require('../utils/stayContentContext');
-const { buildContext } = require('../utils/emailContextBuilder');
-const { renderTemplate } = require('../utils/emailTemplateRenderer');
-const { variableOfStayText } = require('../utils/templateTokens');
-const { wordingOf } = require('../utils/stayTextCatalogue');
+const sequence = require('../domains/emails/utils/guestEmailSequenceTemplates');
+const { buildStayContent } = require('../domains/emails/utils/stayContentContext');
+const { buildContext } = require('../domains/emails/utils/emailContextBuilder');
+const { renderTemplate } = require('../domains/emails/utils/emailTemplateRenderer');
+const { variableOfStayText } = require('../domains/emails/utils/templateTokens');
+const { wordingOf } = require('../domains/reservations/utils/stayTextCatalogue');
 
 const ROUTE = 'https://sejour.example.test/s/abc?ouvrir=venir';
 const render = (body, content) => renderTemplate({ subject: '', body }, { vars: content.vars, flags: content.flags }).body;
@@ -50,7 +50,7 @@ test('rule 15: the paragraph is an editable text of the J-2 page, reaching the m
   assert.match(wordingOf('routeAppParagraph', 'en', null), /\{\{stayAppRouteUrl\}\}$/);
   const edited = { global: { routeAppParagraph: { fr: '- Itinéraire : {{stayAppRouteUrl}}', en: null } } };
   assert.equal(content('fr', ROUTE, { facts: { texts: edited } }).vars.routeAppParagraph, `- Itinéraire : ${ROUTE}`);
-  const { CATALOGUE } = require('../utils/stayTextCatalogue');
+  const { CATALOGUE } = require('../domains/reservations/utils/stayTextCatalogue');
   assert.equal(CATALOGUE.find((e) => e.key === 'routeAppParagraph').label, 'Arrivée — itinéraire, dans l\'application');
 });
 

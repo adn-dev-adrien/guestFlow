@@ -4,7 +4,7 @@ const fs = require('fs');
 const path = require('path');
 const Database = require('better-sqlite3');
 
-const reservationsModel = require('../models/reservationsModel');
+const reservationsModel = require('../domains/reservations/models/reservationsModel');
 
 // specs/platforms/platform-commission-line.md — the operator-entered platform commission is persisted on
 // `reservations.platformCommissionAmount`: stored (clamped ≥ 0) for non-direct platforms, NULL for

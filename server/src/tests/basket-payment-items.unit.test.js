@@ -5,8 +5,8 @@ process.env.GUESTFLOW_ENCRYPTION_KEY = process.env.GUESTFLOW_ENCRYPTION_KEY || B
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const paymentLinksModel = require('../models/paymentLinksModel');
-const { ensureSaleLink } = require('../utils/paymentRequestService');
+const paymentLinksModel = require('../domains/payments/models/paymentLinksModel');
+const { ensureSaleLink } = require('../domains/payments/utils/paymentRequestService');
 
 const created = [];
 const provider = {
@@ -29,7 +29,7 @@ test('rule 29 — items: one provider item per line, in order, at its own VAT ra
   assert.deepEqual(args.items.filter((i) => i.title !== 'Ajustement').map((i) => [i.title, i.vatRate]), [
     ['Bain nordique · lundi 16 novembre', 20], ['Personne supplémentaire × 2', 10], ['Planche apéro', 10],
   ]);
-  const { rateToBasis, lineTotalCents } = require('../utils/paymentLinkItems');
+  const { rateToBasis, lineTotalCents } = require('../domains/payments/utils/paymentLinkItems');
   const sum = args.items.reduce((total, item) => total + lineTotalCents(item.amountCents, rateToBasis(item.vatRate)), 0);
   assert.equal(sum, 11800, 'the items rebuild the exact total, an adjustment line absorbing any cent of rounding');
 });

@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { buildController } = require('../controllers/usersController');
+const { buildController } = require('../domains/settings/controllers/usersController');
 
 // Pure-controller tests with hand-rolled fakes for usersModel + settingsModel + emailService +
 // passwordGenerator. We verify the orchestration rules from specs/hosting/admin-account-management.md:

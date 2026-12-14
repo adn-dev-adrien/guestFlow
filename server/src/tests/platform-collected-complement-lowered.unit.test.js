@@ -13,11 +13,11 @@ const { db, stay, row, beer, todayIso, addDaysToIsoDate } = require('./saleRound
 
 const plank = Number(db.prepare("INSERT INTO options (title, price, priceType) VALUES ('Planche plateforme', 20, 'per_stay')").run().lastInsertRowid);
 db.prepare('INSERT INTO property_options (propertyId, optionId) VALUES (9701, ?)').run(plank);
-const extraSale = require('../utils/extraSale');
-const ctrl = require('../controllers/reservationsController');
-const refunds = require('../controllers/refundsController');
-const { storedBody } = require('../utils/stayOrderLines');
-const { arrivalExtrasViolations } = require('../utils/midStayExtrasWindow');
+const extraSale = require('../domains/pricing/utils/extraSale');
+const ctrl = require('../domains/reservations/controllers/reservationsController');
+const refunds = require('../domains/finance/controllers/refundsController');
+const { storedBody } = require('../domains/reservations/utils/stayOrderLines');
+const { arrivalExtrasViolations } = require('../domains/reservations/utils/midStayExtrasWindow');
 const { optionalPlugin, skipWithout } = require('../plugins/sdk/testing');
 const { create: createAccountingModel } = optionalPlugin(() => require('../plugins/accounting-export/accountingModel'));
 const { create: createAccountingController } = optionalPlugin(() => require('../plugins/accounting-export/controller'));
@@ -131,7 +131,7 @@ test('B8-5 — Booking: the offer taken back closes the obligation; refunded fir
 });
 
 test('B8-5 — direct stay: the collected complement stays the trop-perçu formula\'s (no claim read twice)', () => {
-  const { platformComplementClaims } = require('../utils/paidLineJudgment');
+  const { platformComplementClaims } = require('../domains/payments/utils/paidLineJudgment');
   const { id } = collectedEarly();
   assert.ok(platformComplementClaims(row(id)));
   assert.equal(platformComplementClaims({ ...row(id), platform: 'direct' }), null);

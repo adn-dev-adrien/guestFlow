@@ -8,7 +8,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Module = require('module');
 
-const { computePlatformCommission } = require('../utils/platformCommission');
+const { computePlatformCommission } = require('../domains/finance/utils/platformCommission');
 
 test('specs/platforms/platform-host-statement-and-commission-vat.md rule 8 — Victor (Gîtes de France): host amount 733, transfer 668 → 65,00', () => {
   assert.equal(computePlatformCommission({ gross: 733, payout: 668 }), 65);
@@ -62,11 +62,11 @@ function withMocks(modules, fn) {
 
 test('specs/platforms/booking-extranet-intake.md §4.1 — POST /api/reservations/platform-commission answers the figure, 400 without the two amounts', () => {
   const controller = withMocks({
-    '../models/reservationsModel': new Proxy({}, { get: () => () => null }),
+    '../domains/reservations/models/reservationsModel': new Proxy({}, { get: () => () => null }),
     '../database': { prepare() { return { get: () => ({}), run: () => ({ changes: 0 }), all: () => [] }; } },
   }, () => {
-    delete require.cache[require.resolve('../controllers/reservationsController')];
-    return require('../controllers/reservationsController');
+    delete require.cache[require.resolve('../domains/reservations/controllers/reservationsController')];
+    return require('../domains/reservations/controllers/reservationsController');
   });
   const call = (body) => {
     const out = {};

@@ -8,8 +8,8 @@ const assert = require('node:assert/strict');
 const {
   db, NO_ACOMPTE, WITH_ACOMPTE, PLATFORM, S, C, D, forced, free, fiche, put, pay, cancel, register, offered, keyOf, giveAll, net, csv, entry, rowOf, mark, ficheView,
 } = require('./journalFixture');
-const { computeComplementPaidSplit, stampComplementPaidSplit } = require('../../../utils/complementPaidSplit');
-const { buildPerLineData } = require('../../../utils/storedMoneySplit');
+const { computeComplementPaidSplit, stampComplementPaidSplit } = require('../../../domains/reservations/utils/complementPaidSplit');
+const { buildPerLineData } = require('../../../domains/reservations/utils/storedMoneySplit');
 
 const ACCOMMODATION = '70600000';
 const PRESTATION = '70600010';

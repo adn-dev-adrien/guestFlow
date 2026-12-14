@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
 const {
   computeBucketTtcsFromContribs, computeTaxTtcForKind, legacyGrossUp, bookedBucketSplit, netOfTtc, bucketFromTtc,
   parseComplementPaidSplit, TTC_SPLIT_FALLBACK,
-} = require('../utils/accounting/legacyBucketSplit');
+} = require('../domains/finance/utils/accounting/legacyBucketSplit');
 
 test('rule 63: the tourist tax rides the solde, or the complement when it is collected on arrival', () => {
   const row = { touristTaxTotal: 10, touristTaxAddedGuestsAmount: 2, touristTaxAcompteContribTtc: 0, touristTaxSoldeContribTtc: 0, balancePaid: 0 };

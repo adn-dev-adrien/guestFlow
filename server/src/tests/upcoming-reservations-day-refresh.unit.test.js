@@ -2,8 +2,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const upcomingModel = require('../models/upcomingReservationsModel');
-const { buildController } = require('../controllers/upcomingReservationsController');
+const upcomingModel = require('../domains/reservations/models/upcomingReservationsModel');
+const { buildController } = require('../domains/reservations/controllers/upcomingReservationsController');
 
 // specs/planning/upcoming-reservations-cards.md rule 8 — after a « prêt » toggle the page refreshes that one
 // day (`?day=`), not the whole season: with 500 stays every click re-read 2.4 MB (review of PR #700).

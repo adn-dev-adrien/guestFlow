@@ -3,7 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert');
 
-const { normalizeCategory, groupOptionsByCategory, listCategories, isPinnedOption, pinCancellationInsurance } = require('../utils/optionGrouping');
+const { normalizeCategory, groupOptionsByCategory, listCategories, isPinnedOption, pinCancellationInsurance } = require('../domains/catalogue/utils/optionGrouping');
 
 const opt = (id, title, category = '') => ({ id, title, category });
 

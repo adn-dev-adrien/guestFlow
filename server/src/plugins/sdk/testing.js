@@ -81,7 +81,7 @@ function optionalPlugin(load) {
   } catch (err) {
     if (err && err.code === 'MODULE_NOT_FOUND') {
       const first = String(err.message).split('\n')[0];
-      const named = require('../../constants/plugins').CATALOG_ORDER.find((id) => first.includes(`/${id}/`) || first.includes(`/${id}'`));
+      const named = require('../hostSupport/plugins').CATALOG_ORDER.find((id) => first.includes(`/${id}/`) || first.includes(`/${id}'`));
       if (named && missingPlugins([named]).length) return {};
     }
     throw err;
@@ -94,7 +94,7 @@ function optionalPlugin(load) {
  * a suite sees are exactly the ones the running core would hand over. Returns `deps` with `core.updateBody` set.
  */
 function withStoredUpdateBody(deps) {
-  const { toUpdateBody } = require('../../utils/reservationUpdateBody');
+  const { toUpdateBody } = require('../../domains/reservations/utils/reservationUpdateBody');
   const updateBody = (id) => {
     const reservation = deps.getReservation(id);
     if (!reservation) return null;

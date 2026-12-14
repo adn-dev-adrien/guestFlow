@@ -10,7 +10,7 @@ const { reportOf, r2 } = require('../../../tests/touristTaxLoopFixture');
 const {
   NO_ACOMPTE, S, C, TODAY, fiche, put, pay, rowOf, entriesOf, forced, db, mark, storedEndOfStayPaid, respond, ADMIN,
 } = require('./journalFixture');
-const IC = require('../../../controllers/installmentsController');
+const IC = require('../../../domains/payments/controllers/installmentsController');
 const { create: createAccountingModel } = require('../accountingModel');
 const { create: createAccountingController } = require('../controller');
 

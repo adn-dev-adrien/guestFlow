@@ -7,7 +7,7 @@ const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 const Module = require('module');
 
-const optionsModel = require('../models/optionsModel');
+const optionsModel = require('../domains/catalogue/models/optionsModel');
 const { offerInsurance, withdrawInsurance } = require('./insuranceOfferFixture');
 
 test.before(() => offerInsurance());
@@ -32,7 +32,7 @@ const DDL = `
 function buildController(calls) {
   const origRequire = Module.prototype.require;
   Module.prototype.require = function patched(id) {
-    if (id === '../models/optionsModel') {
+    if (id === '../domains/catalogue/models/optionsModel') {
       return {
         create: (p) => { calls.push(['create', p]); return { id: 1 }; },
         update: (id2, p) => { calls.push(['update', p]); return { ok: true }; },
@@ -42,7 +42,7 @@ function buildController(calls) {
     return origRequire.call(this, id);
   };
   try {
-    const m = '../controllers/optionsController';
+    const m = '../domains/catalogue/controllers/optionsController';
     delete require.cache[require.resolve(m)];
     return require(m);
   } finally { Module.prototype.require = origRequire; }

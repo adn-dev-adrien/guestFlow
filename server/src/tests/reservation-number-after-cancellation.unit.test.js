@@ -14,13 +14,13 @@ const Database = require('better-sqlite3');
 
 const {
   monthPrefix, nextNumberForPrefix, repairNumberlessReservations,
-} = require('../utils/reservationNumber');
-const reservationsModelFactory = require('../models/reservationsModel');
-const devisModelFactory = require('../models/devisModel');
-const propertyIcalModel = require('../models/propertyIcalModel');
+} = require('../domains/reservations/utils/reservationNumber');
+const reservationsModelFactory = require('../domains/reservations/models/reservationsModel');
+const devisModelFactory = require('../domains/devis/models/devisModel');
+const propertyIcalModel = require('../domains/calendar/models/propertyIcalModel');
 const { globalFetch } = require('./icalFetchFixture');
-const { todayIso } = require('../utils/localDate');
-const { addDaysToIsoDate } = require('../utils/devisHelpers');
+const { todayIso } = require('../shared/localDate');
+const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');
 const PREFIX = monthPrefix(new Date());
@@ -161,9 +161,9 @@ function loadController() {
     ...QUOTE, nights: 3, optionLines: [], resourceLines: [], nightlyBreakdown: [], midStayExtrasLines: [], error: null,
   };
   return withMocks({
-    '../utils/pricing': { calculateReservationQuote: () => ({ ...quote }) },
+    '../domains/pricing/utils/pricing': { calculateReservationQuote: () => ({ ...quote }) },
   }, () => {
-    const p = '../controllers/reservationsController';
+    const p = '../domains/reservations/controllers/reservationsController';
     delete require.cache[require.resolve(p)];
     return require(p);
   });
@@ -197,7 +197,7 @@ test('rule 13 — create after a cancellation answers 200 with the next number (
 test('rule 13 — a creation that fails half-way leaves no stay behind', () => {
   const controller = loadController();
   const db = bootDb();
-  const reservationsModel = require('../models/reservationsModel');
+  const reservationsModel = require('../domains/reservations/models/reservationsModel');
   const before = db.prepare('SELECT COUNT(*) AS n FROM reservations').get().n;
   const original = reservationsModel.insertNights;
   reservationsModel.insertNights = () => { throw new Error('disk full'); };

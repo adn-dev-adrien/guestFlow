@@ -6,7 +6,7 @@ process.env.DB_PATH = ':memory:';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { runPricingSalesMigration, backfillOrderRefsOnce } = require('../migrations/pricingSalesMigration');
-const { readSchemaFloor } = require('../utils/schemaFloor');
+const { readSchemaFloor } = require('../db/schemaFloor');
 const { oldDatabase, seed, rowsInOrder, schemaHash } = require('./pricingSalesFixtures');
 
 const AMOUNTS = (db) => JSON.stringify({

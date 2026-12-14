@@ -7,10 +7,10 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const db = require('../database');
-const standaloneSale = require('../utils/standaloneSale');
-const links = require('../utils/standaloneSaleLinks');
-const sales = require('../models/standaloneSalesModel');
-const controller = require('../controllers/standaloneSalesController');
+const standaloneSale = require('../domains/payments/utils/standaloneSale');
+const links = require('../domains/payments/utils/standaloneSaleLinks');
+const sales = require('../domains/payments/models/standaloneSalesModel');
+const controller = require('../domains/payments/controllers/standaloneSalesController');
 const enforceRoleAccess = require('../middleware/enforceRoleAccess');
 
 const beer = Number(db.prepare("INSERT INTO options (title, price, priceType, sellableExternally, vatClass) VALUES ('Bière', 6.5, 'per_stay', 1, 'drinks')").run().lastInsertRowid);

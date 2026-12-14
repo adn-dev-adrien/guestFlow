@@ -8,7 +8,7 @@ const assert = require('node:assert/strict');
 const {
   db, respond, ADMIN, TODAY, NO_ACOMPTE, WITH_ACOMPTE, S, C, D, forced, free, fiche, put, pay, storedEndOfStayPaid, cancel, refund, register, rowOf,
 } = require('./moneyLedgerFixture');
-const installmentsController = require('../controllers/installmentsController');
+const installmentsController = require('../domains/payments/controllers/installmentsController');
 
 const ACCOMMODATION = 'accommodation';
 const TAX = 'touristTax';
@@ -121,7 +121,7 @@ test('a stored refund above the line is not rewritten: it stays, the line offers
   const stay = fiche(NO_ACOMPTE, 'direct', { customOptions: [free(20)] });
   pay(stay.id, S);
   await put(stay, { customOptions: [free(20), free(16, 'Ajout')] });
-  const stored = require('../models/refundsModel').create(stay.id, {
+  const stored = require('../domains/finance/models/refundsModel').create(stay.id, {
     refundDate: TODAY, method: 'transfer', reason: '', totalTtc: 10,
     lines: [{ lineKey: 'custom:ajout', label: 'Ajout', bucket: 'options', quantity: null, unitPrice: null, amountTtc: 10, vatRate: 10 }],
   });

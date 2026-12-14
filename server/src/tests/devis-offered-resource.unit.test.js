@@ -11,10 +11,10 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const devisModel = require('../models/devisModel');
-const { buildModel: buildBookingLines } = require('../models/bookingLinesModel');
-const { isLineOffered } = require('../utils/devisHelpers');
-const { __test: { lineAmounts } } = require('../utils/devisPdf');
+const devisModel = require('../domains/devis/models/devisModel');
+const { buildModel: buildBookingLines } = require('../domains/reservations/models/bookingLinesModel');
+const { isLineOffered } = require('../domains/devis/utils/devisHelpers');
+const { __test: { lineAmounts } } = require('../domains/devis/utils/devisPdf');
 const { runOfferedResourceTotalRepair } = require('../migrations/offeredResourceTotalRepair');
 
 const DDL = `

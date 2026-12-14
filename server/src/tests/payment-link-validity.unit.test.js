@@ -8,9 +8,9 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { seedDb, addStay, addLink, fakeProvider, HOUR } = require('./paymentLinkLifecycleFixture');
-const { ensurePaymentLink, ensureInstallmentLink } = require('../utils/paymentRequestService');
-const { validityOf, retireLapsedAndWithdrawn } = require('../utils/paymentLinkLifecycle');
-const { PAYMENT_LINK_VALIDITY_HOURS, PAYMENT_LINK_MIN_REMAINING_HOURS } = require('../constants/paymentLinks');
+const { ensurePaymentLink, ensureInstallmentLink } = require('../domains/payments/utils/paymentRequestService');
+const { validityOf, retireLapsedAndWithdrawn } = require('../domains/payments/utils/paymentLinkLifecycle');
+const { PAYMENT_LINK_VALIDITY_HOURS, PAYMENT_LINK_MIN_REMAINING_HOURS } = require('../domains/finance/constants/paymentLinks');
 
 const MINTED = new Date('2026-11-02T08:00:00Z');
 const at = (hours) => new Date(MINTED.getTime() + hours * HOUR);

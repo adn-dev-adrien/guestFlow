@@ -4,7 +4,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { tokenError } = require('../utils/templateTokens');
+const { tokenError } = require('../domains/emails/utils/templateTokens');
 
 const allowed = { tokens: ['clientFirstName', 'propertyName'], flags: ['hasX'] };
 

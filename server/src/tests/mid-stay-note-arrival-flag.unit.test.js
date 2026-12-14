@@ -5,9 +5,9 @@ const assert = require('node:assert/strict');
 const Module = require('module');
 const Database = require('better-sqlite3');
 
-const { create: createReservationsModel } = require('../models/reservationsModel');
-const { todayIso } = require('../utils/localDate');
-const { addDaysToIsoDate } = require('../utils/devisHelpers');
+const { create: createReservationsModel } = require('../domains/reservations/models/reservationsModel');
+const { todayIso } = require('../shared/localDate');
+const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
 
 const dayAt = (n) => addDaysToIsoDate(todayIso(), n);
 
@@ -60,12 +60,12 @@ test('rule 23: the preview answers the flag beside its amounts, read for that st
   const asked = [];
   const original = Module.prototype.require;
   Module.prototype.require = function patched(id) {
-    if (id === '../models/reservationsModel') {
+    if (id === '../domains/reservations/models/reservationsModel') {
       return new Proxy({}, { get: (_, key) => (key === 'arrivalBaselineNotDue' ? (rid) => { asked.push(rid); return true; } : () => null) });
     }
     return original.call(this, id);
   };
-  const file = require.resolve('../controllers/reservationsController');
+  const file = require.resolve('../domains/reservations/controllers/reservationsController');
   const cached = require.cache[file];
   delete require.cache[file];
   let controller;

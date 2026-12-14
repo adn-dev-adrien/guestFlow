@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const settingsResponse = require('../utils/settingsResponse');
+const settingsResponse = require('../domains/settings/utils/settingsResponse');
 const { shapeResponse } = settingsResponse;
 const { formatUpdatedAtLabel } = settingsResponse.__test;
 

@@ -11,12 +11,12 @@ const assert = require('node:assert/strict');
 const { buildVatGoldenDb } = require('./vatRegimeGoldenFixture');
 
 const db = buildVatGoldenDb();
-const controller = require('../controllers/vatRegimeController');
-const vatRegimeModel = require('../models/vatRegimeModel');
-const switchModel = require('../models/vatRegimeSwitchModel');
-const settingsController = require('../controllers/settingsController');
-const { calculateReservationQuote } = require('../utils/pricing');
-const { buildReservationEngineInput } = require('../utils/reservationEngineInput');
+const controller = require('../domains/finance/controllers/vatRegimeController');
+const vatRegimeModel = require('../domains/finance/models/vatRegimeModel');
+const switchModel = require('../domains/finance/models/vatRegimeSwitchModel');
+const settingsController = require('../domains/settings/controllers/settingsController');
+const { calculateReservationQuote } = require('../domains/pricing/utils/pricing');
+const { buildReservationEngineInput } = require('../domains/reservations/utils/reservationEngineInput');
 
 const row = (id) => db.prepare('SELECT * FROM reservations WHERE id = ?').get(id);
 const quote = (id) => calculateReservationQuote(buildReservationEngineInput(db, row(id)));
@@ -169,7 +169,7 @@ test('rule 34: a link on the converted devis that matched its bucket is retired 
 });
 
 test('rule 34: the guest pays the retired link of a converted devis: it is booked on the reservation it became', () => {
-  const { bookPaidAfterAmountChange } = require('../utils/ledgerLinks');
+  const { bookPaidAfterAmountChange } = require('../domains/finance/utils/ledgerLinks');
   const balance = Number(row(110).balanceAmount);
   const id = Number(db.prepare("INSERT INTO payment_links (reservationId, type, amountCents, status, cancelReason) VALUES (?, 'balance', ?, 'cancelled', 'amount-changed')").run(devisId, Math.round(balance * 100)).lastInsertRowid);
   const link = db.prepare('SELECT * FROM payment_links WHERE id = ?').get(id);
@@ -251,7 +251,7 @@ test('rule 26: a stay born under the unstarted period is re-priced back by the s
   assert.equal(row(111).touristTaxTotal, quote(111).touristTaxTotal);
 });
 test('rule 32: nothing is told to a provider inside the transaction', () => {
-  const source = require('fs').readFileSync(require.resolve('../models/vatRegimeSwitchModel'), 'utf8');
+  const source = require('fs').readFileSync(require.resolve('../domains/finance/models/vatRegimeSwitchModel'), 'utf8');
   assert.match(source, /setImmediate\(\(\) => \{/);
   assert.ok(!/await /.test(source), 'the model is synchronous: the deactivation is scheduled after the commit');
 });

@@ -5,10 +5,10 @@ process.env.DB_PATH = ':memory:';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const f = require('./reservationSaveFixture');
-const devis = require('../models/devisModel');
-const devisController = require('../controllers/devisController');
-const { lineInputRefusal, usableNumber, readNumber, numberRefused } = require('../utils/lineInputBounds');
-const { validateMoneyAmount, validatePercentage, validateStayFinance, validateClientGrossAmount } = require('../utils/financeValidation');
+const devis = require('../domains/devis/models/devisModel');
+const devisController = require('../domains/devis/controllers/devisController');
+const { lineInputRefusal, usableNumber, readNumber, numberRefused } = require('../domains/pricing/utils/lineInputBounds');
+const { validateMoneyAmount, validatePercentage, validateStayFinance, validateClientGrossAmount } = require('../domains/finance/utils/financeValidation');
 
 const OPTION = 70;
 const RESOURCE = 71;

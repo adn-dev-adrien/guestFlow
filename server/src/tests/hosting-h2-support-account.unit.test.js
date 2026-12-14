@@ -11,11 +11,11 @@ const crypto = require('crypto');
 const { execFileSync } = require('child_process');
 const Database = require('better-sqlite3');
 const { setup, makeDb, fakeRes, fakeSession, keyPair, withSupportRequest, supportLink, openSupportAccess } = require('./accountSecurityFixture');
-const usersModelModule = require('../models/usersModel');
-const { applyAccountSecuritySchema } = require('../utils/accountSecuritySchema');
+const usersModelModule = require('../domains/settings/models/usersModel');
+const { applyAccountSecuritySchema } = require('../domains/settings/utils/accountSecuritySchema');
 const { createSupportAudit } = require('../middleware/supportAudit');
-const supportTokens = require('../utils/supportAccess');
-const { createLicenceReader, signLicence } = require('../utils/licence');
+const supportTokens = require('../domains/settings/utils/supportAccess');
+const { createLicenceReader, signLicence } = require('../domains/settings/utils/licence');
 
 const SERVER = path.join(__dirname, '..', '..');
 const supportRow = (db) => db.prepare('SELECT * FROM users WHERE isSupportAccount = 1').get();
@@ -131,7 +131,7 @@ test('rule 22 — the slug comes from the licence when the hosting does not set 
   // The controller asks for the slug each time: one learned later counts.
   let slug = null;
   const h = setup({ publicKey: keys.publicKey });
-  const ctl = require('../controllers/supportAccessController').createSupportAccessController({
+  const ctl = require('../domains/settings/controllers/supportAccessController').createSupportAccessController({
     model: h.supportAccessModel, users: h.users, publicKey: keys.publicKey, slug: () => slug, now: h.now,
   });
   h.supportAccessModel.receiveRequest({ requestId: 'r1', reason: 'Motif', requestedAt: '' });

@@ -36,7 +36,7 @@ function runTranslationsAndPace(db) {
     const migrationName = 'translation_catalogue_v1';
     const ran = db.prepare('SELECT 1 FROM migrations WHERE name = ?').get(migrationName);
     if (!ran) {
-      const { runTranslationCatalogueMigration } = require('../../utils/translationCatalogueMigration');
+      const { runTranslationCatalogueMigration } = require('../../domains/emails/models/translationCatalogueMigration');
       db.transaction(() => {
         runTranslationCatalogueMigration(db);
         db.prepare('INSERT INTO migrations (name) VALUES (?)').run(migrationName);
@@ -48,9 +48,9 @@ function runTranslationsAndPace(db) {
   // is one pass over ~60 short labels. The export and the summary refresh again before they answer, so
   // the file the operator downloads is current even for an option created minutes ago.
   try {
-    const { collectSources, isCoreKey } = require('../../utils/translationCollector');
-    const { applyDefaultTranslations } = require('../../utils/translationCatalogueMigration');
-    const catalogue = require('../../models/translationsModel').create(db);
+    const { collectSources, isCoreKey } = require('../../domains/emails/utils/translationCollector');
+    const { applyDefaultTranslations } = require('../../domains/emails/models/translationCatalogueMigration');
+    const catalogue = require('../../domains/emails/models/translationsModel').create(db);
     // Plugins are not registered yet at this point: what they declared is theirs to refresh, never to remove here.
     catalogue.collect(collectSources(db), { keep: (entryKey) => !isCoreKey(entryKey) });
     applyDefaultTranslations(catalogue);

@@ -3,10 +3,10 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 // date-literal-ok: the clock is pinned to 2026-01-01 in this file; the stay sits after it
-require('../../../utils/reservationHelpers').getTodayIsoDate = () => '2026-01-01';
+require('../../../domains/reservations/utils/reservationHelpers').getTodayIsoDate = () => '2026-01-01';
 const Module = require('module');
 const { validateStayInput } = require('../publicInputValidation');
-const { toPublicResource } = require('../../../utils/publicCatalogProjection');
+const { toPublicResource } = require('../../../domains/catalogue/utils/publicCatalogProjection');
 
 // specs/options/baby-bed-count-independent.md §7 items 4-5 (rules 6, 7) — the public API no longer ties the cots to the babies: the
 // validation keeps what the visitor asked (zero on a party with no baby and no child), the quote answers the free cots and clamps to them.

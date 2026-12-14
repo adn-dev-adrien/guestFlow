@@ -5,7 +5,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { firstSessionConflict, peakConcurrency } = require('../utils/resourceSessionConflicts');
+const { firstSessionConflict, peakConcurrency } = require('../domains/catalogue/utils/resourceSessionConflicts');
 
 const BATH = 2;
 const DAY = '2027-07-10';

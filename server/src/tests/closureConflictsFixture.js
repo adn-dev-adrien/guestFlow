@@ -1,9 +1,9 @@
 // Shared fixture of the closure suites of specs/payments/payment-link-lifecycle.md (rules 40, 41, 49): the baseline
 // schema with two logements, the closures controller bound to it, and a fake Express response.
 
-const { localIsoDate } = require('../utils/localDate');
-const closuresModel = require('../models/establishmentClosuresModel');
-const { buildController } = require('../controllers/establishmentClosuresController');
+const { localIsoDate } = require('../shared/localDate');
+const closuresModel = require('../domains/calendar/models/establishmentClosuresModel');
+const { buildController } = require('../domains/calendar/controllers/establishmentClosuresController');
 const { seedDb, addStay, addLink } = require('./paymentLinkLifecycleFixture');
 
 const inDays = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return localIsoDate(d); };

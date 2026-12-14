@@ -6,9 +6,9 @@ process.env.DB_PATH = ':memory:';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { db, inDays, createStay, rowOf, liveQuote, mark } = require('./ledgerFixture');
-const statementController = require('../controllers/platformStatementController');
-const correction = require('../utils/platformStatementCorrection');
-const { formatEuros } = require('../utils/reservationLedger');
+const statementController = require('../domains/finance/controllers/platformStatementController');
+const correction = require('../domains/finance/utils/platformStatementCorrection');
+const { formatEuros } = require('../domains/reservations/utils/reservationLedger');
 const { skipWithout, optionalPlugin } = require('../plugins/sdk/testing');
 const { create: createAccountingModel } = optionalPlugin(() => require('../plugins/accounting-export/accountingModel'));
 
@@ -143,7 +143,7 @@ test('pure — the transfer, the final price by the pre-arrival difference, the 
 
 test('review H1 — a channel counted as a direct sale keeps its received solde frozen', async () => {
   db.prepare("INSERT INTO platforms (name, countsAsDirect) VALUES ('Ventedirecte', 1)").run();
-  require('../utils/platformNameFormat').refreshDirectChannels(db);
+  require('../domains/calendar/utils/platformNameFormat').refreshDirectChannels(db);
   const id = createStay({ platform: 'Ventedirecte' });
   const row = rowOf(id);
   assert.equal(mark(id, { balancePaid: true, balancePaidDate: inDays(-60), expectedAmountCents: Math.round(row.balanceAmount * 100) }).statusCode, 200);
@@ -197,7 +197,7 @@ test('review L4 — a stay to come and unreceived, or a stay with a plan, goes t
 });
 
 test('review L1 — the history formats the statement as money', () => {
-  const { buildHistoryRows } = require('../utils/reservationAudit');
+  const { buildHistoryRows } = require('../domains/reservations/utils/reservationAudit');
   const { changes } = buildHistoryRows([
     { field: 'platformGrossAmount', label: 'Montant total payé par le client', from: null, to: 215 },
     { field: 'platformCommissionAmount', label: 'Commission solde', from: null, to: 43.86 },
@@ -221,11 +221,11 @@ test('rule 9 — the encaissement keeps its date: turnover on the brut, the comm
 });
 
 test('rule 13 — the « À vérifier » line clears once the brut is stored', () => {
-  const checks = require('../models/financeDataChecksModel');
+  const checks = require('../domains/finance/models/financeDataChecksModel');
   // The checks read one exercise: the stay's own, never « the current one » (a stay 40 days back is last year's in January).
   // Rule 5 files a stay under its LAST NIGHT (endDate − 1 day), which is the previous exercise when endDate is an exercise's first day.
-  const exerciseOf = (id) => require('../utils/fiscalYear')
-    .containing(require('../models/financeModel').helpers.getFiscalYearEndMonth(db), db.prepare("SELECT DATE(?, '-1 day') AS d").get(rowOf(id).endDate).d).key;
+  const exerciseOf = (id) => require('../domains/finance/utils/fiscalYear')
+    .containing(require('../domains/finance/models/financeModel').helpers.getFiscalYearEndMonth(db), db.prepare("SELECT DATE(?, '-1 day') AS d").get(rowOf(id).endDate).d).key;
   const listed = (id) => {
     const result = checks.getDataChecks({ fiscalYear: exerciseOf(id) });
     const check = (result.data.checks || []).find((c) => c.key === 'platform-payment-missing');

@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const {
   normalizeHistoryValue, getOptionsSignature, getResourcesSignature, computeAuditChanges,
   formatHistoryMoney,
-} = require('../utils/reservationAudit');
+} = require('../domains/reservations/utils/reservationAudit');
 
 test('normalizeHistoryValue: empty-ish → null, numbers rounded to cents', () => {
   assert.equal(normalizeHistoryValue(''), null);

@@ -6,7 +6,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const { buildNotificationService } = require('../utils/notificationService');
+const { buildNotificationService } = require('../domains/emails/utils/notificationService');
 
 function seed(platform) {
   const db = new Database(':memory:');

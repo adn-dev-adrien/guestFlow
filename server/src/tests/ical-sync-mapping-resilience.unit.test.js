@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const propertyIcalModel = require('../models/propertyIcalModel');
+const propertyIcalModel = require('../domains/calendar/models/propertyIcalModel');
 const { globalFetch } = require('./icalFetchFixture');
 
 // specs/platforms/ical-sync-mapping-resilience.md — guards against the 2026-07-21 GdF incident:

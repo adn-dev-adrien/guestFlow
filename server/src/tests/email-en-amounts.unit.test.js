@@ -3,7 +3,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { buildContext } = require('../utils/emailContextBuilder');
+const { buildContext } = require('../domains/emails/utils/emailContextBuilder');
 
 const input = (lang) => ({
   reservation: {

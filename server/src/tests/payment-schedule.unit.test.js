@@ -7,11 +7,11 @@ const assert = require('node:assert/strict');
 
 const {
   resolveDepositDueDate, resolveBalanceDueDate, resolveCancelOn, daysBetween,
-} = require('../utils/paymentSchedule');
+} = require('../domains/payments/utils/paymentSchedule');
 
 // specs/payments/payment-schedule-and-cancellation.md rule 3
 // Lodgify counted as a direct sale, as productisation_v1 sets it on Solio (specs/plugins/plugins-phase-p-productisation.md rule 19).
-require('../utils/platformNameFormat').setDirectChannels(['lodgify']);
+require('../domains/calendar/utils/platformNameFormat').setDirectChannels(['lodgify']);
 
 test('acompte: booking date + depositDueDays', () => {
   assert.equal(resolveDepositDueDate({ bookingDate: '2026-03-01', depositDueDays: 7 }), '2026-03-08');

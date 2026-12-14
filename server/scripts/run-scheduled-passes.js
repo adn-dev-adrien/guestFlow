@@ -20,13 +20,13 @@ require('../src/plugins/host').boot({
   db,
   loader,
   registry,
-  model: require('../src/models/pluginsModel'),
-  catalogue: require('../src/constants/plugins').PLUGIN_CATALOG,
+  model: require('../src/domains/settings/models/pluginsModel'),
+  catalogue: require('../src/plugins/hostSupport/plugins').PLUGIN_CATALOG,
 });
 
 const scheduled = require('../src/scheduledTasks');
-const emailAutoSend = require('../src/utils/emailAutoSendScheduler');
-const notificationService = require('../src/utils/notificationService');
+const emailAutoSend = require('../src/domains/emails/utils/emailAutoSendScheduler');
+const notificationService = require('../src/domains/emails/utils/notificationService');
 
 async function main() {
   const passes = [

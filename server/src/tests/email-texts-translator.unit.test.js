@@ -7,8 +7,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { setup, call } = require('./emailTextsFixture');
-const { buildController } = require('../controllers/emailTextsController');
-const textTranslator = require('../utils/textTranslator');
+const { buildController } = require('../domains/emails/controllers/emailTextsController');
+const textTranslator = require('../domains/emails/utils/textTranslator');
 
 function withKey(fn) {
   return async () => {
@@ -78,7 +78,7 @@ test('rule 19: a text whose variable did not come back is skipped and counted; Â
   const { db } = setup();
   db.prepare("INSERT INTO stay_texts (key, propertyId, fr, en) VALUES ('house', 0, 'CafÃ©, {{x}}', '')").run();
   db.prepare("UPDATE properties SET emailHook = 'Le jardin.' WHERE id = 1").run();
-  require('../models/propertyArrivalFactsModel').buildModel(db).save(1, { accessFr: 'Code 4521 sur la porte.' });
+  require('../domains/reservations/models/propertyArrivalFactsModel').buildModel(db).save(1, { accessFr: 'Code 4521 sur la porte.' });
   const api = fakeApi({ mangle: true });
   const controller = buildController({ database: db, translator: { isAvailable: () => true, translate: (t) => textTranslator.translate(t, { fetchImpl: api.fetchImpl }) } });
   const res = await call(controller.translate);

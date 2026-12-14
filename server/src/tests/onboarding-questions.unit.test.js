@@ -8,9 +8,9 @@ const assert = require('node:assert/strict');
 
 const { freshDb } = require('./guestEmailSequenceFixtures');
 const { applyProductisationSchema } = require('../migrations/productisationMigration');
-const { buildController } = require('../controllers/onboardingController');
-const { ONBOARDING_QUESTIONS } = require('../constants/onboardingQuestions');
-const { PLUGIN_IDS } = require('../constants/plugins');
+const { buildController } = require('../domains/settings/controllers/onboardingController');
+const { ONBOARDING_QUESTIONS } = require('../domains/settings/constants/onboardingQuestions');
+const { PLUGIN_IDS } = require('../plugins/hostSupport/plugins');
 
 function call(handler, req) {
   return new Promise((resolve) => {

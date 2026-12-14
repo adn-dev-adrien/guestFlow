@@ -7,12 +7,12 @@ const assert = require('node:assert/strict');
 const {
   db, WITH_ACOMPTE, S, D, fiche, pay, cancel, register, refund, giveAll,
 } = require('./moneyLedgerFixture');
-const { backfillRefundNettings } = require('../utils/pricingLinesMigration');
-const { cancellationNettedRefundIds } = require('../utils/cancelReservation');
-const reservationsModel = require('../models/reservationsModel');
-const installmentsModel = require('../models/installmentsModel');
-const refundsModel = require('../models/refundsModel').createModel(db);
-const vatRegimeModel = require('../models/vatRegimeModel');
+const { backfillRefundNettings } = require('../domains/pricing/models/pricingLinesMigration');
+const { cancellationNettedRefundIds } = require('../domains/reservations/utils/cancelReservation');
+const reservationsModel = require('../domains/reservations/models/reservationsModel');
+const installmentsModel = require('../domains/payments/models/installmentsModel');
+const refundsModel = require('../domains/finance/models/refundsModel').createModel(db);
+const vatRegimeModel = require('../domains/finance/models/vatRegimeModel');
 
 const nettedToday = (id) => {
   const stay = reservationsModel.getForCancellation(id);

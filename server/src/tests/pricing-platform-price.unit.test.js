@@ -4,8 +4,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
-const platformPrice = require('../utils/pricing/platformPrice');
-const engine = require('../utils/pricing');
+const platformPrice = require('../domains/pricing/utils/pricing/platformPrice');
+const engine = require('../domains/pricing/utils/pricing');
 const { settingsSchema } = platformPrice;
 
 const { resolvePlatformPrice, grossFromNet } = platformPrice;

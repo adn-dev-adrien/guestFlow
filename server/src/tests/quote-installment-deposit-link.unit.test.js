@@ -8,13 +8,13 @@ const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
 const f = require('./ledgerFixture');
-const devisModel = require('../models/devisModel');
-const paymentLinksModel = require('../models/paymentLinksModel');
-const installmentsModel = require('../models/installmentsModel');
-const { ensureInstallmentDepositLink } = require('../utils/paymentRequestService');
-const { installmentDepositOf, installmentDepositComponents } = require('../utils/quoteInstallmentDeposit');
-const { processPaidLink } = require('../utils/paymentPollRunner');
-const { contextExtras } = require('../utils/siteQuoteMail');
+const devisModel = require('../domains/devis/models/devisModel');
+const paymentLinksModel = require('../domains/payments/models/paymentLinksModel');
+const installmentsModel = require('../domains/payments/models/installmentsModel');
+const { ensureInstallmentDepositLink } = require('../domains/payments/utils/paymentRequestService');
+const { installmentDepositOf, installmentDepositComponents } = require('../domains/pricing/utils/quoteInstallmentDeposit');
+const { processPaidLink } = require('../domains/payments/utils/paymentPollRunner');
+const { contextExtras } = require('../domains/emails/utils/siteQuoteMail');
 const { allowInstallmentDepositLinks } = require('../migrations/devisPaymentsMigration');
 
 const { db, inDays } = f;
@@ -154,8 +154,8 @@ test('§ 5 — the `payment_links` type CHECK is widened from its own definition
 
 // specs/payments/online-payment-notices.md rule 4b — the Acompte of a devis paid in three installments is announced and listed like any online payment.
 test('rule 4b — a paid `installment-deposit` link is announced « Acompte reçu (en 3 fois) » and listed in « Paiements reçus »', async () => {
-  const { paymentNotice } = require('../utils/paymentNotices');
-  const { listReceived } = require('../utils/paymentsReceived');
+  const { paymentNotice } = require('../domains/payments/utils/paymentNotices');
+  const { listReceived } = require('../domains/payments/utils/paymentsReceived');
   const id = sentDevis();
   const link = await ensureInstallmentDepositLink(depsOf(provider()), id);
   const notice = paymentNotice({ type: 'installment-deposit', amountCents: link.amountCents, stay: { id: 5, firstName: 'Camille', lastName: 'Registre', propertyName: 'Gîte', startDate: inDays(200), endDate: inDays(203) } });

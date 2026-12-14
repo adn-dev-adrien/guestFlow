@@ -6,11 +6,11 @@ const assert = require('node:assert/strict');
 
 const { freshDb, seedProperty, seedClient, seedReservation, settingsStub, mailer } = require('./guestEmailSequenceFixtures');
 const { call } = require('./emailTextsFixture');
-const emailTemplatesModel = require('../models/emailTemplatesModel');
-const emailLogModel = require('../models/emailLogModel');
-const emailPreferencesModel = require('../models/emailPreferencesModel');
-const guestEmailSendsModel = require('../models/guestEmailSendsModel');
-const { buildController: buildEmails } = require('../controllers/emailsController');
+const emailTemplatesModel = require('../domains/emails/models/emailTemplatesModel');
+const emailLogModel = require('../domains/emails/models/emailLogModel');
+const emailPreferencesModel = require('../domains/emails/models/emailPreferencesModel');
+const guestEmailSendsModel = require('../domains/emails/models/guestEmailSendsModel');
+const { buildController: buildEmails } = require('../domains/emails/controllers/emailsController');
 
 function setup(emailLanguage) {
   const db = freshDb();

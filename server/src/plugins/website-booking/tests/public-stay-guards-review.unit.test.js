@@ -7,10 +7,10 @@ require('./isolatedDb');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-require('../../../utils/reservationHelpers').getTodayIsoDate = () => '2027-01-01';
+require('../../../domains/reservations/utils/reservationHelpers').getTodayIsoDate = () => '2027-01-01';
 const db = require('../../../database');
 require('../settings').termsSettings = () => ({ requireTermsAcceptance: false });
-require('../../../utils/notificationService').notifyNewSiteDevis = async () => {};
+require('../../../domains/emails/utils/notificationService').notifyNewSiteDevis = async () => {};
 const { validateStayInput, maxLineQuantity } = require('../publicInputValidation');
 const quoteCtl = require('../controllers/publicQuoteController');
 const bookingCtl = require('../controllers/publicBookingRequestController');

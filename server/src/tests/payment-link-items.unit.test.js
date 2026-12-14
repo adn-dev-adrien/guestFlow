@@ -5,7 +5,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { buildVatItems, lineTotalCents, htFromTtc, rateToBasis } = require('../utils/paymentLinkItems');
+const { buildVatItems, lineTotalCents, htFromTtc, rateToBasis } = require('../domains/payments/utils/paymentLinkItems');
 
 // Mirror of Qonto's charge for a built basket: Σ round_half_up(HT × (1+rate/100)).
 function qontoCharge(items) {

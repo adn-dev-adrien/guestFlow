@@ -7,7 +7,7 @@ const {
   listenerUsesTls,
   buildHelmetOptions,
   buildSessionCookieOptions,
-} = require('../utils/securityConfig');
+} = require('../domains/settings/utils/securityConfig');
 
 // These tests pin the rules that prevent the prod-without-TLS regression
 // (HSTS + CSP `upgrade-insecure-requests` were unconditionally enforced on

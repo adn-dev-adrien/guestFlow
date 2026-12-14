@@ -6,7 +6,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const {
   buildTouristTaxReport, ourStayRow, platformStayRow, nightRegister, reportTotals, distribute,
-} = require('../utils/touristTaxReport');
+} = require('../domains/pricing/utils/touristTaxReport');
 
 const Y = new Date().getFullYear() + 1;
 const day = (d) => `${Y}-07-${String(d).padStart(2, '0')}`;

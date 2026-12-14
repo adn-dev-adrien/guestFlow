@@ -8,11 +8,11 @@ process.env.TZ = 'Europe/Paris';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { db, stay, row, beer, breakfast, todayIso, addDaysToIsoDate } = require('./saleRound1Fixtures');
-const extraSale = require('../utils/extraSale');
-const ctrl = require('../controllers/reservationsController');
-const refundsController = require('../controllers/refundsController');
-const reservationsModel = require('../models/reservationsModel');
-const { storedBody } = require('../utils/stayOrderLines');
+const extraSale = require('../domains/pricing/utils/extraSale');
+const ctrl = require('../domains/reservations/controllers/reservationsController');
+const refundsController = require('../domains/finance/controllers/refundsController');
+const reservationsModel = require('../domains/reservations/models/reservationsModel');
+const { storedBody } = require('../domains/reservations/utils/stayOrderLines');
 
 const respond = () => ({ statusCode: 200, body: null, status(s) { this.statusCode = s; return this; }, json(b) { this.body = b; return this; } });
 const owed = (id) => Number(db.prepare("SELECT COALESCE(SUM(amountCents), 0) AS c FROM refund_obligations WHERE reservationId = ? AND origin = 'lineLowered' AND status = 'open'").get(id).c);
@@ -89,7 +89,7 @@ test('D7-2 — two card orders, the beer offered then the stay cancelled: a refu
 });
 
 test('S6-6 — when the budget is short, an arrival line a note paid is not the first capped: the accommodation gives way, not the order', () => {
-  const { buildRefundableLines } = require('../utils/refunds');
+  const { buildRefundableLines } = require('../domains/finance/utils/refunds');
   const base = {
     finalPrice: 545, touristTaxTotal: 0, vatRate: 10, nights: 2,
     options: [{ optionId: 12, title: 'Animation', totalPrice: 45, unitPrice: 45, quantity: 1, inComplement: 1, offered: 0 }],

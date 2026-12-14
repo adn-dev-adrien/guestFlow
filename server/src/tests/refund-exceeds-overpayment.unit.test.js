@@ -6,9 +6,9 @@ const fs = require('fs');
 const path = require('path');
 const Database = require('better-sqlite3');
 
-const refundsModel = require('../models/refundsModel');
-const { createController } = require('../controllers/refundsController');
-const { todayIso } = require('../utils/localDate');
+const refundsModel = require('../domains/finance/models/refundsModel');
+const { createController } = require('../domains/finance/controllers/refundsController');
+const { todayIso } = require('../shared/localDate');
 
 function setup(overpayment) {
   const db = new Database(':memory:');

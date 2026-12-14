@@ -4,7 +4,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { lockfileViolations } = require('../utils/lockfileProvenance');
+const { lockfileViolations } = require('../domains/settings/utils/lockfileProvenance');
 
 function lock(key, entry) {
   return { packages: { '': {}, [key]: { integrity: 'sha512-x', ...entry } } };

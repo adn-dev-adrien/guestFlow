@@ -6,7 +6,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const sequence = require('../utils/guestEmailSequenceTemplates');
+const sequence = require('../domains/emails/utils/guestEmailSequenceTemplates');
 const { runJ2RouteLineMigration, ROUTE_BLOCK } = require('../migrations/migrateJ2RouteLine');
 const { BLOCK: TIME_BLOCK } = require('../migrations/migrateJ2ArrivalTimeLine');
 

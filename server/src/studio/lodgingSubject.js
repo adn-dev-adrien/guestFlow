@@ -6,7 +6,7 @@
  */
 
 const registry = require('../plugins/sdk/registry');
-const { PROPERTY_ORDER_SQL } = require('../utils/propertyOrder');
+const { PROPERTY_ORDER_SQL } = require('../domains/catalogue/utils/propertyOrder');
 
 const MODULES = Object.freeze(['gate', 'wifi', 'shop', 'bath', 'soliomap', 'places', 'comeToEstate', 'booklet', 'orders', 'contacts', 'home']);
 const NOT_TILES = ['orders', 'comeToEstate'];

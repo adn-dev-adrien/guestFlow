@@ -8,9 +8,9 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { db, inDays, freshProperty, addStay, addLink, linkOf, bookingFeed, providerReads: readsWith } = require('./datesTakenFixture');
-const paymentLinksModel = require('../models/paymentLinksModel');
-const templatesModel = require('../models/emailTemplatesModel');
-const { buildDatesTakenNotice } = require('../utils/datesTakenNotice');
+const paymentLinksModel = require('../domains/payments/models/paymentLinksModel');
+const templatesModel = require('../domains/emails/models/emailTemplatesModel');
+const { buildDatesTakenNotice } = require('../domains/reservations/utils/datesTakenNotice');
 const { runDatesTakenUpgradeMigration } = require('../migrations/datesTakenUpgradeMigration');
 const { fakeProvider } = require('./paymentLinkLifecycleFixture');
 
@@ -170,7 +170,7 @@ test('rule 44 — fails closed: template off, no address, no English, no SMTP; t
   const cases = [
     { name: 'template off', setup: () => templatesModel.update(templatesModel.findByStableKey('dates_unavailable_notice').id, { enabled: false }), undo: () => templatesModel.update(templatesModel.findByStableKey('dates_unavailable_notice').id, { enabled: true }), reason: 'modèle désactivé' },
     { name: 'no address', stay: { email: '' }, reason: 'pas d’adresse e-mail' },
-    { name: 'no English', stay: { lang: 'en' }, setup: () => db.prepare("UPDATE email_templates SET bodyEn = '' WHERE stableKey = 'dates_unavailable_notice'").run(), undo: () => require('../utils/defaultEmailTemplatesRegistry').DEFAULT_TEMPLATES.filter((t) => t.stableKey === 'dates_unavailable_notice').forEach((t) => db.prepare("UPDATE email_templates SET bodyEn = ? WHERE stableKey = 'dates_unavailable_notice'").run(t.bodyEn)), reason: 'version anglaise manquante' },
+    { name: 'no English', stay: { lang: 'en' }, setup: () => db.prepare("UPDATE email_templates SET bodyEn = '' WHERE stableKey = 'dates_unavailable_notice'").run(), undo: () => require('../domains/emails/utils/defaultEmailTemplatesRegistry').DEFAULT_TEMPLATES.filter((t) => t.stableKey === 'dates_unavailable_notice').forEach((t) => db.prepare("UPDATE email_templates SET bodyEn = ? WHERE stableKey = 'dates_unavailable_notice'").run(t.bodyEn)), reason: 'version anglaise manquante' },
     { name: 'no SMTP', harness: { smtp: false }, reason: 'SMTP non configuré' },
   ];
   let start = 130;

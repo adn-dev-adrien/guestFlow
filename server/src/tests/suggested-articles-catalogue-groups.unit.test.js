@@ -5,7 +5,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const db = require('../database');
-const suggested = require('../utils/suggestedArticles');
+const suggested = require('../domains/emails/utils/suggestedArticles');
 
 const option = (title, price, category) => db.prepare("INSERT INTO options (title, price, priceType, sellableExternally, category) VALUES (?, ?, 'per_stay', 1, ?)").run(title, price, category);
 option('Thé', 3, 'Boissons');
@@ -22,7 +22,7 @@ test('rule 11 — catalogueGroups is the catalogue grouped by category, nothing 
 });
 
 test('rule 11 (V-1) — the core catalogue route answers the groups beside the flat list, so the counter\'s « Autre article » has its shape', () => {
-  const controller = require('../controllers/suggestedArticlesController');
+  const controller = require('../domains/emails/controllers/suggestedArticlesController');
   let body = null;
   controller.catalogue({ query: { q: '' } }, { json: (b) => { body = b; return b; }, status() { return this; } });
   assert.ok(Array.isArray(body.groups));

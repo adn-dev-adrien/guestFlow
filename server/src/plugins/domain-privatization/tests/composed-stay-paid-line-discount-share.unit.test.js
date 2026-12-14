@@ -7,7 +7,7 @@ const { requirePlugins } = require('../../sdk/testing');
 
 if (requirePlugins(['domain-privatization'])) {
   const { controller, respond, mark, ADMIN } = require('../../../tests/ledgerFixture');
-  const { todayIso } = require('../../../utils/localDate');
+  const { todayIso } = require('../../../shared/localDate');
   test.before(() => { fx.install(); });
   const line = (amount, description, offered = false) => ({ customKey: description, description, amount, offered, inComplement: 0 });
   const priceOf = (id) => fx.db.prepare('SELECT finalPrice, touristTaxTotal FROM reservations WHERE id = ?').get(id);

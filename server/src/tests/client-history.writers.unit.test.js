@@ -6,17 +6,17 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const db = require('../database');
-const clientsModel = require('../models/clientsModel');
-const sales = require('../models/standaloneSalesModel');
-const { saveWithDraftClient } = require('../utils/draftClient');
-const { sourceOfRequest } = require('../utils/clientAudit');
-const { splitSharedIcalPlaceholderClients } = require('../utils/icalPlaceholderClientsMigration');
+const clientsModel = require('../domains/clients/models/clientsModel');
+const sales = require('../domains/payments/models/standaloneSalesModel');
+const { saveWithDraftClient } = require('../domains/clients/utils/draftClient');
+const { sourceOfRequest } = require('../domains/clients/utils/clientAudit');
+const { splitSharedIcalPlaceholderClients } = require('../domains/calendar/models/icalPlaceholderClientsMigration');
 const coreServices = require('../plugins/sdk/coreServices');
 
 const entries = (id) => db.prepare('SELECT eventType, source FROM client_history WHERE clientId = ? ORDER BY id').all(id);
 
 test('rule 17a — the iCal import writes its placeholder client with the origin « Calendrier iCal »', () => {
-  const model = require('../models/propertyIcalModel').buildModel(db);
+  const model = require('../domains/calendar/models/propertyIcalModel').buildModel(db);
   const id = model.getOrCreateIcalClient({ isFallback: true }, 'Booking.com');
   assert.deepEqual(entries(id).map((e) => [e.eventType, e.source]), [['create', 'Calendrier iCal']]);
   const named = model.getOrCreateIcalClient({ firstName: 'Zoé', lastName: 'Ical' }, 'Airbnb');

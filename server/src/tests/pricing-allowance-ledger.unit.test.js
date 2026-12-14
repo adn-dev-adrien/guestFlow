@@ -6,8 +6,8 @@ const assert = require('node:assert/strict');
 const {
   db, controller, createStay, seed,
 } = require('./ledgerFixture');
-const model = require('../models/reservationsModel');
-const { toUpdateBody } = require('../utils/reservationUpdateBody');
+const model = require('../domains/reservations/models/reservationsModel');
+const { toUpdateBody } = require('../domains/reservations/utils/reservationUpdateBody');
 
 seed();
 const OPTION = 61;

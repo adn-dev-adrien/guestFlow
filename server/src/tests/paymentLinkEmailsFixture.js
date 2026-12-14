@@ -3,13 +3,13 @@
 // the real link service at a fixed clock. Nothing leaves the process; no SMTP, no provider.
 
 const registry = require('../plugins/sdk/registry');
-const { buildController } = require('../controllers/emailsController');
-const { buildModel: buildTemplatesModel } = require('../models/emailTemplatesModel');
-const { buildModel: buildLogModel } = require('../models/emailLogModel');
-const { ensureDefaultEmailTemplates } = require('../utils/defaultEmailTemplatesSeed');
-const { ensurePaymentLink, ensureInstallmentLink } = require('../utils/paymentRequestService');
-const { createInstallmentRequests } = require('../utils/installmentRequests');
-const installmentsModel = require('../models/installmentsModel');
+const { buildController } = require('../domains/emails/controllers/emailsController');
+const { buildModel: buildTemplatesModel } = require('../domains/emails/models/emailTemplatesModel');
+const { buildModel: buildLogModel } = require('../domains/emails/models/emailLogModel');
+const { ensureDefaultEmailTemplates } = require('../domains/emails/utils/defaultEmailTemplatesSeed');
+const { ensurePaymentLink, ensureInstallmentLink } = require('../domains/payments/utils/paymentRequestService');
+const { createInstallmentRequests } = require('../domains/payments/utils/installmentRequests');
+const installmentsModel = require('../domains/payments/models/installmentsModel');
 const { seedDb, addStay, addLink, fakeProvider, HOUR } = require('./paymentLinkLifecycleFixture');
 
 const NOW = new Date('2026-11-02T08:00:00Z');

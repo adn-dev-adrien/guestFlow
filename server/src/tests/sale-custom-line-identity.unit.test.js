@@ -5,7 +5,7 @@ process.env.TZ = 'Europe/Paris';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { db, stay, row } = require('./saleRound1Fixtures');
-const extraSale = require('../utils/extraSale');
+const extraSale = require('../domains/pricing/utils/extraSale');
 
 const custom = (label, amount) => [{ articleRef: 'custom', label, amount }];
 const customLines = (id) => db.prepare('SELECT lineId, description, amount, discountCents, offered FROM reservation_custom_options WHERE reservationId = ? ORDER BY lineId').all(id);

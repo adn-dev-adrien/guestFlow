@@ -4,8 +4,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const emailPreferencesModel = require('../models/emailPreferencesModel');
-const { buildController } = require('../controllers/public/emailPreferencesController');
+const emailPreferencesModel = require('../domains/emails/models/emailPreferencesModel');
+const { buildController } = require('../domains/emails/controllers/public/emailPreferencesController');
 const { freshDb, seedClient } = require('./guestEmailSequenceFixtures');
 
 function fakeRes() {

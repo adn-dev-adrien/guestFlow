@@ -9,7 +9,7 @@
  * the stay, or whose chain a foreign write broke, carries no header and the fiche keeps its version.
  */
 const db = require('../database');
-const { install, collect } = require('../utils/stayWriteTrail');
+const { install, collect } = require('../domains/reservations/utils/stayWriteTrail');
 
 const BEFORE = 'X-Fiche-Version-Before';
 const AFTER = 'X-Fiche-Version-After';

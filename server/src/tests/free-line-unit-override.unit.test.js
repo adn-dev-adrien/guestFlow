@@ -8,10 +8,10 @@ process.env.TZ = 'Europe/Paris';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { db, beer, stay, row } = require('./saleRound1Fixtures');
-const extraSale = require('../utils/extraSale');
-const ctrl = require('../controllers/reservationsController');
-const devisModel = require('../models/devisModel');
-const { storedBody } = require('../utils/stayOrderLines');
+const extraSale = require('../domains/pricing/utils/extraSale');
+const ctrl = require('../domains/reservations/controllers/reservationsController');
+const devisModel = require('../domains/devis/models/devisModel');
+const { storedBody } = require('../domains/reservations/utils/stayOrderLines');
 
 const linen = Number(db.prepare("INSERT INTO options (title, price, priceType) VALUES ('Linge unité', 15, 'per_stay')").run().lastInsertRowid);
 db.prepare('INSERT INTO property_options (propertyId, optionId) VALUES (9701, ?)').run(linen);

@@ -4,7 +4,7 @@
 process.env.DB_PATH = ':memory:';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { resolveDepositDueDate } = require('../utils/paymentSchedule');
+const { resolveDepositDueDate } = require('../domains/payments/utils/paymentSchedule');
 const f = require('./reservationSaveFixture');
 
 const isoDay = (offset) => new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10);

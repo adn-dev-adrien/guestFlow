@@ -7,8 +7,8 @@ const { requirePlugins } = require('../../sdk/testing');
 
 if (!requirePlugins(['gift-vouchers', 'hourly-resources'])) return;
 
-const registry = require('../../../utils/defaultEmailTemplatesRegistry');
-const { renderOutsideMail } = require('../../../utils/outsideMailTemplates');
+const registry = require('../../../domains/emails/utils/defaultEmailTemplatesRegistry');
+const { renderOutsideMail } = require('../../../domains/emails/utils/outsideMailTemplates');
 const { renderLikeCore } = require('../../../tests/outsideMailFixtures');
 const legacy = require('./outsideMailLegacy.oracle');
 const rules = require('../voucherRules');

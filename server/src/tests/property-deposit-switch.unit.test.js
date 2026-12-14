@@ -8,8 +8,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const { calculateReservationQuote } = require('../utils/pricing');
-const devisModel = require('../models/devisModel');
+const { calculateReservationQuote } = require('../domains/pricing/utils/pricing');
+const devisModel = require('../domains/devis/models/devisModel');
 
 // `withColumn: false` reproduces a property row read without the flag (a minimal test DB): the
 // engine must then behave as if the switch were ON, so a suite that never heard of it is untouched.

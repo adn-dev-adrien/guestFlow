@@ -1,6 +1,6 @@
 /**
  * PricingNotices — the warnings of the pricing summary, worded by the server
- * (`quote.notices`, server/src/utils/fichePricingNotices.js): a commission far above the platform's
+ * (`quote.notices`, server/src/domains/pricing/utils/fichePricingNotices.js): a commission far above the platform's
  * rate, a tourist tax the fiche stores differently from what is computed now. It renders them and
  * compares nothing. Renders nothing for an empty list. Generic: a notice is `{ code, text, action? }`.
  *

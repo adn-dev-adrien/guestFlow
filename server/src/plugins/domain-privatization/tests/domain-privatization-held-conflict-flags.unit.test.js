@@ -13,8 +13,8 @@ const { requirePlugins } = require('../../sdk/testing');
 if (requirePlugins(['domain-privatization'])) {
   const fx = require('./saveFixture');
   const { db, inDays } = fx;
-  const drift = require('../../../models/icalDateDriftModel').buildModel(db);
-  const { setAsideOne } = require('../../../utils/supersededDuplicates');
+  const drift = require('../../../domains/calendar/models/icalDateDriftModel').buildModel(db);
+  const { setAsideOne } = require('../../../domains/reservations/utils/supersededDuplicates');
 
   fx.install();
   db.prepare("INSERT INTO properties (id, name, maxGuests, cleaningHours) VALUES (3, 'Lodge', 2, 3)").run();

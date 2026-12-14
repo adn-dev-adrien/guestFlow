@@ -10,7 +10,7 @@ const { requirePlugins } = require('../../sdk/testing');
 if (!requirePlugins(['hourly-resources'])) return;
 
 const fx = require('./campaignFixtures');
-const { DEFAULT_TEMPLATES } = require('../../../utils/defaultEmailTemplatesRegistry');
+const { DEFAULT_TEMPLATES } = require('../../../domains/emails/utils/defaultEmailTemplatesRegistry');
 const { renderLikeCore } = require('../../../tests/outsideMailFixtures');
 const campaignRules = require('../campaignRules');
 const use = require('./useFixture');

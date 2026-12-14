@@ -3,7 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
-const clientsModel = require('../models/clientsModel');
+const clientsModel = require('../domains/clients/models/clientsModel');
 
 function fresh() {
   const db = new Database(':memory:');

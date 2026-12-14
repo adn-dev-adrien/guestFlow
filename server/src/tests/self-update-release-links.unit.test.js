@@ -4,8 +4,8 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 
-const { linkPersistentPath, linkPersistentPaths } = require('../utils/releaseLinks');
-const { resolvePaths } = require('../utils/deploymentPaths');
+const { linkPersistentPath, linkPersistentPaths } = require('../domains/settings/utils/releaseLinks');
+const { resolvePaths } = require('../db/deploymentPaths');
 
 // specs/hosting/self-update-and-releases.md §3.D rule 25b.
 //

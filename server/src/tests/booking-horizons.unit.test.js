@@ -9,11 +9,11 @@ const Database = require('better-sqlite3');
 
 const {
   addMonthsIso, horizonUntil, lodgingMonths, lodgingHorizonUntil, refusalSentence,
-} = require('../utils/bookingHorizon');
-const { validateBookingHorizonMonths } = require('../utils/settingsValidation');
-const { shapeResponse } = require('../utils/settingsResponse');
-const resourcesController = require('../controllers/resourcesController');
-const settingsModel = require('../models/settingsModel');
+} = require('../domains/calendar/utils/bookingHorizon');
+const { validateBookingHorizonMonths } = require('../domains/settings/utils/settingsValidation');
+const { shapeResponse } = require('../domains/settings/utils/settingsResponse');
+const resourcesController = require('../domains/catalogue/controllers/resourcesController');
+const settingsModel = require('../domains/settings/models/settingsModel');
 const { optionalPlugin, skipWithout } = require('../plugins/sdk/testing');
 
 const website = optionalPlugin(() => ({
@@ -99,7 +99,7 @@ test('a resource stores 3 months by default and the column exists in the schema 
   const column = db.prepare('PRAGMA table_info(resources)').all().find((c) => c.name === 'bookingHorizonMonths');
   assert.deepEqual([column.type, column.notnull, column.dflt_value], ['INTEGER', 1, '3']);
   db.prepare("INSERT INTO resources (name, priceType, price, quantity) VALUES ('Bain', 'per_hour', 30, 1)").run();
-  const model = require('../models/resourcesModel').create(db);
+  const model = require('../domains/catalogue/models/resourcesModel').create(db);
   assert.equal(model.findById(1).bookingHorizonMonths, 3);
   const id = model.insert({ name: 'Sauna', priceType: 'per_hour', price: 10, quantity: 1, bookingHorizonMonths: 6 });
   assert.equal(model.findById(id).bookingHorizonMonths, 6);

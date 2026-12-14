@@ -5,7 +5,7 @@ process.env.DB_PATH = ':memory:';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { db, inDays, createStay, rowOf, mark } = require('./ledgerFixture');
-const { paymentMarkEntries } = require('../utils/paymentMarkHistory');
+const { paymentMarkEntries } = require('../domains/payments/utils/paymentMarkHistory');
 
 const historyOf = (id) => db.prepare("SELECT changedFields FROM reservation_history WHERE reservationId = ? AND eventType = 'update'").all(id)
   .flatMap((r) => JSON.parse(r.changedFields));

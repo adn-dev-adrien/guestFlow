@@ -4,7 +4,7 @@
 require('node:test').mock.timers.enable({ apis: ['Date'], now: Date.UTC(2026, 10, 5, 11) });
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { internalCashOf, internalCashMovements } = require('../utils/internalCash');
+const { internalCashOf, internalCashMovements } = require('../domains/finance/utils/internalCash');
 const { freshDb, insert, sum } = require('./financeDashboardFixture');
 const { pinnedDashboard, LONG_AGO } = require('./financeComparisonFixture');
 

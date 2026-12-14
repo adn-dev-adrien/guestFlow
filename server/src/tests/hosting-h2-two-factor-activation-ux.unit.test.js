@@ -5,7 +5,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { setup, codeAt, enableTotp } = require('./accountSecurityFixture');
-const { CORE_SUMMARIES } = require('../utils/dashboardAttention');
+const { CORE_SUMMARIES } = require('../domains/dashboard/utils/dashboardAttention');
 
 const PASSWORD = 'correct horse battery';
 const MIN = 60000;
@@ -273,7 +273,7 @@ test('rule 51 — the dashboard card is named « Validation en deux étapes »',
 test('rule 38 — the journal words the step as « Validation en deux étapes »', async () => {
   const h = setup();
   const marie = h.addUser('marie@domaine-ombre.fr');
-  const { EVENT_LABELS } = require('../controllers/twoFactorController');
+  const { EVENT_LABELS } = require('../domains/settings/controllers/twoFactorController');
   assert.equal(EVENT_LABELS.enabled_totp(), 'Validation en deux étapes activée (appli)');
   assert.equal(EVENT_LABELS.enabled_email(), 'Validation en deux étapes activée (email)');
   assert.equal(EVENT_LABELS.disabled(), 'Validation en deux étapes désactivée');
@@ -284,7 +284,7 @@ test('rule 38 — the journal words the step as « Validation en deux étapes »
 
 test('rules 43-44, 54-55 (§5) — the new columns are added to an existing table, twice over, without touching its rows', () => {
   const Database = require('better-sqlite3');
-  const { applyAccountSecuritySchema } = require('../utils/accountSecuritySchema');
+  const { applyAccountSecuritySchema } = require('../domains/settings/utils/accountSecuritySchema');
   const db = new Database(':memory:');
   db.exec(`
     CREATE TABLE users (id INTEGER PRIMARY KEY AUTOINCREMENT, email TEXT NOT NULL, passwordHash TEXT NOT NULL,

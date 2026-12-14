@@ -7,12 +7,12 @@ process.env.TZ = 'Europe/Paris';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { db, seed, stay, row } = require('./guestArrivalTimeFixture');
-const atc = require('../utils/arrivalTimeChange');
-const { storedBody } = require('../utils/stayOrderLines');
-const { toCents } = require('../utils/pricing/money');
+const atc = require('../domains/reservations/utils/arrivalTimeChange');
+const { storedBody } = require('../domains/reservations/utils/stayOrderLines');
+const { toCents } = require('../shared/money');
 
 seed();
-const controller = require('../controllers/reservationsController');
+const controller = require('../domains/reservations/controllers/reservationsController');
 const now = new Date();
 
 const STATES = {

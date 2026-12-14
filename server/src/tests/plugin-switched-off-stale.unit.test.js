@@ -4,9 +4,9 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const h = require('./pluginPackagesFixture');
-const { buildModel } = require('../models/pluginsModel');
-const { ensurePackageColumns } = require('../utils/pluginsSchema');
-const { switchedOffNotices } = require('../controllers/pluginsAttentionController');
+const { buildModel } = require('../domains/settings/models/pluginsModel');
+const { ensurePackageColumns } = require('../plugins/hostSupport/pluginsSchema');
+const { switchedOffNotices } = require('../domains/settings/controllers/pluginsAttentionController');
 
 const row = (id) => ({ id, version: '1.0.0', source: 'bundled', manifest: h.manifest(id, '1.0.0') });
 

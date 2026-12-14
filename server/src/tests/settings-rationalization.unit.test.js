@@ -10,12 +10,12 @@ const path = require('node:path');
 const Module = require('module');
 const Database = require('better-sqlite3');
 
-const settingsModel = require('../models/settingsModel');
+const settingsModel = require('../domains/settings/models/settingsModel');
 const { applyPluginSchema, skipWithout } = require('../plugins/sdk/testing');
-const { shapeResponse } = require('../utils/settingsResponse');
-const { __test: { SMTP_FIELDS } } = require('../controllers/settingsController');
-const { smtpPortForSecure } = require('../utils/settingsValidation');
-const { resolveEmailIdentity } = require('../utils/emailIdentity');
+const { shapeResponse } = require('../domains/settings/utils/settingsResponse');
+const { __test: { SMTP_FIELDS } } = require('../domains/settings/controllers/settingsController');
+const { smtpPortForSecure } = require('../domains/settings/utils/settingsValidation');
+const { resolveEmailIdentity } = require('../domains/emails/utils/emailIdentity');
 const {
   DEAD_SETTINGS_COLUMNS,
   IDENTITY_MIGRATION,
@@ -50,7 +50,7 @@ function legacyDb() {
 // ---------- rules 9-10 — dead settings are dropped ----------
 
 // Lodgify counted as a direct sale, as productisation_v1 sets it on Solio (specs/plugins/plugins-phase-p-productisation.md rule 19).
-require('../utils/platformNameFormat').setDirectChannels(['lodgify']);
+require('../domains/calendar/utils/platformNameFormat').setDirectChannels(['lodgify']);
 
 test('rules 9-10: a fresh install never creates the dead columns', () => {
   const columns = settingsColumns(baselineDb());
@@ -265,7 +265,7 @@ test('rule 17b: a database that never had the switch reads as OFF, and the step 
 function reservationsControllerWith(stored, captures) {
   const origRequire = Module.prototype.require;
   Module.prototype.require = function patched(id) {
-    if (id === '../models/reservationsModel') {
+    if (id === '../domains/reservations/models/reservationsModel') {
       return new Proxy({}, { get: (_, key) => {
         if (key === 'getForArchiveCheck') return () => stored;
         if (key === 'removeGuarded') return (rid) => { captures.removed = rid; return { ok: true }; };
@@ -276,8 +276,8 @@ function reservationsControllerWith(stored, captures) {
     return origRequire.call(this, id);
   };
   try {
-    delete require.cache[require.resolve('../controllers/reservationsController')];
-    return require('../controllers/reservationsController');
+    delete require.cache[require.resolve('../domains/reservations/controllers/reservationsController')];
+    return require('../domains/reservations/controllers/reservationsController');
   } finally {
     Module.prototype.require = origRequire;
   }
@@ -317,7 +317,7 @@ test('rule 17a: the unlock flag means nothing coming from another role', async (
 
 // ---------- rule 17 — the Plateformes page reads every setting as stored ----------
 
-const platformsModel = require('../models/platformsModel');
+const platformsModel = require('../domains/calendar/models/platformsModel');
 
 test('rule 17: listSettings reports each platform\'s real tourist-tax mode, deposit and payout', () => {
   const db = baselineDb();
@@ -335,7 +335,7 @@ test('rule 17: listSettings reports each platform\'s real tourist-tax mode, depo
 
 // ---------- rule 23a — the property form is validated server-side ----------
 
-const { validatePropertyInput } = require('../utils/propertyValidation');
+const { validatePropertyInput } = require('../domains/catalogue/utils/propertyValidation');
 
 test('rule 23a: at least one bed, and the beds must sleep the guests — checked when capacity changes', () => {
   assert.equal(validatePropertyInput({ maxGuests: '2', doubleBeds: '0', singleBeds: '0' }).doubleBeds, 'Il faut au moins un lit.');
@@ -362,11 +362,11 @@ test('rule 23a: deposit %, tax %, amounts and included guests are bounded', () =
 
 // ---------- rule 17c — the J-7 hooks are written alone ----------
 
-const propertiesModel = require('../models/propertiesModel');
+const propertiesModel = require('../domains/catalogue/models/propertiesModel');
 
 function propertiesDb() {
   const db = baselineDb();
-  require('../utils/guestEmailSequenceSchema').applyGuestEmailSequenceSchema(db);
+  require('../domains/emails/utils/guestEmailSequenceSchema').applyGuestEmailSequenceSchema(db);
   db.exec("INSERT INTO properties (id, name, maxGuests, defaultCautionAmount) VALUES (1, 'La Granja', 6, 500), (2, 'L''Estiva', 4, 400)");
   return db;
 }
@@ -385,16 +385,16 @@ test('rule 17c: saving the hooks writes the two hook columns and nothing else', 
 // ---------- rule 15 — the options catalogue leaves out the per-property auto-options ----------
 
 function optionsControllerWith(rows) {
-  const modelPath = require.resolve('../models/optionsModel');
-  const controllerPath = require.resolve('../controllers/optionsController');
-  const propertiesPath = require.resolve('../models/propertiesModel');
+  const modelPath = require.resolve('../domains/catalogue/models/optionsModel');
+  const controllerPath = require.resolve('../domains/catalogue/controllers/optionsController');
+  const propertiesPath = require.resolve('../domains/catalogue/models/propertiesModel');
   const saved = require.cache[modelPath];
   const savedProperties = require.cache[propertiesPath];
   delete require.cache[controllerPath];
   require.cache[modelPath] = { id: modelPath, filename: modelPath, loaded: true, exports: { list: () => rows, listArchived: () => [] } };
   require.cache[propertiesPath] = { id: propertiesPath, filename: propertiesPath, loaded: true, exports: { list: () => [] } };
   try {
-    return require('../controllers/optionsController');
+    return require('../domains/catalogue/controllers/optionsController');
   } finally {
     delete require.cache[controllerPath];
     if (saved) require.cache[modelPath] = saved; else delete require.cache[modelPath];

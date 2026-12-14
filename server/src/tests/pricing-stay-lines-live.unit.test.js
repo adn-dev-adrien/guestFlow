@@ -6,11 +6,11 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const db = require('../database');
-const controller = require('../controllers/reservationsController');
-const { storedBody } = require('../utils/stayOrderLines');
-const { syncStayLines } = require('../utils/pricingLinesMigration');
-const { todayIso } = require('../utils/localDate');
-const { addDaysToIsoDate } = require('../utils/devisHelpers');
+const controller = require('../domains/reservations/controllers/reservationsController');
+const { storedBody } = require('../domains/reservations/utils/stayOrderLines');
+const { syncStayLines } = require('../domains/pricing/models/pricingLinesMigration');
+const { todayIso } = require('../shared/localDate');
+const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
 
 db.prepare("INSERT INTO properties (id, name, maxGuests, depositEnabled) VALUES (9401, 'Lignes', 8, 0)").run();
 db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (9401, 'Camille', 'Lignes')").run();

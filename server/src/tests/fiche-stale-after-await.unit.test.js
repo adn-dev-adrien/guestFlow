@@ -10,21 +10,21 @@ const fakeRes = () => ({ statusCode: 200, body: null, status(c) { this.statusCod
 
 test('rule 7 — a foreign write landing during the provider await refuses the save', async () => {
   const db = require('../database');
-  const ledgerLinks = require('../utils/ledgerLinks');
+  const ledgerLinks = require('../domains/finance/utils/ledgerLinks');
   db.prepare("INSERT OR IGNORE INTO properties (id, name, maxGuests) VALUES (1, 'Gite', 6)").run();
   db.prepare("INSERT OR IGNORE INTO clients (id, firstName, lastName) VALUES (1, 'Jean', 'Dupont')").run();
   const id = Number(db.prepare(`INSERT INTO reservations (kind, propertyId, clientId, startDate, endDate, adults, platform, sourceType, updatedAt)
     VALUES ('reservation', 1, 1, '2099-06-01', '2099-06-04', 2, 'Airbnb', 'ical', '2099-01-01 10:00:00')`).run().lastInsertRowid);
 
-  const realLinks = require('../models/paymentLinksModel');
+  const realLinks = require('../domains/payments/models/paymentLinksModel');
   const origRequire = Module.prototype.require;
   Module.prototype.require = function patched(request) {
-    if (request === '../models/paymentLinksModel') return { ...realLinks, listForReservation: () => [{ id: 1, status: 'open', amountCents: 100 }] };
+    if (request === '../domains/payments/models/paymentLinksModel') return { ...realLinks, listForReservation: () => [{ id: 1, status: 'open', amountCents: 100 }] };
     return origRequire.call(this, request);
   };
   const origFind = ledgerLinks.findPaidStaleLink;
   try {
-    const controller = require('../controllers/reservationsController');
+    const controller = require('../domains/reservations/controllers/reservationsController');
     ledgerLinks.findPaidStaleLink = async () => {
       db.prepare("UPDATE reservations SET adults = 3, updatedAt = '2099-01-01 10:05:00' WHERE id = ?").run(id);
       return null;

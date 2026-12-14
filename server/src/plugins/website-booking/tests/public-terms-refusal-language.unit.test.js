@@ -5,10 +5,10 @@ require('./isolatedDb');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-require('../../../utils/reservationHelpers').getTodayIsoDate = () => '2027-01-01';
+require('../../../domains/reservations/utils/reservationHelpers').getTodayIsoDate = () => '2027-01-01';
 require('../../../database');
 require('../settings').termsSettings = () => ({ requireTermsAcceptance: true });
-const termsModel = require('../../../models/termsModel');
+const termsModel = require('../../../domains/settings/models/termsModel');
 let current = null;
 termsModel.getCurrent = () => current;
 const bookingCtl = require('../controllers/publicBookingRequestController');

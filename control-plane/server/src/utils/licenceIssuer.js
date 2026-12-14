@@ -1,6 +1,6 @@
 /**
  * Builds, signs and delivers a customer's licence (specs/hosting/control-plane-plans-and-access.md rule 9).
- * The format is the instance's own (`server/src/utils/licence.js`): the console signs with the
+ * The format is the instance's own (`server/src/domains/settings/utils/licence.js`): the console signs with the
  * private key of rule 30, the instance verifies with the public one.
  *
  * Delivery: `<instance>/data/licence.jws`, written atomically (temp file + rename) so the instance

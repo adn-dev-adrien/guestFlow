@@ -8,8 +8,8 @@ const fs = require('fs');
 const path = require('path');
 const Database = require('better-sqlite3');
 
-const icalDateDriftModel = require('../models/icalDateDriftModel');
-const { buildController } = require('../controllers/dashboardController');
+const icalDateDriftModel = require('../domains/calendar/models/icalDateDriftModel');
+const { buildController } = require('../domains/dashboard/controllers/dashboardController');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');
 
@@ -57,7 +57,7 @@ test('rule 11 — a drift onto a closure is flagged too', () => {
 test('rule 11 — the payout deadline of a platform stay follows the new departure', () => {
   const { db, model, mine, drift } = seed();
   model.approve(drift('2027-12-01', '2027-12-05').id);
-  const days = require('../models/platformsModel').create(db).getPayoutDueDays('Booking');
+  const days = require('../domains/calendar/models/platformsModel').create(db).getPayoutDueDays('Booking');
   const expected = new Date(Date.UTC(2027, 11, 5 + days)).toISOString().slice(0, 10);
   assert.equal(row(db, mine).balanceDueDate, expected);
   assert.notEqual(row(db, mine).balanceDueDate, '2027-11-27');

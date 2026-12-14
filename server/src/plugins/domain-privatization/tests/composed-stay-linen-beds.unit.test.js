@@ -7,9 +7,9 @@ const { requirePlugins } = require('../../sdk/testing');
 
 if (requirePlugins(['domain-privatization', 'linen'])) {
   const fx = require('./saveFixture');
-  const devisModel = require('../../../models/devisModel');
-  const reservationsController = require('../../../controllers/reservationsController');
-  const { calculateReservationQuote } = require('../../../utils/pricing');
+  const devisModel = require('../../../domains/devis/models/devisModel');
+  const reservationsController = require('../../../domains/reservations/controllers/reservationsController');
+  const { calculateReservationQuote } = require('../../../domains/pricing/utils/pricing');
 
   const { db } = fx;
   fx.install();

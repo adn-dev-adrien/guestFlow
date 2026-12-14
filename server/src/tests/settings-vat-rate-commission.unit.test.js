@@ -2,8 +2,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const settingsModel = require('../models/settingsModel');
-const { shapeResponse } = require('../utils/settingsResponse');
+const settingsModel = require('../domains/settings/models/settingsModel');
+const { shapeResponse } = require('../domains/settings/utils/settingsResponse');
 
 // accounting-platform-commission-and-no-deposit.md §3.7 (17b) + §7.1. The commission and
 // cancellation-indemnity rates (and their accounts) moved to the accounting-export plugin's settings

@@ -4,11 +4,11 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
-const settingsProvider = require('../models/ports/settingsProvider');
-const nights = require('../utils/pricing/nights');
-const extraGuests = require('../utils/pricing/extraGuests');
-const touristTax = require('../utils/pricing/touristTax');
-const stayClock = require('../utils/pricing/stayClock');
+const settingsProvider = require('../domains/reservations/ports/settingsProvider');
+const nights = require('../domains/pricing/utils/pricing/nights');
+const extraGuests = require('../domains/pricing/utils/pricing/extraGuests');
+const touristTax = require('../domains/pricing/utils/pricing/touristTax');
+const stayClock = require('../domains/pricing/utils/pricing/stayClock');
 
 function seeded() {
   const db = new Database(':memory:');

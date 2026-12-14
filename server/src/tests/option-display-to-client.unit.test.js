@@ -1,8 +1,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { isClientVisibleOption } = require('../utils/optionVisibility');
-const { buildContext } = require('../utils/emailContextBuilder');
+const { isClientVisibleOption } = require('../domains/catalogue/utils/optionVisibility');
+const { buildContext } = require('../domains/emails/utils/emailContextBuilder');
 
 // specs/linen/laundry-bath-mat.md §3 rule 11 — the generic client-visibility flag hides "internal-only"
 // options (displayToClient = 0) from every client-facing surface.

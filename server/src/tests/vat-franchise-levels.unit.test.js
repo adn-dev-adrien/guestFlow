@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { franchiseDb, insert, TODAY } = require('./vatFranchiseFixture');
-const { levelOf, wordsOf, attentionSummary } = require('../utils/vatFranchise');
+const { levelOf, wordsOf, attentionSummary } = require('../domains/finance/utils/vatFranchise');
 
 test('rule 39: four levels from the collected figure, the projection and the threshold', () => {
   assert.equal(levelOf({ collected: 5000, projected: 7000, threshold: 10000 }), 'ok');

@@ -15,13 +15,13 @@ const Database = require('better-sqlite3');
 const silent = console.log;
 console.log = () => {};
 const db = require('../database');
-const platformsController = require('../controllers/platformsController');
+const platformsController = require('../domains/calendar/controllers/platformsController');
 const {
   isRelayChannel, platformReviewWhere, refreshGuestContactChannels, setDirectChannels,
-} = require('../utils/platformNameFormat');
+} = require('../domains/calendar/utils/platformNameFormat');
 const { applyPlatformGuestContactSchema, runPlatformGuestContactMigration } = require('../migrations/platformGuestContactMigration');
-const { planSeasonMail, MAIL } = require('../utils/guestEmailSequence');
-const { buildStayContent } = require('../utils/stayContentContext');
+const { planSeasonMail, MAIL } = require('../domains/emails/utils/guestEmailSequence');
+const { buildStayContent } = require('../domains/emails/utils/stayContentContext');
 const { withSolioWording } = require('./solioWordingFixture');
 const BEFORE = require('./fixtures/platform-review-paragraphs-before.json');
 console.log = silent;

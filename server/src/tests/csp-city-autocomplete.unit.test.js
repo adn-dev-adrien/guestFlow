@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const { buildHelmetOptions } = require('../utils/securityConfig');
+const { buildHelmetOptions } = require('../domains/settings/utils/securityConfig');
 
 test('rule 12 — connect-src is self plus the exact commune lookup origin', () => {
   const { directives } = buildHelmetOptions({ isProduction: true, httpsEnabled: false }).contentSecurityPolicy;

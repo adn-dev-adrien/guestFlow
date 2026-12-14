@@ -7,9 +7,9 @@ process.env.DB_PATH = ':memory:';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const f = require('./reservationSaveFixture');
-const { buildLedger } = require('../utils/reservationLedger');
-const { todayIso } = require('../utils/localDate');
-const { addDaysToIsoDate } = require('../utils/devisHelpers');
+const { buildLedger } = require('../domains/reservations/utils/reservationLedger');
+const { todayIso } = require('../shared/localDate');
+const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
 
 const TODAY = todayIso();
 

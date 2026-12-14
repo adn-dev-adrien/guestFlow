@@ -92,7 +92,7 @@ test('rule 56 — the parser of 3.21.0 (which installs 4.0.0) and the current on
     assemble({ migration: ['- Une migration\n  sur deux lignes.', '- La dernière.'], detail: ['Full detail: `docs/changelog/9.9.9-detail.md`.'] }),
   ].join('\n');
   const old = require('./fixtures/releaseClient.v3.21.0.js').parseReleaseNotes(folded);
-  const current = require('../utils/releaseClient').parseReleaseNotes(folded);
+  const current = require('../domains/settings/utils/releaseClient').parseReleaseNotes(folded);
   for (const sections of [old, current]) {
     assert.deepEqual(sections.map((s) => s.title), ['En bref', 'Migration', 'Détail']);
     assert.deepEqual(sections[1].items, ['Une migration sur deux lignes.', 'La dernière.']);

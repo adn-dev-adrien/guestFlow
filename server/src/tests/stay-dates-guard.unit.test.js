@@ -6,11 +6,11 @@ process.env.DB_PATH = ':memory:';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const f = require('./reservationSaveFixture');
-const devisController = require('../controllers/devisController');
-const dashboardController = require('../controllers/dashboardController');
-const icalDateDriftModel = require('../models/icalDateDriftModel');
-const { isRealIsoDay, stayDatesRefusal } = require('../utils/stayDates');
-const { parseIcsEvents } = require('../utils/icalParser');
+const devisController = require('../domains/devis/controllers/devisController');
+const dashboardController = require('../domains/dashboard/controllers/dashboardController');
+const icalDateDriftModel = require('../domains/calendar/models/icalDateDriftModel');
+const { isRealIsoDay, stayDatesRefusal } = require('../domains/reservations/utils/stayDates');
+const { parseIcsEvents } = require('../domains/calendar/utils/icalParser');
 
 const ORDER = "La date de départ doit suivre la date d'arrivée.";
 const INVALID = 'Date de séjour invalide.';

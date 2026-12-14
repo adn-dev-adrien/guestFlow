@@ -5,7 +5,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { setup, codeAt, enableTotp } = require('./accountSecurityFixture');
-const totp = require('../utils/totp');
+const totp = require('../domains/settings/utils/totp');
 
 test('rule 35 — normalizeCode: separators out of a 6-digit code, the dash back into a backup code', () => {
   assert.equal(totp.normalizeCode(' 123 456 '), '123456');

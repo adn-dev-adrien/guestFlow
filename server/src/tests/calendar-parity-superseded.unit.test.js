@@ -10,15 +10,15 @@ const { optionalPlugin, skipWithout } = require('../plugins/sdk/testing');
 const assert = require('node:assert/strict');
 
 const db = require('../database');
-const calendarModel = require('../models/calendarModel');
-const reservationsModel = require('../models/reservationsModel');
+const calendarModel = require('../domains/calendar/models/calendarModel');
+const reservationsModel = require('../domains/reservations/models/reservationsModel');
 const { globalFetch } = require('./icalFetchFixture');
-const propertyIcalModel = require('../models/propertyIcalModel').buildModel(require('../database'), { fetchImpl: globalFetch });
+const propertyIcalModel = require('../domains/calendar/models/propertyIcalModel').buildModel(require('../database'), { fetchImpl: globalFetch });
 const accountingModelFactory = optionalPlugin(() => require('../plugins/accounting-export/accountingModel'));
-const reservationsController = require('../controllers/reservationsController');
-const { findCandidates, setAsideDuplicates, REASON } = require('../utils/supersededDuplicates');
-const { todayIso } = require('../utils/localDate');
-const { addDaysToIsoDate } = require('../utils/devisHelpers');
+const reservationsController = require('../domains/reservations/controllers/reservationsController');
+const { findCandidates, setAsideDuplicates, REASON } = require('../domains/reservations/utils/supersededDuplicates');
+const { todayIso } = require('../shared/localDate');
+const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
 
 // The future stays hang on a day 370 days out (specs/tech/server-test-isolation.md rule 6): `day(n)` is n days after
 // it, `compact(n)` the same day as an iCal DATE.

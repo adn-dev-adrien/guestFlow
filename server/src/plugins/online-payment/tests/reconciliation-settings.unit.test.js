@@ -3,7 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { reconciliationDeclared } = require('../settingsStore');
-const { horizonStart } = require('../../../utils/stayDates');
+const { horizonStart } = require('../../../domains/reservations/utils/stayDates');
 
 const validate = (key, value) => reconciliationDeclared({ get: () => '' }).find((d) => d.key === key).validate(value);
 

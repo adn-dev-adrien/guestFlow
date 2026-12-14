@@ -6,7 +6,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const PDFDocument = require('pdfkit');
 
-const { generateDevisPdf, __test } = require('../utils/devisPdf');
+const { generateDevisPdf, __test } = require('../domains/devis/utils/devisPdf');
 const { faceHasGlyph, serifRuns, FACES, fitFontSize, nextLineY } = __test;
 
 const SETTINGS = { companyName: 'Domaine Łąka Nguyễn', companyAddress: 'Lieu-dit Ogliastru', vatRate: 10 };

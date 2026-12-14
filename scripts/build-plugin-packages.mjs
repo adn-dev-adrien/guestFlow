@@ -474,7 +474,7 @@ export async function buildPackage(id, outDir, usage = {}) {
   const manifest = readSourceManifest(id);
   // Rule 62 (D24) — the core reads `guestflow` as a floor, so a manifest writes nothing else: a ceiling
   // would claim a refusal no core applies.
-  const { isFloorRange } = require(path.join(SERVER_PLUGINS, '..', 'utils', 'semverRange.js'));
+  const { isFloorRange } = require(path.join(SERVER_PLUGINS, '..', 'shared', 'semverRange.js'));
   if (!isFloorRange(manifest.guestflow)) {
     throw new Error(`plugin ${id}: "guestflow" range "${manifest.guestflow}" must be a floor (e.g. ">=3.18.0"); the "sdk" range judges compatibility`);
   }
@@ -503,7 +503,7 @@ async function main() {
   const args = process.argv.slice(2);
   const at = (flag) => { const i = args.indexOf(flag); return i === -1 ? null : args[i + 1]; };
   const outDir = path.resolve(ROOT, at('--out') || 'plugins-dist');
-  const { PLUGIN_IDS } = require(path.join(ROOT, 'server', 'src', 'constants', 'plugins.js'));
+  const { PLUGIN_IDS } = require(path.join(ROOT, 'server', 'src', 'plugins', 'hostSupport', 'plugins.js'));
   const only = at('--only') ? at('--only').split(',') : PLUGIN_IDS;
   if (!at('--only')) fs.rmSync(outDir, { recursive: true, force: true });
   fs.mkdirSync(outDir, { recursive: true });

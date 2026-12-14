@@ -8,8 +8,8 @@ const assert = require('node:assert/strict');
 const { buildVatGoldenDb } = require('./vatRegimeGoldenFixture');
 
 const db = buildVatGoldenDb();
-const finance = require('../models/financeModel');
-const dashboard = require('../models/financeDashboardModel');
+const finance = require('../domains/finance/models/financeModel');
+const dashboard = require('../domains/finance/models/financeDashboardModel');
 
 const NOT_SUBJECT = Number(db.prepare("INSERT INTO vat_periods (regime, rate, legalMention, basis) VALUES ('not_subject', 0, 'art_293_b', 'all')").run().lastInsertRowid);
 const assignAll = (id) => db.prepare("UPDATE reservations SET vatPeriodId = ? WHERE kind != 'devis'").run(id);

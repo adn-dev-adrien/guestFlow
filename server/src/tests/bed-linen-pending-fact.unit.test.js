@@ -7,12 +7,12 @@ const assert = require('node:assert/strict');
 
 const { freshDb, seedClient, seedReservation } = require('./guestEmailSequenceFixtures');
 const { applyProductisationSchema } = require('../migrations/productisationMigration');
-const { buildController } = require('../controllers/onboardingController');
-const { buildController: buildReadiness } = require('../controllers/emailReadinessController');
-const propertiesModelModule = require('../models/propertiesModel');
-const { loadReservationGraph } = require('../utils/reservationEmailGraph');
-const { buildContext } = require('../utils/emailContextBuilder');
-const { renderTemplate } = require('../utils/emailTemplateRenderer');
+const { buildController } = require('../domains/settings/controllers/onboardingController');
+const { buildController: buildReadiness } = require('../domains/emails/controllers/emailReadinessController');
+const propertiesModelModule = require('../domains/catalogue/models/propertiesModel');
+const { loadReservationGraph } = require('../domains/reservations/utils/reservationEmailGraph');
+const { buildContext } = require('../domains/emails/utils/emailContextBuilder');
+const { renderTemplate } = require('../domains/emails/utils/emailTemplateRenderer');
 
 function call(handler, req) {
   return new Promise((resolve) => {

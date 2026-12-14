@@ -8,19 +8,19 @@ process.env.DB_PATH = ':memory:';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { db, inDays, createStay, rowOf, save } = require('./ledgerFixture');
-const { todayIso } = require('../utils/localDate');
+const { todayIso } = require('../shared/localDate');
 
 // The links are paid a week ago: a paid date is never ahead of now (specs/tech/server-test-isolation.md rule 6).
 const PAID_AT = `${inDays(-7)}T10:00:00Z`;
-const paymentLinksModel = require('../models/paymentLinksModel');
-const devisModel = require('../models/devisModel');
-const reservationsModelFactory = require('../models/reservationsModel');
-const refundsModelFactory = require('../models/refundsModel');
-const compensationsModelFactory = require('../models/cancellationCompensationsModel');
-const { cancelReservation } = require('../utils/cancelReservation');
-const { processPaidLink, retryPendingCancellations } = require('../utils/paymentPollRunner');
-const { ensurePaymentLink } = require('../utils/paymentRequestService');
-const { settleRetiredDevisLinks } = require('../utils/retiredDevisLinks');
+const paymentLinksModel = require('../domains/payments/models/paymentLinksModel');
+const devisModel = require('../domains/devis/models/devisModel');
+const reservationsModelFactory = require('../domains/reservations/models/reservationsModel');
+const refundsModelFactory = require('../domains/finance/models/refundsModel');
+const compensationsModelFactory = require('../domains/reservations/models/cancellationCompensationsModel');
+const { cancelReservation } = require('../domains/reservations/utils/cancelReservation');
+const { processPaidLink, retryPendingCancellations } = require('../domains/payments/utils/paymentPollRunner');
+const { ensurePaymentLink } = require('../domains/payments/utils/paymentRequestService');
+const { settleRetiredDevisLinks } = require('../domains/payments/utils/retiredDevisLinks');
 
 const links = paymentLinksModel.buildModel(db);
 const dm = devisModel.buildModel(db);
@@ -177,9 +177,9 @@ test('A — a retired devis link paid after its dates were taken still converts 
 });
 
 // ---- Review of PR #851 and money audit finding A (2026-10-29) ----
-const { retireStaleLinksOfConvertedDevis } = require('../utils/staleLinksOfStay');
-const notificationService = require('../utils/notificationService');
-const publicPayment = require('../controllers/public/publicPaymentController');
+const { retireStaleLinksOfConvertedDevis } = require('../domains/reservations/utils/staleLinksOfStay');
+const notificationService = require('../domains/emails/utils/notificationService');
+const publicPayment = require('../domains/payments/controllers/public/publicPaymentController');
 
 test('money A — a devis link paid above what the converted stay owes shows the trop-perçu, and the alert says so', async () => {
   const { liveQuote } = require('./ledgerFixture');

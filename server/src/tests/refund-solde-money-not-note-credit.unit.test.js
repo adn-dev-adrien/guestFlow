@@ -17,11 +17,11 @@ const option = (title, price) => {
 };
 const plank = option('Planche solde', 20);
 const jam = option('Confiture solde', 15);
-const extraSale = require('../utils/extraSale');
-const ctrl = require('../controllers/reservationsController');
-const refunds = require('../controllers/refundsController');
-const paidLineJudgment = require('../utils/paidLineJudgment');
-const { storedBody } = require('../utils/stayOrderLines');
+const extraSale = require('../domains/pricing/utils/extraSale');
+const ctrl = require('../domains/reservations/controllers/reservationsController');
+const refunds = require('../domains/finance/controllers/refundsController');
+const paidLineJudgment = require('../domains/payments/utils/paidLineJudgment');
+const { storedBody } = require('../domains/reservations/utils/stayOrderLines');
 
 const respond = () => ({ statusCode: 200, body: null, status(s) { this.statusCode = s; return this; }, json(b) { this.body = b; return this; } });
 const call = (handler, params, body) => { const res = respond(); handler({ params, body, query: {}, user: { id: 1, role: 'admin' } }, res); return res; };

@@ -10,8 +10,8 @@ const { skipWithout } = require('../plugins/sdk/testing');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { allocateDiscount, normalizeDiscountPercent, normalizeCustomPrice } = require('../utils/pricing/discounts');
-const { roundMoney } = require('../utils/pricing/money');
+const { allocateDiscount, normalizeDiscountPercent, normalizeCustomPrice } = require('../domains/pricing/utils/pricing/discounts');
+const { roundMoney } = require('../shared/money');
 
 test('rule 16 — nights: roundMoney(accommodation × (1 − percent / 100))', () => {
   assert.equal(allocateDiscount({ discount: { percent: 10, target: 'nights' }, accommodation: 333.33 }).accommodation, roundMoney(333.33 * (1 - 10 / 100)));
@@ -55,7 +55,7 @@ test('rule 16 — nights equals the engine on every fixture stay (percent, manua
   freezeClock(new Date(inputs.meta.capturedAt));
   const db = require('../database');
   const { loadInputs } = require('../../../scripts/price-gate/recompute');
-  const { quoteStoredReservation } = require('../utils/storedReservationQuote');
+  const { quoteStoredReservation } = require('../domains/reservations/utils/storedReservationQuote');
   loadInputs(db, inputs);
   let checked = 0;
   let overridden = 0;

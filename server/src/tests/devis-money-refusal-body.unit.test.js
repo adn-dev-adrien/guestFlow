@@ -2,7 +2,7 @@
 // the stay's answers: French text and its code, never the raw code as the error.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { buildController } = require('../controllers/devisController');
+const { buildController } = require('../domains/devis/controllers/devisController');
 
 function fakeRes() {
   return { statusCode: 200, body: null, status(c) { this.statusCode = c; return this; }, json(b) { this.body = b; return this; } };

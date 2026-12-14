@@ -9,10 +9,10 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-require('../../../utils/reservationHelpers').getTodayIsoDate = () => '2027-01-01';
+require('../../../domains/reservations/utils/reservationHelpers').getTodayIsoDate = () => '2027-01-01';
 const db = require('../../../database');
 require('../settings').termsSettings = () => ({ requireTermsAcceptance: false });
-const notificationService = require('../../../utils/notificationService');
+const notificationService = require('../../../domains/emails/utils/notificationService');
 const notified = [];
 notificationService.notifyNewSiteDevis = async (id, opts = {}) => { notified.push({ id, ...opts }); };
 const bookingCtl = require('../controllers/publicBookingRequestController');

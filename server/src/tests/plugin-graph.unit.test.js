@@ -4,9 +4,9 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { createGraph, postOrder, cycleLabel } = require('../utils/pluginGraph');
+const { createGraph, postOrder, cycleLabel } = require('../plugins/hostSupport/pluginGraph');
 const { validateManifest } = require('../plugins/manifest');
-const { PLUGIN_CATALOG } = require('../constants/plugins');
+const { PLUGIN_CATALOG } = require('../plugins/hostSupport/plugins');
 
 const m = (id, requires = []) => ({ id, name: `Nom ${id}`, requires: requires.map((r) => (typeof r === 'string' ? { id: r, range: '^1.0.0' } : r)) });
 const nameOf = (id) => `Nom ${id}`;

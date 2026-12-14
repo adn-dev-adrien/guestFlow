@@ -4,8 +4,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { optionalPlugin, skipWithout } = require('../../sdk/testing');
 const f = require('./ficheFixture');
-const standaloneSales = require('../../../utils/standaloneSales');
-const standaloneSale = require('../../../utils/standaloneSale');
+const standaloneSales = require('../../../domains/payments/utils/standaloneSales');
+const standaloneSale = require('../../../domains/payments/utils/standaloneSale');
 
 const { buildProposals } = optionalPlugin(() => require('../../online-payment/reconciliation/matcher'));
 const { DAY } = f;

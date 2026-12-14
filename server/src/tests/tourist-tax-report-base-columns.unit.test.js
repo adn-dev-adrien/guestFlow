@@ -6,9 +6,9 @@ process.env.DB_PATH = ':memory:';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { respond, NO_ACOMPTE, S, fiche, pay } = require('./moneyLedgerFixture');
-const financeController = require('../controllers/financeController');
-const reportController = require('../controllers/touristTaxReportController');
-const { buildTouristTaxReport, ourStayRow, platformStayRow } = require('../utils/touristTaxReport');
+const financeController = require('../domains/finance/controllers/financeController');
+const reportController = require('../domains/pricing/controllers/touristTaxReportController');
+const { buildTouristTaxReport, ourStayRow, platformStayRow } = require('../domains/pricing/utils/touristTaxReport');
 
 const LODGE = 2;
 const pad2 = (n) => String(n).padStart(2, '0');

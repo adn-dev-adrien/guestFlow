@@ -14,16 +14,16 @@ const fx = require('./redemptionFixture');
 
 // The suite's today is 2027-01-01, for the helper and for every clock the quote, the deposit rule and the payment read.
 test.mock.timers.enable({ apis: ['Date'], now: new Date('2027-01-01T10:00:00Z').getTime() });
-require('../../../utils/reservationHelpers').getTodayIsoDate = () => '2027-01-01';
+require('../../../domains/reservations/utils/reservationHelpers').getTodayIsoDate = () => '2027-01-01';
 require('../../website-booking/settings').termsSettings = () => ({ requireTermsAcceptance: false });
-require('../../../utils/notificationService').notifyNewSiteDevis = async () => {};
+require('../../../domains/emails/utils/notificationService').notifyNewSiteDevis = async () => {};
 
 const express = require('express');
 const { buildPublicMounts } = require('../../website-booking/routes');
-const devisModel = require('../../../models/devisModel');
-const paymentLinksModel = require('../../../models/paymentLinksModel');
-const settlementsModel = require('../../../models/paymentSettlementsModel');
-const { processPaidLink } = require('../../../utils/paymentPollRunner');
+const devisModel = require('../../../domains/devis/models/devisModel');
+const paymentLinksModel = require('../../../domains/payments/models/paymentLinksModel');
+const settlementsModel = require('../../../domains/payments/models/paymentSettlementsModel');
+const { processPaidLink } = require('../../../domains/payments/utils/paymentPollRunner');
 const codes = require('../code');
 
 const {

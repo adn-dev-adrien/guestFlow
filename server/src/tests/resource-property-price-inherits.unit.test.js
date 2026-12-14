@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const resourcesModel = require('../models/resourcesModel');
+const resourcesModel = require('../domains/catalogue/models/resourcesModel');
 const { makeResourcePriceNullable, priceIsNotNull } = require('../migrations/resourcePriceNullableMigration');
 
 const BASE_DDL = `

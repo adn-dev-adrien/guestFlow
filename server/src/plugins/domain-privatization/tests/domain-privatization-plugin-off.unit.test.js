@@ -8,8 +8,8 @@ const { requirePlugins } = require('../../sdk/testing');
 
 if (requirePlugins(['domain-privatization'])) {
   const fx = require('./saveFixture');
-  const devisModel = require('../../../models/devisModel');
-  const reservationsController = require('../../../controllers/reservationsController');
+  const devisModel = require('../../../domains/devis/models/devisModel');
+  const reservationsController = require('../../../domains/reservations/controllers/reservationsController');
 
   const { db } = fx;
   fx.install();
@@ -65,9 +65,9 @@ if (requirePlugins(['domain-privatization'])) {
   });
 
   // Rule 33 (2026-11-28, loop r5 schedule-r5-1; specs/payments/direct-installments.md rule 72) — the plan gestures and the SAS commit are saves of the fiche's money: refused while the plugin is off.
-  const installments = require('../../../controllers/installmentsController');
-  const reservationsModel = require('../../../models/reservationsModel');
-  const { recordInstallmentPayment } = require('../../../utils/installmentPayment');
+  const installments = require('../../../domains/payments/controllers/installmentsController');
+  const reservationsModel = require('../../../domains/reservations/models/reservationsModel');
+  const { recordInstallmentPayment } = require('../../../domains/payments/utils/installmentPayment');
   const COLS = 'finalPrice, touristTaxTotal, depositAmount, balanceAmount, complementAmount, installmentsTarget, installmentsUnpaidAmount, depositDueDate, balanceDueDate';
   const figures = (id) => ({
     row: db.prepare(`SELECT ${COLS} FROM reservations WHERE id = ?`).get(id),

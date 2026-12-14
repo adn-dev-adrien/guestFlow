@@ -8,10 +8,10 @@ process.env.TZ = 'Europe/Paris';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { db, stay, row, todayIso, addDaysToIsoDate } = require('./saleRound1Fixtures');
-const extraSale = require('../utils/extraSale');
-const ctrl = require('../controllers/reservationsController');
-const reservationsModel = require('../models/reservationsModel');
-const { storedBody } = require('../utils/stayOrderLines');
+const extraSale = require('../domains/pricing/utils/extraSale');
+const ctrl = require('../domains/reservations/controllers/reservationsController');
+const reservationsModel = require('../domains/reservations/models/reservationsModel');
+const { storedBody } = require('../domains/reservations/utils/stayOrderLines');
 
 const respond = () => ({ statusCode: 200, body: null, status(s) { this.statusCode = s; return this; }, json(b) { this.body = b; return this; } });
 const call = (handler, params, body) => { const res = respond(); handler({ params, body, query: {}, user: { id: 1, role: 'admin' } }, res); return res; };

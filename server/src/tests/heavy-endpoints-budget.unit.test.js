@@ -29,11 +29,11 @@ function buildApp() {
     req.session = { user: req.user };
     next();
   });
-  app.use('/api/platforms', require('../routes/platforms'));
-  app.use('/api/dashboard', require('../routes/dashboard'));
-  app.use('/api/email-templates', require('../routes/emailTemplates'));
-  app.use('/api/emails', require('../routes/emails'));
-  app.use('/api/email-texts', require('../routes/emailTexts'));
+  app.use('/api/platforms', require('../domains/calendar/routes/platforms'));
+  app.use('/api/dashboard', require('../domains/dashboard/routes/dashboard'));
+  app.use('/api/email-templates', require('../domains/emails/routes/emailTemplates'));
+  app.use('/api/emails', require('../domains/emails/routes/emails'));
+  app.use('/api/email-texts', require('../domains/emails/routes/emailTexts'));
   app.use((err, req, res, next) => res.status(500).json({ error: err.message })); // eslint-disable-line no-unused-vars
   return app;
 }

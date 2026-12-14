@@ -9,12 +9,12 @@ const fs = require('node:fs');
 const path = require('node:path');
 const Database = require('better-sqlite3');
 
-const { cancelReservation } = require('../utils/cancelReservation');
-const reservationsModelFactory = require('../models/reservationsModel');
-const refundsModelFactory = require('../models/refundsModel');
-const compensationsModelFactory = require('../models/cancellationCompensationsModel');
-const paymentLinksModelFactory = require('../models/paymentLinksModel');
-const { buildModel: buildInstallmentsModel } = require('../models/installmentsModel');
+const { cancelReservation } = require('../domains/reservations/utils/cancelReservation');
+const reservationsModelFactory = require('../domains/reservations/models/reservationsModel');
+const refundsModelFactory = require('../domains/finance/models/refundsModel');
+const compensationsModelFactory = require('../domains/reservations/models/cancellationCompensationsModel');
+const paymentLinksModelFactory = require('../domains/payments/models/paymentLinksModel');
+const { buildModel: buildInstallmentsModel } = require('../domains/payments/models/installmentsModel');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');
 const TODAY = '2026-08-19';

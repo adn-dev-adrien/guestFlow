@@ -8,7 +8,7 @@ const assert = require('node:assert/strict');
 // will pass), on the day these figures were written against.
 require('node:test').mock.timers.enable({ apis: ['Date'], now: Date.UTC(2026, 10, 6, 11) });
 const { freshDb, insert } = require('./financeDashboardFixture');
-const { revenueOfNights, onBooksOver } = require('../utils/bookingPace');
+const { revenueOfNights, onBooksOver } = require('../domains/finance/utils/bookingPace');
 
 const CREATED = '2024-01-02 10:00:00';
 const one = () => freshDb({ properties: ['Gite'] });

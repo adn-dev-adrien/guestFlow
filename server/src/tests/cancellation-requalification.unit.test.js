@@ -4,7 +4,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { buildCancellationRequalification } = require('../utils/cancellationRequalification');
+const { buildCancellationRequalification } = require('../domains/reservations/utils/cancellationRequalification');
 
 const RESERVATION = {
   id: 42,

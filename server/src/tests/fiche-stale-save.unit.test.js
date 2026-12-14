@@ -8,7 +8,7 @@ const path = require('path');
 const Module = require('module');
 const Database = require('better-sqlite3');
 
-const reservationsModel = require('../models/reservationsModel');
+const reservationsModel = require('../domains/reservations/models/reservationsModel');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');
 
@@ -22,14 +22,14 @@ function setup() {
   const model = reservationsModel.create(db);
   const origRequire = Module.prototype.require;
   Module.prototype.require = function patched(request) {
-    if (request === '../models/reservationsModel') return model;
+    if (request === '../domains/reservations/models/reservationsModel') return model;
     if (request === '../plugins/sdk/eventBus') return { emit() {} };
     return origRequire.call(this, request);
   };
   let controller;
   try {
-    delete require.cache[require.resolve('../controllers/reservationsController')];
-    controller = require('../controllers/reservationsController');
+    delete require.cache[require.resolve('../domains/reservations/controllers/reservationsController')];
+    controller = require('../domains/reservations/controllers/reservationsController');
   } finally {
     Module.prototype.require = origRequire;
   }

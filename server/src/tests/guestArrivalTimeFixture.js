@@ -1,8 +1,8 @@
 // Shared fixture of the guest-arrival-time suites (specs/guest-app/guest-app-arrival-time.md): a lodging that arrives at 16:00, latest 20:00, its early option
 // (proportional, full night from 10:00) and a stay in the future. Call after setting `process.env.DB_PATH = ':memory:'`.
 const db = require('../database');
-const { todayIso } = require('../utils/localDate');
-const { addDaysToIsoDate } = require('../utils/devisHelpers');
+const { todayIso } = require('../shared/localDate');
+const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
 
 // `extraLodgings`: more lodgings with the same settings (ids 9702…), for the suites that need the same day twice.
 function seed({ extraLodgings = 3 } = {}) {
@@ -25,7 +25,7 @@ let counter = 0;
 function stay({ propertyId = 9701, clientId = 9701, daysAhead = 20, checkInTime = '16:00', platform = 'direct', nights = 3, startDate = null, depositDisabled = 1 } = {}) {
   counter += 1;
   const start = startDate || addDaysToIsoDate(todayIso(), daysAhead + counter * 5);
-  const controller = require('../controllers/reservationsController');
+  const controller = require('../domains/reservations/controllers/reservationsController');
   const res = { statusCode: 200, body: null, status(code) { this.statusCode = code; return this; }, json(body) { this.body = body; return this; } };
   controller.create({
     body: {

@@ -7,10 +7,10 @@ const fs = require('fs');
 const path = require('path');
 const Database = require('better-sqlite3');
 
-const termsModel = require('../models/termsModel');
-const devisModel = require('../models/devisModel');
-const { buildFicheBlock } = require('../controllers/termsController');
-const { loadTermsVersion } = require('../utils/reservationEmailGraph');
+const termsModel = require('../domains/settings/models/termsModel');
+const devisModel = require('../domains/devis/models/devisModel');
+const { buildFicheBlock } = require('../domains/settings/controllers/termsController');
+const { loadTermsVersion } = require('../domains/reservations/utils/reservationEmailGraph');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');
 

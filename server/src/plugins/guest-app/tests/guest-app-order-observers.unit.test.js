@@ -8,7 +8,7 @@ const assert = require('node:assert/strict');
 const {
   addOption, db, openOrdering, seedStay, sell,
 } = fx;
-const extraSale = require('../../../utils/extraSale');
+const extraSale = require('../../../domains/pricing/utils/extraSale');
 
 const CIDER = addOption({ id: 3701, title: 'Cidre observé', price: 6 });
 sell('option', CIDER);

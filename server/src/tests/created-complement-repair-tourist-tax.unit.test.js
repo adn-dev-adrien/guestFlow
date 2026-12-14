@@ -6,8 +6,8 @@ process.env.DB_PATH = ':memory:';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const f = require('./reservationSaveFixture');
-const { runCreatedComplementRepair } = require('../utils/createdComplementRepair');
-const devisModel = require('../models/devisModel');
+const { runCreatedComplementRepair } = require('../domains/reservations/models/createdComplementRepair');
+const devisModel = require('../domains/devis/models/devisModel');
 
 const ROUTED = [{ optionId: 50, quantity: 1, inComplement: 1 }];
 

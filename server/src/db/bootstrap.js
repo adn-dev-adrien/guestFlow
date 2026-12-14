@@ -102,11 +102,11 @@ function bootstrap(db) {
     for (const step of STEPS_AFTER_REPLAY) step.run(db);
 
     // See specs/tech/db-hygiene-quick-wins.md and utils/dbHygiene.js for the contract.
-    require('../utils/dbHygiene').applyHygiene(db);
+    require('./dbHygiene').applyHygiene(db);
     // Which stays a request wrote, for the open fiche (specs/reservations/reservation-fiche-concurrency.md rule 6).
-    require('../utils/stayWriteTrail').install(db);
+    require('../domains/reservations/utils/stayWriteTrail').install(db);
     // One compiled statement per SQL text (pricing-components rule 48, handle-wide since loop t19). Last: over every prepare wrapper.
-    require('../utils/statementCache').install(db);
+    require('../shared/statementCache').install(db);
   } catch (err) {
     bootstrapped.delete(db);
     throw err;

@@ -12,10 +12,10 @@ const assert = require('node:assert/strict');
 const {
   addBath, addOption, db, endOfStayDetail, fakeProvider, hasHourly, historyOf, isoPlus, notesOf, openOrdering, optionLine, seedStay, sell,
 } = fx;
-const { processPaidLink } = require('../../../utils/paymentPollRunner');
-const { buildPaymentEffectDeps } = require('../../../utils/paymentEffectDeps');
-const { buildLedger } = require('../../../utils/reservationLedger');
-const paymentLinksModel = require('../../../models/paymentLinksModel');
+const { processPaidLink } = require('../../../domains/payments/utils/paymentPollRunner');
+const { buildPaymentEffectDeps } = require('../../../domains/payments/utils/paymentEffectDeps');
+const { buildLedger } = require('../../../domains/reservations/utils/reservationLedger');
+const paymentLinksModel = require('../../../domains/payments/models/paymentLinksModel');
 
 const CIDER = addOption({ id: 401, title: 'Cidre', price: 6 });
 const WOOD = addOption({ id: 402, title: 'Panier de bois', price: 15, category: 'Autres' });
@@ -191,9 +191,9 @@ withCard('rule 36: paid late on a slot taken meanwhile → paid_conflict, nothin
 }, { skip: !hasHourly });
 
 withCard('rule 35 (reading of 2026-11-13): the fiche of another stay is not refused a slot a card order awaiting payment would take', async ({ call }) => {
-  const controller = require('../../../controllers/reservationsController');
-  const reservationsModel = require('../../../models/reservationsModel');
-  const { toUpdateBody } = require('../../../utils/reservationUpdateBody');
+  const controller = require('../../../domains/reservations/controllers/reservationsController');
+  const reservationsModel = require('../../../domains/reservations/models/reservationsModel');
+  const { toUpdateBody } = require('../../../domains/reservations/utils/reservationUpdateBody');
   const held = { date: TOMORROW, start: '16:00', end: '17:00' };
   assert.equal((await call('POST', '/public/v1/guest/orders', { lines: [{ kind: 'resource', id: BATH, sessions: [held] }], payment: 'card' })).status, 200);
   const other = seedStay({ propertyId: 2 });

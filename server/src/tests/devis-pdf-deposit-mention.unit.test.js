@@ -7,14 +7,14 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { __test } = require('../utils/devisPdf');
-const { labels, FR, EN } = require('../utils/devisPdfLabels');
+const { __test } = require('../domains/devis/utils/devisPdf');
+const { labels, FR, EN } = require('../domains/devis/utils/devisPdfLabels');
 
 const { resolvePaymentBlock } = __test;
 const NEW_KEYS = ['depositSecuresDates', 'fullPaymentLabel', 'fullPaymentSecuresDates'];
 
 // Lodgify counted as a direct sale, as productisation_v1 sets it on Solio (specs/plugins/plugins-phase-p-productisation.md rule 19).
-require('../utils/platformNameFormat').setDirectChannels(['lodgify']);
+require('../domains/calendar/utils/platformNameFormat').setDirectChannels(['lodgify']);
 
 test('a direct quote with an acompte: the mention is printed, the block keeps its two rows', () => {
   const b = resolvePaymentBlock({ platform: 'direct', depositAmount: 129, balanceAmount: 307 });
@@ -61,7 +61,7 @@ test('the new copy exists in both languages and never leaks the other one', () =
 });
 
 test('the mention says the same thing as the deposit-request email — one promise, one wording', () => {
-  const { DEFAULT_TEMPLATES } = require('../utils/defaultEmailTemplatesRegistry');
+  const { DEFAULT_TEMPLATES } = require('../domains/emails/utils/defaultEmailTemplatesRegistry');
   const depositRequest = DEFAULT_TEMPLATES.find((t) => t.stableKey === 'deposit_request');
   assert.match(depositRequest.body, /bloque vos dates/);
   assert.match(labels('fr').depositSecuresDates, /restent disponibles et peuvent être réservées par un autre client/);

@@ -12,10 +12,10 @@ const Database = require('better-sqlite3');
 const registry = require('../plugins/sdk/registry');
 const { optionalPlugin, skipWithout } = require('../plugins/sdk/testing');
 const { createContext } = require('../plugins/sdk/createContext');
-const termsModelModule = require('../models/termsModel');
-const termsController = require('../controllers/termsController');
-const termsActivities = require('../utils/termsActivities');
-const { requireAccepted } = require('../utils/termsAcceptance');
+const termsModelModule = require('../domains/settings/models/termsModel');
+const termsController = require('../domains/settings/controllers/termsController');
+const termsActivities = require('../domains/settings/utils/termsActivities');
+const { requireAccepted } = require('../domains/settings/utils/termsAcceptance');
 const { migrateTermsPerActivity } = require('../migrations/termsPerActivityMigration');
 const publicTerms = optionalPlugin(() => require('../plugins/website-booking/controllers/publicTermsController'));
 const termsSeed = optionalPlugin(() => require('../plugins/hourly-resources/termsSeed'));
@@ -132,7 +132,7 @@ function fakeRes() {
 }
 
 test('the public read takes ?activity=, the lodging by default', needsWebsite, () => {
-  const model = require('../models/termsModel');
+  const model = require('../domains/settings/models/termsModel');
   model.publishVersion(version(1, { activity: 'lodging', htmlFr: '<p>location</p>' }));
   model.publishVersion(version(9, { activity: 'resource', htmlFr: '<p>bain</p>' }));
   const read = (query) => { const res = fakeRes(); publicTerms.getCurrent({ query, headers: {} }, res); return res; };
@@ -207,7 +207,7 @@ test('refusals keep their codes: nothing published asks nothing, none sent is NO
 
 test('ctx.terms: current, requireAccepted and accept, over the core model', () => {
   const ctx = createContext('probe-terms', {});
-  const model = require('../models/termsModel');
+  const model = require('../domains/settings/models/termsModel');
   const ctxSdk = ctx.terms;
   assert.equal(ctxSdk.current('probe'), null);
   const v = model.publishVersion(version(1, { activity: 'probe' }));

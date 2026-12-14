@@ -11,9 +11,9 @@ const assert = require('node:assert/strict');
 
 const {
   midStayExtrasWindow, isMidStayExtrasWindowOpen, arrivalLineFloors, arrivalExtrasViolations, buildEditLock,
-} = require('../utils/midStayExtrasWindow');
-const { toUpdateBody } = require('../utils/reservationUpdateBody');
-const { getTodayIsoDate } = require('../utils/reservationHelpers');
+} = require('../domains/reservations/utils/midStayExtrasWindow');
+const { toUpdateBody } = require('../domains/reservations/utils/reservationUpdateBody');
+const { getTodayIsoDate } = require('../domains/reservations/utils/reservationHelpers');
 
 const TODAY = '2026-07-11';
 const baseRow = (over = {}) => ({
@@ -116,8 +116,8 @@ test('editLock payload — floors per arrival line, nothing frozen once the wind
 require('./hourlyResourcesFixture').liveHourlyResources();
 
 const db = require('../database');
-const model = require('../models/reservationsModel');
-const controller = require('../controllers/reservationsController');
+const model = require('../domains/reservations/models/reservationsModel');
+const controller = require('../domains/reservations/controllers/reservationsController');
 
 const ADMIN = { role: 'admin', roles: ['admin'] };
 const isoPlus = (days) => {

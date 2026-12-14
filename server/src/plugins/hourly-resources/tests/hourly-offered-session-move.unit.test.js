@@ -7,7 +7,7 @@ const assert = require('node:assert/strict');
 const quiet = console.log;
 console.log = () => {};
 const v = require('./visitFixture');
-const standaloneSale = require('../../../utils/standaloneSale');
+const standaloneSale = require('../../../domains/payments/utils/standaloneSale');
 console.log = quiet;
 
 const {

@@ -20,11 +20,11 @@ const registry = require('../../sdk/registry');
 const loader = require('../../loader');
 const accountingExport = require('..');
 const { createAccountSettings } = require('../settings');
-const { buildModel: buildPluginSettingsModel } = require('../../../models/pluginSettingsModel');
-const { buildModel: buildPluginsModel } = require('../../../models/pluginsModel');
-const { buildModel: buildCompensationsModel } = require('../../../models/cancellationCompensationsModel');
-const { createController } = require('../../../controllers/pluginsController');
-const { ensurePluginsTable, ensurePluginSettingsTable } = require('../../../utils/pluginsSchema');
+const { buildModel: buildPluginSettingsModel } = require('../../../domains/settings/models/pluginSettingsModel');
+const { buildModel: buildPluginsModel } = require('../../../domains/settings/models/pluginsModel');
+const { buildModel: buildCompensationsModel } = require('../../../domains/reservations/models/cancellationCompensationsModel');
+const { createController } = require('../../../domains/settings/controllers/pluginsController');
+const { ensurePluginsTable, ensurePluginSettingsTable } = require('../../hostSupport/pluginsSchema');
 const enforceRoleAccess = require('../../../middleware/enforceRoleAccess');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', '..', '..', 'schema.sql'), 'utf8');
@@ -79,7 +79,7 @@ function boot(db, { installed = true, active = installed, user = null } = {}) {
     app.use('/api', (req, res, next) => { req.user = user; next(); });
     app.use('/api', enforceRoleAccess);
   }
-  app.use('/api/accounting', require('../../../routes/accounting'));
+  app.use('/api/accounting', require('../../../domains/finance/routes/accounting'));
   loader.mountApi(app);
   return { app, plugins, settingsModel };
 }

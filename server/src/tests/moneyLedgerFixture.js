@@ -7,10 +7,10 @@
 const {
   db, controller, respond, inDays, seed, stayBody, rowOf, mark, ADMIN,
 } = require('./ledgerFixture');
-const refundsController = require('../controllers/refundsController');
-const cancellationController = require('../controllers/reservationCancellationController');
-const { todayIso } = require('../utils/localDate');
-const { refreshDirectChannels } = require('../utils/platformNameFormat');
+const refundsController = require('../domains/finance/controllers/refundsController');
+const cancellationController = require('../domains/reservations/controllers/reservationCancellationController');
+const { todayIso } = require('../shared/localDate');
+const { refreshDirectChannels } = require('../domains/calendar/utils/platformNameFormat');
 
 const TODAY = todayIso();
 const NO_ACOMPTE = 3;

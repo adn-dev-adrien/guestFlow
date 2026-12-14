@@ -7,8 +7,8 @@ const Database = require('better-sqlite3');
 const manualAdditionsModel = require('../manualAdditionsModel');
 const dropOffController = require('../dropOffController');
 const { fakeScheduleModel } = require('./laundry-schedule-fixtures');
-const { todayIso } = require('../../../utils/localDate');
-const { addDaysToIsoDate } = require('../../../utils/devisHelpers');
+const { todayIso } = require('../../../shared/localDate');
+const { addDaysToIsoDate } = require('../../../domains/devis/utils/devisHelpers');
 
 const DDL = `
   CREATE TABLE laundry_trip_manual_additions (

@@ -6,7 +6,7 @@ process.env.DB_PATH = ':memory:';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const f = require('./reservationSaveFixture');
-const { runZeroDepositDeadlineCleanup } = require('../utils/zeroDepositDeadlineCleanup');
+const { runZeroDepositDeadlineCleanup } = require('../domains/payments/utils/zeroDepositDeadlineCleanup');
 
 function legacyZeroAcompte(over = {}) {
   const res = f.create({ ...f.stayBody({ depositDisabled: 1, ...over }), unlockPast: true });

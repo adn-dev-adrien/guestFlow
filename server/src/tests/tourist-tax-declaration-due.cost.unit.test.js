@@ -5,7 +5,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 // The counters wrap the exports before any model is loaded: the models destructure them at load time.
-const stored = require('../utils/storedReservationQuote');
+const stored = require('../domains/reservations/utils/storedReservationQuote');
 const calls = { figure: 0, replay: 0 };
 const { touristTaxFigureOfStoredReservation, quoteStoredReservation } = stored;
 stored.touristTaxFigureOfStoredReservation = (...args) => { calls.figure += 1; return touristTaxFigureOfStoredReservation(...args); };
@@ -14,7 +14,7 @@ stored.quoteStoredReservation = (...args) => { calls.replay += 1; return quoteSt
 const {
   db, NO_ACOMPTE, PLATFORM, S, fiche, pay,
 } = require('./moneyLedgerFixture');
-const touristTaxReportModel = require('../models/touristTaxReportModel');
+const touristTaxReportModel = require('../domains/pricing/models/touristTaxReportModel');
 
 const pad2 = (n) => String(n).padStart(2, '0');
 const previousMonth = () => {

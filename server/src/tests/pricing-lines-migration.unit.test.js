@@ -6,7 +6,7 @@ process.env.DB_PATH = ':memory:';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
-const { runPricingLinesMigration } = require('../utils/pricingLinesMigration');
+const { runPricingLinesMigration } = require('../domains/pricing/models/pricingLinesMigration');
 
 // The schema as the previous release left it: composite keys on the two catalogue line tables, none of the new columns.
 // (reservation_options keeps the key and the rows it has: nothing is rebuilt.)

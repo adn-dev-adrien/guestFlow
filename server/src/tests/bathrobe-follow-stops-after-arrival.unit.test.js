@@ -6,9 +6,9 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const db = require('../database');
-const { calculateReservationQuote } = require('../utils/pricing');
-const { typedCountAlerts } = require('../utils/typedCounts');
-const model = require('../models/reservationsModel');
+const { calculateReservationQuote } = require('../domains/pricing/utils/pricing');
+const { typedCountAlerts } = require('../domains/reservations/utils/typedCounts');
+const model = require('../domains/reservations/models/reservationsModel');
 
 const ROBE = 8851;
 db.prepare("INSERT INTO properties (id, name, maxGuests, basePriceIncludedGuests) VALUES (8851, 'Gite', 8, 8)").run();

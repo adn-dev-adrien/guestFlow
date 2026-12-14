@@ -10,7 +10,7 @@ if (requirePlugins(['online-payment'])) {
   const assert = require('node:assert/strict');
   const { seed, book, DAY } = require('./standaloneBookingFixture');
   const { createInvoicing } = require('../invoicing');
-  const { buildQontoClient } = require('../../../utils/qonto/qontoClient');
+  const { buildQontoClient } = require('../../../domains/payments/utils/qonto/qontoClient');
   const { createQontoInvoiceIssuer } = require('../../online-payment/invoiceIssuer');
 
   const answer = (status, body) => ({ ok: status < 300, status, text: async () => JSON.stringify(body), headers: { get: () => null } });

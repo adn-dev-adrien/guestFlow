@@ -5,8 +5,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { validateGuest } = require('../publicInputValidation');
-const { buildNotificationService } = require('../../../utils/notificationService');
-const { labels } = require('../../../utils/publicLabels');
+const { buildNotificationService } = require('../../../domains/emails/utils/notificationService');
+const { labels } = require('../../../domains/devis/utils/publicLabels');
 
 const guest = (extra) => ({ firstName: 'Zoé', lastName: 'Audit', email: 'zoe@example.invalid', phone: '0600000000', ...extra });
 

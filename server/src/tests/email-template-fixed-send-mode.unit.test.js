@@ -4,8 +4,8 @@
 // specs/payments/payment-schedule-and-cancellation.md (« shown, not offered »).
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { buildController } = require('../controllers/emailTemplatesController');
-const { PAYMENT_STABLE_KEYS } = require('../utils/defaultEmailTemplatesRegistry');
+const { buildController } = require('../domains/emails/controllers/emailTemplatesController');
+const { PAYMENT_STABLE_KEYS } = require('../domains/emails/utils/defaultEmailTemplatesRegistry');
 
 const res = () => ({ statusCode: 200, body: null, status(c) { this.statusCode = c; return this; }, json(p) { this.body = p; return this; } });
 

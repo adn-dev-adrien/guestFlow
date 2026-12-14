@@ -2,9 +2,9 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const registry = require('../plugins/sdk/registry');
-const newBookings = require('../utils/newBookings');
-const reservationsModel = require('../models/reservationsModel');
-const { buildController } = require('../controllers/dashboardController');
+const newBookings = require('../domains/reservations/utils/newBookings');
+const reservationsModel = require('../domains/reservations/models/reservationsModel');
+const { buildController } = require('../domains/dashboard/controllers/dashboardController');
 const { createContext } = require('../plugins/sdk/createContext');
 const { SDK_VERSION } = require('../plugins/sdk/version');
 

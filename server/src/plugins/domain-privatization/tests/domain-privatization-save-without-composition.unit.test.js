@@ -8,7 +8,7 @@ const { requirePlugins } = require('../../sdk/testing');
 
 if (requirePlugins(['domain-privatization'])) {
   const fx = require('./saveFixture');
-  const reservationsController = require('../../../controllers/reservationsController');
+  const reservationsController = require('../../../domains/reservations/controllers/reservationsController');
   const { reservations: sdkReservations } = require('../../sdk/coreServices');
 
   const { db } = fx;

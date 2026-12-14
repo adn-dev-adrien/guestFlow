@@ -5,11 +5,11 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const registry = require('../plugins/sdk/registry');
-const { todayIso } = require('../utils/localDate');
-const { addDaysToIsoDate } = require('../utils/devisHelpers');
+const { todayIso } = require('../shared/localDate');
+const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
 const { createContext } = require('../plugins/sdk/createContext');
-const { heldStays } = require('../utils/stayHolds');
-const seams = require('../utils/staySeams');
+const { heldStays } = require('../domains/reservations/utils/stayHolds');
+const seams = require('../domains/reservations/utils/staySeams');
 
 const ID = 'fake-holder';
 const inDays = (days) => addDaysToIsoDate(todayIso(), days);

@@ -15,10 +15,10 @@ const os = require('os');
 const path = require('path');
 const { execFileSync } = require('child_process');
 const { runPricingSalesMigration, runTrueLinesWhenVerified } = require('../migrations/pricingSalesMigration');
-const { awaitingVerification, HELPER_WINDOW_MS } = require('../utils/updateVerification');
-const { readSchemaFloor } = require('../utils/schemaFloor');
-const { createUpdateStateModel } = require('../models/updateStateModel');
-const { resolvePaths } = require('../utils/deploymentPaths');
+const { awaitingVerification, HELPER_WINDOW_MS } = require('../domains/settings/utils/updateVerification');
+const { readSchemaFloor } = require('../db/schemaFloor');
+const { createUpdateStateModel } = require('../domains/settings/models/updateStateModel');
+const { resolvePaths } = require('../db/deploymentPaths');
 const { oldDatabase, seed } = require('./pricingSalesFixtures');
 
 const HELPER = path.join(__dirname, '..', '..', 'scripts', 'apply-update.sh');

@@ -9,7 +9,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { emailsFixture, teardown } = require('./paymentLinkEmailsFixture');
-const { localIsoDate } = require('../utils/localDate');
+const { localIsoDate } = require('../shared/localDate');
 
 test.afterEach(teardown);
 

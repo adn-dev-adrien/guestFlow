@@ -14,11 +14,11 @@ console.log = () => {};
 const db = require('../database');
 console.log = silent;
 
-const { loadReservationGraph } = require('../utils/reservationEmailGraph');
-const { buildContext } = require('../utils/emailContextBuilder');
-const { renderTemplate } = require('../utils/emailTemplateRenderer');
-const { SEQUENCE_STABLE_KEYS } = require('../utils/guestEmailSequence');
-const { buildController } = require('../controllers/public/emailPreferencesController');
+const { loadReservationGraph } = require('../domains/reservations/utils/reservationEmailGraph');
+const { buildContext } = require('../domains/emails/utils/emailContextBuilder');
+const { renderTemplate } = require('../domains/emails/utils/emailTemplateRenderer');
+const { SEQUENCE_STABLE_KEYS } = require('../domains/emails/utils/guestEmailSequence');
+const { buildController } = require('../domains/emails/controllers/public/emailPreferencesController');
 
 const SOLIO = /Solio|Satillieu|Japperenard|Pilat|trappeur|trapper|hectare|nordique|nordic|Nespresso|domaine|domain\b|piscine|pool/i;
 

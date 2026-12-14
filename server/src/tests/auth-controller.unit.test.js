@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const authController = require('../controllers/authController');
+const authController = require('../domains/settings/controllers/authController');
 
 // Fake users model. Tracks touchLastLogin calls so the test for the new behaviour can assert it.
 // Each user row is stored under its id so tests can mutate the "DB" between calls and verify

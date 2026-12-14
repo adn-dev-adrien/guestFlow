@@ -9,9 +9,9 @@ const assert = require('node:assert/strict');
 const db = require('../database');
 const registry = require('../plugins/sdk/registry');
 const { createContext } = require('../plugins/sdk/createContext');
-const suggested = require('../utils/suggestedArticles');
-const controller = require('../controllers/suggestedArticlesController');
-const sales = require('../models/standaloneSalesModel');
+const suggested = require('../domains/emails/utils/suggestedArticles');
+const controller = require('../domains/emails/controllers/suggestedArticlesController');
+const sales = require('../domains/payments/models/standaloneSalesModel');
 
 const option = (title, price, { priceType = 'per_stay', sellable = 1, vatClass = 'drinks' } = {}) => Number(db.prepare('INSERT INTO options (title, price, priceType, sellableExternally, vatClass) VALUES (?, ?, ?, ?, ?)').run(title, price, priceType, sellable, vatClass).lastInsertRowid);
 const beer = option('Bière locale', 6.5);
@@ -78,13 +78,13 @@ test('rule 36 — an article that left the catalogue or is no longer sellable is
   db.prepare('UPDATE options SET sellableExternally = 0 WHERE id = ?').run(lemonade);
   db.prepare("UPDATE options SET archivedAt = datetime('now') WHERE id = ?").run(beer);
   assert.deepEqual(suggested.resolve({ context, customerContext: 'external' }), []);
-  assert.deepEqual(require('../models/suggestedArticlesModel').listFor('resource', bath), [ref(beer), ref(lemonade)], 'the stored list is untouched');
+  assert.deepEqual(require('../domains/emails/models/suggestedArticlesModel').listFor('resource', bath), [ref(beer), ref(lemonade)], 'the stored list is untouched');
   db.prepare('UPDATE options SET sellableExternally = 1 WHERE id = ?').run(lemonade);
   db.prepare('UPDATE options SET archivedAt = NULL WHERE id = ?').run(beer);
   assert.equal(suggested.resolve({ context, customerContext: 'external' }).length, 2, 'back as soon as it is sellable again');
   db.prepare('DELETE FROM options WHERE id = ?').run(lemonade);
   assert.deepEqual(suggested.resolve({ context, customerContext: 'external' }).map((s) => s.articleRef), [ref(beer)]);
-  assert.equal(require('../models/suggestedArticlesModel').listFor('resource', bath).length, 2);
+  assert.equal(require('../domains/emails/models/suggestedArticlesModel').listFor('resource', bath).length, 2);
 });
 
 test('rule 37 — with the plugin off its kind leaves the page and the resolver, and its rows come back on re-enable', () => {

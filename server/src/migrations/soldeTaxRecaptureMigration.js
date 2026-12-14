@@ -9,10 +9,10 @@
  * Idempotent: a stay whose frozen tax already is the live one is left alone; a reduced solde (rule 11), an installment plan, a tax riding the complement,
  * a stay with a settled fall, and a solde that never captured contribs are not touched.
  */
-const { soldeCapturedCents } = require('../utils/complementPaidSplit');
-const { taxRidesTheComplement } = require('../utils/touristTaxFreeze');
-const { hasFallTable } = require('../utils/touristTaxFall');
-const { toCents: cents } = require('../utils/pricing/money');
+const { soldeCapturedCents } = require('../domains/reservations/utils/complementPaidSplit');
+const { taxRidesTheComplement } = require('../domains/pricing/utils/touristTaxFreeze');
+const { hasFallTable } = require('../domains/pricing/utils/touristTaxFall');
+const { toCents: cents } = require('../shared/money');
 
 const RESIDUE_TOLERANCE_CENTS = 2;
 const nz = (value) => (value == null ? 0 : Number(value));

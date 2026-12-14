@@ -6,10 +6,10 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { setup, call } = require('./emailTextsFixture');
-const { buildController } = require('../controllers/emailTextsController');
-const { buildController: buildTemplates } = require('../controllers/emailTemplatesController');
-const emailTemplatesModel = require('../models/emailTemplatesModel');
-const { SECTIONS, sectionOf, sectionOfStableKey } = require('../utils/templateTokens');
+const { buildController } = require('../domains/emails/controllers/emailTextsController');
+const { buildController: buildTemplates } = require('../domains/emails/controllers/emailTemplatesController');
+const emailTemplatesModel = require('../domains/emails/models/emailTemplatesModel');
+const { SECTIONS, sectionOf, sectionOfStableKey } = require('../domains/emails/utils/templateTokens');
 
 const translator = { isAvailable: () => false };
 

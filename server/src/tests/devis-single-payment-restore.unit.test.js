@@ -13,11 +13,11 @@ const fs = require('fs');
 const path = require('path');
 
 const f = require('./ledgerFixture');
-const devisModel = require('../models/devisModel');
-const propertiesModel = require('../models/propertiesModel');
-const paymentLinksModel = require('../models/paymentLinksModel');
-const { processPaidLink } = require('../utils/paymentPollRunner');
-const { buildContext } = require('../utils/emailContextBuilder');
+const devisModel = require('../domains/devis/models/devisModel');
+const propertiesModel = require('../domains/catalogue/models/propertiesModel');
+const paymentLinksModel = require('../domains/payments/models/paymentLinksModel');
+const { processPaidLink } = require('../domains/payments/utils/paymentPollRunner');
+const { buildContext } = require('../domains/emails/utils/emailContextBuilder');
 
 const { db, inDays } = f;
 f.seed();

@@ -1,7 +1,7 @@
 // FIRST, before anything reads the clock: the schedulers compare operator-entered wall-clock times
 // (a 16:00 check-in, the 08:00 e-mail pass) against this process's LOCAL time, so the process must
 // run in the accommodations' zone — the production host's clock is UTC (specs/hosting/server-timezone.md).
-const { applyServerTimezone } = require('./utils/serverTimezone');
+const { applyServerTimezone } = require('./shared/serverTimezone');
 const serverTimezone = applyServerTimezone().timezone;
 
 // Before any module that prepares a statement at load time (specs/tech/architecture-boundaries.md rule 8).
@@ -14,7 +14,7 @@ const path = require('path');
 const fs = require('fs');
 const session = require('express-session');
 const { startScheduledTasks } = require('./scheduledTasks');
-const { loadLocalEnv, getOrCreateSecret } = require('./utils/localEnv');
+const { loadLocalEnv, getOrCreateSecret } = require('./domains/settings/utils/localEnv');
 const requireAuth = require('./middleware/requireAuth');
 const enforceRoleAccess = require('./middleware/enforceRoleAccess');
 const { enforceSubscription } = require('./middleware/enforceSubscription');
@@ -25,8 +25,8 @@ const {
   buildHelmetOptions,
   buildSessionCookieOptions,
   PERMISSIONS_POLICY_VALUE,
-} = require('./utils/securityConfig');
-const { buildServer } = require('./utils/httpsBootstrap');
+} = require('./domains/settings/utils/securityConfig');
+const { buildServer } = require('./domains/settings/utils/httpsBootstrap');
 
 loadLocalEnv();
 const SqliteStore = require('better-sqlite3-session-store')(session);
@@ -43,8 +43,8 @@ pluginHost.boot({
   db,
   loader: pluginLoader,
   registry: require('./plugins/sdk/registry'),
-  model: require('./models/pluginsModel'),
-  catalogue: require('./constants/plugins').PLUGIN_CATALOG,
+  model: require('./domains/settings/models/pluginsModel'),
+  catalogue: require('./plugins/hostSupport/plugins').PLUGIN_CATALOG,
 });
 
 function logErrorMarker(message) {
@@ -55,7 +55,7 @@ function logErrorMarker(message) {
 logErrorMarker(`=== SERVER BOOT START === (timezone ${serverTimezone}, local time ${new Date().toString()})`);
 
 try {
-  require('./utils/testOnlyKeys').assertNoTestOnlyKey(process.env);
+  require('./db/testOnlyKeys').assertNoTestOnlyKey(process.env);
 } catch (err) {
   logErrorMarker(`Boot failed: ${err.message}`);
   process.exit(1);
@@ -75,12 +75,12 @@ const app = express();
 // caller cannot spoof its address past the IP rate limiters (specs/site/public-online-payment.md §7). With
 // GUESTFLOW_PROXY_SECRET also set, forwarded headers count only on requests carrying Caddy's secret;
 // hops without that secret are spoofable by whoever reaches this port directly (boot warning below).
-const proxyTrust = require('./utils/proxySecret').proxyTrust();
+const proxyTrust = require('./domains/settings/utils/proxySecret').proxyTrust();
 if (proxyTrust.warning) console.warn(`[security] ${proxyTrust.warning}`);
 app.set('trust proxy', proxyTrust.hops);
 // Behind the hosting's proxy, forwarded headers count only when Caddy's secret header comes with them
 // (specs/hosting/hosting-h1-fleet-runtime.md rule 21). Unset: nothing changes.
-app.use(require('./utils/proxySecret').proxySecretGuard(process.env.GUESTFLOW_PROXY_SECRET));
+app.use(require('./domains/settings/utils/proxySecret').proxySecretGuard(process.env.GUESTFLOW_PROXY_SECRET));
 
 // HTTP security headers + a CSP tuned for the SPA (MUI/emotion inject inline styles; CRA is built
 // with INLINE_RUNTIME_CHUNK=false so script-src can stay 'self').
@@ -139,7 +139,7 @@ app.use(session({
 
 // One-time, idempotent: encrypt any legacy cleartext Google credentials at rest.
 try {
-  require('./models/settingsModel').migrateEncryption();
+  require('./domains/settings/models/settingsModel').migrateEncryption();
 } catch (err) {
   logErrorMarker(`Encryption migration failed: ${err.message}`);
 }
@@ -150,13 +150,13 @@ if (process.env.SKIP_MIGRATIONS !== 'true') {
   // specs/devis/devis-extras-parity-and-price-lock.md rule 23 (D-L2-7) — a devis is direct and nothing else: every row stored on another
   // channel is written as `direct` with the price columns the engine reads, once (idempotent), before the schedule re-store below.
   try {
-    const normalized = require('./models/devisModel').normalizeLegacyChannels();
+    const normalized = require('./domains/devis/models/devisModel').normalizeLegacyChannels();
     if (normalized.length > 0) console.log(`[migration:devis-direct-channel] ${normalized.length} devis normalized to direct (${normalized.join(', ')})`);
   } catch (err) {
     logErrorMarker(`Devis channel normalization failed: ${err.message}`);
   }
   try {
-    const restored = require('./models/devisModel').restoreSinglePayments();
+    const restored = require('./domains/devis/models/devisModel').restoreSinglePayments();
     if (restored.length > 0) console.log(`[migration:devis-single-payment] ${restored.length} devis re-stored to their read (${restored.join(', ')})`);
   } catch (err) {
     logErrorMarker(`Devis single-payment re-store failed: ${err.message}`);
@@ -164,7 +164,7 @@ if (process.env.SKIP_MIGRATIONS !== 'true') {
   // specs/payments/mixed-method-payments.md rule 48 (audit R34-DB-L1) — every boot, idempotent: a split payment whose target was taken
   // back by a release that knew nothing of settlements (a rollback, then a roll-forward) is dropped, the aggregates refreshed.
   try {
-    const dropped = require('./models/paymentSettlementsModel').syncAll();
+    const dropped = require('./domains/payments/models/paymentSettlementsModel').syncAll();
     if (dropped > 0) console.log(`[migration:payment-settlements] ${dropped} split payment(s) dropped: their payment was taken back`);
   } catch (err) {
     logErrorMarker(`Payment settlements sync failed: ${err.message}`);
@@ -174,7 +174,7 @@ if (process.env.SKIP_MIGRATIONS !== 'true') {
 // specs/pricing/pricing-components.md rule 78 — once, after the models can load: the refunds each requalification avoir netted.
 if (process.env.SKIP_MIGRATIONS !== 'true') {
   try {
-    const nettings = require('./utils/pricingLinesMigration').backfillRefundNettings(db);
+    const nettings = require('./domains/pricing/models/pricingLinesMigration').backfillRefundNettings(db);
     if (nettings > 0) console.log(`[migration:refund-nettings] ${nettings} netting(s) recorded`);
   } catch (err) {
     logErrorMarker(`Refund nettings backfill failed: ${err.message}`);
@@ -251,7 +251,7 @@ if (process.env.SKIP_MIGRATIONS !== 'true') {
 // Rule 74 — the stay-level allocation of every paid bucket no per-line truth describes (needs the platform's tax mode).
 if (process.env.SKIP_MIGRATIONS !== 'true') {
   try {
-    const stayLevel = require('./utils/pricingLinesMigration').backfillStayLevelAllocations(db);
+    const stayLevel = require('./domains/pricing/models/pricingLinesMigration').backfillStayLevelAllocations(db);
     if (stayLevel > 0) console.log(`[migration:stay-level-allocations] ${stayLevel} allocation(s) recorded`);
   } catch (err) {
     logErrorMarker(`Stay-level allocations backfill failed: ${err.message}`);
@@ -280,17 +280,17 @@ if (process.env.SKIP_MIGRATIONS !== 'true') {
 // VAPID keypair for Web Push (specs/guest-app/pwa-push-notifications.md). Auto-generated + persisted to
 // server/.env.local on first boot; the private key configures web-push, the public key is exposed
 // to the client for the push subscription. Never logged.
-require('./utils/vapid').ensureVapid(require('./models/settingsModel').read());
+require('./domains/emails/utils/vapid').ensureVapid(require('./domains/settings/models/settingsModel').read());
 
 // Serve uploads (public static images). Property documents live outside this root and go through the
 // authenticated /api/properties/:id/documents/:docId/file instead.
 try {
-  const moved = require('./utils/propertyDocumentFiles').moveLegacyDocumentsToPrivate(db);
+  const moved = require('./domains/catalogue/utils/propertyDocumentFiles').moveLegacyDocumentsToPrivate(db);
   if (moved > 0) console.log(`[migration:documents-private] ${moved} document(s) de logement déplacé(s) hors de /uploads`);
 } catch (err) {
   logErrorMarker(`Documents privacy migration failed: ${err.message}`);
 }
-app.use('/uploads', express.static(require('./utils/instancePaths').uploadsDir()));
+app.use('/uploads', express.static(require('./db/instancePaths').uploadsDir()));
 
 // specs/plugins/plugins-phase-4-registry.md rule 18 — the client bundle of each loaded plugin, immutable, and
 // the list the browser imports before rendering. Outside /api and its guards: the bundles hold no
@@ -306,13 +306,13 @@ app.use('/plugin-assets/:id/:key', pluginHost.assetsMiddleware(express));
 // WordPress site then shows its "unavailable" state, and Sowel stops receiving keys.
 pluginLoader.mountPublic(app);
 // No tree catches /public/v1 any more: a path no plugin owns gets a JSON 404, never the SPA.
-app.use('/public/v1', (req, res) => require('./controllers/public/publicHttp').publicTreeNotFound(req, res));
+app.use('/public/v1', (req, res) => require('./middleware/publicHttp').publicTreeNotFound(req, res));
 // Same for /connector (signed machine-to-machine connectors, specs/accounting/accounting-receipts-connector.md rule 2).
-app.use('/connector', (req, res) => require('./controllers/public/publicHttp').publicTreeNotFound(req, res));
+app.use('/connector', (req, res) => require('./middleware/publicHttp').publicTreeNotFound(req, res));
 
 // Guest email preferences (specs/emails/guest-email-sequence.md §4.3) — the unsubscribe link of the season
 // emails. Public by nature (a guest opens it from an email): no session, no API key, own limiter.
-app.use('/preferences', require('./routes/emailPreferences'));
+app.use('/preferences', require('./domains/emails/routes/emailPreferences'));
 
 // Global API rate limit (per IP), except the public iCal export feed (polled by external services).
 app.use('/api', (req, res, next) => {
@@ -337,14 +337,14 @@ app.use('/api/auth/login', loginLimiter);
 // leaves a trace of every write (specs/hosting/hosting-h2-account-security.md rules 14-16). Before every
 // /api router, the auth routes included.
 app.use('/api', require('./middleware/supportAudit').createSupportAudit({
-  controller: require('./utils/accountSecurityServices').supportAccess,
+  controller: require('./domains/settings/utils/accountSecurityServices').supportAccess,
   // specs/plugins/plugin-operator-provisioning.md rule 30 — the hidden plugin lifecycle is not the audit's to answer.
   isHidden: require('./middleware/requireSelfManagedPlugins').isHidden,
 }));
 
 // Auth routes are public (login/me) or session-checked in the controller (logout/change-password),
 // so they are mounted OUTSIDE the auth guard below.
-app.use('/api/auth', require('./routes/auth'));
+app.use('/api/auth', require('./domains/settings/routes/auth'));
 
 // Fail-closed guard: every other /api route requires a full (non-restricted) session, except the
 // public iCal export feed and the version probe.
@@ -372,54 +372,54 @@ app.use('/api', (req, res, next) => {
 app.use('/api', enforceSubscription());
 
 // Routes
-app.use('/api/clients', require('./routes/clients'));
-app.use('/api/properties', require('./routes/properties'));
-app.use('/api/options', require('./routes/options'));
-app.use('/api/resources', require('./routes/resources'));
-app.use('/api/reservations', require('./routes/reservations'));
-app.use('/api/standalone-sales', require('./routes/standaloneSales'));
-app.use('/api/calendar', require('./routes/calendar'));
-app.use('/api/platforms', require('./routes/platforms'));
-app.use('/api/finance', require('./routes/finance'));
-app.use('/api/public-holidays', require('./routes/publicHolidays'));
-app.use('/api/calendar-notes', require('./routes/calendarNotes'));
-app.use('/api/ical', require('./routes/ical'));
-app.use('/api/suggested-articles', require('./routes/suggestedArticles').resolved);
-app.use('/api/settings/suggested-articles', require('./routes/suggestedArticles').settings);
-app.use('/api/settings', require('./routes/settings'));
-app.use('/api/push', require('./routes/push'));
+app.use('/api/clients', require('./domains/clients/routes/clients'));
+app.use('/api/properties', require('./domains/catalogue/routes/properties'));
+app.use('/api/options', require('./domains/catalogue/routes/options'));
+app.use('/api/resources', require('./domains/catalogue/routes/resources'));
+app.use('/api/reservations', require('./domains/reservations/routes/reservations'));
+app.use('/api/standalone-sales', require('./domains/payments/routes/standaloneSales'));
+app.use('/api/calendar', require('./domains/calendar/routes/calendar'));
+app.use('/api/platforms', require('./domains/calendar/routes/platforms'));
+app.use('/api/finance', require('./domains/finance/routes/finance'));
+app.use('/api/public-holidays', require('./domains/calendar/routes/publicHolidays'));
+app.use('/api/calendar-notes', require('./domains/calendar/routes/calendarNotes'));
+app.use('/api/ical', require('./domains/calendar/routes/ical'));
+app.use('/api/suggested-articles', require('./domains/emails/routes/suggestedArticles').resolved);
+app.use('/api/settings/suggested-articles', require('./domains/emails/routes/suggestedArticles').settings);
+app.use('/api/settings', require('./domains/settings/routes/settings'));
+app.use('/api/push', require('./domains/emails/routes/push'));
 app.use('/api/payments', require('./middleware/stayVersionsTrail').stayVersionsTrail());
-app.use('/api/payments', require('./routes/payments'));
-app.use('/api/translations', require('./routes/translations'));
-app.use('/api/devis', require('./routes/devis'));
-app.use('/api/establishment-closures', require('./routes/establishmentClosures'));
-app.use('/api/users', require('./routes/users'));
-app.use('/api/accounting', require('./routes/accounting'));
-app.use('/api/planning', require('./routes/planning'));
-app.use('/api/today', require('./routes/today'));
-app.use('/api/dashboard', require('./routes/dashboard'));
+app.use('/api/payments', require('./domains/payments/routes/payments'));
+app.use('/api/translations', require('./domains/emails/routes/translations'));
+app.use('/api/devis', require('./domains/devis/routes/devis'));
+app.use('/api/establishment-closures', require('./domains/calendar/routes/establishmentClosures'));
+app.use('/api/users', require('./domains/settings/routes/users'));
+app.use('/api/accounting', require('./domains/finance/routes/accounting'));
+app.use('/api/planning', require('./domains/calendar/routes/planning'));
+app.use('/api/today', require('./domains/reservations/routes/today'));
+app.use('/api/dashboard', require('./domains/dashboard/routes/dashboard'));
 // specs/emails/email-automation.md — template library + send / preview / pending / acknowledge / history.
-app.use('/api/email-templates', require('./routes/emailTemplates'));
+app.use('/api/email-templates', require('./domains/emails/routes/emailTemplates'));
 app.use('/api/emails', require('./middleware/stayVersionsTrail').stayVersionsTrail());
-app.use('/api/emails',          require('./routes/emails'));
-app.use('/api/email-sequence',  require('./routes/emailSequence'));
+app.use('/api/emails',          require('./domains/emails/routes/emails'));
+app.use('/api/email-sequence',  require('./domains/emails/routes/emailSequence'));
 // specs/plugins/plugins-phase-p-productisation.md — the wording of the guest emails as data. Admin-only.
-app.use('/api/stay-texts',      require('./routes/stayTexts'));
-app.use('/api/email-texts',     require('./routes/emailTexts'));
-app.use('/api/email-readiness', require('./routes/emailReadiness'));
-app.use('/api/email-mentions',  require('./routes/emailMentions'));
-app.use('/api/onboarding',      require('./routes/onboarding'));
+app.use('/api/stay-texts',      require('./domains/emails/routes/stayTexts'));
+app.use('/api/email-texts',     require('./domains/emails/routes/emailTexts'));
+app.use('/api/email-readiness', require('./domains/emails/routes/emailReadiness'));
+app.use('/api/email-mentions',  require('./domains/emails/routes/emailMentions'));
+app.use('/api/onboarding',      require('./domains/settings/routes/onboarding'));
 // specs/hosting/self-update-and-releases.md — version probe + self-update control. Admin-only: the role
 // guard above is deny-by-default for every non-admin role, so no allowlist entry is needed.
-app.use('/api/system', require('./routes/system'));
+app.use('/api/system', require('./domains/settings/routes/system'));
 // specs/reservations/terms-acceptance-record.md — the CGV the operator writes and publishes. Admin-only.
-app.use('/api/terms', require('./routes/terms'));
+app.use('/api/terms', require('./domains/settings/routes/terms'));
 // specs/plugins/plugins-phase-0-foundation.md — the Plugins page. Admin-only through the same role guard.
-app.use('/api/plugins', require('./routes/plugins'));
+app.use('/api/plugins', require('./domains/settings/routes/plugins'));
 // specs/hosting/control-plane-plans-and-access.md — the subscription banner. Admin-only through the role guard.
-app.use('/api/subscription', require('./routes/subscription'));
+app.use('/api/subscription', require('./domains/settings/routes/subscription'));
 // specs/hosting/hosting-h2-account-security.md rules 12-17 — Accès du support. Admin-only through the role guard.
-app.use('/api/support-access', require('./routes/supportAccess'));
+app.use('/api/support-access', require('./domains/settings/routes/supportAccess'));
 // The routes of plugin modules (specs/plugins/plugins-phase-1-sdk.md rule 5): same URLs as before the move,
 // each behind requirePlugin.
 pluginLoader.mountApi(app);
@@ -428,8 +428,8 @@ pluginLoader.mountApi(app);
 // for it to change to know the restart happened (specs/plugins/plugins-phase-4-registry.md rule 13).
 const PROCESS_STARTED_AT = new Date().toISOString();
 
-app.get('/api/version', require('./controllers/versionController').buildVersionHandler({
-  getVersion: () => require('./utils/appVersion').getAppVersion(),
+app.get('/api/version', require('./domains/settings/controllers/versionController').buildVersionHandler({
+  getVersion: () => require('./domains/settings/utils/appVersion').getAppVersion(),
   pluginHealth: (id) => require('./plugins/host').pluginHealth(id),
   secret: process.env.GUESTFLOW_PROXY_SECRET || null,
   env: process.env.NODE_ENV,
@@ -442,11 +442,11 @@ app.get('/api/version', require('./controllers/versionController').buildVersionH
 // favicon on `/favicon.ico` and `/favicon.svg`. Falls through (next()) to the static middleware
 // below, which serves the bundled defaults when no logo is configured. Must be mounted BEFORE
 // `express.static(clientBuildDir)` to win the route race.
-const settingsModelForFavicon = require('./models/settingsModel');
+const settingsModelForFavicon = require('./domains/settings/models/settingsModel');
 const { uploadsDir: faviconUploadsDir } = require('./middleware/multerLogoUpload');
 const { buildFaviconHandler } = require('./middleware/dynamicFavicon');
-const { bodyParserRefusal, requestRefusal } = require('./utils/bodyParserRefusal');
-const { answerBodyRefusal } = require('./controllers/public/publicHttp');
+const { bodyParserRefusal, requestRefusal } = require('./domains/settings/utils/bodyParserRefusal');
+const { answerBodyRefusal } = require('./middleware/publicHttp');
 const dynamicFavicon = buildFaviconHandler({
   settingsModel: settingsModelForFavicon,
   uploadsDir: faviconUploadsDir,
@@ -523,10 +523,10 @@ const server = serverHandle.listen(...listenArgs, () => {
   // specs/hosting/self-update-and-releases.md §3.E rule 30 — stamp which version actually came up (the swap
   // helper reads this back to prove the update took effect), close out a finished update and prune
   // old releases. Must run before the scheduled tasks so the first version check sees clean state.
-  require('./controllers/systemController').initOnBoot();
+  require('./domains/settings/controllers/systemController').initOnBoot();
 
   try {
-    const owed = require('./models/paymentLinksModel').listOwedDeactivations();
+    const owed = require('./domains/payments/models/paymentLinksModel').listOwedDeactivations();
     if (owed.length) {
       console.warn(`[payments] ${owed.length} payment link(s) can still be paid at the provider and should not be: stay missing, cancelled or set aside, validity over, or deactivation owed (links ${owed.map((l) => `${l.id}->${l.reservationId}`).join(', ')}): the payment poll deactivates them while the provider is connected, and the home's « À traiter » lists them until then.`);
     }
@@ -535,9 +535,9 @@ const server = serverHandle.listen(...listenArgs, () => {
   // Start scheduled tasks (like iCal auto-sync)
   startScheduledTasks();
   pluginLoader.startJobs();
-  pluginLoader.runPendingInstallHooks(require('./models/pluginsModel')).catch((err) => console.error('[plugins] pending install hooks:', err && err.message ? err.message : err));
+  pluginLoader.runPendingInstallHooks(require('./domains/settings/models/pluginsModel')).catch((err) => console.error('[plugins] pending install hooks:', err && err.message ? err.message : err));
   // Rule 9 — the registry index at boot, then every 6 hours; rule 16 — the expired rollback copies.
-  pluginHost.startBackground({ model: require('./models/pluginsModel'), ids: require('./constants/plugins').PLUGIN_IDS });
+  pluginHost.startBackground({ model: require('./domains/settings/models/pluginsModel'), ids: require('./plugins/hostSupport/plugins').PLUGIN_IDS });
 });
 
 function shutdown(signal) {

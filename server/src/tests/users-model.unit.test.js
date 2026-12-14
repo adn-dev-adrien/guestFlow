@@ -2,8 +2,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const usersModel = require('../models/usersModel');
-const { hashPassword } = require('../utils/passwordHash');
+const usersModel = require('../domains/settings/models/usersModel');
+const { hashPassword } = require('../domains/settings/utils/passwordHash');
 
 // Core authentication path (verify / find / updatePassword / resetAdminToDefault). Admin-side user
 // management is exercised in users-model-admin.unit.test.js.

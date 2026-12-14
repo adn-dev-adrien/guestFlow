@@ -16,7 +16,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const { isBabyBedResource } = require('../../../utils/babyBedResource');
+const { isBabyBedResource } = require('../../../domains/catalogue/utils/babyBedResource');
 const { toPublicResource } = require('../publicProjections');
 
 const COT = { id: 1, name: 'Lit bébé', priceType: 'per_stay', price: 0 };

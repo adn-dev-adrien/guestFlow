@@ -5,8 +5,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { freshDb, seedProperty, seedClient, seedReservation } = require('./guestEmailSequenceFixtures');
-const { loadStayFacts } = require('../models/stayFactsModel');
-const { classifyOptions } = require('../utils/stayContentContext');
+const { loadStayFacts } = require('../domains/reservations/models/stayFactsModel');
+const { classifyOptions } = require('../domains/emails/utils/stayContentContext');
 const { withSolioWording } = require('./solioWordingFixture');
 
 function stayWithJuiceBooked() {

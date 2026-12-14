@@ -26,9 +26,9 @@ const call = (fn, req) => new Promise((resolve) => {
 
 test('rule 3 — the replay of a stored stay prices it like its fiche after the catalogue moved: plan, restamp and quote agree', async () => {
   const db = seed();
-  const reservations = require('../controllers/reservationsController');
-  const installments = require('../controllers/installmentsController');
-  const { quoteStoredReservation } = require('../utils/storedReservationQuote');
+  const reservations = require('../domains/reservations/controllers/reservationsController');
+  const installments = require('../domains/payments/controllers/installmentsController');
+  const { quoteStoredReservation } = require('../domains/reservations/utils/storedReservationQuote');
 
   const created = await call(reservations.create, { user: { role: 'admin' }, body: {
     propertyId: 1, clientId: 1, startDate: `${FAR_YEAR}-03-08`, endDate: `${FAR_YEAR}-03-11`, checkInTime: '16:00', checkOutTime: '10:00',

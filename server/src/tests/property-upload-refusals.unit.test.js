@@ -5,7 +5,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const sharp = require('sharp');
 const { startApp } = require('./inputShapeApp');
-const { safeUploadName } = require('../utils/uploadSafety');
+const { safeUploadName } = require('../domains/settings/utils/uploadSafety');
 
 let app;
 let admin;

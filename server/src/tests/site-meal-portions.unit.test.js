@@ -10,15 +10,15 @@ const assert = require('node:assert/strict');
 
 // The public boundary refuses a stay starting before today (specs/site/public-api.md rule 8) and these
 // fixtures' dates are fixed: today is pinned before all of them.
-require('../utils/reservationHelpers').getTodayIsoDate = () => '2026-01-01';
+require('../domains/reservations/utils/reservationHelpers').getTodayIsoDate = () => '2026-01-01';
 const Database = require('better-sqlite3');
 
 const {
   isPerPersonCardOption, servingsFor, portionCap, clampPortions, portionWording,
-} = require('../utils/mealPortions');
-const { calculateReservationQuote } = require('../utils/pricing');
+} = require('../domains/reservations/utils/mealPortions');
+const { calculateReservationQuote } = require('../domains/pricing/utils/pricing');
 const { toPublicOptionLimits } = optionalPlugin(() => require('../plugins/website-booking/publicProjections'));
-const { mergePropertyDefaultsIntoPayload } = require('../utils/propertyDefaultOptions');
+const { mergePropertyDefaultsIntoPayload } = require('../domains/catalogue/utils/propertyDefaultOptions');
 const { runMealPortionQuantitiesMigration } = require('../migrations/migrateMealPortionQuantities');
 
 const BREAKFAST = { id: 6, title: 'Petit déjeuner', priceType: 'per_person_per_night', price: 8, showsPlanningCard: 1, autoOptionType: 'breakfast' };

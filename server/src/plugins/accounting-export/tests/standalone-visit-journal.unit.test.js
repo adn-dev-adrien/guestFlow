@@ -7,9 +7,9 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const db = require('../../../database');
-const standaloneSale = require('../../../utils/standaloneSale');
-const sales = require('../../../models/standaloneSalesModel');
-const { list } = require('../../../utils/standaloneSales');
+const standaloneSale = require('../../../domains/payments/utils/standaloneSale');
+const sales = require('../../../domains/payments/models/standaloneSalesModel');
+const { list } = require('../../../domains/payments/utils/standaloneSales');
 const { buildStandaloneEntry } = require('../accountingModel');
 const { entryToRows } = require('../accountingExport');
 const { FAR_YEAR: Y } = require('../../../tests/farYearFixture');

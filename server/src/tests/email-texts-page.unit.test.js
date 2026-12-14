@@ -6,7 +6,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { setup, call } = require('./emailTextsFixture');
-const { buildController } = require('../controllers/emailTextsController');
+const { buildController } = require('../domains/emails/controllers/emailTextsController');
 
 const translator = { isAvailable: () => false };
 

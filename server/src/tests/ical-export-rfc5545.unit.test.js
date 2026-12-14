@@ -5,8 +5,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const icalModel = require('../models/icalModel');
-const { parseIcsEvents } = require('../utils/icalParser');
+const icalModel = require('../domains/calendar/models/icalModel');
+const { parseIcsEvents } = require('../domains/calendar/utils/icalParser');
 
 function feed() {
   const db = new Database(':memory:');

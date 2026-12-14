@@ -6,7 +6,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const { buildModel } = require('../models/emailLogModel');
+const { buildModel } = require('../domains/emails/models/emailLogModel');
 
 const DDL = `
   CREATE TABLE email_log (

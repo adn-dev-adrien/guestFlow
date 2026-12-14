@@ -1,10 +1,10 @@
 // Shared fixture of the finance dashboard suites (specs/accounting/finance-dashboard-redesign.md): an in-memory
 // schema holding just the columns the finance models read, plus closures and refunds. Not a test file.
 
-const { todayIso: localTodayIso } = require('../utils/localDate');
+const { todayIso: localTodayIso } = require('../shared/localDate');
 const Database = require('better-sqlite3');
-const financeModel = require('../models/financeModel');
-const dashboardModel = require('../models/financeDashboardModel');
+const financeModel = require('../domains/finance/models/financeModel');
+const dashboardModel = require('../domains/finance/models/financeDashboardModel');
 
 const DDL = `
   CREATE TABLE app_settings (id INTEGER PRIMARY KEY, vatRate REAL DEFAULT 10, fiscalYearEndMonth INTEGER NOT NULL DEFAULT 12, revenueGoals TEXT);

@@ -4,7 +4,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const crypto = require('crypto');
-const { assertNoTestOnlyKey, TEST_ONLY_PUBLIC_KEYS } = require('../utils/testOnlyKeys');
+const { assertNoTestOnlyKey, TEST_ONLY_PUBLIC_KEYS } = require('../db/testOnlyKeys');
 
 const TEST_KEY = [...TEST_ONLY_PUBLIC_KEYS][0];
 const realKey = crypto.generateKeyPairSync('ed25519').publicKey.export({ format: 'der', type: 'spki' }).toString('base64');

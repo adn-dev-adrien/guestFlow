@@ -5,9 +5,9 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { payloadOf } = require('../utils/handlerPayload');
-const { CORE_SUMMARIES, buildAttention, PINNABLE_KEYS } = require('../utils/dashboardAttention');
-const { buildController, livePluginSources } = require('../controllers/dashboardAttentionController');
+const { payloadOf } = require('../domains/payments/utils/handlerPayload');
+const { CORE_SUMMARIES, buildAttention, PINNABLE_KEYS } = require('../domains/dashboard/utils/dashboardAttention');
+const { buildController, livePluginSources } = require('../domains/dashboard/controllers/dashboardAttentionController');
 const registry = require('../plugins/sdk/registry');
 const { createContext } = require('../plugins/sdk/createContext');
 

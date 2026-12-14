@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const scheduler = require('../utils/emailAutoSendScheduler');
+const scheduler = require('../domains/emails/utils/emailAutoSendScheduler');
 
 // specs/emails/no-automatic-email-without-approval.md §3 rule 11 + specs/settings/settings-rationalization.md
 // rule 17b — while no template is « auto », no timer is registered at all: templates ship « manual »,

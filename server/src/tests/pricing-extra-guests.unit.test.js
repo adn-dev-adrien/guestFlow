@@ -3,8 +3,8 @@
 // brut and the complement. No DB, plain objects.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const extraGuests = require('../utils/pricing/extraGuests');
-const pricing = require('../utils/pricing');
+const extraGuests = require('../domains/pricing/utils/pricing/extraGuests');
+const pricing = require('../domains/pricing/utils/pricing');
 
 const { computeExtraGuestSurcharge, splitExtraGuestCount } = extraGuests;
 const season = { label: 'Haute', pricePerNight: 100, dateRanges: [{ startDate: '2027-07-01', endDate: '2027-07-31' }] }; // date-literal-ok: pure date arithmetic, nothing compares with today

@@ -7,9 +7,9 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const db = require('../database');
-const extraSale = require('../utils/extraSale');
-const { todayIso } = require('../utils/localDate');
-const { addDaysToIsoDate } = require('../utils/devisHelpers');
+const extraSale = require('../domains/pricing/utils/extraSale');
+const { todayIso } = require('../shared/localDate');
+const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
 const { skipWithout } = require('../plugins/sdk/testing');
 const { liveHourlyResources } = require('./hourlyResourcesFixture');
 

@@ -5,7 +5,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const {
   buildRefundEntry, isAdjustedLine, indemnityShare, closeStayBooks,
-} = require('../utils/pricing/refunds/journal');
+} = require('../domains/pricing/utils/pricing/refunds/journal');
 
 test('rule 64: an indemnity given back in two shares books the compensation HT once', () => {
   const config = { account: '75880000', vatRatePercent: 10, priorTtc: 0 };

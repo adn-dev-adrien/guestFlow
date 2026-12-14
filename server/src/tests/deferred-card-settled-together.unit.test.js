@@ -9,8 +9,8 @@ process.env.DB_PATH = ':memory:';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { db, inDays, rowOf, mark, NO_ACOMPTE, S, forced, fiche, pay, storedEndOfStayPaid, ficheView } = require('./moneyLedgerFixture');
-const { buildCheckoutComplement } = require('../utils/checkoutComplement');
-const { __test: { paymentPatchChanges } } = require('../controllers/reservationsController');
+const { buildCheckoutComplement } = require('../domains/reservations/utils/checkoutComplement');
+const { __test: { paymentPatchChanges } } = require('../domains/reservations/controllers/reservationsController');
 
 const MARKED_ON = inDays(-1);
 const keysOf = (id) => ficheView(id).ledger.rows.filter((r) => /omplement/i.test(r.key)).map((r) => [r.key, r.amount, r.state]);

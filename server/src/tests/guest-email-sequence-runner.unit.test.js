@@ -5,13 +5,13 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const guestEmailSendsModel = require('../models/guestEmailSendsModel');
-const emailTemplatesModel = require('../models/emailTemplatesModel');
-const emailLogModel = require('../models/emailLogModel');
-const emailPreferencesModel = require('../models/emailPreferencesModel');
-const { runSequencePass, sendSequenceMail, planWindow, simulate } = require('../utils/guestEmailSequenceRunner');
-const { buildConfirmationSender } = require('../utils/reservationEmailSender');
-const { stayDedupKey, MAIL } = require('../utils/guestEmailSequence');
+const guestEmailSendsModel = require('../domains/emails/models/guestEmailSendsModel');
+const emailTemplatesModel = require('../domains/emails/models/emailTemplatesModel');
+const emailLogModel = require('../domains/emails/models/emailLogModel');
+const emailPreferencesModel = require('../domains/emails/models/emailPreferencesModel');
+const { runSequencePass, sendSequenceMail, planWindow, simulate } = require('../domains/emails/utils/guestEmailSequenceRunner');
+const { buildConfirmationSender } = require('../domains/reservations/utils/reservationEmailSender');
+const { stayDedupKey, MAIL } = require('../domains/emails/utils/guestEmailSequence');
 const { freshDb, seedProperty, seedClient, seedReservation, settingsStub, setSequenceMode, mailer } = require('./guestEmailSequenceFixtures');
 
 function setup({ settings = settingsStub(), mail = mailer(), auto = true } = {}) {

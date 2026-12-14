@@ -9,11 +9,11 @@ const assert = require('node:assert/strict');
 
 const db = require('../database');
 const { globalFetch } = require('./icalFetchFixture');
-const model = require('../models/propertyIcalModel').buildModel(require('../database'), { fetchImpl: globalFetch });
-const reservationsModel = require('../models/reservationsModel');
-const cancellationModel = require('../models/icalCancellationModel');
-const { todayIso } = require('../utils/localDate');
-const { addDaysToIsoDate } = require('../utils/devisHelpers');
+const model = require('../domains/calendar/models/propertyIcalModel').buildModel(require('../database'), { fetchImpl: globalFetch });
+const reservationsModel = require('../domains/reservations/models/reservationsModel');
+const cancellationModel = require('../domains/calendar/models/icalCancellationModel');
+const { todayIso } = require('../shared/localDate');
+const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
 
 /** `YYYY-MM-DD`, `days` after today: the dates of this suite hang on it (specs/tech/server-test-isolation.md rule 6). */
 const inDays = (days) => addDaysToIsoDate(todayIso(), days);

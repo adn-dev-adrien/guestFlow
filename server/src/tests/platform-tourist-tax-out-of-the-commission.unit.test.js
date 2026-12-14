@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const { calculateReservationQuote } = require('../utils/pricing').__test;
+const { calculateReservationQuote } = require('../domains/pricing/utils/pricing').__test;
 
 // specs/tourist-tax/platform-tourist-tax-out-of-the-commission.md — on a platform that collects the tourist tax
 // from the guest AND remits it to the commune itself (mode `platform`), the operator may state, in

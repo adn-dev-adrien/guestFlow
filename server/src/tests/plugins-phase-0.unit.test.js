@@ -9,14 +9,14 @@ const path = require('path');
 const express = require('express');
 const Database = require('better-sqlite3');
 
-const { PLUGIN_CATALOG, PLUGIN_IDS, SEEDED_ON_EXISTING_IDS, findPlugin } = require('../constants/plugins');
+const { PLUGIN_CATALOG, PLUGIN_IDS, SEEDED_ON_EXISTING_IDS, findPlugin } = require('../plugins/hostSupport/plugins');
 const { listPlugins, skipWithout } = require('../plugins/sdk/testing');
-const { ensurePluginsTable, seedBuiltinPlugins, SEED_MIGRATION } = require('../utils/pluginsSchema');
-const pluginsModel = require('../models/pluginsModel');
-const { createController } = require('../controllers/pluginsController');
+const { ensurePluginsTable, seedBuiltinPlugins, SEED_MIGRATION } = require('../plugins/hostSupport/pluginsSchema');
+const pluginsModel = require('../domains/settings/models/pluginsModel');
+const { createController } = require('../domains/settings/controllers/pluginsController');
 const requirePlugin = require('../middleware/requirePlugin');
-const { whenPluginActive } = require('../utils/pluginScheduling');
-const authController = require('../controllers/authController');
+const { whenPluginActive } = require('../plugins/hostSupport/pluginScheduling');
+const authController = require('../domains/settings/controllers/authController');
 
 function freshDb() {
   const db = new Database(':memory:');
@@ -255,7 +255,7 @@ test('online payment: a lapsed link still owed at the provider blocks deactivate
     assert.equal(res.body.code, 'LINKS_PENDING_DEACTIVATION');
     assert.equal(res.body.message, '1 lien retiré ou expiré encore actif chez le prestataire : désactivation en cours, réessayer plus tard.');
   }
-  assert.equal(require('../models/paymentLinksModel').buildModel(db).markPaid(1, { providerPaymentId: 'pay_1' }).flipped, true);
+  assert.equal(require('../domains/payments/models/paymentLinksModel').buildModel(db).markPaid(1, { providerPaymentId: 'pay_1' }).flipped, true);
   assert.equal(call('deactivate', 'online-payment').body.state, 'inactive');
 });
 
@@ -378,7 +378,7 @@ test('the plugin mounts and routes are wired in the server', () => {
   assert.ok(!index.includes("'/api/neat'"));
   // specs/plugins/plugins-phase-3a-online-payment.md rules 5, 11 — the payment links are the core's, refused
   // without a provider; Qonto's own routes come from its plugin.
-  assert.ok(index.includes("app.use('/api/payments', require('./routes/payments'))"));
+  assert.ok(index.includes("app.use('/api/payments', require('./domains/payments/routes/payments'))"));
   // specs/plugins/plugins-phase-2-hosts.md rule 23 — the whole /public/v1 tree comes from plugin modules,
   // mounted in list order: gate-access before website-booking.
   assert.ok(!/app\.use\('\/public\/v1', (requirePlugin|require\()/.test(index), 'no core /public/v1 tree');
@@ -442,6 +442,6 @@ test('login and me carry the active plugin ids', () => {
 // ---------- money never moves (rule 7) ----------
 
 test('the pricing engine never reads plugin states', () => {
-  const src = fs.readFileSync(path.join(__dirname, '..', 'utils', 'pricing.js'), 'utf8');
+  const src = fs.readFileSync(path.join(__dirname, '..', 'domains', 'pricing', 'utils', 'pricing.js'), 'utf8');
   assert.doesNotMatch(src, /pluginsModel|constants\/plugins|requirePlugin/);
 });

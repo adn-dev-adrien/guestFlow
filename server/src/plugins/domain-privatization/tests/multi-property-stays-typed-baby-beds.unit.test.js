@@ -9,10 +9,10 @@ const { requirePlugins } = require('../../sdk/testing');
 
 if (requirePlugins(['domain-privatization'])) {
   const fx = require('./saveFixture');
-  const devisModel = require('../../../models/devisModel');
-  const { calculateReservationQuote } = require('../../../utils/pricing');
+  const devisModel = require('../../../domains/devis/models/devisModel');
+  const { calculateReservationQuote } = require('../../../domains/pricing/utils/pricing');
   const placementRules = require('../placement');
-  const { reservationBlocks } = require('../../../utils/pluginReservationBlocks');
+  const { reservationBlocks } = require('../../hostSupport/pluginReservationBlocks');
 
   const { db } = fx;
   fx.install();

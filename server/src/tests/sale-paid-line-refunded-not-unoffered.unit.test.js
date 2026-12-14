@@ -11,13 +11,13 @@ const { db, stay, row, beer, todayIso, addDaysToIsoDate } = require('./saleRound
 
 const wine = Number(db.prepare("INSERT INTO options (title, price, priceType) VALUES ('Vin rond', 50, 'per_stay')").run().lastInsertRowid);
 db.prepare('INSERT INTO property_options (propertyId, optionId) SELECT propertyId, ? FROM property_options WHERE optionId = ? LIMIT 1').run(wine, beer);
-const extraSale = require('../utils/extraSale');
-const ctrl = require('../controllers/reservationsController');
-const refunds = require('../controllers/refundsController');
-const reservations = require('../models/reservationsModel');
-const paidLineJudgment = require('../utils/paidLineJudgment');
-const { withNow } = require('../utils/localDate');
-const { storedBody } = require('../utils/stayOrderLines');
+const extraSale = require('../domains/pricing/utils/extraSale');
+const ctrl = require('../domains/reservations/controllers/reservationsController');
+const refunds = require('../domains/finance/controllers/refundsController');
+const reservations = require('../domains/reservations/models/reservationsModel');
+const paidLineJudgment = require('../domains/payments/utils/paidLineJudgment');
+const { withNow } = require('../shared/localDate');
+const { storedBody } = require('../domains/reservations/utils/stayOrderLines');
 
 const at = (id, time, offset = 0) => new Date(`${addDaysToIsoDate(row(id).startDate, offset)}T${time}:00`);
 const cents = (v) => Math.round(Number(v || 0) * 100);

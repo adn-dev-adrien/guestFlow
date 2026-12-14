@@ -13,7 +13,7 @@ const { create: createAccountingModel } = require('../accountingModel');
 const { entryToStructured } = require('../accountingExport');
 const { migrateInstallmentsSchema } = require('../../../migrations/installmentsMigration');
 const { migratePaymentSettlementsSchema } = require('../../../migrations/paymentSettlementsMigration');
-const { buildModel: buildSettlements } = require('../../../models/paymentSettlementsModel');
+const { buildModel: buildSettlements } = require('../../../domains/payments/models/paymentSettlementsModel');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', '..', '..', 'schema.sql'), 'utf8');
 

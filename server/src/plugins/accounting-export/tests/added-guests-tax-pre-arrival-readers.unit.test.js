@@ -11,14 +11,14 @@ const {
   db, NO_ACOMPTE, WITH_ACOMPTE, PLATFORM, C, forced, fiche, put, pay, rowOf, net, entriesOf, TODAY, register, offered, ficheView,
 } = require('./journalFixture');
 const { respond, ADMIN, cancel, giveAll } = require('./journalFixture');
-const installmentsController = require('../../../controllers/installmentsController');
-const paymentsController = require('../../../controllers/paymentsController');
-const { storedLinkComponents } = require('../../../utils/storedLinkComponents');
-const { computeInstallmentPaidSplit } = require('../../../utils/installmentPaidSplit');
-const { bookedStayBuckets } = require('../../../utils/cancelReservation');
-const { collectedByLine } = require('../../../utils/refunds');
-const reservationsModel = require('../../../models/reservationsModel');
-const installmentsModel = require('../../../models/installmentsModel');
+const installmentsController = require('../../../domains/payments/controllers/installmentsController');
+const paymentsController = require('../../../domains/payments/controllers/paymentsController');
+const { storedLinkComponents } = require('../../../domains/reservations/utils/storedLinkComponents');
+const { computeInstallmentPaidSplit } = require('../../../domains/payments/utils/installmentPaidSplit');
+const { bookedStayBuckets } = require('../../../domains/reservations/utils/cancelReservation');
+const { collectedByLine } = require('../../../domains/finance/utils/refunds');
+const reservationsModel = require('../../../domains/reservations/models/reservationsModel');
+const installmentsModel = require('../../../domains/payments/models/installmentsModel');
 
 const TAX = '46710000';
 

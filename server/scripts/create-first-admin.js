@@ -109,12 +109,12 @@ try {
     }
   }
   require('../src/db/bootstrap').bootstrap(require('../src/database'));
-  const usersModel = require('../src/models/usersModel');
-  const settingsModel = require('../src/models/settingsModel');
-  const twoFactorModel = require('../src/models/twoFactorModel').default;
-  const sessionsModel = require('../src/models/sessionsModel');
-  const { generateTemporaryPassword } = require('../src/utils/passwordGenerator');
-  const { createFirstAdmin, seedEstablishment } = require('../src/utils/firstAdmin');
+  const usersModel = require('../src/domains/settings/models/usersModel');
+  const settingsModel = require('../src/domains/settings/models/settingsModel');
+  const twoFactorModel = require('../src/domains/settings/models/twoFactorModel').default;
+  const sessionsModel = require('../src/domains/settings/models/sessionsModel');
+  const { generateTemporaryPassword } = require('../src/domains/settings/utils/passwordGenerator');
+  const { createFirstAdmin, seedEstablishment } = require('../src/domains/settings/utils/firstAdmin');
   let establishment = null;
   if (arg('establishment')) {
     try {

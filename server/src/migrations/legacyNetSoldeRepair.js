@@ -22,7 +22,7 @@
  */
 
 const TOLERANCE = 0.02;
-const { roundMoneyOrZero: round2 } = require('../utils/pricing/money');
+const { roundMoneyOrZero: round2 } = require('../shared/money');
 const nz = (value) => Number(value || 0);
 
 /**

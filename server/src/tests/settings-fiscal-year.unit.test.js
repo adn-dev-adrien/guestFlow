@@ -2,8 +2,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const settingsModel = require('../models/settingsModel');
-const { shapeResponse } = require('../utils/settingsResponse');
+const settingsModel = require('../domains/settings/models/settingsModel');
+const { shapeResponse } = require('../domains/settings/utils/settingsResponse');
 
 /**
  * Accounting closing month (specs/accounting/fiscal-year-and-nights-sold.md §3.1 + §5). Plain non-secret

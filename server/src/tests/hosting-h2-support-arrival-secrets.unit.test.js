@@ -4,7 +4,7 @@
 // forms stay open to it.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { forbiddenReason } = require('../utils/supportSessionPolicy');
+const { forbiddenReason } = require('../domains/settings/utils/supportSessionPolicy');
 
 const deps = { isSecretSetting: () => false, isSecretRoute: () => false };
 const judge = (method, path, body) => forbiddenReason(method, path, body, deps);

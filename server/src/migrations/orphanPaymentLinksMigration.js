@@ -8,7 +8,7 @@
  * Paid, cancelled and expired rows are never touched. Idempotent via `migrations`.
  */
 
-const { LINK_REASONS } = require('../constants/paymentLinks');
+const { LINK_REASONS } = require('../domains/finance/constants/paymentLinks');
 
 const MIGRATION_NAME = 'orphan_payment_links_withdrawn_v1';
 

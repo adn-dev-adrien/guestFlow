@@ -6,8 +6,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const db = require('../database');
-const clients = require('../models/clientsModel');
-const sales = require('../models/standaloneSalesModel');
+const clients = require('../domains/clients/models/clientsModel');
+const sales = require('../domains/payments/models/standaloneSalesModel');
 
 const client = (lastName) => Number(db.prepare("INSERT INTO clients (firstName, lastName) VALUES ('Sam', ?)").run(lastName).lastInsertRowid);
 

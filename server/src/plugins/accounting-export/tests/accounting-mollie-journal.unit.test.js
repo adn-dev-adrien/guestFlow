@@ -10,7 +10,7 @@ const { createContext } = require('../../sdk/createContext');
 const { entryToRows, buildRows, buildStructuredEntries, CSV_HEADERS } = require('../accountingExport');
 const { create: createController, __test: { mollieEntries } } = require('../controller');
 const { DECLARED, DEFAULTS, createAccountSettings } = require('../settings');
-const { list: listJournal } = require('../../../utils/pluginJournalEntries');
+const { list: listJournal } = require('../../../domains/payments/utils/pluginJournalEntries');
 const { FAR_YEAR: Y } = require('../../../tests/farYearFixture');
 
 const PLAN = { ...DEFAULTS };

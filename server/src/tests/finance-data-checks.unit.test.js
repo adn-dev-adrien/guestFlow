@@ -7,12 +7,12 @@ process.env.NODE_ENV = 'test';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { db, inDays, seed, createStay, save, mark, rowOf, respond } = require('./ledgerFixture');
-const financeModel = require('../models/financeModel');
-const dataChecks = require('../models/financeDataChecksModel');
-const financeDashboardModel = require('../models/financeDashboardModel');
-const controller = require('../controllers/financeDataChecksController');
-const { addDaysToIsoDate } = require('../utils/devisHelpers');
-const { ITEM_LIMIT } = require('../utils/financeDataChecks');
+const financeModel = require('../domains/finance/models/financeModel');
+const dataChecks = require('../domains/finance/models/financeDataChecksModel');
+const financeDashboardModel = require('../domains/finance/models/financeDashboardModel');
+const controller = require('../domains/finance/controllers/financeDataChecksController');
+const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
+const { ITEM_LIMIT } = require('../domains/finance/utils/financeDataChecks');
 
 seed();
 db.prepare(`INSERT INTO properties (id, name, maxGuests, touristTaxMode, touristTaxPerDayPerPerson, basePriceIncludedGuests, extraGuestPrice, extraGuestPriceUnit, defaultCautionAmount)

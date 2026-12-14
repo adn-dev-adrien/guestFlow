@@ -4,8 +4,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const guestEmailSendsModel = require('../models/guestEmailSendsModel');
-const emailLogModel = require('../models/emailLogModel');
+const guestEmailSendsModel = require('../domains/emails/models/guestEmailSendsModel');
+const emailLogModel = require('../domains/emails/models/emailLogModel');
 const { runGuestEmailSequenceMigration } = require('../migrations/migrateGuestEmailSequence');
 const { freshDb, seedProperty, seedClient, seedReservation } = require('./guestEmailSequenceFixtures');
 

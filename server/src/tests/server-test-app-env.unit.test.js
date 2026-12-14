@@ -74,7 +74,7 @@ test('rule 12 (2026-11-01): a NODE_ENV other than test is dropped, so a shell in
 
 test('rule 12 (2026-11-01): under the preload the readers of the audit no longer follow the shell', () => {
   const out = inChild({}, `
-    const { resolveQontoConfig } = require('./src/utils/qonto/qontoConfig');
+    const { resolveQontoConfig } = require('./src/domains/payments/utils/qonto/qontoConfig');
     const before = resolveQontoConfig({ settings: {} });
     process.env.PUBLIC_SITE_ORIGIN = 'https://inline.example';
     const inline = resolveQontoConfig({ settings: {} });
@@ -571,7 +571,7 @@ test('rule 12 (2026-11-01, review of #920; 2026-11-02, audit R14 L-1, review of 
 
 test('rule 12 (2026-11-01, review of #920): a suite started under pm2 does not see itself supervised', () => {
   const out = inChild({ pm_id: '0' }, `
-    const { createRestarter } = require('./src/utils/processRestart');
+    const { createRestarter } = require('./src/domains/settings/utils/processRestart');
     console.log(JSON.stringify({ pmId: process.env.pm_id ?? null, supervised: createRestarter().supervised }));
   `);
   assert.deepEqual(out, { pmId: null, supervised: false });

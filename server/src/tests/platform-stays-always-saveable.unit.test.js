@@ -7,7 +7,7 @@ process.env.DB_PATH = ':memory:';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { FAR_YEAR } = require('./farYearFixture');
-const { judgeStayRules, quoteWithJudgement, stayMovement } = require('../utils/stayRuleJudgement');
+const { judgeStayRules, quoteWithJudgement, stayMovement } = require('../domains/reservations/utils/stayRuleJudgement');
 
 const SPEC = 'specs/reservations/platform-stays-always-saveable.md';
 
@@ -96,7 +96,7 @@ test(`${SPEC} rule 8 — « moved » is read against the stored row`, () => {
 // ---------------------------------------------------------------- the controller, on a real database
 
 const db = require('../database');
-const controller = require('../controllers/reservationsController');
+const controller = require('../domains/reservations/controllers/reservationsController');
 
 const ADMIN = { role: 'admin', roles: ['admin'] };
 function reply() {

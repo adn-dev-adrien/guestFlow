@@ -4,8 +4,8 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const Database = require('better-sqlite3');
-const { PROPERTY_ORDER_SQL, saveOrder, validateOrder, seedFromAlphabeticalOrder, ORDER_CHANGED } = require('../utils/propertyOrder');
-const propertiesModelModule = require('../models/propertiesModel');
+const { PROPERTY_ORDER_SQL, saveOrder, validateOrder, seedFromAlphabeticalOrder, ORDER_CHANGED } = require('../domains/catalogue/utils/propertyOrder');
+const propertiesModelModule = require('../domains/catalogue/models/propertiesModel');
 const { freshDb } = require('./guestEmailSequenceFixtures');
 
 const namesOf = (db) => db.prepare(`SELECT name FROM properties ${PROPERTY_ORDER_SQL}`).all().map((r) => r.name);

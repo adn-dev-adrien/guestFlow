@@ -5,9 +5,9 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { db, inDays, freshProperty, addStay } = require('./datesTakenFixture');
-const controller = require('../controllers/reservationsController');
-const { buildBabyBedSupplementLine } = require('../utils/babyBedSupplement');
-const { addDays } = require('../utils/dateDays');
+const controller = require('../domains/reservations/controllers/reservationsController');
+const { buildBabyBedSupplementLine } = require('../domains/catalogue/utils/babyBedSupplement');
+const { addDays } = require('../shared/dateDays');
 
 const FROM = inDays(60);
 const TO = addDays(FROM, 3);

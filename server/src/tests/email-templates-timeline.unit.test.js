@@ -6,10 +6,10 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { setup, call } = require('./emailTextsFixture');
-const { displayNameOf, timeline } = require('../utils/emailTimeline');
-const emailTemplatesModel = require('../models/emailTemplatesModel');
-const { buildController } = require('../controllers/emailTemplatesController');
-const { buildController: buildTexts } = require('../controllers/emailTextsController');
+const { displayNameOf, timeline } = require('../domains/emails/utils/emailTimeline');
+const emailTemplatesModel = require('../domains/emails/models/emailTemplatesModel');
+const { buildController } = require('../domains/emails/controllers/emailTemplatesController');
+const { buildController: buildTexts } = require('../domains/emails/controllers/emailTextsController');
 
 test('rule 44: a shipped email is named by its purpose; the operator’s own keeps its name', () => {
   assert.equal(displayNameOf({ stableKey: 'arrival_reminder_1d', name: 'Séquence — J-2 arrivée' }), 'Accès et arrivée');

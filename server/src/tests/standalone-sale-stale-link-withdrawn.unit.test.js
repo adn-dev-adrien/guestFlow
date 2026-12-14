@@ -9,11 +9,11 @@ const assert = require('node:assert/strict');
 const db = require('../database');
 const registry = require('../plugins/sdk/registry');
 const { createContext } = require('../plugins/sdk/createContext');
-const standaloneSale = require('../utils/standaloneSale');
-const links = require('../utils/standaloneSaleLinks');
-const sales = require('../models/standaloneSalesModel');
-const paymentLinksModel = require('../models/paymentLinksModel');
-const { runPaymentPoll } = require('../utils/paymentPollRunner');
+const standaloneSale = require('../domains/payments/utils/standaloneSale');
+const links = require('../domains/payments/utils/standaloneSaleLinks');
+const sales = require('../domains/payments/models/standaloneSalesModel');
+const paymentLinksModel = require('../domains/payments/models/paymentLinksModel');
+const { runPaymentPoll } = require('../domains/payments/utils/paymentPollRunner');
 
 const option = (title, price, vatClass) => Number(db.prepare("INSERT INTO options (title, price, priceType, sellableExternally, vatClass) VALUES (?, ?, 'per_stay', 1, ?)").run(title, price, vatClass).lastInsertRowid);
 const beer = option('Bière', 6.5, 'drinks');

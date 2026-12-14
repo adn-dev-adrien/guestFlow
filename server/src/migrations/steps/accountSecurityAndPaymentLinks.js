@@ -8,15 +8,15 @@ function runAccountSecurityAndPaymentLinks(db) {
   // ---------- ACCOUNT SECURITY (specs/hosting/hosting-h2-account-security.md §5) ----------
   // Reset links, second step, backup codes, account history, support access and its log, and the
   // disabled « Support GuestFlow » user. Additive, idempotent.
-  require('../../utils/accountSecuritySchema').applyAccountSecuritySchema(db);
-  require('../../utils/pushSubscriptionsCleanup').pruneIneligiblePushSubscriptions(db);
+  require('../../domains/settings/utils/accountSecuritySchema').applyAccountSecuritySchema(db);
+  require('../../domains/emails/utils/pushSubscriptionsCleanup').pruneIneligiblePushSubscriptions(db);
 
   // ---------- iCal PLACEHOLDER CLIENTS (specs/platforms/ical-import-hardening.md rule 1) ----------
   // Before 2026-10-18 every iCal stay without a guest name shared one placeholder client per feed, so a
   // guest written onto one fiche landed on all of them. Gives each such stay its own placeholder; never
   // touches a client that carries a guest's coordinates. Idempotent, data-only (no schema change).
   try {
-    const split = require('../../utils/icalPlaceholderClientsMigration').splitSharedIcalPlaceholderClients(db);
+    const split = require('../../domains/calendar/models/icalPlaceholderClientsMigration').splitSharedIcalPlaceholderClients(db);
     if (split.movedReservations > 0 || split.renamedClients > 0) {
       console.log(`[ical-clients] ${split.movedReservations} séjour(s) iCal détaché(s) de ${split.splitClients} client(s) partagé(s), ${split.renamedClients} client(s) renommé(s).`);
     }
@@ -34,7 +34,7 @@ function runAccountSecurityAndPaymentLinks(db) {
     const migrationName = 'created_complement_amount_repaired_v1';
     const ran = db.prepare('SELECT 1 FROM migrations WHERE name = ?').get(migrationName);
     if (!ran) {
-      const { runCreatedComplementRepair } = require('../../utils/createdComplementRepair');
+      const { runCreatedComplementRepair } = require('../../domains/reservations/models/createdComplementRepair');
       const tx = db.transaction(() => {
         const result = runCreatedComplementRepair(db);
         if (!result) return;
@@ -54,7 +54,7 @@ function runAccountSecurityAndPaymentLinks(db) {
   if (process.env.SKIP_MIGRATIONS !== 'true') {
     const migrationName = 'zero_deposit_deadline_cleared_v1';
     if (!db.prepare('SELECT 1 FROM migrations WHERE name = ?').get(migrationName)) {
-      const { runZeroDepositDeadlineCleanup } = require('../../utils/zeroDepositDeadlineCleanup');
+      const { runZeroDepositDeadlineCleanup } = require('../../domains/payments/utils/zeroDepositDeadlineCleanup');
       db.transaction(() => {
         const cleared = runZeroDepositDeadlineCleanup(db);
         if (cleared == null) return;
@@ -73,7 +73,7 @@ function runAccountSecurityAndPaymentLinks(db) {
     const migrationName = 'stale_links_of_converted_devis_retired_v1';
     if (!db.prepare('SELECT 1 FROM migrations WHERE name = ?').get(migrationName)) {
       db.transaction(() => {
-        const retired = require('../../utils/staleLinksOfStay').retireStaleLinksOfConvertedDevis(db);
+        const retired = require('../../domains/reservations/utils/staleLinksOfStay').retireStaleLinksOfConvertedDevis(db);
         db.prepare('INSERT INTO migrations (name) VALUES (?)').run(migrationName);
         // eslint-disable-next-line no-console
         console.log(`[migration:stale-links-of-converted-devis] retired ${retired.length} link(s)`);

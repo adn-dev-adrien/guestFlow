@@ -2,7 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { computeWindow } = require('../utils/stayWindow');
+const { computeWindow } = require('../domains/reservations/utils/stayWindow');
 
 const stay = (over = {}) => ({
   startDate: '2026-09-12', endDate: '2026-09-14', checkInTime: '16:00', checkOutTime: '10:00', defaultCheckIn: '15:00', ...over, // date-literal-ok: a recorded value or a pure function's input, never compared with today

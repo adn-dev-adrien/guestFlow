@@ -13,7 +13,7 @@
  * cleanly on error.
  */
 
-const { formatPlatformName } = require('../utils/platformNameFormat');
+const { formatPlatformName } = require('../domains/calendar/utils/platformNameFormat');
 
 function runPlatformNamesNormalization(database) {
   const updateIcalLabel = database.prepare('UPDATE ical_sources SET platformLabel = ? WHERE platformLabel = ?');

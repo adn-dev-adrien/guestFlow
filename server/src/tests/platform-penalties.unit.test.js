@@ -14,12 +14,12 @@ console.log = () => {};
 const db = require('../database');
 console.log = silent;
 
-const { buildController } = require('../controllers/platformPenaltiesController');
-const penaltiesModel = require('../models/platformPenaltiesModel');
-const reservationsModel = require('../models/reservationsModel');
-const { buildLedger } = require('../utils/reservationLedger');
-const { comptaCollected, remainingToPay } = require('../utils/reservationSettlement');
-const { computePlatformCommission } = require('../utils/platformCommission');
+const { buildController } = require('../domains/finance/controllers/platformPenaltiesController');
+const penaltiesModel = require('../domains/finance/models/platformPenaltiesModel');
+const reservationsModel = require('../domains/reservations/models/reservationsModel');
+const { buildLedger } = require('../domains/reservations/utils/reservationLedger');
+const { comptaCollected, remainingToPay } = require('../domains/reservations/utils/reservationSettlement');
+const { computePlatformCommission } = require('../domains/finance/utils/platformCommission');
 
 const TODAY = '2026-10-28';
 const controller = buildController({ database: db, penaltiesModel, reservationsModel, todayOf: () => TODAY });

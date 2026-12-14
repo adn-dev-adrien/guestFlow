@@ -5,8 +5,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { setup, call } = require('./emailTextsFixture');
-const emailTemplatesModel = require('../models/emailTemplatesModel');
-const { buildController } = require('../controllers/emailTemplatesController');
+const emailTemplatesModel = require('../domains/emails/models/emailTemplatesModel');
+const { buildController } = require('../domains/emails/controllers/emailTemplatesController');
 
 const TIMELINE_FIELDS = [
   'anchor', 'createdAt', 'dayOffset', 'displayName', 'enabled', 'hasEnglish', 'id', 'name', 'sendMode', 'shipped',

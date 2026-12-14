@@ -7,12 +7,12 @@ const { requirePlugins } = require('../../sdk/testing');
 if (!requirePlugins(['hourly-resources'])) return;
 const fx = require('./guestArrivalFixtures');
 const { db, fakeProvider, flush, openArrival, orderRows, row } = fx;
-const extraSale = require('../../../utils/extraSale');
-const { processPaidLink } = require('../../../utils/paymentPollRunner');
-const { buildPaymentEffectDeps } = require('../../../utils/paymentEffectDeps');
-const paymentLinksModel = require('../../../models/paymentLinksModel');
+const extraSale = require('../../../domains/pricing/utils/extraSale');
+const { processPaidLink } = require('../../../domains/payments/utils/paymentPollRunner');
+const { buildPaymentEffectDeps } = require('../../../domains/payments/utils/paymentEffectDeps');
+const paymentLinksModel = require('../../../domains/payments/models/paymentLinksModel');
 const schedulingModel = require('../../hourly-resources/schedulingModel');
-const reservationsModel = require('../../../models/reservationsModel');
+const reservationsModel = require('../../../domains/reservations/models/reservationsModel');
 
 const BATH = fx.addBath({ id: 277, price: 30 });
 db.prepare("UPDATE resources SET showsPlanningCard = 1, hourlyEveningStart = '19:00', hourlyEveningRate = 40, heatUpMinutes = 0, openTime = '08:00', closeTime = '22:00' WHERE id = ?").run(BATH);

@@ -10,7 +10,7 @@ const path = require('path');
 
 const { readSourceManifest } = require('../plugins/manifest');
 const { SDK_VERSION } = require('../plugins/sdk/version');
-const { satisfies } = require('../utils/semverRange');
+const { satisfies } = require('../shared/semverRange');
 
 const CLIENT_PLUGINS = path.join(__dirname, '..', '..', '..', 'client', 'src', 'plugins');
 const SERVER_PLUGINS = path.join(__dirname, '..', 'plugins');

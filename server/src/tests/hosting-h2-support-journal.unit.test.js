@@ -4,7 +4,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { journal, readTarget } = require('../utils/supportLogLabels');
+const { journal, readTarget } = require('../domains/settings/utils/supportLogLabels');
 
 // Stored newest first, as `supportAccessModel.logs` returns them.
 const rows = [

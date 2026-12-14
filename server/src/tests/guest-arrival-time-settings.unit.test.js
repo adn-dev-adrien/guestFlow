@@ -4,9 +4,9 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { validatePropertyInput } = require('../utils/propertyValidation');
+const { validatePropertyInput } = require('../domains/catalogue/utils/propertyValidation');
 const { freshDb, seedProperty } = require('./guestEmailSequenceFixtures');
-const propertiesModelModule = require('../models/propertiesModel');
+const propertiesModelModule = require('../domains/catalogue/models/propertiesModel');
 
 const latestOf = (db, id = 1) => db.prepare('SELECT latestCheckIn FROM properties WHERE id = ?').get(id).latestCheckIn;
 

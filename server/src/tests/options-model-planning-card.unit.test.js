@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const optionsModel = require('../models/optionsModel');
+const optionsModel = require('../domains/catalogue/models/optionsModel');
 
 // specs/options/option-planning-card.md §3.1 + §4.1 — the options model round-trips the planning-card
 // config: the toggle, the repeat mode, the default date ('once' only), and the slot list (JSON).

@@ -9,10 +9,10 @@ const db = require('../database');
 const registry = require('../plugins/sdk/registry');
 const { createContext } = require('../plugins/sdk/createContext');
 const coreServices = require('../plugins/sdk/coreServices');
-const prepaidSources = require('../utils/prepaidSources');
-const standaloneSale = require('../utils/standaloneSale');
-const sales = require('../models/standaloneSalesModel');
-const payments = require('../models/standalonePaymentsModel');
+const prepaidSources = require('../domains/finance/utils/prepaidSources');
+const standaloneSale = require('../domains/payments/utils/standaloneSale');
+const sales = require('../domains/payments/models/standaloneSalesModel');
+const payments = require('../domains/payments/models/standalonePaymentsModel');
 
 const reset = () => {
   registry.reset();

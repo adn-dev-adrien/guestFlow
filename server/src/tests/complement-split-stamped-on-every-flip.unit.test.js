@@ -8,7 +8,7 @@ const assert = require('node:assert/strict');
 const {
   db, rowOf, TODAY, NO_ACOMPTE, S, C, forced, fiche, pay,
 } = require('./moneyLedgerFixture');
-const model = require('../models/reservationsModel');
+const model = require('../domains/reservations/models/reservationsModel');
 
 const FORCED_ONLY = {
   taxCents: 0, accommodationCents: 0, optionsCents: 2000, resourcesCents: 0, lines: [{ key: 'custom:forcée', label: 'Forcée', bucket: 'options', cents: 2000 }],
@@ -68,7 +68,7 @@ test('a complement already collected keeps its first stamp, whichever path passe
 });
 
 // Audit R23-S3 — the lines of `complementPaidSplit.js` no test held.
-const { computeComplementPaidSplit, stampComplementPaidSplit } = require('../utils/complementPaidSplit');
+const { computeComplementPaidSplit, stampComplementPaidSplit } = require('../domains/reservations/utils/complementPaidSplit');
 const { put } = require('./moneyLedgerFixture');
 
 test('an adjusted complement is not stamped: the operator’s allocation decides', async () => {

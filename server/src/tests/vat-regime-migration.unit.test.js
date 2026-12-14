@@ -7,7 +7,7 @@ const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
 const { runVatRegimeMigration } = require('../migrations/vatRegimeMigration');
-const vatRegimeModel = require('../models/vatRegimeModel');
+const vatRegimeModel = require('../domains/finance/models/vatRegimeModel');
 
 function legacyDb({ vatRate = 10, rows = 3 } = {}) {
   const db = new Database(':memory:');

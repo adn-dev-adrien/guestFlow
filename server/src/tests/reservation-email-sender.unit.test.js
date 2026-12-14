@@ -7,10 +7,10 @@ const fs = require('fs');
 const path = require('path');
 const Database = require('better-sqlite3');
 
-const emailTemplatesModel = require('../models/emailTemplatesModel');
-const emailLogModel = require('../models/emailLogModel');
-const { ensureDefaultEmailTemplates } = require('../utils/defaultEmailTemplatesSeed');
-const { sendReservationTemplateEmail } = require('../utils/reservationEmailSender');
+const emailTemplatesModel = require('../domains/emails/models/emailTemplatesModel');
+const emailLogModel = require('../domains/emails/models/emailLogModel');
+const { ensureDefaultEmailTemplates } = require('../domains/emails/utils/defaultEmailTemplatesSeed');
+const { sendReservationTemplateEmail } = require('../domains/reservations/utils/reservationEmailSender');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');
 

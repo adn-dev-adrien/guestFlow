@@ -8,7 +8,7 @@ const assert = require('node:assert/strict');
 const {
   setup, insert, month, cell, Y, THIS_YEAR, TODAY,
 } = require('./platformMonthlyFixture');
-const { spreadStay } = require('../utils/platformMonthly');
+const { spreadStay } = require('../domains/finance/utils/platformMonthly');
 
 const cents = (n) => Math.round(n * 100);
 const group = (data, key) => data.ranking.exercises.find((g) => g.key === key);

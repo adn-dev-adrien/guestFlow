@@ -8,9 +8,9 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { seedDb, addStay, addLink, fakeProvider } = require('./paymentLinkLifecycleFixture');
-const { withdrawPaymentLink } = require('../utils/paymentLinkWithdrawal');
-const { buildLedger } = require('../utils/reservationLedger');
-const { localIsoDate } = require('../utils/localDate');
+const { withdrawPaymentLink } = require('../domains/payments/utils/paymentLinkWithdrawal');
+const { buildLedger } = require('../domains/reservations/utils/reservationLedger');
+const { localIsoDate } = require('../shared/localDate');
 
 const inDays = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return localIsoDate(d); };
 
@@ -144,8 +144,8 @@ test('rule 42: a link withdrawn by hand reads « Lien retiré le {jour} » and o
 });
 
 // Review of #902 — the withdrawal and its later reads agree with the connected path.
-const { retryPendingCancellations } = require('../utils/paymentPollRunner');
-const devisModel = require('../models/devisModel');
+const { retryPendingCancellations } = require('../domains/payments/utils/paymentPollRunner');
+const devisModel = require('../domains/devis/models/devisModel');
 const { spies } = require('./paymentLinkLifecycleFixture');
 
 test('rule 42 (L2): a link found paid is read once, and the payment of that read is the one booked', async () => {
@@ -201,7 +201,7 @@ test('rule 42 (L5): a solde link and a full link open together each offer « Ret
   const { db, links } = seedDb();
   const id = addStay(db, { startDate: inDays(40), endDate: inDays(43) });
   const provider = fakeProvider();
-  const { ensurePaymentLink } = require('../utils/paymentRequestService');
+  const { ensurePaymentLink } = require('../domains/payments/utils/paymentRequestService');
   const mintDeps = { database: db, paymentLinksModel: links, provider, resolveAmountCents: (_, type) => (type === 'full' ? 30000 : 21000) };
   const full = await ensurePaymentLink(mintDeps, id, 'full');
   const balance = await ensurePaymentLink(mintDeps, id, 'balance');
@@ -263,7 +263,7 @@ test('rule 42 (R1): sellable nights → the late booking confirms like the conne
 });
 
 test('rule 55 (R1): the admin alert names the closed or taken nights and the action', () => {
-  const { buildNotificationService } = require('../utils/notificationService');
+  const { buildNotificationService } = require('../domains/emails/utils/notificationService');
   const { buildPaidAfterCancelEmail } = buildNotificationService().__test;
   const resa = { id: 9, kind: 'reservation', devisNumber: null, propertyName: 'Gite', startDate: inDays(40), endDate: inDays(43) };
   const link = { id: 3, amountCents: 9000 };

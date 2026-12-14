@@ -10,10 +10,10 @@ const assert = require('node:assert/strict');
 
 const db = require('../database');
 const { globalFetch } = require('./icalFetchFixture');
-const model = require('../models/propertyIcalModel').buildModel(require('../database'), { fetchImpl: globalFetch });
-const icalModel = require('../models/icalModel');
-const { todayIso } = require('../utils/localDate');
-const { addDaysToIsoDate } = require('../utils/devisHelpers');
+const model = require('../domains/calendar/models/propertyIcalModel').buildModel(require('../database'), { fetchImpl: globalFetch });
+const icalModel = require('../domains/calendar/models/icalModel');
+const { todayIso } = require('../shared/localDate');
+const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
 
 // Every stay hangs on a day 248 days out (specs/tech/server-test-isolation.md rule 6): `day(n)` is n days after it,
 // `compact(n)` the same day as an iCal DATE.

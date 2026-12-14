@@ -220,7 +220,7 @@ test('rule 27 — a payment that came through a link or a prepaid instrument is 
   const id = f.book();
   await f.call('commit', { id, body: {} });
   const saleId = f.visits.saleIdOf(f.row(id));
-  require('../../../utils/standaloneSale').receive(saleId, { method: 'card', amountCents: 5000, paidAt: DAY, source: 'payment-link:41' });
+  require('../../../domains/payments/utils/standaloneSale').receive(saleId, { method: 'card', amountCents: 5000, paidAt: DAY, source: 'payment-link:41' });
   const page = await fiche(id);
   const [row] = page.ledger.payments;
   assert.ok(row.stateLabel.endsWith('lien de paiement'));

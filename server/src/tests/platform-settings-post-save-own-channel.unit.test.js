@@ -13,8 +13,8 @@ const assert = require('node:assert/strict');
 const silent = console.log;
 console.log = () => {};
 const db = require('../database');
-const platformsController = require('../controllers/platformsController');
-const { setDirectChannels, setChoreFreeChannels, isDirectChannel } = require('../utils/platformNameFormat');
+const platformsController = require('../domains/calendar/controllers/platformsController');
+const { setDirectChannels, setChoreFreeChannels, isDirectChannel } = require('../domains/calendar/utils/platformNameFormat');
 console.log = silent;
 
 for (const name of ['Vrbo', 'Lodgify']) db.prepare('INSERT OR IGNORE INTO platforms (name) VALUES (?)').run(name);

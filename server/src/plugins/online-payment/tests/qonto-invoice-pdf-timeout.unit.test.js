@@ -3,7 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { buildQontoClient } = require('../../../utils/qonto/qontoClient');
+const { buildQontoClient } = require('../../../domains/payments/utils/qonto/qontoClient');
 
 const answer = (body) => ({ ok: true, status: 200, text: async () => JSON.stringify(body), headers: { get: () => null } });
 

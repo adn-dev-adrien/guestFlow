@@ -8,12 +8,12 @@ const Database = require('better-sqlite3');
 
 const registry = require('../plugins/sdk/registry');
 const { createContext } = require('../plugins/sdk/createContext');
-const paymentProviders = require('../utils/paymentProviders');
-const paymentsController = require('../controllers/paymentsController');
-const { buildController: buildDashboardController } = require('../controllers/dashboardController');
+const paymentProviders = require('../domains/payments/utils/paymentProviders');
+const paymentsController = require('../domains/payments/controllers/paymentsController');
+const { buildController: buildDashboardController } = require('../domains/dashboard/controllers/dashboardController');
 const { migratePaymentLinksToProviders } = require('../migrations/paymentLinksProviderMigration');
 const { migrateInstallmentsSchema } = require('../migrations/installmentsMigration');
-const paymentLinksModel = require('../models/paymentLinksModel');
+const paymentLinksModel = require('../domains/payments/models/paymentLinksModel');
 
 const provider = (over = {}) => ({
   id: 'qonto',

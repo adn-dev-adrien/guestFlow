@@ -9,9 +9,9 @@ const os = require('node:os');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 
-const { stageRelease, sha256File } = require('../utils/updateStaging');
-const { resolvePaths } = require('../utils/deploymentPaths');
-const { signSums } = require('../utils/releaseSignature');
+const { stageRelease, sha256File } = require('../domains/settings/utils/updateStaging');
+const { resolvePaths } = require('../db/deploymentPaths');
+const { signSums } = require('../domains/settings/utils/releaseSignature');
 
 const tmp = (prefix) => fs.mkdtempSync(path.join(os.tmpdir(), prefix));
 
@@ -129,7 +129,7 @@ test('rule 55 — a log that cannot be written never stops the staging', async (
 });
 
 test('rule 55 — the controller wires the log file into the staging and records the backup and the hand-over', () => {
-  const source = fs.readFileSync(path.join(__dirname, '..', 'controllers', 'systemController.js'), 'utf8');
+  const source = fs.readFileSync(path.join(__dirname, '..', 'domains', 'settings', 'controllers', 'systemController.js'), 'utf8');
   assert.match(source, /log: \(line\) => appendUpdateLog\(logFile, line\)/);
   assert.match(source, /sauvegarde de la base : OK/);
   assert.match(source, /bascule : lancement de l’assistant de mise à jour/);

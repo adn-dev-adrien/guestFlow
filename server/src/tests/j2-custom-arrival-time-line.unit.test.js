@@ -5,7 +5,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 const { runJ2CustomArrivalTimeLineMigration } = require('../migrations/migrateJ2CustomArrivalTimeLine');
-const { renderTemplate } = require('../utils/emailTemplateRenderer');
+const { renderTemplate } = require('../domains/emails/utils/emailTemplateRenderer');
 
 const FR_LINE = '- Pouvez-vous nous dire vers quelle heure vous pensez arriver ? Un simple mot en réponse à ce mail, et nous serons là pour vous recevoir.';
 const EN_LINE = '- Could you tell us roughly when you expect to arrive? A simple reply to this email, and we will be there to greet you.';

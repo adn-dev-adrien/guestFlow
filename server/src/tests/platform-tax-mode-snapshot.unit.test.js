@@ -11,9 +11,9 @@ const assert = require('node:assert/strict');
 const {
   db, NO_ACOMPTE, S, C, fiche, put, pay, rowOf, preview, ficheOf, reportOf,
 } = require('./touristTaxLoopFixture');
-const finance = require('../models/financeModel');
-const { refreshDirectChannels } = require('../utils/platformNameFormat');
-const { runModeSnapshotMigration } = require('../utils/touristTaxModeSnapshot');
+const finance = require('../domains/finance/models/financeModel');
+const { refreshDirectChannels } = require('../domains/calendar/utils/platformNameFormat');
+const { runModeSnapshotMigration } = require('../domains/pricing/utils/touristTaxModeSnapshot');
 
 const FLAGS = { platform: [1, 1], platform_reversed: [1, 0], owner: [0, 0] };
 let counter = 0;

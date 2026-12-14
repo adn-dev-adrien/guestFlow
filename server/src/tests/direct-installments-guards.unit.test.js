@@ -7,17 +7,17 @@ const assert = require('node:assert/strict');
 const Module = require('module');
 const Database = require('better-sqlite3');
 
-const { ensureInstallmentLink, sendInstallmentRequest } = require('../utils/paymentRequestService');
-const { processPaidLink, retryPendingCancellations } = require('../utils/paymentPollRunner');
-const { templateAutoSends } = require('../utils/autoSendPolicy');
-const { PAYMENT_STABLE_KEYS } = require('../utils/defaultEmailTemplatesRegistry');
-const { ensureDefaultEmailTemplates } = require('../utils/defaultEmailTemplatesSeed');
-const { createInstallmentRequests } = require('../utils/installmentRequests');
-const { buildController: buildEmailsController } = require('../controllers/emailsController');
-const { buildController: buildTemplatesController } = require('../controllers/emailTemplatesController');
-const { buildModel: buildLogModel } = require('../models/emailLogModel');
-const { buildModel: buildQueueModel } = require('../models/emailManualQueueModel');
-const { buildModel: buildTemplatesModel } = require('../models/emailTemplatesModel');
+const { ensureInstallmentLink, sendInstallmentRequest } = require('../domains/payments/utils/paymentRequestService');
+const { processPaidLink, retryPendingCancellations } = require('../domains/payments/utils/paymentPollRunner');
+const { templateAutoSends } = require('../domains/emails/utils/autoSendPolicy');
+const { PAYMENT_STABLE_KEYS } = require('../domains/emails/utils/defaultEmailTemplatesRegistry');
+const { ensureDefaultEmailTemplates } = require('../domains/emails/utils/defaultEmailTemplatesSeed');
+const { createInstallmentRequests } = require('../domains/payments/utils/installmentRequests');
+const { buildController: buildEmailsController } = require('../domains/emails/controllers/emailsController');
+const { buildController: buildTemplatesController } = require('../domains/emails/controllers/emailTemplatesController');
+const { buildModel: buildLogModel } = require('../domains/emails/models/emailLogModel');
+const { buildModel: buildQueueModel } = require('../domains/emails/models/emailManualQueueModel');
+const { buildModel: buildTemplatesModel } = require('../domains/emails/models/emailTemplatesModel');
 const { migrateInstallmentsSchema } = require('../migrations/installmentsMigration');
 const { createHarness, call, TODAY } = require('./directInstallmentsFixtures');
 
@@ -78,11 +78,11 @@ test('rule 17 — a save by anyone (plugin, SAS) retires the links of the amount
     './installmentsController': {
       retireChangedLinks: (id) => retired.push(id), planFor: () => null, syncAfterSave: () => {}, platformChangeRefusal: () => null,
     },
-    '../utils/pricing': { calculateReservationQuote: () => ({ totalPrice: 0, finalPrice: 100, depositAmount: 0, balanceAmount: 100, optionLines: [], resourceLines: [], nightlyBreakdown: [], nights: 2, error: null }) },
-    '../utils/occupancy': { getNightBlocksFromTimes: () => ({}), buildOccupiedDatesFromReservations: () => [] },
-    '../utils/reservationHelpers': { computeNextIcalSyncLocked: () => 0, getTodayIsoDate: () => '2026-06-04' },
-    '../utils/reservationAudit': { buildAuditSnapshotFromPayload: () => ({}), computeAuditChanges: () => [] },
-    '../models/reservationsModel': new Proxy({}, { get: (_, k) => {
+    '../domains/pricing/utils/pricing': { calculateReservationQuote: () => ({ totalPrice: 0, finalPrice: 100, depositAmount: 0, balanceAmount: 100, optionLines: [], resourceLines: [], nightlyBreakdown: [], nights: 2, error: null }) },
+    '../domains/reservations/utils/occupancy': { getNightBlocksFromTimes: () => ({}), buildOccupiedDatesFromReservations: () => [] },
+    '../domains/reservations/utils/reservationHelpers': { computeNextIcalSyncLocked: () => 0, getTodayIsoDate: () => '2026-06-04' },
+    '../domains/reservations/utils/reservationAudit': { buildAuditSnapshotFromPayload: () => ({}), computeAuditChanges: () => [] },
+    '../domains/reservations/models/reservationsModel': new Proxy({}, { get: (_, k) => {
       // The stay exists: an unknown id is refused 404 first (reservations-backend-mvc rule 26, audit R44-C-L3).
       if (k === 'getRow') return (id) => ({ id: Number(id), kind: 'reservation', platform: 'direct' });
       if (k === 'getPropertyCapacity') return () => ({ maxGuests: 99, maxBabies: 99, singleBeds: 99, doubleBeds: 99, babyBeds: 99 });
@@ -94,12 +94,12 @@ test('rule 17 — a save by anyone (plugin, SAS) retires the links of the amount
       if (k === 'getPricingSnapshot') return () => ({ lockedNightlyBreakdown: [], lockedOptionLines: [], lockedResourceLines: [] });
       return () => null;
     } }),
-    '../models/settingsModel': { read: () => ({}) },
-    '../models/propertyOptionDefaultsModel': { listForProperty: () => [] },
+    '../domains/settings/models/settingsModel': { read: () => ({}) },
+    '../domains/catalogue/models/propertyOptionDefaultsModel': { listForProperty: () => [] },
     '../database': { prepare() { return { get: () => ({}), run: () => ({ changes: 0 }), all: () => [] }; } },
   }, () => {
-    delete require.cache[require.resolve('../controllers/reservationsController')];
-    return require('../controllers/reservationsController');
+    delete require.cache[require.resolve('../domains/reservations/controllers/reservationsController')];
+    return require('../domains/reservations/controllers/reservationsController');
   });
   try {
     assert.equal(load(null).performUpdate('7', { ...body }).status, 200);
@@ -107,7 +107,7 @@ test('rule 17 — a save by anyone (plugin, SAS) retires the links of the amount
     assert.equal(load({ error: 'conflict', code: 'X' }).performUpdate('8', { ...body }).status, 409);
     assert.deepEqual(retired, ['7'], 'refused: nothing was saved, nothing retired');
   } finally {
-    delete require.cache[require.resolve('../controllers/reservationsController')];
+    delete require.cache[require.resolve('../domains/reservations/controllers/reservationsController')];
   }
 });
 
@@ -244,7 +244,7 @@ test('rule 40 — a link paid for an installment already collected is a double p
 test('rule 39 — the link carries a VAT basket that adds up to the installment, the tourist tax exempt', async () => {
   const h = await withPlan();
   h.db.prepare('UPDATE reservations SET touristTaxTotal = 31 WHERE id = ?').run(h.reservationId);
-  const { __test } = require('../controllers/paymentsController');
+  const { __test } = require('../domains/payments/controllers/paymentsController');
   const deps = { ...h.deps, resolveInstallmentItems: (id, installment, plan) => __test.resolveInstallmentComponents(id, installment, plan, h.db) };
   await ensureInstallmentLink(deps, h.reservationId, h.rows[2].id);
   const args = h.provider.calls.created[0];

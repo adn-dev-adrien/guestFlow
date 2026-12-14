@@ -12,8 +12,8 @@ const {
   deliveryPicker, deliveryTimes, ignitionInHours, nextOpening, rangesOn, serviceState, wallClock,
 } = require('../serviceHours');
 const createServiceHoursModel = require('../models/serviceHoursModel');
-const { todayIso } = require('../../../utils/localDate');
-const { addDaysToIsoDate } = require('../../../utils/devisHelpers');
+const { todayIso } = require('../../../shared/localDate');
+const { addDaysToIsoDate } = require('../../../domains/devis/utils/devisHelpers');
 
 const range = (from, to) => ({ from, to });
 const WEEK = Object.freeze({ 0: [range('09:00', '12:00')], 1: [], 2: [range('08:00', '12:00'), range('16:00', '20:00')], 3: [range('08:00', '12:00'), range('16:00', '20:00')], 4: [range('08:00', '12:00'), range('16:00', '20:00')], 5: [range('08:00', '12:00'), range('16:00', '20:00')], 6: [range('08:00', '12:00'), range('16:00', '20:00')] });

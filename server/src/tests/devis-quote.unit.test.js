@@ -14,8 +14,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const { recomputeDevisQuote, fullPaymentCents, fullPaymentComponents } = require('../utils/devisQuote');
-const { calculateReservationQuote } = require('../utils/pricing');
+const { recomputeDevisQuote, fullPaymentCents, fullPaymentComponents } = require('../domains/devis/utils/devisQuote');
+const { calculateReservationQuote } = require('../domains/pricing/utils/pricing');
 
 // ---------- Part A: agreed amount + tax decision + anti-drift + fallback ----------
 

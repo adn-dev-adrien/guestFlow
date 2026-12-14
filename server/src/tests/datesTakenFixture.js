@@ -7,8 +7,8 @@ process.env.DB_PATH = ':memory:';
 process.env.TZ = 'Europe/Paris';
 
 const db = require('../database');
-const paymentLinksModel = require('../models/paymentLinksModel');
-const { localIsoDate } = require('../utils/localDate');
+const paymentLinksModel = require('../domains/payments/models/paymentLinksModel');
+const { localIsoDate } = require('../shared/localDate');
 
 const inDays = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return localIsoDate(d); };
 const compact = (iso) => iso.replace(/-/g, '');
@@ -56,8 +56,8 @@ const linkOf = (id) => db.prepare('SELECT * FROM payment_links WHERE id = ?').ge
 // Rules 18, 19, 64 — the provider deactivates a withdrawn link, then (`lastLook`) reads it once more an hour later.
 // `provider` is a paymentLinkLifecycleFixture.fakeProvider.
 async function providerReads(linkId, provider, { lastLook = true } = {}) {
-  const { retryPendingCancellations, runLastLooks } = require('../utils/paymentPollRunner');
-  const devisModel = require('../models/devisModel');
+  const { retryPendingCancellations, runLastLooks } = require('../domains/payments/utils/paymentPollRunner');
+  const devisModel = require('../domains/devis/models/devisModel');
   await retryPendingCancellations({ paymentLinksModel, provider, database: db, only: linkId, devisModel });
   if (!lastLook) return;
   db.prepare('UPDATE payment_links SET lastLookAt = ? WHERE id = ? AND lastLookAt IS NOT NULL').run(new Date(Date.now() - 1000).toISOString(), linkId);
@@ -82,7 +82,7 @@ function bookingFeed(propertyId) {
     .run(source.id, propertyId, source.name, source.url, source.platformKey, source.platformLabel);
   let events = [];
   const fetchImpl = async () => ({ ok: true, status: 200, text: async () => icsFeed(events) });
-  const model = require('../models/propertyIcalModel').buildModel(db, { fetchImpl });
+  const model = require('../domains/calendar/models/propertyIcalModel').buildModel(db, { fetchImpl });
   return {
     source,
     sync: async (next) => { events = next; return model.syncSource(source); },

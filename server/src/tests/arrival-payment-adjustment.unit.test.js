@@ -5,7 +5,7 @@
 const test = require('node:test');
 const assert = require('node:assert');
 
-const { resolveArrivalPaymentAdjustment } = require('../utils/arrivalPaymentAdjustment');
+const { resolveArrivalPaymentAdjustment } = require('../domains/reservations/utils/arrivalPaymentAdjustment');
 
 // 720,82 € de solde + 132 € de complément, dont 720,82 € d'hébergement.
 const PAYMENT = { bucketsTotal: 852.82, accommodation: 720.82 };

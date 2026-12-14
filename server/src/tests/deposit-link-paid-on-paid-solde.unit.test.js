@@ -7,7 +7,7 @@ process.env.DB_PATH = ':memory:';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const f = require('./reservationSaveFixture');
-const ns = require('../utils/notificationService');
+const ns = require('../domains/emails/utils/notificationService');
 const { stayWithDisabledAcompte, pay } = require('./disabledAcompteLinkFixture');
 
 const cents = (n) => Math.round(Number(n) * 100);

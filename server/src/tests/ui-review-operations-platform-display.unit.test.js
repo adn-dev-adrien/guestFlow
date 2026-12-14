@@ -3,7 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { platformDisplay } = require('../utils/platformDisplay');
+const { platformDisplay } = require('../domains/calendar/utils/platformDisplay');
 
 test('rule 15 — the reservation list carries the display name the calendar prints', () => {
   assert.equal(platformDisplay('GitesDeFrance'), 'Gîtes de France');

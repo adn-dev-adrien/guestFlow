@@ -10,7 +10,7 @@ const events = [];
 bus.emit = (name, payload) => { events.push([name, payload && payload.reservationId]); };
 
 const { db, inDays, createStay, rowOf } = require('./ledgerFixture');
-const controller = require('../controllers/reservationsController');
+const controller = require('../domains/reservations/controllers/reservationsController');
 
 function call(handler, params) {
   const res = { statusCode: 200, body: null, status(c) { this.statusCode = c; return this; }, json(b) { this.body = b; return this; } };

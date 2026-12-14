@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 
 const {
   renderMarkdown, resolveVariables, renderVersion, buildTermsVariables, TERMS_VARIABLES,
-} = require('../utils/termsRenderer');
+} = require('../domains/settings/utils/termsRenderer');
 
 test('raw HTML is escaped, never rendered — a script tag stays text', () => {
   const html = renderMarkdown('<script>alert(1)</script>\n<img src=x onerror=alert(1)>');

@@ -6,8 +6,8 @@ process.env.DB_PATH = ':memory:';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
-const bookingLines = require('../models/bookingLinesModel');
-const { runPricingLinesMigration } = require('../utils/pricingLinesMigration');
+const bookingLines = require('../domains/reservations/models/bookingLinesModel');
+const { runPricingLinesMigration } = require('../domains/pricing/models/pricingLinesMigration');
 
 const DDL = `
   CREATE TABLE options (id INTEGER PRIMARY KEY, title TEXT, priceType TEXT, showsPlanningCard INTEGER DEFAULT 0, displayToClient INTEGER DEFAULT 1,

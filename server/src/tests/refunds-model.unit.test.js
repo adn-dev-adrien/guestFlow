@@ -2,15 +2,15 @@
 // The model against the real schema (header + lines in one transaction, cascades, the two total
 // readings), then the controller against stub deps (caps enforced, register refreshed).
 
-const { todayIso: localTodayIso } = require('../utils/localDate');
+const { todayIso: localTodayIso } = require('../shared/localDate');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
 const Database = require('better-sqlite3');
 
-const refundsModel = require('../models/refundsModel');
-const refundsController = require('../controllers/refundsController');
+const refundsModel = require('../domains/finance/models/refundsModel');
+const refundsController = require('../domains/finance/controllers/refundsController');
 const { createController: createRefundsController } = refundsController;
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');

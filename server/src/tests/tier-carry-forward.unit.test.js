@@ -2,8 +2,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const { calculateReservationQuote } = require('../utils/pricing').__test;
-const { normalizeProgressiveTiers } = require('../utils/pricing');
+const { calculateReservationQuote } = require('../domains/pricing/utils/pricing').__test;
+const { normalizeProgressiveTiers } = require('../domains/pricing/utils/pricing');
 
 // specs/pricing/tariff-recipes.md §3.6 rule 39 — beyond the last configured tier, that tier's price
 // repeats for every further night. A season with NO configured tier keeps the legacy weekly model.

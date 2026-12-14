@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const reservationsRoute = require('../routes/reservations');
+const reservationsRoute = require('../domains/reservations/routes/reservations');
 
 const { computeNextIcalSyncLocked } = reservationsRoute.__test;
 

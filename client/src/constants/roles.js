@@ -1,4 +1,4 @@
-// Client-side mirror of server/src/constants/roles.js. The server is the single source of truth
+// Client-side mirror of server/src/domains/settings/constants/roles.js. The server is the single source of truth
 // (a server unit test snapshots ROLES + ROLE_LABELS to catch drift); this file is the read-only
 // projection used by the UI (sidebar gating, role multi-select, status chips).
 
@@ -32,7 +32,7 @@ export function roleLabel(role) {
   return ROLE_LABELS[role] || role;
 }
 
-// Mirror of the server helper (server/src/constants/roles.js). Every reception restriction — the
+// Mirror of the server helper (server/src/domains/settings/constants/roles.js). Every reception restriction — the
 // reduced home page, the inert client/reservation links, the SAS re-edit lock — keys on the same
 // predicate: holds `reception` and NOT `admin` (a combined account is a full admin).
 export function isReceptionOnly(user) {

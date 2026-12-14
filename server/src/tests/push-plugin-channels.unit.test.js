@@ -16,8 +16,8 @@ const silent = console.log;
 console.log = () => {};
 const registry = require('../plugins/sdk/registry');
 const { createContext } = require('../plugins/sdk/createContext');
-const pushController = require('../controllers/pushController');
-const { create: createModel } = require('../models/pushSubscriptionsModel');
+const pushController = require('../domains/emails/controllers/pushController');
+const { create: createModel } = require('../domains/emails/models/pushSubscriptionsModel');
 const { applyPushChannelPrefsSchema, runPushChannelPrefsMigration } = require('../migrations/pushChannelPrefsMigration');
 console.log = silent;
 

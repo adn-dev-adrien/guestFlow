@@ -16,7 +16,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { keyOf, violationsOf, RANK } = require('./helpers/pricingImportGraph');
 
-const ROOT = path.join(__dirname, '..', 'utils', 'pricing');
+const ROOT = path.join(__dirname, '..', 'domains', 'pricing', 'utils', 'pricing');
 const ALLOWED_VIOLATIONS = [];
 
 const readFile = (file) => { try { return fs.readFileSync(file, 'utf8'); } catch { return undefined; } };

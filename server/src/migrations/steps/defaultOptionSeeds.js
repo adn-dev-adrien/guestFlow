@@ -5,15 +5,15 @@
  */
 
 function runDefaultOptionSeeds(db) {
-  const { ensureDefaultBedLinenOption } = require('../../utils/bedLinenSeed');
+  const { ensureDefaultBedLinenOption } = require('../../domains/catalogue/utils/bedLinenSeed');
   ensureDefaultBedLinenOption(db);
   db.ensureDefaultBedLinenOption = ensureDefaultBedLinenOption;
 
-  const { ensureDefaultBathroomLinenOption } = require('../../utils/bathroomLinenSeed');
+  const { ensureDefaultBathroomLinenOption } = require('../../domains/catalogue/utils/bathroomLinenSeed');
   ensureDefaultBathroomLinenOption(db);
   db.ensureDefaultBathroomLinenOption = ensureDefaultBathroomLinenOption;
 
-  const { ensureDefaultBathMatOption } = require('../../utils/bathMatSeed');
+  const { ensureDefaultBathMatOption } = require('../../domains/catalogue/utils/bathMatSeed');
   ensureDefaultBathMatOption(db);
   db.ensureDefaultBathMatOption = ensureDefaultBathMatOption;
 
@@ -21,28 +21,28 @@ function runDefaultOptionSeeds(db) {
   // pattern as the two linen seeds above: ensures the catalog carries exactly one
   // `autoOptionType = 'breakfast'` row, promoting any existing operator-created variant
   // before inserting a fresh row.
-  const { ensureDefaultBreakfastOption } = require('../../utils/breakfastSeed');
+  const { ensureDefaultBreakfastOption } = require('../../domains/catalogue/utils/breakfastSeed');
   ensureDefaultBreakfastOption(db);
   db.ensureDefaultBreakfastOption = ensureDefaultBreakfastOption;
 
   // specs/emails/j1-arrival-reminder-email.md §4.1 — tag the existing "Ménage" option with
   // `autoOptionType = 'cleaning'` so the J-1 reminder can detect whether cleaning was booked.
   // Promotion only (never creates a row); idempotent; untyped rows only.
-  const { ensureCleaningOptionTagged } = require('../../utils/cleaningOptionSeed');
+  const { ensureCleaningOptionTagged } = require('../../domains/pricing/utils/cleaningOptionSeed');
   ensureCleaningOptionTagged(db);
   db.ensureCleaningOptionTagged = ensureCleaningOptionTagged;
 
   // specs/payments/cancellation-insurance.md §3.2 — the « Assurance annulation » article, seeded « par nuit »
   // and unpriced (0 €) so it stays invisible to guests until Adrien sets its tariff. Keyed by
   // `seedKey`, linked to every property on each boot.
-  const { ensureCancellationInsuranceOption } = require('../../utils/cancellationInsuranceSeed');
+  const { ensureCancellationInsuranceOption } = require('../../domains/catalogue/utils/cancellationInsuranceSeed');
   ensureCancellationInsuranceOption(db);
   db.ensureCancellationInsuranceOption = ensureCancellationInsuranceOption;
 
   // specs/options/baby-bed-supplement.md §5 — the « Lit bébé » supplement (5 € per cot, for the stay). Same
   // structural contract: keyed by `seedKey`, linked to every property on each boot. Engine-managed
   // (`autoOptionType = 'baby_bed'`), so it is derived from the reservation's cot count, never ticked.
-  const { ensureBabyBedSupplementOption } = require('../../utils/babyBedSupplementSeed');
+  const { ensureBabyBedSupplementOption } = require('../../domains/catalogue/utils/babyBedSupplementSeed');
   ensureBabyBedSupplementOption(db);
   db.ensureBabyBedSupplementOption = ensureBabyBedSupplementOption;
 
@@ -55,7 +55,7 @@ function runDefaultOptionSeeds(db) {
     const ran = db.prepare('SELECT 1 FROM migrations WHERE name = ?').get(migrationName);
     const optCols = db.prepare('PRAGMA table_info(options)').all().map((c) => c.name);
     if (!ran && optCols.includes('category')) {
-      const { runOptionCategoriesMigration } = require('../../utils/optionCategoriesMigration');
+      const { runOptionCategoriesMigration } = require('../../domains/catalogue/models/optionCategoriesMigration');
       const { animations, meals } = runOptionCategoriesMigration(db);
       db.prepare('INSERT INTO migrations (name) VALUES (?)').run(migrationName);
       if (animations > 0 || meals > 0) {
@@ -73,7 +73,7 @@ function runDefaultOptionSeeds(db) {
     const ran = db.prepare('SELECT 1 FROM migrations WHERE name = ?').get(migrationName);
     const optCols = db.prepare('PRAGMA table_info(options)').all().map((c) => c.name);
     if (!ran && optCols.includes('alwaysVisible')) {
-      const { runBreakfastCategoryMigration } = require('../../utils/optionCategoriesMigration');
+      const { runBreakfastCategoryMigration } = require('../../domains/catalogue/models/optionCategoriesMigration');
       const { moved } = runBreakfastCategoryMigration(db);
       db.prepare('INSERT INTO migrations (name) VALUES (?)').run(migrationName);
       if (moved > 0) {
@@ -89,7 +89,7 @@ function runDefaultOptionSeeds(db) {
     const migrationName = 'option_stay_wide_v1';
     const optCols = db.prepare('PRAGMA table_info(options)').all().map((c) => c.name);
     if (optCols.includes('stayWide') && !db.prepare('SELECT 1 FROM migrations WHERE name = ?').get(migrationName)) {
-      const { seedStayWideOptions } = require('../../utils/stayWideOptions');
+      const { seedStayWideOptions } = require('../../domains/reservations/utils/stayWideOptions');
       const ticked = db.transaction(() => {
         const count = seedStayWideOptions(db);
         db.prepare('INSERT OR IGNORE INTO migrations (name) VALUES (?)').run(migrationName);

@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 
 const {
   timeToHour, addIsoDays, getNightBlocksFromTimes, buildOccupiedDatesFromReservations,
-} = require('../utils/occupancy');
+} = require('../domains/reservations/utils/occupancy');
 
 test('timeToHour parses HH:MM to decimal hours', () => {
   assert.equal(timeToHour('15:30'), 15.5);

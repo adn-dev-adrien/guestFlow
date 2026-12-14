@@ -14,17 +14,17 @@ const fs = require('node:fs');
 const path = require('node:path');
 const Database = require('better-sqlite3');
 
-const { cancelReservation } = require('../utils/cancelReservation');
-const { recordInstallmentPayment } = require('../utils/installmentPayment');
+const { cancelReservation } = require('../domains/reservations/utils/cancelReservation');
+const { recordInstallmentPayment } = require('../domains/payments/utils/installmentPayment');
 const { migrateInstallmentsSchema } = require('../migrations/installmentsMigration');
-const { buildRefundableLines } = require('../utils/refunds');
-const { localIsoDate } = require('../utils/localDate');
-const reservationsModelFactory = require('../models/reservationsModel');
-const refundsModelFactory = require('../models/refundsModel');
-const compensationsModelFactory = require('../models/cancellationCompensationsModel');
-const paymentLinksModelFactory = require('../models/paymentLinksModel');
-const { buildModel: buildInstallmentsModel } = require('../models/installmentsModel');
-const { computeInstallmentPaidSplit } = require('../utils/installmentPaidSplit');
+const { buildRefundableLines } = require('../domains/finance/utils/refunds');
+const { localIsoDate } = require('../shared/localDate');
+const reservationsModelFactory = require('../domains/reservations/models/reservationsModel');
+const refundsModelFactory = require('../domains/finance/models/refundsModel');
+const compensationsModelFactory = require('../domains/reservations/models/cancellationCompensationsModel');
+const paymentLinksModelFactory = require('../domains/payments/models/paymentLinksModel');
+const { buildModel: buildInstallmentsModel } = require('../domains/payments/models/installmentsModel');
+const { computeInstallmentPaidSplit } = require('../domains/payments/utils/installmentPaidSplit');
 const { optionalPlugin, skipWithout } = require('../plugins/sdk/testing');
 
 const { create: createAccountingModel } = optionalPlugin(() => require('../plugins/accounting-export/accountingModel'));

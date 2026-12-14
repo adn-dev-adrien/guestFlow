@@ -1899,7 +1899,7 @@ export default function ReservationPage() {
   const teensCount = Number(form.teens) || 0;
   const babiesCount = Number(form.babies) || 0;
   // ONE total for everyone over 2, babies apart (specs/reservations/property-capacity-single-total.md §3).
-  // Mirrors server/src/utils/capacity.js for the inline warning only — the server decides.
+  // Mirrors server/src/domains/reservations/utils/capacity.js for the inline warning only — the server decides.
   const guestsCount = adultsCount + childrenCount + teensCount;
   // maxGuests 0 = capacity not configured (guard off); maxBabies 0 = no babies accepted (enforced).
   // A composed stay is placed property by property by the server, never against the fiche's one logement.

@@ -6,12 +6,12 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const f = require('./ledgerFixture');
-const devisModel = require('../models/devisModel');
-const installmentsModel = require('../models/installmentsModel');
-const { confirmDevisPayment } = require('../utils/devisPaymentConfirmation');
-const { datesAtConversion, countAtConversion, amountsAtConversion } = require('../utils/quoteInstallmentOffer');
-const { addDaysToIsoDate } = require('../utils/devisHelpers');
-const { todayIso } = require('../utils/localDate');
+const devisModel = require('../domains/devis/models/devisModel');
+const installmentsModel = require('../domains/payments/models/installmentsModel');
+const { confirmDevisPayment } = require('../domains/devis/utils/devisPaymentConfirmation');
+const { datesAtConversion, countAtConversion, amountsAtConversion } = require('../domains/pricing/utils/quoteInstallmentOffer');
+const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
+const { todayIso } = require('../shared/localDate');
 
 const { db, inDays } = f;
 f.seed();

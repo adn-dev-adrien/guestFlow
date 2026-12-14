@@ -10,8 +10,8 @@ const path = require('path');
 const Module = require('module');
 const Database = require('better-sqlite3');
 
-const { buildModel } = require('../models/optionsModel');
-const insuranceOffer = require('../utils/insuranceOffer');
+const { buildModel } = require('../domains/catalogue/models/optionsModel');
+const insuranceOffer = require('../domains/reservations/utils/insuranceOffer');
 const { offerInsurance, withdrawInsurance } = require('./insuranceOfferFixture');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');
@@ -35,10 +35,10 @@ function fakeRes() {
 function controllerOn(model) {
   const original = Module.prototype.require;
   Module.prototype.require = function patched(id) {
-    return id === '../models/optionsModel' ? model : original.call(this, id);
+    return id === '../domains/catalogue/models/optionsModel' ? model : original.call(this, id);
   };
   try {
-    const m = '../controllers/optionsController';
+    const m = '../domains/catalogue/controllers/optionsController';
     delete require.cache[require.resolve(m)];
     return require(m);
   } finally {

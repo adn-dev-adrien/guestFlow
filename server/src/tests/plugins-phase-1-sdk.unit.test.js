@@ -17,13 +17,13 @@ const registry = require('../plugins/sdk/registry');
 const loader = require('../plugins/loader');
 const eventBus = require('../plugins/sdk/eventBus');
 const MODULES = require('../plugins');
-const { buildModel: buildPluginSettingsModel } = require('../models/pluginSettingsModel');
-const { buildModel: buildPluginsModel } = require('../models/pluginsModel');
-const { createController } = require('../controllers/pluginsController');
+const { buildModel: buildPluginSettingsModel } = require('../domains/settings/models/pluginSettingsModel');
+const { buildModel: buildPluginsModel } = require('../domains/settings/models/pluginsModel');
+const { createController } = require('../domains/settings/controllers/pluginsController');
 const {
   ensurePluginsTable, ensurePluginSettingsTable, copyAppSettingsToPlugins, resyncAfterRollback, SETTINGS_COPY_MIGRATION,
-} = require('../utils/pluginsSchema');
-const { isEncrypted } = require('../utils/encryption');
+} = require('../plugins/hostSupport/pluginsSchema');
+const { isEncrypted } = require('../domains/settings/utils/encryption');
 
 const { listPlugins, skipWithout } = require('../plugins/sdk/testing');
 
@@ -549,7 +549,7 @@ test('rule 20: erasing the recipes leaves the « à partir de » price announced
   db.prepare("INSERT INTO properties (id, name, tariffRecipeId, tariffRecipeVersion) VALUES (1, 'Gîte', 'gite-2027', '3.0.0')").run();
   db.prepare("INSERT INTO pricing_rules (propertyId, label, pricePerNight, seasonKey, seasonRank) VALUES (1, 'Basse', 120, 'low', 1)").run();
   db.prepare("INSERT INTO pricing_rules (propertyId, label, pricePerNight) VALUES (1, 'Standard', 90)").run();
-  const { loadStayFacts } = require('../models/stayFactsModel');
+  const { loadStayFacts } = require('../domains/reservations/models/stayFactsModel');
   const before = loadStayFacts(db, null).properties[0].minNightlyPrice;
   createController(plugins, { registry, db: () => db, settingsModel: () => buildPluginSettingsModel(db) })
     .uninstall({ params: { id: 'tariff-recipes' }, query: { purge: '1' } }, fakeRes());

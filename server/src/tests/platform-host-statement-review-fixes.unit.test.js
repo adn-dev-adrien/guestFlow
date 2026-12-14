@@ -5,15 +5,15 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const storedTouristTax = require('../utils/pricing/steps/storedTouristTax');
-const { touristTaxBasis } = require('../utils/pricing/storedSaleFigures');
-const { grossOf, taxPaidWithPayout } = require('../utils/pricing/platformPayment');
+const storedTouristTax = require('../domains/pricing/utils/pricing/steps/storedTouristTax');
+const { touristTaxBasis } = require('../domains/pricing/utils/pricing/storedSaleFigures');
+const { grossOf, taxPaidWithPayout } = require('../domains/pricing/utils/pricing/platformPayment');
 const { runHostStatementBrutMigration, reversedTaxOfStoredStay } = require('../migrations/hostStatementBrutMigration');
-const { adjustOptionLines } = require('../utils/platformOptionsAdjustment');
-const { settleStatementOptions } = require('../utils/platformStatementOptions');
-const { statementReadout } = require('../utils/platformStatementReadout');
-const { commissionBookingSentence } = require('../utils/commissionBooking');
-const { calculateReservationQuote } = require('../utils/pricing').__test;
+const { adjustOptionLines } = require('../domains/calendar/utils/platformOptionsAdjustment');
+const { settleStatementOptions } = require('../domains/finance/utils/platformStatementOptions');
+const { statementReadout } = require('../domains/finance/utils/platformStatementReadout');
+const { commissionBookingSentence } = require('../domains/finance/utils/commissionBooking');
+const { calculateReservationQuote } = require('../domains/pricing/utils/pricing').__test;
 const {
   createDb, addPlatform, DAUSQUE, TOUSSAINT, MENAGE_PAID,
 } = require('./platformHostStatementFixture');
@@ -51,7 +51,7 @@ test('item 5 — the reversed tax of a stored stay is computed with its box blan
   const figures = { touristTaxFigureOfStoredReservation: (db, row) => { seen.push(row.platformTouristTaxAmount); return { reversedTouristTaxInBrut: 4 }; } };
   const Module = require('module');
   const original = Module.prototype.require;
-  Module.prototype.require = function patched(id) { return id === '../utils/storedReservationQuote' ? figures : original.call(this, id); };
+  Module.prototype.require = function patched(id) { return id === '../domains/reservations/utils/storedReservationQuote' ? figures : original.call(this, id); };
   try {
     assert.equal(reversedTaxOfStoredStay({})({ id: 1, platformTouristTaxAmount: 50 }), 4);
   } finally { Module.prototype.require = original; }
@@ -141,7 +141,7 @@ test('rules 1, 8 — a quote of a Dausque-shaped stay still closes after the fix
 // Shadow replay 2026-11-26 — the booking sentence of a Gîtes de France stay set to « France — TVA 20 % » read « sans TVA »:
 // the platform row a stay names came without its regime (rule 10 reads it from that row).
 test('rule 10: the platform row a stay names carries its commission VAT regime', () => {
-  const { create: createPlatformsModel } = require('../models/platformsModel');
+  const { create: createPlatformsModel } = require('../domains/calendar/models/platformsModel');
   const db = new Database(':memory:');
   db.exec(`CREATE TABLE platforms (
     id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT UNIQUE NOT NULL,

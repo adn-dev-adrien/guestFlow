@@ -6,8 +6,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { setup, fakeRes } = require('./accountSecurityFixture');
 const { applyPushChannelPrefsSchema } = require('../migrations/pushChannelPrefsMigration');
-const pushModelModule = require('../models/pushSubscriptionsModel');
-const pushControllerModule = require('../controllers/pushController');
+const pushModelModule = require('../domains/emails/models/pushSubscriptionsModel');
+const pushControllerModule = require('../domains/emails/controllers/pushController');
 
 function world() {
   const h = setup();
@@ -85,7 +85,7 @@ test('rule 13 — revoking a support access deletes the support account\'s devic
 });
 
 test('rule 13 — the boot cleanup deletes the devices of an ineligible owner, once', () => {
-  const { pruneIneligiblePushSubscriptions } = require('../utils/pushSubscriptionsCleanup');
+  const { pruneIneligiblePushSubscriptions } = require('../domains/emails/utils/pushSubscriptionsCleanup');
   const w = world();
   const admin = w.addUser('a@x.invalid');
   const gone = w.addUser('gone@x.invalid');

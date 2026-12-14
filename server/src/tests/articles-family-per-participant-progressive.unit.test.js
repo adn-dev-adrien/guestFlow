@@ -1,7 +1,7 @@
 // specs/pricing/pricing-components.md §3 rules 47 and 57 — article family `perParticipantProgressive`: a unit price that changes with the participant rank
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { family } = require('../utils/pricing/articles/families/perParticipantProgressive');
+const { family } = require('../domains/pricing/utils/pricing/articles/families/perParticipantProgressive');
 const {
   STAY, optionRow, article, priceWith, NO_VAT_KEYS, taggedShape,
 } = require('./articlesFixtures');
@@ -63,8 +63,8 @@ test('rule 47 — perParticipantProgressive: a quantity of 0 prices nothing', ()
 });
 
 test('rule 47 — perParticipantProgressive: the tier helpers are the ones the pricing module has always exported', () => {
-  const module_ = require('../utils/pricing/articles/families/perParticipantProgressive');
-  const pricing = require('../utils/pricing');
+  const module_ = require('../domains/pricing/utils/pricing/articles/families/perParticipantProgressive');
+  const pricing = require('../domains/pricing/utils/pricing');
   assert.equal(pricing.calculateProgressiveParticipantOptionTotal, module_.calculateProgressiveParticipantOptionTotal);
   assert.equal(pricing.normalizeOptionProgressiveTiers, module_.normalizeOptionProgressiveTiers);
 });

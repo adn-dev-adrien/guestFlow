@@ -10,9 +10,9 @@ const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
 const { runVatRegimeMigration } = require('../migrations/vatRegimeMigration');
-const vatRegimeModel = require('../models/vatRegimeModel');
-const rules = require('../utils/vatRegime');
-const { todayIso, localIsoDate } = require('../utils/localDate');
+const vatRegimeModel = require('../domains/finance/models/vatRegimeModel');
+const rules = require('../domains/finance/utils/vatRegime');
+const { todayIso, localIsoDate } = require('../shared/localDate');
 
 function build() {
   const db = new Database(':memory:');

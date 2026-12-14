@@ -9,7 +9,7 @@ const assert = require('node:assert/strict');
 const {
   db, respond, ADMIN, TODAY, NO_ACOMPTE, S, C, forced, free, fiche, put, pay, storedEndOfStayPaid, cancel, register, offered, giveAll, net,
 } = require('./journalFixture');
-const installmentsController = require('../../../controllers/installmentsController');
+const installmentsController = require('../../../domains/payments/controllers/installmentsController');
 
 db.prepare("INSERT INTO options (id, title, priceType, price) VALUES (71, 'Panier', 'per_stay', 80)").run();
 db.prepare("INSERT INTO resources (id, name, quantity, priceType, price) VALUES (72, 'Bain', 1, 'per_stay', 54)").run();

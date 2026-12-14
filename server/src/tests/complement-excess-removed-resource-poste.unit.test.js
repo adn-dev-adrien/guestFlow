@@ -9,9 +9,9 @@ const assert = require('node:assert/strict');
 const { stayWithCollectedLines, OPTION, RESOURCE } = require('./complementExcessFixture');
 
 const db = require('../database');
-const controller = require('../controllers/reservationsController');
-const { overpaymentLinesOf } = require('../utils/overpayment');
-const { postesLeft } = require('../models/refundInputModel');
+const controller = require('../domains/reservations/controllers/reservationsController');
+const { overpaymentLinesOf } = require('../domains/finance/utils/overpayment');
+const { postesLeft } = require('../domains/finance/models/refundInputModel');
 
 const quoteOf = (cx, extra = {}) => ({ finalPrice: 300, optionsTotal: 24, resourcesTotal: 0, touristTaxTotal: 0, complementCollectedExcessTtc: cx, optionLines: [], resourceLines: [], complementDetailLines: [], ...extra });
 const ACTIVITY = { key: RESOURCE(7), bucket: 'resources', cents: 8000 };

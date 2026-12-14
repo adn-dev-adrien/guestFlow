@@ -4,7 +4,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { renderTemplate } = require('../utils/emailTemplateRenderer');
+const { renderTemplate } = require('../domains/emails/utils/emailTemplateRenderer');
 
 test('renderTemplate substitutes simple {{variable}} tokens in subject + body', () => {
   const out = renderTemplate(
@@ -130,7 +130,7 @@ test('whitespace around the variable name is tolerated', () => {
 // End-to-end: Solio's J-7 and J-2 bodies (mails 2 and 3 of specs/emails/guest-email-sequence.md §6.1)
 // rendered through the real context builder, with the property facts the sequence reads and the
 // wording productisation_v1 keeps for Solio (specs/plugins/plugins-phase-p-productisation.md rule 24).
-const { buildContext } = require('../utils/emailContextBuilder');
+const { buildContext } = require('../domains/emails/utils/emailContextBuilder');
 const { withSolioWording } = require('./solioWordingFixture');
 const SOLIO_TEMPLATES = require('./fixtures/productisation/solio-sequence-templates.json');
 

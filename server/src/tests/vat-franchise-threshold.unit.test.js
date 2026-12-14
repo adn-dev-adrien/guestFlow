@@ -8,8 +8,8 @@ const assert = require('node:assert/strict');
 const { buildVatGoldenDb } = require('./vatRegimeGoldenFixture');
 
 const db = buildVatGoldenDb();
-const { updateSettings, getSettings } = require('../controllers/settingsController');
-const { parseThreshold, MESSAGES } = require('../utils/vatFranchise');
+const { updateSettings, getSettings } = require('../domains/settings/controllers/settingsController');
+const { parseThreshold, MESSAGES } = require('../domains/finance/utils/vatFranchise');
 
 async function call(handler, req) {
   const res = { statusCode: 200, body: null, status(c) { this.statusCode = c; return this; }, json(b) { this.body = b; return this; } };
@@ -93,6 +93,6 @@ test('rule 35: the other mention is not the franchise — refused, and a mention
 test('rule 35: the amount is kept, unused, when VAT comes back', async () => {
   addPeriod('subject', null);
   assert.deepEqual(await franchise(), { applies: false, threshold: 45000, setAt: TODAY });
-  const model = require('../models/vatFranchiseModel');
+  const model = require('../domains/finance/models/vatFranchiseModel');
   assert.deepEqual(model.getFollowUp({ today: TODAY }), { applies: false });
 });

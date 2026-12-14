@@ -7,7 +7,7 @@ const Database = require('better-sqlite3');
 const {
   monthPrefix, nextNumberForPrefix, generateReservationNumber, backfillReservationNumbers,
   dehyphenateReservationNumbers,
-} = require('../utils/reservationNumber');
+} = require('../domains/reservations/utils/reservationNumber');
 
 function freshDb() {
   const db = new Database(':memory:');

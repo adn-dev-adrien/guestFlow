@@ -5,10 +5,10 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const { buildModel } = require('../models/emailLogModel');
-const mailLog = require('../utils/outsideStayMailLog');
+const { buildModel } = require('../domains/emails/models/emailLogModel');
+const mailLog = require('../domains/emails/utils/outsideStayMailLog');
 const registry = require('../plugins/sdk/registry');
-const { buildController } = require('../controllers/emailsController');
+const { buildController } = require('../domains/emails/controllers/emailsController');
 
 const DDL = `
   CREATE TABLE email_templates (
@@ -257,7 +257,7 @@ test('rule 24 — preview, send and queue for a reservation refuse the five temp
 });
 
 test('rule 24 — the stay picker of the send and compose dialogs leaves the five out; the history\'s picker and the « Modèles » list keep them', () => {
-  const { buildController: buildTemplates } = require('../controllers/emailTemplatesController');
+  const { buildController: buildTemplates } = require('../domains/emails/controllers/emailTemplatesController');
   const keys = ['reservation_confirmation', 'session_booking_confirmation', 'voucher_use_confirmation', 'voucher_receipt', 'voucher_payment_link', 'visit_payment_request'];
   const rows = keys.map((stableKey, index) => ({ id: index + 1, stableKey, name: stableKey, subject: 's', body: 'b', dayOffset: 0, sendMode: 'manual', enabled: 1, anchor: 'start' }));
   const controller = buildTemplates({ list: () => rows }, { read: () => ({}) }, { isLive: () => true });

@@ -12,8 +12,8 @@ const assert = require('node:assert/strict');
 
 const { __test: { buildEntry }, create: createAccountingModel } = require('../accountingModel');
 const { entryToStructured } = require('../accountingExport');
-const { todayIso } = require('../../../utils/localDate');
-const { addDaysToIsoDate } = require('../../../utils/devisHelpers');
+const { todayIso } = require('../../../shared/localDate');
+const { addDaysToIsoDate } = require('../../../domains/devis/utils/devisHelpers');
 
 // The stay hangs on today: a literal date becomes a stay in the past.
 const inDays = (days) => addDaysToIsoDate(todayIso(), days);
@@ -81,8 +81,8 @@ test('rule 11 — contribs that still fit the entry keep driving it (no regressi
 // keepPaymentOnCaptureFailure, as the poll calls it), then a save with fewer guests, then the journal.
 test('rule 11 — online payment, then a reduced party: the journal stays positive and balanced', () => {
   const db = require('../../../database');
-  const { recordStayPayment, depsFor } = require('../../../utils/stayPaymentRecorder');
-  const controller = require('../../../controllers/reservationsController');
+  const { recordStayPayment, depsFor } = require('../../../domains/reservations/utils/stayPaymentRecorder');
+  const controller = require('../../../domains/reservations/controllers/reservationsController');
 
   db.prepare(`INSERT INTO properties (id, name, maxGuests, touristTaxMode, touristTaxPerDayPerPerson, depositEnabled)
               VALUES (1, 'Gîte', 8, 'per_day_per_person', 4, 0)`).run();

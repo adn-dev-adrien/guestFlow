@@ -10,9 +10,9 @@ const assert = require('node:assert/strict');
 const { buildVatGoldenDb } = require('./vatRegimeGoldenFixture');
 
 const db = buildVatGoldenDb();
-const vatRegimeModel = require('../models/vatRegimeModel');
-const switchModel = require('../models/vatRegimeSwitchModel');
-const rules = require('../utils/vatRegime');
+const vatRegimeModel = require('../domains/finance/models/vatRegimeModel');
+const switchModel = require('../domains/finance/models/vatRegimeSwitchModel');
+const rules = require('../domains/finance/utils/vatRegime');
 const { tickVatRateMirror } = require('../scheduledTasks');
 
 const NOT_SUBJECT = Number(db.prepare("INSERT INTO vat_periods (regime, rate, legalMention, basis) VALUES ('not_subject', 0, 'art_293_b', 'all')").run().lastInsertRowid);
@@ -42,8 +42,8 @@ test('rule 25: a converted devis follows the reservation it became, so both docu
 });
 
 test('rule 25: the engine quote of a stored devis follows the same rule', () => {
-  const { calculateReservationQuote } = require('../utils/pricing');
-  const devisModel = require('../models/devisModel');
+  const { calculateReservationQuote } = require('../domains/pricing/utils/pricing');
+  const devisModel = require('../domains/devis/models/devisModel');
   db.prepare("UPDATE reservations SET devisStatus = 'draft', validUntil = '2027-12-31', convertedReservationId = NULL WHERE id = 201").run();
   assert.equal(devisModel.recomputeQuote(201).vatRegime.regime, 'not_subject');
   db.prepare("UPDATE reservations SET devisStatus = 'accepted', vatPeriodId = 1 WHERE id = 201").run();
@@ -74,7 +74,7 @@ test('rule 30: in production the same call is logged loudly and answered, never 
 });
 
 test('rule 30: the engine states a new sale itself', () => {
-  const { calculateReservationQuote } = require('../utils/pricing');
+  const { calculateReservationQuote } = require('../domains/pricing/utils/pricing');
   const quote = calculateReservationQuote({ db, propertyId: 1, startDate: '2027-12-10', endDate: '2027-12-12', adults: 2, children: 0, babies: 0, bookingDate: '2027-10-20' });
   assert.equal(quote.vatRegime.regime, 'not_subject');
 });
@@ -109,7 +109,7 @@ test('rule 17: the legal mentions come with a short name for the select and the 
 });
 
 test('rule 9: the rate field of the settings accepts a decimal comma too', async () => {
-  const { updateSettings } = require('../controllers/settingsController');
+  const { updateSettings } = require('../domains/settings/controllers/settingsController');
   db.prepare('DELETE FROM vat_periods WHERE id > 1').run();
   vatRegimeModel.syncMirror(db);
   const res = { statusCode: 200, status(c) { this.statusCode = c; return this; }, json(b) { this.body = b; return this; } };
@@ -133,7 +133,7 @@ test('rule 33: a rate is a plain decimal — « 0x10 », « 1e1 », a blank are 
     assert.ok(Number.isNaN(rules.parseRate(bad)), bad);
     assert.equal(rules.validateSwitch({ regime: 'subject', rate: bad, basis: 'all' }, vatRegimeModel.listPeriods(db)).errors.rate, 'Taux entre 0 et 100', bad);
   }
-  const { updateSettings } = require('../controllers/settingsController');
+  const { updateSettings } = require('../domains/settings/controllers/settingsController');
   for (const bad of ['0x10', ' ']) {
     const res = { statusCode: 200, status(c) { this.statusCode = c; return this; }, json(b) { this.body = b; return this; } };
     await updateSettings({ body: { vat: { rate: bad } }, user: { id: 1 } }, res);
@@ -149,7 +149,7 @@ test('rule 33: a null or blank rate on the switch is refused, only an ABSENT one
 });
 
 test('rule 33: under « Sans TVA » the page\'s echo of a blank rate says nothing: ignored, no « Taux requis. »', async () => {
-  const { updateSettings } = require('../controllers/settingsController');
+  const { updateSettings } = require('../domains/settings/controllers/settingsController');
   db.prepare("INSERT INTO vat_periods (regime, rate, legalMention, basis) VALUES ('not_subject', 0, 'art_293_b', 'all')").run();
   const res = { statusCode: 200, status(c) { this.statusCode = c; return this; }, json(b) { this.body = b; return this; } };
   await updateSettings({ body: { vat: { rate: '' } }, user: { id: 1 } }, res);

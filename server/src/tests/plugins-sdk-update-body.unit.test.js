@@ -10,11 +10,11 @@ const semver = require('semver');
 process.env.DB_PATH = ':memory:';
 const f = require('./reservationSaveFixture');
 const core = require('../plugins/sdk/coreServices');
-const reservationsModel = require('../models/reservationsModel');
-const { toUpdateBody } = require('../utils/reservationUpdateBody');
+const reservationsModel = require('../domains/reservations/models/reservationsModel');
+const { toUpdateBody } = require('../domains/reservations/utils/reservationUpdateBody');
 const { SDK_VERSION } = require('../plugins/sdk/version');
 const { readSourceManifest } = require('../plugins/manifest');
-const { PLUGIN_IDS } = require('../constants/plugins');
+const { PLUGIN_IDS } = require('../plugins/hostSupport/plugins');
 
 f.seed();
 f.db.prepare("INSERT INTO options (id, title, priceType, price, showsPlanningCard) VALUES (60, 'Petit déjeuner', 'per_person', 10, 1)").run();

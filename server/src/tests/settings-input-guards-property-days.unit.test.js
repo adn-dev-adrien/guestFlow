@@ -4,9 +4,9 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { validatePropertyInput } = require('../utils/propertyValidation');
+const { validatePropertyInput } = require('../domains/catalogue/utils/propertyValidation');
 const { freshDb, seedProperty } = require('./guestEmailSequenceFixtures');
-const propertiesModelModule = require('../models/propertiesModel');
+const propertiesModelModule = require('../domains/catalogue/models/propertiesModel');
 
 const on = { depositEnabled: true };
 
@@ -41,7 +41,7 @@ test('rule 10: balanceDaysBefore runs from 0 to 60, cancelAfterBalanceDueDays fr
 });
 
 test('rule 10: the schedule settings refuse a cancellation delay of 0 days', () => {
-  const { settingsSchema } = require('../utils/pricing/schedule');
+  const { settingsSchema } = require('../domains/pricing/utils/pricing/schedule');
   const { validate } = settingsSchema.find((s) => s.key === 'cancelAfterBalanceDueDays');
   assert.equal(validate(0), 'Au moins 1 jour.');
   assert.equal(validate(1), null);

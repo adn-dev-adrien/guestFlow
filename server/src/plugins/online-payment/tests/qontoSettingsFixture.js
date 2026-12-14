@@ -4,8 +4,8 @@
 // re-run) another suite (CLAUDE.md §9 "one test file per subject").
 
 const Database = require('better-sqlite3');
-const settingsModel = require('../../../models/settingsModel');
-const { buildModel: buildPluginSettingsModel } = require('../../../models/pluginSettingsModel');
+const settingsModel = require('../../../domains/settings/models/settingsModel');
+const { buildModel: buildPluginSettingsModel } = require('../../../domains/settings/models/pluginSettingsModel');
 const { createSettingsStore, DECLARED } = require('../settingsStore');
 
 // The instance keeps its public URL and public site origin in app_settings; the Qonto values live in

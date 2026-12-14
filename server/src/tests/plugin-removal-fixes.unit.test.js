@@ -5,18 +5,18 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const { CATALOG_ORDER, readCatalogue } = require('../constants/plugins');
+const { CATALOG_ORDER, readCatalogue } = require('../plugins/hostSupport/plugins');
 const { readSourceManifest } = require('../plugins/manifest');
 const { listPlugins } = require('../plugins/sdk/testing');
 const loader = require('../plugins/loader');
 const host = require('../plugins/host');
 const registry = require('../plugins/sdk/registry');
-const pluginsModel = require('../models/pluginsModel');
-const { ensurePluginsTable } = require('../utils/pluginsSchema');
-const { createController } = require('../controllers/pluginsController');
-const { buildController } = require('../controllers/emailsController');
-const { buildModel: buildTemplatesModel } = require('../models/emailTemplatesModel');
-const { buildModel: buildLogModel } = require('../models/emailLogModel');
+const pluginsModel = require('../domains/settings/models/pluginsModel');
+const { ensurePluginsTable } = require('../plugins/hostSupport/pluginsSchema');
+const { createController } = require('../domains/settings/controllers/pluginsController');
+const { buildController } = require('../domains/emails/controllers/emailsController');
+const { buildModel: buildTemplatesModel } = require('../domains/emails/models/emailTemplatesModel');
+const { buildModel: buildLogModel } = require('../domains/emails/models/emailLogModel');
 
 const ORPHAN = 'orphan-plugin';
 const GONE = CATALOG_ORDER[0];

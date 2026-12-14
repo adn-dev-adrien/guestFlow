@@ -297,7 +297,7 @@ function runArrivalDepartureSas(db) {
     if (!rcols.includes('touristTaxSoldParty')) db.exec('ALTER TABLE reservations ADD COLUMN touristTaxSoldParty TEXT');
     // specs/payments/quote-full-or-installments.md rule 8 — the payment offer last printed or sent on a devis (JSON), so a re-priced devis is told apart from the one the guest holds.
     if (!rcols.includes('quoteOfferSnapshot')) db.exec('ALTER TABLE reservations ADD COLUMN quoteOfferSnapshot TEXT');
-    require('../../utils/touristTaxModeSnapshot').runModeSnapshotMigration(db);
+    require('../../domains/pricing/utils/touristTaxModeSnapshot').runModeSnapshotMigration(db);
     // Rule 22 — stamped in the statement that flips complementPaid, whatever the payment path.
     db.exec(`
     CREATE TRIGGER IF NOT EXISTS reservations_clear_added_guests_declared

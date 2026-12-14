@@ -8,7 +8,7 @@ const assert = require('node:assert/strict');
 const registry = require('../plugins/sdk/registry');
 const { createContext } = require('../plugins/sdk/createContext');
 const { SDK_VERSION } = require('../plugins/sdk/version');
-const reader = require('../utils/pluginFinanceActivity');
+const reader = require('../plugins/hostSupport/pluginFinanceActivity');
 const { insert } = require('./financeDashboardFixture');
 const { pinnedDashboard, LONG_AGO } = require('./financeComparisonFixture');
 

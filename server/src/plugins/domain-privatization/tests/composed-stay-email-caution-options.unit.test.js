@@ -7,8 +7,8 @@ const { requirePlugins } = require('../../sdk/testing');
 
 if (requirePlugins(['domain-privatization'])) {
   const fx = require('./saveFixture');
-  const reservationsController = require('../../../controllers/reservationsController');
-  const { buildContext } = require('../../../utils/emailContextBuilder');
+  const reservationsController = require('../../../domains/reservations/controllers/reservationsController');
+  const { buildContext } = require('../../../domains/emails/utils/emailContextBuilder');
 
   const { db } = fx;
   fx.install();

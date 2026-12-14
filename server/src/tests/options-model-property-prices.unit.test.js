@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const { buildModel } = require('../models/optionsModel');
+const { buildModel } = require('../domains/catalogue/models/optionsModel');
 
 // specs/options/per-property-option-prices.md — an option carries a base price, and an optional per-property
 // override (property_option_prices). The model must persist overrides, expose them as a

@@ -7,12 +7,12 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const f = require('./ledgerFixture');
-const devisModel = require('../models/devisModel');
-const paymentLinksModel = require('../models/paymentLinksModel');
-const { ensureInstallmentDepositLink } = require('../utils/paymentRequestService');
-const { installmentDepositOf, installmentDepositComponents } = require('../utils/quoteInstallmentDeposit');
-const { processPaidLink } = require('../utils/paymentPollRunner');
-const { transfersCard } = require('../utils/devisPaymentsHome');
+const devisModel = require('../domains/devis/models/devisModel');
+const paymentLinksModel = require('../domains/payments/models/paymentLinksModel');
+const { ensureInstallmentDepositLink } = require('../domains/payments/utils/paymentRequestService');
+const { installmentDepositOf, installmentDepositComponents } = require('../domains/pricing/utils/quoteInstallmentDeposit');
+const { processPaidLink } = require('../domains/payments/utils/paymentPollRunner');
+const { transfersCard } = require('../domains/devis/utils/devisPaymentsHome');
 
 const { db, inDays } = f;
 f.seed();

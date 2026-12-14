@@ -5,7 +5,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { USER, addReservation, credit, build, reset, row, dayAt } = require('./reconciliationFixture');
-const reservationsController = require('../../../controllers/reservationsController');
+const reservationsController = require('../../../domains/reservations/controllers/reservationsController');
 
 test.beforeEach(() => { reset(); });
 

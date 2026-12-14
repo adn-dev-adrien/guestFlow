@@ -5,9 +5,9 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { db, USER, dayAt, addReservation, credit, build, reset } = require('./reconciliationFixture');
-const controller = require('../../../controllers/reservationsController');
-const settlementsController = require('../../../controllers/paymentSettlementsController');
-const settlementsModel = require('../../../models/paymentSettlementsModel');
+const controller = require('../../../domains/reservations/controllers/reservationsController');
+const settlementsController = require('../../../domains/payments/controllers/paymentSettlementsController');
+const settlementsModel = require('../../../domains/payments/models/paymentSettlementsModel');
 
 const REFUSAL = 'Déjà rapproché avec la banque : défaites le rapprochement d\'abord.';
 const call = (handler, params, body) => {

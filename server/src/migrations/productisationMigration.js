@@ -9,8 +9,8 @@
  * Also applies the phase's columns (`applyProductisationSchema`), idempotent, on every boot.
  */
 
-const { CATALOGUE } = require('../utils/stayTextCatalogue');
-const { normalizeOptionName, isCleaningOption } = require('../utils/cleaningOption');
+const { CATALOGUE } = require('../domains/reservations/utils/stayTextCatalogue');
+const { normalizeOptionName, isCleaningOption } = require('../domains/pricing/utils/cleaningOption');
 
 const MIGRATION = 'productisation_v1';
 

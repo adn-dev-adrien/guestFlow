@@ -2,7 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { buildStayInvitation } = require('../utils/stayInvitation');
+const { buildStayInvitation } = require('../domains/reservations/utils/stayInvitation');
 
 const SETTINGS = {
   companyName: 'Domaine Solio',

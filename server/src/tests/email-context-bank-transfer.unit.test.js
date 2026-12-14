@@ -3,10 +3,10 @@
 process.env.DB_PATH = ':memory:';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { buildContext } = require('../utils/emailContextBuilder');
-const { DEFAULT_TEMPLATES } = require('../utils/defaultEmailTemplatesRegistry');
-const { renderTemplate } = require('../utils/emailTemplateRenderer');
-const { FLAGS, VARIABLES } = require('../utils/templateTokens');
+const { buildContext } = require('../domains/emails/utils/emailContextBuilder');
+const { DEFAULT_TEMPLATES } = require('../domains/emails/utils/defaultEmailTemplatesRegistry');
+const { renderTemplate } = require('../domains/emails/utils/emailTemplateRenderer');
+const { FLAGS, VARIABLES } = require('../domains/emails/utils/templateTokens');
 
 const TODAY = '2026-12-13'; // date-literal-ok: the clock is injected
 const BANK = { companyName: 'Domaine Solio', companyIban: 'FR76 1234 5678', companyBic: 'QNTOFRP1XXX', companyBankName: 'Domaine Solio SARL' };

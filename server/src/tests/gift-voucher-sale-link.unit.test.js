@@ -16,9 +16,9 @@ const sdk = require('../plugins/sdk');
 const registry = require('../plugins/sdk/registry');
 const { createContext } = require('../plugins/sdk/createContext');
 const { applyPluginSchema } = require('../plugins/sdk/testing');
-const paymentLinksModel = require('../models/paymentLinksModel');
-const { processPaidLink, applyPaidEffect, retryPendingCancellations } = require('../utils/paymentPollRunner');
-const { retireLapsedAndWithdrawn } = require('../utils/paymentLinkLifecycle');
+const paymentLinksModel = require('../domains/payments/models/paymentLinksModel');
+const { processPaidLink, applyPaidEffect, retryPendingCancellations } = require('../domains/payments/utils/paymentPollRunner');
+const { retireLapsedAndWithdrawn } = require('../domains/payments/utils/paymentLinkLifecycle');
 const { buildGiftVouchersApi, memorySettings } = require('../plugins/gift-vouchers');
 const { SOURCE } = require('../plugins/gift-vouchers/orderPaid');
 

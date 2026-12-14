@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { eur } = require('../utils/financeInsights');
+const { eur } = require('../domains/finance/utils/financeInsights');
 
 // specs/accounting/finance-dashboard-redesign.md rule 48 (2026-10-27 audit) — the « faits marquants »
 // printed « 1300 € » (Intl's narrow no-break space, invisible in the app font) under tiles reading

@@ -17,8 +17,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const devisModel = require('../models/devisModel');
-const { toIsoDay, isLastMinuteStay, resolveDepositDueDate } = require('../utils/paymentSchedule');
+const devisModel = require('../domains/devis/models/devisModel');
+const { toIsoDay, isLastMinuteStay, resolveDepositDueDate } = require('../domains/payments/utils/paymentSchedule');
 
 const DDL = `
   CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, 
@@ -112,7 +112,7 @@ const fakeRes = () => ({
 
 test('rule 54 — reservation: an unchanged re-save and the fiche keep the schedule it was created with', async () => {
   const db = require('../database');
-  const controller = require('../controllers/reservationsController');
+  const controller = require('../domains/reservations/controllers/reservationsController');
   db.prepare("INSERT INTO properties (id, name, maxGuests, depositPercent, depositEnabled, balanceDaysBefore) VALUES (1, 'Maison test', 4, 30, 1, 30)").run();
   db.prepare('INSERT INTO pricing_rules (propertyId, pricePerNight, minNights) VALUES (1, 120, 1)').run();
   db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (1, 'Jean', 'Dupont')").run();

@@ -4,16 +4,16 @@
 
 const Database = require('better-sqlite3');
 const crypto = require('crypto');
-const usersModelModule = require('../models/usersModel');
-const { hashPassword } = require('../utils/passwordHash');
-const { applyAccountSecuritySchema } = require('../utils/accountSecuritySchema');
-const twoFactorModelModule = require('../models/twoFactorModel');
-const passwordResetModelModule = require('../models/passwordResetModel');
-const supportAccessModelModule = require('../models/supportAccessModel');
-const { createTwoFactorController } = require('../controllers/twoFactorController');
-const { createReauthGuard } = require('../utils/reauthGuard');
-const { createPasswordResetController } = require('../controllers/passwordResetController');
-const { createSupportAccessController } = require('../controllers/supportAccessController');
+const usersModelModule = require('../domains/settings/models/usersModel');
+const { hashPassword } = require('../domains/settings/utils/passwordHash');
+const { applyAccountSecuritySchema } = require('../domains/settings/utils/accountSecuritySchema');
+const twoFactorModelModule = require('../domains/settings/models/twoFactorModel');
+const passwordResetModelModule = require('../domains/settings/models/passwordResetModel');
+const supportAccessModelModule = require('../domains/settings/models/supportAccessModel');
+const { createTwoFactorController } = require('../domains/settings/controllers/twoFactorController');
+const { createReauthGuard } = require('../domains/payments/utils/reauthGuard');
+const { createPasswordResetController } = require('../domains/settings/controllers/passwordResetController');
+const { createSupportAccessController } = require('../domains/settings/controllers/supportAccessController');
 
 function makeDb() {
   const db = new Database(':memory:');
@@ -132,7 +132,7 @@ function withSupportRequest({ reason = 'Vérifier la synchronisation Booking', r
   const fs = require('fs');
   const os = require('os');
   const path = require('path');
-  const supportTokens = require('../utils/supportAccess');
+  const supportTokens = require('../domains/settings/utils/supportAccess');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gf-support-'));
   const write = (r) => fs.writeFileSync(path.join(dir, supportTokens.REQUEST_FILE), supportTokens.signRequest({ slug, requestedAt: '2026-10-08T09:00:00.000Z', ...r }, keys.privateKey));
   write({ reason, requestId });
@@ -144,7 +144,7 @@ function withSupportRequest({ reason = 'Vérifier la synchronisation Booking', r
 
 // A sign-in link the console would mint for `accessId`.
 function supportLink(h, accessId, { jti = crypto.randomUUID(), slug = 'domaine-ombre', at = h.now() } = {}) {
-  return require('../utils/supportAccess').signLink({ slug, accessId, jti, now: at }, h.keys.privateKey);
+  return require('../domains/settings/utils/supportAccess').signLink({ slug, accessId, jti, now: at }, h.keys.privateKey);
 }
 
 // Marie accepts the pending request → its id.
@@ -154,7 +154,7 @@ function openSupportAccess(h, hours) {
   return pending.id;
 }
 
-const totp = require('../utils/totp');
+const totp = require('../domains/settings/utils/totp');
 
 const codeAt = (secret, date) => totp.totp(totp.base32Decode(secret), date);
 

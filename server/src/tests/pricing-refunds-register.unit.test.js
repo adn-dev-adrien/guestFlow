@@ -3,9 +3,9 @@
 // the per-line sums. The legacy module re-exports the same functions; the register keeps its own `round2` (rule 38).
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const register = require('../utils/pricing/refunds/register');
-const legacy = require('../utils/refunds');
-const { roundMoney } = require('../utils/pricing/money');
+const register = require('../domains/pricing/utils/pricing/refunds/register');
+const legacy = require('../domains/finance/utils/refunds');
+const { roundMoney } = require('../shared/money');
 
 const {
   isOffBooks, isRetainedDeposit, isRequalification, isIndemnityLine, isCommissionLine, refundedByKey,

@@ -7,10 +7,10 @@ const path = require('path');
 const Database = require('better-sqlite3');
 
 const { migrateInstallmentsSchema } = require('../migrations/installmentsMigration');
-const { registerDirectChannelSql } = require('../utils/platformNameFormat');
-const { buildModel: buildInstallmentsModel } = require('../models/installmentsModel');
-const { buildModel: buildLinksModel } = require('../models/paymentLinksModel');
-const { buildController } = require('../controllers/installmentsController');
+const { registerDirectChannelSql } = require('../domains/calendar/utils/platformNameFormat');
+const { buildModel: buildInstallmentsModel } = require('../domains/payments/models/installmentsModel');
+const { buildModel: buildLinksModel } = require('../domains/payments/models/paymentLinksModel');
+const { buildController } = require('../domains/payments/controllers/installmentsController');
 
 const TODAY = '2026-10-27';
 const ARRIVAL = '2027-06-14';

@@ -137,10 +137,10 @@ const GUARDS = [
     isHome: () => false,
     scope: (file) => (file.startsWith(`${plugin('accounting-export')}/`) || file.startsWith('utils/accounting/exporters/')) && !file.includes('/tests/'),
     rules: [
-      { re: /require\(\s*['"][^'"]*\/vat(\/[^'"]*)?['"]\s*\)/, probe: "const { vatOf } = require('../../utils/pricing/vat');" },
-      { re: /require\(\s*['"][^'"]*\/articles(\/[^'"]*)?['"]\s*\)/, probe: "const articles = require('../../utils/pricing/articles');" },
-      { re: /require\(\s*['"][^'"]*pricing\/(pipelines?|compose|steps\/[^'"]*)['"]\s*\)/, probe: "const { compose } = require('../../utils/pricing/compose');" },
-      { re: /require\(\s*['"][^'"]*utils\/pricing(\.js|\/index(\.js)?)?['"]\s*\)/, probe: "const { roundMoney } = require('../../utils/pricing');" },
+      { re: /require\(\s*['"][^'"]*\/vat(\/[^'"]*)?['"]\s*\)/, probe: "const { vatOf } = require('../../domains/pricing/utils/pricing/vat');" },
+      { re: /require\(\s*['"][^'"]*\/articles(\/[^'"]*)?['"]\s*\)/, probe: "const articles = require('../../domains/pricing/utils/pricing/articles');" },
+      { re: /require\(\s*['"][^'"]*pricing\/(pipelines?|compose|steps\/[^'"]*)['"]\s*\)/, probe: "const { compose } = require('../../domains/pricing/utils/pricing/compose');" },
+      { re: /require\(\s*['"][^'"]*utils\/pricing(\.js|\/index(\.js)?)?['"]\s*\)/, probe: "const { roundMoney } = require('../../domains/pricing/utils/pricing');" },
     ],
   },
 ];

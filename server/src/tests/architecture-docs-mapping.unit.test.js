@@ -48,8 +48,8 @@ test('rule 2 — a doubly mapped file fails with its path and both components', 
 
 test('rule 2 — the analysed set: sources only, no tests, node_modules, build output or vendored code', async () => {
   const { isAnalysed } = await load('scripts/architecture/extract.mjs');
-  for (const f of ['server/src/routes/clients.js', 'client/src/App.jsx', 'control-plane/server/src/app.js', 'integrations/wordpress/guestflow-booking/includes/class-gf-cache.php',
-    'server/src/plugins/example-plugin/apps/web/src/App.jsx', 'server/src/controllers/public/publicHttp.js']) assert.ok(isAnalysed(f), f);
+  for (const f of ['server/src/domains/clients/routes/clients.js', 'client/src/App.jsx', 'control-plane/server/src/app.js', 'integrations/wordpress/guestflow-booking/includes/class-gf-cache.php',
+    'server/src/plugins/example-plugin/apps/web/src/App.jsx', 'server/src/middleware/publicHttp.js']) assert.ok(isAnalysed(f), f);
   for (const f of ['server/src/tests/x.unit.test.js', 'client/src/__tests__/A.test.jsx', 'server/src/plugins/example-plugin/tests/a.test.js', 'client/dist/a.js', 'integrations/wordpress/guestflow-booking/vendor/a.php',
     'client/vite.config.js', 'scripts/prepush.mjs', 'e2e/specs/a.spec.js', 'server/node_modules/x/index.js']) assert.ok(!isAnalysed(f), f);
 });
@@ -118,19 +118,19 @@ test('rule 2 — files land in their true domain on the real model: mailers in e
   const { mapFiles } = await load('scripts/architecture/check.mjs');
   const model = await load('docs/architecture/model.mjs');
   const expected = {
-    'server/src/utils/invoiceMail.js': 'api/emails',
-    'server/src/utils/accountMailer.js': 'api/emails',
+    'server/src/domains/emails/utils/invoiceMail.js': 'api/emails',
+    'server/src/domains/emails/utils/accountMailer.js': 'api/emails',
     'server/src/middleware/requirePlugin.js': 'api/plugin-host',
     'server/src/middleware/requireSelfManagedPlugins.js': 'api/plugin-host',
     'server/src/migrations/servedPersonsOptionMigration.js': 'api/boot',
     'server/src/migrations/vatRegimeMigration.js': 'api/boot',
     'server/src/migrations/migrateJ7BathLine.js': 'api/boot',
-    'server/src/utils/pluginReconciler.js': 'api/payments',
-    'server/src/utils/cardOccurrences.js': 'api/reservations',
-    'server/src/utils/platformStatementReadout.js': 'api/finance',
-    'server/src/utils/termsRenderer.js': 'api/settings-system',
-    'server/src/utils/welcomePack.js': 'api/reservations',
-    'server/src/utils/catalogueFormat.js': 'api/catalogue',
+    'server/src/domains/payments/utils/pluginReconciler.js': 'api/payments',
+    'server/src/domains/reservations/utils/cardOccurrences.js': 'api/reservations',
+    'server/src/domains/finance/utils/platformStatementReadout.js': 'api/finance',
+    'server/src/domains/settings/utils/termsRenderer.js': 'api/settings-system',
+    'server/src/domains/reservations/utils/welcomePack.js': 'api/reservations',
+    'server/src/domains/catalogue/utils/catalogueFormat.js': 'api/catalogue',
     'server/src/database.js': 'api/persistence',
     'server/src/db/bootstrap.js': 'api/boot',
     'server/src/migrations/steps/emailAutomation.js': 'api/boot',

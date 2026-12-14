@@ -6,9 +6,9 @@ process.env.TZ = 'Europe/Paris';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const db = require('../database');
-const standaloneSale = require('../utils/standaloneSale');
-const links = require('../utils/standaloneSaleLinks');
-const sales = require('../models/standaloneSalesModel');
+const standaloneSale = require('../domains/payments/utils/standaloneSale');
+const links = require('../domains/payments/utils/standaloneSaleLinks');
+const sales = require('../domains/payments/models/standaloneSalesModel');
 
 const option = (title, price, vatClass) => Number(db.prepare("INSERT INTO options (title, price, priceType, sellableExternally, vatClass) VALUES (?, ?, 'per_stay', 1, ?)")
   .run(title, price, vatClass).lastInsertRowid);
@@ -54,7 +54,7 @@ test('B-1 — an unpaid line removed opens nothing', () => {
 });
 
 test('UI-18 — the counter list serves the « À rembourser » block on its own title, each row naming its sale\'s day', () => {
-  const controller = require('../controllers/standaloneSalesController');
+  const controller = require('../domains/payments/controllers/standaloneSalesController');
   const sold = paidSale();
   const { id } = sold.document.document;
   standaloneSale.offerLine(id, sold.document.lines[0].id, { offered: true, confirmRefund: true });

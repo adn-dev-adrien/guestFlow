@@ -7,7 +7,7 @@ const Database = require('better-sqlite3');
 const {
   stripLostItemsToken, runStripLostItemsTokenMigration, dropLostItemsColumn,
 } = require('../migrations/removeLostItemsMigration');
-const { J1_BODY, J1_BODY_EN } = require('../utils/guestEmailSequenceTemplates');
+const { J1_BODY, J1_BODY_EN } = require('../domains/emails/utils/guestEmailSequenceTemplates');
 
 // The J+1 bodies as they were shipped before the removal (v3.4.0).
 const OLD_J1 = [

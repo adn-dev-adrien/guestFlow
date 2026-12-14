@@ -7,7 +7,7 @@ const assert = require('node:assert/strict');
 const {
   db, controller, respond, ADMIN, TODAY, rowOf, mark, NO_ACOMPTE, WITH_ACOMPTE, S, C, D, forced, free, fiche, put, pay, storedEndOfStayPaid, refund, register,
 } = require('./moneyLedgerFixture');
-const refundsController = require('../controllers/refundsController');
+const refundsController = require('../domains/finance/controllers/refundsController');
 
 const ACCOMMODATION = 'accommodation';
 const CODE = 'REFUND_BLOCKS_UNTICK';

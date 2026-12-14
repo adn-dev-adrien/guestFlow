@@ -5,7 +5,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { touristTaxStale, platformCommissionOdd } = require('../utils/fichePricingNotices');
+const { touristTaxStale, platformCommissionOdd } = require('../domains/pricing/utils/fichePricingNotices');
 
 test('rule 5 — 91,5 % commission on a channel configured at 5 % is flagged, with both figures', () => {
   const notice = platformCommissionOdd({ commission: 1118.06, gross: 1222, platformLabel: 'Lodgify', configuredPercent: 5 });

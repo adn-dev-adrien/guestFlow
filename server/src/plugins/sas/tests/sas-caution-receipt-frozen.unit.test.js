@@ -11,8 +11,8 @@ const assert = require('node:assert/strict');
 const db = require('../../../database');
 require('../../sdk/registry').configure({ isActive: () => true, allows: () => true });
 const sas = require('../controller');
-const reservationsModel = require('../../../models/reservationsModel');
-const { getTodayIsoDate } = require('../../../utils/reservationHelpers');
+const reservationsModel = require('../../../domains/reservations/models/reservationsModel');
+const { getTodayIsoDate } = require('../../../domains/reservations/utils/reservationHelpers');
 
 const TODAY = getTodayIsoDate();
 db.prepare("INSERT INTO properties (id, name, maxGuests, depositEnabled, defaultCautionAmount) VALUES (1, 'Gîte', 8, 0, 500)").run();

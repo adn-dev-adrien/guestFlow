@@ -3,10 +3,10 @@
 // extras-to-complement, tourist tax on the solde, and a paid solde follows an entered platform amount.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { calculateReservationQuote } = require('../utils/pricing');
-const { buildLedger } = require('../utils/reservationLedger');
-const { saleChannel } = require('../utils/saleChannel');
-const { setDirectChannels } = require('../utils/platformNameFormat');
+const { calculateReservationQuote } = require('../domains/pricing/utils/pricing');
+const { buildLedger } = require('../domains/reservations/utils/reservationLedger');
+const { saleChannel } = require('../domains/catalogue/utils/saleChannel');
+const { setDirectChannels } = require('../domains/calendar/utils/platformNameFormat');
 const { pricingAuditDb, STAY } = require('./pricingAuditFixture');
 
 test.beforeEach(() => setDirectChannels(['lodgify']));

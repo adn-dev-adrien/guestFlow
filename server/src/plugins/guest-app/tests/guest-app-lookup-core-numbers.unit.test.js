@@ -6,7 +6,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { addStay, enable, freshDb, startApi } = require('./guestAppFixtures');
-const platformNames = require('../../../utils/platformNameFormat');
+const platformNames = require('../../../domains/calendar/utils/platformNameFormat');
 
 const LOOKUP = '/public/v1/guest/sessions/lookup';
 const NAME = 'Le Goff-Durand';
@@ -104,7 +104,7 @@ withApi('D28 (R36b N1): genuine 10-digit platform numbers open their stay, digit
 
 test('D28 (R36b N1): the refused shape is the one the core generates — every month, both forms, nothing wider', () => {
   const { lookupAllowed } = require('../currentStay');
-  const { generateReservationNumber, dehyphenateReservationNumbers } = require('../../../utils/reservationNumber');
+  const { generateReservationNumber, dehyphenateReservationNumbers } = require('../../../domains/reservations/utils/reservationNumber');
   const db = freshDb();
   const year = new Date().getFullYear();
   const far = `${year + 3}-01-01`;

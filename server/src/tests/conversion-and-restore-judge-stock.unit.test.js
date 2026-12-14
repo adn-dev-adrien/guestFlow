@@ -6,10 +6,10 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { db, inDays, freshProperty, addStay } = require('./datesTakenFixture');
-const devisModel = require('../models/devisModel');
-const { buildController } = require('../controllers/devisController');
-const reservationsController = require('../controllers/reservationsController');
-const { resourceRefusal, cotsRefusal } = require('../utils/stockPeak');
+const devisModel = require('../domains/devis/models/devisModel');
+const { buildController } = require('../domains/devis/controllers/devisController');
+const reservationsController = require('../domains/reservations/controllers/reservationsController');
+const { resourceRefusal, cotsRefusal } = require('../domains/catalogue/utils/stockPeak');
 
 const FROM = inDays(60);
 const TO = inDays(63);

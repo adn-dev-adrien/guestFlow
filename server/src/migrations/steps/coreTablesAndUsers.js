@@ -169,8 +169,8 @@ function runCoreTablesAndUsers(db) {
   // migrated to user_roles in step 4). The default password only unlocks the "set your password" screen
   // (mustChangePassword = 1) — see specs/hosting/security-auth-encryption.md.
   if (db.prepare('SELECT COUNT(*) AS n FROM users').get().n === 0) {
-    const { DEFAULT_ADMIN_EMAIL, DEFAULT_ADMIN_PASSWORD } = require('../../constants/authDefaults');
-    const { hashPassword } = require('../../utils/passwordHash');
+    const { DEFAULT_ADMIN_EMAIL, DEFAULT_ADMIN_PASSWORD } = require('../../domains/settings/constants/authDefaults');
+    const { hashPassword } = require('../../domains/settings/utils/passwordHash');
     // Insert with whatever set of columns currently exists. On a fresh install the legacy `role`
     // column is still present (CREATE TABLE above defines it); we write 'admin' there and step 4
     // moves it into the join table before step 5 drops the column.

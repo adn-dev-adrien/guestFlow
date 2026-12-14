@@ -15,7 +15,7 @@ console.log = () => {};
 const { seed, loadRecipe } = require('./gvrFixtures');
 const { createSource } = require('../source');
 const { itineraryKey } = require('../itineraries');
-const { calculateReservationQuote } = require('../../../utils/pricing');
+const { calculateReservationQuote } = require('../../../domains/pricing/utils/pricing');
 
 const { db, gite, tente } = seed();
 console.log = silent;

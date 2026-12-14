@@ -15,7 +15,7 @@ const Database = require('better-sqlite3');
 
 const { create: createAccountingModel } = require('../accountingModel');
 const { entryToStructured } = require('../accountingExport');
-const { recordInstallmentPayment } = require('../../../utils/installmentPayment');
+const { recordInstallmentPayment } = require('../../../domains/payments/utils/installmentPayment');
 const { migrateInstallmentsSchema } = require('../../../migrations/installmentsMigration');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', '..', '..', 'schema.sql'), 'utf8');

@@ -6,9 +6,9 @@ const fs = require('fs');
 const path = require('path');
 const Database = require('better-sqlite3');
 
-const devisModel = require('../models/devisModel');
-const { addDaysToIsoDate } = require('../utils/devisHelpers');
-const { todayIso } = require('../utils/localDate');
+const devisModel = require('../domains/devis/models/devisModel');
+const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
+const { todayIso } = require('../shared/localDate');
 
 const START = addDaysToIsoDate(todayIso(), 60);
 const END = addDaysToIsoDate(START, 2);

@@ -7,7 +7,7 @@ const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
 const { skipWithout } = require('../plugins/sdk/testing');
-const { calculateReservationQuote } = require('../utils/pricing').__test;
+const { calculateReservationQuote } = require('../domains/pricing/utils/pricing').__test;
 const { liveHourlyResources, withdrawHourlyResources } = require('./hourlyResourcesFixture');
 
 const SKIP = { skip: skipWithout(['hourly-resources']) };

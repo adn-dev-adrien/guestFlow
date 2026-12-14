@@ -5,8 +5,8 @@ require('./isolatedDb');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const f = require('./siteQuoteFixtures');
-const { runPaymentPoll } = require('../../../utils/paymentPollRunner');
-const devisModel = require('../../../models/devisModel');
+const { runPaymentPoll } = require('../../../domains/payments/utils/paymentPollRunner');
+const devisModel = require('../../../domains/devis/models/devisModel');
 
 test('R3-4: an unpaid mail link keeps the request while open and releases it once lapsed and settled', async () => {
   f.resetPending(); f.setMode('auto');

@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 
 let stored = { directDepositEnabled: 0, quoteInstallmentsEnabled: 0 };
 let upserted = null;
-require.cache[require.resolve('../models/settingsModel')] = {
+require.cache[require.resolve('../domains/settings/models/settingsModel')] = {
   exports: {
     upsert(payload) { upserted = payload; stored = { ...stored, ...payload }; },
     read() { return stored; },
@@ -17,8 +17,8 @@ require.cache[require.resolve('../models/settingsModel')] = {
 };
 
 const Database = require('better-sqlite3');
-const { updateSettings } = require('../controllers/settingsController');
-const { shapeResponse } = require('../utils/settingsResponse');
+const { updateSettings } = require('../domains/settings/controllers/settingsController');
+const { shapeResponse } = require('../domains/settings/utils/settingsResponse');
 const { runDirectPaymentMigration } = require('../migrations/directPaymentMigration');
 
 function call(directPayment) {

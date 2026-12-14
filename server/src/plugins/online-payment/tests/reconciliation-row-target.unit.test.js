@@ -5,9 +5,9 @@ const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 const registry = require('../../sdk/registry');
 const { db: appDb, dayAt, build, reset } = require('./mollieFixture');
-const standaloneSale = require('../../../utils/standaloneSale');
-const payments = require('../../../models/standalonePaymentsModel');
-const salesModel = require('../../../models/standaloneSalesModel');
+const standaloneSale = require('../../../domains/payments/utils/standaloneSale');
+const payments = require('../../../domains/payments/models/standalonePaymentsModel');
+const salesModel = require('../../../domains/payments/models/standaloneSalesModel');
 const { createRowTarget, shortDate } = require('../reconciliation/rowTarget');
 
 function tables() {

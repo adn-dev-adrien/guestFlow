@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const express = require('express');
 const http = require('http');
 
-const { proxyTrust, proxySecretGuard } = require('../utils/proxySecret');
+const { proxyTrust, proxySecretGuard } = require('../domains/settings/utils/proxySecret');
 
 test('rule 35: no TRUST_PROXY_HOPS trusts no hop and warns nothing', () => {
   assert.deepEqual(proxyTrust({}), { hops: false, warning: null });

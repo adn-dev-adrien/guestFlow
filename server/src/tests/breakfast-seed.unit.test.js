@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const { ensureDefaultBreakfastOption } = require('../utils/breakfastSeed');
+const { ensureDefaultBreakfastOption } = require('../domains/catalogue/utils/breakfastSeed');
 
 // specs/options/breakfast-option-and-planning-card.md §3 rule 1 + §7.1.
 // Plain :memory: fixture covering only the `options` table — the seed touches nothing

@@ -6,9 +6,9 @@ const {
   computeSplit, afterRefund, expectedDates, readReserveSettings, createSplitsModel, rateMessage, holdMessage, sinceMessage, linkLedgerKey,
 } = require('../reconciliation/molliePaymentSplits');
 const { expectedReceiptsOfReservation } = require('../reconciliation/expectedReceipts');
-const { buildLedger } = require('../../../utils/reservationLedger');
-const { parseGroup } = require('../../../utils/arrivalPaymentGroup');
-const paymentLinks = require('../../../models/paymentLinksModel');
+const { buildLedger } = require('../../../domains/reservations/utils/reservationLedger');
+const { parseGroup } = require('../../../domains/reservations/utils/arrivalPaymentGroup');
+const paymentLinks = require('../../../domains/payments/models/paymentLinksModel');
 const { mountReconciliation } = require('../reconciliation');
 const { db, TODAY, dayAt, reset, paidStay } = require('./mollieFixture');
 const { capturingCtx } = require('./mollieCtxFixture');

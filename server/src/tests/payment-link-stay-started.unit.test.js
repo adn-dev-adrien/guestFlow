@@ -9,7 +9,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { seedDb, addStay, addLink } = require('./paymentLinkLifecycleFixture');
-const { retireLapsedAndWithdrawn } = require('../utils/paymentLinkLifecycle');
+const { retireLapsedAndWithdrawn } = require('../domains/payments/utils/paymentLinkLifecycle');
 
 const pass = (db, links, iso) => retireLapsedAndWithdrawn(db, { now: new Date(iso), paymentLinksModel: links });
 const stateOf = (links, id) => { const l = links.findById(id); return [l.status, l.cancelReason]; };
@@ -91,7 +91,7 @@ test('rule 9 — a stay that starts later keeps its links; the 36 h are the only
 // Rule 51 (audit R8-M1) — a request on or after the arrival day never reuses a link that rule 9 lapses: the
 // pass would kill it within 15 minutes of the e-mail. It lapses as `stay-started` and a fresh link, minted on
 // the arrival day and so spared by rule 9, leaves instead.
-const { ensurePaymentLink, ensureInstallmentLink } = require('../utils/paymentRequestService');
+const { ensurePaymentLink, ensureInstallmentLink } = require('../domains/payments/utils/paymentRequestService');
 const { fakeProvider, HOUR } = require('./paymentLinkLifecycleFixture');
 
 const mintDeps = (db, links, provider, now, amountCents) => ({

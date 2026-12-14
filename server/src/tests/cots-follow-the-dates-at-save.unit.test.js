@@ -5,8 +5,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { db, inDays, freshProperty, addStay } = require('./datesTakenFixture');
-const controller = require('../controllers/reservationsController');
-const { addDays } = require('../utils/dateDays');
+const controller = require('../domains/reservations/controllers/reservationsController');
+const { addDays } = require('../shared/dateDays');
 
 const FULL_FROM = inDays(60);
 const FULL_TO = addDays(FULL_FROM, 4);

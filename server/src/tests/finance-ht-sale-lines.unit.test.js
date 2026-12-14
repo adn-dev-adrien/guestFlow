@@ -6,8 +6,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const financeSaleLines = require('../utils/financeSaleLines');
-const { htOfLines, htOfPortion } = require('../utils/pricing/vat');
+const financeSaleLines = require('../domains/finance/utils/financeSaleLines');
+const { htOfLines, htOfPortion } = require('../domains/pricing/utils/pricing/vat');
 
 function database(rows) {
   const db = new Database(':memory:');

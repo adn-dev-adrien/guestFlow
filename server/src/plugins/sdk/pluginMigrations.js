@@ -5,7 +5,7 @@
  * first run only records the ledger row.
  */
 
-const ledger = require('../../utils/migrationLedger');
+const ledger = require('../../db/migrationLedger');
 
 const ledgerName = (pluginId, name) => `plugin:${pluginId}:${name}`;
 

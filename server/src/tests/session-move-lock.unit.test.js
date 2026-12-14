@@ -2,7 +2,7 @@
 // passed, or its « Démarrer » is ticked, even before that time. The pure rule; the paths that move a session have a file each.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const lock = require('../utils/sessionMoveLock');
+const lock = require('../domains/reservations/utils/sessionMoveLock');
 
 // Every day below is a fixed winter day the pinned clocks are built on (Paris is UTC+1 in December), compared with no calendar.
 const D11 = '2026-12-11'; // date-literal-ok: a fixed day the pinned clocks are built on

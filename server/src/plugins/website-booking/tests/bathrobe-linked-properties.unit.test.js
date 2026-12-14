@@ -4,7 +4,7 @@ const Database = require('better-sqlite3');
 
 // specs/linen/bathrobe-stay-option.md rules 3, 20 — the bathrobe is a catalogue article like any other: the site shows it on the
 // properties it is linked to, at the property's price, and nowhere else (the shop's projection: guest-app-shop-counts.unit.test.js).
-const { buildModel } = require('../../../models/optionsModel');
+const { buildModel } = require('../../../domains/catalogue/models/optionsModel');
 const { toPublicOption } = require('../publicProjections');
 
 function bathrobeCatalogue() {

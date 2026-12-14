@@ -9,8 +9,8 @@
  *    sequence can never send it a second time after the deploy.
  */
 
-const { DEFAULT_TEMPLATES } = require('../utils/defaultEmailTemplatesRegistry');
-const { STAY_STABLE_KEYS, stayDedupKey } = require('../utils/guestEmailSequence');
+const { DEFAULT_TEMPLATES } = require('../domains/emails/utils/defaultEmailTemplatesRegistry');
+const { STAY_STABLE_KEYS, stayDedupKey } = require('../domains/emails/utils/guestEmailSequence');
 
 const FORCE_SYNCED_KEYS = ['reservation_confirmation', 'arrival_reminder_7d', 'arrival_reminder_1d'];
 

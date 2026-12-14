@@ -8,17 +8,17 @@ const assert = require('node:assert/strict');
 
 const { freshDb, seedClient, seedReservation } = require('./guestEmailSequenceFixtures');
 const { applyProductisationSchema } = require('../migrations/productisationMigration');
-const { buildController } = require('../controllers/onboardingController');
-const { buildController: buildReadiness } = require('../controllers/emailReadinessController');
-const propertiesModelModule = require('../models/propertiesModel');
-const arrivalFactsModel = require('../models/propertyArrivalFactsModel');
-const emailTextsModel = require('../models/emailTextsModel');
-const emailTextsCsv = require('../utils/emailTextsCsv');
-const { loadReservationGraph } = require('../utils/reservationEmailGraph');
-const { buildContext } = require('../utils/emailContextBuilder');
-const { renderTemplate } = require('../utils/emailTemplateRenderer');
-const propertyArticle = require('../utils/propertyArticle');
-const { pendingFactsOf } = require('../utils/propertyFacts');
+const { buildController } = require('../domains/settings/controllers/onboardingController');
+const { buildController: buildReadiness } = require('../domains/emails/controllers/emailReadinessController');
+const propertiesModelModule = require('../domains/catalogue/models/propertiesModel');
+const arrivalFactsModel = require('../domains/reservations/models/propertyArrivalFactsModel');
+const emailTextsModel = require('../domains/emails/models/emailTextsModel');
+const emailTextsCsv = require('../domains/emails/utils/emailTextsCsv');
+const { loadReservationGraph } = require('../domains/reservations/utils/reservationEmailGraph');
+const { buildContext } = require('../domains/emails/utils/emailContextBuilder');
+const { renderTemplate } = require('../domains/emails/utils/emailTemplateRenderer');
+const propertyArticle = require('../domains/catalogue/utils/propertyArticle');
+const { pendingFactsOf } = require('../domains/catalogue/utils/propertyFacts');
 
 function call(handler, req) {
   return new Promise((resolve) => {
@@ -185,7 +185,7 @@ test('rule 33: the neutral J-7 subject names the stay with its article', async (
 test('rule 31: the sample stay of the preview arrives and leaves at the property\'s own times', async () => {
   const { db, controller } = setup();
   await call(controller.saveProperty, { body: PROPERTY });
-  const { buildDraftPreview } = require('../utils/emailDraftPreview');
+  const { buildDraftPreview } = require('../domains/emails/utils/emailDraftPreview');
   let seen = null;
   const preview = buildDraftPreview({
     database: db,

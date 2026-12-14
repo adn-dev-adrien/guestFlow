@@ -12,11 +12,11 @@ db.prepare("UPDATE reservations SET validUntil = '2027-12-31' WHERE kind = 'devi
 db.prepare("INSERT INTO vat_periods (regime, rate, basis, effectiveFrom) VALUES ('subject', 20, 'arrival', '2027-08-01')").run();
 db.prepare("UPDATE reservations SET vatPeriodId = 2 WHERE startDate >= '2027-08-01' AND kind != 'devis'").run();
 
-const payments = require('../controllers/paymentsController').__test;
-const devisQuote = require('../utils/devisQuote');
-const devisModel = require('../models/devisModel');
-const { calculateReservationQuote } = require('../utils/pricing');
-const { buildVatItems } = require('../utils/paymentLinkItems');
+const payments = require('../domains/payments/controllers/paymentsController').__test;
+const devisQuote = require('../domains/devis/utils/devisQuote');
+const devisModel = require('../domains/devis/models/devisModel');
+const { calculateReservationQuote } = require('../domains/pricing/utils/pricing');
+const { buildVatItems } = require('../domains/payments/utils/paymentLinkItems');
 
 test('rule 11: the stay part of a basket goes at the rate of the reservation, the tourist tax at 0 %', () => {
   const old = buildVatItems(payments.storedReservationComponents(101, 'balance'));

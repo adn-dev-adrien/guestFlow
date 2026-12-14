@@ -6,8 +6,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const db = require('../database');
-const controller = require('../controllers/standaloneSalesController');
-const standaloneSale = require('../utils/standaloneSale');
+const controller = require('../domains/payments/controllers/standaloneSalesController');
+const standaloneSale = require('../domains/payments/utils/standaloneSale');
 
 const res = () => ({ statusCode: 200, body: null, status(c) { this.statusCode = c; return this; }, json(p) { this.body = p; return this; } });
 const call = (handler, req) => { const out = res(); handler({ query: {}, body: {}, params: {}, ...req }, out); return out; };

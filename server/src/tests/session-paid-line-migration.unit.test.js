@@ -5,7 +5,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 const { runSessionPaidLineMigration, PREVIOUS } = require('../migrations/migrateSessionPaidLine');
-const { DEFAULT_TEMPLATES } = require('../utils/defaultEmailTemplatesRegistry');
+const { DEFAULT_TEMPLATES } = require('../domains/emails/utils/defaultEmailTemplatesRegistry');
 
 const KEY = 'session_booking_confirmation';
 const shipped = DEFAULT_TEMPLATES.find((t) => t.stableKey === KEY);

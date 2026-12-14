@@ -20,8 +20,8 @@ const db = require('../src/db/bootstrap').bootstrap(require('../src/database'));
 const loader = require('../src/plugins/loader');
 const registry = require('../src/plugins/sdk/registry');
 const { listPlugins } = require('../src/plugins/sdk/testing');
-const pluginsModel = require('../src/models/pluginsModel');
-const { PLUGIN_CATALOG } = require('../src/constants/plugins');
+const pluginsModel = require('../src/domains/settings/models/pluginsModel');
+const { PLUGIN_CATALOG } = require('../src/plugins/hostSupport/plugins');
 
 const PLUGINS_DIR = path.join(__dirname, '..', 'src', 'plugins');
 const OUT = process.env.REMOVAL_SEED_OUT;

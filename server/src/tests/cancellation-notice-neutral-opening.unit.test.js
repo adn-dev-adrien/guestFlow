@@ -8,7 +8,7 @@ process.env.DB_PATH = ':memory:';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const db = require('../database');
-const { DEFAULT_TEMPLATES } = require('../utils/defaultEmailTemplatesRegistry');
+const { DEFAULT_TEMPLATES } = require('../domains/emails/utils/defaultEmailTemplatesRegistry');
 const { runCancellationNoticeNeutralOpeningMigration } = require('../migrations/migrateCancellationNoticeNeutralOpening');
 
 const OLD_FR = 'Faute de règlement du solde, nous avons le regret de vous informer que votre séjour {{propertyWithArticle}} est annulé.';

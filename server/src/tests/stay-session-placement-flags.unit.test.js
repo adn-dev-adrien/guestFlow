@@ -5,9 +5,9 @@ process.env.TZ = 'Europe/Paris';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { db, seed, stay, row } = require('./guestArrivalTimeFixture');
-const { addDaysToIsoDate } = require('../utils/devisHelpers');
-const sessionPlacement = require('../utils/sessionPlacement');
-const reservationsModel = require('../models/reservationsModel');
+const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
+const sessionPlacement = require('../domains/reservations/utils/sessionPlacement');
+const reservationsModel = require('../domains/reservations/models/reservationsModel');
 const { liveHourlyResources } = require('./hourlyResourcesFixture');
 const { skipWithout } = require('../plugins/sdk/testing');
 

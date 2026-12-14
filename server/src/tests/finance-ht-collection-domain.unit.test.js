@@ -6,7 +6,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const registry = require('../plugins/sdk/registry');
 const { createContext } = require('../plugins/sdk/createContext');
-const { htCollectionOf } = require('../utils/financeActivityFigures');
+const { htCollectionOf } = require('../domains/finance/utils/financeActivityFigures');
 const { pinnedDashboard } = require('./financeComparisonFixture');
 
 const Y = 2024;

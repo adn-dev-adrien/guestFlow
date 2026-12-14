@@ -3,7 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { startApp } = require('./inputShapeApp');
-const { validatePropertyInput } = require('../utils/propertyValidation');
+const { validatePropertyInput } = require('../domains/catalogue/utils/propertyValidation');
 
 const T = JSON.parse('{"toString":1}');
 let app;

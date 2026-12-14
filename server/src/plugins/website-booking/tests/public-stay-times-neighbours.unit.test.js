@@ -7,7 +7,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const db = require('../../../database');
-const { localIsoDate } = require('../../../utils/localDate');
+const { localIsoDate } = require('../../../shared/localDate');
 require('../settings').termsSettings = () => ({ requireTermsAcceptance: false });
 const bookingCtl = require('../controllers/publicBookingRequestController');
 const quoteCtl = require('../controllers/publicQuoteController');

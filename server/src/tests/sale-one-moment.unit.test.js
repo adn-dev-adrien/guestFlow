@@ -8,12 +8,12 @@ const assert = require('node:assert/strict');
 const {
   db, stay, row, beer, addDaysToIsoDate,
 } = require('./saleRound1Fixtures');
-const extraSale = require('../utils/extraSale');
-const reservations = require('../models/reservationsModel');
-const stayClockModel = require('../models/stayClockModel');
-const { withNow } = require('../utils/localDate');
-const { storedBody } = require('../utils/stayOrderLines');
-const controller = require('../controllers/reservationsController');
+const extraSale = require('../domains/pricing/utils/extraSale');
+const reservations = require('../domains/reservations/models/reservationsModel');
+const stayClockModel = require('../domains/reservations/models/stayClockModel');
+const { withNow } = require('../shared/localDate');
+const { storedBody } = require('../domains/reservations/utils/stayOrderLines');
+const controller = require('../domains/reservations/controllers/reservationsController');
 
 // The stay's own day at `hh:mm`, Paris (`offset` days from its arrival).
 const at = (id, time, offset = 0) => new Date(`${addDaysToIsoDate(row(id).startDate, offset)}T${time}:00`);

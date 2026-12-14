@@ -6,10 +6,10 @@ require('./isolatedDb');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-require('../../../utils/reservationHelpers').getTodayIsoDate = () => '2027-01-01';
+require('../../../domains/reservations/utils/reservationHelpers').getTodayIsoDate = () => '2027-01-01';
 const db = require('../../../database');
 require('../settings').termsSettings = () => ({ requireTermsAcceptance: false });
-const notificationService = require('../../../utils/notificationService');
+const notificationService = require('../../../domains/emails/utils/notificationService');
 const notified = [];
 notificationService.notifyNewSiteDevis = async (id, opts = {}) => { notified.push({ id, updated: Boolean(opts.updated) }); };
 const bookingCtl = require('../controllers/publicBookingRequestController');
@@ -127,7 +127,7 @@ test('rules 14 + 18 + 21: a quote the operator already sent keeps its compositio
   assert.ok(after.publicUpdatedAfterSendAt, 'flagged');
 
   // The operator's next save clears it.
-  const devisModel = require('../../../models/devisModel');
+  const devisModel = require('../../../domains/devis/models/devisModel');
   devisModel.update(after.id, { ...after, status: 'sent' });
   assert.equal(row(after.id).publicUpdatedAfterSendAt, null);
 });

@@ -3,7 +3,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { requestLabel, readTarget } = require('../utils/supportLogLabels');
+const { requestLabel, readTarget } = require('../domains/settings/utils/supportLogLabels');
 
 test('rule 66: a prototype key as the first path segment gets the generic label', () => {
   for (const section of ['constructor', '__proto__', 'hasOwnProperty', 'toString']) {

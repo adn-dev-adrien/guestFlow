@@ -11,7 +11,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { isReceptionOnly } = require('../../../constants/roles');
+const { isReceptionOnly } = require('../../../domains/settings/constants/roles');
 
 const Module = require('module');
 

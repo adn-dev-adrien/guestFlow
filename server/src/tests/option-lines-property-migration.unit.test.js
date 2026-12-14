@@ -5,7 +5,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const bookingLinesModel = require('../models/bookingLinesModel');
+const bookingLinesModel = require('../domains/reservations/models/bookingLinesModel');
 
 test('data model — the column exists after the boot migration, nullable, with no default (existing rows keep their meaning)', () => {
   process.env.DB_PATH = ':memory:';
@@ -48,6 +48,6 @@ test('data model — a line stored without a property reads NULL; the writer sto
 test('data model — the stored lines come back as engine input with their property, a NULL one staying the fiche\'s own', () => {
   const db = seed();
   db.prepare('INSERT INTO reservation_options (reservationId, optionId, quantity, propertyId) VALUES (1, 1, 1, NULL), (1, 1, 1, 2)').run();
-  const rows = require('../models/ports/stayRepository').create(db).optionRows(1);
+  const rows = require('../domains/reservations/ports/stayRepository').create(db).optionRows(1);
   assert.deepEqual(rows.map((r) => r.propertyId ?? null), [null, 2]);
 });

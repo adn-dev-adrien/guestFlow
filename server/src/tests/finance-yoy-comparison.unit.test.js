@@ -9,8 +9,8 @@ const assert = require('node:assert/strict');
 require('node:test').mock.timers.enable({ apis: ['Date'], now: Date.UTC(2026, 10, 5, 11) });
 const { freshDb, insert, TODAY } = require('./financeDashboardFixture');
 const { pinnedDashboard } = require('./financeComparisonFixture');
-const { addDays } = require('../utils/financeOccupancy');
-const yoy = require('../utils/yearOverYear');
+const { addDays } = require('../domains/finance/utils/financeOccupancy');
+const yoy = require('../domains/finance/utils/yearOverYear');
 
 const Y = Number(TODAY.slice(0, 4));
 const MONTH = Number(TODAY.slice(5, 7));

@@ -9,9 +9,9 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const db = require('../database');
-const settlementsModel = require('../models/paymentSettlementsModel');
-const { comptaCollected, remainingToPay } = require('../utils/reservationSettlement');
-const { getTodayIsoDate } = require('../utils/reservationHelpers');
+const settlementsModel = require('../domains/payments/models/paymentSettlementsModel');
+const { comptaCollected, remainingToPay } = require('../domains/reservations/utils/reservationSettlement');
+const { getTodayIsoDate } = require('../domains/reservations/utils/reservationHelpers');
 
 const TODAY = getTodayIsoDate();
 db.prepare("INSERT INTO properties (id, name, maxGuests, depositEnabled) VALUES (1, 'Gîte', 8, 0)").run();

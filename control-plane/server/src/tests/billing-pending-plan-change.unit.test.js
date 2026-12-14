@@ -6,7 +6,7 @@ const { makeContext, makeFakeQonto, NEW_CUSTOMER } = require('./helpers');
 
 const MONTHLY = { ...NEW_CUSTOMER, billing: 'monthly', length: 1, startsAt: '2026-10-01' };
 
-// The real client's guard (server/src/utils/qonto/qontoClient.js): an invoice whose total is not the expected one is refused.
+// The real client's guard (server/src/domains/payments/utils/qonto/qontoClient.js): an invoice whose total is not the expected one is refused.
 function guardedQonto() {
   const qonto = makeFakeQonto();
   const create = qonto.createInvoice;

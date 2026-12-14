@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 // date-literal-ok: the suite pins its own today
-require('../../../utils/reservationHelpers').getTodayIsoDate = () => '2027-01-01';
+require('../../../domains/reservations/utils/reservationHelpers').getTodayIsoDate = () => '2027-01-01';
 const db = require('../../../database');
 require('../settings').termsSettings = () => ({ requireTermsAcceptance: false });
 const bookingCtl = require('../controllers/publicBookingRequestController');
@@ -28,7 +28,7 @@ test('rule 17a — a client created by a website request leaves one `create` ent
 
 test('rule 17b — a purged request takes the history of the client it created with it; a client that stays keeps his', () => {
   const { runRequestPurge } = require('../requestPurge');
-  require('../../../utils/notificationService').notifyNewSiteDevis = async () => {};
+  require('../../../domains/emails/utils/notificationService').notifyNewSiteDevis = async () => {};
   const make = (email, start, end) => {
     const r = { statusCode: 200, status(c) { this.statusCode = c; return this; }, json(b) { this.body = b; return this; } };
     bookingCtl.create({ body: { propertyId: pid, startDate: start, endDate: end, adults: 2, guest: { firstName: 'Paul', lastName: 'Purge', email, phone: '+33612345678' } }, headers: {}, query: {}, visitor: {} }, r);

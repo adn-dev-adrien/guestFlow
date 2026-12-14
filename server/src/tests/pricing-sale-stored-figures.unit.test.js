@@ -9,16 +9,16 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const db = require('../database');
-const extraSale = require('../utils/extraSale');
-const controller = require('../controllers/reservationsController');
-const { storedBody } = require('../utils/stayOrderLines');
+const extraSale = require('../domains/pricing/utils/extraSale');
+const controller = require('../domains/reservations/controllers/reservationsController');
+const { storedBody } = require('../domains/reservations/utils/stayOrderLines');
 const { backfillSaleFigures } = require('../migrations/pricingStoredFiguresMigration');
-const { storedSaleFiguresOfRow, saleFiguresOf, EXTRA_GUESTS_KEYS, TOURIST_TAX_KEYS } = require('../utils/pricing/storedSaleFigures');
-const extraGuestsStep = require('../utils/pricing/steps/extraGuests');
-const touristTaxStep = require('../utils/pricing/steps/touristTax');
-const { quoteStoredReservation } = require('../utils/storedReservationQuote');
-const { todayIso } = require('../utils/localDate');
-const { addDaysToIsoDate } = require('../utils/devisHelpers');
+const { storedSaleFiguresOfRow, saleFiguresOf, EXTRA_GUESTS_KEYS, TOURIST_TAX_KEYS } = require('../domains/pricing/utils/pricing/storedSaleFigures');
+const extraGuestsStep = require('../domains/pricing/utils/pricing/steps/extraGuests');
+const touristTaxStep = require('../domains/pricing/utils/pricing/steps/touristTax');
+const { quoteStoredReservation } = require('../domains/reservations/utils/storedReservationQuote');
+const { todayIso } = require('../shared/localDate');
+const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
 
 const PROPERTY = 9611;
 db.prepare(`INSERT INTO properties (id, name, maxGuests, depositEnabled, touristTaxMode, touristTaxPerDayPerPerson, basePriceIncludedGuests, extraGuestPrice, extraGuestPriceUnit)

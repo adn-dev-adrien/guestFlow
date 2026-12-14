@@ -8,9 +8,9 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
 const { setup, fakeRes, fakeSession, keyPair } = require('./accountSecurityFixture');
-const supportTokens = require('../utils/supportAccess');
+const supportTokens = require('../domains/settings/utils/supportAccess');
 const { createSupportAudit, isForbidden } = require('../middleware/supportAudit');
-const authController = require('../controllers/authController');
+const authController = require('../domains/settings/controllers/authController');
 
 const { withSupportRequest: withRequest, supportLink: link, openSupportAccess: openAccess } = require('./accountSecurityFixture');
 

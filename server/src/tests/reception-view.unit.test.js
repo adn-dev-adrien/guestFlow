@@ -8,7 +8,7 @@ const {
   toReceptionPaymentPatch,
   toReceptionStayPayment,
   toReceptionSasCommit,
-} = require('../utils/receptionView');
+} = require('../domains/reservations/utils/receptionView');
 
 // specs/sas/reception-role-checkin-only.md §3.2 — the money guard. Door money (caution / complement) is
 // kept; total / deposit / balance / remaining / commission / tourist-tax / contribs and client PII

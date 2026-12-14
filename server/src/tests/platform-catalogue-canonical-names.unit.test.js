@@ -11,9 +11,9 @@ process.env.DB_PATH = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'gf-platfo
 const silent = console.log;
 console.log = () => {};
 const db = require('../database');
-const propertyIcalModel = require('../models/propertyIcalModel');
+const propertyIcalModel = require('../domains/calendar/models/propertyIcalModel');
 const { globalFetch } = require('./icalFetchFixture');
-const platformsController = require('../controllers/platformsController');
+const platformsController = require('../domains/calendar/controllers/platformsController');
 console.log = silent;
 
 const pid = db.prepare("INSERT INTO properties (name, maxGuests) VALUES ('Gîte', 6)").run().lastInsertRowid;
@@ -59,7 +59,7 @@ test('POST ical-sources with `gites-de-france` updates the `gitesdefrance` sourc
 
 test('« Ajouter une plateforme » with « Booking.com » registers no second Booking', () => {
   const before = platformNames().length;
-  const row = require('../models/platformsModel').create(db).setColor('Booking.com', '');
+  const row = require('../domains/calendar/models/platformsModel').create(db).setColor('Booking.com', '');
   assert.equal(row.name, 'Booking');
   assert.equal(platformNames().length, before);
 });

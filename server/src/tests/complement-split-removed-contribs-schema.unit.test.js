@@ -13,8 +13,8 @@ const { spawnSync } = require('node:child_process');
 const Database = require('better-sqlite3');
 
 const db = require('../database');
-const { todayIso } = require('../utils/localDate');
-const { addDaysToIsoDate } = require('../utils/devisHelpers');
+const { todayIso } = require('../shared/localDate');
+const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
 
 const COLUMNS = ['complementPaidSplit', 'removedLineContribs'];
 const TRIGGER = 'reservations_clear_complement_paid_split';

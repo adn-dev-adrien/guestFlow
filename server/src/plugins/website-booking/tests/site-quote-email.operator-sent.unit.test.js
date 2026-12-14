@@ -28,5 +28,5 @@ test('RL3-7: a manual send stamps operatorSeenAt — the next same-stay request 
   assert.equal(f.devisRow(id).adults, before, 'the devis is not rewritten');
 
   f.db.prepare("UPDATE reservations SET createdAt = datetime('now', '-40 days') WHERE id = ?").run(id);
-  assert.equal(require('../../../models/devisModel').purgePublicRequest(id).deleted, false);
+  assert.equal(require('../../../domains/devis/models/devisModel').purgePublicRequest(id).deleted, false);
 });

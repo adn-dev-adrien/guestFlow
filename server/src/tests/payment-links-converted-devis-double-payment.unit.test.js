@@ -7,12 +7,12 @@ const fs = require('fs');
 const path = require('path');
 const Database = require('better-sqlite3');
 
-const paymentLinksModel = require('../models/paymentLinksModel');
-const devisModel = require('../models/devisModel');
-const { processPaidLink, retryPendingCancellations } = require('../utils/paymentPollRunner');
-const { ensurePaymentLink, resolveRequestType, sendPaymentRequest } = require('../utils/paymentRequestService');
-const { todayIso } = require('../utils/localDate');
-const { addDaysToIsoDate } = require('../utils/devisHelpers');
+const paymentLinksModel = require('../domains/payments/models/paymentLinksModel');
+const devisModel = require('../domains/devis/models/devisModel');
+const { processPaidLink, retryPendingCancellations } = require('../domains/payments/utils/paymentPollRunner');
+const { ensurePaymentLink, resolveRequestType, sendPaymentRequest } = require('../domains/payments/utils/paymentRequestService');
+const { todayIso } = require('../shared/localDate');
+const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
 
 // Every date hangs on today (specs/tech/server-test-isolation.md rule 6): the devis stay is six months out, and
 // both links are paid on the same day, five days from now, the second two hours after the first.
@@ -168,7 +168,7 @@ test('rule 33: retryPendingCancellations with `only` settles that link and no ot
 test('rule 34: a link retired during the pass is not overwritten by the provider status', async () => {
   const s = seed();
   const F2 = s.links.create({ reservationId: s.rid, type: 'full', amountCents: 45536, provider: 'qonto', providerLinkId: 'F2', url: 'u2', status: 'open' });
-  const { runPaymentPoll } = require('../utils/paymentPollRunner');
+  const { runPaymentPoll } = require('../domains/payments/utils/paymentPollRunner');
   const provider = {
     id: 'qonto', async getPayment(pid) {
       if (pid === 'F2') { await s.pay(F2.id); return { paid: false }; }

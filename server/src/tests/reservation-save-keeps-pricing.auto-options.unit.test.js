@@ -13,7 +13,7 @@ let seeded = false;
 let slot = 0;
 function fixture(overrides = {}) {
   const db = require('../database');
-  const controller = require('../controllers/reservationsController');
+  const controller = require('../domains/reservations/controllers/reservationsController');
   if (!seeded) {
     db.prepare(`INSERT INTO properties (id, name, maxGuests, maxBabies, touristTaxMode, touristTaxPerDayPerPerson, depositEnabled, defaultCheckIn)
                 VALUES (1, 'Gîte', 8, 2, 'per_day_per_person', 1, 0, '16:00')`).run();

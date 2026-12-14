@@ -2,8 +2,8 @@
 // arrival complement already collected is billed at check-out, so the buckets always add up.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { calculateReservationQuote } = require('../utils/pricing');
-const { ARRIVAL_COMPLEMENT_EXCESS_KEY } = require('../utils/midStayExtras');
+const { calculateReservationQuote } = require('../domains/pricing/utils/pricing');
+const { ARRIVAL_COMPLEMENT_EXCESS_KEY } = require('../domains/reservations/utils/midStayExtras');
 const { pricingAuditDb, STAY } = require('./pricingAuditFixture');
 
 function db() {

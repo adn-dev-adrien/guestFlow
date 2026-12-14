@@ -3,8 +3,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
-const settingsProvider = require('../models/ports/settingsProvider');
-const catalogueProvider = require('../models/ports/catalogueProvider');
+const settingsProvider = require('../domains/reservations/ports/settingsProvider');
+const catalogueProvider = require('../domains/reservations/ports/catalogueProvider');
 
 function counted() {
   const db = new Database(':memory:');

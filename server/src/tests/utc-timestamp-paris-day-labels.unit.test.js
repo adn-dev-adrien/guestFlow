@@ -10,10 +10,10 @@ process.env.DB_PATH = ':memory:';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { db, inDays, seed, createStay, liveQuote } = require('./ledgerFixture');
-const { statusLabel } = require('../utils/installmentPlan');
-const guestEmailSendsModel = require('../models/guestEmailSendsModel');
-const { planWindow } = require('../utils/guestEmailSequenceRunner');
-const { stayDedupKey, MAIL } = require('../utils/guestEmailSequence');
+const { statusLabel } = require('../domains/payments/utils/installmentPlan');
+const guestEmailSendsModel = require('../domains/emails/models/guestEmailSendsModel');
+const { planWindow } = require('../domains/emails/utils/guestEmailSequenceRunner');
+const { stayDedupKey, MAIL } = require('../domains/emails/utils/guestEmailSequence');
 const guestFixtures = require('./guestEmailSequenceFixtures');
 
 const frShort = (iso) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;

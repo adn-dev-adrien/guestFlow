@@ -5,7 +5,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { wireItems, foldedItems, ttcOf } = require('../invoiceIssuer');
-const { groupVatCents } = require('../../../utils/pricing/vat');
+const { groupVatCents } = require('../../../domains/pricing/utils/pricing/vat');
 
 const sent = (wired, rate) => ({
   ht: wired.reduce((sum, item) => sum + item.amountCents, 0),

@@ -7,9 +7,9 @@ process.env.TZ = 'Europe/Paris';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const db = require('../database');
-const paymentProviders = require('../utils/paymentProviders');
-const paymentLinksModel = require('../models/paymentLinksModel');
-const { pay } = require('../controllers/public/publicPaymentController');
+const paymentProviders = require('../domains/payments/utils/paymentProviders');
+const paymentLinksModel = require('../domains/payments/models/paymentLinksModel');
+const { pay } = require('../domains/payments/controllers/public/publicPaymentController');
 
 const HOUR = 60 * 60 * 1000;
 const pid = Number(db.prepare("INSERT INTO properties (name, maxGuests) VALUES ('Gite', 6)").run().lastInsertRowid);

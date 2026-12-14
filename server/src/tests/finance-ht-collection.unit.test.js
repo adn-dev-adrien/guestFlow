@@ -7,8 +7,8 @@ const fs = require('fs');
 const path = require('path');
 const Database = require('better-sqlite3');
 
-const financeModel = require('../models/financeModel');
-const refundsModel = require('../models/refundsModel');
+const financeModel = require('../domains/finance/models/financeModel');
+const refundsModel = require('../domains/finance/models/refundsModel');
 
 const { freshDb: dashboardDb, insert, THIS_YEAR } = require('./financeDashboardFixture');
 

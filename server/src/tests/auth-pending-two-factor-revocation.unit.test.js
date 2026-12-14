@@ -5,8 +5,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
-const sessionsModelModule = require('../models/sessionsModel');
-const authController = require('../controllers/authController');
+const sessionsModelModule = require('../domains/settings/models/sessionsModel');
+const authController = require('../domains/settings/controllers/authController');
 const { setup, fakeRes, fakeSession, codeAt, enableTotp } = require('./accountSecurityFixture');
 
 function sessionsDb() {

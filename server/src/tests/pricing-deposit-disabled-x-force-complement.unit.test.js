@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const { calculateReservationQuote } = require('../utils/pricing');
+const { calculateReservationQuote } = require('../domains/pricing/utils/pricing');
 
 // Cross-feature interaction tests: `depositDisabled` (specs/payments/disable-deposit-per-reservation.md)
 // composed with per-item routing to Complément (specs/sas/force-item-to-complement.md). Both

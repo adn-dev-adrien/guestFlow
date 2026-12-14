@@ -10,8 +10,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { collectSources, optionKey } = require('../utils/translationCollector');
-const translationsModel = require('../models/translationsModel');
+const { collectSources, optionKey } = require('../domains/emails/utils/translationCollector');
+const translationsModel = require('../domains/emails/models/translationsModel');
 const { freshDb, addOption } = require('./translationCatalogueFixture');
 
 const KEY = optionKey(21, 'title');

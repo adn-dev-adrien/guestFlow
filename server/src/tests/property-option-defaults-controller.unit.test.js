@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { buildController } = require('../controllers/propertyOptionDefaultsController');
+const { buildController } = require('../domains/catalogue/controllers/propertyOptionDefaultsController');
 
 // Fake model — captures calls and returns canned values so the controller's HTTP shaping is
 // the only thing under test here. Validation rules (400 / 404 / 204 / payload shape) are

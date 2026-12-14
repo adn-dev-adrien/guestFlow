@@ -10,9 +10,9 @@ const assert = require('node:assert/strict');
 const f = require('./reservationSaveFixture');
 const { optionalPlugin, skipWithout } = require('../plugins/sdk/testing');
 const { create: accountingModel } = optionalPlugin(() => require('../plugins/accounting-export/accountingModel'));
-const { todayIso } = require('../utils/localDate');
-const { addDaysToIsoDate } = require('../utils/devisHelpers');
-const { validateCollectionDate } = require('../utils/arrivalPaymentDate');
+const { todayIso } = require('../shared/localDate');
+const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
+const { validateCollectionDate } = require('../domains/reservations/utils/arrivalPaymentDate');
 
 const TODAY = todayIso();
 const DAY = addDaysToIsoDate(TODAY, -3);

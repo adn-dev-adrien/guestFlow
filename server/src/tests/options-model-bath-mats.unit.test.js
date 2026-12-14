@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const { buildModel } = require('../models/optionsModel');
+const { buildModel } = require('../domains/catalogue/models/optionsModel');
 
 // specs/linen/laundry-bath-mat.md §4 — the "Tapis de bain" option carries a per-property quantity
 // (property_option_bath_mats), persisted through the option save payload exactly like

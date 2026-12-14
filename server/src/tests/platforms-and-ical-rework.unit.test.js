@@ -16,12 +16,12 @@ const fs = require('fs');
 const path = require('path');
 const Database = require('better-sqlite3');
 
-const platformsModel = require('../models/platformsModel');
-const propertyIcalModel = require('../models/propertyIcalModel');
+const platformsModel = require('../domains/calendar/models/platformsModel');
+const propertyIcalModel = require('../domains/calendar/models/propertyIcalModel');
 const { globalFetch } = require('./icalFetchFixture');
-const reservationsModel = require('../models/reservationsModel');
-const propertiesModel = require('../models/propertiesModel');
-const { __test: { isPlatformCollectingTouristTax } } = require('../utils/pricing');
+const reservationsModel = require('../domains/reservations/models/reservationsModel');
+const propertiesModel = require('../domains/catalogue/models/propertiesModel');
+const { __test: { isPlatformCollectingTouristTax } } = require('../domains/pricing/utils/pricing');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');
 

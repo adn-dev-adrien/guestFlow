@@ -10,7 +10,7 @@ const assert = require('node:assert/strict');
 const m = require('../../../tests/moneyLedgerFixture');
 const registry = require('../../sdk/registry');
 const { createContext } = require('../../sdk/createContext');
-const { addDaysToIsoDate } = require('../../../utils/devisHelpers');
+const { addDaysToIsoDate } = require('../../../domains/devis/utils/devisHelpers');
 
 const { db, TODAY, pay } = m;
 

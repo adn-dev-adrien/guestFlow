@@ -10,7 +10,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const Database = require('better-sqlite3');
-const { localIsoDate } = require('../utils/localDate');
+const { localIsoDate } = require('../shared/localDate');
 
 const inDays = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return localIsoDate(d); };
 const ROOT = path.join(__dirname, '..', '..');
@@ -46,8 +46,8 @@ test('rules 12, 61: boot one-shots withdrawing links leave every model working',
 
   const { out, stderr } = boot(file, `
     const db = require('./src/db/bootstrap').bootstrap(require('./src/database'));
-    const reservations = require('./src/models/reservationsModel');
-    const links = require('./src/models/paymentLinksModel');
+    const reservations = require('./src/domains/reservations/models/reservationsModel');
+    const links = require('./src/domains/payments/models/paymentLinksModel');
     console.log(JSON.stringify({
       row: Boolean(reservations.getRow(${devisId})),
       taken: links.findById(${takenLink}).cancelReason,

@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const reservationsModel = require('../models/reservationsModel');
+const reservationsModel = require('../domains/reservations/models/reservationsModel');
 
 // specs/reservations/reservation-number-and-search.md §3 rules 8-9 — live "jump to a reservation" search.
 // Matching + shaping + cap are all server-side (fat backend).

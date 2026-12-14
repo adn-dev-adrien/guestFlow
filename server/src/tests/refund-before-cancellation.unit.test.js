@@ -14,16 +14,16 @@ const fs = require('node:fs');
 const path = require('node:path');
 const Database = require('better-sqlite3');
 
-const { cancelReservation } = require('../utils/cancelReservation');
-const { recordInstallmentPayment } = require('../utils/installmentPayment');
+const { cancelReservation } = require('../domains/reservations/utils/cancelReservation');
+const { recordInstallmentPayment } = require('../domains/payments/utils/installmentPayment');
 const { migrateInstallmentsSchema } = require('../migrations/installmentsMigration');
-const { localIsoDate } = require('../utils/localDate');
-const reservationsModelFactory = require('../models/reservationsModel');
-const refundsModelFactory = require('../models/refundsModel');
-const compensationsModelFactory = require('../models/cancellationCompensationsModel');
-const paymentLinksModelFactory = require('../models/paymentLinksModel');
-const { buildModel: buildInstallmentsModel } = require('../models/installmentsModel');
-const { createController: createRefundsController } = require('../controllers/refundsController');
+const { localIsoDate } = require('../shared/localDate');
+const reservationsModelFactory = require('../domains/reservations/models/reservationsModel');
+const refundsModelFactory = require('../domains/finance/models/refundsModel');
+const compensationsModelFactory = require('../domains/reservations/models/cancellationCompensationsModel');
+const paymentLinksModelFactory = require('../domains/payments/models/paymentLinksModel');
+const { buildModel: buildInstallmentsModel } = require('../domains/payments/models/installmentsModel');
+const { createController: createRefundsController } = require('../domains/finance/controllers/refundsController');
 const { optionalPlugin, skipWithout } = require('../plugins/sdk/testing');
 
 const { create: createAccountingModel } = optionalPlugin(() => require('../plugins/accounting-export/accountingModel'));
@@ -54,7 +54,7 @@ function baseDb() {
   if (!baseImage) {
     const db = new Database(':memory:');
     db.exec(SCHEMA);
-    require('../utils/pricingLinesMigration').runPricingLinesMigration(db);
+    require('../domains/pricing/models/pricingLinesMigration').runPricingLinesMigration(db);
     migrateInstallmentsSchema(db);
     db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Gîte Test')").run();
     db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (1, 'Camille', 'Test')").run();
@@ -447,7 +447,7 @@ test('payment-schedule rule 55 — a paid solde absorbed part of a bucket: VAT a
 });
 
 test('payment-schedule rule 55 — what is kept is the acompte minus what earlier refunds took, never the sum of off-by-a-cent lines', () => {
-  const { buildCancellationRequalification } = require('../utils/cancellationRequalification');
+  const { buildCancellationRequalification } = require('../domains/reservations/utils/cancellationRequalification');
   const row = { id: 1, depositPaid: 1, depositAmount: 274, platform: 'direct' };
   for (const options of [73.99, 74.01]) {
     const out = buildCancellationRequalification({ reservation: row, depositBuckets: { accommodation: 200, options, resources: 0 }, cancellationDate: TODAY, vatRate: 10 });
@@ -466,7 +466,7 @@ test('payment-schedule rule 55 — what is kept is the acompte minus what earlie
 
 // ── Second review of PR #926 (2026-11-02) ───────────────────────────────────────────────────────────────────────
 
-const { buildLedger } = require('../utils/reservationLedger');
+const { buildLedger } = require('../domains/reservations/utils/reservationLedger');
 
 const removeRefund = (controller, refundId) => {
   const res = { statusCode: 200, body: null, status(c) { this.statusCode = c; return this; }, json(b) { this.body = b; return this; } };
@@ -521,7 +521,7 @@ test('payment-schedule rule 55 — a refund the cancellation deducted is never d
 });
 
 test('payment-schedule rule 55 — contribs a cent or two off snap onto the largest bucket: never more kept than collected', () => {
-  const { buildCancellationRequalification } = require('../utils/cancellationRequalification');
+  const { buildCancellationRequalification } = require('../domains/reservations/utils/cancellationRequalification');
   const row = { id: 1, depositPaid: 1, depositAmount: 274, platform: 'direct' };
   const out = buildCancellationRequalification({ reservation: row, depositBuckets: { accommodation: 274.01, options: 0.01, resources: 0 }, cancellationDate: TODAY, vatRate: 10 });
   assert.equal(out.retainedTtc, 274);

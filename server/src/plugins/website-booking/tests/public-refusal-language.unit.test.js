@@ -13,10 +13,10 @@ process.env.PAYMENT_START_RATELIMIT_MAX = '1';
 process.env.PAYMENT_STATUS_RATELIMIT_MAX = '1';
 
 const limiters = require('../../../middleware/rateLimiters');
-const { publicTreeNotFound } = require('../../../controllers/public/publicHttp');
+const { publicTreeNotFound } = require('../../../middleware/publicHttp');
 const requirePublicApiKey = require('../requirePublicApiKey');
 const { listenLocal } = require('../../../tests/listenLocal');
-const { labels } = require('../../../utils/publicLabels');
+const { labels } = require('../../../domains/devis/utils/publicLabels');
 
 const LIMITERS = [
   ['publicApiLimiter', 'Trop de requêtes, réessayer plus tard.', 'Too many requests, try again later.'],

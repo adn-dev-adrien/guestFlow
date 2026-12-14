@@ -5,7 +5,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { db, USER, addReservation, credit, build, reset, row, dayAt } = require('./reconciliationFixture');
 const sdk = require('../../sdk');
-const refundsModel = require('../../../models/refundsModel');
+const refundsModel = require('../../../domains/finance/models/refundsModel');
 
 test.beforeEach(() => { reset(); db.prepare('DELETE FROM reservation_installments WHERE reservationId >= 100').run(); db.prepare('DELETE FROM reservation_refunds').run(); });
 

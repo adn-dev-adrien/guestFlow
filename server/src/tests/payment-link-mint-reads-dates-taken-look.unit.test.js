@@ -12,7 +12,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { seedDb, addStay, fakeProvider, MINUTE } = require('./paymentLinkLifecycleFixture');
-const { ensurePaymentLink } = require('../utils/paymentRequestService');
+const { ensurePaymentLink } = require('../domains/payments/utils/paymentRequestService');
 
 const NOW = new Date();
 const IN_FLIGHT = 'Paiement en cours sur l’ancien lien : nouveau lien non créé.';

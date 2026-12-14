@@ -7,10 +7,10 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const db = require('../database');
-const model = require('../models/reservationsModel');
-const { priceOptionSale } = require('../utils/sasOptionSale');
-const { todayIso } = require('../utils/localDate');
-const { addIsoDays } = require('../utils/occupancy');
+const model = require('../domains/reservations/models/reservationsModel');
+const { priceOptionSale } = require('../domains/reservations/utils/sasOptionSale');
+const { todayIso } = require('../shared/localDate');
+const { addIsoDays } = require('../domains/reservations/utils/occupancy');
 
 const legacy = (priceType, over = {}) => priceOptionSale({ id: 9, price: 20, priceType, showsPlanningCard: 0 }, {
   persons: 5, nights: 2, maxPersons: 6, ...over,

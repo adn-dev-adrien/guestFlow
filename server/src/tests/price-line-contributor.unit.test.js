@@ -6,8 +6,8 @@ const Database = require('better-sqlite3');
 
 const registry = require('../plugins/sdk/registry');
 const { createContext } = require('../plugins/sdk/createContext');
-const priceLineContributors = require('../utils/priceLineContributors');
-const { calculateReservationQuote } = require('../utils/pricing').__test;
+const priceLineContributors = require('../domains/pricing/utils/priceLineContributors');
+const { calculateReservationQuote } = require('../domains/pricing/utils/pricing').__test;
 
 function pricingDb() {
   const db = new Database(':memory:');

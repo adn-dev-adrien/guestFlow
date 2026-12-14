@@ -69,7 +69,7 @@ test('B9-1: complement collected caisse interne + a card note, both open — the
   assert.equal(prefill.overpaymentTtc, 50);
   assert.equal(prefill.cashPart.amountTtc, 30);
   // The cash part alone, as an operator who stops there.
-  const cashOnly = F.call(require('../controllers/refundsController').create, { id: String(id) }, {
+  const cashOnly = F.call(require('../domains/finance/controllers/refundsController').create, { id: String(id) }, {
     refundDate: F.todayIso(), method: 'internal', reason: 'Trop-perçu', fromOverpayment: true, overpaymentTtc: 30,
     lines: prefill.cashPart.lines.map((l) => ({ label: 'Trop-perçu', bucket: l.bucket, amountTtc: l.amountTtc })),
   });

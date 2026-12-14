@@ -3,9 +3,9 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { isPrivateAddress, assertPublicHost, FeedFetchError } = require('../utils/safeFeedFetch');
+const { isPrivateAddress, assertPublicHost, FeedFetchError } = require('../domains/calendar/utils/safeFeedFetch');
 const Database = require('better-sqlite3');
-const { create } = require('../models/pushSubscriptionsModel');
+const { create } = require('../domains/emails/models/pushSubscriptionsModel');
 
 const RESERVED = [
   '198.18.0.1', '198.19.255.254', '192.0.0.1', '192.0.0.192', '192.0.2.1', '198.51.100.1', '203.0.113.1', '192.88.99.1',

@@ -8,13 +8,13 @@ process.env.TZ = 'Europe/Paris';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { db, stay, row, addDaysToIsoDate } = require('./saleRound1Fixtures');
-const ctrl = require('../controllers/reservationsController');
-const lines = require('../models/bookingLinesModel');
-const { storedBody } = require('../utils/stayOrderLines');
-const { extraLineKey } = require('../utils/pricing/storedLines');
-const { matchStoredCustomLines, pricedCustomLinesNamingRows } = require('../utils/storedCustomLines');
-const { isPricedCustomLine } = require('../utils/pricing/storedLines');
-const { changeLine } = require('../utils/extraSale');
+const ctrl = require('../domains/reservations/controllers/reservationsController');
+const lines = require('../domains/reservations/models/bookingLinesModel');
+const { storedBody } = require('../domains/reservations/utils/stayOrderLines');
+const { extraLineKey } = require('../domains/pricing/utils/pricing/storedLines');
+const { matchStoredCustomLines, pricedCustomLinesNamingRows } = require('../domains/reservations/utils/storedCustomLines');
+const { isPricedCustomLine } = require('../domains/pricing/utils/pricing/storedLines');
+const { changeLine } = require('../domains/pricing/utils/extraSale');
 
 const keyOf = (label) => extraLineKey({ isCustom: true, title: label });
 const swapCase = (text) => [...text].map((c) => (c === c.toLowerCase() ? c.toUpperCase() : c.toLowerCase())).join('');
@@ -128,7 +128,7 @@ test('D17-1 — the engine prices exactly the posted lines isPricedCustomLine ke
     { description: '  ', amount: 9 }, { description: 'A', amount: 0 }, { description: 'B', amount: 5 },
     { description: 'C', amount: -3 }, { description: 'D', amount: 0.001 }, { description: ' E ', amount: 7 },
   ];
-  const { calculateReservationQuote } = require('../utils/pricing');
+  const { calculateReservationQuote } = require('../domains/pricing/utils/pricing');
   const quote = calculateReservationQuote({ ...storedBody(id), db, customOptions: posted });
   assert.deepEqual(quote.optionLines.filter((line) => line.isCustom).map((line) => line.title),
     posted.filter(isPricedCustomLine).map((line) => line.description.trim()));

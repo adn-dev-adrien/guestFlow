@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
 
 const registry = require('../plugins/sdk/registry');
 const { createContext } = require('../plugins/sdk/createContext');
-const sasCommitHooks = require('../utils/sasCommitHooks');
+const sasCommitHooks = require('../domains/reservations/utils/sasCommitHooks');
 const { seed } = optionalPlugin(() => require('../plugins/hourly-resources/tests/hourlySchedulingFixture'));
 
 // A plugin `demo` whose step `demoStep` bills one line and writes a note, recording every call.

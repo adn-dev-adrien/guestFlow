@@ -12,8 +12,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const { buildGatedConfirmationSender } = require('../utils/reservationEmailSender');
-const guestEmailSendsModel = require('../models/guestEmailSendsModel');
+const { buildGatedConfirmationSender } = require('../domains/reservations/utils/reservationEmailSender');
+const guestEmailSendsModel = require('../domains/emails/models/guestEmailSendsModel');
 
 const DDL = `
   CREATE TABLE reservations (

@@ -9,9 +9,9 @@ const fs = require('fs');
 const path = require('path');
 const Database = require('better-sqlite3');
 
-const financeModel = require('../models/financeModel');
-const refundsModel = require('../models/refundsModel');
-const { calculateReservationQuote } = require('../utils/pricing').__test;
+const financeModel = require('../domains/finance/models/financeModel');
+const refundsModel = require('../domains/finance/models/refundsModel');
+const { calculateReservationQuote } = require('../domains/pricing/utils/pricing').__test;
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');
 

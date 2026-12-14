@@ -11,7 +11,7 @@ const { requirePlugins } = require('../../sdk/testing');
 
 if (requirePlugins(['domain-privatization'])) {
   const fx = require('./saveFixture');
-  const reservationsController = require('../../../controllers/reservationsController');
+  const reservationsController = require('../../../domains/reservations/controllers/reservationsController');
   const { db, inDays } = fx;
   fx.install();
 
@@ -40,7 +40,7 @@ if (requirePlugins(['domain-privatization'])) {
   });
 
   test('rule 12bis — a held row says whether it is occupied: a blocked-only property adds no cleaning window', () => {
-    const rm = require('../../../models/reservationsModel');
+    const rm = require('../../../domains/reservations/models/reservationsModel');
     assert.equal(occupancy({ propertyId: '2' })[0].occupied, false);
     assert.equal(rm.validateAvailability(2, inDays(43), inDays(45), '11:00', '10:00', null), null);
     assert.equal(rm.validateAvailability(2, inDays(38), inDays(40), '16:00', '15:00', null), null);

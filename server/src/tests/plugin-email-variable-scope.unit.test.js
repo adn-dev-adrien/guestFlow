@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
 
 const registry = require('../plugins/sdk/registry');
 const { createContext } = require('../plugins/sdk/createContext');
-const { chipsForTemplate } = require('../utils/templateTokens');
+const { chipsForTemplate } = require('../domains/emails/utils/templateTokens');
 
 const J7 = { stableKey: 'arrival_reminder_7d', subject: '', body: '' };
 const THANKS = { stableKey: 'guest_thanks_j1', subject: '', body: '' };

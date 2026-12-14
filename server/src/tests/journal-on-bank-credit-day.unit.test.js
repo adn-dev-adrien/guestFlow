@@ -7,12 +7,12 @@ const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
 const db = require('../database');
-const standaloneSale = require('../utils/standaloneSale');
-const links = require('../utils/standaloneSaleLinks');
-const sales = require('../models/standaloneSalesModel');
-const { list } = require('../utils/standaloneSales');
-const { journalEntries, buildStandaloneEntry } = require('../utils/accounting/accountingOutput');
-const { place, monthWindow, parisDayOf } = require('../utils/accounting/bankCreditDays');
+const standaloneSale = require('../domains/payments/utils/standaloneSale');
+const links = require('../domains/payments/utils/standaloneSaleLinks');
+const sales = require('../domains/payments/models/standaloneSalesModel');
+const { list } = require('../domains/payments/utils/standaloneSales');
+const { journalEntries, buildStandaloneEntry } = require('../domains/finance/utils/accounting/accountingOutput');
+const { place, monthWindow, parisDayOf } = require('../domains/finance/utils/accounting/bankCreditDays');
 const { skipWithout } = require('../plugins/sdk/testing');
 
 const BANK_SQL = `

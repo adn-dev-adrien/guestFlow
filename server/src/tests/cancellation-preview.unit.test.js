@@ -10,9 +10,9 @@ const assert = require('node:assert/strict');
 const {
   db, respond, inDays, rowOf, mark, ADMIN, TODAY, NO_ACOMPTE, WITH_ACOMPTE, PLATFORM, D, S, fiche, refund,
 } = require('./moneyLedgerFixture');
-const cancellationController = require('../controllers/reservationCancellationController');
-const installmentsController = require('../controllers/installmentsController');
-const { buildController: buildDashboardController } = require('../controllers/dashboardController');
+const cancellationController = require('../domains/reservations/controllers/reservationCancellationController');
+const installmentsController = require('../domains/payments/controllers/installmentsController');
+const { buildController: buildDashboardController } = require('../domains/dashboard/controllers/dashboardController');
 
 const cents = (euros) => Math.round(Number(euros) * 100);
 

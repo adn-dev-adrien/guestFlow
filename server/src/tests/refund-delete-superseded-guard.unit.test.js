@@ -20,7 +20,7 @@ db.prepare("INSERT INTO reservation_refunds (id, reservationId, totalTtc, refund
 const app = express();
 app.use(express.json());
 app.use((req, _res, next) => { req.user = { id: 1, roles: ['admin'] }; next(); });
-app.use('/api/reservations', require('../routes/reservations'));
+app.use('/api/reservations', require('../domains/reservations/routes/reservations'));
 let server;
 let base;
 test.before(async () => { server = await listenLocal(app); base = `http://127.0.0.1:${server.address().port}`; });

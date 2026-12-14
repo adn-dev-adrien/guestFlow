@@ -8,10 +8,10 @@ const assert = require('node:assert/strict');
 const { buildVatGoldenDb } = require('./vatRegimeGoldenFixture');
 
 const db = buildVatGoldenDb();
-const { updateSettings, getSettings } = require('../controllers/settingsController');
-const vatRegimeModel = require('../models/vatRegimeModel');
-const { buildSummary } = require('../controllers/settingsSummaryController');
-const settingsModel = require('../models/settingsModel');
+const { updateSettings, getSettings } = require('../domains/settings/controllers/settingsController');
+const vatRegimeModel = require('../domains/finance/models/vatRegimeModel');
+const { buildSummary } = require('../domains/settings/controllers/settingsSummaryController');
+const settingsModel = require('../domains/settings/models/settingsModel');
 
 async function put(vat) {
   const res = { statusCode: 200, body: null, status(c) { this.statusCode = c; return this; }, json(b) { this.body = b; return this; } };

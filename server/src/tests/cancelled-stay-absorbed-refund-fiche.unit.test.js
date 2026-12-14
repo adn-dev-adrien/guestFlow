@@ -9,14 +9,14 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const db = require('../database');
-const reservations = require('../controllers/reservationsController');
-const refundsController = require('../controllers/refundsController');
-const reservationsModel = require('../models/reservationsModel');
-const refundsModel = require('../models/refundsModel');
-const compensationsModel = require('../models/cancellationCompensationsModel');
-const paymentLinksModel = require('../models/paymentLinksModel');
-const { cancelReservation } = require('../utils/cancelReservation');
-const { localIsoDate } = require('../utils/localDate');
+const reservations = require('../domains/reservations/controllers/reservationsController');
+const refundsController = require('../domains/finance/controllers/refundsController');
+const reservationsModel = require('../domains/reservations/models/reservationsModel');
+const refundsModel = require('../domains/finance/models/refundsModel');
+const compensationsModel = require('../domains/reservations/models/cancellationCompensationsModel');
+const paymentLinksModel = require('../domains/payments/models/paymentLinksModel');
+const { cancelReservation } = require('../domains/reservations/utils/cancelReservation');
+const { localIsoDate } = require('../shared/localDate');
 
 const inDays = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return localIsoDate(d); };
 const TODAY = inDays(0);

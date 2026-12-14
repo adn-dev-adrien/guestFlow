@@ -11,10 +11,10 @@
  *    (`clearPreArrivalBaselines`). Idempotent (a filter); runs on every boot.
  */
 
-const { GHOST_SOURCE, dropBathLinenGhost } = require('../utils/bathLinenGhostLine');
+const { GHOST_SOURCE, dropBathLinenGhost } = require('../domains/catalogue/utils/bathLinenGhostLine');
 const { repairFrozenComplement } = require('./frozenComplementRepair');
-const { MID_STAY_SOURCE, resolveMidStaySplit, storedMidStayLines } = require('../utils/midStayExtras');
-const { notDepartureCharge, syncDepartureChargeLines } = require('../utils/departureChargeLines');
+const { MID_STAY_SOURCE, resolveMidStaySplit, storedMidStayLines } = require('../domains/reservations/utils/midStayExtras');
+const { notDepartureCharge, syncDepartureChargeLines } = require('../domains/reservations/utils/departureChargeLines');
 
 // Same shape `midStayExtras` keys lines by. Unlike reservationsModel.readExtraLines (which only feeds
 // the baseline, i.e. keys + totals) this one MUST carry `inComplement`: that flag is what makes a
@@ -126,7 +126,7 @@ function clearPreArrivalBaselines(db, { now = new Date() } = {}) {
       ${keepsDepartureLines}
   `).all().map((row) => Number(row.id));
   if (!candidates.length) return [];
-  const clock = require('../models/stayClockModel').create(db);
+  const clock = require('../domains/reservations/models/stayClockModel').create(db);
   const clear = db.prepare('UPDATE reservations SET arrivalExtrasBaseline = NULL WHERE id = ?');
   const cleared = candidates.filter((id) => {
     try {

@@ -16,7 +16,7 @@ const call = (fn, req) => new Promise((resolve) => {
 
 test('preview = save: a guest added after the arrival complement was collected reads in the end-of-stay complement', async () => {
   const db = require('../database');
-  const controller = require('../controllers/reservationsController');
+  const controller = require('../domains/reservations/controllers/reservationsController');
   db.prepare(`INSERT INTO properties (id, name, maxGuests, touristTaxMode, touristTaxPerDayPerPerson, depositEnabled, basePriceIncludedGuests, extraGuestPrice, extraGuestPriceUnit)
               VALUES (1, 'Gîte', 8, 'per_day_per_person', 0, 0, 2, 20, 'per_night')`).run();
   db.prepare("INSERT INTO pricing_rules (propertyId, label, pricePerNight) VALUES (1, 'Standard', 100)").run();

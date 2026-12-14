@@ -8,9 +8,9 @@ const fs = require('fs');
 const path = require('path');
 const Database = require('better-sqlite3');
 
-const paymentLinksModel = require('../models/paymentLinksModel');
-const devisModel = require('../models/devisModel');
-const { processPaidLink, retryPendingCancellations } = require('../utils/paymentPollRunner');
+const paymentLinksModel = require('../domains/payments/models/paymentLinksModel');
+const devisModel = require('../domains/devis/models/devisModel');
+const { processPaidLink, retryPendingCancellations } = require('../domains/payments/utils/paymentPollRunner');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');
 
@@ -56,7 +56,7 @@ for (const [balance, label] of [[455.36, 'grown'], [255.36, 'shrunk']]) {
     const out = await s.payRetired('2027-03-01T15:00:00Z');
     assert.equal(out.status, 'paid');
     assert.deepEqual(out.amountMismatch, { expectedCents: Math.round(balance * 100), receivedCents: 45536 }, 'compared with the solde the link was booked as');
-    const { buildPaidAfterCancelEmail } = require('../utils/notificationService').__test;
+    const { buildPaidAfterCancelEmail } = require('../domains/emails/utils/notificationService').__test;
     const text = buildPaidAfterCancelEmail({ id: 1 }, s.links.findById(s.F.id), '', { amountMismatch: out.amountMismatch }).text;
     if (balance > 455) assert.doesNotMatch(text, /à percevoir|à rembourser/, 'grown: nothing to chase');
     else assert.match(text, /Trop-perçu de 200,00/, 'shrunk: the true excess');

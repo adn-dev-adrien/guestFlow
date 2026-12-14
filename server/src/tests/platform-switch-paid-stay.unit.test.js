@@ -5,7 +5,7 @@ process.env.DB_PATH = ':memory:';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { db, createStay, rowOf, save, mark } = require('./ledgerFixture');
-const { setDirectChannels } = require('../utils/platformNameFormat');
+const { setDirectChannels } = require('../domains/calendar/utils/platformNameFormat');
 
 const MONEY = ['finalPrice', 'touristTaxTotal', 'depositAmount', 'balanceAmount', 'depositPaid', 'platform'];
 const moneyOf = (id) => Object.fromEntries(MONEY.map((field) => [field, rowOf(id)[field]]));
@@ -72,7 +72,7 @@ test('prod-data-r3-1: Lodgify counted as a direct channel is still a different p
 });
 
 test('prod-data-r3-1: a stored NULL or blank platform saved as direct is no switch, even on a paid stay', () => {
-  const { platformSwitchRefusal } = require('../utils/savePriceGuards');
+  const { platformSwitchRefusal } = require('../domains/reservations/utils/savePriceGuards');
   const stored = { platform: null, depositPaid: 1, depositAmount: 100, balanceAmount: 200, finalPrice: 300, touristTaxTotal: 0 };
   const moved = { finalPrice: 350, depositAmount: 100, balanceAmount: 250, touristTaxTotal: 0 };
   assert.equal(platformSwitchRefusal(stored, moved, 'direct'), null);

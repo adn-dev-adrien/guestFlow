@@ -10,15 +10,15 @@ const crypto = require('crypto');
 const express = require('express');
 const Database = require('better-sqlite3');
 
-const { createLicenceReader, signLicence, FILE_NAME } = require('../utils/licence');
+const { createLicenceReader, signLicence, FILE_NAME } = require('../domains/settings/utils/licence');
 const { enforceSubscription, closedWhenReadOnly, isAllowedWrite } = require('../middleware/enforceSubscription');
-const { quotaRefusal } = require('../utils/planQuota');
-const { ensurePluginsTable } = require('../utils/pluginsSchema');
-const pluginsModel = require('../models/pluginsModel');
-const { createController } = require('../controllers/pluginsController');
+const { quotaRefusal } = require('../domains/settings/utils/planQuota');
+const { ensurePluginsTable } = require('../plugins/hostSupport/pluginsSchema');
+const pluginsModel = require('../domains/settings/models/pluginsModel');
+const { createController } = require('../domains/settings/controllers/pluginsController');
 const registry = require('../plugins/sdk/registry');
-const { buildController: buildUsersController } = require('../controllers/usersController');
-const { buildSessionCookieOptions } = require('../utils/securityConfig');
+const { buildController: buildUsersController } = require('../domains/settings/controllers/usersController');
+const { buildSessionCookieOptions } = require('../domains/settings/utils/securityConfig');
 
 const { publicKey, privateKey } = crypto.generateKeyPairSync('ed25519');
 const PUBLIC_B64 = publicKey.export({ format: 'der', type: 'spki' }).toString('base64');

@@ -11,8 +11,8 @@ const assert = require('node:assert/strict');
 const crypto = require('crypto');
 const Database = require('better-sqlite3');
 
-const { renderTemplate } = require('../utils/emailTemplateRenderer');
-const { DEFAULT_TEMPLATES: CURRENT_TEMPLATES, PRE_TRANSFER_BODIES, VALID_UNTIL_SENTENCE } = require('../utils/defaultEmailTemplatesRegistry');
+const { renderTemplate } = require('../domains/emails/utils/emailTemplateRenderer');
+const { DEFAULT_TEMPLATES: CURRENT_TEMPLATES, PRE_TRANSFER_BODIES, VALID_UNTIL_SENTENCE } = require('../domains/emails/utils/defaultEmailTemplatesRegistry');
 // This suite judges the valid-until migrations, which ran before the bank-transfer block (quote-full-or-installments rules 12-13): the default they
 // know is the copy of the release that shipped them, not the registry's current one.
 const DEFAULT_TEMPLATES = CURRENT_TEMPLATES.map((t) => (PRE_TRANSFER_BODIES[t.stableKey]
@@ -22,7 +22,7 @@ const {
   runValidUntilSentenceMigration, runValidUntilBlockMigration, withoutValidUntilSentence, withValidUntilSentence,
   rollbackSafeValidUntil, MIGRATION_NAME_V2, MIGRATED_V1,
 } = require('../migrations/migrateValidUntilSentence');
-const { draftTemplateFor } = require('../utils/paymentRequestDraft');
+const { draftTemplateFor } = require('../domains/payments/utils/paymentRequestDraft');
 
 const LINK_KEYS = ['deposit_request', 'balance_request', 'full_request', 'installment_request', 'deposit_reminder'];
 const SIDES = [['body', 'fr'], ['bodyEn', 'en']];

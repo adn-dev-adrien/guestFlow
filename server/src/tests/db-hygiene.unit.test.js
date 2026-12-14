@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const { applyHygiene, FK_INDEXES, UNIQUE_INDEXES } = require('../utils/dbHygiene');
+const { applyHygiene, FK_INDEXES, UNIQUE_INDEXES } = require('../db/dbHygiene');
 
 // Minimal DDL — only the tables touched by the hygiene pass need to exist.
 // Mirrors the columns/types from server/src/database.js so unique constraints
@@ -268,7 +268,7 @@ test('FK_INDEXES catalog covers the iCal anti-overbooking lookups', () => {
 
 // ---------- Defense-in-depth identifier validation (security audit M6, 2026-06-01) ----------
 
-const { __test: hygieneInternals } = require('../utils/dbHygiene');
+const { __test: hygieneInternals } = require('../db/dbHygiene');
 
 test('assertSafeIdentifier accepts every name in FK_INDEXES / UNIQUE_INDEXES', () => {
   // Real catalog must pass the validator — otherwise a future entry could be silently

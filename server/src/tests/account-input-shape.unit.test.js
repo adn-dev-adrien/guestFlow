@@ -3,11 +3,11 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { setup, fakeRes, fakeSession, withSupportRequest } = require('./accountSecurityFixture');
-const authController = require('../controllers/authController');
-const { createReauthGuard, MAX_FAILURES } = require('../utils/reauthGuard');
-const totp = require('../utils/totp');
-const { todayIso } = require('../utils/localDate');
-const { buildController: buildPlanning } = require('../controllers/planningController');
+const authController = require('../domains/settings/controllers/authController');
+const { createReauthGuard, MAX_FAILURES } = require('../domains/payments/utils/reauthGuard');
+const totp = require('../domains/settings/utils/totp');
+const { todayIso } = require('../shared/localDate');
+const { buildController: buildPlanning } = require('../domains/calendar/controllers/planningController');
 const { createSupportAudit } = require('../middleware/supportAudit');
 const { startApp } = require('./inputShapeApp');
 

@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const { buildModel } = require('../models/paymentLinksModel');
+const { buildModel } = require('../domains/payments/models/paymentLinksModel');
 
 const DDL = `
   CREATE TABLE payment_links (

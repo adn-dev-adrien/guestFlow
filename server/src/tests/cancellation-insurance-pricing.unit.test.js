@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const { calculateReservationQuote, computePercentOfStayAmount } = require('../utils/pricing');
+const { calculateReservationQuote, computePercentOfStayAmount } = require('../domains/pricing/utils/pricing');
 
 // specs/payments/cancellation-insurance.md §3.1 — the generic `percent_of_stay` price type. `options.price`
 // holds a PERCENTAGE and the assiette is the ACCOMMODATION only: the nights actually charged (after

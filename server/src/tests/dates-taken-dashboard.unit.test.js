@@ -6,9 +6,9 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { db, inDays, freshProperty, addStay } = require('./datesTakenFixture');
-const { buildController } = require('../controllers/dashboardController');
-const { CORE_SUMMARIES } = require('../utils/dashboardAttention');
-const { coreAttentionSources } = require('../routes/dashboard');
+const { buildController } = require('../domains/dashboard/controllers/dashboardController');
+const { CORE_SUMMARIES } = require('../domains/dashboard/utils/dashboardAttention');
+const { coreAttentionSources } = require('../domains/dashboard/routes/dashboard');
 
 function res() {
   return { statusCode: 200, body: null, status(c) { this.statusCode = c; return this; }, json(p) { this.body = p; return this; } };

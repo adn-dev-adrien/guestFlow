@@ -7,8 +7,8 @@ const assert = require('node:assert/strict');
 
 const { setup, call, isoDay } = require('./emailTextsFixture');
 const { seedReservation, seedClient } = require('./guestEmailSequenceFixtures');
-const { buildController: buildEmails } = require('../controllers/emailsController');
-const emailTemplatesModel = require('../models/emailTemplatesModel');
+const { buildController: buildEmails } = require('../domains/emails/controllers/emailsController');
+const emailTemplatesModel = require('../domains/emails/models/emailTemplatesModel');
 
 test('rule 13: the draft is rendered on the next stay that receives the email, and nothing is saved', async () => {
   const { db, emails, reservationId, templateId } = setup();

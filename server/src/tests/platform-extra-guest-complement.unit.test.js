@@ -6,14 +6,14 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const { calculateReservationQuote } = require('../utils/pricing').__test;
-const { splitExtraGuestCount } = require('../utils/pricing');
-const { resolvePlatformPaidGuests } = require('../utils/platformPaidGuests');
-const { create: createReservationsModel, __test: { arrivalComplementDetailFromReservation } } = require('../models/reservationsModel');
+const { calculateReservationQuote } = require('../domains/pricing/utils/pricing').__test;
+const { splitExtraGuestCount } = require('../domains/pricing/utils/pricing');
+const { resolvePlatformPaidGuests } = require('../domains/calendar/utils/platformPaidGuests');
+const { create: createReservationsModel, __test: { arrivalComplementDetailFromReservation } } = require('../domains/reservations/models/reservationsModel');
 
 // Lodgify counts as a direct sale on Solio (specs/plugins/plugins-phase-p-productisation.md): a fresh process
 // starts with no direct channel configured.
-require('../utils/platformNameFormat').setDirectChannels(['lodgify']);
+require('../domains/calendar/utils/platformNameFormat').setDirectChannels(['lodgify']);
 
 // 2 nights × 300 = 600 ; 2 guests free ; 20 €/guest/night → 40 € per extra guest.
 function createPricingDb({ unit = 'per_night' } = {}) {

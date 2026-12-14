@@ -9,7 +9,7 @@ const { skipWithout } = require('../plugins/sdk/testing');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { legacyAllocations } = require('../utils/pricing/legacyAllocations');
+const { legacyAllocations } = require('../domains/pricing/utils/pricing/legacyAllocations');
 
 const STAY = { accommodation: 'line:reservation_stay_lines:7', touristTax: 'line:reservation_stay_lines:8' };
 const sorted = (rows) => rows.map((r) => `${r.paymentRef}|${r.lineRef}|${r.amountCents}|${r.books}`).sort();
@@ -98,7 +98,7 @@ test('rule 74: on every stay of the price-gate fixture Σ allocations of a paid 
   assert.deepEqual(gaps, []);
 
   const before = db.prepare('SELECT COUNT(*) AS n, COALESCE(SUM(amountCents), 0) AS total FROM payment_allocations').get();
-  const lines = require('../utils/pricingLinesMigration');
+  const lines = require('../domains/pricing/models/pricingLinesMigration');
   assert.equal(lines.backfillStayLevelAllocations(db), 0);
   assert.deepEqual(db.prepare('SELECT COUNT(*) AS n, COALESCE(SUM(amountCents), 0) AS total FROM payment_allocations').get(), before);
 });

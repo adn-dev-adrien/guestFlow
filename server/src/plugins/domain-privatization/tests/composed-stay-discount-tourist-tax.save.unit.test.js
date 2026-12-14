@@ -6,7 +6,7 @@ const fx = require('./saveFixture');
 const { requirePlugins } = require('../../sdk/testing');
 
 if (requirePlugins(['domain-privatization'])) {
-  const devisModel = require('../../../models/devisModel');
+  const devisModel = require('../../../domains/devis/models/devisModel');
   test.before(() => {
     fx.install();
     fx.db.prepare("UPDATE properties SET touristTaxMode = 'percentage_accommodation', touristTaxPercentage = 5").run();

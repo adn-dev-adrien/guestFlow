@@ -6,7 +6,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const { mergePlatformDuplicates } = require('../utils/platformMerge');
+const { mergePlatformDuplicates } = require('../domains/calendar/utils/platformMerge');
 
 function db() {
   const d = new Database(':memory:');

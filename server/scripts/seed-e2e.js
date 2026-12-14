@@ -27,9 +27,9 @@ const RECEPTION_EMAIL = process.env.E2E_RECEPTION_EMAIL || 'e2e-reception@guestf
 const RECEPTION_PASSWORD = process.env.E2E_RECEPTION_PASSWORD || 'e2e-reception-1234';
 
 const db = require('../src/db/bootstrap').bootstrap(require('../src/database'));
-const usersModel = require('../src/models/usersModel');
-const { hashPassword } = require('../src/utils/passwordHash');
-const { PLUGIN_IDS } = require('../src/constants/plugins');
+const usersModel = require('../src/domains/settings/models/usersModel');
+const { hashPassword } = require('../src/domains/settings/utils/passwordHash');
+const { PLUGIN_IDS } = require('../src/plugins/hostSupport/plugins');
 const { applyPluginSchema } = require('../src/plugins/sdk/testing');
 
 // Create the user if missing, then replay the password hash + drop the must-change flag — the same

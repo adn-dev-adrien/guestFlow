@@ -6,7 +6,7 @@ const Database = require('better-sqlite3');
 const { bookingsV2, bookingsV5 } = require('../migrations');
 
 const resourceSchedulingModel = require('../schedulingModel');
-const { create: createReservationsModel } = require('../../../models/reservationsModel');
+const { create: createReservationsModel } = require('../../../domains/reservations/models/reservationsModel');
 
 const DDL = `
   CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, defaultCautionAmount REAL DEFAULT 0);

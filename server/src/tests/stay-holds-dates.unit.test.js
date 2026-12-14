@@ -7,8 +7,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { db, inDays, freshProperty, addStay, addLink, linkOf } = require('./datesTakenFixture');
-const { holdsDates, carriesMoney } = require('../utils/stayMoney');
-const { recordStayPayment, depsFor } = require('../utils/stayPaymentRecorder');
+const { holdsDates, carriesMoney } = require('../domains/reservations/utils/stayMoney');
+const { recordStayPayment, depsFor } = require('../domains/reservations/utils/stayPaymentRecorder');
 
 const row = (id) => db.prepare('SELECT * FROM reservations WHERE id = ?').get(id);
 
@@ -25,7 +25,7 @@ test('rule 37: a platform stay holds its dates without any money recorded here',
 });
 
 test('rule 37: an own channel counted as direct does not hold its dates unpaid', () => {
-  const { setDirectChannels } = require('../utils/platformNameFormat');
+  const { setDirectChannels } = require('../domains/calendar/utils/platformNameFormat');
   setDirectChannels(['Site internet']);
   try {
     const p = freshProperty();

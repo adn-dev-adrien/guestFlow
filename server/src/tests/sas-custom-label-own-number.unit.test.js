@@ -6,8 +6,8 @@ process.env.TZ = 'Europe/Paris';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { db, stay, row, addDaysToIsoDate } = require('./saleRound1Fixtures');
-const reservations = require('../models/reservationsModel');
-const { withNow } = require('../utils/localDate');
+const reservations = require('../domains/reservations/models/reservationsModel');
+const { withNow } = require('../shared/localDate');
 
 const rows = (id) => db.prepare('SELECT id, description, amount FROM reservation_custom_options WHERE reservationId = ? AND sasArrivalOrigin = 1 ORDER BY id').all(id);
 

@@ -3,7 +3,7 @@
 // must not count it a second time.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { calculateReservationQuote } = require('../utils/pricing');
+const { calculateReservationQuote } = require('../domains/pricing/utils/pricing');
 const { pricingAuditDb, STAY } = require('./pricingAuditFixture');
 
 test('nothing paid: the net is the pre-arrival amount, as before', () => {

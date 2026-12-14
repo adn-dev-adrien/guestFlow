@@ -8,8 +8,8 @@ process.env.DB_PATH = ':memory:';
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { todayIso } = require('../utils/localDate');
-const { addDaysToIsoDate } = require('../utils/devisHelpers');
+const { todayIso } = require('../shared/localDate');
+const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
 
 // The stays hang on today: a literal date becomes a stay in the past.
 const inDays = (days) => addDaysToIsoDate(todayIso(), days);
@@ -17,8 +17,8 @@ const inDays = (days) => addDaysToIsoDate(todayIso(), days);
 
 test('rule 38 — Abracadaroom 600 € paid, corrected to 450 €: solde 450 €, no trop-perçu', () => {
   const db = require('../database');
-  const controller = require('../controllers/reservationsController');
-  const { recordStayPayment, depsFor } = require('../utils/stayPaymentRecorder');
+  const controller = require('../domains/reservations/controllers/reservationsController');
+  const { recordStayPayment, depsFor } = require('../domains/reservations/utils/stayPaymentRecorder');
 
   db.prepare("INSERT INTO properties (id, name, maxGuests, depositEnabled) VALUES (1, 'Tente', 4, 0)").run();
   db.prepare("INSERT INTO pricing_rules (propertyId, label, pricePerNight) VALUES (1, 'Standard', 100)").run();
@@ -43,14 +43,14 @@ test('rule 38 — Abracadaroom 600 € paid, corrected to 450 €: solde 450 €
 });
 
 test('rule 38 — overpayment: 0 on a platform row, the excess on a direct one', () => {
-  const { overpayment } = require('../utils/pricing/refunds/overpayment');
+  const { overpayment } = require('../domains/pricing/utils/pricing/refunds/overpayment');
   const ctx = { paymentsCents: 60000, totalCents: 45000, overpaymentRefundedCents: 0 };
   assert.equal(overpayment({ ...ctx, platform: 'Abracadaroom' }).cents, 0);
   assert.equal(overpayment({ ...ctx, platform: 'direct' }).cents, 15000);
 });
 
 test('rule 38 — the engine keeps a direct paid solde, never a platform one', () => {
-  const { calculateReservationQuote } = require('../utils/pricing');
+  const { calculateReservationQuote } = require('../domains/pricing/utils/pricing');
   const db = require('../database');
   const quote = (platform) => calculateReservationQuote({
     db, propertyId: 1, startDate: inDays(128), endDate: inDays(131), adults: 2, children: 0, teens: 0, babies: 0,

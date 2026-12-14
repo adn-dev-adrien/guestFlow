@@ -3,8 +3,8 @@
 process.env.DB_PATH = ':memory:';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const resourcesController = require('../controllers/resourcesController');
-const resourcesModel = require('../models/resourcesModel');
+const resourcesController = require('../domains/catalogue/controllers/resourcesController');
+const resourcesModel = require('../domains/catalogue/models/resourcesModel');
 const { skipWithout } = require('../plugins/sdk/testing');
 const { liveHourlyResources } = require('./hourlyResourcesFixture');
 

@@ -9,9 +9,9 @@ const fs = require('fs');
 const path = require('path');
 const Database = require('better-sqlite3');
 
-const financeModel = require('../models/financeModel');
-const refundsModel = require('../models/refundsModel');
-const { buildRefundableLines, validateRefundPayload, round2 } = require('../utils/refunds');
+const financeModel = require('../domains/finance/models/financeModel');
+const refundsModel = require('../domains/finance/models/refundsModel');
+const { buildRefundableLines, validateRefundPayload, round2 } = require('../domains/finance/utils/refunds');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');
 const pad2 = (n) => String(n).padStart(2, '0');

@@ -13,7 +13,7 @@ const assert = require('node:assert/strict');
 let seeded = false;
 function fixture() {
   const db = require('../database');
-  const controller = require('../controllers/reservationsController');
+  const controller = require('../domains/reservations/controllers/reservationsController');
   if (!seeded) seed(db);
   seeded = true;
   return stay(db, controller);
@@ -199,7 +199,7 @@ test('rule 1 — an adjusted complement is not an edit: a past stay carrying one
 test('rule 2 — in the extras window of a started fiche a rename is refused with its own message, not « ni retirée ni réduite »', () => {
   const { db, controller, id, body } = fixture();
   db.prepare("UPDATE reservations SET startDate = '2000-04-01', endDate = '2000-04-04', arrivalExtrasBaseline = NULL WHERE id = ?").run(id);
-  require('../models/reservationsModel').captureArrivalExtrasBaseline(id);
+  require('../domains/reservations/models/reservationsModel').captureArrivalExtrasBaseline(id);
   const idOf = (description) => db.prepare('SELECT id FROM reservation_custom_options WHERE reservationId = ? AND description = ?').get(id, description).id;
   const line = (lineId, description, amount) => ({ customKey: String(lineId), customOptionId: lineId, description, amount, offered: false });
   const send = (lines) => controller.performUpdate(id, body({ startDate: '2000-04-01', endDate: '2000-04-04', customOptions: lines }));

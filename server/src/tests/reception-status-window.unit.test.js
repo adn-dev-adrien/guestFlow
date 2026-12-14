@@ -46,19 +46,19 @@ function buildController({ captures, row }) {
     return () => null;
   } });
 
-  const controllerModule = '../controllers/reservationsController';
+  const controllerModule = '../domains/reservations/controllers/reservationsController';
   return withMocks({
     // utils/sasEditWindow + constants/roles stay real — this test guards the actual wiring.
-    '../utils/pricing': { calculateReservationQuote: () => ({}) },
-    '../utils/occupancy': { getNightBlocksFromTimes: () => ({}), buildOccupiedDatesFromReservations: () => [] },
-    '../utils/reservationHelpers': { computeNextIcalSyncLocked: () => 0, getTodayIsoDate: () => TODAY },
-    '../utils/reservationAudit': { buildAuditSnapshotFromPayload: () => ({}), computeAuditChanges: () => [] },
-    '../utils/bedDistribution': { suggestBedDistribution: () => null },
-    '../utils/forceItemContribsCapture': { captureContribsOnFlip: () => null, clearContribsOnUnflip: () => null },
-    '../models/establishmentClosuresModel': new Proxy({}, { get: () => () => null }),
-    '../models/reservationsModel': reservationsModelMock,
-    '../models/settingsModel': { read: () => ({}) },
-    '../models/propertyOptionDefaultsModel': { listForProperty: () => [] },
+    '../domains/pricing/utils/pricing': { calculateReservationQuote: () => ({}) },
+    '../domains/reservations/utils/occupancy': { getNightBlocksFromTimes: () => ({}), buildOccupiedDatesFromReservations: () => [] },
+    '../domains/reservations/utils/reservationHelpers': { computeNextIcalSyncLocked: () => 0, getTodayIsoDate: () => TODAY },
+    '../domains/reservations/utils/reservationAudit': { buildAuditSnapshotFromPayload: () => ({}), computeAuditChanges: () => [] },
+    '../domains/reservations/utils/bedDistribution': { suggestBedDistribution: () => null },
+    '../domains/payments/utils/forceItemContribsCapture': { captureContribsOnFlip: () => null, clearContribsOnUnflip: () => null },
+    '../domains/calendar/models/establishmentClosuresModel': new Proxy({}, { get: () => () => null }),
+    '../domains/reservations/models/reservationsModel': reservationsModelMock,
+    '../domains/settings/models/settingsModel': { read: () => ({}) },
+    '../domains/catalogue/models/propertyOptionDefaultsModel': { listForProperty: () => [] },
     '../database': dbMock,
   }, () => {
     delete require.cache[require.resolve(controllerModule)];

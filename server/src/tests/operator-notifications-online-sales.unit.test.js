@@ -15,7 +15,7 @@ if (!requirePlugins(['hourly-resources', 'gift-vouchers'])) return;
 
 const silent = console.log;
 console.log = () => {};
-const { buildNotificationService } = require('../utils/notificationService');
+const { buildNotificationService } = require('../domains/emails/utils/notificationService');
 const hourly = require('../plugins/hourly-resources/sessionNotices');
 const vouchers = require('../plugins/gift-vouchers/voucherNotices');
 const { createOrderPaid } = require('../plugins/gift-vouchers/orderPaid');

@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
 const { runSessionConfirmationWarmTextMigration, PREVIOUS } = require('../migrations/migrateSessionConfirmationWarmText');
-const { DEFAULT_TEMPLATES } = require('../utils/defaultEmailTemplatesRegistry');
+const { DEFAULT_TEMPLATES } = require('../domains/emails/utils/defaultEmailTemplatesRegistry');
 
 const KEYS = ['session_booking_confirmation', 'voucher_use_confirmation'];
 const shipped = (key) => DEFAULT_TEMPLATES.find((t) => t.stableKey === key);

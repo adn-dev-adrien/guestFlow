@@ -1,8 +1,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { generateDevisPdf, __test: { resolveLiveTaxTotals } } = require('../utils/devisPdf');
-const { __test: { computeValidUntil } } = require('../models/devisModel');
+const { generateDevisPdf, __test: { resolveLiveTaxTotals } } = require('../domains/devis/utils/devisPdf');
+const { __test: { computeValidUntil } } = require('../domains/devis/models/devisModel');
 
 // Non-regression coverage for specs/devis/devis-pdf-and-tourist-tax-fixes.md.
 // PDF content streams are FlateDecode-compressed by PDFKit so asserting on text inside

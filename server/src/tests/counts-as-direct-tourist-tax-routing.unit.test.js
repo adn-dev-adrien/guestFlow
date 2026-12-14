@@ -4,9 +4,9 @@
 // whose platform does not charge the guest).
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { calculateReservationQuote, isPlatformCollectingTouristTax } = require('../utils/pricing');
-const { setDirectChannels } = require('../utils/platformNameFormat');
-const { isNamedChannel } = require('../utils/saleChannel');
+const { calculateReservationQuote, isPlatformCollectingTouristTax } = require('../domains/pricing/utils/pricing');
+const { setDirectChannels } = require('../domains/calendar/utils/platformNameFormat');
+const { isNamedChannel } = require('../domains/catalogue/utils/saleChannel');
 const { pricingAuditDb, STAY } = require('./pricingAuditFixture');
 
 test.beforeEach(() => setDirectChannels(['lodgify']));

@@ -5,9 +5,9 @@ const Database = require('better-sqlite3');
 const express = require('express');
 const http = require('node:http');
 
-const planningDaysModel = require('../models/planningDaysModel');
-const { buildController } = require('../controllers/planningController');
-const { windowDays, checkWindow, MAX_WINDOW_DAYS } = require('../utils/planningDays');
+const planningDaysModel = require('../domains/calendar/models/planningDaysModel');
+const { buildController } = require('../domains/calendar/controllers/planningController');
+const { windowDays, checkWindow, MAX_WINDOW_DAYS } = require('../domains/calendar/utils/planningDays');
 
 // specs/planning/dashboard-planning-scroll.md rules 8–10 — GET /api/planning/days: every day of a bounded
 // window with its stays, breakfast, option cards and alerts; the replaced reads are gone.
@@ -155,7 +155,7 @@ test('rule 9 — the window is counted on the calendar over the leap day and the
 });
 
 test('rule 10 — /alerts and /option-cards are gone, breakfast and the option-card tick stay', async () => {
-  const router = require('../routes/planning');
+  const router = require('../domains/calendar/routes/planning');
   const app = express();
   app.use(express.json());
   app.use('/api/planning', router);

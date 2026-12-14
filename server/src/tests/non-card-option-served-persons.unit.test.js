@@ -8,11 +8,11 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const db = require('../database');
-const { priceOptionSale, buildOptionOffer } = require('../utils/sasOptionSale');
-const { arrivalLineFloors } = require('../utils/midStayExtrasWindow');
+const { priceOptionSale, buildOptionOffer } = require('../domains/reservations/utils/sasOptionSale');
+const { arrivalLineFloors } = require('../domains/reservations/utils/midStayExtrasWindow');
 const { runServedPersonsOptionMigration } = require('../migrations/servedPersonsOptionMigration');
-const { typedCountOf } = require('../utils/typedCounts');
-const breakfastModel = require('../models/breakfastModel');
+const { typedCountOf } = require('../domains/reservations/utils/typedCounts');
+const breakfastModel = require('../domains/catalogue/models/breakfastModel');
 
 const OPTION = { id: 500, title: 'Repas', price: 17, priceType: 'per_person' };
 

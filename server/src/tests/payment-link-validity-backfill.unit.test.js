@@ -11,7 +11,7 @@ const path = require('path');
 
 const { seedDb, addStay, addLink } = require('./paymentLinkLifecycleFixture');
 const { runPaymentLinkValidityBackfill, MIGRATION_NAME } = require('../migrations/paymentLinkValidityBackfill');
-const { retireLapsedAndWithdrawn } = require('../utils/paymentLinkLifecycle');
+const { retireLapsedAndWithdrawn } = require('../domains/payments/utils/paymentLinkLifecycle');
 
 const INSTALL = new Date('2026-11-04T09:00:00Z');
 const GRACE = '2026-11-05T21:00:00.000Z';

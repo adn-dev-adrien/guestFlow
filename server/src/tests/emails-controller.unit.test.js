@@ -6,10 +6,10 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const { buildController } = require('../controllers/emailsController');
+const { buildController } = require('../domains/emails/controllers/emailsController');
 const registry = require('../plugins/sdk/registry');
-const { buildModel: buildTemplatesModel } = require('../models/emailTemplatesModel');
-const { buildModel: buildLogModel }       = require('../models/emailLogModel');
+const { buildModel: buildTemplatesModel } = require('../domains/emails/models/emailTemplatesModel');
+const { buildModel: buildLogModel }       = require('../domains/emails/models/emailLogModel');
 
 const DDL = `
   CREATE TABLE email_templates (

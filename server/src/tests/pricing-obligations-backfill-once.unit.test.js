@@ -5,9 +5,9 @@ process.env.TZ = 'Europe/Paris';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const db = require('../database');
-const { runPricingLinesMigration } = require('../utils/pricingLinesMigration');
-const { settleWithdrawnPayment } = require('../utils/withdrawnPayments');
-const paymentLinksModel = require('../models/paymentLinksModel');
+const { runPricingLinesMigration } = require('../domains/pricing/models/pricingLinesMigration');
+const { settleWithdrawnPayment } = require('../domains/payments/utils/withdrawnPayments');
+const paymentLinksModel = require('../domains/payments/models/paymentLinksModel');
 
 db.prepare("INSERT INTO properties (id, name) VALUES (9801, 'S9')").run();
 db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (9801, 'Test', 'S9')").run();

@@ -71,7 +71,7 @@ test('rule 13 — two installments filed on the whole stay read « Échéance 1 
 
 test('rule 13 — a payment carried only by the tourist-tax line keeps its own name and says « Taxe de séjour » as its scope', () => {
   const { id } = fiche(NO_ACOMPTE, 'direct');
-  const taxRef = require('../utils/paymentAllocationsSync').lineRefsByKey(db, id).get('touristTax');
+  const taxRef = require('../domains/payments/utils/paymentAllocationsSync').lineRefsByKey(db, id).get('touristTax');
   assert.ok(taxRef, 'the fixture stay holds a tourist-tax line');
   file(id, 'bucket:complement', taxRef, 1200);
   assert.deepEqual(summaryOf(id).payments.map((p) => [p.label, p.scope, p.lineIds]), [['Complément d’arrivée', 'Taxe de séjour', []]]);

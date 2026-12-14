@@ -2,7 +2,7 @@
 // extra-guest supplement in the accommodation base, like the stored summary and the export.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { calculateReservationQuote } = require('../utils/pricing');
+const { calculateReservationQuote } = require('../domains/pricing/utils/pricing');
 const { pricingAuditDb, STAY } = require('./pricingAuditFixture');
 
 test('finalPrice 500 with a 120 € supplement: HT 454,55 + TVA 45,45 = 500', () => {

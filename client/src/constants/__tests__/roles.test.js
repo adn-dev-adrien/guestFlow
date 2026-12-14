@@ -31,7 +31,7 @@ describe('userHasRole', () => {
   });
 
   // Back-compat shim for in-flight legacy sessions that still carry `role: string`. Mirrors the
-  // server-side shim in server/src/constants/roles.js. Documented so it's not silently regressed
+  // server-side shim in server/src/domains/settings/constants/roles.js. Documented so it's not silently regressed
   // when we eventually drop legacy support.
   test('falls back to the legacy `role` string when no roles array is present', () => {
     expect(userHasRole({ role: 'admin' }, ADMIN)).toBe(true);

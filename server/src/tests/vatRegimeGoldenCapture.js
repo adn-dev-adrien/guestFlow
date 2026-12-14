@@ -98,19 +98,19 @@ async function capture(db, { years = [2025, 2026, 2027, 2028] } = {}) {
     try { out[key] = canonical(await fn()); } catch (err) { out[key] = `ERROR ${err.message}`; }
   };
 
-  const { calculateReservationQuote } = require('../utils/pricing');
-  const { buildReservationEngineInput } = require('../utils/reservationEngineInput');
-  const reservationsController = require('../controllers/reservationsController');
-  const devisModel = require('../models/devisModel');
-  const settingsModel = require('../models/settingsModel');
-  const { generateDevisPdf } = require('../utils/devisPdf');
-  const payments = require('../controllers/paymentsController').__test;
-  const publicPayment = require('../utils/publicPaymentMode');
-  const devisQuote = require('../utils/devisQuote');
-  const { buildVatItems } = require('../utils/paymentLinkItems');
-  const finance = require('../models/financeModel');
-  const dashboard = require('../models/financeDashboardModel');
-  const installments = require('../models/installmentsModel');
+  const { calculateReservationQuote } = require('../domains/pricing/utils/pricing');
+  const { buildReservationEngineInput } = require('../domains/reservations/utils/reservationEngineInput');
+  const reservationsController = require('../domains/reservations/controllers/reservationsController');
+  const devisModel = require('../domains/devis/models/devisModel');
+  const settingsModel = require('../domains/settings/models/settingsModel');
+  const { generateDevisPdf } = require('../domains/devis/utils/devisPdf');
+  const payments = require('../domains/payments/controllers/paymentsController').__test;
+  const publicPayment = require('../domains/payments/utils/publicPaymentMode');
+  const devisQuote = require('../domains/devis/utils/devisQuote');
+  const { buildVatItems } = require('../domains/payments/utils/paymentLinkItems');
+  const finance = require('../domains/finance/models/financeModel');
+  const dashboard = require('../domains/finance/models/financeDashboardModel');
+  const installments = require('../domains/payments/models/installmentsModel');
 
   const rows = db.prepare('SELECT id, kind, platform FROM reservations ORDER BY id').all();
   const stays = rows.filter((r) => r.kind === 'reservation' || r.kind === 'cancelled');
@@ -204,7 +204,7 @@ async function capture(db, { years = [2025, 2026, 2027, 2028] } = {}) {
     await put(`tourist-tax/${monthKey}`, () => finance.getTouristTaxExtraction({ month: monthKey }));
   }
 
-  const { cancel } = require('../controllers/reservationCancellationController');
+  const { cancel } = require('../domains/reservations/controllers/reservationCancellationController');
   for (const r of stays.filter((x) => x.kind === 'reservation' && String(x.platform || 'direct').toLowerCase() === 'direct')) {
     await put(`cancel/${r.id}`, async () => {
       db.exec('BEGIN');
@@ -212,7 +212,7 @@ async function capture(db, { years = [2025, 2026, 2027, 2028] } = {}) {
         const res = fakeRes();
         await cancel({ params: { id: r.id }, body: {}, user: { id: 1 } }, res);
         const refunds = db.prepare('SELECT id FROM reservation_refunds WHERE reservationId = ? ORDER BY id').all(r.id)
-          .map((h) => require('../models/refundsModel').getById(h.id));
+          .map((h) => require('../domains/finance/models/refundsModel').getById(h.id));
         // `refundId` (specs/pricing/pricing-components.md rule 78) is the column PR B adds to the row; `refunds` below already says which avoir it mirrors.
         const comps = db.prepare('SELECT * FROM cancellation_compensations WHERE reservationId = ? ORDER BY id').all(r.id)
           .map(({ refundId, ...row }) => row); // eslint-disable-line no-unused-vars

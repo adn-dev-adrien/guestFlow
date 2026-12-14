@@ -6,9 +6,9 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const db = require('../database');
-const standaloneSale = require('../utils/standaloneSale');
-const sales = require('../models/standaloneSalesModel');
-const { externalSale } = require('../utils/pricing/pipelines');
+const standaloneSale = require('../domains/payments/utils/standaloneSale');
+const sales = require('../domains/payments/models/standaloneSalesModel');
+const { externalSale } = require('../domains/pricing/utils/pricing/pipelines');
 
 const option = (title, price, extra = {}) => Number(db.prepare(`INSERT INTO options (title, price, priceType, sellableExternally, vatClass) VALUES (?, ?, ?, ?, ?)`)
   .run(title, price, extra.priceType || 'per_stay', extra.sellable === false ? 0 : 1, extra.vatClass === undefined ? 'drinks' : extra.vatClass).lastInsertRowid);
@@ -46,7 +46,7 @@ test('rule 53 — a quote prices the lines at the external rate of their class, 
 test('rule 53 — only what is « vendable hors séjour » and needs no stay is sold; a family that reads the stay answers NEEDS_STAY', () => {
   const result = standaloneSale.quote({ lines: [line(hidden, 1), line(night, 2), line(9999, 1)] });
   assert.deepEqual(result.refusals.map((r) => r.code).sort(), ['ARTICLE_UNKNOWN', 'NEEDS_STAY', 'NOT_SELLABLE']);
-  const direct = require('../utils/pricing/articles');
+  const direct = require('../domains/pricing/utils/pricing/articles');
   const family = direct.liveFamilies().perPersonPerNight;
   assert.equal(family.validate({}, { quantity: 1 }, { customerContext: 'external', persons: 2, nights: 1 })[0].code, 'NEEDS_STAY', 'the family itself refuses');
   assert.deepEqual(family.validate({}, { quantity: 1 }, { persons: 2, nights: 1 }), [], 'and still prices a stay');

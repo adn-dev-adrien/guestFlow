@@ -5,12 +5,12 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const sequence = require('../utils/guestEmailSequenceTemplates');
-const { buildStayContent } = require('../utils/stayContentContext');
-const { renderTemplate } = require('../utils/emailTemplateRenderer');
+const sequence = require('../domains/emails/utils/guestEmailSequenceTemplates');
+const { buildStayContent } = require('../domains/emails/utils/stayContentContext');
+const { renderTemplate } = require('../domains/emails/utils/emailTemplateRenderer');
 const { runJ2ArrivalTimeLineMigration, BLOCK } = require('../migrations/migrateJ2ArrivalTimeLine');
-const { variableOfStayText } = require('../utils/templateTokens');
-const { wordingOf } = require('../utils/stayTextCatalogue');
+const { variableOfStayText } = require('../domains/emails/utils/templateTokens');
+const { wordingOf } = require('../domains/reservations/utils/stayTextCatalogue');
 
 const render = (body, content) => renderTemplate({ subject: '', body }, { vars: content.vars, flags: content.flags }).body;
 const content = (lang, stayAppUrl) => buildStayContent({
@@ -73,7 +73,7 @@ test('the shipped J-2 defaults carry the block where the former sentence was', (
 });
 
 test('the e-mail context hands the app’s own link only: the gate key’s link of a stay without the app keeps the reply sentence', () => {
-  const { buildContext } = require('../utils/emailContextBuilder');
+  const { buildContext } = require('../domains/emails/utils/emailContextBuilder');
   const ctx = (pluginContext) => buildContext({
     reservation: { id: 1, startDate: '2099-01-10', endDate: '2099-01-12' }, client: { firstName: 'Claire' }, property: { name: 'La Granja' }, settings: {}, lang: 'fr', pluginContext,
   });

@@ -5,8 +5,8 @@ const assert = require('node:assert/strict');
 // cents are spread over its nights and add up exactly; rule 5 — net, gross, commission, tourist tax out;
 // rule 6 — one row per channel, every own channel is « Direct », ranked by net; rule 7 — exact totals.
 const { setup, insert, month, cell, Y } = require('./platformMonthlyFixture');
-const { spreadStay } = require('../utils/platformMonthly');
-const occupancy = require('../utils/financeOccupancy');
+const { spreadStay } = require('../domains/finance/utils/platformMonthly');
+const occupancy = require('../domains/finance/utils/financeOccupancy');
 
 const stay = (over) => ({ id: 1, propertyId: 1, net: 0, commission: 0, channel: { key: 'x', label: 'X' }, ...over });
 const sum = (parts, key) => parts.reduce((n, p) => n + p[key], 0);

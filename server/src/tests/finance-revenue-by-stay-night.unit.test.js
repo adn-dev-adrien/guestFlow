@@ -6,8 +6,8 @@ const assert = require('node:assert/strict');
 // The clock is pinned for the whole file, on the day the figures were written against.
 require('node:test').mock.timers.enable({ apis: ['Date'], now: Date.UTC(2026, 11, 14, 11) });
 const { freshDb, insert } = require('./financeDashboardFixture');
-const { nightRevenueMonths } = require('../utils/nightRevenueMonths');
-const { revenueOfNights } = require('../utils/bookingPace');
+const { nightRevenueMonths } = require('../domains/finance/utils/nightRevenueMonths');
+const { revenueOfNights } = require('../domains/finance/utils/bookingPace');
 
 const TODAY = '2026-12-14';
 const amountOf = (s) => Number(s.totalSejour);

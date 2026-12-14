@@ -169,8 +169,8 @@ test('rule 44: each voucher is a sale of its collection day, at its frozen rate;
 
 test('rule 44: the journal books a sale as HT + VAT — 150 € at 10 % debits 150,00 and credits 136,36 and 13,64', { skip: skipWithout(['accounting-export']) }, () => {
   const accountPlan = require('../../accounting-export/accountPlan');
-  const { buildStandaloneEntry } = require('../../../utils/accounting/accountingOutput');
-  const { entryLines } = require('../../../utils/accounting/journalLines').create({ accountPlan });
+  const { buildStandaloneEntry } = require('../../../domains/finance/utils/accounting/accountingOutput');
+  const { entryLines } = require('../../../domains/finance/utils/accounting/journalLines').create({ accountPlan });
   const sale = {
     key: 'giftVoucher:1', date: '2026-11-15', totalCents: 15000, booksCents: 15000, cardCents: 0, label: 'Bon cadeau BC-2026-0001', client: { firstName: '', lastName: 'Paul' }, vatRate: 10, invoiceNumber: null, // date-literal-ok: the suite runs on its own clock, never the real today
   };

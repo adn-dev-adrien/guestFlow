@@ -2,7 +2,7 @@
 process.env.TZ = 'America/New_York';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { expiresLabelOf } = require('../utils/standaloneSaleLinks');
+const { expiresLabelOf } = require('../domains/payments/utils/standaloneSaleLinks');
 
 test('UI-15 — « JJ/MM à HH:MM » in Paris time, from an ISO instant or a stored SQLite UTC time; nothing for nothing', () => {
   assert.equal(expiresLabelOf('2026-11-16T13:30:00.000Z'), '16/11 à 14:30'); // date-literal-ok — input of a pure formatter, never compared with today

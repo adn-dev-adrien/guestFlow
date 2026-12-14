@@ -6,15 +6,15 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const f = require('./ledgerFixture');
-const devisModel = require('../models/devisModel');
-const installmentsModel = require('../models/installmentsModel');
-const emailTemplatesModel = require('../models/emailTemplatesModel');
-const emailLogModel = require('../models/emailLogModel');
-const emailManualQueueModel = require('../models/emailManualQueueModel');
-const guestEmailSendsModel = require('../models/guestEmailSendsModel');
-const { confirmDevisPayment } = require('../utils/devisPaymentConfirmation');
-const { runInstallmentNotices, syncQueue } = require('../utils/installmentNoticeRunner');
-const { addDaysToIsoDate } = require('../utils/devisHelpers');
+const devisModel = require('../domains/devis/models/devisModel');
+const installmentsModel = require('../domains/payments/models/installmentsModel');
+const emailTemplatesModel = require('../domains/emails/models/emailTemplatesModel');
+const emailLogModel = require('../domains/emails/models/emailLogModel');
+const emailManualQueueModel = require('../domains/emails/models/emailManualQueueModel');
+const guestEmailSendsModel = require('../domains/emails/models/guestEmailSendsModel');
+const { confirmDevisPayment } = require('../domains/devis/utils/devisPaymentConfirmation');
+const { runInstallmentNotices, syncQueue } = require('../domains/payments/utils/installmentNoticeRunner');
+const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
 
 const { db, inDays } = f;
 f.seed();

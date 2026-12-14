@@ -8,7 +8,7 @@
  * palette into `platforms.color`. Only fills rows whose `platforms.color` is still NULL, so it never
  * overwrites a colour chosen later in Paramètres → Plateformes. Idempotent.
  */
-const { isBuiltinColor } = require('../constants/platformColors');
+const { isBuiltinColor } = require('../domains/calendar/constants/platformColors');
 
 const slug = (v) => String(v || '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^a-z0-9]/g, '');
 

@@ -9,7 +9,7 @@ const assert = require('node:assert/strict');
 const {
   respond, rowOf, mark, ADMIN, WITH_ACOMPTE, D, S, C, fiche, refund, register,
 } = require('./moneyLedgerFixture');
-const cancellationController = require('../controllers/reservationCancellationController');
+const cancellationController = require('../domains/reservations/controllers/reservationCancellationController');
 
 const cents = (euros) => Math.round(Number(euros) * 100);
 

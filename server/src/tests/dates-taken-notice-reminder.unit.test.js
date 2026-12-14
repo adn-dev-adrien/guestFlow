@@ -8,11 +8,11 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { db, inDays, freshProperty, addStay, addLink, bookingFeed, providerReads } = require('./datesTakenFixture');
-const paymentLinksModel = require('../models/paymentLinksModel');
-const templatesModel = require('../models/emailTemplatesModel');
-const logModel = require('../models/emailLogModel');
-const { buildController } = require('../controllers/emailsController');
-const { buildDatesTakenNotice } = require('../utils/datesTakenNotice');
+const paymentLinksModel = require('../domains/payments/models/paymentLinksModel');
+const templatesModel = require('../domains/emails/models/emailTemplatesModel');
+const logModel = require('../domains/emails/models/emailLogModel');
+const { buildController } = require('../domains/emails/controllers/emailsController');
+const { buildDatesTakenNotice } = require('../domains/reservations/utils/datesTakenNotice');
 const { fakeProvider } = require('./paymentLinkLifecycleFixture');
 
 const settingsModel = { read: () => ({ companyName: 'Demo' }), smtpConfigured: () => true, decryptedSmtpSettings: () => ({}) };

@@ -7,12 +7,12 @@ const fs = require('fs');
 const path = require('path');
 const Database = require('better-sqlite3');
 
-const reservationsModel = require('../models/reservationsModel');
-const clientsModel = require('../models/clientsModel');
-const propertiesModel = require('../models/propertiesModel');
-const icalCancellationModel = require('../models/icalCancellationModel');
-const { carriesMoney: deletionCarriesMoney, MONEY_MESSAGE, CLIENT_MONEY_MESSAGE, PROPERTY_MONEY_MESSAGE } = require('../utils/deletionGuard');
-const { carriesMoney, holdsDates } = require('../utils/stayMoney');
+const reservationsModel = require('../domains/reservations/models/reservationsModel');
+const clientsModel = require('../domains/clients/models/clientsModel');
+const propertiesModel = require('../domains/catalogue/models/propertiesModel');
+const icalCancellationModel = require('../domains/calendar/models/icalCancellationModel');
+const { carriesMoney: deletionCarriesMoney, MONEY_MESSAGE, CLIENT_MONEY_MESSAGE, PROPERTY_MONEY_MESSAGE } = require('../domains/clients/utils/deletionGuard');
+const { carriesMoney, holdsDates } = require('../domains/reservations/utils/stayMoney');
 const { FAR_YEAR: Y } = require('./farYearFixture');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');

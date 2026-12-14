@@ -5,8 +5,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { setup, call } = require('./emailTextsFixture');
-const { buildController } = require('../controllers/emailTextsController');
-const { countToTranslate } = require('../models/emailTextsModel');
+const { buildController } = require('../domains/emails/controllers/emailTextsController');
+const { countToTranslate } = require('../domains/emails/models/emailTextsModel');
 
 test('rule 42: only a placed text with French and no English counts', () => {
   assert.equal(countToTranslate([

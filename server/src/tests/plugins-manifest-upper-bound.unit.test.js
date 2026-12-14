@@ -6,8 +6,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
-const { isFloorRange, coreFloor } = require('../utils/semverRange');
-const { rangeRefusal } = require('../utils/pluginOffers');
+const { isFloorRange, coreFloor } = require('../shared/semverRange');
+const { rangeRefusal } = require('../plugins/hostSupport/pluginOffers');
 
 const PLUGINS = path.join(__dirname, '..', 'plugins');
 const manifests = fs.readdirSync(PLUGINS)

@@ -11,11 +11,11 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { db, inDays, freshProperty, addStay, addLink, linkOf, providerReads } = require('./datesTakenFixture');
-const paymentLinksModel = require('../models/paymentLinksModel');
-const { buildDatesTakenNotice } = require('../utils/datesTakenNotice');
-const { withdrawLinksOverlapping } = require('../utils/paymentLinkLifecycle');
-const { runLastLooks } = require('../utils/paymentPollRunner');
-const { settleWithdrawnPayment } = require('../utils/withdrawnPayments');
+const paymentLinksModel = require('../domains/payments/models/paymentLinksModel');
+const { buildDatesTakenNotice } = require('../domains/reservations/utils/datesTakenNotice');
+const { withdrawLinksOverlapping } = require('../domains/payments/utils/paymentLinkLifecycle');
+const { runLastLooks } = require('../domains/payments/utils/paymentPollRunner');
+const { settleWithdrawnPayment } = require('../domains/payments/utils/withdrawnPayments');
 
 // What online-payment 1.5.0 answers for a Qonto payment still `processing`: no `pending` key.
 const QONTO_V150 = { paid: false, paymentId: null, paidAt: null };
@@ -61,7 +61,7 @@ const mailsTo = (h, stayId) => h.mails.filter((m) => JSON.stringify(m).includes(
 
 const lookNow = (linkId, p, effect = {}) => {
   db.prepare('UPDATE payment_links SET lastLookAt = ? WHERE id = ? AND lastLookAt IS NOT NULL').run(new Date(Date.now() - 1000).toISOString(), linkId);
-  return runLastLooks({ database: db, paymentLinksModel, provider: p, devisModel: require('../models/devisModel'), now: new Date(), ...effect });
+  return runLastLooks({ database: db, paymentLinksModel, provider: p, devisModel: require('../domains/devis/models/devisModel'), now: new Date(), ...effect });
 };
 
 for (const [name, answer] of [['no `pending` key', QONTO_V150], ['a `pending` that is not a boolean', { paid: false, pending: 'processing' }]]) {
@@ -139,7 +139,7 @@ test('rule 63 (R11): a taken-dates payment held beside a plan, then refunded, ke
 });
 
 test('rule 63 (R11): the admin alert of a payment held beside a plan says to refund it', () => {
-  const { buildPaidAfterCancelEmail } = require('../utils/notificationService').__test;
+  const { buildPaidAfterCancelEmail } = require('../domains/emails/utils/notificationService').__test;
   const email = buildPaidAfterCancelEmail({ id: 9, kind: 'reservation', propertyName: 'Gîte', startDate: inDays(30), endDate: inDays(33) }, { id: 1, type: 'full', amountCents: 100150 }, '', { installmentPlan: true });
   assert.match(email.subject, /^⚠️ Paiement à rembourser : échéancier en place — #9 · 1\s001,50\s€$/);
   assert.match(email.text, /Action requise : rembourser ce paiement, ou supprimer l’échéancier pour l’enregistrer sur le séjour\./);

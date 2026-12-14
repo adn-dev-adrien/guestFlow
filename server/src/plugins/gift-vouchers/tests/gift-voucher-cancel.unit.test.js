@@ -125,7 +125,7 @@ test('rule 54: the books carry the sale on its day and the refund as an avoir on
   ]);
   assert.equal(entries[1].label, 'Remboursement bon cadeau BC-2026-0001');
   assert.deepEqual(api.salesBetween({ from: '2026-11-11', to: '2026-11-13' }), []); // date-literal-ok: the suite runs on its own clock, never the real today
-  const { buildStandaloneEntry } = require('../../../utils/accounting/accountingOutput');
+  const { buildStandaloneEntry } = require('../../../domains/finance/utils/accounting/accountingOutput');
   assert.deepEqual([buildStandaloneEntry(entries[1]).kind, buildStandaloneEntry(entries[1]).standaloneRole], ['standaloneRefund', 'refund']);
 }));
 

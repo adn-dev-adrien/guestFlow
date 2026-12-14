@@ -12,9 +12,9 @@ process.env.GUESTFLOW_ENCRYPTION_KEY = process.env.GUESTFLOW_ENCRYPTION_KEY || c
 
 const { createPackageStore } = require('../plugins/packageStore');
 const { createRegistryClient, signIndex } = require('../plugins/registryClient');
-const { ensurePluginsTable, ensurePluginSettingsTable } = require('../utils/pluginsSchema');
-const { buildModel: buildPluginsModel } = require('../models/pluginsModel');
-const { createController } = require('../controllers/pluginsController');
+const { ensurePluginsTable, ensurePluginSettingsTable } = require('../plugins/hostSupport/pluginsSchema');
+const { buildModel: buildPluginsModel } = require('../domains/settings/models/pluginsModel');
+const { createController } = require('../domains/settings/controllers/pluginsController');
 const registry = require('../plugins/sdk/registry');
 const loader = require('../plugins/loader');
 
@@ -182,7 +182,7 @@ function realSetup(plugins, { eraseData } = {}) {
   fs.writeFileSync(path.join(dist, 'SHA256SUMS'), `${sums.join('\n')}\n`);
   const db = freshDb();
   const model = buildPluginsModel(db);
-  const settingsModel = require('../models/pluginSettingsModel').buildModel(db);
+  const settingsModel = require('../domains/settings/models/pluginSettingsModel').buildModel(db);
   registry.reset();
   registry.configure({ isActive: (id) => model.isActive(id), allows: () => true });
   loader.resetLiveTransitionsForTests();

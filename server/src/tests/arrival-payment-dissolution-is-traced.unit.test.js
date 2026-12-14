@@ -10,7 +10,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const { create: createReservationsModel } = require('../models/reservationsModel');
+const { create: createReservationsModel } = require('../domains/reservations/models/reservationsModel');
 
 const GROUP = JSON.stringify({
   at: '2026-08-30', cash: 0, total: 281.98, buckets: ['balance', 'endOfStayComplement'],

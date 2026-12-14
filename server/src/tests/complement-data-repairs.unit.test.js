@@ -7,7 +7,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const { dropBathLinenGhost } = require('../utils/bathLinenGhostLine');
+const { dropBathLinenGhost } = require('../domains/catalogue/utils/bathLinenGhostLine');
 const { repairFrozenComplement } = require('../migrations/frozenComplementRepair');
 const { repairBathLinenGhosts, repairFrozenComplements } = require('../migrations/complementDataRepairs');
 

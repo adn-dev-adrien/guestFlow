@@ -12,7 +12,7 @@ const fs = require('fs');
 const path = require('path');
 const Database = require('better-sqlite3');
 
-const { isTouristTaxFrozen, writeTouristTaxSnapshot } = require('../utils/touristTaxFreeze');
+const { isTouristTaxFrozen, writeTouristTaxSnapshot } = require('../domains/pricing/utils/touristTaxFreeze');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');
 

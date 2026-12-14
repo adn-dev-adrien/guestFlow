@@ -4,7 +4,7 @@ const fs = require('fs');
 const path = require('path');
 const Database = require('better-sqlite3');
 
-const reservationsModel = require('../models/reservationsModel');
+const reservationsModel = require('../domains/reservations/models/reservationsModel');
 
 // specs/reservations/reservation-number-and-search.md §3 rules 1-5 — the model assigns / overrides / validates the
 // reservation number. Uses the real schema (schema.sql) + the reservationNumber column the boot

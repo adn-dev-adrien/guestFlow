@@ -5,7 +5,7 @@
  */
 
 function runBalanceReceivedAmountMigration(db) {
-  const { DEFAULT_TEMPLATES } = require('../utils/defaultEmailTemplatesRegistry');
+  const { DEFAULT_TEMPLATES } = require('../domains/emails/utils/defaultEmailTemplatesRegistry');
   const shipped = DEFAULT_TEMPLATES.find((t) => t.stableKey === 'balance_received');
   const row = db.prepare("SELECT id, body, bodyEn FROM email_templates WHERE stableKey = 'balance_received'").get();
   if (!shipped || !row) return 0;

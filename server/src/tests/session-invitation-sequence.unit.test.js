@@ -5,7 +5,7 @@ const { test, mock } = require('node:test');
 const assert = require('node:assert/strict');
 
 const { createContext } = require('../plugins/sdk/createContext');
-const { buildSessionInvitation } = require('../utils/sessionInvitation');
+const { buildSessionInvitation } = require('../domains/reservations/utils/sessionInvitation');
 
 function harness({ fails = false } = {}) {
   const messages = [];
@@ -77,7 +77,7 @@ test('rule 9 — the builder: an invitation without a sequence is SEQUENCE:0', (
 });
 
 test('rule 9 (emails-d1) — the SEQUENCE keeps rising across the 30-day purge of the e-mail log', async () => {
-  const log = require('../models/emailLogModel');
+  const log = require('../domains/emails/models/emailLogModel');
   const { ctx, messages } = harness();
   const day = 86400000;
   const base = Date.now();

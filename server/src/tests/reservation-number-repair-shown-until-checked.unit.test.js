@@ -9,11 +9,11 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const db = require('../database');
-const { repairNumberlessReservations, monthPrefix } = require('../utils/reservationNumber');
-const reservationsModel = require('../models/reservationsModel');
-const { buildController } = require('../controllers/dashboardController');
-const { todayIso } = require('../utils/localDate');
-const { addDaysToIsoDate } = require('../utils/devisHelpers');
+const { repairNumberlessReservations, monthPrefix } = require('../domains/reservations/utils/reservationNumber');
+const reservationsModel = require('../domains/reservations/models/reservationsModel');
+const { buildController } = require('../domains/dashboard/controllers/dashboardController');
+const { todayIso } = require('../shared/localDate');
+const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
 
 const fakeRes = () => ({ statusCode: 200, body: null, status(c) { this.statusCode = c; return this; }, json(b) { this.body = b; return this; } });
 

@@ -7,8 +7,8 @@ const Database = require('better-sqlite3');
 const fs = require('fs');
 const path = require('path');
 
-const { calculateReservationQuote } = require('../utils/pricing').__test;
-const financeModel = require('../models/financeModel');
+const { calculateReservationQuote } = require('../domains/pricing/utils/pricing').__test;
+const financeModel = require('../domains/finance/models/financeModel');
 
 const MODES = { reversed: [1, 0], remits: [1, 1] };
 
@@ -181,7 +181,7 @@ test('rule 3 — remitting platform: the added row can be ticked, and a guest ad
 });
 
 // A stated « taxe retenue par la plateforme » plus guests added since: the fiche's cascade must add up, live and stored.
-const { summaryCascade, stayGross, storedWithheldTax } = require('../utils/quoteHeadline');
+const { summaryCascade, stayGross, storedWithheldTax } = require('../domains/pricing/utils/quoteHeadline');
 
 test('rule 3 — remitting platform, withheld amount stated AND +1 adult: « Total du séjour » carries the added tax, the rows add up to the commission base', () => {
   const q = quote('remits', { adults: 3, platformTouristTaxAmount: 4.8 });

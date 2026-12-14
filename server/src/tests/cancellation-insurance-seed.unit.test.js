@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const { ensureCancellationInsuranceOption, SEED_KEY } = require('../utils/cancellationInsuranceSeed');
+const { ensureCancellationInsuranceOption, SEED_KEY } = require('../domains/catalogue/utils/cancellationInsuranceSeed');
 
 // specs/payments/cancellation-insurance.md §3.2 rules 11-15 — an idempotent, non-destructive boot seed keyed
 // on `seedKey`, linked to every property, exclusive on `isCancellationInsurance`, and seeded

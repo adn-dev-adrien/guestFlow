@@ -1,7 +1,7 @@
 // Shared fixture of the Mollie suites (specs/payments/mollie-rolling-reserve-and-incoming-payments.md): a stay paid by a Qonto
 // payment link, and the credits Mollie sends. Fictional data only.
 const { db, TODAY, dayAt, addReservation, credit, build, reset } = require('./reconciliationFixture');
-const paymentLinks = require('../../../models/paymentLinksModel');
+const paymentLinks = require('../../../domains/payments/models/paymentLinksModel');
 
 /** A stay whose balance was paid by a payment link `daysAgo` days ago (a whole-day instant, Paris noon). */
 function paidStay({ cents, daysAgo, type = 'balance', providerPaymentId = null, providerLinkId = null, clientId = 1, stay = {} }) {

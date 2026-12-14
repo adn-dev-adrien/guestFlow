@@ -5,7 +5,7 @@ process.env.DB_PATH = ':memory:';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { db, inDays, createStay, rowOf, mark } = require('./ledgerFixture');
-const statementController = require('../controllers/platformStatementController');
+const statementController = require('../domains/finance/controllers/platformStatementController');
 
 test('the accommodation stay line follows the final price the statement moved', () => {
   const id = createStay({ platform: 'Booking', customPrice: 300, propertyId: 1 });

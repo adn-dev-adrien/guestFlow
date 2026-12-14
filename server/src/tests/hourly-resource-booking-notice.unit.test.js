@@ -12,8 +12,8 @@ const { buildDays, validateBlock, toAbsMinutes } = require('../plugins/hourly-re
 const { createScheduler } = require('../plugins/hourly-resources/scheduler');
 const { seed } = require('../plugins/hourly-resources/tests/hourlySchedulingFixture');
 const { ignitionMoment } = require('../plugins/hourly-resources/ignition');
-const resourcesController = require('../controllers/resourcesController');
-const resourcesModel = require('../models/resourcesModel');
+const resourcesController = require('../domains/catalogue/controllers/resourcesController');
+const resourcesModel = require('../domains/catalogue/models/resourcesModel');
 
 const TODAY = '2026-11-15'; // date-literal-ok: the suite runs on its own clock (fixture NOW = 11:00 Paris)
 const stateAt = (days, start) => days[0].slots.find((slot) => slot.start === start).state;

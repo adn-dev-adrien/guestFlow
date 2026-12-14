@@ -1,5 +1,5 @@
 // specs/pricing/pricing-components.md §3 rules 85, 86, 90.2; specs/hosting/self-update-and-releases.md rules 31 and 57 (end review R1-1, R1-2) — the previous
-// release (4.1.0) running on a database PR C migrated. The statements below are v4.1.0's, copied from `server/src/utils/paymentPollRunner.js`,
+// release (4.1.0) running on a database PR C migrated. The statements below are v4.1.0's, copied from `server/src/domains/payments/utils/paymentPollRunner.js`,
 // `utils/paymentLinkLifecycle.js`, `models/bookingLinesModel.js` (deleteCustomOptions) and `models/reservationsModel.js` (the arrival-SAS upsert)
 // at the tag v4.1.0 (7df728ad).
 //   - The automatic rollback of a 4.2.0 that fails its verification lands on a database 4.1.0 runs: the only step 4.1.0 cannot run on (T10, the
@@ -13,9 +13,9 @@ process.env.DB_PATH = ':memory:';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { runPricingSalesMigration, runTrueLinesWhenVerified, DEPARTURE_GUARD_MESSAGE } = require('../migrations/pricingSalesMigration');
-const { syncDepartureChargeLines } = require('../utils/departureChargeLines');
-const { awaitingVerification } = require('../utils/updateVerification');
-const { isBelowSchemaFloor, readSchemaFloor, BELOW_FLOOR_MESSAGE } = require('../utils/schemaFloor');
+const { syncDepartureChargeLines } = require('../domains/reservations/utils/departureChargeLines');
+const { awaitingVerification } = require('../domains/settings/utils/updateVerification');
+const { isBelowSchemaFloor, readSchemaFloor, BELOW_FLOOR_MESSAGE } = require('../db/schemaFloor');
 const { oldDatabase, seed } = require('./pricingSalesFixtures');
 
 function migrated({ deferTrueLines = false } = {}) {

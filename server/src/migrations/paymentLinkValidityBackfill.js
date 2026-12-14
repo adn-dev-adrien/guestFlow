@@ -9,7 +9,7 @@
  * known end, which only an earlier release writes (a rollback window); a known end is never pushed back.
  */
 
-const { PAYMENT_LINK_VALIDITY_HOURS } = require('../constants/paymentLinks');
+const { PAYMENT_LINK_VALIDITY_HOURS } = require('../domains/finance/constants/paymentLinks');
 
 // Not the model's parser: database.js runs this while it loads, and the model requires the database.
 // SQLite's datetime('now') is UTC with no zone marker.

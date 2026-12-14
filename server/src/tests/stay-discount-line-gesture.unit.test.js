@@ -6,9 +6,9 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { optionalPlugin, skipWithout } = require('../plugins/sdk/testing');
 const J = optionalPlugin(() => require('../plugins/accounting-export/tests/journalFixture'));
-const extraSale = require('../utils/extraSale');
-const { buildStoredSummary } = require('../utils/storedSummary');
-const vatRegimeModel = require('../models/vatRegimeModel');
+const extraSale = require('../domains/pricing/utils/extraSale');
+const { buildStoredSummary } = require('../domains/reservations/utils/storedSummary');
+const vatRegimeModel = require('../domains/finance/models/vatRegimeModel');
 
 const { NO_ACOMPTE, free, fiche, db } = J;
 const rowOf = (id) => db.prepare('SELECT * FROM reservations WHERE id = ?').get(id);

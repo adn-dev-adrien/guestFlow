@@ -5,7 +5,7 @@ process.env.TZ = 'Europe/Paris';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { stay, row, beer } = require('./saleRound1Fixtures');
-const extraSale = require('../utils/extraSale');
+const extraSale = require('../domains/pricing/utils/extraSale');
 
 test('S-3 — a move to the departure before the arrival is refused 409 MOMENT_NOT_AVAILABLE; no baseline is laid and the next sale goes to the arrival', () => {
   const id = stay(20);

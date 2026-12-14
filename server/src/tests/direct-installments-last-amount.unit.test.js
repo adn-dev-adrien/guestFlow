@@ -5,14 +5,14 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const plan = require('../utils/installmentPlan');
+const plan = require('../domains/payments/utils/installmentPlan');
 const { TODAY, createHarness, call } = require('./directInstallmentsFixtures');
-const { calculateReservationQuote } = require('../utils/pricing');
-const { __test: { arrivalComplementDetailFromReservation } } = require('../models/reservationsModel');
-const { splitComplementByPoste } = require('../utils/complementAllocation');
-const { stayDueAtArrival, comptaCollected, remainingToPay } = require('../utils/reservationSettlement');
-const financeModel = require('../models/financeModel');
-const { readInstallmentSummary } = require('../utils/installmentSummary');
+const { calculateReservationQuote } = require('../domains/pricing/utils/pricing');
+const { __test: { arrivalComplementDetailFromReservation } } = require('../domains/reservations/models/reservationsModel');
+const { splitComplementByPoste } = require('../domains/reservations/utils/complementAllocation');
+const { stayDueAtArrival, comptaCollected, remainingToPay } = require('../domains/reservations/utils/reservationSettlement');
+const financeModel = require('../domains/finance/models/financeModel');
+const { readInstallmentSummary } = require('../domains/payments/utils/installmentSummary');
 
 const NB = ' ';
 const row = (number, amountCents, extra = {}) => ({ number, amountCents, paid: 0, amountEdited: 0, dueDate: '2027-01-01', ...extra }); // date-literal-ok: pure rule input, nothing compares it with today
@@ -400,12 +400,12 @@ test('the summary the engine reads: closed when none adjusts, and it survives fu
 });
 
 // ── Review fixes of 2026-11-26 ─────────────────────────────────────────────────────────────────────
-const { storedNetTotal } = require('../utils/quoteHeadline');
-const { buildLedger } = require('../utils/reservationLedger');
-const { buildContext } = require('../utils/emailContextBuilder');
-const { __test: { withInstallmentRest } } = require('../utils/extraSale');
-const { recordInstallmentPayment } = require('../utils/installmentPayment');
-const { restampComplementFromEngine } = require('../utils/installmentSync');
+const { storedNetTotal } = require('../domains/pricing/utils/quoteHeadline');
+const { buildLedger } = require('../domains/reservations/utils/reservationLedger');
+const { buildContext } = require('../domains/emails/utils/emailContextBuilder');
+const { __test: { withInstallmentRest } } = require('../domains/pricing/utils/extraSale');
+const { recordInstallmentPayment } = require('../domains/payments/utils/installmentPayment');
+const { restampComplementFromEngine } = require('../domains/payments/utils/installmentSync');
 
 test('rule 54 — the stored headline counts a closed plan for what it schedules: the rest rides the stored complement once', () => {
   assert.equal(storedNetTotal({
@@ -519,7 +519,7 @@ test('rule 54, 28 — a link paid at another amount with every other installment
   assert.equal(out.flipped, true);
   assert.deepEqual(h.installmentsModel.listFor(h.reservationId).map((r) => r.amountCents), [25000, 30000, 30000], 'nothing else moves');
   assert.ok(b && c);
-  const { quoteStoredReservation } = require('../utils/storedReservationQuote');
+  const { quoteStoredReservation } = require('../domains/reservations/utils/storedReservationQuote');
   const quoted = quoteStoredReservation(h.db, h.db.prepare('SELECT * FROM reservations WHERE id = ?').get(h.reservationId));
   assert.equal(typeof quoted.complementAmount, 'number');
   assert.equal(h.db.prepare('SELECT complementAmount FROM reservations WHERE id = ?').get(h.reservationId).complementAmount, quoted.complementAmount,

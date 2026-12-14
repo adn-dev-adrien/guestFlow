@@ -2,7 +2,7 @@
 // above the running SDK says « update GuestFlow »; a range the SDK is above, or an unreadable one, keeps the generic message.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { rangeRefusal } = require('../utils/pluginOffers');
+const { rangeRefusal } = require('../plugins/hostSupport/pluginOffers');
 
 const TOO_OLD = 'Nécessite une version plus récente de GuestFlow.';
 const GENERIC = 'Incompatible avec cette version de GuestFlow.';

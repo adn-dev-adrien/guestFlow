@@ -5,7 +5,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { toReceptionReservationView } = require('../utils/receptionView');
+const { toReceptionReservationView } = require('../domains/reservations/utils/receptionView');
 
 test('option and resource lines keep billedUnits, still without a price', () => {
   const view = toReceptionReservationView({

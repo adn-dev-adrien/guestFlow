@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { generateTemporaryPassword, __test: { ALPHABET, UPPER, LOWER, DIGITS } } = require('../utils/passwordGenerator');
+const { generateTemporaryPassword, __test: { ALPHABET, UPPER, LOWER, DIGITS } } = require('../domains/settings/utils/passwordGenerator');
 
 // The temp password is emailed to the new user, so we keep the alphabet readable
 // (no I/O/l/0/1) and we guarantee one char per class so it visibly looks "complex enough".

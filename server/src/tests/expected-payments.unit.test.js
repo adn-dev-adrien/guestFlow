@@ -5,8 +5,8 @@ const assert = require('node:assert/strict');
 test.mock.timers.enable({ apis: ['Date'], now: new Date('2026-06-15T12:00:00') });
 
 // specs/planning/mobile-dashboard-exercise-cash.md rule 14 — the dated expected payments of a stay.
-const { expectedPayments } = require('../utils/expectedPayments');
-const { remainingToPay } = require('../utils/reservationSettlement');
+const { expectedPayments } = require('../domains/payments/utils/expectedPayments');
+const { remainingToPay } = require('../domains/reservations/utils/reservationSettlement');
 
 const TODAY = '2026-06-15';
 const stay = (over = {}) => ({
@@ -30,7 +30,7 @@ test('an acompte with no due date is expected the booking day and is « due now 
 });
 
 test('the booking day is the server-local one, not the UTC slice of createdAt', () => {
-  const { localIsoDate } = require('../utils/localDate');
+  const { localIsoDate } = require('../shared/localDate');
   const stamp = '2026-05-01 23:30:00';
   const [line] = run(stay({ depositAmount: 100, createdAt: stamp }));
   assert.equal(line.date, localIsoDate(new Date('2026-05-01T23:30:00Z')));

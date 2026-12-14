@@ -53,7 +53,7 @@ for (const c of CASES) {
       const lines2 = db.prepare('SELECT * FROM reservation_resources WHERE reservationId = ? ORDER BY lineId').all(stayId)
         .map((r) => ({ ...r, sessions: r.sessions ? JSON.parse(r.sessions) : [] }));
       const stripped = lines2.map(({ rankAfterMinutes, ...line }) => ({ ...line, sessions: line.sessions.map(({ rankAfterMinutes: x, ...s }) => s) }));
-      require('../../../models/bookingLinesModel').replaceResources(stayId, stripped);
+      require('../../../domains/reservations/models/bookingLinesModel').replaceResources(stayId, stripped);
       assert.ok(Number(db.prepare('SELECT rankAfterMinutes FROM reservation_resources WHERE reservationId = ? ORDER BY lineId DESC LIMIT 1').get(stayId).rankAfterMinutes) > 0, 'carried by the re-save');
       assert.deepEqual(supplementsOf(stayId), []);
     } finally { await ctx.close(); }

@@ -6,11 +6,11 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const db = require('../database');
-const { contrastRatio, textColorFor, validateCalendarColor, WHITE, INK } = require('../utils/colorContrast');
-const { KNOWN_PLATFORM_COLORS, DEFAULT_PLATFORM_COLOR } = require('../constants/platformColors');
-const platformsModel = require('../models/platformsModel');
-const propertiesModel = require('../models/propertiesModel');
-const platformsController = require('../controllers/platformsController');
+const { contrastRatio, textColorFor, validateCalendarColor, WHITE, INK } = require('../domains/emails/utils/colorContrast');
+const { KNOWN_PLATFORM_COLORS, DEFAULT_PLATFORM_COLOR } = require('../domains/calendar/constants/platformColors');
+const platformsModel = require('../domains/calendar/models/platformsModel');
+const propertiesModel = require('../domains/catalogue/models/propertiesModel');
+const platformsController = require('../domains/calendar/controllers/platformsController');
 
 function fakeRes() {
   return { statusCode: 200, body: null, status(code) { this.statusCode = code; return this; }, json(body) { this.body = body; return this; } };

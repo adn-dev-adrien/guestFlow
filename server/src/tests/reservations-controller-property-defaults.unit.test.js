@@ -56,18 +56,18 @@ function buildController(defaults, captures, carriedOptionIds = []) {
   const noopModel = new Proxy({}, { get: () => () => null });
   const noopUtil = new Proxy({}, { get: () => () => null });
 
-  const controllerModule = '../controllers/reservationsController';
+  const controllerModule = '../domains/reservations/controllers/reservationsController';
 
   return withMocks({
-    '../utils/pricing': pricingMock,
-    '../utils/financeValidation': { validateFinanceInputs: () => null, validateStayFinance: () => null, validateClientGrossAmount: () => null },
-    '../utils/occupancy': { getNightBlocksFromTimes: () => ({}), buildOccupiedDatesFromReservations: () => [] },
-    '../utils/reservationHelpers': { computeNextIcalSyncLocked: () => 0, getTodayIsoDate: () => '2026-06-04' },
-    '../utils/reservationAudit': { buildAuditSnapshotFromPayload: () => ({}), computeAuditChanges: () => [] },
-    '../utils/bedDistribution': { suggestBedDistribution: () => null },
-    '../utils/forceItemContribsCapture': { captureContribsOnFlip: () => null, clearContribsOnUnflip: () => null },
-    '../models/establishmentClosuresModel': noopUtil,
-    '../models/reservationsModel': new Proxy({}, { get: (_, k) => {
+    '../domains/pricing/utils/pricing': pricingMock,
+    '../domains/finance/utils/financeValidation': { validateFinanceInputs: () => null, validateStayFinance: () => null, validateClientGrossAmount: () => null },
+    '../domains/reservations/utils/occupancy': { getNightBlocksFromTimes: () => ({}), buildOccupiedDatesFromReservations: () => [] },
+    '../domains/reservations/utils/reservationHelpers': { computeNextIcalSyncLocked: () => 0, getTodayIsoDate: () => '2026-06-04' },
+    '../domains/reservations/utils/reservationAudit': { buildAuditSnapshotFromPayload: () => ({}), computeAuditChanges: () => [] },
+    '../domains/reservations/utils/bedDistribution': { suggestBedDistribution: () => null },
+    '../domains/payments/utils/forceItemContribsCapture': { captureContribsOnFlip: () => null, clearContribsOnUnflip: () => null },
+    '../domains/calendar/models/establishmentClosuresModel': noopUtil,
+    '../domains/reservations/models/reservationsModel': new Proxy({}, { get: (_, k) => {
       // The stay exists: an unknown id is refused 404 first (reservations-backend-mvc rule 26, audit R44-C-L3).
       if (k === 'getRow') return (id) => ({ id: Number(id), kind: 'reservation' });
       if (k === 'getPropertyIdOf') return () => null;
@@ -90,8 +90,8 @@ function buildController(defaults, captures, carriedOptionIds = []) {
       if (k === 'addHistoryEntry') return () => null;
       return () => null;
     } }),
-    '../models/settingsModel': { read: () => ({}) },
-    '../models/propertyOptionDefaultsModel': propertyOptionDefaultsModel,
+    '../domains/settings/models/settingsModel': { read: () => ({}) },
+    '../domains/catalogue/models/propertyOptionDefaultsModel': propertyOptionDefaultsModel,
     // The creation is one transaction (specs/reservations/reservation-number-and-search.md rule 13): run it inline.
     '../database': { prepare: () => ({ run: () => null, get: () => null, all: () => [] }), transaction: (fn) => fn },
   }, () => {

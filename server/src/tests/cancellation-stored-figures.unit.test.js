@@ -9,8 +9,8 @@ const assert = require('node:assert/strict');
 const {
   db, fiche, pay, cancel, WITH_ACOMPTE, D, refund, register,
 } = require('./moneyLedgerFixture');
-const refundsModel = require('../models/refundsModel');
-const { cancellationKeptForEmail } = require('../utils/cancellationKeptForEmail');
+const refundsModel = require('../domains/finance/models/refundsModel');
+const { cancellationKeptForEmail } = require('../domains/emails/utils/cancellationKeptForEmail');
 
 const stayOf = (id) => db.prepare('SELECT * FROM reservations WHERE id = ?').get(id);
 

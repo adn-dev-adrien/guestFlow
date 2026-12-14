@@ -8,8 +8,8 @@ process.env.TZ = 'Europe/Paris';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const db = require('../database');
-const paymentProviders = require('../utils/paymentProviders');
-const { pay } = require('../controllers/public/publicPaymentController');
+const paymentProviders = require('../domains/payments/utils/paymentProviders');
+const { pay } = require('../domains/payments/controllers/public/publicPaymentController');
 
 const pid = Number(db.prepare("INSERT INTO properties (name, maxGuests) VALUES ('Gite', 6)").run().lastInsertRowid);
 db.prepare(`INSERT INTO pricing_rules (propertyId, label, pricePerNight, dateRanges, minNights)

@@ -4,12 +4,12 @@
 require('./isolatedDb');
 const test = require('node:test');
 const assert = require('node:assert/strict');
-require('../../../utils/reservationHelpers').getTodayIsoDate = () => '2027-01-01';
+require('../../../domains/reservations/utils/reservationHelpers').getTodayIsoDate = () => '2027-01-01';
 const db = require('../../../database');
 require('../settings').termsSettings = () => ({ requireTermsAcceptance: false });
-require('../../../utils/notificationService').notifyNewSiteDevis = async () => {};
+require('../../../domains/emails/utils/notificationService').notifyNewSiteDevis = async () => {};
 const bookingCtl = require('../controllers/publicBookingRequestController');
-const devisCtl = require('../../../controllers/devisController');
+const devisCtl = require('../../../domains/devis/controllers/devisController');
 
 const pid = Number(db.prepare("INSERT INTO properties (name, maxGuests) VALUES ('Gîte', 6)").run().lastInsertRowid);
 db.prepare("INSERT INTO pricing_rules (propertyId, label, pricePerNight, dateRanges, minNights) VALUES (?, 'An', 100, ?, 1)")
@@ -78,7 +78,7 @@ test('both background writers move the version', () => {
   const { id } = openedDevisThenGuestWritesAgain();
   assert.notEqual(row(id).updatedAt, '2027-01-01 10:00:00', 'appendPublicMessage');
   db.prepare("UPDATE reservations SET updatedAt = '2027-01-01 10:00:00' WHERE id = ?").run(id);
-  const devisModel = require('../../../models/devisModel');
+  const devisModel = require('../../../domains/devis/models/devisModel');
   const res = devisModel.updateFromPublicRequest(id, { adults: 3, children: 0, teens: 0, babies: 0 }, { note: 'again' });
   assert.ok(res.ok, res.error);
   assert.notEqual(row(id).updatedAt, '2027-01-01 10:00:00', 'updateFromPublicRequest');

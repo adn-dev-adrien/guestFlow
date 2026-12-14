@@ -9,9 +9,9 @@ const { requirePlugins } = require('../plugins/sdk/testing');
 // Every case here moves a bath session: the session is hourly-resources' own.
 if (!requirePlugins(['hourly-resources'])) return;
 const { db, seed, stay, row } = require('./guestArrivalTimeFixture');
-const atc = require('../utils/arrivalTimeChange');
-const extraSale = require('../utils/extraSale');
-const { wallClockToDate } = require('../utils/stayWindow');
+const atc = require('../domains/reservations/utils/arrivalTimeChange');
+const extraSale = require('../domains/pricing/utils/extraSale');
+const { wallClockToDate } = require('../domains/reservations/utils/stayWindow');
 const { liveHourlyResources } = require('./hourlyResourcesFixture');
 
 seed();

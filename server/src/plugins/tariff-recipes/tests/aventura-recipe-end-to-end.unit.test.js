@@ -7,7 +7,7 @@ const Database = require('better-sqlite3');
 const { validateRecipe } = require('../store');
 const { buildYearPlan, materializeClosures, missingEventYears } = require('../seasonPlan');
 const { createTariffRecipeModel } = require('../model');
-const { calculateReservationQuote } = require('../../../utils/pricing').__test;
+const { calculateReservationQuote } = require('../../../domains/pricing/utils/pricing').__test;
 
 // specs/pricing/tariff-recipes.md (former plan step 43) — THE SHIPPED RECIPE FILE, end to end: the recipe is data,
 // and data can be wrong. Load server/src/recipes/aventura-lodge-2026.json, derive 2026 (spec §3.7

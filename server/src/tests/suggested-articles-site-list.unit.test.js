@@ -8,9 +8,9 @@ const assert = require('node:assert/strict');
 const db = require('../database');
 const registry = require('../plugins/sdk/registry');
 const { createContext } = require('../plugins/sdk/createContext');
-const suggested = require('../utils/suggestedArticles');
-const controller = require('../controllers/suggestedArticlesController');
-const sales = require('../models/standaloneSalesModel');
+const suggested = require('../domains/emails/utils/suggestedArticles');
+const controller = require('../domains/emails/controllers/suggestedArticlesController');
+const sales = require('../domains/payments/models/standaloneSalesModel');
 
 const option = (title, price, { priceType = 'per_stay', sellable = 1, vatClass = 'drinks', category = null } = {}) => Number(db.prepare('INSERT INTO options (title, price, priceType, sellableExternally, vatClass, category) VALUES (?, ?, ?, ?, ?, ?)').run(title, price, priceType, sellable, vatClass, category).lastInsertRowid);
 const beer = option('Bière locale', 6.5, { category: 'Boissons' });

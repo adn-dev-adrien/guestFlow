@@ -3,9 +3,9 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
-const clientsModel = require('../models/clientsModel');
-const { buildController } = require('../controllers/clientsController');
-const { diffClient, sourceLabel, titleOf, sameName } = require('../utils/clientAudit');
+const clientsModel = require('../domains/clients/models/clientsModel');
+const { buildController } = require('../domains/clients/controllers/clientsController');
+const { diffClient, sourceLabel, titleOf, sameName } = require('../domains/clients/utils/clientAudit');
 
 function fresh() {
   const db = new Database(':memory:');

@@ -6,8 +6,8 @@ process.env.DB_PATH = ':memory:';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { db, inDays, createStay, rowOf, mark } = require('./ledgerFixture');
-const statementController = require('../controllers/platformStatementController');
-const { syncStay } = require('../utils/paymentAllocationsSync');
+const statementController = require('../domains/finance/controllers/platformStatementController');
+const { syncStay } = require('../domains/payments/utils/paymentAllocationsSync');
 
 function call(handler, id, body) {
   const res = { statusCode: 200, body: null, status(c) { this.statusCode = c; return this; }, json(b) { this.body = b; return this; } };

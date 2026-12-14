@@ -10,9 +10,9 @@ const Database = require('better-sqlite3');
 
 const db = require('../database');
 const { globalFetch } = require('./icalFetchFixture');
-const model = require('../models/propertyIcalModel').buildModel(require('../database'), { fetchImpl: globalFetch });
-const platformsModel = require('../models/platformsModel');
-const { runClosedFeedMigration, defaultMarksStaysClosed } = require('../utils/icalClosedFeed');
+const model = require('../domains/calendar/models/propertyIcalModel').buildModel(require('../database'), { fetchImpl: globalFetch });
+const platformsModel = require('../domains/calendar/models/platformsModel');
+const { runClosedFeedMigration, defaultMarksStaysClosed } = require('../domains/calendar/utils/icalClosedFeed');
 
 function ics(events) {
   const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0'];

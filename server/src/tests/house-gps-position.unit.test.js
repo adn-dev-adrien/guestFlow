@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 
 let stored = {};
 let upserted = null;
-require.cache[require.resolve('../models/settingsModel')] = {
+require.cache[require.resolve('../domains/settings/models/settingsModel')] = {
   exports: {
     upsert(payload) { upserted = payload; stored = { ...stored, ...payload }; },
     read() { return stored; },
@@ -15,8 +15,8 @@ require.cache[require.resolve('../models/settingsModel')] = {
   },
 };
 
-const { parsePosition, normalise, POSITION_MESSAGE } = require('../utils/geoPosition');
-const { updateSettings } = require('../controllers/settingsController');
+const { parsePosition, normalise, POSITION_MESSAGE } = require('../domains/catalogue/utils/geoPosition');
+const { updateSettings } = require('../domains/settings/controllers/settingsController');
 
 function call(company) {
   upserted = null;
@@ -57,7 +57,7 @@ test('rule 13 — the refusal message is the one of the spec', () => {
 });
 
 test('rule 13 — the settings validator refuses with the French message, accepts empty and a link', () => {
-  const { validateHousePosition } = require('../utils/settingsValidation');
+  const { validateHousePosition } = require('../domains/settings/utils/settingsValidation');
   assert.equal(validateHousePosition(''), null);
   assert.equal(validateHousePosition('https://www.google.com/maps/@45.16,4.62,15z'), null);
   assert.equal(validateHousePosition('nulle part'), POSITION_MESSAGE);

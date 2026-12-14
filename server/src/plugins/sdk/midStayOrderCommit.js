@@ -17,8 +17,8 @@
  * `{ kind: 'resource', id, quantity?, sessions? }`; `byKey` is what the order adds per article (`opt:<id>`, `res:<id>`), in euros.
  * The sale is one of source `shop`; the caller's `source` and `ref` mark the settled note of a paid order and name the sale (`<source>:<ref>`).
  */
-const extraSale = require('../../utils/extraSale');
-const { mergeOrderLines } = require('../../utils/stayOrderLines');
+const extraSale = require('../../domains/pricing/utils/extraSale');
+const { mergeOrderLines } = require('../../domains/reservations/utils/stayOrderLines');
 
 const minutesOf = (time) => {
   const [h, m] = String(time || '').split(':').map(Number);

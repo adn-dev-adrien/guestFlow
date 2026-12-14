@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const path = require('path');
 const os = require('os');
 
-const { selfUpdateSupported } = require('../utils/deploymentPaths');
+const { selfUpdateSupported } = require('../db/deploymentPaths');
 
 // specs/design-system/ds-components.md rule 25 — review #8, n-3: the « Système » card told the operator that the
 // deployment « n'utilise pas le lien symbolique « current » ». The reason shown is what it means for

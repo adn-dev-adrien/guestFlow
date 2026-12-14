@@ -8,10 +8,10 @@ const http = require('node:http');
 const path = require('node:path');
 
 const { freshSettings } = require('./qontoSettingsFixture');
-const { qontoStatusPayload, recordQontoFailure } = require('../../../utils/qonto/qontoService');
-const { STATES } = require('../../../utils/qonto/qontoHealth');
-const { ensureWebhookSubscription } = require('../../../utils/qonto/qontoWebhookRegistrar');
-const { createQontoSettingsController } = require('../../../utils/qonto/qontoSettingsController');
+const { qontoStatusPayload, recordQontoFailure } = require('../../../domains/payments/utils/qonto/qontoService');
+const { STATES } = require('../../../domains/payments/utils/qonto/qontoHealth');
+const { ensureWebhookSubscription } = require('../../../domains/payments/utils/qonto/qontoWebhookRegistrar');
+const { createQontoSettingsController } = require('../../../domains/payments/utils/qonto/qontoSettingsController');
 
 const PUBLIC_URL = 'https://gf.example';
 const later = () => new Date(Date.now() + 3600_000).toISOString();

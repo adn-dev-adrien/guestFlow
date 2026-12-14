@@ -31,7 +31,7 @@ test('rule 85 (AGG: resourceOtherUsesModel, schedulingModel) — the sessions of
   const insert = db.prepare("INSERT INTO reservation_resources (reservationId, resourceId, quantity, unitPrice, billedUnits, priceType, totalPrice, sessions) VALUES (?, ?, ?, 30, ?, 'per_hour', ?, ?)");
   insert.run(id, resourceId, 2, 2, 60, JSON.stringify([{ date: '2030-04-01', start: '10:00', end: '11:00' }])); // date-literal-ok — fixture rows written by raw SQL and read back by key, no write path checks them against today
   insert.run(id, resourceId, 1, 1, 30, JSON.stringify([{ date: '2030-04-02', start: '10:00', end: '11:00' }])); // date-literal-ok — fixture rows written by raw SQL and read back by key, no write path checks them against today
-  const uses = require('../../../models/resourceOtherUsesModel');
+  const uses = require('../../../domains/catalogue/models/resourceOtherUsesModel');
   assert.deepEqual(uses.storedSessions({ reservationId: id, resourceId }).map((s) => s.date), ['2030-04-01', '2030-04-02']); // date-literal-ok — fixture rows written by raw SQL and read back by key, no write path checks them against today
   const sold = require('../schedulingModel').create(db).soldSchedulableResources(db.prepare('SELECT * FROM reservations WHERE id = ?').get(id));
   assert.equal(sold.length, 1, 'one entry per resource, not per line');

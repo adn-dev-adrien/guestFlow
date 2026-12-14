@@ -7,7 +7,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const f = require('./reservationSaveFixture');
 const { skipWithout } = require('../plugins/sdk/testing');
-const ns = require('../utils/notificationService');
+const ns = require('../domains/emails/utils/notificationService');
 const { PAID_DATE, stayWithDisabledAcompte, pay, journalEntries } = require('./disabledAcompteLinkFixture');
 
 const depositEntries = (id) => journalEntries(id, 'deposit');

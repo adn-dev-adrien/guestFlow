@@ -4,7 +4,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { personNameCase } = require('../utils/textFormatters');
+const { personNameCase } = require('../domains/emails/utils/textFormatters');
 const Database = require('better-sqlite3');
 
 const CLIENTS = `CREATE TABLE clients (
@@ -38,7 +38,7 @@ test('rule 5: blank and spacing', () => {
 test('rule 5: the client record stores names that way', () => {
   const db = new Database(':memory:');
   db.exec(CLIENTS);
-  const model = require('../models/clientsModel').create(db);
+  const model = require('../domains/clients/models/clientsModel').create(db);
   const c = model.insert({ firstName: 'jean-pierre', lastName: 'Le Goff', email: 'jp@example.com' });
   assert.equal(c.firstName, 'Jean-Pierre');
   assert.equal(c.lastName, 'Le Goff');

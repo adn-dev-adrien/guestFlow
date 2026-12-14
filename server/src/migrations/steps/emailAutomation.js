@@ -122,7 +122,7 @@ function runEmailAutomation(db) {
   // payment_links has no foreign key (a rebuild of a table other code reads is not worth it): surface the
   // paid links whose stay was deleted, which are money records without a stay. Nothing is deleted.
   {
-    const orphans = require('../../utils/paidPaymentLinks').countOrphanPaidLinks(db);
+    const orphans = require('../../domains/payments/utils/paidPaymentLinks').countOrphanPaidLinks(db);
     if (orphans > 0) console.warn(`[integrity] ${orphans} lien(s) de paiement payé(s) sans séjour (supprimé avant le garde-fou) : conservés tels quels`);
   }
 
@@ -137,7 +137,7 @@ function runEmailAutomation(db) {
     if (!etCols.includes('anchor'))    db.exec("ALTER TABLE email_templates ADD COLUMN anchor TEXT NOT NULL DEFAULT 'start'");
   }
 
-  const { ensureDefaultEmailTemplates } = require('../../utils/defaultEmailTemplatesSeed');
+  const { ensureDefaultEmailTemplates } = require('../../domains/emails/utils/defaultEmailTemplatesSeed');
   ensureDefaultEmailTemplates(db);
   db.ensureDefaultEmailTemplates = ensureDefaultEmailTemplates;
 
@@ -145,7 +145,7 @@ function runEmailAutomation(db) {
   // onto the two default reminders for installs seeded before the bilingual feature — ONLY when the EN
   // columns are still empty (operator EN edits + the French side are never touched). Idempotent.
   {
-    const { DEFAULT_TEMPLATES } = require('../../utils/defaultEmailTemplatesRegistry');
+    const { DEFAULT_TEMPLATES } = require('../../domains/emails/utils/defaultEmailTemplatesRegistry');
     const upd = db.prepare(`
     UPDATE email_templates SET subjectEn = ?, bodyEn = ?, updatedAt = datetime('now')
      WHERE stableKey = ? AND (subjectEn IS NULL OR subjectEn = '') AND (bodyEn IS NULL OR bodyEn = '')
@@ -211,7 +211,7 @@ function runEmailAutomation(db) {
       'Très belles vacances, et à demain !',
       '{{senderName}}',
     ].join('\n');
-    const { ARRIVAL_REMINDER_1D_BODY } = require('../../utils/defaultEmailTemplatesRegistry');
+    const { ARRIVAL_REMINDER_1D_BODY } = require('../../domains/emails/utils/defaultEmailTemplatesRegistry');
     db.prepare(`
     UPDATE email_templates
        SET body = ?, updatedAt = datetime('now')
@@ -250,7 +250,7 @@ function runEmailAutomation(db) {
       'Très belles vacances, et à demain !',
       '{{senderName}}',
     ].join('\n');
-    const { ARRIVAL_REMINDER_1D_BODY } = require('../../utils/defaultEmailTemplatesRegistry');
+    const { ARRIVAL_REMINDER_1D_BODY } = require('../../domains/emails/utils/defaultEmailTemplatesRegistry');
     db.prepare(`
     UPDATE email_templates
        SET body = ?, updatedAt = datetime('now')
@@ -309,7 +309,7 @@ function runEmailAutomation(db) {
     if (!ran) {
       const tx = db.transaction(() => {
         // The three operator-act templates (guest-app gating §5: the plugin's key is never written in this file; the list has no import, so no boot cycle).
-        const operatorActKeys = require('../../utils/emailTemplateLocks').OPERATOR_ACT_TEMPLATE_KEYS;
+        const operatorActKeys = require('../../domains/emails/utils/emailTemplateLocks').OPERATOR_ACT_TEMPLATE_KEYS;
         const { changes } = db.prepare(`UPDATE email_templates SET sendMode = 'manual', updatedAt = datetime('now') WHERE stableKey IN (${operatorActKeys.map(() => '?').join(', ')}) AND sendMode = 'auto'`).run(...operatorActKeys);
         db.prepare('INSERT INTO migrations (name) VALUES (?)').run(migrationName);
         console.log(`[migration:operator-act-templates-manual] ${changes}`);
@@ -413,7 +413,7 @@ function runEmailAutomation(db) {
     const migrationName = 'reservation_number_backfill_v1';
     const ran = db.prepare('SELECT 1 FROM migrations WHERE name = ?').get(migrationName);
     if (!ran) {
-      const { backfillReservationNumbers } = require('../../utils/reservationNumber');
+      const { backfillReservationNumbers } = require('../../domains/reservations/utils/reservationNumber');
       const tx = db.transaction(() => {
         const assigned = backfillReservationNumbers(db);
         db.prepare('INSERT INTO migrations (name) VALUES (?)').run(migrationName);
@@ -430,7 +430,7 @@ function runEmailAutomation(db) {
     const migrationName = 'reservation_number_drop_hyphens_v1';
     const ran = db.prepare('SELECT 1 FROM migrations WHERE name = ?').get(migrationName);
     if (!ran) {
-      const { dehyphenateReservationNumbers } = require('../../utils/reservationNumber');
+      const { dehyphenateReservationNumbers } = require('../../domains/reservations/utils/reservationNumber');
       const tx = db.transaction(() => {
         const reformatted = dehyphenateReservationNumbers(db);
         db.prepare('INSERT INTO migrations (name) VALUES (?)').run(migrationName);
@@ -452,7 +452,7 @@ function runEmailAutomation(db) {
     const migrationName = 'reservation_number_repair_numberless_v1';
     const ran = db.prepare('SELECT 1 FROM migrations WHERE name = ?').get(migrationName);
     if (!ran) {
-      const { repairNumberlessReservations } = require('../../utils/reservationNumber');
+      const { repairNumberlessReservations } = require('../../domains/reservations/utils/reservationNumber');
       const tx = db.transaction(() => {
         const repaired = repairNumberlessReservations(db);
         db.prepare('INSERT INTO migrations (name) VALUES (?)').run(migrationName);

@@ -3,7 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { startApp } = require('./inputShapeApp');
-const { stayShapeRefusal } = require('../utils/stayInputShape');
+const { stayShapeRefusal } = require('../domains/reservations/utils/stayInputShape');
 
 const T = JSON.parse('{"toString":1}');
 const BAD_TIMES = ['abc', '25:99', '24:00', '9:00', '15:00:00', true, [], {}, [1], -1, 1e308, 0.5, T];

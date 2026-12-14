@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
 const f = require('./visitFixture');
 const { createController } = require('../controller');
 const { createVisitController } = require('../visitController');
-const { todayIso } = require('../../../utils/localDate');
+const { todayIso } = require('../../../shared/localDate');
 const { FAR_YEAR } = require('../../../tests/farYearFixture');
 
 const controller = createController({ bookings: () => f.bookings, invoicing: () => f.invoicing });

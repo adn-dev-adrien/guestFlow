@@ -13,7 +13,7 @@ function runLateTextMigrations(db) {
   if (process.env.SKIP_MIGRATIONS !== 'true') {
     const migrationName = 'calendar_parity_superseded_v1';
     if (!db.prepare('SELECT 1 FROM migrations WHERE name = ?').get(migrationName)) {
-      const { setAsideDuplicates } = require('../../utils/supersededDuplicates');
+      const { setAsideDuplicates } = require('../../domains/reservations/utils/supersededDuplicates');
       const { superseded, flagged, keptVisible } = setAsideDuplicates(db);
       const ids = (list) => (list.length ? list.join(', ') : 'aucun');
       console.log(`[migration:${migrationName}] ${superseded.length} doublon(s) écarté(s) (${ids(superseded.map((s) => s.id))}) ; `
@@ -115,7 +115,7 @@ function runLateTextMigrations(db) {
     if (!propCols.includes('sortOrder')) {
       db.transaction(() => {
         db.exec('ALTER TABLE properties ADD COLUMN sortOrder INTEGER NOT NULL DEFAULT 0');
-        require('../../utils/propertyOrder').seedFromAlphabeticalOrder(db);
+        require('../../domains/catalogue/utils/propertyOrder').seedFromAlphabeticalOrder(db);
       })();
     }
   }

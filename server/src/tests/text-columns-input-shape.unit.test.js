@@ -4,8 +4,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { startApp } = require('./inputShapeApp');
-const { KNOWN_PLATFORM_COLORS, isBuiltinColor } = require('../constants/platformColors');
-const { validateApprovalCompensation } = require('../utils/cancellationCompensations');
+const { KNOWN_PLATFORM_COLORS, isBuiltinColor } = require('../domains/calendar/constants/platformColors');
+const { validateApprovalCompensation } = require('../domains/reservations/utils/cancellationCompensations');
 
 const T = JSON.parse('{"toString":1}');
 const WRONG = [{ a: 1 }, T, ['x'], [], true, 1.5, -1, 1e308];

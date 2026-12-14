@@ -7,7 +7,7 @@ const assert = require('node:assert/strict');
 const sdk = require('../../sdk');
 const registry = require('../../sdk/registry');
 const { createContext } = require('../../sdk/createContext');
-const { buildModel } = require('../../../models/incomingPaymentsModel');
+const { buildModel } = require('../../../domains/payments/models/incomingPaymentsModel');
 const { mollieDeclared } = require('../settingsStore');
 const { createSplitsModel } = require('../reconciliation/molliePaymentSplits');
 const { createSettlementsModel, syncSettlements } = require('../reconciliation/mollieSettlements');
@@ -184,7 +184,7 @@ test('rule 28 — the sale outside a stay books like a link: a link-like entry f
 
 test('rule 1 — the CB line of a split payment goes through Mollie, its cheque line stays a receipt of its own; the tranches sit under the row it paid', () => {
   const id = addReservation({ depositAmount: 0, balanceAmount: 0, finalPrice: 500, endOfStayComplementAmount: 122, endOfStayComplementPaid: 1, endOfStayComplementPaidDate: dayAt(-3) });
-  require('../../../models/paymentSettlementsModel').insert({
+  require('../../../domains/payments/models/paymentSettlementsModel').insert({
     reservationId: id, targetKind: 'bucket', targetKey: 'endOfStayComplement', paidDate: dayAt(-3), dueCents: 12200,
     parts: [{ kind: 'endOfStayComplement', key: 'endOfStayComplement', amountCents: 12200 }],
     lines: [{ method: 'cheque', amountCents: 5000, internal: false }, { method: 'card', amountCents: 7200, internal: false }],

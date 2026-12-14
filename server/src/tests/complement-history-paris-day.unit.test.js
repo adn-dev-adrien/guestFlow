@@ -10,7 +10,7 @@ const assert = require('node:assert/strict');
 const { stayWithCollectedLines, OPTION } = require('./complementExcessFixture');
 
 const db = require('../database');
-const controller = require('../controllers/reservationsController');
+const controller = require('../domains/reservations/controllers/reservationsController');
 
 test('rule 50 — an option dropped from the complement counts, whatever the stamp of the edit that dropped it', () => {
   const id = stayWithCollectedLines(db, { complement: [{ key: OPTION(3), bucket: 'options', cents: 3000 }], balancePaid: false, startDate: '2026-10-29' }); // date-literal-ok — fixture rows written by raw SQL and read back by key, no write path checks them against today

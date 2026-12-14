@@ -6,7 +6,7 @@ const { skipWithout } = require('../plugins/sdk/testing');
 const assert = require('node:assert/strict');
 
 const { space } = require('./pluginOperatorFixture');
-const { BLOCKED_RETRY_MS } = require('../utils/pluginReconciler');
+const { BLOCKED_RETRY_MS } = require('../domains/payments/utils/pluginReconciler');
 
 const withPairData = { 'website-booking': { tables: ['linen_stock'], describe: () => ['3 pièces'] } };
 

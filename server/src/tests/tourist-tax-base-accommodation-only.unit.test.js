@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const { calculateReservationQuote } = require('../utils/pricing').__test;
+const { calculateReservationQuote } = require('../domains/pricing/utils/pricing').__test;
 
 // specs/tourist-tax/tourist-tax-base-accommodation-only.md — in percentage mode the tax base is the
 // ACCOMMODATION CHARGED. Extras, their Complément routing and the platform brut are all inert; only

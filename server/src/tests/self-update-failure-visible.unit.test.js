@@ -4,12 +4,12 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 
-const { createUpdateStateModel, concludeAbandonedSwap, normalizeOutcome } = require('../models/updateStateModel');
-const { resolvePaths } = require('../utils/deploymentPaths');
-const { getAppVersion } = require('../utils/appVersion');
-const { __test: { buildVersionInfo, buildStatus } } = require('../controllers/systemController');
-const { CORE_SUMMARIES } = require('../utils/dashboardAttention');
-const { phaseLabel, isTerminal } = require('../constants/updatePhases');
+const { createUpdateStateModel, concludeAbandonedSwap, normalizeOutcome } = require('../domains/settings/models/updateStateModel');
+const { resolvePaths } = require('../db/deploymentPaths');
+const { getAppVersion } = require('../domains/settings/utils/appVersion');
+const { __test: { buildVersionInfo, buildStatus } } = require('../domains/settings/controllers/systemController');
+const { CORE_SUMMARIES } = require('../domains/dashboard/utils/dashboardAttention');
+const { phaseLabel, isTerminal } = require('../domains/settings/constants/updatePhases');
 
 // specs/hosting/self-update-and-releases.md rules 30b, 30c, 30d — a failure the operator can see.
 
@@ -130,8 +130,8 @@ test('rule 30c: the home subject update-failed shows, and update-available steps
 
 // ----- review 2026-11-30 -----
 
-const { isProcessAlive, HELPER_SILENCE_MS } = require('../models/updateStateModel');
-const { awaitingVerification } = require('../utils/updateVerification');
+const { isProcessAlive, HELPER_SILENCE_MS } = require('../domains/settings/models/updateStateModel');
+const { awaitingVerification } = require('../domains/settings/utils/updateVerification');
 
 test('rule 30b: a PID owned by another user (EPERM) is not our helper', () => {
   const original = process.kill;

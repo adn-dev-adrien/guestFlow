@@ -14,7 +14,7 @@ const { createContext } = require('../../sdk/createContext');
 const sdk = require('../../sdk');
 const { create: createAccountingModel } = require('../accountingModel');
 const { create: createAccountingController } = require('../controller');
-const { addDaysToIsoDate } = require('../../../utils/devisHelpers');
+const { addDaysToIsoDate } = require('../../../domains/devis/utils/devisHelpers');
 
 const { db, TODAY, pay } = m;
 const finance = sdk.coreModule('financeModel').buildModel(db);

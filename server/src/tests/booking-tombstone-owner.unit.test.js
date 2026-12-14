@@ -6,12 +6,12 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const propertyIcalModel = require('../models/propertyIcalModel');
+const propertyIcalModel = require('../domains/calendar/models/propertyIcalModel');
 const { globalFetch } = require('./icalFetchFixture');
-const icalExportRangesModel = require('../models/icalExportRangesModel');
-const icalCancellationModel = require('../models/icalCancellationModel');
-const { mergePlatformDuplicates } = require('../utils/platformMerge');
-const { localIsoDate } = require('../utils/localDate');
+const icalExportRangesModel = require('../domains/calendar/models/icalExportRangesModel');
+const icalCancellationModel = require('../domains/calendar/models/icalCancellationModel');
+const { mergePlatformDuplicates } = require('../domains/calendar/utils/platformMerge');
+const { localIsoDate } = require('../shared/localDate');
 
 // Every date is relative to the clock: a cancellation alert is only raised for a stay still to come,
 // so a literal date would turn this suite red the day it passes.

@@ -5,14 +5,14 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const registry = require('../utils/defaultEmailTemplatesRegistry');
-const { ensureDefaultEmailTemplates } = require('../utils/defaultEmailTemplatesSeed');
-const tokens = require('../utils/templateTokens');
-const { sampleFacts } = require('../utils/outsideMailSamples');
-const { OUTSIDE_STAY_TEMPLATE_KEYS, AUTOMATIC_KEYS, renderOutsideMail } = require('../utils/outsideMailTemplates');
-const { displayNameOf } = require('../utils/emailTimeline');
-const { templateAutoSends } = require('../utils/autoSendPolicy');
-const { templateWhenLabel } = require('../utils/templateWhen');
+const registry = require('../domains/emails/utils/defaultEmailTemplatesRegistry');
+const { ensureDefaultEmailTemplates } = require('../domains/emails/utils/defaultEmailTemplatesSeed');
+const tokens = require('../domains/emails/utils/templateTokens');
+const { sampleFacts } = require('../domains/emails/utils/outsideMailSamples');
+const { OUTSIDE_STAY_TEMPLATE_KEYS, AUTOMATIC_KEYS, renderOutsideMail } = require('../domains/emails/utils/outsideMailTemplates');
+const { displayNameOf } = require('../domains/emails/utils/emailTimeline');
+const { templateAutoSends } = require('../domains/emails/utils/autoSendPolicy');
+const { templateWhenLabel } = require('../domains/emails/utils/templateWhen');
 
 const KEY = 'session_cancellation_notice';
 const shipped = registry.DEFAULT_TEMPLATES.find((t) => t.stableKey === KEY);

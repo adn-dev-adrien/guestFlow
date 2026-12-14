@@ -7,8 +7,8 @@ const assert = require('node:assert/strict');
 const {
   db, rowOf, NO_ACOMPTE, S, forced, fiche, pay,
 } = require('../../../tests/moneyLedgerFixture');
-const model = require('../../../models/reservationsModel');
-const { pendingOf, cautionPending, complementPending } = require('../../../utils/pendingStayItems');
+const model = require('../../../domains/reservations/models/reservationsModel');
+const { pendingOf, cautionPending, complementPending } = require('../../../domains/reservations/utils/pendingStayItems');
 const { noticesOf } = require('../notices');
 
 const SAS_DONE = { arrivalSasDoneAt: '2026-01-01 10:00:00' }; // date-literal-ok: a stored stamp nothing compares with today

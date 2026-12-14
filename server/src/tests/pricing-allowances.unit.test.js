@@ -3,8 +3,8 @@
 // line's share back, and the stay's ledger grants what the sold snapshot says.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const allowances = require('../utils/pricing/allowances');
-const pricing = require('../utils/pricing');
+const allowances = require('../domains/pricing/utils/pricing/allowances');
+const pricing = require('../domains/pricing/utils/pricing');
 
 const { consumeAllowance, releaseAllowance, createFreeUnitsLedger, applyFreeUnitsToLine, applyPerHourFreeMinutes, normalizeBilledUnits } = allowances;
 

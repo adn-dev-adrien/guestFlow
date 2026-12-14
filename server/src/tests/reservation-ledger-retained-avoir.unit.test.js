@@ -4,9 +4,9 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { buildLedger, formatEuros } = require('../utils/reservationLedger');
-const { todayIso } = require('../utils/localDate');
-const { addDaysToIsoDate } = require('../utils/devisHelpers');
+const { buildLedger, formatEuros } = require('../domains/reservations/utils/reservationLedger');
+const { todayIso } = require('../shared/localDate');
+const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
 
 const inDays = (n) => addDaysToIsoDate(todayIso(), n);
 const TODAY = inDays(0);

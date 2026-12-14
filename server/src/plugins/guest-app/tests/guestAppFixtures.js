@@ -9,8 +9,8 @@ const Database = require('better-sqlite3');
 process.env.GUESTFLOW_ENCRYPTION_KEY = process.env.GUESTFLOW_ENCRYPTION_KEY || Buffer.alloc(32, 7).toString('base64');
 
 const { applyPluginSchema } = require('../../sdk/testing');
-const { forLang } = require('../../../utils/translationResolver');
-const translationsModel = require('../../../models/translationsModel');
+const { forLang } = require('../../../domains/emails/utils/translationResolver');
+const translationsModel = require('../../../domains/emails/models/translationsModel');
 const { buildGuestApi } = require('..');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', '..', '..', 'schema.sql'), 'utf8');

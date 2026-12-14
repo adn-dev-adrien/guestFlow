@@ -3,8 +3,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
-const { buildPlanPayload, installmentLabel } = require('../utils/installmentPlan');
-const { referenceNumberOfStay, stayReference } = require('../utils/stayTransferReference');
+const { buildPlanPayload, installmentLabel } = require('../domains/payments/utils/installmentPlan');
+const { referenceNumberOfStay, stayReference } = require('../domains/reservations/utils/stayTransferReference');
 
 const TODAY = '2026-12-13'; // date-literal-ok: the clock is injected
 const row = (number, cents, extra = {}) => ({ id: number, number, dueDate: `2027-0${number}-10`, amountCents: cents, paid: 0, amountEdited: 0, dateEdited: 0, ...extra });

@@ -8,15 +8,15 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
-const { guestEmailMessage, renderGuestEmailHtml, textToHtmlBody } = require('../utils/guestEmailHtml');
-const { createEmailService } = require('../utils/emailService');
+const { guestEmailMessage, renderGuestEmailHtml, textToHtmlBody } = require('../domains/emails/utils/guestEmailHtml');
+const { createEmailService } = require('../domains/emails/utils/emailService');
 const { FIXTURES } = require('./productisationGoldenFixture');
 
-const guestEmailSendsModel = require('../models/guestEmailSendsModel');
-const emailTemplatesModel = require('../models/emailTemplatesModel');
-const emailLogModel = require('../models/emailLogModel');
-const emailPreferencesModel = require('../models/emailPreferencesModel');
-const { runSequencePass } = require('../utils/guestEmailSequenceRunner');
+const guestEmailSendsModel = require('../domains/emails/models/guestEmailSendsModel');
+const emailTemplatesModel = require('../domains/emails/models/emailTemplatesModel');
+const emailLogModel = require('../domains/emails/models/emailLogModel');
+const emailPreferencesModel = require('../domains/emails/models/emailPreferencesModel');
+const { runSequencePass } = require('../domains/emails/utils/guestEmailSequenceRunner');
 const { freshDb, seedProperty, seedClient, seedReservation, settingsStub, setSequenceMode, mailer } = require('./guestEmailSequenceFixtures');
 
 const GOLDEN = JSON.parse(fs.readFileSync(path.join(FIXTURES, 'golden.json'), 'utf8'));
@@ -151,7 +151,7 @@ test('rule 37: the dev mail catcher keeps the HTML part and the raw multipart/al
 
 test('rule 37: the preview answers the HTML part beside the text, and the test send carries both', async () => {
   const { setup, call } = require('./emailTextsFixture');
-  const { buildController: buildEmails } = require('../controllers/emailsController');
+  const { buildController: buildEmails } = require('../domains/emails/controllers/emailsController');
   const { db, emails, templateId } = setup();
   const res = await call(emails.previewDraft, { body: { templateId: templateId('arrival_reminder_1d'), language: 'fr' } });
   assert.equal(res.status, 200);

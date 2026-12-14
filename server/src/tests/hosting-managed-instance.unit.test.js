@@ -9,13 +9,13 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 
-const controller = require('../controllers/systemController');
-const { createUpdateStateModel } = require('../models/updateStateModel');
-const { resolvePaths, selfUpdateSupported } = require('../utils/deploymentPaths');
-const { createEmailService } = require('../utils/emailService');
-const platformMail = require('../utils/platformMail');
-const { shapeResponse } = require('../utils/settingsResponse');
-const { uploadsDir, localEnvPath, SERVER_DIR } = require('../utils/instancePaths');
+const controller = require('../domains/settings/controllers/systemController');
+const { createUpdateStateModel } = require('../domains/settings/models/updateStateModel');
+const { resolvePaths, selfUpdateSupported } = require('../db/deploymentPaths');
+const { createEmailService } = require('../domains/emails/utils/emailService');
+const platformMail = require('../domains/emails/utils/platformMail');
+const { shapeResponse } = require('../domains/settings/utils/settingsResponse');
+const { uploadsDir, localEnvPath, SERVER_DIR } = require('../db/instancePaths');
 
 const { buildVersionInfo, MANAGED_LABEL } = controller.__test;
 
@@ -235,7 +235,7 @@ test('H-D4 — uploads and generated secrets leave the shared release only when 
 // ----- rule 21 -----
 
 test('rule 21 — forwarded headers count only with the proxy’s secret; without a secret nothing changes', () => {
-  const { proxySecretGuard } = require('../utils/proxySecret');
+  const { proxySecretGuard } = require('../domains/settings/utils/proxySecret');
   const run = (secret, headers) => {
     const req = { headers: { ...headers } };
     proxySecretGuard(secret)(req, {}, () => {});
@@ -249,8 +249,8 @@ test('rule 21 — forwarded headers count only with the proxy’s secret; withou
 });
 
 test('rule 19 — « M’envoyer un test » and the account emails go through the platform on a managed instance', async () => {
-  const { createAccountMailer } = require('../utils/accountMailer');
-  const settingsModel = require('../models/settingsModel');
+  const { createAccountMailer } = require('../domains/emails/utils/accountMailer');
+  const settingsModel = require('../domains/settings/models/settingsModel');
   const dir = tmp();
   const env = {
     NODE_ENV: 'production', GUESTFLOW_MANAGED: '1', GUESTFLOW_PLATFORM_SMTP_OUTBOX: path.join(dir, 'outbox'),

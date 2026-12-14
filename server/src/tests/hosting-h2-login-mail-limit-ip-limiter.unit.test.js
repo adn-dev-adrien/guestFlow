@@ -44,7 +44,7 @@ test('rule 62 — wrong passwords still trip it after ten', async (t) => {
 
 test('rule 62 — the auth controller flags the two refusals', async () => {
   const { setup, fakeRes, fakeSession } = require('./accountSecurityFixture');
-  const authController = require('../controllers/authController');
+  const authController = require('../domains/settings/controllers/authController');
   const h = setup();
   const user = h.addUser('marie@domaine-ombre.fr');
   await h.twoFactor.start(user, { method: 'email', password: 'correct horse battery' });

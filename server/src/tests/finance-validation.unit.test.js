@@ -8,7 +8,7 @@ const {
   ERROR_NOT_A_NUMBER,
   ERROR_NEGATIVE_AMOUNT,
   ERROR_INVALID_PERCENTAGE,
-} = require('../utils/financeValidation');
+} = require('../domains/finance/utils/financeValidation');
 
 test('validateMoneyAmount: empty/null/undefined are accepted (optional field)', () => {
   assert.equal(validateMoneyAmount(''), null);

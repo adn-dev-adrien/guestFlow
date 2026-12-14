@@ -10,13 +10,13 @@ const fs = require('fs');
 const path = require('path');
 
 const { db, inDays, freshProperty, addStay } = require('./datesTakenFixture');
-const templatesModel = require('../models/emailTemplatesModel');
-const logModel = require('../models/emailLogModel');
-const policy = require('../utils/autoSendPolicy');
-const { DEFAULT_TEMPLATES, EVENT_TRIGGERED_STABLE_KEYS, PAYMENT_STABLE_KEYS } = require('../utils/defaultEmailTemplatesRegistry');
-const { buildController: buildTemplatesController } = require('../controllers/emailTemplatesController');
-const { buildController: buildEmailsController } = require('../controllers/emailsController');
-const { renderTemplate } = require('../utils/emailTemplateRenderer');
+const templatesModel = require('../domains/emails/models/emailTemplatesModel');
+const logModel = require('../domains/emails/models/emailLogModel');
+const policy = require('../domains/emails/utils/autoSendPolicy');
+const { DEFAULT_TEMPLATES, EVENT_TRIGGERED_STABLE_KEYS, PAYMENT_STABLE_KEYS } = require('../domains/emails/utils/defaultEmailTemplatesRegistry');
+const { buildController: buildTemplatesController } = require('../domains/emails/controllers/emailTemplatesController');
+const { buildController: buildEmailsController } = require('../domains/emails/controllers/emailsController');
+const { renderTemplate } = require('../domains/emails/utils/emailTemplateRenderer');
 
 const KEY = 'dates_unavailable_notice';
 

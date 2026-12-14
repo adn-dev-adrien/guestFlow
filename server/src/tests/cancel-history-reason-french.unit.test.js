@@ -7,8 +7,8 @@ process.env.DB_PATH = ':memory:';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { db, respond, rowOf, mark, ADMIN, WITH_ACOMPTE, D, fiche } = require('./moneyLedgerFixture');
-const cancellationController = require('../controllers/reservationCancellationController');
-const { buildHistoryRows } = require('../utils/reservationAudit');
+const cancellationController = require('../domains/reservations/controllers/reservationCancellationController');
+const { buildHistoryRows } = require('../domains/reservations/utils/reservationAudit');
 
 const motifOf = (changes) => buildHistoryRows(changes).changes.find((row) => row.field === 'cancellationReason');
 

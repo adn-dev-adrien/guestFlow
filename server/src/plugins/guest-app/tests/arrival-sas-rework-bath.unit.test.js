@@ -9,10 +9,10 @@ if (!requirePlugins(['hourly-resources'])) return;
 const fx = require('./guestArrivalFixtures');
 
 const { db, openArrival, row } = fx;
-const extraSale = require('../../../utils/extraSale');
-const sasCommitHooks = require('../../../utils/sasCommitHooks');
+const extraSale = require('../../../domains/pricing/utils/extraSale');
+const sasCommitHooks = require('../../../domains/reservations/utils/sasCommitHooks');
 const { createSasStep } = require('../../hourly-resources/sasStep');
-const reservationsModel = require('../../../models/reservationsModel');
+const reservationsModel = require('../../../domains/reservations/models/reservationsModel');
 
 const BATH = fx.addBath({ id: 377, price: 30 });
 db.prepare("UPDATE resources SET showsPlanningCard = 1, hourlyEveningStart = '19:00', hourlyEveningRate = 40, heatUpMinutes = 0, openTime = '08:00', closeTime = '22:00' WHERE id = ?").run(BATH);
@@ -198,7 +198,7 @@ test('rule 23 — the supplement notice says where the line goes: the arrival co
 }));
 
 test('rule 24 — PRICE_CHANGED coming from the core write carries its notice, so the second confirmation shows it', () => withStay('17:00', async (s) => {
-  const core = require('../../../utils/arrivalTimeChange');
+  const core = require('../../../domains/reservations/utils/arrivalTimeChange');
   const apply = core.apply;
   core.apply = (id, options) => apply(id, { ...options, acceptedTotalCents: options.acceptedTotalCents + 500 });
   try {

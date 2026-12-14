@@ -31,13 +31,13 @@ const registry = require('./sdk/registry');
 const { createContext } = require('./sdk/createContext');
 const { runPluginMigrations } = require('./sdk/pluginMigrations');
 const requirePlugin = require('../middleware/requirePlugin');
-const { whenPluginActive } = require('../utils/pluginScheduling');
-const { postOrder } = require('../utils/pluginGraph');
+const { whenPluginActive } = require('./hostSupport/pluginScheduling');
+const { postOrder } = require('./hostSupport/pluginGraph');
 
-const defaultSettingsModel = () => require('../models/pluginSettingsModel');
-const defaultIsInstalled = (id) => Boolean(require('../models/pluginsModel').get(id));
+const defaultSettingsModel = () => require('../domains/settings/models/pluginSettingsModel');
+const defaultIsInstalled = (id) => Boolean(require('../domains/settings/models/pluginsModel').get(id));
 // Rule 15 — `<data>/plugin-data/<id>/`, created when the plugin first asks for it.
-const defaultDataDir = (id) => path.join(require('../utils/deploymentPaths').resolvePaths().dataDir, 'plugin-data', id);
+const defaultDataDir = (id) => path.join(require('../db/deploymentPaths').resolvePaths().dataDir, 'plugin-data', id);
 
 const SERVER_DIR = path.resolve(__dirname, '..', '..');
 const SDK_DIR = path.join(__dirname, 'sdk');
@@ -253,7 +253,7 @@ const hostOf = (req) => String(req.headers.host || '').replace(/:\d+$/, '').toLo
 // would take the back office over, its login and its settings included, with nothing left to undo it from.
 function isOwnHost(host) {
   try {
-    return new URL(require('../models/settingsModel').publicUrl()).hostname.toLowerCase() === host;
+    return new URL(require('../domains/settings/models/settingsModel').publicUrl()).hostname.toLowerCase() === host;
   } catch {
     return false;
   }
@@ -365,7 +365,7 @@ function registerLive(mod, { db, settingsModel = defaultSettingsModel } = {}) {
  * → { modules, incompatible: { id: { code, message } }, manifests: { id: manifest } }
  */
 function loadPackages({ store, rows, order, env, nameOf = (id) => id }) {
-  const { rangeRefusal } = require('../utils/pluginOffers');
+  const { rangeRefusal } = require('./hostSupport/pluginOffers');
   const { parseManifest } = require('./manifest');
   const readManifestFrom = (dir) => {
     try { return parseManifest(fs.readFileSync(path.join(dir, 'manifest.json'), 'utf8')); } catch { return null; }
@@ -395,7 +395,7 @@ function loadPackages({ store, rows, order, env, nameOf = (id) => id }) {
   });
   // specs/plugins/plugin-dependencies.md rule 5 — a dependency cycle leaves every member unloaded: neither could
   // be switched on first.
-  const { createGraph, cycleLabel } = require('../utils/pluginGraph');
+  const { createGraph, cycleLabel } = require('./hostSupport/pluginGraph');
   const graph = createGraph({ manifests, nameOf });
   // Every member of a strongly connected group, not only those on the reported path.
   Object.keys(manifests).map((id) => [id, graph.cycleOf(id)]).filter(([, cycle]) => cycle).forEach(([id, cycle]) => {
@@ -403,7 +403,7 @@ function loadPackages({ store, rows, order, env, nameOf = (id) => id }) {
     delete manifests[id];
   });
   // A requirement must itself be loadable, at a version its range accepts — repeated until stable.
-  const { satisfies } = require('../utils/semverRange');
+  const { satisfies } = require('../shared/semverRange');
   let changed = true;
   while (changed) {
     changed = false;

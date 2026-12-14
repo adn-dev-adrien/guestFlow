@@ -8,7 +8,7 @@ const assert = require('node:assert/strict');
 const { db, controller, respond, inDays, seed, createStay, liveQuote, stayBody, ADMIN } = require('./ledgerFixture');
 const {
   platformPriceCheck, BELOW_PERCENT, ABOVE_PERCENT, MIN_GAP_EUR,
-} = require('../utils/platformPriceCheck');
+} = require('../domains/pricing/utils/platformPriceCheck');
 
 seed();
 // Property 1: 100 €/night, so a Booking row at 15 % lists it at ceil(100 / 0,85) = 118 € a night.

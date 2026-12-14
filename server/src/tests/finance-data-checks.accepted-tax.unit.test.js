@@ -6,9 +6,9 @@ process.env.NODE_ENV = 'test';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { db, inDays, seed, createStay, mark, rowOf } = require('./ledgerFixture');
-const dataChecks = require('../models/financeDataChecksModel');
-const controller = require('../controllers/financeDataChecksController');
-const { addDaysToIsoDate } = require('../utils/devisHelpers');
+const dataChecks = require('../domains/finance/models/financeDataChecksModel');
+const controller = require('../domains/finance/controllers/financeDataChecksController');
+const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
 
 seed();
 const lastNight = (id) => addDaysToIsoDate(rowOf(id).endDate, -1);

@@ -2,8 +2,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const { effectiveMinNightsForDate, getRuleNightBaseForDate } = require('../../../utils/pricing');
-const { calculateReservationQuote } = require('../../../utils/pricing').__test;
+const { effectiveMinNightsForDate, getRuleNightBaseForDate } = require('../../../domains/pricing/utils/pricing');
+const { calculateReservationQuote } = require('../../../domains/pricing/utils/pricing').__test;
 const { computeArrivalWindows, addDays } = require('../publicArrivalWindows');
 const { toPublicAvailability, toPublicQuote, perPersonPerNight } = require('../publicProjections');
 

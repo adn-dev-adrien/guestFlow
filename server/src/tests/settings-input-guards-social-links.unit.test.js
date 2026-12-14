@@ -13,17 +13,17 @@ const Database = require('better-sqlite3');
 const silent = console.log;
 console.log = () => {};
 const db = require('../database');
-const settingsController = require('../controllers/settingsController');
+const settingsController = require('../domains/settings/controllers/settingsController');
 console.log = silent;
-const { shapeResponse } = require('../utils/settingsResponse');
+const { shapeResponse } = require('../domains/settings/utils/settingsResponse');
 const {
   SOCIAL_NETWORKS, validateSocialLinks, instagramUrlOf, mergeLegacyInstagram, renderSocialLinks, publicNetworks,
-} = require('../utils/socialLinks');
+} = require('../domains/emails/utils/socialLinks');
 const { migrateSocialLinks } = require('../migrations/socialLinksMigration');
-const { DEFAULT_TEMPLATES } = require('../utils/defaultEmailTemplatesRegistry');
-const { MAIL } = require('../utils/guestEmailSequence');
-const { buildContext } = require('../utils/emailContextBuilder');
-const { renderTemplate } = require('../utils/emailTemplateRenderer');
+const { DEFAULT_TEMPLATES } = require('../domains/emails/utils/defaultEmailTemplatesRegistry');
+const { MAIL } = require('../domains/emails/utils/guestEmailSequence');
+const { buildContext } = require('../domains/emails/utils/emailContextBuilder');
+const { renderTemplate } = require('../domains/emails/utils/emailTemplateRenderer');
 
 const IG = 'https://www.instagram.com/exemple';
 const FB = 'https://www.facebook.com/exemple';
@@ -232,7 +232,7 @@ test('rule 39: two links or more expand to one « Network : url » line each, in
 });
 
 test('rule 40: the paragraph key and the tokens keep their names', () => {
-  const tokens = require('../utils/templateTokens');
+  const tokens = require('../domains/emails/utils/templateTokens');
   const names = JSON.stringify(tokens);
   assert.match(names, /instagramParagraph/);
   assert.match(names, /hasInstagram/);
@@ -274,5 +274,5 @@ test('rule 43: the legacy instagramUrl is held to the Instagram host like a list
 
 test('rule 37: the cap of 8 guards the raw API — with one entry per network the form reaches 7', () => {
   assert.equal(SOCIAL_NETWORKS.length, 7);
-  assert.ok(require('../utils/socialLinks').MAX_SOCIAL_LINKS >= SOCIAL_NETWORKS.length);
+  assert.ok(require('../domains/emails/utils/socialLinks').MAX_SOCIAL_LINKS >= SOCIAL_NETWORKS.length);
 });

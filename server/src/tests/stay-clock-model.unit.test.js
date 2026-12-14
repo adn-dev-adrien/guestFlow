@@ -3,8 +3,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
-const stayClockModel = require('../models/stayClockModel');
-const { phaseOf } = require('../utils/pricing/stayClock');
+const stayClockModel = require('../domains/reservations/models/stayClockModel');
+const { phaseOf } = require('../domains/pricing/utils/pricing/stayClock');
 
 const START = '2027-06-10'; // date-literal-ok: pure function input, nothing compares with today
 const END = '2027-06-12'; // date-literal-ok: pure function input, nothing compares with today
@@ -71,7 +71,7 @@ test('rule 44 — an unknown stay answers null; an unreadable stored time falls 
 test('rule 44 — the resolver is the only reader of the property default times for the phase', () => {
   const fs = require('node:fs');
   const path = require('node:path');
-  const source = fs.readFileSync(path.join(__dirname, '..', 'models', 'stayClockModel.js'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const source = fs.readFileSync(path.join(__dirname, '..', 'domains', 'reservations', 'models', 'stayClockModel.js'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
   assert.doesNotMatch(source, /Date\.now\s*\(|new Date\(\s*\)/);
 });
 

@@ -8,7 +8,7 @@ const assert = require('node:assert/strict');
 const { db, inDays, freshProperty, addStay, bookingFeed } = require('./datesTakenFixture');
 
 const conflictEmail = (id, origin = 'ical') => {
-  const service = require('../utils/notificationService');
+  const service = require('../domains/emails/utils/notificationService');
   const resa = db.prepare('SELECT r.*, p.name AS propertyName FROM reservations r JOIN properties p ON p.id = r.propertyId WHERE r.id = ?').get(id);
   return service.__test.buildConflictEmail(resa, 'https://gf.example.test', origin);
 };
@@ -52,7 +52,7 @@ test('rule 39: the pending drift onto held nights carries the warning and the st
   const propertyId = freshProperty();
   const stay = addStay({ propertyId, platform: 'Booking', start: inDays(80), end: inDays(83), extra: { icalSyncLocked: 1 } });
   const held = addStay({ propertyId, start: inDays(85), end: inDays(88), depositPaid: 1 });
-  const drift = require('../models/icalDateDriftModel').buildModel(db);
+  const drift = require('../domains/calendar/models/icalDateDriftModel').buildModel(db);
   drift.recordPending({ reservationId: stay, previousStartDate: inDays(80), previousEndDate: inDays(83), newStartDate: inDays(84), newEndDate: inDays(86) });
   const row = drift.listPending().find((a) => a.reservationId === stay);
   assert.equal(row.heldDates.title, 'Surbooking : Booking sur des dates réservées');

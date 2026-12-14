@@ -104,9 +104,9 @@ test('rule 32 - private documents: model and controller', () => {
   process.env.DB_PATH = ':memory:';
   try {
     const db = require('../database');
-    const model = require('../models/propertiesModel');
-    const controller = require('../controllers/propertiesController');
-    const files = require('../utils/propertyDocumentFiles');
+    const model = require('../domains/catalogue/models/propertiesModel');
+    const controller = require('../domains/catalogue/controllers/propertiesController');
+    const files = require('../domains/catalogue/utils/propertyDocumentFiles');
     const pid = Number(db.prepare("INSERT INTO properties (name) VALUES ('Unit')").run().lastInsertRowid);
     const stored = path.join(files.ensurePrivateDir(), '1-contrat.pdf');
     fs.writeFileSync(stored, 'pdf');
@@ -140,7 +140,7 @@ test('rule 32 - the move at boot: missing file logged, no overwrite, a retry rec
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gf-docs-move-'));
   process.env.GUESTFLOW_UPLOADS_DIR = path.join(dir, 'uploads');
   try {
-    const files = require('../utils/propertyDocumentFiles');
+    const files = require('../domains/catalogue/utils/propertyDocumentFiles');
     const uploads = path.join(dir, 'uploads');
     fs.mkdirSync(uploads, { recursive: true });
     const db = new Database(':memory:');
@@ -175,7 +175,7 @@ test('rule 32 - a crash between deleting the original and updating the row leave
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gf-docs-crash-'));
   process.env.GUESTFLOW_UPLOADS_DIR = path.join(dir, 'uploads');
   try {
-    const files = require('../utils/propertyDocumentFiles');
+    const files = require('../domains/catalogue/utils/propertyDocumentFiles');
     const uploads = path.join(dir, 'uploads');
     fs.mkdirSync(uploads, { recursive: true });
     const real = new Database(':memory:');

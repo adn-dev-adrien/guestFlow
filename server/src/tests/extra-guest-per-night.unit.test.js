@@ -2,8 +2,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const { calculateReservationQuote } = require('../utils/pricing').__test;
-const { computeExtraGuestSurcharge } = require('../utils/pricing');
+const { calculateReservationQuote } = require('../domains/pricing/utils/pricing').__test;
+const { computeExtraGuestSurcharge } = require('../domains/pricing/utils/pricing');
 
 // specs/pricing/tariff-recipes.md §3.6 rules 37-38 + §3.10 rule 55 — the per-night extra-guest
 // supplement follows the season curve; the six D-cases must match to the cent. Tiers are provided

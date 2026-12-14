@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
 const {
   db, NO_ACOMPTE, S, forced, fiche, pay,
 } = require('../../../tests/moneyLedgerFixture');
-const model = require('../../../models/reservationsModel');
+const model = require('../../../domains/reservations/models/reservationsModel');
 const controller = require('../pendingController');
 
 const settle = (id, body) => {

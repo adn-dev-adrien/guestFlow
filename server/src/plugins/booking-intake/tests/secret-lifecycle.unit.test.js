@@ -21,10 +21,10 @@ console.log = silent;
 const registry = require('../../sdk/registry');
 const loader = require('../../loader');
 const bookingIntake = require('..');
-const { forbiddenReason } = require('../../../utils/supportSessionPolicy');
-const { buildModel: buildPluginsModel } = require('../../../models/pluginsModel');
-const { buildModel: buildPluginSettingsModel } = require('../../../models/pluginSettingsModel');
-const { ensurePluginsTable, ensurePluginSettingsTable } = require('../../../utils/pluginsSchema');
+const { forbiddenReason } = require('../../../domains/settings/utils/supportSessionPolicy');
+const { buildModel: buildPluginsModel } = require('../../../domains/settings/models/pluginsModel');
+const { buildModel: buildPluginSettingsModel } = require('../../../domains/settings/models/pluginSettingsModel');
+const { ensurePluginsTable, ensurePluginSettingsTable } = require('../../hostSupport/pluginsSchema');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', '..', '..', 'schema.sql'), 'utf8');
 

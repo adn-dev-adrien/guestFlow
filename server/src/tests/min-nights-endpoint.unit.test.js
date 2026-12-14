@@ -7,9 +7,9 @@ const fs = require('fs');
 const path = require('path');
 const Database = require('better-sqlite3');
 
-const { strictestMinNights } = require('../utils/strictestMinNights');
-const { todayIso } = require('../utils/localDate');
-const { addDaysToIsoDate } = require('../utils/devisHelpers');
+const { strictestMinNights } = require('../domains/reservations/utils/strictestMinNights');
+const { todayIso } = require('../shared/localDate');
+const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');
 const inDays = (days) => addDaysToIsoDate(todayIso(), days);
@@ -53,7 +53,7 @@ test('rule 26 — a date no rule covers asks for one night, and an unknown prope
 });
 
 test('rule 26 — the endpoint answers { minNights, propertyId, propertyName, seasonLabel } and refuses a missing date or property list', () => {
-  const controller = require('../controllers/propertiesController');
+  const controller = require('../domains/catalogue/controllers/propertiesController');
   const fakeRes = () => ({ statusCode: 200, body: null, status(c) { this.statusCode = c; return this; }, json(b) { this.body = b; return this; } });
   const bad = fakeRes();
   controller.minNights({ query: { arrival: 'demain', propertyIds: '1' } }, bad);

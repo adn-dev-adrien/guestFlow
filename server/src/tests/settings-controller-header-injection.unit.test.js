@@ -10,7 +10,7 @@ const assert = require('node:assert/strict');
 
 let upserted = null;
 
-require.cache[require.resolve('../models/settingsModel')] = {
+require.cache[require.resolve('../domains/settings/models/settingsModel')] = {
   exports: {
     upsert(payload) { upserted = payload; },
     read() { return {}; },
@@ -21,11 +21,11 @@ require.cache[require.resolve('../models/settingsModel')] = {
   },
 };
 
-require.cache[require.resolve('../utils/settingsResponse')] = {
+require.cache[require.resolve('../domains/settings/utils/settingsResponse')] = {
   exports: { shapeResponse: (row) => row },
 };
 
-const { updateSettings } = require('../controllers/settingsController');
+const { updateSettings } = require('../domains/settings/controllers/settingsController');
 
 function fakeRes() {
   return {

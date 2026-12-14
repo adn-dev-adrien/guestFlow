@@ -7,8 +7,8 @@ const Database = require('better-sqlite3');
 const { validateRecipe } = require('../store');
 const { buildYearPlan, materializeClosures } = require('../seasonPlan');
 const { createTariffRecipeModel } = require('../model');
-const { grossFromNet } = require('../../../utils/pricing');
-const { calculateReservationQuote } = require('../../../utils/pricing').__test;
+const { grossFromNet } = require('../../../domains/pricing/utils/pricing');
+const { calculateReservationQuote } = require('../../../domains/pricing/utils/pricing').__test;
 
 // specs/pricing/tariff-recipe-gite.md — THE SHIPPED RECIPE FILE, end to end. A recipe is data, and
 // data can be wrong: load server/src/recipes/gite-2027.json, derive 2026 and 2027 to the day,

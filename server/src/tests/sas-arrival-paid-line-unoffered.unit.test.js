@@ -8,11 +8,11 @@ process.env.TZ = 'Europe/Paris';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { db, stay, row, beer, todayIso, addDaysToIsoDate } = require('./saleRound1Fixtures');
-const extraSale = require('../utils/extraSale');
-const ctrl = require('../controllers/reservationsController');
-const reservations = require('../models/reservationsModel');
-const { withNow } = require('../utils/localDate');
-const { storedBody } = require('../utils/stayOrderLines');
+const extraSale = require('../domains/pricing/utils/extraSale');
+const ctrl = require('../domains/reservations/controllers/reservationsController');
+const reservations = require('../domains/reservations/models/reservationsModel');
+const { withNow } = require('../shared/localDate');
+const { storedBody } = require('../domains/reservations/utils/stayOrderLines');
 
 const at = (id, time, offset = 0) => new Date(`${addDaysToIsoDate(row(id).startDate, offset)}T${time}:00`);
 const cents = (v) => Math.round(Number(v || 0) * 100);

@@ -10,7 +10,7 @@ const { PCT, reportOf, r2 } = require('../../../tests/touristTaxLoopFixture');
 const {
   NO_ACOMPTE, PLATFORM, C, TODAY, fiche, put, pay, rowOf, entriesOf, db,
 } = require('./journalFixture');
-const { buildModel } = require('../../../models/paymentSettlementsModel');
+const { buildModel } = require('../../../domains/payments/models/paymentSettlementsModel');
 
 const TAX = '46710000';
 const taxBooked = (id) => r2(entriesOf(id).reduce((sum, e) => sum + e.lines.filter((l) => l.compte === TAX)

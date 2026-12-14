@@ -6,13 +6,13 @@ process.env.TZ = 'Europe/Paris';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { db, stay, row, addDaysToIsoDate } = require('./saleRound1Fixtures');
-const extraSale = require('../utils/extraSale');
-const reservations = require('../models/reservationsModel');
-const controller = require('../controllers/reservationsController');
-const extraSalesModel = require('../models/extraSalesModel');
-const { stampFicheLines } = require('../utils/pricingLinesMigration');
-const { storedBody } = require('../utils/stayOrderLines');
-const { withNow } = require('../utils/localDate');
+const extraSale = require('../domains/pricing/utils/extraSale');
+const reservations = require('../domains/reservations/models/reservationsModel');
+const controller = require('../domains/reservations/controllers/reservationsController');
+const extraSalesModel = require('../domains/catalogue/models/extraSalesModel');
+const { stampFicheLines } = require('../domains/pricing/models/pricingLinesMigration');
+const { storedBody } = require('../domains/reservations/utils/stayOrderLines');
+const { withNow } = require('../shared/localDate');
 
 const at = (id, time, offset = 0) => new Date(`${addDaysToIsoDate(row(id).startDate, offset)}T${time}:00`);
 

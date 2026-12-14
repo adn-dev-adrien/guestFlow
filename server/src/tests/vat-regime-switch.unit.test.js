@@ -8,12 +8,12 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { buildVatGoldenDb } = require('./vatRegimeGoldenFixture');
-const rules = require('../utils/vatRegime');
+const rules = require('../domains/finance/utils/vatRegime');
 
 const db = buildVatGoldenDb();
-const controller = require('../controllers/vatRegimeController');
-const switchModel = require('../models/vatRegimeSwitchModel');
-const vatRegimeModel = require('../models/vatRegimeModel');
+const controller = require('../domains/finance/controllers/vatRegimeController');
+const switchModel = require('../domains/finance/models/vatRegimeSwitchModel');
+const vatRegimeModel = require('../domains/finance/models/vatRegimeModel');
 const enforceRoleAccess = require('../middleware/enforceRoleAccess');
 
 const TODAY = '2027-10-20';

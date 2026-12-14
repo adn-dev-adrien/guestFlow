@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const { calculateReservationQuote } = require('../utils/pricing').__test;
+const { calculateReservationQuote } = require('../domains/pricing/utils/pricing').__test;
 
 // specs/platforms/fiche-total-sejour-net-of-commission.md — the engine exposes `sejourNetTotal` = the stay
 // total NET of the platform commission = « net perçu + compléments ». Non-regression for the cases:

@@ -6,8 +6,8 @@ const fs = require('fs');
 const path = require('path');
 const Database = require('better-sqlite3');
 
-const devisModel = require('../models/devisModel');
-const { parisLocalIso } = require('../utils/parisDateTime');
+const devisModel = require('../domains/devis/models/devisModel');
+const { parisLocalIso } = require('../shared/parisDateTime');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');
 

@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { runBreakfastPush, subtractMinutes } = require('../utils/breakfastPushRunner');
+const { runBreakfastPush, subtractMinutes } = require('../domains/emails/utils/breakfastPushRunner');
 
 // specs/sas/sas-breakfast-bread-and-push.md rules 7-9 — fully injected fakes, no timers, no DB.
 

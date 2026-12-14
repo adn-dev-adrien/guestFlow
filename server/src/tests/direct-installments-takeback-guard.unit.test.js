@@ -7,13 +7,13 @@ const fs = require('node:fs');
 const path = require('node:path');
 const Database = require('better-sqlite3');
 
-const { __test: { paymentMarkRefusal } } = require('../controllers/reservationsController');
+const { __test: { paymentMarkRefusal } } = require('../domains/reservations/controllers/reservationsController');
 const registry = require('../plugins/sdk/registry');
 const { createContext } = require('../plugins/sdk/createContext');
-const prepaidReceipts = require('../utils/prepaidReceipts');
+const prepaidReceipts = require('../domains/finance/utils/prepaidReceipts');
 const { migratePaymentSettlementsSchema } = require('../migrations/paymentSettlementsMigration');
 const { migrateInstallmentsSchema } = require('../migrations/installmentsMigration');
-const { todayIso } = require('../utils/localDate');
+const { todayIso } = require('../shared/localDate');
 
 const TODAY = todayIso();
 const planned = (extra = {}) => ({ installmentsTarget: 600, depositAmount: 100, balanceAmount: 0, depositPaid: 0, depositPaidCash: 0, ...extra });
@@ -54,7 +54,7 @@ test('rule 64 — the voucher undo of an acompte is refused beside a plan', () =
   db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (1, 'A', 'B')").run();
   const stayId = Number(db.prepare(`INSERT INTO reservations (kind, propertyId, clientId, startDate, endDate, adults, finalPrice, depositAmount, balanceAmount, depositPaid, depositPaidDate, installmentsTarget)
     VALUES ('reservation', 1, 1, '2027-05-10', '2027-05-14', 2, 800, 50, 0, 1, ?, 750)`).run(TODAY).lastInsertRowid); // date-literal-ok: the dates are stored inputs, nothing compares them with today
-  require('../models/paymentSettlementsModel').buildModel(db).insert({
+  require('../domains/payments/models/paymentSettlementsModel').buildModel(db).insert({
     reservationId: stayId, targetKind: 'bucket', targetKey: 'deposit', paidDate: TODAY, dueCents: 5000,
     parts: [{ kind: 'deposit', key: 'deposit', amountCents: 5000 }],
     lines: [{ method: 'prepaid', amountCents: 5000, internal: false, source: 'storedCredit', ref: '5', label: 'Crédit boutique' }],
@@ -69,9 +69,9 @@ test('rule 64 — the voucher undo of an acompte is refused beside a plan', () =
 // The fiche's « Sans acompte » save takes a collected acompte back like an untick: refused beside a plan too (rule 64, second pass).
 test('rule 68 — the fiche save with « Sans acompte » is refused beside a plan when it would take a collected acompte back', () => {
   const { db: fixtureDb, stay, row } = require('./saleRound1Fixtures');
-  const ctrl = require('../controllers/reservationsController');
-  const { storedBody } = require('../utils/stayOrderLines');
-  const { buildModel } = require('../models/installmentsModel');
+  const ctrl = require('../domains/reservations/controllers/reservationsController');
+  const { storedBody } = require('../domains/reservations/utils/stayOrderLines');
+  const { buildModel } = require('../domains/payments/models/installmentsModel');
   const id = stay(40);
   fixtureDb.prepare('UPDATE reservations SET depositAmount = 100, depositPaid = 1, depositPaidDate = ? WHERE id = ?').run(TODAY, id);
   const free = (withPlan) => {

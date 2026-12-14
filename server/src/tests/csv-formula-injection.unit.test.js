@@ -7,7 +7,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { serializeCsv, __test } = require('../utils/csv');
+const { serializeCsv, __test } = require('../shared/csv');
 const { escapeCell } = __test;
 
 test('escapeCell neutralises every spreadsheet formula lead with a leading apostrophe', () => {

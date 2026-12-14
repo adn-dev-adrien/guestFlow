@@ -8,10 +8,10 @@ const fs = require('fs');
 const path = require('path');
 const Database = require('better-sqlite3');
 
-const paymentLinksModel = require('../models/paymentLinksModel');
-const devisModel = require('../models/devisModel');
-const { runPaymentPoll, processPaidLink, retryPendingCancellations } = require('../utils/paymentPollRunner');
-const { buildNotificationService } = require('../utils/notificationService');
+const paymentLinksModel = require('../domains/payments/models/paymentLinksModel');
+const devisModel = require('../domains/devis/models/devisModel');
+const { runPaymentPoll, processPaidLink, retryPendingCancellations } = require('../domains/payments/utils/paymentPollRunner');
+const { buildNotificationService } = require('../domains/emails/utils/notificationService');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');
 const FORMER_STAY = 4242;

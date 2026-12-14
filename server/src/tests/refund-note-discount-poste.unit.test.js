@@ -8,11 +8,11 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { db, stay, row, beer, todayIso, addDaysToIsoDate } = require('./saleRound1Fixtures');
 
-const extraSale = require('../utils/extraSale');
-const ctrl = require('../controllers/reservationsController');
-const refunds = require('../controllers/refundsController');
-const { storedBody } = require('../utils/stayOrderLines');
-const { postesLeft } = require('../models/refundInputModel');
+const extraSale = require('../domains/pricing/utils/extraSale');
+const ctrl = require('../domains/reservations/controllers/reservationsController');
+const refunds = require('../domains/finance/controllers/refundsController');
+const { storedBody } = require('../domains/reservations/utils/stayOrderLines');
+const { postesLeft } = require('../domains/finance/models/refundInputModel');
 const { optionalPlugin, skipWithout } = require('../plugins/sdk/testing');
 const { create: createAccountingModel } = optionalPlugin(() => require('../plugins/accounting-export/accountingModel'));
 const { create: createAccountingController } = optionalPlugin(() => require('../plugins/accounting-export/controller'));

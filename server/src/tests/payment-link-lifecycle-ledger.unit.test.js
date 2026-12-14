@@ -7,7 +7,7 @@ process.env.TZ = 'Europe/Paris';
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { buildLedger, formatEuros } = require('../utils/reservationLedger');
+const { buildLedger, formatEuros } = require('../domains/reservations/utils/reservationLedger');
 
 const TODAY = '2026-10-20';
 

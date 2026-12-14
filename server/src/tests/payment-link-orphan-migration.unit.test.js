@@ -76,11 +76,11 @@ test('rule 5 — open orphans are withdrawn once, paid / cancelled / live links 
 });
 
 test('rule 5 — a withdrawn orphan joins the retry list the first poll pass reads (rule 8)', () => {
-  const pending = require('../models/paymentLinksModel').buildModel(db).listRemoteCancelPending();
+  const pending = require('../domains/payments/models/paymentLinksModel').buildModel(db).listRemoteCancelPending();
   assert.ok(pending.some((l) => l.cancelReason === 'orphan'));
 });
 
 test('rule 5 — the boot warning still lists the cancelled orphans whose deactivation is owed', () => {
-  const owed = require('../models/paymentLinksModel').buildModel(db).listOwedDeactivations();
+  const owed = require('../domains/payments/models/paymentLinksModel').buildModel(db).listOwedDeactivations();
   assert.ok(owed.some((l) => l.status === 'cancelled'));
 });

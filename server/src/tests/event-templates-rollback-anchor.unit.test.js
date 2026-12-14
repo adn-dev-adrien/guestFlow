@@ -7,8 +7,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { DEFAULT_TEMPLATES } = require('../utils/defaultEmailTemplatesRegistry');
-const { localIsoDate } = require('../utils/localDate');
+const { DEFAULT_TEMPLATES } = require('../domains/emails/utils/defaultEmailTemplatesRegistry');
+const { localIsoDate } = require('../shared/localDate');
 const { freshDb, seedProperty } = require('./guestEmailSequenceFixtures');
 const { FLOOR_TEMPLATE_KEYS, FLOOR_QUEUE_ANCHORS, floorQueue } = require('./rollbackFloorQueue');
 

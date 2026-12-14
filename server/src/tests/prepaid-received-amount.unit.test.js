@@ -12,15 +12,15 @@ const Database = require('better-sqlite3');
 const registry = require('../plugins/sdk/registry');
 const { skipWithout } = require('../plugins/sdk/testing');
 const { createContext } = require('../plugins/sdk/createContext');
-const tenders = require('../utils/paymentTenders');
-const prepaidSources = require('../utils/prepaidSources');
-const prepaidReceipts = require('../utils/prepaidReceipts');
-const settlementModelOf = (db) => require('../models/paymentSettlementsModel').buildModel(db);
-const devisModel = require('../models/devisModel');
-const { budget: refundBudget } = require('../utils/pricing/refunds/refundable');
-const { createController: createRefundsController } = require('../controllers/refundsController');
+const tenders = require('../domains/payments/utils/paymentTenders');
+const prepaidSources = require('../domains/finance/utils/prepaidSources');
+const prepaidReceipts = require('../domains/finance/utils/prepaidReceipts');
+const settlementModelOf = (db) => require('../domains/payments/models/paymentSettlementsModel').buildModel(db);
+const devisModel = require('../domains/devis/models/devisModel');
+const { budget: refundBudget } = require('../domains/pricing/utils/pricing/refunds/refundable');
+const { createController: createRefundsController } = require('../domains/finance/controllers/refundsController');
 const { migratePaymentSettlementsSchema, allowPrepaidTenders, tendersAllowPrepaid } = require('../migrations/paymentSettlementsMigration');
-const { create: createAccountingOutput } = require('../utils/accounting/accountingOutput');
+const { create: createAccountingOutput } = require('../domains/finance/utils/accounting/accountingOutput');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');
 
@@ -328,8 +328,8 @@ test('refund register — a cancelled stay paid by a prepaid line and a card off
     lines: [{ method: 'prepaid', amountCents: 10000, source: 'storedCredit', ref: '1', label: 'Crédit' }],
   });
   const register = () => createRefundsController({
-    refundsModel: require('../models/refundsModel').createModel(db),
-    reservationsModel: require('../models/reservationsModel').create(db),
+    refundsModel: require('../domains/finance/models/refundsModel').createModel(db),
+    reservationsModel: require('../domains/reservations/models/reservationsModel').create(db),
     database: db,
     vatRateOf: () => 10,
     storedOverpaymentTtc: () => 0,

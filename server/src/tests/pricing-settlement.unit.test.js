@@ -4,10 +4,10 @@
 // modules re-export the same functions. No DB, plain objects.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const settlement = require('../utils/pricing/settlement');
-const midStayExtras = require('../utils/midStayExtras');
-const complementBuckets = require('../utils/complementBuckets');
-const checkoutComplement = require('../utils/checkoutComplement');
+const settlement = require('../domains/pricing/utils/pricing/settlement');
+const midStayExtras = require('../domains/reservations/utils/midStayExtras');
+const complementBuckets = require('../domains/reservations/utils/complementBuckets');
+const checkoutComplement = require('../domains/reservations/utils/checkoutComplement');
 
 const { readInComplement, planSettlement, splitComplementBuckets, resolveMidStaySplit, isComplementDeferred } = settlement;
 

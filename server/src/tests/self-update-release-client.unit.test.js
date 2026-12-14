@@ -7,7 +7,7 @@ const {
   parseSha256Sums,
   normaliseRelease,
   fetchReleaseFeed,
-} = require('../utils/releaseClient');
+} = require('../domains/settings/utils/releaseClient');
 
 // specs/hosting/self-update-and-releases.md §3.B + §3.D rule 22.
 

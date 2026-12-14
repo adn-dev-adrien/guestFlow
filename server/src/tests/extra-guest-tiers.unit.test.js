@@ -4,8 +4,8 @@ const Database = require('better-sqlite3');
 
 const {
   normalizeExtraGuestTiers, resolveTierPrice, totalForNights, describeExtraGuestTiers,
-} = require('../utils/extraGuestTiers');
-const { calculateReservationQuote } = require('../utils/pricing').__test;
+} = require('../domains/reservations/utils/extraGuestTiers');
+const { calculateReservationQuote } = require('../domains/pricing/utils/pricing').__test;
 
 // specs/pricing/tariff-events-and-extra-guest-tiers.md §3.1 — the extra-guest supplement as a per-night
 // tier table: 15 € the first night, 8 € from the second, carried forward for ever after.

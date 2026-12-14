@@ -8,14 +8,14 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const db = require('../database');
-const devisModel = require('../models/devisModel');
-const controller = require('../controllers/reservationsController');
-const { toUpdateBody } = require('../utils/reservationUpdateBody');
-const reservationsModel = require('../models/reservationsModel');
-const { buildReservationEngineInput } = require('../utils/reservationEngineInput');
-const { calculateReservationQuote } = require('../utils/pricing');
-const { todayIso } = require('../utils/localDate');
-const { addDaysToIsoDate } = require('../utils/devisHelpers');
+const devisModel = require('../domains/devis/models/devisModel');
+const controller = require('../domains/reservations/controllers/reservationsController');
+const { toUpdateBody } = require('../domains/reservations/utils/reservationUpdateBody');
+const reservationsModel = require('../domains/reservations/models/reservationsModel');
+const { buildReservationEngineInput } = require('../domains/reservations/utils/reservationEngineInput');
+const { calculateReservationQuote } = require('../domains/pricing/utils/pricing');
+const { todayIso } = require('../shared/localDate');
+const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
 
 const TOWEL = 109;
 const FIREWOOD = 121;

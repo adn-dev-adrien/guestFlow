@@ -14,10 +14,10 @@ const express = require('express');
 const registry = require('../../sdk/registry');
 const loader = require('../../loader');
 const sasModule = require('..');
-const { buildModel: buildPluginsModel } = require('../../../models/pluginsModel');
-const { ensurePluginsTable } = require('../../../utils/pluginsSchema');
-const { createController } = require('../../../controllers/pluginsController');
-const { runArrivalDeparturePush } = require('../../../utils/arrivalDeparturePushRunner');
+const { buildModel: buildPluginsModel } = require('../../../domains/settings/models/pluginsModel');
+const { ensurePluginsTable } = require('../../hostSupport/pluginsSchema');
+const { createController } = require('../../../domains/settings/controllers/pluginsController');
+const { runArrivalDeparturePush } = require('../../../domains/emails/utils/arrivalDeparturePushRunner');
 
 const SRC = path.join(__dirname, '..', '..', '..');
 const live = new Set();
@@ -111,8 +111,8 @@ test('specs/plugins/plugins-phase-2-hosts.md rule 8 — the SAS and « Facturabl
 
 test('specs/plugins/plugins-phase-2-hosts.md rule 8 — while sas is live, the « Facturables » prices are read and replaced through the core models', async () => {
   useLive('sas');
-  const linenFile = require.resolve('../../../models/linenItemsModel');
-  const repairFile = require.resolve('../../../models/repairAmountsModel');
+  const linenFile = require.resolve('../../../domains/catalogue/models/linenItemsModel');
+  const repairFile = require.resolve('../../../domains/reservations/models/repairAmountsModel');
   const billablesFile = require.resolve('../billablesController');
   const saved = { linen: require.cache[linenFile], repair: require.cache[repairFile] };
   const written = [];
@@ -346,7 +346,7 @@ test('specs/plugins/plugins-phase-2-hosts.md rule 14 — sas has a module but no
 // ---------- rule 13 ----------
 
 test('specs/plugins/plugins-phase-2-hosts.md rule 13 — « Accueil » stays a core role, and a reception-only account still keeps the module on', async () => {
-  assert.equal(require('../../../constants/roles').RECEPTION, 'reception');
+  assert.equal(require('../../../domains/settings/constants/roles').RECEPTION, 'reception');
   const sources = fs.readdirSync(path.join(__dirname, '..')).filter((f) => f.endsWith('.js'))
     .map((f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8')).join('\n');
   assert.doesNotMatch(sources, /RECEPTION\s*=/, 'the plugin declares no role of its own');

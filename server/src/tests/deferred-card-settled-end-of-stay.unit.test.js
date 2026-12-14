@@ -13,9 +13,9 @@ const assert = require('node:assert/strict');
 const {
   db, inDays, rowOf, mark, NO_ACOMPTE, S, C, forced, fiche, pay, storedEndOfStayPaid, ficheView,
 } = require('./moneyLedgerFixture');
-const { buildCheckoutComplement } = require('../utils/checkoutComplement');
-const { buildLedger } = require('../utils/reservationLedger');
-const { __test: { paymentPatchChanges } } = require('../controllers/reservationsController');
+const { buildCheckoutComplement } = require('../domains/reservations/utils/checkoutComplement');
+const { buildLedger } = require('../domains/reservations/utils/reservationLedger');
+const { __test: { paymentPatchChanges } } = require('../domains/reservations/controllers/reservationsController');
 
 const COLLECTED_ON = inDays(-3);
 const rowsOf = (id) => ficheView(id).ledger.rows;

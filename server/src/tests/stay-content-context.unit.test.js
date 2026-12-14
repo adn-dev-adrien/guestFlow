@@ -5,8 +5,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { buildStayContent, classifyOptions, roleOf } = require('../utils/stayContentContext');
-const { setPlatformReviewWhere } = require('../utils/platformNameFormat');
+const { buildStayContent, classifyOptions, roleOf } = require('../domains/emails/utils/stayContentContext');
+const { setPlatformReviewWhere } = require('../domains/calendar/utils/platformNameFormat');
 const { legacyRoleOf } = require('../migrations/productisationMigration');
 const { withSolioWording } = require('./solioWordingFixture');
 

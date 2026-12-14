@@ -7,9 +7,9 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const PDFDocument = require('pdfkit');
 
-const { generateDevisPdf } = require('../utils/devisPdf');
-const { vatByRateOf, vatByRateOfSingleRate } = require('../utils/vatRecap');
-const { labels } = require('../utils/devisPdfLabels');
+const { generateDevisPdf } = require('../domains/devis/utils/devisPdf');
+const { vatByRateOf, vatByRateOfSingleRate } = require('../domains/finance/utils/vatRecap');
+const { labels } = require('../domains/devis/utils/devisPdfLabels');
 
 const SUBJECT = { regime: 'subject', rate: 10 };
 const NOT_SUBJECT = { regime: 'not_subject', rate: 0, legalMentionText: 'TVA non applicable, art. 293 B du CGI', legalMentionTextEn: 'VAT not applicable' };

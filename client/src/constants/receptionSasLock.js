@@ -4,7 +4,7 @@
  * The server resolves WHY a SAS is locked ('done' | 'future' | 'past') and ships the reason in the
  * payload; this module is the single place that turns a reason into words, shared by the planning
  * cards, the departure rows and the SAS wizard. Lookup only — the window arithmetic lives in
- * server/src/utils/sasEditWindow.js.
+ * server/src/domains/reservations/utils/sasEditWindow.js.
  */
 
 const TOOLTIPS = {

@@ -7,10 +7,10 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const db = require('../database');
-const calendarModel = require('../models/calendarModel');
-const reservationsModel = require('../models/reservationsModel');
-const calendarController = require('../controllers/calendarController');
-const { RESERVATION_KEEP } = require('../utils/receptionView');
+const calendarModel = require('../domains/calendar/models/calendarModel');
+const reservationsModel = require('../domains/reservations/models/reservationsModel');
+const calendarController = require('../domains/calendar/controllers/calendarController');
+const { RESERVATION_KEEP } = require('../domains/reservations/utils/receptionView');
 
 const FROM = '2026-10-01';
 const TO = '2026-11-30';

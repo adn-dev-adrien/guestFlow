@@ -145,7 +145,7 @@ test('rule 11 — pluginHealth says which version loaded, and whether it failed'
 });
 
 test('rules 11, 33, 34 — /api/version answers the plugin only to the console: its secret header, never without a secret', () => {
-  const { buildVersionHandler } = require('../controllers/versionController');
+  const { buildVersionHandler } = require('../domains/settings/controllers/versionController');
   const call = (handler, { plugin = 'linen', headers = {}, remoteAddress = '203.0.113.9' } = {}) => {
     let body;
     handler({ query: { plugin }, headers, socket: { remoteAddress } }, { json: (b) => { body = b; } });

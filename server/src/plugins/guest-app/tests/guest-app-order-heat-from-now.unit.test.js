@@ -10,9 +10,9 @@ const {
   addBath, db, fakeProvider, isoPlus, openOrdering, seedStay, sell,
 } = fx;
 const { skipWithout } = require('../../sdk/testing');
-const { processPaidLink } = require('../../../utils/paymentPollRunner');
-const { buildPaymentEffectDeps } = require('../../../utils/paymentEffectDeps');
-const paymentLinksModel = require('../../../models/paymentLinksModel');
+const { processPaidLink } = require('../../../domains/payments/utils/paymentPollRunner');
+const { buildPaymentEffectDeps } = require('../../../domains/payments/utils/paymentEffectDeps');
+const paymentLinksModel = require('../../../domains/payments/models/paymentLinksModel');
 
 const BATH = addBath({ id: 72, freeMinutes: {} });
 sell('resource', BATH);

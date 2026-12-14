@@ -49,7 +49,7 @@ async function openDemo({
   const pushes = [];
   const gateReads = [];
   const ctx = await startApi(db, {
-    commit: require('../../../utils/extraSale'),
+    commit: require('../../../domains/pricing/utils/extraSale'),
     push: () => ({ sendToPref: async (key, payload) => { pushes.push({ key, payload }); return { sent: 1 }; } }),
     guestHost: 'sejour.example.test',
     readGateUrl: (reservationId) => { gateReads.push(reservationId); return 'https://portail.example.test/real-key'; },
@@ -344,7 +344,7 @@ withDemo('rule 19 (R24): « Payer maintenant » with no card provider is refused
 });
 
 test('rule 10 (R23): published terms are judged like a real order — refused without the tick, 200 demo with it — and no acceptance is written', { skip: skipWithout(['hourly-resources']) }, async () => {
-  const termsModel = require('../../../models/termsModel');
+  const termsModel = require('../../../domains/settings/models/termsModel');
   db.prepare('DELETE FROM terms_acceptances').run();
   db.prepare("DELETE FROM terms_versions WHERE activity = 'resource'").run();
   db.prepare('DELETE FROM resource_bookings').run();
@@ -696,7 +696,7 @@ test('rule 1: the demo link keeps its token encrypted and only its hash searchab
 
 test('rule 10: a demo quote, order and read reach nothing outside SQLite — no domain event, no fulfilment confirmed or released', { skip: skipWithout(['hourly-resources']) }, async () => {
   const eventBus = require('../../sdk/eventBus');
-  const fulfilment = require('../../../utils/pricing/articleFulfilment');
+  const fulfilment = require('../../../domains/pricing/utils/pricing/articleFulfilment');
   const ctx = await openDemo({ card: fakeProvider() });
   const emit = mock.method(eventBus, 'emit');
   const confirm = mock.method(fulfilment, 'confirm');

@@ -9,7 +9,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { CSV_HEADERS, buildRows, buildStructuredEntries } = require('../accountingExport');
-const { serializeCsv } = require('../../../utils/csv');
+const { serializeCsv } = require('../../../shared/csv');
 const {
   PLAN_DEFAULTS, REVENUE_ACCOUNTS, VAT_ACCOUNTS, PASS_THROUGH_ACCOUNTS, VAT_DEDUCTIBLE_COMMISSION_ACCOUNT,
   DISCOUNT_ACCOUNT, TIP_ACCOUNT, SALES_JOURNAL_CODE,

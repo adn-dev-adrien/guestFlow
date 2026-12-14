@@ -7,8 +7,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const db = require('../database');
-const defaultsModel = require('../models/propertyOptionDefaultsModel');
-const propertyIcalModel = require('../models/propertyIcalModel');
+const defaultsModel = require('../domains/catalogue/models/propertyOptionDefaultsModel');
+const propertyIcalModel = require('../domains/calendar/models/propertyIcalModel');
 const { globalFetch } = require('./icalFetchFixture');
 
 const ROBE = 8871;

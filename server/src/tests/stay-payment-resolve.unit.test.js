@@ -3,7 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { resolveStayPayment } = require('../utils/stayPayment');
+const { resolveStayPayment } = require('../domains/reservations/utils/stayPayment');
 
 const TODAY = '2026-08-30';
 const owed = { applicable: true, settled: false };

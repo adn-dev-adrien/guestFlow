@@ -152,7 +152,7 @@ export function satisfiesSimple(version, range) {
  * cycle. → ['message', …], in English, one per violation.
  */
 export function requirementViolations(manifests) {
-  const { createGraph } = require('../server/src/utils/pluginGraph');
+  const { createGraph } = require('../server/src/plugins/hostSupport/pluginGraph');
   const out = [];
   for (const id of Object.keys(manifests).sort()) {
     for (const req of manifests[id].requires || []) {
@@ -171,7 +171,7 @@ export function requirementViolations(manifests) {
 /**
  * Rule 62 (D24) — the shipped manifests (id → manifest) against the core and SDK they ship with: a
  * `guestflow` range that is not a floor, a floor above the core, an `sdk` range the SDK does not satisfy.
- * The same reading as the loader's (server/src/utils/pluginOffers.js rangeRefusal), without its
+ * The same reading as the loader's (server/src/plugins/hostSupport/pluginOffers.js rangeRefusal), without its
  * dependencies, so a release whose own plugins would be refused at boot stops here. → ['message', …]
  */
 export function coreRangeViolations(manifests, { coreVersion, sdkVersion }) {

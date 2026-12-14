@@ -4,8 +4,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { buildQontoClient } = require('../../../utils/qonto/qontoClient');
-const { classifyQontoOutcome } = require('../../../utils/qonto/qontoHealth');
+const { buildQontoClient } = require('../../../domains/payments/utils/qonto/qontoClient');
+const { classifyQontoOutcome } = require('../../../domains/payments/utils/qonto/qontoHealth');
 
 function hung() {
   const calls = [];

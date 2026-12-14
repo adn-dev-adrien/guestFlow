@@ -8,9 +8,9 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const { performAutoEmailPass } = require('../utils/emailAutoSendRunner');
-const { buildModel: buildTemplatesModel } = require('../models/emailTemplatesModel');
-const { buildModel: buildLogModel } = require('../models/emailLogModel');
+const { performAutoEmailPass } = require('../domains/emails/utils/emailAutoSendRunner');
+const { buildModel: buildTemplatesModel } = require('../domains/emails/models/emailTemplatesModel');
+const { buildModel: buildLogModel } = require('../domains/emails/models/emailLogModel');
 
 const DDL = `
   CREATE TABLE email_templates (
@@ -113,7 +113,7 @@ const runPass = (db, sent) => performAutoEmailPass({
 });
 
 // Lodgify counted as a direct sale, as productisation_v1 sets it on Solio (specs/plugins/plugins-phase-p-productisation.md rule 19).
-require('../utils/platformNameFormat').setDirectChannels(['lodgify']);
+require('../domains/calendar/utils/platformNameFormat').setDirectChannels(['lodgify']);
 
 test('money that arrived is never chased, even on the exact deadline', async () => {
   const db = fixture();

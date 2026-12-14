@@ -8,14 +8,14 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const { validateGuest, withFieldMessages } = require('../publicInputValidation');
-const { labels } = require('../../../utils/publicLabels');
+const { labels } = require('../../../domains/devis/utils/publicLabels');
 const db = require('../../../database');
 const settings = require('../settings');
 
 settings.termsSettings = () => ({ requireTermsAcceptance: false });
 const bookingCtl = require('../controllers/publicBookingRequestController');
 const coreServices = require('../../sdk/coreServices');
-const clientsController = require('../../../controllers/clientsController');
+const clientsController = require('../../../domains/clients/controllers/clientsController');
 
 const pad = (n) => String(n).padStart(2, '0');
 const localDay = (offset) => {

@@ -8,9 +8,9 @@ const assert = require('node:assert/strict');
 const h = require('./pluginPackagesFixture');
 const host = require('../plugins/host');
 const { readSourceManifest } = require('../plugins/manifest');
-const { buildModel } = require('../models/pluginsModel');
-const { switchedOffNotices } = require('../controllers/pluginsAttentionController');
-const { CORE_SUMMARIES } = require('../utils/dashboardAttention');
+const { buildModel } = require('../domains/settings/models/pluginsModel');
+const { switchedOffNotices } = require('../domains/settings/controllers/pluginsAttentionController');
+const { CORE_SUMMARIES } = require('../domains/dashboard/utils/dashboardAttention');
 const { skipWithout } = require('../plugins/sdk/testing');
 
 const req = (id) => ({ id, range: '^1.0.0' });
@@ -151,7 +151,7 @@ test('rule 57: an error while switching plugins off never stops the boot, and a 
 });
 
 test('rule 58: the line is skipped for whoever is not an administrator, and says so on a managed space', () => {
-  const { coreAttentionSources } = require('../routes/dashboard');
+  const { coreAttentionSources } = require('../domains/dashboard/routes/dashboard');
   const source = coreAttentionSources().find((s) => s.key === 'plugins-switched-off');
   assert.equal(source.skip({ user: { roles: ['reception'] } }), true);
   assert.equal(source.skip({ user: { roles: ['admin'] } }), false);

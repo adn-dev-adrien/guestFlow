@@ -104,7 +104,7 @@ for (const [slug, period] of KINDS) {
         }
         const mail = s.sent.find((m) => m.key === `gift-voucher-use:${use.id}`);
         assert.ok(mail, 'the confirmation mail left');
-        assert.ok(mail.text.includes(`de ${require('../../../utils/sessionMailFacts').clockLabel(booking.startTime)} à ${require('../../../utils/sessionMailFacts').clockLabel(booking.endTime)}`), 'the mail says the span the booking really has, offered hour included');
+        assert.ok(mail.text.includes(`de ${require('../../../domains/emails/utils/sessionMailFacts').clockLabel(booking.startTime)} à ${require('../../../domains/emails/utils/sessionMailFacts').clockLabel(booking.endTime)}`), 'the mail says the span the booking really has, offered hour included');
       });
     }
   }

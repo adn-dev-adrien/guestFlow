@@ -8,13 +8,13 @@ const assert = require('node:assert/strict');
 const {
   db, respond, rowOf, mark, ADMIN, TODAY, WITH_ACOMPTE, D, fiche, refund,
 } = require('./moneyLedgerFixture');
-const cancellationController = require('../controllers/reservationCancellationController');
-const { buildController: buildEmails } = require('../controllers/emailsController');
-const { performAutoEmailPass } = require('../utils/emailAutoSendRunner');
-const emailTemplatesModel = require('../models/emailTemplatesModel');
-const emailLogModel = require('../models/emailLogModel');
-const settingsModel = require('../models/settingsModel');
-const { emailAmount } = require('../utils/emailMoney');
+const cancellationController = require('../domains/reservations/controllers/reservationCancellationController');
+const { buildController: buildEmails } = require('../domains/emails/controllers/emailsController');
+const { performAutoEmailPass } = require('../domains/emails/utils/emailAutoSendRunner');
+const emailTemplatesModel = require('../domains/emails/models/emailTemplatesModel');
+const emailLogModel = require('../domains/emails/models/emailLogModel');
+const settingsModel = require('../domains/settings/models/settingsModel');
+const { emailAmount } = require('../domains/emails/utils/emailMoney');
 
 const cents = (euros) => Math.round(Number(euros) * 100);
 const keptSentence = (amount) => `la somme de ${emailAmount(amount, 'fr')} déjà versée reste acquise`;
@@ -91,7 +91,7 @@ test('rule 61 — the auto pass renders the live stay\'s sum kept, the one the c
 });
 
 test('rule 61 — the operator reads the two tokens by what they carry: a sum kept, not only an acompte', () => {
-  const { VARIABLES, FLAGS } = require('../utils/templateTokens');
+  const { VARIABLES, FLAGS } = require('../domains/emails/utils/templateTokens');
   const labelOf = (list, name) => list.find((entry) => entry.name === name).label;
   assert.equal(labelOf(VARIABLES, 'retainedDepositAmount'), 'Somme conservée');
   assert.equal(labelOf(FLAGS, 'hasRetainedDeposit'), 'Si somme conservée');

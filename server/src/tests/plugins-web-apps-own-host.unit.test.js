@@ -12,7 +12,7 @@ const express = require('express');
 const registry = require('../plugins/sdk/registry');
 const { createContext } = require('../plugins/sdk/createContext');
 const { mountWebApps } = require('../plugins/loader');
-const settingsModel = require('../models/settingsModel');
+const settingsModel = require('../domains/settings/models/settingsModel');
 
 test('rule 48 reading: a web app whose host is GuestFlow’s own public host claims nothing on it', async () => {
   settingsModel.upsert({ publicUrl: 'https://Admin.example.test' });

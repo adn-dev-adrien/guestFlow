@@ -8,7 +8,7 @@ const Database = require('better-sqlite3');
 
 const registry = require('../plugins/sdk/registry');
 const { createContext } = require('../plugins/sdk/createContext');
-const quotePostProcessors = require('../utils/quotePostProcessors');
+const quotePostProcessors = require('../domains/pricing/utils/quotePostProcessors');
 
 const processor = (over = {}) => ({
   id: 'neat',

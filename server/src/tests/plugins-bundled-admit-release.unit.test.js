@@ -11,7 +11,7 @@ const path = require('path');
 const { execFileSync } = require('child_process');
 const { pathToFileURL } = require('url');
 
-const { rangeRefusal } = require('../utils/pluginOffers');
+const { rangeRefusal } = require('../plugins/hostSupport/pluginOffers');
 const { SDK_VERSION } = require('../plugins/sdk/version');
 const loader = require('../plugins/loader');
 

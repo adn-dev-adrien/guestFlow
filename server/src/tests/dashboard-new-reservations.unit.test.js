@@ -2,8 +2,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const reservationsModel = require('../models/reservationsModel');
-const { buildController } = require('../controllers/dashboardController');
+const reservationsModel = require('../domains/reservations/models/reservationsModel');
+const { buildController } = require('../domains/dashboard/controllers/dashboardController');
 
 // specs/planning/dashboard-ical-new-reservations.md (amended 2026-10-06) — the dashboard card lists every
 // reservation created during the last 24 hours, whatever its origin, fully shaped server-side.

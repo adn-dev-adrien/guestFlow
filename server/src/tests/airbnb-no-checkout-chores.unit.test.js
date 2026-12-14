@@ -13,9 +13,9 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const { isChoreFreeChannel, setChoreFreeChannels, refreshChoreFreeChannels } = require('../utils/platformNameFormat');
-const { buildContext } = require('../utils/emailContextBuilder');
-const { create: createReservationsModel } = require('../models/reservationsModel');
+const { isChoreFreeChannel, setChoreFreeChannels, refreshChoreFreeChannels } = require('../domains/calendar/utils/platformNameFormat');
+const { buildContext } = require('../domains/emails/utils/emailContextBuilder');
+const { create: createReservationsModel } = require('../domains/reservations/models/reservationsModel');
 const { applyChoreFreeChannelsSchema, runChoreFreeChannelsMigration } = require('../migrations/choreFreeChannelsMigration');
 
 // The operator ticked « Sans corvées de départ » on Airbnb.

@@ -3,7 +3,7 @@
 // unloaded as circular and `activate` refuses them all.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { createGraph } = require('../utils/pluginGraph');
+const { createGraph } = require('../plugins/hostSupport/pluginGraph');
 const loader = require('../plugins/loader');
 const h = require('./pluginPackagesFixture');
 

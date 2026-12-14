@@ -9,12 +9,12 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const db = require('../database');
-const clientsModel = require('../models/clientsModel');
-const clientsController = require('../controllers/clientsController');
-const reservationsController = require('../controllers/reservationsController');
-const { saveWithDraftClient } = require('../utils/draftClient');
-const { todayIso } = require('../utils/localDate');
-const { addDaysToIsoDate } = require('../utils/devisHelpers');
+const clientsModel = require('../domains/clients/models/clientsModel');
+const clientsController = require('../domains/clients/controllers/clientsController');
+const reservationsController = require('../domains/reservations/controllers/reservationsController');
+const { saveWithDraftClient } = require('../domains/clients/utils/draftClient');
+const { todayIso } = require('../shared/localDate');
+const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
 
 const fakeRes = () => ({ statusCode: 200, body: null, status(c) { this.statusCode = c; return this; }, json(b) { this.body = b; return this; } });
 const countClients = () => db.prepare('SELECT COUNT(*) AS n FROM clients').get().n;

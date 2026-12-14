@@ -23,7 +23,7 @@ function seed(db) {
 
 async function stay(extra = {}) {
   const db = require('../database');
-  const controller = require('../controllers/reservationsController');
+  const controller = require('../domains/reservations/controllers/reservationsController');
   if (!seeded) seed(db);
   slot += 1;
   const day = (offset) => new Date(Date.UTC(FAR_YEAR, 0, 1 + offset)).toISOString().slice(0, 10);
@@ -99,7 +99,7 @@ test('rule 9 — an edit on top of a stored trop-perçu adds only its own change
 
 test('rule 10 — the 409 OVERPAID carries the refund means: caisse interne when the excess sits on a complement taken there', async () => {
   const db = require('../database');
-  const controller = require('../controllers/reservationsController');
+  const controller = require('../domains/reservations/controllers/reservationsController');
   const { id, body } = await stay({ touristTaxInComplement: 1 });
   db.prepare("UPDATE reservations SET balancePaid = 1, balanceAmount = finalPrice, complementPaid = 1, complementPaidCash = 1, complementPaidDate = date('now'), complementAmount = 6 WHERE id = ?").run(id);
   const refused = controller.performUpdate(id, body({ adults: 1 }));
@@ -158,7 +158,7 @@ test('rule 12 — an adjusted complement is left out of both sides: no false exc
 test('rule 12 — the refund of a sold line does not eat into the excess; a free « Trop-perçu » refund does (#22306)', async () => {
   const { db, controller, id } = await stay();
   db.prepare('UPDATE reservations SET finalPrice = finalPrice - 30, balancePaid = 1, balanceAmount = finalPrice + touristTaxTotal WHERE id = ?').run(id);
-  const refunds = require('../models/refundsModel');
+  const refunds = require('../domains/finance/models/refundsModel');
   refunds.create(id, { refundDate: `${FAR_YEAR}-01-01`, method: 'transfer', reason: '', totalTtc: 80, lines: [{ lineKey: 'opt:7', label: 'Ménage', bucket: 'options', quantity: 1, unitPrice: 80, amountTtc: 80, vatRate: 10 }] });
   assert.equal(overpaymentRow(await get(controller, id)).amount, 30);
   refunds.create(id, { refundDate: `${FAR_YEAR}-01-02`, method: 'transfer', reason: '', origin: 'overpayment', totalTtc: 10, lines: [{ lineKey: null, label: 'Trop-perçu', bucket: 'accommodation', quantity: null, unitPrice: null, amountTtc: 10, vatRate: 10 }] });
@@ -180,7 +180,7 @@ test('rule 14 — the live figure goes down on one refund basis: line refunds an
   db.prepare('UPDATE reservations SET balancePaid = 1, balanceAmount = finalPrice + touristTaxTotal WHERE id = ?').run(id);
   assert.equal(controller.performUpdate(id, body({ discountPercent: 10, forceOverpayment: true })).status, 200);
   const stored = overpaymentRow(await get(controller, id)).amount;
-  const refunds = require('../models/refundsModel');
+  const refunds = require('../domains/finance/models/refundsModel');
   refunds.create(id, { refundDate: `${FAR_YEAR}-01-01`, method: 'transfer', reason: '', totalTtc: 80, lines: [{ lineKey: 'opt:7', label: 'Ménage', bucket: 'options', quantity: 1, unitPrice: 80, amountTtc: 80, vatRate: 10 }] });
   refunds.create(id, { refundDate: `${FAR_YEAR}-01-02`, method: 'transfer', reason: '', origin: 'overpayment', totalTtc: 10, lines: [{ lineKey: null, label: 'Trop-perçu', bucket: 'accommodation', quantity: null, unitPrice: null, amountTtc: 10, vatRate: 10 }] });
   const open = stored - 10;

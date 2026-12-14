@@ -6,8 +6,8 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
 
-const { generateDevisPdf, __test } = require('../utils/devisPdf');
-const { labels } = require('../utils/devisPdfLabels');
+const { generateDevisPdf, __test } = require('../domains/devis/utils/devisPdf');
+const { labels } = require('../domains/devis/utils/devisPdfLabels');
 const { groupOffered, summarySchedule, PDF_PALETTE } = __test;
 
 const SETTINGS = { companyName: 'Domaine', vatRate: 10, quoteValidityDays: 30 };
@@ -30,7 +30,7 @@ test('rule 17 — the palette is the app\'s: fir green, ink, warm paper; no navy
   assert.equal(PDF_PALETTE.brand, '#2F5D46');
   assert.equal(PDF_PALETTE.ink, '#27251F');
   assert.ok(!Object.values(PDF_PALETTE).some((c) => c.toLowerCase() === '#1a3a5c'));
-  const source = fs.readFileSync(path.join(__dirname, '..', 'utils', 'devisPdf.js'), 'utf8');
+  const source = fs.readFileSync(path.join(__dirname, '..', 'domains', 'devis', 'utils', 'devisPdf.js'), 'utf8');
   assert.ok(!/1a3a5c/i.test(source), 'no navy left in the renderer');
   assert.ok(fs.existsSync(path.join(__dirname, '..', 'assets', 'fonts', 'SourceSerif4-Semibold.otf.woff2')), 'the serif ships with the server');
 });
@@ -78,7 +78,7 @@ test('rule 19 — the schedule: acompte then solde, or the single payment of a d
 test('rule 20 — an expired quote prints its date alone: no « (expiré) » label exists any more', async () => {
   assert.equal(labels('fr').expiredSuffix, undefined);
   assert.equal(labels('en').expiredSuffix, undefined);
-  const source = fs.readFileSync(path.join(__dirname, '..', 'utils', 'devisPdf.js'), 'utf8');
+  const source = fs.readFileSync(path.join(__dirname, '..', 'domains', 'devis', 'utils', 'devisPdf.js'), 'utf8');
   assert.ok(!/expiredSuffix|isPrintedExpired/.test(source));
   const buf = await generateDevisPdf(devis({ validUntil: '2020-01-01' }), SETTINGS, null);
   assert.equal(buf.subarray(0, 4).toString(), '%PDF');

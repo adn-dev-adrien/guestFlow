@@ -5,11 +5,11 @@ process.env.TZ = 'Europe/Paris';
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { coverageOf } = require('../utils/paymentCoverage');
+const { coverageOf } = require('../domains/payments/utils/paymentCoverage');
 const {
   db, fiche, pay, mark, rowOf, ficheView, NO_ACOMPTE, WITH_ACOMPTE, S, D, C, free, forced, TODAY,
 } = require('./moneyLedgerFixture');
-const { syncStay } = require('../utils/paymentAllocationsSync');
+const { syncStay } = require('../domains/payments/utils/paymentAllocationsSync');
 
 const cents = (euros) => Math.round(Number(euros) * 100);
 const cash = (amountCents) => ({ method: 'cash', amountCents, internal: false });

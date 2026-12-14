@@ -6,7 +6,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
-const { labels } = require('../utils/publicLabels');
+const { labels } = require('../domains/devis/utils/publicLabels');
 
 const WP = path.join(__dirname, '..', '..', '..', 'integrations', 'wordpress', 'guestflow-booking');
 

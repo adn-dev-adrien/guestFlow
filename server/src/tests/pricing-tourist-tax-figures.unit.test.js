@@ -10,7 +10,7 @@ const { skipWithout } = require('../plugins/sdk/testing');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { personNights, unitFromTotal } = require('../utils/pricing/touristTax');
+const { personNights, unitFromTotal } = require('../domains/pricing/utils/pricing/touristTax');
 
 test('rule 3: the person-nights of a party and the unit a tax total comes from are the plain products', () => {
   assert.equal(personNights(3, 4), 12);
@@ -30,7 +30,7 @@ test('rule 64: the TOURIST TAX slice gives the tax figures the full quote gives,
   const db = require('../database');
   const { loadInputs } = require('../../../scripts/price-gate/recompute');
   loadInputs(db, inputs);
-  const { quoteStoredReservation, touristTaxFigureOfStoredReservation } = require('../utils/storedReservationQuote');
+  const { quoteStoredReservation, touristTaxFigureOfStoredReservation } = require('../domains/reservations/utils/storedReservationQuote');
 
   let checked = 0;
   for (const stay of db.prepare("SELECT * FROM reservations WHERE kind IN ('reservation', 'cancelled')").all()) {

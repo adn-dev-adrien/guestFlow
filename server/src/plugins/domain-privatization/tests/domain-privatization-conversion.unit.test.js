@@ -8,13 +8,13 @@ const { requirePlugins, applyPluginSchema } = require('../../sdk/testing');
 
 if (requirePlugins(['domain-privatization', 'hourly-resources'])) {
   const fx = require('./saveFixture');
-  const devisModel = require('../../../models/devisModel');
-  const paymentLinksModel = require('../../../models/paymentLinksModel');
-  const { retireLapsedAndWithdrawn, withdrawLinksOverlapping } = require('../../../utils/paymentLinkLifecycle');
-  const datesTaken = require('../../../utils/datesTaken');
-  const { datesTakenRefusal } = require('../../../utils/datesTaken');
-  const { payRefusal } = require('../../../utils/publicDevisPaymentLink');
-  const { reservationBlocks } = require('../../../utils/pluginReservationBlocks');
+  const devisModel = require('../../../domains/devis/models/devisModel');
+  const paymentLinksModel = require('../../../domains/payments/models/paymentLinksModel');
+  const { retireLapsedAndWithdrawn, withdrawLinksOverlapping } = require('../../../domains/payments/utils/paymentLinkLifecycle');
+  const datesTaken = require('../../../domains/reservations/utils/datesTaken');
+  const { datesTakenRefusal } = require('../../../domains/reservations/utils/datesTaken');
+  const { payRefusal } = require('../../../domains/payments/utils/publicDevisPaymentLink');
+  const { reservationBlocks } = require('../../hostSupport/pluginReservationBlocks');
   const { createOutsideOffer } = require('../../hourly-resources/outsideOffer');
   const { createConversion } = require('../conversion');
   const { createModel } = require('../privatizationModel');

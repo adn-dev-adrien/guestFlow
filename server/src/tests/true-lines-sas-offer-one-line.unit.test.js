@@ -3,7 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { db, bath, stayWithTwoSales, rowsOf } = require('./trueLinesFixture');
-const reservations = require('../models/reservationsModel');
+const reservations = require('../domains/reservations/models/reservationsModel');
 
 function stayInComplement() {
   const id = stayWithTwoSales();

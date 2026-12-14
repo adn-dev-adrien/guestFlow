@@ -6,11 +6,11 @@ process.env.TZ = 'Europe/Paris';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { db, beer, breakfast, todayIso, addDaysToIsoDate } = require('./saleRound1Fixtures');
-const controller = require('../controllers/reservationsController');
-const model = require('../models/reservationsModel');
-const { toUpdateBody } = require('../utils/reservationUpdateBody');
-const { localIsoDate } = require('../utils/localDate');
-const { freezeStay } = require('../utils/receiptLineSplits');
+const controller = require('../domains/reservations/controllers/reservationsController');
+const model = require('../domains/reservations/models/reservationsModel');
+const { toUpdateBody } = require('../domains/reservations/utils/reservationUpdateBody');
+const { localIsoDate } = require('../shared/localDate');
+const { freezeStay } = require('../domains/finance/utils/receiptLineSplits');
 
 const fake = () => ({ statusCode: 200, body: null, status(c) { this.statusCode = c; return this; }, json(b) { this.body = b; return this; } });
 const optionLines = (id) => db.prepare('SELECT optionId, soldAt, collectAt, articleRef FROM reservation_options WHERE reservationId = ? ORDER BY lineId').all(id);

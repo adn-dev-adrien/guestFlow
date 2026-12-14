@@ -11,7 +11,7 @@ const {
   validateQuoteValidityDays,
   validatePublicUrl,
   validateFiscalYearEndMonth,
-} = require('../utils/settingsValidation');
+} = require('../domains/settings/utils/settingsValidation');
 
 // --- email ---
 test('validateEmail: empty is valid', () => {

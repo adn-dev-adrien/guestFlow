@@ -9,13 +9,13 @@ const fx = require('./guestArrivalFixtures');
 const {
   db, earlyLine, fakeProvider, flush, openArrival, orderRows, row,
 } = fx;
-const { processPaidLink } = require('../../../utils/paymentPollRunner');
-const { buildPaymentEffectDeps } = require('../../../utils/paymentEffectDeps');
-const paymentLinksModel = require('../../../models/paymentLinksModel');
+const { processPaidLink } = require('../../../domains/payments/utils/paymentPollRunner');
+const { buildPaymentEffectDeps } = require('../../../domains/payments/utils/paymentEffectDeps');
+const paymentLinksModel = require('../../../domains/payments/models/paymentLinksModel');
 const createOrdersModel = require('../models/ordersModel');
 const labels = require('../orderLabels');
 const { defaultModules } = require('../modules');
-const extraSale = require('../../../utils/extraSale');
+const extraSale = require('../../../domains/pricing/utils/extraSale');
 
 const URL = '/public/v1/guest';
 const linkOf = (order) => db.prepare('SELECT * FROM payment_links WHERE id = ?').get(order.paymentLinkId);
@@ -243,7 +243,7 @@ test('I5 — a bath moved on a started stay with an evening difference is saved:
 
 test('push naming — a composed stay is named by its composer, not by its lead lodging', async () => {
   await within({}, async (ctx) => {
-    const composers = require('../../../utils/stayComposers');
+    const composers = require('../../../domains/reservations/utils/stayComposers');
     const real = composers.displayOfStay;
     composers.displayOfStay = () => ({ stayName: 'Domaine entier', stayNameEn: 'Whole estate', propertyLabel: 'Lodge' });
     try {
@@ -258,7 +258,7 @@ test('push naming — a composed stay is named by its composer, not by its lead 
 
 test('terms of a bath shift — the published `resource` terms are named by the quote, refused unaccepted on the hour save, recorded once, and not asked again on a bath moved alone', { skip: skipWithout(['hourly-resources']) }, async () => {
   const registry = require('../../sdk/registry');
-  const termsModel = require('../../../models/termsModel');
+  const termsModel = require('../../../domains/settings/models/termsModel');
   await within({ daysAhead: 1 }, async (ctx) => {
     registry.ensure('hourly-resources').termsActivities.push({ key: 'resource', label: 'Bain nordique et activités', seed: null });
     db.prepare('DELETE FROM terms_acceptances').run();

@@ -6,7 +6,7 @@ const Database = require('better-sqlite3');
 
 const { validateRecipe } = require('../store');
 const { createTariffRecipeModel } = require('../model');
-const { calculateReservationQuote } = require('../../../utils/pricing').__test;
+const { calculateReservationQuote } = require('../../../domains/pricing/utils/pricing').__test;
 
 // THE PATH NOTHING ELSE TESTS: recipe file → apply → pricing_rules → quote.
 //

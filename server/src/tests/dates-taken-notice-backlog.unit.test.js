@@ -7,7 +7,7 @@ const assert = require('node:assert/strict');
 
 const { db, inDays, freshProperty, addStay, addLink } = require('./datesTakenFixture');
 const { runDatesTakenNoticeBacklog, BACKLOG_MIGRATION_NAME } = require('../migrations/datesTakenUpgradeMigration');
-const { buildDatesTakenNotice } = require('../utils/datesTakenNotice');
+const { buildDatesTakenNotice } = require('../domains/reservations/utils/datesTakenNotice');
 
 const quiet = { log: () => {}, warn: () => {} };
 

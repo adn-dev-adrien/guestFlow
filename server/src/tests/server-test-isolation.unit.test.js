@@ -71,7 +71,7 @@ test('rule 4: a single file run with no preload never creates or touches the che
   fs.writeFileSync(file, [
     "const { test } = require('node:test');",
     `const db = require(${JSON.stringify(path.join(SERVER_ROOT, 'src', 'db', 'bootstrap'))}).bootstrap(require(${JSON.stringify(path.join(SERVER_ROOT, 'src', 'database'))}));`,
-    `test('opens', () => { require(${JSON.stringify(path.join(SERVER_ROOT, 'src', 'models', 'settingsModel'))}); db.prepare('SELECT 1').get(); });`,
+    `test('opens', () => { require(${JSON.stringify(path.join(SERVER_ROOT, 'src', 'domains', 'settings', 'models', 'settingsModel'))}); db.prepare('SELECT 1').get(); });`,
   ].join('\n'));
   const r = spawnSync(process.execPath, ['--test', file], { cwd: SERVER_ROOT, env, encoding: 'utf8' });
   fs.rmSync(dir, { recursive: true, force: true });
@@ -84,7 +84,7 @@ test('rule 4: under the test runner, database.js, the secrets file and the uploa
   for (const k of ['DB_PATH', 'PERSISTENT_DB', 'GUESTFLOW_LOCAL_ENV', 'GUESTFLOW_UPLOADS_DIR']) delete env[k];
   const r = spawnSync(process.execPath, ['-e', `
     const db = require('./src/database');
-    const ip = require('./src/utils/instancePaths');
+    const ip = require('./src/db/instancePaths');
     console.log(JSON.stringify({ db: db.dbPath, env: ip.localEnvPath(), up: ip.uploadsDir(), tmp: require('os').tmpdir() }));
   `], { cwd: SERVER_ROOT, env, encoding: 'utf8' });
   assert.equal(r.status, 0, r.stderr);

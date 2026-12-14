@@ -8,10 +8,10 @@ const Database = require('better-sqlite3');
 
 const db = require('../database');
 const { runPricingSalesMigration } = require('../migrations/pricingSalesMigration');
-const { readsSaleLines, markReadsSaleLines, hasFlagColumn } = require('../utils/saleLinesReaders');
-const reservationsModel = require('../models/reservationsModel');
-const { todayIso } = require('../utils/localDate');
-const { addDaysToIsoDate } = require('../utils/devisHelpers');
+const { readsSaleLines, markReadsSaleLines, hasFlagColumn } = require('../domains/catalogue/utils/saleLinesReaders');
+const reservationsModel = require('../domains/reservations/models/reservationsModel');
+const { todayIso } = require('../shared/localDate');
+const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
 
 test('rule 91 (2026-11-15) — the migration adds the column at 0 on every stay already booked', () => {
   const old = new Database(':memory:');

@@ -6,16 +6,16 @@ process.env.DB_PATH = ':memory:';
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { todayIso } = require('../utils/localDate');
-const { addDaysToIsoDate } = require('../utils/devisHelpers');
+const { todayIso } = require('../shared/localDate');
+const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
 
 // The stays hang on today: a literal date becomes a stay in the past.
 const inDays = (days) => addDaysToIsoDate(todayIso(), days);
 
 test('rule 39 — 465,60 € paid, 6 → 2 adults, breakfasts kept as a free line: only the tax is owed back', () => {
   const db = require('../database');
-  const controller = require('../controllers/reservationsController');
-  const { recordStayPayment, depsFor } = require('../utils/stayPaymentRecorder');
+  const controller = require('../domains/reservations/controllers/reservationsController');
+  const { recordStayPayment, depsFor } = require('../domains/reservations/utils/stayPaymentRecorder');
 
   db.prepare(`INSERT INTO properties (id, name, maxGuests, touristTaxMode, touristTaxPerDayPerPerson, depositEnabled)
               VALUES (1, 'Gîte', 8, 'per_day_per_person', 1.2, 0)`).run();

@@ -11,7 +11,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const bookingLinesModel = require('../models/bookingLinesModel');
+const bookingLinesModel = require('../domains/reservations/models/bookingLinesModel');
 
 const FULL_DDL = `
   CREATE TABLE options (id INTEGER PRIMARY KEY, title TEXT, displayToClient INTEGER DEFAULT 1,

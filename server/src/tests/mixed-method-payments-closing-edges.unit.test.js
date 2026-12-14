@@ -10,7 +10,7 @@ const assert = require('node:assert/strict');
 const {
   db, TODAY, inDays, rowOf, mark, NO_ACOMPTE, WITH_ACOMPTE, S, D, free, forced, fiche, register, cancel, giveAll, refund, respond,
 } = require('./moneyLedgerFixture');
-const refundsController = require('../controllers/refundsController');
+const refundsController = require('../domains/finance/controllers/refundsController');
 const { optionalPlugin, skipWithout } = require('../plugins/sdk/testing');
 
 const { create: createAccountingModel } = optionalPlugin(() => require('../plugins/accounting-export/accountingModel'));

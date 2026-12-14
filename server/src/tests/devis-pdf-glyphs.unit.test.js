@@ -8,7 +8,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const PDFDocument = require('pdfkit');
 
-const { generateDevisPdf, __test } = require('../utils/devisPdf');
+const { generateDevisPdf, __test } = require('../domains/devis/utils/devisPdf');
 const { printableText, formatQuantity } = __test;
 
 // Dates far out on purpose: the renderer only prints them, nothing compares them with today.

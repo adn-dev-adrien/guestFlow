@@ -68,7 +68,7 @@ test('c5 — a direct stay with its solde paid keeps its existing refusal when m
 });
 
 test('c5 — the guard judges the tax owner even when today\'s quote moves nothing (a tax frozen at 0 does not move on the switch)', () => {
-  const { platformSwitchRefusal } = require('../utils/savePriceGuards');
+  const { platformSwitchRefusal } = require('../domains/reservations/utils/savePriceGuards');
   const stay = fiche(NO_ACOMPTE, PLATFORM.remitted, { adults: 2, platformGrossAmount: 650 });
   pay(stay.id, S);
   const stored = db.prepare('SELECT * FROM reservations WHERE id = ?').get(stay.id);

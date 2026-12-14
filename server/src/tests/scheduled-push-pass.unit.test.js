@@ -4,9 +4,9 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { runScheduledPushPass } = require('../utils/scheduledPushPass');
-const { runArrivalDeparturePush } = require('../utils/arrivalDeparturePushRunner');
-const { runBreakfastPush } = require('../utils/breakfastPushRunner');
+const { runScheduledPushPass } = require('../domains/emails/utils/scheduledPushPass');
+const { runArrivalDeparturePush } = require('../domains/emails/utils/arrivalDeparturePushRunner');
+const { runBreakfastPush } = require('../domains/emails/utils/breakfastPushRunner');
 
 function stubPush({ failFor } = {}) {
   const calls = [];
@@ -68,7 +68,7 @@ test('no events: nothing happens', async () => {
 test('the lodging and breakfast runners go through this pass (one engine, not three copies)', () => {
   const fs = require('fs');
   const path = require('path');
-  const read = (file) => fs.readFileSync(path.join(__dirname, '..', 'utils', file), 'utf8');
+  const read = (file) => fs.readFileSync(path.join(__dirname, '..', 'domains', 'emails', 'utils', file), 'utf8');
   assert.match(read('arrivalDeparturePushRunner.js'), /require\('\.\/scheduledPushPass'\)/);
   assert.match(read('breakfastPushRunner.js'), /require\('\.\/scheduledPushPass'\)/);
   assert.equal(typeof runArrivalDeparturePush, 'function');

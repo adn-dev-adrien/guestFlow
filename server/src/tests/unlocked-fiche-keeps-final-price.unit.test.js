@@ -11,7 +11,7 @@ const {
   db, controller, respond, ADMIN, rowOf, NO_ACOMPTE, PLATFORM, C, forced, fiche, pay,
 } = require('./moneyLedgerFixture');
 const { liveQuote } = require('./ledgerFixture');
-const { formatEuros } = require('../utils/reservationLedger');
+const { formatEuros } = require('../domains/reservations/utils/reservationLedger');
 
 async function save(stay, over, user = ADMIN) {
   const res = respond();

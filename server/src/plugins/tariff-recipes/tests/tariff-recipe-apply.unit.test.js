@@ -4,8 +4,8 @@ const Database = require('better-sqlite3');
 
 const { createTariffRecipeModel } = require('../model');
 const { validateRecipe } = require('../store');
-const { todayIso } = require('../../../utils/localDate');
-const { addDaysToIsoDate } = require('../../../utils/devisHelpers');
+const { todayIso } = require('../../../shared/localDate');
+const { addDaysToIsoDate } = require('../../../domains/devis/utils/devisHelpers');
 
 /** `YYYY-MM-DD`, `days` after today: the dates of this suite hang on it, so the date window never drops them. */
 const inDays = (days) => addDaysToIsoDate(todayIso(), days);
@@ -281,7 +281,7 @@ test('a recipe label keeps its own casing, so the apply stays idempotent (rule 1
 
 test('a label typed by the operator is still tidied — the recipe flag is the only exemption', () => {
   const db = createDb();
-  const properties = require('../../../models/propertiesModel').buildModel(db);
+  const properties = require('../../../domains/catalogue/models/propertiesModel').buildModel(db);
   properties.addPricingRule(1, {
     label: 'très BASSE saison', pricePerNight: 100,
     dateRanges: [{ startDate: inDays(-306), endDate: inDays(-276) }],

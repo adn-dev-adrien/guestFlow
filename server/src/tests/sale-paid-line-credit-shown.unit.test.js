@@ -8,9 +8,9 @@ process.env.TZ = 'Europe/Paris';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { stay, row, beer, todayIso, addDaysToIsoDate } = require('./saleRound1Fixtures');
-const extraSale = require('../utils/extraSale');
-const ctrl = require('../controllers/reservationsController');
-const { storedBody } = require('../utils/stayOrderLines');
+const extraSale = require('../domains/pricing/utils/extraSale');
+const ctrl = require('../domains/reservations/controllers/reservationsController');
+const { storedBody } = require('../domains/reservations/utils/stayOrderLines');
 const { optionalPlugin, skipWithout } = require('../plugins/sdk/testing');
 const { shapeArrivalRecap } = optionalPlugin(() => require('../plugins/sas/arrivalRecap'));
 
@@ -64,7 +64,7 @@ test('S5-3 — departure: the paid line offered, its 30 € come off the basket 
 });
 
 test('S5-3 — the guest e-mail lists the credit with its negative amount (« Already paid (…) » in English), the total unchanged', () => {
-  const { buildContext } = require('../utils/emailContextBuilder');
+  const { buildContext } = require('../domains/emails/utils/emailContextBuilder');
   const input = (lang) => ({
     reservation: { // date-literal-ok: an e-mail context built from literals, no clock reads it
       startDate: '2026-07-10', endDate: '2026-07-13', checkInTime: '15:00', checkOutTime: '10:00', adults: 2, finalPrice: 380, depositAmount: 0, balanceAmount: 345, complementAmount: 35, complementPaid: 0,

@@ -7,12 +7,12 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const db = require('../database');
-const standaloneSale = require('../utils/standaloneSale');
-const links = require('../utils/standaloneSaleLinks');
-const sales = require('../models/standaloneSalesModel');
-const standaloneSales = require('../utils/standaloneSales');
-const { todayIso } = require('../utils/localDate');
-const { addDaysToIsoDate } = require('../utils/devisHelpers');
+const standaloneSale = require('../domains/payments/utils/standaloneSale');
+const links = require('../domains/payments/utils/standaloneSaleLinks');
+const sales = require('../domains/payments/models/standaloneSalesModel');
+const standaloneSales = require('../domains/payments/utils/standaloneSales');
+const { todayIso } = require('../shared/localDate');
+const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
 const { skipWithout } = require('../plugins/sdk/testing');
 
 const NEEDS_PLAN = { skip: skipWithout(['accounting-export']) };
@@ -52,7 +52,7 @@ test('rule 50 — the tip books on the plan\'s tip account, no VAT, named « Pou
   const entry = create(db).standaloneSalesByMonth({ month, year }).find((e) => e.standaloneKey === `standalone:${id}:${TODAY}:tip:${row.id}`);
   assert.ok(entry, 'the tip is an entry of the month');
   assert.deepEqual([entry.kind, entry.standaloneRole, entry.encaissementTtc], ['standaloneTip', 'tip', 13]);
-  const { create: createJournalLines } = require('../utils/accounting/journalLines');
+  const { create: createJournalLines } = require('../domains/finance/utils/accounting/journalLines');
   const lines = createJournalLines({ accountPlan: require('../plugins/accounting-export/accountPlan') }).entryLines(entry);
   assert.deepEqual(lines.map((l) => [l.role, l.side, l.amountCents, l.account || null]), [['customer', 'debit', 1300, null], ['revenue:tip', 'credit', 1300, entry.tipAccount]]);
   assert.equal(entry.accountLabels[entry.tipAccount], 'Pourboire');

@@ -7,7 +7,7 @@ process.env.TZ = 'Europe/Paris';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { db, stay, row, beer, addDaysToIsoDate } = require('./saleRound1Fixtures');
-const extraSale = require('../utils/extraSale');
+const extraSale = require('../domains/pricing/utils/extraSale');
 
 const at = (id, time, offset = 0) => new Date(`${addDaysToIsoDate(row(id).startDate, offset)}T${time}:00`);
 const money = (id) => [Math.round(row(id).complementAmount * 100), Math.round(row(id).endOfStayComplementAmount * 100)];
@@ -50,8 +50,8 @@ test('D4-1 — a line wholly at the arrival: a discount comes off the arrival ba
 // arrival: the one judge (`extraSale.arrivalOpenAt`) says so, and the restate routes a given-back discount to the departure. Raising the baseline
 // there made the 10 € leave every bucket once the arrival was ticked for real.
 test('D5-1 — a kept false start: a discount given back before the hour stays at the departure, no money leaves the buckets', () => {
-  const controller = require('../controllers/reservationsController');
-  const { withNow } = require('../utils/localDate');
+  const controller = require('../domains/reservations/controllers/reservationsController');
+  const { withNow } = require('../shared/localDate');
   const tick = (id, checkInDone, now) => withNow(now, () => {
     let status = 200;
     controller.updatePayment({ params: { id: String(id) }, body: { checkInDone }, query: {}, user: { id: 1, role: 'admin' } },

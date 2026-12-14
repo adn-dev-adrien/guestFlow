@@ -11,7 +11,7 @@ const {
 } = fx;
 const registry = require('../../sdk/registry');
 const { skipWithout } = require('../../sdk/testing');
-const termsModel = require('../../../models/termsModel');
+const termsModel = require('../../../domains/settings/models/termsModel');
 
 const BATH = addBath({ id: 81 });
 sell('resource', BATH);

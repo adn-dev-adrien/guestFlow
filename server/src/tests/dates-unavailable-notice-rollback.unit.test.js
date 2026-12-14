@@ -6,9 +6,9 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { runDatesUnavailableNoticeAnchorMigration, ANCHOR } = require('../migrations/migrateDatesUnavailableNoticeAnchor');
-const { DEFAULT_TEMPLATES } = require('../utils/defaultEmailTemplatesRegistry');
-const { templateWhen } = require('../utils/templateWhen');
-const { localIsoDate } = require('../utils/localDate');
+const { DEFAULT_TEMPLATES } = require('../domains/emails/utils/defaultEmailTemplatesRegistry');
+const { templateWhen } = require('../domains/emails/utils/templateWhen');
+const { localIsoDate } = require('../shared/localDate');
 const { freshDb, seedProperty } = require('./guestEmailSequenceFixtures');
 const { floorQueue } = require('./rollbackFloorQueue');
 

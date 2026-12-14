@@ -4,9 +4,9 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { db, addReservation, TODAY, dayAt } = require('./reconciliationFixture');
 const { expectedReceipts } = require('../reconciliation/expectedReceipts');
-const { buildLedger } = require('../../../utils/reservationLedger');
-const { parseGroup } = require('../../../utils/arrivalPaymentGroup');
-const paymentLinks = require('../../../models/paymentLinksModel');
+const { buildLedger } = require('../../../domains/reservations/utils/reservationLedger');
+const { parseGroup } = require('../../../domains/reservations/utils/arrivalPaymentGroup');
+const paymentLinks = require('../../../domains/payments/models/paymentLinksModel');
 
 const receipts = (startDate = dayAt(-22)) => expectedReceipts({
   db, startDate, today: TODAY, buildLedger, parseGroup, listLinks: (id) => paymentLinks.listForReservation(id),

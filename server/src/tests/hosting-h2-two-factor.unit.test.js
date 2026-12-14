@@ -8,8 +8,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('path');
 const { setup, fakeRes, fakeSession, codeAt, enableTotp } = require('./accountSecurityFixture');
-const authController = require('../controllers/authController');
-const totp = require('../utils/totp');
+const authController = require('../domains/settings/controllers/authController');
+const totp = require('../domains/settings/utils/totp');
 
 function loginWith(h, { email = 'marie@domaine-ombre.fr', password = 'correct horse battery', cookie = '' } = {}) {
   const c = authController.create(h.users, { twoFactor: h.twoFactor, now: h.now });
@@ -68,7 +68,7 @@ test('rule 9 — the TOTP secret is stored encrypted, never in clear', async () 
   const raw = h.db.prepare('SELECT secretEncrypted FROM user_two_factor WHERE userId = ?').get(marie.id).secretEncrypted;
   assert.notEqual(raw, secret);
   assert.ok(!raw.includes(secret));
-  assert.deepEqual(require('../models/twoFactorModel').ENCRYPTED_COLUMNS, ['secretEncrypted', 'pendingSecretEncrypted']);
+  assert.deepEqual(require('../domains/settings/models/twoFactorModel').ENCRYPTED_COLUMNS, ['secretEncrypted', 'pendingSecretEncrypted']);
   assert.ok(!JSON.stringify(h.twoFactor.status(marie)).includes(secret), 'the status never carries it');
 });
 
@@ -192,7 +192,7 @@ test('rule 9 — the users route refuses an admin\'s own step and lists who has 
   const marie = h.addUser('marie@domaine-ombre.fr');
   const paul = h.addUser('paul@domaine-ombre.fr');
   await enableTotp(h, marie);
-  const { buildController } = require('../controllers/usersController');
+  const { buildController } = require('../domains/settings/controllers/usersController');
   const c = buildController({
     usersModel: h.users,
     settingsModel: {},

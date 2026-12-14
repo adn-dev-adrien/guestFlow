@@ -26,7 +26,7 @@ function setup({ mails = [MAIL], today = '2026-10-25', findReservations = () => 
     core: {
       updateReservation: (id, patch, opts) => { calls.updates.push(id); if (opts && opts.client) calls.clients.push(opts.client); return { status: 200, clientId: 9 }; },
       suggestBeds: () => ({ singleBeds: 1, doubleBeds: 1 }),
-      platformCommission: require('../../../utils/platformCommission').computePlatformCommission, // mode platform_reversed: the box adds to the host amount
+      platformCommission: require('../../../domains/finance/utils/platformCommission').computePlatformCommission, // mode platform_reversed: the box adds to the host amount
       touristTaxMode: (propertyId, platform) => { calls.withholds.push([propertyId, platform]); return mode(); },
     },
     today: () => today,

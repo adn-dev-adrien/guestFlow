@@ -10,7 +10,7 @@ const assert = require('node:assert/strict');
 const {
   db, respond, ADMIN, TODAY, inDays, rowOf, NO_ACOMPTE, S, C, forced, fiche, put, pay, storedEndOfStayPaid, refund, register,
 } = require('./moneyLedgerFixture');
-const { applyPaymentMark } = require('../utils/reservationPaymentMark');
+const { applyPaymentMark } = require('../domains/reservations/utils/reservationPaymentMark');
 const { optionalPlugin, skipWithout } = require('../plugins/sdk/testing');
 
 const sasController = optionalPlugin(() => require('../plugins/sas/controller'));

@@ -5,8 +5,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { partyOf, nightsOf, typedCountAlerts } = require('../utils/typedCounts');
-const { resolveNonCardUnits } = require('../utils/pricing');
+const { partyOf, nightsOf, typedCountAlerts } = require('../domains/reservations/utils/typedCounts');
+const { resolveNonCardUnits } = require('../domains/pricing/utils/pricing');
 
 const alertsOf = (input) => typedCountAlerts({ persons: 5, nights: 3, storedPersons: 4, storedNights: 2, ...input });
 

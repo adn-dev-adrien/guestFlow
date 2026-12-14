@@ -15,9 +15,9 @@
  */
 
 const db = require('../src/db/bootstrap').bootstrap(require('../src/database'));
-const usersModel = require('../src/models/usersModel');
-const { DEFAULT_ADMIN_PASSWORD } = require('../src/constants/authDefaults');
-const twoFactorModel = require('../src/models/twoFactorModel').default;
+const usersModel = require('../src/domains/settings/models/usersModel');
+const { DEFAULT_ADMIN_PASSWORD } = require('../src/domains/settings/constants/authDefaults');
+const twoFactorModel = require('../src/domains/settings/models/twoFactorModel').default;
 
 const disableTwoFactor = process.argv.includes('--disable-2fa');
 

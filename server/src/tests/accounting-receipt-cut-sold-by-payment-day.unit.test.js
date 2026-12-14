@@ -5,7 +5,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { skipWithout } = require('../plugins/sdk/testing');
-const { create } = require('../utils/accounting/accountingOutput');
+const { create } = require('../domains/finance/utils/accounting/accountingOutput');
 
 const NEEDS_PLAN = { skip: skipWithout(['accounting-export']) };
 const REGIME = { regime: 'subject', rate: 10 };

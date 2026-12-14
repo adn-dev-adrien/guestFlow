@@ -9,9 +9,9 @@ const path = require('node:path');
 const { spawn } = require('node:child_process');
 const Database = require('better-sqlite3');
 
-const { makeImmediateByDefault } = require('../utils/immediateTransactions');
-const { install } = require('../utils/stayWriteTrail');
-const propertiesModel = require('../models/propertiesModel');
+const { makeImmediateByDefault } = require('../domains/payments/utils/immediateTransactions');
+const { install } = require('../domains/reservations/utils/stayWriteTrail');
+const propertiesModel = require('../domains/catalogue/models/propertiesModel');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');
 const HOLD_MS = 400;

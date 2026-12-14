@@ -1,7 +1,7 @@
 // specs/payments/fiche-payment-coverage.md rules 4-5, 12 — what each payment paid, line by line: the state of a line, the payments that filed money on it, the lines each payment paid.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { coverageOf } = require('../utils/paymentCoverage');
+const { coverageOf } = require('../domains/payments/utils/paymentCoverage');
 
 const line = (id, totalCents, extra = {}) => ({
   id, ref: `line:${id}`, totalCents, offered: false, ...extra,

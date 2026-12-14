@@ -8,10 +8,10 @@ const assert = require('node:assert/strict');
 // The clock is pinned for the whole file (the server test-isolation spec): every date below is an input of
 // a pure function, and « today » never moves either.
 require('node:test').mock.timers.enable({ apis: ['Date'], now: Date.UTC(2026, 10, 6, 11) });
-const { comparisonWindow } = require('../utils/financeComparison');
-const { snapshotKnownFrom, lastYearSnapshotKnown } = require('../utils/yearOverYear');
-const { buildPace } = require('../utils/bookingPace');
-const { formatDateLongFr, formatDateLong } = require('../utils/dateFr');
+const { comparisonWindow } = require('../domains/finance/utils/financeComparison');
+const { snapshotKnownFrom, lastYearSnapshotKnown } = require('../domains/finance/utils/yearOverYear');
+const { buildPace } = require('../domains/finance/utils/bookingPace');
+const { formatDateLongFr, formatDateLong } = require('../shared/dateFr');
 
 test('rule 21 — clamped by the coverage AND by the months not over: both reasons', () => {
   // date-literal-ok: inputs of a pure function, today passed in.

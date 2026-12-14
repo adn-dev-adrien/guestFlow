@@ -6,7 +6,7 @@ process.env.DB_PATH = ':memory:';
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { runModeSnapshotMigration } = require('../utils/touristTaxModeSnapshot');
+const { runModeSnapshotMigration } = require('../domains/pricing/utils/touristTaxModeSnapshot');
 const { PLATFORM, PCT, NO_ACOMPTE, S, C, fiche, put, pay, rowOf, preview, ficheOf, reportOf, db } = require('./touristTaxLoopFixture');
 
 test('P3 — remitting platform, no brut, solde paid, 2 → 3 adults: 2,40 in the complement, platform row stays 4,80', async () => {

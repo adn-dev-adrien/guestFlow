@@ -9,10 +9,10 @@ const fs = require('fs');
 const path = require('path');
 const Database = require('better-sqlite3');
 
-const paymentLinksModel = require('../models/paymentLinksModel');
-const { ensurePaymentLink } = require('../utils/paymentRequestService');
-const { storedLinkComponents } = require('../utils/storedLinkComponents');
-const { __test: { storedReservationComponents } } = require('../controllers/paymentsController');
+const paymentLinksModel = require('../domains/payments/models/paymentLinksModel');
+const { ensurePaymentLink } = require('../domains/payments/utils/paymentRequestService');
+const { storedLinkComponents } = require('../domains/reservations/utils/storedLinkComponents');
+const { __test: { storedReservationComponents } } = require('../domains/payments/controllers/paymentsController');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');
 const TITLES = { deposit: 'Acompte séjour', balance: 'Solde séjour', full: 'Paiement séjour' };

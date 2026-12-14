@@ -2,8 +2,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const usersModelFactory = require('../models/usersModel').buildModel;
-const { verifyPassword } = require('../utils/passwordHash');
+const usersModelFactory = require('../domains/settings/models/usersModel').buildModel;
+const { verifyPassword } = require('../domains/settings/utils/passwordHash');
 
 // Admin-side user management: createUser / list / updateUser / setRoles / resetUserPassword /
 // softDelete / hardDelete / findActiveAdminCount. Schema mirrors the post-migration shape (no

@@ -8,7 +8,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const f = require('./reservationSaveFixture');
 const { skipWithout } = require('../plugins/sdk/testing');
-const paymentLinksModel = require('../models/paymentLinksModel');
+const paymentLinksModel = require('../domains/payments/models/paymentLinksModel');
 const { PAID_DATE, inDays, stayWithDisabledAcompte, pay, journalEntries, ledgerRow } = require('./disabledAcompteLinkFixture');
 
 const call = (fn, req) => new Promise((resolve) => fn(req, { status() { return this; }, json: resolve }));

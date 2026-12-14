@@ -8,12 +8,12 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { db, inDays, freshProperty, addStay, addLink, linkOf, providerReads } = require('./datesTakenFixture');
-const paymentLinksModel = require('../models/paymentLinksModel');
-const realLogModel = require('../models/emailLogModel');
-const templatesModel = require('../models/emailTemplatesModel');
-const { buildDatesTakenNotice } = require('../utils/datesTakenNotice');
-const { withdrawLinksOverlapping } = require('../utils/paymentLinkLifecycle');
-const { runLastLooks } = require('../utils/paymentPollRunner');
+const paymentLinksModel = require('../domains/payments/models/paymentLinksModel');
+const realLogModel = require('../domains/emails/models/emailLogModel');
+const templatesModel = require('../domains/emails/models/emailTemplatesModel');
+const { buildDatesTakenNotice } = require('../domains/reservations/utils/datesTakenNotice');
+const { withdrawLinksOverlapping } = require('../domains/payments/utils/paymentLinkLifecycle');
+const { runLastLooks } = require('../domains/payments/utils/paymentPollRunner');
 const { fakeProvider } = require('./paymentLinkLifecycleFixture');
 
 const settingsModel = { read: () => ({ companyName: 'Demo' }), decryptedSmtpSettings: () => ({}) };
@@ -44,9 +44,9 @@ function devisTaken(start) {
 
 const lookNow = async (linkId, provider, effect = {}) => {
   db.prepare('UPDATE payment_links SET lastLookAt = ? WHERE id = ? AND lastLookAt IS NOT NULL').run(new Date(Date.now() - 1000).toISOString(), linkId);
-  return runLastLooks({ database: db, paymentLinksModel, provider, devisModel: require('../models/devisModel'), now: new Date(), ...effect });
+  return runLastLooks({ database: db, paymentLinksModel, provider, devisModel: require('../domains/devis/models/devisModel'), now: new Date(), ...effect });
 };
-const pendingLooks = () => require('../models/pluginsModel').buildModel(db).countPendingLastLooks();
+const pendingLooks = () => require('../domains/settings/models/pluginsModel').buildModel(db).countPendingLastLooks();
 
 test('rule 64 (R1) — a payment in flight 24 h after the withdrawal: re-reads stop, closed without a notice, one alert, uninstall released', async () => {
   const h = harness();
@@ -87,7 +87,7 @@ test('rule 64 (R1) — a stay whose link closed with a payment in flight is neve
 });
 
 test('rule 52 (R1) — the guard names withdrawn links too', () => {
-  const { lastLookBlocker } = require('../controllers/pluginsController').__test;
+  const { lastLookBlocker } = require('../domains/settings/controllers/pluginsController').__test;
   assert.equal(lastLookBlocker(1).message, '1 lien retiré ou expiré dont le paiement reste à vérifier : réessayer plus tard.');
   assert.equal(lastLookBlocker(2).message, '2 liens retirés ou expirés dont le paiement reste à vérifier : réessayer plus tard.');
 });
@@ -98,7 +98,7 @@ test('rule 64 (R2, Kilo) — a link withdrawn while it was minted never holds ba
   const minted = addLink(s.stayId, { type: 'balance' });
   const withdrawn = paymentLinksModel.cancelIfOpen(minted, { reason: 'dates-taken' });
   paymentLinksModel.closeForNotice(minted, 'never-sent');
-  await require('../utils/paymentLinkDeactivation').deactivateAbandonedLinks([withdrawn], { paymentLinksModel, providerFor: () => fakeProvider() });
+  await require('../domains/payments/utils/paymentLinkDeactivation').deactivateAbandonedLinks([withdrawn], { paymentLinksModel, providerFor: () => fakeProvider() });
   assert.equal(linkOf(minted).remoteCancelPendingAt, null);
   assert.ok(linkOf(minted).lastLookAt, 'its payment is still read once after the deactivation');
   assert.equal(linkOf(minted).noticeClosedReason, 'never-sent');
@@ -108,7 +108,7 @@ test('rule 64 (R2, Kilo) — a link withdrawn while it was minted never holds ba
 });
 
 test('rule 64 (R2) — the mint that loses its nights closes its own link for the notice', async () => {
-  const { storeUnlessNightsLost } = require('../utils/paymentRequestService').__test;
+  const { storeUnlessNightsLost } = require('../domains/payments/utils/paymentRequestService').__test;
   const s = devisTaken(630);
   const deactivated = [];
   await assert.rejects(storeUnlessNightsLost({ database: db, paymentLinksModel }, s.stayId, {
@@ -132,7 +132,7 @@ test('rule 64 (n5) — a link withdrawn before the taker was recorded is closed 
 });
 
 test('rule 64 (n4) — a history row that cannot be written after SMTP acceptance: other templates keep their `failed` trace', async () => {
-  const { sendReservationTemplateEmail } = require('../utils/reservationEmailSender');
+  const { sendReservationTemplateEmail } = require('../domains/reservations/utils/reservationEmailSender');
   const propertyId = freshProperty();
   const stayId = addStay({ propertyId, start: inDays(650), end: inDays(652), extra: { clientId: newClient() } });
   let failNext = true;

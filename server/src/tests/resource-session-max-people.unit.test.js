@@ -6,8 +6,8 @@ const fs = require('fs');
 const path = require('path');
 const Database = require('better-sqlite3');
 
-const resourcesController = require('../controllers/resourcesController');
-const resourcesModel = require('../models/resourcesModel');
+const resourcesController = require('../domains/catalogue/controllers/resourcesController');
+const resourcesModel = require('../domains/catalogue/models/resourcesModel');
 
 const schemaDb = () => {
   const db = new Database(':memory:');

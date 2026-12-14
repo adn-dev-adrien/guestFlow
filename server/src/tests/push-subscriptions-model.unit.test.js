@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const { create: createModel } = require('../models/pushSubscriptionsModel');
+const { create: createModel } = require('../domains/emails/models/pushSubscriptionsModel');
 const { applyPushChannelPrefsSchema } = require('../migrations/pushChannelPrefsMigration');
 
 // specs/guest-app/pwa-push-notifications.md §5 — per-(user,device) subscriptions + per-user prefs (default ON).

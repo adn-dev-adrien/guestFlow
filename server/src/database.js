@@ -8,7 +8,7 @@ const path = require('path');
 
 // DB_PATH env var lets CI/CD point to a persistent location outside the deployment folder.
 // PERSISTENT_DB is used by deployment scripts. Falls back to the traditional location so existing dev setups are unaffected.
-require('./utils/testProcessIsolation').isolate();
+require('./db/testProcessIsolation').isolate();
 const dbPath = process.env.DB_PATH || process.env.PERSISTENT_DB || path.join(__dirname, '..', 'guestflow.db');
 const db = new Database(dbPath);
 // Exposed so index.js can surface it in the single boot banner without a second computation.
@@ -18,6 +18,6 @@ db.pragma('journal_mode = WAL');
 db.pragma('foreign_keys = ON');
 // Every `db.transaction(fn)()` takes the write lock up front: a read-then-write handler no longer fails with SQLITE_BUSY
 // when another connection commits in between (specs/plugins/plugins-phase-3a-online-payment.md rule 29).
-require('./utils/immediateTransactions').makeImmediateByDefault(db);
+require('./domains/payments/utils/immediateTransactions').makeImmediateByDefault(db);
 
 module.exports = db;

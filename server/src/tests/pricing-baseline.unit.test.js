@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const { calculateReservationQuote } = require('../utils/pricing').__test;
+const { calculateReservationQuote } = require('../domains/pricing/utils/pricing').__test;
 
 // specs/pricing/tariff-recipes.md (former plan step 1) — the regression net for the whole tariff-recipes work.
 // These totals are recorded against the PRE-CHANGE engine and must stay green through every

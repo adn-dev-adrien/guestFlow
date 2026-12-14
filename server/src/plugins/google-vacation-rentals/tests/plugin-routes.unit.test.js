@@ -15,9 +15,9 @@ console.log = silent;
 const registry = require('../../sdk/registry');
 const eventBus = require('../../sdk/eventBus');
 const loader = require('../../loader');
-const { buildModel: buildPluginsModel } = require('../../../models/pluginsModel');
-const { buildModel: buildPluginSettingsModel } = require('../../../models/pluginSettingsModel');
-const { createController } = require('../../../controllers/pluginsController');
+const { buildModel: buildPluginsModel } = require('../../../domains/settings/models/pluginsModel');
+const { buildModel: buildPluginSettingsModel } = require('../../../domains/settings/models/pluginSettingsModel');
+const { createController } = require('../../../domains/settings/controllers/pluginsController');
 const gvr = require('..');
 const { MIGRATIONS } = require('../model');
 

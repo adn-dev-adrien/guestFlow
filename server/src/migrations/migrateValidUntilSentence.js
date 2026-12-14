@@ -27,7 +27,7 @@
  */
 
 const crypto = require('crypto');
-const { VALID_UNTIL_SENTENCE, VALID_UNTIL_FLAG, VALID_UNTIL_BLOCK } = require('../utils/defaultEmailTemplatesRegistry');
+const { VALID_UNTIL_SENTENCE, VALID_UNTIL_FLAG, VALID_UNTIL_BLOCK } = require('../domains/emails/utils/defaultEmailTemplatesRegistry');
 
 const MIGRATION_NAME = 'payment_link_valid_until_sentence_v1';
 const MIGRATION_NAME_V2 = 'payment_link_valid_until_sentence_v2';

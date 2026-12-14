@@ -14,9 +14,9 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const sessionsModelModule = require('../models/sessionsModel');
-const authController = require('../controllers/authController');
-const { buildController } = require('../controllers/usersController');
+const sessionsModelModule = require('../domains/settings/models/sessionsModel');
+const authController = require('../domains/settings/controllers/authController');
+const { buildController } = require('../domains/settings/controllers/usersController');
 
 // ---------- sessionsModel against a real in-memory SQLite, same shape as the store ----------
 

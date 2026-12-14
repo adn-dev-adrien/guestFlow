@@ -8,8 +8,8 @@ const assert = require('node:assert/strict');
 const { buildVatGoldenDb } = require('./vatRegimeGoldenFixture');
 
 const db = buildVatGoldenDb();
-const controller = require('../controllers/vatRegimeController');
-const vatRegimeModel = require('../models/vatRegimeModel');
+const controller = require('../domains/finance/controllers/vatRegimeController');
+const vatRegimeModel = require('../domains/finance/models/vatRegimeModel');
 
 const call = (fn, { body, params } = {}) => {
   const res = { statusCode: 200, body: undefined, status(c) { this.statusCode = c; return this; }, json(b) { this.body = b; return this; }, end() { return this; } };

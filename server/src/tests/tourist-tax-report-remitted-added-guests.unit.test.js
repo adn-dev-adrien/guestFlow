@@ -5,9 +5,9 @@ process.env.DB_PATH = ':memory:';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { db, respond, NO_ACOMPTE, PLATFORM, fiche } = require('./moneyLedgerFixture');
-const reportController = require('../controllers/touristTaxReportController');
-const { reportTotals } = require('../utils/touristTaxReport');
-const { quoteStoredReservation } = require('../utils/storedReservationQuote');
+const reportController = require('../domains/pricing/controllers/touristTaxReportController');
+const { reportTotals } = require('../domains/pricing/utils/touristTaxReport');
+const { quoteStoredReservation } = require('../domains/reservations/utils/storedReservationQuote');
 
 const pad2 = (n) => String(n).padStart(2, '0');
 
@@ -114,8 +114,8 @@ test('rule 3 — a stay declared for its added guests alone IS one stay of ours:
 
 test('rule 3 — the CSV total line counts the added-only stay once, like its night lines', (t) => {
   const { month } = seedAddedOnly(t);
-  const { touristTaxReportCsv } = require('../utils/touristTaxReportCsv');
-  const read = require('../models/touristTaxReportModel').getReport({ period: 'month', month });
+  const { touristTaxReportCsv } = require('../domains/pricing/utils/touristTaxReportCsv');
+  const read = require('../domains/pricing/models/touristTaxReportModel').getReport({ period: 'month', month });
   const totalLine = touristTaxReportCsv(read.data, 'list').split('\n').find((l) => l.includes('Total à reverser'));
   assert.ok(totalLine, 'the total line');
   assert.ok(!/(^|;|,|")0 séjour/.test(totalLine), 'no « 0 séjour » total against night lines');
@@ -124,7 +124,7 @@ test('rule 3 — the CSV total line counts the added-only stay once, like its ni
 
 test('rule 3 — the declarations due line of the added-only stay holds one stay and the added tax', (t) => {
   const { added, month } = seedAddedOnly(t);
-  const model = require('../models/touristTaxReportModel');
+  const model = require('../domains/pricing/models/touristTaxReportModel');
   const [y, m] = month.split('-').map(Number);
   const d = new Date(y, m, 5);
   const today = `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-05`;

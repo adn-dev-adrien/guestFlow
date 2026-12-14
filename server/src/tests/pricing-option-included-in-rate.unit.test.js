@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const { calculateReservationQuote } = require('../utils/pricing').__test;
+const { calculateReservationQuote } = require('../domains/pricing/utils/pricing').__test;
 
 // specs/options/per-property-default-options.md — an option that is a property DEFAULT configured « offered »
 // (`property_option_defaults.offered = 1`) is INCLUDED in the night rate. The engine tags its line

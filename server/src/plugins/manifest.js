@@ -10,7 +10,7 @@
 
 const fs = require('fs');
 const path = require('path');
-const { isVersion, isRange } = require('../utils/semverRange');
+const { isVersion, isRange } = require('../shared/semverRange');
 
 const ID_RE = /^[a-z][a-z0-9-]{1,40}$/;
 const SOURCE_ROOT = __dirname;

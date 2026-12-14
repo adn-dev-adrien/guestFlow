@@ -5,7 +5,7 @@ process.env.DB_PATH = ':memory:';
 process.env.TZ = 'Europe/Paris';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { splitMidStayExtras, resolveMidStaySplit } = require('../utils/pricing/settlement');
+const { splitMidStayExtras, resolveMidStaySplit } = require('../domains/pricing/utils/pricing/settlement');
 
 const line = (optionId, totalPrice, inComplement = 1) => ({ optionId, title: `Option ${optionId}`, totalPrice, unitPrice: totalPrice, billedUnits: 1, inComplement });
 const note = (key, amount) => [{ id: 1, total: amount, lines: [{ key, amount }] }];
@@ -40,10 +40,10 @@ test('rule 21 — a collected end-of-stay complement is read back from its store
 
 test('rules 21, 31 — end to end: a sale card-paid on a stay not started asks nothing more at arrival', () => {
   const db = require('../database');
-  const extraSale = require('../utils/extraSale');
-  const { quoteStoredReservation } = require('../utils/storedReservationQuote');
-  const { todayIso } = require('../utils/localDate');
-  const { addDaysToIsoDate } = require('../utils/devisHelpers');
+  const extraSale = require('../domains/pricing/utils/extraSale');
+  const { quoteStoredReservation } = require('../domains/reservations/utils/storedReservationQuote');
+  const { todayIso } = require('../shared/localDate');
+  const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
   db.prepare("INSERT INTO properties (id, name, maxGuests, depositEnabled) VALUES (9501, 'Carte', 8, 0)").run();
   db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (9501, 'Camille', 'Carte')").run();
   db.prepare("INSERT INTO pricing_rules (propertyId, label, pricePerNight) VALUES (9501, 'Standard', 100)").run();

@@ -4,7 +4,7 @@
 // refused even though its session is still open, and never falls back to the stale session copy.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const authController = require('../controllers/authController');
+const authController = require('../domains/settings/controllers/authController');
 const { setup, fakeRes, fakeSession } = require('./accountSecurityFixture');
 
 function call(handler, session, body = {}) {

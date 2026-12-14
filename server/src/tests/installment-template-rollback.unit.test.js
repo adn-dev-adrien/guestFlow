@@ -4,8 +4,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { runInstallmentTemplateAnchorMigration } = require('../migrations/migrateInstallmentTemplateAnchor');
-const { DEFAULT_TEMPLATES } = require('../utils/defaultEmailTemplatesRegistry');
-const { templateWhen } = require('../utils/templateWhen');
+const { DEFAULT_TEMPLATES } = require('../domains/emails/utils/defaultEmailTemplatesRegistry');
+const { templateWhen } = require('../domains/emails/utils/templateWhen');
 const { freshDb, seedProperty } = require('./guestEmailSequenceFixtures');
 
 const SENTINEL = '2000-01-01 00:00:00';

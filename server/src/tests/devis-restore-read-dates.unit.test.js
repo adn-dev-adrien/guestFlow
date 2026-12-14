@@ -11,11 +11,11 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const f = require('./ledgerFixture');
-const devisModel = require('../models/devisModel');
-const propertiesModel = require('../models/propertiesModel');
-const paymentLinksModel = require('../models/paymentLinksModel');
-const { buildContext } = require('../utils/emailContextBuilder');
-const { todayIso } = require('../utils/localDate');
+const devisModel = require('../domains/devis/models/devisModel');
+const propertiesModel = require('../domains/catalogue/models/propertiesModel');
+const paymentLinksModel = require('../domains/payments/models/paymentLinksModel');
+const { buildContext } = require('../domains/emails/utils/emailContextBuilder');
+const { todayIso } = require('../shared/localDate');
 
 const { db, inDays } = f;
 f.seed();

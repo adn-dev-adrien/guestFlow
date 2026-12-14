@@ -8,12 +8,12 @@ const assert = require('node:assert/strict');
 
 const { freshDb, seedProperty, seedClient, seedReservation, settingsStub, mailer } = require('./guestEmailSequenceFixtures');
 const { call } = require('./emailTextsFixture');
-const { buildController: buildEmails } = require('../controllers/emailsController');
-const { buildController: buildTemplates } = require('../controllers/emailTemplatesController');
-const emailTemplatesModel = require('../models/emailTemplatesModel');
-const emailLogModel = require('../models/emailLogModel');
-const emailPreferencesModel = require('../models/emailPreferencesModel');
-const guestEmailSendsModel = require('../models/guestEmailSendsModel');
+const { buildController: buildEmails } = require('../domains/emails/controllers/emailsController');
+const { buildController: buildTemplates } = require('../domains/emails/controllers/emailTemplatesController');
+const emailTemplatesModel = require('../domains/emails/models/emailTemplatesModel');
+const emailLogModel = require('../domains/emails/models/emailLogModel');
+const emailPreferencesModel = require('../domains/emails/models/emailPreferencesModel');
+const guestEmailSendsModel = require('../domains/emails/models/guestEmailSendsModel');
 const { FAR_YEAR } = require('./farYearFixture');
 
 function setup() {

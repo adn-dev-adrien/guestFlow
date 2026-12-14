@@ -6,11 +6,11 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { setup, isoDay } = require('./emailTextsFixture');
-const { buildController } = require('../controllers/emailReadinessController');
-const arrivalFactsModel = require('../models/propertyArrivalFactsModel');
-const { buildContext } = require('../utils/emailContextBuilder');
-const { renderTemplate } = require('../utils/emailTemplateRenderer');
-const { loadReservationGraph } = require('../utils/reservationEmailGraph');
+const { buildController } = require('../domains/emails/controllers/emailReadinessController');
+const arrivalFactsModel = require('../domains/reservations/models/propertyArrivalFactsModel');
+const { buildContext } = require('../domains/emails/utils/emailContextBuilder');
+const { renderTemplate } = require('../domains/emails/utils/emailTemplateRenderer');
+const { loadReservationGraph } = require('../domains/reservations/utils/reservationEmailGraph');
 
 const FULL = { companyName: 'Les Prés', companyPhone: '06 12 34 56 78', smtpFromName: 'Claire' };
 

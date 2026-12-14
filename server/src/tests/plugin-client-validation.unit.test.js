@@ -10,7 +10,7 @@ const path = require('path');
 process.env.DB_PATH = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'gf-client-validation-')), 'g.db');
 const db = require('../database');
 const core = require('../plugins/sdk/coreServices');
-const { isValidEmail } = require('../utils/clientValidation');
+const { isValidEmail } = require('../domains/clients/utils/clientValidation');
 
 const pid = db.prepare("INSERT INTO properties (name, maxGuests) VALUES ('Gîte', 4)").run().lastInsertRowid;
 const placeholder = db.prepare("INSERT INTO clients (firstName, lastName) VALUES ('GdF', 'Réservation')").run().lastInsertRowid;

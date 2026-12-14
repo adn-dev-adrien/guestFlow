@@ -16,7 +16,7 @@ const {
 
 const NOW = () => new Date('2027-06-01T10:00:00Z');
 
-require('../../../utils/platformNameFormat').setDirectChannels(['lodgify']);
+require('../../../domains/calendar/utils/platformNameFormat').setDirectChannels(['lodgify']);
 
 function failedJob(model, reservationId) {
   const job = model.enqueue(reservationId, 'staging', `staging-guestflow-${reservationId}`);

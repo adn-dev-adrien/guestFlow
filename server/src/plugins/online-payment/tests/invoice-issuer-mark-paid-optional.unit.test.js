@@ -4,7 +4,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { buildQontoClient } = require('../../../utils/qonto/qontoClient');
+const { buildQontoClient } = require('../../../domains/payments/utils/qonto/qontoClient');
 const { createQontoInvoiceIssuer } = require('../invoiceIssuer');
 const { FAR_YEAR: Y } = require('../../../tests/farYearFixture');
 

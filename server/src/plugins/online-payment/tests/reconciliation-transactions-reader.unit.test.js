@@ -5,7 +5,7 @@ const Database = require('better-sqlite3');
 const { up, upV3, upV8 } = require('../reconciliation/schema');
 const { createBankTransactionsModel } = require('../reconciliation/bankTransactionsModel');
 const { readTransactions, firstReadFrom } = require('../reconciliation/transactionsReader');
-const { buildQontoClient } = require('../../../utils/qonto/qontoClient');
+const { buildQontoClient } = require('../../../domains/payments/utils/qonto/qontoClient');
 
 const credit = (id, cents, over = {}) => ({
   id, amountCents: cents, currency: 'EUR', side: 'credit', status: 'completed', operationType: 'income',

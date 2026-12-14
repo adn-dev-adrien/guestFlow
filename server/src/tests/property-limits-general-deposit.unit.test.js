@@ -4,7 +4,7 @@ process.env.DB_PATH = ':memory:';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const db = require('../database');
-const { limits } = require('../controllers/propertiesController');
+const { limits } = require('../domains/catalogue/controllers/propertiesController');
 
 const answer = () => { let body; limits({}, { json: (b) => { body = b; } }); return body; };
 

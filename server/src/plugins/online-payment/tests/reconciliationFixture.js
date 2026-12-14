@@ -19,14 +19,14 @@ const { createBankTransactionsModel } = require('../reconciliation/bankTransacti
 const { createReconciliationModel } = require('../reconciliation/reconciliationModel');
 const { createFicheWriter } = require('../reconciliation/ficheWriter');
 const { createReconciliationController } = require('../reconciliation/controller');
-const { buildLedger } = require('../../../utils/reservationLedger');
-const { parseGroup } = require('../../../utils/arrivalPaymentGroup');
-const { platformDisplay } = require('../../../utils/platformDisplay');
-const { applyPaymentMark, computePlatformCommission, takeBackRefusal } = require('../../../utils/reservationPaymentMark');
-const reservations = require('../../../models/reservationsModel');
-const paymentLinks = require('../../../models/paymentLinksModel');
-const { todayIso } = require('../../../utils/localDate');
-const { addDaysToIsoDate } = require('../../../utils/devisHelpers');
+const { buildLedger } = require('../../../domains/reservations/utils/reservationLedger');
+const { parseGroup } = require('../../../domains/reservations/utils/arrivalPaymentGroup');
+const { platformDisplay } = require('../../../domains/calendar/utils/platformDisplay');
+const { applyPaymentMark, computePlatformCommission, takeBackRefusal } = require('../../../domains/reservations/utils/reservationPaymentMark');
+const reservations = require('../../../domains/reservations/models/reservationsModel');
+const paymentLinks = require('../../../domains/payments/models/paymentLinksModel');
+const { todayIso } = require('../../../shared/localDate');
+const { addDaysToIsoDate } = require('../../../domains/devis/utils/devisHelpers');
 
 // The Mollie suites pay their links on the real day: until the qonto-online-payouts suite moves it back, Qonto acquires nothing here.
 setAcquiringSinceForTests(`${FAR_YEAR}-01-01`);
@@ -76,7 +76,7 @@ function build({ connected = true, qontoConfigured = true, startDate = dayAt(-22
   const settings = { get: (k) => store.get(k) || '', set: (k, v) => store.set(k, v) };
   const transactions = createBankTransactionsModel(db);
   const model = createReconciliationModel(db);
-  const writer = createFicheWriter({ model, applyPaymentMark: mark, computePlatformCommission, reservations, installments: require('../../../models/installmentsModel').buildModel(db), takeBackRefusal });
+  const writer = createFicheWriter({ model, applyPaymentMark: mark, computePlatformCommission, reservations, installments: require('../../../domains/payments/models/installmentsModel').buildModel(db), takeBackRefusal });
   const calls = { qonto: 0, read: 0 };
   const controller = createReconciliationController({
     db, settings, transactions, model, writer, mollie, mollieStatements,

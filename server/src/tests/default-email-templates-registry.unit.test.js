@@ -12,9 +12,9 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { DEFAULT_TEMPLATES, ARRIVAL_REMINDER_7D_BODY, ARRIVAL_REMINDER_1D_BODY } = require('../utils/defaultEmailTemplatesRegistry');
-const { buildContext } = require('../utils/emailContextBuilder');
-const { AUTOMATIC_KEYS, OUTSIDE_STAY_TEMPLATE_KEYS } = require('../utils/outsideMailTemplates');
+const { DEFAULT_TEMPLATES, ARRIVAL_REMINDER_7D_BODY, ARRIVAL_REMINDER_1D_BODY } = require('../domains/emails/utils/defaultEmailTemplatesRegistry');
+const { buildContext } = require('../domains/emails/utils/emailContextBuilder');
+const { AUTOMATIC_KEYS, OUTSIDE_STAY_TEMPLATE_KEYS } = require('../domains/emails/utils/outsideMailTemplates');
 
 // The e-mails of no stay read no stay: their names come from their sender (a plugin states the facts) and are pinned by their own suite (outside-stay-email-templates.unit.test.js).
 const OF_NO_STAY = new Set(OUTSIDE_STAY_TEMPLATE_KEYS.filter((key) => AUTOMATIC_KEYS.includes(key) || key === 'voucher_payment_link' || key === 'outside_invoice' || key === 'session_cancellation_notice'));

@@ -5,8 +5,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const { firstSessionConflict, sessionKey } = require('../utils/resourceSessionConflicts');
-const { buildModel } = require('../models/resourceOtherUsesModel');
+const { firstSessionConflict, sessionKey } = require('../domains/catalogue/utils/resourceSessionConflicts');
+const { buildModel } = require('../domains/catalogue/models/resourceOtherUsesModel');
 
 const BATH = 2;
 const NOW = new Date();

@@ -3,13 +3,13 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-require.cache[require.resolve('../models/settingsModel')] = {
+require.cache[require.resolve('../domains/settings/models/settingsModel')] = {
   exports: { smtpConfigured: () => true, read: () => ({}), decryptedSmtpSettings: () => ({}) },
 };
-require.cache[require.resolve('../utils/emailService')] = {
+require.cache[require.resolve('../domains/emails/utils/emailService')] = {
   exports: { createEmailService: () => ({ sendTest: () => Promise.reject(new Error('535 auth failed at smtp.example.invalid')) }) },
 };
-const controller = require('../controllers/settingsController');
+const controller = require('../domains/settings/controllers/settingsController');
 
 test('rule 44: SMTP_TEST_FAILED carries a French message', async () => {
   const res = { statusCode: 200, status(code) { this.statusCode = code; return this; }, json(body) { this.body = body; return this; } };

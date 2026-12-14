@@ -11,7 +11,7 @@ const { skipWithout } = require('../plugins/sdk/testing');
 const assert = require('node:assert/strict');
 const Module = require('module');
 
-const { splitComplementBuckets } = require('../utils/complementBuckets');
+const { splitComplementBuckets } = require('../domains/reservations/utils/complementBuckets');
 
 // ── le split ────────────────────────────────────────────────────────────────
 
@@ -93,17 +93,17 @@ function buildController({ captures, prev = {} }) {
     return () => null;
   } });
   const modules = {
-    '../utils/pricing': { calculateReservationQuote: () => ({}) },
-    '../utils/financeValidation': require('../utils/financeValidation'),
-    '../utils/occupancy': { getNightBlocksFromTimes: () => ({}), buildOccupiedDatesFromReservations: () => [] },
-    '../utils/reservationHelpers': { computeNextIcalSyncLocked: () => 0, getTodayIsoDate: () => '2026-07-01' },
-    '../utils/reservationAudit': { buildAuditSnapshotFromPayload: () => ({}), computeAuditChanges: () => [] },
-    '../utils/bedDistribution': { suggestBedDistribution: () => null },
-    '../utils/forceItemContribsCapture': { captureContribsOnFlip: () => null, clearContribsOnUnflip: () => null },
-    '../models/establishmentClosuresModel': new Proxy({}, { get: () => () => null }),
-    '../models/reservationsModel': reservationsModelMock,
-    '../models/settingsModel': { read: () => ({}) },
-    '../models/propertyOptionDefaultsModel': { listForProperty: () => [] },
+    '../domains/pricing/utils/pricing': { calculateReservationQuote: () => ({}) },
+    '../domains/finance/utils/financeValidation': require('../domains/finance/utils/financeValidation'),
+    '../domains/reservations/utils/occupancy': { getNightBlocksFromTimes: () => ({}), buildOccupiedDatesFromReservations: () => [] },
+    '../domains/reservations/utils/reservationHelpers': { computeNextIcalSyncLocked: () => 0, getTodayIsoDate: () => '2026-07-01' },
+    '../domains/reservations/utils/reservationAudit': { buildAuditSnapshotFromPayload: () => ({}), computeAuditChanges: () => [] },
+    '../domains/reservations/utils/bedDistribution': { suggestBedDistribution: () => null },
+    '../domains/payments/utils/forceItemContribsCapture': { captureContribsOnFlip: () => null, clearContribsOnUnflip: () => null },
+    '../domains/calendar/models/establishmentClosuresModel': new Proxy({}, { get: () => () => null }),
+    '../domains/reservations/models/reservationsModel': reservationsModelMock,
+    '../domains/settings/models/settingsModel': { read: () => ({}) },
+    '../domains/catalogue/models/propertyOptionDefaultsModel': { listForProperty: () => [] },
     '../database': dbMock,
   };
   Module.prototype.require = function patched(id) {
@@ -111,8 +111,8 @@ function buildController({ captures, prev = {} }) {
     return origRequire.call(this, id);
   };
   try {
-    delete require.cache[require.resolve('../controllers/reservationsController')];
-    return require('../controllers/reservationsController');
+    delete require.cache[require.resolve('../domains/reservations/controllers/reservationsController')];
+    return require('../domains/reservations/controllers/reservationsController');
   } finally { Module.prototype.require = origRequire; }
 }
 

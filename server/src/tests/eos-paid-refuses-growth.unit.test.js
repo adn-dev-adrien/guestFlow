@@ -179,7 +179,7 @@ test('finding 1: the same stay with its solde paid: refused, nothing would claim
 // Audit R26 D21 review L3 — a direct stay paid by a plan keeps its solde at 0: the unpaid installments are what claims a rise
 // (the save re-spreads it on them, direct-installments rules 7-9a). A checked-out stay with one installment still unpaid
 // accepts a removed discount, the installment taking it; a fully paid plan is still refused.
-const installmentsController = require('../controllers/installmentsController');
+const installmentsController = require('../domains/payments/controllers/installmentsController');
 
 async function checkedOutOnPlan(paidCount) {
   const stay = fiche(NO_ACOMPTE, 'direct', { customOptions: [forced(20)], discountPercent: 5 });

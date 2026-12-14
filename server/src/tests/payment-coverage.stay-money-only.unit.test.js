@@ -5,9 +5,9 @@ process.env.TZ = 'Europe/Paris';
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { coverageOf } = require('../utils/paymentCoverage');
-const settlements = require('../models/paymentSettlementsModel');
-const { syncStay } = require('../utils/paymentAllocationsSync');
+const { coverageOf } = require('../domains/payments/utils/paymentCoverage');
+const settlements = require('../domains/payments/models/paymentSettlementsModel');
+const { syncStay } = require('../domains/payments/utils/paymentAllocationsSync');
 const {
   db, fiche, pay, ficheView, rowOf, NO_ACOMPTE, S, forced, TODAY,
 } = require('./moneyLedgerFixture');

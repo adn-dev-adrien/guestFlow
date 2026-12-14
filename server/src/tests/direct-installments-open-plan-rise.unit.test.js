@@ -2,7 +2,7 @@
 // plain arrival complement; « Reste de l'échéancier » names only what a CLOSED plan leaves to the arrival.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { calculateReservationQuote } = require('../utils/pricing');
+const { calculateReservationQuote } = require('../domains/pricing/utils/pricing');
 const { engineDb, STAY } = require('./directInstallmentsEngineFixtures');
 
 test('rule 63 — an open plan fully paid and a rise: the line is the complement\'s remainder, not « Reste de l’échéancier »', () => {

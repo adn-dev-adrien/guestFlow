@@ -7,8 +7,8 @@ const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
 function loadModelCountingVerifications() {
-  const hashPath = require.resolve('../utils/passwordHash');
-  const modelPath = require.resolve('../models/usersModel');
+  const hashPath = require.resolve('../domains/settings/utils/passwordHash');
+  const modelPath = require.resolve('../domains/settings/models/usersModel');
   const real = require(hashPath);
   const calls = [];
   const saved = { hash: require.cache[hashPath], model: require.cache[modelPath] };

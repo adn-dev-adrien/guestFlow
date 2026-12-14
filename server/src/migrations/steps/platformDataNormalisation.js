@@ -194,7 +194,7 @@ function runPlatformDataNormalisation(db) {
   if (process.env.SKIP_MIGRATIONS !== 'true') {
     const migrationName = 'ical_feed_marks_stays_closed_v1';
     if (!db.prepare('SELECT 1 FROM migrations WHERE name = ?').get(migrationName)) {
-      const { runClosedFeedMigration } = require('../../utils/icalClosedFeed');
+      const { runClosedFeedMigration } = require('../../domains/calendar/utils/icalClosedFeed');
       const tx = db.transaction(() => {
         const ticked = runClosedFeedMigration(db);
         db.prepare('INSERT INTO migrations (name) VALUES (?)').run(migrationName);

@@ -11,7 +11,7 @@ const assert = require('node:assert/strict');
 const {
   db, controller, respond, ADMIN, TODAY, rowOf, mark, NO_ACOMPTE, WITH_ACOMPTE, D, S, fiche, register, cancel, giveAll,
 } = require('./moneyLedgerFixture');
-const { bucketSharesOf } = require('../utils/paymentTenders');
+const { bucketSharesOf } = require('../domains/payments/utils/paymentTenders');
 const { optionalPlugin, skipWithout } = require('../plugins/sdk/testing');
 
 const { create: createAccountingModel } = optionalPlugin(() => require('../plugins/accounting-export/accountingModel'));

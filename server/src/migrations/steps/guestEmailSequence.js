@@ -8,7 +8,7 @@ function runGuestEmailSequence(db) {
   // specs/emails/guest-email-sequence.md §5 — the send ledger of the guest email sequence, and the data its
   // emails read. The ledger is NOT email_log: email_log is purged 3 days after arrival, the ledger never
   // is, and its UNIQUE dedupKey is what makes a second send impossible (rules 11-12).
-  require('../../utils/guestEmailSequenceSchema').applyGuestEmailSequenceSchema(db);
+  require('../../domains/emails/utils/guestEmailSequenceSchema').applyGuestEmailSequenceSchema(db);
   // One-shot: rewrite the confirmation / J-7 / J-2 bodies (Adrien validated the new copy and asked to
   // overwrite), then seed the ledger from every sequence email already sent so none leaves twice.
   if (process.env.SKIP_MIGRATIONS !== 'true') {

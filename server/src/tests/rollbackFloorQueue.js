@@ -1,9 +1,9 @@
 // Shared fixture of the rollback-queue suites (specs/hosting/self-update-and-releases.md rules 33, 43): what the manual queue
 // of the rollback floor (v3.18.0 and v3.19.0, identical here) reads in `email_templates`. Copied from
-// `git show v3.19.0:server/src/models/emailLogModel.js` (`listPending`) and its registry's
+// `git show v3.19.0:server/src/domains/emails/models/emailLogModel.js` (`listPending`) and its registry's
 // `EVENT_TRIGGERED_STABLE_KEYS` and `DEFAULT_TEMPLATES`; a later floor that changes them must update this file.
 
-// Every default template the floor's own registry seeds (`git show v3.19.0:server/src/utils/defaultEmailTemplatesRegistry.js`).
+// Every default template the floor's own registry seeds (`git show v3.19.0:server/src/domains/emails/utils/defaultEmailTemplatesRegistry.js`).
 // The floor knows how to render these; any other default template is new to it.
 const FLOOR_TEMPLATE_KEYS = Object.freeze([
   'arrival_reminder_1d', 'arrival_reminder_7d', 'balance_reminder', 'balance_request', 'cancellation_notice',

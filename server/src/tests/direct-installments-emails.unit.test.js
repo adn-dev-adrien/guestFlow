@@ -3,16 +3,16 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { DEFAULT_TEMPLATES, EVENT_TRIGGERED_STABLE_KEYS, PAYMENT_STABLE_KEYS, PLUGIN_OF_TEMPLATE } = require('../utils/defaultEmailTemplatesRegistry');
-const { ensureDefaultEmailTemplates } = require('../utils/defaultEmailTemplatesSeed');
-const { buildContext } = require('../utils/emailContextBuilder');
-const { requestContext } = require('../utils/installmentPlan');
-const { createInstallmentRequests } = require('../utils/installmentRequests');
-const { buildController } = require('../controllers/emailsController');
+const { DEFAULT_TEMPLATES, EVENT_TRIGGERED_STABLE_KEYS, PAYMENT_STABLE_KEYS, PLUGIN_OF_TEMPLATE } = require('../domains/emails/utils/defaultEmailTemplatesRegistry');
+const { ensureDefaultEmailTemplates } = require('../domains/emails/utils/defaultEmailTemplatesSeed');
+const { buildContext } = require('../domains/emails/utils/emailContextBuilder');
+const { requestContext } = require('../domains/payments/utils/installmentPlan');
+const { createInstallmentRequests } = require('../domains/payments/utils/installmentRequests');
+const { buildController } = require('../domains/emails/controllers/emailsController');
 const registry = require('../plugins/sdk/registry');
-const { buildModel: buildLogModel } = require('../models/emailLogModel');
-const { buildModel: buildQueueModel } = require('../models/emailManualQueueModel');
-const { buildModel: buildTemplatesModel } = require('../models/emailTemplatesModel');
+const { buildModel: buildLogModel } = require('../domains/emails/models/emailLogModel');
+const { buildModel: buildQueueModel } = require('../domains/emails/models/emailManualQueueModel');
+const { buildModel: buildTemplatesModel } = require('../domains/emails/models/emailTemplatesModel');
 const { createHarness, call } = require('./directInstallmentsFixtures');
 
 const KEY = 'installment_request';

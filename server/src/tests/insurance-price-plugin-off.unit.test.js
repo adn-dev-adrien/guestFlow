@@ -8,8 +8,8 @@ const fs = require('fs');
 const path = require('path');
 const Database = require('better-sqlite3');
 
-const { calculateReservationQuote } = require('../utils/pricing');
-const insuranceOffer = require('../utils/insuranceOffer');
+const { calculateReservationQuote } = require('../domains/pricing/utils/pricing');
+const insuranceOffer = require('../domains/reservations/utils/insuranceOffer');
 const { offerInsurance, withdrawInsurance } = require('./insuranceOfferFixture');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');
@@ -87,7 +87,7 @@ test('rule 5 — « offert » is the stored one: a payload cannot make the line 
 
 test('rule 5 — the property defaults a new booking takes never carry the insurance while it is not offered', () => {
   const { db } = seed({ withLine: false });
-  const { buildController } = require('../controllers/propertyOptionDefaultsController');
+  const { buildController } = require('../domains/catalogue/controllers/propertyOptionDefaultsController');
   const ctrl = buildController({
     model: { listForProperty: () => [{ optionId: INSURANCE, offered: 0 }, { optionId: 3, offered: 1 }] },
     hideInsurance: (rows) => insuranceOffer.dropInsurance(db, rows),
@@ -127,7 +127,7 @@ test('rule 5 — with Neat active the gate steps aside: the line follows the pay
 test('rule 2 — a property that does not sell the insurance is never priced by the partner', () => {
   const { db } = seed();
   db.prepare("INSERT INTO properties (id, name) VALUES (2, 'Studio')").run();
-  const quotePostProcessors = require('../utils/quotePostProcessors');
+  const quotePostProcessors = require('../domains/pricing/utils/quotePostProcessors');
   const stay = (propertyId) => ({ engineInput: { db, ...STAY, propertyId }, quote: calculateReservationQuote({ ...STAY, db, propertyId, selectedOptions: [] }) });
   assert.equal(quotePostProcessors.snapshotFor(stay(2)), null, 'no snapshot, so no call');
   assert.notEqual(quotePostProcessors.snapshotFor(stay(1)), null);
@@ -136,10 +136,10 @@ test('rule 2 — a property that does not sell the insurance is never priced by 
 test('rule 21 — the property page lists the insurance nowhere while it is not offered, « comprise » included', () => {
   const { db } = seed({ withLine: false });
   db.prepare('INSERT INTO property_option_defaults (propertyId, optionId, offered) VALUES (1, ?, 1)').run(INSURANCE);
-  const property = require('../models/propertiesModel').buildModel(db).getByIdWithDetails(1);
+  const property = require('../domains/catalogue/models/propertiesModel').buildModel(db).getByIdWithDetails(1);
   assert.equal(property.optionIds.includes(INSURANCE), false);
   assert.equal((property.rateInclusions || []).some((l) => Number(l.optionId) === INSURANCE), false);
   offerInsurance();
-  const offered = require('../models/propertiesModel').buildModel(db).getByIdWithDetails(1);
+  const offered = require('../domains/catalogue/models/propertiesModel').buildModel(db).getByIdWithDetails(1);
   assert.equal(offered.optionIds.includes(INSURANCE), true);
 });

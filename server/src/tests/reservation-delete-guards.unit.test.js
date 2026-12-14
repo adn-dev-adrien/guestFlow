@@ -9,9 +9,9 @@ const path = require('path');
 const Module = require('module');
 const Database = require('better-sqlite3');
 
-const reservationsModel = require('../models/reservationsModel');
-const paymentLinksModel = require('../models/paymentLinksModel');
-const { deactivateOpenLinksBeforeDelete } = require('../utils/paymentLinkDeactivation');
+const reservationsModel = require('../domains/reservations/models/reservationsModel');
+const paymentLinksModel = require('../domains/payments/models/paymentLinksModel');
+const { deactivateOpenLinksBeforeDelete } = require('../domains/payments/utils/paymentLinkDeactivation');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');
 
@@ -40,20 +40,20 @@ function fakeProvider({ failCancel = false, paid = false } = {}) {
 function controllerFor(db, provider) {
   const model = reservationsModel.create(db);
   const links = paymentLinksModel.buildModel(db);
-  const util = require('../utils/paymentLinkDeactivation');
+  const util = require('../domains/payments/utils/paymentLinkDeactivation');
   const origRequire = Module.prototype.require;
   Module.prototype.require = function patched(id) {
-    if (id === '../models/reservationsModel') return model;
-    if (id === '../models/paymentLinksModel') return links;
-    if (id === '../utils/paymentLinkDeactivation') {
+    if (id === '../domains/reservations/models/reservationsModel') return model;
+    if (id === '../domains/payments/models/paymentLinksModel') return links;
+    if (id === '../domains/payments/utils/paymentLinkDeactivation') {
       return { ...util, deactivateOpenLinksBeforeDelete: (rid, deps) => util.deactivateOpenLinksBeforeDelete(rid, { ...deps, providerFor: () => provider }) };
     }
     if (id === '../plugins/sdk/eventBus') return { emit() {} };
     return origRequire.call(this, id);
   };
   try {
-    delete require.cache[require.resolve('../controllers/reservationsController')];
-    return require('../controllers/reservationsController');
+    delete require.cache[require.resolve('../domains/reservations/controllers/reservationsController')];
+    return require('../domains/reservations/controllers/reservationsController');
   } finally {
     Module.prototype.require = origRequire;
   }

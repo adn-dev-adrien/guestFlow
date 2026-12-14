@@ -19,7 +19,7 @@
 
 const fs = require('fs');
 const path = require('path');
-const { sendRooted } = require('../utils/sendRooted');
+const { sendRooted } = require('../domains/emails/utils/sendRooted');
 
 const SUPPORTED_EXTENSIONS = {
   '.png':  'image/png',

@@ -3,8 +3,8 @@
 // step with what is owed, and REFUNDS' choice of the line a refund leaves.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { refileDocumentExcess } = require('../utils/pricing/settlement');
-const { documentRowsInStep, refundRowsOfDocument } = require('../utils/pricing/refunds/owed');
+const { refileDocumentExcess } = require('../domains/pricing/utils/pricing/settlement');
+const { documentRowsInStep, refundRowsOfDocument } = require('../domains/pricing/utils/pricing/refunds/owed');
 
 const BEER = 'line:a';
 const PLANK = 'line:b';

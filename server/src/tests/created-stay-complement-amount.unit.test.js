@@ -4,7 +4,7 @@ process.env.DB_PATH = ':memory:';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const f = require('./reservationSaveFixture');
-const { runCreatedComplementRepair } = require('../utils/createdComplementRepair');
+const { runCreatedComplementRepair } = require('../domains/reservations/models/createdComplementRepair');
 
 test('POST stores the complement of a line routed to it', () => {
   const id = f.createStay({ startDate: f.inDays(210), endDate: f.inDays(213), options: [{ optionId: 50, quantity: 1, inComplement: 1 }] });

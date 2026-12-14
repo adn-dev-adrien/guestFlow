@@ -9,7 +9,7 @@ const https = require('node:https');
 const net = require('node:net');
 const webpush = require('web-push');
 
-const { buildPushService, pushAgent } = require('../utils/pushService');
+const { buildPushService, pushAgent } = require('../domains/emails/utils/pushService');
 
 const vapid = { isConfigured: () => true };
 const ecdh = crypto.createECDH('prime256v1');

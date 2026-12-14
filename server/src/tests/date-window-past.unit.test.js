@@ -9,27 +9,27 @@ process.env.DB_PATH = ':memory:';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const f = require('./reservationSaveFixture');
-const devisController = require('../controllers/devisController');
-const dashboardController = require('../controllers/dashboardController');
-const icalDateDriftModel = require('../models/icalDateDriftModel');
-const { todayIso } = require('../utils/localDate');
-const { addDaysToIsoDate } = require('../utils/devisHelpers');
+const devisController = require('../domains/devis/controllers/devisController');
+const dashboardController = require('../domains/dashboard/controllers/dashboardController');
+const icalDateDriftModel = require('../domains/calendar/models/icalDateDriftModel');
+const { todayIso } = require('../shared/localDate');
+const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
 const {
   PAST_HORIZON_MESSAGE, HORIZON_MESSAGE, horizonStart, horizonEnd, dateBeforeHorizon, dateWindowMessage,
   entryDateMessage, rangesWindowMessage, stayDatesRefusal,
-} = require('../utils/stayDates');
-const { validateRange } = require('../utils/establishmentClosuresValidation');
-const { resolveWindow } = require('../utils/financeWindow');
-const { validateCollectionDate, validateArrivalPaymentDate } = require('../utils/arrivalPaymentDate');
-const installmentPlan = require('../utils/installmentPlan');
-const { validateRefundPayload } = require('../utils/refunds');
-const { validateDraft, validateApprovalCompensation, validateReceipt } = require('../utils/cancellationCompensations');
-const { createController: createCompensationsController } = require('../controllers/cancellationCompensationsController');
-const calendarNotesController = require('../controllers/calendarNotesController');
-const { buildController: buildSequenceController } = require('../controllers/emailSequenceController');
-const { buildController: buildEmailsController } = require('../controllers/emailsController');
-const { createTariffChangeJournalModel } = require('../models/tariffChangeJournalModel');
-const propertiesModel = require('../models/propertiesModel');
+} = require('../domains/reservations/utils/stayDates');
+const { validateRange } = require('../domains/calendar/utils/establishmentClosuresValidation');
+const { resolveWindow } = require('../domains/finance/utils/financeWindow');
+const { validateCollectionDate, validateArrivalPaymentDate } = require('../domains/reservations/utils/arrivalPaymentDate');
+const installmentPlan = require('../domains/payments/utils/installmentPlan');
+const { validateRefundPayload } = require('../domains/finance/utils/refunds');
+const { validateDraft, validateApprovalCompensation, validateReceipt } = require('../domains/reservations/utils/cancellationCompensations');
+const { createController: createCompensationsController } = require('../domains/reservations/controllers/cancellationCompensationsController');
+const calendarNotesController = require('../domains/calendar/controllers/calendarNotesController');
+const { buildController: buildSequenceController } = require('../domains/emails/controllers/emailSequenceController');
+const { buildController: buildEmailsController } = require('../domains/emails/controllers/emailsController');
+const { createTariffChangeJournalModel } = require('../domains/pricing/models/tariffChangeJournalModel');
+const propertiesModel = require('../domains/catalogue/models/propertiesModel');
 const closures = require('./closureConflictsFixture');
 const finance = require('./financeDashboardFixture');
 
@@ -309,9 +309,9 @@ test('rule 13: a season date range is entered in the window; a range kept as sto
 
 // Review of PR #938, F4 + F6 — the past side of a platform penalty, and the stored solde date it defaults to.
 test('reconciliation-assisted-matching rule 26 + rule 13: a penalty dated before the window is refused (422); an undated one never re-judges the stored solde date', () => {
-  const { buildController } = require('../controllers/platformPenaltiesController');
+  const { buildController } = require('../domains/finance/controllers/platformPenaltiesController');
   const controller = buildController({
-    database: f.db, penaltiesModel: require('../models/platformPenaltiesModel'), reservationsModel: require('../models/reservationsModel'), todayOf: () => TODAY,
+    database: f.db, penaltiesModel: require('../domains/finance/models/platformPenaltiesModel'), reservationsModel: require('../domains/reservations/models/reservationsModel'), todayOf: () => TODAY,
   });
   f.seed();
   const id = Number(f.db.prepare(`INSERT INTO reservations (kind, propertyId, clientId, startDate, endDate, adults, platform, finalPrice,
@@ -361,7 +361,7 @@ test('reservation-payment-ledger rule 9 + rule 13: a paid date the row already s
 
 // Review of PR #938, F9 — the mentions preview never fails: a date it cannot use becomes today.
 test('rule 13: the email-mentions preview reads a real day in the window, and today otherwise', () => {
-  const { previewStartDate } = require('../controllers/emailMentionsController');
+  const { previewStartDate } = require('../domains/emails/controllers/emailMentionsController');
   assert.equal(previewStartDate(S, TODAY), S);
   assert.equal(previewStartDate(H, TODAY), H);
   for (const value of [before, after, `${Number(TODAY.slice(0, 4)) + 1}-02-30`, '1900-01-01', 'abc', undefined]) {

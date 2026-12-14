@@ -6,18 +6,18 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { buildVatGoldenDb } = require('./vatRegimeGoldenFixture');
-const rules = require('../utils/vatRegime');
+const rules = require('../domains/finance/utils/vatRegime');
 
 const db = buildVatGoldenDb();
 // The fixture's devis expired on 2027-06-30 / 07-15; a live offer is what these suites are about (rule 25).
 db.prepare("UPDATE reservations SET validUntil = '2027-12-31' WHERE kind = 'devis'").run();
-const { calculateReservationQuote } = require('../utils/pricing');
-const { buildReservationEngineInput } = require('../utils/reservationEngineInput');
-const reservationsController = require('../controllers/reservationsController');
-const devisModel = require('../models/devisModel');
-const settingsModel = require('../models/settingsModel');
-const { generateDevisPdf } = require('../utils/devisPdf');
-const { buildSummary } = require('../controllers/settingsSummaryController');
+const { calculateReservationQuote } = require('../domains/pricing/utils/pricing');
+const { buildReservationEngineInput } = require('../domains/reservations/utils/reservationEngineInput');
+const reservationsController = require('../domains/reservations/controllers/reservationsController');
+const devisModel = require('../domains/devis/models/devisModel');
+const settingsModel = require('../domains/settings/models/settingsModel');
+const { generateDevisPdf } = require('../domains/devis/utils/devisPdf');
+const { buildSummary } = require('../domains/settings/controllers/settingsSummaryController');
 
 const MENTION_FR = 'TVA non applicable, art. 293 B du CGI';
 const MENTION_EN = 'VAT not applicable, art. 293 B of the French General Tax Code';

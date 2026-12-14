@@ -6,12 +6,12 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const registry = require('../../sdk/registry');
 const { createContext } = require('../../sdk/createContext');
-const paymentLinks = require('../../../models/paymentLinksModel');
-const { stateOf } = require('../../../utils/incomingPayments');
+const paymentLinks = require('../../../domains/payments/models/paymentLinksModel');
+const { stateOf } = require('../../../domains/payments/utils/incomingPayments');
 const { createSettlementsModel } = require('../reconciliation/mollieSettlements');
 const { createSplitsModel } = require('../reconciliation/molliePaymentSplits');
 const { buildRouter } = require('../reconciliation/routes');
-const reservationsController = require('../../../controllers/reservationsController');
+const reservationsController = require('../../../domains/reservations/controllers/reservationsController');
 const { db, TODAY, dayAt, build, reset, paidStay, mollieCredit } = require('./mollieFixture');
 
 test.beforeEach(() => { reset(); registry.reset(); registry.configure({ isActive: () => true, allows: () => true }); });
@@ -108,7 +108,7 @@ test('rule 8 — the reserve of a paid link is listed on the page under « Atten
 });
 
 test('rule 23 — a client group of « Versements à venir » carries a unique key, and the tile a label for its next date', () => {
-  const { buildIncoming } = require('../../../utils/incomingPayments');
+  const { buildIncoming } = require('../../../domains/payments/utils/incomingPayments');
   const stays = new Map([[1, { reservationId: 1, clientId: 5, clientName: 'A B', label: 'x', startDate: dayAt(-5), endDate: dayAt(-3) }]]);
   const out = buildIncoming({
     today: TODAY, stays, items: [{ key: 'k', kind: 'mollieReserve', kindLabel: 'Retenue', icon: 'hourglass', natureLabel: 'n', reservationId: 1, amountCents: 100, expectedDate: dayAt(3), late: false }],

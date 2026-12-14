@@ -11,8 +11,8 @@ const assert = require('node:assert/strict');
 const {
   db, inDays, NO_ACOMPTE, PLATFORM, S, C, fiche, put, pay, rowOf, PCT, r2,
 } = require('./touristTaxLoopFixture');
-const finance = require('../models/financeModel');
-const report = require('../models/touristTaxReportModel');
+const finance = require('../domains/finance/models/financeModel');
+const report = require('../domains/pricing/models/touristTaxReportModel');
 
 const atDay = (stay, offsetDays, fn) => {
   const row = rowOf(stay.id);

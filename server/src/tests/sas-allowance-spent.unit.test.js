@@ -7,9 +7,9 @@ const assert = require('node:assert/strict');
 const {
   db, controller, createStay, seed,
 } = require('./ledgerFixture');
-const model = require('../models/reservationsModel');
-const extraSale = require('../utils/extraSale');
-const { toUpdateBody } = require('../utils/reservationUpdateBody');
+const model = require('../domains/reservations/models/reservationsModel');
+const extraSale = require('../domains/pricing/utils/extraSale');
+const { toUpdateBody } = require('../domains/reservations/utils/reservationUpdateBody');
 
 seed();
 const BASKET = 203;
@@ -75,7 +75,7 @@ test('rule 41 — a platform stay has no free unit: the SAS bills every basket',
 test('rule 41 — the stored-stay quote (installments, contributions, tax, saleDetail buckets) reads the same consumption as the fiche save', () => {
   const id = createStay();
   sellAtSas(id, 3);
-  const { quoteStoredReservation } = require('../utils/storedReservationQuote');
+  const { quoteStoredReservation } = require('../domains/reservations/utils/storedReservationQuote');
   const quote = quoteStoredReservation(db, model.getRow(id));
   assert.deepEqual(quote.optionLines.filter((l) => Number(l.optionId) === BASKET).map((l) => l.totalPrice), [8]);
 });

@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 
 // specs/accounting/finance-dashboard-redesign.md rules 23-25 — occupancy = nights sold ÷ sellable nights,
 // closures removed (global or per logement, end exclusive), no data = no rate; revenue per night, RevPAR.
-const { sellableNights, nightsSold, occupancyOver, revenuePerNight, revPar } = require('../utils/financeOccupancy');
+const { sellableNights, nightsSold, occupancyOver, revenuePerNight, revPar } = require('../domains/finance/utils/financeOccupancy');
 
 test('rule 24 — a closure removes its nights, end date exclusive, global or own logement only', () => {
   const closures = [

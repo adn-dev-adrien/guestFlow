@@ -10,7 +10,7 @@ const { createContext } = require('../plugins/sdk/createContext');
 const { SDK_VERSION } = require('../plugins/sdk/version');
 const HISTORY = require('../plugins/sdk/coreModuleHistory.json');
 const { skipWithout } = require('../plugins/sdk/testing');
-const { satisfies } = require('../utils/semverRange');
+const { satisfies } = require('../shared/semverRange');
 
 const SRC = path.join(__dirname, '..');
 
@@ -57,7 +57,7 @@ test('SDK 2.33.0: website-booking reads the guard, the visitor context and the p
   assert.equal(require('../plugins/website-booking/requirePublicApiKey'), sdk.middleware.requirePublicApiKey);
   assert.equal(require('../plugins/website-booking/visitorContext'), sdk.middleware.visitorContext);
   assert.equal(require('../plugins/website-booking/challenge'), sdk.proofOfWork);
-  assert.equal(sdk.proofOfWork, require('../utils/proofOfWork'));
+  assert.equal(sdk.proofOfWork, require('../domains/settings/utils/proofOfWork'));
 });
 
 test('SDK 2.33.0: the proof of work a visitor solves for the booking is the one the code check asks for', () => {
@@ -103,8 +103,8 @@ test('SDK 2.33.0: the devis and the plugins draw with the same embedded faces â€
   const fonts = sdk.coreModule('pdfFonts');
   assert.deepEqual(Object.keys(fonts.FACES).sort(), ['bold', 'italic', 'regular', 'serif']);
   Object.values(fonts.FACES).forEach((face) => assert.ok(fs.existsSync(face.file), face.file));
-  assert.equal(require('../utils/devisPdf').__test.FACES, fonts.FACES);
-  assert.equal(require('../utils/devisPdf').__test.registerFaces, fonts.registerFaces);
+  assert.equal(require('../domains/devis/utils/devisPdf').__test.FACES, fonts.FACES);
+  assert.equal(require('../domains/devis/utils/devisPdf').__test.registerFaces, fonts.registerFaces);
 });
 
 test('SDK 2.33.0: the payment methods come from the core list, never copied by a plugin', () => {

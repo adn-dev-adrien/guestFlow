@@ -30,7 +30,7 @@ const bookingsModule = require('../plugins/hourly-resources/bookingsModel');
 const shop = f.setup();
 const { db } = shop;
 const bathId = shop.ids.bath;
-const documentOf = (saleId) => require('../utils/standaloneSale').documentOf(saleId);
+const documentOf = (saleId) => require('../domains/payments/utils/standaloneSale').documentOf(saleId);
 const RESOURCE_COLUMNS = ['slotDuration', 'openTime', 'closeTime', 'minimumUsageMinutes', 'hourlyEveningStart', 'price', 'hourlyEveningRate', 'hourlyNextDayRate', 'hourlyNextEveningRate',
   'hourlyExternalDayRate', 'hourlyExternalEveningRate', 'hourlyExternalNextDayRate', 'hourlyExternalNextEveningRate', 'hourlyExternalWeekendDayRate', 'hourlyExternalWeekendEveningRate',
   'hourlyExternalWeekendNextDayRate', 'hourlyExternalWeekendNextEveningRate'];

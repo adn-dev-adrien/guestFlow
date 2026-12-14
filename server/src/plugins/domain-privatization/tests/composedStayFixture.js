@@ -7,9 +7,9 @@ const Database = require('better-sqlite3');
 const registry = require('../../sdk/registry');
 const { createContext } = require('../../sdk/createContext');
 const { applyPluginSchema } = require('../../sdk/testing');
-const { calculateReservationQuote } = require('../../../utils/pricing');
-const { todayIso } = require('../../../utils/localDate');
-const { addDaysToIsoDate } = require('../../../utils/devisHelpers');
+const { calculateReservationQuote } = require('../../../domains/pricing/utils/pricing');
+const { todayIso } = require('../../../shared/localDate');
+const { addDaysToIsoDate } = require('../../../domains/devis/utils/devisHelpers');
 const plugin = require('../index');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', '..', '..', 'schema.sql'), 'utf8');

@@ -9,7 +9,7 @@ const fx = require('./saveFixture');
 const { requirePlugins } = require('../../sdk/testing');
 
 if (requirePlugins(['domain-privatization'])) {
-  const devisModel = require('../../../models/devisModel');
+  const devisModel = require('../../../domains/devis/models/devisModel');
   const { db } = fx;
   test.before(() => {
     fx.install();
@@ -67,7 +67,7 @@ if (requirePlugins(['domain-privatization'])) {
   });
 
   test('rule 8bis: a fiche preview carrying the former lead\'s propertyId prices the late departure from the composer\'s lead, as the save does', async () => {
-    const rc = require('../../../controllers/reservationsController');
+    const rc = require('../../../domains/reservations/controllers/reservationsController');
     const party = (properties) => ({ adults: 4, children: 0, babies: 0, stayComposition: { plugin: fx.ID, properties, extraBeds: [] } });
     // Estiva (200, the stale propertyId) is blocked only: Granja (150) leads.
     const GRANJA_LEADS = party([{ propertyId: 1, occupied: false }, { propertyId: 2, occupied: true, adults: 4 }]);

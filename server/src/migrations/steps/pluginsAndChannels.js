@@ -7,7 +7,7 @@
 function runPluginsAndChannels(db) {
   // ---------- PLUGINS — specs/plugins/plugins-phase-0-foundation.md §5 ----------
   {
-    const { ensurePluginsTable, seedBuiltinPlugins, ensurePluginSettingsTable, ensureProvisioningTables, copyAppSettingsToPlugins, resyncAfterRollback } = require('../../utils/pluginsSchema');
+    const { ensurePluginsTable, seedBuiltinPlugins, ensurePluginSettingsTable, ensureProvisioningTables, copyAppSettingsToPlugins, resyncAfterRollback } = require('../../plugins/hostSupport/pluginsSchema');
     ensurePluginsTable(db);
     ensurePluginSettingsTable(db);
     ensureProvisioningTables(db);
@@ -33,7 +33,7 @@ function runPluginsAndChannels(db) {
     }
     // `direct` and every platform counted as a direct sale (rule 19).
     db.prepare("UPDATE platforms SET countsAsDirect = 1 WHERE name = 'direct'").run();
-    require('../../utils/platformNameFormat').refreshDirectChannels(db);
+    require('../../domains/calendar/utils/platformNameFormat').refreshDirectChannels(db);
   }
 
   // ---------- CHORE-FREE CHANNELS — specs/platforms/airbnb-no-checkout-chores.md rule 8 ----------
@@ -41,7 +41,7 @@ function runPluginsAndChannels(db) {
     const { applyChoreFreeChannelsSchema, runChoreFreeChannelsMigration } = require('../choreFreeChannelsMigration');
     applyChoreFreeChannelsSchema(db);
     if (process.env.SKIP_MIGRATIONS !== 'true') runChoreFreeChannelsMigration(db);
-    require('../../utils/platformNameFormat').refreshChoreFreeChannels(db);
+    require('../../domains/calendar/utils/platformNameFormat').refreshChoreFreeChannels(db);
   }
 
   // ---------- GUEST-CONTACT CHANNELS — specs/platforms/platform-settings-relay-and-review.md rules 1-6 ----------
@@ -49,7 +49,7 @@ function runPluginsAndChannels(db) {
     const { applyPlatformGuestContactSchema, runPlatformGuestContactMigration } = require('../platformGuestContactMigration');
     applyPlatformGuestContactSchema(db);
     if (process.env.SKIP_MIGRATIONS !== 'true') runPlatformGuestContactMigration(db);
-    require('../../utils/platformNameFormat').refreshGuestContactChannels(db);
+    require('../../domains/calendar/utils/platformNameFormat').refreshGuestContactChannels(db);
   }
 }
 

@@ -13,8 +13,8 @@ const assert = require('node:assert/strict');
 const silent = console.log;
 console.log = () => {};
 const db = require('../database');
-const propertiesModel = require('../models/propertiesModel');
-const { platformDisplay } = require('../utils/platformDisplay');
+const propertiesModel = require('../domains/catalogue/models/propertiesModel');
+const { platformDisplay } = require('../domains/calendar/utils/platformDisplay');
 console.log = silent;
 
 test('displayNames: one entry per platform, as platformDisplay names it', () => {

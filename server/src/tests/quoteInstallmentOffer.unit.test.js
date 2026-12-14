@@ -1,8 +1,8 @@
 // specs/payments/quote-full-or-installments.md rules 5-7 — the three-installment offer of a devis, pure: anchor, room rule, rounding, dates.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { offerInstallments, buildPaymentOffer, anchorOf } = require('../utils/quoteInstallmentOffer');
-const { MIN_MONTHS_TO_ARRIVAL } = require('../utils/installmentPlan');
+const { offerInstallments, buildPaymentOffer, anchorOf } = require('../domains/pricing/utils/quoteInstallmentOffer');
+const { MIN_MONTHS_TO_ARRIVAL } = require('../domains/payments/utils/installmentPlan');
 
 const TODAY = '2026-12-13'; // date-literal-ok: pure date arithmetic, the clock is injected
 const facts = (over = {}) => ({

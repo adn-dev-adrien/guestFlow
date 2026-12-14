@@ -2,7 +2,7 @@
 // from `utils/pricing/refunds/basketOutcome.js`: the whole payment owed back (origin `orderConflict`), the gap a cheaper sale left, the overpayment itself.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { notHonoured, partlyOwed, overpaidBy } = require('../utils/pricing/refunds/basketOutcome');
+const { notHonoured, partlyOwed, overpaidBy } = require('../domains/pricing/utils/pricing/refunds/basketOutcome');
 
 test('rule 75 — a basket the plugin could not honour owes the whole payment back, origin orderConflict', () => {
   assert.deepEqual(notHonoured('créneau pris'), { refundOwed: true, origin: 'orderConflict', reason: 'créneau pris' });

@@ -7,7 +7,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const db = require('../database');
-const model = require('../models/reservationsModel');
+const model = require('../domains/reservations/models/reservationsModel');
 
 db.prepare("INSERT INTO properties (id, name, maxGuests) VALUES (1, 'Gîte fictif', 6)").run();
 db.prepare("INSERT INTO pricing_rules (propertyId, label, pricePerNight, minNights) VALUES (1, 'Standard', 100, 5)").run();
@@ -64,10 +64,10 @@ test('rule 90.1 — the plan and the commit agree on a stay with a line of its o
 
 test('rule 90.1 — the stay’s shape is not the SAS’s to judge: a stay below its lodging’s minimum still checks in', () => {
   const id = stay();
-  const { storedBody } = require('../utils/stayOrderLines');
+  const { storedBody } = require('../domains/reservations/utils/stayOrderLines');
   // specs/reservations/platform-stays-always-saveable.md rule 8 — a save that moves nothing never re-judges the shape, so the fiche
   // refuses this stay only once its dates move.
-  const fiche = require('../controllers/reservationsController').performUpdate(id, { ...storedBody(id), endDate: isoIn(63) }, { dryRun: true });
+  const fiche = require('../domains/reservations/controllers/reservationsController').performUpdate(id, { ...storedBody(id), endDate: isoIn(63) }, { dryRun: true });
   assert.equal(fiche.body.code, 'MIN_NIGHTS', 'the fiche’s save refuses this stay once its dates move');
   assert.equal(model.commitArrivalSas(id, draft(id, [{ itemId: PILLOW, qty: 1 }])), 5);
 });

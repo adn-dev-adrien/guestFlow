@@ -6,8 +6,8 @@ const { FAR_YEAR } = require('./farYearFixture');
 const assert = require('node:assert/strict');
 const Module = require('module');
 
-const { createResultRecorder } = require('../utils/resultRecorder');
-const { toUpdateBody } = require('../utils/reservationUpdateBody');
+const { createResultRecorder } = require('../domains/payments/utils/resultRecorder');
+const { toUpdateBody } = require('../domains/reservations/utils/reservationUpdateBody');
 
 function withMocks(modules, fn) {
   const origRequire = Module.prototype.require;
@@ -31,11 +31,11 @@ test('result recorder: status + json, and json alone, are recorded as { status, 
 function buildController({ availabilityError = null, captures }) {
   const PLACEMENT = { propertyId: 1, startDate: `${FAR_YEAR}-09-10`, endDate: `${FAR_YEAR}-09-12`, adults: 2, children: 0, teens: 0, babies: 0 };
   return withMocks({
-    '../utils/pricing': { calculateReservationQuote: () => ({ totalPrice: 0, finalPrice: 100, depositAmount: 0, balanceAmount: 100, optionLines: [], resourceLines: [], nightlyBreakdown: [], nights: 2, error: null }) },
-    '../utils/occupancy': { getNightBlocksFromTimes: () => ({}), buildOccupiedDatesFromReservations: () => [] },
-    '../utils/reservationHelpers': { computeNextIcalSyncLocked: () => 0, getTodayIsoDate: () => '2026-06-04' },
-    '../utils/reservationAudit': { buildAuditSnapshotFromPayload: () => ({}), computeAuditChanges: () => [] },
-    '../models/reservationsModel': new Proxy({}, { get: (_, k) => {
+    '../domains/pricing/utils/pricing': { calculateReservationQuote: () => ({ totalPrice: 0, finalPrice: 100, depositAmount: 0, balanceAmount: 100, optionLines: [], resourceLines: [], nightlyBreakdown: [], nights: 2, error: null }) },
+    '../domains/reservations/utils/occupancy': { getNightBlocksFromTimes: () => ({}), buildOccupiedDatesFromReservations: () => [] },
+    '../domains/reservations/utils/reservationHelpers': { computeNextIcalSyncLocked: () => 0, getTodayIsoDate: () => '2026-06-04' },
+    '../domains/reservations/utils/reservationAudit': { buildAuditSnapshotFromPayload: () => ({}), computeAuditChanges: () => [] },
+    '../domains/reservations/models/reservationsModel': new Proxy({}, { get: (_, k) => {
       // The stay exists: an unknown id is refused 404 first (reservations-backend-mvc rule 26, audit R44-C-L3).
       if (k === 'getRow') return (id) => ({ id: Number(id), kind: 'reservation', platform: 'Airbnb' });
       if (k === 'getPropertyCapacity') return () => ({ maxGuests: 99, maxBabies: 99, singleBeds: 99, doubleBeds: 99, babyBeds: 99 });
@@ -48,12 +48,12 @@ function buildController({ availabilityError = null, captures }) {
       if (k === 'getPricingSnapshot') return () => ({ lockedNightlyBreakdown: [], lockedOptionLines: [], lockedResourceLines: [] });
       return () => null;
     } }),
-    '../models/settingsModel': { read: () => ({}) },
-    '../models/propertyOptionDefaultsModel': { listForProperty: () => [] },
+    '../domains/settings/models/settingsModel': { read: () => ({}) },
+    '../domains/catalogue/models/propertyOptionDefaultsModel': { listForProperty: () => [] },
     '../database': { prepare() { return { get: () => ({}), run: () => ({ changes: 0 }), all: () => [] }; } },
   }, () => {
-    delete require.cache[require.resolve('../controllers/reservationsController')];
-    return require('../controllers/reservationsController');
+    delete require.cache[require.resolve('../domains/reservations/controllers/reservationsController')];
+    return require('../domains/reservations/controllers/reservationsController');
   });
 }
 
@@ -121,7 +121,7 @@ test('ctx.core.reservations.update: stored state + patch through the save path, 
     },
     '../../controllers/reservationsController': { performUpdate: (id, body) => { captures.body = body; return { status: 200, body: { ok: true } }; } },
     '../../utils/reservationHelpers': { getTodayIsoDate: () => '2026-10-15' },
-    '../../utils/reservationUpdateBody': require('../utils/reservationUpdateBody'),
+    '../../utils/reservationUpdateBody': require('../domains/reservations/utils/reservationUpdateBody'),
     '../../database': { prepare: () => ({ all: () => [] }) },
   }, () => core.reservations.update(5, { adults: 8 }, { label: 'Mail Gîtes de France du 14/10' }));
   assert.equal(result.status, 200);

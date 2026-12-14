@@ -4,12 +4,12 @@
 // pricing/contrib ones, because settling the acompte / solde also captures the per-bucket
 // contribution snapshot the accounting export reads afterwards.
 
-const { todayIso: localTodayIso } = require('../utils/localDate');
+const { todayIso: localTodayIso } = require('../shared/localDate');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const { create: createReservationsModel } = require('../models/reservationsModel');
+const { create: createReservationsModel } = require('../domains/reservations/models/reservationsModel');
 
 const TODAY = localTodayIso();
 

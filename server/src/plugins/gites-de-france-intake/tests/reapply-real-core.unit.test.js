@@ -8,8 +8,8 @@ const Database = require('better-sqlite3');
 
 process.env.DB_PATH = ':memory:';
 const f = require('../../../tests/reservationSaveFixture');
-const reservationsModel = require('../../../models/reservationsModel');
-const optionsModel = require('../../../models/optionsModel');
+const reservationsModel = require('../../../domains/reservations/models/reservationsModel');
+const optionsModel = require('../../../domains/catalogue/models/optionsModel');
 const core = require('../../sdk/coreServices');
 const { buildModel, TABLE_SQL } = require('../intakesModel');
 const { createIntakeService } = require('../intakeService');
@@ -48,7 +48,7 @@ async function proposedIntake() {
     commissionPercent: () => 10,
     propertyOptions: (pid) => optionsModel.listForProperty(pid),
     getReservation: (rid) => reservationsModel.getByIdWithDetails(rid),
-    core: { platformCommission: (figures) => require('../../../utils/platformCommission').commissionOf(figures), updateReservation: core.reservations.update, updateBody: core.reservations.updateBody, suggestBeds: core.reservations.suggestBeds },
+    core: { platformCommission: (figures) => require('../../../domains/finance/utils/platformCommission').commissionOf(figures), updateReservation: core.reservations.update, updateBody: core.reservations.updateBody, suggestBeds: core.reservations.suggestBeds },
   });
   await service.runPass();
   const intake = idb.prepare('SELECT id, parsed FROM gdf_intakes').get();

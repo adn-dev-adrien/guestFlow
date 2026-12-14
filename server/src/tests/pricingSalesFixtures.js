@@ -1,7 +1,7 @@
 // Shared by the PR C schema suites (pricing-sales-migration, pricing-sales-migration-rollback): the schema as the previous release
 // left it, a populated state, and the helpers that read a table in its physical order.
 const Database = require('better-sqlite3');
-const { runPricingLinesMigration } = require('../utils/pricingLinesMigration');
+const { runPricingLinesMigration } = require('../domains/pricing/models/pricingLinesMigration');
 
 const OLD_DDL = `
   CREATE TABLE migrations (name TEXT PRIMARY KEY, ran_at TEXT NOT NULL DEFAULT (datetime('now')));

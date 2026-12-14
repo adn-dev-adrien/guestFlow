@@ -5,10 +5,10 @@ process.env.TZ = 'Europe/Paris';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { db, stay, beer } = require('./saleRound1Fixtures');
-const controller = require('../controllers/reservationsController');
-const model = require('../models/reservationsModel');
-const { toUpdateBody } = require('../utils/reservationUpdateBody');
-const { runPricingLinesMigration } = require('../utils/pricingLinesMigration');
+const controller = require('../domains/reservations/controllers/reservationsController');
+const model = require('../domains/reservations/models/reservationsModel');
+const { toUpdateBody } = require('../domains/reservations/utils/reservationUpdateBody');
+const { runPricingLinesMigration } = require('../domains/pricing/models/pricingLinesMigration');
 
 test('D-2 — a fiche save adding an option stamps it now: soldAt today, moment, articleRef, family and label; the boot pass finds nothing left', async () => {
   const id = stay(20);

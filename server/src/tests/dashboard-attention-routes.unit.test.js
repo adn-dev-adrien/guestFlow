@@ -8,8 +8,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const enforceRoleAccess = require('../middleware/enforceRoleAccess');
-const { CORE_SUMMARIES } = require('../utils/dashboardAttention');
-const { coreAttentionSources } = require('../routes/dashboard');
+const { CORE_SUMMARIES } = require('../domains/dashboard/utils/dashboardAttention');
+const { coreAttentionSources } = require('../domains/dashboard/routes/dashboard');
 
 function call(roles) {
   const req = { user: { roles }, method: 'GET', path: '/dashboard/attention' };

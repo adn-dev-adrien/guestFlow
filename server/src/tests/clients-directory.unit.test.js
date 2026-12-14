@@ -1,12 +1,12 @@
 // specs/clients/clients-upcoming-past-directory.md — the Clients page read: bucket per client, the stay that
 // qualifies it, the per-bucket counts of the search, and the ordering. All server-side (issue #19).
 
-const { todayIso: localTodayIso } = require('../utils/localDate');
+const { todayIso: localTodayIso } = require('../shared/localDate');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const clientsModel = require('../models/clientsModel');
+const clientsModel = require('../domains/clients/models/clientsModel');
 
 const today = localTodayIso();
 const shift = (days) => {

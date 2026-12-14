@@ -25,9 +25,9 @@
  * @returns {{ migrated: number, skipped: number[] }}
  */
 
-const { isCleaningOption, normalizeOptionName } = require('../utils/cleaningOption');
+const { isCleaningOption, normalizeOptionName } = require('../domains/pricing/utils/cleaningOption');
 
-const { roundMoneyOrZero: round2 } = require('../utils/pricing/money');
+const { roundMoneyOrZero: round2 } = require('../shared/money');
 
 // Billed units the option would carry for this reservation — the same shape the pricing engine uses
 // (`getTypeMultiplier`), kept local so the migration never depends on a live quote.

@@ -3,12 +3,12 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const db = require('../database');
-const propertyIcalModel = require('../models/propertyIcalModel');
-const icalDateDriftModel = require('../models/icalDateDriftModel');
+const propertyIcalModel = require('../domains/calendar/models/propertyIcalModel');
+const icalDateDriftModel = require('../domains/calendar/models/icalDateDriftModel');
 const registry = require('../plugins/sdk/registry');
 const { createContext } = require('../plugins/sdk/createContext');
-const { todayIso } = require('../utils/localDate');
-const { addDaysToIsoDate } = require('../utils/devisHelpers');
+const { todayIso } = require('../shared/localDate');
+const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
 const { globalFetch } = require('./icalFetchFixture');
 
 const inDays = (days) => addDaysToIsoDate(todayIso(), days);

@@ -10,9 +10,9 @@ const assert = require('node:assert/strict');
 const registry = require('../plugins/sdk/registry');
 const { createContext } = require('../plugins/sdk/createContext');
 const { SDK_VERSION } = require('../plugins/sdk/version');
-const { satisfies } = require('../utils/semverRange');
-const { PLUGIN_CATALOG, PLUGIN_SETTINGS_PLACES } = require('../constants/plugins');
-const { createController } = require('../controllers/pluginsController');
+const { satisfies } = require('../shared/semverRange');
+const { PLUGIN_CATALOG, PLUGIN_SETTINGS_PLACES } = require('../plugins/hostSupport/plugins');
+const { createController } = require('../domains/settings/controllers/pluginsController');
 
 function fakeModel(rows) {
   return {

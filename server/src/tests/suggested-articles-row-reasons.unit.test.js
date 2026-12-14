@@ -8,9 +8,9 @@ const assert = require('node:assert/strict');
 const db = require('../database');
 const registry = require('../plugins/sdk/registry');
 const { createContext } = require('../plugins/sdk/createContext');
-const suggested = require('../utils/suggestedArticles');
-const model = require('../models/suggestedArticlesModel');
-const sales = require('../models/standaloneSalesModel');
+const suggested = require('../domains/emails/utils/suggestedArticles');
+const model = require('../domains/emails/models/suggestedArticlesModel');
+const sales = require('../domains/payments/models/standaloneSalesModel');
 
 const option = (title, price, { priceType = 'per_stay', sellable = 1, archived = false } = {}) => Number(db.prepare('INSERT INTO options (title, price, priceType, sellableExternally, vatClass, archivedAt) VALUES (?, ?, ?, ?, ?, ?)')
   // date-literal-ok: an archive stamp nothing compares with today.

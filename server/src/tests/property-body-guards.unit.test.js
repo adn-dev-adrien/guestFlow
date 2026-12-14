@@ -6,7 +6,7 @@ const fs = require('node:fs');
 const Database = require('better-sqlite3');
 const path = require('node:path');
 const { startApp } = require('./inputShapeApp');
-const { validatePropertyInput, seasonInputRefusal } = require('../utils/propertyValidation');
+const { validatePropertyInput, seasonInputRefusal } = require('../domains/catalogue/utils/propertyValidation');
 
 const T = JSON.parse('{"toString":1}');
 const dayAt = (offset) => {

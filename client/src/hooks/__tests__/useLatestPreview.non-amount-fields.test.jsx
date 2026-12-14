@@ -68,7 +68,7 @@ const counterQuote = (body, { linkReady }) => {
       : { available: false, reason: 'PROVIDER_NOT_READY', email: null, open: null },
   };
 };
-// The server's own customer checks (server/src/utils/standaloneSale.js): an address that is not one, or « Enregistrer comme client »
+// The server's own customer checks (server/src/domains/payments/utils/standaloneSale.js): an address that is not one, or « Enregistrer comme client »
 // without a name, is refused — so the mock refuses them too, and a screen that sent them would lose its amount.
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const refusalOf = (customer = {}) => {

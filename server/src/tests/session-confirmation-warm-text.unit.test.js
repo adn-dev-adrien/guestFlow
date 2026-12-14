@@ -9,8 +9,8 @@ if (!requirePlugins(['gift-vouchers', 'hourly-resources'])) return;
 const { renderLikeCore } = require('./outsideMailFixtures');
 const { sessionFacts } = require('../plugins/hourly-resources/sessionFacts');
 const { useFacts } = require('../plugins/gift-vouchers/useFacts');
-const { DEFAULT_TEMPLATES } = require('../utils/defaultEmailTemplatesRegistry');
-const facts = require('../utils/sessionMailFacts');
+const { DEFAULT_TEMPLATES } = require('../domains/emails/utils/defaultEmailTemplatesRegistry');
+const facts = require('../domains/emails/utils/sessionMailFacts');
 
 const OPTIONS = {
   7: { id: 7, title: 'Peignoir', countsAsBathroomLinen: 0, towelLargePerPerson: 0, towelMediumPerPerson: 0, towelSmallPerPerson: 0 },
@@ -196,7 +196,7 @@ test('rule 5 — the former variables stay supplied, so a reworded template keep
 });
 
 test('rule 5 — the shipped defaults only use names the section offers (chips and validator)', () => {
-  const tokens = require('../utils/templateTokens');
+  const tokens = require('../domains/emails/utils/templateTokens');
   for (const key of ['session_booking_confirmation', 'voucher_use_confirmation']) {
     const shipped = DEFAULT_TEMPLATES.find((t) => t.stableKey === key);
     for (const field of ['subject', 'body', 'subjectEn', 'bodyEn']) {

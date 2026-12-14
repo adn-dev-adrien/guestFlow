@@ -3,8 +3,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { buildHelmetOptions } = require('../../../utils/securityConfig');
-const { buildQontoClient } = require('../../../utils/qonto/qontoClient');
+const { buildHelmetOptions } = require('../../../domains/settings/utils/securityConfig');
+const { buildQontoClient } = require('../../../domains/payments/utils/qonto/qontoClient');
 const { createQontoInvoiceIssuer } = require('../invoiceIssuer');
 const { createSettingsStore } = require('../settingsStore');
 

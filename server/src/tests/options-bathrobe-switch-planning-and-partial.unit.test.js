@@ -2,7 +2,7 @@
 // article to another price type or onto the planning.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { validateOptionPayload } = require('../utils/optionValidation');
+const { validateOptionPayload } = require('../domains/catalogue/utils/optionValidation');
 
 const stored = { id: 1, title: 'Peignoir', priceType: 'per_stay', autoOptionType: 'bathrobe', countsAsBathrobe: 1, showsPlanningCard: 0 };
 const base = { title: 'Peignoir', priceType: 'per_stay', price: 5, propertyIds: [] };

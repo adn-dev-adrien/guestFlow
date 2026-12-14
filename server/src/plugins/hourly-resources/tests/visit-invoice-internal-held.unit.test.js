@@ -7,9 +7,9 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const db = require('../../../database');
-const standaloneSale = require('../../../utils/standaloneSale');
-const links = require('../../../utils/standaloneSaleLinks');
-const sales = require('../../../models/standaloneSalesModel');
+const standaloneSale = require('../../../domains/payments/utils/standaloneSale');
+const links = require('../../../domains/payments/utils/standaloneSaleLinks');
+const sales = require('../../../domains/payments/models/standaloneSalesModel');
 const { documentInvoiceRefusal } = require('../invoicing');
 
 const option = (title, price, vatClass) => Number(db.prepare("INSERT INTO options (title, price, priceType, sellableExternally, vatClass) VALUES (?, ?, 'per_stay', 1, ?)")

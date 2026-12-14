@@ -6,7 +6,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { deliveryPicker, deliveryTimes, wallClock } = require('../serviceHours');
-const { toParisIso } = require('../../../utils/stayWindow');
+const { toParisIso } = require('../../../domains/reservations/utils/stayWindow');
 
 const DAY = 24 * 60 * 60 * 1000;
 const ymd = (ms) => new Date(ms).toISOString().slice(0, 10);

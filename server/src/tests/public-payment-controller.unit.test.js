@@ -5,7 +5,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { __test } = require('../controllers/public/publicPaymentController');
+const { __test } = require('../domains/payments/controllers/public/publicPaymentController');
 const { buildReturnUrl } = __test;
 
 test('buildReturnUrl: builds origin + path when the site origin is configured', () => {

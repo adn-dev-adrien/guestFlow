@@ -5,7 +5,7 @@ const test = require('node:test');
 const { skipWithout } = require('../plugins/sdk/testing');
 const assert = require('node:assert/strict');
 
-const { buildContext, __test } = require('../utils/emailContextBuilder');
+const { buildContext, __test } = require('../domains/emails/utils/emailContextBuilder');
 const { liveHourlyResources } = require('./hourlyResourcesFixture');
 
 // Solio's bath, with the sentence productisation_v1 gives it (specs/plugins/plugins-phase-p-productisation.md rule 24).

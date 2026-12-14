@@ -7,8 +7,8 @@ const fs = require('fs');
 const path = require('path');
 const Database = require('better-sqlite3');
 
-const { ensureDefaultEmailTemplates } = require('../utils/defaultEmailTemplatesSeed');
-const { applyGuestEmailSequenceSchema } = require('../utils/guestEmailSequenceSchema');
+const { ensureDefaultEmailTemplates } = require('../domains/emails/utils/defaultEmailTemplatesSeed');
+const { applyGuestEmailSequenceSchema } = require('../domains/emails/utils/guestEmailSequenceSchema');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');
 
@@ -62,7 +62,7 @@ function settingsStub({ startDate = '2026-01-01', ...extra } = {}) {
  * lets it leave by itself (specs/settings/settings-rationalization.md rule 17b).
  */
 function setSequenceMode(db, mode) {
-  const { SEQUENCE_STABLE_KEYS } = require('../utils/guestEmailSequence');
+  const { SEQUENCE_STABLE_KEYS } = require('../domains/emails/utils/guestEmailSequence');
   const stmt = db.prepare('UPDATE email_templates SET sendMode = ? WHERE stableKey = ?');
   for (const key of SEQUENCE_STABLE_KEYS) stmt.run(mode, key);
 }

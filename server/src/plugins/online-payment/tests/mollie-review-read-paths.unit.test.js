@@ -5,7 +5,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const registry = require('../../sdk/registry');
 const { createContext } = require('../../sdk/createContext');
-const reservationsController = require('../../../controllers/reservationsController');
+const reservationsController = require('../../../domains/reservations/controllers/reservationsController');
 const { createSplitsModel } = require('../reconciliation/molliePaymentSplits');
 const { db, dayAt, build, reset, paidStay, mollieCredit } = require('./mollieFixture');
 

@@ -5,7 +5,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const { computePlanningAlerts, cleaningLabel } = require('../utils/planningArrivalAlerts');
+const { computePlanningAlerts, cleaningLabel } = require('../domains/calendar/utils/planningArrivalAlerts');
 
 test('a cleaning duration reads hours and minutes', () => {
   assert.equal(cleaningLabel(1.5), '1h30');
@@ -59,7 +59,7 @@ test('the model hands the properties default times to the computation', () => {
     INSERT INTO reservations VALUES (1, 'reservation', 9, NULL, '2027-07-01', '2027-07-05', NULL, NULL, 'A');
     INSERT INTO reservations VALUES (2, 'reservation', 9, NULL, '2027-07-05', '2027-07-08', NULL, NULL, 'B');
   `);
-  const model = require('../models/planningAlertsModel').buildModel(db);
+  const model = require('../domains/calendar/models/planningAlertsModel').buildModel(db);
   const out = model.alertsInRange({ from: '2027-07-01', to: '2027-07-10' });
   assert.equal(out.arrivals[2].type, 'red');
 });

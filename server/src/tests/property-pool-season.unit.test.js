@@ -6,11 +6,11 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const { applyGuestEmailSequenceSchema } = require('../utils/guestEmailSequenceSchema');
-const { validatePropertyInput } = require('../utils/propertyValidation');
+const { applyGuestEmailSequenceSchema } = require('../domains/emails/utils/guestEmailSequenceSchema');
+const { validatePropertyInput } = require('../domains/catalogue/utils/propertyValidation');
 const { freshDb } = require('./guestEmailSequenceFixtures');
-const propertiesModelModule = require('../models/propertiesModel');
-const settingsResponse = require('../utils/settingsResponse');
+const propertiesModelModule = require('../domains/catalogue/models/propertiesModel');
+const settingsResponse = require('../domains/settings/utils/settingsResponse');
 
 function legacyDb(season) {
   const db = new Database(':memory:');

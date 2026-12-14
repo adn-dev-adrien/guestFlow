@@ -5,8 +5,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('http');
 
-const { withQonto } = require('../../../utils/qonto/qontoService');
-const { getValidQontoAccessToken } = require('../../../utils/qonto/qontoAuth');
+const { withQonto } = require('../../../domains/payments/utils/qonto/qontoService');
+const { getValidQontoAccessToken } = require('../../../domains/payments/utils/qonto/qontoAuth');
 
 async function fakeQonto(t) {
   const refreshCalls = [];

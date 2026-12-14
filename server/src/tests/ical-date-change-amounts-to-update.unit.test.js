@@ -7,14 +7,14 @@ const fs = require('fs');
 const path = require('path');
 const Database = require('better-sqlite3');
 
-const icalDateDriftModel = require('../models/icalDateDriftModel');
-const reservationsModel = require('../models/reservationsModel');
-const notificationServiceModule = require('../utils/notificationService');
-const { buildController } = require('../controllers/dashboardController');
+const icalDateDriftModel = require('../domains/calendar/models/icalDateDriftModel');
+const reservationsModel = require('../domains/reservations/models/reservationsModel');
+const notificationServiceModule = require('../domains/emails/utils/notificationService');
+const { buildController } = require('../domains/dashboard/controllers/dashboardController');
 const registry = require('../plugins/sdk/registry');
 const { createContext } = require('../plugins/sdk/createContext');
-const { todayIso } = require('../utils/localDate');
-const { addDaysToIsoDate } = require('../utils/devisHelpers');
+const { todayIso } = require('../shared/localDate');
+const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');
 const inDays = (days) => addDaysToIsoDate(todayIso(), days);
@@ -306,7 +306,7 @@ test('rule 9: a manual « Approuver » notifies too, with auto: false', async ()
 });
 
 test('rule 11: the home\'s subject counts the stays, in the words of the card, and is silent when nothing is open', () => {
-  const { CORE_SUMMARIES } = require('../utils/dashboardAttention');
+  const { CORE_SUMMARIES } = require('../domains/dashboard/utils/dashboardAttention');
   assert.equal(CORE_SUMMARIES['amounts-to-update']({ items: [] }), null);
   assert.deepEqual(CORE_SUMMARIES['amounts-to-update']({ items: [{}, {}] }), {
     count: 2, title: 'Montants à mettre à jour', detail: '2 séjours aux dates modifiées', severity: 'todo',

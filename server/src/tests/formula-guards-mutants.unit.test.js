@@ -120,7 +120,7 @@ test('exporters — an accounting exporter requiring the pricing barrel is caugh
   assert.equal(verdict('exporters', { [file]: "const { roundMoney } = require('../../utils/pricing');\n" }).unlisted.length, 1);
   assert.equal(verdict('exporters', { [file]: "const { vatOf } = require('../../utils/pricing/vat');\n" }).unlisted.length, 1);
   assert.deepEqual(verdict('exporters', { [file]: "const x = require('./helpers');\n" }).unlisted, []);
-  assert.deepEqual(verdict('exporters', { 'models/other.js': "const { roundMoney } = require('../utils/pricing');\n" }).unlisted, []);
+  assert.deepEqual(verdict('exporters', { 'models/other.js': "const { roundMoney } = require('../domains/pricing/utils/pricing');\n" }).unlisted, []);
 });
 
 test('a comment is not a copy', () => {

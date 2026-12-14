@@ -5,9 +5,9 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { readSourceManifest } = require('../plugins/manifest');
-const { PLUGIN_IDS } = require('../constants/plugins');
+const { PLUGIN_IDS } = require('../plugins/hostSupport/plugins');
 const { SDK_VERSION } = require('../plugins/sdk/version');
-const { satisfies } = require('../utils/semverRange');
+const { satisfies } = require('../shared/semverRange');
 
 // specs/resources/resource-supplements-total-server-side.md rules 21, 22 — SDK 2.2.0 (a new entry point is a MINOR bump);
 // hourly-resources 1.2.0 and sas 1.5.0 declare ^2.2.0, the others keep a ^2.N.0 range that 2.2.0 satisfies.

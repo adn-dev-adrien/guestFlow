@@ -9,7 +9,7 @@ const os = require('os');
 const path = require('path');
 const { execFileSync, spawnSync } = require('child_process');
 const Database = require('better-sqlite3');
-const { createFirstAdmin, splitName } = require('../utils/firstAdmin');
+const { createFirstAdmin, splitName } = require('../domains/settings/utils/firstAdmin');
 
 const SCRIPT = path.join(__dirname, '..', '..', 'scripts', 'create-first-admin.js');
 

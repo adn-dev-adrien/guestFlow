@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const { calculateReservationQuote } = require('../utils/pricing').__test;
+const { calculateReservationQuote } = require('../domains/pricing/utils/pricing').__test;
 
 // specs/tourist-tax/platform-payment-tourist-tax-as-option.md — for a platform_reversed booking (the platform
 // collects the tourist tax from the guest then reverses it to us, and WE remit it), the operator-

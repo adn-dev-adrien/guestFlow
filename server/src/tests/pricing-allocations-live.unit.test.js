@@ -9,7 +9,7 @@ const assert = require('node:assert/strict');
 const {
   db, fiche, pay, forced, WITH_ACOMPTE, NO_ACOMPTE, S, C, D, TODAY, register, refund, giveAll,
 } = require('./moneyLedgerFixture');
-const { syncStay, flushDirty } = require('../utils/paymentAllocationsSync');
+const { syncStay, flushDirty } = require('../domains/payments/utils/paymentAllocationsSync');
 
 const rowsOf = (id, kind = 'payment') => db.prepare('SELECT paymentRef, lineRef, amountCents, books, origin, refundId FROM payment_allocations WHERE documentRef = ? AND kind = ? ORDER BY id').all(`reservation:${id}`, kind);
 const sumOf = (id, ref) => rowsOf(id).filter((r) => r.paymentRef === ref).reduce((t, r) => t + r.amountCents, 0);
@@ -57,7 +57,7 @@ test('rule 74 — a refund is a negative allocation written with it and removed 
   assert.ok(refunds.length > 0 && refunds.every((r) => r.amountCents < 0 && r.refundId != null && r.paymentRef === null));
   assertInStep(id, 'refunded');
   const refundId = db.prepare('SELECT id FROM reservation_refunds WHERE reservationId = ?').get(id).id;
-  db.transaction(() => require('../models/refundsModel').remove(id, refundId))();
+  db.transaction(() => require('../domains/finance/models/refundsModel').remove(id, refundId))();
   assert.deepEqual(rowsOf(id, 'refund'), []);
   assertInStep(id, 'refund deleted');
 });
@@ -74,7 +74,7 @@ test('rule 74 — a write nobody hooked marks the stay, and the reader\'s flush 
 
 test('rule 74 — an installment paid after the boot is allocated, its frozen split or its whole amount', () => {
   const { id } = fiche(NO_ACOMPTE, 'direct');
-  const installments = require('../models/installmentsModel');
+  const installments = require('../domains/payments/models/installmentsModel');
   installments.replacePlan(id, [{ number: 1, dueDate: TODAY, amountCents: 5000 }, { number: 2, dueDate: TODAY, amountCents: 7000 }], 12000);
   const first = installments.listFor(id)[0];
   installments.markPaid(first.id, { paidDate: TODAY, method: 'transfer' });

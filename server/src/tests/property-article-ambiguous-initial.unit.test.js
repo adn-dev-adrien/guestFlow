@@ -5,8 +5,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const propertyArticle = require('../utils/propertyArticle');
-const ctrl = require('../controllers/propertiesController');
+const propertyArticle = require('../domains/catalogue/utils/propertyArticle');
+const ctrl = require('../domains/catalogue/controllers/propertiesController');
 
 test('rule 30: a name starting with « y » or « h » is not guessed « à l\' » and is offered every article', () => {
   for (const name of ['Yourte du Lac', 'Hutte', 'Hameau', 'Hôtel du Pont']) {

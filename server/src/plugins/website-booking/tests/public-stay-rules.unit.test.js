@@ -6,13 +6,13 @@ require('./isolatedDb');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-require('../../../utils/reservationHelpers').getTodayIsoDate = () => '2027-01-01';
+require('../../../domains/reservations/utils/reservationHelpers').getTodayIsoDate = () => '2027-01-01';
 const db = require('../../../database');
 require('../settings').termsSettings = () => ({ requireTermsAcceptance: false });
 const bookingCtl = require('../controllers/publicBookingRequestController');
 const quoteCtl = require('../controllers/publicQuoteController');
 const catalogCtl = require('../controllers/publicCatalogController');
-const paymentCtl = require('../../../controllers/public/publicPaymentController');
+const paymentCtl = require('../../../domains/payments/controllers/public/publicPaymentController');
 
 // Season 2027: 2 to 7 nights, arrivals and departures on Saturday only (2027-07-03 is a Saturday).
 const pid = db.prepare("INSERT INTO properties (name, maxGuests) VALUES ('Gîte', 6)").run().lastInsertRowid;

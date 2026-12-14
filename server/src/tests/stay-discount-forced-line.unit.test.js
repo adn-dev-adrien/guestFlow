@@ -7,8 +7,8 @@ const { optionalPlugin, skipWithout } = require('../plugins/sdk/testing');
 const J = optionalPlugin(() => require('../plugins/accounting-export/tests/journalFixture'));
 
 const { NO_ACOMPTE, WITH_ACOMPTE, S, C, free, forced, fiche, pay, db, ficheView, net } = J;
-const { todayIso } = require('../utils/localDate');
-const { addDaysToIsoDate } = require('../utils/devisHelpers');
+const { todayIso } = require('../shared/localDate');
+const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
 const START = addDaysToIsoDate(todayIso(), 200);
 const END = addDaysToIsoDate(START, 2);
 const rowOf = (id) => db.prepare('SELECT * FROM reservations WHERE id = ?').get(id);
@@ -37,7 +37,7 @@ for (const [prop, label] of [[NO_ACOMPTE, 'without acompte'], [WITH_ACOMPTE, 'wi
 }
 
 test('rule 2 — an amount over the base without the forced line is refused (the forced line is not discountable)', { skip: skipWithout(['accounting-export']) }, () => {
-  const { calculateReservationQuote } = require('../utils/pricing');
+  const { calculateReservationQuote } = require('../domains/pricing/utils/pricing');
   const q = calculateReservationQuote({
     db, propertyId: NO_ACOMPTE, startDate: START, endDate: END, adults: 2,
     customOptions: [free(400, 'Prestation'), forced(50, 'Forcée')], stayDiscount: { mode: 'amount', value: 1040 },

@@ -7,7 +7,7 @@ const Database = require('better-sqlite3');
 
 const {
   isDirectChannel, setDirectChannels, refreshDirectChannels, registerDirectChannelSql,
-} = require('../utils/platformNameFormat');
+} = require('../domains/calendar/utils/platformNameFormat');
 const { applyProductisationSchema } = require('../migrations/productisationMigration');
 
 function db() {

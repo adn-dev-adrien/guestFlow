@@ -7,9 +7,9 @@ const fs = require('fs');
 const path = require('path');
 const Database = require('better-sqlite3');
 
-const icalModel = require('../models/icalModel');
-const reservationsModel = require('../models/reservationsModel');
-const icalExportRangesModel = require('../models/icalExportRangesModel');
+const icalModel = require('../domains/calendar/models/icalModel');
+const reservationsModel = require('../domains/reservations/models/reservationsModel');
+const icalExportRangesModel = require('../domains/calendar/models/icalExportRangesModel');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');
 

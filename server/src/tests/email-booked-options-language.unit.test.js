@@ -5,7 +5,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { buildStayContent } = require('../utils/stayContentContext');
+const { buildStayContent } = require('../domains/emails/utils/stayContentContext');
 
 const LINES = [
   { optionId: 9, title: 'Planche du terroir', titleEn: 'Local platter', quantity: 1 },

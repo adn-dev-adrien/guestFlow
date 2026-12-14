@@ -8,14 +8,14 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { seedDb, addStay, addLink, fakeProvider, spies } = require('./paymentLinkLifecycleFixture');
-const { ensurePaymentLink, ensureInstallmentLink } = require('../utils/paymentRequestService');
-const { withdrawPaymentLink } = require('../utils/paymentLinkWithdrawal');
-const { retryPendingCancellations } = require('../utils/paymentPollRunner');
-const { settleWithdrawnPayment } = require('../utils/withdrawnPayments');
-const { buildLedger } = require('../utils/reservationLedger');
-const devisModel = require('../models/devisModel');
+const { ensurePaymentLink, ensureInstallmentLink } = require('../domains/payments/utils/paymentRequestService');
+const { withdrawPaymentLink } = require('../domains/payments/utils/paymentLinkWithdrawal');
+const { retryPendingCancellations } = require('../domains/payments/utils/paymentPollRunner');
+const { settleWithdrawnPayment } = require('../domains/payments/utils/withdrawnPayments');
+const { buildLedger } = require('../domains/reservations/utils/reservationLedger');
+const devisModel = require('../domains/devis/models/devisModel');
 const { emailsFixture, teardown } = require('./paymentLinkEmailsFixture');
-const { localIsoDate } = require('../utils/localDate');
+const { localIsoDate } = require('../shared/localDate');
 
 test.afterEach(teardown);
 
@@ -126,7 +126,7 @@ test('rule 56: the ledger names the payment and offers both ways to settle it; o
 
 test('rule 56: « enregistrer sur le séjour » through the real late booking marks the bucket paid and confirms', async () => {
   const { db, links, id, link } = await setup();
-  const { bookWithdrawnPaid } = require('../utils/paymentPollRunner');
+  const { bookWithdrawnPaid } = require('../domains/payments/utils/paymentPollRunner');
   const s = spies();
   await settleWithdrawnPayment(link.id, {
     database: db, paymentLinksModel: links, outcome: 'stay',
@@ -183,8 +183,8 @@ test('rule 56 (O3): a reservation on unavailable nights — counted as received,
 // Final check of #902 (M1) — one decision, « closed or taken », for the ledger's message, « Enregistrer sur le
 // séjour » and the poll's late booking, on the stay the link answers for: a FICHE whose nights another stay took
 // gets no confirmation and the « déplacer ou rembourser » alert, like a devis in conflict.
-const { conflictCheckerFor } = require('../utils/paymentEffectDeps');
-const { unavailableNights } = require('../utils/closedStayDates');
+const { conflictCheckerFor } = require('../domains/payments/utils/paymentEffectDeps');
+const { unavailableNights } = require('../domains/reservations/utils/closedStayDates');
 
 function takeNights(db, stayId) {
   const s = db.prepare('SELECT propertyId, startDate, endDate FROM reservations WHERE id = ?').get(stayId);
@@ -205,7 +205,7 @@ test('rule 56 (M1): the shared decision — free, taken by another stay, closed'
 test('rule 56 (M1): « Enregistrer sur le séjour » on a fiche whose nights were taken — booked, no confirmation, alert', async () => {
   const { db, links, id, link } = await setup();
   takeNights(db, id);
-  const { bookWithdrawnPaid } = require('../utils/paymentPollRunner');
+  const { bookWithdrawnPaid } = require('../domains/payments/utils/paymentPollRunner');
   const s = spies();
   await settleWithdrawnPayment(link.id, {
     database: db, paymentLinksModel: links, outcome: 'stay',
@@ -238,7 +238,7 @@ test('rule 56 (O4): the stay the link answers for decides read-only; the ledger 
   await paidAfterWithdrawal(db, links, devisId);
   const resa = addStay(db, { kind: 'cancelled', startDate: inDays(40), endDate: inDays(43) });
   db.prepare("UPDATE reservations SET devisStatus = 'converted', convertedReservationId = ? WHERE id = ?").run(resa, devisId);
-  const { stayIsReadOnly } = require('../utils/withdrawnPayments');
+  const { stayIsReadOnly } = require('../domains/payments/utils/withdrawnPayments');
   assert.equal(stayIsReadOnly(db, devisId), true);
   const settle = buildLedger({ row: { ...db.prepare('SELECT * FROM reservations WHERE id = ?').get(devisId) }, links: links.listForReservation(devisId), canRequest: true, today: inDays(0), stayReadOnly: true })
     .rows.find((r) => r.key === 'deposit').detail.link.settle;

@@ -9,7 +9,7 @@ const { requirePlugins } = require('../../sdk/testing');
 if (requirePlugins(['domain-privatization'])) {
   const fx = require('./composedStayFixture');
   const { defaultTimesOf } = require('../pricing');
-  const { calculateReservationQuote } = require('../../../utils/pricing');
+  const { calculateReservationQuote } = require('../../../domains/pricing/utils/pricing');
 
   const [EARLY_G, EARLY_A, LATE_G, LATE_A] = [30, 31, 32, 33];
 

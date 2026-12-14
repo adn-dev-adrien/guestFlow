@@ -9,13 +9,13 @@ const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
 const db = require('../database');
-const extraSale = require('../utils/extraSale');
+const extraSale = require('../domains/pricing/utils/extraSale');
 const {
   runPricingStoredFiguresMigration, backfillSaleFigures, backfillSaleFiguresOnce, BACKFILL_MARKER,
 } = require('../migrations/pricingStoredFiguresMigration');
-const { storedSaleFiguresOfRow } = require('../utils/pricing/storedSaleFigures');
-const { todayIso } = require('../utils/localDate');
-const { addDaysToIsoDate } = require('../utils/devisHelpers');
+const { storedSaleFiguresOfRow } = require('../domains/pricing/utils/pricing/storedSaleFigures');
+const { todayIso } = require('../shared/localDate');
+const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
 
 const PROPERTY = 9621;
 db.prepare(`INSERT INTO properties (id, name, maxGuests, depositEnabled, touristTaxMode, touristTaxPerDayPerPerson, basePriceIncludedGuests, extraGuestPrice, extraGuestPriceUnit)

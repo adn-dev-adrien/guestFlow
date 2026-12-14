@@ -2,8 +2,8 @@
 // PLATFORM PAYMENT instead of their own arithmetic: the helpers they call return what the inline formulas returned.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const platformPayment = require('../utils/pricing/platformPayment');
-const platformCommission = require('../utils/platformCommission');
+const platformPayment = require('../domains/pricing/utils/pricing/platformPayment');
+const platformCommission = require('../domains/finance/utils/platformCommission');
 const sdk = require('../plugins/sdk');
 const { optionalPlugin, skipWithout } = require('../plugins/sdk/testing');
 

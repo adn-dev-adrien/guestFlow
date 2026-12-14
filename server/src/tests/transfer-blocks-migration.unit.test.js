@@ -3,7 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
-const { DEFAULT_TEMPLATES, PRE_TRANSFER_BODIES } = require('../utils/defaultEmailTemplatesRegistry');
+const { DEFAULT_TEMPLATES, PRE_TRANSFER_BODIES } = require('../domains/emails/utils/defaultEmailTemplatesRegistry');
 const { runTransferBlocksMigration } = require('../migrations/migrateTransferBlocks');
 
 function db() {

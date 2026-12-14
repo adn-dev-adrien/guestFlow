@@ -7,8 +7,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const { firstSessionConflict, conflictError, sessionKey } = require('../utils/resourceSessionConflicts');
-const { buildModel } = require('../models/resourceOtherUsesModel');
+const { firstSessionConflict, conflictError, sessionKey } = require('../domains/catalogue/utils/resourceSessionConflicts');
+const { buildModel } = require('../domains/catalogue/models/resourceOtherUsesModel');
 
 const DDL = `
   CREATE TABLE reservations (id INTEGER PRIMARY KEY, kind TEXT NOT NULL DEFAULT 'reservation');

@@ -5,7 +5,7 @@ process.env.TZ = 'Europe/Paris';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const db = require('../database');
-const obligations = require('../models/refundObligationsModel');
+const obligations = require('../domains/finance/models/refundObligationsModel');
 
 db.prepare("INSERT INTO properties (id, name) VALUES (9901, 'B5')").run();
 db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (9901, 'Test', 'B5')").run();

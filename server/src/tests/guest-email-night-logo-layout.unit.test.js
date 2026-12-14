@@ -3,7 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { renderGuestEmailHtml } = require('../utils/guestEmailHtml');
+const { renderGuestEmailHtml } = require('../domains/emails/utils/guestEmailHtml');
 
 const logo = (src) => ({ src, width: 600, height: 300 });
 const style = (html) => html.match(/<style>(.*?)<\/style>/s)[1];

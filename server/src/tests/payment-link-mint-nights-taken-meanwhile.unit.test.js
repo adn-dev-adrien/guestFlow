@@ -6,8 +6,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { db, inDays, freshProperty, addStay } = require('./datesTakenFixture');
-const { ensurePaymentLink, ensureInstallmentLink } = require('../utils/paymentRequestService');
-const paymentLinksModel = require('../models/paymentLinksModel');
+const { ensurePaymentLink, ensureInstallmentLink } = require('../domains/payments/utils/paymentRequestService');
+const paymentLinksModel = require('../domains/payments/models/paymentLinksModel');
 
 let seq = 0;
 function provider({ during, failCancel = false }) {

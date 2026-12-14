@@ -5,10 +5,10 @@ process.env.DB_PATH = ':memory:';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const f = require('./reservationSaveFixture');
-const devis = require('../models/devisModel');
-const { toUpdateBody } = require('../utils/reservationUpdateBody');
-const { lineInputRefusal, refuseInvalidServedPersons } = require('../utils/lineInputBounds');
-const { typedCountAlerts } = require('../utils/typedCounts');
+const devis = require('../domains/devis/models/devisModel');
+const { toUpdateBody } = require('../domains/reservations/utils/reservationUpdateBody');
+const { lineInputRefusal, refuseInvalidServedPersons } = require('../domains/pricing/utils/lineInputBounds');
+const { typedCountAlerts } = require('../domains/reservations/utils/typedCounts');
 
 const NIGHTLY = 60;
 const PER_PERSON = 61;

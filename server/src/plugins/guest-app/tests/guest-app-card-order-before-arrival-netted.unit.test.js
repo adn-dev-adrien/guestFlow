@@ -7,9 +7,9 @@ const assert = require('node:assert/strict');
 const fx = require('./guestOrderFixtures');
 
 const { addOption, db, fakeProvider, openOrdering, seedStay, sell } = fx;
-const paymentLinksModel = require('../../../models/paymentLinksModel');
-const reservationsModel = require('../../../models/reservationsModel');
-const { bucketStates } = require('../../../utils/reservationSettlement');
+const paymentLinksModel = require('../../../domains/payments/models/paymentLinksModel');
+const reservationsModel = require('../../../domains/reservations/models/reservationsModel');
+const { bucketStates } = require('../../../domains/reservations/utils/reservationSettlement');
 
 addOption({ id: 9610, title: 'Cidre carte', price: 6 });
 sell('option', 9610);

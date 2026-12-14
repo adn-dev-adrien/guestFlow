@@ -6,8 +6,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { setup, call } = require('./emailTextsFixture');
-const { buildController } = require('../controllers/onboardingController');
-const arrivalFactsModel = require('../models/propertyArrivalFactsModel');
+const { buildController } = require('../domains/settings/controllers/onboardingController');
+const arrivalFactsModel = require('../domains/reservations/models/propertyArrivalFactsModel');
 
 function onboarding(db, row = { companyName: 'Les Prés', companyPhone: '06 12 34 56 78' }) {
   const settings = { ...row };

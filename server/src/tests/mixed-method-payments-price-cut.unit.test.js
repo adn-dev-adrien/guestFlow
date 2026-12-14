@@ -9,7 +9,7 @@ const assert = require('node:assert/strict');
 const {
   controller, respond, ADMIN, TODAY, rowOf, mark, NO_ACOMPTE, forced, fiche, ficheView, S,
 } = require('./moneyLedgerFixture');
-const { remainingToPay, comptaCollected } = require('../utils/reservationSettlement');
+const { remainingToPay, comptaCollected } = require('../domains/reservations/utils/reservationSettlement');
 
 const cents = (euros) => Math.round(Number(euros) * 100);
 const round2 = (n) => Math.round(n * 100) / 100;
@@ -104,11 +104,11 @@ test('specs/payments/mixed-method-payments.md rule 47 — the trop-perçu split 
 // A paid solde, then one more buy billed at the check-out (`kind` 'eos': the end-of-stay complement, 'note': a mid-stay
 // note), 50 €, paid by card for 40 € with a 10 € geste, then the stay's price lowered by 5 €: received 644,80 € for a
 // stay now worth 649,80 € — no trop-perçu. Read at its marked 50 €, the payment would show a false 5 € one.
-const { MID_STAY_SOURCE } = require('../utils/midStayExtras');
+const { MID_STAY_SOURCE } = require('../domains/reservations/utils/midStayExtras');
 
 function laterBuyWithGeste(kind) {
   const { db } = require('./moneyLedgerFixture');
-  const settlementsModel = require('../models/paymentSettlementsModel');
+  const settlementsModel = require('../domains/payments/models/paymentSettlementsModel');
   const stay = fiche(NO_ACOMPTE, 'direct');
   assert.equal(mark(stay.id, S).statusCode, 200);
   const r = rowOf(stay.id);
@@ -129,7 +129,7 @@ function laterBuyWithGeste(kind) {
 for (const kind of ['eos', 'note']) {
   test(`specs/payments/mixed-method-payments.md rule 47 — ${kind === 'eos' ? 'an end of stay' : 'a mid-stay note'} paid with a geste counts what it received in the stored trop-perçu`, () => {
     const stay = laterBuyWithGeste(kind);
-    const { storedOverpayment } = require('../controllers/reservationsController');
+    const { storedOverpayment } = require('../domains/reservations/controllers/reservationsController');
     const over = storedOverpayment(stay.id);
     assert.ok(over, 'the stored stay is read');
     assert.equal(over.overpaymentTtc, 0);
@@ -138,7 +138,7 @@ for (const kind of ['eos', 'note']) {
 
 test('specs/payments/mixed-method-payments.md rule 47 — an end of stay with a departure line (outside the price) paid with several methods: no trop-perçu', () => {
   const { db } = require('./moneyLedgerFixture');
-  const settlementsModel = require('../models/paymentSettlementsModel');
+  const settlementsModel = require('../domains/payments/models/paymentSettlementsModel');
   const stay = fiche(NO_ACOMPTE, 'direct');
   assert.equal(mark(stay.id, S).statusCode, 200);
   // 30 € bought during the stay (inside the price) + 20 € of cleaning the departure added (outside it), paid 50 € whole.
@@ -149,6 +149,6 @@ test('specs/payments/mixed-method-payments.md rule 47 — an end of stay with a 
     reservationId: stay.id, targetKind: 'bucket', targetKey: 'endOfStayComplement', paidDate: TODAY, dueCents: 5000,
     parts: [{ kind: 'endOfStayComplement', key: 'endOfStayComplement', amountCents: 5000 }], lines: [card(2000), { method: 'cash', amountCents: 3000, internal: false }],
   });
-  const { storedOverpayment } = require('../controllers/reservationsController');
+  const { storedOverpayment } = require('../domains/reservations/controllers/reservationsController');
   assert.equal(storedOverpayment(stay.id).overpaymentTtc, 0);
 });

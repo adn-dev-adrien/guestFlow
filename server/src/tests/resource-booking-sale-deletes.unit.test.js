@@ -9,11 +9,11 @@ const path = require('path');
 const Database = require('better-sqlite3');
 const { optionalPlugin, skipWithout } = require('../plugins/sdk/testing');
 
-const clientsModel = require('../models/clientsModel');
-const propertiesModel = require('../models/propertiesModel');
-const resourcesModel = require('../models/resourcesModel');
-const { buildController: buildResourcesController } = require('../controllers/resourcesController');
-const { BOOKING_MONEY_MESSAGES } = require('../utils/deletionGuard');
+const clientsModel = require('../domains/clients/models/clientsModel');
+const propertiesModel = require('../domains/catalogue/models/propertiesModel');
+const resourcesModel = require('../domains/catalogue/models/resourcesModel');
+const { buildController: buildResourcesController } = require('../domains/catalogue/controllers/resourcesController');
+const { BOOKING_MONEY_MESSAGES } = require('../domains/clients/utils/deletionGuard');
 const hourly = optionalPlugin(() => require('../plugins/hourly-resources/migrations'));
 const needs = { skip: skipWithout(['hourly-resources']) };
 const { FAR_YEAR: Y } = require('./farYearFixture');

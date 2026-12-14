@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 
 // specs/accounting/finance-dashboard-redesign.md rule 30 — the cumulative curve's graduations sit on the calendar
 // (1st of each month, or the 1st/8th/15th/22nd/29th on a short window), never on the sampled points.
-const { curveAxis, dayOffset } = require('../utils/financeCurveAxis');
+const { curveAxis, dayOffset } = require('../domains/finance/utils/financeCurveAxis');
 
 test('rule 30 — an exercise gets one graduation per month, on the 1st', () => {
   const ticks = curveAxis('2025-10-01', '2026-09-30', false);

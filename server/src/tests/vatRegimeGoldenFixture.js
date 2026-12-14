@@ -40,8 +40,8 @@ function insert(db, table, row) {
 const round2 = (n) => Math.round(Number(n) * 100) / 100;
 
 function storeQuote(db, id, extra = {}) {
-  const { calculateReservationQuote } = require('../utils/pricing');
-  const { buildReservationEngineInput } = require('../utils/reservationEngineInput');
+  const { calculateReservationQuote } = require('../domains/pricing/utils/pricing');
+  const { buildReservationEngineInput } = require('../domains/reservations/utils/reservationEngineInput');
   const row = db.prepare('SELECT * FROM reservations WHERE id = ?').get(id);
   const quote = calculateReservationQuote(buildReservationEngineInput(db, row));
   if (quote.error) throw new Error(`fixture quote ${id}: ${quote.error}`);
@@ -88,7 +88,7 @@ function buildVatGoldenDb() {
   db.prepare("UPDATE reservations SET balancePaid = 1, balancePaidDate = '2027-08-01' WHERE id = 104").run();
 
   // One installment plan on the direct L'Estiva stay (the plan replaces the acompte and the solde).
-  const installments = require('../models/installmentsModel');
+  const installments = require('../domains/payments/models/installmentsModel');
   const target = Math.round((quotes[106].finalPrice + quotes[106].touristTaxTotal) * 100);
   const first = Math.round(target / 2);
   db.prepare('UPDATE reservations SET depositAmount = 0, balanceAmount = 0 WHERE id = 106').run();
@@ -126,7 +126,7 @@ function buildVatGoldenDb() {
   });
 
   // A refund on the first stay, two lines (the refundable lines come from the engine of the day).
-  const refunds = require('../models/refundsModel');
+  const refunds = require('../domains/finance/models/refundsModel');
   refunds.create(101, {
     refundDate: '2027-06-25', method: 'transfer', totalTtc: 110, reason: 'Geste commercial',
     lines: [

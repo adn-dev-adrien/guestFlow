@@ -13,8 +13,8 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
-const { stagingErrorMessage, isKnownStagingCode, REQUIRED_FREE_MEMORY_BYTES } = require('../controllers/systemController').__test;
-const { availableMemoryBytes } = require('../utils/deploymentPaths');
+const { stagingErrorMessage, isKnownStagingCode, REQUIRED_FREE_MEMORY_BYTES } = require('../domains/settings/controllers/systemController').__test;
+const { availableMemoryBytes } = require('../db/deploymentPaths');
 
 test('a declared staging code keeps its own message, and its detail is not shown raw', () => {
   // ARCHIVE_ABSOLUTE_MEMBER:<name> — the prefix is the code, the suffix is internal detail.
@@ -72,7 +72,7 @@ test('an unreadable /proc/meminfo skips the check rather than blocking every upd
 test('the update log is written by the controller, so it exists before staging can fail', () => {
   // The header is written with `fs`, which the controller did NOT import until this fix — the calls
   // threw ReferenceError inside their own try/catch and wrote nothing at all.
-  const source = fs.readFileSync(path.join(__dirname, '..', 'controllers', 'systemController.js'), 'utf8');
+  const source = fs.readFileSync(path.join(__dirname, '..', 'domains', 'settings', 'controllers', 'systemController.js'), 'utf8');
   assert.match(source, /^const fs = require\('fs'\);$/m, 'systemController doit importer fs');
   assert.match(source, /openUpdateLog\(logFile, \{/, 'le journal doit être ouvert dans le contrôleur');
   const opened = source.indexOf('openUpdateLog(logFile');

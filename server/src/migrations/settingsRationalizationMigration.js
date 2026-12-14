@@ -18,7 +18,7 @@
  *   runSettingsRationalizationMigration(db) → { identityNormalised, templatesSetToManual, dropped }
  */
 
-const { resolveEmailIdentity } = require('../utils/emailIdentity');
+const { resolveEmailIdentity } = require('../domains/emails/utils/emailIdentity');
 
 const IDENTITY_MIGRATION = 'settings_email_identity_v1';
 const AUTO_SEND_MIGRATION = 'settings_auto_send_per_template_v1';

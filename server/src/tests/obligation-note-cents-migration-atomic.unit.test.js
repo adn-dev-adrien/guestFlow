@@ -5,7 +5,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
-const { runPricingLinesMigration } = require('../utils/pricingLinesMigration');
+const { runPricingLinesMigration } = require('../domains/pricing/models/pricingLinesMigration');
 
 function preColumnDb() {
   const db = new Database(':memory:');

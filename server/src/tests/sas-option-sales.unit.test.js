@@ -5,9 +5,9 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const { create: createReservationsModel } = require('../models/reservationsModel');
-const { buildSasSaleOffers, priceOptionSale } = require('../utils/sasOptionSale');
-const { buildCandidateGrid } = require('../utils/cardOccurrences');
+const { create: createReservationsModel } = require('../domains/reservations/models/reservationsModel');
+const { buildSasSaleOffers, priceOptionSale } = require('../domains/reservations/utils/sasOptionSale');
+const { buildCandidateGrid } = require('../domains/reservations/utils/cardOccurrences');
 
 // 2 adults + 1 teen + 1 baby = 3 billable persons; 3 nights (18 → 21 August).
 const STAY = {

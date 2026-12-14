@@ -3,7 +3,7 @@
 // must not read « total ÷ units » as its unit price.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { calculateReservationQuote } = require('../utils/pricing');
+const { calculateReservationQuote } = require('../domains/pricing/utils/pricing');
 const { pricingAuditDb, STAY, storedOptionLine } = require('./pricingAuditFixture');
 
 function replay(db, args, optionId, saves) {

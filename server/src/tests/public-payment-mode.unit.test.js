@@ -5,7 +5,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const { resolvePublicPaymentMode, depositPaymentCents, depositPaymentComponents } = require('../utils/publicPaymentMode');
+const { resolvePublicPaymentMode, depositPaymentCents, depositPaymentComponents } = require('../domains/payments/utils/publicPaymentMode');
 
 function seed({ enabled = 0, depositAmount = 90 } = {}) {
   const db = new Database(':memory:');

@@ -5,35 +5,35 @@
  */
 
 const lazy = (path) => () => require(path);
-const { validSas } = require('../../utils/dayEvents');
-const reservations = lazy('../../models/reservationsModel');
-const settings = lazy('../../models/settingsModel');
-const textFormatters = lazy('../../utils/textFormatters');
-const pushService = lazy('../../utils/pushService');
-const reservationsController = lazy('../../controllers/reservationsController');
-const updateBody = lazy('../../utils/reservationUpdateBody');
-const reservationHelpers = lazy('../../utils/reservationHelpers');
-const bedDistribution = lazy('../../utils/bedDistribution');
-const platformCommission = lazy('../../utils/platformCommission');
-const clients = lazy('../../models/clientsModel');
+const { validSas } = require('../../domains/reservations/utils/dayEvents');
+const reservations = lazy('../../domains/reservations/models/reservationsModel');
+const settings = lazy('../../domains/settings/models/settingsModel');
+const textFormatters = lazy('../../domains/emails/utils/textFormatters');
+const pushService = lazy('../../domains/emails/utils/pushService');
+const reservationsController = lazy('../../domains/reservations/controllers/reservationsController');
+const updateBody = lazy('../../domains/reservations/utils/reservationUpdateBody');
+const reservationHelpers = lazy('../../domains/reservations/utils/reservationHelpers');
+const bedDistribution = lazy('../../domains/reservations/utils/bedDistribution');
+const platformCommission = lazy('../../domains/finance/utils/platformCommission');
+const clients = lazy('../../domains/clients/models/clientsModel');
 const database = lazy('../../database');
-const pricing = lazy('../../utils/pricing');
-const clientValidation = lazy('../../utils/clientValidation');
+const pricing = lazy('../../domains/pricing/utils/pricing');
+const clientValidation = lazy('../../domains/clients/utils/clientValidation');
 const registry = lazy('./registry');
-const basketPayments = lazy('../../utils/basketPayments');
-const platformIntakePort = lazy('../../utils/platformIntakePort');
-const extraSalesModel = lazy('../../models/extraSalesModel');
-const platformTaxMode = lazy('../../utils/platformTaxMode');
+const basketPayments = lazy('../../domains/payments/utils/basketPayments');
+const platformIntakePort = lazy('../../domains/calendar/utils/platformIntakePort');
+const extraSalesModel = lazy('../../domains/catalogue/models/extraSalesModel');
+const platformTaxMode = lazy('../../domains/calendar/utils/platformTaxMode');
 
 // SDK 2.81.0 (specs/tech/architecture-boundaries.md rule 7) — the writes a plugin asks of the core, each implemented by the owner of the
 // table and bound to the handle the plugin passes first (its transaction, a test's database, a transient demo copy). No service opens
 // a transaction of its own: it runs inside the caller's.
 // A caller that holds no handle of its own writes on the core's.
-const reservationWrites = (db) => require('../../models/reservationWritesModel').create(db || database());
-const clientWrites = (db) => require('../../models/clientsWritesModel').create(db || database());
-const catalogueWrites = (db) => require('../../models/catalogueWritesModel').create(db || database());
-const platformWrites = (db) => require('../../models/platformsWritesModel').create(db || database());
-const legacySettingsWrites = (db) => require('../../models/settingsLegacyColumnsModel').create(db || database());
+const reservationWrites = (db) => require('../../domains/reservations/models/reservationWritesModel').create(db || database());
+const clientWrites = (db) => require('../../domains/clients/models/clientsWritesModel').create(db || database());
+const catalogueWrites = (db) => require('../../domains/catalogue/models/catalogueWritesModel').create(db || database());
+const platformWrites = (db) => require('../../domains/calendar/models/platformsWritesModel').create(db || database());
+const legacySettingsWrites = (db) => require('../../domains/settings/models/settingsLegacyColumnsModel').create(db || database());
 
 // specs/platforms/gites-de-france-mail-intake.md §4.1 — a plugin changes a reservation the way the operator's
 // « Enregistrer » does: the stored state rebuilt as the fiche's PUT body, the patch on top, then the very
@@ -244,7 +244,7 @@ module.exports = Object.freeze({
     updateBody: storedUpdateBody,
     suggestBeds,
     // SDK 2.50.0 (specs/platforms/ical-date-change-auto-approval.md rule 12) — the platform page was read and the fiche already holds its amounts: the stay's « Montants à mettre à jour » closes.
-    platformAmountsChecked: (reservationId) => require('../../models/icalDateDriftModel').markAmountsUpdated(Number(reservationId)),
+    platformAmountsChecked: (reservationId) => require('../../domains/calendar/models/icalDateDriftModel').markAmountsUpdated(Number(reservationId)),
     platformCommission: (figures) => (figures && figures.basis === 'rentOnly' ? platformCommission().commissionOf(figures) : platformCommission().statementCommission(figures)),
     // specs/tourist-tax/per-platform-tourist-tax-three-way.md — true in the `platform` mode only: the platform charges
     // the tax and remits it to the commune itself, so its payout leaves it out.
@@ -263,7 +263,7 @@ module.exports = Object.freeze({
     // The payment allocations of the stay follow the write, as they did when the plugin went through `updatePaymentField`.
     setPlatformPayout: (db, reservationId, payout, commission) => {
       reservationWrites(db).setPlatformPayout(reservationId, payout, commission);
-      require('../../utils/paymentAllocationsSync').syncStay(db || database(), reservationId);
+      require('../../domains/payments/utils/paymentAllocationsSync').syncStay(db || database(), reservationId);
     },
     // guest-app: one history line (`changes` = `[{ field, label, from, to }]`).
     addHistory: (db, reservationId, eventType, changes) => reservationWrites(db).addHistory(reservationId, eventType, changes),

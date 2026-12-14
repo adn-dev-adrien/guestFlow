@@ -74,7 +74,7 @@ function runVatRegimeMigration(db) {
       WHERE id = NEW.id;
     END`);
 
-  require('../models/vatRegimeModel').syncMirror(db);
+  require('../domains/finance/models/vatRegimeModel').syncMirror(db);
 }
 
 module.exports = { runVatRegimeMigration };

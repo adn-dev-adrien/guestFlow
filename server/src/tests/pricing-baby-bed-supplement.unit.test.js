@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const { calculateReservationQuote } = require('../utils/pricing');
+const { calculateReservationQuote } = require('../domains/pricing/utils/pricing');
 
 // specs/options/baby-bed-supplement.md — the engine derives ONE option line from `reservations.babyBeds`:
 // 5 € per cot, for the whole stay, on every channel. It inherits the offered / Complément / locked

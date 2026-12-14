@@ -5,8 +5,8 @@ process.env.TZ = 'Europe/Paris';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { db, stay, beer, todayIso, addDaysToIsoDate } = require('./saleRound1Fixtures');
-const extraSale = require('../utils/extraSale');
-const installmentsModel = require('../models/installmentsModel').buildModel(db);
+const extraSale = require('../domains/pricing/utils/extraSale');
+const installmentsModel = require('../domains/payments/models/installmentsModel').buildModel(db);
 
 const rowsOf = (id) => db.prepare('SELECT number, amountCents, paid FROM reservation_installments WHERE reservationId = ? ORDER BY number').all(id);
 const targetOf = (id) => Number(db.prepare('SELECT installmentsTarget FROM reservations WHERE id = ?').get(id).installmentsTarget);
@@ -101,8 +101,8 @@ test('R3-1 (c4) a note save after offer + un-offer on a part-paid plan keeps the
   const base = probe(id);
   extraSale.changeLine(id, menage(id).ref, { offered: true }, {});
   extraSale.changeLine(id, menage(id).ref, { offered: false }, {});
-  const { storedBody } = require('../utils/stayOrderLines');
-  const saved = require('../controllers/reservationsController').performUpdate(id, storedBody(id), {});
+  const { storedBody } = require('../domains/reservations/utils/stayOrderLines');
+  const saved = require('../domains/reservations/controllers/reservationsController').performUpdate(id, storedBody(id), {});
   assert.ok(saved.status < 300, JSON.stringify(saved.body));
   assert.equal(probe(id).target, base.target);
   assert.equal(probe(id).final, base.final);
